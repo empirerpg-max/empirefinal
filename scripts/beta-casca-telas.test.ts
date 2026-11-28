@@ -1,6 +1,7 @@
 import { describe, test, expect } from "bun:test";
 import {
   variaveisDaCasca,
+  mostrarLogoNoTopo,
   itensTopoBeta,
   mostrarVendoComo,
   alturaTopoBeta,
@@ -182,6 +183,12 @@ describe("Casca ligada no __root (regras puras)", () => {
       "--casca-baixo": "0px",
     });
     expect(variaveisDaCasca({ tamanho: "computador", vendoComo: false, comFileira: false })["--casca-esquerda"]).toBe(`${LARGURA_LATERAL}px`);
+  });
+
+  test("logo e nome no topo só fora do computador", () => {
+    expect(mostrarLogoNoTopo("celular")).toBe(true);
+    expect(mostrarLogoNoTopo("tablet")).toBe(true);
+    expect(mostrarLogoNoTopo("computador")).toBe(false);
   });
 
   test("404 em português", () => {

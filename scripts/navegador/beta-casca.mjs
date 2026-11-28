@@ -96,7 +96,10 @@ for (const w of [320, 360, 700, 1024]) {
   const botoesTopo = await p.evaluate(() => [...document.querySelectorAll('header button, header a[aria-label="Meu Império"]')].map((e) => Math.round(e.getBoundingClientRect().height)).filter((h) => h > 0));
   rec(`${w}px alvos do topo ≥ 40 px`, botoesTopo.every((h) => h >= 40), botoesTopo);
   const nome = await p.evaluate(() => { const s = [...document.querySelectorAll('header span')].find((e) => e.textContent.trim() === 'Empire Hub'); return s ? s.getBoundingClientRect().width > 0 : false; });
-  rec(`${w}px nome "EMPIRE HUB" ${w < 370 ? 'some' : 'aparece'} no topo`, w < 370 ? !nome : nome, nome);
+  const logoTopo = await p.locator('header a[aria-label="Início"]').count();
+  const seloTopo = await p.locator('header').getByRole('button', { name: /Beta test: abrir/ }).isVisible();
+  if (tam === 'computador') rec(`${w}px sem logo nem nome no topo (ficam na barra lateral); selo BETA continua no topo`, !nome && logoTopo === 0 && seloTopo, { nome, logoTopo, seloTopo });
+  else rec(`${w}px nome "EMPIRE HUB" ${w < 370 ? 'some' : 'aparece'} no topo, logo e selo visíveis`, (w < 370 ? !nome : nome) && logoTopo === 1 && seloTopo, { nome, logoTopo, seloTopo });
   rec(`${w}px Criar no topo só fora do computador`, ((await p.locator('header button[aria-label="Criar"]').count()) === 1) === (tam !== 'computador'));
   rec(`${w}px nenhum rótulo de aba cortado (navegação)`, (await cortados(p, NAV)).length === 0, await cortados(p, NAV));
   rec(`${w}px nenhum rótulo cortado na fileira do Início`, (await cortados(p, FILEIRA)).length === 0, await cortados(p, FILEIRA));

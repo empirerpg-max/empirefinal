@@ -157,6 +157,11 @@ export function mostrarCriarNoTopo(tamanho: TamanhoTela): boolean {
   return tamanho !== "computador";
 }
 
+/** No computador o logo e o nome ficam só na barra lateral (o selo continua no topo). */
+export function mostrarLogoNoTopo(tamanho: TamanhoTela): boolean {
+  return tamanho !== "computador";
+}
+
 export const ALTURA_FILEIRA_INICIO = 48;
 export const LARGURA_MAX_CONTEUDO = 1100;
 

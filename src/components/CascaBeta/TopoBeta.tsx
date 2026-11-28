@@ -54,10 +54,13 @@ function FotoPerfil() {
 export function TopoBeta({
   aoCriar,
   mostrarCriar,
+  mostrarLogo = true,
   esquerda = 0,
 }: {
   aoCriar: () => void;
   mostrarCriar: boolean;
+  /** Logo e nome (no computador ficam só na barra lateral). */
+  mostrarLogo?: boolean;
   /** Px livres à esquerda (trilho/barra lateral no tablet e no computador). */
   esquerda?: number;
 }) {
@@ -73,18 +76,20 @@ export function TopoBeta({
         className="@container flex items-center gap-1 px-3 sm:px-6"
         style={{ height: ALTURA_TOPO_BETA }}
       >
-        <Link
-          to="/"
-          onClick={() => haptic.selection()}
-          aria-label="Início"
-          className="relative shrink-0 flex items-center gap-2.5"
-        >
-          <img src={logoIcon} alt="Empire" className="size-9 rounded-xl object-contain" />
-          <span className="font-black italic uppercase tracking-tighter text-base leading-none whitespace-nowrap @max-[369px]:hidden">
-            <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Empire</span>
-            <span className="text-primary"> Hub</span>
-          </span>
-        </Link>
+        {mostrarLogo && (
+          <Link
+            to="/"
+            onClick={() => haptic.selection()}
+            aria-label="Início"
+            className="relative shrink-0 flex items-center gap-2.5"
+          >
+            <img src={logoIcon} alt="Empire" className="size-9 rounded-xl object-contain" />
+            <span className="font-black italic uppercase tracking-tighter text-base leading-none whitespace-nowrap @max-[369px]:hidden">
+              <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Empire</span>
+              <span className="text-primary"> Hub</span>
+            </span>
+          </Link>
+        )}
         <SeloBeta />
         <div className="flex-1 min-w-0" />
         {/* Lupa e sino são os mesmos da versão anterior (size-9 no celular); aqui

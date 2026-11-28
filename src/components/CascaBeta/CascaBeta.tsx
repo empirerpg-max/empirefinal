@@ -1,6 +1,4 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-
-const useLayoutEffectNoNavegador = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { useLocation } from "@tanstack/react-router";
 import { isImpersonating } from "@/components/LoginScreen";
 import { naFileiraInicio } from "@/lib/beta/casca";
@@ -9,6 +7,7 @@ import {
   alturaTopoBeta,
   margemEsquerdaDaCasca,
   mostrarCriarNoTopo,
+  mostrarLogoNoTopo,
   mostrarVendoComo,
   variaveisDaCasca,
 } from "@/lib/beta/casca-telas";
@@ -16,6 +15,8 @@ import { FileiraInicio } from "./FileiraInicio";
 import { FolhaCriar } from "./FolhaCriar";
 import { NavegacaoBeta, useTamanhoCasca, type TamanhoCasca } from "./NavegacaoBeta";
 import { TopoBeta } from "./TopoBeta";
+
+const useLayoutEffectNoNavegador = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export type EstadoCascaBeta = {
   tamanho: TamanhoCasca;
@@ -83,7 +84,10 @@ export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: 
   return (
     <>
       <VariaveisDaCasca tamanho={tamanho} vendoComo={vendoComo} comFileira={naFileiraInicio(pathname)} />
-      <TopoBeta aoCriar={abrirCriar} mostrarCriar={mostrarCriarNoTopo(tamanho)} esquerda={esquerda} />
+      <TopoBeta aoCriar={abrirCriar} mostrarCriar={mostrarCriarNoTopo(tamanho)}
+        mostrarLogo={mostrarLogoNoTopo(tamanho)}
+        esquerda={esquerda}
+      />
       {naFileiraInicio(pathname) && (
         <div
           className="fixed right-0 z-[60] flex min-w-0 items-center border-b border-white/[0.06] bg-background/85"

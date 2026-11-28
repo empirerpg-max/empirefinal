@@ -396,7 +396,9 @@ casca nova até alguém ligar.
 - **Topo:** sem ☰ e sem Recarregar. Botões redondos de 40 px no celular
   (a lupa e o sino são os mesmos componentes da versão anterior, com
   `size-9`; o topo novo os sobe para 40 px por CSS, sem mudar o markup
-  deles). O nome "EMPIRE HUB" some abaixo de 370 px de topo.
+  deles). O nome "EMPIRE HUB" some abaixo de 370 px de topo. No
+  computador o topo não tem logo nem nome (ficam só na barra lateral); o
+  selo BETA continua no topo (`mostrarLogoNoTopo`).
 - **"Vendo como":** faixa de 32 px dentro do topo quando o admin está
   simulando outro jogador; a fileira e o conteúdo descem junto.
 - **Telas `fixed` de hoje** (Charts e a sala da Empire TV fora do modo
@@ -439,7 +441,5 @@ Criar no topo). Termina com `OK`.
 
 - O "Como usar" do selo e o aviso de mudança/tutorial continuam para a
   **fase 1c**.
-- No computador o logo e "EMPIRE HUB" aparecem duas vezes (barra lateral
-  e topo).
 - Social › abas: a altura das abas é a mesma (40 px) no Beta; o
   alinhamento das setas da fileira do Social fica para a fase 4.
