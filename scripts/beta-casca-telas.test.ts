@@ -14,6 +14,8 @@ import {
   itensMaisVisiveis,
   rotuloMaisOpcoes,
   destinoDoItem,
+  gruposMeuImperio,
+  abaFileiraInicioAtiva,
 } from "../src/lib/beta/casca-telas";
 
 describe("TopoBeta (regras puras)", () => {
@@ -82,5 +84,30 @@ describe("FolhaCriar (regras puras)", () => {
     const nova = ITENS_CRIAR.principais.find((i) => i.rotulo === "Nova música")!;
     expect(destinoDoItem(nova)).toEqual({ to: "/empire-play/gestao", search: { tab: "musica" } });
     expect(destinoDoItem(ITENS_CRIAR.editar)).toEqual({ to: "/empire-play/gestao" });
+  });
+});
+
+describe("Meu Império e fileira do Início (regras puras)", () => {
+  const hrefs = (admin: boolean) =>
+    gruposMeuImperio(admin).flatMap((g) => g.itens.map((i) => ("to" in i ? i.to : null)));
+  test("Meu Império cobre os itens do antigo ☰", () => {
+    const h = hrefs(false);
+    for (const to of ["/acesso-rapido", "/artistas", "/empire-play/albuns", "/empire-play/playlists", "/market", "/tutorial", "/ponto"]) {
+      expect(h).toContain(to);
+    }
+    const todos = gruposMeuImperio(false).flatMap((g) => g.itens);
+    expect(todos.some((i) => "acao" in i && i.acao === "sair" && i.rotulo === "Sair")).toBe(true);
+  });
+  test("grupo Admin só para admin", () => {
+    expect(hrefs(false)).not.toContain("/beta-admin");
+    expect(gruposMeuImperio(false).map((g) => g.titulo)).not.toContain("Admin");
+    expect(hrefs(true)).toContain("/beta-admin");
+    expect(gruposMeuImperio(true).map((g) => g.titulo)).toContain("Admin");
+  });
+  test("fileira do Início marca Empire TV em /tv e some em /charts", () => {
+    expect(abaFileiraInicioAtiva("/tv")?.rotulo).toBe("Empire TV");
+    expect(abaFileiraInicioAtiva("/")?.rotulo).toBe("Para você");
+    expect(abaFileiraInicioAtiva("/awards/x")?.rotulo).toBe("Premiações");
+    expect(abaFileiraInicioAtiva("/charts")).toBeNull();
   });
 });

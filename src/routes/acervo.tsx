@@ -34,6 +34,8 @@ import { SmartImg } from "@/components/SmartImg";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { getStoredLogin, ehAdminPorIdLegado } from "@/components/LoginScreen";
 import { useImageCrop } from "@/hooks/use-image-crop";
+import { useBeta } from "@/hooks/useBeta";
+import { ScrollRow } from "@/components/ScrollRow";
 
 // Transição de "capa vira detalhe" (mesmo mecanismo do card de notícia no
 // Social — layoutId + AnimatePresence) e o stagger de entrada do conteúdo
@@ -140,6 +142,7 @@ async function uploadToDrive(file: File): Promise<string | null> {
 }
 
 function AcervoPage() {
+  const beta = useBeta().estado.versao === "beta";
   const { user } = useTelegramUser();
   // Login via usuário/senha (fora do Telegram) guarda o telegram_id
   // histórico em localStorage — sem isso, quem entra pelo navegador (não
@@ -207,6 +210,26 @@ function AcervoPage() {
           de 2 colunas esticava a ponto da capa da revista ocupar quase a
           tela inteira, porque nada limitava a largura do container. */}
       <div className="max-w-3xl mx-auto">
+      {beta && (
+        <ScrollRow rotulo="Seções do Social" selecionado="imprensa" className="px-4 pt-4">
+          <div data-scroll-item="feed" className="shrink-0 py-1 pr-2">
+            <Link
+              to="/social"
+              className="flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] px-4 text-sm font-bold text-muted-foreground hover:text-foreground"
+            >
+              Feed
+            </Link>
+          </div>
+          <div data-scroll-item="imprensa" className="shrink-0 py-1 pr-2">
+            <span
+              aria-current="page"
+              className="flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-primary bg-primary px-4 text-sm font-bold text-primary-foreground"
+            >
+              Imprensa
+            </span>
+          </div>
+        </ScrollRow>
+      )}
       <div className="px-4 pt-6 pb-4">
         <div className="flex items-center gap-2 mb-1">
           <Archive className="size-5 text-primary" />

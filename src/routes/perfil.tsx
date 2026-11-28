@@ -45,6 +45,8 @@ import {
 } from "@/components/LoginScreen";
 import { BUILD_ID } from "@/lib/pwa";
 import { toast } from "sonner";
+import { useBeta } from "@/hooks/useBeta";
+import { MeuImperioAtalhos } from "@/components/CascaBeta/MeuImperioAtalhos";
 import { useImageCrop } from "@/hooks/use-image-crop";
 
 export const Route = createFileRoute("/perfil")({
@@ -70,6 +72,7 @@ function formatAniversario(valor: string): string {
 }
 
 function Perfil() {
+  const beta = useBeta();
   const { user } = useTelegramUser();
   const [login, setLogin] = useState(getStoredLogin());
   const [premiacoesAberta, setPremiacoesAberta] = useState(false);
@@ -413,6 +416,8 @@ function Perfil() {
           </>
         )}
       </header>
+
+      {beta.estado.versao === "beta" && <MeuImperioAtalhos />}
 
       <section className="mb-8">
         <div className="flex items-center justify-between mb-3">

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { Fragment, useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -40,6 +40,7 @@ import {
   VolumeX,
   Search,
   Tv,
+  Archive,
 } from "lucide-react";
 import { api, resolveImg, isDirectImageUrl, driveVideo } from "@/lib/api";
 import { useImageCrop } from "@/hooks/use-image-crop";
@@ -52,6 +53,7 @@ import { RichTextToolbar } from "@/components/EmpirePlay/RichTextToolbar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
+import { useBeta } from "@/hooks/useBeta";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
 
 // Alternativa ao upload: colar direto o link de uma imagem já hospedada em
@@ -850,6 +852,7 @@ type News = {
 };
 
 function SocialPage() {
+  const betaSocial = useBeta().estado.versao === "beta";
   const { postId, artist: artistParam } = Route.useSearch();
   const socialTabsScroll = useDragScroll<HTMLDivElement>();
   const interagirComoScroll = useDragScroll<HTMLDivElement>();
@@ -1552,8 +1555,8 @@ function SocialPage() {
                 const Icon = tab.icon;
                 const active = viewMode === tab.id;
                 return (
+                  <Fragment key={tab.id}>
                   <button
-                    key={tab.id}
                     onClick={() => {
                       haptic.selection();
                       setViewMode(tab.id);
@@ -1569,6 +1572,16 @@ function SocialPage() {
                     <Icon className="relative z-10 size-3 shrink-0" />
                     <span className="relative z-10">{tab.label}</span>
                   </button>
+                  {betaSocial && tab.id === "Midia" && (
+                    <Link
+                      to="/acervo"
+                      className="relative shrink-0 px-3 py-1.5 min-h-10 font-black text-[10px] uppercase rounded-xl transition-all flex flex-row items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-foreground"
+                    >
+                      <Archive className="relative z-10 size-3 shrink-0" />
+                      <span className="relative z-10">Imprensa</span>
+                    </Link>
+                  )}
+                  </Fragment>
                 );
               })}
             </div>

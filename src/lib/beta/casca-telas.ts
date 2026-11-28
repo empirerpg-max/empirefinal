@@ -1,6 +1,6 @@
 // Regras puras das telas da casca nova do Beta (sem DOM, fetch nem React).
 
-import { ABAS_BETA, ITENS_CRIAR, abaDaRota, type AbaBeta, type ItemCriar } from "./casca";
+import { ABAS_BETA, FILEIRA_INICIO, ITENS_CRIAR, abaDaRota, naFileiraInicio, type AbaBeta, type ItemCriar } from "./casca";
 
 export const ALTURA_TOPO_BETA = 56;
 export const ALTURA_VENDO_COMO = 32;
@@ -65,4 +65,79 @@ export function rotuloMaisOpcoes(admin: boolean): string {
 /** Para onde o item navega (argumento do `navigate`). */
 export function destinoDoItem(item: ItemCriar): { to: string; search?: Record<string, string> } {
   return item.search ? { to: item.to, search: item.search } : { to: item.to };
+}
+
+// ---- Meu Império e fileira do Início (Task 5) ----
+
+export type ItemMeuImperio =
+  | { rotulo: string; to: string; search?: Record<string, string> }
+  | { rotulo: string; acao: "sair" };
+
+export type GrupoMeuImperio = { titulo: string; itens: ItemMeuImperio[] };
+
+/** Atalhos do Meu Império (tabela do brief 5). O grupo Admin só existe para admin. */
+export function gruposMeuImperio(admin: boolean): GrupoMeuImperio[] {
+  const grupos: GrupoMeuImperio[] = [
+    {
+      titulo: "Estúdio",
+      itens: [
+        { rotulo: "Meus lançamentos", to: "/empire-play/gestao" },
+        { rotulo: "Meus Spotlight Banners", to: "/empire-play/gestao" },
+      ],
+    },
+    {
+      titulo: "Economia",
+      itens: [
+        { rotulo: "Ponto", to: "/ponto" },
+        { rotulo: "Market", to: "/market" },
+        { rotulo: "Leilão", to: "/market/leilao" },
+      ],
+    },
+    {
+      titulo: "Premiações e festivais",
+      itens: [
+        { rotulo: "Abrir Premiações", to: "/awards" },
+        { rotulo: "Indicar", to: "/premiacoes/indicar" },
+        { rotulo: "Votação", to: "/premiacoes/votacao" },
+        { rotulo: "Inscrição em festival", to: "/festivais/inscricao" },
+      ],
+    },
+    {
+      titulo: "Biblioteca",
+      itens: [
+        { rotulo: "Minhas playlists", to: "/empire-play/playlists" },
+        { rotulo: "Artistas", to: "/artistas" },
+        { rotulo: "Discografia", to: "/empire-play/albuns" },
+      ],
+    },
+  ];
+  if (admin) {
+    grupos.push({
+      titulo: "Admin",
+      itens: [
+        { rotulo: "Gestão de usuários", to: "/gestao-usuarios" },
+        { rotulo: "Uso do app", to: "/uso-do-app" },
+        { rotulo: "Beta test (reportes e chave)", to: "/beta-admin" },
+        { rotulo: "Banners", to: "/empire-play/gestao", search: { tab: "banners" } },
+        { rotulo: "Programação da Empire TV", to: "/empire-play/gestao", search: { tab: "empiretv" } },
+      ],
+    });
+  }
+  grupos.push({
+    titulo: "App",
+    itens: [
+      { rotulo: "Canais oficiais", to: "/acesso-rapido" },
+      { rotulo: "Guia de Sobrevivência", to: "/tutorial" },
+      { rotulo: "Sair", acao: "sair" },
+    ],
+  });
+  return grupos;
+}
+
+/** Aba da fileira do Início acesa para a rota (null fora das rotas dela). */
+export function abaFileiraInicioAtiva(pathname: string): { rotulo: string; to: string } | null {
+  if (!naFileiraInicio(pathname)) return null;
+  const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const achada = FILEIRA_INICIO.filter((a) => a.to !== "/").find((a) => p === a.to || p.startsWith(a.to + "/"));
+  return achada ?? FILEIRA_INICIO[0];
 }
