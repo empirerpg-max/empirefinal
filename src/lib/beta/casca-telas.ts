@@ -206,7 +206,8 @@ export function espacosDoConteudo(e: {
     paddingBottom: "2rem",
     marginLeft,
     // Conteúdo com no máximo ~1100 px, centrado, sem embrulhar o <Outlet/>.
-    paddingInline: `max(0px, calc((100vw - ${marginLeft}px - ${LARGURA_MAX_CONTEUDO}px) / 2))`,
+    // 100% (largura do pai), não 100vw: vw inclui a barra de rolagem da janela.
+    paddingInline: `max(0px, calc((100% - ${marginLeft}px - ${LARGURA_MAX_CONTEUDO}px) / 2))`,
   };
 }
 

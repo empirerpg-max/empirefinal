@@ -28,7 +28,9 @@ const ICONES = {
 
 /** Tamanho da casca pela largura da janela. "celular" no SSR. */
 export function useTamanhoCasca(): TamanhoCasca {
-  const [tamanho, setTamanho] = useState<TamanhoCasca>("celular");
+  const [tamanho, setTamanho] = useState<TamanhoCasca>(() =>
+    typeof window === "undefined" ? "celular" : tamanhoDaCasca(window.innerWidth),
+  );
   useEffect(() => {
     const atualizar = () => setTamanho(tamanhoDaCasca(window.innerWidth));
     atualizar();

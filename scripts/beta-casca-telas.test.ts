@@ -165,7 +165,7 @@ describe("Casca ligada no __root (regras puras)", () => {
     const pc = espacosDoConteudo({ ...base, tamanho: "computador", vendoComo: false, comFileira: false });
     expect(pc.paddingBottom).toBe("2rem");
     expect(pc.marginLeft).toBe(LARGURA_LATERAL);
-    expect(pc.paddingInline).toBe(`max(0px, calc((100vw - ${LARGURA_LATERAL}px - ${LARGURA_MAX_CONTEUDO}px) / 2))`);
+    expect(pc.paddingInline).toBe(`max(0px, calc((100% - ${LARGURA_LATERAL}px - ${LARGURA_MAX_CONTEUDO}px) / 2))`);
     expect(LARGURA_MAX_CONTEUDO).toBe(1100);
     expect(margemEsquerdaDaCasca("celular")).toBe(0);
     expect(margemEsquerdaDaCasca("tablet")).toBe(LARGURA_TRILHO);
