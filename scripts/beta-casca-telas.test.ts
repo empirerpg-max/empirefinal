@@ -11,6 +11,9 @@ import {
   LATERAL_MEU_IMPERIO,
   LARGURA_TRILHO,
   LARGURA_LATERAL,
+  itensMaisVisiveis,
+  rotuloMaisOpcoes,
+  destinoDoItem,
 } from "../src/lib/beta/casca-telas";
 
 describe("TopoBeta (regras puras)", () => {
@@ -57,5 +60,27 @@ describe("NavegacaoBeta (regras puras)", () => {
   test("larguras", () => {
     expect(LARGURA_TRILHO).toBe(88);
     expect(LARGURA_LATERAL).toBe(240);
+  });
+});
+
+describe("FolhaCriar (regras puras)", () => {
+  test("Criar mostra 6 principais e esconde Mais opções", async () => {
+    const { ITENS_CRIAR } = await import("../src/lib/beta/casca");
+    expect(ITENS_CRIAR.principais).toHaveLength(6);
+    expect(rotuloMaisOpcoes(false)).toBe("Mais opções (10)");
+    expect(itensMaisVisiveis(false).map((i) => i.rotulo)).toContain("Material antigo");
+    expect(itensMaisVisiveis(false).some((i) => i.soAdmin)).toBe(false);
+  });
+  test("admin vê Banners e Grade da TV em Mais opções (12)", () => {
+    expect(rotuloMaisOpcoes(true)).toBe("Mais opções (12)");
+    const r = itensMaisVisiveis(true).map((i) => i.rotulo);
+    expect(r).toContain("Banners");
+    expect(r).toContain("Grade da TV");
+  });
+  test("item navega para a URL do mapa", async () => {
+    const { ITENS_CRIAR } = await import("../src/lib/beta/casca");
+    const nova = ITENS_CRIAR.principais.find((i) => i.rotulo === "Nova música")!;
+    expect(destinoDoItem(nova)).toEqual({ to: "/empire-play/gestao", search: { tab: "musica" } });
+    expect(destinoDoItem(ITENS_CRIAR.editar)).toEqual({ to: "/empire-play/gestao" });
   });
 });

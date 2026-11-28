@@ -3,7 +3,7 @@ import { Gestao, type TabType } from "@/components/EmpirePlay/Gestao";
 
 export const Route = createFileRoute("/empire-play/gestao/")({
   validateSearch: (s: Record<string, unknown>): { tab?: TabType; nome?: string } => ({
-    tab: s.tab === "musica" || s.tab === "video" || s.tab === "album" ? s.tab : undefined,
+    tab: s.tab === "musica" || s.tab === "video" || s.tab === "album" || s.tab === "banners" || s.tab === "empiretv" ? s.tab : undefined,
     nome: s.nome ? String(s.nome) : undefined,
   }),
   component: EmpirePlayGestao,

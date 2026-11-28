@@ -1,7 +1,8 @@
 // Regras puras das telas da casca nova do Beta (sem DOM, fetch nem React).
 
+import { ABAS_BETA, ITENS_CRIAR, abaDaRota, type AbaBeta, type ItemCriar } from "./casca";
+
 export const ALTURA_TOPO_BETA = 56;
-import { ABAS_BETA, abaDaRota, type AbaBeta } from "./casca";
 export const ALTURA_VENDO_COMO = 32;
 
 export type IdItemTopo = "busca" | "criar" | "sino" | "perfil";
@@ -51,3 +52,17 @@ export const LATERAL_MEU_IMPERIO = {
     { rotulo: "Meus lançamentos", to: "/empire-play/gestao" },
   ],
 } as const;
+
+/** Itens de "Mais opções" que a pessoa vê (os `soAdmin` só para admin). */
+export function itensMaisVisiveis(admin: boolean): ItemCriar[] {
+  return ITENS_CRIAR.mais.filter((i) => admin || !i.soAdmin);
+}
+
+export function rotuloMaisOpcoes(admin: boolean): string {
+  return `Mais opções (${itensMaisVisiveis(admin).length})`;
+}
+
+/** Para onde o item navega (argumento do `navigate`). */
+export function destinoDoItem(item: ItemCriar): { to: string; search?: Record<string, string> } {
+  return item.search ? { to: item.to, search: item.search } : { to: item.to };
+}
