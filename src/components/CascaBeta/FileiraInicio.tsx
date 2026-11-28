@@ -16,6 +16,7 @@ export function FileiraInicio() {
           <div key={a.to} data-scroll-item={a.to} className="shrink-0 py-1 pr-2">
             <Link
               to={a.to}
+              activeOptions={{ exact: true }}
               aria-current={on ? "page" : undefined}
               className={`flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm font-bold transition-colors ${
                 on

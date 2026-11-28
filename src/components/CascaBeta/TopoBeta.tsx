@@ -87,7 +87,9 @@ export function TopoBeta({
         </Link>
         <SeloBeta />
         <div className="flex-1 min-w-0" />
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        {/* Lupa e sino são os mesmos da versão anterior (size-9 no celular); aqui
+            sobem para 40 px sem mexer no markup deles. */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 max-sm:[&>button]:size-10 max-sm:[&>div>button]:size-10">
           {tem("busca") && <BuscaRapida />}
           {tem("criar") && (
             <button

@@ -1,5 +1,6 @@
 import { describe, test, expect } from "bun:test";
 import {
+  variaveisDaCasca,
   itensTopoBeta,
   mostrarVendoComo,
   alturaTopoBeta,
@@ -167,6 +168,20 @@ describe("Casca ligada no __root (regras puras)", () => {
     expect(LARGURA_MAX_CONTEUDO).toBe(1100);
     expect(margemEsquerdaDaCasca("celular")).toBe(0);
     expect(margemEsquerdaDaCasca("tablet")).toBe(LARGURA_TRILHO);
+  });
+
+  test("variáveis da casca para telas fixas (Charts, sala da TV)", () => {
+    expect(variaveisDaCasca({ tamanho: "celular", vendoComo: false, comFileira: true })).toEqual({
+      "--casca-topo": `calc(${alturaTopoBeta(false)} + ${ALTURA_FILEIRA_INICIO}px)`,
+      "--casca-esquerda": "0px",
+      "--casca-baixo": "calc(4.5rem + env(safe-area-inset-bottom))",
+    });
+    expect(variaveisDaCasca({ tamanho: "tablet", vendoComo: true, comFileira: false })).toEqual({
+      "--casca-topo": alturaTopoBeta(true),
+      "--casca-esquerda": `${LARGURA_TRILHO}px`,
+      "--casca-baixo": "0px",
+    });
+    expect(variaveisDaCasca({ tamanho: "computador", vendoComo: false, comFileira: false })["--casca-esquerda"]).toBe(`${LARGURA_LATERAL}px`);
   });
 
   test("404 em português", () => {

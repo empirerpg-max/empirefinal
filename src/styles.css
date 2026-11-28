@@ -310,3 +310,13 @@ html[data-versao="beta"] [class*="font-['Fjalla_One']"],
 html[data-versao="beta"] [class*="font-['Poppins']"] {
   font-family: inherit;
 }
+
+/* Telas `fixed` presas ao topo de 4rem da casca anterior (Charts e a sala da
+   Empire TV fora do modo assistindo). No Beta seguem os espaços da casca nova
+   (topo de 56 px, fileira do Início, trilho/barra lateral), que a CascaBeta
+   publica no <html>. Markup das telas e versão anterior sem mudança. */
+html[data-versao="beta"] .fixed.top-\[calc\(4rem\+env\(safe-area-inset-top\)\)\] {
+  top: var(--casca-topo, calc(4rem + env(safe-area-inset-top)));
+  left: var(--casca-esquerda, 0px);
+  bottom: var(--casca-baixo, calc(4rem + env(safe-area-inset-bottom)));
+}

@@ -205,6 +205,25 @@ export function espacosDoConteudo(e: {
   };
 }
 
+/**
+ * Espaços da casca nova para as telas que usam `fixed` com o topo de 4rem da
+ * casca anterior (Charts, sala da TV). Vão como variáveis CSS no <html> e o
+ * styles.css (só sob `data-versao="beta"`) as usa; o markup das telas não muda.
+ */
+export function variaveisDaCasca(e: {
+  tamanho: TamanhoTela;
+  vendoComo: boolean;
+  comFileira: boolean;
+}): Record<"--casca-topo" | "--casca-esquerda" | "--casca-baixo", string> {
+  const topo = alturaTopoBeta(e.vendoComo);
+  return {
+    "--casca-topo": e.comFileira ? `calc(${topo} + ${ALTURA_FILEIRA_INICIO}px)` : topo,
+    "--casca-esquerda": `${margemEsquerdaDaCasca(e.tamanho)}px`,
+    // Celular: acima da barra de baixo (flutuante, ~70 px); tablet/computador: sem barra embaixo.
+    "--casca-baixo": e.tamanho === "celular" ? "calc(4.5rem + env(safe-area-inset-bottom))" : "0px",
+  };
+}
+
 export const TEXTO_404 = {
   titulo: "Página não encontrada",
   descricao: "A página que você procura não existe ou foi movida.",

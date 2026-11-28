@@ -55,6 +55,9 @@ function LinkAba({
     <Link
       to={item.to}
       preload="intent"
+      // exact: senão o Link marca sozinho aria-current="page" em toda rota que
+      // começa com o `to` (ex.: Catálogo aceso em /empire-play/forum).
+      activeOptions={{ exact: true }}
       aria-current={item.ativa ? "page" : undefined}
       onClick={(e) => {
         haptic.selection();
@@ -181,6 +184,7 @@ export function NavegacaoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoC
               key={l.to}
               to={l.to}
               preload="intent"
+              activeOptions={{ exact: true }}
               onClick={() => haptic.selection()}
               className="flex min-h-10 min-w-0 items-center rounded-xl px-3 text-sm font-medium text-muted-foreground transition-all hover:bg-white/5 hover:text-foreground"
             >

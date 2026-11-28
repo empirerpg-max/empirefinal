@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+
+const useLayoutEffectNoNavegador = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { useLocation } from "@tanstack/react-router";
 import { isImpersonating } from "@/components/LoginScreen";
 import { naFileiraInicio } from "@/lib/beta/casca";
@@ -8,6 +10,7 @@ import {
   margemEsquerdaDaCasca,
   mostrarCriarNoTopo,
   mostrarVendoComo,
+  variaveisDaCasca,
 } from "@/lib/beta/casca-telas";
 import { FileiraInicio } from "./FileiraInicio";
 import { FolhaCriar } from "./FolhaCriar";
@@ -39,6 +42,25 @@ export function useCascaBeta(): EstadoCascaBeta {
 }
 
 /**
+ * Publica os espaços da casca no <html> (--casca-topo/esquerda/baixo) para as
+ * telas `fixed` de hoje (Charts, sala da TV) não ficarem por baixo do topo,
+ * da fileira do Início ou do trilho/barra lateral. Some ao sair do Beta.
+ */
+function VariaveisDaCasca(props: Parameters<typeof variaveisDaCasca>[0]) {
+  const vars = variaveisDaCasca(props);
+  const chave = JSON.stringify(vars);
+  useLayoutEffectNoNavegador(() => {
+    const raiz = document.documentElement.style;
+    for (const [k, v] of Object.entries(vars)) raiz.setProperty(k, v);
+    return () => {
+      for (const k of Object.keys(vars)) raiz.removeProperty(k);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
+  return null;
+}
+
+/**
  * Casca nova do Beta. `parte="topo"`: TopoBeta e a fileira do Início (fixa,
  * logo abaixo do topo, só nas rotas dela). `parte="baixo"`: NavegacaoBeta e a
  * folha Criar.
@@ -60,6 +82,7 @@ export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: 
   const vendoComo = mostrarVendoComo(isImpersonating());
   return (
     <>
+      <VariaveisDaCasca tamanho={tamanho} vendoComo={vendoComo} comFileira={naFileiraInicio(pathname)} />
       <TopoBeta aoCriar={abrirCriar} mostrarCriar={mostrarCriarNoTopo(tamanho)} esquerda={esquerda} />
       {naFileiraInicio(pathname) && (
         <div
