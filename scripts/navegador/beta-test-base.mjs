@@ -127,7 +127,8 @@ for (const w of [320, 390]) {
   rec(`(b) ${w}px sem recarregar`, (await p.evaluate(() => window.__semRecarga)) === 1 && (await p.evaluate(() => performance.getEntriesByType('navigation').length)) === navAntes);
   rec(`(b) ${w}px POST escolha beta`, p.posts.escolha.at(-1)?.versao === 'beta', p.posts.escolha);
   const pad2 = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById('app-scroll')).paddingTop));
-  rec(`(b) ${w}px paddingTop volta a 64`, pad2 === 64, { pad2 });
+  // Desde a 1b, no Beta entra a casca nova: em / o conteúdo fica abaixo do topo (56) e da fileira do Início (48).
+  rec(`(b) ${w}px paddingTop vira o da casca nova (56+48, sem a faixa)`, pad2 === 104, { pad2 });
   // selo e topo em 320: sem sobreposição
   const caixas = await p.evaluate(() => {
     const nav = document.querySelector('nav');

@@ -334,5 +334,112 @@ Roteiro no navegador (Playwright, rotas `/api/beta/*` interceptadas — `/estado
 ## Pendências conhecidas (fase 1a)
 
 - O botão "Voltar" compartilhado (`BackButton`) tem 24 px de altura (abaixo de 40 px); componente fora desta fase.
-- A **casca nova** (topo, barras, telas novas) vem na **fase 1b**.
+- A **casca nova** (topo, barras, telas novas) veio na **fase 1b** — ver "Casca nova (1b)" abaixo.
 - O "Como usar" do selo leva ao `/tutorial` **antigo** até a **fase 1c**.
+
+# Casca nova (1b, 2026-11-28)
+
+Plano: `docs/superpowers/plans/2026-11-28-fase-1b-casca-nova.md`. Design:
+seções 5.1, 5.2, 5.6, 5.7.1, 5.8, 6.9, 6.10, 6.17 e 6.18 de
+`docs/superpowers/specs/2026-11-25-reorganizacao-do-app-design.md`.
+
+Quem está na versão **beta** (`useBeta().estado.versao === "beta"`) vê a
+navegação nova; quem está na **anterior** vê exatamente a casca de hoje
+(topo com ☰ e Recarregar, `BottomNav` de 10 itens, faixa e selo da 1a). A
+chave do Beta continua **desligada** na produção, então só o admin vê a
+casca nova até alguém ligar.
+
+## Mapa dos arquivos
+
+| Parte | Arquivos |
+|---|---|
+| Regras puras: abas, prefixos de rota → aba, tamanhos de tela, fileira do Início, itens do Criar | `src/lib/beta/casca.ts` |
+| Regras puras das telas: botões do topo, alturas, larguras (trilho 88, lateral 240), Meu Império, espaços do `#app-scroll`, variáveis CSS da casca, textos do 404 | `src/lib/beta/casca-telas.ts` |
+| Casca (estado + 2 partes: `topo` antes do conteúdo e `baixo` depois, mesma ordem da casca de hoje) | `src/components/CascaBeta/CascaBeta.tsx` |
+| Topo (logo, nome, selo, lupa, Criar, sino, foto; faixa "Vendo como") | `src/components/CascaBeta/TopoBeta.tsx` |
+| Navegação de 5 abas: barra de baixo (celular), trilho (tablet), barra lateral (computador) | `src/components/CascaBeta/NavegacaoBeta.tsx` |
+| Folha Criar (6 principais, editar, "Mais opções") | `src/components/CascaBeta/FolhaCriar.tsx` (usa `Folha`) |
+| Fileira do Início (Para você / Empire TV / Turnês / Premiações) | `src/components/CascaBeta/FileiraInicio.tsx` (usa `ScrollRow`) |
+| Atalhos do antigo ☰ no Meu Império | `src/components/CascaBeta/MeuImperioAtalhos.tsx`, ligado em `src/routes/perfil.tsx` |
+| Escolha da casca, espaços do conteúdo, 404, `data-versao` no `<html>` | `src/routes/__root.tsx` (`RootInner`, `CascaAnterior`) |
+| Fonte Geist e ajustes só do Beta | `src/styles.css` (tudo sob `html[data-versao="beta"]`) |
+| Testes | `scripts/beta-casca-regras.test.ts`, `scripts/beta-casca-telas.test.ts`, roteiro `scripts/navegador/beta-casca.mjs` |
+
+## Regras da casca (de `casca.ts`)
+
+- **5 abas, nesta ordem:** Início `/`, Catálogo `/empire-play`, Fórum
+  `/empire-play/forum`, Charts `/charts`, Social `/social`.
+- **Qual aba acende** (`abaDaRota`): prefixo mais longo primeiro, e o
+  prefixo só vale até a barra (`/tvx` não é `/tv`). `/empire-play/forum*`
+  → Fórum; `/empire-play/gestao*`, `/empire-play/gestao-presave*` e
+  `/empire-play/presave*` → nenhuma; `/empire-play*`, `/artistas*`,
+  `/albuns*`, `/album*` → Catálogo; `/charts*` → Charts; `/social*`,
+  `/acervo*` → Social; `/` exato, `/tv*`, `/tours*`, `/awards*` → Início;
+  o resto → nenhuma. A busca (`?tab=…`, `?id=…`) não muda a aba: link
+  profundo abre a mesma tela de hoje com a aba certa acesa.
+- **Tamanho pela largura da janela** (`tamanhoDaCasca`): até 699 px =
+  celular (barra de baixo); 700–999 px = tablet (trilho de 88 px);
+  ≥1000 px = computador (barra lateral de 240 px, Criar nela e não no topo,
+  conteúdo com no máximo 1100 px centrado).
+- **Fileira do Início** (`naFileiraInicio`): só em `/`, `/tv*`, `/tours*`
+  e `/awards*`; fica fixa logo abaixo do topo (48 px) e o conteúdo desce
+  junto.
+- **Criar** (`ITENS_CRIAR`): 6 principais (Nova música, Novo vídeo, Novo
+  álbum, Pre-save, Post Social, Faixa álbum), "Editar meus lançamentos" e
+  "Mais opções (10)" — (12) para admin, com Banners e Grade da TV. Reabre
+  sempre com "Mais opções" fechado. Todo item abre uma URL que já existe.
+- **Tocar na aba já ativa** sobe o `#app-scroll` ao topo e não navega.
+- **`aria-current="page"` é da casca, não do `Link`:** os links da
+  navegação e da fileira usam `activeOptions={{ exact: true }}`; sem isso
+  o TanStack marca sozinho toda rota que começa com o `to` (Catálogo
+  aceso junto com Fórum em `/empire-play/forum`).
+- **Topo:** sem ☰ e sem Recarregar. Botões redondos de 40 px no celular
+  (a lupa e o sino são os mesmos componentes da versão anterior, com
+  `size-9`; o topo novo os sobe para 40 px por CSS, sem mudar o markup
+  deles). O nome "EMPIRE HUB" some abaixo de 370 px de topo.
+- **"Vendo como":** faixa de 32 px dentro do topo quando o admin está
+  simulando outro jogador; a fileira e o conteúdo descem junto.
+- **Telas `fixed` de hoje** (Charts e a sala da Empire TV fora do modo
+  assistindo) usam o topo de 4rem da casca anterior. No Beta, a casca
+  publica `--casca-topo`, `--casca-esquerda` e `--casca-baixo` no `<html>`
+  (`variaveisDaCasca`) e o `styles.css` as aplica só sob
+  `data-versao="beta"`. Tela nova do Beta não deve usar `fixed` preso a
+  4rem: usa o fluxo normal do `#app-scroll` ou essas variáveis.
+- **Uma só navegação:** a casca anterior e a nova nunca aparecem juntas
+  (uma só `nav[aria-label="Navegação principal"]`).
+
+## Conferência no navegador
+
+`bun run build`, depois
+`bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799`
+(em outro terminal; o `bun run dev` não sobe neste projeto) e
+`node scripts/navegador/beta-casca.mjs` (opcional: `BASE=…`, `FOTOS=pasta`).
+Mesmo mecanismo do roteiro da 1a: login guardado, estado do Beta no cache
+do aparelho e `/api/beta/estado` interceptado; o resto de `/api/` responde
+`{}` e hosts de fora são bloqueados. Em 320, 360, 700 e 1024 px confere
+topo sem sobreposição e com alvos de 40 px, rótulos inteiros, uma só
+navegação, Criar (voltar fecha só a folha, reabre fechado, item navega e
+voltar não reabre), Fórum aceso em `/empire-play/forum?tab=musicas`, aba
+ativa sobe ao topo, offsets de 88/240 px, fileira do Início em `/tv` e
+fora de `/charts`; também 1600 px (conteúdo de ~1100 px centrado), admin
+(12), "Vendo como" e a versão anterior em 360 px (☰, Recarregar, sem
+Criar no topo). Termina com `OK`.
+
+## O que ficou para a fase 3
+
+- **Subfolhas do Criar:** hoje cada item do Criar abre a tela de gestão
+  que já existe (`/empire-play/gestao?tab=…`, `/acervo`, etc.); as folhas
+  próprias de cada criação vêm na fase 3.
+- **`/meus-lancamentos`:** "Editar meus lançamentos" e os atalhos de
+  Meu Império ainda abrem `/empire-play/gestao`.
+- **Buscar e Biblioteca** do Catálogo: a lupa do topo é a `BuscaRapida`
+  de hoje e a "Sua biblioteca" da barra lateral só tem "Minhas playlists".
+
+## Pendências conhecidas (fase 1b)
+
+- O "Como usar" do selo e o aviso de mudança/tutorial continuam para a
+  **fase 1c**.
+- No computador o logo e "EMPIRE HUB" aparecem duas vezes (barra lateral
+  e topo).
+- Social › abas: a altura das abas é a mesma (40 px) no Beta; o
+  alinhamento das setas da fileira do Social fica para a fase 4.
