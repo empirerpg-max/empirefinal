@@ -966,7 +966,7 @@ function RootInner() {
             <span className="absolute inset-0 rounded-xl bg-primary/40 blur-lg opacity-60" />
           </div>
           <span
-            className={`font-black italic uppercase tracking-tighter text-base leading-none max-[359px]:hidden ${comSelo ? "max-[399px]:hidden" : ""}`}
+            className={`font-black italic uppercase tracking-tighter text-base leading-none whitespace-nowrap max-[359px]:hidden ${comSelo ? "max-[479px]:hidden" : ""}`}
           >
             <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
               Empire
