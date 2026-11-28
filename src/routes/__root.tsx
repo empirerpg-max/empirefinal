@@ -140,7 +140,7 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
 
   const handleCreate = async () => {
     if (!user || user.id === "guest") {
-      toast.error("Conecte seu Telegram primeiro");
+      toast.error("Entre na sua conta primeiro");
       return;
     }
     if (!novoNome.trim() || !novoGravadora.trim()) {
@@ -991,7 +991,7 @@ function RootInner() {
                     type="text"
                     value={manualId}
                     onChange={(e) => setManualId(e.target.value)}
-                    placeholder="DIGITE SEU ID TELEGRAM"
+                    placeholder="Digite seu ID"
                     className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-3xl px-6 font-black text-center text-xl outline-none focus:border-primary/50 transition-all placeholder:text-white/10"
                   />
                   {!manualId && (
@@ -1191,7 +1191,7 @@ function CascaAnterior({ alturaTopo, comSelo }: { alturaTopo: string; comSelo: b
                 <div className="flex-1 min-w-0">
                   <p className="font-black uppercase tracking-widest text-xs">Acesso Rápido</p>
                   <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">
-                    Canais oficiais Telegram
+                    Canais oficiais
                   </p>
                 </div>
               </Link>

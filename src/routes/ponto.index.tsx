@@ -50,7 +50,7 @@ function PontoHome() {
         <Target className="size-12 text-neutral-700 mx-auto mb-4" />
         <h1 className="text-xl font-black uppercase text-white">Identifique-se</h1>
         <p className="text-sm text-neutral-500 mt-2">
-          Abra o app pelo Telegram para acessar o Ponto.
+          Entre na sua conta para acessar o Ponto.
         </p>
       </main>
     );
@@ -62,7 +62,7 @@ function PontoHome() {
         <Target className="size-12 text-neutral-700 mx-auto mb-4" />
         <h1 className="text-xl font-black uppercase text-white">Jogador não encontrado</h1>
         <p className="text-sm text-neutral-500 mt-2">
-          {data?.erro || "Seu Telegram ID não está cadastrado na aba Jogadores."}
+          {data?.erro || "Seu ID não está cadastrado na aba Jogadores."}
         </p>
       </main>
     );

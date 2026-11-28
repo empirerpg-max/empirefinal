@@ -52,7 +52,7 @@ function AcessoRapido() {
           Acesso <span className="text-primary">Rápido</span>
         </h1>
         <p className="text-muted-foreground text-[11px] font-bold mt-1 uppercase tracking-widest">
-          Canais oficiais no Telegram
+          Canais oficiais
         </p>
       </header>
 
