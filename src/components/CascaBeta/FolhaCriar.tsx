@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Pencil } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
@@ -12,6 +12,11 @@ export function FolhaCriar({ aberto, aoFechar }: { aberto: boolean; aoFechar: ()
   const admin = useIsAdmin();
   const [maisAberto, setMaisAberto] = useState(false);
   const mais = itensMaisVisiveis(admin);
+
+  // Reabre sempre com "Mais opções" fechado.
+  useEffect(() => {
+    if (!aberto) setMaisAberto(false);
+  }, [aberto]);
 
   return (
     <Folha aberto={aberto} titulo="Criar" aoFechar={aoFechar}>
