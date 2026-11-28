@@ -17,8 +17,7 @@ import {
   gruposMeuImperio,
   abaFileiraInicioAtiva,
   cascaDaVersao,
-  topoDaCasca,
-  navsPrincipais,
+  mostrarCriarNoTopo,
   espacosDoConteudo,
   margemEsquerdaDaCasca,
   ALTURA_FILEIRA_INICIO,
@@ -121,13 +120,20 @@ describe("Meu Império e fileira do Início (regras puras)", () => {
 });
 
 describe("Casca ligada no __root (regras puras)", () => {
-  test("versão anterior: casca de hoje (☰ e Recarregar), sem Criar no topo", () => {
+  // Uma só nav "Navegação principal" e a casca anterior idêntica à de hoje
+  // são conferidas no navegador pelo script Playwright da Task 7.
+  test("versão: casca escolhida e Criar no topo por tamanho", () => {
+    expect(cascaDaVersao("beta")).toBe("beta");
     expect(cascaDaVersao("anterior")).toBe("anterior");
-    const topo = topoDaCasca("anterior", "celular");
-    expect(topo).toContain("menu");
-    expect(topo).toContain("recarregar");
-    expect(topo).not.toContain("criar");
-    // Espaços do conteúdo iguais aos de hoje.
+    expect(cascaDaVersao("qualquer")).toBe("anterior");
+    expect(cascaDaVersao(null)).toBe("anterior");
+    expect(mostrarCriarNoTopo("celular")).toBe(true);
+    expect(mostrarCriarNoTopo("tablet")).toBe(true);
+    // No computador o Criar fica na barra lateral.
+    expect(mostrarCriarNoTopo("computador")).toBe(false);
+  });
+
+  test("versão anterior: espaços do conteúdo iguais aos de hoje", () => {
     expect(espacosDoConteudo({ casca: "anterior", tamanho: "computador", vendoComo: false, comFileira: true, comFaixa: false, alturaFaixa: 32 })).toEqual({
       paddingTop: "calc(4rem + env(safe-area-inset-top))",
       paddingBottom: "6rem",
@@ -136,21 +142,6 @@ describe("Casca ligada no __root (regras puras)", () => {
       paddingTop: "calc(4rem + env(safe-area-inset-top) + 32px)",
       paddingBottom: "6rem",
     });
-  });
-
-  test("versão beta: uma só nav Navegação principal e sem ☰", () => {
-    expect(cascaDaVersao("beta")).toBe("beta");
-    expect(cascaDaVersao("qualquer")).toBe("anterior");
-    for (const casca of ["beta", "anterior"] as const) expect(navsPrincipais(casca)).toBe(1);
-    for (const tamanho of ["celular", "tablet", "computador"] as const) {
-      const topo = topoDaCasca("beta", tamanho);
-      expect(topo).not.toContain("menu");
-      expect(topo).not.toContain("recarregar");
-    }
-    expect(topoDaCasca("beta", "celular")).toContain("criar");
-    expect(topoDaCasca("beta", "tablet")).toContain("criar");
-    // No computador o Criar fica na barra lateral.
-    expect(topoDaCasca("beta", "computador")).not.toContain("criar");
   });
 
   test("versão beta: espaços do conteúdo por tamanho, faixa e fileira", () => {

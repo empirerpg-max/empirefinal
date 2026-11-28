@@ -34,7 +34,7 @@ import {
   ShoppingBag,
   RefreshCw,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
 import { useTelegramUser, haptic, useTelegramBackButton } from "@/lib/telegram";
@@ -63,6 +63,9 @@ import { MusicPlayer } from "@/components/EmpirePlay/MusicPlayer";
 import { VideoPlayer } from "@/components/EmpirePlay/VideoPlayer";
 import { TvPlayerProvider } from "@/components/EmpireTV/TvPlayerContext";
 import { TvMiniPlayer } from "@/components/EmpireTV/TvMiniPlayer";
+
+// useLayoutEffect no navegador; useEffect no servidor (sem aviso de SSR).
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const GRAVADORAS = ["King & Queen", "Crown", "Independent"] as const;
 
@@ -836,7 +839,8 @@ function RootInner() {
   const { user, ready, setUserManually } = useTelegramUser();
   const router = useRouter();
 
-  useEffect(() => {
+  // Antes de pintar: evita piscar Inter → Geist ao abrir no Beta.
+  useIsomorphicLayoutEffect(() => {
     document.documentElement.dataset.versao = estadoBeta.versao;
   }, [estadoBeta.versao]);
 

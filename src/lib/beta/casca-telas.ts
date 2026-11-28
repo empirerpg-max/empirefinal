@@ -157,17 +157,6 @@ export function mostrarCriarNoTopo(tamanho: TamanhoTela): boolean {
   return tamanho !== "computador";
 }
 
-/** Botões da direita do topo de cada casca (a anterior é a de hoje). */
-export function topoDaCasca(casca: Casca, tamanho: TamanhoTela): string[] {
-  if (casca === "anterior") return ["busca", "sino", "recarregar", "menu"];
-  return itensTopoBeta({ mostrarCriar: mostrarCriarNoTopo(tamanho) }).map((i) => i.id);
-}
-
-/** Quantas nav "Navegação principal" a casca monta (só uma casca por vez). */
-export function navsPrincipais(_casca: Casca): number {
-  return 1;
-}
-
 export const ALTURA_FILEIRA_INICIO = 48;
 export const LARGURA_MAX_CONTEUDO = 1100;
 
