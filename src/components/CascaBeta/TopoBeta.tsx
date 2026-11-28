@@ -19,7 +19,7 @@ import {
 export { ALTURA_TOPO_BETA, ALTURA_VENDO_COMO, alturaTopoBeta };
 
 const BOTAO_REDONDO =
-  "relative shrink-0 size-9 sm:size-11 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30";
+  "relative shrink-0 size-10 sm:size-11 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30";
 
 function FotoPerfil() {
   const foto = getStoredLogin()?.fotoPerfil || "";
@@ -110,7 +110,7 @@ export function TopoBeta({ aoCriar, mostrarCriar }: { aoCriar: () => void; mostr
             onClick={() => {
               if (stopImpersonating()) window.location.reload();
             }}
-            className="shrink-0 min-h-8 px-2 font-bold text-amber-300 underline underline-offset-2"
+            className="shrink-0 min-h-10 -my-2 px-2 font-bold text-amber-300 underline underline-offset-2"
           >
             Voltar a ser admin
           </button>
