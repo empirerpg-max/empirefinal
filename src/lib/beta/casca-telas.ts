@@ -141,3 +141,83 @@ export function abaFileiraInicioAtiva(pathname: string): { rotulo: string; to: s
   const achada = FILEIRA_INICIO.filter((a) => a.to !== "/").find((a) => p === a.to || p.startsWith(a.to + "/"));
   return achada ?? FILEIRA_INICIO[0];
 }
+
+// ---- Casca ligada no __root (Task 6) ----
+
+export type Casca = "beta" | "anterior";
+export type TamanhoTela = "celular" | "tablet" | "computador";
+
+/** Qual casca o app monta para a versão do jogador. Qualquer outra coisa = anterior. */
+export function cascaDaVersao(versao: string | null | undefined): Casca {
+  return versao === "beta" ? "beta" : "anterior";
+}
+
+/** No computador o Criar fica na barra lateral, não no topo. */
+export function mostrarCriarNoTopo(tamanho: TamanhoTela): boolean {
+  return tamanho !== "computador";
+}
+
+/** Botões da direita do topo de cada casca (a anterior é a de hoje). */
+export function topoDaCasca(casca: Casca, tamanho: TamanhoTela): string[] {
+  if (casca === "anterior") return ["busca", "sino", "recarregar", "menu"];
+  return itensTopoBeta({ mostrarCriar: mostrarCriarNoTopo(tamanho) }).map((i) => i.id);
+}
+
+/** Quantas nav "Navegação principal" a casca monta (só uma casca por vez). */
+export function navsPrincipais(_casca: Casca): number {
+  return 1;
+}
+
+export const ALTURA_FILEIRA_INICIO = 48;
+export const LARGURA_MAX_CONTEUDO = 1100;
+
+/** Margem esquerda do conteúdo (e do topo) por causa do trilho/barra lateral. */
+export function margemEsquerdaDaCasca(tamanho: TamanhoTela): number {
+  if (tamanho === "tablet") return LARGURA_TRILHO;
+  if (tamanho === "computador") return LARGURA_LATERAL;
+  return 0;
+}
+
+export type EspacosConteudo = {
+  paddingTop: string;
+  paddingBottom: string;
+  marginLeft?: number;
+  paddingInline?: string;
+};
+
+/** Espaços do #app-scroll. A versão anterior devolve exatamente os de hoje. */
+export function espacosDoConteudo(e: {
+  casca: Casca;
+  tamanho: TamanhoTela;
+  vendoComo: boolean;
+  comFileira: boolean;
+  comFaixa: boolean;
+  alturaFaixa: number;
+}): EspacosConteudo {
+  if (e.casca === "anterior") {
+    return {
+      paddingTop: e.comFaixa
+        ? `calc(4rem + env(safe-area-inset-top) + ${e.alturaFaixa}px)`
+        : "calc(4rem + env(safe-area-inset-top))",
+      paddingBottom: "6rem",
+    };
+  }
+  const topo = alturaTopoBeta(e.vendoComo);
+  const paddingTop = e.comFileira ? `calc(${topo} + ${ALTURA_FILEIRA_INICIO}px)` : topo;
+  if (e.tamanho === "celular") return { paddingTop, paddingBottom: "6rem" };
+  const marginLeft = margemEsquerdaDaCasca(e.tamanho);
+  if (e.tamanho === "tablet") return { paddingTop, paddingBottom: "2rem", marginLeft };
+  return {
+    paddingTop,
+    paddingBottom: "2rem",
+    marginLeft,
+    // Conteúdo com no máximo ~1100 px, centrado, sem embrulhar o <Outlet/>.
+    paddingInline: `max(0px, calc((100vw - ${marginLeft}px - ${LARGURA_MAX_CONTEUDO}px) / 2))`,
+  };
+}
+
+export const TEXTO_404 = {
+  titulo: "Página não encontrada",
+  descricao: "A página que você procura não existe ou foi movida.",
+  voltar: "Voltar ao Início",
+} as const;

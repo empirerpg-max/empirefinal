@@ -51,14 +51,23 @@ function FotoPerfil() {
 }
 
 /** Topo da casca nova do Beta: logo, nome, selo, lupa, Criar, sino e foto. */
-export function TopoBeta({ aoCriar, mostrarCriar }: { aoCriar: () => void; mostrarCriar: boolean }) {
+export function TopoBeta({
+  aoCriar,
+  mostrarCriar,
+  esquerda = 0,
+}: {
+  aoCriar: () => void;
+  mostrarCriar: boolean;
+  /** Px livres à esquerda (trilho/barra lateral no tablet e no computador). */
+  esquerda?: number;
+}) {
   const vendoComo = mostrarVendoComo(isImpersonating());
   const itens = itensTopoBeta({ mostrarCriar });
   const tem = (id: string) => itens.some((i) => i.id === id);
   return (
     <header
       className="fixed top-0 inset-x-0 z-[60] border-b border-white/[0.06] bg-gradient-to-b from-background/85 via-background/70 to-background/40 pt-[env(safe-area-inset-top)]"
-      style={{ backdropFilter: "blur(28px) saturate(180%)" }}
+      style={{ backdropFilter: "blur(28px) saturate(180%)", left: esquerda }}
     >
       <div
         className="@container flex items-center gap-1 px-3 sm:px-6"

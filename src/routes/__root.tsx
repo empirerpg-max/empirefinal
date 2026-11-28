@@ -368,6 +368,9 @@ import appCss from "../styles.css?url";
 import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
 import { mostrarFaixa, mostrarSelo } from "@/lib/beta/regras";
+import { naFileiraInicio } from "@/lib/beta/casca";
+import { TEXTO_404, cascaDaVersao, espacosDoConteudo, mostrarVendoComo } from "@/lib/beta/casca-telas";
+import { CascaBeta, useCascaBeta } from "@/components/CascaBeta/CascaBeta";
 import { SeloBeta } from "@/components/Beta/SeloBeta";
 import { FaixaVersaoAnterior, ALTURA_FAIXA } from "@/components/Beta/FaixaVersaoAnterior";
 import logoFull from "@/assets/logo-full.png";
@@ -377,16 +380,16 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{TEXTO_404.titulo}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          {TEXTO_404.descricao}
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {TEXTO_404.voltar}
           </Link>
         </div>
       </div>
@@ -813,17 +816,29 @@ function RootInner() {
   const { estado: estadoBeta } = useBeta();
   const comFaixa = mostrarFaixa(estadoBeta);
   const comSelo = mostrarSelo(estadoBeta);
-  // Faixa "Versão anterior" (32 px) abaixo do topo: o conteúdo desce junto.
-  const alturaTopo = comFaixa
-    ? `calc(4rem + env(safe-area-inset-top) + ${ALTURA_FAIXA}px)`
-    : "calc(4rem + env(safe-area-inset-top))";
-  const [isOpen, setIsOpen] = useState(false);
+  const casca = cascaDaVersao(estadoBeta.versao);
+  const cascaBeta = useCascaBeta();
+  const { pathname } = useLocation();
+  // Espaços do #app-scroll vêm da casca ativa. Na anterior são os de hoje
+  // (faixa "Versão anterior" de 32 px abaixo do topo: o conteúdo desce junto).
+  const espacos = espacosDoConteudo({
+    casca,
+    tamanho: cascaBeta.tamanho,
+    vendoComo: mostrarVendoComo(isImpersonating()),
+    comFileira: naFileiraInicio(pathname),
+    comFaixa,
+    alturaFaixa: ALTURA_FAIXA,
+  });
+  const alturaTopo = espacos.paddingTop;
   const [showIdModal, setShowIdModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [manualId, setManualId] = useState("");
   const { user, ready, setUserManually } = useTelegramUser();
   const router = useRouter();
-  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.documentElement.dataset.versao = estadoBeta.versao;
+  }, [estadoBeta.versao]);
 
   useEffect(() => {
     (window as any).setShowIdModal = setShowIdModal;
@@ -926,10 +941,6 @@ function RootInner() {
     document.getElementById("app-scroll")?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [pathname]);
 
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
-
   const handleManualIdSubmit = () => {
     if (!manualId.trim()) return;
     setUserManually(manualId.trim(), "Magnata");
@@ -940,6 +951,165 @@ function RootInner() {
 
   return (
     <div className="h-[100dvh] flex flex-col bg-background overflow-hidden">
+      {casca === "anterior" ? (
+        <CascaAnterior alturaTopo={alturaTopo} comSelo={comSelo} />
+      ) : (
+        <CascaBeta parte="topo" estado={cascaBeta} />
+      )}
+
+      {/* Modais Globais */}
+      <AnimatePresence>
+        {showIdModal && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="w-full max-w-sm bg-card border border-white/10 rounded-[3rem] p-8 shadow-2xl relative"
+            >
+              <button
+                onClick={() => setShowIdModal(false)}
+                className="absolute top-6 right-6 p-2 rounded-full hover:bg-white/5 transition-colors"
+              >
+                <X className="size-5 text-muted-foreground" />
+              </button>
+
+              <div className="size-16 rounded-3xl bg-primary/10 grid place-items-center mb-6 mx-auto">
+                <Crown className="size-8 text-primary" />
+              </div>
+
+              <h3 className="text-xl font-black tracking-tighter mb-2 text-center underline decoration-primary decoration-4 underline-offset-4">
+                Identidade Imperial
+              </h3>
+              <p className="text-[11px] text-muted-foreground uppercase font-black tracking-[0.2em] text-center mb-6 px-4 opacity-70">
+                Sincronize seu passaporte para acessar seus bens e artistas.
+              </p>
+
+              <div className="space-y-4">
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={manualId}
+                    onChange={(e) => setManualId(e.target.value)}
+                    placeholder="DIGITE SEU ID TELEGRAM"
+                    className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-3xl px-6 font-black text-center text-xl outline-none focus:border-primary/50 transition-all placeholder:text-white/10"
+                  />
+                  {!manualId && (
+                    <span className="absolute left-1/2 -translate-x-1/2 bottom-3 animate-pulse text-[11px] font-black text-primary uppercase">
+                      Obrigatório
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <button
+                    onClick={() => setShowIdModal(false)}
+                    className="h-16 rounded-[2rem] bg-white/5 border border-white/10 font-black uppercase text-[10px] tracking-widest active:scale-95 transition-all hover:bg-white/10"
+                  >
+                    Voltar
+                  </button>
+                  <button
+                    onClick={handleManualIdSubmit}
+                    className="h-16 rounded-[2rem] bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-[0.2em] active:scale-95 transition-all shadow-[0_10px_30px_rgba(var(--primary-rgb),0.3)] shadow-primary/20"
+                  >
+                    Conectar
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {showLinkModal && <GlobalLinkModal onClose={() => setShowLinkModal(false)} />}
+      </AnimatePresence>
+
+      {vmaPopup && (
+        <VmaNominationPopup
+          award={vmaPopup}
+          onIndicarJa={() => {
+            setVmaPopup(null);
+            // Quem já foi indicar não precisa ver o lembrete de novo — só
+            // "me lembrar mais tarde" deve voltar a aparecer no dia seguinte.
+            if (user && user.id !== "guest") api.dispensarPopupVma(user.id).catch(() => {});
+          }}
+          onLembrarMaisTarde={() => setVmaPopup(null)}
+          onJaIndiquei={() => {
+            setVmaPopup(null);
+            if (user && user.id !== "guest") api.dispensarPopupVma(user.id).catch(() => {});
+          }}
+        />
+      )}
+
+      {votacaoPopup && (
+        <VotacaoReminderPopup
+          award={votacaoPopup}
+          onVotarJa={() => {
+            setVotacaoPopup(null);
+            // Quem já foi votar não precisa ver o lembrete de novo — só
+            // "me lembrar mais tarde" deve voltar a aparecer no dia seguinte.
+            if (user && user.id !== "guest") api.dispensarPopupVotacao(user.id).catch(() => {});
+          }}
+          onLembrarMaisTarde={() => setVotacaoPopup(null)}
+          onJaVotei={() => {
+            setVotacaoPopup(null);
+            if (user && user.id !== "guest") api.dispensarPopupVotacao(user.id).catch(() => {});
+          }}
+        />
+      )}
+
+      {festivalPopup && (
+        <FestivalNominationPopup
+          festival={festivalPopup}
+          onInscreverJa={() => {
+            setFestivalPopup(null);
+            // Quem já foi se inscrever não precisa ver o lembrete de novo —
+            // só "me lembrar mais tarde" deve voltar a aparecer no dia
+            // seguinte.
+            if (user && user.id !== "guest") api.dispensarPopupFestival(user.id).catch(() => {});
+          }}
+          onLembrarMaisTarde={() => setFestivalPopup(null)}
+          onJaInscrevi={() => {
+            setFestivalPopup(null);
+            if (user && user.id !== "guest") api.dispensarPopupFestival(user.id).catch(() => {});
+          }}
+        />
+      )}
+
+      <RouteTransitionOverlay />
+
+      {/* Único elemento que rola de verdade — o resto (top bar, bottom nav)
+          fica fora dele, então nunca balança com o bounce/rubber-band do
+          iOS nem "sobe e desce" durante o arrasto. */}
+      <div
+        id="app-scroll"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
+        style={espacos}
+      >
+        <Outlet />
+      </div>
+
+      <GlobalPersistentPlayers />
+      <TvMiniPlayer />
+      {casca === "anterior" ? <BottomNav /> : <CascaBeta parte="baixo" estado={cascaBeta} />}
+      <InstallPrompt />
+      <Toaster position="top-center" richColors closeButton offset={80} />
+    </div>
+  );
+}
+
+// Casca da versão anterior (a de hoje): topo com ☰ e Recarregar, faixa
+// "Versão anterior" e o menu ☰. Markup sem mudança; o BottomNav continua no
+// mesmo lugar da árvore (depois do conteúdo) no RootInner.
+function CascaAnterior({ alturaTopo, comSelo }: { alturaTopo: string; comSelo: boolean }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
+
+  return (
+    <>
       {/* Top Bar */}
       <nav
         className="fixed top-0 inset-x-0 z-[60] flex items-center justify-between px-5 sm:px-6 border-b border-white/[0.06] bg-gradient-to-b from-background/85 via-background/70 to-background/40 pt-[env(safe-area-inset-top)]"
@@ -1079,147 +1249,7 @@ function RootInner() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Modais Globais */}
-      <AnimatePresence>
-        {showIdModal && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-sm bg-card border border-white/10 rounded-[3rem] p-8 shadow-2xl relative"
-            >
-              <button
-                onClick={() => setShowIdModal(false)}
-                className="absolute top-6 right-6 p-2 rounded-full hover:bg-white/5 transition-colors"
-              >
-                <X className="size-5 text-muted-foreground" />
-              </button>
-
-              <div className="size-16 rounded-3xl bg-primary/10 grid place-items-center mb-6 mx-auto">
-                <Crown className="size-8 text-primary" />
-              </div>
-
-              <h3 className="text-xl font-black tracking-tighter mb-2 text-center underline decoration-primary decoration-4 underline-offset-4">
-                Identidade Imperial
-              </h3>
-              <p className="text-[11px] text-muted-foreground uppercase font-black tracking-[0.2em] text-center mb-6 px-4 opacity-70">
-                Sincronize seu passaporte para acessar seus bens e artistas.
-              </p>
-
-              <div className="space-y-4">
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={manualId}
-                    onChange={(e) => setManualId(e.target.value)}
-                    placeholder="DIGITE SEU ID TELEGRAM"
-                    className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-3xl px-6 font-black text-center text-xl outline-none focus:border-primary/50 transition-all placeholder:text-white/10"
-                  />
-                  {!manualId && (
-                    <span className="absolute left-1/2 -translate-x-1/2 bottom-3 animate-pulse text-[11px] font-black text-primary uppercase">
-                      Obrigatório
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <button
-                    onClick={() => setShowIdModal(false)}
-                    className="h-16 rounded-[2rem] bg-white/5 border border-white/10 font-black uppercase text-[10px] tracking-widest active:scale-95 transition-all hover:bg-white/10"
-                  >
-                    Voltar
-                  </button>
-                  <button
-                    onClick={handleManualIdSubmit}
-                    className="h-16 rounded-[2rem] bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-[0.2em] active:scale-95 transition-all shadow-[0_10px_30px_rgba(var(--primary-rgb),0.3)] shadow-primary/20"
-                  >
-                    Conectar
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-
-        {showLinkModal && <GlobalLinkModal onClose={() => setShowLinkModal(false)} />}
-      </AnimatePresence>
-
-      {vmaPopup && (
-        <VmaNominationPopup
-          award={vmaPopup}
-          onIndicarJa={() => {
-            setVmaPopup(null);
-            // Quem já foi indicar não precisa ver o lembrete de novo — só
-            // "me lembrar mais tarde" deve voltar a aparecer no dia seguinte.
-            if (user && user.id !== "guest") api.dispensarPopupVma(user.id).catch(() => {});
-          }}
-          onLembrarMaisTarde={() => setVmaPopup(null)}
-          onJaIndiquei={() => {
-            setVmaPopup(null);
-            if (user && user.id !== "guest") api.dispensarPopupVma(user.id).catch(() => {});
-          }}
-        />
-      )}
-
-      {votacaoPopup && (
-        <VotacaoReminderPopup
-          award={votacaoPopup}
-          onVotarJa={() => {
-            setVotacaoPopup(null);
-            // Quem já foi votar não precisa ver o lembrete de novo — só
-            // "me lembrar mais tarde" deve voltar a aparecer no dia seguinte.
-            if (user && user.id !== "guest") api.dispensarPopupVotacao(user.id).catch(() => {});
-          }}
-          onLembrarMaisTarde={() => setVotacaoPopup(null)}
-          onJaVotei={() => {
-            setVotacaoPopup(null);
-            if (user && user.id !== "guest") api.dispensarPopupVotacao(user.id).catch(() => {});
-          }}
-        />
-      )}
-
-      {festivalPopup && (
-        <FestivalNominationPopup
-          festival={festivalPopup}
-          onInscreverJa={() => {
-            setFestivalPopup(null);
-            // Quem já foi se inscrever não precisa ver o lembrete de novo —
-            // só "me lembrar mais tarde" deve voltar a aparecer no dia
-            // seguinte.
-            if (user && user.id !== "guest") api.dispensarPopupFestival(user.id).catch(() => {});
-          }}
-          onLembrarMaisTarde={() => setFestivalPopup(null)}
-          onJaInscrevi={() => {
-            setFestivalPopup(null);
-            if (user && user.id !== "guest") api.dispensarPopupFestival(user.id).catch(() => {});
-          }}
-        />
-      )}
-
-      <RouteTransitionOverlay />
-
-      {/* Único elemento que rola de verdade — o resto (top bar, bottom nav)
-          fica fora dele, então nunca balança com o bounce/rubber-band do
-          iOS nem "sobe e desce" durante o arrasto. */}
-      <div
-        id="app-scroll"
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
-        style={{
-          paddingTop: alturaTopo,
-          paddingBottom: "6rem",
-        }}
-      >
-        <Outlet />
-      </div>
-
-      <GlobalPersistentPlayers />
-      <TvMiniPlayer />
-      <BottomNav />
-      <InstallPrompt />
-      <Toaster position="top-center" richColors closeButton offset={80} />
-    </div>
+    </>
   );
 }
 

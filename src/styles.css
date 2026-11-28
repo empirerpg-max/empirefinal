@@ -2,6 +2,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -290,4 +291,22 @@ img {
   .hscroll-arrow {
     display: grid;
   }
+}
+
+/* Beta test (fase 1b): fonte Geist só na versão nova. O __root põe
+   data-versao no <html>; na versão anterior nada disto se aplica. */
+html[data-versao="beta"] body {
+  font-family: "Geist Variable", "Inter", system-ui, sans-serif;
+}
+html[data-versao="beta"] .font-black {
+  font-weight: 700;
+}
+html[data-versao="beta"] .italic {
+  font-style: normal;
+}
+/* Fjalla One e Poppins (títulos dos Charts): no Beta herdam a Geist. Só a
+   aparência muda; nenhuma lógica nem dado dos Charts. */
+html[data-versao="beta"] [class*="font-['Fjalla_One']"],
+html[data-versao="beta"] [class*="font-['Poppins']"] {
+  font-family: inherit;
 }

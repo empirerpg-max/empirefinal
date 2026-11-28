@@ -16,6 +16,14 @@ import {
   destinoDoItem,
   gruposMeuImperio,
   abaFileiraInicioAtiva,
+  cascaDaVersao,
+  topoDaCasca,
+  navsPrincipais,
+  espacosDoConteudo,
+  margemEsquerdaDaCasca,
+  ALTURA_FILEIRA_INICIO,
+  LARGURA_MAX_CONTEUDO,
+  TEXTO_404,
 } from "../src/lib/beta/casca-telas";
 
 describe("TopoBeta (regras puras)", () => {
@@ -109,5 +117,69 @@ describe("Meu Império e fileira do Início (regras puras)", () => {
     expect(abaFileiraInicioAtiva("/")?.rotulo).toBe("Para você");
     expect(abaFileiraInicioAtiva("/awards/x")?.rotulo).toBe("Premiações");
     expect(abaFileiraInicioAtiva("/charts")).toBeNull();
+  });
+});
+
+describe("Casca ligada no __root (regras puras)", () => {
+  test("versão anterior: casca de hoje (☰ e Recarregar), sem Criar no topo", () => {
+    expect(cascaDaVersao("anterior")).toBe("anterior");
+    const topo = topoDaCasca("anterior", "celular");
+    expect(topo).toContain("menu");
+    expect(topo).toContain("recarregar");
+    expect(topo).not.toContain("criar");
+    // Espaços do conteúdo iguais aos de hoje.
+    expect(espacosDoConteudo({ casca: "anterior", tamanho: "computador", vendoComo: false, comFileira: true, comFaixa: false, alturaFaixa: 32 })).toEqual({
+      paddingTop: "calc(4rem + env(safe-area-inset-top))",
+      paddingBottom: "6rem",
+    });
+    expect(espacosDoConteudo({ casca: "anterior", tamanho: "celular", vendoComo: true, comFileira: false, comFaixa: true, alturaFaixa: 32 })).toEqual({
+      paddingTop: "calc(4rem + env(safe-area-inset-top) + 32px)",
+      paddingBottom: "6rem",
+    });
+  });
+
+  test("versão beta: uma só nav Navegação principal e sem ☰", () => {
+    expect(cascaDaVersao("beta")).toBe("beta");
+    expect(cascaDaVersao("qualquer")).toBe("anterior");
+    for (const casca of ["beta", "anterior"] as const) expect(navsPrincipais(casca)).toBe(1);
+    for (const tamanho of ["celular", "tablet", "computador"] as const) {
+      const topo = topoDaCasca("beta", tamanho);
+      expect(topo).not.toContain("menu");
+      expect(topo).not.toContain("recarregar");
+    }
+    expect(topoDaCasca("beta", "celular")).toContain("criar");
+    expect(topoDaCasca("beta", "tablet")).toContain("criar");
+    // No computador o Criar fica na barra lateral.
+    expect(topoDaCasca("beta", "computador")).not.toContain("criar");
+  });
+
+  test("versão beta: espaços do conteúdo por tamanho, faixa e fileira", () => {
+    const base = { casca: "beta" as const, comFaixa: false, alturaFaixa: 32 };
+    expect(espacosDoConteudo({ ...base, tamanho: "celular", vendoComo: false, comFileira: false })).toEqual({
+      paddingTop: alturaTopoBeta(false),
+      paddingBottom: "6rem",
+    });
+    expect(espacosDoConteudo({ ...base, tamanho: "celular", vendoComo: true, comFileira: true })).toEqual({
+      paddingTop: `calc(${alturaTopoBeta(true)} + ${ALTURA_FILEIRA_INICIO}px)`,
+      paddingBottom: "6rem",
+    });
+    expect(ALTURA_FILEIRA_INICIO).toBe(48);
+    expect(espacosDoConteudo({ ...base, tamanho: "tablet", vendoComo: false, comFileira: false })).toEqual({
+      paddingTop: alturaTopoBeta(false),
+      paddingBottom: "2rem",
+      marginLeft: LARGURA_TRILHO,
+    });
+    const pc = espacosDoConteudo({ ...base, tamanho: "computador", vendoComo: false, comFileira: false });
+    expect(pc.paddingBottom).toBe("2rem");
+    expect(pc.marginLeft).toBe(LARGURA_LATERAL);
+    expect(pc.paddingInline).toBe(`max(0px, calc((100vw - ${LARGURA_LATERAL}px - ${LARGURA_MAX_CONTEUDO}px) / 2))`);
+    expect(LARGURA_MAX_CONTEUDO).toBe(1100);
+    expect(margemEsquerdaDaCasca("celular")).toBe(0);
+    expect(margemEsquerdaDaCasca("tablet")).toBe(LARGURA_TRILHO);
+  });
+
+  test("404 em português", () => {
+    expect(TEXTO_404.titulo).toBe("Página não encontrada");
+    expect(TEXTO_404.voltar).toBe("Voltar ao Início");
   });
 });
