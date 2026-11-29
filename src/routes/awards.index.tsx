@@ -1,26 +1,30 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import { ChevronLeft, Trophy, Loader2, ChevronRight, Star, Vote, Ticket, Award } from "lucide-react";
 import { api } from "@/lib/api";
 import { useBeta } from "@/hooks/useBeta";
 import { PREMIACOES_ABERTAS, SEUS_PREMIOS } from "@/lib/beta/inicio";
-import { CronometroSemana } from "@/components/Beta/CronometroSemana";
 
 export const Route = createFileRoute("/awards/")({
   component: AwardsIndexPage,
 });
 
-const ICONES_ABERTAS = [Star, Vote, Ticket];
+const ICONES_ABERTAS: Record<string, LucideIcon> = {
+  "/premiacoes/indicar": Star,
+  "/premiacoes/votacao": Vote,
+  "/festivais/inscricao": Ticket,
+};
 
-function LinhaPremiacao({ to, rotulo, Icone }: { to: string; rotulo: string; Icone: typeof Star }) {
+function LinhaPremiacao({ to, rotulo, Icone }: { to: string; rotulo: string; Icone: LucideIcon }) {
   return (
     <Link
       to={to}
       className="flex min-h-11 min-w-0 items-center gap-3 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 active:scale-[0.99]"
     >
-      <Icone className="size-4 shrink-0 text-primary" />
+      <Icone aria-hidden className="size-4 shrink-0 text-primary" />
       <span className="min-w-0 flex-1 truncate text-sm font-semibold">{rotulo}</span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </Link>
   );
 }
@@ -28,12 +32,11 @@ function LinhaPremiacao({ to, rotulo, Icone }: { to: string; rotulo: string; Ico
 function BlocosPremiacoesBeta() {
   return (
     <div className="mb-6 space-y-3">
-      <CronometroSemana />
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
         <h2 className="mb-2 px-1 text-xs font-black uppercase tracking-wider text-muted-foreground">Abertas agora</h2>
         <div className="space-y-2">
-          {PREMIACOES_ABERTAS.map((a, i) => (
-            <LinhaPremiacao key={a.to} to={a.to} rotulo={a.rotulo} Icone={ICONES_ABERTAS[i] ?? Star} />
+          {PREMIACOES_ABERTAS.map((a) => (
+            <LinhaPremiacao key={a.to} to={a.to} rotulo={a.rotulo} Icone={ICONES_ABERTAS[a.to] ?? Star} />
           ))}
         </div>
       </section>
