@@ -11,6 +11,7 @@ import {
 } from "../controllers/chartsController";
 import { chartsIngestController } from "../controllers/chartsIngestController";
 import { getPlaylistsEmpirePlayController } from "../controllers/playlistsEmpirePlayController";
+import { postTocaveisChartsController } from "../controllers/tocaveisChartsController";
 import {
   getAcervoRevistasController,
   createAcervoRevistaController,
@@ -839,6 +840,14 @@ export async function handleEmpireApiRoutes(
     response = await getEmpirePlayHomeController();
   } else if (url.pathname === "/api/empire-play/playlists") {
     response = await getPlaylistsEmpirePlayController(request);
+  } else if (url.pathname === "/api/empire-play/tocaveis") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/empire-play/tocaveis." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await postTocaveisChartsController(request);
   } else if (url.pathname === "/api/empire-play/user") {
     response = await getEmpirePlayUserController(request);
   } else if (url.pathname === "/api/empire-play/musicas") {

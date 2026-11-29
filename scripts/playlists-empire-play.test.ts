@@ -5,6 +5,7 @@ import {
   formatarIdPlaylist,
   montarCatalogoTocavel,
   ligarFaixa,
+  ligarTitulos,
   carregarCatalogoTocavel,
   limparCachePlaylists,
   montarPlaylist,
@@ -897,4 +898,23 @@ test("catálogo tocável: clipe sem letras, música mantém", () => {
   expect("lyrics" in clipe).toBe(false);
   expect("syncedLyrics" in clipe).toBe(false);
   expect(cat.musicaPorLigacao.get("C1")!.lyrics).toBe("letra");
+});
+
+test("ligarTitulos: tocável, sem áudio, fora do catálogo e título vazio", () => {
+  const cat = catalogoDeTeste(
+    [
+      { titulo: "Com Audio", artista: "Art", codigo_unico: "C1", audioUrl: "a.mp3" },
+      { titulo: "Sem Audio", artista: "Art", codigo_unico: "C2" },
+    ],
+    [],
+  );
+  const r = ligarTitulos(cat, ["Art - Com Audio", "Art - Sem Audio", "Nada - X", ""]);
+  expect(r.length).toBe(4);
+  expect(r[0]!.tocavel).toBe(true);
+  expect(r[0]!.musica?.codigoUnico).toBe("C1");
+  expect(r[1]!.tocavel).toBe(false);
+  expect(r[1]!.musica).not.toBeNull();
+  expect(r[2]!.musica).toBeNull();
+  expect(r[2]!.tocavel).toBe(false);
+  expect(r[3]).toBeNull();
 });

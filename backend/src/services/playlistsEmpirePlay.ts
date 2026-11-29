@@ -254,6 +254,18 @@ export function ligarFaixa(cat: CatalogoTocavel, tituloChart: string, pos: numbe
   };
 }
 
+/** Liga títulos de chart ao catálogo, na mesma ordem; título vazio vira null. */
+export function ligarTitulos(
+  cat: CatalogoTocavel,
+  titulos: string[],
+): ({ tocavel: boolean; musica: EmpirePlayCleanItem | null; capa_url: string | null } | null)[] {
+  return titulos.map((t, i) => {
+    if (!t.trim()) return null;
+    const f = ligarFaixa(cat, t, i + 1, "");
+    return { tocavel: f.tocavel, musica: f.musica, capa_url: f.capa_url };
+  });
+}
+
 // ---- Carga do D1 (cache de módulo) ----
 
 const TTL_CATALOGO_MS = 15 * 60_000;
