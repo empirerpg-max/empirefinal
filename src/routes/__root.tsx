@@ -40,6 +40,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useTelegramUser, haptic, useTelegramBackButton } from "@/lib/telegram";
 import { api, driveImg, driveRawImg, type Artist } from "@/lib/api";
 import { useServiceWorkerUpdate } from "@/lib/pwa";
+import { ajustarRelogio } from "@/lib/semana";
 import { iniciarMedicaoUso, usoGlobal } from "@/lib/uso/envio";
 import { acaoDaRequisicao, telaDaRota } from "@/lib/uso/coletor";
 import { useImageCrop } from "@/hooks/use-image-crop";
@@ -738,6 +739,7 @@ function AuthGate() {
       const res = await fetchOriginal(input, novoInit);
       if (res.headers.get("X-Acesso-Revogado") === "1" && getStoredLogin()) forcarLogout();
       contarAcaoDeUso(input, init, res.ok);
+      if (url && url.startsWith("/api/")) ajustarRelogio(res.headers.get("Date"), Date.now());
       return res;
     };
     window.fetch = fetchComSessao;
