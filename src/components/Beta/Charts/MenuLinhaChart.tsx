@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { MessagesSquare, Share2, ListPlus } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -12,19 +13,36 @@ import {
   type SocialPostComposerProps,
 } from "@/components/Social/SocialPostComposer";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { LIMITE_ESPERA_SAIDA_MS } from "@/lib/historicoOverlay";
 import { useJogador } from "@/hooks/useJogador";
 import { api } from "@/lib/api";
 import { getChartData } from "@/lib/charts";
 import { camposDaLinha, posicaoAnterior, semanaAnterior, type LinhaChart } from "@/lib/beta/charts";
-import { linkDoChart, montarDadosCartao, type DadosCartao, type FormatoCartao } from "@/lib/beta/cartaoChart";
+import {
+  linkDoChart,
+  montarDadosCartao,
+  type DadosCartao,
+  type FormatoCartao,
+} from "@/lib/beta/cartaoChart";
 import type { CategoryConfig } from "@/routes/charts";
 import type { ContextoMenuLinha } from "./ChartsListaBeta";
 import { FolhaCompartilhar } from "./FolhaCompartilhar";
 
 type Camada = "menu" | "playlist" | "compartilhar" | "postar" | null;
 
-/** Maior que o teto de 3 s do `fechar(depois)`: a folha Compartilhar ainda pode abrir o Postar. */
-const ESPERA_ANTES_DE_SAIR_MS = 3500;
+/** Passa do teto do `fechar(depois)`: a folha Compartilhar ainda pode abrir o Postar. */
+const ESPERA_ANTES_DE_SAIR_MS = LIMITE_ESPERA_SAIDA_MS + 500;
+
+/**
+ * Por cima do topo e da barra de baixo do Beta: a lista dos Charts mora num
+ * container `fixed` (contexto de empilhamento próprio), então as folhas que
+ * não fazem portal sozinhas (AddToPlaylistSheet, SocialPostComposer) vão
+ * para o `body`, como ActionSheet/Folha.
+ */
+function NoBody({ children }: { children: ReactNode }) {
+  if (typeof document === "undefined") return null;
+  return createPortal(children, document.body);
+}
 
 /**
  * Menu ⋯ de uma linha dos Charts no Beta e as camadas que ele abre
@@ -62,7 +80,9 @@ export function MenuLinhaChart({
 
   // --- Adicionar à playlist (AddToPlaylistSheet não cuida do voltar sozinho)
   const faixaPlaylist = useMemo(() => (track ? toPlaylistTrack(track) : null), [track]);
-  const { fechar: fecharPlaylist } = useHistoryOverlay(camada === "playlist", () => setCamada(null));
+  const { fechar: fecharPlaylist } = useHistoryOverlay(camada === "playlist", () =>
+    setCamada(null),
+  );
 
   // --- Compartilhar: posição da semana anterior (sem número até chegar)
   const [posAnt, setPosAnt] = useState<number | null>(null);
@@ -75,7 +95,12 @@ export function MenuLinhaChart({
     getChartData(categoria.tab, anterior)
       .then((rows) => {
         if (!vivo || !Array.isArray(rows)) return;
-        setPosAnt(posicaoAnterior(linha, rows.map((r) => camposDaLinha(r, categoria.id))));
+        setPosAnt(
+          posicaoAnterior(
+            linha,
+            rows.map((r) => camposDaLinha(r, categoria.id)),
+          ),
+        );
       })
       .catch(() => {});
     return () => {
@@ -113,9 +138,18 @@ export function MenuLinhaChart({
       const lista = Array.isArray(profs) ? profs : [];
       setPerfis(lista);
       const proprio = artistas[0];
-      const publico = lista.find((p) => String(p.telegramId || "").trim().toLowerCase() === "todos");
+      const publico = lista.find(
+        (p) =>
+          String(p.telegramId || "")
+            .trim()
+            .toLowerCase() === "todos",
+      );
       if (proprio) setAutor({ nome: proprio.nome, foto: proprio.foto });
-      else if (publico) setAutor({ nome: publico.artista, foto: publico.avatar_url || publico.avatar || publico.foto || "" });
+      else if (publico)
+        setAutor({
+          nome: publico.artista,
+          foto: publico.avatar_url || publico.avatar || publico.foto || "",
+        });
     });
     return () => {
       vivo = false;
@@ -140,8 +174,10 @@ export function MenuLinhaChart({
       icone: ListPlus,
       aoEscolher: () => setCamada("playlist"),
     });
-    if (track.id) {
-      const id = track.id;
+    // Mesmo item de /api/empire-play/musicas (buildCleanItem "Musicas"); o
+    // Fórum casa o `id` por item.id ou telegramTopicId — o tópico é o mais estável.
+    const id = track.telegramTopicId || track.id;
+    if (id) {
       acoes.push({
         id: "forum",
         rotulo: "Abrir no Fórum",
@@ -151,13 +187,27 @@ export function MenuLinhaChart({
       });
     }
   }
-  acoes.push({ id: "compartilhar", rotulo: "Compartilhar", icone: Share2, aoEscolher: () => setCamada("compartilhar") });
+  acoes.push({
+    id: "compartilhar",
+    rotulo: "Compartilhar",
+    icone: Share2,
+    aoEscolher: () => setCamada("compartilhar"),
+  });
 
   return (
     <>
-      <ActionSheet aberto={camada === "menu"} titulo={linha.titulo} acoes={acoes} aoFechar={() => setCamada(null)} />
+      <ActionSheet
+        aberto={camada === "menu"}
+        titulo={linha.titulo}
+        acoes={acoes}
+        aoFechar={() => setCamada(null)}
+      />
 
-      {camada === "playlist" && <AddToPlaylistSheet track={faixaPlaylist} onClose={() => fecharPlaylist()} />}
+      {camada === "playlist" && (
+        <NoBody>
+          <AddToPlaylistSheet track={faixaPlaylist} onClose={() => fecharPlaylist()} />
+        </NoBody>
+      )}
 
       <FolhaCompartilhar
         aberto={camada === "compartilhar"}
@@ -168,20 +218,22 @@ export function MenuLinhaChart({
       />
 
       {camada === "postar" && postagem && jogador && (
-        <SocialPostComposer
-          telegramId={jogador.id}
-          activeArtist={autor}
-          profiles={perfis}
-          allowedTypes={["Instagram"]}
-          initialType="Instagram"
-          initialIgMode={postagem.modo}
-          imagemInicial={postagem.imagem}
-          onClose={() => fecharComposer()}
-          onPosted={() => {
-            toast.success("Publicado no Social");
-            fecharComposer();
-          }}
-        />
+        <NoBody>
+          <SocialPostComposer
+            telegramId={jogador.id}
+            activeArtist={autor}
+            profiles={perfis}
+            allowedTypes={["Instagram"]}
+            initialType="Instagram"
+            initialIgMode={postagem.modo}
+            imagemInicial={postagem.imagem}
+            onClose={() => fecharComposer()}
+            onPosted={() => {
+              toast.success("Publicado no Social");
+              fecharComposer();
+            }}
+          />
+        </NoBody>
       )}
     </>
   );

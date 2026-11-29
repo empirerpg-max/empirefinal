@@ -410,6 +410,8 @@ function ChartsCategoryView({
   const [subView, setSubView] = useState<SubView>("global");
   const beta = useBeta().estado.versao === "beta";
   // Menu ⋯ das linhas do Beta (cada abertura ganha um `n` novo: estado limpo).
+  // Abrir outro ⋯ enquanto um "Postar" espera a folha Compartilhar sair (até 3 s)
+  // descarta esse Postar (o menu antigo desmonta) — caso raro, aceito.
   const [menuBeta, setMenuBeta] = useState<{
     n: number;
     linha: LinhaChart;
