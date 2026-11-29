@@ -64,6 +64,18 @@ export function linkDoChart(tab: string, titulo: string): string {
   return `/charts?tab=${encodeURIComponent(tab)}&q=${encodeURIComponent(titulo.slice(0, 200))}`;
 }
 
+/**
+ * Spotify/Apple/YouTube trazem o título como "Artista - Música": no cartão o
+ * artista já vem na linha de baixo, então sai do começo do título.
+ */
+function tituloSemArtista(titulo: string, artista: string): string {
+  const a = artista.trim();
+  if (!a) return titulo;
+  const prefixo = `${a} - `.toLowerCase();
+  const resto = titulo.slice(prefixo.length).trim();
+  return titulo.toLowerCase().startsWith(prefixo) && resto ? resto : titulo;
+}
+
 /** Dados do cartão a partir de uma linha do chart (Task 6 chama ao abrir a folha). */
 export function montarDadosCartao(
   linha: LinhaChart,
@@ -75,7 +87,7 @@ export function montarDadosCartao(
   const d: DadosCartao = {
     selo: "♛ EMPIRE CHARTS",
     nomeChart: nomeChart.toUpperCase(),
-    titulo: linha.titulo,
+    titulo: tituloSemArtista(linha.titulo, linha.artista),
     artista: linha.artista,
   };
   if (temPos) {

@@ -140,6 +140,23 @@ test("montarDadosCartao sem posição válida não põe Nº nem etiqueta", () =>
   expect(d.etiqueta).toBeUndefined();
 });
 
+test("montarDadosCartao tira o artista repetido do começo do título (Spotify/Apple/YouTube)", () => {
+  const d = montarDadosCartao(
+    linha({ titulo: "Hayley Wonderwall - Beautiful Distortion", artista: "Hayley Wonderwall" }),
+    "Spotify Global",
+    "25/11/2026",
+    null,
+  );
+  expect(d.titulo).toBe("Beautiful Distortion");
+  expect(d.artista).toBe("Hayley Wonderwall");
+  // Só o prefixo exato "Artista - "; título que só começa com o nome fica igual.
+  expect(montarDadosCartao(linha({ titulo: "Louise Forever", artista: "Louise" }), "X", "", null).titulo).toBe(
+    "Louise Forever",
+  );
+  // Nunca deixa o título vazio.
+  expect(montarDadosCartao(linha({ titulo: "Louise - ", artista: "Louise" }), "X", "", null).titulo).toBe("Louise - ");
+});
+
 test("linkDoChart abre o chart com a busca da música", () => {
   expect(linkDoChart("hot100", "Luz & Dia")).toBe("/charts?tab=hot100&q=Luz%20%26%20Dia");
   expect(decodeURIComponent(linkDoChart("hot100", "x".repeat(300)).split("q=")[1])).toHaveLength(200);
