@@ -32,8 +32,10 @@ export const Route = createFileRoute("/charts")({
       { name: "description", content: "Charts oficiais do Empire — Hot 100, Spotify, Apple, YouTube e mais." },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>): { tab?: TabId } => ({
+  validateSearch: (s: Record<string, unknown>): { tab?: TabId; q?: string } => ({
     tab: VALID_TABS.includes(s.tab as TabId) ? (s.tab as TabId) : undefined,
+    // Busca inicial do Beta (link "Copiar link" do Compartilhar); a versão anterior ignora.
+    q: typeof s.q === "string" && s.q.trim() ? s.q.slice(0, 200) : undefined,
   }),
   component: ChartsPage,
 });

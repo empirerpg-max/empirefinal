@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearch } from "@tanstack/react-router";
 import { getChartData, getChartFilters, type ChartRow } from "@/lib/charts";
 import { camposDaLinha, embaralhar, filaTocavel, type LinhaChart } from "@/lib/beta/charts";
 import { ScrollRow } from "@/components/ScrollRow";
@@ -27,7 +28,10 @@ export function ChartsPaisBeta({
   const [date, setDate] = useState<string | null>(null);
   const [rows, setRows] = useState<ChartRow[] | null>(null);
   const [country, setCountry] = useState("");
-  const [search, setSearch] = useState("");
+  // `q` da URL (link do Compartilhar) preenche a busca uma vez, ao montar.
+  const { q } = useSearch({ strict: false }) as { q?: string };
+  const qInicial = useRef(q ?? "");
+  const [search, setSearch] = useState(qInicial.current);
   const [loadingFilters, setLoadingFilters] = useState(true);
   const [loadingRows, setLoadingRows] = useState(false);
 
@@ -36,7 +40,8 @@ export function ChartsPaisBeta({
     setLoadingFilters(true);
     setDate(null);
     setCountry("");
-    setSearch("");
+    setSearch(qInicial.current);
+    qInicial.current = "";
     setRows(null);
     getChartFilters(tab)
       .then((f) => {

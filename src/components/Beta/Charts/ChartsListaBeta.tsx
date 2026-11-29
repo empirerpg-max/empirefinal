@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Loader2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { getChartData, getChartFilters, type ChartRow } from "@/lib/charts";
@@ -134,7 +134,10 @@ export function ChartsListaBeta({
   const [date, setDate] = useState<string | null>(null);
   const [style, setStyle] = useState<string>("ALL");
   const [rows, setRows] = useState<ChartRow[] | null>(null);
-  const [search, setSearch] = useState("");
+  // `q` da URL (link do Compartilhar) preenche a busca uma vez, ao montar.
+  const { q } = useSearch({ strict: false }) as { q?: string };
+  const qInicial = useRef(q ?? "");
+  const [search, setSearch] = useState(qInicial.current);
   const [loadingFilters, setLoadingFilters] = useState(true);
   const [loadingRows, setLoadingRows] = useState(false);
 
@@ -144,7 +147,8 @@ export function ChartsListaBeta({
     setLoadingFilters(true);
     setDate(null);
     setStyle("ALL");
-    setSearch("");
+    setSearch(qInicial.current);
+    qInicial.current = "";
     setRows(null);
     getChartFilters(categoria.tab)
       .then((f) => {
