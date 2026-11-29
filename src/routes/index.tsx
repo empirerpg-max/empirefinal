@@ -30,6 +30,10 @@ import { LoadErrorState } from "@/components/LoadErrorState";
 import { ActivityTicker } from "@/components/ActivityTicker";
 import { SpotlightBannerCarousel } from "@/components/SpotlightBannerCarousel";
 import { PreSaveBannerCarousel } from "@/components/PreSaveBannerCarousel";
+import { useBeta } from "@/hooks/useBeta";
+import { CronometroSemana } from "@/components/Beta/CronometroSemana";
+import { FaixaAoVivo } from "@/components/Beta/FaixaAoVivo";
+import type { ProgramaTv } from "@/lib/beta/inicio";
 import { SmartImg } from "@/components/SmartImg";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
@@ -121,6 +125,8 @@ function Index() {
   const [proximosEventos, setProximosEventos] = useState<LoadState<ProximoEvento[]>>({
     status: "loading",
   });
+  const [programasTv, setProgramasTv] = useState<ProgramaTv[]>([]);
+  const beta = useBeta().estado.versao === "beta";
   const [syncing, setSyncing] = useState(false);
   const postagensScroll = useDragScroll<HTMLDivElement>();
   const lancamentosScroll = useDragScroll<HTMLDivElement>();
@@ -328,6 +334,7 @@ function Index() {
           }
 
           const programas = tvRes?.success && Array.isArray(tvRes.data) ? tvRes.data : [];
+          setProgramasTv(programas);
           const tvEventosTodos: ProximoEvento[] = programas
             .filter((p: any) => !p.finalizado)
             .map((p: any) => ({
@@ -714,6 +721,15 @@ function Index() {
 
   return (
     <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
+      {beta && (
+        <>
+          <SpotlightBannerCarousel />
+          <PreSaveBannerCarousel />
+          <FaixaAoVivo programas={programasTv} />
+          <CronometroSemana className="mb-4" />
+        </>
+      )}
+
       {/* Header */}
       <header className="flex items-center justify-between mb-6 animate-in fade-in duration-500">
         <div className="flex items-center gap-3 min-w-0">
@@ -760,8 +776,12 @@ function Index() {
 
       <ActivityTicker />
 
-      <SpotlightBannerCarousel />
-      <PreSaveBannerCarousel />
+      {!beta && (
+        <>
+          <SpotlightBannerCarousel />
+          <PreSaveBannerCarousel />
+        </>
+      )}
 
       <section className="mb-10" aria-labelledby="lancamentos-recentes-h">
         <h2

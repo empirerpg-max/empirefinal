@@ -6,6 +6,7 @@ import {
   ajustarRelogio,
   agoraCorrigido,
 } from "../src/lib/semana";
+import { programaAoVivo, type ProgramaTv } from "../src/lib/beta/inicio";
 
 test("limitesSemanaEmpire: virada na quarta 00:00 de Brasília", () => {
   const l = limitesSemanaEmpire(Date.UTC(2026, 10, 25, 3, 0, 0));
@@ -34,4 +35,39 @@ test("ajustarRelogio guarda a diferença com o servidor", () => {
   expect(Math.abs(agoraCorrigido() - Date.now() - 2 * 3600e3)).toBeLessThanOrEqual(1000);
   ajustarRelogio("lixo", T);
   expect(Math.abs(agoraCorrigido() - Date.now() - 2 * 3600e3)).toBeLessThanOrEqual(1000);
+  ajustarRelogio(new Date(T).toUTCString(), T); // zera o desvio pros outros testes
+});
+
+// 20:00 e 22:00 de Brasília = 23:00 e 01:00 UTC.
+const BRT = (h: number, m = 0) => Date.UTC(2026, 10, 28, h + 3, m, 0);
+const prog = (titulo: string, horario: string, duracao_min?: number, extra: Partial<ProgramaTv> = {}): ProgramaTv => ({
+  titulo,
+  data: "28/11/2026",
+  horario,
+  duracao_min,
+  ...extra,
+});
+
+test("programaAoVivo: sem programas, nada no ar", () => {
+  expect(programaAoVivo([], BRT(21))).toBeNull();
+});
+
+test("programaAoVivo: 20:00–22:00 e agora 21:00 → ele; 22:00 (fim exclusivo) → null", () => {
+  const p = prog("Show", "20:00", 120);
+  expect(programaAoVivo([p], BRT(21))).toBe(p);
+  expect(programaAoVivo([p], BRT(20))).toBe(p);
+  expect(programaAoVivo([p], BRT(22))).toBeNull();
+  expect(programaAoVivo([p], BRT(19, 59))).toBeNull();
+});
+
+test("programaAoVivo: dois no ar → o de início mais recente", () => {
+  const a = prog("A", "20:00", 180);
+  const b = prog("B", "21:00", 60);
+  expect(programaAoVivo([a, b], BRT(21, 30))).toBe(b);
+  expect(programaAoVivo([b, a], BRT(21, 30))).toBe(b);
+});
+
+test("programaAoVivo: ignora finalizado e data inválida", () => {
+  expect(programaAoVivo([prog("X", "20:00", 120, { finalizado: true })], BRT(21))).toBeNull();
+  expect(programaAoVivo([prog("Y", "20:00", 120, { data: "lixo" })], BRT(21))).toBeNull();
 });

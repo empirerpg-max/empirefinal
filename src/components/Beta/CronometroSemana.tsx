@@ -7,7 +7,14 @@ export function CronometroSemana({ className }: { className?: string }) {
     const id = setInterval(() => {
       if (document.visibilityState === "visible") setAgora(agoraCorrigido());
     }, 1000);
-    return () => clearInterval(id);
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") setAgora(agoraCorrigido());
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
   }, []);
   const { fimMs } = limitesSemanaEmpire(agora);
   const { texto, urgente } = textoFechaEm(fimMs - agora);
