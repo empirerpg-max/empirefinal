@@ -42,6 +42,8 @@ export function LinhaChartBeta({
   aoTocar,
   aoMenu,
   ativa,
+  buscando,
+  semMovimento,
 }: {
   linha: LinhaChart;
   rotuloValor: string;
@@ -51,8 +53,13 @@ export function LinhaChartBeta({
   aoMenu: () => void;
   /** Clicável mesmo sem `track` (ex.: Álbuns, que abrem no Fórum). Padrão: só com `track`. */
   ativa?: boolean;
+  /** Cruzamento com o catálogo ainda em andamento: linha normal (sem apagar), só não toca. */
+  buscando?: boolean;
+  /** Esconde a marca de movimento (ex.: Por país/Paradas, que hoje não mostram). */
+  semMovimento?: boolean;
 }) {
   const clicavel = ativa ?? !!track;
+  const apagada = !clicavel && !buscando;
   const mov = MOVIMENTO[linha.st];
   const mostraTotal = !!linha.valTotal && linha.valTotal !== "0";
   return (
@@ -70,18 +77,22 @@ export function LinhaChartBeta({
         }
       }}
       className={`flex items-center gap-3 rounded-2xl border border-border/50 p-2.5 pr-1 shadow-sm shadow-black/10 transition ${
-        !clicavel
+        apagada
           ? "opacity-45 bg-card/40 cursor-default"
-          : tocando
-            ? "bg-emerald-500/10 cursor-pointer"
-            : "bg-card/40 hover:bg-white/5 cursor-pointer"
+          : !clicavel
+            ? "bg-card/40 cursor-default"
+            : tocando
+              ? "bg-emerald-500/10 cursor-pointer"
+              : "bg-card/40 hover:bg-white/5 cursor-pointer"
       }`}
     >
       <div className="w-9 shrink-0 text-center">
         <div className={`text-base font-black ${tocando ? "text-emerald-400" : ""}`}>{linha.posTexto}</div>
-        <div className={`text-[9px] font-bold ${mov.cor}`} aria-label={mov.rotulo}>
-          {mov.texto}
-        </div>
+        {!semMovimento && (
+          <div className={`text-[9px] font-bold ${mov.cor}`} aria-label={mov.rotulo}>
+            {mov.texto}
+          </div>
+        )}
       </div>
       <CapaChart src={linha.capa} className="size-11 rounded-xl object-cover shrink-0" />
       <div className="min-w-0 flex-1">

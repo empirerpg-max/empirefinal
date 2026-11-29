@@ -215,8 +215,13 @@ export function ChartsListaBeta({
     return list.map(({ i }) => ({ linha: linhas[i], track: tracks?.[i] ?? null }));
   }, [rows, linhas, tracks, style, search, categoria.hasStyle]);
 
-  // Fila = tocáveis visíveis, na ordem do chart.
-  const fila = useMemo(() => filaTocavel(visiveis.map((v) => v.track)), [visiveis]);
+  // Fila = tocáveis visíveis, na ordem do chart. Vazia (Tocar/Aleatório
+  // desligados) enquanto a semana nova carrega ou o cruzamento não terminou:
+  // nunca toca a fila da semana anterior.
+  const fila = useMemo(
+    () => (loadingRows || !tracks ? [] : filaTocavel(visiveis.map((v) => v.track))),
+    [visiveis, loadingRows, tracks],
+  );
 
   const capa = useMemo(() => (linhas?.find((l) => l.pos === 1) ?? linhas?.[0])?.capa, [linhas]);
 
@@ -301,6 +306,7 @@ export function ChartsListaBeta({
               track={track}
               tocando={!!track?.id && currentTrack?.id === track.id}
               ativa={isAlbum ? true : undefined}
+              buscando={!isAlbum && !tracks}
               aoTocar={() => {
                 if (isAlbum) void abrirAlbum(linha);
                 else if (track) playSong(track, fila);

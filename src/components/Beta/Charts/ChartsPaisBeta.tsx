@@ -86,17 +86,41 @@ export function ChartsPaisBeta({
     return rows.find((r) => r.pais === country && r.desc)?.desc || "";
   }, [ordenarPor, rows, country]);
 
+  // Só as linhas do país/parada escolhido (todas em "Todos os países"):
+  // é o que aparece e o que se cruza com o catálogo (troca de país cruza de
+  // novo; o cache de tocaveis.ts evita repetir títulos).
+  const doPais = useMemo(() => {
+    if (!rows) return null;
+    // Paradas: até o efeito acima escolher a 1ª parada, não cruza a semana inteira.
+    if (ordenarPor === "ordem" && countries.length > 0 && !countries.includes(country)) return null;
+    return country ? rows.filter((r) => r.pais === country) : rows;
+  }, [rows, country, countries, ordenarPor]);
+  // Mesmos campos que ChartsCountryView mostra hoje (r.pos, r.capa, r.tit, r.art, r.val).
   const linhas = useMemo(
-    () => (rows ? rows.map((r) => camposDaLinha(r, categoriaId)) : null),
-    [rows, categoriaId],
+    () =>
+      doPais
+        ? doPais.map((r): LinhaChart => {
+            const n = Number(r.pos);
+            return {
+              ...camposDaLinha(r, categoriaId),
+              pos: Number.isFinite(n) ? n : 0,
+              posTexto: String(r.pos || "-"),
+              capa: r.capa || undefined,
+              titulo: String(r.tit || "—"),
+              artista: String(r.art || ""),
+              valor: String(r.val || "0"),
+              valTotal: "",
+            };
+          })
+        : null,
+    [doPais, categoriaId],
   );
   const tracks = useTracksDasLinhas(linhas);
 
-  // Mesmos filtros de ChartsCountryView, guardando o índice para achar a track.
+  // Mesma busca de ChartsCountryView, guardando o índice para achar a track.
   const visiveis = useMemo(() => {
-    if (!rows || !linhas) return [];
-    let list = rows.map((r, i) => ({ r, i }));
-    if (country) list = list.filter(({ r }) => r.pais === country);
+    if (!doPais || !linhas) return [];
+    let list = doPais.map((r, i) => ({ r, i }));
     const q = search.trim().toLowerCase();
     if (q) {
       list = list.filter(
@@ -107,16 +131,16 @@ export function ChartsPaisBeta({
       );
     }
     return list.map(({ r, i }) => ({ pais: r.pais || "", linha: linhas[i], track: tracks?.[i] ?? null }));
-  }, [rows, linhas, tracks, country, search]);
+  }, [doPais, linhas, tracks, search]);
 
-  const fila = useMemo(() => filaTocavel(visiveis.map((v) => v.track)), [visiveis]);
+  // Vazia (Tocar/Aleatório desligados) enquanto carrega ou cruza: nunca a fila anterior.
+  const fila = useMemo(
+    () => (loadingRows || !tracks ? [] : filaTocavel(visiveis.map((v) => v.track))),
+    [visiveis, loadingRows, tracks],
+  );
 
   // Capa da posição 1 do que está escolhido (país/parada), sem depender da busca.
-  const capa = useMemo(() => {
-    if (!rows || !linhas) return undefined;
-    const doPais = linhas.filter((_, i) => !country || rows[i].pais === country);
-    return (doPais.find((l) => l.pos === 1) ?? doPais[0])?.capa;
-  }, [rows, linhas, country]);
+  const capa = useMemo(() => (linhas?.find((l) => l.pos === 1) ?? linhas?.[0])?.capa, [linhas]);
 
   if (loadingFilters) return <CarregandoBeta />;
   if (!dates.length) return <VazioBeta texto={`Nenhuma data encontrada pra "${tab}".`} />;
@@ -194,6 +218,8 @@ export function ChartsPaisBeta({
               rotuloValor={pais}
               track={track}
               tocando={!!track?.id && currentTrack?.id === track.id}
+              buscando={!tracks}
+              semMovimento
               aoTocar={() => track && playSong(track, fila)}
               aoMenu={() => aoMenu(linha, track, date ?? "")}
             />
