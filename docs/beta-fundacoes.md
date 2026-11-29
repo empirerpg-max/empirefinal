@@ -624,6 +624,12 @@ desenha igual a antes (Ao vivo em grade com Mundo/Por país, listas de hoje).
   não tem vale como Global (ex.: Spotify › Por país e depois Global 100
   mostra a lista). **A versão anterior tem esse defeito** (tela em branco)
   e fica como está.
+- **Linha da lista (360 px):** o rótulo do valor ("VIEWS SEMANA · Total")
+  aparece uma vez só, acima da lista; a coluna de valores tem só os números
+  (`text-xs tabular-nums`, total embaixo), `gap-2`, posição `w-8`, capa
+  44 px e ⋯ 40 px. O título quebra entre palavras (ou nos hífens), em até 2
+  linhas; o roteiro de navegador confere que nenhuma palavra parte no meio.
+  Em Por país/Paradas o país vai na linha do artista ("Artista · País").
 - **Lista:** cabeçalho com a capa da posição 1, nome do chart, "Atualiza
   toda quinta", **Tocar** e **Aleatório** (somem em Álbuns). A fila é só das
   linhas visíveis que têm áudio, na ordem do chart; enquanto a semana
@@ -693,8 +699,6 @@ lista sem "Atualiza toda quinta". Prints em `FOTOS/` (os da entrega em
 
 ## Pendências conhecidas (fase 2)
 
-- Na lista em 360 px a coluna de valores (semana + total) deixa pouco
-  espaço para o título, que pode cortar em 2 linhas.
 - **"Copiar link" de Por país/Paradas** abre `?tab=<categoria>&q=` na visão
   Global; se a música não está no Global, aparece "Nenhum resultado".
   Aceito nesta fase.

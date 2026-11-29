@@ -239,7 +239,7 @@ export function ChartsPaisBeta({
             <LinhaChartBeta
               key={i}
               linha={linha}
-              rotuloValor={pais}
+              pais={pais}
               track={track}
               tocando={!!track?.id && currentTrack?.id === track.id}
               buscando={!tracks}

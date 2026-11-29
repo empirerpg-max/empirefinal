@@ -36,7 +36,7 @@ const MOVIMENTO: Record<LinhaChart["st"], { texto: string; cor: string; rotulo: 
 
 export function LinhaChartBeta({
   linha,
-  rotuloValor,
+  pais,
   track,
   tocando,
   aoTocar,
@@ -46,7 +46,8 @@ export function LinhaChartBeta({
   semMovimento,
 }: {
   linha: LinhaChart;
-  rotuloValor: string;
+  /** Por país/Paradas: país da linha, mostrado junto do artista ("Artista · País"). */
+  pais?: string;
   track: PlayableTrack | null;
   tocando: boolean;
   aoTocar: () => void;
@@ -62,6 +63,7 @@ export function LinhaChartBeta({
   const apagada = !clicavel && !buscando;
   const mov = MOVIMENTO[linha.st];
   const mostraTotal = !!linha.valTotal && linha.valTotal !== "0";
+  const subtitulo = [linha.artista, pais].filter(Boolean).join(" · ");
   return (
     <div
       role={clicavel ? "button" : undefined}
@@ -77,7 +79,7 @@ export function LinhaChartBeta({
           aoTocar();
         }
       }}
-      className={`flex items-center gap-3 rounded-2xl border border-border/50 p-2.5 pr-1 shadow-sm shadow-black/10 transition ${
+      className={`flex items-center gap-2 rounded-2xl border border-border/50 p-2.5 pr-1 shadow-sm shadow-black/10 transition ${
         apagada
           ? "opacity-45 bg-card/40 cursor-default"
           : !clicavel
@@ -87,8 +89,10 @@ export function LinhaChartBeta({
               : "bg-card/40 hover:bg-white/5 cursor-pointer"
       }`}
     >
-      <div className="w-9 shrink-0 text-center">
-        <div className={`text-base font-black ${tocando ? "text-emerald-400" : ""}`}>{linha.posTexto}</div>
+      <div className="w-8 shrink-0 text-center">
+        <div className={`text-base font-black ${tocando ? "text-emerald-400" : ""}`}>
+          {linha.posTexto}
+        </div>
         {!semMovimento && (
           <div className={`text-[9px] font-bold ${mov.cor}`} aria-label={mov.rotulo}>
             {mov.texto}
@@ -97,24 +101,20 @@ export function LinhaChartBeta({
       </div>
       <CapaChart src={linha.capa} className="size-11 rounded-xl object-cover shrink-0" />
       <div className="min-w-0 flex-1">
+        {/* Quebra entre palavras; `break-words` só age numa palavra maior que a coluna inteira. */}
         <div
           className={`text-sm font-semibold line-clamp-2 leading-snug break-words ${tocando ? "text-emerald-400" : ""}`}
         >
           {tituloSemArtista(linha.titulo, linha.artista)}
         </div>
-        {linha.artista && (
-          <div className="text-xs text-muted-foreground line-clamp-1 break-words">{linha.artista}</div>
+        {subtitulo && (
+          <div className="text-xs text-muted-foreground line-clamp-1 break-words">{subtitulo}</div>
         )}
       </div>
-      <div className="shrink-0 text-right">
-        <div className="text-sm font-black">{linha.valor}</div>
-        {rotuloValor && <div className="text-[9px] text-muted-foreground font-bold uppercase">{rotuloValor}</div>}
-        {mostraTotal && (
-          <>
-            <div className="text-xs font-bold text-primary mt-1">{linha.valTotal}</div>
-            <div className="text-[9px] text-muted-foreground font-bold">TOTAL</div>
-          </>
-        )}
+      {/* O rótulo do valor ("VIEWS SEMANA · TOTAL") fica uma vez só, no cabeçalho da lista. */}
+      <div className="shrink-0 text-right tabular-nums">
+        <div className="text-xs font-black">{linha.valor}</div>
+        {mostraTotal && <div className="text-[10px] font-bold text-primary">{linha.valTotal}</div>}
       </div>
       <button
         type="button"

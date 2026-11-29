@@ -50,7 +50,9 @@ export function PilulaBeta({
         aria-pressed={ativa}
         onClick={aoEscolher}
         className={`shrink-0 whitespace-nowrap h-8 px-3 rounded-full text-xs font-semibold transition ${
-          ativa ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
+          ativa
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground hover:bg-muted/70"
         }`}
       >
         {children}
@@ -137,7 +139,12 @@ export function ChartsListaBeta({
   aoUsarBuscaInicial,
 }: {
   categoria: CategoryConfig;
-  aoMenu: (l: LinhaChart, track: PlayableTrack | null, data: string, contexto: ContextoMenuLinha) => void;
+  aoMenu: (
+    l: LinhaChart,
+    track: PlayableTrack | null,
+    data: string,
+    contexto: ContextoMenuLinha,
+  ) => void;
   /** Busca inicial (do `q` da URL); some depois de usada (`aoUsarBuscaInicial`). */
   buscaInicial?: string;
   aoUsarBuscaInicial?: () => void;
@@ -250,7 +257,11 @@ export function ChartsListaBeta({
     if (!albunsRef.current) {
       albunsRef.current = fetch("/api/empire-play/albuns")
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => albunsDoForum(d && d.success && Array.isArray(d.data) ? d.data : Array.isArray(d) ? d : []))
+        .then((d) =>
+          albunsDoForum(
+            d && d.success && Array.isArray(d.data) ? d.data : Array.isArray(d) ? d : [],
+          ),
+        )
         .catch(() => []);
     }
     const albuns = await albunsRef.current;
@@ -316,24 +327,31 @@ export function ChartsListaBeta({
       ) : visiveis.length === 0 ? (
         <VazioBeta texto="Nenhum resultado encontrado." />
       ) : (
-        <div className="space-y-1.5">
-          {visiveis.map(({ linha, track }, i) => (
-            <LinhaChartBeta
-              key={i}
-              linha={linha}
-              rotuloValor={rotuloValor}
-              track={track}
-              tocando={!!track?.id && currentTrack?.id === track.id}
-              ativa={isAlbum ? true : undefined}
-              buscando={!isAlbum && !tracks}
-              aoTocar={() => {
-                if (isAlbum) void abrirAlbum(linha);
-                else if (track) playSong(track, fila);
-              }}
-              aoMenu={() => aoMenu(linha, track, date ?? "", { datas: dates })}
-            />
-          ))}
-        </div>
+        <>
+          {/* Rótulo do valor uma vez só, alinhado à coluna de valores (antes do ⋯ de 40 px). */}
+          <div className="mb-1 pr-[3.25rem] text-right text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+            {visiveis.some(({ linha }) => linha.valTotal && linha.valTotal !== "0")
+              ? `${rotuloValor} · Total`
+              : rotuloValor}
+          </div>
+          <div className="space-y-1.5">
+            {visiveis.map(({ linha, track }, i) => (
+              <LinhaChartBeta
+                key={i}
+                linha={linha}
+                track={track}
+                tocando={!!track?.id && currentTrack?.id === track.id}
+                ativa={isAlbum ? true : undefined}
+                buscando={!isAlbum && !tracks}
+                aoTocar={() => {
+                  if (isAlbum) void abrirAlbum(linha);
+                  else if (track) playSong(track, fila);
+                }}
+                aoMenu={() => aoMenu(linha, track, date ?? "", { datas: dates })}
+              />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

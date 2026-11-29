@@ -186,6 +186,20 @@ for (const w of [360, 1280]) {
   rec(`${w}px Spotify: só a linha sem áudio (3ª) apagada`, cab.linhas === FX.chart.length && cab.apagadas.length === 1 && cab.apagadas[0] === 2, cab);
   const titulo0 = await p.evaluate(() => document.querySelector('.space-y-1\\.5 > div .min-w-0 > div')?.textContent.trim());
   rec(`${w}px Spotify: título da linha sem o artista repetido`, titulo0 === FX.chart[0].tit.replace(`${FX.chart[0].art} - `, ''), titulo0);
+  // Nenhuma palavra do título quebrada no meio: cada palavra (ou parte entre hífens) fica numa linha só.
+  const partidas = await p.evaluate(() => [...document.querySelectorAll('.space-y-1\\.5 > div .min-w-0 > div:first-child')].flatMap((el) => {
+    const no = el.firstChild; if (!no || no.nodeType !== 3) return [];
+    const txt = no.textContent; const out = []; const re = /[^\s-]+-?/g; let m; // hífen é ponto de quebra válido
+    while ((m = re.exec(txt))) {
+      const r = document.createRange(); r.setStart(no, m.index); r.setEnd(no, m.index + m[0].length);
+      const linhas = new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)));
+      if (linhas.size > 1) out.push(m[0]);
+    }
+    return out;
+  }));
+  rec(`${w}px Spotify: nenhuma palavra do título quebrada no meio`, partidas.length === 0, partidas);
+  const rotulos = await p.evaluate(() => ({ cabecalho: [...document.querySelectorAll('div')].filter((d) => d.children.length === 0 && /^SEMANA( · Total)?$/i.test(d.textContent.trim())).length, porLinha: [...document.querySelectorAll('.space-y-1\\.5 > div')].filter((l) => /SEMANA|TOTAL/.test(l.textContent)).length }));
+  rec(`${w}px Spotify: rótulo do valor uma vez só, acima da lista`, rotulos.cabecalho === 1 && rotulos.porLinha === 0, rotulos);
   rec(`${w}px Spotify: nenhuma aba nem pílula cortada`, (await cortados(p, ABAS)).length === 0 && (await cortados(p, FILEIRAS)).length === 0 && (await reticencias(p, `${ABAS}, ${FILEIRAS}`)).length === 0, { abas: await cortados(p, ABAS), fileiras: await cortados(p, FILEIRAS) });
   rec(`${w}px sem rolagem horizontal (Spotify)`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (w === 360) await foto(p, 'charts-beta-spotify.png');
