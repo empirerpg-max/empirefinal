@@ -51,7 +51,7 @@ export function semanaAnterior(datas: string[], data: string): string | null {
 function normalizar(s: string): string {
   return s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
@@ -64,7 +64,7 @@ export function posicaoAnterior(l: LinhaChart, anteriores: LinhaChart[]): number
   const k = chave(l);
   let melhor: number | null = null;
   for (const a of anteriores) {
-    if (chave(a) !== k) continue;
+    if (a.pos <= 0 || chave(a) !== k) continue;
     if (melhor === null || a.pos < melhor) melhor = a.pos;
   }
   return melhor;

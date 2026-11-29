@@ -64,6 +64,7 @@ test("etiquetaMomento", () => {
   expect(etiquetaMomento(linha({ pos: 3, st: "↑" }), 2)).toEqual({ tipo: "subiu", texto: "Subiu" });
   expect(etiquetaMomento(linha({ st: "=" }), 3)).toEqual({ tipo: "mantem", texto: "Mantém a posição" });
   expect(etiquetaMomento(linha({ pos: 5, st: "↓" }), 2)).toEqual({ tipo: "caiu", texto: "Caiu 3" });
+  expect(etiquetaMomento(linha({ pos: 3, st: "↓" }), 5)).toEqual({ tipo: "caiu", texto: "Caiu" });
   expect(etiquetaMomento(linha({ pos: 5, st: "↓" }), null)).toEqual({ tipo: "caiu", texto: "Caiu" });
 });
 
@@ -75,6 +76,11 @@ test("posicaoAnterior ignora acento/caixa e usa a menor posição", () => {
   ];
   expect(posicaoAnterior(linha({ titulo: "HALO", artista: "Beyonce" }), ant)).toBe(4);
   expect(posicaoAnterior(linha({ titulo: "Nada", artista: "Ninguém" }), ant)).toBeNull();
+});
+
+test("posicaoAnterior ignora linhas com pos 0", () => {
+  const ant = [linha({ pos: 0, titulo: "A", artista: "B" })];
+  expect(posicaoAnterior(linha(), ant)).toBeNull();
 });
 
 test("filaTocavel e embaralhar", () => {
