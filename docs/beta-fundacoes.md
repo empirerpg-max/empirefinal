@@ -549,3 +549,125 @@ folha, ordem de hoje). Prints em `FOTOS/beta-inicio/`.
 - O item "Fórum — aba própria na barra de baixo" da folha de boas-vindas
   fala da barra de baixo também no tablet/computador (lá é trilho/barra
   lateral); texto do protótipo, mantido.
+
+---
+
+# Charts do Beta (fase 2, 2026-11-29)
+
+Plano: `docs/superpowers/plans/2026-11-29-fase-2-charts.md`. Design: seções
+5.5 e 6.22 de `docs/superpowers/specs/2026-11-25-reorganizacao-do-app-design.md`.
+
+**Nenhuma lógica de charts mudou:** cálculo, ingestão, D1 dos charts,
+planilha e as respostas de `/api/charts` são as de antes. É só tela, com os
+mesmos dados (`getChartFilters`, `getChartData`, `/api/empire-play/playlists`).
+Tudo aqui só aparece com `versao === "beta"`; na versão anterior `/charts`
+desenha igual a antes (Ao vivo em grade com Mundo/Por país, listas de hoje).
+
+## Mapa dos arquivos
+
+| Parte | Arquivos |
+|---|---|
+| Regras puras (campos da linha, título "Artista - Música" para o catálogo, fila tocável, embaralhar, semana anterior, posição anterior, etiqueta do momento, álbum no Fórum) | `src/lib/beta/charts.ts` |
+| Ao vivo = painel de playlists do Catálogo (Top 100 por plataforma, Top 50 por país, a cada 30 s) | `src/components/Beta/Charts/AoVivoBeta.tsx` (usa `PlaylistsInicio` e `TelaPlaylist`) |
+| Lista de um chart (cabeçalho, semana, estilo, busca, linhas) | `src/components/Beta/Charts/ChartsListaBeta.tsx`, `CabecalhoChart.tsx`, `LinhaChartBeta.tsx` |
+| Por país e Paradas | `src/components/Beta/Charts/ChartsPaisBeta.tsx` |
+| Menu ⋯ da linha e as camadas que ele abre (Adicionar à playlist, Compartilhar, Postar) | `src/components/Beta/Charts/MenuLinhaChart.tsx` |
+| Folha Compartilhar (Feed/Stories, prévia, Postar, Baixar imagem, Copiar link) | `src/components/Beta/Charts/FolhaCompartilhar.tsx` (usa `Folha`) |
+| Cartão (layout puro + desenho no canvas) | `src/lib/beta/cartaoChart.ts` |
+| Ligação com a tela | `src/routes/charts.tsx` (ramo `beta` em `ChartsPage` e `ChartsCategoryView`; `?q=` do link do Compartilhar) |
+| Postar com a imagem pronta | prop `imagemInicial` em `src/components/Social/SocialPostComposer.tsx` |
+| Rota `POST /api/empire-play/tocaveis` | `backend/src/controllers/tocaveisChartsController.ts`, `ligarTitulos` em `backend/src/services/playlistsEmpirePlay.ts`, `backend/src/routes/api.ts`; cliente `src/lib/beta/tocaveis.ts` |
+| Testes | `scripts/beta-charts.test.ts`, `scripts/beta-tocaveis.test.ts`, `scripts/beta-cartao-chart.test.ts`, `scripts/playlists-empire-play.test.ts`; roteiro `scripts/navegador/beta-charts.mjs` |
+
+## Rota `/api/empire-play/tocaveis`
+
+- `POST { titulos: string[] }` (até 200 títulos, 300 caracteres cada) →
+  `{ faixas: [{ tocavel, musica } | null, ...] }` na mesma ordem. É
+  **leitura**: liga cada "Artista - Música" do chart ao catálogo com o mesmo
+  cruzamento que o painel do Ao vivo já usa (`ligarTitulos` →
+  `buscarNoCatalogo`), sobre o cache de 15 min de `carregarCatalogoTocavel`.
+  Sem sessão (dado público do Catálogo). Catálogo fora do ar → 503.
+- POST só para levar a lista no corpo; por isso está em `IGNORADOS` da
+  medição de uso (não é ação do jogador).
+- O cliente (`ligarTitulosNoCatalogo`) guarda o resultado por título na
+  memória da aba, manda em lotes de 200 e **nunca lança**: erro de rede,
+  503 ou resposta estranha viram `null` (a lista aparece igual, só sem
+  tocar). A lista cruza as linhas da semana aberta; Por país/Paradas só as
+  do país escolhido. Álbuns não cruzam (tocar na linha abre o álbum no
+  Fórum).
+
+## Regras
+
+- **Ao vivo:** o painel de playlists do Catálogo. A playlist abre por cima
+  com o padrão antigo de `empire-play.index.tsx` (entrada própria no
+  histórico, `empireSlidingPlaylist`), **não** `useHistoryOverlay`, porque o
+  `VitrineClipes` dentro dela troca o `history.state` inteiro (ver "Limites
+  conhecidos" acima). Voltar fecha só a playlist (e, com um clipe aberto
+  nela, só o clipe).
+- **Lista:** cabeçalho com a capa da posição 1, nome do chart, "Atualiza
+  toda quinta", **Tocar** e **Aleatório** (somem em Álbuns). A fila é só das
+  linhas visíveis que têm áudio, na ordem do chart; enquanto a semana
+  carrega ou o cruzamento não terminou, Tocar/Aleatório ficam desligados.
+  Linha sem áudio fica na lista, apagada, e é pulada; o ⋯ dela não tem
+  "Adicionar à playlist" (o ⋯ continua clicável: a linha apagada não leva
+  `aria-disabled`, que passaria para o ⋯). Semana, estilo e visões
+  (`Global | Por país | Artistas do mês`) em `ScrollRow`, nada cortado.
+- **Menu ⋯:** `ActionSheet` com Adicionar à playlist (o "Salvar em Suas
+  Curtidas" fica dentro dela), Abrir no Fórum (`navega: true`) e
+  Compartilhar. Cada camada tem a própria entrada no histórico: voltar
+  fecha só a de cima e nenhuma entrada sobra. As folhas que não fazem portal
+  sozinhas (`AddToPlaylistSheet`, `SocialPostComposer`) vão para o `body`,
+  por cima do topo e da barra de baixo.
+- **Cartão:** desenhado no aparelho (canvas, 1080×1350 no Feed, 1080×1920
+  nos Stories, fonte Geist): selo "♛ EMPIRE CHARTS" e nome do chart, capa
+  (falhou ou sujou o canvas → degradê), álbum quando o catálogo tem
+  (nunca "Single"), posição grande, etiqueta do momento (Nº 1 dourada,
+  Estreia, Subiu N, Mantém, Caiu N; sem a semana anterior o número some,
+  nunca sai errado), música e artista em caixa alta (o artista repetido no
+  começo do título, "Artista - Música" do Spotify/Apple/YouTube, sai do
+  título) e "Semana de dd/mm/aaaa". Por país/Paradas: sem Subiu/Caiu, só Nº 1.
+- **Compartilhar:** Feed (4:5) / Stories (9:16) em `ScrollRow`, prévia,
+  **Postar no Feed/nos Stories** (fecha a folha e abre o novo post do Social
+  com a imagem já enviada pelo mesmo caminho do botão de foto), **Baixar
+  imagem** e **Copiar link** (`/charts?tab=<id>&q=<música>`: a lista do Beta
+  abre já filtrada; o `q` sai da URL e é usado uma vez só).
+
+## Conferência no navegador
+
+`node scripts/navegador/beta-charts.mjs` (com o wrangler no ar, como em
+`beta-casca.mjs`). As respostas de `/api/charts`, `/api/empire-play/playlists`
+e `/api/empire-play/tocaveis` vêm de `scripts/navegador/fixtures/charts-beta.json`
+(respostas reais de leitura, cortadas; a 3ª linha do Spotify está sem áudio
+de propósito); capas recebem um SVG local e o envio de imagem do post é
+fingido. Em 360 e 1280 px confere: Ao vivo com o painel, playlist por cima e
+voltar fechando só ela; Spotify com cabeçalho, Tocar/Aleatório ligados e só
+a linha sem áudio apagada; ⋯ (e o da linha sem áudio sem "Adicionar à
+playlist"); Adicionar à playlist, Compartilhar e o composer **por cima** do
+topo e da barra de baixo (`elementFromPoint` no topo, na barra e no último
+botão da folha); prévia do cartão (`blob:`, 1080×1350 e 1080×1920 ao trocar
+para Stories); voltar fechando só a camada de cima em cada uma; nenhuma
+entrada órfã (mais um voltar sai para a tela anterior); nenhuma aba ou
+pílula cortada. Versão anterior: sem o painel, Ao vivo com Mundo/Por país,
+lista sem "Atualiza toda quinta". Prints em `FOTOS/` (os da entrega em
+`docs/superpowers/capturas/fase-2/`).
+
+## O que ficou para depois
+
+- **Artistas do mês** (5.5.2 item 6) segue com o `ChartsMonthlyView` de
+  hoje dentro do Beta; o visual de lista fica para depois.
+- **Compartilhar fora dos Charts** (Catálogo, álbum; cartão com "♛ EMPIRE
+  HUB", sem chart e sem posição): o cartão já aceita, mas nenhuma tela fora
+  dos Charts abre a folha ainda.
+- **Salvar** como item próprio do ⋯: hoje fica dentro de "Adicionar à
+  playlist".
+
+## Pendências conhecidas (fase 2)
+
+- **Cartão do Feed no Social:** o Feed de hoje mostra a mídia em quadrado
+  (`aspect-square` + `object-cover`), então um cartão 4:5 perde ~135 px em
+  cima e embaixo: o selo "♛ EMPIRE CHARTS" e o rodapé "Semana de ..." ficam
+  fora do quadro. Decidir entre puxar selo e rodapé para o quadrado central
+  do cartão ou mostrar 4:5 no Feed.
+- Na lista em 360 px a coluna de valores (semana + total) deixa pouco
+  espaço para o título, que corta em 2 linhas; o título do Spotify/Apple/
+  YouTube vem como "Artista - Música" da API e repete o artista.
