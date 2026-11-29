@@ -71,7 +71,10 @@ export function destinoDoItem(item: ItemCriar): { to: string; search?: Record<st
 
 export type ItemMeuImperio =
   | { rotulo: string; to: string; search?: Record<string, string> }
-  | { rotulo: string; acao: "sair" };
+  | { rotulo: string; acao: "sair" | "boas-vindas" };
+
+/** Evento que reabre a folha de boas-vindas (só a lista, sem os 3 botões). */
+export const EVENTO_ABRIR_BOAS_VINDAS = "beta:abrir-boas-vindas";
 
 export type GrupoMeuImperio = { titulo: string; itens: ItemMeuImperio[] };
 
@@ -128,6 +131,7 @@ export function gruposMeuImperio(admin: boolean): GrupoMeuImperio[] {
     itens: [
       { rotulo: "Canais oficiais", to: "/acesso-rapido" },
       { rotulo: "Guia de Sobrevivência", to: "/tutorial" },
+      { rotulo: "Onde ficou cada coisa", acao: "boas-vindas" },
       { rotulo: "Sair", acao: "sair" },
     ],
   });

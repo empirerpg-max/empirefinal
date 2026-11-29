@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { clearStoredLogin } from "@/components/LoginScreen";
 import { useIsAdmin } from "@/hooks/useJogador";
-import { gruposMeuImperio } from "@/lib/beta/casca-telas";
+import { EVENTO_ABRIR_BOAS_VINDAS, gruposMeuImperio } from "@/lib/beta/casca-telas";
 
 /** Mesmo corpo do Sair do ☰ (__root.tsx). */
 export function sair(): void {
@@ -26,9 +26,21 @@ export function MeuImperioAtalhos() {
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] divide-y divide-white/5">
             {g.itens.map((i) =>
               "acao" in i ? (
-                <button key={i.rotulo} type="button" onClick={sair} className={`${CLASSE_ITEM} hover:text-red-400`}>
-                  <span className="min-w-0 flex-1 truncate">{i.rotulo}</span>
-                </button>
+                i.acao === "sair" ? (
+                  <button key={i.rotulo} type="button" onClick={sair} className={`${CLASSE_ITEM} hover:text-red-400`}>
+                    <span className="min-w-0 flex-1 truncate">{i.rotulo}</span>
+                  </button>
+                ) : (
+                  <button
+                    key={i.rotulo}
+                    type="button"
+                    onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_BOAS_VINDAS))}
+                    className={CLASSE_ITEM}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{i.rotulo}</span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                  </button>
+                )
               ) : (
                 <Link
                   key={i.rotulo}

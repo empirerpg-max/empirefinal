@@ -1,4 +1,5 @@
 // Início do Beta ("Para você"): regras puras usadas pela tela.
+import type { Versao } from "./regras";
 
 /** Campos do programa da Empire TV (/api/tv/programas) que a Início usa. */
 export interface ProgramaTv {
@@ -58,3 +59,24 @@ export const PREMIACOES_ABERTAS: readonly { rotulo: string; to: string }[] = [
 ];
 
 export const SEUS_PREMIOS: { rotulo: string; to: string } = { rotulo: "Prêmios já ganhos", to: "/premiacoes" };
+
+// ---- Boas-vindas ao Beta (Task 4) ----
+
+/** Onde ficou cada coisa (texto do protótipo). `icone` é a chave do ícone na folha. */
+export const ITENS_BOAS_VINDAS: readonly { icone: string; titulo: string; onde: string }[] = [
+  { icone: "tv", titulo: "Empire TV, Turnês e Premiações", onde: "Início › abas no topo" },
+  { icone: "archive", titulo: "Acervo (agora Imprensa)", onde: "Social › Imprensa" },
+  { icone: "pen", titulo: "Gestão e Pre-save", onde: "botão ＋ Criar" },
+  { icone: "user", titulo: "Perfil, Ponto, Market, Premiações", onde: "sua foto, no topo" },
+  { icone: "forum", titulo: "Fórum", onde: "aba própria na barra de baixo" },
+];
+
+/** A folha abre sozinha só no Beta, na 1ª vez, sem "Vendo como" e se não foi fechada nesta sessão. */
+export function deveMostrarBoasVindas(e: {
+  versao: Versao;
+  boasVindasVistas: boolean;
+  impersonando: boolean;
+  jaFechadaNestaSessao: boolean;
+}): boolean {
+  return e.versao === "beta" && !e.boasVindasVistas && !e.impersonando && !e.jaFechadaNestaSessao;
+}

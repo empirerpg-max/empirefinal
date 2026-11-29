@@ -29,6 +29,8 @@ export type BetaContexto = {
   carregado: boolean;
   trocarVersao(v: Versao, extra?: { motivo?: MotivoVolta; texto?: string }): Promise<boolean>;
   reportar(r: Reporte): Promise<{ ok: true } | { ok: false; erro: string }>;
+  /** Boas-vindas vistas: marca no aparelho já e no servidor (se falhar, reenvia na próxima abertura). */
+  marcarBoasVindas(): Promise<void>;
 };
 
 // Fora do provider: estado seguro e funções que não fazem nada.
@@ -37,7 +39,38 @@ const FORA: BetaContexto = {
   carregado: false,
   trocarVersao: async () => false,
   reportar: async () => ({ ok: false, erro: "Indisponível agora." }),
+  marcarBoasVindas: async () => {},
 };
+
+/** Boas-vindas marcadas no aparelho mas ainda não no servidor (o POST falhou). */
+const chavePendenteBoasVindas = (jogadorId: string) => `beta-boas-vindas-pendente:${jogadorId}`;
+
+function lerPendente(jogadorId: string): boolean {
+  try {
+    return localStorage.getItem(chavePendenteBoasVindas(jogadorId)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function gravarPendente(jogadorId: string, pendente: boolean): void {
+  try {
+    if (pendente) localStorage.setItem(chavePendenteBoasVindas(jogadorId), "1");
+    else localStorage.removeItem(chavePendenteBoasVindas(jogadorId));
+  } catch {
+    // sem armazenamento: só não reenvia na próxima abertura
+  }
+}
+
+/** POST das boas-vindas; falhou → fica pendente para a próxima abertura. */
+async function enviarBoasVindas(jogadorId: string): Promise<void> {
+  try {
+    await api.betaBoasVindas();
+    gravarPendente(jogadorId, false);
+  } catch {
+    gravarPendente(jogadorId, true);
+  }
+}
 
 const Ctx = createContext<BetaContexto>(FORA);
 
@@ -79,6 +112,11 @@ export function BetaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     instalarErrosRecentes();
   }, []);
+
+  // Boas-vindas que não chegaram ao servidor da última vez: reenvia ao abrir.
+  useEffect(() => {
+    if (jogadorId && lerPendente(jogadorId)) void enviarBoasVindas(jogadorId);
+  }, [jogadorId]);
 
   const consulta = useQuery({
     queryKey: chave,
@@ -144,9 +182,20 @@ export function BetaProvider({ children }: { children: ReactNode }) {
     [estado.versao, telaAtual],
   );
 
+  const marcarBoasVindas = useCallback<BetaContexto["marcarBoasVindas"]>(async () => {
+    // Sem estado do servidor nem guardado não inventa um (o seguro tiraria o jogador do Beta).
+    const atual = qc.getQueryData<EstadoBeta>(chaveConsultaEstado(jogadorId)) ?? lerEstadoGuardado(jogadorId);
+    if (atual) {
+      const novo: EstadoBeta = { ...atual, boasVindasVistas: true };
+      qc.setQueryData(chaveConsultaEstado(jogadorId), novo);
+      guardarEstado(novo, jogadorId);
+    }
+    if (jogadorId) await enviarBoasVindas(jogadorId);
+  }, [qc, jogadorId]);
+
   const valor = useMemo<BetaContexto>(
-    () => ({ estado, carregado, trocarVersao, reportar }),
-    [estado, carregado, trocarVersao, reportar],
+    () => ({ estado, carregado, trocarVersao, reportar, marcarBoasVindas }),
+    [estado, carregado, trocarVersao, reportar, marcarBoasVindas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

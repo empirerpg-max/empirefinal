@@ -107,6 +107,10 @@ describe("Meu Império e fileira do Início (regras puras)", () => {
     const todos = gruposMeuImperio(false).flatMap((g) => g.itens);
     expect(todos.some((i) => "acao" in i && i.acao === "sair" && i.rotulo === "Sair")).toBe(true);
   });
+  test("grupo App reabre as boas-vindas (Onde ficou cada coisa)", () => {
+    const app = gruposMeuImperio(false).find((g) => g.titulo === "App")!;
+    expect(app.itens.some((i) => "acao" in i && i.acao === "boas-vindas" && i.rotulo === "Onde ficou cada coisa")).toBe(true);
+  });
   test("grupo Admin só para admin", () => {
     expect(hrefs(false)).not.toContain("/beta-admin");
     expect(gruposMeuImperio(false).map((g) => g.titulo)).not.toContain("Admin");

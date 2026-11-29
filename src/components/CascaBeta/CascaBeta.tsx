@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { isImpersonating } from "@/components/LoginScreen";
+import { FolhaBoasVindas } from "@/components/Beta/FolhaBoasVindas";
 import { naFileiraInicio } from "@/lib/beta/casca";
 import {
   ALTURA_FILEIRA_INICIO,
@@ -63,8 +64,8 @@ function VariaveisDaCasca(props: Parameters<typeof variaveisDaCasca>[0]) {
 
 /**
  * Casca nova do Beta. `parte="topo"`: TopoBeta e a fileira do Início (fixa,
- * logo abaixo do topo, só nas rotas dela). `parte="baixo"`: NavegacaoBeta e a
- * folha Criar.
+ * logo abaixo do topo, só nas rotas dela). `parte="baixo"`: NavegacaoBeta, a
+ * folha Criar e as boas-vindas ao Beta.
  */
 export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: EstadoCascaBeta }) {
   const { pathname } = useLocation();
@@ -76,6 +77,7 @@ export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: 
       <>
         <NavegacaoBeta tamanho={tamanho} aoCriar={abrirCriar} />
         <FolhaCriar aberto={criarAberto} aoFechar={fecharCriar} />
+        <FolhaBoasVindas />
       </>
     );
   }

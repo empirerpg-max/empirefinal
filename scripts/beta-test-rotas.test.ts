@@ -343,3 +343,34 @@ test("escolha beta e reporte funcionam para o admin por tipoPerfil", async () =>
   const r2 = await C.betaReporteController(req("reporte", { texto: "bug", tela: "Home", rota: "/", versao: "beta" }));
   expect(r2.status).toBe(403);
 });
+
+test("boas-vindas: POST sem sessão → 401", async () => {
+  sessao = null;
+  const r = await C.betaBoasVindasController(req("boas-vindas", {}));
+  expect(r.status).toBe(401);
+});
+
+test("boas-vindas: sem banco → 503", async () => {
+  (globalThis as any).__CATALOGO_DB__ = undefined;
+  const r = await C.betaBoasVindasController(req("boas-vindas", {}));
+  expect(r.status).toBe(503);
+});
+
+test("boas-vindas: POST com sessão grava boas_vindas_em e o estado passa a dizer vistas", async () => {
+  kv({ modo: "todos" });
+  expect((await (await C.betaEstadoController(req("estado"))).json()).boasVindasVistas).toBe(false);
+  const r = await C.betaBoasVindasController(req("boas-vindas", {}));
+  expect(r.status).toBe(200);
+  expect(await r.json()).toEqual({ ok: true });
+  const linha = sqlite.query("SELECT boas_vindas_em FROM beta_jogador WHERE jogador_id = 'j1'").all() as { boas_vindas_em: number | null }[];
+  expect(linha.length).toBe(1);
+  expect(typeof linha[0].boas_vindas_em).toBe("number");
+  expect((await (await C.betaEstadoController(req("estado"))).json()).boasVindasVistas).toBe(true);
+});
+
+test("boas-vindas: não apaga a versão já escolhida", async () => {
+  kv({ modo: "todos" });
+  await C.betaEscolhaController(req("escolha", { versao: "anterior" }));
+  await C.betaBoasVindasController(req("boas-vindas", {}));
+  expect(sqlite.query("SELECT versao FROM beta_jogador WHERE jogador_id = 'j1'").all()).toEqual([{ versao: "anterior" }]);
+});

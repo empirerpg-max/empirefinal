@@ -453,6 +453,8 @@ export const api = {
   betaEstado: () => betaChamar<EstadoBeta & { ok: true }>("estado"),
   betaEscolher: (c: { versao: Versao; motivo?: MotivoVolta; texto?: string; tela?: string; rota?: string }) =>
     betaChamar<{ ok: true; versao: Versao }>("escolha", c),
+  // Corpo vazio = POST (betaChamar decide o método pelo corpo).
+  betaBoasVindas: () => betaChamar<{ ok: true }>("boas-vindas", {}),
   betaReportar: (r: { texto: string; tela: string; rota: string; versao: Versao; printUrl?: string; tecnico?: string }) =>
     betaChamar<{ ok: true; id: string | number }>("reporte", r),
   betaListarReportes: (p: { status?: string; antesDe?: string | number } = {}) => {

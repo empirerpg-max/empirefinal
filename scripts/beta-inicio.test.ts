@@ -6,7 +6,14 @@ import {
   ajustarRelogio,
   agoraCorrigido,
 } from "../src/lib/semana";
-import { programaAoVivo, PREMIACOES_ABERTAS, SEUS_PREMIOS, type ProgramaTv } from "../src/lib/beta/inicio";
+import {
+  programaAoVivo,
+  PREMIACOES_ABERTAS,
+  SEUS_PREMIOS,
+  ITENS_BOAS_VINDAS,
+  deveMostrarBoasVindas,
+  type ProgramaTv,
+} from "../src/lib/beta/inicio";
 
 test("limitesSemanaEmpire: virada na quarta 00:00 de Brasília", () => {
   const l = limitesSemanaEmpire(Date.UTC(2026, 10, 25, 3, 0, 0));
@@ -93,4 +100,38 @@ test("Premiações: rótulos e destinos exatos", () => {
     { rotulo: "Inscrição em festival", to: "/festivais/inscricao" },
   ]);
   expect(SEUS_PREMIOS).toEqual({ rotulo: "Prêmios já ganhos", to: "/premiacoes" });
+});
+
+test("deveMostrarBoasVindas: todas as combinações", () => {
+  for (const versao of ["beta", "anterior"] as const)
+    for (const boasVindasVistas of [false, true])
+      for (const impersonando of [false, true])
+        for (const jaFechadaNestaSessao of [false, true]) {
+          const esperado = versao === "beta" && !boasVindasVistas && !impersonando && !jaFechadaNestaSessao;
+          expect(deveMostrarBoasVindas({ versao, boasVindasVistas, impersonando, jaFechadaNestaSessao })).toBe(esperado);
+          if (impersonando) expect(deveMostrarBoasVindas({ versao, boasVindasVistas, impersonando, jaFechadaNestaSessao })).toBe(false);
+        }
+  expect(deveMostrarBoasVindas({ versao: "beta", boasVindasVistas: false, impersonando: false, jaFechadaNestaSessao: false })).toBe(true);
+});
+
+test("ITENS_BOAS_VINDAS: 5 itens do protótipo, sem Playlists", () => {
+  expect(ITENS_BOAS_VINDAS.length).toBe(5);
+  expect(ITENS_BOAS_VINDAS.map((i) => i.titulo)).toEqual([
+    "Empire TV, Turnês e Premiações",
+    "Acervo (agora Imprensa)",
+    "Gestão e Pre-save",
+    "Perfil, Ponto, Market, Premiações",
+    "Fórum",
+  ]);
+  expect(ITENS_BOAS_VINDAS.map((i) => i.onde)).toEqual([
+    "Início › abas no topo",
+    "Social › Imprensa",
+    "botão ＋ Criar",
+    "sua foto, no topo",
+    "aba própria na barra de baixo",
+  ]);
+  for (const i of ITENS_BOAS_VINDAS) {
+    expect(`${i.titulo} ${i.onde}`.toLowerCase()).not.toContain("playlists");
+    expect(i.icone.length).toBeGreaterThan(0);
+  }
 });

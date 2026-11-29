@@ -168,6 +168,7 @@ import {
 import {
   betaEstadoController,
   betaEscolhaController,
+  betaBoasVindasController,
   betaReporteController,
   betaReportesController,
   betaReporteStatusController,
@@ -604,6 +605,7 @@ export async function handleEmpireApiRoutes(
     "/api/uso/resumo",
     "/api/beta/estado",
     "/api/beta/escolha",
+    "/api/beta/boas-vindas",
     "/api/beta/reporte",
     "/api/beta/reportes",
     "/api/beta/reporte/status",
@@ -1822,6 +1824,14 @@ export async function handleEmpireApiRoutes(
       });
     }
     response = await betaEscolhaController(request, ctx);
+  } else if (url.pathname === "/api/beta/boas-vindas") {
+    if (request.method !== "POST") {
+      return new Response(JSON.stringify({ ok: false, erro: "Use POST para /api/beta/boas-vindas." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    response = await betaBoasVindasController(request);
   } else if (url.pathname === "/api/beta/reporte") {
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ ok: false, erro: "Use POST para /api/beta/reporte." }), {
