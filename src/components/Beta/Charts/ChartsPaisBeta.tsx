@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearch } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { getChartData, getChartFilters, type ChartRow } from "@/lib/charts";
 import { camposDaLinha, embaralhar, filaTocavel, type LinhaChart } from "@/lib/beta/charts";
 import { ScrollRow } from "@/components/ScrollRow";
@@ -16,22 +15,25 @@ export function ChartsPaisBeta({
   categoriaId,
   nome,
   aoMenu,
+  buscaInicial,
+  aoUsarBuscaInicial,
 }: {
   tab: string;
   ordenarPor?: "ordem";
   categoriaId: string;
   nome: string;
   aoMenu: (l: LinhaChart, track: PlayableTrack | null, data: string) => void;
+  /** Busca inicial (do `q` da URL); some depois de usada (`aoUsarBuscaInicial`). */
+  buscaInicial?: string;
+  aoUsarBuscaInicial?: () => void;
 }) {
   const { currentTrack, playSong } = useEmpirePlayer();
   const [dates, setDates] = useState<string[]>([]);
   const [date, setDate] = useState<string | null>(null);
   const [rows, setRows] = useState<ChartRow[] | null>(null);
   const [country, setCountry] = useState("");
-  // `q` da URL (link do Compartilhar) preenche a busca uma vez, ao montar.
-  const { q } = useSearch({ strict: false }) as { q?: string };
-  const qInicial = useRef(q ?? "");
-  const [search, setSearch] = useState(qInicial.current);
+  // Busca vinda do link do Compartilhar (`q`): usada só na carga inicial.
+  const [search, setSearch] = useState(buscaInicial ?? "");
   const [loadingFilters, setLoadingFilters] = useState(true);
   const [loadingRows, setLoadingRows] = useState(false);
 
@@ -40,8 +42,10 @@ export function ChartsPaisBeta({
     setLoadingFilters(true);
     setDate(null);
     setCountry("");
-    setSearch(qInicial.current);
-    qInicial.current = "";
+    setSearch(buscaInicial ?? "");
+    // Avisa quem guarda a busca para não reaplicar. Seguro no StrictMode: a 2ª
+    // execução do efeito ainda vê a mesma `buscaInicial` e repõe o mesmo valor.
+    if (buscaInicial) aoUsarBuscaInicial?.();
     setRows(null);
     getChartFilters(tab)
       .then((f) => {

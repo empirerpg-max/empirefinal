@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Loader2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { getChartData, getChartFilters, type ChartRow } from "@/lib/charts";
@@ -123,9 +123,14 @@ export function useTracksDasLinhas(
 export function ChartsListaBeta({
   categoria,
   aoMenu,
+  buscaInicial,
+  aoUsarBuscaInicial,
 }: {
   categoria: CategoryConfig;
   aoMenu: (l: LinhaChart, track: PlayableTrack | null, data: string) => void;
+  /** Busca inicial (do `q` da URL); some depois de usada (`aoUsarBuscaInicial`). */
+  buscaInicial?: string;
+  aoUsarBuscaInicial?: () => void;
 }) {
   const { currentTrack, playSong } = useEmpirePlayer();
   const navigate = useNavigate();
@@ -134,10 +139,8 @@ export function ChartsListaBeta({
   const [date, setDate] = useState<string | null>(null);
   const [style, setStyle] = useState<string>("ALL");
   const [rows, setRows] = useState<ChartRow[] | null>(null);
-  // `q` da URL (link do Compartilhar) preenche a busca uma vez, ao montar.
-  const { q } = useSearch({ strict: false }) as { q?: string };
-  const qInicial = useRef(q ?? "");
-  const [search, setSearch] = useState(qInicial.current);
+  // Busca vinda do link do Compartilhar (`q`): usada só na carga inicial.
+  const [search, setSearch] = useState(buscaInicial ?? "");
   const [loadingFilters, setLoadingFilters] = useState(true);
   const [loadingRows, setLoadingRows] = useState(false);
 
@@ -147,8 +150,10 @@ export function ChartsListaBeta({
     setLoadingFilters(true);
     setDate(null);
     setStyle("ALL");
-    setSearch(qInicial.current);
-    qInicial.current = "";
+    setSearch(buscaInicial ?? "");
+    // Avisa quem guarda a busca para não reaplicar. Seguro no StrictMode: a 2ª
+    // execução do efeito ainda vê a mesma `buscaInicial` e repõe o mesmo valor.
+    if (buscaInicial) aoUsarBuscaInicial?.();
     setRows(null);
     getChartFilters(categoria.tab)
       .then((f) => {

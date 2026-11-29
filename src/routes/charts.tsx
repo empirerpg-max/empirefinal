@@ -87,8 +87,17 @@ function ChartsBubbleBackdrop() {
 }
 
 function ChartsPage() {
-  const { tab: tabFromUrl } = Route.useSearch();
+  const { tab: tabFromUrl, q } = Route.useSearch();
   const [tab, setTab] = useState<TabId>(tabFromUrl || "live");
+  // `q` (link do Compartilhar) é lido uma vez: só a primeira lista do Beta
+  // usa, depois sai do estado e da URL (não volta em remontagem nem no voltar).
+  const [qPendente, setQPendente] = useState(q);
+  const navigate = Route.useNavigate();
+  useEffect(() => {
+    // Seguro com replace: nenhuma camada aberta ao montar.
+    if (q !== undefined) navigate({ search: (s) => ({ ...s, q: undefined }), replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao montar
+  }, []);
   const category = CATEGORIES.find((c) => c.id === tab) || null;
   const beta = useBeta().estado.versao === "beta";
 
@@ -102,7 +111,11 @@ function ChartsPage() {
           {tab === "live" ? (
             beta ? <AoVivoBeta /> : <ChartsRealTime />
           ) : category ? (
-            <ChartsCategoryView category={category} />
+            <ChartsCategoryView
+              category={category}
+              buscaInicial={qPendente}
+              aoUsarBuscaInicial={() => setQPendente(undefined)}
+            />
           ) : null}
         </div>
       </div>
@@ -381,7 +394,16 @@ function ChartsPill({ active, onClick, children }: { active: boolean; onClick: (
 // ---------- Categoria (Hot 100 / Spotify / Apple / YouTube / Álbuns / Sales) ----------
 type SubView = "global" | "country" | "monthly";
 
-function ChartsCategoryView({ category }: { category: CategoryConfig }) {
+function ChartsCategoryView({
+  category,
+  buscaInicial,
+  aoUsarBuscaInicial,
+}: {
+  category: CategoryConfig;
+  /** Só o Beta usa (busca vinda do `q` da URL). */
+  buscaInicial?: string;
+  aoUsarBuscaInicial?: () => void;
+}) {
   const [subView, setSubView] = useState<SubView>("global");
   const beta = useBeta().estado.versao === "beta";
   // O menu ⋯ das linhas do Beta ganha as ações na T6; por ora não faz nada.
@@ -394,6 +416,8 @@ function ChartsCategoryView({ category }: { category: CategoryConfig }) {
         categoriaId={category.id}
         nome={category.label}
         aoMenu={aoMenuBeta}
+        buscaInicial={buscaInicial}
+        aoUsarBuscaInicial={aoUsarBuscaInicial}
       />
     ) : (
       <ChartsCountryView tab={category.tab} ordenarPor="ordem" />
@@ -423,13 +447,22 @@ function ChartsCategoryView({ category }: { category: CategoryConfig }) {
             </ScrollRow>
           </div>
         )}
-        {subView === "global" && <ChartsListaBeta categoria={category} aoMenu={aoMenuBeta} />}
+        {subView === "global" && (
+          <ChartsListaBeta
+            categoria={category}
+            aoMenu={aoMenuBeta}
+            buscaInicial={buscaInicial}
+            aoUsarBuscaInicial={aoUsarBuscaInicial}
+          />
+        )}
         {subView === "country" && category.countryTab && (
           <ChartsPaisBeta
             tab={category.countryTab}
             categoriaId={category.id}
             nome={category.label}
             aoMenu={aoMenuBeta}
+            buscaInicial={buscaInicial}
+            aoUsarBuscaInicial={aoUsarBuscaInicial}
           />
         )}
         {subView === "monthly" && category.monthlyPlatform && (
