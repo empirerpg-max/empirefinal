@@ -444,3 +444,102 @@ Criar no topo). Termina com `OK`.
   **fase 1c**.
 - Social › abas: a altura das abas é a mesma (40 px) no Beta; o
   alinhamento das setas da fileira do Social fica para a fase 4.
+
+# Início do Beta (1c, 2026-11-29)
+
+Plano: `docs/superpowers/plans/2026-11-29-fase-1c-inicio-beta.md`. Design:
+seções 5.1, 5.2, 6.8, 6.12 e 6.14 de
+`docs/superpowers/specs/2026-11-25-reorganizacao-do-app-design.md`.
+
+Tudo aqui só aparece com `versao === "beta"`; na versão anterior a Início,
+`/charts`, `/ponto`, `/awards` e o perfil desenham igual a antes (mesma
+ordem na Início: cabeçalho › banners › Lançamentos).
+
+## Mapa dos arquivos
+
+| Parte | Arquivos |
+|---|---|
+| Semana Empire e cronômetro (regras puras: limites, rótulo, "fecha em", relógio do servidor) | `src/lib/semana.ts`; o relógio é acertado pelo cabeçalho `Date` das respostas `/api/` em `src/routes/__root.tsx` |
+| Cronômetro (1 linha, atualiza a cada 1 s só com a aba visível) | `src/components/Beta/CronometroSemana.tsx`, usado em `src/routes/index.tsx`, `src/routes/charts.tsx`, `src/routes/ponto.index.tsx` |
+| "Para você": banners no topo, faixa Ao vivo, cronômetro | `src/routes/index.tsx` (bloco `beta &&` antes do cabeçalho), `src/components/Beta/FaixaAoVivo.tsx` |
+| Regras puras da Início (programa no ar, Premiações, itens das boas-vindas, quando abrir) | `src/lib/beta/inicio.ts` |
+| Aba Premiações: "Abertas agora" (Indicar, Votação, Inscrição em festival) e "Seus prêmios" acima da vitrine | `src/routes/awards.index.tsx` (`BlocosPremiacoesBeta`) |
+| Boas-vindas ao Beta test | `src/components/Beta/FolhaBoasVindas.tsx` (usa `Folha`), montada em `src/components/CascaBeta/CascaBeta.tsx`; `marcarBoasVindas` em `src/hooks/useBeta.tsx`; `api.betaBoasVindas` em `src/lib/api.ts` |
+| Rota `POST /api/beta/boas-vindas` | `backend/src/controllers/betaController.ts` (`betaBoasVindasController`), `backend/src/routes/api.ts`, `marcarBoasVindas` em `backend/src/services/betaService.ts` |
+| Meu Império › "Onde ficou cada coisa" | `gruposMeuImperio` + `EVENTO_ABRIR_BOAS_VINDAS` em `src/lib/beta/casca-telas.ts`, botão em `src/components/CascaBeta/MeuImperioAtalhos.tsx` |
+| Selo BETA neutro (contorno cinza, sem âmbar) | `src/components/Beta/SeloBeta.tsx` |
+| Painéis da lupa e do sino logo abaixo do topo (`--casca-topo-barra` + 8 px) | `src/components/BuscaRapida.tsx`, `src/components/NotificationBell.tsx`; topo em `z-[61]` (acima da fileira) em `src/components/CascaBeta/TopoBeta.tsx` |
+| Testes | `scripts/beta-inicio.test.ts`, `scripts/beta-casca-telas.test.ts`, `scripts/beta-test-rotas.test.ts`; roteiro `scripts/navegador/beta-casca.mjs` (parte "Fase 1c") |
+
+## Regras
+
+- **Semana Empire:** de quarta 00:00 até terça 23:59:59, horário de
+  Brasília (UTC−3 fixo), a mesma regra de `limitesSemanaAtual()` do
+  `marketController.ts`. O cronômetro é calculado no aparelho (custo
+  zero) com o relógio acertado pelo cabeçalho `Date` do servidor.
+- **Formato do cronômetro:** `⏱ Semana 25/11 – 01/12 · fecha em 6d 08h 06min`;
+  nas últimas 24h, `fecha em 05:12:33` em vermelho. Aparece só em `/`,
+  `/charts` e `/ponto` (não em `/awards`).
+- **Faixa Ao vivo:** usa a resposta de `/api/tv/programas` que a Início já
+  buscava (nenhum fetch novo). Vale o sinal `ao_vivo` do servidor (o mesmo
+  que a sala da TV usa, incluindo a janela de 6 h sem duração) ou
+  `status: "Transmitindo"`; programa `finalizado` nunca. Com mais de um no
+  ar, o de início mais recente. Sem programa no ar a faixa some. "Entrar"
+  leva a `/tv`.
+- **Ordem do "Para você":** Spotlight › Pre-save › faixa Ao vivo ›
+  cronômetro › cabeçalho › Lançamentos recentes › o resto como hoje.
+- **Boas-vindas:**
+  - abre sozinha só no Beta, com `boasVindasVistas: false`, **depois** que
+    o estado chegou do servidor (`carregado`), fora do "Vendo como", se
+    não foi fechada nesta sessão e sem envio pendente
+    (`deveMostrarBoasVindas`);
+  - fechar de qualquer jeito (✕, fora, Esc, voltar, "Começar no Beta",
+    "Ver o tutorial", "Prefiro a versão anterior") marca como vista: no
+    aparelho na hora e no servidor com `POST /api/beta/boas-vindas` (D1,
+    `beta_jogador.boas_vindas_em`, uma vez por jogador). É um clique do
+    jogador, não um envio automático, e não leva texto do jogador;
+  - se o POST falhar, fica a marca "pendente" no aparelho e ele é reenviado
+    na próxima abertura do app; enquanto isso a folha não reabre (marca da
+    sessão + pendente);
+  - o voltar do navegador fecha só a folha (`Folha` → `useHistoryOverlay`);
+  - Meu Império › "Onde ficou cada coisa" reabre só a lista (título "Onde
+    ficou cada coisa", sem os botões) e não fala com o servidor.
+- **Selo BETA:** pílula neutra (contorno cinza, texto apagado), sem amarelo.
+- **Painéis da lupa e do sino:** começam em `--casca-topo-barra` + 8 px
+  (logo abaixo do topo, 64 px sem "Vendo como"), por cima da fileira do
+  Início. O painel do sino mora dentro do `<header>` do topo; por isso o
+  topo fica em `z-[61]`, acima da fileira (`z-[60]`) — com os dois em 60 a
+  fileira cobria o título "Notificações".
+
+## Conferência no navegador
+
+Mesmo roteiro e mecanismo da 1b (`node scripts/navegador/beta-casca.mjs`
+com o wrangler no ar). A parte "Fase 1c" também finge `/api/tv/programas`
+(com e sem programa `ao_vivo: true`), os banners do Spotlight e do
+pre-save, e responde `POST /api/beta/boas-vindas` (contando os envios, ou
+com erro 500). Em 360 e 1024 px confere: ordem do "Para você", faixa com
+"Entrar" → `/tv` e sumindo sem programa, cronômetro no formato certo em
+`/`, `/charts` e `/ponto`, "Abertas agora" com os 3 links e "Seus prêmios"
+acima da vitrine, boas-vindas (abre sozinha, "Começar no Beta" faz 1 POST,
+não volta ao recarregar nem numa aba nova, voltar fecha só a folha, POST
+com erro não reabre e é reenviado na próxima abertura, Meu Império reabre
+sem POST), selo sem âmbar e painéis da lupa e do sino em 64 px e sem nada
+por cima. Também: estado atrasado do servidor (a folha só abre depois dele
+e não abre se o servidor diz "vista"), "Vendo como" (não abre) e a versão
+anterior em 360 px (sem cronômetro, sem faixa, sem "Abertas agora", sem
+folha, ordem de hoje). Prints em `FOTOS/beta-inicio/`.
+
+## O que ficou fora da 1c
+
+- **"Pra fazer hoje"** na Início: fica para depois (a Início ainda não tem
+  essa lista).
+- **"Abertas agora" condicional:** os 3 links aparecem sempre; mostrar só o
+  que está de fato aberto (indicação, votação, inscrição) fica para depois.
+- **Tutorial novo:** "Ver o tutorial" abre o `/tutorial` de hoje.
+- **Linha de playlists** no "Para você".
+
+## Pendências conhecidas (fase 1c)
+
+- O item "Fórum — aba própria na barra de baixo" da folha de boas-vindas
+  fala da barra de baixo também no tablet/computador (lá é trilho/barra
+  lateral); texto do protótipo, mantido.

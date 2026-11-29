@@ -1,5 +1,7 @@
 // Conferência no navegador da casca nova do Beta (fase 1b): topo, navegação
 // por tamanho de tela, folha Criar, fileira do Início e a casca anterior.
+// Fase 1c (Início do Beta): banners no topo + faixa Ao vivo, cronômetro da
+// semana, Abertas agora/Seus prêmios, boas-vindas, selo neutro e painéis do topo.
 // Mesmo mecanismo de beta-test-base.mjs (login guardado + /api/beta/estado
 // interceptado + estado guardado no cache do aparelho).
 //
@@ -30,7 +32,11 @@ const b = await chromium.launch();
 const ANTERIOR = { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'anterior', boasVindasVistas: true };
 const BETA = { ...ANTERIOR, versao: 'beta' };
 
-async function novaPagina(width, estado, { admin = false, vendoComo = false } = {}) {
+// Opções da 1c: `servidor` = o que GET /api/beta/estado devolve (padrão: `estado`;
+// muda para boasVindasVistas: true depois do POST), `atrasoEstado` (ms),
+// `tv` = programas de /api/tv/programas, `banners` (Spotlight + pre-save),
+// `posts` recebe cada POST /api/beta/boas-vindas, `falharBoasVindas` responde 500.
+async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(({ adm, est, vc }) => {
     try {
@@ -38,16 +44,26 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false } = 
       localStorage.setItem('empire_login_user', JSON.stringify(adm ? { id, usuario: 'Admin', tipoPerfil: 'Admin' } : { id, usuario: 'Jogador', tipoPerfil: 'Jogador' }));
       localStorage.setItem('empire_session_token', JSON.stringify('x'));
       // Estado do Beta no cache do aparelho (primeiro desenho já na versão certa).
-      localStorage.setItem('empireBetaEstado:' + id, JSON.stringify(est));
+      // Só na 1ª carga do contexto: ao recarregar vale o que o app guardou.
+      if (localStorage.getItem('empireBetaEstado:' + id) === null) localStorage.setItem('empireBetaEstado:' + id, JSON.stringify(est));
       if (vc) localStorage.setItem('empire_admin_impersonate_backup', JSON.stringify({ user: { id: 'admin-real', usuario: 'Admin', tipoPerfil: 'Admin' }, token: 'y' }));
     } catch {}
   }, { adm: admin, est: estado, vc: vendoComo });
+  const srv = { ...(servidor || estado) };
   const p = await ctx.newPage();
-  await p.route('**/*', (r) => {
+  await ctx.route('**/*', async (r) => {
     const req = r.request(); const u = new URL(req.url());
     if (u.hostname !== 'localhost') return r.abort();
-    const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
-    if (u.pathname === '/api/beta/estado') return json({ ok: true, ...estado });
+    const json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
+    if (u.pathname === '/api/beta/estado') { if (atrasoEstado) await new Promise((ok) => setTimeout(ok, atrasoEstado)); return json({ ok: true, ...srv }); }
+    if (u.pathname === '/api/beta/boas-vindas' && req.method() === 'POST') {
+      if (posts) posts.push({ corpo: req.postData(), t: Date.now() });
+      if (falharBoasVindas) return json({ ok: false, erro: 'falha simulada' }, 500);
+      srv.boasVindasVistas = true; return json({ ok: true });
+    }
+    if (tv && u.pathname === '/api/tv/programas') return json({ success: true, data: tv });
+    if (banners && u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Artista Teste', titulo: 'Banner Teste', imagemUrl: '', topicoId: '1', tab: 'musicas' }] });
+    if (banners && u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Artista Teste', albumTituloFull: 'Pre-save Teste', capaUrl: '', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 12 }] });
     if (u.pathname.startsWith('/api/')) return json({});
     return r.continue();
   });
@@ -256,6 +272,233 @@ for (const w of [360, 1024]) {
   rec('anterior 360px paddingTop do conteúdo 64+32 (faixa Versão anterior)', pad === 96, pad);
   rec('anterior 360px sem rolagem horizontal', await semRolagemH(p));
   await foto(p, 'casca-anterior-360.png');
+  await p.context().close();
+}
+
+// ===================== Fase 1c: Início do Beta =====================
+const DIR_1C = FOTOS ? join(FOTOS, 'beta-inicio') : '';
+if (DIR_1C) execSync(`mkdir -p "${DIR_1C}"`);
+const foto1c = (p, nome, clip) => DIR_1C ? p.screenshot({ path: join(DIR_1C, nome), ...(clip ? { clip } : {}) }) : null;
+// Programa da TV de hoje, no horário de Brasília.
+const brt = new Date(Date.now() - 3 * 3600e3);
+const dd = (n) => String(n).padStart(2, '0');
+const hojeBr = `${dd(brt.getUTCDate())}/${dd(brt.getUTCMonth() + 1)}/${brt.getUTCFullYear()}`;
+const horaBr = `${dd(brt.getUTCHours())}:${dd(brt.getUTCMinutes())}`;
+const TV_NO_AR = [{ id: 'p1', titulo: 'Programa Teste no Ar', data: hojeBr, horario: horaBr, ao_vivo: true, finalizado: false }];
+const TV_FORA_DO_AR = [{ id: 'p2', titulo: 'Programa Teste Depois', data: hojeBr, horario: '23:59', ao_vivo: false, finalizado: false }];
+const RE_CRONO = /^⏱ Semana \d{2}\/\d{2} – \d{2}\/\d{2} · fecha em (\d+d \d{2}h \d{2}min|\d{2}:\d{2}:\d{2})$/;
+const cronometro = (p) => p.evaluate(() => { const e = [...document.querySelectorAll('#app-scroll p')].find((x) => x.textContent.trim().startsWith('⏱')); if (!e) return null; const r = e.getBoundingClientRect(); return { texto: e.textContent.replace(/\s+/g, ' ').trim(), t: r.top, l: r.left, r: r.right, vis: r.width > 0 && r.height > 0 }; });
+// Topos (px) das peças da Início, na ordem em que devem aparecer.
+const posInicio = (p) => p.evaluate(() => {
+  const sc = document.getElementById('app-scroll');
+  const t = (e) => (e ? Math.round(e.getBoundingClientRect().top + sc.scrollTop) : null);
+  const porTexto = (txt) => [...sc.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === txt);
+  const faixa = [...sc.querySelectorAll('a[href="/tv"]')].find((a) => /Ao vivo/i.test(a.textContent) && /Entrar/.test(a.textContent));
+  const crono = [...sc.querySelectorAll('p')].find((x) => x.textContent.trim().startsWith('⏱'));
+  return {
+    spotlight: t(porTexto('Banner Teste')),
+    presave: t(porTexto('Pre-save Teste')),
+    faixa: t(faixa),
+    crono: t(crono),
+    cabecalho: t(sc.querySelector('header')),
+    lancamentos: t(document.getElementById('lancamentos-recentes-h')),
+  };
+});
+const crescente = (xs) => xs.every((x, i) => i === 0 || (x !== null && xs[i - 1] !== null && x > xs[i - 1]));
+const folhaAberta = (p, titulo) => p.locator(`[role=dialog][aria-label="${titulo}"]`).count();
+
+for (const w of [360, 1024]) {
+  // Início: banners no topo, faixa Ao vivo e cronômetro.
+  {
+    const p = await novaPagina(w, BETA, { tv: TV_NO_AR, banners: true });
+    await ir(p, '/'); await p.waitForTimeout(800);
+    const pos = await posInicio(p);
+    rec(`1c ${w}px Início: Spotlight › Pre-save › Ao vivo › cronômetro › cabeçalho › Lançamentos`, crescente([pos.spotlight, pos.presave, pos.faixa, pos.crono, pos.cabecalho, pos.lancamentos]), pos);
+    const faixa = p.locator('#app-scroll a[href="/tv"]').filter({ hasText: 'Entrar' });
+    const ft = (await faixa.count()) ? (await faixa.first().innerText()).replace(/\s+/g, ' ') : null;
+    rec(`1c ${w}px faixa Ao vivo com o programa e "Entrar"`, ft && /Ao vivo/i.test(ft) && /Programa Teste no Ar/.test(ft) && /Entrar/.test(ft), ft);
+    const fb = (await faixa.count()) ? await faixa.first().boundingBox() : null;
+    rec(`1c ${w}px faixa Ao vivo: alvo ≥ 40 px e sem texto cortado fora`, fb && fb.height >= 40, fb);
+    const c = await cronometro(p);
+    rec(`1c ${w}px cronômetro na Início no formato "⏱ Semana dd/mm – dd/mm · fecha em …"`, c && c.vis && RE_CRONO.test(c.texto), c);
+    rec(`1c ${w}px Início sem rolagem horizontal`, await semRolagemH(p));
+    await foto1c(p, `inicio-${w}-ao-vivo.png`);
+    await faixa.first().click(); await p.waitForTimeout(1200);
+    rec(`1c ${w}px "Entrar" leva a /tv`, new URL(p.url()).pathname === '/tv', p.url());
+    await p.context().close();
+  }
+  {
+    const p = await novaPagina(w, BETA, { tv: TV_FORA_DO_AR, banners: true });
+    await ir(p, '/'); await p.waitForTimeout(800);
+    const n = await p.locator('#app-scroll a[href="/tv"]').filter({ hasText: 'Entrar' }).count();
+    const aoVivo = await p.evaluate(() => [...document.querySelectorAll('#app-scroll span')].some((e) => e.textContent.trim().toLowerCase() === 'ao vivo'));
+    rec(`1c ${w}px sem programa no ar (ao_vivo: false) a faixa some`, n === 0 && !aoVivo, { n, aoVivo });
+    const pos = await posInicio(p);
+    rec(`1c ${w}px sem faixa: banners › cronômetro › cabeçalho`, crescente([pos.spotlight, pos.presave, pos.crono, pos.cabecalho]), pos);
+    await foto1c(p, `inicio-${w}-sem-ao-vivo.png`);
+
+    // Selo neutro (cinza, sem âmbar).
+    const selo = await p.evaluate(() => { const bt = document.querySelector('header button[aria-label="Beta test: abrir opções"]'); const s = bt && bt.querySelector('span'); if (!s) return null; const cs = getComputedStyle(s); return { cls: s.className, bg: cs.backgroundColor, cor: cs.color, borda: cs.borderTopColor }; });
+    rec(`1c ${w}px selo BETA neutro: sem bg-amber, fundo transparente`, selo && !/amber/.test(selo.cls) && /rgba\(0, 0, 0, 0\)|transparent/.test(selo.bg), selo);
+    await foto1c(p, `selo-${w}.png`, { x: 0, y: 0, width: w, height: 64 });
+
+    // Painéis da lupa e do sino logo abaixo do topo (56 + 8), não abaixo da fileira.
+    const hB = await p.evaluate(() => document.querySelector('header').getBoundingClientRect().bottom);
+    await p.locator('header button[aria-label="Pesquisar"]').click(); await p.waitForTimeout(600);
+    const lupa = await p.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.querySelector('[cmdk-input]')); return d && Math.round(d.getBoundingClientRect().top); });
+    // O topo tem 56 px + 1 px de borda; o painel começa em --casca-topo-barra (56) + 8.
+    rec(`1c ${w}px painel da lupa começa em 56 + 8 (logo abaixo do topo)`, lupa === 64, { lupa, hB });
+    const lupaLivre = await p.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.querySelector('[cmdk-input]')); if (!d) return null; const r = d.getBoundingClientRect(); return [0.25, 0.5, 0.75].map((f) => d.contains(document.elementFromPoint(r.left + r.width * f, r.top + 12))); });
+    rec(`1c ${w}px painel da lupa não fica embaixo da fileira`, lupaLivre && lupaLivre.every(Boolean), lupaLivre);
+    await foto1c(p, `painel-lupa-${w}.png`);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+    const sino = p.locator('header button[aria-label="Notificações"], header button[aria-label$="notificações não lidas"]');
+    if (await sino.count()) {
+      await sino.first().click(); await p.waitForTimeout(600);
+      const ps = await p.evaluate(() => { const d = [...document.querySelectorAll('div.fixed')].find((e) => e.className.includes('z-[70]') && e.style.top.includes('casca-topo-barra')); return d && Math.round(d.getBoundingClientRect().top); });
+      rec(`1c ${w}px painel do sino começa em 56 + 8 (logo abaixo do topo)`, ps === 64, { ps, hB });
+      // Nada (fileira do Início) por cima do começo do painel.
+      const livre = await p.evaluate(() => { const d = [...document.querySelectorAll('div.fixed')].find((e) => e.className.includes('z-[70]') && e.style.top.includes('casca-topo-barra')); if (!d) return null; const r = d.getBoundingClientRect(); return [0.25, 0.5, 0.75].map((f) => d.contains(document.elementFromPoint(r.left + r.width * f, r.top + 12))); });
+      rec(`1c ${w}px painel do sino não fica embaixo da fileira`, livre && livre.every(Boolean), livre);
+      await foto1c(p, `painel-sino-${w}.png`);
+    } else rec(`1c ${w}px sino no topo`, false, 'sem botão do sino');
+    await p.context().close();
+  }
+
+  // Cronômetro em /charts e /ponto; Premiações em /awards.
+  {
+    const p = await novaPagina(w, BETA);
+    for (const rota of ['/charts', '/ponto']) {
+      await ir(p, rota);
+      const c = await cronometro(p);
+      rec(`1c ${w}px cronômetro em ${rota} no formato certo`, c && c.vis && RE_CRONO.test(c.texto) && c.l >= 0 && c.r <= w + 0.5, c);
+      await foto1c(p, `cronometro-${w}${rota.replace('/', '-')}.png`);
+    }
+    await ir(p, '/awards');
+    const aw = await p.evaluate(() => {
+      const sc = document.getElementById('app-scroll');
+      const h2 = (txt) => [...sc.querySelectorAll('h2')].find((e) => e.textContent.trim() === txt);
+      const ab = h2('Abertas agora'); const seus = h2('Seus prêmios');
+      const links = ab ? [...ab.parentElement.querySelectorAll('a')].map((a) => ({ txt: a.textContent.trim(), href: a.getAttribute('href'), h: Math.round(a.getBoundingClientRect().height) })) : [];
+      const seusLink = seus ? [...seus.parentElement.querySelectorAll('a')].map((a) => ({ txt: a.textContent.trim(), href: a.getAttribute('href') })) : [];
+      // Vitrine: primeiro elemento depois dos blocos (carregando ou grade).
+      const blocos = ab && ab.closest('section').parentElement;
+      const vitrine = blocos && blocos.nextElementSibling;
+      return { ab: ab && ab.getBoundingClientRect().top, seus: seus && seus.getBoundingClientRect().top, vit: vitrine && vitrine.getBoundingClientRect().top, links, seusLink };
+    });
+    const esperado = [['Indicar', '/premiacoes/indicar'], ['Votação', '/premiacoes/votacao'], ['Inscrição em festival', '/festivais/inscricao']];
+    rec(`1c ${w}px /awards "Abertas agora" com os 3 links`, aw.links.length === 3 && esperado.every(([t, h], i) => aw.links[i].txt === t && aw.links[i].href === h) && aw.links.every((l) => l.h >= 40), aw.links);
+    rec(`1c ${w}px /awards "Seus prêmios" abaixo de Abertas e acima da vitrine`, aw.ab !== null && aw.seus > aw.ab && aw.vit !== null && aw.vit > aw.seus && aw.seusLink.length === 1 && aw.seusLink[0].href === '/premiacoes', aw);
+    rec(`1c ${w}px /awards rótulos inteiros`, (await cortados(p, '#app-scroll section')).length === 0, await cortados(p, '#app-scroll section'));
+    await foto1c(p, `awards-${w}.png`);
+    await p.context().close();
+  }
+
+  // Boas-vindas: abre sozinha, Começar → POST, não volta ao recarregar nem numa aba nova.
+  {
+    const posts = [];
+    const NOVO = { ...BETA, boasVindasVistas: false };
+    const p = await novaPagina(w, NOVO, { posts });
+    await ir(p, '/');
+    rec(`1c ${w}px boas-vindas abre sozinha com boasVindasVistas: false`, (await folhaAberta(p, 'Bem-vindo ao Beta test')) === 1);
+    rec(`1c ${w}px boas-vindas: rótulos inteiros`, (await cortados(p, '[role=dialog]')).length === 0, await cortados(p, '[role=dialog]'));
+    const botoes = await p.locator('[role=dialog] button').evaluateAll((bs) => bs.map((x) => ({ t: (x.getAttribute('aria-label') || x.textContent).trim().slice(0, 30), h: Math.round(x.getBoundingClientRect().height) })));
+    rec(`1c ${w}px boas-vindas: alvos ≥ 40 px`, botoes.every((x) => x.h >= 40), botoes);
+    await foto1c(p, `boas-vindas-${w}.png`);
+    const antes = await estadoHist(p);
+    await p.getByRole('button', { name: 'Começar no Beta' }).click(); await p.waitForTimeout(900);
+    const depois = await estadoHist(p);
+    rec(`1c ${w}px "Começar no Beta" fecha a folha sem mudar a URL`, depois.dialogos === 0 && depois.path === antes.path, { antes, depois });
+    rec(`1c ${w}px "Começar no Beta" dispara 1 POST /api/beta/boas-vindas`, posts.length === 1, posts);
+    await p.reload(); await p.waitForTimeout(1800);
+    rec(`1c ${w}px boas-vindas não volta ao recarregar`, (await p.locator('[role=dialog]').count()) === 0 && posts.length === 1, posts.length);
+    const p2 = await p.context().newPage(); await ir(p2, '/');
+    rec(`1c ${w}px boas-vindas não volta numa aba nova (servidor já marca vista)`, (await p2.locator('[role=dialog]').count()) === 0 && posts.length === 1, posts.length);
+    await p.context().close();
+  }
+
+  // Voltar do navegador fecha só a folha; não reabre na sessão; Meu Império reabre.
+  {
+    const posts = [];
+    const p = await novaPagina(w, { ...BETA, boasVindasVistas: false }, { posts, falharBoasVindas: true });
+    await ir(p, '/charts');
+    rec(`1c ${w}px boas-vindas abre sozinha também fora da Início (/charts)`, (await folhaAberta(p, 'Bem-vindo ao Beta test')) === 1);
+    const antes = await estadoHist(p);
+    await p.goBack(); await p.waitForTimeout(800);
+    const depois = await estadoHist(p);
+    rec(`1c ${w}px voltar do navegador fecha só a boas-vindas (mesma URL)`, depois.dialogos === 0 && depois.path === antes.path && depois.search === antes.search, { antes, depois });
+    rec(`1c ${w}px fechar pelo voltar também marca vista (POST)`, posts.length === 1, posts.length);
+    // POST falhou (500): não reabre na sessão, nem navegando nem recarregando.
+    await p.locator(`${NAV} a`).filter({ hasText: 'Início' }).first().click(); await p.waitForTimeout(1200);
+    rec(`1c ${w}px POST falhou: não reabre navegando na sessão`, (await p.locator('[role=dialog]').count()) === 0);
+    await p.reload(); await p.waitForTimeout(1800);
+    rec(`1c ${w}px POST falhou: não reabre ao recarregar (sessão + pendente)`, (await p.locator('[role=dialog]').count()) === 0, { posts: posts.length });
+    rec(`1c ${w}px POST que falhou é reenviado na próxima abertura`, posts.length === 2, posts.length);
+    // Meu Império › Onde ficou cada coisa reabre só a lista, sem novo POST
+    // (o reenvio pendente ao carregar /perfil é contado antes do toque).
+    await ir(p, '/perfil');
+    const nPosts = posts.length;
+    const item = p.getByRole('button', { name: 'Onde ficou cada coisa' });
+    rec(`1c ${w}px Meu Império tem "Onde ficou cada coisa"`, (await item.count()) === 1);
+    if (await item.count()) {
+      await item.scrollIntoViewIfNeeded(); await item.click(); await p.waitForTimeout(700);
+      const n = await folhaAberta(p, 'Onde ficou cada coisa');
+      const semBotoes = (await p.locator('[role=dialog]').getByRole('button', { name: 'Começar no Beta' }).count()) === 0;
+      rec(`1c ${w}px "Onde ficou cada coisa" reabre a folha (só a lista, sem os botões)`, n === 1 && semBotoes, { n, semBotoes });
+      await foto1c(p, `onde-ficou-${w}.png`);
+      const a2 = await estadoHist(p);
+      await p.goBack(); await p.waitForTimeout(800);
+      const d2 = await estadoHist(p);
+      rec(`1c ${w}px voltar fecha só a reaberta (fica em /perfil)`, d2.dialogos === 0 && d2.path === a2.path && d2.path === '/perfil', { a2, d2 });
+      rec(`1c ${w}px reabrir pelo Meu Império não faz POST`, posts.length === nPosts, posts.length);
+    }
+    await p.context().close();
+  }
+}
+
+// Boas-vindas só depois de carregar: cache diz "não vista", servidor (atrasado) diz "vista" → nunca abre.
+{
+  const p = await novaPagina(360, { ...BETA, boasVindasVistas: false }, { servidor: BETA, atrasoEstado: 2500 });
+  await p.goto(BASE + '/'); await p.waitForTimeout(1200);
+  const cedo = await p.locator('[role=dialog]').count();
+  await p.waitForTimeout(2500);
+  const tarde = await p.locator('[role=dialog]').count();
+  rec('1c 360px boas-vindas espera o estado do servidor (cache "não vista", servidor "vista": não abre)', cedo === 0 && tarde === 0, { cedo, tarde });
+  await p.context().close();
+}
+{
+  const p = await novaPagina(360, { ...BETA, boasVindasVistas: false }, { atrasoEstado: 2500 });
+  await p.goto(BASE + '/'); await p.waitForTimeout(1200);
+  const cedo = await p.locator('[role=dialog]').count();
+  await p.waitForTimeout(2500);
+  const tarde = await folhaAberta(p, 'Bem-vindo ao Beta test');
+  rec('1c 360px boas-vindas só abre depois que o estado chega do servidor', cedo === 0 && tarde === 1, { cedo, tarde });
+  await p.context().close();
+}
+// Vendo como: não abre.
+{
+  const posts = [];
+  const p = await novaPagina(360, { ...BETA, boasVindasVistas: false }, { vendoComo: true, posts });
+  await ir(p, '/'); await p.waitForTimeout(800);
+  rec('1c 360px Vendo como: boas-vindas não abre e não faz POST', (await p.locator('[role=dialog]').count()) === 0 && posts.length === 0, posts.length);
+  await p.context().close();
+}
+
+// Versão anterior em 360: nada da 1c; ordem da Início igual à de hoje.
+{
+  const posts = [];
+  const p = await novaPagina(360, { ...ANTERIOR, boasVindasVistas: false }, { tv: TV_NO_AR, banners: true, posts });
+  await ir(p, '/'); await p.waitForTimeout(800);
+  rec('1c anterior 360px sem cronômetro na Início', (await cronometro(p)) === null);
+  rec('1c anterior 360px sem faixa Ao vivo', (await p.locator('#app-scroll a[href="/tv"]').filter({ hasText: 'Entrar' }).count()) === 0);
+  rec('1c anterior 360px sem folha de boas-vindas (nem POST)', (await p.locator('[role=dialog]').count()) === 0 && posts.length === 0);
+  const pos = await posInicio(p);
+  rec('1c anterior 360px ordem de hoje: cabeçalho › banners › Lançamentos', crescente([pos.cabecalho, pos.spotlight, pos.presave, pos.lancamentos]), pos);
+  await foto1c(p, 'anterior-360-inicio.png');
+  for (const rota of ['/charts', '/ponto']) { await ir(p, rota); rec(`1c anterior 360px sem cronômetro em ${rota}`, (await cronometro(p)) === null); }
+  await ir(p, '/awards');
+  rec('1c anterior 360px /awards sem "Abertas agora" nem "Seus prêmios"', (await p.getByText('Abertas agora', { exact: true }).count()) === 0 && (await p.getByText('Seus prêmios', { exact: true }).count()) === 0);
+  await foto1c(p, 'anterior-360-awards.png');
   await p.context().close();
 }
 
