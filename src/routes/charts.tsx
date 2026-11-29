@@ -16,6 +16,7 @@ import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/Stic
 import { ScrollRow } from "@/components/ScrollRow";
 import { ChartsListaBeta, PilulaBeta } from "@/components/Beta/Charts/ChartsListaBeta";
 import { ChartsPaisBeta } from "@/components/Beta/Charts/ChartsPaisBeta";
+import { AoVivoBeta } from "@/components/Beta/Charts/AoVivoBeta";
 
 type CategoryId = "hot100" | "paradas" | "spotify" | "apple" | "youtube" | "albums" | "sales";
 export type TabId = "live" | CategoryId;
@@ -97,7 +98,7 @@ function ChartsPage() {
         <div className="relative">
           {beta && <CronometroSemana className="px-4 pt-3" />}
           {tab === "live" ? (
-            <ChartsRealTime />
+            beta ? <AoVivoBeta /> : <ChartsRealTime />
           ) : category ? (
             <ChartsCategoryView category={category} />
           ) : null}
