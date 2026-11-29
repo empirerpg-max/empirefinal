@@ -21,6 +21,16 @@ import type { CategoryConfig } from "@/routes/charts";
 import { CabecalhoChart } from "./CabecalhoChart";
 import { LinhaChartBeta } from "./LinhaChartBeta";
 
+/** O que o menu ⋯ de uma linha precisa saber do chart em que ela está. */
+export type ContextoMenuLinha = {
+  /** Semanas do chart (mais nova primeiro), para achar a anterior. */
+  datas: string[];
+  /** Nome do chart no cartão quando não é o da categoria (ex.: país/parada). */
+  nomeChart?: string;
+  /** Lista sem movimento semanal (Por país/Paradas): cartão sem "Subiu/Caiu". */
+  semMovimento?: boolean;
+};
+
 /** Item de fileira `ScrollRow` (texto inteiro, nunca truncado — a fileira rola). */
 export function PilulaBeta({
   id,
@@ -127,7 +137,7 @@ export function ChartsListaBeta({
   aoUsarBuscaInicial,
 }: {
   categoria: CategoryConfig;
-  aoMenu: (l: LinhaChart, track: PlayableTrack | null, data: string) => void;
+  aoMenu: (l: LinhaChart, track: PlayableTrack | null, data: string, contexto: ContextoMenuLinha) => void;
   /** Busca inicial (do `q` da URL); some depois de usada (`aoUsarBuscaInicial`). */
   buscaInicial?: string;
   aoUsarBuscaInicial?: () => void;
@@ -320,7 +330,7 @@ export function ChartsListaBeta({
                 if (isAlbum) void abrirAlbum(linha);
                 else if (track) playSong(track, fila);
               }}
-              aoMenu={() => aoMenu(linha, track, date ?? "")}
+              aoMenu={() => aoMenu(linha, track, date ?? "", { datas: dates })}
             />
           ))}
         </div>

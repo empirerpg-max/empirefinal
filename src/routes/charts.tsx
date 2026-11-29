@@ -14,7 +14,10 @@ import { useBeta } from "@/hooks/useBeta";
 import { CronometroSemana } from "@/components/Beta/CronometroSemana";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { ScrollRow } from "@/components/ScrollRow";
-import { ChartsListaBeta, PilulaBeta } from "@/components/Beta/Charts/ChartsListaBeta";
+import { ChartsListaBeta, PilulaBeta, type ContextoMenuLinha } from "@/components/Beta/Charts/ChartsListaBeta";
+import { MenuLinhaChart } from "@/components/Beta/Charts/MenuLinhaChart";
+import type { LinhaChart } from "@/lib/beta/charts";
+import type { PlayableTrack } from "@/components/EmpirePlay/MusicPlayer";
 import { ChartsPaisBeta } from "@/components/Beta/Charts/ChartsPaisBeta";
 import { AoVivoBeta } from "@/components/Beta/Charts/AoVivoBeta";
 
@@ -406,19 +409,41 @@ function ChartsCategoryView({
 }) {
   const [subView, setSubView] = useState<SubView>("global");
   const beta = useBeta().estado.versao === "beta";
-  // O menu ⋯ das linhas do Beta ganha as ações na T6; por ora não faz nada.
-  const aoMenuBeta = () => {};
+  // Menu ⋯ das linhas do Beta (cada abertura ganha um `n` novo: estado limpo).
+  const [menuBeta, setMenuBeta] = useState<{
+    n: number;
+    linha: LinhaChart;
+    track: PlayableTrack | null;
+    data: string;
+    contexto: ContextoMenuLinha;
+  } | null>(null);
+  const aoMenuBeta = (linha: LinhaChart, track: PlayableTrack | null, data: string, contexto: ContextoMenuLinha) =>
+    setMenuBeta((m) => ({ n: (m?.n ?? 0) + 1, linha, track, data, contexto }));
+  const menuDaLinha = menuBeta && (
+    <MenuLinhaChart
+      key={menuBeta.n}
+      linha={menuBeta.linha}
+      track={menuBeta.track}
+      categoria={category}
+      data={menuBeta.data}
+      contexto={menuBeta.contexto}
+      aoFechar={() => setMenuBeta((m) => (m?.n === menuBeta.n ? null : m))}
+    />
+  );
   if (category.paradas) {
     return beta ? (
-      <ChartsPaisBeta
-        tab={category.tab}
-        ordenarPor="ordem"
-        categoriaId={category.id}
-        nome={category.label}
-        aoMenu={aoMenuBeta}
-        buscaInicial={buscaInicial}
-        aoUsarBuscaInicial={aoUsarBuscaInicial}
-      />
+      <>
+        <ChartsPaisBeta
+          tab={category.tab}
+          ordenarPor="ordem"
+          categoriaId={category.id}
+          nome={category.label}
+          aoMenu={aoMenuBeta}
+          buscaInicial={buscaInicial}
+          aoUsarBuscaInicial={aoUsarBuscaInicial}
+        />
+        {menuDaLinha}
+      </>
     ) : (
       <ChartsCountryView tab={category.tab} ordenarPor="ordem" />
     );
@@ -468,6 +493,7 @@ function ChartsCategoryView({
         {subView === "monthly" && category.monthlyPlatform && (
           <ChartsMonthlyView platform={category.monthlyPlatform} color={category.color} />
         )}
+        {menuDaLinha}
       </div>
     );
   }

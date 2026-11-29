@@ -6,7 +6,14 @@ import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import type { PlayableTrack } from "@/components/EmpirePlay/MusicPlayer";
 import { CabecalhoChart } from "./CabecalhoChart";
 import { LinhaChartBeta } from "./LinhaChartBeta";
-import { BuscaBeta, CarregandoBeta, PilulaBeta, VazioBeta, useTracksDasLinhas } from "./ChartsListaBeta";
+import {
+  BuscaBeta,
+  CarregandoBeta,
+  PilulaBeta,
+  VazioBeta,
+  useTracksDasLinhas,
+  type ContextoMenuLinha,
+} from "./ChartsListaBeta";
 
 /** Por país / Paradas no Beta: mesmo dado e filtros de `ChartsCountryView` (src/routes/charts.tsx). */
 export function ChartsPaisBeta({
@@ -22,7 +29,7 @@ export function ChartsPaisBeta({
   ordenarPor?: "ordem";
   categoriaId: string;
   nome: string;
-  aoMenu: (l: LinhaChart, track: PlayableTrack | null, data: string) => void;
+  aoMenu: (l: LinhaChart, track: PlayableTrack | null, data: string, contexto: ContextoMenuLinha) => void;
   /** Busca inicial (do `q` da URL); some depois de usada (`aoUsarBuscaInicial`). */
   buscaInicial?: string;
   aoUsarBuscaInicial?: () => void;
@@ -151,6 +158,13 @@ export function ChartsPaisBeta({
   // Capa da posição 1 do que está escolhido (país/parada), sem depender da busca.
   const capa = useMemo(() => (linhas?.find((l) => l.pos === 1) ?? linhas?.[0])?.capa, [linhas]);
 
+  // Cartão com o nome da parada / do país; sem movimento semanal (a lista não mostra).
+  const contextoMenu = (pais: string): ContextoMenuLinha => ({
+    datas: dates,
+    nomeChart: pais ? (ordenarPor === "ordem" ? pais : `${nome} · ${pais}`) : nome,
+    semMovimento: true,
+  });
+
   if (loadingFilters) return <CarregandoBeta />;
   if (!dates.length) return <VazioBeta texto={`Nenhuma data encontrada pra "${tab}".`} />;
 
@@ -230,7 +244,7 @@ export function ChartsPaisBeta({
               buscando={!tracks}
               semMovimento
               aoTocar={() => track && playSong(track, fila)}
-              aoMenu={() => aoMenu(linha, track, date ?? "")}
+              aoMenu={() => aoMenu(linha, track, date ?? "", contextoMenu(pais))}
             />
           ))}
         </div>

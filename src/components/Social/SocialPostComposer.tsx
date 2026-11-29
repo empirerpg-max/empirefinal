@@ -15,7 +15,7 @@
 // Qualquer ajuste no formulário real de post (novo campo, nova rede, nova
 // trava de Stories etc.) deve ser feito aqui — nunca duplicado de volta num
 // mini-form à parte.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -220,6 +220,9 @@ export interface SocialPostComposerProps {
   // real (`salvarPostSocial`/`editarPostSocial`) — quem chama decide o que
   // fazer a seguir (recarregar feed, marcar missão como completa etc.).
   onPosted: (result: { id: string; payload: Record<string, unknown> }) => void;
+  // Imagem já pronta (ex.: cartão dos Charts no Beta): ao montar, sobe pelo
+  // mesmo caminho do botão de foto e já entra como a mídia do post.
+  imagemInicial?: Blob;
 }
 
 export function SocialPostComposer({
@@ -234,6 +237,7 @@ export function SocialPostComposer({
   editingPost = null,
   onClose,
   onPosted,
+  imagemInicial,
 }: SocialPostComposerProps) {
   const driveImg = resolveImg;
   const activeArtist = fixedArtist || activeArtistProp || null;
@@ -285,6 +289,24 @@ export function SocialPostComposer({
     shape: "square",
     title: "Editar foto",
   });
+
+  // Sobe a `imagemInicial` uma vez (o ref evita o 2º envio do StrictMode).
+  const imagemEnviadaRef = useRef<Blob | null>(null);
+  useEffect(() => {
+    if (!imagemInicial || imagemEnviadaRef.current === imagemInicial) return;
+    imagemEnviadaRef.current = imagemInicial;
+    const folderType: SocialFolderType = initialIgMode === "Story" ? "socialStories" : "socialPosts";
+    const file = new File([imagemInicial], "empire-chart.png", { type: imagemInicial.type || "image/png" });
+    setUploadingImage(true);
+    uploadToDrive(file, folderType)
+      .then((url) => {
+        if (!url) return;
+        setImageUrl(url);
+        setMediaTipo("imagem");
+      })
+      .finally(() => setUploadingImage(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só a imagem dispara o envio
+  }, [imagemInicial]);
 
   function close() {
     onClose();
