@@ -3,7 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Archive, MessagesSquare, PenLine, Sparkles, Tv, UserRound, type LucideIcon } from "lucide-react";
 import { isImpersonating } from "@/components/LoginScreen";
-import { useBeta } from "@/hooks/useBeta";
+import { useBeta, lerPendente } from "@/hooks/useBeta";
+import { useJogador } from "@/hooks/useJogador";
 import { ITENS_BOAS_VINDAS, deveMostrarBoasVindas } from "@/lib/beta/inicio";
 import { EVENTO_ABRIR_BOAS_VINDAS } from "@/lib/beta/casca-telas";
 import { Folha } from "./Folha";
@@ -48,6 +49,7 @@ type Modo = "primeira" | "reaberta";
 export function FolhaBoasVindas() {
   const { estado, carregado, trocarVersao, marcarBoasVindas } = useBeta();
   const navigate = useNavigate();
+  const { jogador } = useJogador();
   const [modo, setModo] = useState<Modo | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
@@ -60,6 +62,7 @@ export function FolhaBoasVindas() {
       boasVindasVistas: estado.boasVindasVistas,
       impersonando: isImpersonating(),
       jaFechadaNestaSessao: jaFechadaNestaSessao(),
+      pendente: jogador ? lerPendente(jogador.id) : false,
     });
 
   useEffect(() => {

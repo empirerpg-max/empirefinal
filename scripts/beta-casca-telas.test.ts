@@ -178,11 +178,13 @@ describe("Casca ligada no __root (regras puras)", () => {
   test("variáveis da casca para telas fixas (Charts, sala da TV)", () => {
     expect(variaveisDaCasca({ tamanho: "celular", vendoComo: false, comFileira: true })).toEqual({
       "--casca-topo": `calc(${alturaTopoBeta(false)} + ${ALTURA_FILEIRA_INICIO}px)`,
+      "--casca-topo-barra": alturaTopoBeta(false),
       "--casca-esquerda": "0px",
       "--casca-baixo": "calc(4.5rem + env(safe-area-inset-bottom))",
     });
     expect(variaveisDaCasca({ tamanho: "tablet", vendoComo: true, comFileira: false })).toEqual({
       "--casca-topo": alturaTopoBeta(true),
+      "--casca-topo-barra": alturaTopoBeta(true),
       "--casca-esquerda": `${LARGURA_TRILHO}px`,
       "--casca-baixo": "0px",
     });

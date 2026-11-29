@@ -36,7 +36,7 @@ export function FolhaCriar({ aberto, aoFechar }: { aberto: boolean; aoFechar: ()
                   onClick={() => ir(item)}
                   className="min-w-0 min-h-14 px-1 py-2 rounded-2xl bg-muted text-xs font-semibold text-center active:scale-95 transition-transform"
                 >
-                  <span className="block px-1 leading-tight">{item.rotulo}</span>
+                  <span className="block min-w-0 px-1 leading-tight line-clamp-2">{item.rotulo}</span>
                 </button>
               ))}
             </div>
@@ -67,7 +67,7 @@ export function FolhaCriar({ aberto, aoFechar }: { aberto: boolean; aoFechar: ()
                     onClick={() => ir(item)}
                     className="min-w-0 min-h-11 px-2 py-2 rounded-xl bg-muted/60 text-sm text-left active:scale-95 transition-transform"
                   >
-                    <span className="block px-1 leading-tight">{item.rotulo}</span>
+                    <span className="block min-w-0 px-1 leading-tight line-clamp-2">{item.rotulo}</span>
                   </button>
                 ))}
               </div>

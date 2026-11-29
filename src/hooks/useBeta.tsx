@@ -45,7 +45,7 @@ const FORA: BetaContexto = {
 /** Boas-vindas marcadas no aparelho mas ainda não no servidor (o POST falhou). */
 const chavePendenteBoasVindas = (jogadorId: string) => `beta-boas-vindas-pendente:${jogadorId}`;
 
-function lerPendente(jogadorId: string): boolean {
+export function lerPendente(jogadorId: string): boolean {
   try {
     return localStorage.getItem(chavePendenteBoasVindas(jogadorId)) !== null;
   } catch {

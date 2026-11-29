@@ -77,6 +77,8 @@ export function deveMostrarBoasVindas(e: {
   boasVindasVistas: boolean;
   impersonando: boolean;
   jaFechadaNestaSessao: boolean;
+  /** Chave "pendente" no aparelho: já foi fechada, só falta o POST (reenvio). */
+  pendente: boolean;
 }): boolean {
-  return e.versao === "beta" && !e.boasVindasVistas && !e.impersonando && !e.jaFechadaNestaSessao;
+  return e.versao === "beta" && !e.boasVindasVistas && !e.impersonando && !e.jaFechadaNestaSessao && !e.pendente;
 }

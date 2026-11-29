@@ -449,7 +449,7 @@ export function NotificationBell() {
       {open && (
         <div
           className="fixed left-3 right-3 sm:left-auto sm:right-4 sm:w-[22rem] z-[70] max-h-[70vh] overflow-y-auto rounded-2xl bg-secondary border border-white/10 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
-          style={{ top: "calc(var(--casca-topo, calc(4rem + env(safe-area-inset-top))) + 0.5rem)" }}
+          style={{ top: "calc(var(--casca-topo-barra, calc(4rem + env(safe-area-inset-top))) + 0.5rem)" }}
         >
           {view === "lista" ? (
             <>

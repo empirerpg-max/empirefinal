@@ -44,7 +44,7 @@ export function useCascaBeta(): EstadoCascaBeta {
 }
 
 /**
- * Publica os espaços da casca no <html> (--casca-topo/esquerda/baixo) para as
+ * Publica os espaços da casca no <html> (--casca-topo/topo-barra/esquerda/baixo) para as
  * telas `fixed` de hoje (Charts, sala da TV) não ficarem por baixo do topo,
  * da fileira do Início ou do trilho/barra lateral. Some ao sair do Beta.
  */

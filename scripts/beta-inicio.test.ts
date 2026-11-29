@@ -106,12 +106,13 @@ test("deveMostrarBoasVindas: todas as combinações", () => {
   for (const versao of ["beta", "anterior"] as const)
     for (const boasVindasVistas of [false, true])
       for (const impersonando of [false, true])
-        for (const jaFechadaNestaSessao of [false, true]) {
-          const esperado = versao === "beta" && !boasVindasVistas && !impersonando && !jaFechadaNestaSessao;
-          expect(deveMostrarBoasVindas({ versao, boasVindasVistas, impersonando, jaFechadaNestaSessao })).toBe(esperado);
-          if (impersonando) expect(deveMostrarBoasVindas({ versao, boasVindasVistas, impersonando, jaFechadaNestaSessao })).toBe(false);
-        }
-  expect(deveMostrarBoasVindas({ versao: "beta", boasVindasVistas: false, impersonando: false, jaFechadaNestaSessao: false })).toBe(true);
+        for (const jaFechadaNestaSessao of [false, true])
+          for (const pendente of [false, true]) {
+            const esperado = versao === "beta" && !boasVindasVistas && !impersonando && !jaFechadaNestaSessao && !pendente;
+            expect(deveMostrarBoasVindas({ versao, boasVindasVistas, impersonando, jaFechadaNestaSessao, pendente })).toBe(esperado);
+            if (impersonando || pendente) expect(deveMostrarBoasVindas({ versao, boasVindasVistas, impersonando, jaFechadaNestaSessao, pendente })).toBe(false);
+          }
+  expect(deveMostrarBoasVindas({ versao: "beta", boasVindasVistas: false, impersonando: false, jaFechadaNestaSessao: false, pendente: false })).toBe(true);
 });
 
 test("ITENS_BOAS_VINDAS: 5 itens do protótipo, sem Playlists", () => {

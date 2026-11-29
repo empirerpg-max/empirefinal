@@ -224,10 +224,12 @@ export function variaveisDaCasca(e: {
   tamanho: TamanhoTela;
   vendoComo: boolean;
   comFileira: boolean;
-}): Record<"--casca-topo" | "--casca-esquerda" | "--casca-baixo", string> {
+}): Record<"--casca-topo" | "--casca-topo-barra" | "--casca-esquerda" | "--casca-baixo", string> {
   const topo = alturaTopoBeta(e.vendoComo);
   return {
     "--casca-topo": e.comFileira ? `calc(${topo} + ${ALTURA_FILEIRA_INICIO}px)` : topo,
+    // Só a barra do topo (sem a fileira do Início): painéis que nascem sob o topo (busca, sino).
+    "--casca-topo-barra": topo,
     "--casca-esquerda": `${margemEsquerdaDaCasca(e.tamanho)}px`,
     // Celular: acima da barra de baixo (flutuante, ~70 px); tablet/computador: sem barra embaixo.
     "--casca-baixo": e.tamanho === "celular" ? "calc(4.5rem + env(safe-area-inset-bottom))" : "0px",
