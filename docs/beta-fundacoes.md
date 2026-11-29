@@ -592,9 +592,18 @@ desenha igual a antes (Ao vivo em grade com Mundo/Por país, listas de hoje).
 - O cliente (`ligarTitulosNoCatalogo`) guarda o resultado por título na
   memória da aba, manda em lotes de 200 e **nunca lança**: erro de rede,
   503 ou resposta estranha viram `null` (a lista aparece igual, só sem
-  tocar). A lista cruza as linhas da semana aberta; Por país/Paradas só as
-  do país escolhido. Álbuns não cruzam (tocar na linha abre o álbum no
-  Fórum).
+  tocar). Pedido em andamento é reaproveitado: trocar de semana/parada e
+  voltar antes da resposta não refaz o POST dos mesmos títulos (falha não
+  fica guardada: o próximo pedido tenta de novo). A lista cruza as linhas
+  da semana aberta; Por país/Paradas só as do país escolhido. Álbuns não
+  cruzam (tocar na linha abre o álbum no Fórum).
+- **Custo do Por país com "Todos os países"** (o padrão): cruza todas as
+  linhas da semana, `ceil(títulos únicos / 200)` POSTs em sequência, cada
+  resposta com o `musica` completo (com letra, igual a `/playlists`). É uma
+  vez por semana aberta por aba do navegador (o cache por título evita
+  repetir), sobre o cache de 15 min do catálogo, sem leitura no D1: cabe no
+  plano gratuito. Se pesar, cruzar só com um país escolhido ou só as
+  primeiras N linhas desenhadas.
 
 ## Regras
 
@@ -604,6 +613,17 @@ desenha igual a antes (Ao vivo em grade com Mundo/Por país, listas de hoje).
   `VitrineClipes` dentro dela troca o `history.state` inteiro (ver "Limites
   conhecidos" acima). Voltar fecha só a playlist (e, com um clipe aberto
   nela, só o clipe).
+- **Aba na URL (só Beta):** trocar de aba grava `?tab=` com
+  `replace: true`, para quem sai ("Abrir no Fórum", linha de Álbuns) voltar
+  no mesmo chart, não no Ao vivo. É seguro porque toda camada do Beta
+  (folhas, playlist do Ao vivo) é `fixed inset-0` por cima da barra de
+  abas: não dá para trocar de aba com camada aberta. Semana e busca voltam
+  ao padrão. A versão anterior continua com a aba só no estado.
+- **Visão efetiva (só Beta):** a visão escolhida (`Global | Por país |
+  Artistas do mês`) sobrevive à troca de categoria; visão que a categoria
+  não tem vale como Global (ex.: Spotify › Por país e depois Global 100
+  mostra a lista). **A versão anterior tem esse defeito** (tela em branco)
+  e fica como está.
 - **Lista:** cabeçalho com a capa da posição 1, nome do chart, "Atualiza
   toda quinta", **Tocar** e **Aleatório** (somem em Álbuns). A fila é só das
   linhas visíveis que têm áudio, na ordem do chart; enquanto a semana
@@ -618,6 +638,11 @@ desenha igual a antes (Ao vivo em grade com Mundo/Por país, listas de hoje).
   fecha só a de cima e nenhuma entrada sobra. As folhas que não fazem portal
   sozinhas (`AddToPlaylistSheet`, `SocialPostComposer`) vão para o `body`,
   por cima do topo e da barra de baixo.
+- **Título sem o artista repetido (só exibição):** Spotify/Apple/YouTube
+  trazem "Artista - Música"; a linha e o título do ⋯ mostram só a música
+  (`tituloSemArtista` em `src/lib/beta/charts.ts`, sem diferenciar
+  maiúsculas; título que é só o prefixo fica como está). Busca,
+  `tituloDoChart`, link, posição anterior e álbum do Fórum usam o título cru.
 - **Cartão:** desenhado no aparelho (canvas, 1080×1350 no Feed, 1080×1920
   nos Stories, fonte Geist): selo "♛ EMPIRE CHARTS" e nome do chart, capa
   (falhou ou sujou o canvas → degradê), álbum quando o catálogo tem
@@ -626,6 +651,11 @@ desenha igual a antes (Ao vivo em grade com Mundo/Por país, listas de hoje).
   nunca sai errado), música e artista em caixa alta (o artista repetido no
   começo do título, "Artista - Música" do Spotify/Apple/YouTube, sai do
   título) e "Semana de dd/mm/aaaa". Por país/Paradas: sem Subiu/Caiu, só Nº 1.
+  **Recorte seguro do Feed:** o Social mostra a mídia em quadrado
+  (`aspect-square` + `object-cover`), que no 1080×1350 corta y 135..1215;
+  no Feed todo o bloco (selo, nome do chart, capa menor, textos e rodapé)
+  fica dentro desse quadrado (`RECORTE_FEED`, testado). Stories não mudou.
+  Sem `ctx.roundRect` (Safari < 16, Firefox < 112) a capa sai com canto reto.
 - **Compartilhar:** Feed (4:5) / Stories (9:16) em `ScrollRow`, prévia,
   **Postar no Feed/nos Stories** (fecha a folha e abre o novo post do Social
   com a imagem já enviada pelo mesmo caminho do botão de foto), **Baixar
@@ -663,11 +693,15 @@ lista sem "Atualiza toda quinta". Prints em `FOTOS/` (os da entrega em
 
 ## Pendências conhecidas (fase 2)
 
-- **Cartão do Feed no Social:** o Feed de hoje mostra a mídia em quadrado
-  (`aspect-square` + `object-cover`), então um cartão 4:5 perde ~135 px em
-  cima e embaixo: o selo "♛ EMPIRE CHARTS" e o rodapé "Semana de ..." ficam
-  fora do quadro. Decidir entre puxar selo e rodapé para o quadrado central
-  do cartão ou mostrar 4:5 no Feed.
 - Na lista em 360 px a coluna de valores (semana + total) deixa pouco
-  espaço para o título, que corta em 2 linhas; o título do Spotify/Apple/
-  YouTube vem como "Artista - Música" da API e repete o artista.
+  espaço para o título, que pode cortar em 2 linhas.
+- **"Copiar link" de Por país/Paradas** abre `?tab=<categoria>&q=` na visão
+  Global; se a música não está no Global, aparece "Nenhum resultado".
+  Aceito nesta fase.
+- **Linha da lista (acessibilidade):** a linha é `div role="button"` com o
+  botão ⋯ dentro (interativo aninhado para leitor de tela). Funciona
+  (Enter/Espaço só na própria linha); melhorar numa revisão de
+  acessibilidade.
+- **Versão anterior:** Spotify › Por país (ou Artistas do mês) e depois
+  Global 100 / Álbuns / Sales deixa a tela em branco (a visão sobrevive à
+  troca de categoria). Corrigido só no Beta; a versão anterior não muda.
