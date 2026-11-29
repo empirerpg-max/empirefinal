@@ -103,10 +103,19 @@ function ChartsPage() {
   }, []);
   const category = CATEGORIES.find((c) => c.id === tab) || null;
   const beta = useBeta().estado.versao === "beta";
+  // Beta: a aba vai para a URL, para quem sai (ex.: "Abrir no Fórum", álbum)
+  // voltar no mesmo chart. `replace` é seguro aqui: toda camada do Beta
+  // (folhas, playlist do Ao vivo) é `fixed inset-0` por cima da barra de abas,
+  // então não dá para trocar de aba com camada aberta. A versão anterior
+  // continua só com o estado.
+  const trocarAba = (t: TabId) => {
+    setTab(t);
+    if (beta) navigate({ search: (s) => ({ ...s, tab: t }), replace: true });
+  };
 
   return (
     <div className="fixed inset-0 top-[calc(4rem+env(safe-area-inset-top))] bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-background text-foreground overflow-hidden flex flex-col">
-      <ChartsTabBar active={tab} onChange={setTab} />
+      <ChartsTabBar active={tab} onChange={beta ? trocarAba : setTab} />
       <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
         <ChartsBubbleBackdrop />
         <div className="relative">
@@ -453,28 +462,36 @@ function ChartsCategoryView({
   const hasSubTabs = !!category.countryTab || !!category.monthlyPlatform;
 
   if (beta) {
+    // `subView` sobrevive à troca de categoria (mesmo componente): Spotify ›
+    // Por país e depois Global 100 não tem "Por país" e ficaria em branco.
+    // Visão que a categoria não tem vale como Global. (A versão anterior,
+    // abaixo, ainda tem esse defeito; fica igual de propósito.)
+    const vista: SubView =
+      (subView === "country" && !category.countryTab) || (subView === "monthly" && !category.monthlyPlatform)
+        ? "global"
+        : subView;
     return (
       <div>
         {hasSubTabs && (
           <div className="px-4 pt-3">
-            <ScrollRow rotulo="Visão" selecionado={subView}>
-              <PilulaBeta id="global" ativa={subView === "global"} aoEscolher={() => setSubView("global")}>
+            <ScrollRow rotulo="Visão" selecionado={vista}>
+              <PilulaBeta id="global" ativa={vista === "global"} aoEscolher={() => setSubView("global")}>
                 Global
               </PilulaBeta>
               {category.countryTab && (
-                <PilulaBeta id="country" ativa={subView === "country"} aoEscolher={() => setSubView("country")}>
+                <PilulaBeta id="country" ativa={vista === "country"} aoEscolher={() => setSubView("country")}>
                   Por país
                 </PilulaBeta>
               )}
               {category.monthlyPlatform && (
-                <PilulaBeta id="monthly" ativa={subView === "monthly"} aoEscolher={() => setSubView("monthly")}>
+                <PilulaBeta id="monthly" ativa={vista === "monthly"} aoEscolher={() => setSubView("monthly")}>
                   Artistas do mês
                 </PilulaBeta>
               )}
             </ScrollRow>
           </div>
         )}
-        {subView === "global" && (
+        {vista === "global" && (
           <ChartsListaBeta
             categoria={category}
             aoMenu={aoMenuBeta}
@@ -482,7 +499,7 @@ function ChartsCategoryView({
             aoUsarBuscaInicial={aoUsarBuscaInicial}
           />
         )}
-        {subView === "country" && category.countryTab && (
+        {vista === "country" && category.countryTab && (
           <ChartsPaisBeta
             tab={category.countryTab}
             categoriaId={category.id}
@@ -492,7 +509,7 @@ function ChartsCategoryView({
             aoUsarBuscaInicial={aoUsarBuscaInicial}
           />
         )}
-        {subView === "monthly" && category.monthlyPlatform && (
+        {vista === "monthly" && category.monthlyPlatform && (
           <ChartsMonthlyView platform={category.monthlyPlatform} color={category.color} />
         )}
         {menuDaLinha}

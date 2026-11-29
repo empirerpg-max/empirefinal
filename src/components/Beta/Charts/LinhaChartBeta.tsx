@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { MoreHorizontal, Music } from "lucide-react";
 import { resolveImg } from "@/lib/api";
-import type { LinhaChart } from "@/lib/beta/charts";
+import { tituloSemArtista, type LinhaChart } from "@/lib/beta/charts";
 import type { PlayableTrack } from "@/components/EmpirePlay/MusicPlayer";
 
 /** Capa com o mesmo fallback do `CoverImg` dos charts (sem placeholder externo). */
@@ -100,7 +100,7 @@ export function LinhaChartBeta({
         <div
           className={`text-sm font-semibold line-clamp-2 leading-snug break-words ${tocando ? "text-emerald-400" : ""}`}
         >
-          {linha.titulo}
+          {tituloSemArtista(linha.titulo, linha.artista)}
         </div>
         {linha.artista && (
           <div className="text-xs text-muted-foreground line-clamp-1 break-words">{linha.artista}</div>

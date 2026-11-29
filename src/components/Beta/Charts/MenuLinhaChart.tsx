@@ -17,7 +17,7 @@ import { LIMITE_ESPERA_SAIDA_MS } from "@/lib/historicoOverlay";
 import { useJogador } from "@/hooks/useJogador";
 import { api } from "@/lib/api";
 import { getChartData } from "@/lib/charts";
-import { camposDaLinha, posicaoAnterior, semanaAnterior, type LinhaChart } from "@/lib/beta/charts";
+import { camposDaLinha, posicaoAnterior, semanaAnterior, tituloSemArtista, type LinhaChart } from "@/lib/beta/charts";
 import {
   linkDoChart,
   montarDadosCartao,
@@ -198,7 +198,7 @@ export function MenuLinhaChart({
     <>
       <ActionSheet
         aberto={camada === "menu"}
-        titulo={linha.titulo}
+        titulo={tituloSemArtista(linha.titulo, linha.artista)}
         acoes={acoes}
         aoFechar={() => setCamada(null)}
       />

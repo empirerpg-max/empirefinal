@@ -41,6 +41,20 @@ export function tituloDoChart(l: LinhaChart): string {
   return l.artista ? `${l.artista} - ${l.titulo}` : l.titulo;
 }
 
+/**
+ * Só para mostrar: Spotify/Apple/YouTube trazem o título como "Artista -
+ * Música" e o artista já aparece embaixo, então sai do começo (sem
+ * diferenciar maiúsculas). Título que é só o prefixo fica como está.
+ * Busca, `tituloDoChart`, link e comparações continuam com o título cru.
+ */
+export function tituloSemArtista(titulo: string, artista: string): string {
+  const a = artista.trim();
+  if (!a) return titulo;
+  const prefixo = `${a} - `.toLowerCase();
+  const resto = titulo.slice(prefixo.length).trim();
+  return titulo.toLowerCase().startsWith(prefixo) && resto ? resto : titulo;
+}
+
 /** `datas` vem da mais nova para a mais antiga. */
 export function semanaAnterior(datas: string[], data: string): string | null {
   const idx = datas.indexOf(data);

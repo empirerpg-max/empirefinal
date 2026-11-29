@@ -5,10 +5,17 @@ import type { PlayableTrack } from "@/components/EmpirePlay/MusicPlayer";
 
 const LOTE = 200;
 const cache = new Map<string, PlayableTrack | null>();
+/**
+ * Títulos com pedido em andamento: trocar de semana/parada e voltar antes da
+ * resposta reaproveita o mesmo pedido em vez de refazer o POST. Sai daqui
+ * quando o pedido termina (falha não fica guardada: o próximo tenta de novo).
+ */
+const emVoo = new Map<string, Promise<unknown>>();
 
 /** Zera o cache em memória (testes). */
 export function limparCacheTocaveis(): void {
   cache.clear();
+  emVoo.clear();
 }
 
 async function buscarLote(titulos: string[]): Promise<(PlayableTrack | null)[]> {
@@ -32,8 +39,27 @@ async function buscarLote(titulos: string[]): Promise<(PlayableTrack | null)[]> 
   }
 }
 
+async function buscarEmLotes(titulos: string[]): Promise<void> {
+  for (let i = 0; i < titulos.length; i += LOTE) await buscarLote(titulos.slice(i, i + LOTE));
+}
+
 export async function ligarTitulosNoCatalogo(titulos: string[]): Promise<(PlayableTrack | null)[]> {
-  const faltam = [...new Set(titulos.filter((t) => !cache.has(t)))];
-  for (let i = 0; i < faltam.length; i += LOTE) await buscarLote(faltam.slice(i, i + LOTE));
+  const unicos = [...new Set(titulos.filter((t) => !cache.has(t)))];
+  const esperar = new Set<Promise<unknown>>();
+  const faltam: string[] = [];
+  for (const t of unicos) {
+    const p = emVoo.get(t);
+    if (p) esperar.add(p);
+    else faltam.push(t);
+  }
+  if (faltam.length) {
+    // buscarLote nunca lança, então o pedido nunca rejeita.
+    const p = buscarEmLotes(faltam).finally(() => {
+      for (const t of faltam) if (emVoo.get(t) === p) emVoo.delete(t);
+    });
+    for (const t of faltam) emVoo.set(t, p);
+    esperar.add(p);
+  }
+  await Promise.all(esperar);
   return titulos.map((t) => cache.get(t) ?? null);
 }

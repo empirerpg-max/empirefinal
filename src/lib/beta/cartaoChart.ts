@@ -1,5 +1,5 @@
 import { driveRawImg } from "@/lib/api";
-import { etiquetaMomento, type Etiqueta, type LinhaChart } from "@/lib/beta/charts";
+import { etiquetaMomento, tituloSemArtista, type Etiqueta, type LinhaChart } from "@/lib/beta/charts";
 
 /**
  * Cartão "Compartilhar" dos Charts (spec 6.22): desenhado no próprio aparelho
@@ -49,6 +49,20 @@ const TOPO_CAPA = 190;
 /** Altura reservada abaixo da capa (álbum, Nº, etiqueta, música, artista, rodapé). */
 const RESERVA_BAIXO = 520;
 
+/**
+ * Feed: o Social mostra a mídia em quadrado (`aspect-square` + `object-cover`),
+ * que no 1080×1350 corta y 135..1215. Todo o bloco do Feed mora nesse recorte.
+ */
+export const RECORTE_FEED = { topo: 135, base: 1215 } as const;
+const FEED = {
+  selo: 195,
+  nome: 240,
+  topoCapa: 265,
+  rodape: 1190,
+  /** Base do último texto acima do rodapé (o topo do rodapé fica em 1162). */
+  fimBloco: 1150,
+};
+
 /** Data do chart em dd/mm/aaaa (aceita aaaa-mm-dd); outro formato fica como veio. */
 export function formatarSemana(data: string): string | undefined {
   const s = data.trim();
@@ -62,18 +76,6 @@ export function formatarSemana(data: string): string | undefined {
 /** Link que abre o chart nessa música (a busca do Beta vem preenchida por `q`). */
 export function linkDoChart(tab: string, titulo: string): string {
   return `/charts?tab=${encodeURIComponent(tab)}&q=${encodeURIComponent(titulo.slice(0, 200))}`;
-}
-
-/**
- * Spotify/Apple/YouTube trazem o título como "Artista - Música": no cartão o
- * artista já vem na linha de baixo, então sai do começo do título.
- */
-function tituloSemArtista(titulo: string, artista: string): string {
-  const a = artista.trim();
-  if (!a) return titulo;
-  const prefixo = `${a} - `.toLowerCase();
-  const resto = titulo.slice(prefixo.length).trim();
-  return titulo.toLowerCase().startsWith(prefixo) && resto ? resto : titulo;
 }
 
 /** Dados do cartão a partir de uma linha do chart (Task 6 chama ao abrir a folha). */
@@ -106,14 +108,26 @@ export function layoutCartao(d: DadosCartao, f: FormatoCartao): { capa: Retangul
   const add = (texto: string, y: number, tamanho: number, cor: string, peso: number) =>
     textos.push({ texto, x: MARGEM, y, tamanho, cor, peso });
 
-  add(d.selo, 110, 36, COR_APP, 800);
-  if (d.nomeChart) add(d.nomeChart, 160, 32, COR_SECUNDARIA, 700);
+  const feed = f === "feed";
+  add(d.selo, feed ? FEED.selo : 110, 36, COR_APP, 800);
+  if (d.nomeChart) add(d.nomeChart, feed ? FEED.nome : 160, 32, COR_SECUNDARIA, 700);
 
-  const lado = Math.min(w - 2 * MARGEM, h - TOPO_CAPA - RESERVA_BAIXO);
-  // Sobra vertical (Stories) vai metade acima da capa, metade abaixo do bloco.
-  const sobra = Math.max(0, h - TOPO_CAPA - lado - RESERVA_BAIXO);
-  const capa: Retangulo = { x: Math.round((w - lado) / 2), y: TOPO_CAPA + Math.round(sobra / 2), w: lado, h: lado };
+  let capa: Retangulo;
+  if (feed) {
+    // Lado fixo (cabe o bloco mais alto: álbum + Nº + etiqueta + música + artista);
+    // com menos texto, a sobra vai metade acima da capa e metade abaixo do bloco.
+    const bloco = (d.album ? 52 : 0) + (d.pos !== undefined ? 150 : 0) + (d.etiqueta ? 60 : 0) + 84 + (d.artista ? 56 : 0);
+    const ladoFeed = FEED.fimBloco - FEED.topoCapa - (52 + 150 + 60 + 84 + 56);
+    const sobra = Math.max(0, FEED.fimBloco - FEED.topoCapa - ladoFeed - bloco);
+    capa = { x: Math.round((w - ladoFeed) / 2), y: FEED.topoCapa + Math.round(sobra / 2), w: ladoFeed, h: ladoFeed };
+  } else {
+    const lado = Math.min(w - 2 * MARGEM, h - TOPO_CAPA - RESERVA_BAIXO);
+    // Sobra vertical (Stories) vai metade acima da capa, metade abaixo do bloco.
+    const sobra = Math.max(0, h - TOPO_CAPA - lado - RESERVA_BAIXO);
+    capa = { x: Math.round((w - lado) / 2), y: TOPO_CAPA + Math.round(sobra / 2), w: lado, h: lado };
+  }
 
+  // Mesmos passos que `bloco` acima soma para o Feed.
   let y = capa.y + capa.h;
   if (d.album) {
     y += 52;
@@ -133,7 +147,7 @@ export function layoutCartao(d: DadosCartao, f: FormatoCartao): { capa: Retangul
     y += 56;
     add(d.artista.toUpperCase(), y, 40, "#D4D4D8", 600);
   }
-  if (d.semana) add(`Semana de ${d.semana}`, h - 64, 28, COR_SECUNDARIA, 500);
+  if (d.semana) add(`Semana de ${d.semana}`, feed ? FEED.rodape : h - 64, 28, COR_SECUNDARIA, 500);
   return { capa, textos };
 }
 
@@ -165,7 +179,9 @@ export function desenharCartao(
   const { x, y, w: cw, h: ch } = l.capa;
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(x, y, cw, ch, 28);
+  // roundRect não existe no Safari < 16 / Firefox < 112: lá a capa sai com canto reto.
+  if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, cw, ch, 28);
+  else ctx.rect(x, y, cw, ch);
   ctx.clip();
   if (capa && capa.naturalWidth > 0) {
     // "cover": corta o meio da imagem para caber no quadrado.

@@ -77,3 +77,33 @@ test("lista vazia não chama fetch", async () => {
   expect(await ligarTitulosNoCatalogo([])).toEqual([]);
   expect(chamadas.length).toBe(0);
 });
+
+test("pedido em andamento é reaproveitado: A → B → A antes da resposta não refaz o POST de A", async () => {
+  let soltar!: () => void;
+  const portao = new Promise<void>((r) => (soltar = r));
+  falso(async (titulos) => {
+    await portao;
+    return respostaTocavel(titulos);
+  });
+  const a = titulosN(4);
+  const b = ["Outro - X", "Outro - Y"];
+  const p1 = ligarTitulosNoCatalogo(a);
+  const p2 = ligarTitulosNoCatalogo(b);
+  const p3 = ligarTitulosNoCatalogo([...a, "Outro - X"]);
+  soltar();
+  const [r1, , r3] = await Promise.all([p1, p2, p3]);
+  expect(chamadas.map((c) => c.titulos)).toEqual([a, b]);
+  expect(r3.slice(0, 4)).toEqual(r1);
+  expect(r3[4]).not.toBeNull();
+});
+
+test("falha em andamento não fica guardada: o próximo pedido tenta de novo", async () => {
+  falso(() => new Response("{}", { status: 503 }));
+  const t = titulosN(2);
+  const [x, y] = await Promise.all([ligarTitulosNoCatalogo(t), ligarTitulosNoCatalogo(t)]);
+  expect(x.every((v) => v === null) && y.every((v) => v === null)).toBe(true);
+  expect(chamadas.length).toBe(1);
+  falso(respostaTocavel);
+  expect((await ligarTitulosNoCatalogo(t))[0]).not.toBeNull();
+  expect(chamadas.length).toBe(2);
+});

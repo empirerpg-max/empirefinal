@@ -9,6 +9,7 @@ import {
   embaralhar,
   albunsDoForum,
   acharAlbumNoForum,
+  tituloSemArtista,
   type LinhaChart,
 } from "../src/lib/beta/charts";
 
@@ -115,4 +116,17 @@ test("acharAlbumNoForum casa título+artista normalizados", () => {
   expect(acharAlbumNoForum({ titulo: "ação total", artista: "BEYONCE" }, albuns)).toBe("2");
   expect(acharAlbumNoForum({ titulo: "Lover", artista: "Outro" }, albuns)).toBeNull();
   expect(acharAlbumNoForum({ titulo: "Nada", artista: "Taylor Swift" }, albuns)).toBeNull();
+});
+
+test("tituloSemArtista tira o 'Artista - ' do começo (só para mostrar)", () => {
+  expect(tituloSemArtista("Hayley Wonderwall - Beautiful Distortion", "Hayley Wonderwall")).toBe("Beautiful Distortion");
+  // Sem diferenciar maiúsculas.
+  expect(tituloSemArtista("HAYLEY WONDERWALL - Beautiful", "hayley wonderwall")).toBe("Beautiful");
+  // Só o prefixo exato: título que só começa com o nome fica igual.
+  expect(tituloSemArtista("Louise Forever", "Louise")).toBe("Louise Forever");
+  // Título que é só o prefixo fica como está (nunca vazio).
+  expect(tituloSemArtista("Louise - ", "Louise")).toBe("Louise - ");
+  // Artista vazio não mexe.
+  expect(tituloSemArtista("A - B", "")).toBe("A - B");
+  expect(tituloSemArtista("A - B", "  ")).toBe("A - B");
 });

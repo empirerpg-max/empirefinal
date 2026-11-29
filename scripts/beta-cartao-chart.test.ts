@@ -1,6 +1,8 @@
 import { test, expect } from "bun:test";
 import {
   COR_APP,
+  RECORTE_FEED,
+  desenharCartao,
   TAMANHO_CARTAO,
   formatarSemana,
   layoutCartao,
@@ -160,4 +162,58 @@ test("montarDadosCartao tira o artista repetido do começo do título (Spotify/A
 test("linkDoChart abre o chart com a busca da música", () => {
   expect(linkDoChart("hot100", "Luz & Dia")).toBe("/charts?tab=hot100&q=Luz%20%26%20Dia");
   expect(decodeURIComponent(linkDoChart("hot100", "x".repeat(300)).split("q=")[1])).toHaveLength(200);
+});
+
+test("feed: todo o bloco fica no quadrado que o Social mostra (y 135..1215)", () => {
+  expect(RECORTE_FEED).toEqual({ topo: 135, base: 1215 });
+  const { topo: RECORTE_TOPO, base: RECORTE_BASE } = RECORTE_FEED;
+  for (const d of [dados(), dados({ album: undefined }), dados({ album: undefined, pos: undefined, etiqueta: undefined })]) {
+    const l = layoutCartao(d, "feed");
+    expect(l.capa.y).toBeGreaterThanOrEqual(RECORTE_TOPO);
+    expect(l.capa.y + l.capa.h).toBeLessThanOrEqual(RECORTE_BASE);
+    for (const t of l.textos) {
+      expect(t.y - t.tamanho).toBeGreaterThanOrEqual(RECORTE_TOPO);
+      expect(t.y).toBeLessThanOrEqual(RECORTE_BASE);
+    }
+    // Nada abaixo da capa encosta nela (o topo do texto fica abaixo da capa).
+    for (const t of l.textos.filter((t) => t.y > l.capa.y + l.capa.h)) {
+      expect(t.y - t.tamanho).toBeGreaterThanOrEqual(l.capa.y + l.capa.h);
+    }
+  }
+  expect(TAMANHO_CARTAO.feed).toEqual([1080, 1350]);
+});
+
+test("stories continua com o mesmo desenho", () => {
+  const l = layoutCartao(dados(), "stories");
+  expect(l.capa).toEqual({ x: 72, y: 327, w: 936, h: 936 });
+  expect(l.textos.map((t) => [t.texto, t.y, t.tamanho])).toEqual([
+    ["♛ EMPIRE CHARTS", 110, 36],
+    ["GLOBAL 100", 160, 32],
+    ["Primeiro Ato", 1315, 30],
+    ["Nº 5", 1465, 140],
+    ["Subiu 3", 1525, 38],
+    ["LUZ DO DIA", 1609, 64],
+    ["LOUISE", 1665, 40],
+    ["Semana de 22/11/2026", 1856, 28],
+  ]);
+});
+
+test("desenharCartao funciona sem ctx.roundRect (Safari < 16, Firefox < 112)", () => {
+  const chamadas: string[] = [];
+  const gradiente = { addColorStop: () => {} };
+  const ctx = new Proxy(
+    {},
+    {
+      get: (_alvo, nome: string) => {
+        if (nome === "roundRect") return undefined;
+        if (nome === "createRadialGradient" || nome === "createLinearGradient") return () => gradiente;
+        if (nome === "measureText") return () => ({ width: 10 });
+        return (..._a: unknown[]) => chamadas.push(nome);
+      },
+      set: () => true,
+    },
+  ) as unknown as CanvasRenderingContext2D;
+  expect(() => desenharCartao(ctx, dados(), "feed", null)).not.toThrow();
+  expect(chamadas).toContain("rect");
+  expect(chamadas).toContain("clip");
 });

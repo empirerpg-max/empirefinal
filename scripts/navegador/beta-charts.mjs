@@ -1,8 +1,9 @@
 // Conferência no navegador dos Charts do Beta (fase 2): Ao vivo com o painel
 // de playlists, lista com cabeçalho e Tocar, menu ⋯ e as camadas que ele abre
 // (Adicionar à playlist, Compartilhar com prévia do cartão, Postar), voltar
-// fechando só a camada de cima, fileiras sem texto cortado e a versão anterior
-// intocada. Mesmo mecanismo de beta-casca.mjs (login guardado + estado do Beta
+// fechando só a camada de cima, fileiras sem texto cortado, aba na URL (voltar
+// do Fórum cai no mesmo chart), Por país → Global 100 sem tela em branco e a
+// versão anterior intocada. Mesmo mecanismo de beta-casca.mjs (login guardado + estado do Beta
 // no cache do aparelho + /api/ interceptado).
 //
 // Uso:
@@ -143,6 +144,32 @@ for (const w of [360, 1280]) {
   const depois = await estado(p);
   rec(`${w}px Ao vivo: voltar fecha só a playlist`, !(await p.getByText('Theatrical').first().isVisible().catch(() => false)) && depois.url === antes.url && await p.getByText('Top 100 Spotify Global').first().isVisible(), { antes, depois });
 
+  // --- Aba na URL (Beta): trocar de aba grava ?tab= sem entrada nova no histórico
+  const hist0 = await p.evaluate(() => history.length);
+  await p.locator(ABAS).getByRole('button', { name: 'Spotify Global' }).click(); await espera(p, 1200);
+  const aba = await p.evaluate(() => ({ url: location.pathname + location.search, hist: history.length }));
+  rec(`${w}px trocar para Spotify grava a aba na URL (replace)`, aba.url === '/charts?tab=spotify' && aba.hist === hist0, { hist0, ...aba });
+
+  // --- Spotify › Por país e depois Global 100: a lista aparece (não fica em branco)
+  await p.locator(FILEIRAS).getByText('Por país', { exact: true }).click(); await espera(p, 1200);
+  await p.locator(ABAS).getByRole('button', { name: 'Global 100' }).click(); await espera(p, 600);
+  await p.waitForFunction(() => document.querySelectorAll('.space-y-1\\.5 > div').length > 0, null, { timeout: 8000 }).catch(() => {});
+  const g100 = await p.evaluate(() => ({
+    url: location.pathname + location.search,
+    linhas: document.querySelectorAll('.space-y-1\\.5 > div').length,
+  }));
+  rec(`${w}px Spotify › Por país e depois Global 100 mostra a lista`, g100.linhas === FX.chart.length && g100.url === '/charts?tab=hot100', g100);
+
+  // --- Abrir no Fórum e voltar cai no mesmo chart (aba na URL)
+  await p.locator(ABAS).getByRole('button', { name: 'Spotify Global' }).click(); await espera(p, 600);
+  await p.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Tocar'); return b && !b.disabled; }, null, { timeout: 8000 }).catch(() => {});
+  await abrirMenu(p);
+  await p.locator('[role=dialog]').getByRole('button', { name: 'Abrir no Fórum' }).click(); await espera(p, 1500);
+  const noForum = await p.evaluate(() => location.pathname);
+  await p.goBack(); await espera(p, 1500);
+  const deVolta = await p.evaluate(() => ({ url: location.pathname + location.search, h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()) }));
+  rec(`${w}px Abrir no Fórum e voltar cai no Spotify (não no Ao vivo)`, noForum === '/empire-play/forum' && deVolta.url === '/charts?tab=spotify' && deVolta.h1.includes('Spotify Global'), { noForum, ...deVolta });
+
   // --- Spotify: cabeçalho, Tocar, linha sem áudio apagada
   await ir(p, '/');
   await ir(p, '/charts?tab=spotify');
@@ -157,6 +184,8 @@ for (const w of [360, 1280]) {
   rec(`${w}px Spotify: cabeçalho com nome e "Atualiza toda quinta"`, cab.quinta && cab.nome, cab);
   rec(`${w}px Spotify: Tocar e Aleatório habilitados`, cab.tocar && cab.aleatorio, cab);
   rec(`${w}px Spotify: só a linha sem áudio (3ª) apagada`, cab.linhas === FX.chart.length && cab.apagadas.length === 1 && cab.apagadas[0] === 2, cab);
+  const titulo0 = await p.evaluate(() => document.querySelector('.space-y-1\\.5 > div .min-w-0 > div')?.textContent.trim());
+  rec(`${w}px Spotify: título da linha sem o artista repetido`, titulo0 === FX.chart[0].tit.replace(`${FX.chart[0].art} - `, ''), titulo0);
   rec(`${w}px Spotify: nenhuma aba nem pílula cortada`, (await cortados(p, ABAS)).length === 0 && (await cortados(p, FILEIRAS)).length === 0 && (await reticencias(p, `${ABAS}, ${FILEIRAS}`)).length === 0, { abas: await cortados(p, ABAS), fileiras: await cortados(p, FILEIRAS) });
   rec(`${w}px sem rolagem horizontal (Spotify)`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (w === 360) await foto(p, 'charts-beta-spotify.png');

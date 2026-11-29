@@ -228,7 +228,8 @@ export function ChartsPaisBeta({
         </div>
       )}
 
-      {loadingRows ? (
+      {/* Sem `doPais` a semana ainda não chegou (ou a 1ª parada não foi escolhida): carregando, não "Nenhum resultado". */}
+      {loadingRows || !doPais ? (
         <CarregandoBeta texto="Carregando chart..." />
       ) : visiveis.length === 0 ? (
         <VazioBeta texto="Nenhum resultado encontrado." />
