@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Target, Loader2, Sparkles, ListMusic, ChevronRight, ClipboardList } from "lucide-react";
 import { api } from "@/lib/api";
 import { useTelegramUser } from "@/lib/telegram";
+import { useBeta } from "@/hooks/useBeta";
+import { CronometroSemana } from "@/components/Beta/CronometroSemana";
 import { getStoredLogin } from "@/components/LoginScreen";
 
 export const Route = createFileRoute("/ponto/")({
@@ -11,6 +13,7 @@ export const Route = createFileRoute("/ponto/")({
 
 function PontoHome() {
   const { user, ready } = useTelegramUser();
+  const beta = useBeta().estado.versao === "beta";
   const [data, setData] = useState<{ nomeOff?: string; artistas?: string[]; erro?: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -76,6 +79,7 @@ function PontoHome() {
 
   return (
     <main className="flex-1 mx-auto w-full max-w-md px-5 pt-8 pb-24">
+      {beta && <CronometroSemana className="mb-3" />}
       {/* Cartão de topo — vidro discreto, sem cor forte: só o essencial. */}
       <header className="mb-5 p-5 rounded-[1.75rem] bg-white/[0.025] border border-white/[0.06] backdrop-blur-xl">
         <div className="flex items-center justify-between">

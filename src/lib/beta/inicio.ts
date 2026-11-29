@@ -49,3 +49,12 @@ export function programaAoVivo(programas: ProgramaTv[], agoraMs: number): Progra
   }
   return melhor;
 }
+
+/** Aba Premiações (Beta): o que está aberto agora. */
+export const PREMIACOES_ABERTAS: readonly { rotulo: string; to: string }[] = [
+  { rotulo: "Indicar", to: "/premiacoes/indicar" },
+  { rotulo: "Votação", to: "/premiacoes/votacao" },
+  { rotulo: "Inscrição em festival", to: "/festivais/inscricao" },
+];
+
+export const SEUS_PREMIOS: { rotulo: string; to: string } = { rotulo: "Prêmios já ganhos", to: "/premiacoes" };

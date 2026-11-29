@@ -10,6 +10,8 @@ import {
 } from "@/lib/charts";
 import { resolveImg } from "@/lib/api";
 import { useDragScroll } from "@/hooks/useDragScroll";
+import { useBeta } from "@/hooks/useBeta";
+import { CronometroSemana } from "@/components/Beta/CronometroSemana";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 
 type CategoryId = "hot100" | "paradas" | "spotify" | "apple" | "youtube" | "albums" | "sales";
@@ -82,6 +84,7 @@ function ChartsPage() {
   const { tab: tabFromUrl } = Route.useSearch();
   const [tab, setTab] = useState<TabId>(tabFromUrl || "live");
   const category = CATEGORIES.find((c) => c.id === tab) || null;
+  const beta = useBeta().estado.versao === "beta";
 
   return (
     <div className="fixed inset-0 top-[calc(4rem+env(safe-area-inset-top))] bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-background text-foreground overflow-hidden flex flex-col">
@@ -89,6 +92,7 @@ function ChartsPage() {
       <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
         <ChartsBubbleBackdrop />
         <div className="relative">
+          {beta && <CronometroSemana className="px-4 pt-3" />}
           {tab === "live" ? (
             <ChartsRealTime />
           ) : category ? (

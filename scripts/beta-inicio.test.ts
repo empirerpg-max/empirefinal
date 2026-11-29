@@ -6,7 +6,7 @@ import {
   ajustarRelogio,
   agoraCorrigido,
 } from "../src/lib/semana";
-import { programaAoVivo, type ProgramaTv } from "../src/lib/beta/inicio";
+import { programaAoVivo, PREMIACOES_ABERTAS, SEUS_PREMIOS, type ProgramaTv } from "../src/lib/beta/inicio";
 
 test("limitesSemanaEmpire: virada na quarta 00:00 de Brasília", () => {
   const l = limitesSemanaEmpire(Date.UTC(2026, 10, 25, 3, 0, 0));
@@ -84,4 +84,13 @@ test("programaAoVivo: ao_vivo false dentro da janela → null; sem sinal e sem d
 
 test("programaAoVivo: finalizado nunca fica no ar, mesmo com ao_vivo", () => {
   expect(programaAoVivo([prog("Z", "20:00", 120, { ao_vivo: true, finalizado: true })], BRT(21))).toBeNull();
+});
+
+test("Premiações: rótulos e destinos exatos", () => {
+  expect(PREMIACOES_ABERTAS).toEqual([
+    { rotulo: "Indicar", to: "/premiacoes/indicar" },
+    { rotulo: "Votação", to: "/premiacoes/votacao" },
+    { rotulo: "Inscrição em festival", to: "/festivais/inscricao" },
+  ]);
+  expect(SEUS_PREMIOS).toEqual({ rotulo: "Prêmios já ganhos", to: "/premiacoes" });
 });
