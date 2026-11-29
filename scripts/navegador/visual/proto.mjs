@@ -1,15 +1,22 @@
 // Captura e mede o protótipo aprovado (celular, Geist, escuro).
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { inventario } = require('./medir.cjs');
 
-const DIR = '/tmp/claude-0/-home-user-empirefinal/d7528bac-70d8-58a7-aa33-3081edcbb0b1/scratchpad/visual';
-const FONTES = join(DIR, 'fontes');
-const OUT = join(DIR, 'out', 'proto'); mkdirSync(OUT, { recursive: true });
-const HTML = '/home/user/empirefinal/docs/superpowers/prototipos/2026-11-25-nova-navegacao.html';
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const RAIZ = resolve(AQUI, '../../..');
+// Saída de rascunho (PNG em cores cheias + medidas.json). comparar.mjs passa OUT
+// e TELAS (lista separada por vírgula; sem TELAS = todas).
+const OUT = join(process.env.OUT || join(tmpdir(), 'empire-visual'), 'proto'); mkdirSync(OUT, { recursive: true });
+const QUER = process.env.TELAS ? new Set(process.env.TELAS.split(',').filter(Boolean)) : null;
+const quer = (...nomes) => !QUER || nomes.some((n) => QUER.has(n));
+const FONTES = join(AQUI, 'fontes');
+const HTML = join(RAIZ, 'docs/superpowers/prototipos/2026-11-25-nova-navegacao.html');
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1 });
@@ -38,6 +45,7 @@ console.log('screenBox', B);
 
 const medidas = {};
 async function tela(nome, { clip, raiz = '#box' } = {}) {
+  if (!quer(nome)) return;
   await p.waitForTimeout(450);
   const g = await box();
   const c = clip ? { x: g.x0 + clip.x, y: g.y0 + clip.y, width: clip.w, height: clip.h } : { x: g.x0, y: g.y0, width: g.w, height: g.h };
@@ -62,6 +70,7 @@ const tokens = await p.evaluate(() => {
 writeFileSync(join(OUT, 'tokens.json'), JSON.stringify(tokens, null, 1));
 
 // Início
+if (quer('inicio-para-voce', 'casca-topo', 'casca-nav', 'inicio-para-voce-2', 'inicio-empire-tv', 'inicio-turnes', 'inicio-premiacoes')) {
 await nav('Início'); await rolar(0);
 await tela('inicio-para-voce');
 await tela('casca-topo', { clip: { x: 0, y: 0, w: B.w, h: 72 } });
@@ -71,25 +80,33 @@ await chip('Empire TV'); await tela('inicio-empire-tv');
 await chip('Turnês'); await tela('inicio-turnes');
 await chip('Premiações'); await tela('inicio-premiacoes');
 await chip('Para você');
+}
 
-// Criar
+// Folhas visíveis daqui em diante (Criar, ⋯, Compartilhar); fecha a de boas-vindas.
 await folhaVisivel(true);
 if (await p.locator('#scrim.in').count()) { await p.locator('#scrim').click({ position: { x: 20, y: 100 } }); await p.waitForTimeout(500); }
 console.log('scrim depois', await p.locator('#scrim.in').count());
+
+// Criar
+if (quer('criar', 'criar-mais')) {
 await p.locator('#openCreate').click(); await p.waitForTimeout(500);
 await tela('criar');
 await p.locator('[data-create-mais]').click(); await p.waitForTimeout(400);
 await tela('criar-mais');
 await p.locator('#sheet [data-close-sheet]').first().click(); await p.waitForTimeout(400);
+}
 
 // Meu Império
+if (quer('meu-imperio', 'meu-imperio-atalhos')) {
 await p.locator('#openMe').click(); await p.waitForTimeout(600);
 await tela('meu-imperio');
 await p.evaluate(() => { const s = [...document.querySelectorAll('.stackPage .stackBody')].pop(); const h = [...s.querySelectorAll('.h2 h3')].find((e) => e.textContent.trim() === 'Economia'); s.scrollTop = h.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - 80; });
 await tela('meu-imperio-atalhos');
 await p.locator('.stackPage [data-back]').last().click(); await p.waitForTimeout(500);
+}
 
 // Charts
+if (quer('charts-ao-vivo', 'charts-global-100', 'charts-paradas', 'charts-spotify-global', 'charts-albuns', 'charts-spotify-pais', 'charts-spotify-mes', 'charts-menu', 'charts-compartilhar', 'charts-compartilhar-stories')) {
 await nav('Charts'); await rolar(0);
 await tela('charts-ao-vivo');
 for (const [t, n] of [['Global 100', 'charts-global-100'], ['Paradas', 'charts-paradas'], ['Spotify', 'charts-spotify-global'], ['Álbuns', 'charts-albuns']]) {
@@ -107,6 +124,7 @@ await p.locator('#sheet [data-share-open]').click(); await p.waitForTimeout(500)
 await tela('charts-compartilhar');
 await p.locator('#sheet [data-share-fmt="story"]').click(); await p.waitForTimeout(500);
 await tela('charts-compartilhar-stories');
+}
 
 writeFileSync(join(OUT, 'medidas.json'), JSON.stringify(medidas));
 await b.close();

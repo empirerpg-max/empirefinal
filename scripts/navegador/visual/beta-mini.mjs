@@ -1,17 +1,23 @@
-// Captura e mede o Beta (mesma largura do celular do protótipo), reaproveitando
-// o mecanismo de scripts/navegador/beta-casca.mjs e beta-charts.mjs.
+// Captura e mede o mini player do Beta tocando (370 × 780, igual a beta.mjs):
+// abre Charts › Spotify, aperta Tocar e fotografa a casca de baixo.
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { inventario } = require('./medir.cjs');
 
-const DIR = '/tmp/claude-0/-home-user-empirefinal/d7528bac-70d8-58a7-aa33-3081edcbb0b1/scratchpad/visual';
-const OUT = join(DIR, 'out', 'beta'); mkdirSync(OUT, { recursive: true });
+const AQUI = dirname(fileURLToPath(import.meta.url));
+// Saída de rascunho (PNG em cores cheias + medidas.json). comparar.mjs passa OUT
+// e TELAS (lista separada por vírgula; sem TELAS = todas).
+const OUT = join(process.env.OUT || join(tmpdir(), 'empire-visual'), 'beta'); mkdirSync(OUT, { recursive: true });
+const QUER = process.env.TELAS ? new Set(process.env.TELAS.split(',').filter(Boolean)) : null;
+const quer = (...nomes) => !QUER || nomes.some((n) => QUER.has(n));
 const BASE = process.env.BASE || 'http://localhost:8799';
 const W = Number(process.env.W || 370), H = Number(process.env.H || 780);
-const FX = JSON.parse(readFileSync('/home/user/empirefinal/scripts/navegador/fixtures/charts-beta.json', 'utf8'));
+const FX = JSON.parse(readFileSync(join(AQUI, '..', 'fixtures', 'charts-beta.json'), 'utf8'));
 const CAPA_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f43f5e"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="300" cy="300" r="140" fill="#0008"/></svg>';
 const BETA = { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'beta', boasVindasVistas: true };
 const brt = new Date(Date.now() - 3 * 3600e3);
@@ -66,6 +72,7 @@ async function novaPagina() {
 }
 const medidas = {};
 async function tela(p, nome, { clip } = {}) {
+  if (!quer(nome)) return;
   await p.waitForTimeout(500);
   const c = clip ? { x: clip.x, y: clip.y, width: clip.w, height: clip.h } : { x: 0, y: 0, width: W, height: H };
   await p.screenshot({ path: join(OUT, nome + '.png'), clip: c });
@@ -82,18 +89,7 @@ await p.waitForFunction(() => { const b = [...document.querySelectorAll('button'
 await p.getByRole('button', { name: 'Tocar', exact: true }).click(); await espera(p, 2500);
 await tela(p, 'mini-player');
 await tela(p, 'casca-nav-tocando', { clip: { x: 0, y: H - 200, w: W, h: 200 } });
-// Tokens do Beta (computados no <html> com data-versao=beta)
-const tokens = await p.evaluate(() => {
-  const nomes = ['--background', '--foreground', '--card', '--muted', '--muted-foreground', '--primary', '--primary-foreground', '--secondary', '--accent', '--border', '--input', '--ring', '--destructive', '--radius', '--superficie-1', '--superficie-2', '--texto-secundario', '--linha', '--destaque', '--ao-vivo', '--alta', '--queda', '--ouro', '--casca-topo', '--casca-topo-barra', '--casca-esquerda', '--casca-baixo'];
-  const el = document.querySelector('.dark') || document.documentElement;
-  const cs = getComputedStyle(el);
-  const cor = (v) => { const d = document.createElement('div'); d.style.color = v; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; };
-  const o = {};
-  for (const n of nomes) { const v = cs.getPropertyValue(n).trim() || getComputedStyle(document.documentElement).getPropertyValue(n).trim(); o[n] = { v, rgb: v && !/px|rem|calc|^\d/.test(v) ? cor(`var(${n})`) : '' }; }
-  const body = getComputedStyle(document.body);
-  return { versao: document.documentElement.dataset.versao, darkEm: el.tagName + '.' + el.className.slice(0, 30), vars: o, body: { ff: body.fontFamily, fs: body.fontSize, bg: body.backgroundColor, cor: body.color, ls: body.letterSpacing } };
-});
-
+await tela(p, 'casca-mini-player', { clip: { x: 0, y: H - 150, w: W, h: 150 } });
 writeFileSync(join(OUT, 'medidas-mini.json'), JSON.stringify(medidas));
 await b.close();
 console.log('FIM');

@@ -2,16 +2,22 @@
 // o mecanismo de scripts/navegador/beta-casca.mjs e beta-charts.mjs.
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { inventario } = require('./medir.cjs');
 
-const DIR = '/tmp/claude-0/-home-user-empirefinal/d7528bac-70d8-58a7-aa33-3081edcbb0b1/scratchpad/visual';
-const OUT = join(DIR, 'out', 'beta'); mkdirSync(OUT, { recursive: true });
+const AQUI = dirname(fileURLToPath(import.meta.url));
+// Saída de rascunho (PNG em cores cheias + medidas.json). comparar.mjs passa OUT
+// e TELAS (lista separada por vírgula; sem TELAS = todas).
+const OUT = join(process.env.OUT || join(tmpdir(), 'empire-visual'), 'beta'); mkdirSync(OUT, { recursive: true });
+const QUER = process.env.TELAS ? new Set(process.env.TELAS.split(',').filter(Boolean)) : null;
+const quer = (...nomes) => !QUER || nomes.some((n) => QUER.has(n));
 const BASE = process.env.BASE || 'http://localhost:8799';
 const W = Number(process.env.W || 370), H = Number(process.env.H || 780);
-const FX = JSON.parse(readFileSync('/home/user/empirefinal/scripts/navegador/fixtures/charts-beta.json', 'utf8'));
+const FX = JSON.parse(readFileSync(join(AQUI, '..', 'fixtures', 'charts-beta.json'), 'utf8'));
 const CAPA_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f43f5e"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="300" cy="300" r="140" fill="#0008"/></svg>';
 const BETA = { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'beta', boasVindasVistas: true };
 const brt = new Date(Date.now() - 3 * 3600e3);
@@ -66,6 +72,7 @@ async function novaPagina() {
 }
 const medidas = {};
 async function tela(p, nome, { clip } = {}) {
+  if (!quer(nome)) return;
   await p.waitForTimeout(500);
   const c = clip ? { x: clip.x, y: clip.y, width: clip.w, height: clip.h } : { x: 0, y: 0, width: W, height: H };
   await p.screenshot({ path: join(OUT, nome + '.png'), clip: c });
@@ -77,33 +84,39 @@ const rolar = (p, y) => p.evaluate((y) => { document.getElementById('app-scroll'
 const espera = (p, ms = 700) => p.waitForTimeout(ms);
 
 const p = await novaPagina();
+if (quer('inicio-para-voce', 'casca-topo', 'casca-nav', 'inicio-para-voce-2')) {
 await ir(p, '/'); await espera(p, 1500);
 await tela(p, 'inicio-para-voce');
 await tela(p, 'casca-topo', { clip: { x: 0, y: 0, w: W, h: 72 } });
 await tela(p, 'casca-nav', { clip: { x: 0, y: H - 150, w: W, h: 150 } });
 await rolar(p, 700); await tela(p, 'inicio-para-voce-2'); await rolar(p, 0);
-await ir(p, '/tv'); await espera(p, 1500); await tela(p, 'inicio-empire-tv');
-await ir(p, '/tours'); await tela(p, 'inicio-turnes');
-await ir(p, '/awards'); await tela(p, 'inicio-premiacoes');
+}
+if (quer('inicio-empire-tv')) { await ir(p, '/tv'); await espera(p, 1500); await tela(p, 'inicio-empire-tv'); }
+if (quer('inicio-turnes')) { await ir(p, '/tours'); await tela(p, 'inicio-turnes'); }
+if (quer('inicio-premiacoes')) { await ir(p, '/awards'); await tela(p, 'inicio-premiacoes'); }
 
+if (quer('criar', 'criar-mais')) {
 await ir(p, '/');
 await p.locator('header button[aria-label="Criar"]').click(); await espera(p, 600);
 await tela(p, 'criar');
 await p.locator('[role=dialog]').getByRole('button', { name: /Mais opções/ }).click(); await espera(p, 400);
 await tela(p, 'criar-mais');
 await p.goBack(); await espera(p);
+}
 
+if (quer('meu-imperio', 'meu-imperio-atalhos')) {
 await ir(p, '/perfil'); await espera(p, 1000);
 await tela(p, 'meu-imperio');
 await p.evaluate(() => { const n = document.querySelector('nav[aria-label="Atalhos do Meu Império"]'); if (n) { const s = document.getElementById('app-scroll'); s.scrollTop += n.getBoundingClientRect().top - 120; } });
 await tela(p, 'meu-imperio-atalhos');
+}
 
 const ABAS = '.fixed.inset-0 .h-12.overflow-x-auto';
-await ir(p, '/charts'); await espera(p, 1200);
-await tela(p, 'charts-ao-vivo');
+if (quer('charts-ao-vivo')) { await ir(p, '/charts'); await espera(p, 1200); await tela(p, 'charts-ao-vivo'); }
 for (const [t, n] of [['hot100', 'charts-global-100'], ['paradas', 'charts-paradas'], ['spotify', 'charts-spotify-global'], ['albums', 'charts-albuns']]) {
-  await ir(p, '/charts?tab=' + t); await espera(p, 1500); await tela(p, n);
+  if (quer(n)) { await ir(p, '/charts?tab=' + t); await espera(p, 1500); await tela(p, n); }
 }
+if (quer('charts-spotify-pais', 'charts-spotify-mes', 'charts-menu', 'charts-compartilhar', 'charts-compartilhar-stories')) {
 await ir(p, '/charts?tab=spotify'); await espera(p, 1500);
 await p.locator('[data-scroll-item="country"] button').click(); await espera(p, 1500); await tela(p, 'charts-spotify-pais');
 await p.locator('[data-scroll-item="monthly"] button').click(); await espera(p, 1500);
@@ -119,6 +132,7 @@ await p.waitForFunction(() => { const i = document.querySelector('img[alt="Prév
 await tela(p, 'charts-compartilhar');
 await p.locator('[role=dialog][aria-label="Compartilhar"]').getByRole('button', { name: 'Stories (9:16)' }).click(); await espera(p, 1500);
 await tela(p, 'charts-compartilhar-stories');
+}
 
 // Tokens do Beta (computados no <html> com data-versao=beta)
 const tokens = await p.evaluate(() => {

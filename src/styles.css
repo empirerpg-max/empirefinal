@@ -294,9 +294,117 @@ img {
 }
 
 /* Beta test (fase 1b): fonte Geist só na versão nova. O __root põe
-   data-versao no <html>; na versão anterior nada disto se aplica. */
+   data-versao no <html>; na versão anterior nada disto se aplica.
+   Fase V: corpo do protótipo aprovado (14 px, -0.005em, 1.45). */
 html[data-versao="beta"] body {
   font-family: "Geist Variable", "Inter", system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.005em;
+  line-height: 1.45;
+}
+
+/* Fase V: tokens do protótipo aprovado (modo escuro), só no Beta. Valores de
+   docs/superpowers/specs/2026-11-30-visual-prototipo-x-beta.md ("Tokens"). */
+html[data-versao="beta"] {
+  --p-bg: #020617;
+  --p-surface: #0f172a;
+  --p-surface2: #1e293b;
+  --p-fg: #f8fafc;
+  --p-muted: #94a3b8;
+  --p-line: rgba(255, 255, 255, 0.08);
+  --p-bar: rgba(2, 6, 23, 0.82);
+  --p-accent: #957af8;
+  --p-accent-fg: #0b0620;
+  --p-pill: #f8fafc;
+  --p-pill-fg: #020617;
+  --p-play: #10b981;
+  --p-play-fg: #03140d;
+  --p-live: #ef4444;
+  --p-up: #34d399;
+  --p-down: #f87171;
+  --p-gold: #f5c542;
+  --p-radius: 18px;
+}
+
+/* Fase V: peças de estilo do protótipo, só no Beta. Na camada `components`,
+   então as classes do Tailwind no mesmo elemento continuam valendo por cima. */
+@layer components {
+  /* Título de seção ("Pra fazer hoje") */
+  html[data-versao="beta"] .p-h2 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  /* Link de seção ("Ver todos", "Gerenciar") */
+  html[data-versao="beta"] .p-link {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--p-accent);
+  }
+  /* Chip/aba; ativo com aria-pressed="true" */
+  html[data-versao="beta"] .p-chip {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: 37px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: var(--p-surface);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  html[data-versao="beta"] .p-chip[aria-pressed="true"] {
+    background: var(--p-pill);
+    color: var(--p-pill-fg);
+  }
+  /* Botão (cor de fundo fica com quem usa: --p-accent, --p-surface2, --p-play) */
+  html[data-versao="beta"] .p-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  /* Selo ("AO VIVO", "NOVO") */
+  html[data-versao="beta"] .p-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  /* Linha de lista: sem fundo nem borda */
+  html[data-versao="beta"] .p-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 16px;
+    text-align: left;
+  }
+  /* Grupo de linhas: cartão opaco, linhas 12×14 com divisória */
+  html[data-versao="beta"] .p-group {
+    border-radius: var(--p-radius);
+    background: var(--p-surface);
+    overflow: hidden;
+  }
+  html[data-versao="beta"] .p-group .p-row {
+    padding: 12px 14px;
+  }
+  html[data-versao="beta"] .p-group .p-row + .p-row {
+    border-top: 1px solid var(--p-line);
+  }
 }
 html[data-versao="beta"] .font-black {
   font-weight: 700;
@@ -304,11 +412,15 @@ html[data-versao="beta"] .font-black {
 html[data-versao="beta"] .italic {
   font-style: normal;
 }
-/* Fjalla One e Poppins (títulos dos Charts): no Beta herdam a Geist. Só a
+/* Fjalla One e Poppins (títulos dos Charts): no Beta viram Geist 700, sem
+   caixa alta, -0.02em (como `.fj`/`.pop` no protótipo com a Geist). Só a
    aparência muda; nenhuma lógica nem dado dos Charts. */
 html[data-versao="beta"] [class*="font-['Fjalla_One']"],
 html[data-versao="beta"] [class*="font-['Poppins']"] {
   font-family: inherit;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.02em;
 }
 
 /* Telas `fixed` presas ao topo de 4rem da casca anterior (Charts e a sala da

@@ -16,7 +16,9 @@
 
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 async function carregarPlaywright() {
   try { return await import('playwright'); }
@@ -25,6 +27,8 @@ async function carregarPlaywright() {
 const { chromium } = await carregarPlaywright();
 const BASE = process.env.BASE || 'http://localhost:8799';
 const FOTOS = process.env.FOTOS || '';
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const FX_CHARTS = JSON.parse(readFileSync(join(AQUI, 'fixtures', 'charts-beta.json'), 'utf8'));
 const results = [];
 const rec = (name, ok, ev) => { results.push({ name, ok: !!ok }); console.log(ok ? 'PASS' : 'FAIL', name, ev === undefined ? '' : JSON.stringify(ev)); };
 const b = await chromium.launch();
@@ -36,8 +40,11 @@ const BETA = { ...ANTERIOR, versao: 'beta' };
 // muda para boasVindasVistas: true depois do POST), `atrasoEstado` (ms),
 // `tv` = programas de /api/tv/programas, `banners` (Spotlight + pre-save),
 // `posts` recebe cada POST /api/beta/boas-vindas, `falharBoasVindas` responde 500.
-async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false } = {}) {
+// Fase V: `charts` responde /api/charts com fixtures/charts-beta.json; `hora`
+// congela o relógio da página (Date) nesse instante.
+async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
+  if (hora) await ctx.clock.setFixedTime(hora);
   await ctx.addInitScript(({ adm, est, vc }) => {
     try {
       const id = adm ? 'admin-teste' : 'jogador-teste';
@@ -62,6 +69,13 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false, ser
       srv.boasVindasVistas = true; return json({ ok: true });
     }
     if (tv && u.pathname === '/api/tv/programas') return json({ success: true, data: tv });
+    if (charts && u.pathname === '/api/charts') {
+      const a = u.searchParams.get('action');
+      if (a === 'getFilters') return json(FX_CHARTS.filtros);
+      if (a === 'getChart') return json(FX_CHARTS.chart);
+      if (a === 'getRealTime') return json({ spotify: FX_CHARTS.chart.slice(0, 5), apple: [], youtube: [] });
+      return json({});
+    }
     if (banners && u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Artista Teste', titulo: 'Banner Teste', imagemUrl: '', topicoId: '1', tab: 'musicas' }] });
     if (banners && u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Artista Teste', albumTituloFull: 'Pre-save Teste', capaUrl: '', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 12 }] });
     if (u.pathname.startsWith('/api/')) return json({});
@@ -519,6 +533,51 @@ for (const w of [360, 1024]) {
   rec('1c anterior 360px /awards sem "Abertas agora" nem "Seus prêmios"', (await p.getByText('Abertas agora', { exact: true }).count()) === 0 && (await p.getByText('Seus prêmios', { exact: true }).count()) === 0);
   await foto1c(p, 'anterior-360-awards.png');
   await p.context().close();
+}
+
+// Fase V: a versão anterior não pode mudar de visual. Captura /, /charts e
+// /social na versão anterior (360×800, dados de exemplo fixos, relógio parado,
+// animações desligadas) e compara pixel a pixel com a captura-base guardada em
+// fixtures/anterior-base/ (gerada antes de mexer no CSS do Beta). Falha se mais
+// de 0,5 % dos pixels mudar. Para gerar a base de novo (só quando a mudança na
+// versão anterior for de propósito): GERAR_BASE=1 node scripts/navegador/beta-casca.mjs
+{
+  const PASTA_BASE = join(AQUI, 'fixtures', 'anterior-base');
+  const GERAR = process.env.GERAR_BASE === '1';
+  const TOLERANCIA = 0.005;
+  const SEM_ANIMACAO = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important}';
+  const HORA = new Date('2026-11-25T15:00:00-03:00');
+  const TV_BASE = [{ id: 'p1', titulo: 'Programa Teste no Ar', data: '25/11/2026', horario: '15:00', ao_vivo: true, finalizado: false, espectadores: 23 }];
+  // Fração de pixels diferentes entre dois PNG (canal com diferença > 8 conta).
+  const comparador = await (await b.newContext()).newPage();
+  const fracaoDiferente = (a, c) => comparador.evaluate(async ([a, c]) => {
+    const carregar = (src) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('png inválido')); i.src = 'data:image/png;base64,' + src; });
+    const [ia, ic] = await Promise.all([carregar(a), carregar(c)]);
+    if (ia.width !== ic.width || ia.height !== ic.height) return { fracao: 1, motivo: `tamanho ${ia.width}x${ia.height} × ${ic.width}x${ic.height}` };
+    const px = (i) => { const cv = document.createElement('canvas'); cv.width = i.width; cv.height = i.height; const g = cv.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; };
+    const da = px(ia), dc = px(ic); let n = 0;
+    for (let k = 0; k < da.length; k += 4) if (Math.abs(da[k] - dc[k]) > 8 || Math.abs(da[k + 1] - dc[k + 1]) > 8 || Math.abs(da[k + 2] - dc[k + 2]) > 8) n++;
+    return { fracao: n / (da.length / 4), pixels: n };
+  }, [a.toString('base64'), c.toString('base64')]);
+  if (GERAR) mkdirSync(PASTA_BASE, { recursive: true });
+  for (const [nome, rota] of [['inicio', '/'], ['charts', '/charts'], ['social', '/social']]) {
+    const p = await novaPagina(360, ANTERIOR, { tv: TV_BASE, banners: true, charts: true, hora: HORA });
+    await p.goto(BASE + rota);
+    await p.addStyleTag({ content: SEM_ANIMACAO });
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(2500);
+    const png = await p.screenshot({ animations: 'disabled', caret: 'hide' });
+    const arq = join(PASTA_BASE, `${nome}.png`);
+    if (GERAR) { writeFileSync(arq, png); console.log('INFO captura-base gravada', arq); }
+    else if (!existsSync(arq)) rec(`anterior 360px ${rota} igual à captura-base (falta ${arq}; gerar com GERAR_BASE=1)`, false);
+    else {
+      const d = await fracaoDiferente(readFileSync(arq), png);
+      rec(`anterior 360px ${rota} igual à captura-base (≤ 0,5 % de pixels diferentes)`, d.fracao <= TOLERANCIA, { ...d, fracao: Math.round(d.fracao * 10000) / 100 + '%' });
+      if (d.fracao > TOLERANCIA && FOTOS) writeFileSync(join(FOTOS, `anterior-base-${nome}-agora.png`), png);
+    }
+    await p.context().close();
+  }
+  await comparador.context().close();
 }
 
 await b.close();
