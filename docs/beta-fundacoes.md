@@ -496,20 +496,26 @@ ordem na Início: cabeçalho › banners › Lançamentos).
   - fechar de qualquer jeito (✕, fora, Esc, voltar, "Começar no Beta",
     "Ver o tutorial", "Prefiro a versão anterior") marca como vista: no
     aparelho na hora e no servidor com `POST /api/beta/boas-vindas` (D1,
-    `beta_jogador.boas_vindas_em`, uma vez por jogador). É um clique do
-    jogador, não um envio automático, e não leva texto do jogador;
+    `beta_jogador.boas_vindas_em`, uma vez por jogador). Não leva texto do
+    jogador. Como o mesmo caminho é reenviado sozinho (abaixo), ele está em
+    `IGNORADOS` da medição de uso e não conta como ação;
   - se o POST falhar, fica a marca "pendente" no aparelho e ele é reenviado
     na próxima abertura do app; enquanto isso a folha não reabre (marca da
-    sessão + pendente);
+    sessão, por jogador: `beta-boas-vindas-fechada:<id>`, + pendente). Com
+    pendente, um `boasVindasVistas: false` do servidor fica `true` no
+    aparelho (`mesclarBoasVindas`), e quando o reenvio chega o cache e o
+    estado guardado continuam com "vistas";
   - o voltar do navegador fecha só a folha (`Folha` → `useHistoryOverlay`);
   - Meu Império › "Onde ficou cada coisa" reabre só a lista (título "Onde
     ficou cada coisa", sem os botões) e não fala com o servidor.
 - **Selo BETA:** pílula neutra (contorno cinza, texto apagado), sem amarelo.
 - **Painéis da lupa e do sino:** começam em `--casca-topo-barra` + 8 px
   (logo abaixo do topo, 64 px sem "Vendo como"), por cima da fileira do
-  Início. O painel do sino mora dentro do `<header>` do topo; por isso o
-  topo fica em `z-[61]`, acima da fileira (`z-[60]`) — com os dois em 60 a
-  fileira cobria o título "Notificações".
+  Início. O painel do sino mora dentro do `<header>` do topo; por isso a
+  fileira fica em `z-[59]`, abaixo do topo (`z-[60]`) — com os dois em 60 a
+  fileira cobria o título "Notificações". O topo não sobe acima de 60: as
+  telas cheias em `z-[60]` (zoom de foto da TV, confirmação do Fórum) têm de
+  cobri-lo.
 
 ## Conferência no navegador
 

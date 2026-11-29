@@ -37,6 +37,22 @@ export function textoFechaEm(restanteMs: number): { texto: string; urgente: bool
 
 let diferencaMs = 0;
 
+/**
+ * O `Date` só vale para acertar o relógio quando a resposta veio agora do
+ * servidor: sem `Age` (não saiu de um cache) e sem `Cache-Control` que permita
+ * guardar (`public` ou `max-age`/`s-maxage` > 0). Resposta guardada traz o `Date`
+ * de quando foi gerada.
+ */
+export function cabecalhoConfiavel(h: { cacheControl: string | null; age: string | null }): boolean {
+  if (h.age !== null && h.age.trim() !== "") return false;
+  const cc = (h.cacheControl ?? "").toLowerCase();
+  if (/(^|[\s,])public([\s,]|$)/.test(cc)) return false;
+  for (const m of cc.matchAll(/(?:^|[\s,])(?:max-age|s-maxage)\s*=\s*"?(\d+)/g)) {
+    if (Number(m[1]) > 0) return false;
+  }
+  return true;
+}
+
 export function ajustarRelogio(dateHeader: string | null, agoraLocalMs: number): void {
   if (!dateHeader) return;
   const servidor = Date.parse(dateHeader);

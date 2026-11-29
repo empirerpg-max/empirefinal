@@ -14,6 +14,14 @@ export interface ProgramaTv {
   /** Sinal da própria programação (status "Transmitindo" ou janela de horário). */
   ao_vivo?: boolean;
   status?: string;
+  /** Quantos assistem agora (presença na sala da TV). */
+  espectadores?: number;
+}
+
+/** "23 assistindo" quando há gente na sala; `null` com 0, vazio ou valor inválido. */
+export function textoAssistindo(espectadores: number | undefined): string | null {
+  if (typeof espectadores !== "number" || !Number.isFinite(espectadores) || espectadores < 1) return null;
+  return `${Math.floor(espectadores).toLocaleString("pt-BR")} assistindo`;
 }
 
 /** dd/mm/yyyy + HH:MM de Brasília (UTC−3, sem horário de verão) → ms UTC; NaN se inválido. */

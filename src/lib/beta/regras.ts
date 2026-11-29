@@ -78,6 +78,15 @@ export const ESTADO_SEGURO: EstadoBeta = {
   boasVindasVistas: true,
 };
 
+/**
+ * Estado do servidor somado às boas-vindas marcadas no aparelho e ainda não
+ * confirmadas: com `pendente`, um `boasVindasVistas:false` antigo do servidor
+ * não faz a folha voltar.
+ */
+export function mesclarBoasVindas(servidor: EstadoBeta, pendente: boolean): EstadoBeta {
+  return pendente && !servidor.boasVindasVistas ? { ...servidor, boasVindasVistas: true } : servidor;
+}
+
 /** Ação de uso ao voltar para a versão anterior: só o código do motivo, nunca texto livre. */
 export function acaoUsoVoltar(motivo?: MotivoVolta | null): string {
   return `beta:voltar:${motivo && (MOTIVOS_VOLTA as readonly string[]).includes(motivo) ? motivo : "sem_motivo"}`;

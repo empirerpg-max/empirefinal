@@ -88,6 +88,7 @@ describe("normalizarCaminhoApi", () => {
     expect(normalizarCaminhoApi("/api/uso")).toBeNull();
     expect(normalizarCaminhoApi("/api/log-error")).toBeNull();
     expect(normalizarCaminhoApi("/api/flags")).toBeNull();
+    expect(acaoDaRequisicao("POST", "/api/beta/boas-vindas", true)).toBeNull();
     expect(normalizarCaminhoApi("/outra/coisa")).toBeNull();
   });
 });

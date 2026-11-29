@@ -284,7 +284,7 @@ const brt = new Date(Date.now() - 3 * 3600e3);
 const dd = (n) => String(n).padStart(2, '0');
 const hojeBr = `${dd(brt.getUTCDate())}/${dd(brt.getUTCMonth() + 1)}/${brt.getUTCFullYear()}`;
 const horaBr = `${dd(brt.getUTCHours())}:${dd(brt.getUTCMinutes())}`;
-const TV_NO_AR = [{ id: 'p1', titulo: 'Programa Teste no Ar', data: hojeBr, horario: horaBr, ao_vivo: true, finalizado: false }];
+const TV_NO_AR = [{ id: 'p1', titulo: 'Programa Teste no Ar', data: hojeBr, horario: horaBr, ao_vivo: true, finalizado: false, espectadores: 23 }];
 const TV_FORA_DO_AR = [{ id: 'p2', titulo: 'Programa Teste Depois', data: hojeBr, horario: '23:59', ao_vivo: false, finalizado: false }];
 const RE_CRONO = /^⏱ Semana \d{2}\/\d{2} – \d{2}\/\d{2} · fecha em (\d+d \d{2}h \d{2}min|\d{2}:\d{2}:\d{2})$/;
 const cronometro = (p) => p.evaluate(() => { const e = [...document.querySelectorAll('#app-scroll p')].find((x) => x.textContent.trim().startsWith('⏱')); if (!e) return null; const r = e.getBoundingClientRect(); return { texto: e.textContent.replace(/\s+/g, ' ').trim(), t: r.top, l: r.left, r: r.right, vis: r.width > 0 && r.height > 0 }; });
@@ -317,6 +317,9 @@ for (const w of [360, 1024]) {
     const faixa = p.locator('#app-scroll a[href="/tv"]').filter({ hasText: 'Entrar' });
     const ft = (await faixa.count()) ? (await faixa.first().innerText()).replace(/\s+/g, ' ') : null;
     rec(`1c ${w}px faixa Ao vivo com o programa e "Entrar"`, ft && /Ao vivo/i.test(ft) && /Programa Teste no Ar/.test(ft) && /Entrar/.test(ft), ft);
+    rec(`1c ${w}px faixa Ao vivo mostra "· 23 assistindo"`, ft && /· 23 assistindo/.test(ft), ft);
+    const umaLinha = (await faixa.count()) ? await faixa.first().evaluate((a) => { const spans = [...a.querySelectorAll('span')]; const conta = spans.find((e) => /assistindo/.test(e.textContent)); const tops = spans.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)); return { conta: conta && conta.scrollWidth <= conta.clientWidth + 1, tops }; }) : null;
+    rec(`1c ${w}px faixa Ao vivo em uma linha e contagem inteira`, umaLinha && umaLinha.conta && Math.max(...umaLinha.tops) - Math.min(...umaLinha.tops) <= 2, umaLinha);
     const fb = (await faixa.count()) ? await faixa.first().boundingBox() : null;
     rec(`1c ${w}px faixa Ao vivo: alvo ≥ 40 px e sem texto cortado fora`, fb && fb.height >= 40, fb);
     const c = await cronometro(p);
@@ -362,6 +365,22 @@ for (const w of [360, 1024]) {
       rec(`1c ${w}px painel do sino não fica embaixo da fileira`, livre && livre.every(Boolean), livre);
       await foto1c(p, `painel-sino-${w}.png`);
     } else rec(`1c ${w}px sino no topo`, false, 'sem botão do sino');
+    if (w === 360) {
+      // Tela cheia z-[60] dentro da tela (como o zoom de foto da TV e a confirmação
+      // do Fórum): cobre o topo e a fileira do Início.
+      await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+      const cobre = await p.evaluate(() => {
+        const cont = document.getElementById('app-scroll');
+        const d = document.createElement('div');
+        d.id = 'teste-tela-cheia'; d.className = 'fixed inset-0 z-[60]';
+        cont.appendChild(d);
+        const pts = [[window.innerWidth - 4, 4], [window.innerWidth / 2, 28], [window.innerWidth - 4, 56 + 20]];
+        const r = pts.map(([x, y]) => document.elementFromPoint(x, y) === d);
+        d.remove();
+        return r;
+      });
+      rec(`1c 360px tela cheia z-[60] fica por cima do topo e da fileira`, cobre.every(Boolean), cobre);
+    }
     await p.context().close();
   }
 

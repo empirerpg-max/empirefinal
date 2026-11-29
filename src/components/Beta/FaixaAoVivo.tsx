@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { agoraCorrigido } from "@/lib/semana";
-import { programaAoVivo, type ProgramaTv } from "@/lib/beta/inicio";
+import { programaAoVivo, textoAssistindo, type ProgramaTv } from "@/lib/beta/inicio";
 
 /** Uma linha "Ao vivo": some quando não há programa no ar. */
 export function FaixaAoVivo({ programas }: { programas: ProgramaTv[] }) {
@@ -21,6 +21,7 @@ export function FaixaAoVivo({ programas }: { programas: ProgramaTv[] }) {
   }, []);
   const no_ar = programaAoVivo(programas, agora);
   if (!no_ar) return null;
+  const assistindo = textoAssistindo(no_ar.espectadores);
   return (
     <Link
       to="/tv"
@@ -31,6 +32,11 @@ export function FaixaAoVivo({ programas }: { programas: ProgramaTv[] }) {
         Ao vivo
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-bold">{no_ar.titulo}</span>
+      {assistindo && (
+        <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-muted-foreground">
+          · {assistindo}
+        </span>
+      )}
       <span className="shrink-0 text-xs font-black text-primary">Entrar</span>
     </Link>
   );

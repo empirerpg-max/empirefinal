@@ -5,13 +5,16 @@ import {
   textoFechaEm,
   ajustarRelogio,
   agoraCorrigido,
+  cabecalhoConfiavel,
 } from "../src/lib/semana";
+import { mesclarBoasVindas, ESTADO_SEGURO } from "../src/lib/beta/regras";
 import {
   programaAoVivo,
   PREMIACOES_ABERTAS,
   SEUS_PREMIOS,
   ITENS_BOAS_VINDAS,
   deveMostrarBoasVindas,
+  textoAssistindo,
   type ProgramaTv,
 } from "../src/lib/beta/inicio";
 
@@ -135,4 +138,35 @@ test("ITENS_BOAS_VINDAS: 5 itens do protótipo, sem Playlists", () => {
     expect(`${i.titulo} ${i.onde}`.toLowerCase()).not.toContain("playlists");
     expect(i.icone.length).toBeGreaterThan(0);
   }
+});
+
+test("cabecalhoConfiavel: só resposta que não saiu de cache acerta o relógio", () => {
+  expect(cabecalhoConfiavel({ cacheControl: null, age: null })).toBe(true);
+  expect(cabecalhoConfiavel({ cacheControl: "no-store", age: null })).toBe(true);
+  expect(cabecalhoConfiavel({ cacheControl: "no-cache, private", age: null })).toBe(true);
+  expect(cabecalhoConfiavel({ cacheControl: "private, max-age=0", age: null })).toBe(true);
+  expect(cabecalhoConfiavel({ cacheControl: "public, max-age=86400", age: null })).toBe(false);
+  expect(cabecalhoConfiavel({ cacheControl: "max-age=60", age: null })).toBe(false);
+  expect(cabecalhoConfiavel({ cacheControl: "s-maxage=300", age: null })).toBe(false);
+  expect(cabecalhoConfiavel({ cacheControl: "public", age: null })).toBe(false);
+  expect(cabecalhoConfiavel({ cacheControl: "no-store", age: "0" })).toBe(false);
+  expect(cabecalhoConfiavel({ cacheControl: null, age: "120" })).toBe(false);
+});
+
+test("mesclarBoasVindas: pendente no aparelho vence o false do servidor", () => {
+  const servidor = { ...ESTADO_SEGURO, modo: "todos" as const, podeVer: true, versao: "beta" as const, boasVindasVistas: false };
+  expect(mesclarBoasVindas(servidor, true).boasVindasVistas).toBe(true);
+  expect(mesclarBoasVindas(servidor, true).versao).toBe("beta");
+  expect(mesclarBoasVindas(servidor, false)).toBe(servidor);
+  const vistas = { ...servidor, boasVindasVistas: true };
+  expect(mesclarBoasVindas(vistas, true)).toBe(vistas);
+});
+
+test("textoAssistindo: só com gente na sala", () => {
+  expect(textoAssistindo(23)).toBe("23 assistindo");
+  expect(textoAssistindo(1)).toBe("1 assistindo");
+  expect(textoAssistindo(1500)).toBe("1.500 assistindo");
+  expect(textoAssistindo(0)).toBeNull();
+  expect(textoAssistindo(undefined)).toBeNull();
+  expect(textoAssistindo(Number.NaN)).toBeNull();
 });

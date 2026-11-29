@@ -18,22 +18,25 @@ const ICONES: Record<string, LucideIcon> = {
 };
 
 // Fechada nesta sessão: não abre de novo sozinha até fechar o app (mesmo se o POST falhar).
-const CHAVE_SESSAO = "beta-boas-vindas-fechada";
-let fechadaNestaSessao = false;
+// Por jogador: outra conta na mesma aba ainda vê as próprias boas-vindas.
+const chaveSessao = (jogadorId: string) => `beta-boas-vindas-fechada:${jogadorId}`;
+const fechadasNestaSessao = new Set<string>();
 
-function jaFechadaNestaSessao(): boolean {
-  if (fechadaNestaSessao) return true;
+function jaFechadaNestaSessao(jogadorId: string | null): boolean {
+  if (!jogadorId) return false;
+  if (fechadasNestaSessao.has(jogadorId)) return true;
   try {
-    return sessionStorage.getItem(CHAVE_SESSAO) === "1";
+    return sessionStorage.getItem(chaveSessao(jogadorId)) === "1";
   } catch {
     return false;
   }
 }
 
-function lembrarFechada(): void {
-  fechadaNestaSessao = true;
+function lembrarFechada(jogadorId: string | null): void {
+  if (!jogadorId) return;
+  fechadasNestaSessao.add(jogadorId);
   try {
-    sessionStorage.setItem(CHAVE_SESSAO, "1");
+    sessionStorage.setItem(chaveSessao(jogadorId), "1");
   } catch {
     // sem armazenamento: vale a marca do módulo
   }
@@ -61,7 +64,7 @@ export function FolhaBoasVindas() {
       versao: estado.versao,
       boasVindasVistas: estado.boasVindasVistas,
       impersonando: isImpersonating(),
-      jaFechadaNestaSessao: jaFechadaNestaSessao(),
+      jaFechadaNestaSessao: jaFechadaNestaSessao(jogador?.id ?? null),
       pendente: jogador ? lerPendente(jogador.id) : false,
     });
 
@@ -83,7 +86,7 @@ export function FolhaBoasVindas() {
   const concluir = () => {
     if (modo !== "primeira" || concluida.current) return;
     concluida.current = true;
-    lembrarFechada();
+    lembrarFechada(jogador?.id ?? null);
     void marcarBoasVindas();
   };
 

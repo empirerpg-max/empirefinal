@@ -92,7 +92,7 @@ export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: 
       />
       {naFileiraInicio(pathname) && (
         <div
-          className="fixed right-0 z-[60] flex min-w-0 items-center border-b border-white/[0.06] bg-background/85"
+          className="fixed right-0 z-[59] flex min-w-0 items-center border-b border-white/[0.06] bg-background/85"
           style={{
             top: alturaTopoBeta(vendoComo),
             left: esquerda,

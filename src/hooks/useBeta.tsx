@@ -6,7 +6,7 @@ import { getStoredLogin } from "@/components/LoginScreen";
 import { jogadorAtual } from "@/lib/jogador";
 import { useJogador } from "@/hooks/useJogador";
 import { opcoesConsulta } from "@/lib/consultas";
-import { acaoUsoVoltar, type MotivoVolta, type Versao } from "@/lib/beta/regras";
+import { acaoUsoVoltar, mesclarBoasVindas, type MotivoVolta, type Versao } from "@/lib/beta/regras";
 import {
   ESTADO_SEGURO,
   chaveConsultaEstado,
@@ -62,13 +62,15 @@ function gravarPendente(jogadorId: string, pendente: boolean): void {
   }
 }
 
-/** POST das boas-vindas; falhou → fica pendente para a próxima abertura. */
-async function enviarBoasVindas(jogadorId: string): Promise<void> {
+/** POST das boas-vindas; falhou → fica pendente para a próxima abertura. `true` se chegou. */
+async function enviarBoasVindas(jogadorId: string): Promise<boolean> {
   try {
     await api.betaBoasVindas();
     gravarPendente(jogadorId, false);
+    return true;
   } catch {
     gravarPendente(jogadorId, true);
+    return false;
   }
 }
 
@@ -113,17 +115,33 @@ export function BetaProvider({ children }: { children: ReactNode }) {
     instalarErrosRecentes();
   }, []);
 
+  /** Boas-vindas vistas no cache da consulta e no estado guardado (sem estado nenhum não inventa um). */
+  const marcarVistasLocal = useCallback(() => {
+    // Sem estado do servidor nem guardado não inventa um (o seguro tiraria o jogador do Beta).
+    const atual = qc.getQueryData<EstadoBeta>(chaveConsultaEstado(jogadorId)) ?? lerEstadoGuardado(jogadorId);
+    if (!atual || atual.boasVindasVistas) return;
+    const novo: EstadoBeta = { ...atual, boasVindasVistas: true };
+    qc.setQueryData(chaveConsultaEstado(jogadorId), novo);
+    guardarEstado(novo, jogadorId);
+  }, [qc, jogadorId]);
+
   // Boas-vindas que não chegaram ao servidor da última vez: reenvia ao abrir.
+  // Chegou → o aparelho continua com "vistas" (um GET antigo não traz a folha de volta).
   useEffect(() => {
-    if (jogadorId && lerPendente(jogadorId)) void enviarBoasVindas(jogadorId);
-  }, [jogadorId]);
+    if (!jogadorId || !lerPendente(jogadorId)) return;
+    void enviarBoasVindas(jogadorId).then((ok) => {
+      if (ok) marcarVistasLocal();
+    });
+  }, [jogadorId, marcarVistasLocal]);
 
   const consulta = useQuery({
     queryKey: chave,
     queryFn: async () => {
+      // Pendente antes ou depois do GET: a resposta pode ter sido lida antes do reenvio chegar.
+      const pendenteAntes = !!jogadorId && lerPendente(jogadorId);
       const e = estadoValido(await api.betaEstado());
       if (!e) throw new Error("Estado do Beta inválido.");
-      return e;
+      return mesclarBoasVindas(e, pendenteAntes || (!!jogadorId && lerPendente(jogadorId)));
     },
     enabled: lido,
     retry: 1,
@@ -183,15 +201,9 @@ export function BetaProvider({ children }: { children: ReactNode }) {
   );
 
   const marcarBoasVindas = useCallback<BetaContexto["marcarBoasVindas"]>(async () => {
-    // Sem estado do servidor nem guardado não inventa um (o seguro tiraria o jogador do Beta).
-    const atual = qc.getQueryData<EstadoBeta>(chaveConsultaEstado(jogadorId)) ?? lerEstadoGuardado(jogadorId);
-    if (atual) {
-      const novo: EstadoBeta = { ...atual, boasVindasVistas: true };
-      qc.setQueryData(chaveConsultaEstado(jogadorId), novo);
-      guardarEstado(novo, jogadorId);
-    }
+    marcarVistasLocal();
     if (jogadorId) await enviarBoasVindas(jogadorId);
-  }, [qc, jogadorId]);
+  }, [marcarVistasLocal, jogadorId]);
 
   const valor = useMemo<BetaContexto>(
     () => ({ estado, carregado, trocarVersao, reportar, marcarBoasVindas }),

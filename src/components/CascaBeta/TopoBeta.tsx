@@ -67,11 +67,13 @@ export function TopoBeta({
   const vendoComo = mostrarVendoComo(isImpersonating());
   const itens = itensTopoBeta({ mostrarCriar });
   const tem = (id: string) => itens.some((i) => i.id === id);
-  // z-[61]: acima da fileira do Início (z-[60]); o painel do sino mora dentro
-  // do topo e começa logo abaixo dele, por cima da fileira.
+  // z-[60]: acima da fileira do Início (z-[59]), porque o painel do sino mora
+  // dentro do topo e começa logo abaixo dele, por cima da fileira. Telas cheias
+  // em z-[60] (zoom de foto da TV, confirmação do Fórum) vêm depois no DOM e
+  // ficam por cima do topo.
   return (
     <header
-      className="fixed top-0 inset-x-0 z-[61] border-b border-white/[0.06] bg-gradient-to-b from-background/85 via-background/70 to-background/40 pt-[env(safe-area-inset-top)]"
+      className="fixed top-0 inset-x-0 z-[60] border-b border-white/[0.06] bg-gradient-to-b from-background/85 via-background/70 to-background/40 pt-[env(safe-area-inset-top)]"
       style={{ backdropFilter: "blur(28px) saturate(180%)", left: esquerda }}
     >
       <div
