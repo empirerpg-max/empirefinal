@@ -66,7 +66,8 @@ export function LinhaChartBeta({
     <div
       role={clicavel ? "button" : undefined}
       tabIndex={clicavel ? 0 : undefined}
-      aria-disabled={clicavel ? undefined : true}
+      // Sem aria-disabled na linha apagada: ele passa para os descendentes e
+      // marcaria o ⋯ (que continua funcionando) como desativado.
       onClick={clicavel ? aoTocar : undefined}
       onKeyDown={(e) => {
         // Só a própria linha: Enter/Espaço no ⋯ não toca a faixa.
