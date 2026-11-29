@@ -13,9 +13,12 @@ import { useDragScroll } from "@/hooks/useDragScroll";
 import { useBeta } from "@/hooks/useBeta";
 import { CronometroSemana } from "@/components/Beta/CronometroSemana";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
+import { ScrollRow } from "@/components/ScrollRow";
+import { ChartsListaBeta, PilulaBeta } from "@/components/Beta/Charts/ChartsListaBeta";
+import { ChartsPaisBeta } from "@/components/Beta/Charts/ChartsPaisBeta";
 
 type CategoryId = "hot100" | "paradas" | "spotify" | "apple" | "youtube" | "albums" | "sales";
-type TabId = "live" | CategoryId;
+export type TabId = "live" | CategoryId;
 
 // "Início" removido a pedido do usuário — mantém só os blocos de verdade
 // (Ao vivo + categorias de chart).
@@ -34,7 +37,7 @@ export const Route = createFileRoute("/charts")({
   component: ChartsPage,
 });
 
-interface CategoryConfig {
+export interface CategoryConfig {
   id: CategoryId;
   label: string;
   tab: string;
@@ -377,8 +380,61 @@ type SubView = "global" | "country" | "monthly";
 
 function ChartsCategoryView({ category }: { category: CategoryConfig }) {
   const [subView, setSubView] = useState<SubView>("global");
-  if (category.paradas) return <ChartsCountryView tab={category.tab} ordenarPor="ordem" />;
+  const beta = useBeta().estado.versao === "beta";
+  // O menu ⋯ das linhas do Beta ganha as ações na T6; por ora não faz nada.
+  const aoMenuBeta = () => {};
+  if (category.paradas) {
+    return beta ? (
+      <ChartsPaisBeta
+        tab={category.tab}
+        ordenarPor="ordem"
+        categoriaId={category.id}
+        nome={category.label}
+        aoMenu={aoMenuBeta}
+      />
+    ) : (
+      <ChartsCountryView tab={category.tab} ordenarPor="ordem" />
+    );
+  }
   const hasSubTabs = !!category.countryTab || !!category.monthlyPlatform;
+
+  if (beta) {
+    return (
+      <div>
+        {hasSubTabs && (
+          <div className="px-4 pt-3">
+            <ScrollRow rotulo="Visão" selecionado={subView}>
+              <PilulaBeta id="global" ativa={subView === "global"} aoEscolher={() => setSubView("global")}>
+                Global
+              </PilulaBeta>
+              {category.countryTab && (
+                <PilulaBeta id="country" ativa={subView === "country"} aoEscolher={() => setSubView("country")}>
+                  Por país
+                </PilulaBeta>
+              )}
+              {category.monthlyPlatform && (
+                <PilulaBeta id="monthly" ativa={subView === "monthly"} aoEscolher={() => setSubView("monthly")}>
+                  Artistas do mês
+                </PilulaBeta>
+              )}
+            </ScrollRow>
+          </div>
+        )}
+        {subView === "global" && <ChartsListaBeta categoria={category} aoMenu={aoMenuBeta} />}
+        {subView === "country" && category.countryTab && (
+          <ChartsPaisBeta
+            tab={category.countryTab}
+            categoriaId={category.id}
+            nome={category.label}
+            aoMenu={aoMenuBeta}
+          />
+        )}
+        {subView === "monthly" && category.monthlyPlatform && (
+          <ChartsMonthlyView platform={category.monthlyPlatform} color={category.color} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div>

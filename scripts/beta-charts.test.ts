@@ -7,6 +7,8 @@ import {
   etiquetaMomento,
   filaTocavel,
   embaralhar,
+  albunsDoForum,
+  acharAlbumNoForum,
   type LinhaChart,
 } from "../src/lib/beta/charts";
 
@@ -90,4 +92,27 @@ test("filaTocavel e embaralhar", () => {
   expect(saida).toEqual([2, 3, 4, 1]);
   expect(entrada).toEqual([1, 2, 3, 4]);
   expect([...saida].sort()).toEqual([1, 2, 3, 4]);
+});
+
+test("albunsDoForum mapeia como o Fórum (id, título, artista)", () => {
+  const a = albunsDoForum([
+    { id: "x1", title: "Lover", artist: "Taylor" },
+    { titulo: "Midnights", artista: "Taylor" },
+    { nome_do_album: "Sem id", act_principal: "Fulano" },
+    null,
+  ]);
+  expect(a).toEqual([
+    { id: "x1", titulo: "Lover", artista: "Taylor" },
+    { id: "Midnights", titulo: "Midnights", artista: "Taylor" },
+  ]);
+});
+
+test("acharAlbumNoForum casa título+artista normalizados", () => {
+  const albuns = [
+    { id: "1", titulo: "Lover", artista: "Taylor Swift" },
+    { id: "2", titulo: "Ação  Total", artista: "Beyoncé" },
+  ];
+  expect(acharAlbumNoForum({ titulo: "ação total", artista: "BEYONCE" }, albuns)).toBe("2");
+  expect(acharAlbumNoForum({ titulo: "Lover", artista: "Outro" }, albuns)).toBeNull();
+  expect(acharAlbumNoForum({ titulo: "Nada", artista: "Taylor Swift" }, albuns)).toBeNull();
 });

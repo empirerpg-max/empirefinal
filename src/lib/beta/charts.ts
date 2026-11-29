@@ -57,7 +57,7 @@ function normalizar(s: string): string {
     .trim();
 }
 
-const chave = (l: LinhaChart) => `${normalizar(l.titulo)}|${normalizar(l.artista)}`;
+const chave = (l: { titulo: string; artista: string }) => `${normalizar(l.titulo)}|${normalizar(l.artista)}`;
 
 /** Menor posição da mesma faixa (título+artista) na lista anterior. */
 export function posicaoAnterior(l: LinhaChart, anteriores: LinhaChart[]): number | null {
@@ -98,4 +98,32 @@ export function embaralhar<T>(itens: T[], aleatorio: () => number = Math.random)
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+export type AlbumDoForum = { id: string; titulo: string; artista: string };
+
+/** Lista de `/api/empire-play/albuns` → id/título/artista com os mesmos campos do Fórum. */
+export function albunsDoForum(lista: unknown[]): AlbumDoForum[] {
+  const out: AlbumDoForum[] = [];
+  for (const bruto of lista) {
+    if (!bruto || typeof bruto !== "object") continue;
+    const item = bruto as Record<string, unknown>;
+    const id = item.id || item.title || item.titulo;
+    if (!id) continue;
+    out.push({
+      id: String(id),
+      titulo: String(item.title || item.titulo || item.nome_do_album || ""),
+      artista: String(item.artist || item.artista || item.act_principal || ""),
+    });
+  }
+  return out;
+}
+
+/** Id do álbum do Fórum com o mesmo título+artista (normalizados), ou `null`. */
+export function acharAlbumNoForum(
+  l: Pick<LinhaChart, "titulo" | "artista">,
+  albuns: AlbumDoForum[],
+): string | null {
+  const k = chave(l);
+  return albuns.find((a) => chave(a) === k)?.id ?? null;
 }

@@ -1,0 +1,205 @@
+import { useEffect, useMemo, useState } from "react";
+import { getChartData, getChartFilters, type ChartRow } from "@/lib/charts";
+import { camposDaLinha, embaralhar, filaTocavel, type LinhaChart } from "@/lib/beta/charts";
+import { ScrollRow } from "@/components/ScrollRow";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
+import type { PlayableTrack } from "@/components/EmpirePlay/MusicPlayer";
+import { CabecalhoChart } from "./CabecalhoChart";
+import { LinhaChartBeta } from "./LinhaChartBeta";
+import { BuscaBeta, CarregandoBeta, PilulaBeta, VazioBeta, useTracksDasLinhas } from "./ChartsListaBeta";
+
+/** Por país / Paradas no Beta: mesmo dado e filtros de `ChartsCountryView` (src/routes/charts.tsx). */
+export function ChartsPaisBeta({
+  tab,
+  ordenarPor,
+  categoriaId,
+  nome,
+  aoMenu,
+}: {
+  tab: string;
+  ordenarPor?: "ordem";
+  categoriaId: string;
+  nome: string;
+  aoMenu: (l: LinhaChart, track: PlayableTrack | null, data: string) => void;
+}) {
+  const { currentTrack, playSong } = useEmpirePlayer();
+  const [dates, setDates] = useState<string[]>([]);
+  const [date, setDate] = useState<string | null>(null);
+  const [rows, setRows] = useState<ChartRow[] | null>(null);
+  const [country, setCountry] = useState("");
+  const [search, setSearch] = useState("");
+  const [loadingFilters, setLoadingFilters] = useState(true);
+  const [loadingRows, setLoadingRows] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setLoadingFilters(true);
+    setDate(null);
+    setCountry("");
+    setSearch("");
+    setRows(null);
+    getChartFilters(tab)
+      .then((f) => {
+        if (!alive) return;
+        setDates(f.dates || []);
+        setDate((f.dates || [])[0] || null);
+      })
+      .catch(() => alive && setDates([]))
+      .finally(() => alive && setLoadingFilters(false));
+    return () => {
+      alive = false;
+    };
+  }, [tab]);
+
+  useEffect(() => {
+    if (!date) return;
+    let alive = true;
+    setLoadingRows(true);
+    getChartData(tab, date)
+      .then((r) => alive && setRows(Array.isArray(r) ? r : []))
+      .catch(() => alive && setRows([]))
+      .finally(() => alive && setLoadingRows(false));
+    return () => {
+      alive = false;
+    };
+  }, [tab, date]);
+
+  const countries = useMemo(() => {
+    if (!rows) return [];
+    const names = Array.from(new Set(rows.map((r) => r.pais).filter(Boolean))) as string[];
+    if (ordenarPor !== "ordem") return names.sort();
+    const ord = new Map<string, number>();
+    for (const r of rows) {
+      const n = Number(r.ordem);
+      if (r.pais && !ord.has(r.pais)) ord.set(r.pais, Number.isFinite(n) ? n : 9999);
+    }
+    return names.sort((a, b) => ord.get(a)! - ord.get(b)! || a.localeCompare(b));
+  }, [rows, ordenarPor]);
+
+  // Modo paradas: sempre uma parada selecionada (a primeira por ordem).
+  useEffect(() => {
+    if (ordenarPor === "ordem" && countries.length && !countries.includes(country)) setCountry(countries[0]);
+  }, [ordenarPor, countries, country]);
+
+  const paradaDesc = useMemo(() => {
+    if (ordenarPor !== "ordem" || !rows) return "";
+    return rows.find((r) => r.pais === country && r.desc)?.desc || "";
+  }, [ordenarPor, rows, country]);
+
+  const linhas = useMemo(
+    () => (rows ? rows.map((r) => camposDaLinha(r, categoriaId)) : null),
+    [rows, categoriaId],
+  );
+  const tracks = useTracksDasLinhas(linhas);
+
+  // Mesmos filtros de ChartsCountryView, guardando o índice para achar a track.
+  const visiveis = useMemo(() => {
+    if (!rows || !linhas) return [];
+    let list = rows.map((r, i) => ({ r, i }));
+    if (country) list = list.filter(({ r }) => r.pais === country);
+    const q = search.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        ({ r }) =>
+          (r.tit || "").toLowerCase().includes(q) ||
+          (r.art || "").toLowerCase().includes(q) ||
+          (r.pais || "").toLowerCase().includes(q),
+      );
+    }
+    return list.map(({ r, i }) => ({ pais: r.pais || "", linha: linhas[i], track: tracks?.[i] ?? null }));
+  }, [rows, linhas, tracks, country, search]);
+
+  const fila = useMemo(() => filaTocavel(visiveis.map((v) => v.track)), [visiveis]);
+
+  // Capa da posição 1 do que está escolhido (país/parada), sem depender da busca.
+  const capa = useMemo(() => {
+    if (!rows || !linhas) return undefined;
+    const doPais = linhas.filter((_, i) => !country || rows[i].pais === country);
+    return (doPais.find((l) => l.pos === 1) ?? doPais[0])?.capa;
+  }, [rows, linhas, country]);
+
+  if (loadingFilters) return <CarregandoBeta />;
+  if (!dates.length) return <VazioBeta texto={`Nenhuma data encontrada pra "${tab}".`} />;
+
+  return (
+    <div className="p-4">
+      <CabecalhoChart
+        capa={capa}
+        nome={country || nome}
+        podeTocar={fila.length > 0}
+        aoTocar={() => fila.length > 0 && playSong(fila[0], fila)}
+        aoAleatorio={() => {
+          const f = embaralhar(fila);
+          if (f.length > 0) playSong(f[0], f);
+        }}
+      />
+
+      <ScrollRow rotulo="Semana" selecionado={date ?? undefined}>
+        {dates.map((d) => (
+          <PilulaBeta key={d} id={d} ativa={d === date} aoEscolher={() => setDate(d)}>
+            {d}
+          </PilulaBeta>
+        ))}
+      </ScrollRow>
+
+      <div className="flex flex-col sm:flex-row gap-2 mt-3 mb-4">
+        <div className="flex-1 min-w-0">
+          <BuscaBeta
+            valor={search}
+            aoMudar={setSearch}
+            placeholder={ordenarPor === "ordem" ? "Artista ou música..." : "País, artista ou música..."}
+          />
+        </div>
+        {ordenarPor !== "ordem" && (
+          <select
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+            aria-label="País"
+            className="h-10 px-3 rounded-full bg-muted/60 border border-border/60 text-sm font-semibold outline-none focus:ring-1 focus:ring-primary shrink-0"
+          >
+            <option value="">Todos os países</option>
+            {countries.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {ordenarPor === "ordem" && (
+        <div className="mb-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Parada</div>
+          <ScrollRow rotulo="Parada" selecionado={country || undefined}>
+            {countries.map((c) => (
+              <PilulaBeta key={c} id={c} ativa={c === country} aoEscolher={() => setCountry(c)}>
+                {c}
+              </PilulaBeta>
+            ))}
+          </ScrollRow>
+          {paradaDesc && <p className="mt-2 text-xs text-muted-foreground">{paradaDesc}</p>}
+        </div>
+      )}
+
+      {loadingRows ? (
+        <CarregandoBeta texto="Carregando chart..." />
+      ) : visiveis.length === 0 ? (
+        <VazioBeta texto="Nenhum resultado encontrado." />
+      ) : (
+        <div className="space-y-1.5">
+          {visiveis.map(({ pais, linha, track }, i) => (
+            <LinhaChartBeta
+              key={i}
+              linha={linha}
+              rotuloValor={pais}
+              track={track}
+              tocando={!!track?.id && currentTrack?.id === track.id}
+              aoTocar={() => track && playSong(track, fila)}
+              aoMenu={() => aoMenu(linha, track, date ?? "")}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
