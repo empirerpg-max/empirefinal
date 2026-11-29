@@ -1,0 +1,783 @@
+{
+"_origem": "Respostas reais de leitura (2026-11-29), cortadas. Linha 3 de tocaveis marcada sem áudio de propósito.",
+"filtros": {
+"dates": [
+"25/11/2026",
+"18/11/2026",
+"11/11/2026",
+"04/11/2026"
+],
+"styles": [
+"ALTERNATIVE/ROCK",
+"DANCE/ELECTRONIC",
+"LATIN",
+"POP",
+"RAP/HIP-HOP"
+]
+},
+"chart": [
+{
+"pos": 1,
+"tit": "Hayley Wonderwall - Beautiful Distortion",
+"val": "222.483.293",
+"valTotal": "598.046.909",
+"art": "Hayley Wonderwall",
+"st": "↑",
+"capa": "https://drive.google.com/thumbnail?id=1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ&sz=s1000",
+"style": "POP"
+},
+{
+"pos": 2,
+"tit": "Cowboy Fresh - El Baile de los Muertos",
+"val": "155.789.450",
+"valTotal": "447.465.260",
+"art": "Cowboy Fresh",
+"st": "↑",
+"capa": "https://drive.google.com/thumbnail?id=1Y5v9jspfh8FV4ZiC-sQIRmA9o9x4xqG5&sz=s1000",
+"style": ""
+},
+{
+"pos": 3,
+"tit": "TED - nostalgic traveller",
+"val": "155.549.945",
+"valTotal": "771.254.894",
+"art": "TED",
+"st": "↓",
+"capa": "https://drive.google.com/thumbnail?id=1fUrlxeLO3pujAl9E900om-QZwRE_T8Rp&sz=s1000",
+"style": "POP"
+},
+{
+"pos": 4,
+"tit": "Samantha Cooper - IT’S OVER",
+"val": "140.870.974",
+"valTotal": "325.026.685",
+"art": "Samantha Cooper",
+"st": "↑",
+"capa": "https://drive.google.com/thumbnail?id=1hkLwmJO177FqhV6jLcNKiAdYF7kc2IL-&sz=s1000",
+"style": "POP"
+},
+{
+"pos": 5,
+"tit": "Brida - Al-la-al-larme",
+"val": "118.519.200",
+"valTotal": "118.519.200",
+"art": "Brida",
+"st": "NEW",
+"capa": "https://drive.google.com/thumbnail?id=1lx4XGIdn_WNvxGnlpGuCIeEdcWJAXtvG&sz=s1000",
+"style": "POP"
+},
+{
+"pos": 6,
+"tit": "Eduarda Papper - Theatrical",
+"val": "110.725.680",
+"valTotal": "110.725.680",
+"art": "Eduarda Papper",
+"st": "NEW",
+"capa": "https://drive.google.com/thumbnail?id=1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi&sz=s1000",
+"style": ""
+},
+{
+"pos": 7,
+"tit": "Dagny - BAD ADVICE",
+"val": "108.031.423",
+"valTotal": "227.209.620",
+"art": "Dagny",
+"st": "↑",
+"capa": "https://drive.google.com/thumbnail?id=1Jig0Z21BNsCmddXXCai4bPX__tWcevFz&sz=s1000",
+"style": "POP"
+},
+{
+"pos": 8,
+"tit": "Marco - Arthur Morgan",
+"val": "100.172.609",
+"valTotal": "308.852.696",
+"art": "Marco",
+"st": "↓",
+"capa": "https://drive.google.com/thumbnail?id=1LQxwUOvO3uW0kDqQajAQPqId5-hbwlcw&sz=s1000",
+"style": "POP"
+},
+{
+"pos": 9,
+"tit": "Angela - Stamp On It (feat. Anne Gray)",
+"val": "96.980.200",
+"valTotal": "1.015.799.258",
+"art": "Angela",
+"st": "↓",
+"capa": "https://drive.google.com/thumbnail?id=1meIo6gtLHnY6v1taIczJGAJhjvbfUSAL&sz=s1000",
+"style": "POP"
+},
+{
+"pos": 10,
+"tit": "Hyun - Ducati",
+"val": "94.703.924",
+"valTotal": "165.107.551",
+"art": "Hyun",
+"st": "↑",
+"capa": "https://drive.google.com/thumbnail?id=14siIpltpfE6mUC_8efWEA0TDKaKQ3cDC&sz=s1000",
+"style": "POP"
+},
+{
+"pos": 11,
+"tit": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+"val": "76.122.161",
+"valTotal": "414.890.128",
+"art": "Max Gorghan",
+"st": "↓",
+"capa": "https://drive.google.com/thumbnail?id=1Ru4UlCw41wTT-eJhEqQVAhs9-8_cDoy2&sz=s1000",
+"style": "ALTERNATIVE/ROCK"
+},
+{
+"pos": 12,
+"tit": "Jessica Johnson - Sweet Spot",
+"val": "70.383.309",
+"valTotal": "741.921.879",
+"art": "Jessica Johnson",
+"st": "↓",
+"capa": "https://drive.google.com/thumbnail?id=11y6N7UjhCAOjqzZE5p7KFkPGaYDn7eg4&sz=s1000",
+"style": "POP"
+}
+],
+"tocaveis": {
+"faixas": [
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1793060459640_iq367f",
+"type": "musicas",
+"title": "Beautiful Distortion",
+"artist": "Hayley Wonderwall",
+"coverUrl": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/16NWRhGSCzjvXQQp8epT1Br_zkoce4oDJ/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/16NWRhGSCzjvXQQp8epT1Br_zkoce4oDJ/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1793060459640_iq367f",
+"releaseDate": "26/10/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1793290382623_0u59sr",
+"type": "musicas",
+"title": "El Baile de los Muertos",
+"artist": "Cowboy Fresh",
+"coverUrl": "https://drive.google.com/file/d/1Y5v9jspfh8FV4ZiC-sQIRmA9o9x4xqG5/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/1eLcYfxBbCLsThsX2lsKqEv-nE4SSLzbn/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1eLcYfxBbCLsThsX2lsKqEv-nE4SSLzbn/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1793290382623_0u59sr",
+"album": "Cowboy Fresh - DERBY",
+"releaseDate": "29/10/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1Y5v9jspfh8FV4ZiC-sQIRmA9o9x4xqG5/view?usp=drivesdk"
+},
+{
+"tocavel": false,
+"musica": null
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1793844310095_u4hhzr",
+"type": "musicas",
+"title": "IT’S OVER",
+"artist": "Samantha Cooper",
+"coverUrl": "https://drive.google.com/file/d/1hkLwmJO177FqhV6jLcNKiAdYF7kc2IL-/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/1Ud4oSZBaBcpkA6U_5t4_IP9NgGX9NN4e/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1Ud4oSZBaBcpkA6U_5t4_IP9NgGX9NN4e/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1793844310095_u4hhzr",
+"album": "Samantha Cooper - WELL, IT’S OVER",
+"releaseDate": "04/11/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1hkLwmJO177FqhV6jLcNKiAdYF7kc2IL-/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1795050856439_nnm6c1",
+"type": "musicas",
+"title": "Al-la-al-larme",
+"artist": "Brida",
+"coverUrl": "https://drive.google.com/file/d/1lx4XGIdn_WNvxGnlpGuCIeEdcWJAXtvG/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/1SCHRqBsT6rM23YLuzm66N-YqOjVCImLX/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1SCHRqBsT6rM23YLuzm66N-YqOjVCImLX/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1795050856439_nnm6c1",
+"releaseDate": "18/11/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1lx4XGIdn_WNvxGnlpGuCIeEdcWJAXtvG/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1795051914871_a3ndi6",
+"type": "musicas",
+"title": "Theatrical",
+"artist": "Eduarda Papper",
+"coverUrl": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"audioUrl": "https://youtu.be/Ow6CX9rBisQ",
+"videoUrl": "https://youtu.be/Ow6CX9rBisQ",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1795051914871_a3ndi6",
+"releaseDate": "18/11/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1793557233379_6zoehg",
+"type": "musicas",
+"title": "BAD ADVICE",
+"artist": "Dagny",
+"coverUrl": "https://drive.google.com/file/d/1Jig0Z21BNsCmddXXCai4bPX__tWcevFz/view?usp=drivesdk",
+"audioUrl": "https://www.youtube.com/watch?v=aSWBaZi7UYc&list=RDaSWBaZi7UYc&start_radio=1",
+"videoUrl": "https://www.youtube.com/watch?v=aSWBaZi7UYc&list=RDaSWBaZi7UYc&start_radio=1",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1793557233379_6zoehg",
+"releaseDate": "01/11/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1Jig0Z21BNsCmddXXCai4bPX__tWcevFz/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1794083838791_xz1m48",
+"type": "musicas",
+"title": "Arthur Morgan",
+"artist": "Marco",
+"coverUrl": "https://drive.google.com/file/d/1LQxwUOvO3uW0kDqQajAQPqId5-hbwlcw/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/1o7hy6lpUc8z1Za1q6_nCQ70AIkAoHLuM/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1o7hy6lpUc8z1Za1q6_nCQ70AIkAoHLuM/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1794083838791_xz1m48",
+"album": "Marco - NeuroDance",
+"releaseDate": "06/11/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1LQxwUOvO3uW0kDqQajAQPqId5-hbwlcw/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1791900973257_xyrbhn",
+"type": "musicas",
+"title": "Stamp On It",
+"artist": "Angela",
+"coverUrl": "https://drive.google.com/file/d/1meIo6gtLHnY6v1taIczJGAJhjvbfUSAL/view?usp=drivesdk",
+"audioUrl": "https://www.youtube.com/watch?v=qDf7G83rcH8&xstg=CAMSEBUJ_b-oH-PhF0yjBgb_zzE%3D",
+"videoUrl": "https://www.youtube.com/watch?v=qDf7G83rcH8&xstg=CAMSEBUJ_b-oH-PhF0yjBgb_zzE%3D",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1791900973257_xyrbhn",
+"releaseDate": "13/10/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1meIo6gtLHnY6v1taIczJGAJhjvbfUSAL/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1794952961337_fmdr8v",
+"type": "musicas",
+"title": "Ducati",
+"artist": "Hyun",
+"coverUrl": "https://drive.google.com/file/d/14siIpltpfE6mUC_8efWEA0TDKaKQ3cDC/view?usp=drivesdk",
+"audioUrl": "https://youtu.be/yd9GBc-P1jc?is=KjFsrHK3ysnC3N3O",
+"videoUrl": "https://youtu.be/yd9GBc-P1jc?is=KjFsrHK3ysnC3N3O",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1794952961337_fmdr8v",
+"releaseDate": "17/11/2026"
+},
+"capa_url": "https://drive.google.com/file/d/14siIpltpfE6mUC_8efWEA0TDKaKQ3cDC/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1792634469915_19h0g0",
+"type": "musicas",
+"title": "Alchimia",
+"artist": "Max Gorghan",
+"coverUrl": "https://drive.google.com/file/d/1Ru4UlCw41wTT-eJhEqQVAhs9-8_cDoy2/view?usp=drivesdk",
+"audioUrl": "https://youtu.be/hCGvbfETceE?is=mr8CjyvhJ1HodJYy",
+"videoUrl": "https://youtu.be/hCGvbfETceE?is=mr8CjyvhJ1HodJYy",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1792634469915_19h0g0",
+"album": "Max Gorghan - FOLLIA",
+"releaseDate": "21/10/2026"
+},
+"capa_url": "https://drive.google.com/file/d/1Ru4UlCw41wTT-eJhEqQVAhs9-8_cDoy2/view?usp=drivesdk"
+},
+{
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1791601916709_2loq9e",
+"type": "musicas",
+"title": "Sweet Spot",
+"artist": "Jessica Johnson",
+"coverUrl": "https://drive.google.com/file/d/11y6N7UjhCAOjqzZE5p7KFkPGaYDn7eg4/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/1D65Euja7y_kQf2S56SAC7nw9aHRWsNnn/view?usp=sharing",
+"videoUrl": "https://drive.google.com/file/d/1D65Euja7y_kQf2S56SAC7nw9aHRWsNnn/view?usp=sharing",
+"videoSource": "drive",
+"telegramTopicId": "musica_1791601916709_2loq9e",
+"album": "Jessica Johnson - Bad Behavior",
+"releaseDate": "10/10/2026"
+},
+"capa_url": "https://drive.google.com/file/d/11y6N7UjhCAOjqzZE5p7KFkPGaYDn7eg4/view?usp=drivesdk"
+}
+]
+},
+"playlists": {
+"success": true,
+"data": {
+"destaque": {
+"id": "pais:apple:ESPANHA",
+"titulo": "Top 50 Espanha",
+"musica": "Max Gorghan - Paradise Artificiale",
+"subiu": 50,
+"valor": "42.469",
+"capa_url": "https://drive.google.com/file/d/1UNH8TulXlPhUdsjh_H26PhE11visOAu7/view?usp=drivesdk"
+},
+"globais": [
+{
+"id": "ao-vivo:spotify",
+"titulo": "Top 100 Spotify Global",
+"subtitulo": "Ao vivo · atualiza a cada 30 s",
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "ao-vivo:apple",
+"titulo": "Top 100 Apple Music",
+"subtitulo": "Ao vivo · atualiza a cada 30 s",
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "ao-vivo:youtube",
+"titulo": "Top 100 YouTube Hits",
+"subtitulo": "Ao vivo · atualiza a cada 30 s",
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "semana:global100",
+"titulo": "Global 100",
+"subtitulo": "Da semana · fecha quinta",
+"capa_url": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk",
+"aoVivo": false
+}
+],
+"paises": {
+"spotify": [
+{
+"id": "pais:spotify:ESTADOS UNIDOS",
+"titulo": "Top 50 Estados Unidos",
+"subtitulo": "Spotify · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "pais:spotify:REINO UNIDO",
+"titulo": "Top 50 Reino Unido",
+"subtitulo": "Spotify · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "pais:spotify:BRASIL",
+"titulo": "Top 50 Brasil",
+"subtitulo": "Spotify · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1Y5v9jspfh8FV4ZiC-sQIRmA9o9x4xqG5/view?usp=drivesdk",
+"aoVivo": true
+}
+],
+"apple": [
+{
+"id": "pais:apple:ESTADOS UNIDOS",
+"titulo": "Top 50 Estados Unidos",
+"subtitulo": "Apple Music · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1lx4XGIdn_WNvxGnlpGuCIeEdcWJAXtvG/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "pais:apple:JAPÃO",
+"titulo": "Top 50 Japão",
+"subtitulo": "Apple Music · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1lx4XGIdn_WNvxGnlpGuCIeEdcWJAXtvG/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "pais:apple:REINO UNIDO",
+"titulo": "Top 50 Reino Unido",
+"subtitulo": "Apple Music · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"aoVivo": true
+}
+],
+"youtube": [
+{
+"id": "pais:youtube:BRASIL",
+"titulo": "Top 50 Brasil",
+"subtitulo": "YouTube · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1lx4XGIdn_WNvxGnlpGuCIeEdcWJAXtvG/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "pais:youtube:ÍNDIA",
+"titulo": "Top 50 Índia",
+"subtitulo": "YouTube · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"aoVivo": true
+},
+{
+"id": "pais:youtube:ESTADOS UNIDOS",
+"titulo": "Top 50 Estados Unidos",
+"subtitulo": "YouTube · ao vivo",
+"capa_url": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk",
+"aoVivo": true
+}
+]
+},
+"paradas": [
+{
+"id": "semana:parada:Global Excl. US",
+"titulo": "Global Excl. US",
+"subtitulo": "Da semana · fecha quinta",
+"capa_url": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk",
+"aoVivo": false
+},
+{
+"id": "semana:parada:Billboard Hot 100",
+"titulo": "Billboard Hot 100",
+"subtitulo": "Da semana · fecha quinta",
+"capa_url": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk",
+"aoVivo": false
+},
+{
+"id": "semana:parada:UK Official Charts",
+"titulo": "UK Official Charts",
+"subtitulo": "Da semana · fecha quinta",
+"capa_url": "https://drive.google.com/file/d/11biVlmIDccAAi66B_-o-pzofqAsybtt5/view?usp=drivesdk",
+"aoVivo": false
+}
+],
+"generos": [
+{
+"id": "semana:hot",
+"titulo": "Hot",
+"subtitulo": "Lançamentos recentes",
+"capa_url": "https://drive.google.com/file/d/1fxmbOHiZgbtgj8lTDAONe6T3k4rCZkQI/view?usp=drivesdk",
+"aoVivo": false
+}
+]
+}
+},
+"playlist": {
+"success": true,
+"data": {
+"id": "ao-vivo:spotify",
+"titulo": "Top 100 Spotify Global",
+"subtitulo": "Ao vivo · atualiza a cada 30 s",
+"plataforma": "spotify",
+"aoVivo": true,
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"faixas": [
+{
+"chave": "EMP1029",
+"pos": 1,
+"valor": "17.686.041",
+"titulo": "Theatrical",
+"artista": "Eduarda Papper",
+"capa_url": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1795051914871_a3ndi6",
+"type": "musicas",
+"title": "Theatrical",
+"artist": "Eduarda Papper",
+"coverUrl": "https://drive.google.com/file/d/1qDgJZ3M3nCd6vGcUNSV7aqlJfsuyoUQi/view?usp=drivesdk",
+"audioUrl": "https://youtu.be/Ow6CX9rBisQ",
+"videoUrl": "https://youtu.be/Ow6CX9rBisQ",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1795051914871_a3ndi6",
+"releaseDate": "18/11/2026"
+},
+"clipe": {
+"id": "videos_video_1795086428233_bapii1",
+"type": "videos",
+"title": "Theatrical",
+"artist": "Eduarda Papper",
+"coverUrl": "https://drive.google.com/file/d/1BJvos7Ic_gp2RQmc2sP5Nm10fIKVs7Ot/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/11C5vXnfegVUKH2g4djTYm9hncZi2vhRj/view?usp=sharing",
+"videoSource": "drive",
+"telegramTopicId": "video_1795086428233_bapii1",
+"releaseDate": "19/11/2026",
+"releaseDateIso": "2026-11-19",
+"releaseMonth": "11/2026",
+"metacriticAvg": "97",
+"category": "Music Video",
+"codigoUnico": "EMP1029"
+}
+},
+{
+"chave": "EMP992",
+"pos": 2,
+"valor": "17.370.093",
+"titulo": "El Baile de los Muertos",
+"artista": "Cowboy Fresh",
+"capa_url": "https://drive.google.com/file/d/1Y5v9jspfh8FV4ZiC-sQIRmA9o9x4xqG5/view?usp=drivesdk",
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1793290382623_0u59sr",
+"type": "musicas",
+"title": "El Baile de los Muertos",
+"artist": "Cowboy Fresh",
+"coverUrl": "https://drive.google.com/file/d/1Y5v9jspfh8FV4ZiC-sQIRmA9o9x4xqG5/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/1eLcYfxBbCLsThsX2lsKqEv-nE4SSLzbn/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1eLcYfxBbCLsThsX2lsKqEv-nE4SSLzbn/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1793290382623_0u59sr",
+"album": "Cowboy Fresh - DERBY",
+"releaseDate": "29/10/2026"
+},
+"clipe": {
+"id": "videos_video_1793293275972_6mkebd",
+"type": "videos",
+"title": "El Baile De Los Muertos",
+"artist": "Cowboy Fresh",
+"videoUrl": "https://drive.google.com/file/d/1gbkZ9PiZoQ9TMDTYUywGZkPJACM4Z2KN/view",
+"videoSource": "drive",
+"telegramTopicId": "video_1793293275972_6mkebd",
+"releaseDate": "29/10/2026",
+"releaseDateIso": "2026-10-29",
+"releaseMonth": "10/2026",
+"metacriticAvg": "97",
+"category": "Music Video",
+"codigoUnico": "EMP992"
+}
+},
+{
+"chave": "EMP982",
+"pos": 3,
+"valor": "16.534.150",
+"titulo": "Beautiful Distortion",
+"artista": "Hayley Wonderwall",
+"capa_url": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk",
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1793060459640_iq367f",
+"type": "musicas",
+"title": "Beautiful Distortion",
+"artist": "Hayley Wonderwall",
+"coverUrl": "https://drive.google.com/file/d/1Dk1_r1cVSszrzBvLez_sJS6V8g22ErXJ/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/16NWRhGSCzjvXQQp8epT1Br_zkoce4oDJ/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/16NWRhGSCzjvXQQp8epT1Br_zkoce4oDJ/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1793060459640_iq367f",
+"releaseDate": "26/10/2026"
+},
+"clipe": {
+"id": "videos_video_1793320421029_2kxyr1",
+"type": "videos",
+"title": "Beautiful Distortion",
+"artist": "Hayley Wonderwall",
+"coverUrl": "https://drive.google.com/file/d/1_QvhLjuxsLUcfXrCQNj1pjXElvyU3W9B/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1dZnN5303WofRfQP8bz_RbNP-oGTiSaFb/view?usp=drive_link",
+"videoSource": "drive",
+"telegramTopicId": "video_1793320421029_2kxyr1",
+"releaseDate": "29/10/2026",
+"releaseDateIso": "2026-10-29",
+"releaseMonth": "10/2026",
+"metacriticAvg": "93",
+"category": "Music Video",
+"codigoUnico": "EMP982"
+}
+},
+{
+"chave": "EMP1027",
+"pos": 4,
+"valor": "16.275.538",
+"titulo": "Al-la-al-larme",
+"artista": "Brida",
+"capa_url": "https://drive.google.com/file/d/1lx4XGIdn_WNvxGnlpGuCIeEdcWJAXtvG/view?usp=drivesdk",
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1795050856439_nnm6c1",
+"type": "musicas",
+"title": "Al-la-al-larme",
+"artist": "Brida",
+"coverUrl": "https://drive.google.com/file/d/1lx4XGIdn_WNvxGnlpGuCIeEdcWJAXtvG/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/1SCHRqBsT6rM23YLuzm66N-YqOjVCImLX/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1SCHRqBsT6rM23YLuzm66N-YqOjVCImLX/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1795050856439_nnm6c1",
+"releaseDate": "18/11/2026"
+},
+"clipe": {
+"id": "videos_video_1795529216005_07iutt",
+"type": "videos",
+"title": "Al-la-al-larme",
+"artist": "Brida",
+"videoUrl": "https://drive.google.com/file/d/1ntJU9X3sPRrdSETpc1VXm8saQ0oZfI9w/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "video_1795529216005_07iutt",
+"releaseDate": "24/11/2026",
+"releaseDateIso": "2026-11-24",
+"releaseMonth": "11/2026",
+"metacriticAvg": "35",
+"category": "Music Video",
+"codigoUnico": "EMP1027"
+}
+},
+{
+"chave": "EMP999",
+"pos": 5,
+"valor": "14.575.163",
+"titulo": "IT’S OVER",
+"artista": "Samantha Cooper",
+"capa_url": "https://drive.google.com/file/d/1hkLwmJO177FqhV6jLcNKiAdYF7kc2IL-/view?usp=drivesdk",
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1793844310095_u4hhzr",
+"type": "musicas",
+"title": "IT’S OVER",
+"artist": "Samantha Cooper",
+"coverUrl": "https://drive.google.com/file/d/1hkLwmJO177FqhV6jLcNKiAdYF7kc2IL-/view?usp=drivesdk",
+"audioUrl": "https://drive.google.com/file/d/1Ud4oSZBaBcpkA6U_5t4_IP9NgGX9NN4e/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1Ud4oSZBaBcpkA6U_5t4_IP9NgGX9NN4e/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "musica_1793844310095_u4hhzr",
+"album": "Samantha Cooper - WELL, IT’S OVER",
+"releaseDate": "04/11/2026"
+},
+"clipe": {
+"id": "videos_video_1795106067390_fd5srg",
+"type": "videos",
+"title": "IT’S OVER (Official Music Video)",
+"artist": "Samantha Cooper",
+"videoUrl": "https://drive.google.com/file/d/1j813Q4cB8Anph1JRUOF5YxME363vgTEr/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "video_1795106067390_fd5srg",
+"releaseDate": "19/11/2026",
+"releaseDateIso": "2026-11-19",
+"releaseMonth": "11/2026",
+"metacriticAvg": "67",
+"category": "Music Video",
+"codigoUnico": "EMP999"
+}
+},
+{
+"chave": "EMP945",
+"pos": 6,
+"valor": "11.560.755",
+"titulo": "nostalgic traveller",
+"artista": "TED",
+"capa_url": "https://drive.google.com/file/d/11biVlmIDccAAi66B_-o-pzofqAsybtt5/view?usp=drivesdk",
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1794967849118_0uv0bl",
+"type": "musicas",
+"title": "nostalgic traveller",
+"artist": "TED",
+"coverUrl": "https://drive.google.com/file/d/11biVlmIDccAAi66B_-o-pzofqAsybtt5/view?usp=drivesdk",
+"audioUrl": "https://www.youtube.com/watch?v=542_EpsMlwc",
+"videoUrl": "https://www.youtube.com/watch?v=542_EpsMlwc",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1794967849118_0uv0bl",
+"releaseDate": "17/10/2026"
+},
+"clipe": {
+"id": "videos_video_1793059942374_7e5gjy",
+"type": "videos",
+"title": "nostalgic traveller",
+"artist": "TED",
+"coverUrl": "https://drive.google.com/file/d/1-woiLRGsFR-LksPZQh2XellCMWzfZHOC/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1uo_TGDWWtX6ni_-ir2dv-W8d4D9m1xbE/view?usp=sharing",
+"videoSource": "drive",
+"telegramTopicId": "video_1793059942374_7e5gjy",
+"releaseDate": "26/10/2026",
+"releaseDateIso": "2026-10-26",
+"releaseMonth": "10/2026",
+"metacriticAvg": "35",
+"category": "Music Video",
+"codigoUnico": "EMP945"
+}
+},
+{
+"chave": "EMP998",
+"pos": 7,
+"valor": "11.120.032",
+"titulo": "BAD ADVICE",
+"artista": "Dagny",
+"capa_url": "https://drive.google.com/file/d/1Jig0Z21BNsCmddXXCai4bPX__tWcevFz/view?usp=drivesdk",
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1793557233379_6zoehg",
+"type": "musicas",
+"title": "BAD ADVICE",
+"artist": "Dagny",
+"coverUrl": "https://drive.google.com/file/d/1Jig0Z21BNsCmddXXCai4bPX__tWcevFz/view?usp=drivesdk",
+"audioUrl": "https://www.youtube.com/watch?v=aSWBaZi7UYc&list=RDaSWBaZi7UYc&start_radio=1",
+"videoUrl": "https://www.youtube.com/watch?v=aSWBaZi7UYc&list=RDaSWBaZi7UYc&start_radio=1",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1793557233379_6zoehg",
+"releaseDate": "01/11/2026"
+},
+"clipe": {
+"id": "videos_video_1793557481970_n1qiux",
+"type": "videos",
+"title": "BAD ADVICE",
+"artist": "Dagny",
+"coverUrl": "https://drive.google.com/file/d/1Uf4BmfP4KtfDwyCez6SEDNYRlQGLITXf/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1USSOyaPg-6DmTel8l-xt5XnWlAHwyh5Y/view?usp=sharing",
+"videoSource": "drive",
+"telegramTopicId": "video_1793557481970_n1qiux",
+"releaseDate": "01/11/2026",
+"releaseDateIso": "2026-11-01",
+"releaseMonth": "11/2026",
+"metacriticAvg": "84",
+"category": "Music Video",
+"codigoUnico": "EMP998"
+}
+},
+{
+"chave": "EMP1026",
+"pos": 8,
+"valor": "9.749.204",
+"titulo": "Ducati",
+"artista": "Hyun",
+"capa_url": "https://drive.google.com/file/d/14siIpltpfE6mUC_8efWEA0TDKaKQ3cDC/view?usp=drivesdk",
+"tocavel": true,
+"musica": {
+"id": "musicas_musica_1794952961337_fmdr8v",
+"type": "musicas",
+"title": "Ducati",
+"artist": "Hyun",
+"coverUrl": "https://drive.google.com/file/d/14siIpltpfE6mUC_8efWEA0TDKaKQ3cDC/view?usp=drivesdk",
+"audioUrl": "https://youtu.be/yd9GBc-P1jc?is=KjFsrHK3ysnC3N3O",
+"videoUrl": "https://youtu.be/yd9GBc-P1jc?is=KjFsrHK3ysnC3N3O",
+"videoSource": "youtube",
+"telegramTopicId": "musica_1794952961337_fmdr8v",
+"releaseDate": "17/11/2026"
+},
+"clipe": {
+"id": "videos_video_1794953321259_296fvd",
+"type": "videos",
+"title": "Ducati",
+"artist": "Hyun",
+"coverUrl": "https://drive.google.com/file/d/1E4hvlx55YvR5j3_pvqV8LBnrGqZfaF-T/view?usp=drivesdk",
+"videoUrl": "https://drive.google.com/file/d/1AaHStplrEbE_a8h8r-YM-Ik2UVrAtFja/view?usp=drivesdk",
+"videoSource": "drive",
+"telegramTopicId": "video_1794953321259_296fvd",
+"releaseDate": "17/11/2026",
+"releaseDateIso": "2026-11-17",
+"releaseMonth": "11/2026",
+"metacriticAvg": "35",
+"category": "Music Video",
+"codigoUnico": "EMP1026"
+}
+}
+]
+}
+}
+}
