@@ -40,7 +40,7 @@ test("ajustarRelogio guarda a diferença com o servidor", () => {
 
 // 20:00 e 22:00 de Brasília = 23:00 e 01:00 UTC.
 const BRT = (h: number, m = 0) => Date.UTC(2026, 10, 28, h + 3, m, 0);
-const prog = (titulo: string, horario: string, duracao_min?: number, extra: Partial<ProgramaTv> = {}): ProgramaTv => ({
+const prog = (titulo: string, horario: string, duracao_min: number | undefined = 120, extra: Partial<ProgramaTv> = {}): ProgramaTv => ({
   titulo,
   data: "28/11/2026",
   horario,
@@ -70,4 +70,18 @@ test("programaAoVivo: dois no ar → o de início mais recente", () => {
 test("programaAoVivo: ignora finalizado e data inválida", () => {
   expect(programaAoVivo([prog("X", "20:00", 120, { finalizado: true })], BRT(21))).toBeNull();
   expect(programaAoVivo([prog("Y", "20:00", 120, { data: "lixo" })], BRT(21))).toBeNull();
+});
+
+test("programaAoVivo: ao_vivo true sem duração → no ar", () => {
+  const p = prog("Live", "20:00", undefined, { ao_vivo: true });
+  expect(programaAoVivo([p], BRT(21))).toBe(p);
+});
+
+test("programaAoVivo: ao_vivo false dentro da janela → null; sem sinal e sem duração → null", () => {
+  expect(programaAoVivo([prog("X", "20:00", 120, { ao_vivo: false })], BRT(21))).toBeNull();
+  expect(programaAoVivo([{ titulo: "Y", data: "28/11/2026", horario: "20:00" }], BRT(21))).toBeNull();
+});
+
+test("programaAoVivo: finalizado nunca fica no ar, mesmo com ao_vivo", () => {
+  expect(programaAoVivo([prog("Z", "20:00", 120, { ao_vivo: true, finalizado: true })], BRT(21))).toBeNull();
 });

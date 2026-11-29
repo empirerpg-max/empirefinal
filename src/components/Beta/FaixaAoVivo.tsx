@@ -10,7 +10,14 @@ export function FaixaAoVivo({ programas }: { programas: ProgramaTv[] }) {
     const id = setInterval(() => {
       if (document.visibilityState === "visible") setAgora(agoraCorrigido());
     }, 30000);
-    return () => clearInterval(id);
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") setAgora(agoraCorrigido());
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
   }, []);
   const no_ar = programaAoVivo(programas, agora);
   if (!no_ar) return null;
