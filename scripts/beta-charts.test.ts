@@ -1,0 +1,87 @@
+import { test, expect } from "bun:test";
+import {
+  camposDaLinha,
+  tituloDoChart,
+  semanaAnterior,
+  posicaoAnterior,
+  etiquetaMomento,
+  filaTocavel,
+  embaralhar,
+  type LinhaChart,
+} from "../src/lib/beta/charts";
+
+const linha = (o: Partial<LinhaChart> = {}): LinhaChart => ({
+  pos: 3,
+  posTexto: "3",
+  titulo: "A",
+  artista: "B",
+  valor: "10",
+  valTotal: "",
+  st: "=",
+  ...o,
+});
+
+test("camposDaLinha mapeia os campos como o ChartsGlobalView", () => {
+  const l = camposDaLinha({ posicao: "3", musica: "A", artista: "B", semana: "10", st: "↑" }, "spotify");
+  expect(l).toMatchObject({ pos: 3, titulo: "A", artista: "B", valor: "10", st: "↑" });
+});
+
+test("camposDaLinha: posição inválida e título ausente", () => {
+  const l = camposDaLinha({ pos: "x" }, "spotify");
+  expect(l.pos).toBe(0);
+  expect(l.titulo).toBe("—");
+  expect(l.st).toBe("=");
+  expect(l.valor).toBe("0");
+});
+
+test("camposDaLinha: hot100 não tem valTotal; outros têm", () => {
+  expect(camposDaLinha({ posicao: "1", total: "99" }, "hot100").valTotal).toBe("");
+  expect(camposDaLinha({ posicao: "1", total: "99" }, "spotify").valTotal).toBe("99");
+});
+
+test("camposDaLinha: st desconhecido vira '=' e capa vem de capa/c", () => {
+  expect(camposDaLinha({ status: "??" }, "x").st).toBe("=");
+  expect(camposDaLinha({ status: "NEW" }, "x").st).toBe("NEW");
+  expect(camposDaLinha({ c: "u.jpg" }, "x").capa).toBe("u.jpg");
+});
+
+test("tituloDoChart", () => {
+  expect(tituloDoChart(linha())).toBe("B - A");
+  expect(tituloDoChart(linha({ artista: "" }))).toBe("A");
+});
+
+test("semanaAnterior", () => {
+  expect(semanaAnterior(["22/11", "15/11"], "22/11")).toBe("15/11");
+  expect(semanaAnterior(["22/11", "15/11"], "15/11")).toBeNull();
+  expect(semanaAnterior(["22/11"], "01/01")).toBeNull();
+});
+
+test("etiquetaMomento", () => {
+  expect(etiquetaMomento(linha({ pos: 1, st: "NEW" }), null)).toEqual({ tipo: "n1", texto: "Nº 1" });
+  expect(etiquetaMomento(linha({ st: "NEW" }), null)).toEqual({ tipo: "estreia", texto: "Estreia" });
+  expect(etiquetaMomento(linha({ pos: 3, st: "↑" }), 7)).toEqual({ tipo: "subiu", texto: "Subiu 4" });
+  expect(etiquetaMomento(linha({ st: "↑" }), null)).toEqual({ tipo: "subiu", texto: "Subiu" });
+  expect(etiquetaMomento(linha({ pos: 3, st: "↑" }), 2)).toEqual({ tipo: "subiu", texto: "Subiu" });
+  expect(etiquetaMomento(linha({ st: "=" }), 3)).toEqual({ tipo: "mantem", texto: "Mantém a posição" });
+  expect(etiquetaMomento(linha({ pos: 5, st: "↓" }), 2)).toEqual({ tipo: "caiu", texto: "Caiu 3" });
+  expect(etiquetaMomento(linha({ pos: 5, st: "↓" }), null)).toEqual({ tipo: "caiu", texto: "Caiu" });
+});
+
+test("posicaoAnterior ignora acento/caixa e usa a menor posição", () => {
+  const ant = [
+    linha({ pos: 9, titulo: "Halo", artista: "Beyoncé" }),
+    linha({ pos: 4, titulo: " halo ", artista: "beyonce" }),
+    linha({ pos: 1, titulo: "Outra", artista: "X" }),
+  ];
+  expect(posicaoAnterior(linha({ titulo: "HALO", artista: "Beyonce" }), ant)).toBe(4);
+  expect(posicaoAnterior(linha({ titulo: "Nada", artista: "Ninguém" }), ant)).toBeNull();
+});
+
+test("filaTocavel e embaralhar", () => {
+  expect(filaTocavel(["a", null, "b"])).toEqual(["a", "b"]);
+  const entrada = [1, 2, 3, 4];
+  const saida = embaralhar(entrada, () => 0);
+  expect(saida).toEqual([2, 3, 4, 1]);
+  expect(entrada).toEqual([1, 2, 3, 4]);
+  expect([...saida].sort()).toEqual([1, 2, 3, 4]);
+});
