@@ -115,6 +115,7 @@ Regra para as fases 3, 4 e 1d: o plano de cada uma começa pelo levantamento lad
 
 **Files:** ler `docs/empire-tv-sala-manual.md` primeiro. Aba Empire TV do Início no Beta com componente novo `src/components/Beta/EmpireTvInicio.tsx`; `src/routes/tv.tsx` só ganha o ramo Beta (a sala em si é a fase 1d e **não** muda aqui).
 
+- **Sininho "Lembrar" (spec 6.16, função nova):** tabela D1 `lembrete (jogador, tipo_evento, id_evento, avisar_em, enviado)`, rotas de criar/apagar, envio pelo agendamento de 10 min que já existe (sino do app + push existente), folha "Me avise antes de começar". Usado na Grade de hoje e em Próximos eventos do Para você.
 - Rolagem única: cartão grande do programa (338×200, raio 24, degradê, selo "AO VIVO · EMPIRE TV", "Entrar na sala" roxo, "Grade de hoje"), Grade de hoje (com "Em breve"), No ar agora (canais ao vivo do trilho), Arquivo ("Já passou"). Mesmos dados e mesmo orçamento de leituras do manual (nenhum fetch novo por pessoa a cada poucos segundos).
 
 - [ ] **Step 1–3:** implementar, `comparar.mjs inicio-empire-tv`, commit `feat(beta): Empire TV do Início no visual do protótipo`.
