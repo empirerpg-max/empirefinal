@@ -12,6 +12,7 @@ import logoIcon from "@/assets/logo-icon.png";
 /**
  * Topo do Beta: [logo][EMPIRE HUB][selo] · [lupa][＋][sino][foto].
  * No computador: logo/nome e ＋ saem (estão na barra lateral) e a busca vira um campo.
+ * No tablet o ＋ também sai (o trilho tem o Criar).
  * Altura = --casca-topo do Beta. O próprio topo é o contêiner (`@container/topo`).
  */
 export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar: () => void }) {
@@ -54,7 +55,7 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
       ) : null}
       <div className={`flex shrink-0 items-center gap-2 ${computador ? "" : "ml-auto"}`}>
         {!computador && <BuscaRapida variante="contorno" />}
-        {!computador && (
+        {tamanho === "celular" && (
           <button
             type="button"
             aria-label="Criar"

@@ -772,10 +772,19 @@ function formatCount(n: number | undefined): string {
   return String(v);
 }
 
+const ABAS_SOCIAL = ["Feed", "Midia", "Industry", "News", "Settings"] as const;
+type AbaSocial = (typeof ABAS_SOCIAL)[number];
+
 export const Route = createFileRoute("/social")({
-  validateSearch: (s: Record<string, unknown>): { postId?: string; artist?: string } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { postId?: string; artist?: string; novo?: 1; aba?: AbaSocial } => ({
     postId: s.postId ? String(s.postId) : undefined,
     artist: s.artist ? String(s.artist) : undefined,
+    // Atalhos do "Criar" da casca: novo=1 abre o composer; aba escolhe a aba inicial.
+    // Número (não "1"): o router grava string numérica como "%221%22" na URL.
+    novo: s.novo === "1" || s.novo === 1 ? 1 : undefined,
+    aba: (ABAS_SOCIAL as readonly unknown[]).includes(s.aba) ? (s.aba as AbaSocial) : undefined,
   }),
   component: SocialPage,
 });
@@ -850,7 +859,9 @@ type News = {
 };
 
 function SocialPage() {
-  const { postId, artist: artistParam } = Route.useSearch();
+  const { postId, artist: artistParam, novo, aba } = Route.useSearch();
+  // postId/artist (links antigos) têm prioridade sobre os atalhos do "Criar".
+  const atalhoValido = !postId && !artistParam;
   const socialTabsScroll = useDragScroll<HTMLDivElement>();
   const interagirComoScroll = useDragScroll<HTMLDivElement>();
   const storiesScroll = useDragScroll<HTMLDivElement>();
@@ -870,7 +881,11 @@ function SocialPage() {
   const [composerInitialBlackoutAutor, setComposerInitialBlackoutAutor] = useState<string | undefined>(undefined);
   const [myArtists, setMyArtists] = useState<any[]>([]);
   const [selectedArtist, setSelectedArtist] = useState("");
-  const [viewMode, setViewMode] = useState<"Feed" | "Settings" | "News" | "Industry" | "Midia">("Feed");
+  const [viewMode, setViewMode] = useState<"Feed" | "Settings" | "News" | "Industry" | "Midia">(
+    (atalhoValido && aba) || "Feed",
+  );
+  // loadContext terminou (sabemos se o jogador tem perfil para postar).
+  const [contextoCarregado, setContextoCarregado] = useState(false);
   const [profiles, setProfiles] = useState<SocialProfile[]>([]);
   const [allArtists, setAllArtists] = useState<any[]>([]);
   const [selectedIndustryArtist, setSelectedIndustryArtist] = useState<any | null>(null);
@@ -1037,6 +1052,38 @@ function SocialPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artistParam, allArtists]);
 
+  // "?aba=" mudando com a página já aberta (ex.: "Criar › Notícia" estando
+  // no Social): o valor inicial vem do useState; aqui só as trocas depois.
+  const abaAnterior = useRef(aba);
+  useEffect(() => {
+    if (abaAnterior.current === aba) return;
+    abaAnterior.current = aba;
+    if (atalhoValido) setViewMode(aba || "Feed");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aba]);
+
+  // "?novo=1" ("Criar › Post Social"): mesmo que o botão ＋ do Social, mas só
+  // com perfil para postar (artista próprio ou perfil compartilhado).
+  // Uma vez por chegada; sair do novo=1 (voltar na mesma rota) fecha o composer.
+  const novoAtendido = useRef(false);
+  useEffect(() => {
+    if (novo !== 1 || !atalhoValido) {
+      if (novoAtendido.current) setIsModalOpen(false);
+      novoAtendido.current = false;
+      return;
+    }
+    if (novoAtendido.current || !contextoCarregado) return;
+    novoAtendido.current = true;
+    if (interagirComoOpcoes.length > 0) {
+      haptic.medium();
+      setIsModalOpen(true);
+    } else {
+      toast("Crie ou vincule um perfil no Social para postar.");
+      setViewMode("Feed");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [novo, atalhoValido, contextoCarregado, interagirComoOpcoes.length]);
+
   // Fallback de seleção inicial pra quem não tem artista próprio nenhum,
   // mas tem ao menos um perfil público ("Todos") disponível — sem isso, um
   // jogador sem artista ficava sem ninguém selecionado mesmo podendo postar
@@ -1049,20 +1096,24 @@ function SocialPage() {
   }, [perfisPublicos, myArtists, activeArtist]);
 
   async function loadContext() {
-    const tgId = user?.id || "";
-    const arts = await api.meusArtistas(tgId);
-    setMyArtists(arts);
+    try {
+      const tgId = user?.id || "";
+      const arts = await api.meusArtistas(tgId);
+      setMyArtists(arts);
 
-    const allArts = await api.listarTodos();
-    setAllArtists(allArts);
+      const allArts = await api.listarTodos();
+      setAllArtists(allArts);
 
-    if (arts.length > 0 && !activeArtist) {
-      setActiveArtist(arts[0]);
-      setSelectedArtist(arts[0].nome);
+      if (arts.length > 0 && !activeArtist) {
+        setActiveArtist(arts[0]);
+        setSelectedArtist(arts[0].nome);
+      }
+
+      const profs = await (api as any).listarPerfisSocial();
+      setProfiles(profs);
+    } finally {
+      setContextoCarregado(true);
     }
-
-    const profs = await (api as any).listarPerfisSocial();
-    setProfiles(profs);
   }
 
   async function loadPosts() {

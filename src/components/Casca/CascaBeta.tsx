@@ -4,6 +4,7 @@ import { TopoBeta } from "./TopoBeta";
 import { FaixaVendoComo } from "./FaixaVendoComo";
 import { NavBeta } from "./NavBeta";
 import { PuxarParaAtualizar } from "./PuxarParaAtualizar";
+import { FolhaCriar } from "./FolhaCriar";
 
 /**
  * Casca do Beta: topo, faixa "Vendo como", navegação por tamanho (barra de
@@ -11,9 +12,8 @@ import { PuxarParaAtualizar } from "./PuxarParaAtualizar";
  * #app-scroll é da raiz (irmão desta casca), não daqui.
  */
 export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
-  // Folha Criar (Task 6 monta a <FolhaCriar> lendo este estado).
+  // Folha Criar (topo no celular, trilho no tablet, barra lateral no computador).
   const [criarAberto, setCriarAberto] = useState(false);
-  void criarAberto;
   const abrirCriar = () => setCriarAberto(true);
   // O #app-scroll vem depois da casca na raiz: só existe depois de montar.
   const appScroll = useRef<HTMLElement | null>(null);
@@ -29,7 +29,12 @@ export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
       <FaixaVendoComo />
       <NavBeta tamanho={tamanho} aoCriar={abrirCriar} />
       {comScroll && tamanho === "celular" && <PuxarParaAtualizar alvo={appScroll} />}
-      {/* FolhaCriar: Task 6 */}
+      <FolhaCriar
+        aberto={criarAberto}
+        aoFechar={() => setCriarAberto(false)}
+        // "Novo artista": o mesmo modal de vincular artista da raiz (__root.tsx).
+        aoVincularArtista={() => (window as any).setShowLinkModal?.(true)}
+      />
     </>
   );
 }

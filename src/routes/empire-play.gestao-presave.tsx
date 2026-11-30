@@ -11,5 +11,14 @@ export const Route = createFileRoute("/empire-play/gestao-presave")({
       },
     ],
   }),
-  component: GestaoPreSave,
+  // Atalho do "Criar" da casca: aba=minhas leva à lista de campanhas.
+  validateSearch: (s: Record<string, unknown>): { aba?: "minhas" } => ({
+    aba: s.aba === "minhas" ? "minhas" : undefined,
+  }),
+  component: GestaoPreSavePage,
 });
+
+function GestaoPreSavePage() {
+  const { aba } = Route.useSearch();
+  return <GestaoPreSave aba={aba} />;
+}

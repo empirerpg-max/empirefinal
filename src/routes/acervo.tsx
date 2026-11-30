@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Archive,
@@ -68,6 +68,10 @@ function encodeTextoPagina(t: TextoPagina): string {
 }
 
 export const Route = createFileRoute("/acervo")({
+  // Atalho do "Criar" da casca: aba inicial (Revistas é a de hoje).
+  validateSearch: (s: Record<string, unknown>): { aba?: "revistas" | "entrevistas" } => ({
+    aba: s.aba === "revistas" || s.aba === "entrevistas" ? s.aba : undefined,
+  }),
   component: AcervoPage,
 });
 
@@ -147,7 +151,17 @@ function AcervoPage() {
   // jogador não tinha nenhum artista vinculado mesmo tendo (mesmo padrão já
   // usado em /perfil).
   const tgId = (typeof window !== "undefined" ? localStorage.getItem("empire_tg_id") : null) || user?.id || "";
-  const [tab, setTab] = useState<"revistas" | "entrevistas" | "forbes" | "metacritic" | "pitchfork">("revistas");
+  const { aba } = Route.useSearch();
+  const [tab, setTab] = useState<"revistas" | "entrevistas" | "forbes" | "metacritic" | "pitchfork">(
+    aba || "revistas",
+  );
+  // "?aba=" mudando com a página aberta (Criar estando no Acervo): só as trocas.
+  const abaAnterior = useRef(aba);
+  useEffect(() => {
+    if (abaAnterior.current === aba) return;
+    abaAnterior.current = aba;
+    setTab(aba || "revistas");
+  }, [aba]);
   const [revistas, setRevistas] = useState<Revista[]>([]);
   const [entrevistas, setEntrevistas] = useState<Entrevista[]>([]);
   const [forbes, setForbes] = useState<Artist[] | null>(null);

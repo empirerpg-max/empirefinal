@@ -45,6 +45,7 @@ import {
 } from "./ExtraMaterial";
 import { FocoSelect } from "./FocoSelect";
 import { salvarFoco, rotuloFoco } from "@/lib/focoMusica";
+import type { AcaoGestao } from "@/lib/casca/criar";
 
 export type TabType = "musica" | "video" | "album" | "banners" | "empiretv";
 
@@ -455,10 +456,13 @@ export function stripArtistPrefix(nome: string, artista: string): string {
   return trimmedNome;
 }
 
-export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }> = ({
-  initialTab,
-  initialArtista,
-}) => {
+export const Gestao: React.FC<{
+  initialTab?: TabType;
+  initialArtista?: string;
+  // Atalho do "Criar" da casca (?acao=): aplicado só ao montar (a rota
+  // remonta a Gestão quando tab/acao mudam). Sem acao: comportamento de hoje.
+  initialAcao?: AcaoGestao;
+}> = ({ initialTab, initialArtista, initialAcao }) => {
   const { user: telegramUser } = useTelegramUser();
   // Fora do Telegram (login normal por usuário/senha), telegramUser.id vem
   // "guest" — o id de verdade do jogador logado é o do getStoredLogin(). E o
@@ -473,15 +477,27 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
   const isAdminUser = isAdminLogin(storedLogin, loginTgId);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<TabType>(initialTab || "musica");
+  // Aba/tela que o atalho pede: banners/Empire TV (as telas já checam
+  // admin) e as duas variações do álbum (substituir/retroativo).
+  const abaDaAcao: TabType | undefined =
+    initialAcao === "banners" || initialAcao === "empiretv"
+      ? initialAcao
+      : initialAcao === "substituir" || initialAcao === "retroativo"
+        ? "album"
+        : undefined;
+  const [activeTab, setActiveTab] = useState<TabType>(abaDaAcao || initialTab || "musica");
   // Painel de início com ações rápidas, no lugar das 3 abas gigantes sempre
   // abertas — só pula direto pro formulário quando chega por um link
   // profundo já com o tipo definido (ex.: botão "Álbum" no perfil do
   // artista), pra não quebrar esse fluxo existente.
-  const [showLanding, setShowLanding] = useState<boolean>(!initialTab);
-  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
-  const [lancarFaixaAlbumOpen, setLancarFaixaAlbumOpen] = useState<boolean>(false);
-  const [performanceAwardOpen, setPerformanceAwardOpen] = useState<boolean>(false);
+  const [showLanding, setShowLanding] = useState<boolean>(!initialTab && !abaDaAcao);
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(initialAcao === "editar");
+  const [lancarFaixaAlbumOpen, setLancarFaixaAlbumOpen] = useState<boolean>(
+    initialAcao === "faixa-album",
+  );
+  const [performanceAwardOpen, setPerformanceAwardOpen] = useState<boolean>(
+    initialAcao === "performance",
+  );
   const [temPerformancePendente, setTemPerformancePendente] = useState<boolean>(false);
 
   useEffect(() => {
@@ -659,7 +675,10 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
   const [dataProgramaEmpireTv, setDataProgramaEmpireTv] = useState<string>("");
 
   // Form Álbum
-  const [albumObjetivo, setAlbumObjetivo] = useState<"a" | "b">("a");
+  // "b" = Substituir nos Charts (atalho ?acao=substituir).
+  const [albumObjetivo, setAlbumObjetivo] = useState<"a" | "b">(
+    initialAcao === "substituir" ? "b" : "a",
+  );
   const [tituloAlbum, setTituloAlbum] = useState<string>("");
   const [tipoAlbum, setTipoAlbum] = useState<string>("Álbum");
   const [encartesFiles, setEncartesFiles] = useState<File[]>([]);
@@ -671,7 +690,7 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
   // lançamento escolhida pelo jogador em vez de hoje — o backend calcula
   // quantas semanas o álbum já "correu" a partir dela. Toda faixa entra
   // pendente (o jogador decide depois se quer relançar cada uma).
-  const [albumRetroativo, setAlbumRetroativo] = useState<boolean>(false);
+  const [albumRetroativo, setAlbumRetroativo] = useState<boolean>(initialAcao === "retroativo");
   const [dataLancamentoRetroativo, setDataLancamentoRetroativo] = useState<string>("");
 
   // "Material Antigo" — entrada única (botão na landing) pras 3 abas
