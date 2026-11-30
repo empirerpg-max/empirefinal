@@ -5,9 +5,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type AcaoGestao = "editar" | "faixa-album" | "performance" | "banners" | "empiretv" | "substituir" | "retroativo";
-
-const ACOES: readonly AcaoGestao[] = ["editar", "faixa-album", "performance", "banners", "empiretv", "substituir", "retroativo"];
+const ACOES = ["editar", "faixa-album", "performance", "banners", "empiretv", "substituir", "retroativo"] as const;
+export type AcaoGestao = (typeof ACOES)[number];
 
 export function lerAcaoGestao(v: unknown): AcaoGestao | undefined {
   return typeof v === "string" && (ACOES as readonly string[]).includes(v) ? (v as AcaoGestao) : undefined;

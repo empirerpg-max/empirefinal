@@ -31,14 +31,12 @@ function casaPrefixo(pathname: string, prefixo: string): boolean {
   return pathname === prefixo || pathname.startsWith(prefixo + "/");
 }
 
-// /empire-play/gestao e /empire-play/gestao-presave são telas de criação (fora das abas).
-function ehGestao(pathname: string): boolean {
-  return casaPrefixo(pathname, "/empire-play/gestao") || casaPrefixo(pathname, "/empire-play/gestao-presave");
-}
+// Telas dentro de /empire-play que não pertencem a nenhuma aba (criação e página pública de pre-save).
+const SEM_ABA: readonly string[] = ["/empire-play/gestao", "/empire-play/gestao-presave", "/empire-play/presave"];
 
 export function abaDaRota(pathname: string): AbaId | null {
   if (pathname === "/") return "inicio";
-  if (ehGestao(pathname)) return null;
+  if (SEM_ABA.some((p) => casaPrefixo(pathname, p))) return null;
   for (const [prefixo, aba] of PREFIXOS) if (casaPrefixo(pathname, prefixo)) return aba;
   return null;
 }

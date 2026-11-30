@@ -15,7 +15,8 @@ describe("casca: abas", () => {
     expect(abaDaRota("/social")).toBe("social");
     expect(abaDaRota("/acervo")).toBe("social");
     for (const r of ["/perfil", "/empire-play/gestao", "/empire-play/gestao-presave", "/ponto", "/market/leilao",
-                     "/premiacoes/votacao", "/beta-admin", "/tutorial", "/acoes/tour"])
+                     "/premiacoes/votacao", "/beta-admin", "/tutorial", "/acoes/tour",
+                     "/empire-play/presave/abc", "/festivais/inscricao", "/acesso-rapido", "/premiacoes"])
       expect(abaDaRota(r)).toBeNull();
   });
   test("prefixo respeita limite de segmento", () => {
