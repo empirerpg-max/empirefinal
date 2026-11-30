@@ -66,6 +66,7 @@
 | `src/components/Casca/FotoJogador.tsx` | foto com cascata sized→raw→falhou (extraída do `BottomNav`) |
 | `src/components/MeuImperio/*` | blocos do `/perfil` extraídos e a ordem nova do Beta |
 | `src/hooks/useTamanhoCasca.ts` | `ResizeObserver` → `tamanhoCasca` |
+| `src/lib/movimento.ts` + `src/components/Movimento/*` | tokens e peças de movimento (spec 6.23) |
 
 ---
 
@@ -406,6 +407,34 @@ O `div` em volta do `<Outlet />` existe nas duas versões (só a classe muda), e
   9. **App:** Notificações (abre o painel do sino / "O que receber no celular") · Como usar (`/tutorial`) · Canais oficiais (`/acesso-rapido`) · Guia de Sobrevivência (`/tutorial`) · Todos os Artistas do Empire · Sair · build.
 - [ ] **Step 3: Verify** `bunx tsc --noEmit -p .`; roteiro: anterior com o `/perfil` igual ao de hoje (captura antes/depois em 390 px, diferença só em pixels de fonte = nenhuma); Beta com os 9 grupos na ordem e cada linha abrindo a tela certa.
 - [ ] **Step 4: Commit** `feat(casca): Meu Império no Beta com os blocos do Perfil reorganizados`
+
+---
+
+### Task 8b: Movimento do Beta (spec 6.23, pedido do usuário)
+
+**Files:**
+- Create: `src/lib/movimento.ts` (tokens puros: durações, curvas, molas, variantes), `src/hooks/useMovimento.ts` (aplica "reduzir movimento"), `src/components/Movimento/NumeroAnimado.tsx`, `src/components/Movimento/TextoTroca.tsx`
+- Modify: `src/components/Beta/Folha.tsx` (só com prop opt-in `movimento="beta"`; o padrão das folhas da versão anterior não muda), `src/components/ActionSheet.tsx` (idem), `src/components/Casca/FolhaCriar.tsx`, `src/components/Casca/NavBeta.tsx`, `src/components/Casca/TopoBeta.tsx`, `src/components/Casca/FileiraSecao.tsx`, `src/components/Casca/FaixaVendoComo.tsx`, `src/components/MeuImperio/Grupo.tsx`, `src/routes/__root.tsx` (troca de tela no Beta)
+- Test: `scripts/casca-movimento.test.ts`
+
+**Interfaces:**
+- Produces (`movimento.ts`): `DURACAO = { micro: 0.12, rapido: 0.18, folha: 0.26, tela: 0.3, fundo: 0.6 }` (segundos); `CURVA_SAIDA = [0.22, 1, 0.36, 1]`; `MOLA = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 }` (sem quique); `entradaDesfoque(reduzir: boolean)` / `saidaDesfoque(reduzir)` → variantes motion (`{ opacity, filter: "blur(8px)", scale: 0.96 }` → `{ opacity: 1, filter: "blur(0px)", scale: 1 }`; saída 30% mais rápida; com `reduzir` só opacidade ≤ 0,15 s); `CASCATA = 0.03`, `CASCATA_MAX = 8`; `ESCALA_TOQUE = 0.97`.
+- Produces: `NumeroAnimado({ valor, className })` (troca com desfoque, 120 ms); `TextoTroca({ chave, children })` (cross-fade no lugar, largura animada sem pulo).
+
+- [ ] **Step 1: Testes** (`scripts/casca-movimento.test.ts`): valores dos tokens acima; `entradaDesfoque(true)` não tem `filter` nem `scale`; saída mais curta que a entrada; `CASCATA * CASCATA_MAX <= 0.25`.
+- [ ] **Step 2: Rodar → FAIL; implementar `movimento.ts` → PASS.**
+- [ ] **Step 3: Aplicar (só no Beta):**
+  - Folhas (`Folha` com `movimento="beta"`, `FolhaCriar`, `ActionSheet` aberto pela casca): entrada com desfoque+escala+mola, `transform-origin` no gatilho quando houver (o ＋ do topo/trilho/barra lateral); fechar ~30% mais rápido; arrastar para fechar segue o dedo.
+  - Subfolhas do Criar e "Mais opções": troca de conteúdo com cross-fade desfocado; a altura anima sem pulo; itens em cascata (30 ms, máx. 8).
+  - Barra de 5 abas / trilho / barra lateral: indicador da aba ativa desliza entre as abas (`layoutId`), ícone com toque 0,97; troca de tela no `#app-scroll` com entrada desfocada curta (≤ 0,3 s) — **sem** remontar o `<Outlet />` (anima um wrapper por `pathname`, não a árvore).
+  - Topo: botões redondos com toque 0,97 e mola; selo e foto idem.
+  - Fileiras (Início/Social): pílula ativa desliza (`layoutId`).
+  - Faixa "Vendo como" e painéis: entrada desfocada.
+  - Meu Império: grupos entram em cascata na abertura.
+  - Toda troca de número na casca usa `NumeroAnimado` (ex.: contador do sino).
+- [ ] **Step 4: Reduzir movimento:** com `prefers-reduced-motion: reduce`, só opacidade ≤ 150 ms (conferir no Playwright com `reducedMotion: "reduce"`).
+- [ ] **Step 5: Verificar:** testes, `tsc`, build; Playwright em 390 e 1300 px gravando vídeo (`recordVideo`) de: abrir/fechar Criar, trocar de aba, abrir ⋯, abrir Meu Império; extrair quadros com ffmpeg e conferir que a entrada leva 0,18–0,3 s, sem quique, sem erro de console; versão anterior sem nenhuma animação nova. Medir que a troca de aba não remonta a tela (texto digitado num campo continua).
+- [ ] **Step 6: Commit** `feat(casca): movimento do Beta (desfoque, mola, troca no lugar)`
 
 ---
 
