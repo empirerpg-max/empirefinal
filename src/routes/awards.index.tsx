@@ -1,52 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import type { LucideIcon } from "lucide-react";
-import { ChevronLeft, Trophy, Loader2, ChevronRight, Star, Vote, Ticket, Award } from "lucide-react";
+import { ChevronLeft, Trophy, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useBeta } from "@/hooks/useBeta";
-import { PREMIACOES_ABERTAS, SEUS_PREMIOS } from "@/lib/beta/inicio";
+import { PremiacoesBeta } from "@/components/Beta/PremiacoesBeta";
 
 export const Route = createFileRoute("/awards/")({
   component: AwardsIndexPage,
 });
-
-const ICONES_ABERTAS: Record<string, LucideIcon> = {
-  "/premiacoes/indicar": Star,
-  "/premiacoes/votacao": Vote,
-  "/festivais/inscricao": Ticket,
-};
-
-function LinhaPremiacao({ to, rotulo, Icone }: { to: string; rotulo: string; Icone: LucideIcon }) {
-  return (
-    <Link
-      to={to}
-      className="flex min-h-11 min-w-0 items-center gap-3 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 active:scale-[0.99]"
-    >
-      <Icone aria-hidden className="size-4 shrink-0 text-primary" />
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{rotulo}</span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-    </Link>
-  );
-}
-
-function BlocosPremiacoesBeta() {
-  return (
-    <div className="mb-6 space-y-3">
-      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-        <h2 className="mb-2 px-1 text-xs font-black uppercase tracking-wider text-muted-foreground">Abertas agora</h2>
-        <div className="space-y-2">
-          {PREMIACOES_ABERTAS.map((a) => (
-            <LinhaPremiacao key={a.to} to={a.to} rotulo={a.rotulo} Icone={ICONES_ABERTAS[a.to] ?? Star} />
-          ))}
-        </div>
-      </section>
-      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-        <h2 className="mb-2 px-1 text-xs font-black uppercase tracking-wider text-muted-foreground">Seus prêmios</h2>
-        <LinhaPremiacao to={SEUS_PREMIOS.to} rotulo={SEUS_PREMIOS.rotulo} Icone={Award} />
-      </section>
-    </div>
-  );
-}
 
 function AwardsIndexPage() {
   const beta = useBeta().estado.versao === "beta";
@@ -56,6 +17,8 @@ function AwardsIndexPage() {
   useEffect(() => {
     api.listarAwards().then(setAwards).catch(() => setAwards([]));
   }, []);
+
+  if (beta) return <PremiacoesBeta awards={awards} />;
 
   return (
     <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
@@ -75,8 +38,6 @@ function AwardsIndexPage() {
           </p>
         </div>
       </header>
-
-      {beta && <BlocosPremiacoesBeta />}
 
       {awards === null ? (
         <div className="flex items-center justify-center p-20">

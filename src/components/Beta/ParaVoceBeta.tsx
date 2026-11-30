@@ -214,7 +214,7 @@ export function ParaVoceBeta({
 }
 
 /** Título de seção do protótipo (`.h2`): 18/800 e link roxo 13/700 à direita. */
-function TituloSecao({
+export function TituloSecao({
   id,
   titulo,
   link,

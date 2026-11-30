@@ -663,18 +663,18 @@ for (const w of [360, 1024]) {
     const aw = await p.evaluate(() => {
       const sc = document.getElementById('app-scroll');
       const h2 = (txt) => [...sc.querySelectorAll('h2')].find((e) => e.textContent.trim() === txt);
-      const ab = h2('Abertas agora'); const seus = h2('Seus prêmios');
-      const links = ab ? [...ab.parentElement.querySelectorAll('a')].map((a) => ({ txt: a.textContent.trim(), href: a.getAttribute('href'), h: Math.round(a.getBoundingClientRect().height) })) : [];
-      const seusLink = seus ? [...seus.parentElement.querySelectorAll('a')].map((a) => ({ txt: a.textContent.trim(), href: a.getAttribute('href') })) : [];
-      // Vitrine: primeiro elemento depois dos blocos (carregando ou grade).
-      const blocos = ab && ab.closest('section').parentElement;
-      const vitrine = blocos && blocos.nextElementSibling;
-      return { ab: ab && ab.getBoundingClientRect().top, seus: seus && seus.getBoundingClientRect().top, vit: vitrine && vitrine.getBoundingClientRect().top, links, seusLink };
+      const ab = h2('Abertas agora'); const seus = h2('Seus prêmios'); const vitr = h2('Awards');
+      // Cada grupo é o primeiro .p-group depois do título, na ordem do documento.
+      const grupoDepois = (t) => t && [...sc.querySelectorAll('.p-group')].find((g) => t.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const lista = (g) => (g ? [...g.querySelectorAll('a')].map((a) => ({ txt: a.querySelector('b').textContent.trim(), href: a.getAttribute('href'), h: Math.round(a.getBoundingClientRect().height) })) : []);
+      const links = lista(grupoDepois(ab));
+      const seusLink = lista(grupoDepois(seus));
+      return { ab: ab && ab.getBoundingClientRect().top, seus: seus && seus.getBoundingClientRect().top, vit: vitr && vitr.getBoundingClientRect().top, links, seusLink };
     });
     const esperado = [['Indicar', '/premiacoes/indicar'], ['Votação', '/premiacoes/votacao'], ['Inscrição em festival', '/festivais/inscricao']];
-    rec(`1c ${w}px /awards "Abertas agora" com os 3 links`, aw.links.length === 3 && esperado.every(([t, h], i) => aw.links[i].txt === t && aw.links[i].href === h) && aw.links.every((l) => l.h >= 40), aw.links);
-    rec(`1c ${w}px /awards "Seus prêmios" abaixo de Abertas e acima da vitrine`, aw.ab !== null && aw.seus > aw.ab && aw.vit !== null && aw.vit > aw.seus && aw.seusLink.length === 1 && aw.seusLink[0].href === '/premiacoes', aw);
-    rec(`1c ${w}px /awards rótulos inteiros`, (await cortados(p, '#app-scroll section')).length === 0, await cortados(p, '#app-scroll section'));
+    rec(`1c ${w}px /awards "Abertas agora" com os 3 links`, aw.links.length === 3 && esperado.every(([t, h], i) => aw.links[i].txt.startsWith(t) && aw.links[i].href === h) && aw.links.every((l) => l.h >= 40), aw.links);
+    rec(`1c ${w}px /awards "Seus prêmios" abaixo de Abertas e da vitrine (ordem do protótipo)`, aw.ab !== null && aw.vit > aw.ab && aw.seus > aw.vit && aw.seusLink.length === 1 && aw.seusLink[0].href === '/premiacoes', aw);
+    rec(`1c ${w}px /awards rótulos inteiros`, (await cortados(p, '#app-scroll .p-group')).length === 0, await cortados(p, '#app-scroll .p-group'));
     await foto1c(p, `awards-${w}.png`);
     await p.context().close();
   }
