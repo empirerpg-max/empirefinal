@@ -44,6 +44,19 @@ E duas condições inegociáveis:
 
 ---
 
+> **Diretriz do usuário (2026-11-30, vale para toda fase):** o protótipo
+> (`docs/superpowers/prototipos/2026-11-25-nova-navegacao.html`, link na
+> seção 11) **é o redesign**: a decisão de layout e de fluxo para reduzir a
+> repetição de passos e de cliques. Cada tela do Beta segue o protótipo com
+> o **máximo de fidelidade** (layout, hierarquia, componentes, textos,
+> fluxo), **sem perder nenhuma função** que o app já tem. Quando o protótipo
+> não desenha algo que existe no app, a função entra no lugar que o
+> protótipo daria a ela, no mesmo estilo. Onde uma regra aprovada aqui
+> (toque ≥ 44 px, contraste AA, CLAUDE.md) briga com o protótipo, o visual
+> continua o do protótipo e a regra é cumprida por baixo (ex.: área de toque
+> invisível maior). Toda tela entregue é conferida lado a lado com o
+> protótipo (capturas protótipo | app).
+
 ## 2. Regras do projeto (valem para toda fase)
 
 | # | Regra | Como conferir |
