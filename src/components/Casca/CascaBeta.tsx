@@ -1,10 +1,10 @@
 import type { TamanhoCasca } from "@/lib/casca/abas";
-import { CascaAnterior } from "./CascaAnterior";
+import { TopoBeta } from "./TopoBeta";
 
 /**
- * Casca do Beta. Por enquanto (fase 1b, task 2) é só um stub que mostra a
- * casca de hoje — as próximas tasks trocam pelo topo/abas/trilho novos.
+ * Casca do Beta. Por enquanto só o topo novo (fase 1b, task 4); a task 5 traz
+ * barra de baixo, barra lateral, faixas e o `aoCriar` de verdade.
  */
-export function CascaBeta(_props: { tamanho: TamanhoCasca }) {
-  return <CascaAnterior />;
+export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
+  return <TopoBeta tamanho={tamanho} aoCriar={() => {}} />;
 }

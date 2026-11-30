@@ -97,7 +97,8 @@ async function getPushSubscriptionAtual(): Promise<PushSubscription | null> {
 // direto pro conteúdo. Sem WebSocket disponível no Worker, faz polling leve
 // (60s) enquanto a tela estiver aberta. A engrenagem abre as configurações:
 // ativar notificação no celular (Web Push) e escolher quais tipos receber.
-export function NotificationBell() {
+/** variante "contorno": círculo de 40 px com contorno fino e alvo de 44 px (topo do Beta). */
+export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" | "contorno" } = {}) {
   const { user: telegramUser } = useTelegramUser();
   const myId = telegramUser?.id ? String(telegramUser.id) : "";
   const [open, setOpen] = useState(false);
@@ -436,7 +437,7 @@ export function NotificationBell() {
       <button
         onClick={handleToggle}
         aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : "Notificações"}
-        className="relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+        className={variante === "contorno" ? "relative size-11 shrink-0 grid place-items-center text-foreground active:scale-95 transition-transform before:content-[''] before:absolute before:inset-0.5 before:rounded-full before:border before:border-linha [&>svg]:relative" : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"}
       >
         <Bell className="size-[18px]" aria-hidden="true" />
         {unreadCount > 0 && (

@@ -19,7 +19,11 @@ const ROTULO: Record<GrupoBusca, string> = {
 const ICONE: Record<GrupoBusca, typeof Music> = { musicas: Music, videos: Clapperboard, albuns: Disc3, artistas: User };
 const TERMO_MINIMO = 2;
 
-export function BuscaRapida() {
+/**
+ * variante "icone" (padrão): lupa redonda. "contorno": lupa redonda de 40 px com alvo de 44 px
+ * (topo do Beta). "campo": botão com cara de campo de busca (computador).
+ */
+export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "contorno" | "campo" } = {}) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState("");
@@ -84,9 +88,18 @@ export function BuscaRapida() {
           setAberto(true);
         }}
         aria-label="Pesquisar"
-        className="relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+        className={
+          variante === "contorno"
+            ? "relative size-11 shrink-0 grid place-items-center text-foreground active:scale-95 transition-transform before:content-[''] before:absolute before:inset-0.5 before:rounded-full before:border before:border-linha [&>svg]:relative"
+            : variante === "campo"
+              ? "flex h-10 w-full min-w-0 items-center gap-2 rounded-full border border-linha bg-superficie-1 px-3 text-left text-texto-secundario active:scale-[0.99] transition-transform"
+              : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+        }
       >
-        <Search className="size-[18px]" aria-hidden="true" />
+        <Search className={variante === "campo" ? "size-4 shrink-0" : "size-[18px]"} aria-hidden="true" />
+        {variante === "campo" && (
+          <span className="min-w-0 truncate text-sm">Buscar músicas, vídeos, álbuns, artistas</span>
+        )}
       </button>
       <Dialog
         open={aberto}
