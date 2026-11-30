@@ -340,3 +340,4 @@ Roteiro no navegador (Playwright, rotas `/api/beta/*` interceptadas — `/estado
 ## Pendências conhecidas (fase 1b)
 
 - O modal "Identidade Imperial" da raiz (`__root.tsx`, aberto por `window.setShowIdModal`) ainda existe: nesta fase só o placeholder virou "DIGITE SEU ID" (sem "Telegram"). Remover o modal e quem chama `setShowIdModal` na limpeza da **fase 6**.
+- Fonte Geist (`@fontsource-variable/geist`, `.casca-beta` em `styles.css`): sem `<link rel="preload">` do woff2 latino, para não gastar banda de quem está na versão anterior; o `font-display: swap` do pacote cobre o carregamento.

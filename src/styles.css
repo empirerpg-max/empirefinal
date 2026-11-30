@@ -2,6 +2,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/geist/wght.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -18,6 +19,17 @@
 }
 .animate-marquee {
   animation: marquee-scroll 30s linear infinite;
+}
+
+/* Geist só no Beta: a classe vai no contêiner raiz e no <html> (portais).
+   A versão anterior segue com Inter/Fjalla/Poppins (body não muda). */
+.casca-beta,
+.casca-beta body {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  font-family: "Geist Variable", system-ui, sans-serif;
+}
+.casca-beta .num {
+  font-variant-numeric: tabular-nums;
 }
 
 /*

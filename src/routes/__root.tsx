@@ -680,6 +680,12 @@ function RootInner() {
   const vendoComo = mostrarVendoComo({ versao: estadoBeta.versao, impersonando: isImpersonating() });
   const raizRef = useRef<HTMLDivElement>(null);
   const tamanho = useTamanhoCasca(raizRef);
+  // Geist no <html> enquanto for Beta: folhas e toasts em portal herdam a fonte.
+  useEffect(() => {
+    if (!beta) return;
+    document.documentElement.classList.add("casca-beta");
+    return () => document.documentElement.classList.remove("casca-beta");
+  }, [beta]);
   const [showIdModal, setShowIdModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [manualId, setManualId] = useState("");
@@ -803,7 +809,7 @@ function RootInner() {
     // neste contêiner; os players e o conteúdo leem delas.
     <div
       ref={raizRef}
-      className="h-[100dvh] flex flex-col bg-background overflow-hidden"
+      className={`h-[100dvh] flex flex-col bg-background overflow-hidden${beta ? " casca-beta @container/casca" : ""}`}
       style={varsDaCasca(beta, tamanho, comFaixa, vendoComo) as React.CSSProperties}
     >
       {beta ? <CascaBeta tamanho={tamanho} /> : <CascaAnterior />}
