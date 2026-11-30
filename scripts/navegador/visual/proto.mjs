@@ -95,6 +95,16 @@ await p.locator('[data-create-mais]').click(); await p.waitForTimeout(400);
 await tela('criar-mais');
 await p.locator('#sheet [data-close-sheet]').first().click(); await p.waitForTimeout(400);
 }
+// Subfolhas do Criar (Novo álbum, Pre-save)
+if (quer('criar-album', 'criar-presave')) {
+await p.locator('#openCreate').click(); await p.waitForTimeout(500);
+await p.locator('#sheet [data-create-sub="album"]').click(); await p.waitForTimeout(400);
+await tela('criar-album');
+await p.locator('#sheet [data-create-back]').click(); await p.waitForTimeout(400);
+await p.locator('#sheet [data-create-sub="presave"]').click(); await p.waitForTimeout(400);
+await tela('criar-presave');
+await p.locator('#sheet [data-close-sheet]').first().click(); await p.waitForTimeout(400);
+}
 
 // Meu Império
 if (quer('meu-imperio', 'meu-imperio-atalhos')) {

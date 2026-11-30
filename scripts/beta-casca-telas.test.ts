@@ -14,6 +14,8 @@ import {
   LARGURA_TRILHO,
   LARGURA_LATERAL,
   itensMaisVisiveis,
+  itensMaisDeTodos,
+  itensSoAdmin,
   rotuloMaisOpcoes,
   destinoDoItem,
   gruposMeuImperio,
@@ -78,15 +80,26 @@ describe("FolhaCriar (regras puras)", () => {
   test("Criar mostra 6 principais e esconde Mais opções", async () => {
     const { ITENS_CRIAR } = await import("../src/lib/beta/casca");
     expect(ITENS_CRIAR.principais).toHaveLength(6);
-    expect(rotuloMaisOpcoes(false)).toBe("Mais opções (10)");
+    expect(rotuloMaisOpcoes()).toEqual({ texto: "Mais opções", contagem: "(10)" });
+    expect(rotuloMaisOpcoes(true)).toEqual({ texto: "Menos opções", contagem: "(10)" });
     expect(itensMaisVisiveis(false).map((i) => i.rotulo)).toContain("Material antigo");
     expect(itensMaisVisiveis(false).some((i) => i.soAdmin)).toBe(false);
+    expect(itensSoAdmin(false)).toEqual([]);
   });
-  test("admin vê Banners e Grade da TV em Mais opções (12)", () => {
-    expect(rotuloMaisOpcoes(true)).toBe("Mais opções (12)");
-    const r = itensMaisVisiveis(true).map((i) => i.rotulo);
-    expect(r).toContain("Banners");
-    expect(r).toContain("Grade da TV");
+  test("admin vê Banners, Grade da TV e Painel do catálogo sob Só admin", () => {
+    expect(itensSoAdmin(true).map((i) => i.rotulo)).toEqual(["Banners", "Grade da TV", "Painel do catálogo"]);
+    expect(itensMaisDeTodos()).toHaveLength(10);
+    const painel = itensSoAdmin(true).find((i) => i.id === "painel")!;
+    expect(destinoDoItem(painel)).toEqual({ to: "/empire-play/gestao", search: { tab: "empiretv" } });
+  });
+  test("rótulos e ícones do protótipo; Novo álbum e Pre-save abrem subfolha", async () => {
+    const { ITENS_CRIAR, SUBFOLHAS_CRIAR } = await import("../src/lib/beta/casca");
+    expect(ITENS_CRIAR.principais.map((i) => i.rotulo)).toEqual(["Nova música", "Novo vídeo", "Novo álbum", "Pre-save", "Post no Social", "Faixa de álbum"]);
+    expect([...ITENS_CRIAR.principais, ...ITENS_CRIAR.mais].every((i) => !!i.icone)).toBe(true);
+    expect(ITENS_CRIAR.principais.filter((i) => i.sub).map((i) => i.sub)).toEqual(["album", "presave"]);
+    expect(SUBFOLHAS_CRIAR.album.itens.map((i) => i.rotulo)).toEqual(["Registrar novo", "Substituir nos Charts", "Retroativo"]);
+    expect(SUBFOLHAS_CRIAR.album.itens.every((i) => i.to === "/empire-play/gestao" && i.search?.tab === "album")).toBe(true);
+    expect(SUBFOLHAS_CRIAR.presave.itens.map((i) => [i.rotulo, i.to])).toEqual([["Nova campanha", "/empire-play/gestao-presave"], ["Minhas campanhas", "/empire-play/gestao-presave"]]);
   });
   test("item navega para a URL do mapa", async () => {
     const { ITENS_CRIAR } = await import("../src/lib/beta/casca");

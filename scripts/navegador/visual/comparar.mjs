@@ -27,7 +27,7 @@ const BASE = process.env.BASE || 'http://localhost:8799';
 // Telas do levantamento. `proto: false` = só existe do lado do Beta.
 const TELAS = [
   { nome: 'casca-topo' }, { nome: 'casca-nav' }, { nome: 'casca-mini-player', proto: false, mini: true },
-  { nome: 'criar' }, { nome: 'criar-mais' },
+  { nome: 'criar' }, { nome: 'criar-mais' }, { nome: 'criar-album' }, { nome: 'criar-presave' },
   { nome: 'meu-imperio' }, { nome: 'meu-imperio-atalhos' },
   { nome: 'inicio-para-voce' }, { nome: 'inicio-para-voce-2' }, { nome: 'inicio-empire-tv' }, { nome: 'inicio-turnes' }, { nome: 'inicio-premiacoes' },
   { nome: 'charts-ao-vivo' }, { nome: 'charts-global-100' }, { nome: 'charts-paradas' },

@@ -60,12 +60,26 @@ export function itensMaisVisiveis(admin: boolean): ItemCriar[] {
   return ITENS_CRIAR.mais.filter((i) => admin || !i.soAdmin);
 }
 
-export function rotuloMaisOpcoes(admin: boolean): string {
-  return `Mais opções (${itensMaisVisiveis(admin).length})`;
+/** Itens de "Mais opções" de todos (sem os de admin). */
+export function itensMaisDeTodos(): ItemCriar[] {
+  return ITENS_CRIAR.mais.filter((i) => !i.soAdmin);
+}
+
+/** Itens do subtítulo "Só admin" (vazio para quem não é admin). */
+export function itensSoAdmin(admin: boolean): ItemCriar[] {
+  return admin ? ITENS_CRIAR.mais.filter((i) => i.soAdmin) : [];
+}
+
+/**
+ * Rótulo do botão (protótipo): "Mais opções" / "Menos opções" e a contagem
+ * dos itens de todos; os de admin ficam à parte, sob "Só admin".
+ */
+export function rotuloMaisOpcoes(aberto = false): { texto: string; contagem: string } {
+  return { texto: aberto ? "Menos opções" : "Mais opções", contagem: `(${itensMaisDeTodos().length})` };
 }
 
 /** Para onde o item navega (argumento do `navigate`). */
-export function destinoDoItem(item: ItemCriar): { to: string; search?: Record<string, string> } {
+export function destinoDoItem(item: { to: string; search?: Record<string, string> }): { to: string; search?: Record<string, string> } {
   return item.search ? { to: item.to, search: item.search } : { to: item.to };
 }
 

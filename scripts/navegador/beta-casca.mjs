@@ -87,6 +87,7 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false, ser
 }
 const foto = (p, nome, clip) => FOTOS ? p.screenshot({ path: join(FOTOS, nome), ...(clip ? { clip } : {}) }) : null;
 async function ir(p, rota) { await p.goto(BASE + rota); await p.waitForTimeout(1500); }
+const folhaAberta = (p, titulo) => p.locator(`[role=dialog][aria-label="${titulo}"]`).count();
 const estadoHist = (p) => p.evaluate(() => ({ path: location.pathname, search: location.search, dialogos: document.querySelectorAll('[role=dialog]').length }));
 
 // Caixas (2D) de todos os botões/links visíveis do topo, e se alguma cruza outra.
@@ -165,22 +166,51 @@ for (const w of [320, 360, 700, 1024]) {
   rec(`${w}px Criar com 6 principais`, principais.length === 6, principais);
   rec(`${w}px rótulos do Criar inteiros`, (await cortados(p, '[role=dialog]')).length === 0, await cortados(p, '[role=dialog]'));
   rec(`${w}px "Material antigo" escondido antes de Mais opções`, (await dlg.getByText('Material antigo', { exact: true }).count()) === 0);
-  const mais = dlg.getByRole('button', { name: 'Mais opções (10)' });
+  const mais = dlg.getByRole('button', { name: /^Mais opções\s*\(10\)$/ });
   rec(`${w}px jogador vê "Mais opções (10)" fechado`, (await mais.count()) === 1 && (await mais.getAttribute('aria-expanded')) === 'false');
   await mais.click(); await p.waitForTimeout(300);
   rec(`${w}px "Material antigo" aparece após Mais opções`, await dlg.getByText('Material antigo', { exact: true }).isVisible());
+  rec(`${w}px aberto, o botão vira "Menos opções (10)" e jogador não vê "Só admin"`, (await dlg.getByRole('button', { name: /^Menos opções\s*\(10\)$/ }).count()) === 1 && (await dlg.getByText('Só admin', { exact: true }).count()) === 0);
+  const tamCriar = await p.evaluate(() => { const d = document.querySelector('[role=dialog]'); const r = d.getBoundingClientRect(); const t = d.querySelector('.grid-cols-3 > button').getBoundingClientRect(); return { bg: getComputedStyle(d).backgroundColor, rad: getComputedStyle(d).borderTopLeftRadius, l: r.left, w: r.width, tileH: Math.round(t.height) }; });
+  const larguraFolha = tam === 'celular' ? w : tam === 'tablet' ? 520 : 560;
+  rec(`${w}px folha do protótipo: --p-surface, raio 24, ${larguraFolha} px; cartões de 87 px`, tamCriar.bg === 'rgb(15, 23, 42)' && tamCriar.rad === '24px' && Math.round(tamCriar.w) === larguraFolha && tamCriar.tileH === 87, tamCriar);
   if (w === 360 || w === 1024) await foto(p, `casca-${w}-criar-mais.png`);
   await p.goBack(); await p.waitForTimeout(700);
   const depois = await estadoHist(p);
   rec(`${w}px voltar do navegador fecha só a folha (mesma URL)`, depois.dialogos === 0 && depois.path === antes.path && depois.search === antes.search, { antes, depois });
   await abrirCriar(); await p.waitForTimeout(600);
-  rec(`${w}px reabrir mostra Mais opções fechado`, (await dlg.getByRole('button', { name: 'Mais opções (10)' }).getAttribute('aria-expanded')) === 'false' && (await dlg.getByText('Material antigo', { exact: true }).count()) === 0);
+  rec(`${w}px reabrir mostra Mais opções fechado`, (await dlg.getByRole('button', { name: /^Mais opções\s*\(10\)$/ }).getAttribute('aria-expanded')) === 'false' && (await dlg.getByText('Material antigo', { exact: true }).count()) === 0);
   await dlg.getByRole('button', { name: 'Nova música' }).click(); await p.waitForTimeout(1200);
   const foi = await estadoHist(p);
   rec(`${w}px item do Criar navega para /empire-play/gestao?tab=musica`, foi.path === '/empire-play/gestao' && foi.search === '?tab=musica' && foi.dialogos === 0, foi);
   await p.goBack(); await p.waitForTimeout(1000);
   const volta = await estadoHist(p);
   rec(`${w}px voltar depois de navegar volta ao Início sem reabrir a folha`, volta.path === '/' && volta.dialogos === 0, volta);
+
+  // Subfolhas do Criar: Novo álbum e Pre-save escolhem o destino; voltar volta ao Criar.
+  await abrirCriar(); await p.waitForTimeout(600);
+  await dlg.getByRole('button', { name: 'Novo álbum', exact: true }).click(); await p.waitForTimeout(500);
+  const sub = await p.evaluate(() => [...document.querySelectorAll('[role=dialog] button')].map((b) => b.textContent.trim()));
+  rec(`${w}px Novo álbum abre a subfolha (Registrar novo, Substituir nos Charts, Retroativo, ‹ Criar)`, (await folhaAberta(p, 'Novo álbum')) === 1 && ['Registrar novo', 'Substituir nos Charts', 'Retroativo', '‹ Criar'].every((t) => sub.some((x) => x.startsWith(t))), sub);
+  rec(`${w}px subfolha: textos inteiros`, (await cortados(p, '[role=dialog]')).length === 0, await cortados(p, '[role=dialog]'));
+  await p.goBack(); await p.waitForTimeout(700);
+  rec(`${w}px voltar na subfolha volta ao Criar (folha continua aberta)`, (await folhaAberta(p, 'Criar')) === 1 && (await dlg.getByRole('button', { name: 'Nova música' }).count()) === 1);
+  await dlg.getByRole('button', { name: 'Pre-save', exact: true }).click(); await p.waitForTimeout(500);
+  rec(`${w}px Pre-save abre a subfolha (Nova campanha, Minhas campanhas)`, (await folhaAberta(p, 'Pre-save')) === 1 && (await dlg.getByRole('button', { name: /^Nova campanha/ }).count()) === 1 && (await dlg.getByRole('button', { name: /^Minhas campanhas/ }).count()) === 1);
+  await dlg.getByRole('button', { name: '‹ Criar' }).click(); await p.waitForTimeout(600);
+  rec(`${w}px "‹ Criar" volta ao Criar`, (await folhaAberta(p, 'Criar')) === 1);
+  await dlg.getByRole('button', { name: 'Novo álbum', exact: true }).click(); await p.waitForTimeout(500);
+  await dlg.getByRole('button', { name: /^Registrar novo/ }).click(); await p.waitForTimeout(1200);
+  const foiSub = await estadoHist(p);
+  rec(`${w}px Registrar novo navega para /empire-play/gestao?tab=album`, foiSub.path === '/empire-play/gestao' && foiSub.search === '?tab=album' && foiSub.dialogos === 0, foiSub);
+  await p.goBack(); await p.waitForTimeout(1000);
+  const voltaSub = await estadoHist(p);
+  rec(`${w}px voltar depois da subfolha volta ao Início sem folha`, voltaSub.path === '/' && voltaSub.dialogos === 0, voltaSub);
+  await abrirCriar(); await p.waitForTimeout(600);
+  await dlg.getByRole('button', { name: 'Pre-save', exact: true }).click(); await p.waitForTimeout(500);
+  await dlg.getByRole('button', { name: /^Minhas campanhas/ }).click(); await p.waitForTimeout(1200);
+  const foiPs = await estadoHist(p);
+  rec(`${w}px Minhas campanhas navega para /empire-play/gestao-presave`, foiPs.path === '/empire-play/gestao-presave' && foiPs.dialogos === 0, foiPs);
 
   // Fórum marcado e tocar na aba ativa sobe ao topo sem mudar a URL.
   await ir(p, '/empire-play/forum?tab=musicas');
@@ -258,14 +288,17 @@ for (const w of [320, 360, 700, 1024]) {
   await p.context().close();
 }
 
-// Admin: Mais opções (12) com Banners e Grade da TV.
+// Admin: Mais opções (10) e, sob "Só admin", Banners, Grade da TV e Painel do catálogo.
 {
   const p = await novaPagina(360, BETA, { admin: true }); await ir(p, '/');
   await p.locator('header button[aria-label="Criar"]').click(); await p.waitForTimeout(600);
-  const mais = p.locator('[role=dialog]').getByRole('button', { name: 'Mais opções (12)' });
-  rec('admin 360px vê "Mais opções (12)"', (await mais.count()) === 1);
+  const mais = p.locator('[role=dialog]').getByRole('button', { name: /^Mais opções\s*\(10\)$/ });
+  rec('admin 360px vê "Mais opções (10)"', (await mais.count()) === 1);
   if (await mais.count()) { await mais.click(); await p.waitForTimeout(300); }
-  rec('admin vê Banners e Grade da TV em Mais opções', await p.getByText('Banners', { exact: true }).isVisible() && await p.getByText('Grade da TV', { exact: true }).isVisible());
+  rec('admin vê "Só admin" com Banners, Grade da TV e Painel do catálogo', await p.getByText('Só admin', { exact: true }).isVisible() && await p.getByText('Banners', { exact: true }).isVisible() && await p.getByText('Grade da TV', { exact: true }).isVisible() && await p.getByText('Painel do catálogo', { exact: true }).isVisible());
+  await p.locator('[role=dialog]').getByRole('button', { name: 'Painel do catálogo' }).click(); await p.waitForTimeout(1200);
+  const foi = await estadoHist(p);
+  rec('admin: Painel do catálogo abre a Gestão › Empire TV (onde o painel fica hoje)', foi.path === '/empire-play/gestao' && foi.search === '?tab=empiretv' && foi.dialogos === 0, foi);
   await p.context().close();
 }
 
@@ -335,7 +368,6 @@ const posInicio = (p) => p.evaluate(() => {
   };
 });
 const crescente = (xs) => xs.every((x, i) => i === 0 || (x !== null && xs[i - 1] !== null && x > xs[i - 1]));
-const folhaAberta = (p, titulo) => p.locator(`[role=dialog][aria-label="${titulo}"]`).count();
 
 for (const w of [360, 1024]) {
   // Início: banners no topo, faixa Ao vivo e cronômetro.

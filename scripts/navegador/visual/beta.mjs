@@ -105,6 +105,16 @@ await p.locator('[role=dialog]').getByRole('button', { name: /Mais opções/ }).
 await tela(p, 'criar-mais');
 await p.goBack(); await espera(p);
 }
+if (quer('criar-album', 'criar-presave')) {
+await ir(p, '/');
+await p.locator('header button[aria-label="Criar"]').click(); await espera(p, 600);
+await p.locator('[role=dialog]').getByRole('button', { name: 'Novo álbum' }).click(); await espera(p, 400);
+await tela(p, 'criar-album');
+await p.locator('[role=dialog]').getByRole('button', { name: '‹ Criar' }).click(); await espera(p, 400);
+await p.locator('[role=dialog]').getByRole('button', { name: 'Pre-save', exact: true }).click(); await espera(p, 400);
+await tela(p, 'criar-presave');
+await p.goBack(); await espera(p); await p.goBack(); await espera(p);
+}
 
 if (quer('meu-imperio', 'meu-imperio-atalhos')) {
 await ir(p, '/perfil'); await espera(p, 1000);
