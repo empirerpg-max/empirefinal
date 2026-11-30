@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { CRIAR_EDITAR, CRIAR_MAIS, CRIAR_PRINCIPAIS, CRIAR_SUB, itensMais, lerAcaoGestao } from "../src/lib/casca/criar";
+import { CRIAR_EDITAR, CRIAR_MAIS, CRIAR_PRINCIPAIS, CRIAR_SUB, itensMais, lerAcaoGestao, proximoCarimbo, stateCriar } from "../src/lib/casca/criar";
 
 describe("casca: Criar", () => {
   test("lerAcaoGestao aceita só as conhecidas", () => {
@@ -33,6 +33,19 @@ describe("casca: Criar", () => {
   test("subfolhas", () => {
     expect(CRIAR_SUB.album.map((i) => i.rotulo)).toEqual(["Registrar novo", "Substituir nos Charts", "Retroativo"]);
     expect(CRIAR_SUB.presave.map((i) => i.rotulo)).toEqual(["Nova campanha", "Minhas campanhas"]);
+  });
+  test("Post Social: novo=1 como número (a URL fica ?novo=1)", () => {
+    expect(CRIAR_PRINCIPAIS.find((i) => i.id === "post")?.destino).toEqual({ tipo: "rota", to: "/social", search: { novo: 1 } });
+  });
+  test("stateCriar: carimbo novo, sem marcas de camada", () => {
+    expect(stateCriar({ x: 1, __overlays: ["a"], __overlay: "a", __backClose: true, criar: 5 }, 9)).toEqual({ x: 1, criar: 9 });
+    expect(stateCriar(undefined, 3)).toEqual({ criar: 3 });
+  });
+  test("proximoCarimbo só cresce", () => {
+    expect(proximoCarimbo(0, 10)).toBe(10);
+    expect(proximoCarimbo(10, 5)).toBe(10);
+    expect(proximoCarimbo(10, undefined)).toBe(10);
+    expect(proximoCarimbo(10, "20")).toBe(10);
   });
   test("destinos do Pre-save: nova abre o formulário, minhas a lista", () => {
     expect(CRIAR_SUB.presave.map((i) => i.destino)).toEqual([

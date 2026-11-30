@@ -9,15 +9,12 @@ import {
   CRIAR_PRINCIPAIS,
   CRIAR_SUB,
   itensMais,
+  stateCriar,
   type ItemCriar,
 } from "@/lib/casca/criar";
 
 type Sub = "album" | "presave";
 
-// O router grava a string "1" como "%221%22" na URL (JSON, para não virar
-// número); número puro sai "novo=1" (a rota /social valida como número).
-const paraUrl = (search?: Record<string, string>) =>
-  Object.fromEntries(Object.entries(search ?? {}).map(([k, v]) => [k, /^\d+$/.test(v) ? Number(v) : v]));
 const TITULO_SUB: Record<Sub, string> = { album: "Novo álbum", presave: "Pre-save" };
 
 /**
@@ -66,7 +63,12 @@ export function FolhaCriar({
       return;
     }
     fechar(() => {
-      void router.navigate({ to: d.to as any, search: paraUrl(d.search) as any });
+      // `state` com carimbo novo: empurra entrada mesmo se o destino for a URL atual.
+      void router.navigate({
+        to: d.to as any,
+        search: (d.search ?? {}) as any,
+        state: ((anterior: unknown) => stateCriar(anterior, Date.now())) as any,
+      });
     });
   };
 

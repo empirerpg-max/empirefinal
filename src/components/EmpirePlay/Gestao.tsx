@@ -477,13 +477,14 @@ export const Gestao: React.FC<{
   const isAdminUser = isAdminLogin(storedLogin, loginTgId);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState<boolean>(true);
-  // Aba/tela que o atalho pede: banners/Empire TV (as telas já checam
-  // admin) e as duas variações do álbum (substituir/retroativo).
+  // Aba/tela que o atalho pede: as duas variações do álbum
+  // (substituir/retroativo, sempre na aba álbum) e banners/Empire TV (só
+  // admin e só sem `tab` explícito; senão cai no comportamento de hoje).
   const abaDaAcao: TabType | undefined =
-    initialAcao === "banners" || initialAcao === "empiretv"
-      ? initialAcao
-      : initialAcao === "substituir" || initialAcao === "retroativo"
-        ? "album"
+    initialAcao === "substituir" || initialAcao === "retroativo"
+      ? "album"
+      : (initialAcao === "banners" || initialAcao === "empiretv") && isAdminUser && !initialTab
+        ? initialAcao
         : undefined;
   const [activeTab, setActiveTab] = useState<TabType>(abaDaAcao || initialTab || "musica");
   // Painel de início com ações rápidas, no lugar das 3 abas gigantes sempre

@@ -13,7 +13,7 @@ export function lerAcaoGestao(v: unknown): AcaoGestao | undefined {
 }
 
 export type DestinoCriar =
-  | { tipo: "rota"; to: string; search?: Record<string, string> }
+  | { tipo: "rota"; to: string; search?: Record<string, string | number> }
   | { tipo: "sub"; sub: "album" | "presave" }
   | { tipo: "vincularArtista" };
 
@@ -28,7 +28,7 @@ export type ItemCriar = {
 
 const GESTAO = "/empire-play/gestao";
 const PRESAVE = "/empire-play/gestao-presave";
-const rota = (to: string, search?: Record<string, string>): DestinoCriar =>
+const rota = (to: string, search?: Record<string, string | number>): DestinoCriar =>
   search ? { tipo: "rota", to, search } : { tipo: "rota", to };
 
 export const CRIAR_PRINCIPAIS: ItemCriar[] = [
@@ -36,7 +36,7 @@ export const CRIAR_PRINCIPAIS: ItemCriar[] = [
   { id: "video", rotulo: "Novo vídeo", icone: Video, destino: rota(GESTAO, { tab: "video" }) },
   { id: "album", rotulo: "Novo álbum", icone: Album, destino: { tipo: "sub", sub: "album" } },
   { id: "presave", rotulo: "Pre-save", icone: BellRing, destino: { tipo: "sub", sub: "presave" } },
-  { id: "post", rotulo: "Post Social", icone: Share2, destino: rota("/social", { novo: "1" }) },
+  { id: "post", rotulo: "Post Social", icone: Share2, destino: rota("/social", { novo: 1 }) },
   { id: "faixa-album", rotulo: "Faixa álbum", icone: Disc3, destino: rota(GESTAO, { acao: "faixa-album" }) },
 ];
 
@@ -71,6 +71,26 @@ export const CRIAR_SUB: Record<"album" | "presave", ItemCriar[]> = {
     { id: "presave-minhas", rotulo: "Minhas campanhas", icone: ListMusic, destino: rota(PRESAVE, { aba: "minhas" }) },
   ],
 };
+
+/**
+ * `state` da navegação de um item do Criar: um carimbo novo força o router a
+ * empurrar uma entrada mesmo quando o destino é a URL atual (ex.: "Post
+ * Social" estando em /social?novo=1), e as telas reagem ao carimbo
+ * (`useCarimboCriar`). Marcas de camadas (`__overlays` etc.) não são copiadas.
+ */
+export function stateCriar(anterior: unknown, agora: number): Record<string, unknown> {
+  const base = anterior && typeof anterior === "object" ? { ...(anterior as Record<string, unknown>) } : {};
+  delete base.__overlays;
+  delete base.__overlay;
+  delete base.__backClose;
+  return { ...base, criar: agora };
+}
+
+/** Maior carimbo já visto: só cresce (voltar para uma entrada mais antiga não "repete" o atalho). */
+export function proximoCarimbo(visto: number, atual: unknown): number {
+  const n = typeof atual === "number" && Number.isFinite(atual) ? atual : 0;
+  return n > visto ? n : visto;
+}
 
 export function itensMais(admin: boolean): ItemCriar[] {
   return CRIAR_MAIS.filter((i) => admin || !i.soAdmin);

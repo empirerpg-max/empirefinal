@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
+import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import {
   Instagram,
   Twitter,
@@ -885,7 +886,8 @@ function SocialPage() {
     (atalhoValido && aba) || "Feed",
   );
   // loadContext terminou (sabemos se o jogador tem perfil para postar).
-  const [contextoCarregado, setContextoCarregado] = useState(false);
+  const [contexto, setContexto] = useState<"carregando" | "ok" | "falhou">("carregando");
+  const { carimbo: carimboCriar, voltouAntes } = useCarimboCriar();
   const [profiles, setProfiles] = useState<SocialProfile[]>([]);
   const [allArtists, setAllArtists] = useState<any[]>([]);
   const [selectedIndustryArtist, setSelectedIndustryArtist] = useState<any | null>(null);
@@ -1053,27 +1055,31 @@ function SocialPage() {
   }, [artistParam, allArtists]);
 
   // "?aba=" mudando com a página já aberta (ex.: "Criar › Notícia" estando
-  // no Social): o valor inicial vem do useState; aqui só as trocas depois.
-  const abaAnterior = useRef(aba);
+  // no Social) ou o mesmo item do Criar tocado de novo (carimbo novo): o
+  // valor inicial vem do useState; aqui só as trocas depois.
+  const abaAnterior = useRef({ aba, carimboCriar });
   useEffect(() => {
-    if (abaAnterior.current === aba) return;
-    abaAnterior.current = aba;
-    if (atalhoValido) setViewMode(aba || "Feed");
+    const antes = abaAnterior.current;
+    if (antes.aba === aba && antes.carimboCriar === carimboCriar) return;
+    abaAnterior.current = { aba, carimboCriar };
+    if (atalhoValido && (aba || antes.aba !== aba)) setViewMode(aba || "Feed");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aba]);
+  }, [aba, carimboCriar]);
 
   // "?novo=1" ("Criar › Post Social"): mesmo que o botão ＋ do Social, mas só
   // com perfil para postar (artista próprio ou perfil compartilhado).
-  // Uma vez por chegada; sair do novo=1 (voltar na mesma rota) fecha o composer.
-  const novoAtendido = useRef(false);
+  // Uma vez por chegada (cada toque no Criar é uma chegada: carimbo novo);
+  // sair do novo=1 ou voltar para uma entrada mais antiga fecha o composer.
+  const novoAtendido = useRef<number | null>(null);
   useEffect(() => {
-    if (novo !== 1 || !atalhoValido) {
-      if (novoAtendido.current) setIsModalOpen(false);
-      novoAtendido.current = false;
+    if (novo !== 1 || !atalhoValido || voltouAntes) {
+      if (novoAtendido.current !== null) setIsModalOpen(false);
+      novoAtendido.current = null;
       return;
     }
-    if (novoAtendido.current || !contextoCarregado) return;
-    novoAtendido.current = true;
+    if (novoAtendido.current === carimboCriar || contexto === "carregando") return;
+    novoAtendido.current = carimboCriar;
+    if (contexto === "falhou") return;
     if (interagirComoOpcoes.length > 0) {
       haptic.medium();
       setIsModalOpen(true);
@@ -1082,7 +1088,7 @@ function SocialPage() {
       setViewMode("Feed");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [novo, atalhoValido, contextoCarregado, interagirComoOpcoes.length]);
+  }, [novo, atalhoValido, contexto, interagirComoOpcoes.length, carimboCriar, voltouAntes]);
 
   // Fallback de seleção inicial pra quem não tem artista próprio nenhum,
   // mas tem ao menos um perfil público ("Todos") disponível — sem isso, um
@@ -1111,8 +1117,12 @@ function SocialPage() {
 
       const profs = await (api as any).listarPerfisSocial();
       setProfiles(profs);
-    } finally {
-      setContextoCarregado(true);
+      setContexto("ok");
+    } catch (err) {
+      // Sem contexto não dá pra saber se tem perfil: o atalho novo=1 não
+      // mostra o aviso de "sem perfil" (seria falso).
+      console.error("Erro ao carregar contexto do Social:", err);
+      setContexto("falhou");
     }
   }
 

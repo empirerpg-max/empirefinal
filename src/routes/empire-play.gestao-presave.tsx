@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GestaoPreSave } from "@/components/EmpirePlay/GestaoPreSave";
+import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 
 export const Route = createFileRoute("/empire-play/gestao-presave")({
   head: () => ({
@@ -21,5 +22,6 @@ export const Route = createFileRoute("/empire-play/gestao-presave")({
 
 function GestaoPreSavePage() {
   const { aba } = Route.useSearch();
-  return <GestaoPreSave aba={aba} />;
+  const { carimbo, voltouAntes } = useCarimboCriar();
+  return <GestaoPreSave aba={aba} pedido={carimbo} voltouAntes={voltouAntes} />;
 }

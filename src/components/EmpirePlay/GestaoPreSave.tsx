@@ -184,7 +184,17 @@ async function uploadToDrive(
   throw new Error("Falha ao enviar o arquivo — tenta de novo.");
 }
 
-export function GestaoPreSave({ aba }: { aba?: "minhas" | "nova" } = {}) {
+export function GestaoPreSave({
+  aba,
+  pedido = 0,
+  voltouAntes = false,
+}: {
+  aba?: "minhas" | "nova";
+  // Carimbo do "Criar": muda quando o mesmo atalho é tocado de novo com a URL igual.
+  pedido?: number;
+  // Estamos numa entrada do histórico mais antiga que o último atalho (voltar).
+  voltouAntes?: boolean;
+} = {}) {
   const { user } = useTelegramUser();
   // Mesma lógica de Gestao.tsx: fora do Telegram (ex: testando no navegador
   // comum), user?.id vem "guest" ou vazio — sem o fallback pro login
@@ -208,7 +218,14 @@ export function GestaoPreSave({ aba }: { aba?: "minhas" | "nova" } = {}) {
   const [perfisMidia, setPerfisMidia] = useState<PerfilMidia[]>([]);
   // Atalhos do "Criar › Pre-save": ?aba=nova abre o formulário (como o botão
   // "Nova campanha"); ?aba=minhas garante a lista (fecha formulário/calendário).
+  // Reaplica quando o mesmo atalho é tocado de novo (`pedido`).
   useEffect(() => {
+    if (voltouAntes) {
+      // Voltar para uma entrada mais antiga da mesma URL: sai do formulário
+      // que este atalho abriu (a tela anterior era a lista).
+      if (aba === "nova") setMostrarForm(false);
+      return;
+    }
     if (aba === "nova") {
       setFormKey((k) => k + 1);
       setMostrarForm(true);
@@ -217,7 +234,7 @@ export function GestaoPreSave({ aba }: { aba?: "minhas" | "nova" } = {}) {
       setMostrarForm(false);
       setSelecionada(null);
     }
-  }, [aba]);
+  }, [aba, pedido, voltouAntes]);
 
   const carregar = () => {
     if (!telegramId) {

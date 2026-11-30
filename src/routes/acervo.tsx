@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -155,13 +156,16 @@ function AcervoPage() {
   const [tab, setTab] = useState<"revistas" | "entrevistas" | "forbes" | "metacritic" | "pitchfork">(
     aba || "revistas",
   );
-  // "?aba=" mudando com a página aberta (Criar estando no Acervo): só as trocas.
-  const abaAnterior = useRef(aba);
+  // "?aba=" mudando com a página aberta, ou o mesmo item do Criar tocado de
+  // novo (carimbo novo, ex.: "Revista" depois de trocar de aba aqui): só as trocas.
+  const { carimbo } = useCarimboCriar();
+  const abaAnterior = useRef({ aba, carimbo });
   useEffect(() => {
-    if (abaAnterior.current === aba) return;
-    abaAnterior.current = aba;
+    const antes = abaAnterior.current;
+    if (antes.aba === aba && antes.carimbo === carimbo) return;
+    abaAnterior.current = { aba, carimbo };
     setTab(aba || "revistas");
-  }, [aba]);
+  }, [aba, carimbo]);
   const [revistas, setRevistas] = useState<Revista[]>([]);
   const [entrevistas, setEntrevistas] = useState<Entrevista[]>([]);
   const [forbes, setForbes] = useState<Artist[] | null>(null);
