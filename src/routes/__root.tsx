@@ -346,6 +346,7 @@ import { mostrarVendoComo, varsDaCasca } from "@/lib/casca/abas";
 import { useTamanhoCasca } from "@/hooks/useTamanhoCasca";
 import { CascaAnterior } from "@/components/Casca/CascaAnterior";
 import { CascaBeta } from "@/components/Casca/CascaBeta";
+import { FileiraSecao } from "@/components/Casca/FileiraSecao";
 import logoFull from "@/assets/logo-full.png";
 
 function NotFoundComponent() {
@@ -826,9 +827,9 @@ function RootInner() {
           marginLeft: "var(--casca-esquerda)",
         }}
       >
-        {/* Slot 0: fileira da seção do Beta (entra numa task seguinte). Fica
-            sempre aqui, mesmo vazio, para o <Outlet /> não mudar de posição. */}
-        {null}
+        {/* Slot 0: fileira da seção do Beta. Fica sempre aqui, mesmo vazia,
+            para o <Outlet /> não mudar de posição. */}
+        {beta ? <FileiraSecao /> : null}
         <div className={beta && tamanho === "computador" ? "mx-auto max-w-[1100px]" : undefined}>
           <Outlet />
         </div>

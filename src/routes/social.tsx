@@ -2,6 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
+import { useBeta } from "@/hooks/useBeta";
+import { ScrollRow } from "@/components/ScrollRow";
+import { classePilula } from "@/components/Casca/FileiraSecao";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import {
   Instagram,
@@ -860,6 +863,7 @@ type News = {
 };
 
 function SocialPage() {
+  const betaSocial = useBeta().estado.versao === "beta";
   const { postId, artist: artistParam, novo, aba } = Route.useSearch();
   // postId/artist (links antigos) têm prioridade sobre os atalhos do "Criar".
   const atalhoValido = !postId && !artistParam;
@@ -1594,6 +1598,39 @@ function SocialPage() {
               (shrink-0 + padding real) e a fileira rola horizontalmente
               quando não cabe tudo — nunca trunca, em qualquer tamanho de
               tela. */}
+          {betaSocial ? (
+            <ScrollRow rotulo="Social" selecionado={viewMode} className="-mx-4">
+              {(
+                [
+                  { id: "Feed", label: "Feed" },
+                  { id: "Midia", label: "Tá na Mídia" },
+                  { id: "Industry", label: "Perfis" },
+                  { id: "News", label: "News" },
+                  { id: "Settings", label: "Config" },
+                ] as const
+              ).map((tab, i) => (
+                <div key={tab.id} data-scroll-item={tab.id} className={`shrink-0 pr-2 ${i === 0 ? "pl-4" : ""}`}>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === tab.id}
+                    onClick={() => {
+                      haptic.selection();
+                      setViewMode(tab.id);
+                      if (tab.id === "Industry") setSelectedIndustryArtist(null);
+                    }}
+                    className={classePilula(viewMode === tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                </div>
+              ))}
+              <div data-scroll-item="imprensa" className="shrink-0 pr-4">
+                <Link to="/acervo" className={classePilula(false)}>
+                  Imprensa
+                </Link>
+              </div>
+            </ScrollRow>
+          ) : (
           <div className="relative">
             <StickyScrollArrowLeft show={socialTabsScroll.canScrollLeft} onClick={() => socialTabsScroll.scrollByAmount(-1)} />
             <StickyScrollArrowRight show={socialTabsScroll.canScrollRight} onClick={() => socialTabsScroll.scrollByAmount(1)} />
@@ -1634,6 +1671,7 @@ function SocialPage() {
               })}
             </div>
           </div>
+          )}
         </div>
 
         {interagirComoOpcoes.length > 0 && (

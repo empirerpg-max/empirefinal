@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useBeta } from "@/hooks/useBeta";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -145,6 +146,7 @@ async function uploadToDrive(file: File): Promise<string | null> {
 }
 
 function AcervoPage() {
+  const beta = useBeta().estado.versao === "beta";
   const { user } = useTelegramUser();
   // Login via usuário/senha (fora do Telegram) guarda o telegram_id
   // histórico em localStorage — sem isso, quem entra pelo navegador (não
@@ -228,7 +230,7 @@ function AcervoPage() {
       <div className="px-4 pt-6 pb-4">
         <div className="flex items-center gap-2 mb-1">
           <Archive className="size-5 text-primary" />
-          <h1 className="text-xl font-black uppercase tracking-tight">Acervo</h1>
+          <h1 className="text-xl font-black uppercase tracking-tight">{beta ? "Imprensa" : "Acervo"}</h1>
         </div>
         <p className="text-xs text-muted-foreground font-medium">
           Entrevistas e edições de revista dos artistas do Empire.
