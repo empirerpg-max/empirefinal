@@ -22,6 +22,7 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
       style={{ height: "calc(3.5rem + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}
     >
       {!computador && (
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
         <Link
           to="/"
           aria-label="Início"
@@ -31,10 +32,12 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
           <span className="grid size-11 shrink-0 place-items-center">
             <img src={logoIcon} alt="Empire" className="size-9 rounded-xl object-contain" />
           </span>
-          <span className="hidden whitespace-nowrap text-base font-bold italic uppercase leading-none tracking-tighter @[370px]/topo:inline">
+          <span className="hidden whitespace-nowrap text-base font-bold italic uppercase leading-none tracking-tighter @[420px]/topo:inline">
             Empire Hub
           </span>
         </Link>
+        <SeloBeta variante="neutro" />
+        </div>
       )}
       {computador ? (
         <>
@@ -43,9 +46,7 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
           </div>
           <SeloBeta variante="neutro" />
         </>
-      ) : (
-        <SeloBeta variante="neutro" />
-      )}
+      ) : null}
       <div className={`flex shrink-0 items-center gap-2 ${computador ? "" : "ml-auto"}`}>
         {!computador && <BuscaRapida variante="contorno" />}
         {!computador && (
@@ -62,7 +63,7 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
           </button>
         )}
         <NotificationBell variante="contorno" />
-        <Link to="/perfil" aria-label="Perfil" onClick={() => haptic.selection()} className={BOTAO_ANEL}>
+        <Link to="/perfil" aria-label="Perfil" onClick={() => haptic.selection()} className={`${BOTAO_ANEL} [&>*]:relative`}>
           <span className="grid size-10 place-items-center overflow-hidden rounded-full bg-superficie-1">
             <FotoJogador
               tamanho={80}
