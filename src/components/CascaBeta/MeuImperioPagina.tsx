@@ -265,7 +265,7 @@ export function MeuImperioPagina({ d }: { d: DadosMeuImperio }) {
       <TituloSecao
         titulo="Meus artistas"
         link={
-          <button type="button" onClick={d.aoGerenciarArtistas} className="p-link -mx-2 -my-3 min-h-10 shrink-0 px-0 py-2 tracking-normal">
+          <button type="button" onClick={d.aoGerenciarArtistas} className="p-link -mx-3 -my-3 min-h-10 shrink-0 px-1 py-2 tracking-normal">
             Gerenciar
           </button>
         }

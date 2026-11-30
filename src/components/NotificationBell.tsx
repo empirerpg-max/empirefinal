@@ -585,7 +585,7 @@ export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao
       {prototipo && open && (
         <PaginaNotificacoes
           titulo={view === "config" ? "Configurar notificações" : "Notificações"}
-          rotuloVoltar={naConfigDaLista ? "Notificações" : abaAtual ? ABAS_BETA.find((a) => a.id === abaAtual)!.rotulo : "Voltar"}
+          rotuloVoltar={naConfigDaLista ? "Notificações" : abaAtual ? ABAS_BETA.find((a) => a.id === abaAtual)!.rotulo : pathname === "/perfil" ? "Meu Império" : "Voltar"}
           aoVoltar={() => (naConfigDaLista ? fecharConfig() : fecharPagina())}
           emConfig={view === "config"}
           itens={items}

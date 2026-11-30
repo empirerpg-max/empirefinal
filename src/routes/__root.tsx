@@ -188,8 +188,10 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
     }
   };
 
+  // z-[115]: acima das páginas empilhadas do Beta (Meu Império, z 110) e
+  // abaixo dos popups de premiação (z-[120]), como antes.
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div role="dialog" aria-modal="true" aria-label="Vincular artista" className="fixed inset-0 z-[115] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -373,6 +375,7 @@ import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
 import { mostrarFaixa, mostrarSelo } from "@/lib/beta/regras";
 import { naFileiraInicio } from "@/lib/beta/casca";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { TEXTO_404, cascaDaVersao, espacosDoConteudo, mostrarVendoComo } from "@/lib/beta/casca-telas";
 import { CascaBeta, useCascaBeta } from "@/components/CascaBeta/CascaBeta";
 import { SeloBeta } from "@/components/Beta/SeloBeta";
@@ -844,6 +847,12 @@ function RootInner() {
   const alturaTopo = espacos.paddingTop;
   const [showIdModal, setShowIdModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
+  // No Beta o modal de vínculo é uma camada por cima do Meu Império: voltar fecha só ele.
+  // Na anterior não empurra entrada (fechar só põe false, como hoje).
+  const { fechar: fecharLinkModal } = useHistoryOverlay(
+    casca === "beta" && showLinkModal,
+    () => setShowLinkModal(false),
+  );
   const [manualId, setManualId] = useState("");
   const { user, ready, setUserManually } = useTelegramUser();
   const router = useRouter();
@@ -973,7 +982,7 @@ function RootInner() {
       {/* Modais Globais */}
       <AnimatePresence>
         {showIdModal && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="fixed inset-0 z-[115] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -1033,7 +1042,7 @@ function RootInner() {
           </div>
         )}
 
-        {showLinkModal && <GlobalLinkModal onClose={() => setShowLinkModal(false)} />}
+        {showLinkModal && <GlobalLinkModal onClose={() => fecharLinkModal()} />}
       </AnimatePresence>
 
       {vmaPopup && (

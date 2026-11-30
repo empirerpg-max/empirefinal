@@ -9,7 +9,11 @@ import { IconeP } from "@/components/CascaBeta/IconesPrototipo";
  *
  * Só desenha: quem usa decide o que o "‹" faz (voltar do histórico ou
  * `useHistoryOverlay`) e onde ela mora (rota ou portal). `z` padrão 110
- * (acima do topo z-[60] e do mini player z-[100]; folhas ficam em z-[300]).
+ * (acima do topo z-[60] e do mini player z-[100]). Por cima dela: modais
+ * globais do __root (vínculo de artista e Identidade, z-[115]), página
+ * Notificações (120, portal no body: ganha dos popups de premiação z-[120]),
+ * folhas (300) e toasts (sonner, z bem maior). O mini player da TV
+ * (z-[110], depois no DOM) continua flutuando por cima, usável.
  */
 export function PaginaEmpilhada({
   titulo,

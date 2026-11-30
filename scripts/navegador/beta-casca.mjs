@@ -390,6 +390,17 @@ for (const w of [360, 1024]) {
   rec(`${w}px item Ponto navega para /ponto`, new URL(p.url()).pathname === '/ponto' && (await pg.count()) === 0, p.url());
   await p.goBack(); await p.waitForTimeout(1000);
   rec(`${w}px voltar de /ponto volta ao Meu Império`, new URL(p.url()).pathname === '/perfil' && (await pg.count()) === 1);
+  // Gerenciar abre o modal de vínculo de hoje POR CIMA da página (e usável); voltar fecha só ele.
+  await pg.getByRole('button', { name: 'Gerenciar' }).click(); await p.waitForTimeout(700);
+  const modal = await p.evaluate(() => { const m = document.querySelector('[role=dialog][aria-label="Vincular artista"]'); if (!m) return null; const c = m.firstElementChild.getBoundingClientRect(); const x = c.left + c.width / 2, y = c.top + c.height / 2; const el = document.elementFromPoint(x, y); const campo = m.querySelector('input, button'); const rc = campo && campo.getBoundingClientRect(); return { emCima: m.contains(el), campoEmCima: !!campo && m.contains(document.elementFromPoint(rc.left + rc.width / 2, rc.top + rc.height / 2)) }; });
+  rec(`${w}px Gerenciar abre o modal de vínculo por cima do Meu Império (usável)`, modal && modal.emCima && modal.campoEmCima, modal);
+  await p.goBack(); await p.waitForTimeout(800);
+  rec(`${w}px voltar fecha só o modal de vínculo (fica no Meu Império)`, (await p.locator('[role=dialog][aria-label="Vincular artista"]').count()) === 0 && new URL(p.url()).pathname === '/perfil' && (await pg.count()) === 1);
+  await pg.getByRole('button', { name: /(Adicionar|Vincular)$/ }).click(); await p.waitForTimeout(700);
+  rec(`${w}px Adicionar também abre o modal por cima`, await p.evaluate(() => { const m = document.querySelector('[role=dialog][aria-label="Vincular artista"]'); const c = m && m.firstElementChild.getBoundingClientRect(); return !!m && m.contains(document.elementFromPoint(c.left + c.width / 2, c.top + 20)); }));
+  await p.locator('[role=dialog][aria-label="Vincular artista"] button').first().click(); await p.waitForTimeout(800);
+  rec(`${w}px fechar o modal pelo X não deixa entrada órfã (voltar sai do Meu Império)`, (await p.locator('[role=dialog][aria-label="Vincular artista"]').count()) === 0 && await (async () => { await p.goBack(); await p.waitForTimeout(1000); return new URL(p.url()).pathname !== '/perfil'; })(), p.url());
+  await p.goForward(); await p.waitForTimeout(1000);
   await foto(p, `meu-imperio-${w}.png`);
   await p.context().close();
 }

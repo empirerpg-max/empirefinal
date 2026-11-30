@@ -102,6 +102,11 @@ const acoes: AcaoMenu[] = [
   `rotuloVoltar` (`src/lib/beta/rotaAnterior.ts`, índice `__TSR_index`).
   Usada pelo Meu Império (rota `/perfil`, voltar = `history.back()`) e pela
   página Notificações (camada com `useHistoryOverlay`, aberta pelo sino).
+  Limite: se outra tela for aberta por fora dela (barra lateral do
+  computador), a página fecha mas a entrada dela fica embaixo da rota nova
+  (o voltar da rota nova pousa uma vez na mesma URL sem nada aberto) — o
+  mesmo limite descrito em "Limites conhecidos". Modais globais do __root
+  (vínculo de artista, Identidade) ficam em z-[115], acima dessas páginas.
 - Fundo escurecido, "Cancelar", Esc e voltar fecham. Foco vai para a folha
   e volta para o botão ⋯ ao fechar; Tab fica preso dentro.
 - **Ação que navega leva `navega: true`** (roda só depois que a entrada da
