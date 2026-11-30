@@ -34,4 +34,10 @@ describe("casca: Criar", () => {
     expect(CRIAR_SUB.album.map((i) => i.rotulo)).toEqual(["Registrar novo", "Substituir nos Charts", "Retroativo"]);
     expect(CRIAR_SUB.presave.map((i) => i.rotulo)).toEqual(["Nova campanha", "Minhas campanhas"]);
   });
+  test("destinos do Pre-save: nova abre o formulário, minhas a lista", () => {
+    expect(CRIAR_SUB.presave.map((i) => i.destino)).toEqual([
+      { tipo: "rota", to: "/empire-play/gestao-presave", search: { aba: "nova" } },
+      { tipo: "rota", to: "/empire-play/gestao-presave", search: { aba: "minhas" } },
+    ]);
+  });
 });

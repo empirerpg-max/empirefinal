@@ -67,7 +67,7 @@ export const CRIAR_SUB: Record<"album" | "presave", ItemCriar[]> = {
     { id: "album-retroativo", rotulo: "Retroativo", icone: Film, destino: rota(GESTAO, { tab: "album", acao: "retroativo" }) },
   ],
   presave: [
-    { id: "presave-nova", rotulo: "Nova campanha", icone: BellRing, destino: rota(PRESAVE) },
+    { id: "presave-nova", rotulo: "Nova campanha", icone: BellRing, destino: rota(PRESAVE, { aba: "nova" }) },
     { id: "presave-minhas", rotulo: "Minhas campanhas", icone: ListMusic, destino: rota(PRESAVE, { aba: "minhas" }) },
   ],
 };

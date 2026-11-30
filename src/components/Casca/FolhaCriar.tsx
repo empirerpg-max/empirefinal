@@ -77,6 +77,7 @@ export function FolhaCriar({
       aoFechar={aoFechar}
       larga
       alturaMax="max-h-[62dvh]"
+      arrastavel
       voltar={sub ? { rotulo: "Criar", aoVoltar: () => setSub(null) } : undefined}
     >
       {(fechar) =>

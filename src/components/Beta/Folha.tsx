@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, X } from "lucide-react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { decidirArrasto, deslocamentoArrasto } from "@/lib/casca/arrasto";
 
 /**
  * Folha de baixo das telas do Beta: fundo escurecido, ✕ no canto, tocar fora
@@ -11,7 +12,9 @@ import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
  * `children` recebe `fechar` para ações que fecham a folha.
  * Opcionais (sem eles a folha sai igual a antes): `larga` (máx. 560 px no
  * tablet/computador), `alturaMax` (classe max-h-*, rolagem interna) e
- * `voltar` (botão "‹ rótulo" antes do título, para subfolha na mesma camada).
+ * `voltar` (botão "‹ rótulo" antes do título, para subfolha na mesma camada),
+ * `arrastavel` (alça + arrastar o cabeçalho para baixo fecha pelo mesmo
+ * `fechar()` do ✕; arrasto curto volta ao lugar; regra em `lib/casca/arrasto`).
  */
 export function Folha({
   aberto,
@@ -21,6 +24,7 @@ export function Folha({
   larga = false,
   alturaMax = "max-h-[90dvh]",
   voltar,
+  arrastavel = false,
 }: {
   aberto: boolean;
   titulo: string;
@@ -28,6 +32,7 @@ export function Folha({
   larga?: boolean;
   alturaMax?: string;
   voltar?: { rotulo: string; aoVoltar: () => void };
+  arrastavel?: boolean;
   children: (fechar: (depois?: () => void) => void) => ReactNode;
 }) {
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
@@ -45,6 +50,53 @@ export function Folha({
       if (antes && antes.isConnected) antes.focus({ preventScroll: true });
     };
   }, [aberto, montado]);
+
+  // Arrastar para fechar (só com `arrastavel`): começa no cabeçalho/alça,
+  // fora dos botões e com a folha no topo da rolagem interna.
+  const [arrasto, setArrasto] = useState(0);
+  const [arrastando, setArrastando] = useState(false);
+  const gesto = useRef<{ id: number; y0: number; y: number; t: number; v: number } | null>(null);
+  useEffect(() => {
+    if (!aberto) {
+      gesto.current = null;
+      setArrasto(0);
+      setArrastando(false);
+    }
+  }, [aberto]);
+  const eventosArrasto = arrastavel
+    ? {
+        onPointerDown: (ev: PointerEvent<HTMLDivElement>) => {
+          if (ev.pointerType === "mouse" && ev.button !== 0) return;
+          if ((ev.target as Element).closest("button")) return;
+          if ((ref.current?.scrollTop ?? 0) > 0) return;
+          gesto.current = { id: ev.pointerId, y0: ev.clientY, y: ev.clientY, t: ev.timeStamp, v: 0 };
+          ev.currentTarget.setPointerCapture(ev.pointerId);
+          setArrastando(true);
+        },
+        onPointerMove: (ev: PointerEvent<HTMLDivElement>) => {
+          const g = gesto.current;
+          if (!g || g.id !== ev.pointerId) return;
+          const dt = ev.timeStamp - g.t;
+          if (dt > 0) g.v = (ev.clientY - g.y) / dt;
+          g.y = ev.clientY;
+          g.t = ev.timeStamp;
+          setArrasto(deslocamentoArrasto(ev.clientY - g.y0));
+        },
+        onPointerUp: (ev: PointerEvent<HTMLDivElement>) => {
+          const g = gesto.current;
+          if (!g || g.id !== ev.pointerId) return;
+          gesto.current = null;
+          setArrastando(false);
+          if (decidirArrasto(ev.clientY - g.y0, g.v) === "fechar") fechar();
+          else setArrasto(0);
+        },
+        onPointerCancel: () => {
+          gesto.current = null;
+          setArrastando(false);
+          setArrasto(0);
+        },
+      }
+    : {};
 
   if (!montado) return null;
   return createPortal(
@@ -72,13 +124,26 @@ export function Folha({
               }
             }}
             initial={{ y: "100%" }}
-            animate={{ y: 0 }}
+            animate={{ y: arrasto }}
             exit={{ y: "100%" }}
-            transition={{ type: "tween", duration: 0.22, ease: "easeOut" }}
+            transition={arrastando ? { duration: 0 } : { type: "tween", duration: 0.22, ease: "easeOut" }}
             className={`relative w-full ${larga ? "sm:max-w-[560px]" : "sm:max-w-sm"} ${alturaMax} overflow-y-auto rounded-t-[1.75rem] sm:rounded-[1.75rem] border-t sm:border border-border bg-background text-foreground shadow-2xl px-4 pt-3 outline-none`}
             style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
           >
-            <div className="flex items-center gap-2 mb-3">
+            {arrastavel && (
+              <div
+                {...eventosArrasto}
+                data-folha-alca=""
+                aria-hidden="true"
+                className="-mx-4 -mt-3 flex h-6 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
+              >
+                <span className="h-1 w-10 rounded-full bg-linha" />
+              </div>
+            )}
+            <div
+              {...eventosArrasto}
+              className={`flex items-center gap-2 mb-3${arrastavel ? " touch-none" : ""}`}
+            >
               {voltar && (
                 <button
                   type="button"

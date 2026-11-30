@@ -184,7 +184,7 @@ async function uploadToDrive(
   throw new Error("Falha ao enviar o arquivo — tenta de novo.");
 }
 
-export function GestaoPreSave({ aba }: { aba?: "minhas" } = {}) {
+export function GestaoPreSave({ aba }: { aba?: "minhas" | "nova" } = {}) {
   const { user } = useTelegramUser();
   // Mesma lógica de Gestao.tsx: fora do Telegram (ex: testando no navegador
   // comum), user?.id vem "guest" ou vazio — sem o fallback pro login
@@ -206,12 +206,17 @@ export function GestaoPreSave({ aba }: { aba?: "minhas" } = {}) {
   const [formKey, setFormKey] = useState(0);
   const [selecionada, setSelecionada] = useState<Campanha | null>(null);
   const [perfisMidia, setPerfisMidia] = useState<PerfilMidia[]>([]);
-  // "Criar › Pre-save › Minhas campanhas" (?aba=minhas): garante a lista de
-  // campanhas (fecha formulário/calendário abertos, se a página já estava aberta).
+  // Atalhos do "Criar › Pre-save": ?aba=nova abre o formulário (como o botão
+  // "Nova campanha"); ?aba=minhas garante a lista (fecha formulário/calendário).
   useEffect(() => {
-    if (aba !== "minhas") return;
-    setMostrarForm(false);
-    setSelecionada(null);
+    if (aba === "nova") {
+      setFormKey((k) => k + 1);
+      setMostrarForm(true);
+      setSelecionada(null);
+    } else if (aba === "minhas") {
+      setMostrarForm(false);
+      setSelecionada(null);
+    }
   }, [aba]);
 
   const carregar = () => {
