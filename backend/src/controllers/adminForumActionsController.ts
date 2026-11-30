@@ -92,48 +92,97 @@ async function capturarEApagarComentarios(
 interface LinhaAlvo {
   rowIndex: number; // 1-based, na planilha
   row: string[];
+  idTopico: string; // o "ID do tópico" gravado NA LINHA (fonte da verdade)
 }
 
 // Acha a linha de Musicas/Music Videos/Albuns pelo "ID do tópico" (coluna
 // B em Musicas/Albuns, F em Music Videos — ver colunas documentadas em
 // forumController.ts/createCommentController).
-async function acharLinhaPorTopico(tipo: TipoTopico, idTopico: string): Promise<LinhaAlvo | null> {
+// Prefixos que o catálogo põe na frente do id real (ex: "videos_video_123"
+// → "video_123"). Tirar o prefixo gera o mesmo formato gravado na coluna.
+const PREFIXOS_CATALOGO = ["musicas_", "videos_", "albuns_"];
+
+function candidatosDeId(ids: (string | undefined)[]): string[] {
+  const out = new Set<string>();
+  for (const raw of ids) {
+    const id = normalizeComparison(raw || "");
+    if (!id) continue;
+    out.add(id);
+    for (const p of PREFIXOS_CATALOGO) if (id.startsWith(p)) out.add(id.slice(p.length));
+  }
+  return Array.from(out);
+}
+
+const COL_TITULO_POR_TIPO: Record<TipoTopico, number> = { musica: 7, video: 1, album: 6 };
+
+// Acha a linha de Musicas/Music Videos/Albuns do tópico.
+//
+// CORREÇÃO DEFINITIVA (2026-11-30, "Não consegui confirmar o ID real desse
+// tópico" recorrente, ex: "Foolish"): antes o front só podia chamar as
+// ações admin com o id resolvido por GET /api/empire-play/forum/... — se
+// essa busca falhasse (503/timeout) ou não devolvesse media.topicId, o
+// botão travava. Agora quem resolve é o PRÓPRIO backend, a partir de tudo
+// que o front tem: o id resolvido, o telegramTopicId do catálogo, o id do
+// catálogo (prefixo removido) e, por último, o título — mas título só vale
+// se bater com EXATAMENTE uma linha que tenha ID de tópico (nunca chuta
+// entre versões com o mesmo nome). O id usado depois (comentários, D1) é
+// sempre o da LINHA encontrada, não o que o front mandou.
+async function acharLinhaPorTopico(
+  tipo: TipoTopico,
+  ids: (string | undefined)[],
+  titulo?: string,
+): Promise<LinhaAlvo | { ambiguo: number } | null> {
   const sheetName = tipo === "musica" ? "Musicas" : tipo === "video" ? "Music Videos" : "Albuns";
   const colIdTopico = tipo === "video" ? 5 : 1; // F : B
   const rows = await googleSheetsService.principal.readValues(sheetName);
-  const idNorm = normalizeComparison(idTopico);
-  for (let i = 1; i < rows.length; i++) {
-    if (normalizeComparison(rows[i]?.[colIdTopico] || "") === idNorm) {
-      return { rowIndex: i + 1, row: rows[i] };
+  const candidatos = candidatosDeId(ids);
+  for (const cand of candidatos) {
+    for (let i = 1; i < rows.length; i++) {
+      const idLinha = normalizeText(rows[i]?.[colIdTopico] || "");
+      if (idLinha && normalizeComparison(idLinha) === cand) {
+        return { rowIndex: i + 1, row: rows[i], idTopico: idLinha };
+      }
     }
   }
-  // DIAGNÓSTICO TEMPORÁRIO (2026-10-27): "Excluir tópico"/"Marcar como
-  // pendente" continuavam devolvendo "não encontrado" pro vídeo
-  // video_1792938342534_3pzg93 mesmo com a linha comprovadamente existindo
-  // na planilha (confirmado via leitura direta minutos antes). Sem acesso
-  // ao token de sessão do admin pra reproduzir a chamada exata, não dá pra
-  // saber se o "tipo"/"idTopico" que CHEGA aqui é mesmo o esperado (bundle
-  // antigo em cache no navegador do admin? Service Worker sem atualizar?
-  // caractere invisível no id?) — loga o valor exato recebido (com
-  // comprimento e cada char code) e os primeiros ids reais da coluna, pra
-  // comparar byte a byte na próxima tentativa real, em vez de continuar
-  // só supondo.
+  const tituloNorm = normalizeComparison(titulo || "");
+  if (tituloNorm) {
+    const colTitulo = COL_TITULO_POR_TIPO[tipo];
+    const matches: number[] = [];
+    for (let i = 1; i < rows.length; i++) {
+      if (
+        normalizeText(rows[i]?.[colIdTopico] || "") &&
+        normalizeComparison(rows[i]?.[colTitulo] || "") === tituloNorm
+      ) {
+        matches.push(i);
+      }
+    }
+    if (matches.length === 1) {
+      const i = matches[0];
+      return { rowIndex: i + 1, row: rows[i], idTopico: normalizeText(rows[i][colIdTopico]) };
+    }
+    if (matches.length > 1) return { ambiguo: matches.length };
+  }
   registrarLogSistema({
     categoria: "Erro do app",
-    oQueAconteceu: `acharLinhaPorTopico não achou nenhuma linha em "${sheetName}" pro tipo="${tipo}" idTopico="${idTopico}".`,
+    oQueAconteceu: `acharLinhaPorTopico não achou nenhuma linha em "${sheetName}" pro tipo="${tipo}" ids=${JSON.stringify(ids)} titulo="${titulo || ""}".`,
     onde: "adminForumActionsController.acharLinhaPorTopico",
-    causaProvavel: "Investigação em andamento — ver detalhe técnico pra comparar com os ids reais da planilha.",
-    comoResolver: "Mandar pro Claude: detalheTecnico tem o id recebido (com códigos de caractere) e uma amostra dos ids reais da coluna.",
-    detalheTecnico: JSON.stringify({
-      tipo,
-      idTopicoRecebido: idTopico,
-      tamanho: idTopico.length,
-      charCodes: Array.from(idTopico).map((c) => c.charCodeAt(0)),
-      idNormalizado: idNorm,
-      amostraIdsReais: rows.slice(1, 400).map((r) => r[colIdTopico]).filter(Boolean).slice(0, 15),
-    }),
+    detalheTecnico: JSON.stringify({ tipo, ids, titulo, candidatos }),
   }).catch(() => {});
   return null;
+}
+
+// Resposta padrão quando a linha não foi achada (ou o título é ambíguo).
+function respostaAlvoNaoAchado(alvo: { ambiguo: number } | null): Response {
+  if (alvo && "ambiguo" in alvo) {
+    return jsonResponse(
+      {
+        success: false,
+        error: `Existem ${alvo.ambiguo} tópicos com esse mesmo título e não consegui saber qual é este — nada foi alterado. Recarregue a página e tente de novo.`,
+      },
+      409,
+    );
+  }
+  return jsonResponse({ success: false, error: "Tópico não encontrado na planilha — nada foi alterado." }, 404);
 }
 
 /**
@@ -155,18 +204,18 @@ export async function marcarPendenteController(request: Request): Promise<Respon
     }
     const params = await readParamsBodyOrQuery(request);
     const tipo = params.tipo as TipoTopico | undefined;
-    const idTopico = (params.idTopico || "").trim();
-    if (!tipo || !idTopico || !COMENTARIOS_SHEET_POR_TIPO[tipo]) {
+    const idRecebido = (params.idTopico || "").trim();
+    if (!tipo || !COMENTARIOS_SHEET_POR_TIPO[tipo] || (!idRecebido && !params.idCatalogo && !params.titulo)) {
       return jsonResponse(
-        { success: false, error: "Campos 'tipo' (musica/video/album) e 'idTopico' são obrigatórios." },
+        { success: false, error: "Campos 'tipo' (musica/video/album) e 'idTopico' (ou 'titulo') são obrigatórios." },
         400,
       );
     }
 
-    const alvo = await acharLinhaPorTopico(tipo, idTopico);
-    if (!alvo) {
-      return jsonResponse({ success: false, error: "Tópico não encontrado na planilha." }, 404);
-    }
+    const achado = await acharLinhaPorTopico(tipo, [idRecebido, params.idCatalogo], params.titulo);
+    if (!achado || "ambiguo" in achado) return respostaAlvoNaoAchado(achado);
+    const alvo = achado;
+    const idTopico = alvo.idTopico;
 
     const titulo =
       tipo === "musica"
@@ -461,20 +510,25 @@ export async function excluirTopicoController(request: Request): Promise<Respons
     if (!(await requestProvesAdmin(request))) {
       return jsonResponse({ success: false, error: "Acesso restrito ao admin." }, 403);
     }
-    const body = (await request.json()) as { tipo?: TipoTopico; idTopico?: string };
+    const body = (await request.json()) as {
+      tipo?: TipoTopico;
+      idTopico?: string;
+      idCatalogo?: string;
+      titulo?: string;
+    };
     const tipo = body.tipo;
-    const idTopico = (body.idTopico || "").trim();
-    if (!tipo || !idTopico || !COMENTARIOS_SHEET_POR_TIPO[tipo]) {
+    const idRecebido = (body.idTopico || "").trim();
+    if (!tipo || !COMENTARIOS_SHEET_POR_TIPO[tipo] || (!idRecebido && !body.idCatalogo && !body.titulo)) {
       return jsonResponse(
-        { success: false, error: "Campos 'tipo' (musica/video/album) e 'idTopico' são obrigatórios." },
+        { success: false, error: "Campos 'tipo' (musica/video/album) e 'idTopico' (ou 'titulo') são obrigatórios." },
         400,
       );
     }
 
-    const alvo = await acharLinhaPorTopico(tipo, idTopico);
-    if (!alvo) {
-      return jsonResponse({ success: false, error: "Tópico não encontrado na planilha." }, 404);
-    }
+    const achado = await acharLinhaPorTopico(tipo, [idRecebido, body.idCatalogo], body.titulo);
+    if (!achado || "ambiguo" in achado) return respostaAlvoNaoAchado(achado);
+    const alvo = achado;
+    const idTopico = alvo.idTopico;
 
     const sheetName = tipo === "musica" ? "Musicas" : tipo === "video" ? "Music Videos" : "Albuns";
     const titulo =
