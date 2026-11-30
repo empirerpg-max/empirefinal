@@ -1,0 +1,78 @@
+// Itens do menu "Criar" da casca: destinos copiados do spec da fase 1b.
+import {
+  Album, BellRing, BookOpen, Clapperboard, Disc3, Film, ListMusic, Mic, Music, Newspaper,
+  Pencil, Plane, Radio, Share2, Trophy, UserPlus, Video, Image, Languages, LayoutGrid,
+  type LucideIcon,
+} from "lucide-react";
+
+export type AcaoGestao = "editar" | "faixa-album" | "performance" | "banners" | "empiretv" | "substituir" | "retroativo";
+
+const ACOES: readonly AcaoGestao[] = ["editar", "faixa-album", "performance", "banners", "empiretv", "substituir", "retroativo"];
+
+export function lerAcaoGestao(v: unknown): AcaoGestao | undefined {
+  return typeof v === "string" && (ACOES as readonly string[]).includes(v) ? (v as AcaoGestao) : undefined;
+}
+
+export type DestinoCriar =
+  | { tipo: "rota"; to: string; search?: Record<string, string> }
+  | { tipo: "sub"; sub: "album" | "presave" }
+  | { tipo: "vincularArtista" };
+
+export type ItemCriar = {
+  id: string;
+  rotulo: string;
+  icone: LucideIcon;
+  destino: DestinoCriar;
+  soAdmin?: boolean;
+  emBreve?: boolean;
+};
+
+const GESTAO = "/empire-play/gestao";
+const PRESAVE = "/empire-play/gestao-presave";
+const rota = (to: string, search?: Record<string, string>): DestinoCriar =>
+  search ? { tipo: "rota", to, search } : { tipo: "rota", to };
+
+export const CRIAR_PRINCIPAIS: ItemCriar[] = [
+  { id: "musica", rotulo: "Nova música", icone: Music, destino: rota(GESTAO, { tab: "musica" }) },
+  { id: "video", rotulo: "Novo vídeo", icone: Video, destino: rota(GESTAO, { tab: "video" }) },
+  { id: "album", rotulo: "Novo álbum", icone: Album, destino: { tipo: "sub", sub: "album" } },
+  { id: "presave", rotulo: "Pre-save", icone: BellRing, destino: { tipo: "sub", sub: "presave" } },
+  { id: "post", rotulo: "Post Social", icone: Share2, destino: rota("/social", { novo: "1" }) },
+  { id: "faixa-album", rotulo: "Faixa álbum", icone: Disc3, destino: rota(GESTAO, { acao: "faixa-album" }) },
+];
+
+export const CRIAR_EDITAR: ItemCriar = {
+  id: "editar", rotulo: "Editar meus lançamentos", icone: Pencil, destino: rota(GESTAO, { acao: "editar" }),
+};
+
+export const CRIAR_MAIS: ItemCriar[] = [
+  { id: "antigo", rotulo: "Material antigo", icone: Film, destino: rota(`${GESTAO}/album-antigo`) },
+  { id: "letra", rotulo: "Sincronizar letra", icone: Languages, destino: rota(GESTAO, { acao: "editar" }) },
+  { id: "performance", rotulo: "Performance Award", icone: Trophy, destino: rota(GESTAO, { acao: "performance" }) },
+  { id: "noticia", rotulo: "Notícia", icone: Newspaper, destino: rota("/social", { aba: "News" }) },
+  { id: "revista", rotulo: "Revista", icone: BookOpen, destino: rota("/acervo") },
+  { id: "entrevista", rotulo: "Entrevista", icone: Mic, destino: rota("/acervo", { aba: "entrevistas" }) },
+  { id: "turne", rotulo: "Nova turnê", icone: Plane, destino: rota("/acoes/tour") },
+  { id: "playlist", rotulo: "Nova playlist", icone: ListMusic, destino: rota("/empire-play/playlists/nova") },
+  { id: "artista", rotulo: "Novo artista", icone: UserPlus, destino: { tipo: "vincularArtista" } },
+  { id: "cinema", rotulo: "Cinema", icone: Clapperboard, destino: rota("/acoes/cinema"), emBreve: true },
+  { id: "banners", rotulo: "Banners", icone: Image, destino: rota(GESTAO, { acao: "banners" }), soAdmin: true },
+  { id: "grade-tv", rotulo: "Grade da TV", icone: Radio, destino: rota(GESTAO, { acao: "empiretv" }), soAdmin: true },
+  { id: "painel", rotulo: "Painel do catálogo", icone: LayoutGrid, destino: rota(GESTAO, { acao: "empiretv" }), soAdmin: true },
+];
+
+export const CRIAR_SUB: Record<"album" | "presave", ItemCriar[]> = {
+  album: [
+    { id: "album-registrar", rotulo: "Registrar novo", icone: Album, destino: rota(GESTAO, { tab: "album" }) },
+    { id: "album-substituir", rotulo: "Substituir nos Charts", icone: Disc3, destino: rota(GESTAO, { tab: "album", acao: "substituir" }) },
+    { id: "album-retroativo", rotulo: "Retroativo", icone: Film, destino: rota(GESTAO, { tab: "album", acao: "retroativo" }) },
+  ],
+  presave: [
+    { id: "presave-nova", rotulo: "Nova campanha", icone: BellRing, destino: rota(PRESAVE) },
+    { id: "presave-minhas", rotulo: "Minhas campanhas", icone: ListMusic, destino: rota(PRESAVE, { aba: "minhas" }) },
+  ],
+};
+
+export function itensMais(admin: boolean): ItemCriar[] {
+  return CRIAR_MAIS.filter((i) => admin || !i.soAdmin);
+}

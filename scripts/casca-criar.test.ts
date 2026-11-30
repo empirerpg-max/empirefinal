@@ -1,0 +1,37 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { CRIAR_EDITAR, CRIAR_MAIS, CRIAR_PRINCIPAIS, CRIAR_SUB, itensMais, lerAcaoGestao } from "../src/lib/casca/criar";
+
+describe("casca: Criar", () => {
+  test("lerAcaoGestao aceita só as conhecidas", () => {
+    expect(lerAcaoGestao("editar")).toBe("editar");
+    expect(lerAcaoGestao("retroativo")).toBe("retroativo");
+    expect(lerAcaoGestao("apagar-tudo")).toBeUndefined();
+    expect(lerAcaoGestao(undefined)).toBeUndefined();
+    expect(lerAcaoGestao(42)).toBeUndefined();
+  });
+  test("6 principais na ordem do spec", () => {
+    expect(CRIAR_PRINCIPAIS.map((i) => i.rotulo)).toEqual(
+      ["Nova música", "Novo vídeo", "Novo álbum", "Pre-save", "Post Social", "Faixa álbum"]);
+  });
+  test("Mais opções: 10 para jogador, 13 para admin, Cinema em breve", () => {
+    expect(itensMais(false)).toHaveLength(10);
+    expect(itensMais(true)).toHaveLength(13);
+    expect(itensMais(false).some((i) => i.soAdmin)).toBe(false);
+    expect(itensMais(false).find((i) => i.id === "cinema")?.emBreve).toBe(true);
+  });
+  test("todo destino de rota existe no routeTree", () => {
+    const arvore = readFileSync("src/routeTree.gen.ts", "utf8");
+    const todos = [...CRIAR_PRINCIPAIS, CRIAR_EDITAR, ...CRIAR_MAIS, ...CRIAR_SUB.album, ...CRIAR_SUB.presave];
+    for (const i of todos) {
+      if (i.destino.tipo !== "rota") continue;
+      const to = i.destino.to;
+      const achou = arvore.includes(`'${to}':`) || arvore.includes(`'${to}/':`);
+      expect({ id: i.id, to, achou }).toEqual({ id: i.id, to, achou: true });
+    }
+  });
+  test("subfolhas", () => {
+    expect(CRIAR_SUB.album.map((i) => i.rotulo)).toEqual(["Registrar novo", "Substituir nos Charts", "Retroativo"]);
+    expect(CRIAR_SUB.presave.map((i) => i.rotulo)).toEqual(["Nova campanha", "Minhas campanhas"]);
+  });
+});
