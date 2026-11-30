@@ -3,6 +3,13 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ordenarAcoes, type AcaoMenu } from "@/lib/acoesMenu";
+import { useBeta } from "@/hooks/useBeta";
+import {
+  Alca,
+  CLASSE_FOLHA_PROTOTIPO,
+  CLASSE_FUNDO_PROTOTIPO,
+  ESTILO_FOLHA_PROTOTIPO,
+} from "@/components/Beta/folhaPrototipo";
 
 export type { AcaoMenu } from "@/lib/acoesMenu";
 
@@ -54,6 +61,10 @@ const FOCAVEIS =
  *   em que roda assim mesmo), para o voltar da tela nova levar à página
  *   de antes, sem entrada órfã no meio.
  *
+ * Na versão Beta usa o visual do protótipo (`openActions`: alça, título
+ * 16/700, grupo com ícone 30×30 em `--p-surface2`, "Cancelar" pílula);
+ * fora dela, o de hoje. Mesmo comportamento nas duas.
+ *
  * SSR-safe: só renderiza (portal no document.body) depois de montar no cliente.
  */
 export function ActionSheet({
@@ -68,6 +79,7 @@ export function ActionSheet({
   aoFechar: () => void;
 }) {
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
+  const prototipo = useBeta().estado.versao === "beta";
   const [montado, setMontado] = useState(false);
   const folhaRef = useRef<HTMLDivElement>(null);
   // Durante a animação de saída o AnimatePresence mantém os filhos do último
@@ -122,6 +134,87 @@ export function ActionSheet({
     }
   };
 
+  const escolher = (acao: AcaoMenu) => {
+    if (!abertoRef.current) return;
+    if (acao.navega) {
+      // muda de tela: só depois que a entrada da folha saiu
+      fechar(acao.aoEscolher);
+      return;
+    }
+    // Mesmo toque, nesta ordem: fecha e só então a ação.
+    // Nada assíncrono no meio.
+    fechar();
+    acao.aoEscolher();
+  };
+
+  if (prototipo) {
+    return createPortal(
+      <AnimatePresence>
+        {aberto && (
+          <div key="folha" className="fixed inset-0 z-[300]">
+            <motion.div
+              className={CLASSE_FUNDO_PROTOTIPO}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => abertoRef.current && fechar()}
+              aria-hidden="true"
+            />
+            <motion.div
+              ref={folhaRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={rotulo}
+              tabIndex={-1}
+              onKeyDown={aoTeclar}
+              initial={{ y: "105%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "105%" }}
+              transition={{ type: "tween", duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+              className={`${CLASSE_FOLHA_PROTOTIPO} max-h-[85dvh] overflow-y-auto`}
+              style={ESTILO_FOLHA_PROTOTIPO}
+            >
+              <Alca />
+              {titulo && <b className="mb-2 block min-w-0 truncate text-base font-bold">{titulo}</b>}
+              {lista.length > 0 && (
+                <div className="overflow-hidden rounded-[var(--p-radius)] bg-[var(--p-surface)]">
+                  {lista.map((acao, i) => {
+                    const Icone = acao.icone;
+                    return (
+                      <button
+                        key={acao.id}
+                        type="button"
+                        onClick={() => escolher(acao)}
+                        className={`flex w-full min-w-0 items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-[var(--p-surface2)] ${
+                          i > 0 ? "border-t border-[var(--p-line)]" : ""
+                        } ${acao.destrutiva ? "text-[var(--p-down)]" : "text-[var(--p-fg)]"}`}
+                      >
+                        {Icone && (
+                          <span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-[var(--p-surface2)]">
+                            <Icone className="size-[17px] shrink-0" />
+                          </span>
+                        )}
+                        <b className="min-w-0 flex-1 truncate font-bold">{acao.rotulo}</b>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => abertoRef.current && fechar()}
+                className="mt-3 flex h-10 w-full min-w-0 items-center justify-center rounded-full bg-[var(--p-surface2)] px-4 text-[13.5px] font-extrabold active:scale-[0.98] transition-transform"
+              >
+                <span className="block truncate">Cancelar</span>
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>,
+      document.body,
+    );
+  }
+
   return createPortal(
     <AnimatePresence>
       {aberto && (
@@ -159,18 +252,7 @@ export function ActionSheet({
                     <button
                       key={acao.id}
                       type="button"
-                      onClick={() => {
-                        if (!abertoRef.current) return;
-                        if (acao.navega) {
-                          // muda de tela: só depois que a entrada da folha saiu
-                          fechar(acao.aoEscolher);
-                          return;
-                        }
-                        // Mesmo toque, nesta ordem: fecha e só então a ação.
-                        // Nada assíncrono no meio.
-                        fechar();
-                        acao.aoEscolher();
-                      }}
+                      onClick={() => escolher(acao)}
                       className={`w-full min-w-0 min-h-11 flex items-center gap-3 px-3 py-2 text-left active:bg-muted transition-colors ${
                         acao.destrutiva ? "text-destructive" : "text-foreground"
                       }`}

@@ -1,27 +1,43 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { useBeta } from "@/hooks/useBeta";
+import {
+  CLASSE_FOLHA_PROTOTIPO,
+  CLASSE_FUNDO_PROTOTIPO,
+  ESTILO_FOLHA_PROTOTIPO,
+  Alca,
+  BotaoFecharPrototipo,
+} from "@/components/Beta/folhaPrototipo";
 
 /**
  * Folha de baixo das telas do Beta: fundo escurecido, ✕ no canto, tocar fora
  * e Esc fecham, voltar do celular fecha só esta folha (`useHistoryOverlay`).
  * z-[300] como o ActionSheet (acima do topo z-[60] e do toaster).
  * `children` recebe `fechar` para ações que fecham a folha.
+ * `extraCabecalho`: botão a mais à esquerda do ✕ (ex.: "‹ Criar" da subfolha).
+ *
+ * Na versão Beta usa o visual do protótipo (folhaPrototipo.tsx: fundo
+ * `--p-surface`, raio 24 em cima, alça, fundo escurecido 45 % sem blur);
+ * fora dela (ex.: Reportar a partir da faixa da versão anterior) fica a de hoje.
  */
 export function Folha({
   aberto,
   titulo,
   aoFechar,
+  extraCabecalho,
   children,
 }: {
   aberto: boolean;
   titulo: string;
   aoFechar: () => void;
+  extraCabecalho?: ReactNode;
   children: (fechar: (depois?: () => void) => void) => ReactNode;
 }) {
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
+  const prototipo = useBeta().estado.versao === "beta";
   const [montado, setMontado] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => setMontado(true), []);
@@ -38,6 +54,55 @@ export function Folha({
   }, [aberto, montado]);
 
   if (!montado) return null;
+  const aoTeclar = (ev: KeyboardEvent) => {
+    if (ev.key === "Escape") {
+      ev.stopPropagation();
+      fechar();
+    }
+  };
+  if (prototipo) {
+    return createPortal(
+      <AnimatePresence>
+        {aberto && (
+          <div key="folha" className="fixed inset-0 z-[300]">
+            <motion.div
+              className={CLASSE_FUNDO_PROTOTIPO}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => fechar()}
+              aria-hidden="true"
+            />
+            <motion.div
+              ref={ref}
+              role="dialog"
+              aria-modal="true"
+              aria-label={titulo}
+              tabIndex={-1}
+              onKeyDown={aoTeclar}
+              initial={{ y: "105%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "105%" }}
+              transition={{ type: "tween", duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+              className={`${CLASSE_FOLHA_PROTOTIPO} max-h-[90dvh] overflow-y-auto`}
+              style={ESTILO_FOLHA_PROTOTIPO}
+            >
+              <Alca />
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <b className="min-w-0 truncate text-[18px] font-bold">{titulo}</b>
+                <span className="flex shrink-0 items-center gap-2">
+                  {extraCabecalho}
+                  <BotaoFecharPrototipo aoTocar={() => fechar()} />
+                </span>
+              </div>
+              {children(fechar)}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>,
+      document.body,
+    );
+  }
   return createPortal(
     <AnimatePresence>
       {aberto && (
@@ -56,12 +121,7 @@ export function Folha({
             aria-modal="true"
             aria-label={titulo}
             tabIndex={-1}
-            onKeyDown={(ev) => {
-              if (ev.key === "Escape") {
-                ev.stopPropagation();
-                fechar();
-              }
-            }}
+            onKeyDown={aoTeclar}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
