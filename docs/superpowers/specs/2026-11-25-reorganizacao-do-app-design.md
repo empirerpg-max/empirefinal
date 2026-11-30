@@ -1775,17 +1775,61 @@ escapando de botão e nenhum problema de contraste. Corrigido nesta rodada:
 ### 6.23 Movimento: transições e botões *(NOVO, pedido do usuário, 2026-11-30)*
 
 **Pedido:** "analisa todas as transições desse vídeo e entenda que é isso
-que eu quero pro app usar em botões, transições, tudo":
-https://x.com/Jakubantalik/status/2127062528018485509
+que eu quero pro app usar em botões, transições, tudo" (post
+https://x.com/Jakubantalik/status/2127062528018485509; os dois vídeos foram
+enviados pelo usuário e analisados quadro a quadro com ffmpeg, a 30–120 qps).
 
-**Status: pendente — o vídeo ainda não foi analisado.** O ambiente de
-nuvem desta sessão não alcança o x.com (nem espelhos). Próximo passo: o
-usuário envia o arquivo do vídeo (ou o vídeo é baixado num ambiente com
-acesso) para extrair os quadros e descrever cada transição (o que se mexe,
-curva/mola, duração, escala, desfoque, morph). Depois disso esta seção vira
-a regra de movimento do Beta (tokens de duração e curva, padrões para
-botão, folha, troca de aba, abrir/fechar tela) e vale para todas as telas
-novas e para as da fase 1b, sem o usuário precisar pedir de novo.
+**O que os vídeos mostram (medido):**
+
+| Momento | O que acontece | Tempo medido |
+|---|---|---|
+| Pegar e arrastar (vídeo 1) | cursor vira "mão"; o card sobe levemente (escala ~1,05) e **inclina conforme a velocidade** (até ~8°), seguindo o dedo com um pequeno atraso de mola | contínuo |
+| Passar sobre o alvo | a borda tracejada do alvo acende; o card encolhe para caber dentro, com margem, e **desinclina** para 0° | ~150 ms |
+| Soltar | o card vira a imagem cheia do alvo num **cross-fade com desfoque** (≈8 px → 0, opacidade 0 → 1); a borda some | ~270 ms |
+| Depois de soltar | um **brilho suave da própria imagem** (cópia desfocada por baixo) aparece e fica | ~300 ms, começa logo após |
+| Remover | a imagem **desfoca e some**; a borda tracejada volta; o texto "Drag & drop" aparece **depois** (escalonado) | ~170 ms + ~200 ms de espera + ~150 ms |
+| Menu do ＋ (vídeo 2) | o menu nasce **do próprio botão** (origem no ＋): escala ~0,92 → 1, desfoque → 0, opacidade; itens já legíveis no fim | ~170–200 ms |
+| Fechar o menu | o mesmo ao contrário, mais rápido | ~120–150 ms |
+| "Decline" → "Declined" | o botão **muda de cor e de texto no lugar** (fundo vermelho claro, texto vermelho), sem pulo de largura | ~100–150 ms |
+| Clima: trocar o dia | o **número desfoca e entra o novo** (cross-fade com desfoque), o ícone troca com desfoque e escala, e o **fundo muda de cor devagar** (azul → cinza) | número/ícone ~70–120 ms; fundo ~600 ms |
+| Curtir (♥) | o coração enche de vermelho com um pequeno "pulo"; o contador troca o número com o mesmo cross-fade | ~200 ms |
+| Lista de curtidas | o card **cresce em altura** e as linhas entram em cascata | ~250 ms, ~30 ms entre linhas |
+| Pilha de fotos (Travel log) | cartas empilhadas com profundidade (escala e sombra); a de trás vem para a frente ao passar | ~300 ms |
+| Troca de cena (câmera) | o conjunto anda com **desfoque de movimento** e para suave (sem quique) | ~400 ms |
+
+**Princípios que valem para o app inteiro (Beta):**
+
+1. **Desfoque + opacidade + escala pequena** em toda entrada e saída: nada
+   "pisca" nem desliza longe. Entrar: desfoque 8 px → 0, opacidade 0 → 1,
+   escala 0,96 → 1. Sair: o inverso, ~30% mais rápido.
+2. **Rápido**: micro (botão, número, ícone) 100–150 ms; folhas, menus e
+   painéis 180–280 ms; troca de tela/aba ~300 ms; só mudanças de cor de
+   fundo grandes chegam a ~600 ms.
+3. **Mola sem quique** para movimento (curva de desaceleração suave, tipo
+   `cubic-bezier(0.22, 1, 0.36, 1)`, ou mola com amortecimento alto);
+   nunca "elástico" exagerado.
+4. **Nasce de onde foi tocado**: menus e folhas crescem a partir do botão
+   que os abriu (`transform-origin` no gatilho).
+5. **Muda no lugar**: botão que troca de estado (Seguir/Seguindo,
+   Recusar/Recusado, Curtir) troca cor e texto no próprio botão, com
+   cross-fade, sem mudar de largura de repente.
+6. **Números trocam com desfoque** (contadores, curtidas, saldo, posição de
+   chart quando a tela for migrada).
+7. **Cascata curta** em listas que aparecem: ~30 ms entre itens, no máximo
+   ~8 itens animados.
+8. **Toque**: botão pressionado encolhe para ~0,97 em ~100 ms e volta com
+   mola; arrastar (folha, carta, pilha) segue o dedo e **inclina/reage à
+   velocidade**.
+9. **Profundidade suave**: sombra/brilho difuso em vez de bordas fortes
+   para o que está "levantado" (card arrastado, capa em destaque).
+10. **Acessibilidade**: com "reduzir movimento" do sistema ligado, tudo
+    vira só opacidade (sem desfoque, escala nem inclinação), ≤150 ms.
+
+**Como aplicar:** tokens únicos (durações, curvas, molas e variantes de
+entrada/saída) num arquivo só, usados pelas peças compartilhadas
+(`Folha`, `ActionSheet`, `ScrollRow`, `FolhaCriar`, barra/trilho/barra
+lateral, botões da casca, toasts) e por toda tela nova. Vale para o Beta;
+a versão anterior não muda. Charts: só aparência, nenhuma lógica.
 
 ## 7. Itens que mudam de texto (resquícios de Telegram)
 
