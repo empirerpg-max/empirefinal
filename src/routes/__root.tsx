@@ -688,6 +688,17 @@ function RootInner() {
     document.documentElement.classList.add("casca-beta");
     return () => document.documentElement.classList.remove("casca-beta");
   }, [beta]);
+  // Folhas do Beta (portal no <body>) centralizam sobre o conteúdo: a largura
+  // do trilho/barra lateral vai para o <html> (nome próprio, para não mexer no
+  // --casca-esquerda de quem está dentro do contêiner).
+  useEffect(() => {
+    if (!beta) return;
+    const el = document.documentElement;
+    el.style.setProperty("--casca-folha-esquerda", varsDaCasca(true, tamanho, false, false)["--casca-esquerda"]);
+    return () => {
+      el.style.removeProperty("--casca-folha-esquerda");
+    };
+  }, [beta, tamanho]);
   const [showIdModal, setShowIdModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [manualId, setManualId] = useState("");

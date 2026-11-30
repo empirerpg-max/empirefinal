@@ -14,6 +14,7 @@ import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, hasUnmutedTh
 import { estaNoFim, pertoDoTopo, decidirAoChegar } from "@/lib/tvChatRolagem";
 import { useArrastarParaResponder } from "@/hooks/useArrastarParaResponder";
 import { useBeta } from "@/hooks/useBeta";
+import { ALTURA_FILEIRA_PX } from "@/lib/casca/abas";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { useEnquetesTV, ENQ_PREFIX, ENQRES_PREFIX, type EnquetesTV } from "@/components/EmpireTV/useEnquetesTV";
@@ -511,8 +512,8 @@ function TvPage() {
     });
   };
 
-  // No Beta a fileira do Início (56 px, no #app-scroll) fica acima da tela fixa.
-  const alturaFileira = useBeta().estado.versao === "beta" ? " + 3.5rem" : "";
+  // No Beta a fileira do Início (ALTURA_FILEIRA_PX, no #app-scroll) fica acima da tela fixa.
+  const alturaFileira = useBeta().estado.versao === "beta" ? ` + ${ALTURA_FILEIRA_PX}px` : "";
   return (
     <div
       className={`fixed inset-0 bg-background text-foreground overflow-hidden transition-all ${

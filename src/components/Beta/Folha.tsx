@@ -26,7 +26,9 @@ const useEfeitoIsomorfico = typeof window === "undefined" ? useEffect : useLayou
  * título troca no lugar; sem a prop a folha anima como antes). Com
  * `movimento="beta"` a folha também tem o visual do protótipo (`.sheet`):
  * fundo opaco `bg-folha`, raio 24 só em cima, sempre presa embaixo (no
- * tablet/computador centralizada, até 560 px), alça de 38×5, título 18 px,
+ * tablet/computador centralizada sobre o conteúdo — desconta o trilho/barra
+ * lateral, `--casca-folha-esquerda` no <html> — até 560 px; `larga` não muda
+ * nada aqui, toda folha do Beta vai até 560 px), alça de 38×5, título 18 px,
  * ✕ de 40 px em `bg-folha-2`, "‹ rótulo" do `voltar` como botão à direita,
  * fundo escurecido sem desfoque; `antesDoTitulo` (ex.: selo BETA).
  */
@@ -134,6 +136,8 @@ export function Folha({
         <div
           key="folha"
           className={beta ? "fixed inset-0 z-[300] flex items-end justify-center" : "fixed inset-0 z-[300] flex items-end sm:items-center justify-center"}
+          // Beta: centralizada sobre o conteúdo (desconta o trilho/barra lateral; 0 no celular).
+          style={beta ? { paddingLeft: "var(--casca-folha-esquerda, 0px)" } : undefined}
         >
           <motion.div
             className={`absolute inset-0 ${beta ? "bg-black/45" : "bg-black/70 backdrop-blur-sm"}`}

@@ -1,5 +1,6 @@
 import { BOTAO_TOPO } from "@/components/Casca/aneis";
 import { useEffect, useRef, useState } from "react";
+import { NumeroAnimado } from "@/components/Movimento/NumeroAnimado";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Bell, BellOff, BellRing, Bug, Heart, Loader2, MessageCircle, Settings, Smartphone } from "lucide-react";
 import { toast } from "sonner";
@@ -101,7 +102,7 @@ export const EVENTO_ABRIR_NOTIFICACOES = "empire:abrir-notificacoes";
 // direto pro conteúdo. Sem WebSocket disponível no Worker, faz polling leve
 // (60s) enquanto a tela estiver aberta. A engrenagem abre as configurações:
 // ativar notificação no celular (Web Push) e escolher quais tipos receber.
-/** variante "contorno" (topo do Beta, protótipo): sino solto de 20 px, alvo de 44 px; não lidas = ponto vermelho (o número fica no rótulo). */
+/** variante "contorno" (topo do Beta, protótipo): sino solto de 20 px, alvo de 44 px; não lidas = selo vermelho pequeno com o número (também no rótulo). */
 export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" | "contorno" } = {}) {
   const { user: telegramUser } = useTelegramUser();
   const myId = telegramUser?.id ? String(telegramUser.id) : "";
@@ -459,12 +460,17 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
       >
         <Bell className={variante === "contorno" ? "size-5" : "size-[18px]"} aria-hidden="true" />
         {variante === "contorno" && unreadCount > 0 && (
-          // Ponto do protótipo (.ic .dot): 8 px, com anel da cor do fundo.
+          // Lugar e estilo do ponto do protótipo (.ic .dot: canto de cima à direita
+          // do sino, vermelho, anel da cor do fundo), com o número dentro (decisão
+          // do usuário). Vermelho 600: texto branco com contraste AA. O número
+          // troca com desfoque (6.23); some no 0; "9+" acima de 9.
           <span
             data-nao-lidas={unreadCount}
             aria-hidden="true"
-            className="absolute right-3 top-[11px] size-2 rounded-full bg-red-500 ring-2 ring-background"
-          />
+            className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-background"
+          >
+            <NumeroAnimado valor={unreadCount > 9 ? "9+" : unreadCount} />
+          </span>
         )}
         {variante !== "contorno" && unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black grid place-items-center leading-none border-2 border-background">

@@ -127,7 +127,8 @@ for (const w of [320, 390]) {
   rec(`(b) ${w}px sem recarregar`, (await p.evaluate(() => window.__semRecarga)) === 1 && (await p.evaluate(() => performance.getEntriesByType('navigation').length)) === navAntes);
   rec(`(b) ${w}px POST escolha beta`, p.posts.escolha.at(-1)?.versao === 'beta', p.posts.escolha);
   const pad2 = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById('app-scroll')).paddingTop));
-  rec(`(b) ${w}px paddingTop volta a 64`, pad2 === 64, { pad2 });
+  // No Beta o topo tem 56 px (3.5rem, Task 4); a versão anterior segue com 64.
+  rec(`(b) ${w}px paddingTop vira o topo do Beta (56)`, pad2 === 56, { pad2 });
   // selo e topo em 320: sem sobreposição
   const caixas = await p.evaluate(() => {
     const nav = document.querySelector('nav');
@@ -173,7 +174,7 @@ for (const w of [320, 390]) {
   rec('(c) selo BETA na 1ª abertura com login guardado e sem GET sem token', /\bBETA\b/.test(await texto(p)) && !p.estadoSemToken, { semToken: p.estadoSemToken });
   const inicio = await estadoHist(p);
   await p.getByRole('button', { name: /Beta test: abrir/ }).click(); await p.waitForTimeout(500);
-  rec('(c) FolhaBeta abre com os itens', await p.getByText('Você está no Beta test').first().isVisible()
+  rec('(c) FolhaBeta abre com os itens', await p.getByRole('dialog', { name: 'Você está no Beta test' }).isVisible()
     && await p.getByText('Reportar um problema').isVisible() && await p.getByText('Como usar').isVisible() && await p.getByText('Voltar para a versão anterior').isVisible());
   await foto(p, 'beta-c-folhabeta-320.png');
   await p.getByRole('button', { name: 'Reportar um problema' }).click(); await p.waitForTimeout(500);
@@ -184,7 +185,7 @@ for (const w of [320, 390]) {
   await foto(p, 'beta-c-reportar-320.png');
   await p.goBack(); await p.waitForTimeout(600);
   let h = await estadoHist(p);
-  rec('(c) voltar fecha só a Reportar', h.dialogos === 1 && !!(await p.getByText('Você está no Beta test').first().isVisible()) && h.path === '/', h);
+  rec('(c) voltar fecha só a Reportar', h.dialogos === 1 && !!(await p.getByRole('dialog', { name: 'Você está no Beta test' }).isVisible()) && h.path === '/', h);
   await p.goBack(); await p.waitForTimeout(600);
   h = await estadoHist(p);
   rec('(c) voltar de novo fecha a FolhaBeta; URL do começo e sem entrada órfã', h.dialogos === 0 && h.path === inicio.path && JSON.stringify(h.over) === JSON.stringify(inicio.over), { h, inicio });

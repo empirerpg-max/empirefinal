@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { ScrollRow } from "@/components/ScrollRow";
 import { useMovimento } from "@/hooks/useMovimento";
 import { CLASSE_TOQUE, DURACAO } from "@/lib/movimento";
-import { fileiraDaRota } from "@/lib/casca/abas";
+import { ALTURA_FILEIRA_PX, fileiraDaRota } from "@/lib/casca/abas";
 import { itemSelecionado, itensDaFileira } from "@/lib/casca/fileiras";
 
 /**
@@ -86,7 +86,7 @@ export function FileiraSecao() {
   const sel = itemSelecionado(fileira, pathname);
   return (
     // Protótipo: pílula visível a 18 px do topo e 18 px até o conteúdo.
-    <div className="mx-auto h-[66px] w-full max-w-[1100px] px-4 pt-3.5">
+    <div className="mx-auto w-full max-w-[1100px] px-4 pt-3.5" style={{ height: ALTURA_FILEIRA_PX }}>
       <ScrollRow rotulo={fileira === "inicio" ? "Início" : "Social"} selecionado={sel} className="-mx-4">
         {itens.map((it, i) => (
           <div

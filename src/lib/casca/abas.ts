@@ -63,6 +63,12 @@ export function mostrarVendoComo(i: { versao: Versao; impersonando: boolean }): 
   return i.versao === "beta" && i.impersonando;
 }
 
+/**
+ * Altura (px) da fileira de seção do Beta (`FileiraSecao`: 14 px em cima, alvo
+ * de 44 px, folga até o conteúdo). Telas fixas abaixo dela (TV) começam aqui.
+ */
+export const ALTURA_FILEIRA_PX = 66;
+
 /** Altura (px) da faixa "Versão anterior" e da faixa "vendo como". */
 const ALTURA_FAIXA_PX = 32;
 
