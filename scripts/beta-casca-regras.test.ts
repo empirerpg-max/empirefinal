@@ -36,5 +36,5 @@ test("fileira do Início só em /, /tv, /tours*, /awards*", () => {
 test("5 abas na ordem do spec e Criar com 6 principais", () => {
   expect(ABAS_BETA.map((a) => a.rotulo)).toEqual(["Início", "Catálogo", "Fórum", "Charts", "Social"]);
   expect(ITENS_CRIAR.principais).toHaveLength(6);
-  expect(ITENS_CRIAR.mais.filter((i) => i.soAdmin).map((i) => i.id)).toEqual(["banners", "tv"]);
+  expect(ITENS_CRIAR.mais.filter((i) => i.soAdmin).map((i) => i.id)).toEqual(["banners", "tv", "painel"]);
 });

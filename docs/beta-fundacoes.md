@@ -92,6 +92,16 @@ const acoes: AcaoMenu[] = [
 
 - Folha de baixo (no desktop, centralizada), ícone + texto, destrutivas em
   vermelho **e por último** (a ordem dada é mantida no resto), "Cancelar".
+- **Fase V:** na versão Beta, `ActionSheet` e `Folha` usam o visual do
+  protótipo (`src/components/Beta/folhaPrototipo.tsx`: `--p-surface`, raio 24
+  em cima, alça, fundo 45 % sem blur; 520/560 px ao lado do trilho/barra no
+  tablet/computador). Fora do Beta, o de hoje. `Folha` aceita
+  `extraCabecalho` (ex.: "‹ Criar" da subfolha).
+- **Página empilhada** (`src/components/Beta/PaginaEmpilhada.tsx`, protótipo
+  `.stackPage`): cobre topo, barra e mini; "‹ <aba de baixo>" vem de
+  `rotuloVoltar` (`src/lib/beta/rotaAnterior.ts`, índice `__TSR_index`).
+  Usada pelo Meu Império (rota `/perfil`, voltar = `history.back()`) e pela
+  página Notificações (camada com `useHistoryOverlay`, aberta pelo sino).
 - Fundo escurecido, "Cancelar", Esc e voltar fecham. Foco vai para a folha
   e volta para o botão ⋯ ao fechar; Tab fica preso dentro.
 - **Ação que navega leva `navega: true`** (roda só depois que a entrada da
