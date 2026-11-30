@@ -28,6 +28,7 @@ const { chromium } = await carregarPlaywright();
 const BASE = process.env.BASE || 'http://localhost:8799';
 const FOTOS = process.env.FOTOS || '';
 const AQUI = dirname(fileURLToPath(import.meta.url));
+const FX_TURNES = JSON.parse(readFileSync(join(AQUI, 'fixtures', 'turnes-beta.json'), 'utf8'));
 const FX_CHARTS = JSON.parse(readFileSync(join(AQUI, 'fixtures', 'charts-beta.json'), 'utf8'));
 const results = [];
 const rec = (name, ok, ev) => { results.push({ name, ok: !!ok }); console.log(ok ? 'PASS' : 'FAIL', name, ev === undefined ? '' : JSON.stringify(ev)); };
@@ -42,7 +43,7 @@ const BETA = { ...ANTERIOR, versao: 'beta' };
 // `posts` recebe cada POST /api/beta/boas-vindas, `falharBoasVindas` responde 500.
 // Fase V: `charts` responde /api/charts com fixtures/charts-beta.json; `hora`
 // congela o relógio da página (Date) nesse instante; `naoLidas` = contador do sino.
-async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora, naoLidas = 0, notificacoes = [], marcadas, flags } = {}) {
+async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora, turnes = false, naoLidas = 0, notificacoes = [], marcadas, flags } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
   if (hora) await ctx.clock.setFixedTime(hora);
   await ctx.addInitScript(({ adm, est, vc }) => {
@@ -67,6 +68,12 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false, ser
       if (posts) posts.push({ corpo: req.postData(), t: Date.now() });
       if (falharBoasVindas) return json({ ok: false, erro: 'falha simulada' }, 500);
       srv.boasVindasVistas = true; return json({ ok: true });
+    }
+    if (turnes) {
+      if (u.pathname === '/api/turnes') return json({ success: true, data: u.searchParams.get('telegramId') ? FX_TURNES.minhas : FX_TURNES.publicas });
+      if (u.pathname === '/api/turnes/missoes') return json({ success: true, data: FX_TURNES.missoes });
+      if (u.pathname === '/api/turnes/feed') return json({ success: true, data: FX_TURNES.feed });
+      if (u.pathname === '/api/artistas/meus-nomes') return json({ success: true, data: ['Nova Valente'] });
     }
     if (flags && u.pathname === '/api/flags') return json(flags);
     if (tv && u.pathname === '/api/tv/programas') return json({ success: true, data: tv });
@@ -766,6 +773,53 @@ for (const w of [360, 1024]) {
   const p = await novaPagina(360, { ...BETA, boasVindasVistas: false }, { vendoComo: true, posts });
   await ir(p, '/'); await p.waitForTimeout(800);
   rec('1c 360px Vendo como: boas-vindas não abre e não faz POST', (await p.locator('[role=dialog]').count()) === 0 && posts.length === 0, posts.length);
+  await p.context().close();
+}
+
+// Fase V · Início › Turnês: cada bloco e ação de hoje tem lugar no Beta.
+{
+  const p = await novaPagina(360, BETA, { turnes: true });
+  await ir(p, '/tours'); await p.waitForTimeout(800);
+  const t = await p.evaluate(() => {
+    const sc = document.getElementById('app-scroll');
+    const h2s = [...sc.querySelectorAll('h2')].map((e) => e.textContent.trim());
+    const minha = sc.querySelector('[data-bloco="minha-turne"]');
+    const href = (el) => [...el.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    return {
+      h2s,
+      acao: !!minha && [...minha.querySelectorAll('a')].some((a) => a.textContent.includes('Fazer a ação do dia')),
+      arrecadado: !!minha && /Arrecadado/.test(minha.textContent) && /sold out/.test(minha.textContent),
+      missoes: minha ? minha.querySelectorAll('[data-bloco="missoes"] a').length : 0,
+      missoesTexto: minha ? /Suas próximas missões/.test(minha.textContent) && /Qualquer ação = sold out/.test(minha.textContent) : false,
+      noticias: sc.querySelectorAll('[data-bloco="noticias"] a').length,
+      noticiaHref: href(sc.querySelector('[data-bloco="noticias"]') || sc).filter((h) => h && h.includes('central-noticias')).length,
+      finalizadas: sc.querySelectorAll('[data-bloco="finalizadas"] a').length,
+      rentaveis: sc.querySelectorAll('[data-bloco="rentaveis"] a').length,
+      alturas: [...sc.querySelectorAll('a')].map((a) => Math.round(a.getBoundingClientRect().height)).filter((h) => h > 0 && h < 40).length,
+    };
+  });
+  rec('turnês 360px blocos na ordem do protótipo', JSON.stringify(t.h2s) === JSON.stringify(['Minha turnê', 'Em andamento', 'Notícias das turnês', 'Finalizadas', 'Mais rentáveis']), t.h2s);
+  rec('turnês 360px "Minha turnê" tem Fazer a ação do dia, Arrecadado e sold outs', t.acao && t.arrecadado, t);
+  rec('turnês 360px próximas missões dentro do cartão (2 shows, "Qualquer ação = sold out")', t.missoes === 2 && t.missoesTexto, t);
+  rec('turnês 360px notícias (3 de 4 + Ver mais), cada uma abre a Central da turnê', t.noticias === 3 && t.noticiaHref === 3, t);
+  rec('turnês 360px Finalizadas e Mais rentáveis listam as turnês', t.finalizadas === 3 && t.rentaveis === 5, t);
+  rec('turnês 360px Em andamento lista as outras turnês (não a minha)', (await p.locator('#app-scroll a[href*="Kai%20Moreau"], #app-scroll a[href*="Kai Moreau"]').count()) >= 2);
+  await p.getByRole('button', { name: /Ver mais \(1\)/ }).click();
+  rec('turnês 360px "Ver mais" mostra a 4ª notícia', (await p.locator('#app-scroll [data-bloco="noticias"] a').count()) === 4);
+  await p.getByRole('button', { name: 'Ver todas' }).click();
+  rec('turnês 360px Mais rentáveis "Ver todas" mostra o ranking inteiro (6 turnês)', (await p.locator('#app-scroll [data-bloco="rentaveis"] a').count()) === 6);
+  rec('turnês 360px textos inteiros', (await cortados(p, '#app-scroll')).length === 0, await cortados(p, '#app-scroll'));
+  rec('turnês 360px sem rolagem horizontal', await semRolagemH(p));
+  await p.getByRole('button', { name: 'Nova turnê' }).click(); await p.waitForTimeout(500);
+  rec('turnês 360px "Nova turnê" abre o formulário de criar', (await p.getByText(/Criar|Nova turnê|Escolha/i).count()) > 1);
+  await foto1c(p, 'turnes-360.png');
+  await p.context().close();
+}
+// Versão anterior em /tours: segue a tela de hoje.
+{
+  const p = await novaPagina(360, ANTERIOR, { turnes: true });
+  await ir(p, '/tours'); await p.waitForTimeout(800);
+  rec('turnês anterior 360px segue a tela de hoje (Empire Tours + Central/Finalizados/Mais Rentáveis)', (await p.getByText('Empire Tours', { exact: true }).count()) === 1 && (await p.getByRole('button', { name: 'Mais Rentáveis' }).count()) === 1 && (await p.getByText('Minha turnê', { exact: true }).count()) === 0);
   await p.context().close();
 }
 

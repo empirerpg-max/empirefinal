@@ -18,6 +18,7 @@ const quer = (...nomes) => !QUER || nomes.some((n) => QUER.has(n));
 const BASE = process.env.BASE || 'http://localhost:8799';
 const W = Number(process.env.W || 370), H = Number(process.env.H || 780);
 const FX = JSON.parse(readFileSync(join(AQUI, '..', 'fixtures', 'charts-beta.json'), 'utf8'));
+const TURNES = JSON.parse(readFileSync(join(AQUI, '..', 'fixtures', 'turnes-beta.json'), 'utf8'));
 const CAPA_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f43f5e"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="300" cy="300" r="140" fill="#0008"/></svg>';
 const BETA = { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'beta', boasVindasVistas: true };
 const brt = new Date(Date.now() - 3 * 3600e3);
@@ -83,6 +84,10 @@ async function novaPagina() {
     }
     if (u.pathname === '/api/gestao/upload' && req.method() === 'POST') return json({ success: true, data: { fileUrl: '/api/media/image?id=cartao-teste' } });
     if (u.pathname === '/api/playlists' || u.pathname === '/api/salvos' || u.pathname === '/api/social/perfis') return json([]);
+    // Início › Turnês: minhas, públicas, missões e notícias de exemplo.
+    if (u.pathname === '/api/turnes') return json({ success: true, data: u.searchParams.get('telegramId') ? TURNES.minhas : TURNES.publicas });
+    if (u.pathname === '/api/turnes/missoes') return json({ success: true, data: TURNES.missoes });
+    if (u.pathname === '/api/turnes/feed') return json({ success: true, data: TURNES.feed });
     if (u.pathname === '/api/awards') return json({ success: true, data: ['MTV VMA', 'Empire Music Awards', 'Grammy', 'Brit Awards', 'Billboard Music Awards', 'AMA'].map((nome, i) => ({ nome, foto: '/api/media/image?id=aw' + i })) });
     if (u.pathname === '/api/premiacoes/indicar/awards') return json({ success: true, data: [{ id: 'a1', premiacao: 'VMA 2026', abertura: '', encerramento: '30/11', inicioElegibilidade: '', terminoElegibilidade: '', tipoMaterial: '', capaUrl: '', status: 'aberto' }] });
     if (u.pathname === '/api/premiacoes/indicar/minhas') return json({ success: true, data: [{ linha: 2, categoria: 'Música', titulo: 'Vidro Quebrado', artista: 'Nova Valente' }, { linha: 3, categoria: 'Álbum', titulo: 'Prisma', artista: 'Lumi Ray' }] });

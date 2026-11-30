@@ -1,0 +1,24 @@
+{
+  "minhas": [
+    { "idUnico": "t-neon", "artista": "Nova Valente", "nomeTurne": "Neon Tour", "porte": "Estádio", "capaUrl": "", "status": "Em andamento", "totalShows": 20, "arrecadacaoTempoReal": 4800000, "metaLucro": 0, "sistemaNovo": true,
+      "agenda": [{ "numero": 1, "data": "01/01/2020", "soldOut": true }, { "numero": 2, "data": "02/01/2020", "soldOut": true }, { "numero": 3, "data": "03/01/2020", "soldOut": true }, { "numero": 4, "data": "01/01/2099", "soldOut": false }] }
+  ],
+  "publicas": [
+    { "idUnico": "t-neon", "artista": "Nova Valente", "nomeTurne": "Neon Tour", "porte": "Estádio", "capaUrl": "", "status": "Em andamento", "totalShows": 20, "arrecadacaoTempoReal": 4800000, "metaLucro": 0, "sistemaNovo": true, "agenda": [] },
+    { "idUnico": "t-kingdom", "artista": "Kai Moreau", "nomeTurne": "Kingdom Tour", "porte": "Arena", "capaUrl": "", "status": "Em andamento", "totalShows": 18, "arrecadacaoTempoReal": 3100000, "metaLucro": 0, "sistemaNovo": true, "agenda": [{ "numero": 1, "data": "01/01/2020", "soldOut": true }] },
+    { "idUnico": "t-mare", "artista": "Íris Sol", "nomeTurne": "Maré World Tour", "porte": "Estádio", "capaUrl": "", "status": "Em andamento", "totalShows": 24, "arrecadacaoTempoReal": 7200000, "metaLucro": 0, "sistemaNovo": true, "agenda": [] },
+    { "idUnico": "t-coroa", "artista": "Kai Moreau", "nomeTurne": "Coroa Tour", "porte": "Arena", "capaUrl": "", "status": "Finalizada", "totalShows": 10, "arrecadacaoTempoReal": 1200000, "metaLucro": 0, "sistemaNovo": false, "agenda": [] },
+    { "idUnico": "t-velvet", "artista": "The Velvet Arc", "nomeTurne": "Summer Velvet", "porte": "Clube", "capaUrl": "", "status": "Finalizada", "totalShows": 8, "arrecadacaoTempoReal": 800000, "metaLucro": 0, "sistemaNovo": false, "agenda": [] },
+    { "idUnico": "t-aurora", "artista": "Lumi Ray", "nomeTurne": "Aurora Tour", "porte": "Clube", "capaUrl": "", "status": "Finalizada", "totalShows": 6, "arrecadacaoTempoReal": 500000, "metaLucro": 0, "sistemaNovo": false, "agenda": [] }
+  ],
+  "missoes": [
+    { "idUnico": "t-neon", "artista": "Nova Valente", "nomeTurne": "Neon Tour", "showNumero": 4, "local": "Allianz Parque", "cidade": "São Paulo", "data": "26/11/2099", "diasRestantes": 0, "hoje": true },
+    { "idUnico": "t-neon", "artista": "Nova Valente", "nomeTurne": "Neon Tour", "showNumero": 5, "local": "Maracanã", "cidade": "Rio de Janeiro", "data": "30/11/2099", "diasRestantes": 4, "hoje": false }
+  ],
+  "feed": [
+    { "idUnico": "t-kingdom", "artista": "Kai Moreau", "nomeTurne": "Kingdom Tour", "showNumero": 1, "local": "Arena Rio", "cidade": "Rio de Janeiro", "data": "20/11/2026", "soldOut": true, "tipo": "foto", "texto": "Kai Moreau esgotou o Rio em poucas horas e agradeceu aos fãs.", "fotoUrl": null, "vendidosPct": 100, "timestamp": "2026-11-20T20:00:00Z" },
+    { "idUnico": "t-mare", "artista": "Íris Sol", "nomeTurne": "Maré World Tour", "showNumero": 2, "local": "Estádio Lisboa", "cidade": "Lisboa", "data": "18/11/2026", "soldOut": false, "tipo": "live", "texto": "Íris Sol fez uma live depois do show.", "fotoUrl": null, "vendidosPct": 80, "timestamp": "2026-11-18T20:00:00Z" },
+    { "idUnico": "t-neon", "artista": "Nova Valente", "nomeTurne": "Neon Tour", "showNumero": 3, "local": "Allianz Parque", "cidade": "São Paulo", "data": "15/11/2026", "soldOut": true, "tipo": "bastidores", "texto": "Bastidores do terceiro show da Neon Tour.", "fotoUrl": null, "vendidosPct": 100, "timestamp": "2026-11-15T20:00:00Z" },
+    { "idUnico": "t-neon", "artista": "Nova Valente", "nomeTurne": "Neon Tour", "showNumero": 2, "local": "Allianz Parque", "cidade": "São Paulo", "data": "10/11/2026", "soldOut": false, "tipo": "sorteio", "texto": "Sorteio VIP aberto para os fãs.", "fotoUrl": null, "vendidosPct": 70, "timestamp": "2026-11-10T20:00:00Z" }
+  ]
+}
