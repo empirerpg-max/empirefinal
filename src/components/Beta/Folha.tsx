@@ -5,7 +5,7 @@ import { ChevronLeft, X } from "lucide-react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { decidirArrasto, deslocamentoArrasto } from "@/lib/casca/arrasto";
 import { useMovimento } from "@/hooks/useMovimento";
-import { origemNoGatilho } from "@/lib/movimento";
+import { CLASSE_TOQUE, origemNoGatilho } from "@/lib/movimento";
 import { TextoTroca } from "@/components/Movimento/TextoTroca";
 
 // useLayoutEffect avisa no servidor; no SSR usa useEffect (que nem roda lá).
@@ -23,7 +23,12 @@ const useEfeitoIsomorfico = typeof window === "undefined" ? useEffect : useLayou
  * `fechar()` do ✕; arrasto curto volta ao lugar; regra em `lib/casca/arrasto`),
  * `movimento="beta"` (spec 6.23: entra com desfoque + escala + mola a partir de
  * `origem` — centro do botão que abriu, na tela —, sai ~30% mais rápido, o
- * título troca no lugar; sem a prop a folha anima como antes).
+ * título troca no lugar; sem a prop a folha anima como antes). Com
+ * `movimento="beta"` a folha também tem o visual do protótipo (`.sheet`):
+ * fundo opaco `bg-folha`, raio 24 só em cima, sempre presa embaixo (no
+ * tablet/computador centralizada, até 560 px), alça de 38×5, título 18 px,
+ * ✕ de 40 px em `bg-folha-2`, "‹ rótulo" do `voltar` como botão à direita,
+ * fundo escurecido sem desfoque; `antesDoTitulo` (ex.: selo BETA).
  */
 export function Folha({
   aberto,
@@ -36,6 +41,7 @@ export function Folha({
   arrastavel = false,
   movimento,
   origem,
+  antesDoTitulo,
 }: {
   aberto: boolean;
   titulo: string;
@@ -46,6 +52,7 @@ export function Folha({
   arrastavel?: boolean;
   movimento?: "beta";
   origem?: { x: number; y: number } | null;
+  antesDoTitulo?: ReactNode;
   children: (fechar: (depois?: () => void) => void) => ReactNode;
 }) {
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
@@ -124,9 +131,12 @@ export function Folha({
   return createPortal(
     <AnimatePresence>
       {aberto && (
-        <div key="folha" className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center">
+        <div
+          key="folha"
+          className={beta ? "fixed inset-0 z-[300] flex items-end justify-center" : "fixed inset-0 z-[300] flex items-end sm:items-center justify-center"}
+        >
           <motion.div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className={`absolute inset-0 ${beta ? "bg-black/45" : "bg-black/70 backdrop-blur-sm"}`}
             initial={{ opacity: 0 }}
             animate={beta ? { opacity: 1, transition: mov.fundo.entrada } : { opacity: 1 }}
             exit={beta ? { opacity: 0, transition: mov.fundo.saida } : { opacity: 0 }}
@@ -164,19 +174,60 @@ export function Folha({
                   exit: { y: "100%" },
                   transition: arrastando ? { duration: 0 } : { type: "tween", duration: 0.22, ease: "easeOut" },
                 })}
-            className={`relative w-full ${larga ? "sm:max-w-[560px]" : "sm:max-w-sm"} ${alturaMax} overflow-y-auto rounded-t-[1.75rem] sm:rounded-[1.75rem] border-t sm:border border-border bg-background text-foreground shadow-2xl px-4 pt-3 outline-none`}
-            style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+            className={
+              beta
+                ? `relative w-full sm:max-w-[560px] ${alturaMax} overflow-y-auto rounded-t-[24px] bg-folha text-foreground shadow-2xl px-4 pt-2.5 outline-none`
+                : `relative w-full ${larga ? "sm:max-w-[560px]" : "sm:max-w-sm"} ${alturaMax} overflow-y-auto rounded-t-[1.75rem] sm:rounded-[1.75rem] border-t sm:border border-border bg-background text-foreground shadow-2xl px-4 pt-3 outline-none`
+            }
+            style={{ paddingBottom: beta ? "calc(1.75rem + env(safe-area-inset-bottom))" : "calc(1rem + env(safe-area-inset-bottom))" }}
           >
-            {arrastavel && (
+            {beta ? (
+              // Alça do protótipo (38×5, 12 px até o título); arrasta só com `arrastavel`.
               <div
                 {...eventosArrasto}
-                data-folha-alca=""
+                data-folha-alca={arrastavel ? "" : undefined}
                 aria-hidden="true"
-                className="-mx-4 -mt-3 flex h-6 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
+                className={`-mx-4 -mt-2.5 flex h-[27px] justify-center pt-2.5${arrastavel ? " cursor-grab touch-none active:cursor-grabbing" : ""}`}
               >
-                <span className="h-1 w-10 rounded-full bg-linha" />
+                <span className="h-[5px] w-[38px] rounded-[3px] bg-linha" />
               </div>
+            ) : (
+              arrastavel && (
+                <div
+                  {...eventosArrasto}
+                  data-folha-alca=""
+                  aria-hidden="true"
+                  className="-mx-4 -mt-3 flex h-6 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
+                >
+                  <span className="h-1 w-10 rounded-full bg-linha" />
+                </div>
+              )
             )}
+            {beta ? (
+              <div {...eventosArrasto} className={`mb-3 flex items-center gap-2${arrastavel ? " touch-none" : ""}`}>
+                {antesDoTitulo}
+                <b className="min-w-0 flex-1 truncate text-lg font-bold leading-tight">
+                  <TextoTroca chave={titulo}>{titulo}</TextoTroca>
+                </b>
+                {voltar && (
+                  <button
+                    type="button"
+                    onClick={voltar.aoVoltar}
+                    className={`relative shrink-0 min-h-11 flex items-center px-4 text-[12.5px] font-bold ${CLASSE_TOQUE} before:content-[''] before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-folha-2 [&>*]:relative`}
+                  >
+                    <span className="whitespace-nowrap">‹ {voltar.rotulo}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  onClick={() => fechar()}
+                  className={`relative shrink-0 size-11 grid place-items-center text-foreground ${CLASSE_TOQUE} before:content-[''] before:absolute before:inset-0.5 before:rounded-full before:bg-folha-2 [&>svg]:relative`}
+                >
+                  <X className="size-4 shrink-0" strokeWidth={2.5} />
+                </button>
+              </div>
+            ) : (
             <div
               {...eventosArrasto}
               className={`flex items-center gap-2 mb-3${arrastavel ? " touch-none" : ""}`}
@@ -192,7 +243,7 @@ export function Folha({
                 </button>
               )}
               <b className="min-w-0 flex-1 truncate px-1 text-base font-bold">
-                {beta ? <TextoTroca chave={titulo}>{titulo}</TextoTroca> : titulo}
+                {titulo}
               </b>
               <button
                 type="button"
@@ -203,6 +254,7 @@ export function Folha({
                 <X className="size-5 shrink-0" />
               </button>
             </div>
+            )}
             {children(fechar)}
           </motion.div>
         </div>

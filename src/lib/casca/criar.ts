@@ -24,6 +24,8 @@ export type ItemCriar = {
   destino: DestinoCriar;
   soAdmin?: boolean;
   emBreve?: boolean;
+  /** Linha de apoio (protótipo: "Editar meus lançamentos" e itens das subfolhas). */
+  descricao?: string;
 };
 
 const GESTAO = "/empire-play/gestao";
@@ -42,6 +44,7 @@ export const CRIAR_PRINCIPAIS: ItemCriar[] = [
 
 export const CRIAR_EDITAR: ItemCriar = {
   id: "editar", rotulo: "Editar meus lançamentos", icone: Pencil, destino: rota(GESTAO, { acao: "editar" }),
+  descricao: "Capa, letra, tracklist, encarte, pre-saves",
 };
 
 export const CRIAR_MAIS: ItemCriar[] = [
@@ -62,13 +65,13 @@ export const CRIAR_MAIS: ItemCriar[] = [
 
 export const CRIAR_SUB: Record<"album" | "presave", ItemCriar[]> = {
   album: [
-    { id: "album-registrar", rotulo: "Registrar novo", icone: Album, destino: rota(GESTAO, { tab: "album" }) },
-    { id: "album-substituir", rotulo: "Substituir nos Charts", icone: Disc3, destino: rota(GESTAO, { tab: "album", acao: "substituir" }) },
-    { id: "album-retroativo", rotulo: "Retroativo", icone: Film, destino: rota(GESTAO, { tab: "album", acao: "retroativo" }) },
+    { id: "album-registrar", rotulo: "Registrar novo", icone: Album, destino: rota(GESTAO, { tab: "album" }), descricao: "Álbum do zero: tipo, nº de faixas, cada faixa, capa e encarte" },
+    { id: "album-substituir", rotulo: "Substituir nos Charts", icone: Disc3, destino: rota(GESTAO, { tab: "album", acao: "substituir" }), descricao: "Incluir faixas novas, trocar capa, novo encarte num álbum já lançado" },
+    { id: "album-retroativo", rotulo: "Retroativo", icone: Film, destino: rota(GESTAO, { tab: "album", acao: "retroativo" }), descricao: "Álbum antigo com data aproximada do lançamento real" },
   ],
   presave: [
-    { id: "presave-nova", rotulo: "Nova campanha", icone: BellRing, destino: rota(PRESAVE, { aba: "nova" }) },
-    { id: "presave-minhas", rotulo: "Minhas campanhas", icone: ListMusic, destino: rota(PRESAVE, { aba: "minhas" }) },
+    { id: "presave-nova", rotulo: "Nova campanha", icone: BellRing, destino: rota(PRESAVE, { aba: "nova" }), descricao: "Contagem regressiva, com ou sem missões diárias, material extra" },
+    { id: "presave-minhas", rotulo: "Minhas campanhas", icone: ListMusic, destino: rota(PRESAVE, { aba: "minhas" }), descricao: "Completar missão, editar faixas, ranking, cancelar" },
   ],
 };
 

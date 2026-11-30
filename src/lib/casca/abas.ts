@@ -99,7 +99,7 @@ export function varsDaCasca(
     "--casca-topo": topo,
     "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
     "--casca-baixo": tamanho === "celular" ? "calc(3.5rem + env(safe-area-inset-bottom))" : "0px",
-    "--casca-esquerda": tamanho === "celular" ? "0px" : tamanho === "tablet" ? "88px" : "240px",
+    "--casca-esquerda": tamanho === "celular" ? "0px" : tamanho === "tablet" ? "92px" : "240px",
     "--casca-tela-topo": topo,
     "--casca-tela-baixo": "var(--casca-baixo)",
   };

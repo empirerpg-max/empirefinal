@@ -4,6 +4,7 @@ import { haptic, type TgUser } from "@/lib/telegram";
 import { driveImg, driveRawImg, type NivelJogador } from "@/lib/api";
 import { setStoredLogin, type LoginResult } from "@/components/LoginScreen";
 import { toast } from "sonner";
+import { iniciaisDe } from "@/lib/casca/iniciais";
 
 const MESES_PT = [
   "janeiro",
@@ -73,6 +74,37 @@ export function CartaoNivel({
             : `${nivel.prestigioAtual} prestígio · nível máximo`}
         </p>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Cartão de nível do Meu Império no Beta (protótipo `.card` + `.lvl`): nível e
+ * nome, prestígio atual / próximo, barra em degradê e a dica de como ganhar.
+ */
+export function CartaoNivelBeta({ nivel }: { nivel: NivelJogador }) {
+  if (!nivel.nivelAtual) return null;
+  return (
+    <div className="min-w-0 rounded-[22px] bg-superficie-1 p-3.5">
+      <div className="flex min-w-0 justify-between gap-2 text-[12.5px]">
+        <b className="min-w-0 truncate font-bold">
+          Nível {nivel.nivelAtual.nivel} · {nivel.nivelAtual.nome}
+        </b>
+        <span className="shrink-0 text-texto-secundario">
+          {nivel.proximoNivel
+            ? `${nivel.prestigioAtual.toLocaleString("pt-BR")} / ${nivel.proximoNivel.prestigio.toLocaleString("pt-BR")}`
+            : `${nivel.prestigioAtual.toLocaleString("pt-BR")} · máximo`}
+        </span>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-[3px] bg-superficie-2">
+        <div
+          className="h-full bg-gradient-to-r from-destaque to-cyan-400"
+          style={{ width: `${Math.round(nivel.progresso * 100)}%` }}
+        />
+      </div>
+      <p className="mt-2 text-[12.5px] text-texto-secundario">
+        Ganhe prestígio comentando, postando e lançando.
+      </p>
     </div>
   );
 }
@@ -187,6 +219,52 @@ export function Cabecalho({
       setSavingPerfil(false);
     }
   };
+
+  if (beta && !isEditing) {
+    // Protótipo (Meu Império): foto de 64 px à esquerda, nome, "@usuário · tipo" e Editar.
+    const nome = login?.nome || user?.name || "Jogador";
+    const foto = login?.fotoPerfil || user?.photo_url || "";
+    return (
+      <header className="flex min-w-0 items-center gap-3.5 pt-1.5">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-destaque to-cyan-400 text-[22px] font-bold text-[#0b0620] ring-2 ring-destaque ring-offset-2 ring-offset-background">
+          {foto && fotoStage !== "falhou" ? (
+            <img
+              src={fotoStage === "raw" ? driveRawImg(foto) : driveImg(foto, 200)}
+              className="size-16 rounded-full object-cover"
+              alt={nome}
+              referrerPolicy="no-referrer"
+              onError={() => setFotoStage((st) => (st === "sized" ? "raw" : "falhou"))}
+            />
+          ) : (
+            <span aria-hidden="true">{iniciaisDe(nome) || <User className="size-7" />}</span>
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[19px] font-bold leading-tight">{nome}</h1>
+          <p className="truncate text-[12.5px] text-texto-secundario">
+            {[login?.usuario ? `@${login.usuario}` : "", login?.tipoPerfil || ""]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {login?.aniversario && (
+            <p className="flex min-w-0 items-center gap-1 text-[11px] text-texto-secundario">
+              <Cake className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{formatAniversario(login.aniversario)}</span>
+            </p>
+          )}
+        </div>
+        {login?.usuario && (
+          <button
+            type="button"
+            onClick={startEditing}
+            className="relative shrink-0 min-h-11 px-4 text-xs font-bold before:content-[''] before:absolute before:inset-x-0 before:inset-y-1.5 before:rounded-full before:bg-superficie-2 active:scale-[0.97] transition-[scale] [&>*]:relative"
+          >
+            <span>Editar</span>
+          </button>
+        )}
+      </header>
+    );
+  }
 
   return (
     <header className="flex flex-col items-center text-center mb-8">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { useReducedMotion } from "motion/react";
 import { entradaTela } from "@/lib/movimento";
 
@@ -10,12 +10,17 @@ import { entradaTela } from "@/lib/movimento";
  * `filter`/`transform` no wrapper (virariam bloco de contenção do
  * `position: fixed` de Charts/TV), nada é remontado e nada fica no `style`.
  * `ativo` = false (versão anterior): nada anima.
+ * Efeito de LAYOUT: a animação começa antes da pintura, então a tela nova
+ * nunca aparece um quadro em opacidade cheia antes de entrar.
  */
+// No servidor useLayoutEffect avisa; lá nada roda mesmo.
+const useEfeitoAntesDePintar = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export function useTrocaDeTela(ref: RefObject<HTMLElement | null>, ativo: boolean, chave: string | undefined) {
   const reduzir = useReducedMotion() ?? false;
   const anterior = useRef(chave);
 
-  useEffect(() => {
+  useEfeitoAntesDePintar(() => {
     if (anterior.current === chave) return;
     const primeira = anterior.current === undefined;
     anterior.current = chave;

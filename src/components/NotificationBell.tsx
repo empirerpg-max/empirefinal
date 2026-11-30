@@ -1,4 +1,4 @@
-import { BOTAO_ANEL } from "@/components/Casca/aneis";
+import { BOTAO_TOPO } from "@/components/Casca/aneis";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Bell, BellOff, BellRing, Bug, Heart, Loader2, MessageCircle, Settings, Smartphone } from "lucide-react";
@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { Switch } from "@/components/ui/switch";
 import { nomeDaTela } from "@/lib/uso/nomes";
-import { NumeroAnimado } from "@/components/Movimento/NumeroAnimado";
 
 // "reporte_beta" só chega ao admin: não tem toggle em "O que receber no celular".
 type EventoPref = "comentario_forum" | "curtida_social" | "comentario_social";
@@ -102,7 +101,7 @@ export const EVENTO_ABRIR_NOTIFICACOES = "empire:abrir-notificacoes";
 // direto pro conteúdo. Sem WebSocket disponível no Worker, faz polling leve
 // (60s) enquanto a tela estiver aberta. A engrenagem abre as configurações:
 // ativar notificação no celular (Web Push) e escolher quais tipos receber.
-/** variante "contorno": círculo de 40 px com contorno fino e alvo de 44 px (topo do Beta). */
+/** variante "contorno" (topo do Beta, protótipo): sino solto de 20 px, alvo de 44 px; não lidas = ponto vermelho (o número fica no rótulo). */
 export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" | "contorno" } = {}) {
   const { user: telegramUser } = useTelegramUser();
   const myId = telegramUser?.id ? String(telegramUser.id) : "";
@@ -456,19 +455,20 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
       <button
         onClick={handleToggle}
         aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : "Notificações"}
-        className={variante === "contorno" ? BOTAO_ANEL : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"}
+        className={variante === "contorno" ? BOTAO_TOPO : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"}
       >
-        <Bell className="size-[18px]" aria-hidden="true" />
-        {unreadCount > 0 && (
+        <Bell className={variante === "contorno" ? "size-5" : "size-[18px]"} aria-hidden="true" />
+        {variante === "contorno" && unreadCount > 0 && (
+          // Ponto do protótipo (.ic .dot): 8 px, com anel da cor do fundo.
+          <span
+            data-nao-lidas={unreadCount}
+            aria-hidden="true"
+            className="absolute right-3 top-[11px] size-2 rounded-full bg-red-500 ring-2 ring-background"
+          />
+        )}
+        {variante !== "contorno" && unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black grid place-items-center leading-none border-2 border-background">
-            {/* Beta (contorno): o número troca com desfoque (6.23); versão anterior igual. */}
-            {variante === "contorno" ? (
-              <NumeroAnimado valor={unreadCount > 9 ? "9+" : unreadCount} />
-            ) : unreadCount > 9 ? (
-              "9+"
-            ) : (
-              unreadCount
-            )}
+            {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>

@@ -4,7 +4,11 @@ import { useBeta } from "@/hooks/useBeta";
 import { FolhaBeta } from "./FolhaBeta";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 
-/** Pílula amarela "BETA" ao lado do logo; abre a FolhaBeta. Alvo de toque de 40 px (44 px na variante "neutro": contorno cinza, "beta" minúsculo). */
+/**
+ * Pílula amarela "BETA" ao lado do logo; abre a FolhaBeta. Alvo de toque de 40 px.
+ * Variante "neutro" (topo do Beta, protótipo `.betaTag`): caixinha de 28 px com
+ * contorno fino e raio 6, "BETA" 10 px em caixa alta, cinza; alvo de 44 px.
+ */
 export function SeloBeta({ variante = "amarelo" }: { variante?: "amarelo" | "neutro" }) {
   const { estado } = useBeta();
   const [aberta, setAberta] = useState(false);
@@ -22,12 +26,12 @@ export function SeloBeta({ variante = "amarelo" }: { variante?: "amarelo" | "neu
         }}
         className={
           variante === "neutro"
-            ? `shrink-0 min-h-11 min-w-11 px-1 grid place-items-center ${CLASSE_TOQUE}`
+            ? `relative shrink-0 min-h-11 min-w-11 px-[9px] grid place-items-center text-texto-secundario hover:text-foreground ${CLASSE_TOQUE} before:content-[''] before:absolute before:inset-x-0 before:inset-y-2 before:rounded-[6px] before:border before:border-linha hover:before:border-texto-secundario`
             : "shrink-0 min-h-10 min-w-10 px-2 grid place-items-center active:scale-95 transition-transform"
         }
       >
         {variante === "neutro" ? (
-          <span className="rounded-full border border-linha px-2 py-0.5 text-[11px] font-medium leading-4 text-texto-secundario">
+          <span className="relative text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
             beta
           </span>
         ) : (

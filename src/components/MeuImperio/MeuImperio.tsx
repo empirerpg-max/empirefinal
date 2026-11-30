@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import {
   Activity,
+  Archive,
+  PenLine,
+  Target,
   Bell,
   Bug,
-  Coins,
   Crown,
-  Disc3,
   Gavel,
   HelpCircle,
   Image,
@@ -13,24 +14,23 @@ import {
   LogOut,
   Megaphone,
   Mic2,
-  Radio,
   ShoppingBag,
-  Sparkles,
   Star,
   Ticket,
   Trophy,
   Tv,
   UserCog,
   Users,
-  Vote,
 } from "lucide-react";
+import { motion } from "motion/react";
+import { useMovimento } from "@/hooks/useMovimento";
 import { api, type NivelJogador } from "@/lib/api";
 import type { TgUser } from "@/lib/telegram";
 import { clearStoredLogin, type LoginResult } from "@/components/LoginScreen";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { BUILD_ID } from "@/lib/pwa";
 import { EVENTO_ABRIR_NOTIFICACOES } from "@/components/NotificationBell";
-import { Cabecalho, CartaoNivel } from "./Cabecalho";
+import { Cabecalho, CartaoNivelBeta } from "./Cabecalho";
 import { MeusArtistas } from "./MeusArtistas";
 import { Biblioteca, type AbaBiblioteca } from "./Biblioteca";
 import { CamposEntrarComo, type Impersonacao } from "./AdminBloco";
@@ -69,6 +69,8 @@ export function MeuImperio({
   imp: Impersonacao;
 }) {
   const isAdmin = useIsAdmin();
+  // O cartão de nível entra primeiro na cascata dos grupos (6.23).
+  const entradaNivel = useMovimento().item(0);
   const { impersonando } = imp;
   const [entrarComoAberto, setEntrarComoAberto] = useState(false);
 
@@ -96,7 +98,7 @@ export function MeuImperio({
   const abrirNotificacoes = () => window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_NOTIFICACOES));
 
   return (
-    <div className="pb-24 px-4 pt-6 w-full max-w-[640px] mx-auto min-h-screen min-w-0 space-y-6">
+    <div className="pb-24 px-4 pt-4 w-full max-w-[640px] mx-auto min-h-screen min-w-0 space-y-6">
       {/* 1. Cabeçalho (o de hoje): foto, nome, tipo, aniversário, Editar */}
       <Cabecalho
         login={login}
@@ -108,51 +110,93 @@ export function MeuImperio({
         variante="beta"
       />
 
-      {/* 2. Nível e prestígio. `ordem` = posição na tela: os grupos entram em cascata (6.23). */}
-      <Grupo titulo="Nível e prestígio" ordem={0}>
-        {nivel?.nivelAtual && (
-          <CartaoNivel nivel={nivel} className="w-full min-w-0 flex items-center gap-3 p-4" />
-        )}
-        <LinhaImperio icone={Sparkles} rotulo="Como ganhar prestígio" to="/market/regras" />
-      </Grupo>
+      {/* 2. Nível e prestígio: o cartão do protótipo (o "Como ganhar prestígio" fica em Economia, como no protótipo). */}
+      {nivel?.nivelAtual && (
+        <motion.section
+          initial={entradaNivel.initial as any}
+          animate={entradaNivel.animate as any}
+          aria-label="Nível e prestígio"
+          className="min-w-0"
+        >
+          <CartaoNivelBeta nivel={nivel} />
+        </motion.section>
+      )}
 
-      {/* 3. Meus artistas + Gerenciar */}
+      {/* 3. Meus artistas + Gerenciar. `ordem` = posição na tela: os grupos entram em cascata (6.23). */}
       <MeusArtistas user={user} variante="beta" />
 
-      {/* 4. Economia (6.13: logo depois de Meus artistas) */}
+      {/* 4. Economia (6.13: logo depois de Meus artistas). Cores e linhas de apoio do protótipo. */}
       <Grupo titulo="Economia" ordem={2}>
-        <LinhaImperio icone={Coins} rotulo="Ponto" to="/ponto" />
-        <LinhaImperio icone={ShoppingBag} rotulo="Market" to="/market" />
-        <LinhaImperio icone={Gavel} rotulo="Leilão" to="/market/leilao" />
+        <LinhaImperio
+          icone={Target}
+          cor="bg-sky-500"
+          rotulo="Ponto"
+          apoio="Distribuir pontos, playlists e tabela de valores"
+          to="/ponto"
+        />
+        <LinhaImperio
+          icone={ShoppingBag}
+          cor="bg-emerald-500"
+          rotulo="Market"
+          apoio="Produtos e Spotlight Banner"
+          to="/market"
+        />
+        <LinhaImperio icone={Gavel} cor="bg-amber-500" rotulo="Leilão" to="/market/leilao" />
+        <LinhaImperio
+          icone={Star}
+          cor="bg-purple-500"
+          rotulo="Como ganhar prestígio"
+          to="/market/regras"
+        />
       </Grupo>
 
       {/* 5. Estúdio */}
       <Grupo titulo="Estúdio" ordem={3}>
         <LinhaImperio
-          icone={Disc3}
+          icone={PenLine}
+          cor="bg-violet-600"
           rotulo="Meus lançamentos"
+          apoio="Editar músicas, vídeos, álbuns e pre-saves"
           to={GESTAO}
           search={{ acao: "editar" }}
         />
         {/* MeusSpotlightBanners fica no início da Gestão (Gestao.tsx). */}
-        <LinhaImperio icone={Radio} rotulo="Meus Spotlight Banners" to={GESTAO} />
+        <LinhaImperio
+          icone={Image}
+          cor="bg-sky-500"
+          rotulo="Meus Spotlight Banners"
+          apoio="Ver e excluir"
+          to={GESTAO}
+        />
         {temPerformancePendente && (
           <LinhaImperio
             icone={Mic2}
+            cor="bg-pink-500"
             rotulo="Performance Award"
+            apoio="Pendente"
             to={GESTAO}
             search={{ acao: "performance" }}
-            destaque
           />
         )}
       </Grupo>
 
       {/* 6. Premiações e festivais */}
       <Grupo titulo="Premiações e festivais" ordem={4}>
-        <LinhaImperio icone={Star} rotulo="Indicar" to="/premiacoes/indicar" />
-        <LinhaImperio icone={Vote} rotulo="Votação" to="/premiacoes/votacao" />
-        <LinhaImperio icone={Trophy} rotulo="Prêmios já ganhos" to="/premiacoes" />
-        <LinhaImperio icone={Ticket} rotulo="Inscrição em festival" to="/festivais/inscricao" />
+        <LinhaImperio icone={Trophy} cor="bg-amber-500" rotulo="Indicar" to="/premiacoes/indicar" />
+        <LinhaImperio icone={Star} cor="bg-rose-600" rotulo="Votação" to="/premiacoes/votacao" />
+        <LinhaImperio
+          icone={Archive}
+          cor="bg-slate-500"
+          rotulo="Prêmios já ganhos"
+          apoio="Retroativo"
+          to="/premiacoes"
+        />
+        <LinhaImperio
+          icone={Ticket}
+          cor="bg-pink-500"
+          rotulo="Inscrição em festival"
+          to="/festivais/inscricao"
+        />
       </Grupo>
 
       {/* 7. Biblioteca (o bloco de hoje) */}
@@ -163,6 +207,7 @@ export function MeuImperio({
         <Grupo titulo="Modo admin" ordem={6}>
           <LinhaImperio
             icone={UserCog}
+            cor="bg-amber-500"
             rotulo={`Vendo como "${login?.usuario ?? ""}" — Voltar a ser admin`}
             onClick={imp.handleVoltarAdmin}
             destaque
@@ -181,9 +226,27 @@ export function MeuImperio({
                 <CamposEntrarComo imp={imp} />
               </div>
             )}
-            <LinhaImperio icone={Users} rotulo="Gestão de usuários" to="/gestao-usuarios" />
-            <LinhaImperio icone={Activity} rotulo="Uso do app" to="/uso-do-app" />
-            <LinhaImperio icone={Bug} rotulo="Beta test" to="/beta-admin" />
+            <LinhaImperio
+              icone={Users}
+              cor="bg-red-700"
+              rotulo="Gestão de usuários"
+              apoio="Deslogar, bloquear e desbloquear jogadores"
+              to="/gestao-usuarios"
+            />
+            <LinhaImperio
+              icone={Activity}
+              cor="bg-sky-500"
+              rotulo="Uso do app"
+              apoio="Telas e ações mais usadas na semana"
+              to="/uso-do-app"
+            />
+            <LinhaImperio
+              icone={Bug}
+              cor="bg-amber-500"
+              rotulo="Beta test"
+              apoio="Chave e reportes do Beta"
+              to="/beta-admin"
+            />
             <LinhaImperio icone={Image} rotulo="Banners" to={GESTAO} search={{ acao: "banners" }} />
             <LinhaImperio
               icone={Tv}
@@ -203,9 +266,26 @@ export function MeuImperio({
 
       {/* 9. App */}
       <Grupo titulo="App" ordem={7}>
-        <LinhaImperio icone={Bell} rotulo="Notificações" onClick={abrirNotificacoes} />
-        <LinhaImperio icone={HelpCircle} rotulo="Como usar" to="/tutorial" />
-        <LinhaImperio icone={Megaphone} rotulo="Canais oficiais" to="/acesso-rapido" />
+        <LinhaImperio
+          icone={Bell}
+          cor="bg-rose-600"
+          rotulo="Notificações"
+          apoio="O que receber no celular"
+          onClick={abrirNotificacoes}
+        />
+        <LinhaImperio
+          icone={Megaphone}
+          cor="bg-sky-500"
+          rotulo="Canais oficiais"
+          to="/acesso-rapido"
+        />
+        <LinhaImperio
+          icone={HelpCircle}
+          cor="bg-slate-500"
+          rotulo="Como usar"
+          apoio="Beta test e versão anterior"
+          to="/tutorial"
+        />
         <LinhaImperio
           icone={Crown}
           rotulo="Todos os Artistas do Empire"

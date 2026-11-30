@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Library, Settings2 } from "lucide-react";
+import { ChevronRight, Library, Plus } from "lucide-react";
 import { haptic, type TgUser } from "@/lib/telegram";
 import { api, driveImg, fmtMoney, type Artist } from "@/lib/api";
-import { Grupo, LinhaImperio } from "./Grupo";
+import { Grupo } from "./Grupo";
 
 type LoadState<T> = { status: "loading" } | { status: "error" } | { status: "ok"; data: T };
 
@@ -41,52 +41,68 @@ export function MeusArtistas({
   };
 
   if (variante === "beta") {
+    // Protótipo: prateleira de fotos redondas (96 px) com nome e eCoin, e
+    // "Adicionar" no fim; "Gerenciar" ao lado do título. Os dois abrem o
+    // mesmo modal de vincular/criar artista.
+    const tile = "flex w-24 shrink-0 snap-start flex-col items-center gap-1.5 text-center";
     return (
-      <Grupo titulo="Meus artistas" ordem={1}>
-        {myArtists.status === "loading" ? (
-          <div className="h-[52px] animate-pulse" />
-        ) : myArtists.status === "ok" && myArtists.data.length > 0 ? (
-          myArtists.data.map((a) => (
-            <Link
-              key={a.nome}
-              to="/artistas/$nome"
-              params={{ nome: a.nome }}
-              onClick={() => haptic.selection()}
-              className="w-full min-w-0 min-h-[60px] flex items-center gap-3 px-4 py-2 transition-colors hover:bg-superficie-1"
-            >
-              <img
-                src={driveImg(a.foto, 100)}
-                className="size-10 shrink-0 rounded-xl object-cover border border-linha"
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = FOTO_RESERVA;
-                }}
-              />
-              <span className="flex-1 min-w-0">
-                <span className="block truncate text-sm font-semibold">{a.nome}</span>
-                {a.fortuna_total !== null && (
-                  <span className="block truncate text-xs text-texto-secundario">
-                    {fmtMoney(a.fortuna_total)}
-                  </span>
-                )}
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-texto-secundario" aria-hidden="true" />
-            </Link>
-          ))
-        ) : (
-          <LinhaImperio
-            icone={Library}
-            rotulo="Vincule seu primeiro artista"
+      <Grupo
+        titulo="Meus artistas"
+        ordem={1}
+        semCaixa
+        acao={
+          <button
+            type="button"
             onClick={openLinkModal}
-            destaque
-          />
-        )}
-        {/* Sem artista, a linha "Vincule seu primeiro artista" já abre o mesmo modal. */}
-        {myArtists.status === "ok" && myArtists.data.length > 0 && (
-          <LinhaImperio icone={Settings2} rotulo="Gerenciar artistas" onClick={openLinkModal} />
-        )}
+            className="-my-3 -mr-2 shrink-0 min-h-11 px-2 text-[13px] font-bold text-destaque"
+          >
+            Gerenciar
+          </button>
+        }
+      >
+        <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {myArtists.status === "loading"
+            ? [0, 1].map((k) => (
+                <div key={k} className={tile} aria-hidden="true">
+                  <span className="size-24 animate-pulse rounded-full bg-superficie-1" />
+                </div>
+              ))
+            : myArtists.status === "ok" &&
+              myArtists.data.map((a) => (
+                <Link
+                  key={a.nome}
+                  to="/artistas/$nome"
+                  params={{ nome: a.nome }}
+                  onClick={() => haptic.selection()}
+                  className={`${tile} min-w-0`}
+                >
+                  <img
+                    src={driveImg(a.foto, 200)}
+                    className="size-24 shrink-0 rounded-full object-cover"
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = FOTO_RESERVA;
+                    }}
+                  />
+                  <span className="w-full min-w-0">
+                    <span className="block truncate text-[13px] font-bold">{a.nome}</span>
+                    {a.fortuna_total !== null && (
+                      <span className="block truncate text-xs text-texto-secundario">
+                        {fmtMoney(a.fortuna_total)}
+                      </span>
+                    )}
+                  </span>
+                </Link>
+              ))}
+          <button type="button" onClick={openLinkModal} className={tile}>
+            <span className="grid size-24 shrink-0 place-items-center rounded-full bg-superficie-2 text-texto-secundario">
+              <Plus className="size-7" aria-hidden="true" />
+            </span>
+            <span className="block w-full truncate text-[13px] font-bold">Adicionar</span>
+          </button>
+        </div>
       </Grupo>
     );
   }

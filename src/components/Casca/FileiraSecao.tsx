@@ -8,24 +8,28 @@ import { fileiraDaRota } from "@/lib/casca/abas";
 import { itemSelecionado, itensDaFileira } from "@/lib/casca/fileiras";
 
 /**
- * Classes da pílula de aba do Beta (ativa = branca no escuro, U13). O fundo
- * branco da ativa é o `IndicadorPilula` (filho da pílula), que desliza de uma
- * para a outra (spec 6.23).
+ * Classes da pílula de aba do Beta (protótipo `.chip`: 37 px visíveis, 13 px
+ * 700, fundo `superficie-1`, texto claro; ativa = clara com texto escuro, U13).
+ * O alvo de toque é a pílula inteira, de 44 px; o fundo visível (37 px) é o
+ * `::before` (z-0) e o fundo claro da ativa é o `IndicadorPilula` (z-[1]),
+ * que desliza de uma para a outra (spec 6.23) POR CIMA do fundo das outras
+ * pílulas e por baixo de todos os rótulos (`RotuloPilula`, z-[2]).
  */
 export function classePilula(ativa: boolean): string {
-  return `relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${CLASSE_TOQUE} ${
-    // Ativa: texto escuro só depois que o fundo branco chegou (data-indo some
-    // no fim do deslize); antes, cinza, legível sobre o escuro e sobre o branco.
-    ativa ? "text-background data-[indo]:text-texto-secundario" : "bg-superficie-1 text-texto-secundario hover:text-foreground"
+  return `relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3.5 text-[13px] font-bold ${CLASSE_TOQUE} before:content-[''] before:absolute before:inset-x-0 before:inset-y-[3.5px] before:z-0 before:rounded-full before:bg-superficie-1 ${
+    // Ativa: texto escuro só depois que o fundo claro chegou (data-indo some
+    // no fim do deslize); antes, cinza, legível sobre o escuro e sobre o claro.
+    ativa ? "text-background data-[indo]:text-texto-secundario" : "text-foreground"
   }`;
 }
 
 /**
  * Fundo da pílula ativa: um por fileira (`grupo`), desliza entre as pílulas
  * com a mola (`layoutId`). Fica DENTRO da pílula (o contrato do ScrollRow,
- * filhos diretos com `data-scroll-item`, não muda), em `z-0` sem isolar a
- * pílula; o rótulo vai em `RotuloPilula` (`z-[1]`), então deslizando ele
- * passa por baixo do texto das outras pílulas.
+ * filhos diretos com `data-scroll-item`, não muda), em `z-[1]` sem isolar a
+ * pílula: acima do fundo (`::before`, z-0) de todas as pílulas e abaixo dos
+ * rótulos (`RotuloPilula`, `z-[2]`), então deslizando ele passa por cima do
+ * fundo e por baixo do texto das outras pílulas.
  */
 export function IndicadorPilula({ ativa, grupo }: { ativa: boolean; grupo: string }) {
   const { layout } = useMovimento();
@@ -57,7 +61,7 @@ export function IndicadorPilula({ ativa, grupo }: { ativa: boolean; grupo: strin
       onLayoutAnimationComplete={() => marcar(false)}
       layoutId={`pilula-${grupo}`}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-foreground"
+      className="pointer-events-none absolute inset-x-0 inset-y-[3.5px] z-[1] rounded-full bg-foreground"
       transition={layout}
     />
   );
@@ -65,7 +69,7 @@ export function IndicadorPilula({ ativa, grupo }: { ativa: boolean; grupo: strin
 
 /** Rótulo da pílula, acima do indicador que desliza. */
 export function RotuloPilula({ children }: { children: ReactNode }) {
-  return <span className="relative z-[1]">{children}</span>;
+  return <span className="relative z-[2]">{children}</span>;
 }
 
 /**
@@ -81,7 +85,8 @@ export function FileiraSecao() {
   const itens = itensDaFileira(fileira);
   const sel = itemSelecionado(fileira, pathname);
   return (
-    <div className="mx-auto h-14 w-full max-w-[1100px] px-4 pt-3">
+    // Protótipo: pílula visível a 18 px do topo e 18 px até o conteúdo.
+    <div className="mx-auto h-[66px] w-full max-w-[1100px] px-4 pt-3.5">
       <ScrollRow rotulo={fileira === "inicio" ? "Início" : "Social"} selecionado={sel} className="-mx-4">
         {itens.map((it, i) => (
           <div

@@ -5,6 +5,7 @@ import { haptic } from "@/lib/telegram";
 import { api, driveImg, type PlaylistPayload, type PlaylistTrack } from "@/lib/api";
 import { ScrollRow } from "@/components/ScrollRow";
 import { Grupo } from "./Grupo";
+import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
 
 type LoadState<T> = { status: "loading" } | { status: "error" } | { status: "ok"; data: T };
 export type AbaBiblioteca = "salvos" | "playlists";
@@ -164,10 +165,15 @@ export function Biblioteca({
                     haptic.selection();
                     setLibTab(a.id);
                   }}
-                  className={`shrink-0 whitespace-nowrap min-h-11 inline-flex items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors ${libTab === a.id ? "bg-foreground text-background" : "border border-linha text-texto-secundario"}`}
+                  className={classePilula(libTab === a.id)}
                 >
-                  <a.icone className="size-4 shrink-0" aria-hidden="true" />
-                  {a.rotulo}
+                  <IndicadorPilula ativa={libTab === a.id} grupo="biblioteca" />
+                  <RotuloPilula>
+                    <span className="inline-flex items-center gap-1.5">
+                      <a.icone className="size-4 shrink-0" aria-hidden="true" />
+                      {a.rotulo}
+                    </span>
+                  </RotuloPilula>
                 </button>
               </div>
             ))}

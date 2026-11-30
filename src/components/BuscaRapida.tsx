@@ -2,7 +2,7 @@
 // uma janela com resultados agrupados (Músicas, Vídeos, Álbuns, Artistas).
 // A filtragem é do servidor (GET /api/busca) — o cmdk aqui só exibe.
 // Spec: docs/superpowers/specs/2026-11-14-busca-rapida-design.md
-import { BOTAO_ANEL } from "@/components/Casca/aneis";
+import { BOTAO_TOPO } from "@/components/Casca/aneis";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Search, Loader2, Music, Clapperboard, Disc3, User, ChevronDown } from "lucide-react";
@@ -21,8 +21,8 @@ const ICONE: Record<GrupoBusca, typeof Music> = { musicas: Music, videos: Clappe
 const TERMO_MINIMO = 2;
 
 /**
- * variante "icone" (padrão): lupa redonda. "contorno": lupa redonda de 40 px com alvo de 44 px
- * (topo do Beta). "campo": botão com cara de campo de busca (computador).
+ * variante "icone" (padrão): lupa redonda. "contorno" (topo do Beta): lupa solta de 20 px, alvo
+ * de 44 px, círculo só no hover (protótipo). "campo": botão com cara de campo de busca (computador).
  */
 export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "contorno" | "campo" } = {}) {
   const router = useRouter();
@@ -91,15 +91,19 @@ export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "cont
         aria-label="Pesquisar"
         className={
           variante === "contorno"
-            ? BOTAO_ANEL
+            ? BOTAO_TOPO
             : variante === "campo"
-              ? "flex h-10 w-full min-w-0 items-center gap-2 rounded-full border border-linha bg-superficie-1 px-3 text-left text-texto-secundario active:scale-[0.99] transition-transform"
+              ? // Campo do protótipo (.topSearch): 38 px visíveis, alvo de 44 px.
+                "relative flex h-11 w-full min-w-0 items-center gap-2 px-3.5 text-left text-texto-secundario active:scale-[0.99] transition-transform before:content-[''] before:absolute before:inset-x-0 before:inset-y-[3px] before:rounded-full before:bg-superficie-1 [&>*]:relative"
               : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
         }
       >
-        <Search className={variante === "campo" ? "size-4 shrink-0" : "size-[18px]"} aria-hidden="true" />
+        <Search
+          className={variante === "campo" ? "size-[17px] shrink-0" : variante === "contorno" ? "size-5" : "size-[18px]"}
+          aria-hidden="true"
+        />
         {variante === "campo" && (
-          <span className="min-w-0 truncate text-sm">Buscar músicas, vídeos, álbuns, artistas</span>
+          <span className="min-w-0 truncate text-[13.5px]">O que você quer ouvir, ler ou comentar?</span>
         )}
       </button>
       <Dialog

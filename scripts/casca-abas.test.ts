@@ -82,7 +82,7 @@ describe("casca: varsDaCasca", () => {
       "--casca-topo": "calc(3.5rem + env(safe-area-inset-top))",
       "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
       "--casca-baixo": "0px",
-      "--casca-esquerda": "88px",
+      "--casca-esquerda": "92px",
       "--casca-tela-topo": "calc(3.5rem + env(safe-area-inset-top))",
       "--casca-tela-baixo": "var(--casca-baixo)",
     });

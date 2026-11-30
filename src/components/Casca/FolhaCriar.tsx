@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Folha } from "@/components/Beta/Folha";
 import { AlturaAnimada } from "@/components/Movimento/AlturaAnimada";
@@ -100,7 +100,7 @@ export function FolhaCriar({
         {sub ? (
           <motion.div
             key={sub}
-            className="space-y-2"
+            className="min-w-0 overflow-hidden rounded-[18px] divide-y divide-linha"
             initial={mov.troca.initial as any}
             animate={mov.troca.animate as any}
             exit={mov.troca.exit as any}
@@ -112,11 +112,12 @@ export function FolhaCriar({
         ) : (
           <motion.div
             key="raiz"
-            className="relative space-y-3"
+            className="relative"
             initial={mov.troca.initial as any}
             animate={mov.troca.animate as any}
             exit={mov.troca.exit as any}
           >
+            {/* Protótipo `.crGrid`/`.crT`: 3 colunas, blocos em bg-folha-2 sem contorno. */}
             <div className="grid grid-cols-3 gap-2">
               {CRIAR_PRINCIPAIS.map((item) => {
                 const Icone = item.icone;
@@ -127,10 +128,12 @@ export function FolhaCriar({
                     type="button"
                     data-criar={item.id}
                     onClick={() => tocar(item, fechar)}
-                    className={`min-w-0 min-h-[76px] flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-linha bg-superficie-1 px-1.5 py-2 text-center ${CLASSE_TOQUE}`}
+                    className={`min-w-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-folha-2 px-1.5 py-3.5 text-center ${CLASSE_TOQUE}`}
                   >
-                    <Icone className="size-5 shrink-0 text-destaque" aria-hidden="true" />
-                    <span className="max-w-full min-w-0 line-clamp-2 break-words text-[12.5px] font-semibold leading-tight">
+                    <span className="grid size-9 shrink-0 place-items-center">
+                      <Icone className="size-6 shrink-0 text-destaque" aria-hidden="true" />
+                    </span>
+                    <span className="max-w-full min-w-0 line-clamp-2 break-words text-[12.5px] font-bold leading-tight">
                       {item.rotulo}
                       {abreSub && <span aria-hidden="true"> ›</span>}
                     </span>
@@ -143,22 +146,29 @@ export function FolhaCriar({
               type="button"
               data-criar={CRIAR_EDITAR.id}
               onClick={() => tocar(CRIAR_EDITAR, fechar)}
-              className={`w-full min-w-0 min-h-12 flex items-center gap-2.5 rounded-2xl border border-linha bg-superficie-1 px-3 text-left ${CLASSE_TOQUE}`}
+              className={`mt-2.5 w-full min-w-0 min-h-12 flex items-center gap-3 rounded-2xl bg-folha-2 px-3.5 py-3 text-left ${CLASSE_TOQUE}`}
             >
               <CRIAR_EDITAR.icone className="size-5 shrink-0 text-destaque" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{CRIAR_EDITAR.rotulo}</span>
-              <ChevronRight className="size-5 shrink-0 text-texto-secundario" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold">{CRIAR_EDITAR.rotulo}</span>
+                {CRIAR_EDITAR.descricao && (
+                  <span className="block truncate text-xs text-texto-secundario">{CRIAR_EDITAR.descricao}</span>
+                )}
+              </span>
+              <ChevronRight className="size-[18px] shrink-0 text-texto-secundario" aria-hidden="true" />
             </button>
 
+            {/* "(10)": o número do spec 5.7.1 conta só as opções de todo mundo; as de admin vêm à parte. */}
             <button
               type="button"
               aria-expanded={maisAberto}
               onClick={() => setMaisAberto((v) => !v)}
-              className="w-full min-w-0 min-h-11 flex items-center gap-2 rounded-2xl px-2 text-left text-texto-secundario"
+              className="mt-1.5 w-full min-w-0 min-h-11 flex items-center gap-1.5 px-1 py-3 text-left text-[13.5px] font-bold"
             >
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold">Mais opções ({mais.length})</span>
-              <ChevronDown
-                className={`size-5 shrink-0 transition-[rotate] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${maisAberto ? "rotate-180" : ""}`}
+              <span className="min-w-0 truncate">{maisAberto ? "Menos opções" : "Mais opções"}</span>
+              <span className="shrink-0 text-texto-secundario">({maisComuns.length})</span>
+              <ChevronRight
+                className={`ml-auto size-[18px] shrink-0 text-texto-secundario transition-[rotate] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${maisAberto ? "rotate-90" : ""}`}
                 aria-hidden="true"
               />
             </button>
@@ -167,22 +177,21 @@ export function FolhaCriar({
             {maisAberto && (
               <motion.div
                 key="mais"
-                className="space-y-3"
                 initial={{ opacity: 1 }}
                 animate={{ opacity: 1 }}
                 exit={mov.troca.exit as any}
               >
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1.5">
                   {maisComuns.map((item, i) => (
                     <ItemCompacto key={item.id} item={item} ordem={i} aoTocar={() => tocar(item, fechar)} />
                   ))}
                 </div>
                 {maisAdmin.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="px-1 text-[10.5px] font-semibold uppercase tracking-wider text-texto-secundario">
+                  <div>
+                    <p className="mb-1.5 mt-3 text-[11px] font-bold uppercase tracking-[0.06em] text-texto-secundario">
                       Só admin
                     </p>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-1.5">
                       {maisAdmin.map((item, i) => (
                         <ItemCompacto
                           key={item.id}
@@ -206,7 +215,7 @@ export function FolhaCriar({
   );
 }
 
-/** Item das "Mais opções" (2 colunas, alvo ≥ 44 px; Cinema desabilitado "em breve"). */
+/** Item das "Mais opções" (protótipo `.crL`: 2 colunas, alvo ≥ 44 px, ícone cinza; Cinema desabilitado "em breve"). */
 function ItemCompacto({ item, ordem, aoTocar }: { item: ItemCriar; ordem: number; aoTocar: () => void }) {
   const Icone = item.icone;
   const { item: cascata } = useMovimento();
@@ -219,14 +228,14 @@ function ItemCompacto({ item, ordem, aoTocar }: { item: ItemCriar; ordem: number
       data-criar={item.id}
       disabled={item.emBreve}
       onClick={aoTocar}
-      className={`min-w-0 min-h-11 flex items-center gap-2 rounded-xl border border-linha bg-superficie-1 px-2.5 py-1.5 text-left ${CLASSE_TOQUE} disabled:opacity-50 disabled:active:scale-100`}
+      className={`min-w-0 min-h-11 flex items-center gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-folha-2 ${CLASSE_TOQUE} disabled:opacity-50 disabled:active:scale-100`}
     >
-      <Icone className="size-4 shrink-0 text-destaque" aria-hidden="true" />
-      <span className="min-w-0 flex-1 line-clamp-2 break-words text-[13px] font-medium leading-tight">
+      <Icone className="size-[18px] shrink-0 text-texto-secundario" aria-hidden="true" />
+      <span className="min-w-0 flex-1 line-clamp-2 break-words text-[13px] font-bold leading-tight">
         {item.rotulo}
       </span>
       {item.emBreve && (
-        <span className="shrink-0 rounded-full bg-superficie-2 px-1.5 py-0.5 text-[10px] font-semibold text-texto-secundario">
+        <span className="shrink-0 rounded-full bg-folha-2 px-1.5 py-0.5 text-[10px] font-semibold text-texto-secundario">
           em breve
         </span>
       )}
@@ -234,9 +243,8 @@ function ItemCompacto({ item, ordem, aoTocar }: { item: ItemCriar; ordem: number
   );
 }
 
-/** Item de subfolha (lista de 1 coluna). */
+/** Item de subfolha (protótipo: linha do grupo, título + linha de apoio + ›). */
 function ItemLinha({ item, ordem, aoTocar }: { item: ItemCriar; ordem: number; aoTocar: () => void }) {
-  const Icone = item.icone;
   const { item: cascata } = useMovimento();
   const c = cascata(ordem);
   return (
@@ -246,11 +254,13 @@ function ItemLinha({ item, ordem, aoTocar }: { item: ItemCriar; ordem: number; a
       type="button"
       data-criar={item.id}
       onClick={aoTocar}
-      className={`w-full min-w-0 min-h-12 flex items-center gap-2.5 rounded-2xl border border-linha bg-superficie-1 px-3 text-left ${CLASSE_TOQUE}`}
+      className={`w-full min-w-0 min-h-12 flex items-center gap-3 px-3.5 py-3 text-left hover:bg-folha-2 ${CLASSE_TOQUE}`}
     >
-      <Icone className="size-5 shrink-0 text-destaque" aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.rotulo}</span>
-      <ChevronRight className="size-5 shrink-0 text-texto-secundario" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-bold">{item.rotulo}</span>
+        {item.descricao && <span className="block truncate text-[12.5px] text-texto-secundario">{item.descricao}</span>}
+      </span>
+      <ChevronRight className="size-[18px] shrink-0 text-texto-secundario" aria-hidden="true" />
     </motion.button>
   );
 }

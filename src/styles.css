@@ -100,6 +100,8 @@ html.casca-beta.casca-vendo-como {
   --color-texto-secundario: var(--texto-secundario);
   --color-linha: var(--linha);
   --color-destaque: var(--destaque);
+  --color-folha: var(--folha);
+  --color-folha-2: var(--folha-2);
   --color-ao-vivo: var(--ao-vivo);
   --color-alta: var(--alta);
   --color-queda: var(--queda);
@@ -168,6 +170,10 @@ html.casca-beta.casca-vendo-como {
   --texto-secundario: oklch(0.704 0.04 256.788);
   --linha: color-mix(in oklab, white 10%, transparent);
   --destaque: #957af8;
+  /* Fundo opaco das folhas do Beta e dos blocos dentro delas (protótipo:
+     --p-surface #0f172a e --p-surface2 #1e293b). */
+  --folha: #0f172a;
+  --folha-2: #1e293b;
   --ao-vivo: #dc2626;
   --alta: #10b981;
   --queda: #f87171;
@@ -232,6 +238,8 @@ html.casca-beta.casca-vendo-como {
   --texto-secundario: #55555c;
   --linha: rgba(0, 0, 0, 0.1);
   --destaque: #6c4ce8;
+  --folha: #f2f2f7;
+  --folha-2: #e5e5ea;
   --ao-vivo: #d61f35;
   --alta: #087a54;
   --queda: #d1323a;

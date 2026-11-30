@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { User } from "lucide-react";
 import { driveImg, driveRawImg } from "@/lib/api";
 import { getStoredLogin } from "@/components/LoginScreen";
+import { iniciaisDe } from "@/lib/casca/iniciais";
 
 /**
  * Foto do jogador logado (a do login salvo). Cascata "sized" → "raw" (proxy
@@ -38,5 +39,23 @@ export function FotoJogador({
       onError={() => setEstagio((s) => (s === "sized" ? "raw" : "falhou"))}
       className={className}
     />
+  );
+}
+
+/**
+ * Iniciais do jogador logado (protótipo: "RV" no círculo neutro do topo). Lê o
+ * login depois de montar (o servidor não tem localStorage); sem nome, o ícone.
+ */
+export function IniciaisJogador({ className }: { className?: string }) {
+  const [txt, setTxt] = useState("");
+  useEffect(() => {
+    const l = getStoredLogin();
+    setTxt(iniciaisDe(l?.nome || l?.usuario || ""));
+  }, []);
+  if (!txt) return <User className="size-4 text-texto-secundario" aria-hidden="true" />;
+  return (
+    <span aria-hidden="true" className={className}>
+      {txt}
+    </span>
   );
 }

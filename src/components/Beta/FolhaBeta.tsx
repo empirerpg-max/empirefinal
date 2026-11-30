@@ -1,12 +1,44 @@
 import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { BookOpen, Bug, Undo2 } from "lucide-react";
+import { BookOpen, Bug, ChevronLeft, ChevronRight, CircleHelp, Undo2, type LucideIcon } from "lucide-react";
 import { useBeta } from "@/hooks/useBeta";
 import { Folha } from "./Folha";
 import { FolhaReportar } from "./FolhaReportar";
 import { FolhaVoltarVersao } from "./FolhaVoltarVersao";
 
 const LINHA = "w-full min-w-0 min-h-11 flex items-center gap-3 px-3 py-2 text-left active:bg-muted transition-colors";
+
+/** Linha da folha no Beta (protótipo: ícone de 30 px colorido, título, linha de apoio e ›). */
+function LinhaBeta({
+  icone: Icone,
+  corIcone,
+  titulo,
+  apoio,
+  onClick,
+}: {
+  icone: LucideIcon;
+  corIcone: string;
+  titulo: string;
+  apoio: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full min-w-0 min-h-11 flex items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-folha-2"
+    >
+      <span className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] ${corIcone}`}>
+        <Icone className="size-[17px]" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-bold">{titulo}</span>
+        <span className="block truncate text-[12.5px] text-texto-secundario">{apoio}</span>
+      </span>
+      <ChevronRight className="size-[18px] shrink-0 text-texto-secundario" aria-hidden="true" />
+    </button>
+  );
+}
 
 /** Menu do selo BETA. Reportar abre POR CIMA (voltar fecha só ela); Voltar à anterior troca no mesmo toque. */
 export function FolhaBeta({
@@ -33,8 +65,55 @@ export function FolhaBeta({
         // Movimento novo (6.23) só na casca do Beta; na versão anterior, o de antes.
         movimento={estado.versao === "beta" ? "beta" : undefined}
         origem={origem}
+        antesDoTitulo={
+          estado.versao === "beta" ? (
+            // Selo amarelo do protótipo (.betaPill), só ao lado do título.
+            <span className="shrink-0 rounded-full bg-amber-500 px-2 py-[5px] text-[10.5px] font-bold leading-none tracking-[0.08em] text-[#1a1200]">
+              BETA
+            </span>
+          ) : undefined
+        }
       >
-        {(fechar) => (
+        {(fechar) =>
+          estado.versao === "beta" ? (
+            // Visual do protótipo; mesmas ações da versão anterior.
+            <>
+              <p className="-mt-1.5 mb-3.5 text-[12.5px] leading-snug text-texto-secundario">
+                Esta é a versão nova do Empire Hub. Seus artistas, lançamentos e comentários são os mesmos nas duas
+                versões.
+              </p>
+              <div className="min-w-0 overflow-hidden rounded-[18px] divide-y divide-linha">
+                <LinhaBeta
+                  icone={CircleHelp}
+                  corIcone="bg-amber-500 text-[#1a1200]"
+                  titulo="Reportar um problema"
+                  apoio="Conte o que aconteceu; a tela atual vai junto"
+                  onClick={() => setReportar(true)}
+                />
+                <LinhaBeta
+                  icone={BookOpen}
+                  corIcone="bg-destaque text-white"
+                  titulo="Como usar"
+                  apoio="Tutorial das duas versões"
+                  // muda de tela: só depois que a entrada da folha saiu do histórico
+                  onClick={() => fechar(() => router.navigate({ to: "/tutorial" }))}
+                />
+                {estado.podeVoltar && (
+                  <LinhaBeta
+                    icone={ChevronLeft}
+                    corIcone="bg-folha-2 text-foreground"
+                    titulo="Voltar para a versão anterior"
+                    apoio="Você pode voltar ao Beta quando quiser"
+                    // troca no mesmo toque: a folha nova reaproveita a entrada desta
+                    onClick={() => {
+                      fechar();
+                      setVoltar(true);
+                    }}
+                  />
+                )}
+              </div>
+            </>
+          ) : (
           <div className="rounded-2xl bg-muted/40 border border-border overflow-hidden divide-y divide-border">
             <button type="button" onClick={() => setReportar(true)} className={LINHA}>
               <Bug className="size-[18px] shrink-0" />
@@ -65,7 +144,8 @@ export function FolhaBeta({
               </button>
             )}
           </div>
-        )}
+          )
+        }
       </Folha>
       <FolhaReportar aberto={reportar} aoFechar={() => setReportar(false)} />
       <FolhaVoltarVersao aberto={voltar} aoFechar={() => setVoltar(false)} />
