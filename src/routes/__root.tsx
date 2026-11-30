@@ -13,6 +13,7 @@ import { Crown, Library, X, User, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
+import { useTrocaDeTela } from "@/hooks/useTrocaDeTela";
 import { useTelegramUser, haptic, useTelegramBackButton } from "@/lib/telegram";
 import { api, type Artist } from "@/lib/api";
 import { useServiceWorkerUpdate } from "@/lib/pwa";
@@ -693,6 +694,10 @@ function RootInner() {
   const { user, ready, setUserManually } = useTelegramUser();
   const router = useRouter();
   const { pathname } = useLocation();
+  // Beta: troca de tela com entrada desfocada curta no wrapper do <Outlet/>
+  // (só o estilo; o <Outlet/> nunca remonta). Versão anterior: nada.
+  const conteudoRef = useRef<HTMLDivElement>(null);
+  useTrocaDeTela(conteudoRef, beta, pathname);
 
   useEffect(() => {
     (window as any).setShowIdModal = setShowIdModal;
@@ -830,7 +835,7 @@ function RootInner() {
         {/* Slot 0: fileira da seção do Beta. Fica sempre aqui, mesmo vazia,
             para o <Outlet /> não mudar de posição. */}
         {beta ? <FileiraSecao /> : null}
-        <div className={beta && tamanho === "computador" ? "mx-auto max-w-[1100px]" : undefined}>
+        <div ref={conteudoRef} className={beta && tamanho === "computador" ? "mx-auto max-w-[1100px]" : undefined}>
           <Outlet />
         </div>
       </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
+import { motion } from "motion/react";
+import { useMovimento } from "@/hooks/useMovimento";
 import { useBeta } from "@/hooks/useBeta";
 import { mostrarVendoComo } from "@/lib/casca/abas";
 import { getStoredLogin, isImpersonating, stopImpersonating } from "@/components/LoginScreen";
@@ -11,6 +13,7 @@ import { getStoredLogin, isImpersonating, stopImpersonating } from "@/components
  */
 export function FaixaVendoComo() {
   const { estado } = useBeta();
+  const { entrada } = useMovimento();
   // localStorage só no navegador: lido depois de montar (o servidor não tem).
   const [vendo, setVendo] = useState<{ ativo: boolean; usuario: string }>({ ativo: false, usuario: "" });
   useEffect(() => {
@@ -34,7 +37,10 @@ export function FaixaVendoComo() {
   };
 
   return (
-    <div
+    // Entra desfocada (spec 6.23); só existe no Beta.
+    <motion.div
+      initial={entrada.initial as any}
+      animate={entrada.animate as any}
       role="status"
       className="fixed right-0 z-[61] flex h-8 items-center gap-2 border-b border-amber-500/30 bg-neutral-950 px-3 text-xs text-amber-300"
       style={{ top: "calc(3.5rem + env(safe-area-inset-top))", left: "var(--casca-esquerda)" }}
@@ -52,6 +58,6 @@ export function FaixaVendoComo() {
       >
         <span className="truncate">Voltar a ser admin</span>
       </button>
-    </div>
+    </motion.div>
   );
 }

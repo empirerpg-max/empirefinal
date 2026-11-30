@@ -9,7 +9,16 @@ import { FolhaVoltarVersao } from "./FolhaVoltarVersao";
 const LINHA = "w-full min-w-0 min-h-11 flex items-center gap-3 px-3 py-2 text-left active:bg-muted transition-colors";
 
 /** Menu do selo BETA. Reportar abre POR CIMA (voltar fecha só ela); Voltar à anterior troca no mesmo toque. */
-export function FolhaBeta({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
+export function FolhaBeta({
+  aberto,
+  aoFechar,
+  origem,
+}: {
+  aberto: boolean;
+  aoFechar: () => void;
+  /** Centro do selo tocado (só usado na casca do Beta: a folha nasce dali). */
+  origem?: { x: number; y: number } | null;
+}) {
   const { estado } = useBeta();
   const router = useRouter();
   const [reportar, setReportar] = useState(false);
@@ -17,7 +26,14 @@ export function FolhaBeta({ aberto, aoFechar }: { aberto: boolean; aoFechar: () 
 
   return (
     <>
-      <Folha aberto={aberto} titulo="Você está no Beta test" aoFechar={aoFechar}>
+      <Folha
+        aberto={aberto}
+        titulo="Você está no Beta test"
+        aoFechar={aoFechar}
+        // Movimento novo (6.23) só na casca do Beta; na versão anterior, o de antes.
+        movimento={estado.versao === "beta" ? "beta" : undefined}
+        origem={origem}
+      >
         {(fechar) => (
           <div className="rounded-2xl bg-muted/40 border border-border overflow-hidden divide-y divide-border">
             <button type="button" onClick={() => setReportar(true)} className={LINHA}>

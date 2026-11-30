@@ -17,6 +17,9 @@ import {
 import { ABAS_CASCA, abaDaRota, type AbaId, type TamanhoCasca } from "@/lib/casca/abas";
 import { destinoAoTocar, lembrar, type MemoriaAbas } from "@/lib/casca/memoriaAbas";
 import { haptic } from "@/lib/telegram";
+import { motion } from "motion/react";
+import { useMovimento } from "@/hooks/useMovimento";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 import logoIcon from "@/assets/logo-icon.png";
 
 const ICONES: Record<AbaId, LucideIcon> = {
@@ -146,6 +149,23 @@ function LinkAba({
   );
 }
 
+/**
+ * Indicador da aba ativa (spec 6.23): um só por navegação, desliza de uma aba
+ * para a outra (`layoutId`) com a mola; com "reduzir movimento" troca na hora.
+ * Fica DENTRO do item (atrás do conteúdo, `-z-10` no item `isolate`).
+ */
+function IndicadorAba({ id, className }: { id: string; className: string }) {
+  const { layout } = useMovimento();
+  return (
+    <motion.span
+      layoutId={id}
+      aria-hidden="true"
+      className={`pointer-events-none absolute -z-10 ${className}`}
+      transition={layout}
+    />
+  );
+}
+
 /** Celular: barra fixa embaixo com as 5 abas. */
 function BarraAbas({ abaAtual, tocar }: { abaAtual: AbaId | null; tocar: (aba: AbaId) => void }) {
   return (
@@ -164,10 +184,16 @@ function BarraAbas({ abaAtual, tocar }: { abaAtual: AbaId | null; tocar: (aba: A
                 aba={aba}
                 ativa={ativa}
                 aoTocar={tocar}
-                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 active:scale-95 transition-transform ${
+                className={`relative isolate flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 ${CLASSE_TOQUE} ${
                   ativa ? "text-foreground" : "text-texto-secundario"
                 }`}
               >
+                {ativa && (
+                  <IndicadorAba
+                    id="casca-aba-barra"
+                    className="inset-x-0 top-[7px] mx-auto h-[30px] w-[min(3.5rem,100%)] rounded-full bg-superficie-1"
+                  />
+                )}
                 <Icone className="size-[22px] shrink-0" strokeWidth={ativa ? 2.4 : 2} aria-hidden="true" />
                 <span
                   className={`max-w-full truncate text-[clamp(10px,2.8vw,11.5px)] leading-tight ${ativa ? "font-semibold" : "font-medium"}`}
@@ -191,9 +217,9 @@ function TrilhoLateral({
 }: {
   abaAtual: AbaId | null;
   tocar: (aba: AbaId) => void;
-  aoCriar: () => void;
+  aoCriar: (gatilho?: HTMLElement) => void;
 }) {
-  const item = "flex h-16 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 active:scale-95 transition-transform";
+  const item = `relative isolate flex h-16 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 ${CLASSE_TOQUE}`;
   return (
     <nav
       aria-label="Abas"
@@ -202,9 +228,9 @@ function TrilhoLateral({
     >
       <button
         type="button"
-        onClick={() => {
+        onClick={(e) => {
           haptic.light();
-          aoCriar();
+          aoCriar(e.currentTarget);
         }}
         className={`${item} shrink-0 text-foreground`}
       >
@@ -223,8 +249,9 @@ function TrilhoLateral({
                 aba={aba}
                 ativa={ativa}
                 aoTocar={tocar}
-                className={`${item} ${ativa ? "bg-superficie-1 text-foreground" : "text-texto-secundario hover:bg-superficie-1"}`}
+                className={`${item} ${ativa ? "text-foreground" : "text-texto-secundario hover:bg-superficie-1"}`}
               >
+                {ativa && <IndicadorAba id="casca-aba-trilho" className="inset-0 rounded-2xl bg-superficie-1" />}
                 <Icone className="size-[22px] shrink-0" strokeWidth={ativa ? 2.4 : 2} aria-hidden="true" />
                 <span className={`max-w-full truncate text-[11.5px] leading-tight ${ativa ? "font-semibold" : "font-medium"}`}>
                   {aba.rotulo}
@@ -238,7 +265,7 @@ function TrilhoLateral({
   );
 }
 
-const ITEM_LATERAL = "flex h-11 w-full min-w-0 items-center gap-3 rounded-xl px-3 text-sm transition-colors";
+const ITEM_LATERAL = `relative isolate flex h-11 w-full min-w-0 items-center gap-3 rounded-xl px-3 text-sm ${CLASSE_TOQUE}`;
 
 /** Atalho da barra lateral do computador (URL fixa, com busca). */
 function AtalhoLateral({ href, icone: Icone, rotulo }: { href: string; icone: LucideIcon; rotulo: string }) {
@@ -277,7 +304,7 @@ function BarraLateral({
 }: {
   abaAtual: AbaId | null;
   tocar: (aba: AbaId) => void;
-  aoCriar: () => void;
+  aoCriar: (gatilho?: HTMLElement) => void;
 }) {
   return (
     <aside
@@ -299,11 +326,11 @@ function BarraLateral({
       </div>
       <button
         type="button"
-        onClick={() => {
+        onClick={(e) => {
           haptic.light();
-          aoCriar();
+          aoCriar(e.currentTarget);
         }}
-        className="mt-2 flex h-11 w-full min-w-0 shrink-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 text-sm font-semibold text-white active:scale-[0.98] transition-transform hover:brightness-110"
+        className={`mt-2 flex h-11 w-full min-w-0 shrink-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 text-sm font-semibold text-white ${CLASSE_TOQUE} hover:brightness-110`}
       >
         <Plus className="size-5 shrink-0" aria-hidden="true" />
         <span className="truncate">Criar</span>
@@ -319,8 +346,9 @@ function BarraLateral({
                   aba={aba}
                   ativa={ativa}
                   aoTocar={tocar}
-                  className={`${ITEM_LATERAL} ${ativa ? "bg-superficie-1 font-semibold text-foreground" : "font-medium text-texto-secundario hover:bg-superficie-1 hover:text-foreground"}`}
+                  className={`${ITEM_LATERAL} ${ativa ? "font-semibold text-foreground" : "font-medium text-texto-secundario hover:bg-superficie-1 hover:text-foreground"}`}
                 >
+                  {ativa && <IndicadorAba id="casca-aba-lateral" className="inset-0 rounded-xl bg-superficie-1" />}
                   <Icone className="size-5 shrink-0" strokeWidth={ativa ? 2.4 : 2} aria-hidden="true" />
                   <span className="min-w-0 truncate">{aba.rotulo}</span>
                 </LinkAba>

@@ -152,7 +152,7 @@ export function Biblioteca({
 
   if (variante === "beta") {
     return (
-      <Grupo titulo="Biblioteca" id="biblioteca">
+      <Grupo titulo="Biblioteca" id="biblioteca" ordem={5}>
         <div className="min-w-0 p-3 space-y-3">
           <ScrollRow rotulo="Biblioteca" selecionado={libTab}>
             {ABAS_BETA.map((a) => (

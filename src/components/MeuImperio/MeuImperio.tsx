@@ -108,8 +108,8 @@ export function MeuImperio({
         variante="beta"
       />
 
-      {/* 2. Nível e prestígio */}
-      <Grupo titulo="Nível e prestígio">
+      {/* 2. Nível e prestígio. `ordem` = posição na tela: os grupos entram em cascata (6.23). */}
+      <Grupo titulo="Nível e prestígio" ordem={0}>
         {nivel?.nivelAtual && (
           <CartaoNivel nivel={nivel} className="w-full min-w-0 flex items-center gap-3 p-4" />
         )}
@@ -120,14 +120,14 @@ export function MeuImperio({
       <MeusArtistas user={user} variante="beta" />
 
       {/* 4. Economia (6.13: logo depois de Meus artistas) */}
-      <Grupo titulo="Economia">
+      <Grupo titulo="Economia" ordem={2}>
         <LinhaImperio icone={Coins} rotulo="Ponto" to="/ponto" />
         <LinhaImperio icone={ShoppingBag} rotulo="Market" to="/market" />
         <LinhaImperio icone={Gavel} rotulo="Leilão" to="/market/leilao" />
       </Grupo>
 
       {/* 5. Estúdio */}
-      <Grupo titulo="Estúdio">
+      <Grupo titulo="Estúdio" ordem={3}>
         <LinhaImperio
           icone={Disc3}
           rotulo="Meus lançamentos"
@@ -148,7 +148,7 @@ export function MeuImperio({
       </Grupo>
 
       {/* 6. Premiações e festivais */}
-      <Grupo titulo="Premiações e festivais">
+      <Grupo titulo="Premiações e festivais" ordem={4}>
         <LinhaImperio icone={Star} rotulo="Indicar" to="/premiacoes/indicar" />
         <LinhaImperio icone={Vote} rotulo="Votação" to="/premiacoes/votacao" />
         <LinhaImperio icone={Trophy} rotulo="Prêmios já ganhos" to="/premiacoes" />
@@ -160,7 +160,7 @@ export function MeuImperio({
 
       {/* 8. Admin (só admin e sem impersonar). Impersonando: "Modo admin" só com o "Voltar a ser admin". */}
       {impersonando ? (
-        <Grupo titulo="Modo admin">
+        <Grupo titulo="Modo admin" ordem={6}>
           <LinhaImperio
             icone={UserCog}
             rotulo={`Vendo como "${login?.usuario ?? ""}" — Voltar a ser admin`}
@@ -170,7 +170,7 @@ export function MeuImperio({
         </Grupo>
       ) : (
         isAdmin && (
-          <Grupo titulo="Admin">
+          <Grupo titulo="Admin" ordem={6}>
             <LinhaImperio
               icone={UserCog}
               rotulo="Entrar como usuário"
@@ -202,7 +202,7 @@ export function MeuImperio({
       )}
 
       {/* 9. App */}
-      <Grupo titulo="App">
+      <Grupo titulo="App" ordem={7}>
         <LinhaImperio icone={Bell} rotulo="Notificações" onClick={abrirNotificacoes} />
         <LinhaImperio icone={HelpCircle} rotulo="Como usar" to="/tutorial" />
         <LinhaImperio icone={Megaphone} rotulo="Canais oficiais" to="/acesso-rapido" />

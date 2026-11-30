@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, X } from "lucide-react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { decidirArrasto, deslocamentoArrasto } from "@/lib/casca/arrasto";
+import { useMovimento } from "@/hooks/useMovimento";
+import { origemNoGatilho } from "@/lib/movimento";
+import { TextoTroca } from "@/components/Movimento/TextoTroca";
+
+// useLayoutEffect avisa no servidor; no SSR usa useEffect (que nem roda lá).
+const useEfeitoIsomorfico = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
  * Folha de baixo das telas do Beta: fundo escurecido, ✕ no canto, tocar fora
@@ -14,7 +20,10 @@ import { decidirArrasto, deslocamentoArrasto } from "@/lib/casca/arrasto";
  * tablet/computador), `alturaMax` (classe max-h-*, rolagem interna) e
  * `voltar` (botão "‹ rótulo" antes do título, para subfolha na mesma camada),
  * `arrastavel` (alça + arrastar o cabeçalho para baixo fecha pelo mesmo
- * `fechar()` do ✕; arrasto curto volta ao lugar; regra em `lib/casca/arrasto`).
+ * `fechar()` do ✕; arrasto curto volta ao lugar; regra em `lib/casca/arrasto`),
+ * `movimento="beta"` (spec 6.23: entra com desfoque + escala + mola a partir de
+ * `origem` — centro do botão que abriu, na tela —, sai ~30% mais rápido, o
+ * título troca no lugar; sem a prop a folha anima como antes).
  */
 export function Folha({
   aberto,
@@ -25,6 +34,8 @@ export function Folha({
   alturaMax = "max-h-[90dvh]",
   voltar,
   arrastavel = false,
+  movimento,
+  origem,
 }: {
   aberto: boolean;
   titulo: string;
@@ -33,12 +44,23 @@ export function Folha({
   alturaMax?: string;
   voltar?: { rotulo: string; aoVoltar: () => void };
   arrastavel?: boolean;
+  movimento?: "beta";
+  origem?: { x: number; y: number } | null;
   children: (fechar: (depois?: () => void) => void) => ReactNode;
 }) {
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
   const [montado, setMontado] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => setMontado(true), []);
+  const mov = useMovimento();
+  const beta = movimento === "beta";
+
+  // Beta: nasce do botão que abriu (transform-origin no gatilho), antes de pintar.
+  useEfeitoIsomorfico(() => {
+    const el = ref.current;
+    if (!beta || !aberto || !montado || !el) return;
+    el.style.transformOrigin = origem && !mov.reduzir ? origemNoGatilho(origem, el.getBoundingClientRect()) : "";
+  }, [beta, aberto, montado, origem, mov.reduzir]);
 
   // Foco na folha só ao abrir (efeito passivo, não ref callback); ao fechar
   // devolve o foco a quem tinha (assim o Esc segue valendo na folha de baixo).
@@ -106,8 +128,8 @@ export function Folha({
           <motion.div
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            animate={beta ? { opacity: 1, transition: mov.fundo.entrada } : { opacity: 1 }}
+            exit={beta ? { opacity: 0, transition: mov.fundo.saida } : { opacity: 0 }}
             onClick={() => fechar()}
             aria-hidden="true"
           />
@@ -123,10 +145,25 @@ export function Folha({
                 fechar();
               }
             }}
-            initial={{ y: "100%" }}
-            animate={{ y: arrasto }}
-            exit={{ y: "100%" }}
-            transition={arrastando ? { duration: 0 } : { type: "tween", duration: 0.22, ease: "easeOut" }}
+            {...(beta
+              ? {
+                  initial: mov.entrada.initial as any,
+                  animate: {
+                    ...(mov.entrada.animate as any),
+                    y: arrasto,
+                    transition: arrastando
+                      ? { duration: 0 }
+                      : { ...(mov.entrada.animate.transition as any), y: mov.layout },
+                  },
+                  // Saída: o inverso, ~30% mais rápida; arrastada, continua de onde o dedo soltou.
+                  exit: { ...(mov.saida as any), y: arrasto },
+                }
+              : {
+                  initial: { y: "100%" },
+                  animate: { y: arrasto },
+                  exit: { y: "100%" },
+                  transition: arrastando ? { duration: 0 } : { type: "tween", duration: 0.22, ease: "easeOut" },
+                })}
             className={`relative w-full ${larga ? "sm:max-w-[560px]" : "sm:max-w-sm"} ${alturaMax} overflow-y-auto rounded-t-[1.75rem] sm:rounded-[1.75rem] border-t sm:border border-border bg-background text-foreground shadow-2xl px-4 pt-3 outline-none`}
             style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
           >
@@ -154,7 +191,9 @@ export function Folha({
                   <span className="whitespace-nowrap">{voltar.rotulo}</span>
                 </button>
               )}
-              <b className="min-w-0 flex-1 truncate px-1 text-base font-bold">{titulo}</b>
+              <b className="min-w-0 flex-1 truncate px-1 text-base font-bold">
+                {beta ? <TextoTroca chave={titulo}>{titulo}</TextoTroca> : titulo}
+              </b>
               <button
                 type="button"
                 aria-label="Fechar"

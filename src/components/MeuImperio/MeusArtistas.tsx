@@ -42,7 +42,7 @@ export function MeusArtistas({
 
   if (variante === "beta") {
     return (
-      <Grupo titulo="Meus artistas">
+      <Grupo titulo="Meus artistas" ordem={1}>
         {myArtists.status === "loading" ? (
           <div className="h-[52px] animate-pulse" />
         ) : myArtists.status === "ok" && myArtists.data.length > 0 ? (

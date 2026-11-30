@@ -8,6 +8,7 @@ import { ScrollRow } from "@/components/ScrollRow";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
+import { useBeta } from "@/hooks/useBeta";
 import { cn } from "@/lib/utils";
 
 // Vitrine das peças do Beta (fase 0, docs/beta-fundacoes.md). Escondida, só
@@ -40,6 +41,8 @@ function BetaPecasPage() {
   const [pilula, setPilula] = useState("Pílula 9");
   const [menuAberto, setMenuAberto] = useState(false);
   const [folhaAberta, setFolhaAberta] = useState(false);
+  // Movimento novo (6.23) só quando a vitrine está na casca do Beta.
+  const movimento = useBeta().estado.versao === "beta" ? ("beta" as const) : undefined;
 
   // Antes de ler o login não dá para saber se é admin: não pisca o "não encontrada".
   if (!carregado) return <main className="flex-1" />;
@@ -114,7 +117,13 @@ function BetaPecasPage() {
         <AmostrasTokens titulo="Claro (.tema-claro)" claro />
       </div>
 
-      <ActionSheet aberto={menuAberto} titulo="Opções de teste" acoes={acoes} aoFechar={() => setMenuAberto(false)} />
+      <ActionSheet
+        aberto={menuAberto}
+        titulo="Opções de teste"
+        acoes={acoes}
+        aoFechar={() => setMenuAberto(false)}
+        movimento={movimento}
+      />
       <FolhaSimples
         aberta={folhaAberta}
         aoFechar={() => setFolhaAberta(false)}

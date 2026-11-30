@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ordenarAcoes, type AcaoMenu } from "@/lib/acoesMenu";
+import { useMovimento } from "@/hooks/useMovimento";
 
 export type { AcaoMenu } from "@/lib/acoesMenu";
 
@@ -55,18 +56,25 @@ const FOCAVEIS =
  *   de antes, sem entrada órfã no meio.
  *
  * SSR-safe: só renderiza (portal no document.body) depois de montar no cliente.
+ *
+ * `movimento="beta"` (opcional, só telas do Beta): entra com desfoque + escala
+ * + mola e sai ~30% mais rápido (spec 6.23). Sem a prop anima como antes.
  */
 export function ActionSheet({
   aberto,
   titulo,
   acoes,
   aoFechar,
+  movimento,
 }: {
   aberto: boolean;
   titulo?: string;
   acoes: AcaoMenu[];
   aoFechar: () => void;
+  movimento?: "beta";
 }) {
+  const mov = useMovimento();
+  const beta = movimento === "beta";
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
   const [montado, setMontado] = useState(false);
   const folhaRef = useRef<HTMLDivElement>(null);
@@ -129,8 +137,8 @@ export function ActionSheet({
           <motion.div
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            animate={beta ? { opacity: 1, transition: mov.fundo.entrada } : { opacity: 1 }}
+            exit={beta ? { opacity: 0, transition: mov.fundo.saida } : { opacity: 0 }}
             onClick={() => abertoRef.current && fechar()}
             aria-hidden="true"
           />
@@ -141,10 +149,14 @@ export function ActionSheet({
             aria-label={rotulo}
             tabIndex={-1}
             onKeyDown={aoTeclar}
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "tween", duration: 0.22, ease: "easeOut" }}
+            {...(beta
+              ? { initial: mov.entrada.initial as any, animate: mov.entrada.animate as any, exit: mov.saida as any }
+              : {
+                  initial: { y: "100%" },
+                  animate: { y: 0 },
+                  exit: { y: "100%" },
+                  transition: { type: "tween", duration: 0.22, ease: "easeOut" },
+                })}
             className="relative w-full sm:max-w-sm max-h-[85dvh] overflow-y-auto rounded-t-[1.75rem] sm:rounded-[1.75rem] border-t sm:border border-border bg-background text-foreground shadow-2xl px-4 pt-2 outline-none"
             style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
           >

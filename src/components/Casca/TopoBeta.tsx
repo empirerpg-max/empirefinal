@@ -6,6 +6,7 @@ import { SeloBeta } from "@/components/Beta/SeloBeta";
 import { BuscaRapida } from "@/components/BuscaRapida";
 import { NotificationBell } from "@/components/NotificationBell";
 import { BOTAO_ANEL } from "./aneis";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 import { FotoJogador } from "./FotoJogador";
 import logoIcon from "@/assets/logo-icon.png";
 
@@ -15,7 +16,7 @@ import logoIcon from "@/assets/logo-icon.png";
  * No tablet o ＋ também sai (o trilho tem o Criar).
  * Altura = --casca-topo do Beta. O próprio topo é o contêiner (`@container/topo`).
  */
-export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar: () => void }) {
+export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar: (gatilho?: HTMLElement) => void }) {
   const computador = tamanho === "computador";
   return (
     <header
@@ -33,7 +34,7 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
           to="/"
           aria-label="Início"
           onClick={() => haptic.selection()}
-          className="flex shrink-0 items-center gap-2"
+          className={`flex shrink-0 items-center gap-2 ${CLASSE_TOQUE}`}
         >
           <span className="grid size-11 shrink-0 place-items-center">
             <img src={logoIcon} alt="Empire" className="size-9 rounded-xl object-contain" />
@@ -59,9 +60,9 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
           <button
             type="button"
             aria-label="Criar"
-            onClick={() => {
+            onClick={(e) => {
               haptic.light();
-              aoCriar();
+              aoCriar(e.currentTarget);
             }}
             className={BOTAO_ANEL}
           >

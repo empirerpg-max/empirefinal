@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { Switch } from "@/components/ui/switch";
 import { nomeDaTela } from "@/lib/uso/nomes";
+import { NumeroAnimado } from "@/components/Movimento/NumeroAnimado";
 
 // "reporte_beta" só chega ao admin: não tem toggle em "O que receber no celular".
 type EventoPref = "comentario_forum" | "curtida_social" | "comentario_social";
@@ -460,7 +461,14 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
         <Bell className="size-[18px]" aria-hidden="true" />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black grid place-items-center leading-none border-2 border-background">
-            {unreadCount > 9 ? "9+" : unreadCount}
+            {/* Beta (contorno): o número troca com desfoque (6.23); versão anterior igual. */}
+            {variante === "contorno" ? (
+              <NumeroAnimado valor={unreadCount > 9 ? "9+" : unreadCount} />
+            ) : unreadCount > 9 ? (
+              "9+"
+            ) : (
+              unreadCount
+            )}
           </span>
         )}
       </button>

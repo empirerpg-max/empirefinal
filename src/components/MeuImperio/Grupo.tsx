@@ -1,30 +1,44 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, type LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
 import { haptic } from "@/lib/telegram";
+import { useMovimento } from "@/hooks/useMovimento";
 
 /**
  * Grupo do Meu Império (Beta): título pequeno em maiúsculas + lista
  * arredondada de linhas (`LinhaImperio`) ou de outro conteúdo.
+ * `ordem`: posição na tela — os grupos entram em cascata na abertura (30 ms
+ * entre eles, no máximo 8; spec 6.23).
  */
 export function Grupo({
   titulo,
   children,
   id,
+  ordem = 0,
 }: {
   titulo: string;
   children: ReactNode;
   id?: string;
+  ordem?: number;
 }) {
+  const { item } = useMovimento();
+  const c = item(ordem);
   return (
-    <section id={id} aria-label={titulo} className="min-w-0 scroll-mt-24">
+    <motion.section
+      initial={c.initial as any}
+      animate={c.animate as any}
+      id={id}
+      aria-label={titulo}
+      className="min-w-0 scroll-mt-24"
+    >
       <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-texto-secundario truncate">
         {titulo}
       </h2>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-linha bg-superficie-1 divide-y divide-linha">
         {children}
       </div>
-    </section>
+    </motion.section>
   );
 }
 

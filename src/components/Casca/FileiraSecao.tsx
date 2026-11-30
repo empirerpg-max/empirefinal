@@ -1,13 +1,38 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { motion } from "motion/react";
 import { ScrollRow } from "@/components/ScrollRow";
+import { useMovimento } from "@/hooks/useMovimento";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 import { fileiraDaRota } from "@/lib/casca/abas";
 import { itemSelecionado, itensDaFileira } from "@/lib/casca/fileiras";
 
-/** Classes da pílula de aba do Beta (ativa = branca no escuro, U13). */
+/**
+ * Classes da pílula de aba do Beta (ativa = branca no escuro, U13). O fundo
+ * branco da ativa é o `IndicadorPilula` (filho da pílula), que desliza de uma
+ * para a outra (spec 6.23).
+ */
 export function classePilula(ativa: boolean): string {
-  return `inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors ${
-    ativa ? "bg-foreground text-background" : "bg-superficie-1 text-texto-secundario hover:text-foreground"
+  return `relative isolate inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${CLASSE_TOQUE} ${
+    ativa ? "text-background" : "bg-superficie-1 text-texto-secundario hover:text-foreground"
   }`;
+}
+
+/**
+ * Fundo da pílula ativa: um por fileira (`grupo`), desliza entre as pílulas
+ * com a mola (`layoutId`). Fica DENTRO da pílula, então o contrato do
+ * ScrollRow (filhos diretos com `data-scroll-item`) não muda.
+ */
+export function IndicadorPilula({ ativa, grupo }: { ativa: boolean; grupo: string }) {
+  const { layout } = useMovimento();
+  if (!ativa) return null;
+  return (
+    <motion.span
+      layoutId={`pilula-${grupo}`}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground"
+      transition={layout}
+    />
+  );
 }
 
 /**
@@ -37,6 +62,7 @@ export function FileiraSecao() {
               aria-current={it.id === sel ? "page" : undefined}
               className={classePilula(it.id === sel)}
             >
+              <IndicadorPilula ativa={it.id === sel} grupo={fileira} />
               {it.rotulo}
             </Link>
           </div>
