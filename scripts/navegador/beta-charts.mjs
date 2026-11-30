@@ -294,6 +294,31 @@ for (const w of [360, 800, 1280]) {
   if (tam === 'tablet') rec(`${w}px mini 54 px depois do trilho (+12) e 12 px do chão`, g.h === 54 && g.l === 92 + 12 && g.r === w - 12 && g.b === 800 - 12, g);
   if (tam === 'computador') rec(`${w}px player fixo de 84 px na largura toda; barra lateral e --casca-baixo acima dele`, g.h === 84 && g.l === 0 && g.r === w && g.b === 800 && g.navB === 800 - 84 && g.baixo === '84px', g);
   rec(`${w}px botões do mini com alvo ≥ 40 px`, g.alvos.length >= 3 && g.alvos.every((a) => a >= 40), g.alvos);
+  // Nada embaixo do mini: a tela fixa do Charts termina acima dele e a última
+  // linha da lista, rolada até o fim, fica inteira acima do mini.
+  const livre = await p.evaluate((m) => {
+    const mini = document.querySelector(m).getBoundingClientRect();
+    const fixa = [...document.querySelectorAll('#app-scroll .fixed')].find((x) => x.className.includes('top-[calc(4rem'));
+    const linhas = [...document.querySelectorAll('.space-y-1\\.5 > div')];
+    const ultima = linhas[linhas.length - 1];
+    if (!fixa || !ultima) return null;
+    ultima.scrollIntoView({ block: 'end' });
+    return { miniT: mini.top, fixaB: fixa.getBoundingClientRect().bottom, ultimaB: ultima.getBoundingClientRect().bottom };
+  }, MINI);
+  rec(`${w}px Charts: tela fixa e última linha acima do mini`, livre && livre.fixaB <= livre.miniT + 0.5 && livre.ultimaB <= livre.miniT + 0.5, livre);
+  if (tam !== 'computador') {
+    // Página longa (Início): rolada até o fim, o conteúdo termina acima do mini.
+    await p.locator(NAV_PRINCIPAL).getByRole('link', { name: 'Início' }).first().click(); await espera(p, 1500);
+    const pag = await p.evaluate((m) => {
+      const sc = document.getElementById('app-scroll'); sc.scrollTop = sc.scrollHeight;
+      const mini = document.querySelector(m); if (!mini) return null;
+      const folhas = [...sc.querySelectorAll('*')].filter((e) => e.children.length === 0 && !e.closest('.fixed') && e.getBoundingClientRect().height > 0);
+      const fim = Math.max(...folhas.map((e) => e.getBoundingClientRect().bottom));
+      return { miniT: mini.getBoundingClientRect().top, fim, rolou: sc.scrollTop > 0 };
+    }, MINI);
+    rec(`${w}px Início rolada até o fim: último conteúdo acima do mini`, pag && pag.fim <= pag.miniT + 0.5, pag);
+    await p.goBack(); await espera(p, 1500);
+  }
   const tocarPausar = mini.getByRole('button', { name: /^(Pausar|Tocar)$/ });
   rec(`${w}px mini tem tocar/pausar`, (await tocarPausar.count()) === 1);
   await tocarPausar.click(); await espera(p, 400);

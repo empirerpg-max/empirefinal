@@ -169,6 +169,9 @@ describe("Casca ligada no __root (regras puras)", () => {
     const pc = espacosDoConteudo({ ...base, tamanho: "computador", vendoComo: false, comFileira: false });
     expect(pc.paddingBottom).toBe("2rem");
     expect(espacosDoConteudo({ ...base, tamanho: "computador", vendoComo: false, comFileira: false, tocando: true }).paddingBottom).toBe("calc(84px + 2rem)");
+    // Celular e tablet: conteúdo termina acima do mini player (protótipo: 150 px no celular).
+    expect(espacosDoConteudo({ ...base, tamanho: "celular", vendoComo: false, comFileira: false, tocando: true }).paddingBottom).toBe("calc(calc(118px + max(16px, env(safe-area-inset-bottom))) + 1rem)");
+    expect(espacosDoConteudo({ ...base, tamanho: "tablet", vendoComo: false, comFileira: false, tocando: true }).paddingBottom).toBe("calc(calc(66px + env(safe-area-inset-bottom)) + 2rem)");
     expect(pc.marginLeft).toBe(LARGURA_LATERAL);
     expect(pc.paddingInline).toBe(`max(0px, calc((100% - ${LARGURA_LATERAL}px - ${LARGURA_MAX_CONTEUDO}px) / 2))`);
     expect(LARGURA_MAX_CONTEUDO).toBe(1100);
@@ -192,7 +195,9 @@ describe("Casca ligada no __root (regras puras)", () => {
     expect(variaveisDaCasca({ tamanho: "computador", vendoComo: false, comFileira: false })["--casca-esquerda"]).toBe(`${LARGURA_LATERAL}px`);
     expect(variaveisDaCasca({ tamanho: "computador", vendoComo: false, comFileira: false })["--casca-baixo"]).toBe("0px");
     expect(variaveisDaCasca({ tamanho: "computador", vendoComo: false, comFileira: false, tocando: true })["--casca-baixo"]).toBe("84px");
-    expect(variaveisDaCasca({ tamanho: "tablet", vendoComo: false, comFileira: false, tocando: true })["--casca-baixo"]).toBe("0px");
+    // Com faixa aberta, o mini player também fica fora das telas fixas.
+    expect(variaveisDaCasca({ tamanho: "tablet", vendoComo: false, comFileira: false, tocando: true })["--casca-baixo"]).toBe("calc(66px + env(safe-area-inset-bottom))");
+    expect(variaveisDaCasca({ tamanho: "celular", vendoComo: false, comFileira: false, tocando: true })["--casca-baixo"]).toBe("calc(118px + max(16px, env(safe-area-inset-bottom)))");
   });
 
   test("logo e nome no topo só fora do computador", () => {

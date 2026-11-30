@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { isImpersonating } from "@/components/LoginScreen";
-import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
+import { useFaixaAberta } from "@/components/EmpirePlay/PlayerContext";
 import { FolhaBoasVindas } from "@/components/Beta/FolhaBoasVindas";
 import { naFileiraInicio } from "@/lib/beta/casca";
 import {
@@ -38,10 +38,11 @@ export type EstadoCascaBeta = {
 export function useCascaBeta(): EstadoCascaBeta {
   const tamanho = useTamanhoCasca();
   const [criarAberto, setCriarAberto] = useState(false);
-  const { currentTrack } = useEmpirePlayer();
+  // Só o "há faixa aberta" (não o contexto do player, que muda a cada tick).
+  const tocando = useFaixaAberta();
   return {
     tamanho,
-    tocando: !!currentTrack,
+    tocando,
     criarAberto,
     abrirCriar: () => setCriarAberto(true),
     fecharCriar: () => setCriarAberto(false),

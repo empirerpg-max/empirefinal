@@ -28,6 +28,9 @@ interface EmpirePlayerContextValue {
 }
 
 const EmpirePlayerContext = createContext<EmpirePlayerContextValue | null>(null);
+// Só "há uma faixa aberta no mini player?". Contexto separado para quem precisa
+// disso (casca do Beta) não re-renderizar a cada tick de reprodução.
+const FaixaAbertaContext = createContext(false);
 
 /**
  * Mantém o estado de reprodução (áudio/vídeo) fora das rotas-filha da aba
@@ -74,7 +77,7 @@ export function EmpirePlayerProvider({ children }: { children: ReactNode }) {
         setPlaybackPlaying,
       }}
     >
-      {children}
+      <FaixaAbertaContext.Provider value={currentTrack !== null}>{children}</FaixaAbertaContext.Provider>
     </EmpirePlayerContext.Provider>
   );
 }
@@ -85,4 +88,9 @@ export function useEmpirePlayer(): EmpirePlayerContextValue {
     throw new Error("useEmpirePlayer deve ser usado dentro de <EmpirePlayerProvider>");
   }
   return ctx;
+}
+
+/** Há faixa aberta (mini player na tela)? Muda só ao abrir/fechar a faixa, não a cada tick. */
+export function useFaixaAberta(): boolean {
+  return useContext(FaixaAbertaContext);
 }
