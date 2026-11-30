@@ -742,7 +742,7 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
     if (!tgId) {
       setLoadingProfile(false);
       setErrorMsg(
-        "Não foi possível identificar seu usuário do Telegram. Abra o app pelo Telegram para continuar.",
+        "Não foi possível identificar sua conta. Entre na sua conta para continuar.",
       );
       return () => {
         isMounted = false;

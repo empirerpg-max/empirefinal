@@ -336,3 +336,7 @@ Roteiro no navegador (Playwright, rotas `/api/beta/*` interceptadas — `/estado
 - O botão "Voltar" compartilhado (`BackButton`) tem 24 px de altura (abaixo de 40 px); componente fora desta fase.
 - A **casca nova** (topo, barras, telas novas) vem na **fase 1b**.
 - O "Como usar" do selo leva ao `/tutorial` **antigo** até a **fase 1c**.
+
+## Pendências conhecidas (fase 1b)
+
+- O modal "Identidade Imperial" da raiz (`__root.tsx`, aberto por `window.setShowIdModal`) ainda existe: nesta fase só o placeholder virou "DIGITE SEU ID" (sem "Telegram"). Remover o modal e quem chama `setShowIdModal` na limpeza da **fase 6**.

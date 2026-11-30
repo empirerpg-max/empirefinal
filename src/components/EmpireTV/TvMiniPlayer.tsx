@@ -37,7 +37,9 @@ export function TvMiniPlayer() {
 
   return (
     <div
-      className="fixed z-[110] bottom-24 right-3 w-40 sm:w-52 rounded-xl overflow-hidden bg-black shadow-[0_10px_30px_rgba(0,0,0,0.6)] border border-white/15 animate-in slide-in-from-bottom-5 fade-in duration-300"
+      // 1rem acima da base da casca (padrão 5rem + 1rem = o bottom-24 de antes).
+      style={{ bottom: "calc(var(--casca-baixo) + 1rem)" }}
+      className="fixed z-[110] right-3 w-40 sm:w-52 rounded-xl overflow-hidden bg-black shadow-[0_10px_30px_rgba(0,0,0,0.6)] border border-white/15 animate-in slide-in-from-bottom-5 fade-in duration-300"
       role="dialog"
       aria-label={`Transmissão flutuante: ${watching.titulo}`}
     >

@@ -9,43 +9,17 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  Home,
-  Crown,
-  Library,
-  Disc3,
-  ListMusic,
-  Menu,
-  X,
-  User,
-  Building2,
-  ChevronDown,
-  TrendingUp,
-  Archive,
-  Search,
-  HelpCircle,
-  Share2,
-  Tv,
-  Send,
-  Target,
-  PlayCircle,
-  Plus,
-  LogOut,
-  ShoppingBag,
-  RefreshCw,
-} from "lucide-react";
-import { useEffect, useState } from "react";
+import { Crown, Library, X, User, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
 import { useTelegramUser, haptic, useTelegramBackButton } from "@/lib/telegram";
-import { api, driveImg, driveRawImg, type Artist } from "@/lib/api";
+import { api, type Artist } from "@/lib/api";
 import { useServiceWorkerUpdate } from "@/lib/pwa";
 import { iniciarMedicaoUso, usoGlobal } from "@/lib/uso/envio";
 import { acaoDaRequisicao, telaDaRota } from "@/lib/uso/coletor";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import { InstallPrompt } from "@/components/InstallPrompt";
-import { NotificationBell } from "@/components/NotificationBell";
-import { BuscaRapida } from "@/components/BuscaRapida";
 import {
   LoginScreen,
   getStoredLogin,
@@ -140,7 +114,7 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
 
   const handleCreate = async () => {
     if (!user || user.id === "guest") {
-      toast.error("Conecte seu Telegram primeiro");
+      toast.error("Entre na sua conta primeiro");
       return;
     }
     if (!novoNome.trim() || !novoGravadora.trim()) {
@@ -367,9 +341,11 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
 import appCss from "../styles.css?url";
 import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
-import { mostrarFaixa, mostrarSelo } from "@/lib/beta/regras";
-import { SeloBeta } from "@/components/Beta/SeloBeta";
-import { FaixaVersaoAnterior, ALTURA_FAIXA } from "@/components/Beta/FaixaVersaoAnterior";
+import { mostrarFaixa } from "@/lib/beta/regras";
+import { mostrarVendoComo, varsDaCasca } from "@/lib/casca/abas";
+import { useTamanhoCasca } from "@/hooks/useTamanhoCasca";
+import { CascaAnterior } from "@/components/Casca/CascaAnterior";
+import { CascaBeta } from "@/components/Casca/CascaBeta";
 import logoFull from "@/assets/logo-full.png";
 
 function NotFoundComponent() {
@@ -377,16 +353,16 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          A página que você procura não existe ou mudou de lugar.
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            Voltar ao Início
           </Link>
         </div>
       </div>
@@ -490,120 +466,6 @@ function RootShell({ children }: { children: React.ReactNode }) {
         <Scripts />
       </body>
     </html>
-  );
-}
-
-// Botão fixo na barra do topo, em toda tela do app — recarrega a página
-// inteira (dados frescos garantidos), pra quem cair numa tela "vazia" (chunk
-// desatualizado depois de deploy, engasgo passageiro na leitura da planilha
-// etc.) não precisar fechar e abrir o app de novo pra resolver.
-function RefreshButton() {
-  const [refreshing, setRefreshing] = useState(false);
-  return (
-    <button
-      onClick={() => {
-        if (refreshing) return;
-        haptic.light();
-        setRefreshing(true);
-        window.location.reload();
-      }}
-      aria-label="Recarregar tela"
-      title="Recarregar tela"
-      className="relative size-9 sm:size-11 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30 disabled:opacity-60"
-      disabled={refreshing}
-    >
-      <RefreshCw className={`size-[18px] ${refreshing ? "animate-spin" : ""}`} />
-    </button>
-  );
-}
-
-// Menu fixo do app: Início, Catálogo (ex-Empire Play), Tour, Empire TV,
-// Charts, Ponto, Social, Acervo, Perfil, e o botão de Criar (acesso rápido
-// à Gestão de lançamentos).
-function BottomNav() {
-  const { pathname } = useLocation();
-  const perfilFoto = getStoredLogin()?.fotoPerfil || "";
-  // "sized" → "raw" (proxy autenticado, funciona mesmo com arquivo do
-  // Drive não compartilhado publicamente) → "falhou". Mesmo fallback de
-  // perfil.tsx/TopicThumbImg/AlbumCoverImg.
-  const [fotoStage, setFotoStage] = useState<"sized" | "raw" | "falhou">("sized");
-  // Sem isso, uma foto nova (trocada pelo heartbeat ou editada na planilha)
-  // ficava presa no estágio da foto ANTERIOR (ex: "falhou") — o cascata
-  // sized→raw→falhou só reagia a erro de carregamento, nunca a troca de URL.
-  useEffect(() => {
-    setFotoStage("sized");
-  }, [perfilFoto]);
-  const items = [
-    { to: "/", label: "Início", icon: Home },
-    { to: "/empire-play", label: "Catálogo", icon: PlayCircle },
-    { to: "/tours", label: "Tour", icon: Building2 },
-    { to: "/tv", label: "Empire TV", icon: Tv },
-    { to: "/charts", label: "Charts", icon: TrendingUp },
-    { to: "/ponto", label: "Ponto", icon: Target },
-    { to: "/social", label: "Social", icon: Share2 },
-    { to: "/acervo", label: "Acervo", icon: Archive },
-    { to: "/perfil", label: "Perfil", icon: User },
-  ];
-  return (
-    <nav
-      className="fixed inset-x-0 z-40 pointer-events-none"
-      style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
-      role="navigation"
-      aria-label="Navegação principal"
-    >
-      <div className="mx-auto w-full max-w-full px-2 pointer-events-auto">
-        <div
-          className="relative flex items-stretch gap-0.5 rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-1 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] overflow-x-auto scrollbar-hide max-w-full w-fit mx-auto"
-          style={{ backdropFilter: "blur(28px) saturate(180%)" }}
-        >
-          <span className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/[0.06] to-transparent" />
-          {items.map((it) => {
-            const active = pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
-            const Icon = it.icon;
-            return (
-              <Link
-                key={it.to}
-                to={it.to}
-                preload="intent"
-                onClick={() => haptic.selection()}
-                aria-label={it.label}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-0.5 h-12 w-14 shrink-0 rounded-full transition-all ${
-                  active
-                    ? "text-primary-foreground bg-primary shadow-[0_8px_24px_-6px_rgba(var(--primary-rgb),0.7)]"
-                    : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-                }`}
-              >
-                {it.to === "/perfil" && perfilFoto && fotoStage !== "falhou" ? (
-                  <img
-                    src={fotoStage === "raw" ? driveRawImg(perfilFoto) : driveImg(perfilFoto, 60)}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    onError={() => setFotoStage((s) => (s === "sized" ? "raw" : "falhou"))}
-                    className={`size-[18px] rounded-full object-cover ${active ? "ring-2 ring-primary-foreground/80" : "ring-1 ring-white/20"}`}
-                  />
-                ) : (
-                  <Icon className="size-[18px]" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
-                )}
-                <span className="text-[9px] font-bold uppercase tracking-tight leading-none">
-                  {it.label}
-                </span>
-              </Link>
-            );
-          })}
-          <Link
-            to="/empire-play/gestao"
-            preload="intent"
-            onClick={() => haptic.selection()}
-            aria-label="Criar"
-            className="relative flex flex-col items-center justify-center gap-0.5 h-12 w-14 shrink-0 rounded-full bg-primary/15 text-primary hover:bg-primary/25 transition-all"
-          >
-            <Plus className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />
-            <span className="text-[9px] font-bold uppercase tracking-tight leading-none">Criar</span>
-          </Link>
-        </div>
-      </div>
-    </nav>
   );
 }
 
@@ -811,13 +673,13 @@ function GlobalPersistentPlayers() {
 
 function RootInner() {
   const { estado: estadoBeta } = useBeta();
+  const beta = estadoBeta.versao === "beta";
+  // Faixa "Versão anterior" (32 px) abaixo do topo: o conteúdo desce junto
+  // (varsDaCasca soma a faixa em --casca-topo).
   const comFaixa = mostrarFaixa(estadoBeta);
-  const comSelo = mostrarSelo(estadoBeta);
-  // Faixa "Versão anterior" (32 px) abaixo do topo: o conteúdo desce junto.
-  const alturaTopo = comFaixa
-    ? `calc(4rem + env(safe-area-inset-top) + ${ALTURA_FAIXA}px)`
-    : "calc(4rem + env(safe-area-inset-top))";
-  const [isOpen, setIsOpen] = useState(false);
+  const vendoComo = mostrarVendoComo({ versao: estadoBeta.versao, impersonando: isImpersonating() });
+  const raizRef = useRef<HTMLDivElement>(null);
+  const tamanho = useTamanhoCasca(raizRef);
   const [showIdModal, setShowIdModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [manualId, setManualId] = useState("");
@@ -926,10 +788,6 @@ function RootInner() {
     document.getElementById("app-scroll")?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [pathname]);
 
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
-
   const handleManualIdSubmit = () => {
     if (!manualId.trim()) return;
     setUserManually(manualId.trim(), "Magnata");
@@ -939,146 +797,36 @@ function RootInner() {
   };
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-background overflow-hidden">
-      {/* Top Bar */}
-      <nav
-        className="fixed top-0 inset-x-0 z-[60] flex items-center justify-between px-5 sm:px-6 border-b border-white/[0.06] bg-gradient-to-b from-background/85 via-background/70 to-background/40 pt-[env(safe-area-inset-top)]"
+    // A casca (topo, faixas, navegação) é só a moldura: as duas versões são
+    // irmãs do MESMO #app-scroll, então trocar de versão não remonta o
+    // <Outlet /> nem os players (spec 6.11). As variáveis --casca-* ficam
+    // neste contêiner; os players e o conteúdo leem delas.
+    <div
+      ref={raizRef}
+      className="h-[100dvh] flex flex-col bg-background overflow-hidden"
+      style={varsDaCasca(beta, tamanho, comFaixa, vendoComo) as React.CSSProperties}
+    >
+      {beta ? <CascaBeta tamanho={tamanho} /> : <CascaAnterior />}
+
+      {/* Único elemento que rola de verdade — o resto (top bar, bottom nav)
+          fica fora dele, então nunca balança com o bounce/rubber-band do
+          iOS nem "sobe e desce" durante o arrasto. */}
+      <div
+        id="app-scroll"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
         style={{
-          height: "calc(4rem + env(safe-area-inset-top))",
-          backdropFilter: "blur(28px) saturate(180%)",
+          paddingTop: "var(--casca-topo)",
+          paddingBottom: "var(--casca-rodape)",
+          marginLeft: "var(--casca-esquerda)",
         }}
       >
-        <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-        <span className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-
-        <div className="flex min-w-0 items-center gap-1">
-        <Link
-          to="/"
-          className="flex items-center gap-2.5 relative"
-          onClick={() => haptic.selection()}
-        >
-          <div className="relative">
-            <img
-              src={logoIcon}
-              alt="Empire"
-              className="size-9 rounded-xl object-contain relative z-10"
-            />
-            <span className="absolute inset-0 rounded-xl bg-primary/40 blur-lg opacity-60" />
-          </div>
-          <span
-            className={`font-black italic uppercase tracking-tighter text-base leading-none whitespace-nowrap max-[359px]:hidden ${comSelo ? "max-[479px]:hidden" : ""}`}
-          >
-            <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-              Empire
-            </span>
-            <span className="text-primary"> Hub</span>
-          </span>
-        </Link>
-        <SeloBeta />
+        {/* Slot 0: fileira da seção do Beta (entra numa task seguinte). Fica
+            sempre aqui, mesmo vazio, para o <Outlet /> não mudar de posição. */}
+        {null}
+        <div className={beta && tamanho === "computador" ? "mx-auto max-w-[1100px]" : undefined}>
+          <Outlet />
         </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-          <BuscaRapida />
-          <NotificationBell />
-          <RefreshButton />
-          <button
-            onClick={() => {
-              haptic.light();
-              setIsOpen(!isOpen);
-            }}
-            aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
-            aria-expanded={isOpen}
-            className="relative size-9 sm:size-11 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
-          >
-            {isOpen ? <X className="size-5 text-primary" /> : <Menu className="size-5" />}
-          </button>
-        </div>
-      </nav>
-
-      <FaixaVersaoAnterior />
-
-      {/* Hamburger Overlay Menu */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            className="fixed inset-0 z-50 bg-background overflow-y-auto overscroll-contain"
-            style={{
-              paddingTop: alturaTopo,
-              paddingBottom: "calc(6rem + env(safe-area-inset-bottom))",
-            }}
-          >
-            <div className="space-y-4 px-4 pt-4">
-              <Link
-                to="/acesso-rapido"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-4 p-5 rounded-3xl bg-primary/15 border border-primary/30 text-primary hover:bg-primary/20 transition-all"
-              >
-                <div className="size-11 rounded-2xl bg-primary text-primary-foreground grid place-items-center">
-                  <Send className="size-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-black uppercase tracking-widest text-xs">Acesso Rápido</p>
-                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">
-                    Canais oficiais Telegram
-                  </p>
-                </div>
-              </Link>
-
-              <MenuCategory
-                title="Empire Studio"
-                icon={Library}
-                items={[
-                  {
-                    to: "/artistas",
-                    search: { filter: "all" },
-                    label: "Empire Artists",
-                    icon: Library,
-                  },
-                  { to: "/empire-play/albuns", label: "Discografia", icon: Disc3 },
-                  { to: "/empire-play/playlists", label: "Playlists", icon: ListMusic },
-                ]}
-                onClose={() => setIsOpen(false)}
-              />
-
-              <MenuCategory
-                title="Negócios"
-                icon={ShoppingBag}
-                items={[{ to: "/market", label: "Market", icon: ShoppingBag }]}
-                onClose={() => setIsOpen(false)}
-              />
-
-              <div className="pt-8 border-t border-white/5 space-y-3">
-                <Link
-                  to="/tutorial"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-4 p-4 rounded-3xl bg-white/[0.02] border border-white/5 text-muted-foreground hover:text-foreground transition-all"
-                >
-                  <HelpCircle className="size-5" />
-                  <span className="font-black uppercase tracking-widest text-[10px]">
-                    Guia de Sobrevivência
-                  </span>
-                </Link>
-                <button
-                  onClick={() => {
-                    clearStoredLogin();
-                    localStorage.removeItem("tg_user_cache");
-                    window.location.reload();
-                  }}
-                  className="w-full flex items-center gap-4 p-4 rounded-3xl bg-white/[0.02] border border-white/5 text-muted-foreground hover:text-red-400 hover:border-red-500/20 transition-all"
-                >
-                  <LogOut className="size-5" />
-                  <span className="font-black uppercase tracking-widest text-[10px]">Sair</span>
-                </button>
-                <p className="text-center text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/30 pt-4">
-                  Empire Hub · v1.0.0
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      </div>
 
       {/* Modais Globais */}
       <AnimatePresence>
@@ -1114,7 +862,7 @@ function RootInner() {
                     type="text"
                     value={manualId}
                     onChange={(e) => setManualId(e.target.value)}
-                    placeholder="DIGITE SEU ID TELEGRAM"
+                    placeholder="DIGITE SEU ID"
                     className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-3xl px-6 font-black text-center text-xl outline-none focus:border-primary/50 transition-all placeholder:text-white/10"
                   />
                   {!manualId && (
@@ -1200,23 +948,8 @@ function RootInner() {
 
       <RouteTransitionOverlay />
 
-      {/* Único elemento que rola de verdade — o resto (top bar, bottom nav)
-          fica fora dele, então nunca balança com o bounce/rubber-band do
-          iOS nem "sobe e desce" durante o arrasto. */}
-      <div
-        id="app-scroll"
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
-        style={{
-          paddingTop: alturaTopo,
-          paddingBottom: "6rem",
-        }}
-      >
-        <Outlet />
-      </div>
-
       <GlobalPersistentPlayers />
       <TvMiniPlayer />
-      <BottomNav />
       <InstallPrompt />
       <Toaster position="top-center" richColors closeButton offset={80} />
     </div>
@@ -1248,67 +981,3 @@ function RouteTransitionOverlay() {
   );
 }
 
-function MenuCategory({ title, icon: Icon, items, onClose }: any) {
-  // Começa fechado para não sobrecarregar a tela em mobile
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <div className="space-y-2">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between p-4 rounded-3xl bg-white/[0.02] border border-white/5 text-left group active:scale-[0.98] transition-all"
-      >
-        <div className="flex items-center gap-3">
-          <div className="size-8 rounded-xl bg-primary/10 text-primary grid place-items-center">
-            <Icon className="size-4" />
-          </div>
-          <span className="font-black uppercase tracking-widest text-xs group-hover:text-primary transition-colors">
-            {title}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-widest">
-            {items.length} itens
-          </span>
-          <ChevronDown
-            className={`size-4 text-muted-foreground transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
-          />
-        </div>
-      </button>
-
-      <AnimatePresence>
-        {expanded && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="overflow-hidden"
-          >
-            <div className="grid grid-cols-2 gap-2 px-1 pb-1">
-              {items.map((it: any, i: number) => (
-                <Link
-                  key={i}
-                  to={it.to}
-                  search={it.search}
-                  onClick={() => {
-                    haptic.selection();
-                    onClose();
-                  }}
-                  className="flex flex-col items-center justify-center gap-2 p-5 rounded-[2rem] bg-card border border-white/5 hover:border-primary/20 active:scale-95 transition-all text-center group min-h-[90px]"
-                >
-                  <div className="size-11 rounded-2xl bg-white/5 text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all grid place-items-center">
-                    <it.icon className="size-5" />
-                  </div>
-                  <span className="font-black uppercase tracking-widest text-[10px] text-muted-foreground/60 group-hover:text-foreground leading-tight">
-                    {it.label}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}

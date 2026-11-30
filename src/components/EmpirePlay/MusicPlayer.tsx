@@ -739,7 +739,11 @@ export function MusicPlayer({
 
       {/* MINI PLAYER FLUTUANTE (BOTTOM BAR) */}
       {!isExpanded && (
-        <div className="fixed bottom-20 inset-x-3 z-[100] max-w-xl mx-auto rounded-2xl bg-neutral-900/90 border border-white/15 p-3 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.8)] flex items-center justify-between gap-3 animate-in slide-in-from-bottom-5 duration-300">
+        // Altura e margem esquerda vêm da casca ativa (--casca-baixo/--casca-esquerda;
+        // padrão 5rem/0px = o bottom-20/inset-x-3 de antes).
+        <div
+          style={{ bottom: "var(--casca-baixo)", left: "calc(var(--casca-esquerda) + 0.75rem)", right: "0.75rem" }}
+          className="fixed inset-x-3 z-[100] max-w-xl mx-auto rounded-2xl bg-neutral-900/90 border border-white/15 p-3 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.8)] flex items-center justify-between gap-3 animate-in slide-in-from-bottom-5 duration-300">
           {/* Arte + Infos */}
           <button
             onClick={() => setIsExpanded(true)}

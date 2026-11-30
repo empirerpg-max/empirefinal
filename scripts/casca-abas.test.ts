@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ABAS_CASCA, abaDaRota, fileiraDaRota, mostrarVendoComo, tamanhoCasca } from "../src/lib/casca/abas";
+import { ABAS_CASCA, abaDaRota, fileiraDaRota, mostrarVendoComo, tamanhoCasca, varsDaCasca } from "../src/lib/casca/abas";
 
 describe("casca: abas", () => {
   test("abaDaRota", () => {
@@ -47,5 +47,48 @@ describe("casca: abas", () => {
   });
   test("ABAS_CASCA tem 5 abas na ordem do spec", () => {
     expect(ABAS_CASCA.map((a) => a.rotulo)).toEqual(["Início", "Catálogo", "Fórum", "Charts", "Social"]);
+  });
+});
+
+describe("casca: varsDaCasca", () => {
+  test("versão anterior = valores de hoje", () => {
+    const base = {
+      "--casca-topo": "calc(4rem + env(safe-area-inset-top))",
+      "--casca-rodape": "6rem",
+      "--casca-baixo": "5rem",
+      "--casca-esquerda": "0px",
+    };
+    for (const t of ["celular", "tablet", "computador"] as const) {
+      expect(varsDaCasca(false, t, false, false)).toEqual(base);
+      expect(varsDaCasca(false, t, false, true)).toEqual(base);
+    }
+    expect(varsDaCasca(false, "celular", true, false)).toEqual({
+      ...base,
+      "--casca-topo": "calc(4rem + env(safe-area-inset-top) + 32px)",
+    });
+  });
+  test("Beta por tamanho", () => {
+    expect(varsDaCasca(true, "celular", false, false)).toEqual({
+      "--casca-topo": "calc(3.5rem + env(safe-area-inset-top))",
+      "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
+      "--casca-baixo": "calc(3.5rem + env(safe-area-inset-bottom))",
+      "--casca-esquerda": "0px",
+    });
+    expect(varsDaCasca(true, "tablet", false, false)).toEqual({
+      "--casca-topo": "calc(3.5rem + env(safe-area-inset-top))",
+      "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
+      "--casca-baixo": "0px",
+      "--casca-esquerda": "88px",
+    });
+    expect(varsDaCasca(true, "computador", false, false)["--casca-esquerda"]).toBe("240px");
+    expect(varsDaCasca(true, "computador", false, false)["--casca-baixo"]).toBe("0px");
+  });
+  test("Beta: vendo como soma 32px no topo; faixa não conta", () => {
+    expect(varsDaCasca(true, "celular", false, true)["--casca-topo"]).toBe(
+      "calc(3.5rem + env(safe-area-inset-top) + 32px)",
+    );
+    expect(varsDaCasca(true, "celular", true, false)["--casca-topo"]).toBe(
+      "calc(3.5rem + env(safe-area-inset-top))",
+    );
   });
 });

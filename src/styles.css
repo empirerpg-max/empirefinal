@@ -153,6 +153,15 @@
   --alta: #10b981;
   --queda: #f87171;
   --ouro: #fbbf24;
+
+  /*
+   * Medidas da casca (topo, base dos players, trilho lateral). Padrão = versão
+   * anterior; a casca ativa sobrescreve no seu contêiner raiz (varsDaCasca em
+   * src/lib/casca/abas.ts). Ficam aqui para o que estiver fora do contêiner.
+   */
+  --casca-topo: calc(4rem + env(safe-area-inset-top));
+  --casca-baixo: 5rem;
+  --casca-esquerda: 0px;
 }
 
 .dark {

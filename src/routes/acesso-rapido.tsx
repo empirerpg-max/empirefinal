@@ -17,7 +17,7 @@ export const Route = createFileRoute("/acesso-rapido")({
   head: () => ({
     meta: [
       { title: "Acesso Rápido — Empire Hub" },
-      { name: "description", content: "Atalhos para os canais oficiais do Empire no Telegram." },
+      { name: "description", content: "Atalhos para os canais oficiais do Empire." },
     ],
   }),
   component: AcessoRapido,
@@ -52,7 +52,7 @@ function AcessoRapido() {
           Acesso <span className="text-primary">Rápido</span>
         </h1>
         <p className="text-muted-foreground text-[11px] font-bold mt-1 uppercase tracking-widest">
-          Canais oficiais no Telegram
+          Canais oficiais
         </p>
       </header>
 
@@ -66,7 +66,7 @@ function AcessoRapido() {
                 haptic.selection();
                 openExternal(l.url);
               }}
-              aria-label={`Abrir canal ${l.label} no Telegram`}
+              aria-label={`Abrir canal ${l.label}`}
               className="group flex flex-col items-start gap-3 p-5 rounded-3xl bg-card border border-white/5 hover:bg-white/[0.04] active:scale-[0.98] transition-all text-left"
             >
               <div className="size-12 rounded-2xl bg-primary/15 text-primary grid place-items-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
