@@ -1772,6 +1772,21 @@ escapando de botão e nenhum problema de contraste. Corrigido nesta rodada:
   escolhida. As travas de hoje (Stories etc.) continuam valendo.
 - **Fontes:** Geist, já carregada antes de desenhar.
 
+### 6.23 Movimento: transições e botões *(NOVO, pedido do usuário, 2026-11-30)*
+
+**Pedido:** "analisa todas as transições desse vídeo e entenda que é isso
+que eu quero pro app usar em botões, transições, tudo":
+https://x.com/Jakubantalik/status/2127062528018485509
+
+**Status: pendente — o vídeo ainda não foi analisado.** O ambiente de
+nuvem desta sessão não alcança o x.com (nem espelhos). Próximo passo: o
+usuário envia o arquivo do vídeo (ou o vídeo é baixado num ambiente com
+acesso) para extrair os quadros e descrever cada transição (o que se mexe,
+curva/mola, duração, escala, desfoque, morph). Depois disso esta seção vira
+a regra de movimento do Beta (tokens de duração e curva, padrões para
+botão, folha, troca de aba, abrir/fechar tela) e vale para todas as telas
+novas e para as da fase 1b, sem o usuário precisar pedir de novo.
+
 ## 7. Itens que mudam de texto (resquícios de Telegram)
 
 | Onde | Hoje | Novo |
