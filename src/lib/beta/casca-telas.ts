@@ -1,6 +1,7 @@
 // Regras puras das telas da casca nova do Beta (sem DOM, fetch nem React).
 
 import { ABAS_BETA, FILEIRA_INICIO, ITENS_CRIAR, abaDaRota, naFileiraInicio, type AbaBeta, type ItemCriar } from "./casca";
+import type { NomeIconePrototipo } from "@/components/CascaBeta/IconesPrototipo";
 
 // Protótipo: 58 px (8 de folga em cima + 49 + 1 de borda).
 export const ALTURA_TOPO_BETA = 58;
@@ -83,72 +84,114 @@ export function destinoDoItem(item: { to: string; search?: Record<string, string
   return item.search ? { to: item.to, search: item.search } : { to: item.to };
 }
 
-// ---- Meu Império e fileira do Início (Task 5) ----
+// ---- Meu Império e fileira do Início (Task 5; visual do protótipo na fase V) ----
 
-export type ItemMeuImperio =
-  | { rotulo: string; to: string; search?: Record<string, string> }
-  | { rotulo: string; acao: "sair" | "boas-vindas" };
+/** Ação de um item do Meu Império que não é navegação. */
+export type AcaoMeuImperio = "sair" | "boas-vindas" | "notificacoes" | "beta" | "voltar-admin";
+/** Item que abre um bloco dentro do próprio grupo (lista ou formulário de hoje). */
+export type ExpansaoMeuImperio = "salvos" | "playlists" | "entrar-como";
+
+/**
+ * Linha de grupo do protótipo (`openPage('me')`): ícone colorido 30×30
+ * (`cor`), título e subtítulo. Navega (`to`), faz uma ação (`acao`) ou
+ * abre um bloco (`expande`; com `to`, o bloco traz o link para a tela).
+ */
+export type ItemMeuImperio = {
+  id: string;
+  rotulo: string;
+  subtitulo?: string;
+  icone: NomeIconePrototipo;
+  cor: string;
+  to?: string;
+  search?: Record<string, string>;
+  acao?: AcaoMeuImperio;
+  expande?: ExpansaoMeuImperio;
+};
 
 /** Evento que reabre a folha de boas-vindas (só a lista, sem os 3 botões). */
 export const EVENTO_ABRIR_BOAS_VINDAS = "beta:abrir-boas-vindas";
+/** Evento que abre a página Notificações do Beta (detail "config" abre direto a configuração). */
+export const EVENTO_ABRIR_NOTIFICACOES = "beta:abrir-notificacoes";
 
 export type GrupoMeuImperio = { titulo: string; itens: ItemMeuImperio[] };
 
-/** Atalhos do Meu Império (tabela do brief 5). O grupo Admin só existe para admin. */
-export function gruposMeuImperio(admin: boolean): GrupoMeuImperio[] {
+const GESTAO_MI = "/empire-play/gestao";
+
+/**
+ * Grupos do Meu Império na ordem do protótipo (Economia, Estúdio,
+ * Biblioteca, Premiações e festivais, Admin, App), com tudo o que a tela de
+ * hoje tem (Salvos, Minhas playlists, Artistas, Discografia, Premiações,
+ * Festivais, Entrar como usuário, Gestão de usuários, Uso do app, Beta
+ * test, Guia, Onde ficou cada coisa, Sair). Admin só para admin; vendo
+ * como outro usuário, o grupo Admin traz só "Voltar a ser admin".
+ */
+export function gruposMeuImperio(admin: boolean, { impersonando = false }: { impersonando?: boolean } = {}): GrupoMeuImperio[] {
   const grupos: GrupoMeuImperio[] = [
-    {
-      titulo: "Estúdio",
-      itens: [
-        { rotulo: "Meus lançamentos", to: "/empire-play/gestao" },
-        { rotulo: "Meus Spotlight Banners", to: "/empire-play/gestao" },
-      ],
-    },
     {
       titulo: "Economia",
       itens: [
-        { rotulo: "Ponto", to: "/ponto" },
-        { rotulo: "Market", to: "/market" },
-        { rotulo: "Leilão", to: "/market/leilao" },
+        { id: "ponto", icone: "target", cor: "#0ea5e9", rotulo: "Ponto", subtitulo: "Distribuir pontos, playlists e tabela de valores", to: "/ponto" },
+        { id: "market", icone: "bag", cor: "#10b981", rotulo: "Market", subtitulo: "Produtos e Spotlight Banner", to: "/market" },
+        { id: "leilao", icone: "gavel", cor: "#f59e0b", rotulo: "Leilão", subtitulo: "Lances e itens em leilão", to: "/market/leilao" },
+        { id: "prestigio", icone: "star", cor: "#a855f7", rotulo: "Como ganhar prestígio", to: "/market/regras" },
       ],
     },
     {
-      titulo: "Premiações e festivais",
+      titulo: "Estúdio",
       itens: [
-        { rotulo: "Abrir Premiações", to: "/awards" },
-        { rotulo: "Indicar", to: "/premiacoes/indicar" },
-        { rotulo: "Votação", to: "/premiacoes/votacao" },
-        { rotulo: "Inscrição em festival", to: "/festivais/inscricao" },
+        { id: "lancamentos", icone: "pen", cor: "#7c3aed", rotulo: "Meus lançamentos", subtitulo: "Editar músicas, vídeos, álbuns e pre-saves", to: GESTAO_MI },
+        { id: "spotlight", icone: "image", cor: "#0ea5e9", rotulo: "Meus Spotlight Banners", subtitulo: "Ver e excluir", to: GESTAO_MI },
+        { id: "performance", icone: "mic", cor: "#ec4899", rotulo: "Performance Award", subtitulo: "Na Gestão de lançamentos", to: GESTAO_MI },
       ],
     },
     {
       titulo: "Biblioteca",
       itens: [
-        { rotulo: "Minhas playlists", to: "/empire-play/playlists" },
-        { rotulo: "Artistas", to: "/artistas" },
-        { rotulo: "Discografia", to: "/empire-play/albuns" },
+        { id: "salvos", icone: "heart", cor: "#e11d48", rotulo: "Salvos", expande: "salvos" },
+        { id: "playlists", icone: "list", cor: "#7c3aed", rotulo: "Minhas playlists", to: "/empire-play/playlists", expande: "playlists" },
+        { id: "artistas", icone: "users", cor: "#0ea5e9", rotulo: "Artistas", subtitulo: "Todos os artistas do Empire", to: "/artistas", search: { filter: "all" } },
+        { id: "discografia", icone: "album", cor: "#64748b", rotulo: "Discografia", subtitulo: "Álbuns de todos os artistas", to: "/empire-play/albuns" },
+      ],
+    },
+    {
+      titulo: "Premiações e festivais",
+      itens: [
+        { id: "awards", icone: "trophy", cor: "#f59e0b", rotulo: "Abrir Premiações", subtitulo: "Abertas agora, resultados e seus prêmios", to: "/awards" },
+        { id: "indicar", icone: "trophy", cor: "#f59e0b", rotulo: "Indicar", subtitulo: "Indicações das premiações abertas", to: "/premiacoes/indicar" },
+        { id: "votacao", icone: "star", cor: "#e11d48", rotulo: "Votação", subtitulo: "Categorias abertas para votar", to: "/premiacoes/votacao" },
+        { id: "retroativo", icone: "archive", cor: "#64748b", rotulo: "Prêmios já ganhos (retroativo)", to: "/premiacoes" },
+        { id: "festival", icone: "ticket", cor: "#ec4899", rotulo: "Inscrição em festival", to: "/festivais/inscricao" },
       ],
     },
   ];
-  if (admin) {
+  if (impersonando) {
+    grupos.push({
+      titulo: "Admin",
+      itens: [{ id: "voltar-admin", icone: "users", cor: "#f59e0b", rotulo: "Voltar a ser admin", subtitulo: "Você está vendo o app como outro usuário", acao: "voltar-admin" }],
+    });
+  } else if (admin) {
     grupos.push({
       titulo: "Admin",
       itens: [
-        { rotulo: "Gestão de usuários", to: "/gestao-usuarios" },
-        { rotulo: "Uso do app", to: "/uso-do-app" },
-        { rotulo: "Beta test (reportes e chave)", to: "/beta-admin" },
-        { rotulo: "Banners", to: "/empire-play/gestao", search: { tab: "banners" } },
-        { rotulo: "Programação da Empire TV", to: "/empire-play/gestao", search: { tab: "empiretv" } },
+        { id: "beta-admin", icone: "rocket", cor: "#f59e0b", rotulo: "Beta test (reportes e chave)", subtitulo: "Chave do Beta, quem vê e reportes", to: "/beta-admin" },
+        { id: "uso", icone: "chart", cor: "#0ea5e9", rotulo: "Uso do app", subtitulo: "Telas e ações mais usadas na semana · anterior × Beta", to: "/uso-do-app" },
+        { id: "entrar-como", icone: "users", cor: "#475569", rotulo: "Entrar como usuário", subtitulo: "Ver o app como um jogador", expande: "entrar-como" },
+        { id: "usuarios", icone: "users", cor: "#b91c1c", rotulo: "Gestão de usuários", subtitulo: "Deslogar, bloquear e desbloquear jogadores", to: "/gestao-usuarios" },
+        { id: "banners", icone: "image", cor: "#475569", rotulo: "Banners do Catálogo", to: GESTAO_MI, search: { tab: "banners" } },
+        { id: "tv", icone: "tv", cor: "#475569", rotulo: "Programação da Empire TV", subtitulo: "Vídeos pendentes e publicar", to: GESTAO_MI, search: { tab: "empiretv" } },
+        { id: "painel", icone: "list", cor: "#475569", rotulo: "Painel do catálogo", subtitulo: "Fila de backup e D1", to: GESTAO_MI, search: { tab: "empiretv" } },
       ],
     });
   }
   grupos.push({
     titulo: "App",
     itens: [
-      { rotulo: "Canais oficiais", to: "/acesso-rapido" },
-      { rotulo: "Guia de Sobrevivência", to: "/tutorial" },
-      { rotulo: "Onde ficou cada coisa", acao: "boas-vindas" },
-      { rotulo: "Sair", acao: "sair" },
+      { id: "notificacoes", icone: "bell", cor: "#e11d48", rotulo: "Notificações", subtitulo: "O que receber no celular", acao: "notificacoes" },
+      { id: "canais", icone: "send", cor: "#0ea5e9", rotulo: "Canais oficiais", to: "/acesso-rapido" },
+      { id: "guia", icone: "help", cor: "#64748b", rotulo: "Guia de Sobrevivência", subtitulo: "Como usar: Beta test e versão anterior", to: "/tutorial" },
+      { id: "onde", icone: "help", cor: "#957af8", rotulo: "Onde ficou cada coisa", subtitulo: "O que mudou de lugar no Beta", acao: "boas-vindas" },
+      { id: "beta", icone: "help", cor: "#f59e0b", rotulo: "Beta test", subtitulo: "Reportar problema ou voltar para a versão anterior", acao: "beta" },
+      { id: "sair", icone: "logout", cor: "#475569", rotulo: "Sair", acao: "sair" },
     ],
   });
   return grupos;

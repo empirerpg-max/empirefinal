@@ -124,6 +124,21 @@ describe("Meu Império e fileira do Início (regras puras)", () => {
     const app = gruposMeuImperio(false).find((g) => g.titulo === "App")!;
     expect(app.itens.some((i) => "acao" in i && i.acao === "boas-vindas" && i.rotulo === "Onde ficou cada coisa")).toBe(true);
   });
+  test("ordem do protótipo, com ícone e cor em todo item", () => {
+    expect(gruposMeuImperio(true).map((g) => g.titulo)).toEqual(["Economia", "Estúdio", "Biblioteca", "Premiações e festivais", "Admin", "App"]);
+    expect(gruposMeuImperio(true).flatMap((g) => g.itens).every((i) => !!i.icone && /^#[0-9a-f]{6}$/.test(i.cor))).toBe(true);
+  });
+  test("nada da tela de hoje some: Salvos, playlists, Premiações, Festivais, admin", () => {
+    const ids = gruposMeuImperio(true).flatMap((g) => g.itens.map((i) => i.id));
+    for (const id of ["salvos", "playlists", "artistas", "discografia", "retroativo", "indicar", "votacao", "festival", "entrar-como", "usuarios", "uso", "beta-admin", "guia", "onde", "sair"]) {
+      expect(ids).toContain(id);
+    }
+    expect(gruposMeuImperio(true).flatMap((g) => g.itens).find((i) => i.id === "artistas")?.search).toEqual({ filter: "all" });
+  });
+  test("vendo como outro usuário: Admin só com Voltar a ser admin", () => {
+    const adm = gruposMeuImperio(false, { impersonando: true }).find((g) => g.titulo === "Admin")!;
+    expect(adm.itens.map((i) => i.acao)).toEqual(["voltar-admin"]);
+  });
   test("grupo Admin só para admin", () => {
     expect(hrefs(false)).not.toContain("/beta-admin");
     expect(gruposMeuImperio(false).map((g) => g.titulo)).not.toContain("Admin");

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
+import { registrarRota } from "@/lib/beta/rotaAnterior";
 import { useLocation } from "@tanstack/react-router";
 import { isImpersonating } from "@/components/LoginScreen";
 import { useFaixaAberta } from "@/components/EmpirePlay/PlayerContext";
@@ -73,6 +74,16 @@ function VariaveisDaCasca(props: Parameters<typeof variaveisDaCasca>[0]) {
  * logo abaixo do topo, só nas rotas dela). `parte="baixo"`: NavegacaoBeta, a
  * folha Criar e as boas-vindas ao Beta.
  */
+/** Guarda o caminho de cada entrada do histórico (rótulo "‹ …" das páginas empilhadas). */
+function RegistroDeRotas() {
+  const loc = useLocation();
+  const indice = (loc.state as { __TSR_index?: unknown } | undefined)?.__TSR_index;
+  useEffect(() => {
+    registrarRota(indice, loc.pathname);
+  }, [indice, loc.pathname]);
+  return null;
+}
+
 export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: EstadoCascaBeta }) {
   const { pathname } = useLocation();
   const { tamanho, tocando, criarAberto, abrirCriar, fecharCriar } = estado;
@@ -91,6 +102,7 @@ export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: 
   const vendoComo = mostrarVendoComo(isImpersonating());
   return (
     <>
+      <RegistroDeRotas />
       <VariaveisDaCasca tamanho={tamanho} vendoComo={vendoComo} comFileira={naFileiraInicio(pathname)} tocando={tocando} />
       <TopoBeta aoCriar={abrirCriar} mostrarCriar={mostrarCriarNoTopo(tamanho)}
         mostrarLogo={mostrarLogoNoTopo(tamanho)}

@@ -46,7 +46,7 @@ import {
 import { BUILD_ID } from "@/lib/pwa";
 import { toast } from "sonner";
 import { useBeta } from "@/hooks/useBeta";
-import { MeuImperioAtalhos } from "@/components/CascaBeta/MeuImperioAtalhos";
+import { MeuImperioPagina } from "@/components/CascaBeta/MeuImperioPagina";
 import { useImageCrop } from "@/hooks/use-image-crop";
 
 export const Route = createFileRoute("/perfil")({
@@ -249,96 +249,140 @@ function Perfil() {
     }
   };
 
+  // Formulário de editar perfil (mesmo nas duas versões).
+  const formEdicao = (
+    <>
+      <div className="relative mb-4">
+        <div className="size-24 rounded-full bg-primary/20 border-2 border-primary/30 grid place-items-center overflow-hidden">
+          {editFoto && editFotoStage !== "falhou" ? (
+            <img
+              src={editFotoStage === "raw" ? driveRawImg(editFoto) : driveImg(editFoto, 200)}
+              className="size-24 rounded-full object-cover"
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setEditFotoStage((s) => (s === "sized" ? "raw" : "falhou"))}
+            />
+          ) : (
+            <User className="size-10 text-primary" />
+          )}
+        </div>
+        <label className="absolute -bottom-1 -right-1 size-9 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background cursor-pointer active:scale-90 transition-transform">
+          {uploadingFoto ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <ImageIcon className="size-4" />
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            disabled={uploadingFoto}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              const cropped = await cropImage(file);
+              if (cropped) handleUploadFoto(cropped);
+            }}
+          />
+        </label>
+      </div>
+      <input
+        type="text"
+        value={editNome}
+        onChange={(e) => setEditNome(e.target.value)}
+        placeholder="Seu nome"
+        className="w-full max-w-[16rem] px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm text-center font-black uppercase outline-none focus:border-primary/50 transition"
+      />
+      <p className="text-[10px] text-muted-foreground/70 mb-3 max-w-[16rem]">
+        Esse é também o usuário usado pra entrar no app — mudar aqui muda seu login.
+      </p>
+
+      {login?.aniversario ? (
+        <div className="w-full max-w-[16rem] flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm mb-3">
+          <Cake className="size-4 text-primary shrink-0" />
+          <span className="flex-1">{formatAniversario(login.aniversario)}</span>
+        </div>
+      ) : (
+        <div className="w-full max-w-[16rem] mb-3">
+          <label className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm focus-within:border-primary/50 transition">
+            <Cake className="size-4 text-primary shrink-0" />
+            <input
+              type="date"
+              value={editAniversario}
+              onChange={(e) => setEditAniversario(e.target.value)}
+              className="flex-1 bg-transparent outline-none [color-scheme:dark]"
+            />
+          </label>
+          <p className="text-[10px] text-muted-foreground/70 mt-1.5">
+            Preenche uma vez só — depois disso só um admin pode corrigir.
+          </p>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => setIsEditing(false)}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
+        >
+          <X className="size-3.5" /> Cancelar
+        </button>
+        <button
+          onClick={handleSavePerfil}
+          disabled={savingPerfil || !editNome.trim()}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider disabled:opacity-50"
+        >
+          {savingPerfil ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+          Salvar
+        </button>
+      </div>
+    </>
+  );
+
+  if (beta.estado.versao === "beta") {
+    const fotoOrig = login?.fotoPerfil || user?.photo_url || "";
+    return (
+      <>
+        <MeuImperioPagina
+          d={{
+            nome: login?.nome || user?.name || "Jogador",
+            usuario: login?.usuario,
+            tipoPerfil: login?.tipoPerfil,
+            aniversario: login?.aniversario ? formatAniversario(login.aniversario) : undefined,
+            fotoUrl: (fotoOrig && fotoStage !== "falhou" ? (fotoStage === "raw" ? driveRawImg(fotoOrig) : driveImg(fotoOrig, 200)) : null) || null,
+            aoErroFoto: () => setFotoStage((s) => (s === "sized" ? "raw" : "falhou")),
+            nivel,
+            podeEditar: !!login?.usuario,
+            editando: isEditing,
+            formEdicao,
+            aoEditar: startEditing,
+            artistas: myArtists,
+            aoGerenciarArtistas: openLinkModal,
+            salvos,
+            playlists: minhasPlaylists,
+            admin: isAdminUser,
+            impersonando,
+            aoVoltarAdmin: handleVoltarAdmin,
+            entrarComo: {
+              usuario: impersonarUsuario,
+              mudar: setImpersonarUsuario,
+              carregando: impersonarCarregando,
+              erro: impersonarErro,
+              aoEntrar: handleEntrarComoUsuario,
+            },
+            build: BUILD_ID,
+          }}
+        />
+        {cropModal}
+      </>
+    );
+  }
+
   return (
     <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
       <header className="flex flex-col items-center text-center mb-8">
         {isEditing ? (
-          <>
-            <div className="relative mb-4">
-              <div className="size-24 rounded-full bg-primary/20 border-2 border-primary/30 grid place-items-center overflow-hidden">
-                {editFoto && editFotoStage !== "falhou" ? (
-                  <img
-                    src={editFotoStage === "raw" ? driveRawImg(editFoto) : driveImg(editFoto, 200)}
-                    className="size-24 rounded-full object-cover"
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    onError={() => setEditFotoStage((s) => (s === "sized" ? "raw" : "falhou"))}
-                  />
-                ) : (
-                  <User className="size-10 text-primary" />
-                )}
-              </div>
-              <label className="absolute -bottom-1 -right-1 size-9 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background cursor-pointer active:scale-90 transition-transform">
-                {uploadingFoto ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <ImageIcon className="size-4" />
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  disabled={uploadingFoto}
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (!file) return;
-                    const cropped = await cropImage(file);
-                    if (cropped) handleUploadFoto(cropped);
-                  }}
-                />
-              </label>
-            </div>
-            <input
-              type="text"
-              value={editNome}
-              onChange={(e) => setEditNome(e.target.value)}
-              placeholder="Seu nome"
-              className="w-full max-w-[16rem] px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm text-center font-black uppercase outline-none focus:border-primary/50 transition"
-            />
-            <p className="text-[10px] text-muted-foreground/70 mb-3 max-w-[16rem]">
-              Esse é também o usuário usado pra entrar no app — mudar aqui muda seu login.
-            </p>
-
-            {login?.aniversario ? (
-              <div className="w-full max-w-[16rem] flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm mb-3">
-                <Cake className="size-4 text-primary shrink-0" />
-                <span className="flex-1">{formatAniversario(login.aniversario)}</span>
-              </div>
-            ) : (
-              <div className="w-full max-w-[16rem] mb-3">
-                <label className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm focus-within:border-primary/50 transition">
-                  <Cake className="size-4 text-primary shrink-0" />
-                  <input
-                    type="date"
-                    value={editAniversario}
-                    onChange={(e) => setEditAniversario(e.target.value)}
-                    className="flex-1 bg-transparent outline-none [color-scheme:dark]"
-                  />
-                </label>
-                <p className="text-[10px] text-muted-foreground/70 mt-1.5">
-                  Preenche uma vez só — depois disso só um admin pode corrigir.
-                </p>
-              </div>
-            )}
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setIsEditing(false)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
-              >
-                <X className="size-3.5" /> Cancelar
-              </button>
-              <button
-                onClick={handleSavePerfil}
-                disabled={savingPerfil || !editNome.trim()}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider disabled:opacity-50"
-              >
-                {savingPerfil ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-                Salvar
-              </button>
-            </div>
-          </>
+          formEdicao
         ) : (
           <>
             <div className="size-24 rounded-full bg-primary/20 border-2 border-primary/30 grid place-items-center overflow-hidden mb-4">
@@ -416,8 +460,6 @@ function Perfil() {
           </>
         )}
       </header>
-
-      {beta.estado.versao === "beta" && <MeuImperioAtalhos />}
 
       <section className="mb-8">
         <div className="flex items-center justify-between mb-3">

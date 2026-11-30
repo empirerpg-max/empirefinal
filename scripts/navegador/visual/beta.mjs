@@ -46,6 +46,9 @@ async function novaPagina() {
     if (u.pathname === '/api/tv/programas') return json({ success: true, data: TV });
     // 3 não lidas: o sino mostra a bolinha do protótipo com o número.
     if (u.pathname === '/api/notificacoes') return json({ success: true, data: { items: [], unreadCount: 3 } });
+    // Meu Império: nível e artistas de exemplo (como no protótipo).
+    if (u.pathname === '/api/user/nivel') return json({ success: true, data: { prestigioAtual: 1240, nivelAtual: { nivel: 7, fase: 'Fase 2', nome: 'Estrela em ascensão', badge: '', prestigio: 1000 }, proximoNivel: { nivel: 8, fase: 'Fase 2', nome: 'Estrela', badge: '', prestigio: 2000 }, progresso: 0.62 } });
+    if (u.pathname === '/api/artistas/meus-nomes') return json({ success: true, data: ['Nova Valente', 'Íris Sol'] });
     if (u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Nova Valente', titulo: 'Vidro Quebrado', imagemUrl: '', topicoId: '1', tab: 'musicas' }] });
     if (u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Lumi Ray', albumTituloFull: 'Prisma', capaUrl: '', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 2380 }] });
     if (u.pathname === '/api/charts') {
@@ -117,9 +120,10 @@ await p.goBack(); await espera(p); await p.goBack(); await espera(p);
 }
 
 if (quer('meu-imperio', 'meu-imperio-atalhos')) {
-await ir(p, '/perfil'); await espera(p, 1000);
+await ir(p, '/'); await p.locator('header a[aria-label="Meu Império"]').click(); await espera(p, 1500);
 await tela(p, 'meu-imperio');
-await p.evaluate(() => { const n = document.querySelector('nav[aria-label="Atalhos do Meu Império"]'); if (n) { const s = document.getElementById('app-scroll'); s.scrollTop += n.getBoundingClientRect().top - 120; } });
+// Como no protótipo: rola até o título "Economia" ficar a 80 px do alto da página.
+await p.evaluate(() => { const s = document.getElementById('meu-imperio-corpo'); const h = [...s.querySelectorAll('h2')].find((e) => e.textContent.trim() === 'Economia'); s.scrollTop = h.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - 80; });
 await tela(p, 'meu-imperio-atalhos');
 }
 

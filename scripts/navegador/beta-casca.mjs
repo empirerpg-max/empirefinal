@@ -302,6 +302,73 @@ for (const w of [320, 360, 700, 1024]) {
   await p.context().close();
 }
 
+// Meu Império (fase V): página empilhada do protótipo por cima do topo e da
+// barra; "‹ <aba de baixo>" volta para a tela anterior; nada da tela de hoje some.
+for (const w of [360, 1024]) {
+  const p = await novaPagina(w, BETA, { charts: true }); await ir(p, '/charts');
+  await p.locator('header a[aria-label="Meu Império"]').click(); await p.waitForTimeout(1200);
+  const pg = p.locator('section[aria-label="Meu Império"]');
+  const geo = await p.evaluate(() => {
+    const s = document.querySelector('section[aria-label="Meu Império"]'); if (!s) return null;
+    const r = s.getBoundingClientRect(); const h = s.querySelector('header').getBoundingClientRect();
+    const voltar = s.querySelector('header button');
+    return { l: r.left, t: r.top, cobreTopo: s.contains(document.elementFromPoint(r.left + r.width - 20, 20)), hH: h.height, voltar: voltar.textContent.trim(), cor: getComputedStyle(voltar).color, vH: voltar.getBoundingClientRect().height };
+  });
+  const esq = w >= 1000 ? 240 : 0;
+  rec(`${w}px Meu Império abre como página por cima do topo (cabeçalho 58, "‹ Charts" roxo)`, geo && geo.l === esq && geo.t === 0 && geo.cobreTopo && Math.round(geo.hH) === 58 && geo.voltar === 'Charts' && geo.cor === 'rgb(149, 122, 248)' && geo.vH >= 40, geo);
+  if (w < 700) rec(`${w}px Meu Império cobre a barra de baixo`, await p.evaluate(() => document.querySelector('section[aria-label="Meu Império"]').contains(document.elementFromPoint(20, window.innerHeight - 20))));
+  const textos = await pg.innerText();
+  const faltam = ['Editar', 'Gerenciar', 'Economia', 'Ponto', 'Market', 'Leilão', 'Estúdio', 'Meus lançamentos', 'Meus Spotlight Banners', 'Biblioteca', 'Salvos', 'Minhas playlists', 'Artistas', 'Discografia', 'Premiações e festivais', 'Abrir Premiações', 'Indicar', 'Votação', 'Prêmios já ganhos (retroativo)', 'Inscrição em festival', 'App', 'Notificações', 'Canais oficiais', 'Guia de Sobrevivência', 'Onde ficou cada coisa', 'Beta test', 'Sair', 'build'].filter((t) => !textos.includes(t));
+  rec(`${w}px Meu Império tem tudo da tela de hoje (grupos do protótipo)`, faltam.length === 0, faltam);
+  rec(`${w}px Meu Império: jogador não vê o grupo Admin`, !/Gestão de usuários|Entrar como usuário/.test(textos));
+  rec(`${w}px Meu Império: textos sem corte fora do lugar`, await semRolagemH(p));
+  const salvos = pg.getByRole('button', { name: /^Salvos/ });
+  await salvos.click(); await p.waitForTimeout(300);
+  rec(`${w}px Salvos abre a lista (vazia: texto de hoje)`, (await salvos.getAttribute('aria-expanded')) === 'true' && await pg.getByText(/Nenhuma faixa salva ainda/).isVisible());
+  const pls = pg.getByRole('button', { name: /^Minhas playlists/ });
+  await pls.click(); await p.waitForTimeout(300);
+  rec(`${w}px Minhas playlists abre (Crie sua primeira playlist + Ver todas)`, (await pls.getAttribute('aria-expanded')) === 'true' && (await pg.getByRole('link', { name: 'Crie sua primeira playlist' }).count()) === 1 && (await pg.getByRole('link', { name: 'Ver todas as playlists' }).count()) === 1);
+  await pg.getByRole('button', { name: /^Beta test/ }).click(); await p.waitForTimeout(600);
+  rec(`${w}px item Beta test abre a folha do selo BETA`, (await folhaAberta(p, 'Você está no Beta test')) === 1);
+  await p.goBack(); await p.waitForTimeout(700);
+  rec(`${w}px voltar fecha só a folha (Meu Império continua)`, (await p.locator('[role=dialog]').count()) === 0 && new URL(p.url()).pathname === '/perfil' && (await pg.count()) === 1);
+  await pg.locator('header button').click(); await p.waitForTimeout(1000);
+  rec(`${w}px "‹ Charts" volta para /charts`, new URL(p.url()).pathname === '/charts' && (await pg.count()) === 0, p.url());
+  await p.goForward(); await p.waitForTimeout(1000);
+  await pg.getByRole('link', { name: /^Ponto/ }).click(); await p.waitForTimeout(1200);
+  rec(`${w}px item Ponto navega para /ponto`, new URL(p.url()).pathname === '/ponto' && (await pg.count()) === 0, p.url());
+  await p.goBack(); await p.waitForTimeout(1000);
+  rec(`${w}px voltar de /ponto volta ao Meu Império`, new URL(p.url()).pathname === '/perfil' && (await pg.count()) === 1);
+  await foto(p, `meu-imperio-${w}.png`);
+  await p.context().close();
+}
+{
+  // Direto em /perfil (sem tela embaixo): "‹ Início" leva ao Início.
+  const p = await novaPagina(360, BETA); await ir(p, '/perfil');
+  const pg = p.locator('section[aria-label="Meu Império"]');
+  const rot = (await pg.locator('header button').innerText()).trim();
+  await pg.locator('header button').click(); await p.waitForTimeout(1000);
+  rec('360px /perfil direto: "‹ Início" leva ao Início', rot === 'Início' && new URL(p.url()).pathname === '/', { rot, url: p.url() });
+  await p.context().close();
+}
+{
+  // Admin: grupo Admin com Entrar como usuário (formulário de hoje), Gestão de usuários, Uso do app, Beta test.
+  const p = await novaPagina(360, BETA, { admin: true }); await ir(p, '/perfil');
+  const pg = p.locator('section[aria-label="Meu Império"]');
+  const t = await pg.innerText();
+  const faltam = ['Admin', 'Beta test (reportes e chave)', 'Uso do app', 'Entrar como usuário', 'Gestão de usuários', 'Banners do Catálogo', 'Programação da Empire TV', 'Painel do catálogo'].filter((x) => !t.includes(x));
+  rec('admin 360px Meu Império com o grupo Admin completo', faltam.length === 0, faltam);
+  await pg.getByRole('button', { name: /^Entrar como usuário/ }).click(); await p.waitForTimeout(300);
+  rec('admin: Entrar como usuário abre o campo e o botão Entrar', await pg.getByPlaceholder('usuário do jogador').isVisible() && (await pg.getByRole('button', { name: 'Entrar', exact: true }).count()) === 1);
+  await p.context().close();
+}
+{
+  // Versão anterior: /perfil continua a tela de hoje (sem página empilhada).
+  const p = await novaPagina(360, ANTERIOR); await ir(p, '/perfil');
+  rec('anterior 360px /perfil sem a página do Beta, com Premiações e Sair de hoje', (await p.locator('section[aria-label="Meu Império"]').count()) === 0 && await p.getByText('Premiações', { exact: true }).isVisible() && (await p.getByRole('button', { name: 'Sair' }).count()) === 1);
+  await p.context().close();
+}
+
 // Vendo como: faixa de 32 px; fileira e conteúdo descem junto.
 for (const w of [360, 1024]) {
   const p = await novaPagina(w, BETA, { vendoComo: true }); await ir(p, '/tv');
