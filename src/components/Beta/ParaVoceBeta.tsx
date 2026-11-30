@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BookOpen, MessageSquareText, Music, Newspaper } from "lucide-react";
-import { haptic } from "@/lib/telegram";
-import type { ChartData, NivelJogador } from "@/lib/api";
+import { haptic, useTelegramUser } from "@/lib/telegram";
+import { api, driveImg, type Artist, type ChartData, type NivelJogador } from "@/lib/api";
+import { getStoredLogin } from "@/components/LoginScreen";
 import { DEFAULT_HOME_CONFIG, type HomeConfig } from "@/lib/homeFlags";
 import type { ProgramaTv } from "@/lib/beta/inicio";
 import { SmartImg } from "@/components/SmartImg";
@@ -84,7 +85,7 @@ export function ordemPersonalizada(order: string[]): boolean {
  * Início › Para você no visual do protótipo (fase V). Mesmos dados e destinos
  * da Início de hoje (index.tsx busca tudo e passa aqui); só o desenho e a
  * ordem mudam: Olá (com o nível) · banners · Ao vivo · cronômetro ·
- * Lançamentos · Global 100 · Top por plataforma · Próximos eventos ·
+ * Meus artistas · Lançamentos · Global 100 · Top por plataforma · Próximos eventos ·
  * atividade · No Social agora · Da Imprensa. As seções do painel respeitam
  * liga/desliga e, se o admin mudou a ordem, saem todas na ordem dele.
  */
@@ -144,6 +145,8 @@ export function ParaVoceBeta({
       <PrateleiraBanners className="mb-1.5" />
       <FaixaAoVivo programas={programasTv} className="mx-4 my-3" />
       <CronometroSemana className="mx-4 mb-3" />
+
+      <SecaoMeusArtistas />
 
       <TituloSecao id="lancamentos-recentes-h" titulo="Lançamentos recentes" link={{ rotulo: "Ver tudo", to: "/empire-play" }} />
       {lancamentos.status === "loading" ? (
@@ -433,3 +436,64 @@ function SecaoImprensa({ acervo, aoTentarDeNovo }: { acervo: LoadState<AcervoIte
   );
 }
 
+/**
+ * "Meus artistas" do protótipo: círculos de 96 com o nome; tocar abre a
+ * página do artista de hoje; "Gerenciar" abre o Meu Império. Mesma fonte do
+ * Meu Império (`api.meusArtistas`). Some enquanto carrega, se der erro ou se o
+ * jogador não tiver artistas.
+ */
+function SecaoMeusArtistas() {
+  const { user } = useTelegramUser();
+  const [artistas, setArtistas] = useState<Artist[]>([]);
+  useEffect(() => {
+    if (!user || user.id === "guest") {
+      setArtistas([]);
+      return;
+    }
+    let vivo = true;
+    api
+      .meusArtistas(user.id, getStoredLogin()?.usuario)
+      .then((d) => vivo && setArtistas(Array.isArray(d) ? d : []))
+      .catch(() => vivo && setArtistas([]));
+    return () => {
+      vivo = false;
+    };
+  }, [user]);
+  if (artistas.length === 0) return null;
+  return (
+    <section aria-labelledby="meus-artistas-h">
+      <TituloSecao id="meus-artistas-h" titulo="Meus artistas" link={{ rotulo: "Gerenciar", to: "/perfil" }} />
+      <Prateleira rotulo="Meus artistas">
+        {artistas.map((a) => (
+          <Link
+            key={a.nome}
+            to="/artistas/$nome"
+            params={{ nome: a.nome }}
+            onClick={() => haptic.selection()}
+            className="w-24 min-w-0 text-center"
+          >
+            <FotoArtista foto={a.foto} />
+            <b className="mt-[7px] block truncate text-[13px] font-bold">{a.nome}</b>
+          </Link>
+        ))}
+      </Prateleira>
+    </section>
+  );
+}
+
+/** Foto redonda de 96 do artista; sem foto (ou se falhar), círculo vazio. */
+function FotoArtista({ foto }: { foto?: string }) {
+  const [falhou, setFalhou] = useState(false);
+  if (!foto || falhou) return <span className="block size-24 rounded-full bg-[var(--p-surface2)]" aria-hidden="true" />;
+  return (
+    <img
+      src={driveImg(foto, 200)}
+      alt=""
+      loading="lazy"
+      draggable={false}
+      referrerPolicy="no-referrer"
+      onError={() => setFalhou(true)}
+      className="size-24 rounded-full bg-[var(--p-surface2)] object-cover"
+    />
+  );
+}

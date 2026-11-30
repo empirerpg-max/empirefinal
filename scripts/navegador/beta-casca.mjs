@@ -80,6 +80,7 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false, ser
       return json({});
     }
     if (banners && u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Artista Teste', titulo: 'Banner Teste', imagemUrl: '', topicoId: '1', tab: 'musicas' }, ...(banners === 'base' ? [] : [{ id: 'b2', artista: 'Artista Dois', titulo: 'Banner Teste Dois', imagemUrl: '', topicoId: '7', tab: 'albuns' }])] });
+    if (banners && banners !== 'base' && u.pathname === '/api/artistas/meus-nomes') return json({ success: true, data: ['Artista Teste', 'Artista Dois'] });
     if (banners && banners !== 'base' && u.pathname === '/api/user/nivel') return json({ success: true, data: { prestigioAtual: 1240, nivelAtual: { nivel: 7, fase: 'Fase 2', nome: 'Estrela em ascensão', badge: '', prestigio: 1000 }, proximoNivel: null, progresso: 0.6 } });
     if (banners && u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Artista Teste', albumTituloFull: 'Pre-save Teste', capaUrl: '', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 12 }, ...(banners === 'base' ? [] : [{ id: 'ps2', artista: 'Artista Dois', albumTituloFull: 'Pre-save Teste Dois', capaUrl: '', modo: 'missao', dataLancamento: '2026-12-24', status: 'ativa', albumTopicId: '8', acumuladoAtual: 3 }])] });
     if (u.pathname.startsWith('/api/')) return json({});
@@ -563,7 +564,13 @@ for (const w of [360, 1024]) {
     // Seções do painel: ordem padrão = a do protótipo (charts antes de Próximos eventos, Social e Imprensa no fim).
     const ids = (pp) => pp.evaluate(() => [...document.querySelectorAll('#app-scroll h2[id]')].map((h) => h.id));
     const padrao = await ids(p);
-    rec(`1c ${w}px ordem padrão das seções = protótipo`, padrao.join() === 'lancamentos-recentes-h,billboard-h,platforms-h,proximos-eventos-h,ultimas-postagens-h,acervo-recente-h', padrao);
+    rec(`1c ${w}px ordem padrão das seções = protótipo`, padrao.join() === 'meus-artistas-h,lancamentos-recentes-h,billboard-h,platforms-h,proximos-eventos-h,ultimas-postagens-h,acervo-recente-h', padrao);
+    // Meus artistas (protótipo): entre o cronômetro e Lançamentos; círculos de 96; toque abre a página do artista.
+    const ma = await p.evaluate(() => { const g = document.querySelector('#app-scroll [aria-label="Meus artistas"]'); const h = document.getElementById('meus-artistas-h'); const crono = document.querySelector('#app-scroll [data-cronometro-semana]'); const lanc = document.getElementById('lancamentos-recentes-h'); if (!g || !h) return null; const f = g.querySelector('a > *'); const r = f.getBoundingClientRect(); return { nomes: [...g.querySelectorAll('a b')].map((b) => b.textContent.trim()), hrefs: [...g.querySelectorAll('a')].map((a) => decodeURIComponent(a.getAttribute('href'))), foto: [Math.round(r.width), Math.round(r.height), getComputedStyle(f).borderTopLeftRadius], ordem: crono.getBoundingClientRect().top < h.getBoundingClientRect().top && h.getBoundingClientRect().top < lanc.getBoundingClientRect().top, gerenciar: [...h.parentElement.querySelectorAll('a')].map((a) => a.getAttribute('href')) }; });
+    rec(`1c ${w}px "Meus artistas" com os artistas do jogador (96 px redondos), entre cronômetro e Lançamentos, "Gerenciar" → Meu Império`, ma && ma.nomes.join() === 'Artista Teste,Artista Dois' && ma.hrefs.join() === '/artistas/Artista Teste,/artistas/Artista Dois' && ma.foto[0] === 96 && ma.foto[1] === 96 && (ma.foto[2] === '50%' || parseFloat(ma.foto[2]) >= 48) && ma.ordem && ma.gerenciar.includes('/perfil'), ma);
+    await p.locator('#app-scroll [aria-label="Meus artistas"] a').first().click(); await p.waitForTimeout(1200);
+    rec(`1c ${w}px toque no artista abre a página dele`, decodeURIComponent(new URL(p.url()).pathname) === '/artistas/Artista Teste', p.url());
+    await p.goBack(); await p.waitForTimeout(1500);
     // Toque nos banners: Spotlight abre o tópico do Fórum; Pre-save abre a campanha (como hoje).
     // O Fórum tira o id da URL depois de abrir o tópico: guarda as URLs por onde passou.
     const urls = []; const marcar = (f) => { if (f === p.mainFrame()) urls.push(f.url()); }; p.on('framenavigated', marcar);
@@ -639,7 +646,7 @@ for (const w of [360, 1024]) {
     const p = await novaPagina(w, BETA, { flags: { order: ['acervoRecente', 'topPlataformas', 'meusArtistas', 'billboard'], sections: { billboard: { enabled: false } } } });
     await ir(p, '/'); await p.waitForTimeout(800);
     const ordem = await p.evaluate(() => [...document.querySelectorAll('#app-scroll h2[id]')].map((h) => h.id));
-    rec(`1c ${w}px ordem do admin respeitada (Imprensa › Plataformas › Social) e Global 100 desligado some`, ordem.join() === 'lancamentos-recentes-h,acervo-recente-h,platforms-h,ultimas-postagens-h,proximos-eventos-h', ordem);
+    rec(`1c ${w}px ordem do admin respeitada (Imprensa › Plataformas › Social), Global 100 desligado some e sem artistas some "Meus artistas"`, ordem.join() === 'lancamentos-recentes-h,acervo-recente-h,platforms-h,ultimas-postagens-h,proximos-eventos-h', ordem);
     await p.context().close();
   }
 
