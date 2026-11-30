@@ -56,10 +56,18 @@ async function novaPagina() {
     // Meu Império: nível e artistas de exemplo (como no protótipo).
     if (u.pathname === '/api/user/nivel') return json({ success: true, data: { prestigioAtual: 1240, nivelAtual: { nivel: 7, fase: 'Fase 2', nome: 'Estrela em ascensão', badge: '', prestigio: 1000 }, proximoNivel: { nivel: 8, fase: 'Fase 2', nome: 'Estrela', badge: '', prestigio: 2000 }, progresso: 0.62 } });
     if (u.pathname === '/api/artistas/meus-nomes') return json({ success: true, data: ['Nova Valente', 'Íris Sol'] });
-    if (u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Nova Valente', titulo: 'Vidro Quebrado', imagemUrl: '', topicoId: '1', tab: 'musicas' }] });
-    if (u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Lumi Ray', albumTituloFull: 'Prisma', capaUrl: '', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 2380 }] });
+    if (u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Nova Valente', titulo: 'Vidro Quebrado', imagemUrl: '/api/media/image?id=banner1', topicoId: '1', tab: 'musicas' }] });
+    if (u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Lumi Ray', albumTituloFull: 'Prisma', capaUrl: '/api/media/image?id=banner2', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 2380 }] });
+    // Início › Para você: lançamentos, #1 por plataforma, atividade, Social e Imprensa de exemplo.
+    if (u.pathname === '/api/empire-play/lancamentos-recentes') return json({ success: true, data: [['Ruído Branco', 'Dante Cruz'], ['Neon Catedral', 'Nova Valente'], ['Maré Alta', 'Íris Sol'], ['Prisma', 'Lumi Ray']].map(([titulo, artista], i) => ({ id: 'l' + i, titulo, artista, coverUrl: '/api/media/image?id=l' + i, dataIso: '2026-11-28', tipo: 'album' })) });
+    if (u.pathname === '/api/forum/atividade-recente') return json({ success: true, data: [{ jogador: 'Bia Kalli', titulo: 'Ruído Branco', tipo: 'musica' }, { jogador: 'Oruã', titulo: 'Prisma', tipo: 'album' }] });
+    if (u.pathname === '/api/social/posts') return json([['Nova Valente', 'novavalente'], ['Kai Moreau', 'kaimoreau'], ['Íris Sol', 'irissol']].map(([autor, handle], i) => ({ id: 's' + i, tipo: 'Instagram', autor, handle, texto: 'Bastidores', media_url: '/api/media/image?id=s' + i, data: `2026-11-2${8 - i}T12:00:00Z` })));
+    if (u.pathname === '/api/social/news') return json([]);
+    if (u.pathname === '/api/acervo/revistas') return json([{ id: 'r1', titulo: 'Rolling Empire · Nov', artista: 'Nova Valente', capa: '/api/media/image?id=r1', data: '2026-11-20' }]);
+    if (u.pathname === '/api/acervo/entrevistas') return json([{ id: 'e1', titulo: 'Entrevista: Íris Sol', artista: 'Íris Sol', capa: '/api/media/image?id=e1', data: '2026-11-18' }]);
     if (u.pathname === '/api/charts') {
       const a = u.searchParams.get('action');
+      if (a === 'getBannerN1s') return json(Object.fromEntries(['hot100', 'spotify', 'apple', 'youtube', 'bb200', 'sales'].map((k) => [k, { tit: 'Vidro Quebrado', art: 'Nova Valente', capa: '/api/media/image?id=n1' }])));
       if (a === 'getFilters') return json(FX.filtros);
       if (a === 'getChart') return json(FX.chart);
       if (a === 'getMonthlyYears') return json(['2026', '2025']);
