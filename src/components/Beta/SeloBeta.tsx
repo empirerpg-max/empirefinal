@@ -14,9 +14,11 @@ export function SeloBeta({ variante = "amarelo" }: { variante?: "amarelo" | "neu
         type="button"
         aria-label="Beta test: abrir opções"
         onClick={() => setAberta(true)}
-        className={`shrink-0 px-1 grid place-items-center active:scale-95 transition-transform ${
-          variante === "neutro" ? "min-h-11 min-w-11" : "min-h-10 min-w-10 px-2"
-        }`}
+        className={
+          variante === "neutro"
+            ? "shrink-0 min-h-11 min-w-11 px-1 grid place-items-center active:scale-95 transition-transform"
+            : "shrink-0 min-h-10 min-w-10 px-2 grid place-items-center active:scale-95 transition-transform"
+        }
       >
         {variante === "neutro" ? (
           <span className="rounded-full border border-linha px-2 py-0.5 text-[11px] font-medium leading-4 text-texto-secundario">

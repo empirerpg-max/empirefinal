@@ -1,3 +1,4 @@
+import { BOTAO_ANEL } from "@/components/Casca/aneis";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Bell, BellOff, BellRing, Bug, Heart, Loader2, MessageCircle, Settings, Smartphone } from "lucide-react";
@@ -437,7 +438,7 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
       <button
         onClick={handleToggle}
         aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : "Notificações"}
-        className={variante === "contorno" ? "relative size-11 shrink-0 grid place-items-center text-foreground active:scale-95 transition-transform before:content-[''] before:absolute before:inset-0.5 before:rounded-full before:border before:border-linha [&>svg]:relative" : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"}
+        className={variante === "contorno" ? BOTAO_ANEL : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"}
       >
         <Bell className="size-[18px]" aria-hidden="true" />
         {unreadCount > 0 && (

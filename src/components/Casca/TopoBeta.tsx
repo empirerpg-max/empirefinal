@@ -1,15 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus, User } from "lucide-react";
 import type { TamanhoCasca } from "@/lib/casca/abas";
 import { haptic } from "@/lib/telegram";
 import { SeloBeta } from "@/components/Beta/SeloBeta";
 import { BuscaRapida } from "@/components/BuscaRapida";
 import { NotificationBell } from "@/components/NotificationBell";
+import { BOTAO_ANEL } from "./aneis";
 import { FotoJogador } from "./FotoJogador";
 import logoIcon from "@/assets/logo-icon.png";
-
-const BOTAO =
-  "relative size-11 shrink-0 grid place-items-center text-foreground active:scale-95 transition-transform before:content-[''] before:absolute before:inset-0.5 before:rounded-full before:border before:border-linha [&>*]:relative";
 
 /**
  * Topo do Beta: [logo][EMPIRE HUB][selo] · [lupa][＋][sino][foto].
@@ -21,7 +19,7 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
   return (
     <header
       className="@container/topo fixed top-0 inset-x-0 z-[60] flex items-center gap-2 border-b border-linha bg-background/80 px-1 backdrop-blur"
-      style={{ height: "var(--casca-topo)", paddingTop: "env(safe-area-inset-top)" }}
+      style={{ height: "calc(3.5rem + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}
     >
       {!computador && (
         <Link
@@ -58,15 +56,19 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
               haptic.light();
               aoCriar();
             }}
-            className={BOTAO}
+            className={BOTAO_ANEL}
           >
             <Plus className="size-[18px]" aria-hidden="true" />
           </button>
         )}
         <NotificationBell variante="contorno" />
-        <Link to="/perfil" aria-label="Perfil" onClick={() => haptic.selection()} className={BOTAO}>
-          <span className="grid size-10 place-items-center overflow-hidden rounded-full">
-            <FotoJogador tamanho={80} className="size-10 rounded-full object-cover" />
+        <Link to="/perfil" aria-label="Perfil" onClick={() => haptic.selection()} className={BOTAO_ANEL}>
+          <span className="grid size-10 place-items-center overflow-hidden rounded-full bg-superficie-1">
+            <FotoJogador
+              tamanho={80}
+              className="size-10 rounded-full object-cover"
+              fallback={<User className="size-5 text-texto-secundario" aria-hidden="true" />}
+            />
           </span>
         </Link>
       </div>

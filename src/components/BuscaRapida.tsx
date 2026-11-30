@@ -2,6 +2,7 @@
 // uma janela com resultados agrupados (Músicas, Vídeos, Álbuns, Artistas).
 // A filtragem é do servidor (GET /api/busca) — o cmdk aqui só exibe.
 // Spec: docs/superpowers/specs/2026-11-14-busca-rapida-design.md
+import { BOTAO_ANEL } from "@/components/Casca/aneis";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Search, Loader2, Music, Clapperboard, Disc3, User, ChevronDown } from "lucide-react";
@@ -90,7 +91,7 @@ export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "cont
         aria-label="Pesquisar"
         className={
           variante === "contorno"
-            ? "relative size-11 shrink-0 grid place-items-center text-foreground active:scale-95 transition-transform before:content-[''] before:absolute before:inset-0.5 before:rounded-full before:border before:border-linha [&>svg]:relative"
+            ? BOTAO_ANEL
             : variante === "campo"
               ? "flex h-10 w-full min-w-0 items-center gap-2 rounded-full border border-linha bg-superficie-1 px-3 text-left text-texto-secundario active:scale-[0.99] transition-transform"
               : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
