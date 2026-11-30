@@ -17,7 +17,14 @@ const TIPO_VERBO: Record<AtividadeItem["tipo"], string> = {
 // tal coisa". Lê de /api/forum/atividade-recente (últimas linhas das abas
 // de comentário reais, não de REGISTRO — essa é zerada toda semana pro
 // recálculo dos charts, não serviria de histórico).
-export function ActivityTicker() {
+export function ActivityTicker({
+  aparencia = "padrao",
+  className,
+}: {
+  /** "prototipo": linha única em cartão --p-surface (Início do Beta, fase V). */
+  aparencia?: "padrao" | "prototipo";
+  className?: string;
+} = {}) {
   const [itens, setItens] = useState<AtividadeItem[]>([]);
 
   useEffect(() => {
@@ -49,6 +56,35 @@ export function ActivityTicker() {
   }, []);
 
   if (itens.length === 0) return null;
+
+  if (aparencia === "prototipo") {
+    // Protótipo: uma linha 12,5 px muted em cartão (raio 10, padding 8×12),
+    // com o sino no começo; os itens continuam passando (marquee).
+    return (
+      <div
+        className={`flex min-w-0 items-center gap-2 overflow-hidden rounded-[10px] bg-[var(--p-surface)] px-3 py-2 text-[12.5px] text-[var(--p-muted)] ${className ?? ""}`}
+        aria-label="Atividade recente"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-3.5 shrink-0">
+          <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        </svg>
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <div className="flex w-max animate-marquee" style={{ animationDuration: `${Math.max(itens.length * 6, 20)}s` }}>
+            {[0, 1].map((k) => (
+              <div key={k} className="flex shrink-0 items-center gap-1.5 pr-1.5 whitespace-nowrap" aria-hidden={k === 1 || undefined}>
+                {itens.map((item, i) => (
+                  <span key={i}>
+                    {item.jogador} {TIPO_VERBO[item.tipo]} {item.titulo}
+                    <span className="px-1.5">·</span>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const linha = (
     <div className="flex items-center gap-8 shrink-0 pr-8">

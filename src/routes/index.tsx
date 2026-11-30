@@ -31,8 +31,14 @@ import { ActivityTicker } from "@/components/ActivityTicker";
 import { SpotlightBannerCarousel } from "@/components/SpotlightBannerCarousel";
 import { PreSaveBannerCarousel } from "@/components/PreSaveBannerCarousel";
 import { useBeta } from "@/hooks/useBeta";
-import { CronometroSemana } from "@/components/Beta/CronometroSemana";
-import { FaixaAoVivo } from "@/components/Beta/FaixaAoVivo";
+import {
+  ParaVoceBeta,
+  type AcervoItem,
+  type LancamentoRecente,
+  type LoadState,
+  type ProximoEvento,
+  type SocialPostResumo,
+} from "@/components/Beta/ParaVoceBeta";
 import type { ProgramaTv } from "@/lib/beta/inicio";
 import { SmartImg } from "@/components/SmartImg";
 import { useDragScroll } from "@/hooks/useDragScroll";
@@ -41,52 +47,6 @@ import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/Stic
 export const Route = createFileRoute("/")({
   component: Index,
 });
-
-type LoadState<T> =
-  { status: "loading" } | { status: "error"; error: string } | { status: "ok"; data: T };
-
-interface LancamentoRecente {
-  id: string;
-  titulo: string;
-  artista: string;
-  coverUrl: string | null;
-  dataIso: string;
-  tipo?: "album" | "musica";
-}
-
-interface ProximoEvento {
-  id: string;
-  tipo: "show" | "tv";
-  titulo: string;
-  subtitulo: string;
-  data: string; // dd/mm/yyyy
-  horario?: string; // HH:MM, só quando existe (TV)
-  timestamp: number; // pra ordenar
-  linkTo: string;
-  linkParams?: Record<string, string>;
-  linkSearch?: Record<string, string>;
-}
-
-interface SocialPostResumo {
-  id: string;
-  tipo: string;
-  subtipo?: string;
-  autor: string;
-  handle?: string;
-  avatar?: string;
-  texto: string;
-  media_url?: string;
-  data: string;
-}
-
-interface AcervoItem {
-  id: string;
-  tipo: "revista" | "entrevista";
-  titulo: string;
-  artista: string;
-  capa?: string;
-  data: string;
-}
 
 // chartsTab = aba correspondente em /charts (CategoryId) — os cards da home
 // abrem a parada específica dentro do app, em vez de sair pro site externo.
@@ -719,16 +679,26 @@ function Index() {
     key in config.sections &&
     (config.sections as Record<string, { enabled: boolean }>)[key].enabled;
 
+  // Beta: Para você no visual do protótipo (mesmos dados, buscados acima).
+  if (beta) {
+    return (
+      <ParaVoceBeta
+        nomeUsuario={nomeUsuario}
+        meuNivel={meuNivel}
+        programasTv={programasTv}
+        lancamentos={lancamentosRecentes}
+        topCharts={topCharts}
+        eventos={proximosEventos}
+        postagens={ultimasPostagens}
+        acervo={acervoRecente}
+        config={config}
+        aoTentarDeNovo={() => fetchData(false)}
+      />
+    );
+  }
+
   return (
     <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
-      {beta && (
-        <>
-          <SpotlightBannerCarousel />
-          <PreSaveBannerCarousel />
-          <FaixaAoVivo programas={programasTv} />
-          <CronometroSemana className="mb-4" />
-        </>
-      )}
 
       {/* Header */}
       <header className="flex items-center justify-between mb-6 animate-in fade-in duration-500">
@@ -776,12 +746,8 @@ function Index() {
 
       <ActivityTicker />
 
-      {!beta && (
-        <>
-          <SpotlightBannerCarousel />
-          <PreSaveBannerCarousel />
-        </>
-      )}
+      <SpotlightBannerCarousel />
+      <PreSaveBannerCarousel />
 
       <section className="mb-10" aria-labelledby="lancamentos-recentes-h">
         <h2

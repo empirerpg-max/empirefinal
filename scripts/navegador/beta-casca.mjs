@@ -78,8 +78,9 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false, ser
       if (a === 'getRealTime') return json({ spotify: FX_CHARTS.chart.slice(0, 5), apple: [], youtube: [] });
       return json({});
     }
-    if (banners && u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Artista Teste', titulo: 'Banner Teste', imagemUrl: '', topicoId: '1', tab: 'musicas' }] });
-    if (banners && u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Artista Teste', albumTituloFull: 'Pre-save Teste', capaUrl: '', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 12 }] });
+    if (banners && u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Artista Teste', titulo: 'Banner Teste', imagemUrl: '', topicoId: '1', tab: 'musicas' }, ...(banners === 'base' ? [] : [{ id: 'b2', artista: 'Artista Dois', titulo: 'Banner Teste Dois', imagemUrl: '', topicoId: '7', tab: 'albuns' }])] });
+    if (banners && banners !== 'base' && u.pathname === '/api/user/nivel') return json({ success: true, data: { prestigioAtual: 1240, nivelAtual: { nivel: 7, fase: 'Fase 2', nome: 'Estrela em ascensão', badge: '', prestigio: 1000 }, proximoNivel: null, progresso: 0.6 } });
+    if (banners && u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Artista Teste', albumTituloFull: 'Pre-save Teste', capaUrl: '', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 12 }, ...(banners === 'base' ? [] : [{ id: 'ps2', artista: 'Artista Dois', albumTituloFull: 'Pre-save Teste Dois', capaUrl: '', modo: 'missao', dataLancamento: '2026-12-24', status: 'ativa', albumTopicId: '8', acumuladoAtual: 3 }])] });
     if (u.pathname.startsWith('/api/')) return json({});
     return r.continue();
   });
@@ -497,16 +498,18 @@ const hojeBr = `${dd(brt.getUTCDate())}/${dd(brt.getUTCMonth() + 1)}/${brt.getUT
 const horaBr = `${dd(brt.getUTCHours())}:${dd(brt.getUTCMinutes())}`;
 const TV_NO_AR = [{ id: 'p1', titulo: 'Programa Teste no Ar', data: hojeBr, horario: horaBr, ao_vivo: true, finalizado: false, espectadores: 23 }];
 const TV_FORA_DO_AR = [{ id: 'p2', titulo: 'Programa Teste Depois', data: hojeBr, horario: '23:59', ao_vivo: false, finalizado: false }];
-const RE_CRONO = /^⏱ Semana \d{2}\/\d{2} – \d{2}\/\d{2} · fecha em (\d+d \d{2}h \d{2}min|\d{2}:\d{2}:\d{2})$/;
-const cronometro = (p) => p.evaluate(() => { const e = [...document.querySelectorAll('#app-scroll p')].find((x) => x.textContent.trim().startsWith('⏱')); if (!e) return null; const r = e.getBoundingClientRect(); return { texto: e.textContent.replace(/\s+/g, ' ').trim(), t: r.top, l: r.left, r: r.right, vis: r.width > 0 && r.height > 0 }; });
+// Fase V: cronômetro em cartão (relógio em SVG, sem emoji): "Semana dd/mm – dd/mm" + "fecha em …".
+const RE_CRONO = /^Semana \d{2}\/\d{2} – \d{2}\/\d{2} \| fecha em (\d+d \d{2}h \d{2}min|\d{2}:\d{2}:\d{2})$/;
+const cronometro = (p) => p.evaluate(() => { const e = document.querySelector('#app-scroll [data-cronometro-semana]'); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { texto: `${e.querySelector('span').textContent.trim()} | ${e.querySelector('b').textContent.replace(/\s+/g, ' ').trim()}`, relogio: !!e.querySelector('svg'), emoji: /⏱/.test(e.textContent), bg: cs.backgroundColor, raio: cs.borderTopLeftRadius, h: Math.round(r.height), t: r.top, l: r.left, r: r.right, vis: r.width > 0 && r.height > 0 }; });
 // Topos (px) das peças da Início, na ordem em que devem aparecer.
 const posInicio = (p) => p.evaluate(() => {
   const sc = document.getElementById('app-scroll');
   const t = (e) => (e ? Math.round(e.getBoundingClientRect().top + sc.scrollTop) : null);
-  const porTexto = (txt) => [...sc.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === txt);
+  const porTexto = (txt) => [...sc.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim().startsWith(txt));
   const faixa = [...sc.querySelectorAll('a[href="/tv"]')].find((a) => /Ao vivo/i.test(a.textContent) && /Entrar/.test(a.textContent));
-  const crono = [...sc.querySelectorAll('p')].find((x) => x.textContent.trim().startsWith('⏱'));
+  const crono = sc.querySelector('[data-cronometro-semana]');
   return {
+    ola: t(porTexto('Olá,')),
     spotlight: t(porTexto('Banner Teste')),
     presave: t(porTexto('Pre-save Teste')),
     faixa: t(faixa),
@@ -523,17 +526,25 @@ for (const w of [360, 1024]) {
     const p = await novaPagina(w, BETA, { tv: TV_NO_AR, banners: true });
     await ir(p, '/'); await p.waitForTimeout(800);
     const pos = await posInicio(p);
-    rec(`1c ${w}px Início: Spotlight › Pre-save › Ao vivo › cronômetro › cabeçalho › Lançamentos`, crescente([pos.spotlight, pos.presave, pos.faixa, pos.crono, pos.cabecalho, pos.lancamentos]), pos);
+    rec(`1c ${w}px Início (protótipo): Olá › Spotlight › Pre-save › Ao vivo › cronômetro › Lançamentos`, crescente([pos.ola, pos.spotlight, pos.faixa, pos.crono, pos.lancamentos]) && pos.presave === pos.spotlight, pos);
+    // Prateleira única com TODOS os Spotlight e Pre-save ativos (2 + 2 no fixture).
+    const prat = await p.evaluate(() => { const g = document.querySelector('#app-scroll [aria-label="Destaques"]'); if (!g) return null; return { itens: [...g.children].map((b) => b.querySelector('b').textContent.trim()), tops: [...g.children].map((b) => Math.round(b.getBoundingClientRect().top)), larg: [...g.children].map((b) => Math.round(b.getBoundingClientRect().width)), capa: (() => { const c = g.querySelector('button > span'); const r = c.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), getComputedStyle(c).borderTopLeftRadius]; })() }; });
+    rec(`1c ${w}px banners numa prateleira só: 2 Spotlight + 2 Pre-save lado a lado (300×120, raio 18)`, prat && prat.itens.length === 4 && /^Banner Teste ·/.test(prat.itens[0]) && /^Banner Teste Dois ·/.test(prat.itens[1]) && /^Pre-save Teste ·/.test(prat.itens[2]) && /^Pre-save Teste Dois ·/.test(prat.itens[3]) && new Set(prat.tops).size === 1 && prat.larg.every((x) => x === 300) && prat.capa[0] === 300 && prat.capa[1] === 120 && prat.capa[2] === '18px', prat);
+    // Selo de nível ao lado do "Olá" (função de hoje).
+    const nivelTxt = await p.evaluate(() => { const o = [...document.querySelectorAll('#app-scroll p')].find((e) => e.textContent.startsWith('Olá,')); return o && o.parentElement.textContent; });
+    rec(`1c ${w}px "Olá" com o nível ao lado (Nv 7 · Estrela em ascensão)`, nivelTxt && /Nv 7 · Estrela em ascensão/.test(nivelTxt), nivelTxt);
     const faixa = p.locator('#app-scroll a[href="/tv"]').filter({ hasText: 'Entrar' });
     const ft = (await faixa.count()) ? (await faixa.first().innerText()).replace(/\s+/g, ' ') : null;
     rec(`1c ${w}px faixa Ao vivo com o programa e "Entrar"`, ft && /Ao vivo/i.test(ft) && /Programa Teste no Ar/.test(ft) && /Entrar/.test(ft), ft);
     rec(`1c ${w}px faixa Ao vivo mostra "· 23 assistindo"`, ft && /· 23 assistindo/.test(ft), ft);
-    const umaLinha = (await faixa.count()) ? await faixa.first().evaluate((a) => { const spans = [...a.querySelectorAll('span')]; const conta = spans.find((e) => /assistindo/.test(e.textContent)); const tops = spans.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)); return { conta: conta && conta.scrollWidth <= conta.clientWidth + 1, tops }; }) : null;
+    const umaLinha = (await faixa.count()) ? await faixa.first().evaluate((a) => { const spans = [...a.querySelectorAll('span')].filter((e) => !e.classList.contains('sr-only')); const conta = spans.find((e) => /assistindo/.test(e.textContent)); const tops = spans.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)); return { conta: conta && conta.scrollWidth <= conta.clientWidth + 1, tops }; }) : null;
     rec(`1c ${w}px faixa Ao vivo em uma linha e contagem inteira`, umaLinha && umaLinha.conta && Math.max(...umaLinha.tops) - Math.min(...umaLinha.tops) <= 2, umaLinha);
     const fb = (await faixa.count()) ? await faixa.first().boundingBox() : null;
     rec(`1c ${w}px faixa Ao vivo: alvo ≥ 40 px e sem texto cortado fora`, fb && fb.height >= 40, fb);
+    const visual = (await faixa.count()) ? await faixa.first().evaluate((a) => { const cs = getComputedStyle(a); const ent = [...a.querySelectorAll('span')].find((e) => e.textContent.trim() === 'Entrar'); const ce = getComputedStyle(ent); return { bg: cs.backgroundColor, raio: cs.borderTopLeftRadius, h: Math.round(a.getBoundingClientRect().height), entrarBg: ce.backgroundColor, entrarH: Math.round(ent.getBoundingClientRect().height) }; }) : null;
+    rec(`1c ${w}px faixa Ao vivo no cartão neutro (#0f172a, raio 12, 48 px) com "Entrar" roxo de 32 px`, visual && visual.bg === 'rgb(15, 23, 42)' && visual.raio === '12px' && visual.h === 48 && visual.entrarBg === 'rgb(149, 122, 248)' && visual.entrarH === 32, visual);
     const c = await cronometro(p);
-    rec(`1c ${w}px cronômetro na Início no formato "⏱ Semana dd/mm – dd/mm · fecha em …"`, c && c.vis && RE_CRONO.test(c.texto), c);
+    rec(`1c ${w}px cronômetro na Início em cartão com relógio (sem emoji): "Semana dd/mm – dd/mm" + "fecha em …"`, c && c.vis && RE_CRONO.test(c.texto) && c.relogio && !c.emoji && c.bg === 'rgb(15, 23, 42)' && c.raio === '12px' && c.h === 34, c);
     rec(`1c ${w}px Início sem rolagem horizontal`, await semRolagemH(p));
     await foto1c(p, `inicio-${w}-ao-vivo.png`);
     await faixa.first().click(); await p.waitForTimeout(1200);
@@ -547,7 +558,18 @@ for (const w of [360, 1024]) {
     const aoVivo = await p.evaluate(() => [...document.querySelectorAll('#app-scroll span')].some((e) => e.textContent.trim().toLowerCase() === 'ao vivo'));
     rec(`1c ${w}px sem programa no ar (ao_vivo: false) a faixa some`, n === 0 && !aoVivo, { n, aoVivo });
     const pos = await posInicio(p);
-    rec(`1c ${w}px sem faixa: banners › cronômetro › cabeçalho`, crescente([pos.spotlight, pos.presave, pos.crono, pos.cabecalho]), pos);
+    rec(`1c ${w}px sem faixa: Olá › banners › cronômetro › Lançamentos`, crescente([pos.ola, pos.spotlight, pos.crono, pos.lancamentos]) && pos.presave === pos.spotlight, pos);
+    // Toque nos banners: Spotlight abre o tópico do Fórum; Pre-save abre a campanha (como hoje).
+    // O Fórum tira o id da URL depois de abrir o tópico: guarda as URLs por onde passou.
+    const urls = []; const marcar = (f) => { if (f === p.mainFrame()) urls.push(f.url()); }; p.on('framenavigated', marcar);
+    await p.locator('#app-scroll [aria-label="Destaques"] button').nth(1).click(); await p.waitForTimeout(1200);
+    p.off('framenavigated', marcar);
+    const uS = new URL(urls.find((x) => x.includes('/empire-play/forum')) || p.url());
+    rec(`1c ${w}px toque no Spotlight abre o tópico (/empire-play/forum?tab=albuns&id=7)`, uS.pathname === '/empire-play/forum' && ['7', '"7"'].includes(uS.searchParams.get('id')) && uS.searchParams.get('tab') === 'albuns', urls);
+    await p.goBack(); await p.waitForTimeout(1500);
+    await p.locator('#app-scroll [aria-label="Destaques"] button').nth(3).click(); await p.waitForTimeout(1200);
+    rec(`1c ${w}px toque no Pre-save abre a campanha (/empire-play/presave/ps2)`, new URL(p.url()).pathname === '/empire-play/presave/ps2', p.url());
+    await p.goBack(); await p.waitForTimeout(1500);
     await foto1c(p, `inicio-${w}-sem-ao-vivo.png`);
 
     // Selo neutro (cinza, sem âmbar).
@@ -770,7 +792,8 @@ for (const w of [360, 1024]) {
   }, [a.toString('base64'), c.toString('base64')]);
   if (GERAR) mkdirSync(PASTA_BASE, { recursive: true });
   for (const [nome, rota] of [['inicio', '/'], ['charts', '/charts'], ['social', '/social']]) {
-    const p = await novaPagina(360, ANTERIOR, { tv: TV_BASE, banners: true, charts: true, hora: HORA });
+    // banners: 'base' = os dados de exemplo de quando a captura-base foi gerada.
+    const p = await novaPagina(360, ANTERIOR, { tv: TV_BASE, banners: 'base', charts: true, hora: HORA });
     await p.goto(BASE + rota);
     await p.addStyleTag({ content: SEM_ANIMACAO });
     await p.evaluate(() => document.fonts.ready);
