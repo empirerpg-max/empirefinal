@@ -804,6 +804,12 @@ for (const w of [360, 1024]) {
   rec('turnês 360px notícias (3 de 4 + Ver mais), cada uma abre a Central da turnê', t.noticias === 3 && t.noticiaHref === 3, t);
   rec('turnês 360px Finalizadas e Mais rentáveis listam as turnês', t.finalizadas === 3 && t.rentaveis === 5, t);
   rec('turnês 360px Em andamento lista as outras turnês (não a minha)', (await p.locator('#app-scroll a[href*="Kai%20Moreau"], #app-scroll a[href*="Kai Moreau"]').count()) >= 2);
+  const pa = await p.evaluate(() => {
+    const sc = document.getElementById('app-scroll');
+    const linhas = [...sc.querySelectorAll('a')].filter((a) => a.textContent.includes('Kingdom Tour'));
+    return { porte: linhas.length > 0 && linhas[0].textContent.includes('Arena'), minhaPorte: sc.querySelector('[data-bloco="minha-turne"]').textContent.includes('Estádio'), vivos: sc.querySelectorAll('[data-selo="ao-vivo"]').length, vivoNaFinalizada: !!sc.querySelector('[data-bloco="finalizadas"] [data-selo="ao-vivo"]') };
+  });
+  rec('turnês 360px porte no subtítulo e selo "Ao vivo" só nas turnês em andamento (cartão + 2 linhas)', pa.porte && pa.minhaPorte && pa.vivos === 3 && !pa.vivoNaFinalizada, pa);
   await p.getByRole('button', { name: /Ver mais \(1\)/ }).click();
   rec('turnês 360px "Ver mais" mostra a 4ª notícia', (await p.locator('#app-scroll [data-bloco="noticias"] a').count()) === 4);
   await p.getByRole('button', { name: 'Ver todas' }).click();

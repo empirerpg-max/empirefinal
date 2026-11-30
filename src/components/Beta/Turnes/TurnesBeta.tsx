@@ -103,6 +103,16 @@ function Capa({ t, tam }: { t: TurneCard; tam: number }) {
   );
 }
 
+/** Estado "Ao vivo" da turnê em andamento (selo do protótipo, cor ao vivo). */
+function SeloAoVivo() {
+  return (
+    <span className="p-badge shrink-0" data-selo="ao-vivo" style={{ background: "#ef444422", color: "var(--p-live)" }}>
+      <i aria-hidden className="size-1.5 rounded-full" style={{ background: "var(--p-live)", animation: "p-pulse 1.4s ease-in-out infinite" }} />
+      Ao vivo
+    </span>
+  );
+}
+
 function LinhaTurne({ t, detalhe }: { t: TurneCard; detalhe: string }) {
   return (
     <Link
@@ -115,8 +125,9 @@ function LinhaTurne({ t, detalhe }: { t: TurneCard; detalhe: string }) {
       <Capa t={t} tam={48} />
       <span className="min-w-0 flex-1">
         <b className="block truncate text-[14px] font-bold">{t.nomeTurne}</b>
-        <small className="block truncate text-[12.5px] text-[var(--p-muted)]">{detalhe}</small>
+        <small className="block text-[12.5px] text-[var(--p-muted)]">{detalhe}</small>
       </span>
+      {t.status === "Em andamento" && <SeloAoVivo />}
       <ChevronRight aria-hidden className="size-[18px] shrink-0 text-[var(--p-muted)]" />
     </Link>
   );
@@ -124,7 +135,7 @@ function LinhaTurne({ t, detalhe }: { t: TurneCard; detalhe: string }) {
 
 function detalheDe(t: TurneCard) {
   const total = t.totalShows || t.agenda.length || 1;
-  return `${t.artista} · ${realizados(t)} de ${total} shows`;
+  return [t.artista, t.porte, `${realizados(t)} de ${total} shows`].filter(Boolean).join(" · ");
 }
 
 function Vazio({ texto }: { texto: string }) {
@@ -157,6 +168,7 @@ function CartaoMinhaTurne({ t, missoes }: { t: TurneCard; missoes: MissaoBeta[] 
       >
         <span className="flex min-w-0 items-center justify-between gap-2">
           <b className="min-w-0 truncate text-[16px] font-bold">{t.nomeTurne}</b>
+          {andamento && <SeloAoVivo />}
           <span
             className="p-badge shrink-0"
             style={andamento ? { background: "#047857", color: "#fff" } : { background: "var(--p-surface2)" }}
@@ -165,7 +177,7 @@ function CartaoMinhaTurne({ t, missoes }: { t: TurneCard; missoes: MissaoBeta[] 
           </span>
         </span>
         <span className="block text-[12.5px] text-[var(--p-muted)]">
-          {`${t.artista} · show ${Math.min(feitos + 1, total)} de ${total}${proximo}`}
+          {`${[t.artista, t.porte].filter(Boolean).join(" · ")} · show ${Math.min(feitos + 1, total)} de ${total}${proximo}`}
         </span>
         <span className="mt-2 block h-1.5 overflow-hidden rounded-[3px] bg-[var(--p-surface2)]">
           <i className="block h-full" style={{ width: `${Math.min(100, Math.round((feitos / total) * 100))}%`, background: GRADIENTE }} />
@@ -402,7 +414,7 @@ export function TurnesBeta({
       ) : (
         <div data-bloco="finalizadas">
           {finalizadas.map((t) => (
-            <LinhaTurne key={t.idUnico} t={t} detalhe={`${t.artista} · encerrada`} />
+            <LinhaTurne key={t.idUnico} t={t} detalhe={[t.artista, t.porte, "encerrada"].filter(Boolean).join(" · ")} />
           ))}
         </div>
       )}
