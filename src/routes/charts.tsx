@@ -84,7 +84,10 @@ function ChartsPage() {
   const category = CATEGORIES.find((c) => c.id === tab) || null;
 
   return (
-    <div className="fixed inset-0 top-[calc(4rem+env(safe-area-inset-top))] bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-background text-foreground overflow-hidden flex flex-col">
+    <div
+      className="fixed inset-0 bg-background text-foreground overflow-hidden flex flex-col"
+      style={{ top: "var(--casca-tela-topo)", bottom: "var(--casca-tela-baixo)", left: "var(--casca-esquerda)" }}
+    >
       <ChartsTabBar active={tab} onChange={setTab} />
       <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
         <ChartsBubbleBackdrop />

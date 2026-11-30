@@ -57,6 +57,8 @@ describe("casca: varsDaCasca", () => {
       "--casca-rodape": "6rem",
       "--casca-baixo": "5rem",
       "--casca-esquerda": "0px",
+      "--casca-tela-topo": "calc(4rem + env(safe-area-inset-top))",
+      "--casca-tela-baixo": "calc(4rem + env(safe-area-inset-bottom))",
     };
     for (const t of ["celular", "tablet", "computador"] as const) {
       expect(varsDaCasca(false, t, false, false)).toEqual(base);
@@ -73,12 +75,16 @@ describe("casca: varsDaCasca", () => {
       "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
       "--casca-baixo": "calc(3.5rem + env(safe-area-inset-bottom))",
       "--casca-esquerda": "0px",
+      "--casca-tela-topo": "calc(3.5rem + env(safe-area-inset-top))",
+      "--casca-tela-baixo": "var(--casca-baixo)",
     });
     expect(varsDaCasca(true, "tablet", false, false)).toEqual({
       "--casca-topo": "calc(3.5rem + env(safe-area-inset-top))",
       "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
       "--casca-baixo": "0px",
       "--casca-esquerda": "88px",
+      "--casca-tela-topo": "calc(3.5rem + env(safe-area-inset-top))",
+      "--casca-tela-baixo": "var(--casca-baixo)",
     });
     expect(varsDaCasca(true, "computador", false, false)["--casca-esquerda"]).toBe("240px");
     expect(varsDaCasca(true, "computador", false, false)["--casca-baixo"]).toBe("0px");
@@ -88,6 +94,12 @@ describe("casca: varsDaCasca", () => {
       "calc(3.5rem + env(safe-area-inset-top) + 32px)",
     );
     expect(varsDaCasca(true, "celular", true, false)["--casca-topo"]).toBe(
+      "calc(3.5rem + env(safe-area-inset-top))",
+    );
+    expect(varsDaCasca(true, "computador", false, true)["--casca-tela-topo"]).toBe(
+      "calc(3.5rem + env(safe-area-inset-top) + 32px)",
+    );
+    expect(varsDaCasca(true, "celular", true, false)["--casca-tela-topo"]).toBe(
       "calc(3.5rem + env(safe-area-inset-top))",
     );
   });

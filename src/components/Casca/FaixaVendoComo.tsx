@@ -17,7 +17,16 @@ export function FaixaVendoComo() {
     setVendo({ ativo: isImpersonating(), usuario: getStoredLogin()?.usuario ?? "" });
   }, []);
 
-  if (!mostrarVendoComo({ versao: estado.versao, impersonando: vendo.ativo })) return null;
+  const mostrar = mostrarVendoComo({ versao: estado.versao, impersonando: vendo.ativo });
+  // Portais (ex.: busca rápida) ficam fora do contêiner raiz: a classe no <html>
+  // desce o --casca-tela-topo deles para baixo da faixa (src/styles.css).
+  useEffect(() => {
+    if (!mostrar) return;
+    document.documentElement.classList.add("casca-vendo-como");
+    return () => document.documentElement.classList.remove("casca-vendo-como");
+  }, [mostrar]);
+
+  if (!mostrar) return null;
 
   const voltar = () => {
     // Mesmo efeito do "Voltar a ser admin" de /perfil (handleVoltarAdmin).

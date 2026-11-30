@@ -513,8 +513,13 @@ function TvPage() {
   return (
     <div
       className={`fixed inset-0 bg-background text-foreground overflow-hidden transition-all ${
-        watching && !floating ? "z-[70]" : "top-[calc(4rem+env(safe-area-inset-top))] bottom-[calc(4rem+env(safe-area-inset-bottom))]"
+        watching && !floating ? "z-[70]" : ""
       }`}
+      style={
+        watching && !floating
+          ? undefined
+          : { top: "var(--casca-tela-topo)", bottom: "var(--casca-tela-baixo)", left: "var(--casca-esquerda)" }
+      }
     >
       {watching && !floating ? (
         <WatchView programa={watching} onBack={sairDaSala} onMinimize={minimizarSala} />

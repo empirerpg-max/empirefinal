@@ -70,7 +70,9 @@ const ALTURA_FAIXA_PX = 32;
  * Variáveis CSS que a casca ativa põe no seu contêiner raiz:
  * --casca-topo (altura do topo), --casca-rodape (folga embaixo do conteúdo),
  * --casca-baixo (onde os players flutuantes se apoiam) e --casca-esquerda
- * (largura do trilho lateral). Na versão anterior são exatamente os valores de hoje.
+ * (largura do trilho lateral), mais --casca-tela-topo/--casca-tela-baixo (onde
+ * telas fixas de tela cheia, como Charts e TV, começam e terminam; na versão
+ * anterior não contam a faixa, como hoje). Na versão anterior são exatamente os valores de hoje.
  */
 export function varsDaCasca(
   beta: boolean,
@@ -86,14 +88,19 @@ export function varsDaCasca(
       "--casca-rodape": "6rem",
       "--casca-baixo": "5rem",
       "--casca-esquerda": "0px",
+      "--casca-tela-topo": "calc(4rem + env(safe-area-inset-top))",
+      "--casca-tela-baixo": "calc(4rem + env(safe-area-inset-bottom))",
     };
   }
+  const topo = vendoComo
+    ? `calc(3.5rem + env(safe-area-inset-top) + ${ALTURA_FAIXA_PX}px)`
+    : "calc(3.5rem + env(safe-area-inset-top))";
   return {
-    "--casca-topo": vendoComo
-      ? `calc(3.5rem + env(safe-area-inset-top) + ${ALTURA_FAIXA_PX}px)`
-      : "calc(3.5rem + env(safe-area-inset-top))",
+    "--casca-topo": topo,
     "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
     "--casca-baixo": tamanho === "celular" ? "calc(3.5rem + env(safe-area-inset-bottom))" : "0px",
     "--casca-esquerda": tamanho === "celular" ? "0px" : tamanho === "tablet" ? "88px" : "240px",
+    "--casca-tela-topo": topo,
+    "--casca-tela-baixo": "var(--casca-baixo)",
   };
 }

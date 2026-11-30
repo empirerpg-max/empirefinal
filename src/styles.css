@@ -28,6 +28,13 @@
   --font-sans: "Geist Variable", system-ui, sans-serif;
   font-family: "Geist Variable", system-ui, sans-serif;
 }
+/* Portais (fora do contêiner raiz) no Beta: topo de 3.5rem. */
+html.casca-beta {
+  --casca-tela-topo: calc(3.5rem + env(safe-area-inset-top));
+}
+html.casca-beta.casca-vendo-como {
+  --casca-tela-topo: calc(3.5rem + env(safe-area-inset-top) + 32px);
+}
 .casca-beta .num {
   font-variant-numeric: tabular-nums;
 }
@@ -174,6 +181,9 @@
   --casca-topo: calc(4rem + env(safe-area-inset-top));
   --casca-baixo: 5rem;
   --casca-esquerda: 0px;
+  /* Telas fixas de tela cheia (Charts, TV) e painéis do topo (busca, sino). */
+  --casca-tela-topo: calc(4rem + env(safe-area-inset-top));
+  --casca-tela-baixo: calc(4rem + env(safe-area-inset-bottom));
 }
 
 .dark {
