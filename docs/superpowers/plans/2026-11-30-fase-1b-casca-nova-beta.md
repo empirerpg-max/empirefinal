@@ -438,6 +438,30 @@ O `div` em volta do `<Outlet />` existe nas duas versões (só a classe muda), e
 
 ---
 
+### Task 8c: Fidelidade da moldura ao protótipo (pedido do usuário)
+
+O usuário comparou o app com o protótipo e a moldura se afastou dele (ex.:
+círculo em volta de todos os ícones do topo, selo "beta" em pílula, foto sem
+iniciais, fileira de abas mais alta, aba ativa branca). Esta task deixa a
+**moldura do Beta igual ao protótipo** — só a moldura; o miolo das telas
+segue as fases 1c–5.
+
+**Referência:** `docs/superpowers/prototipos/2026-11-25-nova-navegacao.html`
+(clicável; seletor Celular/Tablet/Computador e fonte "Geist (escolhida)",
+tema "Escuro (atual)"). Abrir com Playwright via `file://` (bloquear rede).
+
+**Files:** os da casca (`src/components/Casca/*`, `src/components/Beta/SeloBeta.tsx`,
+`src/components/Beta/Folha.tsx` só por prop opt-in, `src/components/MeuImperio/*`,
+`src/components/Casca/aneis.ts`, `BuscaRapida`/`NotificationBell` só nas variantes do Beta).
+
+- [ ] **Step 1: Capturas lado a lado.** Para cada peça — topo, barra de 5 abas, trilho (tablet), barra lateral (computador), fileira do Início, fileira do Social/Imprensa, folha Criar (fechada, subfolha, Mais opções), selo beta e sua folha, faixa Vendo como, Meu Império (topo, meio, fim) — capturar o protótipo e o app no mesmo tamanho (390, 768, 1300) e listar **cada diferença** (tamanho, peso e cor de ícone, círculos/contornos, raio, altura, espaçamento, tamanho e peso de texto, caixa alta, cor da aba ativa, fundo/translucidez, sombras, iniciais na foto, ordem dos itens). A lista vai no relatório.
+- [ ] **Step 2: Corrigir cada diferença** para ficar como o protótipo, respeitando as regras que o protótipo já seguia e as do spec (alvo de toque ≥ 44 px pode crescer a área invisível sem mudar o visual; contraste AA; CLAUDE.md; nome "EMPIRE HUB" só a partir de 420 px — regra aprovada). Onde o protótipo e uma regra aprovada brigarem, vale a regra e isso vai para o relatório.
+- [ ] **Step 3: A versão anterior não muda** (comparar HTML/pixels do `/` e do `/perfil` antes e depois).
+- [ ] **Step 4: Verificar:** testes, `tsc`, build; capturas finais lado a lado (protótipo | app) em 390 e 1300 para cada peça, salvas em `scratchpad/fotos-t8c/`; a movimentação da 8b continua funcionando.
+- [ ] **Step 5: Commit** `fix(casca): moldura do Beta igual ao protótipo`
+
+---
+
 ### Task 9: Conferência no navegador, manual e cobertura
 
 **Files:**
