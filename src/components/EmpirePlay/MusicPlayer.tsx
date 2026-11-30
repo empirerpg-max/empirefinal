@@ -19,6 +19,8 @@ import { SmartImg } from "@/components/SmartImg";
 import { haptic } from "@/lib/telegram";
 import { parseLrc, findCurrentLrcLineIndex } from "@/lib/lrc";
 import { useEmpirePlayer } from "./PlayerContext";
+import { useBeta } from "@/hooks/useBeta";
+import { MiniPlayerBeta } from "@/components/CascaBeta/MiniPlayerBeta";
 
 export interface PlayableTrack {
   id?: string;
@@ -130,6 +132,8 @@ export function MusicPlayer({
   // Espelha posição/estado no contexto global pra outras telas (Fórum)
   // conseguirem renderizar karaoke sem precisar remontar o player.
   const { setPlaybackTime, setPlaybackPlaying } = useEmpirePlayer();
+  // Beta: mini player no visual do protótipo (a versão anterior fica igual).
+  const naVersaoBeta = useBeta().estado.versao === "beta";
   useEffect(() => {
     setPlaybackTime(currentTime);
   }, [currentTime, setPlaybackTime]);
@@ -737,8 +741,23 @@ export function MusicPlayer({
         </div>
       )}
 
+      {/* MINI PLAYER DO BETA (visual do protótipo) */}
+      {!isExpanded && naVersaoBeta && (
+        <MiniPlayerBeta
+          titulo={currentTrack.titulo}
+          artista={currentTrack.artista}
+          capa={cover}
+          tocando={isPlaying}
+          progresso={duration > 0 ? currentTime / duration : 0}
+          aoExpandir={() => setIsExpanded(true)}
+          aoTocarPausar={togglePlay}
+          aoProxima={playlist.length > 0 ? playNext : null}
+          aoFechar={onClose}
+        />
+      )}
+
       {/* MINI PLAYER FLUTUANTE (BOTTOM BAR) */}
-      {!isExpanded && (
+      {!isExpanded && !naVersaoBeta && (
         <div className="fixed bottom-20 inset-x-3 z-[100] max-w-xl mx-auto rounded-2xl bg-neutral-900/90 border border-white/15 p-3 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.8)] flex items-center justify-between gap-3 animate-in slide-in-from-bottom-5 duration-300">
           {/* Arte + Infos */}
           <button

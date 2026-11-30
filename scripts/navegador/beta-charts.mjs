@@ -272,6 +272,63 @@ for (const w of [360, 1280]) {
   await p.context().close();
 }
 
+// --- Mini player do Beta (visual do protótipo): posição por tamanho de tela e
+// as funções de hoje (abrir o player, tocar/pausar, próxima, fechar no ⋯).
+const MINI = '[data-mini-player-beta]';
+const NAV_PRINCIPAL = 'nav[aria-label="Navegação principal"]';
+for (const w of [360, 800, 1280]) {
+  const tam = w < 700 ? 'celular' : w < 1000 ? 'tablet' : 'computador';
+  const p = await novaPagina(w, BETA);
+  await ir(p, '/');
+  await ir(p, '/charts?tab=spotify');
+  await p.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Tocar'); return b && !b.disabled; }, null, { timeout: 8000 }).catch(() => {});
+  await p.getByRole('button', { name: 'Tocar', exact: true }).click(); await espera(p, 1500);
+  const mini = p.locator(MINI);
+  rec(`${w}px mini do Beta aparece ao tocar (e o de antes não)`, (await mini.count()) === 1 && (await p.locator('[title="Expandir Player"]').count()) === 0);
+  const g = await p.evaluate(({ m, n }) => {
+    const r = document.querySelector(m).getBoundingClientRect(); const nav = document.querySelector(n).getBoundingClientRect();
+    const alvos = [...document.querySelectorAll(m + ' button')].map((e) => { const q = e.getBoundingClientRect(); return Math.round(Math.min(q.width, q.height)); });
+    return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height, navT: nav.top, navB: nav.bottom, alvos, baixo: getComputedStyle(document.documentElement).getPropertyValue('--casca-baixo').trim() };
+  }, { m: MINI, n: NAV_PRINCIPAL });
+  if (tam === 'celular') rec(`${w}px mini 54 px, 8 px dos lados, 6 px acima da barra de baixo`, g.h === 54 && g.l === 8 && g.r === w - 8 && Math.abs(g.navT - g.b - 6) <= 0.5, g);
+  if (tam === 'tablet') rec(`${w}px mini 54 px depois do trilho (+12) e 12 px do chão`, g.h === 54 && g.l === 92 + 12 && g.r === w - 12 && g.b === 800 - 12, g);
+  if (tam === 'computador') rec(`${w}px player fixo de 84 px na largura toda; barra lateral e --casca-baixo acima dele`, g.h === 84 && g.l === 0 && g.r === w && g.b === 800 && g.navB === 800 - 84 && g.baixo === '84px', g);
+  rec(`${w}px botões do mini com alvo ≥ 40 px`, g.alvos.length >= 3 && g.alvos.every((a) => a >= 40), g.alvos);
+  const tocarPausar = mini.getByRole('button', { name: /^(Pausar|Tocar)$/ });
+  rec(`${w}px mini tem tocar/pausar`, (await tocarPausar.count()) === 1);
+  await tocarPausar.click(); await espera(p, 400);
+  const titulo = async () => (await mini.locator('b').innerText()).trim();
+  const t1 = await titulo();
+
+  // ⋯ do mini: Próxima faixa, Abrir player, Fechar player; voltar fecha só a folha.
+  const base = await estado(p);
+  await mini.getByRole('button', { name: 'Opções da faixa' }).click(); await espera(p);
+  const dlg = p.locator('[role=dialog]');
+  const itens = (await dlg.locator('button').allInnerTexts()).map((x) => x.trim());
+  rec(`${w}px ⋯ do mini com Próxima faixa, Abrir player e Fechar player`, ['Próxima faixa', 'Abrir player', 'Fechar player'].every((x) => itens.includes(x)), itens);
+  await p.goBack(); await espera(p);
+  let e = await estado(p);
+  rec(`${w}px voltar fecha só a folha do mini`, e.dialogos === 0 && e.url === base.url && (await mini.count()) === 1, e);
+  await mini.getByRole('button', { name: 'Opções da faixa' }).click(); await espera(p);
+  await dlg.getByRole('button', { name: 'Próxima faixa' }).click(); await espera(p, 1200);
+  const t2 = await titulo();
+  rec(`${w}px Próxima faixa troca a música do mini`, t2 && t2 !== t1, { t1, t2 });
+
+  // Tocar no mini abre o player; minimizar volta o mini.
+  await mini.getByRole('button', { name: 'Abrir player' }).click(); await espera(p, 800);
+  const aberto = p.locator('.fixed.inset-0.z-\\[120\\]');
+  rec(`${w}px tocar no mini abre o player (e o mini some)`, (await aberto.count()) === 1 && (await mini.count()) === 0);
+  await aberto.locator('button').first().click(); await espera(p, 800);
+  rec(`${w}px minimizar volta ao mini`, (await aberto.count()) === 0 && (await mini.count()) === 1);
+
+  // Fechar no ⋯ tira o mini (e, no computador, a barra lateral volta até o chão).
+  await mini.getByRole('button', { name: 'Opções da faixa' }).click(); await espera(p);
+  await dlg.getByRole('button', { name: 'Fechar player' }).click(); await espera(p, 1000);
+  const navB = await p.evaluate((n) => document.querySelector(n).getBoundingClientRect().bottom, NAV_PRINCIPAL);
+  rec(`${w}px Fechar player tira o mini`, (await mini.count()) === 0 && (tam !== 'computador' || navB === 800), { navB });
+  await p.context().close();
+}
+
 // --- Versão anterior: /charts igual a hoje (Ao vivo em grade, Mundo/Por país)
 {
   const p = await novaPagina(360, ANTERIOR);
