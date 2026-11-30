@@ -88,6 +88,7 @@ export function Cabecalho({
   nivel,
   cropImage,
   mostrarNivel = true,
+  variante = "anterior",
 }: {
   login: LoginResult | null;
   setLogin: (l: LoginResult) => void;
@@ -95,7 +96,10 @@ export function Cabecalho({
   nivel: NivelJogador | null;
   cropImage: (file: File) => Promise<File | null>;
   mostrarNivel?: boolean;
+  /** "beta": botões e o seletor de foto com alvo de 44 px (o resto igual). */
+  variante?: "anterior" | "beta";
 }) {
+  const beta = variante === "beta";
   // "sized" (thumbnail público lh3.googleusercontent.com, mais rápido) →
   // "raw" (proxy autenticado /api/media/image, funciona mesmo se o arquivo
   // do Drive não estiver compartilhado publicamente — caso do jogador
@@ -202,7 +206,13 @@ export function Cabecalho({
                 <User className="size-10 text-primary" />
               )}
             </div>
-            <label className="absolute -bottom-1 -right-1 size-9 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background cursor-pointer active:scale-90 transition-transform">
+            <label
+              className={
+                beta
+                  ? "absolute -bottom-1 -right-1 size-11 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background cursor-pointer active:scale-90 transition-transform"
+                  : "absolute -bottom-1 -right-1 size-9 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background cursor-pointer active:scale-90 transition-transform"
+              }
+            >
               {uploadingFoto ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
@@ -259,14 +269,22 @@ export function Cabecalho({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsEditing(false)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
+              className={
+                beta
+                  ? "flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
+                  : "flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
+              }
             >
               <X className="size-3.5" /> Cancelar
             </button>
             <button
               onClick={handleSavePerfil}
               disabled={savingPerfil || !editNome.trim()}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider disabled:opacity-50"
+              className={
+                beta
+                  ? "flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider disabled:opacity-50"
+                  : "flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider disabled:opacity-50"
+              }
             >
               {savingPerfil ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -316,7 +334,11 @@ export function Cabecalho({
           {login?.usuario && (
             <button
               onClick={startEditing}
-              className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
+              className={
+                beta
+                  ? "mt-3 flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
+                  : "mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
+              }
             >
               <Pencil className="size-3" /> Editar Perfil
             </button>

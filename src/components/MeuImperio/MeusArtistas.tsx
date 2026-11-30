@@ -83,7 +83,10 @@ export function MeusArtistas({
             destaque
           />
         )}
-        <LinhaImperio icone={Settings2} rotulo="Gerenciar artistas" onClick={openLinkModal} />
+        {/* Sem artista, a linha "Vincule seu primeiro artista" já abre o mesmo modal. */}
+        {myArtists.status === "ok" && myArtists.data.length > 0 && (
+          <LinhaImperio icone={Settings2} rotulo="Gerenciar artistas" onClick={openLinkModal} />
+        )}
       </Grupo>
     );
   }

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   Activity,
   Bell,
-  BookOpen,
   Bug,
   Coins,
   Crown,
@@ -106,6 +105,7 @@ export function MeuImperio({
         nivel={nivel}
         cropImage={cropImage}
         mostrarNivel={false}
+        variante="beta"
       />
 
       {/* 2. Nível e prestígio */}
@@ -158,9 +158,9 @@ export function MeuImperio({
       {/* 7. Biblioteca (o bloco de hoje) */}
       <Biblioteca tgId={tgId} inicial={biblioteca} variante="beta" />
 
-      {/* 8. Admin (só admin e sem impersonar). Impersonando: só o "Voltar a ser admin". */}
+      {/* 8. Admin (só admin e sem impersonar). Impersonando: "Modo admin" só com o "Voltar a ser admin". */}
       {impersonando ? (
-        <Grupo titulo="Admin">
+        <Grupo titulo="Modo admin">
           <LinhaImperio
             icone={UserCog}
             rotulo={`Vendo como "${login?.usuario ?? ""}" — Voltar a ser admin`}
@@ -206,7 +206,6 @@ export function MeuImperio({
         <LinhaImperio icone={Bell} rotulo="Notificações" onClick={abrirNotificacoes} />
         <LinhaImperio icone={HelpCircle} rotulo="Como usar" to="/tutorial" />
         <LinhaImperio icone={Megaphone} rotulo="Canais oficiais" to="/acesso-rapido" />
-        <LinhaImperio icone={BookOpen} rotulo="Guia de Sobrevivência" to="/tutorial" />
         <LinhaImperio
           icone={Crown}
           rotulo="Todos os Artistas do Empire"
