@@ -365,6 +365,8 @@ export const Forum: React.FC<ForumProps> = ({
   // ID do tópico REAL da planilha (coluna "ID do tópico"), usado como chave
   // ao gravar comentários — nunca o id sintético gerado pelo app.
   const [resolvedTopicId, setResolvedTopicId] = useState<string>("");
+  // Tópico (selectedTopic.id) a que resolvedTopicId pertence.
+  const resolvedTopicFor = React.useRef<string | null>(null);
 
   // State para o Modal de Comentário
   const [isCommentModalOpen, setIsCommentModalOpen] = useState<boolean>(false);
@@ -655,11 +657,18 @@ export const Forum: React.FC<ForumProps> = ({
     // planilha." ou, em tese, mexendo no tópico errado. Limpa já aqui pra
     // nenhuma ação admin poder usar um id desatualizado/errado enquanto a
     // resolução real não chega.
-    setResolvedTopicId("");
     const topic: ForumTopicItem =
       typeof topicOrTitle === "string"
         ? ({ id: topicOrTitle, title: topicOrTitle } as ForumTopicItem)
         : topicOrTitle;
+    // 2026-11-30: só limpa ao trocar de TÓPICO. Antes limpava em toda
+    // recarga — uma recarga do MESMO tópico que falhasse (503/timeout)
+    // apagava o id real já confirmado, e "Excluir tópico" dava "Não
+    // consegui confirmar o ID real" mesmo com o tópico aberto certinho.
+    if (resolvedTopicFor.current !== topic.id) {
+      resolvedTopicFor.current = topic.id;
+      setResolvedTopicId("");
+    }
 
     try {
       // BUG REAL de produção (2026-11-03, "comentário some" relatado de novo
@@ -1038,17 +1047,14 @@ export const Forum: React.FC<ForumProps> = ({
 
   async function chamarAcaoAdmin(acao: "marcar-pendente" | "excluir-topico") {
     if (!selectedTopic) return;
-    if (!idTopicoAdmin) {
-      // BUG REAL reportado (2026-11-09): o botão ficava mudo, sem nenhuma
-      // mensagem, quando o id real do tópico ainda não tinha resolvido
-      // (ex: /api/empire-play/forum/videos/:id respondeu 503 nessa
-      // tentativa) — parecia travado, sem dar pra saber que era só
-      // questão de tentar de novo. Agora avisa e sugere recarregar.
-      setAdminActionMsg(
-        "Não consegui confirmar o ID real desse tópico ainda (a busca pode ter falhado) — recarregue a página e tente de novo.",
-      );
-      return;
-    }
+    // CORREÇÃO DEFINITIVA (2026-11-30, "Não consegui confirmar o ID real
+    // desse tópico" recorrente): não trava mais quando a busca do id real
+    // (/api/empire-play/forum/...) falhou. Manda tudo que a tela sabe — id
+    // resolvido, telegramTopicId do catálogo, id do catálogo e título — e o
+    // BACKEND acha a linha certa na planilha (ver acharLinhaPorTopico em
+    // adminForumActionsController.ts): id exato primeiro, título só se for
+    // único. O id usado pra apagar comentários/D1 é sempre o da linha
+    // encontrada, nunca um chute do front.
     const tipo = getMediaTypeForModal();
     setAdminActionLoading(acao === "marcar-pendente" ? "pendente" : "excluir");
     setAdminActionMsg(null);
@@ -1059,7 +1065,12 @@ export const Forum: React.FC<ForumProps> = ({
           "Content-Type": "application/json",
           ...authHeaders(),
         },
-        body: JSON.stringify({ tipo, idTopico: idTopicoAdmin }),
+        body: JSON.stringify({
+          tipo,
+          idTopico: idTopicoAdmin || selectedTopic.telegramTopicId || "",
+          idCatalogo: selectedTopic.id,
+          titulo: selectedTopic.title,
+        }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
@@ -1186,8 +1197,8 @@ export const Forum: React.FC<ForumProps> = ({
             </button>
 
             {/* BARRA ADMIN — só pra admin de verdade (ver isAdminUser acima).
-                Editar sempre disponível; "Marcar como pendente" só quando o
-                tópico de fato existe (idTopicoAdmin resolvido); "Excluir
+                Editar sempre disponível; "Marcar como pendente" sempre também
+                (o backend acha a linha certa, ver chamarAcaoAdmin); "Excluir
                 tópico" é irreversível e exige confirmação por digitação. */}
             {isAdminUser && (
               <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 min-w-0">
@@ -1203,7 +1214,6 @@ export const Forum: React.FC<ForumProps> = ({
                   <Pencil className="size-3.5 shrink-0" />
                   <span className="truncate">Editar</span>
                 </button>
-                {!!idTopicoAdmin && (
                   <button
                     type="button"
                     disabled={!!adminActionLoading}
@@ -1221,7 +1231,6 @@ export const Forum: React.FC<ForumProps> = ({
                     )}
                     <span className="truncate">Marcar como pendente</span>
                   </button>
-                )}
                 <button
                   type="button"
                   disabled={!!adminActionLoading}
