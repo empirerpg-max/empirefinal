@@ -92,6 +92,9 @@ async function getPushSubscriptionAtual(): Promise<PushSubscription | null> {
   }
 }
 
+/** Evento que abre o painel do sino de fora dele (ex.: Meu Império). */
+export const EVENTO_ABRIR_NOTIFICACOES = "empire:abrir-notificacoes";
+
 // Sino de notificações — fica fixo ao lado do botão de sincronizar no topo.
 // Avisa o jogador quando alguém comenta um lançamento de um artista dele no
 // fórum, ou curte/comenta uma publicação dele no Empire Social, com link
@@ -215,6 +218,20 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
     setView("config");
     fetchConfig();
   };
+
+  // "Notificações" do Meu Império (Beta) abre este mesmo painel: dispara
+  // EVENTO_ABRIR_NOTIFICACOES. Só abre (nunca fecha) e faz o mesmo que tocar no sino.
+  const toggleRef = useRef(handleToggle);
+  toggleRef.current = handleToggle;
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => {
+    const abrir = () => {
+      if (!openRef.current) void toggleRef.current();
+    };
+    window.addEventListener(EVENTO_ABRIR_NOTIFICACOES, abrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_NOTIFICACOES, abrir);
+  }, []);
 
   const ativarPush = async () => {
     if (!pushSuportado() || !vapidKey) return;
