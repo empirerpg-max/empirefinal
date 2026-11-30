@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
 import { motion } from "motion/react";
 import { useMovimento } from "@/hooks/useMovimento";
+import { entradaFaixa } from "@/lib/movimento";
 import { useBeta } from "@/hooks/useBeta";
 import { mostrarVendoComo } from "@/lib/casca/abas";
 import { getStoredLogin, isImpersonating, stopImpersonating } from "@/components/LoginScreen";
@@ -13,7 +14,9 @@ import { getStoredLogin, isImpersonating, stopImpersonating } from "@/components
  */
 export function FaixaVendoComo() {
   const { estado } = useBeta();
-  const { entrada } = useMovimento();
+  const { reduzir } = useMovimento();
+  // Faixa de largura total: desfoque + opacidade, sem escala (6.23).
+  const entrada = entradaFaixa(reduzir);
   // localStorage só no navegador: lido depois de montar (o servidor não tem).
   const [vendo, setVendo] = useState<{ ativo: boolean; usuario: string }>({ ativo: false, usuario: "" });
   useEffect(() => {
@@ -37,7 +40,7 @@ export function FaixaVendoComo() {
   };
 
   return (
-    // Entra desfocada (spec 6.23); só existe no Beta.
+    // Entra desfocada (spec 6.23), sem escala; só existe no Beta.
     <motion.div
       initial={entrada.initial as any}
       animate={entrada.animate as any}

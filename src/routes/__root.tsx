@@ -694,10 +694,11 @@ function RootInner() {
   const { user, ready, setUserManually } = useTelegramUser();
   const router = useRouter();
   const { pathname } = useLocation();
-  // Beta: troca de tela com entrada desfocada curta no wrapper do <Outlet/>
-  // (só o estilo; o <Outlet/> nunca remonta). Versão anterior: nada.
+  // Beta: troca de tela com opacidade curta no wrapper do <Outlet/>, quando a
+  // rota nova JÁ resolveu (só o estilo; o <Outlet/> nunca remonta). Anterior: nada.
   const conteudoRef = useRef<HTMLDivElement>(null);
-  useTrocaDeTela(conteudoRef, beta, pathname);
+  const rotaResolvida = useRouterState({ select: (s) => s.resolvedLocation?.pathname });
+  useTrocaDeTela(conteudoRef, beta, rotaResolvida);
 
   useEffect(() => {
     (window as any).setShowIdModal = setShowIdModal;

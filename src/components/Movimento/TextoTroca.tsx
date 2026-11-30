@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useMovimento } from "@/hooks/useMovimento";
 
 /**
  * Texto que muda no lugar (spec 6.23, princípio 5): cross-fade com desfoque
  * curto e a largura anima até a do texto novo (sem pulo). `chave` muda =
- * conteúdo novo. Respeita `max-w-full` do pai (texto longo demais é cortado
- * na borda, sem "…": serve para rótulos curtos, como título de folha).
+ * conteúdo novo. Respeita `max-w-full` do pai (texto longo demais corta com
+ * "…"). O texto que sai fica `aria-hidden`.
  */
 export function TextoTroca({
   chave,
@@ -45,17 +45,26 @@ export function TextoTroca({
         {children}
       </span>
       <AnimatePresence initial={false}>
-        <motion.span
-          key={chave}
-          // Sem "…" durante a troca: a largura cresce com a mola e revela o texto.
-          className="col-start-1 row-start-1 min-w-0 overflow-hidden whitespace-nowrap"
-          initial={troca.initial as any}
-          animate={troca.animate as any}
-          exit={troca.exit as any}
-        >
+        <Pedaco key={chave} troca={troca}>
           {children}
-        </motion.span>
+        </Pedaco>
       </AnimatePresence>
+    </motion.span>
+  );
+}
+
+/** Um dos textos da troca: o que está saindo some para leitores de tela. */
+function Pedaco({ troca, children }: { troca: ReturnType<typeof useMovimento>["troca"]; children: ReactNode }) {
+  const presente = useIsPresent();
+  return (
+    <motion.span
+      aria-hidden={presente ? undefined : true}
+      className="col-start-1 row-start-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
+      initial={troca.initial as any}
+      animate={troca.animate as any}
+      exit={troca.exit as any}
+    >
+      {children}
     </motion.span>
   );
 }

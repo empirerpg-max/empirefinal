@@ -41,6 +41,7 @@ function BetaPecasPage() {
   const [pilula, setPilula] = useState("Pílula 9");
   const [menuAberto, setMenuAberto] = useState(false);
   const [folhaAberta, setFolhaAberta] = useState(false);
+  const [origemMenu, setOrigemMenu] = useState<{ x: number; y: number } | null>(null);
   // Movimento novo (6.23) só quando a vitrine está na casca do Beta.
   const movimento = useBeta().estado.versao === "beta" ? ("beta" as const) : undefined;
 
@@ -78,7 +79,11 @@ function BetaPecasPage() {
           type="button"
           aria-label="Mais opções"
           data-testid="botao-menu"
-          onClick={() => setMenuAberto(true)}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setOrigemMenu({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            setMenuAberto(true);
+          }}
           className="grid size-11 shrink-0 place-items-center rounded-full bg-superficie-2 px-1 active:scale-95 transition-transform"
         >
           <MoreHorizontal className="size-5 shrink-0" />
@@ -123,6 +128,7 @@ function BetaPecasPage() {
         acoes={acoes}
         aoFechar={() => setMenuAberto(false)}
         movimento={movimento}
+        origem={origemMenu}
       />
       <FolhaSimples
         aberta={folhaAberta}

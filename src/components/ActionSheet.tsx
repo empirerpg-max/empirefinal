@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ordenarAcoes, type AcaoMenu } from "@/lib/acoesMenu";
 import { useMovimento } from "@/hooks/useMovimento";
+import { origemNoGatilho } from "@/lib/movimento";
 
 export type { AcaoMenu } from "@/lib/acoesMenu";
 
@@ -58,7 +59,8 @@ const FOCAVEIS =
  * SSR-safe: só renderiza (portal no document.body) depois de montar no cliente.
  *
  * `movimento="beta"` (opcional, só telas do Beta): entra com desfoque + escala
- * + mola e sai ~30% mais rápido (spec 6.23). Sem a prop anima como antes.
+ * + mola e sai ~30% mais rápido (spec 6.23), nascendo de `origem` (centro do
+ * botão ⋯ na tela) quando dada. Sem a prop anima como antes.
  */
 export function ActionSheet({
   aberto,
@@ -66,12 +68,14 @@ export function ActionSheet({
   acoes,
   aoFechar,
   movimento,
+  origem,
 }: {
   aberto: boolean;
   titulo?: string;
   acoes: AcaoMenu[];
   aoFechar: () => void;
   movimento?: "beta";
+  origem?: { x: number; y: number } | null;
 }) {
   const mov = useMovimento();
   const beta = movimento === "beta";
@@ -88,6 +92,13 @@ export function ActionSheet({
   });
 
   useEffect(() => setMontado(true), []);
+
+  // Beta: nasce do botão que abriu (transform-origin no gatilho), antes de pintar.
+  useEfeitoIsomorfico(() => {
+    const el = folhaRef.current;
+    if (!beta || !aberto || !montado || !el) return;
+    el.style.transformOrigin = origem && !mov.reduzir ? origemNoGatilho(origem, el.getBoundingClientRect()) : "";
+  }, [beta, aberto, montado, origem, mov.reduzir]);
 
   // Foco + trava de rolagem enquanto aberta. A limpeza (restaurar o foco)
   // roda antes dos efeitos de uma folha que abra no mesmo commit, então a

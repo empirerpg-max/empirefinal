@@ -62,6 +62,8 @@ export function entradaDesfoque(reduzir: boolean): { initial: Alvo; animate: Alv
       filter: SEM_DESFOQUE,
       scale: 1,
       transition: { default: MOLA, opacity: tween, filter: tween, scale: MOLA },
+      // Sem `filter` no fim: não sobra bloco de contenção nem camada extra.
+      transitionEnd: { filter: "none" },
     },
   };
 }
@@ -79,16 +81,17 @@ export function saidaDesfoque(reduzir: boolean): Alvo {
   };
 }
 
-/** Troca de tela (wrapper do <Outlet/>, via `animate()`): entrada desfocada curta. */
+/**
+ * Troca de tela (wrapper do <Outlet/>, Web Animations): SÓ opacidade, curta.
+ * Nunca `filter` nem `transform` no wrapper — os dois fazem dele o bloco de
+ * contenção de `position: fixed` (Charts e TV têm raiz `fixed inset-0`).
+ */
 export function entradaTela(reduzir: boolean): {
-  keyframes: { opacity: number[]; filter?: string[] };
+  keyframes: { opacity: number[] };
   opcoes: { duration: number; ease: [number, number, number, number] | "linear" };
 } {
   if (reduzir) return { keyframes: { opacity: [0, 1] }, opcoes: { duration: DURACAO_REDUZIDA, ease: "linear" } };
-  return {
-    keyframes: { opacity: [0, 1], filter: [DESFOQUE, SEM_DESFOQUE] },
-    opcoes: { duration: DURACAO.tela, ease: CURVA_SAIDA },
-  };
+  return { keyframes: { opacity: [0, 1] }, opcoes: { duration: DURACAO.rapido, ease: CURVA_SAIDA } };
 }
 
 /**
@@ -112,6 +115,7 @@ export function itemCascata(i: number, reduzir: boolean): { initial: Alvo | fals
       filter: SEM_DESFOQUE,
       scale: 1,
       transition: { delay, opacity: tween, filter: tween, scale: { ...MOLA, delay } },
+      transitionEnd: { filter: "none" },
     },
   };
 }
@@ -129,6 +133,15 @@ export function fundoFolha(reduzir: boolean): { entrada: Tween; saida: Tween } {
   return { entrada: { duration: d, ease }, saida: { duration: d * FATOR_SAIDA, ease } };
 }
 
+/** Entrada de faixa de largura total (ex.: "Vendo como"): desfoque + opacidade, sem escala. */
+export function entradaFaixa(reduzir: boolean): { initial: Alvo; animate: Alvo } {
+  const e = entradaDesfoque(reduzir);
+  if (reduzir) return e;
+  const { scale: _i, ...initial } = e.initial;
+  const { scale: _a, ...animate } = e.animate;
+  return { initial, animate: { ...animate, transition: { duration: DURACAO.folha, ease: CURVA_SAIDA } } };
+}
+
 /** Troca de conteúdo no lugar (número, texto): cross-fade com desfoque curto. */
 export function trocaNoLugar(reduzir: boolean): { initial: Alvo; animate: Alvo; exit: Alvo } {
   if (reduzir) {
@@ -137,7 +150,12 @@ export function trocaNoLugar(reduzir: boolean): { initial: Alvo; animate: Alvo; 
   }
   return {
     initial: { opacity: 0, filter: "blur(4px)" },
-    animate: { opacity: 1, filter: SEM_DESFOQUE, transition: { duration: DURACAO.micro, ease: CURVA_SAIDA } },
+    animate: {
+      opacity: 1,
+      filter: SEM_DESFOQUE,
+      transition: { duration: DURACAO.micro, ease: CURVA_SAIDA },
+      transitionEnd: { filter: "none" },
+    },
     exit: { opacity: 0, filter: "blur(4px)", transition: { duration: DURACAO.micro * FATOR_SAIDA, ease: CURVA_SAIDA } },
   };
 }

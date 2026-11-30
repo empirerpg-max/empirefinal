@@ -1,8 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { ScrollRow } from "@/components/ScrollRow";
 import { useMovimento } from "@/hooks/useMovimento";
-import { CLASSE_TOQUE } from "@/lib/movimento";
+import { CLASSE_TOQUE, DURACAO } from "@/lib/movimento";
 import { fileiraDaRota } from "@/lib/casca/abas";
 import { itemSelecionado, itensDaFileira } from "@/lib/casca/fileiras";
 
@@ -12,27 +13,59 @@ import { itemSelecionado, itensDaFileira } from "@/lib/casca/fileiras";
  * para a outra (spec 6.23).
  */
 export function classePilula(ativa: boolean): string {
-  return `relative isolate inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${CLASSE_TOQUE} ${
-    ativa ? "text-background" : "bg-superficie-1 text-texto-secundario hover:text-foreground"
+  return `relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${CLASSE_TOQUE} ${
+    // Ativa: texto escuro só depois que o fundo branco chegou (data-indo some
+    // no fim do deslize); antes, cinza, legível sobre o escuro e sobre o branco.
+    ativa ? "text-background data-[indo]:text-texto-secundario" : "bg-superficie-1 text-texto-secundario hover:text-foreground"
   }`;
 }
 
 /**
  * Fundo da pílula ativa: um por fileira (`grupo`), desliza entre as pílulas
- * com a mola (`layoutId`). Fica DENTRO da pílula, então o contrato do
- * ScrollRow (filhos diretos com `data-scroll-item`) não muda.
+ * com a mola (`layoutId`). Fica DENTRO da pílula (o contrato do ScrollRow,
+ * filhos diretos com `data-scroll-item`, não muda), em `z-0` sem isolar a
+ * pílula; o rótulo vai em `RotuloPilula` (`z-[1]`), então deslizando ele
+ * passa por baixo do texto das outras pílulas.
  */
 export function IndicadorPilula({ ativa, grupo }: { ativa: boolean; grupo: string }) {
   const { layout } = useMovimento();
+  const ref = useRef<HTMLSpanElement>(null);
+  // Marca a pílula (fora do React) enquanto o fundo desliza até ela. A mola
+  // chega visualmente em ~DURACAO.folha, mas só "assenta" bem depois: o texto
+  // escurece nesse tempo (ou no fim da animação, o que vier antes).
+  const timer = useRef<number | undefined>(undefined);
+  const marcar = (indo: boolean) => {
+    const pai = ref.current?.parentElement;
+    window.clearTimeout(timer.current);
+    if (!pai) return;
+    if (!indo) return pai.removeAttribute("data-indo");
+    pai.setAttribute("data-indo", "");
+    timer.current = window.setTimeout(() => pai.removeAttribute("data-indo"), DURACAO.folha * 1000);
+  };
+  useEffect(() => {
+    const pai = ref.current?.parentElement;
+    return () => {
+      window.clearTimeout(timer.current);
+      pai?.removeAttribute("data-indo");
+    };
+  }, [ativa]);
   if (!ativa) return null;
   return (
     <motion.span
+      ref={ref}
+      onLayoutAnimationStart={() => marcar(true)}
+      onLayoutAnimationComplete={() => marcar(false)}
       layoutId={`pilula-${grupo}`}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground"
+      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-foreground"
       transition={layout}
     />
   );
+}
+
+/** Rótulo da pílula, acima do indicador que desliza. */
+export function RotuloPilula({ children }: { children: ReactNode }) {
+  return <span className="relative z-[1]">{children}</span>;
 }
 
 /**
@@ -63,7 +96,7 @@ export function FileiraSecao() {
               className={classePilula(it.id === sel)}
             >
               <IndicadorPilula ativa={it.id === sel} grupo={fileira} />
-              {it.rotulo}
+              <RotuloPilula>{it.rotulo}</RotuloPilula>
             </Link>
           </div>
         ))}

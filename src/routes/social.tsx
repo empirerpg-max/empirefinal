@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useBeta } from "@/hooks/useBeta";
 import { ScrollRow } from "@/components/ScrollRow";
-import { classePilula, IndicadorPilula } from "@/components/Casca/FileiraSecao";
+import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import {
   Instagram,
@@ -1621,13 +1621,13 @@ function SocialPage() {
                     className={classePilula(viewMode === tab.id)}
                   >
                     <IndicadorPilula ativa={viewMode === tab.id} grupo="social-abas" />
-                    {tab.label}
+                    <RotuloPilula>{tab.label}</RotuloPilula>
                   </button>
                 </div>
               ))}
               <div data-scroll-item="imprensa" className="shrink-0 pr-4">
                 <Link to="/acervo" className={classePilula(false)}>
-                  Imprensa
+                  <RotuloPilula>Imprensa</RotuloPilula>
                 </Link>
               </div>
             </ScrollRow>

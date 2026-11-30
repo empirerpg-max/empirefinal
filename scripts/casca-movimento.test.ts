@@ -8,6 +8,7 @@ import {
   ESCALA_TOQUE,
   MOLA,
   entradaDesfoque,
+  entradaFaixa,
   entradaTela,
   itemCascata,
   saidaDesfoque,
@@ -76,12 +77,26 @@ describe("movimento: tokens (spec 6.23)", () => {
     expect(transicaoLayout(true)).toEqual({ duration: 0 });
   });
 
-  test("troca de tela: desfocada e curta", () => {
-    const t = entradaTela(false);
-    expect(t.keyframes.opacity).toEqual([0, 1]);
-    expect(t.keyframes.filter).toEqual(["blur(8px)", "blur(0px)"]);
-    expect(t.opcoes.duration).toBeLessThanOrEqual(0.3);
-    expect(t.opcoes.duration).toBeGreaterThanOrEqual(0.18);
+  test("troca de tela: só opacidade (nunca filter/transform no wrapper do Outlet), curta", () => {
+    for (const r of [false, true]) {
+      const t = entradaTela(r);
+      expect(Object.keys(t.keyframes)).toEqual(["opacity"]);
+      expect(t.keyframes.opacity).toEqual([0, 1]);
+      expect(t.opcoes.duration).toBeLessThanOrEqual(DURACAO.tela);
+    }
+  });
+
+  test("sem filter sobrando no fim (transitionEnd)", () => {
+    expect((entradaDesfoque(false).animate as any).transitionEnd).toEqual({ filter: "none" });
+    expect((itemCascata(1, false).animate as any).transitionEnd).toEqual({ filter: "none" });
+  });
+
+  test("faixa de largura total: desfoque e opacidade, sem escala", () => {
+    const f = entradaFaixa(false);
+    expect(f.initial).toEqual({ opacity: 0, filter: "blur(8px)" });
+    expect(f.animate).not.toHaveProperty("scale");
+    expect((f.animate as any).transitionEnd).toEqual({ filter: "none" });
+    expect(entradaFaixa(true).initial).toEqual({ opacity: 0 });
   });
 
   test("cascata: 30 ms entre itens, no máximo 8 animados", () => {
