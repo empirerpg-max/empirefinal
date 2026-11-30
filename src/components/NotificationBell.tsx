@@ -241,6 +241,13 @@ export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao
     if (willOpen && unreadCount > 0 && myId) await marcarLidas();
   };
 
+  // A página não se fecha sozinha quando outra tela é aberta por fora dela
+  // (ex.: barra lateral do computador): fecha na troca de rota.
+  useEffect(() => {
+    if (prototipo) setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
   // Meu Império › Notificações abre a página (detail "config": direto na configuração).
   useEffect(() => {
     if (!prototipo) return;

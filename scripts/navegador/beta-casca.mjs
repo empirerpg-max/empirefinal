@@ -323,6 +323,15 @@ for (const w of [320, 360, 700, 1024]) {
   await p.context().close();
 }
 {
+  // Computador: com a página aberta, a barra lateral continua à mostra; trocar de tela por ela fecha a página.
+  const p = await novaPagina(1024, BETA, { naoLidas: 1 }); await ir(p, '/');
+  await p.locator('header button[aria-label="1 notificações não lidas"]').click(); await p.waitForTimeout(800);
+  const l = await p.evaluate(() => { const s = document.querySelector('section[aria-label="Notificações"]'); return s && s.getBoundingClientRect().left; });
+  await p.locator(`${NAV} a`).filter({ hasText: 'Charts' }).first().click(); await p.waitForTimeout(1200);
+  rec('1024px Notificações ao lado da barra lateral (240) e fecha ao trocar de tela pela barra', l === 240 && (await p.locator('section[aria-label="Notificações"]').count()) === 0 && new URL(p.url()).pathname === '/charts', { l, url: p.url() });
+  await p.context().close();
+}
+{
   // Versão anterior: o sino continua abrindo o painel de hoje (não a página).
   const p = await novaPagina(360, ANTERIOR, { naoLidas: 1 }); await ir(p, '/');
   await p.locator('button[aria-label="1 notificações não lidas"]').first().click(); await p.waitForTimeout(600);
