@@ -1,10 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { agoraCorrigido } from "@/lib/semana";
-import { programaAoVivo, textoAssistindo, type ProgramaTv } from "@/lib/beta/inicio";
+import { contagemCurta, programaAoVivo, textoAssistindo, type ProgramaTv } from "@/lib/beta/inicio";
 
-/** Uma linha "Ao vivo": some quando não há programa no ar. */
-export function FaixaAoVivo({ programas }: { programas: ProgramaTv[] }) {
+/**
+ * Faixa "Ao vivo" do protótipo (`.liveMini`): cartão neutro de 48 px, ponto
+ * vermelho pulsando, "Ao vivo: <programa> · <contagem>" e o botão roxo
+ * "Entrar". A linha inteira leva a /tv. Some quando não há programa no ar.
+ */
+export function FaixaAoVivo({ programas, className }: { programas: ProgramaTv[]; className?: string }) {
   const [agora, setAgora] = useState(() => agoraCorrigido());
   useEffect(() => {
     const id = setInterval(() => {
@@ -21,23 +25,29 @@ export function FaixaAoVivo({ programas }: { programas: ProgramaTv[] }) {
   }, []);
   const no_ar = programaAoVivo(programas, agora);
   if (!no_ar) return null;
+  // Protótipo: "· 1,2 mil" (curto); o texto inteiro ("1.200 assistindo") vai no title.
+  const curta = contagemCurta(no_ar.espectadores);
   const assistindo = textoAssistindo(no_ar.espectadores);
   return (
     <Link
       to="/tv"
-      className="mb-3 flex min-h-11 items-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-3"
+      className={`flex min-w-0 items-center gap-2.5 rounded-[12px] bg-[var(--p-surface)] py-2 pr-2 pl-3 text-[13px] ${className ?? ""}`}
     >
-      <span className="size-2 shrink-0 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
-      <span className="shrink-0 text-[10px] font-black uppercase tracking-wide text-red-400">
-        Ao vivo
+      <span
+        className="size-2 shrink-0 rounded-full bg-[var(--p-live)] motion-safe:animate-[p-pulse_1.4s_infinite]"
+        aria-hidden="true"
+      />
+      <span className="flex min-w-0 flex-1 items-baseline whitespace-nowrap">
+        <b className="shrink-0 font-bold">Ao vivo:&nbsp;</b>
+        <span className="min-w-0 truncate">{no_ar.titulo}</span>
+        {curta && (
+          <span className="shrink-0 text-[var(--p-muted)]" title={assistindo ?? undefined}>
+            &nbsp;· {curta}
+            <span className="sr-only"> assistindo</span>
+          </span>
+        )}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-bold">{no_ar.titulo}</span>
-      {assistindo && (
-        <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-muted-foreground">
-          · {assistindo}
-        </span>
-      )}
-      <span className="shrink-0 text-xs font-black text-primary">Entrar</span>
+      <span className="p-btn h-8 shrink-0 bg-[var(--p-accent)] px-3 text-[12px] text-[var(--p-accent-fg)]">Entrar</span>
     </Link>
   );
 }

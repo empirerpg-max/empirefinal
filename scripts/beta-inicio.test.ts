@@ -15,6 +15,7 @@ import {
   ITENS_BOAS_VINDAS,
   deveMostrarBoasVindas,
   textoAssistindo,
+  contagemCurta,
   type ProgramaTv,
 } from "../src/lib/beta/inicio";
 
@@ -169,4 +170,12 @@ test("textoAssistindo: só com gente na sala", () => {
   expect(textoAssistindo(0)).toBeNull();
   expect(textoAssistindo(undefined)).toBeNull();
   expect(textoAssistindo(Number.NaN)).toBeNull();
+});
+
+test("contagemCurta: forma curta do protótipo (faixa Ao vivo)", () => {
+  expect(contagemCurta(23)).toBe("23");
+  expect(contagemCurta(1200)).toBe("1,2 mil");
+  expect(contagemCurta(15400)).toBe("15,4 mil");
+  expect(contagemCurta(0)).toBeNull();
+  expect(contagemCurta(undefined)).toBeNull();
 });

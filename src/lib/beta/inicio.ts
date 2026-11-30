@@ -24,6 +24,12 @@ export function textoAssistindo(espectadores: number | undefined): string | null
   return `${Math.floor(espectadores).toLocaleString("pt-BR")} assistindo`;
 }
 
+/** Contagem curta da faixa Ao vivo do protótipo ("1,2 mil", "23"); null sem ninguém na sala. */
+export function contagemCurta(espectadores: number | undefined): string | null {
+  if (typeof espectadores !== "number" || !Number.isFinite(espectadores) || espectadores < 1) return null;
+  return new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(Math.floor(espectadores));
+}
+
 /** dd/mm/yyyy + HH:MM de Brasília (UTC−3, sem horário de verão) → ms UTC; NaN se inválido. */
 function inicioMs(p: ProgramaTv): number {
   const d = p.data?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);

@@ -119,7 +119,7 @@ function ChartsPage() {
       <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
         <ChartsBubbleBackdrop />
         <div className="relative">
-          {beta && <CronometroSemana className="px-4 pt-3" />}
+          {beta && <CronometroSemana className="mx-4 mt-3" />}
           {tab === "live" ? (
             beta ? <AoVivoBeta /> : <ChartsRealTime />
           ) : category ? (

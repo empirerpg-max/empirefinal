@@ -407,6 +407,12 @@ html[data-versao="beta"] {
     border-top: 1px solid var(--p-line);
   }
 }
+/* Ponto "Ao vivo" pulsando do protótipo (`@keyframes pulse`). */
+@keyframes p-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
 /* Equalizador animado do protótipo (mini player tocando), só no Beta. */
 @keyframes p-eq {
   0%,
