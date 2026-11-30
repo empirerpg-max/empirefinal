@@ -190,7 +190,7 @@ export function ActionSheet({
                         } ${acao.destrutiva ? "text-[var(--p-down)]" : "text-[var(--p-fg)]"}`}
                       >
                         {Icone && (
-                          <span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-[var(--p-surface2)]">
+                          <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-[var(--p-surface2)]">
                             <Icone className="size-[17px] shrink-0" />
                           </span>
                         )}

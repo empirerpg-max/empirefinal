@@ -84,7 +84,7 @@ export function FolhaCriar({ aberto, aoFechar }: { aberto: boolean; aoFechar: ()
             key={item.id}
             type="button"
             onClick={() => ir(item)}
-            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl tracking-normal bg-[var(--p-surface)] px-3 py-2 text-left text-[13px] font-bold"
+            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[12px] tracking-normal bg-[var(--p-surface)] px-3 py-2 text-left text-[13px] font-bold"
           >
             {item.icone && <IconeP nome={item.icone} className="size-[18px] shrink-0 text-[var(--p-muted)]" />}
             <span className="min-w-0 break-words leading-[1.2]">{item.rotulo}</span>
@@ -100,7 +100,7 @@ export function FolhaCriar({ aberto, aoFechar }: { aberto: boolean; aoFechar: ()
                   key={item.id}
                   type="button"
                   onClick={() => tocar(item)}
-                  className="flex min-w-0 flex-col items-center gap-2 rounded-2xl tracking-normal bg-[var(--p-surface2)] px-1.5 py-3.5 text-center text-[12.5px] font-bold leading-[1.2] active:scale-95 transition-transform"
+                  className="flex min-w-0 flex-col items-center gap-2 rounded-[16px] tracking-normal bg-[var(--p-surface2)] px-1.5 py-3.5 text-center text-[12.5px] font-bold leading-[1.2] active:scale-95 transition-transform"
                 >
                   {item.icone && (
                     <span className="grid size-9 shrink-0 place-items-center text-[var(--p-accent)]">
@@ -114,7 +114,7 @@ export function FolhaCriar({ aberto, aoFechar }: { aberto: boolean; aoFechar: ()
             <button
               type="button"
               onClick={() => ir(ITENS_CRIAR.editar)}
-              className="mt-2.5 flex w-full min-w-0 items-center gap-3 rounded-2xl tracking-normal bg-[var(--p-surface2)] px-3.5 py-3 text-left active:scale-[0.99]"
+              className="mt-2.5 flex w-full min-w-0 items-center gap-3 rounded-[16px] tracking-normal bg-[var(--p-surface2)] px-3.5 py-3 text-left active:scale-[0.99]"
             >
               <IconeP nome="pen" className="size-5 shrink-0 text-[var(--p-accent)]" />
               <span className="min-w-0 flex-1">

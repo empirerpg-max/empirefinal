@@ -45,14 +45,14 @@ export type DadosMeuImperio = {
 const fmtMil = (n: number) => n.toLocaleString("pt-BR");
 
 function Carregando() {
-  return <div className="h-12 animate-pulse rounded-xl bg-[var(--p-surface2)]" />;
+  return <div className="h-12 animate-pulse rounded-[12px] bg-[var(--p-surface2)]" />;
 }
 
 /** Linha de faixa/playlist dentro de um bloco aberto (capa 44, título e subtítulo). */
 function LinhaBloco({ capa, titulo, sub, vazio }: { capa?: string; titulo: string; sub: string; vazio: "heart" | "list" }) {
   return (
     <>
-      <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--p-surface2)]">
+      <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-[var(--p-surface2)]">
         {capa ? (
           <img src={driveImg(capa, 100)} className="size-full object-cover" alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
@@ -165,7 +165,7 @@ export function MeuImperioPagina({ d }: { d: DadosMeuImperio }) {
               onChange={(e) => d.entrarComo.mudar(e.target.value)}
               placeholder="usuário do jogador"
               aria-label="Usuário do jogador"
-              className="h-10 min-w-0 flex-1 rounded-xl bg-[var(--p-surface2)] px-3 text-[13px] text-[var(--p-fg)] outline-none placeholder:text-[var(--p-muted)] focus:ring-1 focus:ring-[var(--p-accent)]"
+              className="h-10 min-w-0 flex-1 rounded-[12px] bg-[var(--p-surface2)] px-3 text-[13px] text-[var(--p-fg)] outline-none placeholder:text-[var(--p-muted)] focus:ring-1 focus:ring-[var(--p-accent)]"
             />
             <button
               type="button"

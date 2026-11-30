@@ -115,6 +115,13 @@ await tela('meu-imperio-atalhos');
 await p.locator('.stackPage [data-back]').last().click(); await p.waitForTimeout(500);
 }
 
+// Notificações (o sino abre a página)
+if (quer('notificacoes')) {
+await p.locator('#openNotif').click(); await p.waitForTimeout(600);
+await tela('notificacoes');
+await p.locator('.stackPage [data-back]').last().click(); await p.waitForTimeout(500);
+}
+
 // Charts
 if (quer('charts-ao-vivo', 'charts-global-100', 'charts-paradas', 'charts-spotify-global', 'charts-albuns', 'charts-spotify-pais', 'charts-spotify-mes', 'charts-menu', 'charts-compartilhar', 'charts-compartilhar-stories')) {
 await nav('Charts'); await rolar(0);

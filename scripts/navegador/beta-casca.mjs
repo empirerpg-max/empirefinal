@@ -42,7 +42,7 @@ const BETA = { ...ANTERIOR, versao: 'beta' };
 // `posts` recebe cada POST /api/beta/boas-vindas, `falharBoasVindas` responde 500.
 // Fase V: `charts` responde /api/charts com fixtures/charts-beta.json; `hora`
 // congela o relógio da página (Date) nesse instante; `naoLidas` = contador do sino.
-async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora, naoLidas = 0 } = {}) {
+async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora, naoLidas = 0, notificacoes = [], marcadas } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
   if (hora) await ctx.clock.setFixedTime(hora);
   await ctx.addInitScript(({ adm, est, vc }) => {
@@ -69,7 +69,8 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false, ser
       srv.boasVindasVistas = true; return json({ ok: true });
     }
     if (tv && u.pathname === '/api/tv/programas') return json({ success: true, data: tv });
-    if (naoLidas && u.pathname === '/api/notificacoes') return json({ success: true, data: { items: [], unreadCount: naoLidas } });
+    if (u.pathname === '/api/notificacoes/marcar-lidas' && req.method() === 'POST') { if (marcadas) marcadas.push(Date.now()); naoLidas = 0; return json({ success: true }); }
+    if ((naoLidas || notificacoes.length) && u.pathname === '/api/notificacoes') return json({ success: true, data: { items: notificacoes, unreadCount: naoLidas } });
     if (charts && u.pathname === '/api/charts') {
       const a = u.searchParams.get('action');
       if (a === 'getFilters') return json(FX_CHARTS.filtros);
@@ -288,6 +289,47 @@ for (const w of [320, 360, 700, 1024]) {
   await p.context().close();
 }
 
+// Notificações (fase V): mesmos dados e ações do painel de hoje, na página do protótipo.
+{
+  const marcadas = [];
+  const NOTIF = [
+    { id: 'n1', autorNome: 'Fulano', tipoMedia: 'musica', tituloMedia: 'Faixa Teste', topicId: '11', comentario: 'Muito bom', data: '30/11 10:00', lida: false, evento: 'comentario_forum' },
+    { id: 'n2', autorNome: 'Ciclana', tipoMedia: '', tituloMedia: 'Meu post', topicId: '22', comentario: '', data: '30/11 09:00', lida: false, evento: 'curtida_social' },
+  ];
+  const p = await novaPagina(360, BETA, { naoLidas: 2, notificacoes: NOTIF, marcadas });
+  await ir(p, '/charts');
+  await p.locator('header button[aria-label="2 notificações não lidas"]').click(); await p.waitForTimeout(900);
+  const pgN = p.locator('section[aria-label="Notificações"]');
+  const t = await pgN.innerText();
+  rec('360px Notificações lista os itens com as frases de hoje (comentário, curtida, trecho, origem · data)', /Fulano comentou Faixa Teste/.test(t) && /Ciclana curtiu sua publicação/.test(t) && /"Muito bom"/.test(t) && /Fórum · 30\/11 10:00/.test(t) && /Social · 30\/11 09:00/.test(t), t);
+  rec('360px abrir a página marca como lidas (como o painel de hoje) e o "‹" diz Charts', marcadas.length === 1 && (await p.locator('header [data-nao-lidas]').count()) === 0 && (await pgN.locator('header button').innerText()).trim() === 'Charts', marcadas.length);
+  await pgN.getByRole('button', { name: 'Marcar todas como lidas' }).click(); await p.waitForTimeout(500);
+  rec('360px "Marcar todas como lidas" chama o mesmo POST', marcadas.length === 2, marcadas.length);
+  // (o Fórum tira o id da URL quando não acha o tópico no fixture: confere a URL que foi aberta)
+  const urls = []; const ouvir = (f) => { if (f === p.mainFrame()) urls.push(f.url()); }; p.on('framenavigated', ouvir);
+  await pgN.getByRole('button', { name: /Fulano comentou/ }).click(); await p.waitForTimeout(1300);
+  p.off('framenavigated', ouvir);
+  const foi = await estadoHist(p);
+  rec('360px tocar na notificação abre o tópico do Fórum (como hoje)', foi.path === '/empire-play/forum' && urls.some((u) => /\/empire-play\/forum\?tab=musicas&id=(%22)?11(%22)?$/.test(u)) && (await pgN.count()) === 0, { foi, urls });
+  await p.goBack(); await p.waitForTimeout(1000);
+  rec('360px voltar do tópico volta ao Charts sem a página aberta', new URL(p.url()).pathname === '/charts' && (await pgN.count()) === 0, p.url());
+  // Meu Império › Notificações: abre direto a configuração; voltar volta ao Meu Império.
+  await p.locator('header a[aria-label="Meu Império"]').click(); await p.waitForTimeout(1200);
+  await p.locator('section[aria-label="Meu Império"]').getByRole('button', { name: /^Notificações/ }).click(); await p.waitForTimeout(800);
+  const pgC = p.locator('section[aria-label="Configurar notificações"]');
+  rec('360px Meu Império › Notificações abre a configuração por cima', (await pgC.count()) === 1 && await pgC.getByText('O que receber no celular').isVisible());
+  await p.goBack(); await p.waitForTimeout(800);
+  rec('360px voltar fecha a configuração e fica no Meu Império', (await pgC.count()) === 0 && new URL(p.url()).pathname === '/perfil' && (await p.locator('section[aria-label="Meu Império"]').count()) === 1);
+  await p.context().close();
+}
+{
+  // Versão anterior: o sino continua abrindo o painel de hoje (não a página).
+  const p = await novaPagina(360, ANTERIOR, { naoLidas: 1 }); await ir(p, '/');
+  await p.locator('button[aria-label="1 notificações não lidas"]').first().click(); await p.waitForTimeout(600);
+  rec('anterior 360px sino abre o painel de hoje (sem a página do Beta)', (await p.locator('section[aria-label="Notificações"]').count()) === 0 && await p.getByText('Notificações', { exact: true }).first().isVisible());
+  await p.context().close();
+}
+
 // Admin: Mais opções (10) e, sob "Só admin", Banners, Grade da TV e Painel do catálogo.
 {
   const p = await novaPagina(360, BETA, { admin: true }); await ir(p, '/');
@@ -484,15 +526,28 @@ for (const w of [360, 1024]) {
     rec(`1c ${w}px painel da lupa não fica embaixo da fileira`, lupaLivre && lupaLivre.every(Boolean), lupaLivre);
     await foto1c(p, `painel-lupa-${w}.png`);
     await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+    // Fase V: o sino abre a página Notificações do protótipo (por cima do topo), não mais o painel.
     const sino = p.locator('header button[aria-label="Notificações"], header button[aria-label$="notificações não lidas"]');
     if (await sino.count()) {
-      await sino.first().click(); await p.waitForTimeout(600);
-      const ps = await p.evaluate(() => { const d = [...document.querySelectorAll('div.fixed')].find((e) => e.className.includes('z-[70]') && e.style.top.includes('casca-topo-barra')); return d && Math.round(d.getBoundingClientRect().top); });
-      rec(`1c ${w}px painel do sino começa em 58 + 8 (logo abaixo do topo)`, ps === 66, { ps, hB });
-      // Nada (fileira do Início) por cima do começo do painel.
-      const livre = await p.evaluate(() => { const d = [...document.querySelectorAll('div.fixed')].find((e) => e.className.includes('z-[70]') && e.style.top.includes('casca-topo-barra')); if (!d) return null; const r = d.getBoundingClientRect(); return [0.25, 0.5, 0.75].map((f) => d.contains(document.elementFromPoint(r.left + r.width * f, r.top + 12))); });
-      rec(`1c ${w}px painel do sino não fica embaixo da fileira`, livre && livre.every(Boolean), livre);
-      await foto1c(p, `painel-sino-${w}.png`);
+      const antesSino = await estadoHist(p);
+      await sino.first().click(); await p.waitForTimeout(700);
+      const pgN = p.locator('section[aria-label="Notificações"]');
+      const gN = await p.evaluate(() => { const s = document.querySelector('section[aria-label="Notificações"]'); if (!s) return null; const r = s.getBoundingClientRect(); return { t: r.top, cobre: s.contains(document.elementFromPoint(r.left + r.width / 2, 30)), voltar: s.querySelector('header button').textContent.trim() }; });
+      rec(`1c ${w}px sino abre a página Notificações por cima do topo ("‹ Início")`, gN && gN.t === 0 && gN.cobre && gN.voltar === 'Início', gN);
+      rec(`1c ${w}px Notificações: "Marcar todas como lidas" e "Configurar"`, (await pgN.getByRole('button', { name: 'Marcar todas como lidas' }).count()) === 1 && (await pgN.getByRole('button', { name: 'Configurar', exact: true }).count()) === 1);
+      rec(`1c ${w}px Notificações: vazio mostra o texto de hoje e "Receber no celular"`, await pgN.getByText(/Nenhuma notificação ainda/).isVisible() && (await pgN.getByRole('button', { name: 'Receber no celular' }).count()) === 1);
+      await pgN.getByRole('button', { name: 'Configurar', exact: true }).click(); await p.waitForTimeout(700);
+      const pgC = p.locator('section[aria-label="Configurar notificações"]');
+      rec(`1c ${w}px Configurar abre a configuração de hoje ("O que receber no celular", 3 chaves)`, (await pgC.count()) === 1 && await pgC.getByText('O que receber no celular').isVisible() && (await pgC.getByRole('switch').count()) === 3);
+      await p.goBack(); await p.waitForTimeout(700);
+      rec(`1c ${w}px voltar na configuração volta à lista de Notificações`, (await pgN.count()) === 1 && (await pgC.count()) === 0);
+      await p.goBack(); await p.waitForTimeout(700);
+      const depoisSino = await estadoHist(p);
+      rec(`1c ${w}px voltar de novo fecha só a página (mesma URL)`, (await pgN.count()) === 0 && depoisSino.path === antesSino.path && depoisSino.search === antesSino.search, { antesSino, depoisSino });
+      await sino.first().click(); await p.waitForTimeout(700);
+      await pgN.locator('header button').click(); await p.waitForTimeout(700);
+      rec(`1c ${w}px "‹ Início" fecha a página sem sobrar entrada (voltar sai da Início só depois)`, (await pgN.count()) === 0 && (await estadoHist(p)).path === antesSino.path);
+      await foto1c(p, `pagina-notificacoes-${w}.png`);
     } else rec(`1c ${w}px sino no topo`, false, 'sem botão do sino');
     if (w === 360) {
       // Tela cheia z-[60] dentro da tela (como o zoom de foto da TV e a confirmação

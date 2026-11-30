@@ -26,6 +26,13 @@ const hojeBr = `${dd(brt.getUTCDate())}/${dd(brt.getUTCMonth() + 1)}/${brt.getUT
 const horaBr = `${dd(brt.getUTCHours())}:${dd(brt.getUTCMinutes())}`;
 const TV = [{ id: 'p1', titulo: 'Red Carpet do VMA', data: hojeBr, horario: horaBr, ao_vivo: true, finalizado: false, espectadores: 1200 }, { id: 'p2', titulo: 'VMA 2026 · Cerimônia', data: hojeBr, horario: '23:30', ao_vivo: false, finalizado: false }];
 
+// Notificações de exemplo (como as do protótipo; o conteúdo não importa).
+const NOTIFICACOES = [
+  { id: 'n1', autorNome: 'Bia Kalli', tipoMedia: 'musica', tituloMedia: 'Ruído Branco', topicId: '1', comentario: '', data: '30/11 · 5 min', lida: false, evento: 'comentario_forum' },
+  { id: 'n2', autorNome: 'Oruã', tipoMedia: '', tituloMedia: '', topicId: '2', comentario: '', data: '30/11 · 20 min', lida: false, evento: 'curtida_social' },
+  { id: 'n3', autorNome: 'Lia', tipoMedia: '', tituloMedia: '', topicId: '3', comentario: '', data: '30/11 · 1 h', lida: true, evento: 'comentario_social' },
+  { id: 'n4', autorNome: 'Kai', tipoMedia: 'album', tituloMedia: 'Prisma', topicId: '4', comentario: '', data: '30/11 · 3 h', lida: true, evento: 'comentario_forum' },
+];
 const b = await chromium.launch();
 async function novaPagina() {
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
@@ -45,7 +52,7 @@ async function novaPagina() {
     if (u.pathname === '/api/media/image') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: CAPA_SVG });
     if (u.pathname === '/api/tv/programas') return json({ success: true, data: TV });
     // 3 não lidas: o sino mostra a bolinha do protótipo com o número.
-    if (u.pathname === '/api/notificacoes') return json({ success: true, data: { items: [], unreadCount: 3 } });
+    if (u.pathname === '/api/notificacoes') return json({ success: true, data: { items: NOTIFICACOES, unreadCount: 3 } });
     // Meu Império: nível e artistas de exemplo (como no protótipo).
     if (u.pathname === '/api/user/nivel') return json({ success: true, data: { prestigioAtual: 1240, nivelAtual: { nivel: 7, fase: 'Fase 2', nome: 'Estrela em ascensão', badge: '', prestigio: 1000 }, proximoNivel: { nivel: 8, fase: 'Fase 2', nome: 'Estrela', badge: '', prestigio: 2000 }, progresso: 0.62 } });
     if (u.pathname === '/api/artistas/meus-nomes') return json({ success: true, data: ['Nova Valente', 'Íris Sol'] });
@@ -125,6 +132,13 @@ await tela(p, 'meu-imperio');
 // Como no protótipo: rola até o título "Economia" ficar a 80 px do alto da página.
 await p.evaluate(() => { const s = document.getElementById('meu-imperio-corpo'); const h = [...s.querySelectorAll('h2')].find((e) => e.textContent.trim() === 'Economia'); s.scrollTop = h.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - 80; });
 await tela(p, 'meu-imperio-atalhos');
+}
+
+if (quer('notificacoes')) {
+await ir(p, '/'); await espera(p, 800);
+await p.locator('header button[aria-label$="notificações não lidas"], header button[aria-label="Notificações"]').first().click(); await espera(p, 1000);
+await tela(p, 'notificacoes');
+await p.goBack(); await espera(p);
 }
 
 const ABAS = '.fixed.inset-0 .h-12.overflow-x-auto';

@@ -18,6 +18,7 @@ export function PaginaEmpilhada({
   children,
   idCorpo,
   z = 110,
+  focarVoltar = false,
 }: {
   titulo: string;
   rotuloVoltar: string;
@@ -25,6 +26,8 @@ export function PaginaEmpilhada({
   children: ReactNode;
   idCorpo?: string;
   z?: number;
+  /** Foco no "‹" ao abrir (camada aberta por cima, como no protótipo). */
+  focarVoltar?: boolean;
 }) {
   return (
     <section
@@ -38,6 +41,7 @@ export function PaginaEmpilhada({
       >
         <button
           type="button"
+          autoFocus={focarVoltar}
           onClick={aoVoltar}
           className="flex min-h-10 min-w-0 shrink-0 items-center gap-0.5 rounded-[10px] py-1.5 pl-0.5 pr-2 text-[14px] font-bold tracking-normal text-[var(--p-accent)]"
         >

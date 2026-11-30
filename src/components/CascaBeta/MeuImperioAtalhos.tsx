@@ -33,7 +33,7 @@ function Conteudo({ item, subtitulo }: { item: ItemMeuImperio; subtitulo?: strin
   const sub = subtitulo ?? item.subtitulo;
   return (
     <>
-      <span className="grid size-[30px] shrink-0 place-items-center rounded-lg text-white" style={{ background: item.cor }}>
+      <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white" style={{ background: item.cor }}>
         <IconeP nome={item.icone} className="size-[17px] shrink-0" />
       </span>
       <span className="min-w-0 flex-1">

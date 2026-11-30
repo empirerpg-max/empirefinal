@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Bell, BellOff, BellRing, Bug, Heart, Loader2, MessageCircle, Settings, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { Switch } from "@/components/ui/switch";
 import { nomeDaTela } from "@/lib/uso/nomes";
 import { IconeSino } from "@/components/CascaBeta/IconesPrototipo";
+import { PaginaNotificacoes } from "@/components/CascaBeta/PaginaNotificacoes";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { EVENTO_ABRIR_NOTIFICACOES } from "@/lib/beta/casca-telas";
+import { ABAS_BETA, abaDaRota } from "@/lib/beta/casca";
 
 // "reporte_beta" só chega ao admin: não tem toggle em "O que receber no celular".
 type EventoPref = "comentario_forum" | "curtida_social" | "comentario_social";
@@ -101,7 +105,10 @@ async function getPushSubscriptionAtual(): Promise<PushSubscription | null> {
 /**
  * `aparencia="prototipo"` (casca do Beta): sino do protótipo (desenho de 36 px
  * dentro de alvo de 40, sem fundo nem borda) com a bolinha vermelha do
- * protótipo, que mostra o número de não lidas. O painel é o mesmo.
+ * protótipo, que mostra o número de não lidas. Em vez do painel, o sino abre
+ * a página Notificações do protótipo (PaginaNotificacoes, voltar fecha só
+ * ela), com os mesmos dados e ações; o Meu Império › Notificações abre a
+ * mesma página direto na configuração (EVENTO_ABRIR_NOTIFICACOES).
  */
 export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao" | "prototipo" }) {
   const { user: telegramUser } = useTelegramUser();
@@ -112,6 +119,15 @@ export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const prototipo = aparencia === "prototipo";
+  // Aberta direto na configuração (Meu Império › Notificações): voltar fecha a página.
+  const [configDireto, setConfigDireto] = useState(false);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { fechar: fecharPagina } = useHistoryOverlay(prototipo && open, () => setOpen(false));
+  const { fechar: fecharConfig } = useHistoryOverlay(prototipo && open && view === "config" && !configDireto, () =>
+    setView("lista"),
+  );
 
   // Configurações
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
@@ -183,7 +199,7 @@ export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao
   }, [myId]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || prototipo) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) setOpen(false);
     };
@@ -191,28 +207,55 @@ export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [open]);
 
+  const marcarLidas = async () => {
+    if (!myId) return;
+    setLoading(true);
+    try {
+      await fetch("/api/notificacoes/marcar-lidas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tgId: myId }),
+      });
+      setUnreadCount(0);
+      setItems((prev) => prev.map((n) => ({ ...n, lida: true })));
+    } catch (err) {
+      console.error("[NotificationBell] Erro ao marcar como lidas:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleToggle = async () => {
     haptic.selection();
+    if (prototipo) {
+      // Abre a página (fecha pelo "‹", pelo voltar ou pelo Esc).
+      setConfigDireto(false);
+      setView("lista");
+      setOpen(true);
+      if (unreadCount > 0) await marcarLidas();
+      return;
+    }
     const willOpen = !open;
     setOpen(willOpen);
     if (willOpen) setView("lista");
-    if (willOpen && unreadCount > 0 && myId) {
-      setLoading(true);
-      try {
-        await fetch("/api/notificacoes/marcar-lidas", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tgId: myId }),
-        });
-        setUnreadCount(0);
-        setItems((prev) => prev.map((n) => ({ ...n, lida: true })));
-      } catch (err) {
-        console.error("[NotificationBell] Erro ao marcar como lidas:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
+    if (willOpen && unreadCount > 0 && myId) await marcarLidas();
   };
+
+  // Meu Império › Notificações abre a página (detail "config": direto na configuração).
+  useEffect(() => {
+    if (!prototipo) return;
+    const abrir = (ev: Event) => {
+      const config = (ev as CustomEvent).detail === "config";
+      setConfigDireto(config);
+      setView(config ? "config" : "lista");
+      setOpen(true);
+      if (config) fetchConfig();
+      else fetchNotificacoes();
+    };
+    window.addEventListener(EVENTO_ABRIR_NOTIFICACOES, abrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_NOTIFICACOES, abrir);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prototipo, myId]);
 
   const abrirConfig = () => {
     haptic.selection();
@@ -437,6 +480,64 @@ export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao
     );
   };
 
+  // Configuração (Web Push + o que receber): a mesma no painel e na página do Beta.
+  const conteudoConfig = (
+    <>
+      <div className="px-4 py-4 space-y-3 border-b border-white/10">
+        <div className="flex items-start gap-3">
+          <span className="size-8 shrink-0 grid place-items-center rounded-full bg-primary/15 text-primary">
+            <Smartphone className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-bold">Notificações no celular</p>
+            <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+              {inscrito
+                ? "Ativadas neste aparelho. Você recebe avisos mesmo com o app fechado."
+                : "Receba avisos no aparelho mesmo com o app fechado."}
+            </p>
+          </div>
+        </div>
+        {renderStatusPush()}
+      </div>
+
+      <div className="px-4 py-3">
+        <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground mb-1">
+          O que receber no celular
+        </p>
+        <ul className="divide-y divide-white/5">
+          {PREF_LABELS.map((p) => (
+            <li key={p.key}>
+              <label className="flex items-center gap-3 py-3 cursor-pointer">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold leading-snug">{p.titulo}</p>
+                  <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{p.descricao}</p>
+                </div>
+                <Switch
+                  checked={prefs[p.key]}
+                  onCheckedChange={(v) => togglePref(p.key, v)}
+                  aria-label={p.titulo}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+        <p className="text-[10px] text-muted-foreground/70 leading-snug mt-1">
+          O sininho continua mostrando tudo; essas opções valem para os avisos no aparelho.
+        </p>
+      </div>
+    </>
+  );
+
+  const destinoDoItem = (n: NotificacaoItem) => {
+    const evento = n.evento || "comentario_forum";
+    if (evento === "reporte_beta") return { to: "/beta-admin" };
+    if (evento === "curtida_social" || evento === "comentario_social") return { to: "/social", search: { postId: n.topicId } };
+    return { to: "/empire-play/forum", search: { tab: TAB_BY_TIPO[n.tipoMedia] || "musicas", id: n.topicId } };
+  };
+
+  const abaAtual = abaDaRota(pathname);
+  const naConfigDaLista = view === "config" && !configDireto;
+
   return (
     <div className="relative" ref={panelRef}>
       {aparencia === "prototipo" ? (
@@ -474,7 +575,31 @@ export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao
         </button>
       )}
 
-      {open && (
+      {prototipo && open && (
+        <PaginaNotificacoes
+          titulo={view === "config" ? "Configurar notificações" : "Notificações"}
+          rotuloVoltar={naConfigDaLista ? "Notificações" : abaAtual ? ABAS_BETA.find((a) => a.id === abaAtual)!.rotulo : "Voltar"}
+          aoVoltar={() => (naConfigDaLista ? fecharConfig() : fecharPagina())}
+          emConfig={view === "config"}
+          itens={items}
+          marcando={loading}
+          aoMarcarLidas={() => {
+            haptic.selection();
+            marcarLidas();
+          }}
+          aoConfigurar={abrirConfig}
+          aoAbrirItem={(n) => {
+            haptic.selection();
+            const destino = destinoDoItem(n);
+            // Fecha a página (sai do histórico) e só então abre o conteúdo.
+            fecharPagina(() => navigate(destino as never));
+          }}
+          aoEntrarTv={() => fecharPagina(() => navigate({ to: "/tv" }))}
+          config={<div className="mx-4 mt-3 overflow-hidden rounded-[var(--p-radius)] bg-[var(--p-surface)]">{conteudoConfig}</div>}
+        />
+      )}
+
+      {!prototipo && open && (
         <div
           className="fixed left-3 right-3 sm:left-auto sm:right-4 sm:w-[22rem] z-[70] max-h-[70vh] overflow-y-auto rounded-2xl bg-secondary border border-white/10 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
           style={{ top: "calc(var(--casca-topo-barra, calc(4rem + env(safe-area-inset-top))) + 0.5rem)" }}
@@ -529,48 +654,7 @@ export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao
                 <p className="text-sm font-black truncate min-w-0">Configurar notificações</p>
               </div>
 
-              <div className="px-4 py-4 space-y-3 border-b border-white/10">
-                <div className="flex items-start gap-3">
-                  <span className="size-8 shrink-0 grid place-items-center rounded-full bg-primary/15 text-primary">
-                    <Smartphone className="size-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold">Notificações no celular</p>
-                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
-                      {inscrito
-                        ? "Ativadas neste aparelho. Você recebe avisos mesmo com o app fechado."
-                        : "Receba avisos no aparelho mesmo com o app fechado."}
-                    </p>
-                  </div>
-                </div>
-                {renderStatusPush()}
-              </div>
-
-              <div className="px-4 py-3">
-                <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground mb-1">
-                  O que receber no celular
-                </p>
-                <ul className="divide-y divide-white/5">
-                  {PREF_LABELS.map((p) => (
-                    <li key={p.key}>
-                      <label className="flex items-center gap-3 py-3 cursor-pointer">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold leading-snug">{p.titulo}</p>
-                          <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{p.descricao}</p>
-                        </div>
-                        <Switch
-                          checked={prefs[p.key]}
-                          onCheckedChange={(v) => togglePref(p.key, v)}
-                          aria-label={p.titulo}
-                        />
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-[10px] text-muted-foreground/70 leading-snug mt-1">
-                  O sininho continua mostrando tudo; essas opções valem para os avisos no aparelho.
-                </p>
-              </div>
+              {conteudoConfig}
             </>
           )}
         </div>
