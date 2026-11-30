@@ -55,3 +55,9 @@ test("feat. obrigatório só nas faixas novas", () => {
     ]),
   ).toBe('Soundtrack: "Playground" precisa de pelo menos um artista em feat.');
 });
+
+test("existeSoundtrack: reconhece o nome com outra grafia (barra criar artista com esse nome)", async () => {
+  await svc.registrarSoundtrack("Arcane League of Legends", "1");
+  expect(await svc.existeSoundtrack("arcane league of legends")).toBe(true);
+  expect(await svc.existeSoundtrack("Imagine Dragons")).toBe(false);
+});

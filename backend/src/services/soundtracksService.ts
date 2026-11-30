@@ -60,6 +60,13 @@ export async function nomeCanonicoSoundtrack(nomeDigitado: string): Promise<stri
   return existente ? existente.nome : nome;
 }
 
+/** Já existe uma soundtrack com esse nome (ignorando maiúsculas/acentos)? */
+export async function existeSoundtrack(nome: string): Promise<boolean> {
+  const alvo = normalizeComparison(limparNome(nome));
+  if (!alvo) return false;
+  return (await lerTodas()).some((s) => normalizeComparison(s.nome) === alvo);
+}
+
 /**
  * Guarda a soundtrack na lista (se ainda não estiver). Chamar só DEPOIS do
  * lançamento ter dado certo. Nunca lança — a lista é só de sugestões.

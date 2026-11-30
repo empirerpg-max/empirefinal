@@ -9,7 +9,7 @@ import { codigoDaFormulaParaLinha } from "../services/codigoUnicoEdicaoCharts";
 import { DRIVE_FOLDERS, uploadFileToDrive } from "../services/googleDriveService";
 import { somarPrestigio } from "../services/prestigioService";
 import { registrarLogSistema } from "../services/logSistemaService";
-import { getOwnerIdForArtist } from "./artistasController";
+import { existeArtistaComNome, getOwnerIdForArtist } from "./artistasController";
 import { upsertMidiaD1 } from "../services/catalogoDbService";
 import {
   erroFeatSoundtrack,
@@ -3425,6 +3425,13 @@ export async function gravarLinhaAlbumEmAlbuns(p: {
   });
 }
 
+// Soundtrack não tem dono e não é artista controlável: o nome não pode ser
+// o de um artista da aba ARTISTAS (senão o lançamento cairia no dono dele).
+const ERRO_SOUNDTRACK_NOME_DE_ARTISTA =
+  "Esse nome é de um artista — a soundtrack precisa de um nome próprio (do jogo, série, filme...).";
+const ERRO_SOUNDTRACK_SEM_CONFERIR =
+  "Não consegui conferir o nome da soundtrack agora. Nada foi gravado — tente de novo em instantes.";
+
 /**
  * Soundtrack (música avulsa): exige feat. e troca o nome digitado pela
  * grafia que já existe na lista (se existir), refazendo o "Soundtrack -
@@ -3436,6 +3443,11 @@ async function prepararSoundtrackMusica(body: CreateSongPayload): Promise<string
   const temFeat = (body.participantes || []).some((p) => normalizeText(p));
   if (!temFeat) return "Música de soundtrack precisa de pelo menos um artista em feat.";
   const canonico = await nomeCanonicoSoundtrack(digitado);
+  try {
+    if (await existeArtistaComNome(canonico)) return ERRO_SOUNDTRACK_NOME_DE_ARTISTA;
+  } catch {
+    return ERRO_SOUNDTRACK_SEM_CONFERIR;
+  }
   const nomeMusica = dedupeArtistPrefix(
     normalizeText(body.nomeMusica) || dedupeArtistPrefix(normalizeText(body.tituloMusica), digitado),
     digitado,
@@ -3457,6 +3469,13 @@ async function prepararSoundtrackAlbum(body: CreateAlbumPayload): Promise<Create
   const erroFeat = erroFeatSoundtrack(body.faixas || []);
   if (erroFeat) throw new ErroValidacaoAlbum(erroFeat);
   const artistaAlbum = await nomeCanonicoSoundtrack(digitado);
+  let ehArtista: boolean;
+  try {
+    ehArtista = await existeArtistaComNome(artistaAlbum);
+  } catch {
+    throw new ErroValidacaoAlbum(ERRO_SOUNDTRACK_SEM_CONFERIR);
+  }
+  if (ehArtista) throw new ErroValidacaoAlbum(ERRO_SOUNDTRACK_NOME_DE_ARTISTA);
   return { ...body, artistaAlbum, tipoAlbum: "Álbum" };
 }
 

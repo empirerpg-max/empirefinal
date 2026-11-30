@@ -6,6 +6,7 @@ import {
   dedupeHeaders,
 } from "../services/googleSheetsService";
 import { registrarLogSistema } from "../services/logSistemaService";
+import { existeSoundtrack } from "../services/soundtracksService";
 import { cachedRead } from "../services/shortCache";
 import { withWriteLock } from "../services/writeLockService";
 import { getCatalogoDb, type D1DatabaseLike } from "../services/catalogoDbService";
@@ -146,6 +147,18 @@ async function readArtistOwnerPairs(): Promise<[string, string][]> {
 // devolve o telegram_id do dono — usado pra vincular conteúdo criado
 // internamente (ex: migração de álbuns legados) ao dono de verdade, senão
 // ele nunca aparece como editável pro jogador certo.
+/**
+ * Já existe um artista (com ou sem dono) com esse nome na aba ARTISTAS?
+ * Usado para soundtrack nunca virar artista controlável (ver
+ * soundtracksService.ts). Lança se a aba não puder ser lida.
+ */
+export async function existeArtistaComNome(nome: string): Promise<boolean> {
+  const alvo = normalizeComparison(nome);
+  if (!alvo) return false;
+  const rows = await readArtistasRows();
+  return rows.some((r) => normalizeComparison(r.rec["nome"]) === alvo);
+}
+
 export async function getOwnerIdForArtist(nomeArtista: string): Promise<string> {
   if (!nomeArtista) return "";
   const normNome = normalizeComparison(nomeArtista);
@@ -371,6 +384,14 @@ export async function criarArtistaController(request: Request): Promise<Response
         status: 409,
         headers: { "Content-Type": "application/json" },
       });
+    }
+    // Soundtrack não é artista: ninguém pode criar (e controlar) um artista
+    // com o nome de uma soundtrack — os lançamentos dela ficariam com dono.
+    if (await existeSoundtrack(nome)) {
+      return new Response(
+        JSON.stringify({ ok: false, erro: "Esse nome é de uma soundtrack — escolha outro nome para o artista." }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      );
     }
 
     const headers =
