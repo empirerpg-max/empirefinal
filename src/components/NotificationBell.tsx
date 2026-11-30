@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { Switch } from "@/components/ui/switch";
 import { nomeDaTela } from "@/lib/uso/nomes";
+import { IconeSino } from "@/components/CascaBeta/IconesPrototipo";
 
 // "reporte_beta" só chega ao admin: não tem toggle em "O que receber no celular".
 type EventoPref = "comentario_forum" | "curtida_social" | "comentario_social";
@@ -97,7 +98,12 @@ async function getPushSubscriptionAtual(): Promise<PushSubscription | null> {
 // direto pro conteúdo. Sem WebSocket disponível no Worker, faz polling leve
 // (60s) enquanto a tela estiver aberta. A engrenagem abre as configurações:
 // ativar notificação no celular (Web Push) e escolher quais tipos receber.
-export function NotificationBell() {
+/**
+ * `aparencia="prototipo"` (casca do Beta): sino do protótipo (desenho de 36 px
+ * dentro de alvo de 40, sem fundo nem borda) com a bolinha vermelha do
+ * protótipo, que mostra o número de não lidas. O painel é o mesmo.
+ */
+export function NotificationBell({ aparencia = "padrao" }: { aparencia?: "padrao" | "prototipo" }) {
   const { user: telegramUser } = useTelegramUser();
   const myId = telegramUser?.id ? String(telegramUser.id) : "";
   const [open, setOpen] = useState(false);
@@ -433,18 +439,40 @@ export function NotificationBell() {
 
   return (
     <div className="relative" ref={panelRef}>
-      <button
-        onClick={handleToggle}
-        aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : "Notificações"}
-        className="relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
-      >
-        <Bell className="size-[18px]" aria-hidden="true" />
-        {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black grid place-items-center leading-none border-2 border-background">
-            {unreadCount > 9 ? "9+" : unreadCount}
+      {aparencia === "prototipo" ? (
+        <button
+          type="button"
+          onClick={handleToggle}
+          aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : "Notificações"}
+          className="group relative size-10 shrink-0 grid place-items-center rounded-full text-[var(--p-fg)]"
+        >
+          <span className="relative grid size-9 place-items-center rounded-full transition-colors group-hover:bg-[var(--p-surface)]">
+            <IconeSino className="size-5 shrink-0" />
+            {unreadCount > 0 && (
+              <span
+                data-nao-lidas
+                className="absolute left-[16px] top-[3px] grid h-4 min-w-4 place-items-center rounded-full bg-[var(--p-live)] px-1 text-[10px] font-extrabold leading-none text-white"
+                style={{ boxShadow: "0 0 0 2px var(--p-bg)" }}
+              >
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
           </span>
-        )}
-      </button>
+        </button>
+      ) : (
+        <button
+          onClick={handleToggle}
+          aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : "Notificações"}
+          className="relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+        >
+          <Bell className="size-[18px]" aria-hidden="true" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black grid place-items-center leading-none border-2 border-background">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
+        </button>
+      )}
 
       {open && (
         <div

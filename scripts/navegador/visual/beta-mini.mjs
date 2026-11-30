@@ -44,6 +44,8 @@ async function novaPagina() {
     if (u.pathname === '/api/beta/estado') return json({ ok: true, ...BETA });
     if (u.pathname === '/api/media/image') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: CAPA_SVG });
     if (u.pathname === '/api/tv/programas') return json({ success: true, data: TV });
+    // 3 não lidas: o sino mostra a bolinha do protótipo com o número.
+    if (u.pathname === '/api/notificacoes') return json({ success: true, data: { items: [], unreadCount: 3 } });
     if (u.pathname === '/api/market/banners/ativos') return json({ success: true, data: [{ id: 'b1', artista: 'Nova Valente', titulo: 'Vidro Quebrado', imagemUrl: '', topicoId: '1', tab: 'musicas' }] });
     if (u.pathname === '/api/presave/banners-ativos') return json({ success: true, data: [{ id: 'ps1', artista: 'Lumi Ray', albumTituloFull: 'Prisma', capaUrl: '', modo: 'contagem', dataLancamento: '2026-12-20', status: 'ativa', albumTopicId: '2', acumuladoAtual: 2380 }] });
     if (u.pathname === '/api/charts') {

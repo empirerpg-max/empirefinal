@@ -9,6 +9,7 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { api, driveImg, type GrupoBusca, type GrupoResultadoBusca, type ItemResultadoBusca } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
+import { IconeBusca } from "@/components/CascaBeta/IconesPrototipo";
 
 const ROTULO: Record<GrupoBusca, string> = {
   musicas: "Músicas",
@@ -19,7 +20,12 @@ const ROTULO: Record<GrupoBusca, string> = {
 const ICONE: Record<GrupoBusca, typeof Music> = { musicas: Music, videos: Clapperboard, albuns: Disc3, artistas: User };
 const TERMO_MINIMO = 2;
 
-export function BuscaRapida() {
+/**
+ * `aparencia` muda só o botão que abre a busca (a busca é a mesma):
+ * "padrao" = versão anterior; "prototipo" = lupa do protótipo (desenho de 36 px
+ * dentro de alvo de 40); "prototipo-barra" = campo de busca do topo no computador.
+ */
+export function BuscaRapida({ aparencia = "padrao" }: { aparencia?: "padrao" | "prototipo" | "prototipo-barra" }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState("");
@@ -78,16 +84,47 @@ export function BuscaRapida() {
   const q = termo.trim();
   return (
     <>
-      <button
-        onClick={() => {
-          haptic.light();
-          setAberto(true);
-        }}
-        aria-label="Pesquisar"
-        className="relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
-      >
-        <Search className="size-[18px]" aria-hidden="true" />
-      </button>
+      {aparencia === "prototipo-barra" ? (
+        <button
+          type="button"
+          onClick={() => {
+            haptic.light();
+            setAberto(true);
+          }}
+          aria-label="Pesquisar"
+          className="flex h-10 min-w-0 max-w-[460px] flex-1 items-center px-0"
+        >
+          <span className="flex h-[38px] w-full min-w-0 items-center gap-2 rounded-full bg-[var(--p-surface)] px-3.5 text-[13.5px] text-[var(--p-muted)]">
+            <IconeBusca className="size-[17px] shrink-0" />
+            <span className="truncate">O que você quer ouvir, ler ou comentar?</span>
+          </span>
+        </button>
+      ) : aparencia === "prototipo" ? (
+        <button
+          type="button"
+          onClick={() => {
+            haptic.light();
+            setAberto(true);
+          }}
+          aria-label="Pesquisar"
+          className="group relative size-10 shrink-0 grid place-items-center rounded-full text-[var(--p-fg)]"
+        >
+          <span className="grid size-9 place-items-center rounded-full transition-colors group-hover:bg-[var(--p-surface)]">
+            <IconeBusca className="size-5 shrink-0" />
+          </span>
+        </button>
+      ) : (
+        <button
+          onClick={() => {
+            haptic.light();
+            setAberto(true);
+          }}
+          aria-label="Pesquisar"
+          className="relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+        >
+          <Search className="size-[18px]" aria-hidden="true" />
+        </button>
+      )}
       <Dialog
         open={aberto}
         onOpenChange={(v) => {

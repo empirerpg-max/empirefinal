@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Plus, User } from "lucide-react";
 import logoIcon from "@/assets/logo-icon.png";
 import { haptic } from "@/lib/telegram";
 import { driveImg, driveRawImg } from "@/lib/api";
 import { SeloBeta } from "@/components/Beta/SeloBeta";
 import { BuscaRapida } from "@/components/BuscaRapida";
 import { NotificationBell } from "@/components/NotificationBell";
+import { IconeMais, IconePessoa } from "./IconesPrototipo";
 import { getStoredLogin, isImpersonating, stopImpersonating } from "@/components/LoginScreen";
 import {
   ALTURA_TOPO_BETA,
@@ -18,39 +18,56 @@ import {
 
 export { ALTURA_TOPO_BETA, ALTURA_VENDO_COMO, alturaTopoBeta };
 
-const BOTAO_REDONDO =
-  "relative shrink-0 size-10 sm:size-11 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30";
+/** Iniciais para a foto do protótipo ("RV"): 1ª letra do 1º e do último nome, ou as 2 primeiras. */
+function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "";
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
 
 function FotoPerfil() {
-  const foto = getStoredLogin()?.fotoPerfil || "";
+  const login = getStoredLogin();
+  const foto = login?.fotoPerfil || "";
   // "sized" → "raw" (proxy autenticado) → "falhou", como no BottomNav.
   const [estagio, setEstagio] = useState<"sized" | "raw" | "falhou">("sized");
   useEffect(() => {
     setEstagio("sized");
   }, [foto]);
+  const letras = iniciais(login?.usuario || "");
+  // Desenho de 32 px do protótipo (fundo --p-surface2, borda --p-line) dentro de alvo de 40.
   return (
     <Link
       to="/perfil"
       aria-label="Meu Império"
       onClick={() => haptic.selection()}
-      className={`${BOTAO_REDONDO} overflow-hidden bg-neutral-500/30`}
+      className="relative -ml-[2px] grid size-10 shrink-0 place-items-center rounded-full px-1"
     >
-      {foto && estagio !== "falhou" ? (
-        <img
-          src={estagio === "raw" ? driveRawImg(foto) : driveImg(foto, 60)}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setEstagio((s) => (s === "sized" ? "raw" : "falhou"))}
-          className="size-full rounded-full object-cover"
-        />
-      ) : (
-        <User className="size-5 shrink-0" aria-hidden="true" />
-      )}
+      <span className="grid size-8 place-items-center overflow-hidden rounded-full border border-[var(--p-line)] bg-[var(--p-surface2)] text-xs font-extrabold text-[var(--p-fg)]">
+        {foto && estagio !== "falhou" ? (
+          <img
+            src={estagio === "raw" ? driveRawImg(foto) : driveImg(foto, 60)}
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={() => setEstagio((s) => (s === "sized" ? "raw" : "falhou"))}
+            className="size-full object-cover"
+          />
+        ) : letras ? (
+          letras
+        ) : (
+          <IconePessoa className="size-4 shrink-0" />
+        )}
+      </span>
     </Link>
   );
 }
 
-/** Topo da casca nova do Beta: logo, nome, selo, lupa, Criar, sino e foto. */
+/**
+ * Topo da casca nova do Beta no visual do protótipo aprovado: logo, selo BETA,
+ * lupa, Criar, sino e foto. 58 px (8 de folga em cima), padding `8 8 0 10`,
+ * gap 6 (telas < 380 px; acima, `8 12 0 14` e gap 10; no computador `24/20`),
+ * fundo `--p-bar` com blur. Desenhos do protótipo dentro de alvos de 40 px.
+ */
 export function TopoBeta({
   aoCriar,
   mostrarCriar,
@@ -67,39 +84,49 @@ export function TopoBeta({
   const vendoComo = mostrarVendoComo(isImpersonating());
   const itens = itensTopoBeta({ mostrarCriar });
   const tem = (id: string) => itens.some((i) => i.id === id);
+  // Computador (sem logo no topo): busca vira o campo do protótipo, logo depois do selo.
+  const computador = !mostrarLogo;
   // z-[60]: acima da fileira do Início (z-[59]), porque o painel do sino mora
   // dentro do topo e começa logo abaixo dele, por cima da fileira. Telas cheias
   // em z-[60] (zoom de foto da TV, confirmação do Fórum) vêm depois no DOM e
   // ficam por cima do topo.
   return (
     <header
-      className="fixed top-0 inset-x-0 z-[60] border-b border-white/[0.06] bg-gradient-to-b from-background/85 via-background/70 to-background/40 pt-[env(safe-area-inset-top)]"
-      style={{ backdropFilter: "blur(28px) saturate(180%)", left: esquerda }}
+      className="@container fixed top-0 inset-x-0 z-[60] border-b border-[var(--p-line)] bg-[var(--p-bar)] pt-[env(safe-area-inset-top)]"
+      style={{ backdropFilter: "blur(20px) saturate(1.7)", left: esquerda }}
     >
       <div
-        className="@container flex items-center gap-1 px-3 sm:px-6"
-        style={{ height: ALTURA_TOPO_BETA }}
+        className={`@container flex items-center ${
+          computador
+            ? "gap-2.5 pl-6 pr-5"
+            : "gap-1.5 pl-2.5 pr-2 @min-[380px]:gap-2.5 @min-[380px]:pl-3.5 @min-[380px]:pr-3"
+        }`}
+        // 58 px com a borda de baixo (como no protótipo): 8 de folga + 49.
+        style={{ height: ALTURA_TOPO_BETA - 1, paddingTop: 8 }}
       >
         {mostrarLogo && (
           <Link
             to="/"
             onClick={() => haptic.selection()}
             aria-label="Início"
-            className="relative shrink-0 flex items-center gap-2.5"
+            className="relative flex min-h-10 shrink-0 items-center gap-[7px]"
           >
-            <img src={logoIcon} alt="Empire" className="size-9 rounded-xl object-contain" />
-            <span className="font-black italic uppercase tracking-tighter text-base leading-none whitespace-nowrap @max-[369px]:hidden">
-              <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Empire</span>
-              <span className="text-primary"> Hub</span>
+            <img src={logoIcon} alt="Empire" className="h-8 w-[22px] shrink-0 object-contain" />
+            <span
+              className="whitespace-nowrap uppercase @max-[369px]:hidden"
+              style={{ fontWeight: 900, fontStyle: "italic", letterSpacing: "-0.03em", fontSize: 15 }}
+            >
+              Empire <span className="text-[var(--p-accent)]">Hub</span>
             </span>
           </Link>
         )}
-        <SeloBeta />
+        <SeloBeta aparencia="prototipo" />
+        {computador && tem("busca") ? <BuscaRapida aparencia="prototipo-barra" /> : null}
         <div className="flex-1 min-w-0" />
-        {/* Lupa e sino são os mesmos da versão anterior (size-9 no celular); aqui
-            sobem para 40 px sem mexer no markup deles. */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 max-sm:[&>button]:size-10 max-sm:[&>div>button]:size-10">
-          {tem("busca") && <BuscaRapida />}
+        {/* Alvos de 40 px com o desenho de 36 do protótipo: entre os ícones o
+            gap visual de 6 (10) vira 2 (6); a foto (32 px) encosta com -2. */}
+        <div className={`-mr-1 flex shrink-0 items-center ${computador ? "gap-1.5" : "gap-0.5 @min-[380px]:gap-1.5"}`}>
+          {!computador && tem("busca") && <BuscaRapida aparencia="prototipo" />}
           {tem("criar") && (
             <button
               type="button"
@@ -108,12 +135,14 @@ export function TopoBeta({
                 haptic.light();
                 aoCriar();
               }}
-              className={`${BOTAO_REDONDO} text-primary`}
+              className="group relative grid size-10 shrink-0 place-items-center rounded-full text-[var(--p-fg)]"
             >
-              <Plus className="size-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+              <span className="grid size-9 place-items-center rounded-full border border-[var(--p-line)] transition-colors group-hover:bg-[var(--p-surface)]">
+                <IconeMais className="size-[18px] shrink-0" />
+              </span>
             </button>
           )}
-          {tem("sino") && <NotificationBell />}
+          {tem("sino") && <NotificationBell aparencia="prototipo" />}
           {tem("perfil") && <FotoPerfil />}
         </div>
       </div>

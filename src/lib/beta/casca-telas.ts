@@ -2,7 +2,8 @@
 
 import { ABAS_BETA, FILEIRA_INICIO, ITENS_CRIAR, abaDaRota, naFileiraInicio, type AbaBeta, type ItemCriar } from "./casca";
 
-export const ALTURA_TOPO_BETA = 56;
+// Protótipo: 58 px (8 de folga em cima + 49 + 1 de borda).
+export const ALTURA_TOPO_BETA = 58;
 export const ALTURA_VENDO_COMO = 32;
 
 export type IdItemTopo = "busca" | "criar" | "sino" | "perfil";

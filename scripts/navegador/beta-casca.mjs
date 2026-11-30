@@ -211,11 +211,11 @@ for (const w of [320, 360, 700, 1024]) {
   await ir(p, '/charts');
   rec(`${w}px /charts sem a fileira do Início`, (await p.locator(FILEIRA).count()) === 0);
   const padCharts = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById('app-scroll')).paddingTop));
-  rec(`${w}px /charts conteúdo logo abaixo do topo (56 px)`, padCharts === 56, padCharts);
+  rec(`${w}px /charts conteúdo logo abaixo do topo (58 px)`, padCharts === 58, padCharts);
   // Charts é uma tela `fixed` (topo de 4rem da casca anterior): no Beta segue o topo e o trilho/barra.
   const fixa = await p.evaluate((n) => { const e = [...document.querySelectorAll('#app-scroll .fixed')].find((x) => x.className.includes('top-[calc(4rem')); if (!e) return null; const r = e.getBoundingClientRect(); const nav = document.querySelector(n).getBoundingClientRect(); return { t: r.top, l: r.left, b: r.bottom, navR: nav.right, navT: nav.top }; }, NAV);
   const esq = tam === 'tablet' ? 88 : tam === 'computador' ? 240 : 0;
-  rec(`${w}px /charts tela fixa abaixo do topo, ao lado da navegação e acima da barra de baixo`, fixa && fixa.t === 56 && fixa.l === esq && (tam !== 'celular' || fixa.b <= fixa.navT + 0.5), fixa);
+  rec(`${w}px /charts tela fixa abaixo do topo, ao lado da navegação e acima da barra de baixo`, fixa && fixa.t === 58 && fixa.l === esq && (tam !== 'celular' || fixa.b <= fixa.navT + 0.5), fixa);
   await foto(p, `casca-${w}-charts.png`);
 
   // Social (Beta): aba Imprensa ao lado das irmãs.
@@ -261,7 +261,7 @@ for (const w of [360, 1024]) {
     const fb = document.querySelector(f).closest('.fixed').getBoundingClientRect();
     return { hH: h.height, hB: h.bottom, filT: fb.top, filB: fb.bottom, padT: parseFloat(getComputedStyle(document.getElementById('app-scroll')).paddingTop), faixa: /Vendo como @/.test(document.querySelector('header').innerText) };
   }, FILEIRA);
-  rec(`${w}px Vendo como: topo 56+32 (+1 px de borda), fileira logo abaixo, conteúdo abaixo da fileira`, g.faixa && [88, 89].includes(Math.round(g.hH)) && Math.abs(g.filT - g.hB) <= 1 && g.padT >= g.filB - 0.5 && g.padT === 88 + 48, g);
+  rec(`${w}px Vendo como: topo 58+32 (com a borda), fileira logo abaixo, conteúdo abaixo da fileira`, g.faixa && Math.round(g.hH) === 90 && Math.abs(g.filT - g.hB) <= 1 && g.padT >= g.filB - 0.5 && g.padT === 90 + 48, g);
   const cs = await caixasDoTopo(p);
   rec(`${w}px Vendo como: botões do topo não se cruzam`, cruzam(cs).length === 0, cruzam(cs));
   await foto(p, `casca-${w}-vendo-como-tv.png`);
@@ -359,12 +359,12 @@ for (const w of [360, 1024]) {
     rec(`1c ${w}px selo BETA neutro: sem bg-amber, fundo transparente`, selo && !/amber/.test(selo.cls) && /rgba\(0, 0, 0, 0\)|transparent/.test(selo.bg), selo);
     await foto1c(p, `selo-${w}.png`, { x: 0, y: 0, width: w, height: 64 });
 
-    // Painéis da lupa e do sino logo abaixo do topo (56 + 8), não abaixo da fileira.
+    // Painéis da lupa e do sino logo abaixo do topo (58 + 8), não abaixo da fileira.
     const hB = await p.evaluate(() => document.querySelector('header').getBoundingClientRect().bottom);
     await p.locator('header button[aria-label="Pesquisar"]').click(); await p.waitForTimeout(600);
     const lupa = await p.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.querySelector('[cmdk-input]')); return d && Math.round(d.getBoundingClientRect().top); });
-    // O topo tem 56 px + 1 px de borda; o painel começa em --casca-topo-barra (56) + 8.
-    rec(`1c ${w}px painel da lupa começa em 56 + 8 (logo abaixo do topo)`, lupa === 64, { lupa, hB });
+    // O topo tem 58 px (com a borda); o painel começa em --casca-topo-barra (58) + 8.
+    rec(`1c ${w}px painel da lupa começa em 58 + 8 (logo abaixo do topo)`, lupa === 66, { lupa, hB });
     const lupaLivre = await p.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.querySelector('[cmdk-input]')); if (!d) return null; const r = d.getBoundingClientRect(); return [0.25, 0.5, 0.75].map((f) => d.contains(document.elementFromPoint(r.left + r.width * f, r.top + 12))); });
     rec(`1c ${w}px painel da lupa não fica embaixo da fileira`, lupaLivre && lupaLivre.every(Boolean), lupaLivre);
     await foto1c(p, `painel-lupa-${w}.png`);
@@ -373,7 +373,7 @@ for (const w of [360, 1024]) {
     if (await sino.count()) {
       await sino.first().click(); await p.waitForTimeout(600);
       const ps = await p.evaluate(() => { const d = [...document.querySelectorAll('div.fixed')].find((e) => e.className.includes('z-[70]') && e.style.top.includes('casca-topo-barra')); return d && Math.round(d.getBoundingClientRect().top); });
-      rec(`1c ${w}px painel do sino começa em 56 + 8 (logo abaixo do topo)`, ps === 64, { ps, hB });
+      rec(`1c ${w}px painel do sino começa em 58 + 8 (logo abaixo do topo)`, ps === 66, { ps, hB });
       // Nada (fileira do Início) por cima do começo do painel.
       const livre = await p.evaluate(() => { const d = [...document.querySelectorAll('div.fixed')].find((e) => e.className.includes('z-[70]') && e.style.top.includes('casca-topo-barra')); if (!d) return null; const r = d.getBoundingClientRect(); return [0.25, 0.5, 0.75].map((f) => d.contains(document.elementFromPoint(r.left + r.width * f, r.top + 12))); });
       rec(`1c ${w}px painel do sino não fica embaixo da fileira`, livre && livre.every(Boolean), livre);
@@ -388,7 +388,7 @@ for (const w of [360, 1024]) {
         const d = document.createElement('div');
         d.id = 'teste-tela-cheia'; d.className = 'fixed inset-0 z-[60]';
         cont.appendChild(d);
-        const pts = [[window.innerWidth - 4, 4], [window.innerWidth / 2, 28], [window.innerWidth - 4, 56 + 20]];
+        const pts = [[window.innerWidth - 4, 4], [window.innerWidth / 2, 28], [window.innerWidth - 4, 58 + 20]];
         const r = pts.map(([x, y]) => document.elementFromPoint(x, y) === d);
         d.remove();
         return r;

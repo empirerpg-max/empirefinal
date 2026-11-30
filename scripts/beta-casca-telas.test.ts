@@ -47,10 +47,10 @@ describe("TopoBeta (regras puras)", () => {
     expect(mostrarVendoComo(false)).toBe(false);
   });
   test("alturas do topo", () => {
-    expect(ALTURA_TOPO_BETA).toBe(56);
+    expect(ALTURA_TOPO_BETA).toBe(58);
     expect(ALTURA_VENDO_COMO).toBe(32);
-    expect(alturaTopoBeta(false)).toBe("calc(56px + env(safe-area-inset-top))");
-    expect(alturaTopoBeta(true)).toBe("calc(88px + env(safe-area-inset-top))");
+    expect(alturaTopoBeta(false)).toBe("calc(58px + env(safe-area-inset-top))");
+    expect(alturaTopoBeta(true)).toBe("calc(90px + env(safe-area-inset-top))");
   });
 });
 
