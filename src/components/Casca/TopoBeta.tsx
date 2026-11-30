@@ -18,8 +18,13 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
   const computador = tamanho === "computador";
   return (
     <header
-      className="@container/topo fixed top-0 inset-x-0 z-[60] flex items-center gap-2 border-b border-linha bg-background/80 px-1 backdrop-blur"
-      style={{ height: "calc(3.5rem + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}
+      className="@container/topo fixed top-0 right-0 z-[60] flex items-center gap-2 border-b border-linha bg-background/80 px-1 backdrop-blur"
+      style={{
+        // Começa depois do trilho/barra lateral (tablet/computador); 0 no celular.
+        left: "var(--casca-esquerda)",
+        height: "calc(3.5rem + env(safe-area-inset-top))",
+        paddingTop: "env(safe-area-inset-top)",
+      }}
     >
       {!computador && (
         <div className="flex min-w-0 items-center gap-2 overflow-hidden">

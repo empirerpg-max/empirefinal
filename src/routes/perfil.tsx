@@ -48,6 +48,11 @@ import { toast } from "sonner";
 import { useImageCrop } from "@/hooks/use-image-crop";
 
 export const Route = createFileRoute("/perfil")({
+  // ?biblioteca= vem dos atalhos "Sua biblioteca" da barra lateral do Beta
+  // (só leitura aqui; a seção correspondente do Meu Império entra depois).
+  validateSearch: (s: Record<string, unknown>): { biblioteca?: "salvos" | "playlists" } => ({
+    biblioteca: s.biblioteca === "salvos" || s.biblioteca === "playlists" ? s.biblioteca : undefined,
+  }),
   component: Perfil,
 });
 
