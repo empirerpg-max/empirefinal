@@ -83,6 +83,11 @@ async function novaPagina() {
     }
     if (u.pathname === '/api/gestao/upload' && req.method() === 'POST') return json({ success: true, data: { fileUrl: '/api/media/image?id=cartao-teste' } });
     if (u.pathname === '/api/playlists' || u.pathname === '/api/salvos' || u.pathname === '/api/social/perfis') return json([]);
+    if (u.pathname === '/api/awards') return json({ success: true, data: ['MTV VMA', 'Empire Music Awards', 'Grammy', 'Brit Awards', 'Billboard Music Awards', 'AMA'].map((nome, i) => ({ nome, foto: '/api/media/image?id=aw' + i })) });
+    if (u.pathname === '/api/premiacoes/indicar/awards') return json({ success: true, data: [{ id: 'a1', premiacao: 'VMA 2026', abertura: '', encerramento: '30/11', inicioElegibilidade: '', terminoElegibilidade: '', tipoMaterial: '', capaUrl: '', status: 'aberto' }] });
+    if (u.pathname === '/api/premiacoes/indicar/minhas') return json({ success: true, data: [{ linha: 2, categoria: 'Música', titulo: 'Vidro Quebrado', artista: 'Nova Valente' }, { linha: 3, categoria: 'Álbum', titulo: 'Prisma', artista: 'Lumi Ray' }] });
+    if (u.pathname === '/api/premiacoes/votacao/awards') return json({ success: true, data: [{ id: 'v1', premiacao: 'Empire Music Awards', abertura: '', encerramento: '28/11', capaUrl: '', status: 'aberto' }] });
+    if (u.pathname === '/api/festivais/inscricao') return json({ success: true, data: { status: 'aberto', deadlineLabel: '05/12', artistas: [], generos: [], inscricoes: [] } });
     if (u.pathname.startsWith('/api/')) return json({});
     return r.continue();
   });
