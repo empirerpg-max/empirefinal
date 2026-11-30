@@ -1,3 +1,4 @@
+import { buscarNomeOficial } from "../services/nomeOficialService";
 import {
   googleSheetsService,
   normalizeText,
@@ -359,23 +360,10 @@ function parseEncarte(raw: string): string[] {
 // no álbum legado — sem isso a migração publicaria tudo como "Jogador".
 async function resolveNomeOficial(telegramId: string, fallback: string): Promise<string> {
   if (!telegramId) return fallback;
-  try {
-    const rows = await googleSheetsService.usuarios.readValues("Usuários");
-    if (!rows || rows.length < 2) return fallback;
-    const headers = dedupeHeaders(
-      "Usuários",
-      rows[0].map((h, i) => normalizeHeader(h) || `coluna_${i + 1}`),
-    );
-    const nomeCol = headers.indexOf("nome");
-    const idCol = headers.indexOf("id");
-    if (nomeCol === -1 || idCol === -1) return fallback;
-    const normId = normalizeComparison(telegramId);
-    const match = rows.slice(1).find((r) => normalizeComparison(r[idCol]) === normId);
-    const nome = match ? normalizeText(match[nomeCol]) : "";
-    return nome || fallback;
-  } catch {
-    return fallback;
-  }
+  // Só por ID (o fallback aqui não é login) — com nome guardado se a aba
+  // Usuários falhar (ver nomeOficialService.ts).
+  const r = await buscarNomeOficial(telegramId, "");
+  return r.status === "ok" ? r.nome : fallback;
 }
 
 // Diagnóstico pontual: acha faixas duplicadas em "Musicas" E em "EDIÇÃO

@@ -3,9 +3,10 @@ import {
   normalizeComparison,
   normalizeHeader,
   normalizeText,
-  dedupeHeaders,
 } from "../services/googleSheetsService";
 import { registrarAuditLog } from "./registroLogController";
+import { buscarNomeOficial, resolveNomeOficial } from "../services/nomeOficialService";
+import { registrarLogSistema } from "../services/logSistemaService";
 import { somarPrestigio } from "../services/prestigioService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { registrarNotificacaoComentario } from "./notificacoesController";
@@ -19,7 +20,6 @@ import {
 } from "../services/comentariosMusicasDbService";
 import { buildComentarioAlbumInsertStatement } from "../services/comentariosAlbunsDbService";
 
-const USUARIOS_SHEET = "Usuários";
 
 // Cache em memória (por isolate) da lista processada de TODOS os
 // comentários (música+vídeo+álbum, com foto do jogador já resolvida) —
@@ -59,37 +59,10 @@ interface ComentarioProcessado {
  * com o nome correto; nunca falha o comentário se a busca der errado, cai
  * pro nome que o cliente mandou.
  */
-export async function resolveNomeOficial(jogadorId: string, fallback: string): Promise<string> {
-  try {
-    const rows = await googleSheetsService.usuarios.readValues(USUARIOS_SHEET);
-    if (!rows || rows.length < 2) return fallback;
-    const headers = dedupeHeaders(
-      USUARIOS_SHEET,
-      rows[0].map((h, i) => normalizeHeader(h) || `coluna_${i + 1}`),
-    );
-    const nomeCol = headers.indexOf("nome");
-    const idCol = headers.indexOf("id");
-    const usuarioCol = headers.indexOf("usuario");
-    if (nomeCol === -1) return fallback;
-
-    const normId = normalizeComparison(jogadorId);
-    const normFallback = normalizeComparison(fallback);
-    const match = rows.slice(1).find((r) => {
-      const matchId = !!normId && idCol !== -1 && normalizeComparison(r[idCol]) === normId;
-      const matchUsuario =
-        !matchId &&
-        !!normFallback &&
-        usuarioCol !== -1 &&
-        normalizeComparison(r[usuarioCol]) === normFallback;
-      return matchId || matchUsuario;
-    });
-    const nome = match ? normalizeText(match[nomeCol]) : "";
-    return nome || fallback;
-  } catch (err) {
-    console.warn("[forumController] Falha ao resolver nome oficial:", err);
-    return fallback;
-  }
-}
+// Implementação movida para services/nomeOficialService.ts (nome guardado
+// quando a aba Usuários falha). Reexportada aqui porque vários controllers
+// importam daqui.
+export { resolveNomeOficial };
 
 /**
  * Resolve o título "canônico" de uma música a partir do Código único —
@@ -377,7 +350,29 @@ export async function createCommentController(
     // Comentário/audit log sempre gravam o nome "oficial" (coluna A da aba
     // Usuários), nunca o nome de login (coluna C) — mesmo que o cliente
     // mande outro nome, ele só serve de fallback caso a busca falhe.
-    const playerClean = await resolveNomeOficial(jogadorIdClean, nomeJogador.trim());
+    // BUG REAL (Vicky, 28/11/2026): com a aba Usuários fora do ar, o
+    // fallback era o LOGIN mandado pelo aparelho ("vicccky") e REGISTRO
+    // ficava com o mesmo jogador sob dois nomes. Agora: nome da planilha,
+    // ou o nome guardado da última leitura boa; se nenhum dos dois existir,
+    // o comentário é recusado (nada gravado) e o jogador tenta de novo.
+    const nomeOficial = await buscarNomeOficial(jogadorIdClean, nomeJogador.trim());
+    if (nomeOficial.status === "indisponivel" && jogadorIdClean) {
+      registrarLogSistema({
+        categoria: "Erro do app",
+        oQueAconteceu: `Comentário de "${nomeJogador.trim()}" (ID ${jogadorIdClean}) recusado: não consegui confirmar o nome oficial (aba Usuários fora do ar e sem nome guardado).`,
+        onde: "forumController.createCommentController",
+        comoResolver: "O jogador só precisa enviar de novo em alguns instantes — nada foi gravado.",
+        detalheTecnico: nomeOficial.erro,
+      }).catch(() => {});
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Não consegui confirmar seu nome agora. Nada foi gravado — envie o comentário de novo em alguns instantes.",
+        }),
+        { status: 503, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    const playerClean = nomeOficial.status === "ok" ? nomeOficial.nome : nomeJogador.trim();
 
     // Configuração de abas e colunas conforme tipo da mídia
     let targetSheet = "Musicas";
