@@ -21,6 +21,23 @@
 - Testes: `bash scripts/rodar-testes-isolados.sh <arquivo>`; `bunx tsc --noEmit -p .` (só o erro antigo de `adminAlbunsD1Controller.ts(175)`); `bun run build`; `node scripts/navegador/beta-casca.mjs` e `beta-charts.mjs` continuam passando (ajustar seletores se o desenho mudou, nunca apagar verificação de função).
 - Commits só em `claude/nice-euler-1yslj3`, trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` + `Claude-Session: https://claude.ai/code/session_01P994Cs2esopiEkgGk8KMKs`.
 
+## Cobertura: todas as telas do protótipo (pedido do usuário, 2026-11-30)
+
+"É esse protótipo que eu quero no Beta, exatamente igual, sem faltar nada do que a versão original tem." Toda tela do protótipo tem dono, e cada fase só fecha com o par lado a lado batendo:
+
+| Tela do protótipo | Onde entra |
+|---|---|
+| Topo, barra de baixo/trilho/lateral, mini player, Criar (+ subfolhas), Meu Império, Notificações | **Fase V** (T2, T3) — subfolhas do Criar e Notificações entram na T3 |
+| Início: Para você, Empire TV, Turnês, Premiações | **Fase V** (T4–T7) |
+| Charts: todas as abas, ⋯, Compartilhar, Ponto (atalho "Meu Ponto") | **Fase V** (T8, T9) |
+| Catálogo (Início, Buscar, Biblioteca), Fórum (lista e tópico), página de lançamento/álbum, artista, editar artista, Meus lançamentos, editar lançamento, Player cheio | **Fase 3**, já no visual do protótipo |
+| Social: Feed, Vídeos, Tá na Mídia, Imprensa, Perfis, perfil social, meu perfil social | **Fase 4**, já no visual do protótipo |
+| Sala da Empire TV (folha da TV, chat, enquetes) | **Fase 1d**, já no visual do protótipo |
+| Tutorial, Uso do app, folhas do Beta | **Fase V** T10 (conferência) — o que faltar vira tarefa ali |
+| Modo claro | **Fase 5** |
+
+Regra para as fases 3, 4 e 1d: o plano de cada uma começa pelo levantamento lado a lado daquelas telas (mesmo método e `comparar.mjs`) e usa os tokens/utilitários `--p-*`/`.p-*`.
+
 ## Review Focus
 
 1. **Versão anterior** mudando por regra CSS global ou componente compartilhado sem ramo Beta → `beta-casca.mjs` captura a versão anterior antes/depois (T1 cria essa verificação).
