@@ -68,6 +68,7 @@ import {
   getAlbumFaixasController,
   getMeusAlbunsController,
   getMusicasEmChartController,
+  getSoundtracksController,
   getAlbunsEmChartController,
   getFaixasSemAlbumController,
   getFaixasPendentesController,
@@ -659,6 +660,7 @@ export async function handleEmpireApiRoutes(
     "/api/gestao/faixa-letra",
     "/api/gestao/faixa-letra-sincronizada",
     "/api/gestao/musicas-em-chart",
+    "/api/gestao/soundtracks",
     "/api/gestao/albuns-em-chart",
     "/api/gestao/faixas-sem-album",
     "/api/gestao/faixas-pendentes",
@@ -2856,6 +2858,9 @@ export async function handleEmpireApiRoutes(
         break;
       case "/api/gestao/musicas-em-chart":
         response = await getMusicasEmChartController();
+        break;
+      case "/api/gestao/soundtracks":
+        response = await getSoundtracksController();
         break;
       case "/api/gestao/albuns-em-chart":
         response = await getAlbunsEmChartController();

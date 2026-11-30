@@ -11,6 +11,12 @@ import { somarPrestigio } from "../services/prestigioService";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { upsertMidiaD1 } from "../services/catalogoDbService";
+import {
+  erroFeatSoundtrack,
+  listarSoundtracks,
+  nomeCanonicoSoundtrack,
+  registrarSoundtrack,
+} from "../services/soundtracksService";
 import { mesclarTracklist, planejarReordenacao } from "./albumTracklist";
 import {
   getCatalogoDb,
@@ -395,6 +401,9 @@ export interface CreateSongPayload {
   // vez de estrear na semana 1, mesma lógica do álbum retroativo (ver
   // calcularSemanasRetroativas).
   dataLancamento?: string;
+  // Música de soundtrack (jogo/série/filme...): artistaPrincipal é o NOME
+  // DA SOUNDTRACK e o feat. é obrigatório (ver soundtracksService.ts).
+  soundtrack?: boolean;
 }
 
 export interface CreateVideoPayload {
@@ -469,6 +478,10 @@ export interface CreateAlbumPayload {
   // calcularSemanasRetroativas. Toda faixa entra pendente (nunca abre
   // tópico próprio na hora), mesmo que o payload mande abrirTopico=true.
   dataLancamento?: string;
+  // "Soundtrack Album": artistaAlbum é o NOME DA SOUNDTRACK, toda faixa
+  // nova precisa de feat. e o tipo gravado continua "Álbum" (decisão do
+  // usuário: nada muda nos dados da planilha além do nome do artista).
+  soundtrack?: boolean;
 }
 
 // Tracklist de um álbum (disco + ordem por faixa), guardada como JSON em
@@ -582,6 +595,16 @@ export interface UploadPayload {
 export async function createSongController(request: Request): Promise<Response> {
   try {
     const body = (await request.json()) as CreateSongPayload;
+
+    if (body.soundtrack) {
+      const erroSoundtrack = await prepararSoundtrackMusica(body);
+      if (erroSoundtrack) {
+        return new Response(JSON.stringify({ success: false, error: erroSoundtrack }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
 
     const {
       opcaoChart,
@@ -909,9 +932,11 @@ export async function createSongController(request: Request): Promise<Response> 
       "publicar_lancamento",
     ).catch(() => {});
 
+    if (body.soundtrack) await registrarSoundtrack(artistaPrincipal, jogadorId);
+
     registrarLogSistema({
       categoria: "Ação concluída",
-      oQueAconteceu: `Música "${fullTitle}" lançada por ${nomeJogador} (${artistaPrincipal}).`,
+      oQueAconteceu: `Música "${fullTitle}" lançada por ${nomeJogador} (${artistaPrincipal}${body.soundtrack ? ", soundtrack" : ""}).`,
       onde: "createSongController",
     }).catch(() => {});
 
@@ -3400,7 +3425,46 @@ export async function gravarLinhaAlbumEmAlbuns(p: {
   });
 }
 
-export async function publicarAlbum(body: CreateAlbumPayload) {
+/**
+ * Soundtrack (música avulsa): exige feat. e troca o nome digitado pela
+ * grafia que já existe na lista (se existir), refazendo o "Soundtrack -
+ * Título" do título completo. Devolve a mensagem de erro, ou null.
+ */
+async function prepararSoundtrackMusica(body: CreateSongPayload): Promise<string | null> {
+  const digitado = normalizeText(body.artistaPrincipal);
+  if (!digitado) return "Informe o nome da soundtrack.";
+  const temFeat = (body.participantes || []).some((p) => normalizeText(p));
+  if (!temFeat) return "Música de soundtrack precisa de pelo menos um artista em feat.";
+  const canonico = await nomeCanonicoSoundtrack(digitado);
+  const nomeMusica = dedupeArtistPrefix(
+    normalizeText(body.nomeMusica) || dedupeArtistPrefix(normalizeText(body.tituloMusica), digitado),
+    digitado,
+  );
+  body.artistaPrincipal = canonico;
+  body.nomeMusica = nomeMusica;
+  body.tituloMusica = `${canonico} - ${nomeMusica}`;
+  return null;
+}
+
+/**
+ * Soundtrack Album: exige feat. em toda faixa nova, usa a grafia já
+ * existente da soundtrack e grava o tipo como "Álbum". Lança com mensagem
+ * clara (createAlbumController devolve o erro pro jogador).
+ */
+async function prepararSoundtrackAlbum(body: CreateAlbumPayload): Promise<CreateAlbumPayload> {
+  const digitado = normalizeText(body.artistaAlbum);
+  if (!digitado) throw new ErroValidacaoAlbum("Informe o nome da soundtrack.");
+  const erroFeat = erroFeatSoundtrack(body.faixas || []);
+  if (erroFeat) throw new ErroValidacaoAlbum(erroFeat);
+  const artistaAlbum = await nomeCanonicoSoundtrack(digitado);
+  return { ...body, artistaAlbum, tipoAlbum: "Álbum" };
+}
+
+/** Erro de dado do jogador (400), não falha do sistema. */
+export class ErroValidacaoAlbum extends Error {}
+
+export async function publicarAlbum(bodyRecebido: CreateAlbumPayload) {
+  const body = bodyRecebido.soundtrack ? await prepararSoundtrackAlbum(bodyRecebido) : bodyRecebido;
   const {
     tituloAlbum,
     artistaAlbum,
@@ -3561,9 +3625,11 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
   // faixa que sumiu silenciosamente.
   const faixasIneditasFalharam = faixasIneditasEsperadas - faixasIneditasGravadas;
 
+  if (body.soundtrack) await registrarSoundtrack(artistaAlbum, jogadorId);
+
   registrarLogSistema({
     categoria: "Ação concluída",
-    oQueAconteceu: `Álbum "${albumFullTitle}" lançado por ${artistaAlbum} (${faixasFinal.length} faixa(s)${retroativo ? ", retroativo" : ""}).`,
+    oQueAconteceu: `Álbum "${albumFullTitle}" lançado por ${artistaAlbum} (${faixasFinal.length} faixa(s)${retroativo ? ", retroativo" : ""}${body.soundtrack ? ", soundtrack" : ""}).`,
     onde: "createAlbumController",
   }).catch(() => {});
 
@@ -3592,6 +3658,12 @@ export async function createAlbumController(request: Request): Promise<Response>
       headers: { "Content-Type": "application/json" },
     });
   } catch (error: any) {
+    if (error instanceof ErroValidacaoAlbum) {
+      return new Response(JSON.stringify({ success: false, error: error.message }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     console.error("[createAlbumController] Erro:", error);
     // Sem isso, um álbum que falha aqui não deixa rastro nenhum no LOGS
     // didático — só um console.error que ninguém vê depois do fato. Foi
@@ -4006,4 +4078,14 @@ export async function adminFixVernissageEdicaoChartsController(): Promise<Respon
     JSON.stringify({ success: true, data: { edicaoChartsRowIndex, codigoUnico } }),
     { status: 200, headers: { "Content-Type": "application/json" } },
   );
+}
+
+// GET /api/gestao/soundtracks — nomes de soundtracks já usadas (sugestões
+// no lançamento de música/álbum; ver soundtracksService.ts).
+export async function getSoundtracksController(): Promise<Response> {
+  const soundtracks = await listarSoundtracks();
+  return new Response(JSON.stringify({ success: true, data: { soundtracks } }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
 }

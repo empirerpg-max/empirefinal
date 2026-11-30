@@ -23,6 +23,7 @@ import {
   Rocket,
   Mic2,
   Clock,
+  Clapperboard,
 } from "lucide-react";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { driveImg, api, normalizeNome, formatarDataBR } from "@/lib/api";
@@ -145,6 +146,11 @@ export const TIPOS_ALBUM = ["EP", "Álbum", "Deluxe", "Edição Especial"];
 // Tipos que habilitam o campo "Disco" por faixa (álbum com mais de um
 // disco, numeração reiniciando em 1 a cada disco — estilo Spotify).
 export const TIPOS_ALBUM_MULTIDISCO = ["Deluxe", "Edição Especial"];
+// "Soundtrack Album" (jogo/série/filme...): só existe no lançamento de
+// álbum da Gestão (não no pre-save). O artista do álbum vira o NOME DA
+// SOUNDTRACK, toda faixa nova precisa de feat. e o tipo gravado na
+// planilha continua "Álbum" — ver soundtracksService.ts no backend.
+export const TIPO_SOUNDTRACK = "Soundtrack Album";
 
 // Recalcula "num" (posição) de cada faixa pra reiniciar em 1 a cada disco
 // — mantém a ordem relativa em que o jogador digitou/organizou a lista,
@@ -236,13 +242,42 @@ const CATEGORIAS_VIDEO = [
 // Editor de uma faixa de álbum — música existente (buscada nos charts) ou
 // inédita (formulário completo). Reutilizado tanto na criação de álbum
 // quanto na adição de novas faixas a um álbum já lançado (Substituir).
+// Campo "Nome da Soundtrack" — sugere as soundtracks que já existem
+// (datalist "soundtracks-existentes", montado no topo da Gestão) para todo
+// mundo escrever igual; um nome novo também é aceito.
+const CampoSoundtrack: React.FC<{
+  valor: string;
+  onChange: (v: string) => void;
+  explicacao: string;
+}> = ({ valor, onChange, explicacao }) => (
+  <div className="space-y-2">
+    <label className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-2">
+      <Clapperboard className="size-4 shrink-0 text-emerald-400" />
+      <span className="truncate">Nome da Soundtrack</span>
+    </label>
+    <input
+      type="text"
+      value={valor}
+      onChange={(e) => onChange(e.target.value)}
+      list="soundtracks-existentes"
+      placeholder="Ex: Arcane League of Legends"
+      className="w-full bg-black/25 border border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none"
+    />
+    <p className="text-[11px] text-neutral-400 leading-relaxed">
+      Escolha uma soundtrack que já existe ou digite uma nova. {explicacao}
+    </p>
+  </div>
+);
+
 export const FaixaEditor: React.FC<{
   faixa: TrackConfig;
   onChange: (patch: Partial<TrackConfig>) => void;
   /** Faixa sai como single agora: mostra o select de foco (obrigatório). */
   focoObrigatorio?: boolean;
+  /** Soundtrack: feat. obrigatório na faixa nova. */
+  featObrigatorio?: boolean;
   myChartSongs: MusicaEmChart[];
-}> = ({ faixa, onChange, myChartSongs, focoObrigatorio }) => {
+}> = ({ faixa, onChange, myChartSongs, focoObrigatorio, featObrigatorio }) => {
   const buscaResultados = (faixa.buscaQuery || "").trim()
     ? myChartSongs.filter((m) =>
         m.label.toLowerCase().includes((faixa.buscaQuery || "").trim().toLowerCase()),
@@ -325,7 +360,9 @@ export const FaixaEditor: React.FC<{
           </label>
           <div className="space-y-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-              Participantes (Feat, opcional)
+              {featObrigatorio
+                ? "Participantes (Feat, obrigatório)"
+                : "Participantes (Feat, opcional)"}
             </span>
             {(faixa.participantes || []).map((part, idx) => (
               <div key={idx} className="flex items-center gap-2">
@@ -662,6 +699,40 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
   const [albumObjetivo, setAlbumObjetivo] = useState<"a" | "b">("a");
   const [tituloAlbum, setTituloAlbum] = useState<string>("");
   const [tipoAlbum, setTipoAlbum] = useState<string>("Álbum");
+  // Soundtrack (música avulsa: musicaSoundtrack; álbum: tipoAlbum ===
+  // TIPO_SOUNDTRACK). O nome é o mesmo campo nos dois formulários.
+  const [musicaSoundtrack, setMusicaSoundtrack] = useState<boolean>(false);
+  const [soundtrackNome, setSoundtrackNome] = useState<string>("");
+  const [soundtracksExistentes, setSoundtracksExistentes] = useState<string[]>([]);
+  // Lista de soundtracks já usadas (sugestões do campo) — uma leitura só,
+  // quando a Gestão abre. Falhar aqui não impede nada: o campo continua
+  // aceitando um nome novo.
+  useEffect(() => {
+    let ativo = true;
+    fetch("/api/gestao/soundtracks")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (ativo && Array.isArray(d?.data?.soundtracks))
+          setSoundtracksExistentes(d.data.soundtracks);
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
+  const albumSoundtrack = tipoAlbum === TIPO_SOUNDTRACK;
+  // Quem assina a música avulsa: a soundtrack, quando marcada.
+  const artistaDaMusica = musicaSoundtrack ? soundtrackNome.trim() : artistaResponsavel;
+  // Depois de lançar, a soundtrack nova já aparece nas sugestões.
+  const lembrarSoundtrack = (nome: string) => {
+    const limpo = nome.trim();
+    if (!limpo) return;
+    setSoundtracksExistentes((prev) =>
+      prev.some((n) => n.toLowerCase() === limpo.toLowerCase())
+        ? prev
+        : [...prev, limpo].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    );
+  };
   const [encartesFiles, setEncartesFiles] = useState<File[]>([]);
   const [totalFaixasCount, setTotalFaixasCount] = useState<number>(3);
   const [faixasConfig, setFaixasConfig] = useState<TrackConfig[]>([]);
@@ -986,6 +1057,14 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
       setErrorMsg("Informe o Título da Música.");
       return;
     }
+    if (musicaSoundtrack && !soundtrackNome.trim()) {
+      setErrorMsg("Informe o nome da soundtrack.");
+      return;
+    }
+    if (musicaSoundtrack && !participantes.some((p) => p.trim())) {
+      setErrorMsg("Música de soundtrack precisa de pelo menos um artista em feat.");
+      return;
+    }
     const precisaReferencia = opcaoChart !== OPCOES_CHART[0].value;
     if (precisaReferencia && !musicaReferencia) {
       setErrorMsg("Selecione qual música existente essa opção se refere.");
@@ -1007,10 +1086,12 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
     setConfirmacao({
       titulo: "Confirmar Lançamento de Música",
       itens: [
-        { label: "Artista Responsável", valor: artistaResponsavel },
+        ...(musicaSoundtrack
+          ? [{ label: "Soundtrack", valor: soundtrackNome.trim() }]
+          : [{ label: "Artista Responsável", valor: artistaResponsavel }]),
         {
           label: "Título",
-          valor: `${artistaResponsavel} - ${stripArtistPrefix(nomeMusica, artistaResponsavel)}`,
+          valor: `${artistaDaMusica} - ${stripArtistPrefix(nomeMusica, artistaDaMusica)}`,
         },
         { label: "Tipo de Single", valor: tipoSingle },
         { label: "Tipo de Música", valor: tipoMusica },
@@ -1064,13 +1145,14 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
 
       setUploadProgress("Registrando lançamento de música...");
 
-      const nomeMusicaLimpo = stripArtistPrefix(nomeMusica, artistaResponsavel);
-      const fullTitle = `${artistaResponsavel} - ${nomeMusicaLimpo}`;
+      const nomeMusicaLimpo = stripArtistPrefix(nomeMusica, artistaDaMusica);
+      const fullTitle = `${artistaDaMusica} - ${nomeMusicaLimpo}`;
       const payload = {
         opcaoChart,
         tituloMusica: fullTitle,
         nomeMusica: nomeMusicaLimpo,
-        artistaPrincipal: artistaResponsavel,
+        artistaPrincipal: artistaDaMusica,
+        ...(musicaSoundtrack ? { soundtrack: true } : {}),
         participantes: participantes.filter((p) => p.trim().length > 0),
         tipoSingle,
         tipoMusica,
@@ -1125,6 +1207,7 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
       }
 
       setSuccessMsg("Lançamento de Música publicado com sucesso!");
+      if (musicaSoundtrack) lembrarSoundtrack(data.data?.artistaPrincipal || soundtrackNome);
       setNomeMusica("");
       setCapaFile(null);
       setCapaUrlAlbumInput("");
@@ -1206,7 +1289,12 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
           ? [{ label: "Participantes", valor: participantes.filter((p) => p.trim()).join(", ") }]
           : []),
         ...(lancarNoProgramaEmpireTv
-          ? [{ label: "Programa Empire TV", valor: formatarDataBR(dataProgramaEmpireTv) || dataProgramaEmpireTv }]
+          ? [
+              {
+                label: "Programa Empire TV",
+                valor: formatarDataBR(dataProgramaEmpireTv) || dataProgramaEmpireTv,
+              },
+            ]
           : []),
       ],
       aviso: lancarNoProgramaEmpireTv
@@ -1327,6 +1415,21 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
       setErrorMsg("Informe o Título do Álbum.");
       return;
     }
+    if (albumSoundtrack && !soundtrackNome.trim()) {
+      setErrorMsg("Informe o nome da soundtrack.");
+      return;
+    }
+    if (albumSoundtrack) {
+      const semFeat = faixasConfig.find(
+        (f) => f.inedita && !(f.participantes || []).some((p) => p.trim()),
+      );
+      if (semFeat) {
+        setErrorMsg(
+          `Soundtrack: a Faixa #${semFeat.num} precisa de pelo menos um artista em feat.`,
+        );
+        return;
+      }
+    }
     if (albumRetroativo && !dataLancamentoRetroativo) {
       setErrorMsg("Informe a data de lançamento do álbum retroativo.");
       return;
@@ -1407,8 +1510,11 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
 
       const payload = {
         tituloAlbum,
-        artistaAlbum: artistaResponsavel,
-        tipoAlbum,
+        // Soundtrack: o "artista" do álbum é a soundtrack e o tipo gravado
+        // continua "Álbum" (o backend garante as duas coisas de novo).
+        artistaAlbum: albumSoundtrack ? soundtrackNome.trim() : artistaResponsavel,
+        tipoAlbum: albumSoundtrack ? "Álbum" : tipoAlbum,
+        ...(albumSoundtrack ? { soundtrack: true } : {}),
         capaUrl,
         encartesUrls,
         nomeJogador: profile?.playerName || telegramUser?.name || "Jogador",
@@ -1486,6 +1592,7 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
           ? "Álbum retroativo publicado! As faixas entraram como pendentes — relance cada uma quando quiser."
           : "Álbum e faixas publicados com sucesso!") + avisoFaltaram,
       );
+      if (albumSoundtrack) lembrarSoundtrack(data.data?.artista || soundtrackNome);
       setTituloAlbum("");
       setCapaFile(null);
       setCapaUrlAlbumInput("");
@@ -1650,6 +1757,11 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
     <div className="space-y-6 text-white max-w-5xl mx-auto">
       {/* Sugestões de artistas já conhecidos pros campos de participante
           (Feat) — antes era texto livre sem nenhuma lista. */}
+      <datalist id="soundtracks-existentes">
+        {soundtracksExistentes.map((nome) => (
+          <option key={nome} value={nome} />
+        ))}
+      </datalist>
       <datalist id="participantes-conhecidos">
         {knownArtists.map((nome) => (
           <option key={nome} value={nome} />
@@ -1832,7 +1944,9 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
             </button>
             <div className="min-w-0 flex-1">
               <h2 className="text-lg sm:text-xl font-black italic uppercase tracking-tight text-white truncate">
-                {materialAntigo && activeTab !== "banners" && activeTab !== "empiretv" ? "Material Antigo — " : ""}
+                {materialAntigo && activeTab !== "banners" && activeTab !== "empiretv"
+                  ? "Material Antigo — "
+                  : ""}
                 {activeTab === "musica"
                   ? "Nova Música"
                   : activeTab === "video"
@@ -1979,6 +2093,43 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
                     onChange={(e) => setArtistaResponsavel(e.target.value)}
                     placeholder="Ex: Taylor Swift"
                     className="w-full bg-black/25 border border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none"
+                  />
+                )}
+              </div>
+
+              {/* SOUNDTRACK (música de jogo/série/filme...) */}
+              <div className="space-y-3">
+                <label className="flex items-start gap-3 cursor-pointer select-none px-1">
+                  <input
+                    type="checkbox"
+                    checked={musicaSoundtrack}
+                    onChange={(e) => {
+                      const marcado = e.target.checked;
+                      setMusicaSoundtrack(marcado);
+                      // O artista do jogador vira o feat. (se ainda não tem nenhum).
+                      if (
+                        marcado &&
+                        !participantes.some((p) => p.trim()) &&
+                        artistaResponsavel.trim()
+                      ) {
+                        setParticipantes([artistaResponsavel.trim()]);
+                      }
+                    }}
+                    className="mt-0.5 size-4 shrink-0 accent-emerald-500"
+                  />
+                  <span className="min-w-0 text-sm text-neutral-200">
+                    Esta música é de uma soundtrack
+                    <span className="block text-[11px] text-neutral-400">
+                      Jogo, série, filme... A música sai no nome da soundtrack e o seu artista entra
+                      como feat.
+                    </span>
+                  </span>
+                </label>
+                {musicaSoundtrack && (
+                  <CampoSoundtrack
+                    valor={soundtrackNome}
+                    onChange={setSoundtrackNome}
+                    explicacao="Precisa de pelo menos um artista em feat. (campo Participantes abaixo)."
                   />
                 )}
               </div>
@@ -2475,9 +2626,7 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
                   </label>
                   {lancarNoProgramaEmpireTv && (
                     <div className="space-y-1.5 pt-1">
-                      <label className="text-[11px] text-neutral-400">
-                        Data do programa
-                      </label>
+                      <label className="text-[11px] text-neutral-400">Data do programa</label>
                       <input
                         type="date"
                         value={dataProgramaEmpireTv}
@@ -2827,7 +2976,7 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
                   onSubmit={handleSubmitAlbum}
                   className="bg-white/[0.04] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 backdrop-blur-2xl shadow-2xl shadow-black/40"
                 >
-                  <div className="space-y-2">
+                  <div className={albumSoundtrack ? "hidden" : "space-y-2"}>
                     <label className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-2">
                       <User className="size-4 text-emerald-400" />
                       Artista do Álbum
@@ -2885,13 +3034,21 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
                       onChange={(e) => setTipoAlbum(e.target.value)}
                       className="w-full bg-black/25 border border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-emerald-500 focus:outline-none"
                     >
-                      {TIPOS_ALBUM.map((tipo) => (
+                      {[...TIPOS_ALBUM, TIPO_SOUNDTRACK].map((tipo) => (
                         <option key={tipo} value={tipo}>
                           {tipo}
                         </option>
                       ))}
                     </select>
                   </div>
+
+                  {albumSoundtrack && (
+                    <CampoSoundtrack
+                      valor={soundtrackNome}
+                      onChange={setSoundtrackNome}
+                      explicacao="O álbum sai no nome da soundtrack (ex.: o jogo, série ou filme), não de um artista. Toda faixa nova precisa de pelo menos um artista em feat."
+                    />
+                  )}
 
                   {/* QUANTIDADE DE FAIXAS — os spinners nativos do input number são
               minúsculos e difíceis de tocar no celular; um stepper com
@@ -2943,17 +3100,17 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
                     {TIPOS_ALBUM_MULTIDISCO.includes(tipoAlbum) && (
                       <p className="text-[11px] text-neutral-400 leading-relaxed -mt-1">
                         Álbum com mais de um disco (Deluxe/Edição Especial): marque o número do
-                        disco de cada faixa abaixo — a posição reinicia em 1 a cada disco, igual
-                        no Spotify.
+                        disco de cada faixa abaixo — a posição reinicia em 1 a cada disco, igual no
+                        Spotify.
                       </p>
                     )}
                     {faixasConfig.map((faixa, idx) => {
                       const discoAtual = faixa.disco && faixa.disco > 0 ? faixa.disco : 1;
                       const discoAnterior =
                         idx > 0
-                          ? (faixasConfig[idx - 1].disco && faixasConfig[idx - 1].disco! > 0
-                              ? faixasConfig[idx - 1].disco!
-                              : 1)
+                          ? faixasConfig[idx - 1].disco && faixasConfig[idx - 1].disco! > 0
+                            ? faixasConfig[idx - 1].disco!
+                            : 1
                           : null;
                       const mostraMultidisco = TIPOS_ALBUM_MULTIDISCO.includes(tipoAlbum);
                       const mostraCabecalhoDisco =
@@ -2989,6 +3146,7 @@ export const Gestao: React.FC<{ initialTab?: TabType; initialArtista?: string }>
                             faixa={faixa}
                             myChartSongs={myChartSongs}
                             focoObrigatorio={faixaExigeFoco(faixa, albumRetroativo)}
+                            featObrigatorio={albumSoundtrack && faixa.inedita}
                             onChange={(patch) => {
                               const updated = [...faixasConfig];
                               updated[idx] = { ...updated[idx], ...patch };
