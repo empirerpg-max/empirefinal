@@ -84,7 +84,7 @@ export function TopoBeta({
   const vendoComo = mostrarVendoComo(isImpersonating());
   const itens = itensTopoBeta({ mostrarCriar });
   const tem = (id: string) => itens.some((i) => i.id === id);
-  // Computador (sem logo no topo): busca vira o campo do protótipo, logo depois do selo.
+  // Computador (sem logo no topo): padding 24/20 e gap 10, como no protótipo.
   const computador = !mostrarLogo;
   // z-[60]: acima da fileira do Início (z-[59]), porque o painel do sino mora
   // dentro do topo e começa logo abaixo dele, por cima da fileira. Telas cheias
@@ -121,12 +121,11 @@ export function TopoBeta({
           </Link>
         )}
         <SeloBeta aparencia="prototipo" />
-        {computador && tem("busca") ? <BuscaRapida aparencia="prototipo-barra" /> : null}
         <div className="flex-1 min-w-0" />
         {/* Alvos de 40 px com o desenho de 36 do protótipo: entre os ícones o
             gap visual de 6 (10) vira 2 (6); a foto (32 px) encosta com -2. */}
         <div className={`-mr-1 flex shrink-0 items-center ${computador ? "gap-1.5" : "gap-0.5 @min-[380px]:gap-1.5"}`}>
-          {!computador && tem("busca") && <BuscaRapida aparencia="prototipo" />}
+          {tem("busca") && <BuscaRapida aparencia="prototipo" />}
           {tem("criar") && (
             <button
               type="button"

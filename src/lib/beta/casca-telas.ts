@@ -27,7 +27,7 @@ export function alturaTopoBeta(vendoComo: boolean): string {
   return `calc(${px}px + env(safe-area-inset-top))`;
 }
 
-export const LARGURA_TRILHO = 88;
+export const LARGURA_TRILHO = 92;
 export const LARGURA_LATERAL = 240;
 
 /** As 5 abas, com a ativa marcada para a rota atual. */
@@ -49,6 +49,7 @@ export const LATERAL_BIBLIOTECA = {
 export const LATERAL_MEU_IMPERIO = {
   titulo: "Meu Império",
   itens: [
+    { rotulo: "Ponto", to: "/ponto" },
     { rotulo: "Perfil e economia", to: "/perfil" },
     { rotulo: "Meus lançamentos", to: "/empire-play/gestao" },
   ],
@@ -168,6 +169,11 @@ export function mostrarLogoNoTopo(tamanho: TamanhoTela): boolean {
 }
 
 export const ALTURA_FILEIRA_INICIO = 48;
+
+/** Barra de baixo do celular (protótipo): 6 + 51 + 1 de borda, mais 16 embaixo (ou a área segura, se maior). */
+export const ALTURA_BARRA_BAIXO = "calc(58px + max(16px, env(safe-area-inset-bottom)))";
+/** Player fixo embaixo no computador (protótipo): 84 px na largura toda. */
+export const ALTURA_PLAYER_COMPUTADOR = 84;
 export const LARGURA_MAX_CONTEUDO = 1100;
 
 /** Margem esquerda do conteúdo (e do topo) por causa do trilho/barra lateral. */
@@ -192,6 +198,8 @@ export function espacosDoConteudo(e: {
   comFileira: boolean;
   comFaixa: boolean;
   alturaFaixa: number;
+  /** Mini player aberto (no computador ele ocupa 84 px embaixo). */
+  tocando?: boolean;
 }): EspacosConteudo {
   if (e.casca === "anterior") {
     return {
@@ -208,7 +216,7 @@ export function espacosDoConteudo(e: {
   if (e.tamanho === "tablet") return { paddingTop, paddingBottom: "2rem", marginLeft };
   return {
     paddingTop,
-    paddingBottom: "2rem",
+    paddingBottom: e.tocando ? `calc(${ALTURA_PLAYER_COMPUTADOR}px + 2rem)` : "2rem",
     marginLeft,
     // Conteúdo com no máximo ~1100 px, centrado, sem embrulhar o <Outlet/>.
     // 100% (largura do pai), não 100vw: vw inclui a barra de rolagem da janela.
@@ -225,6 +233,8 @@ export function variaveisDaCasca(e: {
   tamanho: TamanhoTela;
   vendoComo: boolean;
   comFileira: boolean;
+  /** Mini player aberto (no computador ocupa 84 px embaixo). */
+  tocando?: boolean;
 }): Record<"--casca-topo" | "--casca-topo-barra" | "--casca-esquerda" | "--casca-baixo", string> {
   const topo = alturaTopoBeta(e.vendoComo);
   return {
@@ -232,8 +242,14 @@ export function variaveisDaCasca(e: {
     // Só a barra do topo (sem a fileira do Início): painéis que nascem sob o topo (busca, sino).
     "--casca-topo-barra": topo,
     "--casca-esquerda": `${margemEsquerdaDaCasca(e.tamanho)}px`,
-    // Celular: acima da barra de baixo (flutuante, ~70 px); tablet/computador: sem barra embaixo.
-    "--casca-baixo": e.tamanho === "celular" ? "calc(4.5rem + env(safe-area-inset-bottom))" : "0px",
+    // Celular: acima da barra de baixo (74 px); tablet: sem barra embaixo;
+    // computador: acima do player fixo (84 px) quando há música aberta.
+    "--casca-baixo":
+      e.tamanho === "celular"
+        ? ALTURA_BARRA_BAIXO
+        : e.tamanho === "computador" && e.tocando
+          ? `${ALTURA_PLAYER_COMPUTADOR}px`
+          : "0px",
   };
 }
 

@@ -66,10 +66,10 @@ describe("NavegacaoBeta (regras puras)", () => {
   });
   test("computador tem Sua biblioteca e Meu Império", () => {
     expect(LATERAL_BIBLIOTECA.itens).toEqual([{ rotulo: "Minhas playlists", to: "/empire-play/playlists" }]);
-    expect(LATERAL_MEU_IMPERIO.itens.map((i) => i.to)).toEqual(["/perfil", "/empire-play/gestao"]);
+    expect(LATERAL_MEU_IMPERIO.itens.map((i) => i.to)).toEqual(["/ponto", "/perfil", "/empire-play/gestao"]);
   });
   test("larguras", () => {
-    expect(LARGURA_TRILHO).toBe(88);
+    expect(LARGURA_TRILHO).toBe(92);
     expect(LARGURA_LATERAL).toBe(240);
   });
 });
@@ -168,6 +168,7 @@ describe("Casca ligada no __root (regras puras)", () => {
     });
     const pc = espacosDoConteudo({ ...base, tamanho: "computador", vendoComo: false, comFileira: false });
     expect(pc.paddingBottom).toBe("2rem");
+    expect(espacosDoConteudo({ ...base, tamanho: "computador", vendoComo: false, comFileira: false, tocando: true }).paddingBottom).toBe("calc(84px + 2rem)");
     expect(pc.marginLeft).toBe(LARGURA_LATERAL);
     expect(pc.paddingInline).toBe(`max(0px, calc((100% - ${LARGURA_LATERAL}px - ${LARGURA_MAX_CONTEUDO}px) / 2))`);
     expect(LARGURA_MAX_CONTEUDO).toBe(1100);
@@ -180,7 +181,7 @@ describe("Casca ligada no __root (regras puras)", () => {
       "--casca-topo": `calc(${alturaTopoBeta(false)} + ${ALTURA_FILEIRA_INICIO}px)`,
       "--casca-topo-barra": alturaTopoBeta(false),
       "--casca-esquerda": "0px",
-      "--casca-baixo": "calc(4.5rem + env(safe-area-inset-bottom))",
+      "--casca-baixo": "calc(58px + max(16px, env(safe-area-inset-bottom)))",
     });
     expect(variaveisDaCasca({ tamanho: "tablet", vendoComo: true, comFileira: false })).toEqual({
       "--casca-topo": alturaTopoBeta(true),
@@ -189,6 +190,9 @@ describe("Casca ligada no __root (regras puras)", () => {
       "--casca-baixo": "0px",
     });
     expect(variaveisDaCasca({ tamanho: "computador", vendoComo: false, comFileira: false })["--casca-esquerda"]).toBe(`${LARGURA_LATERAL}px`);
+    expect(variaveisDaCasca({ tamanho: "computador", vendoComo: false, comFileira: false })["--casca-baixo"]).toBe("0px");
+    expect(variaveisDaCasca({ tamanho: "computador", vendoComo: false, comFileira: false, tocando: true })["--casca-baixo"]).toBe("84px");
+    expect(variaveisDaCasca({ tamanho: "tablet", vendoComo: false, comFileira: false, tocando: true })["--casca-baixo"]).toBe("0px");
   });
 
   test("logo e nome no topo só fora do computador", () => {

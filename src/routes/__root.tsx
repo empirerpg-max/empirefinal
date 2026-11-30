@@ -839,6 +839,7 @@ function RootInner() {
     comFileira: naFileiraInicio(pathname),
     comFaixa,
     alturaFaixa: ALTURA_FAIXA,
+    tocando: cascaBeta.tocando,
   });
   const alturaTopo = espacos.paddingTop;
   const [showIdModal, setShowIdModal] = useState(false);

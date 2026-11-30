@@ -22,10 +22,10 @@ const TERMO_MINIMO = 2;
 
 /**
  * `aparencia` muda só o botão que abre a busca (a busca é a mesma):
- * "padrao" = versão anterior; "prototipo" = lupa do protótipo (desenho de 36 px
- * dentro de alvo de 40); "prototipo-barra" = campo de busca do topo no computador.
+ * "padrao" = versão anterior; "prototipo" = lupa do protótipo (casca do Beta,
+ * desenho de 36 px dentro de alvo de 40).
  */
-export function BuscaRapida({ aparencia = "padrao" }: { aparencia?: "padrao" | "prototipo" | "prototipo-barra" }) {
+export function BuscaRapida({ aparencia = "padrao" }: { aparencia?: "padrao" | "prototipo" }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState("");
@@ -84,22 +84,7 @@ export function BuscaRapida({ aparencia = "padrao" }: { aparencia?: "padrao" | "
   const q = termo.trim();
   return (
     <>
-      {aparencia === "prototipo-barra" ? (
-        <button
-          type="button"
-          onClick={() => {
-            haptic.light();
-            setAberto(true);
-          }}
-          aria-label="Pesquisar"
-          className="flex h-10 min-w-0 max-w-[460px] flex-1 items-center px-0"
-        >
-          <span className="flex h-[38px] w-full min-w-0 items-center gap-2 rounded-full bg-[var(--p-surface)] px-3.5 text-[13.5px] text-[var(--p-muted)]">
-            <IconeBusca className="size-[17px] shrink-0" />
-            <span className="truncate">O que você quer ouvir, ler ou comentar?</span>
-          </span>
-        </button>
-      ) : aparencia === "prototipo" ? (
+      {aparencia === "prototipo" ? (
         <button
           type="button"
           onClick={() => {

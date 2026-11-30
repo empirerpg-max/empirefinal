@@ -41,8 +41,8 @@ const BETA = { ...ANTERIOR, versao: 'beta' };
 // `tv` = programas de /api/tv/programas, `banners` (Spotlight + pre-save),
 // `posts` recebe cada POST /api/beta/boas-vindas, `falharBoasVindas` responde 500.
 // Fase V: `charts` responde /api/charts com fixtures/charts-beta.json; `hora`
-// congela o relógio da página (Date) nesse instante.
-async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora } = {}) {
+// congela o relógio da página (Date) nesse instante; `naoLidas` = contador do sino.
+async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora, naoLidas = 0 } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
   if (hora) await ctx.clock.setFixedTime(hora);
   await ctx.addInitScript(({ adm, est, vc }) => {
@@ -69,6 +69,7 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false, ser
       srv.boasVindasVistas = true; return json({ ok: true });
     }
     if (tv && u.pathname === '/api/tv/programas') return json({ success: true, data: tv });
+    if (naoLidas && u.pathname === '/api/notificacoes') return json({ success: true, data: { items: [], unreadCount: naoLidas } });
     if (charts && u.pathname === '/api/charts') {
       const a = u.searchParams.get('action');
       if (a === 'getFilters') return json(FX_CHARTS.filtros);
@@ -149,7 +150,7 @@ for (const w of [320, 360, 700, 1024]) {
     const sc = document.getElementById('app-scroll'); const cs = getComputedStyle(sc);
     return { navR: nav.right, navW: nav.width, hL: h.left, hR: h.right, hB: h.bottom, filL: filBox && filBox.left, filT: filBox && filBox.top, filB: filBox && filBox.bottom, scL: r(sc).left, padT: parseFloat(cs.paddingTop) };
   }, { n: NAV, f: FILEIRA });
-  if (tam === 'tablet') rec(`${w}px trilho de 88 px; topo, fileira e conteúdo começam depois dele`, Math.round(geo.navW) === 88 && geo.hL >= geo.navR - 0.5 && geo.filL >= geo.navR - 0.5 && geo.scL >= geo.navR - 0.5, geo);
+  if (tam === 'tablet') rec(`${w}px trilho de 92 px; topo, fileira e conteúdo começam depois dele`, Math.round(geo.navW) === 92 && geo.hL >= geo.navR - 0.5 && geo.filL >= geo.navR - 0.5 && geo.scL >= geo.navR - 0.5, geo);
   if (tam === 'computador') rec(`${w}px barra lateral de 240 px; topo, fileira e conteúdo começam depois dela`, Math.round(geo.navW) === 240 && geo.hL >= geo.navR - 0.5 && geo.filL >= geo.navR - 0.5 && geo.scL >= geo.navR - 0.5, geo);
   rec(`${w}px fileira do Início logo abaixo do topo e conteúdo abaixo da fileira`, geo.filT !== null && Math.abs(geo.filT - geo.hB) <= 1 && geo.padT >= geo.filB - 0.5, geo);
   rec(`${w}px topo vai até a borda direita`, Math.abs(geo.hR - w) <= 0.5, geo);
@@ -214,7 +215,7 @@ for (const w of [320, 360, 700, 1024]) {
   rec(`${w}px /charts conteúdo logo abaixo do topo (58 px)`, padCharts === 58, padCharts);
   // Charts é uma tela `fixed` (topo de 4rem da casca anterior): no Beta segue o topo e o trilho/barra.
   const fixa = await p.evaluate((n) => { const e = [...document.querySelectorAll('#app-scroll .fixed')].find((x) => x.className.includes('top-[calc(4rem')); if (!e) return null; const r = e.getBoundingClientRect(); const nav = document.querySelector(n).getBoundingClientRect(); return { t: r.top, l: r.left, b: r.bottom, navR: nav.right, navT: nav.top }; }, NAV);
-  const esq = tam === 'tablet' ? 88 : tam === 'computador' ? 240 : 0;
+  const esq = tam === 'tablet' ? 92 : tam === 'computador' ? 240 : 0;
   rec(`${w}px /charts tela fixa abaixo do topo, ao lado da navegação e acima da barra de baixo`, fixa && fixa.t === 58 && fixa.l === esq && (tam !== 'celular' || fixa.b <= fixa.navT + 0.5), fixa);
   await foto(p, `casca-${w}-charts.png`);
 
@@ -239,6 +240,21 @@ for (const w of [320, 360, 700, 1024]) {
   rec('1600px conteúdo com ~1100 px centrado depois da barra de 240', g.l === 240 && Math.abs(g.pl - g.pr) <= 1 && util <= 1101 && util >= 1080, { ...g, util });
   rec('1600px sem rolagem horizontal', await semRolagemH(p));
   await foto(p, 'casca-1600-charts.png');
+  await p.context().close();
+}
+
+// Sino do protótipo: bolinha vermelha com o número de não lidas (função de hoje).
+{
+  const p = await novaPagina(360, BETA, { naoLidas: 3 });
+  await ir(p, '/');
+  const sino = await p.evaluate(() => {
+    const bt = document.querySelector('header button[aria-label="3 notificações não lidas"]');
+    const bola = bt && bt.querySelector('[data-nao-lidas]');
+    if (!bola) return null;
+    const a = bt.getBoundingClientRect(), r = bola.getBoundingClientRect();
+    return { txt: bola.textContent.trim(), bg: getComputedStyle(bola).backgroundColor, dentro: r.left >= a.left && r.right <= a.right + 0.5 && r.top >= a.top, h: Math.round(a.height) };
+  });
+  rec('360px sino mostra a bolinha vermelha com o número de não lidas (3)', sino && sino.txt === '3' && sino.bg === 'rgb(239, 68, 68)' && sino.dentro && sino.h >= 40, sino);
   await p.context().close();
 }
 

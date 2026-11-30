@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { isImpersonating } from "@/components/LoginScreen";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import { FolhaBoasVindas } from "@/components/Beta/FolhaBoasVindas";
 import { naFileiraInicio } from "@/lib/beta/casca";
 import {
@@ -21,6 +22,8 @@ const useLayoutEffectNoNavegador = typeof window !== "undefined" ? useLayoutEffe
 
 export type EstadoCascaBeta = {
   tamanho: TamanhoCasca;
+  /** Há música no mini player (no computador ele ocupa 84 px embaixo). */
+  tocando: boolean;
   criarAberto: boolean;
   abrirCriar: () => void;
   fecharCriar: () => void;
@@ -35,8 +38,10 @@ export type EstadoCascaBeta = {
 export function useCascaBeta(): EstadoCascaBeta {
   const tamanho = useTamanhoCasca();
   const [criarAberto, setCriarAberto] = useState(false);
+  const { currentTrack } = useEmpirePlayer();
   return {
     tamanho,
+    tocando: !!currentTrack,
     criarAberto,
     abrirCriar: () => setCriarAberto(true),
     fecharCriar: () => setCriarAberto(false),
@@ -69,13 +74,13 @@ function VariaveisDaCasca(props: Parameters<typeof variaveisDaCasca>[0]) {
  */
 export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: EstadoCascaBeta }) {
   const { pathname } = useLocation();
-  const { tamanho, criarAberto, abrirCriar, fecharCriar } = estado;
+  const { tamanho, tocando, criarAberto, abrirCriar, fecharCriar } = estado;
   const esquerda = margemEsquerdaDaCasca(tamanho);
 
   if (parte === "baixo") {
     return (
       <>
-        <NavegacaoBeta tamanho={tamanho} aoCriar={abrirCriar} />
+        <NavegacaoBeta tamanho={tamanho} tocando={tocando} aoCriar={abrirCriar} />
         <FolhaCriar aberto={criarAberto} aoFechar={fecharCriar} />
         <FolhaBoasVindas />
       </>
@@ -85,7 +90,7 @@ export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: 
   const vendoComo = mostrarVendoComo(isImpersonating());
   return (
     <>
-      <VariaveisDaCasca tamanho={tamanho} vendoComo={vendoComo} comFileira={naFileiraInicio(pathname)} />
+      <VariaveisDaCasca tamanho={tamanho} vendoComo={vendoComo} comFileira={naFileiraInicio(pathname)} tocando={tocando} />
       <TopoBeta aoCriar={abrirCriar} mostrarCriar={mostrarCriarNoTopo(tamanho)}
         mostrarLogo={mostrarLogoNoTopo(tamanho)}
         esquerda={esquerda}
