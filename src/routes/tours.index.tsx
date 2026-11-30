@@ -26,6 +26,8 @@ import { useTelegramUser } from "@/lib/telegram";
 import { CreateTourSheet } from "@/components/Tours/CreateTourSheet";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { useDragScroll } from "@/hooks/useDragScroll";
+import { useBeta } from "@/hooks/useBeta";
+import { TurnesBeta } from "@/components/Beta/Turnes/TurnesBeta";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 
 export const Route = createFileRoute("/tours/")({
@@ -160,6 +162,7 @@ function CollapsibleSection({
 function ToursIndex() {
   const { user } = useTelegramUser();
   const telegramId = user?.id || "";
+  const beta = useBeta().estado.versao === "beta";
 
   const [minhasTurnes, setMinhasTurnes] = useState<TourCard[] | null>(null);
   const [meusArtistas, setMeusArtistas] = useState<string[]>([]);
@@ -247,6 +250,24 @@ function ToursIndex() {
   const rankingRentaveis = [...todasTurnesConhecidas].sort(
     (a, b) => b.arrecadacaoTempoReal - a.arrecadacaoTempoReal,
   );
+
+  // Beta (fase V): mesmo carregamento de dados, desenho do protótipo.
+  if (beta) {
+    return (
+      <TurnesBeta
+        telegramId={telegramId}
+        meusArtistas={meusArtistas}
+        minhas={minhasTurnes}
+        publicas={publicas}
+        publicasErro={publicasError}
+        carregando={loading}
+        missoes={missoes}
+        feed={feed}
+        onRecarregarPublicas={loadPublicas}
+        onRecarregarMinhas={loadMinhas}
+      />
+    );
+  }
 
   return (
     <main className="flex-1 mx-auto w-full max-w-2xl px-4 pt-6 pb-20">
