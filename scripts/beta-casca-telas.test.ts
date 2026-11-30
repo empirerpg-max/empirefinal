@@ -184,11 +184,12 @@ describe("Casca ligada no __root (regras puras)", () => {
       paddingTop: alturaTopoBeta(false),
       paddingBottom: "6rem",
     });
+    // Fase V: a fileira do Início rola com a tela (fica dentro do conteúdo), então não soma no topo.
     expect(espacosDoConteudo({ ...base, tamanho: "celular", vendoComo: true, comFileira: true })).toEqual({
-      paddingTop: `calc(${alturaTopoBeta(true)} + ${ALTURA_FILEIRA_INICIO}px)`,
+      paddingTop: alturaTopoBeta(true),
       paddingBottom: "6rem",
     });
-    expect(ALTURA_FILEIRA_INICIO).toBe(48);
+    expect(ALTURA_FILEIRA_INICIO).toBe(73);
     expect(espacosDoConteudo({ ...base, tamanho: "tablet", vendoComo: false, comFileira: false })).toEqual({
       paddingTop: alturaTopoBeta(false),
       paddingBottom: "2rem",

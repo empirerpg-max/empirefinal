@@ -36,11 +36,17 @@ export function ScrollRow({
   selecionado,
   rotulo,
   className,
+  classeFileira,
+  aparencia = "padrao",
 }: {
   children: ReactNode;
   selecionado?: string;
   rotulo: string;
   className?: string;
+  /** Classes da fileira que rola (padding dentro da rolagem, gap). */
+  classeFileira?: string;
+  /** "prototipo": setas do protótipo da fase V (círculo --p-surface2 com sombra). */
+  aparencia?: "padrao" | "prototipo";
 }) {
   const drag = useDragScroll<HTMLDivElement>();
   const [no, setNo] = useState<HTMLDivElement | null>(null);
@@ -185,13 +191,16 @@ export function ScrollRow({
         role="group"
         aria-label={rotulo}
         onKeyDown={aoTeclar}
-        className="relative flex overflow-x-auto scrollbar-hide snap-x snap-proximity cursor-grab active:cursor-grabbing select-none [&>[data-scroll-item]]:snap-start"
+        className={cn(
+          "relative flex overflow-x-auto scrollbar-hide snap-x snap-proximity cursor-grab active:cursor-grabbing select-none [&>[data-scroll-item]]:snap-start",
+          classeFileira,
+        )}
         style={{ scrollPaddingInline: FAIXA_SETA }}
       >
         {children}
       </div>
-      {drag.canScrollLeft && <FaixaSeta lado="esquerda" onClick={() => rolarPagina(-1)} />}
-      {drag.canScrollRight && <FaixaSeta lado="direita" onClick={() => rolarPagina(1)} />}
+      {drag.canScrollLeft && <FaixaSeta lado="esquerda" aparencia={aparencia} onClick={() => rolarPagina(-1)} />}
+      {drag.canScrollRight && <FaixaSeta lado="direita" aparencia={aparencia} onClick={() => rolarPagina(1)} />}
     </div>
   );
 }
@@ -242,16 +251,30 @@ const FOCAVEL =
  * A faixa ignora o ponteiro (os itens embaixo continuam clicáveis/arrastáveis);
  * só o botão de 44×44 (círculo visível de 32 px) recebe o toque.
  */
-function FaixaSeta({ lado, onClick }: { lado: "esquerda" | "direita"; onClick: () => void }) {
+function FaixaSeta({
+  lado,
+  aparencia,
+  onClick,
+}: {
+  lado: "esquerda" | "direita";
+  aparencia: "padrao" | "prototipo";
+  onClick: () => void;
+}) {
   const esquerda = lado === "esquerda";
+  const prototipo = aparencia === "prototipo";
   const Icone = esquerda ? ChevronLeft : ChevronRight;
   return (
     <div
       className={cn(
         "pointer-events-none absolute inset-y-0 z-10 flex items-center",
-        esquerda
-          ? "left-0 justify-start bg-[linear-gradient(90deg,var(--background)_55%,transparent)]"
-          : "right-0 justify-end bg-[linear-gradient(270deg,var(--background)_55%,transparent)]",
+        esquerda ? "left-0 justify-start" : "right-0 justify-end",
+        prototipo
+          ? esquerda
+            ? "bg-[linear-gradient(90deg,var(--p-bg)_55%,transparent)]"
+            : "bg-[linear-gradient(270deg,var(--p-bg)_55%,transparent)]"
+          : esquerda
+            ? "bg-[linear-gradient(90deg,var(--background)_55%,transparent)]"
+            : "bg-[linear-gradient(270deg,var(--background)_55%,transparent)]",
       )}
       style={{ width: FAIXA_SETA }}
     >
@@ -265,7 +288,13 @@ function FaixaSeta({ lado, onClick }: { lado: "esquerda" | "direita"; onClick: (
         // conferir na tela de peças (Task 6, /beta-pecas).
         className="pointer-events-auto grid size-11 shrink-0 place-items-center"
       >
-        <span className="grid size-8 place-items-center rounded-full border border-white/10 bg-black/60 text-white/80 shadow-[0_2px_8px_rgba(0,0,0,0.3)] backdrop-blur-md transition-colors hover:bg-black/80 hover:text-white">
+        <span
+          className={
+            prototipo
+              ? "grid size-8 place-items-center rounded-full bg-[var(--p-surface2)] text-[var(--p-fg)] shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
+              : "grid size-8 place-items-center rounded-full border border-white/10 bg-black/60 text-white/80 shadow-[0_2px_8px_rgba(0,0,0,0.3)] backdrop-blur-md transition-colors hover:bg-black/80 hover:text-white"
+          }
+        >
           <Icone className="size-4 shrink-0" />
         </span>
       </button>

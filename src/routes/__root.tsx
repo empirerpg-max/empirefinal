@@ -378,6 +378,7 @@ import { naFileiraInicio } from "@/lib/beta/casca";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { TEXTO_404, cascaDaVersao, espacosDoConteudo, mostrarVendoComo } from "@/lib/beta/casca-telas";
 import { CascaBeta, useCascaBeta } from "@/components/CascaBeta/CascaBeta";
+import { FileiraInicio } from "@/components/CascaBeta/FileiraInicio";
 import { SeloBeta } from "@/components/Beta/SeloBeta";
 import { FaixaVersaoAnterior, ALTURA_FAIXA } from "@/components/Beta/FaixaVersaoAnterior";
 import logoFull from "@/assets/logo-full.png";
@@ -1107,6 +1108,8 @@ function RootInner() {
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
         style={espacos}
       >
+        {/* Beta: a fileira do Início rola junto com a tela (protótipo). */}
+        {casca === "beta" && <FileiraInicio />}
         <Outlet />
       </div>
 

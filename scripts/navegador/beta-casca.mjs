@@ -145,16 +145,30 @@ for (const w of [320, 360, 700, 1024]) {
   }
 
   // Offsets: topo, fileira e conteúdo ao lado do trilho/barra lateral.
+  // Fase V: a fileira rola com a tela (fica no começo do #app-scroll, chips a
+  // 18 px do topo, como no protótipo); o conteúdo começa abaixo dela.
   const geo = await p.evaluate(({ n, f }) => {
     const r = (e) => e && e.getBoundingClientRect();
     const nav = r(document.querySelector(n)); const h = r(document.querySelector('header'));
-    const fil = document.querySelector(f); const filBox = r(fil && fil.closest('.fixed'));
+    const fil = document.querySelector(f); const filBox = r(fil);
+    const chip = r(fil && fil.querySelector('a'));
     const sc = document.getElementById('app-scroll'); const cs = getComputedStyle(sc);
-    return { navR: nav.right, navW: nav.width, hL: h.left, hR: h.right, hB: h.bottom, filL: filBox && filBox.left, filT: filBox && filBox.top, filB: filBox && filBox.bottom, scL: r(sc).left, padT: parseFloat(cs.paddingTop) };
+    const blocoFil = fil && fil.parentElement && fil.parentElement.parentElement;
+    const depois = blocoFil && blocoFil.nextElementSibling;
+    return { navR: nav.right, navW: nav.width, hL: h.left, hR: h.right, hB: h.bottom, filL: filBox && filBox.left, filT: filBox && filBox.top, filB: filBox && filBox.bottom, chipT: chip && chip.top, chipH: chip && chip.height, blocoB: blocoFil && r(blocoFil).bottom, depoisT: depois && r(depois).top, dentro: !!(fil && sc.contains(fil)), fixa: !!(fil && fil.closest('.fixed')), scL: r(sc).left, padT: parseFloat(cs.paddingTop) };
   }, { n: NAV, f: FILEIRA });
   if (tam === 'tablet') rec(`${w}px trilho de 92 px; topo, fileira e conteúdo começam depois dele`, Math.round(geo.navW) === 92 && geo.hL >= geo.navR - 0.5 && geo.filL >= geo.navR - 0.5 && geo.scL >= geo.navR - 0.5, geo);
   if (tam === 'computador') rec(`${w}px barra lateral de 240 px; topo, fileira e conteúdo começam depois dela`, Math.round(geo.navW) === 240 && geo.hL >= geo.navR - 0.5 && geo.filL >= geo.navR - 0.5 && geo.scL >= geo.navR - 0.5, geo);
-  rec(`${w}px fileira do Início logo abaixo do topo e conteúdo abaixo da fileira`, geo.filT !== null && Math.abs(geo.filT - geo.hB) <= 1 && geo.padT >= geo.filB - 0.5, geo);
+  rec(`${w}px fileira do Início dentro da rolagem (não fixa), chip de 37 px a 18 px do topo, bloco de 73 px e conteúdo abaixo dela`, geo.dentro && !geo.fixa && Math.abs(geo.chipT - geo.hB - 18) <= 1 && Math.round(geo.chipH) === 37 && Math.abs(geo.blocoB - geo.hB - 73) <= 1 && geo.depoisT >= geo.blocoB - 0.5 && Math.abs(geo.padT - geo.hB) <= 1, geo);
+  const rolou = await p.evaluate((f) => {
+    const sc = document.getElementById('app-scroll'); const fil = document.querySelector(f);
+    const antes = fil.getBoundingClientRect().top; sc.scrollTop = 60; const dy = sc.scrollTop;
+    const depois = fil.getBoundingClientRect().top; sc.scrollTop = 0;
+    return { antes, depois, dy };
+  }, FILEIRA);
+  rec(`${w}px fileira do Início sobe junto ao rolar a tela`, rolou.dy > 0 && Math.abs(rolou.antes - rolou.depois - rolou.dy) <= 0.5, rolou);
+  const alvoChip = await p.evaluate((f) => { const a = document.querySelector(f + ' a'); const r = a.getBoundingClientRect(); const ok = [r.top - 1, r.bottom + 1].map((y) => a.contains(document.elementFromPoint(r.left + r.width / 2, y))); return ok; }, FILEIRA);
+  rec(`${w}px chip da fileira: alvo de toque de 40 px (1,5 px além do desenho de 37)`, alvoChip.every(Boolean), alvoChip);
   rec(`${w}px topo vai até a borda direita`, Math.abs(geo.hR - w) <= 0.5, geo);
 
   // Criar: 6 principais, Mais opções, voltar fecha só a folha, reabre fechado, item navega.
@@ -232,13 +246,17 @@ for (const w of [320, 360, 700, 1024]) {
   const atualTv = await p.locator(`${NAV} [aria-current="page"]`).allInnerTexts();
   rec(`${w}px /tv marca Início na navegação`, atualTv.length === 1 && atualTv[0].trim() === 'Início', atualTv);
   const cobre = await p.evaluate((f) => {
-    const fb = document.querySelector(f).closest('.fixed').getBoundingClientRect();
+    const bloco = document.querySelector(f).parentElement.parentElement;
+    const fb = bloco.getBoundingClientRect();
     const sc = document.getElementById('app-scroll');
-    const primeiro = [...sc.querySelectorAll('*')].find((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0 && (e.textContent || '').trim(); });
+    // Primeiro texto do conteúdo (fora da própria fileira).
+    const primeiro = [...sc.querySelectorAll('*')].find((e) => { if (bloco.contains(e)) return false; const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0 && (e.textContent || '').trim(); });
     const pr = primeiro && primeiro.getBoundingClientRect();
     return { filB: fb.bottom, padT: parseFloat(getComputedStyle(sc).paddingTop), primeiroT: pr && pr.top, primeiroL: pr && pr.left, navR: document.querySelector('nav[aria-label="Navegação principal"]').getBoundingClientRect().right };
   }, FILEIRA);
-  rec(`${w}px /tv conteúdo (sala fixa) começa abaixo da fileira e ao lado da navegação`, cobre.padT >= cobre.filB - 0.5 && (cobre.primeiroT == null || cobre.primeiroT >= cobre.filB - 0.5) && (tam === 'celular' || cobre.primeiroL >= cobre.navR - 0.5), cobre);
+  const sala = await p.evaluate(() => { const e = [...document.querySelectorAll('#app-scroll .fixed')].find((x) => x.getBoundingClientRect().height > 0); return e && e.getBoundingClientRect().top; });
+  cobre.salaT = sala;
+  rec(`${w}px /tv conteúdo (sala fixa) começa logo abaixo da fileira e ao lado da navegação`, sala != null && Math.abs(sala - cobre.filB) <= 1 && (cobre.primeiroT == null || cobre.primeiroT >= cobre.filB - 0.5) && (tam === 'celular' || cobre.primeiroL >= cobre.navR - 0.5), cobre);
   await foto(p, `casca-${w}-tv.png`);
   await ir(p, '/charts');
   rec(`${w}px /charts sem a fileira do Início`, (await p.locator(FILEIRA).count()) === 0);
@@ -436,10 +454,11 @@ for (const w of [360, 1024]) {
   const p = await novaPagina(w, BETA, { vendoComo: true }); await ir(p, '/tv');
   const g = await p.evaluate((f) => {
     const h = document.querySelector('header').getBoundingClientRect();
-    const fb = document.querySelector(f).closest('.fixed').getBoundingClientRect();
-    return { hH: h.height, hB: h.bottom, filT: fb.top, filB: fb.bottom, padT: parseFloat(getComputedStyle(document.getElementById('app-scroll')).paddingTop), faixa: /Vendo como @/.test(document.querySelector('header').innerText) };
+    const fb = document.querySelector(f).parentElement.parentElement.getBoundingClientRect();
+    const sala = [...document.querySelectorAll('#app-scroll .fixed')].find((x) => x.getBoundingClientRect().height > 0);
+    return { hH: h.height, hB: h.bottom, filT: fb.top, filB: fb.bottom, salaT: sala && sala.getBoundingClientRect().top, padT: parseFloat(getComputedStyle(document.getElementById('app-scroll')).paddingTop), faixa: /Vendo como @/.test(document.querySelector('header').innerText) };
   }, FILEIRA);
-  rec(`${w}px Vendo como: topo 58+32 (com a borda), fileira logo abaixo, conteúdo abaixo da fileira`, g.faixa && Math.round(g.hH) === 90 && Math.abs(g.filT - g.hB) <= 1 && g.padT >= g.filB - 0.5 && g.padT === 90 + 48, g);
+  rec(`${w}px Vendo como: topo 58+32 (com a borda), fileira logo abaixo (na rolagem), sala da TV abaixo da fileira`, g.faixa && Math.round(g.hH) === 90 && Math.abs(g.filT - g.hB) <= 1 && g.padT === 90 && g.salaT != null && Math.abs(g.salaT - g.filB) <= 1, g);
   const cs = await caixasDoTopo(p);
   rec(`${w}px Vendo como: botões do topo não se cruzam`, cruzam(cs).length === 0, cruzam(cs));
   await foto(p, `casca-${w}-vendo-como-tv.png`);

@@ -341,7 +341,7 @@ html[data-versao="beta"] {
     font-weight: 700;
     color: var(--p-accent);
   }
-  /* Chip/aba; ativo com aria-pressed="true" */
+  /* Chip/aba; ativo com aria-pressed="true" (botão) ou aria-current="page" (link) */
   html[data-versao="beta"] .p-chip {
     display: inline-flex;
     align-items: center;
@@ -355,7 +355,8 @@ html[data-versao="beta"] {
     font-weight: 700;
     white-space: nowrap;
   }
-  html[data-versao="beta"] .p-chip[aria-pressed="true"] {
+  html[data-versao="beta"] .p-chip[aria-pressed="true"],
+  html[data-versao="beta"] .p-chip[aria-current="page"] {
     background: var(--p-pill);
     color: var(--p-pill-fg);
   }

@@ -6,15 +6,12 @@ import { useFaixaAberta } from "@/components/EmpirePlay/PlayerContext";
 import { FolhaBoasVindas } from "@/components/Beta/FolhaBoasVindas";
 import { naFileiraInicio } from "@/lib/beta/casca";
 import {
-  ALTURA_FILEIRA_INICIO,
-  alturaTopoBeta,
   margemEsquerdaDaCasca,
   mostrarCriarNoTopo,
   mostrarLogoNoTopo,
   mostrarVendoComo,
   variaveisDaCasca,
 } from "@/lib/beta/casca-telas";
-import { FileiraInicio } from "./FileiraInicio";
 import { FolhaCriar } from "./FolhaCriar";
 import { NavegacaoBeta, useTamanhoCasca, type TamanhoCasca } from "./NavegacaoBeta";
 import { TopoBeta } from "./TopoBeta";
@@ -70,9 +67,9 @@ function VariaveisDaCasca(props: Parameters<typeof variaveisDaCasca>[0]) {
 }
 
 /**
- * Casca nova do Beta. `parte="topo"`: TopoBeta e a fileira do Início (fixa,
- * logo abaixo do topo, só nas rotas dela). `parte="baixo"`: NavegacaoBeta, a
- * folha Criar e as boas-vindas ao Beta.
+ * Casca nova do Beta. `parte="topo"`: TopoBeta (a fileira do Início rola com a
+ * tela: fica no começo do #app-scroll, ver FileiraInicio). `parte="baixo"`:
+ * NavegacaoBeta, a folha Criar e as boas-vindas ao Beta.
  */
 /** Guarda o caminho de cada entrada do histórico (rótulo "‹ …" das páginas empilhadas). */
 function RegistroDeRotas() {
@@ -108,21 +105,6 @@ export function CascaBeta({ parte, estado }: { parte: "topo" | "baixo"; estado: 
         mostrarLogo={mostrarLogoNoTopo(tamanho)}
         esquerda={esquerda}
       />
-      {naFileiraInicio(pathname) && (
-        <div
-          className="fixed right-0 z-[59] flex min-w-0 items-center border-b border-white/[0.06] bg-background/85"
-          style={{
-            top: alturaTopoBeta(vendoComo),
-            left: esquerda,
-            height: ALTURA_FILEIRA_INICIO,
-            backdropFilter: "blur(28px) saturate(180%)",
-          }}
-        >
-          <div className="w-full min-w-0">
-            <FileiraInicio />
-          </div>
-        </div>
-      )}
     </>
   );
 }

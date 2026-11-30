@@ -225,7 +225,12 @@ export function mostrarLogoNoTopo(tamanho: TamanhoTela): boolean {
   return tamanho !== "computador";
 }
 
-export const ALTURA_FILEIRA_INICIO = 48;
+/**
+ * Altura da fileira do Início no começo do #app-scroll (protótipo: 18 em cima,
+ * chip de 37, 18 embaixo). Ela rola com a tela; só a sala da TV (tela `fixed`)
+ * ainda conta com ela em --casca-topo para começar logo abaixo da fileira.
+ */
+export const ALTURA_FILEIRA_INICIO = 73;
 
 /** Barra de baixo do celular (protótipo): 6 + 51 + 1 de borda, mais 16 embaixo (ou a área segura, se maior). */
 export const ALTURA_BARRA_BAIXO = "calc(58px + max(16px, env(safe-area-inset-bottom)))";
@@ -277,8 +282,8 @@ export function espacosDoConteudo(e: {
       paddingBottom: "6rem",
     };
   }
-  const topo = alturaTopoBeta(e.vendoComo);
-  const paddingTop = e.comFileira ? `calc(${topo} + ${ALTURA_FILEIRA_INICIO}px)` : topo;
+  // A fileira do Início fica dentro do #app-scroll (rola com a tela): só o topo.
+  const paddingTop = alturaTopoBeta(e.vendoComo);
   // Com faixa aberta o conteúdo termina acima do mini player (nada fica embaixo dele).
   const baixo = alturaBaixoDaCasca(e.tamanho, e.tocando);
   if (e.tamanho === "celular") return { paddingTop, paddingBottom: e.tocando ? `calc(${baixo} + 1rem)` : "6rem" };
@@ -309,6 +314,8 @@ export function variaveisDaCasca(e: {
 }): Record<"--casca-topo" | "--casca-topo-barra" | "--casca-esquerda" | "--casca-baixo", string> {
   const topo = alturaTopoBeta(e.vendoComo);
   return {
+    // Com a fileira do Início (que fica no começo da rolagem), as telas fixas
+    // dessas rotas (sala da TV) começam logo abaixo dela.
     "--casca-topo": e.comFileira ? `calc(${topo} + ${ALTURA_FILEIRA_INICIO}px)` : topo,
     // Só a barra do topo (sem a fileira do Início): painéis que nascem sob o topo (busca, sino).
     "--casca-topo-barra": topo,
