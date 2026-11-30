@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { BookOpen, MessageSquareText, Music, Newspaper } from "lucide-react";
 import { haptic } from "@/lib/telegram";
 import type { ChartData, NivelJogador } from "@/lib/api";
-import type { HomeConfig } from "@/lib/homeFlags";
+import { DEFAULT_HOME_CONFIG, type HomeConfig } from "@/lib/homeFlags";
 import type { ProgramaTv } from "@/lib/beta/inicio";
 import { SmartImg } from "@/components/SmartImg";
 import { LoadErrorState } from "@/components/LoadErrorState";
@@ -68,16 +68,25 @@ const PLATAFORMAS: Record<string, { rotulo: string; cor: string; aba: "spotify" 
   digital_sales: { rotulo: "Digital Sales", cor: "#3b82f6", aba: "sales" },
 };
 
-/** Seções que o painel Empire Admin liga/desliga e ordena; as de charts vêm antes de Próximos eventos. */
+/** Seções que o painel Empire Admin liga/desliga e ordena; no protótipo as de charts vêm antes de Próximos eventos. */
 const SECOES_DE_CHARTS = new Set(["billboard", "topPlataformas"]);
+
+/**
+ * O admin mudou a ordem das seções? Com a ordem padrão vale a do protótipo
+ * (charts antes de Próximos eventos, Social e Imprensa no fim); com uma ordem
+ * escolhida no painel, as quatro seções saem juntas exatamente nessa ordem.
+ */
+export function ordemPersonalizada(order: string[]): boolean {
+  return order.join(",") !== DEFAULT_HOME_CONFIG.order.join(",");
+}
 
 /**
  * Início › Para você no visual do protótipo (fase V). Mesmos dados e destinos
  * da Início de hoje (index.tsx busca tudo e passa aqui); só o desenho e a
  * ordem mudam: Olá (com o nível) · banners · Ao vivo · cronômetro ·
  * Lançamentos · Global 100 · Top por plataforma · Próximos eventos ·
- * atividade · No Social agora · Da Imprensa. As seções do painel continuam
- * respeitando liga/desliga e a ordem relativa entre elas.
+ * atividade · No Social agora · Da Imprensa. As seções do painel respeitam
+ * liga/desliga e, se o admin mudou a ordem, saem todas na ordem dele.
  */
 export function ParaVoceBeta({
   nomeUsuario,
@@ -110,9 +119,11 @@ export function ParaVoceBeta({
     meusArtistas: () => <SecaoSocial postagens={postagens} aoTentarDeNovo={aoTentarDeNovo} />,
     acervoRecente: () => <SecaoImprensa acervo={acervo} aoTentarDeNovo={aoTentarDeNovo} />,
   };
+  const personalizada = ordemPersonalizada(config.order);
+  // Ordem do admin: todas juntas depois de Lançamentos. Padrão: a do protótipo.
   const daOrdem = (charts: boolean) =>
     config.order
-      .filter((k) => SECOES_DE_CHARTS.has(k) === charts && ligada(k) && secoes[k])
+      .filter((k) => (personalizada ? charts : SECOES_DE_CHARTS.has(k) === charts) && ligada(k) && secoes[k])
       .map((k) => <div key={k}>{secoes[k]()}</div>);
 
   return (
@@ -219,7 +230,8 @@ function TituloSecao({
           to={link.to as any}
           search={link.search as any}
           onClick={() => haptic.selection()}
-          className="p-link -mx-2 -my-3 shrink-0 rounded-[10px] px-2 py-3"
+          // Protótipo: o texto do link termina 8 px depois da margem de 16 (como medido no par).
+          className="p-link -my-3 -mr-3 shrink-0 rounded-[10px] py-3 pr-1 pl-2"
         >
           {link.rotulo}
         </Link>
@@ -420,3 +432,4 @@ function SecaoImprensa({ acervo, aoTentarDeNovo }: { acervo: LoadState<AcervoIte
     </section>
   );
 }
+

@@ -42,7 +42,7 @@ const BETA = { ...ANTERIOR, versao: 'beta' };
 // `posts` recebe cada POST /api/beta/boas-vindas, `falharBoasVindas` responde 500.
 // Fase V: `charts` responde /api/charts com fixtures/charts-beta.json; `hora`
 // congela o relógio da página (Date) nesse instante; `naoLidas` = contador do sino.
-async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora, naoLidas = 0, notificacoes = [], marcadas } = {}) {
+async function novaPagina(width, estado, { admin = false, vendoComo = false, servidor, atrasoEstado = 0, tv, banners = false, posts, falharBoasVindas = false, charts = false, hora, naoLidas = 0, notificacoes = [], marcadas, flags } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
   if (hora) await ctx.clock.setFixedTime(hora);
   await ctx.addInitScript(({ adm, est, vc }) => {
@@ -68,6 +68,7 @@ async function novaPagina(width, estado, { admin = false, vendoComo = false, ser
       if (falharBoasVindas) return json({ ok: false, erro: 'falha simulada' }, 500);
       srv.boasVindasVistas = true; return json({ ok: true });
     }
+    if (flags && u.pathname === '/api/flags') return json(flags);
     if (tv && u.pathname === '/api/tv/programas') return json({ success: true, data: tv });
     if (u.pathname === '/api/notificacoes/marcar-lidas' && req.method() === 'POST') { if (marcadas) marcadas.push(Date.now()); naoLidas = 0; return json({ success: true }); }
     if ((naoLidas || notificacoes.length) && u.pathname === '/api/notificacoes') return json({ success: true, data: { items: notificacoes, unreadCount: naoLidas } });
@@ -500,7 +501,7 @@ const TV_NO_AR = [{ id: 'p1', titulo: 'Programa Teste no Ar', data: hojeBr, hora
 const TV_FORA_DO_AR = [{ id: 'p2', titulo: 'Programa Teste Depois', data: hojeBr, horario: '23:59', ao_vivo: false, finalizado: false }];
 // Fase V: cronômetro em cartão (relógio em SVG, sem emoji): "Semana dd/mm – dd/mm" + "fecha em …".
 const RE_CRONO = /^Semana \d{2}\/\d{2} – \d{2}\/\d{2} \| fecha em (\d+d \d{2}h \d{2}min|\d{2}:\d{2}:\d{2})$/;
-const cronometro = (p) => p.evaluate(() => { const e = document.querySelector('#app-scroll [data-cronometro-semana]'); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { texto: `${e.querySelector('span').textContent.trim()} | ${e.querySelector('b').textContent.replace(/\s+/g, ' ').trim()}`, relogio: !!e.querySelector('svg'), emoji: /⏱/.test(e.textContent), bg: cs.backgroundColor, raio: cs.borderTopLeftRadius, h: Math.round(r.height), t: r.top, l: r.left, r: r.right, vis: r.width > 0 && r.height > 0 }; });
+const cronometro = (p) => p.evaluate(() => { const e = document.querySelector('#app-scroll [data-cronometro-semana]'); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { texto: `${e.querySelector('span').textContent.trim()} | ${e.querySelector('b').textContent.replace(/\s+/g, ' ').trim()}`, relogio: !!e.querySelector('svg'), emoji: /⏱/.test(e.textContent), bg: cs.backgroundColor, raio: cs.borderTopLeftRadius, h: Math.round(r.height), inteiro: [...e.querySelectorAll('span, b')].every((x) => x.scrollWidth <= x.clientWidth + 0.5 && x.getBoundingClientRect().right <= r.right + 0.5), t: r.top, l: r.left, r: r.right, vis: r.width > 0 && r.height > 0 }; });
 // Topos (px) das peças da Início, na ordem em que devem aparecer.
 const posInicio = (p) => p.evaluate(() => {
   const sc = document.getElementById('app-scroll');
@@ -544,7 +545,7 @@ for (const w of [360, 1024]) {
     const visual = (await faixa.count()) ? await faixa.first().evaluate((a) => { const cs = getComputedStyle(a); const ent = [...a.querySelectorAll('span')].find((e) => e.textContent.trim() === 'Entrar'); const ce = getComputedStyle(ent); return { bg: cs.backgroundColor, raio: cs.borderTopLeftRadius, h: Math.round(a.getBoundingClientRect().height), entrarBg: ce.backgroundColor, entrarH: Math.round(ent.getBoundingClientRect().height) }; }) : null;
     rec(`1c ${w}px faixa Ao vivo no cartão neutro (#0f172a, raio 12, 48 px) com "Entrar" roxo de 32 px`, visual && visual.bg === 'rgb(15, 23, 42)' && visual.raio === '12px' && visual.h === 48 && visual.entrarBg === 'rgb(149, 122, 248)' && visual.entrarH === 32, visual);
     const c = await cronometro(p);
-    rec(`1c ${w}px cronômetro na Início em cartão com relógio (sem emoji): "Semana dd/mm – dd/mm" + "fecha em …"`, c && c.vis && RE_CRONO.test(c.texto) && c.relogio && !c.emoji && c.bg === 'rgb(15, 23, 42)' && c.raio === '12px' && c.h === 34, c);
+    rec(`1c ${w}px cronômetro na Início em cartão com relógio (sem emoji): "Semana dd/mm – dd/mm" + "fecha em …", sem "…" (34 px numa linha ou 2 linhas)`, c && c.vis && RE_CRONO.test(c.texto) && c.relogio && !c.emoji && c.bg === 'rgb(15, 23, 42)' && c.raio === '12px' && (c.h === 34 || c.h > 34) && c.inteiro, c);
     rec(`1c ${w}px Início sem rolagem horizontal`, await semRolagemH(p));
     await foto1c(p, `inicio-${w}-ao-vivo.png`);
     await faixa.first().click(); await p.waitForTimeout(1200);
@@ -559,6 +560,10 @@ for (const w of [360, 1024]) {
     rec(`1c ${w}px sem programa no ar (ao_vivo: false) a faixa some`, n === 0 && !aoVivo, { n, aoVivo });
     const pos = await posInicio(p);
     rec(`1c ${w}px sem faixa: Olá › banners › cronômetro › Lançamentos`, crescente([pos.ola, pos.spotlight, pos.crono, pos.lancamentos]) && pos.presave === pos.spotlight, pos);
+    // Seções do painel: ordem padrão = a do protótipo (charts antes de Próximos eventos, Social e Imprensa no fim).
+    const ids = (pp) => pp.evaluate(() => [...document.querySelectorAll('#app-scroll h2[id]')].map((h) => h.id));
+    const padrao = await ids(p);
+    rec(`1c ${w}px ordem padrão das seções = protótipo`, padrao.join() === 'lancamentos-recentes-h,billboard-h,platforms-h,proximos-eventos-h,ultimas-postagens-h,acervo-recente-h', padrao);
     // Toque nos banners: Spotlight abre o tópico do Fórum; Pre-save abre a campanha (como hoje).
     // O Fórum tira o id da URL depois de abrir o tópico: guarda as URLs por onde passou.
     const urls = []; const marcar = (f) => { if (f === p.mainFrame()) urls.push(f.url()); }; p.on('framenavigated', marcar);
@@ -626,6 +631,15 @@ for (const w of [360, 1024]) {
       });
       rec(`1c 360px tela cheia z-[60] fica por cima do topo e da fileira`, cobre.every(Boolean), cobre);
     }
+    await p.context().close();
+  }
+
+  // Ordem escolhida pelo admin (painel Empire Admin) vale inteira no Beta; desligada some.
+  {
+    const p = await novaPagina(w, BETA, { flags: { order: ['acervoRecente', 'topPlataformas', 'meusArtistas', 'billboard'], sections: { billboard: { enabled: false } } } });
+    await ir(p, '/'); await p.waitForTimeout(800);
+    const ordem = await p.evaluate(() => [...document.querySelectorAll('#app-scroll h2[id]')].map((h) => h.id));
+    rec(`1c ${w}px ordem do admin respeitada (Imprensa › Plataformas › Social) e Global 100 desligado some`, ordem.join() === 'lancamentos-recentes-h,acervo-recente-h,platforms-h,ultimas-postagens-h,proximos-eventos-h', ordem);
     await p.context().close();
   }
 
