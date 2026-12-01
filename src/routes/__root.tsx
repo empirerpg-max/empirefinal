@@ -346,11 +346,25 @@ import { mostrarFaixa } from "@/lib/beta/regras";
 import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca } from "@/lib/casca/abas";
 import { useTamanhoCasca } from "@/hooks/useTamanhoCasca";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { lerEstadoGuardado } from "@/lib/beta/cliente";
+import { jogadorAtual } from "@/lib/jogador";
 import { CascaAnterior } from "@/components/Casca/CascaAnterior";
 // Só quem está no Beta baixa a casca nova (pedaço separado). O Suspense fica
 // só em volta da moldura: o #app-scroll, o <Outlet /> e os players são irmãos
 // e nunca remontam na troca de versão.
-const CascaBeta = lazy(() => import("@/components/Casca/CascaBeta").then((m) => ({ default: m.CascaBeta })));
+const carregarCascaBeta = () => import("@/components/Casca/CascaBeta");
+const CascaBeta = lazy(() => carregarCascaBeta().then((m) => ({ default: m.CascaBeta })));
+// O app só roda no navegador (ssr: false): se o estado guardado do jogador já
+// diz Beta, o pedaço começa a baixar junto com este módulo — o 1º desenho não
+// fica com faixas vazias em cima/embaixo esperando a moldura. Na versão
+// anterior nada é pedido.
+if (typeof window !== "undefined") {
+  try {
+    if (lerEstadoGuardado(jogadorAtual(getStoredLogin())?.id ?? null)?.versao === "beta") void carregarCascaBeta();
+  } catch {
+    // sem armazenamento: carrega na hora de desenhar (lazy)
+  }
+}
 import { FileiraSecao } from "@/components/Casca/FileiraSecao";
 import logoFull from "@/assets/logo-full.png";
 
@@ -678,17 +692,6 @@ function GlobalPersistentPlayers() {
 }
 
 /**
- * Beta: o modal "Gerenciar Artistas" (Criar › Novo artista; Meu Império ›
- * Gerenciar/Adicionar) é uma camada com entrada própria no histórico —
- * voltar fecha só o modal. Fechar pelo ✕ (desmontar) consome a entrada.
- * Na versão anterior o modal continua sem entrada, como hoje.
- */
-function GlobalLinkModalBeta({ onClose }: { onClose: () => void }) {
-  useHistoryOverlay(true, onClose);
-  return <GlobalLinkModal onClose={onClose} />;
-}
-
-/**
  * Beta: avisa a raiz quando entra/sai uma faixa no mini player (só a troca
  * de "tem faixa", não o tempo tocando), para reservar a altura dele embaixo.
  */
@@ -738,6 +741,11 @@ function RootInner() {
   }, [beta, tamanho]);
   const [showIdModal, setShowIdModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
+  // Beta: o modal "Gerenciar Artistas" (Criar › Novo artista; Meu Império ›
+  // Gerenciar/Adicionar) é uma camada com entrada própria no histórico —
+  // voltar fecha só o modal; fechar pelo ✕ libera a entrada NA HORA (não
+  // espera a animação de saída). Versão anterior: sem entrada, como hoje.
+  useHistoryOverlay(beta && showLinkModal, () => setShowLinkModal(false));
   const [manualId, setManualId] = useState("");
   const { user, ready, setUserManually } = useTelegramUser();
   const router = useRouter();
@@ -961,12 +969,7 @@ function RootInner() {
           </div>
         )}
 
-        {showLinkModal &&
-          (beta ? (
-            <GlobalLinkModalBeta onClose={() => setShowLinkModal(false)} />
-          ) : (
-            <GlobalLinkModal onClose={() => setShowLinkModal(false)} />
-          ))}
+        {showLinkModal && <GlobalLinkModal onClose={() => setShowLinkModal(false)} />}
       </AnimatePresence>
 
       {vmaPopup && (
