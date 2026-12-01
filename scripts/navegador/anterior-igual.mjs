@@ -1,0 +1,99 @@
+// Prova que a versão anterior continua IDÊNTICA: compara o app de hoje (ANTES, a base
+// sem código novo) com o app em desenvolvimento (DEPOIS), rota × largura × perfil:
+// HTML (document.documentElement.outerHTML normalizado) igual e PNG da tela inteira
+// com 0 pixel diferente.
+//
+// Uso (dois servidores de pé):
+//   ANTES  = base sem o código novo (git worktree do commit 628dd07), padrão http://localhost:8798
+//   DEPOIS = este repositório (bun run build + wrangler dev),        padrão http://localhost:8799
+//   node scripts/navegador/anterior-igual.mjs
+//   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social  LARGURAS=390,1300
+//
+// Perfis: jogador com a chave do Beta desligada; admin na versão anterior (com a faixa
+// do Beta). Sai com código 1 e grava em saida/anterior-diff/<rota>-<largura>-<perfil>.{html.diff,png}.
+
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import { carregarPlaywright, abrirPagina, normalizarHtml } from './comum.mjs';
+
+const ANTES = process.env.ANTES || 'http://localhost:8798';
+const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
+const ROTAS = (process.env.ROTAS || '/,/perfil,/empire-play/gestao,/social').split(',').filter(Boolean);
+const LARGURAS = (process.env.LARGURAS || '390,1300').split(',').map(Number);
+const PERFIS = [
+  { nome: 'jogador', perfil: 'jogador', beta: { modo: 'desligado', versao: 'anterior' } },
+  { nome: 'admin', perfil: 'admin', beta: { modo: 'todos', versao: 'anterior' } },
+];
+const SAIDA = join(dirname(fileURLToPath(import.meta.url)), 'saida', 'anterior-diff');
+rmSync(SAIDA, { recursive: true, force: true });
+mkdirSync(SAIDA, { recursive: true });
+
+async function carregarSharp() {
+  try { return (await import('sharp')).default; }
+  catch { const g = execSync('npm root -g').toString().trim(); return createRequire(join(g, 'noop.js'))('sharp'); }
+}
+const sharp = await carregarSharp();
+const { chromium } = await carregarPlaywright();
+const browser = await chromium.launch();
+
+/** Abre a rota, espera assentar e devolve HTML + PNG da tela inteira. */
+async function capturar(base, rota, largura, perfil) {
+  const { page, ctx, erros } = await abrirPagina(browser, { largura, perfil: perfil.perfil, beta: perfil.beta, base });
+  await page.goto(base + rota);
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(2500);
+  const html = await page.evaluate(() => document.documentElement.outerHTML);
+  const png = await page.screenshot({ fullPage: true, animations: 'disabled' });
+  await ctx.close();
+  return { html, png, erros };
+}
+
+/** Id do build que o app mostra no rodapé do perfil ("build 1796146021601"), se houver. */
+const idDoBuild = (html) => html.match(/build (\d{8,})/)?.[1];
+
+/** Linhas diferentes entre dois HTMLs (um diff simples, uma linha por tag). */
+function diffHtml(a, b) {
+  const la = a.replace(/></g, '>\n<').split('\n');
+  const lb = b.replace(/></g, '>\n<').split('\n');
+  const out = [];
+  const n = Math.max(la.length, lb.length);
+  for (let i = 0; i < n; i++) if (la[i] !== lb[i]) out.push(`@@ linha ${i + 1}\n- ${la[i] ?? ''}\n+ ${lb[i] ?? ''}`);
+  return out.join('\n');
+}
+
+/** Quantidade de pixels diferentes entre dois PNGs (tamanho diferente = tudo). */
+async function pixelsDiferentes(pngA, pngB) {
+  const [a, b] = await Promise.all([pngA, pngB].map((p) => sharp(p).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+  if (a.info.width !== b.info.width || a.info.height !== b.info.height) return { n: -1, motivo: `tamanho ${a.info.width}x${a.info.height} vs ${b.info.width}x${b.info.height}` };
+  let n = 0;
+  for (let i = 0; i < a.data.length; i += 4) {
+    if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2] || a.data[i + 3] !== b.data[i + 3]) n++;
+  }
+  return { n };
+}
+
+let total = 0;
+const falhas = [];
+for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
+  total++;
+  const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}`;
+  const antes = await capturar(ANTES, rota, largura, perfil);
+  const depois = await capturar(DEPOIS, rota, largura, perfil);
+  const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html) }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html) });
+  const htmlIgual = hA === hD;
+  const px = await pixelsDiferentes(antes.png, depois.png);
+  const ok = htmlIgual && px.n === 0;
+  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : 'html', px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`);
+  if (!ok) {
+    falhas.push(id);
+    if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));
+    writeFileSync(join(SAIDA, `${id}-antes.png`), antes.png);
+    writeFileSync(join(SAIDA, `${id}.png`), depois.png);
+  }
+}
+await browser.close();
+console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
+process.exit(falhas.length ? 1 : 0);
