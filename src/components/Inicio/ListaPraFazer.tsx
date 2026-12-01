@@ -27,7 +27,7 @@ export function ListaPraFazer({ itens }: { itens: ItemPraFazer[] }) {
             <IconeProto nome={it.icone} className="size-[17px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <b className="block truncate font-bold">{it.titulo}</b>
+            <b className="block truncate text-[15px] font-bold">{it.titulo}</b>
             <small className="block truncate text-[12.5px] text-texto-secundario">{it.apoio}</small>
           </span>
           <IconeProto nome="chev" className="size-[18px] shrink-0 text-texto-secundario" />

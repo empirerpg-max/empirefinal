@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
+import { Music } from "lucide-react";
 import { api, driveImg } from "@/lib/api";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { getStoredLogin } from "@/components/LoginScreen";
@@ -92,7 +93,7 @@ function Linha({
     >
       {icone}
       <span className="min-w-0 flex-1">
-        <b className="block truncate font-bold">{titulo}</b>
+        <b className="block truncate text-[15px] font-bold">{titulo}</b>
         <small className="block truncate text-[12.5px] text-texto-secundario">{apoio}</small>
       </span>
       <IconeProto nome="chev" className="size-[18px] shrink-0 text-texto-secundario" />
@@ -107,7 +108,7 @@ function Linha({
  * primeira pintura não espera nenhuma.
  */
 export function ParaVoce() {
-  const { jogador } = useJogador();
+  const { jogador, carregado } = useJogador();
   const jogadorId = jogador?.id ?? null;
   const { user } = useTelegramUser();
   const nome = getStoredLogin()?.nome || user?.name || "Visitante";
@@ -154,7 +155,8 @@ export function ParaVoce() {
 
     meusArtistas: () => {
       const m = dados.meusArtistas;
-      const estado: Estado = m.dados ? "ok" : m.erro ? "erro" : m.carregando || !jogadorId ? "carregando" : "ok";
+      // Sem jogador (depois de ler o login): sem artistas, não espera leitura nenhuma.
+      const estado: Estado = m.dados ? "ok" : m.erro ? "erro" : !carregado || (jogadorId && m.carregando) ? "carregando" : "ok";
       const lista = m.dados ?? [];
       return {
         estado,
@@ -271,7 +273,7 @@ export function ParaVoce() {
                   />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <b className="block truncate font-bold">{n1.musica}</b>
+                  <b className="block truncate text-[15px] font-bold">{n1.musica}</b>
                   <small className="block truncate text-[12.5px] text-texto-secundario">
                     {n1.artista}
                     {n1.semanasNoTopo ? ` · ${n1.semanasNoTopo}ª semana no topo` : ""}
@@ -306,7 +308,6 @@ export function ParaVoce() {
                 {ids.map((id) => {
                   const meta = PLATFORM_META[id];
                   const d = charts.data?.[id];
-                  const Icone = meta.icon;
                   return (
                     <Linha
                       key={id}
@@ -315,7 +316,8 @@ export function ParaVoce() {
                           className="grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white"
                           style={{ background: meta.fundo }}
                         >
-                          <Icone className="size-[17px]" aria-hidden="true" />
+                          {/* Protótipo: o mesmo ícone de música em todas, na cor de cada plataforma. */}
+                          <Music className="size-[17px]" aria-hidden="true" />
                         </span>
                       }
                       titulo={meta.label}
@@ -333,13 +335,10 @@ export function ParaVoce() {
 
     eventos: () => {
       const tv = dados.programasTV;
-      const semTv = tv.erro;
+      // Espera só leituras que estão de fato em andamento (uma consulta
+      // desligada não segura a seção no esqueleto).
       const estado: Estado =
-        shows.isError && semTv
-          ? "erro"
-          : (shows.data === undefined && !shows.isError) || (tv.dados === null && !semTv)
-            ? "carregando"
-            : "ok";
+        shows.isError && tv.erro ? "erro" : shows.isLoading || tv.carregando ? "carregando" : "ok";
       const programas = (tv.dados ?? []).filter((p) => !!p.data);
       const eventos = estado === "ok" ? montarProximosEventos(shows.data, { success: true, data: programas }) : [];
       const agora = agoraServidor();
@@ -450,7 +449,8 @@ export function ParaVoce() {
 
   return (
     <div data-paravoce className="min-w-0 pb-6 min-[1000px]:px-4">
-      <p className="mx-4 mb-2.5 text-[15px] font-extrabold">Olá, {nome}</p>
+      {/* Protótipo: 18 px da pílula até o "Olá" (margem 14 + padding 4 das pílulas); a fileira da casca deixa 11,5. */}
+      <p className="mx-4 mb-2.5 mt-[6.5px] text-[15px] font-extrabold">Olá, {nome}</p>
       {ordemParaVoce(config).map((s, i) => {
         const d = desenhos[s]();
         if (!d) return null;

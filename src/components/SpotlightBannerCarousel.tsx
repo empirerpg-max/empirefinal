@@ -19,20 +19,25 @@ const TAB_GAP = 5;
 /**
  * Leitura dos banners Spotlight ativos (a mesma do carrossel). `status` só é
  * usado pelo Para você do Beta (o carrossel de hoje só lê `banners`).
+ * `estrito` (só o Beta): resposta de erro do servidor vira `status: "erro"`.
  */
-export function useBannersSpotlight(): { banners: Banner[]; status: "carregando" | "ok" | "erro"; recarregar(): void } {
+export function useBannersSpotlight(estrito = false): {
+  banners: Banner[];
+  status: "carregando" | "ok" | "erro";
+  recarregar(): void;
+} {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [status, setStatus] = useState<"carregando" | "ok" | "erro">("carregando");
   const [vez, setVez] = useState(0);
   useEffect(() => {
     api
-      .listarBannersAtivos()
+      .listarBannersAtivos({ lancarErro: estrito })
       .then((b) => {
         setBanners(b);
         setStatus("ok");
       })
       .catch(() => setStatus("erro"));
-  }, [vez]);
+  }, [vez, estrito]);
   return { banners, status, recarregar: () => setVez((v) => v + 1) };
 }
 

@@ -159,7 +159,7 @@ if (quer('paravoce')) {
       ['/api/turnes/missoes', { linhas: 7 }],
       ['/api/presave/minhas-campanhas', { linhas: 7 }],
       ['/api/premiacoes/performance/pendentes', { linhas: 7 }],
-      ['/api/artistas/meus-nomes', { linhas: 7, secao: 'meusArtistas', resto: /Você ainda não tem artistas/ }],
+      ['/api/artistas/meus-nomes', { linhas: 7, erro: 'meusArtistas', semTexto: /Você ainda não tem artistas/ }],
       ['/api/artistas/listar-todos', { linhas: 8 }],
       ['/api/artistas/perfil', { linhas: 7 }],
       ['/api/ponto', { linhas: 7 }],
@@ -189,6 +189,7 @@ if (quer('paravoce')) {
       if (faltando.length) motivos.push(`faltam ${faltando.join(',')}`);
       if (esp.some && ordem.includes(esp.some)) motivos.push(`${esp.some} deveria sumir`);
       if (esp.linhas !== undefined) { const n = await linhasPraFazer(p).count(); if (n !== esp.linhas) motivos.push(`pra fazer ${n} linhas`); }
+      if (esp.semTexto) { const t = await p.locator(`[data-secao="${esp.erro}"]`).innerText().catch(() => ''); if (esp.semTexto.test(t)) motivos.push(`${esp.erro} mostra o vazio em vez do erro`); }
       if (esp.secao) { const t = await p.locator(`[data-secao="${esp.secao}"]`).innerText().catch(() => ''); if (!esp.resto.test(t)) motivos.push(`${esp.secao} sem o resto: ${t.slice(0, 80)}`); }
       for (const s of [esp.erro, esp.erro2].filter(Boolean)) {
         const e = await estadoDe(p, s);
@@ -200,6 +201,41 @@ if (quer('paravoce')) {
       await rec(p, `${api} em 500: só a seção dela muda`, motivos.length === 0, motivos);
       await fechar(p);
     }
+  }
+
+  {
+    // As duas fontes de banner em 500: a prateleira some (sem aviso de erro), o resto aparece.
+    const p = await novaPagina({ largura: 390, falhar: ['/api/market/banners/ativos', '/api/presave/banners-ativos'] });
+    await abrirInicio(p);
+    const r = await p.evaluate(() => {
+      const el = document.querySelector('[data-secao="banners"]');
+      return { texto: el ? el.innerText.trim() : null, altura: el ? Math.round(el.getBoundingClientRect().height) : 0 };
+    });
+    const n = await linhasPraFazer(p).count();
+    await rec(p, 'banners: as duas fontes em 500 → prateleira escondida, resto aparece', !r.texto && r.altura === 0 && n === 8 && errosApp(p).length === 0, { ...r, n, erros: errosApp(p) });
+    await fechar(p);
+  }
+
+  {
+    // Medidas do protótipo: títulos das linhas 15 px, título de seção 800 e 18 px da pílula até o "Olá"
+    // (protótipo: margem 14 das pílulas + 4 do padding delas, medido no navegador).
+    const p = await novaPagina({ largura: 390 });
+    await abrirInicio(p);
+    const m = await p.evaluate(() => {
+      const px = (sel) => [...document.querySelectorAll(sel)].map((e) => getComputedStyle(e).fontSize);
+      const abas = document.querySelector('[aria-label="Início"] a[aria-current="page"]')?.getBoundingClientRect();
+      const ola = [...document.querySelectorAll('[data-paravoce] p')].find((e) => /^Olá, /.test(e.textContent))?.getBoundingClientRect();
+      return {
+        linhas: [...new Set([...px('[data-secao="praFazer"] a b'), ...px('[data-secao="topPlataformas"] a b'), ...px('[data-secao="eventos"] a b'), ...px('[data-secao="global100"] a b')])],
+        pesoH3: [...new Set([...document.querySelectorAll('[data-secao] h3')].map((h) => getComputedStyle(h).fontWeight))],
+        // pílula visível = alvo de 44 px menos 3,5 px em cima e embaixo
+        folga: abas && ola ? Math.round(ola.top - (abas.bottom - 3.5)) : null,
+      };
+    });
+    await rec(p, 'títulos das linhas em 15 px', JSON.stringify(m.linhas) === '["15px"]', m.linhas);
+    await rec(p, 'títulos de seção em 800', JSON.stringify(m.pesoH3) === '["800"]', m.pesoH3);
+    await rec(p, '18 px entre a pílula e o "Olá" (±1)', m.folga !== null && Math.abs(m.folga - 18) <= 1, m.folga);
+    await fechar(p);
   }
 
   {

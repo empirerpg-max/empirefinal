@@ -12,7 +12,7 @@ export type AcaoSecao =
 const CLASSE_ACAO = `-my-3 -mr-2 inline-flex min-h-11 shrink-0 items-center rounded-[10px] px-2 text-[13px] font-bold text-destaque ${CLASSE_TOQUE}`;
 
 /**
- * Título de seção do Para você (protótipo `.h2`): `h3` 18 px 700, tracking
+ * Título de seção do Para você (protótipo `.h2`): `h3` 18 px 800, tracking
  * −0,02em, a 22 px da seção de cima e 14 px do conteúdo (a margem que o
  * protótipo desenha), 16 px das bordas; ação opcional à direita.
  */
@@ -20,7 +20,7 @@ export function Secao({ titulo, acao, children }: { titulo: string; acao?: AcaoS
   return (
     <section aria-label={titulo} className="min-w-0">
       <div className="mx-4 mb-3.5 mt-[22px] flex min-w-0 items-baseline justify-between gap-2.5">
-        <h3 className="min-w-0 truncate text-lg font-bold tracking-[-0.02em]">{titulo}</h3>
+        <h3 className="min-w-0 truncate text-lg font-extrabold tracking-[-0.02em]">{titulo}</h3>
         {acao &&
           ("to" in acao ? (
             <Link

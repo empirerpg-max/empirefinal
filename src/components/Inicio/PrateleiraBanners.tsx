@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { LoadErrorState } from "@/components/LoadErrorState";
 import { SmartImg } from "@/components/SmartImg";
 import {
   useAbrirBannerSpotlight,
@@ -11,7 +10,7 @@ import { haptic } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { Prateleira, degradeDe } from "./Prateleira";
 
-type EstadoSecao = "carregando" | "ok" | "erro" | "vazio";
+type EstadoSecao = "carregando" | "ok" | "vazio";
 
 /** Conteúdo do cartão de banner (protótipo: `.tile.wide` de 300 px com capa 300×120). */
 function ConteudoBanner({ imagem, titulo, rotulo }: { imagem: string; titulo: string; rotulo: string }) {
@@ -38,10 +37,11 @@ const CLASSE_BANNER = `block w-[300px] min-w-0 text-left ${CLASSE_TOQUE}`;
 /**
  * Banners do Para você: os Spotlight do Market e as campanhas de Pre-save
  * numa prateleira só, com o mesmo destino de cada carrossel de hoje. Uma das
- * duas leituras falhando, mostra a outra; some quando as duas estão vazias.
+ * duas leituras falhando, mostra a outra; some quando as duas estão vazias ou
+ * falharam (é publicidade: sem banner, a tela segue sem um aviso de erro).
  */
 export function PrateleiraBanners() {
-  const spot = useBannersSpotlight();
+  const spot = useBannersSpotlight(true);
   const pre = useBannersPreSave();
   const abrirTopico = useAbrirBannerSpotlight();
 
@@ -88,9 +88,7 @@ export function PrateleiraBanners() {
     ? "ok"
     : spot.status === "carregando" || pre.status === "carregando"
       ? "carregando"
-      : spot.status === "erro" && pre.status === "erro"
-        ? "erro"
-        : "vazio";
+      : "vazio";
 
   if (estado === "carregando") {
     return (
@@ -102,19 +100,6 @@ export function PrateleiraBanners() {
             <div className="mt-1.5 h-2.5 w-2/5 animate-pulse rounded bg-superficie-1" />
           </div>
         ))}
-      </div>
-    );
-  }
-  if (estado === "erro") {
-    return (
-      <div data-estado="erro" className="mx-4 mb-1.5">
-        <LoadErrorState
-          compacto
-          onRetry={() => {
-            spot.recarregar();
-            pre.recarregar();
-          }}
-        />
       </div>
     );
   }

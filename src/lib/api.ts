@@ -494,7 +494,13 @@ export const api = {
   // jogador e casa contra a aba ARTISTAS; aqui só cruzamos os nomes
   // devolvidos com a lista completa de artistas (ainda vinda do Apps
   // Script) pra ter os dados econômicos de cada um.
-  async meusArtistas(telegramId: string, usuarioFallback?: string): Promise<Artist[]> {
+  // `opts.lancarErro` (Para você do Beta): falha na leitura dos nomes vira erro
+  // em vez de "nenhum artista"; quem chama sem a opção continua como hoje.
+  async meusArtistas(
+    telegramId: string,
+    usuarioFallback?: string,
+    opts: { lancarErro?: boolean } = {},
+  ): Promise<Artist[]> {
     if (!telegramId || telegramId === "guest") return [];
     // `usuarioFallback` (login.usuario, quando disponível): o backend tenta
     // de novo por nome de usuário se o telegramId não achar nenhum artista
@@ -504,9 +510,14 @@ export const api = {
     const qs = new URLSearchParams({ telegramId });
     if (usuarioFallback) qs.set("usuario", usuarioFallback);
     const [nomesRes, todos] = await Promise.all([
-      fetch(`/api/artistas/meus-nomes?${qs.toString()}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
+      opts.lancarErro
+        ? fetch(`/api/artistas/meus-nomes?${qs.toString()}`).then((r) => {
+            if (!r.ok) throw new Error("Falha ao ler os seus artistas");
+            return r.json();
+          })
+        : fetch(`/api/artistas/meus-nomes?${qs.toString()}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
       api.listarTodos(),
     ]);
     const meusNomes: string[] = Array.isArray(nomesRes?.data) ? nomesRes.data : [];
@@ -1724,7 +1735,8 @@ export const api = {
   },
 
   // ---- Spotlight Banner (Market) ----
-  async listarBannersAtivos(): Promise<
+  // `opts.lancarErro` (Para você do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarBannersAtivos(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       artista: string;
@@ -1734,7 +1746,10 @@ export const api = {
       tab: string;
     }[]
   > {
-    const res = await fetch("/api/market/banners/ativos").then((r) => r.json());
+    const res = await fetch("/api/market/banners/ativos").then((r) => {
+      if (opts.lancarErro && !r.ok) throw new Error("Banners indisponíveis");
+      return r.json();
+    });
     return res?.data || [];
   },
   async listarBannerOpcoes(

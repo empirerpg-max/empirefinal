@@ -122,7 +122,8 @@ export function useDadosInicio(jogadorId: string | null): {
   });
   const meusArtistas = useQuery({
     queryKey: chaveInicio("meusArtistas", jogadorId),
-    queryFn: () => api.meusArtistas(jogadorId!),
+    // Estrito: falha da leitura vira erro (o Meu Império, fora daqui, segue tolerante).
+    queryFn: () => api.meusArtistas(jogadorId!, undefined, { lancarErro: true }),
     enabled: comJogador,
     ...CATALOGO,
   });
