@@ -26,7 +26,7 @@ export function SeloBeta({ variante = "amarelo" }: { variante?: "amarelo" | "neu
         }}
         className={
           variante === "neutro"
-            ? `relative shrink-0 min-h-11 min-w-11 px-[9px] grid place-items-center text-texto-secundario hover:text-foreground ${CLASSE_TOQUE} before:content-[''] before:absolute before:inset-x-0 before:inset-y-2 before:rounded-[6px] before:border before:border-linha hover:before:border-texto-secundario`
+            ? `relative shrink-0 min-h-[44px] min-w-[44px] px-[9px] grid place-items-center text-texto-secundario hover:text-foreground ${CLASSE_TOQUE} before:content-[''] before:absolute before:inset-x-0 before:inset-y-[8px] before:rounded-[6px] before:border before:border-linha hover:before:border-texto-secundario`
             : "shrink-0 min-h-10 min-w-10 px-2 grid place-items-center active:scale-95 transition-transform"
         }
       >

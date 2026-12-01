@@ -1,12 +1,28 @@
 import { BOTAO_TOPO } from "@/components/Casca/aneis";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as MouseEventReact } from "react";
 import { NumeroAnimado } from "@/components/Movimento/NumeroAnimado";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ArrowLeft, Bell, BellOff, BellRing, Bug, Heart, Loader2, MessageCircle, Settings, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { Switch } from "@/components/ui/switch";
 import { nomeDaTela } from "@/lib/uso/nomes";
+
+/** O próximo clique (até 800 ms) não chega a ninguém. */
+function engolirProximoClique() {
+  const engolir = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+    limpar();
+  };
+  const limpar = () => {
+    document.removeEventListener("click", engolir, true);
+    window.clearTimeout(t);
+  };
+  document.addEventListener("click", engolir, true);
+  const t = window.setTimeout(limpar, 800);
+}
 
 // "reporte_beta" só chega ao admin: não tem toggle em "O que receber no celular".
 type EventoPref = "comentario_forum" | "curtida_social" | "comentario_social";
@@ -103,7 +119,11 @@ export const EVENTO_ABRIR_NOTIFICACOES = "empire:abrir-notificacoes";
 // (60s) enquanto a tela estiver aberta. A engrenagem abre as configurações:
 // ativar notificação no celular (Web Push) e escolher quais tipos receber.
 /** variante "contorno" (topo do Beta, protótipo): sino solto de 20 px, alvo de 44 px; não lidas = selo vermelho pequeno com o número (também no rótulo). */
-export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" | "contorno" } = {}) {
+/** `semBotao` (Beta, tela empilhada sem o topo): só o painel, aberto pelo Meu Império › Notificações. */
+export function NotificationBell({
+  variante = "padrao",
+  semBotao = false,
+}: { variante?: "padrao" | "contorno"; semBotao?: boolean } = {}) {
   const { user: telegramUser } = useTelegramUser();
   const myId = telegramUser?.id ? String(telegramUser.id) : "";
   const [open, setOpen] = useState(false);
@@ -185,11 +205,24 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
   useEffect(() => {
     if (!open) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) setOpen(false);
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+        // Beta: o painel é camada no histórico; tocar fora só fecha (como o
+        // fundo de uma folha) e engole o clique — senão a navegação do clique
+        // e o voltar que tira a entrada do painel brigam.
+        if (variante === "contorno") engolirProximoClique();
+        setOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+  }, [open, variante]);
+
+  // Beta (variante "contorno", só a casca nova usa): o painel é uma camada com
+  // entrada própria no histórico — voltar fecha só o painel. Na versão
+  // anterior `aberto` é sempre false aqui e nada muda.
+  const beta = variante === "contorno";
+  const router = useRouter();
+  const { fechar: fecharCamada } = useHistoryOverlay(beta && open, () => setOpen(false));
 
   const handleToggle = async () => {
     haptic.selection();
@@ -354,30 +387,27 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
       </div>
     );
     const className = `block px-4 py-3 transition-colors hover:bg-white/5 ${!n.lida ? "bg-primary/5" : ""}`;
-    const onClick = () => {
+    const destino = isReporte
+      ? ({ to: "/beta-admin" } as const)
+      : isSocial
+        ? ({ to: "/social", search: { postId: n.topicId } } as const)
+        : ({ to: "/empire-play/forum", search: { tab: TAB_BY_TIPO[n.tipoMedia] || "musicas", id: n.topicId } } as const);
+    const onClick = (e: MouseEventReact) => {
       haptic.selection();
+      // Beta: a entrada do painel sai do histórico ANTES de navegar (1 voltar
+      // da tela nova leva à de antes, sem o painel). Ctrl/Cmd-clique fica com o navegador.
+      if (beta && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        fecharCamada(() => void router.navigate(destino as any));
+        return;
+      }
       setOpen(false);
     };
     return (
       <li key={n.id}>
-        {isReporte ? (
-          <Link to="/beta-admin" onClick={onClick} className={className}>
-            {conteudo}
-          </Link>
-        ) : isSocial ? (
-          <Link to="/social" search={{ postId: n.topicId }} onClick={onClick} className={className}>
-            {conteudo}
-          </Link>
-        ) : (
-          <Link
-            to="/empire-play/forum"
-            search={{ tab: TAB_BY_TIPO[n.tipoMedia] || "musicas", id: n.topicId }}
-            onClick={onClick}
-            className={className}
-          >
-            {conteudo}
-          </Link>
-        )}
+        <Link {...(destino as any)} onClick={onClick} className={className}>
+          {conteudo}
+        </Link>
       </li>
     );
   };
@@ -453,12 +483,13 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
 
   return (
     <div className="relative" ref={panelRef}>
+      {!semBotao && (
       <button
         onClick={handleToggle}
         aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : "Notificações"}
         className={variante === "contorno" ? BOTAO_TOPO : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"}
       >
-        <Bell className={variante === "contorno" ? "size-5" : "size-[18px]"} aria-hidden="true" />
+        <Bell className={variante === "contorno" ? "size-[20px]" : "size-[18px]"} aria-hidden="true" />
         {variante === "contorno" && unreadCount > 0 && (
           // Lugar e estilo do ponto do protótipo (.ic .dot: canto de cima à direita
           // do sino, vermelho, anel da cor do fundo), com o número dentro (decisão
@@ -467,7 +498,7 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
           <span
             data-nao-lidas={unreadCount}
             aria-hidden="true"
-            className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-background"
+            className="absolute right-[4px] top-[4px] grid h-[16px] min-w-[16px] place-items-center rounded-full bg-red-600 px-[4px] text-[10px] font-bold leading-none text-white ring-2 ring-background"
           >
             <NumeroAnimado valor={unreadCount > 9 ? "9+" : unreadCount} />
           </span>
@@ -478,6 +509,7 @@ export function NotificationBell({ variante = "padrao" }: { variante?: "padrao" 
           </span>
         )}
       </button>
+      )}
 
       {open && (
         <div

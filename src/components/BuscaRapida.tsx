@@ -99,7 +99,7 @@ export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "cont
         }
       >
         <Search
-          className={variante === "campo" ? "size-[17px] shrink-0" : variante === "contorno" ? "size-5" : "size-[18px]"}
+          className={variante === "campo" ? "size-[17px] shrink-0" : variante === "contorno" ? "size-[20px]" : "size-[18px]"}
           aria-hidden="true"
         />
         {variante === "campo" && (

@@ -15,18 +15,20 @@ export const Route = createFileRoute("/empire-play/gestao/")({
 
 function EmpirePlayGestao() {
   const { tab, nome, acao } = Route.useSearch();
-  const { carimbo } = useCarimboCriar();
+  const { carimbo, voltouAntes } = useCarimboCriar();
   // Remonta quando o ?acao= muda na mesma rota ou quando um item do "Criar"
   // é tocado de novo com a mesma URL (carimbo novo): o estado inicial (aba,
   // modal) é lido só ao montar. Trocar só o ?tab= (ex.: a aba "Gestão" do
   // Catálogo) NÃO remonta, para não perder um formulário em andamento.
-  // Voltar para uma entrada mais antiga não remonta (o carimbo só cresce).
+  // Voltar para uma entrada mais antiga não remonta (o carimbo só cresce) e
+  // fecha os modais de atalho (Faixa de álbum / Performance).
   return (
     <Gestao
       key={chaveGestao(acao, carimbo)}
       initialTab={tab}
       initialArtista={nome}
       initialAcao={acao}
+      fecharAtalhos={voltouAntes}
     />
   );
 }

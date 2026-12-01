@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ChevronRight, Crown, Trophy, Ticket, LogOut } from "lucide-react";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { api, type NivelJogador } from "@/lib/api";
@@ -11,7 +11,32 @@ import { Cabecalho } from "@/components/MeuImperio/Cabecalho";
 import { MeusArtistas } from "@/components/MeuImperio/MeusArtistas";
 import { Biblioteca } from "@/components/MeuImperio/Biblioteca";
 import { AdminBloco, useImpersonacao } from "@/components/MeuImperio/AdminBloco";
-import { MeuImperio, sairDoApp } from "@/components/MeuImperio/MeuImperio";
+import { sairDoApp } from "@/components/MeuImperio/sair";
+
+// Meu Império é só do Beta: pedaço separado, baixado só por quem está nele.
+const MeuImperio = lazy(() => import("@/components/MeuImperio/MeuImperio").then((m) => ({ default: m.MeuImperio })));
+
+/** Enquanto o Meu Império carrega: o esqueleto da página (cabeçalho, nível e grupos). */
+function EsqueletoMeuImperio() {
+  return (
+    <div aria-hidden="true" className="pb-24 px-4 pt-4 w-full max-w-[640px] mx-auto min-h-screen min-w-0 space-y-6">
+      <div className="flex items-center gap-3.5 pt-3">
+        <div className="size-16 shrink-0 rounded-full bg-superficie-1 animate-pulse" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="h-5 w-40 max-w-full rounded-md bg-superficie-1 animate-pulse" />
+          <div className="h-3.5 w-28 max-w-full rounded-md bg-superficie-1 animate-pulse" />
+        </div>
+      </div>
+      <div className="h-[92px] rounded-[18px] bg-superficie-1 animate-pulse" />
+      {[3, 3, 2].map((n, i) => (
+        <div key={i} className="space-y-3.5">
+          <div className="h-5 w-32 rounded-md bg-superficie-1 animate-pulse" />
+          <div className="rounded-[18px] bg-superficie-1 animate-pulse" style={{ height: n * 54 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/perfil")({
   // ?biblioteca= vem dos atalhos "Sua biblioteca" da barra lateral do Beta:
@@ -50,6 +75,7 @@ function Perfil() {
   if (estado.versao === "beta") {
     return (
       <>
+        <Suspense fallback={<EsqueletoMeuImperio />}>
         <MeuImperio
           login={login}
           setLogin={setLogin}
@@ -60,6 +86,7 @@ function Perfil() {
           biblioteca={biblioteca}
           imp={imp}
         />
+        </Suspense>
         {cropModal}
       </>
     );

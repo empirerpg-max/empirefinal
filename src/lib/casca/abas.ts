@@ -51,6 +51,24 @@ export function fileiraDaRota(pathname: string, search: Record<string, unknown>)
   return null;
 }
 
+/**
+ * Tela empilhada do Beta (protótipo `.stackPage`): no lugar do topo do app vem
+ * o cabeçalho "‹ tela anterior | título"; no celular a barra de baixo também
+ * sai (no tablet/computador o trilho/barra lateral fica). Devolve o título, ou
+ * null para as telas normais.
+ */
+export function paginaEmpilhada(pathname: string): string | null {
+  if (pathname === "/perfil") return "Meu Império";
+  return null;
+}
+
+/** Rótulo do "‹" da tela empilhada: a aba da tela de antes; "Voltar" se ela não tem aba; "Início" se não há tela antes no app. */
+export function rotuloVoltar(anterior: string | null): string {
+  if (anterior === null) return "Início";
+  const aba = abaDaRota(anterior);
+  return aba ? (ABAS_CASCA.find((a) => a.id === aba)?.rotulo ?? "Voltar") : "Voltar";
+}
+
 export type TamanhoCasca = "celular" | "tablet" | "computador";
 
 export function tamanhoCasca(largura: number): TamanhoCasca {
@@ -58,6 +76,9 @@ export function tamanhoCasca(largura: number): TamanhoCasca {
   if (largura < 1000) return "tablet";
   return "computador";
 }
+
+/** Evento: o "vendo como" mudou sem recarregar (a raiz recalcula o --casca-topo). */
+export const EVENTO_VENDO_COMO = "empire:vendo-como-mudou";
 
 export function mostrarVendoComo(i: { versao: Versao; impersonando: boolean }): boolean {
   return i.versao === "beta" && i.impersonando;
@@ -73,18 +94,32 @@ export const ALTURA_FILEIRA_PX = 66;
 const ALTURA_FAIXA_PX = 32;
 
 /**
+ * Altura (px) do mini player de música (`MusicPlayer`, barra flutuante: capa
+ * de 48 px + 12 px de respiro em cima e embaixo + borda). Com uma faixa
+ * carregada, o Beta reserva essa altura (+ 8 px de folga) embaixo do conteúdo
+ * e das telas fixas, para nada ficar escondido atrás do player.
+ */
+export const ALTURA_MINI_PLAYER_PX = 74;
+const FOLGA_MINI_PLAYER_PX = 8;
+
+/**
  * Variáveis CSS que a casca ativa põe no seu contêiner raiz:
  * --casca-topo (altura do topo), --casca-rodape (folga embaixo do conteúdo),
  * --casca-baixo (onde os players flutuantes se apoiam) e --casca-esquerda
  * (largura do trilho lateral), mais --casca-tela-topo/--casca-tela-baixo (onde
  * telas fixas de tela cheia, como Charts e TV, começam e terminam; na versão
  * anterior não contam a faixa, como hoje). Na versão anterior são exatamente os valores de hoje.
+ * `comPlayer` (só Beta): há uma faixa no mini player; o rodapé e o fim das
+ * telas fixas sobem a altura dele. `empilhada` (só Beta): tela empilhada
+ * (`paginaEmpilhada`), sem a barra de baixo no celular.
  */
 export function varsDaCasca(
   beta: boolean,
   tamanho: TamanhoCasca,
   comFaixa: boolean,
   vendoComo: boolean,
+  comPlayer = false,
+  empilhada = false,
 ): Record<string, string> {
   if (!beta) {
     return {
@@ -101,12 +136,22 @@ export function varsDaCasca(
   const topo = vendoComo
     ? `calc(3.5rem + env(safe-area-inset-top) + ${ALTURA_FAIXA_PX}px)`
     : "calc(3.5rem + env(safe-area-inset-top))";
+  const celular = tamanho === "celular";
+  // Celular com a barra de 5 abas embaixo (a tela empilhada tira a barra).
+  const comBarra = celular && !empilhada;
+  const player = ALTURA_MINI_PLAYER_PX + FOLGA_MINI_PLAYER_PX;
+  // Sem a barra (tablet/computador ou tela empilhada): o mini player flutua 12 px acima da borda de baixo.
+  const baixo = comBarra ? "calc(3.5rem + env(safe-area-inset-bottom))" : "calc(0.75rem + env(safe-area-inset-bottom))";
   return {
     "--casca-topo": topo,
-    "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
-    "--casca-baixo": tamanho === "celular" ? "calc(3.5rem + env(safe-area-inset-bottom))" : "0px",
-    "--casca-esquerda": tamanho === "celular" ? "0px" : tamanho === "tablet" ? "92px" : "240px",
+    "--casca-rodape": comPlayer ? `calc(var(--casca-baixo) + ${player}px + 1rem)` : "calc(var(--casca-baixo) + 1rem)",
+    "--casca-baixo": baixo,
+    "--casca-esquerda": celular ? "0px" : tamanho === "tablet" ? "92px" : "240px",
     "--casca-tela-topo": topo,
-    "--casca-tela-baixo": "var(--casca-baixo)",
+    "--casca-tela-baixo": comPlayer
+      ? `calc(var(--casca-baixo) + ${player}px)`
+      : comBarra
+        ? "var(--casca-baixo)"
+        : "0px",
   };
 }

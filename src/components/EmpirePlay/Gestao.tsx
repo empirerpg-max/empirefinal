@@ -462,7 +462,10 @@ export const Gestao: React.FC<{
   // Atalho do "Criar" da casca (?acao=): aplicado só ao montar (a rota
   // remonta a Gestão quando acao/carimbo mudam; só o ?tab= não). Sem acao: comportamento de hoje.
   initialAcao?: AcaoGestao;
-}> = ({ initialTab, initialArtista, initialAcao }) => {
+  // Voltou para uma entrada mais antiga do Criar com a mesma URL: fecha os
+  // modais de atalho (Faixa de álbum / Performance). Só o Beta tem carimbo.
+  fecharAtalhos?: boolean;
+}> = ({ initialTab, initialArtista, initialAcao, fecharAtalhos }) => {
   const { user: telegramUser } = useTelegramUser();
   // Fora do Telegram (login normal por usuário/senha), telegramUser.id vem
   // "guest" — o id de verdade do jogador logado é o do getStoredLogin(). E o
@@ -500,6 +503,11 @@ export const Gestao: React.FC<{
     initialAcao === "performance",
   );
   const [temPerformancePendente, setTemPerformancePendente] = useState<boolean>(false);
+  useEffect(() => {
+    if (!fecharAtalhos) return;
+    setLancarFaixaAlbumOpen(false);
+    setPerformanceAwardOpen(false);
+  }, [fecharAtalhos]);
 
   useEffect(() => {
     if (!loginTgId) return;

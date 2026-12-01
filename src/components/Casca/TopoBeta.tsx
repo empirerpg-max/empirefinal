@@ -41,8 +41,8 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
             onClick={() => haptic.selection()}
             className={`flex shrink-0 items-center ${CLASSE_TOQUE}`}
           >
-            <span className="grid size-11 shrink-0 place-items-center">
-              <img src={logoIcon} alt="Empire" className="h-8 w-[22px] object-contain" />
+            <span className="grid size-[44px] shrink-0 place-items-center">
+              <img src={logoIcon} alt="Empire" className="h-[32px] w-[22px] object-contain" />
             </span>
             {/* Nome a partir de 420 px do topo (regra aprovada; o protótipo mostra a partir de 370). */}
             <span className="-ml-1 mr-1.5 hidden whitespace-nowrap text-[15px] font-bold italic uppercase leading-none tracking-[-0.03em] @[420px]/topo:inline">
@@ -80,14 +80,14 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
           to="/perfil"
           aria-label="Perfil"
           onClick={() => haptic.selection()}
-          className={`grid size-11 shrink-0 place-items-center ${CLASSE_TOQUE}`}
+          className={`grid size-[44px] shrink-0 place-items-center ${CLASSE_TOQUE}`}
         >
           {/* Foto neutra (5.1): círculo de 32 px cinza com contorno fino; sem foto, as iniciais. */}
-          <span className="grid size-8 place-items-center overflow-hidden rounded-full border border-linha bg-superficie-2 text-foreground">
+          <span className="grid size-[32px] place-items-center overflow-hidden rounded-full border border-linha bg-superficie-2 text-foreground">
             <FotoJogador
               tamanho={64}
-              className="size-8 rounded-full object-cover"
-              fallback={<IniciaisJogador className="text-xs font-bold leading-none" />}
+              className="size-[32px] rounded-full object-cover"
+              fallback={<IniciaisJogador className="text-[12px] font-bold leading-none" />}
             />
           </span>
         </Link>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ABAS_CASCA, abaDaRota, fileiraDaRota, mostrarVendoComo, tamanhoCasca, varsDaCasca } from "../src/lib/casca/abas";
+import { ABAS_CASCA, abaDaRota, fileiraDaRota, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, varsDaCasca } from "../src/lib/casca/abas";
 
 describe("casca: abas", () => {
   test("abaDaRota", () => {
@@ -81,13 +81,38 @@ describe("casca: varsDaCasca", () => {
     expect(varsDaCasca(true, "tablet", false, false)).toEqual({
       "--casca-topo": "calc(3.5rem + env(safe-area-inset-top))",
       "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
-      "--casca-baixo": "0px",
+      "--casca-baixo": "calc(0.75rem + env(safe-area-inset-bottom))",
       "--casca-esquerda": "92px",
       "--casca-tela-topo": "calc(3.5rem + env(safe-area-inset-top))",
-      "--casca-tela-baixo": "var(--casca-baixo)",
+      "--casca-tela-baixo": "0px",
     });
     expect(varsDaCasca(true, "computador", false, false)["--casca-esquerda"]).toBe("240px");
-    expect(varsDaCasca(true, "computador", false, false)["--casca-baixo"]).toBe("0px");
+    expect(varsDaCasca(true, "computador", false, false)["--casca-baixo"]).toBe("calc(0.75rem + env(safe-area-inset-bottom))");
+  });
+  test("Beta: faixa no mini player reserva a altura dele embaixo (anterior não muda)", () => {
+    for (const t of ["celular", "tablet", "computador"] as const) {
+      const v = varsDaCasca(true, t, false, false, true);
+      expect(v["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 82px + 1rem)");
+      expect(v["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 82px)");
+      expect(varsDaCasca(false, t, false, false, true)).toEqual(varsDaCasca(false, t, false, false));
+    }
+  });
+  test("tela empilhada (Meu Império): celular sem a barra de baixo; tablet/computador iguais", () => {
+    const v = varsDaCasca(true, "celular", false, false, false, true);
+    expect(v["--casca-baixo"]).toBe("calc(0.75rem + env(safe-area-inset-bottom))");
+    expect(v["--casca-tela-baixo"]).toBe("0px");
+    expect(varsDaCasca(true, "tablet", false, false, false, true)).toEqual(varsDaCasca(true, "tablet", false, false));
+    expect(varsDaCasca(false, "celular", false, false, false, true)).toEqual(varsDaCasca(false, "celular", false, false));
+  });
+  test("paginaEmpilhada e rótulo do ‹", () => {
+    expect(paginaEmpilhada("/perfil")).toBe("Meu Império");
+    expect(paginaEmpilhada("/")).toBeNull();
+    expect(paginaEmpilhada("/perfil/x")).toBeNull();
+    expect(rotuloVoltar(null)).toBe("Início");
+    expect(rotuloVoltar("/")).toBe("Início");
+    expect(rotuloVoltar("/empire-play/forum")).toBe("Fórum");
+    expect(rotuloVoltar("/tv")).toBe("Início");
+    expect(rotuloVoltar("/ponto")).toBe("Voltar");
   });
   test("Beta: vendo como soma 32px no topo; faixa não conta", () => {
     expect(varsDaCasca(true, "celular", false, true)["--casca-topo"]).toBe(

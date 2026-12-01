@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Crown, Library, X, User, Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useReducer, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
 import { useTrocaDeTela } from "@/hooks/useTrocaDeTela";
@@ -343,10 +343,14 @@ import appCss from "../styles.css?url";
 import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
 import { mostrarFaixa } from "@/lib/beta/regras";
-import { mostrarVendoComo, varsDaCasca } from "@/lib/casca/abas";
+import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca } from "@/lib/casca/abas";
 import { useTamanhoCasca } from "@/hooks/useTamanhoCasca";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { CascaAnterior } from "@/components/Casca/CascaAnterior";
-import { CascaBeta } from "@/components/Casca/CascaBeta";
+// Só quem está no Beta baixa a casca nova (pedaço separado). O Suspense fica
+// só em volta da moldura: o #app-scroll, o <Outlet /> e os players são irmãos
+// e nunca remontam na troca de versão.
+const CascaBeta = lazy(() => import("@/components/Casca/CascaBeta").then((m) => ({ default: m.CascaBeta })));
 import { FileiraSecao } from "@/components/Casca/FileiraSecao";
 import logoFull from "@/assets/logo-full.png";
 
@@ -673,15 +677,48 @@ function GlobalPersistentPlayers() {
   );
 }
 
+/**
+ * Beta: o modal "Gerenciar Artistas" (Criar › Novo artista; Meu Império ›
+ * Gerenciar/Adicionar) é uma camada com entrada própria no histórico —
+ * voltar fecha só o modal. Fechar pelo ✕ (desmontar) consome a entrada.
+ * Na versão anterior o modal continua sem entrada, como hoje.
+ */
+function GlobalLinkModalBeta({ onClose }: { onClose: () => void }) {
+  useHistoryOverlay(true, onClose);
+  return <GlobalLinkModal onClose={onClose} />;
+}
+
+/**
+ * Beta: avisa a raiz quando entra/sai uma faixa no mini player (só a troca
+ * de "tem faixa", não o tempo tocando), para reservar a altura dele embaixo.
+ */
+function ReservaPlayer({ aoMudar }: { aoMudar: (tem: boolean) => void }) {
+  const { currentTrack } = useEmpirePlayer();
+  const tem = !!currentTrack;
+  useEffect(() => {
+    aoMudar(tem);
+    return () => aoMudar(false);
+  }, [tem, aoMudar]);
+  return null;
+}
+
 function RootInner() {
   const { estado: estadoBeta } = useBeta();
   const beta = estadoBeta.versao === "beta";
   // Faixa "Versão anterior" (32 px) abaixo do topo: o conteúdo desce junto
   // (varsDaCasca soma a faixa em --casca-topo).
   const comFaixa = mostrarFaixa(estadoBeta);
+  // A faixa "Vendo como" avisa quando some sem recarregar: recalcula aqui.
+  const [, recalcular] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    window.addEventListener(EVENTO_VENDO_COMO, recalcular);
+    return () => window.removeEventListener(EVENTO_VENDO_COMO, recalcular);
+  }, []);
   const vendoComo = mostrarVendoComo({ versao: estadoBeta.versao, impersonando: isImpersonating() });
   const raizRef = useRef<HTMLDivElement>(null);
   const tamanho = useTamanhoCasca(raizRef);
+  // Beta: faixa no mini player (reserva a altura dele embaixo do conteúdo).
+  const [comPlayer, setComPlayer] = useState(false);
   // Geist no <html> enquanto for Beta: folhas e toasts em portal herdam a fonte.
   useEffect(() => {
     if (!beta) return;
@@ -705,6 +742,8 @@ function RootInner() {
   const { user, ready, setUserManually } = useTelegramUser();
   const router = useRouter();
   const { pathname } = useLocation();
+  // Beta: tela empilhada (Meu Império) tira a barra de baixo do celular.
+  const empilhada = beta && paginaEmpilhada(pathname) !== null;
   // Beta: troca de tela com opacidade curta no wrapper do <Outlet/>, quando a
   // rota nova JÁ resolveu (só o estilo; o <Outlet/> nunca remonta). Anterior: nada.
   const conteudoRef = useRef<HTMLDivElement>(null);
@@ -827,10 +866,17 @@ function RootInner() {
     // neste contêiner; os players e o conteúdo leem delas.
     <div
       ref={raizRef}
-      className={`h-[100dvh] flex flex-col bg-background overflow-hidden${beta ? " casca-beta @container/casca" : ""}`}
-      style={varsDaCasca(beta, tamanho, comFaixa, vendoComo) as React.CSSProperties}
+      className={`h-[100dvh] flex flex-col bg-background overflow-hidden${beta ? " casca-beta" : ""}`}
+      style={varsDaCasca(beta, tamanho, comFaixa, vendoComo, beta && comPlayer, empilhada) as React.CSSProperties}
     >
-      {beta ? <CascaBeta tamanho={tamanho} /> : <CascaAnterior />}
+      {beta ? (
+        <Suspense fallback={null}>
+          <CascaBeta tamanho={tamanho} />
+        </Suspense>
+      ) : (
+        <CascaAnterior />
+      )}
+      {beta && <ReservaPlayer aoMudar={setComPlayer} />}
 
       {/* Único elemento que rola de verdade — o resto (top bar, bottom nav)
           fica fora dele, então nunca balança com o bounce/rubber-band do
@@ -915,7 +961,12 @@ function RootInner() {
           </div>
         )}
 
-        {showLinkModal && <GlobalLinkModal onClose={() => setShowLinkModal(false)} />}
+        {showLinkModal &&
+          (beta ? (
+            <GlobalLinkModalBeta onClose={() => setShowLinkModal(false)} />
+          ) : (
+            <GlobalLinkModal onClose={() => setShowLinkModal(false)} />
+          ))}
       </AnimatePresence>
 
       {vmaPopup && (

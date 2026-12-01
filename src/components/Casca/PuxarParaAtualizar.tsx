@@ -2,37 +2,55 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowDown, Loader2 } from "lucide-react";
 import { aoSoltar, distanciaPuxada, fasePuxar, textoPuxar, type FasePuxar } from "@/lib/casca/puxar";
 
-/** Toque que começa aqui não puxa: campos, itens de fileira e qualquer coisa que rola sozinha. */
-function toqueIgnorado(alvoToque: EventTarget | null, raiz: HTMLElement): boolean {
-  if (!(alvoToque instanceof Element)) return true;
-  if (alvoToque.closest("[data-scroll-item], input, textarea, select, [contenteditable='true']")) return true;
+/**
+ * Toque que começa aqui não puxa: campos, itens de fileira, camadas (folhas,
+ * modais), qualquer coisa que rola de lado e, fora de Charts/TV, qualquer
+ * coisa que rola sozinha. Em Charts/TV (`internos`) a tela rola num elemento
+ * interno fixo: o puxar vale com ele no topo (scrollTop 0), e ele é devolvido
+ * para o gesto conferir durante o arrasto. `null` = não puxa.
+ */
+function rolagensDoToque(alvoToque: EventTarget | null, raiz: HTMLElement, internos: boolean): HTMLElement[] | null {
+  if (!(alvoToque instanceof Element)) return null;
+  if (alvoToque.closest("[data-scroll-item], input, textarea, select, [contenteditable='true'], [role='dialog'], [aria-modal='true']"))
+    return null;
+  const verticais: HTMLElement[] = [];
   for (let el: Element | null = alvoToque; el && el !== raiz; el = el.parentElement) {
     const s = getComputedStyle(el);
     const rolaY = /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight;
     const rolaX = /(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth;
-    if (rolaY || rolaX) return true;
+    if (rolaX) return null;
+    if (rolaY) {
+      if (!internos || el.scrollTop > 0) return null;
+      verticais.push(el as HTMLElement);
+    }
   }
-  return false;
+  return verticais;
 }
 
 /**
- * Puxar para atualizar (U12), só no celular: com o `alvo` no topo, arrastar
- * para baixo mostra "Solte para atualizar" a partir de 70 px; soltar recarrega
- * a página (o mesmo efeito do botão Recarregar que saiu do topo).
+ * Puxar para atualizar (U12), no celular e no tablet (toque; no computador o
+ * navegador já tem o recarregar): com o `alvo` no topo, arrastar para baixo
+ * mostra "Solte para atualizar" a partir de 70 px; soltar recarrega a página
+ * (o mesmo efeito do botão Recarregar que saiu do topo). `internos`: a tela
+ * atual rola num elemento interno fixo (Charts, TV) — ver `rolagensDoToque`.
  */
-export function PuxarParaAtualizar({ alvo }: { alvo: RefObject<HTMLElement | null> }) {
+export function PuxarParaAtualizar({ alvo, internos = false }: { alvo: RefObject<HTMLElement | null>; internos?: boolean }) {
   const [distancia, setDistancia] = useState(0);
   const [atualizando, setAtualizando] = useState(false);
-  const gesto = useRef<{ y0: number; x0: number; ativo: boolean; distancia: number } | null>(null);
+  const gesto = useRef<{ y0: number; x0: number; ativo: boolean; distancia: number; rolagens: HTMLElement[] } | null>(null);
+  const internosRef = useRef(internos);
+  internosRef.current = internos;
 
   useEffect(() => {
     const el = alvo.current;
     if (!el) return;
     const inicio = (e: TouchEvent) => {
       gesto.current = null;
-      if (e.touches.length !== 1 || el.scrollTop > 0 || toqueIgnorado(e.target, el)) return;
+      if (e.touches.length !== 1 || el.scrollTop > 0) return;
+      const rolagens = rolagensDoToque(e.target, el, internosRef.current);
+      if (!rolagens) return;
       const t = e.touches[0];
-      gesto.current = { y0: t.clientY, x0: t.clientX, ativo: true, distancia: 0 };
+      gesto.current = { y0: t.clientY, x0: t.clientX, ativo: true, distancia: 0, rolagens };
     };
     const mover = (e: TouchEvent) => {
       const g = gesto.current;
@@ -40,7 +58,7 @@ export function PuxarParaAtualizar({ alvo }: { alvo: RefObject<HTMLElement | nul
       const t = e.touches[0];
       const dy = t.clientY - g.y0;
       // Rolou a tela, subiu o dedo ou o gesto é mais de lado que de cima a baixo: não é puxar.
-      if (el.scrollTop > 0 || (g.distancia === 0 && Math.abs(t.clientX - g.x0) > Math.abs(dy))) {
+      if (el.scrollTop > 0 || g.rolagens.some((r) => r.scrollTop > 0) || (g.distancia === 0 && Math.abs(t.clientX - g.x0) > Math.abs(dy))) {
         g.ativo = false;
         g.distancia = 0;
         setDistancia(0);

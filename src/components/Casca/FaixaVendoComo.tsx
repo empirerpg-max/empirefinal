@@ -4,7 +4,8 @@ import { motion } from "motion/react";
 import { useMovimento } from "@/hooks/useMovimento";
 import { entradaFaixa } from "@/lib/movimento";
 import { useBeta } from "@/hooks/useBeta";
-import { mostrarVendoComo } from "@/lib/casca/abas";
+import { EVENTO_VENDO_COMO, mostrarVendoComo } from "@/lib/casca/abas";
+import { toast } from "sonner";
 import { getStoredLogin, isImpersonating, stopImpersonating } from "@/components/LoginScreen";
 
 /**
@@ -36,7 +37,15 @@ export function FaixaVendoComo() {
 
   const voltar = () => {
     // Mesmo efeito do "Voltar a ser admin" de /perfil (handleVoltarAdmin).
-    if (stopImpersonating()) window.location.reload();
+    if (stopImpersonating()) {
+      window.location.reload();
+      return;
+    }
+    // Cópia do login de admin ilegível: ela já foi apagada; a faixa some e o
+    // jogador sabe o que fazer (sair e entrar de novo com a conta de admin).
+    setVendo({ ativo: false, usuario: "" });
+    window.dispatchEvent(new CustomEvent(EVENTO_VENDO_COMO));
+    toast.error("Não foi possível voltar a ser admin. Saia e entre de novo.");
   };
 
   return (

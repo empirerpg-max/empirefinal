@@ -100,10 +100,16 @@ function useAbasCasca() {
     el.addEventListener("scroll", aoRolar, { passive: true });
     el.addEventListener("wheel", cancelarRestauracao, { passive: true });
     el.addEventListener("touchstart", cancelarRestauracao, { passive: true });
+    // Clique/arrasto da barra de rolagem (mouse) e teclas (setas, Page Down,
+    // espaço) também são o jogador rolando: a restauração não briga com ele.
+    el.addEventListener("pointerdown", cancelarRestauracao, { passive: true });
+    window.addEventListener("keydown", cancelarRestauracao);
     return () => {
       el.removeEventListener("scroll", aoRolar);
       el.removeEventListener("wheel", cancelarRestauracao);
       el.removeEventListener("touchstart", cancelarRestauracao);
+      el.removeEventListener("pointerdown", cancelarRestauracao);
+      window.removeEventListener("keydown", cancelarRestauracao);
     };
   }, []);
 
@@ -409,9 +415,18 @@ function BarraLateral({
  * lateral de 92 px (tablet) ou barra lateral completa de 240 px (computador).
  * A memória por aba vive aqui e sobrevive à troca de tamanho.
  */
-export function NavBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar: (gatilho?: HTMLElement) => void }) {
+export function NavBeta({
+  tamanho,
+  aoCriar,
+  semBarra = false,
+}: {
+  tamanho: TamanhoCasca;
+  aoCriar: (gatilho?: HTMLElement) => void;
+  /** Tela empilhada no celular: a barra de baixo sai (a memória por aba continua). */
+  semBarra?: boolean;
+}) {
   const { abaAtual, tocar } = useAbasCasca();
-  if (tamanho === "celular") return <BarraAbas abaAtual={abaAtual} tocar={tocar} />;
+  if (tamanho === "celular") return semBarra ? null : <BarraAbas abaAtual={abaAtual} tocar={tocar} />;
   if (tamanho === "tablet") return <TrilhoLateral abaAtual={abaAtual} tocar={tocar} />;
   return <BarraLateral abaAtual={abaAtual} tocar={tocar} aoCriar={aoCriar} />;
 }
