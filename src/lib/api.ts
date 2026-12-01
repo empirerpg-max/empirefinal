@@ -1364,6 +1364,8 @@ export const api = {
   // ---- Perfil > Festivais > Inscrição ----
   async getFestivalInscricao(telegramId: string): Promise<{
     status: "agendado" | "aberto" | "encerrado";
+    /** Nome do festival (FESTIVAL_NOME no servidor). */
+    nome?: string;
     deadlineLabel: string;
     artistas: string[];
     generos: readonly string[];

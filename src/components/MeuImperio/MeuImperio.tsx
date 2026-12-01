@@ -26,6 +26,7 @@ import { motion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import { opcoesConsulta } from "@/lib/consultas";
 import { useMovimento } from "@/hooks/useMovimento";
+import { useAbertasAgora } from "@/hooks/useDadosInicio";
 import { api, type NivelJogador } from "@/lib/api";
 import type { TgUser } from "@/lib/telegram";
 import type { LoginResult } from "@/components/LoginScreen";
@@ -45,34 +46,25 @@ const GESTAO = "/empire-play/gestao";
 /**
  * Linhas de apoio dinâmicas do protótipo, só com leituras que o app já faz em
  * outras telas (nenhum endpoint novo, nenhum POST): leilão em andamento
- * (/market/leilao), indicação e votação abertas (as mesmas listas das telas
- * Indicar/Votação, status "aberto" calculado no servidor como nos popups
- * diários) e o prazo da inscrição em festival. Cache curto do React Query.
- * O nome do festival e o nº de categorias da votação não vêm sem chamadas
- * novas: ficam de fora.
+ * (/market/leilao) e, pelas mesmas consultas (e cache) do Início do Beta
+ * (useAbertasAgora), indicação e votação abertas (status "aberto" calculado
+ * no servidor como nos popups diários) e o prazo da inscrição em festival.
  */
 function useApoiosImperio(tgId: string) {
-  const opcoes = { ...opcoesConsulta("aoVivo"), retry: false } as const;
   const leilao = useQuery({
     queryKey: ["imperio", "leilao", tgId],
     queryFn: () => api.getLeilaoAtual(tgId),
     enabled: !!tgId,
-    ...opcoes,
+    ...opcoesConsulta("aoVivo"),
+    retry: false,
   });
-  const indicar = useQuery({ queryKey: ["imperio", "indicar"], queryFn: () => api.listarPremiacoesIndicar(), ...opcoes });
-  const votacao = useQuery({ queryKey: ["imperio", "votacao"], queryFn: () => api.listarPremiacoesVotacao(), ...opcoes });
-  const festival = useQuery({
-    queryKey: ["imperio", "festival", tgId],
-    queryFn: () => api.getFestivalInscricao(tgId),
-    enabled: !!tgId,
-    ...opcoes,
-  });
+  const abertas = useAbertasAgora(tgId || null);
   const lei = leilao.data;
   return {
     leilaoAberto: !!lei && !lei.encerrado,
-    indicar: indicar.data?.find((a) => a.status === "aberto"),
-    votacao: votacao.data?.find((a) => a.status === "aberto"),
-    festival: festival.data?.status === "aberto" ? festival.data.deadlineLabel : undefined,
+    indicar: abertas.indicar ?? undefined,
+    votacao: abertas.votacao ?? undefined,
+    festival: abertas.festival?.prazo,
   };
 }
 
