@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Library, Plus } from "lucide-react";
 import { haptic, type TgUser } from "@/lib/telegram";
 import { api, driveImg, fmtMoney, type Artist } from "@/lib/api";
+import { LoadErrorState } from "@/components/LoadErrorState";
 import { Grupo } from "./Grupo";
 
 type LoadState<T> = { status: "loading" } | { status: "error" } | { status: "ok"; data: T };
@@ -24,7 +25,7 @@ export function MeusArtistas({
 }) {
   const [myArtists, setMyArtists] = useState<LoadState<Artist[]>>({ status: "loading" });
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
     if (!user || user.id === "guest") {
       setMyArtists({ status: "ok", data: [] });
       return;
@@ -34,6 +35,7 @@ export function MeusArtistas({
       .then((d) => setMyArtists({ status: "ok", data: d }))
       .catch(() => setMyArtists({ status: "error" }));
   }, [user]);
+  useEffect(carregar, [carregar]);
 
   const openLinkModal = () => {
     haptic.light();
@@ -60,11 +62,23 @@ export function MeusArtistas({
           </button>
         }
       >
+        {/* Falha de leitura não vira "nenhum artista" (spec 6.5 U9): diz que falhou e deixa tentar de novo. */}
+        {myArtists.status === "error" ? (
+          <div className="min-w-0 rounded-[18px] bg-superficie-1">
+            <LoadErrorState
+              variante="beta"
+              onRetry={() => {
+                setMyArtists({ status: "loading" });
+                carregar();
+              }}
+            />
+          </div>
+        ) : (
         <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {myArtists.status === "loading"
             ? [0, 1].map((k) => (
                 <div key={k} className={tile} aria-hidden="true">
-                  <span className="size-24 animate-pulse rounded-full bg-superficie-1" />
+                  <span className="size-24 rounded-full bg-superficie-1 motion-safe:animate-pulse" />
                 </div>
               ))
             : myArtists.status === "ok" &&
@@ -103,6 +117,7 @@ export function MeusArtistas({
             <span className="block w-full truncate text-[13px] font-bold">Adicionar</span>
           </button>
         </div>
+        )}
       </Grupo>
     );
   }

@@ -21,17 +21,17 @@ function EsqueletoMeuImperio() {
   return (
     <div aria-hidden="true" className="pb-24 px-4 pt-4 w-full max-w-[640px] mx-auto min-h-screen min-w-0 space-y-6">
       <div className="flex items-center gap-3.5 pt-3">
-        <div className="size-16 shrink-0 rounded-full bg-superficie-1 animate-pulse" />
+        <div className="size-16 shrink-0 rounded-full bg-superficie-1 motion-safe:animate-pulse" />
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="h-5 w-40 max-w-full rounded-md bg-superficie-1 animate-pulse" />
-          <div className="h-3.5 w-28 max-w-full rounded-md bg-superficie-1 animate-pulse" />
+          <div className="h-5 w-40 max-w-full rounded-md bg-superficie-1 motion-safe:animate-pulse" />
+          <div className="h-3.5 w-28 max-w-full rounded-md bg-superficie-1 motion-safe:animate-pulse" />
         </div>
       </div>
-      <div className="h-[92px] rounded-[18px] bg-superficie-1 animate-pulse" />
+      <div className="h-[92px] rounded-[18px] bg-superficie-1 motion-safe:animate-pulse" />
       {[3, 3, 2].map((n, i) => (
         <div key={i} className="space-y-3.5">
-          <div className="h-5 w-32 rounded-md bg-superficie-1 animate-pulse" />
-          <div className="rounded-[18px] bg-superficie-1 animate-pulse" style={{ height: n * 54 }} />
+          <div className="h-5 w-32 rounded-md bg-superficie-1 motion-safe:animate-pulse" />
+          <div className="rounded-[18px] bg-superficie-1 motion-safe:animate-pulse" style={{ height: n * 54 }} />
         </div>
       ))}
     </div>
