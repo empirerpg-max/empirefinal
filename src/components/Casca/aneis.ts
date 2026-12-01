@@ -5,7 +5,8 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
  * visível tem 36 px (`before:inset-[4px]`); em px, não rem: com o texto do
  * sistema maior (130%) o topo continua cabendo em 320 px, o ícone fica por cima. Toque 0,97 (6.23).
  */
-const BASE_TOPO = `relative size-[44px] shrink-0 grid place-items-center text-foreground ${CLASSE_TOQUE} before:content-[''] before:absolute before:inset-[4px] before:rounded-full before:transition-colors [&>svg]:relative`;
+// rounded-full + anel 2 px para dentro: o anel de foco (styles.css) contorna o círculo, não o quadrado do alvo.
+const BASE_TOPO = `relative size-[44px] shrink-0 grid place-items-center rounded-full focus-visible:-outline-offset-2 text-foreground ${CLASSE_TOQUE} before:content-[''] before:absolute before:inset-[4px] before:rounded-full before:transition-colors [&>svg]:relative`;
 
 /** Ícone solto (lupa, sino): sem contorno; o círculo só aparece no hover. */
 export const BOTAO_TOPO = `${BASE_TOPO} hover:before:bg-superficie-1`;

@@ -80,7 +80,7 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
           to="/perfil"
           aria-label="Perfil"
           onClick={() => haptic.selection()}
-          className={`grid size-[44px] shrink-0 place-items-center ${CLASSE_TOQUE}`}
+          className={`grid size-[44px] shrink-0 place-items-center rounded-full focus-visible:-outline-offset-2 ${CLASSE_TOQUE}`}
         >
           {/* Foto neutra (5.1): círculo de 32 px cinza com contorno fino; sem foto, as iniciais. */}
           <span className="grid size-[32px] place-items-center overflow-hidden rounded-full border border-linha bg-superficie-2 text-foreground">
