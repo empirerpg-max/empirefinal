@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Gestao, type TabType } from "@/components/EmpirePlay/Gestao";
-import { lerAcaoGestao, type AcaoGestao } from "@/lib/casca/criar";
+import { chaveGestao, lerAcaoGestao, type AcaoGestao } from "@/lib/casca/criar";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 
 export const Route = createFileRoute("/empire-play/gestao/")({
@@ -16,13 +16,14 @@ export const Route = createFileRoute("/empire-play/gestao/")({
 function EmpirePlayGestao() {
   const { tab, nome, acao } = Route.useSearch();
   const { carimbo } = useCarimboCriar();
-  // Remonta quando tab/acao mudam na mesma rota ou quando um item do "Criar"
+  // Remonta quando o ?acao= muda na mesma rota ou quando um item do "Criar"
   // é tocado de novo com a mesma URL (carimbo novo): o estado inicial (aba,
-  // modal) é lido só ao montar. Voltar para uma entrada mais antiga não
-  // remonta (o carimbo só cresce).
+  // modal) é lido só ao montar. Trocar só o ?tab= (ex.: a aba "Gestão" do
+  // Catálogo) NÃO remonta, para não perder um formulário em andamento.
+  // Voltar para uma entrada mais antiga não remonta (o carimbo só cresce).
   return (
     <Gestao
-      key={`${tab ?? ""}|${acao ?? ""}|${carimbo}`}
+      key={chaveGestao(acao, carimbo)}
       initialTab={tab}
       initialArtista={nome}
       initialAcao={acao}

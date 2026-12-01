@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { CRIAR_EDITAR, CRIAR_MAIS, CRIAR_PRINCIPAIS, CRIAR_SUB, itensMais, lerAcaoGestao, proximoCarimbo, stateCriar } from "../src/lib/casca/criar";
+import { chaveGestao, CRIAR_EDITAR, CRIAR_MAIS, CRIAR_PRINCIPAIS, CRIAR_SUB, itensMais, lerAcaoGestao, proximoCarimbo, stateCriar } from "../src/lib/casca/criar";
 
 describe("casca: Criar", () => {
   test("lerAcaoGestao aceita só as conhecidas", () => {
@@ -9,6 +9,15 @@ describe("casca: Criar", () => {
     expect(lerAcaoGestao("apagar-tudo")).toBeUndefined();
     expect(lerAcaoGestao(undefined)).toBeUndefined();
     expect(lerAcaoGestao(42)).toBeUndefined();
+  });
+  test("chaveGestao: só acao e carimbo remontam a Gestão (o ?tab= não)", () => {
+    expect(chaveGestao(undefined, 0)).toBe("|0");
+    expect(chaveGestao("faixa-album", 7)).toBe("faixa-album|7");
+    // A rota não passa o tab: a mesma chave com qualquer ?tab=.
+    expect(chaveGestao.length).toBe(2);
+    const rota = readFileSync("src/routes/empire-play.gestao.index.tsx", "utf8");
+    expect(rota).toContain("key={chaveGestao(acao, carimbo)}");
+    expect(rota).not.toMatch(/key=\{`\$\{tab/);
   });
   test("6 principais na ordem do spec", () => {
     expect(CRIAR_PRINCIPAIS.map((i) => i.rotulo)).toEqual(

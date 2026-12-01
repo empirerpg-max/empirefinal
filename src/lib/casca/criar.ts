@@ -8,6 +8,15 @@ import {
 const ACOES = ["editar", "faixa-album", "performance", "banners", "empiretv", "substituir", "retroativo"] as const;
 export type AcaoGestao = (typeof ACOES)[number];
 
+/**
+ * `key` da Gestão na rota: só o `?acao=` e o carimbo do Criar remontam a tela.
+ * O `?tab=` fica de fora: trocar só a aba (ex.: a aba "Gestão" do Catálogo)
+ * não pode remontar e perder um formulário que ainda não foi salvo.
+ */
+export function chaveGestao(acao: AcaoGestao | undefined, carimbo: number): string {
+  return `${acao ?? ""}|${carimbo}`;
+}
+
 export function lerAcaoGestao(v: unknown): AcaoGestao | undefined {
   return typeof v === "string" && (ACOES as readonly string[]).includes(v) ? (v as AcaoGestao) : undefined;
 }

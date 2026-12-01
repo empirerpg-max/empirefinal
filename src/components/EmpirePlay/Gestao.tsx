@@ -460,7 +460,7 @@ export const Gestao: React.FC<{
   initialTab?: TabType;
   initialArtista?: string;
   // Atalho do "Criar" da casca (?acao=): aplicado só ao montar (a rota
-  // remonta a Gestão quando tab/acao mudam). Sem acao: comportamento de hoje.
+  // remonta a Gestão quando acao/carimbo mudam; só o ?tab= não). Sem acao: comportamento de hoje.
   initialAcao?: AcaoGestao;
 }> = ({ initialTab, initialArtista, initialAcao }) => {
   const { user: telegramUser } = useTelegramUser();
