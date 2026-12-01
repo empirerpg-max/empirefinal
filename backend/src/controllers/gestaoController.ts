@@ -10,6 +10,8 @@ import { DRIVE_FOLDERS, uploadFileToDrive } from "../services/googleDriveService
 import { somarPrestigio } from "../services/prestigioService";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { getOwnerIdForArtist } from "./artistasController";
+import { registrarAuditLog } from "./registroLogController";
+import { resolveNomeOficial } from "./forumController";
 import { upsertMidiaD1 } from "../services/catalogoDbService";
 import { mesclarTracklist, planejarReordenacao } from "./albumTracklist";
 import {
@@ -420,6 +422,9 @@ export interface CreateVideoPayload {
   musicaVinculada?: string;
   musicasVinculadas?: string[];
   nomeJogador: string;
+  // ID do jogador (aba Usuários) — usado só pra achar o nome oficial
+  // (coluna A) que vai pra REGISTRO; sem ele, cai pro login/nomeJogador.
+  jogadorId?: string;
   // "Material Antigo" (Gestão): data real de lançamento (formato
   // "YYYY-MM-DD", de um <input type="date">) — usada no lugar de hoje pra
   // Data do envio (coluna J de Music Videos) e pra data que marca o
@@ -989,6 +994,19 @@ async function resolverLinhaEdicaoCharts(
   }
 }
 
+// Tipo de REGISTRO (dropdown DADOS!U da planilha registrosCharts) de cada
+// "Tipo de vídeo" do formulário de Gestão. Clipe, lyric e alternativos
+// valem como clipe; qualquer outro tipo cai em prévias/comerciais/outros.
+const REGISTRO_VIDEO_CLIPE = "VÍDEOS (CLIPES, LYRICS E ALTERNATIVOS)";
+const REGISTRO_VIDEO_OUTROS = "VÍDEOS (PRÉVIAS, COMERCIAIS & OUTROS ATÉ 1 MIN)";
+const TIPOS_VIDEO_CLIPE = new Set(["music video", "lyric video", "alternative video", "alternative version"]);
+
+export function tipoRegistroDoVideo(tipoVideo: string): string | null {
+  const t = (tipoVideo || "").trim().toLowerCase();
+  if (!t) return null;
+  return TIPOS_VIDEO_CLIPE.has(t) ? REGISTRO_VIDEO_CLIPE : REGISTRO_VIDEO_OUTROS;
+}
+
 async function marcarVideoclipeNaPontos(
   musicaVinculada: string,
   dataFormatada: string,
@@ -1208,8 +1226,36 @@ export async function criarVideoNoCatalogo(
       }
     }
 
-    // REGISTRO é só pra comentários de OUTROS jogadores (ver
-    // forumController.ts) — lançar o próprio vídeo não é comentário.
+    // REGISTRO (planilha registrosCharts): todo vídeo lançado conta ponto
+    // pro jogador — Music Video, Lyric Video e vídeo alternativo como
+    // "VÍDEOS (CLIPES, LYRICS E ALTERNATIVOS)", os demais como "VÍDEOS
+    // (PRÉVIAS, COMERCIAIS & OUTROS ATÉ 1 MIN)" (regra do usuário,
+    // 2026-12-01). Uma linha por vídeo, com o nome da (primeira) música
+    // vinculada nos charts. "Material Antigo" (dataLancamento) não gera
+    // registro — é cadastro de algo que já saiu, não lançamento da semana.
+    // Best-effort: nunca derruba o lançamento; falha fica em LOGS
+    // (registrarAuditLog).
+    if (!dataLancamento) {
+      const tipoRegistro = tipoRegistroDoVideo(tipo);
+      if (!tipoRegistro) {
+        warnings.push(
+          `Vídeo cadastrado, mas o tipo "${tipo}" não tem tipo de REGISTRO correspondente — o ponto não foi registrado.`,
+        );
+      } else {
+        const nomeOficial = await resolveNomeOficial(body.jogadorId || "", nomeJogador);
+        const registrou = await registrarAuditLog({
+          nomeJogador: nomeOficial,
+          titulo: linhaEdicaoCharts?.titulo || musicasVinculadas[0],
+          tipo: tipoRegistro,
+          codigoUnico: linhaEdicaoCharts?.codigoUnico || undefined,
+        });
+        if (!registrou) {
+          warnings.push(
+            "Vídeo cadastrado, mas não consegui gravar o ponto na aba REGISTRO — avise um admin.",
+          );
+        }
+      }
+    }
 
     await somarPrestigio({ usuario: nomeJogador }, "publicar_lancamento").catch(() => {});
 

@@ -1290,6 +1290,7 @@ export const Gestao: React.FC<{
         capaUrl,
         mediaUrl,
         nomeJogador: profile?.playerName || telegramUser?.name || "Jogador",
+        jogadorId: telegramUser?.id ? String(telegramUser.id) : "",
         ...(materialAntigo ? { dataLancamento: dataLancamentoAntigo } : {}),
         ...(lancarNoProgramaEmpireTv ? { dataPrograma: dataProgramaEmpireTv } : {}),
       };
