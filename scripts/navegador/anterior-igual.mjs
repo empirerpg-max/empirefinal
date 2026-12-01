@@ -27,6 +27,18 @@ const PERFIS = [
   { nome: 'jogador', perfil: 'jogador', beta: { modo: 'desligado', versao: 'anterior' } },
   { nome: 'admin', perfil: 'admin', beta: { modo: 'todos', versao: 'anterior' } },
 ];
+// Respostas a mais (por cima de DADOS_PADRAO) para as telas mostrarem as peças que as
+// tasks extraíram: o aviso "Complete o perfil" da Gestão (AvisoPerfilArtistas) e uma
+// campanha de pre-save com missões (GestaoPreSave).
+const DADOS = {
+  '/api/user/me': { success: true, data: { artistName: 'Artista Teste', telegramId: 'jogador-teste', playerName: 'João', associatedArtists: ['Artista Teste'] } },
+  '/api/artistas/perfil': { success: true, data: { nome: 'Artista Teste', pais: '', generoPrincipal: '' } },
+  '/api/presave/minhas-campanhas': { success: true, data: [{
+    id: 'c1', artista: 'Artista Teste', albumTituloFull: 'Prisma', capaUrl: '', modo: 'missao', tipoAlbum: 'Álbum',
+    duracaoDias: 3, dataLancamento: '2026-12-10', status: 'ativa', acumuladoAtual: 120, faixas: [],
+    missoes: [{ dia: 1, tipo: 'post_anuncio', status: 'completa' }, { dia: 2, tipo: 'tracklist_reveal', status: 'pendente' }, { dia: 3, tipo: null, status: 'pendente' }],
+    valoresPorDia: [] }] },
+};
 const SAIDA = join(dirname(fileURLToPath(import.meta.url)), 'saida', 'anterior-diff');
 rmSync(SAIDA, { recursive: true, force: true });
 mkdirSync(SAIDA, { recursive: true });
@@ -41,7 +53,7 @@ const browser = await chromium.launch();
 
 /** Abre a rota, espera assentar e devolve HTML + PNG da tela inteira. */
 async function capturar(base, rota, largura, perfil) {
-  const { page, ctx, erros } = await abrirPagina(browser, { largura, perfil: perfil.perfil, beta: perfil.beta, base });
+  const { page, ctx, erros } = await abrirPagina(browser, { largura, perfil: perfil.perfil, beta: perfil.beta, base, dados: DADOS });
   await page.goto(base + rota);
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(2500);

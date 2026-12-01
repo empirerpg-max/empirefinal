@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ChevronRight } from "lucide-react";
-import { lerPerfilArtista } from "@/lib/api";
-
-type Pendencia = { nome: string; faltando: string[] };
+import { pendenciasPerfil, type PendenciaPerfil as Pendencia } from "@/lib/artistas/pendenciasPerfil";
 
 // Aviso na Gestão do jogador: para cada artista dele sem nacionalidade ou sem
 // estilo principal no espelho D1, "Complete o perfil de {artista}: …" com
@@ -14,26 +12,12 @@ export function AvisoPerfilArtistas({ artistas }: { artistas: string[] }) {
 
   useEffect(() => {
     let ativo = true;
-    const nomes = [...new Set(artistas.map((a) => a.trim()).filter(Boolean))];
-    if (!nomes.length) {
+    if (!artistas.some((a) => a.trim())) {
       setPendencias([]);
       return;
     }
-    Promise.all(
-      nomes.map((nome) =>
-        lerPerfilArtista(nome)
-          .then((p): Pendencia | null => {
-            // Fora do espelho (ainda não importado): sem aviso.
-            if (!p) return null;
-            const faltando = [!p.pais?.trim() && "nacionalidade", !p.generoPrincipal?.trim() && "estilo"].filter(
-              (x): x is string => !!x,
-            );
-            return faltando.length ? { nome: p.nome || nome, faltando } : null;
-          })
-          .catch(() => null),
-      ),
-    ).then((r) => {
-      if (ativo) setPendencias(r.filter((x): x is Pendencia => !!x));
+    pendenciasPerfil(artistas).then((r) => {
+      if (ativo) setPendencias(r);
     });
     return () => {
       ativo = false;
