@@ -1,5 +1,6 @@
 import { BOTAO_TOPO } from "@/components/Casca/aneis";
 import { useEffect, useRef, useState, type MouseEvent as MouseEventReact } from "react";
+import { LoadErrorState } from "@/components/LoadErrorState";
 import { NumeroAnimado } from "@/components/Movimento/NumeroAnimado";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
@@ -142,6 +143,8 @@ export function NotificationBell({
   const [items, setItems] = useState<NotificacaoItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  // Beta: a última leitura da lista falhou (lista vazia por falha não vira "Nenhuma notificação").
+  const [erroLista, setErroLista] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   // Configurações
@@ -161,9 +164,11 @@ export function NotificationBell({
       if (json?.success) {
         setItems(json.data.items || []);
         setUnreadCount(json.data.unreadCount || 0);
-      }
+        setErroLista(false);
+      } else setErroLista(true);
     } catch (err) {
       console.error("[NotificationBell] Erro ao buscar notificações:", err);
+      setErroLista(true);
     }
   };
 
@@ -524,7 +529,7 @@ export function NotificationBell({
 
       {open && (
         <div
-          className="fixed left-3 right-3 sm:left-auto sm:right-4 sm:w-[22rem] z-[70] max-h-[70vh] overflow-y-auto rounded-2xl bg-secondary border border-white/10 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+          className={`fixed left-3 right-3 sm:left-auto sm:right-4 sm:w-[22rem] z-[70] max-h-[70vh] overflow-y-auto rounded-2xl bg-secondary border border-white/10 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200${beta ? " motion-reduce:animate-none" : ""}`}
           style={{ top: "calc(var(--casca-tela-topo) + 0.5rem)" }}
         >
           {view === "lista" ? (
@@ -536,14 +541,16 @@ export function NotificationBell({
                   <button
                     onClick={abrirConfig}
                     aria-label="Configurar notificações"
-                    className="size-8 shrink-0 grid place-items-center rounded-full hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors"
+                    className={`${beta ? "size-11 -my-1.5 -mr-2" : "size-8"} shrink-0 grid place-items-center rounded-full hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors`}
                   >
                     <Settings className="size-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
-              {items.length === 0 ? (
+              {items.length === 0 && beta && erroLista ? (
+                <LoadErrorState variante="beta" onRetry={() => void fetchNotificacoes()} />
+              ) : items.length === 0 ? (
                 <div className="px-4 py-8 text-center">
                   <MessageCircle className="size-8 mx-auto mb-2 text-muted-foreground/50" aria-hidden="true" />
                   <p className="text-xs text-muted-foreground">
@@ -570,7 +577,7 @@ export function NotificationBell({
                     setView("lista");
                   }}
                   aria-label="Voltar para notificações"
-                  className="size-8 shrink-0 grid place-items-center rounded-full hover:bg-white/10 transition-colors"
+                  className={`${beta ? "size-11 -my-1.5" : "size-8"} shrink-0 grid place-items-center rounded-full hover:bg-white/10 transition-colors`}
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
                 </button>

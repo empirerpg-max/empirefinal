@@ -99,12 +99,13 @@ export function PuxarParaAtualizar({ alvo, internos = false }: { alvo: RefObject
       className="pointer-events-none fixed inset-x-0 z-40 flex justify-center"
       style={{ top: "var(--casca-topo)", transform: `translateY(${desce - 40}px)` }}
     >
-      <span className="flex items-center gap-2 rounded-full border border-linha bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-lg backdrop-blur">
+      {/* Protótipo `.ptr`: pílula opaca na cor da superfície 2, 12 px 700, sem vidro, borda nem sombra. */}
+      <span className="flex items-center gap-2 rounded-full bg-folha-2 px-3 py-1.5 text-xs font-bold text-foreground">
         {fase === "atualizando" ? (
-          <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+          <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
         ) : (
           <ArrowDown
-            className={`size-4 shrink-0 transition-transform ${fase === "solte" ? "rotate-180" : ""}`}
+            className={`size-4 shrink-0 transition-[rotate] duration-150 motion-reduce:transition-none ${fase === "solte" ? "rotate-180" : ""}`}
             aria-hidden="true"
           />
         )}

@@ -31,6 +31,8 @@ export function SeloBeta({ variante = "amarelo" }: { variante?: "amarelo" | "neu
         }
       >
         {variante === "neutro" ? (
+          // Protótipo `.betaTag` (caixa alta 10 px espaçada): decisão de marca, aceita no chart.
+          // unslop-anything-ignore tracked-caps-label
           <span className="relative text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
             beta
           </span>

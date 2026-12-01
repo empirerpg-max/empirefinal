@@ -166,7 +166,7 @@ export function FolhaCriar({
               type="button"
               aria-expanded={maisAberto}
               onClick={() => setMaisAberto((v) => !v)}
-              className="mt-1.5 w-full min-w-0 min-h-11 flex items-center gap-1.5 px-1 py-3 text-left text-[13.5px] font-bold"
+              className={`mt-1.5 w-full min-w-0 min-h-11 flex items-center gap-1.5 px-1 py-3 text-left text-[13.5px] font-bold ${CLASSE_TOQUE}`}
             >
               <span className="min-w-0 truncate">{maisAberto ? "Menos opções" : "Mais opções"}</span>
               <span className="shrink-0 text-texto-secundario">({maisComuns.length})</span>
@@ -191,6 +191,8 @@ export function FolhaCriar({
                 </div>
                 {maisAdmin.length > 0 && (
                   <div>
+                    {/* Protótipo `.crSec` e spec 6.17 ("SÓ ADMIN"): aceito no chart. */}
+                    {/* unslop-anything-ignore tracked-caps-label */}
                     <p className="mb-1.5 mt-3 text-[11px] font-bold uppercase tracking-[0.06em] text-texto-secundario">
                       Só admin
                     </p>

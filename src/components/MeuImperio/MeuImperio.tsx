@@ -130,7 +130,7 @@ export function MeuImperio({
   const abrirNotificacoes = () => window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_NOTIFICACOES));
 
   return (
-    <div className="pb-24 px-4 pt-4 w-full max-w-[640px] mx-auto min-h-screen min-w-0 space-y-6">
+    <div data-casca-foco className="pb-24 px-4 pt-4 w-full max-w-[640px] mx-auto min-h-screen min-w-0 space-y-6">
       {/* 1. Cabeçalho (o de hoje): foto, nome, tipo, aniversário, Editar */}
       <Cabecalho
         login={login}

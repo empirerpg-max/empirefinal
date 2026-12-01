@@ -62,6 +62,8 @@ const ICONES: Record<AbaId, (p: { className?: string; style?: CSSProperties }) =
 };
 
 /** Brilho roxo do ícone da aba ativa no escuro (protótipo). */
+// Protótipo `.tab[aria-current] svg{filter:drop-shadow(...)}`: aceito no chart.
+// unslop-anything-ignore glow-shadow
 const BRILHO_ATIVA = "drop-shadow(0 0 8px rgba(149,122,248,.55))";
 
 function appScroll(): HTMLElement | null {
@@ -234,6 +236,8 @@ function ConteudoAba({ aba, ativa, grupo, rotulo }: { aba: AbaId; ativa: boolean
 /** Celular: barra fixa embaixo com as 5 abas (protótipo `.tabbar`). */
 function BarraAbas({ abaAtual, tocar }: { abaAtual: AbaId | null; tocar: (aba: AbaId) => void }) {
   return (
+    // Barra translúcida com desfoque = protótipo `.tabbar` (--p-bar + blur 20 px): aceito no chart.
+    // unslop-anything-ignore glass-everywhere
     <nav
       aria-label="Abas"
       className="fixed inset-x-0 bottom-0 z-50 flex flex-col border-t border-linha bg-background/[0.82] backdrop-blur-[20px] backdrop-saturate-[1.7]"
@@ -328,6 +332,8 @@ function AtalhoLateral({ href, icone: Icone, rotulo }: { href: string; icone: Lu
 
 function TituloLateral({ children }: { children: ReactNode }) {
   return (
+    // Protótipo `.sideExtra small` (caixa alta espaçada): aceito no chart.
+    // unslop-anything-ignore tracked-caps-label
     <p className="truncate px-3.5 pb-0.5 pt-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-texto-secundario">{children}</p>
   );
 }

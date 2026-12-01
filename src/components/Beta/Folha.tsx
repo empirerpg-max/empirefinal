@@ -178,9 +178,12 @@ export function Folha({
                   exit: { y: "100%" },
                   transition: arrastando ? { duration: 0 } : { type: "tween", duration: 0.22, ease: "easeOut" },
                 })}
+            // O contêiner da folha recebe o foco (tabIndex -1) só para o Esc e o leitor de tela; não é controle.
             className={
               beta
+                // unslop-anything-ignore focus-removed
                 ? `relative w-full sm:max-w-[560px] ${alturaMax} overflow-y-auto rounded-t-[24px] bg-folha text-foreground shadow-2xl px-4 pt-2.5 outline-none`
+                // unslop-anything-ignore focus-removed
                 : `relative w-full ${larga ? "sm:max-w-[560px]" : "sm:max-w-sm"} ${alturaMax} overflow-y-auto rounded-t-[1.75rem] sm:rounded-[1.75rem] border-t sm:border border-border bg-background text-foreground shadow-2xl px-4 pt-3 outline-none`
             }
             style={{ paddingBottom: beta ? "calc(1.75rem + env(safe-area-inset-bottom))" : "calc(1rem + env(safe-area-inset-bottom))" }}

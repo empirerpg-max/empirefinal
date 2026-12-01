@@ -38,6 +38,17 @@ html.casca-beta.casca-vendo-como {
 .casca-beta .num {
   font-variant-numeric: tabular-nums;
 }
+/* Anel de foco do protótipo (`button:focus-visible{outline:2px solid var(--brand);
+   outline-offset:2px}`) na casca do Beta (topo, barras, folhas) e no Meu
+   Império; no lugar do anel padrão do navegador. Fica na camada base: um
+   utilitário de outline do próprio elemento (ex.: o grupo do logo, que
+   desenha o anel para dentro) continua valendo. As telas ficam como estão. */
+@layer base {
+  html.casca-beta :is(header, nav, aside, [role="dialog"], [data-casca-foco]) :focus-visible {
+    outline: 2px solid var(--destaque);
+    outline-offset: 2px;
+  }
+}
 /* Casca do Beta (topo, barras, folhas): botão mostra a mãozinha no computador
    (o preflight do Tailwind 4 deixa `cursor: default`). Telas ficam como estão. */
 html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="button"]):not(:disabled) {
