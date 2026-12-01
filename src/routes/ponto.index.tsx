@@ -4,6 +4,8 @@ import { Target, Loader2, Sparkles, ListMusic, ChevronRight, ClipboardList } fro
 import { api } from "@/lib/api";
 import { useTelegramUser } from "@/lib/telegram";
 import { getStoredLogin } from "@/components/LoginScreen";
+import { useBeta } from "@/hooks/useBeta";
+import { CronometroSemana } from "@/components/Inicio/CronometroSemana";
 
 export const Route = createFileRoute("/ponto/")({
   component: PontoHome,
@@ -11,6 +13,7 @@ export const Route = createFileRoute("/ponto/")({
 
 function PontoHome() {
   const { user, ready } = useTelegramUser();
+  const beta = useBeta().estado.versao === "beta";
   const [data, setData] = useState<{ nomeOff?: string; artistas?: string[]; erro?: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -105,6 +108,8 @@ function PontoHome() {
           </div>
         )}
       </header>
+
+      {beta && <CronometroSemana className="!mx-0" />}
 
       <div className="space-y-2">
         {acoes.map(({ to, icon: Icon, titulo, subtitulo }) => (

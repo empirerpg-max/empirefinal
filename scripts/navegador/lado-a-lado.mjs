@@ -41,6 +41,7 @@ export const CENAS = {
   inicio: { rotulo: 'Início (moldura 1b)', prototipo: ver('inicio'), app: { caminho: '/', beta: BETA } },
   imperio: { rotulo: 'Meu Império', prototipo: ver('imperio'), app: { caminho: '/perfil', beta: BETA } },
   criar: { rotulo: 'Criar', prototipo: ver('criar'), app: { caminho: '/', beta: BETA, passos: abrirCriarApp } },
+  ponto: { rotulo: 'Ponto (cronômetro da semana)', prototipo: ver('ponto'), app: { caminho: '/ponto', beta: BETA } },
 };
 
 async function carregarSharp() {

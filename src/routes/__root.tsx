@@ -17,6 +17,7 @@ import { useTrocaDeTela } from "@/hooks/useTrocaDeTela";
 import { useTelegramUser, haptic, useTelegramBackButton } from "@/lib/telegram";
 import { api, type Artist } from "@/lib/api";
 import { useServiceWorkerUpdate } from "@/lib/pwa";
+import { registrarDataServidor } from "@/lib/relogio";
 import { iniciarMedicaoUso, usoGlobal } from "@/lib/uso/envio";
 import { acaoDaRequisicao, telaDaRota } from "@/lib/uso/coletor";
 import { useImageCrop } from "@/hooks/use-image-crop";
@@ -612,6 +613,8 @@ function AuthGate() {
         novoInit = { ...init, headers };
       }
       const res = await fetchOriginal(input, novoInit);
+      // Hora do servidor (cronômetro da semana): só cabeçalho, sem ler o corpo.
+      if (url && url.startsWith("/api/")) registrarDataServidor(res.headers.get("date"), Date.now());
       if (res.headers.get("X-Acesso-Revogado") === "1" && getStoredLogin()) forcarLogout();
       contarAcaoDeUso(input, init, res.ok);
       return res;

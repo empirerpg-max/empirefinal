@@ -7,7 +7,7 @@
 //   ANTES  = base sem o código novo (git worktree do commit 628dd07), padrão http://localhost:8798
 //   DEPOIS = este repositório (bun run build + wrangler dev),        padrão http://localhost:8799
 //   node scripts/navegador/anterior-igual.mjs
-//   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social  LARGURAS=390,1300
+//   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social,/ponto  LARGURAS=390,1300
 //
 // Perfis: jogador com a chave do Beta desligada; admin na versão anterior (com a faixa
 // do Beta). Sai com código 1 e grava em saida/anterior-diff/<rota>-<largura>-<perfil>.{html.diff,png}.
@@ -21,7 +21,7 @@ import { carregarPlaywright, abrirPagina, normalizarHtml } from './comum.mjs';
 
 const ANTES = process.env.ANTES || 'http://localhost:8798';
 const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
-const ROTAS = (process.env.ROTAS || '/,/perfil,/empire-play/gestao,/social').split(',').filter(Boolean);
+const ROTAS = (process.env.ROTAS || '/,/perfil,/empire-play/gestao,/social,/ponto').split(',').filter(Boolean);
 const LARGURAS = (process.env.LARGURAS || '390,1300').split(',').map(Number);
 const PERFIS = [
   { nome: 'jogador', perfil: 'jogador', beta: { modo: 'desligado', versao: 'anterior' } },
