@@ -1,5 +1,7 @@
 # Chart
 
+Status: pausado: retomar no final (depois das fases 1c–5). Última visita: visits/2026-12-01-1655-casca-beta.md.
+
 Stack: TanStack Start + React 19 + Tailwind 4 (motion/react), rodando no Cloudflare Workers
 Platforms: web (sobretudo celular no navegador; tablet e computador também). Não é Telegram.
 Visits: on
