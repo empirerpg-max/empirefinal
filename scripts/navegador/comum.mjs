@@ -87,6 +87,11 @@ export const DADOS_INICIO = {
   '/api/premiacoes/votacao/awards': { success: true, data: [{ id: 'v1', premiacao: 'VMA', abertura: '', encerramento: '28/11/2026', status: 'aberto' }] },
   '/api/premiacoes/votacao/categorias': { success: true, data: { detalhes: { id: 'v1', premiacao: 'VMA', capaUrl: '', status: 'aberto' }, categorias: [1, 2, 3, 4, 5, 6].map((n) => ({ categoria: `Categoria ${n}`, descritivo: '', tipo: 'voto' })) } },
   '/api/festivais/inscricao': { success: true, data: { status: 'aberto', nome: 'Festival de Verão', deadlineLabel: '05/12 às 23:59 (horário de Brasília)', artistas: [], generos: [], inscricoes: [] } },
+  // Vitrine de Awards (Início › Premiações e /awards): os 6 do protótipo, com a "foto" no degradê dele (data: URL, sem rede).
+  '/api/awards': { success: true, data: [['VMA', '#f59e0b', '#7c2d12'], ['Empire Music Awards', '#7c3aed', '#1e1b4b'], ['Grammy Empire', '#0ea5e9', '#0f172a'], ['BET Empire', '#ef4444', '#450a0a'], ['Latin Empire', '#10b981', '#064e3b'], ['Brit Empire', '#ec4899', '#4c1d95']].map(([nome, a, b]) => ({
+    nome,
+    foto: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="none"><defs><linearGradient id="l" x1="0.41" y1="0" x2="0.59" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="#000"/></linearGradient><radialGradient id="r" cx="0.7" cy="0.15" r="0.9"><stop offset="0" stop-color="${a}"/><stop offset="0.7" stop-color="${a}" stop-opacity="0"/></radialGradient></defs><rect width="400" height="500" fill="url(#l)"/><rect width="400" height="500" fill="url(#r)"/></svg>`),
+  })) },
   // Seções de conteúdo.
   '/api/empire-play/lancamentos-recentes': { success: true, data: [
     { id: 'l1', titulo: 'Ruído Branco', artista: 'Dante Cruz', coverUrl: null, dataIso: '2026-11-30', tipo: 'album' },

@@ -101,7 +101,10 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   const htmlIgual = hA === hD;
   const px = await pixelsDiferentes(antes.png, depois.png);
   const ok = htmlIgual && px.n === 0;
-  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : 'html', px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`);
+  // <body> igual com o <head> diferente = só a lista de pré-carregamento de pedaços (modulepreload) mudou.
+  const corpo = (h) => h.slice(h.indexOf('<body'));
+  const soHead = !htmlIgual && corpo(hA) === corpo(hD);
+  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>; <body> igual)' : 'html', px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`);
   if (!ok) {
     falhas.push(id);
     if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));

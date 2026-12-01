@@ -304,6 +304,215 @@ if (quer('paravoce')) {
   }
 }
 
+// =================================================================== Premiações
+if (quer('premiacoes')) {
+  secao = 'Premiações';
+  const PREM = '/?aba=premiacoes';
+  async function abrirPrem(p, caminho = PREM, ms = 2000) {
+    await p.goto(BASE + caminho);
+    await p.waitForSelector('[data-premiacoes]', { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(ms);
+  }
+  const voltarAPrem = async (p) => {
+    await p.goBack();
+    await p.waitForSelector('[data-premiacoes]', { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    return (await loc(p)) === PREM && (await p.locator('[data-premiacoes]').count()) === 1;
+  };
+  /** Pílula da fileira do Início: inteira e dentro da fileira visível. */
+  const pilula = (p, rotulo) => p.evaluate((rotulo) => {
+    const row = document.querySelector('div[aria-label="Início"]');
+    const a = [...(row?.querySelectorAll('a') ?? [])].find((e) => e.textContent.trim() === rotulo);
+    if (!a) return null;
+    const r = a.getBoundingClientRect(); const s = row.getBoundingClientRect();
+    const span = a.querySelector('span:last-child');
+    return { atual: a.getAttribute('aria-current'), inteira: r.left >= s.left - 1 && r.right <= s.right + 1, corte: span ? span.scrollWidth > span.clientWidth + 1 : false, w: Math.round(r.width), h: Math.round(r.height) };
+  }, rotulo);
+
+  for (const w of [320, 390, 768, 1300]) {
+    const p = await novaPagina({ largura: w });
+    await abrirPrem(p);
+    const ordem = await secoes(p);
+    await rec(p, `${w}px seções: Abertas agora, Awards, Seus prêmios`, JSON.stringify(ordem) === '["abertas","awards","seusPremios"]', ordem);
+    const pl = await pilula(p, 'Premiações');
+    await rec(p, `${w}px "Premiações" selecionada, inteira e à vista na fileira`, pl?.atual === 'page' && pl.inteira && !pl.corte, pl);
+    const titulos = await p.locator('[data-secao="abertas"] a b').allInnerTexts();
+    await rec(p, `${w}px Abertas agora: indicar, votação, festival`, JSON.stringify(titulos) === JSON.stringify(['Indicar ao VMA 2026', 'Votação do VMA', 'Inscrição: Festival de Verão']), titulos);
+    const apoio = await p.locator('[data-secao="abertas"] a small').allInnerTexts();
+    await rec(p, `${w}px apoios das Abertas agora`, JSON.stringify(apoio) === JSON.stringify(['Indicações até 30/11 · 2 indicações suas', 'Termina em 28/11 · 6 categorias', 'Inscrições abertas até 05/12']), apoio);
+    const posters = await p.locator('[data-secao="awards"] a[href^="/awards/"]').allInnerTexts();
+    await rec(p, `${w}px Awards: os 4 primeiros pôsteres, 2 colunas`, posters.length === 4 && /VMA/i.test(posters[0]) && await p.evaluate(() => getComputedStyle(document.querySelector('[data-secao="awards"] .grid')).gridTemplateColumns.split(' ').length === 2), posters);
+    const t = await p.locator('[data-secao="awards"]').innerText();
+    await rec(p, `${w}px Awards: "Ver todos" e a frase da vitrine`, /Ver todos/.test(t) && /A vitrine de hoje: vencedores e indicados de cada premiação, todos os anos\./.test(t), t.slice(0, 200));
+    const sp = await p.locator('[data-secao="seusPremios"]').innerText();
+    await rec(p, `${w}px Seus prêmios: "Registrar prêmios já ganhos" · Retroativo`, /Registrar prêmios já ganhos\s*Retroativo/.test(sp), sp);
+    await rec(p, `${w}px sem rolagem lateral`, await semRolagemH(p));
+    const pequenos = await p.evaluate(() => [...document.querySelectorAll('[data-premiacoes] a, [data-premiacoes] button')].map((e) => {
+      const r = e.getBoundingClientRect();
+      return { t: (e.textContent || '').trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) };
+    }).filter((x) => x.w < 44 || x.h < 44));
+    await rec(p, `${w}px todo alvo de toque ≥ 44×44`, pequenos.length === 0, pequenos);
+    const cortes = await p.evaluate(() => [...document.querySelectorAll('[data-premiacoes] h3')].filter((h) => h.scrollWidth > h.clientWidth + 1).map((h) => h.textContent));
+    await rec(p, `${w}px títulos de seção inteiros`, cortes.length === 0, cortes);
+    await rec(p, `${w}px 0 erro de console`, errosApp(p).length === 0, p.erros);
+    await fechar(p);
+  }
+
+  {
+    // Medidas do protótipo (390): 26 px da pílula ao título "Abertas agora" (±1,5: o título do app tem 28 px de linha, o do protótipo 26), frase 12,5 px.
+    const p = await novaPagina({ largura: 390 });
+    await abrirPrem(p);
+    const m = await p.evaluate(() => {
+      const a = [...document.querySelectorAll('div[aria-label="Início"] a')].find((e) => e.textContent.trim() === 'Premiações').getBoundingClientRect();
+      const h = document.querySelector('[data-secao="abertas"] h3').getBoundingClientRect();
+      const f = [...document.querySelectorAll('[data-premiacoes] p')].find((e) => /vitrine de hoje/.test(e.textContent));
+      return { folga: Math.round((h.top - (a.bottom - 3.5)) * 2) / 2, frase: getComputedStyle(f).fontSize };
+    });
+    await rec(p, '26 px da pílula ao "Abertas agora" (±1,5) e frase em 12,5 px', Math.abs(m.folga - 26) <= 1.5 && m.frase === '12.5px', m);
+    await fechar(p);
+  }
+
+  {
+    // Cada destino abre a tela certa e 1 voltar volta à aba.
+    const p = await novaPagina({ largura: 390 });
+    await abrirPrem(p);
+    const DEST = [
+      ['[data-secao="abertas"] a >> nth=0', 'Indicar ao VMA 2026', '/premiacoes/indicar'],
+      ['[data-secao="abertas"] a >> nth=1', 'Votação do VMA', '/premiacoes/votacao'],
+      ['[data-secao="abertas"] a >> nth=2', 'Inscrição: Festival de Verão', '/festivais/inscricao'],
+      ['[data-secao="awards"] a:has-text("Ver todos")', 'Ver todos', '/awards'],
+      ['[data-secao="awards"] a[href^="/awards/"] >> nth=0', 'pôster VMA', '/awards/VMA'],
+      ['[data-secao="seusPremios"] a', 'Registrar prêmios já ganhos', '/premiacoes'],
+    ];
+    for (const [sel, nome, destino] of DEST) {
+      const m = p.erros.length;
+      await p.locator(sel).click({ timeout: 5000 }).catch(() => {});
+      await p.waitForTimeout(900);
+      const url = await loc(p);
+      await rec(p, `"${nome}" → ${destino}`, url === destino, { url, erros: errosApp(p, m) });
+      await rec(p, `"${nome}": 1 voltar volta à aba Premiações`, await voltarAPrem(p), await loc(p));
+    }
+    // /awards: a fileira do Início com Premiações selecionada, e o "‹" volta à aba.
+    await p.locator('[data-secao="awards"] a:has-text("Ver todos")').click();
+    await p.waitForTimeout(900);
+    const pl = await pilula(p, 'Premiações');
+    await rec(p, '/awards: fileira do Início com Premiações selecionada', pl?.atual === 'page', pl);
+    await p.locator('header button:has(svg.lucide-chevron-left)').first().click({ timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(900);
+    await rec(p, '/awards: o "‹" volta à aba (uma entrada)', (await loc(p)) === PREM && (await p.locator('[data-premiacoes]').count()) === 1, await loc(p));
+    // Pílulas: Para você ⇄ Premiações.
+    await p.locator('div[aria-label="Início"] a', { hasText: 'Para você' }).click();
+    await p.waitForTimeout(1200);
+    await rec(p, 'pílula "Para você" leva ao /', (await loc(p)) === '/' && (await p.locator('[data-paravoce]').count()) === 1, await loc(p));
+    await p.locator('div[aria-label="Início"] a', { hasText: 'Premiações' }).click();
+    await p.waitForTimeout(1200);
+    await rec(p, 'pílula "Premiações" leva a /?aba=premiacoes', (await loc(p)) === PREM && (await p.locator('[data-premiacoes]').count()) === 1, await loc(p));
+    await fechar(p);
+  }
+
+  {
+    // /awards aberto direto: o "‹" vai à aba; /awards/VMA não tem fileira.
+    const p = await novaPagina({ largura: 390 });
+    await p.goto(BASE + '/awards'); await p.waitForTimeout(1800);
+    await p.locator('header button:has(svg.lucide-chevron-left)').first().click({ timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    await rec(p, '/awards aberto direto: o "‹" vai a /?aba=premiacoes', (await loc(p)) === PREM, await loc(p));
+    await p.goto(BASE + '/awards/VMA'); await p.waitForTimeout(1500);
+    await rec(p, '/awards/VMA sem a fileira', (await p.locator('div[aria-label="Início"] a', { hasText: 'Premiações' }).count()) === 0);
+    await fechar(p);
+  }
+
+  {
+    // 320: aberta direto, a fileira rola até "Premiações".
+    const p = await novaPagina({ largura: 320 });
+    await abrirPrem(p);
+    const pl = await pilula(p, 'Premiações');
+    await rec(p, '320px aberta direto: fileira rolada até "Premiações" (inteira)', pl?.inteira && !pl.corte, pl);
+    await fechar(p);
+  }
+
+  {
+    // Meu Império › Premiações e festivais.
+    const p = await novaPagina({ largura: 390 });
+    await p.goto(BASE + '/perfil'); await p.waitForTimeout(2200);
+    const g = await p.locator('section[aria-label="Premiações e festivais"]').innerText().catch(() => '');
+    const ok = /^Abrir Premiações\s*Abertas agora, resultados e seus prêmios/.test(g.trim().replace(/^Premiações e festivais\s*/, ''))
+      && /Votação\s*6 categorias/.test(g) && /Inscrição em festival\s*Festival de Verão/.test(g) && /Indicar ao VMA 2026/.test(g) && /Prêmios já ganhos \(retroativo\)/.test(g);
+    await rec(p, 'Meu Império: Abrir Premiações (1ª), Votação "6 categorias", festival com o nome', ok, g);
+    await p.locator('section[aria-label="Premiações e festivais"] a', { hasText: 'Abrir Premiações' }).click({ timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    await rec(p, '"Abrir Premiações" abre a aba', (await loc(p)) === PREM && (await p.locator('[data-premiacoes]').count()) === 1, await loc(p));
+    await p.goBack(); await p.waitForTimeout(1200);
+    await rec(p, '"Abrir Premiações": 1 voltar volta ao Meu Império', (await loc(p)) === '/perfil', await loc(p));
+    await fechar(p);
+  }
+
+  {
+    // Nada aberto: o cartão vazio.
+    const vazio = { success: true, data: [] };
+    const p = await novaPagina({ largura: 390, dados: { '/api/premiacoes/indicar/awards': vazio, '/api/premiacoes/votacao/awards': vazio, '/api/festivais/inscricao': { success: true, data: { status: 'encerrado', nome: 'Festival de Verão', deadlineLabel: '' } } } });
+    await abrirPrem(p);
+    const t = await p.locator('[data-secao="abertas"]').innerText().catch(() => '');
+    await rec(p, 'nada aberto: cartão "Nenhuma premiação aberta agora…"', /Nenhuma premiação aberta agora\. Quando abrir indicação, votação ou inscrição em festival, aparece aqui\./.test(t), t);
+    await fechar(p);
+  }
+
+  {
+    // Erros: cada fonte em 500 não derruba as outras; sem nada a mostrar, "Tentar de novo".
+    const CASOS = [
+      [['/api/premiacoes/indicar/awards'], { linhas: 2 }],
+      [['/api/premiacoes/votacao/awards'], { linhas: 2 }],
+      [['/api/festivais/inscricao'], { linhas: 2 }],
+      [['/api/premiacoes/indicar/awards', '/api/premiacoes/votacao/awards', '/api/festivais/inscricao'], { erro: 'abertas' }],
+      [['/api/awards'], { erro: 'awards', linhas: 3 }],
+    ];
+    for (const [apis, esp] of CASOS) {
+      const p = await novaPagina({ largura: 390, falhar: apis });
+      await abrirPrem(p);
+      const motivos = [];
+      const ordem = await secoes(p);
+      if (ordem.length !== 3) motivos.push(`seções ${ordem}`);
+      if (esp.linhas !== undefined) { const n = await p.locator('[data-secao="abertas"] a').count(); if (n !== esp.linhas) motivos.push(`abertas ${n} linhas`); }
+      if (esp.erro) {
+        const e = await estadoDe(p, esp.erro);
+        const tenta = await p.locator(`[data-secao="${esp.erro}"] button`, { hasText: 'Tentar de novo' }).count();
+        if (e !== 'erro' || !tenta) motivos.push(`${esp.erro} sem estado de erro (${e})`);
+      }
+      const erros = errosApp(p); if (erros.length) motivos.push(...erros);
+      await rec(p, `${apis.join(' + ')} em 500`, motivos.length === 0, motivos);
+      if (esp.erro === 'abertas') {
+        p.falhar.clear();
+        await p.locator('[data-secao="abertas"] button', { hasText: 'Tentar de novo' }).click({ timeout: 5000 }).catch(() => {});
+        await p.waitForTimeout(1500);
+        await rec(p, '"Tentar de novo" relê as Abertas agora', (await p.locator('[data-secao="abertas"] a').count()) === 3, await estadoDe(p, 'abertas'));
+      }
+      await fechar(p);
+    }
+  }
+
+  {
+    // Carregando: esqueleto no formato enquanto as leituras demoram (com uma só lenta, as outras já mostram o que está aberto).
+    const p = await novaPagina({ largura: 390, atrasar: { '/api/awards': 5000, '/api/premiacoes/indicar/awards': 5000, '/api/premiacoes/votacao/awards': 5000, '/api/festivais/inscricao': 5000 } });
+    await abrirPrem(p, PREM, 1200);
+    await rec(p, 'leituras lentas: Abertas agora e Awards no esqueleto', (await estadoDe(p, 'abertas')) === 'carregando' && (await estadoDe(p, 'awards')) === 'carregando', [await estadoDe(p, 'abertas'), await estadoDe(p, 'awards')]);
+    await fechar(p);
+  }
+
+  {
+    // Versão anterior: /?aba=premiacoes continua o Início de hoje; /awards "‹" vai ao /acervo.
+    const { page: p } = await abrirPagina(b, { largura: 390, perfil: 'admin', beta: { modo: 'todos', versao: 'anterior' }, dados: DADOS_INICIO });
+    await p.goto(BASE + PREM); await p.waitForTimeout(2000);
+    const r = await p.evaluate(() => ({ prem: !!document.querySelector('[data-premiacoes]'), antigo: /Lançamentos Recentes/i.test(document.body.innerText) }));
+    await rec(p, 'versão anterior: /?aba=premiacoes mostra o Início de hoje', !r.prem && r.antigo, r);
+    await p.goto(BASE + '/'); await p.waitForTimeout(800);
+    await p.goto(BASE + '/awards'); await p.waitForTimeout(1500);
+    await p.locator('button:has(svg.lucide-chevron-left)').first().click({ timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    await rec(p, 'versão anterior: /awards "‹" continua indo ao /acervo', (await loc(p)) === '/acervo', await loc(p));
+    await fechar(p);
+  }
+}
+
 // =================================================================== tabela
 await b.close();
 const falhas = results.filter((r) => !r.ok);

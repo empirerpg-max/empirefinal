@@ -47,6 +47,13 @@ export const CENAS = {
     rotulo: 'Início › Para você', prototipo: ver('inicio'), ancoras: [null, 'Meus artistas', 'Próximos eventos'],
     app: { caminho: '/', beta: BETA, dados: DADOS_INICIO },
   },
+  premiacoes: { rotulo: 'Início › Premiações', prototipo: ver('premiacoes'), app: { caminho: '/?aba=premiacoes', beta: BETA, dados: DADOS_INICIO } },
+  // Meu Império rolado até o grupo "Premiações e festivais" (no protótipo é tela empilhada: rola o .stackBody).
+  'imperio-premiacoes': {
+    rotulo: 'Meu Império › Premiações e festivais', prototipo: ver('imperio'), ancoras: ['Premiações e festivais'],
+    rolarProto: ['#box .stackPage.in .stackBody', '#box .stackPage.in .h2 h3'],
+    app: { caminho: '/perfil', beta: BETA, dados: DADOS_INICIO, titulos: '#app-scroll h2' },
+  },
 };
 
 /**
@@ -85,7 +92,8 @@ async function fotoPrototipo(browser, cena, largura, ancora = null) {
   await page.click('#mDark');
   await cena.prototipo(page);
   await page.waitForTimeout(900);
-  await rolarAte(page, '#box .scroller', '#box .h2 h3', ancora);
+  const [rolador, titulos] = cena.rolarProto ?? ['#box .scroller', '#box .h2 h3'];
+  await rolarAte(page, rolador, titulos, ancora);
   const box = page.locator('#box');
   const png = await box.screenshot({ animations: 'disabled' });
   const { height } = await box.boundingBox();
@@ -99,7 +107,7 @@ async function fotoApp(browser, cena, largura, altura, ancora = null) {
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(1800);
   if (cena.app.passos) { await cena.app.passos(page); await page.waitForTimeout(700); }
-  await rolarAte(page, '#app-scroll', '#app-scroll h3', ancora);
+  await rolarAte(page, '#app-scroll', cena.app.titulos ?? '#app-scroll h3', ancora);
   const png = await page.screenshot({ animations: 'disabled' });
   await ctx.close();
   return png;
