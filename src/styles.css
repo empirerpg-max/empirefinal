@@ -38,6 +38,11 @@ html.casca-beta.casca-vendo-como {
 .casca-beta .num {
   font-variant-numeric: tabular-nums;
 }
+/* Casca do Beta (topo, barras, folhas): botão mostra a mãozinha no computador
+   (o preflight do Tailwind 4 deixa `cursor: default`). Telas ficam como estão. */
+html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="button"]):not(:disabled) {
+  cursor: pointer;
+}
 
 /*
  * Design system definition.

@@ -33,7 +33,8 @@ export function TopoBeta({ tamanho, aoCriar }: { tamanho: TamanhoCasca; aoCriar:
       }}
     >
       {!computador && (
-        <div className="flex min-w-0 items-center overflow-hidden">
+        // overflow-hidden corta o anel de foco que fica por fora: dentro deste grupo ele é desenhado para dentro.
+        <div className="flex min-w-0 items-center overflow-hidden [&_:focus-visible]:-outline-offset-2">
           <Link
             to="/"
             aria-label="Início"
