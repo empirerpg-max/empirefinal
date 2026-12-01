@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { UserCog, Users, Activity, Bug, Loader2 } from "lucide-react";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 import {
   getStoredSessionToken,
   startImpersonating,
@@ -63,8 +64,12 @@ export function useImpersonacao() {
 
 export type Impersonacao = ReturnType<typeof useImpersonacao>;
 
-/** Campo "usuário do jogador" + Entrar + erro (o miolo do bloco de hoje). */
-export function CamposEntrarComo({ imp }: { imp: Impersonacao }) {
+/**
+ * Campo "usuário do jogador" + Entrar + erro (o miolo do bloco de hoje).
+ * `variante="beta"` (Meu Império): rótulo visível, anel de foco, Enter envia,
+ * botão do protótipo (.btn.pri) em caixa normal e o erro ligado ao campo.
+ */
+export function CamposEntrarComo({ imp, variante = "anterior" }: { imp: Impersonacao; variante?: "anterior" | "beta" }) {
   const {
     impersonarUsuario,
     setImpersonarUsuario,
@@ -72,6 +77,47 @@ export function CamposEntrarComo({ imp }: { imp: Impersonacao }) {
     impersonarErro,
     handleEntrarComoUsuario,
   } = imp;
+  if (variante === "beta") {
+    return (
+      <form
+        className="min-w-0"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleEntrarComoUsuario();
+        }}
+      >
+        <label htmlFor="imperio-entrar-como" className="mb-1.5 block text-[13px] font-bold">
+          Usuário do jogador
+        </label>
+        <div className="flex min-w-0 items-center gap-2">
+          <input
+            id="imperio-entrar-como"
+            value={impersonarUsuario}
+            onChange={(e) => setImpersonarUsuario(e.target.value)}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-invalid={impersonarErro ? true : undefined}
+            aria-describedby={impersonarErro ? "imperio-entrar-como-erro" : undefined}
+            className="min-h-11 min-w-0 flex-1 rounded-xl bg-superficie-2 px-3 text-[15px] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+          />
+          <button
+            type="submit"
+            disabled={impersonarCarregando || !impersonarUsuario.trim()}
+            className={`relative flex min-h-11 shrink-0 items-center gap-1.5 px-4 text-[13.5px] font-bold text-[#0b0620] before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-destaque before:content-[''] disabled:opacity-50 [&>*]:relative ${CLASSE_TOQUE}`}
+          >
+            {impersonarCarregando && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />}
+            <span className="truncate">{impersonarCarregando ? "Entrando…" : "Entrar"}</span>
+          </button>
+        </div>
+        {impersonarErro && (
+          <p id="imperio-entrar-como-erro" role="alert" className="mt-1.5 text-[12.5px] text-queda">
+            {impersonarErro}
+          </p>
+        )}
+      </form>
+    );
+  }
   return (
     <>
       <div className="flex items-center gap-2">

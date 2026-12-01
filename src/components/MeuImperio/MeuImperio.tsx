@@ -270,10 +270,11 @@ export function MeuImperio({
               icone={UserCog}
               rotulo="Entrar como usuário"
               onClick={() => setEntrarComoAberto((v) => !v)}
+              expandido={entrarComoAberto}
             />
             {entrarComoAberto && (
-              <div className="min-w-0 p-4 space-y-2.5">
-                <CamposEntrarComo imp={imp} />
+              <div className="min-w-0 p-3.5">
+                <CamposEntrarComo imp={imp} variante="beta" />
               </div>
             )}
             <LinhaImperio

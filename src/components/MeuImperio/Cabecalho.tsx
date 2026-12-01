@@ -5,6 +5,7 @@ import { driveImg, driveRawImg, type NivelJogador } from "@/lib/api";
 import { setStoredLogin, type LoginResult } from "@/components/LoginScreen";
 import { toast } from "sonner";
 import { iniciaisDe } from "@/lib/casca/iniciais";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 
 const MESES_PT = [
   "janeiro",
@@ -128,7 +129,7 @@ export function Cabecalho({
   nivel: NivelJogador | null;
   cropImage: (file: File) => Promise<File | null>;
   mostrarNivel?: boolean;
-  /** "beta": botões e o seletor de foto com alvo de 44 px (o resto igual). */
+  /** "beta": cabeçalho e edição do Meu Império (protótipo); "anterior": o /perfil de hoje. */
   variante?: "anterior" | "beta";
 }) {
   const beta = variante === "beta";
@@ -266,6 +267,118 @@ export function Cabecalho({
     );
   }
 
+  if (beta && isEditing) {
+    // Edição no Beta: campos com rótulo visível, "Trocar foto" alcançável pelo
+    // teclado, botões do protótipo (.btn.sec / .btn.pri) em caixa normal.
+    const campo =
+      "w-full min-w-0 min-h-11 rounded-xl bg-superficie-1 px-3 py-2.5 text-[15px] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque";
+    return (
+      <header className="flex min-w-0 flex-col gap-4 pt-1.5">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-superficie-2">
+            {editFoto && editFotoStage !== "falhou" ? (
+              <img
+                src={editFotoStage === "raw" ? driveRawImg(editFoto) : driveImg(editFoto, 200)}
+                className="size-16 rounded-full object-cover"
+                alt=""
+                referrerPolicy="no-referrer"
+                onError={() => setEditFotoStage((s) => (s === "sized" ? "raw" : "falhou"))}
+              />
+            ) : (
+              <User className="size-7 text-texto-secundario" aria-hidden="true" />
+            )}
+          </span>
+          <label
+            className={`relative flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 px-4 text-[13px] font-bold before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-superficie-2 before:content-[''] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-destaque [&>*]:relative ${uploadingFoto ? "opacity-60" : ""}`}
+          >
+            {uploadingFoto ? (
+              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+            ) : (
+              <ImageIcon className="size-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="min-w-0 truncate">{uploadingFoto ? "Enviando foto…" : "Trocar foto"}</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={uploadingFoto}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                const cropped = await cropImage(file);
+                if (cropped) handleUploadFoto(cropped);
+              }}
+            />
+          </label>
+        </div>
+
+        <div className="min-w-0">
+          <label htmlFor="imperio-editar-nome" className="mb-1.5 block text-[13px] font-bold">
+            Nome
+          </label>
+          <input
+            id="imperio-editar-nome"
+            type="text"
+            autoComplete="nickname"
+            value={editNome}
+            onChange={(e) => setEditNome(e.target.value)}
+            aria-describedby="imperio-editar-nome-ajuda"
+            className={campo}
+          />
+          <p id="imperio-editar-nome-ajuda" className="mt-1.5 text-[12.5px] leading-snug text-texto-secundario">
+            É também o usuário de entrar no app: mudar aqui muda seu login.
+          </p>
+        </div>
+
+        <div className="min-w-0">
+          <label htmlFor="imperio-editar-aniversario" className="mb-1.5 block text-[13px] font-bold">
+            Aniversário
+          </label>
+          {login?.aniversario ? (
+            <p id="imperio-editar-aniversario" className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl bg-superficie-1 px-3 text-[15px]">
+              <Cake className="size-4 shrink-0 text-texto-secundario" aria-hidden="true" />
+              <span className="min-w-0 truncate">{formatAniversario(login.aniversario)}</span>
+            </p>
+          ) : (
+            <>
+              <input
+                id="imperio-editar-aniversario"
+                type="date"
+                value={editAniversario}
+                onChange={(e) => setEditAniversario(e.target.value)}
+                aria-describedby="imperio-editar-aniversario-ajuda"
+                className={`${campo} [color-scheme:dark]`}
+              />
+              <p id="imperio-editar-aniversario-ajuda" className="mt-1.5 text-[12.5px] leading-snug text-texto-secundario">
+                Preenche uma vez só. Depois, só um admin pode corrigir.
+              </p>
+            </>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setIsEditing(false)}
+            className={`relative flex min-h-11 min-w-0 items-center justify-center px-4 text-[13.5px] font-bold before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-superficie-2 before:content-[''] [&>*]:relative ${CLASSE_TOQUE}`}
+          >
+            <span className="truncate">Cancelar</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSavePerfil}
+            disabled={savingPerfil || !editNome.trim()}
+            className={`relative flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-4 text-[13.5px] font-bold text-[#0b0620] before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-destaque before:content-[''] disabled:opacity-50 [&>*]:relative ${CLASSE_TOQUE}`}
+          >
+            {savingPerfil && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />}
+            <span className="truncate">{savingPerfil ? "Salvando…" : "Salvar"}</span>
+          </button>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header className="flex flex-col items-center text-center mb-8">
       {isEditing ? (
@@ -285,11 +398,7 @@ export function Cabecalho({
               )}
             </div>
             <label
-              className={
-                beta
-                  ? "absolute -bottom-1 -right-1 size-11 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background cursor-pointer active:scale-90 transition-transform"
-                  : "absolute -bottom-1 -right-1 size-9 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background cursor-pointer active:scale-90 transition-transform"
-              }
+              className="absolute -bottom-1 -right-1 size-9 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background cursor-pointer active:scale-90 transition-transform"
             >
               {uploadingFoto ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -347,22 +456,14 @@ export function Cabecalho({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsEditing(false)}
-              className={
-                beta
-                  ? "flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
-                  : "flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
-              }
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
             >
               <X className="size-3.5" /> Cancelar
             </button>
             <button
               onClick={handleSavePerfil}
               disabled={savingPerfil || !editNome.trim()}
-              className={
-                beta
-                  ? "flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider disabled:opacity-50"
-                  : "flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider disabled:opacity-50"
-              }
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider disabled:opacity-50"
             >
               {savingPerfil ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -412,11 +513,7 @@ export function Cabecalho({
           {login?.usuario && (
             <button
               onClick={startEditing}
-              className={
-                beta
-                  ? "mt-3 flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
-                  : "mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
-              }
+              className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
             >
               <Pencil className="size-3" /> Editar Perfil
             </button>

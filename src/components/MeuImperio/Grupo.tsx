@@ -71,6 +71,7 @@ export function LinhaImperio({
   destaque,
   cor = "bg-slate-600",
   apoio,
+  expandido,
 }: {
   icone: LucideIcon;
   rotulo: string;
@@ -80,6 +81,8 @@ export function LinhaImperio({
   destaque?: boolean;
   cor?: string;
   apoio?: string;
+  /** Linha que abre conteúdo logo abaixo (ex.: "Entrar como usuário"): `aria-expanded` e o › gira. */
+  expandido?: boolean;
 }) {
   const conteudo = (
     <>
@@ -96,7 +99,10 @@ export function LinhaImperio({
           <span className="block truncate text-[12.5px] text-texto-secundario">{apoio}</span>
         )}
       </span>
-      <ChevronRight className="size-[18px] shrink-0 text-texto-secundario" aria-hidden="true" />
+      <ChevronRight
+        className={`size-[18px] shrink-0 text-texto-secundario transition-[rotate] duration-[180ms] motion-reduce:transition-none ${expandido ? "rotate-90" : ""}`}
+        aria-hidden="true"
+      />
     </>
   );
   const aoTocar = () => {
@@ -111,7 +117,7 @@ export function LinhaImperio({
     );
   }
   return (
-    <button type="button" onClick={aoTocar} className={CLASSE_LINHA}>
+    <button type="button" onClick={aoTocar} aria-expanded={expandido} className={CLASSE_LINHA}>
       {conteudo}
     </button>
   );
