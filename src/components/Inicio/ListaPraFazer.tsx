@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { IconeProto } from "@/components/Casca/IconeProto";
 import { haptic } from "@/lib/telegram";
@@ -51,5 +52,38 @@ export function EsqueletoPraFazer({ n = 3 }: { n?: number }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Linha do `.group` (protótipo `.row`): ícone quadrado de 30 px, título 700,
+ * apoio 12,5 px e `›` (Para você e Premiações).
+ */
+export function Linha({
+  icone,
+  titulo,
+  apoio,
+  para,
+}: {
+  icone: ReactNode;
+  titulo: string;
+  apoio: string;
+  para: { to: string; params?: Record<string, string>; search?: Record<string, string> };
+}) {
+  return (
+    <Link
+      to={para.to as string}
+      params={para.params as never}
+      search={(para.search ?? {}) as never}
+      onClick={() => haptic.selection()}
+      className="flex w-full min-w-0 items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-superficie-2"
+    >
+      {icone}
+      <span className="min-w-0 flex-1">
+        <b className="block truncate text-[15px] font-bold">{titulo}</b>
+        <small className="block truncate text-[12.5px] text-texto-secundario">{apoio}</small>
+      </span>
+      <IconeProto nome="chev" className="size-[18px] shrink-0 text-texto-secundario" />
+    </Link>
   );
 }

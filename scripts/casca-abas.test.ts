@@ -33,6 +33,10 @@ describe("casca: abas", () => {
     expect(fileiraDaRota("/social", {})).toBeNull();
     expect(fileiraDaRota("/charts", {})).toBeNull();
   });
+  test("fileira em /awards, não no detalhe", () => {
+    expect(fileiraDaRota("/awards", {})).toBe("inicio");
+    expect(fileiraDaRota("/awards/VMA", {})).toBeNull();
+  });
   test("tamanhoCasca", () => {
     expect(tamanhoCasca(320)).toBe("celular");
     expect(tamanhoCasca(699)).toBe("celular");

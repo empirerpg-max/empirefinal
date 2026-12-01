@@ -33,7 +33,7 @@ import { Secao } from "./Secao";
 import { Cartao, EsqueletoPrateleira, Prateleira, Vazio, degradeDe } from "./Prateleira";
 import { PrateleiraBanners } from "./PrateleiraBanners";
 import { FaixaAoVivo } from "./FaixaAoVivo";
-import { EsqueletoPraFazer, ListaPraFazer } from "./ListaPraFazer";
+import { EsqueletoPraFazer, Linha, ListaPraFazer } from "./ListaPraFazer";
 
 const CATALOGO = { ...opcoesConsulta("catalogo"), retry: false } as const;
 
@@ -65,39 +65,6 @@ function EsqueletoGrupo({ n }: { n: number }) {
         </div>
       ))}
     </div>
-  );
-}
-
-const CLASSE_LINHA =
-  "flex w-full min-w-0 items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-superficie-2";
-
-/** Linha do `.group` (protótipo `.row`): ícone quadrado de 30 px, título 700, apoio 12,5 px e `›`. */
-function Linha({
-  icone,
-  titulo,
-  apoio,
-  para,
-}: {
-  icone: ReactNode;
-  titulo: string;
-  apoio: string;
-  para: { to: string; params?: Record<string, string>; search?: Record<string, string> };
-}) {
-  return (
-    <Link
-      to={para.to as string}
-      params={para.params as never}
-      search={(para.search ?? {}) as never}
-      onClick={() => haptic.selection()}
-      className={CLASSE_LINHA}
-    >
-      {icone}
-      <span className="min-w-0 flex-1">
-        <b className="block truncate text-[15px] font-bold">{titulo}</b>
-        <small className="block truncate text-[12.5px] text-texto-secundario">{apoio}</small>
-      </span>
-      <IconeProto nome="chev" className="size-[18px] shrink-0 text-texto-secundario" />
-    </Link>
   );
 }
 

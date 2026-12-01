@@ -427,6 +427,18 @@ export function dicaAdminDoLogin(login: Pick<LoginResult, "id" | "tipoPerfil"> |
   return !!login && isAdminLogin(login, login.id);
 }
 
+/**
+ * JSON da resposta. Com `opts.lancarErro` (leituras estritas do Início do
+ * Beta), HTTP de erro ou `success: false` vira exceção; sem ele, como sempre
+ * (o JSON como veio).
+ */
+async function lerOuLancar(r: Response, opts: { lancarErro?: boolean }, erro: string): Promise<any> {
+  if (opts.lancarErro && !r.ok) throw new Error(erro);
+  const j = await r.json();
+  if (opts.lancarErro && j?.success === false) throw new Error(erro);
+  return j;
+}
+
 async function betaChamar<T>(caminho: string, corpo?: unknown): Promise<T> {
   const res = await fetch(`/api/beta/${caminho}`, {
     method: corpo === undefined ? "GET" : "POST",
@@ -1309,7 +1321,8 @@ export const api = {
   },
 
   // ---- Premiações > Indicar (retroativo por votação dos jogadores) ----
-  async listarPremiacoesIndicar(): Promise<
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarPremiacoesIndicar(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       premiacao: string;
@@ -1322,7 +1335,7 @@ export const api = {
       status: "agendado" | "aberto" | "encerrado";
     }[]
   > {
-    const res = await fetch("/api/premiacoes/indicar/awards").then((r) => r.json());
+    const res = await fetch("/api/premiacoes/indicar/awards").then((r) => lerOuLancar(r, opts, "Premiações indisponíveis"));
     return res?.data || [];
   },
   async listarCategoriasIndicar(awardId: string): Promise<{
@@ -1373,7 +1386,8 @@ export const api = {
     return res?.data || [];
   },
   // ---- Perfil > Festivais > Inscrição ----
-  async getFestivalInscricao(telegramId: string): Promise<{
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de `null`.
+  async getFestivalInscricao(telegramId: string, opts: { lancarErro?: boolean } = {}): Promise<{
     status: "agendado" | "aberto" | "encerrado";
     /** Nome do festival (FESTIVAL_NOME no servidor). */
     nome?: string;
@@ -1384,7 +1398,7 @@ export const api = {
   } | null> {
     const res = await fetch(
       `/api/festivais/inscricao?telegramId=${encodeURIComponent(telegramId)}`,
-    ).then((r) => r.json());
+    ).then((r) => lerOuLancar(r, opts, "Festival indisponível"));
     return res?.success ? res.data : null;
   },
   async enviarFestivalInscricao(payload: {
@@ -1464,7 +1478,8 @@ export const api = {
     });
     return res.json();
   },
-  async listarPremiacoesVotacao(): Promise<
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarPremiacoesVotacao(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       premiacao: string;
@@ -1474,7 +1489,7 @@ export const api = {
       status: "agendado" | "aberto" | "encerrado";
     }[]
   > {
-    const res = await fetch("/api/premiacoes/votacao/awards").then((r) => r.json());
+    const res = await fetch("/api/premiacoes/votacao/awards").then((r) => lerOuLancar(r, opts, "Votação indisponível"));
     return res?.data || [];
   },
   async listarCategoriasVotacao(awardId: string): Promise<{
@@ -1615,8 +1630,9 @@ export const api = {
   },
 
   // ---- Awards ----
-  async listarAwards(): Promise<{ nome: string; foto: string }[]> {
-    const res = await fetch("/api/awards").then((r) => r.json());
+  // `opts.lancarErro` (Início › Premiações do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarAwards(opts: { lancarErro?: boolean } = {}): Promise<{ nome: string; foto: string }[]> {
+    const res = await fetch("/api/awards").then((r) => lerOuLancar(r, opts, "Awards indisponíveis"));
     return res?.data || [];
   },
   async getAwardDetalhe(nome: string): Promise<{

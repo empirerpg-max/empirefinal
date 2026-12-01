@@ -47,6 +47,7 @@ export function fileiraDaRota(pathname: string, search: Record<string, unknown>)
   if (pathname === "/") return "inicio";
   if (pathname === "/tv") return search.sala ? null : "inicio"; // sala aberta: tela cheia
   if (pathname === "/tours") return "inicio"; // detalhe não tem fileira
+  if (pathname === "/awards") return "inicio"; // vitrine (Premiações); o detalhe não tem fileira
   if (pathname === "/acervo") return "social"; // o /social já tem a fileira dele
   return null;
 }

@@ -74,7 +74,7 @@ export function RotuloPilula({ children }: { children: ReactNode }) {
 
 /**
  * Fileira de seção do Beta: fica no slot 0 do #app-scroll (rola junto com o
- * conteúdo). Início em `/`, `/tv`, `/tours`; Social só em `/acervo` (o
+ * conteúdo). Início em `/` (e `/?aba=premiacoes`), `/tv`, `/tours`, `/awards`; Social só em `/acervo` (o
  * `/social` tem a fileira própria). Sem fileira: devolve null.
  */
 export function FileiraSecao() {
@@ -83,7 +83,7 @@ export function FileiraSecao() {
   const fileira = fileiraDaRota(pathname, search);
   if (!fileira) return null;
   const itens = itensDaFileira(fileira);
-  const sel = itemSelecionado(fileira, pathname);
+  const sel = itemSelecionado(fileira, pathname, search);
   return (
     // Protótipo: pílula visível a 18 px do topo e 18 px até o conteúdo.
     <div className="mx-auto w-full max-w-[1100px] px-4 pt-3.5" style={{ height: ALTURA_FILEIRA_PX }}>

@@ -24,11 +24,29 @@ async function lerJson(url: string): Promise<unknown[]> {
   return j.data;
 }
 
-/** Indicação, votação e inscrição em festival abertas agora (Início › Premiações e Meu Império). */
-export function useAbertasAgora(jogadorId: string | null): Pick<EntradaPraFazer, "indicar" | "votacao" | "festival"> {
+type Abertas = Pick<EntradaPraFazer, "indicar" | "votacao" | "festival">;
+
+/** Indicação, votação e inscrição em festival abertas agora (Para você e Meu Império). */
+export function useAbertasAgora(jogadorId: string | null): Abertas {
+  return useAbertasAgoraComEstado(jogadorId).abertas;
+}
+
+/**
+ * As mesmas leituras (e cache) de `useAbertasAgora`, com o estado delas
+ * (Início › Premiações): `carregando` = alguma das três (indicar, votação,
+ * festival) ainda lendo; `erro` = alguma falhou. A contagem de indicações e
+ * de categorias é só apoio da linha: a falha dela não conta.
+ */
+export function useAbertasAgoraComEstado(jogadorId: string | null): {
+  abertas: Abertas;
+  carregando: boolean;
+  erro: boolean;
+  recarregar(): void;
+} {
   const indicar = useQuery({
     queryKey: chaveInicio("indicar", jogadorId),
-    queryFn: async () => (await api.listarPremiacoesIndicar()).find((a) => a.status === "aberto") ?? null,
+    queryFn: async () =>
+      (await api.listarPremiacoesIndicar({ lancarErro: true })).find((a) => a.status === "aberto") ?? null,
     ...CATALOGO,
   });
   const awardIndicar = indicar.data?.id;
@@ -41,7 +59,8 @@ export function useAbertasAgora(jogadorId: string | null): Pick<EntradaPraFazer,
 
   const votacao = useQuery({
     queryKey: chaveInicio("votacao", jogadorId),
-    queryFn: async () => (await api.listarPremiacoesVotacao()).find((a) => a.status === "aberto") ?? null,
+    queryFn: async () =>
+      (await api.listarPremiacoesVotacao({ lancarErro: true })).find((a) => a.status === "aberto") ?? null,
     ...CATALOGO,
   });
   const awardVotacao = votacao.data?.id;
@@ -54,7 +73,7 @@ export function useAbertasAgora(jogadorId: string | null): Pick<EntradaPraFazer,
 
   const festival = useQuery({
     queryKey: chaveInicio("festival", jogadorId),
-    queryFn: () => api.getFestivalInscricao(jogadorId!),
+    queryFn: () => api.getFestivalInscricao(jogadorId!, { lancarErro: true }),
     enabled: !!jogadorId,
     ...CATALOGO,
   });
@@ -62,11 +81,17 @@ export function useAbertasAgora(jogadorId: string | null): Pick<EntradaPraFazer,
   const i = indicar.data;
   const v = votacao.data;
   const f = festival.data;
+  const fontes = [indicar, votacao, festival];
   return {
-    indicar: i ? { premiacao: i.premiacao, encerramento: i.encerramento, minhas: minhas.data ?? null } : null,
-    votacao: v ? { premiacao: v.premiacao, encerramento: v.encerramento, categorias: categorias.data ?? null } : null,
-    // `nome` vem do servidor (FESTIVAL_NOME); servidor antigo sem o campo cai no mesmo texto.
-    festival: f?.status === "aberto" ? { nome: f.nome || "Festivais", prazo: f.deadlineLabel } : null,
+    abertas: {
+      indicar: i ? { premiacao: i.premiacao, encerramento: i.encerramento, minhas: minhas.data ?? null } : null,
+      votacao: v ? { premiacao: v.premiacao, encerramento: v.encerramento, categorias: categorias.data ?? null } : null,
+      // `nome` vem do servidor (FESTIVAL_NOME); servidor antigo sem o campo cai no mesmo texto.
+      festival: f?.status === "aberto" ? { nome: f.nome || "Festivais", prazo: f.deadlineLabel } : null,
+    },
+    carregando: fontes.some((q) => q.isLoading),
+    erro: fontes.some((q) => q.isError),
+    recarregar: () => fontes.forEach((q) => q.isError && void q.refetch()),
   };
 }
 

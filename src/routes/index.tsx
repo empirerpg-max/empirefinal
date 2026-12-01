@@ -1,4 +1,4 @@
-import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import {
@@ -42,25 +42,30 @@ import {
   type SocialPostResumo,
 } from "@/lib/inicio/leituras";
 
-// Para você do Beta: pedaço separado, baixado só por quem está no Beta.
+// Para você e Premiações do Beta: pedaços separados, baixados só por quem está no Beta.
 const ParaVoce = lazy(() => import("@/components/Inicio/ParaVoce").then((m) => ({ default: m.ParaVoce })));
+const PremiacoesInicio = lazy(() =>
+  import("@/components/Inicio/PremiacoesInicio").then((m) => ({ default: m.PremiacoesInicio })),
+);
 
 export const Route = createFileRoute("/")({
+  // Aba do Início do Beta (`/?aba=premiacoes`); qualquer outro valor some.
+  validateSearch: (s: Record<string, unknown>): { aba?: "premiacoes" } =>
+    s.aba === "premiacoes" ? { aba: "premiacoes" } : {},
   component: Inicio,
 });
 
 /**
- * No Beta e sem `?aba`, o Início é o Para você (protótipo `inicio()`); fora
- * disso, o Início de hoje (`Index`), sem nenhuma mudança.
+ * No Beta, o Início é o Para você (protótipo `inicio()`) sem `?aba` e a aba
+ * Premiações com `?aba=premiacoes`; na versão anterior, sempre o Início de
+ * hoje (`Index`), sem nenhuma mudança.
  */
 function Inicio() {
   const beta = useBeta().estado.versao === "beta";
-  const aba = useRouterState({ select: (s) => (s.location.search as Record<string, unknown>).aba });
-  if (beta && aba === undefined) {
+  const aba = Route.useSearch({ select: (s) => s.aba });
+  if (beta) {
     return (
-      <Suspense fallback={null}>
-        <ParaVoce />
-      </Suspense>
+      <Suspense fallback={null}>{aba === "premiacoes" ? <PremiacoesInicio /> : <ParaVoce />}</Suspense>
     );
   }
   return <Index />;

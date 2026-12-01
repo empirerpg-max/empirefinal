@@ -48,7 +48,8 @@ const GESTAO = "/empire-play/gestao";
  * outras telas (nenhum endpoint novo, nenhum POST): leilão em andamento
  * (/market/leilao) e, pelas mesmas consultas (e cache) do Início do Beta
  * (useAbertasAgora), indicação e votação abertas (status "aberto" calculado
- * no servidor como nos popups diários) e o prazo da inscrição em festival.
+ * no servidor como nos popups diários; a votação com o número de categorias)
+ * e o nome do festival com inscrição aberta (FESTIVAL_NOME).
  */
 function useApoiosImperio(tgId: string) {
   const leilao = useQuery({
@@ -64,7 +65,7 @@ function useApoiosImperio(tgId: string) {
     leilaoAberto: !!lei && !lei.encerrado,
     indicar: abertas.indicar ?? undefined,
     votacao: abertas.votacao ?? undefined,
-    festival: abertas.festival?.prazo,
+    festival: abertas.festival?.nome,
   };
 }
 
@@ -215,6 +216,15 @@ export function MeuImperio({
 
       {/* 7. Premiações e festivais. Linhas de apoio do protótipo com os dados que o app já tem (abertas agora). */}
       <Grupo titulo="Premiações e festivais" ordem={5}>
+        {/* Protótipo: a 1ª linha abre a aba Início › Premiações (empilha: 1 voltar volta aqui). */}
+        <LinhaImperio
+          icone={Trophy}
+          cor="bg-amber-500"
+          rotulo="Abrir Premiações"
+          apoio="Abertas agora, resultados e seus prêmios"
+          to="/"
+          search={{ aba: "premiacoes" }}
+        />
         <LinhaImperio
           icone={Trophy}
           cor="bg-amber-500"
@@ -226,7 +236,13 @@ export function MeuImperio({
           icone={Star}
           cor="bg-rose-600"
           rotulo="Votação"
-          apoio={apoios.votacao ? `${apoios.votacao.premiacao} · Aberto até ${apoios.votacao.encerramento}` : undefined}
+          apoio={
+            !apoios.votacao
+              ? undefined
+              : apoios.votacao.categorias
+                ? `${apoios.votacao.categorias} ${apoios.votacao.categorias === 1 ? "categoria" : "categorias"}`
+                : `${apoios.votacao.premiacao} · Aberto até ${apoios.votacao.encerramento}`
+          }
           to="/premiacoes/votacao"
         />
         <LinhaImperio
@@ -239,7 +255,7 @@ export function MeuImperio({
           icone={Ticket}
           cor="bg-pink-500"
           rotulo="Inscrição em festival"
-          apoio={apoios.festival ? `Aberto até ${apoios.festival}` : undefined}
+          apoio={apoios.festival}
           to="/festivais/inscricao"
         />
       </Grupo>

@@ -1,7 +1,9 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Trophy, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useBeta } from "@/hooks/useBeta";
+import { PosterAward } from "@/components/Premiacoes/PosterAward";
 
 export const Route = createFileRoute("/awards/")({
   component: AwardsIndexPage,
@@ -9,6 +11,8 @@ export const Route = createFileRoute("/awards/")({
 
 function AwardsIndexPage() {
   const navigate = useNavigate();
+  const router = useRouter();
+  const beta = useBeta().estado.versao === "beta";
   const [awards, setAwards] = useState<{ nome: string; foto: string }[] | null>(null);
 
   useEffect(() => {
@@ -19,7 +23,13 @@ function AwardsIndexPage() {
     <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
       <header className="flex items-center gap-3 mb-6">
         <button
-          onClick={() => navigate({ to: "/acervo" })}
+          onClick={() => {
+            // Beta: a vitrine fica em Início › Premiações; o "‹" volta uma
+            // tela (ou vai à aba, aberta direto). Anterior: o Acervo, como hoje.
+            if (!beta) return void navigate({ to: "/acervo" });
+            if (router.history.canGoBack()) router.history.back();
+            else void navigate({ to: "/", search: { aba: "premiacoes" } });
+          }}
           className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
         >
           <ChevronLeft className="size-5" />
@@ -45,30 +55,7 @@ function AwardsIndexPage() {
       ) : (
         <div className="grid grid-cols-2 gap-3">
           {awards.map((a) => (
-            <Link
-              key={a.nome}
-              to="/awards/$nome"
-              params={{ nome: a.nome }}
-              className="group relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/10 bg-neutral-900"
-            >
-              {a.foto && (
-                <img
-                  src={a.foto}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover opacity-70 group-active:scale-105 transition-transform duration-300"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10" />
-              <div className="absolute inset-x-0 bottom-0 p-3">
-                <p className="text-sm font-black uppercase leading-tight tracking-tight text-white drop-shadow">
-                  {a.nome}
-                </p>
-              </div>
-            </Link>
+            <PosterAward key={a.nome} nome={a.nome} foto={a.foto} />
           ))}
         </div>
       )}
