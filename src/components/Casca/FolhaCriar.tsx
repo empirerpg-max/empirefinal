@@ -8,6 +8,8 @@ import { useMovimento } from "@/hooks/useMovimento";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { haptic } from "@/lib/telegram";
+import type { TamanhoCasca } from "@/lib/casca/abas";
+import { IconeProto } from "./IconeProto";
 import {
   CRIAR_EDITAR,
   CRIAR_PRINCIPAIS,
@@ -37,7 +39,9 @@ export function FolhaCriar({
   aoFechar,
   aoVincularArtista,
   origem,
+  tamanho = "celular",
 }: {
+  tamanho?: TamanhoCasca;
   aberto: boolean;
   aoFechar: () => void;
   aoVincularArtista: () => void;
@@ -88,7 +92,9 @@ export function FolhaCriar({
       titulo={sub ? TITULO_SUB[sub] : "Criar"}
       aoFechar={aoFechar}
       larga
-      alturaMax="max-h-[62dvh]"
+      // Computador: o painel alto do protótipo (vai quase até o topo, "Só admin"
+      // à vista sem rolar); celular/tablet: a folha de baixo (62% da tela).
+      alturaMax={tamanho === "computador" ? "max-h-[calc(100dvh-1rem)]" : "max-h-[62dvh]"}
       arrastavel
       movimento="beta"
       origem={origem}
@@ -120,8 +126,6 @@ export function FolhaCriar({
             {/* Protótipo `.crGrid`/`.crT`: 3 colunas, blocos em bg-folha-2 sem contorno. */}
             <div className="grid grid-cols-3 gap-2">
               {CRIAR_PRINCIPAIS.map((item) => {
-                const Icone = item.icone;
-                const abreSub = item.destino.tipo === "sub";
                 return (
                   <button
                     key={item.id}
@@ -131,11 +135,10 @@ export function FolhaCriar({
                     className={`min-w-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-folha-2 px-1.5 py-3.5 text-center ${CLASSE_TOQUE}`}
                   >
                     <span className="grid size-9 shrink-0 place-items-center">
-                      <Icone className="size-6 shrink-0 text-destaque" aria-hidden="true" />
+                      <IconeProto nome={item.icone} className="size-6 shrink-0 text-destaque" />
                     </span>
                     <span className="max-w-full min-w-0 line-clamp-2 break-words text-[12.5px] font-bold leading-tight">
                       {item.rotulo}
-                      {abreSub && <span aria-hidden="true"> ›</span>}
                     </span>
                   </button>
                 );
@@ -148,7 +151,7 @@ export function FolhaCriar({
               onClick={() => tocar(CRIAR_EDITAR, fechar)}
               className={`mt-2.5 w-full min-w-0 min-h-12 flex items-center gap-3 rounded-2xl bg-folha-2 px-3.5 py-3 text-left ${CLASSE_TOQUE}`}
             >
-              <CRIAR_EDITAR.icone className="size-5 shrink-0 text-destaque" aria-hidden="true" />
+              <IconeProto nome={CRIAR_EDITAR.icone} className="size-5 shrink-0 text-destaque" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">{CRIAR_EDITAR.rotulo}</span>
                 {CRIAR_EDITAR.descricao && (
@@ -215,9 +218,12 @@ export function FolhaCriar({
   );
 }
 
-/** Item das "Mais opções" (protótipo `.crL`: 2 colunas, alvo ≥ 44 px, ícone cinza; Cinema desabilitado "em breve"). */
+/**
+ * Item das "Mais opções" (protótipo `.crL`: 2 colunas, alvo ≥ 44 px, ícone
+ * cinza). Cinema: o rótulo já diz "(em breve)" como no protótipo; o toque não
+ * faz nada (`aria-disabled`).
+ */
 function ItemCompacto({ item, ordem, aoTocar }: { item: ItemCriar; ordem: number; aoTocar: () => void }) {
-  const Icone = item.icone;
   const { item: cascata } = useMovimento();
   const c = cascata(ordem);
   return (
@@ -226,19 +232,14 @@ function ItemCompacto({ item, ordem, aoTocar }: { item: ItemCriar; ordem: number
       animate={c.animate as any}
       type="button"
       data-criar={item.id}
-      disabled={item.emBreve}
+      aria-disabled={item.emBreve || undefined}
       onClick={aoTocar}
-      className={`min-w-0 min-h-11 flex items-center gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-folha-2 ${CLASSE_TOQUE} disabled:opacity-50 disabled:active:scale-100`}
+      className={`min-w-0 min-h-11 flex items-center gap-2.5 rounded-xl bg-folha px-3 py-2 text-left hover:bg-folha-2 ${item.emBreve ? "cursor-default" : CLASSE_TOQUE}`}
     >
-      <Icone className="size-[18px] shrink-0 text-texto-secundario" aria-hidden="true" />
+      <IconeProto nome={item.icone} className="size-[18px] shrink-0 text-texto-secundario" />
       <span className="min-w-0 flex-1 line-clamp-2 break-words text-[13px] font-bold leading-tight">
         {item.rotulo}
       </span>
-      {item.emBreve && (
-        <span className="shrink-0 rounded-full bg-folha-2 px-1.5 py-0.5 text-[10px] font-semibold text-texto-secundario">
-          em breve
-        </span>
-      )}
     </motion.button>
   );
 }

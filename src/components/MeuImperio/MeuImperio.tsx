@@ -23,10 +23,13 @@ import {
   Users,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { useQuery } from "@tanstack/react-query";
+import { opcoesConsulta } from "@/lib/consultas";
 import { useMovimento } from "@/hooks/useMovimento";
 import { api, type NivelJogador } from "@/lib/api";
 import type { TgUser } from "@/lib/telegram";
-import { clearStoredLogin, type LoginResult } from "@/components/LoginScreen";
+import type { LoginResult } from "@/components/LoginScreen";
+import { sairDoApp } from "./sair";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { BUILD_ID } from "@/lib/pwa";
 import { EVENTO_ABRIR_NOTIFICACOES } from "@/components/NotificationBell";
@@ -36,14 +39,42 @@ import { Biblioteca, type AbaBiblioteca } from "./Biblioteca";
 import { CamposEntrarComo, type Impersonacao } from "./AdminBloco";
 import { Grupo, LinhaImperio } from "./Grupo";
 
-/** "Sair" do /perfil (as duas versões): limpa o login e recarrega. */
-export function sairDoApp() {
-  clearStoredLogin();
-  localStorage.removeItem("tg_user_cache");
-  window.location.reload();
-}
 
 const GESTAO = "/empire-play/gestao";
+
+/**
+ * Linhas de apoio dinâmicas do protótipo, só com leituras que o app já faz em
+ * outras telas (nenhum endpoint novo, nenhum POST): leilão em andamento
+ * (/market/leilao), indicação e votação abertas (as mesmas listas das telas
+ * Indicar/Votação, status "aberto" calculado no servidor como nos popups
+ * diários) e o prazo da inscrição em festival. Cache curto do React Query.
+ * O nome do festival e o nº de categorias da votação não vêm sem chamadas
+ * novas: ficam de fora.
+ */
+function useApoiosImperio(tgId: string) {
+  const opcoes = { ...opcoesConsulta("aoVivo"), retry: false } as const;
+  const leilao = useQuery({
+    queryKey: ["imperio", "leilao", tgId],
+    queryFn: () => api.getLeilaoAtual(tgId),
+    enabled: !!tgId,
+    ...opcoes,
+  });
+  const indicar = useQuery({ queryKey: ["imperio", "indicar"], queryFn: () => api.listarPremiacoesIndicar(), ...opcoes });
+  const votacao = useQuery({ queryKey: ["imperio", "votacao"], queryFn: () => api.listarPremiacoesVotacao(), ...opcoes });
+  const festival = useQuery({
+    queryKey: ["imperio", "festival", tgId],
+    queryFn: () => api.getFestivalInscricao(tgId),
+    enabled: !!tgId,
+    ...opcoes,
+  });
+  const lei = leilao.data;
+  return {
+    leilaoAberto: !!lei && !lei.encerrado,
+    indicar: indicar.data?.find((a) => a.status === "aberto"),
+    votacao: votacao.data?.find((a) => a.status === "aberto"),
+    festival: festival.data?.status === "aberto" ? festival.data.deadlineLabel : undefined,
+  };
+}
 
 /**
  * Meu Império (spec 5.8 + 6.13): o /perfil do Beta, com os mesmos blocos da
@@ -77,14 +108,15 @@ export function MeuImperio({
   // Performance Award só quando há pendência — mesma checagem da Gestão
   // (Gestao.tsx: listarPendenciasPerformance com o id do login).
   const loginTgId = login?.id || (user?.id && user.id !== "guest" ? String(user.id) : "");
-  const [temPerformancePendente, setTemPerformancePendente] = useState(false);
+  const [performancePendentes, setPerformancePendentes] = useState(0);
   useEffect(() => {
     if (!loginTgId) return;
     api
       .listarPendenciasPerformance(loginTgId)
-      .then((data) => setTemPerformancePendente(data.length > 0))
-      .catch(() => setTemPerformancePendente(false));
+      .then((data) => setPerformancePendentes(data.length))
+      .catch(() => setPerformancePendentes(0));
   }, [loginTgId]);
+  const apoios = useApoiosImperio(loginTgId);
 
   // ?biblioteca= (atalhos da barra lateral): leva até o grupo Biblioteca.
   useEffect(() => {
@@ -141,7 +173,13 @@ export function MeuImperio({
           apoio="Produtos e Spotlight Banner"
           to="/market"
         />
-        <LinhaImperio icone={Gavel} cor="bg-amber-500" rotulo="Leilão" to="/market/leilao" />
+        <LinhaImperio
+          icone={Gavel}
+          cor="bg-amber-500"
+          rotulo="Leilão"
+          apoio={apoios.leilaoAberto ? "1 leilão em andamento" : undefined}
+          to="/market/leilao"
+        />
         <LinhaImperio
           icone={Star}
           cor="bg-purple-500"
@@ -168,39 +206,51 @@ export function MeuImperio({
           apoio="Ver e excluir"
           to={GESTAO}
         />
-        {temPerformancePendente && (
+        {performancePendentes > 0 && (
           <LinhaImperio
             icone={Mic2}
             cor="bg-pink-500"
             rotulo="Performance Award"
-            apoio="Pendente"
+            apoio={`${performancePendentes} ${performancePendentes === 1 ? "pendente" : "pendentes"}`}
             to={GESTAO}
             search={{ acao: "performance" }}
           />
         )}
       </Grupo>
 
-      {/* 6. Premiações e festivais */}
-      <Grupo titulo="Premiações e festivais" ordem={4}>
-        <LinhaImperio icone={Trophy} cor="bg-amber-500" rotulo="Indicar" to="/premiacoes/indicar" />
-        <LinhaImperio icone={Star} cor="bg-rose-600" rotulo="Votação" to="/premiacoes/votacao" />
+      {/* 6. Biblioteca (protótipo: depois do Estúdio): Salvos e Minhas playlists, cada uma abre a lista de hoje numa folha */}
+      <Biblioteca tgId={tgId} inicial={biblioteca} variante="beta" />
+
+      {/* 7. Premiações e festivais. Linhas de apoio do protótipo com os dados que o app já tem (abertas agora). */}
+      <Grupo titulo="Premiações e festivais" ordem={5}>
+        <LinhaImperio
+          icone={Trophy}
+          cor="bg-amber-500"
+          rotulo={apoios.indicar ? `Indicar ao ${apoios.indicar.premiacao}` : "Indicar"}
+          apoio={apoios.indicar ? `Aberto até ${apoios.indicar.encerramento}` : undefined}
+          to="/premiacoes/indicar"
+        />
+        <LinhaImperio
+          icone={Star}
+          cor="bg-rose-600"
+          rotulo="Votação"
+          apoio={apoios.votacao ? `${apoios.votacao.premiacao} · Aberto até ${apoios.votacao.encerramento}` : undefined}
+          to="/premiacoes/votacao"
+        />
         <LinhaImperio
           icone={Archive}
           cor="bg-slate-500"
-          rotulo="Prêmios já ganhos"
-          apoio="Retroativo"
+          rotulo="Prêmios já ganhos (retroativo)"
           to="/premiacoes"
         />
         <LinhaImperio
           icone={Ticket}
           cor="bg-pink-500"
           rotulo="Inscrição em festival"
+          apoio={apoios.festival ? `Aberto até ${apoios.festival}` : undefined}
           to="/festivais/inscricao"
         />
       </Grupo>
-
-      {/* 7. Biblioteca (o bloco de hoje) */}
-      <Biblioteca tgId={tgId} inicial={biblioteca} variante="beta" />
 
       {/* 8. Admin (só admin e sem impersonar). Impersonando: "Modo admin" só com o "Voltar a ser admin". */}
       {impersonando ? (
@@ -282,7 +332,7 @@ export function MeuImperio({
         <LinhaImperio
           icone={HelpCircle}
           cor="bg-slate-500"
-          rotulo="Como usar"
+          rotulo="Como usar (tutorial)"
           apoio="Beta test e versão anterior"
           to="/tutorial"
         />

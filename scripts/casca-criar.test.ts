@@ -21,7 +21,17 @@ describe("casca: Criar", () => {
   });
   test("6 principais na ordem do spec", () => {
     expect(CRIAR_PRINCIPAIS.map((i) => i.rotulo)).toEqual(
-      ["Nova música", "Novo vídeo", "Novo álbum", "Pre-save", "Post Social", "Faixa álbum"]);
+      ["Nova música", "Novo vídeo", "Novo álbum", "Pre-save", "Post no Social", "Faixa de álbum"]);
+  });
+  test("rótulos e ícones do protótipo (openCreate)", () => {
+    expect(CRIAR_PRINCIPAIS.map((i) => i.icone)).toEqual(["music", "video", "album", "rocket", "pen", "disc"]);
+    expect(itensMais(true).map((i) => [i.icone, i.rotulo])).toEqual([
+      ["archive", "Material antigo"], ["lyric", "Sincronizar letra"], ["mic", "Performance Award"],
+      ["list", "Notícia (News)"], ["image", "Revista"], ["mic", "Entrevista"], ["ticket", "Nova turnê"],
+      ["list", "Nova playlist"], ["users", "Novo artista"], ["tv", "Cinema (em breve)"],
+      ["image", "Banners"], ["tv", "Grade da TV"], ["list", "Painel do catálogo"],
+    ]);
+    expect(CRIAR_EDITAR.icone).toBe("pen");
   });
   test("Mais opções: 10 para jogador, 13 para admin, Cinema em breve", () => {
     expect(itensMais(false)).toHaveLength(10);

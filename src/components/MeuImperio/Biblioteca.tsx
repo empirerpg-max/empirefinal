@@ -1,25 +1,27 @@
-import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useRouter } from "@tanstack/react-router";
 import { ChevronRight, Heart, ListMusic } from "lucide-react";
 import { haptic } from "@/lib/telegram";
 import { api, driveImg, type PlaylistPayload, type PlaylistTrack } from "@/lib/api";
-import { ScrollRow } from "@/components/ScrollRow";
-import { Grupo } from "./Grupo";
-import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
+import { Folha } from "@/components/Beta/Folha";
+import { Grupo, LinhaImperio } from "./Grupo";
 
 type LoadState<T> = { status: "loading" } | { status: "error" } | { status: "ok"; data: T };
 export type AbaBiblioteca = "salvos" | "playlists";
 
-const ABAS_BETA: { id: AbaBiblioteca; rotulo: string; icone: typeof Heart }[] = [
-  { id: "salvos", rotulo: "Salvos", icone: Heart },
-  { id: "playlists", rotulo: "Minhas playlists", icone: ListMusic },
+/** Linhas do grupo Biblioteca no Beta (protótipo: Salvos, depois Minhas playlists). */
+const LINHAS_BETA: { id: AbaBiblioteca; rotulo: string; icone: typeof Heart; cor: string }[] = [
+  { id: "salvos", rotulo: "Salvos", icone: Heart, cor: "bg-rose-600" },
+  { id: "playlists", rotulo: "Minhas playlists", icone: ListMusic, cor: "bg-violet-600" },
 ];
 
 /**
  * Biblioteca do /perfil: abas Salvos / Minhas Playlists com as listas.
  * `inicial` vem do ?biblioteca= (atalhos da barra lateral do Beta).
- * `variante="beta"`: mesmo conteúdo dentro do grupo do Meu Império, com as
- * abas numa `ScrollRow`.
+ * `variante="beta"` (protótipo): o grupo "Biblioteca" com duas linhas (Salvos
+ * · N faixas, Minhas playlists · N); cada uma abre a MESMA lista de hoje numa
+ * folha (voltar fecha só a folha). Tocar numa playlist fecha a folha antes
+ * de navegar (1 voltar da playlist volta ao Meu Império).
  */
 export function Biblioteca({
   tgId,
@@ -57,8 +59,16 @@ export function Biblioteca({
       .catch(() => setMinhasPlaylists({ status: "error" }));
   }, [tgId]);
 
-  const lista =
-    libTab === "salvos" ? (
+  // `navegar` (só Beta, dentro da folha): o link não navega sozinho; a folha
+  // sai do histórico antes (fechar(depois)). Sem ele, o <Link> de hoje.
+  const aoTocarLink = (navegar?: () => void) => (e: { preventDefault: () => void; button?: number; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean }) => {
+    haptic.selection();
+    if (!navegar || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navegar();
+  };
+  const renderLista = (aba: AbaBiblioteca, navegar?: (destino: { to: string; params?: Record<string, string> }) => void) =>
+    aba === "salvos" ? (
       salvos.status === "loading" ? (
         <div className="space-y-2">
           {[1, 2].map((i) => (
@@ -114,7 +124,7 @@ export function Biblioteca({
             key={p.id}
             to="/empire-play/playlists/$id"
             params={{ id: p.id! }}
-            onClick={() => haptic.selection()}
+            onClick={aoTocarLink(navegar && (() => navegar({ to: "/empire-play/playlists/$id", params: { id: p.id! } })))}
             className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/[0.08] transition-all"
           >
             <div className="size-11 rounded-xl bg-secondary overflow-hidden flex-shrink-0 border border-white/10 grid place-items-center">
@@ -143,7 +153,7 @@ export function Biblioteca({
     ) : (
       <Link
         to="/empire-play/playlists/nova"
-        onClick={() => haptic.selection()}
+        onClick={aoTocarLink(navegar && (() => navegar({ to: "/empire-play/playlists/nova" })))}
         className="w-full p-6 rounded-2xl bg-card/50 border-2 border-dashed border-primary/20 flex flex-col items-center text-center hover:bg-primary/5 transition-all"
       >
         <ListMusic className="size-8 text-primary mb-2" />
@@ -153,36 +163,18 @@ export function Biblioteca({
 
   if (variante === "beta") {
     return (
-      <Grupo titulo="Biblioteca" id="biblioteca" ordem={5}>
-        <div className="min-w-0 p-3 space-y-3">
-          <ScrollRow rotulo="Biblioteca" selecionado={libTab}>
-            {ABAS_BETA.map((a) => (
-              <div key={a.id} data-scroll-item={a.id} className="shrink-0 pr-2">
-                <button
-                  type="button"
-                  aria-pressed={libTab === a.id}
-                  onClick={() => {
-                    haptic.selection();
-                    setLibTab(a.id);
-                  }}
-                  className={classePilula(libTab === a.id)}
-                >
-                  <IndicadorPilula ativa={libTab === a.id} grupo="biblioteca" />
-                  <RotuloPilula>
-                    <span className="inline-flex items-center gap-1.5">
-                      <a.icone className="size-4 shrink-0" aria-hidden="true" />
-                      {a.rotulo}
-                    </span>
-                  </RotuloPilula>
-                </button>
-              </div>
-            ))}
-          </ScrollRow>
-          {lista}
-        </div>
-      </Grupo>
+      <BibliotecaBeta
+        inicial={inicial}
+        apoio={{
+          salvos: salvos.status === "ok" ? `${salvos.data.length} ${salvos.data.length === 1 ? "faixa" : "faixas"}` : undefined,
+          playlists: minhasPlaylists.status === "ok" ? String(minhasPlaylists.data.length) : undefined,
+        }}
+        renderLista={renderLista}
+      />
     );
   }
+
+  const lista = renderLista(libTab);
 
   return (
     <section className="mb-8">
@@ -208,5 +200,56 @@ export function Biblioteca({
       </div>
       {lista}
     </section>
+  );
+}
+
+/** Grupo "Biblioteca" do Meu Império (Beta): duas linhas que abrem a lista numa folha. */
+function BibliotecaBeta({
+  inicial,
+  apoio,
+  renderLista,
+}: {
+  inicial?: AbaBiblioteca;
+  apoio: Record<AbaBiblioteca, string | undefined>;
+  renderLista: (aba: AbaBiblioteca, navegar?: (destino: { to: string; params?: Record<string, string> }) => void) => ReactNode;
+}) {
+  const router = useRouter();
+  const [aberta, setAberta] = useState<AbaBiblioteca | null>(null);
+  // ?biblioteca= (atalhos "Sua biblioteca" da barra lateral): abre a lista pedida.
+  useEffect(() => {
+    if (inicial) setAberta(inicial);
+  }, [inicial]);
+  const linha = LINHAS_BETA.find((l) => l.id === aberta);
+  return (
+    <>
+      <Grupo titulo="Biblioteca" id="biblioteca" ordem={4}>
+        {LINHAS_BETA.map((l) => (
+          <LinhaImperio
+            key={l.id}
+            icone={l.icone}
+            cor={l.cor}
+            rotulo={l.rotulo}
+            apoio={apoio[l.id]}
+            onClick={() => setAberta(l.id)}
+          />
+        ))}
+      </Grupo>
+      <Folha
+        aberto={aberta !== null}
+        titulo={linha?.rotulo ?? "Biblioteca"}
+        aoFechar={() => setAberta(null)}
+        larga
+        arrastavel
+        movimento="beta"
+      >
+        {(fechar) =>
+          aberta && (
+            <div className="min-w-0 pb-1">
+              {renderLista(aberta, (destino) => fechar(() => void router.navigate(destino as any)))}
+            </div>
+          )
+        }
+      </Folha>
+    </>
   );
 }

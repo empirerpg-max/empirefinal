@@ -1,17 +1,89 @@
 import { useEffect, useRef, useState } from "react";
-import type { TamanhoCasca } from "@/lib/casca/abas";
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { abaDaRota, paginaEmpilhada, rotuloVoltar, type TamanhoCasca } from "@/lib/casca/abas";
+import { haptic } from "@/lib/telegram";
+import { CLASSE_TOQUE } from "@/lib/movimento";
+import { TextoTroca } from "@/components/Movimento/TextoTroca";
 import { TopoBeta } from "./TopoBeta";
 import { FaixaVendoComo } from "./FaixaVendoComo";
 import { NavBeta } from "./NavBeta";
 import { PuxarParaAtualizar } from "./PuxarParaAtualizar";
 import { FolhaCriar } from "./FolhaCriar";
+import { NotificationBell } from "@/components/NotificationBell";
 
 /**
- * Casca do Beta: topo, faixa "Vendo como", navegação por tamanho (barra de
- * abas / trilho / barra lateral) e puxar para atualizar no celular. O
- * #app-scroll é da raiz (irmão desta casca), não daqui.
+ * Cabeçalho da tela empilhada (protótipo `.stackHead`): "‹ tela anterior" em
+ * roxo + título, no lugar do topo do app. O "‹" volta UMA tela (histórico);
+ * aberta direto (sem tela antes no app), vai para o Início.
+ */
+function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: string | null }) {
+  const router = useRouter();
+  const temAntes = router.history.canGoBack();
+  // Sem tela antes no app: "Início". Com tela antes mas sem saber qual (a
+  // página foi recarregada aqui): "Voltar".
+  const rotulo = !temAntes ? rotuloVoltar(null) : anterior ? rotuloVoltar(anterior) : "Voltar";
+  return (
+    <header
+      className="fixed top-0 right-0 z-[60] flex items-center gap-1.5 border-b border-linha bg-background/[0.82] pl-1 pr-2.5 backdrop-blur-[20px] backdrop-saturate-[1.7]"
+      style={{
+        left: "var(--casca-esquerda)",
+        height: "calc(3.5rem + env(safe-area-inset-top))",
+        paddingTop: "env(safe-area-inset-top)",
+      }}
+    >
+      <button
+        type="button"
+        aria-label={`Voltar para ${rotulo}`}
+        onClick={() => {
+          haptic.light();
+          if (temAntes) router.history.back();
+          else void router.navigate({ to: "/" });
+        }}
+        className={`flex h-[44px] min-w-0 shrink-0 items-center gap-0.5 rounded-[10px] pl-0.5 pr-2 text-sm font-bold text-destaque ${CLASSE_TOQUE}`}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="size-[22px] shrink-0"
+        >
+          <path d="m15 5-7 7 7 7" />
+        </svg>
+        <span className="truncate">{rotulo}</span>
+      </button>
+      <h1 className="min-w-0 flex-1 truncate text-[15px] font-bold">
+        <TextoTroca chave={titulo}>{titulo}</TextoTroca>
+      </h1>
+      {/* Sem o topo, o painel do sino continua aqui (Meu Império › Notificações abre ele). */}
+      <NotificationBell variante="contorno" semBotao />
+    </header>
+  );
+}
+
+/**
+ * Casca do Beta: topo (ou o cabeçalho da tela empilhada, ex.: Meu Império),
+ * faixa "Vendo como", navegação por tamanho (barra de abas / trilho / barra
+ * lateral; a tela empilhada tira a barra de baixo do celular, como no
+ * protótipo) e puxar para atualizar no celular e no tablet. O #app-scroll é
+ * da raiz (irmão desta casca), não daqui. Carregada sob demanda pela raiz
+ * (só quem está no Beta baixa este pedaço).
  */
 export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
+  const { pathname } = useLocation();
+  const empilhada = paginaEmpilhada(pathname);
+  // Última tela fora da empilhada: dá o rótulo do "‹".
+  const atual = useRef(pathname);
+  const [anterior, setAnterior] = useState<string | null>(null);
+  useEffect(() => {
+    if (atual.current === pathname) return;
+    if (!paginaEmpilhada(atual.current)) setAnterior(atual.current);
+    atual.current = pathname;
+  }, [pathname]);
+
   // Folha Criar (topo no celular, trilho no tablet, barra lateral no computador).
   const [criarAberto, setCriarAberto] = useState(false);
   // Centro do ＋ tocado: a folha nasce dali (spec 6.23).
@@ -28,17 +100,25 @@ export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
     appScroll.current = document.getElementById("app-scroll");
     setComScroll(!!appScroll.current);
   }, []);
+  // Charts e TV rolam num elemento interno fixo (a tela inteira é dele).
+  const internos = abaDaRota(pathname) === "charts" || pathname === "/tv";
 
   return (
     <>
-      <TopoBeta tamanho={tamanho} aoCriar={abrirCriar} />
+      {empilhada ? (
+        <CabecalhoEmpilhado titulo={empilhada} anterior={anterior} />
+      ) : (
+        <TopoBeta tamanho={tamanho} aoCriar={abrirCriar} />
+      )}
       <FaixaVendoComo />
-      <NavBeta tamanho={tamanho} aoCriar={abrirCriar} />
-      {comScroll && tamanho === "celular" && <PuxarParaAtualizar alvo={appScroll} />}
+      {/* Sempre montada (a memória por aba vive nela); só esconde a barra do celular na tela empilhada. */}
+      <NavBeta tamanho={tamanho} aoCriar={abrirCriar} semBarra={!!empilhada && tamanho === "celular"} />
+      {comScroll && tamanho !== "computador" && <PuxarParaAtualizar alvo={appScroll} internos={internos} />}
       <FolhaCriar
         aberto={criarAberto}
         aoFechar={() => setCriarAberto(false)}
         origem={origemCriar}
+        tamanho={tamanho}
         // "Novo artista": o mesmo modal de vincular artista da raiz (__root.tsx).
         aoVincularArtista={() => (window as any).setShowLinkModal?.(true)}
       />
