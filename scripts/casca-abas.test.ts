@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ABAS_CASCA, abaDaRota, fileiraDaRota, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, varsDaCasca } from "../src/lib/casca/abas";
+import { ABAS_CASCA, abaDaRota, fileiraDaRota, lembrarTela, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, telaAntes, varsDaCasca } from "../src/lib/casca/abas";
 
 describe("casca: abas", () => {
   test("abaDaRota", () => {
@@ -103,6 +103,21 @@ describe("casca: varsDaCasca", () => {
     expect(v["--casca-tela-baixo"]).toBe("0px");
     expect(varsDaCasca(true, "tablet", false, false, false, true)).toEqual(varsDaCasca(true, "tablet", false, false));
     expect(varsDaCasca(false, "celular", false, false, false, true)).toEqual(varsDaCasca(false, "celular", false, false));
+  });
+  test("tela por entrada: o ‹ nomeia a entrada para onde o voltar leva", () => {
+    // Início (0) → Meu Império (1) → Gestão (2) → voltar (1): o ‹ é o Início, não a Gestão.
+    let t = lembrarTela({}, 0, "/");
+    t = lembrarTela(t, 1, "/perfil");
+    t = lembrarTela(t, 2, "/empire-play/gestao");
+    expect(telaAntes(t, 1)).toBe("/");
+    expect(rotuloVoltar(telaAntes(t, 1))).toBe("Início");
+    // Nova navegação a partir da entrada 1 sobrescreve a 2.
+    t = lembrarTela(t, 2, "/empire-play/forum");
+    expect(telaAntes(t, 3)).toBe("/empire-play/forum");
+    expect(telaAntes(t, 0)).toBeNull();
+    expect(telaAntes({}, 5)).toBeNull();
+    const igual = lembrarTela(t, 2, "/empire-play/forum");
+    expect(igual).toBe(t);
   });
   test("paginaEmpilhada e rótulo do ‹", () => {
     expect(paginaEmpilhada("/perfil")).toBe("Meu Império");

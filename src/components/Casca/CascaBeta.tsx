@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useRouter } from "@tanstack/react-router";
-import { abaDaRota, paginaEmpilhada, rotuloVoltar, type TamanhoCasca } from "@/lib/casca/abas";
+import { useLocation, useRouter, useRouterState } from "@tanstack/react-router";
+import {
+  abaDaRota,
+  lembrarTela,
+  paginaEmpilhada,
+  rotuloVoltar,
+  telaAntes,
+  type TamanhoCasca,
+  type TelasPorEntrada,
+} from "@/lib/casca/abas";
 import { haptic } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { TextoTroca } from "@/components/Movimento/TextoTroca";
@@ -39,7 +47,7 @@ function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: st
           if (temAntes) router.history.back();
           else void router.navigate({ to: "/" });
         }}
-        className={`flex h-[44px] min-w-0 shrink-0 items-center gap-0.5 rounded-[10px] pl-0.5 pr-2 text-sm font-bold text-destaque ${CLASSE_TOQUE}`}
+        className={`flex h-[44px] min-w-0 max-w-[50%] items-center gap-0.5 rounded-[10px] px-1.5 text-sm font-bold text-destaque ${CLASSE_TOQUE}`}
       >
         <svg
           viewBox="0 0 24 24"
@@ -53,7 +61,7 @@ function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: st
         >
           <path d="m15 5-7 7 7 7" />
         </svg>
-        <span className="truncate">{rotulo}</span>
+        <span className="min-w-0 truncate">{rotulo}</span>
       </button>
       <h1 className="min-w-0 flex-1 truncate text-[15px] font-bold">
         <TextoTroca chave={titulo}>{titulo}</TextoTroca>
@@ -62,6 +70,23 @@ function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: st
       <NotificationBell variante="contorno" semBotao />
     </header>
   );
+}
+
+const CHAVE_TELAS = "casca-telas-por-entrada";
+function lerTelas(): TelasPorEntrada {
+  try {
+    const t = JSON.parse(sessionStorage.getItem(CHAVE_TELAS) || "{}");
+    return t && typeof t === "object" ? (t as TelasPorEntrada) : {};
+  } catch {
+    return {};
+  }
+}
+function guardarTelas(t: TelasPorEntrada) {
+  try {
+    sessionStorage.setItem(CHAVE_TELAS, JSON.stringify(t));
+  } catch {
+    // sem armazenamento: só perde o rótulo depois de recarregar ("Voltar")
+  }
 }
 
 /**
@@ -75,14 +100,23 @@ function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: st
 export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
   const { pathname } = useLocation();
   const empilhada = paginaEmpilhada(pathname);
-  // Última tela fora da empilhada: dá o rótulo do "‹".
-  const atual = useRef(pathname);
-  const [anterior, setAnterior] = useState<string | null>(null);
+  // Tela de cada entrada do histórico (guardada na sessão: sobrevive a
+  // recarregar): o rótulo do "‹" é a tela da entrada para onde ele volta.
+  const indice = useRouterState({
+    select: (s) => {
+      const i = (s.location.state as unknown as Record<string, unknown> | undefined)?.__TSR_index;
+      return typeof i === "number" ? i : 0;
+    },
+  });
+  const [telas, setTelas] = useState<TelasPorEntrada>(lerTelas);
   useEffect(() => {
-    if (atual.current === pathname) return;
-    if (!paginaEmpilhada(atual.current)) setAnterior(atual.current);
-    atual.current = pathname;
-  }, [pathname]);
+    setTelas((t) => {
+      const novo = lembrarTela(t, indice, pathname);
+      if (novo !== t) guardarTelas(novo);
+      return novo;
+    });
+  }, [indice, pathname]);
+  const anterior = telaAntes(telas, indice);
 
   // Folha Criar (topo no celular, trilho no tablet, barra lateral no computador).
   const [criarAberto, setCriarAberto] = useState(false);

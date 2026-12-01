@@ -62,6 +62,23 @@ export function paginaEmpilhada(pathname: string): string | null {
   return null;
 }
 
+/**
+ * Telas por entrada do histórico (`__TSR_index` do roteador → pathname). O "‹"
+ * da tela empilhada volta UMA entrada, então o rótulo dele é a tela da entrada
+ * de índice anterior — não a última tela vista (ex.: Início → Meu Império →
+ * Gestão → voltar: o "‹" volta ao Início, não à Gestão).
+ */
+export type TelasPorEntrada = Record<number, string>;
+
+export function lembrarTela(telas: TelasPorEntrada, indice: number, pathname: string): TelasPorEntrada {
+  return telas[indice] === pathname ? telas : { ...telas, [indice]: pathname };
+}
+
+/** Tela da entrada para onde o "voltar" leva; null se não se sabe (ou não há). */
+export function telaAntes(telas: TelasPorEntrada, indice: number): string | null {
+  return indice > 0 ? (telas[indice - 1] ?? null) : null;
+}
+
 /** Rótulo do "‹" da tela empilhada: a aba da tela de antes; "Voltar" se ela não tem aba; "Início" se não há tela antes no app. */
 export function rotuloVoltar(anterior: string | null): string {
   if (anterior === null) return "Início";
