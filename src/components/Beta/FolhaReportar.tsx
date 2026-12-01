@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Paperclip } from "lucide-react";
+import { ImageIcon, Paperclip } from "lucide-react";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 import { toast } from "sonner";
 import { useBeta, useTelaAtual } from "@/hooks/useBeta";
 import { uploadToDrive } from "@/lib/driveUpload";
@@ -11,8 +12,21 @@ export const PASTA_PRINT_REPORTE = "socialPosts" as const;
 const MAX_TEXTO = 2000;
 const MAX_PRINT = 8 * 1024 * 1024;
 
+/** Classes dos botões do protótipo (.btn: 40 px visíveis, alvo de 44 px). */
+export const BOTAO_SEC_BETA = `relative flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-4 text-[13.5px] font-bold before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-folha-2 before:content-[''] [&>*]:relative ${CLASSE_TOQUE}`;
+export const BOTAO_PRI_BETA = `relative flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-4 text-[13.5px] font-bold text-[#0b0620] before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-destaque before:content-[''] disabled:opacity-40 [&>*]:relative ${CLASSE_TOQUE}`;
+/** Campo de texto do protótipo (.campo): fundo da tela dentro da folha, 16 px. */
+export const CAMPO_BETA =
+  "w-full min-w-0 rounded-xl bg-background px-3 py-2.5 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque";
+
+/**
+ * Folha "Reportar um problema". No Beta (`estado.versao === "beta"`) tem o
+ * desenho do protótipo (campo, cartão "Tela", Anexar print + chave lado a
+ * lado, Cancelar | Enviar) e o movimento novo; na versão anterior, a de hoje.
+ */
 export function FolhaReportar({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
-  const { reportar } = useBeta();
+  const { reportar, estado } = useBeta();
+  const beta = estado.versao === "beta";
   const [texto, setTexto] = useState("");
   const [print, setPrint] = useState<File | null>(null);
   const [erroPrint, setErroPrint] = useState("");
@@ -34,7 +48,7 @@ export function FolhaReportar({ aberto, aoFechar }: { aberto: boolean; aoFechar:
   }, [aberto]);
 
   return (
-    <Folha aberto={aberto} titulo="Reportar um problema" aoFechar={aoFechar}>
+    <Folha aberto={aberto} titulo="Reportar um problema" aoFechar={aoFechar} movimento={beta ? "beta" : undefined}>
       {(fechar) => {
         const enviar = async () => {
           if (enviando || !texto.trim()) return;
@@ -57,6 +71,93 @@ export function FolhaReportar({ aberto, aoFechar }: { aberto: boolean; aoFechar:
             setErro(r.erro);
           }
         };
+        const entradaArquivo = (
+          <input
+            ref={arquivo}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              e.target.value = "";
+              if (f && f.size > MAX_PRINT) {
+                setPrint(null);
+                setErroPrint("A imagem passa de 8 MB.");
+                return;
+              }
+              setErroPrint("");
+              setPrint(f);
+            }}
+          />
+        );
+        if (beta) {
+          return (
+            <div className="min-w-0">
+              <label htmlFor="reportar-texto" className="block text-[13px] font-bold">
+                O que aconteceu?
+              </label>
+              <textarea
+                id="reportar-texto"
+                value={texto}
+                maxLength={MAX_TEXTO}
+                onChange={(e) => setTexto(e.target.value)}
+                rows={4}
+                placeholder="Ex.: toquei em Publicar e nada aconteceu"
+                aria-describedby="reportar-contagem"
+                className={`${CAMPO_BETA} mt-1.5 min-h-[90px] resize-y placeholder:text-texto-secundario`}
+              />
+              <p id="reportar-contagem" className="mt-1 text-right text-[11px] tabular-nums text-texto-secundario">
+                {texto.length}/{MAX_TEXTO}
+              </p>
+
+              <div className="mt-1.5 min-w-0 rounded-xl bg-folha-2 px-3 py-2.5">
+                <span className="block text-[12.5px] text-texto-secundario">Tela</span>
+                <b className="block truncate text-sm font-bold">{nomeDaTela(tela)}</b>
+              </div>
+
+              <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                {entradaArquivo}
+                <button type="button" onClick={() => arquivo.current?.click()} className={`${BOTAO_SEC_BETA} max-w-full`}>
+                  <ImageIcon className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 truncate">{print ? print.name : "Anexar print"}</span>
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={tecnico}
+                  onClick={() => setTecnico(!tecnico)}
+                  className="flex min-h-11 min-w-0 items-center gap-2 px-1 text-[13px] font-bold"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-[background-color] duration-150 motion-reduce:transition-none ${tecnico ? "bg-destaque" : "bg-folha-2"}`}
+                  >
+                    <span
+                      className={`absolute left-[3px] top-[3px] size-4 rounded-full bg-white transition-[translate] duration-150 motion-reduce:transition-none ${tecnico ? "translate-x-4" : ""}`}
+                    />
+                  </span>
+                  <span className="min-w-0 truncate">Incluir dados técnicos</span>
+                </button>
+              </div>
+              {erroPrint && <p className="px-1 pt-1 text-[12.5px] text-queda">{erroPrint}</p>}
+
+              {erro && (
+                <p role="alert" className="mt-2 text-[13px] text-queda">
+                  {erro}
+                </p>
+              )}
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => fechar()} className={BOTAO_SEC_BETA}>
+                  <span className="truncate">Cancelar</span>
+                </button>
+                <button type="button" disabled={!texto.trim() || enviando} onClick={enviar} className={BOTAO_PRI_BETA}>
+                  <span className="truncate">{enviando ? "Enviando…" : "Enviar"}</span>
+                </button>
+              </div>
+            </div>
+          );
+        }
         return (
           <div className="space-y-3">
             <label className="block">
@@ -76,23 +177,7 @@ export function FolhaReportar({ aberto, aoFechar }: { aberto: boolean; aoFechar:
             <p className="min-w-0 truncate px-1 text-xs text-muted-foreground">Tela: {nomeDaTela(tela)}</p>
 
             <div>
-              <input
-                ref={arquivo}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null;
-                  e.target.value = "";
-                  if (f && f.size > MAX_PRINT) {
-                    setPrint(null);
-                    setErroPrint("A imagem passa de 8 MB.");
-                    return;
-                  }
-                  setErroPrint("");
-                  setPrint(f);
-                }}
-              />
+              {entradaArquivo}
               <button
                 type="button"
                 onClick={() => arquivo.current?.click()}
