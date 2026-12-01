@@ -1,0 +1,112 @@
+// Capturas protótipo | app lado a lado, para conferir a fidelidade visual de cada tela.
+// Um PNG por cena × largura: protótipo à esquerda, app à direita, rótulo em cima.
+//
+// Uso (app de pé em BASE, padrão http://localhost:8799):
+//   CENAS=inicio,imperio FOTOS=pasta LARGURAS=390,768,1300 node scripts/navegador/lado-a-lado.mjs
+//   (CENAS sem valor = todas as cenas da tabela CENAS abaixo)
+//
+// Protótipo: docs/superpowers/prototipos/2026-11-25-nova-navegacao.html aberto em file://
+// com a rede bloqueada; tamanho pelo seletor do protótipo ([data-device="phone"|"tablet"|
+// "desktop"]), fonte "Geist (escolhida)", tema escuro; tela pelo botão "Ver" da lista
+// de telas (chama irPara(id) do protótipo) ou pelas funções do próprio protótipo.
+// App: dados falsos de comum.mjs, relógio fixo, mesma altura da tela do protótipo.
+//
+// Cada task que cria tela soma uma cena em CENAS.
+
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const PROTOTIPO = pathToFileURL(resolve(AQUI, '../../docs/superpowers/prototipos/2026-11-25-nova-navegacao.html')).href;
+const FOTOS = process.env.FOTOS || join(AQUI, 'saida', 'lado-a-lado');
+const LARGURAS = (process.env.LARGURAS || '390,768,1300').split(',').map(Number);
+const BASE = BASE_PADRAO;
+
+/** Abre a tela `id` do protótipo pelo botão "Ver" (irPara do protótipo). */
+const ver = (id) => async (page) => { await page.evaluate((k) => document.querySelector(`[data-ver="${k}"]`).click(), id); };
+const BETA = { modo: 'todos', versao: 'beta', boasVindasVistas: true };
+const abrirCriarApp = async (page) => {
+  const largo = page.viewportSize().width >= 1000;
+  if (largo) await page.locator('aside button', { hasText: 'Criar' }).first().click();
+  else await page.click('header button[aria-label="Criar"]');
+  await page.waitForSelector('[role=dialog][aria-label="Criar"]');
+};
+
+/** @type {Record<string, { rotulo: string, prototipo: (page: any) => Promise<void>, app: { caminho: string, beta: object, perfil?: 'admin'|'jogador', passos?: (page: any) => Promise<void> } }>} */
+export const CENAS = {
+  inicio: { rotulo: 'Início (moldura 1b)', prototipo: ver('inicio'), app: { caminho: '/', beta: BETA } },
+  imperio: { rotulo: 'Meu Império', prototipo: ver('imperio'), app: { caminho: '/perfil', beta: BETA } },
+  criar: { rotulo: 'Criar', prototipo: ver('criar'), app: { caminho: '/', beta: BETA, passos: abrirCriarApp } },
+};
+
+async function carregarSharp() {
+  try { return (await import('sharp')).default; }
+  catch { const g = execSync('npm root -g').toString().trim(); return createRequire(join(g, 'noop.js'))('sharp'); }
+}
+const dispositivo = (w) => (w >= 1000 ? 'desktop' : w >= 700 ? 'tablet' : 'phone');
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/** Tela (#box) do protótipo no tamanho certo; devolve o PNG e a altura. */
+async function fotoPrototipo(browser, cena, largura) {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 1100 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  await page.route('**/*', (r) => (r.request().url().startsWith('file:') || r.request().url().startsWith('data:') ? r.continue() : r.abort()));
+  await page.clock.setFixedTime('2026-12-01T15:00:00Z');
+  await page.addInitScript(() => { try { localStorage.setItem('ehp-boasvindas', '1'); localStorage.setItem('ehp-mode', 'dark'); localStorage.setItem('ehp-fonte2', 'geist'); } catch {} });
+  await page.goto(PROTOTIPO);
+  await page.addStyleTag({ content: '.wrap{max-width:1400px !important} #box{border-radius:0 !important}' });
+  await page.click(`[data-device="${dispositivo(largura)}"]`);
+  await page.click('[data-font="geist"]');
+  await page.click('#mDark');
+  await cena.prototipo(page);
+  await page.waitForTimeout(900);
+  const box = page.locator('#box');
+  const png = await box.screenshot({ animations: 'disabled' });
+  const { height } = await box.boundingBox();
+  await ctx.close();
+  return { png, altura: Math.round(height) };
+}
+
+async function fotoApp(browser, cena, largura, altura) {
+  const { page, ctx } = await abrirPagina(browser, { largura, altura, perfil: cena.app.perfil ?? 'admin', beta: cena.app.beta, base: BASE });
+  await page.goto(BASE + cena.app.caminho);
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(1800);
+  if (cena.app.passos) { await cena.app.passos(page); await page.waitForTimeout(700); }
+  const png = await page.screenshot({ animations: 'disabled' });
+  await ctx.close();
+  return png;
+}
+
+const nomes = (process.env.CENAS || Object.keys(CENAS).join(',')).split(',').filter(Boolean);
+for (const n of nomes) if (!CENAS[n]) { console.error(`Cena desconhecida: ${n} (existem: ${Object.keys(CENAS).join(', ')})`); process.exit(2); }
+
+const sharp = await carregarSharp();
+const { chromium } = await carregarPlaywright();
+const browser = await chromium.launch();
+mkdirSync(FOTOS, { recursive: true });
+for (const n of nomes) for (const w of LARGURAS) {
+  const cena = CENAS[n];
+  const proto = await fotoPrototipo(browser, cena, w);
+  const app = await fotoApp(browser, cena, w, proto.altura);
+  const [mp, ma] = await Promise.all([sharp(proto.png).metadata(), sharp(app).metadata()]);
+  const GAP = 24, TOPO = 56, MARGEM = 16;
+  const largTotal = mp.width + ma.width + GAP + 2 * MARGEM;
+  const altTotal = Math.max(mp.height, ma.height) + TOPO + MARGEM;
+  const rotulo = `<svg xmlns="http://www.w3.org/2000/svg" width="${largTotal}" height="${TOPO}"><style>text{font:600 18px sans-serif;fill:#e2e8f0}.s{font-weight:400;font-size:14px;fill:#94a3b8}</style>
+    <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px</text>
+    <text class="s" x="${MARGEM}" y="46">Protótipo</text><text class="s" x="${MARGEM + mp.width + GAP}" y="46">App</text></svg>`;
+  const arquivo = join(FOTOS, `${n}-${w}.png`);
+  await sharp({ create: { width: largTotal, height: altTotal, channels: 4, background: '#0b1020' } })
+    .composite([
+      { input: Buffer.from(rotulo), left: 0, top: 0 },
+      { input: proto.png, left: MARGEM, top: TOPO },
+      { input: app, left: MARGEM + mp.width + GAP, top: TOPO },
+    ]).png().toFile(arquivo);
+  console.log('ok', arquivo, `(protótipo ${mp.width}x${mp.height}, app ${ma.width}x${ma.height})`);
+}
+await browser.close();
