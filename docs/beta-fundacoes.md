@@ -396,7 +396,18 @@ contêiner. Na versão anterior os valores são **exatamente os de hoje**.
   baixo também são px (`clamp(10px, 2,9vw, 11,5px)`).
 - Painel do sino no Beta: camada com entrada no histórico (voltar fecha só
   ele); tocar fora dele só fecha (o clique é engolido, como o fundo de uma
-  folha); tocar numa notificação tira a entrada do painel antes de navegar.
+  folha — só o clique que fecha o par com aquele toque; arrastar ou
+  selecionar não deixa nada armado); tocar numa notificação tira a entrada
+  do painel antes de navegar.
+- Modal "Gerenciar Artistas" no Beta: `useHistoryOverlay(beta && showLinkModal, …)`
+  na raiz — fechar pelo ✕ libera a entrada na hora.
+- Tela empilhada: o rótulo do "‹" é a tela da entrada do histórico para onde
+  ele volta (`__TSR_index` − 1, mapa `lembrarTela`/`telaAntes` guardado na
+  sessão), não a última tela vista. Sem tela antes no app: "‹ Início" (vai ao
+  Início); tela antes desconhecida: "‹ Voltar".
+- `CascaBeta` começa a baixar junto com a raiz quando o estado guardado do
+  jogador já é Beta (sem faixas vazias no 1º desenho); na versão anterior
+  nunca é pedido (o roteiro confere).
 - `ALTURA_FILEIRA_PX = 66` (`abas.ts`): altura da `FileiraSecao`; a TV soma
   esse valor ao topo da tela fixa só quando a fileira aparece
   (`fileiraDaRota` = "inicio"; com `?sala=` não).
@@ -517,7 +528,7 @@ Para a fase **1c**:
 - Elementos fixos do jeito antigo dentro das telas (não usam as variáveis da casca; ficam para as fases 1c+): `src/routes/album.$id.tsx` (~linha 233, `fixed bottom-20 inset-x-0`) e os botões flutuantes (FAB) do Acervo e do Social (`bottom-24`). No Beta eles não sabem da barra/mini player.
 - A tela empilhada (Meu Império) troca com a opacidade curta de toda tela; o protótipo a faz deslizar da direita (o wrapper do `<Outlet />` só anima opacidade, para não prender o `position: fixed`).
 - Rolagem: `/empire-play` rolado → `/` pode chegar com `scrollTop` 448 (igual na versão anterior).
-- Social com um post no feed (dado simulado) → tocar em "Imprensa" na fileira a 390 px: o roteador registra `TypeError … '_nonReactive'` no console (a tela abre certa). Visto no roteiro da rodada final; é do interior do Social/roteador, não da casca — investigar na fase do Social. O roteiro só põe post no feed para o link `?postId=`.
+- Social › "Imprensa" (fileira) a 390 px: às vezes o roteador registra `TypeError … '_nonReactive'` no console (a tela abre certa). É corrida interna do roteador entre o pré-carregamento por intenção (`defaultPreload: "intent"`, 30 ms, disparado pelo "passar por cima" do roteiro) e a navegação do clique; intermitente, com ou sem post no feed, e não vem da casca — investigar na fase do Social/roteador.
 - Criar no computador com janela baixa (≈ 750 px): o painel alto chega a 1 rem do topo e "Painel do catálogo" pede um pouco de rolagem dentro dele (no protótipo, com a mesma altura, o cabeçalho do painel passa do topo).
 - Primeira pintura do Beta pode mostrar Inter por um instante antes da classe `casca-beta`.
 

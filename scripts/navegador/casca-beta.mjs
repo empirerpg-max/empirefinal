@@ -207,6 +207,8 @@ if (quer('anterior')) {
       await rec(p, `${quem} ${w}px${f130 ? ' texto 130%' : ''}: ☰ e barra de hoje, nada do Beta`, r.menu && r.navAntiga && !r.classeBeta && !r.topoBeta && !r.fileira && padOk && !/Geist/.test(r.fonte), r);
       await rec(p, `${quem} ${w}px${f130 ? ' 130%' : ''}: sem rolagem lateral e sem erro`, (await semRolagemH(p)) && errosDesde(p, m).length === 0, errosDesde(p, m));
       if (w === 390 && !f130 && !admin) await foto(p, 'anterior-jogador-390.png');
+      const pedacos = await p.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/(CascaBeta|MeuImperio)-[^/]*\.js/.test(n)));
+      await rec(p, `${quem} ${w}px${f130 ? ' 130%' : ''}: não baixa os pedaços do Beta (CascaBeta/MeuImperio)`, pedacos.length === 0, pedacos);
       await fechar(p);
     }
   }
@@ -580,6 +582,17 @@ if (quer('imperio')) {
     const rot = await p.evaluate(() => document.querySelector('header button[aria-label^="Voltar para"]')?.textContent.trim());
     await p.click('header button[aria-label^="Voltar para"]'); await p.waitForTimeout(1200);
     await rec(p, `${w}px Fórum → foto → "‹ Fórum" volta ao Fórum`, rot === 'Fórum' && (await loc(p)).split('?')[0] === '/empire-play/forum', { rot, url: await loc(p) });
+    // Início → Meu Império → Gestão → voltar: o "‹" nomeia a entrada para onde volta (Início), não a última tela vista
+    await tocarAba(p, 'inicio');
+    await p.click('header a[aria-label="Perfil"]'); await p.waitForTimeout(1500);
+    await p.locator('#app-scroll a', { hasText: /^Meus Spotlight Banners/ }).first().click(); await p.waitForTimeout(1500);
+    await p.goBack(); await p.waitForTimeout(1200);
+    const rot2 = await p.evaluate(() => document.querySelector('header button[aria-label^="Voltar para"]')?.textContent.trim());
+    await p.click('header button[aria-label^="Voltar para"]'); await p.waitForTimeout(1200);
+    await rec(p, `${w}px Início → Meu Império → Gestão → voltar: "‹ Início" e ele volta ao Início`, rot2 === 'Início' && (await loc(p)) === '/', { rot2, url: await loc(p) });
+    // texto longo no "‹": não escapa do botão (padding e truncate)
+    const bt = await p.evaluate(() => { const b = document.querySelector('header button[aria-label^="Voltar para"]'); if (!b) return null; const cs = getComputedStyle(b); return { pl: parseFloat(cs.paddingLeft), pr: parseFloat(cs.paddingRight) }; });
+    await rec(p, `${w}px "‹" com padding ≥ 4 px dos dois lados`, !bt || (bt.pl >= 4 && bt.pr >= 4), bt);
     if (w !== 1300) {
       const cel = await p.evaluate(() => !!document.querySelector('nav[aria-label="Abas"]'));
       await rec(p, `${w}px de volta ao Fórum: navegação de baixo/trilho de volta`, cel);
@@ -714,8 +727,8 @@ if (quer('links')) {
   ];
   for (const w of [390, 1300]) {
     for (const [rota, ok, url] of LINKS) {
-      // Só o link do post tem um post no feed (com post, Social › Imprensa a 390 px dá um erro
-      // interno do roteador — `_nonReactive` — anotado no relatório da rodada de correções).
+      // Só o link do post tem um post no feed (Social › Imprensa a 390 px às vezes dá um erro
+      // interno do roteador — `_nonReactive`, corrida do pré-carregamento; ver pendências no manual).
       const p = await novaPagina({ width: w, comPost: rota.includes('postId') });
       const m = p.erros.length;
       await ir(p, rota, 2200);
