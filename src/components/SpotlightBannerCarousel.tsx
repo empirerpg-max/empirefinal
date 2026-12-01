@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { api, driveImgWide } from "@/lib/api";
 import { useTelegramUser } from "@/lib/telegram";
 
-interface Banner {
+export interface Banner {
   id: string;
   artista: string;
   titulo: string;
@@ -16,19 +16,53 @@ const ROTATE_MS = 7000;
 const TAB_WIDTH = 14;
 const TAB_GAP = 5;
 
+/**
+ * Leitura dos banners Spotlight ativos (a mesma do carrossel). `status` só é
+ * usado pelo Para você do Beta (o carrossel de hoje só lê `banners`).
+ */
+export function useBannersSpotlight(): { banners: Banner[]; status: "carregando" | "ok" | "erro"; recarregar(): void } {
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [status, setStatus] = useState<"carregando" | "ok" | "erro">("carregando");
+  const [vez, setVez] = useState(0);
+  useEffect(() => {
+    api
+      .listarBannersAtivos()
+      .then((b) => {
+        setBanners(b);
+        setStatus("ok");
+      })
+      .catch(() => setStatus("erro"));
+  }, [vez]);
+  return { banners, status, recarregar: () => setVez((v) => v + 1) };
+}
+
+/**
+ * Abre o tópico do banner (mesmo destino do carrossel) e registra o clique do
+ * jogador no Market.
+ */
+export function useAbrirBannerSpotlight(): (banner: Banner) => void {
+  const { user } = useTelegramUser();
+  const navigate = useNavigate();
+  return (banner: Banner) => {
+    const telegramId = user?.id ? String(user.id) : "";
+    if (telegramId) {
+      api.registrarCliqueBanner({ telegramId, bannerId: banner.id }).catch(() => {});
+    }
+    navigate({
+      to: "/empire-play/forum",
+      search: { tab: banner.tab === "albuns" ? "albuns" : "musicas", id: banner.topicoId },
+    });
+  };
+}
+
 // Item "Spotlight" do Market: banner rotativo comprado por artista (1
 // ativo por vez), aparece aqui na home por 4 dias. O ativo fica em
 // destaque; os demais compradores ficam em "pastinhas" empilhadas na
 // direita, na ordem de compra — quando o ativo troca, a próxima entra.
 export function SpotlightBannerCarousel() {
-  const { user } = useTelegramUser();
-  const navigate = useNavigate();
-  const [banners, setBanners] = useState<Banner[]>([]);
+  const { banners } = useBannersSpotlight();
+  const abrirTopico = useAbrirBannerSpotlight();
   const [activeIndex, setActiveIndex] = useState(0);
-
-  useEffect(() => {
-    api.listarBannersAtivos().then(setBanners);
-  }, []);
 
   useEffect(() => {
     if (banners.length < 2) return;
@@ -49,17 +83,6 @@ export function SpotlightBannerCarousel() {
 
   const active = order[0];
   const tabs = order.slice(1);
-
-  const abrirTopico = (banner: Banner) => {
-    const telegramId = user?.id ? String(user.id) : "";
-    if (telegramId) {
-      api.registrarCliqueBanner({ telegramId, bannerId: banner.id }).catch(() => {});
-    }
-    navigate({
-      to: "/empire-play/forum",
-      search: { tab: banner.tab === "albuns" ? "albuns" : "musicas", id: banner.topicoId },
-    });
-  };
 
   return (
     <div className="mb-8">

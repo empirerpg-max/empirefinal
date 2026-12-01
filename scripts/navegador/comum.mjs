@@ -55,6 +55,52 @@ export const DADOS_PADRAO = {
   '/api/empire-play/musicas': { success: true, data: [{ id: 'abc', title: 'Tópico de Teste', artist: 'Artista Teste', telegramTopicId: 'abc' }] },
 };
 
+/**
+ * Respostas do Início (Para você do Beta e o `/` da versão anterior): banners,
+ * Ao vivo, as 8 fontes do "Pra fazer hoje" (uma linha cada), artistas,
+ * lançamentos, charts, eventos, ticker, Social e Imprensa. Somar por cima de
+ * DADOS_PADRAO (`{ ...DADOS_PADRAO, ...DADOS_INICIO }`).
+ * @type {DadosSimulados}
+ */
+export const DADOS_INICIO = {
+  '/api/market/banners/ativos': { success: true, data: [{ id: 'b1', artista: 'Nova Valente', titulo: 'Vidro Quebrado', imagemUrl: '', topicoId: 'abc', tab: 'musicas' }] },
+  '/api/presave/banners-ativos': { success: true, data: [{ id: 'c9', artista: 'Lumi Ray', albumTituloFull: 'Prisma', capaUrl: '', modo: 'missao', dataLancamento: '2026-12-05', status: 'ativa', albumTopicId: 'x', acumuladoAtual: 2380 }] },
+  '/api/tv/programas': { success: true, kick: {}, data: [
+    { id: '7', titulo: 'Red Carpet do VMA', categoria: 'Especial', ao_vivo: true, finalizado: false, espectadores: 1200, data: '01/12/2026', horario: '20:00', stream_url: '' },
+    { id: '8', titulo: 'VMA 2026 · Cerimônia', categoria: 'Especial', ao_vivo: false, finalizado: false, espectadores: 0, data: '02/12/2026', horario: '21:30', stream_url: '' },
+  ] },
+  // Pra fazer hoje: turnê, pre-save, performance, perfil, ponto, indicar, votação, festival.
+  '/api/turnes/missoes': { success: true, data: [{ idUnico: 't1', artista: 'Artista Teste', nomeTurne: 'Neon Tour', showNumero: 12, cidade: 'São Paulo', hoje: true }] },
+  '/api/presave/minhas-campanhas': { success: true, data: [{
+    id: 'c1', artista: 'Artista Teste', albumTituloFull: 'Prisma', capaUrl: '', modo: 'missao', tipoAlbum: 'Álbum',
+    duracaoDias: 3, dataLancamento: '2026-12-10', status: 'ativa', acumuladoAtual: 120, faixas: [],
+    missoes: [{ dia: 1, tipo: 'post_anuncio', status: 'completa' }, { dia: 2, tipo: 'tracklist_reveal', status: 'pendente' }, { dia: 3, tipo: null, status: 'pendente' }],
+    valoresPorDia: [] }] },
+  '/api/premiacoes/performance/pendentes': { success: true, data: [{ awardId: 'a1', premiacao: 'VMA 2026', linha: 2, artista: 'Artista Teste' }] },
+  '/api/artistas/listar-todos': { success: true, data: [{ nome: 'Artista Teste', foto: '', fortuna_total: '1000' }] },
+  '/api/artistas/perfil': { success: true, data: { nome: 'Artista Teste', pais: '', generoPrincipal: '' } },
+  '/api/ponto': { artistas: ['Artista Teste'], grupos: [{ artista: 'Artista Teste', musicas: [
+    { linha: 2, artista: 'Artista Teste', musica: 'Faixa A', weeks: '1', pontosDisponiveis: '100', pontosUtilizados: '0', categorias: {}, dataLancamento: '' },
+  ] }] },
+  '/api/premiacoes/indicar/awards': { success: true, data: [{ id: 'a1', premiacao: 'VMA 2026', abertura: '', encerramento: '30/11/2026', status: 'aberto' }] },
+  '/api/premiacoes/indicar/minhas': { success: true, data: [{ linha: 2, categoria: 'Melhor Clipe', titulo: 'Faixa A', artista: 'Artista Teste' }, { linha: 3, categoria: 'Revelação', titulo: 'Faixa B', artista: 'Artista Teste' }] },
+  '/api/premiacoes/votacao/awards': { success: true, data: [{ id: 'v1', premiacao: 'VMA', abertura: '', encerramento: '28/11/2026', status: 'aberto' }] },
+  '/api/premiacoes/votacao/categorias': { success: true, data: { detalhes: { id: 'v1', premiacao: 'VMA', capaUrl: '', status: 'aberto' }, categorias: [1, 2, 3, 4, 5, 6].map((n) => ({ categoria: `Categoria ${n}`, descritivo: '', tipo: 'voto' })) } },
+  '/api/festivais/inscricao': { success: true, data: { status: 'aberto', nome: 'Festival de Verão', deadlineLabel: '05/12 às 23:59 (horário de Brasília)', artistas: [], generos: [], inscricoes: [] } },
+  // Seções de conteúdo.
+  '/api/empire-play/lancamentos-recentes': { success: true, data: [
+    { id: 'l1', titulo: 'Ruído Branco', artista: 'Dante Cruz', coverUrl: null, dataIso: '2026-11-30', tipo: 'album' },
+    { id: 'l2', titulo: 'Neon Catedral', artista: 'Nova Valente', coverUrl: null, dataIso: '2026-11-29', tipo: 'musica' },
+  ] },
+  '/api/charts': { hot100: { tit: 'Vidro Quebrado', art: 'Nova Valente', capa: '' }, spotify: { tit: 'Febre de Maio', art: 'Íris Sol', capa: '' }, apple: { tit: 'Coroa de Papel', art: 'Kai Moreau', capa: '' }, youtube: { tit: 'Ruído Branco', art: 'Dante Cruz', capa: '' }, sales: { tit: 'Luz Néon', art: 'Lumi Ray', capa: '' }, bb200: { tit: 'Neon Catedral', art: 'Nova Valente', capa: '' } },
+  '/api/turnes/proximas-globais': { success: true, data: [{ idUnico: 't1', artista: 'Artista Teste', nomeTurne: 'Neon Tour', showNumero: 12, local: 'Arena', cidade: 'São Paulo', data: '05/12/2026', diasRestantes: 4, hoje: false }] },
+  '/api/forum/atividade-recente': { success: true, data: [{ jogador: 'Bia Kalli', titulo: 'Ruído Branco', tipo: 'musica' }, { jogador: 'Oruã', titulo: 'Prisma', tipo: 'album' }] },
+  '/api/social/posts': (req) => (req.method() === 'GET' ? [{ ...POST, id: 'p1', autor: 'Kai Moreau', handle: 'kaimoreau', texto: 'Setlist da turnê', data: '2026-11-30T12:00:00Z' }] : { success: true }),
+  '/api/social/news': [{ id: 'nw1', autor: 'Empire News', titulo: 'Íris Sol bate recorde de streams', imagem: '', data: '2026-11-30T10:00:00Z' }],
+  '/api/acervo/revistas': [{ id: 'r1', titulo: 'Rolling Empire · Nov', artista: 'Íris Sol', capa: '', data: '2026-11-29' }],
+  '/api/acervo/entrevistas': [{ id: 'e1', titulo: 'Entrevista: Íris Sol', artista: 'Íris Sol', capa: '', data: '2026-11-28' }],
+};
+
 /** Estado do /api/beta/estado a partir de `{ modo, versao, boasVindasVistas }`. */
 export function estadoBeta({ modo, versao, boasVindasVistas = true }) {
   const ligado = modo !== 'desligado';

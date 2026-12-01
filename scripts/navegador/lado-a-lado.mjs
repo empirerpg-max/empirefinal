@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO } from './comum.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PROTOTIPO = pathToFileURL(resolve(AQUI, '../../docs/superpowers/prototipos/2026-11-25-nova-navegacao.html')).href;
@@ -42,7 +42,27 @@ export const CENAS = {
   imperio: { rotulo: 'Meu Império', prototipo: ver('imperio'), app: { caminho: '/perfil', beta: BETA } },
   criar: { rotulo: 'Criar', prototipo: ver('criar'), app: { caminho: '/', beta: BETA, passos: abrirCriarApp } },
   ponto: { rotulo: 'Ponto (cronômetro da semana)', prototipo: ver('ponto'), app: { caminho: '/ponto', beta: BETA } },
+  // Para você em 3 alturas: topo e rolado até os títulos "Meus artistas" e "Próximos eventos" (nos dois).
+  'para-voce': {
+    rotulo: 'Início › Para você', prototipo: ver('inicio'), ancoras: [null, 'Meus artistas', 'Próximos eventos'],
+    app: { caminho: '/', beta: BETA, dados: DADOS_INICIO },
+  },
 };
+
+/**
+ * Rola até o título `texto` (topo dele a 72 px do alto da área que rola), ou
+ * não rola com `null`. `rolador`: seletor do elemento que rola; `titulos`: dos títulos.
+ */
+async function rolarAte(page, rolador, titulos, texto) {
+  if (!texto) return;
+  await page.evaluate(({ rolador, titulos, texto }) => {
+    const r = document.querySelector(rolador);
+    const t = [...document.querySelectorAll(titulos)].find((e) => e.textContent.trim().startsWith(texto));
+    if (!r || !t) return;
+    r.scrollTop += t.getBoundingClientRect().top - r.getBoundingClientRect().top - 72;
+  }, { rolador, titulos, texto });
+  await page.waitForTimeout(500);
+}
 
 async function carregarSharp() {
   try { return (await import('sharp')).default; }
@@ -52,7 +72,7 @@ const dispositivo = (w) => (w >= 1000 ? 'desktop' : w >= 700 ? 'tablet' : 'phone
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /** Tela (#box) do protótipo no tamanho certo; devolve o PNG e a altura. */
-async function fotoPrototipo(browser, cena, largura) {
+async function fotoPrototipo(browser, cena, largura, ancora = null) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1100 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   await page.route('**/*', (r) => (r.request().url().startsWith('file:') || r.request().url().startsWith('data:') ? r.continue() : r.abort()));
@@ -65,6 +85,7 @@ async function fotoPrototipo(browser, cena, largura) {
   await page.click('#mDark');
   await cena.prototipo(page);
   await page.waitForTimeout(900);
+  await rolarAte(page, '#box .scroller', '#box .h2 h3', ancora);
   const box = page.locator('#box');
   const png = await box.screenshot({ animations: 'disabled' });
   const { height } = await box.boundingBox();
@@ -72,12 +93,13 @@ async function fotoPrototipo(browser, cena, largura) {
   return { png, altura: Math.round(height) };
 }
 
-async function fotoApp(browser, cena, largura, altura) {
-  const { page, ctx } = await abrirPagina(browser, { largura, altura, perfil: cena.app.perfil ?? 'admin', beta: cena.app.beta, base: BASE });
+async function fotoApp(browser, cena, largura, altura, ancora = null) {
+  const { page, ctx } = await abrirPagina(browser, { largura, altura, perfil: cena.app.perfil ?? 'admin', beta: cena.app.beta, base: BASE, dados: cena.app.dados });
   await page.goto(BASE + cena.app.caminho);
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(1800);
   if (cena.app.passos) { await cena.app.passos(page); await page.waitForTimeout(700); }
+  await rolarAte(page, '#app-scroll', '#app-scroll h3', ancora);
   const png = await page.screenshot({ animations: 'disabled' });
   await ctx.close();
   return png;
@@ -90,18 +112,18 @@ const sharp = await carregarSharp();
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 mkdirSync(FOTOS, { recursive: true });
-for (const n of nomes) for (const w of LARGURAS) {
+for (const n of nomes) for (const w of LARGURAS) for (const [k, ancora] of (CENAS[n].ancoras ?? [null]).entries()) {
   const cena = CENAS[n];
-  const proto = await fotoPrototipo(browser, cena, w);
-  const app = await fotoApp(browser, cena, w, proto.altura);
+  const proto = await fotoPrototipo(browser, cena, w, ancora);
+  const app = await fotoApp(browser, cena, w, proto.altura, ancora);
   const [mp, ma] = await Promise.all([sharp(proto.png).metadata(), sharp(app).metadata()]);
   const GAP = 24, TOPO = 56, MARGEM = 16;
   const largTotal = mp.width + ma.width + GAP + 2 * MARGEM;
   const altTotal = Math.max(mp.height, ma.height) + TOPO + MARGEM;
   const rotulo = `<svg xmlns="http://www.w3.org/2000/svg" width="${largTotal}" height="${TOPO}"><style>text{font:600 18px sans-serif;fill:#e2e8f0}.s{font-weight:400;font-size:14px;fill:#94a3b8}</style>
-    <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px</text>
+    <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px${ancora ? ` · rolado até "${esc(ancora)}"` : ''}</text>
     <text class="s" x="${MARGEM}" y="46">Protótipo</text><text class="s" x="${MARGEM + mp.width + GAP}" y="46">App</text></svg>`;
-  const arquivo = join(FOTOS, `${n}-${w}.png`);
+  const arquivo = join(FOTOS, cena.ancoras ? `${n}-${w}-${k + 1}.png` : `${n}-${w}.png`);
   await sharp({ create: { width: largTotal, height: altTotal, channels: 4, background: '#0b1020' } })
     .composite([
       { input: Buffer.from(rotulo), left: 0, top: 0 },

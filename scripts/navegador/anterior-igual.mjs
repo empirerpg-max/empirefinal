@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { carregarPlaywright, abrirPagina, normalizarHtml } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, normalizarHtml, DADOS_INICIO } from './comum.mjs';
 
 const ANTES = process.env.ANTES || 'http://localhost:8798';
 const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
@@ -29,8 +29,11 @@ const PERFIS = [
 ];
 // Respostas a mais (por cima de DADOS_PADRAO) para as telas mostrarem as peças que as
 // tasks extraíram: o aviso "Complete o perfil" da Gestão (AvisoPerfilArtistas) e uma
-// campanha de pre-save com missões (GestaoPreSave).
+// campanha de pre-save com missões (GestaoPreSave). Mais os dados do Início
+// (DADOS_INICIO): o `/` desenha os carrosséis de Spotlight e Pre-save e o
+// ticker, que a Task 4 da 1c passou a compartilhar com o Para você.
 const DADOS = {
+  ...DADOS_INICIO,
   '/api/user/me': { success: true, data: { artistName: 'Artista Teste', telegramId: 'jogador-teste', playerName: 'João', associatedArtists: ['Artista Teste'] } },
   '/api/artistas/perfil': { success: true, data: { nome: 'Artista Teste', pais: '', generoPrincipal: '' } },
   '/api/presave/minhas-campanhas': { success: true, data: [{

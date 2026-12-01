@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { driveImgWide } from "@/lib/api";
 import { Rocket } from "lucide-react";
 
-interface CampanhaPublica {
+export interface CampanhaPublica {
   id: string;
   artista: string;
   albumTituloFull: string;
@@ -17,6 +17,41 @@ interface CampanhaPublica {
 
 const ROTATE_MS = 6000;
 
+/**
+ * Leitura das campanhas de pre-save ativas (a mesma do carrossel). `status`
+ * só é usado pelo Para você do Beta (o carrossel de hoje só lê `campanhas`).
+ */
+export function useBannersPreSave(): {
+  campanhas: CampanhaPublica[];
+  status: "carregando" | "ok" | "erro";
+  recarregar(): void;
+} {
+  const [campanhas, setCampanhas] = useState<CampanhaPublica[]>([]);
+  const [status, setStatus] = useState<"carregando" | "ok" | "erro">("carregando");
+  const [vez, setVez] = useState(0);
+  useEffect(() => {
+    fetch("/api/presave/banners-ativos")
+      .then((r) => {
+        if (!r.ok) setStatus("erro");
+        return r.ok ? r.json() : null;
+      })
+      .then((res) => {
+        setCampanhas(Array.isArray(res?.data) ? res.data : []);
+        if (res) setStatus("ok");
+      })
+      .catch(() => {
+        setCampanhas([]);
+        setStatus("erro");
+      });
+  }, [vez]);
+  return { campanhas, status, recarregar: () => setVez((v) => v + 1) };
+}
+
+/** Dias até o lançamento (0 no dia ou depois), como no carrossel. */
+export function diasAteLancamento(dataLancamento: string): number {
+  return Math.max(0, Math.ceil((new Date(`${dataLancamento}T00:00:00`).getTime() - Date.now()) / 86400000));
+}
+
 // Banner promocional de campanhas de pre-save ativas, no mesmo slot do
 // Home onde o Market já usa o "spotlight banner" (ver
 // SpotlightBannerCarousel.tsx, reaproveitado aqui só como referência de
@@ -24,15 +59,8 @@ const ROTATE_MS = 6000;
 // teto/valor final, só o acumulado até agora e a contagem regressiva.
 export function PreSaveBannerCarousel() {
   const navigate = useNavigate();
-  const [campanhas, setCampanhas] = useState<CampanhaPublica[]>([]);
+  const { campanhas } = useBannersPreSave();
   const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    fetch("/api/presave/banners-ativos")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((res) => setCampanhas(Array.isArray(res?.data) ? res.data : []))
-      .catch(() => setCampanhas([]));
-  }, []);
 
   useEffect(() => {
     if (campanhas.length < 2) return;
@@ -42,10 +70,7 @@ export function PreSaveBannerCarousel() {
 
   if (campanhas.length === 0) return null;
   const atual = campanhas[index];
-  const diasFaltando = Math.max(
-    0,
-    Math.ceil((new Date(`${atual.dataLancamento}T00:00:00`).getTime() - Date.now()) / 86400000),
-  );
+  const diasFaltando = diasAteLancamento(atual.dataLancamento);
 
   return (
     <div className="mb-8">

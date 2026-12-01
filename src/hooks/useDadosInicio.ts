@@ -5,7 +5,7 @@
 // só ao abrir/voltar à tela. Nunca chama os /popup-status (marcam o popup
 // diário como exibido).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, type Artist, type ProgramaTV } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
 import { pendenciasPerfil } from "@/lib/artistas/pendenciasPerfil";
 import { programaAoVivo, type AoVivo } from "@/lib/inicio/aoVivo";
@@ -74,6 +74,12 @@ export function useDadosInicio(jogadorId: string | null): {
   entrada: EntradaPraFazer;
   aoVivo: AoVivo | null;
   carregando: boolean;
+  /** Todas as fontes do "Pra fazer hoje" falharam. */
+  erro: boolean;
+  /** Meus artistas (a mesma leitura das pendências de perfil). */
+  meusArtistas: { dados: Artist[] | null; carregando: boolean; erro: boolean };
+  /** Grade da TV (a mesma leitura do Ao vivo): `null` = carregando ou falhou. */
+  programasTV: { dados: ProgramaTV[] | null; carregando: boolean; erro: boolean };
   recarregar(): void;
 } {
   const qc = useQueryClient();
@@ -137,17 +143,21 @@ export function useDadosInicio(jogadorId: string | null): {
     ...CATALOGO,
   });
   const abertas = useAbertasAgora(jogadorId);
+  // A grade inteira fica no cache: os Próximos eventos do Para você saem dela
+  // (sem ler /api/tv/programas duas vezes).
   const tv = useQuery({
     queryKey: chaveInicio("aoVivo", jogadorId),
     queryFn: async () => {
       const r = await api.listarProgramasTVComKick();
       if (!r.ok) throw new Error("Grade da TV indisponível");
-      return programaAoVivo(r.programas, r.kick);
+      return { aoVivo: programaAoVivo(r.programas, r.kick), programas: r.programas };
     },
     ...AO_VIVO,
   });
 
   const principais = [turne, presave, performance, meusArtistas, perfis, ponto];
+  // Consultas desligadas (sem jogador, ou esperando outra) não contam para o erro.
+  const ligadas = principais.filter((q) => !(q.status === "pending" && q.fetchStatus === "idle"));
   return {
     entrada: {
       turne: turne.data ?? null,
@@ -157,8 +167,15 @@ export function useDadosInicio(jogadorId: string | null): {
       ponto: ponto.data ?? null,
       ...abertas,
     },
-    aoVivo: tv.data ?? null,
+    aoVivo: tv.data?.aoVivo ?? null,
     carregando: principais.some((q) => q.isLoading),
+    erro: ligadas.length > 0 && ligadas.every((q) => q.isError),
+    meusArtistas: {
+      dados: meusArtistas.data ?? null,
+      carregando: meusArtistas.isLoading,
+      erro: meusArtistas.isError,
+    },
+    programasTV: { dados: tv.data?.programas ?? null, carregando: tv.isLoading, erro: tv.isError },
     recarregar: () => void qc.invalidateQueries({ queryKey: ["inicio"] }),
   };
 }

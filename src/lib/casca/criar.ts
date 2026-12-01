@@ -1,10 +1,11 @@
 // Itens do menu "Criar" da casca: destinos do spec da fase 1b; rótulos e
 // ícones copiados do protótipo (openCreate em 2026-11-25-nova-navegacao.html).
 
-/** Ícones do protótipo usados no Criar (desenhados em `components/Casca/IconeProto`). */
+/** Ícones do protótipo usados no Criar e no Início (desenhados em `components/Casca/IconeProto`). */
 export type NomeIconeProto =
   | "music" | "video" | "album" | "rocket" | "pen" | "disc" | "ticket" | "archive"
-  | "lyric" | "tv" | "mic" | "list" | "users" | "image";
+  | "lyric" | "tv" | "mic" | "list" | "users" | "image"
+  | "user" | "target" | "trophy" | "star" | "chev";
 
 const ACOES = ["editar", "faixa-album", "performance", "banners", "empiretv", "substituir", "retroativo"] as const;
 export type AcaoGestao = (typeof ACOES)[number];

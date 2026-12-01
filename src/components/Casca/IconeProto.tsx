@@ -4,7 +4,8 @@ import type { NomeIconeProto } from "@/lib/casca/criar";
 /**
  * Ícones do protótipo (`const I` em docs/superpowers/prototipos/
  * 2026-11-25-nova-navegacao.html), copiados traço a traço: SVG 24×24, traço 2,
- * pontas redondas. Usados onde o protótipo desenha o ícone dele (Criar).
+ * pontas redondas. Usados onde o protótipo desenha o ícone dele (Criar e
+ * Início › Para você).
  */
 const CAMINHOS: Record<NomeIconeProto, string> = {
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
@@ -23,6 +24,12 @@ const CAMINHOS: Record<NomeIconeProto, string> = {
   list: '<path d="M3 6h13M3 12h13M3 18h9"/><circle cx="19" cy="17" r="2"/><path d="M21 17V8"/>',
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  trophy:
+    '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2-1.2.5-2 2-2 3.8M14 14.7V17c0 .6.5 1 1 1.2 1.2.5 2 2 2 3.8"/><path d="M18 2H6v7a6 6 0 0 0 12 0z"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
 };
 
 export function IconeProto({ nome, className, style }: { nome: NomeIconeProto; className?: string; style?: CSSProperties }) {

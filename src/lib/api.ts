@@ -2031,7 +2031,9 @@ export const api = {
       return { ok: false, erro: "Erro na conexão." };
     }
   },
-  async topCharts(): Promise<Record<string, ChartData>> {
+  // `lancarErro` (Para você do Beta): falha do servidor vira erro em vez de `{}`,
+  // para a seção mostrar o erro e não "sem dados".
+  async topCharts(opts: { lancarErro?: boolean } = {}): Promise<Record<string, ChartData>> {
     // Reaproveita /api/charts?action=getBannerN1s (já migrado) — mesmo #1
     // por plataforma que o /charts usa, só remapeado pro shape que a home
     // (billboard_hot_100/spotify/apple_music/youtube/billboard_200/digital_sales) espera.
@@ -2045,8 +2047,12 @@ export const api = {
     };
     try {
       const res = await fetch("/api/charts?action=getBannerN1s");
+      if (opts.lancarErro && !res.ok) throw new Error("Charts indisponíveis");
       const json = await res.json().catch(() => null);
-      if (!json || typeof json !== "object") return {};
+      if (!json || typeof json !== "object") {
+        if (opts.lancarErro) throw new Error("Charts indisponíveis");
+        return {};
+      }
       const out: Record<string, ChartData> = {};
       for (const [key, mapped] of Object.entries(KEY_MAP)) {
         const item = json[key] as { tit?: string; art?: string; capa?: string } | undefined;
@@ -2060,7 +2066,8 @@ export const api = {
         };
       }
       return out;
-    } catch {
+    } catch (e) {
+      if (opts.lancarErro) throw e;
       return {};
     }
   },
