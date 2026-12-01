@@ -9,19 +9,30 @@ import { useTelegramUser, haptic } from "@/lib/telegram";
 import { Switch } from "@/components/ui/switch";
 import { nomeDaTela } from "@/lib/uso/nomes";
 
-/** O próximo clique (até 800 ms) não chega a ninguém. */
+/**
+ * Engole só o clique que fecha o par com o toque/aperto que acabou de
+ * acontecer: logo depois do mouseup (o clique, se houver, vem no mesmo gesto)
+ * a armadilha se desfaz; se não houve clique (arrastou, selecionou texto,
+ * barra de rolagem), nada mais é engolido. Um novo pointerdown também desfaz.
+ */
 function engolirProximoClique() {
   const engolir = (e: Event) => {
     e.preventDefault();
     e.stopPropagation();
     limpar();
   };
+  const aoSoltar = () => {
+    window.setTimeout(limpar, 0);
+  };
   const limpar = () => {
     document.removeEventListener("click", engolir, true);
-    window.clearTimeout(t);
+    document.removeEventListener("mouseup", aoSoltar, true);
+    document.removeEventListener("pointerdown", limpar, true);
   };
   document.addEventListener("click", engolir, true);
-  const t = window.setTimeout(limpar, 800);
+  document.addEventListener("mouseup", aoSoltar, true);
+  // pointerdown do gesto atual já passou (o fechar roda no mousedown).
+  document.addEventListener("pointerdown", limpar, true);
 }
 
 // "reporte_beta" só chega ao admin: não tem toggle em "O que receber no celular".
