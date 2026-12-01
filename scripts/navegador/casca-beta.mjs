@@ -11,17 +11,18 @@
 //   2. bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799
 //   3. node scripts/navegador/casca-beta.mjs
 //      opcional: BASE=http://localhost:8799  FOTOS=pasta (capturas)  DSF=2 (escala das capturas)
-//                SO=anterior,layout,abas,criar,imperio,lateral,fileiras,links,vendo,sino,troca,erro (só essas partes)
+//                SO=anterior,layout,abas,criar,imperio,lateral,fileiras,links,vendo,sino,troca,player,puxar (só essas partes)
 //
-// Saída: tabela em scripts/navegador/saida/casca-beta-resultado.md e um print
-// por falha em scripts/navegador/saida/falhas/ (a pasta saida/ não vai para o git,
-// só a tabela).
+// Saída: tabela em scripts/navegador/saida/casca-beta-resultado.md (rodada
+// completa; é a única coisa de saida/ que vai para o git) ou
+// saida/casca-beta-resultado-parcial.md (com SO=, para não sobrescrever a
+// tabela completa) e um print por falha em scripts/navegador/saida/falhas/.
 //
 // Como os outros roteiros (beta-test-base.mjs): login falso no localStorage,
 // /api/* respondido aqui (dados mínimos), qualquer host fora do localhost
 // bloqueado — nada sai para a internet. "Failed to load resource:
-// net::ERR_FAILED" é o bloqueio desses hosts (fontes/imagens de fora), não
-// erro do app, e não conta.
+// net::ERR_FAILED" de um host de fora é esse bloqueio (fontes/imagens de
+// fora), não erro do app, e não conta; o mesmo erro vindo do localhost conta.
 
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -77,6 +78,8 @@ function wav(seg = 60) {
 const WAV = wav();
 const FAIXA = { titulo: 'Faixa de Teste', artistas: 'Artista Teste', drive_url: '/teste-audio.wav', capa_url: '', duracao: '1:00' };
 const PLAYLIST = { id: 'pl1', titulo: 'Minha playlist', owner: 'nova.valente', telegram_id: 'admin-teste', descricao: '', capa_url: '', tracks: [FAIXA, { ...FAIXA, titulo: 'Outra faixa' }] };
+const POST = { id: 'p1', tipo: 'Instagram', autor: 'Autor Teste', handle: 'autor.teste', texto: 'Post de teste p1', analytics: { likes: 0, comments: 0, shares: 0, likedBy: [] }, data: '2026-11-30T12:00:00Z', telegram_id: 'outro' };
+const NOTIFICACAO = { id: 'n1', autorNome: 'Bia Teste', tipoMedia: 'musica', tituloMedia: 'Faixa X', topicId: 'abc', comentario: 'oi', data: 'agora', lida: false, evento: 'comentario_forum' };
 const ESTADOS = {
   beta: { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'beta', boasVindasVistas: true },
   anterior: { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'anterior', boasVindasVistas: true },
@@ -88,9 +91,9 @@ const ESTADOS = {
  * O POST /api/beta/escolha muda o estado (troca de versão de verdade, sem recarregar).
  */
 async function novaPagina({ width = 390, height = 800, versao = 'beta', admin = true, impersonar = false, fonte130 = false,
-  reduzir = false, naoLidas = 3, perfis = false, dsf = DSF } = {}) {
-  const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, reducedMotion: reduzir ? 'reduce' : 'no-preference' });
-  await ctx.addInitScript(({ adm, imp, f130 }) => {
+  reduzir = false, naoLidas = 3, perfis = false, dsf = DSF, toque = false, backupRuim = false, comPost = false } = {}) {
+  const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, reducedMotion: reduzir ? 'reduce' : 'no-preference', hasTouch: toque });
+  await ctx.addInitScript(({ adm, imp, f130, ruim }) => {
     try {
       if (!sessionStorage.getItem('__t9_login_feito')) {
         sessionStorage.setItem('__t9_login_feito', '1');
@@ -98,18 +101,24 @@ async function novaPagina({ width = 390, height = 800, versao = 'beta', admin = 
           ? { id: 'admin-teste', usuario: 'nova.valente', nome: 'Nova Valente', tipoPerfil: 'Admin', aniversario: '12/03' }
           : { id: 'jogador-teste', usuario: 'joao.jogador', nome: 'João', tipoPerfil: 'Jogador' }));
         localStorage.setItem('empire_session_token', JSON.stringify('x'));
-        if (imp) localStorage.setItem('empire_admin_impersonate_backup', JSON.stringify({ login: { id: 'admin-teste', usuario: 'nova.valente', tipoPerfil: 'Admin' }, token: 'x' }));
+        if (imp) localStorage.setItem('empire_admin_impersonate_backup', ruim ? '{quebrado' : JSON.stringify({ user: { id: 'admin-teste', usuario: 'nova.valente', nome: 'Nova Valente', tipoPerfil: 'Admin' }, token: 'x' }));
       }
     } catch {}
     if (f130) document.addEventListener('DOMContentLoaded', () => {
       const s = document.createElement('style'); s.textContent = 'html{font-size:130% !important}'; document.head.appendChild(s);
     });
-  }, { adm: admin, imp: impersonar, f130: fonte130 });
+  }, { adm: admin, imp: impersonar, f130: fonte130, ruim: backupRuim });
   const p = await ctx.newPage();
   p.estado = { ...ESTADOS[versao] };
   p.erros = [];
   p.on('pageerror', (e) => p.erros.push('pageerror: ' + e.message.slice(0, 200)));
-  p.on('console', (m) => { if (m.type() === 'error') p.erros.push('console: ' + m.text().slice(0, 200)); });
+  p.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    // Só o bloqueio dos hosts de fora (abortados abaixo) não conta.
+    const de = m.location()?.url || '';
+    if (/Failed to load resource: net::ERR_FAILED/.test(m.text()) && de && !de.startsWith(BASE)) return;
+    p.erros.push('console: ' + m.text().slice(0, 200) + (de ? ` (${de.slice(0, 80)})` : ''));
+  });
   await p.route('**/*', (r) => {
     const req = r.request(); const u = new URL(req.url());
     if (u.hostname !== 'localhost') return r.abort();
@@ -118,14 +127,14 @@ async function novaPagina({ width = 390, height = 800, versao = 'beta', admin = 
     if (pth === '/teste-audio.wav') return r.fulfill({ status: 200, contentType: 'audio/wav', body: WAV });
     if (pth === '/api/beta/estado') return json({ ok: true, ...p.estado });
     if (pth === '/api/beta/escolha') { const v = req.postDataJSON().versao; p.estado = { ...p.estado, versao: v }; return json({ ok: true, versao: v }); }
-    if (pth === '/api/notificacoes') return json({ success: true, data: { items: [], unreadCount: naoLidas } });
+    if (pth === '/api/notificacoes') return json({ success: true, data: { items: naoLidas ? [NOTIFICACAO] : [], unreadCount: naoLidas } });
     if (pth === '/api/artistas/meus-nomes') return json({ success: true, data: ['Artista Teste'] });
     if (pth === '/api/user/nivel') return json({ success: true, data: { prestigioAtual: 120, nivelAtual: { nivel: 2, fase: 'Ascensão', nome: 'Promessa', badge: '', prestigio: 100 }, proximoNivel: { nivel: 3, fase: 'Ascensão', nome: 'Estrela', badge: '', prestigio: 300 }, progresso: 0.4 } });
     if (pth === '/api/salvos') return json([FAIXA]);
     if (pth === '/api/playlists') return json([PLAYLIST]);
     if (pth === '/api/playlists/pl1') return json(PLAYLIST);
     if (pth === '/api/premiacoes/performance/pendentes') return json({ success: true, data: [] });
-    if (pth === '/api/social/posts') return json([]);
+    if (pth === '/api/social/posts') return json(req.method() === 'GET' ? (comPost ? [POST] : []) : { success: true });
     if (pth === '/api/empire-play/musicas') return json({ success: true, data: [{ id: 'abc', title: 'Tópico de Teste', artist: 'Artista Teste', telegramTopicId: 'abc' }] });
     if (perfis && pth === '/api/social/perfis') return json([{ telegramId: 'Todos', artista: 'Perfil Teste', rede: 'Instagram', handle: 'teste', foto: '' }]);
     if (pth.startsWith('/api/')) return json({});
@@ -139,7 +148,7 @@ const fechar = (p) => p.context().close();
 // ---------------------------------------------------------------- ajudantes
 const loc = (p) => p.evaluate(() => location.pathname + location.search);
 /** Erros reais desde a marca (o bloqueio de hosts de fora não conta). */
-const errosDesde = (p, m = 0, extra = null) => p.erros.slice(m).filter((e) => !/Failed to load resource: net::ERR_FAILED/.test(e) && !(extra && extra.test(e)));
+const errosDesde = (p, m = 0, extra = null) => p.erros.slice(m).filter((e) => !(extra && extra.test(e)));
 const ir = async (p, rota, ms = 1600) => { await p.goto(BASE + rota); await p.waitForTimeout(ms); };
 /** Tela carregou: sem "Algo deu errado"/404 e com conteúdo no #app-scroll. */
 const telaOk = (p) => p.evaluate(() => {
@@ -255,7 +264,7 @@ if (quer('anterior')) {
 // =================================================================== 2. medidas do Beta
 if (quer('layout')) {
   secao = 'Medidas do Beta';
-  for (const [w, f130] of [[320], [360], [390], [768], [1300], [390, true]]) {
+  for (const [w, f130] of [[320], [360], [390], [768], [1300], [390, true], [320, true]]) {
     const tag = `${w}px${f130 ? ' texto 130%' : ''}`;
     for (const rota of ['/', '/acervo', '/perfil']) {
       const p = await novaPagina({ width: w, fonte130: !!f130 });
@@ -321,7 +330,7 @@ if (quer('abas')) {
   // tocar cada aba; tocar a ativa sobe ao topo; memória do Catálogo
   for (const w of [320, 390, 768, 1300]) {
     const p = await novaPagina({ width: w });
-    await ir(p, '/perfil');
+    await ir(p, '/ponto');
     for (const [id, para] of ABAS) {
       const m = p.erros.length;
       await tocarAba(p, id);
@@ -399,6 +408,11 @@ if (quer('criar')) {
         for (let i = 0; i < (it.voltas || 1); i++) { await p.goBack(); await p.waitForTimeout(800); }
         const v = await estadoHist(p);
         await rec(p, `${w}px ${it.id}: ${it.voltas || 1} voltar → tela de origem sem folha`, v.url === origem && !v.folha && !(v.over && v.over.length), v);
+      } else {
+        // Novo artista: o modal é uma camada; voltar fecha só ele e fica na tela de origem.
+        await p.goBack(); await p.waitForTimeout(900);
+        const v = await estadoHist(p);
+        await rec(p, `${w}px ${it.id}: voltar fecha só o modal (fica em ${origem})`, v.url === origem && !/Gerenciar Artistas/.test(await txt(p)) && !(v.over && v.over.length), v);
       }
       await rec(p, `${w}px ${it.id}: sem erro no console`, errosDesde(p, m).length === 0, errosDesde(p, m));
       await fechar(p);
@@ -411,7 +425,23 @@ if (quer('criar')) {
     if (w === 390) await foto(p, 'criar-390.png');
     await p.getByRole('button', { name: /Mais opções/ }).click(); await p.waitForTimeout(400);
     const cin = p.locator('[data-criar=cinema]');
-    await rec(p, `${w}px Cinema desabilitado "em breve"`, (await cin.isDisabled()) && /em breve/.test(await cin.innerText()));
+    const antesCin = await estadoHist(p);
+    await cin.click({ force: true }); await p.waitForTimeout(400);
+    const depoisCin = await estadoHist(p);
+    await rec(p, `${w}px "Cinema (em breve)" (protótipo) não navega nem fecha a folha`, (await cin.getAttribute('aria-disabled')) === 'true' && (await cin.innerText()).trim() === 'Cinema (em breve)' && depoisCin.url === antesCin.url && depoisCin.folha, { antesCin, depoisCin });
+    // Rótulos e ícones do protótipo; sem "›" nos blocos; Só admin à vista no computador sem rolar.
+    const crit = await p.evaluate(() => ({
+      blocos: [...document.querySelectorAll('[role=dialog] .grid-cols-3 [data-criar]')].map((e) => e.textContent.trim()),
+      mais: [...document.querySelectorAll('[role=dialog] .grid-cols-2 [data-criar]')].map((e) => e.textContent.trim()),
+      svgs: [...document.querySelectorAll('[role=dialog] [data-criar] svg')].length,
+    }));
+    await rec(p, `${w}px rótulos do protótipo e sem "›" nos blocos`, JSON.stringify(crit.blocos) === JSON.stringify(['Nova música', 'Novo vídeo', 'Novo álbum', 'Pre-save', 'Post no Social', 'Faixa de álbum']) && crit.mais.includes('Notícia (News)') && crit.svgs >= 19, crit);
+    if (w >= 1000) {
+      const adm = await p.getByText('Só admin', { exact: true }).boundingBox();
+      const painel = await p.locator('[role=dialog][aria-label="Criar"]').boundingBox();
+      const ultimo = await p.locator('[data-criar=painel]').boundingBox();
+      await rec(p, `${w}px computador: painel alto, "Só admin" e o último item à vista sem rolar`, adm && ultimo && ultimo.y + ultimo.height <= 748 + 52 && painel.height > 600, { adm, painel, ultimo });
+    }
     await rec(p, `${w}px admin: Mais opções (13) com "Só admin"`, /Mais opções \(13\)|Menos opções/.test(await txt(p)) && (await p.getByText('Só admin', { exact: true }).isVisible()) && (await p.locator('[role=dialog] [data-criar]').count()) >= 13 + 6);
     const caixa = await p.locator('[role=dialog][aria-label="Criar"]').boundingBox();
     await rec(p, `${w}px folha ${w >= 700 ? 'centralizada ≤ 560 px' : 'na largura da tela'}`, w >= 700 ? caixa.width <= 560 && Math.abs(caixa.x + caixa.width / 2 - (w + (w >= 1000 ? 240 : 0) * 0) / 2) < 140 : Math.abs(caixa.width - w) < 1, caixa);
@@ -449,21 +479,23 @@ if (quer('criar')) {
 // =================================================================== 5. Meu Império
 if (quer('imperio')) {
   secao = 'Meu Império';
+  // [rótulo, URL, texto que só a tela de destino tem]
   const LINHAS = [
-    ['Ponto', '/ponto'], ['Market', '/market'], ['Leilão', '/market/leilao'], ['Como ganhar prestígio', '/market/regras'],
-    ['Meus lançamentos', `${G}?acao=editar`], ['Meus Spotlight Banners', G],
-    ['Indicar', '/premiacoes/indicar'], ['Votação', '/premiacoes/votacao'], ['Prêmios já ganhos', '/premiacoes'], ['Inscrição em festival', '/festivais/inscricao'],
-    ['Gestão de usuários', '/gestao-usuarios'], ['Uso do app', '/uso-do-app'], ['Beta test', '/beta-admin'], ['Banners', `${G}?acao=banners`],
-    ['Programação da Empire TV', `${G}?acao=empiretv`], ['Painel do catálogo', `${G}?acao=empiretv`],
-    ['Canais oficiais', '/acesso-rapido'], ['Como usar', '/tutorial'], ['Todos os Artistas do Empire', '/artistas?filter=all'],
+    ['Ponto', '/ponto', /Distribuir pontos/], ['Market', '/market', /EMPIRE MARKET/], ['Leilão', '/market/leilao', /LEILÃO/], ['Como ganhar prestígio', '/market/regras', /COMO GANHAR PRESTÍGIO/],
+    ['Meus lançamentos', `${G}?acao=editar`, /EDITAR LANÇAMENTOS/], ['Meus Spotlight Banners', G, /CENTRAL DO GRAVADOR/],
+    ['Indicar', '/premiacoes/indicar', /Indique seus materiais/], ['Votação', '/premiacoes/votacao', /VOTAÇÃO/], ['Prêmios já ganhos', '/premiacoes', /Preencha as categorias/], ['Inscrição em festival', '/festivais/inscricao', /INSCRIÇÃO — FESTIVAIS/],
+    ['Gestão de usuários', '/gestao-usuarios', /DESLOGAR, BLOQUEAR/], ['Uso do app', '/uso-do-app', /USO DO APP/], ['Beta test', '/beta-admin', /Beta test \(admin\)/], ['Banners', `${G}?acao=banners`, /Banners do Catálogo/i],
+    ['Programação da Empire TV', `${G}?acao=empiretv`, /Gestão Empire TV/i], ['Painel do catálogo', `${G}?acao=empiretv`, /Gestão Empire TV/i],
+    ['Canais oficiais', '/acesso-rapido', /CANAIS OFICIAIS/], ['Como usar', '/tutorial', /Aprenda a dominar/], ['Todos os Artistas do Empire', '/artistas?filter=all', /EMPIRE ARTISTS/],
   ];
   for (const w of [390, 1300]) {
-    for (const [rot, url] of LINHAS) {
+    for (const [rot, url, marca] of LINHAS) {
       const p = await novaPagina({ width: w });
       await ir(p, '/perfil', 1800);
       const m = p.erros.length;
       await p.locator('#app-scroll a', { hasText: new RegExp(`^${rot}`) }).first().click(); await p.waitForTimeout(1600);
       await conferir(p, `${w}px linha "${rot}"`, url, m);
+      await rec(p, `${w}px linha "${rot}" mostra a tela dela (${marca.source})`, marca.test(await txt(p)), (await txt(p)).slice(0, 120));
       // ?acao=editar abre o editor por cima (entrada própria): 2 voltar, como no Criar.
       for (let i = 0; i < (url.endsWith('acao=editar') ? 2 : 1); i++) { await p.goBack(); await p.waitForTimeout(900); }
       await rec(p, `${w}px "${rot}": voltar → /perfil`, (await loc(p)) === '/perfil', await loc(p));
@@ -480,26 +512,33 @@ if (quer('imperio')) {
       m = p.erros.length;
       await p.locator('#app-scroll button', { hasText: new RegExp(`^${nome}$`) }).first().click(); await p.waitForTimeout(700);
       await rec(p, `${w}px "${nome}" abre o modal Gerenciar Artistas`, /Gerenciar Artistas/.test(await txt(p)) && errosDesde(p, m).length === 0, errosDesde(p, m));
-      await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-      const fecharModal = p.locator('button[aria-label="Fechar"], button:has-text("Fechar")');
-      if (/Gerenciar Artistas/.test(await txt(p)) && await fecharModal.count()) await fecharModal.first().click().catch(() => {});
-      if (/Gerenciar Artistas/.test(await txt(p))) await p.evaluate(() => window.setShowLinkModal?.(false));
-      await p.waitForTimeout(300);
+      await p.goBack(); await p.waitForTimeout(900);
+      const h = await estadoHist(p);
+      await rec(p, `${w}px "${nome}": voltar fecha só o modal (fica em /perfil, sem entrada sobrando)`, !/Gerenciar Artistas/.test(await txt(p)) && h.url === '/perfil' && !(h.over && h.over.length), h);
     }
     m = p.erros.length;
     await p.locator('#app-scroll button', { hasText: /^Editar$/ }).first().click(); await p.waitForTimeout(500);
     await rec(p, `${w}px "Editar" abre a edição do perfil`, (await p.locator('#app-scroll button', { hasText: /^(Salvar|Cancelar)/ }).count()) > 0 && errosDesde(p, m).length === 0, errosDesde(p, m));
     await p.locator('#app-scroll button', { hasText: /^Cancelar/ }).first().click().catch(() => {}); await p.waitForTimeout(300);
-    // Biblioteca
+    // Biblioteca (protótipo): linhas "Salvos · 1 faixa" e "Minhas playlists · 1", cada uma abre a lista numa folha
     await p.locator('#biblioteca').scrollIntoViewIfNeeded();
-    await p.locator('#biblioteca button', { hasText: /playlists/i }).first().click(); await p.waitForTimeout(400);
-    const temPl = await p.locator('#biblioteca a', { hasText: 'Minha playlist' }).count();
+    const linhasBib = await p.evaluate(() => [...document.querySelectorAll('#biblioteca button')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+    await rec(p, `${w}px Biblioteca: Salvos (1 faixa) e Minhas playlists (1), nessa ordem`, JSON.stringify(linhasBib) === JSON.stringify(['Salvos 1 faixa', 'Minhas playlists 1']), linhasBib);
+    await p.locator('#biblioteca button', { hasText: /Minhas playlists/ }).first().click(); await p.waitForTimeout(700);
+    const folhaPl = p.getByRole('dialog', { name: 'Minhas playlists' });
+    await rec(p, `${w}px Biblioteca › Minhas playlists abre a folha com a lista`, await folhaPl.getByText('Minha playlist').isVisible());
     m = p.erros.length;
-    await p.locator('#biblioteca a', { hasText: 'Minha playlist' }).first().click(); await p.waitForTimeout(1500);
-    await conferir(p, `${w}px Biblioteca › Playlists › "Minha playlist" (${temPl})`, '/empire-play/playlists/pl1', m);
+    await folhaPl.locator('a', { hasText: 'Minha playlist' }).first().click(); await p.waitForTimeout(1500);
+    await conferir(p, `${w}px Biblioteca › Minhas playlists › "Minha playlist"`, '/empire-play/playlists/pl1', m);
+    await rec(p, `${w}px a folha fechou ao abrir a playlist`, !(await p.locator('[role=dialog]').count()));
     await p.goBack(); await p.waitForTimeout(1000);
-    await p.locator('#biblioteca button', { hasText: /Salvos/ }).first().click(); await p.waitForTimeout(400);
-    await rec(p, `${w}px Biblioteca › Salvos mostra a faixa salva`, await p.locator('#biblioteca', { hasText: 'Faixa de Teste' }).isVisible());
+    let hb = await estadoHist(p);
+    await rec(p, `${w}px 1 voltar da playlist → Meu Império sem folha`, hb.url === '/perfil' && !hb.folha && !(hb.over && hb.over.length), hb);
+    await p.locator('#biblioteca button', { hasText: /Salvos/ }).first().click(); await p.waitForTimeout(700);
+    await rec(p, `${w}px Biblioteca › Salvos mostra a faixa salva`, await p.getByRole('dialog', { name: 'Salvos' }).getByText('Faixa de Teste').isVisible());
+    await p.goBack(); await p.waitForTimeout(800);
+    hb = await estadoHist(p);
+    await rec(p, `${w}px voltar fecha só a folha dos Salvos`, hb.url === '/perfil' && !hb.folha, hb);
     // Entrar como usuário: abre os campos
     m = p.erros.length;
     await p.locator('#app-scroll button', { hasText: /^Entrar como usuário/ }).first().click(); await p.waitForTimeout(400);
@@ -508,11 +547,43 @@ if (quer('imperio')) {
     m = p.erros.length;
     await p.locator('#app-scroll button', { hasText: /^Notificações/ }).first().click(); await p.waitForTimeout(700);
     await rec(p, `${w}px "Notificações" abre o painel do sino`, (await p.locator('button[aria-label="Configurar notificações"]').count()) > 0 && errosDesde(p, m).length === 0, errosDesde(p, m));
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    await p.goBack(); await p.waitForTimeout(800);
+    {
+      const h = await estadoHist(p);
+      await rec(p, `${w}px voltar fecha só o painel do sino (fica em /perfil)`, (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0 && h.url === '/perfil' && !(h.over && h.over.length), h);
+    }
     await ir(p, '/perfil', 1800);
     // Sair
     await p.locator('#app-scroll button', { hasText: /^Sair$/ }).first().click(); await p.waitForTimeout(2000);
     await rec(p, `${w}px "Sair" limpa o login`, !(await p.evaluate(() => localStorage.getItem('empire_login_user'))));
+    await fechar(p);
+  }
+  // Tela empilhada (protótipo): "‹ tela anterior | Meu Império", sem o topo do app; no celular sem a barra de baixo
+  for (const w of [390, 768, 1300]) {
+    const p = await novaPagina({ width: w });
+    await ir(p, '/perfil', 1800);
+    const cab = await p.evaluate(() => ({
+      topo: !!document.querySelector('header button[aria-label="Criar"], header button[aria-label="Pesquisar"], header a[aria-label="Perfil"]'),
+      titulo: document.querySelector('header h1')?.textContent.trim(),
+      voltar: document.querySelector('header button[aria-label^="Voltar para"]')?.textContent.trim(),
+      barra: !!document.querySelector('nav[aria-label="Abas"].fixed.inset-x-0'),
+      trilho: !!document.querySelector('nav[aria-label="Abas"].w-\\[92px\\]'),
+      lateral: !!document.querySelector('aside[aria-label="Navegação"]'),
+    }));
+    const t = tamanhoDe(w);
+    await rec(p, `${w}px /perfil: cabeçalho "‹ Início | Meu Império", sem o topo do app, ${t === 'celular' ? 'sem a barra de baixo' : t === 'tablet' ? 'com o trilho' : 'com a barra lateral'}`, !cab.topo && /^Meu Império/.test(cab.titulo || '') && cab.voltar === 'Início' && (t === 'celular' ? !cab.barra : t === 'tablet' ? cab.trilho : cab.lateral), cab);
+    await p.click('header button[aria-label^="Voltar para"]'); await p.waitForTimeout(1200);
+    await rec(p, `${w}px /perfil aberto direto: "‹ Início" leva ao Início`, (await loc(p)) === '/', await loc(p));
+    // vindo do Fórum: "‹ Fórum" volta UMA tela
+    await tocarAba(p, 'forum');
+    await p.click('header a[aria-label="Perfil"]'); await p.waitForTimeout(1500);
+    const rot = await p.evaluate(() => document.querySelector('header button[aria-label^="Voltar para"]')?.textContent.trim());
+    await p.click('header button[aria-label^="Voltar para"]'); await p.waitForTimeout(1200);
+    await rec(p, `${w}px Fórum → foto → "‹ Fórum" volta ao Fórum`, rot === 'Fórum' && (await loc(p)).split('?')[0] === '/empire-play/forum', { rot, url: await loc(p) });
+    if (w !== 1300) {
+      const cel = await p.evaluate(() => !!document.querySelector('nav[aria-label="Abas"]'));
+      await rec(p, `${w}px de volta ao Fórum: navegação de baixo/trilho de volta`, cel);
+    }
     await fechar(p);
   }
   // jogador comum: sem grupo Admin
@@ -538,8 +609,10 @@ if (quer('lateral')) {
     const ativo = await p.locator('aside a', { hasText: new RegExp(`^${rot}$`) }).first().getAttribute('aria-current');
     await rec(p, `atalho "${rot}" marcado`, ativo === 'page', ativo);
     if (url.includes('biblioteca')) {
-      const y = await p.evaluate(() => { const e = document.getElementById('biblioteca'); return e && Math.round(e.getBoundingClientRect().top); });
-      await rec(p, `"${rot}" rola até a Biblioteca`, y !== null && y >= 0 && y < 300, { y });
+      const nome = rot;
+      await rec(p, `"${rot}" abre a lista dele na folha da Biblioteca`, await p.getByRole('dialog', { name: nome }).isVisible());
+      await p.goBack(); await p.waitForTimeout(800);
+      await rec(p, `"${rot}": voltar fecha só a folha`, !(await p.locator('[role=dialog]').count()) && (await loc(p)) === url, await loc(p));
     }
     if (url.endsWith('acao=editar')) {
       await rec(p, 'atalho "Meus lançamentos" abre o editor', /EDITAR LANÇAMENTOS/.test(await txt(p)));
@@ -619,7 +692,7 @@ if (quer('links')) {
   secao = 'Links diretos';
   const LINKS = [
     ['/empire-play/forum?tab=musicas&id=abc', (p) => temTexto(/Tópico de Teste/)(p), '/empire-play/forum?tab=musicas&id=abc'],
-    ['/social?postId=p1', async (p) => /EMPIRE|Feed/.test(await txt(p)), '/social?postId=p1'],
+    ['/social?postId=p1', async (p) => (await p.getByRole('heading', { name: 'Comentários' }).isVisible()) && /Post de teste p1/.test(await txt(p)), '/social?postId=p1'],
     [`${G}?tab=album&nome=Teste`, tituloForm('Novo Álbum'), `${G}?tab=album&nome=Teste`],
     [`${G}?acao=xyz`, temTexto(/CENTRAL DO GRAVADOR/), (u) => u.startsWith(G)],
     [`${G}?acao=editar`, temTexto(/EDITAR LANÇAMENTOS/), `${G}?acao=editar`],
@@ -627,12 +700,23 @@ if (quer('links')) {
     ['/empire-play/gestao-presave?aba=nova', async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), '/empire-play/gestao-presave?aba=nova'],
     ['/social?aba=News', async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible(), '/social?aba=News'],
     ['/acervo?aba=entrevistas', temTexto(/ENTREVISTAS/i), '/acervo?aba=entrevistas'],
-    ['/perfil?biblioteca=salvos', temTexto(/Faixa de Teste/), '/perfil?biblioteca=salvos'],
-    ['/tv?sala=x', async () => true, (u) => u.startsWith('/tv')],
+    ['/perfil?biblioteca=salvos', async (p) => p.getByRole('dialog', { name: 'Salvos' }).getByText('Faixa de Teste').isVisible(), '/perfil?biblioteca=salvos'],
+    // Sala inexistente: a TV volta ao menu; a tela fixa começa logo abaixo da fileira do Início (se ela aparece) ou do topo.
+    ['/tv?sala=x', async (p) => {
+      const r = await p.evaluate(() => {
+        const tela = [...document.querySelectorAll('#app-scroll .fixed')].find((e) => /catálogo ainda não chegou/.test(e.textContent));
+        const fileira = document.querySelector('[data-scroll-item="tv"]');
+        const topo = parseFloat(getComputedStyle(document.querySelector('.casca-beta')).getPropertyValue('--casca-tela-topo')) || 0;
+        return { tela: tela && Math.round(tela.getBoundingClientRect().top), fileira: fileira ? Math.round(fileira.closest('[data-scroll-item]').parentElement.getBoundingClientRect().bottom) : null, sala: new URLSearchParams(location.search).get('sala') };
+      });
+      return r.tela !== undefined && r.tela !== null && (r.sala ? true : r.fileira !== null && r.tela >= r.fileira - 1);
+    }, (u) => u.startsWith('/tv')],
   ];
   for (const w of [390, 1300]) {
     for (const [rota, ok, url] of LINKS) {
-      const p = await novaPagina({ width: w });
+      // Só o link do post tem um post no feed (com post, Social › Imprensa a 390 px dá um erro
+      // interno do roteador — `_nonReactive` — anotado no relatório da rodada de correções).
+      const p = await novaPagina({ width: w, comPost: rota.includes('postId') });
       const m = p.erros.length;
       await ir(p, rota, 2200);
       await rec(p, `${w}px ${rota} abre a tela esperada`, await ok(p));
@@ -667,6 +751,23 @@ if (quer('vendo')) {
     if (w === 390) await foto(p, 'vendo-como-390.png');
     await fechar(p);
   }
+  for (const w of [390, 1300]) {
+    const p = await novaPagina({ width: w, impersonar: true });
+    await ir(p, '/');
+    await p.getByRole('button', { name: 'Voltar a ser admin' }).first().click(); await p.waitForTimeout(2200);
+    const r = await p.evaluate(() => ({ faixa: /Vendo como/.test(document.body.innerText), backup: localStorage.getItem('empire_admin_impersonate_backup'), usuario: JSON.parse(localStorage.getItem('empire_login_user') || '{}').usuario, nav: performance.getEntriesByType('navigation')[0].type }));
+    await rec(p, `${w}px "Voltar a ser admin": recarrega como admin, sem faixa`, !r.faixa && !r.backup && r.usuario === 'nova.valente' && r.nav === 'reload', r);
+    await fechar(p);
+  }
+  {
+    const p = await novaPagina({ width: 390, impersonar: true, backupRuim: true });
+    await ir(p, '/');
+    const m = p.erros.length;
+    await p.getByRole('button', { name: 'Voltar a ser admin' }).first().click(); await p.waitForTimeout(900);
+    const r = await p.evaluate(() => ({ faixa: /Vendo como/.test(document.body.innerText), aviso: /Não foi possível voltar a ser admin\. Saia e entre de novo\./.test(document.body.innerText), pad: parseFloat(getComputedStyle(document.getElementById('app-scroll')).paddingTop) }));
+    await rec(p, '"Voltar a ser admin" com a cópia do login ilegível: a faixa some, o topo sobe e aparece o aviso', !r.faixa && r.aviso && r.pad < 60 && errosDesde(p, m).length === 0, r);
+    await fechar(p);
+  }
   for (const [nome, opts] of [['Beta sem backup', {}], ['jogador comum', { admin: false }], ['versão anterior com backup', { versao: 'anterior', impersonar: true }]]) {
     const p = await novaPagina({ width: 390, ...opts });
     await ir(p, '/');
@@ -687,6 +788,27 @@ if (quer('sino')) {
     if (n === 3) {
       await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(600);
       await rec(p, 'tocar no sino abre o painel', (await p.locator('button[aria-label="Configurar notificações"]').count()) > 0);
+      await p.goBack(); await p.waitForTimeout(700);
+      let h = await estadoHist(p);
+      await rec(p, 'voltar fecha só o painel do sino (fica em /)', (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0 && h.url === '/' && !(h.over && h.over.length), h);
+      await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(600);
+      await p.locator('a', { hasText: 'Bia Teste' }).first().click(); await p.waitForTimeout(1500);
+      h = await estadoHist(p);
+      await rec(p, 'tocar numa notificação abre o tópico e fecha o painel', h.url.startsWith('/empire-play/forum?') && (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0, h);
+      // O tópico do Fórum é uma camada própria por cima da lista: 1 voltar fecha o tópico, o 2º volta ao Início.
+      await p.goBack(); await p.waitForTimeout(900);
+      const meio = (await estadoHist(p)).url;
+      await p.goBack(); await p.waitForTimeout(900);
+      h = await estadoHist(p);
+      h.meio = meio;
+      await rec(p, 'voltar do tópico → lista do Fórum → Início, sem o painel', meio.startsWith('/empire-play/forum') && h.url === '/' && (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0 && !(h.over && h.over.length), h);
+      // painel aberto e toque fora (numa aba): o 1º toque só fecha o painel (como o fundo de uma folha); o 2º vai para a aba
+      await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(600);
+      await tocarAba(p, 'charts');
+      h = await estadoHist(p);
+      await rec(p, 'painel aberto + toque em Charts: só fecha o painel (fica em /, sem entrada sobrando)', h.url === '/' && (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0 && !(h.over && h.over.length), h);
+      await tocarAba(p, 'charts');
+      await rec(p, 'toque seguinte em Charts vai para Charts', (await loc(p)) === '/charts', await loc(p));
     }
     await fechar(p);
   }
@@ -725,6 +847,91 @@ if (quer('troca')) {
   }
 }
 
+// =================================================================== 12. mini player não cobre o conteúdo (A3)
+if (quer('player')) {
+  secao = 'Mini player';
+  for (const w of [390, 768, 1300]) {
+    const p = await novaPagina({ width: w, height: 700 });
+    await ir(p, '/empire-play/playlists/pl1', 1800);
+    const m = p.erros.length;
+    await p.locator('li', { hasText: 'Faixa de Teste' }).first().click(); await p.waitForTimeout(1200);
+    for (const rota of ['/empire-play/playlists/pl1', '/ponto', '/perfil']) {
+      if (rota !== '/empire-play/playlists/pl1') {
+        // navegação dentro do app (o player continua)
+        await p.evaluate((r) => { history.pushState({}, '', r); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); }, rota);
+        await p.waitForTimeout(1600);
+      }
+      await p.evaluate(() => { const s = document.getElementById('app-scroll'); s.scrollTop = s.scrollHeight; });
+      await p.waitForTimeout(500);
+      const r = await p.evaluate(() => {
+        const h4 = [...document.querySelectorAll('h4')].find((e) => e.textContent.trim() === 'Faixa de Teste');
+        const mini = h4?.closest('.fixed');
+        const s = document.getElementById('app-scroll');
+        const filhos = [...s.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.height > 0 && r.width > 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && e.children.length === 0 && (e.textContent.trim() || e.tagName === 'IMG' || e.tagName === 'svg'); });
+        const fundo = Math.max(...filhos.map((e) => e.getBoundingClientRect().bottom));
+        const barra = document.querySelector('nav[aria-label="Abas"].fixed.inset-x-0');
+        return { mini: mini ? Math.round(mini.getBoundingClientRect().top) : null, miniBase: mini ? Math.round(mini.getBoundingClientRect().bottom) : null, barra: barra ? Math.round(barra.getBoundingClientRect().top) : null, fundo: Math.round(fundo), alt: innerHeight };
+      });
+      const limite = Math.min(r.mini ?? Infinity, r.barra ?? Infinity);
+      await rec(p, `${w}px ${rota} com faixa tocando: o último item fica todo acima do player${r.barra !== null ? ' e da barra' : ''}`, r.mini !== null && r.fundo <= limite && (r.barra === null || r.miniBase <= r.barra), r);
+    }
+    if (w >= 700) {
+      const base = await p.evaluate(() => { const h4 = [...document.querySelectorAll('h4')].find((e) => e.textContent.trim() === 'Faixa de Teste'); return innerHeight - h4.closest('.fixed').getBoundingClientRect().bottom; });
+      await rec(p, `${w}px mini player 12 px acima da borda de baixo`, Math.abs(base - 12) < 1.5, { base });
+    }
+    await rec(p, `${w}px mini player sem erro no console`, errosDesde(p, m).length === 0, errosDesde(p, m));
+    await fechar(p);
+  }
+}
+
+// =================================================================== 13. puxar para atualizar (A2)
+if (quer('puxar')) {
+  secao = 'Puxar para atualizar';
+  /** Arrasta o dedo de (x, y) para baixo `dy` px (CDP); `soltar` = touchEnd (senão touchCancel). */
+  async function puxar(p, x, y, dy, soltar) {
+    const cdp = await p.context().newCDPSession(p);
+    const t = (type, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y: yy }] });
+    await t('touchStart', y);
+    for (let i = 1; i <= 12; i++) { await t('touchMove', y + (dy * i) / 12); await p.waitForTimeout(16); }
+    const texto = await p.evaluate(() => document.querySelector('[role=status][aria-live=polite]')?.textContent.trim() || '');
+    await t(soltar ? 'touchEnd' : 'touchCancel', y + dy);
+    return texto;
+  }
+  for (const [w, rota, espera, nome] of [
+    [390, '/', 'Solte para atualizar', 'celular, Início'],
+    [768, '/', 'Solte para atualizar', 'tablet, Início'],
+    [768, '/charts', 'Solte para atualizar', 'tablet, Charts (rolagem interna no topo)'],
+    [390, '/charts', 'Solte para atualizar', 'celular, Charts (rolagem interna no topo)'],
+    [1300, '/', '', 'computador: não puxa'],
+  ]) {
+    const p = await novaPagina({ width: w, toque: true });
+    await ir(p, rota, 2000);
+    const x = w >= 700 ? Math.round((w + (w >= 1000 ? 240 : 92)) / 2) : Math.round(w / 2);
+    const texto = await puxar(p, x, 260, 220, false);
+    await rec(p, `${nome}: ${espera ? `"${espera}"` : 'nenhum indicador'}`, texto === espera, { texto });
+    await fechar(p);
+  }
+  {
+    // soltar depois do limiar recarrega
+    const p = await novaPagina({ width: 768, toque: true });
+    await ir(p, '/', 2000);
+    await puxar(p, 430, 260, 220, true);
+    await p.waitForTimeout(2500);
+    const tipo = await p.evaluate(() => performance.getEntriesByType('navigation')[0].type);
+    await rec(p, 'tablet: soltar depois de 70 px recarrega a página', tipo === 'reload', { tipo });
+    await fechar(p);
+  }
+  {
+    // item de fileira (ScrollRow) não puxa
+    const p = await novaPagina({ width: 390, toque: true });
+    await ir(p, '/', 2000);
+    const bx = await p.locator('[data-scroll-item]').first().boundingBox();
+    const texto = await puxar(p, Math.round(bx.x + bx.width / 2), Math.round(bx.y + bx.height / 2), 220, false);
+    await rec(p, 'toque que começa num item da fileira não puxa', texto === '', { texto });
+    await fechar(p);
+  }
+}
+
 // =================================================================== tabela
 await b.close();
 const falhas = results.filter((r) => !r.ok);
@@ -746,7 +953,8 @@ const md = [
   ...results.map((r, i) => `| ${i + 1} | ${r.secao} | ${r.nome.replace(/\|/g, '\\|')} | ${r.ok ? 'ok' : `**FALHA** ${r.ev.replace(/\|/g, '\\|')}${r.print ? ` ([print](${r.print}))` : ''}`} |`),
   '',
 ].join('\n');
-writeFileSync(join(SAIDA, 'casca-beta-resultado.md'), md);
+// Rodada parcial (SO=) vai para outro arquivo: a tabela do git é sempre a completa.
+writeFileSync(join(SAIDA, SO.length ? 'casca-beta-resultado-parcial.md' : 'casca-beta-resultado.md'), md);
 console.log(`\n${results.length - falhas.length}/${results.length} ok`);
 if (falhas.length) console.log('FALHAS:\n' + falhas.map((f) => `  [${f.secao}] ${f.nome}`).join('\n'));
 process.exit(falhas.length ? 1 : 0);

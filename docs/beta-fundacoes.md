@@ -360,17 +360,18 @@ referência visual, "máxima fidelidade"):
 |---|---|
 | `src/routes/__root.tsx` | escolhe a casca pela `estado.versao` do `useBeta()`; põe as variáveis (`varsDaCasca`) no contêiner raiz; `#app-scroll`, `<FileiraSecao />` (só Beta), `<Outlet />`, players e modais globais são os mesmos nas duas |
 | `src/components/Casca/CascaAnterior.tsx` | o JSX de hoje (topo, ☰, `BottomNav`) movido sem mudança |
-| `src/components/Casca/CascaBeta.tsx` | monta `TopoBeta`, `FaixaVendoComo`, `NavBeta` (por tamanho), `FolhaCriar`, `PuxarParaAtualizar` |
+| `src/components/Casca/CascaBeta.tsx` | monta `TopoBeta` (ou o cabeçalho da tela empilhada "‹ tela anterior · Meu Império"), `FaixaVendoComo`, `NavBeta` (por tamanho), `FolhaCriar`, `PuxarParaAtualizar`; carregada sob demanda (`React.lazy` na raiz): quem está na versão anterior não baixa |
 | `src/components/Casca/TopoBeta.tsx` | topo: [logo][EMPIRE HUB][BETA] · [lupa][＋][sino][foto]; no computador [BETA] · [campo de busca] · [sino][foto] |
 | `src/components/Casca/NavBeta.tsx` | `BarraAbas` (celular), `TrilhoLateral` (tablet, 92 px), `BarraLateral` (computador, 240 px, com Criar, Sua biblioteca e Meu Império); memória por aba e "tocar na ativa sobe ao topo" |
-| `src/components/Casca/FolhaCriar.tsx` | folha Criar: 6 principais, "Editar meus lançamentos", subfolhas Novo álbum / Pre-save, "Mais opções" (10 + 3 só admin) |
+| `src/components/Casca/FolhaCriar.tsx` | folha Criar: 6 principais, "Editar meus lançamentos", subfolhas Novo álbum / Pre-save, "Mais opções" (10 + 3 só admin); no computador, painel alto (até 1 rem do topo) |
+| `src/components/Casca/IconeProto.tsx` | ícones do protótipo (traço a traço, `const I`) usados no Criar |
 | `src/components/Casca/FileiraSecao.tsx` | fileira Início (Para você · Empire TV · Turnês) e Social (Feed … Config · Imprensa, só em `/acervo`) |
 | `src/components/Casca/FaixaVendoComo.tsx` | faixa "Vendo como @usuario · Voltar a ser admin" (6.18) |
-| `src/components/Casca/PuxarParaAtualizar.tsx` | puxar para atualizar no `#app-scroll` (U12) |
+| `src/components/Casca/PuxarParaAtualizar.tsx` | puxar para atualizar no `#app-scroll` (U12), celular e tablet; em Charts/TV vale com a rolagem interna no topo |
 | `src/components/Casca/FotoJogador.tsx`, `aneis.ts` | foto do jogador (cascata sized → raw → iniciais) e classes dos botões do topo (alvo 44 px, círculo 36 px) |
-| `src/components/MeuImperio/*` | Meu Império: `Cabecalho`, `CartaoNivelBeta`, `MeusArtistas`, `Grupo`/`LinhaImperio`, `Biblioteca`, `AdminBloco` |
-| `src/lib/casca/abas.ts` | puro: `ABAS_CASCA`, `abaDaRota`, `fileiraDaRota`, `tamanhoCasca`, `mostrarVendoComo`, `varsDaCasca`, `ALTURA_FILEIRA_PX` |
-| `src/lib/casca/criar.ts` | puro: itens e destinos do Criar, `lerAcaoGestao`, `stateCriar`, `proximoCarimbo`, `itensMais` |
+| `src/components/MeuImperio/*` | Meu Império: `Cabecalho`, `CartaoNivelBeta`, `MeusArtistas`, `Grupo`/`LinhaImperio`, `Biblioteca` (no Beta: linhas Salvos/Minhas playlists que abrem a lista numa folha), `AdminBloco`, `sair.ts`; `MeuImperio.tsx` é carregado sob demanda pelo `/perfil` (esqueleto enquanto carrega) |
+| `src/lib/casca/abas.ts` | puro: `ABAS_CASCA`, `abaDaRota`, `fileiraDaRota`, `paginaEmpilhada`, `rotuloVoltar`, `tamanhoCasca`, `mostrarVendoComo`, `varsDaCasca`, `ALTURA_FILEIRA_PX`, `ALTURA_MINI_PLAYER_PX`, `EVENTO_VENDO_COMO` |
+| `src/lib/casca/criar.ts` | puro: itens, rótulos/ícones do protótipo e destinos do Criar, `lerAcaoGestao`, `chaveGestao`, `stateCriar`, `proximoCarimbo`, `itensMais` |
 | `src/lib/casca/fileiras.ts`, `memoriaAbas.ts`, `puxar.ts`, `arrasto.ts`, `iniciais.ts` | puro: itens das fileiras, memória por aba, puxar, arrastar a folha, iniciais |
 | `src/hooks/useTamanhoCasca.ts` | `ResizeObserver` → `tamanhoCasca` (celular ≤ 699, tablet 700–999, computador ≥ 1000, pela largura do contêiner) |
 | `src/hooks/useCarimboCriar.ts` | carimbo dos atalhos do Criar (abaixo) |
@@ -384,14 +385,25 @@ contêiner. Na versão anterior os valores são **exatamente os de hoje**.
 | Variável | Anterior | Beta |
 |---|---|---|
 | `--casca-topo` (folga em cima do conteúdo) | `calc(4rem + safe-top)` (+ 32 px com a faixa "Versão anterior") | `calc(3.5rem + safe-top)` (+ 32 px com "Vendo como") |
-| `--casca-baixo` (onde os players flutuantes se apoiam) | `5rem` | celular `calc(3.5rem + safe-bottom)`; tablet/computador `0px` |
-| `--casca-rodape` (folga embaixo do conteúdo) | `6rem` | `calc(var(--casca-baixo) + 1rem)` |
+| `--casca-baixo` (onde os players flutuantes se apoiam) | `5rem` | celular com a barra `calc(3.5rem + safe-bottom)`; tablet/computador e tela empilhada no celular `calc(0.75rem + safe-bottom)` (o mini player flutua 12 px acima da borda) |
+| `--casca-rodape` (folga embaixo do conteúdo) | `6rem` | `calc(var(--casca-baixo) + 1rem)`; com faixa no mini player `calc(var(--casca-baixo) + 82px + 1rem)` (74 px do player + 8 de folga) |
 | `--casca-esquerda` (trilho/barra lateral) | `0px` | celular `0px`, tablet `92px`, computador `240px` |
-| `--casca-tela-topo` / `--casca-tela-baixo` (telas fixas: Charts, TV, painel do sino, busca) | `calc(4rem + safe-top)` / `calc(4rem + safe-bottom)` | o mesmo topo do Beta / `var(--casca-baixo)` |
+| `--casca-tela-topo` / `--casca-tela-baixo` (telas fixas: Charts, TV, painel do sino, busca) | `calc(4rem + safe-top)` / `calc(4rem + safe-bottom)` | o mesmo topo do Beta / celular com a barra `var(--casca-baixo)`, senão `0px`; com faixa no mini player `calc(var(--casca-baixo) + 82px)` |
 | `--casca-folha-esquerda` (no `<html>`, folhas centralizadas no conteúdo) | — | largura da lateral no tablet/computador |
 
+- Topo do Beta (botões, selo, foto, sino) medido em **px**, não rem: com o
+  texto do sistema a 130% o topo ainda cabe em 320 px. Os rótulos da barra de
+  baixo também são px (`clamp(10px, 2,9vw, 11,5px)`).
+- Painel do sino no Beta: camada com entrada no histórico (voltar fecha só
+  ele); tocar fora dele só fecha (o clique é engolido, como o fundo de uma
+  folha); tocar numa notificação tira a entrada do painel antes de navegar.
 - `ALTURA_FILEIRA_PX = 66` (`abas.ts`): altura da `FileiraSecao`; a TV soma
-  esse valor ao topo da tela fixa quando a fileira aparece.
+  esse valor ao topo da tela fixa só quando a fileira aparece
+  (`fileiraDaRota` = "inicio"; com `?sala=` não).
+- `varsDaCasca(versao, tamanho, comFaixa, vendoComo, comPlayer, empilhada)`:
+  `comPlayer` vem do `ReservaPlayer` da raiz (só a troca de "tem faixa", não
+  o tempo tocando); `empilhada` = `paginaEmpilhada(pathname)` (hoje só
+  `/perfil`, "Meu Império"). Na versão anterior os dois não mudam nada.
 - `html.casca-beta` (+ `.casca-beta` no contêiner raiz): Geist 400–700,
   `--casca-tela-topo` dos portais e cursor de mãozinha nos botões da casca.
   `html.casca-vendo-como`: desce o `--casca-tela-topo` dos portais 32 px.
@@ -400,7 +412,9 @@ contêiner. Na versão anterior os valores são **exatamente os de hoje**.
 ## Nada remonta na troca de versão
 
 Trocar beta ⇄ anterior (selo › Voltar para a versão anterior, ou a faixa ›
-Ir para o Beta test) troca **só a moldura** (`CascaAnterior` ⇄ `CascaBeta`).
+Ir para o Beta test) troca **só a moldura** (`CascaAnterior` ⇄ `CascaBeta`,
+esta num `<Suspense fallback={null}>` só em volta da moldura: na primeira
+troca a moldura nova aparece quando o pedaço chega, o conteúdo não pisca).
 O `#app-scroll`, o `<Outlet />`, `GlobalPersistentPlayers`, `TvMiniPlayer`
 e os modais globais ficam montados: a música continua tocando, a URL é a
 mesma e o texto digitado num campo da tela continua lá (conferido no
@@ -414,24 +428,31 @@ roteiro, parte "Troca de versão": mesmo `<audio>`, `paused === false`,
 | Nova música / Novo vídeo | `/empire-play/gestao?tab=musica` / `?tab=video` |
 | Novo álbum › Registrar novo / Substituir nos Charts / Retroativo | `?tab=album` / `?tab=album&acao=substituir` / `?tab=album&acao=retroativo` |
 | Pre-save › Nova campanha / Minhas campanhas | `/empire-play/gestao-presave?aba=nova` / `?aba=minhas` |
-| Post Social | `/social?novo=1` (abre o "Lançar Hype"; sem perfil, avisa "Crie ou vincule um perfil…") |
-| Faixa álbum | `/empire-play/gestao?acao=faixa-album` |
+| Post no Social | `/social?novo=1` (abre o "Lançar Hype"; sem perfil, avisa "Crie ou vincule um perfil…") |
+| Faixa de álbum | `/empire-play/gestao?acao=faixa-album` |
 | Editar meus lançamentos · Sincronizar letra | `?acao=editar` (o editor é uma camada: 2 voltar até a origem) |
 | Material antigo | `/empire-play/gestao/album-antigo` |
 | Performance Award | `?acao=performance` |
-| Notícia · Revista · Entrevista | `/social?aba=News` · `/acervo` · `/acervo?aba=entrevistas` |
+| Notícia (News) · Revista · Entrevista | `/social?aba=News` · `/acervo` · `/acervo?aba=entrevistas` |
 | Nova turnê · Nova playlist | `/acoes/tour` · `/empire-play/playlists/nova` |
-| Novo artista | abre o modal "Gerenciar Artistas" (sem mudar de rota) |
-| Cinema | desabilitado, "em breve" |
+| Novo artista | abre o modal "Gerenciar Artistas" (sem mudar de rota; no Beta com entrada no histórico: voltar fecha só ele) |
+| Cinema (em breve) | rótulo do protótipo; o toque não faz nada (`aria-disabled`) |
 | Só admin: Banners · Grade da TV · Painel do catálogo | `?acao=banners` · `?acao=empiretv` · `?acao=empiretv` |
 
+- Rótulos e ícones são os do protótipo (`openCreate`): foguete no Pre-save,
+  caneta no Post e no Editar, disco na Faixa de álbum, ingresso na Nova turnê
+  etc. (`IconeProto`); os blocos não têm "›" (as subfolhas abrem igual).
+- A `key` da Gestão é `chaveGestao(acao, carimbo)`: trocar só o `?tab=` (ex.:
+  a aba "Gestão" do Catálogo) não remonta a tela (vale para as duas versões).
+  Voltar para uma entrada mais antiga com a mesma URL (`voltouAntes`) fecha os
+  modais Faixa de álbum / Performance.
 - `?acao=` é lido por `lerAcaoGestao` (`editar`, `faixa-album`,
   `performance`, `banners`, `empiretv`, `substituir`, `retroativo`); valor
   desconhecido é ignorado (abre a Gestão normal). `?tab=` explícito vence o
   `?acao=`; `banners`/`empiretv` só para admin.
 - **Carimbo** (`stateCriar` + `useCarimboCriar`): cada toque num item navega
   com `state.criar = Date.now()`, então o router empurra uma entrada nova
-  mesmo com a URL igual e a tela reaplica o atalho (ex.: "Post Social" estando
+  mesmo com a URL igual e a tela reaplica o atalho (ex.: "Post no Social" estando
   em `/social?novo=1` reabre o composer). Voltar para uma entrada com carimbo
   mais antigo (`voltouAntes`) não reaplica. As marcas de camadas
   (`__overlays` etc.) nunca são copiadas para a entrada nova.
@@ -459,7 +480,7 @@ bash scripts/rodar-testes-isolados.sh
 bunx tsc --noEmit -p .        # base: 1 erro antigo em adminAlbunsD1Controller.ts
 bun run build
 bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799   # outro terminal
-node scripts/navegador/casca-beta.mjs        # toda a casca (FOTOS=pasta DSF=2 para capturas; SO=parte para rodar só uma)
+node scripts/navegador/casca-beta.mjs        # toda a casca (FOTOS=pasta DSF=2 para capturas; SO=parte para rodar só umas — a tabela vai para casca-beta-resultado-parcial.md)
 node scripts/navegador/casca-movimento.mjs   # tempos do movimento (SEMVIDEO=1 sem vídeo)
 node scripts/navegador/beta-test-base.mjs && node scripts/navegador/beta-fileiras.mjs && node scripts/navegador/beta-pecas.mjs
 ```
@@ -471,8 +492,14 @@ hoje, `/`, `/perfil`, `/social`, `/acervo`, `/charts`), medidas em 320, 360,
 sobreposto, alvos ≥ 44 px, nenhum texto cortado nas fileiras), aba certa em
 cada rota, Criar inteiro (admin e jogador), Meu Império inteiro, barra
 lateral, topo e fileiras, links diretos (`?tab=`/`?id=`/`?postId=`/`?acao=`
-desconhecido), Vendo como, sino (número e "9+") e a troca de versão com
-música e texto. A tabela vai para
+desconhecido, `/social?postId=` abrindo o post, `/tv?sala=` com a tela
+abaixo da fileira), Vendo como (inclusive tocar em "Voltar a ser admin", e a
+cópia do login ilegível), sino (número, "9+", voltar fecha só o painel,
+tocar numa notificação), a troca de versão com música e texto, o mini player
+sem cobrir o conteúdo (390/768/1300) e o puxar para atualizar (celular,
+tablet, Charts; não no computador nem num item de fileira). Os erros de
+console "ERR_FAILED" só são ignorados quando vêm de um host de fora (os
+bloqueados). A tabela vai para
 `scripts/navegador/saida/casca-beta-resultado.md` (a única coisa de `saida/`
 que vai para o git) e um print por falha para `saida/falhas/`.
 
@@ -483,19 +510,21 @@ Para a fase **1c**:
 - **Barra de player de ponta a ponta** no computador (6.10): em 1b o mini player só respeita a barra lateral.
 - Tocar na aba ativa em Charts/TV não sobe ao topo (a rolagem é de um elemento interno da tela).
 - Arrastar a folha não inclina com a velocidade (6.23, princípio 8).
-- Gestão ignora `voltouAntes`: os modais Faixa de álbum / Performance continuam abertos ao voltar para uma entrada mais antiga com a mesma URL.
-- O painel do sino aberto por Meu Império › Notificações não tem entrada no histórico (voltar não o fecha; vem de antes); a linha não faz nada sem login.
+- Meu Império › Notificações não faz nada sem login (o sino não existe sem jogador).
 - "Post Social" estando na aba News do Social não volta para o Feed.
-- `/tv?sala=` soma a altura da fileira por ~1 s antes de a sala abrir; a fileira do Início tem largura máxima de 1100 px e a TV ocupa a largura toda no computador.
-- `PuxarParaAtualizar` lê `getComputedStyle` de cada ancestral no gesto; a restauração da rolagem por aba só é cancelada por roda/toque (somar `pointerdown`/`keydown`).
-- "Voltar a ser admin" da faixa não avisa quando `stopImpersonating()` falha.
+- A fileira do Início tem largura máxima de 1100 px e a TV ocupa a largura toda no computador.
+- `PuxarParaAtualizar` lê `getComputedStyle` de cada ancestral no começo do gesto.
+- Elementos fixos do jeito antigo dentro das telas (não usam as variáveis da casca; ficam para as fases 1c+): `src/routes/album.$id.tsx` (~linha 233, `fixed bottom-20 inset-x-0`) e os botões flutuantes (FAB) do Acervo e do Social (`bottom-24`). No Beta eles não sabem da barra/mini player.
+- A tela empilhada (Meu Império) troca com a opacidade curta de toda tela; o protótipo a faz deslizar da direita (o wrapper do `<Outlet />` só anima opacidade, para não prender o `position: fixed`).
 - Rolagem: `/empire-play` rolado → `/` pode chegar com `scrollTop` 448 (igual na versão anterior).
+- Social com um post no feed (dado simulado) → tocar em "Imprensa" na fileira a 390 px: o roteador registra `TypeError … '_nonReactive'` no console (a tela abre certa). Visto no roteiro da rodada final; é do interior do Social/roteador, não da casca — investigar na fase do Social. O roteiro só põe post no feed para o link `?postId=`.
+- Criar no computador com janela baixa (≈ 750 px): o painel alto chega a 1 rem do topo e "Painel do catálogo" pede um pouco de rolagem dentro dele (no protótipo, com a mesma altura, o cabeçalho do painel passa do topo).
 - Primeira pintura do Beta pode mostrar Inter por um instante antes da classe `casca-beta`.
 
 Diferenças da casca em relação ao protótipo que continuam (capturas lado a lado da Task 9, 390 e 1300 px):
 - Fileira do Início sem a pílula **Premiações** e Início do computador sem o "Para você" novo nem a barra de player embaixo (tudo 1c).
-- Meu Império: no protótipo é uma tela empilhada ("‹ Início · Meu Império", sem o topo e a barra de baixo); no app é a rota `/perfil` dentro da casca (topo + barra visíveis). Biblioteca no protótipo são duas linhas ("Salvos · 37 faixas", "Minhas playlists · 4") antes de Premiações; no app são pílulas com a lista, depois de Premiações. As linhas de apoio dinâmicas do protótipo ("1 leilão em andamento", "Indicar ao VMA · Aberto até 30/11", "6 categorias", "Festival de Verão") não existem (o app mostra texto fixo ou nada); "Abrir Premiações" é 1c e "Aparência" é fase 5.
-- Criar: o app mostra "›" em "Novo álbum" e "Pre-save" (abrem subfolha) e usa os rótulos do spec ("Post Social", "Faixa álbum", "Notícia", "Cinema · em breve"); o protótipo diz "Post no Social", "Faixa de álbum", "Notícia (News)", "Cinema (em breve)". Os ícones de Novo álbum, Pre-save e Post são outros. No computador o protótipo abre o Criar como painel alto preso ao topo; o app usa a folha de baixo centralizada (até 560 px, regra 6.10), que pede rolagem para ver "Só admin".
+- Meu Império: já é a tela empilhada do protótipo ("‹ tela anterior | Meu Império", sem o topo; no celular sem a barra de baixo; trilho/barra lateral no tablet/computador), na mesma URL `/perfil`, com a Biblioteca em duas linhas (Salvos · N faixas, Minhas playlists · N) antes de Premiações. Linhas de apoio dinâmicas com dados que o app já lê: "1 leilão em andamento", "Indicar ao {premiação} · Aberto até …", "Votação · {premiação} · Aberto até …", festival "Aberto até {prazo}", "N pendente(s)" no Performance Award. Ficam de fora (pediriam chamada nova ou a do popup diário, que marca "exibido hoje"): o nome do festival ("Festival de Verão") e "6 categorias" da votação. "Abrir Premiações" é 1c, "Aparência" é fase 5 e a linha "Beta test" do grupo App do protótipo não entrou (o selo BETA fica no topo das outras telas).
+- Criar: rótulos, ícones e blocos sem "›" iguais ao protótipo; no computador é o painel alto (vai até 1 rem do topo, "Só admin" à vista sem rolar). O protótipo deixa o cabeçalho do painel passar do topo da moldura (efeito da altura da moldura dele); o app não corta.
 - Sino: número no lugar do ponto vermelho (decisão do usuário); o selo fica ~4 px deslocado em relação ao ponto do protótipo.
 - Nome "EMPIRE HUB" no topo só a partir de 420 px de topo (o protótipo mostra a partir de 370; regra aprovada para não empurrar a foto).
 
