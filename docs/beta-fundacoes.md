@@ -492,6 +492,13 @@ Para a fase **1c**:
 - Rolagem: `/empire-play` rolado → `/` pode chegar com `scrollTop` 448 (igual na versão anterior).
 - Primeira pintura do Beta pode mostrar Inter por um instante antes da classe `casca-beta`.
 
+Diferenças da casca em relação ao protótipo que continuam (capturas lado a lado da Task 9, 390 e 1300 px):
+- Fileira do Início sem a pílula **Premiações** e Início do computador sem o "Para você" novo nem a barra de player embaixo (tudo 1c).
+- Meu Império: no protótipo é uma tela empilhada ("‹ Início · Meu Império", sem o topo e a barra de baixo); no app é a rota `/perfil` dentro da casca (topo + barra visíveis). Biblioteca no protótipo são duas linhas ("Salvos · 37 faixas", "Minhas playlists · 4") antes de Premiações; no app são pílulas com a lista, depois de Premiações. As linhas de apoio dinâmicas do protótipo ("1 leilão em andamento", "Indicar ao VMA · Aberto até 30/11", "6 categorias", "Festival de Verão") não existem (o app mostra texto fixo ou nada); "Abrir Premiações" é 1c e "Aparência" é fase 5.
+- Criar: o app mostra "›" em "Novo álbum" e "Pre-save" (abrem subfolha) e usa os rótulos do spec ("Post Social", "Faixa álbum", "Notícia", "Cinema · em breve"); o protótipo diz "Post no Social", "Faixa de álbum", "Notícia (News)", "Cinema (em breve)". Os ícones de Novo álbum, Pre-save e Post são outros. No computador o protótipo abre o Criar como painel alto preso ao topo; o app usa a folha de baixo centralizada (até 560 px, regra 6.10), que pede rolagem para ver "Só admin".
+- Sino: número no lugar do ponto vermelho (decisão do usuário); o selo fica ~4 px deslocado em relação ao ponto do protótipo.
+- Nome "EMPIRE HUB" no topo só a partir de 420 px de topo (o protótipo mostra a partir de 370; regra aprovada para não empurrar a foto).
+
 Para as telas (fases 2–5) — vistos na auditoria da Task 9, são do interior das telas, não da casca:
 - Início: "Nenhum lançamento recente…"/"Nenhum evento agendado…" com 3,34:1 (texto 12 px a 60 % de opacidade; AA pede 4,5:1) e o rodapé "EMPIRE HUB • EST. 2026" com 2,06:1; dois "VER TUDO" com o mesmo peso de ação principal.
 - Peso: 83–85 % do texto visível na primeira tela é 700 ou mais (títulos 600 sem itálico/caixa alta vêm com cada tela, 6.17); Charts ainda força Fjalla no Beta (fase 2).

@@ -510,7 +510,7 @@ Também conferido nesta rodada:
   por decisão do usuário; as enquetes do chat a substituem. **Não é perda:**
   a mesma função existe no chat, com mais opções.
 - **Compartilhar do chart** (6.22): função nova do Beta, fase 2.
-- **Enquete tipo Nota**: função nova do Beta, fase 1b.
+- **Enquete tipo Nota**: função nova do Beta, fase 1d (Sala da Empire TV no Beta).
 
 **Resultado:** nada do app de hoje fica sem lugar no Beta.
 
