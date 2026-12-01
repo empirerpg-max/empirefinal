@@ -2796,10 +2796,19 @@ function SocialPage() {
         )}
       </div>
 
-      {/* Floating Plus Button */}
+      {/* Floating Plus Button — segue a aba aberta: na aba News cria uma
+          matéria (modal "Nova Matéria", salvarNewsSocial); nas outras, abre
+          o composer de post de rede social. Antes abria sempre o composer,
+          então o "+" da aba News mandava postar no feed em vez de criar News. */}
       <button
+        aria-label={viewMode === "News" ? "Nova matéria" : "Novo post"}
         onClick={() => {
           haptic.medium();
+          if (viewMode === "News") {
+            setEditingNews(null);
+            setIsNewsModalOpen(true);
+            return;
+          }
           setIsModalOpen(true);
         }}
         className="fixed bottom-24 right-6 size-14 bg-primary text-primary-foreground rounded-full shadow-2xl grid place-items-center active:scale-90 transition-transform z-50"
