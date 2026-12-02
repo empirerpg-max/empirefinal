@@ -7,6 +7,7 @@
 // sobe Charts/TV e "Post no Social" estando em News.
 // Parte `fixos` (Task 10): botões flutuantes do Social e da Imprensa e a barra do álbum acima da barra de
 // abas e do player; Meu Império e Como usar entram da direita; a folha Criar inclina ao arrastar de lado.
+// Parte `ponto` (Task 10b): o Ponto do Beta como tela empilhada (protótipo `ponto()`), resumo, linhas e voltar.
 //
 // Uso:
 //   1. bun run build
@@ -19,7 +20,7 @@
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { carregarPlaywright, abrirPagina, DADOS_INICIO, DADOS_PLAYER, DADOS_ALBUM, BASE_PADRAO, tocarFaixa, irNoApp } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, DADOS_INICIO, DADOS_PLAYER, DADOS_ALBUM, DADOS_PONTO, BASE_PADRAO, tocarFaixa, irNoApp } from './comum.mjs';
 
 const { chromium } = await carregarPlaywright();
 const BASE = BASE_PADRAO;
@@ -1516,6 +1517,8 @@ if (quer('fixos')) {
         if (comPlayer) await irNoApp(p, rota, 2500); else { await p.goto(BASE + rota); await p.waitForTimeout(2500); }
         const f = await fab(p);
         const c = await casca(p);
+        // Task 10b: no computador o ＋ do Social some (protótipo `.fab{display:none}` ≥ 1000 px; o post sai pelo Criar).
+        if (nome === 'Social' && w >= 1000) { await rec(p, `${rot}: ＋ do Social escondido no computador`, f === null, f); continue; }
         await rec(p, `${rot}: ＋ do ${nome} acima da barra de abas e do player, ≥ 16 px de folga`, f && folga(f, c.nav) >= 16 && folga(f, c.player) >= 16 && f.base >= 16, { f, c });
       }
       if (comPlayer) await irNoApp(p, '/album/a1', 2500); else { await p.goto(BASE + '/album/a1'); await p.waitForTimeout(2500); }
@@ -1633,10 +1636,18 @@ if (quer('fixos')) {
     const m = p.erros.length;
     if (w < 1000) await p.click('header button[aria-label="Criar"]'); else await p.locator('aside button', { hasText: 'Criar' }).first().click();
     await p.waitForSelector('[role=dialog][aria-label="Criar"]'); await p.waitForTimeout(500);
+    const origem = () => p.evaluate(() => document.querySelector('[role=dialog][aria-label="Criar"]')?.style.transformOrigin ?? null);
+    const origemAbertura = await origem();
     const dir = await arrastarFolha(p, 160);
     await rec(p, `${w}px folha Criar arrastada de lado para a direita inclina (> 2°, ≤ 8°) e volta a 0° ao soltar, sem fechar`, dir.max > 2 && dir.max <= 8 && dir.depois === 0 && dir.aberta === 1, dir);
     const esq = await arrastarFolha(p, -160);
     await rec(p, `${w}px para a esquerda inclina para o outro lado`, esq.max < -2 && esq.max >= -8 && esq.depois === 0, esq);
+    // Task 10b: depois de um arrasto curto que não fecha, fechar pelo ✕ volta para o botão que abriu (não para o dedo).
+    const arrastada = await origem();
+    await p.locator('[role=dialog][aria-label="Criar"] button[aria-label="Fechar"]').click();
+    await p.waitForTimeout(30);
+    const fechando = await origem();
+    await rec(p, `${w}px arrastar pouco, soltar e fechar no ✕: a folha volta à origem do gatilho`, !!origemAbertura && arrastada !== origemAbertura && fechando === origemAbertura, { origemAbertura, arrastada, fechando });
     await rec(p, `${w}px inclinar sem erro no console`, errosApp(p, m).length === 0, errosApp(p, m));
     await fechar(p);
   }
@@ -1661,6 +1672,118 @@ if (quer('fixos')) {
     r.album = await p.evaluate(() => { const e = document.querySelector('iframe[title="player"]')?.closest('.fixed'); return e && { classe: e.className.includes('bottom-20 inset-x-0'), style: e.getAttribute('style') }; });
     r.perfil = await (async () => { await p.goto(BASE + '/perfil'); await p.waitForTimeout(2000); return p.locator('[data-entrada-empilhada]').count(); })();
     await rec(p, 'versão anterior: ＋ e barra do álbum sem style novo; /perfil sem a raiz que desliza', Object.values(r).slice(0, 3).every((x) => x && x.classe && x.style === null) && r.perfil === 0, r);
+    await fechar(p);
+  }
+}
+
+// =================================================================== ponto (Task 10b)
+if (quer('ponto')) {
+  secao = 'Ponto';
+  const RESUMO = 'Saldo: 1.200 pontos · distribuídos 20%';
+  const LINHAS = [['Distribuir pontos', '/ponto/distribuir'], ['Aplicar playlists', '/ponto/playlists'], ['O que vale ponto', '/ponto/valores']];
+  const RAIZ = '[data-entrada-empilhada]';
+  const medirPonto = (p) => p.evaluate((RAIZ) => {
+    const raiz = document.querySelector(RAIZ);
+    const header = document.querySelector('header');
+    const barra = [...document.querySelectorAll('nav[aria-label="Abas"]')].some((n) => { const r = n.getBoundingClientRect(); return r.height > 0 && r.bottom >= innerHeight - 2 && r.width >= innerWidth * 0.5; });
+    const links = raiz ? [...raiz.querySelectorAll('a, button')] : [];
+    const pequenos = links.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; }).filter((x) => x.w < 44 || x.h < 44);
+    // Títulos: o do cartão e os rótulos das 3 linhas (1º span do texto de cada linha).
+    const titulos = raiz ? [raiz.querySelector('section b'), ...[...raiz.querySelectorAll('a')].map((a) => a.querySelector('span.flex-1 > span'))].filter(Boolean) : [];
+    return {
+      voltar: header?.querySelector('button')?.textContent?.trim(),
+      titulo: header?.querySelector('h1')?.textContent?.trim(),
+      barra,
+      resumo: raiz?.querySelector('[data-ponto-resumo]')?.textContent?.replace(/\s+/g, ' ').trim(),
+      artistas: raiz ? [...raiz.querySelectorAll('ul[aria-label="Seus artistas"] li')].map((li) => li.textContent.trim()) : [],
+      linhas: raiz ? [...raiz.querySelectorAll('a')].map((a) => [a.querySelector('span.flex-1 > span')?.textContent, a.getAttribute('href')]) : [],
+      cortados: titulos.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+      pequenos,
+      sub: [...(raiz?.querySelectorAll('p') ?? [])].map((e) => e.textContent.trim()),
+    };
+  }, RAIZ);
+
+  for (const w of [390, 768, 1300]) {
+    const p = await novaPagina({ largura: w, dados: DADOS_PONTO });
+    await abrirInicio(p, 1500);
+    const m0 = p.erros.length;
+    // Pelo atalho do Início (Para você › Pra fazer hoje), navegação de verdade.
+    await linhasPraFazer(p).filter({ hasText: 'Distribuir seus pontos da semana' }).click();
+    await p.waitForSelector('[data-ponto-resumo]', { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(800);
+    const m = await medirPonto(p);
+    await rec(p, `${w}px cabeçalho "‹ Início" + "Ponto"`, m.voltar === 'Início' && m.titulo?.includes('Ponto'), m);
+    if (w < 700) await rec(p, `${w}px celular: sem a barra de abas (tela empilhada)`, !m.barra, m);
+    else await rec(p, `${w}px tablet/computador: trilho/barra lateral fica`, (await p.locator('nav[aria-label="Abas"]').count()) > 0, m);
+    await rec(p, `${w}px saldo e percentual batem com os dados (${RESUMO})`, m.resumo === RESUMO, m.resumo);
+    await rec(p, `${w}px chips dos artistas vinculados`, JSON.stringify(m.artistas) === JSON.stringify(['AArtista Teste', 'NNova Valente']), m.artistas);
+    await rec(p, `${w}px "O que você quer fazer?" e as 3 linhas na ordem`, m.sub.includes('O que você quer fazer?') && JSON.stringify(m.linhas) === JSON.stringify(LINHAS), m);
+    await rec(p, `${w}px sem a nota do protótipo nem a saudação`, !(await p.locator(RAIZ, { hasText: 'continuam as de hoje' }).count()) && !(await p.locator(RAIZ, { hasText: 'Oi, ' }).count()));
+    await rec(p, `${w}px títulos inteiros (sem "…")`, m.cortados.length === 0, m.cortados);
+    await rec(p, `${w}px alvos ≥ 44×44`, m.pequenos.length === 0, m.pequenos);
+    await rec(p, `${w}px sem rolagem lateral`, await semRolagemH(p));
+    for (const [rotulo, destino] of LINHAS) {
+      await p.locator(`${RAIZ} a`, { hasText: rotulo }).click();
+      await p.waitForTimeout(1200);
+      const ida = await loc(p);
+      await p.goBack();
+      await p.waitForSelector('[data-ponto-resumo]', { timeout: 8000 }).catch(() => {});
+      await p.waitForTimeout(400);
+      await rec(p, `${w}px "${rotulo}" → ${destino}; voltar volta ao Ponto`, ida === destino && (await loc(p)) === '/ponto', { ida, volta: await loc(p) });
+    }
+    // O "‹" da subtela (link "Voltar" de hoje) leva ao Ponto.
+    await p.locator(`${RAIZ} a`, { hasText: 'Distribuir pontos' }).click(); await p.waitForTimeout(1200);
+    await p.locator('#app-scroll a[href="/ponto"]').first().click(); await p.waitForTimeout(1200);
+    await rec(p, `${w}px "‹ Voltar" da subtela Distribuir leva ao Ponto`, (await loc(p)) === '/ponto' && (await p.locator('[data-ponto-resumo]').count()) === 1, await loc(p));
+    await p.goBack(); await p.waitForTimeout(800); await p.goBack(); await p.waitForTimeout(1200);
+    await rec(p, `${w}px voltando pelo histórico chega de novo ao Ponto`, (await loc(p)) === '/ponto', await loc(p));
+    await p.locator('header button').first().click(); await p.waitForTimeout(1200);
+    await rec(p, `${w}px "‹ Início" volta ao Início`, (await loc(p)) === '/', await loc(p));
+    await rec(p, `${w}px 0 erro de console`, errosApp(p, m0).length === 0, errosApp(p, m0));
+    await fechar(p);
+  }
+
+  {
+    // Entra deslizando da direita (mesmo EntradaEmpilhada do Meu Império) e pela barra lateral.
+    const p = await novaPagina({ largura: 1300, dados: DADOS_PONTO });
+    await abrirInicio(p, 1500);
+    await p.locator('aside a[href="/ponto"]').first().click(); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => ({ raiz: document.querySelectorAll('[data-entrada-empilhada]').length, anim: document.querySelector('[data-entrada-empilhada]')?.style.animation ?? '', tf: getComputedStyle(document.querySelector('[data-entrada-empilhada]') ?? document.body).transform }));
+    await rec(p, 'barra lateral › Ponto abre a tela empilhada, que entra da direita e termina sem transform', (await loc(p)) === '/ponto' && r.raiz === 1 && /casca-entrar-direita/.test(r.anim) && r.tf === 'none', r);
+    await fechar(p);
+  }
+  {
+    const p = await novaPagina({ largura: 390, dados: DADOS_PONTO, reduzir: true });
+    await p.goto(BASE + '/ponto'); await p.waitForTimeout(2000);
+    const anim = await p.evaluate(() => document.querySelector('[data-entrada-empilhada]')?.style.animation ?? '');
+    await rec(p, 'reduzir movimento: só opacidade ≤ 0,15 s', /casca-aparecer/.test(anim) && /\b0\.15s\b/.test(anim) && !/entrar-direita/.test(anim), anim);
+    await rec(p, 'aberto direto: "‹ Início"', (await medirPonto(p)).voltar === 'Início');
+    await fechar(p);
+  }
+  {
+    // Erro: "Tentar de novo" lê de novo; vazio: cartão sem números ("—"), nunca NaN.
+    // Falha de rede (um 500 com JSON já vira "sem dados" no api.listarPontos, como hoje).
+    const p = await novaPagina({ largura: 390, dados: DADOS_PONTO });
+    let cair = true;
+    await p.route((u) => u.pathname === '/api/ponto', (r) => (cair ? r.abort('failed') : r.fallback()));
+    await p.goto(BASE + '/ponto'); await p.waitForTimeout(2000);
+    const temErro = await p.locator(`${RAIZ} button`, { hasText: 'Tentar de novo' }).count();
+    cair = false;
+    if (temErro) { await p.locator(`${RAIZ} button`, { hasText: 'Tentar de novo' }).click(); await p.waitForTimeout(1500); }
+    await rec(p, 'erro ao ler: "Tentar de novo", que lê de novo e mostra o resumo', temErro === 1 && (await medirPonto(p)).resumo === RESUMO, { temErro });
+    await fechar(p);
+    const v = await novaPagina({ largura: 390, dados: { '/api/ponto': { artistas: [], grupos: [] } } });
+    await v.goto(BASE + '/ponto'); await v.waitForTimeout(2000);
+    const mv = await medirPonto(v);
+    await rec(v, 'sem artistas/músicas: "Saldo: —", sem chips, sem NaN', mv.resumo === 'Saldo: —' && mv.artistas.length === 0 && !(await v.content()).includes('NaN'), mv);
+    await fechar(v);
+  }
+  {
+    // Versão anterior: o Ponto de hoje (saudação, sem raiz que desliza, sem cabeçalho empilhado).
+    const p = await novaPagina({ largura: 390, dados: DADOS_PONTO, beta: { modo: 'todos', versao: 'anterior', boasVindasVistas: true } });
+    await p.goto(BASE + '/ponto'); await p.waitForTimeout(2200);
+    const r = await p.evaluate(() => ({ raiz: document.querySelectorAll('[data-entrada-empilhada]').length, resumo: document.querySelectorAll('[data-ponto-resumo]').length, oi: [...document.querySelectorAll('h1')].some((h) => /^Oi, /.test(h.textContent)) }));
+    await rec(p, 'versão anterior: o Ponto de hoje ("Oi, …"), sem nada do Beta', r.raiz === 0 && r.resumo === 0 && r.oi, r);
     await fechar(p);
   }
 }

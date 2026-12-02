@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, irNoApp } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, irNoApp } from './comum.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PROTOTIPO = pathToFileURL(resolve(AQUI, '../../docs/superpowers/prototipos/2026-11-25-nova-navegacao.html')).href;
@@ -48,7 +48,7 @@ export const CENAS = {
   inicio: { rotulo: 'Início (moldura 1b)', prototipo: ver('inicio'), app: { caminho: '/', beta: BETA } },
   imperio: { rotulo: 'Meu Império', prototipo: ver('imperio'), app: { caminho: '/perfil', beta: BETA } },
   criar: { rotulo: 'Criar', prototipo: ver('criar'), app: { caminho: '/', beta: BETA, passos: abrirCriarApp } },
-  ponto: { rotulo: 'Ponto (cronômetro da semana)', prototipo: ver('ponto'), app: { caminho: '/ponto', beta: BETA } },
+  ponto: { rotulo: 'Ponto', prototipo: ver('ponto'), app: { caminho: '/ponto', beta: BETA, dados: DADOS_PONTO } },
   // Para você em 3 alturas: topo e rolado até os títulos "Meus artistas" e "Próximos eventos" (nos dois).
   'para-voce': {
     rotulo: 'Início › Para você', prototipo: ver('inicio'), ancoras: [null, 'Meus artistas', 'Próximos eventos'],
