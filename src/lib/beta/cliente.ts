@@ -25,6 +25,14 @@ export function estadoValido(o: unknown): EstadoBeta | null {
   };
 }
 
+/**
+ * Boas-vindas já marcadas nesta sessão por este jogador valem por cima do que
+ * o servidor/aparelho disser (POST em voo ou que falhou não reabre o popup).
+ */
+export function estadoComVistasNaSessao(e: EstadoBeta, vistasNaSessao: string | null, jogadorId: string | null): EstadoBeta {
+  return vistasNaSessao !== null && vistasNaSessao === jogadorId && !e.boasVindasVistas ? { ...e, boasVindasVistas: true } : e;
+}
+
 /** Estado a usar: o do servidor, senão o guardado, senão o seguro (erro de rede/500 cai aqui). */
 export function estadoFinal(servidor: EstadoBeta | null, guardado: EstadoBeta | null): EstadoBeta {
   return servidor ?? guardado ?? ESTADO_SEGURO;

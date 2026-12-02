@@ -12,6 +12,7 @@ import {
   chaveConsultaEstado,
   dadosTecnicos,
   estadoFinal,
+  estadoComVistasNaSessao,
   estadoValido,
   guardarEstado,
   estadoInicial,
@@ -110,7 +111,7 @@ export function BetaProvider({ children }: { children: ReactNode }) {
   const [vistasNaSessao, setVistasNaSessao] = useState<string | null>(null);
   const final = jogadorId ? estadoFinal(doServidor, jogadorId === idInicial ? guardado : null) : ESTADO_SEGURO;
   const estado = useMemo(
-    () => (vistasNaSessao !== null && vistasNaSessao === jogadorId && !final.boasVindasVistas ? { ...final, boasVindasVistas: true } : final),
+    () => estadoComVistasNaSessao(final, vistasNaSessao, jogadorId),
     [final, vistasNaSessao, jogadorId],
   );
   const carregado = lido && !consulta.isPending;

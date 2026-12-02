@@ -559,6 +559,8 @@ if (quer('boasvindas')) {
   }
   const aberto = (p, sel = DIALOGO) => p.locator(sel).count().then((n) => n === 1);
   const vma = (p) => p.getByText('Indicar já').count().then((n) => n > 0);
+  /** Estado do Beta guardado no aparelho (antes de qualquer script do app). */
+  const guardarNoAparelho = (p, e) => p.context().addInitScript((e) => { try { localStorage.setItem('empireBetaEstado:admin-teste', JSON.stringify(e)); } catch {} }, e);
   async function abrir(p) { await p.goto(BASE + '/'); await p.waitForSelector(DIALOGO, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(700); }
   const esperarFechar = (p, sel = DIALOGO) => p.waitForSelector(sel, { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false);
   const botao = (p, t) => p.locator(`${DIALOGO} button`, { hasText: t });
@@ -689,14 +691,30 @@ if (quer('boasvindas')) {
   }
 
   {
-    // VMA respondendo antes do estado do Beta: segura até as boas-vindas abrirem e fecharem.
+    // VMA respondendo antes do estado do Beta, com o aparelho dizendo que vê o Beta
+    // (o dia em que o Beta é ligado): segura até o servidor responder e as boas-vindas abrirem.
     const p = await pagina({ dados: VMA });
-    await p.route((u) => u.pathname === '/api/beta/estado', async (r) => { await new Promise((res) => setTimeout(res, 2000)); await r.fallback(); });
-    await p.goto(BASE + '/'); await p.waitForTimeout(1200);
+    await guardarNoAparelho(p, { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'anterior', boasVindasVistas: true });
+    await p.route((u) => u.pathname === '/api/beta/estado', async (r) => { await new Promise((res) => setTimeout(res, 1000)); await r.fallback(); });
+    await p.goto(BASE + '/'); await p.waitForTimeout(700);
     const cedo = await vma(p);
     await p.waitForSelector(DIALOGO, { timeout: 15000 }).catch(() => {});
     await p.waitForTimeout(500);
-    await rec(p, 'estado do Beta lento: o VMA espera (não aparece antes nem junto)', !cedo && (await aberto(p)) && !(await vma(p)), { cedo });
+    await rec(p, 'estado do Beta lento (aparelho já vê o Beta): o VMA espera, não aparece antes nem junto', !cedo && (await aberto(p)) && !(await vma(p)), { cedo });
+    await fechar(p);
+  }
+
+  for (const [nome, guardado, ms] of [
+    ['nunca viu o Beta: VMA sem esperar', null, 2000],
+    ['aparelho diz que vê o Beta: VMA depois do teto de 1,5 s', { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'anterior', boasVindasVistas: true }, 4000],
+  ]) {
+    // /api/beta/estado que nunca responde: a versão anterior mostra o VMA mesmo assim.
+    const p = await pagina({ beta: { modo: 'todos', versao: 'anterior', boasVindasVistas: true }, dados: VMA });
+    if (guardado) await guardarNoAparelho(p, guardado);
+    await p.route((u) => u.pathname === '/api/beta/estado', () => {});
+    await p.goto(BASE + '/');
+    const apareceu = await p.getByText('Indicar já').first().waitFor({ timeout: ms }).then(() => true).catch(() => false);
+    await rec(p, `estado do Beta travado, ${nome}`, apareceu && !(await aberto(p)));
     await fechar(p);
   }
 

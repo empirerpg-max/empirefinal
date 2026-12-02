@@ -11,6 +11,7 @@ import {
   estadoInicial,
   guardarEstado,
   lerEstadoGuardado,
+  estadoComVistasNaSessao,
 } from "../src/lib/beta/cliente";
 import { _zerarErrosRecentes, errosRecentes, instalarErrosRecentes } from "../src/lib/beta/errosRecentes";
 import { acaoUsoVoltar } from "../src/lib/beta/regras";
@@ -222,4 +223,15 @@ describe("dica de admin do app", () => {
     await api.betaEstado();
     expect(h!.get("X-Empire-Admin")).toBe("1");
   });
+});
+
+test("boas-vindas marcadas na sessão valem por cima do servidor (POST falhou não reabre)", () => {
+  const servidor = { modo: "todos", podeVer: true, podeVoltar: true, versao: "beta", boasVindasVistas: false } as const;
+  // Ainda não marcou: o que o servidor disser.
+  expect(estadoComVistasNaSessao(servidor, null, "j1")).toBe(servidor);
+  // Marcou nesta sessão e o servidor ainda diz "não viu" (POST falhou ou em voo).
+  expect(estadoComVistasNaSessao(servidor, "j1", "j1")).toEqual({ ...servidor, boasVindasVistas: true });
+  // A marca é por jogador: outro login no mesmo aparelho não herda.
+  expect(estadoComVistasNaSessao(servidor, "j1", "j2")).toBe(servidor);
+  expect(estadoComVistasNaSessao(servidor, "j1", null)).toBe(servidor);
 });

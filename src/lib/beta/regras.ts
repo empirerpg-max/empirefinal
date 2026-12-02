@@ -112,3 +112,24 @@ export type AcaoBoasVindas = "tutorial" | "comecar" | "anterior";
 export function acoesBoasVindas(e: EstadoBeta, revisao: boolean): AcaoBoasVindas[] {
   return e.podeVoltar && !revisao ? ["tutorial", "comecar", "anterior"] : ["tutorial", "comecar"];
 }
+
+/** Teto da espera dos popups diários pelo estado do Beta (depois disso, desenham como hoje). */
+export const ESPERA_MAX_POPUPS_MS = 1500;
+
+/**
+ * Os popups diários (VMA, votação, festival) ficam sem desenhar agora? Nunca
+ * junto com as boas-vindas do Beta: seguram enquanto elas estão na tela ou vão
+ * abrir nesta montagem. Enquanto o estado do servidor não chega, seguram só se
+ * o estado guardado já diz que o jogador vê o Beta, e no máximo
+ * `ESPERA_MAX_POPUPS_MS` (`esperaEsgotada`). Quem nunca viu o Beta não espera.
+ */
+export function segurarPopupsDiarios(i: {
+  estado: EstadoBeta;
+  confirmando: boolean;
+  esperaEsgotada: boolean;
+  boasVindasNaTela: boolean;
+  boasVindasPendente: boolean;
+}): boolean {
+  if (i.estado.versao === "beta" && (i.boasVindasNaTela || i.boasVindasPendente)) return true;
+  return i.confirmando && !i.esperaEsgotada && (i.estado.podeVer || i.estado.versao === "beta");
+}

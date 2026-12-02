@@ -343,7 +343,7 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
 import appCss from "../styles.css?url";
 import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
-import { mostrarFaixa } from "@/lib/beta/regras";
+import { ESPERA_MAX_POPUPS_MS, mostrarBoasVindas, mostrarFaixa, segurarPopupsDiarios } from "@/lib/beta/regras";
 import { BoasVindasBeta } from "@/components/Beta/BoasVindasBeta";
 import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca } from "@/lib/casca/abas";
 import { useTamanhoCasca } from "@/hooks/useTamanhoCasca";
@@ -710,16 +710,33 @@ function ReservaPlayer({ aoMudar }: { aoMudar: (tem: boolean) => void }) {
 }
 
 function RootInner() {
-  const { estado: estadoBeta, confirmando: betaConfirmando } = useBeta();
+  const { estado: estadoBeta, carregado: betaCarregado, confirmando: betaConfirmando } = useBeta();
   const beta = estadoBeta.versao === "beta";
-  // Os popups diários (VMA, votação, festival) esperam o de boas-vindas do
-  // Beta, para nunca aparecerem dois juntos: seguram enquanto o estado do Beta
-  // não chegou do servidor (o guardado no aparelho pode dizer "anterior" e o
-  // servidor "beta, ainda não viu"), enquanto as boas-vindas estão na tela ou
-  // ainda não foram vistas (abrem logo em seguida). O estado deles continua e
-  // eles aparecem depois, desenhados como hoje.
+  // Os popups diários (VMA, votação, festival) nunca aparecem junto com as
+  // boas-vindas do Beta (regra em segurarPopupsDiarios): seguram enquanto elas
+  // estão na tela ou vão abrir nesta montagem e, para quem o aparelho já diz
+  // que vê o Beta, enquanto o estado do servidor não chega (até 1,5 s). O
+  // estado deles continua e eles aparecem depois, desenhados como hoje.
   const [boasVindasNaTela, setBoasVindasNaTela] = useState(false);
-  const segurarPopups = betaConfirmando || (beta && (boasVindasNaTela || !estadoBeta.boasVindasVistas));
+  // Abriu uma vez nesta montagem do Beta (ela só abre sozinha uma vez por montagem).
+  const [boasVindasAbriu, setBoasVindasAbriu] = useState(false);
+  useEffect(() => {
+    if (!beta) setBoasVindasAbriu(false);
+    else if (boasVindasNaTela) setBoasVindasAbriu(true);
+  }, [beta, boasVindasNaTela]);
+  const [esperaEsgotada, setEsperaEsgotada] = useState(false);
+  useEffect(() => {
+    if (!betaConfirmando) return;
+    const t = window.setTimeout(() => setEsperaEsgotada(true), ESPERA_MAX_POPUPS_MS);
+    return () => window.clearTimeout(t);
+  }, [betaConfirmando]);
+  const segurarPopups = segurarPopupsDiarios({
+    estado: estadoBeta,
+    confirmando: betaConfirmando,
+    esperaEsgotada,
+    boasVindasNaTela,
+    boasVindasPendente: mostrarBoasVindas(estadoBeta, betaCarregado) && !boasVindasAbriu,
+  });
   // Faixa "Versão anterior" (32 px) abaixo do topo: o conteúdo desce junto
   // (varsDaCasca soma a faixa em --casca-topo).
   const comFaixa = mostrarFaixa(estadoBeta);

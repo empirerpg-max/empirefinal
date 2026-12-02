@@ -8,6 +8,8 @@ import {
   ROTULO_MOTIVO,
   mostrarBoasVindas,
   acoesBoasVindas,
+  segurarPopupsDiarios,
+  ESPERA_MAX_POPUPS_MS,
   type EstadoBeta,
 } from "../src/lib/beta/regras";
 
@@ -54,4 +56,23 @@ test("acoesBoasVindas: \"anterior\" só com podeVoltar e fora da revisão", () =
   expect(acoesBoasVindas(baseBV, false)).toEqual(["tutorial", "comecar", "anterior"]);
   expect(acoesBoasVindas({ ...baseBV, modo: "obrigatorio", podeVoltar: false }, false)).toEqual(["tutorial", "comecar"]);
   expect(acoesBoasVindas(baseBV, true)).toEqual(["tutorial", "comecar"]);
+});
+
+test("segurarPopupsDiarios: nunca junto com as boas-vindas; quem nunca viu o Beta não espera; espera tem teto", () => {
+  const nunca = { modo: "desligado", podeVer: false, podeVoltar: false, versao: "anterior", boasVindasVistas: true } as EstadoBeta;
+  const anteriorQueVe = { ...baseBV, versao: "anterior", boasVindasVistas: true } as EstadoBeta;
+  const livre = { confirmando: false, esperaEsgotada: false, boasVindasNaTela: false, boasVindasPendente: false };
+  // Nunca elegível: nem com o estado do servidor pendente.
+  expect(segurarPopupsDiarios({ ...livre, estado: nunca, confirmando: true })).toBe(false);
+  // Aparelho diz que vê o Beta: espera o servidor, até o teto.
+  expect(segurarPopupsDiarios({ ...livre, estado: anteriorQueVe, confirmando: true })).toBe(true);
+  expect(segurarPopupsDiarios({ ...livre, estado: anteriorQueVe, confirmando: true, esperaEsgotada: true })).toBe(false);
+  expect(segurarPopupsDiarios({ ...livre, estado: baseBV, confirmando: true, esperaEsgotada: true })).toBe(false);
+  // Estado confirmado, versão anterior: nada segura.
+  expect(segurarPopupsDiarios({ ...livre, estado: anteriorQueVe })).toBe(false);
+  // Beta: segura com as boas-vindas na tela ou para abrir; não pela marca sozinha.
+  expect(segurarPopupsDiarios({ ...livre, estado: baseBV, boasVindasNaTela: true })).toBe(true);
+  expect(segurarPopupsDiarios({ ...livre, estado: baseBV, boasVindasPendente: true })).toBe(true);
+  expect(segurarPopupsDiarios({ ...livre, estado: baseBV })).toBe(false);
+  expect(ESPERA_MAX_POPUPS_MS).toBeLessThanOrEqual(1500);
 });
