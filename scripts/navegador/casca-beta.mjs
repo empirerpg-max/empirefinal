@@ -166,6 +166,11 @@ if (quer('anterior')) {
     await p.locator('a', { hasText: new RegExp(rot, 'i') }).first().click(); await p.waitForTimeout(1500);
     await conferir(p, `☰ ${rot}`, url, m);
     await rec(p, `☰ ${rot}: menu fechou`, !(await p.locator('button[aria-label="Fechar menu"]').count()));
+    // Na versão anterior o /tutorial continua a página de hoje (o Como usar novo é só do Beta).
+    if (url === '/tutorial') {
+      const t = await p.evaluate(() => document.body.innerText);
+      await rec(p, '☰ Guia de Sobrevivência: página de hoje (Aprenda a dominar)', /Aprenda a dominar/.test(t) && !/Toque num tema para abrir/.test(t), t.slice(0, 120));
+    }
     await fechar(p);
   }
   {
@@ -432,7 +437,7 @@ if (quer('imperio')) {
     ['Indicar', '/premiacoes/indicar', /Indique seus materiais/], ['Votação', '/premiacoes/votacao', /VOTAÇÃO/], ['Prêmios já ganhos', '/premiacoes', /Preencha as categorias/], ['Inscrição em festival', '/festivais/inscricao', /INSCRIÇÃO — FESTIVAIS/],
     ['Gestão de usuários', '/gestao-usuarios', /DESLOGAR, BLOQUEAR/], ['Uso do app', '/uso-do-app', /USO DO APP/], ['Beta test', '/beta-admin', /Beta test \(admin\)/], ['Banners', `${G}?acao=banners`, /Banners do Catálogo/i],
     ['Programação da Empire TV', `${G}?acao=empiretv`, /Gestão Empire TV/i], ['Painel do catálogo', `${G}?acao=empiretv`, /Gestão Empire TV/i],
-    ['Canais oficiais', '/acesso-rapido', /CANAIS OFICIAIS/], ['Como usar', '/tutorial', /Aprenda a dominar/], ['Todos os Artistas do Empire', '/artistas?filter=all', /EMPIRE ARTISTS/],
+    ['Canais oficiais', '/acesso-rapido', /CANAIS OFICIAIS/], ['Como usar', '/tutorial', /Toque num tema para abrir/], ['Todos os Artistas do Empire', '/artistas?filter=all', /EMPIRE ARTISTS/],
   ];
   for (const w of [390, 1300]) {
     for (const [rot, url, marca] of LINHAS) {
