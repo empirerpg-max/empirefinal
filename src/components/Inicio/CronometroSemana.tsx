@@ -47,9 +47,10 @@ export function CronometroSemana({ className }: { className?: string }) {
         <path d="M12 9v4l2 2M9 2h6" />
       </svg>
       <span className="flex-1 min-w-0 truncate font-semibold text-texto-secundario">{rotuloSemana(agora)}</span>
-      <span className="whitespace-nowrap">
+      {/* Protótipo `.semana.urgente b`: "fecha em …" inteiro em vermelho. */}
+      <span className="whitespace-nowrap" style={falta.urgente ? { color: "#f87171" } : undefined}>
         fecha em{" "}
-        <b className="font-bold tabular-nums" style={falta.urgente ? { color: "#f87171" } : undefined}>
+        <b className="font-bold tabular-nums">
           {falta.texto}
         </b>
       </span>
