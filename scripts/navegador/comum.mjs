@@ -102,8 +102,8 @@ export const DADOS_INICIO = {
   '/api/forum/atividade-recente': { success: true, data: [{ jogador: 'Bia Kalli', titulo: 'Ruído Branco', tipo: 'musica' }, { jogador: 'Oruã', titulo: 'Prisma', tipo: 'album' }] },
   '/api/social/posts': (req) => (req.method() === 'GET' ? [{ ...POST, id: 'p1', autor: 'Kai Moreau', handle: 'kaimoreau', texto: 'Setlist da turnê', data: '2026-11-30T12:00:00Z' }] : { success: true }),
   '/api/social/news': [{ id: 'nw1', autor: 'Empire News', titulo: 'Íris Sol bate recorde de streams', imagem: '', data: '2026-11-30T10:00:00Z' }],
-  '/api/acervo/revistas': [{ id: 'r1', titulo: 'Rolling Empire · Nov', artista: 'Íris Sol', capa: '', data: '2026-11-29' }],
-  '/api/acervo/entrevistas': [{ id: 'e1', titulo: 'Entrevista: Íris Sol', artista: 'Íris Sol', capa: '', data: '2026-11-28' }],
+  '/api/acervo/revistas': [{ id: 'r1', titulo: 'Rolling Empire · Nov', artista: 'Íris Sol', capa: '', data: '2026-11-29', paginas: [] }],
+  '/api/acervo/entrevistas': [{ id: 'e1', titulo: 'Entrevista: Íris Sol', artista: 'Íris Sol', capa: '', data: '2026-11-28', perguntas: [] }],
 };
 
 /**
@@ -118,6 +118,15 @@ export const MUSICAS_PLAYER = [
     syncedLyrics: Array.from({ length: 30 }, (_, i) => `[00:${String(i * 2).padStart(2, '0')}.00]Linha ${i + 1} da letra`).join('\n') },
   { id: 'def', title: 'Neon Catedral', artist: 'Lumi Ray', audioUrl: '/teste-audio.wav?2', type: 'musicas' },
 ];
+/** Álbum antigo simulado (/album/a1): duas faixas com drive_url (a barra fixa do álbum aparece ao tocar). */
+export const ALBUM = {
+  id: 'a1', artista: 'Artista Teste', titulo: 'Álbum de Teste', genero: 'Pop', data: '2025-05-10', capa_url: '', encarte: [],
+  faixas: [
+    { numero: 1, titulo: 'Primeira', artistas: 'Artista Teste', duracao: '3:00', drive_url: 'https://drive.google.com/file/d/teste1/view' },
+    { numero: 2, titulo: 'Segunda', artistas: 'Artista Teste', duracao: '2:40', drive_url: 'https://drive.google.com/file/d/teste2/view' },
+  ],
+};
+export const DADOS_ALBUM = { '/api/albuns-antigos/a1': ALBUM };
 export const DADOS_PLAYER = {
   '/api/empire-play/musicas': { success: true, data: MUSICAS_PLAYER },
   '/api/empire-play/report-wrong-content': { success: true },

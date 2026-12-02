@@ -86,6 +86,14 @@ export const CENAS = {
     rotulo: 'Início › fileira (4 pílulas)', prototipo: ver('inicio'),
     app: { caminho: '/', beta: BETA, dados: DADOS_INICIO, passos: (page) => page.waitForSelector('[data-scroll-item="premiacoes"]') },
   },
+  // Botão flutuante ＋ do Social (Task 10): no app com uma faixa tocando, o ＋ fica acima do mini/barra do player.
+  'social-fab': {
+    rotulo: 'Social › botão ＋ acima do player', prototipo: ver('social'),
+    app: {
+      caminho: '/empire-play/musicas', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER },
+      passos: async (page) => { await page.getByText('Vidro Quebrado', { exact: true }).first().click({ timeout: 15000 }); await page.waitForTimeout(1200); await irNoApp(page, '/social', 2500); },
+    },
+  },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
     app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },

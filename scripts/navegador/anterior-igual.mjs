@@ -8,6 +8,7 @@
 //   DEPOIS = este repositório (bun run build + wrangler dev),        padrão http://localhost:8799
 //   node scripts/navegador/anterior-igual.mjs
 //   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social,/ponto  LARGURAS=390,1300
+//   (/album/a1 é um álbum simulado: a 1ª faixa toca antes da foto, com a barra fixa do álbum)
 //   opcional: PLAYER=mini|aberto — antes, toca uma faixa (playlist pl1) e vai à rota sem
 //   recarregar, com o mini player de hoje na tela (ou o expandido aberto); o áudio é pausado
 //   no início (0:00) antes da foto, para as duas fotos serem iguais.
@@ -20,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { carregarPlaywright, abrirPagina, normalizarHtml, DADOS_INICIO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, normalizarHtml, DADOS_INICIO, DADOS_ALBUM } from './comum.mjs';
 
 const ANTES = process.env.ANTES || 'http://localhost:8798';
 const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
@@ -39,6 +40,7 @@ const PERFIS = [
 // ticker, que a Task 4 da 1c passou a compartilhar com o Para você.
 const DADOS = {
   ...DADOS_INICIO,
+  ...DADOS_ALBUM,
   '/api/user/me': { success: true, data: { artistName: 'Artista Teste', telegramId: 'jogador-teste', playerName: 'João', associatedArtists: ['Artista Teste'] } },
   '/api/artistas/perfil': { success: true, data: { nome: 'Artista Teste', pais: '', generoPrincipal: '' } },
   '/api/presave/minhas-campanhas': { success: true, data: [{
@@ -73,6 +75,11 @@ async function capturar(base, rota, largura, perfil) {
   }
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(2500);
+  // /album/a1 (simulado): toca a 1ª faixa para a barra fixa do álbum aparecer na foto.
+  if (/^\/album\//.test(rota)) {
+    await page.locator('li', { hasText: 'Primeira' }).locator('button').first().click({ timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+  }
   if (PLAYER) {
     if (PLAYER === 'aberto') {
       await page.locator('h4', { hasText: 'Faixa de Teste' }).first().click();

@@ -5,6 +5,8 @@
 // Parte `player` (Task 8): mini player, barra do computador, "Tocando agora", ⋯ da faixa e equalizador.
 // Parte `pendencias` (Task 9): ?acao= sai da URL, deslizar entre as abas do Início, tocar na aba ativa
 // sobe Charts/TV e "Post no Social" estando em News.
+// Parte `fixos` (Task 10): botões flutuantes do Social e da Imprensa e a barra do álbum acima da barra de
+// abas e do player; Meu Império e Como usar entram da direita; a folha Criar inclina ao arrastar de lado.
 //
 // Uso:
 //   1. bun run build
@@ -17,7 +19,7 @@
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { carregarPlaywright, abrirPagina, DADOS_INICIO, DADOS_PLAYER, BASE_PADRAO, tocarFaixa, irNoApp } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, DADOS_INICIO, DADOS_PLAYER, DADOS_ALBUM, BASE_PADRAO, tocarFaixa, irNoApp } from './comum.mjs';
 
 const { chromium } = await carregarPlaywright();
 const BASE = BASE_PADRAO;
@@ -1472,6 +1474,193 @@ if (quer('pendencias')) {
     const feed = await p.locator('button[aria-pressed="true"]', { hasText: /^Feed$/ }).count();
     await rec(p, `${w}px "Post no Social" estando em News abre o composer no Feed`, emNews === 1 && feed === 1 && /Lançar Hype/i.test(await txt(p)), { emNews, feed, url: await loc(p) });
     await rec(p, `${w}px Post no Social: sem erro no console`, errosApp(p, m).length === 0, errosApp(p, m));
+    await fechar(p);
+  }
+}
+
+// =================================================================== fixos (Task 10)
+if (quer('fixos')) {
+  secao = 'Fixos e movimento';
+  const caixaDe = (p, sel) => p.evaluate((sel) => { const e = typeof sel === 'string' ? document.querySelector(sel) : null; if (!e) return null; const r = e.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom), right: Math.round(r.right) }; }, sel);
+  /** Caixas da barra de abas, do mini player/barra do computador e da barra/trilho lateral (o que existir). */
+  const casca = (p) => p.evaluate(() => {
+    const cx = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? { left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom), right: Math.round(r.right) } : null; };
+    return { nav: cx(document.querySelector('nav[aria-label="Abas"].fixed')), player: cx(document.querySelector('[data-player-beta]')), lateral: cx(document.querySelector('aside')) };
+  });
+  /** `a` não encosta em cima de `b` (a acima de b, ou sem sobreposição horizontal). */
+  const acimaDe = (a, b) => !b || !a || a.bottom <= b.top || a.right <= b.left || a.left >= b.right;
+  /** Folga vertical entre `a` (em cima) e `b`; sem sobreposição horizontal não há conflito (Infinity). */
+  const folga = (a, b) => (!b || a.right <= b.left || a.left >= b.right ? Infinity : b.top - a.bottom);
+  /** Botão flutuante (＋) da tela: o fixo com size-14 dentro do #app-scroll. */
+  const fab = (p) => p.evaluate(() => {
+    const e = [...document.querySelectorAll('#app-scroll button.fixed.size-14')].find((x) => x.getBoundingClientRect().width > 0);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom), right: Math.round(r.right), base: Math.round(innerHeight - r.bottom) };
+  });
+  const barraAlbum = (p) => p.evaluate(() => {
+    const e = document.querySelector('iframe[title="player"]')?.closest('.fixed');
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom), right: Math.round(r.right), base: Math.round(innerHeight - r.bottom) };
+  });
+  const tocarAlbum = async (p) => { await p.locator('li', { hasText: 'Primeira' }).locator('button').first().click(); await p.waitForTimeout(700); };
+
+  for (const w of [390, 768, 1300]) {
+    for (const comPlayer of [false, true]) {
+      const { page: p } = await abrirPagina(b, { largura: w, perfil: 'admin', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER, ...DADOS_ALBUM } });
+      const m = p.erros.length;
+      const rot = `${w}px ${comPlayer ? 'com o player' : 'sem player'}`;
+      if (comPlayer) await tocarFaixa(p, BASE);
+      for (const [rota, nome] of [['/social', 'Social'], ['/acervo', 'Imprensa']]) {
+        if (comPlayer) await irNoApp(p, rota, 2500); else { await p.goto(BASE + rota); await p.waitForTimeout(2500); }
+        const f = await fab(p);
+        const c = await casca(p);
+        await rec(p, `${rot}: ＋ do ${nome} acima da barra de abas e do player, ≥ 16 px de folga`, f && folga(f, c.nav) >= 16 && folga(f, c.player) >= 16 && f.base >= 16, { f, c });
+      }
+      if (comPlayer) await irNoApp(p, '/album/a1', 2500); else { await p.goto(BASE + '/album/a1'); await p.waitForTimeout(2500); }
+      await tocarAlbum(p);
+      const a = await barraAlbum(p);
+      const c = await casca(p);
+      const esq = w < 700 ? 0 : w < 1000 ? 92 : 240;
+      await rec(p, `${rot}: barra do álbum acima da barra de abas, fora do trilho/barra lateral (left ${esq})`, a && acimaDe(a, c.nav) && a.left === esq && a.right === w, { a, c });
+      if (comPlayer) await rec(p, `${rot}: barra do álbum não fica por baixo do player`, a && acimaDe(a, c.player), { a, c });
+      await rec(p, `${rot}: sem erro no console`, errosApp(p, m).length === 0, errosApp(p, m));
+      await fechar(p);
+    }
+  }
+
+  /** Grava, a cada quadro, o deslocamento lateral da raiz da tela empilhada (null = ainda não existe). */
+  const gravarDeslize = (p) => p.evaluate(() => {
+    // A raiz da tela de agora (se houver) não conta: só a que vai montar.
+    document.querySelectorAll('[data-entrada-empilhada]').forEach((e) => e.setAttribute('data-teste-velha', ''));
+    window.__deslize = [];
+    const t0 = performance.now();
+    const passo = () => {
+      const e = document.querySelector('[data-entrada-empilhada]:not([data-teste-velha])');
+      const tf = e ? getComputedStyle(e).transform : null;
+      const tx = !e ? null : tf === 'none' ? 0 : new DOMMatrixReadOnly(tf).m41;
+      window.__deslize.push({ t: Math.round(performance.now() - t0), tx, op: e ? Number(getComputedStyle(e).opacity) : null });
+      if (performance.now() - t0 < 1500) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  });
+  /** Resumo: maior deslocamento, duração do deslize (do 1º quadro com a raiz até o 1º com tx 0) e se terminou em `none`.
+   *  O 1º quadro pode já vir adiantado (a montagem da tela segura alguns quadros): por isso 75 % e 0,18 s no mínimo. */
+  const lerDeslize = async (p) => {
+    await p.waitForTimeout(1600);
+    return p.evaluate(() => {
+      const q = window.__deslize.filter((x) => x.tx !== null);
+      if (!q.length) return null;
+      const fim = q.find((x) => Math.abs(x.tx) < 0.5);
+      const e = document.querySelector('[data-entrada-empilhada]:not([data-teste-velha])');
+      return { max: Math.round(Math.max(...q.map((x) => x.tx))), primeiro: Math.round(q[0].tx), dur: fim ? (fim.t - q[0].t) / 1000 : null, opMin: Math.min(...q.map((x) => x.op)), final: getComputedStyle(e).transform, largura: Math.round(e.getBoundingClientRect().width) };
+    });
+  };
+  for (const w of [390, 768, 1300]) {
+    const p = await novaPagina({ largura: w });
+    await p.goto(BASE + '/'); await p.waitForTimeout(2000);
+    const m = p.erros.length;
+    // Meu Império pelo ícone do perfil (navegação normal, sem recarregar).
+    await gravarDeslize(p);
+    await p.locator('header a[href="/perfil"]').first().click();
+    let d = await lerDeslize(p);
+    await rec(p, `${w}px Meu Império entra da direita (x 100% → 0 em 0,25–0,3 s) e termina sem transform`, d && d.max >= d.largura * 0.75 && d.dur >= 0.18 && d.dur <= 0.34 && d.final === 'none', d);
+    // Como usar pela linha do Meu Império.
+    const linha = p.locator('#app-scroll a[href="/tutorial"]').first();
+    await linha.scrollIntoViewIfNeeded();
+    await gravarDeslize(p);
+    await linha.click();
+    d = await lerDeslize(p);
+    await rec(p, `${w}px Como usar entra da direita (0,25–0,3 s) e termina sem transform`, d && d.max >= d.largura * 0.75 && d.dur >= 0.18 && d.dur <= 0.34 && d.final === 'none', d);
+    // Voltar ao Meu Império: a tela já existia, aparece sem deslizar.
+    await gravarDeslize(p);
+    await p.goBack();
+    d = await lerDeslize(p);
+    await rec(p, `${w}px voltar ao Meu Império: sem deslize`, d && d.max === 0 && (await loc(p)) === '/perfil', d);
+    await rec(p, `${w}px telas empilhadas: sem rolagem lateral e sem erro no console`, (await semRolagemH(p)) && errosApp(p, m).length === 0, errosApp(p, m));
+    await fechar(p);
+  }
+  {
+    // Como usar: a rolagem e os temas guardados sobrevivem ao deslize (ir a um "Abrir …", voltar, recarregar).
+    const p = await novaPagina({ largura: 390 });
+    await p.goto(BASE + '/perfil'); await p.waitForTimeout(2000);
+    const linha = p.locator('#app-scroll a[href="/tutorial"]').first();
+    await linha.scrollIntoViewIfNeeded(); await linha.click(); await p.waitForTimeout(1500);
+    const tema = p.locator('[data-tutorial-beta] details').nth(8);
+    await tema.locator('summary').click(); await p.waitForTimeout(600);
+    const botao = tema.locator('button', { hasText: 'Abrir' });
+    await botao.scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
+    const rolagem = () => p.evaluate(() => document.getElementById('app-scroll').scrollTop);
+    const antes = await rolagem();
+    await botao.click(); await p.waitForTimeout(1300);
+    await p.goBack(); await p.waitForTimeout(1500);
+    const depois = await rolagem();
+    await rec(p, 'Como usar: ir a um "Abrir …" e voltar mantém a rolagem', antes > 100 && Math.abs(depois - antes) <= 4, { antes, depois });
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+    const recarregado = await rolagem();
+    const d = await p.evaluate(() => getComputedStyle(document.querySelector('[data-entrada-empilhada]')).transform);
+    await rec(p, 'Como usar: recarregar (entra deslizando) devolve a mesma rolagem', Math.abs(recarregado - antes) <= 4 && d === 'none', { antes, recarregado, d });
+    await fechar(p);
+  }
+  {
+    // Reduzir movimento: só opacidade (≤ 0,15 s), sem deslize.
+    const p = await novaPagina({ largura: 390, reduzir: true });
+    await p.goto(BASE + '/'); await p.waitForTimeout(2000);
+    await gravarDeslize(p);
+    await p.locator('header a[href="/perfil"]').first().click();
+    const d = await lerDeslize(p);
+    const dur = await p.evaluate(() => { const q = window.__deslize.filter((x) => x.op !== null); const fim = q.find((x) => x.op >= 0.999); return fim ? (fim.t - q[0].t) / 1000 : null; });
+    await rec(p, 'reduzir movimento: Meu Império sem deslize, só opacidade em ≤ 0,15 s', d && d.max === 0 && d.opMin < 0.5 && dur !== null && dur <= 0.2, { ...d, dur });
+    await fechar(p);
+  }
+
+  /** Arrasta a alça da folha Criar de lado, rápido, com o mouse; devolve o maior ângulo visto durante e o ângulo depois de soltar. */
+  async function arrastarFolha(p, dx) {
+    const alca = await p.locator('[role=dialog][aria-label="Criar"] [data-folha-alca]').boundingBox();
+    const x = alca.x + alca.width / 2; const y = alca.y + alca.height / 2;
+    const angulo = () => p.evaluate(() => { const tf = getComputedStyle(document.querySelector('[role=dialog][aria-label="Criar"]')).transform; if (tf === 'none') return 0; const mm = new DOMMatrixReadOnly(tf); return Math.round(Math.atan2(mm.m12, mm.m11) * 180 / Math.PI * 10) / 10; });
+    await p.mouse.move(x, y); await p.mouse.down();
+    let max = 0;
+    for (let i = 1; i <= 12; i++) { await p.mouse.move(x + (dx * i) / 12, y + 2, { steps: 1 }); await p.waitForTimeout(16); const a = await angulo(); if (Math.abs(a) > Math.abs(max)) max = a; }
+    await p.mouse.up();
+    await p.waitForTimeout(700);
+    return { max, depois: await angulo(), aberta: await p.locator('[role=dialog][aria-label="Criar"]').count() };
+  }
+  for (const w of [390, 1300]) {
+    const p = await novaPagina({ largura: w });
+    await p.goto(BASE + '/'); await p.waitForTimeout(2000);
+    const m = p.erros.length;
+    if (w < 1000) await p.click('header button[aria-label="Criar"]'); else await p.locator('aside button', { hasText: 'Criar' }).first().click();
+    await p.waitForSelector('[role=dialog][aria-label="Criar"]'); await p.waitForTimeout(500);
+    const dir = await arrastarFolha(p, 160);
+    await rec(p, `${w}px folha Criar arrastada de lado para a direita inclina (> 2°, ≤ 8°) e volta a 0° ao soltar, sem fechar`, dir.max > 2 && dir.max <= 8 && dir.depois === 0 && dir.aberta === 1, dir);
+    const esq = await arrastarFolha(p, -160);
+    await rec(p, `${w}px para a esquerda inclina para o outro lado`, esq.max < -2 && esq.max >= -8 && esq.depois === 0, esq);
+    await rec(p, `${w}px inclinar sem erro no console`, errosApp(p, m).length === 0, errosApp(p, m));
+    await fechar(p);
+  }
+  {
+    const p = await novaPagina({ largura: 390, reduzir: true });
+    await p.goto(BASE + '/'); await p.waitForTimeout(2000);
+    await p.click('header button[aria-label="Criar"]');
+    await p.waitForSelector('[role=dialog][aria-label="Criar"]'); await p.waitForTimeout(500);
+    const r = await arrastarFolha(p, 160);
+    await rec(p, 'reduzir movimento: a folha não inclina', r.max === 0 && r.depois === 0, r);
+    await fechar(p);
+  }
+  {
+    // Versão anterior: os ＋ e a barra do álbum como hoje (bottom-24 / bottom-20 inset-x-0, sem style).
+    const p = await novaPagina({ largura: 390, beta: { modo: 'todos', versao: 'anterior', boasVindasVistas: true }, dados: DADOS_ALBUM });
+    const r = {};
+    for (const rota of ['/social', '/acervo']) {
+      await p.goto(BASE + rota); await p.waitForTimeout(2500);
+      r[rota] = await p.evaluate(() => { const e = document.querySelector('#app-scroll button.fixed.size-14'); return e && { classe: e.classList.contains('bottom-24'), style: e.getAttribute('style') }; });
+    }
+    await p.goto(BASE + '/album/a1'); await p.waitForTimeout(2500); await tocarAlbum(p);
+    r.album = await p.evaluate(() => { const e = document.querySelector('iframe[title="player"]')?.closest('.fixed'); return e && { classe: e.className.includes('bottom-20 inset-x-0'), style: e.getAttribute('style') }; });
+    r.perfil = await (async () => { await p.goto(BASE + '/perfil'); await p.waitForTimeout(2000); return p.locator('[data-entrada-empilhada]').count(); })();
+    await rec(p, 'versão anterior: ＋ e barra do álbum sem style novo; /perfil sem a raiz que desliza', Object.values(r).slice(0, 3).every((x) => x && x.classe && x.style === null) && r.perfil === 0, r);
     await fechar(p);
   }
 }
