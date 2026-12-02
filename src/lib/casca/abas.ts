@@ -122,13 +122,17 @@ export const ALTURA_FILEIRA_PX = 66;
 const ALTURA_FAIXA_PX = 32;
 
 /**
- * Altura (px) do mini player de música (`MusicPlayer`, barra flutuante: capa
- * de 48 px + 12 px de respiro em cima e embaixo + borda). Com uma faixa
- * carregada, o Beta reserva essa altura (+ 8 px de folga) embaixo do conteúdo
- * e das telas fixas, para nada ficar escondido atrás do player.
+ * Mini player de música do Beta (protótipo `.mini`): 54 px de altura, 6 px
+ * acima da barra de 5 abas no celular (12 px da borda no tablet). No
+ * computador vira barra de ponta a ponta de 84 px colada embaixo. Com uma
+ * faixa carregada, o Beta reserva essa altura embaixo do conteúdo e das telas
+ * fixas, para nada ficar escondido atrás do player.
  */
-export const ALTURA_MINI_PLAYER_PX = 74;
-const FOLGA_MINI_PLAYER_PX = 8;
+export const ALTURA_MINI_PLAYER_PX = 54;
+const FOLGA_MINI_PLAYER_PX = 6;
+export const ALTURA_BARRA_PLAYER_PX = 84;
+/** Folga entre o topo do player e o que flutua acima dele (mini da TV, botões flutuantes). */
+const FOLGA_ACIMA_PLAYER_PX = 12;
 
 /**
  * Variáveis CSS que a casca ativa põe no seu contêiner raiz:
@@ -137,9 +141,12 @@ const FOLGA_MINI_PLAYER_PX = 8;
  * (largura do trilho lateral), mais --casca-tela-topo/--casca-tela-baixo (onde
  * telas fixas de tela cheia, como Charts e TV, começam e terminam; na versão
  * anterior não contam a faixa, como hoje). Na versão anterior são exatamente os valores de hoje.
+ * Só no Beta: --casca-acima-player (onde o que flutua por cima, como o mini da
+ * TV, se apoia: 12 px acima do player, ou --casca-baixo sem faixa).
  * `comPlayer` (só Beta): há uma faixa no mini player; o rodapé e o fim das
- * telas fixas sobem a altura dele. `empilhada` (só Beta): tela empilhada
- * (`paginaEmpilhada`), sem a barra de baixo no celular.
+ * telas fixas sobem a altura dele (no computador, a da barra de 84 px).
+ * `empilhada` (só Beta): tela empilhada (`paginaEmpilhada`), sem a barra de
+ * baixo no celular.
  */
 export function varsDaCasca(
   beta: boolean,
@@ -167,19 +174,32 @@ export function varsDaCasca(
   const celular = tamanho === "celular";
   // Celular com a barra de 5 abas embaixo (a tela empilhada tira a barra).
   const comBarra = celular && !empilhada;
-  const player = ALTURA_MINI_PLAYER_PX + FOLGA_MINI_PLAYER_PX;
   // Sem a barra (tablet/computador ou tela empilhada): o mini player flutua 12 px acima da borda de baixo.
   const baixo = comBarra ? "calc(3.5rem + env(safe-area-inset-bottom))" : "calc(0.75rem + env(safe-area-inset-bottom))";
-  return {
+  const vars = {
     "--casca-topo": topo,
-    "--casca-rodape": comPlayer ? `calc(var(--casca-baixo) + ${player}px + 1rem)` : "calc(var(--casca-baixo) + 1rem)",
+    "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
     "--casca-baixo": baixo,
     "--casca-esquerda": celular ? "0px" : tamanho === "tablet" ? "92px" : "240px",
     "--casca-tela-topo": topo,
-    "--casca-tela-baixo": comPlayer
-      ? `calc(var(--casca-baixo) + ${player}px)`
-      : comBarra
-        ? "var(--casca-baixo)"
-        : "0px",
+    "--casca-tela-baixo": comBarra ? "var(--casca-baixo)" : "0px",
+    "--casca-acima-player": "var(--casca-baixo)",
+  };
+  if (!comPlayer) return vars;
+  if (tamanho === "computador") {
+    const barra = ALTURA_BARRA_PLAYER_PX;
+    return {
+      ...vars,
+      "--casca-rodape": `calc(${barra}px + 1rem)`,
+      "--casca-tela-baixo": `${barra}px`,
+      "--casca-acima-player": `calc(${barra}px + ${FOLGA_ACIMA_PLAYER_PX}px)`,
+    };
+  }
+  const mini = ALTURA_MINI_PLAYER_PX + FOLGA_MINI_PLAYER_PX;
+  return {
+    ...vars,
+    "--casca-rodape": `calc(var(--casca-baixo) + ${mini}px + 1rem)`,
+    "--casca-tela-baixo": `calc(var(--casca-baixo) + ${mini}px)`,
+    "--casca-acima-player": `calc(var(--casca-baixo) + ${mini}px + ${FOLGA_ACIMA_PLAYER_PX}px)`,
   };
 }

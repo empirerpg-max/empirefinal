@@ -81,6 +81,7 @@ describe("casca: varsDaCasca", () => {
       "--casca-esquerda": "0px",
       "--casca-tela-topo": "calc(3.5rem + env(safe-area-inset-top))",
       "--casca-tela-baixo": "var(--casca-baixo)",
+      "--casca-acima-player": "var(--casca-baixo)",
     });
     expect(varsDaCasca(true, "tablet", false, false)).toEqual({
       "--casca-topo": "calc(3.5rem + env(safe-area-inset-top))",
@@ -89,15 +90,25 @@ describe("casca: varsDaCasca", () => {
       "--casca-esquerda": "92px",
       "--casca-tela-topo": "calc(3.5rem + env(safe-area-inset-top))",
       "--casca-tela-baixo": "0px",
+      "--casca-acima-player": "var(--casca-baixo)",
     });
     expect(varsDaCasca(true, "computador", false, false)["--casca-esquerda"]).toBe("240px");
     expect(varsDaCasca(true, "computador", false, false)["--casca-baixo"]).toBe("calc(0.75rem + env(safe-area-inset-bottom))");
   });
   test("Beta: faixa no mini player reserva a altura dele embaixo (anterior não muda)", () => {
-    for (const t of ["celular", "tablet", "computador"] as const) {
+    // Celular/tablet: mini flutuante de 54 px + 6 px de folga.
+    for (const t of ["celular", "tablet"] as const) {
       const v = varsDaCasca(true, t, false, false, true);
-      expect(v["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 82px + 1rem)");
-      expect(v["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 82px)");
+      expect(v["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 60px + 1rem)");
+      expect(v["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 60px)");
+      expect(v["--casca-acima-player"]).toBe("calc(var(--casca-baixo) + 60px + 12px)");
+    }
+    // Computador: barra de ponta a ponta de 84 px colada na borda de baixo.
+    const pc = varsDaCasca(true, "computador", false, false, true);
+    expect(pc["--casca-rodape"]).toBe("calc(84px + 1rem)");
+    expect(pc["--casca-tela-baixo"]).toBe("84px");
+    expect(pc["--casca-acima-player"]).toBe("calc(84px + 12px)");
+    for (const t of ["celular", "tablet", "computador"] as const) {
       expect(varsDaCasca(false, t, false, false, true)).toEqual(varsDaCasca(false, t, false, false));
     }
   });
