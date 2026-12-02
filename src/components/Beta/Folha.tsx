@@ -30,7 +30,8 @@ const useEfeitoIsomorfico = typeof window === "undefined" ? useEffect : useLayou
  * lateral, `--casca-folha-esquerda` no <html> — até 560 px; `larga` não muda
  * nada aqui, toda folha do Beta vai até 560 px), alça de 38×5, título 18 px,
  * ✕ de 40 px em `bg-folha-2`, "‹ rótulo" do `voltar` como botão à direita,
- * fundo escurecido sem desfoque; `antesDoTitulo` (ex.: selo BETA).
+ * fundo escurecido sem desfoque; `antesDoTitulo` (ex.: selo BETA);
+ * `classeTitulo` troca o tamanho do título (padrão 18 px; boas-vindas 19 px).
  */
 export function Folha({
   aberto,
@@ -44,6 +45,7 @@ export function Folha({
   movimento,
   origem,
   antesDoTitulo,
+  classeTitulo = "text-lg",
 }: {
   aberto: boolean;
   titulo: string;
@@ -55,6 +57,7 @@ export function Folha({
   movimento?: "beta";
   origem?: { x: number; y: number } | null;
   antesDoTitulo?: ReactNode;
+  classeTitulo?: string;
   children: (fechar: (depois?: () => void) => void) => ReactNode;
 }) {
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
@@ -210,7 +213,7 @@ export function Folha({
             {beta ? (
               <div {...eventosArrasto} className={`mb-3 flex items-center gap-2${arrastavel ? " touch-none" : ""}`}>
                 {antesDoTitulo}
-                <b className="min-w-0 flex-1 truncate text-lg font-bold leading-tight">
+                <b className={`min-w-0 flex-1 truncate ${classeTitulo} font-bold leading-tight`}>
                   <TextoTroca chave={titulo}>{titulo}</TextoTroca>
                 </b>
                 {voltar && (

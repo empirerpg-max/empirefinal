@@ -242,8 +242,8 @@ trocar de versão só mostra/esconde o selo BETA e a faixa; a versão
 | Cliente (estado guardado no aparelho, dados técnicos do reporte) | `src/lib/beta/cliente.ts` |
 | Últimos erros da página (para os dados técnicos) | `src/lib/beta/errosRecentes.ts` |
 | Estado no app (`BetaProvider`/`useBeta`/`useTelaAtual`) | `src/hooks/useBeta.tsx`, ligado em `src/routes/__root.tsx` |
-| Chamadas da API | `src/lib/api.ts` (`betaEstado`, `betaEscolher`, `betaReportar`, `betaListarReportes`, `betaMudarStatus`, `betaConfig`, `betaSalvarConfig`); o token de sessão vai direto no cabeçalho (`authHeaders()`), sem depender do fetch embrulhado do `AuthGate` (instalado depois da 1ª consulta) |
-| Telas do jogador | `src/components/Beta/` (`Folha` base, `FaixaVersaoAnterior`, `SeloBeta`, `FolhaBeta`, `FolhaVoltarVersao`, `FolhaReportar`) |
+| Chamadas da API | `src/lib/api.ts` (`betaEstado`, `betaEscolher`, `betaBoasVindas`, `betaReportar`, `betaListarReportes`, `betaMudarStatus`, `betaConfig`, `betaSalvarConfig`); o token de sessão vai direto no cabeçalho (`authHeaders()`), sem depender do fetch embrulhado do `AuthGate` (instalado depois da 1ª consulta) |
+| Telas do jogador | `src/components/Beta/` (`Folha` base, `FaixaVersaoAnterior`, `SeloBeta`, `FolhaBeta`, `FolhaVoltarVersao`, `FolhaReportar`, `BoasVindasBeta`) |
 | Tela do admin | `src/routes/beta-admin.tsx` (`/beta-admin`); atalho em `src/routes/perfil.tsx` |
 | Aviso no sino | `src/components/NotificationBell.tsx` (evento `reporte_beta`) |
 | Rotas | `backend/src/controllers/betaController.ts`, ramos em `backend/src/routes/api.ts` |
@@ -261,6 +261,7 @@ Método errado responde 405 com "Use GET/POST para ...".
 |---|---|---|---|---|
 | `GET /estado` | qualquer um; sem sessão recebe "sem Beta" | — | `modo`, `podeVer`, `podeVoltar`, `versao`, `boasVindasVistas` | 500 falha ao ler; 503 sem banco. Com `desligado` e não admin responde "sem Beta" sem tocar no D1 |
 | `POST /escolha` | jogador logado | `versao` (`beta`/`anterior`), opcional `motivo`, `texto`, `tela`, `rota` | `{ ok, versao }`; com motivo ou texto grava também um reporte (erro nesse reporte não derruba a troca já gravada) | 400 versão inválida; 401 sem sessão; 403 Beta não liberado para o jogador; 409 não pode voltar (modo obrigatório); 500; 503 |
+| `POST /boas-vindas` | jogador logado | — | `{ ok }`; grava `boas_vindas_em` no id da sessão (com o admin "vendo como", é a sessão do jogador visto; a conta do admin não é marcada). 1 escrita no D1, sem ler a config | 401 sem sessão; 405 método errado; 500; 503 |
 | `POST /reporte` | jogador logado | `texto` (obrigatório), `tela`, `rota`, `versao`, `printUrl`, `tecnico` | `{ ok, id }` | 400 sem texto; 401; 403 "O Beta test não está aberto para você." (quem não pode ver o Beta; admin sempre pode); 429 "muitos reportes hoje"; 500; 503 |
 | `GET /reportes` | admin | `status` (`novo`/`visto`/`resolvido`, opcional), `antesDe` (criado_em, para a próxima página) | `{ ok, reportes }` (20 por página) | 403 "Só o admin."; 500; 503 |
 | `POST /reporte/status` | admin | `id`, `status` | `{ ok }` | 400; 403; 404 reporte não encontrado; 500; 503 |
@@ -273,7 +274,7 @@ Método errado responde 405 com "Use GET/POST para ...".
 
 **D1** (criadas sob demanda por `garantirTabelasBeta` e também no `d1/schema.sql`):
 
-- `beta_jogador`: `jogador_id` (chave), `versao` (`beta`/`anterior`/vazio = nunca escolheu), `boas_vindas_em` (reservado para o aviso de boas-vindas, fase 1c; hoje ninguém grava), `atualizado_em`.
+- `beta_jogador`: `jogador_id` (chave), `versao` (`beta`/`anterior`/vazio = nunca escolheu), `boas_vindas_em` (quando o jogador fechou o popup de boas-vindas; `POST /boas-vindas`), `atualizado_em`.
 - `beta_reporte`: `id`, `jogador_id`, `usuario`, `versao`, `tela`, `rota`, `texto`, `motivo`, `print_url`, `tecnico`, `status` (`novo`/`visto`/`resolvido`), `criado_em`. Índices por (status, data) e (jogador, data).
 
 **KV** (`__FLAGS_KV__`), chave `beta-config`: JSON `{ "modo": "desligado|convidados|todos|obrigatorio", "convidados": ["usuario", ...] }`.
@@ -330,6 +331,15 @@ Roteiro no navegador (Playwright, rotas `/api/beta/*` interceptadas — `/estado
 `bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799`
 (em outro terminal) e `node scripts/navegador/beta-test-base.mjs`
 (opcional: `BASE=http://localhost:8799`, `FOTOS=pasta` para os prints). Confere, em 320 e 390 px: nada novo com o Beta desligado; faixa e selo sem texto cortado nem rolagem horizontal; troca sem recarregar; folhas (voltar fecha só a de cima, sem entrada órfã); envio do reporte; e a tela `/beta-admin` (admin e não admin).
+
+## Popup de boas-vindas (fase 1c)
+
+- `src/components/Beta/BoasVindasBeta.tsx`, montado na raiz (`__root.tsx`) só no Beta. Abre sozinho quando `mostrarBoasVindas(estado, carregado)` (`regras.ts`): estado já confirmado pelo servidor, versão beta e `boasVindasVistas: false`. Uma vez por jogador.
+- Conteúdo do protótipo (bloco `data-oque-mudou`): o que é o Beta, "onde ficou cada coisa" (só o que o Beta já tem; "Playlists ao vivo › Charts › Ao vivo" entra na fase 2) e as saídas `acoesBoasVindas(estado, revisao)`: "Ver o tutorial", "Começar no Beta" e, só com `podeVoltar` e fora da revisão, "Prefiro a versão anterior" (troca no mesmo toque para `FolhaVoltarVersao`).
+- Qualquer saída (botões, voltar, ✕, fundo, Esc) chama `useBeta().marcarBoasVindas()`: `boasVindasVistas: true` no cache e no aparelho na hora, depois `POST /api/beta/boas-vindas` (em `IGNORADOS`). Se o POST falhar, o popup não reabre nesta sessão; na próxima abertura o servidor decide.
+- Revisão: `window.dispatchEvent(new Event(EVENTO_ABRIR_BOAS_VINDAS))` (`"empire:abrir-boas-vindas"`) reabre sem marcar e sem "Prefiro…" (link "Ver de novo o que mudou" do Como usar).
+- Popups diários (VMA, votação, festival): não são desenhados enquanto o estado do Beta não chegou do servidor (`useBeta().confirmando`), nem, no Beta, enquanto as boas-vindas (ou a folha de voltar aberta por elas) estão na tela ou ainda não foram vistas. O estado deles continua e aparecem depois, iguais aos de hoje. Nunca dois juntos; voltar fecha só o de cima.
+- Roteiro: `SO=boasvindas node scripts/navegador/casca-1c.mjs`; capturas: cena `boas-vindas` do `lado-a-lado.mjs`.
 
 ## Pendências conhecidas (fase 1a)
 
@@ -517,7 +527,7 @@ que vai para o git) e um print por falha para `saida/falhas/`.
 ## Pendências conhecidas (fase 1b)
 
 Para a fase **1c**:
-- Aba/fileira **Premiações** (o item entra em `ITENS_INICIO`), "Abrir Premiações" em Meu Império, Para você novo, popup de boas-vindas, tutorial novo ("Como usar" ainda leva ao `/tutorial` antigo), aviso "mudou de lugar".
+- Aba/fileira **Premiações** (o item entra em `ITENS_INICIO`), "Abrir Premiações" em Meu Império, Para você novo, popup de boas-vindas (feito na 1c, ver "Popup de boas-vindas"), tutorial novo ("Como usar" ainda leva ao `/tutorial` antigo), aviso "mudou de lugar".
 - **Barra de player de ponta a ponta** no computador (6.10): em 1b o mini player só respeita a barra lateral.
 - Tocar na aba ativa em Charts/TV não sobe ao topo (a rolagem é de um elemento interno da tela).
 - Arrastar a folha não inclina com a velocidade (6.23, princípio 8).

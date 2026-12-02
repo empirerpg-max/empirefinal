@@ -4,8 +4,8 @@ import type { NomeIconeProto } from "@/lib/casca/criar";
 /**
  * Ícones do protótipo (`const I` em docs/superpowers/prototipos/
  * 2026-11-25-nova-navegacao.html), copiados traço a traço: SVG 24×24, traço 2,
- * pontas redondas. Usados onde o protótipo desenha o ícone dele (Criar e
- * Início › Para você).
+ * pontas redondas. Usados onde o protótipo desenha o ícone dele (Criar,
+ * Início › Para você e o popup de boas-vindas).
  */
 const CAMINHOS: Record<NomeIconeProto, string> = {
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
@@ -30,6 +30,7 @@ const CAMINHOS: Record<NomeIconeProto, string> = {
     '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2-1.2.5-2 2-2 3.8M14 14.7V17c0 .6.5 1 1 1.2 1.2.5 2 2 2 3.8"/><path d="M18 2H6v7a6 6 0 0 0 12 0z"/>',
   star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
+  forum: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>',
 };
 
 export function IconeProto({ nome, className, style }: { nome: NomeIconeProto; className?: string; style?: CSSProperties }) {

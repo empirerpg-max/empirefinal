@@ -343,3 +343,55 @@ test("escolha beta e reporte funcionam para o admin por tipoPerfil", async () =>
   const r2 = await C.betaReporteController(req("reporte", { texto: "bug", tela: "Home", rota: "/", versao: "beta" }));
   expect(r2.status).toBe(403);
 });
+
+test("boas-vindas: sem sessão → 401", async () => {
+  sessao = null;
+  const r = await C.betaBoasVindasController(req("boas-vindas", {}));
+  expect(r.status).toBe(401);
+  expect(await r.json()).toEqual({ ok: false, erro: "Entre na sua conta." });
+});
+
+test("boas-vindas: grava uma vez e o estado passa a dizer boasVindasVistas: true", async () => {
+  kv({ modo: "todos" });
+  expect((await (await C.betaEstadoController(req("estado"))).json()).boasVindasVistas).toBe(false);
+  let escritas = 0;
+  const real = (globalThis as any).__CATALOGO_DB__;
+  (globalThis as any).__CATALOGO_DB__ = {
+    prepare: (q: string) => {
+      if (/^\s*(INSERT|UPDATE|DELETE)/i.test(q)) escritas++;
+      return real.prepare(q);
+    },
+    batch: (st: any[]) => real.batch(st),
+  };
+  const r = await C.betaBoasVindasController(req("boas-vindas", {}));
+  expect(r.status).toBe(200);
+  expect(await r.json()).toEqual({ ok: true });
+  expect(escritas).toBe(1);
+  (globalThis as any).__CATALOGO_DB__ = real;
+  expect((await (await C.betaEstadoController(req("estado"))).json()).boasVindasVistas).toBe(true);
+});
+
+test("boas-vindas: marcar não muda a versão escolhida", async () => {
+  kv({ modo: "todos" });
+  await C.betaEscolhaController(req("escolha", { versao: "anterior" }));
+  await C.betaBoasVindasController(req("boas-vindas", {}));
+  const j = await (await C.betaEstadoController(req("estado"))).json();
+  expect(j.versao).toBe("anterior");
+  expect(j.boasVindasVistas).toBe(true);
+});
+
+test("boas-vindas: impersonando grava no id da sessão (o jogador visto), nunca no do admin", async () => {
+  kv({ modo: "todos" });
+  // "Vendo como": o app troca o token pelo do jogador; a sessão é a dele.
+  sessao = { id: "j2", usuario: "Bia" };
+  await C.betaBoasVindasController(req("boas-vindas", {}));
+  const linhas = sqlite.query("SELECT jogador_id FROM beta_jogador WHERE boas_vindas_em IS NOT NULL").all();
+  expect(linhas.map((l: any) => l.jogador_id)).toEqual(["j2"]);
+  sessao = { id: "999", usuario: "Chefe" };
+  expect((await (await C.betaEstadoController(req("estado"))).json()).boasVindasVistas).toBe(false);
+});
+
+test("boas-vindas: sem banco → 503", async () => {
+  (globalThis as any).__CATALOGO_DB__ = undefined;
+  expect((await C.betaBoasVindasController(req("boas-vindas", {}))).status).toBe(503);
+});

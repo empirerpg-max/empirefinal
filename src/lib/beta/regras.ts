@@ -92,3 +92,23 @@ export function mostrarFaixa(e: EstadoBeta): boolean {
 export function mostrarSelo(e: EstadoBeta): boolean {
   return e.versao === "beta";
 }
+
+/**
+ * Popup de boas-vindas abre sozinho: só no Beta, com o estado já confirmado
+ * pelo servidor (`carregado`; o guardado no aparelho pode estar velho) e
+ * enquanto o jogador não o viu.
+ */
+export function mostrarBoasVindas(e: EstadoBeta, carregado: boolean): boolean {
+  return carregado && e.versao === "beta" && !e.boasVindasVistas;
+}
+
+export type AcaoBoasVindas = "tutorial" | "comecar" | "anterior";
+
+/**
+ * Botões do popup de boas-vindas, na ordem da tela. "Prefiro a versão
+ * anterior" só para quem pode voltar (nunca no modo obrigatório) e nunca na
+ * revisão ("Ver de novo o que mudou", aberta pelo Como usar).
+ */
+export function acoesBoasVindas(e: EstadoBeta, revisao: boolean): AcaoBoasVindas[] {
+  return e.podeVoltar && !revisao ? ["tutorial", "comecar", "anterior"] : ["tutorial", "comecar"];
+}

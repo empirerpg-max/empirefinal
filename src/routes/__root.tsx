@@ -344,6 +344,7 @@ import appCss from "../styles.css?url";
 import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
 import { mostrarFaixa } from "@/lib/beta/regras";
+import { BoasVindasBeta } from "@/components/Beta/BoasVindasBeta";
 import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca } from "@/lib/casca/abas";
 import { useTamanhoCasca } from "@/hooks/useTamanhoCasca";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
@@ -709,8 +710,16 @@ function ReservaPlayer({ aoMudar }: { aoMudar: (tem: boolean) => void }) {
 }
 
 function RootInner() {
-  const { estado: estadoBeta } = useBeta();
+  const { estado: estadoBeta, confirmando: betaConfirmando } = useBeta();
   const beta = estadoBeta.versao === "beta";
+  // Os popups diários (VMA, votação, festival) esperam o de boas-vindas do
+  // Beta, para nunca aparecerem dois juntos: seguram enquanto o estado do Beta
+  // não chegou do servidor (o guardado no aparelho pode dizer "anterior" e o
+  // servidor "beta, ainda não viu"), enquanto as boas-vindas estão na tela ou
+  // ainda não foram vistas (abrem logo em seguida). O estado deles continua e
+  // eles aparecem depois, desenhados como hoje.
+  const [boasVindasNaTela, setBoasVindasNaTela] = useState(false);
+  const segurarPopups = betaConfirmando || (beta && (boasVindasNaTela || !estadoBeta.boasVindasVistas));
   // Faixa "Versão anterior" (32 px) abaixo do topo: o conteúdo desce junto
   // (varsDaCasca soma a faixa em --casca-topo).
   const comFaixa = mostrarFaixa(estadoBeta);
@@ -975,7 +984,7 @@ function RootInner() {
         {showLinkModal && <GlobalLinkModal onClose={() => setShowLinkModal(false)} />}
       </AnimatePresence>
 
-      {vmaPopup && (
+      {vmaPopup && !segurarPopups && (
         <VmaNominationPopup
           award={vmaPopup}
           onIndicarJa={() => {
@@ -992,7 +1001,7 @@ function RootInner() {
         />
       )}
 
-      {votacaoPopup && (
+      {votacaoPopup && !segurarPopups && (
         <VotacaoReminderPopup
           award={votacaoPopup}
           onVotarJa={() => {
@@ -1009,7 +1018,7 @@ function RootInner() {
         />
       )}
 
-      {festivalPopup && (
+      {festivalPopup && !segurarPopups && (
         <FestivalNominationPopup
           festival={festivalPopup}
           onInscreverJa={() => {
@@ -1026,6 +1035,8 @@ function RootInner() {
           }}
         />
       )}
+
+      {beta && <BoasVindasBeta aoMudarAberto={setBoasVindasNaTela} />}
 
       <RouteTransitionOverlay />
 

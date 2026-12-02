@@ -1,6 +1,15 @@
 import { test, expect } from "bun:test";
 // Regras puras da versão do Beta test. Uso: bun test scripts/beta-test-regras.test.ts
-import { estadoBeta, lerConfigBeta, CONFIG_BETA_PADRAO, MOTIVOS_VOLTA, ROTULO_MOTIVO } from "../src/lib/beta/regras";
+import {
+  estadoBeta,
+  lerConfigBeta,
+  CONFIG_BETA_PADRAO,
+  MOTIVOS_VOLTA,
+  ROTULO_MOTIVO,
+  mostrarBoasVindas,
+  acoesBoasVindas,
+  type EstadoBeta,
+} from "../src/lib/beta/regras";
 
 const linhas: [any, boolean, boolean, any, boolean, boolean, string][] = [
   ["desligado", false, false, null, false, false, "anterior"],
@@ -32,4 +41,17 @@ test("lerConfigBeta aceita só config válida", () => {
 
 test("motivos têm rótulo", () => {
   expect(MOTIVOS_VOLTA.map((m) => ROTULO_MOTIVO[m])).toEqual(["Não achei uma função", "Algo quebrou", "Ficou lento", "Prefiro o visual antigo", "Outro"]);
+});
+
+const baseBV = { modo: "todos", podeVer: true, podeVoltar: true, versao: "beta", boasVindasVistas: false } as EstadoBeta;
+test("mostrarBoasVindas: só no Beta, com o estado do servidor e sem ter visto", () => {
+  expect(mostrarBoasVindas(baseBV, true)).toBe(true);
+  expect(mostrarBoasVindas(baseBV, false)).toBe(false); // estado ainda do aparelho
+  expect(mostrarBoasVindas({ ...baseBV, boasVindasVistas: true }, true)).toBe(false);
+  expect(mostrarBoasVindas({ ...baseBV, versao: "anterior" }, true)).toBe(false);
+});
+test("acoesBoasVindas: \"anterior\" só com podeVoltar e fora da revisão", () => {
+  expect(acoesBoasVindas(baseBV, false)).toEqual(["tutorial", "comecar", "anterior"]);
+  expect(acoesBoasVindas({ ...baseBV, modo: "obrigatorio", podeVoltar: false }, false)).toEqual(["tutorial", "comecar"]);
+  expect(acoesBoasVindas(baseBV, true)).toEqual(["tutorial", "comecar"]);
 });

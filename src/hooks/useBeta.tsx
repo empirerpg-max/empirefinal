@@ -27,16 +27,22 @@ type Reporte = { texto: string; printUrl?: string; incluirTecnico: boolean };
 export type BetaContexto = {
   estado: EstadoBeta;
   carregado: boolean;
+  /** Há jogador e o estado do servidor ainda não chegou (o da tela é o guardado/seguro). */
+  confirmando: boolean;
   trocarVersao(v: Versao, extra?: { motivo?: MotivoVolta; texto?: string }): Promise<boolean>;
   reportar(r: Reporte): Promise<{ ok: true } | { ok: false; erro: string }>;
+  /** Popup de boas-vindas visto: vale na hora (cache e aparelho); o POST vai em seguida. */
+  marcarBoasVindas(): Promise<void>;
 };
 
 // Fora do provider: estado seguro e funções que não fazem nada.
 const FORA: BetaContexto = {
   estado: ESTADO_SEGURO,
   carregado: false,
+  confirmando: false,
   trocarVersao: async () => false,
   reportar: async () => ({ ok: false, erro: "Indisponível agora." }),
+  marcarBoasVindas: async () => {},
 };
 
 const Ctx = createContext<BetaContexto>(FORA);
@@ -99,8 +105,16 @@ export function BetaProvider({ children }: { children: ReactNode }) {
     definirVersaoUso(doServidor.versao);
   }, [doServidor, jogadorId]);
 
-  const estado = jogadorId ? estadoFinal(doServidor, jogadorId === idInicial ? guardado : null) : ESTADO_SEGURO;
+  // Boas-vindas marcadas nesta sessão (por jogador): uma releitura do estado
+  // com o POST ainda em voo, ou que falhou, não reabre o popup.
+  const [vistasNaSessao, setVistasNaSessao] = useState<string | null>(null);
+  const final = jogadorId ? estadoFinal(doServidor, jogadorId === idInicial ? guardado : null) : ESTADO_SEGURO;
+  const estado = useMemo(
+    () => (vistasNaSessao !== null && vistasNaSessao === jogadorId && !final.boasVindasVistas ? { ...final, boasVindasVistas: true } : final),
+    [final, vistasNaSessao, jogadorId],
+  );
   const carregado = lido && !consulta.isPending;
+  const confirmando = lido && consulta.isPending;
 
   const trocarVersao = useCallback<BetaContexto["trocarVersao"]>(
     async (v, extra) => {
@@ -144,9 +158,26 @@ export function BetaProvider({ children }: { children: ReactNode }) {
     [estado.versao, telaAtual],
   );
 
+  const marcarBoasVindas = useCallback<BetaContexto["marcarBoasVindas"]>(async () => {
+    if (!jogadorId) return;
+    setVistasNaSessao(jogadorId);
+    const chaveJ = chaveConsultaEstado(jogadorId);
+    const atual = qc.getQueryData<EstadoBeta>(chaveJ) ?? lerEstadoGuardado(jogadorId);
+    if (atual) {
+      const novo: EstadoBeta = { ...atual, boasVindasVistas: true };
+      qc.setQueryData(chaveJ, novo);
+      guardarEstado(novo, jogadorId);
+    }
+    try {
+      await api.betaBoasVindas();
+    } catch {
+      // Falhou: nesta sessão o popup não volta (vistasNaSessao); na próxima abertura o servidor decide.
+    }
+  }, [qc, jogadorId]);
+
   const valor = useMemo<BetaContexto>(
-    () => ({ estado, carregado, trocarVersao, reportar }),
-    [estado, carregado, trocarVersao, reportar],
+    () => ({ estado, carregado, confirmando, trocarVersao, reportar, marcarBoasVindas }),
+    [estado, carregado, confirmando, trocarVersao, reportar, marcarBoasVindas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
