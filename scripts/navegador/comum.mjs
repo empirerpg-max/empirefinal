@@ -128,14 +128,16 @@ export const ALBUM = {
 };
 export const DADOS_ALBUM = { '/api/albuns-antigos/a1': ALBUM };
 /**
- * Ponto (Task 10b): 2 artistas e 3 músicas; colunas F/G somadas dão saldo
- * 700 + 500 + 0 = 1.200 e utilizado 300 → 300 / 1.500 = 20 % distribuído.
+ * Ponto (Task 10b): 2 artistas e 3 músicas. Coluna F como na planilha real
+ * (texto de fórmula "U pontos utilizados de D pontos disponíveis.", milhar com
+ * ponto; vazio sem pontos) e G a % usada. Saldo = 0 + 60.000 = 60.000;
+ * distribuídos = 300.000 / 360.000 = 83 %.
  */
 export const DADOS_PONTO = {
   '/api/ponto': { artistas: ['Artista Teste', 'Nova Valente'], grupos: [
     { artista: 'Artista Teste', musicas: [
-      { linha: 4, artista: 'Artista Teste', musica: 'Faixa A', weeks: '1', pontosDisponiveis: '700', pontosUtilizados: '0', categorias: {}, dataLancamento: '' },
-      { linha: 5, artista: 'Artista Teste', musica: 'Faixa B', weeks: '2', pontosDisponiveis: '500,00%', pontosUtilizados: '300,00%', categorias: {}, dataLancamento: '' },
+      { linha: 4, artista: 'Artista Teste', musica: 'Faixa A', weeks: '1', pontosDisponiveis: '300.000 pontos utilizados de 00 pontos disponíveis.', pontosUtilizados: '100,00%', categorias: {}, dataLancamento: '' },
+      { linha: 5, artista: 'Artista Teste', musica: 'Faixa B', weeks: '2', pontosDisponiveis: '00 pontos utilizados de 60.000 pontos disponíveis.', pontosUtilizados: '0,00%', categorias: {}, dataLancamento: '' },
     ] },
     { artista: 'Nova Valente', musicas: [
       { linha: 6, artista: 'Nova Valente', musica: 'Vidro Quebrado', weeks: '3', pontosDisponiveis: '', pontosUtilizados: '', categorias: {}, dataLancamento: '' },

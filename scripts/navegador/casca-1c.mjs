@@ -1679,7 +1679,7 @@ if (quer('fixos')) {
 // =================================================================== ponto (Task 10b)
 if (quer('ponto')) {
   secao = 'Ponto';
-  const RESUMO = 'Saldo: 1.200 pontos · distribuídos 20%';
+  const RESUMO = 'Saldo: 60.000 pontos · distribuídos 83%'; // DADOS_PONTO: textos da coluna F como na planilha
   const LINHAS = [['Distribuir pontos', '/ponto/distribuir'], ['Aplicar playlists', '/ponto/playlists'], ['O que vale ponto', '/ponto/valores']];
   const RAIZ = '[data-entrada-empilhada]';
   const medirPonto = (p) => p.evaluate((RAIZ) => {
@@ -1731,18 +1731,67 @@ if (quer('ponto')) {
       await p.waitForTimeout(400);
       await rec(p, `${w}px "${rotulo}" → ${destino}; voltar volta ao Ponto`, ida === destino && (await loc(p)) === '/ponto', { ida, volta: await loc(p) });
     }
-    // O "‹" da subtela (link "Voltar" de hoje) leva ao Ponto.
-    await p.locator(`${RAIZ} a`, { hasText: 'Distribuir pontos' }).click(); await p.waitForTimeout(1200);
-    await p.locator('#app-scroll a[href="/ponto"]').first().click(); await p.waitForTimeout(1200);
-    await rec(p, `${w}px "‹ Voltar" da subtela Distribuir leva ao Ponto`, (await loc(p)) === '/ponto' && (await p.locator('[data-ponto-resumo]').count()) === 1, await loc(p));
-    await p.goBack(); await p.waitForTimeout(800); await p.goBack(); await p.waitForTimeout(1200);
-    await rec(p, `${w}px voltando pelo histórico chega de novo ao Ponto`, (await loc(p)) === '/ponto', await loc(p));
     await p.locator('header button').first().click(); await p.waitForTimeout(1200);
     await rec(p, `${w}px "‹ Início" volta ao Início`, (await loc(p)) === '/', await loc(p));
     await rec(p, `${w}px 0 erro de console`, errosApp(p, m0).length === 0, errosApp(p, m0));
     await fechar(p);
   }
 
+
+  // Rodada 1: o "Voltar" das subtelas volta UMA entrada (não empilha outro /ponto). Estrito: índice e tamanho do histórico.
+  const hist = (p) => p.evaluate(() => ({ url: decodeURIComponent(location.pathname + location.search), n: history.length, i: history.state?.__TSR_index ?? null }));
+  const SUBTELAS = [
+    ['Distribuir pontos', '/ponto/distribuir', '#app-scroll a[href="/ponto"]'],
+    ['Aplicar playlists', '/ponto/playlists', '#app-scroll a[href="/ponto"]'],
+    ['O que vale ponto', '/ponto/valores', '#app-scroll header button'],
+  ];
+  for (const w of [390, 1300]) {
+    for (const [rotulo, destino, voltarSel] of SUBTELAS) {
+      for (const como of ['‹', 'goBack']) {
+        const p = await novaPagina({ largura: w, dados: DADOS_PONTO });
+        await abrirInicio(p, 1500);
+        const m0 = p.erros.length;
+        const h0 = await hist(p);
+        await linhasPraFazer(p).filter({ hasText: 'Distribuir seus pontos da semana' }).click();
+        await p.waitForSelector('[data-ponto-resumo]', { timeout: 8000 }).catch(() => {});
+        await p.waitForTimeout(600);
+        const h1 = await hist(p);
+        await p.locator(`${RAIZ} a`, { hasText: rotulo }).click(); await p.waitForTimeout(1200);
+        const h2 = await hist(p);
+        await p.locator(voltarSel).first().click();
+        await p.waitForSelector('[data-ponto-resumo]', { timeout: 8000 }).catch(() => {});
+        await p.waitForTimeout(800);
+        const h3 = await hist(p);
+        const rot = await p.evaluate(() => document.querySelector('header button')?.textContent?.trim());
+        const ok3 = h2.url === destino && h3.url === '/ponto' && h3.i === h1.i && h3.n === h2.n;
+        await rec(p, `${w}px ${rotulo}: "Voltar" da subtela volta UMA entrada ao Ponto (mesmo índice, sem entrada nova) e o "‹" diz Início`, ok3 && rot === 'Início', { h0, h1, h2, h3, rot });
+        if (como === '‹') await p.locator('header button').first().click(); else await p.goBack();
+        await p.waitForTimeout(1200);
+        const h4 = await hist(p);
+        await rec(p, `${w}px ${rotulo}: depois, ${como === '‹' ? 'o "‹"' : 'o voltar do navegador'} chega ao Início (não à subtela)`, h4.url === '/' && h4.i === h0.i, h4);
+        await rec(p, `${w}px ${rotulo} (${como}): 0 erro de console`, errosApp(p, m0).length === 0, errosApp(p, m0));
+        await fechar(p);
+      }
+    }
+  }
+  {
+    // Subtela aberta direto pela URL: o "Voltar" navega ao Ponto como hoje.
+    const p = await novaPagina({ largura: 390, dados: DADOS_PONTO });
+    await p.goto(BASE + '/ponto/distribuir'); await p.waitForTimeout(2000);
+    const h0 = await hist(p);
+    await p.locator('#app-scroll a[href="/ponto"]').first().click(); await p.waitForTimeout(1200);
+    const h1 = await hist(p);
+    await rec(p, 'subtela aberta direto: "Voltar" navega ao Ponto (entrada nova, como hoje)', h1.url === '/ponto' && h1.n === h0.n + 1, { h0, h1 });
+    await fechar(p);
+  }
+  {
+    // Barra da semana urgente (relógio fixo: 12:00:00): "fecha em …" inteiro em vermelho, como o protótipo.
+    const p = await novaPagina({ largura: 390, dados: DADOS_PONTO });
+    await p.goto(BASE + '/ponto'); await p.waitForTimeout(2000);
+    const c = await p.evaluate(() => { const t = document.querySelector('[data-entrada-empilhada] [role=timer]'); const b = t?.querySelector('b'); return { span: b && getComputedStyle(b.parentElement).color, b: b && getComputedStyle(b).color, texto: b?.parentElement.textContent }; });
+    await rec(p, 'semana urgente: "fecha em" e a hora em vermelho (protótipo .semana.urgente b)', c.span === 'rgb(248, 113, 113)' && c.b === c.span, c);
+    await fechar(p);
+  }
   {
     // Entra deslizando da direita (mesmo EntradaEmpilhada do Meu Império) e pela barra lateral.
     const p = await novaPagina({ largura: 1300, dados: DADOS_PONTO });
