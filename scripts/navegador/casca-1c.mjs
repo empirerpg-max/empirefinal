@@ -3,6 +3,8 @@
 // /api/* simulado (comum.mjs), hosts de fora bloqueados, tabela no fim.
 //
 // Parte `player` (Task 8): mini player, barra do computador, "Tocando agora", ⋯ da faixa e equalizador.
+// Parte `pendencias` (Task 9): ?acao= sai da URL, deslizar entre as abas do Início, tocar na aba ativa
+// sobe Charts/TV e "Post no Social" estando em News.
 //
 // Uso:
 //   1. bun run build
@@ -45,8 +47,8 @@ async function rec(p, nome, ok, ev) {
 
 const BETA = { modo: 'todos', versao: 'beta', boasVindasVistas: true };
 /** Página no Beta com os dados do Início; `falhar`: caminhos de /api que respondem 500; `atrasar`: caminho → ms. */
-async function novaPagina({ largura = 390, dados = {}, falhar = [], atrasar = {}, reduzir = false } = {}) {
-  const { page } = await abrirPagina(b, { largura, perfil: 'admin', beta: BETA, dados: { ...DADOS_INICIO, ...dados }, reduzir });
+async function novaPagina({ largura = 390, altura, dados = {}, falhar = [], atrasar = {}, reduzir = false, toque = false, beta = BETA } = {}) {
+  const { page } = await abrirPagina(b, { largura, altura, perfil: 'admin', beta, dados: { ...DADOS_INICIO, ...dados }, reduzir, toque });
   // Rotas registradas depois têm prioridade sobre as do abrirPagina.
   // `page.falhar` pode mudar depois (para o "Tentar de novo" ler de novo com sucesso).
   page.falhar = new Set(falhar);
@@ -57,6 +59,8 @@ async function novaPagina({ largura = 390, dados = {}, falhar = [], atrasar = {}
   return page;
 }
 const fechar = (p) => p.context().close();
+/** O ?acao= sai da URL da Gestão depois de aplicado (Task 9). */
+const semAcao = (u) => u.replace(/([?&])acao=[^&]*&?/, '$1').replace(/[?&]$/, '');
 const loc = (p) => p.evaluate(() => decodeURIComponent(location.pathname + location.search));
 /** Erros reais: o aviso do navegador de uma resposta 500 simulada não conta. */
 const errosApp = (p, m = 0) => p.erros.slice(m).filter((e) => !/status of 500/.test(e));
@@ -126,7 +130,7 @@ if (quer('paravoce')) {
       await linhasPraFazer(p).nth(i).click();
       await p.waitForTimeout(900);
       const url = await loc(p);
-      await rec(p, `"${titulo}" → ${destino}`, url === destino, { url, erros: errosApp(p, m) });
+      await rec(p, `"${titulo}" → ${destino}`, url === semAcao(destino), { url, erros: errosApp(p, m) });
       await p.goBack();
       await p.waitForSelector('[data-secao="praFazer"]', { timeout: 8000 }).catch(() => {});
       await p.waitForTimeout(500);
@@ -826,7 +830,7 @@ if (quer('tutorial')) {
     if (destino) {
       // O Fórum completa a URL com a aba (?tab=musicas): basta o caminho.
       const chegou = await loc(p);
-      await rec(p, `tema ${i + 1}: "${rotulo}" leva a ${destino}`, destino === '/empire-play/forum' ? chegou.startsWith(destino) : chegou === destino, chegou);
+      await rec(p, `tema ${i + 1}: "${rotulo}" leva a ${destino}`, destino === '/empire-play/forum' ? chegou.startsWith(destino) : chegou === semAcao(destino), chegou);
       if (i === 5) {
         // O editor de Meus lançamentos é uma camada própria por cima da Gestão (manual, "Criar"; 2 voltar aceitos na revisão): o 1º voltar fecha só ele.
         await p.goBack(); await p.waitForTimeout(1000);
@@ -962,8 +966,9 @@ if (quer('tutorial')) {
     await p.locator('a', { hasText: 'Como usar (tutorial)' }).first().click();
     await p.waitForTimeout(1500);
     await rec(p, 'Meu Império › "Como usar (tutorial)" chega ao tutorial do Beta', (await loc(p)) === '/tutorial' && (await temas(p).count()) === 13, await loc(p));
-    const rotulo = await p.locator('header button[aria-label^="Voltar para"]').getAttribute('aria-label').catch(() => '');
-    await rec(p, 'cabeçalho "‹" aponta para a tela de antes', rotulo === 'Voltar para Voltar' || rotulo === 'Voltar para Início' || /Voltar/.test(rotulo ?? ''), rotulo);
+    // Sem saber a tela de antes o rótulo é só "Voltar" (nunca "Voltar para Voltar").
+    const rotulo = await p.locator('header button[aria-label^="Voltar"]').first().getAttribute('aria-label').catch(() => '');
+    await rec(p, 'cabeçalho "‹" aponta para a tela de antes', rotulo === 'Voltar' || (/^Voltar para /.test(rotulo ?? '') && rotulo !== 'Voltar para Voltar'), rotulo);
     await fechar(p);
   }
 
@@ -1222,6 +1227,240 @@ if (quer('player')) {
     await p.locator(MINI).getByRole('button', { name: 'Pausar' }).click(); await p.waitForTimeout(500);
     const pausado = await p.evaluate(() => ({ estado: document.querySelector('[data-equalizador]').dataset.equalizador, audio: [...document.querySelectorAll('audio')][0]?.paused }));
     await rec(p, '⏸ no mini pausa e para o equalizador', pausado.estado === 'parado' && pausado.audio === true, pausado);
+    await fechar(p);
+  }
+}
+
+// =================================================================== Pendências da 1b (navegação)
+if (quer('pendencias')) {
+  secao = 'Pendências 1b';
+  const G = '/empire-play/gestao';
+  const PERFIS = { '/api/social/perfis': [{ telegramId: 'Todos', artista: 'Perfil Teste', rede: 'Instagram', handle: 'teste', foto: '' }] };
+  const txt = (p) => p.evaluate(() => document.body.innerText);
+  const ir = async (p, rota, ms = 1600) => { await p.goto(BASE + rota); await p.waitForTimeout(ms); };
+  const hist = (p) => p.evaluate(() => ({ url: decodeURIComponent(location.pathname + location.search), state: history.state, dialogo: !!document.querySelector('[role=dialog]') }));
+  async function abrirCriar(p, w) {
+    if (w < 1000) await p.click('header button[aria-label="Criar"]');
+    else await p.locator('aside button', { hasText: 'Criar' }).first().click();
+    await p.waitForSelector('[role=dialog][aria-label="Criar"]');
+    await p.waitForTimeout(350);
+  }
+  const editorAberto = async (p) => /EDITAR LANÇAMENTOS/.test(await txt(p));
+  /** ✕ do editor (o botão de fechar do modal de edição). */
+  const fecharEditor = (p) => p.evaluate(() => {
+    const t = [...document.querySelectorAll('h2, h3')].find((e) => /Editar Lançamentos/i.test(e.textContent));
+    let el = t;
+    while (el && !el.querySelector('button')) el = el.parentElement;
+    el?.querySelector('button')?.click();
+    return !!el;
+  });
+  /** Desliza o dedo de (x, y) por (dx, dy) com eventos de toque de verdade (CDP). */
+  async function deslizar(p, x, y, dx, dy = 0) {
+    const cdp = await p.context().newCDPSession(p);
+    const t = (type, xx, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: xx, y: yy }] });
+    await t('touchStart', x, y);
+    for (let i = 1; i <= 10; i++) { await t('touchMove', x + (dx * i) / 10, y + (dy * i) / 10); await p.waitForTimeout(16); }
+    await t('touchEnd', x + dx, y + dy);
+    await cdp.detach();
+    await p.waitForTimeout(1300);
+  }
+  /** Um ponto no meio da tela que não está em fileira, campo nem nada que rola de lado. */
+  const pontoLivre = (p) => p.evaluate(() => {
+    const raiz = document.getElementById('app-scroll');
+    for (let y = 260; y < innerHeight - 120; y += 20) {
+      for (const x of [innerWidth / 2, innerWidth / 3]) {
+        const el = document.elementFromPoint(x, y);
+        if (!el || !raiz.contains(el)) continue;
+        if (el.closest('[data-scroll-item], input, textarea, select, a, button, [role=dialog]')) continue;
+        let ok = true;
+        for (let e = el; e && e !== raiz; e = e.parentElement) {
+          const s = getComputedStyle(e);
+          if (e.querySelector(':scope > [data-scroll-item]') || (/(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth)) { ok = false; break; }
+        }
+        if (ok) return { x, y };
+      }
+    }
+    return null;
+  });
+
+  for (const w of [390, 1300]) {
+    // Criar › Editar meus lançamentos: o ?acao= sai da URL; ✕, recarregar, voltar.
+    const p = await novaPagina({ largura: w });
+    await ir(p, '/', 1500);
+    const m = p.erros.length;
+    await abrirCriar(p, w);
+    await p.click('[data-criar="editar"]');
+    await p.waitForTimeout(2200);
+    let h = await hist(p);
+    await rec(p, `${w}px Criar › Editar: editor aberto e URL sem ?acao (marca da camada mantida)`, (await editorAberto(p)) && h.url === G && h.state?.__backClose === true, h);
+    await fecharEditor(p); await p.waitForTimeout(1200);
+    h = await hist(p);
+    await rec(p, `${w}px ✕ fecha o editor e a URL continua sem ?acao`, !(await editorAberto(p)) && h.url === G, h);
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+    h = await hist(p);
+    await rec(p, `${w}px recarregar depois de fechar: editor fechado, sem ?acao`, !(await editorAberto(p)) && h.url === G && /CENTRAL DO GRAVADOR/.test(await txt(p)), h);
+    await p.goBack(); await p.waitForTimeout(1200);
+    h = await hist(p);
+    await rec(p, `${w}px 1 voltar → tela de origem (/)`, h.url === '/', h);
+    await rec(p, `${w}px Editar: sem erro no console`, errosApp(p, m).length === 0, errosApp(p, m));
+    await fechar(p);
+  }
+  {
+    // Fechar o editor pelo voltar do celular; Faixa de álbum (modal sem entrada); "Meus lançamentos" de novo.
+    const p = await novaPagina({ largura: 1300 });
+    await ir(p, '/', 1500);
+    const m = p.erros.length;
+    await abrirCriar(p, 1300);
+    await p.click('[data-criar="editar"]'); await p.waitForTimeout(2200);
+    await p.goBack(); await p.waitForTimeout(1200);
+    let h = await hist(p);
+    await rec(p, 'voltar fecha só o editor; URL sem ?acao', !(await editorAberto(p)) && h.url === G, h);
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+    await rec(p, 'recarregar depois do voltar: editor fechado', !(await editorAberto(p)) && (await loc(p)) === G, await loc(p));
+    await p.goBack(); await p.waitForTimeout(1200);
+    await rec(p, 'mais 1 voltar → /', (await loc(p)) === '/', await loc(p));
+    // Barra lateral "Meus lançamentos" duas vezes: o editor abre nas duas.
+    for (const vez of [1, 2]) {
+      await p.locator('aside a', { hasText: /^Meus lançamentos$/ }).first().click(); await p.waitForTimeout(2000);
+      await rec(p, `"Meus lançamentos" (${vez}ª vez) abre o editor, URL sem ?acao`, (await editorAberto(p)) && (await loc(p)) === G, await loc(p));
+      await fecharEditor(p); await p.waitForTimeout(1000);
+    }
+    await abrirCriar(p, 1300);
+    await p.click('[data-criar="faixa-album"]'); await p.waitForTimeout(2200);
+    h = await hist(p);
+    const faixa = () => p.locator('h2', { hasText: 'Lançar Faixa de Álbum' }).isVisible();
+    await rec(p, 'Criar › Faixa de álbum: modal aberto e URL sem ?acao', (await faixa()) && h.url === G, h);
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+    await rec(p, 'Faixa de álbum: recarregar não reabre o modal', !(await faixa()) && (await loc(p)) === G, await loc(p));
+    await abrirCriar(p, 1300);
+    await p.click('[data-criar=album]'); await p.waitForTimeout(500);
+    await p.click('[data-criar="album-retroativo"]'); await p.waitForTimeout(2200);
+    await rec(p, 'Novo álbum › Retroativo: aba Álbum com Retroativo ativado, URL só com ?tab=album', /Ativado ✓/i.test(await txt(p)) && (await loc(p)) === `${G}?tab=album`, await loc(p));
+    await rec(p, 'atalhos sem erro no console', errosApp(p, m).length === 0, errosApp(p, m));
+    await fechar(p);
+  }
+  {
+    // Versão anterior: o ?acao= fica na URL (como hoje).
+    const p = await novaPagina({ largura: 390, beta: { modo: 'todos', versao: 'anterior', boasVindasVistas: true } });
+    await ir(p, `${G}?acao=editar`, 2500);
+    await rec(p, 'versão anterior: ?acao=editar continua na URL e abre o editor', (await loc(p)) === `${G}?acao=editar` && (await editorAberto(p)), await loc(p));
+    await fechar(p);
+  }
+
+  {
+    // Deslizar entre as abas do Início (U11), com toque de verdade.
+    const p = await novaPagina({ largura: 390, toque: true });
+    await abrirInicio(p, 1500);
+    const m = p.erros.length;
+    const passos = [['/', '/tv'], ['/tv', '/tours'], ['/tours', '/?aba=premiacoes']];
+    for (const [de, para] of passos) {
+      const pt = await pontoLivre(p);
+      if (!pt) { await rec(p, `deslizar em ${de}: ponto livre na tela`, false); break; }
+      await deslizar(p, pt.x + 80, pt.y, -160, 8);
+      await rec(p, `deslizar para a esquerda em ${de} → ${para}`, (await loc(p)) === para, { url: await loc(p), pt });
+    }
+    let pt = await pontoLivre(p);
+    if (pt) await deslizar(p, pt.x + 80, pt.y, -160, 8);
+    await rec(p, 'em Premiações deslizar para a esquerda não faz nada (sem volta circular)', (await loc(p)) === '/?aba=premiacoes', await loc(p));
+    for (let i = 0; i < 3; i++) { await p.goBack(); await p.waitForTimeout(900); }
+    await rec(p, 'voltar 3× → Para você', (await loc(p)) === '/', await loc(p));
+    await p.waitForTimeout(800);
+    pt = await pontoLivre(p);
+    if (pt) await deslizar(p, pt.x - 80, pt.y, 160, 8);
+    await rec(p, 'em Para você deslizar para a direita não faz nada', (await loc(p)) === '/', await loc(p));
+    pt = await pontoLivre(p);
+    if (pt) await deslizar(p, pt.x + 30, pt.y, -40, 0);
+    await rec(p, 'arrasto curto (40 px) não troca de aba', (await loc(p)) === '/', await loc(p));
+    pt = await pontoLivre(p);
+    if (pt) await deslizar(p, pt.x + 80, pt.y - 40, -100, 80);
+    await rec(p, 'arrasto mais vertical que lateral não troca de aba', (await loc(p)) === '/', await loc(p));
+    // Prateleira (rola de lado): só ela rola.
+    const prat = await p.evaluate(() => {
+      const el = [...document.querySelectorAll('[data-paravoce] *')].find((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 40 && e.getBoundingClientRect().top > 150 && e.getBoundingClientRect().bottom < innerHeight - 80);
+      if (!el) return null;
+      el.setAttribute('data-teste-prateleira', '');
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width * 0.75, y: r.top + r.height / 2, antes: el.scrollLeft };
+    });
+    if (!prat) await rec(p, 'prateleira que rola de lado no Para você', false);
+    else {
+      await deslizar(p, prat.x, prat.y, -160, 4);
+      const depois = await p.evaluate(() => document.querySelector('[data-teste-prateleira]').scrollLeft);
+      await rec(p, 'deslizar numa prateleira só rola a prateleira', (await loc(p)) === '/' && depois > prat.antes, { url: await loc(p), antes: prat.antes, depois });
+    }
+    // Fileira do Início (pílulas): também não troca de aba.
+    const pil = await p.locator('[data-scroll-item="tv"]').first().boundingBox();
+    await deslizar(p, pil.x + pil.width - 4, pil.y + pil.height / 2, -120, 0);
+    await rec(p, 'deslizar na fileira de pílulas não troca de aba', (await loc(p)) === '/', await loc(p));
+    await rec(p, 'deslizar sem erro no console', errosApp(p, m).length === 0, errosApp(p, m));
+    await fechar(p);
+  }
+  {
+    // Reduzir movimento: o deslize troca de aba igual (só a opacidade de sempre na troca de tela).
+    const p = await novaPagina({ largura: 390, toque: true, reduzir: true });
+    await abrirInicio(p, 1500);
+    const pt = await pontoLivre(p);
+    if (pt) await deslizar(p, pt.x + 80, pt.y, -160, 8);
+    await rec(p, 'reduzir movimento: deslizar troca para a Empire TV', (await loc(p)) === '/tv', await loc(p));
+    await fechar(p);
+  }
+  {
+    // Sala da TV aberta (?sala=): sem fileira, deslizar não troca de aba.
+    const p = await novaPagina({ largura: 390, toque: true });
+    await ir(p, '/tv?sala=7', 2500);
+    const antes = await loc(p);
+    await deslizar(p, 300, 400, -160, 6);
+    await rec(p, 'na sala da TV deslizar não troca de aba', (await loc(p)) === antes && antes.startsWith('/tv?sala='), { antes, depois: await loc(p) });
+    await fechar(p);
+  }
+
+  /** Rola o elemento interno da tela (com os dados simulados pode faltar altura: um espaçador garante a rolagem). */
+  const rolarTela = (y) => {
+    const e = document.querySelector('[data-rolagem-tela]');
+    if (!e) return null;
+    if (e.scrollHeight - e.clientHeight < y) { const d = document.createElement('div'); d.style.height = `${y + 200}px`; e.appendChild(d); }
+    e.scrollTop = y;
+    return e.scrollTop;
+  };
+  for (const w of [390, 1300]) {
+    // Tocar na aba ativa sobe Charts e a TV (o elemento interno que rola).
+    const p = await novaPagina({ largura: w, altura: 600 });
+    await ir(p, '/charts', 2500);
+    const m = p.erros.length;
+    const rolarCharts = await p.evaluate(rolarTela, 400);
+    await p.locator('nav[aria-label="Abas"] a[href="/charts"]').first().click(); await p.waitForTimeout(1200);
+    const topoCharts = await p.evaluate(() => document.querySelector('[data-rolagem-tela]')?.scrollTop);
+    await rec(p, `${w}px tocar em Charts com Charts rolado → topo`, rolarCharts > 0 && topoCharts === 0 && (await loc(p)) === '/charts', { rolarCharts, topoCharts });
+    await ir(p, '/tv', 2500);
+    const rolarTv = await p.evaluate(rolarTela, 300);
+    await p.locator('nav[aria-label="Abas"] a[href="/"]').first().click(); await p.waitForTimeout(1200);
+    const topoTv = await p.evaluate(() => document.querySelector('[data-rolagem-tela]')?.scrollTop);
+    await rec(p, `${w}px tocar em Início com a TV rolada → topo (fica na TV)`, rolarTv > 0 && topoTv === 0 && (await loc(p)) === '/tv', { rolarTv, topoTv, url: await loc(p) });
+    await rec(p, `${w}px sem erro no console`, errosApp(p, m).length === 0, errosApp(p, m));
+    await fechar(p);
+  }
+  {
+    const p = await novaPagina({ largura: 390, beta: { modo: 'todos', versao: 'anterior', boasVindasVistas: true } });
+    await ir(p, '/charts', 2000);
+    const c = await p.locator('[data-rolagem-tela]').count();
+    await ir(p, '/tv', 2000);
+    const t = await p.locator('[data-rolagem-tela]').count();
+    await rec(p, 'versão anterior: Charts e TV sem data-rolagem-tela', c === 0 && t === 0, { c, t });
+    await fechar(p);
+  }
+
+  for (const w of [390, 1300]) {
+    // "Post no Social" estando em News: o composer abre sobre o Feed.
+    const p = await novaPagina({ largura: w, dados: PERFIS });
+    await ir(p, '/social', 2500);
+    const m = p.erros.length;
+    await p.locator('button[aria-pressed]', { hasText: /^News$/ }).first().click(); await p.waitForTimeout(600);
+    const emNews = await p.locator('button[aria-pressed="true"]', { hasText: /^News$/ }).count();
+    await abrirCriar(p, w);
+    await p.click('[data-criar="post"]'); await p.waitForTimeout(2200);
+    const feed = await p.locator('button[aria-pressed="true"]', { hasText: /^Feed$/ }).count();
+    await rec(p, `${w}px "Post no Social" estando em News abre o composer no Feed`, emNews === 1 && feed === 1 && /Lançar Hype/i.test(await txt(p)), { emNews, feed, url: await loc(p) });
+    await rec(p, `${w}px Post no Social: sem erro no console`, errosApp(p, m).length === 0, errosApp(p, m));
     await fechar(p);
   }
 }

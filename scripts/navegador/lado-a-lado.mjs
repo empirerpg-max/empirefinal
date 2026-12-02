@@ -81,6 +81,11 @@ export const CENAS = {
     prototipo: async (page) => { await ver('inicio')(page); await page.waitForTimeout(400); await page.click('#mini', { position: { x: 120, y: 20 } }); },
     app: { caminho: '/empire-play/musicas', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER }, passos: tocarNoApp(true) },
   },
+  // Fileira do Início (Task 9): as 4 pílulas (Para você, Empire TV, Turnês, Premiações); deslizar troca entre elas.
+  'inicio-fileira': {
+    rotulo: 'Início › fileira (4 pílulas)', prototipo: ver('inicio'),
+    app: { caminho: '/', beta: BETA, dados: DADOS_INICIO, passos: (page) => page.waitForSelector('[data-scroll-item="premiacoes"]') },
+  },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
     app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },

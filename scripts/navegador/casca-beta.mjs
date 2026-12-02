@@ -118,6 +118,8 @@ async function abrirCriar(p, w) {
   await p.waitForSelector('[role=dialog][aria-label="Criar"]');
   await p.waitForTimeout(350);
 }
+/** O ?acao= sai da URL da Gestão depois de aplicado (Task 9 da 1c). */
+const semAcao = (u) => u.replace(/([?&])acao=[^&]*&?/, '$1').replace(/[?&]$/, '');
 const estadoHist = (p) => p.evaluate(() => ({ url: location.pathname + location.search, over: history.state?.__overlays || null, folha: !!document.querySelector('[role=dialog]'), len: history.length }));
 const ROTULO_ABA = { inicio: 'Início', catalogo: 'Catálogo', forum: 'Fórum', charts: 'Charts', social: 'Social' };
 const ABAS = [['inicio', '/'], ['catalogo', '/empire-play'], ['forum', '/empire-play/forum'], ['charts', '/charts'], ['social', '/social']];
@@ -357,7 +359,7 @@ if (quer('criar')) {
       const okTela = await it.ok(p);
       const h = await estadoHist(p);
       const semFolhaCriar = (await p.locator('[role=dialog][aria-label="Criar"]').count()) === 0;
-      await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === it.url && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
+      await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === semAcao(it.url) && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
       if (!it.semRota) {
         for (let i = 0; i < (it.voltas || 1); i++) { await p.goBack(); await p.waitForTimeout(800); }
         const v = await estadoHist(p);
@@ -448,7 +450,7 @@ if (quer('imperio')) {
       await ir(p, '/perfil', 1800);
       const m = p.erros.length;
       await p.locator('#app-scroll a', { hasText: new RegExp(`^${rot}`) }).first().click(); await p.waitForTimeout(1600);
-      await conferir(p, `${w}px linha "${rot}"`, url, m);
+      await conferir(p, `${w}px linha "${rot}"`, semAcao(url), m);
       await rec(p, `${w}px linha "${rot}" mostra a tela dela (${marca.source})`, marca.test(await txt(p)), (await txt(p)).slice(0, 120));
       // ?acao=editar abre o editor por cima (entrada própria): 2 voltar, como no Criar.
       for (let i = 0; i < (url.endsWith('acao=editar') ? 2 : 1); i++) { await p.goBack(); await p.waitForTimeout(900); }
@@ -570,7 +572,7 @@ if (quer('lateral')) {
   for (const [rot, url] of ATALHOS) {
     const m = p.erros.length;
     await p.locator('aside a', { hasText: new RegExp(`^${rot}$`) }).first().click(); await p.waitForTimeout(1500);
-    await conferir(p, `atalho "${rot}"`, url, m);
+    await conferir(p, `atalho "${rot}"`, semAcao(url), m);
     const ativo = await p.locator('aside a', { hasText: new RegExp(`^${rot}$`) }).first().getAttribute('aria-current');
     await rec(p, `atalho "${rot}" marcado`, ativo === 'page', ativo);
     if (url.includes('biblioteca')) {
@@ -660,7 +662,7 @@ if (quer('links')) {
     ['/social?postId=p1', async (p) => (await p.getByRole('heading', { name: 'Comentários' }).isVisible()) && /Post de teste p1/.test(await txt(p)), '/social?postId=p1'],
     [`${G}?tab=album&nome=Teste`, tituloForm('Novo Álbum'), `${G}?tab=album&nome=Teste`],
     [`${G}?acao=xyz`, temTexto(/CENTRAL DO GRAVADOR/), (u) => u.startsWith(G)],
-    [`${G}?acao=editar`, temTexto(/EDITAR LANÇAMENTOS/), `${G}?acao=editar`],
+    [`${G}?acao=editar`, temTexto(/EDITAR LANÇAMENTOS/), G],
     [`${G}?tab=musica`, tituloForm('Nova Música'), `${G}?tab=musica`],
     ['/empire-play/gestao-presave?aba=nova', async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), '/empire-play/gestao-presave?aba=nova'],
     ['/social?aba=News', async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible(), '/social?aba=News'],
