@@ -177,3 +177,14 @@ describe("casca: varsDaCasca", () => {
     );
   });
 });
+
+describe("casca: voltar da subtela (Task 10b, rodada 1)", () => {
+  test("anteriorE: só volta pelo histórico se a entrada de antes for o alvo", async () => {
+    const { anteriorE } = await import("../src/lib/casca/abas");
+    const telas = { 0: "/", 1: "/ponto", 2: "/ponto/distribuir" };
+    expect(anteriorE(telas, 2, "/ponto")).toBe(true);
+    expect(anteriorE(telas, 1, "/ponto")).toBe(false);
+    expect(anteriorE(telas, 0, "/ponto")).toBe(false);
+    expect(anteriorE({ 5: "/ponto/valores" }, 5, "/ponto")).toBe(false); // chegou direto pela URL
+  });
+});

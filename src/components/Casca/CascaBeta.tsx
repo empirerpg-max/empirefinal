@@ -25,6 +25,7 @@ import { EVENTO_ABRIR_CRIAR } from "@/lib/casca/criar";
 import { NotificationBell } from "@/components/NotificationBell";
 import { ehDeslizeLateral, itemSelecionado, proximaAbaInicio } from "@/lib/casca/fileiras";
 import { haCamadaAberta } from "@/hooks/useHistoryOverlay";
+import { guardarTelas, lerTelas } from "@/lib/casca/telasPorEntrada";
 
 /**
  * Cabeçalho da tela empilhada (protótipo `.stackHead`): "‹ tela anterior" em
@@ -150,23 +151,6 @@ function useDeslizarAbasInicio(alvo: RefObject<HTMLElement | null>, ativo: boole
       el.removeEventListener("touchcancel", cancelar);
     };
   }, [alvo, ativo, router]);
-}
-
-const CHAVE_TELAS = "casca-telas-por-entrada";
-function lerTelas(): TelasPorEntrada {
-  try {
-    const t = JSON.parse(sessionStorage.getItem(CHAVE_TELAS) || "{}");
-    return t && typeof t === "object" ? (t as TelasPorEntrada) : {};
-  } catch {
-    return {};
-  }
-}
-function guardarTelas(t: TelasPorEntrada) {
-  try {
-    sessionStorage.setItem(CHAVE_TELAS, JSON.stringify(t));
-  } catch {
-    // sem armazenamento: só perde o rótulo depois de recarregar ("Voltar")
-  }
 }
 
 /**

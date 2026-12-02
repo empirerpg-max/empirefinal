@@ -91,6 +91,14 @@ export function telaAntes(telas: TelasPorEntrada, indice: number): string | null
   return indice > 0 ? (telas[indice - 1] ?? null) : null;
 }
 
+/**
+ * A entrada de antes no histórico é a tela `alvo` (ex.: o "Voltar" de uma
+ * subtela do Ponto): então voltar UMA entrada em vez de empilhar outra.
+ */
+export function anteriorE(telas: TelasPorEntrada, indice: number, alvo: string): boolean {
+  return telaAntes(telas, indice) === alvo;
+}
+
 /** Rótulo do "‹" da tela empilhada: a aba da tela de antes; "Voltar" se ela não tem aba; "Início" se não há tela antes no app. */
 export function rotuloVoltar(anterior: string | null): string {
   if (anterior === null) return "Início";

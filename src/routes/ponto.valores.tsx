@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Loader2, Target, Sparkles, Zap, Mic2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useVoltarPara } from "@/hooks/useVoltarPara";
 
 export const Route = createFileRoute("/ponto/valores")({
   component: PontoValoresPage,
@@ -17,6 +18,8 @@ const TIPO_META: Record<string, { label: string; icon: typeof Sparkles; color: s
 const ORDEM_TIPOS = ["GERAL", "EXTRA", "FEATURING"];
 
 function PontoValoresPage() {
+  // Beta: o "Voltar" volta UMA entrada quando a de antes é o Ponto (não empilha outro /ponto).
+  const voltarPonto = useVoltarPara("/ponto");
   const navigate = useNavigate();
   const [valores, setValores] = useState<ValorPonto[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -42,7 +45,7 @@ function PontoValoresPage() {
     <div className="pb-24 px-4 pt-6 max-w-2xl mx-auto min-h-screen">
       <header className="flex items-center gap-3 mb-6">
         <button
-          onClick={() => navigate({ to: "/ponto" })}
+          onClick={() => voltarPonto.voltar() || navigate({ to: "/ponto" })}
           className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center shrink-0"
         >
           <ChevronLeft className="size-5" />
