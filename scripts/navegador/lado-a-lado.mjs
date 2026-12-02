@@ -63,6 +63,11 @@ export const CENAS = {
       passos: (page) => page.waitForSelector('[role=dialog][aria-label="Bem-vindo ao Beta test"]'),
     },
   },
+  // Como usar (tutorial): protótipo irPara('tutorial') com o 1º tema aberto; no app, /tutorial do Beta.
+  tutorial: {
+    rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
+    app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },
+  },
 };
 
 /**

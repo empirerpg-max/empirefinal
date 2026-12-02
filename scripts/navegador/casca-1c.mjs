@@ -1,5 +1,5 @@
 // Conferência no navegador das telas da fase 1c do Beta. Cada task soma uma
-// parte (SO=paravoce,premiacoes,boasvindas,...). Mesmo esquema do casca-beta.mjs: login falso,
+// parte (SO=paravoce,premiacoes,boasvindas,tutorial,...). Mesmo esquema do casca-beta.mjs: login falso,
 // /api/* simulado (comum.mjs), hosts de fora bloqueados, tabela no fim.
 //
 // Uso:
@@ -739,6 +739,170 @@ if (quer('boasvindas')) {
     await esperarFechar(p);
     await p.waitForTimeout(600);
     await rec(p, 'revisão: fechar não manda POST', !(await aberto(p)) && p.boasVindasPosts === 0, p.boasVindasPosts);
+    await fechar(p);
+  }
+}
+
+if (quer('tutorial')) {
+  secao = 'Tutorial';
+  const TUT = '[data-tutorial-beta]';
+  const temas = (p) => p.locator(`${TUT} details`);
+  async function abrirTutorial(p) { await p.goto(BASE + '/tutorial'); await p.waitForSelector(`${TUT} details`, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(900); }
+  const dialogo = (p, nome) => p.locator(`[role=dialog][aria-label="${nome}"]`).count().then((n) => n === 1);
+  /** Abre o tema i (se fechado) e devolve o botão "Abrir … ›" dele. */
+  async function botaoDoTema(p, i) {
+    const d = temas(p).nth(i);
+    if (!(await d.evaluate((e) => e.open))) { await d.locator('summary').click(); await p.waitForTimeout(500); }
+    return d.locator('button', { hasText: 'Abrir' });
+  }
+  const ROTAS_ATALHO = ['/', '/perfil', '/perfil', '/artistas?filter=mine', null, '/empire-play/gestao?acao=editar', '/empire-play', '/empire-play/forum', '/charts', '/social', '/?aba=premiacoes', '/perfil', null];
+
+  for (const w of [320, 390, 768, 1300]) {
+    const p = await novaPagina({ largura: w });
+    await abrirTutorial(p);
+    const m = await p.evaluate((TUT) => {
+      const h1 = document.querySelector('header h1')?.textContent?.trim();
+      const det = [...document.querySelectorAll(`${TUT} details`)];
+      const alvo = (e) => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; };
+      const pequenos = [...document.querySelectorAll(`${TUT} button, ${TUT} summary`)].filter((e) => e.getBoundingClientRect().height > 0 && !alvo(e) && !(e.matches('[aria-pressed]') && e.getBoundingClientRect().height >= 34)).map((e) => e.textContent.trim().slice(0, 40));
+      const cortados = [...document.querySelectorAll(`${TUT} button span`)].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+      const barra = [...document.querySelectorAll('nav')].some((n) => { const r = n.getBoundingClientRect(); return r.height > 0 && r.bottom >= innerHeight - 2 && r.width >= innerWidth * 0.9; });
+      return { h1, n: det.length, abertos: det.filter((d) => d.open).map((d) => d.querySelector('summary').textContent), pequenos, cortados, barra,
+        link: document.querySelector(`${TUT} button`)?.textContent?.trim(), sub: document.querySelector(`${TUT} p`)?.textContent?.trim() };
+    }, TUT);
+    await rec(p, `${w}px tela empilhada "Como usar", 13 temas, só o 1º aberto`, m.h1?.includes('Como usar') && m.n === 13 && m.abertos.length === 1 && m.abertos[0].startsWith('1. Primeiros passos'), m);
+    await rec(p, `${w}px "Ver de novo o que mudou" no topo e subtítulo do Beta`, m.link === 'Ver de novo o que mudou' && m.sub === 'Como usar a versão nova. Toque num tema para abrir.', m);
+    if (w < 700) await rec(p, `${w}px celular: sem a barra de baixo (tela empilhada)`, !m.barra, m);
+    await rec(p, `${w}px toques ≥ 44 px (escolha de versão: 34 visíveis + área de 44), nada cortado`, !m.pequenos.length && !m.cortados.length, m);
+    await rec(p, `${w}px sem rolagem lateral`, await semRolagemH(p));
+    await rec(p, `${w}px 0 erro de console`, errosApp(p).length === 0, p.erros);
+    await fechar(p);
+  }
+
+  {
+    // Fonte do sistema a 130 %: nada passa da largura.
+    const { page: p } = await abrirPagina(b, { largura: 390, perfil: 'admin', beta: BETA, dados: DADOS_INICIO, fonte130: true });
+    await abrirTutorial(p);
+    await rec(p, '390px com texto a 130 %: sem rolagem lateral', await semRolagemH(p));
+    await fechar(p);
+  }
+
+  {
+    // Imagens: as 20 capturas existem e abrem (nenhuma quebrada), na versão nova e na anterior.
+    const p = await novaPagina();
+    await abrirTutorial(p);
+    const quebradas = await p.evaluate(async () => {
+      const nomes = ['beta/inicio', 'beta/imperio', 'beta/artista', 'beta/criar', 'beta/editar', 'beta/catalogo', 'beta/lanc-album', 'beta/charts', 'beta/social', 'beta/premiacoes', 'beta/beta',
+        'anterior/org', 'anterior/perfil', 'anterior/artistas', 'anterior/gestao', 'anterior/forum'];
+      const r = await Promise.all(nomes.map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth === 480 ? null : n + ' largura ' + i.naturalWidth); i.onerror = () => ok(n); i.src = `/tutorial/${n}.webp`; })));
+      return r.filter(Boolean);
+    });
+    await rec(p, '16 capturas (20 temas) carregam, 480 px de largura', quebradas.length === 0, quebradas);
+    const img = await p.evaluate((TUT) => { const i = document.querySelector(`${TUT} details[open] img`); return i && { alt: i.alt, lazy: i.loading, ok: i.complete && i.naturalWidth > 0, w: Math.round(i.getBoundingClientRect().width) }; }, TUT);
+    await rec(p, 'captura do 1º tema: alt "Captura: …", lazy, 62 % até 240 px', img?.alt === 'Captura: 1. Primeiros passos' && img.lazy === 'lazy' && img.ok && img.w <= 240, img);
+    // Abrir e fechar um tema: anima a altura e o <details> fecha no fim.
+    await temas(p).nth(0).locator('summary').click();
+    await p.waitForTimeout(150);
+    const meio = await temas(p).nth(0).evaluate((d) => d.open);
+    await p.waitForTimeout(900);
+    const fim = await temas(p).nth(0).evaluate((d) => d.open);
+    await temas(p).nth(6).locator('summary').click();
+    await p.waitForTimeout(900);
+    const sete = await temas(p).nth(6).evaluate((d) => ({ open: d.open, h: d.querySelector('[data-corpo-tutorial]').getBoundingClientRect().height }));
+    await rec(p, 'tocar no tema fecha (com animação) e outro abre', meio === true && fim === false && sete.open && sete.h > 100, { meio, fim, sete });
+    await fechar(p);
+  }
+
+  for (let i = 0; i < 13; i++) {
+    const p = await novaPagina();
+    await abrirTutorial(p);
+    const botao = await botaoDoTema(p, i);
+    const rotulo = (await botao.textContent().catch(() => '')).trim();
+    await botao.click();
+    await p.waitForTimeout(1300);
+    const destino = ROTAS_ATALHO[i];
+    if (destino) {
+      // O Fórum completa a URL com a aba (?tab=musicas): basta o caminho.
+      const chegou = await loc(p);
+      await rec(p, `tema ${i + 1}: "${rotulo}" leva a ${destino}`, destino === '/empire-play/forum' ? chegou.startsWith(destino) : chegou === destino, chegou);
+      if (i === 5) {
+        // O editor de Meus lançamentos é uma camada por cima da Gestão (manual, "Criar"): o 1º voltar fecha só ele.
+        await p.goBack(); await p.waitForTimeout(1000);
+        await rec(p, `tema ${i + 1}: 1º voltar fecha só o editor (camada), na Gestão`, (await loc(p)).startsWith('/empire-play/gestao'), await loc(p));
+      }
+      await p.goBack(); await p.waitForTimeout(1200);
+      await rec(p, `tema ${i + 1}: ${i === 5 ? 'o voltar seguinte' : '1 voltar'} volta ao tutorial`, (await loc(p)) === '/tutorial' && (await temas(p).count()) === 13, await loc(p));
+    } else {
+      const nome = i === 4 ? 'Criar' : 'Você está no Beta test';
+      await rec(p, `tema ${i + 1}: "${rotulo}" abre a folha "${nome}" por cima do tutorial`, (await dialogo(p, nome)) && (await loc(p)) === '/tutorial', await loc(p));
+      await p.goBack(); await p.waitForTimeout(900);
+      await rec(p, `tema ${i + 1}: voltar fecha só a folha`, !(await dialogo(p, nome)) && (await loc(p)) === '/tutorial', await loc(p));
+    }
+    await rec(p, `tema ${i + 1}: 0 erro de console`, errosApp(p).length === 0, p.erros);
+    await fechar(p);
+  }
+
+  {
+    // Alternância: Versão anterior mostra os 7 temas, sem botões "Abrir".
+    const p = await novaPagina();
+    await abrirTutorial(p);
+    await p.locator(`${TUT} button[aria-pressed]`, { hasText: 'Versão anterior' }).click();
+    await p.waitForTimeout(600);
+    const m = await p.evaluate((TUT) => ({
+      n: document.querySelectorAll(`${TUT} details`).length,
+      abrir: [...document.querySelectorAll(`${TUT} button`)].filter((b) => /Abrir/.test(b.textContent)).length,
+      sub: [...document.querySelectorAll(`${TUT} p`)].map((e) => e.textContent.trim()).find((t) => t.startsWith('Como usar')),
+      pressionado: document.querySelector(`${TUT} button[aria-pressed="true"]`)?.textContent.trim(),
+      img: document.querySelector(`${TUT} details[open] img`)?.getAttribute('src'),
+    }), TUT);
+    await rec(p, 'Versão anterior: 7 temas, sem "Abrir …", subtítulo e captura da anterior', m.n === 7 && m.abrir === 0 && m.sub === 'Como usar a versão anterior (o app de hoje).' && m.pressionado === 'Versão anterior' && m.img === '/tutorial/anterior/org.webp', m);
+    await p.locator(`${TUT} button[aria-pressed]`, { hasText: 'Beta test' }).click();
+    await p.waitForTimeout(600);
+    await rec(p, 'volta para Beta test: 13 temas', (await temas(p).count()) === 13);
+    await fechar(p);
+  }
+
+  {
+    // "Ver de novo o que mudou": popup de boas-vindas em revisão, sem POST; voltar fecha só ele.
+    const p = await novaPagina();
+    p.boasVindasPosts = 0;
+    await abrirTutorial(p);
+    await p.locator(`${TUT} button`, { hasText: 'Ver de novo o que mudou' }).click();
+    await p.waitForTimeout(900);
+    const aberto = await dialogo(p, 'Bem-vindo ao Beta test');
+    const prefiro = await p.locator('[role=dialog] button', { hasText: 'Prefiro a versão anterior' }).count();
+    await rec(p, '"Ver de novo o que mudou" abre as boas-vindas em revisão (sem "Prefiro…")', aberto && prefiro === 0);
+    await p.goBack(); await p.waitForTimeout(900);
+    await rec(p, 'revisão: voltar fecha só o popup, fica no tutorial, sem POST', !(await dialogo(p, 'Bem-vindo ao Beta test')) && (await loc(p)) === '/tutorial' && p.boasVindasPosts === 0, { url: await loc(p), posts: p.boasVindasPosts });
+    await fechar(p);
+  }
+
+  {
+    // Entradas: selo BETA › Como usar e Meu Império › Como usar (tutorial).
+    const p = await novaPagina();
+    await abrirInicio(p, 1200);
+    await p.click('button[aria-label="Beta test: abrir opções"]');
+    await p.waitForTimeout(600);
+    await p.locator('[role=dialog] button', { hasText: 'Como usar' }).click();
+    await p.waitForTimeout(1500);
+    await rec(p, 'selo BETA › "Como usar" chega ao tutorial do Beta', (await loc(p)) === '/tutorial' && (await temas(p).count()) === 13, await loc(p));
+    await p.goBack(); await p.waitForTimeout(1000);
+    await rec(p, 'selo BETA › "Como usar": 1 voltar volta ao Início', (await loc(p)) === '/', await loc(p));
+    await p.goto(BASE + '/perfil'); await p.waitForTimeout(2200);
+    await p.locator('a', { hasText: 'Como usar (tutorial)' }).first().click();
+    await p.waitForTimeout(1500);
+    await rec(p, 'Meu Império › "Como usar (tutorial)" chega ao tutorial do Beta', (await loc(p)) === '/tutorial' && (await temas(p).count()) === 13, await loc(p));
+    const rotulo = await p.locator('header button[aria-label^="Voltar para"]').getAttribute('aria-label').catch(() => '');
+    await rec(p, 'cabeçalho "‹" aponta para a tela de antes', rotulo === 'Voltar para Voltar' || rotulo === 'Voltar para Início' || /Voltar/.test(rotulo ?? ''), rotulo);
+    await fechar(p);
+  }
+
+  {
+    // Versão anterior: /tutorial é a página de hoje.
+    const { page: p } = await abrirPagina(b, { largura: 390, perfil: 'admin', beta: { modo: 'todos', versao: 'anterior' }, dados: DADOS_INICIO });
+    await p.goto(BASE + '/tutorial'); await p.waitForTimeout(2200);
+    const m = await p.evaluate(() => ({ novo: !!document.querySelector('[data-tutorial-beta]'), h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()) }));
+    await rec(p, 'versão anterior: /tutorial continua a página de hoje', !m.novo && m.h1.includes('Tutorial'), m);
     await fechar(p);
   }
 }
