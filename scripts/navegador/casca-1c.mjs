@@ -1025,11 +1025,12 @@ if (quer('player')) {
     const desenho = await p.evaluate((sel) => {
       const m = document.querySelector(sel); const cs = getComputedStyle(m);
       const capa = m.firstElementChild.getBoundingClientRect(); const b = getComputedStyle(m.querySelector('b')); const sm = getComputedStyle(m.querySelector('small'));
-      return { raio: cs.borderRadius, fundo: cs.backgroundColor, capa: Math.round(capa.width), titulo: `${b.fontSize}/${b.fontWeight}`, artista: sm.fontSize, alvos: [...m.querySelectorAll('button')].map((x) => Math.round(x.getBoundingClientRect().width) + 'x' + Math.round(x.getBoundingClientRect().height)) };
+      const [b1, b2] = [...m.querySelectorAll('button')].map((x) => x.getBoundingClientRect());
+      return { raio: cs.borderRadius, fundo: cs.backgroundColor, capa: Math.round(capa.width), titulo: `${b.fontSize}/${b.fontWeight}`, artista: sm.fontSize, alvos: [b1, b2].map((x) => Math.round(x.width) + 'x' + Math.round(x.height)), entreAlvos: Math.round(b2.left - b1.right), dentro: b2.right <= m.getBoundingClientRect().right + 0.5 };
     }, MINI);
     const barra = w >= 1000;
-    await rec(p, `${w}px desenho: raio ${barra ? 0 : 14}, fundo opaco #1e293b, capa ${barra ? 56 : 38}, título 13/700, artista 11,5, alvos 44×44`,
-      desenho.raio === (barra ? '0px' : '14px') && desenho.fundo === 'rgb(30, 41, 59)' && desenho.capa === (barra ? 56 : 38) && desenho.titulo === '13px/700' && desenho.artista === '11.5px' && desenho.alvos.every((a) => a === '44x44'), desenho);
+    await rec(p, `${w}px desenho: raio ${barra ? 0 : 14}, fundo opaco #1e293b, capa ${barra ? 56 : 38}, título 13/700, artista 11,5, alvos 44×44 com ≥ 8 px entre eles`,
+      desenho.raio === (barra ? '0px' : '14px') && desenho.fundo === 'rgb(30, 41, 59)' && desenho.capa === (barra ? 56 : 38) && desenho.titulo === '13px/700' && desenho.artista === '11.5px' && desenho.alvos.every((a) => a === '44x44') && desenho.entreAlvos >= 8 && desenho.dentro, desenho);
     const eq = await p.evaluate(() => { const e = document.querySelector('[data-equalizador]'); return { estado: e?.dataset.equalizador, anim: [...(e?.children ?? [])].map((i) => getComputedStyle(i).animationName) }; });
     await rec(p, `${w}px equalizador animando com a música tocando`, eq.estado === 'tocando' && eq.anim.length === 3 && eq.anim.every((a) => a === 'eq-beta'), eq);
     // Fim do conteúdo (e da barra lateral) visível acima do player.
@@ -1050,9 +1051,9 @@ if (quer('player')) {
     const cam = await caixa(p, CAMADA);
     const camOk = barra ? cam.x === 240 && cam.y === 0 && cam.base === 84 && cam.dir === 0 : w >= 700 ? cam.x === 92 && cam.y === 0 && cam.base === 0 : cam.x === 0 && cam.y === 0 && cam.base === 0;
     await rec(p, `${w}px "Tocando agora" ${barra ? 'à direita da barra lateral e acima da barra' : w >= 700 ? 'à direita do trilho' : 'na tela inteira'}`, camOk, cam);
-    const tela = await p.evaluate((sel) => { const c = document.querySelector(sel); const t = c.querySelector('h2'); const play = c.querySelector('button[aria-label="Pausar"]'); const r = play.getBoundingClientRect(); return { titulo: t.textContent, tam: getComputedStyle(t).fontSize + '/' + getComputedStyle(t).fontWeight, play: Math.round(r.width) + 'x' + Math.round(r.height), cor: getComputedStyle(play).color, fundo: getComputedStyle(play).backgroundColor, botoes: [...c.querySelectorAll('button')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()) }; }, CAMADA);
-    await rec(p, `${w}px "Tocando agora": título 22/800, ▶/⏸ de 64 verde com ícone #03140d, Letra · Ver no Fórum · ⋯`,
-      tela.titulo === 'Vidro Quebrado' && tela.tam === '22px/800' && tela.play === '64x64' && tela.cor === 'rgb(3, 20, 13)' && tela.fundo === 'rgb(16, 185, 129)' && JSON.stringify(tela.botoes) === JSON.stringify(['Voltar', 'Anterior', 'Pausar', 'Próxima', 'Letra', 'Ver no Fórum', 'Opções da faixa']), tela);
+    const tela = await p.evaluate((sel) => { const c = document.querySelector(sel); const t = c.querySelector('h2'); const play = c.querySelector('button[aria-label="Pausar"]'); const r = play.getBoundingClientRect(); return { titulo: t.textContent, tam: getComputedStyle(t).fontSize + '/' + getComputedStyle(t).fontWeight, play: Math.round(r.width) + 'x' + Math.round(r.height), cor: getComputedStyle(play).color, fundo: getComputedStyle(play).backgroundColor, botoes: [...c.querySelectorAll('button')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()), voltar: c.querySelector('header button').textContent.trim() }; }, CAMADA);
+    await rec(p, `${w}px "Tocando agora": título 22/800, ▶/⏸ de 64 verde com ícone #03140d, Letra · Ver no Fórum · ⋯, "‹ Início"`,
+      tela.titulo === 'Vidro Quebrado' && tela.tam === '22px/800' && tela.play === '64x64' && tela.cor === 'rgb(3, 20, 13)' && tela.fundo === 'rgb(16, 185, 129)' && JSON.stringify(tela.botoes) === JSON.stringify(['Voltar para Início', 'Anterior', 'Pausar', 'Próxima', 'Letra', 'Ver no Fórum', 'Opções da faixa']) && tela.voltar === 'Início', tela);
     await rec(p, `${w}px abrir empurra 1 entrada no histórico`, (await p.evaluate(() => history.length)) === len0 + 1 && (await loc(p)) === url0, await p.evaluate(() => history.length));
     await p.goBack(); await p.waitForTimeout(700);
     const depois = { camada: await p.locator(CAMADA).count(), url: await loc(p), mini: await p.locator(MINI).count(), tela: await p.locator('#app-scroll').innerText().then((t) => t.slice(0, 40)), audio: await audio(p) };
@@ -1115,6 +1116,65 @@ if (quer('player')) {
     await fechar(p);
   }
 
+
+  {
+    // Computador: com o "Tocando agora" aberto, tocar na barra lateral fecha a camada e vai; 1 voltar volta à tela de antes.
+    const p = await comFaixa(1300);
+    const m0 = p.erros.length;
+    await irNoApp(p, '/', 2000);
+    await abrirTocando(p);
+    await p.locator('aside[aria-label="Navegação"] a', { hasText: 'Charts' }).click(); await p.waitForTimeout(1800);
+    const ida = { url: await loc(p), camada: await p.locator(CAMADA).count() };
+    await rec(p, '1300px "Tocando agora" aberto › Charts na barra lateral: fecha a camada e abre Charts', ida.url.startsWith('/charts') && ida.camada === 0, ida);
+    await p.goBack(); await p.waitForTimeout(1500);
+    const volta = await p.evaluate(() => ({ url: location.pathname + location.search, camadas: history.state?.__overlays ?? null, dialogo: !!document.querySelector('[aria-label="Tocando agora"]') }));
+    await rec(p, '… 1 voltar volta ao Início (sem entrada morta da camada)', volta.url === '/' && volta.camadas === null && !volta.dialogo, volta);
+    await p.locator('aside[aria-label="Navegação"] a', { hasText: 'Ponto' }).click(); await p.waitForTimeout(1500);
+    await rec(p, '… e a navegação segue normal sem camada aberta', (await loc(p)) === '/ponto', await loc(p));
+    await rec(p, 'barra lateral com camada sem erro no console', errosApp(p, m0).length === 0, errosApp(p, m0));
+    await fechar(p);
+  }
+
+  {
+    // Faixa do YouTube (API e iframe simulados; o host de verdade fica bloqueado): o vídeo aparece no lugar da
+    // capa e, rolando, nunca pinta por cima do cabeçalho.
+    const ytFaixa = { id: 'ytx', title: 'Clipe Teste', artist: 'Nova Valente', audioUrl: 'https://www.youtube.com/watch?v=abcdefghijk', type: 'musicas' };
+    const { page: p } = await abrirPagina(b, { largura: 390, altura: 560, perfil: 'admin', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER, '/api/empire-play/musicas': { success: true, data: [ytFaixa] } } });
+    await p.route('https://www.youtube.com/iframe_api', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: `
+      window.YT = { PlayerState: { ENDED: 0, PLAYING: 1, PAUSED: 2 }, Player: function (el, o) {
+        const f = document.createElement('iframe'); f.setAttribute('data-yt-stub', ''); f.srcdoc = '<body style="margin:0;background:#e11d48"></body>'; el.replaceWith(f);
+        let t = 0; const self = this;
+        this.playVideo = () => o.events.onStateChange({ data: 1 }); this.pauseVideo = () => o.events.onStateChange({ data: 2 });
+        this.getCurrentTime = () => t; this.getDuration = () => 60; this.seekTo = (s) => { t = s; }; this.loadVideoById = () => {}; this.destroy = () => {};
+        setTimeout(() => o.events.onReady({ target: self }), 50);
+      } };
+      setTimeout(() => window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady(), 0);` }));
+    const m0 = p.erros.length;
+    await p.goto(BASE + '/empire-play/musicas');
+    await p.getByText('Clipe Teste', { exact: true }).first().click({ timeout: 15000 });
+    await p.waitForSelector('iframe[data-yt-stub]', { state: 'attached', timeout: 10000 });
+    await p.waitForTimeout(800);
+    const fechado = await p.evaluate(() => getComputedStyle(document.querySelector('iframe[data-yt-stub]').parentElement).opacity);
+    await rec(p, 'YouTube: com o "Tocando agora" fechado, o contêiner segue invisível (como hoje)', fechado === '0', fechado);
+    await abrirTocando(p); await p.waitForTimeout(500);
+    const medir = () => p.evaluate(() => {
+      const c = document.querySelector('iframe[data-yt-stub]').parentElement; const r = c.getBoundingClientRect(); const cs = getComputedStyle(c);
+      const corte = /inset\(([\d.]+)px 0px ([\d.]+)px/.exec(cs.clipPath) || /inset\(([\d.]+)px ([\d.]+)px/.exec(cs.clipPath);
+      const cab = document.querySelector('[aria-label="Tocando agora"] header').getBoundingClientRect();
+      const lugar = document.querySelector('[aria-label="Tocando agora"] .bg-black').getBoundingClientRect();
+      return { opacidade: cs.opacity, topo: Math.round(r.top), alt: Math.round(r.height), lugarTopo: Math.round(lugar.top), lugarAlt: Math.round(lugar.height), visivelTopo: Math.round(r.top + (corte ? parseFloat(corte[1]) : 0)), cabBase: Math.round(cab.bottom), clip: cs.clipPath };
+    });
+    const v1 = await medir();
+    await rec(p, 'YouTube: o vídeo aparece no lugar da capa (mesmo contêiner, sem sair do lugar na árvore)', v1.opacidade === '1' && Math.abs(v1.topo - v1.lugarTopo) <= 1 && Math.abs(v1.alt - v1.lugarAlt) <= 1, v1);
+    await p.evaluate(() => { document.querySelector('[aria-label="Tocando agora"] .overflow-y-auto').scrollTop = 120; }); await p.waitForTimeout(400);
+    const v2 = await medir();
+    await rec(p, 'YouTube: rolando a camada, o vídeo é cortado na base do cabeçalho (nunca pinta por cima)', v2.opacidade === '1' && v2.topo < v2.cabBase && v2.visivelTopo >= v2.cabBase - 1, v2);
+    await p.goBack(); await p.waitForTimeout(600);
+    const v3 = await p.evaluate(() => getComputedStyle(document.querySelector('iframe[data-yt-stub]').parentElement).opacity);
+    await rec(p, 'YouTube: fechar o "Tocando agora" esconde o vídeo de novo', v3 === '0', v3);
+    await rec(p, 'YouTube sem erro no console', errosApp(p, m0).length === 0, errosApp(p, m0));
+    await fechar(p);
+  }
   {
     // Mini da TV acima do player.
     const p = await comFaixa(390);
