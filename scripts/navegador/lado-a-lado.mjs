@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, irNoApp } from './comum.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PROTOTIPO = pathToFileURL(resolve(AQUI, '../../docs/superpowers/prototipos/2026-11-25-nova-navegacao.html')).href;
@@ -29,6 +29,13 @@ const BASE = BASE_PADRAO;
 /** Abre a tela `id` do protótipo pelo botão "Ver" (irPara do protótipo). */
 const ver = (id) => async (page) => { await page.evaluate((k) => document.querySelector(`[data-ver="${k}"]`).click(), id); };
 const BETA = { modo: 'todos', versao: 'beta', boasVindasVistas: true };
+/** App: toca "Vidro Quebrado" (lista de músicas) e vai ao Início sem recarregar; `aberto` abre o "Tocando agora". */
+const tocarNoApp = (aberto) => async (page) => {
+  await page.getByText('Vidro Quebrado', { exact: true }).first().click({ timeout: 15000 });
+  await page.waitForTimeout(1200);
+  await irNoApp(page, '/', 2200);
+  if (aberto) { await page.click('[data-player-beta]', { position: { x: 120, y: 20 } }); await page.waitForSelector('[aria-label="Tocando agora"]'); }
+};
 const abrirCriarApp = async (page) => {
   const largo = page.viewportSize().width >= 1000;
   if (largo) await page.locator('aside button', { hasText: 'Criar' }).first().click();
@@ -64,6 +71,16 @@ export const CENAS = {
     },
   },
   // Como usar (tutorial): protótipo irPara('tutorial') com o 1º tema aberto; no app, /tutorial do Beta.
+  // Player (Task 8): no protótipo o #mini com a faixa já está no Início; "Tocando agora" = tocar no #mini.
+  'player-mini': {
+    rotulo: 'Mini player (barra no computador)', prototipo: ver('inicio'),
+    app: { caminho: '/empire-play/musicas', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER }, passos: tocarNoApp(false) },
+  },
+  'player-aberto': {
+    rotulo: 'Tocando agora',
+    prototipo: async (page) => { await ver('inicio')(page); await page.waitForTimeout(400); await page.click('#mini', { position: { x: 120, y: 20 } }); },
+    app: { caminho: '/empire-play/musicas', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER }, passos: tocarNoApp(true) },
+  },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
     app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },

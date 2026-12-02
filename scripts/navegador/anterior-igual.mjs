@@ -8,6 +8,9 @@
 //   DEPOIS = este repositório (bun run build + wrangler dev),        padrão http://localhost:8799
 //   node scripts/navegador/anterior-igual.mjs
 //   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social,/ponto  LARGURAS=390,1300
+//   opcional: PLAYER=mini|aberto — antes, toca uma faixa (playlist pl1) e vai à rota sem
+//   recarregar, com o mini player de hoje na tela (ou o expandido aberto); o áudio é pausado
+//   no início (0:00) antes da foto, para as duas fotos serem iguais.
 //
 // Perfis: jogador com a chave do Beta desligada; admin na versão anterior (com a faixa
 // do Beta). Sai com código 1 e grava em saida/anterior-diff/<rota>-<largura>-<perfil>.{html.diff,png}.
@@ -23,6 +26,8 @@ const ANTES = process.env.ANTES || 'http://localhost:8798';
 const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
 const ROTAS = (process.env.ROTAS || '/,/perfil,/empire-play/gestao,/social,/ponto').split(',').filter(Boolean);
 const LARGURAS = (process.env.LARGURAS || '390,1300').split(',').map(Number);
+const PLAYER = process.env.PLAYER || '';
+if (PLAYER && !['mini', 'aberto'].includes(PLAYER)) { console.error('PLAYER deve ser mini ou aberto'); process.exit(2); }
 const PERFIS = [
   { nome: 'jogador', perfil: 'jogador', beta: { modo: 'desligado', versao: 'anterior' } },
   { nome: 'admin', perfil: 'admin', beta: { modo: 'todos', versao: 'anterior' } },
@@ -57,9 +62,25 @@ const browser = await chromium.launch();
 /** Abre a rota, espera assentar e devolve HTML + PNG da tela inteira. */
 async function capturar(base, rota, largura, perfil) {
   const { page, ctx, erros } = await abrirPagina(browser, { largura, perfil: perfil.perfil, beta: perfil.beta, base, dados: DADOS });
-  await page.goto(base + rota);
+  if (PLAYER) {
+    await page.goto(base + '/empire-play/playlists/pl1');
+    await page.locator('li', { hasText: 'Faixa de Teste' }).first().click({ timeout: 15000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('audio')].some((a) => !a.paused), null, { timeout: 10000 });
+    // Para a rota sem recarregar (o player continua montado na raiz).
+    await page.evaluate((r) => { history.pushState({}, '', r); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); }, rota);
+  } else {
+    await page.goto(base + rota);
+  }
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(2500);
+  if (PLAYER) {
+    if (PLAYER === 'aberto') {
+      await page.locator('h4', { hasText: 'Faixa de Teste' }).first().click();
+      await page.waitForTimeout(800);
+    }
+    await page.evaluate(() => document.querySelectorAll('audio').forEach((a) => { a.pause(); a.currentTime = 0; }));
+    await page.waitForTimeout(600);
+  }
   const html = await page.evaluate(() => document.documentElement.outerHTML);
   const png = await page.screenshot({ fullPage: true, animations: 'disabled' });
   await ctx.close();
@@ -94,7 +115,7 @@ let total = 0;
 const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
-  const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}`;
+  const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}${PLAYER ? `-player-${PLAYER}` : ''}`;
   const antes = await capturar(ANTES, rota, largura, perfil);
   const depois = await capturar(DEPOIS, rota, largura, perfil);
   const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html) }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html) });

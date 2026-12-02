@@ -2,6 +2,8 @@
 // parte (SO=paravoce,premiacoes,boasvindas,tutorial,...). Mesmo esquema do casca-beta.mjs: login falso,
 // /api/* simulado (comum.mjs), hosts de fora bloqueados, tabela no fim.
 //
+// Parte `player` (Task 8): mini player, barra do computador, "Tocando agora", ⋯ da faixa e equalizador.
+//
 // Uso:
 //   1. bun run build
 //   2. bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799
@@ -13,7 +15,7 @@
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { carregarPlaywright, abrirPagina, DADOS_INICIO, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, DADOS_INICIO, DADOS_PLAYER, BASE_PADRAO, tocarFaixa, irNoApp } from './comum.mjs';
 
 const { chromium } = await carregarPlaywright();
 const BASE = BASE_PADRAO;
@@ -971,6 +973,195 @@ if (quer('tutorial')) {
     await p.goto(BASE + '/tutorial'); await p.waitForTimeout(2200);
     const m = await p.evaluate(() => ({ novo: !!document.querySelector('[data-tutorial-beta]'), h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()) }));
     await rec(p, 'versão anterior: /tutorial continua a página de hoje', !m.novo && m.h1.includes('Tutorial'), m);
+    await fechar(p);
+  }
+}
+
+// =================================================================== Player (mini, barra, Tocando agora, ⋯)
+if (quer('player')) {
+  secao = 'Player';
+  /** Página no Beta com as faixas do player e a 1ª tocando. */
+  async function comFaixa(largura, { reduzir = false, altura = 800 } = {}) {
+    const { page } = await abrirPagina(b, { largura, altura, perfil: 'admin', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER }, reduzir });
+    page.posts = [];
+    page.on('request', (r) => { if (r.method() === 'POST') page.posts.push(new URL(r.url()).pathname); });
+    await tocarFaixa(page, BASE);
+    await page.waitForTimeout(900);
+    return page;
+  }
+  const caixa = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), base: Math.round(innerHeight - r.bottom), dir: Math.round(innerWidth - r.right), bottom: Math.round(r.bottom) }; }, sel);
+  const MINI = '[data-player-beta]';
+  const CAMADA = '[role=dialog][aria-label="Tocando agora"]';
+  const audio = (p) => p.evaluate(() => { const a = [...document.querySelectorAll('audio')].find((x) => x.src.includes('teste-audio')); return a ? { paused: a.paused, mesmo: a.__marca === 'mesmo', t: a.currentTime } : null; });
+  const marcarAudio = (p) => p.evaluate(() => document.querySelectorAll('audio').forEach((a) => { a.__marca = 'mesmo'; }));
+  const abrirTocando = async (p) => { await p.click(MINI, { position: { x: 120, y: 20 } }); await p.waitForSelector(CAMADA); await p.waitForTimeout(600); };
+  const abrirMenu = async (p, dentro = false) => {
+    await p.locator(`${dentro ? CAMADA : MINI} button[aria-label="Opções da faixa"]`).click();
+    await p.waitForSelector('[role=dialog][aria-label="Vidro Quebrado"]'); await p.waitForTimeout(450);
+  };
+  const itensMenu = (p) => p.locator('[role=dialog][aria-label="Vidro Quebrado"] button').evaluateAll((bs) => bs.map((x) => x.textContent.trim()));
+  const tocarItem = async (p, rotulo) => { await p.locator('[role=dialog][aria-label="Vidro Quebrado"] button', { hasText: rotulo }).click(); await p.waitForTimeout(900); };
+
+  for (const w of [390, 768, 1300]) {
+    const p = await comFaixa(w);
+    const m0 = p.erros.length;
+    await irNoApp(p, '/', 2200);
+    // Posição e tamanho (±1 px).
+    const mini = await caixa(p, MINI);
+    const nav = await caixa(p, 'nav[aria-label="Abas"].fixed');
+    const esperado = w < 700
+      ? mini && nav && Math.abs(mini.x - 8) <= 1 && Math.abs(mini.dir - 8) <= 1 && Math.abs(mini.h - 54) <= 1 && Math.abs(nav.y - mini.bottom - 6) <= 1
+      : w < 1000
+        ? mini && Math.abs(mini.x - 104) <= 1 && Math.abs(mini.dir - 12) <= 1 && Math.abs(mini.base - 12) <= 1 && Math.abs(mini.h - 54) <= 1
+        : mini && mini.x === 0 && mini.dir === 0 && mini.base === 0 && Math.abs(mini.h - 84) <= 1;
+    await rec(p, `${w}px ${w < 1000 ? 'mini flutuante' : 'barra de ponta a ponta'} na posição e no tamanho do protótipo`, esperado, { mini, nav });
+    if (w < 700) {
+      // Tela empilhada (Meu Império) não tem a barra de abas: o mini fica 12 px da borda, como no tablet.
+      await irNoApp(p, '/perfil', 1500);
+      const semBarra = await caixa(p, MINI);
+      await rec(p, `${w}px tela empilhada (sem barra de abas): mini 12 px da borda de baixo`, semBarra && Math.abs(semBarra.base - 12) <= 1 && semBarra.x === 8, semBarra);
+      await irNoApp(p, '/', 1500);
+    }
+    const desenho = await p.evaluate((sel) => {
+      const m = document.querySelector(sel); const cs = getComputedStyle(m);
+      const capa = m.firstElementChild.getBoundingClientRect(); const b = getComputedStyle(m.querySelector('b')); const sm = getComputedStyle(m.querySelector('small'));
+      return { raio: cs.borderRadius, fundo: cs.backgroundColor, capa: Math.round(capa.width), titulo: `${b.fontSize}/${b.fontWeight}`, artista: sm.fontSize, alvos: [...m.querySelectorAll('button')].map((x) => Math.round(x.getBoundingClientRect().width) + 'x' + Math.round(x.getBoundingClientRect().height)) };
+    }, MINI);
+    const barra = w >= 1000;
+    await rec(p, `${w}px desenho: raio ${barra ? 0 : 14}, fundo opaco #1e293b, capa ${barra ? 56 : 38}, título 13/700, artista 11,5, alvos 44×44`,
+      desenho.raio === (barra ? '0px' : '14px') && desenho.fundo === 'rgb(30, 41, 59)' && desenho.capa === (barra ? 56 : 38) && desenho.titulo === '13px/700' && desenho.artista === '11.5px' && desenho.alvos.every((a) => a === '44x44'), desenho);
+    const eq = await p.evaluate(() => { const e = document.querySelector('[data-equalizador]'); return { estado: e?.dataset.equalizador, anim: [...(e?.children ?? [])].map((i) => getComputedStyle(i).animationName) }; });
+    await rec(p, `${w}px equalizador animando com a música tocando`, eq.estado === 'tocando' && eq.anim.length === 3 && eq.anim.every((a) => a === 'eq-beta'), eq);
+    // Fim do conteúdo (e da barra lateral) visível acima do player.
+    await p.evaluate(() => { const s = document.getElementById('app-scroll'); s.scrollTop = s.scrollHeight; });
+    await p.waitForTimeout(500);
+    const fim = await p.evaluate((sel) => {
+      const s = document.getElementById('app-scroll');
+      const folhas = [...s.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.height > 0 && r.width > 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && e.children.length === 0 && (e.textContent.trim() || e.tagName === 'IMG' || e.tagName === 'svg'); });
+      const lado = document.querySelector('aside[aria-label="Navegação"]');
+      const ultimoLado = lado ? Math.max(...[...lado.querySelectorAll('a,button')].map((e) => e.getBoundingClientRect().bottom)) : null;
+      return { fundo: Math.round(Math.max(...folhas.map((e) => e.getBoundingClientRect().bottom))), topo: Math.round(document.querySelector(sel).getBoundingClientRect().top), lado: lado ? Math.round(lado.getBoundingClientRect().bottom) : null, ultimoLado: ultimoLado && Math.round(ultimoLado) };
+    }, MINI);
+    await rec(p, `${w}px fim do conteúdo${barra ? ' e da barra lateral' : ''} acima do player`, fim.fundo <= fim.topo && (!barra || (fim.lado <= fim.topo && fim.ultimoLado <= fim.topo)), fim);
+    // Tocar no mini abre o "Tocando agora"; 1 voltar fecha só ele.
+    const url0 = await loc(p);
+    const len0 = await p.evaluate(() => history.length);
+    await abrirTocando(p);
+    const cam = await caixa(p, CAMADA);
+    const camOk = barra ? cam.x === 240 && cam.y === 0 && cam.base === 84 && cam.dir === 0 : w >= 700 ? cam.x === 92 && cam.y === 0 && cam.base === 0 : cam.x === 0 && cam.y === 0 && cam.base === 0;
+    await rec(p, `${w}px "Tocando agora" ${barra ? 'à direita da barra lateral e acima da barra' : w >= 700 ? 'à direita do trilho' : 'na tela inteira'}`, camOk, cam);
+    const tela = await p.evaluate((sel) => { const c = document.querySelector(sel); const t = c.querySelector('h2'); const play = c.querySelector('button[aria-label="Pausar"]'); const r = play.getBoundingClientRect(); return { titulo: t.textContent, tam: getComputedStyle(t).fontSize + '/' + getComputedStyle(t).fontWeight, play: Math.round(r.width) + 'x' + Math.round(r.height), cor: getComputedStyle(play).color, fundo: getComputedStyle(play).backgroundColor, botoes: [...c.querySelectorAll('button')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()) }; }, CAMADA);
+    await rec(p, `${w}px "Tocando agora": título 22/800, ▶/⏸ de 64 verde com ícone #03140d, Letra · Ver no Fórum · ⋯`,
+      tela.titulo === 'Vidro Quebrado' && tela.tam === '22px/800' && tela.play === '64x64' && tela.cor === 'rgb(3, 20, 13)' && tela.fundo === 'rgb(16, 185, 129)' && JSON.stringify(tela.botoes) === JSON.stringify(['Voltar', 'Anterior', 'Pausar', 'Próxima', 'Letra', 'Ver no Fórum', 'Opções da faixa']), tela);
+    await rec(p, `${w}px abrir empurra 1 entrada no histórico`, (await p.evaluate(() => history.length)) === len0 + 1 && (await loc(p)) === url0, await p.evaluate(() => history.length));
+    await p.goBack(); await p.waitForTimeout(700);
+    const depois = { camada: await p.locator(CAMADA).count(), url: await loc(p), mini: await p.locator(MINI).count(), tela: await p.locator('#app-scroll').innerText().then((t) => t.slice(0, 40)), audio: await audio(p) };
+    await rec(p, `${w}px 1 voltar fecha só o "Tocando agora" (mesma tela embaixo, música tocando)`, depois.camada === 0 && depois.url === url0 && depois.mini === 1 && depois.audio && !depois.audio.paused, depois);
+    await rec(p, `${w}px player sem erro no console`, errosApp(p, m0).length === 0, errosApp(p, m0));
+    await fechar(p);
+  }
+
+  {
+    // Letra, Ver no Fórum e o ⋯ (dentro do "Tocando agora" e no mini).
+    const p = await comFaixa(390);
+    const m0 = p.erros.length;
+    await irNoApp(p, '/perfil', 1800);
+    await abrirTocando(p);
+    await p.locator(CAMADA).getByRole('button', { name: 'Letra' }).click(); await p.waitForTimeout(2500);
+    const letra = await p.evaluate(() => { const l = document.querySelector('[data-letra-beta]'); const atual = l && [...l.querySelectorAll('p')].find((x) => x.classList.contains('font-bold')); return { tem: !!l, atual: atual?.textContent ?? null, pressionado: document.querySelector('[aria-label="Tocando agora"] button[aria-pressed]')?.getAttribute('aria-pressed') }; });
+    await rec(p, '"Letra" troca a capa pela letra sincronizada (linha atual em destaque)', letra.tem && /^Linha \d+ da letra$/.test(letra.atual ?? '') && letra.pressionado === 'true', letra);
+    await p.locator(CAMADA).getByRole('button', { name: 'Letra' }).click(); await p.waitForTimeout(400);
+    await rec(p, '"Letra" de novo volta para a capa', (await p.locator('[data-letra-beta]').count()) === 0);
+    await p.locator(CAMADA).getByRole('button', { name: 'Ver no Fórum' }).click(); await p.waitForTimeout(1800);
+    await rec(p, '"Ver no Fórum" fecha a camada e abre o tópico', (await loc(p)) === '/empire-play/forum?tab=musicas&id=abc' && (await p.locator(CAMADA).count()) === 0, await loc(p));
+    // O Fórum abre o tópico como camada dele (já era assim): 1 voltar fecha o tópico, o 2º volta ao Meu Império.
+    await p.goBack(); await p.waitForTimeout(1000);
+    const v1 = await loc(p);
+    await p.goBack(); await p.waitForTimeout(1200);
+    await rec(p, '"Ver no Fórum": voltar fecha o tópico e depois volta ao Meu Império, sem passar pelo "Tocando agora"', v1 === '/empire-play/forum?tab=musicas' && (await loc(p)) === '/perfil' && (await p.locator(CAMADA).count()) === 0, { v1, v2: await loc(p) });
+
+    await abrirTocando(p);
+    await abrirMenu(p, true);
+    const itens = await itensMenu(p);
+    const ESPERADO = ['Adicionar à playlist', 'Salvar nos Salvos', 'Abrir discussão no Fórum', 'Reportar conteúdo errado', 'Próxima faixa', 'Fechar player', 'Cancelar'];
+    await rec(p, '⋯ da faixa: itens do protótipo sem Compartilhar, Próxima e Fechar no fim, Cancelar', JSON.stringify(itens) === JSON.stringify(ESPERADO), itens);
+    await tocarItem(p, 'Adicionar à playlist');
+    const pl = await p.evaluate(() => ({ folha: /Minha playlist/.test(document.body.innerText), camada: !!document.querySelector('[aria-label="Tocando agora"]') }));
+    await rec(p, '"Adicionar à playlist" troca pela folha de playlists', pl.folha && pl.camada, pl);
+    await p.goBack(); await p.waitForTimeout(700);
+    const pl2 = await p.evaluate(() => ({ folha: /Minha playlist/.test(document.body.innerText), camada: !!document.querySelector('[aria-label="Tocando agora"]') }));
+    await rec(p, '1 voltar fecha só a folha de playlists (o "Tocando agora" continua)', !pl2.folha && pl2.camada, pl2);
+    await abrirMenu(p, true); await tocarItem(p, 'Salvar nos Salvos');
+    await rec(p, '"Salvar nos Salvos" chama o salvar de hoje (POST /api/salvos) e avisa', p.posts.includes('/api/salvos') && /Salvo nos Salvos/.test(await p.evaluate(() => document.body.innerText)), p.posts);
+    await abrirMenu(p, true); await tocarItem(p, 'Reportar conteúdo errado');
+    await rec(p, '"Reportar conteúdo errado" chama o reportar de hoje', p.posts.includes('/api/empire-play/report-wrong-content') && /Reportado!/.test(await p.evaluate(() => document.body.innerText)), p.posts);
+    await abrirMenu(p, true); await tocarItem(p, 'Próxima faixa');
+    await rec(p, '"Próxima faixa" toca a próxima', (await p.locator(`${CAMADA} h2`).textContent()) === 'Neon Catedral', await p.locator(`${CAMADA} h2`).textContent());
+    await p.locator(MINI).getByRole('button', { name: 'Opções da faixa' }).click({ force: true }).catch(() => {});
+    await p.waitForTimeout(300);
+    // Fechar o menu que talvez tenha aberto por baixo da camada (o mini fica coberto no celular).
+    if (await p.locator('[role=dialog][aria-label="Neon Catedral"]').count()) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); }
+    await p.locator(CAMADA).getByRole('button', { name: 'Opções da faixa' }).click(); await p.waitForTimeout(450);
+    await p.locator('[role=dialog][aria-label="Neon Catedral"] button', { hasText: 'Abrir discussão no Fórum' }).click(); await p.waitForTimeout(2200);
+    await rec(p, '"Abrir discussão no Fórum" (⋯ do Tocando agora) fecha as camadas e abre o tópico', (await loc(p)) === '/empire-play/forum?tab=musicas&id=def' && (await p.locator(CAMADA).count()) === 0, await loc(p));
+    await p.goBack(); await p.waitForTimeout(1000);
+    const f1 = await loc(p);
+    await p.goBack(); await p.waitForTimeout(1200);
+    await rec(p, '… e voltar fecha o tópico e depois volta ao Meu Império, sem camada no caminho', f1 === '/empire-play/forum?tab=musicas' && (await loc(p)) === '/perfil' && (await p.locator(CAMADA).count()) === 0, { f1, f2: await loc(p) });
+    await p.locator(MINI).getByRole('button', { name: 'Opções da faixa' }).click(); await p.waitForTimeout(450);
+    await p.locator('[role=dialog][aria-label="Neon Catedral"] button', { hasText: 'Fechar player' }).click(); await p.waitForTimeout(900);
+    await rec(p, '"Fechar player" (⋯ do mini) some com o player e para a música', (await p.locator(MINI).count()) === 0 && (await audio(p)) === null, await audio(p));
+    await rec(p, 'Letra/Fórum/⋯ sem erro no console', errosApp(p, m0).length === 0, errosApp(p, m0));
+    await fechar(p);
+  }
+
+  {
+    // Mini da TV acima do player.
+    const p = await comFaixa(390);
+    await irNoApp(p, '/tv?sala=7', 2500);
+    await irNoApp(p, '/perfil', 1800);
+    const tv = await caixa(p, '[role=dialog][aria-label^="Transmissão flutuante"]');
+    const mini = await caixa(p, MINI);
+    await rec(p, 'mini da TV fica acima do player (12 px + 1rem)', tv && mini && mini.y - tv.bottom >= 27, { tv, mini });
+    await fechar(p);
+  }
+
+  {
+    // Troca beta ⇄ anterior com a música tocando e o "Tocando agora" aberto; e 390 → 1300.
+    const p = await comFaixa(390);
+    const m0 = p.erros.length;
+    await irNoApp(p, '/perfil', 1800);
+    await marcarAudio(p);
+    await abrirTocando(p);
+    await p.evaluate(() => dispatchEvent(new Event('empire:abrir-folha-beta'))); await p.waitForTimeout(600);
+    await p.getByRole('button', { name: 'Voltar para a versão anterior' }).click(); await p.waitForTimeout(500);
+    await p.getByRole('button', { name: 'Voltar agora' }).click(); await p.waitForTimeout(1500);
+    const a1 = { audio: await audio(p), beta: await p.evaluate(() => document.documentElement.classList.contains('casca-beta')), url: await loc(p) };
+    await rec(p, 'Beta → anterior com o "Tocando agora" aberto: mesmo <audio> tocando', !a1.beta && a1.audio?.mesmo && a1.audio.paused === false && a1.url === '/perfil', a1);
+    // Na anterior o expandido de hoje fica aberto: recolhe e volta ao Beta pela faixa.
+    await p.locator('button:has(svg.lucide-minimize2)').first().click().catch(() => {}); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: 'Ir para o Beta test' }).click(); await p.waitForTimeout(1500);
+    const a2 = { audio: await audio(p), beta: await p.evaluate(() => document.documentElement.classList.contains('casca-beta')), mini: await p.locator(MINI).count() };
+    await rec(p, 'anterior → Beta: mesmo <audio> tocando, mini do Beta', a2.beta && a2.audio?.mesmo && a2.audio.paused === false && a2.mini === 1, a2);
+    await abrirTocando(p);
+    await p.setViewportSize({ width: 1300, height: 800 }); await p.waitForTimeout(1200);
+    const a3 = { audio: await audio(p), layout: await p.locator(MINI).getAttribute('data-player-beta'), camada: await caixa(p, CAMADA) };
+    await rec(p, '390 → 1300 com música e "Tocando agora": mesmo <audio> tocando, vira barra', a3.audio?.mesmo && a3.audio.paused === false && a3.layout === 'barra' && a3.camada?.x === 240, a3);
+    await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(1000);
+    const a4 = { audio: await audio(p), layout: await p.locator(MINI).getAttribute('data-player-beta') };
+    await rec(p, '1300 → 390: mesmo <audio> tocando, volta a flutuar', a4.audio?.mesmo && a4.audio.paused === false && a4.layout === 'flutuante', a4);
+    await rec(p, 'trocas sem erro no console', errosApp(p, m0).length === 0, errosApp(p, m0));
+    await fechar(p);
+  }
+
+  {
+    // Reduzir movimento: equalizador parado; pausado também.
+    const p = await comFaixa(390, { reduzir: true });
+    const eq = await p.evaluate(() => [...document.querySelector('[data-equalizador]').children].map((i) => getComputedStyle(i).animationName + ' ' + getComputedStyle(i).height));
+    await rec(p, 'reduzir movimento: equalizador parado (8 px)', eq.every((x) => x === 'none 8px'), eq);
+    await p.locator(MINI).getByRole('button', { name: 'Pausar' }).click(); await p.waitForTimeout(500);
+    const pausado = await p.evaluate(() => ({ estado: document.querySelector('[data-equalizador]').dataset.equalizador, audio: [...document.querySelectorAll('audio')][0]?.paused }));
+    await rec(p, '⏸ no mini pausa e para o equalizador', pausado.estado === 'parado' && pausado.audio === true, pausado);
     await fechar(p);
   }
 }

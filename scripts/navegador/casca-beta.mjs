@@ -829,8 +829,7 @@ if (quer('player')) {
       await p.evaluate(() => { const s = document.getElementById('app-scroll'); s.scrollTop = s.scrollHeight; });
       await p.waitForTimeout(500);
       const r = await p.evaluate(() => {
-        const h4 = [...document.querySelectorAll('h4')].find((e) => e.textContent.trim() === 'Faixa de Teste');
-        const mini = h4?.closest('.fixed');
+        const mini = document.querySelector('[data-player-beta]');
         const s = document.getElementById('app-scroll');
         const filhos = [...s.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.height > 0 && r.width > 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && e.children.length === 0 && (e.textContent.trim() || e.tagName === 'IMG' || e.tagName === 'svg'); });
         const fundo = Math.max(...filhos.map((e) => e.getBoundingClientRect().bottom));
@@ -841,8 +840,10 @@ if (quer('player')) {
       await rec(p, `${w}px ${rota} com faixa tocando: o último item fica todo acima do player${r.barra !== null ? ' e da barra' : ''}`, r.mini !== null && r.fundo <= limite && (r.barra === null || r.miniBase <= r.barra), r);
     }
     if (w >= 700) {
-      const base = await p.evaluate(() => { const h4 = [...document.querySelectorAll('h4')].find((e) => e.textContent.trim() === 'Faixa de Teste'); return innerHeight - h4.closest('.fixed').getBoundingClientRect().bottom; });
-      await rec(p, `${w}px mini player 12 px acima da borda de baixo`, Math.abs(base - 12) < 1.5, { base });
+      // Tablet: mini flutuante 12 px acima da borda; computador: barra de 84 px colada embaixo (Task 8 da 1c).
+      const r = await p.evaluate(() => { const m = document.querySelector('[data-player-beta]').getBoundingClientRect(); const lado = document.querySelector('aside[aria-label="Navegação"]'); return { base: innerHeight - m.bottom, alt: m.height, lado: lado ? Math.round(lado.getBoundingClientRect().bottom) : null, topo: Math.round(m.top) }; });
+      if (w < 1000) await rec(p, `${w}px mini player 12 px acima da borda de baixo`, Math.abs(r.base - 12) < 1.5 && Math.abs(r.alt - 54) < 1.5, r);
+      else await rec(p, `${w}px barra do player colada embaixo (84 px) e a barra lateral termina em cima dela`, Math.abs(r.base) < 1.5 && Math.abs(r.alt - 84) < 1.5 && r.lado !== null && r.lado <= r.topo, r);
     }
     await rec(p, `${w}px mini player sem erro no console`, errosDesde(p, m).length === 0, errosDesde(p, m));
     await fechar(p);

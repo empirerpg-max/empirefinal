@@ -106,6 +106,35 @@ export const DADOS_INICIO = {
   '/api/acervo/entrevistas': [{ id: 'e1', titulo: 'Entrevista: Íris Sol', artista: 'Íris Sol', capa: '', data: '2026-11-28' }],
 };
 
+/**
+ * Player de música (Task 8 da 1c): duas faixas do catálogo (/empire-play/musicas)
+ * com tópico no Fórum, letra e letra sincronizada, tocando o WAV de silêncio.
+ * Somar por cima de DADOS_PADRAO; `tocarFaixa(page, base)` abre a lista e toca a 1ª.
+ * @type {DadosSimulados}
+ */
+export const MUSICAS_PLAYER = [
+  { id: 'abc', title: 'Vidro Quebrado', artist: 'Nova Valente', audioUrl: '/teste-audio.wav', type: 'musicas',
+    lyrics: 'Primeira linha\nSegunda linha\nTerceira linha',
+    syncedLyrics: Array.from({ length: 30 }, (_, i) => `[00:${String(i * 2).padStart(2, '0')}.00]Linha ${i + 1} da letra`).join('\n') },
+  { id: 'def', title: 'Neon Catedral', artist: 'Lumi Ray', audioUrl: '/teste-audio.wav?2', type: 'musicas' },
+];
+export const DADOS_PLAYER = {
+  '/api/empire-play/musicas': { success: true, data: MUSICAS_PLAYER },
+  '/api/empire-play/report-wrong-content': { success: true },
+  '/api/salvos': (req) => (req.method() === 'GET' ? [] : { ok: true }),
+};
+/** Abre a lista de músicas do catálogo e toca "Vidro Quebrado" (o player fica montado na raiz). */
+export async function tocarFaixa(page, base = BASE_PADRAO) {
+  await page.goto(base + '/empire-play/musicas');
+  await page.getByText('Vidro Quebrado', { exact: true }).first().click({ timeout: 15000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('audio')].some((a) => a.src.includes('teste-audio') && !a.paused), null, { timeout: 10000 });
+}
+/** Navegação dentro do app sem recarregar (o player continua): push + popstate. */
+export async function irNoApp(page, rota, ms = 1500) {
+  await page.evaluate((r) => { history.pushState({}, '', r); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); }, rota);
+  await page.waitForTimeout(ms);
+}
+
 /** Estado do /api/beta/estado a partir de `{ modo, versao, boasVindasVistas }`. */
 export function estadoBeta({ modo, versao, boasVindasVistas = true }) {
   const ligado = modo !== 'desligado';
