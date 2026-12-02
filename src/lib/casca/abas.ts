@@ -61,12 +61,13 @@ export function fileiraDaRota(pathname: string, search: Record<string, unknown>)
 export function paginaEmpilhada(pathname: string): string | null {
   if (pathname === "/perfil") return "Meu Império";
   if (pathname === "/tutorial") return "Como usar";
+  if (pathname === "/ponto") return "Ponto"; // só a raiz: as subtelas continuam as de hoje
   return null;
 }
 
 /**
  * Aba marcada na barra/trilho/barra lateral (só o visual): a da rota; numa
- * tela empilhada (Meu Império, Como usar), o Início, como no protótipo (a
+ * tela empilhada (Meu Império, Como usar, Ponto), o Início, como no protótipo (a
  * pilha abre por cima da aba de origem). Tocar continua usando `abaDaRota`.
  */
 export function abaMarcadaDaRota(pathname: string): AbaId | null {

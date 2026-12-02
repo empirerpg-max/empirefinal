@@ -16,6 +16,7 @@ import { SmartImg } from "@/components/SmartImg";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
+import { fracaoUtilizada, numeroPonto } from "@/lib/ponto/resumo";
 
 export const Route = createFileRoute("/ponto/distribuir/planilha")({
   component: PontoPlanilha,
@@ -439,8 +440,8 @@ function PontoPlanilha() {
               </div>
             ) : (
               musicasFiltradas.map((row) => {
-                const disponivelNum = parseFloat(String(row.pontosDisponiveis).replace("%", "").replace(",", ".")) || 0;
-                const utilizadoNum = parseFloat(String(row.pontosUtilizados).replace("%", "").replace(",", ".")) || 0;
+                const disponivelNum = numeroPonto(row.pontosDisponiveis);
+                const utilizadoNum = numeroPonto(row.pontosUtilizados);
 
                 return (
                   <button
@@ -495,7 +496,7 @@ function PontoPlanilha() {
                           <div
                             className="h-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all"
                             style={{
-                              width: `${Math.min(100, (utilizadoNum / Math.max(1, utilizadoNum + disponivelNum)) * 100)}%`,
+                              width: `${fracaoUtilizada(utilizadoNum, disponivelNum) * 100}%`,
                             }}
                           />
                         </div>

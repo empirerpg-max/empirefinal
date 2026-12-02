@@ -142,7 +142,8 @@ describe("casca: varsDaCasca", () => {
     expect(abaMarcadaDaRota("/empire-play/forum")).toBe("forum");
     expect(abaMarcadaDaRota("/tutorial")).toBe("inicio");
     expect(abaMarcadaDaRota("/perfil")).toBe("inicio");
-    expect(abaMarcadaDaRota("/ponto")).toBeNull();
+    expect(abaMarcadaDaRota("/ponto")).toBe("inicio"); // empilhada desde a 10b
+    expect(abaMarcadaDaRota("/ponto/distribuir")).toBeNull();
     expect(abaDaRota("/tutorial")).toBeNull();
   });
   test("paginaEmpilhada e rótulo do ‹", () => {
@@ -150,6 +151,11 @@ describe("casca: varsDaCasca", () => {
     expect(paginaEmpilhada("/")).toBeNull();
     expect(paginaEmpilhada("/perfil/x")).toBeNull();
     expect(paginaEmpilhada("/tutorial")).toBe("Como usar");
+    expect(paginaEmpilhada("/ponto")).toBe("Ponto");
+    // As subtelas do Ponto continuam as de hoje (não são empilhadas).
+    expect(paginaEmpilhada("/ponto/distribuir")).toBeNull();
+    expect(paginaEmpilhada("/ponto/valores")).toBeNull();
+    expect(abaMarcadaDaRota("/ponto")).toBe("inicio");
     expect(rotuloVoltar(null)).toBe("Início");
     expect(rotuloVoltar("/")).toBe("Início");
     expect(rotuloVoltar("/empire-play/forum")).toBe("Fórum");
