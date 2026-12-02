@@ -4,6 +4,7 @@ import { ScrollRow } from "@/components/ScrollRow";
 import { SmartImg } from "@/components/SmartImg";
 import { haptic } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
+import { degradeDe } from "@/lib/inicio/degrades";
 
 // Largura do cartão e da capa (protótipo `.tile`): 140 px no celular, 170 no
 // tablet, 190 no computador; largo 230×130 (300×170 no computador). Os
@@ -45,28 +46,8 @@ export function Prateleira({ children, largo = false, rotulo }: { children: Reac
   );
 }
 
-// Degradês das capas de exemplo do protótipo (`G`): capa de reserva quando o
-// item não tem imagem (ou ela não carrega).
-const DEGRADES = [
-  ["#7c3aed", "#22d3ee"],
-  ["#f43f5e", "#7c2d12"],
-  ["#0ea5e9", "#1e1b4b"],
-  ["#f59e0b", "#be123c"],
-  ["#10b981", "#064e3b"],
-  ["#ec4899", "#4c1d95"],
-  ["#64748b", "#0f172a"],
-  ["#eab308", "#166534"],
-  ["#a855f7", "#f97316"],
-  ["#14b8a6", "#1e3a8a"],
-];
-
-/** Degradê fixo por texto (o mesmo item sempre com a mesma cor). */
-export function degradeDe(chave: string, angulo = 140): string {
-  let h = 0;
-  for (const c of chave) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const [a, b] = DEGRADES[h % DEGRADES.length];
-  return `linear-gradient(${angulo}deg,${a},${b})`;
-}
+// Degradês das capas de reserva: em src/lib/inicio/degrades.ts (o pôster de Award também usa).
+export { degradeDe } from "@/lib/inicio/degrades";
 
 /** Capa de reserva: degradê + o rótulo em branco no canto de baixo (protótipo `.cv`). */
 export function CapaReserva({ chave, rotulo }: { chave: string; rotulo?: string }) {

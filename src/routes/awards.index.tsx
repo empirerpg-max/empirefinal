@@ -28,9 +28,15 @@ function AwardsIndexPage() {
             // tela (ou vai à aba, aberta direto). Anterior: o Acervo, como hoje.
             if (!beta) return void navigate({ to: "/acervo" });
             if (router.history.canGoBack()) router.history.back();
-            else void navigate({ to: "/", search: { aba: "premiacoes" } });
+            // Aberta direto: substitui a entrada (nenhuma camada aberta aqui), sem voltar em laço.
+            else void navigate({ to: "/", search: { aba: "premiacoes" }, replace: true });
           }}
-          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+          className={
+            beta
+              ? // Beta: o mesmo círculo, com alvo de toque de 44×44 px (U3) pelo ::before centrado.
+                "relative size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center before:absolute before:left-1/2 before:top-1/2 before:size-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
+              : "size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+          }
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -55,7 +61,7 @@ function AwardsIndexPage() {
       ) : (
         <div className="grid grid-cols-2 gap-3">
           {awards.map((a) => (
-            <PosterAward key={a.nome} nome={a.nome} foto={a.foto} />
+            <PosterAward key={a.nome} nome={a.nome} foto={a.foto} variante={beta ? "beta" : undefined} />
           ))}
         </div>
       )}

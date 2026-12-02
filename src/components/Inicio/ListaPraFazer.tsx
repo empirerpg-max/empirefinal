@@ -6,7 +6,8 @@ import type { ItemPraFazer } from "@/lib/inicio/praFazer";
 
 /**
  * "Pra fazer hoje" (protótipo `.group` + `.todo`): anel de 34 px com a cor do
- * item a 13% e o ícone nela, título 700 e apoio 12,5 px (os dois cortados com
+ * item a 13% e o ícone nela, título 14 px 700 e apoio 11,67 px (o `small`
+ * do navegador sobre os 14 px do protótipo), entrelinha 1,45 (os dois cortados com
  * "…"), e o `›`. Cada linha abre o destino do item.
  */
 export function ListaPraFazer({ itens }: { itens: ItemPraFazer[] }) {
@@ -28,8 +29,8 @@ export function ListaPraFazer({ itens }: { itens: ItemPraFazer[] }) {
             <IconeProto nome={it.icone} className="size-[17px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <b className="block truncate text-[15px] font-bold">{it.titulo}</b>
-            <small className="block truncate text-[12.5px] text-texto-secundario">{it.apoio}</small>
+            <b className="block truncate text-sm font-bold leading-[1.45]">{it.titulo}</b>
+            <small className="block truncate text-[11.6667px] leading-[1.45] text-texto-secundario">{it.apoio}</small>
           </span>
           <IconeProto nome="chev" className="size-[18px] shrink-0 text-texto-secundario" />
         </Link>
@@ -56,8 +57,9 @@ export function EsqueletoPraFazer({ n = 3 }: { n?: number }) {
 }
 
 /**
- * Linha do `.group` (protótipo `.row`): ícone quadrado de 30 px, título 700,
- * apoio 12,5 px e `›` (Para você e Premiações).
+ * Linha do `.group` (protótipo `.row`): ícone quadrado de 30 px, título
+ * 14 px 700, apoio 12,5 px, entrelinha 1,45 (medidos no protótipo) e `›`
+ * (Para você e Premiações).
  */
 export function Linha({
   icone,
@@ -80,8 +82,8 @@ export function Linha({
     >
       {icone}
       <span className="min-w-0 flex-1">
-        <b className="block truncate text-[15px] font-bold">{titulo}</b>
-        <small className="block truncate text-[12.5px] text-texto-secundario">{apoio}</small>
+        <b className="block truncate text-sm font-bold leading-[1.45]">{titulo}</b>
+        <small className="block truncate text-[12.5px] leading-[1.45] text-texto-secundario">{apoio}</small>
       </span>
       <IconeProto nome="chev" className="size-[18px] shrink-0 text-texto-secundario" />
     </Link>

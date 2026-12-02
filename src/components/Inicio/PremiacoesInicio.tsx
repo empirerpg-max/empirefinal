@@ -83,7 +83,7 @@ export function PremiacoesInicio() {
           {estadoAwards === "carregando" ? (
             <div aria-hidden="true" className="grid grid-cols-2 gap-3 px-4">
               {[0, 1, 2, 3].map((k) => (
-                <div key={k} className="aspect-[4/5] animate-pulse rounded-3xl bg-superficie-1" />
+                <div key={k} className="aspect-[4/5] animate-pulse rounded-[24px] bg-superficie-1" />
               ))}
             </div>
           ) : estadoAwards === "erro" ? (
@@ -93,7 +93,7 @@ export function PremiacoesInicio() {
           ) : (
             <div className="grid grid-cols-2 gap-3 px-4">
               {awards.data.slice(0, 4).map((a) => (
-                <PosterAward key={a.nome} nome={a.nome} foto={a.foto} />
+                <PosterAward key={a.nome} nome={a.nome} foto={a.foto} variante="beta" />
               ))}
             </div>
           )}

@@ -217,7 +217,7 @@ if (quer('paravoce')) {
   }
 
   {
-    // Medidas do protótipo: títulos das linhas 15 px, título de seção 800 e 18 px da pílula até o "Olá"
+    // Medidas do protótipo: títulos das linhas 14 px, título de seção 800 e 18 px da pílula até o "Olá"
     // (protótipo: margem 14 das pílulas + 4 do padding delas, medido no navegador).
     const p = await novaPagina({ largura: 390 });
     await abrirInicio(p);
@@ -232,7 +232,8 @@ if (quer('paravoce')) {
         folga: abas && ola ? Math.round(ola.top - (abas.bottom - 3.5)) : null,
       };
     });
-    await rec(p, 'títulos das linhas em 15 px', JSON.stringify(m.linhas) === '["15px"]', m.linhas);
+    // Medido no protótipo (Playwright, celular/tablet/computador): título 14 px de toda linha (.todo e .row) e do #1 do Global 100.
+    await rec(p, 'títulos das linhas em 14 px (protótipo)', JSON.stringify(m.linhas) === '["14px"]', m.linhas);
     await rec(p, 'títulos de seção em 800', JSON.stringify(m.pesoH3) === '["800"]', m.pesoH3);
     await rec(p, '18 px entre a pílula e o "Olá" (±1)', m.folga !== null && Math.abs(m.folga - 18) <= 1, m.folga);
     await fechar(p);
@@ -366,9 +367,23 @@ if (quer('premiacoes')) {
       const a = [...document.querySelectorAll('div[aria-label="Início"] a')].find((e) => e.textContent.trim() === 'Premiações').getBoundingClientRect();
       const h = document.querySelector('[data-secao="abertas"] h3').getBoundingClientRect();
       const f = [...document.querySelectorAll('[data-premiacoes] p')].find((e) => /vitrine de hoje/.test(e.textContent));
-      return { folga: Math.round((h.top - (a.bottom - 3.5)) * 2) / 2, frase: getComputedStyle(f).fontSize };
+      const fonte = (sel) => [...new Set([...document.querySelectorAll(sel)].map((e) => { const c = getComputedStyle(e); return `${c.fontSize}/${c.fontWeight}/${c.lineHeight}`; }))];
+      const pos = document.querySelector('[data-secao="awards"] a[href^="/awards/"]');
+      const nome = pos?.querySelector('b'); const img = pos?.querySelector('span'); const sombra = img?.nextElementSibling;
+      return {
+        folga: Math.round((h.top - (a.bottom - 3.5)) * 2) / 2, frase: getComputedStyle(f).fontSize,
+        abertasB: fonte('[data-secao="abertas"] a b'), abertasS: fonte('[data-secao="abertas"] a small'),
+        seusB: fonte('[data-secao="seusPremios"] a b'), seusS: fonte('[data-secao="seusPremios"] a small'),
+        poster: pos && { fundo: getComputedStyle(pos).backgroundColor, raio: getComputedStyle(pos).borderTopLeftRadius, opac: getComputedStyle(img).opacity, sombra: sombra && getComputedStyle(sombra).backgroundImage,
+          nome: `${getComputedStyle(nome).fontSize}/${getComputedStyle(nome).fontWeight}/${getComputedStyle(nome).lineHeight}/${getComputedStyle(nome).letterSpacing}`, sombraTexto: getComputedStyle(nome).textShadow + '|' + getComputedStyle(nome).filter },
+      };
     });
     await rec(p, '26 px da pílula ao "Abertas agora" (±1,5) e frase em 12,5 px', Math.abs(m.folga - 26) <= 1.5 && m.frase === '12.5px', m);
+    // Valores computados do protótipo: .todo b 14px/700/20.3px, .todo small 11.6667px/400/16.9167px, .row b 14px/700/20.3px, .row small 12.5px/400/18.125px.
+    await rec(p, 'linhas no tamanho do protótipo (.todo e .row)', JSON.stringify([m.abertasB, m.abertasS, m.seusB, m.seusS]) === JSON.stringify([['14px/700/20.3px'], ['11.6667px/400/16.9167px'], ['14px/700/20.3px'], ['12.5px/400/18.125px']]), [m.abertasB, m.abertasS, m.seusB, m.seusS]);
+    // .awPoster: fundo #111, raio 24, .awImg a .85, .awShade 0deg #000 → .4 a 45% → .1, nome 14px/900/15.4px/-0.14px sem sombra.
+    await rec(p, 'pôster igual ao .awPoster do protótipo', m.poster && m.poster.fundo === 'rgb(17, 17, 17)' && m.poster.raio === '24px' && m.poster.opac === '0.85'
+      && /linear-gradient\(0deg, rgb\(0, 0, 0\), rgba\(0, 0, 0, 0\.4\) 45%, rgba\(0, 0, 0, 0\.1\)\)/.test(m.poster.sombra) && m.poster.nome === '14px/900/15.4px/-0.14px' && m.poster.sombraTexto === 'none|none', m.poster);
     await fechar(p);
   }
 
@@ -414,9 +429,17 @@ if (quer('premiacoes')) {
     // /awards aberto direto: o "‹" vai à aba; /awards/VMA não tem fileira.
     const p = await novaPagina({ largura: 390 });
     await p.goto(BASE + '/awards'); await p.waitForTimeout(1800);
+    const alvo = await p.evaluate(() => {
+      const bt = document.querySelector('header button:has(svg.lucide-chevron-left)'); const r = bt.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const dentro = [[-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]].every(([dx, dy]) => bt.contains(document.elementFromPoint(cx + dx, cy + dy)));
+      return { w: Math.round(r.width), dentro, n: history.length };
+    });
+    await rec(p, 'Beta /awards: "‹" com alvo de toque de 44×44 (o círculo não muda)', alvo.dentro, alvo);
     await p.locator('header button:has(svg.lucide-chevron-left)').first().click({ timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(1200);
-    await rec(p, '/awards aberto direto: o "‹" vai a /?aba=premiacoes', (await loc(p)) === PREM, await loc(p));
+    const n = await p.evaluate(() => history.length);
+    await rec(p, '/awards aberto direto: o "‹" vai a /?aba=premiacoes substituindo a entrada', (await loc(p)) === PREM && n === alvo.n, { url: await loc(p), antes: alvo.n, depois: n });
     await p.goto(BASE + '/awards/VMA'); await p.waitForTimeout(1500);
     await rec(p, '/awards/VMA sem a fileira', (await p.locator('div[aria-label="Início"] a', { hasText: 'Premiações' }).count()) === 0);
     await fechar(p);
@@ -444,6 +467,15 @@ if (quer('premiacoes')) {
     await rec(p, '"Abrir Premiações" abre a aba', (await loc(p)) === PREM && (await p.locator('[data-premiacoes]').count()) === 1, await loc(p));
     await p.goBack(); await p.waitForTimeout(1200);
     await rec(p, '"Abrir Premiações": 1 voltar volta ao Meu Império', (await loc(p)) === '/perfil', await loc(p));
+    await fechar(p);
+  }
+
+  {
+    // Award sem foto (ou foto quebrada): o pôster do Beta desenha o degradê, como o protótipo.
+    const p = await novaPagina({ largura: 390, dados: { '/api/awards': { success: true, data: [{ nome: 'Sem Foto', foto: '' }, { nome: 'Foto Quebrada', foto: '/nao-existe.png' }] } } });
+    await abrirPrem(p);
+    const r = await p.evaluate(() => [...document.querySelectorAll('[data-secao="awards"] a[href^="/awards/"] > span:first-child')].map((s) => /radial-gradient/.test(getComputedStyle(s).backgroundImage) && !(s.querySelector('img') && getComputedStyle(s.querySelector('img')).display !== 'none')));
+    await rec(p, 'pôster sem foto ou com foto quebrada mostra o degradê', r.length === 2 && r.every(Boolean), r);
     await fechar(p);
   }
 

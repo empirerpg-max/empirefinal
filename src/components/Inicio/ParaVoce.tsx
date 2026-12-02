@@ -240,8 +240,8 @@ export function ParaVoce() {
                   />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <b className="block truncate text-[15px] font-bold">{n1.musica}</b>
-                  <small className="block truncate text-[12.5px] text-texto-secundario">
+                  <b className="block truncate text-sm font-bold leading-[1.45]">{n1.musica}</b>
+                  <small className="block truncate text-[12.5px] leading-[1.45] text-texto-secundario">
                     {n1.artista}
                     {n1.semanasNoTopo ? ` · ${n1.semanasNoTopo}ª semana no topo` : ""}
                   </small>
