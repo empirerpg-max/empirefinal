@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { BackButton } from "@/components/BackButton";
 import { useBeta } from "@/hooks/useBeta";
+import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
 import {
   ChevronLeft,
   Info,
@@ -39,9 +40,12 @@ function TutorialPage() {
   const { estado } = useBeta();
   if (estado.versao === "beta") {
     return (
-      <Suspense fallback={<EsqueletoTutorial />}>
-        <TutorialBeta />
-      </Suspense>
+      // Tela empilhada: entra da direita (o esqueleto também).
+      <EntradaEmpilhada>
+        <Suspense fallback={<EsqueletoTutorial />}>
+          <TutorialBeta />
+        </Suspense>
+      </EntradaEmpilhada>
     );
   }
   return (
