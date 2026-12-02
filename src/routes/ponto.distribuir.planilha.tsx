@@ -16,6 +16,7 @@ import { SmartImg } from "@/components/SmartImg";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
+import { useVoltarPara } from "@/hooks/useVoltarPara";
 import { fracaoUtilizada, numeroPonto } from "@/lib/ponto/resumo";
 
 export const Route = createFileRoute("/ponto/distribuir/planilha")({
@@ -49,6 +50,8 @@ type PontoMusica = {
 type PontoGrupo = { artista: string; musicas: PontoMusica[] };
 
 function PontoPlanilha() {
+  // Beta: o "Voltar" volta UMA entrada quando a de antes é /ponto/distribuir (não empilha outra).
+  const voltarAnterior = useVoltarPara("/ponto/distribuir");
   const { user, ready } = useTelegramUser();
   const tgId = user?.id ? String(user.id) : (typeof window !== "undefined" ? localStorage.getItem("empire_tg_id") : null) || "";
   const artistScroll = useDragScroll<HTMLDivElement>();
@@ -334,7 +337,7 @@ function PontoPlanilha() {
   // === VIEW DE LISTA DE MÚSICAS (por artista) ===
   return (
     <main className="flex-1 mx-auto w-full max-w-md px-5 pt-6 pb-24 flex flex-col gap-4">
-      <Link to="/ponto/distribuir" className="flex items-center gap-1 text-sm text-neutral-500 hover:text-emerald-500 mb-2 w-fit transition-colors">
+      <Link to="/ponto/distribuir" onClick={voltarAnterior.aoClicar} className="flex items-center gap-1 text-sm text-neutral-500 hover:text-emerald-500 mb-2 w-fit transition-colors">
         <ChevronLeft className="w-4 h-4" /> Voltar
       </Link>
 
