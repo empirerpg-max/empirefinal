@@ -123,7 +123,8 @@ const ALTURA_FAIXA_PX = 32;
 
 /**
  * Mini player de música do Beta (protótipo `.mini`): 54 px de altura, 6 px
- * acima da barra de 5 abas no celular (12 px da borda no tablet). No
+ * acima da barra de 5 abas no celular (12 px da borda no tablet e na tela
+ * empilhada do celular, que não tem a barra). No
  * computador vira barra de ponta a ponta de 84 px colada embaixo. Com uma
  * faixa carregada, o Beta reserva essa altura embaixo do conteúdo e das telas
  * fixas, para nada ficar escondido atrás do player.
@@ -195,7 +196,8 @@ export function varsDaCasca(
       "--casca-acima-player": `calc(${barra}px + ${FOLGA_ACIMA_PLAYER_PX}px)`,
     };
   }
-  const mini = ALTURA_MINI_PLAYER_PX + FOLGA_MINI_PLAYER_PX;
+  // A folga de 6 px só existe em cima da barra de abas; sem ela o mini fica em --casca-baixo.
+  const mini = ALTURA_MINI_PLAYER_PX + (comBarra ? FOLGA_MINI_PLAYER_PX : 0);
   return {
     ...vars,
     "--casca-rodape": `calc(var(--casca-baixo) + ${mini}px + 1rem)`,

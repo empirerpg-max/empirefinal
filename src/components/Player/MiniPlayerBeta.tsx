@@ -122,7 +122,9 @@ export function MiniPlayerBeta({
             haptic.light();
             c.alternar();
           })}
-          className={`-mx-1 grid size-11 shrink-0 place-items-center rounded-full ${CLASSE_TOQUE}`}
+          // Alvo de 44 px que cresce só para a esquerda (o desenho de 36 px fica no lugar):
+          // assim sobram 10 px (16 no computador) entre os alvos de ⏸ e ⋯.
+          className={`-ml-2 flex size-11 shrink-0 items-center justify-end rounded-full pr-2 ${CLASSE_TOQUE}`}
         >
           <TextoTroca chave={c.tocando ? "pausar" : "tocar"}>
             <IconeProto nome={c.tocando ? "pause" : "play"} className="size-5" />
@@ -137,7 +139,8 @@ export function MiniPlayerBeta({
             const r = e.currentTarget.getBoundingClientRect();
             setMenu({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
           })}
-          className={`-mx-1 grid size-11 shrink-0 place-items-center rounded-full ${CLASSE_TOQUE}`}
+          // Alvo de 44 px que cresce só para a direita (até a borda do mini).
+          className={`-mr-2 flex size-11 shrink-0 items-center justify-start rounded-full pl-2 ${CLASSE_TOQUE}`}
         >
           <IconeProto nome="more" className="size-5" />
         </button>

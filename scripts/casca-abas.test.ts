@@ -96,12 +96,16 @@ describe("casca: varsDaCasca", () => {
     expect(varsDaCasca(true, "computador", false, false)["--casca-baixo"]).toBe("calc(0.75rem + env(safe-area-inset-bottom))");
   });
   test("Beta: faixa no mini player reserva a altura dele embaixo (anterior não muda)", () => {
-    // Celular/tablet: mini flutuante de 54 px + 6 px de folga.
-    for (const t of ["celular", "tablet"] as const) {
-      const v = varsDaCasca(true, t, false, false, true);
-      expect(v["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 60px + 1rem)");
-      expect(v["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 60px)");
-      expect(v["--casca-acima-player"]).toBe("calc(var(--casca-baixo) + 60px + 12px)");
+    // Celular com a barra de abas: mini flutuante de 54 px + 6 px de folga acima dela.
+    const cel = varsDaCasca(true, "celular", false, false, true);
+    expect(cel["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 60px + 1rem)");
+    expect(cel["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 60px)");
+    expect(cel["--casca-acima-player"]).toBe("calc(var(--casca-baixo) + 60px + 12px)");
+    // Tablet e tela empilhada do celular (sem a barra): o mini fica em --casca-baixo, sem folga.
+    for (const v of [varsDaCasca(true, "tablet", false, false, true), varsDaCasca(true, "celular", false, false, true, true)]) {
+      expect(v["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 54px + 1rem)");
+      expect(v["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 54px)");
+      expect(v["--casca-acima-player"]).toBe("calc(var(--casca-baixo) + 54px + 12px)");
     }
     // Computador: barra de ponta a ponta de 84 px colada na borda de baixo.
     const pc = varsDaCasca(true, "computador", false, false, true);

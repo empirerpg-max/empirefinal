@@ -9,12 +9,16 @@ import { haptic } from "@/lib/telegram";
 import { parseLrc, findCurrentLrcLineIndex } from "@/lib/lrc";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { formatarTempo, fracaoTocada, type ControlesPlayer, type LayoutPlayer } from "@/lib/player/layout";
-import { ALTURA_BARRA_PLAYER_PX } from "@/lib/casca/abas";
+import { ALTURA_BARRA_PLAYER_PX, rotuloVoltar } from "@/lib/casca/abas";
 import { CapaFaixa } from "./MiniPlayerBeta";
 import { MenuFaixa } from "./MenuFaixa";
 
-/** Retângulo (na tela) onde o vídeo do YouTube aparece no lugar da capa; null = escondido. */
-export type RetanguloVideo = { top: number; left: number; width: number; height: number } | null;
+/**
+ * Retângulo (na tela) onde o vídeo do YouTube aparece no lugar da capa; null =
+ * escondido. `recorte`: `clip-path` que corta o que passou para fora da área
+ * que rola (o vídeo nunca pinta por cima do cabeçalho nem da barra do player).
+ */
+export type RetanguloVideo = { top: number; left: number; width: number; height: number; recorte: string } | null;
 
 // Botão "pílula" secundário do protótipo (`.btn.sec`, 34 px): o alvo cresce para 44 px
 // sem mudar o desenho (margem negativa compensa).
@@ -67,6 +71,8 @@ export function PlayerExpandidoBeta({
   // Mudou de tela com a camada aberta (ex.: tocou na barra lateral do
   // computador, que fica visível ao lado): a camada sai junto.
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Protótipo (openPage): por cima de uma tela de aba, o "‹" leva o nome da aba ("‹ Início"); senão "Voltar".
+  const rotulo = rotuloVoltar(pathname);
   const rotaRef = useRef(pathname);
   useEffect(() => {
     if (rotaRef.current === pathname) return;
@@ -99,14 +105,15 @@ export function PlayerExpandidoBeta({
             >
               <button
                 type="button"
+                aria-label={`Voltar para ${rotulo}`}
                 onClick={() => {
                   haptic.light();
                   fechar();
                 }}
-                className={`flex h-11 min-w-0 shrink-0 items-center gap-0.5 rounded-[10px] pl-0.5 pr-2 text-sm font-bold text-destaque ${CLASSE_TOQUE}`}
+                className={`flex h-11 min-w-0 max-w-[50%] shrink-0 items-center gap-0.5 rounded-[10px] px-1.5 text-sm font-bold text-destaque ${CLASSE_TOQUE}`}
               >
                 <IconeProto nome="back" className="size-[22px] shrink-0" />
-                <span className="truncate">Voltar</span>
+                <span className="min-w-0 truncate">{rotulo}</span>
               </button>
               <h1 className="min-w-0 flex-1 truncate text-[15px] font-extrabold">Tocando agora</h1>
             </header>
@@ -249,12 +256,22 @@ function LugarDoVideo({ ativo, aoMedir }: { ativo: boolean; aoMedir: (r: Retangu
   useLayoutEffect(() => {
     const el = ref.current;
     if (!ativo || !el) return;
+    const rolador = el.closest(".overflow-y-auto");
     const medir = () => {
       const r = el.getBoundingClientRect();
-      aoMedirRef.current({ top: r.top, left: r.left, width: r.width, height: r.height });
+      const area = rolador?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
+      const cimaFora = Math.max(0, area.top - r.top);
+      const baixoFora = Math.max(0, r.bottom - area.bottom);
+      if (cimaFora + baixoFora >= r.height) return aoMedirRef.current(null);
+      aoMedirRef.current({
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        recorte: `inset(${Math.round(cimaFora)}px 0 ${Math.round(baixoFora)}px 0 round 18px)`,
+      });
     };
     medir();
-    const rolador = el.closest(".overflow-y-auto");
     rolador?.addEventListener("scroll", medir, { passive: true });
     window.addEventListener("resize", medir);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;

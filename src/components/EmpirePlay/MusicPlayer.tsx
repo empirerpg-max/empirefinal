@@ -521,8 +521,18 @@ export function MusicPlayer({
               : "w-1 h-1 opacity-0 pointer-events-none fixed bottom-0 right-0 z-[-1]"
           }
           style={
-            videoVisivel
-              ? { ...retVideo, bottom: "auto", right: "auto", opacity: 1, zIndex: 91 }
+            videoVisivel && retVideo
+              ? {
+                  top: retVideo.top,
+                  left: retVideo.left,
+                  width: retVideo.width,
+                  height: retVideo.height,
+                  clipPath: retVideo.recorte,
+                  bottom: "auto",
+                  right: "auto",
+                  opacity: 1,
+                  zIndex: 91,
+                }
               : undefined
           }
         />
