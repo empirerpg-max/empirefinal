@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { LIMIAR_ARRASTO, decidirArrasto, deslocamentoArrasto } from "../src/lib/casca/arrasto";
+import { LIMIAR_ARRASTO, decidirArrasto, deslocamentoArrasto, inclinacaoPorVelocidade } from "../src/lib/casca/arrasto";
 
 describe("casca: arrastar a folha para fechar", () => {
   test("limiar de 80 px", () => {
@@ -21,5 +21,11 @@ describe("casca: arrastar a folha para fechar", () => {
   test("deslocamento só para baixo", () => {
     expect(deslocamentoArrasto(50)).toBe(50);
     expect(deslocamentoArrasto(-30)).toBe(0);
+  });
+  test("inclinacaoPorVelocidade", () => {
+    expect(inclinacaoPorVelocidade(0)).toBe(0);
+    expect(inclinacaoPorVelocidade(750)).toBeCloseTo(4);
+    expect(inclinacaoPorVelocidade(99999)).toBe(8);
+    expect(inclinacaoPorVelocidade(-99999)).toBe(-8);
   });
 });

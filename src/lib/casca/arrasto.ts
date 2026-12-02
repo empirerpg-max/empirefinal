@@ -19,3 +19,19 @@ export function decidirArrasto(dy: number, velocidade: number): "fechar" | "volt
   if (dy >= MINIMO_PETELECO && velocidade >= VELOCIDADE_PETELECO) return "fechar";
   return "voltar";
 }
+
+/** Inclinação máxima (graus) da folha arrastada de lado (spec 6.23, vídeo 1: até ~8°). */
+export const INCLINACAO_MAX = 8;
+/** Velocidade lateral (px/s) que dá a inclinação máxima. */
+const VELOCIDADE_INCLINACAO_MAX = 1500;
+
+/**
+ * Graus de inclinação para a velocidade lateral do dedo (px/s; positivo =
+ * para a direita): `vx · 8 / 1500`, limitado a ±8°. Com "reduzir movimento"
+ * quem chama não inclina (usa 0).
+ */
+export function inclinacaoPorVelocidade(vxPxPorS: number): number {
+  if (!Number.isFinite(vxPxPorS) || vxPxPorS === 0) return 0;
+  const g = (vxPxPorS * INCLINACAO_MAX) / VELOCIDADE_INCLINACAO_MAX;
+  return Math.max(-INCLINACAO_MAX, Math.min(INCLINACAO_MAX, g));
+}
