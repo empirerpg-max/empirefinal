@@ -109,3 +109,6 @@ export function proximoCarimbo(visto: number, atual: unknown): number {
 export function itensMais(admin: boolean): ItemCriar[] {
   return CRIAR_MAIS.filter((i) => admin || !i.soAdmin);
 }
+
+/** Evento: abre a folha Criar de fora da casca (ex.: "Abrir o Criar" do tutorial). A `CascaBeta` ouve. */
+export const EVENTO_ABRIR_CRIAR = "empire:abrir-criar";

@@ -60,6 +60,7 @@ export function fileiraDaRota(pathname: string, search: Record<string, unknown>)
  */
 export function paginaEmpilhada(pathname: string): string | null {
   if (pathname === "/perfil") return "Meu Império";
+  if (pathname === "/tutorial") return "Como usar";
   return null;
 }
 

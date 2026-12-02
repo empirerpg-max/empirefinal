@@ -127,6 +127,7 @@ describe("casca: varsDaCasca", () => {
     expect(paginaEmpilhada("/perfil")).toBe("Meu Império");
     expect(paginaEmpilhada("/")).toBeNull();
     expect(paginaEmpilhada("/perfil/x")).toBeNull();
+    expect(paginaEmpilhada("/tutorial")).toBe("Como usar");
     expect(rotuloVoltar(null)).toBe("Início");
     expect(rotuloVoltar("/")).toBe("Início");
     expect(rotuloVoltar("/empire-play/forum")).toBe("Fórum");

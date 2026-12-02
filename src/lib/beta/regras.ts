@@ -133,3 +133,6 @@ export function segurarPopupsDiarios(i: {
   if (i.estado.versao === "beta" && (i.boasVindasNaTela || i.boasVindasPendente)) return true;
   return i.confirmando && !i.esperaEsgotada && (i.estado.podeVer || i.estado.versao === "beta");
 }
+
+/** Evento: abre a folha do selo BETA de fora do topo (ex.: "Abrir o Beta test" do tutorial). A `CascaBeta` ouve. */
+export const EVENTO_ABRIR_FOLHA_BETA = "empire:abrir-folha-beta";

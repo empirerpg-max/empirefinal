@@ -423,8 +423,8 @@ contêiner. Na versão anterior os valores são **exatamente os de hoje**.
   (`fileiraDaRota` = "inicio"; com `?sala=` não).
 - `varsDaCasca(versao, tamanho, comFaixa, vendoComo, comPlayer, empilhada)`:
   `comPlayer` vem do `ReservaPlayer` da raiz (só a troca de "tem faixa", não
-  o tempo tocando); `empilhada` = `paginaEmpilhada(pathname)` (hoje só
-  `/perfil`, "Meu Império"). Na versão anterior os dois não mudam nada.
+  o tempo tocando); `empilhada` = `paginaEmpilhada(pathname)` (`/perfil`,
+  "Meu Império", e `/tutorial`, "Como usar"). Na versão anterior os dois não mudam nada.
 - `html.casca-beta` (+ `.casca-beta` no contêiner raiz): Geist 400–700,
   `--casca-tela-topo` dos portais e cursor de mãozinha nos botões da casca.
   `html.casca-vendo-como`: desce o `--casca-tela-topo` dos portais 32 px.

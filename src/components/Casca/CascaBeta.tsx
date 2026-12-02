@@ -17,6 +17,9 @@ import { FaixaVendoComo } from "./FaixaVendoComo";
 import { NavBeta } from "./NavBeta";
 import { PuxarParaAtualizar } from "./PuxarParaAtualizar";
 import { FolhaCriar } from "./FolhaCriar";
+import { FolhaBeta } from "@/components/Beta/FolhaBeta";
+import { EVENTO_ABRIR_FOLHA_BETA } from "@/lib/beta/regras";
+import { EVENTO_ABRIR_CRIAR } from "@/lib/casca/criar";
 import { NotificationBell } from "@/components/NotificationBell";
 
 /**
@@ -127,6 +130,23 @@ export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
     setOrigemCriar(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
     setCriarAberto(true);
   };
+  // Folha do selo BETA aberta de fora do topo (o topo some na tela empilhada).
+  const [folhaBetaAberta, setFolhaBetaAberta] = useState(false);
+  // "Abrir o Criar" / "Abrir o Beta test" do tutorial: abrem por cima da tela
+  // atual (cada folha tem a sua entrada no histórico; voltar fecha só ela).
+  useEffect(() => {
+    const criar = () => {
+      setOrigemCriar(null);
+      setCriarAberto(true);
+    };
+    const beta = () => setFolhaBetaAberta(true);
+    window.addEventListener(EVENTO_ABRIR_CRIAR, criar);
+    window.addEventListener(EVENTO_ABRIR_FOLHA_BETA, beta);
+    return () => {
+      window.removeEventListener(EVENTO_ABRIR_CRIAR, criar);
+      window.removeEventListener(EVENTO_ABRIR_FOLHA_BETA, beta);
+    };
+  }, []);
   // O #app-scroll vem depois da casca na raiz: só existe depois de montar.
   const appScroll = useRef<HTMLElement | null>(null);
   const [comScroll, setComScroll] = useState(false);
@@ -156,6 +176,7 @@ export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
         // "Novo artista": o mesmo modal de vincular artista da raiz (__root.tsx).
         aoVincularArtista={() => (window as any).setShowLinkModal?.(true)}
       />
+      <FolhaBeta aberto={folhaBetaAberta} aoFechar={() => setFolhaBetaAberta(false)} />
     </>
   );
 }
