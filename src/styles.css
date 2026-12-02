@@ -21,6 +21,18 @@
   animation: marquee-scroll 30s linear infinite;
 }
 
+/* Equalizador do player do Beta (protótipo `.eq`): 3 barras que sobem e
+   descem; paradas em 8 px pausado ou com "reduzir movimento". */
+@keyframes eq-beta {
+  0%,
+  100% {
+    height: 3px;
+  }
+  50% {
+    height: 12px;
+  }
+}
+
 /* Geist só no Beta: a classe vai no contêiner raiz e no <html> (portais).
    A versão anterior segue com Inter/Fjalla/Poppins (body não muda). */
 .casca-beta,

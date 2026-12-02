@@ -5,7 +5,8 @@
 export type NomeIconeProto =
   | "music" | "video" | "album" | "rocket" | "pen" | "disc" | "ticket" | "archive"
   | "lyric" | "tv" | "mic" | "list" | "users" | "image"
-  | "user" | "target" | "trophy" | "star" | "chev" | "forum";
+  | "user" | "target" | "trophy" | "star" | "chev" | "forum"
+  | "play" | "pause" | "back" | "more" | "heart" | "help";
 
 const ACOES = ["editar", "faixa-album", "performance", "banners", "empiretv", "substituir", "retroativo"] as const;
 export type AcaoGestao = (typeof ACOES)[number];

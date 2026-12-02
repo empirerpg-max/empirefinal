@@ -347,7 +347,8 @@ function BarraLateral({
     <aside
       aria-label="Navegação"
       className="fixed bottom-0 left-0 top-0 z-50 flex w-[240px] flex-col gap-0.5 overflow-y-auto border-r border-linha bg-background/[0.82] px-3 pb-6 backdrop-blur-[20px] backdrop-saturate-[1.7]"
-      style={{ paddingTop: "calc(env(safe-area-inset-top) + 18px)" }}
+      // Com faixa no player, termina em cima da barra de 84 px (--casca-tela-baixo do computador).
+      style={{ paddingTop: "calc(env(safe-area-inset-top) + 18px)", bottom: "var(--casca-tela-baixo)" }}
     >
       <Link
         to="/"

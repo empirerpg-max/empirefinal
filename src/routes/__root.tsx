@@ -345,7 +345,7 @@ import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
 import { ESPERA_MAX_POPUPS_MS, mostrarBoasVindas, mostrarFaixa, segurarPopupsDiarios } from "@/lib/beta/regras";
 import { BoasVindasBeta } from "@/components/Beta/BoasVindasBeta";
-import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca } from "@/lib/casca/abas";
+import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca, type TamanhoCasca } from "@/lib/casca/abas";
 import { useTamanhoCasca } from "@/hooks/useTamanhoCasca";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { lerEstadoGuardado } from "@/lib/beta/cliente";
@@ -665,7 +665,7 @@ function AuthGate() {
 // menu (Início, Catálogo, Charts etc.) nunca desmonta o player, então a
 // reprodução de áudio/vídeo continua em qualquer tela, não só dentro do
 // Catálogo.
-function GlobalPersistentPlayers() {
+function GlobalPersistentPlayers({ tamanho, comBarraAbas }: { tamanho: TamanhoCasca; comBarraAbas: boolean }) {
   const {
     currentTrack,
     activePlaylist,
@@ -684,6 +684,8 @@ function GlobalPersistentPlayers() {
         playlist={activePlaylist}
         onClose={closeTrack}
         onTrackChange={setCurrentTrack}
+        tamanho={tamanho}
+        comBarraAbas={comBarraAbas}
       />
       <VideoPlayer
         video={currentVideo}
@@ -1057,7 +1059,7 @@ function RootInner() {
 
       <RouteTransitionOverlay />
 
-      <GlobalPersistentPlayers />
+      <GlobalPersistentPlayers tamanho={tamanho} comBarraAbas={!empilhada} />
       <TvMiniPlayer />
       <InstallPrompt />
       <Toaster position="top-center" richColors closeButton offset={80} />

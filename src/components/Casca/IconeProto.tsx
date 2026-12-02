@@ -5,7 +5,7 @@ import type { NomeIconeProto } from "@/lib/casca/criar";
  * Ícones do protótipo (`const I` em docs/superpowers/prototipos/
  * 2026-11-25-nova-navegacao.html), copiados traço a traço: SVG 24×24, traço 2,
  * pontas redondas. Usados onde o protótipo desenha o ícone dele (Criar,
- * Início › Para você e o popup de boas-vindas).
+ * Início › Para você, o popup de boas-vindas e o player).
  */
 const CAMINHOS: Record<NomeIconeProto, string> = {
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
@@ -31,6 +31,12 @@ const CAMINHOS: Record<NomeIconeProto, string> = {
   star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
   forum: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>',
+  play: '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>',
+  pause: '<path d="M8 5v14M16 5v14" stroke-width="3.2"/>',
+  back: '<path d="m15 5-7 7 7 7"/>',
+  more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
+  heart: '<path d="M12 20s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 5.6 5.3 5.3 0 0 1 21.3 11C19 15.6 12 20 12 20z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
 };
 
 export function IconeProto({ nome, className, style }: { nome: NomeIconeProto; className?: string; style?: CSSProperties }) {
