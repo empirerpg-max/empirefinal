@@ -1,7 +1,7 @@
-// Regras puras do resumo do Ponto (Beta, cartão "Semana da divulgação"):
-// mesma leitura das colunas F (PONTOS DISPONÍVEIS) e G (PONTOS UTILIZADOS)
-// que a planilha de Distribuir já faz por música, somada sobre todas as
-// músicas do jogador. Sem leitura nova: recebe o que `api.listarPontos` deu.
+// Regras puras do Ponto. `numeroPonto`/`fracaoUtilizada`: a leitura que a
+// planilha de Distribuir faz por música (inalterada). `resumoPontos`: o cartão
+// "Semana da divulgação" do Beta, a partir do texto da coluna F. Sem leitura
+// nova: recebe o que `api.listarPontos` deu.
 
 /** Número de uma célula de pontos ("37,5%", "100", "" → 37.5, 100, 0). */
 export function numeroPonto(valor: unknown): number {
@@ -15,20 +15,43 @@ export function fracaoUtilizada(utilizado: number, disponivel: number): number {
 
 export type ResumoPontos = { saldo: number; percentual: number };
 
-type GrupoPontos = { musicas: { pontosDisponiveis: string; pontosUtilizados: string }[] };
+// Coluna F (PONTOS DISPONÍVEIS) é texto de fórmula, por música:
+// "300.000 pontos utilizados de 00 pontos disponíveis." — milhar com ponto,
+// "disponíveis" = o que ainda resta. Vazio quando a música não tem pontos.
+const TEXTO_F = /^\s*(\d[\d.]*)\s*pontos?\s+utilizados?\s+de\s+(\d[\d.]*)\s*pontos?\s+dispon[ií]ve(?:l|is)\s*\.?\s*$/i;
+const inteiro = (s: string) => parseInt(s.replace(/\./g, ""), 10);
 
-/** Saldo (soma dos disponíveis) e % distribuído (arredondado); null sem nenhuma música. */
+/** Usados e disponíveis (restantes) do texto da coluna F; null se vazio ou fora do formato. */
+export function lerTextoPontos(texto: unknown): { usados: number; disponiveis: number } | null {
+  const m = TEXTO_F.exec(String(texto ?? ""));
+  if (!m) return null;
+  const usados = inteiro(m[1]);
+  const disponiveis = inteiro(m[2]);
+  return Number.isFinite(usados) && Number.isFinite(disponiveis) ? { usados, disponiveis } : null;
+}
+
+type GrupoPontos = { musicas: { pontosDisponiveis: string }[] };
+
+/**
+ * Saldo (soma dos disponíveis = o que resta) e % distribuído (soma dos usados
+ * / (usados + disponíveis), arredondado), sobre as músicas com o texto da
+ * coluna F no formato; null se nenhuma tem.
+ */
 export function resumoPontos(grupos: readonly GrupoPontos[]): ResumoPontos | null {
-  const musicas = grupos.flatMap((g) => g.musicas);
-  if (musicas.length === 0) return null;
-  let disponivel = 0;
-  let utilizado = 0;
-  for (const m of musicas) {
-    disponivel += numeroPonto(m.pontosDisponiveis);
-    utilizado += numeroPonto(m.pontosUtilizados);
-  }
-  const saldo = Math.round(disponivel * 100) / 100;
-  return { saldo, percentual: Math.round(fracaoUtilizada(utilizado, disponivel) * 100) };
+  let usados = 0;
+  let disponiveis = 0;
+  let validas = 0;
+  for (const g of grupos)
+    for (const musica of g.musicas) {
+      const t = lerTextoPontos(musica.pontosDisponiveis);
+      if (!t) continue;
+      validas++;
+      usados += t.usados;
+      disponiveis += t.disponiveis;
+    }
+  if (validas === 0) return null;
+  const total = usados + disponiveis;
+  return { saldo: disponiveis, percentual: total > 0 ? Math.round((usados / total) * 100) : 0 };
 }
 
 const FORMATO = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
