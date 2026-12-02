@@ -1,3 +1,4 @@
+import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
@@ -2101,7 +2102,14 @@ export async function getEmpirePlayForumTopicController(
               ).results?.[0]?.n ?? 0,
             )
           : 1;
-        if (musicaRow?.codigo_unico && musicaRow.id_topico && comentariosSemTopico === 0) {
+        if (
+          musicaRow?.codigo_unico &&
+          musicaRow.id_topico &&
+          comentariosSemTopico === 0 &&
+          // Algum comentário desse tópico não entrou no D1 (ver
+          // forumD1Incompleto.ts) — lê da planilha, que tem todos.
+          !(await topicoD1Incompleto("musica", musicaRow.id_topico))
+        ) {
           const comentariosResult = await db
             .prepare(
               "SELECT * FROM comentarios_musicas WHERE id_topico = ? ORDER BY id ASC",
@@ -2200,7 +2208,12 @@ export async function getEmpirePlayForumTopicController(
   // atalho (tabela antiga, só recebia comentário NOVO — edição, reação e
   // exclusão nunca chegavam) fica de fora: o caminho normal abaixo já lê
   // álbum e comentários do espelho completo no D1.
-  if (sheetIdLabel === "Album" && topicIdParam && !(await leituraAlbunsD1Ativa())) {
+  if (
+    sheetIdLabel === "Album" &&
+    topicIdParam &&
+    !(await leituraAlbunsD1Ativa()) &&
+    !(await topicoD1Incompleto("album", topicIdParam))
+  ) {
     try {
       const db = getCatalogoDb();
       if (db) {

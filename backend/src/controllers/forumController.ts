@@ -12,6 +12,7 @@ import { registrarNotificacaoComentario } from "./notificacoesController";
 import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
+import { marcarTopicoD1Incompleto } from "../services/forumD1Incompleto";
 import { titulosVideosPorTopico } from "../services/videosD1Leitura";
 import {
   getCatalogoDb,
@@ -38,6 +39,93 @@ let comentariosProcessadosCache: { data: ComentarioProcessado[]; expiresAt: numb
 
 export function invalidarCacheComentariosForum(): void {
   comentariosProcessadosCache = null;
+}
+
+/**
+ * A listagem do Fórum dá a cada item um id SINTÉTICO = nome da aba + id
+ * real do tópico (buildCleanItem: "musicas_musica_123_abc",
+ * "music_videos_1638"). Esse id não existe em planilha nenhuma; se chegar
+ * aqui (tópico ainda carregando no app), devolve o id real que está dentro.
+ * Não mexe em ids reais ("musica_…", "video_…", "album_…", numéricos).
+ */
+export function tirarPrefixoSintetico(topicId: string): string {
+  const m = topicId.match(/^(?:musicas|music_videos|videos)_(.+)$/i);
+  return m ? m[1] : topicId;
+}
+
+/**
+ * Ids (normalizados) que podem estar na coluna de ID da linha da mídia pra
+ * esse topicId. Álbum: a listagem usa "album_<id>" mesmo quando a linha
+ * guarda só "<id>" (ids antigos) — aceita as duas formas.
+ */
+export function idsCandidatosDoTopico(topicId: string, tipoMedia: string): string[] {
+  const base = tirarPrefixoSintetico((topicId || "").trim());
+  if (!base) return [];
+  const ids = new Set([normalizeComparison(base)]);
+  if (tipoMedia === "album" && /^album_/i.test(base)) ids.add(normalizeComparison(base.slice(6)));
+  return [...ids].filter(Boolean);
+}
+
+/**
+ * Resposta a um comentário que veio do caminho rápido (D1): o app manda o
+ * pai como "d1_comment_<id>". Devolve esse id pra gravar em reply_to — sem
+ * isso a resposta entrava no D1 sem pai e aparecia solta no tópico, como
+ * comentário novo, longe do comentário que ela responde.
+ */
+export function idRespostaD1(replyTo: string | undefined | null): number | null {
+  const m = (replyTo || "").trim().match(/^d1_comment_(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
+/** "Artista - Título" → "Título" (só o primeiro prefixo). */
+function semPrefixoArtista(titulo: string): string {
+  const m = titulo.match(/^(.+?)\s[-–—]\s(.+)$/);
+  return m ? m[2] : titulo;
+}
+
+/**
+ * Reserva quando o id do tópico não bate com nenhuma linha: acha a linha
+ * pelo título EXATO da coluna de título (com ou sem "Artista - " dos dois
+ * lados), nunca por pedaço de texto. Com mais de uma linha candidata, fica
+ * com as que já têm tópico e, em Musicas, com as publicadas (pendente ≠
+ * "Sim"); se ainda sobrar mais de uma, devolve -1 (ambíguo — melhor recusar
+ * do que gravar o comentário no tópico errado). Devolve o nº da linha (A1).
+ */
+export function acharLinhaPorTituloExato(
+  rows: string[][],
+  titulo: string,
+  colTitulo: number,
+  colTopicId: number,
+  sheetName: string,
+): number {
+  const alvoCheio = normalizeComparison(titulo);
+  const alvoCurto = normalizeComparison(semPrefixoArtista(titulo));
+  if (!alvoCheio) return -1;
+  let candidatas: number[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const t = rows[i]?.[colTitulo] || "";
+    if (!t.trim()) continue;
+    const cheio = normalizeComparison(t);
+    const curto = normalizeComparison(semPrefixoArtista(t));
+    if (cheio === alvoCheio || curto === alvoCheio || cheio === alvoCurto || curto === alvoCurto) {
+      candidatas.push(i);
+    }
+  }
+  if (candidatas.length > 1) {
+    const comTopico = candidatas.filter((i) => (rows[i]?.[colTopicId] || "").trim());
+    if (comTopico.length > 0) candidatas = comTopico;
+  }
+  if (candidatas.length > 1 && sheetName === "Musicas") {
+    const publicadas = candidatas.filter((i) => normalizeComparison(rows[i]?.[23] || "") !== "sim"); // X = Pendente?
+    if (publicadas.length > 0) candidatas = publicadas;
+  }
+  if (candidatas.length > 1) {
+    const exatas = candidatas.filter(
+      (i) => normalizeComparison(rows[i]?.[colTitulo] || "") === alvoCheio,
+    );
+    if (exatas.length > 0) candidatas = exatas;
+  }
+  return candidatas.length === 1 ? candidatas[0] + 1 : -1;
 }
 
 interface ComentarioProcessado {
@@ -372,7 +460,10 @@ export async function createCommentController(
     // estável é gerado e gravado na hora — o comentário passa a ser salvo
     // com ESSE id, não com o que o cliente mandou (que era só um fallback
     // baseado na posição da linha, instável).
-    let topicIdClean = (topicId || "").trim();
+    // ID sintético da listagem ("musicas_<id real>", "music_videos_<id
+    // real>") nunca é gravado em lugar nenhum — tira o prefixo já aqui pra
+    // que até uma resposta (que não relê a planilha) grave no tópico real.
+    let topicIdClean = tirarPrefixoSintetico((topicId || "").trim());
     const jogadorIdClean = (jogadorId || "").trim();
     // Comentário/audit log sempre gravam o nome "oficial" (coluna A da aba
     // Usuários), nunca o nome de login (coluna C) — mesmo que o cliente
@@ -451,6 +542,8 @@ export async function createCommentController(
     // certo? E o ID novo (linha sem F) já foi gravado e confirmado?
     let leituraVideoOk = false;
     let idVideoNovoGravado = false;
+    // A leitura da aba da mídia deu certo (vale pra qualquer tipo)?
+    let leituraLinhasOk = false;
 
     // 1. Achar a linha e resolver o topicId estável — único trecho que
     // PRECISA terminar antes de salvar o comentário (passo 2), porque o
@@ -469,30 +562,39 @@ export async function createCommentController(
 
         if (rows && rows.length > 0) {
           leituraVideoOk = true;
+          leituraLinhasOk = true;
           // Busca pela coluna de ID do tópico certa pra essa aba (ver acima —
           // Music Videos usa uma posição diferente de Musicas/Albuns). Só cai
           // pra busca por título (substring, menos confiável) se o topicId não
           // vier.
-          if (topicIdClean) {
-            const topicNorm = normalizeComparison(topicIdClean);
+          const candidatosId = idsCandidatosDoTopico(topicIdClean, tipoMedia);
+          if (candidatosId.length > 0) {
             for (let i = 1; i < rows.length; i++) {
-              if (normalizeComparison(rows[i][colTopicIdIndex] || "") === topicNorm) {
+              if (candidatosId.includes(normalizeComparison(rows[i][colTopicIdIndex] || ""))) {
                 foundRowIndex = i + 1; // A1 row number (1-based)
                 break;
               }
             }
           }
 
+          // CORRIGIDO (2026-12-02, "recebi notificação de comentário mas não
+          // vejo no fórum" — Rayna, "Dancing with a Stranger"): o fallback
+          // antigo procurava o título como SUBSTRING da linha inteira e
+          // ficava com a PRIMEIRA linha que batesse. O título que o app
+          // manda vem sem o "Artista - " ("Dancing with a Stranger"), então
+          // a faixa de álbum de mesmo nome (pendente, mais acima na planilha)
+          // ganhava do single — o comentário e a notificação iam pro tópico
+          // da faixa, que nem aparece na lista do Fórum. Agora só aceita
+          // título EXATO na coluna de título e só quando sobra UMA linha
+          // (preferindo a publicada, com tópico); senão não adivinha.
           if (foundRowIndex === -1) {
-            const titleNorm = normalizeComparison(titleClean);
-            for (let i = 1; i < rows.length; i++) {
-              const row = rows[i];
-              const rowText = row.join(" ");
-              if (normalizeComparison(rowText).includes(titleNorm)) {
-                foundRowIndex = i + 1; // A1 row number (1-based)
-                break;
-              }
-            }
+            foundRowIndex = acharLinhaPorTituloExato(
+              rows,
+              titleClean,
+              colTituloIndex,
+              colTopicIdIndex,
+              targetSheet,
+            );
           }
 
           if (foundRowIndex > 0) {
@@ -559,7 +661,7 @@ export async function createCommentController(
     // (b)/(c) grava o ID na hora, relê a célula pra confirmar e, se outro
     // comentário chegou primeiro, usa o ID que ficou lá.
     if ((tipoMedia === "video" || tipoMedia === "music-video") && !isReply) {
-      const idSintetico = !topicIdClean || /_idx\d+$/i.test(topicIdClean);
+      const idSintetico = !topicIdClean || /(^|_)idx\d+$/i.test(topicIdClean);
       if (foundRowIndex === -1 && (leituraVideoOk || idSintetico)) {
         return new Response(
           JSON.stringify({
@@ -641,6 +743,28 @@ export async function createCommentController(
       } catch (err) {
         console.warn("[ForumController] Erro no fallback D1 (comentário em música):", err);
       }
+    }
+
+    // 1c. Música: nunca gravar comentário num tópico que não existe (nem na
+    // planilha, nem no D1). Antes ele era salvo assim mesmo — e o jogador
+    // dono recebia a notificação de um comentário que ninguém consegue ver
+    // em tópico nenhum. Mesmo critério já usado pra vídeo (1a): recusa com
+    // erro claro, nada é salvo, o jogador recarrega e reenvia.
+    if (
+      !isReply &&
+      tipoMedia === "musica" &&
+      foundRowIndex === -1 &&
+      !usouApenasD1 &&
+      leituraLinhasOk
+    ) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error:
+            "Não consegui identificar essa música no catálogo (a página pode estar desatualizada). Recarregue a página e envie o comentário de novo — ele NÃO foi salvo.",
+        }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      );
     }
 
     // 2. Salvar comentário na aba de comentários correspondente — É O
@@ -729,8 +853,14 @@ export async function createCommentController(
             .bind(topicIdClean)
             .all<{ codigo_unico: string }>()
             .catch(() => null);
-          const musicaId = result?.results?.[0]?.codigo_unico;
-          if (musicaId) {
+          // Primeiro comentário de uma música sem tópico: o id acabou de ser
+          // gerado (passo 1) e o D1 só fica sabendo dele no passo 3 — sem o
+          // Código único da própria linha aqui, esse comentário nunca
+          // entrava no D1 e sumia do caminho rápido assim que o 2º chegava.
+          const musicaId = result?.results?.[0]?.codigo_unico || codigoUnico;
+          if (!musicaId) {
+            await marcarTopicoD1Incompleto("musica", topicIdClean);
+          } else {
             await buildComentarioMusicaInsertStatement(db, {
               musicaId,
               jogadorId: jogadorIdClean || null,
@@ -738,13 +868,14 @@ export async function createCommentController(
               comentario: comentario.trim(),
               reacoesJson: null,
               dataHora: nowStr,
-              replyTo: null,
+              replyTo: idRespostaD1(replyTo),
               idTopico: topicIdClean,
             }).run();
           }
         }
       } catch (err) {
         console.warn("[ForumController] Falha ao espelhar comentário em comentarios_musicas (D1):", err);
+        await marcarTopicoD1Incompleto("musica", topicIdClean);
       }
     }
 
@@ -767,11 +898,12 @@ export async function createCommentController(
             comentario: comentario.trim(),
             reacoesJson: null,
             dataHora: nowStr,
-            replyTo: null,
+            replyTo: idRespostaD1(replyTo),
           }).run();
         }
       } catch (err) {
         console.warn("[ForumController] Falha ao espelhar comentário em comentarios_albuns (D1):", err);
+        await marcarTopicoD1Incompleto("album", topicIdClean);
       }
     }
 
@@ -1050,10 +1182,23 @@ async function carregarTodosComentariosProcessados(): Promise<ComentarioProcessa
 export async function getCommentsController(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const tituloParam = url.searchParams.get("titulo") || "";
-  const topicIdParam = url.searchParams.get("topicId") || "";
+  // O Fórum manda "idTopico" (reserva de fetchTopicComments) — antes só
+  // "topicId" era lido, e a reserva caía no filtro por título, que compara
+  // o título com o ID e nunca acha nada.
+  const topicIdParam = tirarPrefixoSintetico(
+    url.searchParams.get("topicId") || url.searchParams.get("idTopico") || "",
+  );
 
   try {
     let allComments = await carregarTodosComentariosProcessados();
+
+    // IDs antigos numéricos ("201") se repetem entre música e vídeo — com o
+    // tipo informado, só devolve comentários da aba certa.
+    const tipoParam = (url.searchParams.get("tipoMedia") || "").trim().toLowerCase();
+    const tipoAba = tipoParam === "music-video" ? "video" : tipoParam;
+    if (tipoAba === "musica" || tipoAba === "video" || tipoAba === "album") {
+      allComments = allComments.filter((c) => c.tipo === tipoAba);
+    }
 
     if (topicIdParam) {
       const norm = normalizeComparison(topicIdParam);

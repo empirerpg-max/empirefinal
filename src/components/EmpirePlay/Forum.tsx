@@ -120,6 +120,10 @@ interface ForumTopicItem {
   // letra/karaoke exibido no tópico da música.
   lyrics?: string | null;
   letraSincronizada?: string | null;
+  // Aberto direto pelo ID (link de notificação etc.) porque não está na
+  // lista da aba (ex.: faixa de álbum ainda pendente) — os dados da mídia
+  // chegam junto com os comentários e substituem esse esqueleto.
+  abertoPorLink?: boolean;
 }
 
 const FORUM_SUBMENUS: ForumSubmenu[] = ["musicas", "videos", "albuns"];
@@ -253,6 +257,68 @@ function KaraokeLines({
   );
 }
 
+// Item cru da API (listagem ou `media` do tópico aberto) → item do Fórum.
+function normalizarItemDoForum(item: any, aba: ForumSubmenu): ForumTopicItem {
+  return {
+    id: item.id || item.title || item.titulo,
+    sheetName: item.sheetName || aba,
+    title:
+      item.title || item.titulo || item.nome_da_musica || item.nome_do_video || "Sem título",
+    artist: item.artist || item.artista || item.act_principal || "Artista não informado",
+    displayArtists: item.displayArtists || undefined,
+    album: item.album || item.nome_do_album || null,
+    cover:
+      item.coverUrl ||
+      item.cover ||
+      item.capa_url ||
+      item.capa_da_musica ||
+      item.capa_do_album ||
+      item.capa ||
+      item.thumb ||
+      null,
+    link:
+      item.audioUrl ||
+      item.videoUrl ||
+      item.link ||
+      item.audio_url ||
+      item.drive_url ||
+      item.youtube_url ||
+      item.id_do_arquivo ||
+      // Álbum não tem link próprio — usa o áudio da primeira faixa,
+      // igual "Tocar Álbum" no catálogo.
+      (Array.isArray(item.tracks) && item.tracks[0]?.audioUrl) ||
+      null,
+    videoSource: item.videoSource || null,
+    releaseDate: item.releaseDate || item.data_lancamento || item.data || null,
+    releaseDateIso: item.releaseDateIso || null,
+    telegramTopicId: item.telegramTopicId || null,
+    tipoVideo: item.category || item.tipo_video || null,
+    lyrics: item.lyrics || item.letra || item.fields?.letra || null,
+    letraSincronizada: item.syncedLyrics || item.letra_sincronizada || null,
+    fields: item.fields || {
+      letra: item.lyrics || item.letra,
+      metacritic: item.metacriticAvg || item.metacritic || item.nota,
+      descricao: item.description || item.descricao,
+    },
+    tracks: Array.isArray(item.tracks)
+      ? item.tracks.map((t: any) => ({
+          id: t.id,
+          title: t.title,
+          artist: t.artist,
+          trackOrder: t.trackOrder,
+          disco: t.disco,
+          coverUrl: t.coverUrl,
+          audioUrl: t.audioUrl,
+          lyrics: t.lyrics,
+          letraSincronizada: t.syncedLyrics || t.letra_sincronizada || null,
+          telegramTopicId: t.telegramTopicId || t.id_do_topico || null,
+        }))
+      : undefined,
+    encarte: Array.isArray(item.encarte) ? item.encarte : undefined,
+    codigoUnico: item.codigoUnico || null,
+  };
+}
+
 export const Forum: React.FC<ForumProps> = ({
   onPlayTrack,
   onPlayVideo,
@@ -285,6 +351,9 @@ export const Forum: React.FC<ForumProps> = ({
   const tagsScroll = useDragScroll<HTMLDivElement>();
   const [items, setItems] = useState<ForumTopicItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  // De qual aba são os `items` atuais (null = ainda não carregou nenhuma) —
+  // o link direto só desiste da lista depois que a lista CERTA chegou.
+  const [itemsDaAba, setItemsDaAba] = useState<ForumSubmenu | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   // Filtros avançados do Fórum (data/artista/não comentado) — separados da
   // busca livre de título acima, que já existia.
@@ -467,69 +536,16 @@ export const Forum: React.FC<ForumProps> = ({
           list = data;
         }
         // Mapeia estrutura amigável para ForumTopicItem
-        const normalized = list.map((item: any) => ({
-          id: item.id || item.title || item.titulo,
-          sheetName: item.sheetName || activeSubmenu,
-          title:
-            item.title || item.titulo || item.nome_da_musica || item.nome_do_video || "Sem título",
-          artist: item.artist || item.artista || item.act_principal || "Artista não informado",
-          displayArtists: item.displayArtists || undefined,
-          album: item.album || item.nome_do_album || null,
-          cover:
-            item.coverUrl ||
-            item.cover ||
-            item.capa_url ||
-            item.capa_da_musica ||
-            item.capa_do_album ||
-            item.capa ||
-            item.thumb ||
-            null,
-          link:
-            item.audioUrl ||
-            item.videoUrl ||
-            item.link ||
-            item.audio_url ||
-            item.drive_url ||
-            item.youtube_url ||
-            item.id_do_arquivo ||
-            // Álbum não tem link próprio — usa o áudio da primeira faixa,
-            // igual "Tocar Álbum" no catálogo.
-            (Array.isArray(item.tracks) && item.tracks[0]?.audioUrl) ||
-            null,
-          videoSource: item.videoSource || null,
-          releaseDate: item.releaseDate || item.data_lancamento || item.data || null,
-          releaseDateIso: item.releaseDateIso || null,
-          telegramTopicId: item.telegramTopicId || null,
-          tipoVideo: item.category || item.tipo_video || null,
-          lyrics: item.lyrics || item.letra || item.fields?.letra || null,
-          letraSincronizada: item.syncedLyrics || item.letra_sincronizada || null,
-          fields: item.fields || {
-            letra: item.lyrics || item.letra,
-            metacritic: item.metacriticAvg || item.metacritic || item.nota,
-            descricao: item.description || item.descricao,
-          },
-          tracks: Array.isArray(item.tracks)
-            ? item.tracks.map((t: any) => ({
-                id: t.id,
-                title: t.title,
-                artist: t.artist,
-                trackOrder: t.trackOrder,
-                disco: t.disco,
-                coverUrl: t.coverUrl,
-                audioUrl: t.audioUrl,
-                lyrics: t.lyrics,
-                letraSincronizada: t.syncedLyrics || t.letra_sincronizada || null,
-                telegramTopicId: t.telegramTopicId || t.id_do_topico || null,
-              }))
-            : undefined,
-          encarte: Array.isArray(item.encarte) ? item.encarte : undefined,
-          codigoUnico: item.codigoUnico || null,
-        }));
+        const normalized = list.map((item: any) => normalizarItemDoForum(item, activeSubmenu));
         setItems(normalized);
+        setItemsDaAba(activeSubmenu);
       })
       .catch((err) => {
         console.error("Erro ao carregar itens do fórum:", err);
-        if (isMounted) setItems([]);
+        if (isMounted) {
+          setItems([]);
+          setItemsDaAba(activeSubmenu);
+        }
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -609,8 +625,24 @@ export const Forum: React.FC<ForumProps> = ({
     if (match) {
       setSelectedTopic(match);
       setPendingDeepLinkId(undefined);
+      return;
     }
-  }, [pendingDeepLinkId, loading, items]);
+    // CORRIGIDO (2026-12-02, "recebi notificação de comentário mas não vejo
+    // no fórum"): quando o tópico não estava na lista da aba — faixa de
+    // álbum ainda pendente, que só aparece dentro do álbum —, o link não
+    // abria nada e o jogador ficava olhando a lista. Agora abre o tópico
+    // direto pelo ID: o servidor acha a mídia (pendente ou não) e devolve
+    // os dados dela junto com os comentários (ver fetchTopicComments).
+    if (itemsDaAba !== activeSubmenu) return;
+    setSelectedTopic({
+      ...normalizarItemDoForum(
+        { id: pendingDeepLinkId, telegramTopicId: pendingDeepLinkId, title: "Carregando tópico…", artist: " " },
+        activeSubmenu,
+      ),
+      abertoPorLink: true,
+    });
+    setPendingDeepLinkId(undefined);
+  }, [pendingDeepLinkId, loading, items, itemsDaAba, activeSubmenu]);
 
   // 2. Carregar comentários quando um tópico é selecionado
   // Troca rápida de tópico (ex: clicar em "Ver tópico" dentro de outro
@@ -619,6 +651,8 @@ export const Forum: React.FC<ForumProps> = ({
   // certos com os do tópico errado. O token abaixo garante que só a busca
   // mais recente é aplicada.
   const commentsFetchToken = React.useRef(0);
+  // Ver "abertoPorLink" em fetchTopicComments.
+  const pularBuscaDoTopico = React.useRef<string | null>(null);
   // BUG REAL confirmado em produção (2026-10-26, recorrente): sem limite de
   // tempo nenhum aqui, qualquer coisa que trave essa chamada (rede, Service
   // Worker antigo ainda ativo, API do Sheets lenta) deixava "Carregando
@@ -717,6 +751,28 @@ export const Forum: React.FC<ForumProps> = ({
         setResolvedTopicId(resForum.data.media.topicId);
       }
 
+      // Tópico aberto direto pelo link (não estava na lista): troca o
+      // esqueleto pelos dados reais da mídia. Marca o id pra o efeito que
+      // busca comentários não buscar de novo só por causa dessa troca.
+      const media = resForum?.data?.media;
+      if (topic.abertoPorLink && (media || !falhaDeRede)) {
+        const hidratado: ForumTopicItem = media
+          ? {
+              ...normalizarItemDoForum(media, activeSubmenu),
+              telegramTopicId: media.topicId || media.telegramTopicId || topic.telegramTopicId,
+            }
+          : {
+              ...topic,
+              title: "Tópico não encontrado",
+              artist: "Esse link aponta para um tópico que não existe mais.",
+              abertoPorLink: false,
+            };
+        if (typeof media?.semanasNoChart === "number") hidratado.semanasNoChart = media.semanasNoChart;
+        pularBuscaDoTopico.current = hidratado.id;
+        resolvedTopicFor.current = hidratado.id;
+        setSelectedTopic((prev) => (prev && prev.id === topic.id ? hidratado : prev));
+      }
+
       // Semanas no chart: a listagem só traz isso de graça pra música
       // (mesma linha). Vídeo/álbum exigem cruzar com outra aba — feito só
       // aqui, pro item aberto, dentro de getEmpirePlayForumTopicController.
@@ -812,6 +868,11 @@ export const Forum: React.FC<ForumProps> = ({
   };
 
   useEffect(() => {
+    if (selectedTopic && pularBuscaDoTopico.current === selectedTopic.id) {
+      pularBuscaDoTopico.current = null;
+      return;
+    }
+    pularBuscaDoTopico.current = null;
     if (selectedTopic) {
       fetchTopicComments(selectedTopic);
     } else {
@@ -924,7 +985,7 @@ export const Forum: React.FC<ForumProps> = ({
         body: JSON.stringify({
           tipoMedia: getMediaTypeForModal(),
           tituloMedia: selectedTopic.title,
-          topicId: resolvedTopicId || selectedTopic.id,
+          topicId: resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id,
           jogadorId: myId,
           nomeJogador: nomeLogin,
           comentario: replyText.trim(),
@@ -1844,7 +1905,7 @@ export const Forum: React.FC<ForumProps> = ({
                 onClose={() => setIsCommentModalOpen(false)}
                 tipoMedia={getMediaTypeForModal()}
                 tituloMedia={selectedTopic.title}
-                topicId={resolvedTopicId || selectedTopic.id}
+                topicId={resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id}
                 onCommentSubmitted={() => {
                   if (selectedTopic) {
                     fetchTopicComments(selectedTopic);
