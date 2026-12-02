@@ -7,6 +7,7 @@ import { haptic } from "@/lib/telegram";
 import { motion } from "motion/react";
 import { useMovimento } from "@/hooks/useMovimento";
 import { CLASSE_TOQUE } from "@/lib/movimento";
+import { fecharCamadasEDepois, haCamadaAberta } from "@/hooks/useHistoryOverlay";
 import logoIcon from "@/assets/logo-icon.png";
 
 /**
@@ -181,7 +182,8 @@ function LinkAba({
       onClick={(e) => {
         if (!cliqueSimples(e)) return;
         e.preventDefault();
-        aoTocar(aba.id);
+        // Camada aberta ao lado (ex.: "Tocando agora" no tablet/computador): fecha antes de ir.
+        fecharCamadasEDepois(() => aoTocar(aba.id));
       }}
       className={className}
     >
@@ -315,7 +317,7 @@ function AtalhoLateral({ href, icone: Icone, rotulo }: { href: string; icone: Lu
           if (!cliqueSimples(e)) return;
           e.preventDefault();
           haptic.selection();
-          void router.navigate({ href });
+          fecharCamadasEDepois(() => void router.navigate({ href }));
         }}
         // Fundo de 36 px (protótipo) no `::before`; alvo de 44 px.
         className={`${ITEM_LATERAL} h-11 gap-3 text-[13.5px] font-bold before:content-[''] before:absolute before:inset-x-0 before:inset-y-1 before:rounded-[10px] [&>*]:relative ${ativo ? "text-foreground before:bg-superficie-1" : "text-texto-secundario hover:text-foreground hover:before:bg-superficie-1"}`}
@@ -343,6 +345,7 @@ function BarraLateral({
   tocar: (aba: AbaId) => void;
   aoCriar: (gatilho?: HTMLElement) => void;
 }) {
+  const router = useRouter();
   return (
     <aside
       aria-label="Navegação"
@@ -353,7 +356,12 @@ function BarraLateral({
       <Link
         to="/"
         aria-label="Início"
-        onClick={() => haptic.selection()}
+        onClick={(e) => {
+          haptic.selection();
+          if (!haCamadaAberta()) return;
+          e.preventDefault();
+          fecharCamadasEDepois(() => void router.navigate({ to: "/" }));
+        }}
         className="flex h-11 min-w-0 shrink-0 items-center gap-2 rounded-[10px] px-2.5"
       >
         <img src={logoIcon} alt="" className="h-8 w-[22px] shrink-0 object-contain" />
