@@ -193,6 +193,17 @@ Registrados como utilitários Tailwind (`bg-superficie-1`, `text-texto-secundari
 - **`router.navigate({ replace: true })` com camada aberta** apaga
   `__overlays` e a entrada fica órfã depois. Regra: não navegar com
   `replace` com camada aberta (ou passar `state: true` para manter o state).
+- **Tirar um parâmetro da URL sem nova entrada** (ex.: o `?acao=` da Gestão,
+  `src/routes/empire-play.gestao.index.tsx`): usar
+  `window.history.replaceState(window.history.state, "", href)`, com `href` de
+  `router.buildLocation(...)`. O state fica inteiro (marcas de camada,
+  `__backClose`, `key` e `criar`) e o roteador ouve o `replaceState` (o
+  TanStack o intercepta; mesmo padrão da sala da TV). **Não** usar
+  `router.navigate({ replace: true, state: (s) => s })` para isso: o replace
+  do roteador cria uma `key` nova para a entrada e, como o `location` muda um
+  render antes do search da rota, quem usa a `key` para decidir remontar (a
+  Gestão) remonta — o editor reabria em laço. Com camada `useHistoryOverlay`
+  aberta não troca; tenta de novo depois do popstate que a fecha.
 - **Folha aberta por troca** (ex.: "Abrir outra folha" no ⋯) deve focar em
   efeito passivo (`useEffect`, só ao abrir), não no ref callback — senão o
   foco volta ao ⋯ atrás dela quando o ActionSheet devolve o foco.

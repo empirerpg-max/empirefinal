@@ -1396,6 +1396,17 @@ if (quer('pendencias')) {
     await fechar(p);
   }
   {
+    // Folha antiga de estado local (fixa, sem role=dialog): "Criar turnê" em /tours. Deslizar não troca de aba.
+    const p = await novaPagina({ largura: 390, toque: true });
+    await ir(p, '/tours', 2500);
+    await p.locator('#app-scroll button', { hasText: /^Criar$/ }).first().click(); await p.waitForTimeout(900);
+    const folha = () => p.getByText('Planeje sua turnê').isVisible();
+    const aberta = await folha();
+    await deslizar(p, 300, 420, -120, 4);
+    await rec(p, '/tours com "Criar turnê" aberta: deslizar 120 px não troca de aba e a folha fica', aberta && (await loc(p)) === '/tours' && (await folha()), { aberta, url: await loc(p) });
+    await fechar(p);
+  }
+  {
     // Reduzir movimento: o deslize troca de aba igual (só a opacidade de sempre na troca de tela).
     const p = await novaPagina({ largura: 390, toque: true, reduzir: true });
     await abrirInicio(p, 1500);

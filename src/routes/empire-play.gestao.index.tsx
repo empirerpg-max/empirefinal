@@ -40,11 +40,38 @@ function EmpirePlayGestao() {
   // state inteiro dela (a marca da entrada do editor e a `key` do roteador
   // continuam; o roteador ouve o replaceState, como na sala da TV). Um
   // `navigate({ replace: true })` criaria uma `key` nova e a Gestão
-  // remontaria (reabrindo o editor). Com camada nova aberta, não troca.
+  // remontaria (reabrindo o editor). Com camada nova aberta, não troca agora:
+  // tenta de novo quando ela fechar (o fechamento sempre assenta num popstate).
   useEffect(() => {
-    if (!beta || !acao || haCamadaAberta()) return;
-    const { href } = router.buildLocation({ to: ".", search: (s: Record<string, unknown>) => buscaSemAcao(s) } as never);
-    window.history.replaceState(window.history.state, "", href);
+    if (!beta || !acao) return;
+    let t: number | undefined;
+    const tirar = () => {
+      if (haCamadaAberta()) return false;
+      const { href } = router.buildLocation({ to: ".", search: (s: Record<string, unknown>) => buscaSemAcao(s) } as never);
+      window.history.replaceState(window.history.state, "", href);
+      return true;
+    };
+    if (tirar()) return;
+    // Depois do popstate a camada ainda desmonta (sai do registro no efeito de
+    // limpeza): confere algumas vezes, a cada 100 ms, por até 1 s.
+    const aoVoltar = () => {
+      window.clearTimeout(t);
+      let vezes = 0;
+      const conferir = () => {
+        const aqui = window.location.pathname.replace(/\/+$/, "") === "/empire-play/gestao";
+        if (!aqui || !new URLSearchParams(window.location.search).has("acao") || tirar()) {
+          window.removeEventListener("popstate", aoVoltar);
+          return;
+        }
+        if (++vezes < 10) t = window.setTimeout(conferir, 100);
+      };
+      t = window.setTimeout(conferir, 0);
+    };
+    window.addEventListener("popstate", aoVoltar);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("popstate", aoVoltar);
+    };
   }, [beta, acao, entrada, router]);
 
   return (

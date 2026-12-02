@@ -124,6 +124,13 @@ export const ALTURA_FILEIRA_PX = 66;
  */
 export const ATRIBUTO_ROLAGEM_TELA = "data-rolagem-tela";
 
+/**
+ * Marca (só no Beta) da tela fixa que É a própria tela (a TV ocupa a área
+ * toda num elemento fixo). Qualquer outro elemento fixo dentro do #app-scroll
+ * é camada por cima (folha, modal de estado local): deslizar não troca de aba lá.
+ */
+export const ATRIBUTO_TELA_FIXA = "data-tela-fixa";
+
 /** Altura (px) da faixa "Versão anterior" e da faixa "vendo como". */
 const ALTURA_FAIXA_PX = 32;
 

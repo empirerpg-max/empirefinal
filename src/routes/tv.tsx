@@ -14,7 +14,7 @@ import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, hasUnmutedTh
 import { estaNoFim, pertoDoTopo, decidirAoChegar } from "@/lib/tvChatRolagem";
 import { useArrastarParaResponder } from "@/hooks/useArrastarParaResponder";
 import { useBeta } from "@/hooks/useBeta";
-import { ALTURA_FILEIRA_PX, ATRIBUTO_ROLAGEM_TELA, fileiraDaRota } from "@/lib/casca/abas";
+import { ALTURA_FILEIRA_PX, ATRIBUTO_ROLAGEM_TELA, ATRIBUTO_TELA_FIXA, fileiraDaRota } from "@/lib/casca/abas";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { useEnquetesTV, ENQ_PREFIX, ENQRES_PREFIX, type EnquetesTV } from "@/components/EmpireTV/useEnquetesTV";
@@ -515,10 +515,13 @@ function TvPage() {
   // No Beta a fileira do Início (ALTURA_FILEIRA_PX, no #app-scroll) fica acima
   // da tela fixa — só quando ela aparece (com ?sala= a fileira some).
   const buscaTv = Route.useSearch();
-  const comFileira = useBeta().estado.versao === "beta" && fileiraDaRota("/tv", buscaTv) === "inicio";
+  const betaTv = useBeta().estado.versao === "beta";
+  const comFileira = betaTv && fileiraDaRota("/tv", buscaTv) === "inicio";
   const alturaFileira = comFileira ? ` + ${ALTURA_FILEIRA_PX}px` : "";
   return (
     <div
+      // Beta: esta tela fixa é a própria TV (deslizar entre as abas do Início vale aqui).
+      {...(betaTv ? { [ATRIBUTO_TELA_FIXA]: "" } : {})}
       className={`fixed inset-0 bg-background text-foreground overflow-hidden transition-all ${
         watching && !floating ? "z-[70]" : ""
       }`}

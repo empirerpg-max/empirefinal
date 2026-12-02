@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useLocation, useRouter, useRouterState } from "@tanstack/react-router";
 import {
+  ATRIBUTO_TELA_FIXA,
   abaDaRota,
   fileiraDaRota,
   lembrarTela,
@@ -81,7 +82,10 @@ function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: st
 /**
  * O toque começou num lugar que não troca de aba ao deslizar: item de fileira
  * (`data-scroll-item`) ou a própria fileira (`ScrollRow`), campo, camada
- * (folha, modal) ou qualquer coisa que rola de lado.
+ * (folha, modal), qualquer coisa que rola de lado ou qualquer elemento fixo
+ * que não seja a própria tela (`ATRIBUTO_TELA_FIXA`, a TV): folhas e modais
+ * antigos de estado local (ex.: "Criar turnê" em /tours) são fixos e não têm
+ * `role="dialog"` — deslizar lá jogaria fora o formulário.
  */
 function toqueForaDoDeslize(alvo: EventTarget | null, raiz: HTMLElement): boolean {
   if (!(alvo instanceof Element)) return true;
@@ -91,6 +95,7 @@ function toqueForaDoDeslize(alvo: EventTarget | null, raiz: HTMLElement): boolea
     if (el.querySelector(":scope > [data-scroll-item]")) return true;
     const s = getComputedStyle(el);
     if (/(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth) return true;
+    if (s.position === "fixed" && !el.hasAttribute(ATRIBUTO_TELA_FIXA)) return true;
   }
   return false;
 }
