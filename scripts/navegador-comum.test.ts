@@ -16,3 +16,15 @@ test("normalizarHtml: hash com hífen e nome de arquivo diferente", () => {
   expect(normalizarHtml(h("AwardBadge", "C3-JAuTa"), {})).toBe(normalizarHtml(h("AwardBadge", "x_9Qz-Lm"), {}));
   expect(normalizarHtml(h("Gestao", "BWKMf0qc"), {})).not.toBe(normalizarHtml(h("Social", "BWKMf0qc"), {}));
 });
+
+test("normalizarHtml: semPreload ignora a lista de <link rel=\"modulepreload\"> (ordem e pedaços)", () => {
+  const pre = (ns: string[]) => ns.map((n) => `<link rel="modulepreload" as="script" crossorigin="" href="/assets/${n}-AbC123.js">`).join("");
+  const a = `<head><title>x</title>${pre(["shuffle", "pen-line"])}</head><body><p>Feed</p></body>`;
+  const b = `<head><title>x</title>${pre(["useVoltarPara", "shuffle", "pen-line"])}</head><body><p>Feed</p></body>`;
+  expect(normalizarHtml(a, { semPreload: true })).toBe(normalizarHtml(b, { semPreload: true }));
+  // Sem a opção, continua acusando; e o resto do HTML continua comparado.
+  expect(normalizarHtml(a, {})).not.toBe(normalizarHtml(b, {}));
+  expect(normalizarHtml(a, { semPreload: true })).not.toBe(normalizarHtml(b.replace("Feed", "News"), { semPreload: true }));
+  // Outros <link> (CSS, ícone) não saem.
+  expect(normalizarHtml('<link rel="stylesheet" href="/assets/a-AbC123.css">', { semPreload: true })).toContain("stylesheet");
+});

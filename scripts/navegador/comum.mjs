@@ -258,8 +258,12 @@ export async function abrirPagina(browser, o) {
 /**
  * Tira o que muda a cada build/render: hash dos arquivos (`/assets/x-<hash>.js` → `/assets/x.js`),
  * o build id (`sw.js?v=...` e o valor passado) e os ids gerados do React (`:r3:`).
+ * `semPreload`: tira também os `<link rel="modulepreload">` — a lista de pedaços que o
+ * navegador pré-carrega muda quando um pedaço novo é compartilhado com o Beta, sem mudar
+ * nada que a pessoa vê nem o que a tela faz (decisão da 1c, Task 4).
  */
-export function normalizarHtml(html, { buildId } = {}) {
+export function normalizarHtml(html, { buildId, semPreload = false } = {}) {
+  if (semPreload) html = html.replace(/<link\b[^>]*\brel="modulepreload"[^>]*>/g, '');
   let s = html.replace(/(\/assets\/[^"'\s?]*?)-[\w-]{6,8}(\.\w+)/g, '$1$2');
   if (buildId) s = s.split(buildId).join('BUILD_ID');
   return s

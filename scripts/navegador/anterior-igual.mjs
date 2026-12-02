@@ -1,6 +1,6 @@
 // Prova que a versão anterior continua IDÊNTICA: compara o app de hoje (ANTES, a base
 // sem código novo) com o app em desenvolvimento (DEPOIS), rota × largura × perfil:
-// HTML (document.documentElement.outerHTML normalizado) igual e PNG da tela inteira
+// HTML (document.documentElement.outerHTML normalizado, sem a lista de modulepreload) igual e PNG da tela inteira
 // com 0 pixel diferente.
 //
 // Uso (dois servidores de pé):
@@ -125,14 +125,14 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}${PLAYER ? `-player-${PLAYER}` : ''}`;
   const antes = await capturar(ANTES, rota, largura, perfil);
   const depois = await capturar(DEPOIS, rota, largura, perfil);
-  const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html) }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html) });
+  // A lista de modulepreload do <head> não conta (ver normalizarHtml).
+  const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html), semPreload: true });
   const htmlIgual = hA === hD;
   const px = await pixelsDiferentes(antes.png, depois.png);
   const ok = htmlIgual && px.n === 0;
-  // <body> igual com o <head> diferente = só a lista de pré-carregamento de pedaços (modulepreload) mudou.
   const corpo = (h) => h.slice(h.indexOf('<body'));
   const soHead = !htmlIgual && corpo(hA) === corpo(hD);
-  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>; <body> igual)' : 'html', px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`);
+  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`);
   if (!ok) {
     falhas.push(id);
     if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));
