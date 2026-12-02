@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ABAS_CASCA, abaDaRota, fileiraDaRota, lembrarTela, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, telaAntes, varsDaCasca } from "../src/lib/casca/abas";
+import { ABAS_CASCA, abaDaRota, abaMarcadaDaRota, fileiraDaRota, lembrarTela, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, telaAntes, varsDaCasca } from "../src/lib/casca/abas";
 
 describe("casca: abas", () => {
   test("abaDaRota", () => {
@@ -122,6 +122,13 @@ describe("casca: varsDaCasca", () => {
     expect(telaAntes({}, 5)).toBeNull();
     const igual = lembrarTela(t, 2, "/empire-play/forum");
     expect(igual).toBe(t);
+  });
+  test("aba marcada: a da rota; tela empilhada marca o Início", () => {
+    expect(abaMarcadaDaRota("/empire-play/forum")).toBe("forum");
+    expect(abaMarcadaDaRota("/tutorial")).toBe("inicio");
+    expect(abaMarcadaDaRota("/perfil")).toBe("inicio");
+    expect(abaMarcadaDaRota("/ponto")).toBeNull();
+    expect(abaDaRota("/tutorial")).toBeNull();
   });
   test("paginaEmpilhada e rótulo do ‹", () => {
     expect(paginaEmpilhada("/perfil")).toBe("Meu Império");

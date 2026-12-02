@@ -1,8 +1,15 @@
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { lerTutorialMd, type Bloco, type TemaTutorial, type Trecho } from "@/lib/tutorial/md";
 import { ATALHOS_TUTORIAL, IMAGENS_TUTORIAL, type Atalho } from "@/lib/tutorial/atalhos";
+import {
+  ESTADO_TUTORIAL_INICIAL,
+  comEstadoTutorial,
+  lerEstadoTutorial,
+  type EstadoTutorial,
+  type VersaoTutorial,
+} from "@/lib/tutorial/estado";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { useMovimento } from "@/hooks/useMovimento";
 import { haptic } from "@/lib/telegram";
@@ -10,7 +17,7 @@ import { EVENTO_ABRIR_BOAS_VINDAS } from "@/components/Beta/BoasVindasBeta";
 import mdBeta from "../../../docs/tutorial/tutorial-beta-test.md?raw";
 import mdAnterior from "../../../docs/tutorial/tutorial-versao-anterior.md?raw";
 
-type Versao = "beta" | "anterior";
+type Versao = VersaoTutorial;
 
 // Os dois tutoriais são lidos dos documentos do repositório (docs/tutorial/*.md):
 // mudar o texto é editar o .md (e, se a tela mudou, rodar tutorial-capturas.mjs).
@@ -84,26 +91,25 @@ function TemaDetalhes({
   tema,
   imagem,
   atalho,
-  inicialAberto,
+  aberto,
+  aoAlternar,
   aoAtalho,
 }: {
   tema: TemaTutorial;
   imagem: string | undefined;
   atalho: Atalho | null;
-  inicialAberto: boolean;
+  aberto: boolean;
+  aoAlternar: () => void;
   aoAtalho: (a: Atalho) => void;
 }) {
   const { layout } = useMovimento();
-  const [aberto, setAberto] = useState(inicialAberto);
-  const [montado, setMontado] = useState(inicialAberto);
+  const [montado, setMontado] = useState(aberto);
+  // Abrir: o <details> abre já (o corpo cresce depois); fechar: só no fim da animação.
+  if (aberto && !montado) setMontado(true);
   const alternar = (e: MouseEvent) => {
     e.preventDefault();
     haptic.selection();
-    if (aberto) setAberto(false);
-    else {
-      setMontado(true);
-      setAberto(true);
-    }
+    aoAlternar();
   };
   return (
     <details open={montado} className="mx-4 mb-2 overflow-hidden rounded-[18px] bg-superficie-1">
@@ -164,11 +170,77 @@ function TemaDetalhes({
 export function TutorialBeta() {
   const router = useRouter();
   const { layout } = useMovimento();
-  const [versao, setVersao] = useState<Versao>("beta");
+  // Volta de um "Abrir …" (ou recarregou): a entrada do histórico diz como a tela estava.
+  const [inicial] = useState<EstadoTutorial>(() =>
+    (typeof window !== "undefined" && lerEstadoTutorial(window.history.state)) || ESTADO_TUTORIAL_INICIAL,
+  );
+  const [versao, setVersao] = useState<Versao>(inicial.versao);
+  const [abertos, setAbertos] = useState<number[]>(inicial.abertos);
   const temas = TEMAS[versao];
+
+  /** Grava na entrada atual (replaceState, juntando ao state do roteador e das camadas). */
+  const guardar = (estado: EstadoTutorial) => {
+    try {
+      // Só na entrada do próprio tutorial (um atraso não escreve na tela seguinte).
+      if (window.location.pathname !== "/tutorial") return;
+      window.history.replaceState(comEstadoTutorial(window.history.state, estado), "");
+    } catch {
+      // sem histórico: só não lembra ao voltar
+    }
+  };
+  const rolagemAtual = () => document.getElementById("app-scroll")?.scrollTop ?? 0;
+  // Cada troca de versão ou de tema aberto vai para a entrada (com a rolagem de agora).
+  const primeira = useRef(true);
+  useEffect(() => {
+    if (primeira.current) {
+      primeira.current = false;
+      return;
+    }
+    guardar({ versao, abertos, rolagem: rolagemAtual() });
+  }, [versao, abertos]);
+  // Rolar também atualiza a entrada (espaçado: o navegador limita replaceState seguidos).
+  const atualRef = useRef({ versao, abertos });
+  atualRef.current = { versao, abertos };
+  useEffect(() => {
+    const el = document.getElementById("app-scroll");
+    if (!el) return;
+    let t = 0;
+    const aoRolar = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => guardar({ ...atualRef.current, rolagem: el.scrollTop }), 300);
+    };
+    el.addEventListener("scroll", aoRolar, { passive: true });
+    return () => {
+      window.clearTimeout(t);
+      el.removeEventListener("scroll", aoRolar);
+    };
+  }, []);
+  // Devolve a rolagem guardada depois que a raiz subiu o #app-scroll ao topo (troca de rota).
+  useEffect(() => {
+    if (!inicial.rolagem) return;
+    let tentativas = 0;
+    const passo = () => {
+      const el = document.getElementById("app-scroll");
+      if (!el) return;
+      el.scrollTo({ top: inicial.rolagem, behavior: "instant" as ScrollBehavior });
+      if (Math.abs(el.scrollTop - inicial.rolagem) > 2 && ++tentativas < 10) window.setTimeout(passo, 100);
+    };
+    const id = window.requestAnimationFrame(() => window.requestAnimationFrame(passo));
+    return () => window.cancelAnimationFrame(id);
+  }, [inicial]);
+
+  const trocarVersao = (v: Versao) => {
+    if (v === versao) return;
+    setVersao(v);
+    setAbertos([0]);
+  };
+  const alternarTema = (i: number) =>
+    setAbertos((a) => (a.includes(i) ? a.filter((n) => n !== i) : [...a, i].sort((x, y) => x - y)));
 
   const aoAtalho = (a: Atalho) => {
     haptic.light();
+    // A rolagem de agora fica na entrada do tutorial antes de sair dela.
+    guardar({ versao, abertos, rolagem: rolagemAtual() });
     const d = a.destino;
     // Folhas da casca (Criar, selo BETA): abrem por cima do tutorial; voltar fecha só elas.
     if ("evento" in d) window.dispatchEvent(new Event(d.evento));
@@ -209,7 +281,7 @@ export function TutorialBeta() {
                 aria-pressed={ativo}
                 onClick={() => {
                   haptic.selection();
-                  setVersao(v);
+                  trocarVersao(v);
                 }}
                 className={`relative min-w-0 flex-1 rounded-[9px] px-2 py-2 text-[13px] font-bold leading-[18px] after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${CLASSE_TOQUE} ${ativo ? "text-foreground" : "text-texto-secundario"}`}
               >
@@ -237,7 +309,8 @@ export function TutorialBeta() {
             tema={t}
             imagem={IMAGENS_TUTORIAL[versao][i]}
             atalho={ATALHOS_TUTORIAL[versao][i] ?? null}
-            inicialAberto={i === 0}
+            aberto={abertos.includes(i)}
+            aoAlternar={() => alternarTema(i)}
             aoAtalho={aoAtalho}
           />
         ))}

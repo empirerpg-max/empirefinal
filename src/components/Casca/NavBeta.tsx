@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { Heart, ListMusic, PenLine, Target, User, type LucideIcon } from "lucide-react";
-import { ABAS_CASCA, abaDaRota, type AbaId, type TamanhoCasca } from "@/lib/casca/abas";
+import { ABAS_CASCA, abaDaRota, abaMarcadaDaRota, type AbaId, type TamanhoCasca } from "@/lib/casca/abas";
 import { destinoAoTocar, lembrar, type MemoriaAbas } from "@/lib/casca/memoriaAbas";
 import { haptic } from "@/lib/telegram";
 import { motion } from "motion/react";
@@ -156,7 +156,8 @@ function useAbasCasca() {
     [abaAtual, router, restaurar],
   );
 
-  return { abaAtual, tocar };
+  // Só o visual: tela empilhada marca o Início (protótipo); o toque usa a aba real.
+  return { abaMarcada: abaMarcadaDaRota(pathname), tocar };
 }
 
 /** Link de aba: é um <a> de verdade (abre em nova guia com Ctrl/Cmd), mas o toque simples passa pela memória. */
@@ -425,8 +426,8 @@ export function NavBeta({
   /** Tela empilhada no celular: a barra de baixo sai (a memória por aba continua). */
   semBarra?: boolean;
 }) {
-  const { abaAtual, tocar } = useAbasCasca();
-  if (tamanho === "celular") return semBarra ? null : <BarraAbas abaAtual={abaAtual} tocar={tocar} />;
-  if (tamanho === "tablet") return <TrilhoLateral abaAtual={abaAtual} tocar={tocar} />;
-  return <BarraLateral abaAtual={abaAtual} tocar={tocar} aoCriar={aoCriar} />;
+  const { abaMarcada, tocar } = useAbasCasca();
+  if (tamanho === "celular") return semBarra ? null : <BarraAbas abaAtual={abaMarcada} tocar={tocar} />;
+  if (tamanho === "tablet") return <TrilhoLateral abaAtual={abaMarcada} tocar={tocar} />;
+  return <BarraLateral abaAtual={abaMarcada} tocar={tocar} aoCriar={aoCriar} />;
 }

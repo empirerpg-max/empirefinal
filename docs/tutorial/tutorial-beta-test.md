@@ -183,7 +183,8 @@ o tópico ser publicado.
   Playlists, Fórum, Gestão e Gestão Pre save.
 - **Playlists:** as da **Comunidade** e as **Minhas**. **Nova** cria uma
   playlist com faixas do catálogo.
-- **Busca:** a lupa no topo, em qualquer tela.
+- **Busca:** a lupa no topo das telas principais (no computador, o campo
+  aberto no topo).
 - O **player** continua tocando em qualquer tela. Toque no mini player
   para abrir a letra e o **Ver no Fórum**.
 

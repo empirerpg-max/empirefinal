@@ -98,8 +98,13 @@ export function FolhaBeta({
                   corIcone="bg-destaque text-white"
                   titulo="Como usar"
                   apoio="Tutorial das duas versões"
-                  // muda de tela: só depois que a entrada da folha saiu do histórico
-                  onClick={() => fechar(() => router.navigate({ to: "/tutorial" }))}
+                  // muda de tela: só depois que a entrada da folha saiu do histórico;
+                  // aberta no próprio Como usar ("Abrir o Beta test"), só fecha (sem /tutorial repetido)
+                  onClick={() =>
+                    router.state.location.pathname === "/tutorial"
+                      ? fechar()
+                      : fechar(() => router.navigate({ to: "/tutorial" }))
+                  }
                 />
                 {estado.podeVoltar && (
                   <LinhaBeta

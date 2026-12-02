@@ -65,6 +65,15 @@ export function paginaEmpilhada(pathname: string): string | null {
 }
 
 /**
+ * Aba marcada na barra/trilho/barra lateral (só o visual): a da rota; numa
+ * tela empilhada (Meu Império, Como usar), o Início, como no protótipo (a
+ * pilha abre por cima da aba de origem). Tocar continua usando `abaDaRota`.
+ */
+export function abaMarcadaDaRota(pathname: string): AbaId | null {
+  return abaDaRota(pathname) ?? (paginaEmpilhada(pathname) !== null ? "inicio" : null);
+}
+
+/**
  * Telas por entrada do histórico (`__TSR_index` do roteador → pathname). O "‹"
  * da tela empilhada volta UMA entrada, então o rótulo dele é a tela da entrada
  * de índice anterior — não a última tela vista (ex.: Início → Meu Império →

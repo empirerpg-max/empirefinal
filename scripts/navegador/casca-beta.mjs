@@ -264,12 +264,15 @@ if (quer('abas')) {
   const ROTAS = [
     ['/', 'inicio'], ['/tv', 'inicio'], ['/tours', 'inicio'], ['/empire-play', 'catalogo'], ['/empire-play/playlists/pl1', 'catalogo'],
     ['/artistas/Artista%20Teste', 'catalogo'], ['/empire-play/forum', 'forum'], ['/charts', 'charts'], ['/social', 'social'], ['/acervo', 'social'],
-    ['/perfil', null], ['/empire-play/gestao', null], ['/empire-play/gestao-presave', null], ['/ponto', null], ['/market', null], ['/market/leilao', null],
-    ['/premiacoes/votacao', null], ['/premiacoes/indicar', null], ['/beta-admin', null], ['/tutorial', null], ['/acoes/tour', null],
+    ['/perfil', 'empilhada'], ['/empire-play/gestao', null], ['/empire-play/gestao-presave', null], ['/ponto', null], ['/market', null], ['/market/leilao', null],
+    ['/premiacoes/votacao', null], ['/premiacoes/indicar', null], ['/beta-admin', null], ['/tutorial', 'empilhada'], ['/acoes/tour', null],
   ];
+  // Tela empilhada (Meu Império, Como usar): o trilho/barra lateral marca o Início, como no
+  // protótipo; no celular a barra de baixo sai, então nada fica marcado.
   for (const w of [390, 768, 1300]) {
     const p = await novaPagina({ width: w });
-    for (const [rota, aba] of ROTAS) {
+    for (const [rota, abaDaTabela] of ROTAS) {
+      const aba = abaDaTabela === 'empilhada' ? (w < 700 ? null : 'inicio') : abaDaTabela;
       const m = p.erros.length;
       await ir(p, rota, 1500);
       const a = await abaAtiva(p);

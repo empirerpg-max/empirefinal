@@ -826,7 +826,7 @@ if (quer('tutorial')) {
       const chegou = await loc(p);
       await rec(p, `tema ${i + 1}: "${rotulo}" leva a ${destino}`, destino === '/empire-play/forum' ? chegou.startsWith(destino) : chegou === destino, chegou);
       if (i === 5) {
-        // O editor de Meus lançamentos é uma camada por cima da Gestão (manual, "Criar"): o 1º voltar fecha só ele.
+        // O editor de Meus lançamentos é uma camada própria por cima da Gestão (manual, "Criar"; 2 voltar aceitos na revisão): o 1º voltar fecha só ele.
         await p.goBack(); await p.waitForTimeout(1000);
         await rec(p, `tema ${i + 1}: 1º voltar fecha só o editor (camada), na Gestão`, (await loc(p)).startsWith('/empire-play/gestao'), await loc(p));
       }
@@ -839,6 +839,74 @@ if (quer('tutorial')) {
       await rec(p, `tema ${i + 1}: voltar fecha só a folha`, !(await dialogo(p, nome)) && (await loc(p)) === '/tutorial', await loc(p));
     }
     await rec(p, `tema ${i + 1}: 0 erro de console`, errosApp(p).length === 0, p.erros);
+    await fechar(p);
+  }
+
+  const abertosDe = (p) => p.evaluate((TUT) => [...document.querySelectorAll(`${TUT} details`)].map((d, i) => (d.open ? i + 1 : 0)).filter(Boolean), TUT);
+  const rolagem = (p) => p.evaluate(() => document.getElementById('app-scroll')?.scrollTop ?? 0);
+  {
+    // Voltar de um "Abrir …" reabre o tutorial como estava (temas abertos e rolagem).
+    const p = await novaPagina();
+    await abrirTutorial(p);
+    const botao = await botaoDoTema(p, 8);
+    await botao.scrollIntoViewIfNeeded();
+    await p.waitForTimeout(500);
+    const antes = { abertos: await abertosDe(p), rolagem: await rolagem(p) };
+    await botao.click(); await p.waitForTimeout(1300);
+    const foi = await loc(p);
+    await p.goBack(); await p.waitForTimeout(1500);
+    const depois = { url: await loc(p), abertos: await abertosDe(p), rolagem: await rolagem(p) };
+    await rec(p, 'tema 9 › "Abrir os Charts" › voltar: tema 9 aberto, tema 1 como estava (aberto), mesma rolagem', foi === '/charts' && depois.url === '/tutorial' && JSON.stringify(depois.abertos) === JSON.stringify([1, 9]) && JSON.stringify(antes.abertos) === JSON.stringify([1, 9]) && Math.abs(depois.rolagem - antes.rolagem) <= 4 && antes.rolagem > 100, { antes, depois });
+    // Fechar o tema 1, abrir o 9 e ir e voltar: o 1 continua fechado.
+    await temas(p).nth(0).locator('summary').click(); await p.waitForTimeout(900);
+    const b2 = temas(p).nth(8).locator('button', { hasText: 'Abrir' });
+    await b2.scrollIntoViewIfNeeded(); await b2.click(); await p.waitForTimeout(1300);
+    await p.goBack(); await p.waitForTimeout(1500);
+    await rec(p, 'tema 1 fechado antes de sair: volta fechado (só o 9 aberto)', JSON.stringify(await abertosDe(p)) === JSON.stringify([9]), await abertosDe(p));
+    await fechar(p);
+  }
+
+  {
+    // Versão anterior escolhida e um tema aberto: sair pela barra lateral e voltar mantém os dois.
+    const p = await novaPagina({ largura: 1300 });
+    await abrirTutorial(p);
+    await p.locator(`${TUT} button[aria-pressed]`, { hasText: 'Versão anterior' }).click(); await p.waitForTimeout(500);
+    await temas(p).nth(2).locator('summary').click(); await p.waitForTimeout(900);
+    await p.locator('aside a', { hasText: 'Charts' }).first().click(); await p.waitForTimeout(1300);
+    const foi = await loc(p);
+    await p.goBack(); await p.waitForTimeout(1500);
+    const m = { url: await loc(p), pressionado: await p.locator(`${TUT} button[aria-pressed="true"]`).textContent().catch(() => ''), n: await temas(p).count(), abertos: await abertosDe(p) };
+    await rec(p, '1300px Versão anterior + tema 3 › Charts pela lateral › voltar: mesma versão e temas', foi === '/charts' && m.url === '/tutorial' && m.pressionado.trim() === 'Versão anterior' && m.n === 7 && JSON.stringify(m.abertos) === JSON.stringify([1, 3]), { foi, ...m });
+    // Entrar de novo por outro caminho (entrada nova): começa do jeito padrão.
+    await p.goto(BASE + '/perfil'); await p.waitForTimeout(2000);
+    await p.locator('a', { hasText: 'Como usar (tutorial)' }).first().click(); await p.waitForTimeout(1500);
+    await rec(p, 'entrada nova no tutorial: Beta test e só o tema 1 aberto', (await temas(p).count()) === 13 && JSON.stringify(await abertosDe(p)) === JSON.stringify([1]), await abertosDe(p));
+    await fechar(p);
+  }
+
+  for (const w of [768, 1300]) {
+    // Tela empilhada: o trilho/barra lateral marca o Início (protótipo); tocar nele vai ao Início.
+    const p = await novaPagina({ largura: w });
+    await abrirTutorial(p);
+    const marcada = await p.evaluate(() => [...document.querySelectorAll('[aria-current="page"]')].map((e) => e.textContent.trim()));
+    await rec(p, `${w}px /tutorial: a navegação marca "Início"`, marcada.length === 1 && marcada[0].includes('Início'), marcada);
+    await p.locator('[aria-current="page"]').first().click(); await p.waitForTimeout(1300);
+    await rec(p, `${w}px tocar no Início marcado sai do tutorial para o /`, (await loc(p)) === '/', await loc(p));
+    await fechar(p);
+  }
+
+  {
+    // "Como usar" na folha do selo aberta do próprio tutorial: só fecha (sem /tutorial repetido).
+    const p = await novaPagina();
+    await abrirInicio(p, 1200);
+    await p.click('button[aria-label="Beta test: abrir opções"]'); await p.waitForTimeout(600);
+    await p.locator('[role=dialog] button', { hasText: 'Como usar' }).click(); await p.waitForTimeout(1500);
+    const b13 = await botaoDoTema(p, 12);
+    await b13.click(); await p.waitForTimeout(800);
+    await p.locator('[role=dialog][aria-label="Você está no Beta test"] button', { hasText: 'Como usar' }).click(); await p.waitForTimeout(1200);
+    const fechou = !(await dialogo(p, 'Você está no Beta test')) && (await loc(p)) === '/tutorial';
+    await p.goBack(); await p.waitForTimeout(1200);
+    await rec(p, 'folha do selo no tutorial › "Como usar": fecha, e 1 voltar já sai para o Início', fechou && (await loc(p)) === '/', { fechou, url: await loc(p) });
     await fechar(p);
   }
 

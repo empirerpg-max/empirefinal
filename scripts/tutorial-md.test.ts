@@ -4,6 +4,7 @@ import { lerTutorialMd } from "../src/lib/tutorial/md";
 import { ATALHOS_TUTORIAL, IMAGENS_TUTORIAL } from "../src/lib/tutorial/atalhos";
 import { EVENTO_ABRIR_CRIAR } from "../src/lib/casca/criar";
 import { EVENTO_ABRIR_FOLHA_BETA } from "../src/lib/beta/regras";
+import { CHAVE_ESTADO_TUTORIAL, ESTADO_TUTORIAL_INICIAL, comEstadoTutorial, lerEstadoTutorial } from "../src/lib/tutorial/estado";
 
 describe("tutorial: leitura dos .md", () => {
   test("lê os 13 temas do Beta e os 7 da versão anterior", () => {
@@ -95,5 +96,24 @@ describe("tutorial: texto do Beta (P4)", () => {
   });
   test("a versão anterior também não fala de Telegram", () => {
     expect(readFileSync("docs/tutorial/tutorial-versao-anterior.md", "utf8")).not.toMatch(/Telegram/);
+  });
+});
+
+describe("tutorial: estado na entrada do histórico", () => {
+  test("guarda sem apagar as chaves do roteador e das camadas", () => {
+    const antes = { __TSR_index: 4, __TSR_key: "k", key: "k", __overlays: ["x"] };
+    const st = comEstadoTutorial(antes, { versao: "anterior", abertos: [2, 5], rolagem: 300 });
+    expect(st).toMatchObject(antes);
+    expect(lerEstadoTutorial(st)).toEqual({ versao: "anterior", abertos: [2, 5], rolagem: 300 });
+  });
+  test("sem estado ou fora do formato: null", () => {
+    expect(lerEstadoTutorial(null)).toBeNull();
+    expect(lerEstadoTutorial({ __TSR_index: 1 })).toBeNull();
+    expect(lerEstadoTutorial({ [CHAVE_ESTADO_TUTORIAL]: { versao: "x", abertos: [] } })).toBeNull();
+    expect(lerEstadoTutorial({ [CHAVE_ESTADO_TUTORIAL]: { versao: "beta", abertos: [-1] } })).toBeNull();
+  });
+  test("tudo fechado vale; rolagem inválida vira 0", () => {
+    expect(lerEstadoTutorial({ [CHAVE_ESTADO_TUTORIAL]: { versao: "beta", abertos: [], rolagem: "x" } })).toEqual({ versao: "beta", abertos: [], rolagem: 0 });
+    expect(ESTADO_TUTORIAL_INICIAL).toEqual({ versao: "beta", abertos: [0], rolagem: 0 });
   });
 });
