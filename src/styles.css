@@ -33,6 +33,26 @@
   }
 }
 
+/* Tela empilhada do Beta (EntradaEmpilhada): entra da direita, ou só aparece
+   com "reduzir movimento". Duração e curva vêm dos tokens (src/lib/movimento.ts)
+   no `style`; `backwards` = sem transform no fim (não prende `position: fixed`). */
+@keyframes casca-entrar-direita {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes casca-aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Geist só no Beta: a classe vai no contêiner raiz e no <html> (portais).
    A versão anterior segue com Inter/Fjalla/Poppins (body não muda). */
 .casca-beta,
