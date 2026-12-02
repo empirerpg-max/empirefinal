@@ -1774,6 +1774,32 @@ if (quer('ponto')) {
       }
     }
   }
+  // Planilhas: o "Voltar" de dentro volta UMA entrada à subtela; depois o voltar do navegador chega ao Ponto.
+  const PLANILHAS = [
+    ['Distribuir pontos', '/ponto/distribuir', (p) => p.locator('#app-scroll button', { hasText: 'Manualmente' }).click(), '/ponto/distribuir/planilha'],
+    ['Aplicar playlists', '/ponto/playlists', (p) => p.locator('#app-scroll a[href="/ponto/playlists/planilha"]').first().click(), '/ponto/playlists/planilha'],
+  ];
+  for (const w of [390, 1300]) {
+    for (const [rotulo, subtela, abrir, planilha] of PLANILHAS) {
+      const p = await novaPagina({ largura: w, dados: DADOS_PONTO });
+      await p.goto(BASE + '/ponto'); await p.waitForSelector('[data-ponto-resumo]', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(600);
+      const m0 = p.erros.length;
+      const h0 = await hist(p);
+      await p.locator(`${RAIZ} a`, { hasText: rotulo }).click(); await p.waitForTimeout(1200);
+      const h1 = await hist(p);
+      await abrir(p); await p.waitForTimeout(1500);
+      const h2 = await hist(p);
+      await p.locator(`#app-scroll a[href="${subtela}"]`).first().click({ timeout: 8000 }).catch(() => {});
+      await p.waitForTimeout(1200);
+      const h3 = await hist(p);
+      await rec(p, `${w}px planilha de ${rotulo}: "Voltar" volta UMA entrada a ${subtela} (mesmo índice, sem entrada nova)`, h2.url === planilha && h3.url === subtela && h3.i === h1.i && h3.n === h2.n, { h0, h1, h2, h3 });
+      await p.goBack(); await p.waitForTimeout(1200);
+      const h4 = await hist(p);
+      await rec(p, `${w}px planilha de ${rotulo}: depois, voltar do navegador chega ao Ponto`, h4.url === '/ponto' && h4.i === h0.i, h4);
+      await rec(p, `${w}px planilha de ${rotulo}: 0 erro de console`, errosApp(p, m0).length === 0, errosApp(p, m0));
+      await fechar(p);
+    }
+  }
   {
     // Subtela aberta direto pela URL: o "Voltar" navega ao Ponto como hoje.
     const p = await novaPagina({ largura: 390, dados: DADOS_PONTO });
