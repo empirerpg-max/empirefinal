@@ -71,10 +71,24 @@ export function Folha({
   const beta = movimento === "beta";
 
   // Beta: nasce do botão que abriu (transform-origin no gatilho), antes de pintar.
+  // O arrasto troca a origem pelo ponto do dedo (inclinação); ao fechar (✕, Esc,
+  // fundo, voltar) ela volta à da abertura, para a folha recolher no botão de
+  // origem. Não no meio do arrasto nem ao soltar: com a inclinação ainda
+  // voltando a 0°, trocar a origem faria a folha pular. Fechada pelo próprio
+  // arrasto, sai de onde o dedo soltou (fica a origem do dedo).
+  const origemAbertura = useRef<string | null>(null);
+  const fechouArrastando = useRef(false);
   useEfeitoIsomorfico(() => {
     const el = ref.current;
-    if (!beta || !aberto || !montado || !el) return;
+    if (!beta || !montado || !el) return;
+    if (!aberto) {
+      if (origemAbertura.current !== null && !fechouArrastando.current) el.style.transformOrigin = origemAbertura.current;
+      origemAbertura.current = null;
+      fechouArrastando.current = false;
+      return;
+    }
     el.style.transformOrigin = origem && !mov.reduzir ? origemNoGatilho(origem, el.getBoundingClientRect()) : "";
+    origemAbertura.current = el.style.transformOrigin;
   }, [beta, aberto, montado, origem, mov.reduzir]);
 
   // Foco na folha só ao abrir (efeito passivo, não ref callback); ao fechar
@@ -150,7 +164,10 @@ export function Folha({
           gesto.current = null;
           setArrastando(false);
           endireitar();
-          if (decidirArrasto(ev.clientY - g.y0, g.v) === "fechar") fechar();
+          if (decidirArrasto(ev.clientY - g.y0, g.v) === "fechar") {
+            fechouArrastando.current = true;
+            fechar();
+          }
           else setArrasto(0);
         },
         onPointerCancel: () => {
