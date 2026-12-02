@@ -431,7 +431,9 @@ function AcervoPage() {
             haptic.light();
             setIsCreateOpen(true);
           }}
-          className="fixed bottom-24 right-5 size-14 rounded-full bg-primary text-primary-foreground grid place-items-center shadow-2xl active:scale-90 transition-transform z-40"
+          className={`fixed ${beta ? "" : "bottom-24 "}right-5 size-14 rounded-full bg-primary text-primary-foreground grid place-items-center shadow-2xl active:scale-90 transition-transform z-40`}
+          // Beta: acima da barra de abas e do player (variáveis da casca).
+          style={beta ? { bottom: "calc(var(--casca-acima-player, var(--casca-baixo)) + 1rem)" } : undefined}
         >
           <Plus className="size-6" />
         </button>

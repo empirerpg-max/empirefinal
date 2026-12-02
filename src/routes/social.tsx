@@ -2904,7 +2904,9 @@ function SocialPage() {
           haptic.medium();
           setIsModalOpen(true);
         }}
-        className="fixed bottom-24 right-6 size-14 bg-primary text-primary-foreground rounded-full shadow-2xl grid place-items-center active:scale-90 transition-transform z-50"
+        className={`fixed ${betaSocial ? "" : "bottom-24 "}right-6 size-14 bg-primary text-primary-foreground rounded-full shadow-2xl grid place-items-center active:scale-90 transition-transform z-50`}
+        // Beta: acima da barra de abas e do player (variáveis da casca).
+        style={betaSocial ? { bottom: "calc(var(--casca-acima-player, var(--casca-baixo)) + 1rem)" } : undefined}
       >
         <Plus className="size-7 stroke-[2.5]" />
       </button>

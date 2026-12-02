@@ -16,6 +16,7 @@ import { api, driveImg, driveRawImg, driveAudioSrc, type AlbumPayload, type Play
 import { getStoredLogin, isAdminLogin } from "@/components/LoginScreen";
 import { SmartImg } from "@/components/SmartImg";
 import { AddToPlaylistSheet } from "@/components/AddToPlaylistSheet";
+import { useBeta } from "@/hooks/useBeta";
 
 export const Route = createFileRoute("/album/$id")({
   component: AlbumPage,
@@ -36,6 +37,7 @@ function AlbumPage() {
   const [showLyrics, setShowLyrics] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [menuTrack, setMenuTrack] = useState<PlaylistTrack | null>(null);
+  const beta = useBeta().estado.versao === "beta";
 
   useEffect(() => {
     api.getAlbum(id).then((a) => setAlbum(a));
@@ -230,7 +232,13 @@ function AlbumPage() {
       </section>
 
       {playingIdx !== null && album.faixas[playingIdx]?.drive_url && (
-        <div className="fixed bottom-20 inset-x-0 z-30 bg-card border-t border-border">
+        <div
+          className="fixed bottom-20 inset-x-0 z-30 bg-card border-t border-border"
+          // Beta: em cima da barra de abas e do player (--casca-tela-baixo: onde termina a área da
+          // tela; sem player é a barra de abas no celular e a borda no tablet/computador) e à
+          // direita do trilho/barra lateral (variáveis da casca).
+          style={beta ? { bottom: "var(--casca-tela-baixo)", left: "var(--casca-esquerda)" } : undefined}
+        >
           <div className="mx-auto max-w-2xl px-4 py-2 flex items-center gap-3">
             <SmartImg src={album.capa_url} size={80} alt="" className="size-10 rounded object-cover" />
             <div className="min-w-0 flex-1">
