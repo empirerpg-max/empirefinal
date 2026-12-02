@@ -2904,8 +2904,11 @@ function SocialPage() {
           haptic.medium();
           setIsModalOpen(true);
         }}
-        className={`fixed ${betaSocial ? "" : "bottom-24 "}right-6 size-14 bg-primary text-primary-foreground rounded-full shadow-2xl grid place-items-center active:scale-90 transition-transform z-50`}
-        // Beta: acima da barra de abas e do player (variáveis da casca).
+        className={`fixed ${betaSocial ? "" : "bottom-24 "}right-6 size-14 bg-primary text-primary-foreground rounded-full shadow-2xl grid place-items-center active:scale-90 transition-transform z-50${betaSocial ? " min-[1000px]:hidden" : ""}`}
+        // Beta: acima da barra de abas e do player (variáveis da casca). No
+        // computador (≥ 1000 px) some, como o `.fab` do protótipo: o post sai
+        // pelo Criar da barra lateral ("Post no Social" → ?novo=1).
+        data-social-fab={betaSocial ? "" : undefined}
         style={betaSocial ? { bottom: "calc(var(--casca-acima-player, var(--casca-baixo)) + 1rem)" } : undefined}
       >
         <Plus className="size-7 stroke-[2.5]" />
