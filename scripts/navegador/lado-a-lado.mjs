@@ -54,6 +54,15 @@ export const CENAS = {
     rolarProto: ['#box .stackPage.in .stackBody', '#box .stackPage.in .h2 h3'],
     app: { caminho: '/perfil', beta: BETA, dados: DADOS_INICIO, titulos: '#app-scroll h2' },
   },
+  // Popup de boas-vindas: no protótipo, o "Ver de novo" das notas ([data-oque-ext]); no app, abre sozinho na 1ª vez.
+  'boas-vindas': {
+    rotulo: 'Boas-vindas do Beta',
+    prototipo: async (page) => { await page.evaluate(() => document.querySelector('[data-oque-ext]').click()); },
+    app: {
+      caminho: '/', beta: { ...BETA, boasVindasVistas: false }, dados: DADOS_INICIO,
+      passos: (page) => page.waitForSelector('[role=dialog][aria-label="Bem-vindo ao Beta test"]'),
+    },
+  },
 };
 
 /**

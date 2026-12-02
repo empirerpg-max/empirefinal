@@ -1,5 +1,5 @@
 // Conferência no navegador das telas da fase 1c do Beta. Cada task soma uma
-// parte (SO=paravoce,...). Mesmo esquema do casca-beta.mjs: login falso,
+// parte (SO=paravoce,premiacoes,boasvindas,...). Mesmo esquema do casca-beta.mjs: login falso,
 // /api/* simulado (comum.mjs), hosts de fora bloqueados, tabela no fim.
 //
 // Uso:
@@ -541,6 +541,186 @@ if (quer('premiacoes')) {
     await p.locator('button:has(svg.lucide-chevron-left)').first().click({ timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(1200);
     await rec(p, 'versão anterior: /awards "‹" continua indo ao /acervo', (await loc(p)) === '/acervo', await loc(p));
+    await fechar(p);
+  }
+}
+
+// =================================================================== Boas-vindas
+if (quer('boasvindas')) {
+  secao = 'Boas-vindas';
+  const NOVO = { modo: 'todos', versao: 'beta', boasVindasVistas: false };
+  const DIALOGO = '[role=dialog][aria-label="Bem-vindo ao Beta test"]';
+  const VOLTAR = '[role=dialog][aria-label="Voltar para a versão anterior?"]';
+  const VMA = { '/api/premiacoes/indicar/popup-status': { success: true, data: { shouldShow: true, award: { id: 'a1', premiacao: 'VMA 2026', capaUrl: '', encerramento: '05/12/2026' } } } };
+  async function pagina({ largura = 390, beta = NOVO, dados = {} } = {}) {
+    const { page } = await abrirPagina(b, { largura, perfil: 'admin', beta, dados: { ...DADOS_INICIO, ...dados } });
+    page.boasVindasPosts = 0;
+    return page;
+  }
+  const aberto = (p, sel = DIALOGO) => p.locator(sel).count().then((n) => n === 1);
+  const vma = (p) => p.getByText('Indicar já').count().then((n) => n > 0);
+  async function abrir(p) { await p.goto(BASE + '/'); await p.waitForSelector(DIALOGO, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(700); }
+  const esperarFechar = (p, sel = DIALOGO) => p.waitForSelector(sel, { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false);
+  const botao = (p, t) => p.locator(`${DIALOGO} button`, { hasText: t });
+
+  for (const w of [390, 768, 1300]) {
+    const p = await pagina({ largura: w });
+    await abrir(p);
+    await rec(p, `${w}px abre sozinho no /`, await aberto(p));
+    const t = await p.locator(DIALOGO).innerText().catch(() => '');
+    const plano = t.replace(/\s+/g, ' ');
+    const textos = [
+      'BETA', 'Bem-vindo ao Beta test',
+      'Esta é a versão nova do Empire Hub. Nada saiu do app: seus artistas, lançamentos e comentários estão aqui. Veja onde ficou cada coisa:',
+      'Empire TV, Turnês e Premiações', 'Início › abas no topo', 'Acervo (agora Imprensa)', 'Social › Imprensa',
+      'Gestão e Pre-save', 'botão ＋ Criar', 'Perfil, Ponto, Market, Premiações', 'sua foto, no topo', 'Fórum', 'aba própria na barra de baixo',
+      'Se algo der errado, toque em BETA no topo para reportar ou voltar para a versão anterior.',
+      'Ver o tutorial', 'Começar no Beta', 'Prefiro a versão anterior',
+    ];
+    const faltam = textos.filter((x) => !plano.includes(x));
+    await rec(p, `${w}px textos do protótipo (sem "Playlists ao vivo")`, faltam.length === 0 && !/Playlists ao vivo/.test(plano), { faltam, plano });
+    const m = await p.evaluate((sel) => {
+      const d = document.querySelector(sel).getBoundingClientRect();
+      const lateral = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--casca-folha-esquerda')) || 0;
+      const linhas = document.querySelectorAll(`${sel} ul li`).length;
+      const pequenos = [...document.querySelectorAll(`${sel} button`)].map((e) => { const r = e.getBoundingClientRect(); return { t: (e.getAttribute('aria-label') || e.textContent).trim(), w: Math.round(r.width), h: Math.round(r.height) }; }).filter((x) => x.w < 44 || x.h < 44);
+      const cortados = [...document.querySelectorAll(`${sel} button span, ${sel} li b, ${sel} li small`)].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+      return { largura: Math.round(d.width), centro: Math.round(d.left + d.width / 2), alvo: Math.round(lateral + (innerWidth - lateral) / 2), baixo: Math.round(innerHeight - d.bottom), linhas, pequenos, cortados };
+    }, DIALOGO);
+    await rec(p, `${w}px folha presa embaixo${w >= 700 ? ', centralizada sobre o conteúdo, até 560 px' : ''}`, m.baixo === 0 && (w < 700 ? m.largura === w : m.largura <= 560 && Math.abs(m.centro - m.alvo) <= 1), m);
+    await rec(p, `${w}px 5 linhas de "onde ficou", toques ≥ 44, nada cortado`, m.linhas === 5 && !m.pequenos.length && !m.cortados.length, m);
+    await rec(p, `${w}px sem rolagem lateral`, await semRolagemH(p));
+    await rec(p, `${w}px 0 erro de console`, errosApp(p).length === 0, p.erros);
+    await fechar(p);
+  }
+
+  {
+    // Começar: fecha, POST uma vez, recarregar não reabre.
+    const p = await pagina();
+    await abrir(p);
+    const n0 = await p.evaluate(() => history.length);
+    await botao(p, 'Começar no Beta').click();
+    const fechou = await esperarFechar(p);
+    await p.waitForTimeout(600);
+    const n1 = await p.evaluate(() => history.length);
+    await rec(p, '"Começar no Beta" fecha e fica no /', fechou && (await loc(p)) === '/', { fechou, url: await loc(p) });
+    await rec(p, '"Começar no Beta": POST /api/beta/boas-vindas uma vez', p.boasVindasPosts === 1, p.boasVindasPosts);
+    await p.reload(); await p.waitForTimeout(2500);
+    await rec(p, 'recarregar não reabre (e não manda outro POST)', !(await aberto(p)) && p.boasVindasPosts === 1, { aberto: await aberto(p), posts: p.boasVindasPosts, n0, n1 });
+    await fechar(p);
+  }
+
+  {
+    // Mesmo com o servidor ainda dizendo "não viu" (POST falhou), nesta sessão não reabre.
+    const p = await pagina();
+    await p.route((u) => u.pathname === '/api/beta/boas-vindas', (r) => { p.boasVindasPosts++; return r.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false,"erro":"falha"}' }); });
+    await abrir(p);
+    await botao(p, 'Começar no Beta').click();
+    await esperarFechar(p);
+    // Força o app a reler o estado (sem recarregar a página).
+    await p.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await p.waitForTimeout(1500);
+    await rec(p, 'POST falhou: o popup não reabre nesta sessão', !(await aberto(p)) && p.boasVindasPosts === 1, p.boasVindasPosts);
+    await fechar(p);
+  }
+
+  {
+    // Ver o tutorial: marca, vai ao /tutorial; 1 voltar volta ao / sem o popup.
+    const p = await pagina();
+    await abrir(p);
+    await botao(p, 'Ver o tutorial').click();
+    await p.waitForTimeout(1500);
+    await rec(p, '"Ver o tutorial" abre /tutorial e marca uma vez', (await loc(p)) === '/tutorial' && p.boasVindasPosts === 1 && !(await aberto(p)), { url: await loc(p), posts: p.boasVindasPosts });
+    await p.goBack(); await p.waitForTimeout(1200);
+    await rec(p, '"Ver o tutorial": 1 voltar volta ao / sem o popup', (await loc(p)) === '/' && !(await aberto(p)), await loc(p));
+    await fechar(p);
+  }
+
+  {
+    // Prefiro a versão anterior: marca e troca, no mesmo toque, para a folha de voltar; voltar fecha só ela.
+    const p = await pagina();
+    await abrir(p);
+    const n0 = await p.evaluate(() => history.length);
+    await botao(p, 'Prefiro a versão anterior').click();
+    await p.waitForSelector(VOLTAR, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(700);
+    const n1 = await p.evaluate(() => history.length);
+    await rec(p, '"Prefiro a versão anterior" marca e abre "Voltar para a versão anterior?"', (await aberto(p, VOLTAR)) && !(await aberto(p)) && p.boasVindasPosts === 1 && n1 === n0, { posts: p.boasVindasPosts, n0, n1 });
+    await p.goBack(); await p.waitForTimeout(900);
+    await rec(p, '"Prefiro…": voltar fecha só a folha de voltar, fica no / no Beta', !(await aberto(p, VOLTAR)) && !(await aberto(p)) && (await loc(p)) === '/' && p.estado.versao === 'beta', { url: await loc(p), versao: p.estado.versao });
+    await fechar(p);
+  }
+
+  for (const [nome, acao] of [
+    ['voltar do navegador', (p) => p.goBack()],
+    ['✕', (p) => p.locator(`${DIALOGO} button[aria-label="Fechar"]`).click()],
+    ['Esc', (p) => p.keyboard.press('Escape')],
+    ['tocar fora', (p) => p.mouse.click(10, 10)],
+  ]) {
+    const p = await pagina();
+    await abrir(p);
+    const antes = await loc(p);
+    await acao(p);
+    const fechou = await esperarFechar(p);
+    await p.waitForTimeout(700);
+    await rec(p, `${nome}: fecha só o popup e marca uma vez`, fechou && (await loc(p)) === antes && p.boasVindasPosts === 1, { fechou, antes, url: await loc(p), posts: p.boasVindasPosts });
+    await fechar(p);
+  }
+
+  {
+    // Modo obrigatório: sem "Prefiro a versão anterior".
+    const p = await pagina({ beta: { modo: 'obrigatorio', versao: 'beta', boasVindasVistas: false } });
+    await abrir(p);
+    await rec(p, 'modo obrigatório: abre sem "Prefiro a versão anterior"', (await aberto(p)) && (await botao(p, 'Prefiro a versão anterior').count()) === 0);
+    await fechar(p);
+  }
+
+  {
+    // Popup diário do VMA: espera o de boas-vindas fechar (nunca os dois juntos).
+    const p = await pagina({ dados: VMA });
+    await abrir(p);
+    await p.waitForTimeout(1200);
+    await rec(p, 'VMA: não aparece com as boas-vindas abertas', (await aberto(p)) && !(await vma(p)));
+    await p.goBack();
+    await esperarFechar(p);
+    await p.waitForTimeout(900);
+    await rec(p, 'VMA: voltar fecha só as boas-vindas; o VMA aparece depois', !(await aberto(p)) && (await vma(p)) && (await loc(p)) === '/', await loc(p));
+    await fechar(p);
+  }
+
+  {
+    // VMA respondendo antes do estado do Beta: segura até as boas-vindas abrirem e fecharem.
+    const p = await pagina({ dados: VMA });
+    await p.route((u) => u.pathname === '/api/beta/estado', async (r) => { await new Promise((res) => setTimeout(res, 2000)); await r.fallback(); });
+    await p.goto(BASE + '/'); await p.waitForTimeout(1200);
+    const cedo = await vma(p);
+    await p.waitForSelector(DIALOGO, { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    await rec(p, 'estado do Beta lento: o VMA espera (não aparece antes nem junto)', !cedo && (await aberto(p)) && !(await vma(p)), { cedo });
+    await fechar(p);
+  }
+
+  {
+    // Versão anterior: nenhum popup de boas-vindas; o VMA aparece como hoje.
+    const p = await pagina({ beta: { modo: 'todos', versao: 'anterior', boasVindasVistas: false }, dados: VMA });
+    await p.goto(BASE + '/'); await p.waitForTimeout(2500);
+    await rec(p, 'versão anterior: sem boas-vindas, VMA como hoje, sem POST', !(await aberto(p)) && (await vma(p)) && p.boasVindasPosts === 0);
+    await fechar(p);
+  }
+
+  {
+    // Revisão ("Ver de novo o que mudou"): o evento reabre, sem "Prefiro…" e sem POST.
+    const p = await pagina({ beta: { modo: 'todos', versao: 'beta', boasVindasVistas: true } });
+    await p.goto(BASE + '/'); await p.waitForTimeout(2200);
+    await rec(p, 'já visto: não abre sozinho', !(await aberto(p)));
+    await p.evaluate(() => window.dispatchEvent(new Event('empire:abrir-boas-vindas')));
+    await p.waitForSelector(DIALOGO, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    await rec(p, 'evento de revisão reabre sem "Prefiro…"', (await aberto(p)) && (await botao(p, 'Prefiro a versão anterior').count()) === 0);
+    await botao(p, 'Começar no Beta').click();
+    await esperarFechar(p);
+    await p.waitForTimeout(600);
+    await rec(p, 'revisão: fechar não manda POST', !(await aberto(p)) && p.boasVindasPosts === 0, p.boasVindasPosts);
     await fechar(p);
   }
 }

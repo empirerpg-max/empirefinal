@@ -152,7 +152,8 @@ export function coletarErros(page, base, lista) {
 /**
  * Responde /api/* com dados falsos e aborta qualquer host fora do `base`.
  * `page.estado` (objeto do /api/beta/estado) é lido a cada chamada; o POST
- * /api/beta/escolha o muda (troca de versão de verdade, sem recarregar).
+ * /api/beta/escolha o muda (troca de versão de verdade, sem recarregar) e o
+ * POST /api/beta/boas-vindas marca `boasVindasVistas` (conta em `page.boasVindasPosts`).
  */
 export async function instalarRotas(page, base, dados) {
   const host = new URL(base).hostname;
@@ -163,6 +164,7 @@ export async function instalarRotas(page, base, dados) {
     const pth = u.pathname;
     if (pth === '/teste-audio.wav') return r.fulfill({ status: 200, contentType: 'audio/wav', body: WAV });
     if (pth === '/api/beta/estado') return json({ ok: true, ...page.estado });
+    if (pth === '/api/beta/boas-vindas') { page.boasVindasPosts = (page.boasVindasPosts ?? 0) + 1; page.estado = { ...page.estado, boasVindasVistas: true }; return json({ ok: true }); }
     if (pth === '/api/beta/escolha') { const v = req.postDataJSON().versao; page.estado = { ...page.estado, versao: v }; return json({ ok: true, versao: v }); }
     if (Object.hasOwn(dados, pth)) { const d = dados[pth]; return json(typeof d === 'function' ? d(req) : d); }
     if (pth.startsWith('/api/')) return json({});
