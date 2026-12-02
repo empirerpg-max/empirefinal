@@ -105,7 +105,7 @@ export function PlayerExpandidoBeta({
             >
               <button
                 type="button"
-                aria-label={`Voltar para ${rotulo}`}
+                aria-label={rotulo === "Voltar" ? "Voltar" : `Voltar para ${rotulo}`}
                 onClick={() => {
                   haptic.light();
                   fechar();

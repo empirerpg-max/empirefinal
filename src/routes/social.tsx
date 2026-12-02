@@ -1086,6 +1086,8 @@ function SocialPage() {
     if (contexto === "falhou") return;
     if (interagirComoOpcoes.length > 0) {
       haptic.medium();
+      // Beta: o composer abre sobre o Feed, mesmo vindo de outra aba (ex.: News).
+      if (betaSocial) setViewMode("Feed");
       setIsModalOpen(true);
     } else {
       toast("Crie ou vincule um perfil no Social para postar.");

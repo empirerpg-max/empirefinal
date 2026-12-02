@@ -324,13 +324,16 @@ export function MeuImperio({
 
       {/* 9. App */}
       <Grupo titulo="App" ordem={7}>
-        <LinhaImperio
-          icone={Bell}
-          cor="bg-rose-600"
-          rotulo="Notificações"
-          apoio="O que receber no celular"
-          onClick={abrirNotificacoes}
-        />
+        {/* Sem jogador o sino não existe (NotificationBell): a linha não abriria nada. */}
+        {user?.id ? (
+          <LinhaImperio
+            icone={Bell}
+            cor="bg-rose-600"
+            rotulo="Notificações"
+            apoio="O que receber no celular"
+            onClick={abrirNotificacoes}
+          />
+        ) : null}
         <LinhaImperio
           icone={Megaphone}
           cor="bg-sky-500"

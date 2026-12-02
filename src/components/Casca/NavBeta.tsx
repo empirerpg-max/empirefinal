@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { Heart, ListMusic, PenLine, Target, User, type LucideIcon } from "lucide-react";
-import { ABAS_CASCA, abaDaRota, abaMarcadaDaRota, type AbaId, type TamanhoCasca } from "@/lib/casca/abas";
+import { ABAS_CASCA, ATRIBUTO_ROLAGEM_TELA, abaDaRota, abaMarcadaDaRota, type AbaId, type TamanhoCasca } from "@/lib/casca/abas";
 import { destinoAoTocar, lembrar, type MemoriaAbas } from "@/lib/casca/memoriaAbas";
 import { haptic } from "@/lib/telegram";
 import { motion } from "motion/react";
@@ -77,7 +77,8 @@ function cliqueSimples(e: MouseEvent): boolean {
 /**
  * Abas da casca com memória: ao SAIR de uma rota que tem aba, guarda a URL e a
  * rolagem do #app-scroll; tocar numa aba volta onde o jogador parou nela, e
- * tocar na aba ativa sobe ao topo.
+ * tocar na aba ativa sobe ao topo (o #app-scroll e, em Charts/TV, o elemento
+ * interno que rola, `ATRIBUTO_ROLAGEM_TELA`).
  */
 function useAbasCasca() {
   const router = useRouter();
@@ -149,6 +150,8 @@ function useAbasCasca() {
       if (d.tipo === "topo") {
         restauracao.current++;
         appScroll()?.scrollTo({ top: 0, behavior: "smooth" });
+        // Charts e TV rolam num elemento interno (a tela fixa inteira): ele sobe também.
+        document.querySelector(`[${ATRIBUTO_ROLAGEM_TELA}]`)?.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
       const ida = router.navigate({ href: d.href });
@@ -307,7 +310,8 @@ const ITEM_LATERAL = `relative flex w-full min-w-0 items-center rounded-[10px] p
 function AtalhoLateral({ href, icone: Icone, rotulo }: { href: string; icone: LucideIcon; rotulo: string }) {
   const router = useRouter();
   const { href: atual } = useLocation();
-  const ativo = atual === href;
+  // "Meus lançamentos" (?acao=editar): o ?acao= sai da URL depois de aplicado; continua marcado.
+  const ativo = atual === href || atual === href.replace(/[?&]acao=[^&]*$/, "");
   return (
     <li className="min-w-0">
       <a

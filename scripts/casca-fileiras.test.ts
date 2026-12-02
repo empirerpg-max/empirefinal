@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ITENS_INICIO, itemSelecionado, itensDaFileira } from "../src/lib/casca/fileiras";
+import { ehDeslizeLateral, ITENS_INICIO, itemSelecionado, itensDaFileira, proximaAbaInicio } from "../src/lib/casca/fileiras";
 
 describe("casca: fileiras de seção", () => {
   test("Início", () => {
@@ -20,5 +20,22 @@ describe("casca: fileiras de seção", () => {
     expect(itemSelecionado("inicio", "/", { aba: "premiacoes" })).toBe("premiacoes");
     expect(itemSelecionado("inicio", "/awards", {})).toBe("premiacoes");
     expect(itemSelecionado("inicio", "/", {})).toBe("inicio");
+  });
+  test("proximaAbaInicio", () => {
+    expect(proximaAbaInicio("inicio", 1)?.id).toBe("tv");
+    expect(proximaAbaInicio("tv", 1)?.id).toBe("turnes");
+    expect(proximaAbaInicio("turnes", 1)?.id).toBe("premiacoes");
+    expect(proximaAbaInicio("premiacoes", 1)).toBeNull();
+    expect(proximaAbaInicio("inicio", -1)).toBeNull();
+    expect(proximaAbaInicio("premiacoes", -1)?.id).toBe("turnes");
+    expect(proximaAbaInicio("xyz", 1)).toBeNull();
+  });
+  test("ehDeslizeLateral", () => {
+    expect(ehDeslizeLateral(80, 10)).toBe(true);
+    expect(ehDeslizeLateral(-80, 10)).toBe(true);
+    expect(ehDeslizeLateral(60, 0)).toBe(true);
+    expect(ehDeslizeLateral(50, 0)).toBe(false);
+    expect(ehDeslizeLateral(80, 50)).toBe(false);
+    expect(ehDeslizeLateral(80, 40)).toBe(false);
   });
 });

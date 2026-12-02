@@ -118,6 +118,12 @@ export function mostrarVendoComo(i: { versao: Versao; impersonando: boolean }): 
  */
 export const ALTURA_FILEIRA_PX = 66;
 
+/**
+ * Marca do elemento que rola a tela inteira quando ela não rola no
+ * #app-scroll (Charts e a TV, no Beta): tocar na aba ativa sobe ele também.
+ */
+export const ATRIBUTO_ROLAGEM_TELA = "data-rolagem-tela";
+
 /** Altura (px) da faixa "Versão anterior" e da faixa "vendo como". */
 const ALTURA_FAIXA_PX = 32;
 

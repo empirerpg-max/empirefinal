@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useLocation, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   abaDaRota,
+  fileiraDaRota,
   lembrarTela,
   paginaEmpilhada,
   rotuloVoltar,
@@ -21,6 +22,8 @@ import { FolhaBeta } from "@/components/Beta/FolhaBeta";
 import { EVENTO_ABRIR_FOLHA_BETA } from "@/lib/beta/regras";
 import { EVENTO_ABRIR_CRIAR } from "@/lib/casca/criar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ehDeslizeLateral, itemSelecionado, proximaAbaInicio } from "@/lib/casca/fileiras";
+import { haCamadaAberta } from "@/hooks/useHistoryOverlay";
 
 /**
  * Cabeçalho da tela empilhada (protótipo `.stackHead`): "‹ tela anterior" em
@@ -44,7 +47,7 @@ function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: st
     >
       <button
         type="button"
-        aria-label={`Voltar para ${rotulo}`}
+        aria-label={rotulo === "Voltar" ? "Voltar" : `Voltar para ${rotulo}`}
         onClick={() => {
           haptic.light();
           if (temAntes) router.history.back();
@@ -73,6 +76,75 @@ function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: st
       <NotificationBell variante="contorno" semBotao />
     </header>
   );
+}
+
+/**
+ * O toque começou num lugar que não troca de aba ao deslizar: item de fileira
+ * (`data-scroll-item`) ou a própria fileira (`ScrollRow`), campo, camada
+ * (folha, modal) ou qualquer coisa que rola de lado.
+ */
+function toqueForaDoDeslize(alvo: EventTarget | null, raiz: HTMLElement): boolean {
+  if (!(alvo instanceof Element)) return true;
+  if (alvo.closest("[data-scroll-item], input, textarea, select, [contenteditable='true'], [role='dialog'], [aria-modal='true']"))
+    return true;
+  for (let el: Element | null = alvo; el && el !== raiz; el = el.parentElement) {
+    if (el.querySelector(":scope > [data-scroll-item]")) return true;
+    const s = getComputedStyle(el);
+    if (/(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth) return true;
+  }
+  return false;
+}
+
+/**
+ * Deslizar para o lado troca entre Para você, Empire TV, Turnês e Premiações
+ * (U11; protótipo: só com a fileira do Início, fora das fileiras que rolam).
+ * Sem animação de deslize: a troca de tela é a de sempre (opacidade curta no
+ * wrapper do <Outlet />, nada com "reduzir movimento"). Cada troca é uma
+ * entrada nova no histórico (voltar = aba anterior).
+ */
+function useDeslizarAbasInicio(alvo: RefObject<HTMLElement | null>, ativo: boolean) {
+  const router = useRouter();
+  useEffect(() => {
+    const el = alvo.current;
+    if (!el || !ativo) return;
+    let inicio: { x: number; y: number } | null = null;
+    const comecar = (e: TouchEvent) => {
+      inicio = null;
+      if (e.touches.length !== 1 || haCamadaAberta()) return;
+      const { pathname, search } = router.state.location;
+      if (fileiraDaRota(pathname, search as Record<string, unknown>) !== "inicio") return;
+      if (toqueForaDoDeslize(e.target, el)) return;
+      inicio = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    // Segundo dedo (pinça) ou o navegador tomou o gesto: não é deslizar.
+    const cancelar = (e: TouchEvent) => {
+      if (e.type === "touchcancel" || e.touches.length > 1) inicio = null;
+    };
+    const soltar = (e: TouchEvent) => {
+      const i = inicio;
+      inicio = null;
+      if (!i || haCamadaAberta()) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - i.x;
+      const dy = t.clientY - i.y;
+      if (!ehDeslizeLateral(dx, dy)) return;
+      const { pathname, search } = router.state.location;
+      const atual = itemSelecionado("inicio", pathname, search as Record<string, unknown>);
+      const prox = proximaAbaInicio(atual, dx < 0 ? 1 : -1);
+      if (!prox) return;
+      void router.navigate({ to: prox.para, search: (prox.busca ?? {}) as never });
+    };
+    el.addEventListener("touchstart", comecar, { passive: true });
+    el.addEventListener("touchmove", cancelar, { passive: true });
+    el.addEventListener("touchend", soltar, { passive: true });
+    el.addEventListener("touchcancel", cancelar, { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", comecar);
+      el.removeEventListener("touchmove", cancelar);
+      el.removeEventListener("touchend", soltar);
+      el.removeEventListener("touchcancel", cancelar);
+    };
+  }, [alvo, ativo, router]);
 }
 
 const CHAVE_TELAS = "casca-telas-por-entrada";
@@ -154,6 +226,7 @@ export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
     appScroll.current = document.getElementById("app-scroll");
     setComScroll(!!appScroll.current);
   }, []);
+  useDeslizarAbasInicio(appScroll, comScroll);
   // Charts e TV rolam num elemento interno fixo (a tela inteira é dele).
   const internos = abaDaRota(pathname) === "charts" || pathname === "/tv";
 

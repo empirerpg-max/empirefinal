@@ -40,3 +40,15 @@ export function itemSelecionado(f: FileiraId, pathname: string, search: Record<s
   if (pathname === "/awards" || (pathname === "/" && search.aba === "premiacoes")) return "premiacoes";
   return "inicio";
 }
+
+/** Aba vizinha do Início ao deslizar (U11): 1 = a da direita, -1 = a da esquerda; nas pontas, null (sem volta circular). */
+export function proximaAbaInicio(atual: string, direcao: 1 | -1): ItemFileira | null {
+  const i = ITENS_INICIO.findIndex((it) => it.id === atual);
+  if (i < 0) return null;
+  return ITENS_INICIO[i + direcao] ?? null;
+}
+
+/** Gesto que conta como deslizar para o lado: pelo menos 60 px na horizontal e mais que o dobro do vertical. */
+export function ehDeslizeLateral(dx: number, dy: number): boolean {
+  return Math.abs(dx) >= 60 && Math.abs(dx) > 2 * Math.abs(dy);
+}
