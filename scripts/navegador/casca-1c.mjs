@@ -8,6 +8,8 @@
 // Parte `fixos` (Task 10): botões flutuantes do Social e da Imprensa e a barra do álbum acima da barra de
 // abas e do player; Meu Império e Como usar entram da direita; a folha Criar inclina ao arrastar de lado.
 // Parte `ponto` (Task 10b): o Ponto do Beta como tela empilhada (protótipo `ponto()`), resumo, linhas e voltar.
+// Parte `entradas` (Task 11): toca em toda entrada do Para você e nas pílulas Empire TV e Turnês.
+// Parte `medidas` (Task 11): cada tela da 1c em 320/360/390/768/1300 e 390 com texto a 130 %, com música tocando.
 //
 // Uso:
 //   1. bun run build
@@ -1859,6 +1861,156 @@ if (quer('ponto')) {
     await p.goto(BASE + '/ponto'); await p.waitForTimeout(2200);
     const r = await p.evaluate(() => ({ raiz: document.querySelectorAll('[data-entrada-empilhada]').length, resumo: document.querySelectorAll('[data-ponto-resumo]').length, oi: [...document.querySelectorAll('h1')].some((h) => /^Oi, /.test(h.textContent)) }));
     await rec(p, 'versão anterior: o Ponto de hoje ("Oi, …"), sem nada do Beta', r.raiz === 0 && r.resumo === 0 && r.oi, r);
+    await fechar(p);
+  }
+}
+
+// =================================================================== Entradas novas (Task 11)
+// Toca em TODA entrada do Para você (cada link/botão de cada seção, inclusive a ação do título)
+// e nas pílulas que as outras partes não tocam (Empire TV, Turnês): cada uma abre algo (outra
+// tela ou uma camada), sem tela de erro/404 e sem erro de console; 1 voltar volta ao Para você.
+if (quer('entradas')) {
+  secao = 'Entradas';
+  const SEL = '[data-paravoce] [data-secao] a, [data-paravoce] [data-secao] button';
+  /** Alvos visíveis do Para você (menos "Tentar de novo"), na ordem da tela. */
+  const alvos = (p) => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((e, i) => {
+    const r = e.getBoundingClientRect();
+    return { i, secao: e.closest('[data-secao]').getAttribute('data-secao'), rotulo: (e.getAttribute('aria-label') || e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40), href: e.getAttribute('href'), vis: r.width > 0 && r.height > 0 };
+  }).filter((a) => a.vis && a.rotulo !== 'Tentar de novo'), SEL);
+  const telaDeErro = (p) => p.evaluate(() => /Algo deu errado|Página não encontrada|Essa tela não carregou/.test(document.body.innerText));
+  // O mini da TV (sair da sala com a transmissão aberta) é o de hoje e fica flutuando: não conta como camada.
+  // Camada = diálogo ou modal de tela inteira (o modal de vincular artista de hoje não tem role=dialog).
+  const camadas = (p) => p.evaluate(() => [...document.querySelectorAll('[role=dialog], .fixed.inset-0')].filter((d) => !/^Transmissão flutuante/.test(d.getAttribute('aria-label') || '')).length);
+  // A sala da TV tenta abrir o WebSocket do Supabase, que o roteiro bloqueia (host de fora): não é erro do app.
+  const errosEntrada = (p, m) => errosApp(p, m).filter((e) => !/WebSocket connection to 'wss:\/\/[^']*supabase\.co/.test(e));
+  const p = await novaPagina({ largura: 390 });
+  await abrirInicio(p);
+  const lista = await alvos(p);
+  const porSecao = ORDEM.map((s) => [s, lista.filter((a) => a.secao === s).length]);
+  // Ao vivo, Pra fazer e banners já têm cada toque conferido acima; aqui entram também, uma vez mais, para fechar a conta.
+  await rec(p, `todas as seções com conteúdo têm entrada para tocar (${lista.length} no total)`, porSecao.filter(([s]) => !['cronometro', 'ticker'].includes(s)).every(([, n]) => n > 0), porSecao);
+  for (const alvo of lista) {
+    if (!(await p.locator('[data-paravoce]').count())) { await abrirInicio(p); }
+    const m = p.erros.length;
+    const cam0 = await camadas(p);
+    const atual = await alvos(p);
+    const el = atual.find((a) => a.secao === alvo.secao && a.rotulo === alvo.rotulo && a.href === alvo.href);
+    const nome = `${alvo.secao} › "${alvo.rotulo}"`;
+    if (!el) { await rec(p, `${nome}: existe para tocar`, false, atual.length); continue; }
+    await p.locator(SEL).nth(el.i).click({ timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(1100);
+    const url = await loc(p);
+    const nCam = (await camadas(p)) - cam0;
+    const abriu = url !== '/' || nCam > 0;
+    await rec(p, `${nome} → ${url !== '/' ? url : nCam ? 'camada por cima' : 'nada'}`, abriu && !(await telaDeErro(p)) && errosEntrada(p, m).length === 0, { url, nCam, erros: errosEntrada(p, m) });
+    // Tópico do Fórum aberto pelo id (banner Spotlight): o tópico é camada por cima da lista do Fórum,
+    // então são 2 voltar (fecha o tópico, depois sai do Fórum) — mesma regra do "Ver no Fórum" (Task 8).
+    const topico = /^\/empire-play\/forum\?.*\bid=/.test(url);
+    await p.goBack().catch(() => {});
+    await p.waitForTimeout(900);
+    const meio = topico ? await loc(p) : null;
+    if (topico) { await p.goBack().catch(() => {}); await p.waitForTimeout(900); }
+    const volta = { meio, url: await loc(p), pv: await p.locator('[data-paravoce]').count(), cam: (await camadas(p)) - cam0 };
+    await rec(p, `${nome}: ${topico ? 'voltar fecha o tópico (fica no Fórum) e o seguinte' : '1 voltar'} volta ao Para você`, volta.url === '/' && volta.pv === 1 && volta.cam === 0 && (!topico || /^\/empire-play\/forum\?/.test(meio) && !/\bid=/.test(meio)), volta);
+    if (volta.url !== '/' || volta.cam) { await p.goto(BASE + '/'); await p.waitForTimeout(1500); }
+    // Saiu da sala da TV com a transmissão aberta: fecha o mini da TV (de hoje) para ele não cobrir as próximas entradas.
+    const fecharTv = p.locator('button[aria-label="Fechar transmissão"]');
+    if (await fecharTv.count()) { await fecharTv.click(); await p.waitForTimeout(500); }
+  }
+  for (const [rotulo, destino] of [['Empire TV', '/tv'], ['Turnês', '/tours']]) {
+    if (!(await p.locator('[data-paravoce]').count())) await abrirInicio(p);
+    const m = p.erros.length;
+    await p.locator('div[aria-label="Início"] a', { hasText: rotulo }).click({ timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(1300);
+    const url = await loc(p);
+    const sel = await p.locator('div[aria-label="Início"] a[aria-current="page"]').innerText().catch(() => null);
+    await rec(p, `pílula "${rotulo}" → ${destino}, selecionada na fileira`, url === destino && sel?.trim() === rotulo && !(await telaDeErro(p)) && errosApp(p, m).length === 0, { url, sel, erros: errosApp(p, m) });
+    await p.goBack(); await p.waitForTimeout(1000);
+    await rec(p, `pílula "${rotulo}": 1 voltar volta ao Para você`, (await loc(p)) === '/' && (await p.locator('[data-paravoce]').count()) === 1, await loc(p));
+  }
+  await fechar(p);
+}
+
+// =================================================================== Medidas (Task 11)
+// Em 320, 360, 390, 768, 1300 e 390 com texto a 130 %, com uma música tocando (mini player/barra na tela),
+// em cada tela da 1c: sem rolagem lateral, nada fixo sobreposto (topo, barra de abas, player, ＋), nenhum
+// toque coberto na parte livre da tela, fim do conteúdo acima do player, alvos ≥ 44 nas peças do Beta,
+// nenhum texto com "…" numa fileira (ScrollRow), 0 erro de console e nenhuma tela de erro/404.
+if (quer('medidas')) {
+  secao = 'Medidas';
+  const ROTAS_MEDIDAS = ['/', '/?aba=premiacoes', '/awards', '/tutorial', '/perfil', '/ponto', '/ponto/distribuir', '/ponto/playlists', '/ponto/valores', '/ponto/distribuir/planilha', '/ponto/playlists/planilha'];
+  // Peças do Beta (as telas de hoje que o Beta só emoldura — Awards, subtelas e planilhas do Ponto — ficam para as fases delas).
+  const PECAS_BETA = 'header:not(#app-scroll header), nav[aria-label="Abas"], aside[aria-label="Navegação"], [data-player-beta], [data-paravoce], [data-premiacoes], [data-entrada-empilhada], [data-tutorial-beta], div[aria-label="Início"]';
+  for (const [w, f130] of [[320], [360], [390], [768], [1300], [390, true]]) {
+    const tag = `${w}px${f130 ? ' texto 130%' : ''}`;
+    const { page: p } = await abrirPagina(b, { largura: w, perfil: 'admin', beta: BETA, fonte130: !!f130, dados: { ...DADOS_INICIO, ...DADOS_PLAYER, ...DADOS_PONTO } });
+    await tocarFaixa(p, BASE);
+    await p.waitForTimeout(700);
+    for (const rota of ROTAS_MEDIDAS) {
+      const m = p.erros.length;
+      await irNoApp(p, rota, 2000);
+      const r = await p.evaluate(({ pecas }) => {
+        const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0; };
+        const caixa = (e, n) => { const r = e.getBoundingClientRect(); return { n, l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+        const sobre = (a, c) => a.l < c.r - 0.5 && c.l < a.r - 0.5 && a.t < c.b - 0.5 && c.t < a.b - 0.5;
+        // Camadas fixas da casca.
+        const fixos = [
+          ['topo', document.querySelector('header')],
+          ['barra de abas', document.querySelector('nav[aria-label="Abas"].fixed')],
+          ['player', document.querySelector('[data-player-beta]')],
+          ...[...document.querySelectorAll('button, a')].filter((e) => getComputedStyle(e).position === 'fixed' && /^(Criar|Novo|＋|\+)/.test((e.getAttribute('aria-label') || e.textContent || '').trim())).map((e) => ['＋', e]),
+        ].filter(([, e]) => e && vis(e)).map(([n, e]) => caixa(e, n));
+        const fixosSobre = [];
+        for (let i = 0; i < fixos.length; i++) for (let j = i + 1; j < fixos.length; j++) if (sobre(fixos[i], fixos[j])) fixosSobre.push([fixos[i].n, fixos[j].n]);
+        // Parte livre: abaixo do topo e acima do que fica fixo embaixo.
+        const topo = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+        const baixo = Math.min(innerHeight, ...fixos.filter((f) => f.n !== 'topo' && f.t > innerHeight / 2).map((f) => f.t));
+        const esq = document.querySelector('aside[aria-label="Navegação"]')?.getBoundingClientRect().right ?? document.querySelector('nav[aria-label="Abas"]:not(.fixed.inset-x-0)')?.getBoundingClientRect().right ?? 0;
+        const s = document.getElementById('app-scroll');
+        const toques = [...(s?.querySelectorAll('a, button, [role=button], input, select, textarea') ?? [])].filter(vis);
+        const cobertos = toques.filter((e) => {
+          const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+          if (y < topo + 2 || y > baixo - 2 || x < Math.max(esq, 0) + 2 || x > innerWidth - 2) return false;
+          const h = document.elementFromPoint(x, y);
+          // Item de fileira passando por baixo da seta da própria fileira (ScrollRow) é o desenho dela.
+          const fileira = e.closest('[data-scroll-item]')?.parentElement?.parentElement;
+          return h && !e.contains(h) && !h.contains(e) && !(fileira && fileira.contains(h));
+        }).map((e) => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 30));
+        // Alvo ≥ 44: a caixa visível ou, se ela for menor, a área de toque (pseudo-elemento) — conferida
+        // tocando (elementFromPoint) nas bordas de uma caixa de 44×44 em volta do centro.
+        const acerta = (e, x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)); };
+        const pequenos = [...new Set([...document.querySelectorAll(pecas)].flatMap((raiz) => [...raiz.querySelectorAll('a, button, [role=button]')]))].filter(vis).filter((e) => !e.closest('[aria-hidden="true"]')).map((e) => {
+          let r = e.getBoundingClientRect();
+          const t = (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 30);
+          if (r.width >= 43.5 && r.height >= 43.5) return null;
+          const fixo = (() => { for (let n = e; n; n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return true; return false; })();
+          if (!fixo) { e.scrollIntoView({ block: 'center', inline: 'nearest' }); r = e.getBoundingClientRect(); }
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2, m = 21;
+          const area = acerta(e, cx - m, cy) && acerta(e, cx + m, cy) && acerta(e, cx, cy - m) && acerta(e, cx, cy + m);
+          return area ? null : { t, w: Math.round(r.width), h: Math.round(r.height) };
+        }).filter(Boolean);
+        document.getElementById('app-scroll')?.scrollTo(0, 0);
+        const cortado = [...document.querySelectorAll('[data-scroll-item]')].flatMap((it) => [it, ...it.querySelectorAll('*')]).filter((e) => e.children.length === 0 && e.textContent.trim() && vis(e) && (e.scrollWidth > e.clientWidth + 0.5 || /…$/.test(e.textContent.trim()))).map((e) => e.textContent.trim());
+        const erro = /Algo deu errado|Página não encontrada|Essa tela não carregou/.test(document.body.innerText);
+        return { fixosSobre, cobertos: [...new Set(cobertos)], pequenos, cortado, erro, conteudo: (s?.innerText || '').trim().length };
+      }, { pecas: PECAS_BETA });
+      // Fim do conteúdo acima do player e da barra de abas (rola até o fim).
+      await p.evaluate(() => { const s = document.getElementById('app-scroll'); if (s) s.scrollTop = s.scrollHeight; });
+      await p.waitForTimeout(400);
+      const fim = await p.evaluate(() => {
+        const s = document.getElementById('app-scroll');
+        const baixos = ['[data-player-beta]', 'nav[aria-label="Abas"].fixed.inset-x-0'].map((q) => document.querySelector(q)).filter(Boolean).map((e) => e.getBoundingClientRect().top);
+        const limite = Math.min(innerHeight, ...baixos);
+        // Só o que se vê (fora de <details> fechado e de content-visibility escondido).
+        const folhas = [...(s?.querySelectorAll('a, button, input, p, h1, h2, h3, li, img') ?? [])].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0 && e.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true }) && !e.closest('details:not([open]) > :not(summary)') && !e.closest('[style*="position: fixed"], .fixed'); });
+        const fundo = Math.max(0, ...folhas.map((e) => e.getBoundingClientRect().bottom));
+        s && (s.scrollTop = 0);
+        return { fundo: Math.round(fundo), limite: Math.round(limite) };
+      });
+      const ok = !r.erro && r.conteudo > 20 && (await semRolagemH(p)) && !r.fixosSobre.length && !r.cobertos.length && !r.pequenos.length && !r.cortado.length && fim.fundo <= fim.limite + 0.5 && errosApp(p, m).length === 0;
+      await rec(p, `${tag} ${rota}: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro`, ok,
+        { erro: r.erro, rolagemH: !(await semRolagemH(p)), fixosSobre: r.fixosSobre, cobertos: r.cobertos, pequenos: r.pequenos, cortado: r.cortado, fim, console: errosApp(p, m) });
+    }
     await fechar(p);
   }
 }
