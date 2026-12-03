@@ -39,7 +39,9 @@ async function pilulas(p, rot) {
   return fileira(p, rot).evaluate((g) => [...g.querySelectorAll('[data-scroll-item]')].map((it) => {
     const a = it.firstElementChild; const gr = g.getBoundingClientRect(); const r = a.getBoundingClientRect();
     return { t: a.textContent, sel: a.getAttribute('aria-current') === 'page' || a.getAttribute('aria-pressed') === 'true',
-      cortado: a.scrollWidth > a.clientWidth, altura: Math.round(r.height), dentro: r.left >= gr.left - 1 && r.right <= gr.right + 1 };
+      // Mede o texto (o último span): o indicador da selecionada é um span absoluto que, enquanto
+      // desliza até a pílula (layoutId), passa da caixa do link sem cortar texto nenhum.
+      cortado: (() => { const t = a.lastElementChild ?? a; return t.scrollWidth > t.clientWidth + 0.5; })(), altura: Math.round(r.height), dentro: r.left >= gr.left - 1 && r.right <= gr.right + 1 };
   }));
 }
 const semScrollH = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth);
@@ -47,11 +49,12 @@ const semScrollH = (p) => p.evaluate(() => document.documentElement.scrollWidth 
 for (const w of [320, 390, 1300]) {
   const p = await pagina(w, 'beta');
   const T = (n) => `[${w}] ${n}`;
+  // 4 pílulas desde a Task 5 da 1c (Premiações).
   for (const [rota, sel] of [['/', 'Para você'], ['/tv', 'Empire TV'], ['/tours', 'Turnês']]) {
     await p.goto(BASE + rota); await aguarda(p);
     const ps = await pilulas(p, 'Início');
-    rec(T(`${rota}: fileira Início, selecionada "${sel}"`), ps.length === 3 && ps.filter((x) => x.sel).map((x) => x.t).join() === sel, ps.map((x) => x.t + (x.sel ? '*' : '')));
-    rec(T(`${rota}: texto inteiro, 44px, sem scroll horizontal`), ps.every((x) => !x.cortado && x.altura >= 44) && await semScrollH(p));
+    rec(T(`${rota}: fileira Início, selecionada "${sel}"`), ps.length === 4 && ps.filter((x) => x.sel).map((x) => x.t).join() === sel, ps.map((x) => x.t + (x.sel ? '*' : '')));
+    rec(T(`${rota}: texto inteiro, 44px, sem scroll horizontal`), ps.every((x) => !x.cortado && x.altura >= 44) && await semScrollH(p), { ps: ps.filter((x) => x.cortado || x.altura < 44), largura: await p.evaluate(() => [document.documentElement.scrollWidth, document.body.scrollWidth, innerWidth]) });
     if (rota === '/') rec(T('/: selecionada visível'), ps.find((x) => x.sel).dentro);
   }
   // cada pílula navega; 1 voltar

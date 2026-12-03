@@ -266,10 +266,10 @@ if (quer('abas')) {
   const ROTAS = [
     ['/', 'inicio'], ['/tv', 'inicio'], ['/tours', 'inicio'], ['/empire-play', 'catalogo'], ['/empire-play/playlists/pl1', 'catalogo'],
     ['/artistas/Artista%20Teste', 'catalogo'], ['/empire-play/forum', 'forum'], ['/charts', 'charts'], ['/social', 'social'], ['/acervo', 'social'],
-    ['/perfil', 'empilhada'], ['/empire-play/gestao', null], ['/empire-play/gestao-presave', null], ['/ponto', null], ['/market', null], ['/market/leilao', null],
+    ['/perfil', 'empilhada'], ['/empire-play/gestao', null], ['/empire-play/gestao-presave', null], ['/ponto', 'empilhada'], ['/market', null], ['/market/leilao', null],
     ['/premiacoes/votacao', null], ['/premiacoes/indicar', null], ['/beta-admin', null], ['/tutorial', 'empilhada'], ['/acoes/tour', null],
   ];
-  // Tela empilhada (Meu Império, Como usar): o trilho/barra lateral marca o Início, como no
+  // Tela empilhada (Meu Império, Como usar, Ponto — este desde a Task 10b da 1c): o trilho/barra lateral marca o Início, como no
   // protótipo; no celular a barra de baixo sai, então nada fica marcado.
   for (const w of [390, 768, 1300]) {
     const p = await novaPagina({ width: w });
@@ -286,7 +286,8 @@ if (quer('abas')) {
   // tocar cada aba; tocar a ativa sobe ao topo; memória do Catálogo
   for (const w of [320, 390, 768, 1300]) {
     const p = await novaPagina({ width: w });
-    await ir(p, '/ponto');
+    // Começa numa tela sem aba marcada e com a barra de abas (o /ponto virou tela empilhada na 1c).
+    await ir(p, '/market');
     for (const [id, para] of ABAS) {
       const m = p.erros.length;
       await tocarAba(p, id);
