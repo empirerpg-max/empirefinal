@@ -67,6 +67,11 @@ async function garantirAbaDenuncias(): Promise<void> {
 
 const corte = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+/** A planilha grava com USER_ENTERED: texto de cliente iniciado por = + - @ (ou tab/CR) viraria fórmula. */
+export function textoSeguroPlanilha(v: string): string {
+  return /^[\s]*[=+\-@\t\r]/.test(v) || /^[\t\r]/.test(v) ? `'${v}` : v;
+}
+
 /** POST /api/tv/chat/denunciar  body: { mensagemId, autorNome, autorId, texto, programaTitulo } */
 export async function denunciarMensagemController(
   request: Request,
@@ -77,13 +82,25 @@ export async function denunciarMensagemController(
     if (!sessao?.id) return json({ ok: false, erro: "Entre na sua conta." }, 401);
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const mensagemId = corte(b.mensagemId, 80);
-    const autorId = corte(b.autorId, 80);
-    if (!mensagemId) return json({ ok: false, erro: "mensagemId inválido." }, 400);
+    if (!UUID.test(mensagemId)) return json({ ok: false, erro: "mensagemId inválido." }, 400);
     const eu = String(sessao.id);
-    if (autorId && autorId === eu) return json({ ok: false, erro: "Você não pode denunciar a própria mensagem." }, 400);
 
     const chave = `${eu}|${mensagemId}`;
     if (denunciasVistas.has(chave)) return json({ ok: true }, 200);
+
+    // A mensagem vem do banco (service role), nunca do cliente: autor, nome e texto.
+    const { url, key } = getSupabaseCreds();
+    if (!url || !key) return json({ ok: false, erro: "Supabase indisponível." }, 503);
+    const resMsg = await fetch(
+      `${url.replace(/\/$/, "")}/rest/v1/tv_chat_messages?id=eq.${encodeURIComponent(mensagemId)}&select=id,user_id,user_name,text,created_at`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` } },
+    );
+    if (!resMsg.ok) return json({ ok: false, erro: "Não foi possível verificar a mensagem." }, 502);
+    const achadas = (await resMsg.json().catch(() => [])) as Array<Record<string, unknown>>;
+    const msg = Array.isArray(achadas) ? achadas[0] : undefined;
+    if (!msg) return json({ ok: false, erro: "Mensagem não encontrada." }, 404);
+    const autorId = String(msg.user_id ?? "");
+    if (autorId && autorId === eu) return json({ ok: false, erro: "Você não pode denunciar a própria mensagem." }, 400);
 
     await garantirAbaDenuncias();
     const linhas = (await googleSheetsService.principal.readValues(DENUNCIAS_TAB).catch(() => [])) || [];
@@ -92,9 +109,10 @@ export async function denunciarMensagemController(
       return json({ ok: true }, 200);
     }
 
-    const autorNome = corte(b.autorNome, 80);
-    const texto = corte(b.texto, 500);
-    const programa = corte(b.programaTitulo, 140);
+    const autorNome = textoSeguroPlanilha(corte(msg.user_name, 80));
+    const texto = textoSeguroPlanilha(corte(msg.text, 500));
+    const programa = textoSeguroPlanilha(corte(b.programaTitulo, 140));
+    const denunciante = textoSeguroPlanilha(corte(sessao.usuario, 80));
     const quando = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
     await googleSheetsService.principal.appendRow(DENUNCIAS_TAB, [
       `D${Date.now()}${Math.floor(Math.random() * 1000)}`,
@@ -104,7 +122,7 @@ export async function denunciarMensagemController(
       autorId,
       texto,
       programa,
-      sessao.usuario || "",
+      denunciante,
       eu,
     ]);
     denunciasVistas.add(chave);
@@ -115,7 +133,7 @@ export async function denunciarMensagemController(
         evento: "denuncia_tv",
         ownerId: ADMIN_TG_ID,
         autorId: eu,
-        autorNome: sessao.usuario || "Alguém",
+        autorNome: denunciante || "Alguém",
         tipoMedia: "tv",
         tituloMedia: programa,
         topicId: mensagemId,

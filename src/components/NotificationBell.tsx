@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent as MouseEventReact } from 
 import { NumeroAnimado } from "@/components/Movimento/NumeroAnimado";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
-import { ArrowLeft, Bell, BellOff, BellRing, Bug, Heart, Loader2, MessageCircle, Settings, Smartphone } from "lucide-react";
+import { ArrowLeft, Bell, BellOff, BellRing, Bug, Flag, Heart, Loader2, MessageCircle, Settings, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { Switch } from "@/components/ui/switch";
@@ -361,7 +361,7 @@ export function NotificationBell({
     const isSocial = evento === "curtida_social" || evento === "comentario_social";
     const isReporte = evento === "reporte_beta";
     const isDenuncia = evento === "denuncia_tv";
-    const Icon = evento === "curtida_social" ? Heart : isReporte || isDenuncia ? Bug : MessageCircle;
+    const Icon = evento === "curtida_social" ? Heart : isReporte ? Bug : isDenuncia ? Flag : MessageCircle;
     const conteudo = (
       <div className="flex gap-3">
         <span
