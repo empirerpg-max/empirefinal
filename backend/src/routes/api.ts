@@ -183,7 +183,7 @@ import {
   getRedCarpetRankingController,
   deleteRedCarpetPostController,
 } from "../controllers/redCarpetController";
-import { tirarReacaoController } from "../controllers/tvSalaController";
+import { denunciarMensagemController, tirarReacaoController } from "../controllers/tvSalaController";
 import { getEnqueteController, responderEnqueteController } from "../controllers/enqueteController";
 import {
   getPontosController,
@@ -615,6 +615,7 @@ export async function handleEmpireApiRoutes(
     "/api/tv/red-carpet",
     "/api/tv/red-carpet/curtir",
     "/api/tv/reacoes/tirar",
+    "/api/tv/chat/denunciar",
     "/api/tv/red-carpet/ranking",
     "/api/tv/red-carpet/deletar",
     "/api/tv/enquete",
@@ -1462,6 +1463,14 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await tirarReacaoController(request);
+  } else if (url.pathname === "/api/tv/chat/denunciar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/tv/chat/denunciar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await denunciarMensagemController(request, ctx);
   } else if (url.pathname === "/api/tv/red-carpet/ranking") {
     response = await getRedCarpetRankingController(request);
   } else if (url.pathname === "/api/tv/red-carpet/deletar") {

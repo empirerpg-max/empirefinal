@@ -1,7 +1,9 @@
 // Reações do chat da Empire TV: tirar a reação pelo servidor.
 // Pôr = insert direto no Supabase (cliente); tirar exige saber quem é a pessoa,
 // então o servidor pega o user_id da SESSÃO e apaga com a service role.
-import { extractBearerToken, verifySessionToken } from "../services/sessionService";
+import { ADMIN_TG_ID, extractBearerToken, verifySessionToken } from "../services/sessionService";
+import { ensureSheetTab, googleSheetsService } from "../services/googleSheetsService";
+import { registrarNotificacao } from "./notificacoesController";
 import { getSupabaseCreds } from "../services/supabaseCreds";
 
 const EMOJIS = ["❤️", "🔥", "😂", "😱", "👏", "🖤"];
@@ -39,5 +41,92 @@ export async function tirarReacaoController(request: Request): Promise<Response>
   } catch (e) {
     console.error("[tirarReacaoController]", e);
     return json({ ok: false, erro: "Erro ao tirar a reação." }, 500);
+  }
+}
+
+// ---------- Denunciar mensagem do chat ----------
+// Nada é apagado nem escondido: só registra na aba Denuncias_TV (planilha principal)
+// e avisa o admin (sino + push). Uma denúncia por pessoa por mensagem.
+const DENUNCIAS_TAB = "Denuncias_TV";
+const DENUNCIAS_HEADER = [
+  "ID", "Data/Hora", "Mensagem_ID", "Autor", "Autor_ID", "Texto", "Programa", "Denunciado_por", "Denunciado_por_ID",
+];
+let denunciasTabPronta = false;
+// Memória do isolate: "denunciante|mensagem". Evita ler a aba na repetição imediata.
+const denunciasVistas = new Set<string>();
+
+async function garantirAbaDenuncias(): Promise<void> {
+  if (denunciasTabPronta) return;
+  await ensureSheetTab("principal", DENUNCIAS_TAB);
+  const primeira = await googleSheetsService.principal.readValues(DENUNCIAS_TAB, "A1:I1");
+  if (!primeira?.[0]?.[0]?.trim() || !primeira?.[0]?.[8]?.trim()) {
+    await googleSheetsService.principal.updateValues(DENUNCIAS_TAB, "A1:I1", [DENUNCIAS_HEADER]);
+  }
+  denunciasTabPronta = true;
+}
+
+const corte = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** POST /api/tv/chat/denunciar  body: { mensagemId, autorNome, autorId, texto, programaTitulo } */
+export async function denunciarMensagemController(
+  request: Request,
+  ctx?: { waitUntil: (promise: Promise<unknown>) => void },
+): Promise<Response> {
+  try {
+    const sessao = await verifySessionToken(extractBearerToken(request));
+    if (!sessao?.id) return json({ ok: false, erro: "Entre na sua conta." }, 401);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const mensagemId = corte(b.mensagemId, 80);
+    const autorId = corte(b.autorId, 80);
+    if (!mensagemId) return json({ ok: false, erro: "mensagemId inválido." }, 400);
+    const eu = String(sessao.id);
+    if (autorId && autorId === eu) return json({ ok: false, erro: "Você não pode denunciar a própria mensagem." }, 400);
+
+    const chave = `${eu}|${mensagemId}`;
+    if (denunciasVistas.has(chave)) return json({ ok: true }, 200);
+
+    await garantirAbaDenuncias();
+    const linhas = (await googleSheetsService.principal.readValues(DENUNCIAS_TAB).catch(() => [])) || [];
+    if (linhas.slice(1).some((r) => (r[2] || "") === mensagemId && (r[8] || "") === eu)) {
+      denunciasVistas.add(chave);
+      return json({ ok: true }, 200);
+    }
+
+    const autorNome = corte(b.autorNome, 80);
+    const texto = corte(b.texto, 500);
+    const programa = corte(b.programaTitulo, 140);
+    const quando = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    await googleSheetsService.principal.appendRow(DENUNCIAS_TAB, [
+      `D${Date.now()}${Math.floor(Math.random() * 1000)}`,
+      quando,
+      mensagemId,
+      autorNome,
+      autorId,
+      texto,
+      programa,
+      sessao.usuario || "",
+      eu,
+    ]);
+    denunciasVistas.add(chave);
+
+    // Aviso ao admin sem esperar; o waitUntil segura o Worker até terminar.
+    const tarefa = Promise.resolve(
+      registrarNotificacao({
+        evento: "denuncia_tv",
+        ownerId: ADMIN_TG_ID,
+        autorId: eu,
+        autorNome: sessao.usuario || "Alguém",
+        tipoMedia: "tv",
+        tituloMedia: programa,
+        topicId: mensagemId,
+        comentario: texto,
+      }),
+    ).catch((err) => console.warn("[denunciarMensagem] aviso ao admin:", err));
+    if (ctx) ctx.waitUntil(tarefa);
+    else await tarefa;
+    return json({ ok: true }, 200);
+  } catch (e) {
+    console.error("[denunciarMensagemController]", e);
+    return json({ ok: false, erro: "Erro ao denunciar." }, 500);
   }
 }

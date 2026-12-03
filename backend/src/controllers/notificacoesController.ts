@@ -102,6 +102,14 @@ function montarPush(params: RegistrarNotificacaoParams): {
       tag: `curtida-${topicId}`,
     };
   }
+  if (evento === "denuncia_tv") {
+    return {
+      title: "🚩 Mensagem denunciada na Empire TV",
+      body: `${autorNome} denunciou${comentario ? `: "${truncar(comentario, 100)}"` : " uma mensagem"}`,
+      url: "/tv?sala=ao-vivo",
+      tag: `denuncia-tv-${topicId}`,
+    };
+  }
   if (evento === "reporte_beta") {
     return {
       title: "🐞 Novo reporte do Beta",

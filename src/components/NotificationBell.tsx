@@ -35,9 +35,9 @@ function engolirProximoClique() {
   document.addEventListener("pointerdown", limpar, true);
 }
 
-// "reporte_beta" só chega ao admin: não tem toggle em "O que receber no celular".
+// "reporte_beta" e "denuncia_tv" só chegam ao admin: não tem toggle em "O que receber no celular".
 type EventoPref = "comentario_forum" | "curtida_social" | "comentario_social";
-type Evento = EventoPref | "reporte_beta";
+type Evento = EventoPref | "reporte_beta" | "denuncia_tv";
 
 interface NotificacaoItem {
   id: string;
@@ -360,7 +360,8 @@ export function NotificationBell({
     const evento = n.evento || "comentario_forum";
     const isSocial = evento === "curtida_social" || evento === "comentario_social";
     const isReporte = evento === "reporte_beta";
-    const Icon = evento === "curtida_social" ? Heart : isReporte ? Bug : MessageCircle;
+    const isDenuncia = evento === "denuncia_tv";
+    const Icon = evento === "curtida_social" ? Heart : isReporte || isDenuncia ? Bug : MessageCircle;
     const conteudo = (
       <div className="flex gap-3">
         <span
@@ -375,6 +376,8 @@ export function NotificationBell({
             <span className="font-bold">{n.autorNome}</span>{" "}
             {evento === "curtida_social" ? (
               "curtiu sua publicação"
+            ) : isDenuncia ? (
+              "denunciou uma mensagem na Empire TV"
             ) : isReporte ? (
               "enviou um reporte do Beta"
             ) : evento === "comentario_social" ? (
@@ -385,7 +388,7 @@ export function NotificationBell({
               </>
             )}
           </p>
-          {(isSocial || isReporte) && n.tituloMedia && (
+          {(isSocial || isReporte || isDenuncia) && n.tituloMedia && (
             <p className="text-[11px] text-muted-foreground/80 mt-1 line-clamp-1 break-words italic">
               {isReporte ? nomeDaTela(n.tituloMedia) : n.tituloMedia}
             </p>
@@ -400,7 +403,9 @@ export function NotificationBell({
     const className = `block px-4 py-3 transition-colors hover:bg-white/5 ${!n.lida ? "bg-primary/5" : ""}`;
     const destino = isReporte
       ? ({ to: "/beta-admin" } as const)
-      : isSocial
+      : isDenuncia
+        ? ({ to: "/tv", search: { sala: "ao-vivo" } } as const)
+        : isSocial
         ? ({ to: "/social", search: { postId: n.topicId } } as const)
         : ({ to: "/empire-play/forum", search: { tab: TAB_BY_TIPO[n.tipoMedia] || "musicas", id: n.topicId } } as const);
     const onClick = (e: MouseEventReact) => {

@@ -6,6 +6,7 @@ mock.module(R + "services/sessionService.ts", () => ({
   verifySessionToken: async () => sessao,
   extractBearerToken: () => "tok",
   requestProvesAdmin: async () => false,
+  ADMIN_TG_ID: "ADM",
 }));
 mock.module(R + "services/supabaseCreds.ts", () => ({
   getSupabaseCreds: () => ({ url: "https://sb.test", key: "svc" }),

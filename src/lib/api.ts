@@ -869,6 +869,28 @@ export const api = {
       return null;
     }
   },
+  /** Denuncia uma mensagem do chat da TV: só registra e avisa a equipe, nada some. */
+  async denunciarMensagemTV(d: {
+    mensagemId: string;
+    autorNome: string;
+    autorId: string;
+    texto: string;
+    programaTitulo: string;
+  }): Promise<{ ok: boolean; erro?: string }> {
+    try {
+      const res = await fetch("/api/tv/chat/denunciar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(d),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) return { ok: false, erro: String(json?.erro || `Erro ${res.status}`) };
+      return { ok: true };
+    } catch {
+      return { ok: false, erro: "Sem conexão." };
+    }
+  },
+
   /** Admin cria a enquete (o servidor avisa no chat). `encerraEmMin` = 2/5/10/15 ou 0 (o servidor conta pelo relógio dele). */
   async criarEnqueteTV(e: {
     programaId: string;
