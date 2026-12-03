@@ -857,16 +857,6 @@ export const api = {
 
   // ---- Enquetes do chat da Empire TV (D1) ----
   /** Lista as enquetes da sala (abertas primeiro). null = falhou (mantém a lista atual). */
-  /** Ids de quem é "equipe" no chat da TV (admins; o servidor guarda 5 min). Falha → []. */
-  async adminsDoChatTV(): Promise<string[]> {
-    try {
-      const res = await fetch("/api/tv/chat/admins");
-      const json = await res.json().catch(() => null);
-      return res.ok && json?.ok && Array.isArray(json.ids) ? json.ids.map(String) : [];
-    } catch {
-      return [];
-    }
-  },
   async listarEnquetesTV(programaId: string): Promise<EnqueteTV[] | null> {
     try {
       const res = await fetch(`/api/tv/enquetes?programa_id=${encodeURIComponent(programaId)}`, {
@@ -877,6 +867,20 @@ export const api = {
       return json.enquetes as EnqueteTV[];
     } catch {
       return null;
+    }
+  },
+  /**
+   * Ids de quem é "equipe" no chat da TV (admins; o servidor guarda 5 min).
+   * `parcial` = a lista pode estar incompleta (planilha falhou): não guardar por muito tempo.
+   */
+  async adminsDoChatTV(): Promise<{ ids: string[]; parcial: boolean }> {
+    try {
+      const res = await fetch("/api/tv/chat/admins");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok || !Array.isArray(json.ids)) return { ids: [], parcial: true };
+      return { ids: json.ids.map(String), parcial: json.parcial === true };
+    } catch {
+      return { ids: [], parcial: true };
     }
   },
   /** Denuncia uma mensagem do chat da TV: só registra e avisa a equipe, nada some. */

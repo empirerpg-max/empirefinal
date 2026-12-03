@@ -34,6 +34,9 @@ import {
 import { CaixaChatBeta } from "./CaixaChatBeta";
 import type { PropsChatSala } from "./SalaBeta";
 
+/** Lista de admins do chat: guardada 5 min (igual ao servidor). */
+const TEMPO_ADMINS_MS = 5 * 60_000;
+
 /** Milissegundos até a próxima meia-noite (hora do aparelho). */
 function ateMeiaNoite(agora = new Date()): number {
   const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
@@ -247,11 +250,15 @@ export function ChatBeta({
 
   // Papéis: o bot é sistema; equipe = admins (lista do servidor, lida 1× e
   // guardada 5 min; + a própria pessoa se for admin); o resto é usuário.
+  // Lista parcial (planilha falhou): não guarda 5 min, tenta de novo a cada 1 min
+  // (o React Query pausa o intervalo com a página escondida).
   const listaAdmins = useQuery({
     queryKey: ["tv-chat-admins"],
     queryFn: () => api.adminsDoChatTV(),
     ...opcoesConsulta("catalogo"),
-  }).data;
+    staleTime: (q) => (q.state.data?.parcial ? 0 : TEMPO_ADMINS_MS),
+    refetchInterval: (q) => (q.state.data?.parcial ? 60_000 : false),
+  }).data?.ids;
   const admins = useMemo(() => {
     const s = new Set<string>(listaAdmins ?? []);
     if (souAdmin && eu.id) s.add(eu.id);

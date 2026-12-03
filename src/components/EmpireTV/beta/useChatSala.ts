@@ -87,7 +87,7 @@ export function useChatSala(opcoes: OpcoesChatSala) {
       const { eu } = op.current;
       const ehMinha = (m: MensagemChat) => (eu.id ? m.userId === eu.id : m.user === eu.nome);
       const r = juntarHistorico(mensagensRef.current, recebidas, noFim, ehMinha);
-      if (noFim) setTemMaisAntigas(data.length === LIMITE_HISTORICO);
+      if (r.trocou) setTemMaisAntigas(data.length === LIMITE_HISTORICO);
       if (r.novasDeOutros) setChegadas((n) => n + r.novasDeOutros);
       setMensagens(r.lista);
       setCarregado(true);

@@ -1,4 +1,4 @@
-import { memo, useEffect, type ComponentType, type ReactNode } from "react";
+import { memo, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { EnqueteTV } from "@/lib/api";
 import { SmartImg } from "@/components/SmartImg";
@@ -138,9 +138,22 @@ type PropsLinha = {
 };
 
 function LinhaChatBetaBase({ m, citacao, papel, acoes, pecas }: PropsLinha) {
+  // Gesto que respondeu ou abriu o menu "consome" o clique que vem logo depois
+  // (ex.: segurar em cima da citação não pula também até a mensagem citada).
+  const gestoEm = useRef(0);
+  // Toque que abriu o menu: ao soltar, cancela o "clique fantasma" do toque,
+  // que cairia em cima da folha recém-aberta (fundo ou botão) e a fecharia.
+  const menuNesteToque = useRef(false);
   const g = useArrastarParaResponder(
-    () => acoes.responder(m),
-    (pos) => acoes.menu(m, pos),
+    () => {
+      gestoEm.current = Date.now();
+      acoes.responder(m);
+    },
+    (pos) => {
+      gestoEm.current = Date.now();
+      menuNesteToque.current = true;
+      acoes.menu(m, pos);
+    },
     LIMITE_RESPONDER_PX,
   );
   const x = useMotionValue(0);
@@ -182,6 +195,19 @@ function LinhaChatBetaBase({ m, citacao, papel, acoes, pecas }: PropsLinha) {
       data-chat-msg={m.id}
       data-papel={papel}
       {...g.handlers}
+      onTouchStart={() => {
+        menuNesteToque.current = false;
+      }}
+      onTouchEnd={(e) => {
+        if (menuNesteToque.current && e.cancelable) e.preventDefault();
+        menuNesteToque.current = false;
+      }}
+      onClickCapture={(e) => {
+        if (Date.now() - gestoEm.current < 600) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }}
       style={g.style}
       className={`overflow-x-clip rounded-lg ${m.pending ? "opacity-50" : ""}`}
     >
@@ -212,10 +238,14 @@ function LinhaChatBetaBase({ m, citacao, papel, acoes, pecas }: PropsLinha) {
             <button
               type="button"
               onClick={() => citacao.id && acoes.irPara(citacao.id)}
-              // Alvo de 44 px sem mudar o desenho (a linha tem ~16 px): ::after
-              // 14 px acima e abaixo; o corte "…" fica no span (o overflow do
-              // botão cortaria o ::after).
-              className="relative mb-0.5 block w-full min-w-0 border-l-2 border-destaque pl-2 text-left text-[12px] text-texto-secundario after:absolute after:inset-x-0 after:-inset-y-[14px] after:content-['']"
+              // Alvo de 44 px sem mudar o desenho (a citação tem ~16 px): ::after
+              // 4 px acima (até o topo da PRÓPRIA linha, nunca sobre a mensagem de
+              // cima) e 24 px abaixo (sobre o nome, ainda dentro da linha). Com
+              // `data-arrastavel`, arrastar/segurar a partir daqui continua valendo
+              // para esta mensagem. O corte "…" fica no span (o overflow do botão
+              // cortaria o ::after).
+              data-arrastavel=""
+              className="relative mb-0.5 block w-full min-w-0 border-l-2 border-destaque pl-2 text-left text-[12px] text-texto-secundario after:absolute after:inset-x-0 after:-top-1 after:-bottom-[24px] after:content-['']"
             >
               <span className="block truncate">
                 {citacao.nome ? `${citacao.nome}: ` : ""}

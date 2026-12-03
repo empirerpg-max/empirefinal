@@ -1,7 +1,5 @@
 import { useState } from "react";
-
-export const GIF_PREFIX = "GIF::";
-export const VIDEO_GIF_PREFIX = "VIDGIF::";
+import { GIF_PREFIX, VIDEO_GIF_PREFIX } from "@/lib/tv/chatBeta";
 
 export type GifChat = { id: string; name: string; url: string; isVideo?: boolean; usos?: number };
 export type AbaGifs = "usados" | "recentes";

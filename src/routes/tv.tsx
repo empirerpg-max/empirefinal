@@ -21,6 +21,7 @@ import { useEnquetesTV, ENQ_PREFIX, ENQRES_PREFIX, type EnquetesTV } from "@/com
 import { EnquetesPanel, textoVencedor } from "@/components/EmpireTV/EnquetesPanel";
 import { EnqueteFaixa } from "@/components/EmpireTV/EnqueteFaixa";
 import { useGifsChat } from "@/components/EmpireTV/useGifsChat";
+import { GIF_PREFIX, VIDEO_GIF_PREFIX } from "@/lib/tv/chatBeta";
 import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
 import { NovaEnqueteSheet, MARCA_NOVA_ENQUETE } from "@/components/EmpireTV/NovaEnqueteSheet";
@@ -172,8 +173,7 @@ function renderFormattedText(text: string) {
 // vezes salvam "GIFs" na galeria como vídeo de verdade (mp4/mov) em vez de
 // .gif — por isso existe também o prefixo de vídeo (renderiza <video> em
 // loop mudo em vez de <img>).
-const GIF_PREFIX = "GIF::";
-const VIDEO_GIF_PREFIX = "VIDGIF::";
+// Os prefixos vivem em um lugar só (src/lib/tv/chatBeta.ts), importados acima.
 
 type HomeTab = "home" | "arquivo" | "grade";
 type WatchTab = "chat" | "redcarpet" | "enquetes" | "participantes" | "sobre";

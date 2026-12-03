@@ -4,7 +4,7 @@
  * em `chatBeta.test.ts`.
  */
 
-/** Marcadores guardados no texto da mensagem (os mesmos da versão anterior, `src/routes/tv.tsx`). */
+/** Marcadores guardados no texto da mensagem (fonte única: a versão anterior, `src/routes/tv.tsx`, e o hook de GIFs importam daqui). */
 export const GIF_PREFIX = "GIF::";
 export const VIDEO_GIF_PREFIX = "VIDGIF::";
 export const RC_ARRIVAL_PREFIX = "RC_ARRIVAL::";
@@ -180,19 +180,29 @@ export function juntarHistorico(
   recebidas: MensagemChat[],
   noFim: boolean,
   ehMinha: (m: MensagemChat) => boolean,
-): { lista: MensagemChat[]; novasDeOutros: number } {
+): { lista: MensagemChat[]; novasDeOutros: number; trocou: boolean } {
   const pendentes = atual.filter((m) => m.pending);
-  if (noFim) {
+  const trocar = (novasDeOutros: number) => {
     const ids = new Set(recebidas.map((m) => m.id));
-    return { lista: [...recebidas, ...pendentes.filter((m) => !ids.has(m.id))], novasDeOutros: 0 };
-  }
+    return {
+      lista: [...recebidas, ...pendentes.filter((m) => !ids.has(m.id))],
+      novasDeOutros,
+      trocou: true,
+    };
+  };
+  if (noFim) return trocar(0);
   const ja = new Set(atual.map((m) => m.id));
-  const maisNova = atual.reduce((t, m) => (m.pending ? t : Math.max(t, m.ts)), -Infinity);
+  const confirmadas = atual.filter((m) => !m.pending);
+  const maisNova = confirmadas.reduce((t, m) => Math.max(t, m.ts), -Infinity);
   const novas = recebidas.filter((m) => !ja.has(m.id));
-  if (novas.length === 0) return { lista: atual, novasDeOutros: 0 };
+  if (novas.length === 0) return { lista: atual, novasDeOutros: 0, trocou: false };
+  const contar = (l: MensagemChat[]) => l.filter((m) => m.ts > maisNova && !ehMinha(m)).length;
+  // Nada em comum (chegaram mais de 150 com a aba escondida): juntar deixaria um
+  // buraco silencioso no meio; troca pela janela recebida (as do meio voltam como "anteriores").
+  if (confirmadas.length > 0 && recebidas.length > 0 && novas.length === recebidas.length)
+    return trocar(contar(novas));
   const lista = [...atual, ...novas].sort((a, b) => a.ts - b.ts);
-  const novasDeOutros = novas.filter((m) => m.ts > maisNova && !ehMinha(m)).length;
-  return { lista, novasDeOutros };
+  return { lista, novasDeOutros: contar(novas), trocou: false };
 }
 
 /** Linha do banco → mensagem. */

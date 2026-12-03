@@ -84,6 +84,27 @@ async function arrastar(page, el, dx, { segurarMs = 0 } = {}) {
   await page.waitForTimeout(350);
 }
 
+/** Segurar (toque, 700 ms) no ponto (x, y) da tela. */
+async function segurarEm(page, x, y) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  await page.waitForTimeout(700);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await page.waitForTimeout(400);
+}
+/** No menu aberto, "Responder" e devolve o texto da barra "Respondendo a …" (e cancela). */
+async function responderPeloMenu(page) {
+  const menu = page.locator('[role=dialog][aria-label="Mensagem"]');
+  if (!(await menu.isVisible().catch(() => false))) return null;
+  await menu.locator('button', { hasText: 'Responder' }).click();
+  await page.waitForTimeout(500);
+  const t = await page.locator('[data-chat-resposta] b').textContent().catch(() => null);
+  await page.locator('button[aria-label="Cancelar resposta"]').click().catch(() => {});
+  await page.waitForTimeout(200);
+  return t;
+}
+
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 
@@ -229,6 +250,30 @@ const BASE_CONVERSA = [
   rec('F: chegada ao Red Carpet abre a folha Red Carpet', rc);
   await page.goBack(); await page.waitForTimeout(700);
   rec('F: 1 voltar fecha a folha (continua na sala)', (await page.locator('[data-sala-beta]').count()) === 1 && /sala=/.test(page.url()), page.url());
+
+  // I. A citação (alvo de 44 px) não rouba o toque da mensagem de cima nem o gesto da própria linha.
+  {
+    const acima = page.locator(`#tvmsg-${uid(107)}`);
+    const resposta = page.locator(`#tvmsg-${uid(106)}`);
+    await resposta.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const ba = await acima.boundingBox();
+    const pX = ba.x + ba.width / 2, pY = ba.y + ba.height - 5; // 10 px de baixo da de cima
+    const noPonto = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-chat-msg]')?.id ?? null, [pX, pY]);
+    await segurarEm(page, pX, pY);
+    const quem = await responderPeloMenu(page);
+    rec('I: segurar a base da mensagem de cima abre o menu DELA (e ele fica aberto ao soltar)', quem === 'Respondendo a Hugo' && noPonto === `tvmsg-${uid(107)}`, { quem, noPonto });
+    const bq = await resposta.locator('button[data-arrastavel]').boundingBox();
+    const posAntes = await page.$eval('[data-chat-rolagem]', (el) => el.scrollTop);
+    await segurarEm(page, bq.x + bq.width / 2, bq.y + bq.height / 2);
+    const posDepois = await page.$eval('[data-chat-rolagem]', (el) => el.scrollTop);
+    rec('I: segurar a citação abre o menu da resposta (sem pular até a citada)', (await responderPeloMenu(page)) === 'Respondendo a Dante Cruz' && Math.abs(posDepois - posAntes) <= 2, { posAntes, posDepois });
+    const alvo = await resposta.locator('button[data-arrastavel]').evaluate((el) => {
+      const r = el.getBoundingClientRect(); const a = getComputedStyle(el, '::after');
+      return { h: r.height + parseFloat(a.top) * -1 + parseFloat(a.bottom) * -1, linhaTopo: el.closest('[data-chat-msg]').getBoundingClientRect().top, alvoTopo: r.top + parseFloat(a.top) };
+    });
+    rec('I: alvo da citação ≥ 44 px e sem passar do topo da própria linha', alvo.h >= 43.5 && alvo.alvoTopo >= alvo.linhaTopo - 0.5, alvo);
+  }
 
   // G. A 1ª linha não remonta quando chega mensagem nova.
   await page.$eval(`#tvmsg-${uid(1)}`, (el) => { el.__marca = 1; });

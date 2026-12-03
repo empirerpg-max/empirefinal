@@ -79,7 +79,10 @@ export function useArrastarParaResponder(
 
   const onPointerDown = (e: React.PointerEvent) => {
     menuDoGesto.current = false;
-    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button,a,video")) return;
+    // Botões/links/vídeos não começam o arrasto, salvo os marcados [data-arrastavel]
+    // (ex.: a citação no chat Beta, que é botão mas faz parte da linha).
+    const alvo = e.target as HTMLElement;
+    if (e.pointerType === "mouse" || (alvo.closest("button,a,video") && !alvo.closest("[data-arrastavel]"))) return;
     est.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: Date.now(), dx: 0, dy: 0, vert: false, menu: false };
     setAtivo(true);
     limpaTimer();

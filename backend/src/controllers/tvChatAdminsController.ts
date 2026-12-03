@@ -12,7 +12,7 @@ import {
 // lida no máximo uma vez a cada 5 min por isolate; falha de leitura guarda só o id histórico por 1 min.
 const CACHE_ADMINS_MS = 5 * 60_000;
 const ESPERA_FALHA_ADMINS_MS = 60_000;
-let cacheAdmins: { ids: string[]; expira: number } | null = null;
+let cacheAdmins: { ids: string[]; expira: number; parcial: boolean } | null = null;
 
 /** Esvazia o cache (testes). */
 export function _zerarCacheAdminsChat(): void {
@@ -37,23 +37,28 @@ export function idsDeAdmin(rows: string[][]): string[] {
   return [...ids];
 }
 
-/** GET /api/tv/chat/admins → { ok, ids } */
+/** GET /api/tv/chat/admins → { ok, ids, parcial } (`parcial`: a planilha falhou, só o id histórico; não guardar). */
 export async function adminsDoChatController(): Promise<Response> {
   const agora = Date.now();
   if (!cacheAdmins || cacheAdmins.expira <= agora) {
     try {
       const rows = await googleSheetsService.usuarios.readValues("Usuários");
-      cacheAdmins = { ids: idsDeAdmin(rows as string[][]), expira: agora + CACHE_ADMINS_MS };
+      cacheAdmins = {
+        ids: idsDeAdmin(rows as string[][]),
+        expira: agora + CACHE_ADMINS_MS,
+        parcial: false,
+      };
     } catch (e) {
       console.warn("[adminsDoChat] leitura da aba Usuários falhou:", e);
-      cacheAdmins = { ids: [ADMIN_TG_ID], expira: agora + ESPERA_FALHA_ADMINS_MS };
+      cacheAdmins = { ids: [ADMIN_TG_ID], expira: agora + ESPERA_FALHA_ADMINS_MS, parcial: true };
     }
   }
-  return new Response(JSON.stringify({ ok: true, ids: cacheAdmins.ids }), {
+  const { ids, parcial } = cacheAdmins;
+  return new Response(JSON.stringify({ ok: true, ids, parcial }), {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": parcial ? "no-store" : "public, max-age=300",
     },
   });
 }

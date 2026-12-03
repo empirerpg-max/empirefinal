@@ -48,11 +48,15 @@ test("endpoint devolve os ids e lê a planilha só uma vez em 5 min", async () =
   expect(a.ids.sort()).toEqual(["11", "33", "ADM"]);
   expect(b.ids.sort()).toEqual(["11", "33", "ADM"]);
   expect(leituras).toBe(1);
+  expect(a.parcial).toBe(false);
 });
 
 test("falha de leitura: só o id histórico, sem erro", async () => {
   falhar = true;
   const r = await adminsDoChatController();
   expect(r.status).toBe(200);
-  expect((await r.json()).ids).toEqual(["ADM"]);
+  expect(r.headers.get("Cache-Control")).toBe("no-store");
+  const j = await r.json();
+  expect(j.ids).toEqual(["ADM"]);
+  expect(j.parcial).toBe(true);
 });

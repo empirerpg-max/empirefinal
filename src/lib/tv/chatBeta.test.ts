@@ -194,6 +194,13 @@ describe("juntarHistorico (volta do 2º plano)", () => {
     const atual = [antiga, vista];
     expect(juntarHistorico(atual, [vista], false, minha).lista).toBe(atual);
   });
+  test("longe do fim e nada em comum (mais de 150 com a aba escondida): troca em vez de deixar buraco", () => {
+    const recebidas = [m("z1", 100), m("z2", 101, { userId: "eu" }), m("z3", 102)];
+    const r = juntarHistorico([antiga, vista, pendente], recebidas, false, minha);
+    expect(r.trocou).toBe(true);
+    expect(r.lista.map((x) => x.id)).toEqual(["z1", "z2", "z3", "tmp-1"]);
+    expect(r.novasDeOutros).toBe(2);
+  });
   test("no fim: troca pelas recebidas e mantém só as pendentes", () => {
     const r = juntarHistorico([antiga, vista, pendente], [vista, m("n1", 20)], true, minha);
     expect(r.lista.map((x) => x.id)).toEqual(["a1", "n1", "tmp-1"]);
