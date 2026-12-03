@@ -3,9 +3,9 @@
 // Supabase simulado: REST de `tv_chat_messages` (histórico pelas mais recentes, anteriores por
 // `created_at=lt.` + `offset`/`limit` do `range`, insert com atraso) e Realtime falso (vsn 2.0.0)
 // para empurrar mensagens novas. /api/* pelo comum.mjs (grade com a sala fixa e uma enquete aberta).
-//   A. abre a sala: separador de horário, papéis (equipe com selo, fã com a cor de hoje, sistema
+//   A. abre a sala: separador de horário, papéis (equipe com selo, fã com a cor normal do texto, sistema
 //      em pílula), pílula do Red Carpet, aviso de enquete e a faixa da enquete aberta.
-//   B. rolar ao topo carrega 50 anteriores (`range`) sem a leitura pular.
+//   B. perto do topo (scrollTop 60) carrega 50 anteriores (`range`) sem a leitura pular.
 //   C. longe do fim, 3 mensagens chegando → "↓ 3 novas"; tocar leva ao fim.
 //   D. arrastar a linha para a esquerda (> 56 px) abre "Respondendo a…" com a citação; enviar
 //      mostra a mensagem com meia opacidade até o servidor confirmar, com a citação acima.
@@ -136,7 +136,21 @@ rec('A. sem separador entre mensagens com menos de 15 min', seps.length === 1, s
 const eq = page.locator('[data-chat-beta] [data-papel="equipe"]').last();
 rec('A. admin = equipe: nome âmbar + selo "equipe"', (await eq.locator('b.text-admin-selo').count()) === 1 && (await eq.locator('i', { hasText: 'equipe' }).count()) === 1, await eq.innerText().catch(() => ''));
 const fa = page.locator('[data-chat-beta] [data-papel="fa"]').last();
-rec('A. fã com a cor do nome de hoje', /text-(rose|amber|emerald|sky|violet|pink|orange|teal)-400/.test((await fa.locator('b').first().getAttribute('class')) || ''), null);
+rec('A. fã com a cor normal do texto (não âmbar)', /\btext-foreground\b/.test((await fa.locator('b').first().getAttribute('class')) || '') && !/amber|admin-selo/.test((await fa.locator('b').first().getAttribute('class')) || ''), await fa.locator('b').first().getAttribute('class'));
+rec('A. equipe = só o admin compartilhado (nenhum outro com selo)', (await page.locator('[data-chat-beta] [data-papel="equipe"]').count()) === 1, await page.locator('[data-chat-beta] [data-papel="equipe"]').count());
+const pin = page.locator('[data-sala-beta] [data-enquete-faixa="e1"] button[aria-expanded]');
+const pinTxt = (await pin.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+rec('A. faixa da enquete como no protótipo: "📊 Enquete aberta" + pergunta + "Votar"', /^📊 Enquete aberta Melhor look da noite\? Votar$/.test(pinTxt), pinTxt);
+await pin.click();
+await page.waitForTimeout(500);
+rec('A. faixa expande (aria-expanded, "Recolher")', (await pin.getAttribute('aria-expanded')) === 'true' && (await pin.innerText()).includes('Recolher'), null);
+await pin.click();
+await page.waitForTimeout(400);
+const caixaCit = await fa.locator('button[data-arrastavel]').evaluate((b) => { const r = b.getBoundingClientRect(); const a = getComputedStyle(b, '::before'); return { alto: parseFloat(a.height), topo: parseFloat(a.top), linhaTopo: b.closest('[id^="tvmsg-"]').getBoundingClientRect().top, citTopo: r.top }; });
+rec('A. citação com área de toque de 44 px que não sobe na linha de cima', caixaCit.alto >= 44 && caixaCit.citTopo + caixaCit.topo >= caixaCit.linhaTopo - 0.5, caixaCit);
+// toque na parte de baixo da área (sobre o nome) vai até a mensagem citada
+const citado = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-chat-beta] [data-papel="fa"] button[data-arrastavel]')].at(-1); const r = b.getBoundingClientRect(); const el = document.elementFromPoint(r.left + 30, r.top - 4 + 40); return !!el && (el === b || b.contains(el)); });
+rec('A. toque 40 px abaixo do topo da área ainda acerta a citação', citado, null);
 rec('A. *negrito* e _itálico_ no texto', (await fa.locator('strong', { hasText: 'surreal' }).count()) === 1 && (await fa.locator('em', { hasText: 'demais' }).count()) === 1, null);
 rec('A. citação acima da resposta', /^Lumi Ray: alguém viu\?$/.test((await fa.locator('button').first().innerText()).trim()), await fa.locator('button').first().innerText());
 const sis = page.locator('[data-chat-beta] [data-papel="sistema"]');
@@ -167,14 +181,15 @@ rec('A. voltar fecha só a folha (chat continua)', !(await folhaEnq.isVisible().
 const btnAnteriores = page.locator('[data-chat-beta] [data-ver-anteriores]');
 rec('B. botão "↑ Ver mensagens anteriores"', (await btnAnteriores.innerText().catch(() => '')).includes('Ver mensagens anteriores'), null);
 const ancora = await page.locator('[data-chat-beta] [id^="tvmsg-"]').first().getAttribute('id');
-const topoAntes = await chat.evaluate((el, id) => { el.scrollTop = 0; return document.getElementById(id).getBoundingClientRect().top; }, ancora);
+// Começa perto do topo (scrollTop 60, dentro da faixa de carga automática), não em 0.
+const topoAntes = await chat.evaluate((el, id) => { el.scrollTop = 60; return document.getElementById(id).getBoundingClientRect().top; }, ancora);
 await page.waitForFunction((n) => document.querySelectorAll('[data-chat-beta] [id^="tvmsg-"]').length > n, nLinhas, { timeout: 8000 }).catch(() => {});
 await page.waitForTimeout(500);
 const depois = await linhas();
 rec('B. rolar ao topo carregou as anteriores', depois - nLinhas === 50, { antes: nLinhas, depois });
 rec('B. pedido com range (offset 0, limit 50) antes da mais antiga', pedidos.antigas.length === 1 && pedidos.antigas[0].offset === 0 && pedidos.antigas[0].limit === 50, pedidos.antigas);
 const topoDepois = await page.evaluate((id) => document.getElementById(id).getBoundingClientRect().top, ancora);
-rec('B. a leitura não pulou (mesma mensagem no mesmo lugar)', Math.abs(topoDepois - topoAntes) <= 2, { topoAntes, topoDepois });
+rec('B. a leitura não pulou (scrollTop 60: mesma mensagem no mesmo lugar)', Math.abs(topoDepois - topoAntes) <= 2, { topoAntes, topoDepois });
 await foto('B-anteriores');
 
 // ---- C: "↓ 3 novas"

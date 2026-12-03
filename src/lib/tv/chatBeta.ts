@@ -16,7 +16,7 @@ export interface MensagemChat {
   userPhoto?: string;
   text: string;
   ts: number;
-  /** Cor do nome de hoje (`colorFor`), usada pelos fãs. */
+  /** Cor do nome de hoje (`colorFor`): no Beta, só a inicial do avatar sem foto. */
   color: string;
   reply_to?: { id: string; user: string; text: string };
   /** Mostrada antes de o servidor confirmar (meia opacidade). */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useReducedMotion } from "motion/react";
 import { Loader2 } from "lucide-react";
 import { ADMIN_LOGIN_ID } from "@/components/LoginScreen";
-import { EnqueteFaixa } from "@/components/EmpireTV/EnqueteFaixa";
+import { FaixaEnqueteBeta } from "./FaixaEnqueteBeta";
 import { ComposerChat } from "@/components/EmpireTV/ChatPecas";
 import {
   contarNovas,
@@ -26,6 +26,8 @@ import type { PropsChatSala } from "./SalaBeta";
 
 /** Artistas do chat: sem fonte no app hoje sem leitura nova (ver relatório da Task 10) — todos fã. */
 const SEM_ARTISTAS = new Set<string>();
+/** Papéis iguais para todo mundo (sem atalho do próprio jogador). */
+const PAPEIS_CHAT = { admins: new Set<string>([ADMIN_LOGIN_ID]), artistas: SEM_ARTISTAS };
 
 /**
  * Chat compacto da sala da TV no Beta (spec 1d G4; protótipo `pages.tv()`,
@@ -33,7 +35,7 @@ const SEM_ARTISTAS = new Set<string>();
  * horário, citação acima da resposta, recado do sistema em pílula, "↓ N novas"
  * quando a pessoa não está no fim, anteriores ao rolar até o topo (ou no
  * botão), arrastar a linha para a esquerda responde. A faixa da enquete aberta
- * fica no topo (a mesma `EnqueteFaixa` da versão anterior) e a caixa de
+ * fica no topo (`FaixaEnqueteBeta`, protótipo `.tvPin`) e a caixa de
  * mensagem é a de hoje (`ComposerChat`) até a Task 11.
  *
  * - `onMenu`: segurar a mensagem (menu da Task 11). Sem ele, segurar não faz nada.
@@ -64,7 +66,10 @@ export function ChatBeta({
   // saiu do fim (`contarNovas`).
   const noFimRef = useRef(true);
   const rolarAoFimRef = useRef(false);
-  const restaurarAlturaRef = useRef<number | null>(null);
+  // Distância da posição de leitura até o fim do conteúdo, medida logo antes
+  // de as anteriores entrarem: o que fica abaixo não muda, então restaurar
+  // essa distância mantém a mesma mensagem no mesmo lugar (com qualquer scrollTop).
+  const restaurarDoFimRef = useRef<number | null>(null);
   const anterioresRef = useRef(false);
   const chegadasRef = useRef(0);
   const baseNovasRef = useRef(0);
@@ -96,7 +101,8 @@ export function ChatBeta({
     },
     antesDeAnteriores: () => {
       anterioresRef.current = true;
-      restaurarAlturaRef.current = scrollerRef.current?.scrollHeight ?? null;
+      const el = scrollerRef.current;
+      restaurarDoFimRef.current = el ? el.scrollHeight - el.scrollTop : null;
     },
     noFim: () => noFimRef.current,
     aoAvisoEnquete: () => void recarregarEnquetesRef.current(),
@@ -109,7 +115,6 @@ export function ChatBeta({
     carregarAntigas,
     podar,
     enviar,
-    myId,
   } = chat;
 
   // Rolagem ao fim só quando alguém pediu (carga, no fim, mensagem própria);
@@ -130,11 +135,11 @@ export function ChatBeta({
 
   // Anteriores entram no começo sem a leitura pular: ajusta antes da pintura.
   useLayoutEffect(() => {
-    const antes = restaurarAlturaRef.current;
-    if (antes === null) return;
-    restaurarAlturaRef.current = null;
+    const doFim = restaurarDoFimRef.current;
+    if (doFim === null) return;
+    restaurarDoFimRef.current = null;
     const el = scrollerRef.current;
-    if (el) el.scrollTop = el.scrollHeight - antes;
+    if (el) el.scrollTop = el.scrollHeight - doFim;
   }, [mensagens]);
 
   // Teto de mensagens vivas só com a pessoa no fim (nunca tira o que alguém lê).
@@ -218,15 +223,9 @@ export function ChatBeta({
   );
 
   const itens = useMemo(() => montarItensChat(mensagens, new Date()), [mensagens]);
-  // Equipe: o admin histórico e o próprio jogador quando é admin (o app não
-  // tem a lista de admins sem uma leitura nova; ver relatório da Task 10).
-  const papeis = useMemo(
-    () => ({
-      admins: new Set([ADMIN_LOGIN_ID, ...(isAdmin && myId ? [String(myId)] : [])]),
-      artistas: SEM_ARTISTAS,
-    }),
-    [isAdmin, myId],
-  );
+  // Equipe: só a fonte que todos veem igual (hoje o admin histórico; o app
+  // não tem a lista de admins sem uma leitura nova — ver relatório da Task 10).
+  const papeis = PAPEIS_CHAT;
   const enquetePorId = useMemo(
     () => new Map(enquetes.lista.map((e) => [e.id, e])),
     [enquetes.lista],
@@ -236,7 +235,7 @@ export function ChatBeta({
   return (
     <>
       {enqueteAberta && (
-        <EnqueteFaixa
+        <FaixaEnqueteBeta
           enquete={enqueteAberta}
           programaId={programaId}
           isAdmin={isAdmin}

@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useRef } from "react";
 import { motion } from "motion/react";
 import { Reply, Sparkles } from "lucide-react";
 import type { EnqueteTV } from "@/lib/api";
@@ -121,15 +121,17 @@ function LinhaSistema({ m }: { m: MensagemChat }) {
   );
 }
 
-function corDoNome(papel: PapelChat, m: MensagemChat): string {
+function corDoNome(papel: PapelChat): string {
   if (papel === "equipe") return "text-admin-selo";
   if (papel === "artista") return "text-destaque";
-  return m.color;
+  // Fã: cor normal do texto (protótipo `--p-fg`); a cor por nome de hoje
+  // podia dar âmbar, que é a cor da equipe.
+  return "text-foreground";
 }
 
 function Nome({ m, papel }: { m: MensagemChat; papel: PapelChat }) {
   return (
-    <b className={`mr-0.5 font-extrabold ${corDoNome(papel, m)}`}>
+    <b className={`mr-0.5 font-extrabold ${corDoNome(papel)}`}>
       {m.user}
       {papel === "equipe" && (
         <>
@@ -159,6 +161,7 @@ function LinhaMensagemBeta({
     LIMITE_ARRASTAR_PX,
   );
   const midia = ehMidiaChat(m.text);
+  const toqueCitacao = useRef<{ x: number; y: number } | null>(null);
   return (
     <div
       id={`tvmsg-${m.id}`}
@@ -203,12 +206,27 @@ function LinhaMensagemBeta({
         </span>
         <span className="block min-w-0 flex-1 [overflow-wrap:anywhere]">
           {citacaoId && (
+            // Área de toque de 44 px (::before) sem mudar o desenho: começa no
+            // topo da própria linha (não cobre a de cima) e desce por cima do
+            // nome. `data-arrastavel`: arrastar a partir dela ainda responde;
+            // o toque só vale se o dedo não andou (não pula ao arrastar).
             <button
               type="button"
-              onClick={() => acoes.irPara(citacaoId)}
-              className="mb-0.5 block w-full min-w-0 truncate border-l-2 border-destaque pl-2 text-left text-[12px] text-texto-secundario"
+              data-arrastavel=""
+              onPointerDown={(e) => {
+                toqueCitacao.current = { x: e.clientX, y: e.clientY };
+              }}
+              onClick={(e) => {
+                const t = toqueCitacao.current;
+                toqueCitacao.current = null;
+                if (t && e.detail > 0 && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+                acoes.irPara(citacaoId);
+              }}
+              className="relative z-[1] mb-0.5 block w-full min-w-0 text-left before:absolute before:inset-x-0 before:-top-1 before:h-11 before:content-['']"
             >
-              {citacaoNome}: {citacaoTexto}
+              <span className="block truncate border-l-2 border-destaque pl-2 text-[12px] text-texto-secundario">
+                {citacaoNome}: {citacaoTexto}
+              </span>
             </button>
           )}
           {midia ? (
