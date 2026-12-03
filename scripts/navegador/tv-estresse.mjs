@@ -32,7 +32,8 @@
 //
 // VERSAO=beta (fase 1d, Task 10): mede a sala do BETA (chave "todos", versão beta) com o chat
 // compacto (ChatBeta/LinhaChatBeta) em vez da versão anterior. Ex.: VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar
-// Com VERSAO=beta também chegam TAXA reações/s pelo tempo real (Task 11: chips embaixo das linhas).
+// Com VERSAO=beta também chegam TAXA reações/s pelo tempo real (Task 11: chips embaixo das linhas) e o
+// --checar falha se houver leitura de `tv_chat_reacoes` durante a rajada (só a carga inicial lê).
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -258,7 +259,7 @@ async function rodar(chromium, nome) {
   coletarErros(page, BASE, erros);
 
   const inicioHls = Date.now();
-  const contagem = { api: {}, rest: 0, restAntigas: 0, gif: 0, hls: 0 };
+  const contagem = { api: {}, rest: 0, restAntigas: 0, restReacoes: 0, gif: 0, hls: 0 };
   const DADOS = {
     ...DADOS_PADRAO,
     '/api/tv/programas': (req) => {
@@ -280,6 +281,7 @@ async function rodar(chromium, nome) {
     const u = new URL(r.request().url());
     if (u.pathname.startsWith('/rest/v1/')) {
       contagem.rest++;
+      if (u.pathname === '/rest/v1/tv_chat_reacoes' && r.request().method() === 'GET') contagem.restReacoes++;
       if (r.request().method() !== 'GET') return r.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
       if (u.pathname !== '/rest/v1/tv_chat_messages') return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
       const lt = u.searchParams.get('created_at');
@@ -360,6 +362,8 @@ async function rodar(chromium, nome) {
 
   // Chegada das mensagens: TAXA/s pelo websocket, metade GIF.
   let enviadas = 0;
+  // Leituras de `tv_chat_reacoes` até aqui (a carga inicial); durante a rajada devem ficar paradas.
+  const reacoesLidasAntes = contagem.restReacoes;
   const injetor = TAXA > 0 && setInterval(() => {
     const rec = mensagem(Date.now(), GIF_FRACAO >= 0.5 ? seq % 2 === 1 : GIF_FRACAO > 0 && seq % Math.round(1 / GIF_FRACAO) === 0);
     todas.push(rec);
@@ -474,6 +478,7 @@ async function rodar(chromium, nome) {
   }
   if (injetor) clearInterval(injetor);
   if (injetorReacoes) clearInterval(injetorReacoes);
+  const leiturasReacoesRajada = contagem.restReacoes - reacoesLidasAntes;
   if (VERSAO === 'beta') console.log(`  reações enviadas pelo tempo real: ${reacoesEnviadas}; chips na tela: ${await page.evaluate(() => document.querySelectorAll('[data-reacao]').length)}`);
   try { await page.screenshot({ path: join(SAIDA, `${PREFIXO}-${nome}.png`) }); } catch {}
 
@@ -507,6 +512,7 @@ async function rodar(chromium, nome) {
   const resumo = {
     config: nome, ...cfg, minutos: MINUTOS, taxa: TAXA, gif_fracao: GIF_FRACAO, historico: HISTORICO, gifs_distintos: GIFS_DISTINTOS, player_hls_tocou: playerOk,
     msgs_enviadas: enviadas,
+    leituras_reacoes_carga: reacoesLidasAntes, leituras_reacoes_rajada: leiturasReacoesRajada,
     heap_inicio_mb: linhas[0].heap_mb, heap_fim_mb: linhas.at(-1).heap_mb, heap_max_mb: max('heap_mb'),
     nos_inicio: linhas[0].nos, nos_fim: linhas.at(-1).nos, nos_max: max('nos'),
     heap_pos_gc_inicio_mb: linhas[0].heap_pos_gc_mb, heap_pos_gc_fim_mb: linhas.at(-1).heap_pos_gc_mb, heap_pos_gc_max_mb: max('heap_pos_gc_mb'),
@@ -543,6 +549,12 @@ if (CHECAR) {
     const ok = typeof pct === 'number' && r.sonda.commits_com_chat > 0 && pct <= LIMITE_RENDER_PCT;
     if (!ok) falhou = true;
     console.log(`${ok ? 'OK  ' : 'FALHA'} ${r.config}: ${pct ?? '?'} % dos componentes rodam por mensagem (${r.sonda?.componentes_render_med_commit_chat ?? '?'} de ${r.sonda?.componentes_total_med ?? '?'}; ${r.sonda?.commits_com_chat ?? 0} commits de mensagem) — limite ${LIMITE_RENDER_PCT} %`);
+    if (VERSAO === 'beta') {
+      // Correção 1 da Task 11: mensagem ao vivo não lê reações (o canal entrega); só a carga inicial lê.
+      const okR = r.leituras_reacoes_rajada === 0 && r.leituras_reacoes_carga >= 1;
+      if (!okR) falhou = true;
+      console.log(`${okR ? 'OK  ' : 'FALHA'} ${r.config}: leituras de tv_chat_reacoes — carga inicial ${r.leituras_reacoes_carga}, durante a rajada ${r.leituras_reacoes_rajada} (${r.msgs_enviadas} mensagens; esperado 0)`);
+    }
   }
   process.exit(falhou ? 1 : 0);
 }

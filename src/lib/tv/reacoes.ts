@@ -81,8 +81,24 @@ export const chaveLinha = (l: LinhaReacao) => `${l.mensagem_id}|${l.user_id}|${l
  */
 export function reduzirLinhas(
   linhas: Map<string, LinhaReacao>,
-  acao: { tipo: "carga"; linhas: LinhaReacao[] } | { tipo: "INSERT" | "DELETE"; linha: LinhaReacao },
+  acao:
+    | { tipo: "carga"; linhas: LinhaReacao[] }
+    | { tipo: "recarga"; ids: string[]; linhas: LinhaReacao[] }
+    | { tipo: "INSERT" | "DELETE"; linha: LinhaReacao },
 ): Map<string, LinhaReacao> {
+  if (acao.tipo === "recarga") {
+    // Leitura em lote (anteriores, volta do segundo plano, reconexão): as
+    // linhas dessas mensagens passam a ser exatamente as lidas.
+    const ids = new Set(acao.ids);
+    const novo = new Map<string, LinhaReacao>();
+    for (const [k, l] of linhas) if (!ids.has(l.mensagem_id)) novo.set(k, l);
+    for (const l of acao.linhas) {
+      if (!ids.has(l.mensagem_id)) continue;
+      novo.set(chaveLinha(l), { mensagem_id: l.mensagem_id, user_id: l.user_id, emoji: l.emoji });
+    }
+    if (novo.size === linhas.size && [...novo.keys()].every((k) => linhas.has(k))) return linhas;
+    return novo;
+  }
   if (acao.tipo === "DELETE") {
     const k = chaveLinha(acao.linha);
     if (!linhas.has(k)) return linhas;
@@ -99,4 +115,30 @@ export function reduzirLinhas(
     novo.set(k, { mensagem_id: l.mensagem_id, user_id: l.user_id, emoji: l.emoji });
   }
   return novo ?? linhas;
+}
+
+/**
+ * Quais ids de mensagem precisam ler as reações no Supabase. `ids` na ordem
+ * da lista (mais antiga primeiro). Sem o tempo real assinado, lê todo id ainda
+ * não buscado. Com ele, mensagem nova (depois do 1º id já buscado, ou seja, que
+ * chegou ao vivo) não tem reação ainda e as próximas chegam pelo canal: vai
+ * para `pular` (conta como buscada sem ler). Só os ids ANTES do 1º já buscado
+ * (mensagens anteriores carregadas) leem — numa leitura só.
+ */
+export function idsParaLer(
+  ids: string[],
+  buscados: Set<string>,
+  aoVivo: boolean,
+): { ler: string[]; pular: string[] } {
+  const novos = ids.filter((id) => !buscados.has(id));
+  if (!aoVivo) return { ler: novos, pular: [] };
+  const primeiro = ids.findIndex((id) => buscados.has(id));
+  if (primeiro < 0) return { ler: novos, pular: [] };
+  const ler: string[] = [];
+  const pular: string[] = [];
+  ids.forEach((id, i) => {
+    if (buscados.has(id)) return;
+    (i < primeiro ? ler : pular).push(id);
+  });
+  return { ler, pular };
 }

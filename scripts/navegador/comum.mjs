@@ -320,7 +320,7 @@ const COLUNAS_REACOES = [['mensagem_id', 'uuid'], ['user_id', 'text'], ['emoji',
 export async function simularChatSupabase(page, o = {}) {
   const todas = o.mensagens ?? [];
   const reacoes = o.reacoes === undefined ? [] : o.reacoes;
-  const pedidos = { antigas: [], inserts: [], reacoes: [] };
+  const pedidos = { antigas: [], inserts: [], reacoes: [], leiturasReacoes: 0 };
   let n = 0;
   const novaMensagem = o.novaMensagem ?? ((corpo) => ({ id: `10000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, created_at: new Date().toISOString(), ...corpo }));
   const canais = new Map();
@@ -344,6 +344,7 @@ export async function simularChatSupabase(page, o = {}) {
         }
         return r.fulfill({ status: 201, body: '' });
       }
+      pedidos.leiturasReacoes++;
       const ins = (u.searchParams.get('mensagem_id') || '').match(/^in\.\((.*)\)$/);
       const ids = new Set(ins ? ins[1].split(',').map((s) => s.replace(/^"|"$/g, '')) : []);
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reacoes.filter((x) => ids.has(x.mensagem_id))) });

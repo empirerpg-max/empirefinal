@@ -1,10 +1,14 @@
 // Reações do chat (Supabase). Só dados: a interface vem depois (Beta).
 // Estado = conjunto de linhas (reduzirLinhas); o resumo é derivado, então `minha`
 // também acompanha mudança de `eu`. Sem a tabela: resumo vazio, sem erro, sem retry.
+// Leituras (Task 11, correção 1): a carga inicial, as mensagens anteriores (em
+// lote) e uma releitura ao voltar do segundo plano / reconectar. Mensagem que
+// chega ao vivo não lê: o canal (INSERT/DELETE) entrega as reações dela.
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { authHeaders } from "@/lib/api";
 import {
   EMOJIS_REACAO,
+  idsParaLer,
   reduzirLinhas,
   resumirReacoes,
   type LinhaReacao,
@@ -50,41 +54,91 @@ export function useReacoesTV(
   idsRef.current = new Set(chave ? chave.split(",") : []);
   const [, forcar] = useReducer((n: number) => n + 1, 0);
 
-  // Carga dos ids novos: junta (merge) as linhas, nunca substitui; resultado nunca é descartado.
+  // Ordem da lista (mais antiga primeiro): decide o que é "ao vivo" e o que é "anterior".
+  const ordemRef = useRef<string[]>([]);
+  ordemRef.current = mensagemIds;
+  // Canal de reações assinado agora (SUBSCRIBED) e janela após voltar/reconectar em que tudo lê.
+  const assinado = useRef(false);
+  const lerTudoAte = useRef(0);
+
+  /**
+   * Uma leitura em lote. `carga` junta (merge; ids ainda não lidos: nunca
+   * apaga um toque otimista em andamento); `recarga` troca as linhas dessas
+   * mensagens pelo que veio (volta do segundo plano / reconexão: tira o que foi
+   * apagado enquanto o canal estava fora).
+   */
+  const ler = useCallback(async (ids: string[], modo: "carga" | "recarga") => {
+    ids.forEach((id) => buscados.current.add(id));
+    try {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data, error } = await (supabase as any)
+        .from("tv_chat_reacoes")
+        .select("mensagem_id,user_id,emoji")
+        .in("mensagem_id", ids);
+      if (error) {
+        if (tabelaAusente(error)) ausente.current = true;
+        else ids.forEach((id) => buscados.current.delete(id));
+        return;
+      }
+      const lidas = (data ?? []) as LinhaReacao[];
+      despachar(modo === "carga" ? { tipo: "carga", linhas: lidas } : { tipo: "recarga", ids, linhas: lidas });
+      if (!tabelaOk.current) {
+        tabelaOk.current = true;
+        forcar(); // libera a assinatura do realtime
+      }
+    } catch {
+      ids.forEach((id) => buscados.current.delete(id));
+    }
+  }, []);
+
+  // Ids novos na lista. Com o canal assinado, mensagem que chegou ao vivo não
+  // lê (não tem reação ainda; as próximas vêm pelo canal); só as anteriores
+  // carregadas leem, numa leitura. Com a página escondida, nada lê (a volta
+  // relê tudo de uma vez). Ids que saíram da lista são esquecidos (e as linhas
+  // deles saem): se voltarem, leem de novo.
   useEffect(() => {
     if (ausente.current) return;
-    const novos = [...idsRef.current].filter((id) => !buscados.current.has(id));
-    if (!novos.length) return;
-    novos.forEach((id) => buscados.current.add(id));
-    (async () => {
-      try {
-        const { supabase } = await import("@/integrations/supabase/client");
-        const { data, error } = await (supabase as any)
-          .from("tv_chat_reacoes")
-          .select("mensagem_id,user_id,emoji")
-          .in("mensagem_id", novos);
-        if (error) {
-          if (tabelaAusente(error)) ausente.current = true;
-          else novos.forEach((id) => buscados.current.delete(id));
-          return;
-        }
-        despachar({ tipo: "carga", linhas: (data ?? []) as LinhaReacao[] });
-        if (!tabelaOk.current) {
-          tabelaOk.current = true;
-          forcar(); // libera a assinatura do realtime
-        }
-      } catch {
-        novos.forEach((id) => buscados.current.delete(id));
-      }
-    })();
-  }, [chave]);
+    const saiu = [...buscados.current].filter((id) => !idsRef.current.has(id));
+    if (saiu.length) {
+      saiu.forEach((id) => buscados.current.delete(id));
+      despachar({ tipo: "recarga", ids: saiu, linhas: [] });
+    }
+    if (typeof document !== "undefined" && document.hidden) return;
+    const aoVivo = assinado.current && Date.now() >= lerTudoAte.current;
+    const ids = [...new Set(ordemRef.current)];
+    const { ler: aLer, pular } = idsParaLer(ids, buscados.current, aoVivo);
+    pular.forEach((id) => buscados.current.add(id));
+    if (aLer.length) void ler(aLer, "carga");
+  }, [chave, ler]);
 
+  // Uma leitura em lote de tudo o que está na tela ao voltar do segundo plano
+  // ou ao reconectar o canal; por 5 s depois disso, ids novos também leem (o
+  // chat recarrega o histórico logo depois de voltar).
+  const ressincronizar = useCallback(() => {
+    if (ausente.current || !tabelaOk.current) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    lerTudoAte.current = Date.now() + 5000;
+    const emToque = new Set([...pendentes.current].map((k) => k.split("|")[0]));
+    const ids = [...idsRef.current].filter((id) => !emToque.has(id));
+    if (ids.length) void ler(ids, "recarga");
+  }, [ler]);
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") ressincronizar();
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => document.removeEventListener("visibilitychange", aoVoltar);
+  }, [ressincronizar]);
+
+  const ressincronizarRef = useRef(ressincronizar);
+  ressincronizarRef.current = ressincronizar;
   // Realtime só depois que a primeira carga confirmou a tabela; tópico único por instância.
   const assinar = tabelaOk.current && !ausente.current;
   useEffect(() => {
     if (!assinar) return;
     let canal: any = null;
     let vivo = true;
+    let jaAssinou = false;
     (async () => {
       try {
         const { supabase } = await import("@/integrations/supabase/client");
@@ -99,13 +153,23 @@ export function useReacoesTV(
           .channel(topico.current)
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "tv_chat_reacoes" }, lidar("INSERT"))
           .on("postgres_changes", { event: "DELETE", schema: "public", table: "tv_chat_reacoes" }, lidar("DELETE"))
-          .subscribe();
+          .subscribe((status: string) => {
+            if (status === "SUBSCRIBED") {
+              // Reconectou (não a 1ª vez): o que mudou enquanto o canal estava fora vem numa leitura.
+              if (jaAssinou) ressincronizarRef.current();
+              jaAssinou = true;
+              assinado.current = true;
+            } else {
+              assinado.current = false;
+            }
+          });
       } catch {
         /* sem tempo real */
       }
     })();
     return () => {
       vivo = false;
+      assinado.current = false;
       if (canal) void import("@/integrations/supabase/client").then(({ supabase }) => supabase.removeChannel(canal));
     };
   }, [assinar]);

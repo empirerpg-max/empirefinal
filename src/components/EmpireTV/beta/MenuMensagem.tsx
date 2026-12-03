@@ -77,7 +77,13 @@ export function MenuMensagem({
 
   const acoes: AcaoMenu[] = m
     ? [
-        { id: "responder", rotulo: "Responder", icone: Reply, aoEscolher: () => onResponder(m) },
+        {
+          id: "responder",
+          rotulo: "Responder",
+          detalhe: "No chat: arraste a mensagem para a esquerda",
+          icone: Reply,
+          aoEscolher: () => onResponder(m),
+        },
         { id: "copiar", rotulo: "Copiar texto", icone: Copy, aoEscolher: () => void copiar(m) },
         ...(!minha && !pendente
           ? [

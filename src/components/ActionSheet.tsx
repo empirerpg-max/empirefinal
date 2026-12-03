@@ -213,7 +213,16 @@ export function ActionSheet({
                           <Icone className="size-[18px] shrink-0" />
                         </span>
                       )}
-                      <span className="min-w-0 flex-1 truncate text-sm font-bold">{acao.rotulo}</span>
+                      {acao.detalhe ? (
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold">{acao.rotulo}</span>
+                          <small className="block truncate text-[12.5px] font-normal text-texto-secundario">
+                            {acao.detalhe}
+                          </small>
+                        </span>
+                      ) : (
+                        <span className="min-w-0 flex-1 truncate text-sm font-bold">{acao.rotulo}</span>
+                      )}
                     </button>
                   );
                 })}

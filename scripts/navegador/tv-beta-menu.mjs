@@ -125,9 +125,10 @@ const browser = await chromium.launch();
   rec('A. fileira com os 6 emojis', JSON.stringify(emojis) === JSON.stringify(['❤️', '🔥', '😂', '😱', '👏', '🖤']), emojis);
   const tamanhos = await menu(page).locator('[data-menu-reacoes] button').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); }));
   rec('A. emojis com área de toque ≥ 44 px', tamanhos.every((t) => t >= 44), tamanhos);
-  const itens = (await menu(page).locator('button').evaluateAll((bs) => bs.map((b) => b.innerText.trim()).filter((t) => t && !/^\p{Extended_Pictographic}/u.test(t))));
+  const itens = (await menu(page).locator('button').evaluateAll((bs) => bs.map((b) => b.innerText.trim().split('\n')[0]).filter((t) => t && !/^\p{Extended_Pictographic}/u.test(t))));
   rec('A. ações: Responder, Copiar texto, Denunciar (por último), Cancelar', JSON.stringify(itens) === JSON.stringify(['Responder', 'Copiar texto', 'Denunciar', 'Cancelar']), itens);
   const clsDen = await menu(page).getByRole('button', { name: 'Denunciar' }).getAttribute('class');
+  rec('A. dica sob Responder: "No chat: arraste a mensagem para a esquerda"', (await menu(page).getByRole('button', { name: /Responder/ }).innerText()).includes('No chat: arraste a mensagem para a esquerda'), await menu(page).getByRole('button', { name: /Responder/ }).innerText());
   rec('A. Denunciar em vermelho', /text-destructive/.test(clsDen || ''), clsDen);
   await foto(page, 'A-menu');
 
@@ -156,6 +157,21 @@ const browser = await chromium.launch();
   rec('B. reação de outra pessoa chega pelo tempo real ("🔥 1")', (await chip(page, 5, '🔥').innerText().catch(() => '')).trim() === '🔥 1', null);
   rec('B. tocar num chip de outra pessoa soma a minha (insert)', await (async () => { await chip(page, 5, '🔥').click(); await page.waitForTimeout(700); return (await chip(page, 5, '🔥').innerText()).trim() === '🔥 2' && sb.pedidos.reacoes.at(-1)?.emoji === '🔥'; })(), null);
   rec('B. as outras linhas continuam os mesmos nós', await page.evaluate(() => window.__l1?.isConnected === true), null);
+  // Correção 1: mensagem nova ao vivo não lê reações; reação de outra pessoa nela chega só pelo canal.
+  const leiturasAntes = sb.pedidos.leiturasReacoes;
+  sb.empurrar({ id: uid(50), programa_id: 'sala-empire-tv', user_name: 'Kai Monroe', user_id: 'u6', user_photo: null, text: 'cheguei agora', reply_to: null, created_at: new Date().toISOString() });
+  await page.waitForTimeout(900);
+  rec('B. mensagem nova ao vivo NÃO lê tv_chat_reacoes', sb.pedidos.leiturasReacoes === leiturasAntes && (await page.locator(`#tvmsg-${uid(50)}`).count()) === 1, { antes: leiturasAntes, depois: sb.pedidos.leiturasReacoes });
+  sb.empurrarReacao('INSERT', { mensagem_id: uid(50), user_id: 'u8', emoji: '👏' });
+  await page.waitForTimeout(800);
+  rec('B. reação de OUTRA pessoa na mensagem nova vira chip sem leitura REST nova', (await chip(page, 50, '👏').innerText().catch(() => '')).trim() === '👏 1' && sb.pedidos.leiturasReacoes === leiturasAntes, { chip: await chip(page, 50, '👏').innerText().catch(() => '(sem chip)'), leituras: sb.pedidos.leiturasReacoes - leiturasAntes });
+  // Volta do segundo plano: UMA leitura em lote que também tira o que foi apagado com o canal fora.
+  const i50 = sb.reacoes.findIndex((x) => x.mensagem_id === uid(50));
+  sb.reacoes.splice(i50, 1); // apagada "enquanto a página estava escondida" (sem evento do canal)
+  const antesVolta = sb.pedidos.leiturasReacoes;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(1500);
+  rec('B. voltar do segundo plano: 1 leitura em lote e o chip apagado some', sb.pedidos.leiturasReacoes - antesVolta === 1 && (await chip(page, 50, '👏').count()) === 0 && (await chip(page, 2, '❤️').count()) === 1, { leituras: sb.pedidos.leiturasReacoes - antesVolta, chip50: await chip(page, 50, '👏').count() });
 
   // ---- C: mensagem própria
   await segurar(page, 4);

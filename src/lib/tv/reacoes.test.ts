@@ -72,3 +72,28 @@ test("trocar eu inverte minha sem recarregar", () => {
   expect(resumirReacoes(linhas, null).m1[0].minha).toBe(false);
   expect(resumirReacoes(linhas, "ana").m1[0].minha).toBe(true);
 });
+
+// ---- Correção 1 da Task 11: leitura só quando precisa
+import { idsParaLer, reduzirLinhas as reduzir2 } from "./reacoes";
+
+test("idsParaLer: sem tempo real assinado, lê todo id ainda não buscado", () => {
+  expect(idsParaLer(["a", "b", "c"], new Set(["a"]), false)).toEqual({ ler: ["b", "c"], pular: [] });
+});
+test("idsParaLer: com tempo real, id novo no FIM (ao vivo) não lê", () => {
+  expect(idsParaLer(["a", "b", "c", "d"], new Set(["a", "b"]), true)).toEqual({ ler: [], pular: ["c", "d"] });
+});
+test("idsParaLer: com tempo real, ids anteriores (antes do 1º já buscado) leem em lote", () => {
+  expect(idsParaLer(["x", "y", "a", "b", "c"], new Set(["a", "b"]), true)).toEqual({ ler: ["x", "y"], pular: ["c"] });
+});
+test("idsParaLer: lista toda nova (nada buscado) lê tudo mesmo com tempo real", () => {
+  expect(idsParaLer(["a", "b"], new Set(), true)).toEqual({ ler: ["a", "b"], pular: [] });
+});
+test("reduzirLinhas recarga: troca as linhas só das mensagens lidas (tira as que sumiram)", () => {
+  let s = reduzir2(new Map(), { tipo: "carga", linhas: [L("m1", "a", "❤️"), L("m1", "b", "🔥"), L("m2", "a", "❤️")] });
+  s = reduzir2(s, { tipo: "recarga", ids: ["m1"], linhas: [L("m1", "b", "🔥"), L("m1", "c", "😂")] });
+  expect([...s.keys()].sort()).toEqual(["m1|b|🔥", "m1|c|😂", "m2|a|❤️"].sort());
+});
+test("reduzirLinhas recarga sem mudança devolve o mesmo Map", () => {
+  const s = reduzir2(new Map(), { tipo: "carga", linhas: [L("m1", "a", "❤️")] });
+  expect(reduzir2(s, { tipo: "recarga", ids: ["m1"], linhas: [L("m1", "a", "❤️")] })).toBe(s);
+});
