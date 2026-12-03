@@ -4,6 +4,9 @@
 // Uso (app de pé em BASE, padrão http://localhost:8799):
 //   CENAS=inicio,imperio FOTOS=pasta LARGURAS=390,768,1300 node scripts/navegador/lado-a-lado.mjs
 //   (CENAS sem valor = todas as cenas da tabela CENAS abaixo)
+//   opcional: LEGENDAS=arquivo.json — { "<cena>": { "confere": "o que a captura confere",
+//   "falta": ["diferença que ficou (e a fase que resolve)", ...] } }: escreve essas linhas no
+//   alto da própria captura, para quem a vê saber o que olhar e o que ainda é diferente.
 //
 // Protótipo: docs/superpowers/prototipos/2026-11-25-nova-navegacao.html aberto em file://
 // com a rede bloqueada; tamanho pelo seletor do protótipo ([data-device="phone"|"tablet"|
@@ -15,7 +18,7 @@
 
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, irNoApp } from './comum.mjs';
@@ -160,6 +163,15 @@ async function fotoApp(browser, cena, largura, altura, ancora = null) {
 const nomes = (process.env.CENAS || Object.keys(CENAS).join(',')).split(',').filter(Boolean);
 for (const n of nomes) if (!CENAS[n]) { console.error(`Cena desconhecida: ${n} (existem: ${Object.keys(CENAS).join(', ')})`); process.exit(2); }
 
+const LEGENDAS = process.env.LEGENDAS ? JSON.parse(readFileSync(process.env.LEGENDAS, 'utf8')) : {};
+/** Quebra `t` em linhas de até `n` caracteres (por palavra). */
+function quebrar(t, n) {
+  const linhas = []; let atual = '';
+  for (const p of t.split(/\s+/)) { if (atual && (atual + ' ' + p).length > n) { linhas.push(atual); atual = p; } else atual = atual ? `${atual} ${p}` : p; }
+  if (atual) linhas.push(atual);
+  return linhas;
+}
+
 const sharp = await carregarSharp();
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
@@ -169,12 +181,21 @@ for (const n of nomes) for (const w of LARGURAS) for (const [k, ancora] of (CENA
   const proto = await fotoPrototipo(browser, cena, w, ancora);
   const app = await fotoApp(browser, cena, w, proto.altura, ancora);
   const [mp, ma] = await Promise.all([sharp(proto.png).metadata(), sharp(app).metadata()]);
-  const GAP = 24, TOPO = 56, MARGEM = 16;
+  const GAP = 24, MARGEM = 16;
   const largTotal = mp.width + ma.width + GAP + 2 * MARGEM;
+  // Legenda (LEGENDAS): "Confere: …" e "Ainda diferente: …", quebradas na largura da captura.
+  const leg = LEGENDAS[n];
+  const porLinha = Math.max(40, Math.floor((largTotal - 2 * MARGEM) / 7.4));
+  const linhasLeg = leg ? [
+    ...quebrar(`Confere: ${leg.confere}`, porLinha).map((t) => ['c', t]),
+    ...(leg.falta?.length ? leg.falta : ['nada além de larguras e dados simulados']).flatMap((f, i) => quebrar(`${i === 0 ? 'Ainda diferente: ' : ''}• ${f}`, porLinha).map((t) => ['f', t])),
+  ] : [];
+  const TOPO = 56 + linhasLeg.length * 18 + (linhasLeg.length ? 8 : 0);
   const altTotal = Math.max(mp.height, ma.height) + TOPO + MARGEM;
-  const rotulo = `<svg xmlns="http://www.w3.org/2000/svg" width="${largTotal}" height="${TOPO}"><style>text{font:600 18px sans-serif;fill:#e2e8f0}.s{font-weight:400;font-size:14px;fill:#94a3b8}</style>
+  const rotulo = `<svg xmlns="http://www.w3.org/2000/svg" width="${largTotal}" height="${TOPO}"><style>text{font:600 18px sans-serif;fill:#e2e8f0}.s{font-weight:400;font-size:14px;fill:#94a3b8}.c{font-weight:400;font-size:13px;fill:#a7f3d0}.f{font-weight:400;font-size:13px;fill:#fcd34d}</style>
     <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px${ancora ? ` · rolado até "${esc(ancora)}"` : ''}</text>
-    <text class="s" x="${MARGEM}" y="46">Protótipo</text><text class="s" x="${MARGEM + mp.width + GAP}" y="46">App</text></svg>`;
+    ${linhasLeg.map(([c, t], i) => `<text class="${c}" x="${MARGEM}" y="${46 + i * 18}">${esc(t)}</text>`).join('')}
+    <text class="s" x="${MARGEM}" y="${TOPO - 10}">Protótipo</text><text class="s" x="${MARGEM + mp.width + GAP}" y="${TOPO - 10}">App</text></svg>`;
   const arquivo = join(FOTOS, cena.ancoras ? `${n}-${w}-${k + 1}.png` : `${n}-${w}.png`);
   await sharp({ create: { width: largTotal, height: altTotal, channels: 4, background: '#0b1020' } })
     .composite([
