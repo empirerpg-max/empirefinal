@@ -85,7 +85,9 @@ export const DADOS_INICIO = {
   '/api/tv/programas': { success: true, kick: {}, data: [
     { id: '7', titulo: 'Red Carpet do VMA', categoria: 'Especial', ao_vivo: true, finalizado: false, espectadores: 1200, data: '01/12/2026', horario: '20:00', stream_url: '' },
     { id: '8', titulo: 'VMA 2026 · Cerimônia', categoria: 'Especial', ao_vivo: false, finalizado: false, espectadores: 0, data: '02/12/2026', horario: '21:30', stream_url: '' },
-  ] },
+  ],
+  // Sala fixa (fase 1d): o servidor diz o programa no ar (a versão de antes ignora o campo).
+  sala: { programaId: '7', grupoChave: '01/12/2026|Red Carpet do VMA', aoVivo: true, proximo: { programaId: '8', titulo: 'VMA 2026 · Cerimônia', data: '02/12/2026', horario: '21:30' } } },
   // Pra fazer hoje: turnê, pre-save, performance, perfil, ponto, indicar, votação, festival.
   '/api/turnes/missoes': { success: true, data: [{ idUnico: 't1', artista: 'Artista Teste', nomeTurne: 'Neon Tour', showNumero: 12, cidade: 'São Paulo', hoje: true }] },
   '/api/presave/minhas-campanhas': { success: true, data: [{

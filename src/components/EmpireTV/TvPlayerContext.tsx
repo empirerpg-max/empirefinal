@@ -14,6 +14,12 @@ interface TvPlayerContextValue {
   close: () => void;
   /** Refresca os dados do programa em exibição (ex.: contagem de espectadores) sem reiniciar o vídeo. */
   updateWatching: (programa: ProgramaTV) => void;
+  /**
+   * Sala fixa (fase 1d): o servidor diz se há programa NO AR (`sala.aoVivo`).
+   * Sem nada no ar a sala mostra o próximo e a presença não conta.
+   */
+  salaAoVivo: boolean;
+  setSalaAoVivo: (v: boolean) => void;
 }
 
 const TvPlayerContext = createContext<TvPlayerContextValue | null>(null);
@@ -27,6 +33,7 @@ const TvPlayerContext = createContext<TvPlayerContextValue | null>(null);
 export function TvPlayerProvider({ children }: { children: ReactNode }) {
   const [watching, setWatching] = useState<ProgramaTV | null>(null);
   const [floating, setFloating] = useState(false);
+  const [salaAoVivo, setSalaAoVivo] = useState(false);
 
   return (
     <TvPlayerContext.Provider
@@ -44,10 +51,15 @@ export function TvPlayerProvider({ children }: { children: ReactNode }) {
           setFloating(false);
         },
         updateWatching: (programa) => setWatching(programa),
+        salaAoVivo,
+        setSalaAoVivo,
       }}
     >
-      {/* Conta a presença na sala E no mini player (os dois vivem neste provider). */}
-      <PresencaTVTracker programaId={watching?.id ? String(watching.id) : null} />
+      {/* Conta a presença na sala E no mini player (os dois vivem neste
+          provider) — só com programa no ar (sala fixa, fase 1d). Sem nada
+          no ar não marca minuto nenhum (programaId null); o reenvio do que
+          ficou pendente de antes continua. */}
+      <PresencaTVTracker programaId={salaAoVivo && watching?.id ? String(watching.id) : null} />
       {children}
     </TvPlayerContext.Provider>
   );

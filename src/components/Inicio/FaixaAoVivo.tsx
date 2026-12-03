@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { haptic } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { formatarEspectadores, type AoVivo } from "@/lib/inicio/aoVivo";
+import { SALA_PARAM } from "@/lib/tv/salaFixa";
 
 /**
  * Faixa "Ao vivo" do Para você (protótipo `.liveMini`): ponto vermelho
@@ -22,9 +23,8 @@ export function FaixaAoVivo({ aoVivo }: { aoVivo: AoVivo }) {
       </span>
       <Link
         to="/tv"
-        // Id numérico vai como número: o roteador escreve `?sala=7` (texto viraria `?sala="7"`);
-        // o validateSearch do /tv devolve texto do mesmo jeito.
-        search={{ sala: /^\d+$/.test(aoVivo.id) ? Number(aoVivo.id) : aoVivo.id } as never}
+        // Sala fixa da Empire TV (fase 1d): sempre `?sala=ao-vivo`, o servidor diz o programa.
+        search={{ sala: SALA_PARAM } as never}
         onClick={() => haptic.light()}
         className={`-my-1.5 grid h-11 shrink-0 place-items-center ${CLASSE_TOQUE}`}
       >

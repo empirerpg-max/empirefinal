@@ -253,7 +253,9 @@ async function rodar(chromium, nome) {
       contagem.api['/api/tv/programas'] = (contagem.api['/api/tv/programas'] || 0) + 1;
       return { success: true, kick: { empiretv: { live: true, viewers: 1200, title: 'Red Carpet', playbackUrl: `${BASE}/hls-teste/live.m3u8` } }, data: [
         { id: PROGRAMA_ID, titulo: 'Red Carpet do VMA', categoria: 'Especial', ao_vivo: true, finalizado: false, espectadores: 1200, data: '03/12/2026', horario: '20:00', stream_url: 'https://kick.com/empiretv' },
-      ] };
+      ],
+      // Sala fixa (fase 1d); a versão de antes ignora o campo.
+      sala: { programaId: PROGRAMA_ID, grupoChave: '03/12/2026|Red Carpet do VMA', aoVivo: true, proximo: null } };
     },
   };
   await instalarRotas(page, BASE, DADOS);
@@ -315,9 +317,11 @@ async function rodar(chromium, nome) {
   const empurrar = (rec) => {
     for (const [topic, c] of canais) {
       for (const b of c.ids) {
-        if (b.table !== 'tv_chat_messages' || (b.filter && b.filter !== `programa_id=eq.${rec.programa_id}`)) continue;
+        if (b.table !== 'tv_chat_messages') continue;
+        // A chave do chat é a que a página assinou: o id do programa (antes) ou a chave fixa (fase 1d).
+        const r2 = b.filter?.startsWith('programa_id=eq.') ? { ...rec, programa_id: b.filter.slice('programa_id=eq.'.length) } : rec;
         try {
-          c.ws.send(JSON.stringify([null, null, topic, 'postgres_changes', { ids: [b.id], data: { schema: 'public', table: 'tv_chat_messages', commit_timestamp: rec.created_at, type: 'INSERT', columns: COLUNAS, record: rec, old_record: {}, errors: null } }]));
+          c.ws.send(JSON.stringify([null, null, topic, 'postgres_changes', { ids: [b.id], data: { schema: 'public', table: 'tv_chat_messages', commit_timestamp: r2.created_at, type: 'INSERT', columns: COLUNAS, record: r2, old_record: {}, errors: null } }]));
         } catch {}
       }
     }

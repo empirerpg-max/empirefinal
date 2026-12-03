@@ -24,6 +24,7 @@ import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
 import { NovaEnqueteSheet, MARCA_NOVA_ENQUETE } from "@/components/EmpireTV/NovaEnqueteSheet";
 import { marcarSalaAtiva, salaDaUrl, recargaPendente, aoMudarRecargaPendente, atualizarAgora, DURACAO_AVISO_MS } from "@/lib/salaAtiva";
+import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
 
 
 export const Route = createFileRoute("/tv")({
@@ -33,10 +34,12 @@ export const Route = createFileRoute("/tv")({
       { name: "description", content: "Empire TV — transmissões ao vivo do Empire." },
     ],
   }),
-  // `?sala={id}`: a sala aberta fica no endereço, então qualquer recarga
-  // (atualização ou o navegador esvaziando a aba por memória) volta direto
-  // pra mesma sala em vez de cair no menu. O roteador lê `?sala=123` como
-  // número (JSON), por isso aceita os dois.
+  // `?sala=ao-vivo`: a sala (fixa, fase 1d) aberta fica no endereço, então
+  // qualquer recarga (atualização ou o navegador esvaziando a aba por
+  // memória) volta direto pra sala em vez de cair no menu. Links antigos
+  // `?sala={id}` também abrem a sala fixa (o endereço é trocado para
+  // `?sala=ao-vivo`). O roteador lê `?sala=123` como número (JSON), por isso
+  // aceita os dois.
   validateSearch: (search: Record<string, unknown>): { sala?: string } => {
     const v = search.sala;
     if (typeof v === "number" && Number.isFinite(v)) return { sala: String(v) };
@@ -46,7 +49,7 @@ export const Route = createFileRoute("/tv")({
   component: TvPage,
 });
 
-// Entrada da sala no histórico: `?sala={id}` + a marca `tvSala` no state.
+// Entrada da sala no histórico: `?sala=ao-vivo` + a marca `tvSala` no state.
 // Entrar pelo menu EMPURRA essa entrada (voltar fecha a sala e mostra o
 // menu); vindo do mini player de outra tela, ela SUBSTITUI a entrada /tv
 // recém-aberta. As marcas do modo deitado (B4) e do menu da mensagem (B3)
@@ -194,12 +197,13 @@ const RC_ARRIVAL_PREFIX = "RC_ARRIVAL::";
 
 // Insere direto na mesma tabela Supabase que o ChatPanel já escuta em tempo
 // real (tv_chat_messages) — não precisa de nenhuma referência ao ChatPanel
-// montado, então funciona mesmo publicando a partir da aba Red Carpet.
-async function sendRedCarpetArrivalMessage(programaId: string, postId: string, artistaNome: string, programaTitulo: string, artistaFoto?: string) {
+// montado, então funciona mesmo publicando a partir da aba Red Carpet. Vai
+// com a chave fixa do chat (sala fixa); o look continua no programa atual.
+async function sendRedCarpetArrivalMessage(postId: string, artistaNome: string, programaTitulo: string, artistaFoto?: string) {
   try {
     const { supabase } = await import("@/integrations/supabase/client");
     await supabase.from("tv_chat_messages").insert({
-      programa_id: programaId,
+      programa_id: CHAVE_CHAT_SALA,
       user_name: artistaNome.slice(0, 60),
       user_id: null,
       user_photo: artistaFoto || null,
@@ -319,9 +323,11 @@ function parseProgramDate(p: Programa): Date | null {
 }
 
 function TvPage() {
-  const { watching, floating, open: setWatching, minimize, restore, close: stopWatching, updateWatching } = useTvPlayer();
+  const { watching, floating, open: setWatching, minimize, restore, close: stopWatching, updateWatching, setSalaAoVivo } = useTvPlayer();
   const { sala } = Route.useSearch();
   const [programasRaw, setProgramasRaw] = useState<Programa[]>([]);
+  // Sala fixa (fase 1d): programa no ar (ou o próximo), decidido pelo servidor.
+  const [salaAtual, setSalaAtual] = useState<SalaAtual | null>(null);
   const [loading, setLoading] = useState(true);
   // true depois da primeira resposta OK da grade (falha de rede não conta:
   // a sala pedida no endereço espera a próxima tentativa).
@@ -346,6 +352,7 @@ function TvPage() {
         .then((r) => {
           if (!alive || !r.ok) return;
           setProgramasRaw(r.programas);
+          setSalaAtual((ant) => (JSON.stringify(ant) === JSON.stringify(r.sala) ? ant : r.sala));
           setGradeCarregada(true);
           // Detecta ao vivo direto pela API do Kick (fonte da verdade).
           const next: Record<string, { viewers?: number; title?: string; playbackUrl?: string }> = {};
@@ -377,13 +384,27 @@ function TvPage() {
     });
   }, [programasRaw, liveChannels]);
 
-  // Mantém o programa em exibição sincronizado quando o status ao vivo muda.
+  // Programa que a sala fixa mostra agora (no ar ou o próximo).
+  const programaSala = useMemo(() => programaDaSala(programas, salaAtual), [programas, salaAtual]);
+  const programaSalaRef = useRef(programaSala);
+  programaSalaRef.current = programaSala;
+
+  // Presença só com programa no ar (o tracker fica no TvPlayerProvider).
+  const salaAoVivo = !!salaAtual?.aoVivo;
+  useEffect(() => {
+    if (gradeCarregada) setSalaAoVivo(salaAoVivo);
+  }, [gradeCarregada, salaAoVivo, setSalaAoVivo]);
+
+  // Mantém o programa em exibição sincronizado: troca para o programa atual
+  // da sala quando o servidor muda de programa (o chat não remonta — ele usa
+  // a chave fixa) e acompanha o status ao vivo/espectadores.
   useEffect(() => {
     if (!watching) return;
-    const updated = programas.find((p) => p.id === watching.id);
+    const updated = programaSala ?? programas.find((p) => p.id === watching.id);
     if (
       updated &&
-      (updated.ao_vivo !== watching.ao_vivo ||
+      (updated.id !== watching.id ||
+        updated.ao_vivo !== watching.ao_vivo ||
         updated.espectadores !== watching.espectadores ||
         // Vídeo do player do app: só quando chega pela 1ª vez (o link muda a
         // cada checagem e o player não precisa de cada versão).
@@ -392,7 +413,7 @@ function TvPage() {
       updateWatching(updated);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [programas]);
+  }, [programas, programaSala]);
 
   // Voltar pra /tv com o player minimizado (ex.: veio de outra aba do app
   // enquanto assistia) já restaura a tela cheia, sem precisar tocar na
@@ -402,8 +423,8 @@ function TvPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ---- Sala no endereço (?sala={id}) ----
-  const salaNaTela = watching && !floating ? String(watching.id) : null;
+  // ---- Sala no endereço (?sala=ao-vivo) ----
+  const salaNaTela = watching && !floating ? SALA_PARAM : null;
   const salaNaTelaRef = useRef(salaNaTela);
   salaNaTelaRef.current = salaNaTela;
 
@@ -421,22 +442,27 @@ function TvPage() {
   // chegou de outra tela com a sala já aberta (mini player expandido) →
   // SUBSTITUI a entrada /tv que acabou de abrir. Layout effect: roda antes
   // do WatchView empurrar a marca do modo deitado.
+  // Endereço com um `?sala=` antigo (`?sala=7`): é a entrada da sala, só
+  // troca para `?sala=ao-vivo` (substitui, sem entrada nova).
   const modoEntradaRef = useRef<"push" | "replace">(watching ? "replace" : "push");
   useLayoutEffect(() => {
     if (!salaNaTela) return;
     const modo = modoEntradaRef.current;
     modoEntradaRef.current = "push";
-    if (salaDaUrl(window.location.search) === salaNaTela) return;
-    if (modo === "push") empurrarEntradaDaSala(salaNaTela);
+    const naUrl = salaDaUrl(window.location.search);
+    if (naUrl === salaNaTela) return;
+    if (modo === "push" && !naUrl) empurrarEntradaDaSala(salaNaTela);
     else trocarSalaNaUrl(salaNaTela);
   }, [salaNaTela]);
 
-  const abrirPeloId = (id: string): boolean => {
-    if (watching && String(watching.id) === id) {
+  // Abre a sala fixa (qualquer id pedido — link antigo, cartão da grade —
+  // leva à mesma sala, que mostra o programa atual).
+  const abrirPeloId = (_id?: string): boolean => {
+    if (watching) {
       restore();
       return true;
     }
-    const p = programas.find((x) => String(x.id) === id);
+    const p = programaSalaRef.current;
     if (!p) return false;
     setWatching(p);
     return true;
@@ -447,7 +473,13 @@ function TvPage() {
   // Pedido vindo do endereço ao abrir a tela (ex.: depois de uma recarga):
   // entra direto nessa sala assim que a grade carrega, sem entrada nova; se
   // não achar, fica no menu e tira o parâmetro.
-  const salaPedidaRef = useRef<string | null>(sala ?? null);
+  const salaPedidaRef = useRef<string | null>(normalizarSalaDaUrl(sala));
+  // Link antigo (`?sala=7`, `?sala=row_12`): o endereço já vira `?sala=ao-vivo`
+  // na mesma entrada, antes de a grade chegar.
+  useLayoutEffect(() => {
+    const naUrl = salaDaUrl(window.location.search);
+    if (naUrl && naUrl !== SALA_PARAM) trocarSalaNaUrl(SALA_PARAM);
+  }, []);
   useEffect(() => {
     const pedida = salaPedidaRef.current;
     if (!pedida || !gradeCarregada) return;
@@ -455,7 +487,7 @@ function TvPage() {
     if (salaNaTela === pedida) return;
     if (!abrirPeloId(pedida) && !salaNaTela) trocarSalaNaUrl(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gradeCarregada, programas]);
+  }, [gradeCarregada, programas, programaSala]);
 
   // Voltar/avançar do celular ou navegador:
   // - saiu da entrada da sala (endereço sem o id dela) → fecha a sala e o
@@ -468,7 +500,7 @@ function TvPage() {
     const onPop = () => {
       if (!naRotaTv()) return;
       if (entradaDeOverlayDaSala()) return;
-      const naUrl = salaDaUrl(window.location.search);
+      const naUrl = normalizarSalaDaUrl(salaDaUrl(window.location.search));
       const naTela = salaNaTelaRef.current;
       if (naTela && naUrl !== naTela) {
         salaNaTelaRef.current = null;
@@ -532,9 +564,17 @@ function TvPage() {
       }
     >
       {watching && !floating ? (
-        <WatchView programa={watching} onBack={sairDaSala} onMinimize={minimizarSala} />
+        <WatchView
+          programa={watching}
+          proximo={salaAtual && !salaAtual.aoVivo ? salaAtual.proximo : null}
+          onBack={sairDaSala}
+          onMinimize={minimizarSala}
+        />
       ) : (
-        <BrowseView programas={programas} loading={loading} onPlay={setWatching} />
+        // Toda abertura da grade (cartão, "Assistir", trilho do topo) abre a
+        // sala fixa. Sem a `sala` do servidor (não deveria acontecer), abre o
+        // programa tocado como antes.
+        <BrowseView programas={programas} loading={loading} onPlay={(p) => { if (!abrirPeloId()) setWatching(p); }} />
       )}
     </div>
   );
@@ -910,39 +950,7 @@ function GradeFull({ programas, onPlay, loading }: { programas: Programa[]; onPl
 }
 
 function ArquivoFull({ finalizados, loading }: { finalizados: Programa[]; loading: boolean }) {
-  const [chatByPrograma, setChatByPrograma] = useState<Map<string, number>>(new Map());
-  const [loadChat, setLoadChat] = useState(true);
-  const idsKey = useMemo(() => finalizados.map((p) => p.id).join(","), [finalizados]);
-
-  // Total de mensagens por programa direto do chat real (Supabase) — a
-  // aba "Agenda_TV" antiga (listar_arquivo_tv) nunca é mais escrita desde
-  // que o chat virou realtime, então usar ela aqui mostraria sempre 0.
-  useEffect(() => {
-    let alive = true;
-    const ids = finalizados.map((p) => p.id).filter(Boolean);
-    if (ids.length === 0) {
-      setChatByPrograma(new Map());
-      setLoadChat(false);
-      return;
-    }
-    setLoadChat(true);
-    (async () => {
-      const { supabase } = await import("@/integrations/supabase/client");
-      const { data } = await supabase
-        .from("tv_chat_messages")
-        .select("programa_id")
-        .in("programa_id", ids)
-        .limit(20000);
-      if (!alive) return;
-      const m = new Map<string, number>();
-      for (const r of data || []) m.set(r.programa_id, (m.get(r.programa_id) || 0) + 1);
-      setChatByPrograma(m);
-    })()
-      .catch(() => {})
-      .finally(() => alive && setLoadChat(false));
-    return () => { alive = false; };
-  }, [idsKey]);
-
+  // Sem contagem de mensagens por programa: o chat é um só (sala fixa, fase 1d).
   if (loading && finalizados.length === 0) return <div className="p-6 text-sm text-muted-foreground">Carregando...</div>;
   if (finalizados.length === 0) return <div className="p-6 text-sm text-muted-foreground italic">Sem transmissões finalizadas.</div>;
   return (
@@ -958,14 +966,10 @@ function ArquivoFull({ finalizados, loading }: { finalizados: Programa[]; loadin
             <div className="text-xs text-muted-foreground truncate">{p.subtitulo || p.categoria}</div>
             <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
               <span className="flex items-center gap-1"><Calendar className="size-3" /> {p.data_inicio}</span>
-              {chatByPrograma.has(p.id) && (
-                <span className="flex items-center gap-1"><MessageSquare className="size-3" /> {chatByPrograma.get(p.id)} msgs</span>
-              )}
             </div>
           </div>
         </div>
       ))}
-      {loadChat && <div className="text-[11px] text-muted-foreground mt-2">Carregando chats arquivados...</div>}
     </div>
   );
 }
@@ -1020,7 +1024,13 @@ function useVisualViewport() {
 }
 
 // ---------- WatchView (chat + participantes + sobre) ----------
-function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBack: () => void; onMinimize: () => void }) {
+function WatchView({ programa, proximo, onBack, onMinimize }: {
+  programa: Programa;
+  /** Sala fixa sem nada no ar: o próximo programa (no lugar do vídeo). null = há programa no ar. */
+  proximo: SalaAtual["proximo"];
+  onBack: () => void;
+  onMinimize: () => void;
+}) {
   // Identidade vem só do login próprio (aba Usuários) — sem depender do
   // Telegram pra nada.
   const login = getStoredLogin();
@@ -1152,6 +1162,11 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
   // postId destacado quando a pessoa clica no aviso "chegou ao Programa" no
   // Chat — RedCarpetPanel usa isso pra rolar/realçar o look em questão.
   const [highlightPostId, setHighlightPostId] = useState<string | null>(null);
+  // Sala fixa: o programa muda sozinho; o novo sem Red Carpet volta ao Chat.
+  const comRedCarpet = temRedCarpet(programa);
+  useEffect(() => {
+    if (!comRedCarpet) setTab((t) => (t === "redcarpet" ? "chat" : t));
+  }, [comRedCarpet]);
   const openRedCarpetPost = (postId: string) => {
     setHighlightPostId(postId);
     setTab("redcarpet");
@@ -1190,9 +1205,11 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
     setUnmutedOnce(true);
     iframeRef.current = forceUnmuteIframe(el);
   };
+  // Sala fixa: trocar de programa no mesmo canal não recria o player — só
+  // uma transmissão (canal) diferente volta a pedir o toque do som.
   useEffect(() => {
     setUnmutedOnce(false);
-  }, [programa.id]);
+  }, [programa.stream_url]);
 
   // Player do app (HLS da Kick, som com um toque) x player embutido da Kick.
   // O link do vídeo fica guardado depois da 1ª checagem, pra uma checagem
@@ -1205,11 +1222,11 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
   useEffect(() => {
     setHlsUrl(null);
     setHlsFalhou(false);
-  }, [programa.id]);
+  }, [programa.stream_url]);
   useEffect(() => {
     if (programa.kick_hls) setHlsUrl(programa.kick_hls);
   }, [programa.kick_hls]);
-  const usarPlayerApp = !!hlsUrl && !!programa.ao_vivo && playerModo === "app" && !hlsFalhou;
+  const usarPlayerApp = !proximo && !!hlsUrl && !!programa.ao_vivo && playerModo === "app" && !hlsFalhou;
   const trocarPlayer = (modo: TvPlayerModo) => {
     gravarPlayerModo(modo);
     setPlayerModo(modo);
@@ -1247,6 +1264,14 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
   const controlesVisiveis = !usarPlayerApp || controlesTocados;
 
   const player = (() => {
+    // Sala fixa sem nada no ar: no lugar do vídeo, o próximo programa.
+    if (proximo) {
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center px-4">
+          <span className="text-sm text-foreground font-semibold">{textoProximo(proximo)}</span>
+        </div>
+      );
+    }
     if (usarPlayerApp && hlsUrl) {
       return (
         <PlayerAppHls
@@ -1348,7 +1373,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
         <button onClick={onMinimize} className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
           <Minimize2 className="size-[18px] shrink-0" />
         </button>
-        {programa.ao_vivo && (
+        {programa.ao_vivo && !proximo && (
           <span className="ml-1 flex items-center gap-1 text-white text-[10px] font-bold tracking-wide shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
             <span className="size-1.5 rounded-full bg-red-500 animate-pulse shrink-0" aria-hidden="true" /> AO VIVO
           </span>
@@ -1364,7 +1389,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
 
   // Faixa fina logo abaixo do vídeo: título (toque = Sobre), quantos estão
   // assistindo e o círculo da participação.
-  const espectadores = programa.ao_vivo && programa.espectadores > 0 ? programa.espectadores : null;
+  const espectadores = programa.ao_vivo && !proximo && programa.espectadores > 0 ? programa.espectadores : null;
   const faixa = (
     <div className="flex items-center gap-2 px-2 py-1 shrink-0 min-w-0 border-b border-border/60">
       <button
@@ -1699,7 +1724,7 @@ function ChatPanel({
       const { data } = await supabase
         .from("tv_chat_messages")
         .select("id,user_name,user_id,user_photo,text,reply_to,created_at")
-        .eq("programa_id", programaId)
+        .eq("programa_id", CHAVE_CHAT_SALA)
         .order("created_at", { ascending: false })
         .limit(CHAT_HISTORY_LIMIT);
       if (!alive || !data) return;
@@ -1737,10 +1762,10 @@ function ChatPanel({
       }
       if (!alive) return;
       channel = supabase
-        .channel(`tv_chat_${programaId}_${Date.now()}`)
+        .channel(`tv_chat_${CHAVE_CHAT_SALA}_${Date.now()}`)
         .on(
           "postgres_changes",
-          { event: "INSERT", schema: "public", table: "tv_chat_messages", filter: `programa_id=eq.${programaId}` },
+          { event: "INSERT", schema: "public", table: "tv_chat_messages", filter: `programa_id=eq.${CHAVE_CHAT_SALA}` },
           (payload: any) => {
             const r = payload.new;
             if (
@@ -1813,7 +1838,9 @@ function ChatPanel({
         supabase.removeChannel(channel);
       })();
     };
-  }, [programaId]);
+    // Chave fixa do chat (sala fixa): o programa mudar não refaz a busca nem
+    // a subscrição — as mensagens continuam na tela.
+  }, []);
 
   const loadOlderMessages = async () => {
     if (loadingOlder || loadingOlderRef.current || !hasMoreHistory || messages.length === 0) return;
@@ -1826,7 +1853,7 @@ function ChatPanel({
       const { data, error } = await supabase
         .from("tv_chat_messages")
         .select("id,user_name,user_id,user_photo,text,reply_to,created_at")
-        .eq("programa_id", programaId)
+        .eq("programa_id", CHAVE_CHAT_SALA)
         .lt("created_at", oldestIso)
         .order("created_at", { ascending: false })
         .limit(OLDER_PAGE_SIZE);
@@ -1971,7 +1998,7 @@ function ChatPanel({
 
   const sendRaw = async (rawText: string) => {
     const payload = {
-      programa_id: programaId,
+      programa_id: CHAVE_CHAT_SALA,
       user_name: displayName.slice(0, 60),
       user_id: myId || null,
       user_photo: myPhoto || null,
@@ -2740,7 +2767,7 @@ function RedCarpetComposer({
         telegramId: login?.id || "",
       });
       if (res.success && res.data) {
-        sendRedCarpetArrivalMessage(programa.id, res.data.id, artista.nome, programa.titulo, artista.foto);
+        sendRedCarpetArrivalMessage(res.data.id, artista.nome, programa.titulo, artista.foto);
         onPosted(res.data);
       } else {
         alert(res.error || "Não deu pra publicar. Tente de novo.");

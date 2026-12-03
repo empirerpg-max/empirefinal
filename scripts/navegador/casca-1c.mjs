@@ -145,9 +145,9 @@ if (quer('paravoce')) {
     const href = await p.locator('[data-secao="aoVivo"] a', { hasText: 'Entrar' }).getAttribute('href').catch(() => null);
     await p.locator('[data-secao="aoVivo"] a', { hasText: 'Entrar' }).click({ timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(900);
-    // O /tv reescreve `?sala=7` como `?sala="7"` (validateSearch devolve texto; já era assim ao abrir /tv?sala=7 direto).
+    // Sala fixa (fase 1d): o "Entrar" sempre abre `?sala=ao-vivo` (o roteador pode escrever com aspas).
     const url = await loc(p);
-    await rec(p, '"Entrar" abre /tv?sala=7', href === '/tv?sala=7' && /^\/tv\?sala="?7"?$/.test(url), { href, url });
+    await rec(p, '"Entrar" abre /tv?sala=ao-vivo', href === '/tv?sala=ao-vivo' && /^\/tv\?sala=(%22)?"?ao-vivo"?(%22)?$/.test(url), { href, url });
     await fechar(p);
   }
 

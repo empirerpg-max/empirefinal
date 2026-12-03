@@ -10,6 +10,7 @@ import {
   type LoginResult,
 } from "@/components/LoginScreen";
 import type { ConfigBeta, EstadoBeta, MotivoVolta, Versao } from "@/lib/beta/regras";
+import { lerSalaAtual, type SalaAtual } from "@/lib/tv/salaFixa";
 
 // Anexa o token de sessão (quando existe) como Authorization: Bearer — só
 // as ações admin-gated no backend (bypass do ID hardcoded) exigem que ele
@@ -736,10 +737,12 @@ export const api = {
     ok: boolean;
     programas: ProgramaTV[];
     kick: Record<string, { live: boolean; viewers?: number; title?: string; playbackUrl?: string }>;
+    /** Sala fixa (fase 1d): programa no ar ou o próximo, decidido pelo servidor. null = não veio. */
+    sala: SalaAtual | null;
   }> {
     try {
       const res = await fetch(`/api/tv/programas${comKick ? "?kick=1" : ""}`);
-      if (!res.ok) return { ok: false, programas: [], kick: {} };
+      if (!res.ok) return { ok: false, programas: [], kick: {}, sala: null };
       const json = await res.json();
       const data = Array.isArray(json?.data) ? json.data : [];
       const kick = json?.kick && typeof json.kick === "object" ? json.kick : {};
@@ -762,9 +765,9 @@ export const api = {
         buff: x.buff ? String(x.buff) : undefined,
         topico_url: x.topico_url ? String(x.topico_url) : undefined,
       }));
-      return { ok: true, programas, kick };
+      return { ok: true, programas, kick, sala: lerSalaAtual(json?.sala) };
     } catch {
-      return { ok: false, programas: [], kick: {} };
+      return { ok: false, programas: [], kick: {}, sala: null };
     }
   },
 
