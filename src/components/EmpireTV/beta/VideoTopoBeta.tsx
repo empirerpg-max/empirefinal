@@ -5,13 +5,19 @@ import type { ProgramaTV } from "@/lib/api";
 import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
 import { resolveStreamEmbed, forceUnmuteIframe, hasUnmutedThisSession } from "@/lib/tvEmbed";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
-import { CLASSE_TOQUE } from "@/lib/movimento";
+import { CLASSE_TOQUE, CURVA_SAIDA, DURACAO } from "@/lib/movimento";
 import { textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
 
 /** Controles do vídeo somem 3,5 s depois do último toque (protótipo `tvAcordar`). */
 export const CONTROLES_SOMEM_MS = 3_500;
 
 /** Ícone por cima do vídeo (protótipo `.tvIc` v40: 40×40, sem círculo, sombra no ícone). */
+/** Aparecer/sumir dos botões por cima do vídeo (tokens de movimento: 0,3 s, curva sem quique). */
+const FADE = {
+  transitionDuration: `${DURACAO.tela}s`,
+  transitionTimingFunction: `cubic-bezier(${CURVA_SAIDA.join(",")})`,
+} as const;
+
 const ICONE = `size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${CLASSE_TOQUE}`;
 
 /**
@@ -190,21 +196,23 @@ export function VideoTopoBeta({
       {/* Degradê do topo (protótipo `.tvVideo::before`: 64 px, preto 50% → transparente). */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-black/50 to-transparent transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-black/50 to-transparent transition-opacity ${
           visiveis ? "opacity-100" : "opacity-0"
         }`}
+        style={FADE}
       />
       <div
-        className={`absolute top-1 left-1 z-10 flex items-center min-w-0 transition-opacity duration-300 ${
+        className={`absolute top-1 left-1 z-10 flex items-center min-w-0 transition-opacity ${
           visiveis ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
+        style={FADE}
       >
         <button type="button" onClick={onMinimizar} className={ICONE} aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
           <ChevronDown className="size-[18px] shrink-0" strokeWidth={2.25} />
         </button>
         {programa.ao_vivo && !proximo && (
           <span className="ml-1 flex items-center gap-[5px] whitespace-nowrap text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-            <span className="size-1.5 shrink-0 rounded-full bg-ao-vivo motion-safe:animate-pulse" aria-hidden="true" />
+            <span className="size-1.5 shrink-0 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
             Ao vivo
           </span>
         )}

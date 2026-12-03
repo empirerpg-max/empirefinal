@@ -147,6 +147,10 @@ export function SalaBeta({
     const t = setInterval(ler, 60_000);
     return () => { vivo = false; clearInterval(t); };
   }, [programa.id, presencaAtiva, participantesAberto, myId]);
+  const minhaLinha = useMemo(
+    () => (myId ? presenca.find((r) => r.telegram_id === String(myId)) ?? null : null),
+    [presenca, myId],
+  );
   const meuPct = useMemo(() => {
     if (!myId || presencaCarregando) return null;
     const minha = presenca.find((r) => r.telegram_id === String(myId));
@@ -222,7 +226,7 @@ export function SalaBeta({
         meuPct={meuPct}
         mostrarParticipacao={!!myId}
         onSobre={(e) => abrir("sobre", e)}
-        onParticipacao={(e) => abrir("participantes", e)}
+        onParticipacao={(e) => abrir("minha", e)}
         pecas={pecas}
       />
     </div>
@@ -293,6 +297,8 @@ export function SalaBeta({
         pecas={pecas}
         presenca={presenca}
         presencaCarregando={presencaCarregando}
+        meuPct={meuPct}
+        meusMinutos={minhaLinha ? Math.round(minhaLinha.watched_seconds / 60) : 0}
         enquetes={enquetes}
         isAdmin={isAdmin}
         destaqueEnquete={destaqueEnquete}

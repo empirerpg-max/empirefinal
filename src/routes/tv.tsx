@@ -8,6 +8,7 @@ import { api, driveImg, driveRawImg, resolveImg, type ProgramaTV, type Artist, t
 import { SmartImg } from "@/components/SmartImg";
 import { getStoredLogin, isAdminLogin } from "@/components/LoginScreen";
 import { useTelegramUser } from "@/lib/telegram";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import { useTvPlayer } from "@/components/EmpireTV/TvPlayerContext";
 import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, hasUnmutedThisSession } from "@/lib/tvEmbed";
@@ -3251,7 +3252,7 @@ function ParticipacaoCirculo({ pct, onClick, variante }: { pct: number | null; o
       <button
         type="button"
         onClick={onClick}
-        className="flex min-h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 py-1 pl-1 pr-2.5 text-[12.5px] font-extrabold transition-[scale] duration-[120ms] active:scale-[0.97] motion-reduce:active:scale-100"
+        className={`relative flex min-h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 py-1 pl-1 pr-2.5 text-[12.5px] font-extrabold before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${CLASSE_TOQUE}`}
         aria-label={pct == null ? "Sua participação" : `Sua participação: ${v}%`}
         title={pct == null ? "Sua participação" : `Sua participação: ${v}%`}
       >
@@ -3378,21 +3379,24 @@ function AdminEventoBar({ programaId, variante }: { programaId: string; variante
             ? `🔴 Desde ${hora(marcados.inicioTs)}`
             : "Não começou";
     const btnBeta =
-      "shrink-0 min-w-0 min-h-9 px-2.5 rounded-full text-[11.5px] font-extrabold text-white flex items-center gap-1 whitespace-nowrap transition-[scale] duration-[120ms] active:scale-[0.97] motion-reduce:active:scale-100 disabled:opacity-60 disabled:pointer-events-none";
+      `relative shrink-0 min-w-0 min-h-9 px-2.5 rounded-full text-[11.5px] font-extrabold text-white flex items-center gap-1 whitespace-nowrap before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${CLASSE_TOQUE} disabled:opacity-60 disabled:pointer-events-none`;
     return (
-      <div data-admin-evento="" className="flex items-center gap-1.5 px-3 py-1.5 shrink-0 min-w-0 border-b border-linha bg-amber-500/[0.08] overflow-x-auto [scrollbar-width:none]">
-        <span className="shrink-0 rounded-full bg-amber-500 px-[7px] py-0.5 text-[10px] font-black text-[#111]">Só admin</span>
+      <div data-admin-evento="" className="flex items-center gap-2 px-3 py-1.5 shrink-0 min-w-0 border-b border-linha bg-admin-selo/[0.08] overflow-x-auto [scrollbar-width:none]">
+        <span className="shrink-0 rounded-full bg-admin-selo px-[7px] py-0.5 text-[10px] font-black text-admin-selo-texto">Só admin</span>
         <span role="status" className={`flex-1 min-w-0 truncate text-[11.5px] ${estado?.tipo === "erro" ? "text-queda" : "text-texto-secundario"}`}>
           {situacao}
         </span>
-        <button type="button" onClick={() => disparar("inicio")} disabled={!!enviando} className={`${btnBeta} bg-emerald-700`}>
+        <button type="button" onClick={() => disparar("inicio")} disabled={!!enviando} className={`${btnBeta} bg-admin-iniciar`}>
           {enviando === "inicio" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <span aria-hidden="true" className="shrink-0">▶</span>}
           <span className="truncate">Início do evento</span>
         </button>
-        <button type="button" onClick={() => disparar("fim")} disabled={!!enviando} className={`${btnBeta} bg-red-500`}>
-          {enviando === "fim" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <span aria-hidden="true" className="shrink-0">■</span>}
-          <span className="truncate">Término</span>
-        </button>
+        {/* Protótipo (.tvAdminBtn:disabled{display:none}): Término só aparece depois do Início marcado. */}
+        {marcados.inicioTs != null && (
+          <button type="button" onClick={() => disparar("fim")} disabled={!!enviando} className={`${btnBeta} bg-admin-encerrar`}>
+            {enviando === "fim" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <span aria-hidden="true" className="shrink-0">■</span>}
+            <span className="truncate">Término</span>
+          </button>
+        )}
       </div>
     );
   }

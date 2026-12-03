@@ -143,6 +143,10 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-alta: var(--alta);
   --color-queda: var(--queda);
   --color-ouro: var(--ouro);
+  --color-admin-iniciar: var(--admin-iniciar);
+  --color-admin-encerrar: var(--admin-encerrar);
+  --color-admin-selo: var(--admin-selo);
+  --color-admin-selo-texto: var(--admin-selo-texto);
 }
 
 :root {
@@ -215,6 +219,11 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --alta: #10b981;
   --queda: #f87171;
   --ouro: #fbbf24;
+  /* Barra só-admin da sala da TV (protótipo .tvAdminBtn.ini #047857, .fim #ef4444, .tvAdminTag #f59e0b/#111); iguais no claro. */
+  --admin-iniciar: #047857;
+  --admin-encerrar: #ef4444;
+  --admin-selo: #f59e0b;
+  --admin-selo-texto: #111111;
 
   /*
    * Medidas da casca (topo, base dos players, trilho lateral). Padrão = versão

@@ -5,7 +5,7 @@ import { EnquetesPanel } from "@/components/EmpireTV/EnquetesPanel";
 import type { EnquetesTV } from "@/components/EmpireTV/useEnquetesTV";
 import type { PecasSala, PresencaRowSala } from "./SalaBeta";
 
-export type FolhaSala = "redcarpet" | "participantes" | "enquetes" | "sobre";
+export type FolhaSala = "redcarpet" | "participantes" | "minha" | "enquetes" | "sobre";
 
 /** Subtítulo da folha (protótipo `openTvSheet` › `head(t, sub)`: 12,5 px, cinza). */
 function Sub({ children }: { children: ReactNode }) {
@@ -34,6 +34,8 @@ export function FolhasSala({
   pecas,
   presenca,
   presencaCarregando,
+  meuPct,
+  meusMinutos,
   enquetes,
   isAdmin,
   destaqueEnquete,
@@ -51,6 +53,9 @@ export function FolhasSala({
   pecas: PecasSala;
   presenca: PresencaRowSala[];
   presencaCarregando: boolean;
+  /** % da própria pessoa (a linha `?jogador_id=` que o círculo já lê); `null` enquanto carrega. */
+  meuPct: number | null;
+  meusMinutos: number;
   enquetes: EnquetesTV;
   isAdmin: boolean;
   destaqueEnquete: string | null;
@@ -93,6 +98,47 @@ export function FolhasSala({
             <div className="-mx-3">
               <ParticipantesPanel rows={presenca} loading={presencaCarregando} />
             </div>
+          </>
+        )}
+      </Folha>
+      <Folha
+        {...comum}
+        aberto={aberta === "minha"}
+        titulo={meuPct == null ? "Sua participação" : `Sua participação: ${meuPct}%`}
+        alturaMax="max-h-[75dvh]"
+      >
+        {() => (
+          <>
+            <Sub>
+              Medida pelo tempo em que você esteve na sala ou no mini player. É o mesmo número que vai para a planilha no
+              fim.
+            </Sub>
+            {meuPct != null && (
+              <>
+                <div className="mb-3 divide-y divide-linha overflow-hidden rounded-[14px] bg-folha-2">
+                  <div className="px-3.5 py-3">
+                    <b className="block text-[14px]">{`Presente em ${meusMinutos} ${meusMinutos === 1 ? "minuto" : "minutos"}`}</b>
+                    <small className="mt-0.5 block text-[12px] leading-snug text-texto-secundario">
+                      Conta o tempo com a sala aberta ou o mini player tocando, com a tela ligada, entre o Início e o
+                      Término do evento marcados pelo admin. Somam todas as vezes que você entrou.
+                    </small>
+                  </div>
+                </div>
+                <div className="rounded-[14px] bg-folha-2 px-3.5 py-3">
+                  {meuPct >= 90 ? (
+                    <b className="block text-[13px]">Você já garantiu o prestígio "Assistir TV"</b>
+                  ) : (
+                    <>
+                      <b className="block text-[13px]">{`Faltam ${90 - meuPct}% para o prestígio "Assistir TV"`}</b>
+                      <p className="mt-1 text-[12px] leading-snug text-texto-secundario">
+                        Quem chega a 90% ganha o prestígio, como hoje. Fique com a sala ou o mini player aberto até o
+                        Término.
+                      </p>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
           </>
         )}
       </Folha>

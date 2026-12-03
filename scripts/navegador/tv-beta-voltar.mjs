@@ -111,6 +111,7 @@ for (const perfil of ['jogador', 'admin']) {
     await entrar(page);
     rec('D. fileira tem Red Carpet (programa de premiação)', (await chip(page, 'Red Carpet').count()) === 1, null);
     rec('D. barra só-admin na sala', (await page.locator('[data-admin-evento]').count()) === 1, null);
+    rec('D. "Término" escondido antes do Início', (await page.locator('[data-admin-evento]').getByRole('button', { name: /Término/ }).count()) === 0 && (await page.locator('[data-admin-evento]').getByRole('button', { name: /Início do evento/ }).isVisible()), null);
     await chip(page, 'Red Carpet').click();
     await page.waitForTimeout(900);
     rec('D. folha Red Carpet aberta', await folhaAberta(page, 'Red Carpet'), null);
@@ -137,10 +138,10 @@ for (const perfil of ['jogador', 'admin']) {
   {
     const { page, ctx, erros } = await abrir(browser, perfil);
     await entrar(page);
-    await chip(page, 'Participantes').click({ timeout: 5000 }).catch(() => {});
+    await chip(page, 'Participantes').click({ timeout: 5000 }).catch((e) => rec('B. toque em Participantes', false, String(e).slice(0, 120)));
     await page.waitForTimeout(700);
     rec('B. folha Participantes aberta', await folhaAberta(page, 'Participantes'), null);
-    await folha(page, 'Participantes').getByRole('button', { name: 'Fechar' }).click().catch(() => {});
+    await folha(page, 'Participantes').getByRole('button', { name: 'Fechar' }).click().catch((e) => rec('B. toque no ✕ da folha', false, String(e).slice(0, 120)));
     await page.waitForTimeout(900);
     rec('B. ✕ fecha a folha e a sala continua', !(await folhaAberta(page, 'Participantes')) && (await naSala(page)), null);
     await page.goBack();
@@ -148,12 +149,22 @@ for (const perfil of ['jogador', 'admin']) {
     rec('B. 1 voltar depois do ✕ sai da sala', (await loc(page)) === '/tv' && !(await naSala(page)), await loc(page));
     // Sobre pela faixa fina (nome do programa).
     await entrar(page);
-    await page.locator('[data-sala-beta] [data-faixa-programa]').click().catch(() => {});
+    await page.locator('[data-sala-beta] [data-faixa-programa]').click().catch((e) => rec('B. toque na faixa fina', false, String(e).slice(0, 120)));
     await page.waitForTimeout(700);
     rec('B. faixa fina abre a folha Sobre', await folhaAberta(page, 'Red Carpet do VMA'), null);
     await page.goBack();
     await page.waitForTimeout(900);
     rec('B. voltar fecha a folha Sobre', !(await folhaAberta(page, 'Red Carpet do VMA')) && (await naSala(page)), null);
+    // Círculo de participação abre a folha "Sua participação" (6.19.1); 1 voltar fecha só ela.
+    const SUA = /^Sua participação/;
+    const suaAberta = async () => (await page.locator('[role=dialog]').filter({ hasText: SUA }).first().isVisible().catch(() => false));
+    await page.locator('[data-sala-beta] button[aria-label^="Sua participação"]').click({ timeout: 5000 }).catch((e) => rec('B. toque no círculo de participação', false, String(e).slice(0, 120)));
+    await page.waitForTimeout(700);
+    rec('B. círculo abre a folha "Sua participação"', await suaAberta(), null);
+    rec('B. folha "Sua participação" traz o prestígio', await page.getByText(/para o prestígio "Assistir TV"/).first().isVisible().catch(() => false), null);
+    await page.goBack();
+    await page.waitForTimeout(900);
+    rec('B. 1 voltar fecha só a folha "Sua participação"', !(await suaAberta()) && (await naSala(page)) && URL_SALA.test(await loc(page)), { url: await loc(page) });
     rec('B. sem erro no console', erros.length === 0, erros);
     await ctx.close();
   }
