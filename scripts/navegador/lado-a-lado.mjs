@@ -46,6 +46,20 @@ const abrirCriarApp = async (page) => {
   await page.waitForSelector('[role=dialog][aria-label="Criar"]');
 };
 
+/** Protótipo: Premiações › "Ver todos" e, com `detalhe`, o 2º pôster da vitrine. */
+const abrirAwardsProto = (detalhe) => async (page) => {
+  await ver('premiacoes')(page); await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector('#box [data-open="awardsAll"]').click()); await page.waitForTimeout(700);
+  if (detalhe) { await page.evaluate(() => [...document.querySelectorAll('#box .stackPage [data-open="award"]')].at(-5).click()); await page.waitForTimeout(700); }
+};
+/** App: Início › Premiações › "Ver todos" e, com `detalhe`, o 2º pôster da vitrine. */
+const abrirAwardsApp = (detalhe) => async (page) => {
+  await page.waitForSelector('[data-secao="awards"] a:has-text("Ver todos")', { timeout: 15000 });
+  await page.locator('[data-secao="awards"] a:has-text("Ver todos")').click();
+  await page.waitForSelector('[data-awards-beta][data-estado="ok"] a', { timeout: 15000 }); await page.waitForTimeout(600);
+  if (detalhe) { await page.locator('[data-awards-beta] a').nth(1).click(); await page.getByText('Vencedor').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(800); }
+};
+
 /** @type {Record<string, { rotulo: string, prototipo: (page: any) => Promise<void>, app: { caminho: string, beta: object, perfil?: 'admin'|'jogador', passos?: (page: any) => Promise<void> } }>} */
 export const CENAS = {
   inicio: { rotulo: 'Início (moldura 1b)', prototipo: ver('inicio'), app: { caminho: '/', beta: BETA } },
@@ -96,6 +110,16 @@ export const CENAS = {
       caminho: '/empire-play/musicas', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER },
       passos: async (page) => { await page.getByText('Vidro Quebrado', { exact: true }).first().click({ timeout: 15000 }); await page.waitForTimeout(1200); await irNoApp(page, '/social', 2500); },
     },
+  },
+  // Awards (Task 13): no protótipo, Início › Premiações › "Ver todos" (awardsAll) e o 2º pôster (award);
+  // no app, o mesmo caminho (o "‹" diz Início na vitrine e Voltar no detalhe).
+  awards: {
+    rotulo: 'Awards (vitrine empilhada)', prototipo: abrirAwardsProto(false),
+    app: { caminho: '/?aba=premiacoes', beta: BETA, dados: DADOS_INICIO, passos: abrirAwardsApp(false) },
+  },
+  award: {
+    rotulo: 'Award (detalhe empilhado)', prototipo: abrirAwardsProto(true),
+    app: { caminho: '/?aba=premiacoes', beta: BETA, dados: DADOS_INICIO, passos: abrirAwardsApp(true) },
   },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),

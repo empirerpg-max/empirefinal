@@ -55,6 +55,23 @@ export const DADOS_PADRAO = {
   '/api/empire-play/musicas': { success: true, data: [{ id: 'abc', title: 'Tópico de Teste', artist: 'Artista Teste', telegramTopicId: 'abc' }] },
 };
 
+/** Os 6 Awards do protótipo: nome e as 2 cores do degradê do pôster. */
+const AWARDS_SIMULADOS = [['VMA', '#f59e0b', '#7c2d12'], ['Empire Music Awards', '#7c3aed', '#1e1b4b'], ['Grammy Empire', '#0ea5e9', '#0f172a'], ['BET Empire', '#ef4444', '#450a0a'], ['Latin Empire', '#10b981', '#064e3b'], ['Brit Empire', '#ec4899', '#4c1d95']];
+/** "Foto" de um Award no degradê do protótipo (data: URL, sem rede). */
+const fotoAward = (a, b) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="none"><defs><linearGradient id="l" x1="0.41" y1="0" x2="0.59" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="#000"/></linearGradient><radialGradient id="r" cx="0.7" cy="0.15" r="0.9"><stop offset="0" stop-color="${a}"/><stop offset="0.7" stop-color="${a}" stop-opacity="0"/></radialGradient></defs><rect width="400" height="500" fill="url(#l)"/><rect width="400" height="500" fill="url(#r)"/></svg>`);
+/** Resposta do /api/awards/detalhe para `nome` (um dos 6; outro nome = 404 do servidor). */
+function detalheAward(nome) {
+  const a = AWARDS_SIMULADOS.find(([n]) => n === nome);
+  if (!a) return { success: false, error: 'Award não encontrado.' };
+  const cats = [['Geral', 'Álbum do Ano', 'Prisma', 'Nova Valente'], ['Geral', 'Música do Ano', 'Luz Neon', 'Lumi Ray'], ['Pop', 'Melhor Artista Pop', '', 'Íris Sol'], ['Clipes', 'Clipe do Ano', 'Céu Aberto', 'Kai Moreau']];
+  const ind = [['Velvet', 'Dante Cruz'], ['Mar Alto', 'Bia Kalli'], ['Ecos', 'Oruã'], ['Ouro', 'Kai Moreau']];
+  const edicao = (ano) => ({ ano, categorias: cats.flatMap(([segmento, categoria, titulo, artista]) => [
+    { ano, segmento, categoria, status: 'vencedor', titulo: titulo || undefined, artista },
+    ...ind.map(([t, ar]) => ({ ano, segmento, categoria, status: 'indicado', titulo: t, artista: ar })),
+  ]) });
+  return { success: true, data: { nome, foto: fotoAward(a[1], a[2]), edicoes: ['2026', '2025'].map(edicao) } };
+}
+
 /**
  * Respostas do Início (Para você do Beta e o `/` da versão anterior): banners,
  * Ao vivo, as 8 fontes do "Pra fazer hoje" (uma linha cada), artistas,
@@ -88,10 +105,9 @@ export const DADOS_INICIO = {
   '/api/premiacoes/votacao/categorias': { success: true, data: { detalhes: { id: 'v1', premiacao: 'VMA', capaUrl: '', status: 'aberto' }, categorias: [1, 2, 3, 4, 5, 6].map((n) => ({ categoria: `Categoria ${n}`, descritivo: '', tipo: 'voto' })) } },
   '/api/festivais/inscricao': { success: true, data: { status: 'aberto', nome: 'Festival de Verão', deadlineLabel: '05/12 às 23:59 (horário de Brasília)', artistas: [], generos: [], inscricoes: [] } },
   // Vitrine de Awards (Início › Premiações e /awards): os 6 do protótipo, com a "foto" no degradê dele (data: URL, sem rede).
-  '/api/awards': { success: true, data: [['VMA', '#f59e0b', '#7c2d12'], ['Empire Music Awards', '#7c3aed', '#1e1b4b'], ['Grammy Empire', '#0ea5e9', '#0f172a'], ['BET Empire', '#ef4444', '#450a0a'], ['Latin Empire', '#10b981', '#064e3b'], ['Brit Empire', '#ec4899', '#4c1d95']].map(([nome, a, b]) => ({
-    nome,
-    foto: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="none"><defs><linearGradient id="l" x1="0.41" y1="0" x2="0.59" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="#000"/></linearGradient><radialGradient id="r" cx="0.7" cy="0.15" r="0.9"><stop offset="0" stop-color="${a}"/><stop offset="0.7" stop-color="${a}" stop-opacity="0"/></radialGradient></defs><rect width="400" height="500" fill="url(#l)"/><rect width="400" height="500" fill="url(#r)"/></svg>`),
-  })) },
+  '/api/awards': { success: true, data: AWARDS_SIMULADOS.map(([nome, a, b]) => ({ nome, foto: fotoAward(a, b) })) },
+  // Detalhe de um Award (`/awards/$nome`): 2 edições, segmentos Geral/Pop/Clipes, vencedor e indicados (as categorias do protótipo `award()`).
+  '/api/awards/detalhe': (req) => detalheAward(new URL(req.url()).searchParams.get('nome') || ''),
   // Seções de conteúdo.
   '/api/empire-play/lancamentos-recentes': { success: true, data: [
     { id: 'l1', titulo: 'Ruído Branco', artista: 'Dante Cruz', coverUrl: null, dataIso: '2026-11-30', tipo: 'album' },
