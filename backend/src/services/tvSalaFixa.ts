@@ -8,19 +8,24 @@
 // agruparTransmissoes) com Início real no KV `tv-eventos-reais` e sem
 // Término; com vários, vence o de Início mais recente. Sem nenhum, ainda vale
 // o status "Transmitindo" da planilha (jeito de hoje para quem não usa a
-// barra do admin). A janela de 6 h por linha NÃO põe a sala fixa no ar — era
-// ela que deixava vários segmentos do mesmo programa "ao vivo" juntos.
+// barra do admin), mas só para um grupo sem Término e que começa entre
+// 12 h atrás e daqui a 1 h — um "Transmitindo" esquecido de outro dia não
+// põe a sala no ar. A janela de 6 h por linha NÃO põe a sala fixa no ar —
+// era ela que deixava vários segmentos do mesmo programa "ao vivo" juntos.
 // Nada no ar: aoVivo false, e programaId é o do próximo (só para o nome no
 // topo — o cliente não manda presença sem aoVivo).
+//
+// O id do programa de um grupo é o do seu segmento mais cedo (menor
+// Data/Horario), não o da posição na planilha.
 import {
   agruparTransmissoes,
-  lerEventosReais,
+  lerEventosReaisComErro,
   parseDataHorario,
   type BroadcastGroup,
   type EventoRealTV,
   type FlagsKvLike,
   type ProgramaRow,
-} from "../controllers/tvController";
+} from "./tvGrade";
 
 export const CHAVE_CHAT_SALA = "sala-empire-tv";
 
@@ -34,14 +39,21 @@ export interface SalaAtual {
 }
 
 const STATUS_AO_VIVO = new Set(["transmitindo", "ao vivo", "ao_vivo"]);
-const STATUS_FINALIZADO = new Set(["finalizado", "concluido", "concluído"]);
+const HORA = 3_600_000;
+/** "Transmitindo" sem Início real só vale se o grupo começa em [agora − 12 h, agora + 1 h]. */
+const TRANSMITINDO_ANTES_MS = 12 * HORA;
+const TRANSMITINDO_DEPOIS_MS = 1 * HORA;
+/** Próximo: grupo sem Término que começou há no máximo 3 h ainda é "o próximo/atual". */
+const PROXIMO_TOLERANCIA_MS = 3 * HORA;
 
 interface GrupoComInicio {
   grupo: BroadcastGroup;
-  /** linha de menor Data/Horario do grupo (para data/horário do "próximo") */
+  /** segmento de menor Data/Horario do grupo */
   primeira: ProgramaRow | null;
   inicioMs: number | null;
 }
+
+const idDoGrupo = (g: GrupoComInicio) => g.primeira?.id ?? g.grupo.rowIds[0];
 
 export function escolherSalaAtual(
   programas: ProgramaRow[],
@@ -66,57 +78,52 @@ export function escolherSalaAtual(
     }
     return { grupo, primeira, inicioMs };
   });
+  const terminou = (g: GrupoComInicio) => !!eventosReais[g.grupo.chave]?.fimTs;
 
   // 1) Início real sem Término: o de Início mais recente.
-  let noAr: BroadcastGroup | null = null;
+  let noAr: GrupoComInicio | null = null;
   let noArInicio = -Infinity;
-  for (const { grupo } of comInicio) {
-    const real = eventosReais[grupo.chave];
+  for (const g of comInicio) {
+    const real = eventosReais[g.grupo.chave];
     if (real?.inicioTs && !real.fimTs && real.inicioTs > noArInicio) {
-      noAr = grupo;
+      noAr = g;
       noArInicio = real.inicioTs;
     }
   }
 
-  // 2) Sem Início real: status "Transmitindo" na planilha (e sem Término
-  //    real / "Finalizado"). Com vários, o de horário mais recente.
+  // 2) Sem Início real: status "Transmitindo" na planilha, sem Término real e
+  //    começando em [agora − 12 h, agora + 1 h]. Com vários, o mais recente.
   if (!noAr) {
-    let melhorInicio = -Infinity;
-    for (const { grupo, inicioMs } of comInicio) {
-      if (eventosReais[grupo.chave]?.fimTs) continue;
-      const transmitindo = grupo.rowIds.some((id) => {
-        const s = (porId.get(id)?.statusRaw || "").toLowerCase();
-        return STATUS_AO_VIVO.has(s) && !STATUS_FINALIZADO.has(s);
-      });
-      const ordem = inicioMs ?? -Infinity;
-      if (transmitindo && (noAr === null || ordem > melhorInicio)) {
-        noAr = grupo;
-        melhorInicio = ordem;
-      }
+    for (const g of comInicio) {
+      if (terminou(g) || g.inicioMs === null) continue;
+      if (g.inicioMs < agoraMs - TRANSMITINDO_ANTES_MS || g.inicioMs > agoraMs + TRANSMITINDO_DEPOIS_MS) continue;
+      const transmitindo = g.grupo.rowIds.some((id) =>
+        STATUS_AO_VIVO.has((porId.get(id)?.statusRaw || "").toLowerCase()),
+      );
+      if (transmitindo && (noAr === null || g.inicioMs > noAr.inicioMs!)) noAr = g;
     }
   }
 
-  // Próximo: menor início ≥ agora; se não houver, o último que passou.
-  const candidatos = comInicio.filter((g) => g.inicioMs !== null && g.grupo !== noAr && g.primeira);
-  let prox: GrupoComInicio | null = null;
-  for (const g of candidatos) {
-    if (g.inicioMs! >= agoraMs && (!prox || g.inicioMs! < prox.inicioMs!)) prox = g;
-  }
-  if (!prox) {
-    for (const g of candidatos) {
-      if (g.inicioMs! < agoraMs && (!prox || g.inicioMs! > prox.inicioMs!)) prox = g;
-    }
-  }
+  // Próximo: o primeiro grupo (por horário) sem Término que começa a partir
+  // de agora − 3 h; senão o primeiro futuro; senão o último que passou.
+  const candidatos = comInicio
+    .filter((g) => g.inicioMs !== null && g !== noAr)
+    .sort((a, b) => a.inicioMs! - b.inicioMs!);
+  const prox =
+    candidatos.find((g) => !terminou(g) && g.inicioMs! >= agoraMs - PROXIMO_TOLERANCIA_MS) ??
+    candidatos.find((g) => g.inicioMs! >= agoraMs) ??
+    [...candidatos].reverse().find((g) => g.inicioMs! < agoraMs) ??
+    null;
   const proximo = prox
     ? {
-        programaId: prox.grupo.rowIds[0],
+        programaId: idDoGrupo(prox),
         titulo: prox.grupo.programa,
         data: prox.primeira!.data,
         horario: prox.primeira!.horario,
       }
     : null;
 
-  if (noAr) return { programaId: noAr.rowIds[0], grupoChave: noAr.chave, aoVivo: true, proximo };
+  if (noAr) return { programaId: idDoGrupo(noAr), grupoChave: noAr.grupo.chave, aoVivo: true, proximo };
   return {
     programaId: proximo?.programaId ?? null,
     grupoChave: prox?.grupo.chave ?? null,
@@ -135,9 +142,10 @@ export async function eventosReaisComMemoria(
   agoraMs: number,
 ): Promise<Record<string, EventoRealTV>> {
   if (memoria && agoraMs - memoria.lidoEm >= 0 && agoraMs - memoria.lidoEm < MEMORIA_MS) return memoria.valor;
-  const valor = await lerEventosReais(flags);
-  memoria = { valor, lidoEm: agoraMs };
-  return valor;
+  const { mapa, erro } = await lerEventosReaisComErro(flags);
+  // Falha do KV não fica guardada: o próximo pedido tenta de novo.
+  if (!erro) memoria = { valor: mapa, lidoEm: agoraMs };
+  return mapa;
 }
 
 /** Chamar sempre que este isolate gravar `tv-eventos-reais` (Início/Término). */

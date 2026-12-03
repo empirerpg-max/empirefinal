@@ -1,7 +1,7 @@
 import { test, expect, describe, beforeEach } from "bun:test";
 // Sala fixa da Empire TV (fase 1d, G1): o servidor diz qual é o programa
 // atual e o chat usa uma chave fixa. Uso: bun test backend/src/services/tvSalaFixa.test.ts
-import type { ProgramaRow, EventoRealTV } from "../controllers/tvController";
+import type { ProgramaRow, EventoRealTV } from "./tvGrade";
 import {
   CHAVE_CHAT_SALA,
   escolherSalaAtual,
@@ -96,11 +96,70 @@ describe("escolherSalaAtual", () => {
 
   test("sem Início real e sem 'Transmitindo': não está no ar (mesmo dentro da janela de 6 h); programaId = próximo", () => {
     const grade = gradeDe0212();
+    // 21:00: Empire Hits (20:00) começou há 1 h, sem Término → ainda é o "próximo/atual".
     const sala = escolherSalaAtual(grade, {}, brt(2, 12, 21, 0));
     expect(sala.aoVivo).toBe(false); // o cliente não envia presença
-    expect(sala.proximo?.programaId).toBe("row_13");
-    expect(sala.programaId).toBe("row_13");
-    expect(sala.grupoChave).toBe("02/12/2026|Empire News");
+    expect(sala.proximo?.programaId).toBe("row_10");
+    expect(sala.programaId).toBe("row_10");
+    expect(sala.grupoChave).toBe("02/12/2026|Empire Hits");
+    // 23:30: Empire Hits começou há 3h30 → passa para o Empire News (23:00).
+    const tarde = escolherSalaAtual(grade, {}, brt(2, 12, 23, 30));
+    expect(tarde.aoVivo).toBe(false);
+    expect(tarde.programaId).toBe("row_13");
+  });
+
+  test("próximo: programa das 20:00 sem Início às 20:05, com outro às 22:00 → o das 20:00", () => {
+    const grade = [
+      linha("row_2", "Programa A", "02/12/2026", "20:00"),
+      linha("row_3", "Programa B", "02/12/2026", "22:00"),
+    ];
+    const sala = escolherSalaAtual(grade, {}, brt(2, 12, 20, 5));
+    expect(sala.aoVivo).toBe(false);
+    expect(sala.proximo?.programaId).toBe("row_2");
+    expect(sala.programaId).toBe("row_2");
+  });
+
+  test("próximo: grupo das 20:00 já terminado (fimTs mantido) às 20:30 → o das 22:00", () => {
+    const grade = [
+      linha("row_2", "Programa A", "02/12/2026", "20:00", "Transmitindo"),
+      linha("row_3", "Programa B", "02/12/2026", "22:00"),
+    ];
+    const eventos = { "02/12/2026|Programa A": { inicioTs: brt(2, 12, 20, 0), fimTs: brt(2, 12, 20, 25) } };
+    const sala = escolherSalaAtual(grade, eventos, brt(2, 12, 20, 30));
+    expect(sala.aoVivo).toBe(false);
+    expect(sala.proximo?.programaId).toBe("row_3");
+    expect(sala.programaId).toBe("row_3");
+  });
+
+  test("programaId é o do segmento MAIS CEDO do grupo, não o da posição na planilha", () => {
+    const grade = [
+      linha("row_11", "Empire Hits", "02/12/2026", "20:40"),
+      linha("row_10", "Empire Hits", "02/12/2026", "20:00"),
+      linha("row_13", "Empire News", "02/12/2026", "23:00"),
+    ];
+    const eventos = { "02/12/2026|Empire Hits": { inicioTs: brt(2, 12, 20, 2) } };
+    const sala = escolherSalaAtual(grade, eventos, brt(2, 12, 21, 0));
+    expect(sala.programaId).toBe("row_10");
+    expect(escolherSalaAtual(grade, {}, brt(2, 12, 19, 0)).proximo).toEqual({
+      programaId: "row_10",
+      titulo: "Empire Hits",
+      data: "02/12/2026",
+      horario: "20:00",
+    });
+  });
+
+  test("'Transmitindo' esquecido de um programa de 2 dias atrás não põe a sala no ar", () => {
+    const grade = [
+      linha("row_2", "Programa A", "30/11/2026", "20:00", "Transmitindo"),
+      linha("row_3", "Programa B", "02/12/2026", "22:00"),
+    ];
+    const sala = escolherSalaAtual(grade, {}, brt(2, 12, 20, 0));
+    expect(sala.aoVivo).toBe(false);
+    expect(sala.programaId).toBe("row_3");
+    // Dentro de [agora − 12 h, agora + 1 h] vale:
+    expect(escolherSalaAtual(grade, {}, brt(30, 11, 23, 0)).aoVivo).toBe(true);
+    expect(escolherSalaAtual(grade, {}, brt(30, 11, 19, 30)).aoVivo).toBe(true);
+    expect(escolherSalaAtual(grade, {}, brt(30, 11, 18, 30)).aoVivo).toBe(false);
   });
 
   test("sem próximo na grade: usa o último que passou", () => {
@@ -165,6 +224,24 @@ describe("eventosReaisComMemoria", () => {
     // Passados 30 s, lê de novo.
     await eventosReaisComMemoria(kv, t0 + 29_500 + 30_000);
     expect(gets).toBe(3);
+  });
+
+  test("erro do KV não fica guardado na memória", async () => {
+    let gets = 0;
+    let falhar = true;
+    const kv = {
+      get: async (_k: string) => {
+        gets++;
+        if (falhar) throw new Error("KV fora");
+        return JSON.stringify({ x: { inicioTs: 5 } });
+      },
+      put: async () => {},
+    };
+    expect(await eventosReaisComMemoria(kv, 1000)).toEqual({});
+    falhar = false;
+    expect(await eventosReaisComMemoria(kv, 2000)).toEqual({ x: { inicioTs: 5 } });
+    await eventosReaisComMemoria(kv, 3000);
+    expect(gets).toBe(2);
   });
 });
 

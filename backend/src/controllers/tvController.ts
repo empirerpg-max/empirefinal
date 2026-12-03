@@ -22,6 +22,27 @@ import {
   apagarPresencaAntiga,
 } from "../services/tvPresenca";
 import {
+  agruparTransmissoes,
+  gravarEventosReais,
+  lerEventosReais,
+  parseDataHorario,
+  type BroadcastGroup,
+  type EventoRealTV,
+  type FlagsKvLike,
+  type ProgramaRow,
+} from "../services/tvGrade";
+// Reexporta o que antes morava aqui (testes e outros módulos importam do controller).
+export {
+  agruparTransmissoes,
+  gravarEventosReais,
+  lerEventosReais,
+  parseDataHorario,
+  type BroadcastGroup,
+  type EventoRealTV,
+  type FlagsKvLike,
+  type ProgramaRow,
+};
+import {
   CHAVE_CHAT_SALA,
   escolherSalaAtual,
   eventosReaisComMemoria,
@@ -38,35 +59,6 @@ import {
 // afeta o cálculo interno de "ao vivo agora"/progresso assistido).
 const PROGRAMACAO_SHEET = "Agenda_TV";
 const PRESENCA_SHEET = "Presenca_TV";
-
-export interface ProgramaRow {
-  id: string;
-  rowIndex: number;
-  titulo: string;
-  categoria: string;
-  subtitulo: string;
-  cover: string;
-  stream_url: string;
-  topico_url: string;
-  salaId: string;
-  data: string;
-  horario: string;
-  duracao_seg: number;
-  buff: string;
-  statusRaw: string;
-  tipoEvento: string;
-}
-
-// Empire TV roda em horário de Brasília (UTC-3), sem horário de verão.
-export function parseDataHorario(data: string, horario: string): number | null {
-  const m = data.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  const h = horario.match(/^(\d{1,2}):(\d{2})$/);
-  if (!m || !h) return null;
-  const [, dd, mm, yyyy] = m;
-  const [, hh, min] = h;
-  // Date.UTC + 3h compensa o UTC-3 de Brasília.
-  return Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh) + 3, Number(min));
-}
 
 export async function readProgramas(): Promise<ProgramaRow[]> {
   const rows = await googleSheetsService.agendaTV.readValues(PROGRAMACAO_SHEET).catch(() => []);
@@ -480,91 +472,6 @@ function escolherTier(tiers: RegraTier[] | undefined, percentual: number): Regra
   return percentual > maisAlta.max ? maisAlta : null;
 }
 
-export interface BroadcastGroup {
-  chave: string;
-  data: string;
-  programa: string;
-  tipoEvento: string;
-  rowIds: string[];
-  // Topico_ID (salaId) de cada linha do grupo, sem duplicar — é o formato
-  // de chave usado em TV_Participacao_Processada ANTES da mudança pra
-  // data|titulo. Precisa ficar aqui pro dedup de processarParticipacaoTV
-  // conseguir reconhecer transmissões já pagas sob o formato antigo.
-  salaIds: string[];
-  totalDuracaoSeg: number;
-  endTs: number | null;
-}
-
-// Margem aplicada ao último segmento quando a duração precisa ser estimada
-// (coluna Duracao_Seg ainda não existe/está zerada na planilha) — sem isso o
-// último segmento contaria 0s e o total ficaria menor que o real.
-const MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO = 5;
-
-export function agruparTransmissoes(programas: ProgramaRow[]): BroadcastGroup[] {
-  const grupos = new Map<string, BroadcastGroup>();
-  const startsPorGrupo = new Map<string, number[]>();
-
-  for (const p of programas) {
-    // ANTES: usava salaId (Topico_ID) como chave principal, caindo pra
-    // data+título só quando salaId vinha vazio. Na prática, Topico_ID não
-    // vem preenchido IGUAL em todo segmento da mesma transmissão (às vezes
-    // fica em branco num segmento e preenchido no outro, às vezes cada
-    // segmento nasce com um ID próprio) — cada variação virava um "grupo"
-    // de 1 linha só, cada um processado (e creditado no REGISTRO) como se
-    // fosse uma transmissão inteira separada. Foi isso que inundou o
-    // REGISTRO de linha repetida do Empire Hits: um programa de várias
-    // horas com vários segmentos virava várias "transmissões" de mentira.
-    // data+título é mais grosseiro mas muito mais estável (mesmo dia +
-    // mesmo nome de programa = mesma transmissão de verdade, quase sempre),
-    // então agora é a chave PRINCIPAL; salaId só entra como desempate
-    // quando data+título por si só não bastam (ambos vazios).
-    const key = (p.data && p.titulo) ? `${p.data}|${p.titulo}` : (p.salaId || `linha_${p.id}`);
-    if (!grupos.has(key)) {
-      grupos.set(key, {
-        chave: key,
-        data: p.data,
-        programa: p.titulo,
-        tipoEvento: p.tipoEvento,
-        rowIds: [],
-        salaIds: [],
-        totalDuracaoSeg: 0,
-        endTs: null,
-      });
-    }
-    const grupo = grupos.get(key)!;
-    grupo.rowIds.push(p.id);
-    if (p.salaId && !grupo.salaIds.includes(p.salaId)) grupo.salaIds.push(p.salaId);
-    grupo.totalDuracaoSeg += p.duracao_seg || 0;
-    if (!grupo.tipoEvento && p.tipoEvento) grupo.tipoEvento = p.tipoEvento;
-
-    const start = parseDataHorario(p.data, p.horario);
-    if (start !== null) {
-      if (!startsPorGrupo.has(key)) startsPorGrupo.set(key, []);
-      startsPorGrupo.get(key)!.push(start);
-      const end = start + (p.duracao_seg || 0) * 1000;
-      if (grupo.endTs === null || end > grupo.endTs) grupo.endTs = end;
-    }
-  }
-
-  // Fallback: se Duracao_Seg não existe/está zerada (totalDuracaoSeg = 0), a
-  // duração real é estimada pelo intervalo entre o primeiro e o último
-  // segmento (+ margem pro último), em vez de deixar a transmissão inteira
-  // sem duração — sem isso, % de presença nunca sai de 0% mesmo com o
-  // jogador assistindo a live inteira.
-  for (const grupo of grupos.values()) {
-    if (grupo.totalDuracaoSeg > 0) continue;
-    const starts = startsPorGrupo.get(grupo.chave);
-    if (!starts || starts.length === 0) continue;
-    const minStart = Math.min(...starts);
-    const maxStart = Math.max(...starts);
-    const estimadoSeg = Math.round((maxStart - minStart) / 1000) + MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO * 60;
-    grupo.totalDuracaoSeg = estimadoSeg;
-    grupo.endTs = maxStart + MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO * 60 * 1000;
-  }
-
-  return Array.from(grupos.values());
-}
-
 // Chaves de transmissões já processadas — evita gravar o mesmo evento duas
 // vezes a cada vez que o cron roda. Grava a mesma chave usada em
 // agruparTransmissoes (Topico_ID/sala quando existe, senão data|programa) —
@@ -717,11 +624,6 @@ async function gravarRegistroParticipacaoTV(nomeJogador: string, tipoRegistro: s
  * e marca a transmissão como processada. Chamado pelo cron (ver
  * src/server.ts, handler "scheduled") a cada 10 minutos.
  */
-export interface FlagsKvLike {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
-}
-
 // Motivos de "essa transmissão nunca vira registro" (TIPO_EVENTO vazio, sem
 // faixa cadastrada em Regras, chave já processada) só apareciam num
 // console.warn que ninguém vê — o admin não tinha como saber que uma
@@ -739,24 +641,6 @@ async function registrarDiagnosticoSkip(flags: FlagsKvLike | undefined, mensagem
   } catch {
     // Nunca deixar o log de diagnóstico derrubar o processamento em si.
   }
-}
-
-// GAP real identificado: o fim de uma transmissão nunca foi conhecido de
-// verdade em lugar nenhum acessível pelo backend — nem a Data/Horario+
-// margem estimada aqui (Agenda_TV não tem duração real), nem o heurístico
-// do Apps Script (fim = início do próximo item agendado, ou +3h). Quem sabe
-// o horário real de início/fim é o próprio `transmissao.py` (repo
-// empiretv), que agora avisa via POST /api/tv/evento-transmissao logo antes
-// de começar a transmitir e logo depois que o ffmpeg termina. Isso é
-// guardado aqui (chave única no KV FLAGS, um dicionário {topicoId: {...}})
-// e tratado como fonte de verdade — sobrepõe a estimativa por Data/Horario
-// sempre que existir. Removido do dicionário assim que a transmissão é
-// processada (ver fim de processarParticipacaoTV), pra não crescer sem limite.
-const TV_EVENTOS_REAIS_KV_KEY = "tv-eventos-reais";
-
-export interface EventoRealTV {
-  inicioTs?: number;
-  fimTs?: number;
 }
 
 /**
@@ -794,20 +678,6 @@ export function janelaDoGrupo(
     aoVivo = false;
   }
   return { inicioMs, fimMs: Math.max(fimMs, inicioMs + 1), aoVivo };
-}
-
-export async function lerEventosReais(flags: FlagsKvLike | undefined): Promise<Record<string, EventoRealTV>> {
-  if (!flags) return {};
-  try {
-    const raw = await flags.get(TV_EVENTOS_REAIS_KV_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-export async function gravarEventosReais(flags: FlagsKvLike, mapa: Record<string, EventoRealTV>): Promise<void> {
-  await flags.put(TV_EVENTOS_REAIS_KV_KEY, JSON.stringify(mapa));
 }
 
 /**
@@ -1249,6 +1119,9 @@ export async function limparPresencaTVDiaria(
 
 const isoOuVazio = (ms: number | null) => (ms === null ? "" : new Date(ms).toISOString());
 
+// Entradas de `tv-eventos-reais` vivem 48 h depois do último Início/Término.
+const EVENTOS_REAIS_VIDA_MS = 48 * 60 * 60 * 1000;
+
 export async function processarParticipacaoTV(flagsParam?: FlagsKvLike): Promise<{
   transmissoesProcessadas: number;
   registrosGravados: number;
@@ -1555,14 +1428,31 @@ export async function processarParticipacaoTV(flagsParam?: FlagsKvLike): Promise
     }
 
     transmissoesProcessadas++;
-    if (eventosReais[grupo.chave]) {
-      delete eventosReais[grupo.chave];
+    // Antes a entrada do grupo era APAGADA aqui. Isso perdia o Término, e a
+    // sala fixa (services/tvSalaFixa.ts) voltava a mostrar o programa como
+    // "no ar" se a planilha ainda dissesse "Transmitindo" — presença indo
+    // para um programa já pago. Agora a entrada fica, com o Término (o fim da
+    // janela usada, se não havia um real); a limpeza é por idade (abaixo).
+    // A dedup do pagamento é pela aba de processados, não por esta entrada.
+    const real = eventosReais[grupo.chave];
+    if (real && !real.fimTs) {
+      eventosReais[grupo.chave] = { ...real, fimTs: janelasD1.get(key)?.fimMs ?? now };
+      eventosReaisAlterado = true;
+    }
+  }
+
+  // Mantém o mapa pequeno: some a entrada cujo último horário (Início ou
+  // Término) passou de 48 h.
+  for (const [chave, ev] of Object.entries(eventosReais)) {
+    if (Math.max(ev?.inicioTs || 0, ev?.fimTs || 0) < now - EVENTOS_REAIS_VIDA_MS) {
+      delete eventosReais[chave];
       eventosReaisAlterado = true;
     }
   }
 
   if (flags && eventosReaisAlterado) {
     await gravarEventosReais(flags, eventosReais).catch(() => {});
+    esquecerEventosReais();
   }
 
   return { transmissoesProcessadas, registrosGravados };
