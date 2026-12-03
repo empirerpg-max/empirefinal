@@ -487,6 +487,17 @@ Conteúdo:
 
   Limite de 500 caracteres, como no banco.
 
+- **Cor do nome escolhida pela pessoa** (pedido do dono em 2026-12-03; no chat todo mundo é usuário, não existe papel "artista"):
+  - opções = as 8 cores de `NAME_COLORS` de `tv.tsx` (movidas para `src/lib/tv/chatBeta.ts` e exportadas) + "Automática" (a cor de hoje, `colorFor(nome)`);
+  - escolha numa folha "Cor do seu nome" aberta pela folha **Aa** (prévia do próprio nome em cada cor), com `useHistoryOverlay`;
+  - a cor vai **junto de cada mensagem** numa coluna nova `cor text null` de `tv_chat_messages` (migração nova `supabase/migrations/20261203_tv_chat_cor.sql`, com `check (cor is null or cor in (...8 nomes...))`), então todos veem na hora, sem leitura extra;
+  - a preferência fica guardada no aparelho (`localStorage`, com try/catch);
+  - ao desenhar, só aceita valor da lista (outro valor ou vazio → automática); equipe continua âmbar com o selo;
+  - versão anterior ignora a coluna (continua com a cor automática) — idêntica;
+  - teste puro `corDoNome({ cor, nome, papel })`: valor fora da lista → automática; equipe → âmbar; cor válida → ela;
+  - roteiro: escolher cor → mensagem enviada leva `cor`; recarregar → a escolha continua;
+  - o passo a passo para aplicar o SQL entra em `docs/empire-tv-sala-manual.md` junto do das reações.
+
 - [ ] **Step 1:** Teste puro `envolverSelecao(texto, ini, fim, marca): { texto; ini; fim }` em `chatBeta.ts`:
   - seleção vazia insere `****` com o cursor no meio;
   - seleção que já está marcada desmarca.
