@@ -24,6 +24,11 @@
 //   controles (de onde vem a memória fora do heap JS): TAXA=0 (só vídeo, chat parado) e GIF_FRACAO=0 (só texto).
 // Saída (SAIDA, ou $SCRATCH/estresse, ou scripts/navegador/saida/estresse): <SAIDA>/<PREFIXO>-<config>.csv, <PREFIXO>-<config>.json (resumo, tarefas longas,
 // sonda) e <PREFIXO>-<config>.png. Precisa do ffmpeg (gera o HLS e o GIF .mp4 em <SAIDA>/midia).
+//
+// Modo `--checar` (fase 1d, Task 6): roda curto (padrão: só celular, MINUTOS=0.5, SONDA_S=30,
+// PREFIXO=checar) e sai com código 1 se, nos commits de mensagem do chat, rodarem em média mais
+// de LIMITE_RENDER_PCT (20) % dos componentes montados — antes da correção eram 76 % (as 150
+// linhas do chat rodando a cada mensagem). Ex.: node scripts/navegador/tv-estresse.mjs --checar
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,13 +37,15 @@ import { execSync } from 'node:child_process';
 import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, DADOS_PADRAO, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
+const CHECAR = process.argv.includes('--checar');
+const LIMITE_RENDER_PCT = Number(process.env.LIMITE_RENDER_PCT || 20);
 const SAIDA = process.env.SAIDA || (process.env.SCRATCH ? join(process.env.SCRATCH, 'estresse') : join(dirname(fileURLToPath(import.meta.url)), 'saida', 'estresse'));
-const MINUTOS = Number(process.env.MINUTOS || 10);
+const MINUTOS = Number(process.env.MINUTOS || (CHECAR ? 0.5 : 10));
 const TAXA = Number(process.env.TAXA || 3);
 const HISTORICO = Number(process.env.HISTORICO || 150);
 const AMOSTRA_S = Number(process.env.AMOSTRA_S || 30);
-const SONDA_S = Number(process.env.SONDA_S ?? 60);
-const PREFIXO = process.env.PREFIXO || 'antes';
+const SONDA_S = Number(process.env.SONDA_S ?? (CHECAR ? 30 : 60));
+const PREFIXO = process.env.PREFIXO || (CHECAR ? 'checar' : 'antes');
 const GIFS_DISTINTOS = Number(process.env.GIFS_DISTINTOS || 30);
 // Fração das mensagens AO VIVO que são GIF (o histórico é sempre metade): 0,5 padrão; 0 = só texto (controle).
 const GIF_FRACAO = Number(process.env.GIF_FRACAO ?? 0.5);
@@ -46,7 +53,7 @@ const CONFIGS_TODAS = {
   celular: { largura: 390, altura: 844, dsf: 3, mobile: true, cpu: 4 },
   computador: { largura: 1300, altura: 800, dsf: 1, mobile: false, cpu: 1 },
 };
-const CONFIGS = (process.env.CONFIGS || 'celular,computador').split(',').filter(Boolean);
+const CONFIGS = (process.env.CONFIGS || (CHECAR ? 'celular' : 'celular,computador')).split(',').filter(Boolean);
 const PROGRAMA_ID = '7';
 const MIDIA = join(SAIDA, 'midia');
 mkdirSync(MIDIA, { recursive: true });
@@ -338,7 +345,7 @@ async function rodar(chromium, nome) {
   if (cfg.cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cfg.cpu });
 
   await page.goto(`${BASE}/tv?sala=${PROGRAMA_ID}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction((n) => document.querySelectorAll('[id^="tvmsg-"]').length >= n, Math.min(100, HISTORICO), { timeout: 60000 });
+  try { await page.waitForFunction((n) => document.querySelectorAll('[id^="tvmsg-"]').length >= n, Math.min(100, HISTORICO), { timeout: 60000 }); } catch (e) { await page.screenshot({ path: join(SAIDA, `${PREFIXO}-${nome}-falha.png`) }); console.log('  url:', page.url(), 'erros:', erros.slice(0, 5)); throw e; }
   let playerOk = true;
   try {
     await page.waitForFunction(() => { const v = [...document.querySelectorAll('video')].find((x) => !x.closest('[id^="tvmsg-"]')); return v && !v.paused && v.currentTime > 1; }, null, { timeout: 40000 });
@@ -466,6 +473,7 @@ async function rodar(chromium, nome) {
       chat_com_pai_watchview_pct: doChat.length ? Math.round((100 * doChat.filter((x) => x.paiWatch).length) / doChat.length) : null,
       chat_com_player_pct: doChat.length ? Math.round((100 * doChat.filter((x) => x.player).length) / doChat.length) : null,
       componentes_total_med: media(r, 'total'), componentes_render_med_commit_chat: media(doChat, 'rend'),
+      render_pct_commit_chat: doChat.length ? +((100 * doChat.reduce((s, x) => s + x.rend / x.total, 0)) / doChat.length).toFixed(1) : null,
       commits_watchview: r.filter((x) => x.watch).length, commits_player: r.filter((x) => x.player).length,
       controle_clique_aba_watchview: (sonda.controle || []).some((x) => x.watch),
       raizes_sem_chat: Object.entries(r.filter((x) => !x.chat).flatMap((x) => x.raizes || []).reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).slice(0, 10),
@@ -503,3 +511,15 @@ const { chromium } = await carregarPlaywright();
 const resumos = [];
 for (const c of CONFIGS) resumos.push(await rodar(chromium, c));
 console.log(`\nCSVs em ${SAIDA}/${PREFIXO}-*.csv`);
+
+if (CHECAR) {
+  // Componentes que rodam por commit de mensagem do chat, em % dos montados (sonda de render).
+  let falhou = false;
+  for (const r of resumos) {
+    const pct = r.sonda?.render_pct_commit_chat;
+    const ok = typeof pct === 'number' && r.sonda.commits_com_chat > 0 && pct <= LIMITE_RENDER_PCT;
+    if (!ok) falhou = true;
+    console.log(`${ok ? 'OK  ' : 'FALHA'} ${r.config}: ${pct ?? '?'} % dos componentes rodam por mensagem (${r.sonda?.componentes_render_med_commit_chat ?? '?'} de ${r.sonda?.componentes_total_med ?? '?'}; ${r.sonda?.commits_com_chat ?? 0} commits de mensagem) — limite ${LIMITE_RENDER_PCT} %`);
+  }
+  process.exit(falhou ? 1 : 0);
+}

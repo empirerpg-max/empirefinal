@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Send, Radio, Users, Play, ArrowLeft, Calendar, MessageSquare, Info, Archive, ListVideo, Clock, X, Reply, Menu, ChevronLeft, ChevronRight, ImagePlus, Upload, Loader2, VolumeX, Volume2, Minimize2, RefreshCw, Sparkles, Heart, Camera, Plus, Trash2, Star, Square, ShieldCheck, Copy, BarChart3, Repeat } from "lucide-react";
 import logoIcon from "@/assets/logo-icon.png";
-import { api, driveImg, driveRawImg, resolveImg, type ProgramaTV, type Artist, type RedCarpetPost, type EnquetePayload } from "@/lib/api";
+import { api, driveImg, driveRawImg, resolveImg, type ProgramaTV, type Artist, type RedCarpetPost, type EnquetePayload, type EnqueteTV } from "@/lib/api";
 import { SmartImg } from "@/components/SmartImg";
 import { getStoredLogin, isAdminLogin } from "@/components/LoginScreen";
 import { useTelegramUser } from "@/lib/telegram";
@@ -1606,6 +1606,143 @@ function LinhaMensagem({ id, className, onResponder, onMenu, children }: {
   );
 }
 
+// Ações de uma linha do chat. O ChatPanel passa SEMPRE o mesmo objeto (ver
+// `acoesMensagem`), que chama a versão mais recente de cada função — assim a
+// linha (memo) só renderiza de novo quando a própria mensagem muda, e não a
+// cada mensagem nova que chega (antes, as ~150 linhas rodavam a cada uma).
+type AcoesMensagem = {
+  responder: (m: ChatMessage) => void;
+  menu: (m: ChatMessage, pos: { x: number; y: number }) => void;
+  irPara: (id: string) => void;
+  abrirRedCarpet: (postId: string, nomePrograma?: string) => void;
+  abrirEnquete: (id: string) => void;
+};
+
+const MensagemChat = memo(function MensagemChat({ m, own, enq, acoes }: {
+  m: ChatMessage;
+  own: boolean;
+  /** Aviso de enquete (ENQ::/ENQRES::) já validado pelo ChatPanel. */
+  enq?: EnqueteTV;
+  acoes: AcoesMensagem;
+}) {
+  // Aviso de chegada no Red Carpet — pill centralizada e clicável
+  // que leva direto ao look publicado, em vez de bolha de chat comum.
+  if (m.text.startsWith(RC_ARRIVAL_PREFIX)) {
+    const partes = m.text.slice(RC_ARRIVAL_PREFIX.length).split("::");
+    const [postId, nomeArtista, nomePrograma] = [partes[0] || "", partes[1] || m.user, partes[2] || ""];
+    return (
+      <div className="flex justify-center py-1">
+        <button
+          type="button"
+          onClick={() => acoes.abrirRedCarpet(postId, nomePrograma)}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/30 text-[11px] font-semibold text-fuchsia-300 hover:bg-fuchsia-500/20 active:scale-95 transition"
+        >
+          <Sparkles className="size-3" />
+          <span className="text-foreground">{nomeArtista}</span> chegou ao{nomePrograma ? ` ${nomePrograma}` : " Programa"}
+        </button>
+      </div>
+    );
+  }
+  // Avisos de enquete: uma linha só, toque abre a aba Enquetes com
+  // ela em destaque. Enquete fora da lista (id desconhecido) some.
+  // (ChatPanel já filtrou: só do bot "empire-tv" e enquete conhecida.)
+  if (enq) {
+    const fechou = m.text.startsWith(ENQRES_PREFIX);
+    return (
+      <div className="flex justify-center py-1 min-w-0">
+        <button
+          type="button"
+          onClick={() => acoes.abrirEnquete(enq.id)}
+          className={`max-w-[calc(100%-1rem)] min-w-0 flex items-center px-3 py-1.5 rounded-full border text-[11.5px] font-semibold active:scale-95 transition ${
+            fechou
+              ? "bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20"
+              : "bg-primary/10 border-primary/30 text-primary hover:bg-primary/20"
+          }`}
+        >
+          <span className="block min-w-0 truncate">
+            {fechou ? (
+              enq.aberta ? (
+                <>🏁 Enquete encerrada · Ver resultado</>
+              ) : (
+                <>🏁 Enquete encerrada: <b className="text-foreground">{textoVencedor(enq)}</b> · Ver resultado</>
+              )
+            ) : (
+              <>📊 Enquete aberta: <b className="text-foreground">{enq.pergunta}</b> · Votar</>
+            )}
+          </span>
+        </button>
+      </div>
+    );
+  }
+  const ehMidia = m.text.startsWith(GIF_PREFIX) || m.text.startsWith(VIDEO_GIF_PREFIX);
+  return (
+    <LinhaMensagem
+      id={`tvmsg-${m.id}`}
+      className={`${own ? "bg-primary/5" : ""} ${m.pending ? "opacity-50" : ""}`}
+      onResponder={() => acoes.responder(m)}
+      onMenu={(pos) => acoes.menu(m, pos)}
+    >
+      <div className="size-6 rounded-full overflow-hidden shrink-0 bg-muted grid place-items-center mt-0.5">
+        {m.userPhoto ? (
+          <SmartImg
+            src={m.userPhoto}
+            alt=""
+            className="w-full h-full object-cover"
+            fallback={<span className={`text-[9px] font-black ${m.color}`}>{m.user.slice(0, 1).toUpperCase()}</span>}
+          />
+        ) : (
+          <span className={`text-[9px] font-black ${m.color}`}>{m.user.slice(0, 1).toUpperCase()}</span>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0 leading-snug break-words">
+        {m.reply_to && (
+          <button
+            type="button"
+            onClick={() => acoes.irPara(m.reply_to!.id)}
+            className="block w-full min-w-0 text-left mb-0.5 pl-2 py-0.5 border-l-2 border-primary/60 text-[11px] rounded-r bg-black/10 hover:bg-black/20 transition-colors truncate"
+          >
+            <span className="font-semibold text-primary/80">{m.reply_to.user}</span>
+            <span className="text-muted-foreground">: {m.reply_to.text.startsWith(GIF_PREFIX) || m.reply_to.text.startsWith(VIDEO_GIF_PREFIX) ? "GIF/figurinha" : m.reply_to.text}</span>
+          </button>
+        )}
+        {ehMidia ? (
+          <>
+            <span className={`block text-[13px] font-bold ${m.color}`}>{m.user}</span>
+            <div className="rounded-2xl overflow-hidden bg-muted/40 min-h-[96px] min-w-[96px] max-w-[180px] mt-0.5">
+              {m.text.startsWith(VIDEO_GIF_PREFIX) ? (
+                <LazyGifVideo src={m.text.slice(VIDEO_GIF_PREFIX.length)} />
+              ) : (
+                <img
+                  src={m.text.slice(GIF_PREFIX.length)}
+                  alt="GIF"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-auto block"
+                />
+              )}
+            </div>
+          </>
+        ) : (
+          <span className="text-[13px]">
+            <span className={`font-bold ${m.color}`}>{m.user}</span>{" "}
+            <span className="text-foreground">{renderFormattedText(m.text)}</span>
+          </span>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => acoes.responder(m)}
+        className="hidden lg:grid size-6 place-items-center rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-primary transition shrink-0"
+        aria-label="Responder"
+      >
+        <Reply className="inline size-3.5" />
+      </button>
+    </LinhaMensagem>
+  );
+});
+
 function ChatPanel({
   programaId,
   onOpenRedCarpetPost,
@@ -2166,6 +2303,25 @@ function ChatPanel({
     }
   };
 
+  const acoesAtuais = useRef<AcoesMensagem | null>(null);
+  acoesAtuais.current = {
+    responder: startReply,
+    menu: abrirMenu,
+    irPara: scrollToMsg,
+    abrirRedCarpet: onOpenRedCarpetPost,
+    abrirEnquete: onAbrirEnquete,
+  };
+  const acoesMensagem = useMemo<AcoesMensagem>(
+    () => ({
+      responder: (m) => acoesAtuais.current!.responder(m),
+      menu: (m, pos) => acoesAtuais.current!.menu(m, pos),
+      irPara: (id) => acoesAtuais.current!.irPara(id),
+      abrirRedCarpet: (postId, nomePrograma) => acoesAtuais.current!.abrirRedCarpet(postId, nomePrograma),
+      abrirEnquete: (id) => acoesAtuais.current!.abrirEnquete(id),
+    }),
+    [],
+  );
+
   return (
     <>
       {enqueteAberta && (
@@ -2211,129 +2367,18 @@ function ChatPanel({
               </div>
             ) : null}
             {messages.map((m) => {
-            // Aviso de chegada no Red Carpet — pill centralizada e clicável
-            // que leva direto ao look publicado, em vez de bolha de chat comum.
-            if (m.text.startsWith(RC_ARRIVAL_PREFIX)) {
-              const partes = m.text.slice(RC_ARRIVAL_PREFIX.length).split("::");
-              const [postId, nomeArtista, nomePrograma] = [partes[0] || "", partes[1] || m.user, partes[2] || ""];
-              return (
-                <div key={m.id} className="flex justify-center py-1">
-                  <button
-                    type="button"
-                    onClick={() => onOpenRedCarpetPost(postId, nomePrograma)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/30 text-[11px] font-semibold text-fuchsia-300 hover:bg-fuchsia-500/20 active:scale-95 transition"
-                  >
-                    <Sparkles className="size-3" />
-                    <span className="text-foreground">{nomeArtista}</span> chegou ao{nomePrograma ? ` ${nomePrograma}` : " Programa"}
-                  </button>
-                </div>
-              );
-            }
-            // Avisos de enquete: uma linha só, toque abre a aba Enquetes com
-            // ela em destaque. Enquete fora da lista (id desconhecido) some.
-            if (m.text.startsWith(ENQ_PREFIX) || m.text.startsWith(ENQRES_PREFIX)) {
-              // Só o bot "empire-tv" publica avisos; o mesmo texto vindo de
-              // qualquer outra pessoa não aparece.
-              if (m.userId !== "empire-tv") return null;
-              const fechou = m.text.startsWith(ENQRES_PREFIX);
-              const enq = enquetePorId.get(m.text.slice(fechou ? ENQRES_PREFIX.length : ENQ_PREFIX.length).trim());
-              if (!enq) return null;
-              return (
-                <div key={m.id} className="flex justify-center py-1 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onAbrirEnquete(enq.id)}
-                    className={`max-w-[calc(100%-1rem)] min-w-0 flex items-center px-3 py-1.5 rounded-full border text-[11.5px] font-semibold active:scale-95 transition ${
-                      fechou
-                        ? "bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20"
-                        : "bg-primary/10 border-primary/30 text-primary hover:bg-primary/20"
-                    }`}
-                  >
-                    <span className="block min-w-0 truncate">
-                      {fechou ? (
-                        enq.aberta ? (
-                          <>🏁 Enquete encerrada · Ver resultado</>
-                        ) : (
-                          <>🏁 Enquete encerrada: <b className="text-foreground">{textoVencedor(enq)}</b> · Ver resultado</>
-                        )
-                      ) : (
-                        <>📊 Enquete aberta: <b className="text-foreground">{enq.pergunta}</b> · Votar</>
-                      )}
-                    </span>
-                  </button>
-                </div>
-              );
-            }
-            const own = myId ? m.userId === myId : m.user === displayName;
-            const ehMidia = m.text.startsWith(GIF_PREFIX) || m.text.startsWith(VIDEO_GIF_PREFIX);
-            return (
-              <LinhaMensagem
-                key={m.id}
-                id={`tvmsg-${m.id}`}
-                className={`${own ? "bg-primary/5" : ""} ${m.pending ? "opacity-50" : ""}`}
-                onResponder={() => startReply(m)}
-                onMenu={(pos) => abrirMenu(m, pos)}
-              >
-                <div className="size-6 rounded-full overflow-hidden shrink-0 bg-muted grid place-items-center mt-0.5">
-                  {m.userPhoto ? (
-                    <SmartImg
-                      src={m.userPhoto}
-                      alt=""
-                      className="w-full h-full object-cover"
-                      fallback={<span className={`text-[9px] font-black ${m.color}`}>{m.user.slice(0, 1).toUpperCase()}</span>}
-                    />
-                  ) : (
-                    <span className={`text-[9px] font-black ${m.color}`}>{m.user.slice(0, 1).toUpperCase()}</span>
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0 leading-snug break-words">
-                  {m.reply_to && (
-                    <button
-                      type="button"
-                      onClick={() => scrollToMsg(m.reply_to!.id)}
-                      className="block w-full min-w-0 text-left mb-0.5 pl-2 py-0.5 border-l-2 border-primary/60 text-[11px] rounded-r bg-black/10 hover:bg-black/20 transition-colors truncate"
-                    >
-                      <span className="font-semibold text-primary/80">{m.reply_to.user}</span>
-                      <span className="text-muted-foreground">: {m.reply_to.text.startsWith(GIF_PREFIX) || m.reply_to.text.startsWith(VIDEO_GIF_PREFIX) ? "GIF/figurinha" : m.reply_to.text}</span>
-                    </button>
-                  )}
-                  {ehMidia ? (
-                    <>
-                      <span className={`block text-[13px] font-bold ${m.color}`}>{m.user}</span>
-                      <div className="rounded-2xl overflow-hidden bg-muted/40 min-h-[96px] min-w-[96px] max-w-[180px] mt-0.5">
-                        {m.text.startsWith(VIDEO_GIF_PREFIX) ? (
-                          <LazyGifVideo src={m.text.slice(VIDEO_GIF_PREFIX.length)} />
-                        ) : (
-                          <img
-                            src={m.text.slice(GIF_PREFIX.length)}
-                            alt="GIF"
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-auto block"
-                          />
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <span className="text-[13px]">
-                      <span className={`font-bold ${m.color}`}>{m.user}</span>{" "}
-                      <span className="text-foreground">{renderFormattedText(m.text)}</span>
-                    </span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => startReply(m)}
-                  className="hidden lg:grid size-6 place-items-center rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-primary transition shrink-0"
-                  aria-label="Responder"
-                >
-                  <Reply className="inline size-3.5" />
-                </button>
-              </LinhaMensagem>
-            );
-          })}
+              // Avisos de enquete: só os do bot "empire-tv" e de enquete
+              // conhecida aparecem (o mesmo texto de outra pessoa some).
+              if (m.text.startsWith(ENQ_PREFIX) || m.text.startsWith(ENQRES_PREFIX)) {
+                if (m.userId !== "empire-tv") return null;
+                const fechou = m.text.startsWith(ENQRES_PREFIX);
+                const enq = enquetePorId.get(m.text.slice(fechou ? ENQRES_PREFIX.length : ENQ_PREFIX.length).trim());
+                if (!enq) return null;
+                return <MensagemChat key={m.id} m={m} own={false} enq={enq} acoes={acoesMensagem} />;
+              }
+              const own = myId ? m.userId === myId : m.user === displayName;
+              return <MensagemChat key={m.id} m={m} own={own} acoes={acoesMensagem} />;
+            })}
           </>
         )}
       </div>
