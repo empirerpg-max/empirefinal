@@ -299,3 +299,64 @@ export function normalizarHtml(html, { buildId, semPreload = false } = {}) {
     .replace(/«r[0-9a-z]+»/g, '«r»')
     .replace(/_r_[0-9a-z]+_/g, '_r_');
 }
+
+// ---------------------------------------------------------------- chat da TV (Supabase falso)
+/** Colunas de `tv_chat_messages` no formato do Realtime. */
+export const COLUNAS_CHAT_TV = [['id', 'uuid'], ['programa_id', 'text'], ['user_name', 'text'], ['user_id', 'text'], ['user_photo', 'text'], ['text', 'text'], ['reply_to', 'jsonb'], ['created_at', 'timestamptz']].map(([name, type]) => ({ name, type }));
+
+/**
+ * Supabase simulado para o chat da sala (REST + websocket do Realtime, protocolo
+ * vsn 2.0.0, como em tv-sala-fixa.mjs). `mensagens`: linhas de `tv_chat_messages`
+ * (qualquer ordem). O GET responde como o PostgREST: filtro `programa_id`,
+ * `created_at=lt.…`, `order=created_at.desc`, `offset`/`limit`. O POST (enviar)
+ * grava e devolve a linha. Devolve `s` com `pedidos` (URLs do GET), `empurrar(linha)`
+ * (chega ao vivo) e `mensagens`.
+ */
+export async function instalarChatFalso(page, mensagens = []) {
+  const s = { mensagens: [...mensagens], pedidos: [], canais: new Map(), enviadas: [] };
+  let seq = 900000;
+  await page.route('**/rest/v1/**', async (r) => {
+    const req = r.request(); const u = new URL(req.url());
+    if (u.pathname !== '/rest/v1/tv_chat_messages') {
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-0/*' }, body: '[]' });
+    }
+    if (req.method() === 'POST') {
+      const corpo = req.postDataJSON();
+      const linha = { id: `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`, created_at: new Date(Date.now()).toISOString(), ...corpo };
+      s.mensagens.push(linha); s.enviadas.push(linha);
+      return r.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(linha) });
+    }
+    s.pedidos.push(u.search);
+    const q = u.searchParams;
+    let lista = s.mensagens.filter((m) => `eq.${m.programa_id}` === q.get('programa_id'));
+    const lt = q.get('created_at');
+    if (lt?.startsWith('lt.')) lista = lista.filter((m) => m.created_at < new Date(lt.slice(3)).toISOString());
+    lista = lista.slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    const off = Number(q.get('offset') || 0); const lim = Number(q.get('limit') || lista.length);
+    lista = lista.slice(off, off + lim);
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(0, lista.length - 1)}/*` }, body: JSON.stringify(lista) });
+  });
+  let proxId = 1000;
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
+    ws.onMessage((raw) => {
+      let m; try { m = JSON.parse(String(raw)); } catch { return; }
+      const [joinRef, ref, topic, event, payload] = m;
+      const responder = (resp) => ws.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: resp }]));
+      if (event === 'heartbeat') return responder({});
+      if (event === 'phx_join') {
+        const pcs = (payload?.config?.postgres_changes || []).map((f) => ({ ...f, id: proxId++ }));
+        s.canais.set(topic, { ws, ids: pcs });
+        return responder({ postgres_changes: pcs });
+      }
+      if (event === 'phx_leave') { s.canais.delete(topic); return responder({}); }
+    });
+  });
+  s.empurrar = (linha) => {
+    s.mensagens.push(linha);
+    for (const [topic, c] of s.canais) for (const b of c.ids) {
+      if (b.table !== 'tv_chat_messages' || b.filter !== `programa_id=eq.${linha.programa_id}`) continue;
+      try { c.ws.send(JSON.stringify([null, null, topic, 'postgres_changes', { ids: [b.id], data: { schema: 'public', table: 'tv_chat_messages', commit_timestamp: linha.created_at, type: 'INSERT', columns: COLUNAS_CHAT_TV, record: linha, old_record: {}, errors: null } }])); } catch {}
+    }
+  };
+  return s;
+}

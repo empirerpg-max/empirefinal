@@ -11,6 +11,8 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 import { VideoTopoBeta } from "./VideoTopoBeta";
 import { FaixaPrograma, origemDoToque } from "./FaixaPrograma";
 import { FolhasSala, type FolhaSala } from "./FolhasSala";
+import { ChatBeta } from "./ChatBeta";
+import type { PecasLinhaChat } from "./LinhaChatBeta";
 
 export type PresencaRowSala = { telegram_id: string; nome: string; watched_seconds: number; percentual: number };
 
@@ -28,9 +30,9 @@ export type PecasSala = {
   ParticipacaoCirculo: ComponentType<{ pct: number | null; onClick: (e: MouseEvent<HTMLButtonElement>) => void; variante?: "beta" }>;
   BotaoAtualizarPendente: ComponentType<{ sobreVideo?: boolean }>;
   temRedCarpet: (p: ProgramaTV) => boolean;
-};
+} & PecasLinhaChat;
 
-/** O que o chat da sala recebe (hoje o `ChatPanel`; a Task 10 troca pelo chat compacto). */
+/** O que o chat da sala recebe (`ChatBeta`, o chat compacto; antes da Task 10 era o `ChatPanel`). */
 export type PropsChatSala = {
   programaId: string;
   onOpenRedCarpetPost: (postId: string, nomePrograma?: string) => void;
@@ -88,7 +90,7 @@ const ITENS: { id: FolhaSala; rotulo: string; icone: ReactNode }[] = [
  * - `programa`: o que a sala mostra (no ar ou o próximo); `sala`: a sala fixa do
  *   servidor (a barra do admin age no `sala.programaId`); `proximo`: sem nada
  *   no ar, o texto "Próximo: …" no lugar do vídeo.
- * - `chat`: o chat da sala, desenhado com as ações da sala (abrir a folha
+ * - Chat: o `ChatBeta` (chat compacto), com as ações da sala (abrir a folha
  *   Enquetes ou Red Carpet a partir de um aviso).
  * - Computador/tablet (≥ 760 px): vídeo à esquerda, chat em coluna à direita
  *   (forma inicial; as abas ao lado do chat, sem folhas, vêm na Task 12).
@@ -99,7 +101,6 @@ export function SalaBeta({
   proximo,
   onMinimizar,
   onSair,
-  chat,
   pecas,
 }: {
   programa: ProgramaTV;
@@ -107,7 +108,6 @@ export function SalaBeta({
   proximo: SalaAtual["proximo"];
   onMinimizar: () => void;
   onSair: () => void;
-  chat: (props: PropsChatSala) => ReactNode;
   pecas: PecasSala;
 }) {
   const { jogador } = useJogador();
@@ -254,15 +254,16 @@ export function SalaBeta({
 
   const areaChat = (
     <div className={largo ? "col-start-2 row-start-2 row-span-5 flex min-h-0 min-w-0 flex-col border-l border-linha" : "flex min-h-0 flex-1 flex-col"}>
-      {chat({
-        programaId: programa.id,
-        onOpenRedCarpetPost: abrirPostRedCarpet,
-        enquetes,
-        isAdmin,
-        onAbrirEnquete: abrirEnquete,
-        onNovaEnquete: isAdmin ? abrirNovaEnquete : undefined,
-        onFaixaEnqueteExpandida: setFaixaExpandida,
-      })}
+      <ChatBeta
+        programaId={programa.id}
+        onOpenRedCarpetPost={abrirPostRedCarpet}
+        enquetes={enquetes}
+        isAdmin={isAdmin}
+        onAbrirEnquete={abrirEnquete}
+        onNovaEnquete={isAdmin ? abrirNovaEnquete : undefined}
+        onFaixaEnqueteExpandida={setFaixaExpandida}
+        pecas={pecas}
+      />
     </div>
   );
 

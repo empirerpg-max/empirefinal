@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { EnqueteTV } from "@/lib/api";
 import { EnqueteCartao } from "@/components/EmpireTV/EnquetesPanel";
+import { DURACAO } from "@/lib/movimento";
 
 const CHAVE = (id: string) => `tvEnqFaixa:${id}`;
 
@@ -33,12 +34,15 @@ export function EnqueteFaixa({
   isAdmin,
   onMudou,
   onExpandidaChange,
+  variante,
 }: {
   enquete: EnqueteTV;
   programaId: string;
   isAdmin: boolean;
   onMudou: () => Promise<void>;
   onExpandidaChange: (expandida: boolean) => void;
+  /** Beta (protótipo `.tvPin`): duas linhas ("📊 Enquete aberta" + a pergunta). Sem a prop, igual a antes. */
+  variante?: "beta";
 }) {
   const [expandida, setExpandida] = useState(() => lerExpandida(enquete.id));
   useEffect(() => {
@@ -58,6 +62,38 @@ export function EnqueteFaixa({
   };
 
   const votou = !!enquete.meuVoto && enquete.meuVoto.length > 0;
+
+  if (variante === "beta") {
+    return (
+      <div className="shrink-0 min-w-0 border-b border-linha bg-background/80 backdrop-blur" data-enquete-faixa={enquete.id}>
+        <button
+          type="button"
+          onClick={alternar}
+          aria-expanded={expandida}
+          className="flex w-full min-h-[44px] min-w-0 items-center gap-2.5 px-3 py-1.5 text-left"
+        >
+          <span className="w-[3px] self-stretch shrink-0 rounded-[2px] bg-destaque" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <b className="block truncate text-[12.5px] text-destaque">📊 Enquete aberta</b>
+            <span className="block truncate text-[12.5px] text-texto-secundario">{enquete.pergunta}</span>
+          </span>
+          <span className="shrink-0 text-[12.5px] font-extrabold text-destaque">
+            {expandida ? "Recolher" : votou ? "Ver" : "Votar"}
+          </span>
+          <ChevronDown
+            className={`size-4 shrink-0 text-texto-secundario transition-[rotate] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${expandida ? "rotate-180" : ""}`}
+            style={{ transitionDuration: `${DURACAO.rapido}s` }}
+            aria-hidden="true"
+          />
+        </button>
+        {expandida && (
+          <div className="max-h-[42vh] overflow-y-auto px-3 pb-2.5">
+            <EnqueteCartao enquete={enquete} programaId={programaId} isAdmin={isAdmin} onMudou={onMudou} embutido />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="shrink-0 border-b border-border bg-card/80 backdrop-blur min-w-0" data-enquete-faixa={enquete.id}>

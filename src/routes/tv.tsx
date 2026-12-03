@@ -548,7 +548,6 @@ function TvPage() {
           proximo={salaAtual && !salaAtual.aoVivo && !canalKickAoVivo(watching, liveChannels) ? salaAtual.proximo : null}
           onMinimizar={minimizarSala}
           onSair={sairDaSala}
-          chat={(props) => <ChatPanel {...props} />}
           pecas={PECAS_SALA}
         />
       ) : watching && !floating ? (
@@ -3482,4 +3481,7 @@ const PECAS_SALA: PecasSala = {
   ParticipacaoCirculo,
   BotaoAtualizarPendente,
   temRedCarpet,
+  LazyGifVideo,
+  textoFormatado: renderFormattedText,
+  corDoNome: colorFor,
 };

@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, irNoApp } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, instalarChatFalso, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, AGORA_PADRAO, irNoApp } from './comum.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PROTOTIPO = pathToFileURL(resolve(AQUI, '../../docs/superpowers/prototipos/2026-11-25-nova-navegacao.html')).href;
@@ -69,7 +69,32 @@ const SALA_TV_PREMIACAO = {
   data: GRADE_TV.data.map((p, i) => (i === 0 ? { ...p, tipo_evento: 'EVENTOS OFICIAIS, PREMIAÇÕES, SUPERBOWL', espectadores: 1214, stream_url: 'https://kick.com/empiretv' } : p)),
 };
 
-/** @type {Record<string, { rotulo: string, prototipo: (page: any) => Promise<void>, app: { caminho: string, beta: object, perfil?: 'admin'|'jogador', passos?: (page: any) => Promise<void> } }>} */
+/**
+ * Chat da sala (Task 10), parecido com o do protótipo: papéis (equipe = id histórico do admin), dois
+ * separadores de horário, chegada ao Red Carpet, resposta com citação, um GIF e o aviso da enquete
+ * aberta (a faixa fixada vem de /api/tv/enquetes). Os 3 de "↓ 3 novas" chegam pelo Realtime falso.
+ */
+const T0 = Date.parse(AGORA_PADRAO);
+const idChat = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const msgChat = (n, min, user_name, user_id, text, extra = {}) => ({ id: idChat(n), programa_id: 'sala-empire-tv', user_name, user_id, user_photo: null, text, reply_to: null, created_at: new Date(T0 - min * 60_000).toISOString(), ...extra });
+const GIF_CHAT = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="110"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="#f43f5e"/><stop offset="1" stop-color="#4c1d95"/></linearGradient></defs><rect width="180" height="110" fill="url(#g)"/></svg>');
+const CHAT_SALA = [
+  msgChat(1, 38, 'Oruã', 'u-orua', 'chegando agora 👀'),
+  msgChat(2, 37, 'Lumi Ray', 'u-lumi', 'boa noite, gente'),
+  msgChat(3, 8, 'Oruã', 'u-orua', 'o vestido da Nova tá surreal'),
+  msgChat(4, 7.5, 'Bia Kalli', 'u-bia', 'KAI CHEGOU 😱'),
+  msgChat(5, 7, 'Empire TV', '810141686', 'Já já abrimos a enquete da noite 👀'),
+  msgChat(6, 6.5, 'Lumi Ray', 'u-lumi', 'alguém sabe a ordem das apresentações?'),
+  msgChat(7, 6, 'Íris Sol', null, 'RC_ARRIVAL::rc1::Íris Sol::Red Carpet do VMA'),
+  msgChat(8, 5.5, 'Dante Cruz', 'u-dante', 'primeiro a Nova, depois o The Velvet Arc', { reply_to: { id: idChat(6), user: 'Lumi Ray', text: 'alguém sabe a ordem das apresentações?' } }),
+  msgChat(9, 5, 'Íris Sol', 'u-iris', 'tô no backstage, já já entro'),
+  msgChat(10, 4.5, 'Kai Monroe', 'u-kai', 'obrigado pelo carinho de vocês 🖤'),
+  msgChat(11, 4, 'Bia Kalli', 'u-bia', 'GIF::' + GIF_CHAT),
+  msgChat(12, 3, 'Empire TV', 'empire-tv', 'ENQ::e1'),
+];
+const ENQUETE_SALA = { id: 'e1', pergunta: 'Quem leva Clipe do Ano?', tipo: 'unica', opcoes: ['Nova Valente', 'Kai Monroe', 'Lumi Ray'], secreto: false, soFim: false, aberta: true, encerraEm: null, criadaEm: T0 - 180_000, encerradaEm: null, contagem: [5, 3, 2], pct: [50, 30, 20], total: 10, vencedores: [0], meuVoto: null };
+
+/** @type {Record<string, { rotulo: string, prototipo: (page: any) => Promise<void>, app: { caminho: string, beta: object, perfil?: 'admin'|'jogador', antes?: (page: any) => Promise<void>, passos?: (page: any) => Promise<void> } }>} */
 export const CENAS = {
   inicio: { rotulo: 'Início (moldura 1b)', prototipo: ver('inicio'), app: { caminho: '/', beta: BETA } },
   imperio: { rotulo: 'Meu Império', prototipo: ver('imperio'), app: { caminho: '/perfil', beta: BETA } },
@@ -143,9 +168,21 @@ export const CENAS = {
     prototipo: async (page) => { await ver('tv')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-open="tv"]').click()); await page.waitForTimeout(700); },
     app: {
       caminho: '/tv?sala=ao-vivo', beta: BETA,
-      dados: { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO },
+      dados: { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO, '/api/tv/enquetes': { ok: true, enquetes: [ENQUETE_SALA] } },
+      // Chat (Task 10): rola até o 2º separador no alto (como o protótipo, que mostra o começo) e
+      // 3 mensagens chegam pelo Realtime → "↓ 3 novas".
+      antes: async (page) => { page.chat = await instalarChatFalso(page, CHAT_SALA); },
       passos: async (page) => {
         await page.waitForSelector('[data-sala-beta] [data-video-sala]', { timeout: 15000 });
+        await page.waitForSelector('[data-chat-msg]', { timeout: 15000 });
+        await page.waitForTimeout(500);
+        await page.$eval('[data-chat-rolagem]', (el) => {
+          const sep = el.querySelectorAll('[data-chat-separador]')[1];
+          el.scrollTop = sep.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 4;
+        });
+        await page.waitForTimeout(300);
+        for (let i = 0; i < 3; i++) { page.chat.empurrar(msgChat(20 + i, -0.1 * (i + 1), 'Fã', `u-f${i}`, 'que noite!')); await page.waitForTimeout(200); }
+        await page.waitForTimeout(400);
         const r = await page.locator('[data-video-sala]').boundingBox();
         await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
         await page.mouse.move(r.x + r.width / 2 + 5, r.y + r.height / 2 + 5);
@@ -205,6 +242,7 @@ async function fotoPrototipo(browser, cena, largura, ancora = null) {
 
 async function fotoApp(browser, cena, largura, altura, ancora = null) {
   const { page, ctx } = await abrirPagina(browser, { largura, altura, perfil: cena.app.perfil ?? 'admin', beta: cena.app.beta, base: BASE, dados: cena.app.dados });
+  if (cena.app.antes) await cena.app.antes(page);
   await page.goto(BASE + cena.app.caminho);
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(1800);
