@@ -553,7 +553,7 @@ parte entre parênteses) ou pelos testes de unidade citados. Manual:
 | Seção "Revistas & Entrevistas" da home | Para você › **Da Imprensa** ("Abrir" → Social › Imprensa) | ✅ (entradas) |
 | Lançamentos recentes e posts do Social na home | Para você › Lançamentos recentes / No Social agora | ✅ (entradas: tópico no Fórum, post no Social) |
 | Ao vivo da Empire TV | Para você › faixa **Ao vivo** ("Entrar" → sala) | ✅ (paravoce, entradas) |
-| `/awards` e `/awards/$nome` | Início › **Premiações** › Awards ("Ver todos" → `/awards` com a fileira, pôster → `/awards/$nome`) | ✅ (premiacoes) |
+| `/awards` e `/awards/$nome` | Início › **Premiações** › Awards ("Ver todos" → `/awards`, tela empilhada "Awards" com a grade de pôsteres; pôster → `/awards/$nome`, tela empilhada com o nome da premiação e o conteúdo de hoje) | ✅ (premiacoes, awards) |
 | Premiações e Festivais (indicar, votar, inscrever, retroativo) | Início › Premiações › Abertas agora / Seus prêmios; Meu Império › "Abrir Premiações", "N categorias", nome do festival | ✅ (premiacoes) |
 | Player expandido, letra, Ver no Fórum, reportar | mini/barra do player › **Tocando agora** (Letra, Ver no Fórum, ⋯: playlist, Salvos, Fórum, Reportar, Próxima, Fechar) | ✅ (player) |
 | Mini player da TV | igual, acima do mini/barra do player | ✅ (player: 12 px + 1rem acima) |
