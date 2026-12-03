@@ -6,6 +6,9 @@ import { Folha } from "./Folha";
 import { FolhaReportar } from "./FolhaReportar";
 import { FolhaVoltarVersao } from "./FolhaVoltarVersao";
 
+// Abrir a folha de fora do topo ("Abrir o Beta test" do tutorial): a CascaBeta ouve este evento.
+export { EVENTO_ABRIR_FOLHA_BETA } from "@/lib/beta/regras";
+
 const LINHA = "w-full min-w-0 min-h-11 flex items-center gap-3 px-3 py-2 text-left active:bg-muted transition-colors";
 
 /** Linha da folha no Beta (protótipo: ícone de 30 px colorido, título, linha de apoio e ›). */
@@ -95,8 +98,13 @@ export function FolhaBeta({
                   corIcone="bg-destaque text-white"
                   titulo="Como usar"
                   apoio="Tutorial das duas versões"
-                  // muda de tela: só depois que a entrada da folha saiu do histórico
-                  onClick={() => fechar(() => router.navigate({ to: "/tutorial" }))}
+                  // muda de tela: só depois que a entrada da folha saiu do histórico;
+                  // aberta no próprio Como usar ("Abrir o Beta test"), só fecha (sem /tutorial repetido)
+                  onClick={() =>
+                    router.state.location.pathname === "/tutorial"
+                      ? fechar()
+                      : fechar(() => router.navigate({ to: "/tutorial" }))
+                  }
                 />
                 {estado.podeVoltar && (
                   <LinhaBeta
@@ -122,7 +130,6 @@ export function FolhaBeta({
             <button
               type="button"
               // muda de tela: só depois que a entrada da folha saiu do histórico
-              // (a fase 1c troca /tutorial pelo tutorial novo)
               onClick={() => fechar(() => router.navigate({ to: "/tutorial" }))}
               className={LINHA}
             >

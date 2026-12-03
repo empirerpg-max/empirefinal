@@ -5,6 +5,7 @@ import { useTvPlayer } from "./TvPlayerContext";
 import { resolveStreamEmbed } from "@/lib/tvEmbed";
 import { PlayerAppHls } from "./PlayerAppHls";
 import { lerPlayerModo } from "@/lib/tvPlayerModo";
+import { useBeta } from "@/hooks/useBeta";
 
 /**
  * Miniatura flutuante da transmissão, montada na raiz do app (fora da rota
@@ -15,6 +16,7 @@ import { lerPlayerModo } from "@/lib/tvPlayerModo";
 export function TvMiniPlayer() {
   const { watching, floating, restore, close } = useTvPlayer();
   const { pathname } = useLocation();
+  const beta = useBeta().estado.versao === "beta";
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   // Mesmo player da sala: o do app quando houver o vídeo HLS e a pessoa não
@@ -38,7 +40,8 @@ export function TvMiniPlayer() {
   return (
     <div
       // 1rem acima da base da casca (padrão 5rem + 1rem = o bottom-24 de antes).
-      style={{ bottom: "calc(var(--casca-baixo) + 1rem)" }}
+      // Beta: 1rem acima do player de música (--casca-acima-player; sem faixa = --casca-baixo).
+      style={{ bottom: beta ? "calc(var(--casca-acima-player, var(--casca-baixo)) + 1rem)" : "calc(var(--casca-baixo) + 1rem)" }}
       className="fixed z-[110] right-3 w-40 sm:w-52 rounded-xl overflow-hidden bg-black shadow-[0_10px_30px_rgba(0,0,0,0.6)] border border-white/15 animate-in slide-in-from-bottom-5 fade-in duration-300"
       role="dialog"
       aria-label={`Transmissão flutuante: ${watching.titulo}`}

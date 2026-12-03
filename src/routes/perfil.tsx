@@ -12,6 +12,7 @@ import { MeusArtistas } from "@/components/MeuImperio/MeusArtistas";
 import { Biblioteca } from "@/components/MeuImperio/Biblioteca";
 import { AdminBloco, useImpersonacao } from "@/components/MeuImperio/AdminBloco";
 import { sairDoApp } from "@/components/MeuImperio/sair";
+import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
 
 // Meu Império é só do Beta: pedaço separado, baixado só por quem está nele.
 const MeuImperio = lazy(() => import("@/components/MeuImperio/MeuImperio").then((m) => ({ default: m.MeuImperio })));
@@ -75,6 +76,8 @@ function Perfil() {
   if (estado.versao === "beta") {
     return (
       <>
+        {/* Tela empilhada: entra da direita (o esqueleto também); o recorte de foto fica fora. */}
+        <EntradaEmpilhada>
         <Suspense fallback={<EsqueletoMeuImperio />}>
         <MeuImperio
           login={login}
@@ -87,6 +90,7 @@ function Perfil() {
           imp={imp}
         />
         </Suspense>
+        </EntradaEmpilhada>
         {cropModal}
       </>
     );

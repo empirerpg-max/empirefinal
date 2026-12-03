@@ -24,16 +24,11 @@
 // net::ERR_FAILED" de um host de fora é esse bloqueio (fontes/imagens de
 // fora), não erro do app, e não conta; o mesmo erro vindo do localhost conta.
 
-import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, DADOS_PADRAO, POST, NOTIFICACAO } from './comum.mjs';
 
-async function carregarPlaywright() {
-  try { return await import('playwright'); }
-  catch { const g = execSync('npm root -g').toString().trim(); return createRequire(join(g, 'noop.js'))('playwright'); }
-}
 const { chromium } = await carregarPlaywright();
 const BASE = process.env.BASE || 'http://localhost:8799';
 const FOTOS = process.env.FOTOS || '';
@@ -65,25 +60,11 @@ async function rec(p, nome, ok, ev) {
 }
 const foto = async (p, nome) => { if (FOTOS) await p.screenshot({ path: join(FOTOS, nome) }); };
 
-// ---------------------------------------------------------------- dados falsos
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-/** WAV de 60 s de silêncio (8 kHz, 8 bits, mono): o <audio> toca de verdade. */
-function wav(seg = 60) {
-  const n = 8000 * seg; const buf = Buffer.alloc(44 + n, 128);
-  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n, 4); buf.write('WAVE', 8); buf.write('fmt ', 12);
-  buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(8000, 24);
-  buf.writeUInt32LE(8000, 28); buf.writeUInt16LE(1, 32); buf.writeUInt16LE(8, 34); buf.write('data', 36); buf.writeUInt32LE(n, 40);
-  return buf;
-}
-const WAV = wav();
-const FAIXA = { titulo: 'Faixa de Teste', artistas: 'Artista Teste', drive_url: '/teste-audio.wav', capa_url: '', duracao: '1:00' };
-const PLAYLIST = { id: 'pl1', titulo: 'Minha playlist', owner: 'nova.valente', telegram_id: 'admin-teste', descricao: '', capa_url: '', tracks: [FAIXA, { ...FAIXA, titulo: 'Outra faixa' }] };
-const POST = { id: 'p1', tipo: 'Instagram', autor: 'Autor Teste', handle: 'autor.teste', texto: 'Post de teste p1', analytics: { likes: 0, comments: 0, shares: 0, likedBy: [] }, data: '2026-11-30T12:00:00Z', telegram_id: 'outro' };
-const NOTIFICACAO = { id: 'n1', autorNome: 'Bia Teste', tipoMedia: 'musica', tituloMedia: 'Faixa X', topicId: 'abc', comentario: 'oi', data: 'agora', lida: false, evento: 'comentario_forum' };
+// ---------------------------------------------------------------- dados falsos (peças em comum.mjs)
 const ESTADOS = {
-  beta: { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'beta', boasVindasVistas: true },
-  anterior: { modo: 'todos', podeVer: true, podeVoltar: true, versao: 'anterior', boasVindasVistas: true },
-  desligado: { modo: 'desligado', podeVer: false, podeVoltar: false, versao: 'anterior', boasVindasVistas: true },
+  beta: estadoBeta({ modo: 'todos', versao: 'beta' }),
+  anterior: estadoBeta({ modo: 'todos', versao: 'anterior' }),
+  desligado: estadoBeta({ modo: 'desligado', versao: 'anterior' }),
 };
 
 /**
@@ -93,53 +74,16 @@ const ESTADOS = {
 async function novaPagina({ width = 390, height = 800, versao = 'beta', admin = true, impersonar = false, fonte130 = false,
   reduzir = false, naoLidas = 3, perfis = false, dsf = DSF, toque = false, backupRuim = false, comPost = false } = {}) {
   const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, reducedMotion: reduzir ? 'reduce' : 'no-preference', hasTouch: toque });
-  await ctx.addInitScript(({ adm, imp, f130, ruim }) => {
-    try {
-      if (!sessionStorage.getItem('__t9_login_feito')) {
-        sessionStorage.setItem('__t9_login_feito', '1');
-        localStorage.setItem('empire_login_user', JSON.stringify(adm
-          ? { id: 'admin-teste', usuario: 'nova.valente', nome: 'Nova Valente', tipoPerfil: 'Admin', aniversario: '12/03' }
-          : { id: 'jogador-teste', usuario: 'joao.jogador', nome: 'João', tipoPerfil: 'Jogador' }));
-        localStorage.setItem('empire_session_token', JSON.stringify('x'));
-        if (imp) localStorage.setItem('empire_admin_impersonate_backup', ruim ? '{quebrado' : JSON.stringify({ user: { id: 'admin-teste', usuario: 'nova.valente', nome: 'Nova Valente', tipoPerfil: 'Admin' }, token: 'x' }));
-      }
-    } catch {}
-    if (f130) document.addEventListener('DOMContentLoaded', () => {
-      const s = document.createElement('style'); s.textContent = 'html{font-size:130% !important}'; document.head.appendChild(s);
-    });
-  }, { adm: admin, imp: impersonar, f130: fonte130, ruim: backupRuim });
+  await loginFalso(ctx, { perfil: admin ? 'admin' : 'jogador', impersonar, backupRuim, fonte130 });
   const p = await ctx.newPage();
   p.estado = { ...ESTADOS[versao] };
   p.erros = [];
-  p.on('pageerror', (e) => p.erros.push('pageerror: ' + e.message.slice(0, 200)));
-  p.on('console', (m) => {
-    if (m.type() !== 'error') return;
-    // Só o bloqueio dos hosts de fora (abortados abaixo) não conta.
-    const de = m.location()?.url || '';
-    if (/Failed to load resource: net::ERR_FAILED/.test(m.text()) && de && !de.startsWith(BASE)) return;
-    p.erros.push('console: ' + m.text().slice(0, 200) + (de ? ` (${de.slice(0, 80)})` : ''));
-  });
-  await p.route('**/*', (r) => {
-    const req = r.request(); const u = new URL(req.url());
-    if (u.hostname !== 'localhost') return r.abort();
-    const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
-    const pth = u.pathname;
-    if (pth === '/teste-audio.wav') return r.fulfill({ status: 200, contentType: 'audio/wav', body: WAV });
-    if (pth === '/api/beta/estado') return json({ ok: true, ...p.estado });
-    if (pth === '/api/beta/escolha') { const v = req.postDataJSON().versao; p.estado = { ...p.estado, versao: v }; return json({ ok: true, versao: v }); }
-    if (pth === '/api/notificacoes') return json({ success: true, data: { items: naoLidas ? [NOTIFICACAO] : [], unreadCount: naoLidas } });
-    if (pth === '/api/artistas/meus-nomes') return json({ success: true, data: ['Artista Teste'] });
-    if (pth === '/api/user/nivel') return json({ success: true, data: { prestigioAtual: 120, nivelAtual: { nivel: 2, fase: 'Ascensão', nome: 'Promessa', badge: '', prestigio: 100 }, proximoNivel: { nivel: 3, fase: 'Ascensão', nome: 'Estrela', badge: '', prestigio: 300 }, progresso: 0.4 } });
-    if (pth === '/api/salvos') return json([FAIXA]);
-    if (pth === '/api/playlists') return json([PLAYLIST]);
-    if (pth === '/api/playlists/pl1') return json(PLAYLIST);
-    if (pth === '/api/premiacoes/performance/pendentes') return json({ success: true, data: [] });
-    if (pth === '/api/social/posts') return json(req.method() === 'GET' ? (comPost ? [POST] : []) : { success: true });
-    if (pth === '/api/empire-play/musicas') return json({ success: true, data: [{ id: 'abc', title: 'Tópico de Teste', artist: 'Artista Teste', telegramTopicId: 'abc' }] });
-    if (perfis && pth === '/api/social/perfis') return json([{ telegramId: 'Todos', artista: 'Perfil Teste', rede: 'Instagram', handle: 'teste', foto: '' }]);
-    if (pth.startsWith('/api/')) return json({});
-    if (u.hostname === 'localhost' && /\.(png|jpe?g|webp)$/.test(pth) && pth.startsWith('/api')) return r.fulfill({ status: 200, contentType: 'image/png', body: PNG });
-    return r.continue();
+  coletarErros(p, BASE, p.erros);
+  await instalarRotas(p, BASE, {
+    ...DADOS_PADRAO,
+    '/api/notificacoes': { success: true, data: { items: naoLidas ? [NOTIFICACAO] : [], unreadCount: naoLidas } },
+    '/api/social/posts': (req) => (req.method() === 'GET' ? (comPost ? [POST] : []) : { success: true }),
+    ...(perfis ? { '/api/social/perfis': [{ telegramId: 'Todos', artista: 'Perfil Teste', rede: 'Instagram', handle: 'teste', foto: '' }] } : {}),
   });
   return p;
 }
@@ -174,6 +118,8 @@ async function abrirCriar(p, w) {
   await p.waitForSelector('[role=dialog][aria-label="Criar"]');
   await p.waitForTimeout(350);
 }
+/** O ?acao= sai da URL da Gestão depois de aplicado (Task 9 da 1c). */
+const semAcao = (u) => u.replace(/([?&])acao=[^&]*&?/, '$1').replace(/[?&]$/, '');
 const estadoHist = (p) => p.evaluate(() => ({ url: location.pathname + location.search, over: history.state?.__overlays || null, folha: !!document.querySelector('[role=dialog]'), len: history.length }));
 const ROTULO_ABA = { inicio: 'Início', catalogo: 'Catálogo', forum: 'Fórum', charts: 'Charts', social: 'Social' };
 const ABAS = [['inicio', '/'], ['catalogo', '/empire-play'], ['forum', '/empire-play/forum'], ['charts', '/charts'], ['social', '/social']];
@@ -222,6 +168,11 @@ if (quer('anterior')) {
     await p.locator('a', { hasText: new RegExp(rot, 'i') }).first().click(); await p.waitForTimeout(1500);
     await conferir(p, `☰ ${rot}`, url, m);
     await rec(p, `☰ ${rot}: menu fechou`, !(await p.locator('button[aria-label="Fechar menu"]').count()));
+    // Na versão anterior o /tutorial continua a página de hoje (o Como usar novo é só do Beta).
+    if (url === '/tutorial') {
+      const t = await p.evaluate(() => document.body.innerText);
+      await rec(p, '☰ Guia de Sobrevivência: página de hoje (Aprenda a dominar)', /Aprenda a dominar/.test(t) && !/Toque num tema para abrir/.test(t), t.slice(0, 120));
+    }
     await fechar(p);
   }
   {
@@ -315,12 +266,15 @@ if (quer('abas')) {
   const ROTAS = [
     ['/', 'inicio'], ['/tv', 'inicio'], ['/tours', 'inicio'], ['/empire-play', 'catalogo'], ['/empire-play/playlists/pl1', 'catalogo'],
     ['/artistas/Artista%20Teste', 'catalogo'], ['/empire-play/forum', 'forum'], ['/charts', 'charts'], ['/social', 'social'], ['/acervo', 'social'],
-    ['/perfil', null], ['/empire-play/gestao', null], ['/empire-play/gestao-presave', null], ['/ponto', null], ['/market', null], ['/market/leilao', null],
-    ['/premiacoes/votacao', null], ['/premiacoes/indicar', null], ['/beta-admin', null], ['/tutorial', null], ['/acoes/tour', null],
+    ['/perfil', 'empilhada'], ['/empire-play/gestao', null], ['/empire-play/gestao-presave', null], ['/ponto', 'empilhada'], ['/market', null], ['/market/leilao', null],
+    ['/premiacoes/votacao', null], ['/premiacoes/indicar', null], ['/beta-admin', null], ['/tutorial', 'empilhada'], ['/acoes/tour', null],
   ];
+  // Tela empilhada (Meu Império, Como usar, Ponto — este desde a Task 10b da 1c): o trilho/barra lateral marca o Início, como no
+  // protótipo; no celular a barra de baixo sai, então nada fica marcado.
   for (const w of [390, 768, 1300]) {
     const p = await novaPagina({ width: w });
-    for (const [rota, aba] of ROTAS) {
+    for (const [rota, abaDaTabela] of ROTAS) {
+      const aba = abaDaTabela === 'empilhada' ? (w < 700 ? null : 'inicio') : abaDaTabela;
       const m = p.erros.length;
       await ir(p, rota, 1500);
       const a = await abaAtiva(p);
@@ -332,7 +286,8 @@ if (quer('abas')) {
   // tocar cada aba; tocar a ativa sobe ao topo; memória do Catálogo
   for (const w of [320, 390, 768, 1300]) {
     const p = await novaPagina({ width: w });
-    await ir(p, '/ponto');
+    // Começa numa tela sem aba marcada e com a barra de abas (o /ponto virou tela empilhada na 1c).
+    await ir(p, '/market');
     for (const [id, para] of ABAS) {
       const m = p.erros.length;
       await tocarAba(p, id);
@@ -405,7 +360,7 @@ if (quer('criar')) {
       const okTela = await it.ok(p);
       const h = await estadoHist(p);
       const semFolhaCriar = (await p.locator('[role=dialog][aria-label="Criar"]').count()) === 0;
-      await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === it.url && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
+      await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === semAcao(it.url) && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
       if (!it.semRota) {
         for (let i = 0; i < (it.voltas || 1); i++) { await p.goBack(); await p.waitForTimeout(800); }
         const v = await estadoHist(p);
@@ -488,7 +443,7 @@ if (quer('imperio')) {
     ['Indicar', '/premiacoes/indicar', /Indique seus materiais/], ['Votação', '/premiacoes/votacao', /VOTAÇÃO/], ['Prêmios já ganhos', '/premiacoes', /Preencha as categorias/], ['Inscrição em festival', '/festivais/inscricao', /INSCRIÇÃO — FESTIVAIS/],
     ['Gestão de usuários', '/gestao-usuarios', /DESLOGAR, BLOQUEAR/], ['Uso do app', '/uso-do-app', /USO DO APP/], ['Beta test', '/beta-admin', /Beta test \(admin\)/], ['Banners', `${G}?acao=banners`, /Banners do Catálogo/i],
     ['Programação da Empire TV', `${G}?acao=empiretv`, /Gestão Empire TV/i], ['Painel do catálogo', `${G}?acao=empiretv`, /Gestão Empire TV/i],
-    ['Canais oficiais', '/acesso-rapido', /CANAIS OFICIAIS/], ['Como usar', '/tutorial', /Aprenda a dominar/], ['Todos os Artistas do Empire', '/artistas?filter=all', /EMPIRE ARTISTS/],
+    ['Canais oficiais', '/acesso-rapido', /CANAIS OFICIAIS/], ['Como usar', '/tutorial', /Toque num tema para abrir/], ['Todos os Artistas do Empire', '/artistas?filter=all', /EMPIRE ARTISTS/],
   ];
   for (const w of [390, 1300]) {
     for (const [rot, url, marca] of LINHAS) {
@@ -496,7 +451,7 @@ if (quer('imperio')) {
       await ir(p, '/perfil', 1800);
       const m = p.erros.length;
       await p.locator('#app-scroll a', { hasText: new RegExp(`^${rot}`) }).first().click(); await p.waitForTimeout(1600);
-      await conferir(p, `${w}px linha "${rot}"`, url, m);
+      await conferir(p, `${w}px linha "${rot}"`, semAcao(url), m);
       await rec(p, `${w}px linha "${rot}" mostra a tela dela (${marca.source})`, marca.test(await txt(p)), (await txt(p)).slice(0, 120));
       // ?acao=editar abre o editor por cima (entrada própria): 2 voltar, como no Criar.
       for (let i = 0; i < (url.endsWith('acao=editar') ? 2 : 1); i++) { await p.goBack(); await p.waitForTimeout(900); }
@@ -618,7 +573,7 @@ if (quer('lateral')) {
   for (const [rot, url] of ATALHOS) {
     const m = p.erros.length;
     await p.locator('aside a', { hasText: new RegExp(`^${rot}$`) }).first().click(); await p.waitForTimeout(1500);
-    await conferir(p, `atalho "${rot}"`, url, m);
+    await conferir(p, `atalho "${rot}"`, semAcao(url), m);
     const ativo = await p.locator('aside a', { hasText: new RegExp(`^${rot}$`) }).first().getAttribute('aria-current');
     await rec(p, `atalho "${rot}" marcado`, ativo === 'page', ativo);
     if (url.includes('biblioteca')) {
@@ -708,7 +663,7 @@ if (quer('links')) {
     ['/social?postId=p1', async (p) => (await p.getByRole('heading', { name: 'Comentários' }).isVisible()) && /Post de teste p1/.test(await txt(p)), '/social?postId=p1'],
     [`${G}?tab=album&nome=Teste`, tituloForm('Novo Álbum'), `${G}?tab=album&nome=Teste`],
     [`${G}?acao=xyz`, temTexto(/CENTRAL DO GRAVADOR/), (u) => u.startsWith(G)],
-    [`${G}?acao=editar`, temTexto(/EDITAR LANÇAMENTOS/), `${G}?acao=editar`],
+    [`${G}?acao=editar`, temTexto(/EDITAR LANÇAMENTOS/), G],
     [`${G}?tab=musica`, tituloForm('Nova Música'), `${G}?tab=musica`],
     ['/empire-play/gestao-presave?aba=nova', async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), '/empire-play/gestao-presave?aba=nova'],
     ['/social?aba=News', async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible(), '/social?aba=News'],
@@ -877,8 +832,7 @@ if (quer('player')) {
       await p.evaluate(() => { const s = document.getElementById('app-scroll'); s.scrollTop = s.scrollHeight; });
       await p.waitForTimeout(500);
       const r = await p.evaluate(() => {
-        const h4 = [...document.querySelectorAll('h4')].find((e) => e.textContent.trim() === 'Faixa de Teste');
-        const mini = h4?.closest('.fixed');
+        const mini = document.querySelector('[data-player-beta]');
         const s = document.getElementById('app-scroll');
         const filhos = [...s.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.height > 0 && r.width > 0 && cs.position !== 'fixed' && cs.visibility !== 'hidden' && e.children.length === 0 && (e.textContent.trim() || e.tagName === 'IMG' || e.tagName === 'svg'); });
         const fundo = Math.max(...filhos.map((e) => e.getBoundingClientRect().bottom));
@@ -889,8 +843,10 @@ if (quer('player')) {
       await rec(p, `${w}px ${rota} com faixa tocando: o último item fica todo acima do player${r.barra !== null ? ' e da barra' : ''}`, r.mini !== null && r.fundo <= limite && (r.barra === null || r.miniBase <= r.barra), r);
     }
     if (w >= 700) {
-      const base = await p.evaluate(() => { const h4 = [...document.querySelectorAll('h4')].find((e) => e.textContent.trim() === 'Faixa de Teste'); return innerHeight - h4.closest('.fixed').getBoundingClientRect().bottom; });
-      await rec(p, `${w}px mini player 12 px acima da borda de baixo`, Math.abs(base - 12) < 1.5, { base });
+      // Tablet: mini flutuante 12 px acima da borda; computador: barra de 84 px colada embaixo (Task 8 da 1c).
+      const r = await p.evaluate(() => { const m = document.querySelector('[data-player-beta]').getBoundingClientRect(); const lado = document.querySelector('aside[aria-label="Navegação"]'); return { base: innerHeight - m.bottom, alt: m.height, lado: lado ? Math.round(lado.getBoundingClientRect().bottom) : null, topo: Math.round(m.top) }; });
+      if (w < 1000) await rec(p, `${w}px mini player 12 px acima da borda de baixo`, Math.abs(r.base - 12) < 1.5 && Math.abs(r.alt - 54) < 1.5, r);
+      else await rec(p, `${w}px barra do player colada embaixo (84 px) e a barra lateral termina em cima dela`, Math.abs(r.base) < 1.5 && Math.abs(r.alt - 84) < 1.5 && r.lado !== null && r.lado <= r.topo, r);
     }
     await rec(p, `${w}px mini player sem erro no console`, errosDesde(p, m).length === 0, errosDesde(p, m));
     await fechar(p);

@@ -534,3 +534,37 @@ Entregue (manual: `docs/beta-fundacoes.md`, seção "Beta test: chave, escolha e
 | Chave do admin: desligado · convidados · todos · obrigatório | feito na 1a (chave ausente = desligado) |
 | Medição da volta do Beta (`beta:voltar:*`, versão `beta`) | feito na 1a |
 | Casca nova (topo, barras, telas) atrás do Beta | **fase 1b** |
+
+## Fase 1c (2026-12-02): linhas da fase 1 conferidas no Beta (R1)
+
+Cada linha da fase 1 foi aberta e tocada no Beta pelo roteiro
+`scripts/navegador/casca-1c.mjs` (tabela em `scripts/navegador/saida/casca-1c-resultado.md`;
+parte entre parênteses) ou pelos testes de unidade citados. Manual:
+`docs/beta-fundacoes.md`, seção "Fase 1c". Nada da versão anterior mudou
+(`anterior-igual.mjs`, 0 diferença).
+
+| Linha (app de hoje) | Onde fica no Beta | Conferida |
+|---|---|---|
+| Popups diários (VMA, votação, festival — "Já indiquei/Já votei/Já me inscrevi") | iguais, encadeados; esperam as boas-vindas fecharem | ✅ (boasvindas: VMA depois das boas-vindas, nunca junto; versão anterior como hoje) |
+| Pendências do dia (turnê, pre-save, Performance Award, perfil, Ponto, indicar, votação, festival) | Início › Para você › **Pra fazer hoje** (8 linhas, sem chamar `/popup-status`) | ✅ (paravoce: 8 linhas na ordem, cada destino e 1 voltar; fonte em 500 tira só a linha dela) |
+| Carrosséis da home (Spotlight, Pre-save) | Para você › banners (mesma prateleira) | ✅ (paravoce, entradas: Spotlight abre o tópico, Pre-save a campanha) |
+| Ticker de atividade recente | Para você › linha do ticker | ✅ (paravoce: estados; erro só na linha) |
+| Meus Artistas, Top por plataforma, Global 100 #1, Próximos eventos (liga/desliga por `homeFlags`) | Para você (ordem de U8; `homeFlags` liga/desliga e reordena) | ✅ (entradas: cada cartão e "Charts"/"Gerenciar"; `scripts/inicio-ordem.test.ts`: seção desligada some, ordem salva) |
+| Seção "Revistas & Entrevistas" da home | Para você › **Da Imprensa** ("Abrir" → Social › Imprensa) | ✅ (entradas) |
+| Lançamentos recentes e posts do Social na home | Para você › Lançamentos recentes / No Social agora | ✅ (entradas: tópico no Fórum, post no Social) |
+| Ao vivo da Empire TV | Para você › faixa **Ao vivo** ("Entrar" → sala) | ✅ (paravoce, entradas) |
+| `/awards` e `/awards/$nome` | Início › **Premiações** › Awards ("Ver todos" → `/awards`, tela empilhada "Awards" com a grade de pôsteres; pôster → `/awards/$nome`, tela empilhada com o nome da premiação e o conteúdo de hoje) | ✅ (premiacoes, awards) |
+| Premiações e Festivais (indicar, votar, inscrever, retroativo) | Início › Premiações › Abertas agora / Seus prêmios; Meu Império › "Abrir Premiações", "N categorias", nome do festival | ✅ (premiacoes) |
+| Player expandido, letra, Ver no Fórum, reportar | mini/barra do player › **Tocando agora** (Letra, Ver no Fórum, ⋯: playlist, Salvos, Fórum, Reportar, Próxima, Fechar) | ✅ (player) |
+| Mini player da TV | igual, acima do mini/barra do player | ✅ (player: 12 px + 1rem acima) |
+| Turnês: missões do dia | Pra fazer hoje › "Ação do dia na turnê" → turnê | ✅ (paravoce) |
+| Pre-save: missão do dia | Pra fazer hoje › "Missão do pre-save · dia N" → Gestão Pre save | ✅ (paravoce) |
+| Performance Award pendente | Pra fazer hoje → Gestão (`?acao=performance`, que sai da URL) | ✅ (paravoce, pendencias) |
+| "Complete o perfil" | Pra fazer hoje → perfil do artista › Gestão (o aviso da Gestão continua igual) | ✅ (paravoce) |
+| Ponto (distribuir, playlists, valores) | Pra fazer hoje / Meu Império / barra lateral › **Ponto** (tela empilhada; subtelas de hoje com "Voltar" que volta uma entrada) | ✅ (ponto) |
+| "Vamos lá!" (tutorial de hoje) e Guia | Meu Império › Como usar / selo BETA › Como usar → **Como usar** do Beta (13 temas, "Abrir …" de cada um, alternância Beta/Versão anterior, "Ver de novo o que mudou") | ✅ (tutorial) |
+| Aviso de mudança de lugar | popup de **boas-vindas** ("onde ficou cada coisa"), reabrível no Como usar | ✅ (boasvindas) |
+
+Ficam para outras fases, com motivo: sininho **Lembrar** em Próximos eventos
+(6.16, fase 1d), **Compartilhar** no ⋯ da faixa (6.22, fase 2), "Playlists ao
+vivo › Charts › Ao vivo" no popup (fase 2).

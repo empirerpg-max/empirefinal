@@ -32,3 +32,12 @@ test("rotas de upload direto de vídeo existem", async () => {
   expect(descartar).not.toBeNull();
   expect(descartar!.status).toBe(401);
 });
+
+test("rota POST /api/beta/boas-vindas existe: sem login 401, GET 405", async () => {
+  const post = await chamar("/api/beta/boas-vindas");
+  expect(post).not.toBeNull();
+  expect(post!.status).toBe(401);
+  const get = await chamar("/api/beta/boas-vindas", "GET");
+  expect(get).not.toBeNull();
+  expect(get!.status).toBe(405);
+});

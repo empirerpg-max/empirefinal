@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, X } from "lucide-react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
-import { decidirArrasto, deslocamentoArrasto } from "@/lib/casca/arrasto";
+import { decidirArrasto, deslocamentoArrasto, inclinacaoPorVelocidade } from "@/lib/casca/arrasto";
 import { useMovimento } from "@/hooks/useMovimento";
 import { CLASSE_TOQUE, origemNoGatilho } from "@/lib/movimento";
 import { TextoTroca } from "@/components/Movimento/TextoTroca";
@@ -23,14 +23,18 @@ const useEfeitoIsomorfico = typeof window === "undefined" ? useEffect : useLayou
  * `fechar()` do ✕; arrasto curto volta ao lugar; regra em `lib/casca/arrasto`),
  * `movimento="beta"` (spec 6.23: entra com desfoque + escala + mola a partir de
  * `origem` — centro do botão que abriu, na tela —, sai ~30% mais rápido, o
- * título troca no lugar; sem a prop a folha anima como antes). Com
+ * título troca no lugar e, com `arrastavel`, inclina conforme a velocidade
+ * lateral do dedo (até ±8°, girando em volta de onde o dedo pegou, com a mola)
+ * e volta a 0° ao parar ou soltar; sem inclinar com "reduzir movimento"; sem a
+ * prop a folha anima como antes). Com
  * `movimento="beta"` a folha também tem o visual do protótipo (`.sheet`):
  * fundo opaco `bg-folha`, raio 24 só em cima, sempre presa embaixo (no
  * tablet/computador centralizada sobre o conteúdo — desconta o trilho/barra
  * lateral, `--casca-folha-esquerda` no <html> — até 560 px; `larga` não muda
  * nada aqui, toda folha do Beta vai até 560 px), alça de 38×5, título 18 px,
  * ✕ de 40 px em `bg-folha-2`, "‹ rótulo" do `voltar` como botão à direita,
- * fundo escurecido sem desfoque; `antesDoTitulo` (ex.: selo BETA).
+ * fundo escurecido sem desfoque; `antesDoTitulo` (ex.: selo BETA);
+ * `classeTitulo` troca o tamanho do título (padrão 18 px; boas-vindas 19 px).
  */
 export function Folha({
   aberto,
@@ -44,6 +48,7 @@ export function Folha({
   movimento,
   origem,
   antesDoTitulo,
+  classeTitulo = "text-lg",
 }: {
   aberto: boolean;
   titulo: string;
@@ -55,6 +60,7 @@ export function Folha({
   movimento?: "beta";
   origem?: { x: number; y: number } | null;
   antesDoTitulo?: ReactNode;
+  classeTitulo?: string;
   children: (fechar: (depois?: () => void) => void) => ReactNode;
 }) {
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
@@ -65,10 +71,24 @@ export function Folha({
   const beta = movimento === "beta";
 
   // Beta: nasce do botão que abriu (transform-origin no gatilho), antes de pintar.
+  // O arrasto troca a origem pelo ponto do dedo (inclinação); ao fechar (✕, Esc,
+  // fundo, voltar) ela volta à da abertura, para a folha recolher no botão de
+  // origem. Não no meio do arrasto nem ao soltar: com a inclinação ainda
+  // voltando a 0°, trocar a origem faria a folha pular. Fechada pelo próprio
+  // arrasto, sai de onde o dedo soltou (fica a origem do dedo).
+  const origemAbertura = useRef<string | null>(null);
+  const fechouArrastando = useRef(false);
   useEfeitoIsomorfico(() => {
     const el = ref.current;
-    if (!beta || !aberto || !montado || !el) return;
+    if (!beta || !montado || !el) return;
+    if (!aberto) {
+      if (origemAbertura.current !== null && !fechouArrastando.current) el.style.transformOrigin = origemAbertura.current;
+      origemAbertura.current = null;
+      fechouArrastando.current = false;
+      return;
+    }
     el.style.transformOrigin = origem && !mov.reduzir ? origemNoGatilho(origem, el.getBoundingClientRect()) : "";
+    origemAbertura.current = el.style.transformOrigin;
   }, [beta, aberto, montado, origem, mov.reduzir]);
 
   // Foco na folha só ao abrir (efeito passivo, não ref callback); ao fechar
@@ -86,30 +106,55 @@ export function Folha({
   // fora dos botões e com a folha no topo da rolagem interna.
   const [arrasto, setArrasto] = useState(0);
   const [arrastando, setArrastando] = useState(false);
-  const gesto = useRef<{ id: number; y0: number; y: number; t: number; v: number } | null>(null);
+  // Inclinação (graus) só no Beta e sem "reduzir movimento": segue a velocidade lateral.
+  const inclina = beta && !mov.reduzir;
+  const [inclinacao, setInclinacao] = useState(0);
+  const parado = useRef(0);
+  const gesto = useRef<{ id: number; y0: number; y: number; x: number; t: number; v: number } | null>(null);
   useEffect(() => {
     if (!aberto) {
       gesto.current = null;
       setArrasto(0);
       setArrastando(false);
+      setInclinacao(0);
     }
   }, [aberto]);
+  useEffect(() => () => window.clearTimeout(parado.current), []);
+  const endireitar = () => {
+    window.clearTimeout(parado.current);
+    setInclinacao(0);
+  };
   const eventosArrasto = arrastavel
     ? {
         onPointerDown: (ev: PointerEvent<HTMLDivElement>) => {
           if (ev.pointerType === "mouse" && ev.button !== 0) return;
           if ((ev.target as Element).closest("button")) return;
           if ((ref.current?.scrollTop ?? 0) > 0) return;
-          gesto.current = { id: ev.pointerId, y0: ev.clientY, y: ev.clientY, t: ev.timeStamp, v: 0 };
+          gesto.current = { id: ev.pointerId, y0: ev.clientY, y: ev.clientY, x: ev.clientX, t: ev.timeStamp, v: 0 };
           ev.currentTarget.setPointerCapture(ev.pointerId);
+          // Gira em volta de onde o dedo pegou (a inclinação é 0 agora: trocar a origem não pula).
+          const el = ref.current;
+          if (inclina && el) {
+            const r = el.getBoundingClientRect();
+            el.style.transformOrigin = origemNoGatilho({ x: ev.clientX, y: ev.clientY }, r);
+          }
           setArrastando(true);
         },
         onPointerMove: (ev: PointerEvent<HTMLDivElement>) => {
           const g = gesto.current;
           if (!g || g.id !== ev.pointerId) return;
           const dt = ev.timeStamp - g.t;
-          if (dt > 0) g.v = (ev.clientY - g.y) / dt;
+          if (dt > 0) {
+            g.v = (ev.clientY - g.y) / dt;
+            if (inclina) {
+              setInclinacao(inclinacaoPorVelocidade(((ev.clientX - g.x) / dt) * 1000));
+              // Dedo parado (sem novo movimento) = velocidade 0: desinclina.
+              window.clearTimeout(parado.current);
+              parado.current = window.setTimeout(() => setInclinacao(0), 80);
+            }
+          }
           g.y = ev.clientY;
+          g.x = ev.clientX;
           g.t = ev.timeStamp;
           setArrasto(deslocamentoArrasto(ev.clientY - g.y0));
         },
@@ -118,13 +163,18 @@ export function Folha({
           if (!g || g.id !== ev.pointerId) return;
           gesto.current = null;
           setArrastando(false);
-          if (decidirArrasto(ev.clientY - g.y0, g.v) === "fechar") fechar();
+          endireitar();
+          if (decidirArrasto(ev.clientY - g.y0, g.v) === "fechar") {
+            fechouArrastando.current = true;
+            fechar();
+          }
           else setArrasto(0);
         },
         onPointerCancel: () => {
           gesto.current = null;
           setArrastando(false);
           setArrasto(0);
+          endireitar();
         },
       }
     : {};
@@ -165,9 +215,11 @@ export function Folha({
                   animate: {
                     ...(mov.entrada.animate as any),
                     y: arrasto,
+                    rotate: inclinacao,
+                    // A inclinação sempre na mola (segue o dedo com um pequeno atraso e volta a 0° sem quique).
                     transition: arrastando
-                      ? { duration: 0 }
-                      : { ...(mov.entrada.animate.transition as any), y: mov.layout },
+                      ? { duration: 0, rotate: mov.layout }
+                      : { ...(mov.entrada.animate.transition as any), y: mov.layout, rotate: mov.layout },
                   },
                   // Saída: o inverso, ~30% mais rápida; arrastada, continua de onde o dedo soltou.
                   exit: { ...(mov.saida as any), y: arrasto },
@@ -210,7 +262,7 @@ export function Folha({
             {beta ? (
               <div {...eventosArrasto} className={`mb-3 flex items-center gap-2${arrastavel ? " touch-none" : ""}`}>
                 {antesDoTitulo}
-                <b className="min-w-0 flex-1 truncate text-lg font-bold leading-tight">
+                <b className={`min-w-0 flex-1 truncate ${classeTitulo} font-bold leading-tight`}>
                   <TextoTroca chave={titulo}>{titulo}</TextoTroca>
                 </b>
                 {voltar && (

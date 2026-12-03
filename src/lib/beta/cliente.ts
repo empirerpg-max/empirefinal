@@ -25,6 +25,45 @@ export function estadoValido(o: unknown): EstadoBeta | null {
   };
 }
 
+/**
+ * Boas-vindas já marcadas nesta sessão por este jogador valem por cima do que
+ * o servidor/aparelho disser (POST em voo ou que falhou não reabre o popup).
+ */
+export function estadoComVistasNaSessao(e: EstadoBeta, vistasNaSessao: string | null, jogadorId: string | null): EstadoBeta {
+  return vistasNaSessao !== null && vistasNaSessao === jogadorId && !e.boasVindasVistas ? { ...e, boasVindasVistas: true } : e;
+}
+
+const CHAVE_VISTAS_VENDO_COMO = "empireBetaBoasVindasVendoComo";
+
+/**
+ * Onde marcar as boas-vindas vistas. No "Vendo como" (admin simulando um
+ * jogador) o popup pode abrir para o admin conferir, mas fechar não marca o
+ * jogador visto: o servidor não tem como saber que é o admin (o token é o do
+ * jogador e o heartbeat o reemite sem marca nenhuma), então quem decide é o
+ * aparelho. Sem POST e sem gravar no estado guardado; a marca fica só na
+ * sessão da aba (sessionStorage), para não reabrir a cada tela.
+ */
+export function marcacaoBoasVindas(vendoComo: boolean): "servidor" | "sessao" {
+  return vendoComo ? "sessao" : "servidor";
+}
+
+/** Jogador cujas boas-vindas o admin fechou nesta aba, no "Vendo como". */
+export function lerVistasVendoComo(): string | null {
+  try {
+    return sessionStorage.getItem(CHAVE_VISTAS_VENDO_COMO);
+  } catch {
+    return null;
+  }
+}
+
+export function guardarVistasVendoComo(jogadorId: string): void {
+  try {
+    sessionStorage.setItem(CHAVE_VISTAS_VENDO_COMO, jogadorId);
+  } catch {
+    // ignora: sem armazenamento, só vale até recarregar
+  }
+}
+
 /** Estado a usar: o do servidor, senão o guardado, senão o seguro (erro de rede/500 cai aqui). */
 export function estadoFinal(servidor: EstadoBeta | null, guardado: EstadoBeta | null): EstadoBeta {
   return servidor ?? guardado ?? ESTADO_SEGURO;

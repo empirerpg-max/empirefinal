@@ -19,6 +19,11 @@ import { SmartImg } from "@/components/SmartImg";
 import { haptic } from "@/lib/telegram";
 import { parseLrc, findCurrentLrcLineIndex } from "@/lib/lrc";
 import { useEmpirePlayer } from "./PlayerContext";
+import { useBeta } from "@/hooks/useBeta";
+import type { TamanhoCasca } from "@/lib/casca/abas";
+import { layoutPlayer, type ControlesPlayer } from "@/lib/player/layout";
+import { MiniPlayerBeta } from "@/components/Player/MiniPlayerBeta";
+import { PlayerExpandidoBeta, type RetanguloVideo } from "@/components/Player/PlayerExpandidoBeta";
 
 export interface PlayableTrack {
   id?: string;
@@ -51,6 +56,10 @@ interface MusicPlayerProps {
   playlist?: PlayableTrack[];
   onClose: () => void;
   onTrackChange?: (track: PlayableTrack) => void;
+  /** Tamanho da casca (só o Beta usa: barra de ponta a ponta no computador). */
+  tamanho?: TamanhoCasca;
+  /** Beta no celular: a barra de 5 abas está embaixo (tela empilhada não tem). */
+  comBarraAbas?: boolean;
 }
 
 /**
@@ -114,6 +123,8 @@ export function MusicPlayer({
   playlist = [],
   onClose,
   onTrackChange,
+  tamanho = "celular",
+  comBarraAbas = true,
 }: MusicPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ytContainerRef = useRef<HTMLDivElement | null>(null);
@@ -130,6 +141,12 @@ export function MusicPlayer({
   // Espelha posição/estado no contexto global pra outras telas (Fórum)
   // conseguirem renderizar karaoke sem precisar remontar o player.
   const { setPlaybackTime, setPlaybackPlaying } = useEmpirePlayer();
+  // Beta: troca só o desenho do mini e do expandido. O <audio>, o contêiner do
+  // YouTube e toda a lógica abaixo ficam no mesmo lugar (trocar de versão não
+  // corta o som). `isExpanded` é o mesmo nas duas versões.
+  const beta = useBeta().estado.versao === "beta";
+  // Onde o vídeo do YouTube aparece no "Tocando agora" do Beta (null = escondido, como hoje).
+  const [retVideo, setRetVideo] = useState<RetanguloVideo>(null);
   useEffect(() => {
     setPlaybackTime(currentTime);
   }, [currentTime, setPlaybackTime]);
@@ -457,6 +474,39 @@ export function MusicPlayer({
   const cover = currentTrack.capa_url || undefined;
   const artistPhoto = currentTrack.artista_foto_url || undefined;
 
+  // Peças do Beta: o mesmo estado e as mesmas ações do player de hoje.
+  const controles: ControlesPlayer | null = beta
+    ? {
+        faixa: currentTrack,
+        capa: cover ?? null,
+        tocando: isPlaying,
+        tempo: currentTime,
+        duracao: duration,
+        carregando: isBlobLoading,
+        erroAudio: audioError ? (audioErrorDetail ?? "") : null,
+        temProxima: playlist.length > 1,
+        alternar: togglePlay,
+        proxima: playNext,
+        anterior: playPrev,
+        buscar: (t: number) =>
+          handleSeek({ target: { value: String(t) } } as React.ChangeEvent<HTMLInputElement>),
+        // Fecha também o "Tocando agora": a próxima faixa começa no mini.
+        fechar: () => {
+          setIsExpanded(false);
+          onClose();
+        },
+        reportarErrado: () => {
+          if (!currentTrack.id) toast.error("Não foi possível reportar.");
+          else if (wrongReported) toast.success("Já reportado, obrigado!");
+          else void handleReportWrongContent();
+        },
+      }
+    : null;
+  const layout = layoutPlayer(tamanho);
+  // Vídeo do YouTube no lugar da capa (Beta, "Tocando agora" aberto): o mesmo
+  // contêiner, que não sai do lugar na árvore, só ganha posição e tamanho.
+  const videoVisivel = beta && isExpanded && retVideo !== null;
+
   return (
     <>
       {isYtAudio && ytAudioId ? (
@@ -465,7 +515,26 @@ export function MusicPlayer({
         // acima), controlados pelos mesmos botões do resto do player.
         <div
           ref={ytContainerRef}
-          className="w-1 h-1 opacity-0 pointer-events-none fixed bottom-0 right-0 z-[-1]"
+          className={
+            beta
+              ? "w-1 h-1 opacity-0 pointer-events-none fixed bottom-0 right-0 z-[-1] overflow-hidden rounded-[18px] [&_iframe]:size-full"
+              : "w-1 h-1 opacity-0 pointer-events-none fixed bottom-0 right-0 z-[-1]"
+          }
+          style={
+            videoVisivel && retVideo
+              ? {
+                  top: retVideo.top,
+                  left: retVideo.left,
+                  width: retVideo.width,
+                  height: retVideo.height,
+                  clipPath: retVideo.recorte,
+                  bottom: "auto",
+                  right: "auto",
+                  opacity: 1,
+                  zIndex: 91,
+                }
+              : undefined
+          }
         />
       ) : (
         <audio
@@ -497,8 +566,27 @@ export function MusicPlayer({
         />
       )}
 
+      {controles && (
+        <>
+          <MiniPlayerBeta
+            c={controles}
+            layout={layout}
+            celular={tamanho === "celular"}
+            sobreAbas={tamanho === "celular" && comBarraAbas}
+            aoAbrir={() => setIsExpanded(true)}
+          />
+          <PlayerExpandidoBeta
+            c={controles}
+            aberto={isExpanded}
+            aoFechar={() => setIsExpanded(false)}
+            layout={layout}
+            aoMedirVideo={isYtAudio ? setRetVideo : undefined}
+          />
+        </>
+      )}
+
       {/* MODAL EXPANDIDO DE REPRODUÇÃO */}
-      {isExpanded && (
+      {!beta && isExpanded && (
         <div
           className="fixed inset-0 z-[120] bg-neutral-950 flex flex-col justify-between px-6 pb-6 animate-in fade-in duration-300 overflow-hidden"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}
@@ -738,7 +826,7 @@ export function MusicPlayer({
       )}
 
       {/* MINI PLAYER FLUTUANTE (BOTTOM BAR) */}
-      {!isExpanded && (
+      {!beta && !isExpanded && (
         // Altura e margem esquerda vêm da casca ativa (--casca-baixo/--casca-esquerda;
         // padrão 5rem/0px = o bottom-20/inset-x-3 de antes).
         <div

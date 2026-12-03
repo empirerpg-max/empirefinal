@@ -1,10 +1,13 @@
 # Como usar o Empire Hub — Beta test
 
-> Rascunho do tutorial da versão nova (Beta test), escrito a partir do
-> tutorial atual do usuário (`tutorial-versao-anterior.md`) e de tudo o que
-> o app faz hoje. Status: **rascunho para revisão do usuário**.
-> Onde aparece no app: Meu Império › App › **Como usar**, e no aviso de
-> Beta test (selo **BETA** no topo).
+> Tutorial da versão nova (Beta test), escrito a partir do tutorial atual do
+> usuário (`tutorial-versao-anterior.md`). Conta **só o que o Beta tem hoje**:
+> os temas 7 a 10 descrevem as telas atuais dentro da casca nova, e cada fase
+> seguinte atualiza o seu tema. Status: **rascunho para revisão do usuário**.
+> Onde aparece no app: Meu Império › App › **Como usar (tutorial)** e selo
+> **BETA** › **Como usar** (tela `/tutorial` do Beta, lida deste arquivo).
+> Cada `## ` é um tema; a ordem dos temas casa com os atalhos e as capturas
+> de `src/lib/tutorial/atalhos.ts` (capturas: `scripts/navegador/tutorial-capturas.mjs`).
 
 ---
 
@@ -23,7 +26,7 @@ acesso, o app pede para você trocar a senha por uma só sua.
   **sino** (notificações) e **sua foto** (Meu Império: perfil, artistas,
   economia, premiações e ajustes). No computador, o Criar fica no alto da
   barra lateral.
-- **Busca:** em Catálogo › Buscar (no computador, no topo).
+- **Busca:** a lupa no topo (no computador, o campo aberto no topo).
 - **Voltar** sempre leva para a tela anterior, uma de cada vez.
 - **Puxe a tela para baixo** para atualizar.
 
@@ -44,8 +47,7 @@ Toque na **sua foto**, no canto de cima.
   Você ganha prestígio entrando todo dia, comentando, curtindo, postando,
   criando playlist, publicando lançamentos, assistindo e comentando na
   Empire TV e fazendo a ação do dia da turnê. A lista completa fica em
-  **Como ganhar prestígio**.
-- **Aparência:** Escuro, Claro ou igual ao do seu celular (Sistema).
+  **Como ganhar prestígio** (Meu Império › Economia).
 
 ---
 
@@ -156,7 +158,7 @@ Três caminhos:
 ## 6. Editar o que já foi lançado
 
 Em **＋ Criar › Editar meus lançamentos** (ou Meu Império › Estúdio ›
-Meus lançamentos, ou **Editar lançamento** no ⋯ da página do lançamento):
+**Meus lançamentos**):
 
 - Título, letra, capa, mídia/áudio, tipo, foco, data, encarte (adicionar,
   mover, remover), ordem das faixas, material extra.
@@ -173,71 +175,73 @@ o tópico ser publicado.
 
 ## 7. Ouvir: Catálogo
 
-- **Início:** continue ouvindo, lançamentos da semana, mais comentados no
-  Fórum, playlists da comunidade e clipes novos.
-- **Buscar:** digite ou filtre por Músicas, Vídeos, Álbuns, Artistas e
-  Material antigo. Sem digitar, **navegue por gênero**.
-- **Biblioteca:** suas playlists, as da comunidade que você salvou e as
-  faixas salvas.
-- **Criar playlist:** em Biblioteca › Nova playlist. Adicione faixas do
-  catálogo, por upload de áudio ou por link.
-- Em qualquer faixa, o **⋯** tem: adicionar à playlist, salvar, abrir no
-  Fórum, compartilhar e reportar conteúdo errado.
+- **Início:** o destaque **Mais quente agora** e as playlists dos charts:
+  **Charts globais** (ao vivo), **Top 50 por país** (Spotify, Apple Music
+  ou YouTube), **Paradas oficiais** e **Por gênero**. Toque numa capa para
+  abrir a playlist e tocar.
+- **Abas** (deslize para o lado): Artistas, Músicas, Vídeos, Álbuns,
+  Playlists, Fórum, Gestão e Gestão Pre save.
+- **Playlists:** as da **Comunidade** e as **Minhas**. **Nova** cria uma
+  playlist com faixas do catálogo.
+- **Busca:** a lupa no topo das telas principais (no computador, o campo
+  aberto no topo).
 - O **player** continua tocando em qualquer tela. Toque no mini player
-  para abrir a letra e o "Ver no Fórum".
+  para abrir a letra e o **Ver no Fórum**.
 
 ---
 
 ## 8. Comentar: Fórum
 
-Cada lançamento tem **uma página só**, aberta pelo Fórum ou pelo Catálogo:
-capa, tocar, botões do tópico (**Shop**, **Info**, **Visual**, quando
-houver), faixas com a letra de cada uma, encarte e os **comentários**.
+O **Fórum** tem aba própria na barra de baixo (e também fica em Catálogo ›
+Fórum). Cada lançamento é um **tópico**, separado em **Músicas**,
+**Vídeos** e **Álbuns**.
 
-- **Avaliar & Comentar:** em música e álbum, você dá uma **nota para o
-  Metacritic** e escreve o comentário. **A nota não aparece no Fórum:** ela
-  entra no ranking da **Imprensa › Metacritic** (no Social), atualizado toda semana. Em
-  vídeo, a nota é de **Likes**.
-- **Responder**, **reagir** com emoji e **editar** o seu comentário no ⋯.
-- **Filtros:** Tudo, Músicas, Vídeos, Álbuns e **Não comentei** (os que
-  você ainda não comentou). O botão dentro da busca filtra por artista e
-  por data.
+- **Buscar e filtrar:** a busca procura nos tópicos da aba. O botão de
+  **filtros** escolhe o artista, a data de lançamento e **Só tópicos que eu
+  ainda não comentei**.
+- No **tópico**: capa, tocar, botões do tópico (**Shop**, **Info**,
+  **Visual**, quando houver), faixas e encarte (nos álbuns) e os
+  **comentários**.
+- **Avaliar & Comentar:** em música e álbum, você dá uma **nota** e
+  escreve o comentário. A nota entra no ranking da **Imprensa ›
+  Metacritic** (no Social), atualizado toda semana. Em vídeo, a nota é de
+  **Likes**.
+- **Responder**, **reagir** com emoji e **editar** o seu comentário.
 
 ---
 
 ## 9. Acompanhar: Charts
 
-- **Ao vivo:** o que mais toca agora, atualizado a cada 30 segundos (Top
-  100 de Spotify, Apple Music e YouTube, Top 50 por país e as playlists da
-  semana).
-- **Global 100, Paradas, Spotify, Apple Music, YouTube, Álbuns e Sales:**
-  charts da semana, **atualizados toda quinta**. Toque em **Tocar** para
-  ouvir o chart como playlist. Em Spotify, Apple Music e YouTube há também
-  **Por país** e **Artistas do mês**.
+- **Ao vivo:** o que mais toca agora no Spotify, no Apple Music e no
+  YouTube, atualizado a cada 30 segundos. Toque numa plataforma para ver a
+  lista do **Mundo** ou **Por país**.
+- **Global 100, Paradas Oficiais, Spotify Global, Apple Music, YouTube,
+  Álbuns e Sales:** charts da semana, **atualizados toda quinta**. Em
+  Spotify, Apple Music e YouTube há também **Por país** e **Artistas do
+  mês**.
 
 ---
 
 ## 10. Social (Instagram, Twitter e TikTok)
 
-- **Interagindo como:** no topo do Social, escolha com qual artista (ou
-  perfil de mídia) você curte, comenta, reposta, segue e posta.
-- **Feed:** posts das três redes; o botão **Redes** filtra uma só.
-  **Vídeos:** os TikToks em tela cheia. **Tá na Mídia:** perfis de mídia
-  que qualquer jogador pode usar. **Imprensa:** o lugar de ler (veja
-  abaixo). **Perfis:** encontre artistas.
-- **Imprensa** (o antigo Acervo): **News** (matérias), **Revistas**,
-  **Entrevistas**, **Forbes**, **Metacritic** (ranking semanal das notas)
-  e **Empirefork** (Best New Track e Top Artist do mês).
+- **Abas** (deslize para o lado): **Feed**, **Tá na Mídia**, **Perfis**,
+  **News**, **Config** e **Imprensa**.
+- **Interagir como:** no Feed, escolha com qual artista (ou perfil de
+  mídia) você curte, comenta, segue e posta.
+- **Feed:** posts das três redes, com os **Stories** dos artistas no topo.
+  **Tá na Mídia:** perfis de mídia que qualquer jogador pode usar.
+  **Perfis:** encontre artistas e veja a página de cada rede. **News:** as
+  matérias.
+- **Imprensa** (o antigo Acervo): **Revistas**, **Entrevistas**,
+  **Forbes**, **Metacritic** (ranking semanal das notas) e **Empirefork**.
 - **Postar:** ＋ Criar › Post no Social. Escolha a rede, Feed ou Story,
   foto/vídeo ou música, com ou sem som. No modo **Blackout**, o post sai
   com outro nome.
-- **Repostar** leva o post de volta ao topo do feed.
 - **Seguir:** quem segue é o **artista** com que você está interagindo, em
   cada rede.
-- **Seguidores** crescem sozinhos com o uso: posts, curtidas, comentários
-  e reposts recebidos.
-- **Configurar meus perfis** (em Perfis): @, foto e bio de cada rede, e o
-  número de "seguindo" inicial.
+- **Seguidores** são calculados sozinhos, com o uso.
+- **Config:** o @, a foto, a bio e os números iniciais de cada rede dos
+  seus artistas (**Configurar Instagram**, **Twitter** ou **TikTok**).
 
 ---
 
@@ -256,15 +260,16 @@ houver), faixas com a letra de cada uma, encarte e os **comentários**.
   - **Abertas agora:** indicar seus lançamentos, votar (com termo de voto
     e notas) e se inscrever em festivais, enquanto estiverem abertos.
     Quando algo abre, um aviso aparece uma vez por dia.
-  - **Resultados:** os vencedores de cada award.
+  - **Awards:** a vitrine das premiações; **Ver todos** abre a lista
+    completa.
   - **Seus prêmios:** registre prêmios já ganhos (retroativo).
 
 ---
 
 ## 12. Economia (Meu Império)
 
-- **Ponto** (também em **Charts › Meu Ponto** e em **Pra fazer hoje**,
-  quando há pontos para distribuir): distribua seus pontos (aleatório ou manual), aplique em
+- **Ponto** (também em **Pra fazer hoje**, quando há pontos para
+  distribuir): distribua seus pontos (aleatório ou manual), aplique em
   playlists e veja o que vale ponto.
 - **Market:** produtos e **Spotlight Banner** (destaque do seu lançamento
   por até 4 dias), pagos com o saldo em eCoin do artista. **Leilão:** dê
@@ -278,6 +283,6 @@ houver), faixas com a letra de cada uma, encarte e os **comentários**.
 
 - **Sino:** comentários e curtidas no que é seu. Em **Configurar**, escolha
   o que receber no celular.
-- **Canais oficiais** e **Central de Ajuda:** Meu Império › App.
+- **Canais oficiais:** Meu Império › App.
 - **Algo deu errado no Beta?** Toque no selo **BETA** › **Reportar um
   problema**. Se precisar, **volte para a versão anterior** no mesmo lugar.

@@ -47,6 +47,7 @@ export function fileiraDaRota(pathname: string, search: Record<string, unknown>)
   if (pathname === "/") return "inicio";
   if (pathname === "/tv") return search.sala ? null : "inicio"; // sala aberta: tela cheia
   if (pathname === "/tours") return "inicio"; // detalhe não tem fileira
+  // /awards e /awards/$nome são telas empilhadas desde a Task 13 (sem fileira).
   if (pathname === "/acervo") return "social"; // o /social já tem a fileira dele
   return null;
 }
@@ -59,7 +60,43 @@ export function fileiraDaRota(pathname: string, search: Record<string, unknown>)
  */
 export function paginaEmpilhada(pathname: string): string | null {
   if (pathname === "/perfil") return "Meu Império";
+  if (pathname === "/tutorial") return "Como usar";
+  if (pathname === "/ponto") return "Ponto"; // só a raiz: as subtelas continuam as de hoje
+  if (pathname === "/awards" || pathname === "/awards/") return "Awards";
+  const award = /^\/awards\/([^/]+)$/.exec(pathname);
+  if (award) return nomeDaUrl(award[1]);
   return null;
+}
+
+/**
+ * Para onde vai o "‹" de uma tela empilhada aberta direto (sem tela antes no
+ * app): os Awards vêm do Início › Premiações (`/?aba=premiacoes`, P1); as
+ * outras, o Início.
+ */
+export function destinoSemAnterior(pathname: string): { to: string; search?: Record<string, string> } {
+  if (pathname === "/awards" || pathname.startsWith("/awards/")) return { to: "/", search: { aba: "premiacoes" } };
+  return { to: "/" };
+}
+
+/**
+ * Nome de um segmento da URL (`/awards/$nome`: o nome vem da aba mestre
+ * "Awards", texto livre). Chega codificado ou não; "%" solto fica como veio.
+ */
+function nomeDaUrl(segmento: string): string {
+  try {
+    return decodeURIComponent(segmento);
+  } catch {
+    return segmento;
+  }
+}
+
+/**
+ * Aba marcada na barra/trilho/barra lateral (só o visual): a da rota; numa
+ * tela empilhada (Meu Império, Como usar, Ponto, Awards), o Início, como no protótipo (a
+ * pilha abre por cima da aba de origem). Tocar continua usando `abaDaRota`.
+ */
+export function abaMarcadaDaRota(pathname: string): AbaId | null {
+  return abaDaRota(pathname) ?? (paginaEmpilhada(pathname) !== null ? "inicio" : null);
 }
 
 /**
@@ -79,9 +116,22 @@ export function telaAntes(telas: TelasPorEntrada, indice: number): string | null
   return indice > 0 ? (telas[indice - 1] ?? null) : null;
 }
 
-/** Rótulo do "‹" da tela empilhada: a aba da tela de antes; "Voltar" se ela não tem aba; "Início" se não há tela antes no app. */
+/**
+ * A entrada de antes no histórico é a tela `alvo` (ex.: o "Voltar" de uma
+ * subtela do Ponto): então voltar UMA entrada em vez de empilhar outra.
+ */
+export function anteriorE(telas: TelasPorEntrada, indice: number, alvo: string): boolean {
+  return telaAntes(telas, indice) === alvo;
+}
+
+/**
+ * Rótulo do "‹" da tela empilhada: a aba da tela de antes; "Voltar" se ela não
+ * tem aba ou é outra tela empilhada (protótipo: `stack.length ? 'Voltar' : aba`,
+ * ex.: Awards › pôster); "Início" se não há tela antes no app.
+ */
 export function rotuloVoltar(anterior: string | null): string {
   if (anterior === null) return "Início";
+  if (paginaEmpilhada(anterior) !== null) return "Voltar";
   const aba = abaDaRota(anterior);
   return aba ? (ABAS_CASCA.find((a) => a.id === aba)?.rotulo ?? "Voltar") : "Voltar";
 }
@@ -107,17 +157,35 @@ export function mostrarVendoComo(i: { versao: Versao; impersonando: boolean }): 
  */
 export const ALTURA_FILEIRA_PX = 66;
 
+/**
+ * Marca do elemento que rola a tela inteira quando ela não rola no
+ * #app-scroll (Charts e a TV, no Beta): tocar na aba ativa sobe ele também.
+ */
+export const ATRIBUTO_ROLAGEM_TELA = "data-rolagem-tela";
+
+/**
+ * Marca (só no Beta) da tela fixa que É a própria tela (a TV ocupa a área
+ * toda num elemento fixo). Qualquer outro elemento fixo dentro do #app-scroll
+ * é camada por cima (folha, modal de estado local): deslizar não troca de aba lá.
+ */
+export const ATRIBUTO_TELA_FIXA = "data-tela-fixa";
+
 /** Altura (px) da faixa "Versão anterior" e da faixa "vendo como". */
 const ALTURA_FAIXA_PX = 32;
 
 /**
- * Altura (px) do mini player de música (`MusicPlayer`, barra flutuante: capa
- * de 48 px + 12 px de respiro em cima e embaixo + borda). Com uma faixa
- * carregada, o Beta reserva essa altura (+ 8 px de folga) embaixo do conteúdo
- * e das telas fixas, para nada ficar escondido atrás do player.
+ * Mini player de música do Beta (protótipo `.mini`): 54 px de altura, 6 px
+ * acima da barra de 5 abas no celular (12 px da borda no tablet e na tela
+ * empilhada do celular, que não tem a barra). No
+ * computador vira barra de ponta a ponta de 84 px colada embaixo. Com uma
+ * faixa carregada, o Beta reserva essa altura embaixo do conteúdo e das telas
+ * fixas, para nada ficar escondido atrás do player.
  */
-export const ALTURA_MINI_PLAYER_PX = 74;
-const FOLGA_MINI_PLAYER_PX = 8;
+export const ALTURA_MINI_PLAYER_PX = 54;
+const FOLGA_MINI_PLAYER_PX = 6;
+export const ALTURA_BARRA_PLAYER_PX = 84;
+/** Folga entre o topo do player e o que flutua acima dele (mini da TV, botões flutuantes). */
+const FOLGA_ACIMA_PLAYER_PX = 12;
 
 /**
  * Variáveis CSS que a casca ativa põe no seu contêiner raiz:
@@ -126,9 +194,12 @@ const FOLGA_MINI_PLAYER_PX = 8;
  * (largura do trilho lateral), mais --casca-tela-topo/--casca-tela-baixo (onde
  * telas fixas de tela cheia, como Charts e TV, começam e terminam; na versão
  * anterior não contam a faixa, como hoje). Na versão anterior são exatamente os valores de hoje.
+ * Só no Beta: --casca-acima-player (onde o que flutua por cima, como o mini da
+ * TV, se apoia: 12 px acima do player, ou --casca-baixo sem faixa).
  * `comPlayer` (só Beta): há uma faixa no mini player; o rodapé e o fim das
- * telas fixas sobem a altura dele. `empilhada` (só Beta): tela empilhada
- * (`paginaEmpilhada`), sem a barra de baixo no celular.
+ * telas fixas sobem a altura dele (no computador, a da barra de 84 px).
+ * `empilhada` (só Beta): tela empilhada (`paginaEmpilhada`), sem a barra de
+ * baixo no celular.
  */
 export function varsDaCasca(
   beta: boolean,
@@ -156,19 +227,33 @@ export function varsDaCasca(
   const celular = tamanho === "celular";
   // Celular com a barra de 5 abas embaixo (a tela empilhada tira a barra).
   const comBarra = celular && !empilhada;
-  const player = ALTURA_MINI_PLAYER_PX + FOLGA_MINI_PLAYER_PX;
   // Sem a barra (tablet/computador ou tela empilhada): o mini player flutua 12 px acima da borda de baixo.
   const baixo = comBarra ? "calc(3.5rem + env(safe-area-inset-bottom))" : "calc(0.75rem + env(safe-area-inset-bottom))";
-  return {
+  const vars = {
     "--casca-topo": topo,
-    "--casca-rodape": comPlayer ? `calc(var(--casca-baixo) + ${player}px + 1rem)` : "calc(var(--casca-baixo) + 1rem)",
+    "--casca-rodape": "calc(var(--casca-baixo) + 1rem)",
     "--casca-baixo": baixo,
     "--casca-esquerda": celular ? "0px" : tamanho === "tablet" ? "92px" : "240px",
     "--casca-tela-topo": topo,
-    "--casca-tela-baixo": comPlayer
-      ? `calc(var(--casca-baixo) + ${player}px)`
-      : comBarra
-        ? "var(--casca-baixo)"
-        : "0px",
+    "--casca-tela-baixo": comBarra ? "var(--casca-baixo)" : "0px",
+    "--casca-acima-player": "var(--casca-baixo)",
+  };
+  if (!comPlayer) return vars;
+  if (tamanho === "computador") {
+    const barra = ALTURA_BARRA_PLAYER_PX;
+    return {
+      ...vars,
+      "--casca-rodape": `calc(${barra}px + 1rem)`,
+      "--casca-tela-baixo": `${barra}px`,
+      "--casca-acima-player": `calc(${barra}px + ${FOLGA_ACIMA_PLAYER_PX}px)`,
+    };
+  }
+  // A folga de 6 px só existe em cima da barra de abas; sem ela o mini fica em --casca-baixo.
+  const mini = ALTURA_MINI_PLAYER_PX + (comBarra ? FOLGA_MINI_PLAYER_PX : 0);
+  return {
+    ...vars,
+    "--casca-rodape": `calc(var(--casca-baixo) + ${mini}px + 1rem)`,
+    "--casca-tela-baixo": `calc(var(--casca-baixo) + ${mini}px)`,
+    "--casca-acima-player": `calc(var(--casca-baixo) + ${mini}px + ${FOLGA_ACIMA_PLAYER_PX}px)`,
   };
 }

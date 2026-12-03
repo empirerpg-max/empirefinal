@@ -16,6 +16,8 @@ import { SmartImg } from "@/components/SmartImg";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
+import { useVoltarPara } from "@/hooks/useVoltarPara";
+import { leituraMusica } from "@/lib/ponto/resumo";
 
 export const Route = createFileRoute("/ponto/distribuir/planilha")({
   component: PontoPlanilha,
@@ -48,6 +50,8 @@ type PontoMusica = {
 type PontoGrupo = { artista: string; musicas: PontoMusica[] };
 
 function PontoPlanilha() {
+  // Beta: o "Voltar" volta UMA entrada quando a de antes é /ponto/distribuir (não empilha outra).
+  const voltarAnterior = useVoltarPara("/ponto/distribuir");
   const { user, ready } = useTelegramUser();
   const tgId = user?.id ? String(user.id) : (typeof window !== "undefined" ? localStorage.getItem("empire_tg_id") : null) || "";
   const artistScroll = useDragScroll<HTMLDivElement>();
@@ -57,6 +61,7 @@ function PontoPlanilha() {
   const [artistaAtivo, setArtistaAtivo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [musicaSelecionada, setMusicaSelecionada] = useState<PontoMusica | null>(null);
+  const leituraSelecionada = musicaSelecionada ? leituraMusica(musicaSelecionada.pontosDisponiveis, musicaSelecionada.pontosUtilizados) : null;
   const [saving, setSaving] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ key: string; text: string; ok: boolean } | null>(null);
   const [busca, setBusca] = useState("");
@@ -228,26 +233,29 @@ function PontoPlanilha() {
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-2xl bg-neutral-900 border border-white/10 p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Wallet className="w-3.5 h-3.5 text-emerald-400" />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold">Disponível</p>
+          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
+              <Wallet className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Disponível</p>
             </div>
-            <p className="text-base font-black text-emerald-400">{musicaSelecionada.pontosDisponiveis || "0%"}</p>
+            <p className="text-base max-[359px]:text-sm font-black text-emerald-400 tabular-nums break-words" data-ponto-disponivel>{leituraSelecionada?.disponivel}</p>
           </div>
-          <div className="rounded-2xl bg-neutral-900 border border-white/10 p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold">Utilizado</p>
+          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
+              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Utilizado</p>
             </div>
-            <p className="text-base font-black text-amber-400">{musicaSelecionada.pontosUtilizados || "0%"}</p>
+            <p className="text-base max-[359px]:text-sm font-black text-amber-400 tabular-nums break-words" data-ponto-utilizado>{leituraSelecionada?.utilizado}</p>
+            {leituraSelecionada?.percentual && (
+              <p className="text-[11px] font-bold text-neutral-400 tabular-nums" data-ponto-percentual>{leituraSelecionada.percentual}</p>
+            )}
           </div>
-          <div className="rounded-2xl bg-neutral-900 border border-white/10 p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <CheckCircle2 className={`w-3.5 h-3.5 ${somaPreenchida >= 100 ? "text-emerald-400" : "text-neutral-500"}`} />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold">Soma</p>
+          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
+              <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${somaPreenchida >= 100 ? "text-emerald-400" : "text-neutral-500"}`} />
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Soma</p>
             </div>
-            <p className={`text-base font-black ${somaPreenchida >= 100 ? "text-emerald-400" : "text-white"}`}>
+            <p className={`text-base max-[359px]:text-sm font-black ${somaPreenchida >= 100 ? "text-emerald-400" : "text-white"}`}>
               {somaPreenchida.toFixed(0)}%
             </p>
           </div>
@@ -333,7 +341,7 @@ function PontoPlanilha() {
   // === VIEW DE LISTA DE MÚSICAS (por artista) ===
   return (
     <main className="flex-1 mx-auto w-full max-w-md px-5 pt-6 pb-24 flex flex-col gap-4">
-      <Link to="/ponto/distribuir" className="flex items-center gap-1 text-sm text-neutral-500 hover:text-emerald-500 mb-2 w-fit transition-colors">
+      <Link to="/ponto/distribuir" onClick={voltarAnterior.aoClicar} className="flex items-center gap-1 text-sm text-neutral-500 hover:text-emerald-500 mb-2 w-fit transition-colors">
         <ChevronLeft className="w-4 h-4" /> Voltar
       </Link>
 
@@ -439,8 +447,7 @@ function PontoPlanilha() {
               </div>
             ) : (
               musicasFiltradas.map((row) => {
-                const disponivelNum = parseFloat(String(row.pontosDisponiveis).replace("%", "").replace(",", ".")) || 0;
-                const utilizadoNum = parseFloat(String(row.pontosUtilizados).replace("%", "").replace(",", ".")) || 0;
+                const leitura = leituraMusica(row.pontosDisponiveis, row.pontosUtilizados);
 
                 return (
                   <button
@@ -470,32 +477,37 @@ function PontoPlanilha() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
-                        <div className="rounded-xl bg-white/5 border border-white/5 px-3 py-2">
+                        <div className="min-w-0 rounded-xl bg-white/5 border border-white/5 px-3 py-2">
                           <div className="flex items-center gap-1.5 mb-0.5">
                             <Wallet className="w-3 h-3 text-emerald-400" />
                             <p className="text-[9px] text-neutral-500 uppercase tracking-wider font-bold">
                               Disponível
                             </p>
                           </div>
-                          <p className="text-sm font-black text-emerald-400">{row.pontosDisponiveis || "0%"}</p>
+                          <p className="text-sm font-black text-emerald-400 tabular-nums break-words" data-ponto-disponivel>{leitura.disponivel}</p>
                         </div>
-                        <div className="rounded-xl bg-white/5 border border-white/5 px-3 py-2">
+                        <div className="min-w-0 rounded-xl bg-white/5 border border-white/5 px-3 py-2">
                           <div className="flex items-center gap-1.5 mb-0.5">
                             <TrendingUp className="w-3 h-3 text-amber-400" />
                             <p className="text-[9px] text-neutral-500 uppercase tracking-wider font-bold">
                               Utilizado
                             </p>
                           </div>
-                          <p className="text-sm font-black text-amber-400">{row.pontosUtilizados || "0%"}</p>
+                          <p className="text-sm font-black text-amber-400 tabular-nums break-words" data-ponto-utilizado>
+                            {leitura.utilizado}
+                            {leitura.percentual && (
+                              <span className="text-[11px] font-bold text-neutral-400" data-ponto-percentual> · {leitura.percentual}</span>
+                            )}
+                          </p>
                         </div>
                       </div>
 
-                      {(disponivelNum > 0 || utilizadoNum > 0) && (
-                        <div className="mt-3 h-1.5 rounded-full bg-white/5 overflow-hidden">
+                      {leitura.fracao !== null && (
+                        <div className="mt-3 h-1.5 rounded-full bg-white/5 overflow-hidden" data-ponto-barra>
                           <div
                             className="h-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all"
                             style={{
-                              width: `${Math.min(100, (utilizadoNum / Math.max(1, utilizadoNum + disponivelNum)) * 100)}%`,
+                              width: `${leitura.fracao * 100}%`,
                             }}
                           />
                         </div>

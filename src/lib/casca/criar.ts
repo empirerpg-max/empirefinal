@@ -1,25 +1,57 @@
 // Itens do menu "Criar" da casca: destinos do spec da fase 1b; rótulos e
 // ícones copiados do protótipo (openCreate em 2026-11-25-nova-navegacao.html).
 
-/** Ícones do protótipo usados no Criar (desenhados em `components/Casca/IconeProto`). */
+/** Ícones do protótipo usados no Criar e no Início (desenhados em `components/Casca/IconeProto`). */
 export type NomeIconeProto =
   | "music" | "video" | "album" | "rocket" | "pen" | "disc" | "ticket" | "archive"
-  | "lyric" | "tv" | "mic" | "list" | "users" | "image";
+  | "lyric" | "tv" | "mic" | "list" | "users" | "image"
+  | "user" | "target" | "trophy" | "star" | "chev" | "forum"
+  | "play" | "pause" | "back" | "more" | "heart" | "help";
 
 const ACOES = ["editar", "faixa-album", "performance", "banners", "empiretv", "substituir", "retroativo"] as const;
 export type AcaoGestao = (typeof ACOES)[number];
 
 /**
- * `key` da Gestão na rota: só o `?acao=` e o carimbo do Criar remontam a tela.
- * O `?tab=` fica de fora: trocar só a aba (ex.: a aba "Gestão" do Catálogo)
- * não pode remontar e perder um formulário que ainda não foi salvo.
+ * Quando a Gestão da rota remonta (`key` = `geracao`): o estado inicial (aba,
+ * modal do atalho) é lido só ao montar. O `?tab=` fica de fora: trocar só a
+ * aba (ex.: a aba "Gestão" do Catálogo) não pode remontar e perder um
+ * formulário que ainda não foi salvo.
+ * - Versão anterior: remonta quando o `?acao=` ou o carimbo do Criar mudam.
+ * - Beta: o `?acao=` sai da URL depois de aplicado, então tirar o `?acao=`
+ *   (ou voltar para a entrada de onde ele foi tirado, ou a entrada-fantasma do
+ *   editor, sem `key`) não remonta; remonta um carimbo novo ou uma entrada
+ *   NOVA do histórico com `?acao=` (ex.: "Meus lançamentos" de novo).
+ * Trocar de versão sozinho nunca remonta.
  */
-export function chaveGestao(acao: AcaoGestao | undefined, carimbo: number): string {
-  return `${acao ?? ""}|${carimbo}`;
+export type AtalhoGestao = { acao?: AcaoGestao; carimbo: number; entradaAcao: unknown; geracao: number };
+export function atalhoGestao(
+  anterior: AtalhoGestao | null,
+  agora: { acao?: AcaoGestao; carimbo: number; entrada: unknown; beta: boolean },
+): AtalhoGestao {
+  const { acao, carimbo, entrada, beta } = agora;
+  const comEntrada = !!acao && typeof entrada === "string";
+  if (!anterior) return { acao, carimbo, entradaAcao: comEntrada ? entrada : null, geracao: 0 };
+  const remonta =
+    carimbo !== anterior.carimbo || (beta ? comEntrada && entrada !== anterior.entradaAcao : acao !== anterior.acao);
+  return {
+    acao,
+    carimbo,
+    entradaAcao: comEntrada ? entrada : anterior.entradaAcao,
+    geracao: anterior.geracao + (remonta ? 1 : 0),
+  };
 }
 
 export function lerAcaoGestao(v: unknown): AcaoGestao | undefined {
   return typeof v === "string" && (ACOES as readonly string[]).includes(v) ? (v as AcaoGestao) : undefined;
+}
+
+/**
+ * Search sem o `?acao=`: o atalho já foi aplicado e sai da URL (recarregar
+ * não reabre o editor nem o modal).
+ */
+export function buscaSemAcao<T extends { acao?: unknown }>(s: T): Omit<T, "acao"> {
+  const { acao: _acao, ...resto } = s;
+  return resto;
 }
 
 export type DestinoCriar =
@@ -108,3 +140,6 @@ export function proximoCarimbo(visto: number, atual: unknown): number {
 export function itensMais(admin: boolean): ItemCriar[] {
   return CRIAR_MAIS.filter((i) => admin || !i.soAdmin);
 }
+
+/** Evento: abre a folha Criar de fora da casca (ex.: "Abrir o Criar" do tutorial). A `CascaBeta` ouve. */
+export const EVENTO_ABRIR_CRIAR = "empire:abrir-criar";

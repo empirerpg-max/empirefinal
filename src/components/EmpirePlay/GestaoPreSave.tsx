@@ -34,6 +34,7 @@ import {
 } from "./ExtraMaterial";
 import { EncarteViewer } from "./EncarteViewer";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
+import { MISSOES_PRESAVE as MISSOES, type MissaoTipo } from "@/lib/presave/missoes";
 
 // Gestão Pre save — menu próprio do Catálogo (separado de "Gestão"), pra
 // criar/gerenciar campanhas de pre-save de álbum. Ver preSaveController.ts
@@ -41,49 +42,6 @@ import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
 // fallback em missão perdida, dia travado igual Tour etc.).
 
 type Modo = "missao" | "contagem";
-
-type MissaoTipo =
-  | "post_anuncio"
-  | "bastidores"
-  | "entrevista"
-  | "tracklist_reveal"
-  | "capa_alternativa"
-  | "trecho_letra"
-  | "making_of_video"
-  | "enquete_fas"
-  | "countdown_marco"
-  | "desafio_som";
-
-// Catálogo de missões (espelha MISSOES_CATALOGO do backend — só pra
-// exibir label/descrição aqui; o peso real/validação vivem no servidor).
-const MISSOES: { tipo: MissaoTipo; label: string; descricao: string }[] = [
-  { tipo: "post_anuncio", label: "Post de anúncio", descricao: "Post social, qualquer rede." },
-  {
-    tipo: "bastidores",
-    label: "Bastidores",
-    descricao: 'Post via um perfil de "Tá na Mídia" disponível.',
-  },
-  {
-    tipo: "entrevista",
-    label: "Entrevista",
-    descricao: "Cadastro direto em Acervo > Entrevistas.",
-  },
-  {
-    tipo: "tracklist_reveal",
-    label: "Revelar faixa",
-    descricao: "Post social + revela o nome real de uma faixa oculta.",
-  },
-  { tipo: "capa_alternativa", label: "Capa alternativa", descricao: "Post social, qualquer rede." },
-  { tipo: "trecho_letra", label: "Trecho de letra", descricao: "Post social, qualquer rede." },
-  {
-    tipo: "making_of_video",
-    label: "Making of",
-    descricao: "TikTok exclusivo OU vídeo real em Fórum > Vídeos.",
-  },
-  { tipo: "enquete_fas", label: "Enquete pros fãs", descricao: "Post social, qualquer rede." },
-  { tipo: "countdown_marco", label: "Marco da contagem", descricao: "Post social, qualquer rede." },
-  { tipo: "desafio_som", label: "Desafio de som", descricao: "Post social EXCLUSIVO de TikTok." },
-];
 
 // Mesmo formato de TrackConfig (Gestao.tsx) persistido pela campanha, já
 // resolvido pelo backend (ver preSaveController.ts) — 2 campos extras de

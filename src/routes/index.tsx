@@ -1,15 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   Trophy,
   TrendingUp,
   User,
   Music2,
   Music,
-  PlayCircle,
-  Disc,
-  BarChart3,
   Instagram,
   Twitter,
   Video,
@@ -33,79 +30,49 @@ import { PreSaveBannerCarousel } from "@/components/PreSaveBannerCarousel";
 import { SmartImg } from "@/components/SmartImg";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
+import { useBeta } from "@/hooks/useBeta";
+import { PLATFORM_META } from "@/lib/inicio/plataformas";
+import {
+  combinarAcervo,
+  combinarPostagens,
+  montarProximosEventos,
+  type AcervoItem,
+  type LancamentoRecente,
+  type ProximoEvento,
+  type SocialPostResumo,
+} from "@/lib/inicio/leituras";
+
+// Para você e Premiações do Beta: pedaços separados, baixados só por quem está no Beta.
+const ParaVoce = lazy(() => import("@/components/Inicio/ParaVoce").then((m) => ({ default: m.ParaVoce })));
+const PremiacoesInicio = lazy(() =>
+  import("@/components/Inicio/PremiacoesInicio").then((m) => ({ default: m.PremiacoesInicio })),
+);
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  // Aba do Início do Beta (`/?aba=premiacoes`); qualquer outro valor some.
+  validateSearch: (s: Record<string, unknown>): { aba?: "premiacoes" } =>
+    s.aba === "premiacoes" ? { aba: "premiacoes" } : {},
+  component: Inicio,
 });
+
+/**
+ * No Beta, o Início é o Para você (protótipo `inicio()`) sem `?aba` e a aba
+ * Premiações com `?aba=premiacoes`; na versão anterior, sempre o Início de
+ * hoje (`Index`), sem nenhuma mudança.
+ */
+function Inicio() {
+  const beta = useBeta().estado.versao === "beta";
+  const aba = Route.useSearch({ select: (s) => s.aba });
+  if (beta) {
+    return (
+      <Suspense fallback={null}>{aba === "premiacoes" ? <PremiacoesInicio /> : <ParaVoce />}</Suspense>
+    );
+  }
+  return <Index />;
+}
 
 type LoadState<T> =
   { status: "loading" } | { status: "error"; error: string } | { status: "ok"; data: T };
-
-interface LancamentoRecente {
-  id: string;
-  titulo: string;
-  artista: string;
-  coverUrl: string | null;
-  dataIso: string;
-  tipo?: "album" | "musica";
-}
-
-interface ProximoEvento {
-  id: string;
-  tipo: "show" | "tv";
-  titulo: string;
-  subtitulo: string;
-  data: string; // dd/mm/yyyy
-  horario?: string; // HH:MM, só quando existe (TV)
-  timestamp: number; // pra ordenar
-  linkTo: string;
-  linkParams?: Record<string, string>;
-  linkSearch?: Record<string, string>;
-}
-
-interface SocialPostResumo {
-  id: string;
-  tipo: string;
-  subtipo?: string;
-  autor: string;
-  handle?: string;
-  avatar?: string;
-  texto: string;
-  media_url?: string;
-  data: string;
-}
-
-interface AcervoItem {
-  id: string;
-  tipo: "revista" | "entrevista";
-  titulo: string;
-  artista: string;
-  capa?: string;
-  data: string;
-}
-
-// chartsTab = aba correspondente em /charts (CategoryId) — os cards da home
-// abrem a parada específica dentro do app, em vez de sair pro site externo.
-const PLATFORM_META: Record<
-  string,
-  {
-    label: string;
-    icon: typeof Music2;
-    color: string;
-    chartsTab: "spotify" | "apple" | "youtube" | "albums" | "sales";
-  }
-> = {
-  spotify: { label: "Spotify", icon: Music2, color: "text-[#1DB954]", chartsTab: "spotify" },
-  apple_music: { label: "Apple Music", icon: Music, color: "text-[#FC3C44]", chartsTab: "apple" },
-  youtube: { label: "YouTube", icon: PlayCircle, color: "text-[#FF0000]", chartsTab: "youtube" },
-  billboard_200: { label: "Billboard 200", icon: Disc, color: "text-primary", chartsTab: "albums" },
-  digital_sales: {
-    label: "Digital Sales",
-    icon: BarChart3,
-    color: "text-blue-500",
-    chartsTab: "sales",
-  },
-};
 
 function Index() {
   const [topCharts, setTopCharts] = useState<Record<string, ChartData>>({});
@@ -156,18 +123,6 @@ function Index() {
       .catch(() => setMeuNivel(null));
   }, [login?.usuario, user?.id]);
 
-  // dd/mm/yyyy [+ HH:MM opcional] → timestamp, pra ordenar shows (só data) e
-  // programas de TV (data+horário) juntos na mesma lista.
-  function parseDataHorarioBR(data: string, horario?: string): number {
-    const m = data.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (!m) return Number.MAX_SAFE_INTEGER;
-    const [, dd, mm, yyyy] = m;
-    const h = horario?.match(/^(\d{1,2}):(\d{2})$/);
-    const hh = h ? Number(h[1]) : 0;
-    const min = h ? Number(h[2]) : 0;
-    return new Date(Number(yyyy), Number(mm) - 1, Number(dd), hh, min).getTime();
-  }
-
   const fetchData = async (silent = false) => {
     if (!silent) setSyncing(true);
 
@@ -205,31 +160,7 @@ function Index() {
         (api as any).listarNewsSocial().catch(() => []),
       ])
         .then(([posts, news]: [SocialPostResumo[], any[]]) => {
-          // Stories não são post permanente — não entram em "Últimas
-          // Publicações" (só vivem na fileira de destaques da Social).
-          const postsArr = (Array.isArray(posts) ? posts : []).filter(
-            (p: SocialPostResumo) => !(p.tipo === "Instagram" && p.subtipo === "Story"),
-          );
-          const newsArr = Array.isArray(news) ? news : [];
-          const newsComoPost: SocialPostResumo[] = newsArr.map((n) => ({
-            id: n.id,
-            tipo: "News",
-            autor: n.autor,
-            texto: n.titulo,
-            media_url: n.imagem || undefined,
-            data: n.data,
-          }));
-          const ordenado = [...postsArr, ...newsComoPost].sort(
-            (a, b) => new Date(b.data).getTime() - new Date(a.data).getTime(),
-          );
-          // Mesmo artista aparecendo em sequência (postou várias vezes
-          // seguidas) só entra com a publicação mais recente dele — abre
-          // espaço pra outros artistas aparecerem em vez de lotar o
-          // carrossel inteiro com uma pessoa só.
-          const semRepeticaoSucessiva = ordenado.filter(
-            (item, i) => i === 0 || item.autor !== ordenado[i - 1].autor,
-          );
-          setUltimasPostagens({ status: "ok", data: semRepeticaoSucessiva.slice(0, 8) });
+          setUltimasPostagens({ status: "ok", data: combinarPostagens(posts, news) });
         })
         .catch((e: any) =>
           setUltimasPostagens({ status: "error", error: String(e?.message || e) }),
@@ -242,26 +173,7 @@ function Index() {
         api.listarEntrevistasAcervo().catch(() => []),
       ])
         .then(([revistas, entrevistas]) => {
-          const revistasArr = (Array.isArray(revistas) ? revistas : []).map((r: any) => ({
-            id: r.id,
-            tipo: "revista" as const,
-            titulo: r.titulo,
-            artista: r.artista,
-            capa: r.capa,
-            data: r.data,
-          }));
-          const entrevistasArr = (Array.isArray(entrevistas) ? entrevistas : []).map((e: any) => ({
-            id: e.id,
-            tipo: "entrevista" as const,
-            titulo: e.titulo,
-            artista: e.artista,
-            capa: e.capa,
-            data: e.data,
-          }));
-          const ordenado = [...revistasArr, ...entrevistasArr].sort(
-            (a, b) => new Date(b.data).getTime() - new Date(a.data).getTime(),
-          );
-          setAcervoRecente({ status: "ok", data: ordenado.slice(0, 8) });
+          setAcervoRecente({ status: "ok", data: combinarAcervo(revistas, entrevistas) });
         })
         .catch((e: any) => setAcervoRecente({ status: "error", error: String(e?.message || e) })),
     );
@@ -280,84 +192,7 @@ function Index() {
           .catch(() => null),
       ])
         .then(([missoesRes, tvRes]) => {
-          const missoes =
-            missoesRes?.success && Array.isArray(missoesRes.data) ? missoesRes.data : [];
-          const showEventos: (ProximoEvento & { _artista: string })[] = missoes
-            .map((m: any) => ({
-              id: `show-${m.idUnico}-${m.showNumero}`,
-              tipo: "show" as const,
-              titulo: `${m.artista} — Show #${m.showNumero}`,
-              subtitulo: `${m.local}, ${m.cidade}`,
-              data: m.data,
-              timestamp: parseDataHorarioBR(m.data),
-              linkTo: "/tours/$nome",
-              linkParams: { nome: m.artista },
-              linkSearch: { id: m.idUnico },
-              _artista: m.artista as string,
-            }))
-            .sort((a: ProximoEvento, b: ProximoEvento) => a.timestamp - b.timestamp);
-
-          // Prioridade pedida: se só tem 1 artista em turnê, mostra até 3
-          // shows dele. Com mais de 1 artista, intercala 1 por artista (o
-          // mais próximo de cada), até no máximo 5 — senão fica poluído.
-          const artistasEmTurne = [...new Set(showEventos.map((e) => e._artista))];
-          let tourEventos: ProximoEvento[];
-          if (artistasEmTurne.length <= 1) {
-            tourEventos = showEventos.slice(0, 3);
-          } else {
-            const porArtista = new Map<string, ProximoEvento[]>();
-            for (const ev of showEventos) {
-              if (!porArtista.has(ev._artista)) porArtista.set(ev._artista, []);
-              porArtista.get(ev._artista)!.push(ev);
-            }
-            const intercalado: ProximoEvento[] = [];
-            let rodada = 0;
-            while (intercalado.length < 5) {
-              let adicionouAlgum = false;
-              for (const lista of porArtista.values()) {
-                if (lista[rodada]) {
-                  intercalado.push(lista[rodada]);
-                  adicionouAlgum = true;
-                  if (intercalado.length >= 5) break;
-                }
-              }
-              if (!adicionouAlgum) break;
-              rodada += 1;
-            }
-            tourEventos = intercalado.sort((a, b) => a.timestamp - b.timestamp);
-          }
-
-          const programas = tvRes?.success && Array.isArray(tvRes.data) ? tvRes.data : [];
-          const tvEventosTodos: ProximoEvento[] = programas
-            .filter((p: any) => !p.finalizado)
-            .map((p: any) => ({
-              id: `tv-${p.id}`,
-              tipo: "tv" as const,
-              titulo: p.titulo,
-              subtitulo: p.categoria || "Empire TV",
-              data: p.data,
-              horario: p.horario,
-              timestamp: parseDataHorarioBR(p.data, p.horario),
-              linkTo: "/tv",
-            }))
-            .sort((a: ProximoEvento, b: ProximoEvento) => a.timestamp - b.timestamp);
-
-          // Normalmente só 1 evento de TV quando já tem turnê ocupando o
-          // card (senão fica poluído); mas se tiver MAIS de um programa
-          // agendado de verdade na Empire TV, mostra até 3 — antes cortava
-          // pra 1 sempre que existia qualquer turnê rolando (quase sempre
-          // existe), então um segundo evento (ex: um Grammy recém-agendado)
-          // nunca aparecia, mesmo cadastrado corretamente. Sem turnê nenhuma
-          // rolando, mostra mais ainda pra não deixar o card vazio.
-          const tvEventos = tvEventosTodos.slice(
-            0,
-            tourEventos.length === 0 ? 5 : Math.min(3, tvEventosTodos.length),
-          );
-
-          const eventos = [...tourEventos, ...tvEventos]
-            .map(({ _artista, ...ev }: any) => ev as ProximoEvento)
-            .sort((a: ProximoEvento, b: ProximoEvento) => a.timestamp - b.timestamp);
-          setProximosEventos({ status: "ok", data: eventos });
+          setProximosEventos({ status: "ok", data: montarProximosEventos(missoesRes, tvRes) });
         })
         .catch((e: any) => setProximosEventos({ status: "error", error: String(e?.message || e) })),
     );

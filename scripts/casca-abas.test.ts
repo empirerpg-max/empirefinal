@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ABAS_CASCA, abaDaRota, fileiraDaRota, lembrarTela, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, telaAntes, varsDaCasca } from "../src/lib/casca/abas";
+import { ABAS_CASCA, abaDaRota, destinoSemAnterior, abaMarcadaDaRota, fileiraDaRota, lembrarTela, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, telaAntes, varsDaCasca } from "../src/lib/casca/abas";
 
 describe("casca: abas", () => {
   test("abaDaRota", () => {
@@ -32,6 +32,10 @@ describe("casca: abas", () => {
     expect(fileiraDaRota("/acervo", {})).toBe("social");
     expect(fileiraDaRota("/social", {})).toBeNull();
     expect(fileiraDaRota("/charts", {})).toBeNull();
+  });
+  test("Awards são telas empilhadas desde a Task 13: sem fileira (nem a vitrine nem o detalhe)", () => {
+    expect(fileiraDaRota("/awards", {})).toBeNull();
+    expect(fileiraDaRota("/awards/VMA", {})).toBeNull();
   });
   test("tamanhoCasca", () => {
     expect(tamanhoCasca(320)).toBe("celular");
@@ -77,6 +81,7 @@ describe("casca: varsDaCasca", () => {
       "--casca-esquerda": "0px",
       "--casca-tela-topo": "calc(3.5rem + env(safe-area-inset-top))",
       "--casca-tela-baixo": "var(--casca-baixo)",
+      "--casca-acima-player": "var(--casca-baixo)",
     });
     expect(varsDaCasca(true, "tablet", false, false)).toEqual({
       "--casca-topo": "calc(3.5rem + env(safe-area-inset-top))",
@@ -85,15 +90,29 @@ describe("casca: varsDaCasca", () => {
       "--casca-esquerda": "92px",
       "--casca-tela-topo": "calc(3.5rem + env(safe-area-inset-top))",
       "--casca-tela-baixo": "0px",
+      "--casca-acima-player": "var(--casca-baixo)",
     });
     expect(varsDaCasca(true, "computador", false, false)["--casca-esquerda"]).toBe("240px");
     expect(varsDaCasca(true, "computador", false, false)["--casca-baixo"]).toBe("calc(0.75rem + env(safe-area-inset-bottom))");
   });
   test("Beta: faixa no mini player reserva a altura dele embaixo (anterior não muda)", () => {
+    // Celular com a barra de abas: mini flutuante de 54 px + 6 px de folga acima dela.
+    const cel = varsDaCasca(true, "celular", false, false, true);
+    expect(cel["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 60px + 1rem)");
+    expect(cel["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 60px)");
+    expect(cel["--casca-acima-player"]).toBe("calc(var(--casca-baixo) + 60px + 12px)");
+    // Tablet e tela empilhada do celular (sem a barra): o mini fica em --casca-baixo, sem folga.
+    for (const v of [varsDaCasca(true, "tablet", false, false, true), varsDaCasca(true, "celular", false, false, true, true)]) {
+      expect(v["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 54px + 1rem)");
+      expect(v["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 54px)");
+      expect(v["--casca-acima-player"]).toBe("calc(var(--casca-baixo) + 54px + 12px)");
+    }
+    // Computador: barra de ponta a ponta de 84 px colada na borda de baixo.
+    const pc = varsDaCasca(true, "computador", false, false, true);
+    expect(pc["--casca-rodape"]).toBe("calc(84px + 1rem)");
+    expect(pc["--casca-tela-baixo"]).toBe("84px");
+    expect(pc["--casca-acima-player"]).toBe("calc(84px + 12px)");
     for (const t of ["celular", "tablet", "computador"] as const) {
-      const v = varsDaCasca(true, t, false, false, true);
-      expect(v["--casca-rodape"]).toBe("calc(var(--casca-baixo) + 82px + 1rem)");
-      expect(v["--casca-tela-baixo"]).toBe("calc(var(--casca-baixo) + 82px)");
       expect(varsDaCasca(false, t, false, false, true)).toEqual(varsDaCasca(false, t, false, false));
     }
   });
@@ -119,15 +138,54 @@ describe("casca: varsDaCasca", () => {
     const igual = lembrarTela(t, 2, "/empire-play/forum");
     expect(igual).toBe(t);
   });
+  test("aba marcada: a da rota; tela empilhada marca o Início", () => {
+    expect(abaMarcadaDaRota("/empire-play/forum")).toBe("forum");
+    expect(abaMarcadaDaRota("/tutorial")).toBe("inicio");
+    expect(abaMarcadaDaRota("/perfil")).toBe("inicio");
+    expect(abaMarcadaDaRota("/ponto")).toBe("inicio"); // empilhada desde a 10b
+    expect(abaMarcadaDaRota("/ponto/distribuir")).toBeNull();
+    expect(abaDaRota("/tutorial")).toBeNull();
+  });
   test("paginaEmpilhada e rótulo do ‹", () => {
     expect(paginaEmpilhada("/perfil")).toBe("Meu Império");
     expect(paginaEmpilhada("/")).toBeNull();
     expect(paginaEmpilhada("/perfil/x")).toBeNull();
+    expect(paginaEmpilhada("/tutorial")).toBe("Como usar");
+    expect(paginaEmpilhada("/ponto")).toBe("Ponto");
+    // As subtelas do Ponto continuam as de hoje (não são empilhadas).
+    expect(paginaEmpilhada("/ponto/distribuir")).toBeNull();
+    expect(paginaEmpilhada("/ponto/valores")).toBeNull();
+    expect(abaMarcadaDaRota("/ponto")).toBe("inicio");
     expect(rotuloVoltar(null)).toBe("Início");
     expect(rotuloVoltar("/")).toBe("Início");
     expect(rotuloVoltar("/empire-play/forum")).toBe("Fórum");
     expect(rotuloVoltar("/tv")).toBe("Início");
     expect(rotuloVoltar("/ponto")).toBe("Voltar");
+  });
+  test("Awards empilhados (Task 13): a vitrine e o detalhe com o nome da premiação", () => {
+    expect(paginaEmpilhada("/awards")).toBe("Awards");
+    expect(paginaEmpilhada("/awards/")).toBe("Awards");
+    expect(paginaEmpilhada("/awards/VMA")).toBe("VMA");
+    // O nome vem da aba mestre "Awards" (texto livre): a URL pode chegar codificada ou não.
+    expect(paginaEmpilhada("/awards/Empire%20Music%20Awards")).toBe("Empire Music Awards");
+    expect(paginaEmpilhada("/awards/Empire Music Awards")).toBe("Empire Music Awards");
+    expect(paginaEmpilhada("/awards/Pr%C3%AAmio%20R%26B")).toBe("Prêmio R&B");
+    // "%" solto (já decodificado): fica como veio, sem quebrar.
+    expect(paginaEmpilhada("/awards/100% Hits")).toBe("100% Hits");
+    expect(paginaEmpilhada("/awards/VMA/2026")).toBeNull();
+    expect(paginaEmpilhada("/awardsx")).toBeNull();
+    expect(abaMarcadaDaRota("/awards")).toBe("inicio");
+    expect(abaMarcadaDaRota("/awards/VMA")).toBe("inicio");
+    // Saindo de uma tela empilhada para outra (Awards › pôster), o "‹" diz "Voltar", como o protótipo
+    // (`stack.length ? 'Voltar' : aba`); da aba (Início › Premiações), "Início".
+    expect(rotuloVoltar("/awards")).toBe("Voltar");
+    expect(rotuloVoltar("/awards/VMA")).toBe("Voltar");
+    expect(rotuloVoltar("/")).toBe("Início");
+  });
+  test("‹ de tela empilhada aberta direto (sem tela antes): Awards vão à aba Premiações; as outras ao Início", () => {
+    expect(destinoSemAnterior("/awards")).toEqual({ to: "/", search: { aba: "premiacoes" } });
+    expect(destinoSemAnterior("/awards/VMA")).toEqual({ to: "/", search: { aba: "premiacoes" } });
+    for (const r of ["/perfil", "/tutorial", "/ponto"]) expect(destinoSemAnterior(r)).toEqual({ to: "/" });
   });
   test("Beta: vendo como soma 32px no topo; faixa não conta", () => {
     expect(varsDaCasca(true, "celular", false, true)["--casca-topo"]).toBe(
@@ -142,5 +200,16 @@ describe("casca: varsDaCasca", () => {
     expect(varsDaCasca(true, "celular", true, false)["--casca-tela-topo"]).toBe(
       "calc(3.5rem + env(safe-area-inset-top))",
     );
+  });
+});
+
+describe("casca: voltar da subtela (Task 10b, rodada 1)", () => {
+  test("anteriorE: só volta pelo histórico se a entrada de antes for o alvo", async () => {
+    const { anteriorE } = await import("../src/lib/casca/abas");
+    const telas = { 0: "/", 1: "/ponto", 2: "/ponto/distribuir" };
+    expect(anteriorE(telas, 2, "/ponto")).toBe(true);
+    expect(anteriorE(telas, 1, "/ponto")).toBe(false);
+    expect(anteriorE(telas, 0, "/ponto")).toBe(false);
+    expect(anteriorE({ 5: "/ponto/valores" }, 5, "/ponto")).toBe(false); // chegou direto pela URL
   });
 });

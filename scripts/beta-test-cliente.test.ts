@@ -11,6 +11,10 @@ import {
   estadoInicial,
   guardarEstado,
   lerEstadoGuardado,
+  estadoComVistasNaSessao,
+  guardarVistasVendoComo,
+  lerVistasVendoComo,
+  marcacaoBoasVindas,
 } from "../src/lib/beta/cliente";
 import { _zerarErrosRecentes, errosRecentes, instalarErrosRecentes } from "../src/lib/beta/errosRecentes";
 import { acaoUsoVoltar } from "../src/lib/beta/regras";
@@ -221,5 +225,57 @@ describe("dica de admin do app", () => {
     localStorage.setItem("empire_login_user", JSON.stringify({ id: "hugo", usuario: "Hugo", tipoPerfil: "Admin" }));
     await api.betaEstado();
     expect(h!.get("X-Empire-Admin")).toBe("1");
+  });
+});
+
+test("boas-vindas marcadas na sessão valem por cima do servidor (POST falhou não reabre)", () => {
+  const servidor = { modo: "todos", podeVer: true, podeVoltar: true, versao: "beta", boasVindasVistas: false } as const;
+  // Ainda não marcou: o que o servidor disser.
+  expect(estadoComVistasNaSessao(servidor, null, "j1")).toBe(servidor);
+  // Marcou nesta sessão e o servidor ainda diz "não viu" (POST falhou ou em voo).
+  expect(estadoComVistasNaSessao(servidor, "j1", "j1")).toEqual({ ...servidor, boasVindasVistas: true });
+  // A marca é por jogador: outro login no mesmo aparelho não herda.
+  expect(estadoComVistasNaSessao(servidor, "j1", "j2")).toBe(servidor);
+  expect(estadoComVistasNaSessao(servidor, "j1", null)).toBe(servidor);
+});
+
+describe("boas-vindas no \"Vendo como\"", () => {
+  const origSessao = g.sessionStorage;
+  afterEach(() => {
+    g.sessionStorage = origSessao;
+  });
+
+  test("admin vendo como: a marca fica só na sessão (sem POST); jogador de verdade: servidor", () => {
+    expect(marcacaoBoasVindas(true)).toBe("sessao");
+    expect(marcacaoBoasVindas(false)).toBe("servidor");
+  });
+
+  test("marca da sessão do \"Vendo como\" é por jogador e vale por cima do servidor", () => {
+    g.sessionStorage = memoria();
+    expect(lerVistasVendoComo()).toBeNull();
+    guardarVistasVendoComo("j1");
+    expect(lerVistasVendoComo()).toBe("j1");
+    const servidor = { modo: "todos", podeVer: true, podeVoltar: true, versao: "beta", boasVindasVistas: false } as const;
+    // Recarregou a aba vendo o mesmo jogador: o popup não reabre.
+    expect(estadoComVistasNaSessao(servidor, lerVistasVendoComo(), "j1").boasVindasVistas).toBe(true);
+    // Passou a ver outro jogador: a marca não vale para ele.
+    expect(estadoComVistasNaSessao(servidor, lerVistasVendoComo(), "j2")).toBe(servidor);
+    // Nada foi gravado no estado guardado do jogador visto.
+    expect(lerEstadoGuardado("j1")).toBeNull();
+  });
+
+  test("sem sessionStorage (bloqueado ou ausente): não quebra e não marca", () => {
+    g.sessionStorage = {
+      getItem: () => {
+        throw new Error("bloqueado");
+      },
+      setItem: () => {
+        throw new Error("bloqueado");
+      },
+    } as unknown as Storage;
+    expect(() => guardarVistasVendoComo("j1")).not.toThrow();
+    expect(lerVistasVendoComo()).toBeNull();
+    g.sessionStorage = undefined;
+    expect(lerVistasVendoComo()).toBeNull();
   });
 });

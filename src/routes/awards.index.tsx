@@ -1,13 +1,30 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Trophy, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useBeta } from "@/hooks/useBeta";
+import { PosterAward } from "@/components/Premiacoes/PosterAward";
+import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
+import { AwardsBeta } from "@/components/Premiacoes/AwardsBeta";
 
 export const Route = createFileRoute("/awards/")({
   component: AwardsIndexPage,
 });
 
+// Beta: tela empilhada "Awards" do protótipo (`awardsAll()`), entra da direita;
+// o "‹" é o do cabeçalho da casca. A versão anterior continua em AwardsAnterior.
 function AwardsIndexPage() {
+  const beta = useBeta().estado.versao === "beta";
+  return beta ? (
+    <EntradaEmpilhada>
+      <AwardsBeta />
+    </EntradaEmpilhada>
+  ) : (
+    <AwardsAnterior />
+  );
+}
+
+function AwardsAnterior() {
   const navigate = useNavigate();
   const [awards, setAwards] = useState<{ nome: string; foto: string }[] | null>(null);
 
@@ -45,30 +62,7 @@ function AwardsIndexPage() {
       ) : (
         <div className="grid grid-cols-2 gap-3">
           {awards.map((a) => (
-            <Link
-              key={a.nome}
-              to="/awards/$nome"
-              params={{ nome: a.nome }}
-              className="group relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/10 bg-neutral-900"
-            >
-              {a.foto && (
-                <img
-                  src={a.foto}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover opacity-70 group-active:scale-105 transition-transform duration-300"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10" />
-              <div className="absolute inset-x-0 bottom-0 p-3">
-                <p className="text-sm font-black uppercase leading-tight tracking-tight text-white drop-shadow">
-                  {a.nome}
-                </p>
-              </div>
-            </Link>
+            <PosterAward key={a.nome} nome={a.nome} foto={a.foto} />
           ))}
         </div>
       )}

@@ -4,12 +4,15 @@ import { ChevronLeft, Loader2, Shuffle, Edit3, ChevronRight, CheckCircle2 } from
 import { api } from "@/lib/api";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { notify } from "@/lib/notify";
+import { useVoltarPara } from "@/hooks/useVoltarPara";
 
 export const Route = createFileRoute("/ponto/distribuir/")({
   component: PontoDistribuir,
 });
 
 function PontoDistribuir() {
+  // Beta: o "Voltar" volta UMA entrada quando a de antes é o Ponto (não empilha outro /ponto).
+  const voltarPonto = useVoltarPara("/ponto");
   const { user } = useTelegramUser();
   const navigate = useNavigate();
   const [running, setRunning] = useState(false);
@@ -32,7 +35,7 @@ function PontoDistribuir() {
 
   return (
     <main className="flex-1 mx-auto w-full max-w-md px-6 pt-6 pb-24">
-      <Link to="/ponto" className="inline-flex items-center gap-1 text-neutral-500 hover:text-emerald-500 mb-6 text-sm transition-colors">
+      <Link to="/ponto" onClick={voltarPonto.aoClicar} className="inline-flex items-center gap-1 text-neutral-500 hover:text-emerald-500 mb-6 text-sm transition-colors">
         <ChevronLeft className="size-4" /> Voltar
       </Link>
       <h1 className="text-2xl font-black italic tracking-tighter mb-1 text-white">Distribuir pontos</h1>

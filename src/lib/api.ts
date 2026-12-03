@@ -427,6 +427,18 @@ export function dicaAdminDoLogin(login: Pick<LoginResult, "id" | "tipoPerfil"> |
   return !!login && isAdminLogin(login, login.id);
 }
 
+/**
+ * JSON da resposta. Com `opts.lancarErro` (leituras estritas do Início do
+ * Beta), HTTP de erro ou `success: false` vira exceção; sem ele, como sempre
+ * (o JSON como veio).
+ */
+async function lerOuLancar(r: Response, opts: { lancarErro?: boolean }, erro: string): Promise<any> {
+  if (opts.lancarErro && !r.ok) throw new Error(erro);
+  const j = await r.json();
+  if (opts.lancarErro && j?.success === false) throw new Error(erro);
+  return j;
+}
+
 async function betaChamar<T>(caminho: string, corpo?: unknown): Promise<T> {
   const res = await fetch(`/api/beta/${caminho}`, {
     method: corpo === undefined ? "GET" : "POST",
@@ -453,6 +465,7 @@ export const api = {
   betaEstado: () => betaChamar<EstadoBeta & { ok: true }>("estado"),
   betaEscolher: (c: { versao: Versao; motivo?: MotivoVolta; texto?: string; tela?: string; rota?: string }) =>
     betaChamar<{ ok: true; versao: Versao }>("escolha", c),
+  betaBoasVindas: () => betaChamar<{ ok: true }>("boas-vindas", {}),
   betaReportar: (r: { texto: string; tela: string; rota: string; versao: Versao; printUrl?: string; tecnico?: string }) =>
     betaChamar<{ ok: true; id: string | number }>("reporte", r),
   betaListarReportes: (p: { status?: string; antesDe?: string | number } = {}) => {
@@ -494,7 +507,13 @@ export const api = {
   // jogador e casa contra a aba ARTISTAS; aqui só cruzamos os nomes
   // devolvidos com a lista completa de artistas (ainda vinda do Apps
   // Script) pra ter os dados econômicos de cada um.
-  async meusArtistas(telegramId: string, usuarioFallback?: string): Promise<Artist[]> {
+  // `opts.lancarErro` (Para você do Beta): falha na leitura dos nomes vira erro
+  // em vez de "nenhum artista"; quem chama sem a opção continua como hoje.
+  async meusArtistas(
+    telegramId: string,
+    usuarioFallback?: string,
+    opts: { lancarErro?: boolean } = {},
+  ): Promise<Artist[]> {
     if (!telegramId || telegramId === "guest") return [];
     // `usuarioFallback` (login.usuario, quando disponível): o backend tenta
     // de novo por nome de usuário se o telegramId não achar nenhum artista
@@ -504,9 +523,14 @@ export const api = {
     const qs = new URLSearchParams({ telegramId });
     if (usuarioFallback) qs.set("usuario", usuarioFallback);
     const [nomesRes, todos] = await Promise.all([
-      fetch(`/api/artistas/meus-nomes?${qs.toString()}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
+      opts.lancarErro
+        ? fetch(`/api/artistas/meus-nomes?${qs.toString()}`).then((r) => {
+            if (!r.ok) throw new Error("Falha ao ler os seus artistas");
+            return r.json();
+          })
+        : fetch(`/api/artistas/meus-nomes?${qs.toString()}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
       api.listarTodos(),
     ]);
     const meusNomes: string[] = Array.isArray(nomesRes?.data) ? nomesRes.data : [];
@@ -1298,7 +1322,8 @@ export const api = {
   },
 
   // ---- Premiações > Indicar (retroativo por votação dos jogadores) ----
-  async listarPremiacoesIndicar(): Promise<
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarPremiacoesIndicar(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       premiacao: string;
@@ -1311,7 +1336,7 @@ export const api = {
       status: "agendado" | "aberto" | "encerrado";
     }[]
   > {
-    const res = await fetch("/api/premiacoes/indicar/awards").then((r) => r.json());
+    const res = await fetch("/api/premiacoes/indicar/awards").then((r) => lerOuLancar(r, opts, "Premiações indisponíveis"));
     return res?.data || [];
   },
   async listarCategoriasIndicar(awardId: string): Promise<{
@@ -1362,8 +1387,11 @@ export const api = {
     return res?.data || [];
   },
   // ---- Perfil > Festivais > Inscrição ----
-  async getFestivalInscricao(telegramId: string): Promise<{
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de `null`.
+  async getFestivalInscricao(telegramId: string, opts: { lancarErro?: boolean } = {}): Promise<{
     status: "agendado" | "aberto" | "encerrado";
+    /** Nome do festival (FESTIVAL_NOME no servidor). */
+    nome?: string;
     deadlineLabel: string;
     artistas: string[];
     generos: readonly string[];
@@ -1371,7 +1399,7 @@ export const api = {
   } | null> {
     const res = await fetch(
       `/api/festivais/inscricao?telegramId=${encodeURIComponent(telegramId)}`,
-    ).then((r) => r.json());
+    ).then((r) => lerOuLancar(r, opts, "Festival indisponível"));
     return res?.success ? res.data : null;
   },
   async enviarFestivalInscricao(payload: {
@@ -1451,7 +1479,8 @@ export const api = {
     });
     return res.json();
   },
-  async listarPremiacoesVotacao(): Promise<
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarPremiacoesVotacao(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       premiacao: string;
@@ -1461,7 +1490,7 @@ export const api = {
       status: "agendado" | "aberto" | "encerrado";
     }[]
   > {
-    const res = await fetch("/api/premiacoes/votacao/awards").then((r) => r.json());
+    const res = await fetch("/api/premiacoes/votacao/awards").then((r) => lerOuLancar(r, opts, "Votação indisponível"));
     return res?.data || [];
   },
   async listarCategoriasVotacao(awardId: string): Promise<{
@@ -1602,8 +1631,9 @@ export const api = {
   },
 
   // ---- Awards ----
-  async listarAwards(): Promise<{ nome: string; foto: string }[]> {
-    const res = await fetch("/api/awards").then((r) => r.json());
+  // `opts.lancarErro` (Início › Premiações do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarAwards(opts: { lancarErro?: boolean } = {}): Promise<{ nome: string; foto: string }[]> {
+    const res = await fetch("/api/awards").then((r) => lerOuLancar(r, opts, "Awards indisponíveis"));
     return res?.data || [];
   },
   async getAwardDetalhe(nome: string): Promise<{
@@ -1722,7 +1752,8 @@ export const api = {
   },
 
   // ---- Spotlight Banner (Market) ----
-  async listarBannersAtivos(): Promise<
+  // `opts.lancarErro` (Para você do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarBannersAtivos(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       artista: string;
@@ -1732,7 +1763,10 @@ export const api = {
       tab: string;
     }[]
   > {
-    const res = await fetch("/api/market/banners/ativos").then((r) => r.json());
+    const res = await fetch("/api/market/banners/ativos").then((r) => {
+      if (opts.lancarErro && !r.ok) throw new Error("Banners indisponíveis");
+      return r.json();
+    });
     return res?.data || [];
   },
   async listarBannerOpcoes(
@@ -2029,7 +2063,9 @@ export const api = {
       return { ok: false, erro: "Erro na conexão." };
     }
   },
-  async topCharts(): Promise<Record<string, ChartData>> {
+  // `lancarErro` (Para você do Beta): falha do servidor vira erro em vez de `{}`,
+  // para a seção mostrar o erro e não "sem dados".
+  async topCharts(opts: { lancarErro?: boolean } = {}): Promise<Record<string, ChartData>> {
     // Reaproveita /api/charts?action=getBannerN1s (já migrado) — mesmo #1
     // por plataforma que o /charts usa, só remapeado pro shape que a home
     // (billboard_hot_100/spotify/apple_music/youtube/billboard_200/digital_sales) espera.
@@ -2043,8 +2079,12 @@ export const api = {
     };
     try {
       const res = await fetch("/api/charts?action=getBannerN1s");
+      if (opts.lancarErro && !res.ok) throw new Error("Charts indisponíveis");
       const json = await res.json().catch(() => null);
-      if (!json || typeof json !== "object") return {};
+      if (!json || typeof json !== "object") {
+        if (opts.lancarErro) throw new Error("Charts indisponíveis");
+        return {};
+      }
       const out: Record<string, ChartData> = {};
       for (const [key, mapped] of Object.entries(KEY_MAP)) {
         const item = json[key] as { tit?: string; art?: string; capa?: string } | undefined;
@@ -2058,7 +2098,8 @@ export const api = {
         };
       }
       return out;
-    } catch {
+    } catch (e) {
+      if (opts.lancarErro) throw e;
       return {};
     }
   },

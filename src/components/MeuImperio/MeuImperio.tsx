@@ -26,6 +26,7 @@ import { motion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import { opcoesConsulta } from "@/lib/consultas";
 import { useMovimento } from "@/hooks/useMovimento";
+import { useAbertasAgora } from "@/hooks/useDadosInicio";
 import { api, type NivelJogador } from "@/lib/api";
 import type { TgUser } from "@/lib/telegram";
 import type { LoginResult } from "@/components/LoginScreen";
@@ -45,34 +46,26 @@ const GESTAO = "/empire-play/gestao";
 /**
  * Linhas de apoio dinâmicas do protótipo, só com leituras que o app já faz em
  * outras telas (nenhum endpoint novo, nenhum POST): leilão em andamento
- * (/market/leilao), indicação e votação abertas (as mesmas listas das telas
- * Indicar/Votação, status "aberto" calculado no servidor como nos popups
- * diários) e o prazo da inscrição em festival. Cache curto do React Query.
- * O nome do festival e o nº de categorias da votação não vêm sem chamadas
- * novas: ficam de fora.
+ * (/market/leilao) e, pelas mesmas consultas (e cache) do Início do Beta
+ * (useAbertasAgora), indicação e votação abertas (status "aberto" calculado
+ * no servidor como nos popups diários; a votação com o número de categorias)
+ * e o nome do festival com inscrição aberta (FESTIVAL_NOME).
  */
 function useApoiosImperio(tgId: string) {
-  const opcoes = { ...opcoesConsulta("aoVivo"), retry: false } as const;
   const leilao = useQuery({
     queryKey: ["imperio", "leilao", tgId],
     queryFn: () => api.getLeilaoAtual(tgId),
     enabled: !!tgId,
-    ...opcoes,
+    ...opcoesConsulta("aoVivo"),
+    retry: false,
   });
-  const indicar = useQuery({ queryKey: ["imperio", "indicar"], queryFn: () => api.listarPremiacoesIndicar(), ...opcoes });
-  const votacao = useQuery({ queryKey: ["imperio", "votacao"], queryFn: () => api.listarPremiacoesVotacao(), ...opcoes });
-  const festival = useQuery({
-    queryKey: ["imperio", "festival", tgId],
-    queryFn: () => api.getFestivalInscricao(tgId),
-    enabled: !!tgId,
-    ...opcoes,
-  });
+  const abertas = useAbertasAgora(tgId || null);
   const lei = leilao.data;
   return {
     leilaoAberto: !!lei && !lei.encerrado,
-    indicar: indicar.data?.find((a) => a.status === "aberto"),
-    votacao: votacao.data?.find((a) => a.status === "aberto"),
-    festival: festival.data?.status === "aberto" ? festival.data.deadlineLabel : undefined,
+    indicar: abertas.indicar ?? undefined,
+    votacao: abertas.votacao ?? undefined,
+    festival: abertas.festival?.nome,
   };
 }
 
@@ -223,6 +216,15 @@ export function MeuImperio({
 
       {/* 7. Premiações e festivais. Linhas de apoio do protótipo com os dados que o app já tem (abertas agora). */}
       <Grupo titulo="Premiações e festivais" ordem={5}>
+        {/* Protótipo: a 1ª linha abre a aba Início › Premiações (empilha: 1 voltar volta aqui). */}
+        <LinhaImperio
+          icone={Trophy}
+          cor="bg-amber-500"
+          rotulo="Abrir Premiações"
+          apoio="Abertas agora, resultados e seus prêmios"
+          to="/"
+          search={{ aba: "premiacoes" }}
+        />
         <LinhaImperio
           icone={Trophy}
           cor="bg-amber-500"
@@ -234,7 +236,13 @@ export function MeuImperio({
           icone={Star}
           cor="bg-rose-600"
           rotulo="Votação"
-          apoio={apoios.votacao ? `${apoios.votacao.premiacao} · Aberto até ${apoios.votacao.encerramento}` : undefined}
+          apoio={
+            !apoios.votacao
+              ? undefined
+              : apoios.votacao.categorias
+                ? `${apoios.votacao.categorias} ${apoios.votacao.categorias === 1 ? "categoria" : "categorias"}`
+                : `${apoios.votacao.premiacao} · Aberto até ${apoios.votacao.encerramento}`
+          }
           to="/premiacoes/votacao"
         />
         <LinhaImperio
@@ -247,7 +255,7 @@ export function MeuImperio({
           icone={Ticket}
           cor="bg-pink-500"
           rotulo="Inscrição em festival"
-          apoio={apoios.festival ? `Aberto até ${apoios.festival}` : undefined}
+          apoio={apoios.festival}
           to="/festivais/inscricao"
         />
       </Grupo>
@@ -316,13 +324,16 @@ export function MeuImperio({
 
       {/* 9. App */}
       <Grupo titulo="App" ordem={7}>
-        <LinhaImperio
-          icone={Bell}
-          cor="bg-rose-600"
-          rotulo="Notificações"
-          apoio="O que receber no celular"
-          onClick={abrirNotificacoes}
-        />
+        {/* Sem jogador o sino não existe (NotificationBell): a linha não abriria nada. */}
+        {user?.id ? (
+          <LinhaImperio
+            icone={Bell}
+            cor="bg-rose-600"
+            rotulo="Notificações"
+            apoio="O que receber no celular"
+            onClick={abrirNotificacoes}
+          />
+        ) : null}
         <LinhaImperio
           icone={Megaphone}
           cor="bg-sky-500"

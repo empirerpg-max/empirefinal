@@ -193,6 +193,17 @@ Registrados como utilitários Tailwind (`bg-superficie-1`, `text-texto-secundari
 - **`router.navigate({ replace: true })` com camada aberta** apaga
   `__overlays` e a entrada fica órfã depois. Regra: não navegar com
   `replace` com camada aberta (ou passar `state: true` para manter o state).
+- **Tirar um parâmetro da URL sem nova entrada** (ex.: o `?acao=` da Gestão,
+  `src/routes/empire-play.gestao.index.tsx`): usar
+  `window.history.replaceState(window.history.state, "", href)`, com `href` de
+  `router.buildLocation(...)`. O state fica inteiro (marcas de camada,
+  `__backClose`, `key` e `criar`) e o roteador ouve o `replaceState` (o
+  TanStack o intercepta; mesmo padrão da sala da TV). **Não** usar
+  `router.navigate({ replace: true, state: (s) => s })` para isso: o replace
+  do roteador cria uma `key` nova para a entrada e, como o `location` muda um
+  render antes do search da rota, quem usa a `key` para decidir remontar (a
+  Gestão) remonta — o editor reabria em laço. Com camada `useHistoryOverlay`
+  aberta não troca; tenta de novo depois do popstate que a fecha.
 - **Folha aberta por troca** (ex.: "Abrir outra folha" no ⋯) deve focar em
   efeito passivo (`useEffect`, só ao abrir), não no ref callback — senão o
   foco volta ao ⋯ atrás dela quando o ActionSheet devolve o foco.
@@ -242,8 +253,8 @@ trocar de versão só mostra/esconde o selo BETA e a faixa; a versão
 | Cliente (estado guardado no aparelho, dados técnicos do reporte) | `src/lib/beta/cliente.ts` |
 | Últimos erros da página (para os dados técnicos) | `src/lib/beta/errosRecentes.ts` |
 | Estado no app (`BetaProvider`/`useBeta`/`useTelaAtual`) | `src/hooks/useBeta.tsx`, ligado em `src/routes/__root.tsx` |
-| Chamadas da API | `src/lib/api.ts` (`betaEstado`, `betaEscolher`, `betaReportar`, `betaListarReportes`, `betaMudarStatus`, `betaConfig`, `betaSalvarConfig`); o token de sessão vai direto no cabeçalho (`authHeaders()`), sem depender do fetch embrulhado do `AuthGate` (instalado depois da 1ª consulta) |
-| Telas do jogador | `src/components/Beta/` (`Folha` base, `FaixaVersaoAnterior`, `SeloBeta`, `FolhaBeta`, `FolhaVoltarVersao`, `FolhaReportar`) |
+| Chamadas da API | `src/lib/api.ts` (`betaEstado`, `betaEscolher`, `betaBoasVindas`, `betaReportar`, `betaListarReportes`, `betaMudarStatus`, `betaConfig`, `betaSalvarConfig`); o token de sessão vai direto no cabeçalho (`authHeaders()`), sem depender do fetch embrulhado do `AuthGate` (instalado depois da 1ª consulta) |
+| Telas do jogador | `src/components/Beta/` (`Folha` base, `FaixaVersaoAnterior`, `SeloBeta`, `FolhaBeta`, `FolhaVoltarVersao`, `FolhaReportar`, `BoasVindasBeta`) |
 | Tela do admin | `src/routes/beta-admin.tsx` (`/beta-admin`); atalho em `src/routes/perfil.tsx` |
 | Aviso no sino | `src/components/NotificationBell.tsx` (evento `reporte_beta`) |
 | Rotas | `backend/src/controllers/betaController.ts`, ramos em `backend/src/routes/api.ts` |
@@ -261,6 +272,7 @@ Método errado responde 405 com "Use GET/POST para ...".
 |---|---|---|---|---|
 | `GET /estado` | qualquer um; sem sessão recebe "sem Beta" | — | `modo`, `podeVer`, `podeVoltar`, `versao`, `boasVindasVistas` | 500 falha ao ler; 503 sem banco. Com `desligado` e não admin responde "sem Beta" sem tocar no D1 |
 | `POST /escolha` | jogador logado | `versao` (`beta`/`anterior`), opcional `motivo`, `texto`, `tela`, `rota` | `{ ok, versao }`; com motivo ou texto grava também um reporte (erro nesse reporte não derruba a troca já gravada) | 400 versão inválida; 401 sem sessão; 403 Beta não liberado para o jogador; 409 não pode voltar (modo obrigatório); 500; 503 |
+| `POST /boas-vindas` | jogador logado | — | `{ ok }`; grava `boas_vindas_em` no id da sessão. No "Vendo como" o app não chama (o admin fechar o popup não marca o jogador visto; ver "Popup de boas-vindas"). 1 escrita no D1, sem ler a config | 401 sem sessão; 405 método errado; 500; 503 |
 | `POST /reporte` | jogador logado | `texto` (obrigatório), `tela`, `rota`, `versao`, `printUrl`, `tecnico` | `{ ok, id }` | 400 sem texto; 401; 403 "O Beta test não está aberto para você." (quem não pode ver o Beta; admin sempre pode); 429 "muitos reportes hoje"; 500; 503 |
 | `GET /reportes` | admin | `status` (`novo`/`visto`/`resolvido`, opcional), `antesDe` (criado_em, para a próxima página) | `{ ok, reportes }` (20 por página) | 403 "Só o admin."; 500; 503 |
 | `POST /reporte/status` | admin | `id`, `status` | `{ ok }` | 400; 403; 404 reporte não encontrado; 500; 503 |
@@ -273,7 +285,7 @@ Método errado responde 405 com "Use GET/POST para ...".
 
 **D1** (criadas sob demanda por `garantirTabelasBeta` e também no `d1/schema.sql`):
 
-- `beta_jogador`: `jogador_id` (chave), `versao` (`beta`/`anterior`/vazio = nunca escolheu), `boas_vindas_em` (reservado para o aviso de boas-vindas, fase 1c; hoje ninguém grava), `atualizado_em`.
+- `beta_jogador`: `jogador_id` (chave), `versao` (`beta`/`anterior`/vazio = nunca escolheu), `boas_vindas_em` (quando o jogador fechou o popup de boas-vindas; `POST /boas-vindas`), `atualizado_em`.
 - `beta_reporte`: `id`, `jogador_id`, `usuario`, `versao`, `tela`, `rota`, `texto`, `motivo`, `print_url`, `tecnico`, `status` (`novo`/`visto`/`resolvido`), `criado_em`. Índices por (status, data) e (jogador, data).
 
 **KV** (`__FLAGS_KV__`), chave `beta-config`: JSON `{ "modo": "desligado|convidados|todos|obrigatorio", "convidados": ["usuario", ...] }`.
@@ -331,11 +343,20 @@ Roteiro no navegador (Playwright, rotas `/api/beta/*` interceptadas — `/estado
 (em outro terminal) e `node scripts/navegador/beta-test-base.mjs`
 (opcional: `BASE=http://localhost:8799`, `FOTOS=pasta` para os prints). Confere, em 320 e 390 px: nada novo com o Beta desligado; faixa e selo sem texto cortado nem rolagem horizontal; troca sem recarregar; folhas (voltar fecha só a de cima, sem entrada órfã); envio do reporte; e a tela `/beta-admin` (admin e não admin).
 
+## Popup de boas-vindas (fase 1c)
+
+- `src/components/Beta/BoasVindasBeta.tsx`, montado na raiz (`__root.tsx`) só no Beta. Abre sozinho quando `mostrarBoasVindas(estado, carregado)` (`regras.ts`): estado já confirmado pelo servidor, versão beta e `boasVindasVistas: false`. Uma vez por jogador.
+- Conteúdo do protótipo (bloco `data-oque-mudou`): o que é o Beta, "onde ficou cada coisa" (só o que o Beta já tem; "Playlists ao vivo › Charts › Ao vivo" entra na fase 2) e as saídas `acoesBoasVindas(estado, revisao)`: "Ver o tutorial", "Começar no Beta" e, só com `podeVoltar` e fora da revisão, "Prefiro a versão anterior" (troca no mesmo toque para `FolhaVoltarVersao`).
+- Qualquer saída (botões, voltar, ✕, fundo, Esc) chama `useBeta().marcarBoasVindas()`: `boasVindasVistas: true` no cache e no aparelho na hora, depois `POST /api/beta/boas-vindas` (em `IGNORADOS`). Se o POST falhar, o popup não reabre nesta sessão; na próxima abertura o servidor decide.
+- **"Vendo como"** (admin simulando um jogador): o popup abre para o admin conferir, mas fechar **não** marca o jogador visto: sem POST e sem gravar no estado guardado dele; a marca fica só na sessão da aba (`sessionStorage`, chave `empireBetaBoasVindasVendoComo`, por jogador), então não reabre ao trocar de tela nem ao recarregar. Quem decide é o aparelho (`isImpersonating()` + `marcacaoBoasVindas`, `cliente.ts`): o servidor não sabe que é o admin, porque o token é o do jogador e o heartbeat o reemite sem marca nenhuma. Roteiro: passo "Vendo como" da parte `boasvindas`.
+- Revisão: `window.dispatchEvent(new Event(EVENTO_ABRIR_BOAS_VINDAS))` (`"empire:abrir-boas-vindas"`) reabre sem marcar e sem "Prefiro…" (link "Ver de novo o que mudou" do Como usar).
+- Popups diários (VMA, votação, festival): regra pura `segurarPopupsDiarios` (`regras.ts`). Não são desenhados, no Beta, enquanto as boas-vindas (ou a folha de voltar aberta por elas) estão na tela ou vão abrir nesta montagem. Enquanto o estado do Beta não chegou do servidor (`useBeta().confirmando`), esperam só se o estado guardado no aparelho já diz que o jogador vê o Beta, e no máximo `ESPERA_MAX_POPUPS_MS` (1,5 s); quem nunca viu o Beta não espera nada. O estado deles continua e eles aparecem depois, iguais aos de hoje. Nunca dois juntos; voltar fecha só o de cima.
+- Roteiro: `SO=boasvindas node scripts/navegador/casca-1c.mjs`; capturas: cena `boas-vindas` do `lado-a-lado.mjs`.
+
 ## Pendências conhecidas (fase 1a)
 
 - O botão "Voltar" compartilhado (`BackButton`) tem 24 px de altura (abaixo de 40 px); componente fora desta fase.
-- A **casca nova** (topo, barras, telas novas) vem na **fase 1b**.
-- O "Como usar" do selo leva ao `/tutorial` **antigo** até a **fase 1c**.
+- (Resolvidos: a casca nova veio na 1b; o "Como usar" do selo leva ao tutorial novo desde a 1c.)
 
 ---
 
@@ -413,8 +434,8 @@ contêiner. Na versão anterior os valores são **exatamente os de hoje**.
   (`fileiraDaRota` = "inicio"; com `?sala=` não).
 - `varsDaCasca(versao, tamanho, comFaixa, vendoComo, comPlayer, empilhada)`:
   `comPlayer` vem do `ReservaPlayer` da raiz (só a troca de "tem faixa", não
-  o tempo tocando); `empilhada` = `paginaEmpilhada(pathname)` (hoje só
-  `/perfil`, "Meu Império"). Na versão anterior os dois não mudam nada.
+  o tempo tocando); `empilhada` = `paginaEmpilhada(pathname)` (`/perfil`,
+  "Meu Império", e `/tutorial`, "Como usar"). Na versão anterior os dois não mudam nada.
 - `html.casca-beta` (+ `.casca-beta` no contêiner raiz): Geist 400–700,
   `--casca-tela-topo` dos portais e cursor de mãozinha nos botões da casca.
   `html.casca-vendo-como`: desce o `--casca-tela-topo` dos portais 32 px.
@@ -516,25 +537,16 @@ que vai para o git) e um print por falha para `saida/falhas/`.
 
 ## Pendências conhecidas (fase 1b)
 
-Para a fase **1c**:
-- Aba/fileira **Premiações** (o item entra em `ITENS_INICIO`), "Abrir Premiações" em Meu Império, Para você novo, popup de boas-vindas, tutorial novo ("Como usar" ainda leva ao `/tutorial` antigo), aviso "mudou de lugar".
-- **Barra de player de ponta a ponta** no computador (6.10): em 1b o mini player só respeita a barra lateral.
-- Tocar na aba ativa em Charts/TV não sobe ao topo (a rolagem é de um elemento interno da tela).
-- Arrastar a folha não inclina com a velocidade (6.23, princípio 8).
-- Meu Império › Notificações não faz nada sem login (o sino não existe sem jogador).
-- "Post Social" estando na aba News do Social não volta para o Feed.
-- A fileira do Início tem largura máxima de 1100 px e a TV ocupa a largura toda no computador.
+A 1c resolveu: Premiações (pílula e "Abrir Premiações"), Para você, boas-vindas, tutorial novo, aviso "onde ficou", barra de player de ponta a ponta, tocar na aba ativa em Charts/TV, folha que inclina, Notificações sem login, "Post no Social" em News, botões flutuantes e barra do álbum, tela empilhada que desliza (ver "Fase 1c"). Continuam:
+- A fileira do Início tem largura máxima de 1100 px e a TV ocupa a largura toda no computador (fase **1d**, sala/TV).
 - `PuxarParaAtualizar` lê `getComputedStyle` de cada ancestral no começo do gesto.
-- Elementos fixos do jeito antigo dentro das telas (não usam as variáveis da casca; ficam para as fases 1c+): `src/routes/album.$id.tsx` (~linha 233, `fixed bottom-20 inset-x-0`) e os botões flutuantes (FAB) do Acervo e do Social (`bottom-24`). No Beta eles não sabem da barra/mini player.
-- A tela empilhada (Meu Império) troca com a opacidade curta de toda tela; o protótipo a faz deslizar da direita (o wrapper do `<Outlet />` só anima opacidade, para não prender o `position: fixed`).
 - Rolagem: `/empire-play` rolado → `/` pode chegar com `scrollTop` 448 (igual na versão anterior).
 - Social › "Imprensa" (fileira) a 390 px: às vezes o roteador registra `TypeError … '_nonReactive'` no console (a tela abre certa). É corrida interna do roteador entre o pré-carregamento por intenção (`defaultPreload: "intent"`, 30 ms, disparado pelo "passar por cima" do roteiro) e a navegação do clique; intermitente, com ou sem post no feed, e não vem da casca — investigar na fase do Social/roteador.
 - Criar no computador com janela baixa (≈ 750 px): o painel alto chega a 1 rem do topo e "Painel do catálogo" pede um pouco de rolagem dentro dele (no protótipo, com a mesma altura, o cabeçalho do painel passa do topo).
 - Primeira pintura do Beta pode mostrar Inter por um instante antes da classe `casca-beta`.
 
 Diferenças da casca em relação ao protótipo que continuam (capturas lado a lado da Task 9, 390 e 1300 px):
-- Fileira do Início sem a pílula **Premiações** e Início do computador sem o "Para você" novo nem a barra de player embaixo (tudo 1c).
-- Meu Império: já é a tela empilhada do protótipo ("‹ tela anterior | Meu Império", sem o topo; no celular sem a barra de baixo; trilho/barra lateral no tablet/computador), na mesma URL `/perfil`, com a Biblioteca em duas linhas (Salvos · N faixas, Minhas playlists · N) antes de Premiações. Linhas de apoio dinâmicas com dados que o app já lê: "1 leilão em andamento", "Indicar ao {premiação} · Aberto até …", "Votação · {premiação} · Aberto até …", festival "Aberto até {prazo}", "N pendente(s)" no Performance Award. Ficam de fora (pediriam chamada nova ou a do popup diário, que marca "exibido hoje"): o nome do festival ("Festival de Verão") e "6 categorias" da votação. "Abrir Premiações" é 1c, "Aparência" é fase 5 e a linha "Beta test" do grupo App do protótipo não entrou (o selo BETA fica no topo das outras telas).
+- Meu Império: já é a tela empilhada do protótipo ("‹ tela anterior | Meu Império", sem o topo; no celular sem a barra de baixo; trilho/barra lateral no tablet/computador), na mesma URL `/perfil`, com a Biblioteca em duas linhas (Salvos · N faixas, Minhas playlists · N) antes de Premiações. Linhas de apoio dinâmicas com dados que o app já lê: "1 leilão em andamento", "Indicar ao {premiação} · Aberto até …", "Votação · {premiação} · Aberto até …", festival "Aberto até {prazo}", "N pendente(s)" no Performance Award. Desde a 1c também o nome do festival (`FESTIVAL_NOME`), "N categorias" da votação e a 1ª linha "Abrir Premiações". "Aparência" é fase 5 e a linha "Beta test" do grupo App do protótipo não entrou (o selo BETA fica no topo das outras telas).
 - Criar: rótulos, ícones e blocos sem "›" iguais ao protótipo; no computador é o painel alto (vai até 1 rem do topo, "Só admin" à vista sem rolar). O protótipo deixa o cabeçalho do painel passar do topo da moldura (efeito da altura da moldura dele); o app não corta.
 - Sino: número no lugar do ponto vermelho (decisão do usuário); o selo fica ~4 px deslocado em relação ao ponto do protótipo.
 - Nome "EMPIRE HUB" no topo só a partir de 420 px de topo (o protótipo mostra a partir de 370; regra aprovada para não empurrar a foto).
@@ -552,3 +564,164 @@ Para a fase **6**:
 Outras:
 - Fonte Geist (`@fontsource-variable/geist`, `.casca-beta` em `styles.css`): sem `<link rel="preload">` do woff2 latino, para não gastar banda de quem está na versão anterior; o `font-display: swap` do pacote cobre o carregamento.
 - O anel de foco da casca é o padrão do navegador (`outline: auto`; no Chromium, branco de 2 px, bem visível sobre o fundo escuro); não há anel próprio desenhado.
+
+---
+
+# Fase 1c (2026-12-02): Para você, Premiações, boas-vindas, tutorial e player
+
+Quem está no **Beta** passa a ter o Início › **Para você** do protótipo, a
+pílula **Premiações** (`/?aba=premiacoes`), o popup de **boas-vindas** com
+"onde ficou cada coisa", o **Como usar** novo (tela empilhada, 13 temas com
+atalhos "Abrir …"), o **player** do protótipo (mini flutuante no celular e no
+tablet, barra de ponta a ponta no computador, "Tocando agora", ⋯ da faixa e
+equalizador), o **Ponto** como tela empilhada e as pendências da 1b (abaixo).
+A versão anterior continua **idêntica** (byte a byte no `<body>` e pixel a
+pixel; conferido com `anterior-igual.mjs`).
+
+Spec: 5.1, 5.2, 5.8, 6.6, 6.8, 6.10–6.14, 6.23, U8, U9, U11, U12. Plano:
+`docs/superpowers/plans/2026-12-01-fase-1c-beta.md`. Roteiro:
+`scripts/navegador/casca-1c.mjs` (tabela em
+`scripts/navegador/saida/casca-1c-resultado.md`).
+
+## Mapa dos arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| `src/routes/index.tsx` | no Beta: `ParaVoce` sem `?aba`, `PremiacoesInicio` com `?aba=premiacoes` (os dois sob demanda); na versão anterior, sempre o `Index` de hoje (JSX igual; regras extraídas para `src/lib/inicio/leituras.ts` e `plataformas.ts`) |
+| `src/components/Inicio/ParaVoce.tsx` | "Olá, {nome}" e as seções na ordem de `ordemParaVoce`, cada uma `data-secao`/`data-estado`, cascata pela posição fixa |
+| `src/components/Inicio/Secao.tsx`, `Prateleira.tsx`, `PrateleiraBanners.tsx`, `FaixaAoVivo.tsx`, `ListaPraFazer.tsx`, `CronometroSemana.tsx` | título de seção (`.h2`), prateleira (`ScrollRow setas="largo"`, `Cartao`, esqueletos, `Vazio`), banners Spotlight + Pre-save, faixa Ao vivo, linhas `.todo`/`.row` (`Linha`), faixa da semana com cronômetro |
+| `src/components/Inicio/PremiacoesInicio.tsx`, `src/components/Premiacoes/PosterAward.tsx` | aba Premiações: Abertas agora, Awards (4 pôsteres + "Ver todos" → `/awards`), Seus prêmios ("Registrar prêmios já ganhos" → `/premiacoes`) |
+| `src/hooks/useDadosInicio.ts` | leituras do Início (abaixo): `useDadosInicio`, `useAbertasAgora`, `useAbertasAgoraComEstado` (mesmas chaves no Meu Império) |
+| `src/lib/inicio/praFazer.ts`, `aoVivo.ts`, `ordem.ts`, `leituras.ts`, `plataformas.ts`, `degrades.ts` | puro: `montarPraFazer` (8 fontes), `abertasAgora`, `programaAoVivo`/`formatarEspectadores`, `ordemParaVoce`, regras de posts/acervo/eventos, plataformas e degradês do protótipo |
+| `src/lib/semana.ts`, `src/lib/relogio.ts` | semana Empire (UTC-3, `TEXTO_FECHA_SEMANA`) e hora do servidor (cabeçalho `Date` das respostas `/api/`, diferença só em memória) |
+| `src/lib/artistas/pendenciasPerfil.ts`, `src/lib/presave/missoes.ts` | "Complete o perfil" e as missões do pre-save, extraídos (mesmo DOM na Gestão) |
+| `src/components/Beta/BoasVindasBeta.tsx` | popup de boas-vindas (ver "Popup de boas-vindas", acima) |
+| `src/components/Tutorial/TutorialBeta.tsx`, `src/lib/tutorial/md.ts`, `atalhos.ts`, `estado.ts` | Como usar do Beta: lê `docs/tutorial/tutorial-beta-test.md` e `tutorial-versao-anterior.md` (`?raw`), atalhos dos 13 temas, imagens `public/tutorial/{beta,anterior}/*.webp`, estado (versão escolhida, temas abertos, rolagem) por entrada |
+| `src/components/Player/MiniPlayerBeta.tsx`, `PlayerExpandidoBeta.tsx`, `MenuFaixa.tsx`, `Equalizador.tsx`, `src/lib/player/layout.ts` | player do Beta (desenho só; `<audio>` e o contêiner do YouTube continuam no mesmo lugar do `MusicPlayer`) |
+| `src/components/Premiacoes/AwardsBeta.tsx`, `src/routes/awards.index.tsx`, `src/routes/awards.$nome.tsx` | Awards empilhados (abaixo): vitrine do Beta e detalhe de hoje dentro da casca empilhada; `AwardsAnterior` = a vitrine de hoje |
+| `src/components/Ponto/PontoInicioBeta.tsx`, `src/lib/ponto/resumo.ts` | início do Ponto no Beta (cartão "Semana da divulgação", 3 linhas) e a regra do saldo |
+| `src/components/Casca/EntradaEmpilhada.tsx` | deslize da direita da tela empilhada (`/perfil`, `/tutorial`, `/ponto`, `/awards`, `/awards/$nome`) |
+| `src/lib/casca/telasPorEntrada.ts`, `src/hooks/useVoltarPara.ts` | tela por entrada do histórico (sessionStorage) e "Voltar" de subtela que volta uma entrada |
+| `src/lib/casca/abas.ts`, `fileiras.ts`, `criar.ts`, `arrasto.ts` | `paginaEmpilhada` (`/perfil`, `/tutorial`, `/ponto`, `/awards`, `/awards/$nome`), `destinoSemAnterior`, `fileiraDaRota`, `varsDaCasca` com o player, `itemSelecionado(f, pathname, search)`, `proximaAbaInicio`/`ehDeslizeLateral`, `buscaSemAcao`/`atalhoGestao`, `EVENTO_ABRIR_CRIAR`, `inclinacaoPorVelocidade` |
+| `backend/src/controllers/betaController.ts`, `festivaisController.ts`, `marketController.ts` | `POST /api/beta/boas-vindas`; `FESTIVAL_NOME` no GET da inscrição; semana do Market por `src/lib/semana.ts` |
+
+## Leituras e tempos do Início (e por que nenhuma repete sozinha)
+
+- Cada fonte é uma consulta própria do React Query, chave `["inicio", fonte, jogadorId]` (as dependentes somam o id do award ou os nomes). Uma fonte que falha vira `null` e só a seção dela mostra o erro (`LoadErrorState` compacto, "Tentar de novo" relê só ela); as outras aparecem.
+- Tempos: tudo com `opcoesConsulta("catalogo")` (5 min, sem reler no foco), menos a faixa **Ao vivo** com `opcoesConsulta("aoVivo")` (30 s, relê ao voltar à tela). Todas `retry: false`.
+- **Nenhuma tem `refetchInterval`**: o Início é a tela mais aberta do app, e uma releitura periódica por pessoa estouraria o plano gratuito (orçamento em `docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`). Dado novo chega ao abrir/voltar à tela depois do tempo, ao puxar para atualizar ou no "Tentar de novo".
+- Fontes do "Pra fazer hoje": turnê (`/api/turnes/missoes`), pre-save (`/api/presave/minhas-campanhas`), Performance Award (`/api/premiacoes/performance/pendentes`), "Complete o perfil" (`/api/artistas/perfil` por artista), Ponto (`/api/ponto`), indicar/votação (`/api/premiacoes/{indicar,votacao}/awards`; `minhas` e `categorias` só com um award aberto) e festival (`/api/festivais/inscricao`). **Nunca** `/popup-status` (marca "exibido hoje").
+- `/api/tv/programas` é lido uma vez para o Ao vivo e para Próximos eventos. Indicação, votação e festival usam as mesmas chaves no Meu Império (sem leitura a mais).
+- `CronometroSemana` atualiza a cada 1 s só com a aba visível, pela hora do servidor (`agoraServidor`), sem pedir nada à rede.
+- Ordem das seções (U8, `ordemParaVoce`): banners, Ao vivo, semana, Pra fazer, Meus artistas, Lançamentos, Global 100, Top por plataforma, Próximos eventos, ticker, No Social agora, Da Imprensa. O `homeFlags` do admin liga/desliga cada uma; uma **ordem personalizada** salva pelo admin vale como **rotação** sobre as vagas de U8: a chave na posição *i* da ordem salva ocupa a vaga de U8 da chave que estava na posição *i* da ordem padrão (ex.: ordem salva começando por `billboard` põe o Global 100 na 3ª vaga). A regra está isolada em `src/lib/inicio/ordem.ts`.
+
+## `POST /api/beta/boas-vindas`
+
+Marca `boas_vindas_em` do jogador (1 escrita, sem ler a config). 401 sem sessão, 503 sem banco, 405 para outro método. No "Vendo como" o app não chama este POST (o servidor não distingue o admin do jogador visto: o token é o do jogador), então nem o jogador visto nem o admin são marcados. O caminho está em `IGNORADOS` (`coletor.ts`). Detalhes do popup: seção "Popup de boas-vindas", acima.
+
+**Reabrir o "o que mudou":** link **"Ver de novo o que mudou"** no topo do Como usar do Beta, que dispara `EVENTO_ABRIR_BOAS_VINDAS` (`"empire:abrir-boas-vindas"`): abre em revisão, sem "Prefiro a versão anterior" e sem POST. Qualquer tela pode reabrir com `window.dispatchEvent(new Event("empire:abrir-boas-vindas"))`.
+
+## Como atualizar o tutorial
+
+1. Editar `docs/tutorial/tutorial-beta-test.md` (Beta) ou `tutorial-versao-anterior.md` (alternância "Versão anterior" dentro do tutorial do Beta). `## ` = tema, `### ` = subtítulo, `- `/`1. ` = itens, `> ` = caixa "Importante", `**x**`/`*x*`. O texto conta **só o que o Beta tem hoje**; cada fase que muda uma tela atualiza o seu tema (P4).
+2. Os 13 temas casam pela ordem com `ATALHOS_TUTORIAL` e `IMAGENS_TUTORIAL` (`src/lib/tutorial/atalhos.ts`). Tema novo = atalho e imagem novos lá.
+3. Tela mostrada no tutorial mudou: `bun run build`, wrangler na :8799 e `node scripts/navegador/tutorial-capturas.mjs` (ou `SO=criar,beta`). Grava `public/tutorial/{beta,anterior}/*.webp` (480 px, q70, cada uma ≤ 60 KB, total < 1 MB; o script falha se passar).
+4. `bun test scripts/tutorial-md.test.ts` e `SO=tutorial node scripts/navegador/casca-1c.mjs`.
+
+A versão anterior continua com o `/tutorial` de hoje (P3).
+
+## Medidas do player (Beta)
+
+| | Celular (< 700) | Tablet (700–999) | Computador (≥ 1000) |
+|---|---|---|---|
+| Player | mini flutuante 54 px, 8 px dos lados, 6 px acima da barra de abas (12 px da borda na tela empilhada), raio 14, `#1e293b` | mini flutuante 54 px, `--casca-esquerda` + 12 à esquerda, 12 à direita e embaixo | barra de ponta a ponta 84 px, `border-t`, capa 56, progresso no centro (36 %) |
+| "Tocando agora" | tela inteira | à direita do trilho | à direita da barra lateral e acima da barra do player |
+| Variáveis (`varsDaCasca`) | `--casca-rodape` + 60px+1rem, `--casca-tela-baixo` + 60px, `--casca-acima-player` + 60px+12px | idem | rodapé `calc(84px + 1rem)`, tela-baixo 84px, acima-player `calc(84px + 12px)` |
+
+Mini: capa 38, título 13/700, artista 11,5, ⏸/▶ e ⋯ com alvo 44 (visual 36). "Tocando agora": camada `useHistoryOverlay` (1 voltar fecha só ela), capa `min(260px,70vw)`, ▶/⏸ de 64 `#10b981` com ícone `#03140d`, pílulas Letra · Ver no Fórum · ⋯ (34 visíveis, alvo 44). ⋯ da faixa (`itensMenuFaixa`): Adicionar à playlist, Salvar nos Salvos, Abrir discussão no Fórum, Reportar conteúdo errado, Próxima faixa, Fechar player, Cancelar (sem Compartilhar, P9). Equalizador: 3 barras 3×12 px (`eq-beta`), paradas em 8 px com a música pausada ou com "reduzir movimento". O ＋ do Social/Imprensa e o mini da TV ficam em `--casca-acima-player` + 1rem; a barra do álbum em `--casca-tela-baixo`.
+
+## Tela empilhada: `EntradaEmpilhada`, `telasPorEntrada` e `useVoltarPara`
+
+- `/perfil` (Meu Império), `/tutorial` (Como usar), `/ponto`, `/awards` e `/awards/$nome` são **telas empilhadas** (`paginaEmpilhada`): cabeçalho "‹ {tela anterior}", sem a barra de abas no celular, Início marcado no trilho/barra lateral. O "‹" diz a aba da tela de antes; "Voltar" se ela não tem aba **ou também é empilhada** (protótipo: Awards › pôster = "‹ Voltar"). Aberta direto (sem tela antes), o "‹" vai ao Início; os Awards, a `/?aba=premiacoes` (`destinoSemAnterior`).
+- `EntradaEmpilhada` envolve o ramo Beta delas (com o esqueleto) e faz a tela **entrar deslizando da direita** por animação CSS (`casca-entrar-direita`, `DURACAO.folha` 0,26 s, `CURVA_SAIDA`, `backwards`: não sobra `transform`). "Reduzir movimento": só opacidade, 0,15 s. **Sem deslize no voltar/avançar**: a Navigation API avisa `traverse` e a tela aparece parada. Limite: a detecção é uma janela de 1 s depois do `traverse` (navegador sem Navigation API, ou montagem que demore mais, desliza também no voltar). A animação não fica no wrapper do `<Outlet />` (que só anima opacidade, para não prender `position: fixed`).
+- `telasPorEntrada.ts` guarda no `sessionStorage` qual tela está em cada entrada do histórico (`__TSR_index`); a casca usa para o rótulo "‹ {anterior}" e `useVoltarPara(alvo)` para o **"Voltar" de subtela**: no Beta, se a entrada anterior é o `alvo`, faz `history.back()` (volta uma entrada, sem empilhar outro `/ponto`); se não (aberta direto pela URL, entrada desconhecida, sem storage), navega como hoje. Na versão anterior não faz nada. Usado nas subtelas e planilhas do Ponto. Limite: o registro pode ficar desatualizado depois de navegar na versão anterior ou numa aba duplicada (o mesmo limite do rótulo "‹").
+- Para fazer o mesmo numa tela nova: `const { aoClicar, voltar } = useVoltarPara("/rota-mae")` e `<Link to="/rota-mae" onClick={aoClicar}>` (ou `voltar() || navigate(...)` num botão).
+
+## Awards no Beta (Task 13)
+
+- `/awards` (protótipo `awardsAll()`): tela empilhada "Awards", sem a fileira do Início. `AwardsBeta`: texto de apoio (13 px) e grade de `PosterAward variante="beta"` com **2 colunas no celular, 3 no tablet (≥ 700) e 4 no computador (≥ 1000)**, gap 12, padding 0 16. Mesma leitura **e a mesma chave** do Início › Premiações (`chaveInicio("awards")`, `opcoesConsulta("catalogo")`, `retry: false`): vindo de lá, nada é lido de novo. Estados: esqueleto de 6 pôsteres, vazio com "Ver premiações abertas" (→ `/?aba=premiacoes`) e erro com "Tentar de novo".
+- `/awards/$nome` (protótipo `award(id)`): tela empilhada com o **nome da premiação** (decodificado da URL; o nome vem da aba mestre "Awards" da planilha, texto livre) no cabeçalho. O conteúdo é a página de hoje; só o "‹" redondo da capa sai no Beta (o da casca faz o papel). Pílulas dos anos (32 px) e o resto do interior ficam como hoje até a fase das Premiações.
+- Nome longo no pôster quebra (hífen onde o navegador sabe, `overflow-wrap: anywhere`), nunca passa da borda; no cabeçalho corta com "…".
+- Voltar: Premiações › Ver todos › pôster: voltar → Awards → voltar → `/?aba=premiacoes`, cada passo UMA entrada (roteiro `SO=awards`). Nenhum "Voltar" interno empilha entrada (o da capa sumiu no Beta), então não há `useVoltarPara` aqui.
+- Versão anterior: `/awards` e `/awards/$nome` de hoje (o "‹" da vitrine vai ao `/acervo`, o da capa a `/awards`).
+
+## Ponto no Beta
+
+`/ponto` é tela empilhada (`PontoInicioBeta`, protótipo `ponto()`): cartão "Semana da divulgação" com **Saldo** e **% distribuído**, chips dos artistas, faixa da semana, "O que você quer fazer?" e 3 linhas (Distribuir, Playlists, Valores). Mesma leitura de hoje (`api.listarPontos`, uma vez ao abrir).
+
+Regra do saldo (`src/lib/ponto/resumo.ts`): a coluna F de cada música vem como texto de fórmula **"U pontos utilizados de D pontos disponíveis."** (milhar com ponto; vazia sem pontos). **Saldo = soma de D** de todas as músicas do jogador; **% distribuído = U/(U+D)** com as somas, arredondado. Sem músicas: "Saldo: —". **Confirmado pelo dono (2026-12-02):** na coluna F, "pontos disponíveis" é o que ainda resta para distribuir, então o saldo é a soma de D.
+
+## Pendências da 1b que a 1c resolveu
+
+`?acao=` sai da URL da Gestão no Beta (sem reabrir o editor ao recarregar), deslizar entre as abas do Início (U11), tocar na aba ativa sobe Charts/TV (`data-rolagem-tela`), "Post no Social" estando em News, Notificações do Meu Império só com login, folha Criar que inclina com a velocidade (6.23), ＋ do Social/Imprensa e barra do álbum acima da barra e do player, ＋ do Social escondido no computador (o post sai pelo Criar), telas empilhadas que deslizam, folha que volta à origem do gatilho ao fechar.
+
+## Conferência (como subir a base)
+
+```bash
+bun test scripts/beta-*.test.ts scripts/casca-*.test.ts scripts/inicio-*.test.ts scripts/semana.test.ts scripts/relogio.test.ts scripts/tutorial-md.test.ts scripts/player-layout.test.ts scripts/navegador-comum.test.ts scripts/ponto-resumo.test.ts
+bash scripts/rodar-testes-isolados.sh      # 2 FAIL conhecidos: testar-espelho-*-d1 pedem CSV_ALBUNS/CSV_VIDEOS
+bunx tsc --noEmit -p .                     # 1 erro antigo em adminAlbunsD1Controller.ts
+bun run build && bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799
+node scripts/navegador/casca-1c.mjs        # ou SO=paravoce,premiacoes,boasvindas,tutorial,player,pendencias,fixos,awards,ponto,entradas,medidas
+```
+
+- **Base para comparar** (`anterior-igual.mjs`): um worktree no commit de antes da fase (para a 1c, `628dd07`), construído e servido na :8798:
+  `git worktree add <pasta> 628dd07 && cd <pasta> && bun install && bun run build && bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8798`.
+  Depois `ROTAS=/,/perfil,... node scripts/navegador/anterior-igual.mjs` (opcional `LARGURAS=390,1300`, `PLAYER=mini|aberto`, `/album/a1` simulado). Compara jogador (chave desligada) e admin na versão anterior: HTML normalizado (sem hashes, build id, ids do React e **sem a lista de `<link rel="modulepreload">`**, que muda quando um pedaço passa a ser compartilhado com o Beta, sem mudar nada visível) e PNG com 0 pixel diferente. Diferenças em `saida/anterior-diff/`.
+- **Protótipo | app** (`lado-a-lado.mjs`): `CENAS=para-voce,premiacoes FOTOS=pasta LARGURAS=390,768,1300 node scripts/navegador/lado-a-lado.mjs` (app na :8799; o protótipo abre de `docs/superpowers/prototipos/` sem rede). `LEGENDAS=arquivo.json` escreve no alto de cada captura o que ela confere e o que ainda é diferente.
+- Se o wrangler cair no meio de um roteiro longo ("Network connection lost"), suba de novo (ou num laço) e rode só a parte com `SO=`.
+- `casca-1c.mjs` parte `entradas` toca em toda entrada do Para você e nas pílulas; `medidas` mede cada tela da 1c (Início, Premiações, `/awards`, `/awards/VMA`, tutorial, Meu Império, Ponto, subtelas e planilhas) em 320/360/390/768/1300 e 390 com texto a 130 %, com música tocando.
+
+## Respostas às perguntas do plano (P1–P9)
+
+| | Pergunta | Resposta (aprovada) |
+|---|---|---|
+| P1 | URL da aba Premiações | `/?aba=premiacoes` (família do Início, sem rota nova; na versão anterior o `?aba` é ignorado). Desde a Task 13 `/awards` é tela empilhada (sem fileira); no Beta o "‹" do `/awards` volta (ou, aberto direto, vai a `/?aba=premiacoes`) |
+| P2 | Sininho Lembrar (6.16) | fase **1d**, com a grade da TV; Próximos eventos sem o sino |
+| P3 | Tutorial na versão anterior | continua o `/tutorial` de hoje; o texto "Versão anterior" é lido só dentro do tutorial do Beta |
+| P4 | Textos de telas das fases 2–4 | o tutorial e o popup contam só o que o Beta tem; "Playlists ao vivo › Charts › Ao vivo" entra na fase 2; busca = lupa do topo |
+| P5 | Reabrir "o que mudou" | link "Ver de novo o que mudou" no topo do Como usar |
+| P6 | Ponto no Pra fazer hoje | "{N} músicas sem pontos · fecha terça 23:59"; some com N = 0 (o cartão do Ponto mostra o saldo, regra acima) |
+| P7 | Nome do festival | `FESTIVAL_NOME` em `festivaisController.ts` (hoje "Festivais"), trocado com as datas a cada edição |
+| P8 | Mini player com menos botões | tocar no mini abre o "Tocando agora"; Próxima faixa e Fechar player no ⋯ |
+| P9 | Compartilhar no ⋯ | fase **2** (folha Compartilhar, 6.22) |
+
+## Pendências conhecidas (fase 1c)
+
+Menores adiadas nas revisões (com a fase dona):
+- Hora do servidor: resposta `/api/` vinda de cache com cabeçalho `Date` antigo pode atrasar o cronômetro; pular quando houver `Age` (**fase 6**).
+- Para você: na 1ª visita ao Beta o `Suspense` do pedaço mostra a área vazia por um instante (fallback `null`) (**fase 6**).
+- Premiações: vazio de Abertas agora e de Awards (na aba; a tela `/awards` já tem a ação) sem ação (U9 pede "frase + ação") (**fase 6**, junto com os estados vazios das outras telas).
+- Geist sem o peso 900 de verdade (o selo BETA e os números 900 do protótipo podem sair sintetizados); caixa do título de seção 28 px contra 26 do protótipo (**fase 5**, tipografia/Aparência).
+- Boas-vindas: começar a impersonar sem recarregar pode segurar os popups diários até a próxima carga; `esperaEsgotada` não volta a falso (**fase 6**).
+- Cores fixas que não servem ao modo claro: texto `#0b0620` no botão roxo (boas-vindas, tutorial) e o verde/`#03140d` do ▶ (**fase 5**).
+- Mini player: `role="button"` com botões dentro (pedido pelo plano); mini da TV (`z-110`) fica acima do "Tocando agora" (**fase 1d**, sala da TV).
+- Gestão: recarregar com o editor aberto e voltar pode reabrir o editor (`?acao=` na entrada de baixo) (**fase 3**, Meus lançamentos).
+- Deslizar entre abas: um `overflow-x` com sobra de subpixel desliga o gesto numa tela (**fase 6**).
+- `EntradaEmpilhada`: janela de 1 s depois do `traverse` (acima) (**fase 6**).
+- `useVoltarPara`: sessionStorage desatualizado (acima) (**fase 6**).
+- Pergunta ao dono (as duas versões): a barra da planilha de Distribuir aplica `numeroPonto` ao texto da coluna F e deve sair errada com dados reais.
+- Subtela Ponto › Valores (tela de hoje, as duas versões): botão "voltar" redondo de 36×36 px (abaixo de 44) — fica para quando as subtelas do Ponto forem redesenhadas.
+
+## Auditoria UX/UI da 1c (Task 11)
+
+Skill `ux-ui-audit` (probes `probe-core`, `probe-perception`, `probe-ltr`, `probe-focus`) no Para você, Premiações, boas-vindas, Como usar e "Tocando agora", em 320, 390 e 1300 px, mais a parte `medidas` do roteiro. Julgado pelo WCAG 2.2 e pelas regras deste manual/CLAUDE.md.
+
+- **Corrigido na 1c:** as ações de título "Charts" (Global 100 e Top por plataforma) e "Abrir" (No Social agora e Da Imprensa) tinham o mesmo nome acessível para destinos diferentes; agora "{ação}: {seção}" (`Secao.tsx`, 2.4.4/2.5.3).
+- **Conferido, passa:** contraste do texto escuro `#0b0620` sobre o roxo dos botões (`rgb(149,122,248)`) = 6,05:1 e da pílula selecionada (texto `#020618` sobre `#f8fafc`) = 19,27:1 (o probe acusou 1:1 porque o fundo está no `::before`/indicador, não no elemento); alvos: 0 abaixo de 44 px nas 15 capturas (a escolha de versão do tutorial tem 34 px visíveis e área de 44, conferida tocando); anel de foco branco (`outline: auto`, pixel `#fff` sobre `rgb(2,6,24)`, ~19:1); sem rolagem lateral; 0 erro de console.
+- **Fica para outra fase:**
+  - Pílulas da fileira (`ScrollRow`): o `overflow-x` corta o anel de foco em cima e embaixo (só os lados aparecem). A `ScrollRow` também desenha telas da versão anterior, que não pode mudar: **fase 6** (ou quando a fileira for migrada).
+  - 71 % do texto da primeira tela em 600+ (peso deixa de marcar hierarquia; vem da fidelidade ao protótipo): **fase 5** (tipografia), como já anotado na 1b.
+  - Ticker do Para você corta com "…" (linha única, desenho do protótipo; não é fileira de abas).
+  - "Votação do VMA aberta" (Pra fazer hoje) e "Votação do VMA" (Abertas agora) para a mesma coisa (textos da tabela da Task 3): uniformizar na **fase 6**.
+  - Vazio de Abertas agora/Awards sem ação (U9), listado acima.

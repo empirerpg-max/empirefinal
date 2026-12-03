@@ -11,6 +11,8 @@ import {
 import { resolveImg } from "@/lib/api";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
+import { useBeta } from "@/hooks/useBeta";
+import { ATRIBUTO_ROLAGEM_TELA } from "@/lib/casca/abas";
 
 type CategoryId = "hot100" | "paradas" | "spotify" | "apple" | "youtube" | "albums" | "sales";
 type TabId = "live" | CategoryId;
@@ -82,6 +84,8 @@ function ChartsPage() {
   const { tab: tabFromUrl } = Route.useSearch();
   const [tab, setTab] = useState<TabId>(tabFromUrl || "live");
   const category = CATEGORIES.find((c) => c.id === tab) || null;
+  // Beta: tocar na aba Charts estando nela sobe esta área (ela é que rola).
+  const beta = useBeta().estado.versao === "beta";
 
   return (
     <div
@@ -89,7 +93,7 @@ function ChartsPage() {
       style={{ top: "var(--casca-tela-topo)", bottom: "var(--casca-tela-baixo)", left: "var(--casca-esquerda)" }}
     >
       <ChartsTabBar active={tab} onChange={setTab} />
-      <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="relative flex-1 overflow-y-auto overflow-x-hidden" {...(beta ? { [ATRIBUTO_ROLAGEM_TELA]: "" } : {})}>
         <ChartsBubbleBackdrop />
         <div className="relative">
           {tab === "live" ? (

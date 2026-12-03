@@ -6,6 +6,7 @@ import {
   garantirTabelasBeta,
   lerEscolha,
   gravarEscolha,
+  marcarBoasVindas,
   criarReporte,
   listarReportes,
   mudarStatusReporte,
@@ -269,6 +270,26 @@ export async function betaEscolhaController(request: Request, ctx?: WaitUntilCtx
     return json({ ok: true, versao });
   } catch (err) {
     console.warn("[betaEscolhaController] Falhou:", err);
+    return json({ ok: false, erro: "Falha ao gravar." }, 500);
+  }
+}
+
+/**
+ * Popup de boas-vindas visto (qualquer saída dele). Grava no id da sessão. No
+ * "vendo como" o token é o do jogador visto e nada aqui distingue o admin, então
+ * o app não chama este POST nesse caso (marcacaoBoasVindas, src/lib/beta/cliente.ts).
+ * Uma escrita no D1, sem ler a config.
+ */
+export async function betaBoasVindasController(request: Request): Promise<Response> {
+  const sessao = await verifySessionToken(extractBearerToken(request));
+  if (!sessao?.id) return json({ ok: false, erro: "Entre na sua conta." }, 401);
+  const db = getCatalogoDb();
+  if (!db) return SEM_BANCO();
+  try {
+    await marcarBoasVindas(db, sessao.id, Date.now());
+    return json({ ok: true });
+  } catch (err) {
+    console.warn("[betaBoasVindasController] Falhou:", err);
     return json({ ok: false, erro: "Falha ao gravar." }, 500);
   }
 }

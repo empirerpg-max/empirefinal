@@ -17,6 +17,7 @@ import { useTrocaDeTela } from "@/hooks/useTrocaDeTela";
 import { useTelegramUser, haptic, useTelegramBackButton } from "@/lib/telegram";
 import { api, type Artist } from "@/lib/api";
 import { useServiceWorkerUpdate } from "@/lib/pwa";
+import { registrarDataServidor } from "@/lib/relogio";
 import { iniciarMedicaoUso, usoGlobal } from "@/lib/uso/envio";
 import { acaoDaRequisicao, telaDaRota } from "@/lib/uso/coletor";
 import { useImageCrop } from "@/hooks/use-image-crop";
@@ -342,8 +343,9 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
 import appCss from "../styles.css?url";
 import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
-import { mostrarFaixa } from "@/lib/beta/regras";
-import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca } from "@/lib/casca/abas";
+import { ESPERA_MAX_POPUPS_MS, mostrarBoasVindas, mostrarFaixa, segurarPopupsDiarios } from "@/lib/beta/regras";
+import { BoasVindasBeta } from "@/components/Beta/BoasVindasBeta";
+import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca, type TamanhoCasca } from "@/lib/casca/abas";
 import { useTamanhoCasca } from "@/hooks/useTamanhoCasca";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { lerEstadoGuardado } from "@/lib/beta/cliente";
@@ -612,6 +614,11 @@ function AuthGate() {
         novoInit = { ...init, headers };
       }
       const res = await fetchOriginal(input, novoInit);
+      // Hora do servidor (cronômetro da semana): só cabeçalho, sem ler o corpo.
+      // Resposta do cache do navegador (max-age) ou com Date velho é ignorada (relogio.ts).
+      if (url && url.startsWith("/api/")) {
+        registrarDataServidor(res.headers.get("date"), Date.now(), res.headers.get("cache-control"));
+      }
       if (res.headers.get("X-Acesso-Revogado") === "1" && getStoredLogin()) forcarLogout();
       contarAcaoDeUso(input, init, res.ok);
       return res;
@@ -661,7 +668,7 @@ function AuthGate() {
 // menu (Início, Catálogo, Charts etc.) nunca desmonta o player, então a
 // reprodução de áudio/vídeo continua em qualquer tela, não só dentro do
 // Catálogo.
-function GlobalPersistentPlayers() {
+function GlobalPersistentPlayers({ tamanho, comBarraAbas }: { tamanho: TamanhoCasca; comBarraAbas: boolean }) {
   const {
     currentTrack,
     activePlaylist,
@@ -680,6 +687,8 @@ function GlobalPersistentPlayers() {
         playlist={activePlaylist}
         onClose={closeTrack}
         onTrackChange={setCurrentTrack}
+        tamanho={tamanho}
+        comBarraAbas={comBarraAbas}
       />
       <VideoPlayer
         video={currentVideo}
@@ -706,8 +715,33 @@ function ReservaPlayer({ aoMudar }: { aoMudar: (tem: boolean) => void }) {
 }
 
 function RootInner() {
-  const { estado: estadoBeta } = useBeta();
+  const { estado: estadoBeta, carregado: betaCarregado, confirmando: betaConfirmando } = useBeta();
   const beta = estadoBeta.versao === "beta";
+  // Os popups diários (VMA, votação, festival) nunca aparecem junto com as
+  // boas-vindas do Beta (regra em segurarPopupsDiarios): seguram enquanto elas
+  // estão na tela ou vão abrir nesta montagem e, para quem o aparelho já diz
+  // que vê o Beta, enquanto o estado do servidor não chega (até 1,5 s). O
+  // estado deles continua e eles aparecem depois, desenhados como hoje.
+  const [boasVindasNaTela, setBoasVindasNaTela] = useState(false);
+  // Abriu uma vez nesta montagem do Beta (ela só abre sozinha uma vez por montagem).
+  const [boasVindasAbriu, setBoasVindasAbriu] = useState(false);
+  useEffect(() => {
+    if (!beta) setBoasVindasAbriu(false);
+    else if (boasVindasNaTela) setBoasVindasAbriu(true);
+  }, [beta, boasVindasNaTela]);
+  const [esperaEsgotada, setEsperaEsgotada] = useState(false);
+  useEffect(() => {
+    if (!betaConfirmando) return;
+    const t = window.setTimeout(() => setEsperaEsgotada(true), ESPERA_MAX_POPUPS_MS);
+    return () => window.clearTimeout(t);
+  }, [betaConfirmando]);
+  const segurarPopups = segurarPopupsDiarios({
+    estado: estadoBeta,
+    confirmando: betaConfirmando,
+    esperaEsgotada,
+    boasVindasNaTela,
+    boasVindasPendente: mostrarBoasVindas(estadoBeta, betaCarregado) && !boasVindasAbriu,
+  });
   // Faixa "Versão anterior" (32 px) abaixo do topo: o conteúdo desce junto
   // (varsDaCasca soma a faixa em --casca-topo).
   const comFaixa = mostrarFaixa(estadoBeta);
@@ -972,7 +1006,7 @@ function RootInner() {
         {showLinkModal && <GlobalLinkModal onClose={() => setShowLinkModal(false)} />}
       </AnimatePresence>
 
-      {vmaPopup && (
+      {vmaPopup && !segurarPopups && (
         <VmaNominationPopup
           award={vmaPopup}
           onIndicarJa={() => {
@@ -989,7 +1023,7 @@ function RootInner() {
         />
       )}
 
-      {votacaoPopup && (
+      {votacaoPopup && !segurarPopups && (
         <VotacaoReminderPopup
           award={votacaoPopup}
           onVotarJa={() => {
@@ -1006,7 +1040,7 @@ function RootInner() {
         />
       )}
 
-      {festivalPopup && (
+      {festivalPopup && !segurarPopups && (
         <FestivalNominationPopup
           festival={festivalPopup}
           onInscreverJa={() => {
@@ -1024,9 +1058,11 @@ function RootInner() {
         />
       )}
 
+      {beta && <BoasVindasBeta aoMudarAberto={setBoasVindasNaTela} />}
+
       <RouteTransitionOverlay />
 
-      <GlobalPersistentPlayers />
+      <GlobalPersistentPlayers tamanho={tamanho} comBarraAbas={!empilhada} />
       <TvMiniPlayer />
       <InstallPrompt />
       <Toaster position="top-center" richColors closeButton offset={80} />

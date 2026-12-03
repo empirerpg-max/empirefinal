@@ -4,12 +4,28 @@ import { Target, Loader2, Sparkles, ListMusic, ChevronRight, ClipboardList } fro
 import { api } from "@/lib/api";
 import { useTelegramUser } from "@/lib/telegram";
 import { getStoredLogin } from "@/components/LoginScreen";
+import { useBeta } from "@/hooks/useBeta";
+import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
+import { PontoInicioBeta } from "@/components/Ponto/PontoInicioBeta";
 
 export const Route = createFileRoute("/ponto/")({
   component: PontoHome,
 });
 
+// Beta: tela empilhada do protótipo (`ponto()`), entra da direita como o Meu
+// Império. A versão anterior continua em PontoAnterior, como era.
 function PontoHome() {
+  const beta = useBeta().estado.versao === "beta";
+  return beta ? (
+    <EntradaEmpilhada>
+      <PontoInicioBeta />
+    </EntradaEmpilhada>
+  ) : (
+    <PontoAnterior />
+  );
+}
+
+function PontoAnterior() {
   const { user, ready } = useTelegramUser();
   const [data, setData] = useState<{ nomeOff?: string; artistas?: string[]; erro?: string } | null>(null);
   const [loading, setLoading] = useState(true);

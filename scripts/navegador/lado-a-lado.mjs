@@ -1,0 +1,232 @@
+// Capturas protótipo | app lado a lado, para conferir a fidelidade visual de cada tela.
+// Um PNG por cena × largura: protótipo à esquerda, app à direita, rótulo em cima.
+//
+// Uso (app de pé em BASE, padrão http://localhost:8799):
+//   CENAS=inicio,imperio FOTOS=pasta LARGURAS=390,768,1300 node scripts/navegador/lado-a-lado.mjs
+//   (CENAS sem valor = todas as cenas da tabela CENAS abaixo)
+//   opcional: LEGENDAS=arquivo.json — { "<cena>": { "confere": "o que a captura confere",
+//   "falta": ["diferença que ficou (e a fase que resolve)", ...] } }: escreve essas linhas no
+//   alto da própria captura, para quem a vê saber o que olhar e o que ainda é diferente.
+//
+// Protótipo: docs/superpowers/prototipos/2026-11-25-nova-navegacao.html aberto em file://
+// com a rede bloqueada; tamanho pelo seletor do protótipo ([data-device="phone"|"tablet"|
+// "desktop"]), fonte "Geist (escolhida)", tema escuro; tela pelo botão "Ver" da lista
+// de telas (chama irPara(id) do protótipo) ou pelas funções do próprio protótipo.
+// App: dados falsos de comum.mjs, relógio fixo, mesma altura da tela do protótipo.
+//
+// Cada task que cria tela soma uma cena em CENAS.
+
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, irNoApp } from './comum.mjs';
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const PROTOTIPO = pathToFileURL(resolve(AQUI, '../../docs/superpowers/prototipos/2026-11-25-nova-navegacao.html')).href;
+const FOTOS = process.env.FOTOS || join(AQUI, 'saida', 'lado-a-lado');
+const LARGURAS = (process.env.LARGURAS || '390,768,1300').split(',').map(Number);
+const BASE = BASE_PADRAO;
+
+/** Abre a tela `id` do protótipo pelo botão "Ver" (irPara do protótipo). */
+const ver = (id) => async (page) => { await page.evaluate((k) => document.querySelector(`[data-ver="${k}"]`).click(), id); };
+const BETA = { modo: 'todos', versao: 'beta', boasVindasVistas: true };
+/** App: toca "Vidro Quebrado" (lista de músicas) e vai ao Início sem recarregar; `aberto` abre o "Tocando agora". */
+const tocarNoApp = (aberto) => async (page) => {
+  await page.getByText('Vidro Quebrado', { exact: true }).first().click({ timeout: 15000 });
+  await page.waitForTimeout(1200);
+  await irNoApp(page, '/', 2200);
+  if (aberto) { await page.click('[data-player-beta]', { position: { x: 120, y: 20 } }); await page.waitForSelector('[aria-label="Tocando agora"]'); }
+};
+const abrirCriarApp = async (page) => {
+  const largo = page.viewportSize().width >= 1000;
+  if (largo) await page.locator('aside button', { hasText: 'Criar' }).first().click();
+  else await page.click('header button[aria-label="Criar"]');
+  await page.waitForSelector('[role=dialog][aria-label="Criar"]');
+};
+
+/** Protótipo: Premiações › "Ver todos" e, com `detalhe`, o 2º pôster da vitrine. */
+const abrirAwardsProto = (detalhe) => async (page) => {
+  await ver('premiacoes')(page); await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector('#box [data-open="awardsAll"]').click()); await page.waitForTimeout(700);
+  if (detalhe) { await page.evaluate(() => [...document.querySelectorAll('#box .stackPage [data-open="award"]')].at(-5).click()); await page.waitForTimeout(700); }
+};
+/** App: Início › Premiações › "Ver todos" e, com `detalhe`, o 2º pôster da vitrine. */
+const abrirAwardsApp = (detalhe) => async (page) => {
+  await page.waitForSelector('[data-secao="awards"] a:has-text("Ver todos")', { timeout: 15000 });
+  await page.locator('[data-secao="awards"] a:has-text("Ver todos")').click();
+  await page.waitForSelector('[data-awards-beta][data-estado="ok"] a', { timeout: 15000 }); await page.waitForTimeout(600);
+  if (detalhe) { await page.locator('[data-awards-beta] a').nth(1).click(); await page.getByText('Vencedor').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(800); }
+};
+
+/** @type {Record<string, { rotulo: string, prototipo: (page: any) => Promise<void>, app: { caminho: string, beta: object, perfil?: 'admin'|'jogador', passos?: (page: any) => Promise<void> } }>} */
+export const CENAS = {
+  inicio: { rotulo: 'Início (moldura 1b)', prototipo: ver('inicio'), app: { caminho: '/', beta: BETA } },
+  imperio: { rotulo: 'Meu Império', prototipo: ver('imperio'), app: { caminho: '/perfil', beta: BETA } },
+  criar: { rotulo: 'Criar', prototipo: ver('criar'), app: { caminho: '/', beta: BETA, passos: abrirCriarApp } },
+  ponto: { rotulo: 'Ponto', prototipo: ver('ponto'), app: { caminho: '/ponto', beta: BETA, dados: DADOS_PONTO } },
+  // Para você em 3 alturas: topo e rolado até os títulos "Meus artistas" e "Próximos eventos" (nos dois).
+  'para-voce': {
+    rotulo: 'Início › Para você', prototipo: ver('inicio'), ancoras: [null, 'Meus artistas', 'Próximos eventos'],
+    app: { caminho: '/', beta: BETA, dados: DADOS_INICIO },
+  },
+  premiacoes: { rotulo: 'Início › Premiações', prototipo: ver('premiacoes'), app: { caminho: '/?aba=premiacoes', beta: BETA, dados: DADOS_INICIO } },
+  // Meu Império rolado até o grupo "Premiações e festivais" (no protótipo é tela empilhada: rola o .stackBody).
+  'imperio-premiacoes': {
+    rotulo: 'Meu Império › Premiações e festivais', prototipo: ver('imperio'), ancoras: ['Premiações e festivais'],
+    rolarProto: ['#box .stackPage.in .stackBody', '#box .stackPage.in .h2 h3'],
+    app: { caminho: '/perfil', beta: BETA, dados: DADOS_INICIO, titulos: '#app-scroll h2' },
+  },
+  // Popup de boas-vindas: no protótipo, o "Ver de novo" das notas ([data-oque-ext]); no app, abre sozinho na 1ª vez.
+  'boas-vindas': {
+    rotulo: 'Boas-vindas do Beta',
+    prototipo: async (page) => { await page.evaluate(() => document.querySelector('[data-oque-ext]').click()); },
+    app: {
+      caminho: '/', beta: { ...BETA, boasVindasVistas: false }, dados: DADOS_INICIO,
+      passos: (page) => page.waitForSelector('[role=dialog][aria-label="Bem-vindo ao Beta test"]'),
+    },
+  },
+  // Como usar (tutorial): protótipo irPara('tutorial') com o 1º tema aberto; no app, /tutorial do Beta.
+  // Player (Task 8): no protótipo o #mini com a faixa já está no Início; "Tocando agora" = tocar no #mini.
+  'player-mini': {
+    rotulo: 'Mini player (barra no computador)', prototipo: ver('inicio'),
+    app: { caminho: '/empire-play/musicas', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER }, passos: tocarNoApp(false) },
+  },
+  'player-aberto': {
+    rotulo: 'Tocando agora',
+    prototipo: async (page) => { await ver('inicio')(page); await page.waitForTimeout(400); await page.click('#mini', { position: { x: 120, y: 20 } }); },
+    app: { caminho: '/empire-play/musicas', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER }, passos: tocarNoApp(true) },
+  },
+  // Fileira do Início (Task 9): as 4 pílulas (Para você, Empire TV, Turnês, Premiações); deslizar troca entre elas.
+  'inicio-fileira': {
+    rotulo: 'Início › fileira (4 pílulas)', prototipo: ver('inicio'),
+    app: { caminho: '/', beta: BETA, dados: DADOS_INICIO, passos: (page) => page.waitForSelector('[data-scroll-item="premiacoes"]') },
+  },
+  // Botão flutuante ＋ do Social (Task 10): no app com uma faixa tocando, o ＋ fica acima do mini/barra do player.
+  'social-fab': {
+    rotulo: 'Social › botão ＋ acima do player', prototipo: ver('social'),
+    app: {
+      caminho: '/empire-play/musicas', beta: BETA, dados: { ...DADOS_INICIO, ...DADOS_PLAYER },
+      passos: async (page) => { await page.getByText('Vidro Quebrado', { exact: true }).first().click({ timeout: 15000 }); await page.waitForTimeout(1200); await irNoApp(page, '/social', 2500); },
+    },
+  },
+  // Awards (Task 13): no protótipo, Início › Premiações › "Ver todos" (awardsAll) e o 2º pôster (award);
+  // no app, o mesmo caminho (o "‹" diz Início na vitrine e Voltar no detalhe).
+  awards: {
+    rotulo: 'Awards (vitrine empilhada)', prototipo: abrirAwardsProto(false),
+    app: { caminho: '/?aba=premiacoes', beta: BETA, dados: DADOS_INICIO, passos: abrirAwardsApp(false) },
+  },
+  award: {
+    rotulo: 'Award (detalhe empilhado)', prototipo: abrirAwardsProto(true),
+    app: { caminho: '/?aba=premiacoes', beta: BETA, dados: DADOS_INICIO, passos: abrirAwardsApp(true) },
+  },
+  tutorial: {
+    rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
+    app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },
+  },
+};
+
+/**
+ * Rola até o título `texto` (topo dele a 72 px do alto da área que rola), ou
+ * não rola com `null`. `rolador`: seletor do elemento que rola; `titulos`: dos títulos.
+ */
+async function rolarAte(page, rolador, titulos, texto) {
+  if (!texto) return;
+  await page.evaluate(({ rolador, titulos, texto }) => {
+    const r = document.querySelector(rolador);
+    const t = [...document.querySelectorAll(titulos)].find((e) => e.textContent.trim().startsWith(texto));
+    if (!r || !t) return;
+    r.scrollTop += t.getBoundingClientRect().top - r.getBoundingClientRect().top - 72;
+  }, { rolador, titulos, texto });
+  await page.waitForTimeout(500);
+}
+
+async function carregarSharp() {
+  try { return (await import('sharp')).default; }
+  catch { const g = execSync('npm root -g').toString().trim(); return createRequire(join(g, 'noop.js'))('sharp'); }
+}
+const dispositivo = (w) => (w >= 1000 ? 'desktop' : w >= 700 ? 'tablet' : 'phone');
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/** Tela (#box) do protótipo no tamanho certo; devolve o PNG e a altura. */
+async function fotoPrototipo(browser, cena, largura, ancora = null) {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 1100 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  await page.route('**/*', (r) => (r.request().url().startsWith('file:') || r.request().url().startsWith('data:') ? r.continue() : r.abort()));
+  await page.clock.setFixedTime('2026-12-01T15:00:00Z');
+  await page.addInitScript(() => { try { localStorage.setItem('ehp-boasvindas', '1'); localStorage.setItem('ehp-mode', 'dark'); localStorage.setItem('ehp-fonte2', 'geist'); } catch {} });
+  await page.goto(PROTOTIPO);
+  await page.addStyleTag({ content: '.wrap{max-width:1400px !important} #box{border-radius:0 !important}' });
+  await page.click(`[data-device="${dispositivo(largura)}"]`);
+  await page.click('[data-font="geist"]');
+  await page.click('#mDark');
+  await cena.prototipo(page);
+  await page.waitForTimeout(900);
+  const [rolador, titulos] = cena.rolarProto ?? ['#box .scroller', '#box .h2 h3'];
+  await rolarAte(page, rolador, titulos, ancora);
+  const box = page.locator('#box');
+  const png = await box.screenshot({ animations: 'disabled' });
+  const { height } = await box.boundingBox();
+  await ctx.close();
+  return { png, altura: Math.round(height) };
+}
+
+async function fotoApp(browser, cena, largura, altura, ancora = null) {
+  const { page, ctx } = await abrirPagina(browser, { largura, altura, perfil: cena.app.perfil ?? 'admin', beta: cena.app.beta, base: BASE, dados: cena.app.dados });
+  await page.goto(BASE + cena.app.caminho);
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(1800);
+  if (cena.app.passos) { await cena.app.passos(page); await page.waitForTimeout(700); }
+  await rolarAte(page, '#app-scroll', cena.app.titulos ?? '#app-scroll h3', ancora);
+  const png = await page.screenshot({ animations: 'disabled' });
+  await ctx.close();
+  return png;
+}
+
+const nomes = (process.env.CENAS || Object.keys(CENAS).join(',')).split(',').filter(Boolean);
+for (const n of nomes) if (!CENAS[n]) { console.error(`Cena desconhecida: ${n} (existem: ${Object.keys(CENAS).join(', ')})`); process.exit(2); }
+
+const LEGENDAS = process.env.LEGENDAS ? JSON.parse(readFileSync(process.env.LEGENDAS, 'utf8')) : {};
+/** Quebra `t` em linhas de até `n` caracteres (por palavra). */
+function quebrar(t, n) {
+  const linhas = []; let atual = '';
+  for (const p of t.split(/\s+/)) { if (atual && (atual + ' ' + p).length > n) { linhas.push(atual); atual = p; } else atual = atual ? `${atual} ${p}` : p; }
+  if (atual) linhas.push(atual);
+  return linhas;
+}
+
+const sharp = await carregarSharp();
+const { chromium } = await carregarPlaywright();
+const browser = await chromium.launch();
+mkdirSync(FOTOS, { recursive: true });
+for (const n of nomes) for (const w of LARGURAS) for (const [k, ancora] of (CENAS[n].ancoras ?? [null]).entries()) {
+  const cena = CENAS[n];
+  const proto = await fotoPrototipo(browser, cena, w, ancora);
+  const app = await fotoApp(browser, cena, w, proto.altura, ancora);
+  const [mp, ma] = await Promise.all([sharp(proto.png).metadata(), sharp(app).metadata()]);
+  const GAP = 24, MARGEM = 16;
+  const largTotal = mp.width + ma.width + GAP + 2 * MARGEM;
+  // Legenda (LEGENDAS): "Confere: …" e "Ainda diferente: …", quebradas na largura da captura.
+  const leg = LEGENDAS[n];
+  const porLinha = Math.max(40, Math.floor((largTotal - 2 * MARGEM) / 7.4));
+  const linhasLeg = leg ? [
+    ...quebrar(`Confere: ${leg.confere}`, porLinha).map((t) => ['c', t]),
+    ...(leg.falta?.length ? leg.falta : ['nada além de larguras e dados simulados']).flatMap((f, i) => quebrar(`${i === 0 ? 'Ainda diferente: ' : ''}• ${f}`, porLinha).map((t) => ['f', t])),
+  ] : [];
+  const TOPO = 56 + linhasLeg.length * 18 + (linhasLeg.length ? 8 : 0);
+  const altTotal = Math.max(mp.height, ma.height) + TOPO + MARGEM;
+  const rotulo = `<svg xmlns="http://www.w3.org/2000/svg" width="${largTotal}" height="${TOPO}"><style>text{font:600 18px sans-serif;fill:#e2e8f0}.s{font-weight:400;font-size:14px;fill:#94a3b8}.c{font-weight:400;font-size:13px;fill:#a7f3d0}.f{font-weight:400;font-size:13px;fill:#fcd34d}</style>
+    <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px${ancora ? ` · rolado até "${esc(ancora)}"` : ''}</text>
+    ${linhasLeg.map(([c, t], i) => `<text class="${c}" x="${MARGEM}" y="${46 + i * 18}">${esc(t)}</text>`).join('')}
+    <text class="s" x="${MARGEM}" y="${TOPO - 10}">Protótipo</text><text class="s" x="${MARGEM + mp.width + GAP}" y="${TOPO - 10}">App</text></svg>`;
+  const arquivo = join(FOTOS, cena.ancoras ? `${n}-${w}-${k + 1}.png` : `${n}-${w}.png`);
+  await sharp({ create: { width: largTotal, height: altTotal, channels: 4, background: '#0b1020' } })
+    .composite([
+      { input: Buffer.from(rotulo), left: 0, top: 0 },
+      { input: proto.png, left: MARGEM, top: TOPO },
+      { input: app, left: MARGEM + mp.width + GAP, top: TOPO },
+    ]).png().toFile(arquivo);
+  console.log('ok', arquivo, `(protótipo ${mp.width}x${mp.height}, app ${ma.width}x${ma.height})`);
+}
+await browser.close();

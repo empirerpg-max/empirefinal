@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { chaveGestao, CRIAR_EDITAR, CRIAR_MAIS, CRIAR_PRINCIPAIS, CRIAR_SUB, itensMais, lerAcaoGestao, proximoCarimbo, stateCriar } from "../src/lib/casca/criar";
+import { atalhoGestao, buscaSemAcao, CRIAR_EDITAR, CRIAR_MAIS, CRIAR_PRINCIPAIS, CRIAR_SUB, itensMais, lerAcaoGestao, proximoCarimbo, stateCriar } from "../src/lib/casca/criar";
 
 describe("casca: Criar", () => {
   test("lerAcaoGestao aceita só as conhecidas", () => {
@@ -10,14 +10,47 @@ describe("casca: Criar", () => {
     expect(lerAcaoGestao(undefined)).toBeUndefined();
     expect(lerAcaoGestao(42)).toBeUndefined();
   });
-  test("chaveGestao: só acao e carimbo remontam a Gestão (o ?tab= não)", () => {
-    expect(chaveGestao(undefined, 0)).toBe("|0");
-    expect(chaveGestao("faixa-album", 7)).toBe("faixa-album|7");
-    // A rota não passa o tab: a mesma chave com qualquer ?tab=.
-    expect(chaveGestao.length).toBe(2);
+  test("atalhoGestao (anterior): só acao e carimbo remontam a Gestão (o ?tab= não)", () => {
+    let a = atalhoGestao(null, { acao: undefined, carimbo: 0, entrada: "k0", beta: false });
+    expect(a.geracao).toBe(0);
+    a = atalhoGestao(a, { acao: undefined, carimbo: 0, entrada: "k1", beta: false });
+    expect(a.geracao).toBe(0); // só o ?tab= (entrada nova, mesmo acao/carimbo)
+    a = atalhoGestao(a, { acao: "editar", carimbo: 0, entrada: "k2", beta: false });
+    expect(a.geracao).toBe(1);
+    a = atalhoGestao(a, { acao: undefined, carimbo: 0, entrada: "k3", beta: false });
+    expect(a.geracao).toBe(2);
+    a = atalhoGestao(a, { acao: undefined, carimbo: 5, entrada: "k3", beta: false });
+    expect(a.geracao).toBe(3);
+    // A rota não passa o tab: a geração não depende dele.
     const rota = readFileSync("src/routes/empire-play.gestao.index.tsx", "utf8");
-    expect(rota).toContain("key={chaveGestao(acao, carimbo)}");
+    expect(rota).toContain("key={atalho.current.geracao}");
     expect(rota).not.toMatch(/key=\{`\$\{tab/);
+  });
+  test("atalhoGestao (Beta): tirar o ?acao= ou voltar à entrada dele não remonta; entrada nova com ?acao= remonta", () => {
+    let a = atalhoGestao(null, { acao: "editar", carimbo: 3, entrada: "k1", beta: true });
+    // entrada-fantasma do editor (sem key): não remonta
+    a = atalhoGestao(a, { acao: "editar", carimbo: 3, entrada: undefined, beta: true });
+    expect(a.geracao).toBe(0);
+    // ?acao= tirado (replace): não remonta
+    a = atalhoGestao(a, { acao: undefined, carimbo: 3, entrada: "k2", beta: true });
+    expect(a.geracao).toBe(0);
+    // voltar para a entrada onde o ?acao= chegou: não remonta
+    a = atalhoGestao(a, { acao: "editar", carimbo: 3, entrada: "k1", beta: true });
+    expect(a.geracao).toBe(0);
+    a = atalhoGestao(a, { acao: undefined, carimbo: 3, entrada: "k3", beta: true });
+    // "Meus lançamentos" de novo (entrada nova, sem carimbo novo): remonta
+    a = atalhoGestao(a, { acao: "editar", carimbo: 3, entrada: "k4", beta: true });
+    expect(a.geracao).toBe(1);
+    // carimbo novo (Criar): remonta
+    a = atalhoGestao(a, { acao: "editar", carimbo: 9, entrada: "k4", beta: true });
+    expect(a.geracao).toBe(2);
+  });
+  test("atalhoGestao: trocar de versão não remonta", () => {
+    let a = atalhoGestao(null, { acao: "editar", carimbo: 0, entrada: "k1", beta: false });
+    a = atalhoGestao(a, { acao: "editar", carimbo: 0, entrada: "k1", beta: true });
+    a = atalhoGestao(a, { acao: undefined, carimbo: 0, entrada: "k2", beta: true });
+    a = atalhoGestao(a, { acao: undefined, carimbo: 0, entrada: "k2", beta: false });
+    expect(a.geracao).toBe(0);
   });
   test("6 principais na ordem do spec", () => {
     expect(CRIAR_PRINCIPAIS.map((i) => i.rotulo)).toEqual(
@@ -71,5 +104,10 @@ describe("casca: Criar", () => {
       { tipo: "rota", to: "/empire-play/gestao-presave", search: { aba: "nova" } },
       { tipo: "rota", to: "/empire-play/gestao-presave", search: { aba: "minhas" } },
     ]);
+  });
+  test("buscaSemAcao", () => {
+    expect(buscaSemAcao({ tab: "album", acao: "retroativo" })).toEqual({ tab: "album" });
+    expect(buscaSemAcao({ acao: "editar" })).toEqual({});
+    expect(buscaSemAcao({ tab: "musica" })).toEqual({ tab: "musica" });
   });
 });

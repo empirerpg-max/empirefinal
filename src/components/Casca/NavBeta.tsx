@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { Heart, ListMusic, PenLine, Target, User, type LucideIcon } from "lucide-react";
-import { ABAS_CASCA, abaDaRota, type AbaId, type TamanhoCasca } from "@/lib/casca/abas";
+import { ABAS_CASCA, ATRIBUTO_ROLAGEM_TELA, abaDaRota, abaMarcadaDaRota, type AbaId, type TamanhoCasca } from "@/lib/casca/abas";
 import { destinoAoTocar, lembrar, type MemoriaAbas } from "@/lib/casca/memoriaAbas";
 import { haptic } from "@/lib/telegram";
 import { motion } from "motion/react";
 import { useMovimento } from "@/hooks/useMovimento";
 import { CLASSE_TOQUE } from "@/lib/movimento";
+import { fecharCamadasEDepois, haCamadaAberta } from "@/hooks/useHistoryOverlay";
 import logoIcon from "@/assets/logo-icon.png";
 
 /**
@@ -76,7 +77,8 @@ function cliqueSimples(e: MouseEvent): boolean {
 /**
  * Abas da casca com memória: ao SAIR de uma rota que tem aba, guarda a URL e a
  * rolagem do #app-scroll; tocar numa aba volta onde o jogador parou nela, e
- * tocar na aba ativa sobe ao topo.
+ * tocar na aba ativa sobe ao topo (o #app-scroll e, em Charts/TV, o elemento
+ * interno que rola, `ATRIBUTO_ROLAGEM_TELA`).
  */
 function useAbasCasca() {
   const router = useRouter();
@@ -148,6 +150,8 @@ function useAbasCasca() {
       if (d.tipo === "topo") {
         restauracao.current++;
         appScroll()?.scrollTo({ top: 0, behavior: "smooth" });
+        // Charts e TV rolam num elemento interno (a tela fixa inteira): ele sobe também.
+        document.querySelector(`[${ATRIBUTO_ROLAGEM_TELA}]`)?.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
       const ida = router.navigate({ href: d.href });
@@ -156,7 +160,8 @@ function useAbasCasca() {
     [abaAtual, router, restaurar],
   );
 
-  return { abaAtual, tocar };
+  // Só o visual: tela empilhada marca o Início (protótipo); o toque usa a aba real.
+  return { abaMarcada: abaMarcadaDaRota(pathname), tocar };
 }
 
 /** Link de aba: é um <a> de verdade (abre em nova guia com Ctrl/Cmd), mas o toque simples passa pela memória. */
@@ -180,7 +185,8 @@ function LinkAba({
       onClick={(e) => {
         if (!cliqueSimples(e)) return;
         e.preventDefault();
-        aoTocar(aba.id);
+        // Camada aberta ao lado (ex.: "Tocando agora" no tablet/computador): fecha antes de ir.
+        fecharCamadasEDepois(() => aoTocar(aba.id));
       }}
       className={className}
     >
@@ -304,7 +310,8 @@ const ITEM_LATERAL = `relative flex w-full min-w-0 items-center rounded-[10px] p
 function AtalhoLateral({ href, icone: Icone, rotulo }: { href: string; icone: LucideIcon; rotulo: string }) {
   const router = useRouter();
   const { href: atual } = useLocation();
-  const ativo = atual === href;
+  // "Meus lançamentos" (?acao=editar): o ?acao= sai da URL depois de aplicado; continua marcado.
+  const ativo = atual === href || atual === href.replace(/[?&]acao=[^&]*$/, "");
   return (
     <li className="min-w-0">
       <a
@@ -314,7 +321,7 @@ function AtalhoLateral({ href, icone: Icone, rotulo }: { href: string; icone: Lu
           if (!cliqueSimples(e)) return;
           e.preventDefault();
           haptic.selection();
-          void router.navigate({ href });
+          fecharCamadasEDepois(() => void router.navigate({ href }));
         }}
         // Fundo de 36 px (protótipo) no `::before`; alvo de 44 px.
         className={`${ITEM_LATERAL} h-11 gap-3 text-[13.5px] font-bold before:content-[''] before:absolute before:inset-x-0 before:inset-y-1 before:rounded-[10px] [&>*]:relative ${ativo ? "text-foreground before:bg-superficie-1" : "text-texto-secundario hover:text-foreground hover:before:bg-superficie-1"}`}
@@ -342,16 +349,23 @@ function BarraLateral({
   tocar: (aba: AbaId) => void;
   aoCriar: (gatilho?: HTMLElement) => void;
 }) {
+  const router = useRouter();
   return (
     <aside
       aria-label="Navegação"
       className="fixed bottom-0 left-0 top-0 z-50 flex w-[240px] flex-col gap-0.5 overflow-y-auto border-r border-linha bg-background/[0.82] px-3 pb-6 backdrop-blur-[20px] backdrop-saturate-[1.7]"
-      style={{ paddingTop: "calc(env(safe-area-inset-top) + 18px)" }}
+      // Com faixa no player, termina em cima da barra de 84 px (--casca-tela-baixo do computador).
+      style={{ paddingTop: "calc(env(safe-area-inset-top) + 18px)", bottom: "var(--casca-tela-baixo)" }}
     >
       <Link
         to="/"
         aria-label="Início"
-        onClick={() => haptic.selection()}
+        onClick={(e) => {
+          haptic.selection();
+          if (!haCamadaAberta()) return;
+          e.preventDefault();
+          fecharCamadasEDepois(() => void router.navigate({ to: "/" }));
+        }}
         className="flex h-11 min-w-0 shrink-0 items-center gap-2 rounded-[10px] px-2.5"
       >
         <img src={logoIcon} alt="" className="h-8 w-[22px] shrink-0 object-contain" />
@@ -425,8 +439,8 @@ export function NavBeta({
   /** Tela empilhada no celular: a barra de baixo sai (a memória por aba continua). */
   semBarra?: boolean;
 }) {
-  const { abaAtual, tocar } = useAbasCasca();
-  if (tamanho === "celular") return semBarra ? null : <BarraAbas abaAtual={abaAtual} tocar={tocar} />;
-  if (tamanho === "tablet") return <TrilhoLateral abaAtual={abaAtual} tocar={tocar} />;
-  return <BarraLateral abaAtual={abaAtual} tocar={tocar} aoCriar={aoCriar} />;
+  const { abaMarcada, tocar } = useAbasCasca();
+  if (tamanho === "celular") return semBarra ? null : <BarraAbas abaAtual={abaMarcada} tocar={tocar} />;
+  if (tamanho === "tablet") return <TrilhoLateral abaAtual={abaMarcada} tocar={tocar} />;
+  return <BarraLateral abaAtual={abaMarcada} tocar={tocar} aoCriar={aoCriar} />;
 }
