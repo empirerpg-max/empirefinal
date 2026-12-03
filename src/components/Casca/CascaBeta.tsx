@@ -7,6 +7,7 @@ import {
   fileiraDaRota,
   lembrarTela,
   paginaEmpilhada,
+  puxarLigado,
   rotuloVoltar,
   telaAntes,
   type TamanhoCasca,
@@ -164,7 +165,7 @@ function useDeslizarAbasInicio(alvo: RefObject<HTMLElement | null>, ativo: boole
  * (só quem está no Beta baixa este pedaço).
  */
 export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const empilhada = paginaEmpilhada(pathname);
   // Tela de cada entrada do histórico (guardada na sessão: sobrevive a
   // recarregar): o rótulo do "‹" é a tela da entrada para onde ele volta.
@@ -231,7 +232,7 @@ export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
       <FaixaVendoComo />
       {/* Sempre montada (a memória por aba vive nela); só esconde a barra do celular na tela empilhada. */}
       <NavBeta tamanho={tamanho} aoCriar={abrirCriar} semBarra={!!empilhada && tamanho === "celular"} />
-      {comScroll && tamanho !== "computador" && <PuxarParaAtualizar alvo={appScroll} internos={internos} />}
+      {comScroll && tamanho !== "computador" && puxarLigado(pathname, search as Record<string, unknown>) && <PuxarParaAtualizar alvo={appScroll} internos={internos} />}
       <FolhaCriar
         aberto={criarAberto}
         aoFechar={() => setCriarAberto(false)}

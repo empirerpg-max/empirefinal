@@ -41,6 +41,11 @@ export function abaDaRota(pathname: string): AbaId | null {
   return null;
 }
 
+/** Puxar para atualizar: desligado dentro da sala da TV (`/tv?sala=…`), onde o gesto no alto do chat recarregaria a sala. */
+export function puxarLigado(pathname: string, search: Record<string, unknown>): boolean {
+  return !(pathname === "/tv" && !!search.sala);
+}
+
 export type FileiraId = "inicio" | "social";
 
 export function fileiraDaRota(pathname: string, search: Record<string, unknown>): FileiraId | null {

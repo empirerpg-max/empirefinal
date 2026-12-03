@@ -121,6 +121,16 @@ export const CENAS = {
     rotulo: 'Award (detalhe empilhado)', prototipo: abrirAwardsProto(true),
     app: { caminho: '/?aba=premiacoes', beta: BETA, dados: DADOS_INICIO, passos: abrirAwardsApp(true) },
   },
+  // Empire TV (fase 1d, Task 1): menu = Início › Empire TV; sala = "Entrar na sala" (protótipo pages.tv()).
+  'tv-menu': {
+    rotulo: 'Empire TV (menu)', prototipo: ver('tv'),
+    app: { caminho: '/tv', beta: BETA, dados: DADOS_INICIO },
+  },
+  'tv-sala': {
+    rotulo: 'Empire TV (sala aberta)',
+    prototipo: async (page) => { await ver('tv')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-open="tv"]').click()); await page.waitForTimeout(700); },
+    app: { caminho: '/tv?sala=ao-vivo', beta: BETA, dados: DADOS_INICIO },
+  },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
     app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },
