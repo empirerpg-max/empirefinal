@@ -1802,6 +1802,51 @@ if (quer('ponto')) {
       await fechar(p);
     }
   }
+  // Task 12: a planilha de Distribuir lê o texto da coluna F ("U pontos utilizados de D pontos disponíveis.")
+  // nas DUAS versões: disponível = D, utilizado = U (+ % da G), barra = U / (U + D). Nada passa da caixa.
+  for (const versao of ['anterior', 'beta']) {
+    for (const w of [390, 1300]) {
+      const p = await novaPagina({ largura: w, dados: DADOS_PONTO, beta: { ...BETA, versao } });
+      await p.goto(BASE + '/ponto/distribuir/planilha');
+      await p.getByText('Faixa B').first().waitFor({ timeout: 15000 }).catch(() => {});
+      await p.waitForTimeout(600);
+      const m0 = p.erros.length;
+      const lerCard = (musica) => p.evaluate((musica) => {
+        const card = [...document.querySelectorAll('#app-scroll button')].find((b) => b.querySelector('h3')?.textContent === musica);
+        if (!card) return null;
+        const vazou = [...card.querySelectorAll('[data-ponto-disponivel], [data-ponto-utilizado]')].some((e) => {
+          const caixa = e.parentElement.getBoundingClientRect(); const r = e.getBoundingClientRect();
+          return e.scrollWidth > e.clientWidth + 1 || r.right > caixa.right + 0.5 || r.left < caixa.left - 0.5;
+        });
+        const barra = card.querySelector('[data-ponto-barra]');
+        const fill = barra?.firstElementChild;
+        return {
+          disponivel: card.querySelector('[data-ponto-disponivel]')?.textContent.trim(),
+          utilizado: card.querySelector('[data-ponto-utilizado]')?.textContent.replace(/\s+/g, ' ').trim(),
+          barra: barra ? Math.round((fill.getBoundingClientRect().width / barra.getBoundingClientRect().width) * 100) : null,
+          vazou,
+        };
+      }, musica);
+      const brida = await lerCard('Faixa A');
+      const eduarda = await lerCard('Faixa B');
+      // "Vidro Quebrado" (F e G vazios) é de outro artista: troca o artista e volta.
+      await p.locator('#app-scroll button', { hasText: 'Nova Valente' }).first().click(); await p.waitForTimeout(500);
+      const semPontos = await lerCard('Vidro Quebrado');
+      await p.locator('#app-scroll button', { hasText: 'Artista Teste' }).first().click(); await p.waitForTimeout(500);
+      await rec(p, `${versao} ${w}px planilha Distribuir: "300.000 usados de 00" → disponível 0, utilizado 300.000 · 100%, barra 100%`, brida?.disponivel === '0' && brida.utilizado === '300.000 · 100%' && brida.barra === 100 && !brida.vazou, brida);
+      await rec(p, `${versao} ${w}px planilha Distribuir: "00 usados de 60.000" → disponível 60.000, barra 0%`, eduarda?.disponivel === '60.000' && eduarda.utilizado === '0 · 0%' && eduarda.barra === 0 && !eduarda.vazou, eduarda);
+      await rec(p, `${versao} ${w}px planilha Distribuir: F e G vazios → 0% e sem barra (como antes)`, semPontos?.disponivel === '0%' && semPontos.utilizado === '0%' && semPontos.barra === null, semPontos);
+      await p.getByText('Faixa A').first().click(); await p.waitForTimeout(800);
+      const det = await p.evaluate(() => {
+        const d = document.querySelector('[data-ponto-disponivel]'); const u = document.querySelector('[data-ponto-utilizado]'); const pc = document.querySelector('[data-ponto-percentual]');
+        const fora = (e) => { const c = e.parentElement.getBoundingClientRect(); const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 || r.right > c.right + 0.5; };
+        return { disponivel: d?.textContent.trim(), utilizado: u?.textContent.trim(), percentual: pc?.textContent.trim(), vazou: [d, u, pc].filter(Boolean).some(fora) };
+      });
+      await rec(p, `${versao} ${w}px detalhe da música: disponível 0, utilizado 300.000 e 100%, nada passa da caixa`, det.disponivel === '0' && det.utilizado === '300.000' && det.percentual === '100%' && !det.vazou, det);
+      await rec(p, `${versao} ${w}px planilha Distribuir: sem rolagem lateral e 0 erro de console`, (await semRolagemH(p)) && errosApp(p, m0).length === 0, errosApp(p, m0));
+      await fechar(p);
+    }
+  }
   {
     // Subtela aberta direto pela URL: o "Voltar" navega ao Ponto como hoje.
     const p = await novaPagina({ largura: 390, dados: DADOS_PONTO });
