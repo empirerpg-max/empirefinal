@@ -615,7 +615,10 @@ function AuthGate() {
       }
       const res = await fetchOriginal(input, novoInit);
       // Hora do servidor (cronômetro da semana): só cabeçalho, sem ler o corpo.
-      if (url && url.startsWith("/api/")) registrarDataServidor(res.headers.get("date"), Date.now());
+      // Resposta do cache do navegador (max-age) ou com Date velho é ignorada (relogio.ts).
+      if (url && url.startsWith("/api/")) {
+        registrarDataServidor(res.headers.get("date"), Date.now(), res.headers.get("cache-control"));
+      }
       if (res.headers.get("X-Acesso-Revogado") === "1" && getStoredLogin()) forcarLogout();
       contarAcaoDeUso(input, init, res.ok);
       return res;
