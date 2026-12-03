@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
@@ -61,6 +61,11 @@ const FOCAVEIS =
  * `movimento="beta"` (opcional, só telas do Beta): entra com desfoque + escala
  * + mola e sai ~30% mais rápido (spec 6.23), nascendo de `origem` (centro do
  * botão ⋯ na tela) quando dada. Sem a prop anima como antes.
+ *
+ * `topo` (opcional): conteúdo entre o título e as ações (ex.: fileira de
+ * emojis do menu da mensagem do chat da TV, texto de uma confirmação). Recebe
+ * `fechar`, que fecha a folha no mesmo toque (como uma ação comum). Sem a prop
+ * nada muda.
  */
 export function ActionSheet({
   aberto,
@@ -69,6 +74,7 @@ export function ActionSheet({
   aoFechar,
   movimento,
   origem,
+  topo,
 }: {
   aberto: boolean;
   titulo?: string;
@@ -76,6 +82,7 @@ export function ActionSheet({
   aoFechar: () => void;
   movimento?: "beta";
   origem?: { x: number; y: number } | null;
+  topo?: (fechar: () => void) => ReactNode;
 }) {
   const mov = useMovimento();
   const beta = movimento === "beta";
@@ -173,6 +180,9 @@ export function ActionSheet({
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/40" aria-hidden="true" />
             {titulo && <b className="block min-w-0 truncate px-1 mb-2 text-base font-bold">{titulo}</b>}
+            {topo?.(() => {
+              if (abertoRef.current) fechar();
+            })}
 
             {lista.length > 0 && (
               <div className="rounded-2xl bg-muted/40 border border-border overflow-hidden divide-y divide-border">

@@ -4,7 +4,7 @@ import { Reply, Sparkles } from "lucide-react";
 import type { EnqueteTV } from "@/lib/api";
 import type { MensagemChat, PapelChat } from "@/lib/tv/chatBeta";
 import { GIF_PREFIX, VIDEO_GIF_PREFIX, ehMidiaChat } from "@/lib/tv/chatTexto";
-import { MOLA } from "@/lib/movimento";
+import { CLASSE_TOQUE, MOLA } from "@/lib/movimento";
 import { useArrastarParaResponder } from "@/hooks/useArrastarParaResponder";
 import { SmartImg } from "@/components/SmartImg";
 import { LazyGifVideo, renderFormattedText } from "@/components/EmpireTV/ChatPecas";
@@ -27,6 +27,8 @@ export type AcoesLinhaChat = {
   irPara: (id: string) => void;
   abrirRedCarpet: (postId: string, nomePrograma?: string) => void;
   abrirEnquete: (id: string) => void;
+  /** Tocar num chip de reação: alterna a minha reação com aquele emoji. */
+  reagir: (m: MensagemChat, emoji: string) => void;
 };
 
 export type ReacaoLinha = { emoji: string; total: number; minha: boolean };
@@ -270,14 +272,24 @@ function LinhaMensagemBeta({
             </>
           )}
           {reacoes && reacoes.length > 0 && (
+            // Chips "❤️ 3" (protótipo `.tvReacts`); o meu com contorno roxo.
+            // Tocar alterna. A área de toque passa um pouco da pílula (para
+            // baixo, na folga da linha) sem cobrir o texto de cima.
             <span className="mt-[3px] flex flex-wrap gap-1" data-reacoes="">
               {reacoes.map((r) => (
-                <span
+                <button
                   key={r.emoji}
-                  className={`rounded-full px-[7px] py-px text-[11.5px] ${r.minha ? "bg-destaque/20" : "bg-folha"}`}
+                  type="button"
+                  onClick={() => acoes.reagir(m, r.emoji)}
+                  aria-pressed={r.minha}
+                  aria-label={`${r.emoji} ${r.total}${r.minha ? ", sua reação" : ""}`}
+                  data-reacao={r.emoji}
+                  className={`relative rounded-full px-[7px] py-px text-[11.5px] before:absolute before:-bottom-2 before:-top-[3px] before:left-1/2 before:w-full before:min-w-11 before:-translate-x-1/2 before:content-[''] ${CLASSE_TOQUE} ${
+                    r.minha ? "bg-folha ring-1 ring-inset ring-destaque" : "bg-folha"
+                  }`}
                 >
                   {r.emoji} {r.total}
-                </span>
+                </button>
               ))}
             </span>
           )}
@@ -302,7 +314,7 @@ type PropsLinha = {
   citacaoId: string | null;
   citacaoNome: string;
   citacaoTexto: string;
-  /** Reações desta mensagem (Task 7/11); sem elas, nada embaixo da linha. */
+  /** Reações desta mensagem (Task 7/11; array estável: `estabilizarReacoes`); sem elas, nada embaixo da linha. */
   reacoes?: ReacaoLinha[];
   reduzir: boolean;
   acoes: AcoesLinhaChat;

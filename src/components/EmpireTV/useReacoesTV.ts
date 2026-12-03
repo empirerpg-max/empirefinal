@@ -25,7 +25,12 @@ let contador = 0;
 export function useReacoesTV(
   mensagemIds: string[],
   eu: string | null,
-): { resumo: ResumoReacoes; alternar(mensagemId: string, emoji: string): Promise<void> } {
+): {
+  resumo: ResumoReacoes;
+  alternar(mensagemId: string, emoji: string): Promise<void>;
+  /** A tabela respondeu (carga ok) e não faltou: dá para reagir (a fileira de emojis aparece). */
+  disponivel: boolean;
+} {
   const [linhas, despachar] = useReducer(
     (s: Map<string, LinhaReacao>, a: Acao) => reduzirLinhas(s, a),
     undefined,
@@ -141,5 +146,5 @@ export function useReacoesTV(
     [eu],
   );
 
-  return { resumo, alternar };
+  return { resumo, alternar, disponivel: tabelaOk.current && !ausente.current };
 }

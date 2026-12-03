@@ -34,6 +34,8 @@ export type PecasSala = {
 /** O que o chat da sala (`ChatBeta`, chat compacto da Task 10) recebe da sala. */
 export type PropsChatSala = {
   programaId: string;
+  /** Vai na denúncia de mensagem (planilha/aviso da equipe). */
+  programaTitulo: string;
   onOpenRedCarpetPost: (postId: string, nomePrograma?: string) => void;
   enquetes: EnquetesTV;
   isAdmin: boolean;
@@ -256,6 +258,7 @@ export function SalaBeta({
     <div className={largo ? "col-start-2 row-start-2 row-span-5 flex min-h-0 min-w-0 flex-col border-l border-linha" : "flex min-h-0 flex-1 flex-col"}>
       <ChatBeta
         programaId={programa.id}
+        programaTitulo={programa.titulo}
         onOpenRedCarpetPost={abrirPostRedCarpet}
         enquetes={enquetes}
         isAdmin={isAdmin}

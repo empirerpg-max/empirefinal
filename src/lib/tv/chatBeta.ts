@@ -131,3 +131,65 @@ export function contarNovas(totalAntes: number, totalAgora: number, noFim: boole
   if (noFim) return 0;
   return Math.max(0, totalAgora - totalAntes);
 }
+
+/**
+ * Aa › Negrito / Itálico: envolve a seleção do campo com `marca` (o chat de
+ * hoje usa `*negrito*` e `_itálico_`, que `renderFormattedText` desenha) e
+ * devolve o texto e a seleção novos.
+ * - Seleção vazia: insere o par com o cursor no meio (`**` vira `****`).
+ * - Seleção já marcada (marcas por fora ou dentro dela): desmarca.
+ * - Cursor no meio de um par vazio: desfaz o par.
+ */
+export function envolverSelecao(
+  texto: string,
+  ini: number,
+  fim: number,
+  marca: string,
+): { texto: string; ini: number; fim: number } {
+  const lim = (n: number) => Math.max(0, Math.min(texto.length, n));
+  let a = lim(Math.min(ini, fim));
+  let b = lim(Math.max(ini, fim));
+  const k = marca.length;
+  const antes = texto.slice(0, a);
+  const depois = texto.slice(b);
+  const meio = texto.slice(a, b);
+  // Marcas por fora da seleção (ou par vazio em volta do cursor): tira.
+  if (k > 0 && antes.endsWith(marca) && depois.startsWith(marca)) {
+    return { texto: antes.slice(0, -k) + meio + depois.slice(k), ini: a - k, fim: b - k };
+  }
+  // Marcas dentro da seleção: tira.
+  if (k > 0 && meio.length >= 2 * k + 1 && meio.startsWith(marca) && meio.endsWith(marca)) {
+    const dentro = meio.slice(k, -k);
+    return { texto: antes + dentro + depois, ini: a, fim: a + dentro.length };
+  }
+  a += k;
+  b += k;
+  return { texto: antes + marca + meio + marca + depois, ini: a, fim: b };
+}
+
+type ReacaoResumo = { emoji: string; total: number; minha: boolean };
+
+/**
+ * Reaproveita o array de reações de cada mensagem que não mudou, para a linha
+ * memoizada não rodar de novo a cada reação/mensagem (o resumo do
+ * `useReacoesTV` é refeito inteiro a cada mudança). Nada mudou = mesmo objeto.
+ */
+export function estabilizarReacoes<R extends ReacaoResumo>(
+  anterior: Record<string, R[]>,
+  novo: Record<string, R[]>,
+): Record<string, R[]> {
+  const igual = (x: R[], y: R[]) =>
+    x.length === y.length &&
+    x.every((r, i) => r.emoji === y[i].emoji && r.total === y[i].total && r.minha === y[i].minha);
+  const out: Record<string, R[]> = {};
+  let mudou = Object.keys(anterior).length !== Object.keys(novo).length;
+  for (const [id, lista] of Object.entries(novo)) {
+    const ant = anterior[id];
+    if (ant && igual(ant, lista)) out[id] = ant;
+    else {
+      out[id] = lista;
+      mudou = true;
+    }
+  }
+  return mudou ? out : anterior;
+}

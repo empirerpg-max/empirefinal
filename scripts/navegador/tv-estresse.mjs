@@ -32,6 +32,7 @@
 //
 // VERSAO=beta (fase 1d, Task 10): mede a sala do BETA (chave "todos", versão beta) com o chat
 // compacto (ChatBeta/LinhaChatBeta) em vez da versão anterior. Ex.: VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar
+// Com VERSAO=beta também chegam TAXA reações/s pelo tempo real (Task 11: chips embaixo das linhas).
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -366,6 +367,22 @@ async function rodar(chromium, nome) {
     empurrar(rec);
     enviadas++;
   }, 1000 / Math.max(TAXA, 0.001));
+  // Beta (Task 11): reações chegando pelo tempo real (TAXA/s, numa das 40 últimas mensagens):
+  // o chip de uma linha não pode fazer as outras rodarem (entra na mesma conta da sonda).
+  const COLUNAS_REACOES = [['mensagem_id', 'uuid'], ['user_id', 'text'], ['emoji', 'text']].map(([name, type]) => ({ name, type }));
+  const EMOJIS = ['❤️', '🔥', '😂', '😱', '👏', '🖤'];
+  let reacoesEnviadas = 0;
+  const injetorReacoes = VERSAO === 'beta' && TAXA > 0 && setInterval(() => {
+    const ultimas = todas.slice(-40);
+    const alvo = ultimas[Math.floor(Math.random() * ultimas.length)];
+    if (!alvo) return;
+    const linha = { mensagem_id: alvo.id, user_id: `fa-${reacoesEnviadas}`, emoji: EMOJIS[reacoesEnviadas % EMOJIS.length] };
+    for (const [topic, c] of canais) for (const b of c.ids) {
+      if (b.table !== 'tv_chat_reacoes') continue;
+      try { c.ws.send(JSON.stringify([null, null, topic, 'postgres_changes', { ids: [b.id], data: { schema: 'public', table: 'tv_chat_reacoes', commit_timestamp: new Date().toISOString(), type: 'INSERT', columns: COLUNAS_REACOES, record: linha, old_record: {}, errors: null } }])); } catch {}
+    }
+    reacoesEnviadas++;
+  }, 1000 / Math.max(TAXA, 0.001));
 
   const linhas = [];
   const ltTodas = [];
@@ -456,6 +473,8 @@ async function rodar(chromium, nome) {
     console.log('  visibilidade:', JSON.stringify(visibilidade));
   }
   if (injetor) clearInterval(injetor);
+  if (injetorReacoes) clearInterval(injetorReacoes);
+  if (VERSAO === 'beta') console.log(`  reações enviadas pelo tempo real: ${reacoesEnviadas}; chips na tela: ${await page.evaluate(() => document.querySelectorAll('[data-reacao]').length)}`);
   try { await page.screenshot({ path: join(SAIDA, `${PREFIXO}-${nome}.png`) }); } catch {}
 
   // CSV + resumo.

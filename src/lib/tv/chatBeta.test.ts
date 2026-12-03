@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   contarNovas,
+  envolverSelecao,
+  estabilizarReacoes,
   montarItensChat,
   papelDaMensagem,
   rotuloSeparador,
@@ -143,4 +145,66 @@ describe("contarNovas", () => {
   test("no fim é sempre 0", () => expect(contarNovas(10, 13, true)).toBe(0));
   test("longe do fim conta as que chegaram", () => expect(contarNovas(10, 13, false)).toBe(3));
   test("nunca negativo", () => expect(contarNovas(13, 10, false)).toBe(0));
+});
+
+describe("envolverSelecao (Aa › Negrito / Itálico)", () => {
+  test("seleção vazia insere **** com o cursor no meio", () => {
+    expect(envolverSelecao("oi ", 3, 3, "**")).toEqual({ texto: "oi ****", ini: 5, fim: 5 });
+  });
+  test("seleção vazia com a marca do chat de hoje (*) insere ** com o cursor no meio", () => {
+    expect(envolverSelecao("ab", 1, 1, "*")).toEqual({ texto: "a**b", ini: 2, fim: 2 });
+  });
+  test("envolve a seleção e continua selecionando o mesmo texto", () => {
+    expect(envolverSelecao("que look lindo", 4, 8, "*")).toEqual({
+      texto: "que *look* lindo",
+      ini: 5,
+      fim: 9,
+    });
+    expect(envolverSelecao("que look", 4, 8, "_")).toEqual({ texto: "que _look_", ini: 5, fim: 9 });
+  });
+  test("seleção que já está marcada (marcas por fora) desmarca", () => {
+    expect(envolverSelecao("que *look* lindo", 5, 9, "*")).toEqual({
+      texto: "que look lindo",
+      ini: 4,
+      fim: 8,
+    });
+  });
+  test("seleção que inclui as marcas desmarca", () => {
+    expect(envolverSelecao("que **look**", 4, 12, "**")).toEqual({
+      texto: "que look",
+      ini: 4,
+      fim: 8,
+    });
+  });
+  test("cursor entre um par vazio desfaz o par", () => {
+    expect(envolverSelecao("oi ****", 5, 5, "**")).toEqual({ texto: "oi ", ini: 3, fim: 3 });
+  });
+  test("início e fim fora de ordem ou fora do texto são ajustados", () => {
+    expect(envolverSelecao("look", 4, 0, "_")).toEqual({ texto: "_look_", ini: 1, fim: 5 });
+    expect(envolverSelecao("ab", 9, 9, "*")).toEqual({ texto: "ab**", ini: 3, fim: 3 });
+  });
+});
+
+describe("estabilizarReacoes (chips sem rodar todas as linhas)", () => {
+  const r = (emoji: string, total: number, minha = false) => ({ emoji, total, minha });
+  test("mensagem sem mudança mantém o MESMO array", () => {
+    const a1 = [r("❤️", 3)];
+    const ant = { a: a1, b: [r("🔥", 1, true)] };
+    const novo = { a: [r("❤️", 3)], b: [r("🔥", 2, true)] };
+    const out = estabilizarReacoes(ant, novo);
+    expect(out.a).toBe(a1);
+    expect(out.b).toEqual([r("🔥", 2, true)]);
+    expect(out.b).not.toBe(ant.b);
+  });
+  test("tirar a última reação some com a mensagem; nada mudou devolve o mesmo objeto", () => {
+    const ant = { a: [r("❤️", 1, true)] };
+    expect(estabilizarReacoes(ant, {})).toEqual({});
+    const igual = { a: [r("❤️", 1, true)] };
+    expect(estabilizarReacoes(ant, igual)).toBe(ant);
+  });
+  test("muda o meu destaque (minha) = array novo", () => {
+    const ant = { a: [r("❤️", 1, false)] };
+    const out = estabilizarReacoes(ant, { a: [r("❤️", 1, true)] });
+    expect(out.a).not.toBe(ant.a);
+  });
 });

@@ -299,3 +299,104 @@ export function normalizarHtml(html, { buildId, semPreload = false } = {}) {
     .replace(/«r[0-9a-z]+»/g, '«r»')
     .replace(/_r_[0-9a-z]+_/g, '_r_');
 }
+
+// ---------------------------------------------------------------- chat da TV (Supabase simulado)
+const COLUNAS_CHAT = [['id', 'uuid'], ['programa_id', 'text'], ['user_name', 'text'], ['user_id', 'text'], ['user_photo', 'text'], ['text', 'text'], ['reply_to', 'jsonb'], ['created_at', 'timestamptz']].map(([name, type]) => ({ name, type }));
+const COLUNAS_REACOES = [['mensagem_id', 'uuid'], ['user_id', 'text'], ['emoji', 'text']].map(([name, type]) => ({ name, type }));
+
+/**
+ * Supabase do chat da sala da TV simulado na `page` (registrar DEPOIS de `instalarRotas`):
+ * - REST `tv_chat_messages`: histórico pelas mais recentes (`limit`), anteriores por
+ *   `created_at=lt.` + `offset`/`limit` (o `range`), insert com `atrasoInsertMs` (devolve id/created_at);
+ * - REST `tv_chat_reacoes` (Task 7): leitura por `mensagem_id=in.(…)` e insert (201); com
+ *   `reacoes: null` a tabela "não existe" (404 PGRST205, como antes de o dono aplicar a migração);
+ * - Realtime falso (websocket, protocolo vsn 2.0.0 do realtime-js): `empurrar(linha)` manda um
+ *   INSERT de mensagem; `empurrarReacao('INSERT'|'DELETE', linha)` um evento de reação.
+ * Outras tabelas respondem `[]`.
+ * @param {import('playwright').Page} page
+ * @param {{ mensagens?: any[], reacoes?: any[] | null, atrasoInsertMs?: number, novaMensagem?: (corpo: any) => any }} o
+ *   `mensagens` e `reacoes` são usadas (e alteradas) no lugar; `novaMensagem(corpo)` monta a linha do insert.
+ */
+export async function simularChatSupabase(page, o = {}) {
+  const todas = o.mensagens ?? [];
+  const reacoes = o.reacoes === undefined ? [] : o.reacoes;
+  const pedidos = { antigas: [], inserts: [], reacoes: [] };
+  let n = 0;
+  const novaMensagem = o.novaMensagem ?? ((corpo) => ({ id: `10000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, created_at: new Date().toISOString(), ...corpo }));
+  const canais = new Map();
+  const enviar = (tabela, tipo, record, old) => {
+    for (const [topic, c] of canais) for (const b of c.ids) {
+      if (b.table !== tabela || (b.event !== '*' && b.event !== tipo)) continue;
+      try { c.ws.send(JSON.stringify([null, null, topic, 'postgres_changes', { ids: [b.id], data: { schema: 'public', table: tabela, commit_timestamp: new Date().toISOString(), type: tipo, columns: tabela === 'tv_chat_reacoes' ? COLUNAS_REACOES : COLUNAS_CHAT, record: record ?? {}, old_record: old ?? {}, errors: null } }])); } catch {}
+    }
+  };
+  await page.route('**/rest/v1/**', async (r) => {
+    const req = r.request();
+    const u = new URL(req.url());
+    if (u.pathname === '/rest/v1/tv_chat_reacoes') {
+      if (reacoes === null) return r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table 'public.tv_chat_reacoes' in the schema cache" }) });
+      if (req.method() === 'POST') {
+        const corpo = req.postDataJSON();
+        const linhas = Array.isArray(corpo) ? corpo : [corpo];
+        for (const l of linhas) {
+          pedidos.reacoes.push(l);
+          if (!reacoes.some((x) => x.mensagem_id === l.mensagem_id && x.user_id === l.user_id && x.emoji === l.emoji)) reacoes.push(l);
+        }
+        return r.fulfill({ status: 201, body: '' });
+      }
+      const ins = (u.searchParams.get('mensagem_id') || '').match(/^in\.\((.*)\)$/);
+      const ids = new Set(ins ? ins[1].split(',').map((s) => s.replace(/^"|"$/g, '')) : []);
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reacoes.filter((x) => ids.has(x.mensagem_id))) });
+    }
+    if (u.pathname !== '/rest/v1/tv_chat_messages') return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    if (req.method() === 'POST') {
+      const corpo = req.postDataJSON();
+      pedidos.inserts.push(corpo);
+      const m = novaMensagem(corpo);
+      todas.push(m);
+      if (o.atrasoInsertMs) await new Promise((res) => setTimeout(res, o.atrasoInsertMs));
+      return r.fulfill({ status: 201, contentType: 'application/vnd.pgrst.object+json', body: JSON.stringify({ id: m.id, created_at: m.created_at }) });
+    }
+    const lt = u.searchParams.get('created_at');
+    const lim = Number(u.searchParams.get('limit') || 150);
+    const off = Number(u.searchParams.get('offset') || 0);
+    let lista = todas.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+    if (lt?.startsWith('lt.')) {
+      pedidos.antigas.push({ lt: lt.slice(3), offset: off, limit: lim });
+      lista = lista.filter((m) => m.created_at < new Date(lt.slice(3)).toISOString());
+    }
+    lista = lista.slice(off, off + lim);
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(0, lista.length - 1)}/*` }, body: JSON.stringify(lista) });
+  });
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
+    ws.onMessage((raw) => {
+      let m; try { m = JSON.parse(String(raw)); } catch { return; }
+      const [joinRef, ref, topic, event, payload] = m;
+      const resp = (res) => ws.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: res }]));
+      if (event === 'phx_join') {
+        const pcs = (payload?.config?.postgres_changes || []).map((f, i) => ({ ...f, id: 100 + i + canais.size * 10 }));
+        canais.set(topic, { ws, ids: pcs });
+        return resp({ postgres_changes: pcs });
+      }
+      if (event === 'phx_leave') { canais.delete(topic); return resp({}); }
+      resp({});
+    });
+  });
+  return {
+    todas,
+    reacoes,
+    pedidos,
+    canais,
+    /** Mensagem nova chegando pelo tempo real. */
+    empurrar: (linha) => { todas.push(linha); enviar('tv_chat_messages', 'INSERT', linha, null); },
+    /** Reação de alguém chegando pelo tempo real (também muda a tabela simulada). */
+    empurrarReacao: (tipo, linha) => {
+      if (reacoes) {
+        const i = reacoes.findIndex((x) => x.mensagem_id === linha.mensagem_id && x.user_id === linha.user_id && x.emoji === linha.emoji);
+        if (tipo === 'INSERT' && i < 0) reacoes.push(linha);
+        if (tipo === 'DELETE' && i >= 0) reacoes.splice(i, 1);
+      }
+      enviar('tv_chat_reacoes', tipo, tipo === 'INSERT' ? linha : null, tipo === 'DELETE' ? linha : null);
+    },
+  };
+}

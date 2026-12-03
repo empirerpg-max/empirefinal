@@ -3,9 +3,12 @@ import { useReducedMotion } from "motion/react";
 import { Loader2 } from "lucide-react";
 import { ADMIN_LOGIN_ID } from "@/components/LoginScreen";
 import { FaixaEnqueteBeta } from "./FaixaEnqueteBeta";
-import { ComposerChat } from "@/components/EmpireTV/ChatPecas";
+import { useReacoesTV } from "@/components/EmpireTV/useReacoesTV";
+import { CaixaMensagemBeta } from "./CaixaMensagemBeta";
+import { MenuMensagem, type MenuAberto } from "./MenuMensagem";
 import {
   contarNovas,
+  estabilizarReacoes,
   montarItensChat,
   papelDaMensagem,
   type MensagemChat,
@@ -35,26 +38,25 @@ const PAPEIS_CHAT = { admins: new Set<string>([ADMIN_LOGIN_ID]), artistas: SEM_A
  * horário, citação acima da resposta, recado do sistema em pílula, "↓ N novas"
  * quando a pessoa não está no fim, anteriores ao rolar até o topo (ou no
  * botão), arrastar a linha para a esquerda responde. A faixa da enquete aberta
- * fica no topo (`FaixaEnqueteBeta`, protótipo `.tvPin`) e a caixa de
- * mensagem é a de hoje (`ComposerChat`) até a Task 11.
+ * fica no topo (`FaixaEnqueteBeta`, protótipo `.tvPin`).
  *
- * - `onMenu`: segurar a mensagem (menu da Task 11). Sem ele, segurar não faz nada.
- * - `reacoes`: resumo por id de mensagem (Task 7); sem ele, nada embaixo das linhas.
+ * Task 11: segurar a mensagem (500 ms) ou o botão direito abre o
+ * `MenuMensagem` (6 emojis, Responder, Copiar texto, Denunciar); as reações
+ * (`useReacoesTV`, tabela `tv_chat_reacoes`) aparecem em chips embaixo da
+ * linha; a caixa de mensagem é a `CaixaMensagemBeta` (Aa, campo, GIF, 📊 do
+ * admin, enviar). Sem a tabela de reações (migração ainda não aplicada), os
+ * chips e a fileira de emojis simplesmente não aparecem.
  */
 export function ChatBeta({
   programaId,
+  programaTitulo,
   onOpenRedCarpetPost,
   enquetes,
   isAdmin,
   onAbrirEnquete,
   onNovaEnquete,
   onFaixaEnqueteExpandida,
-  onMenu,
-  reacoes,
-}: PropsChatSala & {
-  onMenu?: (m: MensagemChat, pos: { x: number; y: number }) => void;
-  reacoes?: Record<string, ReacaoLinha[]>;
-}) {
+}: PropsChatSala) {
   const reduzir = useReducedMotion() ?? false;
   const scrollerRef = useRef<HTMLDivElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
@@ -115,7 +117,32 @@ export function ChatBeta({
     carregarAntigas,
     podar,
     enviar,
+    myId,
+    nome,
   } = chat;
+
+  // Reações: só das mensagens já confirmadas (a otimista ainda não tem id).
+  // O resumo vem refeito inteiro a cada mudança; `estabilizarReacoes` mantém o
+  // mesmo array nas mensagens que não mudaram (a linha memoizada não roda).
+  const idsReacoes = useMemo(
+    () => mensagens.filter((m) => !m.pending).map((m) => m.id),
+    [mensagens],
+  );
+  const { resumo, alternar, disponivel } = useReacoesTV(idsReacoes, myId);
+  const reacoesEstaveis = useRef<Record<string, ReacaoLinha[]>>({});
+  const reacoes = useMemo(() => {
+    reacoesEstaveis.current = estabilizarReacoes(reacoesEstaveis.current, resumo);
+    return reacoesEstaveis.current;
+  }, [resumo]);
+  const ehMinha = (m: MensagemChat) => (myId ? m.user_id === myId : m.user === nome);
+
+  // Menu da mensagem (segurar/botão direito). Um 2º disparo com o menu aberto é ignorado.
+  const [menu, setMenu] = useState<MenuAberto | null>(null);
+  const abrirMenu = useCallback(
+    (m: MensagemChat, pos: { x: number; y: number }) => setMenu((atual) => atual ?? { m, pos }),
+    [],
+  );
+  const fecharMenu = useCallback(() => setMenu(null), []);
 
   // Rolagem ao fim só quando alguém pediu (carga, no fim, mensagem própria);
   // mensagens anteriores cuidam da própria posição.
@@ -206,10 +233,11 @@ export function ChatBeta({
   const acoesAtuais = useRef<AcoesLinhaChat | null>(null);
   acoesAtuais.current = {
     responder,
-    menu: (m, pos) => onMenu?.(m, pos),
+    menu: abrirMenu,
     irPara,
     abrirRedCarpet: onOpenRedCarpetPost,
     abrirEnquete: onAbrirEnquete,
+    reagir: (m, emoji) => void alternar(m.id, emoji),
   };
   const acoes = useMemo<AcoesLinhaChat>(
     () => ({
@@ -218,6 +246,7 @@ export function ChatBeta({
       irPara: (id) => acoesAtuais.current!.irPara(id),
       abrirRedCarpet: (postId, nome) => acoesAtuais.current!.abrirRedCarpet(postId, nome),
       abrirEnquete: (id) => acoesAtuais.current!.abrirEnquete(id),
+      reagir: (m, emoji) => acoesAtuais.current!.reagir(m, emoji),
     }),
     [],
   );
@@ -307,7 +336,7 @@ export function ChatBeta({
                     citacaoId={it.citacao?.id ?? null}
                     citacaoNome={it.citacao?.nome ?? ""}
                     citacaoTexto={it.citacao?.texto ?? ""}
-                    reacoes={reacoes?.[it.msg.id]}
+                    reacoes={reacoes[it.msg.id]}
                     reduzir={reduzir}
                     acoes={acoes}
                   />
@@ -358,14 +387,24 @@ export function ChatBeta({
               </button>
             </div>
           )}
-          <ComposerChat
+          <CaixaMensagemBeta
             inputRef={inputRef}
-            placeholder={respondendo ? `Responder a ${respondendo.user}...` : "Mandar mensagem"}
+            placeholder={respondendo ? `Responder a ${respondendo.user}...` : "Mensagem"}
             onEnviar={enviarTexto}
             onNovaEnquete={onNovaEnquete}
           />
         </div>
       </div>
+      <MenuMensagem
+        menu={menu}
+        aoFechar={fecharMenu}
+        minha={!!menu && ehMinha(menu.m)}
+        podeReagir={!!myId && disponivel}
+        reacoes={menu ? reacoes[menu.m.id] : undefined}
+        programaTitulo={programaTitulo}
+        onReagir={(m, emoji) => void alternar(m.id, emoji)}
+        onResponder={responder}
+      />
     </>
   );
 }

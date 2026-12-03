@@ -1,8 +1,9 @@
 // Peças do chat da Empire TV usadas pelo chat da versão anterior
 // (src/routes/tv.tsx, ChatPanel) e pelo chat compacto do Beta
 // (src/components/EmpireTV/beta/ChatBeta.tsx). Saíram de tv.tsx sem mudar o
-// desenho: o caixa de mensagem (`ComposerChat`) é o de hoje, até a Task 11
-// redesenhar o do Beta.
+// desenho: a caixa de mensagem (`ComposerChat`) é a de hoje; a do Beta é
+// `beta/CaixaMensagemBeta.tsx`, que reaproveita o seletor de GIFs daqui
+// (`useSeletorGif` + `PainelGif`).
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Send, X, ImagePlus, Upload, Loader2 } from "lucide-react";
 import { GIF_PREFIX, VIDEO_GIF_PREFIX } from "@/lib/tv/chatTexto";
@@ -73,43 +74,19 @@ export function LazyGifVideo({ src }: { src: string }) {
 type GifChat = { id: string; name: string; url: string; isVideo?: boolean; usos?: number };
 
 /**
- * Seletor de GIFs + caixa de mensagem (B, I, GIF, 📊 do admin, campo, enviar)
- * da versão anterior. `onEnviar` recebe o texto cru (texto ou `GIF::url`) e
- * rejeita se o envio falhar (o texto volta para o campo).
+ * Estado e ações do seletor de GIFs do chat (o de hoje), usado pela caixa de
+ * mensagem da versão anterior (`ComposerChat`) e pela do Beta
+ * (`CaixaMensagemBeta`). `onEnviar` recebe `GIF::url`/`VIDGIF::url`.
  */
-export function ComposerChat({
-  inputRef,
-  placeholder,
-  onEnviar,
-  onNovaEnquete,
-}: {
-  inputRef: RefObject<HTMLInputElement | null>;
-  placeholder: string;
-  onEnviar: (rawText: string) => Promise<void>;
-  onNovaEnquete?: () => void;
-}) {
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
+export function useSeletorGif(
+  onEnviar: (rawText: string) => Promise<void>,
+  setSending: (v: boolean) => void,
+) {
   const [gifPickerOpen, setGifPickerOpen] = useState(false);
   const [gifPickerTab, setGifPickerTab] = useState<"usados" | "recentes">("usados");
   const [gifs, setGifs] = useState<GifChat[] | null>(null);
   const [uploadingGif, setUploadingGif] = useState(false);
   const gifFileRef = useRef<HTMLInputElement>(null);
-
-  const send = async () => {
-    const t = text.trim();
-    if (!t || sending) return;
-    setSending(true);
-    setText("");
-    try {
-      await onEnviar(t);
-    } catch {
-      // restaura texto se falhar
-      setText(t);
-    } finally {
-      setSending(false);
-    }
-  };
 
   const openGifPicker = async () => {
     setGifPickerOpen(true);
@@ -197,26 +174,33 @@ export function ComposerChat({
     }
   };
 
-  // Envolve o texto selecionado no campo com o marcador de formatação
-  // (*negrito* / _itálico_) — se nada estiver selecionado, insere o par de
-  // marcadores no cursor pra o jogador digitar entre eles.
-  const wrapSelection = (marker: string) => {
-    const el = inputRef.current;
-    if (!el) return;
-    const start = el.selectionStart ?? text.length;
-    const end = el.selectionEnd ?? text.length;
-    const before = text.slice(0, start);
-    const middle = text.slice(start, end);
-    const after = text.slice(end);
-    const next = `${before}${marker}${middle}${marker}${after}`;
-    setText(next);
-    setTimeout(() => {
-      el.focus();
-      const cursor = middle ? start + marker.length + middle.length + marker.length : start + marker.length;
-      el.setSelectionRange(cursor, cursor);
-    }, 0);
+  return {
+    gifPickerOpen,
+    setGifPickerOpen,
+    gifPickerTab,
+    setGifPickerTab,
+    gifs,
+    uploadingGif,
+    gifFileRef,
+    openGifPicker,
+    sendGif,
+    uploadGif,
   };
+}
 
+/** Painel do seletor de GIFs (o de hoje): aparece acima da caixa de mensagem. */
+export function PainelGif({ g }: { g: ReturnType<typeof useSeletorGif> }) {
+  const {
+    gifPickerOpen,
+    setGifPickerOpen,
+    gifPickerTab,
+    setGifPickerTab,
+    gifs,
+    uploadingGif,
+    gifFileRef,
+    sendGif,
+    uploadGif,
+  } = g;
   return (
     <>
       {gifPickerOpen && (
@@ -306,6 +290,69 @@ export function ComposerChat({
           </div>
         </div>
       )}
+    </>
+  );
+}
+
+/**
+ * Seletor de GIFs + caixa de mensagem (B, I, GIF, 📊 do admin, campo, enviar)
+ * da versão anterior. `onEnviar` recebe o texto cru (texto ou `GIF::url`) e
+ * rejeita se o envio falhar (o texto volta para o campo).
+ */
+export function ComposerChat({
+  inputRef,
+  placeholder,
+  onEnviar,
+  onNovaEnquete,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  placeholder: string;
+  onEnviar: (rawText: string) => Promise<void>;
+  onNovaEnquete?: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const seletorGif = useSeletorGif(onEnviar, setSending);
+  const { gifPickerOpen, setGifPickerOpen, openGifPicker } = seletorGif;
+
+  const send = async () => {
+    const t = text.trim();
+    if (!t || sending) return;
+    setSending(true);
+    setText("");
+    try {
+      await onEnviar(t);
+    } catch {
+      // restaura texto se falhar
+      setText(t);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Envolve o texto selecionado no campo com o marcador de formatação
+  // (*negrito* / _itálico_) — se nada estiver selecionado, insere o par de
+  // marcadores no cursor pra o jogador digitar entre eles.
+  const wrapSelection = (marker: string) => {
+    const el = inputRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? text.length;
+    const end = el.selectionEnd ?? text.length;
+    const before = text.slice(0, start);
+    const middle = text.slice(start, end);
+    const after = text.slice(end);
+    const next = `${before}${marker}${middle}${marker}${after}`;
+    setText(next);
+    setTimeout(() => {
+      el.focus();
+      const cursor = middle ? start + marker.length + middle.length + marker.length : start + marker.length;
+      el.setSelectionRange(cursor, cursor);
+    }, 0);
+  };
+
+  return (
+    <>
+      <PainelGif g={seletorGif} />
 
       <form
         onSubmit={(e) => { e.preventDefault(); send(); }}

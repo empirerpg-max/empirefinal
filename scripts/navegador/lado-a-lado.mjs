@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, irNoApp } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, simularChatSupabase, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, irNoApp } from './comum.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PROTOTIPO = pathToFileURL(resolve(AQUI, '../../docs/superpowers/prototipos/2026-11-25-nova-navegacao.html')).href;
@@ -67,7 +67,54 @@ const SALA_TV_PREMIACAO = {
   data: GRADE_TV.data.map((p, i) => (i === 0 ? { ...p, tipo_evento: 'EVENTOS OFICIAIS, PREMIAÇÕES, SUPERBOWL', espectadores: 1214, stream_url: 'https://kick.com/empiretv' } : p)),
 };
 
-/** @type {Record<string, { rotulo: string, prototipo: (page: any) => Promise<void>, app: { caminho: string, beta: object, perfil?: 'admin'|'jogador', passos?: (page: any) => Promise<void> } }>} */
+/**
+ * Chat da sala como o do protótipo (`pages.tv()` › `MSG`): as 7 mensagens (nomes, textos, a citação
+ * e as reações), a pílula "✨ Íris Sol chegou ao Red Carpet do VMA" depois da 4ª e o aviso da
+ * enquete aberta no fim, a partir de 20:02 (hora do aparelho, no dia do relógio fixo). Papéis:
+ * "Empire TV" é a equipe (o admin compartilhado); artistas ficam como fã (o app não tem a lista).
+ */
+const MSG_PROTOTIPO = [
+  ['Oruã', 'o vestido da Nova tá surreal', null, [['❤️', 12]]],
+  ['Bia Kalli', 'KAI CHEGOU 😱', null, [['😱', 8], ['🔥', 5]]],
+  ['Empire TV', 'Já já abrimos a enquete da noite 👀', null, []],
+  ['Lumi Ray', 'alguém sabe a ordem das apresentações?', null, []],
+  ['Dante Cruz', 'primeiro a Nova, depois o The Velvet Arc', 3, [['👏', 3]]],
+  ['Íris Sol', 'tô no backstage, já já entro', null, [['❤️', 21]]],
+  ['Kai Monroe', 'obrigado pelo carinho de vocês 🖤', null, [['❤️', 40], ['🔥', 9]]],
+];
+const ENQUETE_PROTOTIPO = { id: 'e1', pergunta: 'Melhor look da noite?', tipo: 'unica', opcoes: ['Nova Valente', 'Íris Sol', 'The Velvet Arc', 'Kai Monroe'], secreto: true, soFim: false, aberta: true, encerraEm: null, criadaEm: Date.parse('2026-12-01T15:00:00Z'), encerradaEm: null, contagem: [46, 38, 16, 12], pct: [41, 34, 14, 11], total: 112, vencedores: [0], meuVoto: null };
+async function chatDoPrototipo(page) {
+  const t0 = new Date(2026, 11, 1, 20, 2).getTime();
+  const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const linha = (n, user_name, user_id, text, extra = {}) => ({ id: id(n), programa_id: 'sala-empire-tv', user_name, user_id, user_photo: null, text, reply_to: null, created_at: new Date(t0 + n * 30_000).toISOString(), ...extra });
+  const mensagens = [];
+  const reacoes = [];
+  MSG_PROTOTIPO.forEach(([nome, texto, cita, re], k) => {
+    const n = k + 1 + (k >= 4 ? 1 : 0); // a pílula do Red Carpet entra depois da 4ª
+    const citada = cita != null ? MSG_PROTOTIPO[cita] : null;
+    mensagens.push(linha(n, nome, nome === 'Empire TV' ? '810141686' : `fa-${k}`, texto, citada ? { reply_to: { id: id(cita + 1), user: citada[0], text: citada[1] } } : {}));
+    for (const [emoji, total] of re) for (let i = 0; i < total; i++) reacoes.push({ mensagem_id: id(n), user_id: `r-${k}-${emoji}-${i}`, emoji });
+  });
+  mensagens.push(linha(5, 'Íris Sol', null, 'RC_ARRIVAL::post9::Íris Sol::Red Carpet do VMA'));
+  mensagens.push(linha(9, 'Empire TV', 'empire-tv', 'ENQ::e1'));
+  await simularChatSupabase(page, { mensagens, reacoes });
+}
+/** App: abre o menu da mensagem da Lumi Ray (botão direito, que no celular é segurar 500 ms). */
+async function abrirMenuMensagemApp(page) {
+  await page.waitForSelector('[data-sala-beta] [id^="tvmsg-"]', { timeout: 15000 });
+  await page.waitForTimeout(600);
+  const alvo = page.locator('[data-chat-beta] [id^="tvmsg-"]', { hasText: 'alguém sabe a ordem' }).locator('span.min-w-0').first();
+  await alvo.evaluate((el) => el.closest('[id^="tvmsg-"]').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  const r = await alvo.boundingBox();
+  await page.mouse.click(r.x + 30, r.y + 8, { button: 'right' });
+  await page.waitForSelector('[role=dialog] [data-menu-reacoes]', { timeout: 5000 });
+}
+const DADOS_SALA_CHAT = { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO, '/api/tv/enquetes': () => ({ ok: true, enquetes: [ENQUETE_PROTOTIPO] }) };
+/** Protótipo: menu Empire TV › "Entrar na sala" (`pages.tv()`). */
+const abrirSalaProto = async (page) => { await ver('tv')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-open="tv"]').click()); await page.waitForTimeout(700); };
+
+/** @type {Record<string, { rotulo: string, prototipo: (page: any) => Promise<void>, app: { caminho: string, beta: object, perfil?: 'admin'|'jogador', antes?: (page: any) => Promise<void>, passos?: (page: any) => Promise<void> } }>} */
 export const CENAS = {
   inicio: { rotulo: 'Início (moldura 1b)', prototipo: ver('inicio'), app: { caminho: '/', beta: BETA } },
   imperio: { rotulo: 'Meu Império', prototipo: ver('imperio'), app: { caminho: '/perfil', beta: BETA } },
@@ -135,14 +182,24 @@ export const CENAS = {
   },
   // Sala do Beta (Task 9): programa de premiação (tem Red Carpet), 1.214 assistindo, canal da Kick
   // ao vivo (o embed fica bloqueado sem rede; os botões ⛶ e "Ativar som" aparecem por cima).
+  // Task 11: o chat do Supabase simulado com as mensagens do protótipo (`chatDoPrototipo`), a
+  // pílula do Red Carpet e a enquete aberta (faixa no topo e aviso no fim).
   'tv-sala': {
     rotulo: 'Empire TV (sala aberta)',
-    prototipo: async (page) => { await ver('tv')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-open="tv"]').click()); await page.waitForTimeout(700); },
+    prototipo: abrirSalaProto,
     app: {
       caminho: '/tv?sala=ao-vivo', beta: BETA,
-      dados: { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO },
-      passos: (page) => page.waitForSelector('[data-sala-beta]', { timeout: 15000 }),
+      dados: DADOS_SALA_CHAT,
+      antes: chatDoPrototipo,
+      passos: async (page) => { await page.waitForSelector('[data-sala-beta] [id^="tvmsg-"]', { timeout: 15000 }); await page.waitForTimeout(600); },
     },
+  },
+  // Menu da mensagem (Task 11): no protótipo, tocar na mensagem da Lumi Ray; no app, segurar
+  // (aqui o botão direito do mouse, mesmo menu) a mesma mensagem.
+  'tv-sala-menu': {
+    rotulo: 'Empire TV (sala › menu da mensagem)',
+    prototipo: async (page) => { await abrirSalaProto(page); await page.evaluate(() => document.querySelector('#box [data-tvmsg="Lumi Ray"]').click()); await page.waitForTimeout(600); },
+    app: { caminho: '/tv?sala=ao-vivo', beta: BETA, dados: DADOS_SALA_CHAT, antes: chatDoPrototipo, passos: abrirMenuMensagemApp },
   },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
@@ -197,6 +254,7 @@ async function fotoPrototipo(browser, cena, largura, ancora = null) {
 
 async function fotoApp(browser, cena, largura, altura, ancora = null) {
   const { page, ctx } = await abrirPagina(browser, { largura, altura, perfil: cena.app.perfil ?? 'admin', beta: cena.app.beta, base: BASE, dados: cena.app.dados });
+  if (cena.app.antes) await cena.app.antes(page);
   await page.goto(BASE + cena.app.caminho);
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(1800);

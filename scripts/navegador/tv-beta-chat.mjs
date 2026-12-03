@@ -1,8 +1,8 @@
 // Chat compacto da sala da TV no BETA (fase 1d, Task 10) — roteiro do brief (Step 3).
 //
-// Supabase simulado: REST de `tv_chat_messages` (histórico pelas mais recentes, anteriores por
-// `created_at=lt.` + `offset`/`limit` do `range`, insert com atraso) e Realtime falso (vsn 2.0.0)
-// para empurrar mensagens novas. /api/* pelo comum.mjs (grade com a sala fixa e uma enquete aberta).
+// Supabase simulado (`simularChatSupabase` do comum.mjs): REST de `tv_chat_messages` (histórico
+// pelas mais recentes, anteriores por `created_at=lt.` + `offset`/`limit` do `range`, insert com
+// atraso) e Realtime falso (vsn 2.0.0) para empurrar mensagens novas. /api/* pelo comum.mjs (grade com a sala fixa e uma enquete aberta).
 //   A. abre a sala: separador de horário, papéis (equipe com selo, fã com a cor normal do texto, sistema
 //      em pílula), pílula do Red Carpet, aviso de enquete e a faixa da enquete aberta.
 //   B. perto do topo (scrollTop 60) carrega 50 anteriores (`range`) sem a leitura pular.
@@ -17,7 +17,7 @@
 
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, DADOS_PADRAO, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, DADOS_PADRAO, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
 const FOTOS = process.env.FOTOS || '';
@@ -45,7 +45,6 @@ todas.push(mensagem(agora0 - 8000, { user_name: 'Empire TV', user_id: 'empire-tv
 todas.push(mensagem(agora0 - 7000, { user_name: 'Íris Sol', user_id: null, text: 'RC_ARRIVAL::post9::Íris Sol::Red Carpet do VMA' }));
 todas.push(mensagem(agora0 - 6000, { user_name: 'Empire TV', user_id: 'empire-tv', text: 'ENQ::e1' }));
 todas.push(mensagem(agora0 - 5000, { text: 'esse vestido *surreal* _demais_', reply_to: { id: uid(TOTAL_HIST - 1), user: 'Lumi Ray', text: 'alguém viu?' } }));
-const COLUNAS = [['id', 'uuid'], ['programa_id', 'text'], ['user_name', 'text'], ['user_id', 'text'], ['user_photo', 'text'], ['text', 'text'], ['reply_to', 'jsonb'], ['created_at', 'timestamptz']].map(([name, type]) => ({ name, type }));
 
 const resultados = [];
 function rec(nome, ok, extra) {
@@ -67,52 +66,8 @@ await instalarRotas(page, BASE, {
   '/api/tv/presenca': (req) => (req.method() === 'POST' ? { ok: true } : { success: true, data: [] }),
   '/api/tv/enquetes': () => ({ ok: true, enquetes: [ENQUETE] }),
 });
-const pedidos = { antigas: [], inserts: [] };
-await page.route('**/rest/v1/**', async (r) => {
-  const req = r.request();
-  const u = new URL(req.url());
-  if (u.pathname !== '/rest/v1/tv_chat_messages') return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
-  if (req.method() === 'POST') {
-    const corpo = req.postDataJSON();
-    pedidos.inserts.push(corpo);
-    const m = mensagem(Date.now(), { ...corpo });
-    todas.push(m);
-    await new Promise((res) => setTimeout(res, 1500)); // confirmação atrasada: dá para ver a meia opacidade
-    return r.fulfill({ status: 201, contentType: 'application/vnd.pgrst.object+json', body: JSON.stringify({ id: m.id, created_at: m.created_at }) });
-  }
-  const lt = u.searchParams.get('created_at');
-  const lim = Number(u.searchParams.get('limit') || 150);
-  const off = Number(u.searchParams.get('offset') || 0);
-  let lista = todas.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
-  if (lt?.startsWith('lt.')) {
-    pedidos.antigas.push({ lt: lt.slice(3), offset: off, limit: lim });
-    lista = lista.filter((m) => m.created_at < new Date(lt.slice(3)).toISOString());
-  }
-  lista = lista.slice(off, off + lim);
-  return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(0, lista.length - 1)}/*` }, body: JSON.stringify(lista) });
-});
-const canais = new Map();
-await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
-  ws.onMessage((raw) => {
-    let m; try { m = JSON.parse(String(raw)); } catch { return; }
-    const [joinRef, ref, topic, event, payload] = m;
-    const resp = (r) => ws.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: r }]));
-    if (event === 'phx_join') {
-      const pcs = (payload?.config?.postgres_changes || []).map((f, i) => ({ ...f, id: 100 + i + canais.size * 10 }));
-      canais.set(topic, { ws, ids: pcs });
-      return resp({ postgres_changes: pcs });
-    }
-    if (event === 'phx_leave') { canais.delete(topic); return resp({}); }
-    resp({});
-  });
-});
-const empurrar = (r) => {
-  todas.push(r);
-  for (const [topic, c] of canais) for (const b of c.ids) {
-    if (b.table !== 'tv_chat_messages') continue;
-    try { c.ws.send(JSON.stringify([null, null, topic, 'postgres_changes', { ids: [b.id], data: { schema: 'public', table: 'tv_chat_messages', commit_timestamp: r.created_at, type: 'INSERT', columns: COLUNAS, record: r, old_record: {}, errors: null } }])); } catch {}
-  }
-};
+// Supabase simulado (comum.mjs): insert confirmado com atraso (dá para ver a meia opacidade).
+const { pedidos, empurrar } = await simularChatSupabase(page, { mensagens: todas, atrasoInsertMs: 1500, novaMensagem: (corpo) => mensagem(Date.now(), { ...corpo }) });
 const foto = async (nome) => { if (FOTOS) await page.screenshot({ path: join(FOTOS, `${nome}.png`) }); };
 const chat = page.locator('[data-chat-beta]');
 const linhas = () => page.locator('[data-chat-beta] [id^="tvmsg-"]').count();
@@ -181,6 +136,12 @@ await fa.evaluate(async (linha) => {
 });
 await page.waitForTimeout(300);
 rec('A. segurar 500 ms na citação NÃO pula para a mensagem citada', !(await realcado()), null);
+// Task 11: segurar agora abre o menu da mensagem de verdade; 1 voltar fecha só ele.
+const menuSegurar = page.locator('[role=dialog]', { hasText: 'Copiar texto' });
+rec('A. segurar abriu o menu da mensagem (Task 11)', await menuSegurar.isVisible().catch(() => false), null);
+await page.goBack();
+await page.waitForTimeout(700);
+rec('A. voltar fecha só o menu (chat continua)', !(await menuSegurar.isVisible().catch(() => false)) && (await chat.count()) === 1, null);
 rec('A. *negrito* e _itálico_ no texto', (await fa.locator('strong', { hasText: 'surreal' }).count()) === 1 && (await fa.locator('em', { hasText: 'demais' }).count()) === 1, null);
 rec('A. citação acima da resposta', /^Lumi Ray: alguém viu\?$/.test((await fa.locator('button').first().innerText()).trim()), await fa.locator('button').first().innerText());
 const sis = page.locator('[data-chat-beta] [data-papel="sistema"]');
