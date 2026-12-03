@@ -3,6 +3,7 @@ import { useLocation, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   ATRIBUTO_TELA_FIXA,
   abaDaRota,
+  destinoSemAnterior,
   fileiraDaRota,
   lembrarTela,
   paginaEmpilhada,
@@ -30,9 +31,10 @@ import { guardarTelas, lerTelas } from "@/lib/casca/telasPorEntrada";
 /**
  * Cabeçalho da tela empilhada (protótipo `.stackHead`): "‹ tela anterior" em
  * roxo + título, no lugar do topo do app. O "‹" volta UMA tela (histórico);
- * aberta direto (sem tela antes no app), vai para o Início.
+ * aberta direto (sem tela antes no app), vai para o Início (os Awards, à aba
+ * Premiações: `destinoSemAnterior`).
  */
-function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: string | null }) {
+function CabecalhoEmpilhado({ titulo, anterior, pathname }: { titulo: string; anterior: string | null; pathname: string }) {
   const router = useRouter();
   const temAntes = router.history.canGoBack();
   // Sem tela antes no app: "Início". Com tela antes mas sem saber qual (a
@@ -53,7 +55,7 @@ function CabecalhoEmpilhado({ titulo, anterior }: { titulo: string; anterior: st
         onClick={() => {
           haptic.light();
           if (temAntes) router.history.back();
-          else void router.navigate({ to: "/" });
+          else void router.navigate(destinoSemAnterior(pathname) as never);
         }}
         className={`flex h-[44px] min-w-0 max-w-[50%] items-center gap-0.5 rounded-[10px] px-1.5 text-sm font-bold text-destaque ${CLASSE_TOQUE}`}
       >
@@ -222,7 +224,7 @@ export function CascaBeta({ tamanho }: { tamanho: TamanhoCasca }) {
   return (
     <>
       {empilhada ? (
-        <CabecalhoEmpilhado titulo={empilhada} anterior={anterior} />
+        <CabecalhoEmpilhado titulo={empilhada} anterior={anterior} pathname={pathname} />
       ) : (
         <TopoBeta tamanho={tamanho} aoCriar={abrirCriar} />
       )}

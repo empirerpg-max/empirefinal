@@ -69,6 +69,16 @@ export function paginaEmpilhada(pathname: string): string | null {
 }
 
 /**
+ * Para onde vai o "‹" de uma tela empilhada aberta direto (sem tela antes no
+ * app): os Awards vêm do Início › Premiações (`/?aba=premiacoes`, P1); as
+ * outras, o Início.
+ */
+export function destinoSemAnterior(pathname: string): { to: string; search?: Record<string, string> } {
+  if (pathname === "/awards" || pathname.startsWith("/awards/")) return { to: "/", search: { aba: "premiacoes" } };
+  return { to: "/" };
+}
+
+/**
  * Nome de um segmento da URL (`/awards/$nome`: o nome vem da aba mestre
  * "Awards", texto livre). Chega codificado ou não; "%" solto fica como veio.
  */

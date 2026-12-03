@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ABAS_CASCA, abaDaRota, abaMarcadaDaRota, fileiraDaRota, lembrarTela, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, telaAntes, varsDaCasca } from "../src/lib/casca/abas";
+import { ABAS_CASCA, abaDaRota, destinoSemAnterior, abaMarcadaDaRota, fileiraDaRota, lembrarTela, mostrarVendoComo, paginaEmpilhada, rotuloVoltar, tamanhoCasca, telaAntes, varsDaCasca } from "../src/lib/casca/abas";
 
 describe("casca: abas", () => {
   test("abaDaRota", () => {
@@ -181,6 +181,11 @@ describe("casca: varsDaCasca", () => {
     expect(rotuloVoltar("/awards")).toBe("Voltar");
     expect(rotuloVoltar("/awards/VMA")).toBe("Voltar");
     expect(rotuloVoltar("/")).toBe("Início");
+  });
+  test("‹ de tela empilhada aberta direto (sem tela antes): Awards vão à aba Premiações; as outras ao Início", () => {
+    expect(destinoSemAnterior("/awards")).toEqual({ to: "/", search: { aba: "premiacoes" } });
+    expect(destinoSemAnterior("/awards/VMA")).toEqual({ to: "/", search: { aba: "premiacoes" } });
+    for (const r of ["/perfil", "/tutorial", "/ponto"]) expect(destinoSemAnterior(r)).toEqual({ to: "/" });
   });
   test("Beta: vendo como soma 32px no topo; faixa não conta", () => {
     expect(varsDaCasca(true, "celular", false, true)["--casca-topo"]).toBe(
