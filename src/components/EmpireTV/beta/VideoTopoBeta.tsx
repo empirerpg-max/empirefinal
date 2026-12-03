@@ -1,0 +1,214 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { ChevronDown, Maximize, Repeat, Volume2, VolumeX } from "lucide-react";
+import type { ProgramaTV } from "@/lib/api";
+import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
+import { resolveStreamEmbed, forceUnmuteIframe, hasUnmutedThisSession } from "@/lib/tvEmbed";
+import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
+import { CLASSE_TOQUE } from "@/lib/movimento";
+import { textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
+
+/** Controles do vídeo somem 3,5 s depois do último toque (protótipo `tvAcordar`). */
+export const CONTROLES_SOMEM_MS = 3_500;
+
+/** Ícone por cima do vídeo (protótipo `.tvIc` v40: 40×40, sem círculo, sombra no ícone). */
+const ICONE = `size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${CLASSE_TOQUE}`;
+
+/**
+ * Vídeo no topo da sala do Beta (protótipo `pages.tv()` › `.tvVideo`): só os
+ * botões por cima — ⌄ minimizar e o selo Ao vivo à esquerda; ⇄ trocar player,
+ * ⛶ tela cheia e som à direita. Os controles somem depois de 3,5 s sem toque
+ * e voltam com um toque (só no player do app: o toque no player da Kick, de
+ * outro site, não chega ao app, então lá ficam sempre à vista — igual à
+ * versão anterior). Mesma lógica de player da versão anterior (player do app
+ * com volta para a Kick, escolha guardada em `tvPlayerModo`, som da Kick por
+ * `forceUnmuteIframe`).
+ */
+export function VideoTopoBeta({
+  programa,
+  proximo,
+  onMinimizar,
+}: {
+  programa: ProgramaTV;
+  proximo: SalaAtual["proximo"];
+  onMinimizar: () => void;
+}) {
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const caixaKickRef = useRef<HTMLDivElement | null>(null);
+  const [unmutedOnce, setUnmutedOnce] = useState(false);
+  useEffect(() => setUnmutedOnce(false), [programa.stream_url]);
+  const ativarSomKick = () => {
+    const el = iframeRef.current;
+    if (!el) return;
+    setUnmutedOnce(true);
+    iframeRef.current = forceUnmuteIframe(el);
+  };
+
+  const [playerModo, setPlayerModo] = useState<TvPlayerModo>("app");
+  useEffect(() => setPlayerModo(lerPlayerModo()), []);
+  const [hlsUrl, setHlsUrl] = useState<string | null>(null);
+  const [hlsFalhou, setHlsFalhou] = useState(false);
+  useEffect(() => {
+    setHlsUrl(programa.kick_hls || null);
+    setHlsFalhou(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [programa.stream_url]);
+  useEffect(() => {
+    if (programa.kick_hls) setHlsUrl(programa.kick_hls);
+  }, [programa.kick_hls]);
+  const usarPlayerApp = !proximo && !!hlsUrl && !!programa.ao_vivo && playerModo === "app" && !hlsFalhou;
+  const trocarPlayer = (modo: TvPlayerModo) => {
+    gravarPlayerModo(modo);
+    setPlayerModo(modo);
+    setHlsFalhou(false);
+  };
+  const botaoTrocar = (modo: TvPlayerModo) => (
+    <button
+      type="button"
+      onClick={() => trocarPlayer(modo)}
+      className={ICONE}
+      aria-pressed={modo === "app"}
+      aria-label={modo === "kick" ? "Trocar para o player da Kick" : "Voltar para o player do app"}
+      title={modo === "kick" ? "Trocar para o player da Kick" : "Voltar para o player do app"}
+    >
+      <Repeat className="size-[18px] shrink-0" />
+    </button>
+  );
+
+  const [tocados, setTocados] = useState(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const acordar = useCallback(() => {
+    setTocados(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setTocados(false), CONTROLES_SOMEM_MS);
+  }, []);
+  useEffect(() => {
+    acordar();
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [programa.id, usarPlayerApp, acordar]);
+  const visiveis = !usarPlayerApp || tocados;
+
+  const telaCheiaKick = () => {
+    const caixa = caixaKickRef.current;
+    if (!caixa) return;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void caixa.requestFullscreen?.().catch(() => {});
+  };
+
+  const embed = !proximo && !usarPlayerApp ? resolveStreamEmbed(programa.stream_url, !!programa.ao_vivo) : null;
+  const somLiberado = unmutedOnce || hasUnmutedThisSession();
+
+  let player: React.ReactNode;
+  if (proximo) {
+    player = (
+      <div className="w-full h-full flex items-center justify-center px-6 text-center">
+        <span className="text-sm font-semibold text-white">{textoProximo(proximo)}</span>
+      </div>
+    );
+  } else if (usarPlayerApp && hlsUrl) {
+    player = (
+      <PlayerAppHls
+        src={hlsUrl}
+        titulo={programa.titulo}
+        onFalha={(motivo) => {
+          console.warn("[tv] player do app falhou:", motivo);
+          setHlsFalhou(true);
+          toast("O player do app falhou — voltando para o player da Kick.");
+        }}
+        acoes={botaoTrocar("kick")}
+        controlesVisiveis={visiveis}
+      />
+    );
+  } else if (embed) {
+    player = (
+      <div ref={caixaKickRef} className="relative w-full h-full bg-black">
+        <iframe
+          ref={iframeRef}
+          src={embed}
+          title={programa.titulo}
+          className="w-full h-full border-0 block"
+          allow="autoplay; camera; microphone; fullscreen; encrypted-media; picture-in-picture"
+          allowFullScreen
+        />
+        {/* Canto de cima à direita (os ~56 px de baixo são a barra do player da Kick). */}
+        <div className="absolute top-1 right-1 z-10 flex items-center min-w-0 max-w-[70%]">
+          {hlsUrl && programa.ao_vivo && botaoTrocar("app")}
+          <button type="button" onClick={telaCheiaKick} className={ICONE} aria-label="Tela cheia" title="Tela cheia">
+            <Maximize className="size-[18px] shrink-0" />
+          </button>
+          <button
+            type="button"
+            onClick={ativarSomKick}
+            aria-label="Ativar som"
+            className={somLiberado ? ICONE : `min-w-0 h-10 px-1 flex items-center ${CLASSE_TOQUE}`}
+          >
+            {unmutedOnce ? (
+              <Volume2 className="size-[18px] shrink-0" />
+            ) : somLiberado ? (
+              <VolumeX className="size-[18px] shrink-0" />
+            ) : (
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-black/45 text-white text-xs font-bold">
+                <VolumeX className="size-3.5 shrink-0" />
+                <span className="truncate">Ativar som</span>
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  } else {
+    const esperandoKick = !!programa.stream_url && /kick\.com/.test(programa.stream_url) && !programa.ao_vivo;
+    player = (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-4 text-center">
+        {esperandoKick ? (
+          <>
+            <div className="size-8 rounded-full border-2 border-destaque/30 border-t-destaque animate-spin" />
+            <span className="text-sm font-semibold text-white">Aguardando início da transmissão</span>
+            <span className="text-xs text-white/70">O player será ativado quando o canal estiver ao vivo.</span>
+          </>
+        ) : (
+          <span className="text-xs text-white/70">Sem vídeo.</span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-video-sala=""
+      data-controles={visiveis ? "visiveis" : "limpo"}
+      className="absolute inset-0 bg-black"
+      onPointerDown={acordar}
+      onFocusCapture={acordar}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse") acordar();
+      }}
+    >
+      {player}
+      {/* Degradê do topo (protótipo `.tvVideo::before`: 64 px, preto 50% → transparente). */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-black/50 to-transparent transition-opacity duration-300 ${
+          visiveis ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      <div
+        className={`absolute top-1 left-1 z-10 flex items-center min-w-0 transition-opacity duration-300 ${
+          visiveis ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      >
+        <button type="button" onClick={onMinimizar} className={ICONE} aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
+          <ChevronDown className="size-[18px] shrink-0" strokeWidth={2.25} />
+        </button>
+        {programa.ao_vivo && !proximo && (
+          <span className="ml-1 flex items-center gap-[5px] whitespace-nowrap text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+            <span className="size-1.5 shrink-0 rounded-full bg-ao-vivo motion-safe:animate-pulse" aria-hidden="true" />
+            Ao vivo
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

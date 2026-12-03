@@ -24,6 +24,7 @@ import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
 import { NovaEnqueteSheet, MARCA_NOVA_ENQUETE } from "@/components/EmpireTV/NovaEnqueteSheet";
 import { marcarSalaAtiva, salaDaUrl, recargaPendente, aoMudarRecargaPendente, atualizarAgora, DURACAO_AVISO_MS } from "@/lib/salaAtiva";
+import { SalaBeta, type PecasSala } from "@/components/EmpireTV/beta/SalaBeta";
 import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
 
 
@@ -538,7 +539,18 @@ function TvPage() {
           : { top: `calc(var(--casca-tela-topo)${alturaFileira})`, bottom: "var(--casca-tela-baixo)", left: "var(--casca-esquerda)" }
       }
     >
-      {watching && !floating ? (
+      {watching && !floating && betaTv ? (
+        // Beta (fase 1d, G4): sala nova; a versão anterior segue no WatchView.
+        <SalaBeta
+          programa={watching}
+          sala={salaAtual}
+          proximo={salaAtual && !salaAtual.aoVivo && !canalKickAoVivo(watching, liveChannels) ? salaAtual.proximo : null}
+          onMinimizar={minimizarSala}
+          onSair={sairDaSala}
+          chat={(props) => <ChatPanel {...props} />}
+          pecas={PECAS_SALA}
+        />
+      ) : watching && !floating ? (
         <WatchView
           programa={watching}
           // "Próximo: …" só sem programa no ar E sem o canal da Kick dele ao
@@ -3228,8 +3240,34 @@ function ParticipantesPanel({ rows, loading }: { rows: PresencaRow[]; loading: b
   );
 }
 
-/** Círculo pequeno com a % de participação do próprio jogador; toque abre Participantes. */
-function ParticipacaoCirculo({ pct, onClick }: { pct: number | null; onClick: () => void }) {
+/**
+ * Círculo pequeno com a % de participação do próprio jogador; toque abre Participantes.
+ * `variante="beta"`: a pílula do protótipo (`.tvPart`: anel de 24 px + "62%"), só na sala do Beta.
+ */
+function ParticipacaoCirculo({ pct, onClick, variante }: { pct: number | null; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; variante?: "beta" }) {
+  if (variante === "beta") {
+    const v = pct ?? 0;
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex min-h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 py-1 pl-1 pr-2.5 text-[12.5px] font-extrabold transition-[scale] duration-[120ms] active:scale-[0.97] motion-reduce:active:scale-100"
+        aria-label={pct == null ? "Sua participação" : `Sua participação: ${v}%`}
+        title={pct == null ? "Sua participação" : `Sua participação: ${v}%`}
+      >
+        <span
+          aria-hidden="true"
+          className="size-6 shrink-0 rounded-full"
+          style={{
+            background: `conic-gradient(var(--alta) ${v}%, var(--linha) 0)`,
+            WebkitMask: "radial-gradient(circle, transparent 7px, #000 8px)",
+            mask: "radial-gradient(circle, transparent 7px, #000 8px)",
+          }}
+        />
+        <span className="truncate tabular-nums">{pct == null ? "–" : `${v}%`}</span>
+      </button>
+    );
+  }
   const r = 13;
   const c = 2 * Math.PI * r;
   const v = pct ?? 0;
@@ -3264,8 +3302,12 @@ function ParticipacaoCirculo({ pct, onClick }: { pct: number | null; onClick: ()
   );
 }
 
-/** Faixa só para admin: marca o início e o término reais da transmissão. */
-function AdminEventoBar({ programaId }: { programaId: string }) {
+/**
+ * Faixa só para admin: marca o início e o término reais da transmissão.
+ * `variante="beta"`: o desenho do protótipo (`.tvAdmin`), só na sala do Beta —
+ * mesma lógica (confirmações, estado guardado no servidor, erros).
+ */
+function AdminEventoBar({ programaId, variante }: { programaId: string; variante?: "beta" }) {
   const [enviando, setEnviando] = useState<"inicio" | "fim" | null>(null);
   const [estado, setEstado] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   // Início/Término já gravados no servidor (carregado ao abrir, pra não
@@ -3325,6 +3367,36 @@ function AdminEventoBar({ programaId }: { programaId: string }) {
     }
   };
 
+  if (variante === "beta") {
+    // Protótipo: "Só admin" · situação (corta com "…") · ▶ Início do evento · ■ Término.
+    const situacao =
+      estado?.tipo === "erro"
+        ? estado.texto
+        : marcados.fimTs
+          ? `Encerrado ${hora(marcados.fimTs)} · crédito em alguns minutos`
+          : marcados.inicioTs
+            ? `🔴 Desde ${hora(marcados.inicioTs)}`
+            : "Não começou";
+    const btnBeta =
+      "shrink-0 min-w-0 min-h-9 px-2.5 rounded-full text-[11.5px] font-extrabold text-white flex items-center gap-1 whitespace-nowrap transition-[scale] duration-[120ms] active:scale-[0.97] motion-reduce:active:scale-100 disabled:opacity-60 disabled:pointer-events-none";
+    return (
+      <div data-admin-evento="" className="flex items-center gap-1.5 px-3 py-1.5 shrink-0 min-w-0 border-b border-linha bg-amber-500/[0.08] overflow-x-auto [scrollbar-width:none]">
+        <span className="shrink-0 rounded-full bg-amber-500 px-[7px] py-0.5 text-[10px] font-black text-[#111]">Só admin</span>
+        <span role="status" className={`flex-1 min-w-0 truncate text-[11.5px] ${estado?.tipo === "erro" ? "text-queda" : "text-texto-secundario"}`}>
+          {situacao}
+        </span>
+        <button type="button" onClick={() => disparar("inicio")} disabled={!!enviando} className={`${btnBeta} bg-emerald-700`}>
+          {enviando === "inicio" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <span aria-hidden="true" className="shrink-0">▶</span>}
+          <span className="truncate">Início do evento</span>
+        </button>
+        <button type="button" onClick={() => disparar("fim")} disabled={!!enviando} className={`${btnBeta} bg-red-500`}>
+          {enviando === "fim" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <span aria-hidden="true" className="shrink-0">■</span>}
+          <span className="truncate">Término</span>
+        </button>
+      </div>
+    );
+  }
+
   const btn =
     "min-w-0 shrink-0 h-7 px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition active:scale-95 disabled:opacity-50 disabled:pointer-events-none";
   return (
@@ -3369,10 +3441,11 @@ function fmtMin(seconds: number) {
 }
 
 // ---------- Sobre ----------
-function SobrePanel({ programa }: { programa: Programa }) {
+// `semTitulo`: sala do Beta (o título já está na folha).
+function SobrePanel({ programa, semTitulo = false }: { programa: Programa; semTitulo?: boolean }) {
   return (
     <div className="flex-1 overflow-y-auto p-4 space-y-3 text-sm">
-      <h3 className="text-base font-bold">{programa.titulo}</h3>
+      {!semTitulo && <h3 className="text-base font-bold">{programa.titulo}</h3>}
       {programa.categoria && (
         <div className="text-xs uppercase tracking-wider text-muted-foreground">{programa.categoria}</div>
       )}
@@ -3395,3 +3468,15 @@ function SobrePanel({ programa }: { programa: Programa }) {
     </div>
   );
 }
+
+// Peças da sala da versão anterior que a sala do Beta reaproveita sem mudar
+// o desenho (ver `PecasSala` em components/EmpireTV/beta/SalaBeta.tsx).
+const PECAS_SALA: PecasSala = {
+  RedCarpetPanel,
+  ParticipantesPanel,
+  SobrePanel,
+  AdminEventoBar,
+  ParticipacaoCirculo,
+  BotaoAtualizarPendente,
+  temRedCarpet,
+};

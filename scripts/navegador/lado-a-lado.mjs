@@ -60,6 +60,13 @@ const abrirAwardsApp = (detalhe) => async (page) => {
   if (detalhe) { await page.locator('[data-awards-beta] a').nth(1).click(); await page.getByText('Vencedor').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(800); }
 };
 
+/** Grade da sala do Beta: o 1º programa vira premiação (Red Carpet), 1.214 assistindo, Kick ao vivo. */
+const GRADE_TV = DADOS_INICIO['/api/tv/programas'];
+const SALA_TV_PREMIACAO = {
+  ...GRADE_TV,
+  data: GRADE_TV.data.map((p, i) => (i === 0 ? { ...p, tipo_evento: 'EVENTOS OFICIAIS, PREMIAÇÕES, SUPERBOWL', espectadores: 1214, stream_url: 'https://kick.com/empiretv' } : p)),
+};
+
 /** @type {Record<string, { rotulo: string, prototipo: (page: any) => Promise<void>, app: { caminho: string, beta: object, perfil?: 'admin'|'jogador', passos?: (page: any) => Promise<void> } }>} */
 export const CENAS = {
   inicio: { rotulo: 'Início (moldura 1b)', prototipo: ver('inicio'), app: { caminho: '/', beta: BETA } },
@@ -126,10 +133,16 @@ export const CENAS = {
     rotulo: 'Empire TV (menu)', prototipo: ver('tv'),
     app: { caminho: '/tv', beta: BETA, dados: DADOS_INICIO },
   },
+  // Sala do Beta (Task 9): programa de premiação (tem Red Carpet), 1.214 assistindo, canal da Kick
+  // ao vivo (o embed fica bloqueado sem rede; os botões ⛶ e "Ativar som" aparecem por cima).
   'tv-sala': {
     rotulo: 'Empire TV (sala aberta)',
     prototipo: async (page) => { await ver('tv')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-open="tv"]').click()); await page.waitForTimeout(700); },
-    app: { caminho: '/tv?sala=ao-vivo', beta: BETA, dados: DADOS_INICIO },
+    app: {
+      caminho: '/tv?sala=ao-vivo', beta: BETA,
+      dados: { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO },
+      passos: (page) => page.waitForSelector('[data-sala-beta]', { timeout: 15000 }),
+    },
   },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),

@@ -426,6 +426,7 @@ export function EnquetesPanel({
   onNova,
   destaqueId,
   onDestaqueConsumido,
+  semCabecalho = false,
 }: {
   programaId: string;
   lista: EnqueteTV[];
@@ -435,6 +436,8 @@ export function EnquetesPanel({
   onNova: () => void;
   destaqueId: string | null;
   onDestaqueConsumido: () => void;
+  /** Sala do Beta: a folha já mostra o título e o subtítulo. */
+  semCabecalho?: boolean;
 }) {
   const [realce, setRealce] = useState<string | null>(null);
   const [baixando, setBaixando] = useState(false);
@@ -473,10 +476,12 @@ export function EnquetesPanel({
   return (
     <div className="flex-1 min-h-0 overflow-y-auto">
       <div className="px-3 py-3 space-y-3">
-        <div className="min-w-0">
-          <b className="block text-[15px]">📊 Enquetes desta sala</b>
-          <p className="text-[11.5px] text-muted-foreground mt-0.5">Todas as enquetes desta transmissão, com os resultados guardados.</p>
-        </div>
+        {!semCabecalho && (
+          <div className="min-w-0">
+            <b className="block text-[15px]">📊 Enquetes desta sala</b>
+            <p className="text-[11.5px] text-muted-foreground mt-0.5">Todas as enquetes desta transmissão, com os resultados guardados.</p>
+          </div>
+        )}
         {isAdmin && (
           <div className="flex items-center gap-2 min-w-0">
             <button
