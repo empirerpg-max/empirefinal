@@ -71,7 +71,8 @@ const SALA_TV_PREMIACAO = {
  * Chat da sala como o do protótipo (`pages.tv()` › `MSG`): as 7 mensagens (nomes, textos, a citação
  * e as reações), a pílula "✨ Íris Sol chegou ao Red Carpet do VMA" depois da 4ª e o aviso da
  * enquete aberta no fim, a partir de 20:02 (hora do aparelho, no dia do relógio fixo). Papéis:
- * "Empire TV" é a equipe (o admin compartilhado); artistas ficam como fã (o app não tem a lista).
+ * "Empire TV" é a equipe (o admin compartilhado); os nomes de artista do protótipo comentam como
+ * jogador (fã): no chat da TV não há papel de artista (decisão do dono, Task 12).
  */
 const MSG_PROTOTIPO = [
   ['Oruã', 'o vestido da Nova tá surreal', null, [['❤️', 12]]],
@@ -201,6 +202,21 @@ export const CENAS = {
     prototipo: async (page) => { await abrirSalaProto(page); await page.evaluate(() => document.querySelector('#box [data-tvmsg="Lumi Ray"]').click()); await page.waitForTimeout(600); },
     app: { caminho: '/tv?sala=ao-vivo', beta: BETA, dados: DADOS_SALA_CHAT, antes: chatDoPrototipo, passos: abrirMenuMensagemApp },
   },
+  // Celular deitado (Task 12): no protótipo, ⤢ (`[data-tvland]`) gira a sala dentro do celular
+  // (a captura é desvirada com `girarProto`); no app, a janela de 844×390 (celular deitado de
+  // verdade). Só na largura de celular (`larguras`): no tablet e no computador a sala é a coluna,
+  // que a cena `tv-sala` (768 e 1300) já compara com as molduras do protótipo.
+  'tv-sala-deitado': {
+    rotulo: 'Empire TV (sala, celular deitado)',
+    larguras: [390],
+    girarProto: 270,
+    prototipo: async (page) => { await abrirSalaProto(page); await page.evaluate(() => document.querySelector('#box [data-tvland]').click()); await page.waitForTimeout(600); },
+    app: {
+      caminho: '/tv?sala=ao-vivo', beta: BETA, dados: DADOS_SALA_CHAT, antes: chatDoPrototipo,
+      viewport: { largura: 844, altura: 390 },
+      passos: async (page) => { await page.waitForSelector('[data-sala-beta][data-layout="deitado"] [id^="tvmsg-"]', { timeout: 15000 }); await page.waitForTimeout(600); },
+    },
+  },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
     app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },
@@ -246,13 +262,17 @@ async function fotoPrototipo(browser, cena, largura, ancora = null) {
   const [rolador, titulos] = cena.rolarProto ?? ['#box .scroller', '#box .h2 h3'];
   await rolarAte(page, rolador, titulos, ancora);
   const box = page.locator('#box');
-  const png = await box.screenshot({ animations: 'disabled' });
+  let png = await box.screenshot({ animations: 'disabled' });
   const { height } = await box.boundingBox();
   await ctx.close();
+  // Sala deitada do protótipo: o conteúdo gira 90° dentro do celular; a captura volta a ficar deitada.
+  if (cena.girarProto) png = await (await carregarSharp())(png).rotate(cena.girarProto).png().toBuffer();
   return { png, altura: Math.round(height) };
 }
 
 async function fotoApp(browser, cena, largura, altura, ancora = null) {
+  // `app.viewport`: janela própria da cena (ex.: celular deitado), em vez da largura × altura do protótipo.
+  if (cena.app.viewport) ({ largura, altura } = cena.app.viewport);
   const { page, ctx } = await abrirPagina(browser, { largura, altura, perfil: cena.app.perfil ?? 'admin', beta: cena.app.beta, base: BASE, dados: cena.app.dados });
   if (cena.app.antes) await cena.app.antes(page);
   await page.goto(BASE + cena.app.caminho);
@@ -283,6 +303,7 @@ const browser = await chromium.launch();
 mkdirSync(FOTOS, { recursive: true });
 for (const n of nomes) for (const w of LARGURAS) for (const [k, ancora] of (CENAS[n].ancoras ?? [null]).entries()) {
   const cena = CENAS[n];
+  if (cena.larguras && !cena.larguras.includes(w)) continue; // cena só para algumas larguras
   const proto = await fotoPrototipo(browser, cena, w, ancora);
   const app = await fotoApp(browser, cena, w, proto.altura, ancora);
   const [mp, ma] = await Promise.all([sharp(proto.png).metadata(), sharp(app).metadata()]);

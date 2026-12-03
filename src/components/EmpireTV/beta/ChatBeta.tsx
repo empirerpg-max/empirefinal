@@ -27,10 +27,30 @@ import {
 } from "./LinhaChatBeta";
 import type { PropsChatSala } from "./SalaBeta";
 
-/** Artistas do chat: sem fonte no app hoje sem leitura nova (ver relatório da Task 10) — todos fã. */
-const SEM_ARTISTAS = new Set<string>();
-/** Papéis iguais para todo mundo (sem atalho do próprio jogador). */
-const PAPEIS_CHAT = { admins: new Set<string>([ADMIN_LOGIN_ID]), artistas: SEM_ARTISTAS };
+/**
+ * Papéis iguais para todo mundo (sem atalho do próprio jogador). Sem artista
+ * (decisão do dono): no chat da TV todos comentam como jogador.
+ */
+const PAPEIS_CHAT = { admins: new Set<string>([ADMIN_LOGIN_ID]) };
+
+/**
+ * 1ª mensagem visível no alto do chat (busca binária: as linhas estão em
+ * ordem) e a distância do topo dela até o alto da área que rola.
+ */
+function ancoraDaLeitura(el: HTMLElement): { id: string; topo: number } | null {
+  const linhas = el.querySelectorAll<HTMLElement>('[id^="tvmsg-"]');
+  if (linhas.length === 0) return null;
+  const topo = el.getBoundingClientRect().top;
+  let ini = 0;
+  let fim = linhas.length - 1;
+  while (ini < fim) {
+    const meio = (ini + fim) >> 1;
+    if (linhas[meio].getBoundingClientRect().bottom <= topo) ini = meio + 1;
+    else fim = meio;
+  }
+  const alvo = linhas[ini];
+  return { id: alvo.id, topo: alvo.getBoundingClientRect().top - topo };
+}
 
 /**
  * Chat compacto da sala da TV no Beta (spec 1d G4; protótipo `pages.tv()`,
@@ -174,24 +194,60 @@ export function ChatBeta({
     if (noFimRef.current && mensagens.length > MAX_MENSAGENS_VIVAS) podar();
   }, [mensagens, podar]);
 
-  // GIF que cresce depois de carregar (e a faixa da enquete abrindo) não tira do fim quem estava lá.
+  // Mensagem no alto da leitura (e a distância dela até o alto do chat),
+  // medida a cada rolagem longe do fim: quando o chat muda de tamanho (girar
+  // o celular, teclado, coluna do computador) as linhas quebram diferente e o
+  // mesmo scrollTop mostraria outra mensagem; com ela, a leitura fica no lugar.
+  const ancoraRef = useRef<{ id: string; topo: number } | null>(null);
+  // Logo depois de a janela mudar de tamanho (girar), o navegador ainda pode
+  // rolar o chat sozinho para mostrar o campo com foco: nesse intervalo a
+  // rolagem não é da pessoa, então a leitura volta para a âncora (ou o fim).
+  const giroAteRef = useRef(0);
+  const restaurarAncora = useCallback(() => {
+    const el = scrollerRef.current;
+    const a = ancoraRef.current;
+    const alvo = a ? document.getElementById(a.id) : null;
+    if (!el || !a || !alvo || !el.contains(alvo)) return;
+    const delta = alvo.getBoundingClientRect().top - el.getBoundingClientRect().top - a.topo;
+    if (Math.abs(delta) > 1) el.scrollTop += delta;
+  }, []);
+  useEffect(() => {
+    const aoMudar = () => {
+      giroAteRef.current = performance.now() + 600;
+    };
+    window.addEventListener("resize", aoMudar);
+    return () => window.removeEventListener("resize", aoMudar);
+  }, []);
+
+  // GIF que cresce depois de carregar (e a faixa da enquete abrindo) não tira
+  // do fim quem estava lá; quem lê mais acima continua na mesma mensagem.
   useEffect(() => {
     const lista = listaRef.current;
     const el = scrollerRef.current;
     if (!lista || !el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
-      if (noFimRef.current) el.scrollTop = el.scrollHeight;
+      if (noFimRef.current) {
+        el.scrollTop = el.scrollHeight;
+        return;
+      }
+      restaurarAncora();
     });
     ro.observe(lista);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [restaurarAncora]);
 
   const aoRolar = () => {
     const el = scrollerRef.current;
     if (!el) return;
+    if (performance.now() < giroAteRef.current) {
+      if (noFimRef.current) el.scrollTop = el.scrollHeight;
+      else restaurarAncora();
+      return;
+    }
     const noFim = estaNoFim(el);
     noFimRef.current = noFim;
+    ancoraRef.current = noFim ? null : ancoraDaLeitura(el);
     if (noFim) {
       zerarNovas();
       if (mensagens.length > MAX_MENSAGENS_VIVAS) podar();
@@ -279,7 +335,7 @@ export function ChatBeta({
         data-chat-beta=""
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div ref={listaRef} className="flex-1 pb-2.5 pt-1">
+        <div ref={listaRef} data-lista-chat="" className="flex-1 pb-2.5 pt-1">
           {mensagens.length === 0 ? (
             <div className="flex h-full items-center justify-center px-6 text-center text-xs text-texto-secundario">
               Seja o primeiro a comentar.
@@ -346,7 +402,7 @@ export function ChatBeta({
           )}
         </div>
 
-        <div className="sticky bottom-0 bg-background">
+        <div className="sticky bottom-0 bg-background" data-rodape-chat="">
           {novas > 0 && (
             <button
               type="button"

@@ -26,6 +26,7 @@ import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlay
 import { NovaEnqueteSheet, MARCA_NOVA_ENQUETE } from "@/components/EmpireTV/NovaEnqueteSheet";
 import { marcarSalaAtiva, salaDaUrl, recargaPendente, aoMudarRecargaPendente, atualizarAgora, DURACAO_AVISO_MS } from "@/lib/salaAtiva";
 import { SalaBeta, type PecasSala } from "@/components/EmpireTV/beta/SalaBeta";
+import { useMediaQuery, useVisualViewport } from "@/hooks/useViewport";
 import { GIF_PREFIX, VIDEO_GIF_PREFIX, RC_ARRIVAL_PREFIX, colorFor } from "@/lib/tv/chatTexto";
 import { renderFormattedText, LazyGifVideo, ComposerChat } from "@/components/EmpireTV/ChatPecas";
 import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
@@ -449,7 +450,9 @@ function TvPage() {
     <div
       // Beta: esta tela fixa é a própria TV (deslizar entre as abas do Início vale aqui).
       {...(betaTv ? { [ATRIBUTO_TELA_FIXA]: "" } : {})}
-      className={`fixed inset-0 bg-background text-foreground overflow-hidden transition-all ${
+      // Sala do Beta: esta camada não pinta nem pega toques; a sala se posiciona
+      // dentro dela (no computador/tablet, ao lado do trilho da casca).
+      className={`fixed inset-0 ${watching && !floating && betaTv ? "pointer-events-none" : "bg-background"} text-foreground overflow-hidden transition-all ${
         watching && !floating ? "z-[70]" : ""
       }`}
       style={
@@ -892,43 +895,8 @@ function ArquivoFull({ finalizados, loading }: { finalizados: Programa[]; loadin
 // é UMA árvore só nos três modos (celular em pé, celular deitado, tela larga)
 // e só as classes mudam — assim girar o celular não recria o iframe (a
 // transmissão não recarrega nem volta a ficar muda).
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    setMatches(mq.matches);
-    const onChange = () => setMatches(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [query]);
-  return matches;
-}
-
-// Acompanha window.visualViewport (altura visível de verdade + quanto a
-// página foi "panada" pra cima) — usado pra manter vídeo/cabeçalho
-// realmente visíveis quando o teclado abre no iOS Safari. position:fixed/
-// absolute sozinhos não bastam: no iOS, focar um campo às vezes PANA a
-// página (desloca tudo pra cima, inclusive elementos fixed) em vez de
-// encolher a viewport, e como visualViewport.height/offsetTop refletem
-// exatamente a área visível a qualquer momento, corrigir com base neles
-// funciona nos dois comportamentos (resize OU pan), sem adivinhar qual
-// o navegador vai escolher.
-function useVisualViewport() {
-  const [vv, setVv] = useState<{ height: number; offsetTop: number } | null>(null);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const update = () => setVv({ height: viewport.height, offsetTop: viewport.offsetTop });
-    update();
-    viewport.addEventListener("resize", update);
-    viewport.addEventListener("scroll", update);
-    return () => {
-      viewport.removeEventListener("resize", update);
-      viewport.removeEventListener("scroll", update);
-    };
-  }, []);
-  return vv;
-}
+// `useMediaQuery` e `useVisualViewport` ficam em src/hooks/useViewport.ts
+// (a sala do Beta usa os mesmos).
 
 // ---------- WatchView (chat + participantes + sobre) ----------
 function WatchView({ programa, proximo, onBack, onMinimize }: {

@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
-import { Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { MessageSquare, Users } from "lucide-react";
 import { api, type ProgramaTV } from "@/lib/api";
 import type { SalaAtual } from "@/lib/tv/salaFixa";
 import { useJogador, useIsAdmin } from "@/hooks/useJogador";
 import { useEnquetesTV, type EnquetesTV } from "@/components/EmpireTV/useEnquetesTV";
 import { NovaEnqueteSheet } from "@/components/EmpireTV/NovaEnqueteSheet";
 import { ScrollRow } from "@/components/ScrollRow";
-import { classePilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
+import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { VideoTopoBeta } from "./VideoTopoBeta";
 import { FaixaPrograma, origemDoToque } from "./FaixaPrograma";
-import { FolhasSala, type FolhaSala } from "./FolhasSala";
+import { ConteudoSecao, FolhasSala, tituloSecao, type FolhaSala, type PropsSecoesSala } from "./FolhasSala";
+import { useLayoutSala } from "@/hooks/useViewport";
 import { ChatBeta } from "./ChatBeta";
 
 export type PresencaRowSala = { telegram_id: string; nome: string; watched_seconds: number; percentual: number };
@@ -44,36 +45,6 @@ export type PropsChatSala = {
   onFaixaEnqueteExpandida: (expandida: boolean) => void;
 };
 
-function useLargo(): boolean {
-  const [largo, setLargo] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 760px)");
-    const ver = () => setLargo(mq.matches);
-    ver();
-    mq.addEventListener("change", ver);
-    return () => mq.removeEventListener("change", ver);
-  }, []);
-  return largo;
-}
-
-/** Altura visível de verdade (teclado aberto no iPhone), como a sala da versão anterior. */
-function useAlturaVisivel() {
-  const [vv, setVv] = useState<{ height: number; offsetTop: number } | null>(null);
-  useEffect(() => {
-    const v = window.visualViewport;
-    if (!v) return;
-    const ver = () => setVv({ height: v.height, offsetTop: v.offsetTop });
-    ver();
-    v.addEventListener("resize", ver);
-    v.addEventListener("scroll", ver);
-    return () => {
-      v.removeEventListener("resize", ver);
-      v.removeEventListener("scroll", ver);
-    };
-  }, []);
-  return vv;
-}
-
 /** Itens da fileira da sala (protótipo `.tvChips`): ícone (emoji ou traço) + rótulo inteiro. */
 const ITENS: { id: FolhaSala; rotulo: string; icone: ReactNode }[] = [
   { id: "redcarpet", rotulo: "Red Carpet", icone: <span aria-hidden="true" className="relative z-[2] shrink-0">📸</span> },
@@ -81,6 +52,31 @@ const ITENS: { id: FolhaSala; rotulo: string; icone: ReactNode }[] = [
   { id: "enquetes", rotulo: "Enquetes", icone: <span aria-hidden="true" className="relative z-[2] shrink-0">📊</span> },
   { id: "sobre", rotulo: "Sobre", icone: null },
 ];
+
+/** Abas da coluna do computador/tablet: Chat + as mesmas seções, sem folhas. */
+type AbaColuna = "chat" | FolhaSala;
+const ABAS_COLUNA: { id: AbaColuna; rotulo: string; icone: ReactNode }[] = [
+  { id: "chat", rotulo: "Chat", icone: <MessageSquare className="relative z-[2] size-[13px] shrink-0" aria-hidden="true" /> },
+  ...ITENS,
+];
+
+/**
+ * Classes do chat no celular deitado (protótipo `.stackPage.tvroom.land`):
+ * tema escuro sobre o vídeo, mensagens de 12,5 px sem foto e com fundo
+ * transparente, caixa de mensagem em preto 55% só com o campo e o enviar
+ * (sem Aa, GIF e 📊, como no protótipo), sem a faixa da enquete. Tudo por
+ * CSS: o chat é o mesmo componente montado, então girar não perde nada.
+ */
+const CLASSES_CHAT_DEITADO = [
+  "dark text-foreground",
+  "[&_[data-enquete-faixa]]:hidden",
+  "[&_[data-lista-chat]]:bg-[linear-gradient(90deg,transparent,rgba(0,0,0,.55)_18%)]",
+  "[&_[data-linha-chat]]:bg-transparent [&_[data-linha-chat]]:text-[12.5px]",
+  "[&_[data-avatar-chat]]:hidden",
+  "[&_[data-rodape-chat]]:bg-black/55",
+  "[&_[data-caixa-beta]]:border-0 [&_[data-caixa-beta]]:bg-transparent",
+  "[&_[data-so-em-pe]]:hidden",
+].join(" ");
 
 /**
  * Sala da Empire TV do Beta (spec 1d G4; protótipo `pages.tv()`): cabeçalho
@@ -93,8 +89,23 @@ const ITENS: { id: FolhaSala; rotulo: string; icone: ReactNode }[] = [
  *   no ar, o texto "Próximo: …" no lugar do vídeo.
  * - Chat: `ChatBeta` (chat compacto), com as ações da sala (abrir a folha
  *   Enquetes ou Red Carpet a partir de um aviso).
- * - Computador/tablet (≥ 760 px): vídeo à esquerda, chat em coluna à direita
- *   (forma inicial; as abas ao lado do chat, sem folhas, vêm na Task 12).
+ * - Forma (Task 12): `useLayoutSala` → `layoutSala` (src/lib/tv/chatBeta.ts) é a
+ *   única fonte da verdade:
+ *   - "retrato" (celular em pé): vídeo 16:9 fixo no topo; com o teclado aberto,
+ *     a sala toda tem a altura visível (`visualViewport`) e quem encolhe é o chat;
+ *   - "deitado" (celular deitado): vídeo em tela inteira, chat semitransparente
+ *     na direita (38%, protótipo) com a caixa de mensagem embaixo dele; sem
+ *     cabeçalho, faixa, barra do admin e fileira. Não empurra entrada no
+ *     histórico (é só a forma da tela, não uma camada): girar de volta não
+ *     deixa entrada órfã e uma folha aberta continua aberta;
+ *   - "coluna" (tablet e computador): a sala fica ao lado do trilho/barra
+ *     lateral da casca (não de ponta a ponta), vídeo à esquerda e, à direita,
+ *     uma coluna com a fileira Chat · Red Carpet · Participantes · Enquetes ·
+ *     Sobre no topo; o conteúdo troca dentro da coluna, **sem folhas** e sem
+ *     entrada no histórico. O círculo "Sua participação" também abre o detalhe
+ *     dentro da coluna (nenhuma aba fica marcada; Chat volta).
+ *   A árvore é a mesma nas três formas (só classes mudam): girar não remonta o
+ *   player nem o chat (texto digitado, posição da leitura e folha aberta ficam).
  */
 export function SalaBeta({
   programa,
@@ -114,9 +125,13 @@ export function SalaBeta({
   const { jogador } = useJogador();
   const myId = jogador?.id ?? null;
   const isAdmin = useIsAdmin();
-  const largo = useLargo();
-  const vv = useAlturaVisivel();
+  const { layout, vv } = useLayoutSala();
+  const coluna = layout === "coluna";
+  const deitado = layout === "deitado";
 
+  // Seção aberta: folha no celular (em pé ou deitado), conteúdo da coluna no
+  // computador/tablet (null = Chat). Um estado só, então trocar de forma
+  // (janela que estreita) mantém a seção: a coluna vira folha e vice-versa.
   const [folha, setFolha] = useState<FolhaSala | null>(null);
   const [origem, setOrigem] = useState<{ x: number; y: number } | null>(null);
   const abrir = (f: FolhaSala, e?: MouseEvent<HTMLElement>) => {
@@ -186,11 +201,29 @@ export function SalaBeta({
 
   const espectadores = programa.ao_vivo && !proximo && programa.espectadores > 0 ? programa.espectadores : null;
   const itens = ITENS.filter((i) => i.id !== "redcarpet" || comRedCarpet);
+  const abasColuna = ABAS_COLUNA.filter((i) => i.id !== "redcarpet" || comRedCarpet);
   const { AdminEventoBar } = pecas;
+  const propsSecoes: PropsSecoesSala = {
+    programa,
+    espectadores,
+    comRedCarpet,
+    pecas,
+    presenca,
+    presencaCarregando,
+    meuPct,
+    meusMinutos: minhaLinha ? Math.round(minhaLinha.watched_seconds / 60) : 0,
+    enquetes,
+    isAdmin,
+    destaqueEnquete,
+    onDestaqueEnqueteConsumido: () => setDestaqueEnquete(null),
+    onNovaEnquete: abrirNovaEnquete,
+    destaqueRedCarpet,
+    onDestaqueRedCarpetConsumido: () => setDestaqueRedCarpet(null),
+  };
 
   const cabecalho = (
     <header
-      className={`flex shrink-0 items-center gap-1.5 border-b border-linha bg-background pl-1 pr-2.5 ${largo ? "col-span-2" : ""}`}
+      className={`flex shrink-0 items-center gap-1.5 border-b border-linha bg-background pl-1 pr-2.5 ${coluna ? "col-span-2" : deitado ? "hidden" : ""}`}
       style={{ height: "calc(3.5rem + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}
     >
       <button
@@ -208,11 +241,22 @@ export function SalaBeta({
     </header>
   );
 
+  // Deitado: tela inteira; coluna: 16:9 com altura máxima para a faixa e a
+  // barra do admin caberem (protótipo: altura da tela − 200 px).
   const video = (
-    <div className={`shrink-0 bg-black ${largo ? "col-start-1 row-start-2" : ""}`}>
+    <div
+      data-video-caixa=""
+      className={deitado ? "absolute inset-0 bg-black" : `shrink-0 bg-black ${coluna ? "col-start-1 row-start-2" : ""}`}
+    >
       <div
-        className="relative mx-auto w-full"
-        style={largo ? { aspectRatio: "16 / 9", maxHeight: "calc(100dvh - 3.5rem - env(safe-area-inset-top) - 200px)" } : { aspectRatio: "16 / 9" }}
+        className={deitado ? "relative h-full w-full" : "relative mx-auto w-full"}
+        style={
+          deitado
+            ? undefined
+            : coluna
+              ? { aspectRatio: "16 / 9", maxHeight: "calc(var(--altura-sala) - 3.5rem - env(safe-area-inset-top) - 200px)" }
+              : { aspectRatio: "16 / 9" }
+        }
       >
         <VideoTopoBeta programa={programa} proximo={proximo} onMinimizar={onMinimizar} />
       </div>
@@ -220,7 +264,7 @@ export function SalaBeta({
   );
 
   const faixa = (
-    <div className={`min-w-0 ${largo ? "col-start-1 row-start-3" : ""}`}>
+    <div className={`min-w-0 ${coluna ? "col-start-1 row-start-3" : deitado ? "hidden" : ""}`}>
       <FaixaPrograma
         programa={programa}
         espectadores={espectadores}
@@ -234,13 +278,13 @@ export function SalaBeta({
   );
 
   const admin = isAdmin && (
-    <div className={`min-w-0 ${largo ? "col-start-1 row-start-4" : ""}`}>
+    <div className={`min-w-0 ${coluna ? "col-start-1 row-start-4" : deitado ? "hidden" : ""}`}>
       <AdminEventoBar programaId={sala?.programaId ?? programa.id} variante="beta" />
     </div>
   );
 
   const fileira = (
-    <div className={`min-w-0 shrink-0 py-1.5 ${largo ? "col-start-1 row-start-5 self-start" : ""}`}>
+    <div className={`min-w-0 shrink-0 py-1.5 ${coluna || deitado ? "hidden" : ""}`}>
       <ScrollRow rotulo="Seções da sala">
         {itens.map((it, i) => (
           <div key={it.id} data-scroll-item={it.id} className={`shrink-0 ${i === 0 ? "pl-4" : ""} ${i === itens.length - 1 ? "pr-4" : "pr-2"}`}>
@@ -254,34 +298,103 @@ export function SalaBeta({
     </div>
   );
 
-  const areaChat = (
-    <div className={largo ? "col-start-2 row-start-2 row-span-5 flex min-h-0 min-w-0 flex-col border-l border-linha" : "flex min-h-0 flex-1 flex-col"}>
-      <ChatBeta
-        programaId={programa.id}
-        programaTitulo={programa.titulo}
-        onOpenRedCarpetPost={abrirPostRedCarpet}
-        enquetes={enquetes}
-        isAdmin={isAdmin}
-        onAbrirEnquete={abrirEnquete}
-        onNovaEnquete={isAdmin ? abrirNovaEnquete : undefined}
-        onFaixaEnqueteExpandida={setFaixaExpandida}
-      />
+  // Coluna: a seção aberta troca dentro da coluna (sem folha, sem entrada no
+  // histórico); o chat continua montado por baixo (invisível), com o texto
+  // digitado e a posição da leitura.
+  const abaColuna: AbaColuna = folha ?? "chat";
+  const secaoNaColuna = coluna && folha ? folha : null;
+  const abasDaColuna = coluna && (
+    <div className="min-w-0 shrink-0 border-b border-linha py-1.5" data-abas-coluna="">
+      <ScrollRow rotulo="Seções da sala" selecionado={abaColuna}>
+        {abasColuna.map((it, i) => {
+          const ativa = abaColuna === it.id;
+          return (
+            <div key={it.id} data-scroll-item={it.id} className={`shrink-0 ${i === 0 ? "pl-3" : ""} ${i === abasColuna.length - 1 ? "pr-3" : "pr-2"}`}>
+              <button
+                type="button"
+                aria-pressed={ativa}
+                onClick={() => {
+                  setOrigem(null);
+                  setFolha(it.id === "chat" ? null : it.id);
+                }}
+                className={`${classePilula(ativa)} gap-1`}
+              >
+                <IndicadorPilula ativa={ativa} grupo="sala-tv-coluna" />
+                {it.icone}
+                <RotuloPilula>{it.rotulo}</RotuloPilula>
+              </button>
+            </div>
+          );
+        })}
+      </ScrollRow>
     </div>
   );
+
+  const areaChat = (
+    <div
+      data-coluna-sala={coluna ? "" : undefined}
+      className={
+        coluna
+          ? "col-start-2 row-start-2 row-span-4 flex min-h-0 min-w-0 flex-col border-l border-linha"
+          : deitado
+            ? `absolute bottom-0 top-12 z-[6] flex w-[38%] min-h-0 min-w-0 flex-col ${CLASSES_CHAT_DEITADO}`
+            : "flex min-h-0 flex-1 flex-col"
+      }
+      style={deitado ? { right: "env(safe-area-inset-right)" } : undefined}
+    >
+      {abasDaColuna}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className={`flex min-h-0 flex-1 flex-col ${secaoNaColuna ? "invisible" : ""}`} aria-hidden={secaoNaColuna ? true : undefined}>
+          <ChatBeta
+            programaId={programa.id}
+            programaTitulo={programa.titulo}
+            onOpenRedCarpetPost={abrirPostRedCarpet}
+            enquetes={enquetes}
+            isAdmin={isAdmin}
+            onAbrirEnquete={abrirEnquete}
+            onNovaEnquete={isAdmin ? abrirNovaEnquete : undefined}
+            onFaixaEnqueteExpandida={setFaixaExpandida}
+          />
+        </div>
+        {secaoNaColuna && (
+          <section
+            data-secao-coluna={secaoNaColuna}
+            aria-label={tituloSecao(secaoNaColuna, propsSecoes)}
+            className="absolute inset-0 flex min-h-0 flex-col overflow-y-auto overscroll-contain bg-background px-4 pb-4 pt-5"
+          >
+            {secaoNaColuna === "minha" && (
+              <h2 className="mb-3 min-w-0 truncate text-[17px] font-bold">{tituloSecao("minha", propsSecoes)}</h2>
+            )}
+            <ConteudoSecao secao={secaoNaColuna} emColuna {...propsSecoes} />
+          </section>
+        )}
+      </div>
+    </div>
+  );
+
+  // Altura: a visível de verdade (teclado aberto no iPhone/Android). Coluna:
+  // ao lado do trilho/barra lateral da casca e acima da barra do player (se houver).
+  const alturaVisivel = vv ? `${vv.height}px` : "100%";
+  const estiloRaiz: CSSProperties & Record<"--altura-sala", string> = {
+    "--altura-sala": coluna ? `calc(${alturaVisivel} - var(--casca-tela-baixo, 0px))` : alturaVisivel,
+    height: "var(--altura-sala)",
+    left: coluna ? "var(--casca-esquerda, 0px)" : 0,
+    transform: vv?.offsetTop ? `translateY(${vv.offsetTop}px)` : undefined,
+    ...(deitado ? { paddingLeft: "env(safe-area-inset-left)" } : {}),
+  };
 
   return (
     <div
       data-sala-beta=""
+      data-layout={layout}
       className={
-        largo
-          ? "relative grid h-full min-h-0 overflow-hidden bg-background grid-cols-[minmax(0,1fr)_clamp(320px,34%,400px)] grid-rows-[auto_auto_auto_auto_auto_minmax(0,1fr)]"
-          : "relative flex flex-col overflow-hidden bg-background"
+        coluna
+          ? "pointer-events-auto absolute right-0 top-0 grid min-h-0 overflow-hidden bg-background grid-cols-[minmax(0,1fr)_clamp(320px,34%,400px)] grid-rows-[auto_auto_auto_auto_minmax(0,1fr)]"
+          : deitado
+            ? "pointer-events-auto absolute right-0 top-0 overflow-hidden bg-black"
+            : "pointer-events-auto absolute right-0 top-0 flex flex-col overflow-hidden bg-background"
       }
-      style={
-        largo
-          ? undefined
-          : { height: vv ? vv.height : "100%", transform: vv?.offsetTop ? `translateY(${vv.offsetTop}px)` : undefined }
-      }
+      style={estiloRaiz}
     >
       {cabecalho}
       {video}
@@ -289,26 +402,7 @@ export function SalaBeta({
       {admin}
       {fileira}
       {areaChat}
-      <FolhasSala
-        aberta={folha}
-        origem={origem}
-        aoFechar={fecharFolha}
-        programa={programa}
-        espectadores={espectadores}
-        comRedCarpet={comRedCarpet}
-        pecas={pecas}
-        presenca={presenca}
-        presencaCarregando={presencaCarregando}
-        meuPct={meuPct}
-        meusMinutos={minhaLinha ? Math.round(minhaLinha.watched_seconds / 60) : 0}
-        enquetes={enquetes}
-        isAdmin={isAdmin}
-        destaqueEnquete={destaqueEnquete}
-        onDestaqueEnqueteConsumido={() => setDestaqueEnquete(null)}
-        onNovaEnquete={abrirNovaEnquete}
-        destaqueRedCarpet={destaqueRedCarpet}
-        onDestaqueRedCarpetConsumido={() => setDestaqueRedCarpet(null)}
-      />
+      <FolhasSala aberta={coluna ? null : folha} origem={origem} aoFechar={fecharFolha} {...propsSecoes} />
       {novaEnquete && isAdmin && (
         <NovaEnqueteSheet
           programaId={programa.id}

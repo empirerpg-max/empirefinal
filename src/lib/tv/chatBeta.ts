@@ -23,18 +23,22 @@ export interface MensagemChat {
   pending?: boolean;
 }
 
-export type PapelChat = "fa" | "artista" | "equipe" | "sistema";
+/**
+ * Papel no chat da Empire TV. Decisão do dono (Task 12): todos comentam como
+ * usuário/jogador, nunca como artista — só fã (cor normal do texto), equipe
+ * (âmbar com selo) e sistema (bot `empire-tv`, pílula).
+ */
+export type PapelChat = "fa" | "equipe" | "sistema";
 
-/** Papel de quem escreveu: bot `empire-tv` = sistema; admin = equipe; artista; o resto, fã. */
+/** Papel de quem escreveu: bot `empire-tv` = sistema; admin = equipe; o resto, fã (jogador). */
 export function papelDaMensagem(
   m: { user_id: string | null },
-  ctx: { admins: Set<string>; artistas: Set<string> },
+  ctx: { admins: Set<string> },
 ): PapelChat {
   const id = m.user_id;
   if (!id) return "fa";
   if (id === USUARIO_SISTEMA) return "sistema";
   if (ctx.admins.has(id)) return "equipe";
-  if (ctx.artistas.has(id)) return "artista";
   return "fa";
 }
 
@@ -192,4 +196,47 @@ export function estabilizarReacoes<R extends ReacaoResumo>(
     }
   }
   return mudou ? out : anterior;
+}
+
+/** Forma da sala do Beta (spec 6.19 itens 9–11 e 6.10). */
+export type LayoutSala = "retrato" | "deitado" | "coluna";
+
+/** Largura a partir da qual a sala vira vídeo + coluna (a mesma da versão anterior). */
+export const LARGURA_COLUNA_SALA = 760;
+/**
+ * Altura mínima (sem o teclado) da forma coluna: abaixo dela a tela larga é
+ * um celular deitado (844×390, 932×430), em que vídeo em tela inteira com o
+ * chat por cima cabe melhor que vídeo + faixa + coluna.
+ */
+export const ALTURA_MIN_COLUNA_SALA = 500;
+
+/**
+ * Decide a forma da sala, a única fonte da verdade (Task 12):
+ * - `largura`/`altura`: tamanho da janela agora (`innerWidth`/`innerHeight`);
+ * - `tecladoPx`: quanto o teclado aberto tirou dessa altura (no Android a
+ *   janela encolhe; no iPhone não, e aí é 0). A altura usada é
+ *   `altura + tecladoPx`, então abrir o teclado nunca troca a forma.
+ *
+ * Regra:
+ * 1. **coluna** com largura ≥ 760 px e altura ≥ 500 px (tablet em pé ou
+ *    deitado, computador): vídeo à esquerda, coluna com abas à direita;
+ * 2. **deitado** com a janela mais larga que alta (celular deitado, ou janela
+ *    larga e muito baixa): vídeo em tela inteira e chat semitransparente à direita;
+ * 3. **retrato** no resto (celular em pé; também antes de medir).
+ */
+export function layoutSala({
+  largura,
+  altura,
+  tecladoPx,
+}: {
+  largura: number;
+  altura: number;
+  tecladoPx: number;
+}): LayoutSala {
+  const l = Number.isFinite(largura) ? largura : 0;
+  const a = (Number.isFinite(altura) ? altura : 0) + (Number.isFinite(tecladoPx) ? Math.max(0, tecladoPx) : 0);
+  if (l <= 0 || a <= 0) return "retrato";
+  if (l >= LARGURA_COLUNA_SALA && a >= ALTURA_MIN_COLUNA_SALA) return "coluna";
+  if (l > a) return "deitado";
+  return "retrato";
 }

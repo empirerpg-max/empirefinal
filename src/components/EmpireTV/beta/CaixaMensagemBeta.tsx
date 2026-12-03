@@ -97,6 +97,7 @@ export function CaixaMensagemBeta({
         <button
           type="button"
           onClick={abrirFormato}
+          data-so-em-pe=""
           aria-label="Negrito e itálico"
           aria-haspopup="dialog"
           className={`relative grid h-11 w-9 shrink-0 place-items-center text-[15px] font-black ${CLASSE_TOQUE} before:absolute before:inset-y-0 before:-inset-x-1 before:content-['']`}
@@ -119,6 +120,7 @@ export function CaixaMensagemBeta({
             gif.gifPickerOpen ? gif.setGifPickerOpen(false) : void gif.openGifPicker()
           }
           aria-pressed={gif.gifPickerOpen}
+          data-so-em-pe=""
           aria-label="GIF e stickers"
           className={`${BOTAO_PILULA} px-3 ${gif.gifPickerOpen ? "text-destaque before:bg-destaque/20" : "before:bg-folha-2"}`}
         >
@@ -128,6 +130,7 @@ export function CaixaMensagemBeta({
           <button
             type="button"
             onClick={onNovaEnquete}
+            data-so-em-pe=""
             aria-label="Criar enquete (só admin)"
             className={`${BOTAO_PILULA} w-11 text-[15px] before:inset-0.5 before:bg-folha-2`}
           >

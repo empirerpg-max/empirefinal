@@ -3,6 +3,9 @@ import {
   contarNovas,
   envolverSelecao,
   estabilizarReacoes,
+  layoutSala,
+  LARGURA_COLUNA_SALA,
+  ALTURA_MIN_COLUNA_SALA,
   montarItensChat,
   papelDaMensagem,
   rotuloSeparador,
@@ -125,19 +128,16 @@ describe("montarItensChat — tipos de item", () => {
 });
 
 describe("papelDaMensagem", () => {
-  const ctx = { admins: new Set(["adm"]), artistas: new Set(["art"]) };
+  const ctx = { admins: new Set(["adm"]) };
   test("admin → equipe", () => expect(papelDaMensagem({ user_id: "adm" }, ctx)).toBe("equipe"));
-  test("artista → artista", () => expect(papelDaMensagem({ user_id: "art" }, ctx)).toBe("artista"));
   test("empire-tv → sistema", () =>
     expect(papelDaMensagem({ user_id: "empire-tv" }, ctx)).toBe("sistema"));
   test("resto → fã (inclusive sem user_id)", () => {
     expect(papelDaMensagem({ user_id: "u1" }, ctx)).toBe("fa");
     expect(papelDaMensagem({ user_id: null }, ctx)).toBe("fa");
   });
-  test("admin que também é artista fica equipe", () => {
-    expect(
-      papelDaMensagem({ user_id: "x" }, { admins: new Set(["x"]), artistas: new Set(["x"]) }),
-    ).toBe("equipe");
+  test("sem papel de artista (decisão do dono): quem não é admin nem o bot é fã", () => {
+    expect(papelDaMensagem({ user_id: "art" }, ctx)).toBe("fa");
   });
 });
 
@@ -206,5 +206,44 @@ describe("estabilizarReacoes (chips sem rodar todas as linhas)", () => {
     const ant = { a: [r("❤️", 1, false)] };
     const out = estabilizarReacoes(ant, { a: [r("❤️", 1, true)] });
     expect(out.a).not.toBe(ant.a);
+  });
+});
+
+describe("layoutSala (Task 12)", () => {
+  test("celular em pé (390×844) → retrato", () => {
+    expect(layoutSala({ largura: 390, altura: 844, tecladoPx: 0 })).toBe("retrato");
+  });
+  test("celular deitado (844×390) → deitado", () => {
+    expect(layoutSala({ largura: 844, altura: 390, tecladoPx: 0 })).toBe("deitado");
+  });
+  test("tablet (768×1024) e computador (1300×800) → coluna", () => {
+    expect(layoutSala({ largura: 768, altura: 1024, tecladoPx: 0 })).toBe("coluna");
+    expect(layoutSala({ largura: 1300, altura: 800, tecladoPx: 0 })).toBe("coluna");
+    expect(layoutSala({ largura: 1024, altura: 768, tecladoPx: 0 })).toBe("coluna");
+  });
+  test("teclado aberto em 390×844 → retrato (a janela encolhida ou não)", () => {
+    // iOS: a janela não encolhe; Android: encolhe e o teclado devolve a diferença.
+    expect(layoutSala({ largura: 390, altura: 844, tecladoPx: 0 })).toBe("retrato");
+    expect(layoutSala({ largura: 390, altura: 508, tecladoPx: 336 })).toBe("retrato");
+    // Mesmo sem saber do teclado, 390 de largura nunca é deitado com a janela mais alta que larga.
+    expect(layoutSala({ largura: 390, altura: 380, tecladoPx: 464 })).toBe("retrato");
+  });
+  test("o teclado nunca troca a forma: tablet deitado digitando continua coluna", () => {
+    expect(layoutSala({ largura: 1024, altura: 418, tecladoPx: 350 })).toBe("coluna");
+    expect(layoutSala({ largura: 844, altura: 150, tecladoPx: 240 })).toBe("deitado");
+  });
+  test("limites: coluna a partir de 760 px de largura e 500 px de altura (sem o teclado)", () => {
+    expect(LARGURA_COLUNA_SALA).toBe(760);
+    expect(ALTURA_MIN_COLUNA_SALA).toBe(500);
+    expect(layoutSala({ largura: 759, altura: 1024, tecladoPx: 0 })).toBe("retrato");
+    expect(layoutSala({ largura: 760, altura: 1024, tecladoPx: 0 })).toBe("coluna");
+    expect(layoutSala({ largura: 932, altura: 430, tecladoPx: 0 })).toBe("deitado");
+    expect(layoutSala({ largura: 1300, altura: 499, tecladoPx: 0 })).toBe("deitado");
+    expect(layoutSala({ largura: 1300, altura: 500, tecladoPx: 0 })).toBe("coluna");
+    expect(layoutSala({ largura: 600, altura: 600, tecladoPx: 0 })).toBe("retrato");
+  });
+  test("medidas inválidas (0 ou NaN, antes de medir) → retrato", () => {
+    expect(layoutSala({ largura: 0, altura: 0, tecladoPx: 0 })).toBe("retrato");
+    expect(layoutSala({ largura: Number.NaN, altura: 800, tecladoPx: Number.NaN })).toBe("retrato");
   });
 });

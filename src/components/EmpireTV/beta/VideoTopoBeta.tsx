@@ -24,7 +24,7 @@ const ICONE = `size-10 shrink-0 flex items-center justify-center text-white drop
  * Vídeo no topo da sala do Beta (protótipo `pages.tv()` › `.tvVideo`): só os
  * botões por cima — ⌄ minimizar e o selo Ao vivo à esquerda; ⇄ trocar player,
  * ⛶ tela cheia e som à direita. Os controles somem depois de 3,5 s sem toque
- * e voltam com um toque (só no player do app: o toque no player da Kick, de
+ * e voltam com um toque; outro toque no vídeo os esconde (só no player do app: o toque no player da Kick, de
  * outro site, não chega ao app, então lá ficam sempre à vista — igual à
  * versão anterior). Mesma lógica de player da versão anterior (player do app
  * com volta para a Kick, escolha guardada em `tvPlayerModo`, som da Kick por
@@ -95,6 +95,21 @@ export function VideoTopoBeta({
     };
   }, [programa.id, usarPlayerApp, acordar]);
   const visiveis = !usarPlayerApp || tocados;
+  // Toque no vídeo mostra E esconde os botões (spec 6.19.10; vale em pé,
+  // deitado e no tablet). Toque num botão/controle só mantém à vista; mouse
+  // continua mostrando ao mexer (não esconde no clique).
+  const tocadosRef = useRef(tocados);
+  tocadosRef.current = tocados;
+  const aoTocar = (e: React.PointerEvent<HTMLDivElement>) => {
+    const alvo = e.target as HTMLElement | null;
+    const emControle = !!alvo?.closest("button, a, input, select, textarea, [role=slider], [role=button]");
+    if (e.pointerType !== "mouse" && !emControle && tocadosRef.current) {
+      if (timer.current) clearTimeout(timer.current);
+      setTocados(false);
+      return;
+    }
+    acordar();
+  };
 
   const telaCheiaKick = () => {
     const caixa = caixaKickRef.current;
@@ -186,7 +201,7 @@ export function VideoTopoBeta({
       data-video-sala=""
       data-controles={visiveis ? "visiveis" : "limpo"}
       className="absolute inset-0 bg-black"
-      onPointerDown={acordar}
+      onPointerDown={aoTocar}
       onFocusCapture={acordar}
       onPointerMove={(e) => {
         if (e.pointerType === "mouse") acordar();

@@ -128,7 +128,6 @@ function LinhaSistema({ m }: { m: MensagemChat }) {
 
 function corDoNome(papel: PapelChat): string {
   if (papel === "equipe") return "text-admin-selo";
-  if (papel === "artista") return "text-destaque";
   // Fã: cor normal do texto (protótipo `--p-fg`); a cor por nome de hoje
   // podia dar âmbar, que é a cor da equipe.
   return "text-foreground";
@@ -194,9 +193,10 @@ function LinhaMensagemBeta({
         initial={false}
         animate={{ x: g.deslocamento }}
         transition={g.ativo || reduzir ? { duration: 0 } : MOLA}
+        data-linha-chat=""
         className="relative flex w-full items-start gap-2 bg-background px-3 py-1 text-left text-[14px] leading-[1.35] active:bg-folha"
       >
-        <span className="mt-px grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-muted">
+        <span data-avatar-chat="" className="mt-px grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-muted">
           {m.userPhoto ? (
             <SmartImg
               src={m.userPhoto}
