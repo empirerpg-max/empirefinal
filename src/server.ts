@@ -411,6 +411,17 @@ export default {
         )
         .catch((err) => console.error("[scheduled] Erro ao processar participação TV:", err)),
     );
+    // Chat da sala (Supabase): apaga o que tem mais de 7 dias, 1x por dia
+    // (03:00–03:09 de Brasília). Nunca lança.
+    ctx.waitUntil(
+      (async () => {
+        const { deveLimparAgora, limparChatAntigo } = await import("../backend/src/services/tvLimpezaChat");
+        const agora = Date.now();
+        if (!deveLimparAgora(event?.cron, agora)) return;
+        const r = await limparChatAntigo(agora);
+        console.log(`[scheduled] Chat da TV antigo apagado (HTTP ${r.status}, ok=${r.ok}).`);
+      })().catch((err) => console.error("[scheduled] Erro ao limpar chat da TV:", err)),
+    );
     // Presença por minuto da TV (D1 tv_presenca): apaga o que tem mais de 30
     // dias, no máximo 1x por dia UTC (marca no KV FLAGS). Nunca lança.
     ctx.waitUntil(

@@ -1,4 +1,5 @@
 import { googleSheetsService, normalizeText, normalizeComparison, appendRows } from "../services/googleSheetsService";
+import { getSupabaseCreds } from "../services/supabaseCreds";
 import { somarPrestigio } from "../services/prestigioService";
 import { readRuntimeEnv } from "../google/service-account";
 import { verifySessionToken, extractBearerToken, requestProvesAdmin } from "../services/sessionService";
@@ -525,18 +526,6 @@ async function somarPresencaPorTransmissao(
     }
   }
   return total;
-}
-
-function getSupabaseCreds(): { url: string; key: string } {
-  const url =
-    (typeof process !== "undefined" && process.env?.SUPABASE_URL) ||
-    (globalThis as any).__SUPABASE_URL__ ||
-    "";
-  const key =
-    (typeof process !== "undefined" && process.env?.SUPABASE_SERVICE_ROLE_KEY) ||
-    (globalThis as any).__SUPABASE_SERVICE_ROLE_KEY__ ||
-    "";
-  return { url, key };
 }
 
 // Conta mensagens de chat por jogador (user_id) numa transmissão — soma de
