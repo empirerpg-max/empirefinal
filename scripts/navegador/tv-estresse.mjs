@@ -161,7 +161,17 @@ function sondaNaPagina() {
     const lista = document.querySelector('[id^="tvmsg-"]')?.parentElement;
     const chat = fibraDe(lista?.parentElement);
     const player = fibraDe([...document.querySelectorAll('video')].find((v) => !v.closest('[id^="tvmsg-"]')));
-    if (S.reg.length < 5000) S.reg.push({ t: Math.round(performance.now()), total, rend: rend.size, watch: foi(watch), paiWatch: foi(paiWatch), chat: foi(chat), player: foi(player), linhas: document.querySelectorAll('[id^="tvmsg-"]').length });
+    // Raiz do render (componente renderizado sem ancestral renderizado): 1º elemento do DOM dele, para identificar.
+    const raizes = [];
+    for (const f of rend) {
+      let a = f.return, dentro = false;
+      while (a) { if (rend.has(a)) { dentro = true; break; } a = a.return; }
+      if (dentro) continue;
+      let h = f.child; while (h && h.tag !== 5) h = h.child;
+      const el = h && h.stateNode;
+      raizes.push(el ? `${el.tagName.toLowerCase()}.${String(el.className || '').slice(0, 50)}` : `(sem DOM, tag ${f.tag})`);
+    }
+    if (S.reg.length < 5000) S.reg.push({ t: Math.round(performance.now()), total, rend: rend.size, raizes: raizes.slice(0, 5), watch: foi(watch), paiWatch: foi(paiWatch), chat: foi(chat), player: foi(player), linhas: document.querySelectorAll('[id^="tvmsg-"]').length });
   }
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
     renderers: new Map(), supportsFiber: true,
@@ -186,6 +196,8 @@ function lerAmostraNaPagina() {
   r.playerTempo = player ? Math.round(player.currentTime) : -1;
   r.playerTocando = player ? !player.paused : false;
   r.linhas = document.querySelectorAll('[id^="tvmsg-"]').length;
+  const rows = document.querySelectorAll('[id^="tvmsg-"]');
+  r.ultimoSeq = rows.length ? Number(rows[rows.length - 1].id.slice(-12)) : -1;
   r.imgs = document.images.length;
   r.elementos = document.getElementsByTagName('*').length;
   r.elementosChat = document.querySelector('[id^="tvmsg-"]')?.parentElement?.getElementsByTagName('*').length ?? 0;
@@ -380,7 +392,7 @@ async function rodar(chromium, nome) {
       intervalos_ativos: p.intervalsAtivos, intervalos_ms: [...p.intervalosMs].sort((a, b) => a - b).join('|'),
       intervalos_criados_min: ant ? +(dp('intervalsCriados') / dt).toFixed(1) : '', timeouts_min: ant ? +(dp('timeoutsCriados') / dt).toFixed(0) : '',
       commits_min: ant ? +(dp('commits') / dt).toFixed(0) : '',
-      msgs_enviadas: enviadas, linhas_chat: p.linhas, elementos: p.elementos, elementos_chat: p.elementosChat, chat_no_fim: p.noFim, imgs: p.imgs,
+      msgs_enviadas: enviadas, atraso_msgs: seq - 1 - p.ultimoSeq, linhas_chat: p.linhas, elementos: p.elementos, elementos_chat: p.elementosChat, chat_no_fim: p.noFim, imgs: p.imgs,
       req_api_min: ant ? +((reqApi - ant.reqApi) / dt).toFixed(1) : '', req_rest_total: contagem.rest, rest_antigas_total: contagem.restAntigas, req_gif_total: contagem.gif,
       ws_abertos: wsAbertos, canais: canais.size,
       player_tempo_s: p.playerTempo, player_tocando: p.playerTocando,
@@ -452,6 +464,8 @@ async function rodar(chromium, nome) {
       componentes_total_med: media(r, 'total'), componentes_render_med_commit_chat: media(doChat, 'rend'),
       commits_watchview: r.filter((x) => x.watch).length, commits_player: r.filter((x) => x.player).length,
       controle_clique_aba_watchview: (sonda.controle || []).some((x) => x.watch),
+      raizes_sem_chat: Object.entries(r.filter((x) => !x.chat).flatMap((x) => x.raizes || []).reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).slice(0, 10),
+      raizes_com_chat: Object.entries(doChat.flatMap((x) => x.raizes || []).reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).slice(0, 10),
       erro: sonda.erro,
     };
   }
