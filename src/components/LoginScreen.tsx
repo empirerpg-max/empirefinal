@@ -59,6 +59,10 @@ export function ehAdminPorIdLegado(id?: string | null): boolean {
 export function clearStoredLogin() {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(TOKEN_STORAGE_KEY);
+  // Sair no meio de um "Vendo como" não pode deixar a marca de simulação
+  // para trás: quem entrar depois neste aparelho seria tratado como admin
+  // simulando (faixa "Vendo como", boas-vindas do Beta sem marcar).
+  localStorage.removeItem(IMPERSONATE_BACKUP_KEY);
 }
 
 export function setStoredLogin(user: LoginResult) {
