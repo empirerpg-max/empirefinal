@@ -41,9 +41,9 @@ Prazo: tem uma semana para a transmissão funcionar. Prioridade, nas palavras de
   - "Iniciar programa" e "Término" do admin só marcam o começo e o fim do programa
     atual. Não abrem salas nem janelas.
   - Links antigos com `?sala=ID` levam para a sala fixa.
-- **G2 — Chat apagado depois de 7 dias** (mensagens, e as reações junto). Programas
-  que passaram aparecem no calendário só por 7 dias. **O Red Carpet fica guardado**
-  para consulta, sem prazo.
+- **G2 — Chat apagado depois de 7 dias** (mensagens, e as reações junto). **O Red
+  Carpet fica guardado** para consulta, sem prazo. O calendário mostra tudo o que
+  estiver na Agenda_TV (é só leitura da planilha).
 - **G3 — Achar e corrigir a travada (computador) e a recarga sozinha (celular)** da
   versão de hoje, com evidência antes de corrigir (ver 5.2).
 - **G4 — Sala do Beta igual ao protótipo** (6.19 itens 1–11), sem perder nada:
@@ -74,17 +74,18 @@ Prazo: tem uma semana para a transmissão funcionar. Prioridade, nas palavras de
   - **No alto, a sala fixa:** capa/vídeo, "● Ao vivo", nome do programa,
     "N assistindo" e **Entrar na sala**. Sem nada no ar: "Próximo: {programa} ·
     {dia} {hora}" com o sininho.
-  - **Calendário:** fileira de dias que rola para os dois lados, dos últimos 7 dias
-    até os próximos dias que estiverem na grade, com hoje marcado.
-    - Tocar num dia lista os programas dele com hora.
-    - Os futuros têm o sininho.
-    - Os que estão no ar têm "● ao vivo".
-    - Os que passaram mostram só "passou" (dono: não há gravação a guardar; é só
-      para visualização, nos últimos 7 dias).
+  - **Calendário fixo, só para visualizar** (dono, 03/12): mostra o que passou e o
+    que vem, a partir da Agenda_TV (sem limite de 7 dias: o que estiver na planilha
+    aparece). Sem detalhe: dia, hora e nome do programa; "● ao vivo" no que está no
+    ar; os que passaram ficam apagados/"passou". Não tem botões de ação (nada de
+    Assistir). Forma: um calendário do mês (setas ‹ › para mudar o mês, hoje
+    marcado, ponto nos dias com programa); tocar num dia lista os programas dele.
+    (Forma do mês = decisão do construtor; conferir com o dono nas capturas.)
   - **Red Carpet:** seção guardada (galeria por programa/evento), embaixo do
     calendário.
-- **G7 — Sininho "Lembrar"** (6.16), no Beta, em cada programa futuro do calendário
-  e nos Próximos eventos do Início › Para você.
+- **G7 — Sininho "Lembrar"** (6.16), no Beta: no cartão do alto da aba Empire TV
+  ("Próximo: …") e nos Próximos eventos do Início › Para você. O calendário fica só
+  de visualização (decisão do construtor, a partir do "só pra visualizar" do dono).
   - Folha "Me avise antes de começar", com as opções: Quando começar · 10 min ·
     30 min · 1 h · 1 dia; "Não avisar mais" quando já existe lembrete.
   - O aviso chega no **sino** do app e, se a pessoa ativou, como push.
