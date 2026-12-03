@@ -42,3 +42,4 @@ dist-ssr
 # Saída dos roteiros de navegador (prints, vídeos); só a tabela da casca vai para o git
 scripts/navegador/saida/*
 !scripts/navegador/saida/casca-beta-resultado.md
+!scripts/navegador/saida/casca-1c-resultado.md

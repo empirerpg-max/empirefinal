@@ -1948,8 +1948,7 @@ if (quer('medidas')) {
   for (const [w, f130] of [[320], [360], [390], [768], [1300], [390, true]]) {
     const tag = `${w}px${f130 ? ' texto 130%' : ''}`;
     const { page: p } = await abrirPagina(b, { largura: w, perfil: 'admin', beta: BETA, fonte130: !!f130, dados: { ...DADOS_INICIO, ...DADOS_PLAYER, ...DADOS_PONTO } });
-    // Uma segunda tentativa se a lista de músicas demorar (servidor local recém-reiniciado).
-    await tocarFaixa(p, BASE).catch(() => tocarFaixa(p, BASE));
+    await tocarFaixa(p, BASE);
     await p.waitForTimeout(700);
     for (const rota of ROTAS_MEDIDAS) {
       const m = p.erros.length;

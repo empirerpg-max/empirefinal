@@ -151,8 +151,17 @@ export const DADOS_PLAYER = {
 };
 /** Abre a lista de músicas do catálogo e toca "Vidro Quebrado" (o player fica montado na raiz). */
 export async function tocarFaixa(page, base = BASE_PADRAO) {
-  await page.goto(base + '/empire-play/musicas');
-  await page.getByText('Vidro Quebrado', { exact: true }).first().click({ timeout: 15000 });
+  // Uma 2ª tentativa: o wrangler local às vezes reinicia ("Network connection lost") e a lista não chega.
+  for (let vez = 1; ; vez++) {
+    try {
+      await page.goto(base + '/empire-play/musicas');
+      await page.getByText('Vidro Quebrado', { exact: true }).first().click({ timeout: 15000 });
+      break;
+    } catch (e) {
+      if (vez >= 2) throw e;
+      await page.waitForTimeout(5000);
+    }
+  }
   await page.waitForFunction(() => [...document.querySelectorAll('audio')].some((a) => a.src.includes('teste-audio') && !a.paused), null, { timeout: 10000 });
 }
 /** Navegação dentro do app sem recarregar (o player continua): push + popstate. */
