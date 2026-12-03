@@ -117,6 +117,25 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
   - visual antigo do `GlobalLinkModal`;
   - "Sair" sem confirmação.
 
+## Pós-lançamento (pedido do dono em 2026-12-03)
+
+- **Barra de baixo no estilo "pílula que expande".** Referência do dono:
+  - barra escura arredondada;
+  - os itens são só ícones;
+  - o item ativo vira uma pílula clara com ícone + nome ("Home", "Profile");
+  - ao tocar noutro item, a pílula desliza até ele e o nome aparece.
+
+  Pediu "transições incríveis e lindas" e o processo superpowers completo: brainstorming, depois plano, depois execução.
+
+  Notas para o brainstorming:
+  - pílula com `layoutId` do motion e mola de `src/lib/movimento.ts`;
+  - nome com fade/largura animada;
+  - "reduzir movimento" = troca sem deslizar;
+  - nome no `aria-label` de todos os ícones;
+  - alvo de toque ≥ 44 px;
+  - conferir se 5 abas cabem em 320 px com o nome aberto;
+  - os ícones sem nome podem confundir quem usa pouco: o tutorial do Beta precisa mostrar os nomes.
+
 ## Depois de tudo no main
 
 1. **Unslop.** Passar o unslop-anything (github.com/erkamyaman/unslop-anything)
