@@ -56,7 +56,9 @@ Prazo: tem uma semana para a transmissão funcionar. Prioridade, nas palavras de
     programa tem), Participantes, Enquetes, Sobre;
   - faixa da enquete fixada no topo do chat;
   - chat compacto, com o nome e o texto na mesma linha e o nome na cor do papel:
-    fã normal, artista roxo, equipe âmbar com selo "equipe";
+    jogador na cor normal do texto e equipe âmbar com selo "equipe". **Decisão do
+    dono (03/12): no chat da Empire TV todos comentam como usuário/jogador, nunca
+    como artista**, então não há papel "artista" (o roxo do protótipo não se aplica);
   - separador de horário, pílula "chegou ao Red Carpet" e citação acima da
     resposta;
   - "↓ N novas" e carregar as antigas ao rolar;

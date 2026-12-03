@@ -65,7 +65,7 @@ O plano segue a **recomendação** de cada pergunta. Se o dono escolher outra op
 - **Movimento e cores:**
   - movimento só por `src/lib/movimento.ts`;
   - cores por token; vermelho = ao vivo;
-  - papéis no chat: fã com a cor do nome de hoje, artista roxo, equipe âmbar com selo "equipe";
+  - papéis no chat: jogador na cor normal do texto, equipe âmbar com selo "equipe"; sem papel "artista" (decisão do dono, 03/12: no chat da TV todos comentam como jogador);
   - medidas sempre tiradas do protótipo.
 - **POST automático novo** (lembrete visto, reações) entra em `IGNORADOS` (`src/lib/uso/coletor.ts`), e nenhum conteúdo de usuário vai em `alvo`.
 - **Capturas:** toda task visível termina com capturas **protótipo | app** em 390, 768 e 1300 px (`lado-a-lado.mjs` com `LEGENDAS=`).
@@ -440,7 +440,7 @@ Conteúdo, medido no protótipo `pages.tv()`:
 
 Visual (protótipo `.tvMsg`):
 - nome e texto na mesma linha;
-- nome com a cor do papel: fã com a cor de `colorFor`, artista roxo (`text-destaque`), equipe âmbar com selo "equipe";
+- nome com a cor do papel: jogador na cor normal do texto, equipe âmbar com selo "equipe" (sem papel "artista": decisão do dono, 03/12);
 - separador de horário;
 - citação acima da resposta;
 - aviso do sistema como pílula centralizada (`.tvSys`);
