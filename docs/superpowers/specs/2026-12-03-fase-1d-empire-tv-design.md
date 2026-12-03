@@ -11,8 +11,13 @@ antes de mexer na sala), `docs/beta-fundacoes.md` e `CLAUDE.md`.
 Na transmissão de 02/12 o dono viu três problemas. Ninguém estava no Beta, então
 todos são da versão de hoje:
 
-1. Ao tocar em "Iniciar programa", **abriram várias janelas/salas** e várias pessoas
-   entraram na sala errada.
+1. Ao tocar em **"Início do evento"** (barra só-admin da sala), **abriram várias
+   salas** e várias pessoas entraram na sala errada. O botão em si só grava o
+   horário (`registrarEventoAdminController`); a hipótese é que marcar o Início
+   mudou o "ao vivo" da grade (`getProgramasTVController`: "Transmitindo" ou janela
+   padrão de 6 h) e mais de um programa passou a aparecer como sala ao vivo.
+   Confirmar no plano (teste com a grade de 02/12) — a sala fixa elimina o efeito de
+   qualquer forma.
 2. O **player do app ficou todo preto, sem carregar**, e o dono teve que voltar para
    o player da Kick. O som ainda não está resolvido.
 3. A **página inteira travou** várias vezes no computador. No celular (iPhone e
@@ -74,7 +79,8 @@ Prazo: tem uma semana para a transmissão funcionar. Prioridade, nas palavras de
     - Tocar num dia lista os programas dele com hora.
     - Os futuros têm o sininho.
     - Os que estão no ar têm "● ao vivo".
-    - Os que passaram mostram "passou" e, se houver gravação/vídeo, **Assistir**.
+    - Os que passaram mostram só "passou" (dono: não há gravação a guardar; é só
+      para visualização, nos últimos 7 dias).
   - **Red Carpet:** seção guardada (galeria por programa/evento), embaixo do
     calendário.
 - **G7 — Sininho "Lembrar"** (6.16), no Beta, em cada programa futuro do calendário
@@ -92,6 +98,10 @@ Prazo: tem uma semana para a transmissão funcionar. Prioridade, nas palavras de
 - **G9 — Defeito do Beta:** o "puxar para atualizar" vale dentro do chat da TV. Com
   o chat no topo, arrastar para baixo recarrega a sala. Na sala, o puxar fica
   desligado.
+- **G11 — Denunciar (decisão do dono: a recomendada).** Segurar a mensagem ›
+  Denunciar manda uma notificação para os admins e registra numa aba da planilha
+  (mensagem, autor, quem denunciou, data/hora). Nada some sozinho: o admin decide.
+  Só no Beta (é onde o menu tem Denunciar).
 - **G10 — Por último (dentro da semana): player do app / som da Kick.** Investigar
   a melhor forma de transmitir com som confiável. Ver 5.4.
 
@@ -108,8 +118,9 @@ Prazo: tem uma semana para a transmissão funcionar. Prioridade, nas palavras de
   errado. Se não houver programa no ar, a presença não conta para nenhum programa.
 - **Fora:**
   - visual da sala na versão anterior (fica como está, só ganha G1–G3);
-  - o Arquivo antigo como seção separada (vira "Assistir" no calendário, dentro
-    dos 7 dias);
+  - "Assistir" programas passados (não há gravação; o Arquivo antigo some do
+    Beta, que mostra só "passou" no calendário);
+  - novas fontes de notificação de Turnês e Imprensa (fase futura);
   - push novo além do que `webPushService` já faz.
 
 ## 4. Restrições
@@ -233,7 +244,22 @@ Linha de investigação:
 Cada parte visível do Beta vem com capturas protótipo | app legendadas: o que
 confere e o que ainda falta, com a fase.
 
-## 8. Deixado para quem constrói
+## 8. Decisões do construtor tomadas no design (conferir)
+
+- **Endereço:** `/tv` continua a entrada (menu na versão anterior, aba no Beta);
+  a sala fixa ganha endereço próprio (ex.: `/tv?sala=ao-vivo` ou `/tv/sala`) e a
+  recarga volta para dentro da sala (proteção de hoje mantida).
+- **"No ar":** programa com Início real marcado (KV `tv-eventos-reais`, pelo admin
+  ou `transmissao.py`) e sem Término. Mais de um: o de Início mais recente. Nenhum:
+  a sala mostra "Próximo: …" e a presença não conta para programa nenhum.
+- **Reações:** pôr = inserção direta no Supabase (como o chat); tirar = pelo
+  servidor (service role), para ninguém tirar a reação de outro.
+- **Notificações:** só fontes que já existem (Fórum, Social, reportes do Beta) +
+  lembretes e "ao vivo" da TV + denúncias para admins.
+- **Arquivo da versão anterior:** continua listando os programas, sem a contagem
+  de mensagens (o chat é único); diferença declarada no `anterior-igual`.
+
+## 9. Deixado para quem constrói
 
 - Nome exato da chave fixa, forma da migração do chat e como o cliente descobre o
   "programa atual" (desde que o servidor confira).
