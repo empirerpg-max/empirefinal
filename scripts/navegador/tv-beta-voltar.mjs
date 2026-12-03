@@ -6,7 +6,9 @@
 //   A. entrar na sala → abrir a folha Enquetes → 1 voltar fecha só a folha → 1 voltar sai da sala
 //      → avançar (2×) não reabre a folha.
 //   B. abrir a folha Participantes e fechar pelo ✕ → 1 voltar sai da sala (sem entrada órfã).
-//   C. ⌄ minimizar com a sala aberta → menu com o mini player; 1 voltar não reabre a sala.
+//   B2. a pílula da participação abre a folha "Sua participação"; voltar fecha só ela.
+//   C. vindo do Início, ⌄ minimizar com a sala aberta → menu da TV com o mini player; 1 voltar volta
+//      ao Início sem reabrir a sala (o mini player continua).
 // Jogador comum na versão beta (chave "todos") e admin (A também como admin).
 //
 // Uso: bun run build && bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799
@@ -14,7 +16,7 @@
 
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, DADOS_PADRAO, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, irNoApp, DADOS_PADRAO, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
 const FOTOS = process.env.FOTOS || '';
@@ -154,16 +156,34 @@ for (const perfil of ['jogador', 'admin']) {
     await page.goBack();
     await page.waitForTimeout(900);
     rec('B. voltar fecha a folha Sobre', !(await folhaAberta(page, 'Red Carpet do VMA')) && (await naSala(page)), null);
+    // Pílula da participação → folha "Sua participação".
+    await page.locator('[data-sala-beta] button[aria-label^="Sua participação"]').click().catch(() => {});
+    await page.waitForTimeout(700);
+    const minha = page.locator('[role=dialog][aria-label^="Sua participação"]');
+    rec('B2. pílula abre a folha "Sua participação"', (await minha.count()) === 1 && (await minha.isVisible()), await minha.getAttribute('aria-label').catch(() => null));
+    await page.goBack();
+    await page.waitForTimeout(900);
+    rec('B2. voltar fecha só a folha "Sua participação"', (await minha.count()) === 0 && (await naSala(page)), null);
     rec('B. sem erro no console', erros.length === 0, erros);
     await ctx.close();
   }
-  // ---- C: minimizar.
+  // ---- C: minimizar (vindo do Início).
   {
     const { page, ctx, erros } = await abrir(browser, perfil);
-    await entrar(page);
+    const mini = page.locator('[aria-label^="Transmissão flutuante"]');
+    await page.goto(BASE + '/');
+    await page.waitForTimeout(1500);
+    await irNoApp(page, '/tv', 1500);
+    await page.getByRole('button', { name: /Assistir agora/ }).first().click({ timeout: 30000 });
+    await page.locator('button[aria-label="Minimizar (continua tocando)"]').waitFor({ timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(800);
+    rec('C. entrou na sala vindo do Início', URL_SALA.test(await loc(page)) && (await naSala(page)), await loc(page));
     await page.locator('button[aria-label="Minimizar (continua tocando)"]').click();
     await page.waitForTimeout(1200);
-    rec('C. ⌄ minimizar sai da sala para o menu', (await loc(page)) === '/tv' && !(await naSala(page)), await loc(page));
+    rec('C. ⌄ minimizar → menu da TV com o mini player', (await loc(page)) === '/tv' && !(await naSala(page)) && (await noMenu(page)) && (await mini.isVisible().catch(() => false)), { url: await loc(page), mini: await mini.isVisible().catch(() => false) });
+    await page.goBack();
+    await page.waitForTimeout(1200);
+    rec('C. 1 voltar → Início, sem reabrir a sala; o mini player continua', (await loc(page)) === '/' && !(await naSala(page)) && (await mini.isVisible().catch(() => false)), { url: await loc(page), sala: await naSala(page) });
     rec('C. sem erro no console', erros.length === 0, erros);
     await ctx.close();
   }

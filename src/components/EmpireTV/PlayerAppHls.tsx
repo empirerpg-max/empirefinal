@@ -24,6 +24,7 @@ export function PlayerAppHls({
   compacto = false,
   acoes,
   controlesVisiveis = true,
+  alvo44 = false,
 }: {
   src: string;
   titulo: string;
@@ -37,6 +38,8 @@ export function PlayerAppHls({
    * o vídeo ficar limpo). O "Ativar som" fica sempre à vista enquanto mudo.
    */
   controlesVisiveis?: boolean;
+  /** Sala do Beta: área de toque de 44 px nos botões (sem mudar o desenho). Sem a prop, igual a antes. */
+  alvo44?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const caixaRef = useRef<HTMLDivElement>(null);
@@ -205,6 +208,8 @@ export function PlayerAppHls({
     }
   };
 
+  // Só com `alvo44`: o botão de 40 px ganha 2 px de área de toque em volta (::after invisível).
+  const alvo = alvo44 ? " relative after:absolute after:-inset-0.5 after:content-['']" : "";
   return (
     <div ref={caixaRef} className="relative w-full h-full bg-black">
       <video
@@ -230,7 +235,7 @@ export function PlayerAppHls({
               onClick={telaCheia}
               aria-label="Tela cheia"
               title="Tela cheia"
-              className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
+              className={`size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition${alvo}`}
             >
               <Maximize className="size-[18px] shrink-0" />
             </button>
@@ -243,8 +248,8 @@ export function PlayerAppHls({
             title={mudo ? "Ativar som" : "Tirar o som"}
             className={
               mudo
-                ? "min-w-0 h-10 px-1 flex items-center active:scale-95 transition disabled:opacity-60"
-                : `size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition-opacity duration-300 ${
+                ? `min-w-0 h-10 px-1 flex items-center active:scale-95 transition disabled:opacity-60${alvo}`
+                : `size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition-opacity duration-300${alvo} ${
                     controlesVisiveis ? "opacity-100" : "opacity-0 pointer-events-none"
                   }`
             }

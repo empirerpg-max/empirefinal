@@ -24,6 +24,7 @@ import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
 import { NovaEnqueteSheet, MARCA_NOVA_ENQUETE } from "@/components/EmpireTV/NovaEnqueteSheet";
 import { marcarSalaAtiva, salaDaUrl, recargaPendente, aoMudarRecargaPendente, atualizarAgora, DURACAO_AVISO_MS } from "@/lib/salaAtiva";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 import { SalaBeta, type PecasSala } from "@/components/EmpireTV/beta/SalaBeta";
 import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
 
@@ -3251,7 +3252,8 @@ function ParticipacaoCirculo({ pct, onClick, variante }: { pct: number | null; o
       <button
         type="button"
         onClick={onClick}
-        className="flex min-h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 py-1 pl-1 pr-2.5 text-[12.5px] font-extrabold transition-[scale] duration-[120ms] active:scale-[0.97] motion-reduce:active:scale-100"
+        // 36 px visíveis (protótipo `.tvPart`), 44 px de toque (::after 4 px acima e abaixo).
+        className={`relative flex min-h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 py-1 pl-1 pr-2.5 text-[12.5px] font-extrabold after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] ${CLASSE_TOQUE}`}
         aria-label={pct == null ? "Sua participação" : `Sua participação: ${v}%`}
         title={pct == null ? "Sua participação" : `Sua participação: ${v}%`}
       >
@@ -3378,7 +3380,8 @@ function AdminEventoBar({ programaId, variante }: { programaId: string; variante
             ? `🔴 Desde ${hora(marcados.inicioTs)}`
             : "Não começou";
     const btnBeta =
-      "shrink-0 min-w-0 min-h-9 px-2.5 rounded-full text-[11.5px] font-extrabold text-white flex items-center gap-1 whitespace-nowrap transition-[scale] duration-[120ms] active:scale-[0.97] motion-reduce:active:scale-100 disabled:opacity-60 disabled:pointer-events-none";
+      // 36 px visíveis (protótipo `.tvAdminBtn`), 44 px de toque (::after 4 px acima e abaixo; a barra tem 6 px de folga).
+      `relative shrink-0 min-w-0 min-h-9 px-2.5 rounded-full text-[11.5px] font-extrabold text-white flex items-center gap-1 whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] disabled:opacity-60 disabled:pointer-events-none ${CLASSE_TOQUE}`;
     return (
       <div data-admin-evento="" className="flex items-center gap-1.5 px-3 py-1.5 shrink-0 min-w-0 border-b border-linha bg-amber-500/[0.08] overflow-x-auto [scrollbar-width:none]">
         <span className="shrink-0 rounded-full bg-amber-500 px-[7px] py-0.5 text-[10px] font-black text-[#111]">Só admin</span>

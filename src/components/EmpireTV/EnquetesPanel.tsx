@@ -426,7 +426,7 @@ export function EnquetesPanel({
   onNova,
   destaqueId,
   onDestaqueConsumido,
-  semCabecalho = false,
+  beta = false,
 }: {
   programaId: string;
   lista: EnqueteTV[];
@@ -436,8 +436,11 @@ export function EnquetesPanel({
   onNova: () => void;
   destaqueId: string | null;
   onDestaqueConsumido: () => void;
-  /** Sala do Beta: a folha já mostra o título e o subtítulo. */
-  semCabecalho?: boolean;
+  /**
+   * Sala do Beta (folha): sem o cabeçalho (a folha já tem título e subtítulo) e
+   * os botões do admin embaixo da lista, como no protótipo. Sem a prop, igual a antes.
+   */
+  beta?: boolean;
 }) {
   const [realce, setRealce] = useState<string | null>(null);
   const [baixando, setBaixando] = useState(false);
@@ -473,36 +476,40 @@ export function EnquetesPanel({
     return () => clearTimeout(t);
   }, [realce]);
 
+  // Beta: embaixo da lista e com 44 px de altura (alvo de toque); antes: no topo, 36 px.
+  const alturaBotao = beta ? "h-11" : "h-9";
+  const botoesAdmin = (
+    <div className="flex items-center gap-2 min-w-0">
+      <button
+        type="button"
+        onClick={() => void baixar()}
+        disabled={lista.length === 0 || baixando}
+        className={`flex-1 min-w-0 ${alturaBotao} px-3 rounded-xl border border-border bg-muted/40 text-[12.5px] font-semibold flex items-center justify-center gap-1.5 hover:bg-muted disabled:opacity-40 transition`}
+      >
+        {baixando ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Download className="size-4 shrink-0" />}
+        <span className="truncate">Baixar planilha (CSV)</span>
+      </button>
+      <button
+        type="button"
+        onClick={onNova}
+        className={`flex-1 min-w-0 ${alturaBotao} px-3 rounded-xl bg-primary text-primary-foreground text-[12.5px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.99] transition`}
+      >
+        <Plus className="size-4 shrink-0" />
+        <span className="truncate">Nova enquete</span>
+      </button>
+    </div>
+  );
+
   return (
     <div className="flex-1 min-h-0 overflow-y-auto">
       <div className="px-3 py-3 space-y-3">
-        {!semCabecalho && (
+        {!beta && (
           <div className="min-w-0">
             <b className="block text-[15px]">📊 Enquetes desta sala</b>
             <p className="text-[11.5px] text-muted-foreground mt-0.5">Todas as enquetes desta transmissão, com os resultados guardados.</p>
           </div>
         )}
-        {isAdmin && (
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => void baixar()}
-              disabled={lista.length === 0 || baixando}
-              className="flex-1 min-w-0 h-9 px-3 rounded-xl border border-border bg-muted/40 text-[12.5px] font-semibold flex items-center justify-center gap-1.5 hover:bg-muted disabled:opacity-40 transition"
-            >
-              {baixando ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Download className="size-4 shrink-0" />}
-              <span className="truncate">Baixar planilha (CSV)</span>
-            </button>
-            <button
-              type="button"
-              onClick={onNova}
-              className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-primary text-primary-foreground text-[12.5px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.99] transition"
-            >
-              <Plus className="size-4 shrink-0" />
-              <span className="truncate">Nova enquete</span>
-            </button>
-          </div>
-        )}
+        {isAdmin && !beta && botoesAdmin}
         {!carregado ? (
           <div className="flex justify-center py-8 text-muted-foreground">
             <Loader2 className="size-5 animate-spin" />
@@ -521,6 +528,7 @@ export function EnquetesPanel({
             />
           ))
         )}
+        {isAdmin && beta && botoesAdmin}
       </div>
     </div>
   );

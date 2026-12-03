@@ -64,6 +64,8 @@ const abrirAwardsApp = (detalhe) => async (page) => {
 const GRADE_TV = DADOS_INICIO['/api/tv/programas'];
 const SALA_TV_PREMIACAO = {
   ...GRADE_TV,
+  // O vídeo HLS do player do app vem da checagem da Kick (`playbackUrl`), não da grade.
+  kick: { empiretv: { live: true, viewers: 1214, playbackUrl: 'https://video.kick.invalid/empiretv/master.m3u8' } },
   data: GRADE_TV.data.map((p, i) => (i === 0 ? { ...p, tipo_evento: 'EVENTOS OFICIAIS, PREMIAÇÕES, SUPERBOWL', espectadores: 1214, stream_url: 'https://kick.com/empiretv' } : p)),
 };
 
@@ -134,14 +136,20 @@ export const CENAS = {
     app: { caminho: '/tv', beta: BETA, dados: DADOS_INICIO },
   },
   // Sala do Beta (Task 9): programa de premiação (tem Red Carpet), 1.214 assistindo, canal da Kick
-  // ao vivo (o embed fica bloqueado sem rede; os botões ⛶ e "Ativar som" aparecem por cima).
+  // ao vivo com vídeo HLS (player do app: ⇄, ⛶ e "Ativar som"; o vídeo fica preto sem rede). O mouse
+  // passa pelo vídeo antes da foto (os controles somem 3,5 s sem toque).
   'tv-sala': {
     rotulo: 'Empire TV (sala aberta)',
     prototipo: async (page) => { await ver('tv')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-open="tv"]').click()); await page.waitForTimeout(700); },
     app: {
       caminho: '/tv?sala=ao-vivo', beta: BETA,
       dados: { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO },
-      passos: (page) => page.waitForSelector('[data-sala-beta]', { timeout: 15000 }),
+      passos: async (page) => {
+        await page.waitForSelector('[data-sala-beta] [data-video-sala]', { timeout: 15000 });
+        const r = await page.locator('[data-video-sala]').boundingBox();
+        await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+        await page.mouse.move(r.x + r.width / 2 + 5, r.y + r.height / 2 + 5);
+      },
     },
   },
   tutorial: {

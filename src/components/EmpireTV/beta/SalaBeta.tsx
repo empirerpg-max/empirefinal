@@ -147,11 +147,14 @@ export function SalaBeta({
     const t = setInterval(ler, 60_000);
     return () => { vivo = false; clearInterval(t); };
   }, [programa.id, presencaAtiva, participantesAberto, myId]);
+  const minhaLinha = useMemo(
+    () => (myId ? presenca.find((r) => r.telegram_id === String(myId)) ?? null : null),
+    [presenca, myId],
+  );
   const meuPct = useMemo(() => {
     if (!myId || presencaCarregando) return null;
-    const minha = presenca.find((r) => r.telegram_id === String(myId));
-    return minha ? Math.max(0, Math.min(100, Math.round(minha.percentual))) : 0;
-  }, [presenca, presencaCarregando, myId]);
+    return minhaLinha ? Math.max(0, Math.min(100, Math.round(minhaLinha.percentual))) : 0;
+  }, [minhaLinha, presencaCarregando, myId]);
 
   // Red Carpet só quando o tipo de evento tem (como hoje); o programa novo sem
   // ele fecha a folha.
@@ -222,7 +225,7 @@ export function SalaBeta({
         meuPct={meuPct}
         mostrarParticipacao={!!myId}
         onSobre={(e) => abrir("sobre", e)}
-        onParticipacao={(e) => abrir("participantes", e)}
+        onParticipacao={(e) => abrir("minha", e)}
         pecas={pecas}
       />
     </div>
@@ -300,6 +303,8 @@ export function SalaBeta({
         onNovaEnquete={abrirNovaEnquete}
         destaqueRedCarpet={destaqueRedCarpet}
         onDestaqueRedCarpetConsumido={() => setDestaqueRedCarpet(null)}
+        meuPct={meuPct}
+        minhaLinha={minhaLinha}
       />
       {novaEnquete && isAdmin && (
         <NovaEnqueteSheet

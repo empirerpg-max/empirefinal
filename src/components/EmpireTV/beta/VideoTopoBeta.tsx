@@ -5,14 +5,20 @@ import type { ProgramaTV } from "@/lib/api";
 import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
 import { resolveStreamEmbed, forceUnmuteIframe, hasUnmutedThisSession } from "@/lib/tvEmbed";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
-import { CLASSE_TOQUE } from "@/lib/movimento";
+import { CLASSE_TOQUE, DURACAO } from "@/lib/movimento";
 import { textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
 
 /** Controles do vídeo somem 3,5 s depois do último toque (protótipo `tvAcordar`). */
 export const CONTROLES_SOMEM_MS = 3_500;
 
+/** Controles somem/voltam em `DURACAO.tela` (0,3 s, o `.3s` do protótipo). */
+const SUMIR = { transition: `opacity ${DURACAO.tela}s linear` } as const;
+
+/** Área de toque de 44 px em volta de um botão de 40 px, sem mudar o desenho. */
+const ALVO_44 = "after:absolute after:-inset-0.5 after:content-['']";
+
 /** Ícone por cima do vídeo (protótipo `.tvIc` v40: 40×40, sem círculo, sombra no ícone). */
-const ICONE = `size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${CLASSE_TOQUE}`;
+const ICONE = `relative size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${ALVO_44} ${CLASSE_TOQUE}`;
 
 /**
  * Vídeo no topo da sala do Beta (protótipo `pages.tv()` › `.tvVideo`): só os
@@ -119,6 +125,7 @@ export function VideoTopoBeta({
         }}
         acoes={botaoTrocar("kick")}
         controlesVisiveis={visiveis}
+        alvo44
       />
     );
   } else if (embed) {
@@ -142,7 +149,7 @@ export function VideoTopoBeta({
             type="button"
             onClick={ativarSomKick}
             aria-label="Ativar som"
-            className={somLiberado ? ICONE : `min-w-0 h-10 px-1 flex items-center ${CLASSE_TOQUE}`}
+            className={somLiberado ? ICONE : `relative min-w-0 h-10 px-1 flex items-center ${ALVO_44} ${CLASSE_TOQUE}`}
           >
             {unmutedOnce ? (
               <Volume2 className="size-[18px] shrink-0" />
@@ -190,21 +197,24 @@ export function VideoTopoBeta({
       {/* Degradê do topo (protótipo `.tvVideo::before`: 64 px, preto 50% → transparente). */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-black/50 to-transparent transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-black/50 to-transparent ${
           visiveis ? "opacity-100" : "opacity-0"
         }`}
+        style={SUMIR}
       />
       <div
-        className={`absolute top-1 left-1 z-10 flex items-center min-w-0 transition-opacity duration-300 ${
+        className={`absolute top-1 left-1 z-10 flex items-center min-w-0 ${
           visiveis ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
+        style={SUMIR}
       >
         <button type="button" onClick={onMinimizar} className={ICONE} aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
           <ChevronDown className="size-[18px] shrink-0" strokeWidth={2.25} />
         </button>
         {programa.ao_vivo && !proximo && (
+          // Protótipo (`.tvroom .badge.live` + `.live::before`): selo sem fundo, ponto branco de 6 px pulsando.
           <span className="ml-1 flex items-center gap-[5px] whitespace-nowrap text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-            <span className="size-1.5 shrink-0 rounded-full bg-ao-vivo motion-safe:animate-pulse" aria-hidden="true" />
+            <span className="size-1.5 shrink-0 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
             Ao vivo
           </span>
         )}
