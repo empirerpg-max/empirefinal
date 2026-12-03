@@ -1,6 +1,11 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-import type { ProgramaTV } from "@/lib/api";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { api, type ProgramaTV } from "@/lib/api";
+import { canaisKickAoVivo, mesclarKick, precisaAtualizar, programaDaSala } from "@/lib/tv/salaFixa";
 import { PresencaTVTracker } from "./PresencaTVTracker";
+
+/** Mesmo ritmo da grade dentro da sala (TvPage, 60 s). */
+const SALA_FORA_DA_TV_MS = 60_000;
 
 interface TvPlayerContextValue {
   watching: ProgramaTV | null;
@@ -34,6 +39,37 @@ export function TvPlayerProvider({ children }: { children: ReactNode }) {
   const [watching, setWatching] = useState<ProgramaTV | null>(null);
   const [floating, setFloating] = useState(false);
   const [salaAoVivo, setSalaAoVivo] = useState(false);
+
+  // Mini player em outra tela: a rota /tv (que pede a grade e diz qual é o
+  // programa atual) não está montada. Aqui o provider pergunta a sala ao
+  // servidor a cada 60 s (parado com a página escondida; nada sem transmissão
+  // aberta) e aplica o mesmo que o TvPage: troca para o programa atual e
+  // liga/desliga a presença. Na /tv quem pergunta é o próprio TvPage — um
+  // só de cada vez.
+  const { pathname } = useLocation();
+  const foraDaTv = pathname.replace(/\/+$/, "") !== "/tv";
+  const assistindo = !!watching;
+  const watchingRef = useRef(watching);
+  watchingRef.current = watching;
+  useEffect(() => {
+    if (!assistindo || !foraDaTv) return;
+    let vivo = true;
+    const t = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void api.listarProgramasTVComKick().then((r) => {
+        if (!vivo || !r.ok || !r.sala) return;
+        const atual = watchingRef.current;
+        if (!atual) return;
+        setSalaAoVivo(r.sala.aoVivo);
+        const novo = programaDaSala(mesclarKick(r.programas, canaisKickAoVivo(r.kick)), r.sala);
+        if (novo && precisaAtualizar(atual, novo)) setWatching(novo);
+      });
+    }, SALA_FORA_DA_TV_MS);
+    return () => {
+      vivo = false;
+      clearInterval(t);
+    };
+  }, [assistindo, foraDaTv]);
 
   return (
     <TvPlayerContext.Provider

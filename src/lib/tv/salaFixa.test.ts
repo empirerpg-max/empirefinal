@@ -50,3 +50,23 @@ describe("sala fixa: leitura da resposta e texto do próximo", () => {
     expect(textoProximo({ programaId: "x", titulo: "Show", data: "", horario: "" })).toBe("Próximo: Show");
   });
 });
+
+describe("sala fixa: Kick e troca de programa", () => {
+  test("canalKickAoVivo usa o canal da Kick, não o ao_vivo da linha", async () => {
+    const { canaisKickAoVivo, canalKickAoVivo } = await import("./salaFixa");
+    const canais = canaisKickAoVivo({ EmpireTV: { live: true, viewers: 5 }, outro: { live: false } });
+    expect(canalKickAoVivo({ stream_url: "https://kick.com/empiretv" }, canais)).toBe(true);
+    expect(canalKickAoVivo({ stream_url: "https://kick.com/outro" }, canais)).toBe(false);
+    // linha "ao vivo" pela janela de 6 h, sem Kick: não conta
+    expect(canalKickAoVivo({ ...prog("row_10", "A"), ao_vivo: true }, canais)).toBe(false);
+  });
+  test("mesclarKick + precisaAtualizar", async () => {
+    const { mesclarKick, precisaAtualizar } = await import("./salaFixa");
+    const a = { ...prog("row_10", "A"), stream_url: "https://kick.com/empiretv" };
+    const [m] = mesclarKick([a], { empiretv: { viewers: 9, playbackUrl: "u" } });
+    expect(m).toMatchObject({ ao_vivo: true, espectadores: 9, kick_hls: "u" });
+    expect(precisaAtualizar(a, m)).toBe(true);
+    expect(precisaAtualizar(m, { ...m, kick_hls: "u2" })).toBe(false);
+    expect(precisaAtualizar(m, { ...m, id: "row_12" })).toBe(true);
+  });
+});

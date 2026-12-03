@@ -24,7 +24,7 @@ import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
 import { NovaEnqueteSheet, MARCA_NOVA_ENQUETE } from "@/components/EmpireTV/NovaEnqueteSheet";
 import { marcarSalaAtiva, salaDaUrl, recargaPendente, aoMudarRecargaPendente, atualizarAgora, DURACAO_AVISO_MS } from "@/lib/salaAtiva";
-import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
+import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
 
 
 export const Route = createFileRoute("/tv")({
@@ -332,7 +332,7 @@ function TvPage() {
   // true depois da primeira resposta OK da grade (falha de rede não conta:
   // a sala pedida no endereço espera a próxima tentativa).
   const [gradeCarregada, setGradeCarregada] = useState(false);
-  const [liveChannels, setLiveChannels] = useState<Record<string, { viewers?: number; title?: string; playbackUrl?: string }>>({});
+  const [liveChannels, setLiveChannels] = useState<CanaisKick>({});
 
   // Recarrega a grade periodicamente — antes buscava só uma vez ao abrir a
   // tela, então marcar uma transmissão como "ao vivo" na planilha (pra
@@ -355,10 +355,7 @@ function TvPage() {
           setSalaAtual((ant) => (JSON.stringify(ant) === JSON.stringify(r.sala) ? ant : r.sala));
           setGradeCarregada(true);
           // Detecta ao vivo direto pela API do Kick (fonte da verdade).
-          const next: Record<string, { viewers?: number; title?: string; playbackUrl?: string }> = {};
-          for (const [ch, k] of Object.entries(r.kick))
-            if (k?.live) next[ch.toLowerCase()] = { viewers: k.viewers, title: k.title, playbackUrl: k.playbackUrl || undefined };
-          setLiveChannels(next);
+          setLiveChannels(canaisKickAoVivo(r.kick));
         })
         .catch(() => {})
         .finally(() => alive && setLoading(false));
@@ -369,20 +366,7 @@ function TvPage() {
   }, [naSala]);
 
   // Mescla: força ao_vivo=true (e tira finalizado) para qualquer programa cujo canal Kick esteja ao vivo agora.
-  const programas = useMemo<Programa[]>(() => {
-    return programasRaw.map((p) => {
-      const slug = kickChannelFromUrl(p.stream_url);
-      const live = slug ? liveChannels[slug.toLowerCase()] : undefined;
-      if (!live) return p;
-      return {
-        ...p,
-        ao_vivo: true,
-        finalizado: false,
-        espectadores: live.viewers ?? p.espectadores,
-        ...(live.playbackUrl ? { kick_hls: live.playbackUrl } : {}),
-      };
-    });
-  }, [programasRaw, liveChannels]);
+  const programas = useMemo<Programa[]>(() => mesclarKick(programasRaw, liveChannels), [programasRaw, liveChannels]);
 
   // Programa que a sala fixa mostra agora (no ar ou o próximo).
   const programaSala = useMemo(() => programaDaSala(programas, salaAtual), [programas, salaAtual]);
@@ -401,17 +385,8 @@ function TvPage() {
   useEffect(() => {
     if (!watching) return;
     const updated = programaSala ?? programas.find((p) => p.id === watching.id);
-    if (
-      updated &&
-      (updated.id !== watching.id ||
-        updated.ao_vivo !== watching.ao_vivo ||
-        updated.espectadores !== watching.espectadores ||
-        // Vídeo do player do app: só quando chega pela 1ª vez (o link muda a
-        // cada checagem e o player não precisa de cada versão).
-        (!!updated.kick_hls && !watching.kick_hls))
-    ) {
-      updateWatching(updated);
-    }
+    // Vídeo do player do app: só quando chega pela 1ª vez (ver precisaAtualizar).
+    if (updated && precisaAtualizar(watching, updated)) updateWatching(updated);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [programas, programaSala]);
 
@@ -457,7 +432,7 @@ function TvPage() {
 
   // Abre a sala fixa (qualquer id pedido — link antigo, cartão da grade —
   // leva à mesma sala, que mostra o programa atual).
-  const abrirPeloId = (_id?: string): boolean => {
+  const abrirSala = (): boolean => {
     if (watching) {
       restore();
       return true;
@@ -467,8 +442,8 @@ function TvPage() {
     setWatching(p);
     return true;
   };
-  const abrirPeloIdRef = useRef(abrirPeloId);
-  abrirPeloIdRef.current = abrirPeloId;
+  const abrirSalaRef = useRef(abrirSala);
+  abrirSalaRef.current = abrirSala;
 
   // Pedido vindo do endereço ao abrir a tela (ex.: depois de uma recarga):
   // entra direto nessa sala assim que a grade carrega, sem entrada nova; se
@@ -485,7 +460,7 @@ function TvPage() {
     if (!pedida || !gradeCarregada) return;
     salaPedidaRef.current = null;
     if (salaNaTela === pedida) return;
-    if (!abrirPeloId(pedida) && !salaNaTela) trocarSalaNaUrl(null);
+    if (!abrirSala() && !salaNaTela) trocarSalaNaUrl(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gradeCarregada, programas, programaSala]);
 
@@ -504,12 +479,12 @@ function TvPage() {
       const naTela = salaNaTelaRef.current;
       if (naTela && naUrl !== naTela) {
         salaNaTelaRef.current = null;
-        if (naUrl && abrirPeloIdRef.current(naUrl)) return;
+        if (naUrl && abrirSalaRef.current()) return;
         stopWatching();
         return;
       }
       if (!naTela && naUrl && !salaPedidaRef.current) {
-        if (!abrirPeloIdRef.current(naUrl)) trocarSalaNaUrl(null);
+        if (!abrirSalaRef.current()) trocarSalaNaUrl(null);
       }
     };
     window.addEventListener("popstate", onPop);
@@ -566,7 +541,9 @@ function TvPage() {
       {watching && !floating ? (
         <WatchView
           programa={watching}
-          proximo={salaAtual && !salaAtual.aoVivo ? salaAtual.proximo : null}
+          // "Próximo: …" só sem programa no ar E sem o canal da Kick dele ao
+          // vivo; com a Kick no ar o vídeo aparece (sem presença: salaAoVivo).
+          proximo={salaAtual && !salaAtual.aoVivo && !canalKickAoVivo(watching, liveChannels) ? salaAtual.proximo : null}
           onBack={sairDaSala}
           onMinimize={minimizarSala}
         />
@@ -574,7 +551,7 @@ function TvPage() {
         // Toda abertura da grade (cartão, "Assistir", trilho do topo) abre a
         // sala fixa. Sem a `sala` do servidor (não deveria acontecer), abre o
         // programa tocado como antes.
-        <BrowseView programas={programas} loading={loading} onPlay={(p) => { if (!abrirPeloId()) setWatching(p); }} />
+        <BrowseView programas={programas} loading={loading} onPlay={(p) => { if (!abrirSala()) setWatching(p); }} />
       )}
     </div>
   );
@@ -1167,7 +1144,9 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
   useEffect(() => {
     if (!comRedCarpet) setTab((t) => (t === "redcarpet" ? "chat" : t));
   }, [comRedCarpet]);
-  const openRedCarpetPost = (postId: string) => {
+  // Aviso antigo (de outro programa, ou programa sem Red Carpet): não faz nada.
+  const openRedCarpetPost = (postId: string, nomePrograma?: string) => {
+    if (!comRedCarpet || (nomePrograma && nomePrograma !== programa.titulo)) return;
     setHighlightPostId(postId);
     setTab("redcarpet");
   };
@@ -1219,9 +1198,12 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
   useEffect(() => setPlayerModo(lerPlayerModo()), []);
   const [hlsUrl, setHlsUrl] = useState<string | null>(null);
   const [hlsFalhou, setHlsFalhou] = useState(false);
+  // Transmissão (canal) nova: começa do vídeo dela (o efeito de kick_hls
+  // abaixo não roda de novo se o link for o mesmo).
   useEffect(() => {
-    setHlsUrl(null);
+    setHlsUrl(programa.kick_hls || null);
     setHlsFalhou(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [programa.stream_url]);
   useEffect(() => {
     if (programa.kick_hls) setHlsUrl(programa.kick_hls);
@@ -1634,7 +1616,7 @@ function ChatPanel({
   onFaixaEnqueteExpandida,
 }: {
   programaId: string;
-  onOpenRedCarpetPost: (postId: string) => void;
+  onOpenRedCarpetPost: (postId: string, nomePrograma?: string) => void;
   enquetes: EnquetesTV;
   isAdmin: boolean;
   onAbrirEnquete: (id: string) => void;
@@ -2238,7 +2220,7 @@ function ChatPanel({
                 <div key={m.id} className="flex justify-center py-1">
                   <button
                     type="button"
-                    onClick={() => onOpenRedCarpetPost(postId)}
+                    onClick={() => onOpenRedCarpetPost(postId, nomePrograma)}
                     className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/30 text-[11px] font-semibold text-fuchsia-300 hover:bg-fuchsia-500/20 active:scale-95 transition"
                   >
                     <Sparkles className="size-3" />

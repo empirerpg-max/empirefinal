@@ -8,6 +8,55 @@
 // atual. Sem nada no ar (`aoVivo: false`), `programaId` é o do próximo — só
 // para o nome no topo: o cliente não manda presença.
 import type { ProgramaTV } from "@/lib/api";
+import { kickChannelFromUrl } from "@/lib/tvEmbed";
+
+/** Canais da Kick ao vivo agora (slug em minúsculas), como a grade (`kick`) traz. */
+export type CanaisKick = Record<string, { viewers?: number; title?: string; playbackUrl?: string }>;
+
+/** Só os canais com `live` da resposta `kick` da grade. */
+export function canaisKickAoVivo(kick: Record<string, { live: boolean; viewers?: number; title?: string; playbackUrl?: string }>): CanaisKick {
+  const out: CanaisKick = {};
+  for (const [ch, k] of Object.entries(kick || {}))
+    if (k?.live) out[ch.toLowerCase()] = { viewers: k.viewers, title: k.title, playbackUrl: k.playbackUrl || undefined };
+  return out;
+}
+
+/** O canal da Kick deste programa está ao vivo agora? */
+export function canalKickAoVivo(p: Pick<ProgramaTV, "stream_url"> | null | undefined, canais: CanaisKick): boolean {
+  const slug = kickChannelFromUrl(p?.stream_url);
+  return !!slug && !!canais[slug.toLowerCase()];
+}
+
+/** Força ao_vivo=true (e tira finalizado) em todo programa cujo canal da Kick está ao vivo agora. */
+export function mesclarKick(programas: ProgramaTV[], canais: CanaisKick): ProgramaTV[] {
+  return programas.map((p) => {
+    const slug = kickChannelFromUrl(p.stream_url);
+    const live = slug ? canais[slug.toLowerCase()] : undefined;
+    if (!live) return p;
+    return {
+      ...p,
+      ao_vivo: true,
+      finalizado: false,
+      espectadores: live.viewers ?? p.espectadores,
+      ...(live.playbackUrl ? { kick_hls: live.playbackUrl } : {}),
+    };
+  });
+}
+
+/**
+ * O programa em exibição precisa ser trocado/atualizado? Outro programa (a
+ * sala mudou), status ao vivo, espectadores, ou o vídeo do player do app
+ * chegando pela 1ª vez (o link muda a cada checagem e o player não precisa
+ * de cada versão).
+ */
+export function precisaAtualizar(atual: ProgramaTV, novo: ProgramaTV): boolean {
+  return (
+    novo.id !== atual.id ||
+    novo.ao_vivo !== atual.ao_vivo ||
+    novo.espectadores !== atual.espectadores ||
+    (!!novo.kick_hls && !atual.kick_hls)
+  );
+}
 
 /** Mesmo valor de `CHAVE_CHAT_SALA` em backend/src/services/tvSalaFixa.ts (um teste confere). */
 export const CHAVE_CHAT_SALA = "sala-empire-tv";

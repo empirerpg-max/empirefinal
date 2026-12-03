@@ -11,6 +11,11 @@
 //      depois da troca (fora o envio do que ficou de A) leva `programa_id` de B.
 //   6. Com `aoVivo: false` → "Próximo: …" no lugar do vídeo e nenhum POST de presença em 2 min
 //      simulados (e nem com o envio de saída `pagehide`).
+//   6b. `aoVivo: false` mas o canal da Kick do programa ao vivo → o vídeo aparece (com AO VIVO e
+//      espectadores), e nenhum POST de presença.
+//   7. Mini player em outra tela (/perfil): o servidor troca A → B → o mini mostra B e o próximo POST
+//      leva B; com `aoVivo: false`, nenhum POST depois do envio do que ficou. Um só pedido da grade
+//      a cada 60 s (o do provider; o do TvPage não roda fora da /tv).
 // O chat usa a chave fixa: histórico e filtro do Realtime com `programa_id=eq.sala-empire-tv`.
 //
 // Uso: bun run build && bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799
@@ -18,7 +23,7 @@
 
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, DADOS_PADRAO, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, irNoApp, DADOS_PADRAO, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
 const FOTOS = process.env.FOTOS || '';
@@ -43,7 +48,7 @@ function rec(nome, ok, extra) {
 }
 
 /** Página nova: login falso de jogador, /api/* simulado, Supabase simulado. `relogio` instala o relógio falso. */
-async function abrir(browser, { largura = 390, altura = 844, relogio = false, sala = 'A' } = {}) {
+async function abrir(browser, { largura = 390, altura = 844, relogio = false, sala = 'A', kick = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: largura, height: altura }, serviceWorkers: 'block' });
   await loginFalso(ctx, { perfil: 'jogador' });
   const page = await ctx.newPage();
@@ -54,7 +59,12 @@ async function abrir(browser, { largura = 390, altura = 844, relogio = false, sa
   const s = { sala, gradePedidos: 0, presenca: [], historico: [], realtime: [], canais: new Map() };
   await instalarRotas(page, BASE, {
     ...DADOS_PADRAO,
-    '/api/tv/programas': () => { s.gradePedidos++; return { success: true, kick: {}, data: GRADE, sala: SALAS[s.sala] }; },
+    // `kick`: o canal da Kick dos programas (kick.com/empiretv) ao vivo, sem vídeo HLS (player da Kick).
+    '/api/tv/programas': () => {
+      s.gradePedidos++;
+      if (!kick) return { success: true, kick: {}, data: GRADE, sala: SALAS[s.sala] };
+      return { success: true, kick: { empiretv: { live: true, viewers: 777 } }, data: GRADE.map((p) => ({ ...p, stream_url: 'https://kick.com/empiretv' })), sala: SALAS[s.sala] };
+    },
     '/api/tv/presenca': (req) => {
       if (req.method() === 'POST') { s.presenca.push({ corpo: req.postDataJSON() }); return { ok: true }; }
       return { success: true, data: [] };
@@ -191,9 +201,7 @@ const browser = await chromium.launch();
   await page.clock.runFor(5 * 60_000 + 1000);
   await page.waitForTimeout(800);
   const posts = s.presenca.slice(nPresAntes).map((x) => ({ programa_id: x.corpo.programa_id, minutos: x.corpo.idades_ms.length }));
-  const flushA = posts.filter((x) => x.programa_id === 'row_10');
-  const proxB = posts.find((x) => x.programa_id !== 'row_10');
-  rec('5. depois da troca: só o envio do que ficou de A (na troca) e o próximo POST leva B', proxB?.programa_id === 'row_12' && flushA.length <= 1 && (!flushA.length || posts.indexOf(flushA[0]) === 0), posts);
+  rec('5. depois da troca: exatamente o envio do que ficou de A (na troca) e depois o POST de B', posts.length === 2 && posts[0].programa_id === 'row_10' && posts[0].minutos > 0 && posts[1].programa_id === 'row_12', posts);
   rec('5 sem erro no console', erros.length === 0, erros);
   await ctx.close();
 }
@@ -223,6 +231,65 @@ const browser = await chromium.launch();
   await page.waitForTimeout(800);
   rec('6. controle: com o programa no ar o POST de presença sai (B)', s.presenca.some((x) => x.corpo.programa_id === 'row_12'), s.presenca.map((x) => x.corpo.programa_id));
   rec('6 sem erro no console', erros.length === 0, erros);
+  await ctx.close();
+}
+
+// ---- 6b: nada no ar pelo servidor, mas o canal da Kick do programa está ao vivo.
+{
+  const { page, ctx, erros, s } = await abrir(browser, { relogio: true, sala: 'nada', kick: true });
+  await page.goto(BASE + '/tv?sala=ao-vivo');
+  await page.locator('button[aria-label="Minimizar (continua tocando)"]').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(800);
+  const proximo = await page.getByText(/^Próximo: /).first().isVisible().catch(() => false);
+  const iframe = await page.locator('iframe[src*="kick.com"]').count();
+  rec('6b. Kick ao vivo: o vídeo aparece (player da Kick), sem "Próximo: …"', !proximo && iframe === 1, { proximo, iframe });
+  rec('6b. título = programa da sala, com AO VIVO e espectadores', (await tituloSala(page)) === 'Programa B'
+    && (await page.getByText('AO VIVO', { exact: true }).isVisible().catch(() => false))
+    && (await page.getByText(/777 assistindo/).isVisible().catch(() => false)), await tituloSala(page));
+  await page.clock.runFor(120_000);
+  await page.waitForTimeout(500);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await page.waitForTimeout(800);
+  rec('6b. nenhum POST de presença em 2 min simulados (nem no pagehide)', s.presenca.length === 0, s.presenca);
+  await foto(page, '6b-kick-sem-programa');
+  rec('6b sem erro no console', erros.length === 0, erros);
+  await ctx.close();
+}
+
+// ---- 7: mini player em outra tela; o servidor troca de programa.
+{
+  const { page, ctx, erros, s } = await abrir(browser, { relogio: true, sala: 'A' });
+  await page.goto(BASE + '/tv?sala=ao-vivo');
+  await page.locator('button[aria-label="Minimizar (continua tocando)"]').waitFor({ timeout: 30000 });
+  await page.clock.runFor(90_000); // marca minutos de A
+  await irNoApp(page, '/perfil', 1500);
+  const mini = page.locator('[role=dialog][aria-label^="Transmissão flutuante"]');
+  rec('7. mini player na /perfil (A)', (await loc(page)) === '/perfil' && (await mini.getAttribute('aria-label').catch(() => null)) === 'Transmissão flutuante: Programa A', await mini.getAttribute('aria-label').catch(() => null));
+  const n0 = s.presenca.length;
+  const g0 = s.gradePedidos;
+  s.sala = 'B';
+  await page.clock.runFor(61_000);
+  await page.waitForTimeout(1500);
+  rec('7. a sala muda para B fora da /tv (mini mostra B)', (await mini.getAttribute('aria-label').catch(() => null)) === 'Transmissão flutuante: Programa B', await mini.getAttribute('aria-label').catch(() => null));
+  await page.clock.runFor(5 * 60_000);
+  await page.waitForTimeout(1500);
+  const postsB = s.presenca.slice(n0).map((x) => x.corpo.programa_id);
+  rec('7. depois da troca: o envio do que ficou de A e o próximo POST leva B', postsB.length === 2 && postsB[0] === 'row_10' && postsB[1] === 'row_12', postsB);
+  const pedidos = s.gradePedidos - g0;
+  rec('7. um só pedido da grade a cada 60 s fora da /tv (6 em ~6 min)', pedidos === 6, pedidos);
+  // Agora nada no ar: depois do envio do que ficou de B, nenhum POST.
+  const n1 = s.presenca.length;
+  s.sala = 'nada';
+  await page.clock.runFor(61_000);
+  await page.waitForTimeout(1500);
+  await page.clock.runFor(5 * 60_000);
+  await page.waitForTimeout(1500);
+  const postsNada = s.presenca.slice(n1).map((x) => x.corpo.programa_id);
+  rec('7. aoVivo false fora da /tv: no máximo o envio do que ficou de B, nada depois', postsNada.every((x) => x === 'row_12') && postsNada.length <= 1, postsNada);
+  await page.clock.runFor(5 * 60_000);
+  await page.waitForTimeout(1000);
+  rec('7. mais 5 min sem programa no ar: 0 POST', s.presenca.length === n1 + postsNada.length, s.presenca.slice(n1).map((x) => x.corpo.programa_id));
+  rec('7 sem erro no console', erros.length === 0, erros);
   await ctx.close();
 }
 
