@@ -20,6 +20,8 @@ const INTERVALO_BUSCA_MS = 10_000;
 // Além do próprio envio e de chamadas internas, ignora POSTs automáticos em
 // segundo plano (não são ações do jogador): check-in diário ao abrir o app,
 // presença da Empire TV (a cada 5 min) e reinscrição automática do push.
+// Obs.: `/api/tv/reacoes/tirar` NÃO entra aqui de propósito: é ação da pessoa
+// (tirar a própria reação), não POST automático em segundo plano.
 const IGNORADOS = [
   "/api/uso",
   "/api/log-error",

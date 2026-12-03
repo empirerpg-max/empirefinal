@@ -132,6 +132,22 @@ escondida.
    numa sala de teste, fora do horário de eventos.
 4. Publicar de verdade = merge na `main` (o `deploy.yml` publica).
 
+## Reações do chat (tabela no Supabase)
+
+As reações do chat (❤️ 🔥 😂 😱 👏 🖤) ficam na tabela `tv_chat_reacoes` do Supabase.
+Pôr a reação é direto do app no Supabase; tirar passa pelo servidor
+(`POST /api/tv/reacoes/tirar`), que usa o usuário da sessão. Para criar a tabela
+(uma vez só):
+
+1. Abrir o painel do Supabase do projeto.
+2. Ir em SQL Editor › New query.
+3. Colar o conteúdo de `supabase/migrations/20261203_tv_chat_reacoes.sql` e clicar em Run.
+   Esperado: "Success. No rows returned".
+4. Ir em Database › Publications › `supabase_realtime` e conferir que `tv_chat_reacoes` está marcada.
+
+Rodar de novo não estraga nada. Sem a tabela o app funciona: as reações só não aparecem
+(o hook trata erro 404/42P01/PGRST205 como "sem reações").
+
 ## 6. Histórico desta entrega (PR #956)
 
 - Participação pelo tempo (D1), botões de admin Início/Término.
