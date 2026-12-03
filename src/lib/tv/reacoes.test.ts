@@ -41,3 +41,34 @@ test("INSERT novo mantém a ordem dos emojis", () => {
   r = aplicarEvento(r, { tipo: "INSERT", linha: L("m", "b", "❤️") }, null);
   expect(r.m.map((x) => x.emoji)).toEqual(["❤️", "🖤"]);
 });
+
+import { reduzirLinhas, type LinhaReacao } from "./reacoes";
+
+const vazio = () => new Map<string, LinhaReacao>();
+
+test("carga nova de outra mensagem mantém o INSERT de realtime anterior", () => {
+  let m = reduzirLinhas(vazio(), { tipo: "INSERT", linha: L("m1", "b", "🔥") });
+  m = reduzirLinhas(m, { tipo: "carga", linhas: [L("m2", "c", "❤️")] });
+  const r = resumirReacoes([...m.values()], null);
+  expect(r.m1).toEqual([{ emoji: "🔥", total: 1, minha: false }]);
+  expect(r.m2[0].total).toBe(1);
+});
+
+test("eco do INSERT + carga com a mesma linha conta uma vez", () => {
+  let m = reduzirLinhas(vazio(), { tipo: "INSERT", linha: L("m1", "eu", "🔥") });
+  m = reduzirLinhas(m, { tipo: "carga", linhas: [L("m1", "eu", "🔥")] });
+  m = reduzirLinhas(m, { tipo: "INSERT", linha: L("m1", "eu", "🔥") });
+  expect(resumirReacoes([...m.values()], "eu").m1[0].total).toBe(1);
+});
+
+test("DELETE de linha ausente é no-op", () => {
+  const m = reduzirLinhas(vazio(), { tipo: "DELETE", linha: L("m1", "a", "🔥") });
+  expect(m.size).toBe(0);
+});
+
+test("trocar eu inverte minha sem recarregar", () => {
+  const m = reduzirLinhas(vazio(), { tipo: "INSERT", linha: L("m1", "ana", "🔥") });
+  const linhas = [...m.values()];
+  expect(resumirReacoes(linhas, null).m1[0].minha).toBe(false);
+  expect(resumirReacoes(linhas, "ana").m1[0].minha).toBe(true);
+});

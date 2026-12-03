@@ -146,7 +146,10 @@ Pôr a reação é direto do app no Supabase; tirar passa pelo servidor
 4. Ir em Database › Publications › `supabase_realtime` e conferir que `tv_chat_reacoes` está marcada.
 
 Rodar de novo não estraga nada. Sem a tabela o app funciona: as reações só não aparecem
-(o hook trata erro 404/42P01/PGRST205 como "sem reações").
+(o hook trata erro 42P01/PGRST205 como "sem reações").
+
+Limite conhecido: a política de inserção é aberta (igual à do chat), então quem souber chamar o
+Supabase direto consegue pôr reação com o `user_id` de outra pessoa. Tirar é protegido (o servidor usa a sessão).
 
 ## 6. Histórico desta entrega (PR #956)
 

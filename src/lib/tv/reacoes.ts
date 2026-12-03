@@ -71,3 +71,32 @@ export function aplicarEvento(
   else delete novo[id];
   return novo;
 }
+
+export const chaveLinha = (l: LinhaReacao) => `${l.mensagem_id}|${l.user_id}|${l.emoji}`;
+
+/**
+ * Conjunto de linhas = fonte única da verdade. Idempotente: INSERT/carga repetidos
+ * não contam duas vezes; DELETE de linha ausente não faz nada. Devolve o mesmo
+ * Map quando nada muda.
+ */
+export function reduzirLinhas(
+  linhas: Map<string, LinhaReacao>,
+  acao: { tipo: "carga"; linhas: LinhaReacao[] } | { tipo: "INSERT" | "DELETE"; linha: LinhaReacao },
+): Map<string, LinhaReacao> {
+  if (acao.tipo === "DELETE") {
+    const k = chaveLinha(acao.linha);
+    if (!linhas.has(k)) return linhas;
+    const novo = new Map(linhas);
+    novo.delete(k);
+    return novo;
+  }
+  const lote = acao.tipo === "carga" ? acao.linhas : [acao.linha];
+  let novo: Map<string, LinhaReacao> | null = null;
+  for (const l of lote) {
+    const k = chaveLinha(l);
+    if ((novo ?? linhas).has(k)) continue;
+    novo ??= new Map(linhas);
+    novo.set(k, { mensagem_id: l.mensagem_id, user_id: l.user_id, emoji: l.emoji });
+  }
+  return novo ?? linhas;
+}

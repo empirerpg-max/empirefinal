@@ -1,42 +1,56 @@
 // Reações do chat (Supabase). Só dados: a interface vem depois (Beta).
-// Sem a tabela (ainda não criada): resumo vazio, sem erro e sem repetir tentativas.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// Estado = conjunto de linhas (reduzirLinhas); o resumo é derivado, então `minha`
+// também acompanha mudança de `eu`. Sem a tabela: resumo vazio, sem erro, sem retry.
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { authHeaders } from "@/lib/api";
-import { aplicarEvento, resumirReacoes, EMOJIS_REACAO, type LinhaReacao, type ResumoReacoes } from "@/lib/tv/reacoes";
+import {
+  EMOJIS_REACAO,
+  reduzirLinhas,
+  resumirReacoes,
+  type LinhaReacao,
+  type ResumoReacoes,
+} from "@/lib/tv/reacoes";
 
-const VAZIO: ResumoReacoes = {};
+type Acao = Parameters<typeof reduzirLinhas>[1];
 
-export function tabelaAusente(err: { code?: string; message?: string; status?: number } | null | undefined): boolean {
+/** Erro do PostgREST/Supabase indicando que a tabela ainda não existe. */
+export function tabelaAusente(err: { code?: string; message?: string } | null | undefined): boolean {
   if (!err) return false;
   const c = String(err.code ?? "");
-  return (
-    err.status === 404 ||
-    c === "42P01" ||
-    c === "PGRST205" ||
-    c === "404" ||
-    /tv_chat_reacoes/.test(err.message ?? "") && /(does not exist|schema cache|not find)/i.test(err.message ?? "")
-  );
+  return c === "42P01" || c === "PGRST205";
 }
+
+let contador = 0;
 
 export function useReacoesTV(
   mensagemIds: string[],
   eu: string | null,
 ): { resumo: ResumoReacoes; alternar(mensagemId: string, emoji: string): Promise<void> } {
-  const [resumo, setResumo] = useState<ResumoReacoes>(VAZIO);
+  const [linhas, despachar] = useReducer(
+    (s: Map<string, LinhaReacao>, a: Acao) => reduzirLinhas(s, a),
+    undefined,
+    () => new Map<string, LinhaReacao>(),
+  );
+  const resumo = useMemo(() => resumirReacoes([...linhas.values()], eu), [linhas, eu]);
+  const linhasRef = useRef(linhas);
+  linhasRef.current = linhas;
+
   const ausente = useRef(false);
+  const tabelaOk = useRef(false);
   const idsRef = useRef<Set<string>>(new Set());
-  const linhasRef = useRef<LinhaReacao[]>([]);
+  const buscados = useRef<Set<string>>(new Set());
+  const pendentes = useRef<Set<string>>(new Set());
+  const topico = useRef(`tv-reacoes-${++contador}-${Math.random().toString(36).slice(2, 8)}`);
   const chave = useMemo(() => [...new Set(mensagemIds)].sort().join(","), [mensagemIds]);
   idsRef.current = new Set(chave ? chave.split(",") : []);
+  const [, forcar] = useReducer((n: number) => n + 1, 0);
 
-  // Carga (só ids ainda não buscados) — sem refetch periódico.
-  const buscados = useRef<Set<string>>(new Set());
+  // Carga dos ids novos: junta (merge) as linhas, nunca substitui; resultado nunca é descartado.
   useEffect(() => {
     if (ausente.current) return;
     const novos = [...idsRef.current].filter((id) => !buscados.current.has(id));
     if (!novos.length) return;
     novos.forEach((id) => buscados.current.add(id));
-    let vivo = true;
     (async () => {
       try {
         const { supabase } = await import("@/integrations/supabase/client");
@@ -46,36 +60,38 @@ export function useReacoesTV(
           .in("mensagem_id", novos);
         if (error) {
           if (tabelaAusente(error)) ausente.current = true;
+          else novos.forEach((id) => buscados.current.delete(id));
           return;
         }
-        if (!vivo) return;
-        linhasRef.current = [...linhasRef.current, ...((data ?? []) as LinhaReacao[])];
-        setResumo(resumirReacoes(linhasRef.current, eu));
+        despachar({ tipo: "carga", linhas: (data ?? []) as LinhaReacao[] });
+        if (!tabelaOk.current) {
+          tabelaOk.current = true;
+          forcar(); // libera a assinatura do realtime
+        }
       } catch {
-        /* sem reações */
+        novos.forEach((id) => buscados.current.delete(id));
       }
     })();
-    return () => {
-      vivo = false;
-    };
-  }, [chave, eu]);
+  }, [chave]);
 
-  // Canal único, sem filtro; descarta mensagens não carregadas.
+  // Realtime só depois que a primeira carga confirmou a tabela; tópico único por instância.
+  const assinar = tabelaOk.current && !ausente.current;
   useEffect(() => {
+    if (!assinar) return;
     let canal: any = null;
     let vivo = true;
     (async () => {
       try {
         const { supabase } = await import("@/integrations/supabase/client");
-        if (!vivo || ausente.current) return;
+        if (!vivo) return;
         const lidar = (tipo: "INSERT" | "DELETE") => (p: any) => {
           const l = (tipo === "INSERT" ? p.new : p.old) as Partial<LinhaReacao> | undefined;
           if (!l?.mensagem_id || !l.user_id || !l.emoji) return;
           if (!idsRef.current.has(l.mensagem_id)) return;
-          setResumo((r) => aplicarEvento(r, { tipo, linha: l as LinhaReacao }, eu));
+          despachar({ tipo, linha: l as LinhaReacao });
         };
         canal = supabase
-          .channel("tv-reacoes")
+          .channel(topico.current)
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "tv_chat_reacoes" }, lidar("INSERT"))
           .on("postgres_changes", { event: "DELETE", schema: "public", table: "tv_chat_reacoes" }, lidar("DELETE"))
           .subscribe();
@@ -87,16 +103,18 @@ export function useReacoesTV(
       vivo = false;
       if (canal) void import("@/integrations/supabase/client").then(({ supabase }) => supabase.removeChannel(canal));
     };
-  }, [eu]);
+  }, [assinar]);
 
   const alternar = useCallback(
     async (mensagemId: string, emoji: string) => {
       if (!eu || ausente.current || !(EMOJIS_REACAO as readonly string[]).includes(emoji)) return;
-      const ja = resumo[mensagemId]?.find((r) => r.emoji === emoji)?.minha ?? false;
-      const linha = { mensagem_id: mensagemId, user_id: eu, emoji };
-      // Otimista; o eco do realtime não conta de novo (aplicarEvento ignora).
-      setResumo((r) => aplicarEvento(r, { tipo: ja ? "DELETE" : "INSERT", linha }, eu));
-      const desfazer = () => setResumo((r) => aplicarEvento(r, { tipo: ja ? "INSERT" : "DELETE", linha }, eu));
+      const k = `${mensagemId}|${emoji}`;
+      if (pendentes.current.has(k)) return; // toque durante pedido em andamento
+      pendentes.current.add(k);
+      const linha: LinhaReacao = { mensagem_id: mensagemId, user_id: eu, emoji };
+      const ja = linhasRef.current.has(`${mensagemId}|${eu}|${emoji}`);
+      despachar({ tipo: ja ? "DELETE" : "INSERT", linha });
+      const desfazer = () => despachar({ tipo: ja ? "INSERT" : "DELETE", linha });
       try {
         if (ja) {
           const res = await fetch("/api/tv/reacoes/tirar", {
@@ -110,15 +128,17 @@ export function useReacoesTV(
           const { error } = await (supabase as any).from("tv_chat_reacoes").insert(linha);
           if (error) {
             if (tabelaAusente(error)) ausente.current = true;
-            // 23505 = já existia (duplicada): o estado otimista continua certo.
+            // 23505 = já existia: o estado otimista continua certo.
             if (error.code !== "23505") desfazer();
           }
         }
       } catch {
         desfazer();
+      } finally {
+        pendentes.current.delete(k);
       }
     },
-    [eu, resumo],
+    [eu],
   );
 
   return { resumo, alternar };
