@@ -106,7 +106,8 @@ test("criar: devolve id e insere ENQ:: no chat como Empire TV", async () => {
   expect(inserts.length).toBe(1);
   expect(inserts[0].url).toBe("http://supa/rest/v1/tv_chat_messages");
   expect(inserts[0].headers.Prefer).toBe("return=minimal");
-  expect(inserts[0].body).toEqual({ programa_id: "p" + n, user: "Empire TV", user_id: "empire-tv", text: `ENQ::${j.id}` });
+  // Fase 1d: o aviso vai para a chave fixa da sala (o chat é um só).
+  expect(inserts[0].body).toEqual({ programa_id: "sala-empire-tv", user: "Empire TV", user_id: "empire-tv", text: `ENQ::${j.id}` });
 });
 
 test("criar: encerra_em_min vira horário do servidor; outros valores → 400", async () => {

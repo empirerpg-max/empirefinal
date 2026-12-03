@@ -21,6 +21,13 @@ import {
   lerPresencaGrupo,
   apagarPresencaAntiga,
 } from "../services/tvPresenca";
+import {
+  CHAVE_CHAT_SALA,
+  escolherSalaAtual,
+  eventosReaisComMemoria,
+  esquecerEventosReais,
+  type SalaAtual,
+} from "../services/tvSalaFixa";
 
 // "Programacao_RPG" é uma aba antiga/duplicada que ficou sem manutenção —
 // as capas lá estão todas com o link quebrado (uc?export=view&id= sem
@@ -51,7 +58,7 @@ export interface ProgramaRow {
 }
 
 // Empire TV roda em horário de Brasília (UTC-3), sem horário de verão.
-function parseDataHorario(data: string, horario: string): number | null {
+export function parseDataHorario(data: string, horario: string): number | null {
   const m = data.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   const h = horario.match(/^(\d{1,2}):(\d{2})$/);
   if (!m || !h) return null;
@@ -130,6 +137,43 @@ export async function readProgramas(): Promise<ProgramaRow[]> {
 }
 
 /**
+ * "Ao vivo" por LINHA da grade (campo `ao_vivo` de GET /api/tv/programas,
+ * usado pela grade e por clientes antigos). Cada linha é um segmento, então
+ * vários segmentos do mesmo programa podem estar "ao vivo" juntos pela
+ * janela de 6 h — a sala fixa NÃO usa isto (ver services/tvSalaFixa.ts).
+ */
+export function aoVivoDaLinha(p: ProgramaRow, now: number): { aoVivo: boolean; finalizado: boolean } {
+  const statusLower = p.statusRaw.toLowerCase();
+  // "Transmitindo" na planilha é a fonte da verdade — o admin marca
+  // manualmente quando a live começa. O cálculo por horário (abaixo)
+  // era o único jeito antes, mas como "Agenda_TV" não tem coluna de
+  // duração (duracao_seg sempre 0), a "janela" de transmissão durava 0
+  // segundos e NUNCA batia com o horário atual — status "Transmitindo"
+  // era sempre ignorado. Por isso nada aparecia como ao vivo mesmo com
+  // o status certo na planilha.
+  const statusDizAoVivo = statusLower === "transmitindo" || statusLower === "ao vivo" || statusLower === "ao_vivo";
+  const statusDizFinalizado =
+    statusLower === "finalizado" || statusLower === "concluido" || statusLower === "concluído";
+  const start = parseDataHorario(p.data, p.horario);
+  // "duracao_seg" quase nunca vem preenchido (a aba real, Agenda_TV, não
+  // tem essa coluna) — usar só ele fazia a "janela" de transmissão durar
+  // 0 segundos, então NUNCA batia com o horário atual e a live nunca
+  // começava sozinha (só ativando manualmente o status). Com duração
+  // desconhecida, assume uma janela padrão generosa (6h) a partir do
+  // horário agendado — a transmissão entra ao vivo sozinha no horário
+  // marcado e sai sozinha depois de um tempo razoável se ninguém
+  // finalizar manualmente. "Finalizado" na planilha sempre corta a
+  // transmissão na hora, mesmo se ainda estiver dentro dessa janela.
+  const JANELA_PADRAO_MS = 6 * 60 * 60 * 1000;
+  const duracaoMs = p.duracao_seg > 0 ? p.duracao_seg * 1000 : JANELA_PADRAO_MS;
+  const end = start !== null ? start + duracaoMs : null;
+  const aoVivoPorHorario = start !== null && end !== null && now >= start && now <= end && !statusDizFinalizado;
+  const aoVivo = !statusDizFinalizado && (statusDizAoVivo || aoVivoPorHorario);
+  const finalizado = !aoVivo && statusDizFinalizado;
+  return { aoVivo, finalizado };
+}
+
+/**
  * GET /api/tv/programas
  * Substitui listar_programas_tv + a detecção de "ao vivo agora" do Apps
  * Script legado — tudo numa passada só. "Ao vivo" é calculado comparando o
@@ -156,33 +200,7 @@ export async function getProgramasTVController(request?: Request): Promise<Respo
 
     const now = Date.now();
     const data = programas.map((p) => {
-      const statusLower = p.statusRaw.toLowerCase();
-      // "Transmitindo" na planilha é a fonte da verdade — o admin marca
-      // manualmente quando a live começa. O cálculo por horário (abaixo)
-      // era o único jeito antes, mas como "Agenda_TV" não tem coluna de
-      // duração (duracao_seg sempre 0), a "janela" de transmissão durava 0
-      // segundos e NUNCA batia com o horário atual — status "Transmitindo"
-      // era sempre ignorado. Por isso nada aparecia como ao vivo mesmo com
-      // o status certo na planilha.
-      const statusDizAoVivo = statusLower === "transmitindo" || statusLower === "ao vivo" || statusLower === "ao_vivo";
-      const statusDizFinalizado =
-        statusLower === "finalizado" || statusLower === "concluido" || statusLower === "concluído";
-      const start = parseDataHorario(p.data, p.horario);
-      // "duracao_seg" quase nunca vem preenchido (a aba real, Agenda_TV, não
-      // tem essa coluna) — usar só ele fazia a "janela" de transmissão durar
-      // 0 segundos, então NUNCA batia com o horário atual e a live nunca
-      // começava sozinha (só ativando manualmente o status). Com duração
-      // desconhecida, assume uma janela padrão generosa (6h) a partir do
-      // horário agendado — a transmissão entra ao vivo sozinha no horário
-      // marcado e sai sozinha depois de um tempo razoável se ninguém
-      // finalizar manualmente. "Finalizado" na planilha sempre corta a
-      // transmissão na hora, mesmo se ainda estiver dentro dessa janela.
-      const JANELA_PADRAO_MS = 6 * 60 * 60 * 1000;
-      const duracaoMs = p.duracao_seg > 0 ? p.duracao_seg * 1000 : JANELA_PADRAO_MS;
-      const end = start !== null ? start + duracaoMs : null;
-      const aoVivoPorHorario = start !== null && end !== null && now >= start && now <= end && !statusDizFinalizado;
-      const aoVivo = !statusDizFinalizado && (statusDizAoVivo || aoVivoPorHorario);
-      const finalizado = !aoVivo && statusDizFinalizado;
+      const { aoVivo, finalizado } = aoVivoDaLinha(p, now);
       return {
         id: p.id,
         titulo: p.titulo,
@@ -210,7 +228,16 @@ export async function getProgramasTVController(request?: Request): Promise<Respo
       kick = Object.fromEntries(st.map((x) => [x.channel, x]));
     }
 
-    return new Response(JSON.stringify({ success: true, data, ...(kick ? { kick } : {}) }), {
+    // Sala fixa (fase 1d, G1): o programa atual decidido pelo servidor.
+    const flags = (globalThis as Record<string, unknown>).__FLAGS_KV__ as FlagsKvLike | undefined;
+    let sala: SalaAtual = { programaId: null, grupoChave: null, aoVivo: false, proximo: null };
+    try {
+      sala = escolherSalaAtual(programas, await eventosReaisComMemoria(flags, now), now);
+    } catch (err) {
+      console.warn("[getProgramasTVController] Falha ao escolher a sala atual:", err);
+    }
+
+    return new Response(JSON.stringify({ success: true, data, ...(kick ? { kick } : {}), sala }), {
       status: 200,
       headers: { "Content-Type": "application/json; charset=utf-8" },
     });
@@ -615,7 +642,7 @@ function getSupabaseCreds(): { url: string; key: string } {
 // sala), isso dava crédito de presença pra quem nunca assistiu a
 // transmissão em si — foi assim que um jogador que não estava presente
 // ganhou crédito de Empire Hits.
-async function contarChatPorTransmissao(
+export async function contarChatPorTransmissao(
   rowIds: string[],
   inicioTs: number,
   fimTs: number,
@@ -625,7 +652,9 @@ async function contarChatPorTransmissao(
   if (!url || !key || rowIds.length === 0) return resultado;
 
   try {
-    const idsParam = rowIds.map((id) => `"${id}"`).join(",");
+    // Inclui a chave fixa do chat (sala única, fase 1d): o filtro de janela
+    // de horário abaixo é o que impede creditar mensagem ao programa errado.
+    const idsParam = [...rowIds, CHAVE_CHAT_SALA].map((id) => `"${id}"`).join(",");
     const inicioIso = new Date(inicioTs).toISOString();
     const fimIso = new Date(fimTs).toISOString();
     const restUrl =
@@ -688,7 +717,7 @@ async function gravarRegistroParticipacaoTV(nomeJogador: string, tipoRegistro: s
  * e marca a transmissão como processada. Chamado pelo cron (ver
  * src/server.ts, handler "scheduled") a cada 10 minutos.
  */
-interface FlagsKvLike {
+export interface FlagsKvLike {
   get(key: string): Promise<string | null>;
   put(key: string, value: string): Promise<void>;
 }
@@ -829,6 +858,7 @@ export async function registrarEventoTransmissaoController(
     else atual.fimTs = Date.now();
     mapa[topicoId] = atual;
     await gravarEventosReais(flags, mapa);
+    esquecerEventosReais();
 
     // No fim real, processa na hora em vez de esperar até 10 min do cron —
     // é exatamente o momento que se sabe, com certeza, que já dá pra fechar
@@ -897,6 +927,7 @@ export async function registrarEventoAdminController(
     else atual.fimTs = agora;
     mapa[grupo.chave] = atual;
     await gravarEventosReais(flags, mapa);
+    esquecerEventosReais();
 
     if (acao === "fim") {
       try {
@@ -976,7 +1007,9 @@ function jsonEnquete(corpo: unknown, status: number): Response {
   });
 }
 
-// Aviso no chat (Supabase, service role). Falha só é registrada.
+// Aviso no chat (Supabase, service role). Falha só é registrada. Grava na
+// chave fixa da sala (fase 1d): o chat é um só; `programaId` (programa da
+// enquete) fica só para o log.
 async function avisarNoChat(programaId: string, texto: string): Promise<void> {
   try {
     const { url, key } = getSupabaseCreds();
@@ -989,9 +1022,9 @@ async function avisarNoChat(programaId: string, texto: string): Promise<void> {
         "Content-Type": "application/json",
         Prefer: "return=minimal",
       },
-      body: JSON.stringify({ programa_id: programaId, user: "Empire TV", user_id: "empire-tv", text: texto }),
+      body: JSON.stringify({ programa_id: CHAVE_CHAT_SALA, user: "Empire TV", user_id: "empire-tv", text: texto }),
     });
-    if (!res.ok) console.warn("[enquetes] Supabase recusou o aviso:", res.status);
+    if (!res.ok) console.warn("[enquetes] Supabase recusou o aviso:", programaId, res.status);
   } catch (err) {
     console.warn("[enquetes] Falha ao avisar no chat:", err);
   }
