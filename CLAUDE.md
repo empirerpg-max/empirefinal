@@ -95,6 +95,12 @@ que não é, mapa dos arquivos, tabelas, liga/desliga no KV e custo. Todo novo P
 automático em segundo plano precisa entrar em `IGNORADOS` (`src/lib/uso/coletor.ts`)
 e nenhum conteúdo de usuário pode entrar em `alvo`.
 
+## Redesenho em andamento (retomar daqui)
+
+O redesenho do app (Beta) segue fases. Estado atual, próxima fase, jeito de
+trabalhar que o dono pediu e processo: `docs/superpowers/proximos-passos.md`.
+Ler antes de continuar qualquer fase e atualizar ao fim de cada uma.
+
 ## Fundações do Beta (referência)
 
 Antes de criar ou mexer numa tela do Beta, ler `docs/beta-fundacoes.md`
