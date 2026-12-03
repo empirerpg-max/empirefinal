@@ -1,0 +1,133 @@
+// Chat compacto da sala da TV no Beta (fase 1d, Task 10) — regras puras.
+// Sem React e sem DOM: quem desenha é src/components/EmpireTV/beta/ChatBeta.tsx.
+import {
+  ENQ_PREFIX_CHAT,
+  ENQRES_PREFIX_CHAT,
+  RC_ARRIVAL_PREFIX,
+  USUARIO_SISTEMA,
+  ehMidiaChat,
+} from "./chatTexto";
+
+/** Uma mensagem do chat já lida do Supabase (`tv_chat_messages`). */
+export interface MensagemChat {
+  id: string;
+  user: string;
+  user_id: string | null;
+  userPhoto?: string;
+  text: string;
+  ts: number;
+  /** Cor do nome de hoje (`colorFor`), usada pelos fãs. */
+  color: string;
+  reply_to?: { id: string; user: string; text: string };
+  /** Mostrada antes de o servidor confirmar (meia opacidade). */
+  pending?: boolean;
+}
+
+export type PapelChat = "fa" | "artista" | "equipe" | "sistema";
+
+/** Papel de quem escreveu: bot `empire-tv` = sistema; admin = equipe; artista; o resto, fã. */
+export function papelDaMensagem(
+  m: { user_id: string | null },
+  ctx: { admins: Set<string>; artistas: Set<string> },
+): PapelChat {
+  const id = m.user_id;
+  if (!id) return "fa";
+  if (id === USUARIO_SISTEMA) return "sistema";
+  if (ctx.admins.has(id)) return "equipe";
+  if (ctx.artistas.has(id)) return "artista";
+  return "fa";
+}
+
+/**
+ * Item da lista do chat. Todo item leva `chave`, estável entre renders (vem
+ * do id da mensagem), para a linha memoizada não remontar quando chega outra.
+ */
+export type ItemChat =
+  | { tipo: "separador"; rotulo: string; chave: string }
+  | { tipo: "redcarpet"; nome: string; id: string; programa: string; chave: string }
+  | { tipo: "enquete"; enqueteId: string; fechou: boolean; chave: string }
+  | {
+      tipo: "msg";
+      msg: MensagemChat;
+      citacao: { id: string; nome: string; texto: string } | null;
+      chave: string;
+    };
+
+/** Intervalo a partir do qual entra um separador de horário. */
+export const INTERVALO_SEPARADOR_MS = 15 * 60_000;
+
+const dois = (n: number) => String(n).padStart(2, "0");
+const diaDe = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** "Hoje · 20:00", "Ontem · 23:58" ou "28/11 · 09:05" (hora do aparelho). */
+export function rotuloSeparador(ts: number, agora: Date): string {
+  const d = new Date(ts);
+  const hora = `${dois(d.getHours())}:${dois(d.getMinutes())}`;
+  const dias = Math.round((diaDe(agora) - diaDe(d)) / 86_400_000);
+  const dia =
+    dias === 0 ? "Hoje" : dias === 1 ? "Ontem" : `${dois(d.getDate())}/${dois(d.getMonth() + 1)}`;
+  return `${dia} · ${hora}`;
+}
+
+function mesmoDia(a: number, b: number): boolean {
+  return diaDe(new Date(a)) === diaDe(new Date(b));
+}
+
+/**
+ * Monta a lista: separador no início e sempre que a diferença para a mensagem
+ * anterior for ≥ 15 min ou o dia mudar; chegada ao Red Carpet vira pílula;
+ * aviso de enquete (só do bot `empire-tv`) vira linha de aviso; o resto é
+ * mensagem, com a citação montada de `reply_to`.
+ */
+export function montarItensChat(msgs: MensagemChat[], agora: Date): ItemChat[] {
+  const itens: ItemChat[] = [];
+  let anterior: number | null = null;
+  for (const m of msgs) {
+    const ehEnquete = m.text.startsWith(ENQ_PREFIX_CHAT) || m.text.startsWith(ENQRES_PREFIX_CHAT);
+    // Aviso de enquete escrito por outra pessoa some (como na versão anterior).
+    if (ehEnquete && m.user_id !== USUARIO_SISTEMA) continue;
+    if (
+      anterior === null ||
+      m.ts - anterior >= INTERVALO_SEPARADOR_MS ||
+      !mesmoDia(anterior, m.ts)
+    ) {
+      itens.push({ tipo: "separador", rotulo: rotuloSeparador(m.ts, agora), chave: `sep-${m.id}` });
+    }
+    anterior = m.ts;
+    if (m.text.startsWith(RC_ARRIVAL_PREFIX)) {
+      const partes = m.text.slice(RC_ARRIVAL_PREFIX.length).split("::");
+      itens.push({
+        tipo: "redcarpet",
+        id: partes[0] || "",
+        nome: partes[1] || m.user,
+        programa: partes[2] || "",
+        chave: m.id,
+      });
+      continue;
+    }
+    if (ehEnquete) {
+      const fechou = m.text.startsWith(ENQRES_PREFIX_CHAT);
+      const enqueteId = m.text
+        .slice(fechou ? ENQRES_PREFIX_CHAT.length : ENQ_PREFIX_CHAT.length)
+        .trim();
+      itens.push({ tipo: "enquete", enqueteId, fechou, chave: m.id });
+      continue;
+    }
+    const r = m.reply_to;
+    itens.push({
+      tipo: "msg",
+      msg: m,
+      citacao: r
+        ? { id: r.id, nome: r.user, texto: ehMidiaChat(r.text) ? "GIF/figurinha" : r.text }
+        : null,
+      chave: m.id,
+    });
+  }
+  return itens;
+}
+
+/** "↓ N novas": quantas chegaram desde que a pessoa saiu do fim (0 se está no fim). */
+export function contarNovas(totalAntes: number, totalAgora: number, noFim: boolean): number {
+  if (noFim) return 0;
+  return Math.max(0, totalAgora - totalAntes);
+}

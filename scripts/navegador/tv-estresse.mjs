@@ -29,6 +29,9 @@
 // PREFIXO=checar) e sai com código 1 se, nos commits de mensagem do chat, rodarem em média mais
 // de LIMITE_RENDER_PCT (20) % dos componentes montados — antes da correção eram 76 % (as 150
 // linhas do chat rodando a cada mensagem). Ex.: node scripts/navegador/tv-estresse.mjs --checar
+//
+// VERSAO=beta (fase 1d, Task 10): mede a sala do BETA (chave "todos", versão beta) com o chat
+// compacto (ChatBeta/LinhaChatBeta) em vez da versão anterior. Ex.: VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +41,7 @@ import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta
 
 const BASE = BASE_PADRAO;
 const CHECAR = process.argv.includes('--checar');
+const VERSAO = process.env.VERSAO === 'beta' ? 'beta' : 'anterior';
 const LIMITE_RENDER_PCT = Number(process.env.LIMITE_RENDER_PCT || 20);
 const SAIDA = process.env.SAIDA || (process.env.SCRATCH ? join(process.env.SCRATCH, 'estresse') : join(dirname(fileURLToPath(import.meta.url)), 'saida', 'estresse'));
 const MINUTOS = Number(process.env.MINUTOS || (CHECAR ? 0.5 : 10));
@@ -45,7 +49,7 @@ const TAXA = Number(process.env.TAXA || 3);
 const HISTORICO = Number(process.env.HISTORICO || 150);
 const AMOSTRA_S = Number(process.env.AMOSTRA_S || 30);
 const SONDA_S = Number(process.env.SONDA_S ?? (CHECAR ? 30 : 60));
-const PREFIXO = process.env.PREFIXO || (CHECAR ? 'checar' : 'antes');
+const PREFIXO = process.env.PREFIXO || (CHECAR ? 'checar' : 'antes') + (process.env.VERSAO === 'beta' ? '-beta' : '');
 const GIFS_DISTINTOS = Number(process.env.GIFS_DISTINTOS || 30);
 // Fração das mensagens AO VIVO que são GIF (o histórico é sempre metade): 0,5 padrão; 0 = só texto (controle).
 const GIF_FRACAO = Number(process.env.GIF_FRACAO ?? 0.5);
@@ -248,7 +252,7 @@ async function rodar(chromium, nome) {
   await loginFalso(ctx, { perfil: 'jogador' });
   await ctx.addInitScript(sondaNaPagina);
   const page = await ctx.newPage();
-  page.estado = estadoBeta({ modo: 'desligado', versao: 'anterior' });
+  page.estado = VERSAO === 'beta' ? estadoBeta({ modo: 'todos', versao: 'beta' }) : estadoBeta({ modo: 'desligado', versao: 'anterior' });
   const erros = [];
   coletarErros(page, BASE, erros);
 

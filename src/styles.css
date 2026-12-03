@@ -147,6 +147,8 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-admin-encerrar: var(--admin-encerrar);
   --color-admin-selo: var(--admin-selo);
   --color-admin-selo-texto: var(--admin-selo-texto);
+  --color-aviso-chat: var(--aviso-chat);
+  --color-aviso-chat-texto: var(--aviso-chat-texto);
 }
 
 :root {
@@ -224,6 +226,10 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --admin-encerrar: #ef4444;
   --admin-selo: #f59e0b;
   --admin-selo-texto: #111111;
+  /* Avisos no chat da sala do Beta (protótipo .tvArr: chegada ao Red Carpet,
+     enquete, "Ver mensagens anteriores"): fúcsia #d946ef, texto #f0abfc (claro #a21caf). */
+  --aviso-chat: #d946ef;
+  --aviso-chat-texto: #f0abfc;
 
   /*
    * Medidas da casca (topo, base dos players, trilho lateral). Padrão = versão
@@ -290,6 +296,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --alta: #087a54;
   --queda: #d1323a;
   --ouro: #92400e;
+  --aviso-chat-texto: #a21caf;
 }
 
 @layer base {

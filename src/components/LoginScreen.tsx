@@ -29,7 +29,7 @@ export function getStoredLogin(): LoginResult | null {
 }
 
 // Id histórico do admin (bypass usado em vários pontos do app).
-const ADMIN_LOGIN_ID = "810141686";
+export const ADMIN_LOGIN_ID = "810141686";
 
 /**
  * Quem conta como admin na interface: o id histórico ou quem tem
