@@ -148,9 +148,39 @@ await pin.click();
 await page.waitForTimeout(400);
 const caixaCit = await fa.locator('button[data-arrastavel]').evaluate((b) => { const r = b.getBoundingClientRect(); const a = getComputedStyle(b, '::before'); return { alto: parseFloat(a.height), topo: parseFloat(a.top), linhaTopo: b.closest('[id^="tvmsg-"]').getBoundingClientRect().top, citTopo: r.top }; });
 rec('A. citação com área de toque de 44 px que não sobe na linha de cima', caixaCit.alto >= 44 && caixaCit.citTopo + caixaCit.topo >= caixaCit.linhaTopo - 0.5, caixaCit);
-// toque na parte de baixo da área (sobre o nome) vai até a mensagem citada
-const citado = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-chat-beta] [data-papel="fa"] button[data-arrastavel]')].at(-1); const r = b.getBoundingClientRect(); const el = document.elementFromPoint(r.left + 30, r.top - 4 + 40); return !!el && (el === b || b.contains(el)); });
-rec('A. toque 40 px abaixo do topo da área ainda acerta a citação', citado, null);
+// A área de 44 px não cobre o nome nem a 1ª linha do texto (mesma linha do nome).
+const pontos = await fa.evaluate((linha) => {
+  const cit = linha.querySelector('button[data-citacao]');
+  const nome = linha.querySelector('b');
+  const rn = nome.getBoundingClientRect();
+  const y = rn.top + rn.height / 2;
+  const acerta = (x) => { const el = document.elementFromPoint(x, y); return !!el && (el === cit || cit.contains(el)); };
+  const rc = cit.querySelector('span').getBoundingClientRect();
+  return { nome: acerta(rn.left + rn.width / 2), texto: acerta(rn.right + 12), citX: rc.left + 40, citY: rc.top + rc.height / 2 };
+});
+rec('A. tocar no nome NÃO aciona a citação', !pontos.nome, pontos);
+rec('A. tocar na 1ª linha do texto NÃO aciona a citação', !pontos.texto, pontos);
+const alvoCitado = `tvmsg-${uid(TOTAL_HIST - 1)}`;
+const realcado = () => page.evaluate((id) => document.getElementById(id)?.classList.contains('ring-destaque') ?? false, alvoCitado);
+await page.touchscreen.tap(pontos.citX, pontos.citY);
+await page.waitForTimeout(300);
+rec('A. tocar na citação vai até a mensagem citada', await realcado(), null);
+await page.waitForTimeout(1500); // o realce some em 1,2 s
+await chat.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+await page.waitForTimeout(400);
+// segurar 500 ms na citação (o menu de segurar dispara) e soltar: não pula
+await fa.evaluate(async (linha) => {
+  const cit = linha.querySelector('button[data-citacao]');
+  const r = cit.querySelector('span').getBoundingClientRect();
+  const x = r.left + 40, y = r.top + r.height / 2;
+  const ev = (tipo) => cit.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+  ev('pointerdown');
+  await new Promise((res) => setTimeout(res, 600));
+  ev('pointerup');
+  cit.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1 }));
+});
+await page.waitForTimeout(300);
+rec('A. segurar 500 ms na citação NÃO pula para a mensagem citada', !(await realcado()), null);
 rec('A. *negrito* e _itálico_ no texto', (await fa.locator('strong', { hasText: 'surreal' }).count()) === 1 && (await fa.locator('em', { hasText: 'demais' }).count()) === 1, null);
 rec('A. citação acima da resposta', /^Lumi Ray: alguém viu\?$/.test((await fa.locator('button').first().innerText()).trim()), await fa.locator('button').first().innerText());
 const sis = page.locator('[data-chat-beta] [data-papel="sistema"]');
