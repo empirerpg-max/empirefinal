@@ -1016,8 +1016,8 @@ if (quer('player')) {
     }
     const desenho = await p.evaluate((sel) => {
       const m = document.querySelector(sel); const cs = getComputedStyle(m);
-      const capa = m.firstElementChild.getBoundingClientRect(); const b = getComputedStyle(m.querySelector('b')); const sm = getComputedStyle(m.querySelector('small'));
-      const [b1, b2] = [...m.querySelectorAll('button')].map((x) => x.getBoundingClientRect());
+      const capa = m.querySelector('[data-abrir-player]').firstElementChild.getBoundingClientRect(); const b = getComputedStyle(m.querySelector('b')); const sm = getComputedStyle(m.querySelector('small'));
+      const [b1, b2] = [...m.querySelectorAll('button:not([data-abrir-player])')].map((x) => x.getBoundingClientRect());
       return { raio: cs.borderRadius, fundo: cs.backgroundColor, capa: Math.round(capa.width), titulo: `${b.fontSize}/${b.fontWeight}`, artista: sm.fontSize, alvos: [b1, b2].map((x) => Math.round(x.width) + 'x' + Math.round(x.height)), entreAlvos: Math.round(b2.left - b1.right), dentro: b2.right <= m.getBoundingClientRect().right + 0.5 };
     }, MINI);
     const barra = w >= 1000;
@@ -1050,6 +1050,31 @@ if (quer('player')) {
     await p.goBack(); await p.waitForTimeout(700);
     const depois = { camada: await p.locator(CAMADA).count(), url: await loc(p), mini: await p.locator(MINI).count(), tela: await p.locator('#app-scroll').innerText().then((t) => t.slice(0, 40)), audio: await audio(p) };
     await rec(p, `${w}px 1 voltar fecha só o "Tocando agora" (mesma tela embaixo, música tocando)`, depois.camada === 0 && depois.url === url0 && depois.mini === 1 && depois.audio && !depois.audio.paused, depois);
+    // Leitor de tela e teclado: capa + título são um <button> de verdade (nome com a faixa), irmão
+    // de ⏸ e ⋯ (nada de role=button com botões dentro); Tab passa abrir → ⏸ → ⋯; Enter abre,
+    // com o anel de foco na caixa do mini; tocar na folga entre o título e o ⏸ também abre.
+    const a11y = await p.evaluate((sel) => {
+      const m = document.querySelector(sel); const ab = m.querySelector('[data-abrir-player]'); const r = ab.getBoundingClientRect();
+      const antes = document.createElement('button'); antes.id = '__antes'; m.parentElement.insertBefore(antes, m); antes.focus();
+      return { role: m.getAttribute('role'), tab: m.getAttribute('tabindex'), tag: ab.tagName, nome: ab.getAttribute('aria-label'), alvo: `${Math.round(r.width)}x${Math.round(r.height)}`, irmaos: ab.parentElement === m && m.querySelectorAll(':scope > button').length === 3 };
+    }, MINI);
+    const semAnel = await p.evaluate((sel) => getComputedStyle(document.querySelector(sel)).boxShadow, MINI);
+    const ordem = [];
+    for (let i = 0; i < 3; i++) { await p.keyboard.press('Tab'); ordem.push(await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))); }
+    await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab');
+    const anel = await p.evaluate((sel) => getComputedStyle(document.querySelector(sel)).boxShadow, MINI);
+    await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+    const abriuEnter = await p.locator(CAMADA).count();
+    await p.evaluate(() => document.getElementById('__antes')?.remove());
+    if (abriuEnter) { await p.goBack(); await p.waitForTimeout(700); }
+    const folga = await p.evaluate((sel) => { const m = document.querySelector(sel); const t = m.querySelector('[data-abrir-player] b').getBoundingClientRect(); const pa = m.querySelector('button[aria-label="Pausar"]').getBoundingClientRect(); return { x: Math.round(t.right + Math.max(1, (pa.left - t.right) / 2)) , y: Math.round(m.getBoundingClientRect().top + 4) }; }, MINI);
+    await p.mouse.click(folga.x, folga.y); await p.waitForTimeout(700);
+    const abriuFolga = await p.locator(CAMADA).count();
+    if (abriuFolga) { await p.goBack(); await p.waitForTimeout(700); }
+    await rec(p, `${w}px mini acessível: <button> "Abrir player: Vidro Quebrado — Nova Valente" (alvo ≥ 44) irmão de ⏸ e ⋯, Tab abrir → ⏸ → ⋯, Enter abre com anel na caixa, folga abre`,
+      a11y.role === null && a11y.tab === null && a11y.tag === 'BUTTON' && a11y.nome === 'Abrir player: Vidro Quebrado — Nova Valente' && a11y.irmaos && Number(a11y.alvo.split('x')[1]) >= 44
+        && JSON.stringify(ordem) === JSON.stringify([a11y.nome, 'Pausar', 'Opções da faixa']) && anel !== semAnel && anel.includes('0px 0px 0px 2px') && abriuEnter === 1 && abriuFolga === 1 && !(await audio(p)).paused,
+      { ...a11y, ordem, semAnel, anel, abriuEnter, abriuFolga });
     await rec(p, `${w}px player sem erro no console`, errosApp(p, m0).length === 0, errosApp(p, m0));
     await fechar(p);
   }

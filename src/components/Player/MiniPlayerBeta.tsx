@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
 import { motion } from "motion/react";
 import { SmartImg } from "@/components/SmartImg";
 import { IconeProto } from "@/components/Casca/IconeProto";
@@ -32,8 +32,10 @@ export function CapaFaixa({ capa, titulo, tamanho, className = "" }: { capa: str
  *   trilho, 12 px das bordas.
  * - Barra (computador): de ponta a ponta, 84 px, colada embaixo, com o
  *   progresso centralizado (36% da largura).
- * Tocar em qualquer lugar fora dos botões (ou Enter/Espaço) abre o "Tocando
- * agora"; ⏸/▶ e ⋯ (folha da faixa) são botões próprios, com alvo de 44 px.
+ * Tocar em qualquer lugar fora de ⏸/⋯ abre o "Tocando agora". Para o leitor
+ * de tela e o teclado, capa + título são um `<button>` de verdade ("Abrir
+ * player: título — artista"), irmão de ⏸/▶ e ⋯ (folha da faixa), todos com
+ * alvo ≥ 44 px; a caixa de fora só repassa o toque nas folgas entre eles.
  */
 export function MiniPlayerBeta({
   c,
@@ -79,13 +81,6 @@ export function MiniPlayerBeta({
     haptic.selection();
     aoAbrir();
   };
-  const aoTeclar = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      abrir();
-    }
-  };
   const semAbrir = (f: (e: MouseEvent<HTMLButtonElement>) => void) => (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     f(e);
@@ -94,27 +89,32 @@ export function MiniPlayerBeta({
   return (
     <>
       <motion.div
-        role="button"
-        tabIndex={0}
-        aria-label="Abrir player"
         data-player-beta={layout}
         onClick={abrir}
-        onKeyDown={aoTeclar}
         initial={entrada.initial as any}
         animate={entrada.animate as any}
         style={posicao}
-        className={`fixed z-[55] flex cursor-pointer items-center overflow-hidden bg-folha-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-destaque ${
+        className={`fixed z-[55] flex cursor-pointer items-center overflow-hidden bg-folha-2 text-foreground has-[[data-abrir-player]:focus-visible]:ring-2 has-[[data-abrir-player]:focus-visible]:ring-destaque ${
           barra ? "gap-4 border-t border-linha px-6" : "gap-2.5 rounded-[14px] px-2 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)]"
         }`}
       >
-        <CapaFaixa capa={c.capa} titulo={c.faixa.titulo} tamanho={barra ? 112 : 76} className={`rounded-[8px] ${barra ? "size-14" : "size-[38px]"}`} />
-        <div className="min-w-0 flex-1 text-left leading-[1.45]">
-          <b className="block truncate text-[13px] font-bold">
-            <Equalizador tocando={c.tocando} />
-            {c.faixa.titulo}
-          </b>
-          <small className="block truncate text-[11.5px] text-texto-secundario">{c.faixa.artista}</small>
-        </div>
+        {/* Mesmo espaçamento da caixa de fora (o -mx-1 compensa o px-1): o desenho não muda; o anel de foco fica na caixa. */}
+        <button
+          type="button"
+          data-abrir-player=""
+          aria-label={`Abrir player: ${c.faixa.titulo} — ${c.faixa.artista}`}
+          onClick={semAbrir(abrir)}
+          className={`-mx-1 flex min-w-0 flex-1 items-center self-stretch px-1 text-left outline-none ${barra ? "gap-4" : "gap-2.5"}`}
+        >
+          <CapaFaixa capa={c.capa} titulo={c.faixa.titulo} tamanho={barra ? 112 : 76} className={`rounded-[8px] ${barra ? "size-14" : "size-[38px]"}`} />
+          <span className="min-w-0 flex-1 leading-[1.45]">
+            <b className="block truncate text-[13px] font-bold">
+              <Equalizador tocando={c.tocando} />
+              {c.faixa.titulo}
+            </b>
+            <small className="block truncate text-[11.5px] text-texto-secundario">{c.faixa.artista}</small>
+          </span>
+        </button>
         <button
           type="button"
           aria-label={c.tocando ? "Pausar" : "Tocar"}
