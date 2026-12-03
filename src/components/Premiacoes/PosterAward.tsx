@@ -10,7 +10,9 @@ import { coresDe } from "@/lib/inicio/degrades";
  *   `awardPoster` do protótipo (`.awPoster`): fundo `#111`, imagem a 85 %
  *   sobre o degradê do pôster (sem foto, ou foto que não carrega, fica o
  *   degradê), sombra `.awShade` e o nome 14 px 900, entrelinha 1,1,
- *   tracking −0,01em, a 12 px das bordas.
+ *   tracking −0,01em, a 12 px das bordas. Palavra mais larga que o pôster
+ *   (nome longo, tela estreita) quebra (hífen onde o navegador sabe), sem
+ *   passar da borda.
  */
 export function PosterAward({ nome, foto, variante }: { nome: string; foto: string; variante?: "beta" }) {
   if (variante === "beta") {
@@ -41,7 +43,7 @@ export function PosterAward({ nome, foto, variante }: { nome: string; foto: stri
           className="absolute inset-0"
           style={{ background: "linear-gradient(0deg,#000,rgba(0,0,0,.4) 45%,rgba(0,0,0,.1))" }}
         />
-        <b className="absolute inset-x-3 bottom-3 text-sm font-black uppercase leading-[1.1] tracking-[-0.01em] text-white">
+        <b className="absolute inset-x-3 bottom-3 text-sm font-black uppercase leading-[1.1] tracking-[-0.01em] text-white hyphens-auto [overflow-wrap:anywhere]">
           {nome}
         </b>
       </Link>
