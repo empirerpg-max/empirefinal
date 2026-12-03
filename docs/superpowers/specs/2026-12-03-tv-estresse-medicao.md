@@ -242,3 +242,38 @@ comparar depois de uma correção, rodar de novo com `PREFIXO=depois`.
 Limites do ambiente: FPS no Chromium sem tela fica em ~30 (às vezes 60), então vale mais o
 "pior segundo" do que a média; a CPU 4× mais lenta só atinge a thread principal da página; a
 coleta de lixo forçada a cada amostra é descontada das tarefas longas e do tempo de tarefa.
+
+## Antes/depois da correção H2 parcial (Task 6, 03/12/2026)
+
+Correção: as linhas do chat viraram `MensagemChat` com `memo` (chave = id da mensagem) e
+recebem um objeto de ações estável; a mensagem nova não roda as linhas que já existem. O teto
+de 150 mensagens vivas (`MAX_LIVE_MESSAGES`) ficou como estava. H1, H3 e H4 continuam
+descartadas e não foram mexidas; H5 segue inconclusiva.
+
+Celular (390 px, densidade 3, CPU 4×), 10 min, 3 msg/s, metade GIF, mesmo roteiro e mesma
+máquina, uma execução logo depois da outra (`PREFIXO=t6-antes` com o build sem a correção,
+`PREFIXO=t6-depois` com ela):
+
+| Celular, 10 min | Antes | Depois |
+|---|---|---|
+| Thread principal ocupada (média) | 370 ms/s (37 %) | **308 ms/s** (31 %) |
+| Tarefas > 50 ms | 37 (3,7/min); maior 287 ms | **8 (0,8/min)**; maior 76 ms |
+| Tarefas > 200 ms | 1 (287 ms, t≈303 s) | **0** |
+| FPS, pior segundo | 18 | **22** |
+| Componentes que rodam por commit de mensagem | 530 de 694 (**76,4 %**) | **9,7 de 844 (1,2 %)** |
+| Heap JS retido início → fim | 8,6 → 10,6 MB | 8,0 → 10,0 MB |
+| Quedas / recargas | 0 / 0 | 0 / 0 |
+
+- Referência: só o vídeo, sem mensagens, ocupa ~162 ms/s (controle acima). O custo do chat
+  em si caiu de ~210 para ~145 ms/s; o que sobra é o React montar a linha nova, o layout e o
+  `ResizeObserver` reancorando, não as linhas antigas.
+- O total de componentes subiu de 694 para 844 porque cada linha tem agora um nó a mais do
+  `memo` (150 linhas); eles não rodam a cada mensagem.
+- Tarefa longa da abertura da sala (fora da janela medida): 363 ms antes, 215 ms depois.
+- Variação entre execuções: a medição da Task 2 deu ~400 ms/s, 52 tarefas > 50 ms e pior
+  segundo 21 FPS no mesmo "antes" (aqui: 370 ms/s, 37 e 18 FPS).
+
+Teste que trava a regressão: `node scripts/navegador/tv-estresse.mjs --checar` (celular,
+30 s de estresse + 30 s de sonda) sai com código 1 se mais de 20 % dos componentes montados
+rodarem por commit de mensagem (`LIMITE_RENDER_PCT=`). Antes da correção: **76,5 % → FALHA**;
+depois: **1,2 % → OK**.
