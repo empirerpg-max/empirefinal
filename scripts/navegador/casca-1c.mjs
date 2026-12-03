@@ -1888,6 +1888,10 @@ if (quer('entradas')) {
   const lista = await alvos(p);
   const porSecao = ORDEM.map((s) => [s, lista.filter((a) => a.secao === s).length]);
   // Ao vivo, Pra fazer e banners já têm cada toque conferido acima; aqui entram também, uma vez mais, para fechar a conta.
+  // Ações dos títulos com nome acessível próprio (auditoria da Task 11: dois "Charts" e dois "Abrir" para lugares diferentes).
+  const nomesAcao = await p.evaluate(() => [...document.querySelectorAll('[data-paravoce] section > div:has(> h3) > :is(a, button)')].map((e) => ({ visivel: e.textContent.trim(), nome: e.getAttribute('aria-label') })));
+  const nomesRepetidos = nomesAcao.map((n) => n.nome).filter((n, i, a) => a.indexOf(n) !== i);
+  await rec(p, `ações dos títulos com nome acessível único que começa pelo texto visível (${nomesAcao.length})`, nomesAcao.length >= 6 && !nomesRepetidos.length && nomesAcao.every((n) => n.nome?.startsWith(n.visivel + ': ')), nomesAcao);
   await rec(p, `todas as seções com conteúdo têm entrada para tocar (${lista.length} no total)`, porSecao.filter(([s]) => !['cronometro', 'ticker'].includes(s)).every(([, n]) => n > 0), porSecao);
   for (const alvo of lista) {
     if (!(await p.locator('[data-paravoce]').count())) { await abrirInicio(p); }

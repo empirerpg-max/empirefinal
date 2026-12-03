@@ -17,6 +17,9 @@ const CLASSE_ACAO = `-my-3 -mr-2 inline-flex min-h-11 shrink-0 items-center roun
  * protótipo desenha), 16 px das bordas; ação opcional à direita.
  */
 export function Secao({ titulo, acao, children }: { titulo: string; acao?: AcaoSecao; children: ReactNode }) {
+  // Nome acessível com a seção: duas ações "Charts" (Global 100 e Top por plataforma) e duas
+  // "Abrir" (Social e Imprensa) levam a lugares diferentes. Começa pelo texto visível (WCAG 2.5.3).
+  const nomeAcao = acao ? `${acao.rotulo}: ${titulo}` : undefined;
   return (
     <section aria-label={titulo} className="min-w-0">
       <div className="mx-4 mb-3.5 mt-[22px] flex min-w-0 items-baseline justify-between gap-2.5">
@@ -27,6 +30,7 @@ export function Secao({ titulo, acao, children }: { titulo: string; acao?: AcaoS
               to={acao.to as string}
               search={(acao.search ?? {}) as never}
               onClick={() => haptic.selection()}
+              aria-label={nomeAcao}
               className={CLASSE_ACAO}
             >
               {acao.rotulo}
@@ -38,6 +42,7 @@ export function Secao({ titulo, acao, children }: { titulo: string; acao?: AcaoS
                 haptic.selection();
                 acao.onClick();
               }}
+              aria-label={nomeAcao}
               className={CLASSE_ACAO}
             >
               {acao.rotulo}
