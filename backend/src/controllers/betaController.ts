@@ -275,9 +275,10 @@ export async function betaEscolhaController(request: Request, ctx?: WaitUntilCtx
 }
 
 /**
- * Popup de boas-vindas visto (qualquer saída dele). Grava no id da sessão: com
- * o admin "vendo como", a sessão é a do jogador visto (como /escolha), então a
- * conta do admin nunca é marcada. Uma escrita no D1, sem ler a config.
+ * Popup de boas-vindas visto (qualquer saída dele). Grava no id da sessão. No
+ * "vendo como" o token é o do jogador visto e nada aqui distingue o admin, então
+ * o app não chama este POST nesse caso (marcacaoBoasVindas, src/lib/beta/cliente.ts).
+ * Uma escrita no D1, sem ler a config.
  */
 export async function betaBoasVindasController(request: Request): Promise<Response> {
   const sessao = await verifySessionToken(extractBearerToken(request));

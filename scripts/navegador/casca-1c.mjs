@@ -663,6 +663,29 @@ if (quer('boasvindas')) {
   }
 
   {
+    // "Vendo como" (admin simulando um jogador que nunca viu): o popup abre para o admin
+    // conferir, mas fechar não marca o jogador (sem POST, nada no estado guardado dele);
+    // nesta aba ele não reabre ao trocar de tela nem ao recarregar.
+    const { page: p } = await abrirPagina(b, { largura: 390, perfil: 'jogador', impersonar: true, beta: NOVO, dados: DADOS_INICIO });
+    p.boasVindasPosts = 0;
+    await abrir(p);
+    const abriu = await aberto(p);
+    const faixa = await p.getByText('Vendo como').count();
+    await botao(p, 'Começar no Beta').click();
+    const fechou = await esperarFechar(p);
+    await p.waitForTimeout(800);
+    await irNoApp(p, '/perfil', 1500); await irNoApp(p, '/', 1500);
+    const reabriuNavegando = await aberto(p);
+    await p.reload(); await p.waitForTimeout(2500);
+    const reabriuRecarregando = await aberto(p);
+    const guardado = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('empireBetaEstado:jogador-teste'))?.boasVindasVistas ?? null; } catch { return 'erro'; } });
+    await rec(p, 'Vendo como: abre para o admin; fechar não manda POST nem marca o jogador no aparelho; não reabre navegando nem recarregando',
+      abriu && faixa > 0 && fechou && p.boasVindasPosts === 0 && guardado !== true && !reabriuNavegando && !reabriuRecarregando && errosApp(p).length === 0,
+      { abriu, faixa, fechou, posts: p.boasVindasPosts, guardado, reabriuNavegando, reabriuRecarregando, erros: errosApp(p) });
+    await fechar(p);
+  }
+
+  {
     // Modo obrigatório: sem "Prefiro a versão anterior".
     const p = await pagina({ beta: { modo: 'obrigatorio', versao: 'beta', boasVindasVistas: false } });
     await abrir(p);
