@@ -33,19 +33,19 @@ export type MensagemChat = {
   pending?: boolean;
 };
 
-export type PapelChat = "fa" | "artista" | "equipe" | "sistema";
+/** No chat todo mundo comenta como usuário (decisão do dono: não existe papel "artista"). */
+export type PapelChat = "usuario" | "equipe" | "sistema";
 
-/** Papel de quem escreveu: bot `empire-tv` → sistema; admin → equipe; artista → artista; resto → fã. */
+/** Papel de quem escreveu: bot `empire-tv` → sistema; admin → equipe; resto → usuário. */
 export function papelDaMensagem(
   m: { user_id: string | null },
-  ctx: { admins: Set<string>; artistas: Set<string> },
+  ctx: { admins: Set<string> },
 ): PapelChat {
   const id = m.user_id;
-  if (!id) return "fa";
+  if (!id) return "usuario";
   if (id === ID_SISTEMA) return "sistema";
   if (ctx.admins.has(id)) return "equipe";
-  if (ctx.artistas.has(id)) return "artista";
-  return "fa";
+  return "usuario";
 }
 
 export type Citacao = { nome: string; texto: string; id?: string };
@@ -102,6 +102,21 @@ export function ehAvisoEnquete(m: Pick<MensagemChat, "text">): boolean {
   return m.text.startsWith(ENQ_PREFIX) || m.text.startsWith(ENQRES_PREFIX);
 }
 
+/** Aviso de enquete escrito pelo bot da sala (`user_id = "empire-tv"`): só esses viram pílula. */
+export function ehAvisoDoBot(m: Pick<MensagemChat, "text" | "userId">): boolean {
+  return m.userId === ID_SISTEMA && ehAvisoEnquete(m);
+}
+
+/** Id da enquete de um aviso `ENQ::id` / `ENQRES::id`. */
+export function idDoAviso(m: Pick<MensagemChat, "text">): string {
+  const p = m.text.startsWith(ENQRES_PREFIX)
+    ? ENQRES_PREFIX
+    : m.text.startsWith(ENQ_PREFIX)
+      ? ENQ_PREFIX
+      : "";
+  return m.text.slice(p.length).trim();
+}
+
 /**
  * Lista do chat na ordem da tela: separador de horário no começo, quando passa
  * 15 min ou mais entre duas mensagens ou quando o dia muda; chegada ao Red
@@ -152,6 +167,32 @@ export function contarNovas(totalAntes: number, totalAgora: number, noFim: boole
 /** Texto para copiar/mostrar: GIF vira só o endereço (como a versão anterior). */
 export function textoParaCopiar(t: string): string {
   return ehMidia(t) ? t.replace(/^[A-Z_]+::/, "") : t;
+}
+
+/**
+ * Histórico buscado de novo (a aba voltou do 2º plano). `noFim`: troca a lista
+ * pelas recebidas, mantendo só as otimistas ainda pendentes. Longe do fim:
+ * junta por id (as páginas antigas e as pendentes ficam) e conta as que
+ * chegaram de outras pessoas (base do "↓ N novas").
+ */
+export function juntarHistorico(
+  atual: MensagemChat[],
+  recebidas: MensagemChat[],
+  noFim: boolean,
+  ehMinha: (m: MensagemChat) => boolean,
+): { lista: MensagemChat[]; novasDeOutros: number } {
+  const pendentes = atual.filter((m) => m.pending);
+  if (noFim) {
+    const ids = new Set(recebidas.map((m) => m.id));
+    return { lista: [...recebidas, ...pendentes.filter((m) => !ids.has(m.id))], novasDeOutros: 0 };
+  }
+  const ja = new Set(atual.map((m) => m.id));
+  const maisNova = atual.reduce((t, m) => (m.pending ? t : Math.max(t, m.ts)), -Infinity);
+  const novas = recebidas.filter((m) => !ja.has(m.id));
+  if (novas.length === 0) return { lista: atual, novasDeOutros: 0 };
+  const lista = [...atual, ...novas].sort((a, b) => a.ts - b.ts);
+  const novasDeOutros = novas.filter((m) => m.ts > maisNova && !ehMinha(m)).length;
+  return { lista, novasDeOutros };
 }
 
 /** Linha do banco → mensagem. */

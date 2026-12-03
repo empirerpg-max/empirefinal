@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Copy, Loader2, Reply, X } from "lucide-react";
-import { getStoredLogin, isAdminLogin } from "@/components/LoginScreen";
+import { getStoredLogin } from "@/components/LoginScreen";
 import { EnqueteFaixa } from "@/components/EmpireTV/EnqueteFaixa";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { useMovimento } from "@/hooks/useMovimento";
 import { estaNoFim, pertoDoTopo } from "@/lib/tvChatRolagem";
 import { CLASSE_TOQUE } from "@/lib/movimento";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { opcoesConsulta } from "@/lib/consultas";
 import {
-  ENQRES_PREFIX,
-  ENQ_PREFIX,
-  ID_SISTEMA,
+  ehAvisoDoBot,
+  idDoAviso,
   citacaoDe,
   contarNovas,
   montarItensChat,
@@ -32,16 +34,21 @@ import {
 import { CaixaChatBeta } from "./CaixaChatBeta";
 import type { PropsChatSala } from "./SalaBeta";
 
-const idEnquete = (m: MensagemChat) =>
-  (m.text.startsWith(ENQRES_PREFIX)
-    ? m.text.slice(ENQRES_PREFIX.length)
-    : m.text.slice(ENQ_PREFIX.length)
-  ).trim();
-const ehEnquete = (m: MensagemChat) =>
-  m.userId === ID_SISTEMA && (m.text.startsWith(ENQ_PREFIX) || m.text.startsWith(ENQRES_PREFIX));
+/** Milissegundos até a próxima meia-noite (hora do aparelho). */
+function ateMeiaNoite(agora = new Date()): number {
+  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
+  return Math.max(1_000, amanha.getTime() - agora.getTime() + 500);
+}
 
-/** Conjunto vazio estável (sem fonte de artistas no cliente ainda; ver relatório da Task 10). */
-const SEM_ARTISTAS = new Set<string>();
+/** Dia de referência dos separadores ("Hoje"/"Ontem"): muda sozinho à meia-noite. */
+function useHoje(): Date {
+  const [hoje, setHoje] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setTimeout(() => setHoje(new Date()), ateMeiaNoite(hoje));
+    return () => window.clearTimeout(t);
+  }, [hoje]);
+  return hoje;
+}
 
 /**
  * Chat compacto da sala da TV no Beta (spec 6.19 item 5–7; protótipo
@@ -238,14 +245,19 @@ export function ChatBeta({
     [],
   );
 
-  // Papéis: o bot é sistema; equipe = admin (o id histórico e, para a própria
-  // pessoa, o tipo de perfil do login). Artistas: sem fonte no cliente ainda.
+  // Papéis: o bot é sistema; equipe = admins (lista do servidor, lida 1× e
+  // guardada 5 min; + a própria pessoa se for admin); o resto é usuário.
+  const listaAdmins = useQuery({
+    queryKey: ["tv-chat-admins"],
+    queryFn: () => api.adminsDoChatTV(),
+    ...opcoesConsulta("catalogo"),
+  }).data;
   const admins = useMemo(() => {
-    const s = new Set<string>();
-    for (const m of mensagens) if (m.userId && isAdminLogin(null, m.userId)) s.add(m.userId);
+    const s = new Set<string>(listaAdmins ?? []);
     if (souAdmin && eu.id) s.add(eu.id);
     return s;
-  }, [mensagens, souAdmin, eu.id]);
+  }, [listaAdmins, souAdmin, eu.id]);
+  const hoje = useHoje();
 
   const enquetePorId = useMemo(
     () => new Map(enquetes.lista.map((e) => [e.id, e])),
@@ -254,12 +266,8 @@ export function ChatBeta({
   const enqueteAberta = enquetes.lista.find((e) => e.aberta) ?? null;
   const itens = useMemo(
     () =>
-      montarItensChat(
-        mensagens,
-        new Date(),
-        (m) => !ehEnquete(m) || enquetePorId.has(idEnquete(m)),
-      ),
-    [mensagens, enquetePorId],
+      montarItensChat(mensagens, hoje, (m) => !ehAvisoDoBot(m) || enquetePorId.has(idDoAviso(m))),
+    [mensagens, enquetePorId, hoje],
   );
 
   const enviar = async (texto: string) => {
@@ -334,12 +342,9 @@ export function ChatBeta({
                       />
                     );
                   const m = it.msg;
-                  const papel = papelDaMensagem(
-                    { user_id: m.userId ?? null },
-                    { admins, artistas: SEM_ARTISTAS },
-                  );
+                  const papel = papelDaMensagem({ user_id: m.userId ?? null }, { admins });
                   if (papel === "sistema") {
-                    const enq = ehEnquete(m) ? enquetePorId.get(idEnquete(m)) : undefined;
+                    const enq = ehAvisoDoBot(m) ? enquetePorId.get(idDoAviso(m)) : undefined;
                     if (enq) return <AvisoEnquete key={m.id} m={m} enq={enq} acoes={acoes} />;
                     return <AvisoSistema key={m.id} texto={m.text} />;
                   }

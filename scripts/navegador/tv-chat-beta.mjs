@@ -32,11 +32,14 @@ const PROGRAMAS = {
   data: GRADE.data.map((p, i) => (i === 0 ? { ...p, tipo_evento: 'EVENTOS OFICIAIS, PREMIAÇÕES, SUPERBOWL' } : p)),
 };
 const ENQUETE = { id: 'e1', pergunta: 'Quem leva Clipe do Ano?', tipo: 'unica', opcoes: ['Nova Valente', 'Kai Monroe'], secreto: false, soFim: false, aberta: true, encerraEm: null, criadaEm: AGORA - 60_000, encerradaEm: null, contagem: [3, 2], pct: [60, 40], total: 5, vencedores: [0], meuVoto: null };
+let pedidosAdmins = 0;
 const DADOS = {
   ...DADOS_INICIO,
   '/api/tv/programas': PROGRAMAS,
   '/api/tv/enquetes': { ok: true, enquetes: [ENQUETE] },
   '/api/tv/red-carpet': { success: true, data: [] },
+  // Equipe: lista do servidor (id histórico + Tipo de Perfil = Admin).
+  '/api/tv/chat/admins': () => { pedidosAdmins++; return { ok: true, ids: ['810141686', 'adm-2'] }; },
 };
 
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -92,6 +95,7 @@ const BASE_CONVERSA = [
   linha(103, AGORA - 13 * 60_000, { user_name: 'Bia Kalli', user_id: 'u-bia', text: 'GIF::' + GIF }),
   linha(104, AGORA - 12 * 60_000, { user_name: 'Empire TV', user_id: 'empire-tv', text: 'ENQ::e1' }),
   linha(105, AGORA - 11 * 60_000, { user_name: 'Engraçadinho', user_id: 'u-x', text: 'ENQ::e1' }),
+  linha(107, AGORA - 10.5 * 60_000, { user_name: 'Hugo', user_id: 'adm-2', text: 'boa noite, sala!' }),
   linha(106, AGORA - 10 * 60_000, { user_name: 'Dante Cruz', user_id: 'u-dante', text: 'primeiro a Nova', reply_to: { id: uid(14), user: 'Fã 14', text: 'mensagem 14' } }),
 ];
 
@@ -166,6 +170,7 @@ const BASE_CONVERSA = [
 
 // ---- D, E, F, G.
 {
+  pedidosAdmins = 0;
   const { page, ctx, erros, s } = await abrirSala(browser, BASE_CONVERSA);
   const linha14 = page.locator(`#tvmsg-${uid(14)}`);
   await linha14.scrollIntoViewIfNeeded();
@@ -204,8 +209,10 @@ const BASE_CONVERSA = [
   // F. Papéis e avisos.
   const equipe = page.locator(`#tvmsg-${uid(101)}`);
   rec('F: admin (id histórico) com selo "equipe"', (await equipe.getAttribute('data-papel')) === 'equipe' && (await equipe.locator('i', { hasText: 'equipe' }).count()) === 1);
+  rec('F: admin da planilha (lista do servidor) também é equipe', (await page.locator(`#tvmsg-${uid(107)}`).getAttribute('data-papel')) === 'equipe');
+  rec('F: lista de admins pedida 1× na sala (não por mensagem)', pedidosAdmins === 1, pedidosAdmins);
   const cor = await page.locator(`#tvmsg-${uid(1)} b`).first().getAttribute('class');
-  rec('F: fã com a cor do nome de hoje', /text-(rose|amber|emerald|sky|violet|pink|orange|teal)-400/.test(cor), cor);
+  rec('F: usuário com a cor do nome de hoje (papel usuario)', /text-(rose|amber|emerald|sky|violet|pink|orange|teal)-400/.test(cor), cor);
   rec('F: aviso falso de enquete (de outra pessoa) some', (await page.locator(`#tvmsg-${uid(105)}`).count()) === 0 && (await page.locator('[data-chat-enquete]').count()) === 1);
   rec('F: faixa da enquete fixada no topo', (await page.locator('[data-enquete-faixa="e1"]').count()) === 1);
   rec('F: separador de horário', (await page.locator('[data-chat-separador]').count()) >= 1);
@@ -229,6 +236,24 @@ const BASE_CONVERSA = [
   await page.waitForTimeout(600);
   rec('G: linhas não remontam com mensagem nova', await page.$eval(`#tvmsg-${uid(1)}`, (el) => el.__marca === 1));
   rec('D–G: sem erro de console', erros.length === 0, erros);
+  await ctx.close();
+}
+
+// ---- H. Volta do 2º plano lendo mais acima: junta por id (as antigas ficam) e conta as novas.
+{
+  const muitas = Array.from({ length: 210 }, (_, i) => linha(i + 1, AGORA - (210 - i) * 30_000));
+  const { page, ctx, s } = await abrirSala(browser, muitas);
+  await page.$eval('[data-chat-rolagem]', (el) => { el.scrollTop = 0; el.dispatchEvent(new Event('scroll')); });
+  await page.waitForFunction(() => document.querySelectorAll('[data-chat-msg]').length > 150, null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const antes = await page.locator('[data-chat-msg]').count();
+  // Duas chegam enquanto a aba estava escondida (sem Realtime) e a aba volta.
+  s.mensagens.push(linha(801, AGORA + 1000, { user_name: 'Kai Monroe', user_id: 'u-kai' }), linha(802, AGORA + 2000, { user_name: 'Oruã', user_id: 'u-orua' }));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(1200);
+  const depois = await page.locator('[data-chat-msg]').count();
+  rec('H: volta do 2º plano mantém as antigas e junta as novas', antes === 200 && depois === 202 && (await page.locator(`#tvmsg-${uid(1)}`).count()) === 0 && (await page.locator(`#tvmsg-${uid(11)}`).count()) === 1, { antes, depois });
+  rec('H: e conta "↓ 2 novas"', (await novasTxt(page)) === '↓ 2 novas', await novasTxt(page));
   await ctx.close();
 }
 

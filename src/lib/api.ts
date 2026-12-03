@@ -857,6 +857,16 @@ export const api = {
 
   // ---- Enquetes do chat da Empire TV (D1) ----
   /** Lista as enquetes da sala (abertas primeiro). null = falhou (mantém a lista atual). */
+  /** Ids de quem é "equipe" no chat da TV (admins; o servidor guarda 5 min). Falha → []. */
+  async adminsDoChatTV(): Promise<string[]> {
+    try {
+      const res = await fetch("/api/tv/chat/admins");
+      const json = await res.json().catch(() => null);
+      return res.ok && json?.ok && Array.isArray(json.ids) ? json.ids.map(String) : [];
+    } catch {
+      return [];
+    }
+  },
   async listarEnquetesTV(programaId: string): Promise<EnqueteTV[] | null> {
     try {
       const res = await fetch(`/api/tv/enquetes?programa_id=${encodeURIComponent(programaId)}`, {

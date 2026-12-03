@@ -5,6 +5,7 @@ import {
   ENQ_PREFIX,
   ENQRES_PREFIX,
   ID_SISTEMA,
+  juntarHistorico,
   mensagemDoBanco,
   type MensagemChat,
 } from "@/lib/tv/chatBeta";
@@ -73,15 +74,22 @@ export function useChatSala(opcoes: OpcoesChatSala) {
         .order("created_at", { ascending: false })
         .limit(LIMITE_HISTORICO);
       if (!vivo || !data) return;
-      setTemMaisAntigas(data.length === LIMITE_HISTORICO);
-      op.current.aoCarregarHistorico(primeira);
+      const recebidas = data
+        .slice()
+        .reverse()
+        .map((r) => mensagemDoBanco(r as LinhaBanco));
+      const eraPrimeira = primeira;
       primeira = false;
-      setMensagens(
-        data
-          .slice()
-          .reverse()
-          .map((r) => mensagemDoBanco(r as LinhaBanco)),
-      );
+      op.current.aoCarregarHistorico(eraPrimeira);
+      // Volta do 2º plano com a pessoa lendo mais acima: junta por id (não perde as
+      // páginas antigas nem as pendentes) e conta as novas de outras pessoas.
+      const noFim = eraPrimeira || op.current.noFim();
+      const { eu } = op.current;
+      const ehMinha = (m: MensagemChat) => (eu.id ? m.userId === eu.id : m.user === eu.nome);
+      const r = juntarHistorico(mensagensRef.current, recebidas, noFim, ehMinha);
+      if (noFim) setTemMaisAntigas(data.length === LIMITE_HISTORICO);
+      if (r.novasDeOutros) setChegadas((n) => n + r.novasDeOutros);
+      setMensagens(r.lista);
       setCarregado(true);
     };
 

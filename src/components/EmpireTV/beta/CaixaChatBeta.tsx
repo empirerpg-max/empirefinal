@@ -1,8 +1,7 @@
 import { useState, type RefObject } from "react";
 import { ImagePlus, Loader2, Send, Upload, X } from "lucide-react";
-import { GIF_PREFIX, VIDEO_GIF_PREFIX, type MensagemChat } from "@/lib/tv/chatBeta";
-
-type Gif = { id: string; name: string; url: string; isVideo?: boolean; usos?: number };
+import type { MensagemChat } from "@/lib/tv/chatBeta";
+import { envolverComMarcador, gifsDaAba, useGifsChat } from "@/components/EmpireTV/useGifsChat";
 
 /**
  * Caixa de mensagem do chat do Beta — PROVISÓRIA: é a caixa de hoje (B, I,
@@ -24,11 +23,21 @@ export function CaixaChatBeta({
 }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const [gifPickerOpen, setGifPickerOpen] = useState(false);
-  const [gifPickerTab, setGifPickerTab] = useState<"usados" | "recentes">("usados");
-  const [gifs, setGifs] = useState<Gif[] | null>(null);
-  const [uploadingGif, setUploadingGif] = useState(false);
   const [gifFile, setGifFile] = useState<HTMLInputElement | null>(null);
+  const g = useGifsChat(enviar, setSending);
+  const {
+    gifPickerOpen,
+    setGifPickerOpen,
+    gifPickerTab,
+    setGifPickerTab,
+    gifs,
+    uploadingGif,
+    openGifPicker,
+  } = g;
+  // GIF: a mensagem otimista já some sozinha se o servidor recusar.
+  const sendGif = (url: string, isVideo?: boolean, fileId?: string) =>
+    g.sendGif(url, isVideo, fileId).catch(() => {});
+  const uploadGif = (file: File) => g.uploadGif(file);
 
   const send = async () => {
     const t = text.trim();
@@ -44,99 +53,19 @@ export function CaixaChatBeta({
     }
   };
 
-  const openGifPicker = async () => {
-    setGifPickerOpen(true);
-    if (gifs !== null) return;
-    try {
-      const res = await fetch("/api/empire-tv/gifs");
-      const json = await res.json().catch(() => null);
-      setGifs(Array.isArray(json?.data) ? json.data : []);
-    } catch {
-      setGifs([]);
-    }
-  };
-
-  const sendGif = async (url: string, isVideo?: boolean, fileId?: string) => {
-    setGifPickerOpen(false);
-    setSending(true);
-    try {
-      await enviar(`${isVideo ? VIDEO_GIF_PREFIX : GIF_PREFIX}${url}`);
-      // Conta o uso (base do "Mais usados"), sem atrasar o envio.
-      const id = fileId || url.match(/[?&]id=([\w-]+)/)?.[1];
-      if (id) {
-        setGifs((prev) =>
-          prev ? prev.map((g) => (g.id === id ? { ...g, usos: (g.usos || 0) + 1 } : g)) : prev,
-        );
-        fetch("/api/empire-tv/gifs/usar", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileId: id }),
-        }).catch(() => {});
-      }
-    } catch {
-      /* a mensagem otimista já saiu da lista */
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const uploadGif = async (file: File) => {
-    if (uploadingGif) return;
-    setUploadingGif(true);
-    try {
-      const isVideo = file.type.startsWith("video/");
-      const base64Data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-      const res = await fetch("/api/gestao/upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: file.name,
-          mimeType: file.type || "image/gif",
-          base64Data,
-          folderType: "tvChatGifs",
-        }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || json?.success === false) {
-        console.error("[uploadGif] Falha no upload:", json?.error || res.status);
-        return;
-      }
-      const driveUrl = json?.data?.fileUrl;
-      const match = typeof driveUrl === "string" ? driveUrl.match(/\/d\/([\w-]+)/) : null;
-      const thumbUrl = match ? `/api/media/image?id=${match[1]}` : driveUrl;
-      if (thumbUrl) {
-        setGifs((prev) => [
-          { id: match?.[1] || String(Date.now()), name: file.name, url: thumbUrl, isVideo },
-          ...(prev || []),
-        ]);
-        await sendGif(thumbUrl, isVideo);
-      }
-    } catch (err) {
-      console.error("[uploadGif] Erro:", err);
-    } finally {
-      setUploadingGif(false);
-    }
-  };
-
-  // *negrito* / _itálico_ em volta da seleção (ou o par no cursor).
   const wrapSelection = (marker: string) => {
     const el = inputRef.current;
     if (!el) return;
-    const start = el.selectionStart ?? text.length;
-    const end = el.selectionEnd ?? text.length;
-    const middle = text.slice(start, end);
-    setText(`${text.slice(0, start)}${marker}${middle}${marker}${text.slice(end)}`);
+    const r = envolverComMarcador(
+      text,
+      el.selectionStart ?? text.length,
+      el.selectionEnd ?? text.length,
+      marker,
+    );
+    setText(r.texto);
     setTimeout(() => {
       el.focus();
-      const cursor = middle
-        ? start + marker.length + middle.length + marker.length
-        : start + marker.length;
-      el.setSelectionRange(cursor, cursor);
+      el.setSelectionRange(r.cursor, r.cursor);
     }, 0);
   };
 
@@ -210,10 +139,7 @@ export function CaixaChatBeta({
                 Nenhum GIF enviado ainda — seja o primeiro.
               </div>
             ) : (
-              (gifPickerTab === "usados"
-                ? [...gifs].sort((a, b) => (b.usos || 0) - (a.usos || 0))
-                : gifs
-              ).map((g) => (
+              gifsDaAba(gifs, gifPickerTab).map((g) => (
                 <button
                   key={g.id}
                   type="button"

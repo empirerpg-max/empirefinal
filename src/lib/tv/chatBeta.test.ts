@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   citacaoDe,
+  ehAvisoDoBot,
+  idDoAviso,
+  juntarHistorico,
+  mensagemDoBanco,
   contarNovas,
   montarItensChat,
   papelDaMensagem,
@@ -21,19 +25,13 @@ const msg = (ts: number, extra: Partial<MensagemChat> = {}): MensagemChat => ({
 });
 
 describe("papelDaMensagem (cor do nome no chat)", () => {
-  const ctx = { admins: new Set(["adm"]), artistas: new Set(["art"]) };
+  const ctx = { admins: new Set(["adm"]) };
   test("admin → equipe", () => expect(papelDaMensagem({ user_id: "adm" }, ctx)).toBe("equipe"));
-  test("artista → artista", () => expect(papelDaMensagem({ user_id: "art" }, ctx)).toBe("artista"));
   test("empire-tv → sistema", () =>
     expect(papelDaMensagem({ user_id: "empire-tv" }, ctx)).toBe("sistema"));
-  test("resto (e sem id) → fã", () => {
-    expect(papelDaMensagem({ user_id: "u9" }, ctx)).toBe("fa");
-    expect(papelDaMensagem({ user_id: null }, ctx)).toBe("fa");
-  });
-  test("admin que também é artista conta como equipe", () => {
-    expect(
-      papelDaMensagem({ user_id: "x" }, { admins: new Set(["x"]), artistas: new Set(["x"]) }),
-    ).toBe("equipe");
+  test("resto (e sem id) → usuário; não existe papel artista", () => {
+    expect(papelDaMensagem({ user_id: "u9" }, ctx)).toBe("usuario");
+    expect(papelDaMensagem({ user_id: null }, ctx)).toBe("usuario");
   });
 });
 
@@ -141,4 +139,64 @@ describe("contarNovas", () => {
   test("no fim → 0", () => expect(contarNovas(10, 13, true)).toBe(0));
   test("longe do fim → as que chegaram", () => expect(contarNovas(10, 13, false)).toBe(3));
   test("nunca negativo", () => expect(contarNovas(13, 10, false)).toBe(0));
+});
+
+describe("avisos do bot (ehAvisoDoBot / idDoAviso)", () => {
+  // Linha como o servidor grava (tvController avisarNoChat: user_name "Empire TV", user_id
+  // "empire-tv", sem foto nem resposta) e como o Supabase devolve (id/created_at do banco).
+  const linhaReal = {
+    id: "5f0c6c1e-1111-4222-8333-444455556666",
+    programa_id: "sala-empire-tv",
+    user_name: "Empire TV",
+    user_id: "empire-tv",
+    user_photo: null,
+    text: "ENQ::enq_1764800000000_ab12",
+    reply_to: null,
+    created_at: "2026-12-03T23:10:00.000Z",
+  };
+  test("linha real do servidor vira aviso do bot com o id da enquete", () => {
+    const m = mensagemDoBanco(linhaReal);
+    expect(ehAvisoDoBot(m)).toBe(true);
+    expect(idDoAviso(m)).toBe("enq_1764800000000_ab12");
+    expect(m.user).toBe("Empire TV");
+  });
+  test("ENQRES:: também; espaço em volta do id sai", () => {
+    expect(idDoAviso({ text: "ENQRES:: e9 " })).toBe("e9");
+    expect(ehAvisoDoBot({ text: "ENQRES::e9", userId: "empire-tv" })).toBe(true);
+  });
+  test("mesmo texto de outra pessoa ou sem prefixo não é aviso do bot", () => {
+    expect(ehAvisoDoBot({ text: "ENQ::e1", userId: "u5" })).toBe(false);
+    expect(ehAvisoDoBot({ text: "oi", userId: "empire-tv" })).toBe(false);
+  });
+});
+
+describe("juntarHistorico (volta do 2º plano)", () => {
+  const m = (id: string, ts: number, extra: Partial<MensagemChat> = {}): MensagemChat => ({
+    id,
+    user: "Fã",
+    userId: "u1",
+    text: id,
+    ts,
+    ...extra,
+  });
+  const minha = (x: MensagemChat) => x.userId === "eu";
+  const antiga = m("a0", 1); // de uma página antiga carregada
+  const vista = m("a1", 10);
+  const pendente = m("tmp-1", 30, { pending: true, userId: "eu" });
+
+  test("longe do fim: junta por id, mantém antigas e pendentes e conta as novas de outros", () => {
+    const recebidas = [vista, m("n1", 20), m("n2", 21, { userId: "eu" }), m("n3", 22)];
+    const r = juntarHistorico([antiga, vista, pendente], recebidas, false, minha);
+    expect(r.lista.map((x) => x.id)).toEqual(["a0", "a1", "n1", "n2", "n3", "tmp-1"]);
+    expect(r.novasDeOutros).toBe(2);
+  });
+  test("longe do fim e nada novo: mesma lista (mesmo objeto)", () => {
+    const atual = [antiga, vista];
+    expect(juntarHistorico(atual, [vista], false, minha).lista).toBe(atual);
+  });
+  test("no fim: troca pelas recebidas e mantém só as pendentes", () => {
+    const r = juntarHistorico([antiga, vista, pendente], [vista, m("n1", 20)], true, minha);
+    expect(r.lista.map((x) => x.id)).toEqual(["a1", "n1", "tmp-1"]);
+    expect(r.novasDeOutros).toBe(0);
+  });
 });

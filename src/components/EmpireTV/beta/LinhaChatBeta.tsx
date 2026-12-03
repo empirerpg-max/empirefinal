@@ -159,12 +159,8 @@ function LinhaChatBetaBase({ m, citacao, papel, acoes, pecas }: PropsLinha) {
     return () => a.stop();
   }, [g.ativo, g.deslocamento, reduzir, x]);
 
-  const corNome =
-    papel === "equipe"
-      ? "text-amber-500"
-      : papel === "artista"
-        ? "text-destaque"
-        : pecas.corDoNome(m.user);
+  // Equipe em âmbar; usuário na cor do nome de hoje (a Task 11 pluga aqui a cor escolhida).
+  const corNome = papel === "equipe" ? "text-amber-500" : pecas.corDoNome(m.user);
   const ehMidia = m.text.startsWith(GIF_PREFIX) || m.text.startsWith(VIDEO_GIF_PREFIX);
   const nome = (
     <b className={`mr-0.5 font-extrabold ${corNome}`}>
@@ -187,7 +183,7 @@ function LinhaChatBetaBase({ m, citacao, papel, acoes, pecas }: PropsLinha) {
       data-papel={papel}
       {...g.handlers}
       style={g.style}
-      className={`overflow-hidden rounded-lg ${m.pending ? "opacity-50" : ""}`}
+      className={`overflow-x-clip rounded-lg ${m.pending ? "opacity-50" : ""}`}
     >
       <motion.div
         style={{ x }}
@@ -216,10 +212,15 @@ function LinhaChatBetaBase({ m, citacao, papel, acoes, pecas }: PropsLinha) {
             <button
               type="button"
               onClick={() => citacao.id && acoes.irPara(citacao.id)}
-              className="mb-0.5 block w-full min-w-0 truncate border-l-2 border-destaque pl-2 text-left text-[12px] text-texto-secundario"
+              // Alvo de 44 px sem mudar o desenho (a linha tem ~16 px): ::after
+              // 14 px acima e abaixo; o corte "…" fica no span (o overflow do
+              // botão cortaria o ::after).
+              className="relative mb-0.5 block w-full min-w-0 border-l-2 border-destaque pl-2 text-left text-[12px] text-texto-secundario after:absolute after:inset-x-0 after:-inset-y-[14px] after:content-['']"
             >
-              {citacao.nome ? `${citacao.nome}: ` : ""}
-              {citacao.texto}
+              <span className="block truncate">
+                {citacao.nome ? `${citacao.nome}: ` : ""}
+                {citacao.texto}
+              </span>
             </button>
           )}
           {ehMidia ? (

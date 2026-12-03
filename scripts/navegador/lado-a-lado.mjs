@@ -168,7 +168,7 @@ export const CENAS = {
     prototipo: async (page) => { await ver('tv')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-open="tv"]').click()); await page.waitForTimeout(700); },
     app: {
       caminho: '/tv?sala=ao-vivo', beta: BETA,
-      dados: { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO, '/api/tv/enquetes': { ok: true, enquetes: [ENQUETE_SALA] } },
+      dados: { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO, '/api/tv/enquetes': { ok: true, enquetes: [ENQUETE_SALA] }, '/api/tv/chat/admins': { ok: true, ids: ['810141686'] } },
       // Chat (Task 10): rola até o 2º separador no alto (como o protótipo, que mostra o começo) e
       // 3 mensagens chegam pelo Realtime → "↓ 3 novas".
       antes: async (page) => { page.chat = await instalarChatFalso(page, CHAT_SALA); },

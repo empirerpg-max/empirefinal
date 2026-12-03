@@ -868,7 +868,8 @@ function jsonEnquete(corpo: unknown, status: number): Response {
 
 // Aviso no chat (Supabase, service role). Falha só é registrada. Grava na
 // chave fixa da sala (fase 1d): o chat é um só; `programaId` (programa da
-// enquete) fica só para o log.
+// enquete) fica só para o log. A coluna é `user_name` (NOT NULL): com `user`
+// (sem essa coluna) o PostgREST recusava o insert e nenhum aviso chegava ao chat.
 async function avisarNoChat(programaId: string, texto: string): Promise<void> {
   try {
     const { url, key } = getSupabaseCreds();
@@ -881,7 +882,7 @@ async function avisarNoChat(programaId: string, texto: string): Promise<void> {
         "Content-Type": "application/json",
         Prefer: "return=minimal",
       },
-      body: JSON.stringify({ programa_id: CHAVE_CHAT_SALA, user: "Empire TV", user_id: "empire-tv", text: texto }),
+      body: JSON.stringify({ programa_id: CHAVE_CHAT_SALA, user_name: "Empire TV", user_id: "empire-tv", text: texto }),
     });
     if (!res.ok) console.warn("[enquetes] Supabase recusou o aviso:", programaId, res.status);
   } catch (err) {

@@ -184,6 +184,7 @@ import {
   deleteRedCarpetPostController,
 } from "../controllers/redCarpetController";
 import { denunciarMensagemController, tirarReacaoController } from "../controllers/tvSalaController";
+import { adminsDoChatController } from "../controllers/tvChatAdminsController";
 import { getEnqueteController, responderEnqueteController } from "../controllers/enqueteController";
 import {
   getPontosController,
@@ -616,6 +617,7 @@ export async function handleEmpireApiRoutes(
     "/api/tv/red-carpet/curtir",
     "/api/tv/reacoes/tirar",
     "/api/tv/chat/denunciar",
+    "/api/tv/chat/admins",
     "/api/tv/red-carpet/ranking",
     "/api/tv/red-carpet/deletar",
     "/api/tv/enquete",
@@ -1463,6 +1465,8 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await tirarReacaoController(request);
+  } else if (url.pathname === "/api/tv/chat/admins") {
+    response = await adminsDoChatController();
   } else if (url.pathname === "/api/tv/chat/denunciar") {
     if (request.method !== "POST") {
       return new Response(
