@@ -2054,6 +2054,36 @@ if (quer('ponto')) {
       await fechar(p);
     }
   }
+  // Detalhe da música em tela estreita: nos 3 cards (Disponível, Utilizado, Soma), ícone, rótulo e
+  // valor ficam dentro da área do card (sem o padding), o ícone não é espremido e nenhum rótulo é cortado ("…" ou scroll).
+  for (const versao of ['anterior', 'beta']) {
+    for (const w of [320, 360, 390]) {
+      const p = await novaPagina({ largura: w, dados: DADOS_PONTO, beta: { ...BETA, versao } });
+      await p.goto(BASE + '/ponto/distribuir/planilha');
+      await p.getByText('Faixa A').first().waitFor({ timeout: 15000 }).catch(() => {});
+      await p.waitForTimeout(600);
+      await p.getByText('Faixa A').first().click(); await p.waitForTimeout(800);
+      const cards = await p.evaluate(() => {
+        const grade = document.querySelector('[data-ponto-disponivel]')?.closest('.grid');
+        if (!grade) return null;
+        return [...grade.children].map((card) => {
+          const cs = getComputedStyle(card); const c = card.getBoundingClientRect();
+          const area = { l: c.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), r: c.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) };
+          const pecas = [...card.querySelectorAll('svg, p')];
+          const fora = pecas.filter((e) => { const r = e.getBoundingClientRect(); return r.left < area.l - 0.5 || r.right > area.r + 0.5 || e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis'; })
+            .map((e) => e.textContent.trim() || e.tagName);
+          const icone = Math.round(card.querySelector('svg').getBoundingClientRect().width * 10) / 10;
+          if (icone < 13.5) fora.push(`ícone espremido (${icone} px)`);
+          return { rotulo: card.querySelector('p')?.textContent.trim(), largura: Math.round(area.r - area.l), icone, linhas: Math.round(card.firstElementChild.getBoundingClientRect().height), fora };
+        });
+      });
+      await rec(p, `${versao} ${w}px detalhe da música: rótulos e valores dos 3 cards dentro da caixa, "Disponível" inteiro`,
+        cards?.length === 3 && cards.every((c) => c.fora.length === 0) && cards[0].rotulo === 'Disponível'
+          // de 360 px pra cima ícone e rótulo cabem numa linha só (em 320 o rótulo desce pra baixo do ícone)
+          && (w < 360 || cards.every((c) => c.linhas < 20)), cards);
+      await fechar(p);
+    }
+  }
   {
     // Subtela aberta direto pela URL: o "Voltar" navega ao Ponto como hoje.
     const p = await novaPagina({ largura: 390, dados: DADOS_PONTO });

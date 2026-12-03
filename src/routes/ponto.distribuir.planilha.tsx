@@ -233,29 +233,29 @@ function PontoPlanilha() {
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Wallet className="w-3.5 h-3.5 text-emerald-400" />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold">Disponível</p>
+          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
+              <Wallet className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Disponível</p>
             </div>
-            <p className="text-base font-black text-emerald-400 tabular-nums break-words" data-ponto-disponivel>{leituraSelecionada?.disponivel}</p>
+            <p className="text-base max-[359px]:text-sm font-black text-emerald-400 tabular-nums break-words" data-ponto-disponivel>{leituraSelecionada?.disponivel}</p>
           </div>
-          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold">Utilizado</p>
+          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
+              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Utilizado</p>
             </div>
-            <p className="text-base font-black text-amber-400 tabular-nums break-words" data-ponto-utilizado>{leituraSelecionada?.utilizado}</p>
+            <p className="text-base max-[359px]:text-sm font-black text-amber-400 tabular-nums break-words" data-ponto-utilizado>{leituraSelecionada?.utilizado}</p>
             {leituraSelecionada?.percentual && (
               <p className="text-[11px] font-bold text-neutral-400 tabular-nums" data-ponto-percentual>{leituraSelecionada.percentual}</p>
             )}
           </div>
-          <div className="rounded-2xl bg-neutral-900 border border-white/10 p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <CheckCircle2 className={`w-3.5 h-3.5 ${somaPreenchida >= 100 ? "text-emerald-400" : "text-neutral-500"}`} />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold">Soma</p>
+          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
+              <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${somaPreenchida >= 100 ? "text-emerald-400" : "text-neutral-500"}`} />
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Soma</p>
             </div>
-            <p className={`text-base font-black ${somaPreenchida >= 100 ? "text-emerald-400" : "text-white"}`}>
+            <p className={`text-base max-[359px]:text-sm font-black ${somaPreenchida >= 100 ? "text-emerald-400" : "text-white"}`}>
               {somaPreenchida.toFixed(0)}%
             </p>
           </div>
