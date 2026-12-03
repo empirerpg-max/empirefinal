@@ -74,7 +74,7 @@ export function RotuloPilula({ children }: { children: ReactNode }) {
 
 /**
  * Fileira de seção do Beta: fica no slot 0 do #app-scroll (rola junto com o
- * conteúdo). Início em `/` (e `/?aba=premiacoes`), `/tv`, `/tours`, `/awards`; Social só em `/acervo` (o
+ * conteúdo). Início em `/` (e `/?aba=premiacoes`), `/tv`, `/tours`; Social só em `/acervo` (o
  * `/social` tem a fileira própria). Sem fileira: devolve null.
  */
 export function FileiraSecao() {

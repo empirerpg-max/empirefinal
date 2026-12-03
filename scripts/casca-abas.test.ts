@@ -33,8 +33,8 @@ describe("casca: abas", () => {
     expect(fileiraDaRota("/social", {})).toBeNull();
     expect(fileiraDaRota("/charts", {})).toBeNull();
   });
-  test("fileira em /awards, não no detalhe", () => {
-    expect(fileiraDaRota("/awards", {})).toBe("inicio");
+  test("Awards são telas empilhadas desde a Task 13: sem fileira (nem a vitrine nem o detalhe)", () => {
+    expect(fileiraDaRota("/awards", {})).toBeNull();
     expect(fileiraDaRota("/awards/VMA", {})).toBeNull();
   });
   test("tamanhoCasca", () => {
@@ -161,6 +161,26 @@ describe("casca: varsDaCasca", () => {
     expect(rotuloVoltar("/empire-play/forum")).toBe("Fórum");
     expect(rotuloVoltar("/tv")).toBe("Início");
     expect(rotuloVoltar("/ponto")).toBe("Voltar");
+  });
+  test("Awards empilhados (Task 13): a vitrine e o detalhe com o nome da premiação", () => {
+    expect(paginaEmpilhada("/awards")).toBe("Awards");
+    expect(paginaEmpilhada("/awards/")).toBe("Awards");
+    expect(paginaEmpilhada("/awards/VMA")).toBe("VMA");
+    // O nome vem da aba mestre "Awards" (texto livre): a URL pode chegar codificada ou não.
+    expect(paginaEmpilhada("/awards/Empire%20Music%20Awards")).toBe("Empire Music Awards");
+    expect(paginaEmpilhada("/awards/Empire Music Awards")).toBe("Empire Music Awards");
+    expect(paginaEmpilhada("/awards/Pr%C3%AAmio%20R%26B")).toBe("Prêmio R&B");
+    // "%" solto (já decodificado): fica como veio, sem quebrar.
+    expect(paginaEmpilhada("/awards/100% Hits")).toBe("100% Hits");
+    expect(paginaEmpilhada("/awards/VMA/2026")).toBeNull();
+    expect(paginaEmpilhada("/awardsx")).toBeNull();
+    expect(abaMarcadaDaRota("/awards")).toBe("inicio");
+    expect(abaMarcadaDaRota("/awards/VMA")).toBe("inicio");
+    // Saindo de uma tela empilhada para outra (Awards › pôster), o "‹" diz "Voltar", como o protótipo
+    // (`stack.length ? 'Voltar' : aba`); da aba (Início › Premiações), "Início".
+    expect(rotuloVoltar("/awards")).toBe("Voltar");
+    expect(rotuloVoltar("/awards/VMA")).toBe("Voltar");
+    expect(rotuloVoltar("/")).toBe("Início");
   });
   test("Beta: vendo como soma 32px no topo; faixa não conta", () => {
     expect(varsDaCasca(true, "celular", false, true)["--casca-topo"]).toBe(

@@ -47,7 +47,7 @@ export function fileiraDaRota(pathname: string, search: Record<string, unknown>)
   if (pathname === "/") return "inicio";
   if (pathname === "/tv") return search.sala ? null : "inicio"; // sala aberta: tela cheia
   if (pathname === "/tours") return "inicio"; // detalhe não tem fileira
-  if (pathname === "/awards") return "inicio"; // vitrine (Premiações); o detalhe não tem fileira
+  // /awards e /awards/$nome são telas empilhadas desde a Task 13 (sem fileira).
   if (pathname === "/acervo") return "social"; // o /social já tem a fileira dele
   return null;
 }
@@ -62,12 +62,27 @@ export function paginaEmpilhada(pathname: string): string | null {
   if (pathname === "/perfil") return "Meu Império";
   if (pathname === "/tutorial") return "Como usar";
   if (pathname === "/ponto") return "Ponto"; // só a raiz: as subtelas continuam as de hoje
+  if (pathname === "/awards" || pathname === "/awards/") return "Awards";
+  const award = /^\/awards\/([^/]+)$/.exec(pathname);
+  if (award) return nomeDaUrl(award[1]);
   return null;
 }
 
 /**
+ * Nome de um segmento da URL (`/awards/$nome`: o nome vem da aba mestre
+ * "Awards", texto livre). Chega codificado ou não; "%" solto fica como veio.
+ */
+function nomeDaUrl(segmento: string): string {
+  try {
+    return decodeURIComponent(segmento);
+  } catch {
+    return segmento;
+  }
+}
+
+/**
  * Aba marcada na barra/trilho/barra lateral (só o visual): a da rota; numa
- * tela empilhada (Meu Império, Como usar, Ponto), o Início, como no protótipo (a
+ * tela empilhada (Meu Império, Como usar, Ponto, Awards), o Início, como no protótipo (a
  * pilha abre por cima da aba de origem). Tocar continua usando `abaDaRota`.
  */
 export function abaMarcadaDaRota(pathname: string): AbaId | null {
@@ -99,9 +114,14 @@ export function anteriorE(telas: TelasPorEntrada, indice: number, alvo: string):
   return telaAntes(telas, indice) === alvo;
 }
 
-/** Rótulo do "‹" da tela empilhada: a aba da tela de antes; "Voltar" se ela não tem aba; "Início" se não há tela antes no app. */
+/**
+ * Rótulo do "‹" da tela empilhada: a aba da tela de antes; "Voltar" se ela não
+ * tem aba ou é outra tela empilhada (protótipo: `stack.length ? 'Voltar' : aba`,
+ * ex.: Awards › pôster); "Início" se não há tela antes no app.
+ */
 export function rotuloVoltar(anterior: string | null): string {
   if (anterior === null) return "Início";
+  if (paginaEmpilhada(anterior) !== null) return "Voltar";
   const aba = abaDaRota(anterior);
   return aba ? (ABAS_CASCA.find((a) => a.id === aba)?.rotulo ?? "Voltar") : "Voltar";
 }
