@@ -1,18 +1,31 @@
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Trophy, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useBeta } from "@/hooks/useBeta";
 import { PosterAward } from "@/components/Premiacoes/PosterAward";
+import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
+import { AwardsBeta } from "@/components/Premiacoes/AwardsBeta";
 
 export const Route = createFileRoute("/awards/")({
   component: AwardsIndexPage,
 });
 
+// Beta: tela empilhada "Awards" do protótipo (`awardsAll()`), entra da direita;
+// o "‹" é o do cabeçalho da casca. A versão anterior continua em AwardsAnterior.
 function AwardsIndexPage() {
-  const navigate = useNavigate();
-  const router = useRouter();
   const beta = useBeta().estado.versao === "beta";
+  return beta ? (
+    <EntradaEmpilhada>
+      <AwardsBeta />
+    </EntradaEmpilhada>
+  ) : (
+    <AwardsAnterior />
+  );
+}
+
+function AwardsAnterior() {
+  const navigate = useNavigate();
   const [awards, setAwards] = useState<{ nome: string; foto: string }[] | null>(null);
 
   useEffect(() => {
@@ -23,20 +36,8 @@ function AwardsIndexPage() {
     <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
       <header className="flex items-center gap-3 mb-6">
         <button
-          onClick={() => {
-            // Beta: a vitrine fica em Início › Premiações; o "‹" volta uma
-            // tela (ou vai à aba, aberta direto). Anterior: o Acervo, como hoje.
-            if (!beta) return void navigate({ to: "/acervo" });
-            if (router.history.canGoBack()) router.history.back();
-            // Aberta direto: substitui a entrada (nenhuma camada aberta aqui), sem voltar em laço.
-            else void navigate({ to: "/", search: { aba: "premiacoes" }, replace: true });
-          }}
-          className={
-            beta
-              ? // Beta: o mesmo círculo, com alvo de toque de 44×44 px (U3) pelo ::before centrado.
-                "relative size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center before:absolute before:left-1/2 before:top-1/2 before:size-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
-              : "size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
-          }
+          onClick={() => navigate({ to: "/acervo" })}
+          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -61,7 +62,7 @@ function AwardsIndexPage() {
       ) : (
         <div className="grid grid-cols-2 gap-3">
           {awards.map((a) => (
-            <PosterAward key={a.nome} nome={a.nome} foto={a.foto} variante={beta ? "beta" : undefined} />
+            <PosterAward key={a.nome} nome={a.nome} foto={a.foto} />
           ))}
         </div>
       )}

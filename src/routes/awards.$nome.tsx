@@ -5,6 +5,8 @@ import { api } from "@/lib/api";
 import { SmartImg } from "@/components/SmartImg";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { ScrollArrows } from "@/components/ScrollArrows";
+import { useBeta } from "@/hooks/useBeta";
+import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
 
 export const Route = createFileRoute("/awards/$nome")({
   component: AwardDetalhePage,
@@ -31,6 +33,9 @@ function nomeExibicao(n: Nomeado): string {
 
 function AwardDetalhePage() {
   const navigate = useNavigate();
+  // Beta: tela empilhada com o nome da premiação no cabeçalho da casca (o "‹"
+  // é o dela); o conteúdo é o de hoje. Versão anterior: igual a hoje.
+  const beta = useBeta().estado.versao === "beta";
   const { nome } = Route.useParams();
   const [data, setData] = useState<AwardData | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -91,7 +96,7 @@ function AwardDetalhePage() {
     segmentoRefs.current.get(segmento)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  return (
+  const pagina = (
     <div className="pb-24 min-h-screen bg-black">
       {/* Hero: imagem cheia, com título + fileira de ícones SOBRE a imagem
           (não abaixo, no card claro) — mesma estrutura do print de referência. */}
@@ -106,12 +111,14 @@ function AwardDetalhePage() {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-black/95" />
 
-          <button
-            onClick={() => navigate({ to: "/awards" })}
-            className="absolute top-4 left-4 size-10 rounded-full bg-black/40 border border-white/15 backdrop-blur grid place-items-center"
-          >
-            <ChevronLeft className="size-5 text-white" />
-          </button>
+          {!beta && (
+            <button
+              onClick={() => navigate({ to: "/awards" })}
+              className="absolute top-4 left-4 size-10 rounded-full bg-black/40 border border-white/15 backdrop-blur grid place-items-center"
+            >
+              <ChevronLeft className="size-5 text-white" />
+            </button>
+          )}
 
           <div className="absolute inset-x-0 bottom-0 px-5 pb-6 max-w-lg mx-auto w-full">
             <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-none text-white drop-shadow">
@@ -302,4 +309,5 @@ function AwardDetalhePage() {
       </div>
     </div>
   );
+  return beta ? <EntradaEmpilhada>{pagina}</EntradaEmpilhada> : pagina;
 }
