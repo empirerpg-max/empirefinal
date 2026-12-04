@@ -26,6 +26,8 @@ import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlay
 import { NovaEnqueteSheet, MARCA_NOVA_ENQUETE } from "@/components/EmpireTV/NovaEnqueteSheet";
 import { marcarSalaAtiva, salaDaUrl, recargaPendente, aoMudarRecargaPendente, atualizarAgora, DURACAO_AVISO_MS } from "@/lib/salaAtiva";
 import { SalaBeta, type PecasSala } from "@/components/EmpireTV/beta/SalaBeta";
+import { AbaEmpireTV } from "@/components/EmpireTV/beta/AbaEmpireTV";
+import { RedCarpetCarousel } from "@/components/EmpireTV/RedCarpetCarousel";
 import { useMediaQuery, useVisualViewport } from "@/hooks/useViewport";
 import { GIF_PREFIX, VIDEO_GIF_PREFIX, RC_ARRIVAL_PREFIX, colorFor } from "@/lib/tv/chatTexto";
 import { renderFormattedText, LazyGifVideo, ComposerChat } from "@/components/EmpireTV/ChatPecas";
@@ -254,6 +256,10 @@ function TvPage() {
   // a sala pedida no endereço espera a próxima tentativa).
   const [gradeCarregada, setGradeCarregada] = useState(false);
   const [liveChannels, setLiveChannels] = useState<CanaisKick>({});
+  // Beta (aba Empire TV): a grade falhou na última tentativa (erro só aparece
+  // sem nada carregado) e "Tentar de novo" reinicia a leitura.
+  const [gradeFalhou, setGradeFalhou] = useState(false);
+  const [tentativaGrade, setTentativaGrade] = useState(0);
 
   // Recarrega a grade periodicamente — antes buscava só uma vez ao abrir a
   // tela, então marcar uma transmissão como "ao vivo" na planilha (pra
@@ -271,6 +277,7 @@ function TvPage() {
     const load = () => {
       api.listarProgramasTVComKick()
         .then((r) => {
+          if (alive) setGradeFalhou(!r.ok);
           if (!alive || !r.ok) return;
           setProgramasRaw(r.programas);
           setSalaAtual((ant) => (JSON.stringify(ant) === JSON.stringify(r.sala) ? ant : r.sala));
@@ -284,7 +291,7 @@ function TvPage() {
     load();
     const id = setInterval(load, naSala ? 60_000 : 12_000);
     return () => { alive = false; clearInterval(id); };
-  }, [naSala]);
+  }, [naSala, tentativaGrade]);
 
   // Mescla: força ao_vivo=true (e tira finalizado) para qualquer programa cujo canal Kick esteja ao vivo agora.
   const programas = useMemo<Programa[]>(() => mesclarKick(programasRaw, liveChannels), [programasRaw, liveChannels]);
@@ -484,7 +491,20 @@ function TvPage() {
         // Toda abertura da grade (cartão, "Assistir", trilho do topo) abre a
         // sala fixa. Sem a `sala` do servidor (não deveria acontecer), abre o
         // programa tocado como antes.
-        <BrowseView programas={programas} loading={loading} onPlay={(p) => { if (!abrirSala()) setWatching(p); }} />
+        betaTv ? (
+          // Beta (fase 1d, G6): aba Início › Empire TV (sala, calendário e Red Carpet).
+          <AbaEmpireTV
+            programas={programas}
+            sala={salaAtual}
+            programaSala={programaSala}
+            carregando={loading}
+            erro={gradeFalhou && !gradeCarregada}
+            onTentarDeNovo={() => { setLoading(true); setTentativaGrade((n) => n + 1); }}
+            onEntrar={() => { abrirSala(); }}
+          />
+        ) : (
+          <BrowseView programas={programas} loading={loading} onPlay={(p) => { if (!abrirSala()) setWatching(p); }} />
+        )
       )}
     </div>
   );
@@ -2230,110 +2250,6 @@ function ChatPanel({
 // cada 20 s por pessoa na sala.)
 
 // ---------- Red Carpet ----------
-function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
-  const [idx, setIdx] = useState(0);
-  const [expanded, setExpanded] = useState(false);
-  if (fotos.length === 0) return null;
-  const go = (delta: number) => setIdx((i) => Math.max(0, Math.min(fotos.length - 1, i + delta)));
-  return (
-    <div className="relative aspect-[4/5] bg-black">
-      {/* Foto como background-image (não <img>) — evita o selo nativo
-          "Visual Look Up" que o Safari/iOS sobrepõe automaticamente em
-          <img> com uma pessoa/objeto reconhecível na cena. */}
-      <button
-        type="button"
-        onClick={() => setExpanded(true)}
-        aria-label={`Ver foto do look ${idx + 1} de ${fotos.length} em tela cheia`}
-        className="block w-full h-full bg-center bg-cover"
-        style={{ backgroundImage: `url(${driveRawImg(fotos[idx])})` }}
-      />
-      {fotos.length > 1 && (
-        <>
-          {idx > 0 && (
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              className="absolute left-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/45 backdrop-blur grid place-items-center text-white"
-              aria-label="Foto anterior"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-          )}
-          {idx < fotos.length - 1 && (
-            <button
-              type="button"
-              onClick={() => go(1)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/45 backdrop-blur grid place-items-center text-white"
-              aria-label="Próxima foto"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          )}
-          <div className="absolute bottom-2.5 left-0 right-0 flex justify-center gap-1">
-            {fotos.map((_, i) => (
-              <span key={i} className={`h-1 rounded-full transition-all ${i === idx ? "w-3.5 bg-white" : "w-1 bg-white/40"}`} />
-            ))}
-          </div>
-        </>
-      )}
-
-      {expanded && (
-        <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center" onClick={() => setExpanded(false)}>
-          {/* Botão de fechar afastado do topo por env(safe-area-inset-top) —
-              mesma correção já aplicada no expandir de capa de álbum
-              (Forum.tsx) e na Revista (acervo.tsx): sem isso, colide com o
-              notch/status bar e só dá pra sair arrastando pra baixo. */}
-          <button
-            type="button"
-            onClick={() => setExpanded(false)}
-            className="absolute right-4 z-20 size-9 rounded-full bg-black/60 backdrop-blur grid place-items-center text-white"
-            style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
-            aria-label="Fechar"
-          >
-            <X className="size-5" />
-          </button>
-          <div
-            role="img"
-            aria-label={`Foto do look ${idx + 1} de ${fotos.length}`}
-            className="w-full h-full bg-center bg-contain bg-no-repeat"
-            style={{ backgroundImage: `url(${driveRawImg(fotos[idx])})` }}
-            onClick={(e) => e.stopPropagation()}
-          />
-          {fotos.length > 1 && (
-            <>
-              {idx > 0 && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); go(-1); }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 backdrop-blur grid place-items-center text-white"
-                  aria-label="Foto anterior"
-                >
-                  <ChevronLeft className="size-5" />
-                </button>
-              )}
-              {idx < fotos.length - 1 && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); go(1); }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 backdrop-blur grid place-items-center text-white"
-                  aria-label="Próxima foto"
-                >
-                  <ChevronRight className="size-5" />
-                </button>
-              )}
-              <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-1.5">
-                {fotos.map((_, i) => (
-                  <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-1.5 bg-white/40"}`} />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function RedCarpetComposer({
   programa,
   artists,

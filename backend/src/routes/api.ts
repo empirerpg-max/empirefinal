@@ -182,6 +182,7 @@ import {
   curtirRedCarpetPostController,
   getRedCarpetRankingController,
   deleteRedCarpetPostController,
+  listarGaleriaRedCarpetController,
 } from "../controllers/redCarpetController";
 import { denunciarMensagemController, tirarReacaoController } from "../controllers/tvSalaController";
 import { getEnqueteController, responderEnqueteController } from "../controllers/enqueteController";
@@ -617,6 +618,7 @@ export async function handleEmpireApiRoutes(
     "/api/tv/reacoes/tirar",
     "/api/tv/chat/denunciar",
     "/api/tv/red-carpet/ranking",
+    "/api/tv/red-carpet/galeria",
     "/api/tv/red-carpet/deletar",
     "/api/tv/enquete",
     "/api/tv/enquetes",
@@ -1473,6 +1475,14 @@ export async function handleEmpireApiRoutes(
     response = await denunciarMensagemController(request, ctx);
   } else if (url.pathname === "/api/tv/red-carpet/ranking") {
     response = await getRedCarpetRankingController(request);
+  } else if (url.pathname === "/api/tv/red-carpet/galeria") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use GET para /api/tv/red-carpet/galeria." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await listarGaleriaRedCarpetController(request);
   } else if (url.pathname === "/api/tv/red-carpet/deletar") {
     if (request.method !== "POST") {
       return new Response(

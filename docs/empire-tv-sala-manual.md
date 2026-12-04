@@ -106,6 +106,12 @@ Documentos de apoio:
   `src/components/EmpireTV/ChatPecas.tsx`, usados pelas duas versões. Roteiro:
   `node scripts/navegador/tv-beta-chat.mjs`; medição de render:
   `VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar`.
+- **Beta (fase 1d, Task 13): aba Início › Empire TV** — `src/components/EmpireTV/beta/AbaEmpireTV.tsx`
+  (cartão da sala, "Entrar na sala" empurra a entrada como antes), `CalendarioTV.tsx` (regras puras em
+  `src/lib/tv/calendario.ts`, só visualização) e a galeria do Red Carpet
+  (`GET /api/tv/red-carpet/galeria`, `max-age=300` + 60 s de memória do isolate; folha com o
+  `RedCarpetCarousel`, agora em `src/components/EmpireTV/RedCarpetCarousel.tsx`). Roteiro:
+  `node scripts/navegador/tv-beta-aba.mjs`.
 - A sala fica no endereço (`/tv?sala=ID`); se a página recarregar, volta para
   a mesma sala. Com a sala aberta o app não recarrega sozinho para atualizar:
   mostra a pílula "Atualizar".

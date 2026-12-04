@@ -124,6 +124,52 @@ export const DADOS_INICIO = {
   '/api/acervo/entrevistas': [{ id: 'e1', titulo: 'Entrevista: Íris Sol', artista: 'Íris Sol', capa: '', data: '2026-11-28', perguntas: [] }],
 };
 
+/** "Foto" do Red Carpet: retrato 4:5 no degradê `a`→`b` (data: URL, sem rede). */
+export const fotoLook = (a, b) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="none"><defs><linearGradient id="l" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="500" fill="url(#l)"/><circle cx="200" cy="150" r="56" fill="#000" fill-opacity=".25"/><rect x="130" y="220" width="140" height="280" rx="60" fill="#000" fill-opacity=".25"/></svg>`);
+/** Id de arquivo do Drive "falso" que carrega as 2 cores do look (25+ letras, como os de verdade). */
+const idLook = ([a, b], k) => `RCLOOK-${a.slice(1)}-${b.slice(1)}-${String(k).padStart(6, '0')}`;
+const post = (id, programaId, artista, data, cores, n = 1) => ({ id, programaId, artista, artistaFoto: '', fotos: Array.from({ length: n }, (_, k) => `https://drive.google.com/file/d/${idLook(k % 2 ? [cores[1], cores[0]] : cores, k)}/view`), legenda: `Look de ${artista} no tapete vermelho`, telegramId: 'tg', data, likes: 3 });
+/**
+ * Serve as fotos dos looks simulados (ids `RCLOOK-…`): o proxy do app (`/api/media/image?id=`, o
+ * carrossel) e a miniatura do Drive (lh3, a galeria) devolvem o retrato no degradê do id.
+ * Chamar depois de `abrirPagina`/`instalarRotas` (a rota mais nova vale primeiro).
+ */
+export async function simularFotosLook(page) {
+  const svg = (id) => { const m = /RCLOOK-([0-9a-f]{6})-([0-9a-f]{6})/.exec(id || ''); const svgTxt = decodeURIComponent(fotoLook(m ? '#' + m[1] : '#7c3aed', m ? '#' + m[2] : '#22d3ee').slice('data:image/svg+xml,'.length)); return { status: 200, contentType: 'image/svg+xml', body: svgTxt }; };
+  await page.route('**/api/media/image*', (r) => r.fulfill(svg(new URL(r.request().url()).searchParams.get('id'))));
+  await page.route('https://lh3.googleusercontent.com/**', (r) => r.fulfill(svg(r.request().url())));
+}
+/**
+ * Aba Empire TV do Beta (fase 1d, Task 13): a "Grade de hoje" do protótipo (`inicio()` › tv) em
+ * 01/12/2026 (o dia do relógio fixo), mais um programa de ontem que passou, um de janeiro e um de
+ * novembro, e a galeria do Red Carpet com dois programas. Somar por cima de DADOS_PADRAO.
+ * @type {DadosSimulados}
+ */
+export const DADOS_TV_ABA = {
+  '/api/tv/programas': { success: true, kick: {}, data: [
+    { id: 'row_10', titulo: 'Red Carpet do VMA', categoria: 'Especial', tipo_evento: 'EVENTOS OFICIAIS, PREMIAÇÕES, SUPERBOWL', ao_vivo: true, finalizado: false, espectadores: 1214, data: '01/12/2026', horario: '20:00', stream_url: '' },
+    { id: 'row_11', titulo: 'VMA 2026 · Cerimônia', categoria: 'Especial', ao_vivo: false, finalizado: false, espectadores: 0, data: '01/12/2026', horario: '21:30', stream_url: '' },
+    { id: 'row_12', titulo: 'Empire News', categoria: 'Jornal', ao_vivo: false, finalizado: false, espectadores: 0, data: '01/12/2026', horario: '23:00', stream_url: '' },
+    { id: 'row_13', titulo: 'Acústico: Oruã', categoria: 'Show', ao_vivo: false, finalizado: false, espectadores: 0, data: '02/12/2026', horario: '00:00', stream_url: '' },
+    { id: 'row_9', titulo: 'Empire News #46', categoria: 'Jornal', ao_vivo: false, finalizado: true, espectadores: 0, data: '01/12/2026', horario: '09:00', stream_url: '' },
+    { id: 'row_8', titulo: 'Entrevista: Kai Moreau', categoria: 'Entrevista', ao_vivo: false, finalizado: true, espectadores: 0, data: '24/11/2026', horario: '19:00', stream_url: '' },
+    { id: 'row_14', titulo: 'Acústico: Bia Kalli', categoria: 'Show', ao_vivo: false, finalizado: false, espectadores: 0, data: '08/01/2027', horario: '22:00', stream_url: '' },
+    { id: 'row_15', titulo: 'Data quebrada', categoria: 'Show', ao_vivo: false, finalizado: false, espectadores: 0, data: 'em breve', horario: '', stream_url: '' },
+  ],
+  sala: { programaId: 'row_10', grupoChave: '01/12/2026|Red Carpet do VMA', aoVivo: true, proximo: { programaId: 'row_11', titulo: 'VMA 2026 · Cerimônia', data: '01/12/2026', horario: '21:30' } } },
+  '/api/tv/red-carpet/galeria': { success: true, grupos: [
+    { programaId: 'row_10', titulo: 'Red Carpet do VMA', data: '01/12/2026', posts: [
+      post('RC-4', 'row_10', 'Íris Sol', '2026-12-01T20:40:00Z', ['#f43f5e', '#4c1d95'], 3),
+      post('RC-3', 'row_10', 'Nova Valente', '2026-12-01T20:30:00Z', ['#a855f7', '#f97316']),
+      post('RC-2', 'row_10', 'Kai Monroe', '2026-12-01T20:20:00Z', ['#0ea5e9', '#1e1b4b'], 2),
+    ] },
+    { programaId: 'row_7', titulo: 'Grammy', data: '20/11/2026', posts: [
+      post('RC-1', 'row_7', 'Bia Kalli', '2026-11-20T23:00:00Z', ['#f59e0b', '#be123c']),
+      post('RC-0', 'row_7', 'Lumi Ray', '2026-11-20T22:00:00Z', ['#10b981', '#064e3b']),
+    ] },
+  ] },
+};
+
 /**
  * Player de música (Task 8 da 1c): duas faixas do catálogo (/empire-play/musicas)
  * com tópico no Fórum, letra e letra sincronizada, tocando o WAV de silêncio.

@@ -83,8 +83,8 @@ async function abrir(browser, { perfil = 'jogador', semTabela = false } = {}) {
   });
   sb = await simularChatSupabase(page, { mensagens, reacoes });
   await page.goto(BASE + '/tv');
-  await page.getByRole('button', { name: /Assistir agora/ }).first().waitFor({ timeout: 30000 });
-  await page.getByRole('button', { name: /Assistir agora/ }).first().click();
+  await page.getByRole('button', { name: /Assistir agora|Entrar na sala/ }).first().waitFor({ timeout: 30000 });
+  await page.getByRole('button', { name: /Assistir agora|Entrar na sala/ }).first().click();
   await page.locator('[data-chat-beta] [id^="tvmsg-"]').first().waitFor({ timeout: 15000 });
   await page.waitForTimeout(1200);
   return { page, ctx, erros, sb, api };

@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { carregarPlaywright, abrirPagina, simularChatSupabase, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, irNoApp } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, simularChatSupabase, simularFotosLook, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, DADOS_TV_ABA, irNoApp } from './comum.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PROTOTIPO = pathToFileURL(resolve(AQUI, '../../docs/superpowers/prototipos/2026-11-25-nova-navegacao.html')).href;
@@ -217,6 +217,18 @@ export const CENAS = {
       passos: async (page) => { await page.waitForSelector('[data-sala-beta][data-layout="deitado"] [id^="tvmsg-"]', { timeout: 15000 }); await page.waitForTimeout(600); },
     },
   },
+  // Aba Início › Empire TV do Beta (fase 1d, Task 13): no protótipo, a aba `inicio()` › tv (cartão
+  // ao vivo, "Grade de hoje" e "Arquivo"); no app, cartão da sala, calendário do mês (hoje
+  // selecionado, a lista do dia embaixo) e o Red Carpet guardado. 2ª altura: rolado até
+  // "Arquivo" (protótipo) e "Red Carpet" (app), a seção que tomou o lugar dela.
+  'tv-aba': {
+    rotulo: 'Início › Empire TV (aba)', prototipo: ver('tv'), ancoras: [null, ['Arquivo', 'Red Carpet']],
+    app: {
+      caminho: '/tv', beta: BETA, dados: DADOS_TV_ABA, antes: simularFotosLook,
+      rolador: '[data-aba-empire-tv]', titulos: '[data-aba-empire-tv] h3',
+      passos: async (page) => { await page.waitForSelector('[data-galeria-rc="ok"] [data-foto-rc]', { timeout: 15000 }); await page.waitForTimeout(600); },
+    },
+  },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
     app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },
@@ -260,7 +272,7 @@ async function fotoPrototipo(browser, cena, largura, ancora = null) {
   await cena.prototipo(page);
   await page.waitForTimeout(900);
   const [rolador, titulos] = cena.rolarProto ?? ['#box .scroller', '#box .h2 h3'];
-  await rolarAte(page, rolador, titulos, ancora);
+  await rolarAte(page, rolador, titulos, Array.isArray(ancora) ? ancora[0] : ancora);
   const box = page.locator('#box');
   let png = await box.screenshot({ animations: 'disabled' });
   const { height } = await box.boundingBox();
@@ -279,7 +291,8 @@ async function fotoApp(browser, cena, largura, altura, ancora = null) {
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(1800);
   if (cena.app.passos) { await cena.app.passos(page); await page.waitForTimeout(700); }
-  await rolarAte(page, '#app-scroll', cena.app.titulos ?? '#app-scroll h3', ancora);
+  // `app.rolador`: a área que rola na tela (padrão #app-scroll; telas fixas, como a TV, rolam dentro delas).
+  await rolarAte(page, cena.app.rolador ?? '#app-scroll', cena.app.titulos ?? '#app-scroll h3', Array.isArray(ancora) ? ancora[1] : ancora);
   const png = await page.screenshot({ animations: 'disabled' });
   await ctx.close();
   return png;
@@ -319,7 +332,7 @@ for (const n of nomes) for (const w of LARGURAS) for (const [k, ancora] of (CENA
   const TOPO = 56 + linhasLeg.length * 18 + (linhasLeg.length ? 8 : 0);
   const altTotal = Math.max(mp.height, ma.height) + TOPO + MARGEM;
   const rotulo = `<svg xmlns="http://www.w3.org/2000/svg" width="${largTotal}" height="${TOPO}"><style>text{font:600 18px sans-serif;fill:#e2e8f0}.s{font-weight:400;font-size:14px;fill:#94a3b8}.c{font-weight:400;font-size:13px;fill:#a7f3d0}.f{font-weight:400;font-size:13px;fill:#fcd34d}</style>
-    <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px${ancora ? ` · rolado até "${esc(ancora)}"` : ''}</text>
+    <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px${ancora ? ` · rolado até "${esc(Array.isArray(ancora) ? ancora.join('" | "') : ancora)}"` : ''}</text>
     ${linhasLeg.map(([c, t], i) => `<text class="${c}" x="${MARGEM}" y="${46 + i * 18}">${esc(t)}</text>`).join('')}
     <text class="s" x="${MARGEM}" y="${TOPO - 10}">Protótipo</text><text class="s" x="${MARGEM + mp.width + GAP}" y="${TOPO - 10}">App</text></svg>`;
   const arquivo = join(FOTOS, cena.ancoras ? `${n}-${w}-${k + 1}.png` : `${n}-${w}.png`);

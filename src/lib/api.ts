@@ -59,6 +59,15 @@ export interface RedCarpetPost {
   likes: number;
 }
 
+/** Um programa da galeria do Red Carpet (`GET /api/tv/red-carpet/galeria`). */
+export interface GrupoGaleriaRedCarpet {
+  programaId: string;
+  titulo: string;
+  /** "DD/MM/AAAA" */
+  data: string;
+  posts: RedCarpetPost[];
+}
+
 // Voto secreto: o payload nunca carrega média/total de votos — só o
 // próprio app sabe se ESSE jogador já respondeu, nunca o resultado
 // agregado (isso fica só na planilha, com o dono do jogo).
@@ -772,6 +781,17 @@ export const api = {
   },
 
   // ---- Red Carpet (Empire TV) ----
+  /**
+   * Galeria do Red Carpet (aba Empire TV do Beta): todos os guardados, por
+   * programa, do mais novo ao mais antigo. Lança erro se falhar (a tela mostra
+   * o estado de erro em vez de "vazio").
+   */
+  async listarGaleriaRedCarpet(): Promise<GrupoGaleriaRedCarpet[]> {
+    const res = await fetch("/api/tv/red-carpet/galeria");
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success || !Array.isArray(json.grupos)) throw new Error(json?.error || `Erro ${res.status}`);
+    return json.grupos as GrupoGaleriaRedCarpet[];
+  },
   async listarRedCarpet(programaId: string): Promise<RedCarpetPost[]> {
     try {
       const res = await fetch(`/api/tv/red-carpet?programaId=${encodeURIComponent(programaId)}`);

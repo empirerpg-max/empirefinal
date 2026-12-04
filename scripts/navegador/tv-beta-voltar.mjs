@@ -59,7 +59,7 @@ async function abrir(browser, perfil) {
 
 const loc = (p) => p.evaluate(() => decodeURIComponent(location.pathname + location.search));
 const naSala = (p) => p.locator('button[aria-label="Minimizar (continua tocando)"]').isVisible().catch(() => false);
-const noMenu = (p) => p.getByRole('button', { name: /Assistir agora/ }).first().isVisible().catch(() => false);
+const noMenu = (p) => p.getByRole('button', { name: /Assistir agora|Entrar na sala/ }).first().isVisible().catch(() => false);
 const folha = (p, nome) => p.locator(`[role=dialog][aria-label="${nome}"]`);
 const folhaAberta = async (p, nome) => (await folha(p, nome).count()) > 0 && (await folha(p, nome).first().isVisible().catch(() => false));
 const chip = (p, texto) => p.locator('[data-sala-beta] [data-scroll-item] button', { hasText: texto }).first();
@@ -69,8 +69,8 @@ const ENQ = '📊 Enquetes desta sala';
 
 async function entrar(page) {
   await page.goto(BASE + '/tv');
-  await page.getByRole('button', { name: /Assistir agora/ }).first().waitFor({ timeout: 30000 });
-  await page.getByRole('button', { name: /Assistir agora/ }).first().click();
+  await page.getByRole('button', { name: /Assistir agora|Entrar na sala/ }).first().waitFor({ timeout: 30000 });
+  await page.getByRole('button', { name: /Assistir agora|Entrar na sala/ }).first().click();
   await page.locator('button[aria-label="Minimizar (continua tocando)"]').waitFor({ timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
 }

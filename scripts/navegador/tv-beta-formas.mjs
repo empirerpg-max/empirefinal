@@ -98,8 +98,8 @@ async function abrirSala(largura, altura, o = {}) {
   await simularChatSupabase(page, { mensagens: todas });
   if (o.antes) await o.antes(page);
   await page.goto(BASE + '/tv');
-  await page.getByRole('button', { name: /Assistir agora/ }).first().waitFor({ timeout: 30000 });
-  await page.getByRole('button', { name: /Assistir agora/ }).first().click();
+  await page.getByRole('button', { name: /Assistir agora|Entrar na sala/ }).first().waitFor({ timeout: 30000 });
+  await page.getByRole('button', { name: /Assistir agora|Entrar na sala/ }).first().click();
   await page.locator('[data-chat-beta] [id^="tvmsg-"]').first().waitFor({ timeout: 15000 });
   await page.waitForTimeout(1200);
   return { ctx, page, erros };
