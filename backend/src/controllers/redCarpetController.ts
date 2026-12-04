@@ -5,6 +5,9 @@ import {
   normalizeText,
 } from "../services/googleSheetsService";
 import { readProgramas } from "./tvController";
+import { inserirMensagemChatTv } from "../services/chatTvInsert";
+import { CHAVE_CHAT_SALA } from "../services/tvSalaFixa";
+import { RC_ARRIVAL_PREFIX } from "../../../src/lib/tv/chatTexto";
 
 // Aba "RED_CARPET_POSTS" na planilha "Empire TV Oficial" (mesma spreadsheet
 // de Agenda_TV/Presenca_TV) — criada sob demanda (self-healing, mesmo padrão
@@ -232,13 +235,36 @@ export async function listarGaleriaRedCarpetController(_request: Request): Promi
   }
 }
 
+const semMarcador = (t: string) => t.replace(/::/g, ":").replace(/\s+/g, " ").trim();
+
+async function avisarChegadaNoChat(post: { id: string; programaId: string; artista: string; artistaFoto: string }, tituloDoApp: string): Promise<void> {
+  try {
+    const programas = await readProgramas().catch(() => []);
+    const alvo = normalizeComparison(post.programaId);
+    const titulo = programas.find((p) => normalizeComparison(p.id) === alvo)?.titulo || tituloDoApp || "Red Carpet";
+    const artista = semMarcador(post.artista);
+    const r = await inserirMensagemChatTv({
+      programa_id: CHAVE_CHAT_SALA,
+      user_id: null,
+      user_name: post.artista.slice(0, 60),
+      user_photo: /^https?:\/\//i.test(post.artistaFoto) ? post.artistaFoto.slice(0, 500) : null,
+      text: `${RC_ARRIVAL_PREFIX}${post.id}::${artista}::${semMarcador(titulo)}`.slice(0, 500),
+    });
+    if (!r.ok) console.warn("[redCarpet] Aviso de chegada não gravado:", post.id, r.status);
+  } catch (err) {
+    console.warn("[redCarpet] Falha ao avisar a chegada no chat:", err);
+  }
+}
+
 /**
  * POST /api/tv/red-carpet
  * body: { programaId, artista, artistaFoto, fotos: string[], legenda, telegramId }
  * Publica uma entrada no Red Carpet da sala. O aviso no Chat ("Artista
- * chegou ao Programa") é disparado pelo próprio frontend logo após o
- * sucesso desta chamada (o chat da Empire TV vive no Supabase, não nas
- * planilhas — não há cliente Supabase no backend hoje).
+ * chegou ao Programa", `RC_ARRIVAL::id::artista::programa`, `user_id` nulo)
+ * é gravado AQUI, pelo servidor, com a chave de serviço, depois de salvar o
+ * look (qualquer jogador publica; o app não envia mais o aviso). Falha ao
+ * gravar o aviso só é registrada: o look já está salvo.
+ * Corpo aceita `programaTitulo` (só usado se a grade não achar o programa).
  */
 export async function createRedCarpetPostController(request: Request): Promise<Response> {
   try {
@@ -249,6 +275,7 @@ export async function createRedCarpetPostController(request: Request): Promise<R
       fotos?: string[];
       legenda?: string;
       telegramId?: string;
+      programaTitulo?: string;
     };
 
     const programaId = (body.programaId || "").trim();
@@ -309,6 +336,8 @@ export async function createRedCarpetPostController(request: Request): Promise<R
       data: nowIso,
       likes: 0,
     };
+
+    await avisarChegadaNoChat(post, typeof body.programaTitulo === "string" ? body.programaTitulo : "");
 
     return new Response(JSON.stringify({ success: true, data: post }), {
       status: 200,

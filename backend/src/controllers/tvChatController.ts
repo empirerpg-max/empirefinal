@@ -4,8 +4,7 @@
 // (qualquer `user_id` do corpo é ignorado). Assim o selo "equipe" (papel pelo
 // `user_id` do admin) não pode ser imitado por quem manda o POST na mão.
 import { extractBearerToken, verifySessionToken } from "../services/sessionService";
-import { confirmarAdmin } from "../services/donoDaRequisicao";
-import { getSupabaseCreds } from "../services/supabaseCreds";
+import { inserirMensagemChatTv } from "../services/chatTvInsert";
 import { CHAVE_CHAT_SALA } from "../services/tvSalaFixa";
 import { ENQRES_PREFIX_CHAT, ENQ_PREFIX_CHAT, RC_ARRIVAL_PREFIX } from "../../../src/lib/tv/chatTexto";
 
@@ -33,10 +32,10 @@ function citacaoValida(v: unknown): { id: string; user: string; text: string } |
 
 /**
  * POST /api/tv/chat/enviar
- * `{ text, reply_to?, user_name, user_photo?, tipo?: "rc_chegada" }` → `{ ok: true, id, created_at }`.
+ * `{ text, reply_to?, user_name, user_photo? }` → `{ ok: true, id, created_at }`.
  * - sem sessão: 401; texto vazio ou > 500, nome > 60: 400;
- * - `tipo: "rc_chegada"` (aviso de look no Red Carpet): só admin (403), grava `user_id = null` e o
- *   texto tem de começar com o prefixo da chegada (400);
+ * - não existe mais `tipo` (o aviso de chegada do Red Carpet é gravado pelo servidor em
+ *   `createRedCarpetPostController`, sem passar por aqui): qualquer `tipo` → 400;
  * - mensagem comum não pode começar com os marcadores do bot (`RC_ARRIVAL::`, `ENQ::`, `ENQRES::`).
  */
 export async function enviarMensagemChatController(request: Request): Promise<Response> {
@@ -53,44 +52,27 @@ export async function enviarMensagemChatController(request: Request): Promise<Re
     const userName = nomeCorpo || String(sessao.usuario || "").slice(0, NOME_MAX);
     const foto = typeof b.user_photo === "string" && /^https?:\/\//i.test(b.user_photo) ? b.user_photo.slice(0, FOTO_MAX) : null;
 
-    let userId: string | null = String(sessao.id).trim();
-    let replyTo = citacaoValida(b.reply_to);
-    if (b.tipo === "rc_chegada") {
-      if (!(await confirmarAdmin(request, sessao, false))) return json({ ok: false, erro: "Só o admin." }, 403);
-      if (!text.startsWith(RC_ARRIVAL_PREFIX)) return json({ ok: false, erro: "Texto de chegada inválido." }, 400);
-      userId = null;
-      replyTo = null;
-    } else if (b.tipo !== undefined && b.tipo !== null) {
-      return json({ ok: false, erro: "Tipo inválido." }, 400);
-    } else if (ehTextoDeBot(text)) {
-      return json({ ok: false, erro: "Mensagem não permitida." }, 400);
-    }
+    if (b.tipo !== undefined && b.tipo !== null) return json({ ok: false, erro: "Tipo inválido." }, 400);
+    if (ehTextoDeBot(text)) return json({ ok: false, erro: "Mensagem não permitida." }, 400);
+    if (!userName) return json({ ok: false, erro: "Nome obrigatório." }, 400);
 
-    const { url, key } = getSupabaseCreds();
-    if (!url || !key) return json({ ok: false, erro: "Chat indisponível." }, 503);
-    const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/tv_chat_messages?select=id,created_at`, {
-      method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        Prefer: "return=representation",
-      },
-      body: JSON.stringify({
+    const r = await inserirMensagemChatTv(
+      {
         programa_id: CHAVE_CHAT_SALA,
         user_name: userName,
-        user_id: userId,
+        user_id: String(sessao.id).trim(),
         user_photo: foto,
         text,
-        reply_to: replyTo,
-      }),
-    });
-    if (!res.ok) {
-      console.warn("[tvChat] Supabase recusou a mensagem:", res.status);
+        reply_to: citacaoValida(b.reply_to),
+      },
+      { devolverLinha: true },
+    );
+    if (!r.ok && r.motivo === "sem_credenciais") return json({ ok: false, erro: "Chat indisponível." }, 503);
+    if (!r.ok) {
+      console.warn("[tvChat] Supabase recusou a mensagem:", r.status);
       return json({ ok: false, erro: "Não foi possível enviar agora." }, 502);
     }
-    const linhas = (await res.json().catch(() => [])) as Array<{ id?: string; created_at?: string }>;
-    const linha = Array.isArray(linhas) ? linhas[0] : undefined;
+    const linha = r.linhas[0];
     if (!linha?.id || !linha.created_at) return json({ ok: false, erro: "Resposta inesperada do chat." }, 502);
     return json({ ok: true, id: linha.id, created_at: linha.created_at }, 200);
   } catch (e) {

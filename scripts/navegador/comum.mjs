@@ -382,7 +382,7 @@ export async function simularChatSupabase(page, o = {}) {
     const req = r.request();
     const corpo = req.postDataJSON();
     const { tipo, ...resto } = corpo;
-    const gravado = { programa_id: 'sala-empire-tv', ...resto, user_id: tipo === 'rc_chegada' ? null : (o.usuarioId ?? 'sim-sessao') };
+    const gravado = { programa_id: 'sala-empire-tv', ...resto, user_id: o.usuarioId ?? 'sim-sessao' };
     pedidos.inserts.push(gravado);
     const m = novaMensagem(gravado);
     todas.push(m);

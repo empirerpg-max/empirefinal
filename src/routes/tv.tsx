@@ -178,24 +178,6 @@ function temRedCarpet(programa: Programa) {
 }
 
 
-// Avisa no chat (pelo servidor, só admin: tipo `rc_chegada`, grava sem user_id) que um look
-// chegou ao Red Carpet; o chat que está na sala recebe pelo tempo real da mesma tabela, então
-// funciona mesmo publicando a partir da aba Red Carpet. Vai com a chave fixa do chat (sala
-// fixa); o look continua no programa atual.
-async function sendRedCarpetArrivalMessage(postId: string, artistaNome: string, programaTitulo: string, artistaFoto?: string) {
-  try {
-    await enviarMensagemChat({
-      tipo: "rc_chegada",
-      user_name: artistaNome.slice(0, 60),
-      user_photo: artistaFoto || null,
-      text: `${RC_ARRIVAL_PREFIX}${postId}::${artistaNome}::${programaTitulo}`.slice(0, 500),
-    });
-  } catch (err) {
-    console.warn("[sendRedCarpetArrivalMessage] Falha ao avisar no chat:", err);
-  }
-}
-
-
 // Teto de mensagens buscadas no histórico inicial e mantidas na lista ao
 // vivo do Chat — sem isso, uma sala com muito fluxo (principalmente com
 // GIFs em vídeo, que cada um vira um <video> decodificando e tocando em
@@ -2338,9 +2320,10 @@ function RedCarpetComposer({
         fotos,
         legenda: legenda.trim(),
         telegramId: login?.id || "",
+        programaTitulo: programa.titulo,
       });
+      // O aviso "chegou ao Red Carpet" no chat é gravado pelo servidor (createRedCarpetPostController).
       if (res.success && res.data) {
-        sendRedCarpetArrivalMessage(res.data.id, artista.nome, programa.titulo, artista.foto);
         onPosted(res.data);
       } else {
         alert(res.error || "Não deu pra publicar. Tente de novo.");

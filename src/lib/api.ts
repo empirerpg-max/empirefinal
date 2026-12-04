@@ -816,6 +816,7 @@ export const api = {
     fotos: string[];
     legenda?: string;
     telegramId: string;
+    programaTitulo?: string;
   }): Promise<{ success: boolean; data?: RedCarpetPost; error?: string }> {
     const res = await fetch("/api/tv/red-carpet", {
       method: "POST",

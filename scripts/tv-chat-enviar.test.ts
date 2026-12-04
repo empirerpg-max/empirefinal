@@ -101,21 +101,14 @@ test("jogador não imita os avisos do bot nem a chegada do Red Carpet pelo texto
   }
   expect(inseridos).toEqual([]);
 });
-test("rc_chegada de jogador → 403, nada gravado", async () => {
-  const r = await enviar("tok-jogador", { tipo: "rc_chegada", text: "RC_ARRIVAL::p1::Íris::VMA", user_name: "Íris" });
-  expect(r.status).toBe(403);
+test("tipo rc_chegada não existe mais (nem admin): 400, nada gravado", async () => {
+  for (const tok of ["tok-jogador", "tok-admin"]) {
+    const r = await enviar(tok, { tipo: "rc_chegada", text: "RC_ARRIVAL::p1::Íris::VMA", user_name: "Íris" });
+    expect(r.status).toBe(400);
+  }
   expect(inseridos).toEqual([]);
 });
-test("rc_chegada de admin → gravado com user_id null", async () => {
-  const r = await enviar("tok-admin", { tipo: "rc_chegada", text: "RC_ARRIVAL::p1::Íris::VMA", user_name: "Íris", user_photo: "https://x/i.png" });
-  expect(r.status).toBe(200);
-  expect(inseridos[0].corpo).toMatchObject({ programa_id: "sala-empire-tv", user_id: null, user_name: "Íris", text: "RC_ARRIVAL::p1::Íris::VMA", reply_to: null });
-});
-test("rc_chegada de admin com texto sem o prefixo → 400", async () => {
-  expect((await enviar("tok-admin", { tipo: "rc_chegada", text: "oi", user_name: "Íris" })).status).toBe(400);
-  expect(inseridos).toEqual([]);
-});
-test("admin comum (sem tipo) grava com o id dele, e os avisos de chegada ficam só no tipo certo", async () => {
+test("admin grava com o id dele", async () => {
   await enviar("tok-admin", { text: "bem-vindos", user_name: "Hugo" });
   expect(inseridos[0].corpo.user_id).toBe("7");
 });

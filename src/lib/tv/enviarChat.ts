@@ -1,7 +1,7 @@
 // Envio de mensagem do chat da Empire TV pelo servidor (POST /api/tv/chat/enviar).
 // O navegador não grava mais direto no Supabase: o servidor exige a sessão e
 // grava com `user_id` da sessão (selo "equipe" não imitável). Usado pelas duas
-// versões do chat (anterior e Beta) e pelo aviso de chegada do Red Carpet.
+// versões do chat (anterior e Beta).
 import { authHeaders } from "@/lib/api";
 
 export type PayloadEnviarChat = {
@@ -9,8 +9,6 @@ export type PayloadEnviarChat = {
   user_name: string;
   user_photo?: string | null;
   reply_to?: { id: string; user: string; text: string } | null;
-  /** Só admin: aviso de look publicado no Red Carpet (grava sem `user_id`). */
-  tipo?: "rc_chegada";
 };
 
 export const ERRO_SESSAO_CHAT = "Entre de novo para comentar";
