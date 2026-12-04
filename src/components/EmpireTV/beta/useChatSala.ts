@@ -3,6 +3,8 @@ import { getStoredLogin } from "@/components/LoginScreen";
 import { CHAVE_CHAT_SALA } from "@/lib/tv/salaFixa";
 import { ENQ_PREFIX_CHAT, ENQRES_PREFIX_CHAT, USUARIO_SISTEMA, colorFor } from "@/lib/tv/chatTexto";
 import type { MensagemChat } from "@/lib/tv/chatBeta";
+import { enviarMensagemChat } from "@/lib/tv/enviarChat";
+import { toast } from "sonner";
 
 // Dados do chat da sala (Supabase `tv_chat_messages`, chave fixa
 // CHAVE_CHAT_SALA): histórico, tempo real, mensagens anteriores e envio.
@@ -229,15 +231,16 @@ export function useChatSala(eventos: EventosChatSala) {
         pending: true,
       },
     ]);
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { data, error } = await supabase
-      .from("tv_chat_messages")
-      .insert(payload)
-      .select("id,created_at")
-      .single();
-    if (error || !data) {
+    // Pelo servidor (sessão): o `user_id` gravado é o da sessão, nunca o do corpo.
+    let data: { id: string; created_at: string };
+    try {
+      data = await enviarMensagemChat(
+        { text: payload.text, user_name: payload.user_name, user_photo: payload.user_photo, reply_to: payload.reply_to },
+        { avisar: (msg) => toast.error(msg) },
+      );
+    } catch (error) {
       setMensagens((prev) => prev.filter((m) => m.id !== tempId));
-      throw error || new Error("Falha ao enviar mensagem.");
+      throw error;
     }
     // Se o tempo real já trouxe a mensagem (com o id de verdade), só tira a otimista.
     setMensagens((prev) => {

@@ -31,6 +31,7 @@ import { RedCarpetCarousel } from "@/components/EmpireTV/RedCarpetCarousel";
 import { RedCarpetCarouselBeta } from "@/components/EmpireTV/beta/RedCarpetCarouselBeta";
 import { useMediaQuery, useVisualViewport } from "@/hooks/useViewport";
 import { GIF_PREFIX, VIDEO_GIF_PREFIX, RC_ARRIVAL_PREFIX, colorFor } from "@/lib/tv/chatTexto";
+import { enviarMensagemChat } from "@/lib/tv/enviarChat";
 import { renderFormattedText, LazyGifVideo, ComposerChat } from "@/components/EmpireTV/ChatPecas";
 import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
 
@@ -177,20 +178,17 @@ function temRedCarpet(programa: Programa) {
 }
 
 
-// Insere direto na mesma tabela Supabase que o ChatPanel já escuta em tempo
-// real (tv_chat_messages) — não precisa de nenhuma referência ao ChatPanel
-// montado, então funciona mesmo publicando a partir da aba Red Carpet. Vai
-// com a chave fixa do chat (sala fixa); o look continua no programa atual.
+// Avisa no chat (pelo servidor, só admin: tipo `rc_chegada`, grava sem user_id) que um look
+// chegou ao Red Carpet; o chat que está na sala recebe pelo tempo real da mesma tabela, então
+// funciona mesmo publicando a partir da aba Red Carpet. Vai com a chave fixa do chat (sala
+// fixa); o look continua no programa atual.
 async function sendRedCarpetArrivalMessage(postId: string, artistaNome: string, programaTitulo: string, artistaFoto?: string) {
   try {
-    const { supabase } = await import("@/integrations/supabase/client");
-    await supabase.from("tv_chat_messages").insert({
-      programa_id: CHAVE_CHAT_SALA,
+    await enviarMensagemChat({
+      tipo: "rc_chegada",
       user_name: artistaNome.slice(0, 60),
-      user_id: null,
       user_photo: artistaFoto || null,
       text: `${RC_ARRIVAL_PREFIX}${postId}::${artistaNome}::${programaTitulo}`.slice(0, 500),
-      reply_to: null,
     });
   } catch (err) {
     console.warn("[sendRedCarpetArrivalMessage] Falha ao avisar no chat:", err);
@@ -2059,16 +2057,16 @@ function ChatPanel({
       },
     ]);
 
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { data, error } = await supabase
-      .from("tv_chat_messages")
-      .insert(payload)
-      .select("id,created_at")
-      .single();
-
-    if (error || !data) {
+    // Pelo servidor (sessão): o `user_id` gravado é o da sessão, nunca o do corpo.
+    let data: { id: string; created_at: string };
+    try {
+      data = await enviarMensagemChat(
+        { text: payload.text, user_name: payload.user_name, user_photo: payload.user_photo, reply_to: payload.reply_to },
+        { avisar: (msg) => toast.error(msg) },
+      );
+    } catch (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
-      throw error || new Error("Falha ao enviar mensagem.");
+      throw error;
     }
 
     // Troca o id temporário pelo definitivo assim que o servidor confirma —

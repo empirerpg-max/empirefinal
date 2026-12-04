@@ -366,7 +366,7 @@ const COLUNAS_REACOES = [['mensagem_id', 'uuid'], ['user_id', 'text'], ['emoji',
 export async function simularChatSupabase(page, o = {}) {
   const todas = o.mensagens ?? [];
   const reacoes = o.reacoes === undefined ? [] : o.reacoes;
-  const pedidos = { antigas: [], inserts: [], reacoes: [], leiturasReacoes: 0 };
+  const pedidos = { antigas: [], inserts: [], insertsDiretos: [], reacoes: [], leiturasReacoes: 0 };
   let n = 0;
   const novaMensagem = o.novaMensagem ?? ((corpo) => ({ id: `10000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, created_at: new Date().toISOString(), ...corpo }));
   const canais = new Map();
@@ -376,6 +376,19 @@ export async function simularChatSupabase(page, o = {}) {
       try { c.ws.send(JSON.stringify([null, null, topic, 'postgres_changes', { ids: [b.id], data: { schema: 'public', table: tabela, commit_timestamp: new Date().toISOString(), type: tipo, columns: tabela === 'tv_chat_reacoes' ? COLUNAS_REACOES : COLUNAS_CHAT, record: record ?? {}, old_record: old ?? {}, errors: null } }])); } catch {}
     }
   };
+  // Envio pelo servidor (POST /api/tv/chat/enviar): o servidor grava com a sessão; aqui vira a mesma
+  // linha da tabela simulada (`programa_id` da sala fixa, `user_id` = `o.usuarioId`) e o corpo, como gravado, vai em `pedidos.inserts`.
+  await page.route('**/api/tv/chat/enviar', async (r) => {
+    const req = r.request();
+    const corpo = req.postDataJSON();
+    const { tipo, ...resto } = corpo;
+    const gravado = { programa_id: 'sala-empire-tv', ...resto, user_id: tipo === 'rc_chegada' ? null : (o.usuarioId ?? 'sim-sessao') };
+    pedidos.inserts.push(gravado);
+    const m = novaMensagem(gravado);
+    todas.push(m);
+    if (o.atrasoInsertMs) await new Promise((res) => setTimeout(res, o.atrasoInsertMs));
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, id: m.id, created_at: m.created_at }) });
+  });
   await page.route('**/rest/v1/**', async (r) => {
     const req = r.request();
     const u = new URL(req.url());
@@ -397,12 +410,10 @@ export async function simularChatSupabase(page, o = {}) {
     }
     if (u.pathname !== '/rest/v1/tv_chat_messages') return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     if (req.method() === 'POST') {
-      const corpo = req.postDataJSON();
-      pedidos.inserts.push(corpo);
-      const m = novaMensagem(corpo);
-      todas.push(m);
-      if (o.atrasoInsertMs) await new Promise((res) => setTimeout(res, o.atrasoInsertMs));
-      return r.fulfill({ status: 201, contentType: 'application/vnd.pgrst.object+json', body: JSON.stringify({ id: m.id, created_at: m.created_at }) });
+      // Desde a 1d.2 (Task 5) o navegador NÃO grava mais direto aqui (o SQL do dono tira o INSERT público):
+      // um insert por este caminho é erro do cliente e o roteiro reprova (pedidos.insertsDiretos).
+      pedidos.insertsDiretos.push(req.postDataJSON());
+      return r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: '42501', message: 'new row violates row-level security policy for table "tv_chat_messages"' }) });
     }
     const lt = u.searchParams.get('created_at');
     const lim = Number(u.searchParams.get('limit') || 150);

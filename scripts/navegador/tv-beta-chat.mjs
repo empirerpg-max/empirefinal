@@ -242,6 +242,7 @@ await page.waitForTimeout(300);
 const minha = page.locator('[data-chat-beta] [id^="tvmsg-tmp-"]');
 rec('D. enviada aparece na hora com meia opacidade', (await minha.count()) === 1 && /opacity-50/.test((await minha.getAttribute('class')) || ''), null);
 rec('D. a barra de resposta fecha ao enviar', (await barra.count()) === 0, null);
+rec('D. o envio vai pelo servidor (/api/tv/chat/enviar), nunca por insert direto no Supabase', pedidos.insertsDiretos.length === 0 && pedidos.inserts.length >= 1, { diretos: pedidos.insertsDiretos.length, servidor: pedidos.inserts.length });
 rec('D. insert leva reply_to da mensagem arrastada', pedidos.inserts.at(-1)?.reply_to?.id === alvoId.slice('tvmsg-'.length) && pedidos.inserts.at(-1)?.programa_id === 'sala-empire-tv', pedidos.inserts.at(-1));
 await page.waitForTimeout(1800);
 const confirmada = page.locator('[data-chat-beta] [id^="tvmsg-"]').last();

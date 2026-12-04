@@ -196,8 +196,30 @@ Já aplicado no projeto do app (Lovable Cloud, `huscomkrgnxbykqijetb`) pelo dono
 e as 2 políticas conferidos. Os passos acima servem para outro ambiente. Rodar de novo não estraga nada. Sem a tabela o app funciona: as reações só não aparecem
 (o hook trata erro 42P01/PGRST205 como "sem reações").
 
-Limite conhecido: a política de inserção é aberta (igual à do chat), então quem souber chamar o
+Limite conhecido (reações): a política de inserção é aberta, então quem souber chamar o
 Supabase direto consegue pôr reação com o `user_id` de outra pessoa. Tirar é protegido (o servidor usa a sessão).
+
+### 6.1 Mensagens do chat só pelo servidor (fase 1d.2, Task 5)
+
+O app não grava mais direto em `tv_chat_messages`: o envio é `POST /api/tv/chat/enviar`
+(`backend/src/controllers/tvChatController.ts`; cliente em `src/lib/tv/enviarChat.ts`, usado pelas duas
+versões do chat e pelo aviso de chegada ao Red Carpet). O servidor exige a sessão (401 sem), grava com a
+chave de serviço e **`user_id` = id da sessão** (o `user_id` do corpo é ignorado), então o selo "equipe"
+não é imitável. Texto ≤ 500 e nome ≤ 60 (400); `tipo: "rc_chegada"` só admin (403), grava sem `user_id`;
+mensagem comum não pode começar com `RC_ARRIVAL::`, `ENQ::` nem `ENQRES::`.
+
+**Ordem (publicar o app → rodar o SQL no Lovable Cloud → conferir com a consulta de checagem):**
+
+1. Publicar o app com a Task 5 (o app novo já envia pelo servidor, e o envio direto ainda funciona até o SQL).
+2. Abrir o Lovable Cloud do projeto › Cloud › Database › SQL (ou o SQL Editor do Supabase).
+3. Colar o conteúdo de `supabase/migrations/20261204_tv_chat_insercao_servidor.sql` e rodar.
+   Esperado: "Success. No rows returned". Pode rodar de novo sem estragar nada.
+4. Conferir com as duas consultas do fim do arquivo (estão em comentário): `pg_policies` sem nenhuma
+   linha `INSERT` para `tv_chat_messages`, e `anon_insere = false`, `anon_le = true`.
+5. Testar no app: mandar uma mensagem na sala (tem de aparecer) e, na leitura, o chat continua em tempo real.
+
+Rodar o SQL **antes** de publicar derruba o envio de mensagens de quem ainda está com o app antigo aberto.
+Desfazer: bloco "DESFAZER" no fim do arquivo SQL.
 
 ## 7. Mapa novo da sala (fase 1d)
 

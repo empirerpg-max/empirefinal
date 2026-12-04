@@ -191,6 +191,7 @@ import {
   listarLembretesController,
   tirarReacaoController,
 } from "../controllers/tvSalaController";
+import { enviarMensagemChatController } from "../controllers/tvChatController";
 import { getEnqueteController, responderEnqueteController } from "../controllers/enqueteController";
 import {
   getPontosController,
@@ -623,6 +624,7 @@ export async function handleEmpireApiRoutes(
     "/api/tv/red-carpet/curtir",
     "/api/tv/reacoes/tirar",
     "/api/tv/chat/denunciar",
+    "/api/tv/chat/enviar",
     "/api/tv/lembretes",
     "/api/tv/red-carpet/ranking",
     "/api/tv/red-carpet/galeria",
@@ -1481,6 +1483,14 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await denunciarMensagemController(request, ctx);
+  } else if (url.pathname === "/api/tv/chat/enviar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/tv/chat/enviar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await enviarMensagemChatController(request);
   } else if (url.pathname === "/api/tv/lembretes") {
     response =
       request.method === "GET"
