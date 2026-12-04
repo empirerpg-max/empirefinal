@@ -669,16 +669,23 @@ if (quer('links')) {
     ['/social?aba=News', async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible(), '/social?aba=News'],
     ['/acervo?aba=entrevistas', temTexto(/ENTREVISTAS/i), '/acervo?aba=entrevistas'],
     ['/perfil?biblioteca=salvos', async (p) => p.getByRole('dialog', { name: 'Salvos' }).getByText('Faixa de Teste').isVisible(), '/perfil?biblioteca=salvos'],
-    // Sala inexistente: a TV volta ao menu; a tela fixa começa logo abaixo da fileira do Início (se ela aparece) ou do topo.
+    // Sala inexistente (sem programa no ar na grade simulada): a TV volta à aba Empire TV do Beta (Task 13), sem `?sala=`, com o
+    // cartão da sala "vazio" ("Nada no ar agora") logo abaixo da fileira do Início.
     ['/tv?sala=x', async (p) => {
       const r = await p.evaluate(() => {
-        const tela = [...document.querySelectorAll('#app-scroll .fixed')].find((e) => /catálogo ainda não chegou/.test(e.textContent));
-        const fileira = document.querySelector('[data-scroll-item="tv"]');
-        const topo = parseFloat(getComputedStyle(document.querySelector('.casca-beta')).getPropertyValue('--casca-tela-topo')) || 0;
-        return { tela: tela && Math.round(tela.getBoundingClientRect().top), fileira: fileira ? Math.round(fileira.closest('[data-scroll-item]').parentElement.getBoundingClientRect().bottom) : null, sala: new URLSearchParams(location.search).get('sala') };
+        const aba = document.querySelector('[data-aba-empire-tv]');
+        const cartao = aba?.querySelector('[data-cartao-sala]');
+        const fileira = document.querySelector('[data-scroll-item="tv"]')?.parentElement;
+        return {
+          aba: !!aba,
+          cartao: cartao?.getAttribute('data-cartao-sala') ?? null,
+          apoio: aba?.querySelector('[data-apoio-sala]')?.textContent ?? '',
+          semSala: !new URLSearchParams(location.search).has('sala'),
+          abaAbaixo: !!aba && !!fileira && Math.round(aba.getBoundingClientRect().top) >= Math.round(fileira.getBoundingClientRect().bottom) - 1,
+        };
       });
-      return r.tela !== undefined && r.tela !== null && (r.sala ? true : r.fileira !== null && r.tela >= r.fileira - 1);
-    }, (u) => u.startsWith('/tv')],
+      return r.aba && r.cartao === 'vazio' && /Nada no ar agora/.test(r.apoio) && r.semSala && r.abaAbaixo;
+    }, '/tv'],
   ];
   for (const w of [390, 1300]) {
     for (const [rota, ok, url] of LINKS) {
@@ -758,7 +765,7 @@ if (quer('sino')) {
       await rec(p, 'tocar no sino abre a tela /notificacoes (sem painel)', (await loc(p)) === '/notificacoes' && (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0);
       await p.goBack(); await p.waitForTimeout(700);
       let h = await estadoHist(p);
-      await rec(p, 'voltar da tela Notificações volta ao Início (/)', h.url === '/', h);
+      await rec(p, 'voltar da tela Notificações volta ao Início (/), sem camada sobrando', h.url === '/' && !(h.over && h.over.length), h);
       await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(900);
       await p.locator('a', { hasText: 'Bia Teste' }).first().click(); await p.waitForTimeout(1500);
       h = await estadoHist(p);

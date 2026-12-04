@@ -2,8 +2,13 @@ import { describe, expect, test } from "bun:test";
 import {
   TIPOS_NOTIFICACAO,
   destinoDaNotificacao,
+  desmarcarUma,
+  buscarNotificacoes,
   iconeETextoDaNotificacao,
+  marcarNotificacaoLida,
+  marcarUmaComoLida,
   tipoDaNotificacao,
+  type ListaNotificacoes,
   type NotificacaoItem,
   type TipoNotificacao,
 } from "./notificacoes";
@@ -105,5 +110,63 @@ describe("destinoDaNotificacao (os mesmos destinos do painel do sino)", () => {
     expect(destinoDaNotificacao(com("reporte_beta"))).toEqual({ to: "/beta-admin" });
     expect(destinoDaNotificacao(com("denuncia_tv"))).toEqual({ to: "/tv", search: { sala: "ao-vivo" } });
     expect(destinoDaNotificacao(com("lembrete_tv"))).toEqual({ to: "/tv", search: { sala: "ao-vivo" } });
+  });
+});
+
+describe("marcarUmaComoLida / desmarcarUma (atualização otimista do que o sino mostra)", () => {
+  const lista = (): ListaNotificacoes => ({
+    items: [
+      { ...base, id: "a", lida: false },
+      { ...base, id: "b", lida: false },
+      { ...base, id: "c", lida: true },
+    ],
+    unreadCount: 2,
+  });
+  test("marca só a tocada e o número cai 1", () => {
+    const r = marcarUmaComoLida(lista(), "a");
+    expect(r.items.map((n) => n.lida)).toEqual([true, false, true]);
+    expect(r.unreadCount).toBe(1);
+  });
+  test("já lida ou id desconhecido: nada muda", () => {
+    expect(marcarUmaComoLida(lista(), "c")).toEqual(lista());
+    expect(marcarUmaComoLida(lista(), "zzz")).toEqual(lista());
+  });
+  test("o número nunca fica negativo", () => {
+    const l = lista();
+    l.unreadCount = 0;
+    expect(marcarUmaComoLida(l, "a").unreadCount).toBe(0);
+  });
+  test("desfazer (o servidor recusou): volta a não lida e o número sobe 1", () => {
+    const r = desmarcarUma(marcarUmaComoLida(lista(), "a"), "a");
+    expect(r.items.map((n) => n.lida)).toEqual([false, false, true]);
+    expect(r.unreadCount).toBe(2);
+  });
+});
+
+describe("leitura que chega enquanto o servidor ainda grava a marcação", () => {
+  test("não desfaz a notificação marcada na tela; depois de gravar, vale o que o servidor diz", async () => {
+    const real = globalThis.fetch;
+    let liberar: () => void = () => {};
+    const portao = new Promise<void>((r) => (liberar = r));
+    const itens = [{ ...base, id: "a", lida: false }, { ...base, id: "b", lida: false }];
+    globalThis.fetch = (async (url: any) => {
+      if (String(url).includes("marcar-lida")) {
+        await portao;
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, data: { items: itens, unreadCount: 2 } }), { status: 200 });
+    }) as any;
+    try {
+      const gravando = marcarNotificacaoLida("42", "a");
+      const durante = await buscarNotificacoes("42");
+      expect(durante?.items.map((n) => n.lida)).toEqual([true, false]);
+      expect(durante?.unreadCount).toBe(1);
+      liberar();
+      await gravando;
+      const depois = await buscarNotificacoes("42");
+      expect(depois?.items.map((n) => n.lida)).toEqual([false, false]);
+    } finally {
+      globalThis.fetch = real;
+    }
   });
 });

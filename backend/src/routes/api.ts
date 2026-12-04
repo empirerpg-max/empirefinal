@@ -49,6 +49,7 @@ import {
 import {
   getNotificacoesController,
   marcarNotificacoesLidasController,
+  marcarNotificacaoLidaController,
   getPreferenciasNotificacaoController,
   diagNotificacoesController,
   backfillNotificacoesForumController,
@@ -655,6 +656,7 @@ export async function handleEmpireApiRoutes(
     "/api/forum/meus-comentarios",
     "/api/notificacoes",
     "/api/notificacoes/marcar-lidas",
+    "/api/notificacoes/marcar-lida",
     "/api/notificacoes/preferencias",
     "/api/notificacoes/admin/diag",
     "/api/notificacoes/admin/backfill-forum",
@@ -2111,6 +2113,14 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await marcarNotificacoesLidasController(request);
+  } else if (url.pathname === "/api/notificacoes/marcar-lida") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/notificacoes/marcar-lida." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await marcarNotificacaoLidaController(request);
   } else if (url.pathname === "/api/notificacoes/admin/backfill-forum") {
     response = await backfillNotificacoesForumController(request);
   } else if (url.pathname === "/api/notificacoes/admin/diag") {

@@ -6,8 +6,9 @@
 //      em destaque; o número do sino continua igual (4).
 //   B. leituras: 1 GET de notificações ao abrir (o do sino já existia) e a grade da TV NÃO é lida de
 //      novo vindo do Início; nenhuma leitura repete sozinha (sem refetchInterval novo).
-//   C. voltar = tela anterior: tocar numa notificação abre o destino e marca como lidas (POST único);
-//      1 voltar → lista (sem destaque, sem número no sino); 1 voltar → tela de antes. "Entrar" vai
+//   C. voltar = tela anterior: tocar numa notificação abre o destino e marca como lida SÓ ela (POST
+//      /marcar-lida {id}; as outras seguem em destaque e o número do sino cai 1); abrir a tela não marca nada;
+//      1 voltar → lista; 1 voltar → tela de antes. "Entrar" vai
 //      para /tv?sala=ao-vivo (entrada nova); voltar → lista → Início.
 //   D. "Configurar": folha com push e as 3 preferências (mesmas rotas do painel antigo); 1 voltar
 //      fecha só a folha; ✕ não deixa entrada órfã; trocar uma preferência faz o POST certo.
@@ -50,13 +51,14 @@ const LISTA = [
 
 // Servidor simulado: notificações (GET/marcar-lidas), preferências e a grade da TV (com contagem de leituras).
 function servidor({ items = LISTA, aoVivo = true, falhar = false } = {}) {
-  const s = { items: items.map((n) => ({ ...n })), gets: 0, marcar: 0, prefsGets: 0, prefsPosts: [], gradeGets: 0, falhar, prefs: { curtida_social: true, comentario_social: true, comentario_forum: true } };
+  const s = { items: items.map((n) => ({ ...n })), gets: 0, marcar: 0, uma: [], prefsGets: 0, prefsPosts: [], gradeGets: 0, falhar, prefs: { curtida_social: true, comentario_social: true, comentario_forum: true } };
   const grade = DADOS_INICIO['/api/tv/programas'];
   const sala = aoVivo ? grade.sala : { ...grade.sala, aoVivo: false, programaId: '8', grupoChave: null };
   const data = aoVivo ? grade.data : grade.data.map((p) => ({ ...p, ao_vivo: false }));
   s.dados = {
     '/api/notificacoes': () => { s.gets++; return s.falhar ? { success: false, error: 'Erro simulado' } : { success: true, data: { items: s.items, unreadCount: s.items.filter((n) => !n.lida).length } }; },
     '/api/notificacoes/marcar-lidas': () => { s.marcar++; s.items = s.items.map((n) => ({ ...n, lida: true })); return { success: true }; },
+    '/api/notificacoes/marcar-lida': (req) => { const b = req.postDataJSON(); s.uma.push(b); const n = s.items.find((x) => x.id === b.id); if (!n) return { success: false, error: 'Notificação não encontrada.' }; n.lida = true; return { success: true }; },
     '/api/notificacoes/preferencias': (req) => {
       if (req.method() === 'POST') { const b = req.postDataJSON(); s.prefsPosts.push(b); s.prefs = { ...s.prefs, ...b.prefs }; return { success: true, data: { prefs: s.prefs } }; }
       s.prefsGets++; return { success: true, data: { prefs: s.prefs, vapidPublicKey: '', pushDisponivel: false, inscrito: false } };
@@ -138,6 +140,7 @@ const browser = await chromium.launch();
     && textos[3].includes('enviou um reporte do Beta') && textos[3].includes('Início') && textos[3].includes('Beta · há 2 h')
     && textos[4].includes('Kai Monroe denunciou uma mensagem na Empire TV') && textos[4].includes('Empire TV · há 3 h')
     && textos[5].includes('VMA 2026 · Cerimônia começa às 21:30') && textos[5].includes('Empire TV · ontem'), textos);
+  rec('A. abrir a tela não marca nada como lida (0 POST)', srv.marcar === 0 && srv.uma.length === 0, { todas: srv.marcar, uma: srv.uma });
   await foto(page, 'A-tela');
 
   // B: leituras.
@@ -153,14 +156,14 @@ const browser = await chromium.launch();
   await page.locator(`${TELA} [data-notificacao="n4"]`).click();
   await page.waitForTimeout(1200);
   rec('C. tocar na notificação abre o destino (/beta-admin)', (await loc(page)) === '/beta-admin', await loc(page));
-  rec('C. marcou como lidas (1 POST) e empurrou 1 entrada', srv.marcar === 1 && (await hist(page)) === h1 + 1, { marcar: srv.marcar, h1, h: await hist(page) });
+  rec('C. marcou como lida SÓ a tocada (1 POST /marcar-lida com o id; nenhum "marcar todas") e empurrou 1 entrada', srv.marcar === 0 && srv.uma.length === 1 && srv.uma[0].id === 'n4' && !!srv.uma[0].tgId && (await hist(page)) === h1 + 1, { todas: srv.marcar, uma: srv.uma, h1, h: await hist(page) });
   await voltar(page);
   rec('C. 1 voltar → de volta à lista (/notificacoes)', (await loc(page)) === '/notificacoes' && (await page.locator(TELA).isVisible()), await loc(page));
-  rec('C. a lista não tem mais não lidas em destaque', (await naoLidas(page)) === 0 && (await linhas(page).count()) === 6, await naoLidas(page));
+  rec('C. só a tocada perdeu o destaque; as outras 3 seguem não lidas', (await naoLidas(page)) === 3 && (await page.locator(`${TELA} [data-notificacao="n4"]`).getAttribute('data-lida')) === 'sim' && (await linhas(page).count()) === 6, await naoLidas(page));
   await voltar(page);
   rec('C. 1 voltar → tela de antes (Início)', (await loc(page)) === '/', await loc(page));
   await page.waitForTimeout(800);
-  rec('C. sino sem número (tudo lido)', (await nomeSino(page)) === 'Notificações', await nomeSino(page));
+  rec('C. número do sino caiu 1 (4 → 3)', (await nomeSino(page)) === '3 notificações não lidas', await nomeSino(page));
 
   // C2: Entrar na sala.
   await sino(page).click();
@@ -189,6 +192,33 @@ const browser = await chromium.launch();
   rec('C. Fórum: voltar chega à lista de notificações (tópico → lista do Fórum → notificações)', (await loc(page)) === '/notificacoes' && passos === 2, { passos, url: await loc(page) });
   await voltar(page);
   rec('C. Fórum: mais 1 voltar → Início', (await loc(page)) === '/', await loc(page));
+  await ctx.close();
+}
+
+// ---- C4: atualização otimista e falha do servidor.
+{
+  const srv = servidor();
+  const { page, ctx } = await abrir(browser, { srv });
+  await abrirPeloSino(page);
+  // servidor lento: o destaque some na hora, antes da resposta.
+  await page.route('**/api/notificacoes/marcar-lida', async (r) => { await new Promise((x) => setTimeout(x, 1500)); await r.fallback(); });
+  await page.locator(`${TELA} [data-notificacao="n2"]`).click();
+  await page.waitForTimeout(300);
+  await page.goBack(); await page.waitForTimeout(500);
+  rec('C. otimista: ao voltar (antes do servidor responder) a tocada já não está em destaque', (await page.locator(`${TELA} [data-notificacao="n2"]`).getAttribute('data-lida')) === 'sim' && (await naoLidas(page)) === 3, await naoLidas(page));
+  await ctx.close();
+}
+{
+  // servidor recusa: o destaque volta.
+  const srv = servidor();
+  const { page, ctx } = await abrir(browser, { srv });
+  await abrirPeloSino(page);
+  await page.unroute('**/api/notificacoes/marcar-lida').catch(() => {});
+  await page.route('**/api/notificacoes/marcar-lida', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Notificação não encontrada.' }) }));
+  await page.locator(`${TELA} [data-notificacao="n3"]`).click();
+  await page.waitForTimeout(1200);
+  await page.goBack(); await page.waitForTimeout(700);
+  rec('C. servidor recusou: a notificação volta a não lida (nada de falso "lida")', (await page.locator(`${TELA} [data-notificacao="n3"]`).getAttribute('data-lida')) === 'nao' && (await naoLidas(page)) === 4, await naoLidas(page));
   await ctx.close();
 }
 

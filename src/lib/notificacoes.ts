@@ -128,6 +128,26 @@ export function iconeETextoDaNotificacao(n: NotificacaoItem): {
   }
 }
 
+/** Só a notificação `id` passa a lida (número do sino −1 se estava não lida). Id desconhecido ou já lida: igual. */
+export function marcarUmaComoLida(lista: ListaNotificacoes, id: string): ListaNotificacoes {
+  const alvo = lista.items.find((n) => n.id === id);
+  if (!alvo || alvo.lida) return lista;
+  return {
+    items: lista.items.map((n) => (n.id === id ? { ...n, lida: true } : n)),
+    unreadCount: Math.max(0, lista.unreadCount - 1),
+  };
+}
+
+/** Desfaz `marcarUmaComoLida` (o servidor não gravou): volta a não lida e o número sobe 1. */
+export function desmarcarUma(lista: ListaNotificacoes, id: string): ListaNotificacoes {
+  const alvo = lista.items.find((n) => n.id === id);
+  if (!alvo || !alvo.lida) return lista;
+  return {
+    items: lista.items.map((n) => (n.id === id ? { ...n, lida: false } : n)),
+    unreadCount: lista.unreadCount + 1,
+  };
+}
+
 /** "Fórum · há 5 min": a linha pequena embaixo do título. */
 export function origemEData(origem: string, data: string): string {
   return [origem, data].filter(Boolean).join(" · ");
@@ -179,6 +199,7 @@ export async function getPushSubscriptionAtual(): Promise<PushSubscription | nul
  * Dois pedidos ao mesmo tempo para o mesmo jogador viram um só (o sino e a tela
  * "Notificações" do Beta não leem em dobro ao abrir).
  */
+const lidasPendentes = new Set<string>();
 const emVoo = new Map<string, Promise<ListaNotificacoes | null>>();
 
 export function buscarNotificacoes(tgId: string): Promise<ListaNotificacoes | null> {
@@ -188,7 +209,9 @@ export function buscarNotificacoes(tgId: string): Promise<ListaNotificacoes | nu
     const res = await fetch(`/api/notificacoes?tgId=${encodeURIComponent(tgId)}`);
     const json = await res.json().catch(() => null);
     if (!json?.success) return null;
-    const lista: ListaNotificacoes = { items: json.data.items || [], unreadCount: json.data.unreadCount || 0 };
+    let lista: ListaNotificacoes = { items: json.data.items || [], unreadCount: json.data.unreadCount || 0 };
+    // Marcadas na tela e ainda sem resposta do servidor: a leitura que chegou antes não as desfaz.
+    for (const id of lidasPendentes) lista = marcarUmaComoLida(lista, id);
     return lista;
   })().finally(() => {
     emVoo.delete(tgId);
@@ -204,6 +227,26 @@ export async function marcarNotificacoesLidas(tgId: string): Promise<void> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ tgId }),
   });
+}
+
+/** POST /api/notificacoes/marcar-lida: marca SÓ a notificação `id` do jogador (Beta, tocar numa notificação). Lança se não gravou. */
+export async function marcarNotificacaoLida(tgId: string, id: string): Promise<void> {
+  lidasPendentes.add(id);
+  try {
+    await enviarMarcarLida(tgId, id);
+  } finally {
+    lidasPendentes.delete(id);
+  }
+}
+
+async function enviarMarcarLida(tgId: string, id: string): Promise<void> {
+  const res = await fetch("/api/notificacoes/marcar-lida", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tgId, id }),
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) throw new Error(json?.error || "falha");
 }
 
 export interface ConfigNotificacoes {

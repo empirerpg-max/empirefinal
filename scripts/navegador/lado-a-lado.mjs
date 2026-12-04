@@ -199,6 +199,38 @@ export const CENAS = {
       },
     },
   },
+  // Notificações › estados e Configurar (Task 15, rodada 1): o protótipo não tem folha nem estados (lá
+  // "Configurar" só mostra um aviso); a coluna da esquerda é a mesma tela do protótipo, de referência.
+  'notificacoes-configurar': {
+    rotulo: 'Notificações › Configurar (folha)', larguras: [390, 1300],
+    prototipo: async (page) => { await page.evaluate(() => document.getElementById('openNotif').click()); await page.waitForTimeout(700); await page.evaluate(() => [...document.querySelectorAll('#box .stackPage button')].find((b) => b.textContent.trim() === 'Configurar').click()); await page.waitForTimeout(500); },
+    app: {
+      caminho: '/', beta: BETA, dados: { ...DADOS_INICIO, '/api/notificacoes/preferencias': { success: true, data: { prefs: { curtida_social: true, comentario_social: false, comentario_forum: true }, vapidPublicKey: 'k', pushDisponivel: true, inscrito: false } } },
+      passos: async (page) => {
+        await page.locator('header button[aria-label$="notificações não lidas"], header button[aria-label="Notificações"]').first().click({ timeout: 20000 });
+        await page.waitForSelector('[data-notificacoes-beta] [data-notificacao]', { timeout: 15000 });
+        await page.locator('[data-notificacoes-beta] [data-configurar]').click();
+        await page.waitForSelector('[role=dialog][aria-label="Configurar notificações"]');
+        await page.waitForTimeout(1000);
+      },
+    },
+  },
+  'notificacoes-vazio': {
+    rotulo: 'Notificações › vazio', larguras: [390],
+    prototipo: async (page) => { await page.evaluate(() => document.getElementById('openNotif').click()); await page.waitForTimeout(700); },
+    app: {
+      caminho: '/', beta: BETA, dados: { ...DADOS_INICIO, '/api/notificacoes': { success: true, data: { items: [], unreadCount: 0 } } },
+      passos: async (page) => { await page.locator('header button[aria-label="Notificações"]').click({ timeout: 20000 }); await page.waitForSelector('[data-notificacoes-vazio]', { timeout: 15000 }); await page.waitForTimeout(500); },
+    },
+  },
+  'notificacoes-erro': {
+    rotulo: 'Notificações › erro', larguras: [390],
+    prototipo: async (page) => { await page.evaluate(() => document.getElementById('openNotif').click()); await page.waitForTimeout(700); },
+    app: {
+      caminho: '/', beta: BETA, dados: { ...DADOS_INICIO, '/api/notificacoes': { success: false, error: 'Erro simulado' } },
+      passos: async (page) => { await page.locator('header button[aria-label="Notificações"]').click({ timeout: 20000 }); await page.waitForSelector('[data-notificacoes-beta] [role=alert]', { timeout: 15000 }); await page.waitForTimeout(500); },
+    },
+  },
   // Empire TV (fase 1d, Task 1): menu = Início › Empire TV; sala = "Entrar na sala" (protótipo pages.tv()).
   'tv-menu': {
     rotulo: 'Empire TV (menu)', prototipo: ver('tv'),

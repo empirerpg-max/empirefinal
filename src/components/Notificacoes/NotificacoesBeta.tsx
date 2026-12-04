@@ -7,6 +7,7 @@ import { IconeProto } from "@/components/Casca/IconeProto";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { ScrollRow } from "@/components/ScrollRow";
 import { opcoesGradeTV } from "@/hooks/useDadosInicio";
+import { useJogador } from "@/hooks/useJogador";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { haptic, useTelegramUser } from "@/lib/telegram";
 import {
@@ -14,7 +15,10 @@ import {
   buscarNotificacoes,
   destinoDaNotificacao,
   iconeETextoDaNotificacao,
+  desmarcarUma,
+  marcarNotificacaoLida,
   marcarNotificacoesLidas,
+  marcarUmaComoLida,
   origemEData,
   publicarNotificacoes,
   ultimasNotificacoes,
@@ -93,13 +97,14 @@ function Esqueleto() {
  * topo e pela linha do Meu Império: "Marcar todas como lidas" + "Configurar"
  * (folha com push e preferências), cartão "Ao vivo" quando a Empire TV está no
  * ar (a grade do cache do Início: nada lido de novo) e a lista (ícone por tipo,
- * não lidas em destaque; tocar abre o destino e marca como lidas, como o painel
- * do sino da versão anterior). Lê UMA vez ao abrir (o sino já tem a leitura de 60 s).
+ * não lidas em destaque; tocar abre o destino e marca como lida SÓ aquela; abrir a tela
+ * não marca nada). Lê UMA vez ao abrir (o sino já tem a leitura de 60 s).
  */
 export function NotificacoesBeta() {
   const router = useRouter();
   const { user } = useTelegramUser();
   const myId = user?.id ? String(user.id) : "";
+  const { jogador } = useJogador();
   const [lista, setLista] = useState<ListaNotificacoes | null>(ultimasNotificacoes);
   const [erro, setErro] = useState(false);
   const [configurar, setConfigurar] = useState<{ x: number; y: number } | null | false>(false);
@@ -124,7 +129,7 @@ export function NotificacoesBeta() {
   }, [myId]);
 
   // Cartão "Ao vivo": só com a sala no ar (decidido pelo servidor), pela mesma grade do Início.
-  const grade = useQuery({ ...opcoesGradeTV(myId || null), enabled: !!myId });
+  const grade = useQuery({ ...opcoesGradeTV(jogador?.id ?? null), enabled: !!jogador });
   const sala = grade.data?.sala ?? null;
   const aoVivo = !!sala?.aoVivo;
   const programa = grade.data ? programaDaSala(grade.data.programas, sala) : null;
@@ -144,9 +149,16 @@ export function NotificacoesBeta() {
     }
   };
 
+  // Tocar marca SÓ aquela: o número do sino cai 1 na hora; se o servidor não gravar, volta.
   const abrir = (n: NotificacaoItem, e: MouseEvent) => {
     haptic.selection();
-    if (!n.lida && e.button === 0) void marcarTodas(false);
+    if (n.lida || e.button !== 0 || !myId) return;
+    const antes = ultimasNotificacoes();
+    if (antes) publicarNotificacoes(marcarUmaComoLida(antes, n.id));
+    marcarNotificacaoLida(myId, n.id).catch(() => {
+      const agora = ultimasNotificacoes();
+      if (agora) publicarNotificacoes(desmarcarUma(agora, n.id));
+    });
   };
 
   const naoLidas = lista?.unreadCount ?? 0;
@@ -154,7 +166,7 @@ export function NotificacoesBeta() {
 
   return (
     <div data-notificacoes-beta="" data-estado={estado} className="w-full min-w-0 pb-6">
-      <ScrollRow rotulo="Ações das notificações" setas="largo" className="py-[5px] mt-[9px]">
+      <ScrollRow rotulo="Ações das notificações" setas="largo" className="mt-[9px]">
         <div data-scroll-item="marcar" className="shrink-0 pl-4 pr-2">
           <Pilula altura={34} desligado={!lista || naoLidas === 0} aoTocar={() => { haptic.selection(); void marcarTodas(true); }} dados={{ "data-marcar-todas": "" }}>
             Marcar todas como lidas
@@ -185,7 +197,7 @@ export function NotificacoesBeta() {
             <span aria-hidden="true" className="size-1.5 rounded-full bg-white" />
             Ao vivo
           </span>
-          <span className="min-w-0 flex-1 text-[12.5px] leading-snug">
+          <span className="min-w-0 flex-1 text-[12.5px] leading-[1.45]">
             <b className="font-bold">{programa?.titulo || "A Empire TV"}</b> começou na Empire TV
           </span>
           <Pilula
@@ -215,7 +227,7 @@ export function NotificacoesBeta() {
           <p className="mt-0.5">Quando alguém curtir ou comentar algo seu, ou um programa que você pediu para lembrar começar, aparece aqui.</p>
         </div>
       ) : (
-        <ul className="mt-1.5" aria-label="Notificações">
+        <ul aria-label="Notificações">
           {lista.items.map((n) => {
             const { icone, titulo, origem, detalhe } = iconeETextoDaNotificacao(n);
             const destino = destinoDaNotificacao(n);

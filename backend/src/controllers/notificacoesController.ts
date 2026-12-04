@@ -250,6 +250,43 @@ export async function getNotificacoesController(request: Request): Promise<Respo
 }
 
 /**
+ * POST /api/notificacoes/marcar-lida { tgId, id }
+ * Marca como lida SÓ a notificação `id` — e só se for do próprio dono (`tgId`,
+ * como em marcar-lidas): a de outra pessoa e a que não existe dão 404 (sem
+ * dizer qual), nada é gravado. Uma leitura da aba e, no máximo, uma gravação
+ * (a célula J da linha); já lida = sucesso sem gravar. Usado pela tela
+ * Notificações do Beta; o painel da versão anterior continua com marcar-lidas.
+ */
+export async function marcarNotificacaoLidaController(request: Request): Promise<Response> {
+  const resp = (status: number, corpo: Record<string, unknown>) =>
+    new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
+  try {
+    const body = (await request.json().catch(() => ({}))) as { tgId?: unknown; id?: unknown };
+    const tgId = typeof body.tgId === "string" ? body.tgId.trim() : "";
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    if (!tgId || !id) return resp(400, { success: false, error: "tgId e id são obrigatórios." });
+
+    const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
+    const normTg = normalizeComparison(tgId);
+    let achou = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if ((rows[i][0] || "") === id && normalizeComparison(rows[i][1] || "") === normTg) {
+        achou = i;
+        break;
+      }
+    }
+    if (achou < 0) return resp(404, { success: false, error: "Notificação não encontrada." });
+
+    const lida = (rows[achou][9] || "").trim().toUpperCase() === "TRUE";
+    if (!lida) await googleSheetsService.principal.updateValues(NOTIF_SHEET, `J${achou + 1}`, [["TRUE"]]);
+    return resp(200, { success: true });
+  } catch (error: any) {
+    console.error("[marcarNotificacaoLidaController] Erro:", error);
+    return resp(500, { success: false, error: error.message || "Erro ao marcar a notificação como lida." });
+  }
+}
+
+/**
  * POST /api/notificacoes/marcar-lidas { tgId }
  * Marca todas as notificações não lidas do dono como lidas — chamado ao
  * abrir o painel do sininho.
