@@ -32,6 +32,17 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 - **Correção só do que for Critical/Important**; Minor vira pendência listada.
 - **Capturas protótipo | app com legenda só no fim da fase.**
 - Continua igual: fidelidade ao protótipo, versão anterior idêntica, perguntar antes do main.
+- **Melhorar a cada rodada** (pedido do dono, 04/12): ao fim de cada task/fase, transformar em **checagem automática**
+  (script, sem token) tudo o que uma revisão de IA precisou achar à mão — ex.: alvos de toque < 44 px, contraste AA,
+  texto cortado/"…", camada de histórico sobrando, `refetchInterval` sem pausa, `anterior-igual`. Assim cada fase
+  fica mais rigorosa e mais barata que a anterior. Registrar o aprendizado em "Aprendizados de processo" abaixo.
+
+### Aprendizados de processo (atualizar a cada fase)
+- 1d: `scripts/conferir-tv.sh` (uma linha por etapa) cortou a leitura de logs; a sonda de auditoria da Task 16
+  (toque/contraste/corte) deve virar etapa fixa do conferir.
+- 1d: reviews pegaram de verdade: regra de "no ar" duplicada, voltar de camadas, lote do cron, leitura que engole
+  erro → em plano novo, citar essas armadilhas no Global Constraints desde o início.
+- Limite de uso derruba agentes no meio: pedir commits pequenos por passo verificado reduz retrabalho.
 
 ## Processo de cada fase (skills superpowers)
 
