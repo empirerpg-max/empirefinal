@@ -93,11 +93,8 @@ Nada mais a aplicar à mão para juntar a 1d ao main (o passo a passo continua e
 `docs/empire-tv-sala-manual.md`, seção 6, "Reações do chat", para outro ambiente).
 
 ### Decisões do dono em aberto (fim da 1d)
-- **Chips de reação** com ~26 px de toque (no menu os emojis têm 44); 44 na linha pede espaço extra fora do protótipo.
-- **768 px em coluna** (spec 6.19.11) contra o protótipo em pé (efeito da moldura de 744 px).
 - **Formas do Beta que o construtor escolheu:** calendário (mês inteiro; no computador mês à esquerda e lista à direita),
   setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5, capa do cartão.
-- **Endurecer `/api/notificacoes/*` pela sessão** (`verifySessionToken`): toda a família confia no `tgId` do corpo (pré-existente). Tarefa à parte.
 - **Lembrete de missão** (pedido do dono, 04/12; já registrado abaixo): passa pelo processo completo depois da 1d.
 - **Enquete Nota (6.19.4):** a Nota da planilha (`EnqueteBanner`) foi **desligada antes da 1d** (`cc21fbf`, 02/12,
   já na base `c805f06`: "as enquetes do chat a substituem"); o 📊 só tem única e múltipla. Não foi perdida na 1d.

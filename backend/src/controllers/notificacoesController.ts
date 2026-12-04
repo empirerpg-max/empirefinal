@@ -1,5 +1,6 @@
 import { getOwnerIdForArtist } from "./artistasController";
 import { getCatalogoDb } from "../services/catalogoDbService";
+import { donoDaRequisicao } from "../services/donoDaRequisicao";
 import {
   appendRows,
   googleSheetsService,
@@ -239,21 +240,25 @@ export async function registrarNotificacaoComentario(
   await registrarNotificacao({ ...params, evento: "comentario_forum" });
 }
 
+/** 401/403 de `donoDaRequisicao`: nada foi lido nem gravado. */
+function negado(status: 401 | 403): Response {
+  const erro = status === 401 ? "Entre de novo para ver as notificações." : "Sem permissão para as notificações de outra pessoa.";
+  return new Response(JSON.stringify({ success: false, error: erro }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 /**
- * GET /api/notificacoes?tgId=...
+ * GET /api/notificacoes?tgId=... (o dono é o da sessão; `tgId` de outro só para admin)
  * Devolve as notificações do dono (mais recentes primeiro, até 50) + a
  * contagem de não lidas.
  */
 export async function getNotificacoesController(request: Request): Promise<Response> {
   try {
-    const url = new URL(request.url);
-    const tgId = (url.searchParams.get("tgId") || "").trim();
-    if (!tgId) {
-      return new Response(JSON.stringify({ success: false, error: "tgId é obrigatório." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
+    const dono = await donoDaRequisicao(request, new URL(request.url).searchParams.get("tgId"));
+    if (!dono.ok) return negado(dono.status);
+    const tgId = dono.tgId;
 
     const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
     const normTg = normalizeComparison(tgId);
@@ -309,9 +314,11 @@ export async function marcarNotificacaoLidaController(request: Request): Promise
     new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
   try {
     const body = (await request.json().catch(() => ({}))) as { tgId?: unknown; id?: unknown };
-    const tgId = typeof body.tgId === "string" ? body.tgId.trim() : "";
+    const dono = await donoDaRequisicao(request, typeof body.tgId === "string" ? body.tgId : null);
+    if (!dono.ok) return negado(dono.status);
+    const tgId = dono.tgId;
     const id = typeof body.id === "string" ? body.id.trim() : "";
-    if (!tgId || !id) return resp(400, { success: false, error: "tgId e id são obrigatórios." });
+    if (!id) return resp(400, { success: false, error: "id é obrigatório." });
 
     const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
     const normTg = normalizeComparison(tgId);
@@ -341,13 +348,9 @@ export async function marcarNotificacaoLidaController(request: Request): Promise
 export async function marcarNotificacoesLidasController(request: Request): Promise<Response> {
   try {
     const body = (await request.json().catch(() => ({}))) as { tgId?: string };
-    const tgId = (body.tgId || "").trim();
-    if (!tgId) {
-      return new Response(JSON.stringify({ success: false, error: "tgId é obrigatório." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
+    const dono = await donoDaRequisicao(request, body.tgId ?? null);
+    if (!dono.ok) return negado(dono.status);
+    const tgId = dono.tgId;
 
     const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
     const normTg = normalizeComparison(tgId);
@@ -394,8 +397,9 @@ function json(body: unknown, status = 200): Response {
  */
 export async function getPreferenciasNotificacaoController(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const tgId = (url.searchParams.get("tgId") || "").trim();
-  if (!tgId) return json({ success: false, error: "tgId é obrigatório." }, 400);
+  const dono = await donoDaRequisicao(request, url.searchParams.get("tgId"));
+  if (!dono.ok) return negado(dono.status);
+  const tgId = dono.tgId;
   const endpoint = (url.searchParams.get("endpoint") || "").trim();
   const [prefs, inscrito, pushDisponivel, vapidPublicKey] = await Promise.all([
     lerPreferencias(tgId),
@@ -417,8 +421,9 @@ export async function getPreferenciasNotificacaoController(request: Request): Pr
 /** POST /api/notificacoes/preferencias { tgId, prefs } */
 export async function salvarPreferenciasNotificacaoController(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { tgId?: string; prefs?: Partial<NotifPrefs> };
-  const tgId = (body.tgId || "").trim();
-  if (!tgId) return json({ success: false, error: "tgId é obrigatório." }, 400);
+  const dono = await donoDaRequisicao(request, body.tgId ?? null);
+  if (!dono.ok) return negado(dono.status);
+  const tgId = dono.tgId;
   const prefs = await gravarPreferencias(tgId, body.prefs || {});
   return json({ success: true, data: { prefs } });
 }
@@ -429,9 +434,11 @@ export async function inscreverPushController(request: Request): Promise<Respons
     tgId?: string;
     subscription?: PushSubscriptionJson;
   };
-  const tgId = (body.tgId || "").trim();
+  const dono = await donoDaRequisicao(request, body.tgId ?? null);
+  if (!dono.ok) return negado(dono.status);
+  const tgId = dono.tgId;
   const sub = body.subscription;
-  if (!tgId || !sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
+  if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
     return json({ success: false, error: "Inscrição inválida." }, 400);
   }
   if (!/^https:\/\//.test(sub.endpoint)) return json({ success: false, error: "Endpoint inválido." }, 400);
@@ -445,9 +452,11 @@ export async function inscreverPushController(request: Request): Promise<Respons
 /** POST /api/notificacoes/push/desinscrever { tgId, endpoint } */
 export async function desinscreverPushController(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { tgId?: string; endpoint?: string };
-  const tgId = (body.tgId || "").trim();
+  const dono = await donoDaRequisicao(request, body.tgId ?? null);
+  if (!dono.ok) return negado(dono.status);
+  const tgId = dono.tgId;
   const endpoint = (body.endpoint || "").trim();
-  if (!tgId || !endpoint) return json({ success: false, error: "tgId e endpoint são obrigatórios." }, 400);
+  if (!endpoint) return json({ success: false, error: "endpoint é obrigatório." }, 400);
   await removerInscricao(tgId, endpoint);
   return json({ success: true });
 }

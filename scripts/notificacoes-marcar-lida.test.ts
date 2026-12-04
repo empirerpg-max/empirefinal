@@ -1,6 +1,12 @@
 import { test, expect, beforeEach, mock } from "bun:test";
 // Uso: bash scripts/rodar-testes-isolados.sh scripts/notificacoes-marcar-lida.test.ts
 const R = new URL("../backend/src/", import.meta.url).pathname;
+mock.module(R + "services/sessionService.ts", () => ({
+  verifySessionToken: async (t: string | null) => (t === "tok-42" ? { id: "42", usuario: "Ana" } : null),
+  extractBearerToken: (r: Request) => r.headers.get("authorization")?.replace(/^Bearer /, "") ?? null,
+  requestProvesAdminOuFalha: async () => false,
+  ADMIN_TG_ID: "999",
+}));
 let linhas: string[][] = [];
 let gravacoes: { faixa: string; valor: string[][] }[] = [];
 let leituras = 0;
@@ -33,7 +39,7 @@ beforeEach(() => {
   leituras = 0;
 });
 const post = (corpo: unknown) =>
-  marcarNotificacaoLidaController(new Request("http://x/api/notificacoes/marcar-lida", { method: "POST", body: JSON.stringify(corpo) }));
+  marcarNotificacaoLidaController(new Request("http://x/api/notificacoes/marcar-lida", { method: "POST", headers: { authorization: "Bearer tok-42" }, body: JSON.stringify(corpo) }));
 
 test("própria: marca só a linha dela (coluna J) e nenhuma outra", async () => {
   const r = await post({ tgId: "42", id: "n2" });
@@ -51,10 +57,10 @@ test("inexistente: 404 e nada gravado", async () => {
   expect(r.status).toBe(404);
   expect(gravacoes).toEqual([]);
 });
-test("sem tgId ou sem id: 400 e nem lê a planilha", async () => {
-  expect((await post({ id: "n1" })).status).toBe(400);
+test("sem id: 400 e nem lê a planilha (sem tgId vale o da sessão)", async () => {
   expect((await post({ tgId: "42" })).status).toBe(400);
-  expect((await post({ tgId: " ", id: "n1" })).status).toBe(400);
+  expect((await post({})).status).toBe(400);
+  expect((await post({ tgId: " " })).status).toBe(400);
   expect(leituras).toBe(0);
   expect(gravacoes).toEqual([]);
 });
