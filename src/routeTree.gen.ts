@@ -19,6 +19,7 @@ import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as EmpirePlayRouteImport } from './routes/empire-play'
 import { Route as GestaoUsuariosRouteImport } from './routes/gestao-usuarios'
 import { Route as MarketRouteImport } from './routes/market'
+import { Route as NotificacoesRouteImport } from './routes/notificacoes'
 import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PremiacoesRouteImport } from './routes/premiacoes'
 import { Route as SocialRouteImport } from './routes/social'
@@ -118,6 +119,11 @@ const GestaoUsuariosRoute = GestaoUsuariosRouteImport.update({
 const MarketRoute = MarketRouteImport.update({
   id: '/market',
   path: '/market',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificacoesRoute = NotificacoesRouteImport.update({
+  id: '/notificacoes',
+  path: '/notificacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PerfilRoute = PerfilRouteImport.update({
@@ -387,6 +393,7 @@ export interface FileRoutesByFullPath {
   '/empire-play': typeof EmpirePlayRouteWithChildren
   '/gestao-usuarios': typeof GestaoUsuariosRoute
   '/market': typeof MarketRouteWithChildren
+  '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
   '/social': typeof SocialRoute
@@ -447,6 +454,7 @@ export interface FileRoutesByTo {
   '/beta-pecas': typeof BetaPecasRoute
   '/charts': typeof ChartsRoute
   '/gestao-usuarios': typeof GestaoUsuariosRoute
+  '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
   '/social': typeof SocialRoute
@@ -506,6 +514,7 @@ export interface FileRoutesById {
   '/empire-play': typeof EmpirePlayRouteWithChildren
   '/gestao-usuarios': typeof GestaoUsuariosRoute
   '/market': typeof MarketRouteWithChildren
+  '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
   '/social': typeof SocialRoute
@@ -570,6 +579,7 @@ export interface FileRouteTypes {
     | '/empire-play'
     | '/gestao-usuarios'
     | '/market'
+    | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
     | '/social'
@@ -630,6 +640,7 @@ export interface FileRouteTypes {
     | '/beta-pecas'
     | '/charts'
     | '/gestao-usuarios'
+    | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
     | '/social'
@@ -688,6 +699,7 @@ export interface FileRouteTypes {
     | '/empire-play'
     | '/gestao-usuarios'
     | '/market'
+    | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
     | '/social'
@@ -751,6 +763,7 @@ export interface RootRouteChildren {
   EmpirePlayRoute: typeof EmpirePlayRouteWithChildren
   GestaoUsuariosRoute: typeof GestaoUsuariosRoute
   MarketRoute: typeof MarketRouteWithChildren
+  NotificacoesRoute: typeof NotificacoesRoute
   PerfilRoute: typeof PerfilRoute
   PremiacoesRoute: typeof PremiacoesRoute
   SocialRoute: typeof SocialRoute
@@ -848,6 +861,13 @@ declare module '@tanstack/react-router' {
       path: '/market'
       fullPath: '/market'
       preLoaderRoute: typeof MarketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notificacoes': {
+      id: '/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/notificacoes'
+      preLoaderRoute: typeof NotificacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/perfil': {
@@ -1344,6 +1364,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmpirePlayRoute: EmpirePlayRouteWithChildren,
   GestaoUsuariosRoute: GestaoUsuariosRoute,
   MarketRoute: MarketRouteWithChildren,
+  NotificacoesRoute: NotificacoesRoute,
   PerfilRoute: PerfilRoute,
   PremiacoesRoute: PremiacoesRoute,
   SocialRoute: SocialRoute,

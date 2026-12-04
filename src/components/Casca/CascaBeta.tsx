@@ -24,7 +24,6 @@ import { FolhaCriar } from "./FolhaCriar";
 import { FolhaBeta } from "@/components/Beta/FolhaBeta";
 import { EVENTO_ABRIR_FOLHA_BETA } from "@/lib/beta/regras";
 import { EVENTO_ABRIR_CRIAR } from "@/lib/casca/criar";
-import { NotificationBell } from "@/components/NotificationBell";
 import { ehDeslizeLateral, itemSelecionado, proximaAbaInicio } from "@/lib/casca/fileiras";
 import { haCamadaAberta } from "@/hooks/useHistoryOverlay";
 import { guardarTelas, lerTelas } from "@/lib/casca/telasPorEntrada";
@@ -77,8 +76,6 @@ function CabecalhoEmpilhado({ titulo, anterior, pathname }: { titulo: string; an
       <h1 className="min-w-0 flex-1 truncate text-[15px] font-bold">
         <TextoTroca chave={titulo}>{titulo}</TextoTroca>
       </h1>
-      {/* Sem o topo, o painel do sino continua aqui (Meu Império › Notificações abre ele). */}
-      <NotificationBell variante="contorno" semBotao />
     </header>
   );
 }

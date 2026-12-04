@@ -500,14 +500,14 @@ if (quer('imperio')) {
     m = p.erros.length;
     await p.locator('#app-scroll button', { hasText: /^Entrar como usuário/ }).first().click(); await p.waitForTimeout(400);
     await rec(p, `${w}px "Entrar como usuário" abre os campos`, (await p.locator('#app-scroll input').count()) > 0 && errosDesde(p, m).length === 0);
-    // Notificações → painel do sino
+    // Notificações → tela empilhada /notificacoes (Task 15)
     m = p.erros.length;
-    await p.locator('#app-scroll button', { hasText: /^Notificações/ }).first().click(); await p.waitForTimeout(700);
-    await rec(p, `${w}px "Notificações" abre o painel do sino`, (await p.locator('button[aria-label="Configurar notificações"]').count()) > 0 && errosDesde(p, m).length === 0, errosDesde(p, m));
+    await p.locator('#app-scroll a', { hasText: /^Notificações/ }).first().click(); await p.waitForTimeout(900);
+    await rec(p, `${w}px "Notificações" abre a tela /notificacoes`, (await loc(p)) === '/notificacoes' && (await p.locator('[data-notificacoes-beta]').count()) > 0 && errosDesde(p, m).length === 0, errosDesde(p, m));
     await p.goBack(); await p.waitForTimeout(800);
     {
       const h = await estadoHist(p);
-      await rec(p, `${w}px voltar fecha só o painel do sino (fica em /perfil)`, (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0 && h.url === '/perfil' && !(h.over && h.over.length), h);
+      await rec(p, `${w}px voltar da tela Notificações volta ao Meu Império (/perfil)`, h.url === '/perfil' && !(h.over && h.over.length), h);
     }
     await ir(p, '/perfil', 1800);
     // Sair
@@ -754,27 +754,24 @@ if (quer('sino')) {
     await rec(p, `sino com ${n} não lidas mostra ${esperado ?? 'nada'}`, r && (esperado ? r.txt.includes(esperado) && r.label === `${n} notificações não lidas` : r.txt === '' && r.label === 'Notificações'), r);
     if (n === 12) await foto(p, 'sino-9mais-390.png');
     if (n === 3) {
-      await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(600);
-      await rec(p, 'tocar no sino abre o painel', (await p.locator('button[aria-label="Configurar notificações"]').count()) > 0);
+      await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(900);
+      await rec(p, 'tocar no sino abre a tela /notificacoes (sem painel)', (await loc(p)) === '/notificacoes' && (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0);
       await p.goBack(); await p.waitForTimeout(700);
       let h = await estadoHist(p);
-      await rec(p, 'voltar fecha só o painel do sino (fica em /)', (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0 && h.url === '/' && !(h.over && h.over.length), h);
-      await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(600);
+      await rec(p, 'voltar da tela Notificações volta ao Início (/)', h.url === '/', h);
+      await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(900);
       await p.locator('a', { hasText: 'Bia Teste' }).first().click(); await p.waitForTimeout(1500);
       h = await estadoHist(p);
-      await rec(p, 'tocar numa notificação abre o tópico e fecha o painel', h.url.startsWith('/empire-play/forum?') && (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0, h);
-      // O tópico do Fórum é uma camada própria por cima da lista: 1 voltar fecha o tópico, o 2º volta ao Início.
+      await rec(p, 'tocar numa notificação abre o tópico', h.url.startsWith('/empire-play/forum?'), h);
+      // O tópico do Fórum é uma camada própria por cima da lista: 1 voltar fecha o tópico, o 2º volta às Notificações, o 3º ao Início.
       await p.goBack(); await p.waitForTimeout(900);
       const meio = (await estadoHist(p)).url;
       await p.goBack(); await p.waitForTimeout(900);
+      const meio2 = (await estadoHist(p)).url;
+      await p.goBack(); await p.waitForTimeout(900);
       h = await estadoHist(p);
-      h.meio = meio;
-      await rec(p, 'voltar do tópico → lista do Fórum → Início, sem o painel', meio.startsWith('/empire-play/forum') && h.url === '/' && (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0 && !(h.over && h.over.length), h);
-      // painel aberto e toque fora (numa aba): o 1º toque só fecha o painel (como o fundo de uma folha); o 2º vai para a aba
-      await p.click('header button[aria-label*="otificações"]'); await p.waitForTimeout(600);
-      await tocarAba(p, 'charts');
-      h = await estadoHist(p);
-      await rec(p, 'painel aberto + toque em Charts: só fecha o painel (fica em /, sem entrada sobrando)', h.url === '/' && (await p.locator('button[aria-label="Configurar notificações"]').count()) === 0 && !(h.over && h.over.length), h);
+      h.meio = meio; h.meio2 = meio2;
+      await rec(p, 'voltar do tópico → lista do Fórum → Notificações → Início', meio.startsWith('/empire-play/forum') && meio2 === '/notificacoes' && h.url === '/' && !(h.over && h.over.length), h);
       await tocarAba(p, 'charts');
       await rec(p, 'toque seguinte em Charts vai para Charts', (await loc(p)) === '/charts', await loc(p));
     }

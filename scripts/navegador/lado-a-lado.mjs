@@ -176,6 +176,29 @@ export const CENAS = {
     rotulo: 'Award (detalhe empilhado)', prototipo: abrirAwardsProto(true),
     app: { caminho: '/?aba=premiacoes', beta: BETA, dados: DADOS_INICIO, passos: abrirAwardsApp(true) },
   },
+  // Notificações (fase 1d, Task 15): no protótipo, o sino do topo (`pages.notif()`); no app, o sino
+  // abre /notificacoes. Lista simulada com os 2 tipos que o protótipo mostra e existem no app (Fórum,
+  // Social) + o lembrete da TV; "Turnês" e "Imprensa" do protótipo ainda não têm fonte no servidor.
+  notificacoes: {
+    rotulo: 'Notificações (tela empilhada)',
+    prototipo: async (page) => { await page.evaluate(() => document.getElementById('openNotif').click()); await page.waitForTimeout(700); },
+    app: {
+      caminho: '/', beta: BETA,
+      dados: {
+        ...DADOS_INICIO,
+        '/api/notificacoes': { success: true, data: { unreadCount: 2, items: [
+          { id: 'n1', autorNome: 'Bia Kalli', tipoMedia: 'musica', tituloMedia: 'Ruído Branco', topicId: 'T1', comentario: '', data: '5 min', lida: false, evento: 'comentario_forum' },
+          { id: 'n2', autorNome: 'Oruã', tipoMedia: 'social', tituloMedia: '', topicId: 'P2', comentario: '', data: '20 min', lida: false, evento: 'curtida_social' },
+          { id: 'n3', autorNome: 'Empire TV', tipoMedia: 'tv', tituloMedia: 'VMA 2026 · Cerimônia', topicId: 'row_11', comentario: 'começa às 21:30', data: '1 h', lida: true, evento: 'lembrete_tv' },
+        ] } },
+      },
+      passos: async (page) => {
+        await page.locator('header button[aria-label$="notificações não lidas"]').click({ timeout: 20000 });
+        await page.waitForSelector('[data-notificacoes-beta] [data-notificacao]', { timeout: 15000 });
+        await page.waitForTimeout(900);
+      },
+    },
+  },
   // Empire TV (fase 1d, Task 1): menu = Início › Empire TV; sala = "Entrar na sala" (protótipo pages.tv()).
   'tv-menu': {
     rotulo: 'Empire TV (menu)', prototipo: ver('tv'),

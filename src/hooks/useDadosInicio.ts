@@ -24,6 +24,24 @@ async function lerJson(url: string): Promise<unknown[]> {
   return j.data;
 }
 
+/**
+ * A grade da TV do cache do Início ("Ao vivo" + Próximos eventos). Também lida
+ * pela tela Notificações do Beta (cartão "Ao vivo · … começou na Empire TV"):
+ * mesma chave e mesmo cache de 30 s, sem repetir sozinha, então vindo do Início
+ * nada é lido de novo. `sala` = o "no ar" decidido pelo servidor.
+ */
+export function opcoesGradeTV(jogadorId: string | null) {
+  return {
+    queryKey: chaveInicio("aoVivo", jogadorId),
+    queryFn: async () => {
+      const r = await api.listarProgramasTVComKick();
+      if (!r.ok) throw new Error("Grade da TV indisponível");
+      return { aoVivo: programaAoVivo(r.programas, r.kick), programas: r.programas, sala: r.sala };
+    },
+    ...AO_VIVO,
+  };
+}
+
 type Abertas = Pick<EntradaPraFazer, "indicar" | "votacao" | "festival">;
 
 /** Indicação, votação e inscrição em festival abertas agora (Para você e Meu Império). */
@@ -171,15 +189,7 @@ export function useDadosInicio(jogadorId: string | null): {
   const abertas = useAbertasAgora(jogadorId);
   // A grade inteira fica no cache: os Próximos eventos do Para você saem dela
   // (sem ler /api/tv/programas duas vezes).
-  const tv = useQuery({
-    queryKey: chaveInicio("aoVivo", jogadorId),
-    queryFn: async () => {
-      const r = await api.listarProgramasTVComKick();
-      if (!r.ok) throw new Error("Grade da TV indisponível");
-      return { aoVivo: programaAoVivo(r.programas, r.kick), programas: r.programas };
-    },
-    ...AO_VIVO,
-  });
+  const tv = useQuery(opcoesGradeTV(jogadorId));
 
   const principais = [turne, presave, performance, meusArtistas, perfis, ponto];
   // Consultas desligadas (sem jogador, ou esperando outra) não contam para o erro.

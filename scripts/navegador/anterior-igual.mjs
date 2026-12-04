@@ -9,6 +9,7 @@
 //   node scripts/navegador/anterior-igual.mjs
 //   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social,/ponto  LARGURAS=390,1300
 //   (/album/a1 é um álbum simulado: a 1ª faixa toca antes da foto, com a barra fixa do álbum)
+//   opcional: SINO=aberto — toca no sino antes da foto (painel das notificações aberto).
 //   opcional: PLAYER=mini|aberto — antes, toca uma faixa (playlist pl1) e vai à rota sem
 //   recarregar, com o mini player de hoje na tela (ou o expandido aberto); o áudio é pausado
 //   no início (0:00) antes da foto, para as duas fotos serem iguais.
@@ -28,6 +29,8 @@ const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
 const ROTAS = (process.env.ROTAS || '/,/perfil,/empire-play/gestao,/social,/ponto').split(',').filter(Boolean);
 const LARGURAS = (process.env.LARGURAS || '390,1300').split(',').map(Number);
 const PLAYER = process.env.PLAYER || '';
+// SINO=aberto: antes da foto, toca no sino (painel de notificações aberto, igual nas duas versões).
+const SINO = process.env.SINO || '';
 if (PLAYER && !['mini', 'aberto'].includes(PLAYER)) { console.error('PLAYER deve ser mini ou aberto'); process.exit(2); }
 const PERFIS = [
   { nome: 'jogador', perfil: 'jogador', beta: { modo: 'desligado', versao: 'anterior' } },
@@ -88,6 +91,10 @@ async function capturar(base, rota, largura, perfil) {
     await page.evaluate(() => document.querySelectorAll('audio').forEach((a) => { a.pause(); a.currentTime = 0; }));
     await page.waitForTimeout(600);
   }
+  if (SINO === 'aberto') {
+    await page.locator('button[aria-label*="otificações"]').first().click({ timeout: 10000 });
+    await page.waitForTimeout(900);
+  }
   const html = await page.evaluate(() => document.documentElement.outerHTML);
   const png = await page.screenshot({ fullPage: true, animations: 'disabled' });
   await ctx.close();
@@ -122,7 +129,7 @@ let total = 0;
 const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
-  const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}${PLAYER ? `-player-${PLAYER}` : ''}`;
+  const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}${PLAYER ? `-player-${PLAYER}` : ''}${SINO ? '-sino' : ''}`;
   const antes = await capturar(ANTES, rota, largura, perfil);
   const depois = await capturar(DEPOIS, rota, largura, perfil);
   // A lista de modulepreload do <head> não conta (ver normalizarHtml).

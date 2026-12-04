@@ -33,7 +33,6 @@ import type { LoginResult } from "@/components/LoginScreen";
 import { sairDoApp } from "./sair";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { BUILD_ID } from "@/lib/pwa";
-import { EVENTO_ABRIR_NOTIFICACOES } from "@/components/NotificationBell";
 import { Cabecalho, CartaoNivelBeta } from "./Cabecalho";
 import { MeusArtistas } from "./MeusArtistas";
 import { Biblioteca, type AbaBiblioteca } from "./Biblioteca";
@@ -119,8 +118,6 @@ export function MeuImperio({
     );
     return () => cancelAnimationFrame(id);
   }, [biblioteca]);
-
-  const abrirNotificacoes = () => window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_NOTIFICACOES));
 
   return (
     <div className="pb-24 px-4 pt-4 w-full max-w-[640px] mx-auto min-h-screen min-w-0 space-y-6">
@@ -324,14 +321,14 @@ export function MeuImperio({
 
       {/* 9. App */}
       <Grupo titulo="App" ordem={7}>
-        {/* Sem jogador o sino não existe (NotificationBell): a linha não abriria nada. */}
+        {/* Sem jogador não há notificações para mostrar: a linha não abriria nada. */}
         {user?.id ? (
           <LinhaImperio
             icone={Bell}
             cor="bg-rose-600"
             rotulo="Notificações"
             apoio="O que receber no celular"
-            onClick={abrirNotificacoes}
+            to="/notificacoes"
           />
         ) : null}
         <LinhaImperio

@@ -47,13 +47,15 @@ isolados() {
 etapa "testes isolados (mock.module)" isolados
 
 if [ "${PULAR:-}" != "navegador" ]; then
-  for r in tv-beta-aba tv-beta-lembrar tv-beta-voltar tv-beta-chat tv-beta-menu tv-beta-formas; do
+  for r in tv-beta-aba tv-beta-lembrar tv-beta-voltar tv-beta-chat tv-beta-menu tv-beta-formas tv-beta-notificacoes; do
     [ -f "scripts/navegador/$r.mjs" ] && etapa "$r" env VERSAO=beta node "scripts/navegador/$r.mjs"
   done
   etapa "tv-estresse --checar (beta)" env VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar
   # /tv e / contra a base da fase; a sala fixa (?sala=ao-vivo) não existe nela,
   # então essa rota compara com a base que já tem a sala fixa.
-  etapa "anterior-igual (/tv, /)" env ANTES="$BASE_ANTERIOR" ROTAS="/tv,/" node scripts/navegador/anterior-igual.mjs
+  etapa "anterior-igual (/tv, /)" env ANTES="$BASE_ANTERIOR" ROTAS="/tv,/,/perfil" node scripts/navegador/anterior-igual.mjs
+  # Task 15 mexeu no sino e no Meu Império: o painel do sino ABERTO (/, /perfil, /tv) tem de ficar igual.
+  etapa "anterior-igual (sino aberto)" env ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs
   etapa "anterior-igual (sala fixa)" env ANTES="$BASE_SALA" ROTAS="/tv?sala=ao-vivo" node scripts/navegador/anterior-igual.mjs
 fi
 

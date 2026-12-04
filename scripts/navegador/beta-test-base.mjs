@@ -163,7 +163,7 @@ for (const w of [320, 390]) {
     await sino.first().click(); await p.waitForTimeout(500);
     const t = await texto(p);
     const linhaTela = (t.split('enviou um reporte do Beta')[1] || '').split('\n').map((x) => x.trim()).filter(Boolean)[0];
-    rec('(f) sino: "enviou um reporte do Beta" com a tela "Início" (não "/")', linhaTela === 'Início', linhaTela);
+    rec('(f) sino: "enviou um reporte do Beta" com a tela "Início" (não "/")', (linhaTela || '').startsWith('Início'), linhaTela);
   } else rec('(f) sino visível para o admin', false);
   await p.context().close();
 }

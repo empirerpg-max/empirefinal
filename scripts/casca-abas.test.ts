@@ -15,7 +15,7 @@ describe("casca: abas", () => {
     expect(abaDaRota("/social")).toBe("social");
     expect(abaDaRota("/acervo")).toBe("social");
     for (const r of ["/perfil", "/empire-play/gestao", "/empire-play/gestao-presave", "/ponto", "/market/leilao",
-                     "/premiacoes/votacao", "/beta-admin", "/tutorial", "/acoes/tour",
+                     "/premiacoes/votacao", "/beta-admin", "/tutorial", "/notificacoes", "/acoes/tour",
                      "/empire-play/presave/abc", "/festivais/inscricao", "/acesso-rapido", "/premiacoes"])
       expect(abaDaRota(r)).toBeNull();
   });
@@ -152,6 +152,9 @@ describe("casca: varsDaCasca", () => {
     expect(paginaEmpilhada("/perfil/x")).toBeNull();
     expect(paginaEmpilhada("/tutorial")).toBe("Como usar");
     expect(paginaEmpilhada("/ponto")).toBe("Ponto");
+    expect(paginaEmpilhada("/notificacoes")).toBe("Notificações");
+    expect(abaMarcadaDaRota("/notificacoes")).toBe("inicio");
+    expect(destinoSemAnterior("/notificacoes")).toEqual({ to: "/" });
     // As subtelas do Ponto continuam as de hoje (não são empilhadas).
     expect(paginaEmpilhada("/ponto/distribuir")).toBeNull();
     expect(paginaEmpilhada("/ponto/valores")).toBeNull();

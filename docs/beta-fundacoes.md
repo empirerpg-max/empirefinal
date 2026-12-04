@@ -415,11 +415,16 @@ contêiner. Na versão anterior os valores são **exatamente os de hoje**.
 - Topo do Beta (botões, selo, foto, sino) medido em **px**, não rem: com o
   texto do sistema a 130% o topo ainda cabe em 320 px. Os rótulos da barra de
   baixo também são px (`clamp(10px, 2,9vw, 11,5px)`).
-- Painel do sino no Beta: camada com entrada no histórico (voltar fecha só
-  ele); tocar fora dele só fecha (o clique é engolido, como o fundo de uma
-  folha — só o clique que fecha o par com aquele toque; arrastar ou
-  selecionar não deixa nada armado); tocar numa notificação tira a entrada
-  do painel antes de navegar.
+- Sino no Beta (Task 15, fase 1d): o toque NAVEGA para `/notificacoes` (tela
+  empilhada com ‹, `NotificacoesBeta`); o painel flutuante é só da versão
+  anterior. Mesma tela abre pela linha Meu Império › Notificações. Tocar numa
+  notificação abre o destino (`destinoDaNotificacao`, os mesmos do painel
+  antigo) e marca TODAS como lidas (o servidor não marca uma só); voltar =
+  destino → lista → tela de antes. "Configurar" é uma `Folha` (push +
+  preferências, `usePreferenciasNotificacoes`, o mesmo código do painel
+  antigo). Leituras e ações vivem em `src/lib/notificacoes.ts`; o sino lê a
+  cada 60 s (como sempre) e a tela só confirma com 1 leitura ao abrir; o
+  cartão "Ao vivo" usa a grade do cache do Início (`opcoesGradeTV`).
 - Modal "Gerenciar Artistas" no Beta: `useHistoryOverlay(beta && showLinkModal, …)`
   na raiz — fechar pelo ✕ libera a entrada na hora.
 - Tela empilhada: o rótulo do "‹" é a tela da entrada do histórico para onde
@@ -526,7 +531,7 @@ cada rota, Criar inteiro (admin e jogador), Meu Império inteiro, barra
 lateral, topo e fileiras, links diretos (`?tab=`/`?id=`/`?postId=`/`?acao=`
 desconhecido, `/social?postId=` abrindo o post, `/tv?sala=` com a tela
 abaixo da fileira), Vendo como (inclusive tocar em "Voltar a ser admin", e a
-cópia do login ilegível), sino (número, "9+", voltar fecha só o painel,
+cópia do login ilegível), sino (número, "9+", abrir a tela Notificações, voltar,
 tocar numa notificação), a troca de versão com música e texto, o mini player
 sem cobrir o conteúdo (390/768/1300) e o puxar para atualizar (celular,
 tablet, Charts; não no computador nem num item de fileira). Os erros de
