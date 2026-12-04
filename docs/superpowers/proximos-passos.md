@@ -21,6 +21,18 @@ Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
 - **Perguntar antes de juntar ao main** a cada fase (o dono aprova fase a fase).
 - Não criar PR sem pedido. Branch da 1d: `claude/happy-planck-b9cb93` (as fases anteriores usaram `claude/amazing-ramanujan-ejoxxe`).
 
+## Modo econômico (pedido do dono em 2026-12-04: "pode, mas quero que saia tudo certo")
+
+Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA trabalha.
+
+- **Uma conversa nova por fase**, retomando por este arquivo e pelo plano da fase.
+- **Construtor no modelo mais barato**, um por grupo de tarefas (não um por task).
+- **Testes e conferência sempre, a cada passo** (`scripts/conferir-tv.sh` e os roteiros da fase): não gastam token.
+- **Uma revisão no modelo mais caro por fase, no fim**, antes de perguntar ao dono sobre o main.
+- **Correção só do que for Critical/Important**; Minor vira pendência listada.
+- **Capturas protótipo | app com legenda só no fim da fase.**
+- Continua igual: fidelidade ao protótipo, versão anterior idêntica, perguntar antes do main.
+
 ## Processo de cada fase (skills superpowers)
 
 1. Ler a parte do spec da fase em
