@@ -44,6 +44,18 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
   e deitado; as pendências aceitas são exceções NOMEADAS no próprio roteiro (acrescentar exceção = decisão do dono).
 - 1d: reviews pegaram de verdade: regra de "no ar" duplicada, voltar de camadas, lote do cron, leitura que engole
   erro → em plano novo, citar essas armadilhas no Global Constraints desde o início.
+- 1d.2: a revisão final achou falhas ANTIGAS que anulavam a fase (o heartbeat emitia token de sessão sem prova de
+  quem pedia; o insert do aviso usava coluna errada e passava porque o teste e o simulador aceitavam o corpo errado)
+  → em plano com segurança, incluir a checagem "quem pode obter a credencial?" e usar simuladores que recusam colunas
+  inexistentes (400), nunca que aceitam qualquer corpo.
+- 1d.2: para CADA rota só-admin nova, um roteiro "jogador comum faz a ação" (teria pegado o aviso do Red Carpet
+  quebrado para quem não é admin).
+- 1d.2: o `conferir-tv.sh` agora reprova roteiro ausente da lista (antes pulava e dava TUDO OK) e reprova insert
+  direto em `tv_chat_messages` fora de `chatTvInsert.ts`.
+- 1d.2: mudar `EXCECOES` da auditoria (`tv-beta-auditoria.mjs`) exige OK do dono; o construtor não acrescenta
+  exceção sozinho (a `dica-menu-320` entrou assim e ficou pendente da decisão do dono).
+- 1d.2: sempre rodar o `conferir-tv.sh` COMPLETO (com navegador) depois do ÚLTIMO commit, com o `:8799`
+  reconstruído; rodada parcial (`PULAR=navegador`) não fecha fase.
 - Limite de uso derruba agentes no meio: pedir commits pequenos por passo verificado reduz retrabalho.
 
 ## Processo de cada fase (skills superpowers)
@@ -80,6 +92,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | 1b — casca nova do Beta | ✅ no main (628dd07) |
 | 1c — Para você, Premiações, boas-vindas, Como usar, player, Ponto, Awards | ✅ no main (c805f06), no ar |
 | **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
+| **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **concluída no branch `claude/happy-planck-b9cb93`, aguardando o dono para juntar ao main** (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
 | 2 + 3 — Charts; Catálogo e Fórum | depois (o dono quer as duas juntas se der) |
 | 4 — Social | depois |
 | 5 — Modo claro | depois |
@@ -94,14 +107,34 @@ em 04/12 no Lovable Cloud (projeto `huscomkrgnxbykqijetb`); conferido: tabela 1,
 Nada mais a aplicar à mão para juntar a 1d ao main (o passo a passo continua em
 `docs/empire-tv-sala-manual.md`, seção 6, "Reações do chat", para outro ambiente).
 
+### Fechamento da 1d.2 (04/12) — o que o dono faz depois de publicar
+1. **Testar uma mensagem pela prévia.** O chat da sala agora passa pelo Worker (`/api/tv/chat/enviar`), que grava no
+   Supabase com `SUPABASE_SERVICE_ROLE_KEY`. Mandar uma mensagem pela prévia confere se a chave está no Worker
+   (sem ela, a rota responde **503** e ninguém escreve no chat).
+2. **Depois** rodar no Lovable o SQL `supabase/migrations/20261204_tv_chat_insercao_servidor.sql` (manual da sala,
+   §6.1): fecha a inserção direta no chat. Rodar **antes** de a chave estar no Worker derruba o chat.
+3. **Aviso:** logins salvos que nunca receberam token, ou com token vencido há mais de 60 dias, entram de novo uma
+   vez (o heartbeat só renova token com prova do próprio jogador).
+- **Decisão pendente do dono:** a dica do menu ⋯ "No chat: arraste a mensagem…" corta com "…" a 320 px (exceção
+  `dica-menu-320` no `tv-beta-auditoria.mjs`): quebrar em 2 linhas ou deixar como está.
+- **Pendências Minor (review-final e fix-final):** POST do Red Carpet sem exigir sessão (conferir Bearer e
+  `meusArtistas`); `user_name` livre (jogador escreve como "Empire TV"; usar o nome da sessão ou recusar reservados);
+  sem limite de envios por pessoa em `/api/tv/chat/enviar` (cota de 100 mil/dia do Worker); erros que não são 401
+  somem em silêncio no Beta (caixa devolve o texto sem aviso; 401 de notificações deixa o sino vazio); auditoria não
+  cobre o cartão Nota, a folha "Nova enquete" nem a versão anterior (`/api/tv/enquetes` volta `[]`); linha "Média"
+  em `Enquetes_TV` entra na coluna Votos (fórmula que some Votos conta a média: avisar o dono); checagem de colunas
+  só para `tv_chat_messages` (estender a `tv_chat_reacoes` e demais inserts); Red Carpet sem roteiro de navegador;
+  Worker antigo aceita vários votos numa Nota durante a implantação (minutos); `useLayoutSala` com `screen.height`
+  em janela maximizada; aviso da enquete corta com "…" a 320 px (pílula de uma linha, antigo).
+
 ### Decisões do dono em aberto (fim da 1d)
 - **Formas do Beta que o construtor escolheu:** calendário (mês inteiro; no computador mês à esquerda e lista à direita),
   setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5, capa do cartão.
 - **Lembrete de missão** (pedido do dono, 04/12; já registrado abaixo): passa pelo processo completo depois da 1d.
 - **Enquete Nota (6.19.4):** a Nota da planilha (`EnqueteBanner`) foi **desligada antes da 1d** (`cc21fbf`, 02/12,
   já na base `c805f06`: "as enquetes do chat a substituem"); o 📊 só tem única e múltipla. Não foi perdida na 1d.
-  A spec 6.19.4 previa a Nota como 3ª opção na criação — **decisão do dono pendente**: atualizar a spec (fica sem
-  Nota) ou criar o tipo Nota numa tarefa própria.
+  A spec 6.19.4 previa a Nota como 3ª opção na criação — **resolvida na 1d.2**: a Nota voltou como 3ª opção
+  ("De [7] a [10]", média, `src/lib/tv/enqueteNota.ts`).
 
 ### Minors adiados que importam (lista completa em `docs/beta-fundacoes.md`, "Pendências conhecidas (fase 1d)")
 - Folha "Sua participação" sem "de Y min", mensagens e linha do tempo (o servidor não manda).
