@@ -422,6 +422,20 @@ export default {
         console.log(`[scheduled] Chat da TV antigo apagado (HTTP ${r.status}, ok=${r.ok}).`);
       })().catch((err) => console.error("[scheduled] Erro ao limpar chat da TV:", err)),
     );
+    // Lembretes do sininho "Lembrar" da Empire TV (D1 tv_lembrete): lê só pelo
+    // índice (até 200) e avisa quem pediu. Nunca lança.
+    ctx.waitUntil(
+      (async () => {
+        const { getCatalogoDb } = await import("../backend/src/services/catalogoDbService");
+        const db = getCatalogoDb();
+        if (!db) return;
+        const { enviarLembretesVencidos } = await import("../backend/src/services/tvLembretes");
+        const { avisarLembreteTV } = await import("../backend/src/controllers/tvSalaController");
+        const agora = Date.now();
+        const n = await enviarLembretesVencidos(db, agora, (l) => avisarLembreteTV(l, agora));
+        if (n) console.log(`[scheduled] Lembretes da TV avisados: ${n}.`);
+      })().catch((err) => console.error("[scheduled] Erro ao enviar lembretes da TV:", err)),
+    );
     // Presença por minuto da TV (D1 tv_presenca): apaga o que tem mais de 30
     // dias, no máximo 1x por dia UTC (marca no KV FLAGS). Nunca lança.
     ctx.waitUntil(

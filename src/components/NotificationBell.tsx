@@ -36,8 +36,9 @@ function engolirProximoClique() {
 }
 
 // "reporte_beta" e "denuncia_tv" só chegam ao admin: não tem toggle em "O que receber no celular".
+// "lembrete_tv" (sininho "Lembrar" da Empire TV, só quem pediu no Beta) também não tem toggle: sai pedindo/tirando o lembrete.
 type EventoPref = "comentario_forum" | "curtida_social" | "comentario_social";
-type Evento = EventoPref | "reporte_beta" | "denuncia_tv";
+type Evento = EventoPref | "reporte_beta" | "denuncia_tv" | "lembrete_tv";
 
 interface NotificacaoItem {
   id: string;
@@ -361,7 +362,8 @@ export function NotificationBell({
     const isSocial = evento === "curtida_social" || evento === "comentario_social";
     const isReporte = evento === "reporte_beta";
     const isDenuncia = evento === "denuncia_tv";
-    const Icon = evento === "curtida_social" ? Heart : isReporte ? Bug : isDenuncia ? Flag : MessageCircle;
+    const isLembrete = evento === "lembrete_tv";
+    const Icon = evento === "curtida_social" ? Heart : isReporte ? Bug : isDenuncia ? Flag : isLembrete ? Bell : MessageCircle;
     const conteudo = (
       <div className="flex gap-3">
         <span
@@ -373,8 +375,14 @@ export function NotificationBell({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs leading-snug break-words">
-            <span className="font-bold">{n.autorNome}</span>{" "}
-            {evento === "curtida_social" ? (
+            {isLembrete ? (
+              <>
+                <span className="font-bold">{n.tituloMedia}</span> {n.comentario}
+              </>
+            ) : (
+              <span className="font-bold">{n.autorNome}</span>
+            )}{" "}
+            {isLembrete ? null : evento === "curtida_social" ? (
               "curtiu sua publicação"
             ) : isDenuncia ? (
               "denunciou uma mensagem na Empire TV"
@@ -393,7 +401,7 @@ export function NotificationBell({
               {isReporte ? nomeDaTela(n.tituloMedia) : n.tituloMedia}
             </p>
           )}
-          {n.comentario && (
+          {n.comentario && !isLembrete && (
             <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2 break-words">"{n.comentario}"</p>
           )}
           <p className="text-[10px] text-muted-foreground/70 mt-1">{n.data}</p>
@@ -403,7 +411,7 @@ export function NotificationBell({
     const className = `block px-4 py-3 transition-colors hover:bg-white/5 ${!n.lida ? "bg-primary/5" : ""}`;
     const destino = isReporte
       ? ({ to: "/beta-admin" } as const)
-      : isDenuncia
+      : isDenuncia || isLembrete
         ? ({ to: "/tv", search: { sala: "ao-vivo" } } as const)
         : isSocial
         ? ({ to: "/social", search: { postId: n.topicId } } as const)

@@ -110,6 +110,14 @@ function montarPush(params: RegistrarNotificacaoParams): {
       tag: `denuncia-tv-${topicId}`,
     };
   }
+  if (evento === "lembrete_tv") {
+    return {
+      title: `🔔 ${truncar(tituloMedia, 80) || "Empire TV"}`,
+      body: comentario ? `${comentario[0].toUpperCase()}${comentario.slice(1)} na Empire TV` : "Começa na Empire TV",
+      url: "/tv?sala=ao-vivo",
+      tag: `lembrete-tv-${topicId}`,
+    };
+  }
   if (evento === "reporte_beta") {
     return {
       title: "🐞 Novo reporte do Beta",

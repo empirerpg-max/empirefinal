@@ -22,6 +22,7 @@ const INTERVALO_BUSCA_MS = 10_000;
 // presença da Empire TV (a cada 5 min) e reinscrição automática do push.
 // Obs.: `/api/tv/reacoes/tirar` NÃO entra aqui de propósito: é ação da pessoa
 // (tirar a própria reação), não POST automático em segundo plano.
+// Idem `/api/tv/lembretes` (sininho "Lembrar"): ação da pessoa; sem conteúdo de usuário no caminho.
 const IGNORADOS = [
   "/api/uso",
   "/api/log-error",

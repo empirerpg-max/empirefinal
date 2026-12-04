@@ -81,6 +81,12 @@ export interface EnquetePayload {
   minhaNota: number | null;
 }
 
+/** Lembrete do sininho "Lembrar" (D1) — ver GET /api/tv/lembretes. */
+export interface LembreteTV {
+  programaId: string;
+  antecedenciaMin: number;
+}
+
 /** Enquete do chat da Empire TV (D1) — ver GET /api/tv/enquetes. */
 export interface EnqueteTV {
   id: string;
@@ -887,6 +893,32 @@ export const api = {
       return json.enquetes as EnqueteTV[];
     } catch {
       return null;
+    }
+  },
+  /** Lembretes da pessoa ainda por avisar. null = falhou (sem sessão, rede ou servidor). */
+  async listarLembretesTV(): Promise<LembreteTV[] | null> {
+    try {
+      const res = await fetch("/api/tv/lembretes", { headers: { ...authHeaders() } });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok || !Array.isArray(json.lembretes)) return null;
+      return json.lembretes as LembreteTV[];
+    } catch {
+      return null;
+    }
+  },
+  /** Cria/troca o lembrete do programa; `antecedenciaMin = null` apaga. O servidor busca o início na grade. */
+  async gravarLembreteTV(programaId: string, antecedenciaMin: number | null): Promise<{ ok: boolean; erro?: string }> {
+    try {
+      const res = await fetch("/api/tv/lembretes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ programa_id: programaId, antecedencia_min: antecedenciaMin }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) return { ok: false, erro: String(json?.erro || `Erro ${res.status}`) };
+      return { ok: true };
+    } catch {
+      return { ok: false, erro: "Sem conexão." };
     }
   },
   /** Denuncia uma mensagem do chat da TV: só registra e avisa a equipe, nada some. */

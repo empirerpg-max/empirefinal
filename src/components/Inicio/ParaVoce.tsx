@@ -34,6 +34,8 @@ import { Cartao, EsqueletoPrateleira, Prateleira, Vazio, degradeDe } from "./Pra
 import { PrateleiraBanners } from "./PrateleiraBanners";
 import { FaixaAoVivo } from "./FaixaAoVivo";
 import { EsqueletoPraFazer, Linha, ListaPraFazer } from "./ListaPraFazer";
+import { SinoLembrar } from "@/components/EmpireTV/beta/SinoLembrar";
+import { podeLembrar } from "@/lib/tv/lembretes";
 
 const CATALOGO = { ...opcoesConsulta("catalogo"), retry: false } as const;
 
@@ -337,6 +339,13 @@ export function ParaVoce() {
                       titulo={t.titulo}
                       apoio={t.apoio}
                       para={{ to: ev.linkTo, params: ev.linkParams, search: ev.linkSearch }}
+                      // Sininho "Lembrar" (G7) só nos programas da TV que ainda não começaram;
+                      // os shows de turnê ficam sem sino.
+                      acao={
+                        ev.tipo === "tv" && podeLembrar(ev.data, ev.horario, agora) ? (
+                          <SinoLembrar programa={{ id: ev.id.replace(/^tv-/, ""), titulo: t.titulo, quando: t.apoio }} />
+                        ) : undefined
+                      }
                     />
                   );
                 })}

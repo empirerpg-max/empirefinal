@@ -5,6 +5,9 @@ import { ADMIN_TG_ID, extractBearerToken, verifySessionToken } from "../services
 import { ensureSheetTab, googleSheetsService } from "../services/googleSheetsService";
 import { registrarNotificacao } from "./notificacoesController";
 import { getSupabaseCreds } from "../services/supabaseCreds";
+import { getCatalogoDb } from "../services/catalogoDbService";
+import { parseDataHorario } from "../services/tvGrade";
+import { ANTECEDENCIAS, gravarLembrete, lembretesDoJogador, type LembreteVencido } from "../services/tvLembretes";
 
 const EMOJIS = ["❤️", "🔥", "😂", "😱", "👏", "🖤"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -147,4 +150,84 @@ export async function denunciarMensagemController(
     console.error("[denunciarMensagemController]", e);
     return json({ ok: false, erro: "Erro ao denunciar." }, 500);
   }
+}
+
+// ---------- Lembretes dos programas (sininho "Lembrar") ----------
+// A pessoa vem da SESSÃO; o início e o título vêm da GRADE (nunca do cliente).
+
+/** GET /api/tv/lembretes → { ok, lembretes: [{ programaId, antecedenciaMin }] } (só os ainda por avisar). */
+export async function listarLembretesController(request: Request): Promise<Response> {
+  try {
+    const sessao = await verifySessionToken(extractBearerToken(request));
+    if (!sessao?.id) return json({ ok: false, erro: "Entre na sua conta." }, 401);
+    const db = getCatalogoDb();
+    if (!db) return json({ ok: false, erro: "Banco indisponível." }, 503);
+    return json({ ok: true, lembretes: await lembretesDoJogador(db, String(sessao.id)) }, 200);
+  } catch (e) {
+    console.error("[listarLembretesController]", e);
+    return json({ ok: false, erro: "Erro ao ler os lembretes." }, 500);
+  }
+}
+
+/** Início e título do programa na grade; vários segmentos com o mesmo id: vale o mais cedo. */
+async function inicioDoProgramaNaGrade(programaId: string): Promise<{ titulo: string; inicioMs: number } | null> {
+  // Import tardio: o controller da grade puxa módulos pesados que os outros testes desta rota não precisam.
+  const { readProgramas } = await import("./tvController");
+  let melhor: { titulo: string; inicioMs: number } | null = null;
+  for (const p of await readProgramas()) {
+    if (p.id !== programaId) continue;
+    const inicioMs = parseDataHorario(p.data, p.horario);
+    if (inicioMs != null && (!melhor || inicioMs < melhor.inicioMs)) melhor = { titulo: p.titulo, inicioMs };
+  }
+  return melhor;
+}
+
+/** POST /api/tv/lembretes  body: { programa_id, antecedencia_min | null } (null = "Não avisar mais"). */
+export async function gravarLembreteController(request: Request): Promise<Response> {
+  try {
+    const sessao = await verifySessionToken(extractBearerToken(request));
+    if (!sessao?.id) return json({ ok: false, erro: "Entre na sua conta." }, 401);
+    const body = (await request.json().catch(() => ({}))) as { programa_id?: unknown; antecedencia_min?: unknown };
+    const programaId = typeof body.programa_id === "string" ? body.programa_id.trim() : "";
+    if (!programaId || programaId.length > 200) return json({ ok: false, erro: "programa_id inválido." }, 400);
+    const ant = body.antecedencia_min;
+    if (ant !== null && !(typeof ant === "number" && (ANTECEDENCIAS as readonly number[]).includes(ant)))
+      return json({ ok: false, erro: "antecedencia_min inválida." }, 400);
+    const db = getCatalogoDb();
+    if (!db) return json({ ok: false, erro: "Banco indisponível." }, 503);
+    const eu = String(sessao.id);
+    if (ant === null) {
+      // Apagar não precisa da grade (o programa pode já ter saído dela).
+      await gravarLembrete(db, eu, programaId, "", 0, null);
+      return json({ ok: true }, 200);
+    }
+    const prog = await inicioDoProgramaNaGrade(programaId);
+    if (!prog) return json({ ok: false, erro: "Programa não encontrado na grade." }, 400);
+    await gravarLembrete(db, eu, programaId, prog.titulo, prog.inicioMs, ant);
+    return json({ ok: true }, 200);
+  } catch (e) {
+    console.error("[gravarLembreteController]", e);
+    return json({ ok: false, erro: "Erro ao gravar o lembrete." }, 500);
+  }
+}
+
+/** Texto do aviso: "começa às 20:00" (hora de Brasília) ou "começou". */
+export function comentarioLembrete(inicioMs: number, agoraMs: number): string {
+  if (agoraMs >= inicioMs) return "começou";
+  const hora = new Date(inicioMs).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  return `começa às ${hora}`;
+}
+
+/** Chamado pelo cron: grava no sino e manda o push (se a pessoa ativou). */
+export async function avisarLembreteTV(l: LembreteVencido, agoraMs: number = Date.now()): Promise<void> {
+  await registrarNotificacao({
+    evento: "lembrete_tv",
+    ownerId: l.jogadorId,
+    autorId: "empire-tv",
+    autorNome: "Empire TV",
+    tipoMedia: "tv",
+    tituloMedia: l.titulo,
+    topicId: l.programaId,
+    comentario: comentarioLembrete(l.inicioMs, agoraMs),
+  });
 }

@@ -185,3 +185,10 @@ Supabase direto consegue pôr reação com o `user_id` de outra pessoa. Tirar é
 - Controles do vídeo minimalistas (somem sozinhos).
 - Social: legenda opcional em Story/Feed/TikTok com mídia (correção no
   servidor; não é da sala, mas foi junto).
+
+## Sininho "Lembrar" (fase 1d, Task 14)
+
+- Tabela D1 `tv_lembrete` (criada sob demanda, `backend/src/services/tvLembretes.ts`): uma linha por pessoa e programa; índice `(enviado_em, aviso_em)`.
+- `GET/POST /api/tv/lembretes` (`tvSalaController.ts`): a pessoa vem da sessão; início e título vêm da grade (o mais cedo entre segmentos com o mesmo id), nunca do cliente. `antecedencia_min: null` apaga.
+- Cron `*/10` (`src/server.ts`): `enviarLembretesVencidos` lê só pelo índice (LIMIT 200), marca `enviado_em` antes de avisar, não avisa programa que começou há mais de 1 h e apaga enviados há mais de 2 dias. O aviso é a notificação `lembrete_tv` (sino + push se ativado).
+- Cliente: `useLembretesTV` (sem `refetchInterval`), `SinoLembrar` e `FolhaLembrar` em `src/components/EmpireTV/beta/`. Só no Beta; sino no cartão "Próximo:" e nos programas da TV de Próximos eventos.

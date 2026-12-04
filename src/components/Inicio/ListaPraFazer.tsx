@@ -66,12 +66,37 @@ export function Linha({
   titulo,
   apoio,
   para,
+  acao,
 }: {
   icone: ReactNode;
   titulo: string;
   apoio: string;
+  /** Botão à direita (ex.: sininho "Lembrar", Task 14): a linha vira "ícone + texto" que abre o destino e a ação ao lado, sem o `›` (protótipo, Próximos eventos). */
+  acao?: ReactNode;
   para: { to: string; params?: Record<string, string>; search?: Record<string, string> };
 }) {
+  if (acao) {
+    // O botão de 44 px tem o círculo de 36 no meio: `pr-2` + `mr-2.5` deixam o círculo a
+    // 12 px do texto e a 14 px da borda, como o `.row` do protótipo.
+    return (
+      <div className="flex w-full min-w-0 items-center transition-colors hover:bg-superficie-2">
+        <Link
+          to={para.to as string}
+          params={para.params as never}
+          search={(para.search ?? {}) as never}
+          onClick={() => haptic.selection()}
+          className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3.5 pr-2 text-left"
+        >
+          {icone}
+          <span className="min-w-0 flex-1">
+            <b className="block truncate text-sm font-bold leading-[1.45]">{titulo}</b>
+            <small className="block truncate text-[12.5px] leading-[1.45] text-texto-secundario">{apoio}</small>
+          </span>
+        </Link>
+        <span className="mr-2.5 shrink-0">{acao}</span>
+      </div>
+    );
+  }
   return (
     <Link
       to={para.to as string}

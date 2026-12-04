@@ -184,7 +184,12 @@ import {
   deleteRedCarpetPostController,
   listarGaleriaRedCarpetController,
 } from "../controllers/redCarpetController";
-import { denunciarMensagemController, tirarReacaoController } from "../controllers/tvSalaController";
+import {
+  denunciarMensagemController,
+  gravarLembreteController,
+  listarLembretesController,
+  tirarReacaoController,
+} from "../controllers/tvSalaController";
 import { getEnqueteController, responderEnqueteController } from "../controllers/enqueteController";
 import {
   getPontosController,
@@ -617,6 +622,7 @@ export async function handleEmpireApiRoutes(
     "/api/tv/red-carpet/curtir",
     "/api/tv/reacoes/tirar",
     "/api/tv/chat/denunciar",
+    "/api/tv/lembretes",
     "/api/tv/red-carpet/ranking",
     "/api/tv/red-carpet/galeria",
     "/api/tv/red-carpet/deletar",
@@ -1473,6 +1479,16 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await denunciarMensagemController(request, ctx);
+  } else if (url.pathname === "/api/tv/lembretes") {
+    response =
+      request.method === "GET"
+        ? await listarLembretesController(request)
+        : request.method === "POST"
+          ? await gravarLembreteController(request)
+          : new Response(
+              JSON.stringify({ success: false, error: "Use GET ou POST para /api/tv/lembretes." }),
+              { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+            );
   } else if (url.pathname === "/api/tv/red-carpet/ranking") {
     response = await getRedCarpetRankingController(request);
   } else if (url.pathname === "/api/tv/red-carpet/galeria") {

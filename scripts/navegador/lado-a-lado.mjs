@@ -229,6 +229,29 @@ export const CENAS = {
       passos: async (page) => { await page.waitForSelector('[data-galeria-rc="ok"] [data-foto-rc]', { timeout: 15000 }); await page.waitForTimeout(600); },
     },
   },
+  // Folha "Me avise antes de começar" (Task 14): no protótipo, o sininho de "Red Carpet do VMA" em
+  // Próximos eventos (com lembrete de 30 min já combinado: ✓ e "Não avisar mais"); no app, o sino
+  // do mesmo programa em Início › Para você, com o mesmo lembrete vindo do servidor.
+  lembrar: {
+    rotulo: 'Folha "Lembrar" (Próximos eventos)',
+    prototipo: async (page) => {
+      await ver('inicio')(page); await page.waitForTimeout(300);
+      // Combina "30 minutos antes" pela própria folha e a reabre (mostra ✓ e "Não avisar mais").
+      const abrir = () => page.evaluate(() => document.querySelector('#box [data-lembrar="Red Carpet do VMA"]').click());
+      await abrir(); await page.waitForTimeout(500);
+      await page.evaluate(() => document.querySelector('#sheet [data-lembrar-op="30 minutos antes"]').click()); await page.waitForTimeout(600);
+      await abrir(); await page.waitForTimeout(700);
+    },
+    app: {
+      caminho: '/', beta: BETA,
+      dados: { ...DADOS_INICIO, '/api/tv/lembretes': { ok: true, lembretes: [{ programaId: '7', antecedenciaMin: 30 }] } },
+      passos: async (page) => {
+        await page.locator('[data-sino-lembrar="7"]').click({ timeout: 15000 });
+        await page.waitForSelector('[role=dialog][aria-label="Me avise antes de começar"]', { timeout: 8000 });
+        await page.waitForTimeout(700);
+      },
+    },
+  },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
     app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },

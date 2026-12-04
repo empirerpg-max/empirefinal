@@ -34,7 +34,7 @@ Regras de privacidade (valem para qualquer mudança futura):
 - **Valor de aba** só entra se a rota o aceitar no `validateSearch` (o app passa a `_strictSearch` do match, não a query crua da URL) e se for curto e sem sequência de 4+ dígitos (`telaDaRota`). Ex.: `/charts?tab=hot100` vira `/charts › hot100`; `/social?tab=qualquer` vira só `/social`.
 - **Nunca se lê corpo de requisição ou resposta.** Conteúdo de comentários/posts, dados pessoais e texto de busca não entram.
 - **Nenhum conteúdo de usuário pode entrar em `alvo`.** Risco residual aceito: um slug todo minúsculo com até 4 palavras (ex.: `joao-silva`) passa na lista de permissão; por isso valores de usuário devem ir na query string, não no caminho.
-- **POSTs automáticos em segundo plano são ignorados** (não são ações do jogador), lista `IGNORADOS` em `coletor.ts`: `/api/uso`, `/api/log-error`, `/api/flags`, `/api/auth/heartbeat`, `/api/tv/presenca`, `/api/notificacoes/push/inscrever`.
+- **POSTs automáticos em segundo plano são ignorados** (não são ações do jogador), lista `IGNORADOS` em `coletor.ts`: `/api/uso`, `/api/log-error`, `/api/flags`, `/api/auth/heartbeat`, `/api/tv/presenca`, `/api/notificacoes/push/inscrever`. O `POST /api/tv/lembretes` (sininho "Lembrar") NÃO entra: é ação da pessoa; `alvo` sai só do caminho (`/api/tv/lembretes`), o programa e a antecedência vão no corpo.
 - O **id do jogador** só é gravado nas duas tabelas de "jogadores distintos". O token de sessão (header ou campo `token` do corpo, no `sendBeacon`) só serve para descobrir o id e **nunca é guardado**.
 
 ---

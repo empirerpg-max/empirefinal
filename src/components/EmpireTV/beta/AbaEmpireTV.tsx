@@ -9,6 +9,7 @@ import { agoraServidor } from "@/lib/relogio";
 import { ATRIBUTO_ROLAGEM_TELA } from "@/lib/casca/abas";
 import { formatarEspectadores } from "@/lib/inicio/aoVivo";
 import { textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
+import { podeLembrar, quandoPrograma } from "@/lib/tv/lembretes";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { ScrollRow } from "@/components/ScrollRow";
 import { Folha } from "@/components/Beta/Folha";
@@ -16,6 +17,7 @@ import { Secao } from "@/components/Inicio/Secao";
 import { degradeDe } from "@/components/Inicio/Prateleira";
 import { RedCarpetCarouselBeta } from "./RedCarpetCarouselBeta";
 import { CalendarioTV, EsqueletoCalendarioTV } from "./CalendarioTV";
+import { SinoLembrar } from "./SinoLembrar";
 
 /** Fundo do cartão do alto sem capa (protótipo `liveCard()`). */
 const FUNDO_CARTAO = "radial-gradient(120% 90% at 85% 0%,#f43f5e 0%,transparent 55%),linear-gradient(160deg,#4c1d95,#0b1024)";
@@ -103,6 +105,14 @@ function CartaoSala({ programa, sala, onEntrar }: { programa: ProgramaTV | null;
           />
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
         </>
+      )}
+      {/* Sininho "Lembrar" (G7): só no "Próximo:" e só se ainda não começou; no ar não há o que lembrar. */}
+      {programa && !noAr && podeLembrar(programa.data, programa.horario, agoraServidor()) && (
+        <SinoLembrar
+          variante="cartao"
+          className="absolute right-3 top-3"
+          programa={{ id: String(programa.id), titulo: programa.titulo, quando: quandoPrograma(programa.data, programa.horario, agoraServidor()) }}
+        />
       )}
       <div className="relative flex min-w-0 flex-col">
         {noAr ? (
