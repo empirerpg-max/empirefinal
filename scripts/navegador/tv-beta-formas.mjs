@@ -13,6 +13,15 @@
 //   D. Coluna (1300×800 e 768×1024): a sala fica ao lado do trilho/barra lateral, as abas trocam o
 //      conteúdo dentro da coluna sem folha e sem entrada no histórico; "Sua participação" abre na
 //      coluna; Chat volta com o texto digitado.
+//   E. (correção 1) Deitado: recuo do entalhe forçado por estilo (o Chromium não tem entalhe) — ⌄,
+//      Ao vivo e o chat ficam fora dele; Aa, GIF e 📊 (admin) continuam na caixa com 44 px de toque;
+//      o aviso de enquete no chat abre a folha Enquetes (é por ela que se vota deitado).
+//   F. (correção 1) Toque no vídeo com o player do app (HLS segurado por page.route, nunca falha
+//      no tempo do teste): `data-controles` alterna visiveis → limpo → visiveis, em pé e deitado.
+//   G. (correção 1) Retrato com a folha Participantes aberta → janela de computador (1300): a
+//      seção aparece na coluna, sem folha e sem marca de camada no histórico; Chat; volta ao
+//      retrato e 1 voltar sai da sala. Variante sem trocar para Chat: a folha volta no retrato,
+//      voltar fecha só ela e o voltar seguinte sai da sala.
 //
 // Uso: bun run build && (servidor em BASE, padrão http://localhost:8799)
 //      node scripts/navegador/tv-beta-formas.mjs   (opcional BASE=..., FOTOS=<pasta>)
@@ -38,6 +47,8 @@ for (let n = 0; n < 120; n++) {
   const texto = n % 3 === 0 ? `mensagem número ${n} com um texto bem mais comprido para quebrar em duas ou três linhas no celular em pé` : `mensagem número ${n}`;
   todas.push({ id: uid(n), programa_id: 'sala-empire-tv', user_name: NOMES[n % NOMES.length], user_id: `u${n % NOMES.length}`, user_photo: null, text: texto, reply_to: null, created_at: new Date(agora0 - (120 - n) * 20_000).toISOString() });
 }
+// Aviso de enquete aberta no fim (abre a folha Enquetes).
+todas.push({ id: uid(500), programa_id: 'sala-empire-tv', user_name: 'Empire TV', user_id: 'empire-tv', user_photo: null, text: 'ENQ::e1', reply_to: null, created_at: new Date(agora0 - 1000).toISOString() });
 
 const resultados = [];
 function rec(nome, ok, extra) {
@@ -49,9 +60,9 @@ const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 
 /** Página nova na sala, com o `visualViewport` falso (window.__vvAltura) instalado antes do app. */
-async function abrirSala(largura, altura) {
+async function abrirSala(largura, altura, o = {}) {
   const ctx = await browser.newContext({ viewport: { width: largura, height: altura }, serviceWorkers: 'block', hasTouch: true });
-  await loginFalso(ctx, { perfil: 'jogador' });
+  await loginFalso(ctx, { perfil: o.perfil ?? 'jogador' });
   await ctx.addInitScript(() => {
     // Teclado do iPhone: a janela não encolhe; só visualViewport.height cai. Ligado com
     // window.__vvTeclado(altura) e desligado com window.__vvTeclado(null).
@@ -79,11 +90,12 @@ async function abrirSala(largura, altura) {
   coletarErros(page, BASE, erros);
   await instalarRotas(page, BASE, {
     ...DADOS_PADRAO,
-    '/api/tv/programas': () => ({ success: true, kick: {}, data: GRADE, sala: SALA }),
+    '/api/tv/programas': () => ({ success: true, kick: o.kick ?? {}, data: o.grade ?? GRADE, sala: SALA }),
     '/api/tv/presenca': (req) => (req.method() === 'POST' ? { ok: true } : { success: true, data: [{ telegram_id: 'jogador-teste', nome: 'João', watched_seconds: 1500, percentual: 62 }] }),
     '/api/tv/enquetes': () => ({ ok: true, enquetes: [ENQUETE] }),
   });
   await simularChatSupabase(page, { mensagens: todas });
+  if (o.antes) await o.antes(page);
   await page.goto(BASE + '/tv');
   await page.getByRole('button', { name: /Assistir agora/ }).first().waitFor({ timeout: 30000 });
   await page.getByRole('button', { name: /Assistir agora/ }).first().click();
@@ -140,8 +152,13 @@ for (const [w, h, esperado] of FORMAS) {
     const larg = await page.evaluate(() => { const c = document.querySelector('[data-chat-beta]').closest('.absolute').getBoundingClientRect(); return Math.round((c.width / innerWidth) * 100); });
     rec('A. deitado: chat na direita com ~38% da largura', larg >= 36 && larg <= 40, larg);
     const escondidos = await page.evaluate(() => ['header', '[data-abas-coluna]'].map((s) => { const el = document.querySelector(`[data-sala-beta] ${s}`); return !el || el.getBoundingClientRect().height === 0; }));
-    rec('A. deitado: sem cabeçalho e sem fileira', escondidos.every(Boolean), escondidos);
+    rec('A. deitado: sem cabeçalho e sem abas da coluna', escondidos.every(Boolean), escondidos);
   }
+  // A fileira de folhas do celular (Red Carpet · Participantes · …) só aparece em pé. A mesma
+  // checagem dá "à vista" no retrato, então falharia se a fileira aparecesse deitado/na coluna.
+  const fileiraAlt = await page.locator('[data-sala-beta] [data-fileira-sala]').evaluate((el) => el.getBoundingClientRect().height);
+  if (esperado === 'retrato') rec(`A. ${w}×${h}: fileira de folhas à vista em pé`, fileiraAlt > 40, fileiraAlt);
+  else rec(`A. ${w}×${h}: sem a fileira de folhas do celular`, fileiraAlt === 0, fileiraAlt);
   await foto(page, `A-${w}x${h}`);
   rec(`A. ${w}×${h}: 0 erros no console`, erros.length === 0, erros);
   await ctx.close();
@@ -269,6 +286,115 @@ for (const [w, h, esquerda] of [[1300, 800, 240], [768, 1024, 92]]) {
   const lat = await semRolagemLateral(page);
   rec(`D. ${w}: sem rolagem lateral`, lat.ok, lat);
   rec(`D. ${w}: 0 erros no console`, erros.length === 0, erros);
+  await ctx.close();
+}
+
+// ---- E: deitado — entalhe, caixa completa e votar
+for (const perfil of ['jogador', 'admin']) {
+  const { ctx, page, erros } = await abrirSala(844, 390, { perfil });
+  const estilo = await page.locator('[data-sala-beta]').evaluate((el) => ({ esq: el.style.getPropertyValue('--recuo-esq'), dir: el.style.getPropertyValue('--recuo-dir') }));
+  rec(`E. ${perfil}: recuo do entalhe vem de env(safe-area-inset-left/right)`, /safe-area-inset-left/.test(estilo.esq) && /safe-area-inset-right/.test(estilo.dir), estilo);
+  await page.addStyleTag({ content: '[data-sala-beta]{--recuo-esq:47px !important;--recuo-dir:47px !important}' });
+  await page.waitForTimeout(300);
+  const m = await page.evaluate(() => {
+    const sala = document.querySelector('[data-sala-beta]');
+    const min = sala.querySelector('[aria-label="Minimizar (continua tocando)"]').getBoundingClientRect();
+    const vid = sala.querySelector('[data-video-caixa]').getBoundingClientRect();
+    const chat = sala.querySelector('[data-chat-beta]').closest('.absolute').getBoundingClientRect();
+    return { minEsq: Math.round(min.left), vidEsq: Math.round(vid.left), vidDir: Math.round(innerWidth - vid.right), chatDir: Math.round(innerWidth - chat.right) };
+  });
+  rec(`E. ${perfil}: ⌄ minimizar, vídeo e chat fora do entalhe (47 px forçados)`, m.minEsq >= 47 && m.vidEsq === 47 && m.vidDir === 47 && m.chatDir === 47, m);
+  const botoes = await page.locator('[data-caixa-beta] button').evaluateAll((bs) => bs.filter((b) => b.getBoundingClientRect().width > 0).map((b) => {
+    const r = b.getBoundingClientRect(); const a = getComputedStyle(b, '::before');
+    const alt = Math.max(r.height, parseFloat(a.height) || 0); const larg = Math.max(r.width, parseFloat(a.width) || 0);
+    return { nome: b.getAttribute('aria-label'), alt: Math.round(alt), larg: Math.round(larg) };
+  }));
+  const nomes = botoes.map((b) => b.nome);
+  const esperados = ['Negrito e itálico', 'GIF e stickers', ...(perfil === 'admin' ? ['Criar enquete (só admin)'] : []), 'Enviar'];
+  rec(`E. ${perfil}: deitado mantém ${esperados.join(', ')}`, esperados.every((n) => nomes.includes(n)), nomes);
+  rec(`E. ${perfil}: botões da caixa com ≥ 44 px de toque`, botoes.every((b) => b.alt >= 44 && b.larg >= 44), botoes);
+  const campoL = await page.locator('[data-caixa-beta] input').evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  rec(`E. ${perfil}: campo de mensagem com espaço para digitar`, campoL >= 100, campoL);
+  const lat = await semRolagemLateral(page);
+  rec(`E. ${perfil}: sem rolagem lateral`, lat.ok, lat);
+  await foto(page, `E-deitado-${perfil}`);
+  if (perfil === 'jogador') {
+    await page.locator('[data-chat-beta] [data-aviso-enquete="e1"] button').click();
+    const folhaEnq = page.locator('[role=dialog][aria-label="📊 Enquetes desta sala"]');
+    await folhaEnq.waitFor({ timeout: 5000 }).catch(() => {});
+    rec('E. deitado: o aviso de enquete abre a folha Enquetes (votar)', await folhaEnq.isVisible().catch(() => false), null);
+    await page.goBack();
+    await page.waitForTimeout(800);
+    rec('E. deitado: voltar fecha só a folha', !(await folhaEnq.isVisible().catch(() => false)) && (await page.locator('[data-sala-beta]').count()) === 1, null);
+  }
+  rec(`E. ${perfil}: 0 erros no console`, erros.length === 0, erros);
+  await ctx.close();
+}
+
+// ---- F: toque no vídeo com o player do app
+// O link do player do app vem da Kick ao vivo na resposta da grade (`kick.<canal>.playbackUrl`).
+const GRADE_HLS = [{ ...GRADE[0], stream_url: 'https://kick.com/empiretv' }];
+const KICK_HLS = { empiretv: { live: true, viewers: 1214, playbackUrl: `${BASE}/hls-teste/sala.m3u8` } };
+const segurarHls = async (page) => {
+  await page.addInitScript(() => { try { localStorage.setItem('tvPlayerModo', 'app'); } catch {} });
+  // A lista do HLS nunca responde no tempo do teste: o player do app fica montado, sem falhar.
+  await page.route('**/hls-teste/**', () => {});
+};
+for (const [w, h] of [[390, 844], [844, 390]]) {
+  const { ctx, page, erros } = await abrirSala(w, h, { grade: GRADE_HLS, kick: KICK_HLS, antes: segurarHls });
+  const video = page.locator('[data-video-sala]');
+  rec(`F. ${w}×${h}: player do app montado`, (await page.locator('[data-video-sala] video').count()) === 1, null);
+  rec(`F. ${w}×${h}: botões à vista ao abrir`, (await video.getAttribute('data-controles')) === 'visiveis', await video.getAttribute('data-controles'));
+  const r = await page.locator('[data-video-caixa]').boundingBox();
+  const ponto = { x: r.x + r.width * 0.3, y: r.y + r.height * 0.6 };
+  await page.touchscreen.tap(ponto.x, ponto.y);
+  await page.waitForTimeout(400);
+  rec(`F. ${w}×${h}: toque no vídeo esconde os botões`, (await video.getAttribute('data-controles')) === 'limpo', await video.getAttribute('data-controles'));
+  await page.touchscreen.tap(ponto.x, ponto.y);
+  await page.waitForTimeout(400);
+  rec(`F. ${w}×${h}: outro toque mostra de novo`, (await video.getAttribute('data-controles')) === 'visiveis', await video.getAttribute('data-controles'));
+  rec(`F. ${w}×${h}: 0 erros no console`, erros.length === 0, erros);
+  await ctx.close();
+}
+
+// ---- G: retrato com folha → coluna → retrato
+for (const variante of ['chat', 'folha']) {
+  const { ctx, page, erros } = await abrirSala(390, 844);
+  const hist0 = await page.evaluate(() => history.length);
+  await page.locator('[data-sala-beta] [data-scroll-item="participantes"] button').click();
+  const folha = page.locator('[role=dialog][aria-label="Participantes"]');
+  await folha.waitFor({ timeout: 5000 });
+  await page.waitForTimeout(400);
+  await page.setViewportSize({ width: 1300, height: 800 });
+  await page.waitForTimeout(1000);
+  rec(`G(${variante}). 1300: forma coluna`, (await layout(page)) === 'coluna', await layout(page));
+  rec(`G(${variante}). a seção Participantes aparece na coluna, sem folha`, (await page.locator('[data-coluna-sala] [data-secao-coluna="participantes"]').count()) === 1 && (await page.locator('[role=dialog]').count()) === 0, null);
+  rec(`G(${variante}). aba Participantes marcada`, (await page.locator('[data-abas-coluna] [data-scroll-item="participantes"] button').getAttribute('aria-pressed')) === 'true', null);
+  const pilha = await page.evaluate(() => history.state?.__overlays ?? []);
+  rec(`G(${variante}). a entrada da folha saiu (pilha de camadas vazia no estado atual)`, Array.isArray(pilha) && pilha.length === 0, pilha);
+  if (variante === 'chat') {
+    await page.locator('[data-abas-coluna] [data-scroll-item="chat"] button').click();
+    await page.waitForTimeout(400);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(1000);
+  rec(`G(${variante}). voltou ao retrato`, (await layout(page)) === 'retrato', await layout(page));
+  if (variante === 'chat') {
+    rec('G(chat). sem folha no retrato', (await page.locator('[role=dialog]').count()) === 0, null);
+    await page.goBack();
+    await page.waitForTimeout(1000);
+    rec('G(chat). 1 voltar sai da sala (sem entrada órfã)', (await page.locator('[data-sala-beta]').count()) === 0, null);
+  } else {
+    rec('G(folha). a folha Participantes volta no retrato', await folha.isVisible().catch(() => false), null);
+    rec('G(folha). só a entrada da folha a mais no histórico', (await page.evaluate(() => history.length)) <= hist0 + 1, { hist0, agora: await page.evaluate(() => history.length) });
+    await page.goBack();
+    await page.waitForTimeout(800);
+    rec('G(folha). voltar fecha só a folha', !(await folha.isVisible().catch(() => false)) && (await page.locator('[data-sala-beta]').count()) === 1, null);
+    await page.goBack();
+    await page.waitForTimeout(1000);
+    rec('G(folha). o voltar seguinte sai da sala', (await page.locator('[data-sala-beta]').count()) === 0, null);
+  }
+  rec(`G(${variante}). 0 erros no console`, erros.length === 0, erros);
   await ctx.close();
 }
 

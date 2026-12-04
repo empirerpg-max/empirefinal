@@ -63,8 +63,10 @@ const ABAS_COLUNA: { id: AbaColuna; rotulo: string; icone: ReactNode }[] = [
 /**
  * Classes do chat no celular deitado (protótipo `.stackPage.tvroom.land`):
  * tema escuro sobre o vídeo, mensagens de 12,5 px sem foto e com fundo
- * transparente, caixa de mensagem em preto 55% só com o campo e o enviar
- * (sem Aa, GIF e 📊, como no protótipo), sem a faixa da enquete. Tudo por
+ * transparente, caixa de mensagem em preto 55% e mais compacta, com Aa, GIF,
+ * 📊 (admin) e enviar (o protótipo os esconde; aqui ficam para nenhuma função
+ * sumir), sem a faixa da enquete (o aviso de enquete no chat abre a folha
+ * Enquetes, onde se vota). Tudo por
  * CSS: o chat é o mesmo componente montado, então girar não perde nada.
  */
 const CLASSES_CHAT_DEITADO = [
@@ -74,8 +76,7 @@ const CLASSES_CHAT_DEITADO = [
   "[&_[data-linha-chat]]:bg-transparent [&_[data-linha-chat]]:text-[12.5px]",
   "[&_[data-avatar-chat]]:hidden",
   "[&_[data-rodape-chat]]:bg-black/55",
-  "[&_[data-caixa-beta]]:border-0 [&_[data-caixa-beta]]:bg-transparent",
-  "[&_[data-so-em-pe]]:hidden",
+  "[&_[data-caixa-beta]]:border-0 [&_[data-caixa-beta]]:bg-transparent [&_[data-caixa-beta]]:gap-1 [&_[data-caixa-beta]]:px-2",
 ].join(" ");
 
 /**
@@ -246,7 +247,9 @@ export function SalaBeta({
   const video = (
     <div
       data-video-caixa=""
-      className={deitado ? "absolute inset-0 bg-black" : `shrink-0 bg-black ${coluna ? "col-start-1 row-start-2" : ""}`}
+      className={deitado ? "absolute inset-y-0 bg-black" : `shrink-0 bg-black ${coluna ? "col-start-1 row-start-2" : ""}`}
+      // Deitado: o vídeo e os botões dele (⌄, Ao vivo, ⇄, ⛶, som) ficam fora do entalhe.
+      style={deitado ? { left: "var(--recuo-esq)", right: "var(--recuo-dir)" } : undefined}
     >
       <div
         className={deitado ? "relative h-full w-full" : "relative mx-auto w-full"}
@@ -284,7 +287,7 @@ export function SalaBeta({
   );
 
   const fileira = (
-    <div className={`min-w-0 shrink-0 py-1.5 ${coluna || deitado ? "hidden" : ""}`}>
+    <div data-fileira-sala="" className={`min-w-0 shrink-0 py-1.5 ${coluna || deitado ? "hidden" : ""}`}>
       <ScrollRow rotulo="Seções da sala">
         {itens.map((it, i) => (
           <div key={it.id} data-scroll-item={it.id} className={`shrink-0 ${i === 0 ? "pl-4" : ""} ${i === itens.length - 1 ? "pr-4" : "pr-2"}`}>
@@ -340,7 +343,7 @@ export function SalaBeta({
             ? `absolute bottom-0 top-12 z-[6] flex w-[38%] min-h-0 min-w-0 flex-col ${CLASSES_CHAT_DEITADO}`
             : "flex min-h-0 flex-1 flex-col"
       }
-      style={deitado ? { right: "env(safe-area-inset-right)" } : undefined}
+      style={deitado ? { right: "var(--recuo-dir)" } : undefined}
     >
       {abasDaColuna}
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -375,12 +378,13 @@ export function SalaBeta({
   // Altura: a visível de verdade (teclado aberto no iPhone/Android). Coluna:
   // ao lado do trilho/barra lateral da casca e acima da barra do player (se houver).
   const alturaVisivel = vv ? `${vv.height}px` : "100%";
-  const estiloRaiz: CSSProperties & Record<"--altura-sala", string> = {
+  const estiloRaiz: CSSProperties & Record<"--altura-sala", string> & Partial<Record<"--recuo-esq" | "--recuo-dir", string>> = {
     "--altura-sala": coluna ? `calc(${alturaVisivel} - var(--casca-tela-baixo, 0px))` : alturaVisivel,
     height: "var(--altura-sala)",
     left: coluna ? "var(--casca-esquerda, 0px)" : 0,
     transform: vv?.offsetTop ? `translateY(${vv.offsetTop}px)` : undefined,
-    ...(deitado ? { paddingLeft: "env(safe-area-inset-left)" } : {}),
+    // Deitado: recuo do entalhe (iPhone), usado pelo vídeo e pelo chat lateral.
+    ...(deitado ? { "--recuo-esq": "env(safe-area-inset-left, 0px)", "--recuo-dir": "env(safe-area-inset-right, 0px)" } : {}),
   };
 
   return (

@@ -90,10 +90,17 @@ Documentos de apoio:
 - Arrastar a mensagem responde; segurar abre "Responder" e "Copiar texto".
 - Layout: celular em pé (vídeo fixo no topo), deitado (chat ao lado),
   computador ≥ 760 px (chat na coluna da direita).
+- **Beta (Task 12):** a forma da sala vem de `layoutSala` (`src/lib/tv/chatBeta.ts`,
+  via `useLayoutSala` em `src/hooks/useViewport.ts`): coluna com ≥ 760 × 500 px
+  (sem o teclado), deitado com a janela mais larga que alta, retrato no resto.
+  Deitado: vídeo em tela inteira, chat semitransparente à direita (38%), sem
+  entrada no histórico, recuo do entalhe (`--recuo-esq`/`--recuo-dir`). Coluna:
+  abas na coluna, sem folhas. Roteiro: `node scripts/navegador/tv-beta-formas.mjs`.
 - **Beta (fase 1d):** o chat compacto é `src/components/EmpireTV/beta/ChatBeta.tsx`
   (linhas em `LinhaChatBeta.tsx`, memoizadas; dados em `useChatSala.ts`; regras
   puras em `src/lib/tv/chatBeta.ts`). Anteriores em páginas de 50 (`range`),
-  separador de horário a cada 15 min, papéis (equipe/artista/fã/sistema). A caixa
+  separador de horário a cada 15 min, papéis (equipe/fã/sistema; sem artista: no chat da TV todos comentam como
+  jogador, decisão do dono). A caixa
   de mensagem (`ComposerChat`) e o vídeo-GIF (`LazyGifVideo`) ficam em
   `src/components/EmpireTV/ChatPecas.tsx`, usados pelas duas versões. Roteiro:
   `node scripts/navegador/tv-beta-chat.mjs`; medição de render:

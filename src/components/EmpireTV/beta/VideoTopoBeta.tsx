@@ -7,6 +7,7 @@ import { resolveStreamEmbed, forceUnmuteIframe, hasUnmutedThisSession } from "@/
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
 import { CLASSE_TOQUE, CURVA_SAIDA, DURACAO } from "@/lib/movimento";
 import { textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
+import { decidirToqueVideo } from "@/lib/tv/controlesVideo";
 
 /** Controles do vídeo somem 3,5 s depois do último toque (protótipo `tvAcordar`). */
 export const CONTROLES_SOMEM_MS = 3_500;
@@ -103,7 +104,7 @@ export function VideoTopoBeta({
   const aoTocar = (e: React.PointerEvent<HTMLDivElement>) => {
     const alvo = e.target as HTMLElement | null;
     const emControle = !!alvo?.closest("button, a, input, select, textarea, [role=slider], [role=button]");
-    if (e.pointerType !== "mouse" && !emControle && tocadosRef.current) {
+    if (decidirToqueVideo({ visiveis: tocadosRef.current, ponteiro: e.pointerType, emControle }) === "esconder") {
       if (timer.current) clearTimeout(timer.current);
       setTocados(false);
       return;
