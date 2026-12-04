@@ -568,3 +568,26 @@ parte entre parênteses) ou pelos testes de unidade citados. Manual:
 Ficam para outras fases, com motivo: sininho **Lembrar** em Próximos eventos
 (6.16, fase 1d), **Compartilhar** no ⋯ da faixa (6.22, fase 2), "Playlists ao
 vivo › Charts › Ao vivo" no popup (fase 2).
+
+## Fase 1d (2026-12-04): Empire TV no Beta
+
+Roteiro `scripts/navegador/casca-1d.mjs` (toda entrada nova, Beta e versão anterior) e os de cada tela
+(`tv-beta-*.mjs`); manual `docs/empire-tv-sala-manual.md` (seção 7) e `docs/beta-fundacoes.md` (seção "Fase 1d").
+A versão anterior não mudou (`anterior-igual.mjs`, 0 diferença fora das declaradas).
+
+| Linha | Onde fica no Beta | Conferida |
+|---|---|---|
+| TV: início, grade, arquivo | Início › Empire TV: cartão da sala, **calendário** do mês (no lugar da "Grade de hoje") e Red Carpet guardado por programa (no lugar do Arquivo) | ✅ (tv-beta-aba) |
+| TV ao vivo: chat, GIFs, participantes, sobre, enquete (inclusive Nota) | sala nova: vídeo no topo, faixa fina, fileira de folhas (Participantes, Enquetes, Sobre, Red Carpet), chat compacto, enquete fixada | ✅ (voltar, chat, formas) |
+| Responder, copiar, negrito/itálico, GIF no chat | arrastar ou segurar a mensagem; caixa Aa · GIF · 📊 | ✅ (chat, menu) |
+| **Reações no chat** (novo) | segurar › 6 emojis; chips embaixo da mensagem | ✅ (menu; tabela `tv_chat_reacoes` por migração manual) |
+| **Denunciar mensagem** (novo) | segurar › Denunciar › confirmação; vai para a aba `Denuncias_TV` e avisa o admin | ✅ (menu) |
+| Red Carpet: postar, curtir, ranking, excluir o seu | sala › folha Red Carpet; tela cheia da foto com voltar próprio | ✅ (voltar) |
+| Celular deitado; computador/tablet em coluna | sala deitada (tela cheia + chat lateral); coluna com a fileira embaixo do vídeo | ✅ (formas) |
+| Participação, prestígio, REGISTRO | iguais; círculo abre "Sua participação" (6.19.1) | ✅ (voltar) |
+| **Lembrar** (6.16) | sino no cartão "Próximo:" e nos programas da TV de Próximos eventos; folha "Me avise antes de começar"; push opcional; turnê sem sino | ✅ (lembrar) |
+| Sino e preferências (Notificações) | sino abre **tela Notificações** (`/notificacoes`): cartão Ao vivo, ícone por tipo, marca só a tocada, Configurar em folha | ✅ (notificacoes) |
+| Sala fixa, limpeza de 7 dias do chat | automático (`sala-empire-tv`; apaga > 7 dias às 3 h) | ✅ (testes de servidor) |
+
+Fora, com motivo: enquete tipo **Nota** (6.19.4): não há "Nota" no código de enquetes — conferir na revisão final; **player do app e som (Task 17)** depende de evidência ao vivo; Turnês e Imprensa em Notificações (sem fonte
+no servidor); lembrete de missão (pedido do dono de 04/12, depois da 1d); Compartilhar (fase 2).

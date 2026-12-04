@@ -1,6 +1,6 @@
 # Sala da Empire TV — manual de manutenção
 
-Atualizado em 2026-11-27 (merge do PR #956). Este documento explica **como a
+Atualizado em 2026-12-04 (fase 1d: sala fixa, sala do Beta, reações, denúncias, lembretes e Notificações; o PR #956 é a base). Este documento explica **como a
 sala funciona hoje, onde fica cada coisa e o que fazer quando algo dá errado**.
 Lembrete: o app roda no **Cloudflare Workers** (não no Telegram).
 
@@ -9,6 +9,7 @@ Documentos de apoio:
   e `…-registro.md`.
 - Orçamento do plano gratuito: `docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`.
 - Design do Beta (seções 6.19.x): `docs/superpowers/specs/2026-11-25-reorganizacao-do-app-design.md`.
+- Fase 1d (sala fixa, sala do Beta, lembretes, Notificações): `docs/superpowers/specs/2026-12-03-fase-1d-empire-tv-design.md` e, no manual do Beta, `docs/beta-fundacoes.md` seção "Fase 1d".
 
 ---
 
@@ -172,6 +173,87 @@ Rodar de novo não estraga nada. Sem a tabela o app funciona: as reações só n
 
 Limite conhecido: a política de inserção é aberta (igual à do chat), então quem souber chamar o
 Supabase direto consegue pôr reação com o `user_id` de outra pessoa. Tirar é protegido (o servidor usa a sessão).
+
+## 7. Mapa novo da sala (fase 1d)
+
+A sala tem **uma só chave de chat** e o app mostra a sala do Beta só para quem está na versão Beta;
+a versão anterior segue com a sala de antes (mesmo código de `tv.tsx`), mas já usa a chave fixa.
+
+### 7.1 Chave fixa (`sala-empire-tv`)
+- O chat do Supabase (`tv_chat_messages.programa_id`) usa sempre `sala-empire-tv`
+  (`CHAVE_CHAT_SALA` em `src/lib/tv/salaFixa.ts` e `backend/src/services/tvSalaFixa.ts`).
+  Mensagem, GIF, enquete (`ENQ::`) e aviso de resultado vivem nessa sala única.
+- **Presença, enquetes e Red Carpet continuam presos ao id do programa no ar**, que o **servidor** decide
+  (`escolherSalaAtual`, em `tvSalaFixa.ts`; vem em `sala` na resposta da grade, `GET /api/tv/programas`:
+  `programaId`, `grupoChave`, `aoVivo`, `proximo`). O cliente não escolhe. "No ar" = grupo da grade com Início real
+  (KV `tv-eventos-reais`) e sem Término; com vários, o de Início mais recente. Sem nenhum, vale o status
+  "Transmitindo" da planilha só para grupo sem Término que começa entre 12 h atrás e 1 h adiante.
+  Nada no ar: `aoVivo: false` e a presença não é contada (a participação só conta o programa que está no ar).
+- Endereço: `/tv?sala=ao-vivo`. Links antigos com `?sala=ID` levam para a sala fixa.
+
+### 7.2 Limpeza de 7 dias
+- Cron diário (03:00–03:09 de Brasília, `src/server.ts` → `backend/src/services/tvLimpezaChat.ts`) apaga de
+  `tv_chat_messages` o que tem mais de 7 dias. Nunca lança; o log do Worker diz `Chat da TV antigo apagado (HTTP …)`.
+- As reações (`tv_chat_reacoes`) saem junto: a tabela tem `ON DELETE CASCADE` na mensagem.
+
+### 7.3 Sala do Beta (arquivos)
+| Parte | Arquivos |
+|---|---|
+| Sala (vídeo, faixa, fileira, coluna) | `src/components/EmpireTV/beta/SalaBeta.tsx`, `VideoTopoBeta.tsx`, `FaixaPrograma.tsx`, `FolhasSala.tsx` |
+| Chat compacto, linhas, menu da mensagem | `ChatBeta.tsx`, `LinhaChatBeta.tsx`, `MenuMensagem.tsx`, `CaixaMensagemBeta.tsx`, `FaixaEnqueteBeta.tsx`; dados em `useChatSala.ts`; regras puras em `src/lib/tv/*` |
+| Aba Início › Empire TV, calendário, Red Carpet guardado | `AbaEmpireTV.tsx`, `CalendarioTV.tsx` (`src/lib/tv/calendario.ts`), `RedCarpetCarouselBeta.tsx` |
+| Lembrar | `SinoLembrar.tsx`, `FolhaLembrar.tsx`, `useLembretesTV` |
+| Notificações | `src/components/Notificacoes/*` (tela `/notificacoes`) e `NotificationBell.tsx` |
+| Servidor da sala | `backend/src/controllers/tvSalaController.ts` (reações, denúncia, lembretes), `backend/src/services/tvLembretes.ts`, `tvSalaFixa.ts`, `tvLimpezaChat.ts` |
+
+### 7.4 Reações
+- Tabela `tv_chat_reacoes` (Supabase; ver "Reações do chat" acima: migração manual
+  `supabase/migrations/20261203_tv_chat_reacoes.sql`). Pôr = direto do app no Supabase; tirar =
+  `POST /api/tv/reacoes/tirar`. Segurar a mensagem abre o menu com os 6 emojis; tocar no chip tira/põe a sua.
+- Custo: mensagem nova ao vivo **não** lê reações; reação de outra pessoa chega pelo tempo real (um canal,
+  sem leitura nova). Só a 1ª carga e a volta do segundo plano leem em lote (1 pedido). Teste de carga:
+  `VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar` (0 leituras de reações na rajada).
+- O POST de reações é automático em segundo plano: está em `IGNORADOS` (`src/lib/uso/coletor.ts`).
+
+### 7.5 Denúncias
+- Segurar a mensagem de OUTRA pessoa › **Denunciar** › confirmação › `POST /api/tv/chat/denunciar`
+  (`{ mensagemId, … }`; a pessoa vem da sessão, autor/nome/texto vêm do Supabase, nunca do cliente).
+- Grava uma linha na aba **`Denuncias_TV`** da planilha principal (criada sozinha se faltar; colunas:
+  id, quando, mensagemId, autor, autorId, texto, programa, denunciante, denuncianteId) e avisa o admin
+  com a notificação `denuncia_tv` (sino e tela Notificações). Denunciar a mesma mensagem duas vezes não
+  duplica; a própria mensagem não pode ser denunciada. Quem modera apaga/age fora do app.
+
+### 7.6 Lembretes e cron
+Detalhe na seção "Sininho Lembrar" abaixo. Resumo do que importa na manutenção:
+- Cron `*/10`: lotes de **8 avisos** por execução (cada aviso gasta ~3 a 5 chamadas); o resto sai na rodada
+  seguinte (aviso pode atrasar ≥ 10 min).
+- **Conciliação horária** dos pendentes dos próximos 2 dias; a cada vencimento o cron confere a grade
+  (leitura **estrita** `readProgramasEstrito`: planilha fora do ar ou grade vazia = não apaga nem avisa nada).
+- **Grade estrita:** programa que sumiu da grade lida de verdade = lembrete apagado sem avisar; horário
+  mudado = `aviso_em` recalculado.
+- Turnê não tem sino (decisão do dono, 04/12); só programas da TV.
+
+### 7.7 Notificações (tela do Beta)
+- Sino do Beta abre `/notificacoes` (entrada nova no histórico); a versão anterior abre o painel de sempre.
+- **Tocar numa notificação marca só ela como lida** (`POST /api/notificacoes/marcar-lida { tgId, id }`);
+  "Marcar todas como lidas" usa `/api/notificacoes/marcar-lidas` (o painel antigo continua assim).
+- Tipos com ícone próprio: comentário no Fórum, curtida e comentário no Social, reporte do Beta,
+  denúncia da TV, lembrete da TV. Turnês e Imprensa não aparecem (sem fonte no servidor).
+- Pendência de segurança: toda a família `/api/notificacoes/*` confia no `tgId` do corpo (pré-existente);
+  endurecer pela sessão (`verifySessionToken`) é tarefa à parte.
+
+### 7.8 Como testar
+Com app em `:8799` (`bun run build && bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799`):
+1. **Tudo de uma vez:** `scripts/conferir-tv.sh 2>/dev/null | grep -v "^        "` → uma linha por etapa e `TUDO OK`.
+   Precisa também da base da fase em `:8798` (`BASE_ANTERIOR`) e da base com sala fixa em `:8797` (`BASE_SALA`),
+   para o `anterior-igual` (versão anterior idêntica). `PULAR=navegador` roda só tsc e testes.
+2. **Roteiros** (`scripts/navegador/`, cada um com 0 erro de console):
+   `casca-1d.mjs` (toda entrada nova nas duas versões), `tv-beta-aba`, `tv-beta-lembrar`, `tv-beta-voltar`,
+   `tv-beta-chat`, `tv-beta-menu`, `tv-beta-formas`, `tv-beta-notificacoes`, `tv-estresse.mjs --checar`.
+3. **Capturas protótipo | app** com legenda: `CENAS=tv-menu,tv-sala,… LEGENDAS=arquivo.json node scripts/navegador/lado-a-lado.mjs`.
+4. **Testes de unidade:** `bun test src` e `scripts/rodar-testes-isolados.sh` (os que usam `mock.module`);
+   dois testes de espelho pedem um CSV local e falham igual na base.
+5. **Sem publicar:** link de prévia (seção 5).
 
 ## 6. Histórico desta entrega (PR #956)
 

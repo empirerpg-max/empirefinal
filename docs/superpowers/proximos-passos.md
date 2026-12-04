@@ -19,7 +19,7 @@ Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
 - Movimento segue os vídeos de referência do dono (tokens em `src/lib/movimento.ts`).
 - O sininho mostra número.
 - **Perguntar antes de juntar ao main** a cada fase (o dono aprova fase a fase).
-- Não criar PR sem pedido. Desenvolver na branch `claude/amazing-ramanujan-ejoxxe`.
+- Não criar PR sem pedido. Branch da 1d: `claude/happy-planck-b9cb93` (as fases anteriores usaram `claude/amazing-ramanujan-ejoxxe`).
 
 ## Processo de cada fase (skills superpowers)
 
@@ -44,7 +44,7 @@ Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
    push e acompanhar o deploy (workflow "Deploy Empire Hub").
 
 Como subir app e base para comparar: `docs/beta-fundacoes.md`, "Conferência
-(como subir a base)". Base da próxima fase = o merge da 1c no main (`c805f06`).
+(como subir a base)". Base da próxima fase = o merge da 1d no main (depois do OK do dono; a 1c foi `c805f06`).
 O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 
 ## Onde estamos
@@ -54,19 +54,39 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | 0a, 0b, 0, 1a | feitas |
 | 1b — casca nova do Beta | ✅ no main (628dd07) |
 | 1c — Para você, Premiações, boas-vindas, Como usar, player, Ponto, Awards | ✅ no main (c805f06), no ar |
-| **1d — Sala da Empire TV no Beta** | **próxima** |
+| **1d — Sala da Empire TV no Beta** | ✅ **concluída na branch `claude/happy-planck-b9cb93`, aguardando o OK do dono para juntar ao main** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | 2 + 3 — Charts; Catálogo e Fórum | depois (o dono quer as duas juntas se der) |
 | 4 — Social | depois |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
 | Unslop + vídeo de lançamento | no fim de tudo |
 
-Já na branch, esperando entrar no main com a 1d:
+Já na branch, entra no main junto com a 1d:
 - `f762816` fix(login): sair da conta no meio do "Vendo como" apaga a marca de simulação.
+
+**Antes de juntar a 1d ao main:** o dono precisa aplicar à mão no Supabase o SQL
+`supabase/migrations/20261203_tv_chat_reacoes.sql` (passo a passo em `docs/empire-tv-sala-manual.md`,
+"Reações do chat"). Sem ele o app funciona, só sem reações.
+
+### Decisões do dono em aberto (fim da 1d)
+- **Chips de reação** com ~26 px de toque (no menu os emojis têm 44); 44 na linha pede espaço extra fora do protótipo.
+- **768 px em coluna** (spec 6.19.11) contra o protótipo em pé (efeito da moldura de 744 px).
+- **Formas do Beta que o construtor escolheu:** calendário (mês inteiro; no computador mês à esquerda e lista à direita),
+  setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5, capa do cartão.
+- **Endurecer `/api/notificacoes/*` pela sessão** (`verifySessionToken`): toda a família confia no `tgId` do corpo (pré-existente). Tarefa à parte.
+- **Lembrete de missão** (pedido do dono, 04/12; já registrado abaixo): passa pelo processo completo depois da 1d.
+- **Tipo Nota (6.19.4)** nas enquetes: não foi encontrado no código; conferir na revisão final se já existia ou se falta.
+
+### Minors adiados que importam (lista completa em `docs/beta-fundacoes.md`, "Pendências conhecidas (fase 1d)")
+- Folha "Sua participação" sem "de Y min", mensagens e linha do tempo (o servidor não manda).
+- Lógica do player/presença e do chat duplicada entre versão anterior e Beta → extrair na fase 6.
+- Reação feita entre a 1ª leitura e o 1º `SUBSCRIBED` pode faltar; política de inserção de reações aberta (igual à do chat).
+- Lembrete: push pode repetir quando o sino falha; aviso atrasa ≤ 10 min (ou ⌈vencidos ÷ 8⌉ × 10 min).
+- Tokens de modo claro do selo "equipe" → fase 5.
 
 ## O que cada fase pede (resumo; detalhe no spec)
 
-- **1d — Sala da Empire TV (Beta)**, spec 6.19:
+- **1d — Sala da Empire TV (Beta)** (feita; resumo do que pedia), spec 6.19:
   - enquetes no chat (6.19.4, mais o tipo **Nota**);
   - vídeo no topo e faixa fina;
   - folhas;

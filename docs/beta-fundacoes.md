@@ -730,3 +730,71 @@ Skill `ux-ui-audit` (probes `probe-core`, `probe-perception`, `probe-ltr`, `prob
   - Ticker do Para você corta com "…" (linha única, desenho do protótipo; não é fileira de abas).
   - "Votação do VMA aberta" (Pra fazer hoje) e "Votação do VMA" (Abertas agora) para a mesma coisa (textos da tabela da Task 3): uniformizar na **fase 6**.
   - Vazio de Abertas agora/Awards sem ação (U9), listado acima.
+
+## Fase 1d — Sala da Empire TV no Beta
+
+Tudo só no Beta (`useBeta().estado.versao === "beta"`); a versão anterior ficou idêntica fora das diferenças
+declaradas (endereço `?sala=ao-vivo`, Arquivo sem contagem de mensagens, correções de G3), conferida por
+`anterior-igual.mjs` (0 diferença). Manual da sala (chave fixa, limpeza, reações, denúncias, lembretes, cron,
+como testar): `docs/empire-tv-sala-manual.md`, seções 7 e "Sininho Lembrar". Plano:
+`docs/superpowers/plans/2026-12-03-fase-1d-empire-tv.md`; spec: `docs/superpowers/specs/2026-12-03-fase-1d-empire-tv-design.md`.
+
+### Peças novas (todas em `src/components/EmpireTV/beta/` salvo indicação)
+- **Sala:** `SalaBeta` (forma em pé / deitado / coluna por `layoutSala`, `src/lib/tv/chatBeta.ts`), `VideoTopoBeta`,
+  `FaixaPrograma`, `FolhasSala` (Red Carpet, Participantes, Enquetes, Sobre, Sua participação; cada uma é uma `Folha`
+  com `useHistoryOverlay`; na coluna do computador o item da fileira troca o conteúdo, sem folha).
+- **Chat:** `ChatBeta`, `LinhaChatBeta` (memoizada), `MenuMensagem` (`ActionSheet` com 6 reações, Responder, Copiar texto,
+  Denunciar), `CaixaMensagemBeta`, `FaixaEnqueteBeta`, dados em `useChatSala.ts`. Peças compartilhadas com a versão anterior
+  em `src/components/EmpireTV/ChatPecas.tsx` (`ComposerChat`, `LazyGifVideo`, `useSeletorGif`/`PainelGif`).
+- **Aba Início › Empire TV:** `AbaEmpireTV`, `CalendarioTV` (só visualização), Red Carpet guardado por programa
+  (`GET /api/tv/red-carpet/galeria`), `RedCarpetCarouselBeta`.
+- **Lembrar:** `SinoLembrar` (36 px visuais, toque 44), `FolhaLembrar`, `useLembretesTV`.
+- **Notificações:** `src/components/Notificacoes/NotificacoesBeta.tsx` (`/notificacoes`) e `FolhaConfigurar.tsx`.
+
+### Regras que a 1d fixou
+- Ao empurrar camada por cima da sala use `useHistoryOverlay`; a entrada da sala em si ainda é a camada antiga de
+  `tv.tsx` (`empurrarEntradaDaSala`) — o roteiro `tv-beta-voltar.mjs` prova que as duas convivem (folha → sala → fora, sem entrada órfã).
+- Deitado não empurra entrada no histórico (girar o celular é forma da tela, não camada).
+- No chat da TV todos comentam como jogador; equipe (admin) tem selo âmbar "equipe"; sem papel "artista".
+- Nada por pessoa a cada poucos segundos lendo a sala inteira no D1; nenhum `refetchInterval` novo sem pausa com a página
+  escondida; POST automático novo entra em `IGNORADOS` (`src/lib/uso/coletor.ts`) e nunca com conteúdo em `alvo`.
+- Toda entrada nova só existe no Beta; `scripts/navegador/casca-1d.mjs` confere as duas versões de uma vez.
+- Tocar numa notificação marca só ela como lida; turnê não tem sino.
+
+### Limites conhecidos
+- Reações dependem de a tabela `tv_chat_reacoes` existir no Supabase (migração manual, ver manual da sala); sem ela as
+  reações só não aparecem. Reação feita entre a 1ª leitura e o 1º `SUBSCRIBED` pode faltar até a próxima volta do segundo plano.
+- Política de inserção de reações aberta (igual à do chat): quem chamar o Supabase direto põe reação com o `user_id` de outra pessoa; tirar passa pelo servidor.
+- A família `/api/notificacoes/*` confia no `tgId` do corpo (pré-existente) — endurecer pela sessão.
+- Lembrete: o aviso pode atrasar até 10 min (cron), ou ⌈vencidos ÷ 8⌉ × 10 min com muita gente no mesmo horário.
+- Com o player da Kick os controles do vídeo não somem (o toque no iframe não chega ao app).
+- Jogador que abre/volta de `/notificacoes` faz ~2 leituras do sino (não é periódico); "Marcar todas" × POST individual falho pode reabrir 1 não lida por ≤ 60 s.
+- 18 falhas de `presave` quando os testes rodam juntos e 2 testes de espelho que pedem CSV local: pré-existentes na base.
+
+### Auditoria UX/UI da 1d (Task 16)
+Sonda no navegador (alvos, contraste WCAG, texto cortado) em 320, 390 e 1300 px (e deitado 844×390/667×375), com
+capturas reais, na sala (em pé, coluna e menu da mensagem), na aba Empire TV e em Notificações.
+- **Corrigido (só Beta):**
+  - botões do vídeo (minimizar, tela cheia, trocar player, "Ativar som" da Kick) com 40 px passam a 44 px de toque (área invisível);
+  - faixa do programa (38 px) passa a 46 px de toque;
+- **Conferido, passa:** 0 texto abaixo de AA nas três telas; 0 rolagem lateral; Notificações com todos os alvos ≥ 44 px;
+  nenhuma aba cortada com "…" (fileiras são `ScrollRow`).
+- **Pendência / decisão do dono (não mudei):**
+  - linha de apoio do cartão da aba ("Próximo: … · 01/12 21:30") corta em "…" a 320 px e esconde a hora; quebrar em 2 linhas faz o texto encostar no sino com título longo (o roteiro `tv-beta-lembrar` G reprova), então ficou como está — resolver junto com o desenho do cartão (ex.: tirar o ano/mês do apoio ou subir o sino);
+  - chips de reação com ~26 px de toque (no menu os emojis têm 44);
+  - 768 px em coluna (o protótipo mostra em pé);
+  - dias do calendário 40×44 em 320 px (7×44 não cabe em 280 úteis; aceito);
+  - campo "Mensagem" com 40 px de altura (campo de texto);
+  - "Responder" por botão de 24 px só no computador com mouse (≥ 1024 px); no celular responde-se arrastando;
+  - "Início do evento"/"Término" (barra só de admin, `tv.tsx` compartilhado com a versão anterior) com 36 px — não mexer sem decidir mudar as duas versões;
+  - botão "Beta test" e ícones do topo (36 px) são da casca da 1b (já anotados lá).
+
+### Pendências conhecidas (fase 1d) — menores adiadas nas revisões
+- Lógica do player/presença duplicada entre `VideoTopoBeta`/`SalaBeta` e `WatchView`; lógica do chat duplicada entre antigo e Beta; carrossel Beta duplica ~90 linhas do antigo (deliberado, versão anterior intacta) → extrair na **fase 6**.
+- Folha "Sua participação" sem "de Y min", mensagens e linha do tempo (o servidor não manda) e limiar de 90 % fixo no código.
+- Citação do chat invade ~4 px a linha do nome e o avatar (custo dos 44 px); vão citação→nome ~13 px contra 2 px do protótipo.
+- Tokens de modo claro do selo "equipe" → **fase 5**.
+- Recarga ao voltar à aba do chat troca a lista pelas 150 mais novas (herdado da versão anterior); janela de 600 ms depois de redimensionar desfaz a rolagem da própria pessoa; "‹ Chat" com nome acessível só "Chat".
+- Calendário: segmentos do mesmo evento em grupos separados; galeria do Red Carpet até 5 min sem look novo; `agoraServidor` por render; tela cheia da foto fecha só por ✕/fundo (igual ao antigo).
+- Lembrete: `appendRow` nulo com escrita ok (2ª linha no sino, raríssimo); push pode repetir quando o sino falha.
+- **Perguntas ao dono (formas do Beta):** forma do calendário (mês inteiro; no computador mês à esquerda e lista à direita), setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5 e a capa do cartão.
