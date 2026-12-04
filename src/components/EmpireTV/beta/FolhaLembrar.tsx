@@ -74,7 +74,7 @@ export function FolhaLembrar({
               ))}
             </div>
             <p className="mt-3 text-[12.5px] leading-snug text-texto-secundario">
-              O aviso chega no sino e, se você ativou, como notificação no celular.
+              O aviso chega no sino e, se você ativou, como notificação no celular, por volta da hora escolhida.
             </p>
             {atual != null && (
               <button

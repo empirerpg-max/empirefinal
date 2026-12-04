@@ -46,3 +46,28 @@ export function podeLembrar(data: string | undefined, horario: string | undefine
   const ini = inicioDoPrograma(data, horario);
   return ini != null && ini > agoraMs;
 }
+
+/**
+ * Programa do lembrete: vários segmentos com o mesmo id valem como UM programa, que começa no
+ * segmento mais cedo (Data/Horario válidos). Mesma regra do servidor (`inicioDosProgramas` em
+ * backend/src/services/tvGrade.ts); devolve essa linha, ou `null` se nenhuma tem início válido.
+ */
+export function linhaDoLembrete<T extends { id: string | number; data?: string; horario?: string }>(programas: T[], id: string): T | null {
+  let melhor: T | null = null;
+  let melhorMs = Infinity;
+  for (const p of programas) {
+    if (String(p.id) !== id) continue;
+    const ms = inicioDoPrograma(p.data, p.horario);
+    if (ms != null && ms < melhorMs) {
+      melhor = p;
+      melhorMs = ms;
+    }
+  }
+  return melhor;
+}
+
+/** O sino aparece só se o programa (pelo segmento mais cedo) ainda não começou. */
+export function programaLembravel<T extends { id: string | number; data?: string; horario?: string }>(programas: T[], id: string, agoraMs: number): T | null {
+  const p = linhaDoLembrete(programas, id);
+  return p && podeLembrar(p.data, p.horario, agoraMs) ? p : null;
+}

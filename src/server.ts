@@ -429,11 +429,17 @@ export default {
         const { getCatalogoDb } = await import("../backend/src/services/catalogoDbService");
         const db = getCatalogoDb();
         if (!db) return;
-        const { enviarLembretesVencidos } = await import("../backend/src/services/tvLembretes");
-        const { avisarLembreteTV } = await import("../backend/src/controllers/tvSalaController");
+        const { enviarLembretesVencidos, conciliarPendentes } = await import("../backend/src/services/tvLembretes");
+        const { avisarLembreteTV, gradeParaLembretes } = await import("../backend/src/controllers/tvSalaController");
         const agora = Date.now();
-        const n = await enviarLembretesVencidos(db, agora, (l) => avisarLembreteTV(l, agora));
+        // A grade só é lida se houver lembrete vencido (ou, 1x por hora, para pegar programa adiantado/cancelado).
+        let n = 0;
+        n = await enviarLembretesVencidos(db, agora, (l) => avisarLembreteTV(l, agora), gradeParaLembretes);
         if (n) console.log(`[scheduled] Lembretes da TV avisados: ${n}.`);
+        if (ehCicloDaHora(new Date(agora))) {
+          const m = await conciliarPendentes(db, agora, gradeParaLembretes);
+          if (m) console.log(`[scheduled] Lembretes da TV ajustados à grade: ${m}.`);
+        }
       })().catch((err) => console.error("[scheduled] Erro ao enviar lembretes da TV:", err)),
     );
     // Presença por minuto da TV (D1 tv_presenca): apaga o que tem mais de 30

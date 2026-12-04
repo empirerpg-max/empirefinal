@@ -43,7 +43,7 @@ function notificarDonoDoPost(
     tituloMedia: textoPost,
     topicId: params.postId,
     comentario: params.comentario || "",
-  }).catch((err) => console.warn("[Social] Erro ao notificar dono do post:", err));
+  }).then(() => undefined, (err) => console.warn("[Social] Erro ao notificar dono do post:", err));
   if (ctx) {
     ctx.waitUntil(tarefa);
     return Promise.resolve();

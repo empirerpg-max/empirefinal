@@ -9,7 +9,7 @@ import { agoraServidor } from "@/lib/relogio";
 import { ATRIBUTO_ROLAGEM_TELA } from "@/lib/casca/abas";
 import { formatarEspectadores } from "@/lib/inicio/aoVivo";
 import { textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
-import { podeLembrar, quandoPrograma } from "@/lib/tv/lembretes";
+import { programaLembravel, quandoPrograma } from "@/lib/tv/lembretes";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { ScrollRow } from "@/components/ScrollRow";
 import { Folha } from "@/components/Beta/Folha";
@@ -61,7 +61,7 @@ export function AbaEmpireTV({ programas, sala, programaSala, carregando, erro, o
         </div>
       ) : (
         <>
-          <CartaoSala programa={programaSala} sala={sala} onEntrar={onEntrar} />
+          <CartaoSala programa={programaSala} programas={programas} sala={sala} onEntrar={onEntrar} />
           <Secao titulo="Calendário">
             <CalendarioTV programas={programas} sala={sala} agora={Math.floor(agoraServidor() / 60_000) * 60_000} />
           </Secao>
@@ -72,10 +72,12 @@ export function AbaEmpireTV({ programas, sala, programaSala, carregando, erro, o
   );
 }
 
-function CartaoSala({ programa, sala, onEntrar }: { programa: ProgramaTV | null; sala: SalaAtual | null; onEntrar: () => void }) {
+function CartaoSala({ programa, programas, sala, onEntrar }: { programa: ProgramaTV | null; programas: ProgramaTV[]; sala: SalaAtual | null; onEntrar: () => void }) {
   // "No ar" só pela sala (Início real sem Término, decidido pelo servidor): nunca o
   // `ao_vivo` da linha da grade nem o canal da Kick ligado.
   const noAr = !!programa && !!sala?.aoVivo && sala.programaId === String(programa.id);
+  // Sino: o programa pelo segmento mais cedo do mesmo id, e só se ainda não começou (mesma regra do servidor).
+  const paraLembrar = programa && !noAr ? programaLembravel(programas, String(programa.id), agoraServidor()) : null;
   const capa = programa?.cover ? resolveImg(programa.cover) : undefined;
   const [capaFalhou, setCapaFalhou] = useState(false);
   const comCapa = !!capa && !capaFalhou;
@@ -107,11 +109,11 @@ function CartaoSala({ programa, sala, onEntrar }: { programa: ProgramaTV | null;
         </>
       )}
       {/* Sininho "Lembrar" (G7): só no "Próximo:" e só se ainda não começou; no ar não há o que lembrar. */}
-      {programa && !noAr && podeLembrar(programa.data, programa.horario, agoraServidor()) && (
+      {paraLembrar && (
         <SinoLembrar
           variante="cartao"
           className="absolute right-3 top-3"
-          programa={{ id: String(programa.id), titulo: programa.titulo, quando: quandoPrograma(programa.data, programa.horario, agoraServidor()) }}
+          programa={{ id: String(paraLembrar.id), titulo: paraLembrar.titulo, quando: quandoPrograma(paraLembrar.data, paraLembrar.horario, agoraServidor()) }}
         />
       )}
       <div className="relative flex min-w-0 flex-col">

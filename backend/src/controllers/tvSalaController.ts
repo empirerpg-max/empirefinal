@@ -6,7 +6,7 @@ import { ensureSheetTab, googleSheetsService } from "../services/googleSheetsSer
 import { registrarNotificacao } from "./notificacoesController";
 import { getSupabaseCreds } from "../services/supabaseCreds";
 import { getCatalogoDb } from "../services/catalogoDbService";
-import { parseDataHorario } from "../services/tvGrade";
+import { inicioDosProgramas } from "../services/tvGrade";
 import { ANTECEDENCIAS, gravarLembrete, lembretesDoJogador, type LembreteVencido } from "../services/tvLembretes";
 
 const EMOJIS = ["❤️", "🔥", "😂", "😱", "👏", "🖤"];
@@ -169,17 +169,11 @@ export async function listarLembretesController(request: Request): Promise<Respo
   }
 }
 
-/** Início e título do programa na grade; vários segmentos com o mesmo id: vale o mais cedo. */
-async function inicioDoProgramaNaGrade(programaId: string): Promise<{ titulo: string; inicioMs: number } | null> {
+/** A grade para os lembretes: programa → título e início (segmento mais cedo, `inicioDosProgramas`). */
+export async function gradeParaLembretes(): Promise<Map<string, { titulo: string; inicioMs: number }>> {
   // Import tardio: o controller da grade puxa módulos pesados que os outros testes desta rota não precisam.
   const { readProgramas } = await import("./tvController");
-  let melhor: { titulo: string; inicioMs: number } | null = null;
-  for (const p of await readProgramas()) {
-    if (p.id !== programaId) continue;
-    const inicioMs = parseDataHorario(p.data, p.horario);
-    if (inicioMs != null && (!melhor || inicioMs < melhor.inicioMs)) melhor = { titulo: p.titulo, inicioMs };
-  }
-  return melhor;
+  return inicioDosProgramas(await readProgramas());
 }
 
 /** POST /api/tv/lembretes  body: { programa_id, antecedencia_min | null } (null = "Não avisar mais"). */
@@ -201,8 +195,9 @@ export async function gravarLembreteController(request: Request): Promise<Respon
       await gravarLembrete(db, eu, programaId, "", 0, null);
       return json({ ok: true }, 200);
     }
-    const prog = await inicioDoProgramaNaGrade(programaId);
+    const prog = (await gradeParaLembretes()).get(programaId);
     if (!prog) return json({ ok: false, erro: "Programa não encontrado na grade." }, 400);
+    if (prog.inicioMs <= Date.now()) return json({ ok: false, erro: "O programa já começou." }, 400);
     await gravarLembrete(db, eu, programaId, prog.titulo, prog.inicioMs, ant);
     return json({ ok: true }, 200);
   } catch (e) {
@@ -220,7 +215,7 @@ export function comentarioLembrete(inicioMs: number, agoraMs: number): string {
 
 /** Chamado pelo cron: grava no sino e manda o push (se a pessoa ativou). */
 export async function avisarLembreteTV(l: LembreteVencido, agoraMs: number = Date.now()): Promise<void> {
-  await registrarNotificacao({
+  const gravou = await registrarNotificacao({
     evento: "lembrete_tv",
     ownerId: l.jogadorId,
     autorId: "empire-tv",
@@ -230,4 +225,6 @@ export async function avisarLembreteTV(l: LembreteVencido, agoraMs: number = Dat
     topicId: l.programaId,
     comentario: comentarioLembrete(l.inicioMs, agoraMs),
   });
+  // Sino não gravado: o lembrete volta a "por avisar" e sai na próxima rodada (sem linha duplicada).
+  if (!gravou) throw new Error("Não deu para gravar no sino.");
 }

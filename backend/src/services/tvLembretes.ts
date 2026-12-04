@@ -14,7 +14,11 @@ const MIN = 60_000;
 /** Um lembrete de programa que começou há mais de 1 h já não serve: é marcado sem avisar. */
 const TOLERANCIA_MS = 60 * MIN;
 const MANTER_ENVIADOS_MS = 2 * 86_400_000;
-const LIMITE_POR_RODADA = 200;
+/** Avisos por execução do cron: cabem no limite de chamadas (sino na planilha + push por pessoa). */
+export const LIMITE_ENVIOS = 15;
+/** Linhas lidas por rodada (índice); só até LIMITE_ENVIOS saem, as outras são conferidas/ficam. */
+const LIMITE_LEITURA = 50;
+const JANELA_CONCILIAR_MS = 2 * 86_400_000;
 
 // Memo por isolate, chaveado no objeto db.
 const tabelaGarantida = new WeakMap<object, Promise<void>>();
@@ -83,39 +87,136 @@ export interface LembreteVencido {
   antecedenciaMin: number;
 }
 
+/** A grade como o cron a enxerga: id do programa → título e início (o segmento mais cedo). Sumiu = cancelado. */
+export type GradeLembretes = () => Promise<Map<string, { titulo: string; inicioMs: number }>>;
+
+type Linha = { jogador_id: string; programa_id: string; antecedencia_min: number; aviso_em: number; titulo: string };
+
+const sqlApagar = "DELETE FROM tv_lembrete WHERE jogador_id = ? AND programa_id = ? AND aviso_em = ? AND enviado_em IS NULL";
+const sqlAtualizar =
+  "UPDATE tv_lembrete SET aviso_em = ?, titulo = ? WHERE jogador_id = ? AND programa_id = ? AND aviso_em = ? AND enviado_em IS NULL";
+
 /**
- * Cron: envia os lembretes com `aviso_em ≤ agora` ainda não enviados (até 200 por
- * rodada, lidos pelo índice). Marca `enviado_em` ANTES de enviar (no máximo um
- * aviso por lembrete, mesmo com duas rodadas ao mesmo tempo); programa que
- * começou há mais de 1 h é só marcado. Apaga os enviados há mais de 2 dias.
- * Devolve quantos avisos saíram. Uma falha de envio não derruba os outros.
+ * Confere as linhas com a grade (spec 6.16: o lembrete acompanha o horário e some se o
+ * programa for cancelado). Programa que saiu da grade: apaga sem avisar. Início ou título
+ * mudou: recalcula `aviso_em`. Um `batch` só. Devolve as que continuam (com os valores
+ * novos) e quantas mudaram ou saíram.
+ */
+async function conciliar(
+  db: D1DatabaseLike,
+  linhas: Linha[],
+  grade: Map<string, { titulo: string; inicioMs: number }>,
+): Promise<{ ficam: Linha[]; alteradas: number }> {
+  const ficam: Linha[] = [];
+  const stmts = [];
+  for (const x of linhas) {
+    const g = grade.get(x.programa_id);
+    if (!g) {
+      stmts.push(db.prepare(sqlApagar).bind(x.jogador_id, x.programa_id, x.aviso_em));
+      continue;
+    }
+    const aviso = calcularAvisoEm(g.inicioMs, x.antecedencia_min);
+    if (aviso !== x.aviso_em || g.titulo !== x.titulo) {
+      stmts.push(db.prepare(sqlAtualizar).bind(aviso, g.titulo, x.jogador_id, x.programa_id, x.aviso_em));
+      ficam.push({ ...x, aviso_em: aviso, titulo: g.titulo });
+    } else ficam.push(x);
+  }
+  if (stmts.length) await db.batch(stmts);
+  return { ficam, alteradas: stmts.length };
+}
+
+/**
+ * Passada por hora (ciclo da hora do cron): recalcula os lembretes pendentes dos próximos ~2 dias,
+ * para pegar programa ADIANTADO (o aviso novo cai antes do antigo) ou cancelado. Lê pelo índice,
+ * até 200 linhas, e a grade UMA vez. Devolve quantos mudaram ou saíram.
+ */
+export async function conciliarPendentes(db: D1DatabaseLike, agoraMs: number, grade: GradeLembretes): Promise<number> {
+  await garantirTabelaLembretes(db);
+  const r = await db
+    .prepare(
+      "SELECT jogador_id, programa_id, antecedencia_min, aviso_em, titulo FROM tv_lembrete WHERE enviado_em IS NULL AND aviso_em > ? AND aviso_em <= ? ORDER BY aviso_em LIMIT ?",
+    )
+    .bind(agoraMs, agoraMs + JANELA_CONCILIAR_MS, LIMITE_LEITURA)
+    .all<Linha>();
+  const linhas = r.results ?? [];
+  if (!linhas.length) return 0;
+  return (await conciliar(db, linhas, await grade())).alteradas;
+}
+
+/**
+ * Cron: avisa os lembretes com `aviso_em ≤ agora` ainda não enviados. Poucos por execução
+ * (`LIMITE_ENVIOS`): cada aviso gasta chamadas (planilha do sino + push) e a execução do cron
+ * tem limite de chamadas; o resto sai na rodada seguinte (10 min depois). Com `grade`, antes de
+ * avisar confere o horário (adiado: não avisa ainda; cancelado: apaga sem avisar; a hora do texto
+ * é a da grade). Marca `enviado_em` em lote só dos que vão sair agora; se o envio falhar, devolve
+ * a marca (tenta de novo na rodada seguinte; o sino nunca recebe 2 linhas porque só repete se a
+ * gravação falhou). Programa que começou há mais de 1 h só é marcado. Apaga enviados há mais de 2
+ * dias. Devolve quantos avisos saíram.
  */
 export async function enviarLembretesVencidos(
   db: D1DatabaseLike,
   agoraMs: number,
   enviar: (l: LembreteVencido) => Promise<void>,
+  grade?: GradeLembretes,
 ): Promise<number> {
   await garantirTabelaLembretes(db);
   const r = await db
     .prepare(
       "SELECT jogador_id, programa_id, antecedencia_min, aviso_em, titulo FROM tv_lembrete WHERE enviado_em IS NULL AND aviso_em <= ? ORDER BY aviso_em LIMIT ?",
     )
-    .bind(agoraMs, LIMITE_POR_RODADA)
-    .all<{ jogador_id: string; programa_id: string; antecedencia_min: number; aviso_em: number; titulo: string }>();
+    .bind(agoraMs, LIMITE_LEITURA)
+    .all<Linha>();
+  let linhas = r.results ?? [];
   let enviados = 0;
-  for (const x of r.results ?? []) {
-    const marcou = await db
-      .prepare("UPDATE tv_lembrete SET enviado_em = ? WHERE jogador_id = ? AND programa_id = ? AND aviso_em = ? AND enviado_em IS NULL")
-      .bind(agoraMs, x.jogador_id, x.programa_id, x.aviso_em)
-      .run();
-    if (mudancas(marcou) < 1) continue; // outra rodada (ou uma troca) chegou antes
-    const inicioMs = x.aviso_em + x.antecedencia_min * MIN;
-    if (agoraMs - inicioMs > TOLERANCIA_MS) continue;
-    try {
-      await enviar({ jogadorId: x.jogador_id, programaId: x.programa_id, titulo: x.titulo, inicioMs, antecedenciaMin: x.antecedencia_min });
-      enviados++;
-    } catch (err) {
-      console.warn("[tvLembretes] Falha ao enviar lembrete:", err);
+  if (linhas.length) {
+    let ok = true;
+    if (grade) {
+      try {
+        linhas = (await conciliar(db, linhas, await grade())).ficam;
+      } catch (err) {
+        // Sem a grade não dá para conferir o horário: deixa para a rodada seguinte (nada se perde).
+        console.warn("[tvLembretes] Grade indisponível; lembretes ficam para a próxima rodada:", err);
+        ok = false;
+      }
+    }
+    if (ok) {
+      const marcar: Linha[] = [];
+      const sair: Linha[] = [];
+      for (const x of linhas) {
+        if (x.aviso_em > agoraMs) continue; // adiado: ainda não venceu
+        const inicioMs = x.aviso_em + x.antecedencia_min * MIN;
+        if (agoraMs - inicioMs > TOLERANCIA_MS) marcar.push(x);
+        else if (sair.length < LIMITE_ENVIOS) {
+          sair.push(x);
+          marcar.push(x);
+        }
+      }
+      if (marcar.length) {
+        const res = await db.batch(
+          marcar.map((x) =>
+            db
+              .prepare("UPDATE tv_lembrete SET enviado_em = ? WHERE jogador_id = ? AND programa_id = ? AND aviso_em = ? AND enviado_em IS NULL")
+              .bind(agoraMs, x.jogador_id, x.programa_id, x.aviso_em),
+          ),
+        );
+        const meus = new Set(marcar.filter((_, i) => mudancas(res[i]) >= 1));
+        const devolver = [];
+        for (const x of sair) {
+          if (!meus.has(x)) continue; // outra rodada (ou uma troca) chegou antes
+          try {
+            await enviar({ jogadorId: x.jogador_id, programaId: x.programa_id, titulo: x.titulo, inicioMs: x.aviso_em + x.antecedencia_min * MIN, antecedenciaMin: x.antecedencia_min });
+            enviados++;
+          } catch (err) {
+            console.warn("[tvLembretes] Falha ao enviar lembrete; fica para a próxima rodada:", err);
+            devolver.push(
+              db
+                .prepare("UPDATE tv_lembrete SET enviado_em = NULL WHERE jogador_id = ? AND programa_id = ? AND aviso_em = ? AND enviado_em = ?")
+                .bind(x.jogador_id, x.programa_id, x.aviso_em, agoraMs),
+            );
+          }
+        }
+        if (devolver.length) await db.batch(devolver);
+      }
     }
   }
   await db.prepare("DELETE FROM tv_lembrete WHERE enviado_em IS NOT NULL AND enviado_em < ?").bind(agoraMs - MANTER_ENVIADOS_MS).run();

@@ -149,16 +149,19 @@ function montarPush(params: RegistrarNotificacaoParams): {
  * lança: uma falha aqui não pode derrubar a ação que originou a notificação
  * (comentário, curtida). Nunca notifica alguém de uma ação própria.
  */
-export async function registrarNotificacao(params: RegistrarNotificacaoParams): Promise<void> {
+export async function registrarNotificacao(params: RegistrarNotificacaoParams): Promise<boolean> {
   const ownerClean = (params.ownerId || "").trim();
   const autorClean = (params.autorId || "").trim();
-  if (!ownerClean || !autorClean || ownerClean === autorClean) return;
+  if (!ownerClean || !autorClean || ownerClean === autorClean) return true;
 
+  // Devolve se a linha do sino foi gravada (quem precisa garantir o aviso, como os
+  // lembretes da TV, tenta de novo quando é false). O push sai de qualquer jeito.
+  let gravou = false;
   try {
     await ensureNotifSheet();
     const nowStr = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
     const id = `N${Date.now()}${Math.floor(Math.random() * 1000)}`;
-    await googleSheetsService.principal.appendRow(NOTIF_SHEET, [
+    const linha = await googleSheetsService.principal.appendRow(NOTIF_SHEET, [
       id,
       ownerClean,
       autorClean,
@@ -171,11 +174,13 @@ export async function registrarNotificacao(params: RegistrarNotificacaoParams): 
       "FALSE",
       params.evento,
     ]);
+    gravou = linha != null;
   } catch (err) {
     console.warn("[notificacoesController] Falha ao registrar notificação:", err);
   }
 
   await enviarPushParaUsuario(ownerClean, params.evento, montarPush(params));
+  return gravou;
 }
 
 export type RegistrarNotificacaoComentarioParams = Omit<RegistrarNotificacaoParams, "evento">;

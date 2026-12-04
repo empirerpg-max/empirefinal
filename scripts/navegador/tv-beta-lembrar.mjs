@@ -129,7 +129,7 @@ const browser = await chromium.launch();
   rec('B. linha "VMA 2026 · Cerimônia · Empire TV · hoje 21:30"', txt.includes('VMA 2026 · Cerimônia · Empire TV · hoje 21:30'), txt);
   const rotulos = await opcoes(page).evaluateAll((bs) => bs.filter((b) => b.dataset.lembrarOp !== 'nenhum').map((b) => b.innerText.replace(/[✓\s]+$/u, '').trim()));
   rec('B. as 5 opções, na ordem', JSON.stringify(rotulos) === JSON.stringify(['Quando começar', '10 minutos antes', '30 minutos antes', '1 hora antes', '1 dia antes']), rotulos);
-  rec('B. nota do aviso (sino e celular)', txt.includes('O aviso chega no sino e, se você ativou, como notificação no celular.'), txt);
+  rec('B. nota do aviso (sino e celular)', txt.includes('O aviso chega no sino e, se você ativou, como notificação no celular, por volta da hora escolhida.'), txt);
   rec('B. sem lembrete: nenhum ✓ e sem "Não avisar mais"', !txt.includes('✓') && !txt.includes('Não avisar mais'), txt);
   const alvos = await page.locator(`${FOLHA} button`).evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return { n: b.getAttribute('aria-label') || b.innerText.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) }; }).filter((x) => x.w < 44 || x.h < 44));
   rec('B. todos os botões da folha com alvo ≥ 44×44', alvos.length === 0, alvos);

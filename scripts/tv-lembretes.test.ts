@@ -75,33 +75,110 @@ test("programa que começou há mais de 1 h: não envia, mas marca como enviado"
   expect(sqlite.query("SELECT enviado_em FROM tv_lembrete").get()).toEqual({ enviado_em: INI + 61 * MIN });
 });
 
-test("envia no máximo 200 por rodada e apaga os enviados há mais de 2 dias", async () => {
+test("lotes de LIMITE_ENVIOS por rodada: 50 vencidos saem em rodadas seguidas, sem repetir nem perder", async () => {
   limpar();
-  for (let i = 0; i < 205; i++) await L.gravarLembrete(db, "j" + i, "pm", "M", INI, 0);
-  let n = 0;
-  expect(await L.enviarLembretesVencidos(db, INI, async () => void n++)).toBe(200);
-  expect(await L.enviarLembretesVencidos(db, INI, async () => void n++)).toBe(5);
-  expect(n).toBe(205);
-  // ainda dentro de 2 dias: ficam; depois: somem
-  expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete").get() as any).c).toBe(205);
+  for (let i = 0; i < 50; i++) await L.gravarLembrete(db, "j" + i, "pm", "M", INI, 0);
+  const vistos: string[] = [];
+  const tam: number[] = [];
+  for (let rodada = 0; rodada < 6; rodada++) {
+    const n = await L.enviarLembretesVencidos(db, INI + MIN, async (l: any) => void vistos.push(l.jogadorId));
+    tam.push(n);
+  }
+  expect(L.LIMITE_ENVIOS).toBeLessThanOrEqual(20);
+  expect(tam).toEqual([15, 15, 15, 5, 0, 0]);
+  expect(vistos.length).toBe(50);
+  expect(new Set(vistos).size).toBe(50);
+});
+
+test("enviados são apagados depois de 2 dias", async () => {
+  limpar();
+  for (let i = 0; i < 5; i++) await L.gravarLembrete(db, "j" + i, "pm", "M", INI, 0);
+  await L.enviarLembretesVencidos(db, INI, async () => {});
+  expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete").get() as any).c).toBe(5);
   await L.enviarLembretesVencidos(db, INI + 3 * 86_400_000, async () => {});
   expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete").get() as any).c).toBe(0);
 });
 
-test("a falha de um envio não derruba os outros", async () => {
+test("envio que falha devolve o lembrete para a próxima rodada (nada se perde)", async () => {
   limpar();
   await L.gravarLembrete(db, "x", "pf", "F", INI, 0);
   await L.gravarLembrete(db, "y", "pf", "F", INI, 0);
-  let ok = 0;
-  const r = await L.enviarLembretesVencidos(db, INI, async (l: any) => {
-    if (l.jogadorId === "x") throw new Error("push caiu");
-    ok++;
-  });
-  expect(ok).toBe(1);
-  expect(r).toBe(1);
+  let falhar = true;
+  const enviados: string[] = [];
+  const enviar = async (l: any) => {
+    if (l.jogadorId === "x" && falhar) throw new Error("sino não gravou");
+    enviados.push(l.jogadorId);
+  };
+  expect(await L.enviarLembretesVencidos(db, INI, enviar)).toBe(1);
+  expect(enviados).toEqual(["y"]);
+  falhar = false;
+  expect(await L.enviarLembretesVencidos(db, INI + 10 * MIN, enviar)).toBe(1);
+  expect(enviados).toEqual(["y", "x"]);
+  expect(await L.enviarLembretesVencidos(db, INI + 20 * MIN, enviar)).toBe(0);
+});
+
+// ---------------- acompanhar a grade (spec 6.16) ----------------
+const grade = (m: Record<string, { titulo: string; inicioMs: number }>) => async () => new Map(Object.entries(m));
+
+test("adiado: não avisa na hora antiga e avisa na nova (com a hora nova)", async () => {
+  limpar();
+  await L.gravarLembrete(db, "a", "pd", "Show", INI, 10); // aviso INI-10min
+  const enviados: any[] = [];
+  const enviar = async (l: any) => void enviados.push(l);
+  const g = grade({ pd: { titulo: "Show", inicioMs: INI + 60 * MIN } }); // adiou 1 h
+  expect(await L.enviarLembretesVencidos(db, INI - 10 * MIN, enviar, g)).toBe(0);
+  expect(enviados).toEqual([]);
+  expect((sqlite.query("SELECT aviso_em, enviado_em FROM tv_lembrete").get() as any)).toEqual({ aviso_em: INI + 50 * MIN, enviado_em: null });
+  expect(await L.enviarLembretesVencidos(db, INI + 50 * MIN, enviar, g)).toBe(1);
+  expect(enviados[0].inicioMs).toBe(INI + 60 * MIN);
+});
+
+test("cancelado: apaga sem avisar", async () => {
+  limpar();
+  await L.gravarLembrete(db, "a", "pc", "Show", INI, 0);
+  const enviados: any[] = [];
+  expect(await L.enviarLembretesVencidos(db, INI, async (l: any) => void enviados.push(l), grade({}))).toBe(0);
+  expect(enviados).toEqual([]);
+  expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete").get() as any).c).toBe(0);
+});
+
+test("adiantado: a passada da hora recalcula os pendentes e o aviso sai na hora nova", async () => {
+  limpar();
+  await L.gravarLembrete(db, "a", "pa2", "Show", INI, 30); // aviso 22:30
+  await L.gravarLembrete(db, "b", "pa2", "Show", INI, 0);
+  await L.gravarLembrete(db, "c", "longe", "Longe", INI + 10 * 86_400_000, 0); // fora da janela de 2 dias
+  const agora = INI - 3 * 3_600_000;
+  const g = grade({ pa2: { titulo: "Show", inicioMs: INI - 2 * 3_600_000 }, longe: { titulo: "Longe", inicioMs: INI + 11 * 86_400_000 } });
+  expect(await L.conciliarPendentes(db, agora, g)).toBe(2);
+  expect((sqlite.query("SELECT jogador_id, aviso_em FROM tv_lembrete WHERE programa_id='pa2' ORDER BY jogador_id").all() as any[])).toEqual([
+    { jogador_id: "a", aviso_em: INI - 2 * 3_600_000 - 30 * MIN },
+    { jogador_id: "b", aviso_em: INI - 2 * 3_600_000 },
+  ]);
+  const enviados: string[] = [];
+  expect(await L.enviarLembretesVencidos(db, INI - 2 * 3_600_000 - 30 * MIN, async (l: any) => void enviados.push(l.jogadorId), g)).toBe(1);
+  expect(enviados).toEqual(["a"]);
+  // cancelado na passada da hora também some
+  expect(await L.conciliarPendentes(db, agora, grade({}))).toBe(1);
+  expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE programa_id='pa2' AND enviado_em IS NULL").get() as any).c).toBe(0);
+});
+
+test("grade indisponível: nada é avisado nem perdido (fica para a próxima rodada)", async () => {
+  limpar();
+  await L.gravarLembrete(db, "a", "pg", "Show", INI, 0);
+  const g = async () => { throw new Error("Sheets fora do ar"); };
+  expect(await L.enviarLembretesVencidos(db, INI, async () => {}, g as any)).toBe(0);
+  expect((sqlite.query("SELECT enviado_em FROM tv_lembrete").get() as any).enviado_em).toBeNull();
+  expect(await L.enviarLembretesVencidos(db, INI + MIN, async () => {}, grade({ pg: { titulo: "Show", inicioMs: INI } }))).toBe(1);
 });
 
 // ---------------- rotas ----------------
+// Datas relativas a agora (o POST recusa programa que já começou): daqui a 3 dias, 20:00 em Brasília.
+const brt = new Date(Date.now() + 3 * 86_400_000 - 3 * 3_600_000);
+const p2 = (n: number) => String(n).padStart(2, "0");
+const DATA_F = `${p2(brt.getUTCDate())}/${p2(brt.getUTCMonth() + 1)}/${brt.getUTCFullYear()}`;
+const INI_F = Date.UTC(brt.getUTCFullYear(), brt.getUTCMonth(), brt.getUTCDate(), 23, 0);
+const ONTEM = new Date(Date.now() - 86_400_000 - 3 * 3_600_000);
+const DATA_P = `${p2(ONTEM.getUTCDate())}/${p2(ONTEM.getUTCMonth() + 1)}/${ONTEM.getUTCFullYear()}`;
 const CAB = ["Programa", "Tipo", "Material", "Buff", "Data", "Horario", "Capa_URL", "Status", "Topico_ID", "Topico_URL"];
 const prog = (titulo: string, data: string, hora: string, salaId: string) => [titulo, "", "", "", data, hora, "", "", salaId, ""];
 const post = (corpo: unknown) =>
@@ -111,7 +188,7 @@ const get = () => C.listarLembretesController(new Request("http://x/api/tv/lembr
 beforeEach(() => {
   sessao = null;
   limpar();
-  agenda = [CAB, prog("Red Carpet", "05/12/2026", "20:00", "rc"), prog("Segmento 2", "05/12/2026", "21:00", "rc"), prog("Sem hora", "", "", "sh")];
+  agenda = [CAB, prog("Red Carpet", DATA_F, "20:00", "rc"), prog("Segmento 2", DATA_F, "21:00", "rc"), prog("Sem hora", "", "", "sh"), prog("Ontem", DATA_P, "20:00", "velho"), prog("Seg B", DATA_F, "22:00", "mix"), prog("Seg A", DATA_P, "22:00", "mix")];
 });
 
 test("POST sem sessão: 401 e nada gravado", async () => {
@@ -139,7 +216,7 @@ test("grava com o início e o título da GRADE (nunca os do cliente) e a pessoa 
   const r = await post({ programa_id: "rc", antecedencia_min: 30, inicio: 1, titulo: "Falso", jogador_id: "outro" });
   expect(r.status).toBe(200);
   expect(sqlite.query("SELECT jogador_id, programa_id, antecedencia_min, aviso_em, titulo FROM tv_lembrete").all()).toEqual([
-    { jogador_id: "u1", programa_id: "rc", antecedencia_min: 30, aviso_em: INI - 30 * MIN, titulo: "Red Carpet" },
+    { jogador_id: "u1", programa_id: "rc", antecedencia_min: 30, aviso_em: INI_F - 30 * MIN, titulo: "Red Carpet" },
   ]);
   const j: any = await (await get()).json();
   expect(j).toEqual({ ok: true, lembretes: [{ programaId: "rc", antecedenciaMin: 30 }] });
@@ -151,4 +228,25 @@ test("null apaga; apagar o que não existe é ok mesmo com o programa fora da gr
   agenda = [CAB];
   expect((await post({ programa_id: "rc", antecedencia_min: null })).status).toBe(200);
   expect(((await (await get()).json()) as any).lembretes).toEqual([]);
+});
+
+test("programa que já começou: 400 (e nada gravado)", async () => {
+  sessao = { id: "u1", usuario: "x" };
+  const r = await post({ programa_id: "velho", antecedencia_min: 10 });
+  expect(r.status).toBe(400);
+  expect(((await r.json()) as any).erro).toBe("O programa já começou.");
+  expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete").get() as any).c).toBe(0);
+});
+
+test("vários segmentos: vale o mais cedo (um já começou = o programa já começou)", async () => {
+  sessao = { id: "u1", usuario: "x" };
+  expect((await post({ programa_id: "mix", antecedencia_min: 10 })).status).toBe(400);
+  const G = await import(R + "services/tvGrade.ts");
+  const m = G.inicioDosProgramas([
+    { id: "a", titulo: "A2", data: "05/12/2026", horario: "21:00" },
+    { id: "a", titulo: "A1", data: "05/12/2026", horario: "20:00" },
+    { id: "b", titulo: "B", data: "x", horario: "20:00" },
+  ] as any);
+  expect(m.get("a")).toEqual({ titulo: "A1", inicioMs: Date.UTC(2026, 11, 5, 23, 0) });
+  expect(m.has("b")).toBe(false);
 });

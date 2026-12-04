@@ -161,3 +161,19 @@ export async function lerEventosReaisComErro(
 export async function gravarEventosReais(flags: FlagsKvLike, mapa: Record<string, EventoRealTV>): Promise<void> {
   await flags.put(TV_EVENTOS_REAIS_KV_KEY, JSON.stringify(mapa));
 }
+
+/**
+ * Início de cada programa para os lembretes: vários segmentos com o mesmo id
+ * valem como UM programa, que começa no segmento mais cedo (Data/Horario
+ * válidos). Espelho no cliente: `inicioPorPrograma` em src/lib/tv/lembretes.ts.
+ */
+export function inicioDosProgramas(programas: ProgramaRow[]): Map<string, { titulo: string; inicioMs: number }> {
+  const mapa = new Map<string, { titulo: string; inicioMs: number }>();
+  for (const p of programas) {
+    const inicioMs = parseDataHorario(p.data, p.horario);
+    if (inicioMs == null) continue;
+    const atual = mapa.get(p.id);
+    if (!atual || inicioMs < atual.inicioMs) mapa.set(p.id, { titulo: p.titulo, inicioMs });
+  }
+  return mapa;
+}

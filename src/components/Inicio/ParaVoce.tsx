@@ -35,7 +35,7 @@ import { PrateleiraBanners } from "./PrateleiraBanners";
 import { FaixaAoVivo } from "./FaixaAoVivo";
 import { EsqueletoPraFazer, Linha, ListaPraFazer } from "./ListaPraFazer";
 import { SinoLembrar } from "@/components/EmpireTV/beta/SinoLembrar";
-import { podeLembrar } from "@/lib/tv/lembretes";
+import { programaLembravel, quandoPrograma } from "@/lib/tv/lembretes";
 
 const CATALOGO = { ...opcoesConsulta("catalogo"), retry: false } as const;
 
@@ -341,11 +341,12 @@ export function ParaVoce() {
                       para={{ to: ev.linkTo, params: ev.linkParams, search: ev.linkSearch }}
                       // Sininho "Lembrar" (G7) só nos programas da TV que ainda não começaram;
                       // os shows de turnê ficam sem sino.
-                      acao={
-                        ev.tipo === "tv" && podeLembrar(ev.data, ev.horario, agora) ? (
-                          <SinoLembrar programa={{ id: ev.id.replace(/^tv-/, ""), titulo: t.titulo, quando: t.apoio }} />
-                        ) : undefined
-                      }
+                      acao={(() => {
+                        // Mesma regra do servidor: o programa começa no segmento mais cedo do mesmo id.
+                        const pid = ev.id.replace(/^tv-/, "");
+                        const p = ev.tipo === "tv" ? programaLembravel(programas, pid, agora) : null;
+                        return p ? <SinoLembrar programa={{ id: pid, titulo: t.titulo, quando: quandoPrograma(p.data, p.horario, agora) }} /> : undefined;
+                      })()}
                     />
                   );
                 })}

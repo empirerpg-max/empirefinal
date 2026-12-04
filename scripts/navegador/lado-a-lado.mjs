@@ -252,6 +252,16 @@ export const CENAS = {
       },
     },
   },
+  // Sino no cartão "Próximo:" da aba Empire TV (Task 14): sem nada no ar, o cartão mostra o próximo
+  // programa e o sino no canto. O protótipo só tem o cartão "ao vivo" (sem sino): serve de referência de tamanho.
+  'lembrar-cartao': {
+    rotulo: 'Início › Empire TV (cartão "Próximo:" com sino)', prototipo: ver('tv'),
+    app: {
+      caminho: '/tv', beta: BETA, antes: simularFotosLook,
+      dados: { ...DADOS_TV_ABA, '/api/tv/lembretes': { ok: true, lembretes: [] }, '/api/tv/programas': { ...DADOS_TV_ABA['/api/tv/programas'], data: DADOS_TV_ABA['/api/tv/programas'].data.map((p) => ({ ...p, ao_vivo: false })), sala: { programaId: 'row_11', grupoChave: null, aoVivo: false, proximo: { programaId: 'row_11', titulo: 'VMA 2026 · Cerimônia', data: '01/12/2026', horario: '21:30' } } } },
+      passos: async (page) => { await page.waitForSelector('[data-cartao-sala="proximo"] [data-sino-lembrar]', { timeout: 15000 }); await page.waitForTimeout(600); },
+    },
+  },
   tutorial: {
     rotulo: 'Como usar (tutorial)', prototipo: ver('tutorial'),
     app: { caminho: '/tutorial', beta: BETA, passos: (page) => page.waitForSelector('[data-tutorial-beta] details[open] img') },

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { OPCOES_LEMBRETE_TV, inicioDoPrograma, podeLembrar, quandoPrograma, rotuloLembrete, textoToastLembrete } from "./lembretes";
+import { OPCOES_LEMBRETE_TV, inicioDoPrograma, linhaDoLembrete, podeLembrar, programaLembravel, quandoPrograma, rotuloLembrete, textoToastLembrete } from "./lembretes";
 
 test("opções na ordem do protótipo", () => {
   expect(OPCOES_LEMBRETE_TV.map((o) => o.min)).toEqual([0, 10, 30, 60, 1440]);
@@ -37,4 +37,19 @@ test("início na grade e quando dá para lembrar", () => {
   expect(podeLembrar("05/12/2026", "20:00", ini - 1)).toBe(true);
   expect(podeLembrar("05/12/2026", "20:00", ini)).toBe(false);
   expect(podeLembrar("quebrada", "20:00", 0)).toBe(false);
+});
+
+test("segmentos do mesmo id: vale o mais cedo (mesma regra do servidor)", () => {
+  const ps = [
+    { id: "a", titulo: "A seg 2", data: "05/12/2026", horario: "21:00" },
+    { id: "a", titulo: "A seg 1", data: "05/12/2026", horario: "20:00" },
+    { id: "b", titulo: "B", data: "quebrada", horario: "20:00" },
+  ];
+  expect(linhaDoLembrete(ps, "a")?.titulo).toBe("A seg 1");
+  expect(linhaDoLembrete(ps, "b")).toBeNull();
+  expect(linhaDoLembrete(ps, "x")).toBeNull();
+  const ini = Date.UTC(2026, 11, 5, 23, 0);
+  // o 1º segmento já começou: o programa já começou, mesmo que o 2º ainda não
+  expect(programaLembravel(ps, "a", ini + 1)).toBeNull();
+  expect(programaLembravel(ps, "a", ini - 1)?.titulo).toBe("A seg 1");
 });
