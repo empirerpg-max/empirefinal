@@ -254,7 +254,13 @@ export function SalaBeta({
               : { aspectRatio: "16 / 9" }
         }
       >
-        <VideoTopoBeta programa={programa} proximo={proximo} onMinimizar={onMinimizar} />
+        <VideoTopoBeta
+          programa={programa}
+          proximo={proximo}
+          onMinimizar={onMinimizar}
+          // Deitado a faixa some; o "Atualizar" da recarga adiada vai para cima do vídeo (versão anterior: tv.tsx, `sobreVideo`).
+          extraTopo={deitado ? <pecas.BotaoAtualizarPendente sobreVideo /> : undefined}
+        />
       </div>
     </div>
   );

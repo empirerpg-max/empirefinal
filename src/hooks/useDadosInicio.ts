@@ -36,7 +36,7 @@ export function opcoesGradeTV(jogadorId: string | null) {
     queryFn: async () => {
       const r = await api.listarProgramasTVComKick();
       if (!r.ok) throw new Error("Grade da TV indisponível");
-      return { aoVivo: programaAoVivo(r.programas, r.kick), programas: r.programas, sala: r.sala };
+      return { aoVivo: programaAoVivo(r.programas, r.kick, r.sala), programas: r.programas, sala: r.sala };
     },
     ...AO_VIVO,
   };

@@ -12,6 +12,9 @@
 //     4. Formas da sala: deitado (data-layout=deitado) e coluna (computador).
 //     5. Lembrar: sino abre a folha, escolher grava, "Não avisar mais" apaga; turnê sem sino em Próximos eventos.
 //     6. Notificações: sino abre /notificacoes (entrada nova), tocar marca só a tocada, Configurar abre a folha.
+//     7. (revisão final, M7) Início › Para você: "Ao vivo" pela sala (sala.aoVivo + sala.programaId), não
+//        pelo ao_vivo da linha da grade: linha marcada ao vivo sem a sala no ar → sem faixa; sala no ar
+//        num programa cuja linha não está marcada → faixa com o título dele.
 //   Versão anterior: nada disso aparece (sem sala nova, sem menu/reações/denunciar, sem sino Lembrar, sem
 //     calendário, sino abre o painel de sempre e /notificacoes volta ao Início).
 //   Os dois: 0 erro de console.
@@ -265,6 +268,30 @@ for (const [nome, largura, altura, layout] of [['deitado', 844, 390, 'deitado'],
   await foto(page, `beta-sala-${nome}`);
   rec(`[beta] 0 erro de console (${nome})`, erros.length === 0, erros.slice(0, 3));
   await ctx.close();
+}
+
+{
+  // ---- 7. Início › Para você: "Ao vivo" pela sala (M7)
+  const casos = [
+    // linha row_10 com ao_vivo (janela de 6 h), mas a sala diz que nada está no ar
+    { nome: 'linha ao vivo, sala fora do ar', grade: { ...GRADE_ABA, data: GRADE_ABA.data.map((p) => ({ ...p, ao_vivo: p.id === 'row_10' })), sala: { ...SEM_NO_AR.sala } }, esperado: null },
+    // sala no ar em row_11 (linha sem ao_vivo); row_10 ainda marcada ao vivo na grade
+    { nome: 'sala no ar em outro programa', grade: { ...GRADE_ABA, data: GRADE_ABA.data.map((p) => ({ ...p, ao_vivo: p.id === 'row_10', espectadores: p.id === 'row_11' ? 830 : p.espectadores })), sala: { programaId: 'row_11', grupoChave: '01/12/2026|VMA 2026 · Cerimônia', aoVivo: true, proximo: null } }, esperado: /Ao vivo:\s*VMA 2026 · Cerimônia · 830/ },
+  ];
+  for (const c of casos) {
+    const srv = servidor();
+    srv.dados['/api/tv/programas'] = () => c.grade;
+    const { page, ctx, erros } = await abrir(browser, { versao: 'beta', srv });
+    await page.goto(BASE + '/');
+    await page.locator('[data-secao]').first().waitFor({ timeout: 30000 });
+    await page.waitForTimeout(2500);
+    const faixa = await page.locator('[data-secao="aoVivo"]').innerText().catch(() => null);
+    const ok = c.esperado == null ? faixa == null || !/Ao vivo:/.test(faixa) : !!faixa && c.esperado.test(faixa.replace(/\s+/g, ' '));
+    rec(`[beta] Início › Para você: Ao vivo pela sala (${c.nome})`, ok, faixa);
+    rec(`[beta] 0 erro de console (Início, ${c.nome})`, erros.length === 0, erros.slice(0, 3));
+    await foto(page, `beta-inicio-ao-vivo-${c.esperado ? 'sala' : 'sem'}`);
+    await ctx.close();
+  }
 }
 
 // ================================================================ VERSÃO ANTERIOR

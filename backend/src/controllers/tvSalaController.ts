@@ -3,11 +3,11 @@
 // então o servidor pega o user_id da SESSÃO e apaga com a service role.
 import { ADMIN_TG_ID, extractBearerToken, verifySessionToken } from "../services/sessionService";
 import { ensureSheetTab, googleSheetsService } from "../services/googleSheetsService";
-import { registrarNotificacao } from "./notificacoesController";
+import { enviarPushDeNotificacao, registrarNotificacao, registrarNotificacoesEmLote, type RegistrarNotificacaoParams } from "./notificacoesController";
 import { getSupabaseCreds } from "../services/supabaseCreds";
 import { getCatalogoDb } from "../services/catalogoDbService";
 import { inicioDosProgramas } from "../services/tvGrade";
-import { ANTECEDENCIAS, gravarLembrete, lembretesDoJogador, type LembreteVencido } from "../services/tvLembretes";
+import { ANTECEDENCIAS, gravarLembrete, lembretesDoJogador, type AvisosLembrete, type LembreteVencido } from "../services/tvLembretes";
 
 const EMOJIS = ["❤️", "🔥", "😂", "😱", "👏", "🖤"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -215,9 +215,9 @@ export function comentarioLembrete(inicioMs: number, agoraMs: number): string {
   return `começa às ${hora}`;
 }
 
-/** Chamado pelo cron: grava no sino e manda o push (se a pessoa ativou). */
-export async function avisarLembreteTV(l: LembreteVencido, agoraMs: number = Date.now()): Promise<void> {
-  const gravou = await registrarNotificacao({
+/** A notificação `lembrete_tv` de um lembrete vencido (sino e push usam a mesma). */
+function notificacaoLembrete(l: LembreteVencido, agoraMs: number): RegistrarNotificacaoParams {
+  return {
     evento: "lembrete_tv",
     ownerId: l.jogadorId,
     autorId: "empire-tv",
@@ -226,7 +226,17 @@ export async function avisarLembreteTV(l: LembreteVencido, agoraMs: number = Dat
     tituloMedia: l.titulo,
     topicId: l.programaId,
     comentario: comentarioLembrete(l.inicioMs, agoraMs),
-  });
-  // Sino não gravado: o lembrete volta a "por avisar" e sai na próxima rodada (sem linha duplicada).
-  if (!gravou) throw new Error("Não deu para gravar no sino.");
+  };
+}
+
+/**
+ * Chamado pelo cron: o sino de TODOS os vencidos da rodada vai numa chamada só à planilha
+ * (append em lote; false = nada gravado, o serviço não marca nada) e o push sai um por um,
+ * no ritmo que o serviço controla (poucos por rodada).
+ */
+export function avisosLembreteTV(agoraMs: number = Date.now()): AvisosLembrete {
+  return {
+    sino: (ls) => registrarNotificacoesEmLote(ls.map((l) => notificacaoLembrete(l, agoraMs))),
+    push: (l) => enviarPushDeNotificacao(notificacaoLembrete(l, agoraMs)),
+  };
 }

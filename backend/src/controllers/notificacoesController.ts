@@ -183,6 +183,53 @@ export async function registrarNotificacao(params: RegistrarNotificacaoParams): 
   return gravou;
 }
 
+/**
+ * Grava VÁRIAS linhas do sino numa chamada só à planilha (append em lote), sem push.
+ * Para quem avisa muita gente de uma vez (lembretes da TV): uma linha por aviso custaria
+ * uma chamada cada e estouraria o limite de chamadas da execução do cron. Devolve se as
+ * linhas foram gravadas (falha = false, nada parcial: o append é uma requisição só). Ignora,
+ * como `registrarNotificacao`, aviso sem dono/autor ou de ação própria. O push vai à parte
+ * (`enviarPushDeNotificacao`), no ritmo de quem chama.
+ */
+export async function registrarNotificacoesEmLote(itens: RegistrarNotificacaoParams[]): Promise<boolean> {
+  const validos = itens.filter((p) => {
+    const o = (p.ownerId || "").trim();
+    const a = (p.autorId || "").trim();
+    return o && a && o !== a;
+  });
+  if (!validos.length) return true;
+  try {
+    await ensureNotifSheet();
+    const nowStr = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    const base = Date.now();
+    const linhas = validos.map((p, i) => [
+      `N${base}${String(i).padStart(4, "0")}${Math.floor(Math.random() * 1000)}`,
+      p.ownerId.trim(),
+      p.autorId.trim(),
+      p.autorNome,
+      p.tipoMedia,
+      truncar(p.tituloMedia, 140),
+      p.topicId,
+      truncar(p.comentario, 140),
+      nowStr,
+      "FALSE",
+      p.evento,
+    ]);
+    await appendRows("principal", NOTIF_SHEET, linhas);
+    return true;
+  } catch (err) {
+    console.warn("[notificacoesController] Falha ao registrar notificações em lote:", err);
+    return false;
+  }
+}
+
+/** Só o push de uma notificação (se a pessoa ativou e o tipo está ligado). Nunca lança. */
+export async function enviarPushDeNotificacao(params: RegistrarNotificacaoParams): Promise<void> {
+  const owner = (params.ownerId || "").trim();
+  if (!owner || owner === (params.autorId || "").trim()) return;
+  await enviarPushParaUsuario(owner, params.evento, montarPush(params));
+}
+
 export type RegistrarNotificacaoComentarioParams = Omit<RegistrarNotificacaoParams, "evento">;
 
 /** Atalho mantido pro fórum (comentário em música/álbum/vídeo). */

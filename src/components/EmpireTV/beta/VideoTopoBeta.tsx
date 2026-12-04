@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChevronDown, Maximize, Repeat, Volume2, VolumeX } from "lucide-react";
 import type { ProgramaTV } from "@/lib/api";
@@ -30,15 +30,21 @@ const ICONE = `relative size-10 shrink-0 flex items-center justify-center text-w
  * versão anterior). Mesma lógica de player da versão anterior (player do app
  * com volta para a Kick, escolha guardada em `tvPlayerModo`, som da Kick por
  * `forceUnmuteIframe`).
+ *
+ * `extraTopo`: algo sempre à vista logo à direita de ⌄/Ao vivo (no deitado, o
+ * "Atualizar" da recarga adiada — como a versão anterior o mostra sobre o vídeo).
+ * Não some com os controles; o lugar de ⌄/Ao vivo fica reservado mesmo apagado.
  */
 export function VideoTopoBeta({
   programa,
   proximo,
   onMinimizar,
+  extraTopo,
 }: {
   programa: ProgramaTV;
   proximo: SalaAtual["proximo"];
   onMinimizar: () => void;
+  extraTopo?: ReactNode;
 }) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const caixaKickRef = useRef<HTMLDivElement | null>(null);
@@ -217,20 +223,28 @@ export function VideoTopoBeta({
         }`}
         style={FADE}
       />
-      <div
-        className={`absolute top-1 left-1 z-10 flex items-center min-w-0 transition-opacity ${
-          visiveis ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
-        style={FADE}
-      >
-        <button type="button" onClick={onMinimizar} className={ICONE} aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
-          <ChevronDown className="size-[18px] shrink-0" strokeWidth={2.25} />
-        </button>
-        {programa.ao_vivo && !proximo && (
-          <span className="ml-1 flex items-center gap-[5px] whitespace-nowrap text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-            <span className="size-1.5 shrink-0 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
-            Ao vivo
-          </span>
+      <div className="pointer-events-none absolute top-1 left-1 z-10 flex max-w-[calc(100%-0.5rem)] items-center min-w-0">
+        <div
+          className={`flex items-center min-w-0 shrink-0 transition-opacity ${
+            visiveis ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          }`}
+          style={FADE}
+        >
+          <button type="button" onClick={onMinimizar} className={ICONE} aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
+            <ChevronDown className="size-[18px] shrink-0" strokeWidth={2.25} />
+          </button>
+          {programa.ao_vivo && !proximo && (
+            <span className="ml-1 flex items-center gap-[5px] whitespace-nowrap text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+              <span className="size-1.5 shrink-0 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+              Ao vivo
+            </span>
+          )}
+        </div>
+        {extraTopo && (
+          // Toque de 44 px no Beta (o botão compartilhado tem 40 de altura na versão anterior).
+          <div data-video-extra-topo="" className="pointer-events-auto ml-2 min-w-0 [&>button]:min-h-11 [&>button]:max-w-none">
+            {extraTopo}
+          </div>
         )}
       </div>
     </div>

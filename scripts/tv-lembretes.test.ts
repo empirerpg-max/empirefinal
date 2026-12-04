@@ -14,10 +14,26 @@ mock.module(R + "services/sessionService.ts", () => ({
 const realG = await import(R + "services/googleSheetsService.ts");
 let agenda: string[][] = [];
 let gradeForaDoAr = false;
+// Aba Notificacoes (sino) em memória: conta as chamadas à planilha.
+let chamadasAppendSino = 0;
+let linhasSino: string[][] = [];
+let sinoFalha = false;
 mock.module(R + "services/googleSheetsService.ts", () => ({
   ...realG,
+  ensureSheetTab: async () => {},
+  appendRows: async (_p: string, aba: string, rows: string[][]) => {
+    if (aba !== "Notificacoes") throw new Error("aba inesperada " + aba);
+    chamadasAppendSino++;
+    if (sinoFalha) throw new Error("cota da planilha");
+    linhasSino.push(...rows);
+  },
   googleSheetsService: {
     ...realG.googleSheetsService,
+    principal: {
+      readValues: async () => [["ID", "x", "x", "x", "x", "x", "x", "x", "x", "x", "Evento"]],
+      updateValues: async () => {},
+      appendRow: async () => { throw new Error("o lembrete não pode gravar o sino linha a linha"); },
+    },
     agendaTV: {
       readValues: async (aba: string) => {
         if (gradeForaDoAr) throw new Error("Sheets fora do ar");
@@ -25,6 +41,13 @@ mock.module(R + "services/googleSheetsService.ts", () => ({
       },
     },
   },
+}));
+
+const realW = await import(R + "services/webPushService.ts");
+const pushes: { tgId: string; tipo: string; payload: any }[] = [];
+mock.module(R + "services/webPushService.ts", () => ({
+  ...realW,
+  enviarPushParaUsuario: async (tgId: string, tipo: string, payload: any) => void pushes.push({ tgId, tipo, payload }),
 }));
 
 const sqlite = instalarFakeD1();
@@ -57,70 +80,138 @@ test("gravar, trocar e apagar", async () => {
   expect(await L.lembretesDoJogador(db, "g1")).toEqual([]);
 });
 
-test("enviarLembretesVencidos: só os vencidos, marca e não reenvia", async () => {
+// Avisador falso: o sino recebe a lista inteira de uma vez; o push, um por um.
+function avisador() {
+  const sinos: string[][] = [];
+  const push: string[] = [];
+  const lidos: any[] = [];
+  const st = { falhar: false };
+  return {
+    sinos, push, lidos, st,
+    get todosSino() { return sinos.flat(); },
+    api: {
+      sino: async (ls: any[]) => {
+        if (st.falhar) return false;
+        sinos.push(ls.map((l) => l.jogadorId));
+        lidos.push(...ls);
+        return true;
+      },
+      push: async (l: any) => void push.push(l.jogadorId),
+    },
+  };
+}
+const pendentes = () => (sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE enviado_em IS NULL").get() as any).c;
+
+test("enviarLembretesVencidos: só os vencidos, sino e push, e não reenvia", async () => {
   limpar();
   await L.gravarLembrete(db, "a", "pa", "A", INI, 30); // aviso 22:30
   await L.gravarLembrete(db, "b", "pa", "A", INI, 0); // aviso 23:00
-  const enviados: any[] = [];
-  const enviar = async (l: any) => void enviados.push(l);
-  expect(await L.enviarLembretesVencidos(db, INI - 31 * MIN, enviar)).toBe(0);
-  expect(await L.enviarLembretesVencidos(db, INI - 30 * MIN, enviar)).toBe(1);
-  expect(enviados).toEqual([{ jogadorId: "a", programaId: "pa", titulo: "A", inicioMs: INI, antecedenciaMin: 30 }]);
-  expect(await L.enviarLembretesVencidos(db, INI - 29 * MIN, enviar)).toBe(0); // não reenvia
-  expect(await L.enviarLembretesVencidos(db, INI + MIN, enviar)).toBe(1);
-  expect(enviados[1].jogadorId).toBe("b");
-  expect(sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE enviado_em IS NULL").get()).toEqual({ c: 0 });
+  const av = avisador();
+  expect(await L.enviarLembretesVencidos(db, INI - 31 * MIN, av.api)).toEqual({ sino: 0, push: 0 });
+  expect(await L.enviarLembretesVencidos(db, INI - 30 * MIN, av.api)).toEqual({ sino: 1, push: 1 });
+  expect(av.lidos).toEqual([{ jogadorId: "a", programaId: "pa", titulo: "A", inicioMs: INI, antecedenciaMin: 30 }]);
+  expect(av.push).toEqual(["a"]);
+  expect(await L.enviarLembretesVencidos(db, INI - 29 * MIN, av.api)).toEqual({ sino: 0, push: 0 }); // não reenvia
+  expect(await L.enviarLembretesVencidos(db, INI + MIN, av.api)).toEqual({ sino: 1, push: 1 });
+  expect(av.todosSino).toEqual(["a", "b"]);
+  expect(av.push).toEqual(["a", "b"]);
+  expect(pendentes()).toBe(0);
 });
 
-test("programa que começou há mais de 1 h: não envia, mas marca como enviado", async () => {
+test("atrasado (começou há mais de 1 h): o sino chega mesmo assim; o push não sai", async () => {
   limpar();
   await L.gravarLembrete(db, "a", "pv", "Velho", INI, 10);
-  const enviados: any[] = [];
-  expect(await L.enviarLembretesVencidos(db, INI + 61 * MIN, async (l: any) => void enviados.push(l))).toBe(0);
-  expect(enviados).toEqual([]);
-  expect(sqlite.query("SELECT enviado_em FROM tv_lembrete").get()).toEqual({ enviado_em: INI + 61 * MIN });
+  const av = avisador();
+  expect(await L.enviarLembretesVencidos(db, INI + 61 * MIN, av.api)).toEqual({ sino: 1, push: 0 });
+  expect(av.todosSino).toEqual(["a"]);
+  expect(av.push).toEqual([]);
+  expect(sqlite.query("SELECT enviado_em, push_pendente FROM tv_lembrete").get()).toEqual({ enviado_em: INI + 61 * MIN, push_pendente: null });
 });
 
-test("lotes de LIMITE_ENVIOS (8) por rodada: 50 vencidos saem em rodadas seguidas, sem repetir nem perder", async () => {
+test("300 no mesmo horário: sino de todos (LIMITE_SINO por rodada, uma chamada por rodada), push 8 por rodada, nada repetido", async () => {
   limpar();
-  for (let i = 0; i < 50; i++) await L.gravarLembrete(db, "j" + i, "pm", "M", INI, 0);
-  const vistos: string[] = [];
+  for (let i = 0; i < 300; i++) await L.gravarLembrete(db, "j" + i, "pm", "M", INI, 0);
+  expect(L.LIMITE_SINO).toBe(200);
+  expect(L.LIMITE_PUSH).toBe(8);
+  const av = avisador();
+  const r1 = await L.enviarLembretesVencidos(db, INI, av.api);
+  expect(r1).toEqual({ sino: 200, push: 8 });
+  expect(av.sinos.length).toBe(1); // uma chamada só para os 200
+  const r2 = await L.enviarLembretesVencidos(db, INI + 10 * MIN, av.api);
+  expect(r2).toEqual({ sino: 100, push: 8 });
+  expect(av.sinos.length).toBe(2);
+  expect(new Set(av.todosSino).size).toBe(300);
+  expect(av.todosSino.length).toBe(300);
+  expect(pendentes()).toBe(0);
+  // rodadas seguintes: só push, 8 por vez, até 1 h depois do início
   const tam: number[] = [];
-  for (let rodada = 0; rodada < 8; rodada++) {
-    const n = await L.enviarLembretesVencidos(db, INI + MIN, async (l: any) => void vistos.push(l.jogadorId));
-    tam.push(n);
-  }
-  expect(L.LIMITE_ENVIOS).toBe(8);
-  expect(tam).toEqual([8, 8, 8, 8, 8, 8, 2, 0]);
-  expect(vistos.length).toBe(50);
-  expect(new Set(vistos).size).toBe(50);
+  for (let k = 2; k <= 7; k++) tam.push((await L.enviarLembretesVencidos(db, INI + k * 10 * MIN, av.api)).push);
+  expect(tam).toEqual([8, 8, 8, 8, 8, 0]); // a 7ª (INI+70 min) já passou de 1 h: push descartado
+  expect(av.push.length).toBe(56);
+  expect(new Set(av.push).size).toBe(56);
+  expect(av.sinos.length).toBe(2); // o sino não repete
+  expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE push_pendente IS NOT NULL").get() as any).c).toBe(0);
+});
+
+test("sino falhando: nada é marcado (nem fila de push) e tudo sai na rodada seguinte", async () => {
+  limpar();
+  for (let i = 0; i < 20; i++) await L.gravarLembrete(db, "j" + i, "pf", "F", INI, 0);
+  const av = avisador();
+  av.st.falhar = true;
+  expect(await L.enviarLembretesVencidos(db, INI, av.api)).toEqual({ sino: 0, push: 0 });
+  expect(pendentes()).toBe(20);
+  expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE push_pendente IS NOT NULL").get() as any).c).toBe(0);
+  expect(av.push).toEqual([]);
+  av.st.falhar = false;
+  expect(await L.enviarLembretesVencidos(db, INI + 10 * MIN, av.api)).toEqual({ sino: 20, push: 8 });
+  expect(av.todosSino.length).toBe(20);
+  expect(pendentes()).toBe(0);
+});
+
+test("sino que lança também não marca nada", async () => {
+  limpar();
+  await L.gravarLembrete(db, "x", "pf", "F", INI, 0);
+  const api = { sino: async () => { throw new Error("planilha fora"); }, push: async () => {} };
+  expect(await L.enviarLembretesVencidos(db, INI, api)).toEqual({ sino: 0, push: 0 });
+  expect(pendentes()).toBe(1);
+});
+
+test("trocar a antecedência depois do sino tira o push pendente antigo", async () => {
+  limpar();
+  await L.gravarLembrete(db, "a", "pt", "T", INI, 0);
+  for (let i = 0; i < 10; i++) await L.gravarLembrete(db, "z" + i, "pt", "T", INI, 0);
+  const av = avisador();
+  await L.enviarLembretesVencidos(db, INI, av.api);
+  await L.gravarLembrete(db, "a", "pt2", "T", INI + 86_400_000, 10); // outro programa: nada muda
+  // regravar o mesmo programa zera enviado_em e a fila de push
+  sqlite.run("UPDATE tv_lembrete SET push_pendente = 1 WHERE jogador_id = 'z9'");
+  await L.gravarLembrete(db, "z9", "pt", "T", INI + 86_400_000, 10);
+  expect(sqlite.query("SELECT enviado_em, push_pendente FROM tv_lembrete WHERE jogador_id = 'z9' AND programa_id = 'pt'").get()).toEqual({ enviado_em: null, push_pendente: null });
 });
 
 test("enviados são apagados depois de 2 dias", async () => {
   limpar();
   for (let i = 0; i < 5; i++) await L.gravarLembrete(db, "j" + i, "pm", "M", INI, 0);
-  await L.enviarLembretesVencidos(db, INI, async () => {});
+  await L.enviarLembretesVencidos(db, INI, avisador().api);
   expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete").get() as any).c).toBe(5);
-  await L.enviarLembretesVencidos(db, INI + 3 * 86_400_000, async () => {});
+  await L.enviarLembretesVencidos(db, INI + 3 * 86_400_000, avisador().api);
   expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete").get() as any).c).toBe(0);
 });
 
-test("envio que falha devolve o lembrete para a próxima rodada (nada se perde)", async () => {
-  limpar();
-  await L.gravarLembrete(db, "x", "pf", "F", INI, 0);
-  await L.gravarLembrete(db, "y", "pf", "F", INI, 0);
-  let falhar = true;
-  const enviados: string[] = [];
-  const enviar = async (l: any) => {
-    if (l.jogadorId === "x" && falhar) throw new Error("sino não gravou");
-    enviados.push(l.jogadorId);
-  };
-  expect(await L.enviarLembretesVencidos(db, INI, enviar)).toBe(1);
-  expect(enviados).toEqual(["y"]);
-  falhar = false;
-  expect(await L.enviarLembretesVencidos(db, INI + 10 * MIN, enviar)).toBe(1);
-  expect(enviados).toEqual(["y", "x"]);
-  expect(await L.enviarLembretesVencidos(db, INI + 20 * MIN, enviar)).toBe(0);
+test("tabela antiga (sem push_pendente) ganha a coluna sozinha", async () => {
+  const { instalarFakeD1: novo } = await import("./helpers/fakeD1");
+  const antigo = (globalThis as any).__CATALOGO_DB__;
+  const s2 = novo();
+  const db2 = (globalThis as any).__CATALOGO_DB__;
+  (globalThis as any).__CATALOGO_DB__ = antigo;
+  s2.run("CREATE TABLE tv_lembrete (jogador_id TEXT NOT NULL, programa_id TEXT NOT NULL, antecedencia_min INTEGER NOT NULL, aviso_em INTEGER NOT NULL, titulo TEXT NOT NULL, enviado_em INTEGER, PRIMARY KEY (jogador_id, programa_id)) WITHOUT ROWID");
+  s2.run("INSERT INTO tv_lembrete VALUES ('v', 'pv', 0, ?, 'V', NULL)", [INI]);
+  const av = avisador();
+  expect(await L.enviarLembretesVencidos(db2, INI, av.api)).toEqual({ sino: 1, push: 1 });
+  // outro isolate (memo vazio) faz o ALTER de novo com a coluna já lá: não quebra
+  const db3 = { prepare: db2.prepare, batch: db2.batch };
+  await L.garantirTabelaLembretes(db3);
+  expect(s2.query("SELECT push_pendente FROM tv_lembrete").get()).toEqual({ push_pendente: null });
 });
 
 // ---------------- acompanhar a grade (spec 6.16) ----------------
@@ -129,22 +220,21 @@ const grade = (m: Record<string, { titulo: string; inicioMs: number }>) => async
 test("adiado: não avisa na hora antiga e avisa na nova (com a hora nova)", async () => {
   limpar();
   await L.gravarLembrete(db, "a", "pd", "Show", INI, 10); // aviso INI-10min
-  const enviados: any[] = [];
-  const enviar = async (l: any) => void enviados.push(l);
+  const av = avisador();
   const g = grade({ pd: { titulo: "Show", inicioMs: INI + 60 * MIN } }); // adiou 1 h
-  expect(await L.enviarLembretesVencidos(db, INI - 10 * MIN, enviar, g)).toBe(0);
-  expect(enviados).toEqual([]);
+  expect(await L.enviarLembretesVencidos(db, INI - 10 * MIN, av.api, g)).toEqual({ sino: 0, push: 0 });
+  expect(av.lidos).toEqual([]);
   expect((sqlite.query("SELECT aviso_em, enviado_em FROM tv_lembrete").get() as any)).toEqual({ aviso_em: INI + 50 * MIN, enviado_em: null });
-  expect(await L.enviarLembretesVencidos(db, INI + 50 * MIN, enviar, g)).toBe(1);
-  expect(enviados[0].inicioMs).toBe(INI + 60 * MIN);
+  expect(await L.enviarLembretesVencidos(db, INI + 50 * MIN, av.api, g)).toEqual({ sino: 1, push: 1 });
+  expect(av.lidos[0].inicioMs).toBe(INI + 60 * MIN);
 });
 
 test("cancelado: apaga sem avisar", async () => {
   limpar();
   await L.gravarLembrete(db, "a", "pc", "Show", INI, 0);
-  const enviados: any[] = [];
-  expect(await L.enviarLembretesVencidos(db, INI, async (l: any) => void enviados.push(l), grade({}))).toBe(0);
-  expect(enviados).toEqual([]);
+  const av = avisador();
+  expect(await L.enviarLembretesVencidos(db, INI, av.api, grade({}))).toEqual({ sino: 0, push: 0 });
+  expect(av.lidos).toEqual([]);
   expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete").get() as any).c).toBe(0);
 });
 
@@ -160,9 +250,9 @@ test("adiantado: a passada da hora recalcula os pendentes e o aviso sai na hora 
     { jogador_id: "a", aviso_em: INI - 2 * 3_600_000 - 30 * MIN },
     { jogador_id: "b", aviso_em: INI - 2 * 3_600_000 },
   ]);
-  const enviados: string[] = [];
-  expect(await L.enviarLembretesVencidos(db, INI - 2 * 3_600_000 - 30 * MIN, async (l: any) => void enviados.push(l.jogadorId), g)).toBe(1);
-  expect(enviados).toEqual(["a"]);
+  const av = avisador();
+  expect(await L.enviarLembretesVencidos(db, INI - 2 * 3_600_000 - 30 * MIN, av.api, g)).toEqual({ sino: 1, push: 1 });
+  expect(av.todosSino).toEqual(["a"]);
   // cancelado na passada da hora também some
   expect(await L.conciliarPendentes(db, agora, grade({}))).toBe(1);
   expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE programa_id='pa2' AND enviado_em IS NULL").get() as any).c).toBe(0);
@@ -172,9 +262,9 @@ test("grade indisponível: nada é avisado nem perdido (fica para a próxima rod
   limpar();
   await L.gravarLembrete(db, "a", "pg", "Show", INI, 0);
   const g = async () => { throw new Error("Sheets fora do ar"); };
-  expect(await L.enviarLembretesVencidos(db, INI, async () => {}, g as any)).toBe(0);
+  expect(await L.enviarLembretesVencidos(db, INI, avisador().api, g as any)).toEqual({ sino: 0, push: 0 });
   expect((sqlite.query("SELECT enviado_em FROM tv_lembrete").get() as any).enviado_em).toBeNull();
-  expect(await L.enviarLembretesVencidos(db, INI + MIN, async () => {}, grade({ pg: { titulo: "Show", inicioMs: INI } }))).toBe(1);
+  expect(await L.enviarLembretesVencidos(db, INI + MIN, avisador().api, grade({ pg: { titulo: "Show", inicioMs: INI } }))).toEqual({ sino: 1, push: 1 });
 });
 
 // ---------------- rotas ----------------
@@ -264,19 +354,53 @@ test("planilha fora do ar ou grade vazia NUNCA apaga nem avisa lembretes (caminh
   await L.gravarLembrete(db, "a", "rc", "Red Carpet", futuro, 0);
   await L.gravarLembrete(db, "b", "rc", "Red Carpet", Date.now() - 60_000 + 60_000, 10); // vence já
   sqlite.run("UPDATE tv_lembrete SET aviso_em = ?", [Date.now() - 60_000]);
-  const enviados: string[] = [];
-  const enviar = async (l: any) => void enviados.push(l.jogadorId);
+  const av = avisador();
   for (const caso of ["lanca", "so-cabecalho", "vazia"]) {
     gradeForaDoAr = caso === "lanca";
     agenda = caso === "so-cabecalho" ? [CAB] : [];
-    expect(await L.enviarLembretesVencidos(db, Date.now(), enviar, C.gradeParaLembretes)).toBe(0);
+    expect(await L.enviarLembretesVencidos(db, Date.now(), av.api, C.gradeParaLembretes)).toEqual({ sino: 0, push: 0 });
     expect(await L.conciliarPendentes(db, Date.now() - 120_000, C.gradeParaLembretes).catch(() => -1)).toBe(-1);
     expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE enviado_em IS NULL").get() as any).c).toBe(2);
   }
-  expect(enviados).toEqual([]);
+  expect(av.lidos).toEqual([]);
   // a planilha volta com o programa: aí sim confere e avisa
   gradeForaDoAr = false;
   agenda = [CAB, prog("Red Carpet", DATA_F, "20:00", "rc")];
-  expect(await L.enviarLembretesVencidos(db, Date.now(), enviar, C.gradeParaLembretes)).toBe(0); // adiado para daqui a 3 dias
+  expect(await L.enviarLembretesVencidos(db, Date.now(), av.api, C.gradeParaLembretes)).toEqual({ sino: 0, push: 0 }); // adiado para daqui a 3 dias
   expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE enviado_em IS NULL").get() as any).c).toBe(2);
+});
+
+// ---------------- caminho real: sino em lote na planilha + push ----------------
+test("caminho real: 300 vencidos → 2 chamadas à planilha (200 + 100 linhas), 8 pushes por rodada, todos lembrete_tv", async () => {
+  limpar();
+  chamadasAppendSino = 0;
+  linhasSino = [];
+  pushes.length = 0;
+  sinoFalha = false;
+  for (let i = 0; i < 300; i++) await L.gravarLembrete(db, "g" + i, "rc", "Red Carpet", INI, 0);
+  const avisos = C.avisosLembreteTV(INI);
+  expect(await L.enviarLembretesVencidos(db, INI, avisos)).toEqual({ sino: 200, push: 8 });
+  expect(chamadasAppendSino).toBe(1);
+  expect(linhasSino.length).toBe(200);
+  expect(await L.enviarLembretesVencidos(db, INI + 10 * MIN, C.avisosLembreteTV(INI + 10 * MIN))).toEqual({ sino: 100, push: 8 });
+  expect(chamadasAppendSino).toBe(2);
+  expect(linhasSino.length).toBe(300);
+  expect(new Set(linhasSino.map((r) => r[1])).size).toBe(300); // cada pessoa uma linha
+  expect(new Set(linhasSino.map((r) => r[0])).size).toBe(300); // ids únicos
+  const l0 = linhasSino[0];
+  expect([l0[2], l0[3], l0[4], l0[5], l0[6], l0[7], l0[9], l0[10]]).toEqual(["empire-tv", "Empire TV", "tv", "Red Carpet", "rc", "começou", "FALSE", "lembrete_tv"]);
+  expect(pushes.length).toBe(16);
+  expect(pushes[0].tipo).toBe("lembrete_tv");
+  expect(pushes[0].payload.url).toBe("/tv?sala=ao-vivo");
+});
+
+test("caminho real: planilha do sino falhando → nada marcado, nenhum push", async () => {
+  limpar();
+  pushes.length = 0;
+  sinoFalha = true;
+  for (let i = 0; i < 5; i++) await L.gravarLembrete(db, "h" + i, "rc", "Red Carpet", INI, 0);
+  expect(await L.enviarLembretesVencidos(db, INI, C.avisosLembreteTV(INI))).toEqual({ sino: 0, push: 0 });
+  expect(pendentes()).toBe(5);
+  expect(pushes.length).toBe(0);
+  sinoFalha = false;
 });

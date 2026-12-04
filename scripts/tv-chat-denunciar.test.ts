@@ -36,6 +36,9 @@ mock.module(R + "services/googleSheetsService.ts", () => ({
 let avisos: any[] = [];
 mock.module(R + "controllers/notificacoesController.ts", () => ({
   registrarNotificacao: async (p: any) => void avisos.push(p),
+  // Usados pelos lembretes (mesmo controller); a denúncia não passa por eles.
+  registrarNotificacoesEmLote: async () => true,
+  enviarPushDeNotificacao: async () => {},
 }));
 const { denunciarMensagemController } = await import(R + "controllers/tvSalaController.ts");
 

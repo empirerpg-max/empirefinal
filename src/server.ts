@@ -422,20 +422,21 @@ export default {
         console.log(`[scheduled] Chat da TV antigo apagado (HTTP ${r.status}, ok=${r.ok}).`);
       })().catch((err) => console.error("[scheduled] Erro ao limpar chat da TV:", err)),
     );
-    // Lembretes do sininho "Lembrar" da Empire TV (D1 tv_lembrete): lê só pelo
-    // índice (até 200) e avisa quem pediu. Nunca lança.
+    // Lembretes do sininho "Lembrar" da Empire TV (D1 tv_lembrete), lidos só pelo
+    // índice: o sino de até 200 vencidos vai numa chamada só à planilha (o resto, na
+    // rodada seguinte; nenhum é descartado) e o push sai de uma fila própria, 8 por
+    // execução, até 1 h depois do início (ver tvLembretes.ts). Nunca lança.
     ctx.waitUntil(
       (async () => {
         const { getCatalogoDb } = await import("../backend/src/services/catalogoDbService");
         const db = getCatalogoDb();
         if (!db) return;
         const { enviarLembretesVencidos, conciliarPendentes } = await import("../backend/src/services/tvLembretes");
-        const { avisarLembreteTV, gradeParaLembretes } = await import("../backend/src/controllers/tvSalaController");
+        const { avisosLembreteTV, gradeParaLembretes } = await import("../backend/src/controllers/tvSalaController");
         const agora = Date.now();
         // A grade só é lida se houver lembrete vencido (ou, 1x por hora, para pegar programa adiantado/cancelado).
-        let n = 0;
-        n = await enviarLembretesVencidos(db, agora, (l) => avisarLembreteTV(l, agora), gradeParaLembretes);
-        if (n) console.log(`[scheduled] Lembretes da TV avisados: ${n}.`);
+        const r = await enviarLembretesVencidos(db, agora, avisosLembreteTV(agora), gradeParaLembretes);
+        if (r.sino || r.push) console.log(`[scheduled] Lembretes da TV: ${r.sino} no sino, ${r.push} push.`);
         if (ehCicloDaHora(new Date(agora))) {
           const m = await conciliarPendentes(db, agora, gradeParaLembretes);
           if (m) console.log(`[scheduled] Lembretes da TV ajustados à grade: ${m}.`);

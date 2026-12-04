@@ -23,6 +23,11 @@
 //      seção aparece na coluna, sem folha e sem marca de camada no histórico; Chat; volta ao
 //      retrato e 1 voltar sai da sala. Variante sem trocar para Chat: a folha volta no retrato,
 //      voltar fecha só ela e o voltar seguinte sai da sala.
+//   H. (revisão final, M1) Recarga adiada (chunk desatualizado com a sala aberta) no DEITADO: depois
+//      que o aviso some (15 s), o "Atualizar" aparece por cima do vídeo, no alto à esquerda, logo à
+//      direita de ⌄/Ao vivo (como a versão anterior, `sobreVideo`), fora do entalhe e da coluna do
+//      chat, com ≥ 44 px de toque, e continua à vista quando os controles do vídeo somem. Ao virar
+//      para o retrato ele volta para a faixa (fora do vídeo).
 //
 // Uso: bun run build && (servidor em BASE, padrão http://localhost:8799)
 //      node scripts/navegador/tv-beta-formas.mjs   (opcional BASE=..., FOTOS=<pasta>)
@@ -422,6 +427,58 @@ for (const variante of ['chat', 'folha']) {
     rec('G(folha). o voltar seguinte sai da sala', (await page.locator('[data-sala-beta]').count()) === 0, null);
   }
   rec(`G(${variante}). 0 erros no console`, erros.length === 0, erros);
+  await ctx.close();
+}
+
+// ---- H: "Atualizar" da recarga adiada no deitado (M1)
+{
+  const { ctx, page, erros } = await abrirSala(844, 390);
+  await page.addStyleTag({ content: '[data-sala-beta]{--recuo-esq:47px !important;--recuo-dir:47px !important}' });
+  // Chunk desatualizado com a sala aberta: a recarga fica adiada (staleChunk → salaAtiva).
+  await page.evaluate(() => window.dispatchEvent(new Event('vite:preloadError')));
+  const nome = 'Nova versão disponível — atualizar agora';
+  const visiveis = () => page.locator(`[data-sala-beta] button[aria-label="${nome}"]`).evaluateAll((bs) => bs.filter((b) => b.getBoundingClientRect().width > 0).length);
+  rec('H. antes do aviso sumir, ainda sem o botão', (await visiveis()) === 0, await visiveis());
+  await page.waitForTimeout(15_800); // DURACAO_AVISO_MS (15 s) + folga
+  const med = async () => page.evaluate((nome) => {
+    const sala = document.querySelector('[data-sala-beta]');
+    const b = [...sala.querySelectorAll(`button[aria-label="${nome}"]`)].find((x) => x.getBoundingClientRect().width > 0);
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    const vid = sala.querySelector('[data-video-caixa]').getBoundingClientRect();
+    const min = sala.querySelector('[aria-label="Minimizar (continua tocando)"]').getBoundingClientRect();
+    const aoVivo = [...sala.querySelectorAll('[data-video-sala] span')].find((s) => s.textContent.trim() === 'Ao vivo')?.getBoundingClientRect();
+    const chat = sala.querySelector('[data-chat-beta]').closest('.absolute').getBoundingClientRect();
+    const topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const cruza = (a, c) => !!a && !!c && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
+    return {
+      noVideo: r.left >= vid.left && r.right <= vid.right && r.top >= vid.top && r.bottom <= vid.bottom,
+      altoEsq: r.top - vid.top <= 12 && r.left - vid.left <= 160,
+      esq: Math.round(r.left), alt: Math.round(r.height), larg: Math.round(r.width),
+      depoisDoMin: r.left >= min.right, cruzaMin: cruza(r, min), cruzaAoVivo: cruza(r, aoVivo), cruzaChat: cruza(r, chat),
+      noTopo: !!topo && b.contains(topo),
+      naFaixa: !!b.closest('[data-faixa-programa]')?.parentElement || !!b.parentElement?.querySelector('[data-faixa-programa]'),
+    };
+  }, nome);
+  const m = await med();
+  rec('H. deitado: o "Atualizar" aparece (um só, à vista)', m != null && (await visiveis()) === 1, { m, n: await visiveis() });
+  if (m) {
+    rec('H. deitado: por cima do vídeo, no alto à esquerda', m.noVideo && m.altoEsq, m);
+    rec('H. deitado: logo à direita de ⌄/Ao vivo, sem cobrir nenhum dos dois', m.depoisDoMin && !m.cruzaMin && !m.cruzaAoVivo, m);
+    rec('H. deitado: fora do entalhe (47 px forçados) e fora da coluna do chat', m.esq >= 47 && !m.cruzaChat, m);
+    rec('H. deitado: toque ≥ 44 px', m.alt >= 44 && m.larg >= 44, m);
+    rec('H. deitado: nada por cima dele (o toque chega no botão)', m.noTopo, m);
+  }
+  await foto(page, 'H-deitado-atualizar');
+  // Controles do vídeo somem (3,5 s sem toque): o "Atualizar" continua (como na versão anterior).
+  await page.waitForTimeout(4_200);
+  const m2 = await med();
+  rec('H. deitado: continua à vista e tocável com os controles apagados', !!m2 && m2.noTopo, m2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(1000);
+  const m3 = await med();
+  rec('H. retrato: o "Atualizar" volta para a faixa (fora do vídeo)', !!m3 && !m3.noVideo && m3.naFaixa && (await visiveis()) === 1, m3);
+  rec('H. 0 erros no console', erros.length === 0, erros);
   await ctx.close();
 }
 
