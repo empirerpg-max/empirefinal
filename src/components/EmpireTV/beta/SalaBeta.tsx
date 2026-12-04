@@ -23,7 +23,7 @@ export type PresencaRowSala = { telegram_id: string; nome: string; watched_secon
  * código no pacote principal e criaria um ciclo).
  */
 export type PecasSala = {
-  RedCarpetPanel: ComponentType<{ programa: ProgramaTV; highlightPostId: string | null; onHighlightConsumed: () => void }>;
+  RedCarpetPanel: ComponentType<{ programa: ProgramaTV; highlightPostId: string | null; onHighlightConsumed: () => void; variante?: "beta" }>;
   ParticipantesPanel: ComponentType<{ rows: PresencaRowSala[]; loading: boolean }>;
   SobrePanel: ComponentType<{ programa: ProgramaTV; semTitulo?: boolean }>;
   AdminEventoBar: ComponentType<{ programaId: string; variante?: "beta" }>;

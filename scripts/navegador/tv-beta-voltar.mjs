@@ -14,7 +14,7 @@
 
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, DADOS_PADRAO, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, simularFotosLook, DADOS_PADRAO, DADOS_TV_ABA, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
 const FOTOS = process.env.FOTOS || '';
@@ -43,7 +43,10 @@ async function abrir(browser, perfil) {
     ...DADOS_PADRAO,
     '/api/tv/programas': () => ({ success: true, kick: {}, data: GRADE, sala: SALA }),
     '/api/tv/presenca': (req) => (req.method() === 'POST' ? { ok: true } : { success: true, data: [] }),
+    // Um look no Red Carpet da sala (Task 13: tela cheia da foto com voltar próprio).
+    '/api/tv/red-carpet': (req) => (req.method() === 'GET' ? { success: true, data: [{ ...DADOS_TV_ABA['/api/tv/red-carpet/galeria'].grupos[0].posts[0], programaId: 'row_10' }] } : { success: true }),
   });
+  await simularFotosLook(page);
   await page.route('**/rest/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-0/*' }, body: '[]' }));
   await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
     ws.onMessage((raw) => {
@@ -116,6 +119,16 @@ for (const perfil of ['jogador', 'admin']) {
     await page.waitForTimeout(900);
     rec('D. folha Red Carpet aberta', await folhaAberta(page, 'Red Carpet'), null);
     await foto(page, 'admin-D-redcarpet');
+    // Tela cheia da foto (variante do Beta): 1 voltar fecha só ela; a folha continua.
+    const rc = folha(page, 'Red Carpet');
+    await rc.locator('[aria-label^="Ver foto do look 1 de 3"]').first().click({ timeout: 8000 }).catch((e) => rec('D. toque na foto do look', false, String(e).slice(0, 120)));
+    await page.waitForTimeout(700);
+    rec('D. foto abre a tela cheia', await page.locator('[data-rc-tela-cheia]').isVisible().catch(() => false), null);
+    const setasRc = await rc.locator('button[aria-label="Próxima foto"]').evaluateAll((bs) => bs.map((b) => Math.round(Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height))));
+    rec('D. seta do carrossel da sala com alvo ≥ 44', setasRc.length >= 1 && setasRc.every((x) => x >= 44), setasRc);
+    await page.goBack();
+    await page.waitForTimeout(900);
+    rec('D. 1 voltar fecha só a tela cheia (folha Red Carpet continua)', !(await page.locator('[data-rc-tela-cheia]').isVisible().catch(() => false)) && (await folhaAberta(page, 'Red Carpet')) && (await naSala(page)), null);
     await page.goBack();
     await page.waitForTimeout(900);
     rec('D. voltar fecha só a folha Red Carpet', !(await folhaAberta(page, 'Red Carpet')) && (await naSala(page)), null);

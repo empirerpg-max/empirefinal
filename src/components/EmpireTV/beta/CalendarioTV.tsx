@@ -4,7 +4,7 @@ import type { ProgramaTV } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { TextoTroca } from "@/components/Movimento/TextoTroca";
-import { chaveDoDia, montarMes, mudarMes, nomeDoMes, type DiaCalendario } from "@/lib/tv/calendario";
+import { chaveDoDia, mesDeHoje, montarMes, mudarMes, nomeDoMes, type DiaCalendario } from "@/lib/tv/calendario";
 import type { SalaAtual } from "@/lib/tv/salaFixa";
 
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -39,7 +39,8 @@ function corDoPonto(dia: DiaCalendario): string | null {
  */
 export function CalendarioTV({ programas, sala, agora }: { programas: ProgramaTV[]; sala: SalaAtual | null; agora: number }) {
   const hoje = useMemo(() => new Date(agora), [agora]);
-  const [mes, setMes] = useState(() => ({ ano: hoje.getFullYear(), mes0: hoje.getMonth() }));
+  // Mês e dia de hoje em Brasília (como o servidor), em qualquer fuso do aparelho.
+  const [mes, setMes] = useState(() => mesDeHoje(hoje));
   const [selecionado, setSelecionado] = useState(() => chaveDoDia(hoje));
   const dias = useMemo(() => montarMes(mes.ano, mes.mes0, programas, sala, hoje), [mes, programas, sala, hoje]);
   const temAgenda = useMemo(() => programas.some((p) => !!p.data), [programas]);
@@ -62,7 +63,7 @@ export function CalendarioTV({ programas, sala, agora }: { programas: ProgramaTV
 
   return (
     <div data-calendario-tv="" className="min-[1000px]:mx-4 min-[1000px]:grid min-[1000px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)] min-[1000px]:items-start min-[1000px]:gap-4">
-      <div className="mx-4 rounded-[22px] bg-superficie-1 px-2.5 pb-2 pt-1.5 min-[1000px]:mx-0">
+      <div className="mx-4 rounded-[22px] bg-superficie-1 px-1 pb-2 pt-1.5 min-[360px]:px-2.5 min-[1000px]:mx-0">
         <div className="flex min-w-0 items-center gap-1">
           <button
             type="button"

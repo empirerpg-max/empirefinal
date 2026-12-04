@@ -74,6 +74,7 @@ export function ConteudoSecao({
             programa={p.programa}
             highlightPostId={p.destaqueRedCarpet}
             onHighlightConsumed={p.onDestaqueRedCarpetConsumido}
+            variante="beta"
           />
         </div>
       </>

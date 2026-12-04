@@ -15,7 +15,7 @@ import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, hasUnmutedTh
 import { estaNoFim, pertoDoTopo, decidirAoChegar } from "@/lib/tvChatRolagem";
 import { useArrastarParaResponder } from "@/hooks/useArrastarParaResponder";
 import { useBeta } from "@/hooks/useBeta";
-import { ALTURA_FILEIRA_PX, ATRIBUTO_ROLAGEM_TELA, ATRIBUTO_TELA_FIXA, fileiraDaRota } from "@/lib/casca/abas";
+import { ALTURA_FILEIRA_PX, ATRIBUTO_TELA_FIXA, fileiraDaRota } from "@/lib/casca/abas";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { useEnquetesTV, ENQ_PREFIX, ENQRES_PREFIX, type EnquetesTV } from "@/components/EmpireTV/useEnquetesTV";
@@ -28,6 +28,7 @@ import { marcarSalaAtiva, salaDaUrl, recargaPendente, aoMudarRecargaPendente, at
 import { SalaBeta, type PecasSala } from "@/components/EmpireTV/beta/SalaBeta";
 import { AbaEmpireTV } from "@/components/EmpireTV/beta/AbaEmpireTV";
 import { RedCarpetCarousel } from "@/components/EmpireTV/RedCarpetCarousel";
+import { RedCarpetCarouselBeta } from "@/components/EmpireTV/beta/RedCarpetCarouselBeta";
 import { useMediaQuery, useVisualViewport } from "@/hooks/useViewport";
 import { GIF_PREFIX, VIDEO_GIF_PREFIX, RC_ARRIVAL_PREFIX, colorFor } from "@/lib/tv/chatTexto";
 import { renderFormattedText, LazyGifVideo, ComposerChat } from "@/components/EmpireTV/ChatPecas";
@@ -514,8 +515,6 @@ function TvPage() {
 // ---------- BrowseView (home + arquivo + grade) ----------
 function BrowseView({ programas, loading, onPlay }: { programas: Programa[]; loading: boolean; onPlay: (p: Programa) => void }) {
   const [tab, setTab] = useState<HomeTab>("home");
-  // Beta: tocar na aba Início estando na TV sobe esta área (ela é que rola).
-  const beta = useBeta().estado.versao === "beta";
 
   const aoVivo = useMemo(() => programas.filter((p) => p.ao_vivo), [programas]);
   const agora = Date.now();
@@ -567,7 +566,7 @@ function BrowseView({ programas, loading, onPlay }: { programas: Programa[]; loa
       <TwitchRail tabs={tabs} active={tab} onChange={setTab} aoVivo={aoVivo} onPlay={onPlay} />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="flex-1 overflow-y-auto" {...(beta ? { [ATRIBUTO_ROLAGEM_TELA]: "" } : {})}>
+        <div className="flex-1 overflow-y-auto">
           {tab === "home" && (
             <HomeTabView
               loading={loading}
@@ -2473,10 +2472,13 @@ function RedCarpetPanel({
   programa,
   highlightPostId,
   onHighlightConsumed,
+  variante,
 }: {
   programa: Programa;
   highlightPostId: string | null;
   onHighlightConsumed: () => void;
+  /** Sala do Beta: carrossel com tela cheia de voltar próprio e setas de 44 px. */
+  variante?: "beta";
 }) {
   const login = getStoredLogin();
   // Exibição dos artistas copiada direto do Social (ver social.tsx,
@@ -2697,7 +2699,7 @@ function RedCarpetPanel({
                 )}
               </div>
 
-              <RedCarpetCarousel fotos={post.fotos} />
+              {variante === "beta" ? <RedCarpetCarouselBeta fotos={post.fotos} /> : <RedCarpetCarousel fotos={post.fotos} />}
 
               <div className="flex items-center gap-1.5 px-3 pt-2 text-muted-foreground">
                 {post.telegramId === login?.id ? (

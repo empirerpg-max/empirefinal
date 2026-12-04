@@ -178,6 +178,32 @@ for (const perfil of ['jogador', 'admin']) {
   await folha.getByRole('button', { name: 'Próxima foto' }).first().click().catch(() => {});
   await page.waitForTimeout(300);
   rec('C. carrossel passa de foto', (await folha.locator('[aria-label^="Ver foto do look 2 de 3"]').count()) === 1, null);
+  // Setas do carrossel com alvo de 44×44.
+  const setas = await folha.locator('button[aria-label="Foto anterior"], button[aria-label="Próxima foto"]').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+  rec('C. setas do carrossel com alvo ≥ 44×44', setas.length === 2 && setas.every(([w, h]) => w >= 44 && h >= 44), setas);
+  // Tela cheia da foto: camada própria (voltar fecha só ela), fora da folha.
+  const telaCheia = page.locator('[data-rc-tela-cheia]');
+  const hFolha = await hist(page);
+  await folha.locator('[aria-label^="Ver foto do look 2 de 3"]').click();
+  await page.waitForTimeout(600);
+  rec('C. tocar na foto abre a tela cheia (+1 entrada), fora da folha', (await telaCheia.isVisible().catch(() => false)) && (await hist(page)) === hFolha + 1 && (await page.evaluate(() => !document.querySelector('[data-rc-tela-cheia]').closest('[role=dialog][aria-label="Íris Sol"]'))), { h: await hist(page), hFolha });
+  const setasTc = await telaCheia.locator('button[aria-label="Foto anterior"], button[aria-label="Próxima foto"], button[aria-label="Fechar"]').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+  rec('C. tela cheia: setas e ✕ com alvo ≥ 44×44', setasTc.length === 3 && setasTc.every(([w, h]) => w >= 44 && h >= 44), setasTc);
+  // Arrastar para baixo na tela cheia não puxa a folha.
+  const caixa0 = await folha.boundingBox();
+  await page.mouse.move(195, 300); await page.mouse.down(); await page.mouse.move(195, 420, { steps: 8 }); await page.mouse.move(195, 600, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(700);
+  const caixa1 = await folha.boundingBox().catch(() => null);
+  rec('C. arrastar na tela cheia não mexe na folha', (await telaCheia.isVisible().catch(() => false)) && caixa1 && Math.abs(caixa1.y - caixa0.y) < 2, { caixa0, caixa1 });
+  await foto(page, 'C-tela-cheia');
+  await page.goBack();
+  await page.waitForTimeout(900);
+  rec('C. 1 voltar fecha só a tela cheia (folha continua)', !(await telaCheia.isVisible().catch(() => false)) && (await folha.isVisible().catch(() => false)) && (await page.evaluate(() => history.state?.__overlays?.length ?? 0)) === 1, { overlays: await page.evaluate(() => history.state?.__overlays) });
+  await folha.locator('[aria-label^="Ver foto do look"]').click();
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(900);
+  rec('C. Esc fecha só a tela cheia', !(await telaCheia.isVisible().catch(() => false)) && (await folha.isVisible().catch(() => false)), null);
   await page.goBack();
   await page.waitForTimeout(900);
   rec('C. 1 voltar fecha só a folha (continua na aba, sem sala)', !(await folha.isVisible().catch(() => false)) && (await naAba(page)) && (await loc(page)) === '/tv' && !(await naSala(page)), await loc(page));
@@ -282,6 +308,37 @@ for (const perfil of ['jogador', 'admin']) {
   await ctx.close();
 }
 
+{
+  // "No ar" só pela sala: linhas com ao_vivo=true (janela de 6 h / mesmo canal da Kick) não ficam "Ao vivo".
+  const g = DADOS_TV_ABA['/api/tv/programas'];
+  const kick = g.data.map((p) => (['row_10', 'row_11', 'row_13', 'row_8'].includes(p.id) ? { ...p, ao_vivo: true, finalizado: false } : p));
+  // (1) sala sem nada no ar: cartão "Próximo", nenhum "Ao vivo" no calendário.
+  {
+    const { page, ctx, erros } = await abrir(browser, { dados: { '/api/tv/programas': { ...g, data: kick, sala: { ...g.sala, aoVivo: false, programaId: 'row_11' } } } });
+    await irParaAba(page);
+    rec('D. Kick/linha ao vivo sem Início real: cartão "Próximo", sem "Ao vivo"', (await page.locator('[data-cartao-sala]').getAttribute('data-cartao-sala')) === 'proximo' && !/AO VIVO/i.test(await page.locator('[data-cartao-sala]').innerText()), null);
+    rec('D. Kick/linha ao vivo sem Início real: nenhuma linha "Ao vivo" hoje', (await page.locator('[data-dia-tv] li[data-estado="ao-vivo"]').count()) === 0, await lista(page));
+    await page.getByRole('button', { name: 'Mês anterior' }).click(); await page.waitForTimeout(400);
+    await dia(page, '2026-11-24').click(); await page.waitForTimeout(300);
+    const l = await lista(page);
+    rec('D. dia passado com ao_vivo na linha fica "passou"', l.length === 1 && l[0].estado === 'passou', l);
+    rec('D. (Kick sem sala) sem erro no console', erros.length === 0, erros);
+    await ctx.close();
+  }
+  // (2) sala no ar com row_10: só ela é "Ao vivo"; row_11 (mesmo dia) e row_13 (amanhã) não.
+  {
+    const { page, ctx, erros } = await abrir(browser, { dados: { '/api/tv/programas': { ...g, data: kick } } });
+    await irParaAba(page);
+    const l = await lista(page);
+    rec('D. só o programa da sala fica "Ao vivo"', l.filter((x) => x.estado === 'ao-vivo').length === 1 && l.find((x) => x.estado === 'ao-vivo').t.startsWith('20:00 Red Carpet do VMA'), l);
+    await dia(page, '2026-12-02').click(); await page.waitForTimeout(300);
+    const l2 = await lista(page);
+    rec('D. programa de outro dia com ao_vivo na linha não fica "Ao vivo"', l2.length === 1 && l2[0].estado === 'vem', l2);
+    rec('D. (sala no ar) sem erro no console', erros.length === 0, erros);
+    await ctx.close();
+  }
+}
+
 // ---- E: medidas.
 for (const [w, h] of [[320, 700], [390, 844], [768, 1024], [1300, 800]]) {
   const { page, ctx, erros } = await abrir(browser, { largura: w, altura: h });
@@ -294,6 +351,8 @@ for (const [w, h] of [[320, 700], [390, 844], [768, 1024], [1300, 800]]) {
     return { lateral: document.documentElement.scrollWidth > innerWidth + 1 || aba.scrollWidth > aba.clientWidth + 1, fora, nomeMes: document.querySelector('[data-mes-tv]').scrollWidth <= document.querySelector('[data-mes-tv]').clientWidth + 1 };
   });
   rec(`E. ${w}px: sem rolagem lateral, nada fora da aba, nome do mês inteiro`, !m.lateral && m.fora === 0 && m.nomeMes, m);
+  const celula = await page.locator('[data-dia]').first().boundingBox();
+  rec(`E. ${w}px: dia do calendário com toque ≥ 44 px de altura e ≥ 40 px de largura (${Math.round(celula.width)}×${Math.round(celula.height)})`, celula.height >= 44 && celula.width >= 40, celula);
   await foto(page, `E-${w}`);
   rec(`E. ${w}px: sem erro no console`, erros.length === 0, erros);
   await ctx.close();

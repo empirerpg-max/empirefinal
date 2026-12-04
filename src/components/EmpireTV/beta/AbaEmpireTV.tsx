@@ -14,7 +14,7 @@ import { ScrollRow } from "@/components/ScrollRow";
 import { Folha } from "@/components/Beta/Folha";
 import { Secao } from "@/components/Inicio/Secao";
 import { degradeDe } from "@/components/Inicio/Prateleira";
-import { RedCarpetCarousel } from "@/components/EmpireTV/RedCarpetCarousel";
+import { RedCarpetCarouselBeta } from "./RedCarpetCarouselBeta";
 import { CalendarioTV, EsqueletoCalendarioTV } from "./CalendarioTV";
 
 /** Fundo do cartão do alto sem capa (protótipo `liveCard()`). */
@@ -61,7 +61,7 @@ export function AbaEmpireTV({ programas, sala, programaSala, carregando, erro, o
         <>
           <CartaoSala programa={programaSala} sala={sala} onEntrar={onEntrar} />
           <Secao titulo="Calendário">
-            <CalendarioTV programas={programas} sala={sala} agora={agoraServidor()} />
+            <CalendarioTV programas={programas} sala={sala} agora={Math.floor(agoraServidor() / 60_000) * 60_000} />
           </Secao>
         </>
       )}
@@ -71,7 +71,9 @@ export function AbaEmpireTV({ programas, sala, programaSala, carregando, erro, o
 }
 
 function CartaoSala({ programa, sala, onEntrar }: { programa: ProgramaTV | null; sala: SalaAtual | null; onEntrar: () => void }) {
-  const noAr = !!programa && (!!sala?.aoVivo || programa.ao_vivo);
+  // "No ar" só pela sala (Início real sem Término, decidido pelo servidor): nunca o
+  // `ao_vivo` da linha da grade nem o canal da Kick ligado.
+  const noAr = !!programa && !!sala?.aoVivo && sala.programaId === String(programa.id);
   const capa = programa?.cover ? resolveImg(programa.cover) : undefined;
   const [capaFalhou, setCapaFalhou] = useState(false);
   const comCapa = !!capa && !capaFalhou;
@@ -232,7 +234,7 @@ function GaleriaRedCarpet() {
           aberto && (
             <div data-folha-rc="">
               <div className="-mx-4 overflow-hidden">
-                <RedCarpetCarousel fotos={aberto.post.fotos} />
+                <RedCarpetCarouselBeta fotos={aberto.post.fotos} />
               </div>
               <p className="mt-3 truncate text-[12.5px] text-texto-secundario">
                 {aberto.grupo.titulo}

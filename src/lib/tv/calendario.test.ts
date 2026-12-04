@@ -7,8 +7,8 @@ const prog = (id: string, titulo: string, data: string, horario: string, extra: 
   id, titulo, subtitulo: "", categoria: "", ao_vivo: false, finalizado: false, espectadores: 0, cover: "", stream_url: "", data, horario, ...extra,
 });
 const sala = (programaId: string | null, aoVivo = true): SalaAtual => ({ programaId, grupoChave: null, aoVivo, proximo: null });
-// 03/12/2026 15:00 (hora do aparelho).
-const AGORA = new Date(2026, 11, 3, 15, 0);
+// 03/12/2026 15:00 em Brasília (18:00 UTC), em qualquer fuso do aparelho.
+const AGORA = new Date(Date.UTC(2026, 11, 3, 18, 0));
 
 describe("montarMes", () => {
   test("dezembro de 2026 começa na terça: 2 dias de novembro antes, semana no domingo", () => {
@@ -49,6 +49,36 @@ describe("montarMes", () => {
     // Sem aoVivo (é só o próximo): não fica ao vivo.
     const semNoAr = montarMes(2026, 11, ps, sala("x", false), AGORA).find((d) => d.hoje)!;
     expect(semNoAr.programas.find((p) => p.id === "x")!.estado).toBe("passou");
+  });
+
+  test("linha da grade com ao_vivo=true (janela de 6 h / Kick mesclada) sem ser o programa da sala → não é ao-vivo", () => {
+    const ps = [
+      prog("x", "Red Carpet", "03/12/2026", "14:30", { ao_vivo: true }), // ainda no horário: vem
+      prog("k", "Mesmo canal da Kick", "05/12/2026", "20:00", { ao_vivo: true, finalizado: false }), // futuro: vem
+      prog("p", "Outro segmento", "03/12/2026", "12:00", { ao_vivo: true }), // já terminou: passou
+      prog("s", "O da sala", "03/12/2026", "13:00"),
+    ];
+    const dias = montarMes(2026, 11, ps, sala("s"), AGORA);
+    const est = Object.fromEntries(dias.flatMap((d) => d.programas).map((p) => [p.id, p.estado]));
+    expect(est).toEqual({ x: "vem", k: "vem", p: "passou", s: "ao-vivo" });
+    // Sala sem nada no ar: ninguém fica ao vivo, mesmo com ao_vivo na linha.
+    const semSala = montarMes(2026, 11, ps, sala("s", false), AGORA).flatMap((d) => d.programas);
+    expect(semSala.some((p) => p.estado === "ao-vivo")).toBe(false);
+  });
+
+  test("dia passado nunca fica ao-vivo pela grade (Kick mesclada põe finalizado=false)", () => {
+    const ps = [prog("v", "Ontem", "02/12/2026", "20:00", { ao_vivo: true, finalizado: false })];
+    const d = montarMes(2026, 11, ps, null, AGORA).find((x) => x.data === "2026-12-02")!;
+    expect(d.programas[0].estado).toBe("passou");
+  });
+
+  test("hoje e passou em horário de Brasília: 02:00 UTC do dia 4 ainda é 23:00 do dia 3", () => {
+    const agora = new Date(Date.UTC(2026, 11, 4, 2, 0));
+    const ps = [prog("a", "Cedo", "03/12/2026", "20:00"), prog("b", "Tarde", "03/12/2026", "22:30"), prog("c", "Amanhã", "04/12/2026", "")];
+    const dias = montarMes(2026, 11, ps, null, agora);
+    expect(dias.filter((d) => d.hoje).map((d) => d.data)).toEqual(["2026-12-03"]);
+    const est = Object.fromEntries(dias.flatMap((d) => d.programas).map((p) => [p.id, p.estado]));
+    expect(est).toEqual({ a: "passou", b: "vem", c: "vem" });
   });
 
   test("programas do dia em ordem de horário", () => {
@@ -92,7 +122,9 @@ describe("apoio do calendário", () => {
     expect(mudarMes(2026, 11, 1)).toEqual({ ano: 2027, mes0: 0 });
     expect(mudarMes(2027, 0, -1)).toEqual({ ano: 2026, mes0: 11 });
   });
-  test("chaveDoDia no formato AAAA-MM-DD (hora do aparelho)", () => {
-    expect(chaveDoDia(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+  test("chaveDoDia no formato AAAA-MM-DD, pela data de Brasília (UTC−3)", () => {
+    expect(chaveDoDia(new Date(Date.UTC(2026, 0, 5, 23, 59)))).toBe("2026-01-05");
+    // 02:00 UTC do dia 6 = 23:00 do dia 5 em Brasília.
+    expect(chaveDoDia(new Date(Date.UTC(2026, 0, 6, 2, 0)))).toBe("2026-01-05");
   });
 });
