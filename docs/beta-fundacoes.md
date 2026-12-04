@@ -736,7 +736,7 @@ Skill `ux-ui-audit` (probes `probe-core`, `probe-perception`, `probe-ltr`, `prob
 Tudo só no Beta (`useBeta().estado.versao === "beta"`); a versão anterior ficou idêntica fora das diferenças
 declaradas (endereço `?sala=ao-vivo`, Arquivo sem contagem de mensagens, correções de G3), conferida por
 `anterior-igual.mjs` (0 diferença). Manual da sala (chave fixa, limpeza, reações, denúncias, lembretes, cron,
-como testar): `docs/empire-tv-sala-manual.md`, seções 7 e "Sininho Lembrar". Plano:
+como testar): `docs/empire-tv-sala-manual.md`, seções 7 e 8 ("Sininho Lembrar"). Plano:
 `docs/superpowers/plans/2026-12-03-fase-1d-empire-tv.md`; spec: `docs/superpowers/specs/2026-12-03-fase-1d-empire-tv-design.md`.
 
 ### Peças novas (todas em `src/components/EmpireTV/beta/` salvo indicação)
@@ -762,11 +762,11 @@ como testar): `docs/empire-tv-sala-manual.md`, seções 7 e "Sininho Lembrar". P
 - Tocar numa notificação marca só ela como lida; turnê não tem sino.
 
 ### Limites conhecidos
-- Reações dependem de a tabela `tv_chat_reacoes` existir no Supabase (migração manual, ver manual da sala); sem ela as
+- Reações dependem de a tabela `tv_chat_reacoes` existir no Supabase (migração manual, aplicada pelo dono em 04/12; ver manual da sala, seção 6); sem ela as
   reações só não aparecem. Reação feita entre a 1ª leitura e o 1º `SUBSCRIBED` pode faltar até a próxima volta do segundo plano.
 - Política de inserção de reações aberta (igual à do chat): quem chamar o Supabase direto põe reação com o `user_id` de outra pessoa; tirar passa pelo servidor.
 - A família `/api/notificacoes/*` confia no `tgId` do corpo (pré-existente) — endurecer pela sessão.
-- Lembrete: o aviso pode atrasar até 10 min (cron), ou ⌈vencidos ÷ 8⌉ × 10 min com muita gente no mesmo horário.
+- Lembrete: o sino pode atrasar até 10 min (cron); até 200 por rodada numa chamada só, acima disso na rodada seguinte (nenhum é descartado). O push sai 8 por rodada, até 1 h depois do início (depois, descartado: o sino já chegou).
 - Com o player da Kick os controles do vídeo não somem (o toque no iframe não chega ao app).
 - Jogador que abre/volta de `/notificacoes` faz ~2 leituras do sino (não é periódico); "Marcar todas" × POST individual falho pode reabrir 1 não lida por ≤ 60 s.
 - 18 falhas de `presave` quando os testes rodam juntos e 2 testes de espelho que pedem CSV local: pré-existentes na base.
@@ -796,5 +796,5 @@ capturas reais, na sala (em pé, coluna e menu da mensagem), na aba Empire TV e 
 - Tokens de modo claro do selo "equipe" → **fase 5**.
 - Recarga ao voltar à aba do chat troca a lista pelas 150 mais novas (herdado da versão anterior); janela de 600 ms depois de redimensionar desfaz a rolagem da própria pessoa; "‹ Chat" com nome acessível só "Chat".
 - Calendário: segmentos do mesmo evento em grupos separados; galeria do Red Carpet até 5 min sem look novo; `agoraServidor` por render; tela cheia da foto fecha só por ✕/fundo (igual ao antigo).
-- Lembrete: `appendRow` nulo com escrita ok (2ª linha no sino, raríssimo); push pode repetir quando o sino falha.
+- Lembrete: se a execução do cron cair entre marcar `enviado_em` e gravar o sino (raríssimo), aquele lote fica sem sino (a marca vem antes para duas rodadas nunca avisarem a mesma pessoa duas vezes).
 - **Perguntas ao dono (formas do Beta):** forma do calendário (mês inteiro; no computador mês à esquerda e lista à direita), setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5 e a capa do cartão.

@@ -344,7 +344,7 @@ Conferido contra `src/routes/tv.tsx` (`WatchView`, `ChatPanel`,
 | Voltar, minimizar (continua tocando) | ⌄ no canto do vídeo; voltar do celular fecha folha → sala → tela anterior | P |
 | Ativar som | "Toque para assistir com som" (D5, teste em `/tv-teste-som`) | pendente do teste |
 | Abas Chat · Red Carpet · Participantes · Sobre | chat fixo + fileira rolável que abre folhas | P |
-| Enquete por nota da planilha (notaMin–notaMax, voto secreto, "Você votou N", atualiza a cada 20 s) | continua igual, fixada no topo do chat; também pode ser criada pelo admin na sala como tipo "Nota" | P |
+| Enquete por nota da planilha (notaMin–notaMax, voto secreto, "Você votou N", atualiza a cada 20 s) | continua igual, fixada no topo do chat; também pode ser criada pelo admin na sala como tipo "Nota" | P — atualização (revisão final da 1d): desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente |
 | Carregar mensagens mais antigas | carrega sozinho ao rolar para o topo | P (muda o gatilho) |
 | Responder, cancelar resposta, citação | arrastar para a esquerda ou segurar › Responder; barra "Respondendo a…" com ✕ | P |
 | Negrito `*texto*`, itálico `_texto_` | botão Aa | P |
@@ -510,7 +510,8 @@ Também conferido nesta rodada:
   por decisão do usuário; as enquetes do chat a substituem. **Não é perda:**
   a mesma função existe no chat, com mais opções.
 - **Compartilhar do chart** (6.22): função nova do Beta, fase 2.
-- **Enquete tipo Nota**: função nova do Beta, fase 1d (Sala da Empire TV no Beta).
+- **Enquete tipo Nota**: prevista como função nova do Beta na fase 1d; a Nota da planilha já tinha sido
+  desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente.
 
 **Resultado:** nada do app de hoje fica sem lugar no Beta.
 
@@ -578,9 +579,9 @@ A versão anterior não mudou (`anterior-igual.mjs`, 0 diferença fora das decla
 | Linha | Onde fica no Beta | Conferida |
 |---|---|---|
 | TV: início, grade, arquivo | Início › Empire TV: cartão da sala, **calendário** do mês (no lugar da "Grade de hoje") e Red Carpet guardado por programa (no lugar do Arquivo) | ✅ (tv-beta-aba) |
-| TV ao vivo: chat, GIFs, participantes, sobre, enquete (inclusive Nota) | sala nova: vídeo no topo, faixa fina, fileira de folhas (Participantes, Enquetes, Sobre, Red Carpet), chat compacto, enquete fixada | ✅ (voltar, chat, formas) |
+| TV ao vivo: chat, GIFs, participantes, sobre, enquete (única e múltipla; Nota: ver "Fora") | sala nova: vídeo no topo, faixa fina, fileira de folhas (Participantes, Enquetes, Sobre, Red Carpet), chat compacto, enquete fixada | ✅ (voltar, chat, formas) |
 | Responder, copiar, negrito/itálico, GIF no chat | arrastar ou segurar a mensagem; caixa Aa · GIF · 📊 | ✅ (chat, menu) |
-| **Reações no chat** (novo) | segurar › 6 emojis; chips embaixo da mensagem | ✅ (menu; tabela `tv_chat_reacoes` por migração manual) |
+| **Reações no chat** (novo) | segurar › 6 emojis; chips embaixo da mensagem | ✅ (menu; tabela `tv_chat_reacoes` por migração manual, aplicada pelo dono em 04/12) |
 | **Denunciar mensagem** (novo) | segurar › Denunciar › confirmação; vai para a aba `Denuncias_TV` e avisa o admin | ✅ (menu) |
 | Red Carpet: postar, curtir, ranking, excluir o seu | sala › folha Red Carpet; tela cheia da foto com voltar próprio | ✅ (voltar) |
 | Celular deitado; computador/tablet em coluna | sala deitada (tela cheia + chat lateral); coluna com a fileira embaixo do vídeo | ✅ (formas) |
@@ -589,5 +590,5 @@ A versão anterior não mudou (`anterior-igual.mjs`, 0 diferença fora das decla
 | Sino e preferências (Notificações) | sino abre **tela Notificações** (`/notificacoes`): cartão Ao vivo, ícone por tipo, marca só a tocada, Configurar em folha | ✅ (notificacoes) |
 | Sala fixa, limpeza de 7 dias do chat | automático (`sala-empire-tv`; apaga > 7 dias às 3 h) | ✅ (testes de servidor) |
 
-Fora, com motivo: enquete tipo **Nota** (6.19.4): não há "Nota" no código de enquetes — conferir na revisão final; **player do app e som (Task 17)** depende de evidência ao vivo; Turnês e Imprensa em Notificações (sem fonte
+Fora, com motivo: enquete tipo **Nota** (6.19.4): desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente (não foi perdida na 1d); **player do app e som (Task 17)** depende de evidência ao vivo; Turnês e Imprensa em Notificações (sem fonte
 no servidor); lembrete de missão (pedido do dono de 04/12, depois da 1d); Compartilhar (fase 2).

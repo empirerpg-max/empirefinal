@@ -155,7 +155,7 @@ escondida.
    numa sala de teste, fora do horário de eventos.
 4. Publicar de verdade = merge na `main` (o `deploy.yml` publica).
 
-## Reações do chat (tabela no Supabase)
+## 6. Reações do chat (tabela no Supabase)
 
 As reações do chat (❤️ 🔥 😂 😱 👏 🖤) ficam na tabela `tv_chat_reacoes` do Supabase.
 Pôr a reação é direto do app no Supabase; tirar passa pelo servidor
@@ -168,7 +168,8 @@ Pôr a reação é direto do app no Supabase; tirar passa pelo servidor
    Esperado: "Success. No rows returned".
 4. Ir em Database › Publications › `supabase_realtime` e conferir que `tv_chat_reacoes` está marcada.
 
-Rodar de novo não estraga nada. Sem a tabela o app funciona: as reações só não aparecem
+Já aplicado no projeto do app (Lovable Cloud, `huscomkrgnxbykqijetb`) pelo dono em 04/12: tabela, realtime
+e as 2 políticas conferidos. Os passos acima servem para outro ambiente. Rodar de novo não estraga nada. Sem a tabela o app funciona: as reações só não aparecem
 (o hook trata erro 42P01/PGRST205 como "sem reações").
 
 Limite conhecido: a política de inserção é aberta (igual à do chat), então quem souber chamar o
@@ -207,13 +208,15 @@ a versão anterior segue com a sala de antes (mesmo código de `tv.tsx`), mas j�
 | Servidor da sala | `backend/src/controllers/tvSalaController.ts` (reações, denúncia, lembretes), `backend/src/services/tvLembretes.ts`, `tvSalaFixa.ts`, `tvLimpezaChat.ts` |
 
 ### 7.4 Reações
-- Tabela `tv_chat_reacoes` (Supabase; ver "Reações do chat" acima: migração manual
+- Tabela `tv_chat_reacoes` (Supabase; ver seção 6, "Reações do chat": migração manual
   `supabase/migrations/20261203_tv_chat_reacoes.sql`). Pôr = direto do app no Supabase; tirar =
   `POST /api/tv/reacoes/tirar`. Segurar a mensagem abre o menu com os 6 emojis; tocar no chip tira/põe a sua.
 - Custo: mensagem nova ao vivo **não** lê reações; reação de outra pessoa chega pelo tempo real (um canal,
   sem leitura nova). Só a 1ª carga e a volta do segundo plano leem em lote (1 pedido). Teste de carga:
   `VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar` (0 leituras de reações na rajada).
-- O POST de reações é automático em segundo plano: está em `IGNORADOS` (`src/lib/uso/coletor.ts`).
+- Medição de uso: tirar reação (`POST /api/tv/reacoes/tirar`) e os lembretes (`POST /api/tv/lembretes`) são ação
+  da pessoa e por isso **não** estão em `IGNORADOS` (`src/lib/uso/coletor.ts` explica); pôr reação é direto no
+  Supabase (não passa pelo coletor).
 
 ### 7.5 Denúncias
 - Segurar a mensagem de OUTRA pessoa › **Denunciar** › confirmação › `POST /api/tv/chat/denunciar`
@@ -224,9 +227,11 @@ a versão anterior segue com a sala de antes (mesmo código de `tv.tsx`), mas j�
   duplica; a própria mensagem não pode ser denunciada. Quem modera apaga/age fora do app.
 
 ### 7.6 Lembretes e cron
-Detalhe na seção "Sininho Lembrar" abaixo. Resumo do que importa na manutenção:
-- Cron `*/10`: lotes de **8 avisos** por execução (cada aviso gasta ~3 a 5 chamadas); o resto sai na rodada
-  seguinte (aviso pode atrasar ≥ 10 min).
+Detalhe na seção 8, "Sininho Lembrar". Resumo do que importa na manutenção:
+- Cron `*/10`: **nenhum lembrete some sem aviso.** O **sino** de todos os vencidos vai numa chamada só à
+  planilha (até **200** por execução, lidos pelo índice; acima disso, o resto vai na rodada seguinte, sem
+  descartar nenhum). O **push** sai de uma fila própria, **8 por execução** (cada push gasta ~3 a 5 chamadas),
+  até 1 h depois do início do programa; depois disso o push é descartado (o sino já chegou).
 - **Conciliação horária** dos pendentes dos próximos 2 dias; a cada vencimento o cron confere a grade
   (leitura **estrita** `readProgramasEstrito`: planilha fora do ar ou grade vazia = não apaga nem avisa nada).
 - **Grade estrita:** programa que sumiu da grade lida de verdade = lembrete apagado sem avisar; horário
@@ -255,7 +260,19 @@ Com app em `:8799` (`bun run build && bunx wrangler dev -c dist/tanstack_start_a
    dois testes de espelho pedem um CSV local e falham igual na base.
 5. **Sem publicar:** link de prévia (seção 5).
 
-## 6. Histórico desta entrega (PR #956)
+## 8. Sininho "Lembrar" (fase 1d, Task 14)
+
+- Tabela D1 `tv_lembrete` (criada sob demanda, `backend/src/services/tvLembretes.ts`): uma linha por pessoa e programa; índice `(enviado_em, aviso_em)`.
+- `GET/POST /api/tv/lembretes` (`tvSalaController.ts`): a pessoa vem da sessão; início e título vêm da grade (o mais cedo entre segmentos com o mesmo id), nunca do cliente. `antecedencia_min: null` apaga.
+- Cron `*/10` (`src/server.ts`): `enviarLembretesVencidos` faz duas coisas por execução, sem que nenhum lembrete suma sem aviso:
+  - **Sino:** lê pelo índice até **200** vencidos (`LIMITE_SINO`), confere com a grade, marca `enviado_em` (instrução condicional com `RETURNING`, agrupada por programa e horário: duas rodadas nunca pegam o mesmo) e grava o sino de **todos numa chamada só** à planilha (`registrarNotificacoesEmLote`, append em lote na aba `Notificacoes`). Se a planilha falhar, a marca volta inteira: nada fica como enviado sem o sino gravado, e tudo sai na rodada seguinte. Acima de 200 vencidos, o resto vai 10 min depois (300 no mesmo horário = 200 + 100 em duas rodadas). Sino atrasado (por exemplo, depois de a planilha ficar fora do ar) chega mesmo assim, com o texto "começou".
+  - **Push:** os marcados entram numa fila (`push_pendente = 1`, coluna criada sozinha com `ALTER` idempotente; índice `(push_pendente, aviso_em)`). Saem **8 por execução** (`LIMITE_PUSH`; cada push gasta ~3 a 5 chamadas: KV + 1 fetch por aparelho, e a execução divide o limite com os outros jobs — `src/cronJobs.ts`), os mais antigos primeiro, numa instrução só (`UPDATE … RETURNING`, nunca o mesmo duas vezes). Push de programa que começou há mais de 1 h é descartado (o sino já chegou); com muita gente no mesmo horário, o push dos últimos pode não chegar (8 por rodada ≈ 56 até 1 h depois do início em "Quando começar"), o sino sempre chega.
+  - Por isso a folha diz "por volta da hora escolhida". Trocar a antecedência zera `enviado_em` e a fila do push. Apaga enviados há mais de 2 dias. O aviso é a notificação `lembrete_tv`.
+- Acompanha a grade (spec 6.16): quando há lembrete vencido o cron lê a grade UMA vez (cache do Sheets, `gradeParaLembretes`) e confere os lembretes (uma instrução por programa e horário, não por pessoa): programa que saiu da grade = apagado sem avisar; início mudou = `aviso_em` recalculado (adiado não avisa na hora antiga; o texto usa a hora atual da grade); grade fora do ar ou vazia (a leitura é ESTRITA: `readProgramasEstrito`, que lança em vez de devolver lista vazia) = nada é apagado nem avisado, fica para a rodada seguinte. Uma vez por hora (ciclo da hora) `conciliarPendentes` recalcula os pendentes dos próximos 2 dias (pega programa adiantado ou cancelado). Lê os 50 de aviso mais próximo; acima de 50 pendentes, os mais distantes são conferidos nas passadas seguintes.
+- Vários segmentos com o mesmo id valem como um programa que começa no mais cedo (servidor `inicioDosProgramas`, cliente `linhaDoLembrete`, mesma regra). POST de programa que já começou = 400.
+- Cliente: `useLembretesTV` (sem `refetchInterval`), `SinoLembrar` e `FolhaLembrar` em `src/components/EmpireTV/beta/`. Só no Beta; sino no cartão "Próximo:" e nos programas da TV de Próximos eventos.
+
+## 9. Histórico desta entrega (PR #956)
 
 - Participação pelo tempo (D1), botões de admin Início/Término.
 - Chat novo (layout por aparelho, rolagem, gestos, sala no endereço).
@@ -267,12 +284,3 @@ Com app em `:8799` (`bun run build && bunx wrangler dev -c dist/tanstack_start_a
 - Controles do vídeo minimalistas (somem sozinhos).
 - Social: legenda opcional em Story/Feed/TikTok com mídia (correção no
   servidor; não é da sala, mas foi junto).
-
-## Sininho "Lembrar" (fase 1d, Task 14)
-
-- Tabela D1 `tv_lembrete` (criada sob demanda, `backend/src/services/tvLembretes.ts`): uma linha por pessoa e programa; índice `(enviado_em, aviso_em)`.
-- `GET/POST /api/tv/lembretes` (`tvSalaController.ts`): a pessoa vem da sessão; início e título vêm da grade (o mais cedo entre segmentos com o mesmo id), nunca do cliente. `antecedencia_min: null` apaga.
-- Cron `*/10` (`src/server.ts`): `enviarLembretesVencidos` lê só pelo índice (até 50 linhas) e avisa no máximo **8 por execução** (cada aviso gasta ~3 a 5 chamadas: sino na planilha + KV + push por aparelho; 8 ≈ 24 a 40, e a execução já divide o limite com os outros jobs — `src/cronJobs.ts`). O resto sai na rodada seguinte: **o aviso pode atrasar até 10 min; com muita gente pedindo o mesmo horário, ⌈vencidos ÷ 8⌉ × 10 min (80 vencidos ≈ 100 min)**; por isso a folha diz "por volta da hora escolhida". Marca `enviado_em` em lote só dos que saem agora; se o sino não gravar, a marca volta e tenta de novo (sem linha duplicada). Programa que começou há mais de 1 h só é marcado. Apaga enviados há mais de 2 dias. O aviso é a notificação `lembrete_tv` (sino + push se ativado).
-- Acompanha a grade (spec 6.16): quando há lembrete vencido o cron lê a grade UMA vez (cache do Sheets, `gradeParaLembretes`) e confere cada lembrete: programa que saiu da grade = apagado sem avisar; início mudou = `aviso_em` recalculado (adiado não avisa na hora antiga; o texto usa a hora atual da grade); grade fora do ar ou vazia (a leitura é ESTRITA: `readProgramasEstrito`, que lança em vez de devolver lista vazia) = nada é apagado nem avisado, fica para a rodada seguinte. Uma vez por hora (ciclo da hora) `conciliarPendentes` recalcula os pendentes dos próximos 2 dias (pega programa adiantado ou cancelado). Lê os 50 de aviso mais próximo; acima de 50 pendentes, os mais distantes são conferidos nas passadas seguintes.
-- Vários segmentos com o mesmo id valem como um programa que começa no mais cedo (servidor `inicioDosProgramas`, cliente `linhaDoLembrete`, mesma regra). POST de programa que já começou = 400.
-- Cliente: `useLembretesTV` (sem `refetchInterval`), `SinoLembrar` e `FolhaLembrar` em `src/components/EmpireTV/beta/`. Só no Beta; sino no cartão "Próximo:" e nos programas da TV de Próximos eventos.

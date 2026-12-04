@@ -64,9 +64,10 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 Já na branch, entra no main junto com a 1d:
 - `f762816` fix(login): sair da conta no meio do "Vendo como" apaga a marca de simulação.
 
-**Antes de juntar a 1d ao main:** o dono precisa aplicar à mão no Supabase o SQL
-`supabase/migrations/20261203_tv_chat_reacoes.sql` (passo a passo em `docs/empire-tv-sala-manual.md`,
-"Reações do chat"). Sem ele o app funciona, só sem reações.
+**SQL das reações já aplicado:** o dono aplicou `supabase/migrations/20261203_tv_chat_reacoes.sql`
+em 04/12 no Lovable Cloud (projeto `huscomkrgnxbykqijetb`); conferido: tabela 1, realtime 1, políticas 2.
+Nada mais a aplicar à mão para juntar a 1d ao main (o passo a passo continua em
+`docs/empire-tv-sala-manual.md`, seção 6, "Reações do chat", para outro ambiente).
 
 ### Decisões do dono em aberto (fim da 1d)
 - **Chips de reação** com ~26 px de toque (no menu os emojis têm 44); 44 na linha pede espaço extra fora do protótipo.
@@ -75,19 +76,24 @@ Já na branch, entra no main junto com a 1d:
   setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5, capa do cartão.
 - **Endurecer `/api/notificacoes/*` pela sessão** (`verifySessionToken`): toda a família confia no `tgId` do corpo (pré-existente). Tarefa à parte.
 - **Lembrete de missão** (pedido do dono, 04/12; já registrado abaixo): passa pelo processo completo depois da 1d.
-- **Tipo Nota (6.19.4)** nas enquetes: não foi encontrado no código; conferir na revisão final se já existia ou se falta.
+- **Enquete Nota (6.19.4):** a Nota da planilha (`EnqueteBanner`) foi **desligada antes da 1d** (`cc21fbf`, 02/12,
+  já na base `c805f06`: "as enquetes do chat a substituem"); o 📊 só tem única e múltipla. Não foi perdida na 1d.
+  A spec 6.19.4 previa a Nota como 3ª opção na criação — **decisão do dono pendente**: atualizar a spec (fica sem
+  Nota) ou criar o tipo Nota numa tarefa própria.
 
 ### Minors adiados que importam (lista completa em `docs/beta-fundacoes.md`, "Pendências conhecidas (fase 1d)")
 - Folha "Sua participação" sem "de Y min", mensagens e linha do tempo (o servidor não manda).
 - Lógica do player/presença e do chat duplicada entre versão anterior e Beta → extrair na fase 6.
 - Reação feita entre a 1ª leitura e o 1º `SUBSCRIBED` pode faltar; política de inserção de reações aberta (igual à do chat).
-- Lembrete: push pode repetir quando o sino falha; aviso atrasa ≤ 10 min (ou ⌈vencidos ÷ 8⌉ × 10 min).
+- Lembrete: o sino de todos os vencidos sai numa chamada só (até 200 por rodada do cron; acima disso, na rodada
+  seguinte, sem descartar nenhum); o push sai 8 por rodada, até 1 h depois do início (depois disso é descartado:
+  o sino já chegou). Com muita gente no mesmo horário o push atrasa (8 a cada 10 min); o sino, não.
 - Tokens de modo claro do selo "equipe" → fase 5.
 
 ## O que cada fase pede (resumo; detalhe no spec)
 
 - **1d — Sala da Empire TV (Beta)** (feita; resumo do que pedia), spec 6.19:
-  - enquetes no chat (6.19.4, mais o tipo **Nota**);
+  - enquetes no chat (6.19.4; o tipo **Nota** está pendente de decisão do dono, ver acima);
   - vídeo no topo e faixa fina;
   - folhas;
   - chat compacto, "↓ novas", arrastar para responder, reações;

@@ -46,8 +46,8 @@ O plano segue a **recomendação** de cada pergunta. Se o dono escolher outra op
   - Qualquer outra diferença é erro.
 - **Nada da sala é perdido** (spec 6.19, "Nada sai"):
   - participação (%) e prestígio;
-  - enquetes (6.19.4, inclusive **Nota**) e Red Carpet;
-  - GIFs, responder e menções;
+  - enquetes (6.19.4) e Red Carpet — a **Nota** da planilha foi desligada antes da 1d (`cc21fbf`, 02/12); a Nota como 3ª opção da 6.19.4 é decisão do dono pendente;
+  - GIFs e responder (menções: nunca existiram no chat da TV — nada a conservar);
   - modo deitado, mini player, tela cheia e troca de player;
   - barra só-admin e `BotaoAtualizarPendente`.
 - **Regras que não mudam:** participação, prestígio, `Enquetes_TV` e REGISTRO. A presença só conta para o programa que está **no ar**.
@@ -427,8 +427,9 @@ Conteúdo, medido no protótipo `pages.tv()`:
 **Interfaces:**
 - Produces:
   ```ts
-  export type PapelChat = "fa" | "artista" | "equipe" | "sistema";
-  export function papelDaMensagem(m: { user_id: string | null }, ctx: { admins: Set<string>; artistas: Set<string> }): PapelChat; // "empire-tv" → sistema
+  // Substituído pela decisão do dono (03/12): sem papel "artista" no chat da TV (todos comentam como jogador).
+  export type PapelChat = "fa" | "equipe" | "sistema";
+  export function papelDaMensagem(m: { user_id: string | null }, ctx: { admins: Set<string> }): PapelChat; // "empire-tv" → sistema
   export type ItemChat =
     | { tipo: "separador"; rotulo: string }            // "Hoje · 20:00", quando a diferença ≥ 15 min ou o dia muda
     | { tipo: "redcarpet"; nome: string; id: string }  // pílula "chegou ao Red Carpet"
@@ -450,7 +451,7 @@ Visual (protótipo `.tvMsg`):
 
 - [ ] **Step 1:** Testes:
   - separador só com intervalo ≥ 15 min ou troca de dia;
-  - `papelDaMensagem` (admin → equipe, artista → artista, `empire-tv` → sistema, resto → fã);
+  - `papelDaMensagem` (admin → equipe, `empire-tv` → sistema, resto → fã; sem papel "artista": decisão do dono, 03/12);
   - citação montada de `reply_to`;
   - `contarNovas`.
 - [ ] **Step 2:** FAIL → implementar → PASS.
