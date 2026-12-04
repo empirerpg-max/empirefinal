@@ -1,5 +1,6 @@
 import { googleSheetsService, normalizeText, normalizeComparison, appendRows } from "../services/googleSheetsService";
 import { getSupabaseCreds } from "../services/supabaseCreds";
+import { inserirMensagemChatTv } from "../services/chatTvInsert";
 import { somarPrestigio } from "../services/prestigioService";
 import { readRuntimeEnv } from "../google/service-account";
 import { verifySessionToken, extractBearerToken, requestProvesAdmin } from "../services/sessionService";
@@ -888,19 +889,13 @@ function jsonEnquete(corpo: unknown, status: number): Response {
 // enquete) fica só para o log.
 async function avisarNoChat(programaId: string, texto: string): Promise<void> {
   try {
-    const { url, key } = getSupabaseCreds();
-    if (!url || !key) return;
-    const res = await fetch(`${url}/rest/v1/tv_chat_messages`, {
-      method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({ programa_id: CHAVE_CHAT_SALA, user: "Empire TV", user_id: "empire-tv", text: texto }),
+    const r = await inserirMensagemChatTv({
+      programa_id: CHAVE_CHAT_SALA,
+      user_name: "Empire TV",
+      user_id: "empire-tv",
+      text: texto,
     });
-    if (!res.ok) console.warn("[enquetes] Supabase recusou o aviso:", programaId, res.status);
+    if (!r.ok && r.motivo === "recusado") console.warn("[enquetes] Supabase recusou o aviso:", programaId, r.status);
   } catch (err) {
     console.warn("[enquetes] Falha ao avisar no chat:", err);
   }

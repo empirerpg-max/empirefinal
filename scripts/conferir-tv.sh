@@ -34,6 +34,16 @@ checar_tsc() {
 
 etapa "tsc" checar_tsc
 etapa "testes src" bun test src
+# O navegador não grava mais direto em tv_chat_messages (fase 1d.2): insert no app = selo "equipe" imitável.
+sem_insert_direto() {
+  # multilinha: .from("tv_chat_messages") seguido de .insert (na mesma linha ou nas seguintes)
+  local achou
+  achou=$(grep -rzoP "from\(\s*[\"']tv_chat_messages[\"']\s*\)\s*\.insert" src --include=*.ts --include=*.tsx | tr '\0' '\n')
+  [ -z "$achou" ] || { echo "insert direto em tv_chat_messages no app (use /api/tv/chat/enviar):"; echo "$achou"; return 1; }
+}
+etapa "sem insert direto em tv_chat_messages (src)" sem_insert_direto
+# Chaves de todo insert em tv_chat_messages x colunas de types.ts (só essa tabela; resto = pendência).
+etapa "colunas tv_chat_messages (types.ts)" bun test scripts/chat-tv-colunas.test.ts
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.
 CONHECIDOS="${CONHECIDOS:-testar-espelho-albuns-d1 testar-espelho-videos-d1}"
@@ -48,7 +58,12 @@ etapa "testes isolados (mock.module)" isolados
 
 if [ "${PULAR:-}" != "navegador" ]; then
   for r in casca-1d tv-beta-aba tv-beta-lembrar tv-beta-voltar tv-beta-chat tv-beta-menu tv-beta-formas tv-beta-notificacoes tv-enquete-nota tv-beta-auditoria; do
-    [ -f "scripts/navegador/$r.mjs" ] && etapa "$r" env VERSAO=beta node "scripts/navegador/$r.mjs"
+    # Roteiro da lista que não existe FALHA (renomeado/apagado não pode virar "TUDO OK" calado).
+    if [ -f "scripts/navegador/$r.mjs" ]; then
+      etapa "$r" env VERSAO=beta node "scripts/navegador/$r.mjs"
+    else
+      echo "FALHOU  $r  (roteiro scripts/navegador/$r.mjs não existe)"; falhas=$((falhas+1))
+    fi
   done
   etapa "tv-estresse --checar (beta)" env VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar
   # casca-1d e tv-enquete-nota rodam as duas versões sozinhos (ignoram VERSAO).

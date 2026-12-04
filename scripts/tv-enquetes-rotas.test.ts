@@ -1,5 +1,6 @@
 import { test, expect, beforeEach, mock } from "bun:test";
 import { instalarFakeD1 } from "./helpers/fakeD1";
+import { erroDeLinhaChatTv } from "../backend/src/services/chatTvInsert";
 // Rotas e aviso no chat das enquetes da Empire TV.
 // Uso: bash scripts/rodar-testes-isolados.sh scripts/tv-enquetes-rotas.test.ts
 const R = new URL("../backend/src/", import.meta.url).pathname;
@@ -42,6 +43,9 @@ let inserts: Array<{ url: string; headers: any; body: any }> = [];
 let supaFalha = false;
 globalThis.fetch = (async (url: string, init?: any) => {
   if (init?.method === "POST") {
+    // Como o PostgREST: coluna inexistente ou sem user_name é recusada (o I1 passou batido por aqui).
+    const erroLinha = erroDeLinhaChatTv(JSON.parse(init.body));
+    if (erroLinha) return new Response(JSON.stringify({ message: erroLinha }), { status: 400 });
     inserts.push({ url, headers: init.headers, body: JSON.parse(init.body) });
     if (supaFalha) throw new Error("supabase fora");
     return new Response("", { status: 201 });
@@ -107,7 +111,7 @@ test("criar: devolve id e insere ENQ:: no chat como Empire TV", async () => {
   expect(inserts[0].url).toBe("http://supa/rest/v1/tv_chat_messages");
   expect(inserts[0].headers.Prefer).toBe("return=minimal");
   // Fase 1d: o aviso vai para a chave fixa da sala (o chat é um só).
-  expect(inserts[0].body).toEqual({ programa_id: "sala-empire-tv", user: "Empire TV", user_id: "empire-tv", text: `ENQ::${j.id}` });
+  expect(inserts[0].body).toEqual({ programa_id: "sala-empire-tv", user_name: "Empire TV", user_id: "empire-tv", text: `ENQ::${j.id}` });
 });
 
 test("criar: encerra_em_min vira horário do servidor; outros valores → 400", async () => {

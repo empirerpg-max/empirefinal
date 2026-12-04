@@ -203,10 +203,23 @@ Supabase direto consegue pôr reação com o `user_id` de outra pessoa. Tirar é
 
 O app não grava mais direto em `tv_chat_messages`: o envio é `POST /api/tv/chat/enviar`
 (`backend/src/controllers/tvChatController.ts`; cliente em `src/lib/tv/enviarChat.ts`, usado pelas duas
-versões do chat e pelo aviso de chegada ao Red Carpet). O servidor exige a sessão (401 sem), grava com a
+versões do chat). O servidor exige a sessão (401 sem), grava com a
 chave de serviço e **`user_id` = id da sessão** (o `user_id` do corpo é ignorado), então o selo "equipe"
-não é imitável. Texto ≤ 500 e nome ≤ 60 (400); `tipo: "rc_chegada"` só admin (403), grava sem `user_id`;
+não é imitável. Texto ≤ 500 e nome ≤ 60 (400); não existe mais `tipo` (qualquer `tipo` → 400);
 mensagem comum não pode começar com `RC_ARRIVAL::`, `ENQ::` nem `ENQRES::`.
+
+**Todo insert em `tv_chat_messages` passa por `backend/src/services/chatTvInsert.ts`**, que confere as chaves
+contra as colunas da tabela (`user_name` obrigatório; coluna inexistente lança). `scripts/chat-tv-colunas.test.ts`
+compara a lista com `types.ts` e reprova POST solto no servidor ou `.insert` no app (o `conferir-tv.sh` também).
+
+**Aviso de chegada ao Red Carpet:** é gravado pelo **servidor** em `createRedCarpetPostController`
+(`RC_ARRIVAL::id::artista::programa`, `user_id` nulo, depois de salvar o look; qualquer jogador publica).
+Falha ao gravar o aviso só é registrada, o look fica salvo. O app não envia mais esse aviso.
+
+**Heartbeat (`POST /api/auth/heartbeat`):** só renova o token (e dá o prestígio do dia e devolve o perfil) com
+um Bearer de assinatura válida do MESMO jogador; token vencido há até 60 dias ainda renova
+(`verifySessionTokenParaRenovar`; `verifySessionToken` segue estrito). Sem prova: 200 sem token e sem data.
+Quem tem login salvo mas nunca recebeu token precisa entrar de novo uma vez.
 
 **Ordem (publicar o app → rodar o SQL no Lovable Cloud → conferir com a consulta de checagem):**
 
