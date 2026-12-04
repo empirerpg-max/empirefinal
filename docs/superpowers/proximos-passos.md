@@ -54,14 +54,14 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | 0a, 0b, 0, 1a | feitas |
 | 1b — casca nova do Beta | ✅ no main (628dd07) |
 | 1c — Para você, Premiações, boas-vindas, Como usar, player, Ponto, Awards | ✅ no main (c805f06), no ar |
-| **1d — Sala da Empire TV no Beta** | ✅ **concluída na branch `claude/happy-planck-b9cb93`, aguardando o OK do dono para juntar ao main** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
+| **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | 2 + 3 — Charts; Catálogo e Fórum | depois (o dono quer as duas juntas se der) |
 | 4 — Social | depois |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
 | Unslop + vídeo de lançamento | no fim de tudo |
 
-Já na branch, entra no main junto com a 1d:
+Foi ao main junto com a 1d:
 - `f762816` fix(login): sair da conta no meio do "Vendo como" apaga a marca de simulação.
 
 **SQL das reações já aplicado:** o dono aplicou `supabase/migrations/20261203_tv_chat_reacoes.sql`
