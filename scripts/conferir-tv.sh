@@ -47,7 +47,7 @@ isolados() {
 etapa "testes isolados (mock.module)" isolados
 
 if [ "${PULAR:-}" != "navegador" ]; then
-  for r in casca-1d tv-beta-aba tv-beta-lembrar tv-beta-voltar tv-beta-chat tv-beta-menu tv-beta-formas tv-beta-notificacoes tv-enquete-nota; do
+  for r in casca-1d tv-beta-aba tv-beta-lembrar tv-beta-voltar tv-beta-chat tv-beta-menu tv-beta-formas tv-beta-notificacoes tv-enquete-nota tv-beta-auditoria; do
     [ -f "scripts/navegador/$r.mjs" ] && etapa "$r" env VERSAO=beta node "scripts/navegador/$r.mjs"
   done
   etapa "tv-estresse --checar (beta)" env VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar

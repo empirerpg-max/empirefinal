@@ -772,6 +772,7 @@ como testar): `docs/empire-tv-sala-manual.md`, seções 7 e 8 ("Sininho Lembrar"
 - 18 falhas de `presave` quando os testes rodam juntos e 2 testes de espelho que pedem CSV local: pré-existentes na base.
 
 ### Auditoria UX/UI da 1d (Task 16)
+(Desde a 1d.2 a sonda é o roteiro fixo `scripts/navegador/tv-beta-auditoria.mjs`, etapa do `conferir-tv.sh`: as pendências abaixo viram exceções nomeadas nele e qualquer item novo reprova. Medido pelo toque efetivo, a barra só-admin já tem 44 px de toque e saiu da lista; achado novo, a decidir: a dica "No chat: arraste a mensagem…" do menu da mensagem corta em "…" a 320 px.)
 Sonda no navegador (alvos, contraste WCAG, texto cortado) em 320, 390 e 1300 px (e deitado 844×390/667×375), com
 capturas reais, na sala (em pé, coluna e menu da mensagem), na aba Empire TV e em Notificações.
 - **Corrigido (só Beta):**

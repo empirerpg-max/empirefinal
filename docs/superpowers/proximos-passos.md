@@ -39,7 +39,9 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 - 1d: `scripts/conferir-tv.sh` (uma linha por etapa) cortou a leitura de logs; a sonda de auditoria da Task 16
-  (toque/contraste/corte) deve virar etapa fixa do conferir.
+  (toque/contraste/corte) virou o roteiro fixo `scripts/navegador/tv-beta-auditoria.mjs` (1d.2, etapa do conferir):
+  mede toque EFETIVO (elementFromPoint, conta a área invisível), contraste AA, rolagem lateral e "…" em 320/390/1300
+  e deitado; as pendências aceitas são exceções NOMEADAS no próprio roteiro (acrescentar exceção = decisão do dono).
 - 1d: reviews pegaram de verdade: regra de "no ar" duplicada, voltar de camadas, lote do cron, leitura que engole
   erro → em plano novo, citar essas armadilhas no Global Constraints desde o início.
 - Limite de uso derruba agentes no meio: pedir commits pequenos por passo verificado reduz retrabalho.

@@ -300,7 +300,7 @@ Com app em `:8799` (`bun run build && bunx wrangler dev -c dist/tanstack_start_a
    para o `anterior-igual` (versão anterior idêntica). `PULAR=navegador` roda só tsc e testes.
 2. **Roteiros** (`scripts/navegador/`, cada um com 0 erro de console):
    `casca-1d.mjs` (toda entrada nova nas duas versões), `tv-beta-aba`, `tv-beta-lembrar`, `tv-beta-voltar`,
-   `tv-beta-chat`, `tv-beta-menu`, `tv-beta-formas`, `tv-beta-notificacoes`, `tv-enquete-nota` (Nota nas duas versões),
+   `tv-beta-chat`, `tv-beta-menu`, `tv-beta-formas`, `tv-beta-notificacoes`, `tv-enquete-nota` (Nota nas duas versões), `tv-beta-auditoria` (toque ≥ 44 px, contraste AA, rolagem lateral e "…" em 320/390/1300 e deitado; pendências aceitas = exceções nomeadas no roteiro),
    `tv-estresse.mjs --checar`.
 3. **Capturas protótipo | app** com legenda: `CENAS=tv-menu,tv-sala,… LEGENDAS=arquivo.json node scripts/navegador/lado-a-lado.mjs`.
 4. **Testes de unidade:** `bun test src` e `scripts/rodar-testes-isolados.sh` (os que usam `mock.module`);
