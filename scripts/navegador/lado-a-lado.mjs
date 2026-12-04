@@ -261,8 +261,8 @@ export const CENAS = {
   },
   // Celular deitado (Task 12): no protótipo, ⤢ (`[data-tvland]`) gira a sala dentro do celular
   // (a captura é desvirada com `girarProto`); no app, a janela de 844×390 (celular deitado de
-  // verdade). Só na largura de celular (`larguras`): no tablet e no computador a sala é a coluna,
-  // que a cena `tv-sala` (768 e 1300) já compara com as molduras do protótipo.
+  // verdade). Só na largura de celular (`larguras`): no tablet deitado e no computador a sala é a coluna
+  // (o 768 em pé é o retrato, igual ao celular), que a cena `tv-sala` (768 e 1300) já compara com as molduras do protótipo.
   'tv-sala-deitado': {
     rotulo: 'Empire TV (sala, celular deitado)',
     larguras: [390],

@@ -226,6 +226,10 @@ describe("layoutSala (Task 12)", () => {
     expect(layoutSala({ largura: 1024, altura: 1366, tecladoPx: 0 })).toBe("coluna");
     expect(layoutSala({ largura: 1300, altura: 800, tecladoPx: 0 })).toBe("coluna");
   });
+  test("tablet em pé com o teclado aberto continua retrato (768×600 + teclado 424)", () => {
+    expect(layoutSala({ largura: 768, altura: 600, tecladoPx: 424 })).toBe("retrato");
+    expect(layoutSala({ largura: 820, altura: 700, tecladoPx: 480 })).toBe("retrato");
+  });
   test("girar o tablet (768↔1024) troca a forma nos dois sentidos", () => {
     const f = (largura: number, altura: number) => layoutSala({ largura, altura, tecladoPx: 0 });
     expect([f(768, 1024), f(1024, 768), f(768, 1024)]).toEqual(["retrato", "coluna", "retrato"]);

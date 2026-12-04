@@ -107,7 +107,7 @@ Documentos de apoio:
 - Layout: celular em pé (vídeo fixo no topo), deitado (chat ao lado),
   computador ≥ 760 px (chat na coluna da direita).
 - **Beta (Task 12):** a forma da sala vem de `layoutSala` (`src/lib/tv/chatBeta.ts`,
-  via `useLayoutSala` em `src/hooks/useViewport.ts`): coluna com ≥ 760 × 500 px
+  via `useLayoutSala` em `src/hooks/useViewport.ts`): coluna com altura ≥ 500 px e (largura ≥ 1024 px, ou ≥ 760 px e mais larga que alta); tablet em pé (768×1024) é retrato, como no celular
   (sem o teclado), deitado com a janela mais larga que alta, retrato no resto.
   Deitado: vídeo em tela inteira, chat semitransparente à direita (38%), sem
   entrada no histórico, recuo do entalhe (`--recuo-esq`/`--recuo-dir`). Coluna:

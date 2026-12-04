@@ -92,7 +92,7 @@ const CLASSES_CHAT_DEITADO = [
  *     cabeçalho, faixa, barra do admin e fileira. Não empurra entrada no
  *     histórico (é só a forma da tela, não uma camada): girar de volta não
  *     deixa entrada órfã e uma folha aberta continua aberta;
- *   - "coluna" (tablet e computador): a sala fica ao lado do trilho/barra
+ *   - "coluna" (tablet deitado e computador; tablet em pé é "retrato"): a sala fica ao lado do trilho/barra
  *     lateral da casca (não de ponta a ponta); à esquerda vídeo, faixa, barra
  *     do admin e a fileira (Red Carpet · Participantes · Enquetes · Sobre, como
  *     no protótipo); à direita a coluna do chat. A fileira troca o conteúdo da

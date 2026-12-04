@@ -162,10 +162,14 @@ function LinhaMensagemBeta({
   // Toque na citação: posição e hora do dedo, e se o menu de segurar abriu
   // neste gesto (segurar não pode pular para a mensagem citada).
   const toqueCitacao = useRef<{ x: number; y: number; t: number; menu: boolean } | null>(null);
+  // Idem para os chips de reação: a área de toque (44 px) sobe sobre o texto,
+  // então arrastar e segurar a partir dela têm de funcionar como no resto da linha.
+  const toqueReacao = useRef<{ x: number; y: number; t: number; menu: boolean } | null>(null);
   const g = useArrastarParaResponder(
     () => acoes.responder(m),
     (pos) => {
       if (toqueCitacao.current) toqueCitacao.current.menu = true;
+      if (toqueReacao.current) toqueReacao.current.menu = true;
       acoes.menu(m, pos);
     },
     LIMITE_ARRASTAR_PX,
@@ -278,12 +282,28 @@ function LinhaMensagemBeta({
             // protótipo). O `mb` dá espaço só nas linhas COM reação para a área
             // (13,25 px abaixo da pílula de 17,5 px) não invadir a mensagem
             // seguinte: 13,25 − 4 px do `py-1` da linha = 9,25 → 10 px.
-            <span className="mb-[10px] mt-[3px] flex flex-wrap gap-1" data-reacoes="">
+            // Quando os chips quebram em 2+ fileiras, `gap-y-[14px]` (≥ 13,25)
+            // impede que a área de um chip cubra a pílula visível de cima.
+            <span className="mb-[10px] mt-[3px] flex flex-wrap gap-x-1 gap-y-[14px]" data-reacoes="">
               {reacoes.map((r) => (
                 <button
                   key={r.emoji}
                   type="button"
-                  onClick={() => acoes.reagir(m, r.emoji)}
+                  data-arrastavel=""
+                  onPointerDown={(e) => {
+                    toqueReacao.current = { x: e.clientX, y: e.clientY, t: Date.now(), menu: false };
+                  }}
+                  onClick={(e) => {
+                    // Só alterna o toque curto, parado e sem menu aberto (arrastar e segurar valem na linha toda).
+                    const t = toqueReacao.current;
+                    toqueReacao.current = null;
+                    if (t && (t.menu || Date.now() - t.t >= TOQUE_LONGO_CITACAO_MS)) return;
+                    if (t && e.detail > 0 && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+                    acoes.reagir(m, r.emoji);
+                  }}
+                  onContextMenu={() => {
+                    if (toqueReacao.current) toqueReacao.current.menu = true;
+                  }}
                   aria-pressed={r.minha}
                   aria-label={`${r.emoji} ${r.total}${r.minha ? ", sua reação" : ""}`}
                   data-reacao={r.emoji}

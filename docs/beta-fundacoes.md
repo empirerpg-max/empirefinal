@@ -781,8 +781,7 @@ capturas reais, na sala (em pé, coluna e menu da mensagem), na aba Empire TV e 
   nenhuma aba cortada com "…" (fileiras são `ScrollRow`).
 - **Pendência / decisão do dono (não mudei):**
   - linha de apoio do cartão da aba ("Próximo: … · 01/12 21:30") corta em "…" a 320 px e esconde a hora; quebrar em 2 linhas faz o texto encostar no sino com título longo (o roteiro `tv-beta-lembrar` G reprova), então ficou como está — resolver junto com o desenho do cartão (ex.: tirar o ano/mês do apoio ou subir o sino);
-  - chips de reação com ~26 px de toque (no menu os emojis têm 44);
-  - 768 px em coluna (o protótipo mostra em pé);
+  - (resolvidas na 1d.2: chips de reação com toque de 44 px; 768 em pé agora é retrato como no celular, cobrindo o trilho; o protótipo mantém o trilho à vista);
   - dias do calendário 40×44 em 320 px (7×44 não cabe em 280 úteis; aceito);
   - campo "Mensagem" com 40 px de altura (campo de texto);
   - "Responder" por botão de 24 px só no computador com mouse (≥ 1024 px); no celular responde-se arrastando;

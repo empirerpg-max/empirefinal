@@ -10,7 +10,7 @@
 //   C. Girar 390×844 → 844×390 → 390×844 com texto digitado, leitura no meio do chat e a folha
 //      Participantes aberta: o texto, a mensagem no alto da leitura e a folha continuam; nenhuma
 //      entrada nova no histórico; voltar fecha só a folha.
-//   D. Coluna (1300×800 e 1024×768): a sala fica ao lado do trilho/barra lateral; a fileira fica
+//   D. Coluna (1300×800, 1024×768 com barra de 240 px e 960×600 com o trilho de 92 px): a sala fica ao lado do trilho/barra lateral; a fileira fica
 //      embaixo do vídeo (correção 2, como no protótipo) e troca o conteúdo da coluna sem folha e
 //      sem entrada no histórico; volta ao chat por "‹ Chat" e pelo item ativo; "Sua participação"
 //      abre na coluna; o chat da coluna começa pela faixa da enquete.
@@ -147,7 +147,7 @@ const campoVisivel = (page, limite) => page.locator('[data-caixa-beta] input').e
 }, limite);
 
 // ---- A: as quatro formas
-const FORMAS = [[390, 844, 'retrato'], [844, 390, 'deitado'], [768, 1024, 'retrato'], [1024, 768, 'coluna'], [1300, 800, 'coluna']];
+const FORMAS = [[390, 844, 'retrato'], [844, 390, 'deitado'], [768, 1024, 'retrato'], [1024, 768, 'coluna'], [960, 600, 'coluna'], [1300, 800, 'coluna']];
 for (const [w, h, esperado] of FORMAS) {
   const { ctx, page, erros } = await abrirSala(w, h);
   rec(`A. ${w}×${h} → ${esperado}`, (await layout(page)) === esperado, await layout(page));
@@ -264,7 +264,7 @@ for (const [w, h, esperado] of FORMAS) {
 }
 
 // ---- D: coluna
-for (const [w, h, esquerda] of [[1300, 800, 240], [1024, 768, 240]]) {
+for (const [w, h, esquerda] of [[1300, 800, 240], [1024, 768, 240], [960, 600, 92]]) {
   const { ctx, page, erros } = await abrirSala(w, h);
   const sala = await page.locator('[data-sala-beta]').evaluate((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; });
   rec(`D. ${w}: sala ao lado da barra lateral (${esquerda} px), não de ponta a ponta`, sala.left === esquerda && sala.right === w, sala);

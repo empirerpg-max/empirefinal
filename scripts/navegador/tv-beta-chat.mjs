@@ -10,6 +10,7 @@
 //   D. arrastar a linha para a esquerda (> 56 px) abre "Respondendo a…" com a citação; enviar
 //      mostra a mensagem com meia opacidade até o servidor confirmar, com a citação acima.
 //   F. (fase 1d.2) chips de reação: área de toque de 44×44, que não passa da mensagem seguinte; desenho igual.
+//   F2/F3. (revisão T1-2) chips em 2+ fileiras sem área sobreposta; arrastar e segurar a partir da faixa do chip.
 //   E. 6 mensagens chegando no fim: as linhas que já estavam não são recriadas (memo + chave).
 // Jogador comum na versão beta (chave "todos").
 //
@@ -57,6 +58,10 @@ const REACOES = [
   { mensagem_id: uid(CHIPS_ID[1]), user_id: 'u8', emoji: '🔥' },
   { mensagem_id: uid(CHIPS_ID[1]), user_id: 'u8', emoji: '😱' },
 ];
+
+// Mensagem com os 6 emojis e contagens de 2 dígitos (os chips quebram em 2+ fileiras num contêiner estreito).
+const LARGA_ID = TOTAL_HIST - 6;
+for (const emoji of ['❤️', '🔥', '😂', '😱', '👏', '🖤']) for (let u = 10; u < 22; u++) REACOES.push({ mensagem_id: uid(LARGA_ID), user_id: `u${u}`, emoji });
 
 const resultados = [];
 function rec(nome, ok, extra) {
@@ -254,11 +259,12 @@ rec('E. no fim depois de chegar', (await distFim()) < 4, await distFim());
 // ---- F: chips de reação com toque de 44×44 (decisão do dono, 04/12: opção B)
 await chat.evaluate((el) => { el.scrollTop = el.scrollHeight; el.dispatchEvent(new Event('scroll')); });
 await page.waitForTimeout(500);
-const chips = page.locator('[data-chat-beta] [data-reacao]');
+const idLarga = `tvmsg-${uid(LARGA_ID)}`;
+const chips = page.locator(`[data-chat-beta] [id^="tvmsg-"]:not(#${idLarga}) [data-reacao]`);
 rec('F. há chips de reação no chat (❤️ 1, 🔥 2, 😱 1)', (await chips.count()) === 3, await chips.count());
-const sondas = await page.evaluate(() => {
+const sondas = await page.evaluate((idLarga) => {
   const saida = [];
-  for (const chip of document.querySelectorAll('[data-chat-beta] [data-reacao]')) {
+  for (const chip of document.querySelectorAll('[data-chat-beta] [id^="tvmsg-"]:not(#' + idLarga + ') [data-reacao]')) {
     chip.scrollIntoView({ block: 'center' });
     const r = chip.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -286,9 +292,9 @@ const sondas = await page.evaluate(() => {
     });
   }
   return saida;
-});
+}, idLarga);
 for (const x of sondas) {
-  rec(`F. chip ${x.emoji}: área de toque com 44 px de altura e de largura (mínimo)`, Math.abs(x.alturaToque - 44) <= 1 && x.larguraToque >= x.chipLargura + 3, x);
+  rec(`F. chip ${x.emoji}: área de toque com 44 px de altura e de largura (mínimo)`, Math.abs(x.alturaToque - 44) <= 1 && x.larguraToque >= 43.5, x);
   rec(`F. chip ${x.emoji}: os 4 cantos da área de toque acertam o chip, e 1 px além dela não`, x.cantos.every(Boolean) && x.foraDe.every((b) => !b), x);
   rec(`F. chip ${x.emoji}: a área não passa da linha da mensagem seguinte`, x.topoProx != null && x.fundoToque <= x.topoProx + 0.5 && !x.centroProxAcertaChip, x);
   // Desenho igual ao de antes: a altura e o raio da pílula não mudam (medidos antes da mudança).
@@ -299,6 +305,77 @@ const altura = (n) => page.evaluate((id) => document.getElementById(`tvmsg-${id}
 const alturaComum = await altura(CHIPS_ID[0] + 1), alturaRef = await altura(CHIPS_ID[0] - 8);
 rec('F. linha sem reação não ganhou espaço (mesma altura de outra mensagem comum)', alturaComum > 0 && Math.abs(alturaComum - alturaRef) <= 0.5, { alturaComum, alturaRef });
 await foto('F-chips');
+
+// ---- F2 (revisão T1-2, I1): chips em 2+ fileiras — a área de um chip nunca cobre outro chip visível
+const larga = page.locator(`#${idLarga} [data-reacao]`);
+rec('F2. mensagem com 6 emojis e contagens de 2 dígitos', (await larga.count()) === 6 && /^\S+ 12$/.test((await larga.first().innerText()).trim()), await larga.allInnerTexts());
+await page.evaluate((id) => { const el = document.getElementById(id); el.scrollIntoView({ block: 'center' }); el.querySelector('[data-reacoes]').style.maxWidth = '150px'; }, idLarga);
+await page.waitForTimeout(400);
+const fileirasLarga = await page.evaluate((id) => {
+  const chips = [...document.querySelectorAll(`#${id} [data-reacao]`)];
+  const topos = new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top)));
+  const saida = chips.map((chip) => {
+    const r = chip.getBoundingClientRect();
+    const proprio = (x, y) => document.elementFromPoint(x, y)?.closest('[data-reacao]') === chip;
+    const cx = r.left + r.width / 2;
+    return { emoji: chip.getAttribute('data-reacao'), centro: proprio(cx, r.top + r.height / 2), baixo: proprio(cx, r.bottom - 1), cima: proprio(cx, r.top + 1), esq: proprio(r.left + 2, r.top + r.height / 2), dir: proprio(r.right - 2, r.top + r.height / 2) };
+  });
+  return { fileiras: topos.size, saida };
+}, idLarga);
+rec('F2. os chips quebraram em 2 ou mais fileiras', fileirasLarga.fileiras >= 2, fileirasLarga.fileiras);
+for (const x of fileirasLarga.saida) rec(`F2. chip ${x.emoji}: centro e bordas da pílula acertam o PRÓPRIO chip`, x.centro && x.baixo && x.cima && x.esq && x.dir, x);
+// Tocar no centro de cada pílula alterna exatamente aquele emoji.
+for (const emoji of ['❤️', '🔥', '😂', '😱', '👏', '🖤']) {
+  const antes = pedidos.reacoes.length;
+  const box = await larga.filter({ has: page.locator(`xpath=self::*[@data-reacao="${emoji}"]`) }).boundingBox();
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(250);
+  const novos = pedidos.reacoes.slice(antes);
+  rec(`F2. tocar no centro de ${emoji} reage só com ${emoji}`, novos.length === 1 && novos[0].emoji === emoji && novos[0].mensagem_id === uid(LARGA_ID), novos);
+}
+await page.evaluate((id) => { document.getElementById(id).querySelector('[data-reacoes]').style.maxWidth = ''; }, idLarga);
+
+// ---- F3 (revisão T1-2, M1): a faixa da área do chip que sobe sobre o texto — arrastar responde e segurar abre o menu, sem reagir
+await page.waitForTimeout(300);
+const faixa = await page.evaluate((id) => {
+  const el = document.getElementById(id);
+  el.scrollIntoView({ block: 'center' });
+  const chip = el.querySelector('[data-reacao]');
+  const r = chip.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  // ponto mais alto da área do chip que ainda acerta o chip (dentro da faixa sobre o texto)
+  let y = r.top; while (document.elementFromPoint(x, y - 1)?.closest('[data-reacao]') === chip) y -= 1;
+  return { x, y: y + 1, pilulaTopo: r.top };
+}, idLarga);
+rec('F3. há faixa da área do chip acima da pílula', faixa.pilulaTopo - faixa.y >= 5, faixa);
+const antesReacoes = pedidos.reacoes.length;
+await page.evaluate(([x, y, id]) => {
+  const el = document.elementFromPoint(x, y);
+  const ev = (tipo, px) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: px, clientY: y }));
+  ev('pointerdown', x);
+  for (let i = 1; i <= 8; i++) ev('pointermove', x - (90 * i) / 8);
+  ev('pointerup', x - 90);
+}, [faixa.x, faixa.y, idLarga]);
+await page.waitForTimeout(500);
+const textoLarga = (await page.locator(`#${idLarga} b`).first().innerText()).trim();
+rec('F3. arrastar a partir da faixa do chip abre "Respondendo a…"', ((await barra.innerText().catch(() => '')) || '').includes(`Respondendo a ${textoLarga}`), await barra.innerText().catch(() => '(sem barra)'));
+rec('F3. arrastar a partir da faixa do chip não reage', pedidos.reacoes.length === antesReacoes, pedidos.reacoes.slice(antesReacoes));
+await page.locator('[data-chat-beta] [data-respondendo] button').first().click().catch(() => {});
+await page.waitForTimeout(300);
+// segurar (contextmenu, como o Android) na faixa abre o menu e não reage
+await page.evaluate(([x, y]) => {
+  const el = document.elementFromPoint(x, y);
+  const ev = (tipo) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 11, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+  ev('pointerdown');
+  el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+  ev('pointerup');
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1 }));
+}, [faixa.x, faixa.y]);
+await page.waitForTimeout(500);
+rec('F3. segurar na faixa do chip abre o menu da mensagem', (await page.getByRole('dialog').count()) >= 1, null);
+rec('F3. segurar na faixa do chip não alterna a reação', pedidos.reacoes.length === antesReacoes, pedidos.reacoes.slice(antesReacoes));
+await page.goBack();
+await page.waitForTimeout(600);
 
 rec('sem erro no console', erros.length === 0, erros);
 await browser.close();

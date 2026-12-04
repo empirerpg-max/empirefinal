@@ -78,7 +78,13 @@ export function useLayoutSala(): { layout: LayoutSala; vv: { height: number; off
       const altura = window.innerHeight;
       const b = base.current;
       if (!b || b.largura !== largura || !campoDeTextoComFoco() || altura > b.altura) {
-        base.current = { largura, altura };
+        // Girou o aparelho com o teclado aberto (Android): `altura` já vem sem o
+        // teclado e a forma viraria "coluna" por engano (768×700 → l > a).
+        // Nesse caso a altura sem teclado é estimada pela tela (`screen`), que
+        // acompanha a rotação e nunca é menor que a janela.
+        const girouComTeclado = !!b && b.largura !== largura && campoDeTextoComFoco();
+        const cheia = girouComTeclado && window.screen?.width === largura ? Math.max(altura, window.screen.height) : altura;
+        base.current = { largura, altura: cheia };
       }
       const tecladoPx = Math.max(0, (base.current?.altura ?? altura) - altura);
       setLayout(layoutSala({ largura, altura, tecladoPx }));
