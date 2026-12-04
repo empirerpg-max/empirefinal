@@ -95,6 +95,26 @@ que não é, mapa dos arquivos, tabelas, liga/desliga no KV e custo. Todo novo P
 automático em segundo plano precisa entrar em `IGNORADOS` (`src/lib/uso/coletor.ts`)
 e nenhum conteúdo de usuário pode entrar em `alvo`.
 
+## Economia e melhoria contínua (regra permanente, pedido do dono 04/12)
+
+Vale para qualquer IA, em qualquer tarefa deste projeto:
+
+1. **Economizar tokens sem perder qualidade.** Uma conversa nova por fase;
+   construtor no modelo mais barato, um por grupo de tarefas; uma revisão no
+   modelo mais caro por fase (no fim); corrigir só Critical/Important (Minor
+   vira pendência); capturas com legenda no fim da fase. Testes e conferência
+   automática (`scripts/conferir-tv.sh` e roteiros) rodam sempre, a cada passo
+   — não gastam token. Detalhes em `docs/superpowers/proximos-passos.md`,
+   "Modo econômico".
+2. **Melhorar a cada rodada.** Tudo o que uma revisão de IA precisou achar à
+   mão vira checagem automática (script) para as próximas — cada fase mais
+   rigorosa e mais barata que a anterior. Registrar em "Aprendizados de
+   processo" no mesmo arquivo e usar esses aprendizados no plano seguinte.
+3. **Commits pequenos a cada passo verificado** (o limite de uso pode derrubar
+   o trabalho no meio).
+4. Continua valendo: fidelidade ao protótipo, versão anterior idêntica,
+   perguntar ao dono antes de juntar ao main.
+
 ## Redesenho em andamento (retomar daqui)
 
 O redesenho do app (Beta) segue fases. Estado atual, próxima fase, jeito de
