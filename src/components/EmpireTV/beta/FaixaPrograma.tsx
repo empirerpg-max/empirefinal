@@ -40,7 +40,7 @@ export function FaixaPrograma({
         data-faixa-programa=""
         onClick={onSobre}
         title={programa.titulo}
-        className={`flex-1 min-w-0 rounded-md px-1 py-0.5 text-left ${CLASSE_TOQUE}`}
+        className={`relative flex-1 min-w-0 rounded-md px-1 py-0.5 text-left before:absolute before:inset-x-0 before:-inset-y-[3px] before:content-[''] ${CLASSE_TOQUE}`}
       >
         <b className="block truncate text-[14px] font-bold leading-[1.35]">{programa.titulo}</b>
         <small className="flex min-w-0 items-center gap-1 text-[11.5px] leading-[1.35] text-texto-secundario">

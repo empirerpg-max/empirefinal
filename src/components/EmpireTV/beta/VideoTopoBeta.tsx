@@ -19,7 +19,7 @@ const FADE = {
   transitionTimingFunction: `cubic-bezier(${CURVA_SAIDA.join(",")})`,
 } as const;
 
-const ICONE = `size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${CLASSE_TOQUE}`;
+const ICONE = `relative size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] before:absolute before:-inset-0.5 before:content-[''] ${CLASSE_TOQUE}`;
 
 /**
  * Vídeo no topo da sala do Beta (protótipo `pages.tv()` › `.tvVideo`): só os
@@ -164,7 +164,7 @@ export function VideoTopoBeta({
             type="button"
             onClick={ativarSomKick}
             aria-label="Ativar som"
-            className={somLiberado ? ICONE : `min-w-0 h-10 px-1 flex items-center ${CLASSE_TOQUE}`}
+            className={somLiberado ? ICONE : `relative min-w-0 h-10 px-1 flex items-center before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] ${CLASSE_TOQUE}`}
           >
             {unmutedOnce ? (
               <Volume2 className="size-[18px] shrink-0" />
