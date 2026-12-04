@@ -9,6 +9,7 @@
 //   C. longe do fim, 3 mensagens chegando → "↓ 3 novas"; tocar leva ao fim.
 //   D. arrastar a linha para a esquerda (> 56 px) abre "Respondendo a…" com a citação; enviar
 //      mostra a mensagem com meia opacidade até o servidor confirmar, com a citação acima.
+//   F. (fase 1d.2) chips de reação: área de toque de 44×44, que não passa da mensagem seguinte; desenho igual.
 //   E. 6 mensagens chegando no fim: as linhas que já estavam não são recriadas (memo + chave).
 // Jogador comum na versão beta (chave "todos").
 //
@@ -46,6 +47,17 @@ todas.push(mensagem(agora0 - 7000, { user_name: 'Íris Sol', user_id: null, text
 todas.push(mensagem(agora0 - 6000, { user_name: 'Empire TV', user_id: 'empire-tv', text: 'ENQ::e1' }));
 todas.push(mensagem(agora0 - 5000, { text: 'esse vestido *surreal* _demais_', reply_to: { id: uid(TOTAL_HIST - 1), user: 'Lumi Ray', text: 'alguém viu?' } }));
 
+/** Altura do desenho do chip (px) medida antes da Task 2; tem de continuar igual. */
+const CHIP_ALTURA = 17.5;
+// Chips de reação (fase 1d.2, Task 2): duas mensagens com reação, uma comum entre elas.
+const CHIPS_ID = [TOTAL_HIST - 3, TOTAL_HIST - 1]; // índices em `todas` (mensagem número N tem id uid(N))
+const REACOES = [
+  { mensagem_id: uid(CHIPS_ID[0]), user_id: 'u9', emoji: '❤️' },
+  { mensagem_id: uid(CHIPS_ID[1]), user_id: 'u9', emoji: '🔥' },
+  { mensagem_id: uid(CHIPS_ID[1]), user_id: 'u8', emoji: '🔥' },
+  { mensagem_id: uid(CHIPS_ID[1]), user_id: 'u8', emoji: '😱' },
+];
+
 const resultados = [];
 function rec(nome, ok, extra) {
   resultados.push({ nome, ok: !!ok, extra });
@@ -67,7 +79,7 @@ await instalarRotas(page, BASE, {
   '/api/tv/enquetes': () => ({ ok: true, enquetes: [ENQUETE] }),
 });
 // Supabase simulado (comum.mjs): insert confirmado com atraso (dá para ver a meia opacidade).
-const { pedidos, empurrar } = await simularChatSupabase(page, { mensagens: todas, atrasoInsertMs: 1500, novaMensagem: (corpo) => mensagem(Date.now(), { ...corpo }) });
+const { pedidos, empurrar } = await simularChatSupabase(page, { mensagens: todas, reacoes: REACOES, atrasoInsertMs: 1500, novaMensagem: (corpo) => mensagem(Date.now(), { ...corpo }) });
 const foto = async (nome) => { if (FOTOS) await page.screenshot({ path: join(FOTOS, `${nome}.png`) }); };
 const chat = page.locator('[data-chat-beta]');
 const linhas = () => page.locator('[data-chat-beta] [id^="tvmsg-"]').count();
@@ -238,6 +250,55 @@ await page.waitForTimeout(800);
 const mesmas = await page.evaluate(() => window.__marcas.filter((el) => el.isConnected).length);
 rec('E. 6 mensagens chegando: as 30 últimas linhas continuam os mesmos nós', mesmas === 30, mesmas);
 rec('E. no fim depois de chegar', (await distFim()) < 4, await distFim());
+
+// ---- F: chips de reação com toque de 44×44 (decisão do dono, 04/12: opção B)
+await chat.evaluate((el) => { el.scrollTop = el.scrollHeight; el.dispatchEvent(new Event('scroll')); });
+await page.waitForTimeout(500);
+const chips = page.locator('[data-chat-beta] [data-reacao]');
+rec('F. há chips de reação no chat (❤️ 1, 🔥 2, 😱 1)', (await chips.count()) === 3, await chips.count());
+const sondas = await page.evaluate(() => {
+  const saida = [];
+  for (const chip of document.querySelectorAll('[data-chat-beta] [data-reacao]')) {
+    chip.scrollIntoView({ block: 'center' });
+    const r = chip.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    // Chips vizinhos dividem a área entre si (o de depois ganha a emenda): conta como acerto na fileira do chip.
+    const fileira = chip.parentElement;
+    const bate = (x, y) => { const el = document.elementFromPoint(x, y); return !!el && fileira.contains(el) && !!el.closest('[data-reacao]'); };
+    // extensão vertical e horizontal da área que o dedo acerta, a partir do centro
+    let cima = 0; while (cima < 60 && bate(cx, cy - cima - 0.5)) cima += 0.5;
+    let baixo = 0; while (baixo < 60 && bate(cx, cy + baixo + 0.5)) baixo += 0.5;
+    let esq = 0; while (esq < 80 && bate(cx - esq - 0.5, cy)) esq += 0.5;
+    let dir = 0; while (dir < 80 && bate(cx + dir + 0.5, cy)) dir += 0.5;
+    const linha = chip.closest('[id^="tvmsg-"]');
+    const prox = linha?.nextElementSibling?.closest?.('[id^="tvmsg-"]') ?? linha?.parentElement?.nextElementSibling?.querySelector?.('[id^="tvmsg-"]') ?? null;
+    const proxRect = prox ? prox.getBoundingClientRect() : null;
+    const cs = getComputedStyle(chip);
+    saida.push({
+      emoji: chip.getAttribute('data-reacao'),
+      alturaToque: cima + baixo, larguraToque: esq + dir,
+      // Na horizontal a área de chips vizinhos se divide ao meio; por isso os cantos laterais ficam a no máximo meia largura + 1,5 px.
+      cantos: [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => bate(cx + sx * Math.min(21, r.width / 2 + 1.5), cy + sy * 21)),
+      foraDe: [[0, -23], [0, 23]].map(([dx, dy]) => bate(cx + dx, cy + dy)),
+      fundoToque: cy + baixo, topoProx: proxRect ? proxRect.top : null,
+      centroProxAcertaChip: proxRect ? bate(cx, proxRect.top + proxRect.height / 2) : false,
+      chipLargura: Math.round(r.width * 10) / 10, chipAltura: Math.round(r.height * 10) / 10, raio: cs.borderTopLeftRadius,
+    });
+  }
+  return saida;
+});
+for (const x of sondas) {
+  rec(`F. chip ${x.emoji}: área de toque com 44 px de altura e de largura (mínimo)`, Math.abs(x.alturaToque - 44) <= 1 && x.larguraToque >= x.chipLargura + 3, x);
+  rec(`F. chip ${x.emoji}: os 4 cantos da área de toque acertam o chip, e 1 px além dela não`, x.cantos.every(Boolean) && x.foraDe.every((b) => !b), x);
+  rec(`F. chip ${x.emoji}: a área não passa da linha da mensagem seguinte`, x.topoProx != null && x.fundoToque <= x.topoProx + 0.5 && !x.centroProxAcertaChip, x);
+  // Desenho igual ao de antes: a altura e o raio da pílula não mudam (medidos antes da mudança).
+  rec(`F. chip ${x.emoji}: desenho igual ao de antes (altura ${CHIP_ALTURA} px, pílula)`, x.chipAltura === CHIP_ALTURA && parseFloat(x.raio) >= x.chipAltura / 2, x);
+}
+// Linhas sem reação não mudam: a altura de uma mensagem comum é a de sempre.
+const altura = (n) => page.evaluate((id) => document.getElementById(`tvmsg-${id}`)?.getBoundingClientRect().height ?? 0, uid(n));
+const alturaComum = await altura(CHIPS_ID[0] + 1), alturaRef = await altura(CHIPS_ID[0] - 8);
+rec('F. linha sem reação não ganhou espaço (mesma altura de outra mensagem comum)', alturaComum > 0 && Math.abs(alturaComum - alturaRef) <= 0.5, { alturaComum, alturaRef });
+await foto('F-chips');
 
 rec('sem erro no console', erros.length === 0, erros);
 await browser.close();

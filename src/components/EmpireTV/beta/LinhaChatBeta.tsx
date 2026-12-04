@@ -273,9 +273,12 @@ function LinhaMensagemBeta({
           )}
           {reacoes && reacoes.length > 0 && (
             // Chips "❤️ 3" (protótipo `.tvReacts`); o meu com contorno roxo.
-            // Tocar alterna. A área de toque passa um pouco da pílula (para
-            // baixo, na folga da linha) sem cobrir o texto de cima.
-            <span className="mt-[3px] flex flex-wrap gap-1" data-reacoes="">
+            // Tocar alterna. A área de toque é de 44×44 px, centralizada na
+            // pílula (decisão do dono, 04/12: opção B; sai um pouco do
+            // protótipo). O `mb` dá espaço só nas linhas COM reação para a área
+            // (13,25 px abaixo da pílula de 17,5 px) não invadir a mensagem
+            // seguinte: 13,25 − 4 px do `py-1` da linha = 9,25 → 10 px.
+            <span className="mb-[10px] mt-[3px] flex flex-wrap gap-1" data-reacoes="">
               {reacoes.map((r) => (
                 <button
                   key={r.emoji}
@@ -284,7 +287,7 @@ function LinhaMensagemBeta({
                   aria-pressed={r.minha}
                   aria-label={`${r.emoji} ${r.total}${r.minha ? ", sua reação" : ""}`}
                   data-reacao={r.emoji}
-                  className={`relative rounded-full px-[7px] py-px text-[11.5px] before:absolute before:-bottom-2 before:-top-[3px] before:left-1/2 before:w-full before:min-w-11 before:-translate-x-1/2 before:content-[''] ${CLASSE_TOQUE} ${
+                  className={`relative rounded-full px-[7px] py-px text-[11.5px] before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-full before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] ${CLASSE_TOQUE} ${
                     r.minha ? "bg-folha ring-1 ring-inset ring-destaque" : "bg-folha"
                   }`}
                 >
