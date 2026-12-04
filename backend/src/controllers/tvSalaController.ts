@@ -169,11 +169,13 @@ export async function listarLembretesController(request: Request): Promise<Respo
   }
 }
 
-/** A grade para os lembretes: programa → título e início (segmento mais cedo, `inicioDosProgramas`). */
+/** A grade para os lembretes (lança se a grade não pôde ser lida): programa → título e início (segmento mais cedo, `inicioDosProgramas`). */
 export async function gradeParaLembretes(): Promise<Map<string, { titulo: string; inicioMs: number }>> {
   // Import tardio: o controller da grade puxa módulos pesados que os outros testes desta rota não precisam.
-  const { readProgramas } = await import("./tvController");
-  return inicioDosProgramas(await readProgramas());
+  // Leitura ESTRITA: planilha fora do ar ou grade vazia lança (o cron deixa os lembretes para a
+  // rodada seguinte); só programa que falta numa grade lida de verdade conta como cancelado.
+  const { readProgramasEstrito } = await import("./tvController");
+  return inicioDosProgramas(await readProgramasEstrito());
 }
 
 /** POST /api/tv/lembretes  body: { programa_id, antecedencia_min | null } (null = "Não avisar mais"). */

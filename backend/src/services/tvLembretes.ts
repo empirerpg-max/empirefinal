@@ -14,8 +14,13 @@ const MIN = 60_000;
 /** Um lembrete de programa que começou há mais de 1 h já não serve: é marcado sem avisar. */
 const TOLERANCIA_MS = 60 * MIN;
 const MANTER_ENVIADOS_MS = 2 * 86_400_000;
-/** Avisos por execução do cron: cabem no limite de chamadas (sino na planilha + push por pessoa). */
-export const LIMITE_ENVIOS = 15;
+/**
+ * Avisos por execução do cron. Cada aviso gasta ~3 a 5 chamadas (append do sino + prefs/inscrições
+ * no KV + 1 fetch de push por aparelho) e a execução do cron de 10 em 10 min já divide o limite com os outros
+ * jobs (~40-50 medidas, ver src/cronJobs.ts): 8 avisos ≈ 24 a 40, com folga. Atraso máximo de um
+ * lote grande: ⌈vencidos ÷ 8⌉ × 10 min (80 vencidos ≈ 100 min).
+ */
+export const LIMITE_ENVIOS = 8;
 /** Linhas lidas por rodada (índice); só até LIMITE_ENVIOS saem, as outras são conferidas/ficam. */
 const LIMITE_LEITURA = 50;
 const JANELA_CONCILIAR_MS = 2 * 86_400_000;
@@ -128,7 +133,9 @@ async function conciliar(
 /**
  * Passada por hora (ciclo da hora do cron): recalcula os lembretes pendentes dos próximos ~2 dias,
  * para pegar programa ADIANTADO (o aviso novo cai antes do antigo) ou cancelado. Lê pelo índice,
- * até 200 linhas, e a grade UMA vez. Devolve quantos mudaram ou saíram.
+ * os 50 de aviso mais próximo (os mais urgentes primeiro; acima de 50, os mais distantes são
+ * conferidos nas passadas seguintes, quando entram na faixa dos 50), e a grade UMA vez. Grade
+ * que não pôde ser lida lança (nada é apagado). Devolve quantos mudaram ou saíram.
  */
 export async function conciliarPendentes(db: D1DatabaseLike, agoraMs: number, grade: GradeLembretes): Promise<number> {
   await garantirTabelaLembretes(db);

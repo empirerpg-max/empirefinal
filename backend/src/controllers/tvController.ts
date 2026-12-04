@@ -63,6 +63,22 @@ const PRESENCA_SHEET = "Presenca_TV";
 
 export async function readProgramas(): Promise<ProgramaRow[]> {
   const rows = await googleSheetsService.agendaTV.readValues(PROGRAMACAO_SHEET).catch(() => []);
+  return programasDasLinhas(rows);
+}
+
+/**
+ * Como `readProgramas`, mas SEM engolir erro: planilha fora do ar lança e grade vazia (só o
+ * cabeçalho) também. Para quem decide apagar coisas com base na grade (lembretes da TV): "a
+ * planilha falhou" não pode virar "o programa foi cancelado". `readProgramas` não muda.
+ */
+export async function readProgramasEstrito(): Promise<ProgramaRow[]> {
+  const rows = await googleSheetsService.agendaTV.readValues(PROGRAMACAO_SHEET);
+  const programas = programasDasLinhas(rows);
+  if (programas.length === 0) throw new Error("Grade da TV vazia ou indisponível.");
+  return programas;
+}
+
+function programasDasLinhas(rows: string[][] | null | undefined): ProgramaRow[] {
   if (!rows || rows.length < 2) return [];
   // Agenda_TV: Programa, Tipo, Material, Buff, Data, Horario, Capa_URL, Status, Topico_ID, Topico_URL, TIPO_EVENTO
   const headers = rows[0].map((h) => normalizeComparison(h));

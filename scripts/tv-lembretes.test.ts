@@ -13,11 +13,17 @@ mock.module(R + "services/sessionService.ts", () => ({
 }));
 const realG = await import(R + "services/googleSheetsService.ts");
 let agenda: string[][] = [];
+let gradeForaDoAr = false;
 mock.module(R + "services/googleSheetsService.ts", () => ({
   ...realG,
   googleSheetsService: {
     ...realG.googleSheetsService,
-    agendaTV: { readValues: async (aba: string) => (aba === "Agenda_TV" ? agenda : []) },
+    agendaTV: {
+      readValues: async (aba: string) => {
+        if (gradeForaDoAr) throw new Error("Sheets fora do ar");
+        return aba === "Agenda_TV" ? agenda : [];
+      },
+    },
   },
 }));
 
@@ -75,17 +81,17 @@ test("programa que começou há mais de 1 h: não envia, mas marca como enviado"
   expect(sqlite.query("SELECT enviado_em FROM tv_lembrete").get()).toEqual({ enviado_em: INI + 61 * MIN });
 });
 
-test("lotes de LIMITE_ENVIOS por rodada: 50 vencidos saem em rodadas seguidas, sem repetir nem perder", async () => {
+test("lotes de LIMITE_ENVIOS (8) por rodada: 50 vencidos saem em rodadas seguidas, sem repetir nem perder", async () => {
   limpar();
   for (let i = 0; i < 50; i++) await L.gravarLembrete(db, "j" + i, "pm", "M", INI, 0);
   const vistos: string[] = [];
   const tam: number[] = [];
-  for (let rodada = 0; rodada < 6; rodada++) {
+  for (let rodada = 0; rodada < 8; rodada++) {
     const n = await L.enviarLembretesVencidos(db, INI + MIN, async (l: any) => void vistos.push(l.jogadorId));
     tam.push(n);
   }
-  expect(L.LIMITE_ENVIOS).toBeLessThanOrEqual(20);
-  expect(tam).toEqual([15, 15, 15, 5, 0, 0]);
+  expect(L.LIMITE_ENVIOS).toBe(8);
+  expect(tam).toEqual([8, 8, 8, 8, 8, 8, 2, 0]);
   expect(vistos.length).toBe(50);
   expect(new Set(vistos).size).toBe(50);
 });
@@ -187,6 +193,7 @@ const get = () => C.listarLembretesController(new Request("http://x/api/tv/lembr
 
 beforeEach(() => {
   sessao = null;
+  gradeForaDoAr = false;
   limpar();
   agenda = [CAB, prog("Red Carpet", DATA_F, "20:00", "rc"), prog("Segmento 2", DATA_F, "21:00", "rc"), prog("Sem hora", "", "", "sh"), prog("Ontem", DATA_P, "20:00", "velho"), prog("Seg B", DATA_F, "22:00", "mix"), prog("Seg A", DATA_P, "22:00", "mix")];
 });
@@ -249,4 +256,27 @@ test("vários segmentos: vale o mais cedo (um já começou = o programa já come
   ] as any);
   expect(m.get("a")).toEqual({ titulo: "A1", inicioMs: Date.UTC(2026, 11, 5, 23, 0) });
   expect(m.has("b")).toBe(false);
+});
+
+test("planilha fora do ar ou grade vazia NUNCA apaga nem avisa lembretes (caminho real da grade)", async () => {
+  limpar();
+  const futuro = Date.now() + 3 * 86_400_000;
+  await L.gravarLembrete(db, "a", "rc", "Red Carpet", futuro, 0);
+  await L.gravarLembrete(db, "b", "rc", "Red Carpet", Date.now() - 60_000 + 60_000, 10); // vence já
+  sqlite.run("UPDATE tv_lembrete SET aviso_em = ?", [Date.now() - 60_000]);
+  const enviados: string[] = [];
+  const enviar = async (l: any) => void enviados.push(l.jogadorId);
+  for (const caso of ["lanca", "so-cabecalho", "vazia"]) {
+    gradeForaDoAr = caso === "lanca";
+    agenda = caso === "so-cabecalho" ? [CAB] : [];
+    expect(await L.enviarLembretesVencidos(db, Date.now(), enviar, C.gradeParaLembretes)).toBe(0);
+    expect(await L.conciliarPendentes(db, Date.now() - 120_000, C.gradeParaLembretes).catch(() => -1)).toBe(-1);
+    expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE enviado_em IS NULL").get() as any).c).toBe(2);
+  }
+  expect(enviados).toEqual([]);
+  // a planilha volta com o programa: aí sim confere e avisa
+  gradeForaDoAr = false;
+  agenda = [CAB, prog("Red Carpet", DATA_F, "20:00", "rc")];
+  expect(await L.enviarLembretesVencidos(db, Date.now(), enviar, C.gradeParaLembretes)).toBe(0); // adiado para daqui a 3 dias
+  expect((sqlite.query("SELECT COUNT(*) c FROM tv_lembrete WHERE enviado_em IS NULL").get() as any).c).toBe(2);
 });
