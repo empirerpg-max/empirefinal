@@ -136,6 +136,20 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
   - conferir se 5 abas cabem em 320 px com o nome aberto;
   - os ícones sem nome podem confundir quem usa pouco: o tutorial do Beta precisa mostrar os nomes.
 
+## Pedido do dono em 2026-12-04: lembrete de missão
+
+- **Shows de turnê nos Próximos eventos ficam sem sino** (decisão do dono; o
+  sininho "Lembrar" é só dos programas da TV, como na Task 14 da 1d).
+- **Novo: lembrar a pessoa de fazer a missão e notificá-la.** Pode ser feito.
+  Passa pelo processo completo (brainstorming → spec → plano → execução) depois
+  da 1d, reaproveitando o que a 1d criou: aviso no sino via
+  `registrarNotificacao`, push (`webPushService`), cron `*/10` em lotes que
+  caibam no limite por execução, e a tela Notificações do Beta (Task 15).
+  Perguntas para o brainstorming: quais missões (diárias, semanais, de evento);
+  quando avisar (hora fixa, X h antes de expirar, só se ainda não fez); se a
+  pessoa liga/desliga em "O que receber no celular"; custo D1 (nada por pessoa
+  a cada poucos segundos).
+
 ## Depois de tudo no main
 
 1. **Unslop.** Passar o unslop-anything (github.com/erkamyaman/unslop-anything)
