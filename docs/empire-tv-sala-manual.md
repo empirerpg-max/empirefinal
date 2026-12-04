@@ -95,7 +95,8 @@ Documentos de apoio:
   (sem o teclado), deitado com a janela mais larga que alta, retrato no resto.
   Deitado: vídeo em tela inteira, chat semitransparente à direita (38%), sem
   entrada no histórico, recuo do entalhe (`--recuo-esq`/`--recuo-dir`). Coluna:
-  abas na coluna, sem folhas. Roteiro: `node scripts/navegador/tv-beta-formas.mjs`.
+  fileira embaixo do vídeo que troca o conteúdo da coluna da direita, sem
+  folhas ("‹ Chat" ou o item ativo voltam ao chat). Roteiro: `node scripts/navegador/tv-beta-formas.mjs`.
 - **Beta (fase 1d):** o chat compacto é `src/components/EmpireTV/beta/ChatBeta.tsx`
   (linhas em `LinhaChatBeta.tsx`, memoizadas; dados em `useChatSala.ts`; regras
   puras em `src/lib/tv/chatBeta.ts`). Anteriores em páginas de 50 (`range`),

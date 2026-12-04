@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode } from "react";
-import { MessageSquare, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { api, type ProgramaTV } from "@/lib/api";
 import type { SalaAtual } from "@/lib/tv/salaFixa";
 import { useJogador, useIsAdmin } from "@/hooks/useJogador";
@@ -53,13 +53,6 @@ const ITENS: { id: FolhaSala; rotulo: string; icone: ReactNode }[] = [
   { id: "sobre", rotulo: "Sobre", icone: null },
 ];
 
-/** Abas da coluna do computador/tablet: Chat + as mesmas seções, sem folhas. */
-type AbaColuna = "chat" | FolhaSala;
-const ABAS_COLUNA: { id: AbaColuna; rotulo: string; icone: ReactNode }[] = [
-  { id: "chat", rotulo: "Chat", icone: <MessageSquare className="relative z-[2] size-[13px] shrink-0" aria-hidden="true" /> },
-  ...ITENS,
-];
-
 /**
  * Classes do chat no celular deitado (protótipo `.stackPage.tvroom.land`):
  * tema escuro sobre o vídeo, mensagens de 12,5 px sem foto e com fundo
@@ -100,11 +93,12 @@ const CLASSES_CHAT_DEITADO = [
  *     histórico (é só a forma da tela, não uma camada): girar de volta não
  *     deixa entrada órfã e uma folha aberta continua aberta;
  *   - "coluna" (tablet e computador): a sala fica ao lado do trilho/barra
- *     lateral da casca (não de ponta a ponta), vídeo à esquerda e, à direita,
- *     uma coluna com a fileira Chat · Red Carpet · Participantes · Enquetes ·
- *     Sobre no topo; o conteúdo troca dentro da coluna, **sem folhas** e sem
- *     entrada no histórico. O círculo "Sua participação" também abre o detalhe
- *     dentro da coluna (nenhuma aba fica marcada; Chat volta).
+ *     lateral da casca (não de ponta a ponta); à esquerda vídeo, faixa, barra
+ *     do admin e a fileira (Red Carpet · Participantes · Enquetes · Sobre, como
+ *     no protótipo); à direita a coluna do chat. A fileira troca o conteúdo da
+ *     coluna, **sem folhas** e sem entrada no histórico, com o item ativo
+ *     marcado; "‹ Chat" no topo da coluna ou tocar de novo no item ativo volta
+ *     ao chat. O círculo "Sua participação" também abre na coluna.
  *   A árvore é a mesma nas três formas (só classes mudam): girar não remonta o
  *   player nem o chat (texto digitado, posição da leitura e folha aberta ficam).
  */
@@ -202,7 +196,6 @@ export function SalaBeta({
 
   const espectadores = programa.ao_vivo && !proximo && programa.espectadores > 0 ? programa.espectadores : null;
   const itens = ITENS.filter((i) => i.id !== "redcarpet" || comRedCarpet);
-  const abasColuna = ABAS_COLUNA.filter((i) => i.id !== "redcarpet" || comRedCarpet);
   const { AdminEventoBar } = pecas;
   const propsSecoes: PropsSecoesSala = {
     programa,
@@ -286,43 +279,31 @@ export function SalaBeta({
     </div>
   );
 
+  // Fileira embaixo do vídeo (faixa e barra do admin), no celular em pé e na
+  // coluna (protótipo `.tvChips`, também no computador). Celular: abre a folha.
+  // Coluna: troca o conteúdo da coluna da direita, com o item ativo marcado;
+  // tocar de novo no ativo volta ao chat (como o "‹ Chat" do topo da coluna).
   const fileira = (
-    <div data-fileira-sala="" className={`min-w-0 shrink-0 py-1.5 ${coluna || deitado ? "hidden" : ""}`}>
-      <ScrollRow rotulo="Seções da sala">
-        {itens.map((it, i) => (
-          <div key={it.id} data-scroll-item={it.id} className={`shrink-0 ${i === 0 ? "pl-4" : ""} ${i === itens.length - 1 ? "pr-4" : "pr-2"}`}>
-            <button type="button" onClick={(e) => abrir(it.id, e)} className={`${classePilula(false)} gap-1`}>
-              {it.icone}
-              <RotuloPilula>{it.rotulo}</RotuloPilula>
-            </button>
-          </div>
-        ))}
-      </ScrollRow>
-    </div>
-  );
-
-  // Coluna: a seção aberta troca dentro da coluna (sem folha, sem entrada no
-  // histórico); o chat continua montado por baixo (invisível), com o texto
-  // digitado e a posição da leitura.
-  const abaColuna: AbaColuna = folha ?? "chat";
-  const secaoNaColuna = coluna && folha ? folha : null;
-  const abasDaColuna = coluna && (
-    <div className="min-w-0 shrink-0 border-b border-linha py-1.5" data-abas-coluna="">
-      <ScrollRow rotulo="Seções da sala" selecionado={abaColuna}>
-        {abasColuna.map((it, i) => {
-          const ativa = abaColuna === it.id;
+    <div
+      data-fileira-sala=""
+      className={`min-w-0 shrink-0 py-1.5 ${coluna ? "col-start-1 row-start-5 self-start" : deitado ? "hidden" : ""}`}
+    >
+      <ScrollRow rotulo="Seções da sala" selecionado={coluna && folha ? folha : undefined}>
+        {itens.map((it, i) => {
+          const ativa = coluna && folha === it.id;
           return (
-            <div key={it.id} data-scroll-item={it.id} className={`shrink-0 ${i === 0 ? "pl-3" : ""} ${i === abasColuna.length - 1 ? "pr-3" : "pr-2"}`}>
+            <div key={it.id} data-scroll-item={it.id} className={`shrink-0 ${i === 0 ? "pl-4" : ""} ${i === itens.length - 1 ? "pr-4" : "pr-2"}`}>
               <button
                 type="button"
-                aria-pressed={ativa}
-                onClick={() => {
+                aria-pressed={coluna ? ativa : undefined}
+                onClick={(e) => {
+                  if (!coluna) return abrir(it.id, e);
                   setOrigem(null);
-                  setFolha(it.id === "chat" ? null : it.id);
+                  setFolha(ativa ? null : it.id);
                 }}
                 className={`${classePilula(ativa)} gap-1`}
               >
-                <IndicadorPilula ativa={ativa} grupo="sala-tv-coluna" />
+                {coluna && <IndicadorPilula ativa={ativa} grupo="sala-tv-coluna" />}
                 {it.icone}
                 <RotuloPilula>{it.rotulo}</RotuloPilula>
               </button>
@@ -333,19 +314,23 @@ export function SalaBeta({
     </div>
   );
 
+  // Coluna: a seção aberta troca dentro da coluna (sem folha, sem entrada no
+  // histórico); o chat continua montado por baixo (invisível), com o texto
+  // digitado e a posição da leitura.
+  const secaoNaColuna = coluna && folha ? folha : null;
+
   const areaChat = (
     <div
       data-coluna-sala={coluna ? "" : undefined}
       className={
         coluna
-          ? "col-start-2 row-start-2 row-span-4 flex min-h-0 min-w-0 flex-col border-l border-linha"
+          ? "col-start-2 row-start-2 row-span-5 flex min-h-0 min-w-0 flex-col border-l border-linha"
           : deitado
             ? `absolute bottom-0 top-12 z-[6] flex w-[38%] min-h-0 min-w-0 flex-col ${CLASSES_CHAT_DEITADO}`
             : "flex min-h-0 flex-1 flex-col"
       }
       style={deitado ? { right: "var(--recuo-dir)" } : undefined}
     >
-      {abasDaColuna}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className={`flex min-h-0 flex-1 flex-col ${secaoNaColuna ? "invisible" : ""}`} aria-hidden={secaoNaColuna ? true : undefined}>
           <ChatBeta
@@ -363,8 +348,22 @@ export function SalaBeta({
           <section
             data-secao-coluna={secaoNaColuna}
             aria-label={tituloSecao(secaoNaColuna, propsSecoes)}
-            className="absolute inset-0 flex min-h-0 flex-col overflow-y-auto overscroll-contain bg-background px-4 pb-4 pt-5"
+            className="absolute inset-0 flex min-h-0 flex-col overflow-y-auto overscroll-contain bg-background px-4 pb-4"
           >
+            {/* Volta ao chat (o item ativo da fileira também volta). */}
+            <div className="sticky top-0 z-[1] -mx-4 mb-3 flex shrink-0 items-center border-b border-linha bg-background px-1">
+              <button
+                type="button"
+                data-voltar-chat=""
+                onClick={() => setFolha(null)}
+                className={`flex h-11 min-w-0 items-center gap-0.5 rounded-[10px] px-1.5 text-sm font-bold text-destaque ${CLASSE_TOQUE}`}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[20px] shrink-0">
+                  <path d="m15 5-7 7 7 7" />
+                </svg>
+                <span className="min-w-0 truncate">Chat</span>
+              </button>
+            </div>
             {secaoNaColuna === "minha" && (
               <h2 className="mb-3 min-w-0 truncate text-[17px] font-bold">{tituloSecao("minha", propsSecoes)}</h2>
             )}
@@ -393,7 +392,7 @@ export function SalaBeta({
       data-layout={layout}
       className={
         coluna
-          ? "pointer-events-auto absolute right-0 top-0 grid min-h-0 overflow-hidden bg-background grid-cols-[minmax(0,1fr)_clamp(320px,34%,400px)] grid-rows-[auto_auto_auto_auto_minmax(0,1fr)]"
+          ? "pointer-events-auto absolute right-0 top-0 grid min-h-0 overflow-hidden bg-background grid-cols-[minmax(0,1fr)_clamp(320px,34%,400px)] grid-rows-[auto_auto_auto_auto_auto_minmax(0,1fr)]"
           : deitado
             ? "pointer-events-auto absolute right-0 top-0 overflow-hidden bg-black"
             : "pointer-events-auto absolute right-0 top-0 flex flex-col overflow-hidden bg-background"

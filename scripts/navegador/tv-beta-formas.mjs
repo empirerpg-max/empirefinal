@@ -10,9 +10,10 @@
 //   C. Girar 390×844 → 844×390 → 390×844 com texto digitado, leitura no meio do chat e a folha
 //      Participantes aberta: o texto, a mensagem no alto da leitura e a folha continuam; nenhuma
 //      entrada nova no histórico; voltar fecha só a folha.
-//   D. Coluna (1300×800 e 768×1024): a sala fica ao lado do trilho/barra lateral, as abas trocam o
-//      conteúdo dentro da coluna sem folha e sem entrada no histórico; "Sua participação" abre na
-//      coluna; Chat volta com o texto digitado.
+//   D. Coluna (1300×800 e 768×1024): a sala fica ao lado do trilho/barra lateral; a fileira fica
+//      embaixo do vídeo (correção 2, como no protótipo) e troca o conteúdo da coluna sem folha e
+//      sem entrada no histórico; volta ao chat por "‹ Chat" e pelo item ativo; "Sua participação"
+//      abre na coluna; o chat da coluna começa pela faixa da enquete.
 //   E. (correção 1) Deitado: recuo do entalhe forçado por estilo (o Chromium não tem entalhe) — ⌄,
 //      Ao vivo e o chat ficam fora dele; Aa, GIF e 📊 (admin) continuam na caixa com 44 px de toque;
 //      o aviso de enquete no chat abre a folha Enquetes (é por ela que se vota deitado).
@@ -151,14 +152,14 @@ for (const [w, h, esperado] of FORMAS) {
   if (esperado === 'deitado') {
     const larg = await page.evaluate(() => { const c = document.querySelector('[data-chat-beta]').closest('.absolute').getBoundingClientRect(); return Math.round((c.width / innerWidth) * 100); });
     rec('A. deitado: chat na direita com ~38% da largura', larg >= 36 && larg <= 40, larg);
-    const escondidos = await page.evaluate(() => ['header', '[data-abas-coluna]'].map((s) => { const el = document.querySelector(`[data-sala-beta] ${s}`); return !el || el.getBoundingClientRect().height === 0; }));
-    rec('A. deitado: sem cabeçalho e sem abas da coluna', escondidos.every(Boolean), escondidos);
+    const semCabecalho = await page.evaluate(() => document.querySelector('[data-sala-beta] header').getBoundingClientRect().height === 0);
+    rec('A. deitado: sem cabeçalho', semCabecalho, null);
   }
-  // A fileira de folhas do celular (Red Carpet · Participantes · …) só aparece em pé. A mesma
-  // checagem dá "à vista" no retrato, então falharia se a fileira aparecesse deitado/na coluna.
+  // A fileira (Red Carpet · Participantes · …) fica embaixo do vídeo em pé e na coluna (protótipo)
+  // e some deitado. A mesma checagem dá "à vista" nas outras formas, então falharia se aparecesse deitado.
   const fileiraAlt = await page.locator('[data-sala-beta] [data-fileira-sala]').evaluate((el) => el.getBoundingClientRect().height);
-  if (esperado === 'retrato') rec(`A. ${w}×${h}: fileira de folhas à vista em pé`, fileiraAlt > 40, fileiraAlt);
-  else rec(`A. ${w}×${h}: sem a fileira de folhas do celular`, fileiraAlt === 0, fileiraAlt);
+  if (esperado === 'deitado') rec(`A. ${w}×${h}: sem a fileira`, fileiraAlt === 0, fileiraAlt);
+  else rec(`A. ${w}×${h}: fileira à vista`, fileiraAlt > 40, fileiraAlt);
   await foto(page, `A-${w}x${h}`);
   rec(`A. ${w}×${h}: 0 erros no console`, erros.length === 0, erros);
   await ctx.close();
@@ -264,25 +265,51 @@ for (const [w, h, esquerda] of [[1300, 800, 240], [768, 1024, 92]]) {
   const input = page.locator('[data-caixa-beta] input');
   await input.fill('texto da coluna');
   const hist0 = await page.evaluate(() => history.length);
-  const abas = await page.locator('[data-abas-coluna] [data-scroll-item]').evaluateAll((els) => els.map((e) => e.getAttribute('data-scroll-item')));
-  rec(`D. ${w}: abas Chat · Red Carpet · Participantes · Enquetes · Sobre`, abas.join(',') === 'chat,redcarpet,participantes,enquetes,sobre', abas);
-  rec(`D. ${w}: sem a fileira de folhas embaixo do vídeo`, await page.locator('[data-sala-beta] > div:not([data-coluna-sala]) [data-scroll-item="participantes"]').evaluate((el) => el.getBoundingClientRect().height === 0).catch(() => true), null);
+  const fileira = page.locator('[data-sala-beta] [data-fileira-sala]');
+  const abas = await fileira.locator('[data-scroll-item]').evaluateAll((els) => els.map((e) => e.getAttribute('data-scroll-item')));
+  rec(`D. ${w}: fileira Red Carpet · Participantes · Enquetes · Sobre (sem Chat)`, abas.join(',') === 'redcarpet,participantes,enquetes,sobre', abas);
+  const pos = await page.evaluate(() => {
+    const sala = document.querySelector('[data-sala-beta]');
+    const f = sala.querySelector('[data-fileira-sala]').getBoundingClientRect();
+    const v = sala.querySelector('[data-video-caixa]').getBoundingClientRect();
+    const c = sala.querySelector('[data-coluna-sala]').getBoundingClientRect();
+    return { fTopo: Math.round(f.top), vFundo: Math.round(v.bottom), fDir: Math.round(f.right), cEsq: Math.round(c.left), dentroColuna: !!sala.querySelector('[data-coluna-sala] [data-fileira-sala]') };
+  });
+  rec(`D. ${w}: fileira embaixo do vídeo, à esquerda da coluna do chat`, pos.fTopo >= pos.vFundo && pos.fDir <= pos.cEsq + 1 && !pos.dentroColuna, pos);
+  rec(`D. ${w}: chat da coluna começa pela faixa da enquete fixada`, await page.evaluate(() => {
+    const col = document.querySelector('[data-coluna-sala]').getBoundingClientRect();
+    const faixa = document.querySelector('[data-coluna-sala] [data-enquete-faixa]');
+    return !!faixa && Math.abs(faixa.getBoundingClientRect().top - col.top) <= 1;
+  }), null);
   for (const aba of ['participantes', 'enquetes', 'sobre', 'redcarpet']) {
-    await page.locator(`[data-abas-coluna] [data-scroll-item="${aba}"] button`).click();
+    await fileira.locator(`[data-scroll-item="${aba}"] button`).click();
     await page.waitForTimeout(500);
     const secao = await page.locator('[data-coluna-sala] [data-secao-coluna]').getAttribute('data-secao-coluna').catch(() => null);
     const dialogos = await page.locator('[role=dialog]').count();
     rec(`D. ${w}: aba ${aba} troca o conteúdo na coluna, sem folha`, secao === aba && dialogos === 0, { secao, dialogos });
-    rec(`D. ${w}: aba ${aba} marcada`, (await page.locator(`[data-abas-coluna] [data-scroll-item="${aba}"] button`).getAttribute('aria-pressed')) === 'true', null);
+    rec(`D. ${w}: item ${aba} marcado`, (await fileira.locator(`[data-scroll-item="${aba}"] button`).getAttribute('aria-pressed')) === 'true', null);
   }
+  // Tocar de novo no item ativo volta ao chat.
+  await fileira.locator('[data-scroll-item="redcarpet"] button').click();
+  await page.waitForTimeout(500);
+  rec(`D. ${w}: tocar de novo no item ativo volta ao chat`, (await page.locator('[data-coluna-sala] [data-secao-coluna]').count()) === 0 && (await input.isVisible()) && (await fileira.locator('button[aria-pressed="true"]').count()) === 0, null);
+  // "‹ Chat" no topo da coluna volta ao chat.
+  await fileira.locator('[data-scroll-item="participantes"] button').click();
+  await page.waitForTimeout(500);
+  const voltarChat = page.locator('[data-coluna-sala] [data-voltar-chat]');
+  const vc = await voltarChat.boundingBox();
+  rec(`D. ${w}: "‹ Chat" no topo da coluna, com 44 px`, !!vc && vc.height >= 44 && (await voltarChat.innerText()).trim() === 'Chat', vc);
+  await voltarChat.click();
+  await page.waitForTimeout(500);
+  rec(`D. ${w}: "‹ Chat" volta ao chat`, (await page.locator('[data-coluna-sala] [data-secao-coluna]').count()) === 0 && (await input.isVisible()), null);
   await foto(page, `D-${w}-redcarpet`);
   await page.locator('[data-sala-beta] [aria-label^="Sua participação"]').first().click();
   await page.waitForTimeout(500);
   rec(`D. ${w}: "Sua participação" abre na coluna`, (await page.locator('[data-coluna-sala] [data-secao-coluna="minha"]').count()) === 1 && (await page.locator('[role=dialog]').count()) === 0, null);
-  await page.locator('[data-abas-coluna] [data-scroll-item="chat"] button').click();
+  await page.locator('[data-coluna-sala] [data-voltar-chat]').click();
   await page.waitForTimeout(500);
   rec(`D. ${w}: Chat volta, com o texto digitado`, (await page.locator('[data-coluna-sala] [data-secao-coluna]').count()) === 0 && (await input.inputValue()) === 'texto da coluna' && (await input.isVisible()), null);
-  rec(`D. ${w}: trocar de aba não criou entrada no histórico`, (await page.evaluate(() => history.length)) === hist0, { antes: hist0, depois: await page.evaluate(() => history.length) });
+  rec(`D. ${w}: trocar de seção não criou entrada no histórico`, (await page.evaluate(() => history.length)) === hist0, { antes: hist0, depois: await page.evaluate(() => history.length) });
   const lat = await semRolagemLateral(page);
   rec(`D. ${w}: sem rolagem lateral`, lat.ok, lat);
   rec(`D. ${w}: 0 erros no console`, erros.length === 0, erros);
@@ -369,11 +396,11 @@ for (const variante of ['chat', 'folha']) {
   await page.waitForTimeout(1000);
   rec(`G(${variante}). 1300: forma coluna`, (await layout(page)) === 'coluna', await layout(page));
   rec(`G(${variante}). a seção Participantes aparece na coluna, sem folha`, (await page.locator('[data-coluna-sala] [data-secao-coluna="participantes"]').count()) === 1 && (await page.locator('[role=dialog]').count()) === 0, null);
-  rec(`G(${variante}). aba Participantes marcada`, (await page.locator('[data-abas-coluna] [data-scroll-item="participantes"] button').getAttribute('aria-pressed')) === 'true', null);
+  rec(`G(${variante}). item Participantes marcado na fileira`, (await page.locator('[data-fileira-sala] [data-scroll-item="participantes"] button').getAttribute('aria-pressed')) === 'true', null);
   const pilha = await page.evaluate(() => history.state?.__overlays ?? []);
   rec(`G(${variante}). a entrada da folha saiu (pilha de camadas vazia no estado atual)`, Array.isArray(pilha) && pilha.length === 0, pilha);
   if (variante === 'chat') {
-    await page.locator('[data-abas-coluna] [data-scroll-item="chat"] button').click();
+    await page.locator('[data-coluna-sala] [data-voltar-chat]').click();
     await page.waitForTimeout(400);
   }
   await page.setViewportSize({ width: 390, height: 844 });
