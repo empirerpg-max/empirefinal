@@ -1,7 +1,7 @@
 // Sala da TV no BETA (fase 1d, Task 12) — formas da sala: em pé, deitado, coluna e teclado aberto.
 //
 // /api/* e o chat do Supabase simulados (comum.mjs), como em tv-beta-chat.mjs. Jogador comum, beta.
-//   A. 390×844, 844×390, 768×1024, 1300×800: a forma certa (`data-layout`), nada cobre o vídeo
+//   A. 390×844, 844×390, 768×1024 (retrato, decisão do dono 04/12), 1024×768, 1300×800: a forma certa (`data-layout`), nada cobre o vídeo
 //      (pontos do vídeo caem no próprio vídeo; deitado: tudo fora da coluna do chat e a faixa
 //      de cima com os botões), sem rolagem lateral, 0 erros no console.
 //   B. Teclado em pé: `visualViewport` simulado com 500 px (como o iPhone, janela inteira) e a
@@ -10,7 +10,7 @@
 //   C. Girar 390×844 → 844×390 → 390×844 com texto digitado, leitura no meio do chat e a folha
 //      Participantes aberta: o texto, a mensagem no alto da leitura e a folha continuam; nenhuma
 //      entrada nova no histórico; voltar fecha só a folha.
-//   D. Coluna (1300×800 e 768×1024): a sala fica ao lado do trilho/barra lateral; a fileira fica
+//   D. Coluna (1300×800 e 1024×768): a sala fica ao lado do trilho/barra lateral; a fileira fica
 //      embaixo do vídeo (correção 2, como no protótipo) e troca o conteúdo da coluna sem folha e
 //      sem entrada no histórico; volta ao chat por "‹ Chat" e pelo item ativo; "Sua participação"
 //      abre na coluna; o chat da coluna começa pela faixa da enquete.
@@ -28,6 +28,9 @@
 //      direita de ⌄/Ao vivo (como a versão anterior, `sobreVideo`), fora do entalhe e da coluna do
 //      chat, com ≥ 44 px de toque, e continua à vista quando os controles do vídeo somem. Ao virar
 //      para o retrato ele volta para a faixa (fora do vídeo).
+//   I. (fase 1d.2) Tablet girando 768×1024 → 1024×768 → 768×1024 com texto digitado e leitura no
+//      meio do chat: retrato → coluna → retrato, o chat não remonta (mesmas linhas), o texto e a
+//      mensagem no alto da leitura continuam, nenhuma entrada nova no histórico.
 //
 // Uso: bun run build && (servidor em BASE, padrão http://localhost:8799)
 //      node scripts/navegador/tv-beta-formas.mjs   (opcional BASE=..., FOTOS=<pasta>)
@@ -144,7 +147,7 @@ const campoVisivel = (page, limite) => page.locator('[data-caixa-beta] input').e
 }, limite);
 
 // ---- A: as quatro formas
-const FORMAS = [[390, 844, 'retrato'], [844, 390, 'deitado'], [768, 1024, 'coluna'], [1300, 800, 'coluna']];
+const FORMAS = [[390, 844, 'retrato'], [844, 390, 'deitado'], [768, 1024, 'retrato'], [1024, 768, 'coluna'], [1300, 800, 'coluna']];
 for (const [w, h, esperado] of FORMAS) {
   const { ctx, page, erros } = await abrirSala(w, h);
   rec(`A. ${w}×${h} → ${esperado}`, (await layout(page)) === esperado, await layout(page));
@@ -261,7 +264,7 @@ for (const [w, h, esperado] of FORMAS) {
 }
 
 // ---- D: coluna
-for (const [w, h, esquerda] of [[1300, 800, 240], [768, 1024, 92]]) {
+for (const [w, h, esquerda] of [[1300, 800, 240], [1024, 768, 240]]) {
   const { ctx, page, erros } = await abrirSala(w, h);
   const sala = await page.locator('[data-sala-beta]').evaluate((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; });
   rec(`D. ${w}: sala ao lado da barra lateral (${esquerda} px), não de ponta a ponta`, sala.left === esquerda && sala.right === w, sala);
@@ -479,6 +482,36 @@ for (const variante of ['chat', 'folha']) {
   const m3 = await med();
   rec('H. retrato: o "Atualizar" volta para a faixa (fora do vídeo)', !!m3 && !m3.noVideo && m3.naFaixa && (await visiveis()) === 1, m3);
   rec('H. 0 erros no console', erros.length === 0, erros);
+  await ctx.close();
+}
+
+// ---- I: tablet girando (768 ↔ 1024)
+{
+  const { ctx, page, erros } = await abrirSala(768, 1024);
+  rec('I. 768×1024 em pé: retrato', (await layout(page)) === 'retrato', await layout(page));
+  const input = page.locator('[data-caixa-beta] input');
+  await input.fill('texto do tablet');
+  await page.locator('[data-chat-beta]').evaluate((el) => { el.scrollTop = el.scrollHeight / 2; el.dispatchEvent(new Event('scroll')); });
+  await page.waitForTimeout(400);
+  const ancora = await page.locator('[data-chat-beta]').evaluate((el) => {
+    const topo = el.getBoundingClientRect().top;
+    const linha = [...el.querySelectorAll('[id^="tvmsg-"]')].find((l) => l.getBoundingClientRect().bottom > topo);
+    return { id: linha.id, d: linha.getBoundingClientRect().top - topo };
+  });
+  const dist = () => page.evaluate((id) => document.getElementById(id).getBoundingClientRect().top - document.querySelector('[data-chat-beta]').getBoundingClientRect().top, ancora.id);
+  const hist0 = await page.evaluate(() => history.length);
+  const linhas0 = await page.locator('[data-chat-beta] [id^="tvmsg-"]').count();
+  for (const [w, h, esperado] of [[1024, 768, 'coluna'], [768, 1024, 'retrato']]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(1000);
+    rec(`I. girou para ${w}×${h}: ${esperado}`, (await layout(page)) === esperado, await layout(page));
+    rec(`I. ${w}×${h}: texto digitado continua`, (await input.inputValue()) === 'texto do tablet', await input.inputValue());
+    const d = await dist();
+    rec(`I. ${w}×${h}: a mesma mensagem no alto da leitura`, Math.abs(d - ancora.d) <= 2, { antes: ancora.d, depois: d });
+    rec(`I. ${w}×${h}: chat não remontado (mesmas linhas)`, (await page.locator('[data-chat-beta] [id^="tvmsg-"]').count()) === linhas0, null);
+    rec(`I. ${w}×${h}: girar não criou entrada no histórico`, (await page.evaluate(() => history.length)) === hist0, null);
+  }
+  rec('I. 0 erros no console', erros.length === 0, erros);
   await ctx.close();
 }
 

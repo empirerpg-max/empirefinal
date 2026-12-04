@@ -5,6 +5,7 @@ import {
   estabilizarReacoes,
   layoutSala,
   LARGURA_COLUNA_SALA,
+  LARGURA_COLUNA_SEMPRE_SALA,
   ALTURA_MIN_COLUNA_SALA,
   montarItensChat,
   papelDaMensagem,
@@ -216,10 +217,18 @@ describe("layoutSala (Task 12)", () => {
   test("celular deitado (844×390) → deitado", () => {
     expect(layoutSala({ largura: 844, altura: 390, tecladoPx: 0 })).toBe("deitado");
   });
-  test("tablet (768×1024) e computador (1300×800) → coluna", () => {
-    expect(layoutSala({ largura: 768, altura: 1024, tecladoPx: 0 })).toBe("coluna");
-    expect(layoutSala({ largura: 1300, altura: 800, tecladoPx: 0 })).toBe("coluna");
+  test("tablet em pé (768×1024, 820×1180) → retrato, igual ao celular (decisão do dono 04/12)", () => {
+    expect(layoutSala({ largura: 768, altura: 1024, tecladoPx: 0 })).toBe("retrato");
+    expect(layoutSala({ largura: 820, altura: 1180, tecladoPx: 0 })).toBe("retrato");
+  });
+  test("tablet deitado (1024×768), tablet grande em pé (1024×1366) e computador (1300×800) → coluna", () => {
     expect(layoutSala({ largura: 1024, altura: 768, tecladoPx: 0 })).toBe("coluna");
+    expect(layoutSala({ largura: 1024, altura: 1366, tecladoPx: 0 })).toBe("coluna");
+    expect(layoutSala({ largura: 1300, altura: 800, tecladoPx: 0 })).toBe("coluna");
+  });
+  test("girar o tablet (768↔1024) troca a forma nos dois sentidos", () => {
+    const f = (largura: number, altura: number) => layoutSala({ largura, altura, tecladoPx: 0 });
+    expect([f(768, 1024), f(1024, 768), f(768, 1024)]).toEqual(["retrato", "coluna", "retrato"]);
   });
   test("teclado aberto em 390×844 → retrato (a janela encolhida ou não)", () => {
     // iOS: a janela não encolhe; Android: encolhe e o teclado devolve a diferença.
@@ -232,11 +241,16 @@ describe("layoutSala (Task 12)", () => {
     expect(layoutSala({ largura: 1024, altura: 418, tecladoPx: 350 })).toBe("coluna");
     expect(layoutSala({ largura: 844, altura: 150, tecladoPx: 240 })).toBe("deitado");
   });
-  test("limites: coluna a partir de 760 px de largura e 500 px de altura (sem o teclado)", () => {
+  test("limites: coluna com 1024 px ou mais, ou 760 px ou mais e mais larga que alta; 500 px de altura (sem o teclado)", () => {
     expect(LARGURA_COLUNA_SALA).toBe(760);
+    expect(LARGURA_COLUNA_SEMPRE_SALA).toBe(1024);
     expect(ALTURA_MIN_COLUNA_SALA).toBe(500);
-    expect(layoutSala({ largura: 759, altura: 1024, tecladoPx: 0 })).toBe("retrato");
-    expect(layoutSala({ largura: 760, altura: 1024, tecladoPx: 0 })).toBe("coluna");
+    expect(layoutSala({ largura: 759, altura: 600, tecladoPx: 0 })).toBe("deitado");
+    expect(layoutSala({ largura: 760, altura: 759, tecladoPx: 0 })).toBe("coluna");
+    expect(layoutSala({ largura: 760, altura: 760, tecladoPx: 0 })).toBe("retrato");
+    expect(layoutSala({ largura: 760, altura: 1024, tecladoPx: 0 })).toBe("retrato");
+    expect(layoutSala({ largura: 1023, altura: 1366, tecladoPx: 0 })).toBe("retrato");
+    expect(layoutSala({ largura: 1024, altura: 1366, tecladoPx: 0 })).toBe("coluna");
     expect(layoutSala({ largura: 932, altura: 430, tecladoPx: 0 })).toBe("deitado");
     expect(layoutSala({ largura: 1300, altura: 499, tecladoPx: 0 })).toBe("deitado");
     expect(layoutSala({ largura: 1300, altura: 500, tecladoPx: 0 })).toBe("coluna");

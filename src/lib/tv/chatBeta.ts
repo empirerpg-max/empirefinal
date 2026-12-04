@@ -201,8 +201,10 @@ export function estabilizarReacoes<R extends ReacaoResumo>(
 /** Forma da sala do Beta (spec 6.19 itens 9–11 e 6.10). */
 export type LayoutSala = "retrato" | "deitado" | "coluna";
 
-/** Largura a partir da qual a sala vira vídeo + coluna (a mesma da versão anterior). */
+/** Largura a partir da qual a sala PODE virar vídeo + coluna (a mesma da versão anterior), desde que a janela seja mais larga que alta. */
 export const LARGURA_COLUNA_SALA = 760;
+/** Largura a partir da qual a sala é vídeo + coluna mesmo em pé (tablet grande, 1024×1366). */
+export const LARGURA_COLUNA_SEMPRE_SALA = 1024;
 /**
  * Altura mínima (sem o teclado) da forma coluna: abaixo dela a tela larga é
  * um celular deitado (844×390, 932×430), em que vídeo em tela inteira com o
@@ -218,8 +220,10 @@ export const ALTURA_MIN_COLUNA_SALA = 500;
  *   `altura + tecladoPx`, então abrir o teclado nunca troca a forma.
  *
  * Regra:
- * 1. **coluna** com largura ≥ 760 px e altura ≥ 500 px (tablet em pé ou
- *    deitado, computador): vídeo à esquerda, coluna com abas à direita;
+ * 1. **coluna** com altura ≥ 500 px e (largura ≥ 1024 px, ou largura ≥ 760 px
+ *    e mais larga que alta): tablet deitado e computador; vídeo à esquerda,
+ *    coluna com abas à direita. Tablet em pé (768×1024, 820×1180) NÃO entra:
+ *    fica "retrato", a sala igual à do celular (decisão do dono, 04/12);
  * 2. **deitado** com a janela mais larga que alta (celular deitado, ou janela
  *    larga e muito baixa): vídeo em tela inteira e chat semitransparente à direita;
  * 3. **retrato** no resto (celular em pé; também antes de medir).
@@ -236,7 +240,7 @@ export function layoutSala({
   const l = Number.isFinite(largura) ? largura : 0;
   const a = (Number.isFinite(altura) ? altura : 0) + (Number.isFinite(tecladoPx) ? Math.max(0, tecladoPx) : 0);
   if (l <= 0 || a <= 0) return "retrato";
-  if (l >= LARGURA_COLUNA_SALA && a >= ALTURA_MIN_COLUNA_SALA) return "coluna";
+  if (a >= ALTURA_MIN_COLUNA_SALA && (l >= LARGURA_COLUNA_SEMPRE_SALA || (l >= LARGURA_COLUNA_SALA && l > a))) return "coluna";
   if (l > a) return "deitado";
   return "retrato";
 }
