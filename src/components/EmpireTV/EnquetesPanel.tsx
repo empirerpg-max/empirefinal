@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { Download, Loader2, Plus } from "lucide-react";
 import { api, type EnqueteTV } from "@/lib/api";
 import { getStoredLogin } from "@/components/LoginScreen";
+import { ScrollRow } from "@/components/ScrollRow";
+import { formatarMedia, mediaDaNota, textoVencedorEnquete } from "@/lib/tv/enqueteNota";
 
 function hora(ms: number | null): string {
   if (ms == null) return "";
@@ -14,11 +16,38 @@ function dataHora(ms: number | null): string {
   return new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-/** Texto do vencedor de uma enquete encerrada: a opção, "empate" ou "sem votos". */
+/**
+ * Texto do vencedor de uma enquete encerrada: a opção, "empate" ou "sem
+ * votos"; na Nota, "média 8,5". Vai no aviso "🏁 Enquete encerrada: … · Ver
+ * resultado" do chat das duas versões.
+ */
 export function textoVencedor(e: EnqueteTV): string {
-  if (e.vencedores.length === 1) return e.opcoes[e.vencedores[0]] ?? "";
-  if (e.vencedores.length > 1) return "empate";
-  return "sem votos";
+  return textoVencedorEnquete(e);
+}
+
+/**
+ * Notas da enquete Nota numa fileira: cada nota com toque de 44 px ou mais,
+ * dividindo a largura; quando não cabem (0 a 10 no celular), a fileira rola
+ * (`ScrollRow`, com as setas).
+ */
+function FileiraNotas({
+  opcoes,
+  selecionado,
+  children,
+}: {
+  opcoes: string[];
+  selecionado?: number;
+  children: (op: string, i: number) => ReactNode;
+}) {
+  return (
+    <ScrollRow rotulo="Notas" selecionado={selecionado != null ? String(selecionado) : undefined} className="mt-1.5">
+      {opcoes.map((op, i) => (
+        <div key={i} data-scroll-item={String(i)} className="flex-1 basis-0 min-w-12 px-0.5 first:pl-0 last:pr-0">
+          {children(op, i)}
+        </div>
+      ))}
+    </ScrollRow>
+  );
 }
 
 /**
@@ -54,6 +83,7 @@ export function EnqueteCartao({
   const votou = !!e.meuVoto && e.meuVoto.length > 0;
   const podeVotar = e.aberta && (!votou || mudando);
   const multipla = e.tipo === "multipla";
+  const nota = e.tipo === "nota";
 
   useEffect(() => {
     if (!e.aberta) {
@@ -136,7 +166,102 @@ export function EnqueteCartao({
   const meu = e.meuVoto ?? [];
 
   let corpo: ReactNode;
-  if (podeVotar) {
+  if (nota && podeVotar) {
+    // Nota: um toque na nota vota (como a escolha única).
+    corpo = (
+      <>
+        <FileiraNotas opcoes={e.opcoes} selecionado={mudando ? meu[0] : undefined}>
+          {(op, i) => (
+            <button
+              type="button"
+              onClick={() => tocarOpcao(i)}
+              disabled={enviando}
+              data-nota={op}
+              aria-label={`Nota ${op}`}
+              className={`w-full h-11 px-1 rounded-xl text-[15px] font-extrabold tabular-nums transition active:scale-95 disabled:opacity-60 ${
+                mudando && meu.includes(i) ? "bg-primary/15 ring-1 ring-primary/50" : "bg-muted/60 hover:bg-muted"
+              }`}
+            >
+              {op}
+            </button>
+          )}
+        </FileiraNotas>
+        {mudando && (
+          <button
+            type="button"
+            onClick={() => { setMudando(false); setSel([]); }}
+            className="mt-1.5 px-2 py-1 max-w-full min-w-0 rounded-md text-[11.5px] font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <span className="block truncate">Cancelar</span>
+          </button>
+        )}
+      </>
+    );
+  } else if (nota && mostraBarras) {
+    // Nota: a média em destaque e as barras por nota (sem 🏆: o resultado é a média).
+    const media = mediaDaNota(e.opcoes, e.contagem!);
+    corpo = (
+      <>
+        <div data-media-nota className="flex items-baseline gap-2 mt-1.5 min-w-0">
+          {media == null ? (
+            <span className="text-[13px] font-semibold text-muted-foreground">{e.aberta ? "Ninguém votou ainda" : "Sem votos"}</span>
+          ) : (
+            <>
+              <span className="shrink-0 text-[12px] font-bold text-muted-foreground">Média</span>
+              <b className="shrink-0 text-[24px] font-black leading-none tabular-nums text-foreground">{formatarMedia(media)}</b>
+            </>
+          )}
+        </div>
+        {/* Barras por nota em colunas (cabem 11 numa linha, sem empurrar o chat). */}
+        <div className="flex items-end gap-1 mt-2 min-w-0">
+          {e.opcoes.map((op, i) => {
+            const pct = e.pct![i] ?? 0;
+            const votos = e.contagem![i] ?? 0;
+            const minha = meu.includes(i);
+            return (
+              <div
+                key={i}
+                data-barra-nota={op}
+                data-minha={minha ? "" : undefined}
+                role="img"
+                aria-label={`Nota ${op}: ${votos} ${votos === 1 ? "voto" : "votos"}, ${pct}%${minha ? ", seu voto" : ""}`}
+                className="flex-1 min-w-0 flex flex-col items-center gap-1"
+              >
+                <span className="text-[10px] font-semibold leading-none tabular-nums text-muted-foreground">{pct}%</span>
+                <div className="relative w-full h-14 rounded-md bg-muted/60 overflow-hidden">
+                  <span
+                    className={`absolute inset-x-0 bottom-0 ${minha ? "bg-primary/55" : "bg-primary/30"} transition-[height] duration-500`}
+                    style={{ height: `${pct}%` }}
+                    aria-hidden="true"
+                  />
+                </div>
+                <b className={`text-[12px] leading-none tabular-nums ${minha ? "text-primary" : ""}`}>
+                  {minha ? `✓${op}` : op}
+                </b>
+              </div>
+            );
+          })}
+        </div>
+      </>
+    );
+  } else if (nota) {
+    // Votou numa Nota com "resultado só no fim": mostra a própria nota.
+    corpo = (
+      <FileiraNotas opcoes={e.opcoes} selecionado={meu[0]}>
+        {(op, i) => (
+          <div
+            data-nota={op}
+            aria-current={meu.includes(i) ? "true" : undefined}
+            className={`grid w-full h-11 px-1 place-items-center rounded-xl text-[15px] font-extrabold tabular-nums ${
+              meu.includes(i) ? "bg-primary text-primary-foreground" : "bg-muted/40 text-muted-foreground"
+            }`}
+          >
+            {op}
+          </div>
+        )}
+      </FileiraNotas>
+    );
+  } else if (podeVotar) {
     corpo = (
       <>
         {e.opcoes.map((op, i) => {
@@ -251,7 +376,7 @@ export function EnqueteCartao({
           </b>
         )}
         <span className="min-w-0 truncate text-[11px] text-muted-foreground">
-          {multipla ? "Múltipla escolha" : "Escolha única"}
+          {multipla ? "Múltipla escolha" : nota ? `Nota de ${e.opcoes[0] ?? ""} a ${e.opcoes[e.opcoes.length - 1] ?? ""}` : "Escolha única"}
         </span>
       </div>
       <p className="mt-1 font-extrabold text-[14.5px] leading-snug break-words">{e.pergunta}</p>
@@ -392,10 +517,11 @@ async function baixarCsv(lista: EnqueteTV[], programaId: string) {
   const linhas: (string | number)[][] = [["Pergunta", "Tipo", "Opção", "Votos", "%", "Criada", "Encerrada", "Votantes"]];
   for (const e of lista) {
     const vot = votantesPorId.get(e.id);
+    const tipo = e.tipo === "multipla" ? "Múltipla" : e.tipo === "nota" ? "Nota" : "Única";
     e.opcoes.forEach((op, i) => {
       linhas.push([
         e.pergunta,
-        e.tipo === "multipla" ? "Múltipla" : "Única",
+        tipo,
         op,
         e.contagem ? (e.contagem[i] ?? 0) : "",
         e.pct ? (e.pct[i] ?? 0) : "",
@@ -404,6 +530,11 @@ async function baixarCsv(lista: EnqueteTV[], programaId: string) {
         vot ? (vot[i] ?? []).join(", ") : "",
       ]);
     });
+    // Nota: uma linha a mais com a média (vazia com "resultado só no fim" aberta ou sem votos).
+    if (e.tipo === "nota") {
+      const media = e.contagem ? mediaDaNota(e.opcoes, e.contagem) : null;
+      linhas.push([e.pergunta, tipo, "Média", media == null ? "" : formatarMedia(media), "", dataHora(e.criadaEm), e.aberta ? "aberta" : dataHora(e.encerradaEm), ""]);
+    }
   }
   const csv = "\uFEFF" + linhas.map((l) => l.map(celulaCsv).join(";")).join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));

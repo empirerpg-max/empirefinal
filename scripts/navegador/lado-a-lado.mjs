@@ -111,6 +111,8 @@ async function abrirMenuMensagemApp(page) {
   await page.mouse.click(r.x + 30, r.y + 8, { button: 'right' });
   await page.waitForSelector('[role=dialog] [data-menu-reacoes]', { timeout: 5000 });
 }
+/** Enquete Nota já votada (9) com 28 votos: 7×3, 8×5, 9×12, 10×8 → média 8,9. */
+const ENQUETE_NOTA = { ...ENQUETE_PROTOTIPO, pergunta: 'Nota da apresentação da Nova?', tipo: 'nota', opcoes: ['7', '8', '9', '10'], contagem: [3, 5, 12, 8], pct: [11, 18, 43, 29], total: 28, vencedores: [2], meuVoto: [2] };
 const DADOS_SALA_CHAT = { ...DADOS_INICIO, '/api/tv/programas': SALA_TV_PREMIACAO, '/api/tv/enquetes': () => ({ ok: true, enquetes: [ENQUETE_PROTOTIPO] }) };
 /** Protótipo: menu Empire TV › "Entrar na sala" (`pages.tv()`). */
 const abrirSalaProto = async (page) => { await ver('tv')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-open="tv"]').click()); await page.waitForTimeout(700); };
@@ -315,6 +317,40 @@ export const CENAS = {
       caminho: '/tv', beta: BETA, antes: simularFotosLook,
       dados: { ...DADOS_TV_ABA, '/api/tv/lembretes': { ok: true, lembretes: [] }, '/api/tv/programas': { ...DADOS_TV_ABA['/api/tv/programas'], data: DADOS_TV_ABA['/api/tv/programas'].data.map((p) => ({ ...p, ao_vivo: false })), sala: { programaId: 'row_11', grupoChave: null, aoVivo: false, proximo: { programaId: 'row_11', titulo: 'VMA 2026 · Cerimônia', data: '01/12/2026', horario: '21:30' } } } },
       passos: async (page) => { await page.waitForSelector('[data-cartao-sala="proximo"] [data-sino-lembrar]', { timeout: 15000 }); await page.waitForTimeout(600); },
+    },
+  },
+  // Enquete Nota (fase 1d.2, Task 3). Folha: no protótipo, a folha "Nova enquete" (📊 `[data-tvsheet="criar"]`)
+  // com o chip "Nota (como a de hoje)" escolhido (as opções somem); no app, a folha do Beta com "Nota"
+  // e "De [7] a [10]". Cartão: o protótipo não tem cartão de Nota; a referência é a faixa da enquete
+  // aberta expandida (cartão de escolha única); no app, a faixa com a Nota já votada (média e barras).
+  'tv-enquete-nota-folha': {
+    rotulo: 'Sala › Nova enquete (Nota)',
+    prototipo: async (page) => {
+      await abrirSalaProto(page);
+      await page.evaluate(() => document.querySelector('#box [data-tvsheet="criar"]').click()); await page.waitForTimeout(500);
+      await page.evaluate(() => document.querySelector('#sheet [data-ctipo="nota"]').click()); await page.waitForTimeout(300);
+    },
+    app: {
+      caminho: '/tv?sala=ao-vivo', beta: BETA, dados: { ...DADOS_SALA_CHAT, '/api/tv/enquetes': () => ({ ok: true, enquetes: [] }) }, antes: chatDoPrototipo,
+      passos: async (page) => {
+        await page.waitForSelector('[data-sala-beta] [id^="tvmsg-"]', { timeout: 15000 });
+        await page.locator('[data-caixa-beta] button[aria-label="Criar enquete (só admin)"]').click();
+        const folha = page.locator('[role=dialog][aria-label="Nova enquete"]');
+        await folha.waitFor({ timeout: 5000 });
+        await folha.locator('#tv-nova-enq-pergunta').fill('Nota da apresentação da Nova?');
+        await folha.getByRole('button', { name: 'Nota', exact: true }).click();
+        await page.waitForTimeout(500);
+      },
+    },
+  },
+  'tv-enquete-nota-cartao': {
+    rotulo: 'Sala › faixa da enquete Nota (votada: média e barras)',
+    prototipo: async (page) => { await abrirSalaProto(page); await page.evaluate(() => document.querySelector('#box [data-tvpin]').click()); await page.waitForTimeout(400); },
+    app: {
+      caminho: '/tv?sala=ao-vivo', beta: BETA,
+      dados: { ...DADOS_SALA_CHAT, '/api/tv/enquetes': () => ({ ok: true, enquetes: [ENQUETE_NOTA] }) },
+      antes: async (page) => { await chatDoPrototipo(page); await page.addInitScript(() => { try { localStorage.setItem('tvEnqFaixa:e1', '1'); } catch {} }); },
+      passos: async (page) => { await page.waitForSelector('[data-sala-beta] [data-media-nota]', { timeout: 15000 }); await page.waitForTimeout(600); },
     },
   },
   tutorial: {

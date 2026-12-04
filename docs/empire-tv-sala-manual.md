@@ -23,7 +23,7 @@ Documentos de apoio:
 | Mini player | `src/components/EmpireTV/TvMiniPlayer.tsx`, `TvPlayerContext.tsx` |
 | Contagem de presença (cliente) | `src/components/EmpireTV/PresencaTVTracker.tsx`, `src/lib/tvPresencaCliente.ts` |
 | Presença (servidor + D1) | `backend/src/services/tvPresenca.ts`, `backend/src/controllers/tvController.ts` |
-| Enquetes (cliente) | `src/components/EmpireTV/EnquetesPanel.tsx`, `EnqueteFaixa.tsx`, `NovaEnqueteSheet.tsx`, `useEnquetesTV.ts` |
+| Enquetes (cliente) | `src/components/EmpireTV/EnquetesPanel.tsx`, `EnqueteFaixa.tsx`, `NovaEnqueteSheet.tsx`, `useEnquetesTV.ts`; Nota: `src/lib/tv/enqueteNota.ts` (também no servidor) |
 | Enquetes (servidor + D1) | `backend/src/services/tvEnquetes.ts`, `tvController.ts` |
 | Grade da TV + "está ao vivo?" da Kick | `getProgramasTVController` em `tvController.ts`, `backend/src/services/kickStatus.ts` |
 | Rotas da API | `backend/src/routes/api.ts` (`/api/tv/...`) |
@@ -72,6 +72,21 @@ Documentos de apoio:
 ### 2.3 Enquetes do chat
 - Só admin cria (📊). Escolha única ou múltipla; voto **anônimo ou público**;
   "resultado só no fim"; encerrar sozinho em 2/5/10/15 min (relógio do servidor).
+- **Nota** (fase 1d.2, 3º tipo, só na folha "Nova enquete" do Beta): "De [7] a
+  [10]" (qualquer faixa de 0 a 10; padrão 7 a 10, como a Nota da planilha). O
+  servidor grava as notas como opções (`tipo = 'nota'`), cada pessoa dá **uma**
+  nota e o resultado é a **média** (1 casa). Funções em `src/lib/tv/enqueteNota.ts`
+  (servidor e app). A enquete aparece nas **duas versões** (a sala é uma só):
+  o cartão (`EnqueteCartao`) mostra as notas em fileira (rola se não couber) e,
+  depois de votar ou no fim, "Média 8,5" e as barras por nota. Aviso ao
+  encerrar: "🏁 Enquete encerrada: média 8,5 · Ver resultado". Na planilha e no
+  CSV entra uma linha a mais, Opção "Média", com a média na coluna Votos.
+- **Tabela:** a `tv_enquete` de produção nasceu com `CHECK (tipo IN
+  ('unica','multipla'))`. O `garantirTabelasEnquete` confere o esquema uma vez
+  por isolate e, se não tiver `'nota'`, reconstrói a tabela numa transação só
+  (cria `tv_enquete_nova`, copia todas as colunas, apaga a antiga e renomeia).
+  Roda sozinho no primeiro pedido de enquete depois de publicar; não precisa de
+  SQL à mão. `tv_enquete_voto` não muda.
 - Publicar uma enquete nova encerra a anterior.
 - No chat entra só um aviso de uma linha (`ENQ::id` / `ENQRES::id`, enviados
   pelo usuário `empire-tv` no Supabase) e uma faixa no topo que expande.
@@ -154,6 +169,15 @@ escondida.
 3. A prévia usa os **mesmos dados de produção** (D1, planilhas, chat): teste
    numa sala de teste, fora do horário de eventos.
 4. Publicar de verdade = merge na `main` (o `deploy.yml` publica).
+5. **Enquete Nota na prévia** (fase 1d.2): a primeira enquete aberta na prévia já
+   reconstrói a `tv_enquete` de produção para aceitar `'nota'` (é o mesmo D1;
+   uma vez só, sem perder nada). No Beta, admin: 📊 → **Nota** → "De 7 a 10" →
+   Publicar; votar na faixa mostra "Média". Na versão anterior a mesma enquete
+   aparece com as notas e o voto conta, mas a folha "Nova enquete" não tem o
+   chip Nota. Encerrar manda "🏁 Enquete encerrada: média … · Ver resultado".
+   Localmente: `node scripts/navegador/tv-enquete-nota.mjs` (as duas versões) e
+   `scripts/rodar-testes-isolados.sh scripts/tv-enquetes-rotas.test.ts` (inclui a
+   reconstrução da tabela com enquetes e votos antigos).
 
 ## 6. Reações do chat (tabela no Supabase)
 
@@ -254,7 +278,8 @@ Com app em `:8799` (`bun run build && bunx wrangler dev -c dist/tanstack_start_a
    para o `anterior-igual` (versão anterior idêntica). `PULAR=navegador` roda só tsc e testes.
 2. **Roteiros** (`scripts/navegador/`, cada um com 0 erro de console):
    `casca-1d.mjs` (toda entrada nova nas duas versões), `tv-beta-aba`, `tv-beta-lembrar`, `tv-beta-voltar`,
-   `tv-beta-chat`, `tv-beta-menu`, `tv-beta-formas`, `tv-beta-notificacoes`, `tv-estresse.mjs --checar`.
+   `tv-beta-chat`, `tv-beta-menu`, `tv-beta-formas`, `tv-beta-notificacoes`, `tv-enquete-nota` (Nota nas duas versões),
+   `tv-estresse.mjs --checar`.
 3. **Capturas protótipo | app** com legenda: `CENAS=tv-menu,tv-sala,… LEGENDAS=arquivo.json node scripts/navegador/lado-a-lado.mjs`.
 4. **Testes de unidade:** `bun test src` e `scripts/rodar-testes-isolados.sh` (os que usam `mock.module`);
    dois testes de espelho pedem um CSV local e falham igual na base.

@@ -11,6 +11,7 @@ import {
 } from "@/components/LoginScreen";
 import type { ConfigBeta, EstadoBeta, MotivoVolta, Versao } from "@/lib/beta/regras";
 import { lerSalaAtual, type SalaAtual } from "@/lib/tv/salaFixa";
+import type { TipoEnquete } from "@/lib/tv/enqueteNota";
 
 // Anexa o token de sessão (quando existe) como Authorization: Bearer — só
 // as ações admin-gated no backend (bypass do ID hardcoded) exigem que ele
@@ -91,7 +92,8 @@ export interface LembreteTV {
 export interface EnqueteTV {
   id: string;
   pergunta: string;
-  tipo: "unica" | "multipla";
+  /** "nota" (fase 1d.2): opções = notas em texto, um voto, resultado = média. */
+  tipo: TipoEnquete;
   opcoes: string[];
   secreto: boolean;
   soFim: boolean;
@@ -943,12 +945,17 @@ export const api = {
     }
   },
 
-  /** Admin cria a enquete (o servidor avisa no chat). `encerraEmMin` = 2/5/10/15 ou 0 (o servidor conta pelo relógio dele). */
+  /**
+   * Admin cria a enquete (o servidor avisa no chat). `encerraEmMin` = 2/5/10/15 ou 0 (o servidor conta pelo relógio dele).
+   * Nota: `notaMin`/`notaMax` no lugar das opções (o servidor monta as notas).
+   */
   async criarEnqueteTV(e: {
     programaId: string;
     pergunta: string;
-    tipo: "unica" | "multipla";
+    tipo: TipoEnquete;
     opcoes: string[];
+    notaMin?: number;
+    notaMax?: number;
     secreto: boolean;
     soFim: boolean;
     encerraEmMin: 0 | 2 | 5 | 10 | 15;
@@ -965,6 +972,7 @@ export const api = {
           secreto: e.secreto,
           so_fim: e.soFim,
           ...(e.encerraEmMin > 0 ? { encerra_em_min: e.encerraEmMin } : {}),
+          ...(e.tipo === "nota" ? { nota_min: e.notaMin, nota_max: e.notaMax } : {}),
         }),
       });
       const json = await res.json().catch(() => null);

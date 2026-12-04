@@ -13,6 +13,7 @@ import {
   idsEnquetesAbertas,
   resultadoEnquete,
   votantesEnquete,
+  type TipoEnquete,
 } from "../services/tvEnquetes";
 import {
   minutosDeIdades,
@@ -930,7 +931,9 @@ async function avisarFechamento(
     const r = await resultadoEnquete(db, programaId, enqueteId);
     if (r) {
       const data = new Date(agora).toISOString();
-      const linhas = r.opcoes.map((op, i) => [data, programaId, r.pergunta, r.tipo, op, r.contagem[i], r.pct[i]]);
+      const linhas: (string | number)[][] = r.opcoes.map((op, i) => [data, programaId, r.pergunta, r.tipo, op, r.contagem[i], r.pct[i]]);
+      // Nota: uma linha a mais com a média (na coluna Votos; sem votos, vazia).
+      if (r.tipo === "nota") linhas.push([data, programaId, r.pergunta, r.tipo, "Média", r.media ?? "", ""]);
       await appendRows("agendaTV", "Enquetes_TV", linhas, "A:G");
     }
   } catch (err) {
@@ -956,6 +959,11 @@ export async function criarEnqueteChatController(request: Request): Promise<Resp
     if (![0, 2, 5, 10, 15].includes(encerraMin)) {
       return jsonEnquete({ ok: false, erro: "Encerramento automático inválido (use 2, 5, 10 ou 15 minutos)." }, 400);
     }
+    // Nota (fase 1d.2): de nota_min a nota_max (padrão 7 a 10); o servidor
+    // monta as opções. Texto vira número; o que não for inteiro de 0 a 10 é
+    // recusado por criarEnquete (400).
+    const lerNota = (v: unknown): number | null =>
+      v == null || v === "" ? null : typeof v === "number" ? v : typeof v === "string" ? Number(v) : Number.NaN;
     const agora = Date.now();
     let id: string;
     try {
@@ -964,8 +972,10 @@ export async function criarEnqueteChatController(request: Request): Promise<Resp
         {
           programaId,
           pergunta: String(b.pergunta ?? ""),
-          tipo: b.tipo as "unica" | "multipla",
+          tipo: b.tipo as TipoEnquete,
           opcoes: b.opcoes as string[],
+          notaMin: lerNota(b.nota_min),
+          notaMax: lerNota(b.nota_max),
           // Votos são sempre secretos (nenhuma rota mostra quem votou em quê).
           secreto: b.secreto !== false,
           soFim: b.so_fim === true,

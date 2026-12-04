@@ -417,6 +417,7 @@ export function SalaBeta({
           programaId={programa.id}
           onClose={() => setNovaEnquete(false)}
           onPublicada={() => void enquetes.recarregar()}
+          permitirNota
         />
       )}
     </div>

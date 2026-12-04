@@ -338,3 +338,156 @@ test("votantes: pública com 'resultado só no fim' esconde enquanto aberta e mo
   expect(r.status).toBe(200);
   expect((await r.json()).votantes).toEqual([[], ["Bia"]]);
 });
+
+// ---------------------------------------------------------------- Nota (fase 1d.2, Task 3)
+const lerEnquete = async (prog: string, id: string) =>
+  (await (globalThis as any).__CATALOGO_DB__.prepare("SELECT tipo, opcoes, contagem FROM tv_enquete WHERE programa_id = ? AND id = ?").bind(prog, id).all()).results[0];
+
+test("nota: criar sem nota_min/nota_max grava 7..10 (opções do corpo ignoradas)", async () => {
+  const r = await criar({ tipo: "nota", opcoes: undefined });
+  expect(r.status).toBe(200);
+  const id = (await r.json()).id;
+  const e = await lerEnquete("p" + n, id);
+  expect(e.tipo).toBe("nota");
+  expect(JSON.parse(e.opcoes)).toEqual(["7", "8", "9", "10"]);
+  expect(JSON.parse(e.contagem)).toEqual([0, 0, 0, 0]);
+  // mesmo mandando opções, a Nota usa as notas
+  const r2 = await criar({ tipo: "nota", pergunta: "Outra?", opcoes: ["A", "B"] });
+  expect(JSON.parse((await lerEnquete("p" + n, (await r2.json()).id)).opcoes)).toEqual(["7", "8", "9", "10"]);
+});
+
+test("nota: nota_min/nota_max escolhidos; fora dos limites → 400 sem aviso no chat", async () => {
+  const r = await criar({ tipo: "nota", nota_min: 0, nota_max: 10 });
+  expect(r.status).toBe(200);
+  expect(JSON.parse((await lerEnquete("p" + n, (await r.json()).id)).opcoes)).toHaveLength(11);
+  const r2 = await criar({ tipo: "nota", pergunta: "Texto?", nota_min: "5", nota_max: "8" });
+  expect(r2.status).toBe(200);
+  expect(JSON.parse((await lerEnquete("p" + n, (await r2.json()).id)).opcoes)).toEqual(["5", "6", "7", "8"]);
+  inserts = [];
+  for (const [min, max] of [[10, 7], [7, 7], [-1, 5], [0, 11], [7.5, 10], ["x", 10]]) {
+    const ruim = await criar({ tipo: "nota", pergunta: "Ruim?", nota_min: min, nota_max: max });
+    expect(ruim.status).toBe(400);
+    expect((await ruim.json()).erro).toContain("Nota");
+  }
+  expect(inserts.length).toBe(0);
+});
+
+test("nota: um voto só (duas notas → 400 / invalida); a média sai das contagens", async () => {
+  const prog = "p" + n;
+  const id = (await (await criar({ tipo: "nota" })).json()).id;
+  const db = (globalThis as any).__CATALOGO_DB__;
+  expect(await E.votar(db, prog, id, "j9", "Zé", [0, 3], Date.now())).toBe("invalida");
+  expect((await votarComo(prog, id, { id: "j1", usuario: "Ana" }, [1, 2])).status).toBe(400);
+  expect((await votarComo(prog, id, { id: "j1", usuario: "Ana" }, [2])).status).toBe(200); // 9
+  expect((await votarComo(prog, id, { id: "j2", usuario: "Bia" }, [3])).status).toBe(200); // 10
+  const [e] = await E.listarEnquetes(db, prog, "j1", Date.now());
+  expect(e).toMatchObject({ tipo: "nota", opcoes: ["7", "8", "9", "10"], contagem: [0, 0, 1, 1], total: 2, meuVoto: [2] });
+});
+
+test("nota: encerrar grava as notas e uma linha \"Média\" na Enquetes_TV", async () => {
+  const prog = "p" + n;
+  const id = (await (await criar({ tipo: "nota", pergunta: "Nota do show?" })).json()).id;
+  await votarComo(prog, id, { id: "j1", usuario: "Ana" }, [0]); // 7
+  await votarComo(prog, id, { id: "j2", usuario: "Bia" }, [3]); // 10
+  sessao = { id: "adm", usuario: "Adm" };
+  inserts = [];
+  await C.encerrarEnqueteChatController(req("/api/tv/enquetes/encerrar", "POST", { programa_id: prog, enquete_id: id }));
+  expect(inserts.map((i) => i.body.text)).toEqual([`ENQRES::${id}`]);
+  expect(appends.length).toBe(1);
+  expect(appends[0].range).toBe("A:G");
+  expect(appends[0].rows.map((r) => r.slice(1))).toEqual([
+    [prog, "Nota do show?", "nota", "7", 1, 50],
+    [prog, "Nota do show?", "nota", "8", 0, 0],
+    [prog, "Nota do show?", "nota", "9", 0, 0],
+    [prog, "Nota do show?", "nota", "10", 1, 50],
+    [prog, "Nota do show?", "nota", "Média", 8.5, ""],
+  ]);
+});
+
+// ---------------------------------------------------------------- migração do CHECK (tabela de produção)
+const SQL_ANTIGO = `CREATE TABLE IF NOT EXISTS tv_enquete (programa_id TEXT NOT NULL, id TEXT NOT NULL, pergunta TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('unica','multipla')), opcoes TEXT NOT NULL, secreto INTEGER NOT NULL, so_fim INTEGER NOT NULL, encerra_em INTEGER, aberta INTEGER NOT NULL, criada_em INTEGER NOT NULL, encerrada_em INTEGER, criada_por TEXT, contagem TEXT NOT NULL DEFAULT '', total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (programa_id, id)) WITHOUT ROWID`;
+const SQL_VOTO = `CREATE TABLE IF NOT EXISTS tv_enquete_voto (enquete_id TEXT NOT NULL, jogador_id TEXT NOT NULL, nome TEXT, opcoes TEXT NOT NULL, votado_em INTEGER NOT NULL, PRIMARY KEY (enquete_id, jogador_id)) WITHOUT ROWID`;
+
+/** Banco "de produção": tabela com o CHECK antigo, 2 enquetes e 2 votos. Devolve o sqlite e um db novo por chamada. */
+function bancoAntigo() {
+  const sqlite = instalarFakeD1();
+  const base = (globalThis as any).__CATALOGO_DB__;
+  sqlite.exec(SQL_ANTIGO);
+  sqlite.exec(SQL_VOTO);
+  sqlite.exec(`INSERT INTO tv_enquete VALUES ('sala', 'e1', 'Look?', 'unica', '["A","B"]', 1, 0, NULL, 0, 1000, 2000, 'adm', '[1,1]', 2)`);
+  sqlite.exec(`INSERT INTO tv_enquete VALUES ('sala', 'e2', 'Quais?', 'multipla', '["X","Y","Z"]', 0, 1, 99999999999999, 1, 3000, NULL, NULL, '[1,0,1]', 1)`);
+  sqlite.exec(`INSERT INTO tv_enquete_voto VALUES ('e1', 'j1', 'Ana', '[0]', 1500), ('e1', 'j2', 'Bia', '[1]', 1600), ('e2', 'j1', 'Ana', '[0,2]', 3500)`);
+  // Cada chamada = um isolate novo (o memo é por objeto db): conta os batches e as leituras do sqlite_master.
+  const conta = { batches: 0, master: 0 };
+  const novoDb = () => ({
+    prepare: (s: string) => {
+      if (s.includes("sqlite_master")) conta.master++;
+      return base.prepare(s);
+    },
+    batch: (st: unknown[]) => {
+      conta.batches++;
+      return base.batch(st);
+    },
+  });
+  return { sqlite, novoDb, conta };
+}
+const linhas = (sqlite: any, t: string) => sqlite.query(`SELECT * FROM ${t} ORDER BY 1, 2`).all();
+
+test("migração: CHECK antigo → reconstrói uma vez, copia tudo, aceita nota; votos intactos", async () => {
+  const { sqlite, novoDb, conta } = bancoAntigo();
+  const antesEnq = linhas(sqlite, "tv_enquete");
+  const antesVoto = linhas(sqlite, "tv_enquete_voto");
+  const sqlVotoAntes = (sqlite.query("SELECT sql FROM sqlite_master WHERE name = 'tv_enquete_voto'").get() as any).sql;
+  // antes: o CHECK recusa 'nota'
+  expect(() => sqlite.exec(`INSERT INTO tv_enquete VALUES ('sala', 'x', 'N?', 'nota', '["7"]', 1, 0, NULL, 1, 1, NULL, NULL, '[0]', 0)`)).toThrow();
+
+  await E.garantirTabelasEnquete(novoDb() as any);
+  expect(conta.batches).toBe(1);
+  expect(linhas(sqlite, "tv_enquete")).toEqual(antesEnq);
+  expect(linhas(sqlite, "tv_enquete_voto")).toEqual(antesVoto);
+  expect((sqlite.query("SELECT sql FROM sqlite_master WHERE name = 'tv_enquete_voto'").get() as any).sql).toBe(sqlVotoAntes);
+  const sql = (sqlite.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'tv_enquete'").get() as any).sql as string;
+  expect(sql).toContain("'nota'");
+  expect(sql).toContain("WITHOUT ROWID");
+  expect(sql).toContain("PRIMARY KEY (programa_id, id)");
+  expect(sqlite.query("SELECT name FROM sqlite_master WHERE name = 'tv_enquete_nova'").all()).toEqual([]);
+  // continua recusando tipo desconhecido; aceita 'nota'
+  expect(() => sqlite.exec(`INSERT INTO tv_enquete VALUES ('sala', 'y', 'N?', 'outro', '["7"]', 1, 0, NULL, 1, 1, NULL, NULL, '[0]', 0)`)).toThrow();
+  const db = novoDb() as any;
+  const id = await E.criarEnquete(db, { programaId: "sala", pergunta: "Nota?", tipo: "nota", opcoes: [], secreto: true, soFim: false, encerraEmMs: null, criadaPor: "adm" }, Date.now());
+  expect(await E.votar(db, "sala", id, "j1", "Ana", [2], Date.now())).toBe("ok");
+  // as enquetes antigas seguem funcionando (votar na aberta, listar com o voto)
+  expect(await E.votar(db, "sala", "e2", "j2", "Bia", [1], Date.now())).toBe("ok");
+  const lista = await E.listarEnquetes(db, "sala", "j1", Date.now());
+  expect(lista.map((e) => e.id).sort()).toEqual(["e1", "e2", id].sort());
+  expect(lista.find((e) => e.id === "e1")).toMatchObject({ contagem: [1, 1], total: 2, meuVoto: [0], aberta: false });
+});
+
+test("migração: rodar de novo (outro isolate) não reconstrói nem muda nada", async () => {
+  const { sqlite, novoDb, conta } = bancoAntigo();
+  await E.garantirTabelasEnquete(novoDb() as any);
+  const depois1 = { enq: linhas(sqlite, "tv_enquete"), voto: linhas(sqlite, "tv_enquete_voto"), sql: sqlite.query("SELECT name, sql FROM sqlite_master ORDER BY name").all() };
+  await E.garantirTabelasEnquete(novoDb() as any);
+  await E.garantirTabelasEnquete(novoDb() as any);
+  expect(conta.batches).toBe(1);
+  expect({ enq: linhas(sqlite, "tv_enquete"), voto: linhas(sqlite, "tv_enquete_voto"), sql: sqlite.query("SELECT name, sql FROM sqlite_master ORDER BY name").all() }).toEqual(depois1);
+});
+
+test("migração: banco novo nasce com 'nota' e não reconstrói", async () => {
+  const sqlite = instalarFakeD1();
+  const base = (globalThis as any).__CATALOGO_DB__;
+  let batches = 0;
+  await E.garantirTabelasEnquete({ prepare: (s: string) => base.prepare(s), batch: (st: unknown[]) => (batches++, base.batch(st)) } as any);
+  expect(batches).toBe(0);
+  expect((sqlite.query("SELECT sql FROM sqlite_master WHERE name = 'tv_enquete'").get() as any).sql).toContain("'nota'");
+});
+
+test("migração: no mesmo isolate a conferência roda uma vez só (não a cada pedido)", async () => {
+  const { novoDb, conta } = bancoAntigo();
+  const db = novoDb() as any;
+  (globalThis as any).__CATALOGO_DB__ = db;
+  for (let i = 0; i < 5; i++) await C.listarEnquetesChatController(req("/api/tv/enquetes?programa_id=sala", "GET"));
+  await E.criarEnquete(db, { programaId: "sala", pergunta: "N?", tipo: "nota", opcoes: [], secreto: true, soFim: false, encerraEmMs: null, criadaPor: "adm" }, Date.now());
+  expect(conta.master).toBe(1);
+  expect(conta.batches).toBe(1);
+});
