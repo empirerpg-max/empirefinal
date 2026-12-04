@@ -2216,7 +2216,8 @@ export const api = {
     try {
       const res = await fetch("/api/auth/heartbeat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        // O Bearer da sessão salva é a prova de quem é; sem ele o servidor não renova nada.
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ telegramId, usuario }),
       });
       const json = await res.json().catch(() => null);

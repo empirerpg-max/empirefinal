@@ -12,6 +12,7 @@ import {
   issueSessionToken,
   requestProvesAdmin,
   verifySessionToken,
+  verifySessionTokenParaRenovar,
 } from "../services/sessionService";
 import {
   estaBloqueado,
@@ -156,7 +157,9 @@ async function concederPrestigioLoginDiario(match: UsuariosRow, usuarioFallback:
  * jogador saísse e entrasse de novo manualmente. Este endpoint é chamado
  * pelo AuthGate toda vez que o app abre com uma sessão já salva — mesma
  * proteção de "no máximo 1x por dia" de concederPrestigioLoginDiario, só
- * não exige senha (a sessão local já prova quem é o jogador).
+ * não exige senha: exige o Bearer da sessão salva (assinatura válida, do
+ * mesmo jogador; vencido há até 60 dias ainda renova). Sem essa prova
+ * responde 200 sem token e sem data.
  */
 export async function authHeartbeatController(request: Request): Promise<Response> {
   try {
@@ -170,19 +173,29 @@ export async function authHeartbeatController(request: Request): Promise<Respons
       });
     }
 
+    // Prova de quem é: um Bearer com ASSINATURA válida (vencido há até 60 dias vale, para renovar).
+    // Sem isso não há token novo, prestígio nem perfil — antes qualquer um mandava o id de outro
+    // jogador (ou do admin) no corpo e recebia um token dele. O app ignora a ausência de token.
+    const prova = await verifySessionTokenParaRenovar(extractBearerToken(request));
+    const semProva = () =>
+      new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    if (!prova) return semProva();
+
     const rows = await readUsuariosWithRowIndex();
     const match = resolverLinhaUsuario(rows, { telegramId, usuario });
-    if (match) {
-      await concederPrestigioLoginDiario(match, usuario);
-    }
+    // O token tem de ser DESSE jogador (mesmo id; sem id na linha, mesmo usuário).
+    const idLinha = normalizeComparison(match?.rec["id"] || "");
+    const donoDoToken = !!match && (idLinha
+      ? normalizeComparison(prova.id) === idLinha
+      : !!prova.usuario && normalizeComparison(prova.usuario) === normalizeComparison(match.rec["usuario"] || ""));
+    if (!match || !donoDoToken) return semProva();
+    await concederPrestigioLoginDiario(match, usuario);
 
     // Reemite o token de sessão a cada heartbeat, renovando a expiração —
     // assim uma sessão que continua sendo usada nunca "vence" no meio do uso
     // (o app abre com uma sessão salva e chama isso toda vez, ver comentário
     // acima).
-    const sessionUsuario = match?.rec["usuario"] || usuario;
-    const sessionId = match?.rec["id"] || telegramId;
-    const token = await issueSessionToken(sessionUsuario, sessionId);
+    const token = await issueSessionToken(match.rec["usuario"] || usuario, match.rec["id"] || "");
 
     // Devolve o perfil atualizado (nome/foto/tipo/prestígio) igual o login
     // devolve — sem isso, o app só via edições manuais na planilha (foto de
@@ -190,17 +203,15 @@ export async function authHeartbeatController(request: Request): Promise<Respons
     // sessão salva no localStorage nunca era atualizada de novo depois do
     // login inicial. O heartbeat já roda toda vez que o app abre, então é o
     // lugar natural pra also refrescar esses dados.
-    const data = match
-      ? {
-          id: match.rec["id"] || "",
-          nome: match.rec["usuario"] || usuario,
-          usuario: match.rec["usuario"] || usuario,
-          tipoPerfil: match.rec["tipo_de_perfil"] || "Usuário",
-          fotoPerfil: match.rec["foto_do_perfil"] || "",
-          prestigio: match.rec["prestigio"] || "",
-          aniversario: match.rec["aniversario"] || "",
-        }
-      : null;
+    const data = {
+      id: match.rec["id"] || "",
+      nome: match.rec["usuario"] || usuario,
+      usuario: match.rec["usuario"] || usuario,
+      tipoPerfil: match.rec["tipo_de_perfil"] || "Usuário",
+      fotoPerfil: match.rec["foto_do_perfil"] || "",
+      prestigio: match.rec["prestigio"] || "",
+      aniversario: match.rec["aniversario"] || "",
+    };
 
     return new Response(JSON.stringify({ success: true, token, data }), {
       status: 200,
