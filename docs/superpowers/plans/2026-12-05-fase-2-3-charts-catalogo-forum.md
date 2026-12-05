@@ -26,8 +26,8 @@ protótipo `docs/superpowers/prototipos/2026-11-25-nova-navegacao.html` (`catalo
 
 | # | Pergunta | Recomendação / padrão | Tasks |
 |---|---|---|---|
-| P1 | "▲ N" no cartão Global 100 · #1 do Para você: exige acrescentar `status` ao mesmo `SELECT` de `numero1DaUltimaSemana` (0 leitura a mais, mas muda a resposta de uma rota de charts). | Padrão: **fica fora** (não é perda: hoje não aparece). Se o dono liberar, vira uma task de 1 linha no backend + o selo no cartão. | — |
-| P2 | Biblioteca: itens do protótipo sem dado hoje ("Comunidade salvas", "Artistas que sigo", "Álbuns salvos", "Vídeos salvos"). | Padrão: **ficam fora** e entram como pendência (Artistas → fase 4). Itens com dado hoje entram todos. | 11 |
+| P1 | "▲ N" no cartão Global 100 · #1 do Para você. | **Aprovado pelo dono (05/12):** acrescentar `status` ao mesmo `SELECT` de `numero1DaUltimaSemana` (0 leitura a mais; campo novo que a versão anterior ignora). Task 7b. | 7b |
+| P2 | Biblioteca: "Comunidade salvas", "Artistas que sigo", "Álbuns salvos", "Vídeos salvos" (sem dado hoje). | **Aprovado pelo dono (05/12):** criar o salvar de verdade, só no Beta (♡ no álbum, vídeo, playlist da comunidade e artista), tabela D1 `biblioteca_item`, identidade pela sessão. "Artistas que sigo" vira **"Artistas salvos"** (lista pessoal do jogador; não é o Seguir do Social da fase 4). Task 11. | 11 |
 
 ## Global Constraints
 
@@ -42,7 +42,8 @@ protótipo `docs/superpowers/prototipos/2026-11-25-nova-navegacao.html` (`catalo
   Peças compartilhadas (`CommentModal`, `ReactionBar`, `EncarteViewer`, `ExtraMaterial`, `PlaylistsInicio`,
   `TelaPlaylist`, `VitrineClipes`, `EditModal`, `GestaoPreSave`, `src/routes/charts.tsx`, `Forum.tsx`) **não são editadas**.
   Exceção já aceita: arquivos de rota novos (como `/notificacoes` na 1d).
-- **Cloudflare gratuito (pedido do dono):** nenhum cron novo; nenhuma rota nova além de `/api/forum/resumo`;
+- **Cloudflare gratuito (pedido do dono):** nenhum cron novo; nenhuma rota nova além de `/api/forum/resumo` e
+  `/api/biblioteca` (P2); a única mudança em rota de charts é o campo `variacao` do #1 (P1, mesma consulta);
   nada repete sozinho por pessoa, exceto o painel Ao vivo e a `TelaPlaylist` como hoje (30 s, já pausam com a aba
   escondida e com playlist aberta). Catálogo › Início lê o índice do painel **uma vez** (sem intervalo).
   Listas de catálogo com React Query `staleTime` ≥ 5 min e as **mesmas chaves** onde a API for a mesma do Para você
@@ -229,6 +230,21 @@ protótipo `docs/superpowers/prototipos/2026-11-25-nova-navegacao.html` (`catalo
 - [ ] **Step 2:** `scripts/rodar-testes-isolados.sh scripts/forum-resumo.test.ts` → FAIL. **Step 3:** implementar. **Step 4:** PASS.
 - [ ] **Step 5:** **Custo medido:** no `wrangler dev` local com a base de comentários de teste, logar linhas lidas por reconstrução (`meta.rows_read` das consultas D1 de `comentarios_videos`); registrar no manual `n × 144/dia`. Se passar de 150 mil/dia, trocar 10 min por 30 min e anotar. Commit `feat(forum): resumo dos tópicos guardado e compartilhado (10 min)`.
 
+### Task 7b: "▲ N" no cartão Global 100 · #1 (P1)
+
+**Files:**
+- Modify: `backend/src/services/chartsD1/repo.ts` (`numero1DaUltimaSemana`: `SELECT titulo, artistas, status`, devolve `st`), `backend/src/controllers/chartsController.ts:~767` (repassa como `variacao` no item do chart na resposta de `topCharts`), `src/components/Inicio/ParaVoce.tsx` (selo, só no Beta — o arquivo já é só do Beta)
+- Test: o teste existente do repo de charts (ou `scripts/charts-numero1.test.ts` novo, isolado)
+
+**Interfaces:**
+- Consumes: `movimentoDoSt` (Task 4).
+- Produces: `numero1DaUltimaSemana(...)` → `{ tit, art, capa, st: string } | null`; item do `topCharts` ganha `variacao?: string` (o `ParaVoce` já tipa `variacao?: string`).
+
+- [ ] **Step 1:** Teste com simulador D1 que recusa coluna inexistente: `st` = `status` da linha 1; sem linha → `null`.
+- [ ] **Step 2:** FAIL → implementar → PASS. Nenhuma outra consulta, cálculo ou campo muda.
+- [ ] **Step 3:** Cartão do protótipo (`inicio()`, "Global 100 · #1"): selo à direita com `movimentoDoSt(variacao).rotulo` ("▲ 2", "▼ 1", "NEW", "="); sem `variacao` → sem selo. `anterior-igual` em `/` = 0.
+- [ ] **Step 4:** `conferir-tv.sh` → TUDO OK. Commit `feat(beta): variação do #1 do Global 100 no Para você`.
+
 ### Task 8: Catálogo › Início
 
 **Files:**
@@ -280,19 +296,25 @@ protótipo `docs/superpowers/prototipos/2026-11-25-nova-navegacao.html` (`catalo
 - [ ] **Step 4:** Roteiro: Buscar → Pop → voltar volta ao Buscar; gênero sem Top mostra a linha; 0 pedido novo ao abrir (teto 1).
 - [ ] **Step 5:** `conferir-tv.sh` → TUDO OK. Commit `feat(beta): página de gênero do Catálogo`.
 
-### Task 11: Catálogo › Biblioteca
+### Task 11: Catálogo › Biblioteca e o salvar (P2)
 
 **Files:**
-- Create: `src/components/Catalogo/beta/BibliotecaCatalogo.tsx`
+- Create: `backend/src/services/bibliotecaService.ts`, `backend/src/controllers/bibliotecaController.ts`, `scripts/biblioteca.test.ts` (isolado)
+- Modify: `backend/src/routes/api.ts` (`GET /api/biblioteca`, `POST /api/biblioteca/salvar`, `POST /api/biblioteca/remover`), `d1/schema.sql`
+- Create: `src/components/Catalogo/beta/BibliotecaCatalogo.tsx`, `src/hooks/useBiblioteca.ts`, `src/components/Catalogo/beta/BotaoSalvar.tsx`
+- Modify (só o Beta): página do artista no Beta, tela de playlist da comunidade no Beta, vídeo e álbum (♡ na página do lançamento, Task 16; até lá, no ⋯ das listas do Buscar)
 
 **Interfaces:**
-- Consumes: `lerHistorico` (Task 8); APIs de hoje de playlists (Minhas/Comunidade) e `/api/salvos`.
-- Lista (protótipo `catalogo()` › biblioteca): Minhas playlists (n) · Playlists da comunidade · Salvos (n faixas) · [P2: itens sem dado ficam fora] · Tocadas recentemente (grade, de `lerHistorico`) · "Nova playlist" (editor de hoje `/empire-play/playlists/nova`). Cada linha abre a lista de hoje correspondente (rota de hoje das playlists, que no Beta fica dentro da casca).
+- Produces: tabela `CREATE TABLE IF NOT EXISTS biblioteca_item (jogador_id TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('album','video','playlist','artista')), ref TEXT NOT NULL, titulo TEXT NOT NULL, capa TEXT, em INTEGER NOT NULL, PRIMARY KEY (jogador_id, tipo, ref)) WITHOUT ROWID` (sob demanda).
+- Produces: `GET /api/biblioteca` → `{ success: true, data: { tipo, ref, titulo, capa, em }[] }` (só do jogador da sessão; `WHERE jogador_id = ?` pela PK); `POST /salvar {tipo, ref, titulo, capa}` (UPSERT), `POST /remover {tipo, ref}`. **Jogador pela sessão (`verifySessionToken`, Bearer), nunca pelo corpo**; sem sessão → 401; "Vendo como": admin lê o do simulado, não grava. Limite: ≤ 500 itens por jogador (o 501º → 409 "Biblioteca cheia").
+- Produces: `useBiblioteca(): { itens, salvo(tipo, ref): boolean, alternar(item): Promise<void> }` (React Query, `staleTime` 5 min, atualização otimista, sem intervalo; POST = ação da pessoa, **não** entra em `IGNORADOS`; o GET entra).
+- Lista (protótipo `catalogo()` › biblioteca): Minhas playlists (n) · Playlists da comunidade (que eu salvei · n) · Salvos (n faixas, `/api/salvos` de hoje) · Artistas salvos (n) · Álbuns salvos (n) · Vídeos salvos (n) · Tocadas recentemente (de `lerHistorico`) · "Nova playlist" (editor de hoje). Cada linha abre a lista correspondente (camada `useHistoryOverlay`); lista vazia diz como salvar ("Toque no ♡ de um álbum para guardar aqui").
 
-- [ ] **Step 1:** Conferir onde está cada dado hoje (playlists Minhas/Comunidade, `/api/salvos`, "salvar playlist da comunidade" existe?) e registrar a decisão P2 item a item no inventário.
-- [ ] **Step 2:** Tela e ids `CA-playlists-*` (criar, editar, excluir, comunidade × minhas) com `data-inv`.
-- [ ] **Step 3:** Roteiro: cada linha abre a tela certa, Nova playlist abre o editor, voltar volta à Biblioteca.
-- [ ] **Step 4:** `conferir-tv.sh` → TUDO OK. Commit `feat(beta): Catálogo › Biblioteca`.
+- [ ] **Step 1:** Testes do servidor com simulador D1 que **recusa** coluna/tabela inexistente: salvar/ler/remover; sem sessão → 401; corpo com `jogador_id` de outro é ignorado (grava no da sessão); tipo inválido → 400; 501º → 409; jogador comum não lê a biblioteca de outro.
+- [ ] **Step 2:** FAIL → implementar → PASS. Custo no manual: 1 gravação por toque no ♡; leitura = itens do próprio jogador (PK).
+- [ ] **Step 3:** `useBiblioteca` + `BotaoSalvar` (♡ 44 px, `aria-pressed`, rótulo "Salvar na Biblioteca"/"Remover da Biblioteca") + tela; ids `CA-playlists-*` (criar, editar, excluir, comunidade × minhas) com `data-inv`.
+- [ ] **Step 4:** Roteiro: salvar um álbum, um vídeo, uma playlist da comunidade e um artista → aparecem na Biblioteca; remover some; outro jogador não vê; cada linha abre a tela certa; Nova playlist abre o editor; voltar volta à Biblioteca; **jogador comum tenta** gravar com o `tgId` de outro → grava no próprio.
+- [ ] **Step 5:** `conferir-tv.sh` → TUDO OK. Commits `feat(biblioteca): salvar álbum, vídeo, playlist e artista (D1, pela sessão)` e `feat(beta): Catálogo › Biblioteca`.
 
 ### Task 12: Lista do Fórum
 
@@ -359,6 +381,7 @@ protótipo `docs/superpowers/prototipos/2026-11-25-nova-navegacao.html` (`catalo
 - Produces: `itensMenuLancamento(i: { ehDono: boolean; ehAdmin: boolean }): ("compartilhar" | "reportar" | "editar-lancamento" | "editar-topico" | "pendente" | "excluir")[]` — editar-lancamento só dono/admin; editar-topico/pendente/excluir só admin (excluir com a mesma confirmação de hoje).
 - Ordem (spec 5.3.4, 1–8): cabeçalho (capa → tela cheia, título, artistas ✓, tipo, "Lançamento: dd/mm/aaaa", nº de faixas, degradê da capa) · selos · Tocar + 2º botão (♡ e ⋯ no topo) · Shop/Info/Visual · cartão de comentários (total, último, botão da janela de hoje, aviso Metacritic em música/álbum, Ver todos) · conteúdo do tipo (Task 17) · lista de comentários · "Avaliar & Comentar" fixo no rodapé.
 
+- [ ] **Step 0:** ♡ do cabeçalho = `BotaoSalvar` (Task 11) com tipo `album`/`video` (música continua com o Salvos de faixa de hoje).
 - [ ] **Step 1:** Teste de `itensMenuLancamento` (jogador comum: compartilhar, reportar; dono: + editar-lancamento; admin: todos).
 - [ ] **Step 2:** FAIL → implementar → PASS.
 - [ ] **Step 3:** Telas e ids `TP-*` comuns com `data-inv`. Roteiro `lancamento-2-3.mjs` (novo): comentar (nota pedida e não exibida em música), reagir, responder, editar o próprio, admin marca pendente; **jogador comum** não vê itens de admin e `POST /api/empire-play/admin/*` com sessão comum é recusado.

@@ -192,6 +192,14 @@ resumo, guardado e compartilhado por todos** (§5.3).
   Meu Império › Estúdio › Meus lançamentos, ⋯ da página do lançamento (dono e admin).
 - Na versão anterior a rota não aparece em nenhum menu (o `EditModal` e a Gestão continuam lá).
 
+## 5.7 Decisões do dono de 05/12 (depois do plano)
+- **P1 aprovado:** o cartão Global 100 · #1 mostra "▲ N" — `numero1DaUltimaSemana` passa a ler também `status`
+  (mesma linha, 0 leitura a mais); a resposta de `topCharts` ganha `variacao` (a versão anterior ignora).
+- **P2 aprovado:** a Biblioteca ganha o salvar de verdade (só no Beta): ♡ em álbum, vídeo, playlist da comunidade e
+  artista, guardado em `biblioteca_item` no D1 (1 gravação por toque, leitura só das linhas do jogador), identidade
+  pela sessão. "Artistas que sigo" do protótipo vira **"Artistas salvos"** (lista pessoal; o Seguir do Social é
+  outra coisa, fase 4). Rotas novas: `/api/biblioteca`, `/salvar`, `/remover`.
+
 ## 6. Riscos e armadilhas (vão para o Global Constraints do plano)
 - Camada antiga de histórico (`VitrineClipes.tsx`, `use-back-close.ts`) misturada com
   `useHistoryOverlay`: o painel Ao vivo usa `VitrineClipes`/`TelaPlaylist` — migrar a camada no
