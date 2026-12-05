@@ -103,7 +103,7 @@ e a spec não prevê está marcado `DECISÃO` (ver "Dúvidas" no relatório da T
 | AV-8 | Alternância "Mundo" e "Por país" | charts.tsx:251-254 | `/charts` · T3 (Mundo = Charts globais; Por país = prateleira Top 50 por país com as pílulas de plataforma) | "Top 50 por país" |
 | AV-9 | Por país: pílulas com os países na ordem de peso da API | charts.tsx:255-273 | `/charts` · T3 (um cartão por país na prateleira Top 50 por país) | roteiro:charts-2-3 |
 | AV-10 | Linha da lista: posição, capa, título, valor (streams) | charts.tsx:280-293 | `/charts` · T3 (linha da playlist: posição, capa, título, artista, valor) | clicar "Top 100 Spotify Global" → {[role=button] span.font-mono} |
-| AV-11 | Barra de progresso sob cada linha, proporcional ao maior valor da lista | charts.tsx:239, 285, 294-299 | DECISÃO (o painel não tem barra e não pode ser editado; ver relatório) | — |
+| AV-11 | Barra de progresso sob cada linha, proporcional ao maior valor da lista | charts.tsx:239, 285, 294-299 | `/charts` · T3 (decisão do dono 05/12: manter; tela de playlist própria do Ao vivo no Beta, igual à de hoje + barra fina sob cada linha) | roteiro:charts-2-3 |
 | AV-12 | Vazio do detalhe: "Sem dados agora." / "Sem dados por país agora." / "Carregando…" | charts.tsx:274-277 | `/charts` · T3 (Carregando playlist…, Sem dados agora.) | roteiro:charts-2-3 |
 | AV-13 | "Carregando ao vivo…" ao abrir | charts.tsx:228, 353-359 | `/charts` · T3 (esqueleto do painel) | roteiro:charts-2-3 |
 | AV-14 | Atualiza a cada 30 s (por país só quando a visão está aberta) | charts.tsx:207-224 | `/charts` · T3 (painel 30 s, pausa com aba escondida; roteiro `charts-2-3` mede) | roteiro:charts-2-3 |
