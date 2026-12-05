@@ -35,8 +35,6 @@ const EXCECOES = [
     vale: (a) => a.tipo === 'alvo' && a.n === 'Responder' && a.w >= 1024 && a.larg >= 24 && a.alto >= 24 },
   { id: 'apoio-cartao-320', motivo: 'linha de apoio do cartão da aba ("Próximo: … · 01/12 21:30") corta em "…" a 320 px',
     vale: (a) => a.tipo === 'corte' && a.tela === 'aba' && a.w === 320 && /Próximo:/.test(a.n) },
-  { id: 'dica-menu-320', motivo: 'ACHADO NOVO da auditoria da 1d.2 (não estava na lista da 1d; a decidir pelo dono): a dica "No chat: arraste a mensagem para a esquerda" do menu da mensagem corta em "…" a 320 px (ActionSheet `detalhe` com truncate)',
-    vale: (a) => a.tipo === 'corte' && a.tela === 'menu' && a.w === 320 && /^No chat: arraste/.test(a.n) },
 ];
 
 // ---- dados simulados

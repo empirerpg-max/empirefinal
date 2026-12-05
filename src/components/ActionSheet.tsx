@@ -216,7 +216,7 @@ export function ActionSheet({
                       {acao.detalhe ? (
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold">{acao.rotulo}</span>
-                          <small className="block truncate text-[12.5px] font-normal text-texto-secundario">
+                          <small className="block line-clamp-2 break-words text-[12.5px] leading-snug font-normal text-texto-secundario">
                             {acao.detalhe}
                           </small>
                         </span>

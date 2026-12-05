@@ -115,8 +115,8 @@ Nada mais a aplicar à mão para juntar a 1d ao main (o passo a passo continua e
    §6.1): fecha a inserção direta no chat. Rodar **antes** de a chave estar no Worker derruba o chat.
 3. **Aviso:** logins salvos que nunca receberam token, ou com token vencido há mais de 60 dias, entram de novo uma
    vez (o heartbeat só renova token com prova do próprio jogador).
-- **Decisão pendente do dono:** a dica do menu ⋯ "No chat: arraste a mensagem…" corta com "…" a 320 px (exceção
-  `dica-menu-320` no `tv-beta-auditoria.mjs`): quebrar em 2 linhas ou deixar como está.
+- **Decidido pelo dono (05/12):** a dica do menu ⋯ ("No chat: arraste a mensagem…") quebra em até 2 linhas
+  (`detalhe` do `ActionSheet` com `line-clamp-2`); a exceção `dica-menu-320` saiu do `tv-beta-auditoria.mjs`.
 - **Pendências Minor (review-final e fix-final):** POST do Red Carpet sem exigir sessão (conferir Bearer e
   `meusArtistas`); `user_name` livre (jogador escreve como "Empire TV"; usar o nome da sessão ou recusar reservados);
   sem limite de envios por pessoa em `/api/tv/chat/enviar` (cota de 100 mil/dia do Worker); erros que não são 401
