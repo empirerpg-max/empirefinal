@@ -4,6 +4,8 @@ import {
   envolverSelecao,
   estabilizarReacoes,
   layoutSala,
+  tecladoAbertoSala,
+  FOLGA_TECLADO_SALA,
   LARGURA_COLUNA_SALA,
   LARGURA_COLUNA_SEMPRE_SALA,
   ALTURA_MIN_COLUNA_SALA,
@@ -263,5 +265,30 @@ describe("layoutSala (Task 12)", () => {
   test("medidas inválidas (0 ou NaN, antes de medir) → retrato", () => {
     expect(layoutSala({ largura: 0, altura: 0, tecladoPx: 0 })).toBe("retrato");
     expect(layoutSala({ largura: Number.NaN, altura: 800, tecladoPx: Number.NaN })).toBe("retrato");
+  });
+});
+
+describe("tecladoAbertoSala (teclado do iPhone em pé)", () => {
+  const base = { layout: "retrato" as const, campoChatComFoco: true, alturaCheia: 844 };
+  test("iPhone: janela inteira (844) e área visível 464 com o campo do chat em foco → aberto", () => {
+    expect(tecladoAbertoSala({ ...base, alturaVisivel: 464 })).toBe(true);
+  });
+  test("Android: a janela encolheu (área visível = janela, 508) e a altura cheia é a de antes → aberto", () => {
+    expect(tecladoAbertoSala({ ...base, alturaVisivel: 508 })).toBe(true);
+  });
+  test("sem foco no campo do chat → fechado (ex.: teclado de outra folha, ou depois do OK)", () => {
+    expect(tecladoAbertoSala({ ...base, campoChatComFoco: false, alturaVisivel: 464 })).toBe(false);
+  });
+  test("foco no campo, mas a área visível quase igual à janela (teclado físico, barra do Safari) → fechado", () => {
+    expect(tecladoAbertoSala({ ...base, alturaVisivel: 844 - FOLGA_TECLADO_SALA })).toBe(false);
+    expect(tecladoAbertoSala({ ...base, alturaVisivel: 800 })).toBe(false);
+  });
+  test("só no retrato: deitado e coluna nunca escondem nada", () => {
+    expect(tecladoAbertoSala({ ...base, layout: "deitado", alturaVisivel: 150 })).toBe(false);
+    expect(tecladoAbertoSala({ ...base, layout: "coluna", alturaVisivel: 400 })).toBe(false);
+  });
+  test("valores inválidos → fechado", () => {
+    expect(tecladoAbertoSala({ ...base, alturaVisivel: Number.NaN })).toBe(false);
+    expect(tecladoAbertoSala({ ...base, alturaCheia: 0, alturaVisivel: 0 })).toBe(false);
   });
 });

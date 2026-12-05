@@ -244,3 +244,35 @@ export function layoutSala({
   if (l > a) return "deitado";
   return "retrato";
 }
+
+/** Quanto a área visível tem de ser menor que a janela cheia para contar como teclado na tela (barras do navegador e teclado físico ficam abaixo disso). */
+export const FOLGA_TECLADO_SALA = 100;
+
+/**
+ * Teclado do celular aberto sobre o chat da sala em pé (bug do iPhone, 05/12).
+ * No retrato com o teclado, a sala vira "vídeo + chat + caixa colada no
+ * teclado" (cabeçalho, faixa, barra só-admin e fileira somem): sem isso, as
+ * peças de altura fixa passam da área visível (464 px num 390×844 com a barra
+ * ^ v OK) e o chat e a caixa de mensagem ficam embaixo do teclado.
+ * - `campoChatComFoco`: um campo de texto do chat (caixa de mensagem, busca de
+ *   GIF) tem o foco — o teclado é dele;
+ * - `alturaCheia`: altura da janela sem teclado (no iPhone a janela não
+ *   encolhe: `innerHeight`; no Android, a de antes de encolher);
+ * - `alturaVisivel`: `visualViewport.height` (o que sobra acima do teclado).
+ * Deitado e coluna nunca mudam (sempre `false`).
+ */
+export function tecladoAbertoSala({
+  layout,
+  campoChatComFoco,
+  alturaCheia,
+  alturaVisivel,
+}: {
+  layout: LayoutSala;
+  campoChatComFoco: boolean;
+  alturaCheia: number;
+  alturaVisivel: number;
+}): boolean {
+  if (layout !== "retrato" || !campoChatComFoco) return false;
+  if (!Number.isFinite(alturaCheia) || !Number.isFinite(alturaVisivel) || alturaCheia <= 0 || alturaVisivel <= 0) return false;
+  return alturaCheia - alturaVisivel > FOLGA_TECLADO_SALA;
+}
