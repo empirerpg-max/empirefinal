@@ -319,7 +319,8 @@ export async function abrirPagina(browser, o) {
   });
   await loginFalso(ctx, { perfil: o.perfil, impersonar: o.impersonar, backupRuim: o.backupRuim, fonte130: o.fonte130 });
   const page = await ctx.newPage();
-  await page.clock.setFixedTime(o.agora ?? AGORA_PADRAO);
+  // `agora: null` = relógio real (roteiros que esperam os 30 s do ao vivo).
+  if (o.agora !== null) await page.clock.setFixedTime(o.agora ?? AGORA_PADRAO);
   page.estado = estadoBeta(o.beta);
   const erros = [];
   page.erros = erros;

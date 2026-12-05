@@ -11,6 +11,7 @@
 // Os pedidos de segundo plano da medição de uso (`/api/uso*`) não contam: a própria
 // `IGNORADOS` do coletor já os trata como ruído e o teto é de leituras de tela.
 import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, MUSICAS_PLAYER, DADOS_ALBUM } from './comum.mjs';
+import { chartsSimulados, playlistsSimuladas } from './dados-charts-2-3.mjs';
 
 /** Respostas de catálogo/charts/fórum para a tela abrir "com conteúdo" (como em produção). */
 export const DADOS_MEDIR = {
@@ -20,15 +21,8 @@ export const DADOS_MEDIR = {
   '/api/empire-play/videos': { success: true, data: [{ id: 'v1', title: 'Clipe Teste', artist: 'Artista Teste', tipo_video: 'Clipe', telegramTopicId: 'v1' }] },
   '/api/empire-play/albuns': { success: true, data: [{ id: 'al1', title: 'Álbum Teste', artist: 'Artista Teste', telegramTopicId: 'al1', tracks: [] }] },
   '/api/albuns-antigos': [{ id: 'a1', titulo: 'Álbum de Teste', artista: 'Artista Teste', capa_url: '', totalFaixas: 2 }],
-  '/api/empire-play/playlists': { success: true, data: { destaque: null, globais: [{ id: 'ao-vivo:spotify', titulo: 'Spotify', subtitulo: '', capa_url: null, aoVivo: true }], paises: { spotify: [], apple: [], youtube: [] }, paradas: [], generos: [] } },
-  '/api/charts': (req) => {
-    const a = new URL(req.url()).searchParams.get('action');
-    if (a === 'getFilters') return { dates: ['04/12/2026', '27/11/2026'], styles: [] };
-    if (a === 'getChart') return [{ pos: '1', posicao: '1', tit: 'Vidro Quebrado', musica: 'Vidro Quebrado', art: 'Nova Valente', artista: 'Nova Valente', semana: '100', st: 'NEW', pais: 'BRASIL', ordem: '1', val: '100' }];
-    if (a === 'getRealTime' || a === 'getRealTimePaises') return { spotify: [{ pos: '1', tit: 'Vidro Quebrado', streams: '1.000' }], apple: [], youtube: [] };
-    if (a === 'getMonthlyYears') return ['2026'];
-    return {};
-  },
+  '/api/empire-play/playlists': playlistsSimuladas(),
+  '/api/charts': chartsSimulados(),
   '/api/forum/meus-comentarios': { success: true, data: [] },
 };
 
@@ -49,6 +43,13 @@ export async function medir(browser, { url, versao, base = BASE_PADRAO, perfil =
     if (CASCA.test(u.pathname)) { casca++; return; }
     rotas.push(u.pathname + u.search);
   });
+  // Beta: o 1º desenho usa o estado guardado do aparelho (como quem já abriu o app antes); sem ele a versão
+  // anterior aparece um instante e dispara as leituras dela. Uma visita rápida a uma tela leve grava o estado.
+  if (versao === 'beta') {
+    await page.goto(base + '/notificacoes');
+    await page.waitForTimeout(1500);
+    rotas.length = 0; casca = 0; ultimo = Date.now();
+  }
   await page.goto(base + url);
   const limite = Date.now() + 25000;
   while (Date.now() - ultimo < 2000 && Date.now() < limite) await page.waitForTimeout(250);

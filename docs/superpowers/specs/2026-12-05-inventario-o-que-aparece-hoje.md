@@ -116,7 +116,7 @@ e a spec não prevê está marcado `DECISÃO` (ver "Dúvidas" no relatório da T
 | AV-21 | Linha do destaque: "{música} subiu N posição(ões) desde o último chart · valor" ou "Ao vivo agora · valor" | PlaylistsInicio.tsx:148-151, 179-181 | `/charts` · T3 | "Ao vivo agora\|subiu \d+" |
 | AV-22 | Botão "Ouvir playlist" do destaque; o destaque inteiro abre a playlist | PlaylistsInicio.tsx:153-156, 182-185 | `/charts` · T3 | "Ouvir playlist" |
 | AV-23 | Prateleira "Charts globais" · "ao vivo" com cartões das playlists ao vivo e do Global 100 | PlaylistsInicio.tsx:109-111 | `/charts` · T3 | "Charts globais" |
-| AV-24 | Prateleira "Top 50 por país" com as pílulas Spotify · Apple Music · YouTube (Spotify inicial) e um cartão por país | PlaylistsInicio.tsx:113-120, 355-404 | `/charts` · T3 | clicar "^Apple Music$" → "Top 50 por país" |
+| AV-24 | Prateleira "Top 50 por país" com as pílulas Spotify · Apple Music · YouTube (Spotify inicial) e um cartão por país | PlaylistsInicio.tsx:113-120, 355-404 | `/charts` · T3 | clicar {section:has(h2:text-is("Top 50 por país")) button:text-is("Apple Music")} → "Top 50 por país" |
 | AV-25 | Prateleira "Paradas oficiais" · "semanal" | PlaylistsInicio.tsx:122-129 | `/charts` · T3 | "Paradas oficiais" |
 | AV-26 | Prateleira "Por gênero" · "Global 100" | PlaylistsInicio.tsx:131-133 | `/charts` · T3 | "Por gênero" |
 | AV-27 | Cartão: capa (a da #1; senão capa dinâmica da plataforma; senão degradê do tipo), selo "Ao vivo", título completo, subtítulo ("Ao vivo · atualiza a cada 30 s", "Da semana · fecha quinta"…) | PlaylistsInicio.tsx:256-306, 310-351 | `/charts` · T3 | "Ao vivo · atualiza a cada 30 s" |
@@ -138,7 +138,7 @@ Aberta por cima do painel: voltar do aparelho fecha só ela.
 | AV-44 | Busca "Pesquisar nesta lista..." (título e artista); "Nenhum item encontrado nesta lista." | TelaPlaylist.tsx:154-160, 243-252, 279-282 | `/charts` · T3 | clicar "Top 100 Spotify Global" → {input[placeholder="Pesquisar nesta lista..."]} |
 | AV-45 | Linha: posição, capa (da faixa ou do chart; ícone se faltar), título e artista completos | TelaPlaylist.tsx:312-353 | `/charts` · T3 | clicar "Top 100 Spotify Global" → {[role=button] h4} |
 | AV-46 | "Sem áudio no catálogo": linha apagada que não toca e é pulada na fila | TelaPlaylist.tsx:290-310, 354-359 | `/charts` · T3 | clicar "Top 100 Spotify Global" → "Sem áudio no catálogo" |
-| AV-47 | "#N no Global 100" nas playlists de gênero | TelaPlaylist.tsx:354-359 | `/charts` · T3 | clicar "Por gênero" → "no Global 100" |
+| AV-47 | "#N no Global 100" nas playlists de gênero | TelaPlaylist.tsx:354-359 | `/charts` · T3 | clicar {section:has(h2:text-is("Por gênero")) button} → "no Global 100" |
 | AV-48 | Valor do chart à direita (fonte mono) | TelaPlaylist.tsx:362-367 | `/charts` · T3 | clicar "Top 100 Spotify Global" → {span.font-mono.tabular-nums} |
 | AV-49 | Tocar a linha (clique, Enter ou Espaço) toca com a fila; a faixa tocando fica destacada em verde | TelaPlaylist.tsx:285-310 | `/charts` · T3 | clicar "Top 100 Spotify Global" → {[role=button][tabindex="0"]} |
 | AV-50 | ⋯ "Salvar / adicionar à playlist" por linha com áudio (abre `AddToPlaylistSheet`: Salvar em Suas Curtidas, suas playlists, "Nova playlist com essa faixa" + Criar) | TelaPlaylist.tsx:369-385, 392 | `/charts` · T3 | clicar "Top 100 Spotify Global" → {[aria-label="Salvar / adicionar à playlist"]} |

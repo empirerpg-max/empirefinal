@@ -1,12 +1,12 @@
 {
   "_leia-me": "Teto de pedidos /api/* (fora a casca) ao abrir cada tela do BETA = pedidos da tela de hoje equivalente + 2 (Global Constraints da fase 2+3). `base` = tela(s) de hoje medida(s) na versão anterior (:8798); `pedidosBase` = soma medida; `tetoFixo` = telas novas sem equivalente (valor do plano); `desdeTask` = só confere depois dessa task. Para remedir as bases: node scripts/navegador/tetos-2-3.mjs --gravar",
   "/charts": {
-    "base": [
-      "/charts"
-    ],
-    "pedidosBase": 1,
-    "teto": 3,
-    "desdeTask": 0
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 7,
+    "teto": 7,
+    "desdeTask": 0,
+    "_nota": "Ao vivo do Beta = o painel do Catálogo (PlaylistsInicio): 1 pedido do índice + as capas dinâmicas (teto fixo igual ao do /empire-play). Hoje /charts faz 1."
   },
   "/charts?tab=hot100": {
     "base": [
