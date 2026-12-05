@@ -44,6 +44,9 @@ sem_insert_direto() {
 etapa "sem insert direto em tv_chat_messages (src)" sem_insert_direto
 # Chaves de todo insert em tv_chat_messages x colunas de types.ts (só essa tabela; resto = pendência).
 etapa "colunas tv_chat_messages (types.ts)" bun test scripts/chat-tv-colunas.test.ts
+# Fase 2+3: custo (polling/rotas fora da lista) e testes dos scripts novos (inventário, custo, rotas).
+etapa "custo beta (estático)" bash scripts/checar-custo-beta.sh
+etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.
 CONHECIDOS="${CONHECIDOS:-testar-espelho-albuns-d1 testar-espelho-videos-d1}"
@@ -73,6 +76,12 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Task 15 mexeu no sino e no Meu Império: o painel do sino ABERTO (/, /perfil, /tv) tem de ficar igual.
   etapa "anterior-igual (sino aberto)" env ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs
   etapa "anterior-igual (sala fixa)" env ANTES="$BASE_SALA" ROTAS="/tv?sala=ao-vivo" node scripts/navegador/anterior-igual.mjs
+  # Fase 2+3 (Task 2): rotas novas do Catálogo. Telas de hoje idênticas na versão anterior.
+  etapa "links-2-3" node scripts/navegador/links-2-3.mjs
+  etapa "anterior-igual (catálogo, charts, fórum)" env ANTES="$BASE_ANTERIOR" ROTAS="/charts,/charts?tab=hot100,/empire-play,/empire-play/musicas,/empire-play/videos,/empire-play/albuns,/empire-play/forum,/empire-play/playlists,/artistas" node scripts/navegador/anterior-igual.mjs
+  etapa "tetos de pedidos 2+3" node scripts/navegador/tetos-2-3.mjs
+  # Por último: depende dos roteiros acima (linhas "INV <id>" nos logs).
+  etapa "inventário 2+3" node scripts/navegador/inventario-2-3.mjs
 fi
 
 echo "----"

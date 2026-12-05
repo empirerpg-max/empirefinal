@@ -1,3 +1,4 @@
+import { comDesvio } from "@/components/Catalogo/DesvioCatalogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Disc3, Search } from "lucide-react";
@@ -5,7 +6,7 @@ import { api, type AlbumPayload } from "@/lib/api";
 import { SmartImg } from "@/components/SmartImg";
 
 export const Route = createFileRoute("/albuns")({
-  component: AlbunsPage,
+  component: comDesvio(AlbunsPage),
   head: () => ({
     meta: [
       { title: "Álbuns • Empire Hub" },

@@ -19,6 +19,13 @@ describe("casca: abas", () => {
                      "/empire-play/presave/abc", "/festivais/inscricao", "/acesso-rapido", "/premiacoes"])
       expect(abaDaRota(r)).toBeNull();
   });
+  test("rotas novas do Catálogo (fase 2+3)", () => {
+    expect(abaDaRota("/empire-play/buscar")).toBe("catalogo");
+    expect(abaDaRota("/empire-play/biblioteca")).toBe("catalogo");
+    expect(abaDaRota("/empire-play/genero/pop")).toBe("catalogo");
+    expect(abaDaRota("/empire-play/album/7")).toBe("catalogo");
+    expect(abaDaRota("/meus-lancamentos")).toBeNull();
+  });
   test("prefixo respeita limite de segmento", () => {
     expect(abaDaRota("/tv-teste-som")).toBeNull();
     expect(abaDaRota("/charts-x")).toBeNull();
