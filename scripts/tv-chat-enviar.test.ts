@@ -14,7 +14,7 @@ mock.module(R + "services/sessionService.ts", () => ({
   ADMIN_TG_ID: "999",
 }));
 let credsOk = true;
-mock.module(R + "services/supabaseCreds.ts", () => ({ getSupabaseCreds: () => (credsOk ? { url: "https://sb.test", key: "svc" } : { url: "", key: "" }) }));
+mock.module(R + "services/supabaseCreds.ts", () => ({ getSupabaseCredsPublicas: () => ({ url: "", key: "" }), escolherCredsChat: (s: any, p: any) => (s.url && s.key ? { ...s, modo: "servico" } : { url: s.url || p.url, key: p.key, modo: "publica" }), getSupabaseCreds: () => (credsOk ? { url: "https://sb.test", key: "svc" } : { url: "", key: "" }) }));
 
 let inseridos: any[] = [];
 let supabaseStatus = 201;

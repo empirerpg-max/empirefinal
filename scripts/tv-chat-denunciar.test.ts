@@ -9,7 +9,7 @@ mock.module(R + "services/sessionService.ts", () => ({
   requestProvesAdmin: async () => false,
   ADMIN_TG_ID: "ADM",
 }));
-mock.module(R + "services/supabaseCreds.ts", () => ({ getSupabaseCreds: () => ({ url: "https://sb.test", key: "svc" }) }));
+mock.module(R + "services/supabaseCreds.ts", () => ({ getSupabaseCredsPublicas: () => ({ url: "", key: "" }), escolherCredsChat: (s: any, p: any) => (s.url && s.key ? { ...s, modo: "servico" } : { url: s.url || p.url, key: p.key, modo: "publica" }), getSupabaseCreds: () => ({ url: "https://sb.test", key: "svc" }) }));
 // Mensagens "no Supabase": id -> linha do banco.
 let banco: Record<string, any> = {};
 const fetchReal = globalThis.fetch;

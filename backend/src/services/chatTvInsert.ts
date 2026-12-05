@@ -4,7 +4,7 @@
 // PostgREST recusar e o chamador só registrar um aviso (foi o I1 da revisão da fase 1d.2).
 // `scripts/chat-tv-colunas.test.ts` compara estas listas com `src/integrations/supabase/types.ts`.
 import type { Database } from "../../../src/integrations/supabase/types";
-import { getSupabaseCreds } from "./supabaseCreds";
+import { escolherCredsChat, getSupabaseCreds, getSupabaseCredsPublicas } from "./supabaseCreds";
 
 export type LinhaChatTv = Database["public"]["Tables"]["tv_chat_messages"]["Insert"];
 
@@ -40,7 +40,7 @@ export async function inserirMensagemChatTv(
 ): Promise<ResultadoInsercaoChatTv> {
   const erro = erroDeLinhaChatTv(linha as Record<string, unknown>);
   if (erro) throw new Error(erro);
-  const { url, key } = getSupabaseCreds();
+  const { url, key } = escolherCredsChat(getSupabaseCreds(), getSupabaseCredsPublicas());
   if (!url || !key) return { ok: false, status: 503, motivo: "sem_credenciais" };
   const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/tv_chat_messages${devolverLinha ? "?select=id,created_at" : ""}`, {
     method: "POST",
