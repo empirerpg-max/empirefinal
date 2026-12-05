@@ -72,6 +72,10 @@ if (comTela.length) {
   const browser = await chromium.launch();
   const abrir = async (tela) => {
     const r = await abrirPagina(browser, { largura: 390, altura: 844, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados: DADOS_MEDIR, base: BASE });
+    // Como o medir-pedidos: uma visita rápida a uma tela leve grava o estado do Beta no aparelho; sem ele a versão
+    // anterior aparece um instante (e deixa na barra o que ela escreve, ex.: ?tab=musicas no Fórum).
+    await r.page.goto(BASE + '/notificacoes');
+    await r.page.waitForTimeout(1200);
     await r.page.goto(BASE + tela);
     await r.page.waitForLoadState('networkidle').catch(() => {});
     await r.page.waitForTimeout(1200);

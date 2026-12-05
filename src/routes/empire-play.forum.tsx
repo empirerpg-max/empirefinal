@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Forum } from "@/components/EmpirePlay/Forum";
 import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import { useBeta } from "@/hooks/useBeta";
@@ -17,7 +17,18 @@ export const Route = createFileRoute("/empire-play/forum")({
 function EmpirePlayForum() {
   const { playSong, playVideo } = useEmpirePlayer();
   const { tab, id } = Route.useSearch();
-  const beta = useBeta().estado.versao === "beta";
+  const { estado, carregado } = useBeta();
+  const beta = estado.versao === "beta";
+  // Link direto (`?id=`): o Fórum de hoje apaga o id da barra ao montar. Se ele montasse antes de o app saber que a
+  // versão é a Beta (aparelho sem estado guardado), o link se perdia; então espera o estado (no máximo 3 s).
+  const [desistiu, setDesistiu] = useState(false);
+  const esperando = !!id && !carregado && !desistiu;
+  useEffect(() => {
+    if (!esperando) return;
+    const t = setTimeout(() => setDesistiu(true), 3000);
+    return () => clearTimeout(t);
+  }, [esperando]);
+  if (esperando) return <main className="min-h-[50vh]" />;
   // Versão anterior: o Fórum de hoje, sem mudança.
   if (!beta) return <Forum onPlayTrack={playSong} onPlayVideo={playVideo} initialTab={tab} initialItemId={id} />;
   // Beta: lista nova; o tópico abre com o Fórum de hoje dentro da casca (até a página do lançamento, Task 17).

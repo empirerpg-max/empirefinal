@@ -252,10 +252,13 @@ try {
     // Carregando: o estado de carregamento aparece enquanto as listas não chegam.
     const lento = await abrirPagina(browser, { largura: 390, altura: 844, beta: { modo: 'todos', versao: 'beta' }, dados: { ...DADOS_MEDIR, ...DADOS }, base: BASE, agora: null });
     await lento.page.goto(BASE + '/notificacoes'); await lento.page.waitForTimeout(1500);
-    await lento.page.route('**/api/empire-play/musicas', async (rt) => { await new Promise((ok) => setTimeout(ok, 2500)); rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DADOS['/api/empire-play/musicas']) }); });
+    // As três listas demoram: enquanto nenhuma chega, o estado de carregamento; quando chegam, ele some.
+    await lento.page.route(/\/api\/empire-play\/(musicas|videos|albuns)$/, async (rt) => { await new Promise((ok) => setTimeout(ok, 4000)); rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DADOS[new URL(rt.request().url()).pathname]) }); });
     await lento.page.goto(BASE + '/empire-play/forum');
-    confere(await visivel(lento.page.locator('[data-estado="carregando"]'), 2000), 'carregando: sem o estado de carregamento');
-    inv('FO-9');
+    const carregou = await visivel(lento.page.locator('[data-estado="carregando"]'), 3000);
+    confere(carregou, 'carregando: sem o estado de carregamento');
+    confere(await visivel(lento.page.locator('[data-inv="FO-10"]'), 9000) && !(await visivel(lento.page.locator('[data-estado="carregando"]'), 300)), 'carregando: o estado de carregamento não saiu quando as listas chegaram');
+    if (carregou) inv('FO-9');
     await lento.ctx.close();
   }
 } finally {
