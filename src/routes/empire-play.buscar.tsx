@@ -5,7 +5,14 @@ import { validarTipoBusca } from "@/lib/catalogo/rotas";
 const CatalogoBeta = lazy(() => import("@/components/Catalogo/beta/CatalogoBeta"));
 
 export const Route = createFileRoute("/empire-play/buscar")({
-  validateSearch: (s: Record<string, unknown>) => ({ tipo: validarTipoBusca(s.tipo) }),
+  validateSearch: (s: Record<string, unknown>) => {
+    const tipo = validarTipoBusca(s.tipo);
+    return {
+      tipo,
+      ...(typeof s.q === "string" && s.q ? { q: s.q } : {}),
+      ...(tipo === "artistas" && s.filter === "mine" ? { filter: "mine" as const } : {}),
+    };
+  },
   component: BuscarPage,
 });
 

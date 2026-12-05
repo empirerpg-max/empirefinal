@@ -20,6 +20,7 @@ export type VideoCatalogo = {
   capa: string | null;
   genero: string | null;
   dataIso: string | null;
+  topicoId?: string | null;
 };
 
 /** Gênero como as playlists agrupam ("Pop" = "POP" = "pop"): caixa alta, sem acento, espaços normalizados. */

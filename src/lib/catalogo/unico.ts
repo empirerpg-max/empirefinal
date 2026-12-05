@@ -14,6 +14,8 @@ export type AlbumUnico = {
   /** Data de lançamento em ms (UTC), para ordenar; `null` quando a data não dá para ler. */
   lancadoMs: number | null;
   genero?: string | null;
+  /** Data de lançamento como veio (para mostrar no cartão, como hoje). */
+  dataTexto?: string | null;
 };
 
 export type AlbumAtualEntrada = {
@@ -25,6 +27,8 @@ export type AlbumAtualEntrada = {
   data: string | null;
   faixas: number;
   genero?: string | null;
+  /** Id do tópico do Fórum (`telegramTopicId`), quando o item tem. */
+  topicoId?: string | null;
 };
 export type AlbumAntigoEntrada = {
   id: string;
@@ -54,6 +58,13 @@ export function dataMs(data: string | null | undefined): number | null {
   return null;
 }
 
+/** Para onde o toque num álbum leva HOJE (até a página do lançamento, Task 17, que troca só esta função). */
+export function destinoDoAlbum(a: Pick<AlbumUnico, "id" | "origem">): { to: string; params?: Record<string, string>; search?: Record<string, string> } {
+  return a.origem === "antigo"
+    ? { to: "/empire-play/albuns-antigos/$id", params: { id: a.id.replace(/^antigo-/, "") } }
+    : { to: "/empire-play/forum", search: { tab: "albuns", id: a.id } };
+}
+
 export function juntarAlbuns(atuais: AlbumAtualEntrada[], antigos: AlbumAntigoEntrada[]): AlbumUnico[] {
   const a: AlbumUnico[] = atuais.map((x) => ({
     id: x.id,
@@ -66,6 +77,7 @@ export function juntarAlbuns(atuais: AlbumAtualEntrada[], antigos: AlbumAntigoEn
     faixas: x.faixas,
     lancadoMs: dataMs(x.data),
     genero: x.genero ?? null,
+    dataTexto: x.data || null,
   }));
   const b: AlbumUnico[] = antigos.map((x) => ({
     id: `antigo-${x.id}`,
@@ -78,6 +90,7 @@ export function juntarAlbuns(atuais: AlbumAtualEntrada[], antigos: AlbumAntigoEn
     faixas: x.totalFaixas,
     lancadoMs: dataMs(x.data),
     genero: x.genero ?? null,
+    dataTexto: x.data || null,
   }));
   return [...a, ...b];
 }

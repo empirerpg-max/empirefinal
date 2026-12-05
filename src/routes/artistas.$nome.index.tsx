@@ -1,3 +1,4 @@
+import { SalvarSoNoBeta } from "@/components/Catalogo/beta/BotaoSalvar";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   useEffect,
@@ -459,6 +460,7 @@ function ArtistDashboard() {
                 />
                 <span className="text-[10px] font-black text-white/70 uppercase tracking-widest">{artist.status}</span>
               </div>
+              <SalvarSoNoBeta item={{ tipo: "artista", ref: artist.nome, titulo: artist.nome, capa: artist.foto || null }} />
             </div>
           </div>
         </div>

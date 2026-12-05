@@ -25,7 +25,7 @@ API_PERMITIDAS=(
   listarAlbuns listarAlbunsAntigos getAlbum getAlbumAntigo editarAlbum editarAlbumAntigo listarPlaylists getPlaylist
   salvarPlaylist excluirPlaylist listarFaixasCatalogo listarSalvos salvarFaixa removerSalvo listarTodos meusArtistas
   listarAwardsTodos topCharts salvarLetraSincronizada listarMusicasEmChart listarAlbunsEmChart listarBannersAtivos
-  listarPostsSocial salvarPostSocial
+  listarPostsSocial salvarPostSocial buscar
 )
 
 if [ $# -ge 1 ]; then

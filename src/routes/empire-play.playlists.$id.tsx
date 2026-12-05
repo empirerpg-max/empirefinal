@@ -1,3 +1,5 @@
+import { useRegistrarHistorico } from "@/hooks/useRegistrarHistorico";
+import { SalvarSoNoBeta } from "@/components/Catalogo/beta/BotaoSalvar";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Play, ListMusic, Edit, Trash2, FileText, X } from "lucide-react";
@@ -25,9 +27,15 @@ function PlaylistView() {
   const { id } = Route.useParams();
   const { user } = useTelegramUser();
   const navigate = useNavigate();
-  const { playSong, currentTrack } = useEmpirePlayer();
+  const { playSong: tocar, currentTrack } = useEmpirePlayer();
+  const registrar = useRegistrarHistorico();
   const [pl, setPl] = useState<PlaylistPayload | null | undefined>(undefined);
   const [showLyrics, setShowLyrics] = useState<number | null>(null);
+  // Beta: guarda no "Continue ouvindo" (na versão anterior não faz nada).
+  const playSong: typeof tocar = (t, l) => {
+    tocar(t, l);
+    if (pl) registrar({ tipo: "playlist", id, titulo: pl.titulo, capa: pl.capa_url || pl.tracks?.[0]?.capa_url || null });
+  };
 
   useEffect(() => {
     api.getPlaylist(id).then(setPl);
@@ -107,6 +115,12 @@ function PlaylistView() {
               <Trash2 className="size-3.5" /> Excluir
             </button>
           </div>
+        )}
+        {!isOwner && (
+          <SalvarSoNoBeta
+            className="mt-3 !w-auto gap-1.5 px-3"
+            item={{ tipo: "playlist", ref: id, titulo: pl.titulo, capa: pl.capa_url || pl.tracks?.[0]?.capa_url || null }}
+          />
         )}
       </div>
       <ul className="px-4">

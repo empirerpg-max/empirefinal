@@ -172,6 +172,14 @@ describe("casca: varsDaCasca", () => {
     expect(rotuloVoltar("/tv")).toBe("Início");
     expect(rotuloVoltar("/ponto")).toBe("Voltar");
   });
+  test("página de gênero empilhada (Task 10): título é o gênero, a aba continua Catálogo, o ‹ sem tela antes vai ao Buscar", () => {
+    expect(paginaEmpilhada("/empire-play/genero/Pop")).toBe("Pop");
+    expect(paginaEmpilhada("/empire-play/genero/Hip%20Hop")).toBe("Hip Hop");
+    expect(paginaEmpilhada("/empire-play/genero")).toBeNull();
+    expect(paginaEmpilhada("/empire-play/genero/Pop/x")).toBeNull();
+    expect(abaMarcadaDaRota("/empire-play/genero/Pop")).toBe("catalogo");
+    expect(destinoSemAnterior("/empire-play/genero/Pop")).toEqual({ to: "/empire-play/buscar", search: { tipo: "tudo" } });
+  });
   test("Awards empilhados (Task 13): a vitrine e o detalhe com o nome da premiação", () => {
     expect(paginaEmpilhada("/awards")).toBe("Awards");
     expect(paginaEmpilhada("/awards/")).toBe("Awards");

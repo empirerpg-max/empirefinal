@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { maisComentados7d } from "./maisComentados";
+import { comentadosDoCatalogo, maisComentados7d } from "./maisComentados";
 
 const r = (total7d: number, total = total7d) => ({ total, total7d, ultimoEm: "", ultimoAutor: "", ultimoTrecho: "" });
 
@@ -21,4 +21,18 @@ test("sem resumo, vazio ou chave estranha → lista vazia / ignorada", () => {
   expect(maisComentados7d(undefined)).toEqual([]);
   expect(maisComentados7d({})).toEqual([]);
   expect(maisComentados7d({ semtipo: r(4), "album:": r(4), "outro:x": r(4) })).toEqual([]);
+});
+
+test("comentadosDoCatalogo: casa pelo id do tópico (ou id do item), ignora o que não casa, respeita n", () => {
+  const resumo = { "album:t-1": r(8), "album:xx": r(7), "video:vid9": r(5), "album:sem": r(3), "musica:m1": r(20) };
+  const albuns = [
+    { id: "a1", titulo: "Prisma", artista: "Dante", capa: null, topicoId: "T-1" },
+    { id: "xx", titulo: "Pelo id", artista: "Bia", capa: "c" },
+  ];
+  const videos = [{ id: "vid9", titulo: "Clipe", artista: "Kai", capa: null }];
+  const l = comentadosDoCatalogo(resumo, albuns, videos);
+  expect(l.map((x) => x.titulo)).toEqual(["Prisma", "Pelo id", "Clipe"]);
+  expect(l[0]).toMatchObject({ id: "a1", total7d: 8, tipo: "album" });
+  expect(comentadosDoCatalogo(resumo, albuns, videos, 2)).toHaveLength(2);
+  expect(comentadosDoCatalogo(undefined, albuns, videos)).toEqual([]);
 });

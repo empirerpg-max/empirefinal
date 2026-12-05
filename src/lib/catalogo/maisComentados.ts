@@ -40,3 +40,37 @@ export function chaveTopico(id: unknown): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+export type ItemParaComentados = { id: string; titulo: string; artista: string; capa: string | null; topicoId?: string | null };
+export type ComentadoComCapa = TopicoComentado & { id: string; titulo: string; artista: string; capa: string | null };
+
+/**
+ * Casa os mais comentados da semana com os álbuns e vídeos que o Início já baixou (sem pedido a mais), pelo id do
+ * tópico (`telegramTopicId`, ou o id do item). Tópico que não casa com nenhum item fica de fora (nunca mostra
+ * um cartão sem nome). Músicas não entram: a lista de músicas não é lida no Início.
+ */
+export function comentadosDoCatalogo(
+  resumo: ResumoForumCliente | null | undefined,
+  albuns: ItemParaComentados[],
+  videos: ItemParaComentados[],
+  n = 10,
+): ComentadoComCapa[] {
+  const indice = (itens: ItemParaComentados[]) => {
+    const m = new Map<string, ItemParaComentados>();
+    for (const i of itens) {
+      for (const k of [i.topicoId, i.id]) {
+        const c = chaveTopico(k);
+        if (c && !m.has(c)) m.set(c, i);
+      }
+    }
+    return m;
+  };
+  const porTipo = { album: indice(albuns), video: indice(videos), musica: new Map<string, ItemParaComentados>() };
+  const saida: ComentadoComCapa[] = [];
+  for (const t of maisComentados7d(resumo, Number.MAX_SAFE_INTEGER)) {
+    const item = porTipo[t.tipo].get(t.topico);
+    if (item) saida.push({ ...t, id: item.id, titulo: item.titulo, artista: item.artista, capa: item.capa });
+    if (saida.length >= n) break;
+  }
+  return saida;
+}

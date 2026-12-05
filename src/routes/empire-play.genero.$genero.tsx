@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
+import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
 import { DesvioCatalogo } from "@/components/Catalogo/DesvioCatalogo";
 const CatalogoBeta = lazy(() => import("@/components/Catalogo/beta/CatalogoBeta"));
 
@@ -13,7 +14,9 @@ function GeneroPage() {
   return (
     <DesvioCatalogo soBeta>
       <Suspense fallback={<main className="min-h-[50vh]" />}>
-        <CatalogoBeta tela="genero" param={genero} />
+        <EntradaEmpilhada>
+          <CatalogoBeta tela="genero" param={genero} />
+        </EntradaEmpilhada>
       </Suspense>
     </DesvioCatalogo>
   );

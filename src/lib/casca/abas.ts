@@ -69,6 +69,7 @@ export function paginaEmpilhada(pathname: string): string | null {
   if (pathname === "/notificacoes") return "Notificações"; // Beta: o sino abre esta tela
   if (pathname === "/ponto") return "Ponto"; // só a raiz: as subtelas continuam as de hoje
   if (pathname === "/awards" || pathname === "/awards/") return "Awards";
+  if (/^\/empire-play\/genero\/[^/]+$/.test(pathname)) return nomeDaUrl(pathname.split("/")[3]); // Beta: página de gênero
   const award = /^\/awards\/([^/]+)$/.exec(pathname);
   if (award) return nomeDaUrl(award[1]);
   return null;
@@ -81,6 +82,7 @@ export function paginaEmpilhada(pathname: string): string | null {
  */
 export function destinoSemAnterior(pathname: string): { to: string; search?: Record<string, string> } {
   if (pathname === "/awards" || pathname.startsWith("/awards/")) return { to: "/", search: { aba: "premiacoes" } };
+  if (pathname.startsWith("/empire-play/genero/")) return { to: "/empire-play/buscar", search: { tipo: "tudo" } };
   return { to: "/" };
 }
 
