@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Users } from "lucide-react";
 import { api, type ProgramaTV } from "@/lib/api";
 import type { SalaAtual } from "@/lib/tv/salaFixa";
@@ -85,8 +85,14 @@ const CLASSES_CHAT_DEITADO = [
  *   Enquetes ou Red Carpet a partir de um aviso).
  * - Forma (Task 12): `useLayoutSala` → `layoutSala` (src/lib/tv/chatBeta.ts) é a
  *   única fonte da verdade:
- *   - "retrato" (celular em pé): vídeo 16:9 fixo no topo; com o teclado aberto,
- *     a sala toda tem a altura visível (`visualViewport`) e quem encolhe é o chat;
+ *   - "retrato" (celular em pé): vídeo 16:9 fixo no topo. Com o teclado aberto
+ *     sobre o chat (`teclado`, `tecladoAbertoSala`), a sala fica só vídeo +
+ *     mensagens + caixa colada no teclado: cabeçalho, faixa, barra só-admin e
+ *     fileira somem (no iPhone eles sozinhos passavam da área acima do teclado
+ *     e escondiam chat e caixa). No iPhone a janela não encolhe: a sala tem a
+ *     altura do `visualViewport`, segue o `offsetTop` dele, e a página não rola
+ *     por trás (html/body travados, `scrollTo(0, 0)`). Ver docs/beta-fundacoes.md,
+ *     "Teclado do celular na sala";
  *   - "deitado" (celular deitado): vídeo em tela inteira, chat semitransparente
  *     na direita (38%, protótipo) com a caixa de mensagem embaixo dele; sem
  *     cabeçalho, faixa, barra do admin e fileira. Não empurra entrada no
@@ -120,9 +126,36 @@ export function SalaBeta({
   const { jogador } = useJogador();
   const myId = jogador?.id ?? null;
   const isAdmin = useIsAdmin();
-  const { layout, vv } = useLayoutSala();
+  const refAreaChat = useRef<HTMLDivElement>(null);
+  const refSala = useRef<HTMLDivElement>(null);
+  const { layout, vv, teclado } = useLayoutSala(refAreaChat);
   const coluna = layout === "coluna";
   const deitado = layout === "deitado";
+  // Em pé com o teclado aberto sobre o chat: só vídeo, chat e caixa (ver o comentário da função).
+  const escondeNoTeclado = deitado || teclado;
+
+  // Teclado aberto (iPhone): a página não rola por trás. O iOS rola a janela /
+  // "pana" a área visível ao focar o campo; aqui ela volta ao topo a cada
+  // mudança do visualViewport, e a própria sala (overflow-hidden, que o foco
+  // também pode rolar) volta a 0. Se o iOS insistir no pan, a sala segue o
+  // `offsetTop` (transform abaixo), então continua na área visível.
+  useEffect(() => {
+    if (!teclado) return;
+    const html = document.documentElement;
+    const antes = { html: html.style.overflow, body: document.body.style.overflow };
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = antes.html;
+      document.body.style.overflow = antes.body;
+    };
+  }, [teclado]);
+  useEffect(() => {
+    if (!teclado) return;
+    if (window.scrollY !== 0 || (vv?.offsetTop ?? 0) !== 0) window.scrollTo(0, 0);
+    const sala = refSala.current;
+    if (sala && sala.scrollTop !== 0) sala.scrollTop = 0;
+  }, [teclado, vv]);
 
   // Seção aberta: folha no celular (em pé ou deitado), conteúdo da coluna no
   // computador/tablet (null = Chat). Um estado só, então trocar de forma
@@ -217,7 +250,7 @@ export function SalaBeta({
 
   const cabecalho = (
     <header
-      className={`flex shrink-0 items-center gap-1.5 border-b border-linha bg-background pl-1 pr-2.5 ${coluna ? "col-span-2" : deitado ? "hidden" : ""}`}
+      className={`flex shrink-0 items-center gap-1.5 border-b border-linha bg-background pl-1 pr-2.5 ${coluna ? "col-span-2" : escondeNoTeclado ? "hidden" : ""}`}
       style={{ height: "calc(3.5rem + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}
     >
       <button
@@ -266,7 +299,7 @@ export function SalaBeta({
   );
 
   const faixa = (
-    <div className={`min-w-0 ${coluna ? "col-start-1 row-start-3" : deitado ? "hidden" : ""}`}>
+    <div data-faixa-sala="" className={`min-w-0 ${coluna ? "col-start-1 row-start-3" : escondeNoTeclado ? "hidden" : ""}`}>
       <FaixaPrograma
         programa={programa}
         espectadores={espectadores}
@@ -280,7 +313,7 @@ export function SalaBeta({
   );
 
   const admin = isAdmin && (
-    <div className={`min-w-0 ${coluna ? "col-start-1 row-start-4" : deitado ? "hidden" : ""}`}>
+    <div data-admin-sala="" className={`min-w-0 ${coluna ? "col-start-1 row-start-4" : escondeNoTeclado ? "hidden" : ""}`}>
       <AdminEventoBar programaId={sala?.programaId ?? programa.id} variante="beta" />
     </div>
   );
@@ -292,7 +325,7 @@ export function SalaBeta({
   const fileira = (
     <div
       data-fileira-sala=""
-      className={`min-w-0 shrink-0 py-1.5 ${coluna ? "col-start-1 row-start-5 self-start" : deitado ? "hidden" : ""}`}
+      className={`min-w-0 shrink-0 py-1.5 ${coluna ? "col-start-1 row-start-5 self-start" : escondeNoTeclado ? "hidden" : ""}`}
     >
       <ScrollRow rotulo="Seções da sala" selecionado={coluna && folha ? folha : undefined}>
         {itens.map((it, i) => {
@@ -327,6 +360,7 @@ export function SalaBeta({
 
   const areaChat = (
     <div
+      ref={refAreaChat}
       data-coluna-sala={coluna ? "" : undefined}
       className={
         coluna
@@ -388,14 +422,18 @@ export function SalaBeta({
     height: "var(--altura-sala)",
     left: coluna ? "var(--casca-esquerda, 0px)" : 0,
     transform: vv?.offsetTop ? `translateY(${vv.offsetTop}px)` : undefined,
+    // Teclado aberto em pé: sem o cabeçalho, o vídeo fica abaixo do entalhe/relógio do iPhone.
+    paddingTop: teclado ? "env(safe-area-inset-top, 0px)" : undefined,
     // Deitado: recuo do entalhe (iPhone), usado pelo vídeo e pelo chat lateral.
     ...(deitado ? { "--recuo-esq": "env(safe-area-inset-left, 0px)", "--recuo-dir": "env(safe-area-inset-right, 0px)" } : {}),
   };
 
   return (
     <div
+      ref={refSala}
       data-sala-beta=""
       data-layout={layout}
+      data-teclado={teclado ? "" : undefined}
       className={
         coluna
           ? "pointer-events-auto absolute right-0 top-0 grid min-h-0 overflow-hidden bg-background grid-cols-[minmax(0,1fr)_clamp(320px,34%,400px)] grid-rows-[auto_auto_auto_auto_auto_minmax(0,1fr)]"

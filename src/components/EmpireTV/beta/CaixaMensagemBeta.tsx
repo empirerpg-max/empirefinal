@@ -136,6 +136,8 @@ export function CaixaMensagemBeta({
         )}
         <button
           type="submit"
+          // O toque no enviar não tira o foco do campo: o teclado fica aberto (como nos apps de chat).
+          onMouseDown={(e) => e.preventDefault()}
           disabled={!texto.trim()}
           aria-label="Enviar"
           className={`${BOTAO_PILULA} w-11 text-background before:inset-0.5 before:bg-destaque disabled:opacity-40`}

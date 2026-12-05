@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { layoutSala, type LayoutSala } from "@/lib/tv/chatBeta";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { layoutSala, tecladoAbertoSala, type LayoutSala } from "@/lib/tv/chatBeta";
 
 // Ganchos de tela da sala da Empire TV, usados pela versão anterior
 // (`src/routes/tv.tsx`, WatchView) e pela sala do Beta (`SalaBeta`). Saíram
@@ -64,10 +64,40 @@ function campoDeTextoComFoco(): boolean {
  * campo de texto com foco) volta a ser somada, para digitar nunca trocar a
  * forma (ex.: tablet deitado digitando continua "coluna"). No iPhone a
  * janela não encolhe e `tecladoPx` fica 0.
+ *
+ * `teclado` (`tecladoAbertoSala`): no retrato, um campo de texto dentro de
+ * `areaChat` tem o foco e a área visível é bem menor que a janela cheia —
+ * a sala esconde cabeçalho, faixa, barra só-admin e fileira para o chat e a
+ * caixa caberem acima do teclado (iPhone: a janela não encolhe; só o
+ * `visualViewport`).
  */
-export function useLayoutSala(): { layout: LayoutSala; vv: { height: number; offsetTop: number } | null } {
+export function useLayoutSala(areaChat?: RefObject<HTMLElement | null>): {
+  layout: LayoutSala;
+  vv: { height: number; offsetTop: number } | null;
+  teclado: boolean;
+} {
   const vv = useVisualViewport();
   const base = useRef<{ largura: number; altura: number } | null>(null);
+  const [alturaCheia, setAlturaCheia] = useState(() => (typeof window === "undefined" ? 0 : window.innerHeight));
+  const [focoChat, setFocoChat] = useState(false);
+  useEffect(() => {
+    const ver = () => {
+      const el = document.activeElement;
+      const area = areaChat?.current;
+      setFocoChat(!!area && !!el && area.contains(el) && campoDeTextoComFoco());
+    };
+    // No focusout o foco ainda não foi para o próximo elemento: confere depois.
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const depois = () => { clearTimeout(t); t = setTimeout(ver, 0); };
+    ver();
+    document.addEventListener("focusin", ver);
+    document.addEventListener("focusout", depois);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("focusin", ver);
+      document.removeEventListener("focusout", depois);
+    };
+  }, [areaChat]);
   // Já começa na forma certa (a sala só monta no navegador; sem `window`, retrato).
   const [layout, setLayout] = useState<LayoutSala>(() =>
     typeof window === "undefined" ? "retrato" : layoutSala({ largura: window.innerWidth, altura: window.innerHeight, tecladoPx: 0 }),
@@ -87,6 +117,7 @@ export function useLayoutSala(): { layout: LayoutSala; vv: { height: number; off
         base.current = { largura, altura: cheia };
       }
       const tecladoPx = Math.max(0, (base.current?.altura ?? altura) - altura);
+      setAlturaCheia(altura + tecladoPx);
       setLayout(layoutSala({ largura, altura, tecladoPx }));
     };
     medir();
@@ -97,5 +128,6 @@ export function useLayoutSala(): { layout: LayoutSala; vv: { height: number; off
       window.removeEventListener("orientationchange", medir);
     };
   }, []);
-  return { layout, vv };
+  const teclado = tecladoAbertoSala({ layout, campoChatComFoco: focoChat, alturaCheia, alturaVisivel: vv?.height ?? alturaCheia });
+  return { layout, vv, teclado };
 }
