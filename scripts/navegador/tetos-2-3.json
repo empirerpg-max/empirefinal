@@ -1,0 +1,136 @@
+{
+  "_leia-me": "Teto de pedidos /api/* (fora a casca) ao abrir cada tela do BETA = pedidos da tela de hoje equivalente + 2 (Global Constraints da fase 2+3). `base` = tela(s) de hoje medida(s) na versão anterior (:8798); `pedidosBase` = soma medida; `tetoFixo` = telas novas sem equivalente (valor do plano); `desdeTask` = só confere depois dessa task. Para remedir as bases: node scripts/navegador/tetos-2-3.mjs --gravar",
+  "/charts": {
+    "base": [
+      "/charts"
+    ],
+    "pedidosBase": 1,
+    "teto": 3,
+    "desdeTask": 0
+  },
+  "/charts?tab=hot100": {
+    "base": [
+      "/charts?tab=hot100"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=paradas": {
+    "base": [
+      "/charts?tab=paradas"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=spotify": {
+    "base": [
+      "/charts?tab=spotify"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=apple": {
+    "base": [
+      "/charts?tab=apple"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=youtube": {
+    "base": [
+      "/charts?tab=youtube"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=albums": {
+    "base": [
+      "/charts?tab=albums"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=sales": {
+    "base": [
+      "/charts?tab=sales"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/empire-play": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 7,
+    "teto": 7,
+    "desdeTask": 0
+  },
+  "/empire-play/buscar?tipo=musicas": {
+    "base": [
+      "/empire-play/musicas"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 2
+  },
+  "/empire-play/buscar?tipo=videos": {
+    "base": [
+      "/empire-play/videos"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 2
+  },
+  "/empire-play/buscar?tipo=albuns": {
+    "base": [
+      "/empire-play/albuns",
+      "/empire-play/albuns-antigos"
+    ],
+    "pedidosBase": 4,
+    "teto": 6,
+    "desdeTask": 2
+  },
+  "/empire-play/buscar?tipo=artistas": {
+    "base": [
+      "/artistas"
+    ],
+    "pedidosBase": 1,
+    "teto": 3,
+    "desdeTask": 2
+  },
+  "/empire-play/buscar": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 5,
+    "teto": 5,
+    "desdeTask": 2
+  },
+  "/empire-play/biblioteca": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 5,
+    "teto": 5,
+    "desdeTask": 2
+  },
+  "/empire-play/genero/pop": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 1,
+    "teto": 1,
+    "desdeTask": 2
+  },
+  "/empire-play/forum": {
+    "base": [
+      "/empire-play/forum"
+    ],
+    "pedidosBase": 4,
+    "teto": 6,
+    "desdeTask": 0
+  }
+}
