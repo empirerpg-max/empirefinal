@@ -19,7 +19,7 @@ export const DADOS_MEDIR = {
   ...DADOS_ALBUM,
   // Gêneros e datas nas músicas/vídeos/álbuns: a página de gênero e o Buscar (fase 2+3) leem daqui.
   '/api/empire-play/musicas': { success: true, data: [...MUSICAS_PLAYER.map((m, i) => ({ ...m, telegramTopicId: m.id, genero: i === 0 ? 'Pop' : 'Rock', releaseDateIso: i === 0 ? '2026-11-20' : '2026-11-10', album: 'Álbum Teste' })), { id: 'ghi', title: 'Quarta Faixa', artist: 'Íris Sol', audioUrl: '/teste-audio.wav?3', type: 'musicas', genero: 'Pop', releaseDateIso: '2026-10-01' }] },
-  '/api/empire-play/videos': { success: true, data: [{ id: 'v1', title: 'Clipe Teste', artist: 'Artista Teste', tipo_video: 'Clipe', telegramTopicId: 'v1', genero: 'Pop', releaseDateIso: '2026-11-25', likes: 80 }, { id: 'v2', title: 'Ao Vivo na Praça', artist: 'Lumi Ray', tipo_video: 'Performance', telegramTopicId: 'v2', genero: 'Rock', releaseDateIso: '2026-11-01' }] },
+  '/api/empire-play/videos': { success: true, data: [{ id: 'v1', title: 'Clipe Teste', artist: 'Artista Teste', tipo_video: 'Clipe', telegramTopicId: 'v1', genero: 'Pop', releaseDateIso: '2026-11-25', likes: 80, metacritic: '80' }, { id: 'v2', title: 'Ao Vivo na Praça', artist: 'Lumi Ray', tipo_video: 'Performance', telegramTopicId: 'v2', genero: 'Rock', releaseDateIso: '2026-11-01' }] },
   '/api/empire-play/albuns': { success: true, data: [{ id: 'al1', title: 'Álbum Teste', artist: 'Artista Teste', telegramTopicId: 'al1', genero: 'Pop', releaseDateIso: '2026-11-18', tracks: [{ t: 1 }, { t: 2 }] }] },
   '/api/albuns-antigos': [{ id: 'a1', titulo: 'Álbum de Teste', artista: 'Artista Teste', capa_url: '', totalFaixas: 2, ano: 2019 }],
   '/api/artistas/listar-todos': { success: true, data: [{ nome: 'Artista Teste', foto: '', genero: 'Pop', pais: 'Brasil', seguidores: 1200, saldo: 5000, fortuna_total: '1.500.000', descricao: 'Cantora e compositora do Império.' }, { nome: 'Bia Kalli', foto: '', genero: 'Rock', seguidores: 90, saldo: 10 }] },
@@ -30,7 +30,10 @@ export const DADOS_MEDIR = {
   '/api/playlists': [PLAYLIST, { ...PLAYLIST, id: 'pl2', titulo: 'Playlist do Jogador', owner: 'joao.jogador', telegram_id: 'jogador-teste' }],
   '/api/empire-play/playlists': playlistsSimuladas(),
   '/api/charts': chartsSimulados(),
-  '/api/forum/meus-comentarios': { success: true, data: [] },
+  // Já comentei o álbum "al1": a lista do Fórum mostra o ✓ nele e "você ainda não comentou" nos outros.
+  '/api/forum/meus-comentarios': { success: true, data: ['al1'] },
+  // Premiação do álbum de teste (selo 🏆 na lista do Fórum).
+  '/api/awards/todos': { success: true, data: [{ award: 'VMA', ano: '2026', categoria: 'Álbum do Ano', status: 'vencedor', titulo: 'Álbum Teste', artista: 'Artista Teste' }] },
 };
 
 /** Pedidos da casca do app (iguais em qualquer tela): não entram na conta da tela. */

@@ -83,6 +83,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs
+  # Fase 2+3 (Task 12): lista do Fórum (filtros, tópico dentro da casca, link direto, falhas; imprime "INV <id>").
+  etapa "forum-2-3" node scripts/navegador/forum-2-3.mjs
   # Por último: depende dos roteiros acima (linhas "INV <id>" nos logs).
   etapa "inventário 2+3" node scripts/navegador/inventario-2-3.mjs
 fi

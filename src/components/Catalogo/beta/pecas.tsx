@@ -24,7 +24,7 @@ export function TituloTela({ children }: { children: ReactNode }) {
   );
 }
 
-export type OpcaoFileira = { id: string; rotulo: string; inv?: string };
+export type OpcaoFileira = { id: string; rotulo: string; inv?: string; desabilitado?: boolean };
 
 /** Fileira de pílulas (ScrollRow): o texto inteiro, a fileira é que rola. `inv` põe `data-inv` na pílula. */
 export function FileiraOpcoes({
@@ -49,9 +49,10 @@ export function FileiraOpcoes({
           <button
             type="button"
             aria-pressed={it.id === selecionado}
+            disabled={it.desabilitado}
             onClick={() => onEscolher(it.id)}
             data-inv={it.inv}
-            className={classePilula(it.id === selecionado)}
+            className={`${classePilula(it.id === selecionado)} ${it.desabilitado ? "opacity-50" : ""}`}
           >
             <IndicadorPilula ativa={it.id === selecionado} grupo={grupo} />
             <RotuloPilula>{it.rotulo}</RotuloPilula>

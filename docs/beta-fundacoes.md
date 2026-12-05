@@ -830,6 +830,30 @@ Regras que ficaram:
   Top do gênero usa a camada antiga (`empireSlidingPlaylist`, a mesma do Charts › Ao vivo): nada de `useHistoryOverlay`
   por baixo dela.
 - **Continue ouvindo** é só do aparelho (`localStorage`, 20 itens, sem pedido); registra ao tocar uma playlist ou um álbum
-  antigo (`useRegistrarHistorico`, não faz nada na versão anterior). Álbum atual ainda não registra (a tela do álbum é da
-  Task 12).
+  antigo (`useRegistrarHistorico`, não faz nada na versão anterior). Álbum atual ainda não registra: abrir o tópico não é
+  "ouvir"; fecha na Task 17, com o Tocar da página do lançamento.
 - Roteiro: `scripts/navegador/catalogo-2-3.mjs` (blocos `inicio,buscar,genero,biblioteca`; `PARADO_S` = espera sem pedidos).
+
+## Lista do Fórum no Beta (fase 2+3, Task 12)
+
+`/empire-play/forum` no Beta = `ForumBeta` (`src/components/Forum/beta/`), protótipo `forum()`; a versão anterior continua
+com o `Forum` de hoje, sem mudança (a rota escolhe por `useBeta().estado.versao === "beta"`).
+
+- **Regras puras** em `src/lib/forum/lista.ts` (com `bun test`): `montarLista` (junta músicas, vídeos e álbuns; ordem = último
+  comentário mais recente, o resto na ordem de hoje), `filtrarLista` (categoria, "Não comentei", tipo de vídeo só em Vídeos,
+  busca por título/artista/álbum, artista, de/até), `tiposDeVideo`, `artistasDaLista`, `tempoRelativo`.
+- **Leituras** (`useListasForum`): as MESMAS rotas de hoje (`/api/empire-play/{musicas,videos,albuns}`,
+  `/api/forum/meus-comentarios`, `/api/awards/todos`) + `useResumoForum` (`/api/forum/resumo`, Task 7). 6 pedidos ao abrir
+  (teto 6), cache de 5 min, nada repete sozinho, nenhuma rota nova.
+- **Falhas**: resumo (ou premiações) falhando = a lista abre igual, sem número de comentários nem último comentário (nunca
+  "0 comentários"); `meus-comentarios` falhando ou sem login = nunca "você ainda não comentou", "Não comentei" desabilitado
+  com aviso; uma lista falhando = as outras aparecem com aviso e "Tentar de novo"; as três = erro com "Tentar novamente".
+- **Regra das notas**: só vídeo tem Likes (`notaLikes`); música e álbum nunca (testado com nota na fonte).
+- **Tópico dentro da casca (até a Task 17)**: tocar numa linha monta o `Forum` de hoje no lugar da lista, já no tópico. Ele
+  reescreve a URL e empurra uma entrada de histórico própria (`useBackClose`); a lista volta quando o `?id=` some da barra
+  (voltar do aparelho, "Voltar para lista" ou ação de admin). O `ForumBeta` lê o id de `window.location` (o estado do
+  roteador fica para trás da barra nesse fluxo) e, ao fechar pelo botão, sai da entrada que o Fórum de hoje deixou
+  órfã, para um "voltar" a mais não ficar parado.
+- **Pre-save (🚀)**: o dado não vem de nenhuma lista de hoje; ligá-lo pede `/api/presave/banners-ativos` (+1 pedido, 7 > teto 6).
+  `montarLista` já aceita `presaveIds`; a tela não passa nada até o dono decidir.
+- Roteiro: `scripts/navegador/forum-2-3.mjs` (blocos `lista,filtros,topico,falhas`), ids `FO-1` a `FO-17`.
