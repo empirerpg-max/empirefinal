@@ -151,6 +151,7 @@ export default function InicioCatalogo() {
       )}
 
       <Secao titulo="Playlists da comunidade" acao={{ rotulo: "Ver todas", to: "/empire-play/biblioteca", search: { lista: "comunidade" } }}>
+        <div data-inv="CA-playlists-3">
         {playlists.isPending ? (
           <EsqueletoPrateleira />
         ) : playlists.isError ? (
@@ -171,6 +172,7 @@ export default function InicioCatalogo() {
             ))}
           </Prateleira>
         )}
+        </div>
       </Secao>
 
       <Secao titulo="Clipes novos" acao={{ rotulo: "Ver todos", to: "/empire-play/buscar", search: { tipo: "videos" } }}>

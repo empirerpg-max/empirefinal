@@ -798,3 +798,38 @@ capturas reais, na sala (em pé, coluna e menu da mensagem), na aba Empire TV e 
 - Calendário: segmentos do mesmo evento em grupos separados; galeria do Red Carpet até 5 min sem look novo; `agoraServidor` por render; tela cheia da foto fecha só por ✕/fundo (igual ao antigo).
 - Lembrete: se a execução do cron cair entre marcar `enviado_em` e gravar o sino (raríssimo), aquele lote fica sem sino (a marca vem antes para duas rodadas nunca avisarem a mesma pessoa duas vezes).
 - **Perguntas ao dono (formas do Beta):** forma do calendário (mês inteiro; no computador mês à esquerda e lista à direita), setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5 e a capa do cartão.
+
+## Catálogo no Beta (fase 2+3, Tasks 8 a 11)
+
+Telas: `CatalogoBeta` (`src/components/Catalogo/beta/`) é a casca: título "Catálogo" + fileira de pílulas **Início · Buscar ·
+Biblioteca** (`ScrollRow`), e escolhe o miolo. A versão anterior continua nas rotas de hoje, sem uma linha mudada no DOM
+dela: o Beta entra por `useBeta().estado.versao === "beta"` (índice `/empire-play`) ou pelo desvio (`DesvioCatalogo`).
+
+| Tela | Rota | Miolo |
+|---|---|---|
+| Início | `/empire-play` | `InicioCatalogo` (banners, Continue ouvindo, Lançamentos, Mais comentados no Fórum, Playlists da comunidade, Clipes novos, Charts ao vivo) |
+| Buscar | `/empire-play/buscar?tipo=&q=&filter=` | `BuscarCatalogo` + `ListasBuscar` (Músicas, Vídeos, Álbuns = catálogo único, Artistas) |
+| Gênero | `/empire-play/genero/$genero` | `PaginaGenero` (tela empilhada: título do cabeçalho = gênero; ‹ sem tela antes vai ao Buscar) |
+| Biblioteca | `/empire-play/biblioteca?lista=` | `BibliotecaCatalogo` (seis listas em folhas `useHistoryOverlay`, Tocadas recentemente, Nova playlist) |
+
+Regras que ficaram:
+- **Cada lista usa as MESMAS rotas e chaves de cache** (`src/lib/catalogo/leituras.ts`, 5 min, sem intervalo, sem foco): abrir
+  Buscar depois do Início, ou o gênero depois do Buscar, não pede de novo. Nenhuma rota nova de catálogo.
+  Pedidos ao abrir (frio): Início 7, Buscar Tudo 1, Músicas 1, Vídeos 2, Álbuns 3, Artistas 2, Biblioteca 3, gênero 5
+  (vindo do Buscar: só o índice do painel). Tetos em `scripts/navegador/tetos-2-3.json`.
+- **Biblioteca (P2)**: `GET /api/biblioteca`, `POST /api/biblioteca/salvar`, `POST /api/biblioteca/remover`. O jogador vem
+  SEMPRE da sessão (nunca do corpo). Tabela `biblioteca_item` (`WITHOUT ROWID`, chave `(jogador_id, tipo, ref)`), criada
+  também sob demanda; limite de 500 itens por jogador (409 "Biblioteca cheia"). Custo por uso: leitura = 1 consulta por
+  chave primária (até 500 linhas, em média poucas dezenas), 1 por abertura em 5 min; salvar = 1 consulta de existência
+  (1 linha) + 1 contagem (até 500 linhas do jogador) + 1 escrita; remover = 1 escrita. Nada automático escreve; nada
+  repete sozinho. Estimativa: 300 jogadores × 10 aberturas × 30 linhas = 90 mil linhas lidas/dia e 300 × 5 salvamentos ×
+  ~250 = 375 mil, contra 5 milhões; escritas ~1.500/dia contra 100 mil.
+- **"Vendo como"** não grava (o token é o do jogador visto e o servidor não distingue o admin); sem login o ♡ só avisa.
+- **Camadas**: o player de vídeo e a folha "Adicionar à playlist" de hoje não têm entrada no histórico; nas telas do
+  Beta (`CatalogoBeta`, `ListaMusicas`) viram camada `useHistoryOverlay` (voltar fecha só eles). A playlist aberta pelo
+  Top do gênero usa a camada antiga (`empireSlidingPlaylist`, a mesma do Charts › Ao vivo): nada de `useHistoryOverlay`
+  por baixo dela.
+- **Continue ouvindo** é só do aparelho (`localStorage`, 20 itens, sem pedido); registra ao tocar uma playlist ou um álbum
+  antigo (`useRegistrarHistorico`, não faz nada na versão anterior). Álbum atual ainda não registra (a tela do álbum é da
+  Task 12).
+- Roteiro: `scripts/navegador/catalogo-2-3.mjs` (blocos `inicio,buscar,genero,biblioteca`; `PARADO_S` = espera sem pedidos).

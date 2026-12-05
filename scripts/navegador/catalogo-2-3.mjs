@@ -241,6 +241,7 @@ try {
     const ez = await abrir('/empire-play/buscar?tipo=albuns', { dados: { '/api/empire-play/albuns': { success: true, data: [] }, '/api/albuns-antigos': [] } });
     confere(await textoVisivel(ez.page, /Nenhum álbum encontrado no catálogo/, 4000), 'buscar: sem "Nenhum álbum encontrado no catálogo."');
     await ez.ctx.close();
+    inv('CA-antigos-7');
     inv('CA-musicas-3', 'CA-videos-4', 'CA-albuns-2', 'CA-antigos-4');
   }
 
