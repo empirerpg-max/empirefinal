@@ -171,3 +171,5 @@ CREATE TABLE IF NOT EXISTS beta_reporte (
 );
 CREATE INDEX IF NOT EXISTS beta_reporte_status_data ON beta_reporte (status, criado_em DESC);
 CREATE INDEX IF NOT EXISTS beta_reporte_jogador_data ON beta_reporte (jogador_id, criado_em);
+-- Resumo do Fórum (fase 2-3): uma linha JSON com total/último comentário por tópico, reconstruída no máximo a cada 10 min. Também criada sob demanda (services/forumResumo.ts).
+CREATE TABLE IF NOT EXISTS forum_resumo (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL, gerado_em INTEGER NOT NULL, gerando_ate INTEGER NOT NULL DEFAULT 0);

@@ -45,6 +45,7 @@ import {
   editCommentController,
   getAtividadeRecenteController,
   getMeusComentariosController,
+  getForumResumoController,
 } from "../controllers/forumController";
 import {
   getNotificacoesController,
@@ -656,6 +657,7 @@ export async function handleEmpireApiRoutes(
     "/api/forum/atividade-recente",
     "/api/forum/comment-edit",
     "/api/forum/meus-comentarios",
+    "/api/forum/resumo",
     "/api/notificacoes",
     "/api/notificacoes/marcar-lidas",
     "/api/notificacoes/marcar-lida",
@@ -2091,6 +2093,14 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await getAtividadeRecenteController();
+  } else if (url.pathname === "/api/forum/resumo") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use GET para /api/forum/resumo." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await getForumResumoController();
   } else if (url.pathname === "/api/forum/comment-edit") {
     if (request.method !== "POST") {
       return new Response(
