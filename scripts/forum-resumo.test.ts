@@ -15,7 +15,7 @@ mock.module(R + "services/logSistemaService.ts", () => ({
   traduzirErroEscrita: () => ({ causaProvavel: "", comoResolver: "" }),
 }));
 
-const { montarResumo, limparCacheResumoParaTeste, INTERVALO_MS } = await import(R + "services/forumResumo.ts");
+const { montarResumo, limparCacheResumoParaTeste, INTERVALO_MS, intervaloPara, comentariosVideoNoResumo } = await import(R + "services/forumResumo.ts");
 const G = await import(R + "services/googleSheetsService.ts");
 const { getForumResumoController, invalidarCacheComentariosForum } = await import(R + "controllers/forumController.ts");
 
@@ -195,4 +195,20 @@ test("o simulador recusa tabela/coluna inexistente (garantia do próprio teste)"
   expect(() => sqlite.query("SELECT json FROM tabela_que_nao_existe").all()).toThrow();
   sqlite.exec("CREATE TABLE forum_resumo (id INTEGER PRIMARY KEY, json TEXT)");
   expect(() => sqlite.query("SELECT coluna_fantasma FROM forum_resumo").all()).toThrow();
+});
+
+test("intervaloPara: cresce com os comentários de vídeo para a conta do dia nunca passar de 150 mil linhas", () => {
+  expect(intervaloPara(0)).toBe(INTERVALO_MS);
+  expect(intervaloPara(1000)).toBe(INTERVALO_MS);
+  for (const n of [1100, 3000, 10_000, 50_000]) {
+    const ms = intervaloPara(n);
+    expect(ms).toBeGreaterThan(INTERVALO_MS);
+    expect(Math.floor((24 * 3600_000) / ms) * (n + 5)).toBeLessThanOrEqual(150_000);
+  }
+  expect(intervaloPara(10_000_000)).toBe(24 * 3600_000);
+});
+
+test("comentariosVideoNoResumo soma só as chaves de vídeo", () => {
+  const r = { "video:a": { total: 3 }, "video:b": { total: 2 }, "musica:a": { total: 9 } } as never;
+  expect(comentariosVideoNoResumo(r)).toBe(5);
 });

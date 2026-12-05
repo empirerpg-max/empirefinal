@@ -10,8 +10,30 @@
 import { normalizeComparison } from "./googleSheetsService";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 
-/** Intervalo entre reconstruções. Subir para 30 min se a conta de linhas lidas passar de 150 mil/dia. */
+/** Intervalo mínimo entre reconstruções (com poucos comentários de vídeo). */
 export const INTERVALO_MS = 10 * 60 * 1000;
+/** Teto de linhas lidas do D1 por dia só com o resumo (3% do limite de 5 M). */
+export const TETO_LINHAS_DIA = 150_000;
+
+/**
+ * Cada reconstrução lê no D1 ~1 linha por comentário de vídeo (as abas de música e
+ * álbum vêm da planilha). Como os comentários só crescem, o intervalo cresce junto
+ * para a conta do dia nunca passar de TETO_LINHAS_DIA: 10 min até ~1.040 comentários
+ * de vídeo, depois o necessário (ex.: 3.000 → 29 min), no máximo 24 h.
+ */
+export function intervaloPara(comentariosVideo: number): number {
+  const linhas = Math.max(0, comentariosVideo) + 5;
+  const porDia = Math.floor(TETO_LINHAS_DIA / linhas);
+  const ms = porDia > 0 ? Math.ceil((24 * 60 * 60 * 1000) / porDia) : 24 * 60 * 60 * 1000;
+  return Math.min(24 * 60 * 60 * 1000, Math.max(INTERVALO_MS, ms));
+}
+
+/** Soma dos comentários de vídeo no resumo guardado (chaves `video:`). */
+export function comentariosVideoNoResumo(r: ResumoForum): number {
+  let n = 0;
+  for (const [k, v] of Object.entries(r)) if (k.startsWith("video:")) n += v.total || 0;
+  return n;
+}
 const TRAVA_MS = 60 * 1000;
 const CACHE_MEM_MS = 60 * 1000;
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -129,7 +151,7 @@ async function obterSemCache(db: D1DatabaseLike, carregar: () => Promise<Comenta
     linha = { json: "{}", gerado_em: 0 };
   }
   const anterior = { dados: parseJson(linha.json), geradoEm: linha.gerado_em };
-  if (agora - linha.gerado_em <= INTERVALO_MS) return anterior;
+  if (agora - linha.gerado_em <= intervaloPara(comentariosVideoNoResumo(anterior.dados))) return anterior;
 
   // Só quem conseguir mudar `gerando_ate` reconstrói; os outros recebem o guardado.
   const trava = await db
