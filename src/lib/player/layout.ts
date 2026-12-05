@@ -8,18 +8,18 @@ export function layoutPlayer(t: TamanhoCasca): LayoutPlayer {
   return t === "computador" ? "barra" : "flutuante";
 }
 
-export type ItemMenuFaixa = "playlist" | "salvar" | "forum" | "reportar" | "proxima" | "fechar";
+export type ItemMenuFaixa = "playlist" | "salvar" | "forum" | "compartilhar" | "reportar" | "proxima" | "fechar";
 
 /**
- * Itens do ⋯ da faixa, na ordem do protótipo (`ACTIONS.faixa`) sem
- * "Compartilhar" (fica para a fase 2, P9), mais "Próxima faixa" e "Fechar
+ * Itens do ⋯ da faixa, na ordem do protótipo (`ACTIONS.faixa`) com
+ * "Compartilhar" (fase 2, P9) antes de "Reportar", mais "Próxima faixa" e "Fechar
  * player" no fim (P8: saíram do mini). "Abrir discussão no Fórum" só quando a
  * faixa tem tópico; "Próxima faixa" só quando há fila.
  */
 export function itensMenuFaixa(i: { temForum: boolean; temProxima: boolean }): ItemMenuFaixa[] {
   const itens: ItemMenuFaixa[] = ["playlist", "salvar"];
   if (i.temForum) itens.push("forum");
-  itens.push("reportar");
+  itens.push("compartilhar", "reportar");
   if (i.temProxima) itens.push("proxima");
   itens.push("fechar");
   return itens;

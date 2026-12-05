@@ -2,17 +2,19 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, ChevronDown, ListMusic, Loader2, MessageSquare, Music, Play, RotateCw, Search, Shuffle, X, Heart } from "lucide-react";
+import { Check, ChevronDown, ListMusic, Loader2, MessageSquare, Music, Play, RotateCw, Search, Shuffle, X, Heart, Share2 } from "lucide-react";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
+import { FolhaCompartilhar } from "@/components/Compartilhar/FolhaCompartilhar";
 import { AddToPlaylistSheet } from "@/components/AddToPlaylistSheet";
 import { SmartImg } from "@/components/SmartImg";
 import { type PlayableTrack } from "@/components/EmpirePlay/MusicPlayer";
 import { toPlayableTrack, toPlaylistTrack } from "@/components/EmpirePlay/mappers";
 import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
-import { api, type PlaylistTrack } from "@/lib/api";
+import { api, driveRawImg, type PlaylistTrack } from "@/lib/api";
 import { getChartData, getChartFilters, type ChartRow } from "@/lib/charts";
 import { type CategoriaChart } from "@/lib/charts/abas";
 import { acharNoCatalogo, indexarCatalogoDoApp, type ItemCatalogo } from "@/lib/charts/catalogo";
+import type { DadosCartao } from "@/lib/compartilhar/cartao";
 import { filaTocavel } from "@/lib/charts/fila";
 import {
   CATEGORIAS_BETA, estilosDe, filtrarGlobal, filtrarPais, linhaDoChart, linhaDoPais, paisesDe, rotuloUnidade,
@@ -100,6 +102,7 @@ function ListaChart({ cat, tabFonte, porPais, pilulas }: { cat: (typeof CATEGORI
   const [busca, setBusca] = useState("");
   const [folha, setFolha] = useState<"data" | "estilo" | null>(null);
   const [menu, setMenu] = useState<{ tit: string; art: string; st: string; pos: string } | null>(null);
+  const [cartao, setCartao] = useState<{ dados: DadosCartao; link?: string } | null>(null);
   const [paraPlaylist, setParaPlaylist] = useState<PlaylistTrack | null>(null);
 
   const filtros = useQuery({ queryKey: ["charts-beta", "filtros", tabFonte], queryFn: () => getChartFilters(tabFonte), ...SEM_RETRY });
@@ -169,13 +172,18 @@ function ListaChart({ cat, tabFonte, porPais, pilulas }: { cat: (typeof CATEGORI
     }
   };
 
-  const acoesDe = (m: { tit: string; art: string }): AcaoMenu[] => {
+  const acoesDe = (m: { tit: string; art: string; st?: string; pos?: string }): AcaoMenu[] => {
     const menu = m;
     const item = acharNoCatalogo(indice, menu.tit, menu.art);
     const t = achar(menu);
     const forumId = item?.id as string | undefined;
-    const ids = itensMenuLinhaChart({ temForum: !!forumId, ehAlbum, temAudio: !!t });
+    const ids = itensMenuLinhaChart({ temForum: !!forumId, ehAlbum, temAudio: !!t, temCompartilhar: true });
+    const linha = linhas.find((x) => x.tit === m.tit && x.art === m.art) as { capa?: string } | undefined;
     const mapa: Record<string, AcaoMenu> = {
+      compartilhar: {
+        id: "compartilhar", rotulo: "Compartilhar", icone: Share2,
+        aoEscolher: () => setCartao({ dados: { titulo: m.tit, artista: m.art, capaUrl: linha?.capa ? (driveRawImg(linha.capa) ?? linha.capa) : null, pos: Number(m.pos) || undefined, st: m.st, chartNome: cat.nome }, link: forumId ? `/empire-play/forum?tab=${ehAlbum ? "albuns" : "musicas"}&id=${forumId}` : undefined }),
+      },
       playlist: { id: "playlist", rotulo: "Adicionar à playlist", icone: ListMusic, aoEscolher: () => t && setParaPlaylist(toPlaylistTrack(t)) },
       salvar: { id: "salvar", rotulo: "Salvar", icone: Heart, aoEscolher: () => t && void salvar(t) },
       forum: {
@@ -305,6 +313,7 @@ function ListaChart({ cat, tabFonte, porPais, pilulas }: { cat: (typeof CATEGORI
         aoFechar={() => setFolha(null)}
       />
       <ActionSheet aberto={!!menu} titulo={menu?.tit ?? ""} acoes={menu ? acoesDe(menu) : []} aoFechar={() => setMenu(null)} />
+      <FolhaCompartilhar dados={cartao?.dados ?? null} link={cartao?.link} aoFechar={() => setCartao(null)} />
       <AddToPlaylistSheet track={paraPlaylist} onClose={() => setParaPlaylist(null)} />
     </div>
   );

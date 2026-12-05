@@ -13,7 +13,7 @@ export const EVENTO_ABRIR_BOAS_VINDAS = "empire:abrir-boas-vindas";
 
 /**
  * Onde ficou cada coisa (protótipo, bloco `data-oque-mudou`). Só o que o Beta
- * já tem: "Playlists ao vivo › Charts › Ao vivo" entra na fase 2.
+ * já tem.
  */
 const ONDE_FICOU: readonly [NomeIconeProto, string, string][] = [
   ["tv", "Empire TV, Turnês e Premiações", "Início › abas no topo"],
@@ -21,6 +21,7 @@ const ONDE_FICOU: readonly [NomeIconeProto, string, string][] = [
   ["pen", "Gestão e Pre-save", "botão ＋ Criar"],
   ["user", "Perfil, Ponto, Market, Premiações", "sua foto, no topo"],
   ["forum", "Fórum", "aba própria na barra de baixo"],
+  ["play", "Playlists ao vivo", "Charts › Ao vivo"],
 ];
 
 // Botão do protótipo (.btn: 40 px visíveis, pílula, 13,5 px); a área de toque tem 44 px.

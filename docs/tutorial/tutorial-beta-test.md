@@ -219,6 +219,9 @@ Fórum). Cada lançamento é um **tópico**, separado em **Músicas**,
   Álbuns e Sales:** charts da semana, **atualizados toda quinta**. Em
   Spotify, Apple Music e YouTube há também **Por país** e **Artistas do
   mês**.
+- **Compartilhar:** no ⋯ de uma música do chart (e no ⋯ do player), toque
+  em **Compartilhar** para gerar um cartão **Feed** ou **Stories**. Dá para
+  **Postar** no Social com a imagem pronta, **Baixar** ou **Copiar link**.
 
 ---
 

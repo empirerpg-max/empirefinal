@@ -568,7 +568,7 @@ if (quer('boasvindas')) {
       'BETA', 'Bem-vindo ao Beta test',
       'Esta é a versão nova do Empire Hub. Nada saiu do app: seus artistas, lançamentos e comentários estão aqui. Veja onde ficou cada coisa:',
       'Empire TV, Turnês e Premiações', 'Início › abas no topo', 'Acervo (agora Imprensa)', 'Social › Imprensa',
-      'Gestão e Pre-save', 'botão ＋ Criar', 'Perfil, Ponto, Market, Premiações', 'sua foto, no topo', 'Fórum', 'aba própria na barra de baixo',
+      'Gestão e Pre-save', 'botão ＋ Criar', 'Perfil, Ponto, Market, Premiações', 'sua foto, no topo', 'Fórum', 'aba própria na barra de baixo', 'Playlists ao vivo', 'Charts › Ao vivo',
       'Se algo der errado, toque em BETA no topo para reportar ou voltar para a versão anterior.',
       'Ver o tutorial', 'Começar no Beta', 'Prefiro a versão anterior',
     ];
@@ -1124,7 +1124,7 @@ if (quer('player')) {
     await abrirTocando(p);
     await abrirMenu(p, true);
     const itens = await itensMenu(p);
-    const ESPERADO = ['Adicionar à playlist', 'Salvar nos Salvos', 'Abrir discussão no Fórum', 'Reportar conteúdo errado', 'Próxima faixa', 'Fechar player', 'Cancelar'];
+    const ESPERADO = ['Adicionar à playlist', 'Salvar nos Salvos', 'Abrir discussão no Fórum', 'Compartilhar', 'Reportar conteúdo errado', 'Próxima faixa', 'Fechar player', 'Cancelar'];
     await rec(p, '⋯ da faixa: itens do protótipo sem Compartilhar, Próxima e Fechar no fim, Cancelar', JSON.stringify(itens) === JSON.stringify(ESPERADO), itens);
     await tocarItem(p, 'Adicionar à playlist');
     const pl = await p.evaluate(() => ({ folha: /Minha playlist/.test(document.body.innerText), camada: !!document.querySelector('[aria-label="Tocando agora"]') }));

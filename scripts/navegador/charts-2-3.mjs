@@ -387,6 +387,41 @@ try {
       if (falhas.length === antes) inv('CH-am-8');
     }
   }
+
+  // ---- Compartilhar (Task 6): ⋯ → Compartilhar → Feed/Stories → Baixar / Postar / Copiar link ----
+  if (quer('compartilhar')) {
+    const antes = falhas.length;
+    const { page, ctx } = await abrir('/charts?tab=spotify', { dados: { '/api/gestao/upload': { success: true, data: { fileUrl: 'https://exemplo.test/cartao.png' } } } });
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+    const linha = page.locator('[data-lista-chart] > [role=button]').nth(1);
+    await linha.getByLabel('Opções').click();
+    confere(await visivel(page, page.getByRole('button', { name: 'Compartilhar' }), 3000), 'compartilhar: o ⋯ não tem "Compartilhar"');
+    await page.getByRole('button', { name: 'Compartilhar' }).first().click();
+    const cv = page.locator('[data-cartao-canvas]');
+    confere(await visivel(page, cv, 4000), 'compartilhar: sem a prévia do cartão');
+    await page.waitForTimeout(1200);
+    const medida = () => cv.evaluate((c) => `${c.width}x${c.height}`);
+    confere((await medida()) === '1080x1350', `compartilhar: Feed deveria ser 1080x1350, veio ${await medida()}`);
+    await page.getByRole('tab', { name: 'Stories' }).click();
+    await page.waitForTimeout(1200);
+    confere((await medida()) === '1080x1920', `compartilhar: Stories deveria ser 1080x1920, veio ${await medida()}`);
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), page.getByRole('button', { name: 'Baixar' }).click()]);
+    confere(!!dl && /^empire-.*-stories\.png$/.test(dl.suggestedFilename()), `compartilhar: Baixar não gerou o arquivo (${dl && dl.suggestedFilename()})`);
+    await page.getByRole('button', { name: 'Copiar link' }).click();
+    confere(await textoVisivel(page, 'Link copiado', 2000), 'compartilhar: sem "Link copiado"');
+    // voltar fecha só a folha (a lista continua)
+    await voltar(page);
+    confere((await cv.count()) === 0 && caminho(page).startsWith('/charts'), 'compartilhar: voltar não fechou só a folha');
+    // Postar: envia a imagem, guarda o rascunho e abre o Social no composer
+    await linha.getByLabel('Opções').click();
+    await page.getByRole('button', { name: 'Compartilhar' }).first().click();
+    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: 'Postar' }).click();
+    await page.waitForURL(/\/social/, { timeout: 6000 }).catch(() => {});
+    confere(caminho(page).startsWith('/social') && /novo=1/.test(caminho(page)), `compartilhar: Postar foi para ${caminho(page)}`);
+    await ctx.close();
+    if (falhas.length === antes) console.log('compartilhar: OK');
+  }
 } finally {
   await browser.close();
 }

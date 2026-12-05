@@ -8,9 +8,9 @@ describe("player do Beta: layout e menu da faixa", () => {
     expect(layoutPlayer("tablet")).toBe("flutuante");
     expect(layoutPlayer("computador")).toBe("barra");
   });
-  test("menu da faixa sem Compartilhar e com próxima/fechar no fim", () => {
-    expect(itensMenuFaixa({ temForum: true, temProxima: true })).toEqual(["playlist", "salvar", "forum", "reportar", "proxima", "fechar"]);
-    expect(itensMenuFaixa({ temForum: false, temProxima: false })).toEqual(["playlist", "salvar", "reportar", "fechar"]);
+  test("menu da faixa com Compartilhar antes de Reportar e com próxima/fechar no fim", () => {
+    expect(itensMenuFaixa({ temForum: true, temProxima: true })).toEqual(["playlist", "salvar", "forum", "compartilhar", "reportar", "proxima", "fechar"]);
+    expect(itensMenuFaixa({ temForum: false, temProxima: false })).toEqual(["playlist", "salvar", "compartilhar", "reportar", "fechar"]);
   });
   test("varsDaCasca com player", () => {
     const cel = varsDaCasca(true, "celular", false, false, true, false);

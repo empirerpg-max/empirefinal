@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { AddToPlaylistSheet } from "@/components/AddToPlaylistSheet";
 import { IconeProto } from "@/components/Casca/IconeProto";
 import { toPlaylistTrack } from "@/components/EmpirePlay/mappers";
+import { FolhaCompartilhar } from "@/components/Compartilhar/FolhaCompartilhar";
+import type { DadosCartao } from "@/lib/compartilhar/cartao";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
-import { api, type PlaylistTrack } from "@/lib/api";
+import { api, driveRawImg, type PlaylistTrack } from "@/lib/api";
 import { useTelegramUser } from "@/lib/telegram";
 import type { NomeIconeProto } from "@/lib/casca/criar";
 import { itensMenuFaixa, type ControlesPlayer, type ItemMenuFaixa } from "@/lib/player/layout";
@@ -20,6 +22,7 @@ const ICONES = {
   playlist: icone("list"),
   salvar: icone("heart"),
   forum: icone("forum"),
+  compartilhar: Share2,
   reportar: icone("help"),
   proxima: icone("chev"),
   fechar: X,
@@ -29,7 +32,7 @@ const ICONES = {
  * ⋯ da faixa (protótipo `ACTIONS.faixa`, folha `ActionSheet` com o título da
  * faixa): Adicionar à playlist · Salvar nos Salvos · Abrir discussão no Fórum
  * · Reportar conteúdo errado · Próxima faixa · Fechar player · Cancelar.
- * Sem "Compartilhar" (fase 2, P9); "Próxima" e "Fechar" vieram do mini (P8).
+ * "Compartilhar" abre o cartão Feed/Stories (Task 6); "Próxima" e "Fechar" vieram do mini (P8).
  *
  * "Adicionar à playlist" troca esta folha pela de playlists no mesmo toque (a
  * de playlists assume a entrada do histórico desta: 1 voltar fecha ela).
@@ -53,6 +56,7 @@ export function MenuFaixa({
   const { user } = useTelegramUser();
   const [faixaPlaylist, setFaixaPlaylist] = useState<PlaylistTrack | null>(null);
   const { fechar: fecharPlaylist } = useHistoryOverlay(faixaPlaylist !== null, () => setFaixaPlaylist(null));
+  const [cartao, setCartao] = useState<DadosCartao | null>(null);
   const faixa = c.faixa;
 
   // Mesma chamada do "Salvar" de hoje (AddToPlaylistSheet): POST /api/salvos com a faixa.
@@ -81,6 +85,10 @@ export function MenuFaixa({
       aoEscolher: () =>
         navegar(() => void navigate({ to: "/empire-play/forum", search: { tab: faixa.forumTab || "musicas", id: faixa.id } })),
     },
+    compartilhar: {
+      rotulo: "Compartilhar",
+      aoEscolher: () => setCartao({ titulo: faixa.titulo, artista: faixa.artista || "", capaUrl: c.capa ? (driveRawImg(c.capa) ?? c.capa) : null }),
+    },
     reportar: { rotulo: "Reportar conteúdo errado", aoEscolher: c.reportarErrado },
     proxima: { rotulo: "Próxima faixa", aoEscolher: c.proxima },
     fechar: { rotulo: "Fechar player", aoEscolher: c.fechar },
@@ -94,6 +102,11 @@ export function MenuFaixa({
   return (
     <>
       <ActionSheet aberto={aberto} titulo={faixa.titulo} acoes={lista} aoFechar={aoFechar} movimento="beta" origem={origem} />
+      <FolhaCompartilhar
+        dados={cartao}
+        link={faixa.id ? `/empire-play/forum?tab=${faixa.forumTab || "musicas"}&id=${faixa.id}` : undefined}
+        aoFechar={() => setCartao(null)}
+      />
       <AddToPlaylistSheet track={faixaPlaylist} onClose={() => fecharPlaylist()} />
     </>
   );

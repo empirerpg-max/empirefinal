@@ -207,6 +207,8 @@ export interface SocialPostComposerProps {
   // Blackout Mode (ver openEditPost em social.tsx) — abre o composer já no
   // modo certo em vez de voltar pro Normal sem a pessoa pedir.
   initialBlackoutAutor?: string;
+  // Imagem já enviada para abrir o composer com ela anexada (Compartilhar do Beta). Sem ela, nada muda.
+  initialImageUrl?: string;
   profiles: { artista: string; rede: string; handle?: string; avatar_url?: string; avatar?: string; foto?: string }[];
   // Post existente (edição) — só suportado no uso original do Social.
   editingPost?: {
@@ -230,6 +232,7 @@ export function SocialPostComposer({
   initialType = null,
   initialIgMode = "Feed",
   initialBlackoutAutor,
+  initialImageUrl,
   profiles,
   editingPost = null,
   onClose,
@@ -241,7 +244,7 @@ export function SocialPostComposer({
   const [selectedType, setSelectedType] = useState<SocialPostType | null>(initialType);
   const [igMode, setIgMode] = useState<"Feed" | "Story">(initialIgMode);
   const [postText, setPostText] = useState(editingPost?.texto || "");
-  const [imageUrl, setImageUrl] = useState(editingPost?.media_url || "");
+  const [imageUrl, setImageUrl] = useState(editingPost?.media_url || initialImageUrl || "");
   const [mediaTipo, setMediaTipo] = useState<"imagem" | "video">(
     (editingPost?.media_tipo as "imagem" | "video") || "imagem",
   );
