@@ -173,3 +173,5 @@ CREATE INDEX IF NOT EXISTS beta_reporte_status_data ON beta_reporte (status, cri
 CREATE INDEX IF NOT EXISTS beta_reporte_jogador_data ON beta_reporte (jogador_id, criado_em);
 -- Resumo do Fórum (fase 2-3): uma linha JSON com total/último comentário por tópico, reconstruída no máximo a cada 10 min. Também criada sob demanda (services/forumResumo.ts).
 CREATE TABLE IF NOT EXISTS forum_resumo (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL, gerado_em INTEGER NOT NULL, gerando_ate INTEGER NOT NULL DEFAULT 0);
+-- Biblioteca do Catálogo no Beta (fase 2-3, P2): o que o jogador guardou com o ♡ (álbum, vídeo, playlist da comunidade, artista). Jogador pela sessão; no máximo 500 itens por jogador. Também criada sob demanda (services/bibliotecaService.ts).
+CREATE TABLE IF NOT EXISTS biblioteca_item (jogador_id TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('album','video','playlist','artista')), ref TEXT NOT NULL, titulo TEXT NOT NULL, capa TEXT, em INTEGER NOT NULL, PRIMARY KEY (jogador_id, tipo, ref)) WITHOUT ROWID;
