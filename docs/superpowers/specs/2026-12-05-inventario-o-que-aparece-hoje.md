@@ -184,7 +184,7 @@ Aberta por cima do painel: voltar do aparelho fecha só ela.
 | CA-musicas-4 | Linha: número, capa (ícone se faltar), título e artista completos | empire-play.musicas.tsx:115-148 | `/empire-play/buscar?tipo=musicas` · T9 | #CA-musicas-4 |
 | CA-musicas-5 | Tocar (linha inteira ou botão ▶) toca a música com a lista inteira como fila | empire-play.musicas.tsx:111-114, 163-171 | `/empire-play/buscar?tipo=musicas` · T9 | roteiro:catalogo-2-3 |
 | CA-musicas-6 | Botão de comentário "Ver no Fórum" (abre `/empire-play/forum?tab=…&id=…`; só com id) | empire-play.musicas.tsx:150-162 | `/empire-play/buscar?tipo=musicas` · T9 | #CA-musicas-6 |
-| CA-musicas-7 | ⋯ abre salvar / adicionar à playlist (`AddToPlaylistSheet`) | empire-play.musicas.tsx:172-181, 185 | `/empire-play/buscar?tipo=musicas` · T9 | clicar #CA-musicas-7 → "Salvar em Suas Curtidas\|Salvo em Suas Curtidas" |
+| CA-musicas-7 | ⋯ abre salvar / adicionar à playlist (`AddToPlaylistSheet`) | empire-play.musicas.tsx:172-181, 185 | `/empire-play/buscar?tipo=musicas` · T9 | clicar #CA-musicas-7 → clicar "Adicionar à playlist" → "Salvar em Suas Curtidas\|Salvo em Suas Curtidas" |
 | CA-musicas-8 | A lista inteira, sem corte em 100; se a rota nova falha, tenta `/api/musicas` | empire-play.musicas.tsx:28-58, 107-110 | `/empire-play/buscar?tipo=musicas` · T9 | roteiro:catalogo-2-3 |
 
 ## Catálogo — Vídeos (`/empire-play/videos`)
@@ -246,10 +246,10 @@ Catálogo único (spec 5.3.2): os antigos entram em Álbuns com o ano real, sem 
 
 | id | o que aparece | hoje | Beta | confere |
 |---|---|---|---|---|
-| CA-playlists-1 | Cabeçalho "Curadorias do Império · Playlists" | empire-play.playlists.index.tsx:41-52 | `/empire-play/biblioteca` · T11 | #CA-playlists-1 |
+| CA-playlists-1 | Cabeçalho "Curadorias do Império · Playlists" | empire-play.playlists.index.tsx:41-52 | `/empire-play/biblioteca` · T11 (cabeçalho da lista Minhas playlists, aberta pela linha) | clicar #CA-playlists-3 → #CA-playlists-1 |
 | CA-playlists-2 | Botão "Nova" abre o editor de nova playlist | empire-play.playlists.index.tsx:53-59 | `/empire-play/biblioteca` · T11 | #CA-playlists-2 |
 | CA-playlists-3 | Abas "Comunidade" (todas as playlists) e "Minhas" (as do jogador) | empire-play.playlists.index.tsx:60-78, 22-39 | `/empire-play/biblioteca` · T11 (Minhas playlists) e `/empire-play` · T8 (prateleira Playlists da comunidade com "Ver todas") | #CA-playlists-3 |
-| CA-playlists-4 | Linha: capa (a manual ou a da 1ª faixa), título, "N faixas" e "• dono" na Comunidade | empire-play.playlists.index.tsx:17-21, 98-125 | `/empire-play/biblioteca` · T11 | #CA-playlists-4 |
+| CA-playlists-4 | Linha: capa (a manual ou a da 1ª faixa), título, "N faixas" e "• dono" na Comunidade | empire-play.playlists.index.tsx:17-21, 98-125 | `/empire-play/biblioteca` · T11 (linha dentro da lista Minhas playlists) | clicar #CA-playlists-3 → #CA-playlists-4 |
 | CA-playlists-5 | Estados: esqueletos, "Você ainda não criou playlists." / "Nenhuma playlist criada ainda." e botão "Criar primeira" | empire-play.playlists.index.tsx:79-97 | `/empire-play/biblioteca` · T11 | roteiro:catalogo-2-3 |
 | CA-playlists-6 | Tocar a linha abre a playlist (capa, "Playlist", título, "dono • N faixas", descrição) | empire-play.playlists.$id.tsx:60-93 | `/empire-play/biblioteca` · T11 | roteiro:catalogo-2-3 |
 | CA-playlists-7 | "Editar" e "Excluir" (confirma "Excluir essa playlist?") só para o dono e o admin | empire-play.playlists.$id.tsx:35-40, 94-110 | `/empire-play/biblioteca` · T11 | roteiro:catalogo-2-3 |

@@ -150,7 +150,7 @@ export default function InicioCatalogo() {
         </Secao>
       )}
 
-      <Secao titulo="Playlists da comunidade" acao={{ rotulo: "Ver todas", to: "/empire-play/biblioteca" }}>
+      <Secao titulo="Playlists da comunidade" acao={{ rotulo: "Ver todas", to: "/empire-play/biblioteca", search: { lista: "comunidade" } }}>
         {playlists.isPending ? (
           <EsqueletoPrateleira />
         ) : playlists.isError ? (

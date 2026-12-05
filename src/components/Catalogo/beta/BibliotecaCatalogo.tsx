@@ -2,7 +2,7 @@
 // lista numa folha (camada `useHistoryOverlay`: voltar fecha só a folha). Leituras: uma por abertura, em cache.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronRight, Disc3, Heart, ListMusic, Plus, UserRound, Users, Video, X } from "lucide-react";
 import { driveImg, type PlaylistPayload } from "@/lib/api";
 import { toPlayableTrack } from "@/components/EmpirePlay/mappers";
@@ -47,7 +47,7 @@ const COR: Record<ChaveLista, string> = {
 };
 const ICONE = { minhas: ListMusic, comunidade: Users, salvos: Heart, artistas: UserRound, albuns: Disc3, videos: Video } as const;
 
-function Folha({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: (sair: (depois: () => void) => void) => ReactNode }) {
+function Folha({ titulo, eyebrow, inv, aoFechar, children }: { eyebrow?: string; inv?: string; titulo: string; aoFechar: () => void; children: (sair: (depois: () => void) => void) => ReactNode }) {
   const { fechar } = useHistoryOverlay(true, aoFechar);
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -56,7 +56,10 @@ function Folha({ titulo, aoFechar, children }: { titulo: string; aoFechar: () =>
         <button type="button" aria-label="Fechar" onClick={() => fechar()} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-superficie-1">
           <X aria-hidden="true" className="size-5" />
         </button>
-        <h2 className="min-w-0 break-words text-base font-extrabold">{titulo}</h2>
+        <div data-inv={inv} className="min-w-0">
+          {eyebrow && <p className="text-[10px] font-black uppercase tracking-widest text-texto-secundario">{eyebrow}</p>}
+          <h2 className="min-w-0 break-words text-base font-extrabold">{titulo}</h2>
+        </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">{children((depois) => fechar(depois))}</div>
     </div>,
@@ -65,7 +68,7 @@ function Folha({ titulo, aoFechar, children }: { titulo: string; aoFechar: () =>
 }
 
 type Destino = { to: string; params?: Record<string, string>; search?: Record<string, string> };
-function LinhaItem({ capa, titulo, apoio, para, aoToque, fim, sair }: { sair: (depois: () => void) => void; capa?: string | null; titulo: string; apoio?: string; para?: Destino; aoToque?: () => void; fim?: ReactNode }) {
+function LinhaItem({ capa, titulo, apoio, para, aoToque, fim, sair, inv }: { inv?: string; sair: (depois: () => void) => void; capa?: string | null; titulo: string; apoio?: string; para?: Destino; aoToque?: () => void; fim?: ReactNode }) {
   const corpo = (
     <>
       <CapaQuadrada capa={capa} titulo={titulo} className="size-12 rounded-lg" tamanho={150} />
@@ -83,6 +86,7 @@ function LinhaItem({ capa, titulo, apoio, para, aoToque, fim, sair }: { sair: (d
         // A folha sai do histórico antes da navegação (fechar(depois)): senão a entrada dela fica órfã.
         <button
           type="button"
+          data-inv={inv}
           onClick={() => {
             haptic.selection();
             sair(() => void navigate({ to: para.to, params: para.params as never, search: para.search as never }));
@@ -103,6 +107,7 @@ function LinhaItem({ capa, titulo, apoio, para, aoToque, fim, sair }: { sair: (d
 
 function ListaDaFolha({ chave, sair }: { chave: ChaveLista; sair: (depois: () => void) => void }) {
   const { jogador } = useJogador();
+  const navigate = useNavigate();
   const { playSong, playVideo } = useEmpirePlayer();
   const bib = useBiblioteca();
   const playlists = usePlaylistsComunidade();
@@ -116,19 +121,39 @@ function ListaDaFolha({ chave, sair }: { chave: ChaveLista; sair: (depois: () =>
   const vazio = <Aviso>{COMO_SALVAR[chave]}</Aviso>;
 
   if (chave === "minhas" || chave === "comunidade") {
-    if (chave === "minhas" && playlists.isPending) return <EsqueletoLinhas n={3} />;
-    if (chave === "minhas" && playlists.isError) return <div className="mx-4"><LoadErrorState onRetry={() => void playlists.refetch()} /></div>;
-    const lista: { id: string; titulo: string; capa?: string | null; apoio: string }[] =
-      chave === "minhas"
-        ? minhas.map((p: PlaylistPayload) => ({ id: p.id!, titulo: p.titulo, capa: p.capa_url || p.tracks?.[0]?.capa_url, apoio: `${p.tracks?.length || 0} faixas` }))
-        : doTipo("playlist").map((i: ItemBiblioteca) => ({ id: i.ref, titulo: i.titulo, capa: i.capa, apoio: "Playlist da comunidade" }));
-    if (lista.length === 0) return vazio;
+    if (playlists.isPending) return <EsqueletoLinhas n={3} />;
+    if (playlists.isError) return <div className="mx-4"><LoadErrorState onRetry={() => void playlists.refetch()} /></div>;
+    type L = { id: string; titulo: string; capa?: string | null; apoio: string; salva: boolean };
+    const deP = (p: PlaylistPayload, salva: boolean): L => ({ id: p.id!, titulo: p.titulo, capa: p.capa_url || p.tracks?.[0]?.capa_url, apoio: `${p.tracks?.length || 0} faixas${chave === "comunidade" && p.owner ? ` • ${p.owner}` : ""}`, salva });
+    const guardadas = new Set(doTipo("playlist").map((i) => i.ref));
+    let lista: L[];
+    if (chave === "minhas") lista = minhas.map((p) => deP(p, false));
+    else {
+      // As salvas primeiro (mesmo que a playlist tenha saído da lista), depois as demais da comunidade: nada some.
+      const todas = playlists.data ?? [];
+      const salvas = doTipo("playlist").map((i): L => { const p = todas.find((x) => x.id === i.ref); return p ? deP(p, true) : { id: i.ref, titulo: i.titulo, capa: i.capa, apoio: "Playlist da comunidade", salva: true }; });
+      lista = [...salvas, ...todas.filter((p) => p.id && !guardadas.has(p.id)).map((p) => deP(p, false))];
+    }
+    if (lista.length === 0)
+      return (
+        <div data-estado="vazio">
+          {vazio}
+          {chave === "minhas" && (
+            <div className="mx-4 flex justify-center">
+              <button type="button" onClick={() => sair(() => void navigate({ to: "/empire-play/playlists/nova" }))} className={`min-h-11 rounded-full bg-superficie-1 px-4 text-sm font-bold ${CLASSE_TOQUE}`}>
+                Criar primeira
+              </button>
+            </div>
+          )}
+        </div>
+      );
     return (
       <ul>
-        {lista.map((p) => (
+        {lista.map((p, idx) => (
           <LinhaItem
             sair={sair}
             key={p.id}
+            inv={idx === 0 ? "CA-playlists-4" : undefined}
             capa={p.capa}
             titulo={p.titulo}
             apoio={p.apoio}
@@ -189,7 +214,8 @@ export default function BibliotecaCatalogo() {
   const bib = useBiblioteca();
   const playlists = usePlaylistsComunidade();
   const salvos = useSalvos(jogador?.id ?? null);
-  const [aberta, setAberta] = useState<ChaveLista | null>(null);
+  const inicial = (useSearch({ strict: false }) as { lista?: unknown }).lista;
+  const [aberta, setAberta] = useState<ChaveLista | null>(() => (typeof inicial === "string" && inicial in TITULO ? (inicial as ChaveLista) : null));
   const [recentes, setRecentes] = useState<ItemHistorico[]>([]);
   useEffect(() => setRecentes(lerHistorico().slice(0, 4)), []);
   const minhas = (playlists.data ?? []).filter((p) => jogador && String(p.telegram_id) === String(jogador.id)).length;
@@ -252,6 +278,7 @@ export default function BibliotecaCatalogo() {
       <div className="mx-4 mt-4">
         <button
           type="button"
+          data-inv="CA-playlists-2"
           onClick={() => {
             haptic.selection();
             void navigate({ to: "/empire-play/playlists/nova" });
@@ -264,7 +291,7 @@ export default function BibliotecaCatalogo() {
       </div>
 
       {aberta && (
-        <Folha titulo={TITULO[aberta]} aoFechar={() => setAberta(null)}>
+        <Folha titulo={TITULO[aberta]} eyebrow={aberta === "minhas" || aberta === "comunidade" ? "Curadorias do Império" : undefined} inv={aberta === "minhas" || aberta === "comunidade" ? "CA-playlists-1" : undefined} aoFechar={() => setAberta(null)}>
           {(sair) => <ListaDaFolha chave={aberta} sair={sair} />}
         </Folha>
       )}

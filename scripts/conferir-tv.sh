@@ -81,6 +81,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "anterior-igual (catálogo, charts, fórum)" env ANTES="$BASE_ANTERIOR" ROTAS="/charts,/charts?tab=hot100,/empire-play,/empire-play/musicas,/empire-play/videos,/empire-play/albuns,/empire-play/forum,/empire-play/playlists,/artistas" node scripts/navegador/anterior-igual.mjs
   etapa "tetos de pedidos 2+3" node scripts/navegador/tetos-2-3.mjs
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
+  # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
+  etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs
   # Por último: depende dos roteiros acima (linhas "INV <id>" nos logs).
   etapa "inventário 2+3" node scripts/navegador/inventario-2-3.mjs
 fi

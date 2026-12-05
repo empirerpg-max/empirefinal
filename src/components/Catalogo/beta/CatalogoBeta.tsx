@@ -2,6 +2,8 @@
 // por enquanto como marcadores, Álbum e Meus lançamentos (Tasks seguintes).
 import { Suspense, lazy } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { FileiraOpcoes, Quadro, TituloTela } from "./pecas";
 
 export type TelaCatalogo = "inicio" | "buscar" | "biblioteca" | "genero" | "album" | "meus-lancamentos";
@@ -29,6 +31,9 @@ function Miolo({ tela, param }: { tela: TelaCatalogo; param?: string }) {
 
 export default function CatalogoBeta({ tela, param }: { tela: TelaCatalogo; param?: string }) {
   const navigate = useNavigate();
+  // O player de vídeo de hoje não tem entrada no histórico; nas telas do Beta ele é uma camada: voltar fecha só o vídeo.
+  const { currentVideo, closeVideo } = useEmpirePlayer();
+  useHistoryOverlay(!!currentVideo, closeVideo);
   const comSegmento = tela === "inicio" || tela === "buscar" || tela === "biblioteca";
   if (!comSegmento && tela !== "genero") return <main data-tela={`catalogo-${tela}`} data-param={param} className="min-h-[50vh]" />;
   return (

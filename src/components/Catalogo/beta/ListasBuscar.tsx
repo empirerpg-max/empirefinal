@@ -15,6 +15,7 @@ import type { PlayableVideo } from "@/components/EmpirePlay/VideoPlayer";
 import type { PlaylistTrack } from "@/lib/api";
 import { driveImg, fmtEC, fmtMoney } from "@/lib/api";
 import { useBiblioteca } from "@/hooks/useBiblioteca";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useJogador } from "@/hooks/useJogador";
 import { destinoDoAlbum, juntarAlbuns, ordenarAlbuns, type AlbumUnico } from "@/lib/catalogo/unico";
 import { useAlbunsAntigos, useAlbunsAtuais, useArtistas, useMusicas, useVideos } from "@/lib/catalogo/leituras";
@@ -32,6 +33,8 @@ export function ListaMusicas({ texto }: { texto: string }) {
   const q = useMusicas();
   const [menu, setMenu] = useState<number | null>(null);
   const [paraPlaylist, setParaPlaylist] = useState<PlaylistTrack | null>(null);
+  // A folha "Adicionar à playlist" é de hoje (sem camada própria): aqui o voltar do aparelho fecha só ela.
+  useHistoryOverlay(paraPlaylist !== null, () => setParaPlaylist(null));
   const todas = q.data?.tocaveis ?? [];
   const busca = texto.trim().toLowerCase();
   // Como hoje: título e artista; a fila de quem toca é a lista inteira (não só o filtro).
@@ -391,6 +394,16 @@ export function ListaAlbuns({ texto }: { texto: string }) {
             );
           })}
         </div>
+      )}
+      {antigos.isError && !atuais.isPending && (
+        <p data-estado="antigos-erro" role="alert" className="mx-4 mt-3 break-words text-[12.5px] text-queda">
+          Falha ao carregar os álbuns legados. Tente novamente em instantes.
+        </p>
+      )}
+      {antigos.isSuccess && antigos.data.length === 0 && (
+        <p data-estado="antigos-vazio" className="mx-4 mt-3 break-words text-[12.5px] text-texto-secundario">
+          Nenhum álbum antigo cadastrado ainda.
+        </p>
       )}
       <p className="mx-4 mt-3 text-[11.5px] text-texto-secundario">
         Um catálogo só: os álbuns lançados como material antigo (retroativo) ficam junto dos outros, com o ano real de

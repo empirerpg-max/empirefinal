@@ -121,9 +121,10 @@
   "/empire-play/genero/pop": {
     "base": null,
     "pedidosBase": null,
-    "tetoFixo": 1,
-    "teto": 1,
-    "desdeTask": 2
+    "tetoFixo": 5,
+    "teto": 5,
+    "desdeTask": 2,
+    "_nota": "Abrindo direto (recarga): músicas, vídeos, álbuns (atuais e antigos) e o índice do painel = 5 leituras, as mesmas chaves de cache do Buscar. Vindo do Buscar, só o índice do painel (1). Plano previa 1; as listas já existem para o Buscar."
   },
   "/empire-play/forum": {
     "base": [

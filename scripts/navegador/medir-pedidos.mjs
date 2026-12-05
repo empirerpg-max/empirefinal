@@ -10,17 +10,24 @@
 // Variáveis: BASE (padrão :8799), PERFIL (jogador|admin, padrão jogador), LARGURA (padrão 390).
 // Os pedidos de segundo plano da medição de uso (`/api/uso*`) não contam: a própria
 // `IGNORADOS` do coletor já os trata como ruído e o teto é de leituras de tela.
-import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, MUSICAS_PLAYER, DADOS_ALBUM } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, MUSICAS_PLAYER, DADOS_ALBUM, PLAYLIST } from './comum.mjs';
 import { chartsSimulados, playlistsSimuladas } from './dados-charts-2-3.mjs';
 
 /** Respostas de catálogo/charts/fórum para a tela abrir "com conteúdo" (como em produção). */
 export const DADOS_MEDIR = {
   ...DADOS_INICIO,
   ...DADOS_ALBUM,
-  '/api/empire-play/musicas': { success: true, data: MUSICAS_PLAYER.map((m) => ({ ...m, telegramTopicId: m.id })) },
-  '/api/empire-play/videos': { success: true, data: [{ id: 'v1', title: 'Clipe Teste', artist: 'Artista Teste', tipo_video: 'Clipe', telegramTopicId: 'v1' }] },
-  '/api/empire-play/albuns': { success: true, data: [{ id: 'al1', title: 'Álbum Teste', artist: 'Artista Teste', telegramTopicId: 'al1', tracks: [] }] },
-  '/api/albuns-antigos': [{ id: 'a1', titulo: 'Álbum de Teste', artista: 'Artista Teste', capa_url: '', totalFaixas: 2 }],
+  // Gêneros e datas nas músicas/vídeos/álbuns: a página de gênero e o Buscar (fase 2+3) leem daqui.
+  '/api/empire-play/musicas': { success: true, data: [...MUSICAS_PLAYER.map((m, i) => ({ ...m, telegramTopicId: m.id, genero: i === 0 ? 'Pop' : 'Rock', releaseDateIso: i === 0 ? '2026-11-20' : '2026-11-10', album: 'Álbum Teste' })), { id: 'ghi', title: 'Quarta Faixa', artist: 'Íris Sol', audioUrl: '/teste-audio.wav?3', type: 'musicas', genero: 'Pop', releaseDateIso: '2026-10-01' }] },
+  '/api/empire-play/videos': { success: true, data: [{ id: 'v1', title: 'Clipe Teste', artist: 'Artista Teste', tipo_video: 'Clipe', telegramTopicId: 'v1', genero: 'Pop', releaseDateIso: '2026-11-25', likes: 80 }, { id: 'v2', title: 'Ao Vivo na Praça', artist: 'Lumi Ray', tipo_video: 'Performance', telegramTopicId: 'v2', genero: 'Rock', releaseDateIso: '2026-11-01' }] },
+  '/api/empire-play/albuns': { success: true, data: [{ id: 'al1', title: 'Álbum Teste', artist: 'Artista Teste', telegramTopicId: 'al1', genero: 'Pop', releaseDateIso: '2026-11-18', tracks: [{ t: 1 }, { t: 2 }] }] },
+  '/api/albuns-antigos': [{ id: 'a1', titulo: 'Álbum de Teste', artista: 'Artista Teste', capa_url: '', totalFaixas: 2, ano: 2019 }],
+  '/api/artistas/listar-todos': { success: true, data: [{ nome: 'Artista Teste', foto: '', genero: 'Pop', pais: 'Brasil', seguidores: 1200, saldo: 5000, fortuna_total: '1.500.000', descricao: 'Cantora e compositora do Império.' }, { nome: 'Bia Kalli', foto: '', genero: 'Rock', seguidores: 90, saldo: 10 }] },
+  '/api/social/banners': [{ id: 'sb1', imagem_url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', link_destino: '/empire-play/forum', legenda: 'Banner de teste', ordem: 1 }],
+  '/api/forum/resumo': { success: true, data: { 'album:al1': { total: 12, total7d: 5, ultimoEm: '2026-12-04T10:00:00Z', ultimoAutor: 'Bia', ultimoTrecho: 'Muito bom' }, 'video:v1': { total: 4, total7d: 2, ultimoEm: '2026-12-03T10:00:00Z', ultimoAutor: 'Oruã', ultimoTrecho: 'Clipe lindo' } } },
+  '/api/empire-play/lancamentos-recentes': { success: true, data: [{ id: 'l1', tipo: 'album', titulo: 'Álbum Teste', artista: 'Artista Teste', coverUrl: '' }] },
+  '/api/biblioteca': { success: true, data: [] },
+  '/api/playlists': [PLAYLIST, { ...PLAYLIST, id: 'pl2', titulo: 'Playlist do Jogador', owner: 'joao.jogador', telegram_id: 'jogador-teste' }],
   '/api/empire-play/playlists': playlistsSimuladas(),
   '/api/charts': chartsSimulados(),
   '/api/forum/meus-comentarios': { success: true, data: [] },
