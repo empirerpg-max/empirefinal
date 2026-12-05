@@ -761,6 +761,23 @@ como testar): `docs/empire-tv-sala-manual.md`, seções 7 e 8 ("Sininho Lembrar"
 - Toda entrada nova só existe no Beta; `scripts/navegador/casca-1d.mjs` confere as duas versões de uma vez.
 - Tocar numa notificação marca só ela como lida; turnê não tem sino.
 
+### Teclado do celular na sala (em pé)
+- **iPhone ≠ Android.** No Android (Chrome, `interactive-widget=resizes-content` na meta viewport, já presente) a janela
+  encolhe quando o teclado abre. No iOS a janela (`innerHeight`, layout viewport) **não** muda: só `visualViewport.height`
+  cai, o iOS rola/"pana" a área visível (`visualViewport.offsetTop` > 0) e `position:fixed` continua preso à janela.
+- **Regra da sala (`tecladoAbertoSala`, `src/lib/tv/chatBeta.ts`, via `useLayoutSala(refAreaChat)`):** retrato + campo de
+  texto do chat com foco + área visível mais de 100 px menor que a janela cheia → `teclado`. Aí a sala fica só **vídeo 16:9
+  no topo, mensagens (roladas até o fim) e a caixa colada no teclado**: cabeçalho, faixa, barra só-admin e fileira ganham
+  `hidden` (`data-teclado` na raiz). A sala tem a altura do `visualViewport` e segue o `offsetTop` (transform);
+  `html`/`body` ficam sem rolagem e a janela volta a `scrollTo(0, 0)` a cada resize/scroll do `visualViewport`. Com o
+  cabeçalho escondido, a sala ganha `padding-top: env(safe-area-inset-top)` (vídeo abaixo do relógio). Deitado e coluna não mudam.
+- **Por que só encolher o chat não bastava (bug do dono, 05/12):** admin num iPhone 390×844 tem cabeçalho (56 + 47 do
+  entalhe) + vídeo 219 + faixa + barra só-admin + fileira ≈ 470-520 px, e acima do teclado (336 + barra ^ v OK 44) sobram
+  ~464 px: o chat ia a 0 e a caixa ficava embaixo do teclado. O roteiro antigo (`tv-beta-formas`, jogador, 500 px, sem entalhe) não pegava.
+- Enviar não tira o foco do campo (`onMouseDown` com `preventDefault` no enviar): o teclado fica aberto.
+- Roteiro: `scripts/navegador/tv-beta-teclado-ios.mjs` (no `conferir-tv.sh`) emula o teclado do iOS sem encolher a janela
+  (`visualViewport` falso com `offsetTop`, `scrollTo` que mexe no pan, variante em que o iOS mantém o pan), admin, 390×844 e 375×667.
+
 ### Limites conhecidos
 - Reações dependem de a tabela `tv_chat_reacoes` existir no Supabase (migração manual, aplicada pelo dono em 04/12; ver manual da sala, seção 6); sem ela as
   reações só não aparecem. Reação feita entre a 1ª leitura e o 1º `SUBSCRIBED` pode faltar até a próxima volta do segundo plano.
