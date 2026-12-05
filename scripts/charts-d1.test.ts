@@ -328,7 +328,7 @@ test("datas vazias → fallback", async () => {
 });
 test("banner: #1 da semana mais recente", async () => {
   const db = await dbComDuasSemanas();
-  expect(await numero1DaUltimaSemana(db, "YOUTUBE", catFake, new Map())).toEqual({ tit: "Artista 2 - Faixa 2", art: "Artista 2", capa: "capa-2.jpg" });
+  expect(await numero1DaUltimaSemana(db, "YOUTUBE", catFake, new Map())).toEqual({ tit: "Artista 2 - Faixa 2", art: "Artista 2", capa: "capa-2.jpg", st: "↑" });
   expect(await numero1DaUltimaSemana(criarD1Sqlite(), "YOUTUBE", catFake, new Map())).toBeNull();
 });
 test("HOF: #1s e runs cronológicos pelos artistas da música", async () => {

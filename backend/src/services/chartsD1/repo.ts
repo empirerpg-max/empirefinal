@@ -893,10 +893,10 @@ export async function numero1DaUltimaSemana(
   chart: ChartId,
   cat: Map<string, MusicaCatalogo>,
   fotos: Map<string, string>,
-): Promise<{ tit: string; art: string; capa: string } | null> {
-  const [r] = await consultar<{ titulo: string; artistas: string }>(
+): Promise<{ tit: string; art: string; capa: string; st: string } | null> {
+  const [r] = await consultar<{ titulo: string; artistas: string; status: string | null }>(
     db,
-    `SELECT titulo, artistas FROM chart_semana
+    `SELECT titulo, artistas, status FROM chart_semana
      WHERE chart = ? AND data = (SELECT MAX(data) FROM chart_semana WHERE chart = ?)
      ORDER BY pos LIMIT 1`,
     chart,
@@ -905,7 +905,7 @@ export async function numero1DaUltimaSemana(
   if (!r) return null;
   const tit = r.titulo || "";
   const art = artistaPrincipal(lerArtistas(r.artistas), tit);
-  return { tit, art, capa: capaDe(tit, art, cat, fotos) };
+  return { tit, art, capa: capaDe(tit, art, cat, fotos), st: r.status || "" };
 }
 
 export interface ItemHOF {

@@ -2173,7 +2173,7 @@ export const api = {
       }
       const out: Record<string, ChartData> = {};
       for (const [key, mapped] of Object.entries(KEY_MAP)) {
-        const item = json[key] as { tit?: string; art?: string; capa?: string } | undefined;
+        const item = json[key] as { tit?: string; art?: string; capa?: string; st?: string } | undefined;
         if (!item) continue;
         out[mapped] = {
           musica: item.tit || "",
@@ -2181,6 +2181,8 @@ export const api = {
           foto: item.capa || "",
           data: "",
           url: "",
+          // Variação do #1 (só vem do D1; o Para você do Beta mostra, a versão anterior ignora).
+          ...(item.st ? { variacao: item.st } : {}),
         };
       }
       return out;
@@ -2563,6 +2565,8 @@ export interface ChartData {
   data: string;
   url: string;
   erro?: string;
+  /** Variação do #1 no chart ("↑", "↓", "=", "NEW"); só o D1 manda. */
+  variacao?: string;
 }
 
 export interface PlaylistTrack {
