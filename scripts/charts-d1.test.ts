@@ -234,7 +234,7 @@ test("controller: 405 (PUT), 400 e 200 com token", async () => {
 // ---- Leitura (/api/charts) a partir do D1 ----
 import { readFileSync } from "node:fs";
 import {
-  datasDoChart, generosDoChart, linhasDoChart, numero1DaUltimaSemana, perfilHOF,
+  datasDoChart, generosDoChart, linhasDoChart, numero1DaUltimaSemana, perfilHOF, stComQuantidade,
 } from "../backend/src/services/chartsD1/repo";
 
 // Catálogo fake: "Artista i - Faixa i" com capa própria; ímpar = Pop, par = Rock.
@@ -326,9 +326,18 @@ test("datas vazias → fallback", async () => {
   await db.prepare("DELETE FROM chart_datas WHERE chart = 'DIGITAL SALES'").run();
   expect(await datasDoChart(db, "DIGITAL SALES")).toEqual([]);
 });
+test("stComQuantidade: ▲N/▼N pela posição anterior; sem anterior fica igual", () => {
+  expect(stComQuantidade("↑", 1, 4)).toBe("+3");
+  expect(stComQuantidade("↓", 5, 2)).toBe("-3");
+  expect(stComQuantidade("↑", 1, null)).toBe("↑");
+  expect(stComQuantidade("↑", 1, 0)).toBe("↑");
+  expect(stComQuantidade("NEW", 1, null)).toBe("NEW");
+  expect(stComQuantidade("=", 1, 1)).toBe("=");
+  expect(stComQuantidade("", 1, null)).toBe("");
+});
 test("banner: #1 da semana mais recente", async () => {
   const db = await dbComDuasSemanas();
-  expect(await numero1DaUltimaSemana(db, "YOUTUBE", catFake, new Map())).toEqual({ tit: "Artista 2 - Faixa 2", art: "Artista 2", capa: "capa-2.jpg", st: "↑" });
+  expect(await numero1DaUltimaSemana(db, "YOUTUBE", catFake, new Map())).toEqual({ tit: "Artista 2 - Faixa 2", art: "Artista 2", capa: "capa-2.jpg", st: "+1" });
   expect(await numero1DaUltimaSemana(criarD1Sqlite(), "YOUTUBE", catFake, new Map())).toBeNull();
 });
 test("HOF: #1s e runs cronológicos pelos artistas da música", async () => {

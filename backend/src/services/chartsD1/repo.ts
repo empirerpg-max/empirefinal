@@ -887,6 +887,20 @@ export interface LinhaPaisApi {
   desc?: string;
 }
 
+/**
+ * "↑"/"↓" viram "+N"/"-N" quando há posição anterior (o selo do Beta mostra "▲N",
+ * N = quantas posições subiu). Sem posição anterior, o status fica como está.
+ */
+export function stComQuantidade(status: string, pos: number, posAnterior: number | null | undefined): string {
+  const s = status.trim();
+  const ant = Number(posAnterior);
+  if ((s === "↑" || s === "↓") && Number.isFinite(ant) && ant > 0 && Number.isFinite(pos) && ant !== pos) {
+    const d = ant - pos;
+    return d > 0 ? `+${d}` : `-${-d}`;
+  }
+  return s;
+}
+
 /** #1 da semana mais recente do chart (banners da Início); null sem dados. */
 export async function numero1DaUltimaSemana(
   db: D1DatabaseLike,
@@ -894,9 +908,9 @@ export async function numero1DaUltimaSemana(
   cat: Map<string, MusicaCatalogo>,
   fotos: Map<string, string>,
 ): Promise<{ tit: string; art: string; capa: string; st: string } | null> {
-  const [r] = await consultar<{ titulo: string; artistas: string; status: string | null }>(
+  const [r] = await consultar<{ titulo: string; artistas: string; status: string | null; pos: number; pos_anterior: number | null }>(
     db,
-    `SELECT titulo, artistas, status FROM chart_semana
+    `SELECT titulo, artistas, status, pos, pos_anterior FROM chart_semana
      WHERE chart = ? AND data = (SELECT MAX(data) FROM chart_semana WHERE chart = ?)
      ORDER BY pos LIMIT 1`,
     chart,
@@ -905,7 +919,7 @@ export async function numero1DaUltimaSemana(
   if (!r) return null;
   const tit = r.titulo || "";
   const art = artistaPrincipal(lerArtistas(r.artistas), tit);
-  return { tit, art, capa: capaDe(tit, art, cat, fotos), st: r.status || "" };
+  return { tit, art, capa: capaDe(tit, art, cat, fotos), st: stComQuantidade(r.status || "", r.pos, r.pos_anterior) };
 }
 
 export interface ItemHOF {
