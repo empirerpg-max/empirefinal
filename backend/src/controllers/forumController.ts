@@ -215,6 +215,25 @@ export interface CreateCommentBody {
   // presente só quando essa é uma RESPOSTA a outro comentário, não um
   // comentário raiz novo no tópico.
   replyTo?: string;
+  // Comentário SEM avaliação (pedido do dono, 06/12): fica no tópico, mas não
+  // sorteia nota, não mexe na média, não grava em REGISTRO, não soma
+  // prestígio e não marca o tópico como "comentado". Avisa o dono do artista.
+  // Marca "Sim" na coluna H da aba de comentários (ver COLUNA_SEM_AVALIACAO).
+  semAvaliacao?: boolean;
+}
+
+/** Coluna H das 3 abas de comentário: "Sim" = comentário sem avaliação. */
+const COLUNA_SEM_AVALIACAO = 7;
+export const MARCA_SEM_AVALIACAO = "Sim";
+
+/**
+ * Conta como "comentei" (lista do Fórum: "Não comentei")? Só comentário raiz
+ * COM avaliação — o que vai para o REGISTRO. Resposta (coluna G) e comentário
+ * sem avaliação (coluna H) não contam (decisão do dono, 06/12).
+ */
+export function contaComoComentado(linha: readonly string[]): boolean {
+  if ((linha[6] || "").trim()) return false;
+  return (linha[COLUNA_SEM_AVALIACAO] || "").trim() !== MARCA_SEM_AVALIACAO;
 }
 
 /**
@@ -242,9 +261,12 @@ function buildCommentRow(
     comentario: string;
     nowStr: string;
     replyTo: string;
+    semAvaliacao?: boolean;
   },
 ): string[] {
-  const { topicId, jogadorId, playerClean, comentario, nowStr, replyTo } = params;
+  const { topicId, jogadorId, playerClean, comentario, nowStr, replyTo, semAvaliacao } = params;
+  // Sem avaliação: a coluna H ganha a marca; os outros comentários continuam com 7 colunas, como sempre.
+  if (semAvaliacao) return [...buildCommentRow(tipoMedia, { ...params, semAvaliacao: false }), MARCA_SEM_AVALIACAO];
 
   if (tipoMedia === "musica") {
     // Comentarios_Musicas: A ID do tópico, B ID do jogador, C Nome do
@@ -301,7 +323,7 @@ const COMMENT_ROW_WIDTH = 7;
 // LOGS (logsSistema) sozinho — nenhuma lógica extra precisa reimplementar
 // isso aqui.
 async function gravarComentario(sheet: string, valores: string[]): Promise<number | null> {
-  return googleSheetsService.principal.appendRow(sheet, valores, "A:G").catch((err) => {
+  return googleSheetsService.principal.appendRow(sheet, valores, "A:H").catch((err) => {
     console.warn(`[ForumController] Falha definitiva ao gravar comentário em ${sheet}:`, err);
     return null;
   });
@@ -438,6 +460,7 @@ export async function createCommentController(
       intervalo,
       replyTo,
     } = body;
+    const semAvaliacaoPedido = body.semAvaliacao === true;
 
     if (!tipoMedia || !tituloMedia || !nomeJogador || !comentario) {
       return new Response(
@@ -454,6 +477,8 @@ export async function createCommentController(
     // prestígio); é só uma interação normal, salva na aba de comentários
     // igual qualquer uma, com o replyTo apontando pro comentário-pai.
     const isReply = !!(replyTo || "").trim();
+    // Resposta já não tem avaliação; "sem avaliação" só muda o comentário raiz.
+    const semAvaliacao = !isReply && semAvaliacaoPedido;
     const score = rollRandomScore(intervalo);
     const titleClean = tituloMedia.trim();
     // Precisa poder ser reatribuído: quando a linha ainda não tem "ID do
@@ -790,6 +815,7 @@ export async function createCommentController(
         comentario: comentario.trim(),
         nowStr,
         replyTo: (replyTo || "").trim(),
+        semAvaliacao,
       }),
     ).catch((err) => {
       console.warn(`[ForumController] Não foi possível salvar em ${commentSheet}:`, err);
@@ -936,12 +962,13 @@ export async function createCommentController(
       // certo pra achar a linha certa em EDIÇÃO CHARTS) — só existe linha de
       // planilha pra resolver isso quando `rowData` existe; no fallback D1
       // (usouApenasD1), tituloOficial já veio certo direto do D1 acima.
-      if (rowData && tipoMedia !== "album" && codigoUnico) {
+      if (!semAvaliacao && rowData && tipoMedia !== "album" && codigoUnico) {
         const tituloReal = await resolverTituloPorCodigoUnico(codigoUnico);
         if (tituloReal) tituloOficial = tituloReal;
       }
 
-      const registrouComSucesso = await registrarAuditLog({
+      // Sem avaliação: nada vai para o REGISTRO (decisão do dono, 06/12).
+      const registrouComSucesso = semAvaliacao || await registrarAuditLog({
         nomeJogador: playerClean,
         titulo: tituloOficial,
         tipo:
@@ -967,9 +994,10 @@ export async function createCommentController(
       // continua best-effort em background, nunca bloqueia nem desfaz o
       // comentário (ele já está confirmado: REGISTRO, a parte que importava
       // de verdade, já aconteceu de verdade acima).
-      runInBackground(ctx, () =>
-        somarPrestigio({ telegramId: jogadorIdClean, usuario: playerClean }, "comentario"),
-      );
+      if (!semAvaliacao)
+        runInBackground(ctx, () =>
+          somarPrestigio({ telegramId: jogadorIdClean, usuario: playerClean }, "comentario"),
+        );
 
       // Resto (topicId novo, sincronização D1, nota/média, notificação do
       // dono do artista) continua em background — nunca foi a causa do
@@ -1041,6 +1069,8 @@ export async function createCommentController(
             }
           }
 
+          // Sem avaliação: não entra nas notas nem na média (o id do tópico acima é gravado igual).
+          if (semAvaliacao) return;
           const currentRatings = rowData[colRatingsIndex] || "";
           const updatedRatings = currentRatings.trim()
             ? `${currentRatings.trim()}, ${playerClean}: ${score}`
@@ -1094,10 +1124,11 @@ export async function createCommentController(
           tipoMedia,
           tituloMedia: titleClean,
           nomeJogador: playerClean,
-          notaCalculada: score,
+          notaCalculada: semAvaliacao ? null : score,
+          semAvaliacao,
           rowIndex: newRowIndex,
           sheetComments: newRowIndex ? commentSheet : null,
-          mensagem: "Comentário e avaliação processados com sucesso!",
+          mensagem: semAvaliacao ? "Comentário publicado (sem avaliação)." : "Comentário e avaliação processados com sucesso!",
         },
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
@@ -1256,7 +1287,7 @@ export async function getMeusComentariosController(request: Request): Promise<Re
       for (const r of rows.slice(1)) {
         const topicId = (r[0] || "").trim();
         const jogadorId = (r[1] || "").trim();
-        if (topicId && normalizeComparison(jogadorId) === normTg) topicIds.add(topicId);
+        if (topicId && normalizeComparison(jogadorId) === normTg && contaComoComentado(r)) topicIds.add(topicId);
       }
     }
 

@@ -996,8 +996,7 @@ export const Forum: React.FC<ForumProps> = ({
       if (json?.success) {
         setExpandedReplies((prev) => new Set(prev).add(replyBoxFor.rootId));
         fetchTopicComments(selectedTopic);
-        const topicKey = resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id;
-        if (topicKey) setCommentedTopicIds((prev) => new Set(prev).add(topicKey));
+        // Resposta não conta como "comentado" (só comentário com avaliação conta; decisão do dono, 06/12).
         setReplyBoxFor(null);
         setReplyText("");
       } else {
@@ -1906,11 +1905,12 @@ export const Forum: React.FC<ForumProps> = ({
                 tipoMedia={getMediaTypeForModal()}
                 tituloMedia={selectedTopic.title}
                 topicId={resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id}
-                onCommentSubmitted={() => {
+                onCommentSubmitted={(dados) => {
                   if (selectedTopic) {
                     fetchTopicComments(selectedTopic);
                     const topicKey = resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id;
-                    if (topicKey) {
+                    // Comentário sem avaliação não marca o tópico como comentado (decisão do dono, 06/12).
+                    if (topicKey && !dados?.semAvaliacao) {
                       setCommentedTopicIds((prev) => new Set(prev).add(topicKey));
                     }
                   }

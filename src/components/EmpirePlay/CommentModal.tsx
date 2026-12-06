@@ -40,6 +40,10 @@ export const CommentModal: React.FC<CommentModalProps> = ({
   const [nomeJogador, setNomeJogador] = useState("");
   const [comentario, setComentario] = useState("");
   const [intervalo, setIntervalo] = useState<string>("76 - 90");
+  // Comentário com avaliação (nota sorteada, vai para o REGISTRO e marca o tópico como comentado) ou sem avaliação
+  // (só o texto no tópico). Resposta nunca tem avaliação. Decisão do dono, 06/12.
+  const [comAvaliacao, setComAvaliacao] = useState(true);
+  const avaliando = !replyTo && comAvaliacao;
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const comentarioRef = useRef<HTMLTextAreaElement | null>(null);
@@ -134,6 +138,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
           comentario: comentario.trim(),
           intervalo,
           replyTo: replyTo || undefined,
+          semAvaliacao: replyTo ? undefined : !comAvaliacao,
         }),
         signal: controller.signal,
       }).finally(() => clearTimeout(timer));
@@ -183,7 +188,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
               <Sparkles className="size-3.5" />
-              {isMetacritic ? "Metacritic & Comentário" : "Likes & Comentário"}
+              {!avaliando ? "Comentário" : isMetacritic ? "Metacritic & Comentário" : "Likes & Comentário"}
             </div>
             <h3 className="text-lg sm:text-xl font-black text-white line-clamp-1">{tituloMedia}</h3>
             {replyTo && (
@@ -216,7 +221,41 @@ export const CommentModal: React.FC<CommentModalProps> = ({
             />
           </div>
 
+          {/* Com ou sem avaliação (só no comentário novo; resposta nunca avalia). */}
+          {!replyTo && (
+            <div role="radiogroup" aria-label="Tipo de comentário" className="grid grid-cols-2 gap-2">
+              {[
+                { valor: true, rotulo: "Com avaliação" },
+                { valor: false, rotulo: "Sem avaliação" },
+              ].map((o) => {
+                const ativo = comAvaliacao === o.valor;
+                return (
+                  <button
+                    key={o.rotulo}
+                    type="button"
+                    role="radio"
+                    aria-checked={ativo}
+                    onClick={() => setComAvaliacao(o.valor)}
+                    className={`min-h-11 min-w-0 rounded-2xl border px-3 text-xs font-black uppercase tracking-wider transition ${
+                      ativo
+                        ? "bg-emerald-500 text-black border-emerald-400"
+                        : "bg-neutral-800/60 border-white/10 text-neutral-300 hover:bg-neutral-700/60 hover:text-white"
+                    }`}
+                  >
+                    <span className="block truncate">{o.rotulo}</span>
+                  </button>
+                );
+              })}
+              <p className="col-span-2 text-[11px] text-neutral-400">
+                {comAvaliacao
+                  ? "Sua nota conta para o tópico e marca que você já comentou."
+                  : "Só o comentário aparece no tópico: sem nota, e o tópico continua como não comentado por você."}
+              </p>
+            </div>
+          )}
+
           {/* Pergunta Interativa de Intervalo (Metacritic / Likes) */}
+          {avaliando && (
           <div>
             <label className="block text-xs sm:text-sm font-bold text-neutral-200 mb-3 flex items-center gap-2">
               {isMetacritic ? (
@@ -250,6 +289,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
               * O sistema sorteará um valor aleatório dentro deste intervalo para a sua avaliação.
             </p>
           </div>
+          )}
 
           {/* Campo Comentário */}
           <div>
