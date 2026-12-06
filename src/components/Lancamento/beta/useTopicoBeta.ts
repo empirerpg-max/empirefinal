@@ -172,8 +172,6 @@ export function useTopicoBeta(ref: RefLancamento) {
     [ehAdmin, adminCarregando, adminMensagem, rodarAdmin],
   );
 
-  /** O Fórum de hoje não tem rota para apagar comentário; "excluir" aqui é a exclusão do tópico (admin). */
-  const excluir = acoesAdmin.excluirTopico;
-
-  return { topico, comentarios, carregando, erro, recarregar, comentar, reagir, editar, excluir, acoesAdmin, topicIdReal };
+  // Não há "excluir comentário" (o Fórum de hoje não tem essa rota); excluir o TÓPICO é só `acoesAdmin.excluirTopico`.
+  return { topico, comentarios, carregando, erro, recarregar, comentar, reagir, editar, acoesAdmin, topicIdReal };
 }
