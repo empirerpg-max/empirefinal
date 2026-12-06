@@ -50,7 +50,24 @@ export type TopicoLista = {
   lancadoEm: string | null;
   /** Data ISO (filtro de datas). */
   dataIso: string | null;
+  /** Quando o tópico foi criado (ms), para a ordem padrão "Mais recentes"; null se não se sabe. Ver `criacaoDoTopico`. */
+  criadoMs: number | null;
 };
+
+const DIA_MS = 86_400_000;
+
+/**
+ * Quando o tópico foi criado. Os tópicos criados pelo app têm a hora no próprio id (`musica_<ms>_x`, `video_<ms>_x`,
+ * `album_<ms>_x`); os antigos (Telegram) não, e ficam com a data de lançamento. Id com hora muito depois do
+ * lançamento (mais de 30 dias) é de tópico antigo que só ganhou id novo depois (backfill): vale o lançamento.
+ */
+export function criacaoDoTopico(topicoId: string | null, dataIso: string | null): number | null {
+  const lancado = dataIso ? Date.parse(`${dataIso.slice(0, 10)}T12:00:00Z`) : NaN;
+  const m = topicoId ? /^(?:musica|video|album)_(\d{12,14})(?:_|$)/.exec(topicoId) : null;
+  const doId = m ? Number(m[1]) : NaN;
+  if (Number.isFinite(doId) && !(Number.isFinite(lancado) && doId - lancado > 30 * DIA_MS)) return doId;
+  return Number.isFinite(lancado) ? lancado : null;
+}
 
 type ItemCru = Record<string, any>;
 
@@ -146,6 +163,7 @@ function um(item: ItemCru, tipo: TipoTopicoLista, e: EntradaLista): TopicoLista 
     comentei: e.comentados === null ? null : chavesDoTopico(topicoId, id).some((k) => e.comentados!.has(k)),
     lancadoEm: textoOuNulo(item.releaseDate || item.data_lancamento || item.data),
     dataIso: textoOuNulo(item.releaseDateIso),
+    criadoMs: criacaoDoTopico(topicoId, textoOuNulo(item.releaseDateIso)),
   };
 }
 
@@ -168,7 +186,38 @@ export function montarLista(e: EntradaLista): TopicoLista[] {
     .map((x) => x.t);
 }
 
+/** Ordens que o jogador escolhe nos Filtros. Padrão (pedido do dono, 06/12): tópico criado mais recente primeiro. */
+export type OrdemLista = "recentes" | "antigos" | "atividade" | "comentados" | "az";
+export const ORDENS: readonly { id: OrdemLista; rotulo: string }[] = [
+  { id: "recentes", rotulo: "Mais recentes" },
+  { id: "antigos", rotulo: "Mais antigos" },
+  { id: "atividade", rotulo: "Comentário mais recente" },
+  { id: "comentados", rotulo: "Mais comentados" },
+  { id: "az", rotulo: "A–Z" },
+];
+
+/** Ordena sem perder a ordem de chegada nos empates; quem não tem o dado vai para o fim. */
+export function ordenarLista(l: readonly TopicoLista[], ordem: OrdemLista): TopicoLista[] {
+  const comIndice = l.map((t, i) => ({ t, i }));
+  const desc = (v: (t: TopicoLista) => number | null) => (a: { t: TopicoLista; i: number }, b: { t: TopicoLista; i: number }) => {
+    const x = v(a.t), y = v(b.t);
+    if (x === null && y === null) return a.i - b.i;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return y - x || a.i - b.i;
+  };
+  const ultimo = (t: TopicoLista) => (t.resumo?.ultimoEm ? Date.parse(t.resumo.ultimoEm) || null : null);
+  const cmp =
+    ordem === "recentes" ? desc((t) => t.criadoMs)
+    : ordem === "antigos" ? desc((t) => (t.criadoMs === null ? null : -t.criadoMs))
+    : ordem === "atividade" ? desc(ultimo)
+    : ordem === "comentados" ? desc((t) => t.resumo?.total ?? null)
+    : (a: { t: TopicoLista; i: number }, b: { t: TopicoLista; i: number }) => a.t.titulo.localeCompare(b.t.titulo, "pt-BR") || a.i - b.i;
+  return comIndice.sort(cmp).map((x) => x.t);
+}
+
 export type FiltroLista = {
+  ordem: OrdemLista;
   categoria: Categoria;
   naoComentei: boolean;
   tipoVideo?: string;
@@ -178,7 +227,7 @@ export type FiltroLista = {
   ate?: string;
 };
 
-export const FILTRO_VAZIO: FiltroLista = { categoria: "tudo", naoComentei: false, texto: "" };
+export const FILTRO_VAZIO: FiltroLista = { ordem: "recentes", categoria: "tudo", naoComentei: false, texto: "" };
 
 const TIPO_DA_CATEGORIA: Record<Exclude<Categoria, "tudo">, TipoTopicoLista> = { musicas: "musica", videos: "video", albuns: "album" };
 
@@ -197,7 +246,7 @@ export function filtrarLista(l: readonly TopicoLista[], f: FiltroLista): TopicoL
   if (f.ate) r = r.filter((t) => !!t.dataIso && t.dataIso <= f.ate!);
   // Não sabemos (null) nunca some da lista: o filtro só tira quem SABEMOS que já comentou.
   if (f.naoComentei) r = r.filter((t) => t.comentei !== true);
-  return r;
+  return ordenarLista(r, f.ordem ?? "recentes");
 }
 
 /** "Todos" + os tipos de vídeo presentes (ordem alfabética), como a fileira de hoje. */
@@ -214,9 +263,9 @@ export function artistasDaLista(l: readonly TopicoLista[]): string[] {
   return [...set].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
-/** Há filtro avançado ativo (o ponto do botão Filtros): artista, datas ou "Não comentei". */
+/** Há filtro avançado ativo (o ponto do botão Filtros): ordem fora do padrão, artista, datas ou "Não comentei". */
 export function filtrosAvancadosAtivos(f: FiltroLista): boolean {
-  return !!f.artista || !!f.de || !!f.ate || f.naoComentei;
+  return (f.ordem ?? "recentes") !== "recentes" || !!f.artista || !!f.de || !!f.ate || f.naoComentei;
 }
 
 export const tipoDaAba = (c: Exclude<Categoria, "tudo">): TipoTopicoLista => TIPO_DA_CATEGORIA[c];

@@ -26,6 +26,8 @@ import {
   tiposDeVideo,
   type Categoria,
   type FiltroLista,
+  type OrdemLista,
+  ORDENS,
   type TopicoLista,
 } from "@/lib/forum/lista";
 import { useListasForum } from "./useListasForum";
@@ -141,6 +143,16 @@ function FolhaFiltros({
     <Folha aberto={aberto} titulo="Filtros" aoFechar={aoFechar} larga movimento="beta" arrastavel>
       {(fechar) => (
         <div className="space-y-3 pb-1">
+          <label className="block min-w-0">
+            <span className="mb-1 block text-[11px] font-black uppercase tracking-wider text-texto-secundario">Ordenar por</span>
+            <select value={filtro.ordem ?? "recentes"} onChange={(e) => mudar({ ordem: e.target.value as OrdemLista })} className={campo}>
+              {ORDENS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
+          </label>
           <label data-inv="FO-5" className="block min-w-0">
             <span className="mb-1 block text-[11px] font-black uppercase tracking-wider text-texto-secundario">Artista</span>
             <select value={filtro.artista ?? ""} onChange={(e) => mudar({ artista: e.target.value || undefined })} className={campo}>
@@ -167,7 +179,7 @@ function FolhaFiltros({
               type="button"
               data-inv="FO-7"
               disabled={!ativos}
-              onClick={() => mudar({ artista: undefined, de: undefined, ate: undefined, naoComentei: false })}
+              onClick={() => mudar({ ordem: "recentes", artista: undefined, de: undefined, ate: undefined, naoComentei: false })}
               className={`min-h-11 min-w-0 rounded-full bg-folha-2 px-3 text-[13.5px] font-extrabold disabled:opacity-40 ${CLASSE_TOQUE}`}
             >
               Limpar filtros
@@ -226,7 +238,7 @@ function ListaForum({ categoriaInicial, aoAbrir }: { categoriaInicial: Categoria
         <button
           type="button"
           data-inv="FO-4"
-          aria-label={avancado ? "Filtros: artista e datas (há filtro ativo)" : "Filtros: artista e datas"}
+          aria-label={avancado ? "Filtros: ordem, artista e datas (há filtro ativo)" : "Filtros: ordem, artista e datas"}
           onClick={() => setFiltros(true)}
           className="relative grid size-11 shrink-0 place-items-center rounded-full hover:text-foreground"
         >

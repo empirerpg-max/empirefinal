@@ -160,3 +160,30 @@ test("montarLista: 'comentei' também casa pelo id da lista sem o prefixo", () =
   const l = montarLista({ musicas: [{ id: "musicas_musica_12_ab", title: "X", artist: "Y" }], videos: [], albuns: [], resumo: null, comentados: new Set(["musica_12_ab"]), premios: [] });
   expect(l[0].comentei).toBe(true);
 });
+
+describe("ordem da lista (padrão: tópico criado mais recente primeiro)", () => {
+  const base = (id: string, extra: Record<string, unknown>) => ({ id, title: id, artist: "A", ...extra });
+  const l = montarLista({
+    musicas: [
+      base("antiga", { telegramTopicId: "12345", releaseDateIso: "2025-01-10" }),
+      base("nova", { telegramTopicId: "musica_1796258816696_6uzoiv", releaseDateIso: "2026-12-02" }),
+      base("backfill", { telegramTopicId: "musica_1796258800000_aaaaaa", releaseDateIso: "2026-01-05" }),
+      base("semdata", {}),
+    ],
+    videos: [base("video", { telegramTopicId: "video_1796574862524_bhhdch", releaseDateIso: "2026-12-06" })],
+    albuns: [],
+    comentados: null,
+  });
+  const ids = (x: { id: string }[]) => x.map((t) => t.id);
+  test("padrão: mais recentes, pela hora do id; antigos e backfill pela data de lançamento; sem data no fim", () => {
+    expect(ids(filtrarLista(l, FILTRO_VAZIO))).toEqual(["video", "nova", "backfill", "antiga", "semdata"]);
+  });
+  test("mais antigos inverte, sem data continua no fim", () => {
+    expect(ids(filtrarLista(l, { ...FILTRO_VAZIO, ordem: "antigos" }))).toEqual(["antiga", "backfill", "nova", "video", "semdata"]);
+  });
+  test("A–Z e ordem fora do padrão acende o ponto dos Filtros", () => {
+    expect(ids(filtrarLista(l, { ...FILTRO_VAZIO, ordem: "az" }))).toEqual(["antiga", "backfill", "nova", "semdata", "video"]);
+    expect(filtrosAvancadosAtivos(FILTRO_VAZIO)).toBe(false);
+    expect(filtrosAvancadosAtivos({ ...FILTRO_VAZIO, ordem: "comentados" })).toBe(true);
+  });
+});
