@@ -76,8 +76,9 @@ try {
       const t = `página ${tipo}`;
       confere(await aberta(page), `${t}: a página não abriu pelo link`);
       confere(await visivel(page.locator('h1', { hasText: TITULO[tipo] }), 5000), `${t}: sem o título ${TITULO[tipo]}`);
-      confere(await visivel(page.getByRole('img', { name: `Capa de ${TITULO[tipo]}` }), 2000), `${t}: sem a capa`);
-      confere(await texto(page, tipo === 'album' ? /Álbum · Lançamento: 14\/11\/2026 · 2 faixas/ : tipo === 'video' ? /Clipe · Lançamento: 14\/11\/2026/ : /Música · Lançamento: 14\/11\/2026/, 1500), `${t}: sem a linha tipo · lançamento${tipo === 'album' ? ' · faixas' : ''}`);
+      // Vídeo: no lugar da capa vem o player embutido no topo (Task 17); o tipo vira uma etiqueta acima do título.
+      confere(await visivel(tipo === 'video' ? page.locator('[data-inv="TP-video-1"]') : page.getByRole('img', { name: `Capa de ${TITULO[tipo]}` }), 2000), `${t}: sem ${tipo === 'video' ? 'o player' : 'a capa'}`);
+      confere(await texto(page, tipo === 'album' ? /Álbum · Lançamento: 14\/11\/2026 · 3 faixas/ : tipo === 'video' ? /· Lançamento: 14\/11\/2026/ : /Música · Lançamento: 14\/11\/2026/, 1500) && (tipo !== 'video' || await texto(page, /^Clipe$/i, 800)), `${t}: sem a linha tipo · lançamento${tipo === 'album' ? ' · faixas' : ''}`);
       confere(await texto(page, /6 semanas no chart/i, 1500), `${t}: sem o selo de semanas no chart`);
       confere(await texto(page, /Indicado ao VMA 2026|Vencedor do VMA 2026/, 1500), `${t}: sem o selo de prêmio`);
       confere(await visivel(page.locator('[data-inv="TP-3"] , h1 + p').first(), 1000) && await visivel(page.getByLabel('Verificado').or(page.locator('h1 + p svg')), 1000), `${t}: sem o artista com ✓`);
@@ -123,23 +124,25 @@ try {
       // Tocar toca (música/álbum pedem o áudio; vídeo abre o player)
       if (tipo !== 'video') {
         const pedido = page.waitForRequest(/teste-audio\.wav/, { timeout: 6000 }).then(() => true, () => false);
-        await page.getByRole('button', { name: 'Tocar' }).click();
+        await page.getByRole('button', { name: 'Tocar', exact: true }).click();
         confere(await pedido, `${t}: Tocar não pediu o áudio`);
         if (tipo === 'musica') inv('TP-7');
       }
       await fotografar(page, `${tipo}-390`);
-      // Capa em tela cheia: abre, fecha pelo ✕, por fora e pelo voltar; a página fica.
+      // Capa em tela cheia: abre, fecha pelo ✕, por fora e pelo voltar; a página fica. (Vídeo não tem capa: tem o player.)
       const cheia = page.locator('[data-capa-cheia]');
-      await page.locator('[data-inv="TP-2"]').click(); await page.waitForTimeout(500);
-      confere(await visivel(cheia, 1500), `${t}: a capa não abriu em tela cheia`);
-      await page.getByRole('button', { name: 'Fechar capa' }).click(); await page.waitForTimeout(500);
-      confere(!(await visivel(cheia, 300)) && await aberta(page), `${t}: o ✕ da capa não fechou só ela`);
-      await page.locator('[data-inv="TP-2"]').click(); await page.waitForTimeout(500);
-      await page.mouse.click(8, 400); await page.waitForTimeout(500);
-      confere(!(await visivel(cheia, 300)) && await aberta(page), `${t}: tocar fora não fechou a capa`);
-      await page.locator('[data-inv="TP-2"]').click(); await page.waitForTimeout(500);
-      await voltar(page);
-      confere(!(await visivel(cheia, 300)) && await aberta(page) && caminho(page).includes('id=abc'), `${t}: o voltar com a capa aberta fechou mais que a capa (${caminho(page)})`);
+      if (tipo !== 'video') {
+        await page.locator('[data-inv="TP-2"]').click(); await page.waitForTimeout(500);
+        confere(await visivel(cheia, 1500), `${t}: a capa não abriu em tela cheia`);
+        await page.getByRole('button', { name: 'Fechar capa' }).click(); await page.waitForTimeout(500);
+        confere(!(await visivel(cheia, 300)) && await aberta(page), `${t}: o ✕ da capa não fechou só ela`);
+        await page.locator('[data-inv="TP-2"]').click(); await page.waitForTimeout(500);
+        await page.mouse.click(8, 400); await page.waitForTimeout(500);
+        confere(!(await visivel(cheia, 300)) && await aberta(page), `${t}: tocar fora não fechou a capa`);
+        await page.locator('[data-inv="TP-2"]').click(); await page.waitForTimeout(500);
+        await voltar(page);
+        confere(!(await visivel(cheia, 300)) && await aberta(page) && caminho(page).includes('id=abc'), `${t}: o voltar com a capa aberta fechou mais que a capa (${caminho(page)})`);
+      }
       // Voltar fecha só a página e mostra a lista do Fórum.
       await page.getByRole('button', { name: /^Fórum$/ }).click(); await page.waitForTimeout(900);
       confere(!(await visivel(pagina(page), 400)) && await visivel(page.locator('[data-inv="FO-3"]'), 4000), `${t}: "‹ Fórum" não mostrou a lista`);
@@ -488,6 +491,185 @@ try {
       confere(await texto(r.page, 'Erro de rede ao executar ação de admin.', 2000) && await aberta(r.page), 'admin: o erro de rede do pendente não aparece na página');
       await r.ctx.close();
     }
+  }
+
+  // ------------------------------------------------------------------ conteúdo por tipo (Task 17): álbum, música, vídeo
+  if (quer('tipos')) {
+    const duas = (page) => page.locator('[data-tela="lancamento"]').count();
+    const topicoMusica = (id, titulo) => ({ success: true, data: { ...topicoSimulado('musica').data, media: { ...topicoSimulado('musica').data.media, id, telegramTopicId: id, topicId: id, title: titulo } } });
+    // ---- álbum
+    {
+      const t = 'álbum (conteúdo)';
+      const dados = { '/api/empire-play/forum/musicas/t1': topicoMusica('t1', 'Faixa Um (tópico)') };
+      const { page, ctx, erros } = await abrir(link('album'), { dados });
+      await aberta(page);
+      confere(await visivel(page.getByRole('heading', { name: 'Faixas do álbum' }), 3000), `${t}: sem "Faixas do álbum"`);
+      const faixas = page.locator('[data-faixa]');
+      confere((await faixas.count()) === 3, `${t}: esperava 3 faixas (${await faixas.count()})`);
+      const discos = (await page.locator('[data-disco]').allInnerTexts()).map((x) => x.trim().toLowerCase());
+      confere(discos.join('|') === 'disco 1|disco 2', `${t}: cabeçalhos de disco inesperados: ${discos}`);
+      confere(/^1\b/.test((await faixas.nth(0).innerText()).trim()) && /Artista Teste/.test(await faixas.nth(0).innerText()), `${t}: a faixa sem número ou artista`);
+      confere(await visivel(page.locator('[data-inv="TP-album-7"]').filter({ hasText: '3 faixas' }), 1000), `${t}: sem a contagem de faixas no cabeçalho`);
+      // sem áudio: desabilitada e avisa
+      const semAudio = faixas.nth(2);
+      confere((await semAudio.getByRole('button').first().isDisabled()) && /Sem áudio no catálogo/.test(await semAudio.innerText()), `${t}: a faixa sem áudio não ficou desabilitada com "Sem áudio no catálogo"`);
+      inv('TP-album-1', 'TP-album-2', 'TP-album-7');
+      // tocar a linha toca a faixa
+      const pedido2 = page.waitForRequest(/teste-audio\.wav\?2/, { timeout: 6000 }).then(() => true, () => false);
+      await faixas.nth(1).getByRole('button').first().click();
+      confere(await pedido2, `${t}: tocar a linha da faixa 2 não pediu o áudio dela`);
+      // letra embaixo da faixa: sem letra / com letra
+      await page.getByRole('button', { name: 'Letra de Faixa Dois' }).click(); await page.waitForTimeout(300);
+      confere(await texto(page, 'Letra oficial em processamento no acervo do Empire Hub.', 1000), `${t}: faixa sem letra sem "Letra oficial em processamento..."`);
+      await page.getByRole('button', { name: 'Letra de Faixa Um' }).click(); await page.waitForTimeout(300);
+      confere(await texto(page, /Primeira linha da faixa um/, 1000) && !(await texto(page, 'Letra oficial em processamento no acervo do Empire Hub.', 300)), `${t}: a letra da faixa 1 não abriu (e só uma por vez)`);
+      confere(!(await texto(page, /Letra \(acompanhando\)/, 300)), `${t}: "acompanhando" sem a faixa tocando`);
+      inv('TP-album-3');
+      // tocando a faixa 1: a letra acompanha
+      const pedido1 = page.waitForRequest(/teste-audio\.wav$/, { timeout: 6000 }).then(() => true, () => false);
+      await faixas.nth(0).getByRole('button').first().click();
+      confere(await pedido1, `${t}: tocar a linha da faixa 1 não pediu o áudio`);
+      confere(await texto(page, /Letra \(acompanhando\)/, 3000), `${t}: a letra da faixa tocando não passou a acompanhar`);
+      inv('TP-album-4');
+      // Ver tópico: abre a música POR CIMA; voltar fecha só ela
+      await page.locator('[data-ver-topico]').first().click(); await page.waitForTimeout(900);
+      confere((await duas(page)) === 2 && await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"] h1', { hasText: 'Faixa Um (tópico)' }), 3000), `${t}: "Ver tópico" não abriu a música por cima`);
+      await voltar(page);
+      confere((await duas(page)) === 1 && await visivel(page.locator('[data-tela="lancamento"][data-tipo="album"]'), 1500) && caminho(page).includes('id=abc'), `${t}: voltar da música não fechou só ela (${caminho(page)})`);
+      inv('TP-album-5');
+      // Encarte: miniaturas abrem o visualizador; voltar fecha só ele
+      const mini = page.locator('[data-encarte-pagina]');
+      confere((await mini.count()) === 2, `${t}: esperava 2 páginas no encarte`);
+      await mini.nth(0).scrollIntoViewIfNeeded(); await mini.nth(0).click(); await page.waitForTimeout(600);
+      confere(await visivel(page.getByText(/Encarte · 1\/2/), 1500), `${t}: o visualizador do encarte não abriu`);
+      await voltar(page);
+      confere(!(await visivel(page.getByText(/Encarte · 1\/2/), 300)) && (await duas(page)) === 1, `${t}: voltar com o encarte aberto fechou mais que ele`);
+      await mini.nth(1).click(); await page.waitForTimeout(500);
+      await page.getByRole('button', { name: 'Fechar', exact: true }).click(); await page.waitForTimeout(600);
+      confere(!(await visivel(page.getByText(/Encarte · 2\/2/), 300)) && (await duas(page)) === 1 && caminho(page).includes('id=abc'), `${t}: o X do encarte não fechou só ele (${caminho(page)})`);
+      // depois do X, um voltar fecha a página (não sobrou entrada do encarte)
+      await voltar(page);
+      confere((await duas(page)) === 0 && await visivel(page.locator('[data-inv="FO-3"]'), 3000), `${t}: sobrou entrada de histórico depois do encarte`);
+      inv('TP-album-6');
+      await fotografar(page, 'album-conteudo-390');
+      confere(erros.length === 0, `${t}: erros de página ${JSON.stringify(erros).slice(0, 300)}`);
+      await ctx.close();
+    }
+    // álbum sem faixas / sem encarte
+    {
+      const sem = { ...topicoSimulado('album') };
+      sem.data = { ...sem.data, media: { ...sem.data.media, tracks: [], encarte: undefined } };
+      const { page, ctx } = await abrir(link('album'), { dados: { '/api/empire-play/forum/albuns/abc': sem } });
+      await aberta(page);
+      confere(await texto(page, 'Nenhuma faixa vinculada a este álbum ainda.', 3000) && (await page.locator('[data-conteudo="encarte"]').count()) === 0, 'álbum sem faixas: sem "Nenhuma faixa vinculada a este álbum ainda." (ou mostrou Encarte vazio)');
+      await ctx.close();
+    }
+    // ---- música
+    {
+      const t = 'música (conteúdo)';
+      const dados = { '/api/empire-play/forum/albuns/al1': { success: true, data: { ...topicoSimulado('album').data, media: { ...topicoSimulado('album').data.media, id: 'al1', telegramTopicId: 'al1', topicId: 'al1' } } } };
+      const { page, ctx, erros } = await abrir(link('musica'), { dados });
+      await aberta(page);
+      confere(await visivel(page.getByRole('heading', { name: 'Letra', exact: true }), 3000) && await visivel(page.locator('[data-inv="TP-musica-1"]').filter({ hasText: 'Eu juntei os cacos do chão' }), 1500), `${t}: sem a letra em destaque`);
+      confere(!(await texto(page, /acompanhando/i, 300)), `${t}: "acompanhando" sem a música tocando`);
+      inv('TP-musica-1');
+      await page.getByRole('button', { name: 'Tocar', exact: true }).click();
+      confere(await visivel(page.locator('[data-inv="TP-musica-2"]'), 4000) && await texto(page, /Letra sincronizada · acompanhando/i, 1000), `${t}: a letra não passou a acompanhar com a música tocando`);
+      inv('TP-musica-2');
+      // Do álbum: abre o álbum por cima; voltar fecha só ele
+      const doAlbum = page.locator('[data-inv="TP-musica-3"]');
+      confere(await visivel(doAlbum.filter({ hasText: 'Álbum Teste' }), 3000), `${t}: sem o atalho "Do álbum"`);
+      await doAlbum.getByRole('button').click(); await page.waitForTimeout(900);
+      confere((await duas(page)) === 2 && await visivel(page.locator('[data-tela="lancamento"][data-tipo="album"] h1', { hasText: 'Álbum Teste' }), 3000), `${t}: "Do álbum" não abriu o álbum por cima`);
+      await voltar(page);
+      confere((await duas(page)) === 1 && await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"]'), 1500), `${t}: voltar do álbum não fechou só ele`);
+      inv('TP-musica-3');
+      await fotografar(page, 'musica-conteudo-390');
+      confere(erros.length === 0, `${t}: erros de página ${JSON.stringify(erros).slice(0, 300)}`);
+      await ctx.close();
+    }
+    // música sem letra e sem álbum
+    {
+      const m = topicoSimulado('musica');
+      m.data = { ...m.data, media: { ...m.data.media, fields: undefined, album: undefined, syncedLyrics: undefined } };
+      const { page, ctx } = await abrir(link('musica'), { dados: { '/api/empire-play/forum/musicas/abc': m } });
+      await aberta(page);
+      confere(await texto(page, 'Letra oficial em processamento no acervo do Empire Hub.', 3000) && (await page.locator('[data-inv="TP-musica-3"]').count()) === 0, 'música sem letra: sem "Letra oficial em processamento..." (ou mostrou "Do álbum" sem álbum)');
+      await ctx.close();
+    }
+    // ---- vídeo
+    {
+      const t = 'vídeo (conteúdo)';
+      const { page, ctx, erros } = await abrir(link('video'));
+      await aberta(page);
+      const topo = page.locator('[data-inv="TP-video-1"]');
+      confere(await visivel(topo, 2000) && (await page.locator('[data-tela="lancamento"] video').count()) === 0, `${t}: o player não está no topo parado (capa + play)`);
+      confere(await visivel(page.locator('[data-inv="TP-video-2"]').filter({ hasText: 'Clipe Teste' }).filter({ hasText: 'Artista Teste' }).filter({ hasText: '14/11/2026' }), 1000), `${t}: sem tipo/título/artista/data abaixo do player`);
+      confere(await visivel(page.locator('[data-inv="TP-video-3"]'), 1000), `${t}: sem o selo de Likes`);
+      inv('TP-video-1', 'TP-video-2', 'TP-video-3');
+      // Assistir começa a tocar no próprio player (controles nativos)
+      await page.getByRole('button', { name: 'Assistir', exact: true }).click(); await page.waitForTimeout(700);
+      confere((await page.locator('[data-inv="TP-video-1"] video[controls]').count()) === 1, `${t}: "Assistir" não começou o player embutido com controles nativos`);
+      // Mini player abre o player do app
+      const antes = await page.locator('img[alt="Clipe Teste"], video').count();
+      await page.getByRole('button', { name: 'Mini player', exact: true }).click(); await page.waitForTimeout(900);
+      confere((await page.locator('img[alt="Clipe Teste"], video').count()) > antes, `${t}: "Mini player" não abriu o player do app`);
+      await ctx.close();
+    }
+    {
+      const t = 'vídeo (mais vídeos)';
+      const { page, ctx } = await abrir(link('video'));
+      await aberta(page);
+      confere(await visivel(page.getByRole('heading', { name: 'Mais de Artista Teste' }), 3000), `${t}: sem "Mais de Artista Teste"`);
+      const lido = page.waitForRequest(/forum\/videos\/v1$/, { timeout: 6000 }).then(() => true, () => false);
+      await page.locator('[data-inv="TP-video-4"]').first().click();
+      confere(await lido && await visivel(page.locator('[data-tela="lancamento"] h1', { hasText: 'Clipe Teste (remix)' }), 4000), `${t}: tocar num relacionado não trocou o vídeo no lugar`);
+      confere((await duas(page)) === 1 && (await page.locator('[data-inv="TP-video-1"] video').count()) === 0, `${t}: trocar empilhou página ou abriu player`);
+      // uma entrada só: o voltar fecha a página (nenhuma sobra do relacionado)
+      await voltar(page);
+      confere((await duas(page)) === 0 && await visivel(page.locator('[data-inv="FO-3"]'), 3000), `${t}: voltar depois de trocar de vídeo não fechou a página`);
+      inv('TP-video-4');
+      await ctx.close();
+    }
+    // vídeo do artista sem outro vídeo: "Explore mais vídeos"; sem nenhum outro: some a seção
+    {
+      const lista = { success: true, data: [{ id: 'v2', title: 'Ao Vivo na Praça', artist: 'Lumi Ray', tipo_video: 'Performance', releaseDateIso: '2026-11-01' }] };
+      const { page, ctx } = await abrir(link('video'), { dados: { '/api/empire-play/videos': lista } });
+      await aberta(page);
+      confere(await visivel(page.getByRole('heading', { name: 'Explore mais vídeos' }), 3000), 'vídeo: sem "Explore mais vídeos" quando o artista não tem outro');
+      await ctx.close();
+      const so = await abrir(link('video'), { dados: { '/api/empire-play/videos': { success: true, data: [] } } });
+      await aberta(so.page); await so.page.waitForTimeout(800);
+      confere((await so.page.locator('[data-conteudo="video"]').count()) === 0, 'vídeo: seção de relacionados sem nenhum outro vídeo');
+      await so.ctx.close();
+    }
+  }
+
+  // ------------------------------------------------------------------ abrir pela lista (toque na linha) e pela URL com o Fórum já montado
+  if (quer('abrir')) {
+    const t = 'abrir';
+    const dados = {
+      '/api/empire-play/forum/albuns/al1': { success: true, data: { ...topicoSimulado('album').data, media: { ...topicoSimulado('album').data.media, id: 'al1', telegramTopicId: 'al1', topicId: 'al1' } } },
+    };
+    const { page, ctx, pedidos } = await abrir('/empire-play/forum', { dados });
+    await visivel(page.locator('[data-inv="FO-3"]'), 8000);
+    const linha = page.locator('[data-inv="FO-10"]').filter({ hasText: 'Álbum Teste' }).first();
+    confere(await visivel(linha, 6000), `${t}: sem a linha do álbum na lista`);
+    await linha.click(); await page.waitForTimeout(1200);
+    confere(await visivel(page.locator('[data-tela="lancamento"][data-tipo="album"] h1', { hasText: 'Álbum Teste' }), 4000), `${t}: tocar na linha não abriu a página nova do álbum`);
+    confere((await page.locator('[data-tela="forum-topico"]').count()) === 0, `${t}: o Fórum de hoje foi montado no Beta`);
+    confere(!caminho(page).includes('id='), `${t}: tocar na linha mexeu na URL (${caminho(page)})`);
+    await voltar(page);
+    confere((await page.locator('[data-tela="lancamento"]').count()) === 0 && await visivel(page.locator('[data-inv="FO-3"]'), 3000) && caminho(page) === '/empire-play/forum', `${t}: voltar da página aberta pela lista não mostrou só a lista (${caminho(page)})`);
+    // abrir outra: a lista não perde nada e cada voltar fecha só a de cima
+    await page.locator('[data-inv="FO-10"]').filter({ hasText: 'Clipe Teste' }).first().click().catch(() => {});
+    await page.waitForTimeout(800);
+    // `?id=` mudando com o Fórum montado abre a página do novo id
+    await voltar(page);
+    await page.evaluate(() => { history.pushState({}, '', '/empire-play/forum?tab=musicas&id=abc'); window.dispatchEvent(new PopStateEvent('popstate')); });
+    confere(await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"] h1', { hasText: 'Vidro Quebrado' }), 5000), `${t}: o ?id= novo (Fórum já montado) não abriu a página`);
+    await ctx.close();
+    void pedidos;
   }
 } finally {
   await browser.close();

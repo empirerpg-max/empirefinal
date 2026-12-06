@@ -29,6 +29,11 @@ async function lerMeusComentarios(tgId: string): Promise<string[]> {
   return j.data.map(String);
 }
 
+/** Lista crua de uma aba (mesma chave e mesma leitura da lista do Fórum: nenhum pedido a mais se ela já veio). */
+export function useListaForumCrua(aba: Aba, ativa = true) {
+  return useQuery({ queryKey: ["forum", "lista", aba], queryFn: () => lerLista(aba), enabled: ativa, ...CATALOGO });
+}
+
 export type ListasForum = {
   lista: TopicoLista[];
   /** Carregando pela primeira vez (nenhuma das três listas chegou ainda). */

@@ -4,11 +4,12 @@
 // ExtraMaterialButtons.
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Maximize2, Music, Play, Shuffle, ListPlus, TrendingUp, X } from "lucide-react";
+import { Maximize2, Music, PictureInPicture2, Play, Shuffle, ListPlus, TrendingUp, X } from "lucide-react";
 import { AwardBadge } from "@/components/AwardBadge";
 import { ExtraMaterialButtons, type ExtraMaterialData } from "@/components/EmpirePlay/ExtraMaterial";
 import { PreSaveCounterBadge } from "@/components/PreSaveCounterBadge";
 import { ScoreBadge } from "@/components/EmpirePlay/ScoreBadge";
+import { VideoMediaBox, type PlayableVideo } from "@/components/EmpirePlay/VideoPlayer";
 import { SmartImg } from "@/components/SmartImg";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
@@ -50,9 +51,39 @@ export type BotoesPrincipais = {
   rotuloTocar: string;
   podeTocar: boolean;
   aoTocar: () => void;
-  /** 2º botão: Playlist (música), Aleatório (álbum); vídeo não tem nesta fase. */
-  segundo?: { rotulo: string; tipo: "playlist" | "aleatorio"; desabilitado?: boolean; aoEscolher: () => void };
+  /** 2º botão: Playlist (música), Aleatório (álbum), Mini player (vídeo). */
+  segundo?: { rotulo: string; tipo: "playlist" | "aleatorio" | "mini"; desabilitado?: boolean; aoEscolher: () => void };
 };
+
+/** "Tocar"/"Assistir" + o 2º botão (Playlist, Aleatório ou Mini player). */
+function BotoesDoCabecalho({ botoes }: { botoes: BotoesPrincipais }) {
+  const seg = botoes.segundo;
+  return (
+    <div className={`grid gap-2.5 px-4 pt-3.5 ${seg ? "grid-cols-2" : "grid-cols-1"}`}>
+      <button
+        type="button"
+        data-inv="TP-7"
+        disabled={!botoes.podeTocar}
+        onClick={botoes.aoTocar}
+        className={`flex h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-[#10b981] px-3 text-[15px] font-bold text-black disabled:opacity-50 ${CLASSE_TOQUE}`}
+      >
+        <Play aria-hidden="true" className="size-4 shrink-0 fill-current" />
+        <span className="min-w-0 truncate">{botoes.podeTocar ? botoes.rotuloTocar : "Sem áudio no catálogo"}</span>
+      </button>
+      {seg && (
+        <button
+          type="button"
+          disabled={seg.desabilitado}
+          onClick={seg.aoEscolher}
+          className={`flex h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-superficie-2 px-3 text-[15px] font-bold disabled:opacity-50 ${CLASSE_TOQUE}`}
+        >
+          {seg.tipo === "aleatorio" ? <Shuffle aria-hidden="true" className="size-4 shrink-0" /> : seg.tipo === "mini" ? <PictureInPicture2 aria-hidden="true" className="size-4 shrink-0" /> : <ListPlus aria-hidden="true" className="size-4 shrink-0" />}
+          <span className="min-w-0 truncate">{seg.rotulo}</span>
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function CabecalhoLancamento({
   tipo,
@@ -65,6 +96,7 @@ export function CabecalhoLancamento({
   visualAberto,
   aoAlternarVisual,
   botoes,
+  video,
 }: {
   tipo: TipoLancamento;
   dados: DadosMidia | null;
@@ -77,6 +109,8 @@ export function CabecalhoLancamento({
   visualAberto: boolean;
   aoAlternarVisual: () => void;
   botoes: BotoesPrincipais;
+  /** Vídeo: o player embutido no topo (controles nativos); `iniciar` > 0 já começa tocando ("Assistir"). */
+  video?: { player: PlayableVideo; iniciar: number };
 }) {
   const [cheia, setCheia] = useState(false);
   const [capaFalhou, setCapaFalhou] = useState(false);
@@ -94,6 +128,56 @@ export function CabecalhoLancamento({
         <div aria-hidden="true" className="mt-5 h-6 w-48 animate-pulse rounded bg-superficie-1" />
         <div aria-hidden="true" className="mt-2 h-4 w-32 animate-pulse rounded bg-superficie-1" />
       </section>
+    );
+  }
+
+  if (ehVideo && dados && video) {
+    return (
+      <>
+        <div data-inv="TP-video-1" className="w-full bg-black">
+          <VideoMediaBox key={`${video.player.id}:${video.iniciar > 0 ? "play" : "capa"}`} video={video.player} startPlaying={video.iniciar > 0} wrapperClassName="rounded-none border-0 shadow-none" />
+        </div>
+        <div data-inv="TP-video-2" className="min-w-0 px-4 pt-3.5">
+          <span className="inline-block max-w-full break-words rounded-md bg-superficie-2 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide">{dados.tipoVideo || "Vídeo"}</span>
+          <h1 data-inv="TP-3" className="mt-2.5 max-w-full break-words text-[23px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere]">
+            {titulo}
+          </h1>
+          <p className="mt-1 inline-flex max-w-full flex-wrap items-center gap-x-1 break-words text-[13.5px] text-texto-secundario">
+            <span className="inline-flex min-w-0 items-center gap-1 font-bold text-destaque">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{dados.artistas || "Artista não informado"}</span>
+              <VerifiedBadge className="size-4 shrink-0" />
+            </span>
+            {dados.lancamento && (
+              <span data-inv="TP-4" className="min-w-0">
+                · Lançamento: {dados.lancamento}
+              </span>
+            )}
+          </p>
+        </div>
+        {temSelos && (
+          <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3">
+            {dados.nota ? (
+              <span data-inv="TP-video-3" className="min-w-0 max-w-full">
+                <ScoreBadge score={dados.nota} variant="likes" />
+              </span>
+            ) : null}
+            {dados.semanasNoChart ? (
+              <Selo inv="TP-5" classe="border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
+                <TrendingUp aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="min-w-0 break-words">
+                  {dados.semanasNoChart} {dados.semanasNoChart === 1 ? "semana" : "semanas"} no chart
+                </span>
+              </Selo>
+            ) : null}
+            {premio ? (
+              <span data-inv="TP-6" className="min-w-0 max-w-full">
+                <AwardBadge {...premio} />
+              </span>
+            ) : null}
+          </div>
+        )}
+        <BotoesDoCabecalho botoes={botoes} />
+      </>
     );
   }
 
@@ -156,7 +240,13 @@ export function CabecalhoLancamento({
               <VerifiedBadge className="size-4 shrink-0" />
             </p>
             <p className="mt-1 break-words text-[13.5px] text-texto-secundario">
-              <span data-inv="TP-4">{linhaDoTipo(tipo, dados)}</span>
+              <span data-inv="TP-4">{linhaDoTipo(tipo, { ...dados, faixas: null })}</span>
+              {tipo === "album" && dados.faixas ? (
+                <span data-inv="TP-album-7">
+                  {" · "}
+                  {dados.faixas} {dados.faixas === 1 ? "faixa" : "faixas"}
+                </span>
+              ) : null}
             </p>
           </>
         ) : naoEncontrado ? (
@@ -192,29 +282,7 @@ export function CabecalhoLancamento({
 
       {dados && (
         <>
-          <div className={`grid gap-2.5 px-4 pt-3.5 ${botoes.segundo ? "grid-cols-2" : "grid-cols-1"}`}>
-            <button
-              type="button"
-              data-inv="TP-7"
-              disabled={!botoes.podeTocar}
-              onClick={botoes.aoTocar}
-              className={`flex h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-[#10b981] px-3 text-[15px] font-bold text-black disabled:opacity-50 ${CLASSE_TOQUE}`}
-            >
-              <Play aria-hidden="true" className="size-4 shrink-0 fill-current" />
-              <span className="min-w-0 truncate">{botoes.podeTocar ? botoes.rotuloTocar : "Sem áudio no catálogo"}</span>
-            </button>
-            {botoes.segundo && (
-              <button
-                type="button"
-                disabled={botoes.segundo.desabilitado}
-                onClick={botoes.segundo.aoEscolher}
-                className={`flex h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-superficie-2 px-3 text-[15px] font-bold disabled:opacity-50 ${CLASSE_TOQUE}`}
-              >
-                {botoes.segundo.tipo === "aleatorio" ? <Shuffle aria-hidden="true" className="size-4 shrink-0" /> : <ListPlus aria-hidden="true" className="size-4 shrink-0" />}
-                <span className="min-w-0 truncate">{botoes.segundo.rotulo}</span>
-              </button>
-            )}
-          </div>
+          <BotoesDoCabecalho botoes={botoes} />
           {extra && !ehVideo && (
             <div data-inv="TP-8" className="px-4 pt-3 [&_button]:min-h-11">
               <ExtraMaterialButtons data={extra} titulo={dados.titulo} artista={dados.artistaPrincipal} visualAtivo={visualAberto} onToggleVisual={aoAlternarVisual} />

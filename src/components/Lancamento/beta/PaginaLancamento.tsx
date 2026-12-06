@@ -1,8 +1,8 @@
 // Página do lançamento no Beta (fase 2+3, Task 16): partes comuns de música, álbum e vídeo + ⋯ com ações de admin.
 // Ordem (spec 5.3.4): cabeçalho · selos · Tocar + 2º botão (♡ e ⋯ no topo) · Shop/Info/Visual · cartão de comentários ·
-// [conteúdo do tipo: Task 17] · lista de comentários · "Avaliar & Comentar" fixo no rodapé.
+// conteúdo do tipo (álbum, música, vídeo: Task 17) · lista de comentários · "Avaliar & Comentar" fixo no rodapé.
 // É uma camada por cima (useHistoryOverlay): o voltar fecha só ela. Dados: `useTopicoBeta` (mesmas rotas do Fórum de hoje).
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Flag, Heart, MoreHorizontal, Pencil, RotateCcw, Share2, Sparkles, Trash2 } from "lucide-react";
@@ -23,6 +23,7 @@ import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
 import { api, driveRawImg } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
+import { faixasDoAlbum, videoParaPlayer, type FaixaAlbum } from "@/lib/forum/conteudoTipo";
 import { dadosDaMidia, ROTULO_TIPO } from "@/lib/forum/lancamento";
 import { normalizarNome, premioDoTopico, abaDoTipo, type PremioCru } from "@/lib/forum/lista";
 import { itensMenuLancamento, type ItemMenuLancamento } from "@/lib/forum/menuLancamento";
@@ -32,6 +33,9 @@ import { haptic } from "@/lib/telegram";
 import { CabecalhoLancamento, type BotoesPrincipais } from "./CabecalhoLancamento";
 import { CartaoComentarios } from "./CartaoComentarios";
 import { FolhaReportarLancamento } from "./FolhaReportarLancamento";
+import { ConteudoAlbum } from "./ConteudoAlbum";
+import { ConteudoMusica } from "./ConteudoMusica";
+import { ConteudoVideo } from "./ConteudoVideo";
 import { ListaComentarios } from "./ListaComentarios";
 import { useTopicoBeta } from "./useTopicoBeta";
 
@@ -81,7 +85,27 @@ function CoracaoDaFaixa({ faixa }: { faixa: ReturnType<typeof toPlaylistTrack> |
   );
 }
 
-export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento: RefLancamento; aoFechar: () => void }) {
+export type AbrirLancamento = (ref: RefLancamento, opcoes?: { noLugar?: boolean }) => void;
+
+/**
+ * `aoAbrir`: abrir outro lançamento a partir desta página (Do álbum, Ver tópico da faixa, Mais vídeos). `noLugar` = troca o
+ * lançamento desta mesma página (vídeo relacionado), sem empilhar outra.
+ * `comoRota`: a página É a tela da rota (`/empire-play/album/$id`), não uma camada por cima de outra: sem entrada própria
+ * no histórico; sair (seta) é `aoFechar` (voltar de rota) e o voltar do aparelho já faz isso sozinho.
+ */
+export default function PaginaLancamento({
+  lancamento,
+  aoFechar,
+  aoAbrir,
+  comoRota = false,
+  rotuloVoltar = "Fórum",
+}: {
+  lancamento: RefLancamento;
+  aoFechar: () => void;
+  aoAbrir: AbrirLancamento;
+  comoRota?: boolean;
+  rotuloVoltar?: string;
+}) {
   const ref = useMemo<RefLancamento>(() => ({ tipo: lancamento.tipo, id: lancamento.id, origem: lancamento.origem }), [lancamento.tipo, lancamento.id, lancamento.origem]);
   const { tipo } = ref;
   const navigate = useNavigate();
@@ -89,7 +113,9 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
   const { jogador } = useJogador();
   const ehAdmin = useIsAdmin();
   const { playSong, playVideo } = useEmpirePlayer();
-  const { fechar } = useHistoryOverlay(true, aoFechar);
+  const { fechar: fecharCamada } = useHistoryOverlay(!comoRota, aoFechar);
+  // Sair da página: camada = fecha a entrada dela; rota = sai da rota (ação que muda de tela só roda `depois`, sem voltar antes).
+  const fechar = (depois?: () => void) => (comoRota ? (depois ? depois() : aoFechar()) : fecharCamada(depois));
   const t = useTopicoBeta(ref);
   const { acoesAdmin } = t;
 
@@ -102,6 +128,13 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
   );
   const extra = useExtraMaterial(tipo === "video" ? null : dados?.codigoUnico, tipo === "album" ? "album" : "musica");
   const [visual, setVisual] = useState(false);
+
+  // Trocou de lançamento no lugar (vídeo relacionado): volta ao começo, fecha "Visual" e para o "Assistir" do anterior.
+  useEffect(() => {
+    setVisual(false);
+    setIniciarVideo(0);
+    document.getElementById("lancamento-rolagem")?.scrollTo({ top: 0 });
+  }, [ref.tipo, ref.id]);
 
   const idNaUrl = ref.origem === "antigo" ? `antigo-${ref.id}` : ref.id;
   const topicIdParaGravar = t.topicIdReal || String(t.topico?.telegramTopicId || t.topico?.id || ref.id);
@@ -123,18 +156,32 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
         }
       : null;
   const fila = (): PlayableTrack[] => {
-    const faixas: any[] = Array.isArray(t.topico?.tracks) ? t.topico!.tracks.filter((f: any) => f.audioUrl) : [];
-    if (tipo === "album" && faixas.length) {
-      return faixas.map((f, i) => ({ id: f.id || String(i), titulo: f.title, artista: f.artist || dados?.artistas || "", capa_url: f.coverUrl || dados?.capa || undefined, url: f.audioUrl }));
+    if (tipo === "album") {
+      return faixasDoAlbum(t.topico)
+        .filter((f) => f.audioUrl)
+        .map((f) => ({
+          id: f.chave,
+          titulo: f.titulo,
+          artista: f.artista,
+          capa_url: f.capa || dados?.capa || undefined,
+          url: f.audioUrl!,
+          telegramTopicId: f.telegramTopicId || f.chave,
+          letra: f.letra || undefined,
+          letraSincronizada: f.letraSincronizada,
+        }));
     }
     const u = faixaUnica();
     return u ? [u] : [];
   };
+  // Vídeo: o player fica no topo da página; "Assistir" começa a tocar nele e "Mini player" abre o player do app.
+  const [iniciarVideo, setIniciarVideo] = useState(0);
+  const playerDoVideo: PlayableVideo | null = tipo === "video" && dados ? videoParaPlayer(t.topico, ref.id) : null;
   const tocar = (aleatorio = false) => {
     if (tipo === "video") {
       if (!dados?.link) return;
-      const v: PlayableVideo = { id: String(t.topico?.id || ref.id), titulo: dados.titulo, artista: dados.artistas, link: dados.link, fonte: t.topico?.videoSource || undefined, poster_url: dados.capa || undefined, tipo_video: dados.tipoVideo || "Vídeo" };
-      return playVideo(v);
+      setIniciarVideo((n) => n + 1);
+      document.getElementById("lancamento-rolagem")?.scrollTo({ top: 0, behavior: "smooth" });
+      return;
     }
     const f = fila();
     if (!f.length) return;
@@ -144,6 +191,11 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
   const podeTocar = tipo === "video" ? !!dados?.link : fila().length > 0;
   const [paraPlaylist, setParaPlaylist] = useState<ReturnType<typeof toPlaylistTrack> | null>(null);
   const faixaParaSalvar = tipo === "musica" && faixaUnica() ? toPlaylistTrack(faixaUnica()!) : null;
+  const tocarFaixaDoAlbum = (f: FaixaAlbum) => {
+    const q = fila();
+    const alvo = q.find((x) => x.id === f.chave);
+    if (alvo) playSong(alvo, q);
+  };
   const botoes: BotoesPrincipais = {
     rotuloTocar: tipo === "video" ? "Assistir" : "Tocar",
     podeTocar,
@@ -153,7 +205,7 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
         ? { rotulo: "Aleatório", tipo: "aleatorio", desabilitado: !podeTocar, aoEscolher: () => tocar(true) }
         : tipo === "musica"
           ? { rotulo: "Playlist", tipo: "playlist", desabilitado: !faixaParaSalvar, aoEscolher: () => faixaParaSalvar && setParaPlaylist(faixaParaSalvar) }
-          : undefined,
+          : { rotulo: "Mini player", tipo: "mini", desabilitado: !podeTocar, aoEscolher: () => playerDoVideo && playVideo(playerDoVideo) },
   };
 
   // ---- ⋯
@@ -180,13 +232,15 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
     if (!window.confirm(`Marcar "${dados?.titulo ?? ref.id}" como pendente? Isso remove o tópico e os comentários, mas NÃO apaga a música/vídeo/álbum.`)) return;
     void depoisDaAcaoAdmin(acoesAdmin.marcarPendente());
   };
+  const timerSair = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (timerSair.current && clearTimeout(timerSair.current)), []);
   async function depoisDaAcaoAdmin(p: Promise<{ ok: boolean; mensagem: string }>) {
     const r = await p;
     if (r.ok) {
       toast(r.mensagem);
       setExcluindo(false);
       void qc.invalidateQueries({ queryKey: ["forum"] });
-      setTimeout(() => fechar(), 1200); // como hoje: mostra a mensagem e volta para a lista
+      timerSair.current = setTimeout(() => fechar(), 1200); // como hoje: mostra a mensagem e volta para a lista
     }
   }
   const mapa: Record<ItemMenuLancamento, AcaoMenu> = {
@@ -226,7 +280,7 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-linha bg-background/90 px-1 backdrop-blur">
         <button type="button" data-inv="TP-1" onClick={() => fechar()} className={`flex min-h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 text-[15px] font-bold text-destaque ${CLASSE_TOQUE}`}>
           <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
-          <span className="min-w-0">Fórum</span>
+          <span className="min-w-0">{rotuloVoltar}</span>
         </button>
         <span className="min-w-0 flex-1 truncate text-[16px] font-bold">{titulo}</span>
         {dados && tipo === "musica" && <CoracaoDaFaixa faixa={faixaParaSalvar} />}
@@ -262,6 +316,7 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
           visualAberto={visual}
           aoAlternarVisual={() => setVisual((v) => !v)}
           botoes={botoes}
+          video={playerDoVideo ? { player: playerDoVideo, iniciar: iniciarVideo } : undefined}
         />
         {dados && visual && extra ? (
           <div className="mt-4">
@@ -278,8 +333,11 @@ export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento:
               aoAvaliar={() => setAvaliando(true)}
               aoVerTodos={() => document.getElementById("lancamento-comentarios")?.scrollIntoView({ block: "start", behavior: "smooth" })}
             />
-            {/* Conteúdo do tipo (faixas, encarte, letra, vídeos relacionados): Task 17. */}
-            <div data-conteudo-do-tipo={tipo} />
+            {t.topico && tipo === "album" && <ConteudoAlbum topico={t.topico} aoTocarFaixa={tocarFaixaDoAlbum} aoAbrir={aoAbrir} />}
+            {t.topico && tipo === "musica" && <ConteudoMusica topico={t.topico} aoAbrir={aoAbrir} />}
+            {t.topico && tipo === "video" && dados && (
+              <ConteudoVideo idAtual={ref.id} artista={dados.artistaPrincipal} aoTrocar={(r) => aoAbrir(r, { noLugar: true })} />
+            )}
             <ListaComentarios
               tipo={tipo}
               comentarios={t.comentarios}

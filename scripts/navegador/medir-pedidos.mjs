@@ -20,12 +20,27 @@ const CAPA_TOPICO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http
 export function topicoSimulado(tipo) {
   const base = { id: 'abc', telegramTopicId: 'abc', topicId: 'abc', coverUrl: CAPA_TOPICO, releaseDate: '14/11/2026', semanasNoChart: 6, codigoUnico: 'EMP001', metacritic: '91' };
   const media = tipo === 'album'
-    ? { ...base, title: 'Álbum Teste', artist: 'Artista Teste', displayArtists: 'Artista Teste', tracks: [{ id: 't1', title: 'Faixa Um', artist: 'Artista Teste', trackOrder: 1, audioUrl: '/teste-audio.wav' }, { id: 't2', title: 'Faixa Dois', artist: 'Artista Teste', trackOrder: 2, audioUrl: '/teste-audio.wav?2' }] }
+    ? {
+        ...base, title: 'Álbum Teste', artist: 'Artista Teste', displayArtists: 'Artista Teste',
+        // 3 faixas em 2 discos: a 1ª com letra sincronizada, a 2ª sem letra, a 3ª sem áudio; encarte de 2 páginas.
+        tracks: [
+          { id: 't1', title: 'Faixa Um', artist: 'Artista Teste', trackOrder: 1, disco: 1, audioUrl: '/teste-audio.wav', lyrics: 'Primeira linha da faixa um\nSegunda linha da faixa um', syncedLyrics: '[00:00.00]Primeira linha da faixa um\n[00:30.00]Segunda linha da faixa um' },
+          { id: 't2', title: 'Faixa Dois', artist: 'Artista Teste', trackOrder: 2, disco: 1, audioUrl: '/teste-audio.wav?2' },
+          { id: 't3', title: 'Interlúdio', artist: 'Artista Teste', trackOrder: 3, disco: 2 },
+        ],
+        encarte: [CAPA_TOPICO, 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#be123c"/></svg>')],
+      }
     : tipo === 'video'
       ? { ...base, title: 'Clipe Teste', artist: 'Artista Teste', displayArtists: 'Artista Teste', tipo_video: 'Clipe', videoUrl: '/teste-audio.wav' }
-      : { ...base, title: 'Vidro Quebrado', artist: 'Nova Valente', displayArtists: 'Nova Valente', audioUrl: '/teste-audio.wav' };
+      : { ...base, title: 'Vidro Quebrado', artist: 'Nova Valente', displayArtists: 'Nova Valente', audioUrl: '/teste-audio.wav', album: 'Álbum Teste', fields: { letra: 'Eu juntei os cacos do chão\ne fiz um vitral da nossa canção' }, syncedLyrics: '[00:00.00]Eu juntei os cacos do chão\n[00:30.00]e fiz um vitral da nossa canção' };
   const c = (id, jogador, comentario, extra = {}) => ({ id, jogador, jogadorId: id === 'c3' ? 'jogador-teste' : 'outro', comentario, nota: '80', rowIndex: Number(id.slice(1)) + 1, sheetComments: 'Comentarios_Teste', data: '06/12/2026 10:00', replyTo: '', reactions: {}, reactedBy: {}, ...extra });
   return { success: true, data: { media, comments: [c('c1', 'Bia Kalli', 'A produção é absurda.', { reactions: { '🔥': 2 }, reactedBy: { '🔥': ['x', 'y'] } }), c('c2', 'Oruã', 'Concordo!', { replyTo: 'c1' }), c('c3', 'Jogador Teste', 'Meu comentário.')] } };
+}
+
+/** Tópico de outro vídeo (mesmo formato de `topicoSimulado('video')`, com id e título próprios). */
+export function topicoDoVideo(id, title, artist, tipoVideo) {
+  const t = topicoSimulado('video');
+  return { ...t, data: { ...t.data, media: { ...t.data.media, id, telegramTopicId: id, topicId: id, title, artist, displayArtists: artist, tipo_video: tipoVideo } } };
 }
 
 export const DADOS_MEDIR = {
@@ -57,6 +72,9 @@ export const DADOS_MEDIR = {
   '/api/empire-play/forum/musicas/abc': topicoSimulado('musica'),
   '/api/empire-play/forum/videos/abc': topicoSimulado('video'),
   '/api/empire-play/forum/albuns/abc': topicoSimulado('album'),
+  // Vídeos relacionados da página do vídeo (a lista de vídeos tem v1 e v2): trocar no lugar abre o tópico deles.
+  '/api/empire-play/forum/videos/v1': topicoDoVideo('v1', 'Clipe Teste (remix)', 'Artista Teste', 'Clipe'),
+  '/api/empire-play/forum/videos/v2': topicoDoVideo('v2', 'Ao Vivo na Praça', 'Lumi Ray', 'Performance'),
   '/api/gestao/extra': { ok: true, data: { shop: [{ nome: 'Camiseta', preco: 'R$ 99', link: 'https://exemplo.com/c' }], info: 'Informações extras do lançamento.', arte: [{ tipo: 'texto', conteudo: 'Arte do lançamento.' }] } },
   '/api/presave/contador-publico': { success: true, data: { id: 'ps1', artista: 'Artista Teste', albumTituloFull: 'Álbum Teste', modo: 'contagem', dataLancamento: '2027-01-15', status: 'ativa', acumuladoAtual: 2380 } },
 };
