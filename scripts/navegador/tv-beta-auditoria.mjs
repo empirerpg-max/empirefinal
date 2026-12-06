@@ -18,10 +18,13 @@
 
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { carregarPlaywright, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
+import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
 const FOTOS = process.env.FOTOS || '';
+// TELAS=folha-filtros,genero roda só essas telas novas (para investigar); sem ela roda tudo.
+const TELAS = (process.env.TELAS || '').split(',').filter(Boolean);
 if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 
 // ---- exceções aceitas (cada uma com o motivo e onde está documentada)
@@ -54,7 +57,7 @@ const mensagens = () => {
 };
 
 // ---- a sonda (roda dentro da página)
-const SONDA = () => {
+const SONDA = (opts = {}) => {
   const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const pc = (s) => { const m = s.match(/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
   const fundo = (el) => { const pilha = []; for (let e = el; e; e = e.parentElement) { const b = pc(getComputedStyle(e).backgroundColor); if (b && b[3] > 0) { pilha.push(b); if (b[3] >= 1) break; } } let base = [10, 10, 20]; for (const b of pilha.reverse()) base = base.map((v, i) => (i < 3 ? v * (1 - b[3]) + b[i] * b[3] : v)); return base; };
@@ -75,7 +78,9 @@ const SONDA = () => {
   };
   for (const el of document.querySelectorAll('button,a[href],[role=button],input,textarea,[role=menuitem]')) {
     if (!vis(el)) continue;
-    const e = efetivo(el);
+    let e = efetivo(el);
+    // Telas novas: um alvo cortado pela barra fixa na dobra da tela (rolagem 0) não é alvo pequeno: rola até o meio e mede de novo.
+    if (e && opts.centralizar && (e.larg < 43.5 || e.alto < 43.5)) { el.scrollIntoView({ block: 'center', inline: 'nearest' }); e = efetivo(el) || e; }
     if (!e) continue;
     if (e.larg < 43.5 || e.alto < 43.5) out.alvos.push({ n: nome(el), larg: Math.round(e.larg), alto: Math.round(e.alto) });
   }
@@ -155,7 +160,7 @@ function julgar(tela, w, v) {
   rec(`${nome}: sem rolagem lateral`, v.lateral <= 0, v.lateral);
 }
 
-for (const w of [320, 390, 1300]) {
+for (const w of (TELAS.length ? [] : [320, 390, 1300])) {
   const h = w >= 1000 ? 800 : 760;
   for (const tela of ['aba', 'sala', 'notificacoes', 'menu']) {
     const { page, ctx } = await abrir(w, h, tela === 'aba' ? 'aba' : 'sala');
@@ -205,7 +210,7 @@ for (const w of [320, 390, 1300]) {
   }
 }
 // Deitado (celular): só a sala.
-for (const [w, h] of [[844, 390], [667, 375]]) {
+for (const [w, h] of (TELAS.length ? [] : [[844, 390], [667, 375]])) {
   const { page, ctx } = await abrir(w, h, 'sala');
   try {
     await entrarNaSala(page);
@@ -217,6 +222,64 @@ for (const [w, h] of [[844, 390], [667, 375]]) {
     rec(`deitado ${w}×${h}: abriu a sala`, false, String(e).slice(0, 200));
   }
   await ctx.close();
+}
+
+// ---- Telas novas da fase 2+3 (Charts, Catálogo, Fórum e as folhas Compartilhar e Filtros).
+// Mesmos limites e a MESMA lista de exceções (nenhuma exceção nova para estas telas).
+const ABAS_CHARTS = ['live', 'hot100', 'paradas', 'spotify', 'apple', 'youtube', 'albums', 'sales'];
+const TELAS_NOVAS = [
+  ...ABAS_CHARTS.map((t) => ({ nome: `charts-${t}`, url: t === 'live' ? '/charts' : `/charts?tab=${t}` })),
+  { nome: 'empire-play-inicio', url: '/empire-play' },
+  { nome: 'empire-play-buscar', url: '/empire-play/buscar' },
+  { nome: 'empire-play-biblioteca', url: '/empire-play/biblioteca' },
+  { nome: 'genero', url: '/empire-play/genero/Pop' },
+  { nome: 'forum', url: '/empire-play/forum' },
+  { nome: 'folha-compartilhar', url: '/charts?tab=spotify', abrirFolha: async (page) => {
+    await page.locator('[data-lista-chart] > [role=button]').nth(1).getByLabel('Opções').click();
+    await page.getByRole('button', { name: 'Compartilhar' }).first().click();
+    await page.locator('[data-cartao-canvas]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1500);
+  } },
+  { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
+    await page.locator('[data-inv="FO-4"]').click();
+    await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+];
+async function abrirNova(w, h) {
+  const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados: DADOS_MEDIR, base: BASE });
+  coletarErros(r.page, BASE, erros);
+  // uma visita rápida grava o estado do Beta no aparelho (sem ele o 1º desenho seria o da versão anterior)
+  await r.page.goto(BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
+  return r;
+}
+const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
+for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
+  for (const [w, h] of VISTAS) {
+    const { page, ctx } = await abrirNova(w, h);
+    const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
+    try {
+      await page.goto(BASE + t.url);
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.waitForTimeout(1500);
+      if (t.abrirFolha) await t.abrirFolha(page);
+      if (FOTOS) await page.screenshot({ path: join(FOTOS, `auditoria-${t.nome}-${w}x${h}.png`) });
+      const v = await page.evaluate(SONDA, { centralizar: true });
+      const novos = [];
+      for (const a of v.alvos.map((x) => ({ ...x, tipo: 'alvo' })).concat(v.cortes.map((x) => ({ ...x, tipo: 'corte' })))) {
+        const ex = EXCECOES.find((e) => e.vale({ ...a, tela: t.nome, w }));
+        if (ex) usadas.set(ex.id, usadas.get(ex.id) + 1); else novos.push(a);
+      }
+      const nome = `${t.nome} ${rot}`;
+      rec(`${nome}: alvos de toque ≥ 44 px`, !novos.some((a) => a.tipo === 'alvo'), novos.filter((a) => a.tipo === 'alvo'));
+      rec(`${nome}: nenhum texto cortado com "…"`, !novos.some((a) => a.tipo === 'corte'), novos.filter((a) => a.tipo === 'corte'));
+      rec(`${nome}: texto com contraste AA`, v.contraste.length === 0, v.contraste.slice(0, 8));
+      rec(`${nome}: sem rolagem lateral`, v.lateral <= 0, v.lateral);
+    } catch (e) {
+      rec(`${t.nome} ${rot}: abriu a tela`, false, String(e).slice(0, 200));
+    }
+    await ctx.close();
+  }
 }
 
 // Exceção que deixou de acontecer: só aviso (resolvida? tire da lista).

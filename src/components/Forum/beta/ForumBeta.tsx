@@ -217,7 +217,7 @@ function ListaForum({ categoriaInicial, aoAbrir }: { categoriaInicial: Categoria
             placeholder="Pesquisar tópicos"
             autoComplete="off"
             enterKeyHint="search"
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-texto-secundario"
+            className="h-11 min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-texto-secundario"
           />
         </label>
         <button

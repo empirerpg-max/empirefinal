@@ -29,7 +29,7 @@ import { LinhaChart } from "./LinhaChart";
 type Visao = "global" | "pais" | "mes";
 const SEM_RETRY = { retry: false, refetchOnWindowFocus: false } as const;
 const COR_PLATAFORMA: Partial<Record<CategoriaChart, string>> = { spotify: "text-emerald-400", apple: "text-rose-400", youtube: "text-red-500" };
-const BTN = "inline-flex h-10 min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-extrabold whitespace-nowrap";
+const BTN = "inline-flex h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-extrabold whitespace-nowrap";
 
 /**
  * Chart semanal no formato de playlist (protótipo `chartPlaylist()`): cabeçalho com o nome completo do chart,
@@ -256,7 +256,7 @@ function ListaChart({ cat, tabFonte, porPais, pilulas }: { cat: (typeof CATEGORI
     <div className="pb-6" data-lista={tabFonte}>
       <Cabecalho cat={cat} capa={capa} />
       <div className="grid grid-cols-2 gap-2 px-4 pb-2.5 pt-2">
-        <button type="button" onClick={() => tocar(false)} disabled={!fila.length} className={`${BTN} bg-alta text-white disabled:pointer-events-none disabled:opacity-40`}>
+        <button type="button" onClick={() => tocar(false)} disabled={!fila.length} className={`${BTN} bg-[#047857] text-white disabled:pointer-events-none disabled:opacity-40`}>
           <Play aria-hidden="true" className="size-4 shrink-0 fill-current" />
           <span className="truncate">Tocar</span>
         </button>
