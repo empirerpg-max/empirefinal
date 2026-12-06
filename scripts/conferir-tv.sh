@@ -91,6 +91,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "forum-2-3" node scripts/navegador/forum-2-3.mjs
   # Roteiros antigos da casca/Fórum que o Beta da fase 2+3 quebrou e foram atualizados (a versão anterior segue pelo caminho de hoje).
   etapa "forum-link-notificacao (as duas versões)" node scripts/navegador/forum-link-notificacao.mjs
+  # Comentário "Sem avaliação" (as duas versões): escolha, notas escondidas e POST com semAvaliacao.
+  etapa "forum-sem-avaliacao" node scripts/navegador/forum-sem-avaliacao.mjs
   etapa "casca-movimento" node scripts/navegador/casca-movimento.mjs
   # Tocar na aba ativa numa tela de dentro (artista, tópico) volta à raiz da aba; antes o jogador ficava preso.
   etapa "casca-aba-raiz" node scripts/navegador/casca-aba-raiz.mjs

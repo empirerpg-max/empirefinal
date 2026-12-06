@@ -67,6 +67,9 @@ const DADOS = {
 };
 
 try {
+  // Ordem padrão: tópico criado mais recente primeiro (aqui pela data de lançamento).
+const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Vivo na Praça', 'Neon Catedral'];
+
   // ------------------------------------------------------------------ lista
   if (quer('lista')) {
     for (const largura of [320, 390, 1300]) {
@@ -76,7 +79,7 @@ try {
       for (const c of ['Tudo', 'Músicas', 'Vídeos', 'Álbuns', 'Não comentei']) confere(await visivel(pilula(page, 'Categorias do Fórum', c), 2000), `lista ${largura}: sem a pílula ${c}`);
       const t = await titulos(page);
       confere(t.length === 5, `lista ${largura}: esperava 5 tópicos, vieram ${t.length}: ${t}`);
-      confere(t[0] === 'Álbum Teste' && t[1] === 'Clipe Teste', `lista ${largura}: ordem por último comentário fora do esperado: ${t}`);
+      confere(JSON.stringify(t) === JSON.stringify(ORDEM_RECENTES), `lista ${largura}: ordem padrão (tópico mais recente primeiro) fora do esperado: ${t}`);
       confere(await rolagemHorizontalSemCorte(page), `lista ${largura}: rolagem lateral na página`);
       confere(erros.length === 0, `lista ${largura}: erros de página ${JSON.stringify(erros).slice(0, 200)}`);
       if (largura === 390) {
@@ -262,7 +265,7 @@ try {
       confere((await r.page.getByText(/\d+ comentários?/).count()) === 0, `resumo ${modo}: mostra número de comentários`);
       confere(await sem(r.page, /0 comentários/) && await sem(r.page, 'Bia Kalli:'), `resumo ${modo}: mostra "0 comentários" ou último comentário`);
       confere(await visivel(r.page.getByText('você ainda não comentou'), 1000), `resumo ${modo}: sem "você ainda não comentou" (vem de meus-comentarios, não do resumo)`);
-      confere(JSON.stringify(t) === JSON.stringify(['Vidro Quebrado', 'Neon Catedral', 'Clipe Teste', 'Ao Vivo na Praça', 'Álbum Teste']), `resumo ${modo}: ordem de hoje alterada: ${t}`);
+      confere(JSON.stringify(t) === JSON.stringify(ORDEM_RECENTES), `resumo ${modo}: sem resumo a ordem padrão mudou: ${t}`);
       await r.ctx.close();
     }
     // meus-comentarios falhando: nunca "você ainda não comentou"; "Não comentei" desligado com aviso.

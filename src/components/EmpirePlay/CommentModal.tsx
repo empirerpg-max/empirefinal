@@ -176,8 +176,8 @@ export const CommentModal: React.FC<CommentModalProps> = ({
     <div
       className={
         variant === "inline"
-          ? "relative w-full bg-neutral-900 border border-white/10 rounded-3xl p-5 sm:p-6 shadow-xl space-y-6 text-white overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300"
-          : "relative w-full max-w-lg bg-neutral-900 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-white overflow-hidden"
+          ? "relative w-full bg-neutral-900 border border-white/10 rounded-3xl p-5 sm:p-6 shadow-xl space-y-6 text-white overflow-clip animate-in fade-in slide-in-from-top-2 duration-300"
+          : "relative w-full max-w-lg bg-neutral-900 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-white overflow-clip"
       }
     >
       {/* Glow de fundo */}
