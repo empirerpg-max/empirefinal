@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { faixas } from "@/lib/catalogo/faixas";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BannerCarousel } from "@/components/EmpirePlay/BannerCarousel";
@@ -166,7 +167,7 @@ export default function InicioCatalogo() {
                 capa={p.capa_url || p.tracks?.[0]?.capa_url || null}
                 rotuloCapa={p.titulo}
                 titulo={p.titulo}
-                apoio={`${p.owner ? `por ${p.owner} · ` : ""}${p.tracks?.length || 0} faixas`}
+                apoio={`${p.owner ? `por ${p.owner} · ` : ""}${faixas(p.tracks?.length || 0)}`}
                 para={{ to: "/empire-play/playlists/$id", params: { id: p.id! } }}
               />
             ))}

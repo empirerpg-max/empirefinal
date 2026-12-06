@@ -1,6 +1,7 @@
 // Catálogo › Biblioteca do Beta (protótipo `catalogo()` › biblioteca): o que é do jogador. Cada linha abre a sua
 // lista numa folha (camada `useHistoryOverlay`: voltar fecha só a folha). Leituras: uma por abertura, em cache.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { faixas } from "@/lib/catalogo/faixas";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronRight, Disc3, Heart, ListMusic, Plus, UserRound, Users, Video, X } from "lucide-react";
@@ -124,7 +125,7 @@ function ListaDaFolha({ chave, sair }: { chave: ChaveLista; sair: (depois: () =>
     if (playlists.isPending) return <EsqueletoLinhas n={3} />;
     if (playlists.isError) return <div className="mx-4"><LoadErrorState onRetry={() => void playlists.refetch()} /></div>;
     type L = { id: string; titulo: string; capa?: string | null; apoio: string; salva: boolean };
-    const deP = (p: PlaylistPayload, salva: boolean): L => ({ id: p.id!, titulo: p.titulo, capa: p.capa_url || p.tracks?.[0]?.capa_url, apoio: `${p.tracks?.length || 0} faixas${chave === "comunidade" && p.owner ? ` • ${p.owner}` : ""}`, salva });
+    const deP = (p: PlaylistPayload, salva: boolean): L => ({ id: p.id!, titulo: p.titulo, capa: p.capa_url || p.tracks?.[0]?.capa_url, apoio: `${faixas(p.tracks?.length || 0)}${chave === "comunidade" && p.owner ? ` • ${p.owner}` : ""}`, salva });
     const guardadas = new Set(doTipo("playlist").map((i) => i.ref));
     let lista: L[];
     if (chave === "minhas") lista = minhas.map((p) => deP(p, false));
@@ -200,7 +201,7 @@ function ListaDaFolha({ chave, sair }: { chave: ChaveLista; sair: (depois: () =>
 function contar(chave: ChaveLista, n: { minhas: number; salvos: number; bib: ItemBiblioteca[] }): string {
   switch (chave) {
     case "minhas": return String(n.minhas);
-    case "salvos": return n.salvos ? `${n.salvos} faixas` : "";
+    case "salvos": return n.salvos ? faixas(n.salvos) : "";
     case "comunidade": return String(n.bib.filter((i) => i.tipo === "playlist").length);
     case "artistas": return String(n.bib.filter((i) => i.tipo === "artista").length);
     case "albuns": return String(n.bib.filter((i) => i.tipo === "album").length);

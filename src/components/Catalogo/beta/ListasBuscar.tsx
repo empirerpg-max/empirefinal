@@ -2,6 +2,7 @@
 // texto e as mesmas informações das telas de hoje, no visual do Beta. Todo texto inteiro (quebra linha, sem "…"
 // em título e nome); botões com min-w-0, padding real e alvo de 44 px.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { faixas } from "@/lib/catalogo/faixas";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Disc3, ListPlus, MessageSquare, MoreVertical, Music, Play, Tv, MapPin } from "lucide-react";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
@@ -375,7 +376,7 @@ export function ListaAlbuns({ texto }: { texto: string }) {
                     />
                     {a.faixas > 0 && (
                       <span {...(ehPrimeiroAtual ? { "data-inv": "CA-albuns-4" } : {})} className="absolute bottom-2 right-2 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] text-white">
-                        {a.faixas} faixas
+                        {faixas(a.faixas)}
                       </span>
                     )}
                   </span>
