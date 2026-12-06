@@ -1,6 +1,6 @@
 # Próximos passos do redesenho (para retomar de qualquer sessão)
 
-Atualizado em 2026-12-03, depois da fase 1c ir ao ar. Quem retomar (pessoa ou
+Atualizado em 2026-12-06, depois de fechar a Entrega 1 da fase 2 + 3. Quem retomar (pessoa ou
 Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
 
 ## Como o dono quer que o trabalho seja feito
@@ -57,6 +57,33 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 - 1d.2: sempre rodar o `conferir-tv.sh` COMPLETO (com navegador) depois do ÚLTIMO commit, com o `:8799`
   reconstruído; rodada parcial (`PULAR=navegador`) não fecha fase.
 - Limite de uso derruba agentes no meio: pedir commits pequenos por passo verificado reduz retrabalho.
+- 2+3 (Entrega 1): **o limite de 5 h derrubou construtores duas vezes** no meio de uma task; **commits pequenos a cada passo
+  verificado salvaram o trabalho** (o que estava commitado voltou intacto; só se refez o que faltava). Manter a regra de commit
+  por passo e relatório curto por grupo de tasks.
+- 2+3: o que a revisão final (modelo caro) achou **à mão**, e o que virou ou deve virar checagem automática:
+  - **Link `?id=` com o estado do Beta atrasado, na versão anterior** (tela em branco até 3 s; I1). Virou: `anterior-igual` com
+    `ATRASO_ESTADO_MS` visitando `/empire-play/forum?tab=musicas&id=abc`, mais `anterior-igual-prova.mjs`. Regra: toda rota que
+    espera o servidor do Beta precisa de rota com deep link no `anterior-igual`, com o estado lento e o aparelho já com estado guardado.
+  - **Teto de "abrir 3 tópicos"** (I2: cada tópico refazia 3 pedidos e um lia `Comentarios_MV` inteira). Virou: cenário "lista →
+    abrir 3 tópicos → voltar" no `tetos-2-3` (tetos 16 e 19). Regra: medir não só "abrir a tela", mas o uso repetido (abrir, voltar,
+    abrir outro).
+  - **Roteiro de "voltar preservando filtros"** (I3: voltar do tópico apagava busca, categoria, filtros e rolagem). Virou: bloco
+    `volta` do `forum-2-3.mjs`. Regra: toda lista com estado (busca, filtro, rolagem) ganha o passo "mexer → abrir item → voltar →
+    o estado continua".
+  - **Recaptura só ≤ 50 px** (Minor 1: o `anterior-igual` aceitava como "ruído de pintura" uma diferença real de 50 % das cargas).
+    Virou: recaptura só de 1 a 50 px com HTML igual, e `anterior-igual-prova.mjs` no conferir (igual passa, CSS diferente reprova,
+    diferença grande intermitente reprova). Regra: toda tolerância de um comparador precisa de uma prova de que ainda reprova o que deve.
+  - **Roteiros devem procurar o elemento visível**: com o tópico aberto a lista do Beta fica `hidden` atrás dele e `h1`/texto
+    "primeiro" era o do elemento escondido (reprovou 2 etapas). Virou: `forum-link-notificacao` e `inventario-2-3` filtram visíveis.
+    Regra: seletor de roteiro sempre com filtro de visibilidade quando a tela mantém camadas montadas.
+  - **Classe de cor sem token** (`bg-fundo` deixou a folha das listas da Biblioteca transparente; só a captura protótipo | app
+    mostrou). **Deve virar checagem automática**: teste estático que ache `bg-*`/`text-*`/`border-*` custom sem `--color-*` em
+    `src/styles.css` e sem classe do Tailwind. Enquanto não existir, toda tela com folha ou camada nova entra em captura.
+  - **Capturas ajudam a achar defeito, não só a mostrar**: o fim da fase (Step 4) achou um defeito real; conferir cada imagem com
+    o olho antes de dar por pronta.
+  - **`casca-movimento` oscila por amostragem de quadros** (cada rodada falha uma animação diferente sem nenhum CSS de animação
+    mudado: ⋯ 0,369 s, troca de tela). Virou: refaz a medição até 3 vezes só quando a duração passa por pouco (até 0,45 s), sem
+    relaxar o limite de 0,3 s. Regra: oscilação conhecida vira repetição limitada no próprio roteiro, nunca "rodar de novo até passar" à mão.
 
 ## Processo de cada fase (skills superpowers)
 
@@ -93,7 +120,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | 1c — Para você, Premiações, boas-vindas, Como usar, player, Ponto, Awards | ✅ no main (c805f06), no ar |
 | **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
-| 2 + 3 — Charts; Catálogo e Fórum | depois (o dono quer as duas juntas se der) |
+| **2 + 3 — Charts; Catálogo e Fórum** | **Entrega 1 pronta (06/12), esperando o OK do dono para ir ao main** (Charts em 8 abas e Compartilhar, Catálogo Início/Buscar/gênero/Biblioteca, lista do Fórum; branch `claude/fervent-lamport-i8kzeu`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 1"; capturas com legenda em `docs/superpowers/capturas/fase-2-3-entrega-1/`; conferir TUDO OK). **Próxima: Entrega 2 (Tasks 14–20)**: página do lançamento, `/meus-lancamentos`, editor, Pre save (e o 🚀 da lista, "Continue ouvindo" com álbum atual). Pendências Minor e achados das capturas em "Pendências" da seção do manual |
 | 4 — Social | depois |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
@@ -126,6 +153,20 @@ Nada mais a aplicar à mão para juntar a 1d ao main (o passo a passo continua e
   só para `tv_chat_messages` (estender a `tv_chat_reacoes` e demais inserts); Red Carpet sem roteiro de navegador;
   Worker antigo aceita vários votos numa Nota durante a implantação (minutos); `useLayoutSala` com `screen.height`
   em janela maximizada; aviso da enquete corta com "…" a 320 px (pílula de uma linha, antigo).
+
+### Fechamento da Entrega 1 da fase 2 + 3 (06/12) — esperando o OK do dono
+Estado: Tasks 1–13 feitas e conferidas (`scripts/conferir-tv.sh` completo; ver o relatório do fechamento). **Nada foi para o main, nem
+push nem PR.** Próximo passo: o dono olha as capturas (`docs/superpowers/capturas/fase-2-3-entrega-1/`) e diz se junta ao main; depois
+começa a **Entrega 2 (Tasks 14–20)** numa conversa nova (ler este arquivo, o plano e a seção "Fase 2 + 3 — Entrega 1" do manual).
+- **Decisões do dono que valem (lista para mostrar ao pedir o OK):** duas entregas; resumo do Fórum com cache; "▲N" só quando a fonte
+  trouxer o número (P1 padrão); nada do que aparece hoje pode sumir; barra proporcional no Ao vivo (AV-11); prêmio com o texto inteiro
+  na lista do Fórum; foto do artista no gênero = capa do single mais recente; a planilha EM Alta tem 100 linhas por plataforma (o corte
+  em 100 do painel não perde nada).
+- **Perguntas ainda abertas ao dono (das tasks):** Meu Império já tem o grupo "Biblioteca" (Salvos, Minhas playlists): convive com a
+  nova do Catálogo ou uma sai? Mais comentados no Fórum não inclui músicas (não há tópico casável hoje); músicas dos álbuns antigos
+  entram em Músicas (leitura extra a medir)?; "Tentar novamente" ou "Tentar de novo"?; limite de 500 itens e a mensagem "Biblioteca
+  cheia"; 🚀 de pre-save na lista do Fórum com +1 pedido?; título das telas na fonte do Beta e cartão do Compartilhar iguais ao protótipo?
+- Pendências Minor e achados das capturas: seção "Fase 2 + 3 — Entrega 1" de `docs/beta-fundacoes.md`, "Pendências".
 
 ### Decisões do dono em aberto (fim da 1d)
 - **Formas do Beta que o construtor escolheu:** calendário (mês inteiro; no computador mês à esquerda e lista à direita),

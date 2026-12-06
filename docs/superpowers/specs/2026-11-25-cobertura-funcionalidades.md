@@ -592,3 +592,27 @@ A versão anterior não mudou (`anterior-igual.mjs`, 0 diferença fora das decla
 
 Fora, com motivo: enquete tipo **Nota** (6.19.4): desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente (não foi perdida na 1d); **player do app e som (Task 17)** depende de evidência ao vivo; Turnês e Imprensa em Notificações (sem fonte
 no servidor); lembrete de missão (pedido do dono de 04/12, depois da 1d); Compartilhar (fase 2).
+
+## Fase 2 + 3 — Entrega 1 (2026-12-06): Charts, Catálogo e lista do Fórum no Beta
+
+Inventário campo a campo em `2026-12-05-inventario-o-que-aparece-hoje.md` (162 ids, todos conferidos por
+`scripts/navegador/inventario-2-3.mjs`, com `ENTREGA=1` sem pendente). Roteiros: `charts-2-3.mjs`, `catalogo-2-3.mjs`,
+`forum-2-3.mjs`, `links-2-3.mjs`; manual em `docs/beta-fundacoes.md` (seção "Fase 2 + 3 — Entrega 1"); capturas com legenda em
+`docs/superpowers/capturas/fase-2-3-entrega-1/`. A versão anterior não mudou (`anterior-igual.mjs`, 0 diferença).
+
+| Linha | Onde fica no Beta | Conferida |
+|---|---|---|
+| Charts: 8 abas, `?tab=`, visões Global / Por país, Paradas, Artistas do mês | `/charts` com `ChartsBeta` (pílulas em `ScrollRow`); cada chart semanal em formato de playlist | ✅ (charts-2-3, links-2-3) |
+| Charts › Ao vivo (painel de playlists, antes no Catálogo) | `AoVivoBeta` + `TelaPlaylistAoVivo` (com a barra proporcional AV-11, decisão do dono); o corte em 100 linhas do painel não perde nada (a planilha EM Alta tem 100 por plataforma) | ✅ (charts-2-3) |
+| **Compartilhar** (6.22) no ⋯ do chart e do player | folha com Feed 4:5 / Stories 9:16, Postar (abre o Social com a imagem), Baixar, Copiar link | ✅ (charts-2-3, bloco compartilhar) |
+| ▲N / NEW / ▼ nas linhas e no #1 do Para você | `movimentoDoSt`; o `st` real traz só a direção, o número só aparece quando a fonte manda "+3" | ✅ (testes + captura) |
+| Catálogo › Início (banner, Continue ouvindo, lançamentos, Mais comentados, comunidade, clipes) | `/empire-play` com `InicioCatalogo`; o painel de charts foi para Charts › Ao vivo | ✅ (catalogo-2-3) |
+| Buscar (Tudo, Músicas, Vídeos, Álbuns, Artistas) e a lupa "Ver tudo no Catálogo" | `/empire-play/buscar?tipo=&q=` | ✅ (catalogo-2-3) |
+| Página de gênero (Top, lançamentos, álbuns, artistas, clipes) | `/empire-play/genero/$genero`; artista com a capa do single mais recente (decisão do dono) | ✅ (catalogo-2-3) |
+| **Biblioteca** (novo): salvar álbum, vídeo, playlist e artista com ♡; seis listas; Tocadas recentemente | `/empire-play/biblioteca`, servidor `/api/biblioteca*` (tabela D1, 500 itens, 200 gravações por dia) | ✅ (catalogo-2-3, biblioteca.test.ts) |
+| Fórum: lista, busca, categorias, Não comentei, tipo de vídeo, Filtros, último comentário, prêmio | `/empire-play/forum` com `ForumBeta` e `/api/forum/resumo` (cache); voltar do tópico mantém busca, categoria, filtros e rolagem | ✅ (forum-2-3) |
+| Link direto do Fórum (`?id=`, notificações) | abre o tópico nas duas versões; a versão anterior não espera o servidor do Beta quando o aparelho já tem o estado | ✅ (forum-link-notificacao) |
+
+Fora da Entrega 1, com motivo: tópico novo (`PaginaLancamento`), `/meus-lancamentos`, editor e Pre save (Entrega 2, Tasks 14–20);
+🚀 de pre-save na lista do Fórum (Entrega 2: +1 pedido); "Continue ouvindo" com álbum atual (Task 17); título das telas na fonte do
+Beta, cartão do Compartilhar e rótulos como no protótipo (pendência visual, sem task marcada).
