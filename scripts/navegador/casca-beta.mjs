@@ -564,14 +564,18 @@ if (quer('lateral')) {
   for (const [rot, url] of ATALHOS) {
     const m = p.erros.length;
     await p.locator('aside a', { hasText: new RegExp(`^${rot}$`) }).first().click(); await p.waitForTimeout(1500);
-    await conferir(p, `atalho "${rot}"`, semAcao(url), m);
-    const ativo = await p.locator('aside a', { hasText: new RegExp(`^${rot}$`) }).first().getAttribute('aria-current');
-    await rec(p, `atalho "${rot}" marcado`, ativo === 'page', ativo);
-    if (url.includes('biblioteca')) {
+    // Atalhos da Biblioteca: a tela tira o ?lista= da URL e abre a folha da lista (não ficam "marcados": são atalhos de folha).
+    const bib = url.includes('biblioteca');
+    await conferir(p, `atalho "${rot}"`, bib ? '/empire-play/biblioteca' : semAcao(url), m);
+    if (!bib) {
+      const ativo = await p.locator('aside a', { hasText: new RegExp(`^${rot}$`) }).first().getAttribute('aria-current');
+      await rec(p, `atalho "${rot}" marcado`, ativo === 'page', ativo);
+    }
+    if (bib) {
       const nome = rot;
       await rec(p, `"${rot}" abre a lista dele na folha da Biblioteca`, await p.getByRole('dialog', { name: nome }).isVisible());
       await p.goBack(); await p.waitForTimeout(800);
-      await rec(p, `"${rot}": voltar fecha só a folha`, !(await p.locator('[role=dialog]').count()) && (await loc(p)) === url, await loc(p));
+      await rec(p, `"${rot}": voltar fecha só a folha`, !(await p.locator('[role=dialog]').count()) && (await loc(p)) === '/empire-play/biblioteca', await loc(p));
     }
     if (url.endsWith('acao=editar')) {
       await rec(p, 'atalho "Meus lançamentos" abre o editor', /EDITAR LANÇAMENTOS/.test(await txt(p)));
@@ -661,7 +665,7 @@ if (quer('links')) {
     ['/empire-play/gestao-presave?aba=nova', async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), '/empire-play/gestao-presave?aba=nova'],
     ['/social?aba=News', async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible(), '/social?aba=News'],
     ['/acervo?aba=entrevistas', temTexto(/ENTREVISTAS/i), '/acervo?aba=entrevistas'],
-    ['/perfil?biblioteca=salvos', async (p) => p.getByRole('dialog', { name: 'Salvos' }).getByText('Faixa de Teste').isVisible(), '/empire-play/biblioteca?lista=salvos'],
+    ['/perfil?biblioteca=salvos', async (p) => p.getByRole('dialog', { name: 'Salvos' }).getByText('Faixa de Teste').isVisible(), '/empire-play/biblioteca'],
     // Sala inexistente (sem programa no ar na grade simulada): a TV volta à aba Empire TV do Beta (Task 13), sem `?sala=`, com o
     // cartão da sala "vazio" ("Nada no ar agora") logo abaixo da fileira do Início.
     ['/tv?sala=x', async (p) => {

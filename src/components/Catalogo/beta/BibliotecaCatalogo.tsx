@@ -216,11 +216,14 @@ export default function BibliotecaCatalogo() {
   const playlists = usePlaylistsComunidade();
   const salvos = useSalvos(jogador?.id ?? null);
   const inicial = (useSearch({ strict: false }) as { lista?: unknown }).lista;
-  const [aberta, setAberta] = useState<ChaveLista | null>(() => (typeof inicial === "string" && inicial in TITULO ? (inicial as ChaveLista) : null));
-  // Atalho da barra lateral (?lista=) com a Biblioteca já aberta: abre a lista pedida.
+  const [aberta, setAberta] = useState<ChaveLista | null>(null);
+  // ?lista= (atalho da barra lateral, link antigo do Meu Império): tira o pedido da URL ANTES de abrir a folha (nenhuma
+  // camada aberta durante o replace) e então abre a lista. Assim a memória da aba guarda /empire-play/biblioteca e voltar
+  // à aba Catálogo não reabre a folha sozinha.
   useEffect(() => {
-    if (typeof inicial === "string" && inicial in TITULO) setAberta(inicial as ChaveLista);
-  }, [inicial]);
+    if (typeof inicial !== "string" || !(inicial in TITULO)) return;
+    void Promise.resolve(navigate({ to: "/empire-play/biblioteca", search: {} as never, replace: true })).then(() => setAberta(inicial as ChaveLista));
+  }, [inicial, navigate]);
   const [recentes, setRecentes] = useState<ItemHistorico[]>([]);
   useEffect(() => setRecentes(lerHistorico().slice(0, 4)), []);
   const minhas = (playlists.data ?? []).filter((p) => jogador && String(p.telegram_id) === String(jogador.id)).length;
