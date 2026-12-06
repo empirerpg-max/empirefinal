@@ -79,6 +79,10 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Fase 2+3 (Task 2): rotas novas do Catálogo. Telas de hoje idênticas na versão anterior.
   etapa "links-2-3" node scripts/navegador/links-2-3.mjs
   etapa "anterior-igual (catálogo, charts, fórum)" env ANTES="$BASE_ANTERIOR" ROTAS="/charts,/charts?tab=hot100,/empire-play,/empire-play/musicas,/empire-play/videos,/empire-play/albuns,/empire-play/forum,/empire-play/playlists,/artistas" node scripts/navegador/anterior-igual.mjs
+  # Link direto do Fórum (`?id=`) na versão anterior: com o estado do Beta já guardado e a resposta dele lenta (2 s), abre na hora.
+  etapa "anterior-igual (fórum ?id=, estado do Beta lento)" env ANTES="$BASE_ANTERIOR" ATRASO_ESTADO_MS=2000 LARGURAS=390 ROTAS="/empire-play/forum?tab=musicas&id=abc,/empire-play/forum" node scripts/navegador/anterior-igual.mjs
+  # A própria conferência do anterior-igual (servidores estáticos temporários): igual → IGUAL, CSS diferente → DIFERE, diferença grande intermitente → DIFERE.
+  etapa "anterior-igual (prova do mecanismo)" node scripts/navegador/anterior-igual-prova.mjs
   etapa "tetos de pedidos 2+3" node scripts/navegador/tetos-2-3.mjs
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
