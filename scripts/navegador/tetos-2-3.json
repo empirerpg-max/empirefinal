@@ -133,5 +133,20 @@
     "pedidosBase": 4,
     "teto": 6,
     "desdeTask": 0
+  },
+  "/empire-play/forum#3-topicos-musicas": {
+    "cenario": "abrir-topicos",
+    "quantos": 3,
+    "categoria": "Músicas",
+    "teto": 16,
+    "desdeTask": 13,
+    "_nota": "Abrir 3 tópicos de Músicas seguidos (tocar, voltar, tocar...). Lista 6 + o Fórum de hoje montado UMA vez (+3 no 1º tópico: lista, meus-comentários, premiações) + 2 por tópico (o tópico e os comentários) = 15. Antes da correção do I2 cada tópico refazia os 3: 21 pedidos."
+  },
+  "/empire-play/forum#3-topicos-misturados": {
+    "cenario": "abrir-topicos",
+    "quantos": 3,
+    "teto": 19,
+    "desdeTask": 13,
+    "_nota": "Os 3 primeiros tópicos da lista (álbum, vídeo, música): 18 pedidos (trocar o tipo do tópico custa 1 leitura da lista desse tipo). Antes da correção do I2: 22."
   }
 }

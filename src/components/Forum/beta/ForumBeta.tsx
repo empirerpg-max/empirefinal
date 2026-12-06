@@ -1,7 +1,10 @@
 // Lista do Fórum no Beta (fase 2+3, Task 12), protótipo `forum()`: busca com botão Filtros, fileira
 // `Tudo · Músicas · Vídeos · Álbuns · Não comentei`, tipo de vídeo, linha do tópico com último comentário.
 // Tocar numa linha abre o tópico de hoje DENTRO da casca (a página nova do lançamento é a Task 17): o Fórum de hoje
-// é montado no lugar da lista e, quando ele fecha o tópico (voltar do aparelho ou "Voltar para lista"), a lista volta.
+// é montado UMA vez (no 1º tópico) e fica montado; a lista nova fica só escondida enquanto o tópico está aberto (não
+// desmonta: busca, categoria, filtros e rolagem voltam como estavam) e, quando ele fecha o tópico (voltar do aparelho
+// ou "Voltar para lista"), a lista volta. Abrir outro tópico só troca o `initialItemId` dele: não refaz lista,
+// meus-comentários nem premiações a cada tópico.
 // Dados: as mesmas listas de hoje + resumo (sem resumo = sem número, nunca "0 comentários").
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
@@ -340,7 +343,8 @@ function useIdDaUrl(inicial: string | undefined): string | undefined {
 
 // ------------------------------------------------------------------ tela
 /**
- * `idNaUrl` = o `?id=` de agora da rota; `renderTopico` monta o Fórum de hoje já no tópico. O Fórum de hoje reescreve
+ * `idNaUrl` = o `?id=` de agora da rota; `renderTopico` monta o Fórum de hoje já no tópico (`id` indefinido = tópico fechado,
+ * o Fórum segue montado e escondido). O Fórum de hoje reescreve
  * a URL sozinho (limpa o id ao montar, põe o do tópico ao abrir, limpa ao fechar): a fase só avança nessa ordem, e
  * quando o id some depois de ter aparecido o tópico foi fechado e a lista volta.
  */
@@ -351,7 +355,7 @@ export default function ForumBeta({
 }: {
   tab?: string;
   idNaUrl?: string;
-  renderTopico: (aba: string, id: string) => ReactNode;
+  renderTopico: (aba: string, id: string | undefined) => ReactNode;
 }) {
   const idNaUrl = useIdDaUrl(idDaRota);
   const [topico, setTopico] = useState<{ aba: string; id: string } | null>(() => (idNaUrl ? { aba: tab && tab in ABA_PARA_CATEGORIA ? tab : "musicas", id: idNaUrl } : null));
@@ -382,28 +386,59 @@ export default function ForumBeta({
     }
   }, [idNaUrl, topico]);
 
+  // Fórum de hoje já montado? (a partir do 1º tópico aberto; nunca desmonta, para não refazer as leituras.)
+  const [forumMontado, setForumMontado] = useState(!!topico);
+  const [ultimaAba, setUltimaAba] = useState(topico?.aba ?? "musicas");
+  // Rolagem da lista ao abrir um tópico (a lista fica escondida, mas a página encolhe e o navegador perde o ponto).
+  const rolagem = useRef(0);
+  const elRolagem = () => document.getElementById("app-scroll");
   const abrir = (t: TopicoLista) => {
     fase.current = idNaUrl ? 0 : 1;
     voltouDoAparelho.current = false;
+    rolagem.current = elRolagem()?.scrollTop ?? 0;
+    setForumMontado(true);
+    setUltimaAba(abaDoTipo(t.tipo));
     setTopico({ aba: abaDoTipo(t.tipo), id: t.id });
   };
+  // Volta para a lista: devolve a rolagem de antes de abrir o tópico.
+  const tinhaTopico = useRef(!!topico);
+  useEffect(() => {
+    if (topico) {
+      tinhaTopico.current = true;
+      return;
+    }
+    if (!tinhaTopico.current) return;
+    tinhaTopico.current = false;
+    const y = rolagem.current;
+    const el = elRolagem();
+    if (!el || !y) return;
+    el.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+    // O Fórum de hoje pode rolar a página ao fechar o tópico: reafirma no quadro seguinte.
+    const r = requestAnimationFrame(() => el.scrollTo({ top: y, behavior: "instant" as ScrollBehavior }));
+    return () => cancelAnimationFrame(r);
+  }, [topico]);
 
-  if (topico) {
-    return (
-      <div data-tela="forum-topico">{renderTopico(topico.aba, topico.id)}</div>
-    );
-  }
   return (
-    <Quadro tela="forum">
-      <header data-inv="FO-1" className="mx-4 mb-3 mt-1.5 min-w-0">
-        <p className="mb-1 inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-widest text-destaque">
-          <MessageSquare aria-hidden="true" className="size-3 shrink-0" />
-          Comunidade Empire Hub
-        </p>
-        <h1 className="min-w-0 break-words font-['Fjalla_One'] text-[30px] font-black uppercase italic leading-[1.05] tracking-[-0.02em]">Fórum</h1>
-        <p className="mt-1 break-words text-[13px] text-texto-secundario">Onde os jogadores discutem cada lançamento. Comente o catálogo dos artistas.</p>
-      </header>
-      <ListaForum categoriaInicial={tab && ABA_PARA_CATEGORIA[tab] ? ABA_PARA_CATEGORIA[tab] : "tudo"} aoAbrir={abrir} />
-    </Quadro>
+    <>
+      {/* `contents` (sem caixa própria) quando visível: o desenho da lista é o mesmo de antes. */}
+      <div className={topico ? "hidden" : "contents"} aria-hidden={topico ? true : undefined}>
+        <Quadro tela="forum">
+          <header data-inv="FO-1" className="mx-4 mb-3 mt-1.5 min-w-0">
+            <p className="mb-1 inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-widest text-destaque">
+              <MessageSquare aria-hidden="true" className="size-3 shrink-0" />
+              Comunidade Empire Hub
+            </p>
+            <h1 className="min-w-0 break-words font-['Fjalla_One'] text-[30px] font-black uppercase italic leading-[1.05] tracking-[-0.02em]">Fórum</h1>
+            <p className="mt-1 break-words text-[13px] text-texto-secundario">Onde os jogadores discutem cada lançamento. Comente o catálogo dos artistas.</p>
+          </header>
+          <ListaForum categoriaInicial={tab && ABA_PARA_CATEGORIA[tab] ? ABA_PARA_CATEGORIA[tab] : "tudo"} aoAbrir={abrir} />
+        </Quadro>
+      </div>
+      {forumMontado && (
+        <div data-tela="forum-topico" className={topico ? undefined : "hidden"} aria-hidden={topico ? undefined : true}>
+          {renderTopico(topico?.aba ?? ultimaAba, topico?.id)}
+        </div>
+      )}
+    </>
   );
 }

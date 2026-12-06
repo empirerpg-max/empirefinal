@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { carregarPlaywright, BASE_PADRAO } from './comum.mjs';
-import { medir } from './medir-pedidos.mjs';
+import { medir, medirTopicos } from './medir-pedidos.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const ARQ = join(AQUI, 'tetos-2-3.json');
@@ -21,7 +21,7 @@ let falhou = 0;
 try {
   if (process.argv.includes('--gravar')) {
     for (const [tela, t] of Object.entries(tetos)) {
-      if (tela.startsWith('_') || !t.base) continue;
+      if (tela.startsWith('_') || !t.base || t.cenario) continue;
       let soma = 0;
       for (const b of t.base) soma += (await medir(browser, { url: b, versao: 'anterior', base: BASE_ANTERIOR })).pedidos;
       t.pedidosBase = soma; t.teto = soma + 2;
@@ -32,6 +32,15 @@ try {
     let n = 0;
     for (const [tela, t] of Object.entries(tetos)) {
       if (tela.startsWith('_') || t.desdeTask > taskEntregue) continue;
+      if (t.cenario === 'abrir-topicos') {
+        // Fórum: abrir N tópicos seguidos não pode multiplicar as leituras da lista (fase 2+3, revisão da Entrega 1, I2).
+        const r = await medirTopicos(browser, { quantos: t.quantos, categoria: t.categoria });
+        n++;
+        const ok = r.total <= t.teto;
+        console.log(`${ok ? 'OK   ' : 'FALHA'} ${tela}: ${r.total} pedidos (lista ${r.abertura} + ${t.quantos} tópicos ${r.aposAbrir}; teto ${t.teto})`);
+        if (!ok) { falhou++; console.log('      ' + r.rotas.join('\n      ')); }
+        continue;
+      }
       const r = await medir(browser, { url: tela, versao: 'beta', base: BASE_PADRAO });
       n++;
       const ok = r.pedidos <= t.teto;

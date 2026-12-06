@@ -190,7 +190,7 @@ try {
     // link direto (notificação, player, busca): abre o tópico pedido, por id da lista ou por id do tópico
     for (const [url, titulo, aba] of [['/empire-play/forum?tab=musicas&id=m1', 'Vidro Quebrado', 'musicas'], ['/empire-play/forum?tab=albuns&id=al1', 'Álbum Teste', 'albuns'], ['/empire-play/forum?tab=musicas&id=abc', null, 'musicas']]) {
       const r = await abrir(url, { dados: url.includes('abc') ? {} : DADOS });
-      const ok = titulo ? await visivel(r.page.locator('h1').filter({ hasText: titulo }), 6000) : await visivel(r.page.locator('h1'), 6000);
+      const ok = titulo ? await visivel(r.page.locator('h1').filter({ hasText: titulo }), 6000) : await visivel(r.page.locator('h1:visible'), 6000);
       confere(ok, `link direto ${url}: o tópico não abriu`);
       confere(await textoVisivel(r.page, new RegExp(`Voltar para lista de ${aba}`, 'i'), 2000), `link direto ${url}: sem "Voltar para lista"`);
       if (ok) {
@@ -204,6 +204,49 @@ try {
     const a = await abrir('/empire-play/forum?tab=albuns', { dados: DADOS });
     confere(JSON.stringify(await titulos(a.page)) === JSON.stringify(['Álbum Teste']), `link direto: ?tab=albuns não abriu a lista de álbuns (${await titulos(a.page)})`);
     await a.ctx.close();
+  }
+
+  // ------------------------------------------------------------------ voltar do tópico: a lista volta como estava (I3)
+  if (quer('volta')) {
+    // Busca, categoria, artista do filtro e rolagem continuam depois de abrir um tópico e voltar (o Fórum de hoje também guarda tudo).
+    const { page, ctx, erros } = await abrir('/empire-play/forum', { dados: DADOS, altura: 420 });
+    const rolagem = () => page.evaluate(() => document.getElementById('app-scroll')?.scrollTop ?? -1);
+    await pilula(page, 'Categorias do Fórum', 'Músicas').click(); await page.waitForTimeout(300);
+    await page.getByLabel('Pesquisar tópicos').fill('a'); await page.waitForTimeout(300);
+    await page.locator('[data-inv="FO-4"]').click(); await page.waitForTimeout(600);
+    await page.getByRole('dialog').getByLabel('Artista').selectOption('Nova Valente'); await page.waitForTimeout(300);
+    await voltar(page);
+    const antes = await titulos(page);
+    confere(JSON.stringify(antes) === JSON.stringify(['Vidro Quebrado']), `volta: preparo errado, lista ${antes}`);
+    await linhas(page).filter({ hasText: 'Vidro Quebrado' }).getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1200);
+    confere(await visivel(page.locator('h1').filter({ hasText: /Vidro Quebrado/ }), 4000), 'volta: o tópico não abriu');
+    await voltar(page);
+    confere(await visivel(page.locator('[data-inv="FO-3"]'), 3000), 'volta: a lista não voltou');
+    confere((await page.getByLabel('Pesquisar tópicos').inputValue()) === 'a', 'volta: a busca foi apagada');
+    confere((await pilula(page, 'Categorias do Fórum', 'Músicas').getAttribute('aria-pressed')) === 'true', 'volta: a categoria Músicas foi perdida');
+    confere(JSON.stringify(await titulos(page)) === JSON.stringify(antes), `volta: a lista voltou diferente: ${await titulos(page)}`);
+    confere(await visivel(page.locator('[data-inv="FO-4"] span'), 1000), 'volta: o filtro de artista foi perdido (sem o ponto)');
+    // Tipo de vídeo também.
+    await pilula(page, 'Categorias do Fórum', 'Vídeos').click(); await page.waitForTimeout(300);
+    await page.getByLabel('Pesquisar tópicos').fill(''); await page.waitForTimeout(300);
+    await pilula(page, 'Tipo de vídeo', 'Performance').click(); await page.waitForTimeout(300);
+    await linhas(page).first().getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1200);
+    await voltar(page);
+    confere(JSON.stringify(await titulos(page)) === JSON.stringify(['Ao Vivo na Praça']) && (await pilula(page, 'Tipo de vídeo', 'Performance').getAttribute('aria-pressed')) === 'true', `volta: o tipo de vídeo foi perdido: ${await titulos(page)}`);
+    // Rolagem: lista inteira, rola, abre o último tópico, volta: continua no mesmo ponto.
+    await pilula(page, 'Categorias do Fórum', 'Tudo').click(); await page.waitForTimeout(300);
+    await page.evaluate(() => document.getElementById('app-scroll')?.scrollTo({ top: 220, behavior: 'instant' })); await page.waitForTimeout(300);
+    const y0 = await rolagem();
+    confere(y0 > 100, `volta: a lista não rolou para o teste (${y0})`);
+    // toque direto no botão (sem o Playwright rolar a página antes, como o dedo numa linha que já está na tela)
+    await linhas(page).last().getByRole('button', { name: /Abrir o tópico/ }).evaluate((b) => b.click()); await page.waitForTimeout(1200);
+    await voltar(page);
+    await page.waitForTimeout(400);
+    const y1 = await rolagem();
+    confere(Math.abs(y1 - y0) <= 2, `volta: a rolagem da lista foi de ${y0} para ${y1}`);
+    confere(erros.length === 0, `volta: erros de página ${JSON.stringify(erros).slice(0, 200)}`);
+    inv('FO-17');
+    await ctx.close();
   }
 
   // ------------------------------------------------------------------ falhas

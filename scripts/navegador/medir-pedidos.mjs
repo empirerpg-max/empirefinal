@@ -68,6 +68,48 @@ export async function medir(browser, { url, versao, base = BASE_PADRAO, perfil =
   return { url, versao, pedidos: rotas.length, casca, rotas };
 }
 
+/**
+ * Fórum (Beta): abre a lista, depois abre N tópicos seguidos (tocar na linha, esperar, voltar) e conta os pedidos
+ * `/api/*`. `categoria` ("Músicas"...) filtra a lista antes; sem ela os tópicos são os N primeiros da lista (tipos misturados).
+ * Devolve `{ abertura, total, aposAbrir, rotas }`: `abertura` = pedidos até a lista assentar; `aposAbrir` = o que os N tópicos custaram.
+ */
+export async function medirTopicos(browser, { quantos = 3, categoria, base = BASE_PADRAO, perfil = 'jogador', largura = 390 }) {
+  const { page, ctx } = await abrirPagina(browser, { largura, altura: 844, perfil, beta: { modo: 'todos', versao: 'beta' }, dados: DADOS_MEDIR, base });
+  const rotas = [];
+  let ultimo = Date.now();
+  page.on('request', (req) => {
+    const u = new URL(req.url());
+    if (!u.pathname.startsWith('/api/') || u.pathname.startsWith('/api/uso')) return;
+    ultimo = Date.now();
+    if (CASCA.test(u.pathname)) return;
+    rotas.push(u.pathname + u.search);
+  });
+  const quieto = async () => { const limite = Date.now() + 25000; while (Date.now() - ultimo < 2000 && Date.now() < limite) await page.waitForTimeout(250); };
+  await page.goto(base + '/notificacoes');
+  await page.waitForTimeout(1500);
+  rotas.length = 0; ultimo = Date.now();
+  await page.goto(base + '/empire-play/forum');
+  await page.locator('[data-inv="FO-10"]').first().waitFor({ state: 'visible', timeout: 15000 });
+  await quieto();
+  // Escolhe a categoria (de novo a cada volta: uma lista que perdeu o filtro ao voltar também é medida, só com a categoria certa).
+  const escolher = async () => {
+    await page.getByRole('group', { name: 'Categorias do Fórum' }).getByRole('button', { name: new RegExp(`^${categoria || 'Tudo'}$`) }).first().click();
+    await page.waitForTimeout(400);
+  };
+  await escolher();
+  const abertura = rotas.length;
+  for (let i = 0; i < quantos; i++) {
+    if (i > 0) await escolher();
+    await page.locator('li:has([data-inv="FO-10"])').nth(i).getByRole('button', { name: /Abrir o tópico/ }).click();
+    await page.waitForTimeout(1800);
+    await page.evaluate(() => history.back());
+    await page.waitForTimeout(1200);
+  }
+  await quieto();
+  await ctx.close();
+  return { abertura, total: rotas.length, aposAbrir: rotas.length - abertura, rotas };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [url, versao = 'beta'] = process.argv.slice(2);
   if (!url) { console.error('uso: medir-pedidos.mjs <URL> <beta|anterior>'); process.exit(2); }
