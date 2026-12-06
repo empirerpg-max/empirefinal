@@ -396,7 +396,7 @@ test("/api/charts: chart com semanas no D1 lê do D1; chart vazio cai na planilh
     expect((await api("action=getFilters&tab=DIGITAL SALES")).dates).toEqual(["01/01/2025"]);
     expect(lidas).toContain("chartsBase:DIGITAL SALES");
     const banners = await api("action=getBannerN1s");
-    expect(banners.spotify).toEqual({ tit: "Artista 2 - Faixa 2", art: "Artista 2", capa: "capa-2.jpg" });
+    expect(banners.spotify).toEqual({ tit: "Artista 2 - Faixa 2", art: "Artista 2", capa: "capa-2.jpg", st: "+1" });
     expect(banners.sales).toMatchObject({ tit: "Velha - Planilha", art: "Velha" });
   });
 });
