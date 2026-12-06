@@ -581,7 +581,9 @@ if (quer('lateral')) {
   for (const [id, para] of ABAS) {
     const m = p.erros.length;
     await tocarAba(p, id);
-    await conferir(p, `lateral: aba ${ROTULO_ABA[id]}`, (u) => u.split('?')[0] === para, m);
+    // O atalho "Salvos" (acima) deixa o Catálogo em Biblioteca: a aba volta onde o jogador parou nela (memória da aba).
+    const esperado = id === 'catalogo' ? (u) => ['/empire-play', '/empire-play/biblioteca'].includes(u.split('?')[0]) : (u) => u.split('?')[0] === para;
+    await conferir(p, `lateral: aba ${ROTULO_ABA[id]}`, esperado, m);
   }
   {
     const m = p.erros.length;
