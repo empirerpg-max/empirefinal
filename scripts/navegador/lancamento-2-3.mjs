@@ -531,6 +531,8 @@ try {
       confere(await pedido1, `${t}: tocar a linha da faixa 1 não pediu o áudio`);
       confere(await texto(page, /Letra \(acompanhando\)/, 3000), `${t}: a letra da faixa tocando não passou a acompanhar`);
       inv('TP-album-4');
+      await page.locator('[data-inv="TP-album-1"]').scrollIntoViewIfNeeded(); await page.evaluate(() => document.getElementById('lancamento-rolagem')?.scrollBy(0, 300)); await page.waitForTimeout(300);
+      await fotografar(page, 'album-faixas-390');
       // Ver tópico: abre a música POR CIMA; voltar fecha só ela
       await page.locator('[data-ver-topico]').first().click(); await page.waitForTimeout(900);
       confere((await duas(page)) === 2 && await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"] h1', { hasText: 'Faixa Um (tópico)' }), 3000), `${t}: "Ver tópico" não abriu a música por cima`);
@@ -551,7 +553,6 @@ try {
       await voltar(page);
       confere((await duas(page)) === 0 && await visivel(page.locator('[data-inv="FO-3"]'), 3000), `${t}: sobrou entrada de histórico depois do encarte`);
       inv('TP-album-6');
-      await fotografar(page, 'album-conteudo-390');
       confere(erros.length === 0, `${t}: erros de página ${JSON.stringify(erros).slice(0, 300)}`);
       await ctx.close();
     }
@@ -576,6 +577,8 @@ try {
       await page.getByRole('button', { name: 'Tocar', exact: true }).click();
       confere(await visivel(page.locator('[data-inv="TP-musica-2"]'), 4000) && await texto(page, /Letra sincronizada · acompanhando/i, 1000), `${t}: a letra não passou a acompanhar com a música tocando`);
       inv('TP-musica-2');
+      await page.locator('[data-conteudo="musica"]').scrollIntoViewIfNeeded(); await page.evaluate(() => document.getElementById('lancamento-rolagem')?.scrollBy(0, 200)); await page.waitForTimeout(300);
+      await fotografar(page, 'musica-letra-390');
       // Do álbum: abre o álbum por cima; voltar fecha só ele
       const doAlbum = page.locator('[data-inv="TP-musica-3"]');
       confere(await visivel(doAlbum.filter({ hasText: 'Álbum Teste' }), 3000), `${t}: sem o atalho "Do álbum"`);
@@ -584,7 +587,6 @@ try {
       await voltar(page);
       confere((await duas(page)) === 1 && await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"]'), 1500), `${t}: voltar do álbum não fechou só ele`);
       inv('TP-musica-3');
-      await fotografar(page, 'musica-conteudo-390');
       confere(erros.length === 0, `${t}: erros de página ${JSON.stringify(erros).slice(0, 300)}`);
       await ctx.close();
     }
@@ -607,6 +609,9 @@ try {
       confere(await visivel(page.locator('[data-inv="TP-video-2"]').filter({ hasText: 'Clipe Teste' }).filter({ hasText: 'Artista Teste' }).filter({ hasText: '14/11/2026' }), 1000), `${t}: sem tipo/título/artista/data abaixo do player`);
       confere(await visivel(page.locator('[data-inv="TP-video-3"]'), 1000), `${t}: sem o selo de Likes`);
       inv('TP-video-1', 'TP-video-2', 'TP-video-3');
+      await page.locator('[data-conteudo="video"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+      await fotografar(page, 'video-mais-videos-390');
+      await page.evaluate(() => document.getElementById('lancamento-rolagem')?.scrollTo(0, 0));
       // Assistir começa a tocar no próprio player (controles nativos)
       await page.getByRole('button', { name: 'Assistir', exact: true }).click(); await page.waitForTimeout(700);
       confere((await page.locator('[data-inv="TP-video-1"] video[controls]').count()) === 1, `${t}: "Assistir" não começou o player embutido com controles nativos`);
