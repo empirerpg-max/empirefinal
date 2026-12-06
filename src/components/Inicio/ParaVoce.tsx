@@ -36,6 +36,7 @@ import { FaixaAoVivo } from "./FaixaAoVivo";
 import { EsqueletoPraFazer, Linha, ListaPraFazer } from "./ListaPraFazer";
 import { SinoLembrar } from "@/components/EmpireTV/beta/SinoLembrar";
 import { programaLembravel, quandoPrograma } from "@/lib/tv/lembretes";
+import { movimentoDoSt } from "@/lib/charts/movimento";
 
 const CATALOGO = { ...opcoesConsulta("catalogo"), retry: false } as const;
 
@@ -207,7 +208,7 @@ export function ParaVoce() {
     global100: () => {
       const estado = estadoDe(charts);
       const n1 = charts.data?.billboard_hot_100 as
-        | (NonNullable<typeof charts.data>[string] & { semanasNoTopo?: number; variacao?: string })
+        | (NonNullable<typeof charts.data>[string] & { semanasNoTopo?: number })
         | undefined;
       return {
         estado,
@@ -250,7 +251,7 @@ export function ParaVoce() {
                 </span>
                 {n1.variacao && (
                   <span className="shrink-0 rounded-full bg-superficie-2 px-2 py-[3px] text-[10.5px] font-bold uppercase tracking-[0.04em]">
-                    {n1.variacao}
+                    {movimentoDoSt(n1.variacao).rotulo}
                   </span>
                 )}
               </Link>

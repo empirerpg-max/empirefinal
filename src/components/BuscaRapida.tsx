@@ -10,6 +10,7 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { api, driveImg, type GrupoBusca, type GrupoResultadoBusca, type ItemResultadoBusca } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
+import { useBeta } from "@/hooks/useBeta";
 
 const ROTULO: Record<GrupoBusca, string> = {
   musicas: "Músicas",
@@ -26,6 +27,7 @@ const TERMO_MINIMO = 2;
  */
 export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "contorno" | "campo" } = {}) {
   const router = useRouter();
+  const beta = useBeta().estado.versao === "beta";
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState("");
   const [grupos, setGrupos] = useState<GrupoResultadoBusca[]>([]);
@@ -180,6 +182,21 @@ export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "cont
                 })
               )}
             </CommandList>
+            {beta && q.length >= TERMO_MINIMO && (
+              <button
+                type="button"
+                data-ver-tudo-catalogo=""
+                onClick={() => {
+                  haptic.light();
+                  setAberto(false);
+                  setTermo("");
+                  void router.navigate({ to: "/empire-play/buscar", search: { tipo: "tudo", q } as never });
+                }}
+                className="flex min-h-11 w-full min-w-0 items-center justify-center border-t border-linha px-3 text-[13px] font-bold text-destaque"
+              >
+                <span className="min-w-0 break-words">Ver tudo no Catálogo</span>
+              </button>
+            )}
           </Command>
         </DialogContent>
       </Dialog>

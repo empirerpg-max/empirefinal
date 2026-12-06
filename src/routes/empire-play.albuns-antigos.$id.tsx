@@ -1,3 +1,4 @@
+import { useRegistrarHistorico } from "@/hooks/useRegistrarHistorico";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Disc3, Play, FileText, X, MoreVertical, Pencil } from "lucide-react";
@@ -15,12 +16,18 @@ export const Route = createFileRoute("/empire-play/albuns-antigos/$id")({
 
 function AlbumAntigoDetail() {
   const { id } = Route.useParams();
-  const { playSong, currentTrack } = useEmpirePlayer();
+  const { playSong: tocar, currentTrack } = useEmpirePlayer();
+  const registrar = useRegistrarHistorico();
   const { user } = useTelegramUser();
   const tgId = (typeof window !== "undefined" ? localStorage.getItem("empire_tg_id") : null) || user?.id || "";
   const [album, setAlbum] = useState<Awaited<ReturnType<typeof api.getAlbumAntigo>> | null | undefined>(undefined);
   const [showLyrics, setShowLyrics] = useState<number | null>(null);
   const [menuTrack, setMenuTrack] = useState<PlaylistTrack | null>(null);
+  // Beta: guarda no "Continue ouvindo" (na versão anterior não faz nada).
+  const playSong: typeof tocar = (t, l) => {
+    tocar(t, l);
+    if (album) registrar({ tipo: "album", id: `antigo-${id}`, titulo: album.titulo, capa: album.capa_url || null });
+  };
 
   useEffect(() => {
     api.getAlbumAntigo(id).then(setAlbum);

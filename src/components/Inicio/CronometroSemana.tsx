@@ -32,7 +32,7 @@ export function CronometroSemana({ className }: { className?: string }) {
       role="timer"
       aria-live="off"
       title="A semana fecha terça às 23:59 (Brasília)"
-      className={`mx-4 mb-3 px-3 py-2 rounded-xl bg-superficie-1 text-[12.5px] font-bold flex items-center gap-2${className ? ` ${className}` : ""}`}
+      className={`mx-4 mb-3 px-3 py-2 rounded-xl bg-superficie-1 text-[12.5px] font-bold flex flex-wrap items-center gap-x-2 gap-y-0.5${className ? ` ${className}` : ""}`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -46,7 +46,7 @@ export function CronometroSemana({ className }: { className?: string }) {
         <circle cx="12" cy="13" r="8" />
         <path d="M12 9v4l2 2M9 2h6" />
       </svg>
-      <span className="flex-1 min-w-0 truncate font-semibold text-texto-secundario">{rotuloSemana(agora)}</span>
+      <span className="flex-1 whitespace-nowrap font-semibold text-texto-secundario">{rotuloSemana(agora)}</span>
       {/* Protótipo `.semana.urgente b`: "fecha em …" inteiro em vermelho. */}
       <span className="whitespace-nowrap" style={falta.urgente ? { color: "#f87171" } : undefined}>
         fecha em{" "}

@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Forum } from "@/components/EmpirePlay/Forum";
 import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
+import { useBeta } from "@/hooks/useBeta";
+
+const ForumBeta = lazy(() => import("@/components/Forum/beta/ForumBeta"));
 
 export const Route = createFileRoute("/empire-play/forum")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -13,5 +17,29 @@ export const Route = createFileRoute("/empire-play/forum")({
 function EmpirePlayForum() {
   const { playSong, playVideo } = useEmpirePlayer();
   const { tab, id } = Route.useSearch();
-  return <Forum onPlayTrack={playSong} onPlayVideo={playVideo} initialTab={tab} initialItemId={id} />;
+  const { estado, versaoConhecida } = useBeta();
+  const beta = estado.versao === "beta";
+  // Link direto (`?id=`): o Fórum de hoje apaga o id da barra ao montar. Se ele montasse antes de o app saber que a
+  // versão é a Beta, o link se perdia; então espera o estado (no máximo 3 s) SÓ quando o aparelho não tem o estado
+  // guardado (1º uso). Com estado guardado a versão já é conhecida e a tela abre na hora, como antes desta fase.
+  const [desistiu, setDesistiu] = useState(false);
+  const esperando = !!id && !versaoConhecida && !desistiu;
+  useEffect(() => {
+    if (!esperando) return;
+    const t = setTimeout(() => setDesistiu(true), 3000);
+    return () => clearTimeout(t);
+  }, [esperando]);
+  if (esperando) return <main className="min-h-[50vh]" />;
+  // Versão anterior: o Fórum de hoje, sem mudança.
+  if (!beta) return <Forum onPlayTrack={playSong} onPlayVideo={playVideo} initialTab={tab} initialItemId={id} />;
+  // Beta: lista nova; o tópico abre com o Fórum de hoje dentro da casca (até a página do lançamento, Task 17).
+  return (
+    <Suspense fallback={<main className="min-h-[50vh]" />}>
+      <ForumBeta
+        tab={tab}
+        idNaUrl={id}
+        renderTopico={(aba, itemId) => <Forum onPlayTrack={playSong} onPlayVideo={playVideo} initialTab={aba} initialItemId={itemId} />}
+      />
+    </Suspense>
+  );
 }

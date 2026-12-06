@@ -10,6 +10,9 @@
 //   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social,/ponto  LARGURAS=390,1300
 //   (/album/a1 é um álbum simulado: a 1ª faixa toca antes da foto, com a barra fixa do álbum)
 //   opcional: SINO=aberto — toca no sino antes da foto (painel das notificações aberto).
+//   opcional: ATRASO_ESTADO_MS=2000 — o aparelho já tem o estado do Beta guardado (visita antes uma tela leve) e a resposta do
+//   /api/beta/estado demora esse tempo; a versão anterior tem de desenhar a rota na hora, sem esperar o servidor do Beta
+//   (foto "cedo" = 700 ms depois de abrir; nas duas versões nenhum <main> pode estar vazio, ex.: link direto do Fórum `?id=`).
 //   opcional: PLAYER=mini|aberto — antes, toca uma faixa (playlist pl1) e vai à rota sem
 //   recarregar, com o mini player de hoje na tela (ou o expandido aberto); o áudio é pausado
 //   no início (0:00) antes da foto, para as duas fotos serem iguais.
@@ -29,6 +32,9 @@ const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
 const ROTAS = (process.env.ROTAS || '/,/perfil,/empire-play/gestao,/social,/ponto').split(',').filter(Boolean);
 const LARGURAS = (process.env.LARGURAS || '390,1300').split(',').map(Number);
 const PLAYER = process.env.PLAYER || '';
+// Maior diferença (em pixels) que ainda pode ser ruído de pintura e merece recaptura.
+const RUIDO_MAX_PX = Number(process.env.RUIDO_MAX_PX) || 50;
+const ATRASO = Number(process.env.ATRASO_ESTADO_MS) || 0;
 // SINO=aberto: antes da foto, toca no sino (painel de notificações aberto, igual nas duas versões).
 const SINO = process.env.SINO || '';
 if (PLAYER && !['mini', 'aberto'].includes(PLAYER)) { console.error('PLAYER deve ser mini ou aberto'); process.exit(2); }
@@ -67,7 +73,16 @@ const browser = await chromium.launch();
 /** Abre a rota, espera assentar e devolve HTML + PNG da tela inteira. */
 async function capturar(base, rota, largura, perfil) {
   const { page, ctx, erros } = await abrirPagina(browser, { largura, perfil: perfil.perfil, beta: perfil.beta, base, dados: DADOS });
-  if (PLAYER) {
+  let cedo = null;
+  if (ATRASO) {
+    // Aparelho que já abriu o app: o estado do Beta fica guardado. Depois a resposta dele passa a demorar.
+    await page.goto(base + '/notificacoes');
+    await page.waitForTimeout(1500);
+    page.atrasoEstadoMs = ATRASO;
+    await page.goto(base + rota, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(700);
+    cedo = await page.evaluate(() => ![...document.querySelectorAll('main')].some((m) => !m.children.length));
+  } else if (PLAYER) {
     await page.goto(base + '/empire-play/playlists/pl1');
     await page.locator('li', { hasText: 'Faixa de Teste' }).first().click({ timeout: 15000 });
     await page.waitForFunction(() => [...document.querySelectorAll('audio')].some((a) => !a.paused), null, { timeout: 10000 });
@@ -77,7 +92,7 @@ async function capturar(base, rota, largura, perfil) {
     await page.goto(base + rota);
   }
   await page.waitForLoadState('networkidle').catch(() => {});
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(ATRASO ? 3000 : 2500);
   // /album/a1 (simulado): toca a 1ª faixa para a barra fixa do álbum aparecer na foto.
   if (/^\/album\//.test(rota)) {
     await page.locator('li', { hasText: 'Primeira' }).locator('button').first().click({ timeout: 10000 }).catch(() => {});
@@ -98,7 +113,7 @@ async function capturar(base, rota, largura, perfil) {
   const html = await page.evaluate(() => document.documentElement.outerHTML);
   const png = await page.screenshot({ fullPage: true, animations: 'disabled' });
   await ctx.close();
-  return { html, png, erros };
+  return { html, png, erros, cedo };
 }
 
 /** Id do build que o app mostra no rodapé do perfil ("build 1796146021601"), se houver. */
@@ -130,16 +145,30 @@ const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
   const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}${PLAYER ? `-player-${PLAYER}` : ''}${SINO ? '-sino' : ''}`;
-  const antes = await capturar(ANTES, rota, largura, perfil);
-  const depois = await capturar(DEPOIS, rota, largura, perfil);
+  let antes = await capturar(ANTES, rota, largura, perfil);
+  let depois = await capturar(DEPOIS, rota, largura, perfil);
   // A lista de modulepreload do <head> não conta (ver normalizarHtml).
   const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html), semPreload: true });
   const htmlIgual = hA === hD;
-  const px = await pixelsDiferentes(antes.png, depois.png);
-  const ok = htmlIgual && px.n === 0;
+  let px = await pixelsDiferentes(antes.png, depois.png);
+  // O Chrome sem tela (rasterização por software) às vezes pinta a MESMA página com 9 px de diferença na curva de uma borda
+  // (/artistas: o campo "Buscar artista…"), até comparando o mesmo servidor com ele mesmo (8 cargas: 0 9 9 9 0 0 0; sem mudança
+  // no DOM depois de 2 s). Diferença real aparece em TODA captura; ruído de pintura some em alguma. Por isso, se só os pixels
+  // diferem (HTML igual e mesmo tamanho), recaptura os dois lados até 3 vezes e só reprova se nenhuma rodada der 0 pixel.
+  let tentativas = 1;
+  // Só recaptura diferença PEQUENA (até 50 px; o ruído conhecido é 9 px): acima disso, ou de tamanho diferente (n < 0), reprova direto,
+  // para uma diferença real que aparece só em parte das cargas não passar como "ruído de pintura".
+  while (htmlIgual && px.n > 0 && px.n <= RUIDO_MAX_PX && tentativas < 4) {
+    tentativas++;
+    antes = await capturar(ANTES, rota, largura, perfil);
+    depois = await capturar(DEPOIS, rota, largura, perfil);
+    px = await pixelsDiferentes(antes.png, depois.png);
+  }
+  const cedoIgual = antes.cedo === depois.cedo;
+  const ok = htmlIgual && px.n === 0 && cedoIgual;
   const corpo = (h) => h.slice(h.indexOf('<body'));
   const soHead = !htmlIgual && corpo(hA) === corpo(hD);
-  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`);
+  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', cedoIgual ? '' : `na foto cedo (700 ms, estado do Beta atrasado) a versão anterior ${antes.cedo ? 'já mostra' : 'não mostra'} a tela e a nova ${depois.cedo ? 'já mostra' : 'não mostra'}`, px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`, tentativas > 1 ? `(captura repetida ${tentativas - 1}x: ${px.n === 0 ? 'ruído de pintura' : 'diferença real, persiste'})` : '');
   if (!ok) {
     falhas.push(id);
     if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));

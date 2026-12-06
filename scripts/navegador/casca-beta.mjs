@@ -796,8 +796,12 @@ if (quer('troca')) {
     await p.locator('li', { hasText: 'Faixa de Teste' }).first().click(); await p.waitForTimeout(1500);
     const tocando = await p.evaluate(() => { const a = [...document.querySelectorAll('audio')].find((x) => x.src.includes('teste-audio')); return a && { paused: a.paused, t: a.currentTime }; });
     await rec(p, `${w}px faixa tocando`, tocando && !tocando.paused, tocando);
-    await tocarAba(p, 'forum');
-    const busca = p.getByPlaceholder(/Pesquisar tópicos em/);
+    // O texto digitado tem de sobreviver à troca de versão sem remontar a tela. O Fórum deixou de servir para isso
+    // (a lista do Beta e a de hoje são componentes diferentes, fase 2+3); a lista de Artistas é a mesma tela nas duas
+    // versões, então o mesmo campo de busca continua provando que a troca não perde texto. O Fórum é conferido à parte (abaixo).
+    await p.evaluate(() => { history.pushState({}, '', '/artistas'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); });
+    await p.waitForTimeout(1500);
+    const busca = p.getByPlaceholder(/Buscar artista/);
     await busca.fill('rascunho');
     await p.evaluate(() => { document.querySelectorAll('audio').forEach((a) => { a.__marca = 'mesmo-audio'; }); });
     const url0 = await loc(p);
@@ -806,13 +810,16 @@ if (quer('troca')) {
     await p.click('header button[aria-label="Beta test: abrir opções"]'); await p.waitForTimeout(500);
     await p.getByRole('button', { name: 'Voltar para a versão anterior' }).click(); await p.waitForTimeout(500);
     await p.getByRole('button', { name: 'Voltar agora' }).click(); await p.waitForTimeout(1500);
-    const st = async () => p.evaluate(() => { const a = [...document.querySelectorAll('audio')].find((x) => x.src.includes('teste-audio')); const i = [...document.querySelectorAll('input')].find((x) => /Pesquisar tópicos/.test(x.placeholder)); return { paused: a ? a.paused : null, mesmo: a?.__marca === 'mesmo-audio', t: a?.currentTime, url: location.pathname + location.search, campo: i?.value, beta: document.documentElement.classList.contains('casca-beta'), menu: !!document.querySelector('button[aria-label="Abrir menu"]') }; });
+    const st = async () => p.evaluate(() => { const a = [...document.querySelectorAll('audio')].find((x) => x.src.includes('teste-audio')); const i = [...document.querySelectorAll('input')].find((x) => /Buscar artista/.test(x.placeholder)); return { paused: a ? a.paused : null, mesmo: a?.__marca === 'mesmo-audio', t: a?.currentTime, url: location.pathname + location.search, campo: i?.value, beta: document.documentElement.classList.contains('casca-beta'), menu: !!document.querySelector('button[aria-label="Abrir menu"]') }; });
     const a1 = await st();
     await rec(p, `${w}px Beta → anterior: na versão anterior (☰), áudio tocando (mesmo <audio>), URL igual, "rascunho" no campo`, !a1.beta && a1.menu && a1.paused === false && a1.mesmo && a1.url === url0 && a1.campo === 'rascunho', a1);
     // anterior → Beta pela faixa
     await p.getByRole('button', { name: 'Ir para o Beta test' }).click(); await p.waitForTimeout(1500);
     const a2 = await st();
     await rec(p, `${w}px anterior → Beta: áudio tocando, URL igual, "rascunho" no campo`, a2.beta && a2.paused === false && a2.mesmo && a2.url === url0 && a2.campo === 'rascunho' && a2.t > tocando.t, a2);
+    // Fórum depois da troca: no Beta abre a lista nova (campo "Pesquisar tópicos"), na versão anterior a de hoje ("Pesquisar tópicos em …").
+    await tocarAba(p, 'forum'); await p.waitForTimeout(1200);
+    await rec(p, `${w}px Fórum no Beta: lista nova (campo "Pesquisar tópicos"), no mesmo caminho /empire-play/forum`, (await p.getByRole('textbox', { name: 'Pesquisar tópicos' }).count()) === 1 && (await loc(p)).startsWith('/empire-play/forum'), await loc(p));
     await rec(p, `${w}px troca sem recarregar a página`, (await p.evaluate(() => performance.getEntriesByType('navigation').length)) === nav0 && (await p.evaluate(() => performance.getEntriesByType('navigation')[0].type)) !== 'reload');
     await rec(p, `${w}px troca sem erro no console`, errosDesde(p, m).length === 0, errosDesde(p, m));
     await fechar(p);

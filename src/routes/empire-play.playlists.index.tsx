@@ -1,3 +1,4 @@
+import { comDesvio } from "@/components/Catalogo/DesvioCatalogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ListMusic, Plus, Users } from "lucide-react";
@@ -6,7 +7,7 @@ import { useTelegramUser, haptic } from "@/lib/telegram";
 import { SmartImg } from "@/components/SmartImg";
 
 export const Route = createFileRoute("/empire-play/playlists/")({
-  component: PlaylistsPage,
+  component: comDesvio(PlaylistsPage),
   head: () => ({
     meta: [
       { title: "Playlists — Catálogo" },

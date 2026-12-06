@@ -13,6 +13,7 @@ import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
 import { marcarTopicoD1Incompleto } from "../services/forumD1Incompleto";
+import { obterResumoForum } from "../services/forumResumo";
 import { titulosVideosPorTopico } from "../services/videosD1Leitura";
 import {
   getCatalogoDb,
@@ -1572,4 +1573,25 @@ export async function rechavearComentarios(
   }
 
   return { modo: confirmar ? "aplicado" : "simulacao", sheet, linhasEncontradas };
+}
+
+/**
+ * GET /api/forum/resumo — total, total dos últimos 7 dias e último comentário
+ * de cada tópico, guardado no D1 e reconstruído no máximo a cada 10 min para
+ * todos (ver services/forumResumo.ts). D1 fora → 503 sem quebrar a lista.
+ */
+export async function getForumResumoController(): Promise<Response> {
+  try {
+    const { dados, geradoEm } = await obterResumoForum(carregarTodosComentariosProcessados);
+    return new Response(JSON.stringify({ success: true, data: dados, geradoEm }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" },
+    });
+  } catch (error: any) {
+    console.error("[getForumResumoController] Erro:", error);
+    return new Response(JSON.stringify({ success: false, error: "Resumo do Fórum indisponível." }), {
+      status: 503,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
 }

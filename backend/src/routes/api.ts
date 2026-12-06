@@ -45,7 +45,13 @@ import {
   editCommentController,
   getAtividadeRecenteController,
   getMeusComentariosController,
+  getForumResumoController,
 } from "../controllers/forumController";
+import {
+  listarBibliotecaController,
+  salvarBibliotecaController,
+  removerBibliotecaController,
+} from "../controllers/bibliotecaController";
 import {
   getNotificacoesController,
   marcarNotificacoesLidasController,
@@ -656,6 +662,10 @@ export async function handleEmpireApiRoutes(
     "/api/forum/atividade-recente",
     "/api/forum/comment-edit",
     "/api/forum/meus-comentarios",
+    "/api/forum/resumo",
+    "/api/biblioteca",
+    "/api/biblioteca/salvar",
+    "/api/biblioteca/remover",
     "/api/notificacoes",
     "/api/notificacoes/marcar-lidas",
     "/api/notificacoes/marcar-lida",
@@ -2091,6 +2101,29 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await getAtividadeRecenteController();
+  } else if (url.pathname === "/api/forum/resumo") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use GET para /api/forum/resumo." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await getForumResumoController();
+  } else if (url.pathname === "/api/biblioteca" || url.pathname === "/api/biblioteca/salvar" || url.pathname === "/api/biblioteca/remover") {
+    // Biblioteca do Catálogo (Beta): jogador sempre pela sessão; leitura só das linhas dele, gravação só no toque do ♡.
+    const metodo = url.pathname === "/api/biblioteca" ? "GET" : "POST";
+    if (request.method !== metodo) {
+      return new Response(
+        JSON.stringify({ success: false, error: `Use ${metodo} para ${url.pathname}.` }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response =
+      url.pathname === "/api/biblioteca"
+        ? await listarBibliotecaController(request)
+        : url.pathname === "/api/biblioteca/salvar"
+          ? await salvarBibliotecaController(request)
+          : await removerBibliotecaController(request);
   } else if (url.pathname === "/api/forum/comment-edit") {
     if (request.method !== "POST") {
       return new Response(

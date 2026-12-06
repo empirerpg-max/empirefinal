@@ -9,6 +9,7 @@ import {
   dadosTecnicos,
   estadoFinal,
   estadoInicial,
+  versaoConhecida,
   guardarEstado,
   lerEstadoGuardado,
   estadoComVistasNaSessao,
@@ -90,6 +91,17 @@ describe("estado do Beta", () => {
     const e = { modo: "todos", podeVer: true, podeVoltar: true, versao: "beta", boasVindasVistas: true } as const;
     guardarEstado(e, "j1");
     expect(estadoInicial("j1")).toEqual(e);
+  });
+
+  test("versaoConhecida: espera o servidor só quando o aparelho não tem estado guardado deste jogador", () => {
+    // servidor respondeu: conhecida
+    expect(versaoConhecida({ carregado: true, guardado: false })).toBe(true);
+    // aparelho com estado guardado: já vale (link direto do Fórum não fica em branco esperando a rede)
+    expect(versaoConhecida({ carregado: false, guardado: true })).toBe(true);
+    // aparelho novo: espera
+    expect(versaoConhecida({ carregado: false, guardado: false })).toBe(false);
+    // o guardado é de quem abriu o app; se o jogador trocou no meio, não vale
+    expect(versaoConhecida({ carregado: false, guardado: true, mesmoJogador: false })).toBe(false);
   });
 
   test("estado guardado é por jogador; sem jogador → seguro e nada gravado", () => {

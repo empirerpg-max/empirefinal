@@ -2,7 +2,7 @@
 
 Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799. Login e `/api/*` simulados, hosts de fora bloqueados.
 
-**921/921 ok**.
+**922/922 ok**.
 
 | Parte | ok | falha |
 |---|---|---|
@@ -15,8 +15,8 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | Topo e fileiras | 34 | 0 |
 | Links diretos | 45 | 0 |
 | Vendo como | 24 | 0 |
-| Sino | 9 | 0 |
-| Troca de versão | 10 | 0 |
+| Sino | 8 | 0 |
+| Troca de versão | 12 | 0 |
 | Mini player | 14 | 0 |
 | Puxar para atualizar | 7 | 0 |
 
@@ -681,8 +681,8 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 657 | Meu Império | 390px Biblioteca › Salvos mostra a faixa salva | ok |
 | 658 | Meu Império | 390px voltar fecha só a folha dos Salvos | ok |
 | 659 | Meu Império | 390px "Entrar como usuário" abre os campos | ok |
-| 660 | Meu Império | 390px "Notificações" abre o painel do sino | ok |
-| 661 | Meu Império | 390px voltar fecha só o painel do sino (fica em /perfil) | ok |
+| 660 | Meu Império | 390px "Notificações" abre a tela /notificacoes | ok |
+| 661 | Meu Império | 390px voltar da tela Notificações volta ao Meu Império (/perfil) | ok |
 | 662 | Meu Império | 390px "Sair" limpa o login | ok |
 | 663 | Meu Império | 1300px linha "Ponto" → /ponto | ok |
 | 664 | Meu Império | 1300px linha "Ponto" mostra a tela dela (Distribuir pontos) | ok |
@@ -755,8 +755,8 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 731 | Meu Império | 1300px Biblioteca › Salvos mostra a faixa salva | ok |
 | 732 | Meu Império | 1300px voltar fecha só a folha dos Salvos | ok |
 | 733 | Meu Império | 1300px "Entrar como usuário" abre os campos | ok |
-| 734 | Meu Império | 1300px "Notificações" abre o painel do sino | ok |
-| 735 | Meu Império | 1300px voltar fecha só o painel do sino (fica em /perfil) | ok |
+| 734 | Meu Império | 1300px "Notificações" abre a tela /notificacoes | ok |
+| 735 | Meu Império | 1300px voltar da tela Notificações volta ao Meu Império (/perfil) | ok |
 | 736 | Meu Império | 1300px "Sair" limpa o login | ok |
 | 737 | Meu Império | 390px /perfil: cabeçalho "‹ Início \| Meu Império", sem o topo do app, sem a barra de baixo | ok |
 | 738 | Meu Império | 390px /perfil aberto direto: "‹ Início" leva ao Início | ok |
@@ -855,7 +855,7 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 831 | Links diretos | 390px /perfil?biblioteca=salvos abre a tela esperada | ok |
 | 832 | Links diretos | 390px /perfil?biblioteca=salvos → /perfil?biblioteca=salvos | ok |
 | 833 | Links diretos | 390px /tv?sala=x abre a tela esperada | ok |
-| 834 | Links diretos | 390px /tv?sala=x → URL esperada | ok |
+| 834 | Links diretos | 390px /tv?sala=x → /tv | ok |
 | 835 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | ok |
 | 836 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
 | 837 | Links diretos | 1300px /social?postId=p1 abre a tela esperada | ok |
@@ -877,7 +877,7 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 853 | Links diretos | 1300px /perfil?biblioteca=salvos abre a tela esperada | ok |
 | 854 | Links diretos | 1300px /perfil?biblioteca=salvos → /perfil?biblioteca=salvos | ok |
 | 855 | Links diretos | 1300px /tv?sala=x abre a tela esperada | ok |
-| 856 | Links diretos | 1300px /tv?sala=x → URL esperada | ok |
+| 856 | Links diretos | 1300px /tv?sala=x → /tv | ok |
 | 857 | Links diretos | 404 em português com "Voltar ao Início" | ok |
 | 858 | Vendo como | 320px com backup: faixa "Vendo como" aparece | ok |
 | 859 | Vendo como | 320px "Voltar a ser admin" ≥ 44 px de alto e na tela | ok |
@@ -904,42 +904,43 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 880 | Vendo como | jogador comum: sem faixa "Vendo como" | ok |
 | 881 | Vendo como | versão anterior com backup: sem faixa "Vendo como" | ok |
 | 882 | Sino | sino com 3 não lidas mostra 3 | ok |
-| 883 | Sino | tocar no sino abre o painel | ok |
-| 884 | Sino | voltar fecha só o painel do sino (fica em /) | ok |
-| 885 | Sino | tocar numa notificação abre o tópico e fecha o painel | ok |
-| 886 | Sino | voltar do tópico → lista do Fórum → Início, sem o painel | ok |
-| 887 | Sino | painel aberto + toque em Charts: só fecha o painel (fica em /, sem entrada sobrando) | ok |
-| 888 | Sino | toque seguinte em Charts vai para Charts | ok |
-| 889 | Sino | sino com 12 não lidas mostra 9+ | ok |
-| 890 | Sino | sino com 0 não lidas mostra nada | ok |
-| 891 | Troca de versão | 390px faixa tocando | ok |
-| 892 | Troca de versão | 390px Beta → anterior: na versão anterior (☰), áudio tocando (mesmo <audio>), URL igual, "rascunho" no campo | ok |
-| 893 | Troca de versão | 390px anterior → Beta: áudio tocando, URL igual, "rascunho" no campo | ok |
+| 883 | Sino | tocar no sino abre a tela /notificacoes (sem painel) | ok |
+| 884 | Sino | voltar da tela Notificações volta ao Início (/), sem camada sobrando | ok |
+| 885 | Sino | tocar numa notificação abre o tópico | ok |
+| 886 | Sino | voltar do tópico → lista do Fórum → Notificações → Início | ok |
+| 887 | Sino | toque seguinte em Charts vai para Charts | ok |
+| 888 | Sino | sino com 12 não lidas mostra 9+ | ok |
+| 889 | Sino | sino com 0 não lidas mostra nada | ok |
+| 890 | Troca de versão | 390px faixa tocando | ok |
+| 891 | Troca de versão | 390px Beta → anterior: na versão anterior (☰), áudio tocando (mesmo <audio>), URL igual, "rascunho" no campo | ok |
+| 892 | Troca de versão | 390px anterior → Beta: áudio tocando, URL igual, "rascunho" no campo | ok |
+| 893 | Troca de versão | 390px Fórum no Beta: lista nova (campo "Pesquisar tópicos"), no mesmo caminho /empire-play/forum | ok |
 | 894 | Troca de versão | 390px troca sem recarregar a página | ok |
 | 895 | Troca de versão | 390px troca sem erro no console | ok |
 | 896 | Troca de versão | 1300px faixa tocando | ok |
 | 897 | Troca de versão | 1300px Beta → anterior: na versão anterior (☰), áudio tocando (mesmo <audio>), URL igual, "rascunho" no campo | ok |
 | 898 | Troca de versão | 1300px anterior → Beta: áudio tocando, URL igual, "rascunho" no campo | ok |
-| 899 | Troca de versão | 1300px troca sem recarregar a página | ok |
-| 900 | Troca de versão | 1300px troca sem erro no console | ok |
-| 901 | Mini player | 390px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player e da barra | ok |
-| 902 | Mini player | 390px /ponto com faixa tocando: o último item fica todo acima do player | ok |
-| 903 | Mini player | 390px /perfil com faixa tocando: o último item fica todo acima do player | ok |
-| 904 | Mini player | 390px mini player sem erro no console | ok |
-| 905 | Mini player | 768px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player | ok |
-| 906 | Mini player | 768px /ponto com faixa tocando: o último item fica todo acima do player | ok |
-| 907 | Mini player | 768px /perfil com faixa tocando: o último item fica todo acima do player | ok |
-| 908 | Mini player | 768px mini player 12 px acima da borda de baixo | ok |
-| 909 | Mini player | 768px mini player sem erro no console | ok |
-| 910 | Mini player | 1300px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player | ok |
-| 911 | Mini player | 1300px /ponto com faixa tocando: o último item fica todo acima do player | ok |
-| 912 | Mini player | 1300px /perfil com faixa tocando: o último item fica todo acima do player | ok |
-| 913 | Mini player | 1300px barra do player colada embaixo (84 px) e a barra lateral termina em cima dela | ok |
-| 914 | Mini player | 1300px mini player sem erro no console | ok |
-| 915 | Puxar para atualizar | celular, Início: "Solte para atualizar" | ok |
-| 916 | Puxar para atualizar | tablet, Início: "Solte para atualizar" | ok |
-| 917 | Puxar para atualizar | tablet, Charts (rolagem interna no topo): "Solte para atualizar" | ok |
-| 918 | Puxar para atualizar | celular, Charts (rolagem interna no topo): "Solte para atualizar" | ok |
-| 919 | Puxar para atualizar | computador: não puxa: nenhum indicador | ok |
-| 920 | Puxar para atualizar | tablet: soltar depois de 70 px recarrega a página | ok |
-| 921 | Puxar para atualizar | toque que começa num item da fileira não puxa | ok |
+| 899 | Troca de versão | 1300px Fórum no Beta: lista nova (campo "Pesquisar tópicos"), no mesmo caminho /empire-play/forum | ok |
+| 900 | Troca de versão | 1300px troca sem recarregar a página | ok |
+| 901 | Troca de versão | 1300px troca sem erro no console | ok |
+| 902 | Mini player | 390px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player e da barra | ok |
+| 903 | Mini player | 390px /ponto com faixa tocando: o último item fica todo acima do player | ok |
+| 904 | Mini player | 390px /perfil com faixa tocando: o último item fica todo acima do player | ok |
+| 905 | Mini player | 390px mini player sem erro no console | ok |
+| 906 | Mini player | 768px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player | ok |
+| 907 | Mini player | 768px /ponto com faixa tocando: o último item fica todo acima do player | ok |
+| 908 | Mini player | 768px /perfil com faixa tocando: o último item fica todo acima do player | ok |
+| 909 | Mini player | 768px mini player 12 px acima da borda de baixo | ok |
+| 910 | Mini player | 768px mini player sem erro no console | ok |
+| 911 | Mini player | 1300px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player | ok |
+| 912 | Mini player | 1300px /ponto com faixa tocando: o último item fica todo acima do player | ok |
+| 913 | Mini player | 1300px /perfil com faixa tocando: o último item fica todo acima do player | ok |
+| 914 | Mini player | 1300px barra do player colada embaixo (84 px) e a barra lateral termina em cima dela | ok |
+| 915 | Mini player | 1300px mini player sem erro no console | ok |
+| 916 | Puxar para atualizar | celular, Início: "Solte para atualizar" | ok |
+| 917 | Puxar para atualizar | tablet, Início: "Solte para atualizar" | ok |
+| 918 | Puxar para atualizar | tablet, Charts (rolagem interna no topo): "Solte para atualizar" | ok |
+| 919 | Puxar para atualizar | celular, Charts (rolagem interna no topo): "Solte para atualizar" | ok |
+| 920 | Puxar para atualizar | computador: não puxa: nenhum indicador | ok |
+| 921 | Puxar para atualizar | tablet: soltar depois de 70 px recarrega a página | ok |
+| 922 | Puxar para atualizar | toque que começa num item da fileira não puxa | ok |

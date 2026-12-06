@@ -20,6 +20,7 @@ import {
   lerEstadoGuardado,
   lerVistasVendoComo,
   marcacaoBoasVindas,
+  versaoConhecida as calcularVersaoConhecida,
   type EstadoBeta,
 } from "@/lib/beta/cliente";
 import { instalarErrosRecentes } from "@/lib/beta/errosRecentes";
@@ -31,6 +32,11 @@ type Reporte = { texto: string; printUrl?: string; incluirTecnico: boolean };
 export type BetaContexto = {
   estado: EstadoBeta;
   carregado: boolean;
+  /**
+   * `estado.versao` já é confiável: o servidor respondeu OU o aparelho já tinha o estado guardado deste jogador
+   * (o 1º desenho usa esse). Rotas que não podem desenhar a versão errada esperam por isto, não por `carregado`.
+   */
+  versaoConhecida: boolean;
   /** Há jogador e o estado do servidor ainda não chegou (o da tela é o guardado/seguro). */
   confirmando: boolean;
   trocarVersao(v: Versao, extra?: { motivo?: MotivoVolta; texto?: string }): Promise<boolean>;
@@ -46,6 +52,7 @@ export type BetaContexto = {
 const FORA: BetaContexto = {
   estado: ESTADO_SEGURO,
   carregado: false,
+  versaoConhecida: false,
   confirmando: false,
   trocarVersao: async () => false,
   reportar: async () => ({ ok: false, erro: "Indisponível agora." }),
@@ -86,6 +93,8 @@ export function BetaProvider({ children }: { children: ReactNode }) {
     definirVersaoUso(e.versao);
     return e;
   });
+  // O aparelho tinha o estado deste jogador guardado ao abrir? (então `guardado` é o dele, não o estado seguro)
+  const [temGuardado] = useState(() => !!lerEstadoGuardado(idInicial));
   // Sem jogador: não consulta e fica no estado seguro.
   const lido = !!jogadorId;
 
@@ -123,6 +132,7 @@ export function BetaProvider({ children }: { children: ReactNode }) {
   );
   const carregado = lido && !consulta.isPending;
   const confirmando = lido && consulta.isPending;
+  const jaConhecida = calcularVersaoConhecida({ carregado, guardado: temGuardado, mesmoJogador: jogadorId === idInicial });
 
   const trocarVersao = useCallback<BetaContexto["trocarVersao"]>(
     async (v, extra) => {
@@ -189,8 +199,8 @@ export function BetaProvider({ children }: { children: ReactNode }) {
   }, [qc, jogadorId]);
 
   const valor = useMemo<BetaContexto>(
-    () => ({ estado, carregado, confirmando, trocarVersao, reportar, marcarBoasVindas }),
-    [estado, carregado, confirmando, trocarVersao, reportar, marcarBoasVindas],
+    () => ({ estado, carregado, versaoConhecida: jaConhecida, confirmando, trocarVersao, reportar, marcarBoasVindas }),
+    [estado, carregado, jaConhecida, confirmando, trocarVersao, reportar, marcarBoasVindas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

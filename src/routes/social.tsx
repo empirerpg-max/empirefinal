@@ -57,6 +57,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
+import { CHAVE_RASCUNHO_COMPARTILHAR } from "@/components/Compartilhar/FolhaCompartilhar";
 
 // Alternativa ao upload: colar direto o link de uma imagem já hospedada em
 // outro lugar (.png/.jpg/.jpeg/.webp). Só aplica se o link for válido —
@@ -1075,9 +1076,13 @@ function SocialPage() {
   // Uma vez por chegada (cada toque no Criar é uma chegada: carimbo novo);
   // sair do novo=1 ou voltar para uma entrada mais antiga fecha o composer.
   const novoAtendido = useRef<number | null>(null);
+  const rascunhoImagem = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (novo !== 1 || !atalhoValido || voltouAntes) {
-      if (novoAtendido.current !== null) setIsModalOpen(false);
+      if (novoAtendido.current !== null) {
+        setIsModalOpen(false);
+        rascunhoImagem.current = undefined;
+      }
       novoAtendido.current = null;
       return;
     }
@@ -1088,6 +1093,19 @@ function SocialPage() {
       haptic.medium();
       // Beta: o composer abre sobre o Feed, mesmo vindo de outra aba (ex.: News).
       if (betaSocial) setViewMode("Feed");
+      // Vindo do Compartilhar (Beta): abre o composer com a imagem do cartão (lida uma vez).
+      try {
+        const bruto = sessionStorage.getItem(CHAVE_RASCUNHO_COMPARTILHAR);
+        sessionStorage.removeItem(CHAVE_RASCUNHO_COMPARTILHAR);
+        const r = bruto ? (JSON.parse(bruto) as { url?: string; formato?: string }) : null;
+        if (r?.url) {
+          rascunhoImagem.current = r.url;
+          setComposerInitialType("Instagram");
+          setComposerInitialIgMode(r.formato === "stories" ? "Story" : "Feed");
+        }
+      } catch {
+        /* sem rascunho */
+      }
       setIsModalOpen(true);
     } else {
       toast("Crie ou vincule um perfil no Social para postar.");
@@ -1371,6 +1389,7 @@ function SocialPage() {
     setComposerInitialType(null);
     setComposerInitialIgMode("Feed");
     setComposerInitialBlackoutAutor(undefined);
+    rascunhoImagem.current = undefined;
   }
 
   // Disparado pelo <SocialPostComposer> (ver src/components/Social/
@@ -2926,6 +2945,7 @@ function SocialPage() {
           initialType={composerInitialType}
           initialIgMode={composerInitialIgMode}
           initialBlackoutAutor={composerInitialBlackoutAutor}
+          initialImageUrl={rascunhoImagem.current}
           editingPost={
             editingPost
               ? {

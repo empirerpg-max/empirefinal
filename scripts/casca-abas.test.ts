@@ -19,6 +19,13 @@ describe("casca: abas", () => {
                      "/empire-play/presave/abc", "/festivais/inscricao", "/acesso-rapido", "/premiacoes"])
       expect(abaDaRota(r)).toBeNull();
   });
+  test("rotas novas do Catálogo (fase 2+3)", () => {
+    expect(abaDaRota("/empire-play/buscar")).toBe("catalogo");
+    expect(abaDaRota("/empire-play/biblioteca")).toBe("catalogo");
+    expect(abaDaRota("/empire-play/genero/pop")).toBe("catalogo");
+    expect(abaDaRota("/empire-play/album/7")).toBe("catalogo");
+    expect(abaDaRota("/meus-lancamentos")).toBeNull();
+  });
   test("prefixo respeita limite de segmento", () => {
     expect(abaDaRota("/tv-teste-som")).toBeNull();
     expect(abaDaRota("/charts-x")).toBeNull();
@@ -164,6 +171,14 @@ describe("casca: varsDaCasca", () => {
     expect(rotuloVoltar("/empire-play/forum")).toBe("Fórum");
     expect(rotuloVoltar("/tv")).toBe("Início");
     expect(rotuloVoltar("/ponto")).toBe("Voltar");
+  });
+  test("página de gênero empilhada (Task 10): título é o gênero, a aba continua Catálogo, o ‹ sem tela antes vai ao Buscar", () => {
+    expect(paginaEmpilhada("/empire-play/genero/Pop")).toBe("Pop");
+    expect(paginaEmpilhada("/empire-play/genero/Hip%20Hop")).toBe("Hip Hop");
+    expect(paginaEmpilhada("/empire-play/genero")).toBeNull();
+    expect(paginaEmpilhada("/empire-play/genero/Pop/x")).toBeNull();
+    expect(abaMarcadaDaRota("/empire-play/genero/Pop")).toBe("catalogo");
+    expect(destinoSemAnterior("/empire-play/genero/Pop")).toEqual({ to: "/empire-play/buscar", search: { tipo: "tudo" } });
   });
   test("Awards empilhados (Task 13): a vitrine e o detalhe com o nome da premiação", () => {
     expect(paginaEmpilhada("/awards")).toBe("Awards");

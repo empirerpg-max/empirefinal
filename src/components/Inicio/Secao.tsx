@@ -23,7 +23,7 @@ export function Secao({ titulo, acao, children }: { titulo: string; acao?: AcaoS
   return (
     <section aria-label={titulo} className="min-w-0">
       <div className="mx-4 mb-3.5 mt-[22px] flex min-w-0 items-baseline justify-between gap-2.5">
-        <h3 className="min-w-0 truncate text-lg font-extrabold tracking-[-0.02em]">{titulo}</h3>
+        <h3 className="min-w-0 break-words text-lg font-extrabold tracking-[-0.02em]">{titulo}</h3>
         {acao &&
           ("to" in acao ? (
             <Link

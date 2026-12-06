@@ -1,0 +1,62 @@
+// Telas do Catálogo no Beta (fase 2+3): Início · Buscar · Biblioteca (pílulas no alto), a página de gênero e,
+// por enquanto como marcadores, Álbum e Meus lançamentos (Tasks seguintes).
+import { Suspense, lazy } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { FileiraOpcoes, Quadro, TituloTela } from "./pecas";
+
+export type TelaCatalogo = "inicio" | "buscar" | "biblioteca" | "genero" | "album" | "meus-lancamentos";
+
+const InicioCatalogo = lazy(() => import("./InicioCatalogo"));
+const BuscarCatalogo = lazy(() => import("./BuscarCatalogo"));
+const BibliotecaCatalogo = lazy(() => import("./BibliotecaCatalogo"));
+const PaginaGenero = lazy(() => import("./PaginaGenero"));
+
+const SEGMENTOS = [
+  { id: "inicio", rotulo: "Início", inv: "CA-painel-2", para: "/empire-play" },
+  { id: "buscar", rotulo: "Buscar", inv: undefined, para: "/empire-play/buscar" },
+  { id: "biblioteca", rotulo: "Biblioteca", inv: "CA-painel-7", para: "/empire-play/biblioteca" },
+] as const;
+
+function Miolo({ tela, param }: { tela: TelaCatalogo; param?: string }) {
+  switch (tela) {
+    case "inicio": return <InicioCatalogo />;
+    case "buscar": return <BuscarCatalogo />;
+    case "biblioteca": return <BibliotecaCatalogo />;
+    case "genero": return <PaginaGenero genero={param ?? ""} />;
+    default: return null;
+  }
+}
+
+export default function CatalogoBeta({ tela, param }: { tela: TelaCatalogo; param?: string }) {
+  const navigate = useNavigate();
+  // O player de vídeo de hoje não tem entrada no histórico; nas telas do Beta ele é uma camada: voltar fecha só o vídeo.
+  const { currentVideo, closeVideo } = useEmpirePlayer();
+  useHistoryOverlay(!!currentVideo, closeVideo);
+  const comSegmento = tela === "inicio" || tela === "buscar" || tela === "biblioteca";
+  if (!comSegmento && tela !== "genero") return <main data-tela={`catalogo-${tela}`} data-param={param} className="min-h-[50vh]" />;
+  return (
+    <Quadro tela={`catalogo-${tela}`}>
+      {comSegmento && (
+        <>
+          <TituloTela>Catálogo</TituloTela>
+          <FileiraOpcoes
+            rotulo="Telas do Catálogo"
+            grupo="catalogo-segmento"
+            selecionado={tela}
+            onEscolher={(id) => {
+              const s = SEGMENTOS.find((x) => x.id === id)!;
+              void navigate({ to: s.para, search: (id === "buscar" ? { tipo: "tudo" } : {}) as never });
+            }}
+            className="mb-4"
+            itens={SEGMENTOS.map((s) => ({ id: s.id, rotulo: s.rotulo, inv: s.inv }))}
+          />
+        </>
+      )}
+      <Suspense fallback={<div className="min-h-[40vh]" />}>
+        <Miolo tela={tela} param={param} />
+      </Suspense>
+    </Quadro>
+  );
+}

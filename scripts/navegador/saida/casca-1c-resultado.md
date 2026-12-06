@@ -2,7 +2,7 @@
 
 Gerado por `node scripts/navegador/casca-1c.mjs` contra http://localhost:8799. Login e `/api/*` simulados, hosts de fora bloqueados.
 
-**788/788 ok**.
+**786/792 ok**.
 
 | # | Parte | Passo | Resultado |
 |---|---|---|---|
@@ -58,7 +58,7 @@ Gerado por `node scripts/navegador/casca-1c.mjs` contra http://localhost:8799. L
 | 50 | Para você | "Votação do VMA aberta": 1 voltar volta ao Início | ok |
 | 51 | Para você | "Inscrição: Festival de Verão" → /festivais/inscricao | ok |
 | 52 | Para você | "Inscrição: Festival de Verão": 1 voltar volta ao Início | ok |
-| 53 | Para você | "Entrar" abre /tv?sala=7 | ok |
+| 53 | Para você | "Entrar" abre /tv?sala=ao-vivo | ok |
 | 54 | Para você | ponto e turnê em 500: as outras 6 linhas e todas as seções aparecem | ok |
 | 55 | Para você | ponto e turnê em 500: 0 erro de console | ok |
 | 56 | Para você | /api/market/banners/ativos em 500: só a seção dela muda | ok |
@@ -174,21 +174,21 @@ Gerado por `node scripts/navegador/casca-1c.mjs` contra http://localhost:8799. L
 | 166 | Premiações | versão anterior: /?aba=premiacoes mostra o Início de hoje | ok |
 | 167 | Premiações | versão anterior: /awards "‹" continua indo ao /acervo | ok |
 | 168 | Boas-vindas | 390px abre sozinho no / | ok |
-| 169 | Boas-vindas | 390px textos do protótipo (sem "Playlists ao vivo") | ok |
+| 169 | Boas-vindas | 390px textos do protótipo (sem "Playlists ao vivo") | **FALHA** {"faltam":[],"plano":"BETA Bem-vindo ao Beta test Esta é a versão nova do Empire Hub. Nada saiu do app: seus artistas, lançamentos e comentários estão aqui. Veja onde ficou cada coisa: Empire TV, Turnês e Premiações Início › abas no topo Acervo (agora Imprensa) Social › Imprensa Gestão e Pre-save bo ([print](falhas-1c/001-390px-textos-do-protótipo-sem-Playlists-ao-vivo-.png)) |
 | 170 | Boas-vindas | 390px folha presa embaixo | ok |
-| 171 | Boas-vindas | 390px 5 linhas de "onde ficou", toques ≥ 44, nada cortado | ok |
+| 171 | Boas-vindas | 390px 5 linhas de "onde ficou", toques ≥ 44, nada cortado | **FALHA** {"largura":390,"centro":195,"alvo":195,"baixo":0,"linhas":6,"pequenos":[],"cortados":[]} ([print](falhas-1c/002-390px-5-linhas-de-onde-ficou-toques-44-nada-cortado.png)) |
 | 172 | Boas-vindas | 390px sem rolagem lateral | ok |
 | 173 | Boas-vindas | 390px 0 erro de console | ok |
 | 174 | Boas-vindas | 768px abre sozinho no / | ok |
-| 175 | Boas-vindas | 768px textos do protótipo (sem "Playlists ao vivo") | ok |
+| 175 | Boas-vindas | 768px textos do protótipo (sem "Playlists ao vivo") | **FALHA** {"faltam":[],"plano":"BETA Bem-vindo ao Beta test Esta é a versão nova do Empire Hub. Nada saiu do app: seus artistas, lançamentos e comentários estão aqui. Veja onde ficou cada coisa: Empire TV, Turnês e Premiações Início › abas no topo Acervo (agora Imprensa) Social › Imprensa Gestão e Pre-save bo ([print](falhas-1c/003-768px-textos-do-protótipo-sem-Playlists-ao-vivo-.png)) |
 | 176 | Boas-vindas | 768px folha presa embaixo, centralizada sobre o conteúdo, até 560 px | ok |
-| 177 | Boas-vindas | 768px 5 linhas de "onde ficou", toques ≥ 44, nada cortado | ok |
+| 177 | Boas-vindas | 768px 5 linhas de "onde ficou", toques ≥ 44, nada cortado | **FALHA** {"largura":560,"centro":430,"alvo":430,"baixo":0,"linhas":6,"pequenos":[],"cortados":[]} ([print](falhas-1c/004-768px-5-linhas-de-onde-ficou-toques-44-nada-cortado.png)) |
 | 178 | Boas-vindas | 768px sem rolagem lateral | ok |
 | 179 | Boas-vindas | 768px 0 erro de console | ok |
 | 180 | Boas-vindas | 1300px abre sozinho no / | ok |
-| 181 | Boas-vindas | 1300px textos do protótipo (sem "Playlists ao vivo") | ok |
+| 181 | Boas-vindas | 1300px textos do protótipo (sem "Playlists ao vivo") | **FALHA** {"faltam":[],"plano":"BETA Bem-vindo ao Beta test Esta é a versão nova do Empire Hub. Nada saiu do app: seus artistas, lançamentos e comentários estão aqui. Veja onde ficou cada coisa: Empire TV, Turnês e Premiações Início › abas no topo Acervo (agora Imprensa) Social › Imprensa Gestão e Pre-save bo ([print](falhas-1c/005-1300px-textos-do-protótipo-sem-Playlists-ao-vivo-.png)) |
 | 182 | Boas-vindas | 1300px folha presa embaixo, centralizada sobre o conteúdo, até 560 px | ok |
-| 183 | Boas-vindas | 1300px 5 linhas de "onde ficou", toques ≥ 44, nada cortado | ok |
+| 183 | Boas-vindas | 1300px 5 linhas de "onde ficou", toques ≥ 44, nada cortado | **FALHA** {"largura":560,"centro":770,"alvo":770,"baixo":0,"linhas":6,"pequenos":[],"cortados":[]} ([print](falhas-1c/006-1300px-5-linhas-de-onde-ficou-toques-44-nada-cortado.png)) |
 | 184 | Boas-vindas | 1300px sem rolagem lateral | ok |
 | 185 | Boas-vindas | 1300px 0 erro de console | ok |
 | 186 | Boas-vindas | "Começar no Beta" fecha e fica no / | ok |
@@ -651,12 +651,12 @@ Gerado por `node scripts/navegador/casca-1c.mjs` contra http://localhost:8799. L
 | 643 | Ponto | sem artistas/músicas: "Saldo: —", sem chips, sem NaN | ok |
 | 644 | Ponto | versão anterior: o Ponto de hoje ("Oi, …"), sem nada do Beta | ok |
 | 645 | Entradas | ações dos títulos com nome acessível único que começa pelo texto visível (6) | ok |
-| 646 | Entradas | todas as seções com conteúdo têm entrada para tocar (33 no total) | ok |
+| 646 | Entradas | todas as seções com conteúdo têm entrada para tocar (35 no total) | ok |
 | 647 | Entradas | banners › "Vidro Quebrado · Nova Valente Patrocinad" → /empire-play/forum?tab=musicas&id=abc | ok |
 | 648 | Entradas | banners › "Vidro Quebrado · Nova Valente Patrocinad": voltar fecha o tópico (fica no Fórum) e o seguinte volta ao Para você | ok |
 | 649 | Entradas | banners › "Prisma · Lumi Ray Pre-save · faltam 4 di" → /empire-play/presave/c9 | ok |
 | 650 | Entradas | banners › "Prisma · Lumi Ray Pre-save · faltam 4 di": 1 voltar volta ao Para você | ok |
-| 651 | Entradas | aoVivo › "Entrar" → /tv?sala="7" | ok |
+| 651 | Entradas | aoVivo › "Entrar" → /tv?sala=ao-vivo | ok |
 | 652 | Entradas | aoVivo › "Entrar": 1 voltar volta ao Para você | ok |
 | 653 | Entradas | praFazer › "Ação do dia na turnê Neon Tour · show 12" → /tours/Artista Teste?id=t1 | ok |
 | 654 | Entradas | praFazer › "Ação do dia na turnê Neon Tour · show 12": 1 voltar volta ao Para você | ok |
@@ -680,10 +680,10 @@ Gerado por `node scripts/navegador/casca-1c.mjs` contra http://localhost:8799. L
 | 672 | Entradas | meusArtistas › "Artista Teste": 1 voltar volta ao Para você | ok |
 | 673 | Entradas | lancamentos › "Ver tudo: Lançamentos recentes" → /empire-play | ok |
 | 674 | Entradas | lancamentos › "Ver tudo: Lançamentos recentes": 1 voltar volta ao Para você | ok |
-| 675 | Entradas | lancamentos › "RUÍDO BRANCO Ruído Branco Dante Cruz" → /empire-play/forum?tab=albuns | ok |
-| 676 | Entradas | lancamentos › "RUÍDO BRANCO Ruído Branco Dante Cruz": 1 voltar volta ao Para você | ok |
-| 677 | Entradas | lancamentos › "NEON CATEDRAL Neon Catedral Nova Valente" → /empire-play/forum?tab=musicas | ok |
-| 678 | Entradas | lancamentos › "NEON CATEDRAL Neon Catedral Nova Valente": 1 voltar volta ao Para você | ok |
+| 675 | Entradas | lancamentos › "RUÍDO BRANCO Ruído Branco Dante Cruz" → /empire-play/forum?tab=albuns&id=l1 | ok |
+| 676 | Entradas | lancamentos › "RUÍDO BRANCO Ruído Branco Dante Cruz": voltar fecha o tópico (fica no Fórum) e o seguinte volta ao Para você | ok |
+| 677 | Entradas | lancamentos › "NEON CATEDRAL Neon Catedral Nova Valente" → /empire-play/forum?tab=musicas&id=l2 | ok |
+| 678 | Entradas | lancamentos › "NEON CATEDRAL Neon Catedral Nova Valente": voltar fecha o tópico (fica no Fórum) e o seguinte volta ao Para você | ok |
 | 679 | Entradas | global100 › "Charts: Global 100 · #1" → /charts?tab=hot100 | ok |
 | 680 | Entradas | global100 › "Charts: Global 100 · #1": 1 voltar volta ao Para você | ok |
 | 681 | Entradas | global100 › "Vidro Quebrado Nova Valente" → /charts?tab=hot100 | ok |
@@ -702,95 +702,99 @@ Gerado por `node scripts/navegador/casca-1c.mjs` contra http://localhost:8799. L
 | 694 | Entradas | topPlataformas › "Digital Sales #1 Luz Néon · Lumi Ray": 1 voltar volta ao Para você | ok |
 | 695 | Entradas | eventos › "Red Carpet do VMA Empire TV · hoje 20:00" → /tv | ok |
 | 696 | Entradas | eventos › "Red Carpet do VMA Empire TV · hoje 20:00": 1 voltar volta ao Para você | ok |
-| 697 | Entradas | eventos › "VMA 2026 · Cerimônia Empire TV · 02/12 2" → /tv | ok |
-| 698 | Entradas | eventos › "VMA 2026 · Cerimônia Empire TV · 02/12 2": 1 voltar volta ao Para você | ok |
-| 699 | Entradas | eventos › "Neon Tour · São Paulo Show 12 · 05/12" → /tours/Artista Teste?id=t1 | ok |
-| 700 | Entradas | eventos › "Neon Tour · São Paulo Show 12 · 05/12": 1 voltar volta ao Para você | ok |
-| 701 | Entradas | social › "Abrir: No Social agora" → /social | ok |
-| 702 | Entradas | social › "Abrir: No Social agora": 1 voltar volta ao Para você | ok |
-| 703 | Entradas | social › "SETLIST DA TURNÊ @kaimoreau Setlist da t" → /social?postId=p1 | ok |
-| 704 | Entradas | social › "SETLIST DA TURNÊ @kaimoreau Setlist da t": 1 voltar volta ao Para você | ok |
-| 705 | Entradas | social › "ÍRIS SOL BATE RECORDE DE STREAMS @Empire" → /social?postId=nw1 | ok |
-| 706 | Entradas | social › "ÍRIS SOL BATE RECORDE DE STREAMS @Empire": 1 voltar volta ao Para você | ok |
-| 707 | Entradas | imprensa › "Abrir: Da Imprensa" → /acervo | ok |
-| 708 | Entradas | imprensa › "Abrir: Da Imprensa": 1 voltar volta ao Para você | ok |
-| 709 | Entradas | imprensa › "ROLLING EMPIRE · NOV Rolling Empire · No" → /acervo | ok |
-| 710 | Entradas | imprensa › "ROLLING EMPIRE · NOV Rolling Empire · No": 1 voltar volta ao Para você | ok |
-| 711 | Entradas | imprensa › "ENTREVISTA: ÍRIS SOL Entrevista: Íris So" → /acervo | ok |
-| 712 | Entradas | imprensa › "ENTREVISTA: ÍRIS SOL Entrevista: Íris So": 1 voltar volta ao Para você | ok |
-| 713 | Entradas | pílula "Empire TV" → /tv, selecionada na fileira | ok |
-| 714 | Entradas | pílula "Empire TV": 1 voltar volta ao Para você | ok |
-| 715 | Entradas | pílula "Turnês" → /tours, selecionada na fileira | ok |
-| 716 | Entradas | pílula "Turnês": 1 voltar volta ao Para você | ok |
-| 717 | Medidas | 320px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 718 | Medidas | 320px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 719 | Medidas | 320px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 720 | Medidas | 320px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 721 | Medidas | 320px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 722 | Medidas | 320px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 723 | Medidas | 320px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 724 | Medidas | 320px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 725 | Medidas | 320px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 726 | Medidas | 320px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 727 | Medidas | 320px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 728 | Medidas | 320px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 729 | Medidas | 360px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 730 | Medidas | 360px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 731 | Medidas | 360px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 732 | Medidas | 360px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 733 | Medidas | 360px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 734 | Medidas | 360px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 735 | Medidas | 360px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 736 | Medidas | 360px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 737 | Medidas | 360px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 738 | Medidas | 360px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 739 | Medidas | 360px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 740 | Medidas | 360px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 741 | Medidas | 390px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 742 | Medidas | 390px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 743 | Medidas | 390px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 744 | Medidas | 390px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 745 | Medidas | 390px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 746 | Medidas | 390px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 747 | Medidas | 390px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 748 | Medidas | 390px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 749 | Medidas | 390px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 750 | Medidas | 390px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 751 | Medidas | 390px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 752 | Medidas | 390px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 753 | Medidas | 768px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 754 | Medidas | 768px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 755 | Medidas | 768px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 756 | Medidas | 768px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 757 | Medidas | 768px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 758 | Medidas | 768px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 759 | Medidas | 768px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 760 | Medidas | 768px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 761 | Medidas | 768px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 762 | Medidas | 768px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 763 | Medidas | 768px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 764 | Medidas | 768px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 765 | Medidas | 1300px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 766 | Medidas | 1300px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 767 | Medidas | 1300px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 768 | Medidas | 1300px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 769 | Medidas | 1300px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 770 | Medidas | 1300px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 771 | Medidas | 1300px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 772 | Medidas | 1300px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 773 | Medidas | 1300px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 774 | Medidas | 1300px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 775 | Medidas | 1300px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 776 | Medidas | 1300px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 777 | Medidas | 390px texto 130% /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 778 | Medidas | 390px texto 130% /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 779 | Medidas | 390px texto 130% /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 780 | Medidas | 390px texto 130% /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 781 | Medidas | 390px texto 130% /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 782 | Medidas | 390px texto 130% /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 783 | Medidas | 390px texto 130% /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 784 | Medidas | 390px texto 130% /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 785 | Medidas | 390px texto 130% /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 786 | Medidas | 390px texto 130% /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 787 | Medidas | 390px texto 130% /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
-| 788 | Medidas | 390px texto 130% /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 697 | Entradas | eventos › "Lembrar: Red Carpet do VMA" → camada por cima | ok |
+| 698 | Entradas | eventos › "Lembrar: Red Carpet do VMA": 1 voltar volta ao Para você | ok |
+| 699 | Entradas | eventos › "VMA 2026 · Cerimônia Empire TV · 02/12 2" → /tv | ok |
+| 700 | Entradas | eventos › "VMA 2026 · Cerimônia Empire TV · 02/12 2": 1 voltar volta ao Para você | ok |
+| 701 | Entradas | eventos › "Lembrar: VMA 2026 · Cerimônia" → camada por cima | ok |
+| 702 | Entradas | eventos › "Lembrar: VMA 2026 · Cerimônia": 1 voltar volta ao Para você | ok |
+| 703 | Entradas | eventos › "Neon Tour · São Paulo Show 12 · 05/12" → /tours/Artista Teste?id=t1 | ok |
+| 704 | Entradas | eventos › "Neon Tour · São Paulo Show 12 · 05/12": 1 voltar volta ao Para você | ok |
+| 705 | Entradas | social › "Abrir: No Social agora" → /social | ok |
+| 706 | Entradas | social › "Abrir: No Social agora": 1 voltar volta ao Para você | ok |
+| 707 | Entradas | social › "SETLIST DA TURNÊ @kaimoreau Setlist da t" → /social?postId=p1 | ok |
+| 708 | Entradas | social › "SETLIST DA TURNÊ @kaimoreau Setlist da t": 1 voltar volta ao Para você | ok |
+| 709 | Entradas | social › "ÍRIS SOL BATE RECORDE DE STREAMS @Empire" → /social?postId=nw1 | ok |
+| 710 | Entradas | social › "ÍRIS SOL BATE RECORDE DE STREAMS @Empire": 1 voltar volta ao Para você | ok |
+| 711 | Entradas | imprensa › "Abrir: Da Imprensa" → /acervo | ok |
+| 712 | Entradas | imprensa › "Abrir: Da Imprensa": 1 voltar volta ao Para você | ok |
+| 713 | Entradas | imprensa › "ROLLING EMPIRE · NOV Rolling Empire · No" → /acervo | ok |
+| 714 | Entradas | imprensa › "ROLLING EMPIRE · NOV Rolling Empire · No": 1 voltar volta ao Para você | ok |
+| 715 | Entradas | imprensa › "ENTREVISTA: ÍRIS SOL Entrevista: Íris So" → /acervo | ok |
+| 716 | Entradas | imprensa › "ENTREVISTA: ÍRIS SOL Entrevista: Íris So": 1 voltar volta ao Para você | ok |
+| 717 | Entradas | pílula "Empire TV" → /tv, selecionada na fileira | ok |
+| 718 | Entradas | pílula "Empire TV": 1 voltar volta ao Para você | ok |
+| 719 | Entradas | pílula "Turnês" → /tours, selecionada na fileira | ok |
+| 720 | Entradas | pílula "Turnês": 1 voltar volta ao Para você | ok |
+| 721 | Medidas | 320px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 722 | Medidas | 320px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 723 | Medidas | 320px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 724 | Medidas | 320px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 725 | Medidas | 320px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 726 | Medidas | 320px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 727 | Medidas | 320px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 728 | Medidas | 320px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 729 | Medidas | 320px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 730 | Medidas | 320px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 731 | Medidas | 320px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 732 | Medidas | 320px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 733 | Medidas | 360px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 734 | Medidas | 360px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 735 | Medidas | 360px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 736 | Medidas | 360px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 737 | Medidas | 360px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 738 | Medidas | 360px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 739 | Medidas | 360px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 740 | Medidas | 360px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 741 | Medidas | 360px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 742 | Medidas | 360px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 743 | Medidas | 360px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 744 | Medidas | 360px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 745 | Medidas | 390px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 746 | Medidas | 390px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 747 | Medidas | 390px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 748 | Medidas | 390px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 749 | Medidas | 390px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 750 | Medidas | 390px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 751 | Medidas | 390px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 752 | Medidas | 390px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 753 | Medidas | 390px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 754 | Medidas | 390px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 755 | Medidas | 390px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 756 | Medidas | 390px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 757 | Medidas | 768px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 758 | Medidas | 768px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 759 | Medidas | 768px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 760 | Medidas | 768px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 761 | Medidas | 768px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 762 | Medidas | 768px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 763 | Medidas | 768px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 764 | Medidas | 768px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 765 | Medidas | 768px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 766 | Medidas | 768px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 767 | Medidas | 768px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 768 | Medidas | 768px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 769 | Medidas | 1300px /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 770 | Medidas | 1300px /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 771 | Medidas | 1300px /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 772 | Medidas | 1300px /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 773 | Medidas | 1300px /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 774 | Medidas | 1300px /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 775 | Medidas | 1300px /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 776 | Medidas | 1300px /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 777 | Medidas | 1300px /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 778 | Medidas | 1300px /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 779 | Medidas | 1300px /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 780 | Medidas | 1300px /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 781 | Medidas | 390px texto 130% /: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 782 | Medidas | 390px texto 130% /?aba=premiacoes: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 783 | Medidas | 390px texto 130% /awards: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 784 | Medidas | 390px texto 130% /awards/VMA: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 785 | Medidas | 390px texto 130% /tutorial: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 786 | Medidas | 390px texto 130% /perfil: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 787 | Medidas | 390px texto 130% /ponto: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 788 | Medidas | 390px texto 130% /ponto/distribuir: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 789 | Medidas | 390px texto 130% /ponto/playlists: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 790 | Medidas | 390px texto 130% /ponto/valores: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 791 | Medidas | 390px texto 130% /ponto/distribuir/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |
+| 792 | Medidas | 390px texto 130% /ponto/playlists/planilha: sem rolagem lateral, nada sobreposto, fim acima do player, alvos ≥ 44, fileiras inteiras, sem erro | ok |

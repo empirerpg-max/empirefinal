@@ -1,3 +1,4 @@
+import { comDesvio } from "@/components/Catalogo/DesvioCatalogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Music, Play, MessageSquare, MoreVertical, Search } from "lucide-react";
@@ -10,7 +11,7 @@ import { AddToPlaylistSheet } from "@/components/AddToPlaylistSheet";
 import { LoadErrorState } from "@/components/LoadErrorState";
 
 export const Route = createFileRoute("/empire-play/musicas")({
-  component: EmpirePlayMusicas,
+  component: comDesvio(EmpirePlayMusicas),
 });
 
 function EmpirePlayMusicas() {

@@ -815,3 +815,151 @@ capturas reais, na sala (em pé, coluna e menu da mensagem), na aba Empire TV e 
 - Calendário: segmentos do mesmo evento em grupos separados; galeria do Red Carpet até 5 min sem look novo; `agoraServidor` por render; tela cheia da foto fecha só por ✕/fundo (igual ao antigo).
 - Lembrete: se a execução do cron cair entre marcar `enviado_em` e gravar o sino (raríssimo), aquele lote fica sem sino (a marca vem antes para duas rodadas nunca avisarem a mesma pessoa duas vezes).
 - **Perguntas ao dono (formas do Beta):** forma do calendário (mês inteiro; no computador mês à esquerda e lista à direita), setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5 e a capa do cartão.
+
+## Catálogo no Beta (fase 2+3, Tasks 8 a 11)
+
+Telas: `CatalogoBeta` (`src/components/Catalogo/beta/`) é a casca: título "Catálogo" + fileira de pílulas **Início · Buscar ·
+Biblioteca** (`ScrollRow`), e escolhe o miolo. A versão anterior continua nas rotas de hoje, sem uma linha mudada no DOM
+dela: o Beta entra por `useBeta().estado.versao === "beta"` (índice `/empire-play`) ou pelo desvio (`DesvioCatalogo`).
+
+| Tela | Rota | Miolo |
+|---|---|---|
+| Início | `/empire-play` | `InicioCatalogo` (banners, Continue ouvindo, Lançamentos, Mais comentados no Fórum, Playlists da comunidade, Clipes novos, Charts ao vivo) |
+| Buscar | `/empire-play/buscar?tipo=&q=&filter=` | `BuscarCatalogo` + `ListasBuscar` (Músicas, Vídeos, Álbuns = catálogo único, Artistas) |
+| Gênero | `/empire-play/genero/$genero` | `PaginaGenero` (tela empilhada: título do cabeçalho = gênero; ‹ sem tela antes vai ao Buscar) |
+| Biblioteca | `/empire-play/biblioteca?lista=` | `BibliotecaCatalogo` (seis listas em folhas `useHistoryOverlay`, Tocadas recentemente, Nova playlist) |
+
+Regras que ficaram:
+- **Cada lista usa as MESMAS rotas e chaves de cache** (`src/lib/catalogo/leituras.ts`, 5 min, sem intervalo, sem foco): abrir
+  Buscar depois do Início, ou o gênero depois do Buscar, não pede de novo. Nenhuma rota nova de catálogo.
+  Pedidos ao abrir (frio): Início 7, Buscar Tudo 1, Músicas 1, Vídeos 2, Álbuns 3, Artistas 2, Biblioteca 3, gênero 5
+  (vindo do Buscar: só o índice do painel). Tetos em `scripts/navegador/tetos-2-3.json`.
+- **Biblioteca (P2)**: `GET /api/biblioteca`, `POST /api/biblioteca/salvar`, `POST /api/biblioteca/remover`. O jogador vem
+  SEMPRE da sessão (nunca do corpo). Tabela `biblioteca_item` (`WITHOUT ROWID`, chave `(jogador_id, tipo, ref)`), criada
+  também sob demanda; limite de 500 itens por jogador (409 "Biblioteca cheia"). Custo por uso: leitura = 1 consulta por
+  chave primária (até 500 linhas, em média poucas dezenas), 1 por abertura em 5 min; salvar = 1 consulta de existência
+  (1 linha) + 1 contagem (até 500 linhas do jogador) + 1 escrita; remover = 1 escrita. Nada automático escreve; nada
+  repete sozinho. Estimativa: 300 jogadores × 10 aberturas × 30 linhas = 90 mil linhas lidas/dia e 300 × 5 salvamentos ×
+  ~250 = 375 mil, contra 5 milhões; escritas ~1.500/dia contra 100 mil.
+- **"Vendo como"** não grava (o token é o do jogador visto e o servidor não distingue o admin); sem login o ♡ só avisa.
+- **Camadas**: o player de vídeo e a folha "Adicionar à playlist" de hoje não têm entrada no histórico; nas telas do
+  Beta (`CatalogoBeta`, `ListaMusicas`) viram camada `useHistoryOverlay` (voltar fecha só eles). A playlist aberta pelo
+  Top do gênero usa a camada antiga (`empireSlidingPlaylist`, a mesma do Charts › Ao vivo): nada de `useHistoryOverlay`
+  por baixo dela.
+- **Continue ouvindo** é só do aparelho (`localStorage`, 20 itens, sem pedido); registra ao tocar uma playlist ou um álbum
+  antigo (`useRegistrarHistorico`, não faz nada na versão anterior). Álbum atual ainda não registra: abrir o tópico não é
+  "ouvir"; fecha na Task 17, com o Tocar da página do lançamento.
+- Roteiro: `scripts/navegador/catalogo-2-3.mjs` (blocos `inicio,buscar,genero,biblioteca`; `PARADO_S` = espera sem pedidos).
+
+## Lista do Fórum no Beta (fase 2+3, Task 12)
+
+`/empire-play/forum` no Beta = `ForumBeta` (`src/components/Forum/beta/`), protótipo `forum()`; a versão anterior continua
+com o `Forum` de hoje, sem mudança (a rota escolhe por `useBeta().estado.versao === "beta"`).
+
+- **Regras puras** em `src/lib/forum/lista.ts` (com `bun test`): `montarLista` (junta músicas, vídeos e álbuns; ordem = último
+  comentário mais recente, o resto na ordem de hoje), `filtrarLista` (categoria, "Não comentei", tipo de vídeo só em Vídeos,
+  busca por título/artista/álbum, artista, de/até), `tiposDeVideo`, `artistasDaLista`, `tempoRelativo`.
+- **Leituras** (`useListasForum`): as MESMAS rotas de hoje (`/api/empire-play/{musicas,videos,albuns}`,
+  `/api/forum/meus-comentarios`, `/api/awards/todos`) + `useResumoForum` (`/api/forum/resumo`, Task 7). 6 pedidos ao abrir
+  (teto 6), cache de 5 min, nada repete sozinho, nenhuma rota nova.
+- **Falhas**: resumo (ou premiações) falhando = a lista abre igual, sem número de comentários nem último comentário (nunca
+  "0 comentários"); `meus-comentarios` falhando ou sem login = nunca "você ainda não comentou", "Não comentei" desabilitado
+  com aviso; uma lista falhando = as outras aparecem com aviso e "Tentar de novo"; as três = erro com "Tentar novamente".
+- **Regra das notas**: só vídeo tem Likes (`notaLikes`); música e álbum nunca (testado com nota na fonte).
+- **Tópico dentro da casca (até a Task 17)**: tocar numa linha monta o `Forum` de hoje (UMA vez, no 1º tópico; depois só troca
+  o `initialItemId` dele) e esconde a lista (`hidden`, sem desmontar: busca, categoria, filtros e rolagem voltam como estavam;
+  a rolagem de `#app-scroll` é guardada ao abrir e devolvida ao voltar). Abrir 3 tópicos de Músicas custa 15 pedidos, não 21
+  (teto em `tetos-2-3.json`). Ele
+  reescreve a URL e empurra uma entrada de histórico própria (`useBackClose`); a lista volta quando o `?id=` some da barra
+  (voltar do aparelho, "Voltar para lista" ou ação de admin). O `ForumBeta` lê o id de `window.location` (o estado do
+  roteador fica para trás da barra nesse fluxo) e, ao fechar pelo botão, sai da entrada que o Fórum de hoje deixou
+  órfã, para um "voltar" a mais não ficar parado.
+- **Pre-save (🚀)**: o dado não vem de nenhuma lista de hoje; ligá-lo pede `/api/presave/banners-ativos` (+1 pedido, 7 > teto 6).
+  `montarLista` já aceita `presaveIds`; a tela não passa nada até o dono decidir.
+- Link direto (`?id=`) na versão anterior não espera o servidor do Beta quando o aparelho já tem o estado guardado
+  (`useBeta().versaoConhecida`); só o 1º uso num aparelho novo espera (até 3 s). Prova: `ATRASO_ESTADO_MS=2000` no `anterior-igual`.
+- Roteiro: `scripts/navegador/forum-2-3.mjs` (blocos `lista,filtros,topico,volta,falhas`), ids `FO-1` a `FO-17`.
+
+## Fase 2 + 3 — Entrega 1 (Charts, Catálogo e lista do Fórum no Beta)
+
+Estado: **Entrega 1 pronta**, esperando o OK do dono para ir ao main (Tasks 1–13 do plano
+`docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; design em
+`docs/superpowers/specs/2026-12-05-fase-2-3-charts-catalogo-forum-design.md`; inventário "o que aparece hoje" em
+`docs/superpowers/specs/2026-12-05-inventario-o-que-aparece-hoje.md`, 162 ids, todos conferidos por script). A versão
+anterior ficou idêntica (`anterior-igual.mjs`, 0 pixel e HTML igual; veja "Conferência" abaixo). A **Entrega 2** (Tasks 14–20:
+página do lançamento, `/meus-lancamentos`, editor e Pre save) não começou.
+
+### O que existe e onde fica
+| O quê | Onde | Notas |
+|---|---|---|
+| Charts em 8 abas (Ao vivo, Global 100, Paradas, Spotify, Apple Music, YouTube, Álbuns, Sales) | `src/components/Charts/beta/ChartsBeta.tsx`, `FileiraPilulas.tsx` (`ScrollRow`), `ChartPlaylist.tsx`, `LinhaChart.tsx`; regras em `src/lib/charts/*` (abas, movimento, fila, catálogo, leituras) | `/charts?tab=`; cada chart semanal vira playlist (Tocar, Aleatório, busca, data, estilo, visões Global / Por país / Artistas do mês); mesmas rotas `/api/charts` de hoje, nenhum cálculo novo |
+| Ao vivo | `AoVivoBeta.tsx` + `TelaPlaylistAoVivo.tsx` (cópia de `TelaPlaylist` com a barra proporcional AV-11, decisão do dono) | o painel é o de hoje (`PlaylistsInicio`), reaproveitado; a cópia sai na fase 6 |
+| Compartilhar (6.22) | `src/components/Compartilhar/FolhaCompartilhar.tsx`, `src/lib/compartilhar/cartao.ts`, `src/lib/charts/cartao.ts`; item "Compartilhar" no ⋯ da linha do chart e do player | cartão em canvas 1080×1350 (Feed) e 1080×1920 (Stories); Postar envia a imagem (upload do Social), guarda o rascunho em `sessionStorage` e abre `/social?novo=1`; Baixar; Copiar link |
+| ▲N / NEW / ▼ | `src/lib/charts/movimento.ts` (`movimentoDoSt`), `variacao` em `api.topCharts`, selo no #1 do Para você | o `st` real do D1 traz só seta/NEW/=, sem o número; "▲N" só aparece quando a fonte trouxer "+3" |
+| Catálogo: Início, Buscar, gênero, Biblioteca | `src/components/Catalogo/beta/*`, `src/lib/catalogo/*` (detalhes na seção "Catálogo no Beta") | foto do artista no gênero = capa do single mais recente dele (decisão do dono, sem pedido a mais) |
+| Biblioteca no servidor | `backend/src/services/bibliotecaService.ts`, `GET /api/biblioteca`, `POST /api/biblioteca/{salvar,remover}`, tabelas `biblioteca_item` e `biblioteca_gravacao_dia` (`d1/schema.sql`) | jogador sempre da sessão; 500 itens; **200 gravações por jogador por dia** (1 linha por jogador, 429 depois); texto aparado igual no app e no servidor |
+| Resumo do Fórum | `backend/src/services/forumResumo.ts`, `GET /api/forum/resumo`, tabela `forum_resumo` | trava `gerando_ate`, cache de 60 s, reconstrói no máximo a cada 10 min; só tópico, autor, trecho de 80 caracteres e data (nunca nota). Se `Comentarios_MV` passar de ~1.000 linhas, subir `INTERVALO_MS` para 30 min |
+| Lista do Fórum | `src/components/Forum/beta/ForumBeta.tsx`, `src/lib/forum/lista.ts` (seção "Lista do Fórum no Beta") | prêmio com o texto inteiro (decisão do dono); a lista não desmonta ao abrir tópico |
+| Desvios entre versões | `src/lib/catalogo/rotas.ts`, `DesvioCatalogo`/`comDesvio` nas rotas antigas | só navega sem camada aberta; link antigo no Beta cai na tela nova |
+
+### Regras que a Entrega 1 fixou
+- **Teto de pedidos por tela** (`scripts/navegador/tetos-2-3.json`, medido por `medir-pedidos.mjs`): tela do Beta ≤ tela de hoje + 2;
+  telas novas têm teto fixo (Biblioteca 5, gênero 5, Catálogo › Início 7, `/charts` 7). Inclui o cenário "abrir 3 tópicos
+  seguidos" no Fórum (teto 16 e 19). `scripts/checar-custo-beta.sh` reprova `refetchInterval` sem pausa em segundo plano,
+  `setInterval` sem checar `visibilityState` e rota nova fora da lista.
+- **`useBeta().versaoConhecida`** (= carregado ou estado do Beta já guardado neste aparelho): a rota do Fórum e o link `?id=` não
+  esperam o servidor quando o aparelho já tem o estado; só o 1º uso num aparelho novo espera (até 3 s).
+- **Recaptura do `anterior-igual`** só quando a diferença é de 1 a 50 px com HTML igual (ruído de pintura, conhecido: 9 px);
+  acima disso reprova direto. `anterior-igual-prova.mjs` prova o mecanismo (igual passa, CSS diferente reprova, diferença grande
+  intermitente reprova) e roda no `conferir-tv.sh`.
+- **Roteiros novos procuram só elementos visíveis**: com tópico aberto a lista do Beta fica escondida (`hidden`) atrás dele, então
+  `h1`/texto "primeiro" do DOM pode ser o do elemento escondido (`forum-link-notificacao.mjs` e `inventario-2-3.mjs` já filtram).
+- **`casca-movimento.mjs`**: quando só a duração de Criar, troca de tela ou ⋯ passa de 0,3 s por pouco (até 0,45 s), refaz a
+  medição até 2 vezes e aprova se alguma passar. O limite não mudou; acima de 0,45 s reprova direto.
+
+### Conferência (como rodar)
+`scripts/conferir-tv.sh` completo (precisa do `:8799` reconstruído do HEAD, da base `:8798` e da sala fixa `:8797`; ver "Conferência
+(como subir a base)"). Roteiros novos: `charts-2-3.mjs`, `catalogo-2-3.mjs`, `forum-2-3.mjs`, `forum-link-notificacao.mjs` (nas duas
+versões), `links-2-3.mjs` (62 links), `inventario-2-3.mjs` (`ENTREGA=1` exige zero pendente), `tetos-2-3.mjs`, `anterior-igual`
+(catálogo, charts, fórum; `?id=` com estado lento) e a auditoria `tv-beta-auditoria.mjs` nas telas novas em 320/390/1300 e deitado
+(374/374, nenhuma exceção nova). Servidores só pelo cabeçalho do script; o `wrangler dev` local cai às vezes: rodar em laço.
+**Capturas protótipo | app** com legenda (o que confere, o que ainda é diferente e em qual task): pasta
+`docs/superpowers/capturas/fase-2-3-entrega-1/` (legendas em `legendas.json`; refazer com
+`LEGENDAS=docs/superpowers/capturas/fase-2-3-entrega-1/legendas.json FOTOS=<pasta> LARGURAS=390 CENAS=charts-aovivo,... node scripts/navegador/lado-a-lado.mjs`;
+dados de teste em `scripts/navegador/dados-capturas-2-3.mjs`).
+
+### Limites conhecidos (decididos ou herdados)
+- O tópico aberto a partir da lista do Fórum (Beta) ainda é o `Forum` de hoje dentro da casca; vira `PaginaLancamento` na Task 17.
+- **O primeiro tópico do Fórum no Beta ainda custa 3 pedidos duplicados** (lista, `meus-comentarios`, premiações): só some mexendo
+  no `Forum` de hoje, o que a regra da versão anterior idêntica não permite. Os tópicos seguintes custam 2.
+- **O 🚀 de pre-save** na lista do Fórum fica para a Entrega 2 (precisa de `/api/presave/banners-ativos`, +1 pedido acima do teto).
+- **"Continue ouvindo" com álbum atual** fica para a Task 17 (o Tocar da página do lançamento registra).
+- **`casca-movimento` oscila por amostragem de quadros**: cada rodada falha uma animação diferente (⋯ 0,369 s, troca de tela) e
+  nenhum CSS de animação mudou na fase. Agora refaz a medição até 3 vezes (ver acima); se ainda aparecer, rodar isolado.
+- Charts: `Tocar`/`Aleatório` ficam apagados quando nenhuma linha vira faixa tocável do catálogo; "Atualiza toda quinta" aparece em todo chart.
+- Músicas de álbuns antigos não entram em Músicas (leitura extra não provada).
+
+### Pendências (Minor da revisão final, não corrigidas; Critical e Important foram corrigidos e provados)
+1. `anterior-igual` não visita `/empire-play/albuns-antigos`, `/albuns`, `/empire-play/albuns-antigos/<id>`, `/empire-play/playlists/pl1`,
+   `/artistas/<nome>` e `/social?novo=1`: acrescentar à etapa "catálogo, charts, fórum" do `conferir-tv.sh`.
+2. `DesvioCatalogo` pode ficar em branco: com camada aberta o efeito não navega e não roda de novo quando ela fecha (depende de
+   `__overlays`). Tentar no `popstate` ou mostrar os filhos.
+3. "Ver todas" das playlists da comunidade (Início) abre a Biblioteca já com a folha: o 1º voltar mostra a Biblioteca e só o 2º volta
+   ao Início; `?lista=` fica na URL e recarregar reabre a folha.
+4. Biblioteca: `capa` aceita qualquer texto (hoje só vai para `<img src>` da própria pessoa); aceitar só `https://`, `/` ou id do Drive.
+5. Compartilhar: se Postar cai no aviso "sem perfil no Social", o rascunho fica no `sessionStorage` e o próximo "Criar → Post" da aba
+   abre com a imagem antiga (e a imagem já foi enviada).
+6. Resumo do Fórum: o intervalo adaptativo conta só comentário de vídeo com tópico (linhas sem tópico também são lidas); com milhares de
+   tópicos o JSON pode passar do tamanho de linha do D1 e o `UPDATE` falharia sempre. Registrar o tamanho e cortar `ultimoTrecho`.
+7. `/empire-play/album/$id` e `/meus-lancamentos` desenham um `<main>` vazio no Beta até as Tasks 14–17 (nenhum link do app leva até lá;
+   a URL digitada mostra tela vazia sem aviso).
+8. Charts: falha em meses/artistas do mês mostra o mesmo que "vazio"; `ChartPlaylist` lê `/api/empire-play/musicas` com chave de cache
+   própria (`charts-beta`): 1 pedido repetido vindo do Catálogo.
+9. `PaginaGenero` abre o Top com a camada antiga (`empireSlidingPlaylist`) dentro do `CatalogoBeta`, que tem `useHistoryOverlay`;
+   hoje nenhum caminho abre uma por cima da outra. Migrar na fase 6.
+10. **Achados nas capturas** (sem task marcada, decisão do dono): título de Charts, Catálogo, Fórum e gênero ainda na fonte antiga
+    (Fjalla, itálico, caixa alta) em vez da fonte do Beta; cartão do Compartilhar e rótulos dos botões diferentes do protótipo
+    ("Postar", "Baixar"); filtros de data e estilo de hoje no lugar de "Semana 47 / Estilo"; em 320 px o texto de ajuda do campo de
+    Buscar (`Buscar músicas, vídeos, álbuns, artistas`) fica cortado no fim; "1 faixas" no singular errado em Biblioteca › Salvos.
+11. Uma classe inexistente (`bg-fundo`) deixou a folha das listas da Biblioteca transparente; corrigida (`bg-background`). Falta uma
+    checagem automática que ache classe de cor sem token (ver "Aprendizados de processo").

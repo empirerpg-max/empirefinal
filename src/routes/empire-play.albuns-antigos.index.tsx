@@ -1,3 +1,4 @@
+import { comDesvio } from "@/components/Catalogo/DesvioCatalogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Disc3 } from "lucide-react";
@@ -5,7 +6,7 @@ import { api } from "@/lib/api";
 import { SmartImg } from "@/components/SmartImg";
 
 export const Route = createFileRoute("/empire-play/albuns-antigos/")({
-  component: AlbunsAntigosPage,
+  component: comDesvio(AlbunsAntigosPage),
 });
 
 function AlbunsAntigosPage() {

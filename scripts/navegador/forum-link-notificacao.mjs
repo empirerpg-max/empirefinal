@@ -6,7 +6,10 @@
 // Uso:
 //   1. bun run build
 //   2. bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799
-//   3. node scripts/navegador/forum-link-notificacao.mjs   (opcional: BASE=..., FOTOS=pasta)
+//   3. node scripts/navegador/forum-link-notificacao.mjs   (opcional: BASE=..., FOTOS=pasta, VERSAO=anterior|beta)
+//
+// Roda nas DUAS versões (a anterior pelo caminho de sempre; o Beta com o estado de "todos veem o Beta" simulado):
+// o link da notificação tem de abrir o mesmo tópico, com os mesmos comentários, nas duas.
 //
 // /api/* é interceptado; nada sai para a internet.
 
@@ -22,7 +25,8 @@ const { chromium } = await carregarPlaywright();
 const BASE = process.env.BASE || 'http://localhost:8799';
 const FOTOS = process.env.FOTOS || '';
 const results = [];
-const rec = (name, ok, ev) => { results.push({ name, ok }); console.log(ok ? 'PASS' : 'FAIL', name, ev === undefined ? '' : JSON.stringify(ev)); };
+let versaoAtual = 'anterior';
+const rec = (name, ok, ev) => { name = `[${versaoAtual}] ${name}`; results.push({ name, ok }); console.log(ok ? 'PASS' : 'FAIL', name, ev === undefined ? '' : JSON.stringify(ev)); };
 const b = await chromium.launch();
 
 const SINGLE = 'musica_1795815078721_fssple';
@@ -44,7 +48,7 @@ const topicos = {
   },
 };
 
-async function novaPagina() {
+async function novaPagina(versao) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => {
     try {
@@ -59,6 +63,7 @@ async function novaPagina() {
     if (u.hostname !== 'localhost') return r.abort();
     const json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
     if (u.pathname.startsWith('/api/')) p.pedidos.push(u.pathname + u.search);
+    if (versao === 'beta' && u.pathname === '/api/beta/estado') return json({ ok: true, modo: 'todos', podeVer: true, podeVoltar: true, versao: 'beta', boasVindasVistas: true });
     if (u.pathname === '/api/empire-play/musicas') return json({ success: true, data: lista });
     const m = u.pathname.match(/^\/api\/empire-play\/forum\/musicas\/(.+)$/);
     if (m) {
@@ -77,12 +82,14 @@ async function novaPagina() {
 }
 
 async function abrir(id) {
-  const p = await novaPagina();
+  const p = await novaPagina(versaoAtual);
   await p.goto(`${BASE}/empire-play/forum?tab=musicas&id=${encodeURIComponent(id)}`, { waitUntil: 'domcontentloaded' });
   return p;
 }
-const temTexto = (p, t) => p.getByText(t, { exact: false }).first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
+const temTexto = (p, t) => p.getByText(t, { exact: false }).locator('visible=true').first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
 
+for (const v of (process.env.VERSAO ? [process.env.VERSAO] : ['anterior', 'beta'])) {
+versaoAtual = v;
 // 1. Tópico na lista (single).
 {
   const p = await abrir(SINGLE);
@@ -111,6 +118,8 @@ const temTexto = (p, t) => p.getByText(t, { exact: false }).first().waitFor({ st
   rec('tópico antigo: comentário aparece', await temTexto(p, 'Comentário no tópico antigo'));
   if (FOTOS) await p.screenshot({ path: join(FOTOS, 'forum-link-topico-antigo.png'), fullPage: true });
   await p.context().close();
+}
+
 }
 
 await b.close();

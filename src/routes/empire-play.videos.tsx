@@ -1,3 +1,4 @@
+import { comDesvio } from "@/components/Catalogo/DesvioCatalogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Tv, Play, MessageSquare, Search } from "lucide-react";
@@ -11,7 +12,7 @@ import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 
 export const Route = createFileRoute("/empire-play/videos")({
-  component: EmpirePlayVideos,
+  component: comDesvio(EmpirePlayVideos),
 });
 
 // Sem capa cadastrada, usa um "take" congelado do próprio vídeo como

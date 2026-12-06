@@ -1,0 +1,152 @@
+{
+  "_leia-me": "Teto de pedidos /api/* (fora a casca) ao abrir cada tela do BETA = pedidos da tela de hoje equivalente + 2 (Global Constraints da fase 2+3). `base` = tela(s) de hoje medida(s) na versão anterior (:8798); `pedidosBase` = soma medida; `tetoFixo` = telas novas sem equivalente (valor do plano); `desdeTask` = só confere depois dessa task. Para remedir as bases: node scripts/navegador/tetos-2-3.mjs --gravar",
+  "/charts": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 7,
+    "teto": 7,
+    "desdeTask": 0,
+    "_nota": "Ao vivo do Beta = o painel do Catálogo (PlaylistsInicio): 1 pedido do índice + as capas dinâmicas (teto fixo igual ao do /empire-play). Hoje /charts faz 1."
+  },
+  "/charts?tab=hot100": {
+    "base": [
+      "/charts?tab=hot100"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=paradas": {
+    "base": [
+      "/charts?tab=paradas"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=spotify": {
+    "base": [
+      "/charts?tab=spotify"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=apple": {
+    "base": [
+      "/charts?tab=apple"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=youtube": {
+    "base": [
+      "/charts?tab=youtube"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=albums": {
+    "base": [
+      "/charts?tab=albums"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/charts?tab=sales": {
+    "base": [
+      "/charts?tab=sales"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 0
+  },
+  "/empire-play": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 7,
+    "teto": 7,
+    "desdeTask": 0
+  },
+  "/empire-play/buscar?tipo=musicas": {
+    "base": [
+      "/empire-play/musicas"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 2
+  },
+  "/empire-play/buscar?tipo=videos": {
+    "base": [
+      "/empire-play/videos"
+    ],
+    "pedidosBase": 2,
+    "teto": 4,
+    "desdeTask": 2
+  },
+  "/empire-play/buscar?tipo=albuns": {
+    "base": [
+      "/empire-play/albuns",
+      "/empire-play/albuns-antigos"
+    ],
+    "pedidosBase": 4,
+    "teto": 6,
+    "desdeTask": 2
+  },
+  "/empire-play/buscar?tipo=artistas": {
+    "base": [
+      "/artistas"
+    ],
+    "pedidosBase": 1,
+    "teto": 3,
+    "desdeTask": 2
+  },
+  "/empire-play/buscar": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 5,
+    "teto": 5,
+    "desdeTask": 2
+  },
+  "/empire-play/biblioteca": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 5,
+    "teto": 5,
+    "desdeTask": 2
+  },
+  "/empire-play/genero/pop": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 5,
+    "teto": 5,
+    "desdeTask": 2,
+    "_nota": "Abrindo direto (recarga): músicas, vídeos, álbuns (atuais e antigos) e o índice do painel = 5 leituras, as mesmas chaves de cache do Buscar. Vindo do Buscar, só o índice do painel (1). Plano previa 1; as listas já existem para o Buscar."
+  },
+  "/empire-play/forum": {
+    "base": [
+      "/empire-play/forum"
+    ],
+    "pedidosBase": 4,
+    "teto": 6,
+    "desdeTask": 0
+  },
+  "/empire-play/forum#3-topicos-musicas": {
+    "cenario": "abrir-topicos",
+    "quantos": 3,
+    "categoria": "Músicas",
+    "teto": 16,
+    "desdeTask": 13,
+    "_nota": "Abrir 3 tópicos de Músicas seguidos (tocar, voltar, tocar...). Lista 6 + o Fórum de hoje montado UMA vez (+3 no 1º tópico: lista, meus-comentários, premiações) + 2 por tópico (o tópico e os comentários) = 15. Antes da correção do I2 cada tópico refazia os 3: 21 pedidos."
+  },
+  "/empire-play/forum#3-topicos-misturados": {
+    "cenario": "abrir-topicos",
+    "quantos": 3,
+    "teto": 19,
+    "desdeTask": 13,
+    "_nota": "Os 3 primeiros tópicos da lista (álbum, vídeo, música): 18 pedidos (trocar o tipo do tópico custa 1 leitura da lista desse tipo). Antes da correção do I2: 22."
+  }
+}
