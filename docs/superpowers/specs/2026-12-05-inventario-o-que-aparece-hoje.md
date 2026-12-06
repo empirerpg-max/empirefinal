@@ -4,8 +4,8 @@ Pedido do dono (05/12): **nada do que aparece hoje pode sumir** nas telas novas 
 lista, com um id, cada dado, botão e ação das telas de hoje que a Entrega 1 substitui: Charts (as 8 abas,
 com o "Ao vivo" de hoje, o `ChartsRealTime`), o painel de playlists (`PlaylistsInicio`, `TelaPlaylist`,
 `VitrineClipes`), as listas do Catálogo (Músicas, Vídeos, Álbuns, Álbuns antigos, Artistas, Playlists,
-carrossel e barra de abas) e a **lista** do Fórum. A página do lançamento, o `EditModal` e a Gestão Pre save
-entram na Task 14 (ids `PL-*`, `ED-*`, `GP-*`).
+carrossel e barra de abas) e a **lista** do Fórum. A página do lançamento (o tópico do Fórum, nos 3 tipos), o `EditModal` e a Gestão Pre save
+entram na Task 14 (ids `TP-*`, `ED-*`, `PS-*`; ids novos ficam pendentes até as Tasks 16–19).
 
 O roteiro `scripts/navegador/inventario-2-3.mjs` lê as tabelas abaixo, abre a tela do Beta de cada id e confere
 (id sem conferência reprova; "fica fora" só para o que é novo do protótipo, nunca para o que existe).
@@ -14,10 +14,10 @@ O roteiro `scripts/navegador/inventario-2-3.mjs` lê as tabelas abaixo, abre a t
 
 | Coluna | Conteúdo |
 |---|---|
-| id | `CH-<visão>-<n>` Charts (`ge` geral, `gl` visão Global, `pp` Por país, `pa` Paradas, `am` Artistas do mês), `AV-<n>` Ao vivo de hoje e painel, `CA-<tela>-<n>` Catálogo, `FO-<n>` lista do Fórum |
+| id | `CH-<visão>-<n>` Charts (`ge` geral, `gl` visão Global, `pp` Por país, `pa` Paradas, `am` Artistas do mês), `AV-<n>` Ao vivo de hoje e painel, `CA-<tela>-<n>` Catálogo, `FO-<n>` lista do Fórum, `TP-<n>` tópico (comum), `TP-album-<n>` / `TP-musica-<n>` / `TP-video-<n>` tópico por tipo, `ED-<n>` editor (`EditModal`), `ED-lista-<n>` lista do editor, `PS-<n>` Gestão Pre save |
 | o que aparece | o texto, número, botão ou ação, como é hoje |
 | hoje | arquivo:linha da tela de hoje (versão anterior) |
-| Beta | telas do Beta entre crases (o roteiro abre **cada uma**) e `T<n>` = task que entrega; `T0` = já existe no Beta; `DECISÃO` = sem lugar no desenho, espera o dono (reprova a Entrega 1 até resolver) |
+| Beta | telas do Beta entre crases (o roteiro abre **cada uma**) e `T<n>` = task que entrega (`T18b` = logo depois da 18); `T0` = já existe no Beta; `DECISÃO` = sem lugar no desenho, espera o dono (reprova a Entrega 1 até resolver) |
 | confere | passos separados por ` → `: `clicar <ref>` e a última é o que tem de aparecer (`ver <ref>`, ou só `<ref>`). `<ref>` = `#ID` (elemento com `data-inv="ID"`), `"regex"` (texto visível) ou `{css}`. Só `#ID` = o próprio id. `roteiro:<nome>` = comportamento ou estado que o roteiro `<nome>` confere sozinho e **registra** com uma linha `INV <id>` no log (o `inventario-2-3.mjs` lê o log da etapa) |
 
 Regra de peça compartilhada: `TelaPlaylist`, `VitrineClipes`, `PlaylistsInicio`, `AddToPlaylistSheet` e `VideoPlayer`
@@ -276,3 +276,112 @@ Catálogo único (spec 5.3.2): os antigos entram em Álbuns com o ano real, sem 
 | FO-15 | Tocar o cartão abre o tópico (hoje, dentro do Fórum; Task 17: página do lançamento) | Forum.tsx:2403-2406 | `/empire-play/forum` · T12 | clicar #FO-10 → {h1} |
 | FO-16 | Link direto `?tab=&id=` abre o tópico pedido (casa por id ou por `telegramTopicId`; se não está na lista, abre pelo id) | Forum.tsx:614-655 | `/empire-play/forum?tab=musicas&id=abc` · T12 | {h1} |
 | FO-17 | "Voltar para lista de …" e o voltar do aparelho fecham o tópico e mostram a lista | Forum.tsx:1255-1263, 476-479 | `/empire-play/forum?tab=musicas&id=abc` · T12 | roteiro:forum-2-3 |
+| FO-18 | Marcador 🚀 "pre-save" no cartão do tópico da lista (álbum com campanha de pre-save ativa; novo do protótipo, hoje só o contador dentro do tópico) | Forum.tsx:1523-1527 | `/empire-play/forum` · T18b (o Beta já desenha o texto; T18b liga o `data-inv` e a regra com a campanha) | #FO-18 |
+
+## Tópico do Fórum — a vista `selectedTopic` de `Forum.tsx` (vira a página do lançamento, Tasks 15–17)
+
+| id | o que aparece | hoje | Beta | confere |
+|---|---|---|---|---|
+Regra das notas (dono): em música e álbum a nota (Metacritic) **não** aparece no tópico novo; hoje a bolha de comentário mostra "nota N" (Forum.tsx:2115-2119) e isso **muda de propósito** (TP-18). Em vídeo, Likes continuam. Dados e rotas ficam iguais: a Task 15 copia as chamadas de `Forum.tsx`.
+
+| id | o que aparece | hoje | Beta | confere |
+|---|---|---|---|---|
+| TP-1 | "Voltar para lista de …" e o voltar do aparelho fecham o tópico (camada por cima da lista) | Forum.tsx:1255-1263, 478 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-2 | Capa grande da música/álbum (ícone de nota se falhar) e botão "Ver capa em tela cheia" (fecha pelo X, por fora e pelo voltar) | Forum.tsx:1343-1380, 2482-2505 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-2 |
+| TP-3 | Título, artista(s) (`displayArtists` ou artista) e tipo ("Música", "Álbum" ou o tipo do vídeo) com o selo de verificado | Forum.tsx:1431-1447, 1480-1495 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-3 |
+| TP-4 | "Lançamento: dd/mm/aaaa" (`releaseDate`) | Forum.tsx:1440-1450, 1500-1507 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-4 |
+| TP-5 | Selo "N semana(s) no chart" (`semanasNoChart`, só se houver) | Forum.tsx:1451-1460, 1508-1517 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-5 |
+| TP-6 | Selo de prêmio (`AwardBadge`, vencedor ou indicado casado por título e artista) | Forum.tsx:1462-1466, 1519-1523 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-6 |
+| TP-7 | Botão de play do cabeçalho: toca a tracklist com áudio a partir da 1ª faixa (ou o link único do tópico quando não há faixas) | Forum.tsx:1382-1424 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-8 | Botões do tópico Shop · Info · Visual (`ExtraMaterialButtons`, só os que existem); "Visual" troca o corpo pela arte (`VisualBlocosView`) e some o resto | Forum.tsx:1527-1538, 1871-1875 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-8 |
+| TP-9 | Cartão de comentários em destaque: total, quando foi o último, o comentário mais recente e "Ver todos" (novo do protótipo; o total de hoje é "Comentários da Comunidade (N)") | Forum.tsx:1876-1891 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-9 |
+| TP-10 | Botão "Avaliar & Comentar" abre o `CommentModal` (hoje inline; vira fixo no rodapé da página); "Fechar" quando aberto | Forum.tsx:1892-1930 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-10 |
+| TP-11 | `CommentModal`: nome do jogador só leitura, escolha "Com avaliação / Sem avaliação", pergunta de nota com os 4 intervalos (45-60, 61-75, 76-90, 91-100) só com avaliação, texto rico, erro, Cancelar e Enviar | CommentModal.tsx:190-330 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-12 | Título do `CommentModal`: "Metacritic & Comentário" (música e álbum), "Likes & Comentário" (vídeo) e "Comentário" (sem avaliação) | CommentModal.tsx:186-191 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-13 | Comentário enviado recarrega a lista; só "Com avaliação" marca o tópico como comentado (✓ da lista); resposta e "Sem avaliação" não marcam | Forum.tsx:1904-1920, 1006-1008 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-14 | Estados dos comentários: "Carregando comentários...", "Não deu pra carregar os comentários agora" com "Tentar de novo" (no Beta o texto do botão é "Tentar novamente"), "Nenhum comentário registrado ainda. Seja o primeiro a avaliar!" | Forum.tsx:2005-2024 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-15 | Comentário: avatar (foto ou iniciais na cor do nome), nome com selo de verificado, texto rico, hora; ordem como hoje | Forum.tsx:2060-2128 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-15 |
+| TP-16 | Reações (`ReactionBar`, 12 emojis; desabilitada sem login), com a mudança na hora e volta se a rota falhar | Forum.tsx:2135-2145, 880-925 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-17 | "Responder" abre a caixa ("Respondendo a …", 500 caracteres, Cancelar, Comentário); "N resposta(s)" expande, 1 nível; erro de envio avisa | Forum.tsx:2147-2205, 2210-2245, 978-1020 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-18 | Nota do comentário: em vídeo "N likes"; em música e álbum **não aparece** (muda de propósito, regra das notas) | Forum.tsx:2115-2119 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-19 | "Editar" o próprio comentário (editor de texto rico, ✓ e ✗; só do dono do comentário) | Forum.tsx:2074-2097, 2155-2162, 936-972 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-20 | Redirecionamento por link: `?id=` casa por id ou `telegramTopicId`; fora da lista abre pelo servidor; id que não existe mostra "Tópico não encontrado" | Forum.tsx:614-655, 758-780 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T17 | roteiro:links-2-3 |
+| TP-21 | Menu ⋯ do jogador comum: Compartilhar e Reportar conteúdo errado (novo do protótipo) | Forum.tsx:1264-1310 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-21 |
+| TP-22 | Menu ⋯ de admin/dono: "Editar lançamento" (dono e admin) e, só admin, "Editar tópico", "Marcar como pendente" e "Excluir tópico" | Forum.tsx:1264-1310 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-22 |
+| TP-23 | Admin "Editar" abre o `EditModal` já com o artista e a categoria do tópico (a rota recusa quem não é admin) | Forum.tsx:1932-1948, 1280-1287 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-24 | Admin "Marcar como pendente": confirma "Marcar … como pendente? Isso remove o tópico e os comentários, mas NÃO apaga a música/vídeo/álbum."; `POST /api/empire-play/admin/marcar-pendente`; mostra a mensagem e volta para a lista | Forum.tsx:1108-1160, 1277-1294 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-25 | Admin "Excluir tópico": janela "Excluir tópico — irreversível" que pede o título exato; `POST /api/empire-play/admin/excluir-topico`; erro visível dentro da janela; volta para a lista | Forum.tsx:1108-1160, 1296-1308, 1950-1995 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-26 | Jogador comum não vê os itens de admin e a rota `/api/empire-play/admin/*` recusa a sessão comum | Forum.tsx:1264 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-27 | Erro na ação de admin: mostra "Erro ao executar ação de admin." ou "Erro de rede ao executar ação de admin." | Forum.tsx:1129-1131, 1149-1152 | `/empire-play/forum?tab=musicas&id=abc` · T16 | roteiro:lancamento-2-3 |
+| TP-28 | Comentários vêm da rota do tópico (timeout de 35 s e token de corrida) com reserva em `/api/forum/comments`; falha de rede mostra erro e não "0 comentários" | Forum.tsx:670-880 | `/empire-play/forum?tab=musicas&id=abc` `/empire-play/forum?tab=videos&id=abc` `/empire-play/forum?tab=albuns&id=abc` · T15 | roteiro:lancamento-2-3 |
+| TP-29 | Selo de pre-save do álbum (`PreSaveCounterBadge`, contador da campanha) | Forum.tsx:1523-1527 | `/empire-play/forum?tab=albuns&id=abc` · T16 | #TP-29 |
+| TP-album-1 | Faixas do álbum: número, título, tocar (desabilitado e "sem áudio"/"Sem áudio no catálogo"), tocar a linha toca com a fila do álbum; "Nenhuma faixa vinculada a este álbum ainda." | Forum.tsx:1543-1650 | `/empire-play/forum?tab=albuns&id=abc` · T17 | #TP-album-1 |
+| TP-album-2 | Cabeçalho "Disco N" quando o álbum tem mais de um disco | Forum.tsx:1568-1585 | `/empire-play/forum?tab=albuns&id=abc` · T17 | roteiro:lancamento-2-3 |
+| TP-album-3 | Botão de letra por faixa abre a letra embaixo da faixa; sem letra: "Letra oficial em processamento no acervo do Empire Hub." | Forum.tsx:1619-1630, 1655-1665 | `/empire-play/forum?tab=albuns&id=abc` · T17 | roteiro:lancamento-2-3 |
+| TP-album-4 | Letra sincronizada ("Letra (acompanhando)") quando aquela faixa está tocando e foi sincronizada | Forum.tsx:1631-1655 | `/empire-play/forum?tab=albuns&id=abc` · T17 | roteiro:lancamento-2-3 |
+| TP-album-5 | "Ver tópico" da faixa abre o tópico da música | Forum.tsx:1632-1648 | `/empire-play/forum?tab=albuns&id=abc` · T17 | roteiro:lancamento-2-3 |
+| TP-album-6 | Encarte: miniaturas abrem o `EncarteViewer` (anterior e próxima); voltar fecha só o visualizador | Forum.tsx:1693-1740 | `/empire-play/forum?tab=albuns&id=abc` · T17 | roteiro:lancamento-2-3 |
+| TP-album-7 | Contagem de faixas do álbum no cabeçalho (novo do protótipo) | Forum.tsx:1543-1550 | `/empire-play/forum?tab=albuns&id=abc` · T17 | #TP-album-7 |
+| TP-musica-1 | Letra da Música em destaque ("Letra oficial em processamento no acervo do Empire Hub." se não há)  | Forum.tsx:1768-1795 | `/empire-play/forum?tab=musicas&id=abc` · T17 | #TP-musica-1 |
+| TP-musica-2 | Letra Sincronizada (acompanhando) quando a música está tocando e foi sincronizada | Forum.tsx:1745-1766 | `/empire-play/forum?tab=musicas&id=abc` · T17 | roteiro:lancamento-2-3 |
+| TP-musica-3 | "Do álbum": link para o álbum da faixa (novo do protótipo) | Forum.tsx:1768-1776 | `/empire-play/forum?tab=musicas&id=abc` · T17 | #TP-musica-3 |
+| TP-video-1 | Player embutido no topo (Drive via proxy, YouTube/Vimeo por embed oficial; controles nativos e tela cheia do próprio player) | Forum.tsx:1326-1340 | `/empire-play/forum?tab=videos&id=abc` · T17 | #TP-video-1 |
+| TP-video-2 | Tipo do vídeo ("Vídeo" se vazio), título, artistas e data abaixo do player | Forum.tsx:1431-1450 | `/empire-play/forum?tab=videos&id=abc` · T17 | #TP-video-2 |
+| TP-video-3 | Selo de Likes (`ScoreBadge`, média) e Likes em cada comentário ("N likes") | Forum.tsx:1456-1458, 2115-2119 | `/empire-play/forum?tab=videos&id=abc` · T17 | #TP-video-3 |
+| TP-video-4 | "Mais de {artista}" (até 5, mais recentes primeiro) ou "Explore mais vídeos" (os 5 mais recentes) troca o tópico no lugar, sem reabrir o player | Forum.tsx:1796-1865 | `/empire-play/forum?tab=videos&id=abc` · T17 | clicar #TP-video-4 → #TP-video-2 |
+
+## Editor de lançamento — `EditModal` (vira o editor de `/meus-lancamentos`, Tasks 18–19)
+
+| id | o que aparece | hoje | Beta | confere |
+|---|---|---|---|---|
+Cada campo chama a mesma função e rota do `EditModal` de hoje (a coluna "o que aparece" diz qual). Nenhuma escrita em EDIÇÃO CHARTS fora de A:Q e nenhuma linha apagada (o servidor já cuida; o roteiro compara o corpo enviado).
+
+| id | o que aparece | hoje | Beta | confere |
+|---|---|---|---|---|
+| ED-lista-1 | Seleção do artista (lista dos artistas do jogador, ou campo livre para admin) e da categoria Músicas · Vídeos · Álbuns | EditModal.tsx:900-960 | `/meus-lancamentos` · T18 | #ED-lista-1 |
+| ED-lista-2 | Lista "Lançamentos Encontrados (N)" do artista na categoria (`GET /api/editar?artist=&tipo=`), com capa, título, "artista • Linha N" e o lápis "Editar esta mídia" | EditModal.tsx:259-285, 1860-1895 | `/meus-lancamentos` · T18 | #ED-lista-2 |
+| ED-lista-3 | Busca "Buscar por título..." na lista, "Nenhum lançamento bate com …", "Nenhum lançamento encontrado", "Buscando lançamentos no catálogo..." e erro de carga | EditModal.tsx:1830-1860 | `/meus-lancamentos` · T18 | #ED-lista-3 |
+| ED-lista-4 | Aba Pre-save ao lado de Músicas · Vídeos · Álbuns (junta a Gestão Pre save; novo do protótipo) | GestaoPreSave.tsx:262-275 | `/meus-lancamentos` · T18 | #ED-lista-4 |
+| ED-lista-5 | Faixa pendente sem tópico mostra "Publicar" em vez de "Editar" (novo do protótipo; usa `POST /api/gestao/faixa/publicar`) | EditModal.tsx:584-640 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| ED-lista-6 | Material antigo (álbum antigo): editar e excluir | empire-play.gestao.album-antigo.tsx:1 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| ED-1 | "Voltar para lista" do formulário de edição | EditModal.tsx:955-962 | `/meus-lancamentos` · T19 | #ED-1 |
+| ED-2 | Título ("Novo Título", obrigatório: "O título é obrigatório.") — salvo por `handleSaveEdit` em `PUT /api/editar` | EditModal.tsx:965-975, 734-740, 801 | `/meus-lancamentos` · T19 | #ED-2 |
+| ED-3 | Capa (música/álbum) ou Thumb (vídeo): "Escolher Nova Imagem", pré-visualização, recorte do vídeo (`cropCapaVideo`); no `PUT /api/editar` como `capaBase64` e `capaMimeType`; "A imagem antiga será removida do Drive e substituída pela nova." | EditModal.tsx:1640-1740, 745-760 | `/meus-lancamentos` · T19 | #ED-3 |
+| ED-4 | Descrição do vídeo ("Nova Descrição") — campo `descricao` do `PUT /api/editar` | EditModal.tsx:1498-1515 | `/meus-lancamentos` · T19 | #ED-4 |
+| ED-5 | Áudio da música: "Inserir Áudio"/"Trocar Áudio" por link ou arquivo (`POST /api/gestao/upload`, pasta musicaAudio) — campo `audioUrl` | EditModal.tsx:1517-1560, 669-704, 762-770 | `/meus-lancamentos` · T19 | #ED-5 |
+| ED-6 | Letra da música (texto) — campo `letra` do `PUT /api/editar` | EditModal.tsx:1566-1580 | `/meus-lancamentos` · T19 | #ED-6 |
+| ED-7 | Sync Studio: "Sincronizar Letra (Estúdio)" ou "Editar Sincronização (Estúdio)" (só com áudio e letra) abre `SyncStudioModal`; senão o aviso "Pra sincronizar a letra estilo Spotify, cadastre o áudio e a letra completa primeiro." | EditModal.tsx:1581-1615, 1893-1905 | `/meus-lancamentos` · T19 | #ED-7 |
+| ED-8 | Foco do lançamento (só música com Código único): mostra o foco atual, "Salvar foco" (`salvarFoco`, 409 se já tem e não é admin) e "Para alterar, fale com a administração." | EditModal.tsx:647-668, 1745-1790 | `/meus-lancamentos` · T19 | #ED-8 |
+| ED-9 | Botões do tópico Shop · Info · Visual (`ExtraMaterialEditor`, salvo por `saveExtraMaterial` depois do `PUT`); sem Código único aparece o aviso de EDIÇÃO CHARTS | EditModal.tsx:1795-1835, 790-798 | `/meus-lancamentos` · T19 | #ED-9 |
+| ED-10 | Encarte do álbum: miniaturas, remover (✗), mover ◀ ▶ e arrastar, adicionar imagens (upload na pasta album) — campo `encarte` | EditModal.tsx:1000-1085, 706-730, 775-790 | `/meus-lancamentos` · T19 | #ED-10 |
+| ED-11 | Faixas do álbum: lista (`GET /api/gestao/album-faixas?topicId=`), "Disco N", posição editável (`handleSetOrdem`), ▲▼ (`handleMoveFaixa`) gravando em `POST /api/gestao/album-faixas/reordenar`, erro de ordem | EditModal.tsx:320-475, 1090-1250 | `/meus-lancamentos` · T19 | #ED-11 |
+| ED-12 | Faixa pendente: tipo (LEAD SINGLE etc.), foco obrigatório e "Publicar" (`POST /api/gestao/faixa/publicar`; "Música registrada, mas o foco não foi salvo. Defina na edição.") | EditModal.tsx:584-640, 1160-1215 | `/meus-lancamentos` · T19 | #ED-12 |
+| ED-13 | Letra de cada faixa do álbum (inserir/editar, "Salvar Letra", `POST /api/gestao/faixa-letra`) e o Sync Studio da faixa (também sem tópico publicado) | EditModal.tsx:477-497, 1218-1310 | `/meus-lancamentos` · T19 | #ED-13 |
+| ED-14 | "Adicionar Faixa" ao álbum: "Música Não Existente" (título, artistas feat, link ou arquivo de áudio, letra) ou "Música Existente" (busca entre as publicadas sem álbum, `GET /api/gestao/faixas-sem-album`); `POST /api/gestao/album/substituir` | EditModal.tsx:498-583, 1330-1490, 292-300 | `/meus-lancamentos` · T19 | #ED-14 |
+| ED-15 | Mensagens: "Lançamento atualizado com sucesso!", "Salvando...", erros ("Erro ao salvar edições."), Cancelar e "Salvar Alterações" | EditModal.tsx:1640-1660, 1810-1860, 780-870 | `/meus-lancamentos` · T19 | #ED-15 |
+| ED-16 | O editor abre por três entradas: Criar › Editar meus lançamentos, Meu Império › Estúdio › Meus lançamentos e "Editar lançamento" da página do lançamento (dono e admin) | EditModal.tsx:1 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+
+## Gestão Pre save — `GestaoPreSave` (aba Pre-save de `/meus-lancamentos`, Task 18)
+
+| id | o que aparece | hoje | Beta | confere |
+|---|---|---|---|---|
+As rotas são as mesmas de hoje (`/api/presave/*`); jogador comum só vê as campanhas dele (`jogadorId`).
+
+| id | o que aparece | hoje | Beta | confere |
+|---|---|---|---|---|
+| PS-1 | Cabeçalho "Gestão Pre save" e o texto "Crie uma campanha de pre-save pro seu próximo álbum…" | GestaoPreSave.tsx:262-275 | `/meus-lancamentos` · T18 | #PS-1 |
+| PS-2 | Botão "Nova campanha" abre o formulário | GestaoPreSave.tsx:276-292 | `/meus-lancamentos` · T18 | #PS-2 |
+| PS-3 | Minhas campanhas (`GET /api/presave/minhas-campanhas?jogadorId=`): capa, título, "Lançamento em dd/mm/aaaa · Com missões / Só contagem" e o selo Ativa · Lançado · Cancelada; "Carregando campanhas..." e "Nenhuma campanha de pre-save ainda." | GestaoPreSave.tsx:200-210, 323-355, 465-495 | `/meus-lancamentos` · T18 | #PS-3 |
+| PS-4 | Tocar a campanha abre o calendário e o detalhe; "← Voltar" fecha só ele | GestaoPreSave.tsx:1130-1135, 333-337 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| PS-5 | Ranking "Top artistas em pre-save (histórico)" com 10/20/30 (`GET /api/presave/leaderboard?limit=`) | GestaoPreSave.tsx:344-405 | `/meus-lancamentos` · T18 | #PS-5 |
+| PS-6 | Nova campanha: artista (lista do jogador ou campo livre), título do álbum, tipo do álbum, quantidade de faixas (− e +, 1 a 30) | GestaoPreSave.tsx:790-870 | `/meus-lancamentos` · T18 | clicar #PS-2 → #PS-6 |
+| PS-7 | Nova campanha: lista de faixas (inédita com título, tipo de single/música, participantes, áudio ou link, letra, abrir tópico; existente por busca) e a sugestão "já existe nos charts — vincular" | GestaoPreSave.tsx:870-965 | `/meus-lancamentos` · T18 | clicar #PS-2 → #PS-7 |
+| PS-8 | Nova campanha: capa obrigatória, encartes extras, Shop · Info · Visual (`ExtraMaterialEditor`), data de lançamento (no futuro), modo "Só contagem" ou "Contagem + missões" e o calendário de missões fixo depois de salvo | GestaoPreSave.tsx:965-1060 | `/meus-lancamentos` · T18 | clicar #PS-2 → #PS-8 |
+| PS-9 | Criar campanha: validações ("Selecione ou informe o Artista do Álbum.", "Informe o Título do Álbum.", "A capa é obrigatória pra iniciar a campanha.", "Escolha a data de lançamento.", "A data de lançamento precisa ser no futuro."), uploads com progresso e `POST /api/presave/criar` | GestaoPreSave.tsx:600-700 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| PS-10 | Detalhe: capa (tela cheia), título, "Lançamento em … · faltam N dia(s)", selo de status e "Contador de pre-save" com o acumulado | GestaoPreSave.tsx:1137-1200 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| PS-11 | "Contador em 0? Verificar/corrigir" (só campanha ativa com contador 0): `POST /api/presave/recalcular-teto`, mensagens de corrigido ou "Não encontrei esse bug nessa campanha." | GestaoPreSave.tsx:408-463, 1200-1210 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| PS-12 | Calendário de missões (dias, completa/perdida/pendente, valor de cada dia passado) ou, no modo só contagem, os valores por dia | GestaoPreSave.tsx:1215-1300 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| PS-13 | Missão do dia (`MissaoModal`): post de anúncio, Bastidores (perfil Tá na Mídia), Entrevista (perguntas e respostas, músicas do chart, capa), Revelar faixa, Capa alternativa, Trecho de letra, Making of (TikTok ou vídeo real), Enquete pros fãs, Marco da contagem, Desafio de som; `POST /api/presave/completar-missao` | GestaoPreSave.tsx:1450-1700, 1596-1640 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| PS-14 | Tracklist da campanha (só faixas inéditas) → "Editar faixa": nome, instrumental, letra, "Salvar faixa" (`POST /api/presave/editar-faixa`); faixa oculta continua "Track N" até a revelação | GestaoPreSave.tsx:1268-1450 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| PS-15 | "Cancelar campanha" (só ativa): confirma "Cancelar essa campanha de pre-save? Essa ação não pode ser desfeita." e chama `POST /api/presave/cancelar` | GestaoPreSave.tsx:1092-1103, 1305-1320 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| PS-16 | Jogador comum só vê e mexe nas campanhas dele (as rotas recusam outro `jogadorId`) | GestaoPreSave.tsx:203 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |

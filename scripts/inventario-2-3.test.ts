@@ -98,3 +98,20 @@ test("o inventário real: rotas do Beta citadas existem ou são as rotas novas d
   }
   expect(existsSync("scripts/navegador/progresso-2-3.json")).toBe(true);
 });
+
+test("lerInventario: `T18b` é a task 18,5 (pendente até depois da 18)", () => {
+  const md = "| FO-99 | x | Forum.tsx:1 | `/empire-play/forum` · T18b | #FO-99 |";
+  const [i] = lerInventario(md);
+  expect(i.task).toBe(18.5);
+  expect(classificar([i], 18).pendentes.length).toBe(1);
+  expect(classificar([i], 19).conferir.length).toBe(1);
+});
+
+test("o inventário real: ids novos da Entrega 2 (TP, ED, PS) existem e ficam pendentes até a task certa", () => {
+  const por = (pre: string) => itens.filter((i) => i.id.startsWith(pre));
+  expect(por("TP-").length).toBeGreaterThan(30);
+  expect(por("ED-").length).toBeGreaterThan(15);
+  expect(por("PS-").length).toBeGreaterThan(10);
+  expect(itens.find((i) => i.id === "FO-18")?.task).toBe(18.5);
+  for (const i of [...por("TP-"), ...por("ED-"), ...por("PS-")]) expect(i.task).toBeGreaterThanOrEqual(15);
+});
