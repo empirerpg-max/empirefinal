@@ -178,6 +178,16 @@ começa a **Entrega 2 (Tasks 14–20)** numa conversa nova (ler este arquivo, o 
   para o dono revisar: https://claude.ai/artifact/YSC6mYJ9bkEWFkYKpGmjnh (álbum, música, vídeo, Avaliar & Comentar, ⋯ do admin;
   os itens do ⋯ que não são de admin e as faixas de nota são suposições a confirmar).
 
+### Respostas do dono (06/12) às perguntas da Entrega 1
+- **Correção do "voltar preso": aprovada para o main.**
+- **Músicas dos álbuns antigos entram em Músicas:** tudo entra, desde que tenha tópico publicado; sem tópico ou pendente, fica só no álbum.
+- **"Tentar novamente"** (não "Tentar de novo"): trocado nas telas só do Beta; a versão anterior fica como está (tv.tsx,
+  Forum.tsx, TelaPlaylist, VitrineClipes, RouteErrorScreen continuam com o texto de hoje até a fase 6). Roteiros aceitam os dois.
+- **Limite de 500 itens na Biblioteca:** fica.
+- **🚀 de pre-save na lista do Fórum:** sim (entra na Entrega 2).
+- **Biblioteca do Catálogo × Meu Império:** o dono pediu explicação antes de decidir (Meu Império tem só Salvos e Minhas
+  playlists, que também estão no Catálogo › Biblioteca; recomendação: Meu Império vira uma linha "Biblioteca ›" que abre a do Catálogo).
+
 ### Decisões do dono em aberto (fim da 1d)
 - **Formas do Beta que o construtor escolheu:** calendário (mês inteiro; no computador mês à esquerda e lista à direita),
   setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5, capa do cartão.

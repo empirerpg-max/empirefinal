@@ -146,7 +146,7 @@ try {
       // erro e tentar de novo.
       const E = await comModo('erro');
       await E.page.getByText(nome).first().click();
-      const tentar = E.page.getByRole('button', { name: /Tentar de novo/ });
+      const tentar = E.page.getByRole('button', { name: /Tentar (de novo|novamente)/ });
       confere((await textoVisivel(E.page, 'Não foi possível carregar a playlist.')) && (await visivel(E.page, tentar, 800)), `estados: ${nome} sem erro com "Tentar de novo"`);
       E.ctl.modo = 'ok';
       await tentar.first().click().catch(() => {});
@@ -314,7 +314,7 @@ try {
       await E2.page.goto(BASE + '/charts?tab=hot100');
       const d = await textoVisivel(E2.page, 'Não foi possível carregar o chart.', 5000);
       falhar = false;
-      await E2.page.getByRole('button', { name: /Tentar de novo/ }).click().catch(() => {});
+      await E2.page.getByRole('button', { name: /Tentar (de novo|novamente)/ }).click().catch(() => {});
       const e = await visivel(E2.page, E2.page.locator('[data-lista-chart]'), 5000);
       confere(d && e, 'listas: erro do chart sem "Tentar de novo" que recarrega');
       await E2.ctx.close();

@@ -205,7 +205,7 @@ if (quer('paravoce')) {
       if (esp.secao) { const t = await p.locator(`[data-secao="${esp.secao}"]`).innerText().catch(() => ''); if (!esp.resto.test(t)) motivos.push(`${esp.secao} sem o resto: ${t.slice(0, 80)}`); }
       for (const s of [esp.erro, esp.erro2].filter(Boolean)) {
         const e = await estadoDe(p, s);
-        const tenta = await p.locator(`[data-secao="${s}"] button`, { hasText: 'Tentar de novo' }).count();
+        const tenta = await p.locator(`[data-secao="${s}"] button`, { hasText: /Tentar (de novo|novamente)/ }).count();
         if (e !== 'erro' || !tenta) motivos.push(`${s} sem estado de erro (${e})`);
       }
       const erros = errosApp(p);
@@ -259,7 +259,7 @@ if (quer('paravoce')) {
     p.falhar.clear();
     let outras = 0;
     p.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/') && u.pathname !== '/api/empire-play/lancamentos-recentes') outras++; });
-    await p.locator('[data-secao="lancamentos"] button', { hasText: 'Tentar de novo' }).click({ timeout: 5000 }).catch(() => {});
+    await p.locator('[data-secao="lancamentos"] button', { hasText: /Tentar (de novo|novamente)/ }).click({ timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(1200);
     const depois = await estadoDe(p, 'lancamentos');
     await rec(p, '"Tentar de novo" relê só Lançamentos e a seção volta', antes === 'erro' && depois === 'ok' && outras === 0, { antes, depois, outras });
@@ -500,14 +500,14 @@ if (quer('premiacoes')) {
       if (esp.linhas !== undefined) { const n = await p.locator('[data-secao="abertas"] a').count(); if (n !== esp.linhas) motivos.push(`abertas ${n} linhas`); }
       if (esp.erro) {
         const e = await estadoDe(p, esp.erro);
-        const tenta = await p.locator(`[data-secao="${esp.erro}"] button`, { hasText: 'Tentar de novo' }).count();
+        const tenta = await p.locator(`[data-secao="${esp.erro}"] button`, { hasText: /Tentar (de novo|novamente)/ }).count();
         if (e !== 'erro' || !tenta) motivos.push(`${esp.erro} sem estado de erro (${e})`);
       }
       const erros = errosApp(p); if (erros.length) motivos.push(...erros);
       await rec(p, `${apis.join(' + ')} em 500`, motivos.length === 0, motivos);
       if (esp.erro === 'abertas') {
         p.falhar.clear();
-        await p.locator('[data-secao="abertas"] button', { hasText: 'Tentar de novo' }).click({ timeout: 5000 }).catch(() => {});
+        await p.locator('[data-secao="abertas"] button', { hasText: /Tentar (de novo|novamente)/ }).click({ timeout: 5000 }).catch(() => {});
         await p.waitForTimeout(1500);
         await rec(p, '"Tentar de novo" relê as Abertas agora', (await p.locator('[data-secao="abertas"] a').count()) === 3, await estadoDe(p, 'abertas'));
       }
@@ -1856,9 +1856,9 @@ if (quer('awards')) {
     await fechar(p);
     const e = await novaPagina({ largura: 390, falhar: ['/api/awards'] });
     await e.goto(BASE + '/awards'); await e.waitForTimeout(2000);
-    const temErro = await e.locator('[data-awards-beta] button', { hasText: 'Tentar de novo' }).count();
+    const temErro = await e.locator('[data-awards-beta] button', { hasText: /Tentar (de novo|novamente)/ }).count();
     e.falhar.clear();
-    if (temErro) { await e.locator('[data-awards-beta] button', { hasText: 'Tentar de novo' }).click(); await esperarGrade(e); await e.waitForTimeout(500); }
+    if (temErro) { await e.locator('[data-awards-beta] button', { hasText: /Tentar (de novo|novamente)/ }).click(); await esperarGrade(e); await e.waitForTimeout(500); }
     await rec(e, 'erro: "Tentar de novo", que lê de novo e mostra a grade', temErro === 1 && (await medirGrade(e)).nomes.length === 6, { temErro });
     await fechar(e);
     const v = await novaPagina({ largura: 390, dados: { '/api/awards': { success: true, data: [] } } });
@@ -2149,9 +2149,9 @@ if (quer('ponto')) {
     let cair = true;
     await p.route((u) => u.pathname === '/api/ponto', (r) => (cair ? r.abort('failed') : r.fallback()));
     await p.goto(BASE + '/ponto'); await p.waitForTimeout(2000);
-    const temErro = await p.locator(`${RAIZ} button`, { hasText: 'Tentar de novo' }).count();
+    const temErro = await p.locator(`${RAIZ} button`, { hasText: /Tentar (de novo|novamente)/ }).count();
     cair = false;
-    if (temErro) { await p.locator(`${RAIZ} button`, { hasText: 'Tentar de novo' }).click(); await p.waitForTimeout(1500); }
+    if (temErro) { await p.locator(`${RAIZ} button`, { hasText: /Tentar (de novo|novamente)/ }).click(); await p.waitForTimeout(1500); }
     await rec(p, 'erro ao ler: "Tentar de novo", que lê de novo e mostra o resumo', temErro === 1 && (await medirPonto(p)).resumo === RESUMO, { temErro });
     await fechar(p);
     const v = await novaPagina({ largura: 390, dados: { '/api/ponto': { artistas: [], grupos: [] } } });
@@ -2181,7 +2181,7 @@ if (quer('entradas')) {
   const alvos = (p) => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((e, i) => {
     const r = e.getBoundingClientRect();
     return { i, secao: e.closest('[data-secao]').getAttribute('data-secao'), rotulo: (e.getAttribute('aria-label') || e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40), href: e.getAttribute('href'), vis: r.width > 0 && r.height > 0 };
-  }).filter((a) => a.vis && a.rotulo !== 'Tentar de novo'), SEL);
+  }).filter((a) => a.vis && !/^Tentar (de novo|novamente)$/.test(a.rotulo)), SEL);
   const telaDeErro = (p) => p.evaluate(() => /Algo deu errado|Página não encontrada|Essa tela não carregou/.test(document.body.innerText));
   // O mini da TV (sair da sala com a transmissão aberta) é o de hoje e fica flutuando: não conta como camada.
   // Camada = diálogo ou modal de tela inteira (o modal de vincular artista de hoje não tem role=dialog).

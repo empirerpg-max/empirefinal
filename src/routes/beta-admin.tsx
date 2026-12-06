@@ -214,7 +214,7 @@ function AbaReportes() {
               onClick={() => q.refetch()}
               className="mt-2 rounded-full bg-superficie-2 px-4 py-2 min-h-10 text-sm font-bold"
             >
-              Tentar de novo
+              Tentar novamente
             </button>
           </div>
         )}
@@ -372,7 +372,7 @@ function AbaChave() {
       <div className="mt-3 rounded-2xl bg-superficie-1 p-4 text-sm">
         <p className="text-queda">{(q.error as Error | null)?.message ?? "Não foi possível carregar."}</p>
         <button type="button" onClick={() => q.refetch()} className="mt-2 rounded-full bg-superficie-2 px-4 py-2 min-h-10 text-sm font-bold">
-          Tentar de novo
+          Tentar novamente
         </button>
       </div>
     );

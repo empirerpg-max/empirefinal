@@ -360,7 +360,7 @@ export function ChatBeta({
                     data-ver-anteriores=""
                   >
                     <span className="block min-w-0 truncate rounded-full border border-aviso-chat/[0.35] bg-aviso-chat/[0.12] px-3 py-1 text-[11.5px] text-aviso-chat-texto">
-                      {erroAntigas ? "Tentar de novo" : "↑ Ver mensagens anteriores"}
+                      {erroAntigas ? "Tentar novamente" : "↑ Ver mensagens anteriores"}
                     </span>
                   </button>
                 </p>

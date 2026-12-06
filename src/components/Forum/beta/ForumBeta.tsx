@@ -266,7 +266,7 @@ function ListaForum({ categoriaInicial, aoAbrir }: { categoriaInicial: Categoria
         <div className="mx-4 mt-3 flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-superficie-1 px-3 py-2 text-[12.5px]">
           <span className="min-w-0 break-words">Não deu para carregar {dados.faltando.map((a) => ROTULO_ABA[a]).join(" e ")}.</span>
           <button type="button" onClick={dados.tentarDeNovo} className={`min-h-11 shrink-0 px-2 font-bold text-destaque ${CLASSE_TOQUE}`}>
-            Tentar de novo
+            Tentar novamente
           </button>
         </div>
       )}

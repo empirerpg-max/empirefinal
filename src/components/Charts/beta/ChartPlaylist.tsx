@@ -325,7 +325,7 @@ function ErroComTentar({ onTentar }: { onTentar: () => void }) {
       <p className="text-sm font-bold text-texto-secundario">Não foi possível carregar o chart.</p>
       <button type="button" onClick={onTentar} className={`${BTN} min-h-11 bg-superficie-2`}>
         <RotateCw aria-hidden="true" className="size-4 shrink-0" />
-        <span className="truncate">Tentar de novo</span>
+        <span className="truncate">Tentar novamente</span>
       </button>
     </div>
   );
