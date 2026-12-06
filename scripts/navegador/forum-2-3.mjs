@@ -176,17 +176,17 @@ const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Viv
     const { page, ctx, erros } = await abrir('/empire-play/forum', { dados: DADOS });
     const h1 = () => visivel(page.locator('h1').filter({ hasText: /Vidro Quebrado/ }), 5000);
     await linhas(page).filter({ hasText: 'Vidro Quebrado' }).getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1200);
-    confere(await h1(), 'tópico: tocar a linha não abriu o tópico de hoje');
-    confere(await textoVisivel(page, /Voltar para lista de musicas/i, 2000), 'tópico: sem "Voltar para lista"');
+    confere(await h1(), 'tópico: tocar a linha não abriu a página do lançamento');
+    confere(await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"]'), 2000) && await visivel(page.getByRole('button', { name: /^Fórum$/ }), 1000), 'tópico: sem a página do lançamento com "‹ Fórum"');
     // voltar do aparelho fecha só o tópico e mostra a lista nova
     await voltar(page);
     confere(await visivel(page.locator('[data-inv="FO-3"]'), 3000), 'tópico: voltar do aparelho não mostrou a lista do Fórum');
     confere(!(await visivel(page.locator('h1').filter({ hasText: /Vidro Quebrado/ }), 300)), 'tópico: voltar deixou o tópico aberto');
     confere(caminho(page).startsWith('/empire-play/forum') && !caminho(page).includes('id='), `tópico: voltar deixou ${caminho(page)}`);
-    // abre de novo e fecha pelo botão "Voltar para lista": depois um voltar sai do Fórum (sem entrada órfã)
-    await linhas(page).filter({ hasText: 'Neon Catedral' }).getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1200);
-    await page.getByText(/Voltar para lista de musicas/i).click(); await page.waitForTimeout(900);
-    confere(await visivel(page.locator('[data-inv="FO-3"]'), 3000), 'tópico: "Voltar para lista" não mostrou a lista do Fórum');
+    // abre de novo e fecha pelo "‹ Fórum": depois um voltar sai do Fórum (sem entrada órfã)
+    await linhas(page).filter({ hasText: 'Vidro Quebrado' }).getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: /^Fórum$/ }).click(); await page.waitForTimeout(900);
+    confere(await visivel(page.locator('[data-inv="FO-3"]'), 3000), 'tópico: "‹ Fórum" não mostrou a lista do Fórum');
     await voltar(page);
     confere(caminho(page) === '/notificacoes', `tópico: depois de abrir e fechar pelo botão, um voltar foi para ${caminho(page)} (esperava /notificacoes: entrada órfã?)`);
     inv('FO-15', 'FO-17');

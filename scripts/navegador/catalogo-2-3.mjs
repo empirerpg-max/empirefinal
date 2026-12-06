@@ -176,7 +176,7 @@ try {
     confere(caminho(page).includes('/empire-play/albuns-antigos/a1') || caminho(page).includes('/a1'), `buscar: álbum antigo abriu ${caminho(page)}`);
     await voltar(page); await page.waitForTimeout(500);
     await page.getByRole('link', { name: /Álbum Teste/ }).first().click(); await page.waitForTimeout(800);
-    confere(caminho(page).startsWith('/empire-play/forum'), `buscar: álbum atual abriu ${caminho(page)}`);
+    confere(caminho(page).startsWith('/empire-play/album/'), `buscar: álbum atual abriu ${caminho(page)}`);
     inv('CA-albuns-6', 'CA-antigos-3');
     // O Fórum guarda uma entrada própria ao abrir o tópico (tela da outra task): voltam-se até o Buscar, no máximo 3.
     for (let i = 0; i < 3 && !caminho(page).startsWith('/empire-play/buscar'); i++) await voltar(page);
