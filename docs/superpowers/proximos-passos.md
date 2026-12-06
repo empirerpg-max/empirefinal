@@ -84,6 +84,11 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
   - **`casca-movimento` oscila por amostragem de quadros** (cada rodada falha uma animação diferente sem nenhum CSS de animação
     mudado: ⋯ 0,369 s, troca de tela). Virou: refaz a medição até 3 vezes só quando a duração passa por pouco (até 0,45 s), sem
     relaxar o limite de 0,3 s. Regra: oscilação conhecida vira repetição limitada no próprio roteiro, nunca "rodar de novo até passar" à mão.
+- 06/12 (pedidos depois da Entrega 1): **parâmetro de URL que abre uma folha precisa sair da URL ao abrir** (`?lista=salvos`
+  reabria a folha ao voltar à aba e travava os cliques; só o `casca-beta` "lateral" pegou). **Quadro com enfeite que passa da borda
+  usa `overflow-clip`, não `overflow-hidden`** (hidden ainda deixa o conteúdo rolar de lado). Virou: `forum-sem-avaliacao.mjs`
+  confere que nada fica rolado de lado. **Quando um padrão de ordem muda, os roteiros que fixavam a ordem antiga quebram**
+  (`forum-2-3`): fixar a ordem numa constante única com o motivo.
 
 ## Processo de cada fase (skills superpowers)
 
@@ -185,8 +190,23 @@ começa a **Entrega 2 (Tasks 14–20)** numa conversa nova (ler este arquivo, o 
   Forum.tsx, TelaPlaylist, VitrineClipes, RouteErrorScreen continuam com o texto de hoje até a fase 6). Roteiros aceitam os dois.
 - **Limite de 500 itens na Biblioteca:** fica.
 - **🚀 de pre-save na lista do Fórum:** sim (entra na Entrega 2).
-- **Biblioteca do Catálogo × Meu Império:** o dono pediu explicação antes de decidir (Meu Império tem só Salvos e Minhas
-  playlists, que também estão no Catálogo › Biblioteca; recomendação: Meu Império vira uma linha "Biblioteca ›" que abre a do Catálogo).
+- **Biblioteca do Catálogo × Meu Império: decidido.** A Biblioteca completa fica só no Catálogo; no Meu Império (Beta) o grupo
+  virou uma linha "Biblioteca ›" que abre `/empire-play/biblioteca`. Links antigos `/perfil?biblioteca=…` e os atalhos da barra
+  lateral abrem a do Catálogo (`?lista=minhas|salvos`, que a tela tira da URL antes de abrir a folha — senão voltar à aba
+  reabria a folha por cima de tudo). A versão anterior segue igual.
+
+### Pedidos do dono em 06/12 (feitos no ramo; juntar ao main com o OK do dono)
+- **Ordem do Fórum (Beta):** padrão "Mais recentes" = tópico criado mais recente primeiro (ms do id do tópico; sem isso, a data
+  de lançamento ao meio-dia UTC; o ms do id é ignorado se for mais de 30 dias depois do lançamento). "Ordenar por" na folha de
+  Filtros: Mais recentes, Mais antigos, Comentário mais recente, Mais comentados, A–Z (`src/lib/forum/lista.ts`).
+- **Cartão de compartilhar dos Charts:** mostra a posição atual ("Nº 7", "Nº 7 · Estreia", "Nº 1"), nunca "Caiu", e a data do
+  chart no rodapé ("Global 100 · 05/12/2026 · ♛ EMPIRE HUB").
+- **Comentário sem avaliação (as duas versões):** no quadro de comentar, "Com avaliação" (padrão) ou "Sem avaliação". Sem
+  avaliação: não grava no REGISTRO, sem nota, sem média, sem prestígio; o dono do artista ainda é avisado; a linha em
+  Comentarios_Musicas/MV/Albuns ganha "Sim" na coluna H; o tópico continua "não comentado" para quem comentou.
+  Respostas também deixaram de contar como "comentado" (decisão do dono). Roteiro: `scripts/navegador/forum-sem-avaliacao.mjs`.
+- Achado no caminho: no Beta o quadro do comentário aparecia cortado à esquerda (o brilho de fundo passava da borda e o
+  conteúdo rolava para o lado); `overflow-clip` resolve sem mudar a aparência. O roteiro novo confere que nada rola de lado.
 
 ### Decisões do dono em aberto (fim da 1d)
 - **Formas do Beta que o construtor escolheu:** calendário (mês inteiro; no computador mês à esquerda e lista à direita),
