@@ -5,7 +5,7 @@
 //
 // Cada comportamento conferido imprime `INV <id>` (o inventario-2-3.mjs lê essas linhas do log da etapa).
 import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
-import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { DADOS_MEDIR, topicoSimulado } from './medir-pedidos.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -62,6 +62,9 @@ const DADOS = {
   '/api/empire-play/videos': { success: true, data: VIDEOS },
   '/api/empire-play/albuns': { success: true, data: ALBUNS },
   '/api/forum/meus-comentarios': { success: true, data: ['al1'] },
+  // Link direto (página do lançamento, Task 16): o tópico que o servidor devolve para cada id da lista.
+  '/api/empire-play/forum/musicas/m1': { success: true, data: { ...topicoSimulado('musica').data, media: { ...topicoSimulado('musica').data.media, id: 'm1', telegramTopicId: 'm1', topicId: 'm1', title: 'Vidro Quebrado', artist: 'Nova Valente' } } },
+  '/api/empire-play/forum/albuns/al1': { success: true, data: { ...topicoSimulado('album').data, media: { ...topicoSimulado('album').data.media, id: 'al1', telegramTopicId: 'al1', topicId: 'al1', title: 'Álbum Teste', artist: 'Dante Cruz' } } },
   '/api/awards/todos': { success: true, data: [{ award: 'VMA', ano: '2026', status: 'vencedor', titulo: 'Álbum Teste', artista: 'Dante Cruz' }, { award: 'EMA', ano: '2026', status: 'indicado', titulo: 'Vidro Quebrado', artista: 'Nova Valente' }] },
   '/api/forum/resumo': { success: true, data: { 'album:al1': { total: 12, total7d: 5, ultimoEm: new Date(Date.now() - 5 * 60000).toISOString(), ultimoAutor: 'Bia Kalli', ultimoTrecho: 'A produção da faixa 3 é absurda.' }, 'video:v1': { total: 1, total7d: 1, ultimoEm: new Date(Date.now() - 3 * 3600000).toISOString(), ultimoAutor: 'Oruã', ultimoTrecho: 'Clipe lindo' } } },
 };
@@ -195,7 +198,8 @@ const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Viv
       const r = await abrir(url, { dados: url.includes('abc') ? {} : DADOS });
       const ok = titulo ? await visivel(r.page.locator('h1').filter({ hasText: titulo }), 6000) : await visivel(r.page.locator('h1:visible'), 6000);
       confere(ok, `link direto ${url}: o tópico não abriu`);
-      confere(await textoVisivel(r.page, new RegExp(`Voltar para lista de ${aba}`, 'i'), 2000), `link direto ${url}: sem "Voltar para lista"`);
+      // Task 16: o link direto abre a página nova do lançamento (camada por cima da lista); o "‹ Fórum" dela volta para a lista.
+      confere(await visivel(r.page.locator(`[data-tela="lancamento"][data-tipo="${{ musicas: 'musica', videos: 'video', albuns: 'album' }[aba]}"]`), 3000) && await visivel(r.page.getByRole('button', { name: /^Fórum$/ }), 1000), `link direto ${url}: a página do lançamento (${aba}) não abriu`);
       if (ok) {
         await voltar(r.page);
         confere(await visivel(r.page.locator('[data-inv="FO-3"]'), 3000) || caminho(r.page) !== new URL(BASE + url).pathname + new URL(BASE + url).search, `link direto ${url}: voltar não fechou só o tópico (${caminho(r.page)})`);

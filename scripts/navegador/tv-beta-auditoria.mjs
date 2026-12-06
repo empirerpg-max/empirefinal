@@ -240,6 +240,23 @@ const TELAS_NOVAS = [
     await page.locator('[data-cartao-canvas]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1500);
   } },
+  // Task 16: página do lançamento (link direto), o ⋯ e a janela "Avaliar & Comentar".
+  ...['musicas', 'albuns', 'videos'].map((a) => ({ nome: `lancamento-${a}`, url: `/empire-play/forum?tab=${a}&id=abc`, abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+  } })),
+  { nome: 'folha-menu-lancamento', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir tópico' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'folha-avaliar', url: '/empire-play/forum?tab=musicas&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.locator('[data-inv="TP-10"]').click();
+    await page.getByRole('radio', { name: 'Sem avaliação' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
   { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
     await page.locator('[data-inv="FO-4"]').click();
     await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });

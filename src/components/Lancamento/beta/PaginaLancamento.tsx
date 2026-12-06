@@ -1,0 +1,384 @@
+// Página do lançamento no Beta (fase 2+3, Task 16): partes comuns de música, álbum e vídeo + ⋯ com ações de admin.
+// Ordem (spec 5.3.4): cabeçalho · selos · Tocar + 2º botão (♡ e ⋯ no topo) · Shop/Info/Visual · cartão de comentários ·
+// [conteúdo do tipo: Task 17] · lista de comentários · "Avaliar & Comentar" fixo no rodapé.
+// É uma camada por cima (useHistoryOverlay): o voltar fecha só ela. Dados: `useTopicoBeta` (mesmas rotas do Fórum de hoje).
+import { useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, Flag, Heart, MoreHorizontal, Pencil, RotateCcw, Share2, Sparkles, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
+import { AddToPlaylistSheet } from "@/components/AddToPlaylistSheet";
+import { BotaoSalvar } from "@/components/Catalogo/beta/BotaoSalvar";
+import { FolhaCompartilhar } from "@/components/Compartilhar/FolhaCompartilhar";
+import { Folha } from "@/components/Beta/Folha";
+import { CommentModal } from "@/components/EmpirePlay/CommentModal";
+import { EditModal } from "@/components/EmpirePlay/EditModal";
+import { useExtraMaterial, VisualBlocosView } from "@/components/EmpirePlay/ExtraMaterial";
+import { toPlaylistTrack } from "@/components/EmpirePlay/mappers";
+import type { PlayableTrack } from "@/components/EmpirePlay/MusicPlayer";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
+import type { PlayableVideo } from "@/components/EmpirePlay/VideoPlayer";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { useIsAdmin, useJogador } from "@/hooks/useJogador";
+import { api, driveRawImg } from "@/lib/api";
+import { opcoesConsulta } from "@/lib/consultas";
+import { dadosDaMidia, ROTULO_TIPO } from "@/lib/forum/lancamento";
+import { normalizarNome, premioDoTopico, abaDoTipo, type PremioCru } from "@/lib/forum/lista";
+import { itensMenuLancamento, type ItemMenuLancamento } from "@/lib/forum/menuLancamento";
+import type { RefLancamento } from "@/lib/forum/topico";
+import { CLASSE_TOQUE } from "@/lib/movimento";
+import { haptic } from "@/lib/telegram";
+import { CabecalhoLancamento, type BotoesPrincipais } from "./CabecalhoLancamento";
+import { CartaoComentarios } from "./CartaoComentarios";
+import { FolhaReportarLancamento } from "./FolhaReportarLancamento";
+import { ListaComentarios } from "./ListaComentarios";
+import { useTopicoBeta } from "./useTopicoBeta";
+
+/** Nomes dos artistas do jogador (uma leitura só; a lista completa de artistas não é necessária aqui). */
+async function lerMeusArtistas(telegramId: string, usuario?: string): Promise<string[]> {
+  const qs = new URLSearchParams({ telegramId });
+  if (usuario) qs.set("usuario", usuario);
+  const r = await fetch(`/api/artistas/meus-nomes?${qs.toString()}`);
+  const j = r.ok ? await r.json().catch(() => null) : null;
+  return Array.isArray(j?.data) ? j.data.map(String) : [];
+}
+
+/** ♡ da música: o "Salvos de faixa" de hoje (Suas Curtidas). Álbum e vídeo usam `BotaoSalvar` (Biblioteca). */
+function CoracaoDaFaixa({ faixa }: { faixa: ReturnType<typeof toPlaylistTrack> | null }) {
+  const { jogador } = useJogador();
+  const tgId = jogador?.id ?? "";
+  const qc = useQueryClient();
+  const salvos = useQuery({ queryKey: ["salvos", tgId], queryFn: () => api.listarSalvos(tgId), enabled: !!tgId, ...opcoesConsulta("catalogo") });
+  const ativo = !!faixa && !!salvos.data?.some((s) => s.drive_url === faixa.drive_url);
+  const alternar = async () => {
+    if (!faixa || !tgId) return;
+    haptic.selection();
+    try {
+      if (ativo) {
+        await api.removerSalvo(tgId, faixa.drive_url);
+        toast("Removido de Suas Curtidas");
+      } else {
+        await api.salvarFaixa(tgId, faixa);
+        toast("Salvo em Suas Curtidas");
+      }
+      void qc.invalidateQueries({ queryKey: ["salvos", tgId] });
+    } catch {
+      toast("Não foi possível salvar agora");
+    }
+  };
+  return (
+    <button
+      type="button"
+      aria-pressed={ativo}
+      aria-label={ativo ? "Remover de Suas Curtidas" : "Salvar em Suas Curtidas"}
+      disabled={!faixa || !tgId}
+      onClick={() => void alternar()}
+      className={`grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40 ${ativo ? "text-queda" : "text-foreground"} ${CLASSE_TOQUE}`}
+    >
+      <Heart aria-hidden="true" className={`size-[22px] shrink-0 ${ativo ? "fill-current" : ""}`} />
+    </button>
+  );
+}
+
+export default function PaginaLancamento({ lancamento, aoFechar }: { lancamento: RefLancamento; aoFechar: () => void }) {
+  const ref = useMemo<RefLancamento>(() => ({ tipo: lancamento.tipo, id: lancamento.id, origem: lancamento.origem }), [lancamento.tipo, lancamento.id, lancamento.origem]);
+  const { tipo } = ref;
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { jogador } = useJogador();
+  const ehAdmin = useIsAdmin();
+  const { playSong, playVideo } = useEmpirePlayer();
+  const { fechar } = useHistoryOverlay(true, aoFechar);
+  const t = useTopicoBeta(ref);
+  const { acoesAdmin } = t;
+
+  const dados = useMemo(() => dadosDaMidia(t.topico, tipo), [t.topico, tipo]);
+  const naoEncontrado = !t.carregando && !t.topico && !t.erro;
+  const premios = useQuery<PremioCru[]>({ queryKey: ["forum", "premios"], queryFn: () => api.listarAwardsTodos(), ...opcoesConsulta("catalogo") });
+  const premio = useMemo(
+    () => (dados && Array.isArray(premios.data) ? premioDoTopico(premios.data, dados.titulo, dados.artistaPrincipal) : null),
+    [dados, premios.data],
+  );
+  const extra = useExtraMaterial(tipo === "video" ? null : dados?.codigoUnico, tipo === "album" ? "album" : "musica");
+  const [visual, setVisual] = useState(false);
+
+  const idNaUrl = ref.origem === "antigo" ? `antigo-${ref.id}` : ref.id;
+  const topicIdParaGravar = t.topicIdReal || String(t.topico?.telegramTopicId || t.topico?.id || ref.id);
+  const meuId = jogador?.id ?? "";
+  const agora = Date.now();
+
+  // ---- tocar
+  const faixaUnica = (): PlayableTrack | null =>
+    dados?.link
+      ? {
+          id: String(t.topico?.id || ref.id),
+          titulo: dados.titulo,
+          artista: dados.artistas,
+          capa_url: dados.capa || undefined,
+          url: dados.link,
+          telegramTopicId: String(t.topico?.telegramTopicId || t.topico?.id || ref.id),
+          letra: t.topico?.lyrics || undefined,
+          letraSincronizada: t.topico?.syncedLyrics || null,
+        }
+      : null;
+  const fila = (): PlayableTrack[] => {
+    const faixas: any[] = Array.isArray(t.topico?.tracks) ? t.topico!.tracks.filter((f: any) => f.audioUrl) : [];
+    if (tipo === "album" && faixas.length) {
+      return faixas.map((f, i) => ({ id: f.id || String(i), titulo: f.title, artista: f.artist || dados?.artistas || "", capa_url: f.coverUrl || dados?.capa || undefined, url: f.audioUrl }));
+    }
+    const u = faixaUnica();
+    return u ? [u] : [];
+  };
+  const tocar = (aleatorio = false) => {
+    if (tipo === "video") {
+      if (!dados?.link) return;
+      const v: PlayableVideo = { id: String(t.topico?.id || ref.id), titulo: dados.titulo, artista: dados.artistas, link: dados.link, fonte: t.topico?.videoSource || undefined, poster_url: dados.capa || undefined, tipo_video: dados.tipoVideo || "Vídeo" };
+      return playVideo(v);
+    }
+    const f = fila();
+    if (!f.length) return;
+    const ordem = aleatorio ? [...f].sort(() => Math.random() - 0.5) : f;
+    playSong(ordem[0], ordem);
+  };
+  const podeTocar = tipo === "video" ? !!dados?.link : fila().length > 0;
+  const [paraPlaylist, setParaPlaylist] = useState<ReturnType<typeof toPlaylistTrack> | null>(null);
+  const faixaParaSalvar = tipo === "musica" && faixaUnica() ? toPlaylistTrack(faixaUnica()!) : null;
+  const botoes: BotoesPrincipais = {
+    rotuloTocar: tipo === "video" ? "Assistir" : "Tocar",
+    podeTocar,
+    aoTocar: () => tocar(false),
+    segundo:
+      tipo === "album"
+        ? { rotulo: "Aleatório", tipo: "aleatorio", desabilitado: !podeTocar, aoEscolher: () => tocar(true) }
+        : tipo === "musica"
+          ? { rotulo: "Playlist", tipo: "playlist", desabilitado: !faixaParaSalvar, aoEscolher: () => faixaParaSalvar && setParaPlaylist(faixaParaSalvar) }
+          : undefined,
+  };
+
+  // ---- ⋯
+  const [menu, setMenu] = useState(false);
+  const [menuJaAbriu, setMenuJaAbriu] = useState(false);
+  const [cartao, setCartao] = useState<{ titulo: string; artista: string; capa: string | null; link: string } | null>(null);
+  const [reportando, setReportando] = useState(false);
+  const [editandoTopico, setEditandoTopico] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [textoExcluir, setTextoExcluir] = useState("");
+  const [avaliando, setAvaliando] = useState(false);
+
+  // "Dono" do lançamento = o jogador que tem o artista principal; só consulta depois que o ⋯ abriu uma vez.
+  const meusArtistas = useQuery({
+    queryKey: ["meus-artistas", meuId],
+    queryFn: () => lerMeusArtistas(meuId, jogador?.usuario),
+    enabled: menuJaAbriu && !!meuId && !ehAdmin,
+    ...opcoesConsulta("catalogo"),
+  });
+  const ehDono = !!dados && !!meusArtistas.data?.some((nome) => normalizarNome(nome) === normalizarNome(dados.artistaPrincipal));
+
+  const itens = itensMenuLancamento({ ehDono, ehAdmin });
+  const confirmarPendente = () => {
+    if (!window.confirm(`Marcar "${dados?.titulo ?? ref.id}" como pendente? Isso remove o tópico e os comentários, mas NÃO apaga a música/vídeo/álbum.`)) return;
+    void depoisDaAcaoAdmin(acoesAdmin.marcarPendente());
+  };
+  async function depoisDaAcaoAdmin(p: Promise<{ ok: boolean; mensagem: string }>) {
+    const r = await p;
+    if (r.ok) {
+      toast(r.mensagem);
+      setExcluindo(false);
+      void qc.invalidateQueries({ queryKey: ["forum"] });
+      setTimeout(() => fechar(), 1200); // como hoje: mostra a mensagem e volta para a lista
+    }
+  }
+  const mapa: Record<ItemMenuLancamento, AcaoMenu> = {
+    compartilhar: {
+      id: "compartilhar",
+      rotulo: "Compartilhar",
+      icone: Share2,
+      aoEscolher: () => dados && setCartao({ titulo: dados.titulo, artista: dados.artistas, capa: dados.capa ? (driveRawImg(dados.capa) ?? dados.capa) : null, link: `/empire-play/forum?tab=${abaDoTipo(tipo)}&id=${idNaUrl}` }),
+    },
+    reportar: { id: "reportar", rotulo: "Reportar conteúdo errado", icone: Flag, aoEscolher: () => setReportando(true) },
+    "editar-lancamento": {
+      id: "editar-lancamento",
+      rotulo: "Editar lançamento",
+      icone: Pencil,
+      navega: true,
+      aoEscolher: () => fechar(() => void navigate({ to: "/meus-lancamentos" })),
+    },
+    "editar-topico": { id: "editar-topico", rotulo: "Editar tópico", icone: Pencil, aoEscolher: () => setEditandoTopico(true) },
+    pendente: { id: "pendente", rotulo: "Marcar como pendente", icone: RotateCcw, destrutiva: true, aoEscolher: confirmarPendente },
+    excluir: {
+      id: "excluir",
+      rotulo: "Excluir tópico",
+      icone: Trash2,
+      destrutiva: true,
+      aoEscolher: () => {
+        setTextoExcluir("");
+        setExcluindo(true);
+      },
+    },
+  };
+
+  const titulo = dados?.titulo ?? "";
+  const ehMetacritic = tipo !== "video";
+
+  return (
+    <section data-tela="lancamento" data-tipo={tipo} aria-label={titulo ? `Lançamento ${titulo}` : "Lançamento"} className="fixed inset-0 z-[140] flex min-w-0 flex-col bg-background">
+      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-linha bg-background/90 px-1 backdrop-blur">
+        <button type="button" data-inv="TP-1" onClick={() => fechar()} className={`flex min-h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 text-[15px] font-bold text-destaque ${CLASSE_TOQUE}`}>
+          <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
+          <span className="min-w-0">Fórum</span>
+        </button>
+        <span className="min-w-0 flex-1 truncate text-[16px] font-bold">{titulo}</span>
+        {dados && tipo === "musica" && <CoracaoDaFaixa faixa={faixaParaSalvar} />}
+        {dados && tipo !== "musica" && <BotaoSalvar item={{ tipo, ref: idNaUrl, titulo: dados.titulo, capa: dados.capa }} />}
+        <button
+          type="button"
+          data-inv={ehAdmin || ehDono ? "TP-22" : "TP-21"}
+          aria-label="Mais opções"
+          onClick={() => {
+            setMenuJaAbriu(true);
+            setMenu(true);
+          }}
+          className={`grid size-11 shrink-0 place-items-center rounded-full ${CLASSE_TOQUE}`}
+        >
+          <MoreHorizontal aria-hidden="true" className="size-[22px]" />
+        </button>
+      </header>
+
+      <div id="lancamento-rolagem" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-28">
+        {acoesAdmin.mensagem && (
+          <p role="status" data-mensagem-admin="" className="mx-4 mt-3 break-words rounded-xl bg-superficie-1 px-3 py-2 text-[13px] font-medium">
+            {acoesAdmin.mensagem}
+          </p>
+        )}
+        <CabecalhoLancamento
+          tipo={tipo}
+          dados={dados}
+          carregando={t.carregando}
+          naoEncontrado={naoEncontrado}
+          idTopico={topicIdParaGravar}
+          premio={premio}
+          extra={extra}
+          visualAberto={visual}
+          aoAlternarVisual={() => setVisual((v) => !v)}
+          botoes={botoes}
+        />
+        {dados && visual && extra ? (
+          <div className="mt-4">
+            <VisualBlocosView arte={extra.arte} />
+          </div>
+        ) : (
+          <>
+            <CartaoComentarios
+              comentarios={t.comentarios}
+              carregando={t.carregando}
+              erro={t.erro}
+              mostrarAvisoMetacritic={ehMetacritic}
+              agora={agora}
+              aoAvaliar={() => setAvaliando(true)}
+              aoVerTodos={() => document.getElementById("lancamento-comentarios")?.scrollIntoView({ block: "start", behavior: "smooth" })}
+            />
+            {/* Conteúdo do tipo (faixas, encarte, letra, vídeos relacionados): Task 17. */}
+            <div data-conteudo-do-tipo={tipo} />
+            <ListaComentarios
+              tipo={tipo}
+              comentarios={t.comentarios}
+              carregando={t.carregando}
+              erro={t.erro}
+              agora={agora}
+              meuId={meuId}
+              aoTentarDeNovo={() => void t.recarregar()}
+              aoReagir={(id, emoji) => void t.reagir(id, emoji)}
+              aoEditar={t.editar}
+              aoResponder={async (raiz, texto) => {
+                const r = await t.comentar({ texto, replyTo: raiz });
+                return r.ok ? null : (r.erro ?? "Não deu pra enviar sua resposta. Tente de novo.");
+              }}
+            />
+          </>
+        )}
+      </div>
+
+      <footer className="absolute inset-x-0 bottom-0 border-t border-linha bg-background/95 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <button
+          type="button"
+          data-inv="TP-10"
+          onClick={() => setAvaliando(true)}
+          className={`flex h-[46px] w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-3 text-[15px] font-bold text-background ${CLASSE_TOQUE}`}
+        >
+          <Sparkles aria-hidden="true" className="size-[18px] shrink-0" />
+          <span className="min-w-0 truncate">Avaliar &amp; Comentar</span>
+        </button>
+      </footer>
+
+      <ActionSheet aberto={menu} titulo={titulo || "Opções"} acoes={itens.map((i) => mapa[i])} aoFechar={() => setMenu(false)} />
+      <FolhaCompartilhar dados={cartao ? { titulo: cartao.titulo, artista: cartao.artista, capaUrl: cartao.capa } : null} link={cartao?.link} aoFechar={() => setCartao(null)} />
+      <FolhaReportarLancamento aberto={reportando} aoFechar={() => setReportando(false)} rotuloTipo={ROTULO_TIPO[tipo]} titulo={titulo} artista={dados?.artistas ?? ""} idLancamento={idNaUrl} />
+      <AddToPlaylistSheet track={paraPlaylist} onClose={() => setParaPlaylist(null)} />
+
+      <Folha aberto={avaliando} titulo="Avaliar & Comentar" aoFechar={() => setAvaliando(false)} movimento="beta" larga>
+        {(fecharFolha) => (
+          <CommentModal
+            isOpen
+            variant="inline"
+            onClose={() => fecharFolha()}
+            tipoMedia={tipo}
+            tituloMedia={titulo || ref.id}
+            topicId={topicIdParaGravar}
+            onCommentSubmitted={(dadosEnviados) => {
+              void t.recarregar();
+              void qc.invalidateQueries({ queryKey: ["forum", "resumo"] });
+              // Só "Com avaliação" marca o tópico como comentado (o ✓ da lista); sem avaliação não marca (dono, 06/12).
+              if (!dadosEnviados?.semAvaliacao) void qc.invalidateQueries({ queryKey: ["forum", "meus-comentarios"] });
+            }}
+          />
+        )}
+      </Folha>
+
+      {ehAdmin && editandoTopico && dados && (
+        <EditModal
+          isOpen={editandoTopico}
+          onClose={() => setEditandoTopico(false)}
+          defaultArtist={dados.artistaPrincipal}
+          associatedArtists={[dados.artistaPrincipal]}
+          defaultCategory={tipo === "musica" ? "musicas" : tipo === "video" ? "videos" : "albuns"}
+        />
+      )}
+
+      <Folha aberto={ehAdmin && excluindo} titulo="Excluir tópico — irreversível" aoFechar={() => setExcluindo(false)} movimento="beta">
+        {(fecharFolha) => (
+          <div className="space-y-3">
+            <p className="break-words text-[13px] text-texto-secundario">Isso apaga a linha de verdade da planilha, o D1, EDIÇÃO CHARTS e todos os comentários. Pra confirmar, digite o título exato:</p>
+            <p className="break-words rounded-lg bg-superficie-1 px-3 py-2 text-[13px] font-bold">{titulo}</p>
+            <input
+              type="text"
+              aria-label="Digite o título aqui"
+              value={textoExcluir}
+              onChange={(e) => setTextoExcluir(e.target.value)}
+              placeholder="Digite o título aqui"
+              className="h-11 w-full min-w-0 rounded-xl bg-folha-2 px-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-queda/60"
+            />
+            {acoesAdmin.mensagem && !acoesAdmin.carregando && (
+              <p role="alert" className="break-words rounded-lg bg-queda/10 px-3 py-2 text-[13px] font-semibold text-queda">
+                {acoesAdmin.mensagem}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => fecharFolha()} className={`min-h-11 min-w-0 rounded-full bg-folha-2 px-3 text-[13.5px] font-extrabold ${CLASSE_TOQUE}`}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={textoExcluir.trim() !== titulo.trim() || acoesAdmin.carregando === "excluir"}
+                onClick={() => void depoisDaAcaoAdmin(acoesAdmin.excluirTopico())}
+                className={`min-h-11 min-w-0 rounded-full bg-red-600 px-3 text-[13.5px] font-extrabold text-white disabled:opacity-40 ${CLASSE_TOQUE}`}
+              >
+                {acoesAdmin.carregando === "excluir" ? "Excluindo..." : "Excluir de verdade"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Folha>
+    </section>
+  );
+}

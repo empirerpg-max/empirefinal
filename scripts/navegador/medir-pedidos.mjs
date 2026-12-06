@@ -14,6 +14,20 @@ import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, MUSICAS_PLA
 import { chartsSimulados, playlistsSimuladas } from './dados-charts-2-3.mjs';
 
 /** Respostas de catálogo/charts/fórum para a tela abrir "com conteúdo" (como em produção). */
+
+const CAPA_TOPICO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#4338ca"/></svg>');
+/** Resposta de `/api/empire-play/forum/<aba>/abc`: a mídia (com nota na fonte: música/álbum não podem mostrá-la) e 3 comentários. */
+export function topicoSimulado(tipo) {
+  const base = { id: 'abc', telegramTopicId: 'abc', topicId: 'abc', coverUrl: CAPA_TOPICO, releaseDate: '14/11/2026', semanasNoChart: 6, codigoUnico: 'EMP001', metacritic: '91' };
+  const media = tipo === 'album'
+    ? { ...base, title: 'Álbum Teste', artist: 'Artista Teste', displayArtists: 'Artista Teste', tracks: [{ id: 't1', title: 'Faixa Um', artist: 'Artista Teste', trackOrder: 1, audioUrl: '/teste-audio.wav' }, { id: 't2', title: 'Faixa Dois', artist: 'Artista Teste', trackOrder: 2, audioUrl: '/teste-audio.wav?2' }] }
+    : tipo === 'video'
+      ? { ...base, title: 'Clipe Teste', artist: 'Artista Teste', displayArtists: 'Artista Teste', tipo_video: 'Clipe', videoUrl: '/teste-audio.wav' }
+      : { ...base, title: 'Vidro Quebrado', artist: 'Nova Valente', displayArtists: 'Nova Valente', audioUrl: '/teste-audio.wav' };
+  const c = (id, jogador, comentario, extra = {}) => ({ id, jogador, jogadorId: id === 'c3' ? 'jogador-teste' : 'outro', comentario, nota: '80', rowIndex: Number(id.slice(1)) + 1, sheetComments: 'Comentarios_Teste', data: '06/12/2026 10:00', replyTo: '', reactions: {}, reactedBy: {}, ...extra });
+  return { success: true, data: { media, comments: [c('c1', 'Bia Kalli', 'A produção é absurda.', { reactions: { '🔥': 2 }, reactedBy: { '🔥': ['x', 'y'] } }), c('c2', 'Oruã', 'Concordo!', { replyTo: 'c1' }), c('c3', 'Jogador Teste', 'Meu comentário.')] } };
+}
+
 export const DADOS_MEDIR = {
   ...DADOS_INICIO,
   ...DADOS_ALBUM,
@@ -33,7 +47,18 @@ export const DADOS_MEDIR = {
   // Já comentei o álbum "al1": a lista do Fórum mostra o ✓ nele e "você ainda não comentou" nos outros.
   '/api/forum/meus-comentarios': { success: true, data: ['al1'] },
   // Premiação do álbum de teste (selo 🏆 na lista do Fórum).
-  '/api/awards/todos': { success: true, data: [{ award: 'VMA', ano: '2026', categoria: 'Álbum do Ano', status: 'vencedor', titulo: 'Álbum Teste', artista: 'Artista Teste' }] },
+  '/api/awards/todos': { success: true, data: [
+    { award: 'VMA', ano: '2026', categoria: 'Álbum do Ano', status: 'vencedor', titulo: 'Álbum Teste', artista: 'Artista Teste' },
+    // Selo de prêmio na página do lançamento (inventário TP-6) das músicas e dos vídeos de teste.
+    { award: 'VMA', ano: '2026', categoria: 'Música do Ano', status: 'indicado', titulo: 'Vidro Quebrado', artista: 'Nova Valente' },
+    { award: 'VMA', ano: '2026', categoria: 'Clipe do Ano', status: 'indicado', titulo: 'Clipe Teste', artista: 'Artista Teste' },
+  ] },
+  // Página do lançamento (Task 16): o tópico de teste `abc` nos três tipos, com comentários (um deles com resposta).
+  '/api/empire-play/forum/musicas/abc': topicoSimulado('musica'),
+  '/api/empire-play/forum/videos/abc': topicoSimulado('video'),
+  '/api/empire-play/forum/albuns/abc': topicoSimulado('album'),
+  '/api/gestao/extra': { ok: true, data: { shop: [{ nome: 'Camiseta', preco: 'R$ 99', link: 'https://exemplo.com/c' }], info: 'Informações extras do lançamento.', arte: [{ tipo: 'texto', conteudo: 'Arte do lançamento.' }] } },
+  '/api/presave/contador-publico': { success: true, data: { id: 'ps1', artista: 'Artista Teste', albumTituloFull: 'Álbum Teste', modo: 'contagem', dataLancamento: '2027-01-15', status: 'ativa', acumuladoAtual: 2380 } },
 };
 
 /** Pedidos da casca do app (iguais em qualquer tela): não entram na conta da tela. */

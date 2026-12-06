@@ -6,7 +6,7 @@
 // ou "Voltar para lista"), a lista volta. Abrir outro tópico só troca o `initialItemId` dele: não refaz lista,
 // meus-comentários nem premiações a cada tópico.
 // Dados: as mesmas listas de hoje + resumo (sem resumo = sem número, nunca "0 comentários").
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Check, ChevronRight, MessageSquare, Play, SlidersHorizontal } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
@@ -30,7 +30,12 @@ import {
   ORDENS,
   type TopicoLista,
 } from "@/lib/forum/lista";
+import { refDoLink } from "@/lib/forum/lancamento";
+import type { RefLancamento } from "@/lib/forum/topico";
 import { useListasForum } from "./useListasForum";
+
+// Página nova do lançamento (Task 16): por enquanto só o link `?id=`; tocar numa linha abre o tópico de hoje até a Task 17.
+const PaginaLancamento = lazy(() => import("@/components/Lancamento/beta/PaginaLancamento"));
 
 const ROTULO_TIPO = { musica: "Música", video: "Vídeo", album: "Álbum" } as const;
 const ABA_PARA_CATEGORIA: Record<string, Categoria> = { musicas: "musicas", videos: "videos", albuns: "albuns" };
@@ -369,10 +374,24 @@ export default function ForumBeta({
   idNaUrl?: string;
   renderTopico: (aba: string, id: string | undefined) => ReactNode;
 }) {
+  const router = useRouter();
   const idNaUrl = useIdDaUrl(idDaRota);
-  const [topico, setTopico] = useState<{ aba: string; id: string } | null>(() => (idNaUrl ? { aba: tab && tab in ABA_PARA_CATEGORIA ? tab : "musicas", id: idNaUrl } : null));
+  // Link direto (`?id=`: notificação, player, busca) abre a página nova do lançamento por cima da lista.
+  const [lanc, setLanc] = useState<RefLancamento | null>(() => (idDaRota ? refDoLink(tab, idDaRota) : null));
+  const [listaMontada, setListaMontada] = useState(!lanc);
+  useEffect(() => {
+    if (!lanc) setListaMontada(true);
+  }, [lanc]);
+  // Ao fechar a página (voltar, seta ou ação de admin) a camada dela já saiu do histórico: tira o `?id=` da barra
+  // (sem ele, abrir um tópico da lista esperaria um id antigo sumir).
+  const fecharLancamento = () => {
+    const aba = lanc ? abaDoTipo(lanc.tipo) : tab;
+    setLanc(null);
+    void router.navigate({ to: "/empire-play/forum", search: { tab: aba, id: undefined } as never, replace: true });
+  };
+  const [topico, setTopico] = useState<{ aba: string; id: string } | null>(null);
   // 0 = esperando o Fórum de hoje limpar o id da URL ao montar · 1 = esperando ele pôr o id do tópico · 2 = tópico aberto.
-  const fase = useRef<0 | 1 | 2>(idNaUrl ? 0 : 1);
+  const fase = useRef<0 | 1 | 2>(1);
   // Houve "voltar" do aparelho desde que o tópico abriu? (Então a entrada que o Fórum de hoje empurrou já saiu.)
   const voltouDoAparelho = useRef(false);
   useEffect(() => {
@@ -433,7 +452,8 @@ export default function ForumBeta({
   return (
     <>
       {/* `contents` (sem caixa própria) quando visível: o desenho da lista é o mesmo de antes. */}
-      <div className={topico ? "hidden" : "contents"} aria-hidden={topico ? true : undefined}>
+      {listaMontada && (
+      <div className={topico || lanc ? "hidden" : "contents"} aria-hidden={topico || lanc ? true : undefined}>
         <Quadro tela="forum">
           <header data-inv="FO-1" className="mx-4 mb-3 mt-1.5 min-w-0">
             <p className="mb-1 inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-widest text-destaque">
@@ -446,6 +466,12 @@ export default function ForumBeta({
           <ListaForum categoriaInicial={tab && ABA_PARA_CATEGORIA[tab] ? ABA_PARA_CATEGORIA[tab] : "tudo"} aoAbrir={abrir} />
         </Quadro>
       </div>
+      )}
+      {lanc && (
+        <Suspense fallback={null}>
+          <PaginaLancamento lancamento={lanc} aoFechar={fecharLancamento} />
+        </Suspense>
+      )}
       {forumMontado && (
         <div data-tela="forum-topico" className={topico ? undefined : "hidden"} aria-hidden={topico ? undefined : true}>
           {renderTopico(topico?.aba ?? ultimaAba, topico?.id)}
