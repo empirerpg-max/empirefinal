@@ -6,7 +6,7 @@
 //  - A nota (Metacritic) NUNCA vai para música ou álbum; só vídeo mostra Likes (`notaLikes`).
 //  - Resumo ausente = sem número e sem último comentário (nunca "0 comentários").
 //  - `comentei === null` (meus comentários falharam) = não sabemos: nunca dizer "você ainda não comentou".
-import { chaveTopico, type ResumoForumCliente, type ResumoTopicoCliente } from "@/lib/catalogo/maisComentados";
+import { chaveTopico, chavesDoTopico, type ResumoForumCliente, type ResumoTopicoCliente } from "@/lib/catalogo/maisComentados";
 
 export type ResumoTopico = ResumoTopicoCliente;
 export type TipoTopicoLista = "musica" | "video" | "album";
@@ -117,7 +117,11 @@ function um(item: ItemCru, tipo: TipoTopicoLista, e: EntradaLista): TopicoLista 
   const artista = String(item.displayArtists || artistaBase);
   const capa = item.coverUrl || item.cover || item.capa_url || item.capa_da_musica || item.capa_do_album || item.capa || item.thumb || null;
   const chave = `${tipo}:${chaveTopico(topicoId || id)}`;
-  const resumoBruto = e.resumo?.[chave] ?? (topicoId && id ? e.resumo?.[`${tipo}:${chaveTopico(id)}`] : undefined);
+  let resumoBruto = e.resumo?.[chave];
+  for (const k of chavesDoTopico(topicoId, id)) {
+    if (resumoBruto) break;
+    resumoBruto = e.resumo?.[`${tipo}:${chaveTopico(k)}`];
+  }
   const resumo = resumoBruto && typeof resumoBruto.total === "number" ? resumoBruto : undefined;
   const premio = premioDoTopico(e.premios ?? [], titulo, artistaBase) ?? undefined;
   const tipoVideo = tipo === "video" ? textoOuNulo(item.category || item.tipo_video) ?? undefined : undefined;
@@ -139,7 +143,7 @@ function um(item: ItemCru, tipo: TipoTopicoLista, e: EntradaLista): TopicoLista 
     premio,
     presave: tipo === "album" && !!topicoId && !!e.presaveIds?.has(topicoId),
     resumo,
-    comentei: e.comentados === null ? null : !!topicoId && e.comentados.has(topicoId),
+    comentei: e.comentados === null ? null : chavesDoTopico(topicoId, id).some((k) => e.comentados!.has(k)),
     lancadoEm: textoOuNulo(item.releaseDate || item.data_lancamento || item.data),
     dataIso: textoOuNulo(item.releaseDateIso),
   };

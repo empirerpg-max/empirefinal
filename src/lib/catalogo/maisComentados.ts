@@ -41,6 +41,28 @@ export function chaveTopico(id: unknown): string {
     .trim();
 }
 
+/**
+ * Formas que o id de um tópico pode ter no comentário gravado. A lista dá a cada item um id com o nome da aba na
+ * frente ("musicas_<id>", "music_videos_<id>", "videos_<id>") e o servidor grava o comentário sem esse prefixo
+ * (`tirarPrefixoSintetico` em forumController.ts); álbum pode estar gravado com ou sem "album_" (`idsCandidatosDoTopico`).
+ */
+export function chavesDoTopico(topicoId: string | null | undefined, id: string | null | undefined): string[] {
+  const saida: string[] = [];
+  const add = (v: string) => {
+    if (v && !saida.includes(v)) saida.push(v);
+  };
+  for (const bruto of [topicoId, id]) {
+    const v = String(bruto ?? "").trim();
+    if (!v) continue;
+    add(v);
+    const m = v.match(/^(?:musicas|music_videos|videos)_(.+)$/i);
+    const base = m ? m[1] : v;
+    add(base);
+    if (/^album_/i.test(base)) add(base.slice(6));
+  }
+  return saida;
+}
+
 export type ItemParaComentados = { id: string; titulo: string; artista: string; capa: string | null; topicoId?: string | null };
 export type ComentadoComCapa = TopicoComentado & { id: string; titulo: string; artista: string; capa: string | null };
 
@@ -58,7 +80,7 @@ export function comentadosDoCatalogo(
   const indice = (itens: ItemParaComentados[]) => {
     const m = new Map<string, ItemParaComentados>();
     for (const i of itens) {
-      for (const k of [i.topicoId, i.id]) {
+      for (const k of chavesDoTopico(i.topicoId, i.id)) {
         const c = chaveTopico(k);
         if (c && !m.has(c)) m.set(c, i);
       }

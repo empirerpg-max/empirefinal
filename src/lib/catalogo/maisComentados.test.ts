@@ -36,3 +36,22 @@ test("comentadosDoCatalogo: casa pelo id do tópico (ou id do item), ignora o qu
   expect(comentadosDoCatalogo(resumo, albuns, videos, 2)).toHaveLength(2);
   expect(comentadosDoCatalogo(undefined, albuns, videos)).toEqual([]);
 });
+
+test("chavesDoTopico: id do tópico, id do item sem o prefixo da lista e álbum com/sem album_", async () => {
+  const { chavesDoTopico } = await import("./maisComentados");
+  expect(chavesDoTopico(null, "musicas_musica_12_ab")).toEqual(["musicas_musica_12_ab", "musica_12_ab"]);
+  expect(chavesDoTopico("musica_12_ab", "musicas_musica_12_ab")).toEqual(["musica_12_ab", "musicas_musica_12_ab"]);
+  expect(chavesDoTopico(null, "music_videos_1638")).toEqual(["music_videos_1638", "1638"]);
+  expect(chavesDoTopico(null, "album_1789_x")).toEqual(["album_1789_x", "1789_x"]);
+  expect(chavesDoTopico("", "")).toEqual([]);
+});
+
+test("comentadosDoCatalogo: casa vídeo pelo id da lista sem prefixo e álbum gravado sem album_", () => {
+  const resumo = { "video:1638": r(5), "album:1789_x": r(3) };
+  const out = comentadosDoCatalogo(
+    resumo,
+    [{ id: "album_1789_x", titulo: "Disco", artista: "A", capa: null }],
+    [{ id: "music_videos_1638", titulo: "Clipe", artista: "B", capa: null }],
+  );
+  expect(out.map((o) => o.titulo)).toEqual(["Clipe", "Disco"]);
+});

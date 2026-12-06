@@ -149,3 +149,14 @@ describe("tempoRelativo", () => {
     expect(tempoRelativo("lixo", agora)).toBeNull();
   });
 });
+
+test("montarLista: música sem id do tópico casa o resumo pelo id da lista sem o prefixo", () => {
+  const r = { total: 4, total7d: 1, ultimoEm: "", ultimoAutor: "Ana", ultimoTrecho: "oi" };
+  const l = montarLista({ musicas: [{ id: "musicas_musica_12_ab", title: "X", artist: "Y" }], videos: [], albuns: [], resumo: { "musica:musica_12_ab": r }, comentados: null, premios: [] });
+  expect(l[0].resumo?.total).toBe(4);
+});
+
+test("montarLista: 'comentei' também casa pelo id da lista sem o prefixo", () => {
+  const l = montarLista({ musicas: [{ id: "musicas_musica_12_ab", title: "X", artist: "Y" }], videos: [], albuns: [], resumo: null, comentados: new Set(["musica_12_ab"]), premios: [] });
+  expect(l[0].comentei).toBe(true);
+});
