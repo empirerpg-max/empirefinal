@@ -95,6 +95,14 @@ export function estadoInicial(jogadorId: string | null): EstadoBeta {
   return typeof window === "undefined" ? ESTADO_SEGURO : estadoFinal(null, lerEstadoGuardado(jogadorId));
 }
 
+/**
+ * A versão (anterior/Beta) já é confiável para desenhar? Sim quando o servidor respondeu OU o aparelho já tem o estado
+ * guardado deste jogador (o mesmo que o 1º desenho usa). Só o 1º uso num aparelho novo precisa esperar o servidor.
+ */
+export function versaoConhecida({ carregado, guardado, mesmoJogador = true }: { carregado: boolean; guardado: boolean; mesmoJogador?: boolean }): boolean {
+  return carregado || (guardado && mesmoJogador);
+}
+
 export function guardarEstado(e: EstadoBeta, jogadorId: string | null): void {
   if (!jogadorId) return;
   try {

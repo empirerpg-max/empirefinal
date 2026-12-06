@@ -849,11 +849,16 @@ com o `Forum` de hoje, sem mudança (a rota escolhe por `useBeta().estado.versao
   "0 comentários"); `meus-comentarios` falhando ou sem login = nunca "você ainda não comentou", "Não comentei" desabilitado
   com aviso; uma lista falhando = as outras aparecem com aviso e "Tentar de novo"; as três = erro com "Tentar novamente".
 - **Regra das notas**: só vídeo tem Likes (`notaLikes`); música e álbum nunca (testado com nota na fonte).
-- **Tópico dentro da casca (até a Task 17)**: tocar numa linha monta o `Forum` de hoje no lugar da lista, já no tópico. Ele
+- **Tópico dentro da casca (até a Task 17)**: tocar numa linha monta o `Forum` de hoje (UMA vez, no 1º tópico; depois só troca
+  o `initialItemId` dele) e esconde a lista (`hidden`, sem desmontar: busca, categoria, filtros e rolagem voltam como estavam;
+  a rolagem de `#app-scroll` é guardada ao abrir e devolvida ao voltar). Abrir 3 tópicos de Músicas custa 15 pedidos, não 21
+  (teto em `tetos-2-3.json`). Ele
   reescreve a URL e empurra uma entrada de histórico própria (`useBackClose`); a lista volta quando o `?id=` some da barra
   (voltar do aparelho, "Voltar para lista" ou ação de admin). O `ForumBeta` lê o id de `window.location` (o estado do
   roteador fica para trás da barra nesse fluxo) e, ao fechar pelo botão, sai da entrada que o Fórum de hoje deixou
   órfã, para um "voltar" a mais não ficar parado.
 - **Pre-save (🚀)**: o dado não vem de nenhuma lista de hoje; ligá-lo pede `/api/presave/banners-ativos` (+1 pedido, 7 > teto 6).
   `montarLista` já aceita `presaveIds`; a tela não passa nada até o dono decidir.
-- Roteiro: `scripts/navegador/forum-2-3.mjs` (blocos `lista,filtros,topico,falhas`), ids `FO-1` a `FO-17`.
+- Link direto (`?id=`) na versão anterior não espera o servidor do Beta quando o aparelho já tem o estado guardado
+  (`useBeta().versaoConhecida`); só o 1º uso num aparelho novo espera (até 3 s). Prova: `ATRASO_ESTADO_MS=2000` no `anterior-igual`.
+- Roteiro: `scripts/navegador/forum-2-3.mjs` (blocos `lista,filtros,topico,volta,falhas`), ids `FO-1` a `FO-17`.

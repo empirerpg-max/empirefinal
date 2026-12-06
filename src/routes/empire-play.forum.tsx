@@ -17,12 +17,13 @@ export const Route = createFileRoute("/empire-play/forum")({
 function EmpirePlayForum() {
   const { playSong, playVideo } = useEmpirePlayer();
   const { tab, id } = Route.useSearch();
-  const { estado, carregado } = useBeta();
+  const { estado, versaoConhecida } = useBeta();
   const beta = estado.versao === "beta";
   // Link direto (`?id=`): o Fórum de hoje apaga o id da barra ao montar. Se ele montasse antes de o app saber que a
-  // versão é a Beta (aparelho sem estado guardado), o link se perdia; então espera o estado (no máximo 3 s).
+  // versão é a Beta, o link se perdia; então espera o estado (no máximo 3 s) SÓ quando o aparelho não tem o estado
+  // guardado (1º uso). Com estado guardado a versão já é conhecida e a tela abre na hora, como antes desta fase.
   const [desistiu, setDesistiu] = useState(false);
-  const esperando = !!id && !carregado && !desistiu;
+  const esperando = !!id && !versaoConhecida && !desistiu;
   useEffect(() => {
     if (!esperando) return;
     const t = setTimeout(() => setDesistiu(true), 3000);

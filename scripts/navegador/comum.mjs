@@ -291,7 +291,11 @@ export async function instalarRotas(page, base, dados) {
     const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     const pth = u.pathname;
     if (pth === '/teste-audio.wav') return r.fulfill({ status: 200, contentType: 'audio/wav', body: WAV });
-    if (pth === '/api/beta/estado') return json({ ok: true, ...page.estado });
+    if (pth === '/api/beta/estado') {
+      // `page.atrasoEstadoMs`: resposta lenta (rede ruim) do estado do Beta, para provar que a tela não espera por ela.
+      if (page.atrasoEstadoMs) return new Promise((ok) => setTimeout(ok, page.atrasoEstadoMs)).then(() => json({ ok: true, ...page.estado }));
+      return json({ ok: true, ...page.estado });
+    }
     if (pth === '/api/beta/boas-vindas') { page.boasVindasPosts = (page.boasVindasPosts ?? 0) + 1; page.estado = { ...page.estado, boasVindasVistas: true }; return json({ ok: true }); }
     if (pth === '/api/beta/escolha') { const v = req.postDataJSON().versao; page.estado = { ...page.estado, versao: v }; return json({ ok: true, versao: v }); }
     if (Object.hasOwn(dados, pth)) { const d = dados[pth]; return json(typeof d === 'function' ? d(req) : d); }
