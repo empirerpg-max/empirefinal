@@ -317,7 +317,7 @@ const browser = await chromium.launch();
   await page.goto(BASE + '/notificacoes');
   await page.locator(TELA).waitFor({ timeout: 30000 });
   await page.waitForTimeout(1200);
-  rec('F. erro: aviso com "Tentar de novo"', (await page.locator(`${TELA} [role=alert]`).innerText().catch(() => '')).includes('Tentar de novo'), await page.locator(TELA).getAttribute('data-estado'));
+  rec('F. erro: aviso com "Tentar de novo"', (await page.locator(`${TELA} [role=alert]`).innerText().catch(() => '')).match(/Tentar (de novo|novamente)/) !== null, await page.locator(TELA).getAttribute('data-estado'));
   await foto(page, 'F-erro');
   srv.falhar = false;
   await page.locator(`${TELA} [role=alert] button`).click();

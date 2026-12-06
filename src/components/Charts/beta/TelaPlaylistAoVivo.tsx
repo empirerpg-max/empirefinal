@@ -88,7 +88,7 @@ export function TelaPlaylistAoVivo({ id, onFechar }: Props) {
     [id],
   );
 
-  // Abertura (ou "Tentar de novo"): começa do zero.
+  // Abertura (ou "Tentar novamente"): começa do zero.
   useEffect(() => {
     setPlaylist(null);
     carregar(true);
@@ -277,7 +277,7 @@ function ListaAudioPlaylistBeta({ id, playlist, erro, onTentarDeNovo, onFechar }
               className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-black text-white hover:bg-white/10 active:scale-95 transition"
             >
               <RotateCw className="size-3.5 shrink-0" />
-              <span className="truncate">Tentar de novo</span>
+              <span className="truncate">Tentar novamente</span>
             </button>
           </div>
         ) : !playlist ? (

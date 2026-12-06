@@ -92,6 +92,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Roteiros antigos da casca/Fórum que o Beta da fase 2+3 quebrou e foram atualizados (a versão anterior segue pelo caminho de hoje).
   etapa "forum-link-notificacao (as duas versões)" node scripts/navegador/forum-link-notificacao.mjs
   etapa "casca-movimento" node scripts/navegador/casca-movimento.mjs
+  # Tocar na aba ativa numa tela de dentro (artista, tópico) volta à raiz da aba; antes o jogador ficava preso.
+  etapa "casca-aba-raiz" node scripts/navegador/casca-aba-raiz.mjs
   # LONGOS=1: os dois roteiros grandes da casca (cerca de 40 min juntos).
   if [ "${LONGOS:-}" = "1" ]; then
     etapa "casca-1c" node scripts/navegador/casca-1c.mjs

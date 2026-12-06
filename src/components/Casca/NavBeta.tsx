@@ -146,7 +146,7 @@ function useAbasCasca() {
   const tocar = useCallback(
     (aba: AbaId) => {
       haptic.selection();
-      const d = destinoAoTocar(memoria.current, aba, abaAtual);
+      const d = destinoAoTocar(memoria.current, aba, abaAtual, atual.current.href);
       if (d.tipo === "topo") {
         restauracao.current++;
         appScroll()?.scrollTo({ top: 0, behavior: "smooth" });

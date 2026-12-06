@@ -16,7 +16,7 @@ const GRADE = "grid grid-cols-2 gap-3 px-4 min-[700px]:grid-cols-3 min-[1000px]:
 /**
  * `/awards` do Beta (protótipo `awardsAll()`): tela empilhada "Awards" com o
  * texto de apoio e a grade de todos os pôsteres (`PosterAward variante="beta"`).
- * Carregando (esqueleto no formato), vazio (frase + ação) e erro ("Tentar de novo").
+ * Carregando (esqueleto no formato), vazio (frase + ação) e erro ("Tentar novamente").
  */
 export function AwardsBeta() {
   const awards = useQuery({

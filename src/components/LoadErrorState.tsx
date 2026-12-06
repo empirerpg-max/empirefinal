@@ -6,7 +6,7 @@ import logoIcon from "@/assets/logo-icon.png";
 // voltar demais em pouco tempo (falha passageira de backend virando "vazio").
 //
 // `compacto` (só o Beta, ex.: uma seção do Para você): uma linha só, com a
-// frase curta e "Tentar de novo"; o resto da tela continua.
+// frase curta e "Tentar novamente"; o resto da tela continua.
 export function LoadErrorState({ onRetry, compacto = false }: { onRetry: () => void; compacto?: boolean }) {
   if (compacto) {
     return (
@@ -18,7 +18,7 @@ export function LoadErrorState({ onRetry, compacto = false }: { onRetry: () => v
           onClick={onRetry}
           className="min-h-11 shrink-0 rounded-[10px] px-2.5 text-[13px] font-bold text-destaque"
         >
-          Tentar de novo
+          Tentar novamente
         </button>
       </div>
     );
