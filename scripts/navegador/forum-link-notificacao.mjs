@@ -86,7 +86,7 @@ async function abrir(id) {
   await p.goto(`${BASE}/empire-play/forum?tab=musicas&id=${encodeURIComponent(id)}`, { waitUntil: 'domcontentloaded' });
   return p;
 }
-const temTexto = (p, t) => p.getByText(t, { exact: false }).first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
+const temTexto = (p, t) => p.getByText(t, { exact: false }).locator('visible=true').first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
 
 for (const v of (process.env.VERSAO ? [process.env.VERSAO] : ['anterior', 'beta'])) {
 versaoAtual = v;
