@@ -91,7 +91,16 @@ function ChartsPage() {
   // Beta: tela nova (src/components/Charts/beta). A versão anterior segue abaixo, sem nenhuma mudança.
   if (beta) {
     return (
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          // Mesma caixa da tela (fixa, sob o cabeçalho e sobre a barra): a troca de tela anima a tela de verdade, não um vazio, enquanto o pedaço carrega.
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 bg-background"
+            style={{ top: "var(--casca-tela-topo)", bottom: "var(--casca-tela-baixo)", left: "var(--casca-esquerda)" }}
+          />
+        }
+      >
         <ChartsBeta tab={tabFromUrl} />
       </Suspense>
     );

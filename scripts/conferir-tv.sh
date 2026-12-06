@@ -85,6 +85,14 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs
   # Fase 2+3 (Task 12): lista do Fórum (filtros, tópico dentro da casca, link direto, falhas; imprime "INV <id>").
   etapa "forum-2-3" node scripts/navegador/forum-2-3.mjs
+  # Roteiros antigos da casca/Fórum que o Beta da fase 2+3 quebrou e foram atualizados (a versão anterior segue pelo caminho de hoje).
+  etapa "forum-link-notificacao (as duas versões)" node scripts/navegador/forum-link-notificacao.mjs
+  etapa "casca-movimento" node scripts/navegador/casca-movimento.mjs
+  # LONGOS=1: os dois roteiros grandes da casca (cerca de 40 min juntos).
+  if [ "${LONGOS:-}" = "1" ]; then
+    etapa "casca-1c" node scripts/navegador/casca-1c.mjs
+    etapa "casca-beta" node scripts/navegador/casca-beta.mjs
+  fi
   # Por último: depende dos roteiros acima (linhas "INV <id>" nos logs).
   etapa "inventário 2+3" node scripts/navegador/inventario-2-3.mjs
 fi
