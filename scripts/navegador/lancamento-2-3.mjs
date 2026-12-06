@@ -8,6 +8,7 @@
 // Cada comportamento conferido imprime `INV <id>` (o inventario-2-3.mjs lê essas linhas do log da etapa).
 import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
 import { DADOS_MEDIR, topicoSimulado } from './medir-pedidos.mjs';
+import { chartsSimulados } from './dados-charts-2-3.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -48,6 +49,7 @@ const voltar = async (page) => { await page.evaluate(() => history.back()); awai
 const pagina = (page) => page.locator('[data-tela="lancamento"]');
 const aberta = (page) => visivel(pagina(page), 6000);
 const semRolagemLateral = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && ![...document.querySelectorAll('[data-tela="lancamento"] *')].some((e) => e.scrollLeft > 0));
+const duas = (page) => page.locator('[data-tela="lancamento"]').count();
 const rodape = (page) => page.locator('[data-inv="TP-10"]');
 const postsDe = (r, rota) => r.pedidos.filter((p) => p === `POST ${rota}`);
 
@@ -495,7 +497,6 @@ try {
 
   // ------------------------------------------------------------------ conteúdo por tipo (Task 17): álbum, música, vídeo
   if (quer('tipos')) {
-    const duas = (page) => page.locator('[data-tela="lancamento"]').count();
     const topicoMusica = (id, titulo) => ({ success: true, data: { ...topicoSimulado('musica').data, media: { ...topicoSimulado('musica').data.media, id, telegramTopicId: id, topicId: id, title: titulo } } });
     // ---- álbum
     {
@@ -675,6 +676,43 @@ try {
     confere(await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"] h1', { hasText: 'Vidro Quebrado' }), 5000), `${t}: o ?id= novo (Fórum já montado) não abriu a página`);
     await ctx.close();
     void pedidos;
+  }
+
+  // ------------------------------------------------------------------ álbum aberto pela rota (Catálogo, Charts): sub-páginas por cima, voltar volta ao álbum
+  if (quer('rota')) {
+    const al1 = { success: true, data: { ...topicoSimulado('album').data, media: { ...topicoSimulado('album').data.media, id: 'al1', telegramTopicId: 'al1', topicId: 'al1' } } };
+    const t1 = { success: true, data: { ...topicoSimulado('musica').data, media: { ...topicoSimulado('musica').data.media, id: 't1', telegramTopicId: 't1', topicId: 't1', title: 'Faixa Um (tópico)' } } };
+    const dados = { '/api/empire-play/forum/albuns/al1': al1, '/api/empire-play/forum/musicas/t1': t1 };
+    const origens = [
+      ['Catálogo', '/empire-play/buscar?tipo=albuns', async (page) => { await page.getByRole('link', { name: /Álbum Teste/ }).first().click(); }, '/empire-play/buscar'],
+      ['Charts', '/charts?tab=albums', async (page) => { await page.locator('[data-lista-chart] > [role=button]').first().click(); }, '/charts'],
+    ];
+    for (const [nome, url, abrirAlbum, base] of origens) {
+      const t = `rota (${nome})`;
+      const extra = nome === 'Charts' ? { '/api/charts': chartsSimulados({ responder: (a) => (a === 'getChart' ? [{ pos: '1', tit: 'Álbum Teste', art: 'Artista Teste', val: '10', st: 'NEW' }] : undefined) }) } : {};
+      const { page, ctx } = await abrir(url, { dados: { ...dados, ...extra } });
+      await page.waitForTimeout(1200);
+      await abrirAlbum(page); await page.waitForTimeout(1200);
+      confere(caminho(page) === '/empire-play/album/al1' && await visivel(page.locator('[data-tela="lancamento"][data-tipo="album"] h1', { hasText: 'Álbum Teste' }), 5000), `${t}: o álbum não abriu pela rota (${caminho(page)})`);
+      await page.getByRole('button', { name: 'Letra de Faixa Um' }).click(); await page.waitForTimeout(300);
+      await page.locator('[data-ver-topico]').first().click(); await page.waitForTimeout(900);
+      confere((await duas(page)) === 2 && await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"] h1', { hasText: 'Faixa Um (tópico)' }), 4000), `${t}: "Ver tópico" não abriu a música por cima`);
+      await voltar(page);
+      confere((await duas(page)) === 1 && caminho(page) === '/empire-play/album/al1' && await visivel(page.locator('[data-tela="lancamento"][data-tipo="album"] h1', { hasText: 'Álbum Teste' }), 2000), `${t}: um voltar depois de "Ver tópico" não mostrou o álbum (${caminho(page)})`);
+      await voltar(page);
+      confere((await duas(page)) === 0 && caminho(page).startsWith(base), `${t}: o voltar do álbum não foi para ${base} (${caminho(page)})`);
+      await ctx.close();
+    }
+    // Álbum antigo pela rota nova: nunca desenha a página nova (nem "Tópico não encontrado") enquanto redireciona.
+    {
+      const { page, ctx } = await abrir('/notificacoes');
+      let viu = false;
+      await page.exposeFunction('__viu', () => { viu = true; });
+      await page.evaluate(() => new MutationObserver(() => { if (document.querySelector('[data-tela="lancamento"]') || /Tópico não encontrado/.test(document.body.innerText)) window.__viu(); }).observe(document.body, { childList: true, subtree: true }));
+      await page.goto(BASE + '/empire-play/album/antigo-a1'); await page.waitForTimeout(2500);
+      confere(caminho(page) === '/empire-play/albuns-antigos/a1' && !viu, `rota antigo-: foi para ${caminho(page)}; página nova apareceu: ${viu}`);
+      await ctx.close();
+    }
   }
 } finally {
   await browser.close();

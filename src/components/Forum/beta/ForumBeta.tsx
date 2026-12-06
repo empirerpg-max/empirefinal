@@ -29,7 +29,7 @@ import {
   type TopicoLista,
 } from "@/lib/forum/lista";
 import { refDoLink } from "@/lib/forum/lancamento";
-import type { AbrirLancamento } from "@/components/Lancamento/beta/PaginaLancamento";
+import { usePilhaLancamento } from "@/components/Lancamento/beta/usePilhaLancamento";
 import type { RefLancamento } from "@/lib/forum/topico";
 import { useListasForum } from "./useListasForum";
 
@@ -373,13 +373,13 @@ export default function ForumBeta({ tab, idNaUrl: idDaRota }: { tab?: string; id
   const link = useLinkDaUrl({ id: idDaRota, tab });
   const inicial = useRef(idDaRota ? refDoLink(tab, idDaRota) : null).current;
   // Pilha de páginas abertas (a de cima é a que se vê). Álbum antigo nunca entra: vai para a tela de hoje (efeito abaixo).
-  const [pilha, setPilha] = useState<RefLancamento[]>(() => (inicial && inicial.origem !== "antigo" ? [inicial] : []));
+  const abrirAntigo = (r: RefLancamento, replace: boolean) => void router.navigate({ to: "/empire-play/albuns-antigos/$id", params: { id: r.id }, replace });
+  const { pilha, setPilha, abrir: abrirOutro, fecharDe: truncar } = usePilhaLancamento(inicial && inicial.origem !== "antigo" ? [inicial] : [], (r) => abrirAntigo(r, false));
   const [listaMontada, setListaMontada] = useState(!inicial);
   useEffect(() => {
     if (!pilha.length) setListaMontada(true);
   }, [pilha.length]);
 
-  const abrirAntigo = (r: RefLancamento, replace: boolean) => void router.navigate({ to: "/empire-play/albuns-antigos/$id", params: { id: r.id }, replace });
   // Link com álbum antigo ao montar: troca a entrada do link pela tela de álbum antigo (nada aberto ainda, replace é seguro).
   useEffect(() => {
     if (inicial?.origem === "antigo") abrirAntigo(inicial, true);
@@ -404,11 +404,7 @@ export default function ForumBeta({ tab, idNaUrl: idDaRota }: { tab?: string; id
       const aba = pilha[0] ? abaDoTipo(pilha[0].tipo) : tab;
       void router.navigate({ to: "/empire-play/forum", search: { tab: aba, id: undefined } as never, replace: true });
     }
-    setPilha((p) => p.slice(0, i));
-  };
-  const abrirOutro: AbrirLancamento = (r, opcoes) => {
-    if (r.origem === "antigo") return abrirAntigo(r, false);
-    setPilha((p) => (opcoes?.noLugar ? [...p.slice(0, -1), r] : [...p, r]));
+    truncar(i);
   };
 
   // Rolagem da lista ao abrir uma página (a lista fica escondida, a página encolhe e o navegador perde o ponto).
