@@ -39,7 +39,7 @@ const { conferir, pendentes, decisao } = classificar(itens, taskEntregue);
 function loc(page, p) {
   if (p.tipo === 'inv') return page.locator(`[data-inv="${p.valor}"]`).first();
   if (p.tipo === 'texto') return page.getByText(new RegExp(p.valor, 'i')).first();
-  return page.locator(p.valor).first();
+  return page.locator(`:is(${p.valor}):visible`).first(); // só os visíveis (a lista do Fórum no Beta fica escondida atrás do tópico)
 }
 async function visivel(page, p) {
   try { await loc(page, p).waitFor({ state: 'visible', timeout: 4000 }); return true; } catch { return false; }
