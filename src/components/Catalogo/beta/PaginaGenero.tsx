@@ -139,7 +139,7 @@ export default function PaginaGenero({ genero }: { genero: string }) {
               <Prateleira rotulo={`Artistas de ${nome}`}>
                 {g.artistas.map((a) => (
                   <Link key={a} to="/artistas/$nome" params={{ nome: a }} onClick={() => haptic.selection()} className={`flex w-24 shrink-0 flex-col items-center text-center ${CLASSE_TOQUE}`}>
-                    <CapaQuadrada capa={null} titulo={a} className="size-24 rounded-full" />
+                    <CapaQuadrada capa={g.fotosArtistas[a] ?? null} titulo={a} className="size-24 rounded-full" />
                     <b className="mt-1.5 w-full break-words text-[12.5px] font-bold leading-tight">{a}</b>
                   </Link>
                 ))}

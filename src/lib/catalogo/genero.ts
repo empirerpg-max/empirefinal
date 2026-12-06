@@ -50,6 +50,8 @@ export type GeneroMontado = {
   lancamentos: MusicaCatalogo[];
   albuns: AlbumUnico[];
   artistas: string[];
+  /** Foto de cada artista da lista: capa do single mais recente dele no gênero (já baixado, sem pedido a mais). */
+  fotosArtistas: Record<string, string | null>;
   clipes: VideoCatalogo[];
 };
 
@@ -74,11 +76,17 @@ export function montarGenero(
     artistas.push(x.artista.trim());
   }
 
+  const fotosArtistas: Record<string, string | null> = {};
+  for (const a of artistas) {
+    const k = normalizarGenero(a);
+    fotosArtistas[a] = ms_.find((x) => x.capa && normalizarGenero(x.artista) === k)?.capa ?? null;
+  }
+
   const titulosDeAlbum = new Set(ms_.map((m) => normalizarGenero(m.album)).filter(Boolean));
   const albuns = albunsTodos.filter((a) => normalizarGenero(a.genero) === alvo || titulosDeAlbum.has(normalizarGenero(a.titulo)));
 
   const top = indicePlaylists?.generos?.find((c) => c.id === `semana:genero:${alvo}`) ?? null;
-  return { top, lancamentos: ms_, albuns, artistas, clipes: vs };
+  return { top, lancamentos: ms_, albuns, artistas, fotosArtistas, clipes: vs };
 }
 
 /** Gêneros que existem nas músicas, com a grafia da primeira música de cada um, em ordem alfabética. */

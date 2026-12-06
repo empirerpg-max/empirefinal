@@ -67,3 +67,16 @@ test("generosDe: gêneros distintos das músicas pelo nome como aparece primeiro
   const ms = [m("1", "A", "x", "Pop", null), m("2", "B", "x", "POP", null), m("3", "C", "x", "Hip-Hop", null), m("4", "D", "x", "", null), m("5", "E", "x", null, null), m("6", "F", "x", "Rock", null)];
   expect(generosDe(ms)).toEqual(["Hip-Hop", "Pop", "Rock"]);
 });
+
+test("montarGenero: foto do artista = capa do single mais recente dele no gênero (sem capa → null; vídeo não conta)", () => {
+  const ms = [
+    { ...m("1", "A", "Ana", "Pop", "2026-03-01"), capa: "ana-nova.jpg" },
+    { ...m("2", "B", "ana", "Pop", "2026-02-01"), capa: "ana-velha.jpg" },
+    m("3", "C", "Bia", "Pop", "2026-01-01"),
+    { ...m("4", "D", "Bia", "Pop", "2025-01-01"), capa: "bia.jpg" },
+  ];
+  const vs = [{ ...v("v1", "Clipe", "Caio", "Pop"), capa: "thumb.jpg" }];
+  const g = montarGenero("Pop", ms, vs, null);
+  expect(g.artistas).toEqual(["Ana", "Bia", "Caio"]);
+  expect(g.fotosArtistas).toEqual({ Ana: "ana-nova.jpg", Bia: "bia.jpg", Caio: null });
+});
