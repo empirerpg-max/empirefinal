@@ -1,36 +1,23 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { ChevronRight, Heart, ListMusic } from "lucide-react";
 import { haptic } from "@/lib/telegram";
 import { api, driveImg, type PlaylistPayload, type PlaylistTrack } from "@/lib/api";
-import { Folha } from "@/components/Beta/Folha";
-import { Grupo, LinhaImperio } from "./Grupo";
 
 type LoadState<T> = { status: "loading" } | { status: "error" } | { status: "ok"; data: T };
 export type AbaBiblioteca = "salvos" | "playlists";
 
-/** Linhas do grupo Biblioteca no Beta (protótipo: Salvos, depois Minhas playlists). */
-const LINHAS_BETA: { id: AbaBiblioteca; rotulo: string; icone: typeof Heart; cor: string }[] = [
-  { id: "salvos", rotulo: "Salvos", icone: Heart, cor: "bg-rose-600" },
-  { id: "playlists", rotulo: "Minhas playlists", icone: ListMusic, cor: "bg-violet-600" },
-];
-
 /**
- * Biblioteca do /perfil: abas Salvos / Minhas Playlists com as listas.
- * `inicial` vem do ?biblioteca= (atalhos da barra lateral do Beta).
- * `variante="beta"` (protótipo): o grupo "Biblioteca" com duas linhas (Salvos
- * · N faixas, Minhas playlists · N); cada uma abre a MESMA lista de hoje numa
- * folha (voltar fecha só a folha). Tocar numa playlist fecha a folha antes
- * de navegar (1 voltar da playlist volta ao Meu Império).
+ * Biblioteca do /perfil (versão anterior): abas Salvos / Minhas Playlists com as listas.
+ * `inicial` vem do ?biblioteca=. No Beta a Biblioteca completa mora no Catálogo
+ * (decisão do dono, 06/12); o Meu Império só tem uma linha que leva até ela.
  */
 export function Biblioteca({
   tgId,
   inicial,
-  variante = "anterior",
 }: {
   tgId: string;
   inicial?: AbaBiblioteca;
-  variante?: "anterior" | "beta";
 }) {
   const [libTab, setLibTab] = useState<AbaBiblioteca>(inicial ?? "salvos");
   // Trocar o ?biblioteca= com a tela já aberta (atalho da barra lateral).
@@ -161,19 +148,6 @@ export function Biblioteca({
       </Link>
     );
 
-  if (variante === "beta") {
-    return (
-      <BibliotecaBeta
-        inicial={inicial}
-        apoio={{
-          salvos: salvos.status === "ok" ? `${salvos.data.length} ${salvos.data.length === 1 ? "faixa" : "faixas"}` : undefined,
-          playlists: minhasPlaylists.status === "ok" ? String(minhasPlaylists.data.length) : undefined,
-        }}
-        renderLista={renderLista}
-      />
-    );
-  }
-
   const lista = renderLista(libTab);
 
   return (
@@ -200,56 +174,5 @@ export function Biblioteca({
       </div>
       {lista}
     </section>
-  );
-}
-
-/** Grupo "Biblioteca" do Meu Império (Beta): duas linhas que abrem a lista numa folha. */
-function BibliotecaBeta({
-  inicial,
-  apoio,
-  renderLista,
-}: {
-  inicial?: AbaBiblioteca;
-  apoio: Record<AbaBiblioteca, string | undefined>;
-  renderLista: (aba: AbaBiblioteca, navegar?: (destino: { to: string; params?: Record<string, string> }) => void) => ReactNode;
-}) {
-  const router = useRouter();
-  const [aberta, setAberta] = useState<AbaBiblioteca | null>(null);
-  // ?biblioteca= (atalhos "Sua biblioteca" da barra lateral): abre a lista pedida.
-  useEffect(() => {
-    if (inicial) setAberta(inicial);
-  }, [inicial]);
-  const linha = LINHAS_BETA.find((l) => l.id === aberta);
-  return (
-    <>
-      <Grupo titulo="Biblioteca" id="biblioteca" ordem={4}>
-        {LINHAS_BETA.map((l) => (
-          <LinhaImperio
-            key={l.id}
-            icone={l.icone}
-            cor={l.cor}
-            rotulo={l.rotulo}
-            apoio={apoio[l.id]}
-            onClick={() => setAberta(l.id)}
-          />
-        ))}
-      </Grupo>
-      <Folha
-        aberto={aberta !== null}
-        titulo={linha?.rotulo ?? "Biblioteca"}
-        aoFechar={() => setAberta(null)}
-        larga
-        arrastavel
-        movimento="beta"
-      >
-        {(fechar) =>
-          aberta && (
-            <div className="min-w-0 pb-1">
-              {renderLista(aberta, (destino) => fechar(() => void router.navigate(destino as any)))}
-            </div>
-          )
-        }
-      </Folha>
-    </>
   );
 }

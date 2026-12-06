@@ -477,25 +477,16 @@ if (quer('imperio')) {
     await p.locator('#app-scroll button', { hasText: /^Editar$/ }).first().click(); await p.waitForTimeout(500);
     await rec(p, `${w}px "Editar" abre a edição do perfil`, (await p.locator('#app-scroll button', { hasText: /^(Salvar|Cancelar)/ }).count()) > 0 && errosDesde(p, m).length === 0, errosDesde(p, m));
     await p.locator('#app-scroll button', { hasText: /^Cancelar/ }).first().click().catch(() => {}); await p.waitForTimeout(300);
-    // Biblioteca (protótipo): linhas "Salvos · 1 faixa" e "Minhas playlists · 1", cada uma abre a lista numa folha
+    // Biblioteca (decisão do dono, 06/12): uma linha só, que leva à Biblioteca do Catálogo; 1 voltar volta ao Meu Império.
     await p.locator('#biblioteca').scrollIntoViewIfNeeded();
-    const linhasBib = await p.evaluate(() => [...document.querySelectorAll('#biblioteca button')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
-    await rec(p, `${w}px Biblioteca: Salvos (1 faixa) e Minhas playlists (1), nessa ordem`, JSON.stringify(linhasBib) === JSON.stringify(['Salvos 1 faixa', 'Minhas playlists 1']), linhasBib);
-    await p.locator('#biblioteca button', { hasText: /Minhas playlists/ }).first().click(); await p.waitForTimeout(700);
-    const folhaPl = p.getByRole('dialog', { name: 'Minhas playlists' });
-    await rec(p, `${w}px Biblioteca › Minhas playlists abre a folha com a lista`, await folhaPl.getByText('Minha playlist').isVisible());
+    const linhasBib = await p.evaluate(() => [...document.querySelectorAll('#biblioteca a, #biblioteca button')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+    await rec(p, `${w}px Biblioteca: uma linha "Biblioteca"`, JSON.stringify(linhasBib) === JSON.stringify(['Biblioteca Playlists, salvos e mais']), linhasBib);
     m = p.erros.length;
-    await folhaPl.locator('a', { hasText: 'Minha playlist' }).first().click(); await p.waitForTimeout(1500);
-    await conferir(p, `${w}px Biblioteca › Minhas playlists › "Minha playlist"`, '/empire-play/playlists/pl1', m);
-    await rec(p, `${w}px a folha fechou ao abrir a playlist`, !(await p.locator('[role=dialog]').count()));
+    await p.locator('#biblioteca a').first().click(); await p.waitForTimeout(1500);
+    await conferir(p, `${w}px Meu Império › Biblioteca`, '/empire-play/biblioteca', m);
     await p.goBack(); await p.waitForTimeout(1000);
-    let hb = await estadoHist(p);
-    await rec(p, `${w}px 1 voltar da playlist → Meu Império sem folha`, hb.url === '/perfil' && !hb.folha && !(hb.over && hb.over.length), hb);
-    await p.locator('#biblioteca button', { hasText: /Salvos/ }).first().click(); await p.waitForTimeout(700);
-    await rec(p, `${w}px Biblioteca › Salvos mostra a faixa salva`, await p.getByRole('dialog', { name: 'Salvos' }).getByText('Faixa de Teste').isVisible());
-    await p.goBack(); await p.waitForTimeout(800);
-    hb = await estadoHist(p);
-    await rec(p, `${w}px voltar fecha só a folha dos Salvos`, hb.url === '/perfil' && !hb.folha, hb);
+    const hb = await estadoHist(p);
+    await rec(p, `${w}px 1 voltar da Biblioteca → Meu Império`, hb.url === '/perfil' && !hb.folha && !(hb.over && hb.over.length), hb);
     // Entrar como usuário: abre os campos
     m = p.erros.length;
     await p.locator('#app-scroll button', { hasText: /^Entrar como usuário/ }).first().click(); await p.waitForTimeout(400);
@@ -567,7 +558,7 @@ if (quer('imperio')) {
 // =================================================================== 6. barra lateral (computador) e trilho
 if (quer('lateral')) {
   secao = 'Barra lateral';
-  const ATALHOS = [['Minhas playlists', '/perfil?biblioteca=playlists'], ['Salvos', '/perfil?biblioteca=salvos'], ['Ponto', '/ponto'], ['Perfil e economia', '/perfil'], ['Meus lançamentos', `${G}?acao=editar`]];
+  const ATALHOS = [['Minhas playlists', '/empire-play/biblioteca?lista=minhas'], ['Salvos', '/empire-play/biblioteca?lista=salvos'], ['Ponto', '/ponto'], ['Perfil e economia', '/perfil'], ['Meus lançamentos', `${G}?acao=editar`]];
   const p = await novaPagina({ width: 1300 });
   await ir(p, '/');
   for (const [rot, url] of ATALHOS) {
@@ -668,7 +659,7 @@ if (quer('links')) {
     ['/empire-play/gestao-presave?aba=nova', async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), '/empire-play/gestao-presave?aba=nova'],
     ['/social?aba=News', async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible(), '/social?aba=News'],
     ['/acervo?aba=entrevistas', temTexto(/ENTREVISTAS/i), '/acervo?aba=entrevistas'],
-    ['/perfil?biblioteca=salvos', async (p) => p.getByRole('dialog', { name: 'Salvos' }).getByText('Faixa de Teste').isVisible(), '/perfil?biblioteca=salvos'],
+    ['/perfil?biblioteca=salvos', async (p) => p.getByRole('dialog', { name: 'Salvos' }).getByText('Faixa de Teste').isVisible(), '/empire-play/biblioteca?lista=salvos'],
     // Sala inexistente (sem programa no ar na grade simulada): a TV volta à aba Empire TV do Beta (Task 13), sem `?sala=`, com o
     // cartão da sala "vazio" ("Nada no ar agora") logo abaixo da fileira do Início.
     ['/tv?sala=x', async (p) => {

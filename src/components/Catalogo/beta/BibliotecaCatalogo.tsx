@@ -217,6 +217,10 @@ export default function BibliotecaCatalogo() {
   const salvos = useSalvos(jogador?.id ?? null);
   const inicial = (useSearch({ strict: false }) as { lista?: unknown }).lista;
   const [aberta, setAberta] = useState<ChaveLista | null>(() => (typeof inicial === "string" && inicial in TITULO ? (inicial as ChaveLista) : null));
+  // Atalho da barra lateral (?lista=) com a Biblioteca já aberta: abre a lista pedida.
+  useEffect(() => {
+    if (typeof inicial === "string" && inicial in TITULO) setAberta(inicial as ChaveLista);
+  }, [inicial]);
   const [recentes, setRecentes] = useState<ItemHistorico[]>([]);
   useEffect(() => setRecentes(lerHistorico().slice(0, 4)), []);
   const minhas = (playlists.data ?? []).filter((p) => jogador && String(p.telegram_id) === String(jogador.id)).length;

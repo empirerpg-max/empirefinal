@@ -10,6 +10,7 @@ import {
   Gavel,
   HelpCircle,
   Image,
+  Library,
   LayoutGrid,
   LogOut,
   Megaphone,
@@ -22,6 +23,7 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import { opcoesConsulta } from "@/lib/consultas";
@@ -35,7 +37,7 @@ import { useIsAdmin } from "@/hooks/useJogador";
 import { BUILD_ID } from "@/lib/pwa";
 import { Cabecalho, CartaoNivelBeta } from "./Cabecalho";
 import { MeusArtistas } from "./MeusArtistas";
-import { Biblioteca, type AbaBiblioteca } from "./Biblioteca";
+import type { AbaBiblioteca } from "./Biblioteca";
 import { CamposEntrarComo, type Impersonacao } from "./AdminBloco";
 import { Grupo, LinhaImperio } from "./Grupo";
 
@@ -110,14 +112,12 @@ export function MeuImperio({
   }, [loginTgId]);
   const apoios = useApoiosImperio(loginTgId);
 
-  // ?biblioteca= (atalhos da barra lateral): leva até o grupo Biblioteca.
+  // ?biblioteca= (links antigos): a Biblioteca agora mora no Catálogo; troca esta entrada pela lista pedida lá.
+  const navigate = useNavigate();
   useEffect(() => {
     if (!biblioteca) return;
-    const id = requestAnimationFrame(() =>
-      document.getElementById("biblioteca")?.scrollIntoView({ block: "start" }),
-    );
-    return () => cancelAnimationFrame(id);
-  }, [biblioteca]);
+    void navigate({ to: "/empire-play/biblioteca", search: { lista: biblioteca === "playlists" ? "minhas" : "salvos" } as never, replace: true });
+  }, [biblioteca, navigate]);
 
   return (
     <div className="pb-24 px-4 pt-4 w-full max-w-[640px] mx-auto min-h-screen min-w-0 space-y-6">
@@ -208,8 +208,10 @@ export function MeuImperio({
         )}
       </Grupo>
 
-      {/* 6. Biblioteca (protótipo: depois do Estúdio): Salvos e Minhas playlists, cada uma abre a lista de hoje numa folha */}
-      <Biblioteca tgId={tgId} inicial={biblioteca} variante="beta" />
+      {/* 6. Biblioteca (decisão do dono, 06/12): a Biblioteca completa mora só no Catálogo; aqui uma linha que leva até ela. */}
+      <Grupo titulo="Biblioteca" id="biblioteca" ordem={4}>
+        <LinhaImperio icone={Library} cor="bg-violet-600" rotulo="Biblioteca" apoio="Playlists, salvos e mais" to="/empire-play/biblioteca" />
+      </Grupo>
 
       {/* 7. Premiações e festivais. Linhas de apoio do protótipo com os dados que o app já tem (abertas agora). */}
       <Grupo titulo="Premiações e festivais" ordem={5}>

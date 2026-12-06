@@ -410,8 +410,8 @@ function BarraLateral({
       <div className="mt-3.5 border-t border-linha pt-3.5">
         <TituloLateral>Sua biblioteca</TituloLateral>
         <ul className="flex flex-col gap-0.5">
-          <AtalhoLateral href="/perfil?biblioteca=playlists" icone={ListMusic} rotulo="Minhas playlists" />
-          <AtalhoLateral href="/perfil?biblioteca=salvos" icone={Heart} rotulo="Salvos" />
+          <AtalhoLateral href="/empire-play/biblioteca?lista=minhas" icone={ListMusic} rotulo="Minhas playlists" />
+          <AtalhoLateral href="/empire-play/biblioteca?lista=salvos" icone={Heart} rotulo="Salvos" />
         </ul>
         <TituloLateral>Meu Império</TituloLateral>
         <ul className="flex flex-col gap-0.5">
