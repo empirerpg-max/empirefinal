@@ -182,7 +182,7 @@ function ListaChart({ cat, tabFonte, porPais, pilulas }: { cat: (typeof CATEGORI
     const mapa: Record<string, AcaoMenu> = {
       compartilhar: {
         id: "compartilhar", rotulo: "Compartilhar", icone: Share2,
-        aoEscolher: () => setCartao({ dados: { titulo: m.tit, artista: m.art, capaUrl: linha?.capa ? (driveRawImg(linha.capa) ?? linha.capa) : null, pos: Number(m.pos) || undefined, st: m.st, chartNome: cat.nome }, link: forumId ? `/empire-play/forum?tab=${ehAlbum ? "albuns" : "musicas"}&id=${forumId}` : undefined }),
+        aoEscolher: () => setCartao({ dados: { titulo: m.tit, artista: m.art, capaUrl: linha?.capa ? (driveRawImg(linha.capa) ?? linha.capa) : null, pos: Number(m.pos) || undefined, st: m.st, chartNome: cat.nome, dataChart: data ?? undefined }, link: forumId ? `/empire-play/forum?tab=${ehAlbum ? "albuns" : "musicas"}&id=${forumId}` : undefined }),
       },
       playlist: { id: "playlist", rotulo: "Adicionar à playlist", icone: ListMusic, aoEscolher: () => t && setParaPlaylist(toPlaylistTrack(t)) },
       salvar: { id: "salvar", rotulo: "Salvar", icone: Heart, aoEscolher: () => t && void salvar(t) },

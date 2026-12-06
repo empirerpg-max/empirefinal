@@ -1,4 +1,5 @@
 // Etiqueta do cartão de Compartilhar (spec 6.22): só lê a posição e o `st` que a linha do chart já tem.
+// Pedido do dono (06/12): o cartão mostra a POSIÇÃO atual ("Nº 12"), não o movimento ("Caiu 2"); estreia ganha o selo.
 import { movimentoDoSt } from "./movimento";
 
 export type CorEtiqueta = "dourada" | "verde" | "azul" | "neutra";
@@ -9,15 +10,6 @@ export interface EtiquetaCartao {
 
 export function etiquetaCartao(pos: number, st: string): EtiquetaCartao {
   if (pos === 1) return { texto: "Nº 1", cor: "dourada" };
-  const m = movimentoDoSt(st);
-  switch (m.tipo) {
-    case "new":
-      return { texto: "Estreia", cor: "verde" };
-    case "up":
-      return { texto: m.n ? `Subiu ${m.n}` : "Subiu", cor: "azul" };
-    case "down":
-      return { texto: m.n ? `Caiu ${m.n}` : "Caiu", cor: "neutra" };
-    default:
-      return { texto: "Mantém a posição", cor: "neutra" };
-  }
+  if (movimentoDoSt(st).tipo === "new") return { texto: `Nº ${pos} · Estreia`, cor: "verde" };
+  return { texto: `Nº ${pos}`, cor: "azul" };
 }

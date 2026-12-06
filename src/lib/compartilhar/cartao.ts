@@ -14,6 +14,8 @@ export interface DadosCartao {
   st?: string;
   /** Nome do chart ("Spotify Global"); sem ele a faixa de baixo fala só do Empire Hub. */
   chartNome?: string;
+  /** Data do chart como a tela mostra ("05/12/2026"); vai no rodapé junto do nome do chart. */
+  dataChart?: string;
 }
 
 export const MEDIDAS: Record<FormatoCartao, { w: number; h: number }> = {
@@ -26,6 +28,12 @@ const COR_ETIQUETA: Record<CorEtiqueta, string> = { dourada: "#f5c451", verde: "
 export function textoEtiqueta(d: Pick<DadosCartao, "pos" | "st">): { texto: string; cor: CorEtiqueta } {
   if (!d.pos) return { texto: "Faixa do Empire Hub", cor: "neutra" };
   return etiquetaCartao(d.pos, d.st ?? "");
+}
+
+/** Rodapé: chart e data dele, depois a marca ("Global 100 · 05/12/2026 · ♛ EMPIRE HUB"). */
+export function textoRodape(d: Pick<DadosCartao, "chartNome" | "dataChart">): string {
+  const chart = [d.chartNome, d.chartNome ? d.dataChart : undefined].filter(Boolean).join(" · ");
+  return chart ? `${chart} · ♛ EMPIRE HUB` : "♛ EMPIRE HUB";
 }
 
 export function nomeArquivoCartao(d: Pick<DadosCartao, "titulo">, f: FormatoCartao): string {
@@ -150,7 +158,7 @@ export async function desenharCartao(d: DadosCartao, formato: FormatoCartao, can
   // rodapé
   c.fillStyle = "rgba(255,255,255,0.6)";
   c.font = `600 34px ${sans}`;
-  const rodape = d.chartNome ? `${d.chartNome} · ♛ EMPIRE HUB` : "♛ EMPIRE HUB";
+  const rodape = textoRodape(d);
   c.fillText(rodape, margem, h - (formato === "stories" ? 200 : 80));
   return true;
 }

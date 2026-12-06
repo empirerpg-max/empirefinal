@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MEDIDAS, nomeArquivoCartao, quebrarLinhas, textoEtiqueta } from "./cartao";
+import { MEDIDAS, nomeArquivoCartao, quebrarLinhas, textoEtiqueta, textoRodape } from "./cartao";
 
 describe("cartão de compartilhar", () => {
   test("medidas: feed 1080×1350 e stories 1080×1920", () => {
@@ -8,8 +8,14 @@ describe("cartão de compartilhar", () => {
   });
   test("etiqueta segue o chart; sem posição é faixa avulsa", () => {
     expect(textoEtiqueta({ pos: 1, st: "↑" }).texto).toBe("Nº 1");
-    expect(textoEtiqueta({ pos: 5, st: "NEW" }).texto).toBe("Estreia");
+    expect(textoEtiqueta({ pos: 5, st: "NEW" }).texto).toBe("Nº 5 · Estreia");
+    expect(textoEtiqueta({ pos: 12, st: "-3" }).texto).toBe("Nº 12");
     expect(textoEtiqueta({}).texto).toBe("Faixa do Empire Hub");
+  });
+  test("rodapé com o chart e a data dele", () => {
+    expect(textoRodape({ chartNome: "Global 100", dataChart: "05/12/2026" })).toBe("Global 100 · 05/12/2026 · ♛ EMPIRE HUB");
+    expect(textoRodape({ chartNome: "Global 100" })).toBe("Global 100 · ♛ EMPIRE HUB");
+    expect(textoRodape({})).toBe("♛ EMPIRE HUB");
   });
   test("nome do arquivo sem acento nem símbolo", () => {
     expect(nomeArquivoCartao({ titulo: "Vidro Quebrado (Ão!)" }, "feed")).toBe("empire-vidro-quebrado-ao-feed.png");
