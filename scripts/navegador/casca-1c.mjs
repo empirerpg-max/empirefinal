@@ -573,7 +573,7 @@ if (quer('boasvindas')) {
       'Ver o tutorial', 'Começar no Beta', 'Prefiro a versão anterior',
     ];
     const faltam = textos.filter((x) => !plano.includes(x));
-    await rec(p, `${w}px textos do protótipo (sem "Playlists ao vivo")`, faltam.length === 0 && !/Playlists ao vivo/.test(plano), { faltam, plano });
+    await rec(p, `${w}px textos do protótipo (com "Playlists ao vivo › Charts › Ao vivo", que entrou na fase 2)`, faltam.length === 0 && /Playlists ao vivo/.test(plano), { faltam, plano });
     const m = await p.evaluate((sel) => {
       const d = document.querySelector(sel).getBoundingClientRect();
       const lateral = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--casca-folha-esquerda')) || 0;
@@ -583,7 +583,7 @@ if (quer('boasvindas')) {
       return { largura: Math.round(d.width), centro: Math.round(d.left + d.width / 2), alvo: Math.round(lateral + (innerWidth - lateral) / 2), baixo: Math.round(innerHeight - d.bottom), linhas, pequenos, cortados };
     }, DIALOGO);
     await rec(p, `${w}px folha presa embaixo${w >= 700 ? ', centralizada sobre o conteúdo, até 560 px' : ''}`, m.baixo === 0 && (w < 700 ? m.largura === w : m.largura <= 560 && Math.abs(m.centro - m.alvo) <= 1), m);
-    await rec(p, `${w}px 5 linhas de "onde ficou", toques ≥ 44, nada cortado`, m.linhas === 5 && !m.pequenos.length && !m.cortados.length, m);
+    await rec(p, `${w}px 6 linhas de "onde ficou" (5 da 1c + Playlists ao vivo da fase 2), toques ≥ 44, nada cortado`, m.linhas === 6 && !m.pequenos.length && !m.cortados.length, m);
     await rec(p, `${w}px sem rolagem lateral`, await semRolagemH(p));
     await rec(p, `${w}px 0 erro de console`, errosApp(p).length === 0, p.erros);
     await fechar(p);
