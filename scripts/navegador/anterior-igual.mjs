@@ -130,16 +130,27 @@ const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
   const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}${PLAYER ? `-player-${PLAYER}` : ''}${SINO ? '-sino' : ''}`;
-  const antes = await capturar(ANTES, rota, largura, perfil);
-  const depois = await capturar(DEPOIS, rota, largura, perfil);
+  let antes = await capturar(ANTES, rota, largura, perfil);
+  let depois = await capturar(DEPOIS, rota, largura, perfil);
   // A lista de modulepreload do <head> não conta (ver normalizarHtml).
   const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html), semPreload: true });
   const htmlIgual = hA === hD;
-  const px = await pixelsDiferentes(antes.png, depois.png);
+  let px = await pixelsDiferentes(antes.png, depois.png);
+  // O Chrome sem tela (rasterização por software) às vezes pinta a MESMA página com 9 px de diferença na curva de uma borda
+  // (/artistas: o campo "Buscar artista…"), até comparando o mesmo servidor com ele mesmo (8 cargas: 0 9 9 9 0 0 0; sem mudança
+  // no DOM depois de 2 s). Diferença real aparece em TODA captura; ruído de pintura some em alguma. Por isso, se só os pixels
+  // diferem (HTML igual e mesmo tamanho), recaptura os dois lados até 3 vezes e só reprova se nenhuma rodada der 0 pixel.
+  let tentativas = 1;
+  while (htmlIgual && px.n > 0 && tentativas < 4) {
+    tentativas++;
+    antes = await capturar(ANTES, rota, largura, perfil);
+    depois = await capturar(DEPOIS, rota, largura, perfil);
+    px = await pixelsDiferentes(antes.png, depois.png);
+  }
   const ok = htmlIgual && px.n === 0;
   const corpo = (h) => h.slice(h.indexOf('<body'));
   const soHead = !htmlIgual && corpo(hA) === corpo(hD);
-  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`);
+  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`, tentativas > 1 ? `(captura repetida ${tentativas - 1}x: ${px.n === 0 ? 'ruído de pintura' : 'diferença real, persiste'})` : '');
   if (!ok) {
     falhas.push(id);
     if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));
