@@ -1,0 +1,145 @@
+{
+  "charts-aovivo": {
+    "confere": "mesma ordem do protótipo: título Charts, botão Meu Ponto, faixa da semana com a contagem, as 8 pílulas (Ao vivo primeiro), texto \"atualiza a cada 30 s\" e o painel de playlists ao vivo. Em 320 px a faixa da semana quebra em 2 linhas em vez de cortar a data.",
+    "falta": [
+      "o painel de playlists é o mesmo de hoje, reaproveitado sem mexer; os cartões ainda não têm o degradê e os textos do protótipo (sem task marcada: fica para o dono decidir; a limpeza do painel antigo é a fase 6).",
+      "o título \"Charts\" ainda usa a fonte antiga (Fjalla, itálico, caixa alta; nesta captura sem rede ela cai em serifa) e as pílulas têm ícone colorido; o protótipo usa a fonte do Beta e pílulas sem ícone (sem task marcada).",
+      "sem o mini player do protótipo embaixo (aqui não há música tocando)."
+    ]
+  },
+  "charts-hot100": {
+    "confere": "cabeçalho do chart (capa, CHART, nome, \"atualiza toda quinta\"), Tocar e Aleatório, busca, coroa no #1 e a seta de subir/descer no lugar certo.",
+    "falta": [
+      "os filtros são os de hoje: data da semana e estilo (o protótipo mostra \"Semana 47\" e \"Estilo\"), e a linha traz o valor completo (187.049.605) em vez de \"9,8 mi\" (nada que aparece hoje pode sumir).",
+      "no dado real o movimento vem só como seta ou NEW, sem o número; \"▲N\" só aparece se a fonte trouxer o número.",
+      "sem capas nas linhas (dado de teste) e a fonte do título, como em Ao vivo."
+    ]
+  },
+  "charts-paradas": {
+    "confere": "aba Paradas com o cabeçalho, Tocar/Aleatório e a fileira para escolher a parada (Reino Unido, Japão) com a descrição dela.",
+    "falta": [
+      "o protótipo mostra Brasil, Estados Unidos e Reino Unido (países do protótipo); no app vêm as paradas oficiais cadastradas na planilha.",
+      "o seletor de data de hoje no lugar de \"Semana 47\"; fonte do título (sem task marcada)."
+    ]
+  },
+  "charts-spotify": {
+    "confere": "aba Spotify no formato de playlist: capa, Tocar, Aleatório, visões Global / Por país / Artistas do mês, lista numerada.",
+    "falta": [
+      "data de hoje e valor completo em vez de \"Semana 47\" e \"9,8 mi\"; sem capas nas linhas (dado de teste); fonte do título (sem task marcada)."
+    ]
+  },
+  "charts-apple": {
+    "confere": "aba Apple Music igual à do Spotify: capa, Tocar, Aleatório, três visões e lista numerada.",
+    "falta": [
+      "mesmas diferenças da aba Spotify: seletor de data de hoje, valor completo, sem capas (dado de teste), fonte do título (sem task marcada)."
+    ]
+  },
+  "charts-youtube": {
+    "confere": "aba YouTube com as visões Global, Por país e Artistas do mês, como o protótipo.",
+    "falta": [
+      "linhas mostram \"VIEWS SEMANA / TOTAL\" (o protótipo só o resumo); seletor de data de hoje; fonte do título (sem task marcada).",
+      "a vitrine de clipes do YouTube abre pela playlist Ao vivo (ver a captura da playlist)."
+    ]
+  },
+  "charts-albums": {
+    "confere": "aba Álbuns com cabeçalho, filtros de data e estilo, busca e lista numerada.",
+    "falta": [
+      "Tocar e Aleatório aparecem apagados porque nenhuma linha desta captura vira faixa tocável do catálogo (o protótipo deixa ativo); a linha mostra \"unidades semana / total\"; fonte do título (sem task marcada)."
+    ]
+  },
+  "charts-sales": {
+    "confere": "aba Sales com cabeçalho, Tocar/Aleatório, busca e lista numerada.",
+    "falta": [
+      "data de hoje no lugar de \"Semana 47\"; valores completos (\"semana / total\"); sem capas (dado de teste); fonte do título (sem task marcada)."
+    ]
+  },
+  "charts-playlist": {
+    "confere": "playlist do chart ao vivo abre por cima de Charts, com capa, selo AO VIVO, \"atualiza a cada 30 s\", busca \"Pesquisar nesta lista\" e as faixas numeradas. A barra verde embaixo de cada faixa é o AV-11 (barra proporcional do Ao vivo), decisão do dono.",
+    "falta": [
+      "Tocar e Salvar do protótipo viram o botão redondo de play (a playlist de hoje); \"Playlist de clipes\" só aparece no chart do YouTube.",
+      "sem as setas de movimento por faixa nas playlists ao vivo (o valor de hoje fica à direita) e sem capas nas faixas (dado de teste); faixa sem áudio no catálogo aparece esmaecida (sem task marcada)."
+    ]
+  },
+  "charts-compartilhar": {
+    "confere": "o ⋯ da linha abre a folha Compartilhar com Feed e Stories, a prévia do cartão gerado (capa, chart, posição, título e artista) e as ações Postar, Baixar e Copiar link. O cartão é gerado de verdade (1080x1350).",
+    "falta": [
+      "o desenho do cartão ainda não é o do protótipo (o app mostra o chip \"Subiu\" e a capa centralizada; o protótipo mostra \"Mantém a posição\" e o Nº grande) e os botões dizem \"Postar\" e \"Baixar\" em vez de \"Postar no Feed\" e \"Baixar imagem\"; falta o texto de ajuda embaixo (sem task marcada).",
+      "as abas Feed/Stories são pílulas brancas; o protótipo usa o seletor escuro."
+    ]
+  },
+  "charts-compartilhar-stories": {
+    "confere": "o formato Stories do cartão gerado (1080x1920): capa, chip de movimento, título, artista e a marca do Empire Hub.",
+    "falta": [
+      "mesmas diferenças do Feed: desenho do cartão e rótulos dos botões (sem task marcada)."
+    ]
+  },
+  "catalogo-inicio": {
+    "confere": "Catálogo com as três abas Início, Buscar e Biblioteca, banner no topo, \"Continue ouvindo\" em 2 colunas e \"Lançamentos da semana\" com \"Ver todos\".",
+    "falta": [
+      "o painel de playlists dos charts saiu daqui para Charts › Ao vivo, como no protótipo (a nota explica); a seção \"Mais comentados no Fórum\" e outras vêm mais abaixo (Clipes novos, Playlists da comunidade).",
+      "as abas são pílulas e não o seletor segmentado do protótipo; título na fonte antiga; o banner é o de hoje, com o texto dentro da imagem (sem task marcada).",
+      "\"Continue ouvindo\" ainda não registra álbum atual: fecha na Task 17 (página do lançamento)."
+    ]
+  },
+  "catalogo-buscar": {
+    "confere": "Buscar sem texto: campo, chips Tudo / Músicas / Vídeos / Álbuns / Artistas e \"Navegar por gênero\" com a grade de gêneros. Em 320 px a fileira de chips rola sem cortar nada.",
+    "falta": [
+      "os gêneros vêm do cadastro das músicas (o protótipo mostra 6 fixos); a grade usa o degradê do app para cada gênero.",
+      "em 320 px o texto de ajuda do campo (\"Buscar músicas, vídeos, álbuns, artistas\") fica cortado no fim (pendência, sem task marcada)."
+    ]
+  },
+  "catalogo-buscar-texto": {
+    "confere": "Buscar com texto \"nov\": resultados agrupados por tipo com o campo, o botão de limpar e os chips; é a busca rápida de hoje (2 letras, pausa antes de pedir).",
+    "falta": [
+      "o app mostra Músicas antes de Artistas (ordem do servidor); o protótipo mostra Artistas primeiro, e as linhas do app não têm duração nem o ⋯ (sem task marcada)."
+    ]
+  },
+  "catalogo-genero": {
+    "confere": "página de gênero (Pop) por cima do Catálogo: faixa do gênero, \"Top Pop da semana\" (a playlist que já existe), lançamentos, álbuns, artistas e clipes. Artistas são círculos com a foto = capa do single mais recente dele (decisão do dono); a nota final do protótipo também está.",
+    "falta": [
+      "a faixa do gênero fica colada no topo (sem a margem do protótipo) e o título está na fonte antiga; as linhas de lançamento não têm duração nem ⋯.",
+      "gêneros e capas desta captura são dados de teste (degradê), no app vêm do cadastro (sem task marcada)."
+    ]
+  },
+  "catalogo-biblioteca": {
+    "confere": "Biblioteca com as seis linhas (Minhas playlists, Playlists da comunidade, Salvos, Artistas, Álbuns e Vídeos salvos) com o número de cada uma, \"Tocadas recentemente\" e o botão Nova playlist.",
+    "falta": [
+      "textos: \"Artistas salvos\" (o protótipo diz \"Artistas que sigo\") e a linha de comunidade sem o complemento \"que eu salvei\"; \"1 faixas\" no singular errado (pendência pequena).",
+      "\"Tocadas recentemente\" está vazio aqui (sem histórico neste aparelho); as capas e números do protótipo são de exemplo (sem task marcada)."
+    ]
+  },
+  "catalogo-biblioteca-lista": {
+    "confere": "a lista (Álbuns salvos) abre em tela cheia por cima da Biblioteca, com ✕ para fechar e o ♡ para tirar da Biblioteca. O voltar do celular fecha só a lista.",
+    "falta": [
+      "o protótipo não tem a tela da lista: a coluna da esquerda mostra a Biblioteca só como referência.",
+      "capas de teste (degradê); o mesmo desenho serve para Vídeos, Artistas, Playlists e Salvos (sem task marcada)."
+    ]
+  },
+  "forum-lista": {
+    "confere": "Fórum com título, busca com o botão Filtros dentro do campo, categorias (Tudo, Músicas, Vídeos, Álbuns, Não comentei) e a lista: capa, tipo, artista, último comentário, quantidade e tempo. O selo de prêmio mostra o texto inteiro (\"Vencedor do VMA 2026\"), decisão do dono.",
+    "falta": [
+      "o cabeçalho mantém o texto de hoje (\"Comunidade Empire Hub\", \"Comente o catálogo dos artistas\") além do do protótipo; cada linha tem \"Acessar\" e o ✓ da capa para \"você já comentou\" (de hoje).",
+      "o 🚀 de pre-save fica para a Entrega 2; o número de comentários e a data vêm do resumo do servidor; título na fonte antiga (sem task marcada)."
+    ]
+  },
+  "forum-filtros": {
+    "confere": "folha Filtros com Artista, Lançado de e Até, \"Limpar filtros\" e o botão de aplicar mostrando quantos tópicos sobram (aqui \"Ver 14 tópicos\"). O voltar do celular fecha só a folha.",
+    "falta": [
+      "o protótipo usa linhas que abrem uma escolha; o app usa os campos de hoje (lista de artistas e datas do aparelho) e o botão diz \"Ver N tópicos\" em vez de \"Aplicar\" (sem task marcada)."
+    ]
+  },
+  "forum-voltou": {
+    "confere": "depois de escolher Músicas, abrir um tópico e voltar, a lista volta com a categoria Músicas marcada, como o Fórum de hoje já fazia. O roteiro forum-2-3 confere também a busca, o filtro de artista e a posição de rolagem.",
+    "falta": [
+      "o tópico aberto ainda é o Fórum de hoje dentro da casca; a página nova do lançamento chega na Task 17 (Entrega 2).",
+      "o primeiro tópico aberto custa 3 pedidos repetidos (pendência registrada)."
+    ]
+  },
+  "para-voce-variacao": {
+    "confere": "Início › Para você › \"Global 100 · #1\": a música, o artista e o selo ▲3 de quanto ela subiu (dado de teste +3). Quando a música é nova o selo diz NEW; quando não muda, \"=\".",
+    "falta": [
+      "o protótipo não tem essa seção na primeira tela do Para você (por isso a coluna da esquerda está no topo).",
+      "no dado real do servidor o movimento vem só como ▲ ou ▼, sem o número; o número só aparece quando a planilha trouxer \"+3\" (sem task marcada)."
+    ]
+  }
+}

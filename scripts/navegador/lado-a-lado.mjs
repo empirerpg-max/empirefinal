@@ -21,6 +21,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
+import { capa as capaDegrade, HISTORICO_CATALOGO, DADOS_CAPAS, DADOS_BIBLIOTECA, DADOS_FORUM, DADOS_CHARTS_VARIACAO } from './dados-capturas-2-3.mjs';
+import { chartsSimulados, playlistsSimuladas } from './dados-charts-2-3.mjs';
 import { carregarPlaywright, abrirPagina, simularChatSupabase, simularFotosLook, BASE_PADRAO, DADOS_INICIO, DADOS_PLAYER, DADOS_PONTO, DADOS_TV_ABA, irNoApp } from './comum.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -359,6 +361,97 @@ export const CENAS = {
   },
 };
 
+
+// ---- Fase 2 + 3, Entrega 1 (Task 13): Charts, Catálogo, Fórum e o #1 do Para você ----
+/** Grava o estado do Beta no aparelho (uma visita rápida) antes da tela: sem isso o 1º desenho seria o da versão anterior. */
+const primar = async (page) => { await page.goto(BASE + '/notificacoes'); await page.waitForTimeout(1500); };
+/** Playlists simuladas com capa em degradê onde o simulador deixa `capa_url` vazio (sem isso aparece o ícone de imagem quebrada). */
+function playlistsComCapa() {
+  const base = playlistsSimuladas();
+  const cores = [['#7c3aed', '#1e1b4b'], ['#0ea5e9', '#0f172a'], ['#f59e0b', '#7c2d12'], ['#10b981', '#022c22']];
+  let n = 0;
+  const pinta = (v) => (Array.isArray(v) ? v.map(pinta) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'capa_url' && !x ? capaDegrade(...cores[n++ % cores.length]) : pinta(x)])) : v);
+  return (req) => pinta(base(req));
+}
+const DADOS_2_3 = { ...DADOS_CAPAS, '/api/empire-play/playlists': playlistsComCapa(), '/api/charts': chartsSimulados() };
+const app23 = (caminho, extra = {}) => ({ caminho, beta: BETA, perfil: 'jogador', dados: DADOS_2_3, antes: primar, ...extra });
+const esperaCharts = async (page) => { await page.getByRole('group', { name: 'Abas do Charts' }).waitFor({ timeout: 15000 }); await page.waitForTimeout(1500); };
+/** Protótipo: Charts na aba `nome` (clica a pílula da fileira). */
+const protoChart = (nome) => async (page) => {
+  await ver('charts-lista')(page); await page.waitForTimeout(300);
+  await page.evaluate((n) => document.querySelector(`#box [data-set="chartTab"][data-val="${n}"]`).click(), nome); await page.waitForTimeout(600);
+};
+const ABAS_CHARTS = [['hot100', 'Global 100', 'Global 100'], ['paradas', 'Paradas', 'Paradas'], ['spotify', 'Spotify', 'Spotify'], ['apple', 'Apple Music', 'Apple Music'], ['youtube', 'YouTube', 'YouTube'], ['albums', 'Álbuns', 'Álbuns'], ['sales', 'Sales', 'Sales']];
+CENAS['charts-aovivo'] = { rotulo: 'Charts › Ao vivo (cabeçalho e aba)', larguras: [320, 390], prototipo: ver('charts-aovivo'), app: app23('/charts', { passos: esperaCharts }) };
+for (const [tab, rot, proto] of ABAS_CHARTS) {
+  CENAS[`charts-${tab}`] = { rotulo: `Charts › ${rot}`, larguras: [390], prototipo: protoChart(proto), app: app23(`/charts?tab=${tab}`, { passos: esperaCharts }) };
+}
+CENAS['charts-playlist'] = {
+  rotulo: 'Charts › playlist de chart (Top 100 Spotify Global)', larguras: [390],
+  prototipo: async (page) => { await ver('charts-aovivo')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('#box [data-open="playlist"]').click()); await page.waitForTimeout(800); },
+  app: app23('/charts', { passos: async (page) => { await esperaCharts(page); await page.getByText('Top 100 Spotify Global').first().click(); await page.getByText('Tocar', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(900); } }),
+};
+const abrirCompartilharProto = (fmt) => async (page) => {
+  await protoChart('Spotify')(page);
+  await page.evaluate(() => document.querySelectorAll('#box [data-actions]')[1].click()); await page.waitForTimeout(500);
+  await page.evaluate(() => document.querySelector('#sheet [data-share-open]').click()); await page.waitForTimeout(600);
+  if (fmt === 'story') { await page.evaluate(() => document.querySelector('#sheet [data-share-fmt="story"]').click()); await page.waitForTimeout(600); }
+};
+const abrirCompartilharApp = (stories) => async (page) => {
+  await esperaCharts(page);
+  await page.locator('[data-lista-chart] > [role=button]').nth(1).getByLabel('Opções').click();
+  await page.getByRole('button', { name: 'Compartilhar' }).first().click();
+  await page.locator('[data-cartao-canvas]').waitFor({ timeout: 8000 });
+  await page.waitForTimeout(1500);
+  if (stories) { await page.getByRole('tab', { name: 'Stories' }).click(); await page.waitForTimeout(1500); }
+};
+CENAS['charts-compartilhar'] = { rotulo: 'Charts › folha Compartilhar (Feed, cartão gerado)', larguras: [390], prototipo: abrirCompartilharProto('feed'), app: app23('/charts?tab=spotify', { passos: abrirCompartilharApp(false) }) };
+CENAS['charts-compartilhar-stories'] = { rotulo: 'Charts › folha Compartilhar (Stories, cartão gerado)', larguras: [390], prototipo: abrirCompartilharProto('story'), app: app23('/charts?tab=spotify', { passos: abrirCompartilharApp(true) }) };
+
+CENAS['catalogo-inicio'] = { rotulo: 'Catálogo › Início', larguras: [390], prototipo: ver('catalogo'), app: app23('/empire-play', { antes: async (page) => { await page.addInitScript((h) => { try { localStorage.setItem('empire:catalogo:historico', JSON.stringify(h)); } catch {} }, HISTORICO_CATALOGO); await primar(page); }, passos: async (page) => { await page.getByText('Lançamentos da semana').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(1500); } }) };
+CENAS['catalogo-buscar'] = { rotulo: 'Catálogo › Buscar (sem texto)', larguras: [320, 390], prototipo: ver('buscar'), app: app23('/empire-play/buscar', { passos: async (page) => { await page.getByText('Navegar por gênero').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(1200); } }) };
+CENAS['catalogo-buscar-texto'] = {
+  rotulo: 'Catálogo › Buscar (com texto "nov")', larguras: [390],
+  prototipo: async (page) => { await ver('buscar')(page); await page.waitForTimeout(300); await page.evaluate(() => { const i = document.querySelector('#box input'); if (i) { i.value = 'nov'; i.dispatchEvent(new Event('input', { bubbles: true })); } }); await page.waitForTimeout(600); },
+  app: app23('/empire-play/buscar', { passos: async (page) => { await page.getByLabel(/Buscar músicas, vídeos/).fill('nov'); await page.waitForTimeout(1500); await page.getByText('Vidro Quebrado').first().waitFor({ timeout: 8000 }).catch(() => {}); } }),
+};
+CENAS['catalogo-genero'] = {
+  rotulo: 'Catálogo › página de gênero (Pop, fotos dos artistas)', larguras: [390], ancoras: [null, 'Artistas de Pop'], rolarProto: ['#box .stackPage.in .stackBody', '#box .stackPage.in .h2 h3'], prototipo: ver('genero'),
+  app: app23('/empire-play/genero/Pop', { passos: async (page) => { await page.getByText('Top Pop da semana').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(1500); } }),
+};
+const DADOS_BIB = { ...DADOS_BIBLIOTECA, '/api/empire-play/playlists': playlistsComCapa(), '/api/charts': chartsSimulados() };
+CENAS['catalogo-biblioteca'] = {
+  rotulo: 'Catálogo › Biblioteca', larguras: [390], prototipo: ver('biblioteca'),
+  app: app23('/empire-play/biblioteca', { dados: DADOS_BIB, passos: async (page) => { await page.getByText('Minhas playlists').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(1500); } }),
+};
+CENAS['catalogo-biblioteca-lista'] = {
+  rotulo: 'Catálogo › Biblioteca › uma lista (Álbuns salvos)', larguras: [390], prototipo: ver('biblioteca'),
+  app: app23('/empire-play/biblioteca', { dados: DADOS_BIB, passos: async (page) => { await page.getByText('Minhas playlists').first().waitFor({ timeout: 15000 }); await page.locator('[data-linha]').filter({ hasText: 'Álbuns salvos' }).first().click(); await page.locator('[data-folha]').waitFor({ timeout: 8000 }); await page.waitForTimeout(2500); } }),
+};
+
+const appForum = (caminho, extra = {}) => ({ caminho, beta: BETA, perfil: 'jogador', dados: DADOS_FORUM, antes: primar, ...extra });
+const esperaForum = async (page) => { await page.locator('[data-inv="FO-10"]').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(1200); };
+CENAS['forum-lista'] = { rotulo: 'Fórum › lista', larguras: [320, 390], prototipo: ver('forum'), app: appForum('/empire-play/forum', { passos: esperaForum }) };
+CENAS['forum-filtros'] = {
+  rotulo: 'Fórum › folha Filtros', larguras: [390],
+  prototipo: async (page) => { await ver('forum')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('#box [data-open-filters]').click()); await page.waitForTimeout(700); },
+  app: appForum('/empire-play/forum', { passos: async (page) => { await esperaForum(page); await page.locator('[data-inv="FO-4"]').click(); await page.getByRole('dialog').waitFor({ timeout: 5000 }); await page.waitForTimeout(800); } }),
+};
+CENAS['forum-voltou'] = {
+  rotulo: 'Fórum › lista depois de abrir um tópico e voltar (filtro Músicas continua)', larguras: [390],
+  prototipo: async (page) => { await ver('forum')(page); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('#box [data-set="forumFilter"][data-val="Músicas"]').click()); await page.waitForTimeout(600); },
+  app: appForum('/empire-play/forum', { passos: async (page) => {
+    await esperaForum(page);
+    await page.getByRole('group', { name: 'Categorias do Fórum' }).getByRole('button', { name: /^Músicas$/ }).click(); await page.waitForTimeout(500);
+    await page.locator('li:has([data-inv="FO-10"])').first().getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1800);
+    await page.evaluate(() => history.back()); await page.waitForTimeout(1200);
+  } }),
+};
+CENAS['para-voce-variacao'] = {
+  rotulo: 'Início › Para você › Global 100 · #1 com ▲3', larguras: [390], ancoras: [[null, 'Global 100 · #1']], prototipo: ver('inicio'),
+  app: { caminho: '/', beta: BETA, perfil: 'jogador', dados: { ...DADOS_INICIO, ...DADOS_CHARTS_VARIACAO }, antes: primar },
+};
+
 /**
  * Rola até o título `texto` (topo dele a 72 px do alto da área que rola), ou
  * não rola com `null`. `rolador`: seletor do elemento que rola; `titulos`: dos títulos.
@@ -456,7 +549,7 @@ for (const n of nomes) for (const w of LARGURAS) for (const [k, ancora] of (CENA
   const TOPO = 56 + linhasLeg.length * 18 + (linhasLeg.length ? 8 : 0);
   const altTotal = Math.max(mp.height, ma.height) + TOPO + MARGEM;
   const rotulo = `<svg xmlns="http://www.w3.org/2000/svg" width="${largTotal}" height="${TOPO}"><style>text{font:600 18px sans-serif;fill:#e2e8f0}.s{font-weight:400;font-size:14px;fill:#94a3b8}.c{font-weight:400;font-size:13px;fill:#a7f3d0}.f{font-weight:400;font-size:13px;fill:#fcd34d}</style>
-    <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px${ancora ? ` · rolado até "${esc(Array.isArray(ancora) ? ancora.join('" | "') : ancora)}"` : ''}</text>
+    <text x="${MARGEM}" y="24">${esc(cena.rotulo)} · ${w} px${ancora ? ` · rolado até "${esc(Array.isArray(ancora) ? ancora.filter(Boolean).join('" | "') : ancora)}"` : ''}</text>
     ${linhasLeg.map(([c, t], i) => `<text class="${c}" x="${MARGEM}" y="${46 + i * 18}">${esc(t)}</text>`).join('')}
     <text class="s" x="${MARGEM}" y="${TOPO - 10}">Protótipo</text><text class="s" x="${MARGEM + mp.width + GAP}" y="${TOPO - 10}">App</text></svg>`;
   const arquivo = join(FOTOS, cena.ancoras ? `${n}-${w}-${k + 1}.png` : `${n}-${w}.png`);
