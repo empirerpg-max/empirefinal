@@ -15,7 +15,7 @@ mock.module(R + "services/logSistemaService.ts", () => ({
 }));
 
 const { issueSessionToken } = await import(R + "services/sessionService.ts");
-const { MAX_ITENS_BIBLIOTECA, TIPOS_BIBLIOTECA } = await import(R + "services/bibliotecaService.ts");
+const { MAX_ITENS_BIBLIOTECA, TIPOS_BIBLIOTECA, MAX_GRAVACOES_DIA, salvarItem, removerItem } = await import(R + "services/bibliotecaService.ts");
 const { listarBibliotecaController, salvarBibliotecaController, removerBibliotecaController } = await import(
   R + "controllers/bibliotecaController.ts"
 );
@@ -142,4 +142,54 @@ test("banco fora do ar → 503 (não 500)", async () => {
   delete (globalThis as any).__CATALOGO_DB__;
   expect((await ler("10")).status).toBe(503);
   expect((await salvar("10", item("a1"))).status).toBe(503);
+});
+
+test("teto de gravações por jogador por dia: 200 salvar/remover, depois 429 com mensagem clara; o outro jogador não é afetado", async () => {
+  expect(MAX_GRAVACOES_DIA).toBe(200);
+  for (let i = 0; i < MAX_GRAVACOES_DIA; i++) expect((await salvar("10", item(`a${i}`))).status).toBe(200);
+  const r = await salvar("10", item("a-extra"));
+  expect(r.status).toBe(429);
+  const corpo = await r.json();
+  expect(corpo.success).toBe(false);
+  expect(corpo.error).toContain("limite");
+  expect(corpo.error).toContain("amanhã");
+  expect(total()).toBe(MAX_GRAVACOES_DIA); // a 201ª não gravou
+  expect((await remover("10", { tipo: "album", ref: "a0" })).status).toBe(429); // remover também conta
+  expect(total()).toBe(MAX_GRAVACOES_DIA);
+  expect((await salvar("20", item("a0"))).status).toBe(200);
+  // ler não conta
+  expect((await ler("10")).status).toBe(200);
+});
+
+test("o teto zera no dia seguinte (UTC) e remover conta junto com salvar", async () => {
+  const db = (globalThis as any).__CATALOGO_DB__;
+  const dia = 86_400_000;
+  const t0 = Math.floor(Date.now() / dia) * dia + 1000;
+  for (let i = 0; i < 100; i++) expect(await salvarItem(db, "10", { tipo: "album", ref: `a${i}`, titulo: "t", capa: null }, t0)).toBe("ok");
+  for (let i = 0; i < 100; i++) expect(await removerItem(db, "10", "album", `a${i}`, t0)).toBe("ok");
+  expect(await removerItem(db, "10", "album", "a0", t0)).toBe("limite");
+  expect(await salvarItem(db, "10", { tipo: "album", ref: "b", titulo: "t", capa: null }, t0)).toBe("limite");
+  expect(await salvarItem(db, "10", { tipo: "album", ref: "b", titulo: "t", capa: null }, t0 + dia)).toBe("ok");
+});
+
+test("salvar de novo o que já está igual não grava nem gasta o teto", async () => {
+  const db = (globalThis as any).__CATALOGO_DB__;
+  const t = Date.now();
+  expect(await salvarItem(db, "10", { tipo: "album", ref: "a", titulo: "T", capa: null }, t)).toBe("ok");
+  for (let i = 0; i < 300; i++) expect(await salvarItem(db, "10", { tipo: "album", ref: "a", titulo: "T", capa: null }, t)).toBe("ok");
+  expect(sqlite.query("SELECT n FROM biblioteca_gravacao_dia WHERE jogador_id='10'").get().n).toBe(1);
+  // mudou o título: grava (e conta)
+  expect(await salvarItem(db, "10", { tipo: "album", ref: "a", titulo: "Novo", capa: null }, t)).toBe("ok");
+  expect(sqlite.query("SELECT titulo FROM biblioteca_item WHERE jogador_id='10'").get().titulo).toBe("Novo");
+  expect(sqlite.query("SELECT n FROM biblioteca_gravacao_dia WHERE jogador_id='10'").get().n).toBe(2);
+});
+
+test("o 'Biblioteca cheia' (409) não gasta o teto do dia", async () => {
+  const agora = Date.now();
+  await salvar("10", item("0"));
+  const ins = sqlite.prepare("INSERT INTO biblioteca_item (jogador_id, tipo, ref, titulo, capa, em) VALUES ('10','video',?,?,NULL,?)");
+  for (let i = 1; i < MAX_ITENS_BIBLIOTECA; i++) ins.run(`v${i}`, "t", agora);
+  const antes = sqlite.query("SELECT n FROM biblioteca_gravacao_dia WHERE jogador_id='10'").get().n;
+  expect((await salvar("10", item("novo"))).status).toBe(409);
+  expect(sqlite.query("SELECT n FROM biblioteca_gravacao_dia WHERE jogador_id='10'").get().n).toBe(antes);
 });

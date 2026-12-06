@@ -8,6 +8,7 @@ import { authHeaders } from "@/lib/api";
 import { getStoredSessionToken, isImpersonating } from "@/components/LoginScreen";
 import { opcoesConsulta } from "@/lib/consultas";
 import { useJogador } from "@/hooks/useJogador";
+import { aparar, entradaAparada } from "@/lib/biblioteca";
 
 export type TipoItemBiblioteca = "album" | "video" | "playlist" | "artista";
 export type ItemBiblioteca = { tipo: TipoItemBiblioteca; ref: string; titulo: string; capa: string | null; em: number };
@@ -50,7 +51,7 @@ export function useBiblioteca(): {
   const q = useQuery({ queryKey: chave, queryFn: lerBiblioteca, enabled: logado, ...opcoesConsulta("catalogo"), retry: false });
   const itens = q.data ?? [];
 
-  const salvo = useCallback((tipo: TipoItemBiblioteca, ref: string) => itens.some((i) => i.tipo === tipo && i.ref === ref), [itens]);
+  const salvo = useCallback((tipo: TipoItemBiblioteca, ref: string) => itens.some((i) => i.tipo === tipo && i.ref === aparar(ref)), [itens]);
 
   const m = useMutation({
     mutationFn: async ({ item, remover }: { item: EntradaBiblioteca; remover: boolean }) =>
@@ -64,12 +65,21 @@ export function useBiblioteca(): {
     },
     onError: (e: Error & { status?: number }, _v, ctx) => {
       if (ctx) qc.setQueryData(chave, ctx.antes);
-      toast.error(e.status === 409 ? "Biblioteca cheia: remova algum item para guardar outro." : e.status === 401 ? "Entre na sua conta para guardar." : "Não deu para guardar agora. Tente de novo.");
+      toast.error(
+        e.status === 409
+          ? "Biblioteca cheia: remova algum item para guardar outro."
+          : e.status === 401
+            ? "Entre na sua conta para guardar."
+            : e.status === 429
+              ? e.message // "Você chegou ao limite de alterações da Biblioteca por hoje. Tente de novo amanhã."
+              : "Não deu para guardar agora. Tente de novo.",
+      );
     },
   });
 
   const alternar = useCallback(
-    async (item: EntradaBiblioteca) => {
+    async (bruto: EntradaBiblioteca) => {
+      const item = entradaAparada(bruto);
       if (!logado) {
         toast("Entre na sua conta para guardar na Biblioteca.");
         return;

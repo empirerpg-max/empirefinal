@@ -18,6 +18,8 @@ const json = (corpo: unknown, status = 200): Response =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 const SEM_SESSAO = () => json({ success: false, error: "Entre na sua conta." }, 401);
+const LIMITE_DIA = () =>
+  json({ success: false, error: "Você chegou ao limite de alterações da Biblioteca por hoje. Tente de novo amanhã." }, 429);
 const SEM_BANCO = () => json({ success: false, error: "Banco indisponível." }, 503);
 
 async function lerCorpo(request: Request): Promise<unknown> {
@@ -51,6 +53,7 @@ export async function salvarBibliotecaController(request: Request): Promise<Resp
   try {
     const r = await salvarItem(db, sessao.id, entrada, Date.now());
     if (r === "cheia") return json({ success: false, error: "Biblioteca cheia" }, 409);
+    if (r === "limite") return LIMITE_DIA();
     return json({ success: true });
   } catch (err) {
     console.warn("[salvarBibliotecaController] Falhou:", err);
@@ -66,7 +69,7 @@ export async function removerBibliotecaController(request: Request): Promise<Res
   const entrada = validarRemover(await lerCorpo(request));
   if (!entrada) return json({ success: false, error: "Item inválido." }, 400);
   try {
-    await removerItem(db, sessao.id, entrada.tipo, entrada.ref);
+    if ((await removerItem(db, sessao.id, entrada.tipo, entrada.ref)) === "limite") return LIMITE_DIA();
     return json({ success: true });
   } catch (err) {
     console.warn("[removerBibliotecaController] Falhou:", err);
