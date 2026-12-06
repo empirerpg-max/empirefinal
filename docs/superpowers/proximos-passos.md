@@ -168,6 +168,16 @@ começa a **Entrega 2 (Tasks 14–20)** numa conversa nova (ler este arquivo, o 
   cheia"; 🚀 de pre-save na lista do Fórum com +1 pedido?; título das telas na fonte do Beta e cartão do Compartilhar iguais ao protótipo?
 - Pendências Minor e achados das capturas: seção "Fase 2 + 3 — Entrega 1" de `docs/beta-fundacoes.md`, "Pendências".
 
+### 06/12 (depois do merge da Entrega 1): correção do "voltar preso" e protótipo do tópico
+- **Corrigido (branch `claude/brave-hopper-ltcfs6`, ainda não no main):** em `/artistas/X` (e no tópico do Fórum, Awards) a aba
+  já contava como ativa e o toque nela só subia ao topo: o jogador ficava preso. Agora o toque na aba ativa numa tela "de dentro"
+  volta à última raiz da aba (ex.: Catálogo › Buscar); na raiz continua subindo ao topo (`src/lib/casca/memoriaAbas.ts`). O "‹" do
+  artista aberto direto (sem tela antes) leva ao Catálogo no Beta (`useVoltarSeguro`). Roteiro novo `casca-aba-raiz` no conferir
+  (reprova o código antigo, passa o novo). Aprendizado: roteiro de casca precisa de "abrir tela de dentro → tocar na aba ativa".
+- **Tópico do Fórum no novo design:** ainda abre o Fórum de hoje dentro da casca; é a Entrega 2 (Tasks 14–17). Protótipo em canvas
+  para o dono revisar: https://claude.ai/artifact/YSC6mYJ9bkEWFkYKpGmjnh (álbum, música, vídeo, Avaliar & Comentar, ⋯ do admin;
+  os itens do ⋯ que não são de admin e as faixas de nota são suposições a confirmar).
+
 ### Decisões do dono em aberto (fim da 1d)
 - **Formas do Beta que o construtor escolheu:** calendário (mês inteiro; no computador mês à esquerda e lista à direita),
   setas ‹ › de programa e "Grade de hoje" do cartão (saíram), fotos do Red Carpet em retrato 4:5, capa do cartão.
