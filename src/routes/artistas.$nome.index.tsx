@@ -1,4 +1,5 @@
 import { SalvarSoNoBeta } from "@/components/Catalogo/beta/BotaoSalvar";
+import { useVoltarSeguro } from "@/hooks/useVoltarSeguro";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   useEffect,
@@ -111,6 +112,7 @@ function paraDataIso(value: string | undefined | null): string | undefined {
 }
 
 function ArtistDashboard() {
+  const voltar = useVoltarSeguro("/empire-play");
   const { nome } = Route.useParams();
   const { aba } = Route.useSearch();
   const { user, ready } = useTelegramUser();
@@ -332,7 +334,7 @@ function ArtistDashboard() {
     return (
       <main className="flex-1 mx-auto w-full max-w-2xl px-4 pt-6">
         <button
-          onClick={() => window.history.back()}
+          onClick={voltar}
           className="inline-flex items-center gap-1 text-muted-foreground mb-4"
         >
           <ChevronLeft className="size-4" /> Voltar
@@ -400,7 +402,7 @@ function ArtistDashboard() {
         )}
 
         <button
-          onClick={() => window.history.back()}
+          onClick={voltar}
           className="absolute top-6 left-6 z-30 size-12 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10 flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
         >
           <ChevronLeft className="size-6 text-white" />
