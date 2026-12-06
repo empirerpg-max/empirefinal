@@ -51,7 +51,7 @@ function Folha({ titulo, eyebrow, inv, aoFechar, children }: { eyebrow?: string;
   const { fechar } = useHistoryOverlay(true, aoFechar);
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={titulo} data-folha="biblioteca" className="fixed inset-0 z-[70] flex flex-col bg-fundo">
+    <div role="dialog" aria-modal="true" aria-label={titulo} data-folha="biblioteca" className="fixed inset-0 z-[70] flex flex-col bg-background">
       <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-linha px-2">
         <button type="button" aria-label="Fechar" onClick={() => fechar()} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-superficie-1">
           <X aria-hidden="true" className="size-5" />
