@@ -34,6 +34,13 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
     if (el) el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
   }
 
+  // Muitas páginas: mantém o ponto da página atual à vista na fileira dos pontos.
+  const pontosRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const ponto = pontosRef.current?.querySelector<HTMLElement>(`[data-ponto="${pagina}"]`);
+    ponto?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pagina]);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "ArrowRight") irPara(pagina + 1);
@@ -103,13 +110,14 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
         </button>
       )}
 
-      <div className="pb-[calc(env(safe-area-inset-bottom)+4px)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={pontosRef} className="pb-[calc(env(safe-area-inset-bottom)+4px)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="mx-auto flex w-max items-center">
           {paginas.map((_, i) => (
             <button
               key={i}
               onClick={() => irPara(i)}
               className="h-11 w-11 shrink-0 grid place-items-center"
+              data-ponto={i}
               aria-label={`Ir pra página ${i + 1}`}
             >
               <span
