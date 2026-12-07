@@ -34,6 +34,9 @@ export function destinoRota(
     if (p === "/empire-play/playlists") return { to: "/empire-play/biblioteca" };
     const antigo = /^\/album\/([^/]+)$/.exec(p);
     if (antigo) return { to: `/empire-play/album/antigo-${antigo[1]}` };
+    // Álbum antigo não tem tópico no Fórum (outra API): no Beta segue a tela de álbum antigo de hoje.
+    const novoAntigo = /^\/empire-play\/album\/antigo-([^/]+)$/.exec(p);
+    if (novoAntigo) return { to: `/empire-play/albuns-antigos/${novoAntigo[1]}` };
     return null;
   }
   if (p === "/empire-play/buscar") {

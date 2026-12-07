@@ -89,6 +89,13 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs
   # Fase 2+3 (Task 12): lista do Fórum (filtros, tópico dentro da casca, link direto, falhas; imprime "INV <id>").
   etapa "forum-2-3" node scripts/navegador/forum-2-3.mjs
+  # Fase 2+3 (Task 16): página do lançamento (partes comuns, comentar, reagir, responder, editar, ⋯ e ações de admin; imprime "INV <id>").
+  etapa "lancamento-2-3" node scripts/navegador/lancamento-2-3.mjs
+  # Fase 2+3 (Task 18): Meus lançamentos (as 3 entradas, lista, Publicar, Editar, material antigo, aba Pre-save, jogador comum; imprime "INV <id>").
+  etapa "meus-lancamentos-2-3" node scripts/navegador/meus-lancamentos-2-3.mjs
+  # Fase 2+3 (Task 19): editor de lançamento no visual novo; os pedidos de gravação têm de ser os MESMOS (corpo igual) do EditModal de hoje
+  # (música, vídeo, álbum, foco), abrir direto no item, voltar, ⋯ do tópico, erros e larguras; imprime "INV ED-<n>".
+  etapa "editor-2-3" node scripts/navegador/editor-2-3.mjs
   # Roteiros antigos da casca/Fórum que o Beta da fase 2+3 quebrou e foram atualizados (a versão anterior segue pelo caminho de hoje).
   etapa "forum-link-notificacao (as duas versões)" node scripts/navegador/forum-link-notificacao.mjs
   # Comentário "Sem avaliação" (as duas versões): escolha, notas escondidas e POST com semAvaliacao.
@@ -102,7 +109,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
     etapa "casca-beta" node scripts/navegador/casca-beta.mjs
   fi
   # Por último: depende dos roteiros acima (linhas "INV <id>" nos logs).
-  etapa "inventário 2+3" node scripts/navegador/inventario-2-3.mjs
+  # ENTREGA=1: nenhum id pendente nem esperando o dono (Entrega 2 fechada na Task 20).
+  etapa "inventário 2+3" env ENTREGA=1 node scripts/navegador/inventario-2-3.mjs
 fi
 
 echo "----"

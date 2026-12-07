@@ -17,6 +17,10 @@ describe("destinoRota: Beta", () => {
   test("álbum antigo ganha o prefixo antigo-", () => {
     expect(destinoRota("beta", "/album/a1", {})).toEqual({ to: "/empire-play/album/antigo-a1" });
   });
+  test("Beta: álbum antigo na rota nova vai para a tela de álbum antigo de hoje; álbum atual fica na rota nova", () => {
+    expect(destinoRota("beta", "/empire-play/album/antigo-a1", {})).toEqual({ to: "/empire-play/albuns-antigos/a1" });
+    expect(destinoRota("beta", "/empire-play/album/al1", {})).toBeNull();
+  });
   test("o que fica: Fórum com id, charts, páginas filhas, artistas, editor", () => {
     expect(destinoRota("beta", "/empire-play/forum", { tab: "albuns", id: "7" })).toBeNull();
     expect(destinoRota("anterior", "/empire-play/forum", { tab: "albuns", id: "7" })).toBeNull();

@@ -303,7 +303,7 @@ function Toggle({ ativo, onToggle, label }: { ativo: boolean; onToggle: () => vo
     <button
       type="button"
       onClick={onToggle}
-      className="flex items-center gap-2.5 w-full py-1"
+      className="flex items-center gap-2.5 w-full min-h-11 py-1"
     >
       <span
         className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${ativo ? "bg-emerald-500" : "bg-white/10"}`}
@@ -429,12 +429,13 @@ export function ExtraMaterialEditor({
                     set({ shop });
                   }}
                   placeholder="Título do produto"
-                  className="flex-1 bg-transparent border-b border-white/10 text-sm py-2 focus:outline-none focus:border-emerald-500/50"
+                  className="flex-1 min-w-0 min-h-11 bg-transparent border-b border-white/10 text-sm py-2 focus:outline-none focus:border-emerald-500/50"
                 />
                 <button
                   type="button"
                   onClick={() => set({ shop: value.shop.filter((_, idx) => idx !== i) })}
-                  className="p-2 text-neutral-500 hover:text-red-400 transition-colors"
+                  aria-label="Remover produto"
+                  className="size-11 shrink-0 grid place-items-center text-neutral-500 hover:text-red-400 transition-colors"
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -443,7 +444,7 @@ export function ExtraMaterialEditor({
             <button
               type="button"
               onClick={() => set({ shop: [...value.shop, { foto: "", titulo: "" }] })}
-              className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"
+              className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-emerald-400"
             >
               <Plus className="size-3.5" /> Adicionar produto
             </button>
@@ -476,7 +477,7 @@ export function ExtraMaterialEditor({
                   <span className="text-[10px] font-black uppercase text-neutral-500">
                     Bloco {i + 1} · {bloco.tipo === "imagem" ? "Imagem" : bloco.tipo === "html" ? "HTML" : "Texto"}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center">
                     <button
                       type="button"
                       disabled={i === 0}
@@ -485,7 +486,7 @@ export function ExtraMaterialEditor({
                         [arte[i - 1], arte[i]] = [arte[i], arte[i - 1]];
                         set({ arte });
                       }}
-                      className="p-1.5 text-neutral-500 hover:text-white disabled:opacity-20 transition-colors"
+                      className="size-11 grid place-items-center text-neutral-500 hover:text-white disabled:opacity-20 transition-colors"
                     >
                       <ArrowUp className="size-3.5" />
                     </button>
@@ -497,14 +498,15 @@ export function ExtraMaterialEditor({
                         [arte[i], arte[i + 1]] = [arte[i + 1], arte[i]];
                         set({ arte });
                       }}
-                      className="p-1.5 text-neutral-500 hover:text-white disabled:opacity-20 transition-colors"
+                      className="size-11 grid place-items-center text-neutral-500 hover:text-white disabled:opacity-20 transition-colors"
                     >
                       <ArrowDown className="size-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => set({ arte: value.arte.filter((_, idx) => idx !== i) })}
-                      className="p-1.5 text-neutral-500 hover:text-red-400 transition-colors"
+                      aria-label="Remover bloco"
+                      className="size-11 grid place-items-center text-neutral-500 hover:text-red-400 transition-colors"
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -552,21 +554,21 @@ export function ExtraMaterialEditor({
               <button
                 type="button"
                 onClick={() => set({ arte: [...value.arte, { tipo: "imagem", url: "" }] })}
-                className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"
+                className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-emerald-400"
               >
                 <Plus className="size-3.5" /> Bloco de imagem
               </button>
               <button
                 type="button"
                 onClick={() => set({ arte: [...value.arte, { tipo: "texto", conteudo: "" }] })}
-                className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"
+                className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-emerald-400"
               >
                 <Plus className="size-3.5" /> Bloco de texto
               </button>
               <button
                 type="button"
                 onClick={() => set({ arte: [...value.arte, { tipo: "html", conteudo: "" }] })}
-                className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"
+                className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-emerald-400"
               >
                 <Plus className="size-3.5" /> Bloco de HTML
               </button>

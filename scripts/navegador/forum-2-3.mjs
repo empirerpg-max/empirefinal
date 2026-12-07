@@ -5,7 +5,7 @@
 //
 // Cada comportamento conferido imprime `INV <id>` (o inventario-2-3.mjs lê essas linhas do log da etapa).
 import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
-import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { DADOS_MEDIR, topicoSimulado } from './medir-pedidos.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -62,6 +62,15 @@ const DADOS = {
   '/api/empire-play/videos': { success: true, data: VIDEOS },
   '/api/empire-play/albuns': { success: true, data: ALBUNS },
   '/api/forum/meus-comentarios': { success: true, data: ['al1'] },
+  // Pre-save: o álbum al1 tem campanha ativa; a música m1 (campanha em tópico de música não vale), uma lançada e uma cancelada não contam.
+  '/api/presave/banners-ativos': { success: true, data: [
+    { id: 'c1', artista: 'Dante Cruz', albumTituloFull: 'Álbum Teste', capaUrl: '', modo: 'missao', dataLancamento: '2027-01-15', status: 'ativa', albumTopicId: 'al1', acumuladoAtual: 10 },
+    { id: 'c2', artista: 'X', albumTituloFull: 'Y', capaUrl: '', modo: 'contagem', dataLancamento: '2026-10-01', status: 'lancada', albumTopicId: 'm2', acumuladoAtual: 5 },
+    { id: 'c3', artista: 'X', albumTituloFull: 'Z', capaUrl: '', modo: 'contagem', dataLancamento: '2027-02-01', status: 'cancelada', albumTopicId: 'v2', acumuladoAtual: 0 },
+  ] },
+  // Link direto (página do lançamento, Task 16): o tópico que o servidor devolve para cada id da lista.
+  '/api/empire-play/forum/musicas/m1': { success: true, data: { ...topicoSimulado('musica').data, media: { ...topicoSimulado('musica').data.media, id: 'm1', telegramTopicId: 'm1', topicId: 'm1', title: 'Vidro Quebrado', artist: 'Nova Valente' } } },
+  '/api/empire-play/forum/albuns/al1': { success: true, data: { ...topicoSimulado('album').data, media: { ...topicoSimulado('album').data.media, id: 'al1', telegramTopicId: 'al1', topicId: 'al1', title: 'Álbum Teste', artist: 'Dante Cruz' } } },
   '/api/awards/todos': { success: true, data: [{ award: 'VMA', ano: '2026', status: 'vencedor', titulo: 'Álbum Teste', artista: 'Dante Cruz' }, { award: 'EMA', ano: '2026', status: 'indicado', titulo: 'Vidro Quebrado', artista: 'Nova Valente' }] },
   '/api/forum/resumo': { success: true, data: { 'album:al1': { total: 12, total7d: 5, ultimoEm: new Date(Date.now() - 5 * 60000).toISOString(), ultimoAutor: 'Bia Kalli', ultimoTrecho: 'A produção da faixa 3 é absurda.' }, 'video:v1': { total: 1, total7d: 1, ultimoEm: new Date(Date.now() - 3 * 3600000).toISOString(), ultimoAutor: 'Oruã', ultimoTrecho: 'Clipe lindo' } } },
 };
@@ -100,16 +109,45 @@ const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Viv
         confere(await visivel(video.getByRole('button', { name: /Reproduzir vídeo Clipe Teste/ }), 1000), 'lista: o vídeo sem o ▶');
         confere(await visivel(video.getByText('1 comentário'), 1000), 'lista: "1 comentário" no singular');
         confere(await visivel(album.getByText(/Acessar/), 1000) && await visivel(album.getByText('18/11/2026'), 1000), 'lista: sem "Acessar" e a data de lançamento');
+        // 🚀 de pre-save (FO-18, Task 18b): só o álbum com campanha ATIVA; música/vídeo, campanha lançada ou cancelada não.
+        confere(await visivel(album.locator('[data-inv="FO-18"]'), 1000) && /🚀 pre-save/.test(await album.locator('[data-inv="FO-18"]').innerText()), 'lista: o álbum com campanha ativa sem o 🚀 pre-save');
+        confere((await page.locator('[data-inv="FO-18"]').count()) === 1 && (await page.getByText('🚀').count()) === 1, `lista: o 🚀 apareceu fora do álbum com campanha ativa (${await page.getByText('🚀').count()})`);
         await invDaTela(page, ['FO-']);
         // Nada repete sozinho e a lista custa os 6 pedidos de leitura esperados.
         const leituras = pedidos.filter((p) => /empire-play\/(musicas|videos|albuns)|meus-comentarios|awards\/todos|forum\/resumo/.test(p));
         confere(leituras.length === 6, `lista: ${leituras.length} leituras ao abrir (esperava 6): ${leituras.join(' ')}`);
+        // O 🚀 custa UM pedido a mais (a leitura que já existe das campanhas ativas), uma vez só.
+        const campanhas = pedidos.filter((p) => p.includes('/api/presave/banners-ativos'));
+        confere(campanhas.length === 1, `lista: ${campanhas.length} leituras das campanhas de pre-save ao abrir (esperava 1)`);
         const antes = pedidos.length; await page.waitForTimeout(8000);
         const novos = pedidos.slice(antes).filter((p) => !/\/api\/(beta\/estado|auth\/heartbeat|notificacoes)/.test(p));
         confere(novos.length === 0, `lista: ${novos.length} pedido(s) sozinho(s): ${novos.slice(0, 3).join(', ')}`);
       }
       await ctx.close();
     }
+  }
+
+  // ------------------------------------------------------------------ 🚀 pre-save (Task 18b)
+  if (quer('presave')) {
+    // Campanhas falhando: a lista abre igual, só sem o 🚀.
+    const f = await abrir('/empire-play/forum', { dados: DADOS, antes: (p) => p.route('**/api/presave/banners-ativos', (rt) => rt.fulfill({ status: 500, body: '' })) });
+    confere((await titulos(f.page)).length === 5 && (await f.page.locator('[data-inv="FO-18"]').count()) === 0 && (await f.page.getByText('🚀').count()) === 0, 'campanhas falhando: a lista quebrou ou mostra o 🚀');
+    confere(f.pedidos.some((p) => p.includes('/api/presave/banners-ativos')), 'campanhas falhando: o roteiro não chegou a pedir as campanhas (a checagem não prova nada)');
+    await f.ctx.close();
+    // Sem campanha nenhuma: nenhum 🚀.
+    const v = await abrir('/empire-play/forum', { dados: { ...DADOS, '/api/presave/banners-ativos': { success: true, data: [] } } });
+    confere((await titulos(v.page)).length === 5 && (await v.page.locator('[data-inv="FO-18"]').count()) === 0, 'sem campanhas: mostra o 🚀');
+    await v.ctx.close();
+    // Versão anterior: a lista de hoje, sem o 🚀 e sem pedir as campanhas.
+    const ant = await abrirPagina(browser, { largura: 390, altura: 844, perfil: 'jogador', beta: { modo: 'desligado', versao: 'anterior' }, dados: { ...DADOS_MEDIR, ...DADOS }, base: BASE, agora: null });
+    const pedAnt = [];
+    ant.page.on('request', (q) => { const u = new URL(q.url()); if (u.pathname.startsWith('/api/')) pedAnt.push(u.pathname); });
+    await ant.page.goto(BASE + '/empire-play/forum'); await ant.page.waitForLoadState('networkidle').catch(() => {}); await ant.page.waitForTimeout(1500);
+    confere(await textoVisivel(ant.page, 'Vidro Quebrado', 6000), 'versão anterior: a lista de hoje não abriu (a checagem não prova nada)');
+    confere((await ant.page.getByText('🚀').count()) === 0 && (await ant.page.locator('[data-inv="FO-18"]').count()) === 0, 'versão anterior: apareceu o 🚀 da lista do Beta');
+    confere(!pedAnt.includes('/api/presave/banners-ativos'), 'versão anterior: leu as campanhas de pre-save na lista do Fórum');
+    await ant.ctx.close();
+    inv('FO-18');
   }
 
   // ------------------------------------------------------------------ filtros e busca
@@ -173,17 +211,17 @@ const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Viv
     const { page, ctx, erros } = await abrir('/empire-play/forum', { dados: DADOS });
     const h1 = () => visivel(page.locator('h1').filter({ hasText: /Vidro Quebrado/ }), 5000);
     await linhas(page).filter({ hasText: 'Vidro Quebrado' }).getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1200);
-    confere(await h1(), 'tópico: tocar a linha não abriu o tópico de hoje');
-    confere(await textoVisivel(page, /Voltar para lista de musicas/i, 2000), 'tópico: sem "Voltar para lista"');
+    confere(await h1(), 'tópico: tocar a linha não abriu a página do lançamento');
+    confere(await visivel(page.locator('[data-tela="lancamento"][data-tipo="musica"]'), 2000) && await visivel(page.getByRole('button', { name: /^Fórum$/ }), 1000), 'tópico: sem a página do lançamento com "‹ Fórum"');
     // voltar do aparelho fecha só o tópico e mostra a lista nova
     await voltar(page);
     confere(await visivel(page.locator('[data-inv="FO-3"]'), 3000), 'tópico: voltar do aparelho não mostrou a lista do Fórum');
     confere(!(await visivel(page.locator('h1').filter({ hasText: /Vidro Quebrado/ }), 300)), 'tópico: voltar deixou o tópico aberto');
     confere(caminho(page).startsWith('/empire-play/forum') && !caminho(page).includes('id='), `tópico: voltar deixou ${caminho(page)}`);
-    // abre de novo e fecha pelo botão "Voltar para lista": depois um voltar sai do Fórum (sem entrada órfã)
-    await linhas(page).filter({ hasText: 'Neon Catedral' }).getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1200);
-    await page.getByText(/Voltar para lista de musicas/i).click(); await page.waitForTimeout(900);
-    confere(await visivel(page.locator('[data-inv="FO-3"]'), 3000), 'tópico: "Voltar para lista" não mostrou a lista do Fórum');
+    // abre de novo e fecha pelo "‹ Fórum": depois um voltar sai do Fórum (sem entrada órfã)
+    await linhas(page).filter({ hasText: 'Vidro Quebrado' }).getByRole('button', { name: /Abrir o tópico/ }).click(); await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: /^Fórum$/ }).click(); await page.waitForTimeout(900);
+    confere(await visivel(page.locator('[data-inv="FO-3"]'), 3000), 'tópico: "‹ Fórum" não mostrou a lista do Fórum');
     await voltar(page);
     confere(caminho(page) === '/notificacoes', `tópico: depois de abrir e fechar pelo botão, um voltar foi para ${caminho(page)} (esperava /notificacoes: entrada órfã?)`);
     inv('FO-15', 'FO-17');
@@ -195,7 +233,8 @@ const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Viv
       const r = await abrir(url, { dados: url.includes('abc') ? {} : DADOS });
       const ok = titulo ? await visivel(r.page.locator('h1').filter({ hasText: titulo }), 6000) : await visivel(r.page.locator('h1:visible'), 6000);
       confere(ok, `link direto ${url}: o tópico não abriu`);
-      confere(await textoVisivel(r.page, new RegExp(`Voltar para lista de ${aba}`, 'i'), 2000), `link direto ${url}: sem "Voltar para lista"`);
+      // Task 16: o link direto abre a página nova do lançamento (camada por cima da lista); o "‹ Fórum" dela volta para a lista.
+      confere(await visivel(r.page.locator(`[data-tela="lancamento"][data-tipo="${{ musicas: 'musica', videos: 'video', albuns: 'album' }[aba]}"]`), 3000) && await visivel(r.page.getByRole('button', { name: /^Fórum$/ }), 1000), `link direto ${url}: a página do lançamento (${aba}) não abriu`);
       if (ok) {
         await voltar(r.page);
         confere(await visivel(r.page.locator('[data-inv="FO-3"]'), 3000) || caminho(r.page) !== new URL(BASE + url).pathname + new URL(BASE + url).search, `link direto ${url}: voltar não fechou só o tópico (${caminho(r.page)})`);

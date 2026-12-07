@@ -330,7 +330,7 @@ const ITENS_CRIAR = [
   { id: 'presave-minhas', via: 'presave', url: '/empire-play/gestao-presave?aba=minhas', ok: async (p) => (await p.locator('#minhas-campanhas').count()) === 1 },
   { id: 'post', url: '/social?novo=1', ok: temTexto(/Lançar Hype/i), perfis: true },
   { id: 'faixa-album', url: `${G}?acao=faixa-album`, ok: async (p) => p.locator('h2', { hasText: 'Lançar Faixa de Álbum' }).isVisible() },
-  { id: 'editar', url: `${G}?acao=editar`, ok: temTexto(/EDITAR LANÇAMENTOS/), voltas: 2 },
+  { id: 'editar', url: '/meus-lancamentos', ok: temTexto(/MEUS LANÇAMENTOS/i), voltas: 1 },
   { id: 'antigo', mais: true, url: `${G}/album-antigo`, ok: async (p) => (await telaOk(p)).tam > 20 },
   { id: 'letra', mais: true, url: `${G}?acao=editar`, ok: temTexto(/EDITAR LANÇAMENTOS/), voltas: 2 },
   { id: 'performance', mais: true, url: `${G}?acao=performance`, ok: async (p) => p.locator('h3', { hasText: 'Performance Award' }).isVisible() },
@@ -439,7 +439,7 @@ if (quer('imperio')) {
   // [rótulo, URL, texto que só a tela de destino tem]
   const LINHAS = [
     ['Ponto', '/ponto', /Distribuir pontos/], ['Market', '/market', /EMPIRE MARKET/], ['Leilão', '/market/leilao', /LEILÃO/], ['Como ganhar prestígio', '/market/regras', /COMO GANHAR PRESTÍGIO/],
-    ['Meus lançamentos', `${G}?acao=editar`, /EDITAR LANÇAMENTOS/], ['Meus Spotlight Banners', G, /CENTRAL DO GRAVADOR/],
+    ['Meus lançamentos', '/meus-lancamentos', /MEUS LANÇAMENTOS/i], ['Meus Spotlight Banners', G, /CENTRAL DO GRAVADOR/],
     ['Indicar', '/premiacoes/indicar', /Indique seus materiais/], ['Votação', '/premiacoes/votacao', /VOTAÇÃO/], ['Prêmios já ganhos', '/premiacoes', /Preencha as categorias/], ['Inscrição em festival', '/festivais/inscricao', /INSCRIÇÃO — FESTIVAIS/],
     ['Gestão de usuários', '/gestao-usuarios', /DESLOGAR, BLOQUEAR/], ['Uso do app', '/uso-do-app', /USO DO APP/], ['Beta test', '/beta-admin', /Beta test \(admin\)/], ['Banners', `${G}?acao=banners`, /Banners do Catálogo/i],
     ['Programação da Empire TV', `${G}?acao=empiretv`, /Gestão Empire TV/i], ['Painel do catálogo', `${G}?acao=empiretv`, /Gestão Empire TV/i],

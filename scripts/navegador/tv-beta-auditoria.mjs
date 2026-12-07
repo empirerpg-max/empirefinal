@@ -19,6 +19,7 @@
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { dadosDaTela } from './dados-editor-2-3.mjs';
 import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
@@ -240,14 +241,82 @@ const TELAS_NOVAS = [
     await page.locator('[data-cartao-canvas]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1500);
   } },
+  // Task 16: página do lançamento (link direto), o ⋯ e a janela "Avaliar & Comentar".
+  ...['musicas', 'albuns', 'videos'].map((a) => ({ nome: `lancamento-${a}`, url: `/empire-play/forum?tab=${a}&id=abc`, abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+  } })),
+  // Letra de uma faixa aberta (álbum) e o visualizador do encarte (Task 20): mesmos limites, sem exceção.
+  { nome: 'lancamento-album-letra', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /^Letra de / }).first().click();
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'lancamento-album-encarte', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    const mini = page.locator('[data-encarte-pagina]').first();
+    await mini.scrollIntoViewIfNeeded(); await mini.click();
+    await page.getByText(/Encarte · 1\//).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'folha-menu-lancamento', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir tópico' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'folha-avaliar', url: '/empire-play/forum?tab=musicas&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.locator('[data-inv="TP-10"]').click();
+    await page.getByRole('radio', { name: 'Sem avaliação' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  // Task 18: Meus lançamentos (lista, a aba Pre-save com a Gestão de hoje dentro, e a folha Publicar faixa).
+  { nome: 'meus-lancamentos', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.locator('[data-linha-edicao]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+  } },
+  // A aba Pre-save traz a Gestão Pre save de hoje (corrigida na Task 22: alvos 44 px, contraste, sem corte com "…").
+  { nome: 'meus-lancamentos-presave', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: 'Pre-save' }).click();
+    await page.getByText('Gestão Pre save').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'folha-publicar-faixa', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: /^Publicar Faixa Pendente/ }).click();
+    await page.locator('[data-folha="publicar-faixa"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  // Task 19: o editor de lançamento (música, álbum, vídeo) e as folhas dele.
+  ...[['musica', 'musicas', 'Vidro Quebrado'], ['album', 'albuns', 'Prisma'], ['video', 'videos', 'Clipe Teste']].map(([n, cat, titulo]) => ({ nome: `editor-${n}`, url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    if (cat !== 'musicas') await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: cat === 'albuns' ? /^Álbuns$/ : /^Vídeos$/ }).click();
+    await page.getByRole('button', { name: `Editar ${titulo}` }).click();
+    await page.locator('[data-tela="editor-lancamento"]').waitFor({ timeout: 8000 });
+    if (cat === 'albuns') await page.getByText('Faixa Um', { exact: true }).waitFor({ timeout: 8000 });
+    await page.waitForTimeout(1200);
+  } })),
+  { nome: 'folha-editor-titulo', url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Editar Vidro Quebrado' }).click();
+    await page.getByRole('button', { name: 'Editar título' }).click();
+    await page.locator('[data-folha="titulo"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'folha-editor-adicionar-faixa', url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Álbuns$/ }).click();
+    await page.getByRole('button', { name: 'Editar Prisma' }).click();
+    await page.getByRole('button', { name: 'Adicionar faixa' }).click();
+    await page.locator('[data-folha="adicionar-faixa"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
   { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
     await page.locator('[data-inv="FO-4"]').click();
     await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
 ];
-async function abrirNova(w, h) {
-  const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados: DADOS_MEDIR, base: BASE });
+async function abrirNova(w, h, dados = DADOS_MEDIR) {
+  const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados, base: BASE });
+  if (dados !== DADOS_MEDIR) await simularFotosLook(r.page);
   coletarErros(r.page, BASE, erros);
   // uma visita rápida grava o estado do Beta no aparelho (sem ele o 1º desenho seria o da versão anterior)
   await r.page.goto(BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
@@ -256,7 +325,7 @@ async function abrirNova(w, h) {
 const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
   for (const [w, h] of VISTAS) {
-    const { page, ctx } = await abrirNova(w, h);
+    const { page, ctx } = await abrirNova(w, h, t.dados ? dadosDaTela([]) : DADOS_MEDIR);
     const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
     try {
       await page.goto(BASE + t.url);

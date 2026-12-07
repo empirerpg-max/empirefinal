@@ -8,7 +8,7 @@ export type AlbumUnico = {
   ano: number | null;
   capa: string | null;
   origem: "atual" | "antigo";
-  /** `/empire-play/album/<id>` ou `/empire-play/album/antigo-<id>` (até a Task 17, `destinoRota` leva à tela de hoje). */
+  /** `/empire-play/album/<id>` (página do lançamento no Beta) ou `/empire-play/album/antigo-<id>` (o Beta leva à tela de álbum antigo de hoje: `destinoRota`). */
   rota: string;
   faixas: number;
   /** Data de lançamento em ms (UTC), para ordenar; `null` quando a data não dá para ler. */
@@ -58,11 +58,14 @@ export function dataMs(data: string | null | undefined): number | null {
   return null;
 }
 
-/** Para onde o toque num álbum leva HOJE (até a página do lançamento, Task 17, que troca só esta função). */
+/**
+ * Para onde o toque num álbum leva no Beta: o atual abre a página do lançamento (`/empire-play/album/$id`; voltar leva de
+ * volta à tela de onde veio); o antigo segue a tela de álbum antigo (outra API, sem tópico no Fórum).
+ */
 export function destinoDoAlbum(a: Pick<AlbumUnico, "id" | "origem">): { to: string; params?: Record<string, string>; search?: Record<string, string> } {
   return a.origem === "antigo"
     ? { to: "/empire-play/albuns-antigos/$id", params: { id: a.id.replace(/^antigo-/, "") } }
-    : { to: "/empire-play/forum", search: { tab: "albuns", id: a.id } };
+    : { to: "/empire-play/album/$id", params: { id: a.id } };
 }
 
 export function juntarAlbuns(atuais: AlbumAtualEntrada[], antigos: AlbumAntigoEntrada[]): AlbumUnico[] {

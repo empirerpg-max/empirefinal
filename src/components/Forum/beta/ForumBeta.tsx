@@ -1,12 +1,10 @@
 // Lista do Fórum no Beta (fase 2+3, Task 12), protótipo `forum()`: busca com botão Filtros, fileira
 // `Tudo · Músicas · Vídeos · Álbuns · Não comentei`, tipo de vídeo, linha do tópico com último comentário.
-// Tocar numa linha abre o tópico de hoje DENTRO da casca (a página nova do lançamento é a Task 17): o Fórum de hoje
-// é montado UMA vez (no 1º tópico) e fica montado; a lista nova fica só escondida enquanto o tópico está aberto (não
-// desmonta: busca, categoria, filtros e rolagem voltam como estavam) e, quando ele fecha o tópico (voltar do aparelho
-// ou "Voltar para lista"), a lista volta. Abrir outro tópico só troca o `initialItemId` dele: não refaz lista,
-// meus-comentários nem premiações a cada tópico.
+// Tocar numa linha (ou um `?id=` na URL) abre a página nova do lançamento (Task 16/17) como camada por cima da lista; a
+// lista fica só escondida enquanto a página está aberta (não desmonta: busca, categoria, filtros e rolagem voltam como
+// estavam). O Fórum de hoje (`Forum.tsx`) não é mais montado no Beta.
 // Dados: as mesmas listas de hoje + resumo (sem resumo = sem número, nunca "0 comentários").
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Check, ChevronRight, MessageSquare, Play, SlidersHorizontal } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
@@ -30,7 +28,13 @@ import {
   ORDENS,
   type TopicoLista,
 } from "@/lib/forum/lista";
+import { refDoLink } from "@/lib/forum/lancamento";
+import { usePilhaLancamento } from "@/components/Lancamento/beta/usePilhaLancamento";
+import type { RefLancamento } from "@/lib/forum/topico";
 import { useListasForum } from "./useListasForum";
+
+// Página nova do lançamento (Tasks 16 e 17).
+const PaginaLancamento = lazy(() => import("@/components/Lancamento/beta/PaginaLancamento"));
 
 const ROTULO_TIPO = { musica: "Música", video: "Vídeo", album: "Álbum" } as const;
 const ABA_PARA_CATEGORIA: Record<string, Categoria> = { musicas: "musicas", videos: "videos", albuns: "albuns" };
@@ -67,7 +71,7 @@ function LinhaTopico({ t, agora, aoAbrir }: { t: TopicoLista; agora: number; aoA
                 🏆 {premio}
               </span>
             )}
-            {t.presave && <span className="shrink-0 text-destaque">🚀 pre-save</span>}
+            {t.presave && <span data-inv="FO-18" className="shrink-0 text-destaque">🚀 pre-save</span>}
           </span>
           {r && r.ultimoAutor && r.ultimoTrecho && (
             <span className="mt-1.5 block break-words rounded-lg bg-superficie-1 px-2 py-1.5 text-[12.5px] [overflow-wrap:anywhere]">
@@ -333,15 +337,19 @@ function ListaForum({ categoriaInicial, aoAbrir }: { categoriaInicial: Categoria
 
 
 /**
- * O `?id=` que está NA BARRA agora. O Fórum de hoje mexe na URL com `replace` e com o `pushState` do `useBackClose`,
- * e nesse caso o estado do roteador fica para trás da barra (a rota não vê o id); por isso lê `window.location`
- * depois de cada evento de histórico do roteador e a cada voltar do aparelho. `inicial` vale até o 1º evento (e no servidor).
+ * O `?id=` e o `?tab=` que estão NA BARRA agora. Lê `window.location` depois de cada evento de histórico do roteador e a
+ * cada voltar do aparelho (o estado do roteador pode ficar para trás da barra). `inicial` vale até o 1º evento (e no servidor).
  */
-function useIdDaUrl(inicial: string | undefined): string | undefined {
+function useLinkDaUrl(inicial: { id?: string; tab?: string }): { id?: string; tab?: string } {
   const router = useRouter();
-  const [id, setId] = useState(inicial);
+  const [link, setLink] = useState(inicial);
   useEffect(() => {
-    const ler = () => setId(new URLSearchParams(window.location.search).get("id") || undefined);
+    const ler = () => {
+      const q = new URLSearchParams(window.location.search);
+      const id = q.get("id") || undefined;
+      const tab = q.get("tab") || undefined;
+      setLink((l) => (l.id === id && l.tab === tab ? l : { id, tab }));
+    };
     const depois = () => setTimeout(ler, 0);
     const desinscrever = router.history.subscribe(depois);
     window.addEventListener("popstate", depois);
@@ -350,90 +358,98 @@ function useIdDaUrl(inicial: string | undefined): string | undefined {
       window.removeEventListener("popstate", depois);
     };
   }, [router]);
-  return id;
+  return link;
 }
 
 // ------------------------------------------------------------------ tela
 /**
- * `idNaUrl` = o `?id=` de agora da rota; `renderTopico` monta o Fórum de hoje já no tópico (`id` indefinido = tópico fechado,
- * o Fórum segue montado e escondido). O Fórum de hoje reescreve
- * a URL sozinho (limpa o id ao montar, põe o do tópico ao abrir, limpa ao fechar): a fase só avança nessa ordem, e
- * quando o id some depois de ter aparecido o tópico foi fechado e a lista volta.
+ * Tocar num tópico da lista, ou chegar por `?tab=&id=` (notificação, player "Ver no Fórum", busca, Charts), abre a página
+ * nova do lançamento como camada por cima da lista (`useHistoryOverlay`: o voltar fecha só ela). Dentro dela, "Do álbum",
+ * "Ver tópico" da faixa abrem outra página POR CIMA (pilha: cada voltar fecha só a de cima) e "Mais vídeos" troca o
+ * lançamento no lugar. Álbum antigo (`antigo-…`) não tem tópico no Fórum: abre a tela de álbum antigo de hoje.
  */
-export default function ForumBeta({
-  tab,
-  idNaUrl: idDaRota,
-  renderTopico,
-}: {
-  tab?: string;
-  idNaUrl?: string;
-  renderTopico: (aba: string, id: string | undefined) => ReactNode;
-}) {
-  const idNaUrl = useIdDaUrl(idDaRota);
-  const [topico, setTopico] = useState<{ aba: string; id: string } | null>(() => (idNaUrl ? { aba: tab && tab in ABA_PARA_CATEGORIA ? tab : "musicas", id: idNaUrl } : null));
-  // 0 = esperando o Fórum de hoje limpar o id da URL ao montar · 1 = esperando ele pôr o id do tópico · 2 = tópico aberto.
-  const fase = useRef<0 | 1 | 2>(idNaUrl ? 0 : 1);
-  // Houve "voltar" do aparelho desde que o tópico abriu? (Então a entrada que o Fórum de hoje empurrou já saiu.)
-  const voltouDoAparelho = useRef(false);
+export default function ForumBeta({ tab, idNaUrl: idDaRota }: { tab?: string; idNaUrl?: string }) {
+  const router = useRouter();
+  const link = useLinkDaUrl({ id: idDaRota, tab });
+  const inicial = useRef(idDaRota ? refDoLink(tab, idDaRota) : null).current;
+  // Pilha de páginas abertas (a de cima é a que se vê). Álbum antigo nunca entra: vai para a tela de hoje (efeito abaixo).
+  const abrirAntigo = (r: RefLancamento, replace: boolean) => void router.navigate({ to: "/empire-play/albuns-antigos/$id", params: { id: r.id }, replace });
+  const { pilha, setPilha, abrir: abrirOutro, fecharDe: truncar } = usePilhaLancamento(inicial && inicial.origem !== "antigo" ? [inicial] : [], (r) => abrirAntigo(r, false));
+  const [listaMontada, setListaMontada] = useState(!inicial);
   useEffect(() => {
-    if (!topico) return;
-    const marcar = () => {
-      voltouDoAparelho.current = true;
-    };
-    window.addEventListener("popstate", marcar);
-    return () => window.removeEventListener("popstate", marcar);
-  }, [topico]);
-  useEffect(() => {
-    if (!topico) return;
-    if (fase.current === 0) {
-      if (!idNaUrl) fase.current = 1;
-    } else if (fase.current === 1) {
-      if (idNaUrl) fase.current = 2;
-    } else if (!idNaUrl) {
-      // Fechou pelo "Voltar para lista" (ou a ação de admin): o Fórum de hoje deixa para trás a entrada de histórico que
-      // empurrou ao abrir o tópico (o roteador apaga a marca dela) e um "voltar" a mais não faria nada visível.
-      // Sai dela aqui; pelo voltar do aparelho ela já saiu.
-      if (!voltouDoAparelho.current && !(window.history.state as { __backClose?: boolean } | null)?.__backClose) window.history.back();
-      setTopico(null);
-    }
-  }, [idNaUrl, topico]);
+    if (!pilha.length) setListaMontada(true);
+  }, [pilha.length]);
 
-  // Fórum de hoje já montado? (a partir do 1º tópico aberto; nunca desmonta, para não refazer as leituras.)
-  const [forumMontado, setForumMontado] = useState(!!topico);
-  const [ultimaAba, setUltimaAba] = useState(topico?.aba ?? "musicas");
-  // Rolagem da lista ao abrir um tópico (a lista fica escondida, mas a página encolhe e o navegador perde o ponto).
+  // Link com álbum antigo ao montar: troca a entrada do link pela tela de álbum antigo (nada aberto ainda, replace é seguro).
+  useEffect(() => {
+    if (inicial?.origem === "antigo") abrirAntigo(inicial, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // `?id=` mudou com o Fórum já montado (ex.: "Ver no Fórum" do player, Charts, notificação): abre a página do novo id.
+  const ultimoId = useRef(idDaRota);
+  useEffect(() => {
+    if (link.id === ultimoId.current) return;
+    ultimoId.current = link.id;
+    if (!link.id) return;
+    const r = refDoLink(link.tab, link.id);
+    if (r.origem === "antigo") abrirAntigo(r, false);
+    else setPilha([r]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link.id, link.tab]);
+
+  // Ao fechar a primeira página (voltar, seta ou ação de admin) a camada dela já saiu do histórico: tira o `?id=` da barra
+  // (sem ele, abrir o mesmo link outra vez não mudaria nada). Aberta pela lista não há `?id=` e nada a limpar.
+  // Pela seta a entrada da camada ainda é a atual quando `aoFechar` roda (o go(-1) vem do desmonte): tirar o `?id=` ali com
+  // `replace` apagaria `__overlays` e deixaria a entrada órfã (voltar reabriria a página). Por isso espera a entrada sair
+  // (confere a cada 50 ms, teto 1 s) e só então troca a URL no lugar, com `replaceState` mantendo o state (docs/beta-fundacoes.md).
+  const fecharDe = (i: number) => {
+    if (i === 0 && new URLSearchParams(window.location.search).get("id")) {
+      const aba = pilha[0] ? abaDoTipo(pilha[0].tipo) : tab;
+      let tentativas = 0;
+      const tirarId = () => {
+        const comCamada = ((window.history.state as { __overlays?: unknown[] } | null)?.__overlays?.length ?? 0) > 0;
+        if (comCamada && tentativas++ < 20) {
+          window.setTimeout(tirarId, 50);
+          return;
+        }
+        if (!new URLSearchParams(window.location.search).get("id")) return;
+        const { href } = router.buildLocation({ to: "/empire-play/forum", search: { tab: aba, id: undefined } as never } as never);
+        window.history.replaceState(window.history.state, "", href);
+      };
+      tirarId();
+    }
+    truncar(i);
+  };
+
+  // Rolagem da lista ao abrir uma página (a lista fica escondida, a página encolhe e o navegador perde o ponto).
   const rolagem = useRef(0);
   const elRolagem = () => document.getElementById("app-scroll");
   const abrir = (t: TopicoLista) => {
-    fase.current = idNaUrl ? 0 : 1;
-    voltouDoAparelho.current = false;
     rolagem.current = elRolagem()?.scrollTop ?? 0;
-    setForumMontado(true);
-    setUltimaAba(abaDoTipo(t.tipo));
-    setTopico({ aba: abaDoTipo(t.tipo), id: t.id });
+    abrirOutro({ tipo: t.tipo, id: t.id, origem: "atual" });
   };
-  // Volta para a lista: devolve a rolagem de antes de abrir o tópico.
-  const tinhaTopico = useRef(!!topico);
+  // Volta para a lista: devolve a rolagem de antes de abrir a página.
+  const tinhaPagina = useRef(pilha.length > 0);
   useEffect(() => {
-    if (topico) {
-      tinhaTopico.current = true;
+    if (pilha.length) {
+      tinhaPagina.current = true;
       return;
     }
-    if (!tinhaTopico.current) return;
-    tinhaTopico.current = false;
+    if (!tinhaPagina.current) return;
+    tinhaPagina.current = false;
     const y = rolagem.current;
     const el = elRolagem();
     if (!el || !y) return;
     el.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
-    // O Fórum de hoje pode rolar a página ao fechar o tópico: reafirma no quadro seguinte.
     const r = requestAnimationFrame(() => el.scrollTo({ top: y, behavior: "instant" as ScrollBehavior }));
     return () => cancelAnimationFrame(r);
-  }, [topico]);
+  }, [pilha.length]);
 
   return (
     <>
       {/* `contents` (sem caixa própria) quando visível: o desenho da lista é o mesmo de antes. */}
-      <div className={topico ? "hidden" : "contents"} aria-hidden={topico ? true : undefined}>
+      {listaMontada && (
+      <div className={pilha.length ? "hidden" : "contents"} aria-hidden={pilha.length ? true : undefined}>
         <Quadro tela="forum">
           <header data-inv="FO-1" className="mx-4 mb-3 mt-1.5 min-w-0">
             <p className="mb-1 inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-widest text-destaque">
@@ -446,11 +462,12 @@ export default function ForumBeta({
           <ListaForum categoriaInicial={tab && ABA_PARA_CATEGORIA[tab] ? ABA_PARA_CATEGORIA[tab] : "tudo"} aoAbrir={abrir} />
         </Quadro>
       </div>
-      {forumMontado && (
-        <div data-tela="forum-topico" className={topico ? undefined : "hidden"} aria-hidden={topico ? undefined : true}>
-          {renderTopico(topico?.aba ?? ultimaAba, topico?.id)}
-        </div>
       )}
+      {pilha.map((l, i) => (
+        <Suspense key={i} fallback={null}>
+          <PaginaLancamento lancamento={l} aoFechar={() => fecharDe(i)} aoAbrir={abrirOutro} rotuloVoltar={i === 0 ? "Fórum" : "Voltar"} />
+        </Suspense>
+      ))}
     </>
   );
 }

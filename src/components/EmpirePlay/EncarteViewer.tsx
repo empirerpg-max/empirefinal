@@ -34,6 +34,13 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
     if (el) el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
   }
 
+  // Muitas páginas: mantém o ponto da página atual à vista na fileira dos pontos.
+  const pontosRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const ponto = pontosRef.current?.querySelector<HTMLElement>(`[data-ponto="${pagina}"]`);
+    ponto?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pagina]);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "ArrowRight") irPara(pagina + 1);
@@ -53,10 +60,10 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
         </span>
         <button
           onClick={onClose}
-          className="size-8 rounded-full bg-white/10 grid place-items-center text-white"
+          className="size-11 rounded-full grid place-items-center text-white group"
           aria-label="Fechar"
         >
-          <X className="size-4" />
+          <span className="size-8 rounded-full bg-white/10 grid place-items-center group-active:bg-white/20"><X className="size-4" /></span>
         </button>
       </div>
 
@@ -87,33 +94,40 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
       {pagina > 0 && (
         <button
           onClick={() => irPara(pagina - 1)}
-          className="absolute left-2 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/10 text-white grid place-items-center"
+          className="absolute left-1 top-1/2 -translate-y-1/2 size-11 rounded-full text-white grid place-items-center group"
           aria-label="Página anterior"
         >
-          <ChevronLeft className="size-4" />
+          <span className="size-9 rounded-full bg-white/10 grid place-items-center group-active:bg-white/20"><ChevronLeft className="size-4" /></span>
         </button>
       )}
       {pagina < paginas.length - 1 && (
         <button
           onClick={() => irPara(pagina + 1)}
-          className="absolute right-2 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/10 text-white grid place-items-center"
+          className="absolute right-1 top-1/2 -translate-y-1/2 size-11 rounded-full text-white grid place-items-center group"
           aria-label="Próxima página"
         >
-          <ChevronRight className="size-4" />
+          <span className="size-9 rounded-full bg-white/10 grid place-items-center group-active:bg-white/20"><ChevronRight className="size-4" /></span>
         </button>
       )}
 
-      <div className="flex items-center justify-center gap-1.5 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3">
-        {paginas.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => irPara(i)}
-            className={`h-1.5 rounded-full transition-all ${
-              i === pagina ? "w-5 bg-white" : "w-1.5 bg-white/30"
-            }`}
-            aria-label={`Ir pra página ${i + 1}`}
-          />
-        ))}
+      <div ref={pontosRef} className="pb-[calc(env(safe-area-inset-bottom)+4px)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex w-max items-center">
+          {paginas.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => irPara(i)}
+              className="h-11 w-11 shrink-0 grid place-items-center"
+              data-ponto={i}
+              aria-label={`Ir pra página ${i + 1}`}
+            >
+              <span
+                className={`h-1.5 rounded-full transition-all ${
+                  i === pagina ? "w-5 bg-white" : "w-1.5 bg-white/30"
+                }`}
+              />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

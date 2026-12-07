@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { tempoRelativo, artistasDaLista, filtrarLista, filtrosAvancadosAtivos, formatarLikes, montarLista, tiposDeVideo, FILTRO_VAZIO, abaDoTipo } from "./lista";
+import { presaveIdsAtivos, tempoRelativo, artistasDaLista, filtrarLista, filtrosAvancadosAtivos, formatarLikes, montarLista, tiposDeVideo, FILTRO_VAZIO, abaDoTipo } from "./lista";
 
 const musicas = [
   { id: "m1", telegramTopicId: "tm1", title: "Vidro Quebrado", artist: "Nova Valente", metacritic: "91", releaseDate: "10/11/2026", releaseDateIso: "2026-11-10" },
@@ -185,5 +185,28 @@ describe("ordem da lista (padrão: tópico criado mais recente primeiro)", () =>
     expect(ids(filtrarLista(l, { ...FILTRO_VAZIO, ordem: "az" }))).toEqual(["antiga", "backfill", "nova", "semdata", "video"]);
     expect(filtrosAvancadosAtivos(FILTRO_VAZIO)).toBe(false);
     expect(filtrosAvancadosAtivos({ ...FILTRO_VAZIO, ordem: "comentados" })).toBe(true);
+  });
+});
+
+describe("presaveIdsAtivos", () => {
+  test("só campanha ativa com id de tópico entra", () => {
+    const ids = presaveIdsAtivos([
+      { status: "ativa", albumTopicId: "ta1" },
+      { status: "lancada", albumTopicId: "ta2" },
+      { status: "cancelada", albumTopicId: "ta3" },
+      { status: "ativa", albumTopicId: "  " },
+      { status: "ativa" },
+      null,
+      "x",
+    ]);
+    expect([...ids]).toEqual(["ta1"]);
+  });
+  test("resposta fora da forma vira conjunto vazio", () => {
+    expect(presaveIdsAtivos(undefined).size).toBe(0);
+    expect(presaveIdsAtivos({ data: [] }).size).toBe(0);
+  });
+  test("alimenta o 🚀 só do álbum dessa campanha", () => {
+    const l = montarLista({ ...base, presaveIds: presaveIdsAtivos([{ status: "ativa", albumTopicId: "ta1" }]) });
+    expect(l.filter((t) => t.presave).map((t) => t.id)).toEqual(["a1"]);
   });
 });

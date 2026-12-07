@@ -85,7 +85,7 @@ export const CRIAR_PRINCIPAIS: ItemCriar[] = [
 ];
 
 export const CRIAR_EDITAR: ItemCriar = {
-  id: "editar", rotulo: "Editar meus lançamentos", icone: "pen", destino: rota(GESTAO, { acao: "editar" }),
+  id: "editar", rotulo: "Editar meus lançamentos", icone: "pen", destino: rota("/meus-lancamentos"),
   descricao: "Capa, letra, tracklist, encarte, pre-saves",
 };
 

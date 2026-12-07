@@ -185,8 +185,7 @@ export function MeuImperio({
           cor="bg-violet-600"
           rotulo="Meus lançamentos"
           apoio="Editar músicas, vídeos, álbuns e pre-saves"
-          to={GESTAO}
-          search={{ acao: "editar" }}
+          to="/meus-lancamentos"
         />
         {/* MeusSpotlightBanners fica no início da Gestão (Gestao.tsx). */}
         <LinhaImperio

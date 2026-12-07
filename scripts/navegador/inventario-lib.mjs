@@ -25,8 +25,9 @@ export function lerInventario(md) {
     if (!RE_ID.test(id)) erros.push('id fora do formato');
     const telas = [...beta.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((t) => t.startsWith('/'));
     const decisao = beta.startsWith('DECISÃO');
-    const m = /\bT(\d+)\b/.exec(beta);
-    const task = decisao ? null : m ? Number(m[1]) : null;
+    const m = /\bT(\d+)(b?)\b/.exec(beta);
+    // `T18b` = logo depois da task 18 (18,5).
+    const task = decisao ? null : m ? Number(m[1]) + (m[2] ? 0.5 : 0) : null;
     if (!decisao && task === null) erros.push('Beta sem Tn');
     if (!decisao && telas.length === 0) erros.push('Beta sem tela entre crases');
     if (!texto) erros.push('sem descrição');
@@ -63,4 +64,4 @@ export function classificar(itens, taskEntregue) {
 }
 
 /** Roteiros que podem registrar `INV <id>` (nome do arquivo em scripts/navegador/, sem .mjs). */
-export const ROTEIROS_DO_INVENTARIO = ['charts-2-3', 'catalogo-2-3', 'forum-2-3'];
+export const ROTEIROS_DO_INVENTARIO = ['charts-2-3', 'catalogo-2-3', 'forum-2-3', 'lancamento-2-3', 'meus-lancamentos-2-3', 'editor-2-3', 'links-2-3'];

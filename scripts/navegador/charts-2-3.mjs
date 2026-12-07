@@ -279,13 +279,13 @@ try {
       if (falhas.length === antes && t === 'hot100') inv('CH-gl-14');
     }
 
-    // Álbuns: tocar na linha abre o álbum de hoje (Fórum na aba de álbuns).
+    // Álbuns: tocar na linha abre a página do álbum.
     {
       const antes = falhas.length;
       const { page, ctx } = await abrir('/charts?tab=albums', { dados: { '/api/charts': chartsSimulados({ responder: (a, u) => (a === 'getChart' ? [{ pos: '1', tit: 'Álbum Teste', art: 'Artista Teste', val: '10', st: 'NEW' }] : undefined) }) } });
       await page.locator('[data-lista-chart] > [role=button]').first().click();
       await page.waitForTimeout(1200);
-      confere(caminho(page) === '/empire-play/forum?tab=albuns&id=al1', `listas albums: abriu ${caminho(page)} (esperava o álbum al1 no Fórum)`);
+      confere(caminho(page) === '/empire-play/album/al1', `listas albums: abriu ${caminho(page)} (esperava a página do álbum al1)`);
       await ctx.close();
     }
 

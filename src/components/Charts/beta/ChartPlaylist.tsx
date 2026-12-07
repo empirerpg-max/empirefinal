@@ -148,7 +148,7 @@ function ListaChart({ cat, tabFonte, porPais, pilulas }: { cat: (typeof CATEGORI
       const alb = acharNoCatalogo(indice, l.tit, l.art);
       const id = alb?.id as string | undefined;
       if (!id) return void toast("Álbum não encontrado no catálogo");
-      return void navigate({ to: "/empire-play/forum", search: { tab: "albuns", id } as never });
+      return void navigate({ to: "/empire-play/album/$id", params: { id } });
     }
     const t = achar(l);
     if (!t) return void toast("Sem áudio no catálogo");

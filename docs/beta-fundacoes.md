@@ -887,7 +887,7 @@ Estado: **Entrega 1 pronta**, esperando o OK do dono para ir ao main (Tasks 1–
 `docs/superpowers/specs/2026-12-05-fase-2-3-charts-catalogo-forum-design.md`; inventário "o que aparece hoje" em
 `docs/superpowers/specs/2026-12-05-inventario-o-que-aparece-hoje.md`, 162 ids, todos conferidos por script). A versão
 anterior ficou idêntica (`anterior-igual.mjs`, 0 pixel e HTML igual; veja "Conferência" abaixo). A **Entrega 2** (Tasks 14–20:
-página do lançamento, `/meus-lancamentos`, editor e Pre save) não começou.
+página do lançamento, `/meus-lancamentos`, editor e Pre save) está na seção "Fase 2 + 3 — Entrega 2" abaixo.
 
 ### O que existe e onde fica
 | O quê | Onde | Notas |
@@ -951,8 +951,7 @@ dados de teste em `scripts/navegador/dados-capturas-2-3.mjs`).
    abre com a imagem antiga (e a imagem já foi enviada).
 6. Resumo do Fórum: o intervalo adaptativo conta só comentário de vídeo com tópico (linhas sem tópico também são lidas); com milhares de
    tópicos o JSON pode passar do tamanho de linha do D1 e o `UPDATE` falharia sempre. Registrar o tamanho e cortar `ultimoTrecho`.
-7. `/empire-play/album/$id` e `/meus-lancamentos` desenham um `<main>` vazio no Beta até as Tasks 14–17 (nenhum link do app leva até lá;
-   a URL digitada mostra tela vazia sem aviso).
+7. (resolvido nas Tasks 17 e 18) `/empire-play/album/$id` e `/meus-lancamentos` agora desenham a página do lançamento e Meus lançamentos.
 8. Charts: falha em meses/artistas do mês mostra o mesmo que "vazio"; `ChartPlaylist` lê `/api/empire-play/musicas` com chave de cache
    própria (`charts-beta`): 1 pedido repetido vindo do Catálogo.
 9. `PaginaGenero` abre o Top com a camada antiga (`empireSlidingPlaylist`) dentro do `CatalogoBeta`, que tem `useHistoryOverlay`;
@@ -963,3 +962,85 @@ dados de teste em `scripts/navegador/dados-capturas-2-3.mjs`).
     Buscar (`Buscar músicas, vídeos, álbuns, artistas`) fica cortado no fim; "1 faixas" no singular errado em Biblioteca › Salvos.
 11. Uma classe inexistente (`bg-fundo`) deixou a folha das listas da Biblioteca transparente; corrigida (`bg-background`). Falta uma
     checagem automática que ache classe de cor sem token (ver "Aprendizados de processo").
+
+## Fase 2 + 3 — Meus lançamentos (Task 18) e 🚀 do Fórum (Task 18b)
+
+- **Rota** `/meus-lancamentos` (só Beta; a versão anterior desvia para `/empire-play`): `src/components/Lancamento/beta/MeusLancamentos.tsx`
+  (`ScrollRow` `Músicas · Vídeos · Álbuns · Pre-save` + artista), `FolhaPublicarFaixa.tsx` (Publicar), `AbaPreSave.tsx`; regras puras testadas em
+  `src/lib/lancamento/meusLancamentos.ts`.
+- **Entradas** (3): Criar › "Editar meus lançamentos" (`src/lib/casca/criar.ts`), Meu Império › Estúdio › "Meus lançamentos" e ⋯ "Editar lançamento"
+  da página do lançamento. "Sincronizar letra" do Criar continua indo ao editor de hoje na Gestão.
+- **Leituras** (as de hoje, 3 ao abrir, nada repete): `/api/user/me` (artistas do jogador; jogador comum só vê os vinculados a ele, admin também
+  escreve outro artista), `/api/editar?artist=&tipo=` (a mesma do `EditModal`), `/api/gestao/faixas-pendentes?artista=` (só na aba Músicas) e
+  `/api/albuns-antigos` (só em Álbuns, "Material antigo": Editar leva à tela de hoje do álbum legado, onde está o Excluir).
+- **Publicar** uma faixa pendente: `POST /api/gestao/faixa/publicar` (mesmo corpo do `EditModal`; foco do lançamento obrigatório fora de TRACKLIST ALBUM).
+- **Editar** abre o editor novo (`EditorLancamento`, Task 19) como camada por cima, direto no item tocado (mesmas rotas e corpos do `EditModal`).
+  O `EditModal` de hoje só sobrou no ⋯ "Editar tópico" (admin) da página do lançamento, marcado `navega: true` (monta só depois que a folha saiu do histórico).
+- **Aba Pre-save** = `GestaoPreSave` de hoje dentro da tela (mesmas rotas `/api/presave/*`). Task 22 (decisão do dono, 07/12): alvos de 44 px, cores do
+  botão ativo/primário em hex **com o mesmo sRGB do Tailwind 4 que valia antes** (emerald-500 `#00bc7d`, emerald-400 `#00d492`, fuchsia-500 `#e12afb`, fuchsia-400 `#ed6aff`, conferidos em `node_modules/tailwindcss/theme.css`), porque a sonda de contraste não lê `oklch`; missão do dia, editar faixa e o compositor de post também são camadas, subtítulo da campanha quebra em vez de cortar com "…", e o formulário de nova campanha,
+  o detalhe da campanha e a capa em tela cheia são camadas `useHistoryOverlay` (voltar do celular fecha só a de cima; passo `presave voltar` em
+  `meus-lancamentos-2-3.mjs`). A auditoria padrão já mede a aba (`meus-lancamentos-presave`). Mudança vale também para `/empire-play/gestao-presave` (versão anterior).
+- **🚀 na lista do Fórum** (`FO-18`): `useListasForum` lê `/api/presave/banners-ativos` (a leitura do carrossel/Para você, cache de 5 min) e
+  `presaveIdsAtivos` (`src/lib/forum/lista.ts`) marca só álbum com campanha ativa. +1 pedido na abertura da lista: teto do `/empire-play/forum` 6 → 7
+  (`tetos-2-3.json`, campo `extra`).
+- Roteiros: `meus-lancamentos-2-3.mjs` (blocos `entradas,lista,publicar,editar,presave,jogador,larguras`; ids `ED-lista-*` e `PS-*`) e `forum-2-3.mjs` (bloco `presave`).
+
+## Fase 2 + 3 — Entrega 2 (página do lançamento, Meus lançamentos, editor e 🚀 do Fórum)
+
+Estado: **Entrega 2 pronta** (Tasks 14–20, commits `5b2ae36..` até o `docs(2+3): fase concluída`), esperando o OK do dono para ir ao
+main. Branch `claude/brave-hopper-ltcfs6`. Plano e design como na Entrega 1. Inventário "o que aparece hoje": 64 ids novos (TP, ED, PS),
+todos conferidos por `inventario-2-3.mjs` com `ENTREGA=1` e `PENDENTES_ATE` vazio. A versão anterior continua idêntica nas telas que já
+existiam (`anterior-igual`).
+
+### O que existe e onde fica
+| O quê | Onde | Notas |
+|---|---|---|
+| Página do lançamento (álbum, música, vídeo) | `src/components/Lancamento/beta/PaginaLancamento.tsx` + `ConteudoAlbum/Musica/Video.tsx`, `CabecalhoLancamento`, `CartaoComentarios`, `ListaComentarios`, `LetraAcompanhando` | abre por tocar na lista do Fórum ou pelo link `?id=`; regras puras em `src/lib/lancamento/*`; leitura do tópico em `useTopicoBeta.ts` |
+| Pilha de páginas (álbum → música → álbum) | `usePilhaLancamento.ts` | "Ver tópico" e "Do álbum" abrem a outra página POR CIMA; voltar fecha só ela |
+| ⋯ da página | `itensMenuLancamento` (+ `ActionSheet`) | jogador comum: Compartilhar e Reportar conteúdo errado; dono do artista soma Editar lançamento; admin soma Editar tópico, Marcar como pendente e Excluir tópico. "Editar tópico" é `navega: true` |
+| Comentar | `CommentModal` de hoje, reaproveitado, com "Com/Sem avaliação" | nota de música e álbum nunca aparece (vai só para o Metacritic da Imprensa); resposta não conta como comentado |
+| Meus lançamentos | `src/components/Lancamento/beta/MeusLancamentos.tsx`, `FolhaPublicarFaixa.tsx`, `AbaPreSave.tsx`; rota `/meus-lancamentos` | detalhes na seção "Meus lançamentos (Task 18)" acima |
+| Editor de lançamento | `EditorLancamento.tsx` + `useEditorLancamento.ts`, `EditorCampos`, `EditorCapaMidia`, `EditorTracklist`, `EditorEncarte`, `EditorLetraExtra`, `FolhaAdicionarFaixa`, `PecasEditor` | camada por cima de Meus lançamentos (`useHistoryOverlay`); o editor manda os MESMOS pedidos, com o MESMO corpo, do `EditModal` de hoje |
+| 🚀 pre-save na lista do Fórum | `useListasForum`, `presaveIdsAtivos` em `src/lib/forum/lista.ts` | só álbum com campanha ativa; +1 pedido (teto 6 → 7) |
+| "Continue ouvindo" com álbum atual | o Tocar da página do álbum registra o álbum | |
+
+### Regras que a Entrega 2 fixou
+- **Todo caminho de "fechar" tem de provar "mais um voltar cai na tela anterior".** Roteiro que só olha a barra de endereço não vê
+  entrada de histórico sobrando. Foi assim que a revisão final achou I1 (seta "‹ Fórum" de uma página aberta por link) e I2 (Editar
+  tópico do admin): `lancamento-2-3.mjs` agora faz o voltar seguinte depois de cada fechamento (seta, X, EditModal, encarte).
+- **Nada de `router.navigate({ replace: true })` com camada aberta**: o replace apaga o estado das camadas e deixa entrada órfã. O
+  `ForumBeta` espera a entrada da camada sair e só então troca a URL (`history.replaceState` com `router.buildLocation`).
+- **Ação de menu que muda de tela é `navega: true`** (o EditModal só monta depois que a folha saiu do histórico).
+- **A EDIÇÃO CHARTS só recebe A:Q**, nunca apagar linha (teste do controlador com planilhas falsas, `scripts/editor-edicao-charts.test.ts`;
+  na música exige escrita não vazia).
+- **Troca de tela mantendo a rota se prova comparando o corpo dos pedidos** (`editor-2-3.mjs`, `PERTURBAR=titulo|letra` tem de reprovar).
+- Teto de pedidos: `/empire-play/forum` passou de 6 para 7 por causa do 🚀 (campo `extra` em `tetos-2-3.json`; decisão R5, aprovada pelo dono).
+
+### Conferência (como rodar)
+`scripts/conferir-tv.sh` completo (~65 min; rodar solto do terminal: `setsid nohup scripts/conferir-tv.sh > log 2>&1 &`). Os roteiros
+rodam contra o `dist`: **sempre `bun run build` antes** e subir `bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --port 8799`
+(em laço de reinício, ele cai). Roteiros da Entrega 2: `lancamento-2-3.mjs`, `meus-lancamentos-2-3.mjs`, `editor-2-3.mjs`,
+`forum-2-3.mjs` (bloco `presave`), `inventario-2-3.mjs`, `tetos-2-3.mjs`, `anterior-igual`, auditoria `tv-beta-auditoria.mjs`
+(telas novas: lancamento-musicas/-albuns/-videos, letra, encarte, folha-menu-lancamento, meus-lancamentos, folha-publicar-faixa,
+editor-musica/-album/-video e as folhas do editor, em 320/390/1300 e deitado).
+**Base da versão anterior (`:8798`) e da sala fixa (`:8797`)**: `git worktree add <pasta> <commit>` do último commit do main antes da
+fase (`62f07f2`) e do da sala fixa (`655e862`), `node_modules` por link simbólico, `bun run build` dentro de cada pasta e
+`bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8798` (e `8797`) em laço de reinício. Remover com
+`git worktree remove` no fim.
+**Capturas versão anterior | Beta** com legenda: `docs/superpowers/capturas/fase-2-3-entrega-2/` (legendas em `legendas.json`; refazer com
+`LEGENDAS=docs/superpowers/capturas/fase-2-3-entrega-2/legendas.json FOTOS=<pasta> CENAS=lancamento-album,... node scripts/navegador/lado-a-lado-2-3.mjs`;
+390 px, deviceScaleFactor 2). Aqui a comparação é com a versão anterior do próprio app (não há protótipo para todas as telas); a
+versão anterior vem do mesmo `dist` com o aparelho no estado "anterior".
+
+### Limites conhecidos (decididos ou herdados)
+- Auditoria: as telas NOVAS passam em todos os tamanhos; reprovam só peças antigas reaproveitadas (ver "Correções aprovadas pelo dono").
+- Popup Shop/Info da página do lançamento não tem entrada de histórico (voltar sai da página) — pendente.
+- Álbum antigo (`albuns-antigos`) continua na tela de hoje, com o Excluir.
+- O texto do ED-3 promete apagar a capa do Drive; o backend não apaga (igual a hoje).
+
+### Pendências (Minor da revisão final, não corrigidas)
+`tirarId` sem limpeza (Minor); `setTimeout(fechar, 1200)` sem limpar; "Editar lançamento" aparece com atraso para o dono (consulta
+preguiçosa); vídeo sem `dados.link` mostra play com link falso; filtro "Tipo" de Mais vídeos; `CatalogoBeta tela="album"` talvez sem
+uso; guarda do `DesvioCatalogo` sem cobertura observável; `carregarFaixas` engole erro; `fields!.audioUrl` com `!`; refs de linha
+"hoje" desatualizadas no inventário (ED-3/8/9/15); `GET /api/presave/minhas-campanhas` sem `jogadorId` (decisão do dono, ver
+`proximos-passos.md`).

@@ -32,14 +32,10 @@ function EmpirePlayForum() {
   if (esperando) return <main className="min-h-[50vh]" />;
   // Versão anterior: o Fórum de hoje, sem mudança.
   if (!beta) return <Forum onPlayTrack={playSong} onPlayVideo={playVideo} initialTab={tab} initialItemId={id} />;
-  // Beta: lista nova; o tópico abre com o Fórum de hoje dentro da casca (até a página do lançamento, Task 17).
+  // Beta: lista nova; o tópico abre na página nova do lançamento (camada por cima da lista).
   return (
     <Suspense fallback={<main className="min-h-[50vh]" />}>
-      <ForumBeta
-        tab={tab}
-        idNaUrl={id}
-        renderTopico={(aba, itemId) => <Forum onPlayTrack={playSong} onPlayVideo={playVideo} initialTab={aba} initialItemId={itemId} />}
-      />
+      <ForumBeta tab={tab} idNaUrl={id} />
     </Suspense>
   );
 }

@@ -17,7 +17,7 @@ ROTAS_PERMITIDAS=(
   /api/charts /api/empire-play/ /api/albuns-antigos /api/albuns /api/musicas /api/playlists /api/salvos /api/busca
   /api/artistas /api/awards /api/media/image /api/media/video /api/telegram-video /api/user/me /api/social/banners
   /api/social/posts /api/forum/comment /api/forum/meus-comentarios /api/forum/atividade-recente /api/gestao/
-  /api/presave/ /api/market/banners/ativos /api/turnes/proximas-globais
+  /api/presave/ /api/market/banners/ativos /api/turnes/proximas-globais /api/editar
   /api/forum/resumo /api/biblioteca
 )
 # Métodos de `api.` que as telas de hoje da fase já usam.

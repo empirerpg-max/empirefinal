@@ -33,6 +33,7 @@ import {
   type ExtraMaterialEditorValue,
 } from "./ExtraMaterial";
 import { EncarteViewer } from "./EncarteViewer";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
 import { MISSOES_PRESAVE as MISSOES, type MissaoTipo } from "@/lib/presave/missoes";
 
@@ -174,6 +175,10 @@ export function GestaoPreSave({
   const [formKey, setFormKey] = useState(0);
   const [selecionada, setSelecionada] = useState<Campanha | null>(null);
   const [perfisMidia, setPerfisMidia] = useState<PerfilMidia[]>([]);
+  // Voltar = tela anterior: o formulário de nova campanha e o detalhe de uma campanha são camadas por cima da
+  // lista; cada uma empurra a própria entrada no histórico e o voltar do celular fecha só ela (não sai da tela).
+  const { fechar: fecharForm } = useHistoryOverlay(mostrarForm, () => setMostrarForm(false));
+  const { fechar: fecharDetalhe } = useHistoryOverlay(!mostrarForm && !!selecionada, () => setSelecionada(null));
   // Atalhos do "Criar › Pre-save": ?aba=nova abre o formulário (como o botão
   // "Nova campanha"); ?aba=minhas garante a lista (fecha formulário/calendário).
   // Reaplica quando o mesmo atalho é tocado de novo (`pedido`).
@@ -261,7 +266,7 @@ export function GestaoPreSave({
             setMostrarForm(true);
             setSelecionada(null);
           }}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fuchsia-500 hover:bg-fuchsia-400 text-black transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-4 min-h-11 rounded-xl text-xs font-black uppercase tracking-wider bg-[#e12afb] hover:bg-[#ed6aff] text-black transition-colors shrink-0"
         >
           <Plus className="size-4 shrink-0" />
           <span className="truncate">Nova campanha</span>
@@ -273,9 +278,9 @@ export function GestaoPreSave({
           key={formKey}
           telegramId={telegramId}
           jogadorNome={user?.name || "Jogador"}
-          onCancelar={() => setMostrarForm(false)}
+          onCancelar={() => fecharForm()}
           onCriada={() => {
-            setMostrarForm(false);
+            fecharForm();
             carregar();
           }}
         />
@@ -286,7 +291,7 @@ export function GestaoPreSave({
           campanha={selecionada}
           telegramId={telegramId}
           perfisMidia={perfisMidia}
-          onVoltar={() => setSelecionada(null)}
+          onVoltar={() => fecharDetalhe()}
           onAtualizada={(c) => {
             setSelecionada(c);
             setCampanhas((prev) => prev.map((x) => (x.id === c.id ? c : x)));
@@ -315,7 +320,7 @@ export function GestaoPreSave({
               )}
               <div className="flex-1 min-w-0">
                 <div className="font-bold text-white truncate">{c.albumTituloFull}</div>
-                <div className="text-xs text-neutral-400 truncate">
+                <div className="text-xs text-neutral-400 break-words">
                   Lançamento em {formatarDataBR(c.dataLancamento)} ·{" "}
                   {c.modo === "missao" ? "Com missões" : "Só contagem"}
                 </div>
@@ -366,8 +371,8 @@ function LeaderboardPreSave() {
             <button
               key={n}
               onClick={() => setLimite(n)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
-                limite === n ? "bg-fuchsia-500 text-black" : "bg-white/5 text-neutral-300"
+              className={`px-3 min-h-11 min-w-11 rounded-lg text-[11px] font-bold shrink-0 ${
+                limite === n ? "bg-[#e12afb] text-black" : "bg-white/5 text-neutral-300"
               }`}
             >
               Top {n}
@@ -720,7 +725,7 @@ function NovaCampanhaForm({
       </datalist>
       <div className="flex items-center justify-between">
         <h2 className="font-black text-white">Nova campanha de pre-save</h2>
-        <button onClick={onCancelar} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0">
+        <button onClick={onCancelar} aria-label="Fechar" className="size-11 grid place-items-center rounded-lg hover:bg-white/10 shrink-0">
           <X className="size-4" />
         </button>
       </div>
@@ -1076,7 +1081,9 @@ function CalendarioCampanha({
   onAtualizada: (c: Campanha) => void;
 }) {
   const [diaAberto, setDiaAberto] = useState<MissaoDia | null>(null);
+  const { fechar: fecharMissao } = useHistoryOverlay(!!diaAberto, () => setDiaAberto(null));
   const [capaExpandida, setCapaExpandida] = useState(false);
+  const { fechar: fecharCapa } = useHistoryOverlay(capaExpandida, () => setCapaExpandida(false));
   const diasFaltando = Math.max(
     0,
     Math.ceil((new Date(`${campanha.dataLancamento}T00:00:00`).getTime() - Date.now()) / 86400000),
@@ -1101,7 +1108,7 @@ function CalendarioCampanha({
 
   return (
     <div className="space-y-5 min-w-0">
-      <button onClick={onVoltar} className="text-xs font-bold text-neutral-400 hover:text-white">
+      <button onClick={onVoltar} className="min-h-11 pr-4 text-xs font-bold text-neutral-400 hover:text-white">
         ← Voltar
       </button>
 
@@ -1240,7 +1247,7 @@ function CalendarioCampanha({
           missao={diaAberto}
           faixas={campanha.faixas}
           perfisMidia={perfisMidia}
-          onFechar={() => setDiaAberto(null)}
+          onFechar={() => fecharMissao()}
           onCompletada={() => {
             setDiaAberto(null);
             recarregar();
@@ -1252,7 +1259,7 @@ function CalendarioCampanha({
         <EncarteViewer
           paginas={[campanha.capaUrl]}
           indiceInicial={0}
-          onClose={() => setCapaExpandida(false)}
+          onClose={() => fecharCapa()}
         />
       )}
     </div>
@@ -1277,6 +1284,7 @@ function TracklistEditor({
   onAtualizada: (c: Campanha) => void;
 }) {
   const [editando, setEditando] = useState<Faixa | null>(null);
+  const { fechar: fecharEdicao } = useHistoryOverlay(!!editando, () => setEditando(null));
   const editaveis = faixas.filter((f) => f.inedita);
   if (editaveis.length === 0) return null;
 
@@ -1316,7 +1324,7 @@ function TracklistEditor({
           campanhaId={campanhaId}
           telegramId={telegramId}
           faixa={editando}
-          onFechar={() => setEditando(null)}
+          onFechar={() => fecharEdicao()}
           onSalva={(c) => {
             setEditando(null);
             onAtualizada(c);
@@ -1475,6 +1483,7 @@ function MissaoModal({
   // (ver confirmarMissaoComPost abaixo). No final das contas o post cai no
   // mesmo Social de sempre.
   const [composerOpen, setComposerOpen] = useState(false);
+  const { fechar: fecharComposer } = useHistoryOverlay(composerOpen, () => setComposerOpen(false));
   const [confirmando, setConfirmando] = useState(false);
   const [perfilArtista, setPerfilArtista] = useState("");
   const [faixaOrdemRevelada, setFaixaOrdemRevelada] = useState<number | "">("");
@@ -2019,7 +2028,7 @@ function MissaoModal({
           allowedTypes={composerAllowedTypes}
           initialType={composerAllowedTypes?.length === 1 ? composerAllowedTypes[0] : null}
           profiles={[]}
-          onClose={() => setComposerOpen(false)}
+          onClose={() => fecharComposer()}
           onPosted={confirmarMissaoComPost}
         />
       )}
