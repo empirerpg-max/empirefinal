@@ -166,7 +166,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | 4 — Social | depois |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
-| Unslop + vídeo de lançamento | no fim de tudo |
+| Unslop + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
 Foi ao main junto com a 1d:
 - `f762816` fix(login): sair da conta no meio do "Vendo como" apaga a marca de simulação.
@@ -390,3 +390,21 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
    `.unslop-anything/chart.md` e o relatório de visitas.
 2. **Vídeo de lançamento** em motion graphics, com as referências que o dono vai
    trazer.
+3. **Revisão geral do app inteiro** (pedido do dono em 2026-12-07), depois do vídeo e da
+   análise com ffmpeg dos vídeos de referência que o dono vai trazer. Itens:
+   - **Fluidez:** navegação sem travar em todo o app (troca de aba, voltar, abrir e fechar
+     camadas, sem tela "carregando sem parar"; ex.: Fórum › tópico › Início › Fórum, relato
+     de 07/12, ainda não reproduzido).
+   - **Carregamento rápido:** medir o tempo até a 1ª tela e entre telas; esqueletos no lugar
+     de espera em branco; pedidos em paralelo e pré-carregamento onde valer.
+   - **Uso econômico:** pedidos por tela dentro dos tetos (`tetos-*.json`), nada por pessoa a
+     cada poucos segundos, custo do Worker/D1 no plano gratuito (manual da sala, medição de uso).
+   - **Cache:** revisar o que fica guardado (React Query, service worker, `sessionStorage`,
+     KV) e por quanto tempo; nada velho preso depois de publicar.
+   - **Opção de limpar o cache para o jogador:** um botão (ex.: em Meu Império › App) que
+     limpa o que o app guardou no aparelho e recarrega, sem sair da conta.
+   - **Mascote nos carregamentos:** o dono já montou um plano e vai trazer; usar o mascote
+     nos estados de carregamento seguindo esse plano.
+   Processo de sempre: plano, construtor barato, uma revisão cara no fim, checagens
+   automáticas novas para cada item (ex.: tempo de carregamento e "sem carregar para
+   sempre" nos roteiros), capturas e OK do dono antes do main.
