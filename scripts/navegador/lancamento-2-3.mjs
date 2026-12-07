@@ -151,6 +151,16 @@ try {
       confere(!caminho(page).includes('id='), `${t}: o id ficou na barra depois de fechar (${caminho(page)})`);
       await ctx.close();
     }
+    // seta "‹ Fórum" numa página aberta por link: tira o ?id= sem deixar entrada órfã; um voltar vai para /notificacoes (não reabre a página)
+    {
+      const { page, ctx } = await abrir(link('musica'));
+      await aberta(page);
+      await page.getByRole('button', { name: /^Fórum$/ }).click(); await page.waitForTimeout(1500);
+      confere(!(await visivel(pagina(page), 400)) && !caminho(page).includes('id='), `seta: página não fechou ou id ficou na barra (${caminho(page)})`);
+      await voltar(page); await page.waitForTimeout(500);
+      confere(caminho(page) === '/notificacoes' && (await duas(page)) === 0, `seta: um voltar depois da seta foi para ${caminho(page)} (esperava /notificacoes; página reaberta: ${(await duas(page)) > 0})`);
+      await ctx.close();
+    }
     // voltar do aparelho fecha só a página (uma entrada por camada)
     {
       const { page, ctx } = await abrir(link('musica'));
@@ -421,6 +431,9 @@ try {
       confere(await texto(page, /Nova Valente/, 3000) && (await page.locator('[data-tela="lancamento"]').count()) === 1, 'admin: "Editar tópico" não abriu o EditModal com o artista');
       await voltar(page);
       confere(await aberta(page) && caminho(page).includes('id=abc'), `admin: voltar com o EditModal aberto fechou mais que ele (${caminho(page)})`);
+      // sem entrada órfã: o próximo voltar fecha a página (volta para a lista)
+      await voltar(page);
+      confere((await duas(page)) === 0 && await visivel(page.locator('[data-inv="FO-3"]'), 3000), `admin: depois do EditModal, o voltar seguinte não fechou a página (${caminho(page)}; entrada órfã?)`);
       inv('TP-23');
       await r.ctx.close();
     }
