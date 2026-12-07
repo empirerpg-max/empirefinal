@@ -1,6 +1,5 @@
 // Aba "Pre-save" de Meus lançamentos (Task 18): a Gestão Pre save de hoje, dentro da tela nova. Mesmas rotas
-// (`/api/presave/*`) e mesmas ações; o componente é o de hoje (`GestaoPreSave`), que continua sem mudança.
-// Lacuna conhecida: o "← Voltar" do detalhe/formulário é estado interno dele, não entrada do histórico (Task 19 refaz).
+// (`/api/presave/*`) e mesmas ações; o componente é o de hoje (`GestaoPreSave`); o "← Voltar" do detalhe/formulário é camada de histórico (Task 22).
 import { lazy, Suspense } from "react";
 import { EsqueletoLinhas } from "@/components/Catalogo/beta/pecas";
 

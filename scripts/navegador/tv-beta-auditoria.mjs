@@ -276,21 +276,18 @@ const TELAS_NOVAS = [
     await page.locator('[data-linha-edicao]').first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(600);
   } },
-  // A aba Pre-save traz a Gestão Pre save de hoje (componente antigo, intocado até a Task 19): falha alvos < 44 px
-  // ("Nova campanha", "Top 10/20/30"), contraste lido em cor oklch e o "Lançamento em … · Com missões" cortado com "…".
-  // Fica fora da rodada padrão (não é exceção aceita: é pendência da Task 19); AUDITAR_PRESAVE=1 mede.
-  ...(process.env.AUDITAR_PRESAVE ? [{ nome: 'meus-lancamentos-presave', url: '/meus-lancamentos', abrirFolha: async (page) => {
+  // A aba Pre-save traz a Gestão Pre save de hoje (corrigida na Task 22: alvos 44 px, contraste, sem corte com "…").
+  { nome: 'meus-lancamentos-presave', url: '/meus-lancamentos', abrirFolha: async (page) => {
     await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: 'Pre-save' }).click();
     await page.getByText('Gestão Pre save').first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(1200);
-  } }] : []),
+  } },
   { nome: 'folha-publicar-faixa', url: '/meus-lancamentos', abrirFolha: async (page) => {
     await page.getByRole('button', { name: /^Publicar Faixa Pendente/ }).click();
     await page.locator('[data-folha="publicar-faixa"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
-  // Task 19: o editor de lançamento (música, álbum, vídeo) e as folhas dele. O Material extra (ExtraMaterialEditor de hoje,
-  // componente reaproveitado e não editado) fica de fora: ele tem alvos < 44 px (ver o AVISO do roteiro editor-2-3) e só entra com OK do dono.
+  // Task 19: o editor de lançamento (música, álbum, vídeo) e as folhas dele.
   ...[['musica', 'musicas', 'Vidro Quebrado'], ['album', 'albuns', 'Prisma'], ['video', 'videos', 'Clipe Teste']].map(([n, cat, titulo]) => ({ nome: `editor-${n}`, url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
     if (cat !== 'musicas') await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: cat === 'albuns' ? /^Álbuns$/ : /^Vídeos$/ }).click();
     await page.getByRole('button', { name: `Editar ${titulo}` }).click();

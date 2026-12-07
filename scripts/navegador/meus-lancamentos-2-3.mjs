@@ -340,6 +340,30 @@ try {
       confere(await texto(s.page, /Modo só contagem/, 1500) && await texto(s.page, '+600', 1000) && (await s.page.getByRole('button', { name: 'Cancelar campanha' }).count()) === 0, 'presave: campanha lançada sem o modo só contagem ou com Cancelar');
     }
     await s.ctx.close();
+    // Voltar do celular = tela anterior (CLAUDE.md): detalhe da campanha e formulário são camadas por cima da lista;
+    // cada uma tem a entrada própria no histórico (sem ela o voltar saía de /meus-lancamentos inteiro).
+    const v = await abrir('/meus-lancamentos');
+    await categoria(v.page, 'Pre-save');
+    await texto(v.page, 'Gestão Pre save', 4000);
+    const naLista = async () => (await texto(v.page, /Top artistas em pre-save/, 1500)) && caminho(v.page) === '/meus-lancamentos';
+    if (await clicar(v.page, v.page.getByRole('button', { name: /Prisma/ }), 'voltar: abrir a campanha Prisma')) {
+      confere(await texto(v.page, /Contador de pre-save/i, 2500), 'presave voltar: o detalhe não abriu');
+      await voltar(v.page);
+      confere(await naLista() && !(await texto(v.page, /Contador de pre-save/i, 400)), `presave voltar: voltar do celular com o detalhe aberto não fechou só o detalhe (${caminho(v.page)})`);
+    }
+    if (await clicar(v.page, v.page.getByRole('button', { name: /Nova campanha/ }).first(), 'voltar: Nova campanha')) {
+      confere(await texto(v.page, /Nova campanha de pre-save/, 2500), 'presave voltar: o formulário não abriu');
+      await voltar(v.page);
+      confere(await naLista() && !(await texto(v.page, /Nova campanha de pre-save/, 400)), `presave voltar: voltar do celular com o formulário aberto não fechou só o formulário (${caminho(v.page)})`);
+    }
+    // Fechar pelo botão não deixa entrada órfã: o voltar seguinte já sai da tela (volta a /notificacoes).
+    if (await clicar(v.page, v.page.getByRole('button', { name: /Prisma/ }), 'voltar: abrir Prisma de novo')) {
+      await clicar(v.page, v.page.getByRole('button', { name: '← Voltar' }), 'voltar: ← Voltar do detalhe');
+      confere(await naLista(), 'presave voltar: "← Voltar" não voltou à lista');
+      await voltar(v.page);
+      confere(caminho(v.page) !== '/meus-lancamentos', `presave voltar: sobrou entrada órfã depois do "← Voltar" (${caminho(v.page)})`);
+    }
+    await v.ctx.close();
   }
 
   // ---------------------------------------------------------------- jogador comum só vê os próprios; admin escolhe outro

@@ -976,9 +976,10 @@ dados de teste em `scripts/navegador/dados-capturas-2-3.mjs`).
 - **Publicar** uma faixa pendente: `POST /api/gestao/faixa/publicar` (mesmo corpo do `EditModal`; foco do lançamento obrigatório fora de TRACKLIST ALBUM).
 - **Editar** abre o editor novo (`EditorLancamento`, Task 19) como camada por cima, direto no item tocado (mesmas rotas e corpos do `EditModal`).
   O `EditModal` de hoje só sobrou no ⋯ "Editar tópico" (admin) da página do lançamento, marcado `navega: true` (monta só depois que a folha saiu do histórico).
-- **Aba Pre-save** = `GestaoPreSave` de hoje dentro da tela (mesmas rotas `/api/presave/*`, componente intocado). Pendências (decisão do dono): o "← Voltar"
-  do detalhe/formulário é estado interno (não entrada do histórico) e a aba falha a auditoria (alvos < 44 px, texto cortado com "…"; medir com
-  `AUDITAR_PRESAVE=1 node scripts/navegador/tv-beta-auditoria.mjs`).
+- **Aba Pre-save** = `GestaoPreSave` de hoje dentro da tela (mesmas rotas `/api/presave/*`). Task 22 (decisão do dono, 07/12): alvos de 44 px, cores sem
+  `oklch` onde o texto é preto (hex, para o contraste ser medido), subtítulo da campanha quebra em vez de cortar com "…", e o formulário de nova campanha,
+  o detalhe da campanha e a capa em tela cheia são camadas `useHistoryOverlay` (voltar do celular fecha só a de cima; passo `presave voltar` em
+  `meus-lancamentos-2-3.mjs`). A auditoria padrão já mede a aba (`meus-lancamentos-presave`). Mudança vale também para `/empire-play/gestao-presave` (versão anterior).
 - **🚀 na lista do Fórum** (`FO-18`): `useListasForum` lê `/api/presave/banners-ativos` (a leitura do carrossel/Para você, cache de 5 min) e
   `presaveIdsAtivos` (`src/lib/forum/lista.ts`) marca só álbum com campanha ativa. +1 pedido na abertura da lista: teto do `/empire-play/forum` 6 → 7
   (`tetos-2-3.json`, campo `extra`).
