@@ -399,10 +399,24 @@ export default function ForumBeta({ tab, idNaUrl: idDaRota }: { tab?: string; id
 
   // Ao fechar a primeira página (voltar, seta ou ação de admin) a camada dela já saiu do histórico: tira o `?id=` da barra
   // (sem ele, abrir o mesmo link outra vez não mudaria nada). Aberta pela lista não há `?id=` e nada a limpar.
+  // Pela seta a entrada da camada ainda é a atual quando `aoFechar` roda (o go(-1) vem do desmonte): tirar o `?id=` ali com
+  // `replace` apagaria `__overlays` e deixaria a entrada órfã (voltar reabriria a página). Por isso espera a entrada sair
+  // (confere a cada 50 ms, teto 1 s) e só então troca a URL no lugar, com `replaceState` mantendo o state (docs/beta-fundacoes.md).
   const fecharDe = (i: number) => {
     if (i === 0 && new URLSearchParams(window.location.search).get("id")) {
       const aba = pilha[0] ? abaDoTipo(pilha[0].tipo) : tab;
-      void router.navigate({ to: "/empire-play/forum", search: { tab: aba, id: undefined } as never, replace: true });
+      let tentativas = 0;
+      const tirarId = () => {
+        const comCamada = ((window.history.state as { __overlays?: unknown[] } | null)?.__overlays?.length ?? 0) > 0;
+        if (comCamada && tentativas++ < 20) {
+          window.setTimeout(tirarId, 50);
+          return;
+        }
+        if (!new URLSearchParams(window.location.search).get("id")) return;
+        const { href } = router.buildLocation({ to: "/empire-play/forum", search: { tab: aba, id: undefined } as never } as never);
+        window.history.replaceState(window.history.state, "", href);
+      };
+      tirarId();
     }
     truncar(i);
   };
