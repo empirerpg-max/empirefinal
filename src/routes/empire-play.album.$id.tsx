@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { DesvioCatalogo } from "@/components/Catalogo/DesvioCatalogo";
-import type { AbrirLancamento } from "@/components/Lancamento/beta/PaginaLancamento";
 import { usePilhaLancamento } from "@/components/Lancamento/beta/usePilhaLancamento";
 import { useVoltarSeguro } from "@/hooks/useVoltarSeguro";
 
@@ -23,7 +22,7 @@ function AlbumNovoPage() {
   return (
     <DesvioCatalogo soBeta>
       <Suspense fallback={<main className="min-h-[50vh]" />}>
-        <PaginaLancamento key={id} lancamento={{ tipo: "album", id, origem: "atual" }} aoFechar={sair} aoAbrir={abrir as AbrirLancamento} comoRota rotuloVoltar="Voltar" />
+        <PaginaLancamento key={id} lancamento={{ tipo: "album", id, origem: "atual" }} aoFechar={sair} aoAbrir={abrir} comoRota rotuloVoltar="Voltar" />
         {pilha.map((l, i) => (
           <PaginaLancamento key={i} lancamento={l} aoFechar={() => fecharDe(i)} aoAbrir={abrir} rotuloVoltar="Voltar" />
         ))}

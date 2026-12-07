@@ -704,12 +704,20 @@ try {
       await ctx.close();
     }
     // Álbum antigo pela rota nova: nunca desenha a página nova (nem "Tópico não encontrado") enquanto redireciona.
+    // A página é lazy: num carregamento completo o desvio acaba antes de o pedaço chegar, e a checagem nunca falharia.
+    // Por isso: abre um álbum de verdade (o pedaço fica carregado), vai a outra tela e entra DENTRO do app na rota antiga.
+    // O observador vive na mesma página (sem page.goto depois dele), então não se perde.
     {
-      const { page, ctx } = await abrir('/notificacoes');
+      const { page, ctx } = await abrir('/empire-play/album/al1', { dados });
+      confere(await visivel(page.locator('[data-tela="lancamento"][data-tipo="album"]'), 5000), 'rota antigo-: o álbum de aquecimento não abriu');
+      const irPara = (url) => page.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')); }, url);
+      await irPara('/notificacoes'); await page.waitForTimeout(800);
+      confere((await duas(page)) === 0, 'rota antigo-: a página do lançamento ficou aberta ao sair da rota');
       let viu = false;
       await page.exposeFunction('__viu', () => { viu = true; });
-      await page.evaluate(() => new MutationObserver(() => { if (document.querySelector('[data-tela="lancamento"]') || /Tópico não encontrado/.test(document.body.innerText)) window.__viu(); }).observe(document.body, { childList: true, subtree: true }));
-      await page.goto(BASE + '/empire-play/album/antigo-a1'); await page.waitForTimeout(2500);
+      // Conta o que o jogador veria da página nova: a seção (só se visível; o React esconde com display:none a árvore que suspende) ou o texto de erro.
+      await page.evaluate(() => new MutationObserver(() => { const v = (e) => e.checkVisibility({ checkVisibilityCSS: true }); if ([...document.querySelectorAll('[data-tela="lancamento"]')].some(v) || /Tópico não encontrado/.test(document.body.innerText)) window.__viu(); }).observe(document.body, { childList: true, subtree: true, attributes: true }));
+      await irPara('/empire-play/album/antigo-a1'); await page.waitForTimeout(2500);
       confere(caminho(page) === '/empire-play/albuns-antigos/a1' && !viu, `rota antigo-: foi para ${caminho(page)}; página nova apareceu: ${viu}`);
       await ctx.close();
     }
