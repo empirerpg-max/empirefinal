@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { dadosDaTela } from './dados-editor-2-3.mjs';
 import { conferirTelaCelular } from './layout-largo.mjs';
 
 const BASE = BASE_PADRAO;
@@ -17,7 +18,7 @@ const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 
 async function abrir(tipo) {
-  const r = await abrirPagina(browser, { dsf: Number(process.env.DSF) || 1, largura: 390, altura: 844, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados: DADOS_MEDIR, base: BASE, agora: null });
+  const r = await abrirPagina(browser, { dsf: Number(process.env.DSF) || 1, largura: 390, altura: 844, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados: { ...DADOS_MEDIR, ...dadosDaTela([], {}) }, base: BASE, agora: null });
   await r.page.goto(BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
   await r.page.goto(BASE + `/empire-play/forum?tab=${ABAS[tipo]}&id=abc`);
   await r.page.waitForLoadState('networkidle').catch(() => {});
@@ -37,8 +38,8 @@ try {
       (await conferirTelaCelular(page, { tela: '[data-tela="lancamento"]' })).forEach((p) => falhou(`${nome}: ${p}`));
       if (player && (await page.locator('[data-player-beta]').count()) === 0) falhou(`${nome}: o mini player não apareceu (teste sem efeito)`);
       await foto(page, nome);
-      // Editor por cima (⋯ › Editar lançamento; o jogador de teste é dono do álbum e do vídeo)
-      if (tipo !== 'musica') {
+      // Editor por cima (⋯ › Editar lançamento; o jogador de teste é dono do álbum; o editor acha o item pelo tópico abc)
+      if (tipo === 'album') {
         await page.getByRole('button', { name: 'Mais opções' }).click(); await page.waitForTimeout(700);
         await page.getByRole('dialog').getByRole('button', { name: 'Editar lançamento' }).click(); await page.waitForTimeout(1500);
         const n2 = `editor-${tipo}-${player ? 'com' : 'sem'}-player-390`;

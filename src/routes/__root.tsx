@@ -909,7 +909,13 @@ function RootInner() {
     <div
       ref={raizRef}
       className={`h-[100dvh] flex flex-col bg-background overflow-hidden${beta ? " casca-beta" : ""}`}
-      style={varsDaCasca(beta, tamanho, comFaixa, vendoComo, beta && comPlayer, empilhada) as React.CSSProperties}
+      style={
+        {
+          ...varsDaCasca(beta, tamanho, comFaixa, vendoComo, beta && comPlayer, empilhada),
+          // Telas fixas do lançamento: no celular cobrem tudo (inset-0, como sempre); no tablet/computador acabam em cima do player.
+          "--casca-fixa-baixo": tamanho === "celular" ? "0px" : "var(--casca-tela-baixo)",
+        } as React.CSSProperties
+      }
     >
       {beta ? (
         <Suspense fallback={null}>
