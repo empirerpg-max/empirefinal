@@ -10,7 +10,7 @@
 //   1. a lateral está visível e não coberta (elementFromPoint no meio dela devolve algo de dentro da lateral);
 //   2. o bloco de conteúdo tem ≤ 1104 px e está centralizado na área à direita da lateral (|margem esq − dir| ≤ 2 px);
 //   3. nenhum texto visível da tela começa a menos de 12 px da borda esquerda da área de conteúdo.
-export const LARGURAS_LARGAS = [768, 1300, 1893];
+export const LARGURAS_LARGAS = [720, 768, 1300, 1893];
 
 export async function conferirLayoutLargo(page, { tela, maxConteudo = 1104, margemTexto = 12 } = {}) {
   return page.evaluate(({ tela, maxConteudo, margemTexto }) => {
