@@ -498,7 +498,7 @@ try {
         await clicar(r.page, abrirFolha(), `abrir a folha ${nome}`, 700);
         const pequenos = await r.page.evaluate((n) => [...document.querySelectorAll(`[data-folha="${n}"] button, [data-folha="${n}"] input:not([type="file"]), [data-folha="${n}"] select, [data-folha="${n}"] label`)].filter((e) => !e.closest('.sr-only')).map((e) => ({ e, b: e.getBoundingClientRect() })).filter(({ b }) => b.width > 0 && b.height > 0 && b.height < 43.5).map(({ e, b }) => `${e.tagName.toLowerCase()}[${(e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 24)}] ${Math.round(b.height)}`), nome);
         // O editor de Material extra é o de hoje (componente antigo): alvos menores nele são "visual de hoje", só avisa.
-        if (nome === 'extra') { if (pequenos.length) console.log(`AVISO folha extra ${largura}: ${pequenos.length} alvo(s) do ExtraMaterialEditor de hoje abaixo de 44 px (componente reaproveitado, não editado)`); }
+        if (nome === 'extra') { if (pequenos.length) console.log(`AVISO folha extra ${largura}: ${pequenos.length} alvo(s) do ExtraMaterialEditor de hoje abaixo de 44 px (componente reaproveitado, não editado): ${pequenos.join("; ")}`); }
         else confere(pequenos.length === 0, `folha ${nome} ${largura}: alvo menor que 44 px: ${pequenos}`);
         if (largura === 390) await fotografar(r.page, `editor-folha-${nome}-390`);
         await voltar(r.page);
