@@ -616,3 +616,29 @@ Inventário campo a campo em `2026-12-05-inventario-o-que-aparece-hoje.md` (162 
 Fora da Entrega 1, com motivo: tópico novo (`PaginaLancamento`), `/meus-lancamentos`, editor e Pre save (Entrega 2, Tasks 14–20);
 🚀 de pre-save na lista do Fórum (Entrega 2: +1 pedido); "Continue ouvindo" com álbum atual (Task 17); título das telas na fonte do
 Beta, cartão do Compartilhar e rótulos como no protótipo (pendência visual, sem task marcada).
+
+## Fase 2 + 3 — Entrega 2 (2026-12-07): página do lançamento, Meus lançamentos, editor e 🚀 do Fórum no Beta
+
+Inventário campo a campo em `2026-12-05-inventario-o-que-aparece-hoje.md` (ids TP, ED, PS; todos conferidos por
+`scripts/navegador/inventario-2-3.mjs` com `ENTREGA=1`, sem pendente). Roteiros: `lancamento-2-3.mjs`, `meus-lancamentos-2-3.mjs`,
+`editor-2-3.mjs`, `forum-2-3.mjs` (bloco `presave`); manual em `docs/beta-fundacoes.md` (seção "Fase 2 + 3 — Entrega 2"); capturas
+versão anterior | Beta com legenda em `docs/superpowers/capturas/fase-2-3-entrega-2/`. A versão anterior não mudou nas telas que já existiam.
+
+| Linha | Onde fica no Beta | Conferida |
+|---|---|---|
+| Tópico do Fórum (álbum, música, vídeo): capa, selos, Tocar/Aleatório, Shop/Info/Visual, comentários, reações, respostas, editar o próprio | `PaginaLancamento` (tela inteira, seta ‹ Fórum); abre pela lista e pelo link `?id=` | ✅ (lancamento-2-3) |
+| Faixas do álbum (discos, letra por faixa, Ver tópico) e Encarte | `ConteudoAlbum`; encarte abre o visualizador de hoje; voltar fecha só ele | ✅ (lancamento-2-3) |
+| Letra da música (sincronizada "acompanhando") e "Do álbum" | `ConteudoMusica` | ✅ (lancamento-2-3) |
+| Vídeo: player parado no topo, Assistir, Mais vídeos | `ConteudoVideo` | ✅ (lancamento-2-3) |
+| Nota nunca aparece em música e álbum | regra mantida; aviso "vai para o Metacritic da Imprensa" | ✅ (lancamento-2-3) |
+| Barra do admin (Editar, Marcar como pendente, Excluir tópico) | ⋯ da página; "Editar tópico" abre o `EditModal` (`navega: true`) | ✅ (lancamento-2-3, bloco admin) |
+| ⋯ do jogador comum (Compartilhar, Reportar conteúdo errado) e Editar lançamento do dono | `itensMenuLancamento` + `ActionSheet`; reporte pelo `/api/beta/*` existente | ✅ (lancamento-2-3) |
+| Editar lançamentos (lista, busca, Publicar faixa pendente, material antigo) | `/meus-lancamentos` (Criar, Meu Império › Estúdio e ⋯ da página levam a ela) | ✅ (meus-lancamentos-2-3) |
+| Editor de música, vídeo e álbum (título, data, capa, mídia, letra, tracklist, encarte, material extra, foco, sincronizar letra) | `EditorLancamento` por cima de Meus lançamentos; mesmos pedidos e corpo do `EditModal` (EDIÇÃO CHARTS só A:Q) | ✅ (editor-2-3) |
+| Gestão Pre save (campanhas, detalhe, Nova campanha, ranking) | aba Pre-save de Meus lançamentos (componente de hoje) | ✅ (meus-lancamentos-2-3, PS-*) |
+| 🚀 pre-save na lista do Fórum | `ForumBeta` (álbum com campanha ativa); +1 pedido, teto 6 → 7 | ✅ (forum-2-3) |
+| "Continue ouvindo" com álbum atual | o Tocar do álbum registra | ✅ (catalogo-2-3) |
+
+Fora da Entrega 2, com motivo: correção de 44 px/"…"/histórico em `CommentModal`, `EncarteViewer`, `ExtraMaterialEditor` e
+`GestaoPreSave` (aprovada pelo dono, em andamento no fechamento); popup Shop/Info sem entrada de histórico; segurança do servidor
+(`PUT /api/editar`, `GET /api/editar?artist=`: em correção; `GET /api/presave/minhas-campanhas` aberto: decisão do dono).
