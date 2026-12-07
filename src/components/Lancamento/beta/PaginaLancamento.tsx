@@ -277,7 +277,7 @@ export default function PaginaLancamento({
       icone: Pencil,
       aoEscolher: () => void abrirEditor(),
     },
-    "editar-topico": { id: "editar-topico", rotulo: "Editar tópico", icone: Pencil, aoEscolher: () => setEditandoTopico(true) },
+    "editar-topico": { id: "editar-topico", rotulo: "Editar tópico", icone: Pencil, navega: true, aoEscolher: () => setEditandoTopico(true) },
     pendente: { id: "pendente", rotulo: "Marcar como pendente", icone: RotateCcw, destrutiva: true, aoEscolher: confirmarPendente },
     excluir: {
       id: "excluir",
