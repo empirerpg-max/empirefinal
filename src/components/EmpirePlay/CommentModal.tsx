@@ -199,7 +199,8 @@ export const CommentModal: React.FC<CommentModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition"
+            aria-label="Fechar"
+            className="size-11 -mt-2 -mr-2 shrink-0 grid place-items-center rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition"
           >
             <X className="size-5" />
           </button>
@@ -236,13 +237,13 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                     role="radio"
                     aria-checked={ativo}
                     onClick={() => setComAvaliacao(o.valor)}
-                    className={`min-h-11 min-w-0 rounded-2xl border px-3 text-xs font-black uppercase tracking-wider transition ${
+                    className={`min-h-11 min-w-0 rounded-2xl border px-3 py-1 text-xs font-black uppercase tracking-wider transition ${
                       ativo
-                        ? "bg-emerald-500 text-black border-emerald-400"
+                        ? "bg-[#10b981] text-black border-[#34d399]"
                         : "bg-neutral-800/60 border-white/10 text-neutral-300 hover:bg-neutral-700/60 hover:text-white"
                     }`}
                   >
-                    <span className="block truncate">{o.rotulo}</span>
+                    <span className="block leading-tight">{o.rotulo}</span>
                   </button>
                 );
               })}
@@ -274,9 +275,9 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                     key={option}
                     type="button"
                     onClick={() => setIntervalo(option)}
-                    className={`px-3 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition border text-center ${
+                    className={`px-3 min-h-11 rounded-2xl text-xs font-black uppercase tracking-wider transition border text-center ${
                       active
-                        ? "bg-emerald-500 text-black border-emerald-400 shadow-lg shadow-emerald-500/20 scale-[1.02]"
+                        ? "bg-[#10b981] text-black border-[#34d399] shadow-lg shadow-emerald-500/20 scale-[1.02]"
                         : "bg-neutral-800/60 border-white/10 text-neutral-300 hover:bg-neutral-700/60 hover:text-white"
                     }`}
                   >
@@ -319,14 +320,14 @@ export const CommentModal: React.FC<CommentModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-full text-xs font-bold text-neutral-400 hover:text-white hover:bg-white/5 transition"
+              className="px-5 min-h-11 rounded-full text-xs font-bold text-neutral-400 hover:text-white hover:bg-white/5 transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition disabled:opacity-50"
+              className="px-6 min-h-11 rounded-full bg-[#10b981] hover:bg-[#34d399] text-black font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition disabled:opacity-50"
             >
               {loading ? (
                 <>Enviando...</>

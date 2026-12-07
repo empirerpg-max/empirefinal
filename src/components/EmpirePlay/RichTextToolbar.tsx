@@ -30,10 +30,10 @@ export function RichTextToolbar({ textareaRef, value, onChange }: RichTextToolba
   };
 
   const btnClass =
-    "size-7 rounded-lg grid place-items-center text-neutral-300 hover:text-white hover:bg-white/10 transition";
+    "size-11 rounded-lg grid place-items-center text-neutral-300 hover:text-white hover:bg-white/10 transition";
 
   return (
-    <div ref={wrapperRef} className="relative flex items-center gap-1 mb-1.5">
+    <div ref={wrapperRef} className="relative flex items-center mb-0.5">
       <button type="button" title="Negrito" className={btnClass} onClick={() => applyMarker("**")}>
         <Bold className="size-3.5" />
       </button>
