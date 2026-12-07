@@ -113,6 +113,7 @@ async function clicar(page, loc, quem) {
 try {
   // ---------------------------------------------------------------- as 3 entradas
   if (quer('entradas')) {
+    const antesDeFalhas = falhas.length;
     // 1. Criar › Editar meus lançamentos
     const a = await abrir('/empire-play');
     await a.page.click('header button[aria-label="Criar"]');
@@ -148,6 +149,7 @@ try {
     await d.page.goto(BASE + '/meus-lancamentos'); await d.page.waitForTimeout(2500);
     confere(caminho(d.page) === '/empire-play' && (await d.page.locator('[data-tela="meus-lancamentos"]').count()) === 0, `versão anterior: /meus-lancamentos foi para ${caminho(d.page)}`);
     await d.ctx.close();
+    if (falhas.length === antesDeFalhas) inv('ED-16');
   }
 
   // ---------------------------------------------------------------- lista e busca

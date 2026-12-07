@@ -360,7 +360,7 @@ Cada campo chama a mesma função e rota do `EditModal` de hoje (a coluna "o que
 | ED-13 | Letra de cada faixa do álbum (inserir/editar, "Salvar Letra", `POST /api/gestao/faixa-letra`) e o Sync Studio da faixa (também sem tópico publicado) | EditModal.tsx:477-497, 1218-1310 | `/meus-lancamentos` · T19 | #ED-13 |
 | ED-14 | "Adicionar Faixa" ao álbum: "Música Não Existente" (título, tipo da faixa em `TIPOS_SINGLE_FAIXA`, tipo de música SOLO · PARCERIA · DUETO · CONJUNTO, artistas feat quando não é SOLO, link ou arquivo de áudio, letra) ou "Música Existente" (busca entre as publicadas sem álbum, `GET /api/gestao/faixas-sem-album`); `POST /api/gestao/album/substituir` leva `tipoSingle` e `tipoMusica` | EditModal.tsx:498-583, 1330-1490, 292-300, 77, 91 | `/meus-lancamentos` · T19 | #ED-14 |
 | ED-15 | Mensagens: "Lançamento atualizado com sucesso!", "Salvando...", erros ("Erro ao salvar edições."), Cancelar e "Salvar Alterações" | EditModal.tsx:1746-1782, 780-870 | `/meus-lancamentos` · T19 | #ED-15 |
-| ED-16 | O editor abre por três entradas: Criar › Editar meus lançamentos, Meu Império › Estúdio › Meus lançamentos e "Editar lançamento" da página do lançamento (dono e admin) | EditModal.tsx:1 | `/meus-lancamentos` · T18 | roteiro:lancamento-2-3 |
+| ED-16 | O editor abre por três entradas: Criar › Editar meus lançamentos, Meu Império › Estúdio › Meus lançamentos e "Editar lançamento" da página do lançamento (dono e admin) | EditModal.tsx:1 | `/meus-lancamentos` · T18 | roteiro:meus-lancamentos-2-3 |
 
 ## Gestão Pre save — `GestaoPreSave` (aba Pre-save de `/meus-lancamentos`, Task 18)
 
