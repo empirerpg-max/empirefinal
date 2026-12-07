@@ -39,6 +39,7 @@ import { ConteudoMusica } from "./ConteudoMusica";
 import { ConteudoVideo } from "./ConteudoVideo";
 import { ListaComentarios } from "./ListaComentarios";
 import { useTopicoBeta } from "./useTopicoBeta";
+import { ESTILO_TELA_FIXA } from "./telaFixa";
 
 const EditorLancamento = lazy(() => import("./EditorLancamento"));
 
@@ -295,8 +296,9 @@ export default function PaginaLancamento({
   const ehMetacritic = tipo !== "video";
 
   return (
-    <section data-tela="lancamento" data-tipo={tipo} aria-label={titulo ? `Lançamento ${titulo}` : "Lançamento"} className="fixed inset-0 z-[140] flex min-w-0 flex-col bg-background">
-      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-linha bg-background/90 px-1 backdrop-blur">
+    <section data-tela="lancamento" data-tipo={tipo} aria-label={titulo ? `Lançamento ${titulo}` : "Lançamento"} className="fixed inset-0 z-[140] flex min-w-0 flex-col bg-background" style={ESTILO_TELA_FIXA}>
+      <header className="shrink-0 border-b border-linha bg-background/90 backdrop-blur">
+       <div className="mx-auto flex h-14 w-full max-w-[1100px] items-center gap-1 px-1">
         <button type="button" data-inv="TP-1" onClick={() => fechar()} className={`flex min-h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 text-[15px] font-bold text-destaque ${CLASSE_TOQUE}`}>
           <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
           <span className="min-w-0">{rotuloVoltar}</span>
@@ -316,9 +318,11 @@ export default function PaginaLancamento({
         >
           <MoreHorizontal aria-hidden="true" className="size-[22px]" />
         </button>
+      </div>
       </header>
 
       <div id="lancamento-rolagem" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-28">
+       <div data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px]">
         {acoesAdmin.mensagem && (
           <p role="status" data-mensagem-admin="" className="mx-4 mt-3 break-words rounded-xl bg-superficie-1 px-3 py-2 text-[13px] font-medium">
             {acoesAdmin.mensagem}
@@ -374,9 +378,11 @@ export default function PaginaLancamento({
             />
           </>
         )}
+       </div>
       </div>
 
-      <footer className="absolute inset-x-0 bottom-0 border-t border-linha bg-background/95 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <footer className="absolute inset-x-0 bottom-0 border-t border-linha bg-background/95 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+       <div className="mx-auto w-full max-w-[1100px] px-4">
         <button
           type="button"
           data-inv="TP-10"
@@ -386,6 +392,7 @@ export default function PaginaLancamento({
           <Sparkles aria-hidden="true" className="size-[18px] shrink-0" />
           <span className="min-w-0 truncate">Avaliar &amp; Comentar</span>
         </button>
+       </div>
       </footer>
 
       <ActionSheet aberto={menu} titulo={titulo || "Opções"} acoes={itens.map((i) => mapa[i])} aoFechar={() => setMenu(false)} />

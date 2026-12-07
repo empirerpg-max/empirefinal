@@ -16,6 +16,7 @@ import { EditorTracklist } from "./EditorTracklist";
 import { FolhaPublicarFaixa } from "./FolhaPublicarFaixa";
 import { BOTAO_PRI, BOTAO_SEC, Mensagem } from "./PecasEditor";
 import { useEditorLancamento } from "./useEditorLancamento";
+import { ESTILO_TELA_FIXA } from "./telaFixa";
 
 /** `aoFechar` roda quando a camada fecha (voltar, seta, Cancelar ou depois de salvar): quem abriu atualiza a lista dele. */
 export default function EditorLancamento({ item, categoria, artista, aoFechar }: { item: ItemParaEditar; categoria: CategoriaEditor; artista: string; aoFechar: () => void }) {
@@ -53,16 +54,19 @@ export default function EditorLancamento({ item, categoria, artista, aoFechar }:
   );
 
   return (
-    <section data-tela="editor-lancamento" data-categoria={categoria} aria-label={`Editar ${e.item.titulo}`} className="fixed inset-0 z-[150] flex min-w-0 flex-col bg-background">
-      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-linha bg-background/90 px-1 backdrop-blur">
+    <section data-tela="editor-lancamento" data-categoria={categoria} aria-label={`Editar ${e.item.titulo}`} className="fixed inset-0 z-[150] flex min-w-0 flex-col bg-background" style={ESTILO_TELA_FIXA}>
+      <header className="shrink-0 border-b border-linha bg-background/90 backdrop-blur">
+       <div className="mx-auto flex h-14 w-full max-w-[1100px] items-center gap-1 px-1">
         <button type="button" data-inv="ED-1" aria-label="Voltar para lista" onClick={() => fechar()} className={`flex min-h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 text-[15px] font-bold text-destaque ${CLASSE_TOQUE}`}>
           <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
           <span className="min-w-0">Voltar</span>
         </button>
         <h1 className="min-w-0 flex-1 truncate text-[16px] font-bold">Editar · {e.item.titulo}</h1>
+       </div>
       </header>
 
       <div id="editor-rolagem" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-10">
+       <div data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px]">
         <EditorCapaMidia e={e} />
         <EditorCampos e={e} />
         {album && <EditorTracklist e={e} aoPublicar={setPublicando} aoSincronizar={abrirSyncDaFaixa} />}
@@ -78,6 +82,7 @@ export default function EditorLancamento({ item, categoria, artista, aoFechar }:
           </button>
           <button type="button" onClick={() => fechar()} className={`${BOTAO_SEC} w-full`}>Cancelar</button>
         </div>
+       </div>
       </div>
 
       <FolhaPublicarFaixa

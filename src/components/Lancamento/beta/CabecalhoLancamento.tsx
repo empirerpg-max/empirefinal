@@ -135,7 +135,10 @@ export function CabecalhoLancamento({
     return (
       <>
         <div data-inv="TP-video-1" className="w-full bg-black">
-          <VideoMediaBox key={`${video.player.id}:${video.iniciar > 0 ? "play" : "capa"}`} video={video.player} startPlaying={video.iniciar > 0} wrapperClassName="rounded-none border-0 shadow-none" />
+          {/* Computador/tablet: o vídeo não passa de 60% da altura da tela (16:9), centralizado na faixa preta. */}
+          <div className="mx-auto w-full md:max-w-[calc(60dvh*16/9)]">
+            <VideoMediaBox key={`${video.player.id}:${video.iniciar > 0 ? "play" : "capa"}`} video={video.player} startPlaying={video.iniciar > 0} wrapperClassName="rounded-none border-0 shadow-none" />
+          </div>
         </div>
         <div data-inv="TP-video-2" className="min-w-0 px-4 pt-3.5">
           <span className="inline-block max-w-full break-words rounded-md bg-superficie-2 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide">{dados.tipoVideo || "Vídeo"}</span>
@@ -185,7 +188,7 @@ export function CabecalhoLancamento({
     <>
       <section className="relative isolate flex flex-col items-center overflow-hidden px-4 pb-4 pt-6 text-center">
         {/* degradê da capa: a própria capa desfocada, esmaecendo no fundo da tela */}
-        <div aria-hidden="true" className="absolute inset-0 -z-10">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 md:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
           {capa ? (
             <SmartImg src={capa} size={100} alt="" className="size-full scale-125 object-cover opacity-45 blur-3xl saturate-150" />
           ) : (
