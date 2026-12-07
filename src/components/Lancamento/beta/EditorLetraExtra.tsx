@@ -50,7 +50,7 @@ export function EditorLetraExtra({ e, aoSincronizar }: { e: EditorEstado; aoSinc
       <Folha aberto={aberta === "letra"} titulo="Letra da música" aoFechar={() => setAberta(null)} movimento="beta">
         {(fechar) => (
           <div data-folha="letra" className="space-y-3">
-            <textarea rows={10} aria-label="Letra da música" value={e.letra} onChange={(ev) => e.setLetra(ev.target.value)} placeholder="Cole ou digite a letra completa..." className={AREA_EDITOR} />
+            <textarea rows={10} aria-label="Texto da letra" value={e.letra} onChange={(ev) => e.setLetra(ev.target.value)} placeholder="Cole ou digite a letra completa..." className={AREA_EDITOR} />
             <p className="text-[12px] text-texto-secundario">A letra só é gravada ao tocar em “Salvar alterações”.</p>
             <button type="button" onClick={() => fechar()} className={`${BOTAO_PRI} w-full`}>Pronto</button>
           </div>

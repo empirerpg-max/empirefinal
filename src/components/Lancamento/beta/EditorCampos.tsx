@@ -42,7 +42,7 @@ export function EditorCampos({ e }: { e: EditorEstado }) {
       <Folha aberto={aberto === "titulo"} titulo="Novo título" aoFechar={() => setAberto(null)} movimento="beta">
         {(fechar) => (
           <div data-folha="titulo" className="space-y-3">
-            <input type="text" aria-label="Novo título" value={e.titulo} onChange={(ev) => e.setTitulo(ev.target.value)} className={CAMPO_EDITOR} />
+            <input type="text" aria-label="Título do lançamento" value={e.titulo} onChange={(ev) => e.setTitulo(ev.target.value)} className={CAMPO_EDITOR} />
             {!e.titulo.trim() && <p role="alert" className="text-[13px] font-bold text-destructive">O título é obrigatório.</p>}
             <button type="button" disabled={!e.titulo.trim()} onClick={() => fechar()} className={`${BOTAO_PRI} w-full`}>Pronto</button>
           </div>
@@ -52,7 +52,7 @@ export function EditorCampos({ e }: { e: EditorEstado }) {
       <Folha aberto={aberto === "descricao"} titulo="Nova descrição" aoFechar={() => setAberto(null)} movimento="beta">
         {(fechar) => (
           <div data-folha="descricao" className="space-y-3">
-            <textarea rows={4} aria-label="Nova descrição" value={e.descricao} onChange={(ev) => e.setDescricao(ev.target.value)} placeholder="Descrição oficial do vídeo/clipe..." className={AREA_EDITOR} />
+            <textarea rows={4} aria-label="Descrição do lançamento" value={e.descricao} onChange={(ev) => e.setDescricao(ev.target.value)} placeholder="Descrição oficial do vídeo/clipe..." className={AREA_EDITOR} />
             <button type="button" onClick={() => fechar()} className={`${BOTAO_PRI} w-full`}>Pronto</button>
           </div>
         )}

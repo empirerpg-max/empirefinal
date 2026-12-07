@@ -19,6 +19,7 @@
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { dadosDaTela } from './dados-editor-2-3.mjs';
 import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
@@ -275,14 +276,37 @@ const TELAS_NOVAS = [
     await page.locator('[data-folha="publicar-faixa"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
+  // Task 19: o editor de lançamento (música, álbum, vídeo) e as folhas dele. O Material extra (ExtraMaterialEditor de hoje,
+  // componente reaproveitado e não editado) fica de fora: ele tem alvos < 44 px (ver o AVISO do roteiro editor-2-3) e só entra com OK do dono.
+  ...[['musica', 'musicas', 'Vidro Quebrado'], ['album', 'albuns', 'Prisma'], ['video', 'videos', 'Clipe Teste']].map(([n, cat, titulo]) => ({ nome: `editor-${n}`, url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    if (cat !== 'musicas') await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: cat === 'albuns' ? /^Álbuns$/ : /^Vídeos$/ }).click();
+    await page.getByRole('button', { name: `Editar ${titulo}` }).click();
+    await page.locator('[data-tela="editor-lancamento"]').waitFor({ timeout: 8000 });
+    if (cat === 'albuns') await page.getByText('Faixa Um', { exact: true }).waitFor({ timeout: 8000 });
+    await page.waitForTimeout(1200);
+  } })),
+  { nome: 'folha-editor-titulo', url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Editar Vidro Quebrado' }).click();
+    await page.getByRole('button', { name: 'Editar título' }).click();
+    await page.locator('[data-folha="titulo"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'folha-editor-adicionar-faixa', url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Álbuns$/ }).click();
+    await page.getByRole('button', { name: 'Editar Prisma' }).click();
+    await page.getByRole('button', { name: 'Adicionar faixa' }).click();
+    await page.locator('[data-folha="adicionar-faixa"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
   { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
     await page.locator('[data-inv="FO-4"]').click();
     await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
 ];
-async function abrirNova(w, h) {
-  const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados: DADOS_MEDIR, base: BASE });
+async function abrirNova(w, h, dados = DADOS_MEDIR) {
+  const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados, base: BASE });
+  if (dados !== DADOS_MEDIR) await simularFotosLook(r.page);
   coletarErros(r.page, BASE, erros);
   // uma visita rápida grava o estado do Beta no aparelho (sem ele o 1º desenho seria o da versão anterior)
   await r.page.goto(BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
@@ -291,7 +315,7 @@ async function abrirNova(w, h) {
 const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
   for (const [w, h] of VISTAS) {
-    const { page, ctx } = await abrirNova(w, h);
+    const { page, ctx } = await abrirNova(w, h, t.dados ? dadosDaTela([]) : DADOS_MEDIR);
     const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
     try {
       await page.goto(BASE + t.url);

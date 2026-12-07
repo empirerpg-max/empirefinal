@@ -87,7 +87,7 @@ export function EditorTracklist({ e, aoPublicar, aoSincronizar }: { e: EditorEst
       <Folha aberto={!!letraDe} titulo={letraDe ? `Letra · ${letraDe.titulo}` : "Letra"} aoFechar={() => setLetraDe(null)} movimento="beta">
         {(fechar) => (
           <div data-folha="letra-faixa" className="space-y-3">
-            <textarea rows={8} autoFocus aria-label="Letra da faixa" value={texto} onChange={(ev) => setTexto(ev.target.value)} placeholder="Cole ou digite a letra completa..." className={AREA_EDITOR} />
+            <textarea rows={8} autoFocus aria-label="Texto da letra da faixa" value={texto} onChange={(ev) => setTexto(ev.target.value)} placeholder="Cole ou digite a letra completa..." className={AREA_EDITOR} />
             <button
               type="button"
               disabled={gravando}
