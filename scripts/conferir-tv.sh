@@ -97,6 +97,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # (música, vídeo, álbum, foco), abrir direto no item, voltar, ⋯ do tópico, erros e larguras; imprime "INV ED-<n>".
   etapa "editor-2-3" node scripts/navegador/editor-2-3.mjs
   # Roteiros antigos da casca/Fórum que o Beta da fase 2+3 quebrou e foram atualizados (a versão anterior segue pelo caminho de hoje).
+  # Celular: página do lançamento e editor cobrem a tela toda (com e sem música no mini player), como antes do layout largo.
+  etapa "celular-tela-cheia" node scripts/navegador/celular-tela-cheia.mjs
   etapa "forum-link-notificacao (as duas versões)" node scripts/navegador/forum-link-notificacao.mjs
   # Comentário "Sem avaliação" (as duas versões): escolha, notas escondidas e POST com semAvaliacao.
   etapa "forum-sem-avaliacao" node scripts/navegador/forum-sem-avaliacao.mjs
