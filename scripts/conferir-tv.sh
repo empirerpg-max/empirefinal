@@ -46,6 +46,8 @@ etapa "sem insert direto em tv_chat_messages (src)" sem_insert_direto
 etapa "colunas tv_chat_messages (types.ts)" bun test scripts/chat-tv-colunas.test.ts
 # Fase 2+3: custo (polling/rotas fora da lista) e testes dos scripts novos (inventário, custo, rotas).
 etapa "custo beta (estático)" bash scripts/checar-custo-beta.sh
+# Tela cheia do Beta com cabeçalho desce pela área segura do topo (hora/bateria do iPhone não cobrem o título).
+etapa "área segura do topo (estático)" node scripts/checar-area-segura.mjs
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.

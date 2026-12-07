@@ -8,3 +8,10 @@ import type { CSSProperties } from "react";
  * com `mx-auto max-w-[1100px]` (docs/beta-fundacoes.md, "Layout largo").
  */
 export const ESTILO_TELA_FIXA: CSSProperties = { left: "var(--casca-esquerda, 0px)", bottom: "var(--casca-fixa-baixo, 0px)" };
+
+/**
+ * Cabeçalho de tela cheia (`fixed` a partir do topo): no iPhone/app instalado a barra de status (hora, bateria)
+ * fica por cima do app; o cabeçalho desce o conteúdo com `safe-area-inset-top`, como o topo da casca (CascaBeta).
+ * Altura total 3.5rem + a área segura; o miolo (h-full) continua com 3.5rem. Fora do iPhone a área vale 0 (igual a h-14).
+ */
+export const CABECALHO_SEGURO: CSSProperties = { height: "calc(3.5rem + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" };
