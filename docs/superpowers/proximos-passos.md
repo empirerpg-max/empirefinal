@@ -1,6 +1,6 @@
 # Próximos passos do redesenho (para retomar de qualquer sessão)
 
-Atualizado em 2026-12-07, depois de fechar a Entrega 2 (fase 2 + 3 concluída, esperando o OK do dono para o main). Quem retomar (pessoa ou
+Atualizado em 2026-12-07, depois de juntar a Entrega 2 ao main (fase 2 + 3 concluída, no main com o OK do dono). Quem retomar (pessoa ou
 Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
 
 ## Como o dono quer que o trabalho seja feito
@@ -156,7 +156,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | 1c — Para você, Premiações, boas-vindas, Como usar, player, Ponto, Awards | ✅ no main (c805f06), no ar |
 | **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
-| **2 + 3 — Charts; Catálogo e Fórum** | ✅ **Concluída (07/12), esperando o OK do dono para ir ao main.** Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. **Falta antes do main:** as correções aprovadas pelo dono (abaixo) e o `conferir-tv.sh` completo depois delas |
+| **2 + 3 — Charts; Catálogo e Fórum** | ✅ **no main (07/12, com o OK do dono, merge 659badc)**, junto com o play dos charts na versão oficial (d8052e9, 1493d9f). Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. Correções aprovadas feitas; `conferir-tv.sh` completo passou (7 etapas derrubadas pela queda do workerd local repassaram isoladas). **Fica de fora:** segurança em `claude/seguranca-editar-1796647443` (falta revisar a 21b e o dono decidir o efeito no Material extra), pontos do encarte 44 px (dono pode pedir exceção) |
 | 4 — Social | depois |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
@@ -204,7 +204,7 @@ começa a **Entrega 2 (Tasks 14–20)** numa conversa nova (ler este arquivo, o 
   cheia"; 🚀 de pre-save na lista do Fórum com +1 pedido?; título das telas na fonte do Beta e cartão do Compartilhar iguais ao protótipo?
 - Pendências Minor e achados das capturas: seção "Fase 2 + 3 — Entrega 1" de `docs/beta-fundacoes.md`, "Pendências".
 
-### Fechamento da Entrega 2 da fase 2 + 3 (07/12) — esperando o OK do dono
+### Fechamento da Entrega 2 da fase 2 + 3 (07/12) — no main (659badc)
 Estado: Tasks 14–20 feitas; revisão final (modelo caro) com 2 Important corrigidos (I1 seta do Fórum com `replace`, I2 Editar tópico do
 admin) e re-revisão limpa. **Nada foi para o main, nem push nem PR.** Próximo passo: terminar as correções aprovadas (abaixo), rodar o
 `conferir-tv.sh` completo no último commit (TUDO OK), mostrar ao dono as capturas e a lista de decisões e **perguntar se junta ao main**.
