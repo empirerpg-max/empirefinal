@@ -39,7 +39,7 @@ import { ConteudoMusica } from "./ConteudoMusica";
 import { ConteudoVideo } from "./ConteudoVideo";
 import { ListaComentarios } from "./ListaComentarios";
 import { useTopicoBeta } from "./useTopicoBeta";
-import { ESTILO_TELA_FIXA } from "./telaFixa";
+import { CABECALHO_SEGURO, ESTILO_TELA_FIXA } from "./telaFixa";
 
 const EditorLancamento = lazy(() => import("./EditorLancamento"));
 
@@ -297,7 +297,7 @@ export default function PaginaLancamento({
 
   return (
     <section data-tela="lancamento" data-tipo={tipo} aria-label={titulo ? `Lançamento ${titulo}` : "Lançamento"} className="fixed inset-0 z-[140] flex min-w-0 flex-col bg-background" style={ESTILO_TELA_FIXA}>
-      <header className="h-14 shrink-0 border-b border-linha bg-background/90 backdrop-blur">
+      <header className="shrink-0 border-b border-linha bg-background/90 backdrop-blur" style={CABECALHO_SEGURO}>
         <div className="mx-auto flex h-full w-full max-w-[1100px] items-center gap-1 px-1">
           <button type="button" data-inv="TP-1" onClick={() => fechar()} className={`flex min-h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 text-[15px] font-bold text-destaque ${CLASSE_TOQUE}`}>
             <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />

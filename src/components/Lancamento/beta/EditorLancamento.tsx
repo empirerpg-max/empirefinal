@@ -16,7 +16,7 @@ import { EditorTracklist } from "./EditorTracklist";
 import { FolhaPublicarFaixa } from "./FolhaPublicarFaixa";
 import { BOTAO_PRI, BOTAO_SEC, Mensagem } from "./PecasEditor";
 import { useEditorLancamento } from "./useEditorLancamento";
-import { ESTILO_TELA_FIXA } from "./telaFixa";
+import { CABECALHO_SEGURO, ESTILO_TELA_FIXA } from "./telaFixa";
 
 /** `aoFechar` roda quando a camada fecha (voltar, seta, Cancelar ou depois de salvar): quem abriu atualiza a lista dele. */
 export default function EditorLancamento({ item, categoria, artista, aoFechar }: { item: ItemParaEditar; categoria: CategoriaEditor; artista: string; aoFechar: () => void }) {
@@ -55,7 +55,7 @@ export default function EditorLancamento({ item, categoria, artista, aoFechar }:
 
   return (
     <section data-tela="editor-lancamento" data-categoria={categoria} aria-label={`Editar ${e.item.titulo}`} className="fixed inset-0 z-[150] flex min-w-0 flex-col bg-background" style={ESTILO_TELA_FIXA}>
-      <header className="h-14 shrink-0 border-b border-linha bg-background/90 backdrop-blur">
+      <header className="shrink-0 border-b border-linha bg-background/90 backdrop-blur" style={CABECALHO_SEGURO}>
         <div className="mx-auto flex h-full w-full max-w-[1100px] items-center gap-1 px-1">
           <button type="button" data-inv="ED-1" aria-label="Voltar para lista" onClick={() => fechar()} className={`flex min-h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 text-[15px] font-bold text-destaque ${CLASSE_TOQUE}`}>
             <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
