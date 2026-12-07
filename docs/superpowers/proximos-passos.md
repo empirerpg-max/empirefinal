@@ -91,6 +91,12 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
   - **`casca-movimento` oscila por amostragem de quadros** (cada rodada falha uma animação diferente sem nenhum CSS de animação
     mudado: ⋯ 0,369 s, troca de tela). Virou: refaz a medição até 3 vezes só quando a duração passa por pouco (até 0,45 s), sem
     relaxar o limite de 0,3 s. Regra: oscilação conhecida vira repetição limitada no próprio roteiro, nunca "rodar de novo até passar" à mão.
+- 2+3 (depois do main, 07/12) — **o dono achou no computador**: página do lançamento e editor em `fixed inset-0` cobriam a barra
+  lateral e esticavam o conteúdo (a auditoria em 1300 só media alvos de 44 px, não o desenho). Virou: `scripts/navegador/layout-largo.mjs`
+  (lateral visível, conteúdo `[data-conteudo-beta]` ≤ 1104 px centralizado, título dentro dele, texto ≥ 12 px da borda, tela acima da
+  barra do player) em 720/768/1300/1893 nos roteiros do lançamento, editor e Meus lançamentos, e `celular-tela-cheia.mjs` (no celular a
+  tela fixa cobre tudo, com e sem mini player) no conferir. **Toda tela nova do Beta passa no layout-largo** (regra em beta-fundacoes,
+  "Layout largo"). Pendente Minor: borda direita e mini player do tablet não são checados.
 - 2+3 (Entrega 2) — o que a revisão final achou à mão e o que virou ou deve virar checagem:
   - **(a) Roteiro que só olha a barra de endereço não vê entrada de histórico órfã** (I1 e I2: depois de fechar, "mais um voltar" não ia
     para a tela anterior). Virou: `lancamento-2-3.mjs` faz o voltar seguinte depois de cada fechamento (seta ‹ Fórum de página aberta por link,
