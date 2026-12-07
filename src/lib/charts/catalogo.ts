@@ -52,14 +52,23 @@ export function indexarCatalogoDoApp<T extends ItemCatalogo>(itens: T[]): Indice
   return { mapa, exato, itens };
 }
 
-/** Item do catálogo da linha do chart (`tit` costuma vir "Artista - Título"; `art` só entra como segunda chance). */
+/**
+ * Item do catálogo da linha do chart (`tit` costuma vir "Artista - Título"; `art` só entra como segunda chance).
+ * Ordem: com artista antes de sem artista (nunca troca o artista), e dentro de cada uma o título exato antes do
+ * título sem parênteses — assim a versão oficial vence a ao vivo sem pular para a música de outro artista.
+ */
 export function acharNoCatalogo<T extends ItemCatalogo>(catalogo: IndiceCatalogo<T>, tit: string, art = ""): T | null {
+  const item = (i: number | undefined) => (i === undefined ? null : (catalogo.itens[i] ?? null));
+  const exato = (t: string) => (t ? item(catalogo.exato.get(chaveMusica(t))) : null);
+  const semParenteses = (t: string) => {
+    const m = t ? catalogo.mapa.get(normalizarTitulo(t)) : undefined;
+    return m ? item(Number(m.codigoUnico)) : null;
+  };
   const partes = tit.split(" - ");
-  const exatos = [tit, partes.length > 1 ? partes.slice(1).join(" - ") : "", art ? `${art} - ${tit}` : ""];
-  for (const t of exatos) {
-    const i = t ? catalogo.exato.get(chaveMusica(t)) : undefined;
-    if (i !== undefined) return catalogo.itens[i] ?? null;
-  }
-  const m = buscarNoCatalogo(tit, catalogo.mapa) ?? (art ? buscarNoCatalogo(`${art} - ${tit}`, catalogo.mapa) : undefined);
-  return m ? (catalogo.itens[Number(m.codigoUnico)] ?? null) : null;
+  const temArtista = partes.length > 1;
+  const comArtista = [temArtista ? tit : "", art ? `${art} - ${tit}` : ""].filter(Boolean);
+  const soTitulo = temArtista ? partes.slice(1).join(" - ") : tit;
+  for (const t of comArtista) { const r = exato(t); if (r) return r; }
+  for (const t of comArtista) { const r = semParenteses(t); if (r) return r; }
+  return exato(soTitulo) ?? semParenteses(soTitulo);
 }

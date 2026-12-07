@@ -47,3 +47,17 @@ describe("versões da mesma música (mesmo título base)", () => {
   });
 });
 
+describe("nunca troca o artista para achar o título exato", () => {
+  const cat2 = indexarCatalogoDoApp([
+    { title: "Home", artist: "X", audioUrl: "x" },
+    { title: "Home (Live)", artist: "TED", audioUrl: "ted-live" },
+  ]);
+  test("TED - Home acha a música do TED, mesmo sendo só a ao vivo", () => {
+    expect(acharNoCatalogo(cat2, "TED - Home")?.audioUrl).toBe("ted-live");
+    expect(acharNoCatalogo(cat2, "Home", "TED")?.audioUrl).toBe("ted-live");
+  });
+  test("artista sem música no catálogo ainda cai no título (comportamento de antes)", () => {
+    expect(acharNoCatalogo(cat2, "Outro - Home")?.audioUrl).toBe("x");
+  });
+});
+
