@@ -214,22 +214,14 @@ Depois: **fase 4 — Social** (conversa nova; ler este arquivo, o spec 5.x do So
   nota do `CommentModal` de hoje (R3); `excluir` do hook não existe, só `acoesAdmin.excluirTopico` com a confirmação de hoje (R4);
   álbum antigo fica na tela de hoje; música de álbum antigo com tópico publicado entra em Músicas; corrigir agora as peças antigas (abaixo).
 
-#### Correções aprovadas pelo dono — em andamento (Entrega 2, fechamento)
-O dono decidiu corrigir agora as peças antigas reaproveitadas; a versão anterior muda junto nesses pontos, com a aprovação dele. Outro
-agente faz este trabalho depois do fechamento da documentação (os componentes não foram tocados aqui). Medidas atuais:
-- **`CommentModal`** (tela Avaliar, 11 falhas da auditoria em 320/390/1300/deitado): alvos < 44 px (X do topo 36x36; faixas de nota "45 - 60",
-  "61 - 75", "76 - 90", "91 - 100" ~114-158x38-39; 4 botões 28x28 sem nome; "Cancelar" 94x36; "PUBLICAR COMENTÁRIO" 160x36 em 1300 px);
-  contraste (Com avaliação 1,18:1; "76 - 90" 1,18:1; "Publicar Comentário" 1,18:1); texto cortado com "…" em 320 ("COM AVALIAÇÃO" sw 111 > cw 93,
-  "SEM AVALIAÇÃO" 109 > 93).
-- **`EncarteViewer`** (compartilhado com Fórum, GestaoPreSave e PreSavePublicPage): "Fechar" 32x32, "Próxima página" 36x36, pontos "Ir pra página 1" 20x6 e
-  "Ir pra página 2" 6x6.
-- **`ExtraMaterialEditor`** (Material extra do editor): 6 alvos < 44 px em 320 e 390: Shop 32, campo 37, botão sem nome 32, "Adicionar produto" 16, Info 32, Visual 32.
-- **`GestaoPreSave`** (aba Pre-save de Meus lançamentos): "NOVA CAMPANHA" 160x36; "Top 10/20/30" ~55-57x25; contraste "Nova campanha" 1,07:1 e "Top10" 1,07:1;
-  "…" em "Lançamento em 10/12/2026 · Com missões" (320: 239 > 128; 390: 239 > 198); o "← Voltar" interno não tem entrada de histórico (precisa
-  `history.pushState` com marca própria e fechar no `popstate`).
-Quando ficarem prontos: rodar `AUDITAR_PRESAVE=1 node scripts/navegador/tv-beta-auditoria.mjs` e a auditoria padrão (638/654 hoje, as 16 falhas
-são só `folha-avaliar` e `lancamento-album-encarte`), refazer as capturas afetadas e só então o `conferir-tv.sh` completo. A auditoria NÃO ganha
-exceção nova (`EXCECOES` fica como está).
+#### Correções aprovadas pelo dono — concluído (Task 22, 07/12)
+O dono aprovou corrigir as peças antigas reaproveitadas (a versão anterior muda junto, só em visual/toque/voltar; nada de envio, gravação, rotas ou dados):
+- **`CommentModal`** (+ `RichTextToolbar`, que também vale no Fórum/Social): X, faixas de nota, ícones de formatação, Cancelar e Publicar com 44 px; cores do botão ativo em hex (o contraste passa a ser medido); "Com/Sem avaliação" quebra em vez de cortar com "…".
+- **`EncarteViewer`**: Fechar, setas e pontos (área de 44 px; fileira rola se houver muitas páginas).
+- **`ExtraMaterialEditor`**: Shop/Info/Visual, campo do produto, remover, adicionar e setas/remover de bloco com 44 px. O aviso do `editor-2-3.mjs` virou checagem que falha.
+- **`GestaoPreSave`**: Nova campanha, Top 10/20/30, X do formulário e ← Voltar com 44 px; subtítulo da campanha quebra em vez de cortar; formulário, detalhe e capa em tela cheia são camadas `useHistoryOverlay` (voltar do celular fecha só a de cima; passo `presave voltar` em `meus-lancamentos-2-3.mjs`, provado que falha sem a correção).
+- A auditoria padrão agora mede a aba Pre-save (sem `AUDITAR_PRESAVE`) e o editor; 674/674 OK, nenhuma exceção nova. Capturas refeitas em `docs/superpowers/capturas/fase-2-3-entrega-2/`.
+- Fica de fora (Minor): `MissaoModal`, editar faixa e os outros modais internos do `GestaoPreSave` seguem sem entrada própria no histórico.
 
 #### Pendências da Entrega 2 (curtas)
 - **Popup Shop/Info** da página do lançamento sem entrada de histórico (voltar sai da página; deveria fechar só o popup).

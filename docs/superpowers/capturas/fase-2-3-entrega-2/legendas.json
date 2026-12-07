@@ -42,7 +42,7 @@
   "lancamento-encarte": {
     "confere": "tocar numa página do encarte abre o visualizador com X, contagem 1/2, seta e pontos; voltar fecha só o visualizador.",
     "falta": [
-      "o visualizador é o componente de hoje (reaproveitado): Fechar 32 px, Próxima 36 px e os pontos abaixo de 44 px. O dono aprovou corrigir (muda as duas versões); correção em andamento no fechamento da Entrega 2.",
+      "o visualizador é o componente de hoje (reaproveitado) e agora tem Fechar, setas e pontos com 44 px de toque (o dono aprovou; muda as duas versões).",
       "a imagem do encarte aparece em cor sólida porque os dados de teste não têm arte."
     ]
   },
@@ -56,7 +56,7 @@
   "meus-lancamentos-presave": {
     "confere": "a aba Pre-save mostra a Gestão Pre save de hoje dentro de Meus lançamentos: Nova campanha, campanhas com selo Ativa/Lançado e o ranking Top 10/20/30.",
     "falta": [
-      "é o componente de hoje reaproveitado: alvos abaixo de 44 px, a data cortada com ... em 320 px e o ← Voltar interno sem entrada no histórico. O dono aprovou corrigir; correção em andamento no fechamento da Entrega 2."
+      "é o componente de hoje reaproveitado, corrigido a pedido do dono (muda as duas versões): alvos de 44 px, a data da campanha quebra em duas linhas em vez de cortar com ... e o ← Voltar do detalhe e do formulário fecha só a camada (voltar do celular)."
     ]
   },
   "publicar-faixa": {
@@ -68,7 +68,7 @@
   "editor-musica": {
     "confere": "o editor do Beta tem Trocar capa, Título, Data, Mídia, Letra e Material extra em linhas simples, cada uma abre uma folha; salva com os mesmos pedidos e o mesmo corpo do editor de hoje (conferido byte a byte).",
     "falta": [
-      "o Material extra (Shop, Info, Visual) ainda é o componente de hoje, com 6 alvos abaixo de 44 px. O dono aprovou corrigir; correção em andamento no fechamento da Entrega 2.",
+      "o Material extra (Shop, Info, Visual) é o componente de hoje, agora com alvos de 44 px (o dono aprovou; muda as duas versões).",
       "a data é só de leitura (como hoje)."
     ]
   },
