@@ -77,7 +77,7 @@ function dadosDaTela(posts, { editarFalha = false, pendentesFalha = false } = {}
 }
 
 async function abrir(url, { perfil = 'jogador', largura = 390, altura = 844, posts = [], dados = {}, opcoes = {}, versao = 'beta' } = {}) {
-  const r = await abrirPagina(browser, { largura, altura, perfil, beta: { modo: 'todos', versao }, dados: { ...dadosDaTela(posts, opcoes), ...dados }, base: BASE, agora: null });
+  const r = await abrirPagina(browser, { dsf: Number(process.env.DSF) || 1, largura, altura, perfil, beta: { modo: 'todos', versao }, dados: { ...dadosDaTela(posts, opcoes), ...dados }, base: BASE, agora: null });
   r.pedidos = [];
   r.posts = posts;
   r.dialogos = [];

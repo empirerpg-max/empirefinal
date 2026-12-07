@@ -85,5 +85,25 @@
       "o 🚀 custa um pedido a mais na abertura da lista (teto do Fórum de 6 para 7, aprovado: R5).",
       "a versão anterior não tem o 🚀 (a versão anterior fica idêntica)."
     ]
+  },
+  "lancamento-video-1300": {
+    "confere": "computador (1300 px): a barra lateral da casca fica visível, o vídeo não passa de 60% da altura (16:9, centralizado em faixa preta) e o conteúdo e o rodapé ficam centralizados, até 1100 px, com 16 px de margem.",
+    "falta": []
+  },
+  "lancamento-musica-1300": {
+    "confere": "computador (1300 px): página da música ao lado da barra lateral, conteúdo centralizado até 1100 px; o fundo desfocado da capa esmaece nas bordas.",
+    "falta": []
+  },
+  "lancamento-album-768": {
+    "confere": "tablet (768 px): página do álbum ao lado do trilho de 92 px, com 16 px de margem; antes cobria o trilho e o texto colava na borda.",
+    "falta": []
+  },
+  "editor-musica-1300": {
+    "confere": "computador (1300 px): editor ao lado da barra lateral, conteúdo centralizado até 1100 px.",
+    "falta": []
+  },
+  "meus-lancamentos-1300": {
+    "confere": "computador (1300 px): lista de Meus lançamentos com conteúdo centralizado até 1100 px ao lado da barra lateral.",
+    "falta": []
   }
 }

@@ -27,7 +27,7 @@ const ABAS = { musica: 'musicas', video: 'videos', album: 'albuns' };
 const TITULO = { musica: 'Vidro Quebrado', video: 'Clipe Teste', album: 'Álbum Teste' };
 
 async function abrir(url, { dados = {}, largura = 390, altura = 844, perfil = 'jogador', antes } = {}) {
-  const r = await abrirPagina(browser, { largura, altura, perfil, beta: { modo: 'todos', versao: 'beta' }, dados: { ...DADOS_MEDIR, ...dados }, base: BASE, agora: null });
+  const r = await abrirPagina(browser, { dsf: Number(process.env.DSF) || 1, largura, altura, perfil, beta: { modo: 'todos', versao: 'beta' }, dados: { ...DADOS_MEDIR, ...dados }, base: BASE, agora: null });
   if (antes) await antes(r.page);
   r.pedidos = [];
   r.dialogos = [];

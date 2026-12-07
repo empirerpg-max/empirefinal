@@ -32,7 +32,7 @@ const browser = await chromium.launch();
 async function abrir(url, { perfil = 'jogador', largura = 390, altura = 844, opcoes = {}, versao = 'beta', dados = {} } = {}) {
   const capt = [];
   const beta = versao === 'beta' ? { modo: 'todos', versao: 'beta' } : { modo: 'desligado', versao: 'anterior' };
-  const r = await abrirPagina(browser, { largura, altura, perfil, beta, dados: { ...dadosDaTela(capt, opcoes), ...dados }, base: BASE });
+  const r = await abrirPagina(browser, { dsf: Number(process.env.DSF) || 1, largura, altura, perfil, beta, dados: { ...dadosDaTela(capt, opcoes), ...dados }, base: BASE });
   await simularFotosLook(r.page);
   r.capt = capt; r.pedidos = []; r.dialogos = [];
   r.page.on('dialog', (d) => { r.dialogos.push(d.message()); void d.accept(); });

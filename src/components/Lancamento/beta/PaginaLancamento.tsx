@@ -382,7 +382,7 @@ export default function PaginaLancamento({
       </div>
 
       <footer className="absolute inset-x-0 bottom-0 border-t border-linha bg-background/95 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-       <div className="mx-auto w-full max-w-[1100px] px-4">
+       <div className="mx-auto w-full max-w-[1100px] px-3 md:px-4">
         <button
           type="button"
           data-inv="TP-10"
