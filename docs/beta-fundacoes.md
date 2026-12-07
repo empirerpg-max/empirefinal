@@ -951,8 +951,7 @@ dados de teste em `scripts/navegador/dados-capturas-2-3.mjs`).
    abre com a imagem antiga (e a imagem já foi enviada).
 6. Resumo do Fórum: o intervalo adaptativo conta só comentário de vídeo com tópico (linhas sem tópico também são lidas); com milhares de
    tópicos o JSON pode passar do tamanho de linha do D1 e o `UPDATE` falharia sempre. Registrar o tamanho e cortar `ultimoTrecho`.
-7. `/empire-play/album/$id` e `/meus-lancamentos` desenham um `<main>` vazio no Beta até as Tasks 14–17 (nenhum link do app leva até lá;
-   a URL digitada mostra tela vazia sem aviso).
+7. (resolvido nas Tasks 17 e 18) `/empire-play/album/$id` e `/meus-lancamentos` agora desenham a página do lançamento e Meus lançamentos.
 8. Charts: falha em meses/artistas do mês mostra o mesmo que "vazio"; `ChartPlaylist` lê `/api/empire-play/musicas` com chave de cache
    própria (`charts-beta`): 1 pedido repetido vindo do Catálogo.
 9. `PaginaGenero` abre o Top com a camada antiga (`empireSlidingPlaylist`) dentro do `CatalogoBeta`, que tem `useHistoryOverlay`;
@@ -963,3 +962,23 @@ dados de teste em `scripts/navegador/dados-capturas-2-3.mjs`).
     Buscar (`Buscar músicas, vídeos, álbuns, artistas`) fica cortado no fim; "1 faixas" no singular errado em Biblioteca › Salvos.
 11. Uma classe inexistente (`bg-fundo`) deixou a folha das listas da Biblioteca transparente; corrigida (`bg-background`). Falta uma
     checagem automática que ache classe de cor sem token (ver "Aprendizados de processo").
+
+## Fase 2 + 3 — Meus lançamentos (Task 18) e 🚀 do Fórum (Task 18b)
+
+- **Rota** `/meus-lancamentos` (só Beta; a versão anterior desvia para `/empire-play`): `src/components/Lancamento/beta/MeusLancamentos.tsx`
+  (`ScrollRow` `Músicas · Vídeos · Álbuns · Pre-save` + artista), `FolhaPublicarFaixa.tsx` (Publicar), `AbaPreSave.tsx`; regras puras testadas em
+  `src/lib/lancamento/meusLancamentos.ts`.
+- **Entradas** (3): Criar › "Editar meus lançamentos" (`src/lib/casca/criar.ts`), Meu Império › Estúdio › "Meus lançamentos" e ⋯ "Editar lançamento"
+  da página do lançamento. "Sincronizar letra" do Criar continua indo ao editor de hoje na Gestão.
+- **Leituras** (as de hoje, 3 ao abrir, nada repete): `/api/user/me` (artistas do jogador; jogador comum só vê os vinculados a ele, admin também
+  escreve outro artista), `/api/editar?artist=&tipo=` (a mesma do `EditModal`), `/api/gestao/faixas-pendentes?artista=` (só na aba Músicas) e
+  `/api/albuns-antigos` (só em Álbuns, "Material antigo": Editar leva à tela de hoje do álbum legado, onde está o Excluir).
+- **Publicar** uma faixa pendente: `POST /api/gestao/faixa/publicar` (mesmo corpo do `EditModal`; foco do lançamento obrigatório fora de TRACKLIST ALBUM).
+- **Editar** abre o `EditModal` de hoje por cima (ele ainda pede para tocar de novo no lápis da lista dele; o editor no visual novo é a Task 19).
+- **Aba Pre-save** = `GestaoPreSave` de hoje dentro da tela (mesmas rotas `/api/presave/*`, componente intocado). Pendências até a Task 19: o "← Voltar"
+  do detalhe/formulário é estado interno (não entrada do histórico) e a aba falha a auditoria (alvos < 44 px, texto cortado com "…"; medir com
+  `AUDITAR_PRESAVE=1 node scripts/navegador/tv-beta-auditoria.mjs`).
+- **🚀 na lista do Fórum** (`FO-18`): `useListasForum` lê `/api/presave/banners-ativos` (a leitura do carrossel/Para você, cache de 5 min) e
+  `presaveIdsAtivos` (`src/lib/forum/lista.ts`) marca só álbum com campanha ativa. +1 pedido na abertura da lista: teto do `/empire-play/forum` 6 → 7
+  (`tetos-2-3.json`, campo `extra`).
+- Roteiros: `meus-lancamentos-2-3.mjs` (blocos `entradas,lista,publicar,editar,presave,jogador,larguras`; ids `ED-lista-*` e `PS-*`) e `forum-2-3.mjs` (bloco `presave`).

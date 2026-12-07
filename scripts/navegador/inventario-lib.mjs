@@ -64,4 +64,4 @@ export function classificar(itens, taskEntregue) {
 }
 
 /** Roteiros que podem registrar `INV <id>` (nome do arquivo em scripts/navegador/, sem .mjs). */
-export const ROTEIROS_DO_INVENTARIO = ['charts-2-3', 'catalogo-2-3', 'forum-2-3', 'lancamento-2-3', 'links-2-3'];
+export const ROTEIROS_DO_INVENTARIO = ['charts-2-3', 'catalogo-2-3', 'forum-2-3', 'lancamento-2-3', 'meus-lancamentos-2-3', 'links-2-3'];

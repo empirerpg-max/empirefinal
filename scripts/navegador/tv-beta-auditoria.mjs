@@ -257,6 +257,24 @@ const TELAS_NOVAS = [
     await page.getByRole('radio', { name: 'Sem avaliação' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
+  // Task 18: Meus lançamentos (lista, a aba Pre-save com a Gestão de hoje dentro, e a folha Publicar faixa).
+  { nome: 'meus-lancamentos', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.locator('[data-linha-edicao]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+  } },
+  // A aba Pre-save traz a Gestão Pre save de hoje (componente antigo, intocado até a Task 19): falha alvos < 44 px
+  // ("Nova campanha", "Top 10/20/30"), contraste lido em cor oklch e o "Lançamento em … · Com missões" cortado com "…".
+  // Fica fora da rodada padrão (não é exceção aceita: é pendência da Task 19); AUDITAR_PRESAVE=1 mede.
+  ...(process.env.AUDITAR_PRESAVE ? [{ nome: 'meus-lancamentos-presave', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: 'Pre-save' }).click();
+    await page.getByText('Gestão Pre save').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(1200);
+  } }] : []),
+  { nome: 'folha-publicar-faixa', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: /^Publicar Faixa Pendente/ }).click();
+    await page.locator('[data-folha="publicar-faixa"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
   { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
     await page.locator('[data-inv="FO-4"]').click();
     await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });

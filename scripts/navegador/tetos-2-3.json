@@ -150,5 +150,13 @@
     "teto": 19,
     "desdeTask": 13,
     "_nota": "Os 3 primeiros tópicos da lista (álbum, vídeo, música): 18 pedidos (trocar o tipo do tópico custa 1 leitura da lista desse tipo). Antes da correção do I2: 22."
+  },
+  "/meus-lancamentos": {
+    "base": null,
+    "pedidosBase": null,
+    "tetoFixo": 4,
+    "teto": 4,
+    "desdeTask": 18,
+    "_nota": "Tela nova do Beta (sem equivalente de hoje; o EditModal só lê a lista ao abrir). Leituras: /api/user/me (artistas do jogador), /api/editar (lista) e /api/gestao/faixas-pendentes (Publicar). Nada repete sozinho."
   }
 }

@@ -1,12 +1,12 @@
 // Telas do Catálogo no Beta (fase 2+3): Início · Buscar · Biblioteca (pílulas no alto), a página de gênero e,
-// por enquanto como marcadores, Álbum e Meus lançamentos (Tasks seguintes).
+// por enquanto como marcador, Álbum (Meus lançamentos tem a rota e a tela próprias, Task 18).
 import { Suspense, lazy } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { FileiraOpcoes, Quadro, TituloTela } from "./pecas";
 
-export type TelaCatalogo = "inicio" | "buscar" | "biblioteca" | "genero" | "album" | "meus-lancamentos";
+export type TelaCatalogo = "inicio" | "buscar" | "biblioteca" | "genero" | "album";
 
 const InicioCatalogo = lazy(() => import("./InicioCatalogo"));
 const BuscarCatalogo = lazy(() => import("./BuscarCatalogo"));
