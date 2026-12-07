@@ -246,6 +246,19 @@ const TELAS_NOVAS = [
     await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(800);
   } })),
+  // Letra de uma faixa aberta (álbum) e o visualizador do encarte (Task 20): mesmos limites, sem exceção.
+  { nome: 'lancamento-album-letra', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /^Letra de / }).first().click();
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'lancamento-album-encarte', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    const mini = page.locator('[data-encarte-pagina]').first();
+    await mini.scrollIntoViewIfNeeded(); await mini.click();
+    await page.getByText(/Encarte · 1\//).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(800);
+  } },
   { nome: 'folha-menu-lancamento', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
     await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
     await page.getByRole('button', { name: 'Mais opções' }).click();

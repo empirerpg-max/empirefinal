@@ -109,7 +109,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
     etapa "casca-beta" node scripts/navegador/casca-beta.mjs
   fi
   # Por último: depende dos roteiros acima (linhas "INV <id>" nos logs).
-  etapa "inventário 2+3" node scripts/navegador/inventario-2-3.mjs
+  # ENTREGA=1: nenhum id pendente nem esperando o dono (Entrega 2 fechada na Task 20).
+  etapa "inventário 2+3" env ENTREGA=1 node scripts/navegador/inventario-2-3.mjs
 fi
 
 echo "----"
