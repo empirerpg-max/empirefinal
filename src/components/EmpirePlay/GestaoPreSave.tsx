@@ -266,7 +266,7 @@ export function GestaoPreSave({
             setMostrarForm(true);
             setSelecionada(null);
           }}
-          className="flex items-center gap-1.5 px-4 min-h-11 rounded-xl text-xs font-black uppercase tracking-wider bg-[#d946ef] hover:bg-[#e879f9] text-black transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-4 min-h-11 rounded-xl text-xs font-black uppercase tracking-wider bg-[#e12afb] hover:bg-[#ed6aff] text-black transition-colors shrink-0"
         >
           <Plus className="size-4 shrink-0" />
           <span className="truncate">Nova campanha</span>
@@ -372,7 +372,7 @@ function LeaderboardPreSave() {
               key={n}
               onClick={() => setLimite(n)}
               className={`px-3 min-h-11 min-w-11 rounded-lg text-[11px] font-bold shrink-0 ${
-                limite === n ? "bg-[#d946ef] text-black" : "bg-white/5 text-neutral-300"
+                limite === n ? "bg-[#e12afb] text-black" : "bg-white/5 text-neutral-300"
               }`}
             >
               Top {n}
@@ -1081,6 +1081,7 @@ function CalendarioCampanha({
   onAtualizada: (c: Campanha) => void;
 }) {
   const [diaAberto, setDiaAberto] = useState<MissaoDia | null>(null);
+  const { fechar: fecharMissao } = useHistoryOverlay(!!diaAberto, () => setDiaAberto(null));
   const [capaExpandida, setCapaExpandida] = useState(false);
   const { fechar: fecharCapa } = useHistoryOverlay(capaExpandida, () => setCapaExpandida(false));
   const diasFaltando = Math.max(
@@ -1246,7 +1247,7 @@ function CalendarioCampanha({
           missao={diaAberto}
           faixas={campanha.faixas}
           perfisMidia={perfisMidia}
-          onFechar={() => setDiaAberto(null)}
+          onFechar={() => fecharMissao()}
           onCompletada={() => {
             setDiaAberto(null);
             recarregar();
@@ -1283,6 +1284,7 @@ function TracklistEditor({
   onAtualizada: (c: Campanha) => void;
 }) {
   const [editando, setEditando] = useState<Faixa | null>(null);
+  const { fechar: fecharEdicao } = useHistoryOverlay(!!editando, () => setEditando(null));
   const editaveis = faixas.filter((f) => f.inedita);
   if (editaveis.length === 0) return null;
 
@@ -1322,7 +1324,7 @@ function TracklistEditor({
           campanhaId={campanhaId}
           telegramId={telegramId}
           faixa={editando}
-          onFechar={() => setEditando(null)}
+          onFechar={() => fecharEdicao()}
           onSalva={(c) => {
             setEditando(null);
             onAtualizada(c);
@@ -1481,6 +1483,7 @@ function MissaoModal({
   // (ver confirmarMissaoComPost abaixo). No final das contas o post cai no
   // mesmo Social de sempre.
   const [composerOpen, setComposerOpen] = useState(false);
+  const { fechar: fecharComposer } = useHistoryOverlay(composerOpen, () => setComposerOpen(false));
   const [confirmando, setConfirmando] = useState(false);
   const [perfilArtista, setPerfilArtista] = useState("");
   const [faixaOrdemRevelada, setFaixaOrdemRevelada] = useState<number | "">("");
@@ -2025,7 +2028,7 @@ function MissaoModal({
           allowedTypes={composerAllowedTypes}
           initialType={composerAllowedTypes?.length === 1 ? composerAllowedTypes[0] : null}
           profiles={[]}
-          onClose={() => setComposerOpen(false)}
+          onClose={() => fecharComposer()}
           onPosted={confirmarMissaoComPost}
         />
       )}

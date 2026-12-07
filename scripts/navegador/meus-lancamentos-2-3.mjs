@@ -75,8 +75,8 @@ function dadosDaTela(posts, { editarFalha = false, pendentesFalha = false } = {}
   };
 }
 
-async function abrir(url, { perfil = 'jogador', largura = 390, altura = 844, posts = [], dados = {}, opcoes = {} } = {}) {
-  const r = await abrirPagina(browser, { largura, altura, perfil, beta: { modo: 'todos', versao: 'beta' }, dados: { ...dadosDaTela(posts, opcoes), ...dados }, base: BASE, agora: null });
+async function abrir(url, { perfil = 'jogador', largura = 390, altura = 844, posts = [], dados = {}, opcoes = {}, versao = 'beta' } = {}) {
+  const r = await abrirPagina(browser, { largura, altura, perfil, beta: { modo: 'todos', versao }, dados: { ...dadosDaTela(posts, opcoes), ...dados }, base: BASE, agora: null });
   r.pedidos = [];
   r.posts = posts;
   r.dialogos = [];
@@ -364,6 +364,47 @@ try {
       confere(caminho(v.page) !== '/meus-lancamentos', `presave voltar: sobrou entrada órfã depois do "← Voltar" (${caminho(v.page)})`);
     }
     await v.ctx.close();
+    // Outras camadas do Pre-save (capa em tela cheia, missão do dia, editar faixa): cada uma tem a própria entrada;
+    // voltar do celular fecha só ela e deixa o detalhe da campanha aberto.
+    const COM_CAPA = { ...CAMPANHA_ATIVA, capaUrl: 'https://example.com/capa.jpg' };
+    const w = await abrir('/meus-lancamentos', { dados: { '/api/presave/minhas-campanhas': { success: true, data: [COM_CAPA, CAMPANHA_LANCADA] }, '/api/presave/campanha': { success: true, data: COM_CAPA } } });
+    await categoria(w.page, 'Pre-save');
+    const noDetalhe = async () => (await texto(w.page, /Contador de pre-save/i, 1500)) && caminho(w.page) === '/meus-lancamentos';
+    if (await clicar(w.page, w.page.getByRole('button', { name: /Prisma/ }), 'camadas: abrir Prisma')) {
+      if (await clicar(w.page, w.page.getByRole('button', { name: 'Ver capa em tela cheia' }), 'camadas: capa em tela cheia')) {
+        confere(await texto(w.page, /Encarte · 1\/1/, 2500), 'presave capa: o visualizador não abriu');
+        await voltar(w.page);
+        confere(!(await texto(w.page, /Encarte · 1\/1/, 400)) && await noDetalhe(), `presave capa: voltar do celular não fechou só a capa (${caminho(w.page)})`);
+      }
+      if (await clicar(w.page, w.page.getByRole('button', { name: /Dia 2/ }), 'camadas: missão do dia')) {
+        confere(await visivel(w.page.getByPlaceholder('Título da entrevista'), 2000), 'presave missão: o modal não abriu');
+        await voltar(w.page);
+        confere(!(await visivel(w.page.getByPlaceholder('Título da entrevista'), 400)) && await noDetalhe(), `presave missão: voltar do celular não fechou só a missão (${caminho(w.page)})`);
+      }
+      if (await clicar(w.page, w.page.getByRole('button', { name: /Faixa Um/ }), 'camadas: editar faixa')) {
+        confere(await visivel(w.page.getByPlaceholder('Nome da faixa'), 2000), 'presave faixa: o modal não abriu');
+        await voltar(w.page);
+        confere(!(await visivel(w.page.getByPlaceholder('Nome da faixa'), 400)) && await noDetalhe(), `presave faixa: voltar do celular não fechou só a edição (${caminho(w.page)})`);
+      }
+    }
+    await w.ctx.close();
+    // Atalho ?aba=nova (Criar › Pre-save) e a rota da versão anterior: voltar fecha o formulário; voltar de novo sai da tela.
+    for (const [rotulo, versao] of [['beta', 'beta'], ['anterior', 'anterior']]) {
+      const g = await abrir('/empire-play/gestao-presave?aba=nova', { versao });
+      const form = () => texto(g.page, /Nova campanha de pre-save/, 2500);
+      confere(await form(), `presave aba=nova (${rotulo}): o formulário não abriu pelo atalho`);
+      await voltar(g.page);
+      confere(!(await texto(g.page, /Nova campanha de pre-save/, 400)) && caminho(g.page).startsWith('/empire-play/gestao-presave'), `presave aba=nova (${rotulo}): voltar não fechou só o formulário (${caminho(g.page)})`);
+      await voltar(g.page);
+      confere(!caminho(g.page).startsWith('/empire-play/gestao-presave'), `presave aba=nova (${rotulo}): o segundo voltar não saiu da tela (${caminho(g.page)})`);
+      await g.ctx.close();
+      const h = await abrir('/empire-play/gestao-presave', { versao });
+      if (await clicar(h.page, h.page.getByRole('button', { name: /Prisma/ }), `rota antiga (${rotulo}): abrir Prisma`)) {
+        await voltar(h.page);
+        confere(await texto(h.page, /Top artistas em pre-save/, 1500) && caminho(h.page).startsWith('/empire-play/gestao-presave'), `presave rota antiga (${rotulo}): voltar com o detalhe aberto não fechou só o detalhe (${caminho(h.page)})`);
+      }
+      await h.ctx.close();
+    }
   }
 
   // ---------------------------------------------------------------- jogador comum só vê os próprios; admin escolhe outro
