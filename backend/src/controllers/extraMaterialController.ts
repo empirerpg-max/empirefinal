@@ -1,5 +1,6 @@
 import { googleSheetsService, normalizeComparison, normalizeText } from "../services/googleSheetsService";
 import { registrarLogSistema } from "../services/logSistemaService";
+import { ERRO_SO_DONO_EDITAR, artistasVinculados, identificarQuemPede, linhaEhDoJogador } from "../services/donoDoLancamento";
 
 // Material extra dos tópicos de Música/Álbum — botões "Shop", "Info" e
 // "Visual" que o jogador pode ativar na criação (Gestão) ou depois, editando
@@ -87,18 +88,58 @@ export async function getExtraMaterialController(request: Request): Promise<Resp
   return jsonResponse({ ok: true, data: material });
 }
 
-// POST /api/gestao/extra — { codigoUnico, tipo, shop?, info?, arte? }
-// Só sobrescreve os campos que vierem no payload — permite ativar/editar
-// Shop, Info e Visual em momentos diferentes sem apagar os outros.
-export async function saveExtraMaterialController(request: Request): Promise<Response> {
-  const body = (await request.json().catch(() => ({}))) as {
-    codigoUnico?: string;
-    tipo?: string;
-    shop?: ShopItem[];
-    info?: string;
-    arte?: VisualBloco[];
-  };
+type CorpoExtra = {
+  codigoUnico?: string;
+  tipo?: string;
+  shop?: ShopItem[];
+  info?: string;
+  arte?: VisualBloco[];
+};
 
+/**
+ * Quem é o dono do código, lido DOS DADOS (nunca do corpo): Musicas!Z (música) ou Albuns!L (álbum), mesma regra de
+ * /api/editar (`linhaEhDoJogador`). Todas as linhas com esse código têm de ser do jogador (a opção "música já
+ * existente" copia o código de outra faixa para uma linha nova; uma só linha dele não pode abrir a da outra).
+ * Código que não está em nenhuma linha (ex. Z vazio, código só da EDIÇÃO CHARTS) não tem dono determinável: nega.
+ */
+async function donoDoCodigo(tipo: "musica" | "album", codigo: string, id: string): Promise<{ dono: boolean; falhou: boolean; canonico: string }> {
+  try {
+    const vinculos = await artistasVinculados(id);
+    const aba = tipo === "musica" ? "Musicas" : "Albuns";
+    const coluna = tipo === "musica" ? 25 : 11;
+    const rows = await googleSheetsService.principal.readValues(aba);
+    const alvo = normalizeComparison(codigo);
+    const linhas = rows.slice(1).filter((r) => normalizeComparison(r?.[coluna] || "") === alvo && alvo);
+    const dono = linhas.length > 0 && linhas.every((r) => linhaEhDoJogador(tipo === "musica" ? "musicas" : "albuns", r, vinculos, id));
+    return { dono, falhou: false, canonico: dono ? normalizeText(linhas[0][coluna] || "") : "" };
+  } catch {
+    return { dono: false, falhou: true, canonico: "" };
+  }
+}
+
+// POST /api/gestao/extra — { codigoUnico, tipo, shop?, info?, arte? }
+// Só o dono do lançamento (ou admin) grava; ver donoDoCodigo. A leitura (GET) segue aberta: o Fórum mostra os botões.
+export async function saveExtraMaterialController(request: Request): Promise<Response> {
+  const quem = await identificarQuemPede(request);
+  if (!quem.ok) return quem.resposta;
+  const body = (await request.json().catch(() => ({}))) as CorpoExtra;
+  const codigoPedido = normalizeText(body.codigoUnico || "");
+  const sheetName = sheetNameFor(body.tipo || "");
+  if (!codigoPedido || !sheetName) {
+    return jsonResponse({ ok: false, error: "codigoUnico e tipo (musica|album) são obrigatórios." }, 400);
+  }
+  const r = await donoDoCodigo(sheetName === SHEETS.musica ? "musica" : "album", codigoPedido, quem.id);
+  let codigo = codigoPedido;
+  if (r.dono) codigo = r.canonico || codigoPedido; // vale o código da linha, não o texto do corpo
+  else if (!(await quem.ehAdmin())) {
+    if (r.falhou) return jsonResponse({ ok: false, error: "Não foi possível confirmar o dono do lançamento agora. Tente de novo em instantes." }, 503);
+    return jsonResponse({ ok: false, error: ERRO_SO_DONO_EDITAR }, 403);
+  }
+  return gravarMaterialExtra({ ...body, codigoUnico: codigo });
+}
+
+/** Grava sem checar dono: SÓ para quem já conferiu (a rota acima) ou código interno do servidor (lançamento do pre-save). */
+export async function gravarMaterialExtra(body: CorpoExtra): Promise<Response> {
   const codigoUnico = normalizeText(body.codigoUnico || "");
   const sheetName = sheetNameFor(body.tipo || "");
   if (!codigoUnico || !sheetName) {

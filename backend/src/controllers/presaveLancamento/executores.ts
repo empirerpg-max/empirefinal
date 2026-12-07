@@ -115,10 +115,9 @@ export function depsReais(): DepsEscrita {
       return (await gestao()).mirrorMusicaRowParaD1(linha);
     },
     async salvarExtra(body) {
-      const { saveExtraMaterialController } = await import("../extraMaterialController");
-      const res = await saveExtraMaterialController(
-        new Request("https://internal.empire/api/gestao/extra", { method: "POST", body: JSON.stringify(body) }),
-      );
+      // Chamada interna do servidor (dono já conferido na campanha): não passa pelo portão de sessão da rota HTTP.
+      const { gravarMaterialExtra } = await import("../extraMaterialController");
+      const res = await gravarMaterialExtra(body as unknown as Parameters<typeof gravarMaterialExtra>[0]);
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean };
       return res.ok && !!json.ok;
     },

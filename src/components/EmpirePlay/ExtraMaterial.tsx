@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ShoppingBag, Info, Sparkles, X, Plus, Trash2, ArrowUp, ArrowDown, ImagePlus, Loader2 } from "lucide-react";
 import DOMPurify from "dompurify";
-import { driveImg, driveImgWide } from "@/lib/api";
+import { authHeaders, driveImg, driveImgWide } from "@/lib/api";
 import { SmartImg } from "@/components/SmartImg";
 import { uploadToDrive } from "@/lib/driveUpload";
 
@@ -57,7 +57,7 @@ export async function saveExtraMaterial(
 ): Promise<boolean> {
   const res = await fetch("/api/gestao/extra", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ codigoUnico, tipo, ...value }),
   });
   const json = await res.json().catch(() => null);
