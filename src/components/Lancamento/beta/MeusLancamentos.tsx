@@ -105,7 +105,7 @@ export default function MeusLancamentos() {
 
   return (
     // Rota própria (fora de /empire-play): a casca não põe respiro lateral aqui, cada bloco já tem o seu (mx-4).
-    <main data-tela="meus-lancamentos" className="min-w-0 pb-6">
+    <main data-tela="meus-lancamentos" data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px] pb-6">
       <TituloTela>Meus lançamentos</TituloTela>
       <div data-inv="ED-lista-1" className="space-y-3">
         {artistas.length > 1 && (

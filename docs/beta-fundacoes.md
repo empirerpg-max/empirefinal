@@ -159,6 +159,11 @@ Registrados como utilitários Tailwind (`bg-superficie-1`, `text-texto-secundari
    que ficam inteiros e a fileira rola.
 6. **Admin** só por `useIsAdmin()`; jogador por `useJogador()`.
 7. **Cores novas** por token, não por classe solta (`bg-white/5` etc.).
+8. **Layout largo (tablet/computador)**: tela fixa (`fixed`) usa `left: var(--casca-esquerda)` e `bottom: var(--casca-tela-baixo)`
+   (`ESTILO_TELA_FIXA` em `src/components/Lancamento/beta/telaFixa.ts`), nunca `inset-0` puro: a lateral e a barra do player
+   ficam visíveis. O conteúdo vai num bloco `data-conteudo-beta` com `mx-auto w-full max-w-[1100px]` e 16 px de margem.
+   Todo roteiro de tela nova chama `conferirLayoutLargo(page, { tela })` de `scripts/navegador/layout-largo.mjs` em
+   `LARGURAS_LARGAS` (768, 1300, 1893): lateral não coberta, conteúdo ≤ 1104 px centralizado, texto a ≥ 12 px da borda.
 
 ## Limites conhecidos
 

@@ -9,6 +9,7 @@
 import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
 import { DADOS_MEDIR, topicoSimulado } from './medir-pedidos.mjs';
 import { chartsSimulados } from './dados-charts-2-3.mjs';
+import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -26,7 +27,7 @@ const ABAS = { musica: 'musicas', video: 'videos', album: 'albuns' };
 const TITULO = { musica: 'Vidro Quebrado', video: 'Clipe Teste', album: 'Álbum Teste' };
 
 async function abrir(url, { dados = {}, largura = 390, altura = 844, perfil = 'jogador', antes } = {}) {
-  const r = await abrirPagina(browser, { largura, altura, perfil, beta: { modo: 'todos', versao: 'beta' }, dados: { ...DADOS_MEDIR, ...dados }, base: BASE, agora: null });
+  const r = await abrirPagina(browser, { dsf: Number(process.env.DSF) || 1, largura, altura, perfil, beta: { modo: 'todos', versao: 'beta' }, dados: { ...DADOS_MEDIR, ...dados }, base: BASE, agora: null });
   if (antes) await antes(r.page);
   r.pedidos = [];
   r.dialogos = [];
@@ -177,6 +178,25 @@ try {
       const { page, ctx } = await abrir(link('album'), { largura });
       confere(await aberta(page) && await semRolagemLateral(page), `álbum ${largura}px: rolagem lateral ou página não abriu`);
       await ctx.close();
+    }
+    // Tablet e computador: lateral visível, conteúdo ≤ 1104 px centralizado, texto longe da borda (layout-largo.mjs)
+    for (const tipo of ['musica', 'album', 'video']) {
+      for (const largura of LARGURAS_LARGAS) {
+        const { page, ctx } = await abrir(link(tipo), { largura, altura: 900 });
+        if (confere(await aberta(page), `layout ${tipo} ${largura}: a página não abriu`)) {
+          const ps = await conferirLayoutLargo(page, { tela: '[data-tela="lancamento"]' });
+          ps.forEach((p) => falhou(`layout ${tipo} ${largura}: ${p}`));
+          if (!ps.length) inv('TP-layout-largo');
+          await fotografar(page, `lancamento-${tipo}-${largura}`);
+          // Com música tocando (mini player no tablet, barra de 84 px no computador): a tela não cobre o player
+          if (tipo !== 'video') {
+            await page.getByRole('button', { name: 'Tocar', exact: true }).click(); await page.waitForTimeout(2000);
+            confere((await page.locator('[data-player-beta]').count()) > 0, `layout ${tipo} ${largura}: o player não apareceu`);
+            (await conferirLayoutLargo(page, { tela: '[data-tela="lancamento"]' })).forEach((p) => falhou(`layout ${tipo} ${largura} com player: ${p}`));
+          }
+        }
+        await ctx.close();
+      }
     }
   }
 

@@ -39,6 +39,7 @@ import { ConteudoMusica } from "./ConteudoMusica";
 import { ConteudoVideo } from "./ConteudoVideo";
 import { ListaComentarios } from "./ListaComentarios";
 import { useTopicoBeta } from "./useTopicoBeta";
+import { ESTILO_TELA_FIXA } from "./telaFixa";
 
 const EditorLancamento = lazy(() => import("./EditorLancamento"));
 
@@ -295,97 +296,103 @@ export default function PaginaLancamento({
   const ehMetacritic = tipo !== "video";
 
   return (
-    <section data-tela="lancamento" data-tipo={tipo} aria-label={titulo ? `Lançamento ${titulo}` : "Lançamento"} className="fixed inset-0 z-[140] flex min-w-0 flex-col bg-background">
-      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-linha bg-background/90 px-1 backdrop-blur">
-        <button type="button" data-inv="TP-1" onClick={() => fechar()} className={`flex min-h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 text-[15px] font-bold text-destaque ${CLASSE_TOQUE}`}>
-          <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
-          <span className="min-w-0">{rotuloVoltar}</span>
-        </button>
-        <span className="min-w-0 flex-1 truncate text-[16px] font-bold">{titulo}</span>
-        {dados && tipo === "musica" && <CoracaoDaFaixa faixa={faixaParaSalvar} />}
-        {dados && tipo !== "musica" && <BotaoSalvar item={{ tipo, ref: idNaUrl, titulo: dados.titulo, capa: dados.capa }} />}
-        <button
-          type="button"
-          data-inv={ehAdmin || ehDono ? "TP-22" : "TP-21"}
-          aria-label="Mais opções"
-          onClick={() => {
-            setMenuJaAbriu(true);
-            setMenu(true);
-          }}
-          className={`grid size-11 shrink-0 place-items-center rounded-full ${CLASSE_TOQUE}`}
-        >
-          <MoreHorizontal aria-hidden="true" className="size-[22px]" />
-        </button>
-      </header>
+    <section data-tela="lancamento" data-tipo={tipo} aria-label={titulo ? `Lançamento ${titulo}` : "Lançamento"} className="fixed inset-0 z-[140] flex min-w-0 flex-col bg-background" style={ESTILO_TELA_FIXA}>
+      <header className="h-14 shrink-0 border-b border-linha bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-full w-full max-w-[1100px] items-center gap-1 px-1">
+          <button type="button" data-inv="TP-1" onClick={() => fechar()} className={`flex min-h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 text-[15px] font-bold text-destaque ${CLASSE_TOQUE}`}>
+            <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
+            <span className="min-w-0">{rotuloVoltar}</span>
+          </button>
+          <span className="min-w-0 flex-1 truncate text-[16px] font-bold">{titulo}</span>
+          {dados && tipo === "musica" && <CoracaoDaFaixa faixa={faixaParaSalvar} />}
+          {dados && tipo !== "musica" && <BotaoSalvar item={{ tipo, ref: idNaUrl, titulo: dados.titulo, capa: dados.capa }} />}
+          <button
+            type="button"
+            data-inv={ehAdmin || ehDono ? "TP-22" : "TP-21"}
+            aria-label="Mais opções"
+            onClick={() => {
+              setMenuJaAbriu(true);
+              setMenu(true);
+            }}
+            className={`grid size-11 shrink-0 place-items-center rounded-full ${CLASSE_TOQUE}`}
+          >
+            <MoreHorizontal aria-hidden="true" className="size-[22px]" />
+          </button>
+        </div>
+        </header>
 
-      <div id="lancamento-rolagem" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-28">
-        {acoesAdmin.mensagem && (
-          <p role="status" data-mensagem-admin="" className="mx-4 mt-3 break-words rounded-xl bg-superficie-1 px-3 py-2 text-[13px] font-medium">
-            {acoesAdmin.mensagem}
-          </p>
-        )}
-        <CabecalhoLancamento
-          tipo={tipo}
-          dados={dados}
-          carregando={t.carregando}
-          naoEncontrado={naoEncontrado}
-          idTopico={topicIdParaGravar}
-          premio={premio}
-          extra={extra}
-          visualAberto={visual}
-          aoAlternarVisual={() => setVisual((v) => !v)}
-          botoes={botoes}
-          video={playerDoVideo ? { player: playerDoVideo, iniciar: iniciarVideo } : undefined}
-        />
-        {dados && visual && extra ? (
-          <div className="mt-4">
-            <VisualBlocosView arte={extra.arte} />
-          </div>
-        ) : (
-          <>
-            <CartaoComentarios
-              comentarios={t.comentarios}
-              carregando={t.carregando}
-              erro={t.erro}
-              mostrarAvisoMetacritic={ehMetacritic}
-              agora={agora}
-              aoAvaliar={() => setAvaliando(true)}
-              aoVerTodos={() => document.getElementById("lancamento-comentarios")?.scrollIntoView({ block: "start", behavior: "smooth" })}
-            />
-            {t.topico && tipo === "album" && <ConteudoAlbum topico={t.topico} aoTocarFaixa={tocarFaixaDoAlbum} aoAbrir={aoAbrir} />}
-            {t.topico && tipo === "musica" && <ConteudoMusica topico={t.topico} aoAbrir={aoAbrir} />}
-            {t.topico && tipo === "video" && dados && (
-              <ConteudoVideo idAtual={ref.id} artista={dados.artistaPrincipal} aoTrocar={(r) => aoAbrir(r, { noLugar: true })} />
-            )}
-            <ListaComentarios
-              tipo={tipo}
-              comentarios={t.comentarios}
-              carregando={t.carregando}
-              erro={t.erro}
-              agora={agora}
-              meuId={meuId}
-              aoTentarDeNovo={() => void t.recarregar()}
-              aoReagir={(id, emoji) => void t.reagir(id, emoji)}
-              aoEditar={t.editar}
-              aoResponder={async (raiz, texto) => {
-                const r = await t.comentar({ texto, replyTo: raiz });
-                return r.ok ? null : (r.erro ?? "Não deu pra enviar sua resposta. Tente de novo.");
-              }}
-            />
-          </>
-        )}
+        <div id="lancamento-rolagem" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-28">
+         <div data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px]">
+          {acoesAdmin.mensagem && (
+            <p role="status" data-mensagem-admin="" className="mx-4 mt-3 break-words rounded-xl bg-superficie-1 px-3 py-2 text-[13px] font-medium">
+              {acoesAdmin.mensagem}
+            </p>
+          )}
+          <CabecalhoLancamento
+            tipo={tipo}
+            dados={dados}
+            carregando={t.carregando}
+            naoEncontrado={naoEncontrado}
+            idTopico={topicIdParaGravar}
+            premio={premio}
+            extra={extra}
+            visualAberto={visual}
+            aoAlternarVisual={() => setVisual((v) => !v)}
+            botoes={botoes}
+            video={playerDoVideo ? { player: playerDoVideo, iniciar: iniciarVideo } : undefined}
+          />
+          {dados && visual && extra ? (
+            <div className="mt-4">
+              <VisualBlocosView arte={extra.arte} />
+            </div>
+          ) : (
+            <>
+              <CartaoComentarios
+                comentarios={t.comentarios}
+                carregando={t.carregando}
+                erro={t.erro}
+                mostrarAvisoMetacritic={ehMetacritic}
+                agora={agora}
+                aoAvaliar={() => setAvaliando(true)}
+                aoVerTodos={() => document.getElementById("lancamento-comentarios")?.scrollIntoView({ block: "start", behavior: "smooth" })}
+              />
+              {t.topico && tipo === "album" && <ConteudoAlbum topico={t.topico} aoTocarFaixa={tocarFaixaDoAlbum} aoAbrir={aoAbrir} />}
+              {t.topico && tipo === "musica" && <ConteudoMusica topico={t.topico} aoAbrir={aoAbrir} />}
+              {t.topico && tipo === "video" && dados && (
+                <ConteudoVideo idAtual={ref.id} artista={dados.artistaPrincipal} aoTrocar={(r) => aoAbrir(r, { noLugar: true })} />
+              )}
+              <ListaComentarios
+                tipo={tipo}
+                comentarios={t.comentarios}
+                carregando={t.carregando}
+                erro={t.erro}
+                agora={agora}
+                meuId={meuId}
+                aoTentarDeNovo={() => void t.recarregar()}
+                aoReagir={(id, emoji) => void t.reagir(id, emoji)}
+                aoEditar={t.editar}
+                aoResponder={async (raiz, texto) => {
+                  const r = await t.comentar({ texto, replyTo: raiz });
+                  return r.ok ? null : (r.erro ?? "Não deu pra enviar sua resposta. Tente de novo.");
+                }}
+              />
+            </>
+          )}
+        </div>
       </div>
 
-      <footer className="absolute inset-x-0 bottom-0 border-t border-linha bg-background/95 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-        <button
-          type="button"
-          data-inv="TP-10"
-          onClick={() => setAvaliando(true)}
-          className={`flex h-[46px] w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-3 text-[15px] font-bold text-background ${CLASSE_TOQUE}`}
-        >
-          <Sparkles aria-hidden="true" className="size-[18px] shrink-0" />
-          <span className="min-w-0 truncate">Avaliar &amp; Comentar</span>
-        </button>
+      <footer className="absolute inset-x-0 bottom-0 border-t border-linha bg-background/95 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="mx-auto w-full max-w-[1100px] px-3 md:px-4">
+          <button
+            type="button"
+            data-inv="TP-10"
+            onClick={() => setAvaliando(true)}
+            className={`flex h-[46px] w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-3 text-[15px] font-bold text-background ${CLASSE_TOQUE}`}
+          >
+            <Sparkles aria-hidden="true" className="size-[18px] shrink-0" />
+            <span className="min-w-0 truncate">Avaliar &amp; Comentar</span>
+          </button>
+        </div>
       </footer>
 
       <ActionSheet aberto={menu} titulo={titulo || "Opções"} acoes={itens.map((i) => mapa[i])} aoFechar={() => setMenu(false)} />

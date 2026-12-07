@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -76,7 +77,7 @@ function dadosDaTela(posts, { editarFalha = false, pendentesFalha = false } = {}
 }
 
 async function abrir(url, { perfil = 'jogador', largura = 390, altura = 844, posts = [], dados = {}, opcoes = {}, versao = 'beta' } = {}) {
-  const r = await abrirPagina(browser, { largura, altura, perfil, beta: { modo: 'todos', versao }, dados: { ...dadosDaTela(posts, opcoes), ...dados }, base: BASE, agora: null });
+  const r = await abrirPagina(browser, { dsf: Number(process.env.DSF) || 1, largura, altura, perfil, beta: { modo: 'todos', versao }, dados: { ...dadosDaTela(posts, opcoes), ...dados }, base: BASE, agora: null });
   r.pedidos = [];
   r.posts = posts;
   r.dialogos = [];
@@ -431,6 +432,17 @@ try {
 
   // ---------------------------------------------------------------- larguras
   if (quer('larguras')) {
+    // Tablet e computador: lateral visível, conteúdo ≤ 1104 px centralizado, texto longe da borda (layout-largo.mjs)
+    for (const largura of LARGURAS_LARGAS) {
+      for (const aba of ['Músicas', 'Pre-save']) {
+        const r = await abrir('/meus-lancamentos', { largura, altura: 900 });
+        if (aba !== 'Músicas') { await categoria(r.page, aba); await r.page.waitForTimeout(500); }
+        const ps = await conferirLayoutLargo(r.page, { tela: '[data-tela="meus-lancamentos"]' });
+        ps.forEach((p) => falhou(`layout lista ${aba} ${largura}: ${p}`));
+        if (aba === 'Músicas') await fotografar(r.page, `meus-lancamentos-${largura}`);
+        await r.ctx.close();
+      }
+    }
     for (const largura of [320, 390, 1300]) {
       const r = await abrir('/meus-lancamentos', { largura });
       confere(await aberta(r.page), `${largura}: não abriu`);
