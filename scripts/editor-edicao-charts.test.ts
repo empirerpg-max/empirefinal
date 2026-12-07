@@ -55,6 +55,10 @@ for (const [rotulo, categoria] of [["música", "musicas"], ["vídeo", "videos"],
     for (const e of nasCharts) expect(`${e.metodo} ${e.aba} ${e.intervalo}`).toMatch(/^updateValues EDIÇÃO CHARTS [A-Q]\d+$/);
     expect(escritas.filter((e) => /^(clearValues|deleteRows|appendValues)$/.test(e.metodo) && e.planilha === "edicaoCharts")).toEqual([]);
     expect(escritas.filter((e) => e.planilha === "principal").length).toBeGreaterThan(0); // a planilha principal foi gravada (a prova não é vazia)
-    if (categoria === "musicas") expect(nasCharts.map((e) => e.intervalo)).toEqual(["B2"]); // o título é a coluna B
+    // Só a música grava na EDIÇÃO CHARTS (editController.ts, ramo "musicas"; vídeo e álbum não): ali a prova não pode ser vazia.
+    if (categoria === "musicas") {
+      expect(nasCharts.length).toBeGreaterThan(0);
+      expect(nasCharts.map((e) => e.intervalo)).toEqual(["B2"]); // o título é a coluna B
+    }
   });
 }
