@@ -36,6 +36,22 @@ export async function conferirLayoutLargo(page, { tela, maxConteudo = 1104, marg
       const mE = b.left - esq; const mD = L - b.right;
       if (Math.abs(mE - mD) > 2) out.push(`conteúdo descentralizado: margem esquerda ${Math.round(mE)} px, direita ${Math.round(mD)} px`);
     }
+    // 2b. o título da tela (h1/h2) está dentro do bloco medido (senão a marca estaria num bloco pequeno com o resto solto)
+    if (bloco) {
+      const b = bloco.getBoundingClientRect();
+      for (const h of raiz.querySelectorAll('h1, h2')) {
+        const r = h.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > window.innerHeight) continue;
+        if (r.left < b.left - 1 || r.right > b.right + 1) out.push(`título "${h.textContent.trim().slice(0, 24)}" fora do bloco de conteúdo`);
+      }
+    }
+    // 2c. com a barra do player (computador, 84 px) a tela termina em cima dela, sem cobri-la
+    const barra = document.querySelector('[data-player-beta="barra"]');
+    if (barra) {
+      const bt = barra.getBoundingClientRect().top;
+      const sb = raiz.getBoundingClientRect().bottom;
+      if (sb > bt + 0.5) out.push(`a tela (fim em ${Math.round(sb)} px) cobre a barra do player (começa em ${Math.round(bt)} px)`);
+    }
     // 3. texto longe da borda esquerda da área de conteúdo
     const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
     const colados = new Set();
@@ -54,4 +70,19 @@ export async function conferirLayoutLargo(page, { tela, maxConteudo = 1104, marg
     if (colados.size) out.push(`texto a menos de ${margemTexto} px da borda esquerda: ${[...colados].slice(0, 6).join('; ')}`);
     return out;
   }, { tela, maxConteudo, margemTexto });
+}
+
+/**
+ * Celular (< 700 px): a tela fixa cobre a viewport inteira (0,0,largura,altura), com ou sem o mini player ativo —
+ * como `inset-0` sempre fez (a barra de abas e o mini player ficam por baixo). `--casca-tela-baixo` NÃO vale 0 no celular.
+ */
+export async function conferirTelaCelular(page, { tela }) {
+  return page.evaluate((tela) => {
+    const el = document.querySelector(tela);
+    if (!el) return [`tela ${tela} não está aberta`];
+    const b = el.getBoundingClientRect();
+    const W = window.innerWidth; const H = window.innerHeight;
+    if (b.left !== 0 || b.top !== 0 || Math.abs(b.right - W) > 0.5 || Math.abs(b.bottom - H) > 0.5) return [`no celular a tela deveria cobrir ${W}x${H} e está em (${b.left},${b.top},${b.right},${b.bottom})`];
+    return [];
+  }, tela);
 }

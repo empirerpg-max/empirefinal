@@ -188,6 +188,12 @@ try {
           ps.forEach((p) => falhou(`layout ${tipo} ${largura}: ${p}`));
           if (!ps.length) inv('TP-layout-largo');
           await fotografar(page, `lancamento-${tipo}-${largura}`);
+          // Com música tocando (mini player no tablet, barra de 84 px no computador): a tela não cobre o player
+          if (tipo !== 'video') {
+            await page.getByRole('button', { name: 'Tocar', exact: true }).click(); await page.waitForTimeout(2000);
+            confere((await page.locator('[data-player-beta]').count()) > 0, `layout ${tipo} ${largura}: o player não apareceu`);
+            (await conferirLayoutLargo(page, { tela: '[data-tela="lancamento"]' })).forEach((p) => falhou(`layout ${tipo} ${largura} com player: ${p}`));
+          }
         }
         await ctx.close();
       }
