@@ -239,7 +239,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                     onClick={() => setComAvaliacao(o.valor)}
                     className={`min-h-11 min-w-0 rounded-2xl border px-3 py-1 text-xs font-black uppercase tracking-wider transition ${
                       ativo
-                        ? "bg-[#10b981] text-black border-[#34d399]"
+                        ? "bg-[#00bc7d] text-black border-[#00d492]"
                         : "bg-neutral-800/60 border-white/10 text-neutral-300 hover:bg-neutral-700/60 hover:text-white"
                     }`}
                   >
@@ -277,7 +277,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                     onClick={() => setIntervalo(option)}
                     className={`px-3 min-h-11 rounded-2xl text-xs font-black uppercase tracking-wider transition border text-center ${
                       active
-                        ? "bg-[#10b981] text-black border-[#34d399] shadow-lg shadow-emerald-500/20 scale-[1.02]"
+                        ? "bg-[#00bc7d] text-black border-[#00d492] shadow-lg shadow-emerald-500/20 scale-[1.02]"
                         : "bg-neutral-800/60 border-white/10 text-neutral-300 hover:bg-neutral-700/60 hover:text-white"
                     }`}
                   >
@@ -327,7 +327,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="px-6 min-h-11 rounded-full bg-[#10b981] hover:bg-[#34d399] text-black font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition disabled:opacity-50"
+              className="px-6 min-h-11 rounded-full bg-[#00bc7d] hover:bg-[#00d492] text-black font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition disabled:opacity-50"
             >
               {loading ? (
                 <>Enviando...</>
