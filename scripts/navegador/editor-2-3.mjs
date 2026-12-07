@@ -12,6 +12,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { carregarPlaywright, abrirPagina, BASE_PADRAO, PNG, simularFotosLook } from './comum.mjs';
 import { dadosDaTela, ENCARTE } from './dados-editor-2-3.mjs';
+import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -487,6 +488,17 @@ try {
         confere(info.pequenos.length === 0, `${cat} ${largura}: alvo menor que 44 px: ${info.pequenos}`);
         confere(r.erros.length === 0, `${cat} ${largura}: erros ${JSON.stringify(r.erros).slice(0, 200)}`);
         if (largura === 320 && cat === 'albuns') await fotografar(page, 'editor-album-320');
+        await r.ctx.close();
+      }
+    }
+    // Tablet e computador: lateral visível, conteúdo ≤ 1104 px centralizado, texto longe da borda (layout-largo.mjs)
+    for (const largura of LARGURAS_LARGAS) {
+      for (const [cat, titulo, foto] of [['musicas', 'Vidro Quebrado', 'editor-musica'], ['albuns', 'Prisma']]) {
+        const r = await abrirNovo({ largura, altura: 900 }, cat, titulo);
+        await r.page.waitForTimeout(600);
+        const ps = await conferirLayoutLargo(r.page, { tela: '[data-tela="editor-lancamento"]' });
+        ps.forEach((p) => falhou(`layout editor ${cat} ${largura}: ${p}`));
+        if (foto) await fotografar(r.page, `${foto}-${largura}`);
         await r.ctx.close();
       }
     }
