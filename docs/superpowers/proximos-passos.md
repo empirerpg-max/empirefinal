@@ -57,6 +57,13 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 - 1d.2: sempre rodar o `conferir-tv.sh` COMPLETO (com navegador) depois do ÚLTIMO commit, com o `:8799`
   reconstruído; rodada parcial (`PULAR=navegador`) não fecha fase.
 - Limite de uso derruba agentes no meio: pedir commits pequenos por passo verificado reduz retrabalho.
+- 2+3 (Task 19, editor de lançamento): **trocar a tela, mantendo a rota, se prova comparando o corpo.** O roteiro
+  `editor-2-3.mjs` faz as MESMAS ações no `EditModal` de hoje (`/empire-play/gestao?acao=editar` na versão anterior) e no editor
+  novo, com o mesmo relógio e os mesmos dados, e compara o TEXTO dos pedidos de gravação, na ordem (pegou de verdade: a faixa errada
+  do álbum no roteiro, não no app). `PERTURBAR=titulo` muda um campo só no editor novo e o roteiro tem de reprovar. A regra da
+  EDIÇÃO CHARTS (só A:Q, nunca apagar linha) é conferida no controlador de verdade com planilhas falsas
+  (`scripts/editor-edicao-charts.test.ts`; trocar `B` por `BD` no controlador o reprova). Dados do roteiro ficam em
+  `dados-editor-2-3.mjs`, reaproveitados pela auditoria.
 - 2+3 (Entrega 1): **o limite de 5 h derrubou construtores duas vezes** no meio de uma task; **commits pequenos a cada passo
   verificado salvaram o trabalho** (o que estava commitado voltou intacto; só se refez o que faltava). Manter a regra de commit
   por passo e relatório curto por grupo de tasks.
