@@ -19,7 +19,7 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 
 const CAMPO = "min-h-11 w-full min-w-0 rounded-xl bg-superficie-1 px-3 text-[14px] text-foreground outline-none focus:ring-2 focus:ring-destaque/60";
 
-export function FolhaPublicarFaixa({ faixa, artista, aoFechar }: { faixa: FaixaPendente | null; artista: string; aoFechar: () => void }) {
+export function FolhaPublicarFaixa({ faixa, artista, aoFechar, aoPublicar }: { faixa: FaixaPendente | null; artista: string; aoFechar: () => void; aoPublicar?: () => void }) {
   const qc = useQueryClient();
   const [tipo, setTipo] = useState<string>(TIPO_SINGLE_PADRAO);
   const [foco, setFoco] = useState("");
@@ -71,6 +71,7 @@ export function FolhaPublicarFaixa({ faixa, artista, aoFechar }: { faixa: FaixaP
       }
       toast(aviso ?? "Faixa publicada com sucesso!");
       void qc.invalidateQueries({ queryKey: ["meus-lancamentos"] });
+      aoPublicar?.(); // o editor recarrega a tracklist (a faixa deixa de ser pendente)
       fechar();
     } catch (e) {
       setErro(e instanceof Error && e.message ? e.message : "Erro ao publicar faixa.");

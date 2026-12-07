@@ -2,7 +2,7 @@
 // Ordem (spec 5.3.4): cabeçalho · selos · Tocar + 2º botão (♡ e ⋯ no topo) · Shop/Info/Visual · cartão de comentários ·
 // conteúdo do tipo (álbum, música, vídeo: Task 17) · lista de comentários · "Avaliar & Comentar" fixo no rodapé.
 // É uma camada por cima (useHistoryOverlay): o voltar fecha só ela. Dados: `useTopicoBeta` (mesmas rotas do Fórum de hoje).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Flag, Heart, MoreHorizontal, Pencil, RotateCcw, Share2, Sparkles, Trash2 } from "lucide-react";
@@ -25,6 +25,7 @@ import { api, driveRawImg } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
 import { faixasDoAlbum, videoParaPlayer, type FaixaAlbum } from "@/lib/forum/conteudoTipo";
 import { dadosDaMidia, ROTULO_TIPO } from "@/lib/forum/lancamento";
+import { acharItemParaEditar, categoriaDoTipo, type ItemParaEditar } from "@/lib/lancamento/editorLancamento";
 import { normalizarNome, premioDoTopico, abaDoTipo, type PremioCru } from "@/lib/forum/lista";
 import { itensMenuLancamento, type ItemMenuLancamento } from "@/lib/forum/menuLancamento";
 import type { RefLancamento } from "@/lib/forum/topico";
@@ -38,6 +39,8 @@ import { ConteudoMusica } from "./ConteudoMusica";
 import { ConteudoVideo } from "./ConteudoVideo";
 import { ListaComentarios } from "./ListaComentarios";
 import { useTopicoBeta } from "./useTopicoBeta";
+
+const EditorLancamento = lazy(() => import("./EditorLancamento"));
 
 /** Nomes dos artistas do jogador (uma leitura só; a lista completa de artistas não é necessária aqui). */
 async function lerMeusArtistas(telegramId: string, usuario?: string): Promise<string[]> {
@@ -215,6 +218,7 @@ export default function PaginaLancamento({
   const [reportando, setReportando] = useState(false);
   const [editandoTopico, setEditandoTopico] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
+  const [editor, setEditor] = useState<{ item: ItemParaEditar; artista: string } | null>(null);
   const [textoExcluir, setTextoExcluir] = useState("");
   const [avaliando, setAvaliando] = useState(false);
 
@@ -243,6 +247,22 @@ export default function PaginaLancamento({
       timerSair.current = setTimeout(() => fechar(), 1200); // como hoje: mostra a mensagem e volta para a lista
     }
   }
+  // ⋯ Editar lançamento: abre o editor direto neste lançamento (mesma lista que o EditModal lê: `/api/editar?artist=&tipo=`).
+  // Se a planilha de edição não achar o item, cai em Meus lançamentos (a lista dele) em vez de ficar sem resposta.
+  async function abrirEditor() {
+    if (!dados) return;
+    const artista = dados.artistaPrincipal;
+    try {
+      const r = await fetch(`/api/editar?${new URLSearchParams({ artist: artista, tipo: categoriaDoTipo(tipo) })}`);
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      const item = j?.success && Array.isArray(j.data) ? acharItemParaEditar(j.data, { codigoUnico: dados.codigoUnico ?? undefined, topicId: topicIdParaGravar, titulo: dados.titulo }) : null;
+      if (item) return setEditor({ item, artista });
+    } catch {
+      /* cai no aviso abaixo */
+    }
+    toast("Não achei este lançamento na lista de edição. Abrindo Meus lançamentos.");
+    fechar(() => void navigate({ to: "/meus-lancamentos" }));
+  }
   const mapa: Record<ItemMenuLancamento, AcaoMenu> = {
     compartilhar: {
       id: "compartilhar",
@@ -255,8 +275,7 @@ export default function PaginaLancamento({
       id: "editar-lancamento",
       rotulo: "Editar lançamento",
       icone: Pencil,
-      navega: true,
-      aoEscolher: () => fechar(() => void navigate({ to: "/meus-lancamentos" })),
+      aoEscolher: () => void abrirEditor(),
     },
     "editar-topico": { id: "editar-topico", rotulo: "Editar tópico", icone: Pencil, aoEscolher: () => setEditandoTopico(true) },
     pendente: { id: "pendente", rotulo: "Marcar como pendente", icone: RotateCcw, destrutiva: true, aoEscolher: confirmarPendente },
@@ -392,6 +411,22 @@ export default function PaginaLancamento({
           />
         )}
       </Folha>
+
+      {editor && (
+        <Suspense fallback={null}>
+          <EditorLancamento
+            key={editor.item.id}
+            item={editor.item}
+            categoria={categoriaDoTipo(tipo)}
+            artista={editor.artista}
+            aoFechar={() => {
+              setEditor(null);
+              void t.recarregar();
+              void qc.invalidateQueries({ queryKey: ["forum"] });
+            }}
+          />
+        </Suspense>
+      )}
 
       {ehAdmin && editandoTopico && dados && (
         <EditModal

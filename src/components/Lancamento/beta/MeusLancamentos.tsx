@@ -1,14 +1,13 @@
 // /meus-lancamentos no Beta (fase 2+3, Task 18), protótipo "Meus lançamentos": artista + `Músicas · Vídeos · Álbuns · Pre-save`.
 // A lista lê o mesmo que o `EditModal` (`/api/editar?artist=&tipo=`); faixa de álbum pendente (sem tópico) mostra "Publicar"
-// (`/api/gestao/faixas-pendentes` + `POST /api/gestao/faixa/publicar`); "Editar" abre o editor de hoje (EditModal) como
-// camada — o editor no visual novo é a Task 19. Material antigo (álbum legado): editar e excluir na tela de hoje dele.
+// (`/api/gestao/faixas-pendentes` + `POST /api/gestao/faixa/publicar`); "Editar" abre o `EditorLancamento` por cima, como
+// camada (hoje no visual novo: `EditorLancamento`, Task 19, abre direto no item tocado). Material antigo (álbum legado): editar e excluir na tela de hoje dele.
 // Jogador comum só enxerga os próprios artistas (os vinculados a ele); admin também escreve outro artista.
 import { lazy, Suspense, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Pencil, Rocket } from "lucide-react";
 import { CampoBusca, CapaQuadrada, EsqueletoLinhas, FileiraOpcoes, Aviso, TituloTela } from "@/components/Catalogo/beta/pecas";
-import { EditModal } from "@/components/EmpirePlay/EditModal";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
 import { api } from "@/lib/api";
@@ -24,9 +23,12 @@ import {
   type FaixaPendente,
   type ItemEdicao,
 } from "@/lib/lancamento/meusLancamentos";
+import type { ItemParaEditar } from "@/lib/lancamento/editorLancamento";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { haptic } from "@/lib/telegram";
 import { FolhaPublicarFaixa } from "./FolhaPublicarFaixa";
+
+const EditorLancamento = lazy(() => import("./EditorLancamento"));
 
 const AbaPreSave = lazy(() => import("./AbaPreSave"));
 const CONSULTA = { ...opcoesConsulta("catalogo"), retry: false } as const;
@@ -34,7 +36,7 @@ const BOTAO_BASE = `flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-
 const BOTAO_LINHA = `${BOTAO_BASE} bg-superficie-2`;
 const BOTAO_PRINCIPAL = `${BOTAO_BASE} bg-destaque text-background`;
 
-async function lerLista(artista: string, tipo: CategoriaEdicao): Promise<ItemEdicao[]> {
+async function lerLista(artista: string, tipo: CategoriaEdicao): Promise<ItemParaEditar[]> {
   const r = await fetch(`/api/editar?${new URLSearchParams({ artist: artista, tipo })}`);
   const j = r.ok ? await r.json().catch(() => null) : null;
   if (!j?.success) throw new Error(j?.error || "Não foi possível buscar lançamentos.");
@@ -74,7 +76,7 @@ export default function MeusLancamentos() {
   const [artistaEscolhido, setArtistaEscolhido] = useState<string | null>(null);
   const [outroArtista, setOutroArtista] = useState("");
   const [busca, setBusca] = useState("");
-  const [editando, setEditando] = useState(false);
+  const [editando, setEditando] = useState<ItemParaEditar | null>(null);
   const [publicando, setPublicando] = useState<FaixaPendente | null>(null);
 
   const perfil = useQuery({ queryKey: ["meus-lancamentos", "perfil", jogador?.id ?? null], queryFn: () => lerPerfil(jogador!.id), enabled: !!jogador?.id, ...CONSULTA });
@@ -173,7 +175,7 @@ export default function MeusLancamentos() {
                 ))}
                 {filtrados.map((r) => (
                   <Linha key={r.id} capa={r.capaUrl} titulo={r.titulo} apoio={`${r.artista} • Linha ${r.rowIndex}`}>
-                    <button type="button" title="Editar esta mídia" aria-label={`Editar ${r.titulo}`} onClick={() => { haptic.selection(); setEditando(true); }} className={BOTAO_LINHA}>
+                    <button type="button" title="Editar esta mídia" aria-label={`Editar ${r.titulo}`} onClick={() => { haptic.selection(); setEditando(r); }} className={BOTAO_LINHA}>
                       <Pencil aria-hidden="true" className="size-4 shrink-0" />
                       <span className="truncate">Editar</span>
                     </button>
@@ -200,14 +202,16 @@ export default function MeusLancamentos() {
         </div>
       )}
 
-      {categoria && (
-        <EditModal
-          isOpen={editando}
-          onClose={() => { setEditando(false); void qc.invalidateQueries({ queryKey: ["meus-lancamentos"] }); }}
-          associatedArtists={artistas.length ? artistas : artista ? [artista] : []}
-          defaultArtist={artista}
-          defaultCategory={categoria}
-        />
+      {editando && categoria && (
+        <Suspense fallback={null}>
+          <EditorLancamento
+            key={editando.id}
+            item={editando}
+            categoria={categoria}
+            artista={artista}
+            aoFechar={() => { setEditando(null); void qc.invalidateQueries({ queryKey: ["meus-lancamentos"] }); }}
+          />
+        </Suspense>
       )}
       <FolhaPublicarFaixa faixa={publicando} artista={artista} aoFechar={() => setPublicando(null)} />
     </main>
