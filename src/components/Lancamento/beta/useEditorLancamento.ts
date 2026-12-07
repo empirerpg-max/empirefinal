@@ -3,6 +3,7 @@
 // escolhe coluna da planilha: quem escreve é o backend (EDIÇÃO CHARTS só A:Q, nunca apaga linha).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useImageCrop } from "@/hooks/use-image-crop";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { emptyExtraMaterialEditorValue, fetchExtraMaterial, saveExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
 import { lerFoco, salvarFoco } from "@/lib/focoMusica";
 import {
@@ -46,6 +47,9 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
   const [erro, setErro] = useState<string | null>(null);
 
   const { cropModal: recorteDoVideo, cropImage: recortarVideo } = useImageCrop({ targetW: 1280, targetH: 720, shape: "square", title: "Editar thumb do vídeo" });
+  // O recorte (use-image-crop / ImageCropModal, não editados) não tem entrada de histórico: embrulhado aqui por fora.
+  // Voltar fecha só o recorte e resolve o recortarVideo pendente como cancelamento (o mesmo onCancel do botão Cancelar).
+  useHistoryOverlay(recorteDoVideo !== null, () => { (recorteDoVideo?.props as { onCancel?: () => void } | null)?.onCancel?.(); });
 
   const [faixas, setFaixas] = useState<FaixaDoAlbum[]>([]);
   const [carregandoFaixas, setCarregandoFaixas] = useState(false);

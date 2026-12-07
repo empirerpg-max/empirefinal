@@ -205,7 +205,17 @@ try {
       await preencher(N.page, N.page.getByLabel('Descrição do lançamento', { exact: true }), V.desc, 'descrição (novo)');
       await clicar(N.page, folha(N.page, 'descricao').getByRole('button', { name: 'Pronto' }), 'Pronto (descrição)');
     }
+    // Voltar com o recorte aberto fecha só o recorte (o editor continua) e cancela o recorte pendente.
     await N.page.locator('[data-campo="capa"]').setInputFiles(ARQ('thumb.png', 'image/png'));
+    if (confere(await visivel(N.page.getByRole('button', { name: 'Usar original' }), 3000), 'vídeo: o recorte não abriu')) {
+      const antes = caminho(N.page);
+      await voltar(N.page);
+      confere(!(await visivel(N.page.getByRole('button', { name: 'Usar original' }), 600)), 'vídeo: voltar não fechou o recorte');
+      confere(await visivel(N.page.locator('[data-tela="editor-lancamento"]'), 1000) && caminho(N.page) === antes, `vídeo: voltar com o recorte aberto fechou o editor (${caminho(N.page)})`);
+    }
+    // O recorte cancelado não deixa promessa presa: escolher de novo abre o recorte outra vez.
+    await N.page.locator('[data-campo="capa"]').setInputFiles(ARQ('thumb.png', 'image/png'));
+    confere(await visivel(N.page.getByRole('button', { name: 'Usar original' }), 3000), 'vídeo: depois de cancelar, o recorte não abriu de novo');
     await clicar(N.page, N.page.getByRole('button', { name: 'Usar original' }), 'Usar original (recorte, novo)', 700);
     await fotografar(N.page, 'editor-video-390');
     await clicar(N.page, N.page.getByRole('button', { name: /Salvar alterações/ }), 'Salvar (vídeo, novo)', 1500);
