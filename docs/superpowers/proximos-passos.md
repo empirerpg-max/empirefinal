@@ -234,8 +234,13 @@ exceção nova (`EXCECOES` fica como está).
 #### Pendências da Entrega 2 (curtas)
 - **Popup Shop/Info** da página do lançamento sem entrada de histórico (voltar sai da página; deveria fechar só o popup).
 - **Segurança do servidor (pré-existente, não criada pela fase):**
-  - `PUT /api/editar` não confere o dono do lançamento — **em correção** (agente seguinte).
-  - `GET /api/editar?artist=` aberto para leitura — **em correção** (agente seguinte).
+  - `PUT /api/editar` não confere o dono do lançamento, `GET /api/editar?artist=` aberto para leitura e
+    `POST /api/gestao/extra` (Shop/Info/Visual) sem conferir o dono — **decisão do dono (07/12): virou entrega
+    própria, separada do redesenho.** A correção está pronta no branch `claude/seguranca-editar-1796647443`
+    (só o dono do artista ou admin grava; editores de hoje e do Beta testados). Falta: revisão da última parte
+    (`/api/gestao/extra`), conferência completa e OK do dono antes de juntar ao main. Efeito colateral a decidir
+    com o dono: música recém-criada cuja cópia do código para `Musicas!Z` falhou não salva o material extra na
+    criação (403; dá para salvar depois pelo editor). O redesenho **não** depende dessa entrega.
   - `GET /api/presave/minhas-campanhas` sem `jogadorId` devolve todas as campanhas — **decisão do dono (07/12): fica aberto**; ele aceita porque os dados da
     campanha são parecidos com ranking, quase públicos, e o teto não é exposto.
 - **Teto de pedidos do Fórum 6 → 7** por causa do 🚀 (R5, aprovado): um pedido a mais por abertura da lista.
