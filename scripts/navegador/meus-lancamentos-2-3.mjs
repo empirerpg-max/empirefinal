@@ -249,10 +249,11 @@ try {
     const r = await abrir('/meus-lancamentos');
     const { page } = r;
     if (await clicar(page, page.getByRole('button', { name: 'Editar Vidro Quebrado' }), 'Editar uma música')) {
-      confere(await texto(page, /Editar Lançamentos|EDITAR LANÇAMENTOS/i, 4000), 'editar: o editor de hoje não abriu');
+      const ed = page.locator('[data-tela="editor-lancamento"]');
+      confere(await visivel(ed, 4000), 'editar: o editor novo não abriu direto, sem segundo toque');
       await fotografar(page, 'editar-390');
       await voltar(page);
-      confere(caminho(page) === '/meus-lancamentos' && await aberta(page) && !(await visivel(page.getByText(/Lançamentos Encontrados \(2\):/), 500)), `editar: voltar não fechou só o editor (${caminho(page)})`);
+      confere(caminho(page) === '/meus-lancamentos' && await aberta(page) && !(await visivel(page.locator('[data-tela="editor-lancamento"]'), 800)), `editar: voltar não fechou só o editor (${caminho(page)})`);
     }
     await r.ctx.close();
     const m = await abrir('/meus-lancamentos');
