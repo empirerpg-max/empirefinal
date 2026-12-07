@@ -974,8 +974,9 @@ dados de teste em `scripts/navegador/dados-capturas-2-3.mjs`).
   escreve outro artista), `/api/editar?artist=&tipo=` (a mesma do `EditModal`), `/api/gestao/faixas-pendentes?artista=` (só na aba Músicas) e
   `/api/albuns-antigos` (só em Álbuns, "Material antigo": Editar leva à tela de hoje do álbum legado, onde está o Excluir).
 - **Publicar** uma faixa pendente: `POST /api/gestao/faixa/publicar` (mesmo corpo do `EditModal`; foco do lançamento obrigatório fora de TRACKLIST ALBUM).
-- **Editar** abre o `EditModal` de hoje por cima (ele ainda pede para tocar de novo no lápis da lista dele; o editor no visual novo é a Task 19).
-- **Aba Pre-save** = `GestaoPreSave` de hoje dentro da tela (mesmas rotas `/api/presave/*`, componente intocado). Pendências até a Task 19: o "← Voltar"
+- **Editar** abre o editor novo (`EditorLancamento`, Task 19) como camada por cima, direto no item tocado (mesmas rotas e corpos do `EditModal`).
+  O `EditModal` de hoje só sobrou no ⋯ "Editar tópico" (admin) da página do lançamento, marcado `navega: true` (monta só depois que a folha saiu do histórico).
+- **Aba Pre-save** = `GestaoPreSave` de hoje dentro da tela (mesmas rotas `/api/presave/*`, componente intocado). Pendências (decisão do dono): o "← Voltar"
   do detalhe/formulário é estado interno (não entrada do histórico) e a aba falha a auditoria (alvos < 44 px, texto cortado com "…"; medir com
   `AUDITAR_PRESAVE=1 node scripts/navegador/tv-beta-auditoria.mjs`).
 - **🚀 na lista do Fórum** (`FO-18`): `useListasForum` lê `/api/presave/banners-ativos` (a leitura do carrossel/Para você, cache de 5 min) e
