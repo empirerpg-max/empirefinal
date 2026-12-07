@@ -122,6 +122,22 @@ export type EntradaLista = {
   presaveIds?: ReadonlySet<string> | null;
 };
 
+/**
+ * Ids de tópico de álbum com campanha de pre-save ATIVA, a partir da leitura que já existe
+ * (`/api/presave/banners-ativos`, a mesma do carrossel e do Para você). Resposta fora da forma = conjunto vazio
+ * (o 🚀 só some, nunca quebra a lista); campanha lançada ou cancelada não conta.
+ */
+export function presaveIdsAtivos(campanhas: unknown): Set<string> {
+  const ids = new Set<string>();
+  if (!Array.isArray(campanhas)) return ids;
+  for (const c of campanhas) {
+    if (!c || typeof c !== "object") continue;
+    const { status, albumTopicId } = c as { status?: unknown; albumTopicId?: unknown };
+    if (status === "ativa" && typeof albumTopicId === "string" && albumTopicId.trim()) ids.add(albumTopicId.trim());
+  }
+  return ids;
+}
+
 function textoOuNulo(v: unknown): string | null {
   return typeof v === "string" && v.trim() ? v : null;
 }

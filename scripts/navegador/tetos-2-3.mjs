@@ -24,7 +24,7 @@ try {
       if (tela.startsWith('_') || !t.base || t.cenario) continue;
       let soma = 0;
       for (const b of t.base) soma += (await medir(browser, { url: b, versao: 'anterior', base: BASE_ANTERIOR })).pedidos;
-      t.pedidosBase = soma; t.teto = soma + 2;
+      t.pedidosBase = soma; t.teto = soma + 2 + (t.extra || 0);
       console.log(`${tela}: base ${soma} → teto ${t.teto}`);
     }
     writeFileSync(ARQ, JSON.stringify(tetos, null, 2) + '\n');

@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
 import { useResumoForum } from "@/hooks/useResumoForum";
 import { useJogador } from "@/hooks/useJogador";
-import { montarLista, type PremioCru, type TopicoLista } from "@/lib/forum/lista";
+import { montarLista, presaveIdsAtivos, type PremioCru, type TopicoLista } from "@/lib/forum/lista";
 
 const CATALOGO = { ...opcoesConsulta("catalogo"), retry: false } as const;
 
@@ -32,6 +32,14 @@ async function lerMeusComentarios(tgId: string): Promise<string[]> {
 /** Lista crua de uma aba (mesma chave e mesma leitura da lista do Fórum: nenhum pedido a mais se ela já veio). */
 export function useListaForumCrua(aba: Aba, ativa = true) {
   return useQuery({ queryKey: ["forum", "lista", aba], queryFn: () => lerLista(aba), enabled: ativa, ...CATALOGO });
+}
+
+/** Campanhas de pre-save ativas (a leitura do carrossel/Para você); falhou = sem 🚀, a lista não é afetada. */
+async function lerPresaveAtivos(): Promise<unknown[]> {
+  const r = await fetch("/api/presave/banners-ativos");
+  const j = r.ok ? await r.json().catch(() => null) : null;
+  if (!Array.isArray(j?.data)) throw new Error("Campanhas de pre-save indisponíveis");
+  return j.data;
 }
 
 export type ListasForum = {
@@ -62,8 +70,10 @@ export function useListasForum(): ListasForum {
   });
   const premios = useQuery<PremioCru[]>({ queryKey: ["forum", "premios"], queryFn: () => api.listarAwardsTodos(), ...CATALOGO });
   const resumo = useResumoForum();
+  const presave = useQuery({ queryKey: ["presave", "ativos"], queryFn: lerPresaveAtivos, ...CATALOGO });
 
   const comentados = useMemo(() => (meus.data ? new Set(meus.data) : null), [meus.data]);
+  const presaveIds = useMemo(() => presaveIdsAtivos(presave.data), [presave.data]);
   const lista = useMemo(
     () =>
       montarLista({
@@ -73,8 +83,9 @@ export function useListasForum(): ListasForum {
         resumo: resumo.data ?? null,
         comentados,
         premios: premios.data ?? [],
+        presaveIds,
       }),
-    [musicas.data, videos.data, albuns.data, resumo.data, comentados, premios.data],
+    [musicas.data, videos.data, albuns.data, resumo.data, comentados, premios.data, presaveIds],
   );
   const abas = [
     ["musicas", musicas],

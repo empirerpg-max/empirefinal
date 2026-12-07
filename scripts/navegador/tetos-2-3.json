@@ -131,8 +131,10 @@
       "/empire-play/forum"
     ],
     "pedidosBase": 4,
-    "teto": 6,
-    "desdeTask": 0
+    "extra": 1,
+    "teto": 7,
+    "desdeTask": 0,
+    "_nota": "Teto 4+2 = 6 já estava cheio desde a Task 12 (3 listas, meus comentários, prêmios, resumo). A Task 18b (Ruling R2, dono 06/12) acrescenta 1 pedido: as campanhas de pre-save ativas (/api/presave/banners-ativos, leitura que já existe) para o 🚀. `extra` entra na conta ao regravar."
   },
   "/empire-play/forum#3-topicos-musicas": {
     "cenario": "abrir-topicos",

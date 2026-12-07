@@ -71,7 +71,7 @@ function LinhaTopico({ t, agora, aoAbrir }: { t: TopicoLista; agora: number; aoA
                 🏆 {premio}
               </span>
             )}
-            {t.presave && <span className="shrink-0 text-destaque">🚀 pre-save</span>}
+            {t.presave && <span data-inv="FO-18" className="shrink-0 text-destaque">🚀 pre-save</span>}
           </span>
           {r && r.ultimoAutor && r.ultimoTrecho && (
             <span className="mt-1.5 block break-words rounded-lg bg-superficie-1 px-2 py-1.5 text-[12.5px] [overflow-wrap:anywhere]">
