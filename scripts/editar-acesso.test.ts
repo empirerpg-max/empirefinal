@@ -169,11 +169,18 @@ test("CRÍTICO: com o codigoUnico da própria linha o dono segue editando (EDIÇ
   } finally { comD1 = false; }
 });
 
-test("CRÍTICO: linha sem Musicas!Z só aceita o código que a fórmula dá pra linha (EMP<linha-1>)", async () => {
-  comD1 = true; upsertsD1.length = 0;
+test("CRÍTICO: Z vazio: nenhum codigoUnico do corpo vale (a fórmula depende da linha da EDIÇÃO CHARTS, não da Musicas)", async () => {
+  // Musicas linha 6 (Z vazio) ≠ EDIÇÃO CHARTS: o código "EMP005" aqui apontaria a OUTRA música. Linhas diferentes de propósito.
+  escritas.length = 0; upsertsD1.length = 0; comD1 = true;
   try {
-    expect((await put("100", { rowIndex: 6, codigoUnico: "EMP002" })).status).toBe(403);
-    expect((await put("100", { rowIndex: 6, codigoUnico: "EMP005" })).status).toBe(200);
+    for (const codigo of ["EMP005", "EMP002", "EMP001"]) expect((await put("100", { rowIndex: 6, codigoUnico: codigo })).status).toBe(403);
+    expect(escritas).toEqual([]);
+    expect(upsertsD1).toEqual([]);
+    // sem código o salvamento normal do dono segue valendo
+    expect((await put("100", { rowIndex: 6 })).status).toBe(200);
+    expect((await put("100", { rowIndex: 6, codigoUnico: "" })).status).toBe(200);
+    expect(upsertsD1).toEqual([]);
+    expect(escritas.some((e) => e.startsWith("Musicas H6"))).toBe(true);
   } finally { comD1 = false; }
 });
 
@@ -240,4 +247,38 @@ test("GET álbuns: o dono recebe o álbum sem prefixo que ele criou, e não o de
   const ids = j.data.map((i: { rowIndex: number }) => i.rowIndex);
   expect(ids).toContain(2);
   expect(ids).not.toContain(4);
+});
+
+test("álbum: E (ID do Criador) manda; F só vale com E vazio e nome real (nunca 'Jogador')", async () => {
+  const antes = albuns.length;
+  albuns.push(alb("Sem Prefixo A", "999", "Criador Cem"));          // linha 6: E de outro, F = nome do 100
+  albuns.push(alb("Sem Prefixo B", "", "Jogador"));                  // linha 7: E vazio, F = "Jogador"
+  albuns.push(alb("Sem Prefixo C", "", "Criador Cem"));              // linha 8: E vazio, F = nome real do 100
+  albuns.push(alb("Sem Prefixo D", "100", "Outro Nome"));            // linha 9: E = 100
+  nomes["400"] = "Jogador"; perfis["400"] = ["Zeca"];
+  try {
+    expect((await put("100", { tipo: "albuns", rowIndex: 6 })).status).toBe(403);
+    expect((await put("400", { tipo: "albuns", rowIndex: 7 })).status).toBe(403);
+    expect((await put("100", { tipo: "albuns", rowIndex: 8 })).status).toBe(200);
+    expect((await put("100", { tipo: "albuns", rowIndex: 9 })).status).toBe(200);
+  } finally { albuns.length = antes; delete nomes["400"]; delete perfis["400"]; }
+});
+
+test("créditos: separador sem espaço não separa; letra acentuada não quebra ('Lúx' não é 'Lú', 'AC/DC' não é 'AC')", async () => {
+  musicas.push(mus("Lúx - X", "Lúx", "EMP010"), mus("AC/DC - X", "AC/DC", "EMP011"));
+  perfis["500"] = ["Lú"]; perfis["600"] = ["AC"]; perfis["700"] = ["AC/DC"];
+  try {
+    expect((await put("500", { rowIndex: 7 })).status).toBe(403);
+    expect((await put("600", { rowIndex: 8 })).status).toBe(403);
+    expect((await put("700", { rowIndex: 8 })).status).toBe(200);
+  } finally { musicas.length -= 2; delete perfis["500"]; delete perfis["600"]; delete perfis["700"]; }
+});
+
+test("GET: admin que também é dono do artista recebe a lista inteira de antes (com a Mariana)", async () => {
+  perfis["900"] = ["Ana"];
+  try {
+    _zerarCacheAdmin();
+    const j = await (await get("900", "Ana")).json();
+    expect(j.data.some((i: { titulo: string }) => /Mariana/.test(i.titulo))).toBe(true);
+  } finally { delete perfis["900"]; }
 });

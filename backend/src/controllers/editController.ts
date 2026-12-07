@@ -11,7 +11,6 @@ import { getCatalogoDb, buildMusicaUpsertStatement } from "../services/musicasDb
 import { extractBearerToken, verifySessionToken } from "../services/sessionService";
 import { confirmarAdmin } from "../services/donoDaRequisicao";
 import { getUserProfile } from "./userController";
-import { codigoDaFormulaParaLinha } from "../services/codigoUnicoEdicaoCharts";
 
 export type EditCategory = "musicas" | "videos" | "music-videos" | "albuns";
 
@@ -102,6 +101,7 @@ function dedupeArtistPrefix(titulo: string, artista: string): string {
 export const ERRO_SEM_SESSAO_EDITAR = "Entre na sua conta para ver ou editar lançamentos.";
 export const ERRO_SO_DONO_EDITAR = "Só o dono do artista (ou um administrador) pode ver ou editar este lançamento.";
 
+const NOME_PADRAO_JOGADOR = normalizeComparison("Jogador");
 const ARTISTA_GENERICO = normalizeComparison("Artista Independente");
 
 function respostaErro(status: number, error: string): Response {
@@ -134,8 +134,9 @@ async function artistasVinculados(id: string): Promise<Vinculos> {
   }
 }
 
-// Créditos conjuntos: "Ana & Bia", "Ana feat. Bia", "Ana ft. Bia", "Ana, Bia", "Ana x Bia", "Ana + Bia", "Ana / Bia".
-const SEPARADORES_DE_CREDITO = /\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bx\b)\s*/i;
+// Créditos conjuntos: "Ana & Bia", "Ana feat. Bia", "Ana ft. Bia", "Ana, Bia", "Ana x Bia", "Ana + Bia", "Ana / Bia" (com espaços).
+// Separador só conta COM espaço ao redor (sem \b, que quebra em letra acentuada: "Lúx" não vira "Lú"); "AC/DC" fica inteiro.
+const SEPARADORES_DE_CREDITO = /\s+(?:&|\+|\/|feat\.?|ft\.?|featuring|x)\s+|\s*[,;]\s*/i;
 
 /** Nomes de um campo de artista: o texto inteiro e cada nome separado. Comparação sempre exata (nunca "includes"). */
 function nomesDoCredito(campo: string): string[] {
@@ -166,7 +167,12 @@ export function linhaEhDoJogador(tipo: EditCategory, linha: string[] | undefined
   if (!semArtista) return false;
   const idN = normalizeComparison(id);
   if (tipo === "albuns") {
-    return (!!idN && normalizeComparison(linha[4] || "") === idN) || (!!v.nomeJogador && normalizeComparison(linha[5] || "") === v.nomeJogador);
+    // E (ID do Criador) manda. F (nome escolhido pelo cliente, não único, pode ser o padrão "Jogador") só vale com E vazio
+    // e com nome real do jogador.
+    const e = normalizeComparison(linha[4] || "");
+    if (e) return !!idN && e === idN;
+    const f = normalizeComparison(linha[5] || "");
+    return !!f && !!v.nomeJogador && v.nomeJogador !== NOME_PADRAO_JOGADOR && f === v.nomeJogador;
   }
   return !!idN && normalizeComparison(linha[0] || "") === idN;
 }
@@ -192,8 +198,11 @@ export async function getReleasesForEditController(request: Request): Promise<Re
 
   // Dono do artista pedido vê só o que ele mesmo pode editar; admin (só consultado se não for dono) vê como sempre.
   const vinculos = await artistasVinculados(quem.id);
-  const filtrarPorDono = vinculos.artistas.has(normalizeComparison(artistParam));
-  if (!filtrarPorDono && !(await quem.ehAdmin())) return respostaErro(403, ERRO_SO_DONO_EDITAR);
+  const donoDoArtista = vinculos.artistas.has(normalizeComparison(artistParam));
+  // Admin sempre vê a lista inteira de antes, mesmo sendo dono do artista (admin vem do cache/ADMIN_TG_ID, barato).
+  const ehAdmin = await quem.ehAdmin();
+  if (!donoDoArtista && !ehAdmin) return respostaErro(403, ERRO_SO_DONO_EDITAR);
+  const filtrarPorDono = !ehAdmin;
 
   const sheetName = SHEET_NAMES[tipoParam] || "Musicas";
   const normArtist = normalizeComparison(artistParam);
@@ -415,12 +424,13 @@ export async function updateReleaseController(request: Request): Promise<Respons
           }
         }
         const dono = !leituraFalhou && linhaEhDoJogador(tipoClean, lida, vinculos, quem.id);
-        // `codigoUnico` do corpo só vale se for o da própria linha (Musicas!Z; vazio = o que a fórmula dá pra linha):
-        // senão o corpo apontaria a EDIÇÃO CHARTS e o D1 de OUTRA música.
+        // `codigoUnico` do corpo só vale se for o da própria linha (Musicas!Z); com Z vazio nenhum código do corpo vale
+        // (o código da fórmula depende da linha da EDIÇÃO CHARTS, que não é a da Musicas): senão o corpo apontaria a
+        // EDIÇÃO CHARTS e o D1 de OUTRA música. O app legítimo não manda código com Z vazio (o GET devolve "").
         let codigoOk = true;
-        if (dono && tipoClean === "musicas" && codigoUnicoBody) {
-          const daLinha = normalizeComparison(lida?.[25] || "") || normalizeComparison(codigoDaFormulaParaLinha(Number(rowIndex)));
-          codigoOk = normalizeComparison(String(codigoUnicoBody)) === daLinha;
+        if (dono && tipoClean === "musicas" && String(codigoUnicoBody ?? "").trim()) {
+          const daLinha = normalizeComparison(lida?.[25] || "");
+          codigoOk = !!daLinha && normalizeComparison(String(codigoUnicoBody)) === daLinha;
         }
         if (!dono || !codigoOk) {
           if (!(await quem.ehAdmin())) {
