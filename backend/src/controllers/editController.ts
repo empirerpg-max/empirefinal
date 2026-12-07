@@ -325,7 +325,8 @@ export async function updateReleaseController(request: Request): Promise<Respons
 
     // Dono da LINHA (lida da planilha) ou admin; nada é gravado nem enviado ao Drive antes disto.
     // Vale o dono primeiro; admin só é consultado se o teste de dono falhar.
-    let codigoUnico: unknown = codigoUnicoBody;
+    // Só espaços = sem código (nunca vira chave "" no D1).
+    let codigoUnico: string | undefined = String(codigoUnicoBody ?? "").trim() || undefined;
     {
       if (!/^\d+$/.test(String(rowIndex)) || Number(rowIndex) < 2) {
         if (!(await quem.ehAdmin())) return respostaErro(400, "rowIndex inválido.");
@@ -346,9 +347,11 @@ export async function updateReleaseController(request: Request): Promise<Respons
         // (o código da fórmula depende da linha da EDIÇÃO CHARTS, que não é a da Musicas): senão o corpo apontaria a
         // EDIÇÃO CHARTS e o D1 de OUTRA música. O app legítimo não manda código com Z vazio (o GET devolve "").
         let codigoOk = true;
-        if (dono && tipoClean === "musicas" && String(codigoUnicoBody ?? "").trim()) {
+        if (dono && tipoClean === "musicas" && codigoUnico) {
           const daLinha = normalizeComparison(lida?.[25] || "");
-          codigoOk = !!daLinha && normalizeComparison(String(codigoUnicoBody)) === daLinha;
+          codigoOk = !!daLinha && normalizeComparison(codigoUnico) === daLinha;
+          // Casou só ignorando caixa/acento: dali em diante vale o valor da própria linha (EDIÇÃO CHARTS e D1), nunca o do corpo.
+          if (codigoOk) codigoUnico = (lida?.[25] || "").trim();
         }
         if (!dono || !codigoOk) {
           if (!(await quem.ehAdmin())) {

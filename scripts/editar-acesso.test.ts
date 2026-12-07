@@ -165,7 +165,7 @@ test("CRÍTICO: com o codigoUnico da própria linha o dono segue editando (EDIÇ
   try {
     expect((await put("100", { rowIndex: 2, codigoUnico: "emp001" })).status).toBe(200);
     expect(escritas.filter((e) => e.startsWith("edicaoCharts"))).toEqual(["edicaoCharts EDIÇÃO CHARTS B2"]);
-    expect(upsertsD1).toEqual(["emp001"]);
+    expect(upsertsD1).toEqual(["EMP001"]); // vale o valor da linha (Z), não o do corpo
   } finally { comD1 = false; }
 });
 
@@ -281,4 +281,19 @@ test("GET: admin que também é dono do artista recebe a lista inteira de antes 
     const j = await (await get("900", "Ana")).json();
     expect(j.data.some((i: { titulo: string }) => /Mariana/.test(i.titulo))).toBe(true);
   } finally { delete perfis["900"]; }
+});
+
+test("21b: codigoUnico só com espaços não vira chave '' no D1; 'emp001' usa o 'EMP001' da linha", async () => {
+  escritas.length = 0; upsertsD1.length = 0; comD1 = true;
+  try {
+    expect((await put("100", { rowIndex: 2, codigoUnico: "   " })).status).toBe(200);
+    expect(upsertsD1).toEqual([]);
+    expect((await put("100", { rowIndex: 2, codigoUnico: "  emp001  " })).status).toBe(200);
+    expect(upsertsD1).toEqual(["EMP001"]);
+    expect(escritas.filter((e) => e.startsWith("edicaoCharts"))).toEqual(["edicaoCharts EDIÇÃO CHARTS B2"]);
+    // admin: mesmo comportamento de antes, só com trim
+    upsertsD1.length = 0;
+    expect((await put(ADMIN_TG_ID, { rowIndex: 3, codigoUnico: " EMP002 " })).status).toBe(200);
+    expect(upsertsD1).toEqual(["EMP002"]);
+  } finally { comD1 = false; }
 });
