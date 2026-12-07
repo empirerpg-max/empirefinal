@@ -976,8 +976,8 @@ dados de teste em `scripts/navegador/dados-capturas-2-3.mjs`).
 - **Publicar** uma faixa pendente: `POST /api/gestao/faixa/publicar` (mesmo corpo do `EditModal`; foco do lançamento obrigatório fora de TRACKLIST ALBUM).
 - **Editar** abre o editor novo (`EditorLancamento`, Task 19) como camada por cima, direto no item tocado (mesmas rotas e corpos do `EditModal`).
   O `EditModal` de hoje só sobrou no ⋯ "Editar tópico" (admin) da página do lançamento, marcado `navega: true` (monta só depois que a folha saiu do histórico).
-- **Aba Pre-save** = `GestaoPreSave` de hoje dentro da tela (mesmas rotas `/api/presave/*`). Task 22 (decisão do dono, 07/12): alvos de 44 px, cores sem
-  `oklch` onde o texto é preto (hex, para o contraste ser medido), subtítulo da campanha quebra em vez de cortar com "…", e o formulário de nova campanha,
+- **Aba Pre-save** = `GestaoPreSave` de hoje dentro da tela (mesmas rotas `/api/presave/*`). Task 22 (decisão do dono, 07/12): alvos de 44 px, cores do
+  botão ativo/primário em hex **com o mesmo sRGB do Tailwind 4 que valia antes** (emerald-500 `#00bc7d`, emerald-400 `#00d492`, fuchsia-500 `#e12afb`, fuchsia-400 `#ed6aff`, conferidos em `node_modules/tailwindcss/theme.css`), porque a sonda de contraste não lê `oklch`; missão do dia, editar faixa e o compositor de post também são camadas, subtítulo da campanha quebra em vez de cortar com "…", e o formulário de nova campanha,
   o detalhe da campanha e a capa em tela cheia são camadas `useHistoryOverlay` (voltar do celular fecha só a de cima; passo `presave voltar` em
   `meus-lancamentos-2-3.mjs`). A auditoria padrão já mede a aba (`meus-lancamentos-presave`). Mudança vale também para `/empire-play/gestao-presave` (versão anterior).
 - **🚀 na lista do Fórum** (`FO-18`): `useListasForum` lê `/api/presave/banners-ativos` (a leitura do carrossel/Para você, cache de 5 min) e
