@@ -50,7 +50,8 @@ async function lerPendentes(artista: string): Promise<FaixaPendente[]> {
 }
 async function lerPerfil(id: string): Promise<{ artistName?: string; associatedArtists?: string[] } | null> {
   const r = await fetch(`/api/user/me?telegram_id=${encodeURIComponent(id)}`, { headers: { "x-telegram-id": id } });
-  const j = r.ok ? await r.json().catch(() => null) : null;
+  if (!r.ok) throw new Error("Não foi possível carregar o seu perfil.");
+  const j = await r.json().catch(() => null);
   return j?.success && j.data ? j.data : null;
 }
 
@@ -93,7 +94,8 @@ export default function MeusLancamentos() {
   const filtrados = filtrarPorTitulo(itens, busca);
   const faixasPendentes = aba === "musicas" ? filtrarPorTitulo(pendentes.data ?? [], busca) : [];
   const materialAntigo = filtrarPorTitulo(albunsAntigosDoArtista(antigos.data ?? [], artista), busca);
-  const semArtista = !artista && (perfil.isSuccess || perfil.isError || !jogador);
+  const erroPerfil = !artista && perfil.isError;
+  const semArtista = !artista && !perfil.isError && (perfil.isSuccess || !jogador);
 
   function escolherAba(id: string) {
     haptic.selection();
@@ -137,6 +139,10 @@ export default function MeusLancamentos() {
           <Suspense fallback={<EsqueletoLinhas n={3} />}>
             <AbaPreSave />
           </Suspense>
+        </div>
+      ) : erroPerfil ? (
+        <div className="mx-4 mt-4" data-inv="ED-lista-3">
+          <LoadErrorState compacto onRetry={() => void perfil.refetch()} />
         </div>
       ) : semArtista ? (
         <Aviso>{ehAdmin ? "Escolha um artista acima para ver os lançamentos." : "Você ainda não tem artista vinculado. Vincule um artista no Meu Império para editar os seus lançamentos."}</Aviso>
