@@ -11,6 +11,7 @@ import { getCatalogoDb, buildMusicaUpsertStatement } from "../services/musicasDb
 import { extractBearerToken, verifySessionToken } from "../services/sessionService";
 import { confirmarAdmin } from "../services/donoDaRequisicao";
 import { getUserProfile } from "./userController";
+import { codigoDaFormulaParaLinha } from "../services/codigoUnicoEdicaoCharts";
 
 export type EditCategory = "musicas" | "videos" | "music-videos" | "albuns";
 
@@ -110,38 +111,64 @@ function respostaErro(status: number, error: string): Response {
   });
 }
 
-type Identidade = { ok: true; id: string; ehAdmin: boolean } | { ok: false; resposta: Response };
+type Identidade = { ok: true; id: string; ehAdmin: () => Promise<boolean> } | { ok: false; resposta: Response };
 
+/** Quem pede. O teste de admin (pode ler a planilha) só roda quando o teste de dono falha. */
 async function identificarQuemPede(request: Request): Promise<Identidade> {
   const sessao = await verifySessionToken(extractBearerToken(request));
   if (!sessao) return { ok: false, resposta: respostaErro(401, ERRO_SEM_SESSAO_EDITAR) };
-  const ehAdmin = await confirmarAdmin(request, sessao, false);
-  return { ok: true, id: sessao.id.trim(), ehAdmin };
+  let admin: Promise<boolean> | null = null;
+  return { ok: true, id: sessao.id.trim(), ehAdmin: () => (admin ??= confirmarAdmin(request, sessao, false)) };
 }
 
-/** Artistas (normalizados) vinculados ao jogador. Falha na leitura = lista vazia (nega). */
-async function artistasVinculados(id: string): Promise<Set<string>> {
+type Vinculos = { artistas: Set<string>; nomeJogador: string };
+
+/** Artistas (normalizados) e nome do jogador. Falha na leitura = vazio (nega). */
+async function artistasVinculados(id: string): Promise<Vinculos> {
   try {
     const perfil = await getUserProfile(id);
     const nomes = (perfil.associatedArtists || []).map((a) => normalizeComparison(a || "")).filter(Boolean);
-    return new Set(nomes.filter((n) => n !== ARTISTA_GENERICO));
+    return { artistas: new Set(nomes.filter((n) => n !== ARTISTA_GENERICO)), nomeJogador: normalizeComparison(perfil.playerName || "") };
   } catch {
-    return new Set();
+    return { artistas: new Set(), nomeJogador: "" };
   }
 }
 
-/** Artistas da linha, lidos da planilha (mesmas colunas que o GET usa para casar o artista). */
-function artistasDaLinha(tipo: EditCategory, linha: string[] | undefined): string[] {
-  if (!linha) return [];
-  const prefixo = (t: string) => (t.match(/^(.+?)\s[-–—]\s(.+)$/)?.[1] ?? "").trim();
-  if (tipo === "musicas") return [linha[13], ...linha.slice(14, 19)].map((a) => (a || "").trim()).filter(Boolean);
-  if (tipo === "albuns") return [prefixo(linha[6] || "")].filter(Boolean);
-  return [prefixo(linha[1] || "")].filter(Boolean); // vídeos: "Artista - Título" na coluna B
+// Créditos conjuntos: "Ana & Bia", "Ana feat. Bia", "Ana ft. Bia", "Ana, Bia", "Ana x Bia", "Ana + Bia", "Ana / Bia".
+const SEPARADORES_DE_CREDITO = /\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bx\b)\s*/i;
+
+/** Nomes de um campo de artista: o texto inteiro e cada nome separado. Comparação sempre exata (nunca "includes"). */
+function nomesDoCredito(campo: string): string[] {
+  const t = (campo || "").trim();
+  if (!t) return [];
+  return [t, ...t.split(SEPARADORES_DE_CREDITO)].map((n) => n.trim()).filter(Boolean);
 }
 
-/** Pura: o jogador é dono se algum artista da linha está entre os vinculados a ele. */
-export function jogadorEhDonoDaLinha(artistasLinha: string[], vinculados: Set<string>): boolean {
-  return artistasLinha.some((a) => vinculados.has(normalizeComparison(a)));
+const prefixoDoTitulo = (t: string) => (t.match(/^(.+?)\s[-–—]\s(.+)$/)?.[1] ?? "").trim();
+
+/** Artistas da linha (linha inteira, A em diante), lidos da planilha (mesmas colunas que o GET usa). */
+function artistasDaLinha(tipo: EditCategory, linha: string[] | undefined): string[] {
+  if (!linha) return [];
+  if (tipo === "musicas") return [linha[13], ...linha.slice(14, 19)].flatMap((a) => nomesDoCredito(a || ""));
+  if (tipo === "albuns") return nomesDoCredito(prefixoDoTitulo(linha[6] || ""));
+  return nomesDoCredito(prefixoDoTitulo(linha[1] || "")); // vídeos: "Artista - Título" na coluna B
+}
+
+/**
+ * Pura: a linha (inteira, A em diante) é do jogador? Algum artista da linha está entre os vinculados a ele. Sem artista
+ * reconhecível no título (álbum cujo G perdeu o "Artista - ", caso de 2026-09-21; vídeo idem), vale o criador: álbum E
+ * (ID do Criador) = id ou F (Nome do criador) = nome do jogador; vídeo A (ID do usuário) = id.
+ */
+export function linhaEhDoJogador(tipo: EditCategory, linha: string[] | undefined, v: Vinculos, id: string): boolean {
+  if (!linha) return false;
+  if (artistasDaLinha(tipo, linha).some((a) => v.artistas.has(normalizeComparison(a)))) return true;
+  const semArtista = tipo === "musicas" ? false : !prefixoDoTitulo(tipo === "albuns" ? linha[6] || "" : linha[1] || "");
+  if (!semArtista) return false;
+  const idN = normalizeComparison(id);
+  if (tipo === "albuns") {
+    return (!!idN && normalizeComparison(linha[4] || "") === idN) || (!!v.nomeJogador && normalizeComparison(linha[5] || "") === v.nomeJogador);
+  }
+  return !!idN && normalizeComparison(linha[0] || "") === idN;
 }
 
 /**
@@ -163,9 +190,10 @@ export async function getReleasesForEditController(request: Request): Promise<Re
     );
   }
 
-  if (!quem.ehAdmin && !(await artistasVinculados(quem.id)).has(normalizeComparison(artistParam))) {
-    return respostaErro(403, ERRO_SO_DONO_EDITAR);
-  }
+  // Dono do artista pedido vê só o que ele mesmo pode editar; admin (só consultado se não for dono) vê como sempre.
+  const vinculos = await artistasVinculados(quem.id);
+  const filtrarPorDono = vinculos.artistas.has(normalizeComparison(artistParam));
+  if (!filtrarPorDono && !(await quem.ehAdmin())) return respostaErro(403, ERRO_SO_DONO_EDITAR);
 
   const sheetName = SHEET_NAMES[tipoParam] || "Musicas";
   const normArtist = normalizeComparison(artistParam);
@@ -268,9 +296,10 @@ export async function getReleasesForEditController(request: Request): Promise<Re
 
       // Verificar se o artista bate
       if (
-        normArtistField.includes(normArtist) ||
-        participantesDaLinha.some((p) => p.includes(normArtist)) ||
-        normTituloAlbum.includes(normArtist)
+        (normArtistField.includes(normArtist) ||
+          participantesDaLinha.some((p) => p.includes(normArtist)) ||
+          normTituloAlbum.includes(normArtist)) &&
+        (!filtrarPorDono || linhaEhDoJogador(tipoParam, row, vinculos, quem.id))
       ) {
         items.push({
           id: `${tipoParam}_${rowIndex}`,
@@ -351,7 +380,7 @@ export async function updateReleaseController(request: Request): Promise<Respons
       letra,
       audioUrl,
       encarte,
-      codigoUnico,
+      codigoUnico: codigoUnicoBody,
     } = body;
 
     const tipoClean = (tipo || "musicas").toLowerCase() as EditCategory;
@@ -368,23 +397,37 @@ export async function updateReleaseController(request: Request): Promise<Respons
     }
 
     // Dono da LINHA (lida da planilha) ou admin; nada é gravado nem enviado ao Drive antes disto.
-    if (!quem.ehAdmin) {
-      if (!/^\d+$/.test(String(rowIndex)) || Number(rowIndex) < 2) return respostaErro(400, "rowIndex inválido.");
-      // Sem artista vinculado ao jogador não há o que conferir: nega sem ler a planilha.
-      const vinculados = await artistasVinculados(quem.id);
-      if (vinculados.size === 0) return respostaErro(403, ERRO_SO_DONO_EDITAR);
-      const colunas = tipoClean === "musicas" ? `A${rowIndex}:S${rowIndex}` : tipoClean === "albuns" ? `G${rowIndex}:G${rowIndex}` : `B${rowIndex}:B${rowIndex}`;
-      let lida: string[] | undefined;
-      try {
-        lida = (await googleSheetsService.principal.readValues(sheetName, colunas))[0] as string[] | undefined;
-      } catch {
-        // Não deu para ler o dono da linha: não grava nada (nega), mas avisa que é passageiro.
-        return respostaErro(503, "Não foi possível confirmar o dono do lançamento agora. Tente de novo em instantes.");
-      }
-      // Álbum/vídeo: a leitura traz só uma coluna; reposiciona no índice que artistasDaLinha espera.
-      const linha = !lida ? undefined : tipoClean === "musicas" ? lida : tipoClean === "albuns" ? [...Array(6).fill(""), lida[0] || ""] : ["", lida[0] || ""];
-      if (!jogadorEhDonoDaLinha(artistasDaLinha(tipoClean, linha), vinculados)) {
-        return respostaErro(403, ERRO_SO_DONO_EDITAR);
+    // Vale o dono primeiro; admin só é consultado se o teste de dono falhar.
+    let codigoUnico: unknown = codigoUnicoBody;
+    {
+      if (!/^\d+$/.test(String(rowIndex)) || Number(rowIndex) < 2) {
+        if (!(await quem.ehAdmin())) return respostaErro(400, "rowIndex inválido.");
+      } else {
+        const vinculos = await artistasVinculados(quem.id);
+        let lida: string[] | undefined;
+        let leituraFalhou = false;
+        if (vinculos.artistas.size > 0 || tipoClean !== "musicas") {
+          const fim = tipoClean === "musicas" ? "Z" : tipoClean === "albuns" ? "L" : "B";
+          try {
+            lida = (await googleSheetsService.principal.readValues(sheetName, `A${rowIndex}:${fim}${rowIndex}`))[0] as string[] | undefined;
+          } catch {
+            leituraFalhou = true;
+          }
+        }
+        const dono = !leituraFalhou && linhaEhDoJogador(tipoClean, lida, vinculos, quem.id);
+        // `codigoUnico` do corpo só vale se for o da própria linha (Musicas!Z; vazio = o que a fórmula dá pra linha):
+        // senão o corpo apontaria a EDIÇÃO CHARTS e o D1 de OUTRA música.
+        let codigoOk = true;
+        if (dono && tipoClean === "musicas" && codigoUnicoBody) {
+          const daLinha = normalizeComparison(lida?.[25] || "") || normalizeComparison(codigoDaFormulaParaLinha(Number(rowIndex)));
+          codigoOk = normalizeComparison(String(codigoUnicoBody)) === daLinha;
+        }
+        if (!dono || !codigoOk) {
+          if (!(await quem.ehAdmin())) {
+            if (leituraFalhou) return respostaErro(503, "Não foi possível confirmar o dono do lançamento agora. Tente de novo em instantes.");
+            return respostaErro(403, ERRO_SO_DONO_EDITAR);
+          }
+        }
       }
     }
 

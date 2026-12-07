@@ -5,12 +5,22 @@ import { expect, mock, test } from "bun:test";
 
 const R = new URL("../backend/src/", import.meta.url).pathname;
 const escritas: string[] = [];
-const linhaMusica = (() => { const l = Array(31).fill(""); l[7] = "Ana - Vidro"; l[13] = "Ana"; l[14] = "Bia"; l[25] = "EMP001"; return l; })();
-const musicas: string[][] = [Array(31).fill(""), linhaMusica];
-const albuns: string[][] = [Array(12).fill(""), (() => { const l = Array(12).fill(""); l[6] = "Ana - Prisma"; return l; })()];
-const abas: Record<string, string[][]> = { Musicas: musicas, Albuns: albuns, "Music Videos": [[], []] };
-// Perfil por id de jogador: quem é dono de quê.
+const upsertsD1: string[] = [];
+const mus = (titulo: string, principal: string, z: string, ...parts: string[]) => { const l = Array(31).fill(""); l[7] = titulo; l[13] = principal; parts.forEach((p, i) => { l[14 + i] = p; }); l[25] = z; return l; };
+const alb = (g: string, e = "", f = "") => { const l = Array(12).fill(""); l[4] = e; l[5] = f; l[6] = g; return l; };
+const vid = (b: string, a = "") => { const l = Array(20).fill(""); l[0] = a; l[1] = b; return l; };
+const cab0 = Array(31).fill("");
+// Linha n da planilha = índice n-1.
+const musicas: string[][] = [cab0, mus("Ana - Vidro", "Ana", "EMP001", "Bia"), mus("Caio - Azul", "Caio", "EMP002"), mus("Mariana - Mar", "Mariana", "EMP003"), mus("Ana & Bia - Duo", "Ana & Bia", "EMP004"), mus("Ana - SemCodigo", "Ana", "")];
+const albuns: string[][] = [Array(12).fill(""), alb("Ana - Prisma"), alb("Prisma Sem Prefixo", "100", "Criador Cem"), alb("Mariana - Z"), alb("Outro Sem Prefixo", "999", "Alguem")];
+const videos: string[][] = [[], vid("Ana - Clipe"), vid("Caio - Clipe2"), vid("Sem Prefixo", "100")];
+const abas: Record<string, string[][]> = { Musicas: musicas, Albuns: albuns, "Music Videos": videos };
+// EDIÇÃO CHARTS: B = título, BD (índice 55) = código único.
+const edicaoRows = [Array(60).fill(""), ...[["Ana - Vidro", "EMP001"], ["Caio - Azul", "EMP002"]].map(([t, c]) => { const l = Array(60).fill(""); l[1] = t; l[55] = c; return l; })];
+let comD1 = false;
+// Perfil por id de jogador: quem é dono de quê (nome = nome do jogador, para o criador de álbum sem prefixo).
 const perfis: Record<string, string[]> = { "100": ["Ana"], "200": ["Caio"], "300": ["Bia"] };
+const nomes: Record<string, string> = { "100": "Criador Cem" };
 const adminDaPlanilha = new Set<string>(["900"]);
 
 const realDrive = await import(R + "services/googleDriveService.ts");
@@ -24,11 +34,12 @@ mock.module(R + "services/googleSheetsService.ts", () => ({
         if (!intervalo) return abas[aba] ?? [];
         const m = /^([A-Z]+)\d+:([A-Z]+)\d+$/.exec(intervalo)!;
         const col = (c: string) => [...c].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
-        return [(abas[aba]?.[1] ?? []).slice(col(m[1]), col(m[2]) + 1)];
+        const linha = Number(/(\d+)/.exec(intervalo)![1]);
+        return [(abas[aba]?.[linha - 1] ?? []).slice(col(m[1]), col(m[2]) + 1)];
       },
       updateValues: async (aba: string, intervalo: string) => { escritas.push(`${aba} ${intervalo}`); },
     },
-    edicaoCharts: { readValues: async () => [], updateValues: async () => {} },
+    edicaoCharts: { readValues: async () => edicaoRows, updateValues: async (aba: string, intervalo: string) => { escritas.push(`edicaoCharts ${aba} ${intervalo}`); } },
     registrosCharts: { readValues: async () => [[], []], updateValues: async () => {}, appendRow: async () => {} },
     usuarios: {
       readValues: async () => [["ID", "Usuário", "Tipo de Perfil"], ...[...adminDaPlanilha].map((id) => [id, `u${id}`, "Admin"])],
@@ -36,9 +47,12 @@ mock.module(R + "services/googleSheetsService.ts", () => ({
   },
 }));
 mock.module(R + "services/googleDriveService.ts", () => ({ ...realDrive, DRIVE_FOLDERS: { musicas: "m", albuns: "a", musicVideos: "v" }, uploadFileToDrive: async () => "https://drive.exemplo.com/capa" }));
-mock.module(R + "services/musicasDbService.ts", () => ({ getCatalogoDb: () => null, buildMusicaUpsertStatement: () => ({ run: async () => {} }) }));
+mock.module(R + "services/musicasDbService.ts", () => ({ getCatalogoDb: () => (comD1 ? {} : null), buildMusicaUpsertStatement: (_db: unknown, m: { codigoUnico: string }) => ({ run: async () => { upsertsD1.push(m.codigoUnico); } }) }));
 mock.module(R + "controllers/userController.ts", () => ({
-  getUserProfile: async (id: string) => ({ associatedArtists: perfis[id] ?? ["Artista Independente"] }),
+  getUserProfile: async (id: string) => {
+    if (id === "888") throw new Error("planilha fora do ar");
+    return { associatedArtists: perfis[id] ?? ["Artista Independente"], playerName: nomes[id] ?? "" };
+  },
 }));
 const { updateReleaseController, getReleasesForEditController } = await import(R + "controllers/editController.ts");
 const { issueSessionToken, ADMIN_TG_ID } = await import(R + "services/sessionService.ts");
@@ -94,8 +108,11 @@ test("PUT: admin (id antigo e Tipo de Perfil = Admin na planilha) edita qualquer
   expect((await put("900")).status).toBe(200);
 });
 
-test("PUT: perfil que falha ao ler / artista genérico nunca é dono", async () => {
+test("PUT: perfil que falha ao ler (getUserProfile lança) ou artista genérico nunca é dono", async () => {
+  escritas.length = 0;
+  expect((await put("888")).status).toBe(403);
   expect((await put("777")).status).toBe(403); // "Artista Independente"
+  expect(escritas).toEqual([]);
 });
 
 test("PUT: álbum segue a mesma regra (artista pelo prefixo do título gravado)", async () => {
@@ -129,4 +146,98 @@ test("PUT: se a planilha não puder ser lida para achar o dono, nega com 503 e n
     Object.defineProperty(abas, "Musicas", { value: original, writable: true, configurable: true, enumerable: true });
   }
   expect(escritas).toEqual([]);
+});
+
+// ---- Rodada de correção 1 ----
+
+test("CRÍTICO: dono de uma música com o codigoUnico de OUTRA no corpo → 403 e nada na EDIÇÃO CHARTS nem no D1", async () => {
+  escritas.length = 0; upsertsD1.length = 0; comD1 = true;
+  try {
+    const r = await put("100", { rowIndex: 2, codigoUnico: "EMP002" }); // EMP002 = música do Caio
+    expect(r.status).toBe(403);
+    expect(escritas).toEqual([]);
+    expect(upsertsD1).toEqual([]);
+  } finally { comD1 = false; }
+});
+
+test("CRÍTICO: com o codigoUnico da própria linha o dono segue editando (EDIÇÃO CHARTS e D1 usam o da linha)", async () => {
+  escritas.length = 0; upsertsD1.length = 0; comD1 = true;
+  try {
+    expect((await put("100", { rowIndex: 2, codigoUnico: "emp001" })).status).toBe(200);
+    expect(escritas.filter((e) => e.startsWith("edicaoCharts"))).toEqual(["edicaoCharts EDIÇÃO CHARTS B2"]);
+    expect(upsertsD1).toEqual(["emp001"]);
+  } finally { comD1 = false; }
+});
+
+test("CRÍTICO: linha sem Musicas!Z só aceita o código que a fórmula dá pra linha (EMP<linha-1>)", async () => {
+  comD1 = true; upsertsD1.length = 0;
+  try {
+    expect((await put("100", { rowIndex: 6, codigoUnico: "EMP002" })).status).toBe(403);
+    expect((await put("100", { rowIndex: 6, codigoUnico: "EMP005" })).status).toBe(200);
+  } finally { comD1 = false; }
+});
+
+test("CRÍTICO: admin continua podendo mandar o codigoUnico", async () => {
+  comD1 = true; upsertsD1.length = 0;
+  try {
+    expect((await put(ADMIN_TG_ID, { rowIndex: 3, codigoUnico: "EMP002" })).status).toBe(200);
+    expect(upsertsD1).toEqual(["EMP002"]);
+  } finally { comD1 = false; }
+});
+
+test("créditos conjuntos: 'Ana & Bia - X' é editável pelo dono da Ana e da Bia; Ana nunca casa com Mariana", async () => {
+  expect((await put("100", { rowIndex: 5 })).status).toBe(200);
+  expect((await put("300", { rowIndex: 5 })).status).toBe(200);
+  expect((await put("200", { rowIndex: 5 })).status).toBe(403);
+  expect((await put("100", { rowIndex: 4 })).status).toBe(403); // "Mariana"
+});
+
+for (const credito of ["Ana feat. Bia", "Ana ft. Bia", "Ana, Bia", "Ana x Bia", "Ana feat Bia"]) {
+  test(`créditos conjuntos: "${credito}" casa Ana e Bia, não Cai`, async () => {
+    musicas[4] = mus(`${credito} - Duo`, credito, "EMP004");
+    try {
+      expect((await put("100", { rowIndex: 5 })).status).toBe(200);
+      expect((await put("300", { rowIndex: 5 })).status).toBe(200);
+      expect((await put("200", { rowIndex: 5 })).status).toBe(403);
+    } finally { musicas[4] = mus("Ana & Bia - Duo", "Ana & Bia", "EMP004"); }
+  });
+}
+
+test("álbum sem prefixo em G: o criador (E = id ou F = nome do jogador) edita; quem não é não", async () => {
+  expect((await put("100", { tipo: "albuns", rowIndex: 3 })).status).toBe(200); // E = 100
+  expect((await put("200", { tipo: "albuns", rowIndex: 3 })).status).toBe(403);
+  expect((await put("100", { tipo: "albuns", rowIndex: 5 })).status).toBe(403); // E/F de outra pessoa
+  expect((await put("100", { tipo: "albuns", rowIndex: 4 })).status).toBe(403); // "Mariana - Z"
+});
+
+test("vídeo (music-videos): dono pelo prefixo da coluna B, ou pelo ID do usuário se não houver prefixo", async () => {
+  expect((await put("100", { tipo: "music-videos", rowIndex: 2 })).status).toBe(200);
+  expect((await put("200", { tipo: "music-videos", rowIndex: 2 })).status).toBe(403);
+  expect((await put("100", { tipo: "music-videos", rowIndex: 4 })).status).toBe(200); // A = 100
+  expect((await put("200", { tipo: "music-videos", rowIndex: 4 })).status).toBe(403);
+  expect((await put("100", { tipo: "videos", rowIndex: 3 })).status).toBe(403); // "Caio - Clipe2"
+});
+
+test("GET: o dono da Ana não recebe linhas da Mariana (só o que ele mesmo poderia editar)", async () => {
+  const j = await (await get("100", "Ana")).json();
+  const titulos = j.data.map((i: { titulo: string }) => i.titulo);
+  expect(titulos).toContain("Ana - Vidro");
+  expect(titulos).toContain("Ana & Bia - Duo");
+  expect(titulos.some((t: string) => /Mariana/.test(t))).toBe(false);
+  // admin segue como sempre (casamento por includes)
+  const adm = await (await get(ADMIN_TG_ID, "Ana")).json();
+  expect(adm.data.some((i: { titulo: string }) => /Mariana/.test(i.titulo))).toBe(true);
+});
+
+test("GET: ' Ana ' com espaços e outra caixa vale como a Ana", async () => {
+  const r = await get("100", "  aNa ");
+  expect(r.status).toBe(200);
+  expect((await r.json()).data.length).toBeGreaterThan(0);
+});
+
+test("GET álbuns: o dono recebe o álbum sem prefixo que ele criou, e não o de outro", async () => {
+  const j = await (await get("100", "Ana", "albuns")).json();
+  const ids = j.data.map((i: { rowIndex: number }) => i.rowIndex);
+  expect(ids).toContain(2);
+  expect(ids).not.toContain(4);
 });
