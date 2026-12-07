@@ -1,6 +1,6 @@
 # Próximos passos do redesenho (para retomar de qualquer sessão)
 
-Atualizado em 2026-12-06, depois de fechar a Entrega 1 da fase 2 + 3. Quem retomar (pessoa ou
+Atualizado em 2026-12-07, depois de fechar a Entrega 2 (fase 2 + 3 concluída, esperando o OK do dono para o main). Quem retomar (pessoa ou
 Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
 
 ## Como o dono quer que o trabalho seja feito
@@ -91,6 +91,30 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
   - **`casca-movimento` oscila por amostragem de quadros** (cada rodada falha uma animação diferente sem nenhum CSS de animação
     mudado: ⋯ 0,369 s, troca de tela). Virou: refaz a medição até 3 vezes só quando a duração passa por pouco (até 0,45 s), sem
     relaxar o limite de 0,3 s. Regra: oscilação conhecida vira repetição limitada no próprio roteiro, nunca "rodar de novo até passar" à mão.
+- 2+3 (Entrega 2) — o que a revisão final achou à mão e o que virou ou deve virar checagem:
+  - **(a) Roteiro que só olha a barra de endereço não vê entrada de histórico órfã** (I1 e I2: depois de fechar, "mais um voltar" não ia
+    para a tela anterior). Virou: `lancamento-2-3.mjs` faz o voltar seguinte depois de cada fechamento (seta ‹ Fórum de página aberta por link,
+    X, EditModal, encarte) e a recorte da miniatura (Task 19) idem. Regra: **todo caminho de fechar prova "um voltar a mais cai na tela anterior"**.
+  - **(b) `replace: true` com camada aberta voltou a aparecer** (já estava em "Limites conhecidos"; o construtor reintroduziu no `ForumBeta`).
+    **Pendente (item da próxima fase):** checagem automática; um grep simples dá falso alarme (7 usos legítimos de `replace` em `src`), então
+    precisa de roteiro: "abrir camada → ação que navega → um voltar" nas rotas com `replace`, ou regra no `checar-custo-beta.sh` com lista de usos
+    permitidos comentados. Até lá, quem revisa procura `replace` em diff de tela com camada.
+  - **(c) Roteiros rodam contra o `dist`**: rebuild (`bun run build`) e reiniciar o `wrangler dev` antes de rodar; a "prova de falha" da I1/I2 usou o
+    `dist` antigo (anterior à correção) como equivalente a reverter o código. Rodar roteiro sem rebuild testa o código velho.
+  - **(d) O `conferir-tv.sh` completo leva ~65 min** (com o `:8799` instável) e passa do limite da ferramenta: rodar solto
+    (`setsid nohup scripts/conferir-tv.sh > log 2>&1 &`) e ler só o resumo. Etapa que cair por servidor derrubado: refazer só ela.
+  - **(e) Servidores base da versão anterior**: `git worktree add <pasta> 62f07f2` (último commit do main antes da fase 2+3; `c805f06` não existe
+    neste repositório) e `655e862` para a sala fixa; `node_modules` por link simbólico; `bun run build` em cada pasta;
+    `bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8798` (e `8797`) num laço de reinício (`laco.sh <pasta> <porta>`).
+    Remover no fim com `git worktree remove`. Sem isso o `anterior-igual` não roda de verdade.
+  - **(f) O limite de uso parou os construtores de novo** (Tasks 17, 18 e 19); **commits pequenos a cada passo verificado salvaram o trabalho**.
+  - **Componente antigo reaproveitado herda as falhas da auditoria**: `CommentModal`, `EncarteViewer`, `ExtraMaterialEditor` e `GestaoPreSave`
+    puxaram a auditoria para vermelho e travaram o "TUDO OK". Regra para o próximo plano: **listar no Global Constraints, desde o início, qual peça antiga
+    será reaproveitada e já perguntar ao dono se pode corrigi-la na mesma fase** (aqui ele escolheu corrigir no fim).
+  - **Captura lado a lado com a versão anterior** (`lado-a-lado-2-3.mjs`): para telas que já existiam, mostrar versão anterior | Beta é mais útil que
+    protótipo | app; a captura também achou que a letra de teste diferia entre as versões (dados falsos).
+  - Segurança pré-existente apareceu de novo ao mexer em tela que chama rota velha (`PUT /api/editar`, `GET /api/editar?artist=`,
+    `/api/presave/minhas-campanhas`). Regra: **mexeu numa tela que chama rota antiga → perguntar "quem pode chamar isto?"** (como na 1d.2).
 - 06/12 (pedidos depois da Entrega 1): **parâmetro de URL que abre uma folha precisa sair da URL ao abrir** (`?lista=salvos`
   reabria a folha ao voltar à aba e travava os cliques; só o `casca-beta` "lateral" pegou). **Quadro com enfeite que passa da borda
   usa `overflow-clip`, não `overflow-hidden`** (hidden ainda deixa o conteúdo rolar de lado). Virou: `forum-sem-avaliacao.mjs`
@@ -132,7 +156,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | 1c — Para você, Premiações, boas-vindas, Como usar, player, Ponto, Awards | ✅ no main (c805f06), no ar |
 | **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
-| **2 + 3 — Charts; Catálogo e Fórum** | **Entrega 1 pronta (06/12), esperando o OK do dono para ir ao main** (Charts em 8 abas e Compartilhar, Catálogo Início/Buscar/gênero/Biblioteca, lista do Fórum; branch `claude/fervent-lamport-i8kzeu`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 1"; capturas com legenda em `docs/superpowers/capturas/fase-2-3-entrega-1/`; conferir TUDO OK). **Próxima: Entrega 2 (Tasks 14–20)**: página do lançamento, `/meus-lancamentos`, editor, Pre save (e o 🚀 da lista, "Continue ouvindo" com álbum atual). Pendências Minor e achados das capturas em "Pendências" da seção do manual |
+| **2 + 3 — Charts; Catálogo e Fórum** | ✅ **Concluída (07/12), esperando o OK do dono para ir ao main.** Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. **Falta antes do main:** as correções aprovadas pelo dono (abaixo) e o `conferir-tv.sh` completo depois delas |
 | 4 — Social | depois |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
@@ -179,6 +203,43 @@ começa a **Entrega 2 (Tasks 14–20)** numa conversa nova (ler este arquivo, o 
   entram em Músicas (leitura extra a medir)?; "Tentar novamente" ou "Tentar de novo"?; limite de 500 itens e a mensagem "Biblioteca
   cheia"; 🚀 de pre-save na lista do Fórum com +1 pedido?; título das telas na fonte do Beta e cartão do Compartilhar iguais ao protótipo?
 - Pendências Minor e achados das capturas: seção "Fase 2 + 3 — Entrega 1" de `docs/beta-fundacoes.md`, "Pendências".
+
+### Fechamento da Entrega 2 da fase 2 + 3 (07/12) — esperando o OK do dono
+Estado: Tasks 14–20 feitas; revisão final (modelo caro) com 2 Important corrigidos (I1 seta do Fórum com `replace`, I2 Editar tópico do
+admin) e re-revisão limpa. **Nada foi para o main, nem push nem PR.** Próximo passo: terminar as correções aprovadas (abaixo), rodar o
+`conferir-tv.sh` completo no último commit (TUDO OK), mostrar ao dono as capturas e a lista de decisões e **perguntar se junta ao main**.
+Depois: **fase 4 — Social** (conversa nova; ler este arquivo, o spec 5.x do Social e `docs/beta-fundacoes.md`).
+- **Decisões do dono que valem (lista para o pedido de merge):** 🚀 de pre-save na lista do Fórum (+1 pedido; teto do `/empire-play/forum`
+  6 → 7, R5); comentário "Sem avaliação" e resposta não conta como comentado (R1); ⋯ do jogador comum = Compartilhar + Reportar e faixas de
+  nota do `CommentModal` de hoje (R3); `excluir` do hook não existe, só `acoesAdmin.excluirTopico` com a confirmação de hoje (R4);
+  álbum antigo fica na tela de hoje; música de álbum antigo com tópico publicado entra em Músicas; corrigir agora as peças antigas (abaixo).
+
+#### Correções aprovadas pelo dono — em andamento (Entrega 2, fechamento)
+O dono decidiu corrigir agora as peças antigas reaproveitadas; a versão anterior muda junto nesses pontos, com a aprovação dele. Outro
+agente faz este trabalho depois do fechamento da documentação (os componentes não foram tocados aqui). Medidas atuais:
+- **`CommentModal`** (tela Avaliar, 11 falhas da auditoria em 320/390/1300/deitado): alvos < 44 px (X do topo 36x36; faixas de nota "45 - 60",
+  "61 - 75", "76 - 90", "91 - 100" ~114-158x38-39; 4 botões 28x28 sem nome; "Cancelar" 94x36; "PUBLICAR COMENTÁRIO" 160x36 em 1300 px);
+  contraste (Com avaliação 1,18:1; "76 - 90" 1,18:1; "Publicar Comentário" 1,18:1); texto cortado com "…" em 320 ("COM AVALIAÇÃO" sw 111 > cw 93,
+  "SEM AVALIAÇÃO" 109 > 93).
+- **`EncarteViewer`** (compartilhado com Fórum, GestaoPreSave e PreSavePublicPage): "Fechar" 32x32, "Próxima página" 36x36, pontos "Ir pra página 1" 20x6 e
+  "Ir pra página 2" 6x6.
+- **`ExtraMaterialEditor`** (Material extra do editor): 6 alvos < 44 px em 320 e 390: Shop 32, campo 37, botão sem nome 32, "Adicionar produto" 16, Info 32, Visual 32.
+- **`GestaoPreSave`** (aba Pre-save de Meus lançamentos): "NOVA CAMPANHA" 160x36; "Top 10/20/30" ~55-57x25; contraste "Nova campanha" 1,07:1 e "Top10" 1,07:1;
+  "…" em "Lançamento em 10/12/2026 · Com missões" (320: 239 > 128; 390: 239 > 198); o "← Voltar" interno não tem entrada de histórico (precisa
+  `history.pushState` com marca própria e fechar no `popstate`).
+Quando ficarem prontos: rodar `AUDITAR_PRESAVE=1 node scripts/navegador/tv-beta-auditoria.mjs` e a auditoria padrão (638/654 hoje, as 16 falhas
+são só `folha-avaliar` e `lancamento-album-encarte`), refazer as capturas afetadas e só então o `conferir-tv.sh` completo. A auditoria NÃO ganha
+exceção nova (`EXCECOES` fica como está).
+
+#### Pendências da Entrega 2 (curtas)
+- **Popup Shop/Info** da página do lançamento sem entrada de histórico (voltar sai da página; deveria fechar só o popup).
+- **Segurança do servidor (pré-existente, não criada pela fase):**
+  - `PUT /api/editar` não confere o dono do lançamento — **em correção** (agente seguinte).
+  - `GET /api/editar?artist=` aberto para leitura — **em correção** (agente seguinte).
+  - `GET /api/presave/minhas-campanhas` sem `jogadorId` devolve todas as campanhas — **decisão do dono (07/12): fica aberto**; ele aceita porque os dados da
+    campanha são parecidos com ranking, quase públicos, e o teto não é exposto.
+- **Teto de pedidos do Fórum 6 → 7** por causa do 🚀 (R5, aprovado): um pedido a mais por abertura da lista.
+- Minor adiados: lista em `docs/beta-fundacoes.md`, "Fase 2 + 3 — Entrega 2", "Pendências".
 
 ### 06/12 (depois do merge da Entrega 1): correção do "voltar preso" e protótipo do tópico
 - **Corrigido (branch `claude/brave-hopper-ltcfs6`, ainda não no main):** em `/artistas/X` (e no tópico do Fórum, Awards) a aba
