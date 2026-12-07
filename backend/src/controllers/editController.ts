@@ -370,11 +370,20 @@ export async function updateReleaseController(request: Request): Promise<Respons
     // Dono da LINHA (lida da planilha) ou admin; nada é gravado nem enviado ao Drive antes disto.
     if (!quem.ehAdmin) {
       if (!/^\d+$/.test(String(rowIndex)) || Number(rowIndex) < 2) return respostaErro(400, "rowIndex inválido.");
+      // Sem artista vinculado ao jogador não há o que conferir: nega sem ler a planilha.
+      const vinculados = await artistasVinculados(quem.id);
+      if (vinculados.size === 0) return respostaErro(403, ERRO_SO_DONO_EDITAR);
       const colunas = tipoClean === "musicas" ? `A${rowIndex}:S${rowIndex}` : tipoClean === "albuns" ? `G${rowIndex}:G${rowIndex}` : `B${rowIndex}:B${rowIndex}`;
-      const lida = (await googleSheetsService.principal.readValues(sheetName, colunas))[0] as string[] | undefined;
+      let lida: string[] | undefined;
+      try {
+        lida = (await googleSheetsService.principal.readValues(sheetName, colunas))[0] as string[] | undefined;
+      } catch {
+        // Não deu para ler o dono da linha: não grava nada (nega), mas avisa que é passageiro.
+        return respostaErro(503, "Não foi possível confirmar o dono do lançamento agora. Tente de novo em instantes.");
+      }
       // Álbum/vídeo: a leitura traz só uma coluna; reposiciona no índice que artistasDaLinha espera.
       const linha = !lida ? undefined : tipoClean === "musicas" ? lida : tipoClean === "albuns" ? [...Array(6).fill(""), lida[0] || ""] : ["", lida[0] || ""];
-      if (!jogadorEhDonoDaLinha(artistasDaLinha(tipoClean, linha), await artistasVinculados(quem.id))) {
+      if (!jogadorEhDonoDaLinha(artistasDaLinha(tipoClean, linha), vinculados)) {
         return respostaErro(403, ERRO_SO_DONO_EDITAR);
       }
     }

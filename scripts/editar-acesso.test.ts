@@ -118,3 +118,15 @@ test("GET ?artist=: dono lê, outro jogador 403, sem sessão 401, admin lê", as
   expect((await get("900", "Ana")).status).toBe(200);
   expect((await get("100", "ana")).status).toBe(200); // sem diferenciar maiúscula
 });
+
+test("PUT: se a planilha não puder ser lida para achar o dono, nega com 503 e não grava", async () => {
+  escritas.length = 0;
+  const original = abas.Musicas;
+  Object.defineProperty(abas, "Musicas", { get() { throw new Error("cota do Google"); }, configurable: true });
+  try {
+    expect((await put("100")).status).toBe(503);
+  } finally {
+    Object.defineProperty(abas, "Musicas", { value: original, writable: true, configurable: true, enumerable: true });
+  }
+  expect(escritas).toEqual([]);
+});

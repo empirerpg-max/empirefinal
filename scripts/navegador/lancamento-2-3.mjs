@@ -11,6 +11,13 @@ import { DADOS_MEDIR, topicoSimulado } from './medir-pedidos.mjs';
 import { chartsSimulados } from './dados-charts-2-3.mjs';
 
 const BASE = BASE_PADRAO;
+// Token de sessão válido (mesmo formato de sessionService.issueSessionToken: HMAC-SHA256 do payload; segredo de dev se não houver SESSION_TOKEN_SECRET).
+async function tokenDeSessao(usuario, id) {
+  const { createHmac } = await import('node:crypto');
+  const payload = Buffer.from(JSON.stringify({ usuario, id, exp: Date.now() + 3600_000 })).toString('base64url');
+  const segredo = process.env.SESSION_TOKEN_SECRET || 'empire-hub-dev-session-secret-fallback';
+  return `${payload}.${createHmac('sha256', segredo).update(payload).digest('base64url')}`;
+}
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
 const FOTOS = process.env.FOTOS || '';
 const falhas = [];
@@ -389,12 +396,21 @@ try {
       await r.ctx.close();
     }
     // A rota recusa a sessão comum e a ausência de sessão (servidor de verdade, sem simulação).
+    // Sessão comum VÁLIDA (assinada como o login faz) de um jogador que não é dono de nada nem admin; não um token falso.
+    const sessaoComum = await tokenDeSessao('usuario-comum', '5550001');
     for (const [rota, corpo] of [['marcar-pendente', { tipo: 'musica', idTopico: 'abc', idCatalogo: 'abc', titulo: 'Vidro Quebrado' }], ['excluir-topico', { tipo: 'musica', idTopico: 'abc', idCatalogo: 'abc', titulo: 'Vidro Quebrado' }]]) {
-      for (const cab of [{ Authorization: 'Bearer sessao-comum' }, {}]) {
+      for (const cab of [{ Authorization: `Bearer ${sessaoComum}` }, {}]) {
         const res = await fetch(`${BASE}/api/empire-play/admin/${rota}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...cab }, body: JSON.stringify(corpo) });
         const j = await res.json().catch(() => null);
         confere(res.status >= 400 && res.status < 500 && j?.success !== true, `jogador: POST /api/empire-play/admin/${rota} ${Object.keys(cab).length ? 'com sessão comum' : 'sem sessão'} respondeu ${res.status} ${JSON.stringify(j)}`);
       }
+    }
+    // /api/editar (Task 21): só o dono do artista ou admin. A sessão comum não é dona de "Ana" e o pedido sem sessão não tem identidade.
+    for (const [cab, esperado, rotulo] of [[{ Authorization: `Bearer ${sessaoComum}` }, 403, 'sessão comum de quem não é dono'], [{}, 401, 'sem sessão']]) {
+      const lista = await fetch(`${BASE}/api/editar?artist=Ana&tipo=musicas`, { headers: cab });
+      confere(lista.status === esperado, `jogador: GET /api/editar?artist= ${rotulo} respondeu ${lista.status} (esperado ${esperado})`);
+      const grava = await fetch(`${BASE}/api/editar`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...cab }, body: JSON.stringify({ tipo: 'musicas', rowIndex: 2, titulo: 'Vidro Quebrado', artista: 'Ana' }) });
+      confere(grava.status === esperado, `jogador: PUT /api/editar ${rotulo} respondeu ${grava.status} (esperado ${esperado})`);
     }
   }
 
