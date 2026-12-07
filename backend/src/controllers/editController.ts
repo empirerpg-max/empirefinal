@@ -8,6 +8,9 @@ import {
   uploadFileToDrive,
 } from "../services/googleDriveService";
 import { getCatalogoDb, buildMusicaUpsertStatement } from "../services/musicasDbService";
+import { extractBearerToken, verifySessionToken } from "../services/sessionService";
+import { confirmarAdmin } from "../services/donoDaRequisicao";
+import { getUserProfile } from "./userController";
 
 export type EditCategory = "musicas" | "videos" | "music-videos" | "albuns";
 
@@ -88,6 +91,59 @@ function dedupeArtistPrefix(titulo: string, artista: string): string {
   return result;
 }
 
+// ---------------------------------------------------------------------------
+// Porta de entrada (Task 21): só o dono do artista ou um admin lê/edita lançamentos.
+// Identidade = a MESMA das demais rotas protegidas: sessão Bearer (verifySessionToken) e admin por
+// confirmarAdmin (ADMIN_TG_ID ou "Tipo de Perfil = Admin" na planilha). Dono = o jogador cujo perfil
+// (getUserProfile: abas ARTISTAS/Jogadores, a mesma fonte do front) tem o artista. O artista de uma
+// linha vem SEMPRE da planilha, nunca do `artista` do corpo (que o cliente pode forjar).
+// ---------------------------------------------------------------------------
+export const ERRO_SEM_SESSAO_EDITAR = "Entre na sua conta para ver ou editar lançamentos.";
+export const ERRO_SO_DONO_EDITAR = "Só o dono do artista (ou um administrador) pode ver ou editar este lançamento.";
+
+const ARTISTA_GENERICO = normalizeComparison("Artista Independente");
+
+function respostaErro(status: number, error: string): Response {
+  return new Response(JSON.stringify({ success: false, error }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+type Identidade = { ok: true; id: string; ehAdmin: boolean } | { ok: false; resposta: Response };
+
+async function identificarQuemPede(request: Request): Promise<Identidade> {
+  const sessao = await verifySessionToken(extractBearerToken(request));
+  if (!sessao) return { ok: false, resposta: respostaErro(401, ERRO_SEM_SESSAO_EDITAR) };
+  const ehAdmin = await confirmarAdmin(request, sessao, false);
+  return { ok: true, id: sessao.id.trim(), ehAdmin };
+}
+
+/** Artistas (normalizados) vinculados ao jogador. Falha na leitura = lista vazia (nega). */
+async function artistasVinculados(id: string): Promise<Set<string>> {
+  try {
+    const perfil = await getUserProfile(id);
+    const nomes = (perfil.associatedArtists || []).map((a) => normalizeComparison(a || "")).filter(Boolean);
+    return new Set(nomes.filter((n) => n !== ARTISTA_GENERICO));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Artistas da linha, lidos da planilha (mesmas colunas que o GET usa para casar o artista). */
+function artistasDaLinha(tipo: EditCategory, linha: string[] | undefined): string[] {
+  if (!linha) return [];
+  const prefixo = (t: string) => (t.match(/^(.+?)\s[-–—]\s(.+)$/)?.[1] ?? "").trim();
+  if (tipo === "musicas") return [linha[13], ...linha.slice(14, 19)].map((a) => (a || "").trim()).filter(Boolean);
+  if (tipo === "albuns") return [prefixo(linha[6] || "")].filter(Boolean);
+  return [prefixo(linha[1] || "")].filter(Boolean); // vídeos: "Artista - Título" na coluna B
+}
+
+/** Pura: o jogador é dono se algum artista da linha está entre os vinculados a ele. */
+export function jogadorEhDonoDaLinha(artistasLinha: string[], vinculados: Set<string>): boolean {
+  return artistasLinha.some((a) => vinculados.has(normalizeComparison(a)));
+}
+
 /**
   GET /api/editar?artist=Taylor+Swift&tipo=musicas
   Lista os lançamentos do artista fornecido na categoria especificada.
@@ -97,11 +153,18 @@ export async function getReleasesForEditController(request: Request): Promise<Re
   const artistParam = url.searchParams.get("artist") || url.searchParams.get("artista") || "";
   const tipoParam = (url.searchParams.get("tipo") || "musicas").toLowerCase() as EditCategory;
 
+  const quem = await identificarQuemPede(request);
+  if (!quem.ok) return quem.resposta;
+
   if (!artistParam) {
     return new Response(
       JSON.stringify({ success: false, error: "Parâmetro 'artist' é obrigatório." }),
       { status: 400, headers: { "Content-Type": "application/json" } },
     );
+  }
+
+  if (!quem.ehAdmin && !(await artistasVinculados(quem.id)).has(normalizeComparison(artistParam))) {
+    return respostaErro(403, ERRO_SO_DONO_EDITAR);
   }
 
   const sheetName = SHEET_NAMES[tipoParam] || "Musicas";
@@ -271,6 +334,8 @@ export async function getReleasesForEditController(request: Request): Promise<Re
   Atualiza um lançamento existente conforme especificações do projeto.
  */
 export async function updateReleaseController(request: Request): Promise<Response> {
+  const quem = await identificarQuemPede(request);
+  if (!quem.ok) return quem.resposta;
   try {
     const body = await request.json();
     const {
@@ -300,6 +365,18 @@ export async function updateReleaseController(request: Request): Promise<Respons
         }),
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
+    }
+
+    // Dono da LINHA (lida da planilha) ou admin; nada é gravado nem enviado ao Drive antes disto.
+    if (!quem.ehAdmin) {
+      if (!/^\d+$/.test(String(rowIndex)) || Number(rowIndex) < 2) return respostaErro(400, "rowIndex inválido.");
+      const colunas = tipoClean === "musicas" ? `A${rowIndex}:S${rowIndex}` : tipoClean === "albuns" ? `G${rowIndex}:G${rowIndex}` : `B${rowIndex}:B${rowIndex}`;
+      const lida = (await googleSheetsService.principal.readValues(sheetName, colunas))[0] as string[] | undefined;
+      // Álbum/vídeo: a leitura traz só uma coluna; reposiciona no índice que artistasDaLinha espera.
+      const linha = !lida ? undefined : tipoClean === "musicas" ? lida : tipoClean === "albuns" ? [...Array(6).fill(""), lida[0] || ""] : ["", lida[0] || ""];
+      if (!jogadorEhDonoDaLinha(artistasDaLinha(tipoClean, linha), await artistasVinculados(quem.id))) {
+        return respostaErro(403, ERRO_SO_DONO_EDITAR);
+      }
     }
 
     const titulo = dedupeArtistPrefix(String(tituloRaw), String(artista || ""));

@@ -22,9 +22,13 @@ mock.module(R + "services/googleSheetsService.ts", () => ({
   ...real,
   googleSheetsService: { principal: principal("principal", musicas), edicaoCharts: principal("edicaoCharts", edicao), registrosCharts: principal("registrosCharts", [[], []]) },
 }));
-mock.module(R + "services/googleDriveService.ts", () => ({ DRIVE_FOLDERS: { musicas: "m", albuns: "a", musicVideos: "v" }, uploadFileToDrive: async () => "https://drive.exemplo.com/nova-capa" }));
+const realDrive = await import(R + "services/googleDriveService.ts");
+mock.module(R + "services/googleDriveService.ts", () => ({ ...realDrive, DRIVE_FOLDERS: { musicas: "m", albuns: "a", musicVideos: "v" }, uploadFileToDrive: async () => "https://drive.exemplo.com/nova-capa" }));
 mock.module(R + "services/musicasDbService.ts", () => ({ getCatalogoDb: () => null, buildMusicaUpsertStatement: () => ({ run: async () => {} }) }));
 const { updateReleaseController } = await import(R + "controllers/editController.ts");
+// /api/editar (Task 21) exige sessão: aqui a de admin (id antigo), para provar só a regra A:Q.
+const { issueSessionToken, ADMIN_TG_ID } = await import(R + "services/sessionService.ts");
+const sessaoAdmin = { Authorization: `Bearer ${await issueSessionToken("admin", ADMIN_TG_ID)}` };
 // O corpo vem da MESMA função que o editor novo usa para montar o que envia.
 const { corpoSalvarEdicao } = await import("../src/lib/lancamento/editorLancamento.ts");
 
@@ -49,7 +53,7 @@ for (const [rotulo, categoria] of [["música", "musicas"], ["vídeo", "videos"],
       titulo: "Vidro 2", descricao: "d", artista: "Ana", letra: "l", audioUrl: "https://a", encarte: categoria === "albuns" ? ["x"] : undefined,
       capaBase64: "data:image/png;base64,AAAA", capaMimeType: "image/png",
     });
-    const res = await updateReleaseController(new Request("http://x/api/editar", { method: "PUT", body: JSON.stringify(corpo) }));
+    const res = await updateReleaseController(new Request("http://x/api/editar", { method: "PUT", headers: sessaoAdmin, body: JSON.stringify(corpo) }));
     expect((await res.json()).success).toBe(true);
     const nasCharts = escritas.filter((e) => e.planilha === "edicaoCharts");
     for (const e of nasCharts) expect(`${e.metodo} ${e.aba} ${e.intervalo}`).toMatch(/^updateValues EDIÇÃO CHARTS [A-Q]\d+$/);
