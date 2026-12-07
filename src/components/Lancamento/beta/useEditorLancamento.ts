@@ -6,6 +6,7 @@ import { useImageCrop } from "@/hooks/use-image-crop";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { emptyExtraMaterialEditorValue, fetchExtraMaterial, saveExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
 import { lerFoco, salvarFoco } from "@/lib/focoMusica";
+import { authHeaders } from "@/lib/api";
 import {
   audioParaGravar,
   corpoAdicionarFaixa,
@@ -215,7 +216,7 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
       }
       const res = await fetch("/api/editar", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(corpoSalvarEdicao({ categoria, item, titulo, descricao, artista, letra, audioUrl, encarte: encarteFinal, capaBase64, capaMimeType })),
       });
       const json = await res.json();

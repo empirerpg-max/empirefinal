@@ -10,7 +10,7 @@ import { Loader2, Pencil, Rocket } from "lucide-react";
 import { CampoBusca, CapaQuadrada, EsqueletoLinhas, FileiraOpcoes, Aviso, TituloTela } from "@/components/Catalogo/beta/pecas";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
-import { api } from "@/lib/api";
+import { api, authHeaders } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
 import {
   ABAS_MEUS_LANCAMENTOS,
@@ -37,7 +37,7 @@ const BOTAO_LINHA = `${BOTAO_BASE} bg-superficie-2`;
 const BOTAO_PRINCIPAL = `${BOTAO_BASE} bg-destaque text-background`;
 
 async function lerLista(artista: string, tipo: CategoriaEdicao): Promise<ItemParaEditar[]> {
-  const r = await fetch(`/api/editar?${new URLSearchParams({ artist: artista, tipo })}`);
+  const r = await fetch(`/api/editar?${new URLSearchParams({ artist: artista, tipo })}`, { headers: authHeaders() });
   const j = r.ok ? await r.json().catch(() => null) : null;
   if (!j?.success) throw new Error(j?.error || "Não foi possível buscar lançamentos.");
   return j.data || [];

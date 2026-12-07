@@ -21,7 +21,7 @@ import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import type { PlayableVideo } from "@/components/EmpirePlay/VideoPlayer";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
-import { api, driveRawImg } from "@/lib/api";
+import { api, authHeaders, driveRawImg } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
 import { faixasDoAlbum, videoParaPlayer, type FaixaAlbum } from "@/lib/forum/conteudoTipo";
 import { dadosDaMidia, ROTULO_TIPO } from "@/lib/forum/lancamento";
@@ -253,7 +253,7 @@ export default function PaginaLancamento({
     if (!dados) return;
     const artista = dados.artistaPrincipal;
     try {
-      const r = await fetch(`/api/editar?${new URLSearchParams({ artist: artista, tipo: categoriaDoTipo(tipo) })}`);
+      const r = await fetch(`/api/editar?${new URLSearchParams({ artist: artista, tipo: categoriaDoTipo(tipo) })}`, { headers: authHeaders() });
       const j = r.ok ? await r.json().catch(() => null) : null;
       const item = j?.success && Array.isArray(j.data) ? acharItemParaEditar(j.data, { codigoUnico: dados.codigoUnico ?? undefined, topicId: topicIdParaGravar, titulo: dados.titulo }) : null;
       if (item) return setEditor({ item, artista });

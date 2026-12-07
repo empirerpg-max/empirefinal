@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { driveImg } from "@/lib/api";
+import { authHeaders, driveImg } from "@/lib/api";
 import { SmartImg } from "@/components/SmartImg";
 import { useBackClose } from "@/hooks/use-back-close";
 import { useImageCrop } from "@/hooks/use-image-crop";
@@ -258,7 +258,7 @@ export const EditModal: React.FC<EditModalProps> = ({
       tipo: category,
     });
 
-    fetch(`/api/editar?${query.toString()}`)
+    fetch(`/api/editar?${query.toString()}`, { headers: authHeaders() })
       .then((res) => (res.ok ? res.json() : Promise.reject("Erro HTTP " + res.status)))
       .then((data) => {
         if (!isMounted) return;
@@ -800,7 +800,7 @@ export const EditModal: React.FC<EditModalProps> = ({
 
       const res = await fetch("/api/editar", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(payload),
       });
 
