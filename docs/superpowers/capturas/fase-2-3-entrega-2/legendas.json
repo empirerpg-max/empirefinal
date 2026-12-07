@@ -1,0 +1,89 @@
+{
+  "lancamento-album": {
+    "confere": "a página do álbum no Beta traz capa grande, título, artista, selos (semanas no chart, prêmio, pre-save com contagem), Tocar e Aleatório, Shop/Info/Visual e os comentários; tudo o que a versão anterior mostrava continua na tela (nada sumiu).",
+    "falta": [
+      "a versão anterior mostra tudo dentro do quadro do Fórum; no Beta a página ocupa a tela inteira com a seta ‹ Fórum (decisão do protótipo).",
+      "a fonte do título cai em serifa nesta captura sem rede (a fonte do app só carrega com internet)."
+    ]
+  },
+  "lancamento-musica": {
+    "confere": "a música no Beta tem Letra em destaque, atalho Do álbum e comentários; a nota nunca aparece (regra: nota de música vai só para o Metacritic da Imprensa).",
+    "falta": [
+      "a letra de teste é diferente nas duas telas só porque a versão anterior lê outro campo dos dados falsos; em produção as duas mostram a mesma letra.",
+      "o lugar do player muda: a versão anterior mostra o player no meio da página, o Beta mostra a capa e o botão Tocar."
+    ]
+  },
+  "lancamento-video": {
+    "confere": "o vídeo no Beta abre com o player parado no topo (capa e play), tipo, título, artista, data e Likes embaixo; Assistir toca no próprio lugar.",
+    "falta": [
+      "o filtro Tipo de Mais vídeos fica para depois (pendência Minor).",
+      "fonte do título em serifa nesta captura sem rede."
+    ]
+  },
+  "lancamento-menu": {
+    "confere": "o menu ⋯ do Beta junta Compartilhar, Reportar, Editar lançamento, Editar tópico, Marcar como pendente e Excluir tópico numa folha só (o admin vê os seis; o jogador comum vê Compartilhar e Reportar).",
+    "falta": [
+      "na versão anterior os botões do admin ficam soltos numa barra no meio da página; no Beta eles estão no ⋯ (decisão do protótipo).",
+      "Marcar como pendente e Excluir tópico pedem confirmação como hoje."
+    ]
+  },
+  "lancamento-letra": {
+    "confere": "a letra da música aparece em destaque, com o selo de sincronizada quando a música toca; a versão anterior escondia a letra numa caixa mais abaixo.",
+    "falta": [
+      "textos diferentes entre as duas telas só por causa dos dados falsos."
+    ]
+  },
+  "lancamento-letra-album": {
+    "confere": "no álbum, a letra de cada faixa abre embaixo da própria faixa (uma por vez) com o atalho Ver tópico da faixa; faixa sem áudio fica apagada e diz Sem áudio no catálogo.",
+    "falta": [
+      "a versão anterior mostra a faixa tocando num mini player por cima; no Beta o mini player é o mesmo do app (não aparece nesta captura porque nada está tocando)."
+    ]
+  },
+  "lancamento-encarte": {
+    "confere": "tocar numa página do encarte abre o visualizador com X, contagem 1/2, seta e pontos; voltar fecha só o visualizador.",
+    "falta": [
+      "o visualizador é o componente de hoje (reaproveitado): Fechar 32 px, Próxima 36 px e os pontos abaixo de 44 px. O dono aprovou corrigir (muda as duas versões); correção em andamento no fechamento da Entrega 2.",
+      "a imagem do encarte aparece em cor sólida porque os dados de teste não têm arte."
+    ]
+  },
+  "meus-lancamentos": {
+    "confere": "a lista de editar virou a tela Meus lançamentos: escolha do artista, pílulas Músicas, Vídeos, Álbuns e Pre-save, busca, Editar em cada linha e Publicar na faixa pendente.",
+    "falta": [
+      "a versão anterior abre a lista dentro de um quadro (Gestão); no Beta é uma tela inteira com a barra de baixo do Beta.",
+      "o título da tela cai em serifa nesta captura sem rede."
+    ]
+  },
+  "meus-lancamentos-presave": {
+    "confere": "a aba Pre-save mostra a Gestão Pre save de hoje dentro de Meus lançamentos: Nova campanha, campanhas com selo Ativa/Lançado e o ranking Top 10/20/30.",
+    "falta": [
+      "é o componente de hoje reaproveitado: alvos abaixo de 44 px, a data cortada com ... em 320 px e o ← Voltar interno sem entrada no histórico. O dono aprovou corrigir; correção em andamento no fechamento da Entrega 2."
+    ]
+  },
+  "publicar-faixa": {
+    "confere": "Publicar abre uma folha com o tipo do single (e o foco do lançamento quando precisa); sem foco o app avisa e não envia; ao publicar mostra o aviso de sucesso.",
+    "falta": [
+      "a versão anterior publica a faixa pendente dentro do editor de hoje, sem tela própria; por isso esta captura mostra só o Beta."
+    ]
+  },
+  "editor-musica": {
+    "confere": "o editor do Beta tem Trocar capa, Título, Data, Mídia, Letra e Material extra em linhas simples, cada uma abre uma folha; salva com os mesmos pedidos e o mesmo corpo do editor de hoje (conferido byte a byte).",
+    "falta": [
+      "o Material extra (Shop, Info, Visual) ainda é o componente de hoje, com 6 alvos abaixo de 44 px. O dono aprovou corrigir; correção em andamento no fechamento da Entrega 2.",
+      "a data é só de leitura (como hoje)."
+    ]
+  },
+  "editor-album": {
+    "confere": "o editor do álbum tem tracklist com setas para subir/descer, Editar letra e Sincronizar por faixa, Publicar na faixa pendente, Adicionar faixa e Encarte; a ordem grava só A:Q na EDIÇÃO CHARTS e nunca apaga linha.",
+    "falta": [
+      "a versão anterior abre o editor dentro do quadro Editar Lançamentos com os campos empilhados; no Beta ele é uma tela por cima, e voltar fecha só ele.",
+      "o recorte da imagem (ImageCropModal) segue o de hoje, agora com entrada no histórico."
+    ]
+  },
+  "forum-foguete": {
+    "confere": "na lista do Fórum do Beta o álbum com campanha de pre-save ativa ganha o 🚀 pre-save ao lado do artista; música, vídeo, campanha lançada ou cancelada não ganham.",
+    "falta": [
+      "o 🚀 custa um pedido a mais na abertura da lista (teto do Fórum de 6 para 7, aprovado: R5).",
+      "a versão anterior não tem o 🚀 (a versão anterior fica idêntica)."
+    ]
+  }
+}
