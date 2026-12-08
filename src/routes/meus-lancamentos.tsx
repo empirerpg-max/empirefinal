@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { DesvioCatalogo } from "@/components/Catalogo/DesvioCatalogo";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 
 const MeusLancamentos = lazy(() => import("@/components/Lancamento/beta/MeusLancamentos"));
 
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/meus-lancamentos")({
 function MeusLancamentosPage() {
   return (
     <DesvioCatalogo soBeta>
-      <Suspense fallback={<main className="min-h-[50vh]" />}>
+      <Suspense fallback={<EsqueletoTela forma="lista" />}>
         <MeusLancamentos />
       </Suspense>
     </DesvioCatalogo>

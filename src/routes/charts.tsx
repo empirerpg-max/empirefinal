@@ -14,6 +14,7 @@ import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { useBeta } from "@/hooks/useBeta";
 import { ATRIBUTO_ROLAGEM_TELA } from "@/lib/casca/abas";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 
 const ChartsBeta = lazy(() => import("@/components/Charts/beta/ChartsBeta"));
 
@@ -94,12 +95,16 @@ function ChartsPage() {
     return (
       <Suspense
         fallback={
-          // Mesma caixa da tela (fixa, sob o cabeçalho e sobre a barra): a troca de tela anima a tela de verdade, não um vazio, enquanto o pedaço carrega.
+          // Mesma caixa da tela (fixa, sob o cabeçalho e sobre a barra): a troca de tela anima a
+          // tela de verdade, não um vazio, enquanto o pedaço carrega. Dentro dela, esqueleto —
+          // a caixa era VAZIA e dava miolo branco por ~1 s (fase D, Task 12).
           <div
             aria-hidden="true"
-            className="fixed inset-0 bg-background"
+            className="fixed inset-0 overflow-hidden bg-background"
             style={{ top: "var(--casca-tela-topo)", bottom: "var(--casca-tela-baixo)", left: "var(--casca-esquerda)" }}
-          />
+          >
+            <EsqueletoTela forma="lista" />
+          </div>
         }
       >
         <ChartsBeta tab={tabFromUrl} />

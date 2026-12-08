@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { DesvioCatalogo } from "@/components/Catalogo/DesvioCatalogo";
 import { usePilhaLancamento } from "@/components/Lancamento/beta/usePilhaLancamento";
 import { useVoltarSeguro } from "@/hooks/useVoltarSeguro";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 
 const PaginaLancamento = lazy(() => import("@/components/Lancamento/beta/PaginaLancamento"));
 
@@ -21,7 +22,7 @@ function AlbumNovoPage() {
   const { pilha, abrir, fecharDe } = usePilhaLancamento([], (r) => void navigate({ to: "/empire-play/albuns-antigos/$id", params: { id: r.id } }));
   return (
     <DesvioCatalogo soBeta>
-      <Suspense fallback={<main className="min-h-[50vh]" />}>
+      <Suspense fallback={<EsqueletoTela forma="lista" abas={false} />}>
         <PaginaLancamento key={id} lancamento={{ tipo: "album", id, origem: "atual" }} aoFechar={sair} aoAbrir={abrir} comoRota rotuloVoltar="Voltar" />
         {pilha.map((l, i) => (
           <PaginaLancamento key={i} lancamento={l} aoFechar={() => fecharDe(i)} aoAbrir={abrir} rotuloVoltar="Voltar" />

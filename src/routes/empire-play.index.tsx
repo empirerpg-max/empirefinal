@@ -4,6 +4,7 @@ import { useBeta } from "@/hooks/useBeta";
 import { createPortal } from "react-dom";
 import { PlaylistsInicio } from "@/components/EmpirePlay/PlaylistsInicio";
 import { TelaPlaylist } from "@/components/EmpirePlay/TelaPlaylist";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 
 const CatalogoBeta = lazy(() => import("@/components/Catalogo/beta/CatalogoBeta"));
 
@@ -16,7 +17,7 @@ function EmpirePlayRaiz() {
   const beta = useBeta().estado.versao === "beta";
   if (!beta) return <EmpirePlayInicio />;
   return (
-    <Suspense fallback={<main className="min-h-[50vh]" />}>
+    <Suspense fallback={<EsqueletoTela forma="grade" />}>
       <CatalogoBeta tela="inicio" />
     </Suspense>
   );

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { DesvioCatalogo } from "@/components/Catalogo/DesvioCatalogo";
 import { validarTipoBusca } from "@/lib/catalogo/rotas";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 const CatalogoBeta = lazy(() => import("@/components/Catalogo/beta/CatalogoBeta"));
 
 export const Route = createFileRoute("/empire-play/buscar")({
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/empire-play/buscar")({
 function BuscarPage() {
   return (
     <DesvioCatalogo soBeta>
-      <Suspense fallback={<main className="min-h-[50vh]" />}>
+      <Suspense fallback={<EsqueletoTela forma="lista" />}>
         <CatalogoBeta tela="buscar" />
       </Suspense>
     </DesvioCatalogo>

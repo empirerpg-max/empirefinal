@@ -139,6 +139,11 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "anterior-igual (fórum ?id=, estado do Beta lento)" env ANTES="$BASE_ANTERIOR" ATRASO_ESTADO_MS=2000 LARGURAS=390 ROTAS="/empire-play/forum?tab=musicas&id=abc,/empire-play/forum" node scripts/navegador/anterior-igual.mjs
   # A própria conferência do anterior-igual (servidores estáticos temporários): igual → IGUAL, CSS diferente → DIFERE, diferença grande intermitente → DIFERE.
   etapa "anterior-igual (prova do mecanismo)" node scripts/navegador/anterior-igual-prova.mjs
+  # Fase D (Task 12): percepção de velocidade. Com `/api/*` a 3 s, nenhuma tela do caminho de
+  # jogador pode ficar com o miolo branco aos 700 ms (esqueleto ou texto), e a resposta tem de
+  # mudar a tela quando chega. Tela nova com `Suspense fallback` vazio reprova aqui.
+  etapa "percepção de velocidade (fase D)" node scripts/navegador/percepcao-d.mjs
+  etapa "percepção de velocidade (prova do mecanismo)" node scripts/navegador/percepcao-d.mjs --prova
   etapa "tetos de pedidos 2+3" node scripts/navegador/tetos-2-3.mjs
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).

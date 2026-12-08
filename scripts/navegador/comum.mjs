@@ -298,8 +298,13 @@ export async function instalarRotas(page, base, dados) {
     }
     if (pth === '/api/beta/boas-vindas') { page.boasVindasPosts = (page.boasVindasPosts ?? 0) + 1; page.estado = { ...page.estado, boasVindasVistas: true }; return json({ ok: true }); }
     if (pth === '/api/beta/escolha') { const v = req.postDataJSON().versao; page.estado = { ...page.estado, versao: v }; return json({ ok: true, versao: v }); }
-    if (Object.hasOwn(dados, pth)) { const d = dados[pth]; return json(typeof d === 'function' ? d(req) : d); }
-    if (pth.startsWith('/api/')) return json({});
+    // `page.atrasoApiMs`: TODA resposta de `/api/*` (fora `/api/beta/*`, acima) atrasa esse
+    // tanto — servidor lento de verdade. Serve para provar percepção de velocidade: a tela
+    // tem de pintar esqueleto enquanto espera, nunca ficar branca (fase D, Task 12).
+    const atraso = page.atrasoApiMs && pth.startsWith('/api/') ? page.atrasoApiMs : 0;
+    const comAtraso = (o) => (atraso ? new Promise((ok) => setTimeout(ok, atraso)).then(() => json(o)) : json(o));
+    if (Object.hasOwn(dados, pth)) { const d = dados[pth]; return comAtraso(typeof d === 'function' ? d(req) : d); }
+    if (pth.startsWith('/api/')) return comAtraso({});
     return r.continue();
   });
 }
@@ -310,7 +315,7 @@ export async function instalarRotas(page, base, dados) {
  * @param {import('playwright').Browser} browser
  * @param {{ largura: number, altura?: number, perfil: 'jogador'|'admin',
  *   beta: { modo: 'desligado'|'convidados'|'todos'|'obrigatorio', versao: 'anterior'|'beta', boasVindasVistas?: boolean },
- *   dados?: Partial<DadosSimulados>, agora?: string, base?: string, dsf?: number,
+ *   dados?: Partial<DadosSimulados>, agora?: string, base?: string, dsf?: number, atrasoApiMs?: number,
  *   reduzir?: boolean, toque?: boolean, impersonar?: boolean, backupRuim?: boolean, fonte130?: boolean }} o
  */
 export async function abrirPagina(browser, o) {
@@ -326,6 +331,7 @@ export async function abrirPagina(browser, o) {
   // `agora: null` = relógio real (roteiros que esperam os 30 s do ao vivo).
   if (o.agora !== null) await page.clock.setFixedTime(o.agora ?? AGORA_PADRAO);
   page.estado = estadoBeta(o.beta);
+  if (o.atrasoApiMs) page.atrasoApiMs = o.atrasoApiMs;
   const erros = [];
   page.erros = erros;
   coletarErros(page, base, erros);

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
 import { DesvioCatalogo } from "@/components/Catalogo/DesvioCatalogo";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 const CatalogoBeta = lazy(() => import("@/components/Catalogo/beta/CatalogoBeta"));
 
 export const Route = createFileRoute("/empire-play/genero/$genero")({
@@ -13,7 +14,7 @@ function GeneroPage() {
   const { genero } = Route.useParams();
   return (
     <DesvioCatalogo soBeta>
-      <Suspense fallback={<main className="min-h-[50vh]" />}>
+      <Suspense fallback={<EsqueletoTela forma="grade" />}>
         <EntradaEmpilhada>
           <CatalogoBeta tela="genero" param={genero} />
         </EntradaEmpilhada>

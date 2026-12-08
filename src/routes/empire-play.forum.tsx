@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Forum } from "@/components/EmpirePlay/Forum";
 import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import { useBeta } from "@/hooks/useBeta";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 
 const ForumBeta = lazy(() => import("@/components/Forum/beta/ForumBeta"));
 
@@ -29,12 +30,13 @@ function EmpirePlayForum() {
     const t = setTimeout(() => setDesistiu(true), 3000);
     return () => clearTimeout(t);
   }, [esperando]);
-  if (esperando) return <main className="min-h-[50vh]" />;
+  // Esperando o estado do Beta (1º uso com link direto): esqueleto, não miolo branco por até 3 s (fase D, Task 12).
+  if (esperando) return <EsqueletoTela forma="lista" />;
   // Versão anterior: o Fórum de hoje, sem mudança.
   if (!beta) return <Forum onPlayTrack={playSong} onPlayVideo={playVideo} initialTab={tab} initialItemId={id} />;
   // Beta: lista nova; o tópico abre na página nova do lançamento (camada por cima da lista).
   return (
-    <Suspense fallback={<main className="min-h-[50vh]" />}>
+    <Suspense fallback={<EsqueletoTela forma="lista" />}>
       <ForumBeta tab={tab} idNaUrl={id} />
     </Suspense>
   );
