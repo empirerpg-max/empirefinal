@@ -49,6 +49,15 @@ etapa "custo beta (estático)" bash scripts/checar-custo-beta.sh
 # Tela cheia do Beta com cabeçalho desce pela área segura do topo (hora/bateria do iPhone não cobrem o título).
 etapa "área segura do topo (estático)" node scripts/checar-area-segura.mjs
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
+# Fase D (Task 1): custo do SERVIDOR por rota de caminho de jogador. Não precisa de
+# servidor nem de rede: o backend roda em processo com o Google e o D1 falsos.
+# `--conferir` reprova qualquer rota que fique mais cara que o gravado em
+# scripts/navegador/custo-servidor.json (o "antes" da fase). Depois de uma correção
+# medida e aprovada, regravar com `--gravar`.
+etapa "custo do servidor por rota (fase D)" bun scripts/medir-custo-servidor.ts --conferir
+# O medidor tem de continuar MEDINDO: um que devolve 0 em tudo aprovaria qualquer
+# piora, calado. Roda isolado (usa mock.module), fora do `bun test scripts`.
+etapa "testes do medidor de custo" bun test scripts/medir-custo-servidor.test.ts
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.
 CONHECIDOS="${CONHECIDOS:-testar-espelho-albuns-d1 testar-espelho-videos-d1}"
