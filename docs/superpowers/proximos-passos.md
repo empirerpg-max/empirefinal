@@ -1,7 +1,9 @@
 # Próximos passos do redesenho (para retomar de qualquer sessão)
 
-Atualizado em 2026-12-07, depois de juntar a Entrega 2 ao main (fase 2 + 3 concluída, no main com o OK do dono). Quem retomar (pessoa ou
-Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
+Atualizado em 2026-12-08: a fase 2 + 3 está concluída no main e, depois dela, três ajustes pedidos pelo dono também foram ao main
+(layout largo no computador/tablet, cabeçalho na área segura do topo do iPhone e lista de participantes com todos os artistas) —
+ver "Depois da Entrega 2". Próxima fase: **4 — Social**. Quem retomar (pessoa ou Claude) começa por aqui, depois lê `CLAUDE.md`
+e `docs/beta-fundacoes.md`.
 
 ## Como o dono quer que o trabalho seja feito
 
@@ -163,7 +165,8 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
 | **2 + 3 — Charts; Catálogo e Fórum** | ✅ **no main (07/12, com o OK do dono, merge 659badc)**, junto com o play dos charts na versão oficial (d8052e9, 1493d9f). Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. Correções aprovadas feitas; `conferir-tv.sh` completo passou (7 etapas derrubadas pela queda do workerd local repassaram isoladas). **Fica de fora:** segurança em `claude/seguranca-editar-1796647443` (falta revisar a 21b e o dono decidir o efeito no Material extra), pontos do encarte 44 px (dono pode pedir exceção) |
-| 4 — Social | depois |
+| **4 — Social** | **próxima (começou em 08/12: leitura do spec 5.6 e plano)** |
+| **D — Desempenho e fluidez do app inteiro** | **nova, pedido do dono em 08/12** (ver "Desempenho e fluidez"); primeiro achado já levantado (comentários do Fórum lidos da planilha, não do D1) |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
 | Unslop + vídeo de lançamento | no fim de tudo |
@@ -243,6 +246,21 @@ O dono aprovou corrigir as peças antigas reaproveitadas (a versão anterior mud
     campanha são parecidos com ranking, quase públicos, e o teto não é exposto.
 - **Teto de pedidos do Fórum 6 → 7** por causa do 🚀 (R5, aprovado): um pedido a mais por abertura da lista.
 - Minor adiados: lista em `docs/beta-fundacoes.md`, "Fase 2 + 3 — Entrega 2", "Pendências".
+
+### Depois da Entrega 2: ajustes no main (07–08/12), pedidos pelo dono
+Os três foram testados, conferidos e juntados ao main com o OK do dono. Não são fase; são correções/pedidos soltos.
+1. **Layout largo (computador e tablet)** — merge `f457d2b`. A página do lançamento, o editor e `/meus-lancamentos` cobriam a
+   barra lateral da casca e esticavam o texto de borda a borda. Agora ficam ao lado da lateral, com o conteúdo até 1100 px
+   centralizado (`[data-conteudo-beta]`). Virou checagem fixa: `scripts/navegador/layout-largo.mjs` (720/768/1300/1893) e
+   `celular-tela-cheia.mjs` (no celular a tela fixa cobre tudo, com e sem mini player), as duas no `conferir-tv.sh`.
+   **Regra nova: toda tela nova do Beta passa no `layout-largo`** (está em `docs/beta-fundacoes.md`, "Layout largo").
+   Pendente Minor: a borda direita e o mini player do tablet não são checados.
+2. **Cabeçalho na área segura do topo (iPhone)** — merge `d3c836c`. Nas telas cheias do Beta a hora/bateria do iPhone cobriam o
+   título; o cabeçalho passou a descer pela área segura. Tem checagem estática no `conferir-tv.sh`.
+3. **Participantes: lista com todos os artistas da aba ARTISTAS** — `0e56c0a`. O campo de participante usava um `datalist`
+   nativo montado só com quem já tinha música no catálogo do Empire Play, então artista sem música não aparecia. O
+   `ArtistaParticipanteInput` novo lê a aba ARTISTAS inteira (`/api/artistas/listar-todos` via `useArtistas`), soma os nomes do
+   catálogo/perfil, busca sem acento e mostra uma lista escura do app (igual no celular). O texto do campo continua livre.
 
 ### 06/12 (depois do merge da Entrega 1): correção do "voltar preso" e protótipo do tópico
 - **Corrigido (branch `claude/brave-hopper-ltcfs6`, ainda não no main):** em `/artistas/X` (e no tópico do Fórum, Awards) a aba
@@ -331,6 +349,59 @@ O dono aprovou corrigir as peças antigas reaproveitadas (a versão anterior mud
   inclui as cores fixas anotadas nas pendências da 1c.
 - **6 — Limpeza:** telas e rotas antigas, `src/services/api.ts`, componentes sem
   uso (listar e confirmar com o dono antes de apagar).
+
+## Desempenho e fluidez (pedido do dono em 2026-12-08)
+
+> "Entender por qual motivo há uma lentidão ao carregar os tópicos do fórum. Quero uma mega correção em todos os
+> pontos do app, pq o meu maior intuito é também deixá-lo fluido, garantir rapidez no carregamento e garantir a
+> leitura gratuita que temos com os jogadores que temos."
+
+Entra como **entrega própria (fase D)**, com plano, medição antes/depois e roteiros, igual às outras fases. Não é
+"otimizar por palpite": cada correção precisa de **número antes e número depois**, medido pelos roteiros
+(`scripts/navegador/medir-pedidos.mjs`, `tetos-2-3.mjs`) e pela medição de uso. Teto da leitura gratuita:
+`docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`.
+
+### Achado 1 (08/12) — Fórum: os comentários vêm da PLANILHA, não do D1
+`getCommentsController` (`backend/src/controllers/forumController.ts:1214`) chama
+`carregarTodosComentariosProcessados()` (mesmo arquivo, linha 1148), que lê **4 abas INTEIRAS do Google Sheets**
+a cada tópico aberto:
+
+- `Comentarios_Musicas`, `Comentarios_MV`, `Comentarios_Albuns` e `Usuários` (a última só para a foto de perfil
+  de quem comentou), todas com `readValues` da aba toda;
+- depois filtra **em memória** pelo `topicId` — ou seja, lê tudo para devolver os comentários de um tópico;
+- o único alívio é um cache **de 15 s em memória do isolate** (`COMENTARIOS_CACHE_TTL_MS = 15_000`,
+  linha 38). Isolate do Worker é trocado com frequência, então na prática o jogador paga a leitura
+  completa muitas vezes.
+
+O que torna isso corrigível com pouco risco: **as três abas de comentários já estão espelhadas no D1**
+(`backend/src/services/comentariosMusicasDbService.ts`, `comentariosVideosDbService.ts`,
+`comentariosAlbunsDbService.ts`, com migração própria em `adminMigrarComentarios*D1Controller.ts`). O caminho de
+leitura do Fórum simplesmente não usa esse espelho. Correção esperada: `getCommentsController` passa a ler do D1
+**filtrando por tópico no próprio SQL** (e a foto de perfil sai de uma tabela/consulta por id, não da aba
+`Usuários` inteira). Medir: tempo até o primeiro comentário aparecer e nº de chamadas ao Sheets por tópico aberto,
+antes e depois.
+
+### O que a fase D tem de varrer (levantar, medir e corrigir)
+1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;
+   levantar todas (grep de `readValues(` sem filtro + medição por tela) e atacar por impacto.
+2. **Social:** cada curtida lê `SOCIAL_POSTS` inteira e reescreve uma célula; o feed carrega todos os posts sem
+   paginação (`listarPostsSocial`). **A fase 4 já corrige isso** (D1 + paginação) — a fase D não repete o trabalho,
+   só confere o número depois.
+3. **Telas que pedem o catálogo inteiro para mostrar poucos itens** (home, página do artista): a 5.6.4 já manda
+   pedir só o que mostra; conferir nas outras telas.
+4. **Pedido repetido ao abrir/voltar/abrir** (armadilha achada na 2+3, I2): medir o uso repetido, não só a
+   primeira carga.
+5. **Percepção de velocidade**, não só milissegundos: esqueleto/placeholder em vez de tela branca, cache do React
+   Query com tempo certo por domínio, nada de `refetchInterval` sem pausa quando a aba está escondida.
+6. **Teto gratuito:** a correção não pode trocar "lento no Sheets" por "caro no D1". Cada mudança passa pelo
+   `tetos-*.mjs` com o nº de jogadores de hoje.
+7. **Checagem automática no fim** (regra de melhoria contínua): roteiro que reprova leitura de aba inteira num
+   caminho de jogador e que fixa teto de pedidos por tela.
+
+### Ordem combinada com o dono
+A definir quando ele responder: fase D **antes** da fase 4 (Social fica para depois, mas o app inteiro fica rápido
+primeiro), **depois** da fase 4 (a fase 4 já resolve o Social, que é o pedaço mais caro hoje) ou **em paralelo**,
+com a fase D entrando entre as entregas da 4.
 
 ## Pendências que já têm dono (não esquecer)
 
