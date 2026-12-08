@@ -9,6 +9,7 @@ import { registrarAuditLog } from "./registroLogController";
 import { somarPrestigio } from "../services/prestigioService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { registrarNotificacaoComentario } from "./notificacoesController";
+import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
 import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
@@ -1152,26 +1153,23 @@ async function carregarTodosComentariosProcessados(): Promise<ComentarioProcessa
 
   // "Comentarios_Videos" não existe mais — Vídeos e Music Videos foram
   // consolidados em "Comentarios_MV".
-  const [musicaComments, mvComments, albumComments, usuariosRows] = await Promise.all([
-    googleSheetsService.principal.readValues("Comentarios_Musicas").catch(() => []),
-    googleSheetsService.principal.readValues("Comentarios_MV").catch(() => []),
-    googleSheetsService.principal.readValues("Comentarios_Albuns").catch(() => []),
-    // Foto de perfil de quem comentou — mesma coluna usada no login
-    // (getArtistInfoController usa outra fonte; essa é a config de conta
-    // de verdade, aba "Usuários", colunas A id / ... / foto_do_perfil).
-    googleSheetsService.usuarios.readValues("Usuários").catch(() => []),
+  // Fase D, Task 3 (achado A2). Duas coisas mudaram aqui, e nenhuma muda a
+  // resposta (provado por `scripts/forum-comentarios-d1.test.ts`):
+  //
+  // 1. As três abas são lidas em `A:G` em vez de `A:ZZ`. A resposta só usa
+  //    A..G (tópico, jogador, nome, comentário, data, replyTo) — o resto das
+  //    colunas vinha junto e era jogado fora. Mesmo número de chamadas, uma
+  //    fração dos dados (são as abas mais compridas do app).
+  // 2. A aba `Usuários` NÃO é mais lida aqui. Ela era lida INTEIRA a cada
+  //    tópico aberto só pela foto de quem comentou; agora vem do mapa em
+  //    cache de 10 min (`fotoPerfilPorId.ts`), que quem troca a própria foto
+  //    invalida na hora. É uma das 4 leituras de aba inteira, eliminada.
+  const [musicaComments, mvComments, albumComments, fotoPorJogadorId] = await Promise.all([
+    googleSheetsService.principal.readValues("Comentarios_Musicas", "A:G").catch(() => []),
+    googleSheetsService.principal.readValues("Comentarios_MV", "A:G").catch(() => []),
+    googleSheetsService.principal.readValues("Comentarios_Albuns", "A:G").catch(() => []),
+    fotosPorJogadorId(),
   ]);
-  const usuariosHeaders = usuariosRows[0] || [];
-  const idColIdx = usuariosHeaders.findIndex((h) => normalizeHeader(h) === "id");
-  const fotoColIdx = usuariosHeaders.findIndex((h) => normalizeHeader(h) === "foto_do_perfil");
-  const fotoPorJogadorId = new Map<string, string>();
-  if (idColIdx !== -1 && fotoColIdx !== -1) {
-    for (const r of usuariosRows.slice(1)) {
-      const id = normalizeText(r[idColIdx]);
-      const foto = normalizeText(r[fotoColIdx]);
-      if (id && foto) fotoPorJogadorId.set(id, foto);
-    }
-  }
 
   // Cada aba tem seu próprio schema de colunas (ver buildCommentRow acima) —
   // o parse precisa respeitar isso, não dá pra usar posições genéricas.

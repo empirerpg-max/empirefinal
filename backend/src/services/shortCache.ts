@@ -37,3 +37,12 @@ export async function cachedRead<T>(key: string, ttlMs: number, fetcher: () => P
     throw err;
   }
 }
+
+/**
+ * Esquece uma chave agora. Existe para a regra "ação do próprio jogador
+ * invalida o cache dela" (fase D): quem troca a foto do perfil não pode ver a
+ * antiga até o TTL vencer.
+ */
+export function invalidateCache(key: string): void {
+  CACHE.delete(key);
+}

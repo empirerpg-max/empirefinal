@@ -328,6 +328,19 @@ export const CENARIOS: Cenario[] = [
       await DB.definirLeituraNoD1(true);
     },
   },
+  {
+    // Task 3: o ganho do mapa de fotos só aparece do SEGUNDO tópico aberto em
+    // diante (o primeiro monta o mapa). No isolate de verdade o mapa vale 10
+    // min e um isolate atende muitos pedidos, então é esse o custo comum.
+    nome: "tópico do Fórum com o mapa de fotos já montado (Task 3, depois)",
+    rota: "/api/forum/comments?topicId=abc&tipoMedia=musica",
+    preparar: async () => {
+      const F = await import(R + "controllers/forumController.ts");
+      const { fotosPorJogadorId } = await import(R + "services/fotoPerfilPorId.ts");
+      await fotosPorJogadorId(); // o primeiro tópico aberto monta o mapa
+      F.invalidarCacheComentariosForum(); // mas os comentários são lidos de novo
+    },
+  },
 ];
 
 async function medirCenarios(): Promise<Medida[]> {
