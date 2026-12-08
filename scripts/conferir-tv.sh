@@ -5,13 +5,20 @@
 #
 # Uso: scripts/conferir-tv.sh            (tudo)
 #      PULAR=navegador scripts/conferir-tv.sh   (só testes e tsc)
-# Precisa dos servidores rodando: app em :8799, base da fase em :8798
-# (BASE_ANTERIOR) e base com sala fixa em :8797 (BASE_SALA).
+# Precisa dos servidores rodando: app em :8799 e a base da fase em :8796
+# (BASE_ANTERIOR e BASE_SALA, as duas na MESMA base — ver abaixo).
+#   scripts/laco.sh /home/user/empirefinal 8799
+#   scripts/laco.sh /home/user/base-faseD  8796   (git worktree add /home/user/base-faseD 0e56c0a7)
 set -u
 cd "$(dirname "$0")/.."
 LOG="${TMPDIR:-/tmp}/conferir-tv"; mkdir -p "$LOG"
-BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8798}"   # base da fase (c805f06)
-BASE_SALA="${BASE_SALA:-http://localhost:8797}"           # base com sala fixa (655e862)
+# Base da fase D: o merge-base da branch com o main (0e56c0a7). As bases velhas das
+# fases 1d/2+3 (c805f06 em :8798, 655e862 em :8797) ficaram para trás — comparar com
+# elas provava "idêntico à versão de duas fases atrás", não à versão de hoje.
+# A sala fixa (`?sala=ao-vivo`) JÁ existe em 0e56c0a7, então uma base só serve às duas
+# variáveis; BASE_SALA continua separada para o dia em que a base da sala divergir.
+BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8796}"   # base da fase D (0e56c0a7)
+BASE_SALA="${BASE_SALA:-$BASE_ANTERIOR}"                  # mesma base (tem a sala fixa)
 ERROS_TSC_CONHECIDOS="${ERROS_TSC_CONHECIDOS:-1}"
 falhas=0
 
@@ -99,8 +106,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   done
   etapa "tv-estresse --checar (beta)" env VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar
   # casca-1d e tv-enquete-nota rodam as duas versões sozinhos (ignoram VERSAO).
-  # /tv e / contra a base da fase; a sala fixa (?sala=ao-vivo) não existe nela,
-  # então essa rota compara com a base que já tem a sala fixa.
+  # /tv e / contra a base da fase D (0e56c0a7); a sala fixa (?sala=ao-vivo) já existe
+  # nela, então BASE_SALA aponta para a mesma base.
   etapa "anterior-igual (/tv, /)" env ANTES="$BASE_ANTERIOR" ROTAS="/tv,/,/perfil" node scripts/navegador/anterior-igual.mjs
   # Task 15 mexeu no sino e no Meu Império: o painel do sino ABERTO (/, /perfil, /tv) tem de ficar igual.
   etapa "anterior-igual (sino aberto)" env ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs

@@ -5,8 +5,8 @@
 #
 # Uso: scripts/laco.sh <pasta do projeto> <porta> [arquivo de log]
 #   scripts/laco.sh /home/user/empirefinal 8799
-#   scripts/laco.sh /home/user/base-anterior 8798   (versão anterior, p/ anterior-igual)
-#   scripts/laco.sh /home/user/base-sala     8797   (base com a sala fixa)
+#   scripts/laco.sh /home/user/base-faseD    8796   (base da fase D: merge-base 0e56c0a7,
+#                                                    p/ anterior-igual, inclusive a sala fixa)
 #
 # Solte-o com `setsid nohup scripts/laco.sh ... &`; pare com `pkill -f "laco.sh .* <porta>"`.
 # Precisa do `bun run build` já feito na pasta (os roteiros rodam contra o `dist`).
