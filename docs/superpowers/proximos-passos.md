@@ -444,8 +444,15 @@ faixa: **200 → 199**.
 
 **O que falta da fase D** (começar por aqui):
 1. ~~**Bloco do navegador**~~ — FEITO, ver acima.
-2. **Task 12** (percepção de velocidade): esqueleto/placeholder em vez de tela branca e tempo de cache do React
-   Query por domínio. Precisa de conferência no navegador, por isso ficou junto com o item 1.
+2. ~~**Task 12** (percepção de velocidade)~~ — FEITA (entrega **D-III**, 08/12). O achado: **11 das 18 telas do
+   caminho de jogador ficavam com o miolo BRANCO aos 700 ms** com `/api/*` a 3 s — nem esqueleto nem texto. Causa
+   única: `<Suspense fallback={<main className="min-h-[50vh]" />}>`, caixa vazia enquanto o pedaço (`lazy`) da tela
+   chega. Peça nova `EsqueletoTela` (eager de propósito) em 10 lugares, todos no ramo Beta; **54/54** no roteiro
+   novo `scripts/navegador/percepcao-d.mjs`, e versão anterior conferida depois (0 diferença). Duas checagens
+   novas no `conferir-tv.sh`: o roteiro (o que a pessoa vê) e a catraca estática `bun scripts/suspense-vazio.ts`
+   (pega a tela nova que ninguém pôs no roteiro; app inteiro em 0 caixas vazias). Tempo de cache do React Query
+   por domínio já existia da fase 2+3 (`src/lib/consultas.ts`) — ver "Limites conhecidos (D-III)" no manual.
+   Detalhes: `docs/beta-fundacoes.md`, seção **"Fase D — Entrega D-III"**.
 3. **Task 14** (fechamento): capturas, auditoria, tabela 8 do spec e a **pergunta do merge ao dono**.
    **Decisão do dono em 08/12, ao fim da D-II:** o merge ao main **espera o `anterior-igual` passar contra a base
    certa** (merge-base `0e56c0a7`) — ele perguntou se dava para juntar já, e a resposta foi esperar, porque a
@@ -495,6 +502,16 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    `conferir-tv.sh`, provada por mutação nos dois sentidos) — peneira larga aprovaria qualquer reprova, calada.
 11. **Build e `bun install` das duas pastas em paralelo.** ~15 s cada, não ~2 min em fila; o worktree da base é
    `git worktree add /home/user/base-faseD <merge-base>` + `bun install` + `bun run build` + `scripts/laco.sh`.
+12. **Checagem que mede tem de ser provada nos DOIS sentidos, e logo.** Três checagens desta conversa nasceram
+   cegas e só a prova mostrou: a peneira `servidor_caiu` não casava com o log real da queda; a regra 2 do
+   `percepcao-d.mjs` aprovava uma tela presa no esqueleto (comparava com a foto de antes de o pedaço `lazy`
+   chegar, então o JavaScript chegando contava como "a tela andou"); e a catraca do `Suspense` vazio contava 47
+   casos por pegar `fallback` de imagem e os comentários que a documentam. Nenhuma das três teria reprovado nada.
+   A prova é parte da checagem, não um passo depois dela — e vira etapa do `conferir-tv.sh`.
+13. **Esqueleto DENTRO da tela não resolve tela branca.** Os esqueletos já existiam (`EsqueletoLinhas`,
+   `EsqueletoGrade`) e ainda assim 11 telas ficavam brancas: eles só desenham **depois** de o pedaço (`lazy`) da
+   tela chegar, e o branco era antes disso. Quem desenha nessa janela é o `fallback` do `Suspense`, e ele tem de
+   ser eager (nada de `lazy`, nada de peça pesada ali, senão troca branco por app mais lento).
 
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;

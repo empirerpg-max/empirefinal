@@ -1251,3 +1251,92 @@ PULAR=navegador bash scripts/conferir-tv.sh      # tudo acima, 1 linha por etapa
 - **O `ms` do medidor não é latência real** (a planilha e o D1 falsos são
   instantâneos). O que ele prova é o número de leituras; o tempo real só
   aparece na prévia publicada.
+
+## Fase D — Entrega D-III (percepção de velocidade, 08/12)
+
+As duas primeiras entregas atacaram **quantas leituras** cada tela paga. Esta ataca o
+que a pessoa **vê enquanto espera** — a parte de desempenho que milissegundo nenhum
+mede. Pedido do dono na Task 12 do plano: *"esqueleto/placeholder em vez de tela
+branca"*.
+
+### O achado: miolo branco em 11 das 18 telas
+
+Medido pelo roteiro novo (`scripts/navegador/percepcao-d.mjs`, `/api/*` a 3 s): aos
+700 ms, **11 das 18 telas do caminho de jogador não tinham nem esqueleto nem texto**
+dentro do `<main>`. Causa única em todas:
+
+```tsx
+<Suspense fallback={<main className="min-h-[50vh]" />}>   // caixa VAZIA
+```
+
+enquanto o pedaço (`lazy`) da tela chega. No `/charts` era uma caixa fixa vazia com as
+variáveis da casca. Os esqueletos já existiam **dentro** das telas (`EsqueletoLinhas`,
+`EsqueletoGrade`) — mas eles só desenham depois de o pedaço chegar, e o branco era
+justamente antes disso.
+
+### A peça nova: `EsqueletoTela`
+
+`src/components/Casca/EsqueletoTela.tsx`. É o que aparece **antes de o pedaço da tela
+existir**, então:
+
+- **Tem de ser eager.** Nenhum `lazy`, nenhum import de peça do Catálogo, nenhum hook,
+  nenhum ícone de biblioteca — só `div` com tokens de cor. Importar uma peça pesada aqui
+  a puxaria para o pedaço inicial, trocando branco por app mais lento.
+- **Props:** `forma` (`"lista"` = linhas, `"grade"` = capas/pôsteres), `abas` (fileira de
+  pílulas no topo, que quase toda tela do Beta tem), `n` (quantos itens) e `raiz`
+  (`"main"` por padrão; `"div"` para o esqueleto que fica **dentro** de uma tela que já
+  tem `<main>` — `<main>` dentro de `<main>` é HTML inválido).
+- **Marca:** `aria-hidden="true"` + `data-estado="carregando"`, igual aos esqueletos que
+  já existiam. É por essa marca que o roteiro reconhece "está carregando".
+- **Movimento:** `animate-pulse motion-reduce:animate-none` — "reduzir movimento"
+  desliga a pulsação sem precisar de hook.
+
+Trocada em 10 lugares, **todos no ramo Beta** (a versão anterior não é tocada): `/charts`,
+`/empire-play`, buscar, biblioteca, gênero, fórum, meus-lançamentos,
+`empire-play/album/$id`, e os dois `Suspense` de **segundo nível** dentro de
+`CatalogoBeta` e `ChartsBeta`. Mais o fórum esperando o estado do Beta no 1º uso com link
+direto (eram até 3 s de branco).
+
+### As duas checagens (e por que são duas)
+
+| Checagem | O que pega | Custo |
+|---|---|---|
+| `scripts/navegador/percepcao-d.mjs` | o que a pessoa VÊ: 18 telas × 3 regras, com `/api/*` a 3 s | ~2 min, precisa do `:8799` |
+| `bun scripts/suspense-vazio.ts --conferir` | caixa vazia em QUALQUER arquivo, inclusive tela que ninguém pôs no roteiro | ~1 s, estática |
+
+O roteiro tem três regras por tela: (1) aos 700 ms o `<main>` mostra esqueleto **ou**
+texto; (2) quando a resposta chega, a tela **muda** (cai esqueleto ou aparece texto); (3)
+nenhum erro no console. Hoje: **54/54**.
+
+**A regra 2 compara com o estado ESPERANDO** (pedaço já carregado, resposta ainda não),
+não com a 1ª foto. Comparar com a 1ª foto faz o JavaScript chegando contar como "a tela
+andou", e a regra nunca morde — foi assim que a primeira versão dela aprovou uma tela
+presa no esqueleto. `node scripts/navegador/percepcao-d.mjs --prova` tira a 3ª foto
+**antes** de o dado chegar e exige a reprova; é etapa própria do `conferir-tv.sh`.
+
+A catraca estática é estreita de propósito: **não** conta `fallback={null}` (escolha
+legítima para o que não ocupa espaço: modal, portal), nem componente em maiúscula, nem
+caixa com algo dentro, nem o `fallback` de imagem do `SmartImg`, nem exemplo **citado em
+comentário**. A primeira versão dela contava 47 por pegar justamente os `fallback` de
+imagem e os comentários que a documentam — catraca larga aprova qualquer coisa, calada.
+App inteiro hoje: **0 caixas vazias**.
+
+### Tela nova do Beta (regra fixada)
+
+Tela que carrega o conteúdo por `lazy` usa `EsqueletoTela` no `fallback`, nunca
+`<main className="min-h-[50vh]" />`. Tela nova no caminho de jogador entra na lista
+`TELAS` do `percepcao-d.mjs`.
+
+### Limites conhecidos (D-III)
+
+- **Os milissegundos medidos são do `wrangler dev --local` neste contêiner**, com o
+  navegador frio e sem cache de HTTP. O que o roteiro prova é a **ordem** das coisas
+  (esqueleto antes do dado, dado muda a tela), não o tempo que o jogador vai ver.
+- **O roteiro abre 18 telas, não todas.** Detalhe de álbum, playlist, editor e as folhas
+  ficam de fora — a catraca estática é que cobre o resto do app.
+- **Tempo de cache do React Query por domínio já existia** desde a fase 2+3
+  (`src/lib/consultas.ts`: `aoVivo` 30 s, `catalogo` 5 min, `social` 30 s, com
+  `refetchOnWindowFocus` só fora do catálogo). As consultas que não declaram domínio caem
+  no padrão do `QueryClient` (`staleTime` 60 s, `gcTime` 5 min, sem refetch no foco).
+  Varrer o app inteiro para declarar domínio em cada `useQuery` mudaria comportamento de
+  muitas telas e **não** está nesta entrega.
