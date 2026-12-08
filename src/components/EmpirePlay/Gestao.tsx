@@ -44,6 +44,7 @@ import {
   type ExtraMaterialEditorValue,
 } from "./ExtraMaterial";
 import { FocoSelect } from "./FocoSelect";
+import { ArtistaParticipanteInput } from "./ArtistaParticipanteInput";
 import { salvarFoco, rotuloFoco } from "@/lib/focoMusica";
 import type { AcaoGestao } from "@/lib/casca/criar";
 
@@ -330,16 +331,14 @@ export const FaixaEditor: React.FC<{
             </span>
             {(faixa.participantes || []).map((part, idx) => (
               <div key={idx} className="flex items-center gap-2">
-                <input
-                  type="text"
+                <ArtistaParticipanteInput
                   value={part}
-                  onChange={(e) => {
+                  onChange={(valor) => {
                     const atualizados = [...(faixa.participantes || [])];
-                    atualizados[idx] = e.target.value;
+                    atualizados[idx] = valor;
                     onChange({ participantes: atualizados });
                   }}
                   placeholder="Nome do artista"
-                  list="participantes-conhecidos"
                   className="w-full bg-neutral-950 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none"
                 />
                 <button
@@ -523,8 +522,8 @@ export const Gestao: React.FC<{
   // Álbuns já lançados — usados na busca de "qual álbum substituir"
   const [meusAlbunsLancados, setMeusAlbunsLancados] = useState<MeuAlbum[]>([]);
 
-  // Nomes de artistas já conhecidos no catálogo — sugestões (datalist) pros
-  // campos de participante, que antes eram texto livre sem nenhuma lista.
+  // Nomes de artistas do catálogo e do perfil — somados à aba ARTISTAS
+  // inteira nas sugestões do campo de participante (ArtistaParticipanteInput).
   const knownArtists = useMemo(() => {
     const names = new Set<string>();
     catalogSongs.forEach((s) => {
@@ -1676,14 +1675,6 @@ export const Gestao: React.FC<{
 
   return (
     <div className="space-y-6 text-white max-w-5xl mx-auto">
-      {/* Sugestões de artistas já conhecidos pros campos de participante
-          (Feat) — antes era texto livre sem nenhuma lista. */}
-      <datalist id="participantes-conhecidos">
-        {knownArtists.map((nome) => (
-          <option key={nome} value={nome} />
-        ))}
-      </datalist>
-
       {showLanding ? (
         <div className="space-y-7">
           {/* HEADER MINIMALISTA */}
@@ -2239,12 +2230,11 @@ export const Gestao: React.FC<{
                 </label>
                 {participantes.map((part, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <input
-                      type="text"
+                    <ArtistaParticipanteInput
                       value={part}
-                      onChange={(e) => handleParticipanteChange(idx, e.target.value)}
+                      onChange={(valor) => handleParticipanteChange(idx, valor)}
                       placeholder={`Artista participante #${idx + 2}`}
-                      list="participantes-conhecidos"
+                      extras={knownArtists}
                       className="w-full bg-neutral-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none"
                     />
                     {participantes.length > 1 && (
@@ -2635,12 +2625,11 @@ export const Gestao: React.FC<{
                 </label>
                 {participantes.map((part, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <input
-                      type="text"
+                    <ArtistaParticipanteInput
                       value={part}
-                      onChange={(e) => handleParticipanteChange(idx, e.target.value)}
+                      onChange={(valor) => handleParticipanteChange(idx, valor)}
                       placeholder={`Participante #${idx + 2}`}
-                      list="participantes-conhecidos"
+                      extras={knownArtists}
                       className="w-full bg-neutral-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none"
                     />
                     {participantes.length > 1 && (
