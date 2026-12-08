@@ -410,25 +410,18 @@ export const CENARIOS: Cenario[] = [
     // propósito — tabela vazia não prova "não tem música".
     nome: "álbuns com o espelho `musicas` povoado no D1 (D-II, depois)",
     rota: "/api/empire-play/albuns",
-    preparar: async () => {
-      const { instalarFakeD1 } = await import("./helpers/fakeD1.ts");
-      const sqlite = instalarFakeD1();
-      const { MUSICAS_CREATE_STATEMENTS, buildMusicaUpsertStatement } = await import(
-        R + "services/musicasDbService.ts"
-      );
-      for (const sql of MUSICAS_CREATE_STATEMENTS) sqlite.exec(sql);
-      const db = (globalThis as Record<string, unknown>).__CATALOGO_DB__ as any;
-      // 400 músicas: mesmo tamanho da aba falsa, para o número não sair bonito
-      // só porque a tabela é pequena.
-      const linhas = Array.from({ length: 400 }, (_, i) => ({
-        codigoUnico: `EMP${String(i).padStart(3, "0")}`,
-        idTopico: `t${i}`,
-        titulo: `Faixa ${i}`,
-        artista: `v${i % VALORES_DISTINTOS}_0`,
-        album: `v${i % VALORES_DISTINTOS}_0`,
-      }));
-      await db.batch(linhas.map((m: any) => buildMusicaUpsertStatement(db, m)));
-    },
+    preparar: povoarMusicasNoD1,
+  },
+  {
+    // Mesma troca, na tela de Início. O custo FRIO desta rota subiu de 3 para 4
+    // de propósito: antes, com o espelho vazio, ela não lia a planilha e
+    // devolvia a tela SEM música (o `??` aceitava lista vazia do D1). Agora cai
+    // na planilha — mais caro e correto. Com o espelho de MÚSICAS povoado, 3
+    // (sobram as duas faixas de EDIÇÃO CHARTS e a aba `Albuns`, que sai também
+    // quando a leitura de álbuns pelo D1 está ligada).
+    nome: "lançamentos recentes com o espelho `musicas` povoado (D-II, depois)",
+    rota: "/api/empire-play/lancamentos-recentes",
+    preparar: povoarMusicasNoD1,
   },
   {
     // D-II grupo 4: as listas do Acervo (revistas, entrevistas) e a aba da
@@ -451,6 +444,25 @@ export const CENARIOS: Cenario[] = [
  * estado comum de um isolate NOVO num app que já atendeu alguém nos últimos
  * 10 min.
  */
+/** Espelho `musicas` povoado com 400 linhas (tamanho da aba falsa). */
+async function povoarMusicasNoD1(): Promise<void> {
+  const { instalarFakeD1 } = await import("./helpers/fakeD1.ts");
+  const sqlite = instalarFakeD1();
+  const { MUSICAS_CREATE_STATEMENTS, buildMusicaUpsertStatement } = await import(
+    R + "services/musicasDbService.ts"
+  );
+  for (const sql of MUSICAS_CREATE_STATEMENTS) sqlite.exec(sql);
+  const db = (globalThis as Record<string, unknown>).__CATALOGO_DB__ as any;
+  const linhas = Array.from({ length: 400 }, (_, i) => ({
+    codigoUnico: `EMP${String(i).padStart(3, "0")}`,
+    idTopico: `t${i}`,
+    titulo: `Faixa ${i}`,
+    artista: `v${i % VALORES_DISTINTOS}_0`,
+    album: `v${i % VALORES_DISTINTOS}_0`,
+  }));
+  await db.batch(linhas.map((m: any) => buildMusicaUpsertStatement(db, m)));
+}
+
 async function aquecerKv(chaves: [string, string, "usuarios" | "principal" | "chartsTop50"][]): Promise<void> {
   const { invalidateCache } = await import(R + "services/shortCache.ts");
   const { lerOuMontar } = await import(R + "services/cacheKv.ts");

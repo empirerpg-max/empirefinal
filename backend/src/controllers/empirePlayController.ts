@@ -1562,7 +1562,7 @@ export async function getEmpirePlayLancamentosRecentesController(): Promise<Resp
       googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "A2:BD5000"),
       // R = coluna 18 (índice 17) — "Código único".
       googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "A2:R5000"),
-      readMusicasFromD1(),
+      musicasDoD1OuPlanilha(),
       lerAlbunsComoObjetos(),
     ]);
     // BUG REAL encontrado (reportado: "Follia" single aparecendo em
@@ -1573,7 +1573,9 @@ export async function getEmpirePlayLancamentosRecentesController(): Promise<Resp
     // Sheets é a fonte "ao vivo"), fazendo um item existir numa mas não na
     // outra. Usa a MESMA fonte do Fórum agora, com o mesmo fallback pra
     // Sheets só quando o D1 não está disponível.
-    const musicaRecords = musicaRecordsD1 ?? (await sheetsService.readSheetObjects("Musicas"));
+    // `musicasDoD1OuPlanilha` já decide a fonte (espelho, e planilha quando ele
+    // não serve — inclusive quando vem vazio, fase D).
+    const musicaRecords = musicaRecordsD1;
 
     const musicaItems = musicaRecords
       .filter((rec) => (getValue(rec, ["pendente"]) || "").trim().toLowerCase() !== "sim")
