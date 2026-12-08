@@ -392,8 +392,8 @@ antes e depois.
   das 50 rotas, ordem sugerida da D-II).
 - **Sino no D1** (Task 2): `/api/notificacoes` de 1 leitura da aba inteira para 0 (2 consultas por índice), com
   `migrar` → `ligar` (recusa se as contagens não baterem) → `desligar` instantâneo.
-- **Fórum** (Task 3): a aba `Usuários` saiu do caminho do tópico (um mapa `id -> foto` só, 10 min, invalidado por
-  quem troca a foto); as abas de comentários passaram de `A:ZZ` para `A:G`/`A:H`.
+- **Fórum** (Task 3): a aba `Usuários` saiu do caminho do tópico (um mapa `id -> foto` só, invalidado por quem
+  troca a foto — na D-II ele foi para o KV, 30 min); as abas de comentários passaram de `A:ZZ` para `A:G`/`A:H`.
 - Tabela antes/depois, regras e limites: `docs/beta-fundacoes.md`, seção **"Fase D — Desempenho e fluidez"**.
 
 Números: **62 → 61** chamadas ao Google nas 50 rotas frias (59 com as duas viradas de estado ligadas), e **28 das
@@ -402,7 +402,74 @@ menor do que parecia: ver "Limites conhecidos (D-I)" no manual (os espelhos de c
 guardam a linha da planilha e são incompletos por construção, então trocar a fonte mudaria a resposta e poderia
 esconder comentário).
 
-**Próxima: D-II** (Tasks 5 a 11 do plano) — varredura do resto por impacto medido.
+**D-II fechada no essencial (08/12)** — Tasks 5 a 11, mais a rota do tópico do Fórum que o dono pediu no meio da
+entrega (deu 503 em produção: "IT'S OVER", "Theatrical"). O que existe agora:
+- **Cache compartilhado no KV** (`backend/src/services/cacheKv.ts`): valor pronto válido para TODOS os isolates,
+  TTL de 30 min (`TTL_CACHE_COMPARTILHADO_S`) porque o plano gratuito dá 1.000 **gravações** de KV por dia — a 10
+  min, sete chaves já encostam no teto. Regra: quem precisa de dado fresco **invalida**, não encurta o TTL.
+- **Invalidação automática por aba**: índice estático `DERIVADOS_POR_ABA` em `cacheKv.ts`, consultado pelo
+  `invalidateReadCache` do `googleSheetsService` — único ponto por onde toda escrita passa. Nenhum caminho de
+  gravação precisa lembrar de invalidar nada. Teste estático reprova se o gancho sair.
+- **Premiações, Acervo e Empirefork** no KV; **catálogo** (`/musicas`, `/albuns`, `/playlists`) lendo o espelho
+  `musicas` do D1 com cache de 60 s por isolate, invalidado em `buildMusicaUpsertStatement`.
+- **Rota do tópico do Fórum**: semanas no chart (2 faixas de 5.000 linhas) e mapa de fotos (aba `Usuários`
+  inteira) saíram do cache por isolate para o KV; abas de comentário de `A:ZZ` para `A:H` (comparador prova
+  comentário idêntico campo por campo); caminho rápido do álbum parou de ler a aba `Albuns` da planilha.
+- **Bug latente corrigido**: `lancamentos-recentes` devolvia tela vazia quando o espelho do D1 estava vazio, em
+  vez de cair na planilha.
+- **Task 10** (teto gratuito): seção 8 nova em `2026-11-27-orcamento-d1-e-requisicoes.md` — sino de ~15.000 para
+  ~5.000 pedidos/dia, KV em 38% do teto de gravações, D1 em 11% das 5M linhas. Nenhum teto estourado a 500
+  jogadores/dia.
+- **Task 11** (Social): medido, **5 leituras de aba inteira e 0 D1**. É a entrega E1 da **fase 4**; a fase D não
+  repete o trabalho dela.
+- **Task 13**: catracas novas do `replace: true` com camada aberta e de cor sem token (`styles.css` com checagem
+  dura, classes arbitrárias do Tailwind em catraca por arquivo).
+
+Números da D-II: `/awards/todos` e `/acervo/revistas` vão a **0** leituras com o KV morno; `/forum/musicas/:id`
+de **5 para 4** frio e **2** morno; `/forum/videos` e `/forum/albuns` de **3 para 2**. Catraca de leitura sem
+faixa: **200 → 199**.
+
+**O que falta da fase D** (conversa nova, começar por aqui):
+1. **Bloco do navegador** (fecha a D-I e a D-II formalmente): `bun run build`, subir o `:8799`, rodar as etapas de
+   navegador e as **5 de `anterior-igual` contra a base certa**. A base de fase 2+3 (`62f07f2`/`655e862`) está
+   velha — a base da fase D é o merge-base `0e56c0a7`, já construída no worktree `/home/user/base-faseD` e servida
+   no `:8796`. Depois ajustar os padrões `BASE_ANTERIOR`/`BASE_SALA` no `conferir-tv.sh`.
+2. **Task 12** (percepção de velocidade): esqueleto/placeholder em vez de tela branca e tempo de cache do React
+   Query por domínio. Precisa de conferência no navegador, por isso ficou junto com o item 1.
+3. **Task 14** (fechamento): capturas, auditoria, tabela 8 do spec e a **pergunta do merge ao dono** (ele já
+   decidiu em 08/12: não juntar nada ao main antes da fase D inteira).
+4. **Revisão final de branch inteira** (a única revisão cara que a fase paga) e
+   `superpowers:finishing-a-development-branch`.
+5. Limpar os worktrees `/home/user/base-anterior`, `base-sala`, `base-faseD` e os servidores do `laco.sh`.
+
+**Pendências nomeadas da fase D** (decididas, não esquecidas): espelho de `Comentarios_Musicas` no D1 (é do tamanho
+da migração de álbuns; se o 503 voltar, é esse o próximo passo), `/api/busca` (3 abas por busca digitada; precisa
+de ponto de invalidação no fluxo de publicação, que não existe), e `/social` (fase 4).
+
+### Aprendizados de processo da fase D (usar no plano seguinte)
+1. **Medição de navegador não serve para custo de servidor.** `instalarRotas` responde `{}` a todo `/api/*`, então
+   nenhum pedido chega ao servidor em roteiro nenhum. Medição de custo é **em processo** (`bun`, planilha e D1
+   falsos). Quem planejar "roteiro que confere `x-custo`" está planejando algo impossível.
+2. **O medidor tem de zerar TODOS os caches entre rotas.** Faltava zerar o cache curto por isolate: uma rota
+   medida antes deixava o catálogo pronto para a seguinte e a seguinte saía barata sem motivo. Quatro rotas subiram
+   no gravado quando isso foi corrigido — não era piora de código, era o número frio honesto aparecendo.
+3. **Cache por isolate engana no Worker.** O isolate é trocado o tempo todo, então "60 s de cache" na prática é
+   "quase todo pedido paga". Dado igual para todos vai para o KV; a conta que manda é a de **gravações** (1.000/dia),
+   não a de leituras.
+4. **Invalidação tem de ficar no ponto único de escrita**, não espalhada por quem lembra. Dois lugares assim
+   apareceram nesta fase: `invalidateReadCache` (toda escrita na planilha) e `buildMusicaUpsertStatement` (toda
+   gravação no catálogo). Registro dinâmico "cada controller registra a sua chave" **não** funciona: o isolate que
+   gravou pode nunca ter carregado aquele controller.
+5. **Comparador + prova de mutação, sempre nessa ordem.** Toda troca de fonte ou de faixa desta fase tem um teste
+   que roda o código ANTIGO copiado literalmente e exige resposta idêntica, e em seguida uma mutação que prova que
+   o teste reprova. Duas vezes a mutação "não aplicou" (indentação diferente do `sed`) e o teste pareceu
+   não-vazio sem ser — conferir que a mutação de fato entrou no arquivo.
+6. **`bun test scripts/` não é comando canônico.** Os arquivos com `mock.module` se atropelam quando rodam juntos
+   (242 reprovas falsas). O canônico é `scripts/rodar-testes-isolados.sh`, que o `conferir-tv.sh` já chama.
+7. **Teste que usa cache precisa zerar o cache no `beforeEach`.** O cache de 60 s do catálogo fez o primeiro caso
+   responder pelos outros três — reprova que não tem nada a ver com o que o teste queria provar.
+8. **Pedido do dono no meio da entrega entra como passo, não como fase nova.** A rota do tópico do Fórum virou
+   quatro commits pequenos dentro da D-II, cada um medido e com catraca regravada.
 
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;
