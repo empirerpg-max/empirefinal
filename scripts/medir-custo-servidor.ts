@@ -65,9 +65,15 @@ const VALORES_DISTINTOS = 8;
  * cada 8 linhas, então laço por linha roda 400 vezes mas "um por valor
  * distinto" roda 8.
  */
-function abaFalsa(): string[][] {
+// Abas que são ÍNDICE (uma linha por aba de dados, não uma linha por item) não
+// podem ter 400 linhas: a rota leria 400 abas, o que não existe na planilha de
+// verdade. `Awards` é o índice das premiações (uma linha por premiação).
+const ABAS_INDICE = new Set(["Awards"]);
+
+function abaFalsa(aba?: string): string[][] {
+  const quantas = aba && ABAS_INDICE.has(aba) ? VALORES_DISTINTOS : LINHAS_FALSAS;
   const cab = Array.from({ length: 30 }, (_, i) => `col${i}`);
-  const linhas = Array.from({ length: LINHAS_FALSAS }, (_, l) =>
+  const linhas = Array.from({ length: quantas }, (_, l) =>
     Array.from({ length: 30 }, (_, c) => `v${l % VALORES_DISTINTOS}_${c}`),
   );
   return [cab, ...linhas];
@@ -98,6 +104,17 @@ function registrar(url: string, metodo: string): void {
   });
 }
 
+/** Nome da aba pedida na URL (`.../values/Aba!A:B` ou `?sheet=Aba`). */
+function abaDaUrl(url: string): string | undefined {
+  const m = /spreadsheets\/[^/]+\/values\/([^?:]+)/.exec(url);
+  if (m) return decodeURIComponent(m[1]).split("!")[0].replace(/^'|'$/g, "");
+  try {
+    return new URL(url).searchParams.get("sheet") ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function instalarGoogleFalso(): void {
   const json = (corpo: unknown) =>
     new Response(JSON.stringify(corpo), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -106,14 +123,15 @@ function instalarGoogleFalso(): void {
     const metodo = (init?.method ?? (entrada as Request)?.method ?? "GET").toUpperCase();
     if (!/googleapis\.com|docs\.google\.com/.test(url)) return json({});
     registrar(url, metodo);
+    const aba = abaDaUrl(url);
     if (url.includes("/gviz/tq")) {
-      const linhas = abaFalsa()
+      const linhas = abaFalsa(aba)
         .map((r) => r.map((c) => `"${c}"`).join(","))
         .join("\n");
       return new Response(linhas, { status: 200, headers: { "Content-Type": "text/csv" } });
     }
-    if (url.includes(":batchGet")) return json({ valueRanges: [{ values: abaFalsa() }] });
-    if (metodo === "GET") return json({ values: abaFalsa() });
+    if (url.includes(":batchGet")) return json({ valueRanges: [{ values: abaFalsa(aba) }] });
+    if (metodo === "GET") return json({ values: abaFalsa(aba) });
     return json({ updates: { updatedRows: 1 }, replies: [] });
   };
 }
@@ -363,6 +381,26 @@ export const CENARIOS: Cenario[] = [
       const { invalidateCache } = await import(R + "services/shortCache.ts");
       await A.getAwardsFlatController(); // o primeiro pedido monta e grava no KV
       invalidateCache(A.CHAVE_CACHE_AWARDS); // isolate NOVO; o KV sobrevive
+    },
+  },
+  {
+    // D-II grupo 2: as 3 abas LEGADAS da página do lançamento (`Comentarios`,
+    // `Comentarios_EmpirePlay`, `Topicos_EmpirePlay`) passaram do cache de 60 s
+    // por isolate para o KV (10 min, todos os isolates). Elas NÃO são puladas.
+    nome: "página do lançamento com as abas legadas já no KV (D-II, depois)",
+    rota: "/api/empire-play/forum/musicas/abc",
+    preparar: async () => {
+      const { invalidateCache } = await import(R + "services/shortCache.ts");
+      const { lerOuMontar } = await import(R + "services/cacheKv.ts");
+      const SS = await import(R + "services/sheetsService.ts");
+      for (const [chave, aba] of [
+        ["forum:comentarios-legado", "Comentarios"],
+        ["forum:comentarios-empireplay-legado", "Comentarios_EmpirePlay"],
+        ["forum:topicos-empireplay-legado", "Topicos_EmpirePlay"],
+      ] as const) {
+        await lerOuMontar(chave, 600, () => SS.sheetsService.readSheetObjects(aba));
+        invalidateCache(chave); // isolate NOVO; o KV sobrevive
+      }
     },
   },
 ];

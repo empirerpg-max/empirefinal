@@ -26,6 +26,13 @@ interface KvLike {
 }
 
 const FORMATO = 1;
+/**
+ * Acima disto o valor fica só no isolate. O KV aceita valor bem maior (25 MB),
+ * então o limite não é técnico: é para um valor que cresce sem fim não virar
+ * gravação gigante a cada 10 min. Quem passar disto precisa de espelho no D1
+ * com consulta por linha, não de cache de valor pronto.
+ */
+export const LIMITE_BYTES = 2 * 1024 * 1024;
 
 function kv(): KvLike | undefined {
   return (globalThis as Record<string, unknown>).__FLAGS_KV__ as KvLike | undefined;
@@ -56,9 +63,14 @@ export async function lerOuMontar<T>(
     }
     const valor = await montar();
     if (k?.put) {
-      await k
-        .put(chave, JSON.stringify({ v: FORMATO, dados: valor }), { expirationTtl: ttl })
-        .catch(() => {});
+      const corpo = JSON.stringify({ v: FORMATO, dados: valor });
+      // Valor grande não vai para o KV: a gravação passa a custar mais do que a
+      // leitura que ela evita, e o limite do plano gratuito é por volume. O
+      // cache de isolate continua valendo, então o pedido repetido do mesmo
+      // jogador segue barato.
+      if (corpo.length <= LIMITE_BYTES) {
+        await k.put(chave, corpo, { expirationTtl: ttl }).catch(() => {});
+      }
     }
     return valor;
   });

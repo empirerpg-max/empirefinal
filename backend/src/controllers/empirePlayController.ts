@@ -3,6 +3,7 @@ import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
 import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
+import { lerOuMontar } from "../services/cacheKv";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -2328,17 +2329,23 @@ export async function getEmpirePlayForumTopicController(
         : sheetComments === "Comentarios_Albuns"
           ? comentariosDeAlbumParaTopico([normalizeComparison(topicIdParam)], estadoComentariosPorTopico)
           : readSheetObjectsWithRowIndex(sheetComments),
-      // Abas de fallback LEGADAS (não é onde comentário novo de verdade
-      // entra — isso é sempre em sheetComments, lido ao vivo acima, sem
-      // cache) — cache curto só reduz o custo de CPU/tempo por request sem
-      // atrasar comentário real nenhum.
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : cachedRead("forum:comentarios-legado", 60_000, () =>
+      // Abas de fallback LEGADAS (não é onde comentário novo de verdade entra —
+      // isso é sempre em sheetComments, lido ao vivo acima, sem cache).
+      //
+      // Fase D, D-II: NADA no backend escreve nessas três abas (conferido por
+      // busca: só aparecem em leitura), então o conteúdo delas só muda se o dono
+      // editar a planilha à mão. O cache era de 60 s por ISOLATE, ou seja todo
+      // isolate novo pagava as três leituras de novo a cada tópico aberto.
+      // Agora o valor pronto fica no KV (10 min, vale para todos os isolates).
+      // Elas NÃO são puladas: um comentário antigo de verdade não pode
+      // desaparecer da tela só para a tela abrir mais rápido.
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:comentarios-legado", 600, () =>
         sheetsService.readSheetObjects("Comentarios"),
       ).catch(() => [])),
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : cachedRead("forum:comentarios-empireplay-legado", 60_000, () =>
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:comentarios-empireplay-legado", 600, () =>
         sheetsService.readSheetObjects("Comentarios_EmpirePlay"),
       ).catch(() => [])),
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : cachedRead("forum:topicos-empireplay-legado", 60_000, () =>
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:topicos-empireplay-legado", 600, () =>
         sheetsService.readSheetObjects("Topicos_EmpirePlay"),
       ).catch(() => [])),
       // Foto de perfil de quem comentou (config padrão de imagem da conta,

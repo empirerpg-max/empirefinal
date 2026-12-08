@@ -179,3 +179,51 @@ test("sem KV nenhum (ambiente antigo), funciona igual a hoje", async () => {
   expect(leituras.length).toBe(4);
   instalarKv();
 });
+
+// --------------------------------------------------- a peça em si (`cacheKv`)
+// Usada também pelas 3 abas LEGADAS do tópico do Fórum (`Comentarios`,
+// `Comentarios_EmpirePlay`, `Topicos_EmpirePlay`), que nada no backend escreve e
+// que eram lidas a cada tópico aberto em todo isolate novo.
+const CK = await import(R + "services/cacheKv.ts");
+
+test("valor acima do limite não vai para o KV, mas a resposta é a mesma", async () => {
+  const grande = { texto: "x".repeat(CK.LIMITE_BYTES + 10) };
+  let montagens = 0;
+  const pega = () =>
+    CK.lerOuMontar("teste:grande", 600, async () => {
+      montagens++;
+      return grande;
+    });
+  expect(await pega()).toEqual(grande);
+  expect(puts.find((p) => p.chave === "teste:grande")).toBeUndefined();
+  expect(kvMapa.has("teste:grande")).toBe(false);
+  // o cache de isolate continua valendo (não montou de novo)
+  expect(await pega()).toEqual(grande);
+  expect(montagens).toBe(1);
+  // e num isolate novo monta de novo, em vez de servir vazio
+  invalidateCache("teste:grande");
+  expect(await pega()).toEqual(grande);
+  expect(montagens).toBe(2);
+});
+
+test("valor abaixo do limite: isolate novo pega do KV sem montar", async () => {
+  let montagens = 0;
+  const pega = () =>
+    CK.lerOuMontar("teste:pequeno", 600, async () => {
+      montagens++;
+      return [{ a: 1 }, { a: 2 }];
+    });
+  expect(await pega()).toEqual([{ a: 1 }, { a: 2 }]);
+  expect(montagens).toBe(1);
+  invalidateCache("teste:pequeno");
+  expect(await pega()).toEqual([{ a: 1 }, { a: 2 }]);
+  expect(montagens).toBe(1); // veio do KV
+  await CK.invalidarNoKv("teste:pequeno");
+  expect(await pega()).toEqual([{ a: 1 }, { a: 2 }]);
+  expect(montagens).toBe(2); // invalidado nos dois lugares
+});
+
+test("TTL mínimo de 60 s: um TTL curto demais não vira gravação a cada pedido", async () => {
+  await CK.lerOuMontar("teste:ttl", 1, async () => ({ ok: true }));
+  expect(puts.find((p) => p.chave === "teste:ttl")?.ttl).toBe(60);
+});
