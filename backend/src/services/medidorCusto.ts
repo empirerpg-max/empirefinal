@@ -121,3 +121,77 @@ export function medirD1<T extends object>(db: T): T {
   envelopes.set(db, envelope);
   return envelope;
 }
+
+// --- chave liga/desliga --------------------------------------------------
+// Fica no KV `home-config` (o mesmo das flags da Home), campo `medicaoCusto`:
+//   { "medicaoCusto": { "enabled": true } }
+// Vem DESLIGADA, ao contrário da medição de uso: medir custa (envelope do D1,
+// cabeçalho em toda resposta), e em produção só se liga para tirar um número.
+//
+// Por que a leitura do KV NÃO é esperada na ida do pedido: um `get` de KV em
+// todo pedido de `/api/*` seria exatamente o tipo de custo escondido que esta
+// fase existe para tirar. Então cada pedido só olha o memo deste isolate (sem
+// I/O) e, se estiver velho, dispara a releitura em segundo plano — quem
+// aproveita a chave nova é o pedido seguinte. Ligar ou desligar chega a cada
+// isolate em até `CHAVE_TTL_MS`.
+const CHAVE_TTL_MS = 60_000;
+
+interface FlagsKvLike {
+  get(key: string): Promise<string | null>;
+}
+
+let chaveLigada = false;
+let chaveValeAte = 0;
+let leituraEmAndamento: Promise<void> | null = null;
+
+const kvDoAmbiente = (): FlagsKvLike | undefined =>
+  (globalThis as Record<string, unknown>).__FLAGS_KV__ as FlagsKvLike | undefined;
+
+/** A medição está ligada neste isolate? Síncrono, sem I/O. */
+export function medicaoCustoLigada(): boolean {
+  return chaveLigada;
+}
+
+/** Relê a chave no KV agora e atualiza o memo. Nunca lança: erro = desligada. */
+export async function atualizarMedicaoCusto(flags: FlagsKvLike | undefined = kvDoAmbiente()): Promise<void> {
+  chaveValeAte = Date.now() + CHAVE_TTL_MS;
+  try {
+    const bruto = flags ? await flags.get("home-config") : null;
+    const cfg = bruto ? (JSON.parse(bruto) as { medicaoCusto?: { enabled?: unknown } } | null) : null;
+    chaveLigada = cfg?.medicaoCusto?.enabled === true;
+  } catch {
+    chaveLigada = false;
+  }
+}
+
+/** Se o memo está velho, dispara a releitura SEM esperar por ela. */
+export function talvezAtualizarMedicaoCusto(): void {
+  if (Date.now() < chaveValeAte || leituraEmAndamento) return;
+  leituraEmAndamento = atualizarMedicaoCusto().finally(() => {
+    leituraEmAndamento = null;
+  });
+}
+
+/** Só para teste: volta ao estado de isolate recém-nascido. */
+export function __zerarChaveParaTeste(): void {
+  chaveLigada = false;
+  chaveValeAte = 0;
+  leituraEmAndamento = null;
+}
+
+/**
+ * Devolve a resposta com o cabeçalho `x-custo`. Algumas respostas têm
+ * cabeçalhos imutáveis (as que vêm de um `fetch`), então se `set` não puder,
+ * monta uma resposta nova com o mesmo corpo, status e cabeçalhos.
+ */
+export function comCabecalhoCusto(resposta: Response, custo: Custo): Response {
+  const valor = cabecalhoCusto(custo);
+  try {
+    resposta.headers.set("x-custo", valor);
+    return resposta;
+  } catch {
+    const cabecalhos = new Headers(resposta.headers);
+    cabecalhos.set("x-custo", valor);
+    return new Response(resposta.body, { status: resposta.status, statusText: resposta.statusText, headers: cabecalhos });
+  }
+}

@@ -525,6 +525,12 @@ import {
 } from "../controllers/tourController";
 import { getProjetosController } from "../controllers/projetosController";
 import { handleMediaRoutes } from "./mediaRoutes";
+import {
+  comCabecalhoCusto,
+  comMedidor,
+  medicaoCustoLigada,
+  talvezAtualizarMedicaoCusto,
+} from "../services/medidorCusto";
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -532,7 +538,30 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Range, x-telegram-id",
 };
 
+/**
+ * Porta de entrada de `/api/*`. Só embrulha o despacho no medidor de custo da
+ * fase D (plano 2026-12-08, Task 1 Step 2): com a chave `medicaoCusto.enabled`
+ * ligada no KV `home-config`, cada resposta leva `x-custo:
+ * sheets=<n>;d1=<n>;ms=<n>`, que é de onde saem os números de antes e depois
+ * de cada correção.
+ *
+ * Desligada (o padrão), este embrulho não custa nada: nenhum `await`, nenhuma
+ * leitura de KV na ida do pedido (ver `talvezAtualizarMedicaoCusto`), nenhum
+ * envelope no banco do D1 e nenhum cabeçalho a mais.
+ */
 export async function handleEmpireApiRoutes(
+  request: Request,
+  ctx?: { waitUntil: (promise: Promise<unknown>) => void },
+): Promise<Response | null> {
+  talvezAtualizarMedicaoCusto();
+  if (!medicaoCustoLigada()) return despacharApi(request, ctx);
+  return comMedidor(async (custo) => {
+    const resposta = await despacharApi(request, ctx);
+    return resposta ? comCabecalhoCusto(resposta, custo) : null;
+  });
+}
+
+async function despacharApi(
   request: Request,
   ctx?: { waitUntil: (promise: Promise<unknown>) => void },
 ): Promise<Response | null> {
