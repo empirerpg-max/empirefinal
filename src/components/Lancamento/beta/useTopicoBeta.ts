@@ -23,7 +23,8 @@ export function useTopicoBeta(ref: RefLancamento) {
   const meuId = jogador?.id || "";
   const [topico, setTopico] = useState<Record<string, any> | null>(null);
   const [comentarios, setComentarios] = useState<ComentarioTopico[]>([]);
-  const [carregando, setCarregando] = useState(false);
+  // Começa carregando: no 1º desenho ainda não há resposta (sem isso "Tópico não encontrado" piscava um quadro).
+  const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
   const [falhaNoTopico, setFalhaNoTopico] = useState(false);
   const [topicIdReal, setTopicIdReal] = useState("");
@@ -38,6 +39,7 @@ export function useTopicoBeta(ref: RefLancamento) {
     const meu = ++token.current;
     setCarregando(true);
     setErro(false);
+    setFalhaNoTopico(false);
     // Só limpa o id real ao trocar de tópico, nunca numa recarga do mesmo (Forum.tsx, 2026-11-30).
     const chave = `${ref.tipo}:${ref.id}`;
     if (idDoTopico.current !== chave) {
