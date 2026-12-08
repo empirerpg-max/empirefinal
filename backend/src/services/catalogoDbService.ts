@@ -9,6 +9,8 @@
 // nunca lança erro pro caller, nunca bloqueia nem atrasa a resposta real
 // (que continua vindo do Sheets). Se o D1 falhar, só loga aviso e segue.
 
+import { custoAtual, medirD1 } from "./medidorCusto";
+
 interface D1Result<T = unknown> {
   results: T[];
   success: boolean;
@@ -25,8 +27,17 @@ export interface D1DatabaseLike {
   batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
 }
 
+/**
+ * O banco do D1 deste Worker. Único portão do D1 no app (todo controller e
+ * serviço passa por aqui), e por isso o lugar onde a medição de custo da
+ * fase D conta as operações: com um pedido sendo medido (`comMedidor`),
+ * devolve um envelope que soma cada `run`/`all`/`batch` no `x-custo`; sem
+ * medição, devolve o banco CRU, sem envelope e sem custo nenhum a mais.
+ */
 export function getCatalogoDb(): D1DatabaseLike | undefined {
-  return (globalThis as Record<string, unknown>).__CATALOGO_DB__ as D1DatabaseLike | undefined;
+  const db = (globalThis as Record<string, unknown>).__CATALOGO_DB__ as D1DatabaseLike | undefined;
+  if (!db || !custoAtual()) return db;
+  return medirD1(db);
 }
 
 const MIDIA_UPSERT_SQL = `INSERT INTO midia (

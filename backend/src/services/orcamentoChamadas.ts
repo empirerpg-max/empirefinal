@@ -13,6 +13,7 @@
 // Fora de um `comOrcamento`, nada é limitado (Infinity) — o resto do app
 // nunca é afetado.
 import { AsyncLocalStorage } from "node:async_hooks";
+import { registrarD1, registrarSheets } from "./medidorCusto";
 
 interface Orcamento {
   limite: number;
@@ -25,9 +26,23 @@ export function comOrcamento<T>(limite: number, fn: () => Promise<T>): Promise<T
   return contexto.run({ limite, usadas: 0 }, fn);
 }
 
-export function registrarChamadaExterna(n = 1): void {
+/**
+ * Registra `n` chamadas externas. Duas coisas acontecem, independentes:
+ *
+ * 1. LIMITAR: só dentro de um `comOrcamento` (como antes).
+ * 2. CONTAR: sempre, no medidor de custo do pedido (fase D, Task 1) — antes
+ *    uma chamada fora de um `comOrcamento` não era registrada em lugar
+ *    nenhum, e era por isso que não havia número para medir o app.
+ *
+ * `tipo` diz em qual coluna do `x-custo` a chamada entra. O padrão é
+ * "sheets" porque todo chamador de hoje é uma chamada ao Google (leitura,
+ * gravação ou pedido de token); o motor do pre-save passa "d1" nas dele.
+ */
+export function registrarChamadaExterna(n = 1, tipo: "sheets" | "d1" = "sheets"): void {
   const o = contexto.getStore();
   if (o) o.usadas += n;
+  if (tipo === "d1") registrarD1(n);
+  else registrarSheets(n);
 }
 
 export function chamadasRestantes(): number {

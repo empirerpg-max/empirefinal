@@ -106,7 +106,7 @@ async function processarCampanha(c: PreSaveCampanha, deps: DepsMotor): Promise<R
     // C1: anota "procurar antes" ANTES de gravar. Se nem isso der, não grava.
     try {
       await DB.anotarInicio(c.id, p.passo);
-      registrarChamadaExterna(D1_POR_PASSO);
+      registrarChamadaExterna(D1_POR_PASSO, "d1");
     } catch (err) {
       deps.log(`Pre-save "${c.albumTituloFull}": D1 indisponível, passo "${p.passo}" adiado: ${err instanceof Error ? err.message : err}`, "Falha de escrita");
       return r;
