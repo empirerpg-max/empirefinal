@@ -1,24 +1,13 @@
 import { googleSheetsService, normalizeText, normalizeHeader, ensureSheetTab } from "../services/googleSheetsService";
 import { resolveNomeOficial } from "./forumController";
+import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
 
 // Foto de perfil de quem comentou — resolvida na LEITURA, não gravada no
 // comentário (senão fica presa na foto antiga de quando comentou, mesmo
-// que a pessoa troque de foto depois). Mesma fonte que o fórum usa: aba
-// "Usuários" (planilha usuarios), colunas id / foto_do_perfil.
-async function mapaFotosPorJogadorId(): Promise<Map<string, string>> {
-  const rows = await googleSheetsService.usuarios.readValues("Usuários").catch(() => []);
-  const headers = rows[0] || [];
-  const idColIdx = headers.findIndex((h) => normalizeHeader(h) === "id");
-  const fotoColIdx = headers.findIndex((h) => normalizeHeader(h) === "foto_do_perfil");
-  const mapa = new Map<string, string>();
-  if (idColIdx === -1 || fotoColIdx === -1) return mapa;
-  for (const r of rows.slice(1)) {
-    const id = normalizeText(r[idColIdx]);
-    const foto = normalizeText(r[fotoColIdx]);
-    if (id && foto) mapa.set(id, foto);
-  }
-  return mapa;
-}
+// que a pessoa troque de foto depois). Fase D, Task 3: era uma terceira
+// cópia do mesmo mapa id -> foto, aqui SEM cache nenhum (aba `Usuários`
+// inteira a cada Empirefork aberto). Agora usa o mapa compartilhado
+// (`fotoPerfilPorId.ts`), igualzinho ao do fórum, com cache de 10 min.
 
 // "Pitchfork"/Empirefork — aba própria dentro de Acervo, no estilo de
 // revista online (referência: pitchfork.com/reviews/best/tracks). Dois
@@ -248,7 +237,7 @@ export async function getPitchforkComentariosController(request: Request): Promi
       });
     }
 
-    const [{ porChave }, fotos] = await Promise.all([lerInteracoes(), mapaFotosPorJogadorId()]);
+    const [{ porChave }, fotos] = await Promise.all([lerInteracoes(), fotosPorJogadorId()]);
     const comentarios = (porChave.get(`${tipo}::${periodoId}`)?.comentarios || [])
       .slice()
       .reverse()

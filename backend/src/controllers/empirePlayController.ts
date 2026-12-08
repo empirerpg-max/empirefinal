@@ -2,6 +2,7 @@ import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
+import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -404,19 +405,6 @@ function comTempoLimite<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   });
 }
 
-/** Fotos de perfil por ID do jogador (aba Usuários) — mesma leitura/cache do caminho normal. */
-async function fotosPorJogadorId(): Promise<Map<string, string>> {
-  const usuarios = await cachedRead("forum:usuarios_fotos", 20_000, () =>
-    googleSheetsService.usuarios.readSheetObjects("Usuários"),
-  ).catch(() => [] as SheetRecord[]);
-  const mapa = new Map<string, string>();
-  for (const u of usuarios as SheetRecord[]) {
-    const id = getValue(u, ["id"]);
-    const foto = getValue(u, ["foto_do_perfil"]);
-    if (id && foto) mapa.set(id, foto);
-  }
-  return mapa;
-}
 
 /**
  * Semanas no chart de um VÍDEO — mesma regra do caminho normal (música
@@ -2354,22 +2342,17 @@ export async function getEmpirePlayForumTopicController(
         sheetsService.readSheetObjects("Topicos_EmpirePlay"),
       ).catch(() => [])),
       // Foto de perfil de quem comentou (config padrão de imagem da conta,
-      // não a foto do artista) — cacheada porque é a aba inteira de
-      // usuários, lida de novo a cada tópico de fórum aberto senão. TTL
-      // curto (20s, não os 120s do resto deste arquivo) — essa é
-      // especificamente a leitura que decide a foto mostrada nos
-      // comentários; um TTL longo aqui fazia o upload de foto parecer
-      // "não refletir" por até 2 minutos depois de salvo.
-      cachedRead("forum:usuarios_fotos", 20_000, () =>
-        googleSheetsService.usuarios.readSheetObjects("Usuários"),
-      ).catch(() => []),
+      // não a foto do artista). Fase D, Task 3: era a aba `Usuários` INTEIRA
+      // lida a cada tópico aberto, com cache de 20 s próprio daqui — e havia
+      // outras duas cópias do mesmo mapa em outros dois arquivos, cada uma com
+      // o seu cache (ou nenhum). Agora é UM mapa só (`fotoPerfilPorId.ts`), 10
+      // min, e quem troca a própria foto invalida o mapa na hora — que era
+      // justamente o motivo do TTL curto aqui (ver histórico: TTL longo fazia
+      // o upload parecer "não refletir"). Quem troca vê na hora; para os
+      // outros jogadores a foto nova aparece em até 10 min.
+      fotosPorJogadorId(),
     ]);
-    const fotoPorJogadorId = new Map<string, string>();
-    for (const u of usuariosRecords as SheetRecord[]) {
-      const id = getValue(u, ["id"]);
-      const foto = getValue(u, ["foto_do_perfil"]);
-      if (id && foto) fotoPorJogadorId.set(id, foto);
-    }
+    const fotoPorJogadorId = usuariosRecords;
 
     // Marca cada registro da aba de comentários principal com sua linha real
     // na planilha (__rowIndex) — é isso que permite reagir com emoji direto

@@ -220,3 +220,40 @@ test("prova de que a foto vem do mapa: sem a aba Usuários, os comentários vêm
   expect(d.data.length).toBe(7);
   expect(d.data.every((c: any) => c.foto === "")).toBe(true);
 });
+
+// ------------------------------------------- um mapa de fotos só para o app
+// O mapa id -> foto existia em TRÊS cópias: aqui (linhas cruas), no tópico do
+// Fórum (`empirePlayController`, por objetos do `readSheetObjects`, cache de
+// 20 s) e no Empirefork (`pitchforkController`, sem cache). As três viraram
+// uma. Estes testes provam que a única sobrevivente devolve o MESMO mapa que
+// cada uma das outras duas devolvia — inclusive nos casos chatos (id com
+// espaço na ponta, jogador sem foto, cabeçalho em outra ordem).
+test("o mapa compartilhado é igual ao que o tópico montava a partir de readSheetObjects", async () => {
+  const { mapaDeFotos } = await import(R + "services/fotoPerfilPorId.ts");
+  // Caminho antigo do tópico: objetos por cabeçalho + getValue (normalizeText).
+  const objetos = G.linhasParaObjetos("Usuários", USUARIOS);
+  const antigo = new Map<string, string>();
+  for (const u of objetos) {
+    const id = G.normalizeText((u as any)["id"]);
+    const foto = G.normalizeText((u as any)["foto_do_perfil"]);
+    if (id && foto) antigo.set(id, foto);
+  }
+  const novoMapa = mapaDeFotos(USUARIOS);
+  expect([...novoMapa.entries()].sort()).toEqual([...antigo.entries()].sort());
+  // não é mapa vazio comparado com mapa vazio
+  expect(novoMapa.size).toBe(3);
+  expect(novoMapa.get("222")).toBe("https://foto/bia.jpg"); // id " 222 " aparado
+  expect(novoMapa.has("444")).toBe(false); // jogador sem foto não entra
+});
+
+test("o mapa compartilhado acha as colunas por cabeçalho, em qualquer ordem, e nunca lança", async () => {
+  const { mapaDeFotos } = await import(R + "services/fotoPerfilPorId.ts");
+  const trocado = [
+    ["Foto do perfil", "Nome", "ID"],
+    ["https://foto/x.jpg", "X", "777"],
+  ];
+  expect(mapaDeFotos(trocado).get("777")).toBe("https://foto/x.jpg");
+  // aba sem as colunas (ou vazia) -> mapa vazio, não erro
+  expect(mapaDeFotos([["a", "b"], ["1", "2"]]).size).toBe(0);
+  expect(mapaDeFotos([]).size).toBe(0);
+});
