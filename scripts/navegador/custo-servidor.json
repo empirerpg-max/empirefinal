@@ -1,0 +1,784 @@
+{
+  "medidoEm": "2026-12-08",
+  "nota": "Piso medido com Google e D1 falsos; ms não é latência real. Ver scripts/medir-custo-servidor.ts.",
+  "medidas": [
+    {
+      "rota": "/api/beta/estado",
+      "tela": "casca",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 9,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/notificacoes",
+      "tela": "casca",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 7,
+      "status": 200,
+      "inteiras": [
+        "Notificacoes"
+      ],
+      "abas": [
+        "Notificacoes!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/user/me",
+      "tela": "casca",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "POST /api/auth/heartbeat",
+      "tela": "casca",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 1,
+      "status": 400,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/empire-play/lancamentos-recentes",
+      "tela": "/",
+      "sheets": 3,
+      "d1": 1,
+      "ms": 25,
+      "status": 200,
+      "inteiras": [
+        "Albuns"
+      ],
+      "abas": [
+        "Albuns!A:ZZ",
+        "EDIÇÃO CHARTS ÁLBUMS!A2:R5000",
+        "EDIÇÃO CHARTS!A2:BD5000"
+      ]
+    },
+    {
+      "rota": "/api/presave/banners-ativos",
+      "tela": "/",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 7,
+      "status": 200,
+      "inteiras": [],
+      "abas": [
+        "PreSave_Album!A2:U20000 x2"
+      ]
+    },
+    {
+      "rota": "/api/turnes/proximas-globais",
+      "tela": "/",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 9,
+      "status": 200,
+      "inteiras": [
+        "CONTROLE_TOURS"
+      ],
+      "abas": [
+        "CONTROLE_TOURS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/tv/programas",
+      "tela": "/",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 8,
+      "status": 200,
+      "inteiras": [
+        "Agenda_TV",
+        "Presenca_TV"
+      ],
+      "abas": [
+        "Agenda_TV!A:ZZ",
+        "Presenca_TV!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/social/posts",
+      "tela": "/social",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 46,
+      "status": 200,
+      "inteiras": [
+        "SOCIAL_PERFIS",
+        "SOCIAL_POSTS"
+      ],
+      "abas": [
+        "SOCIAL_PERFIS!A:ZZ",
+        "SOCIAL_POSTS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/social/perfis",
+      "tela": "/social",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 3,
+      "status": 200,
+      "inteiras": [
+        "SOCIAL_PERFIS"
+      ],
+      "abas": [
+        "SOCIAL_PERFIS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/social/news",
+      "tela": "/social",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 3,
+      "status": 200,
+      "inteiras": [
+        "SOCIAL_NEWS"
+      ],
+      "abas": [
+        "SOCIAL_NEWS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/social/banners",
+      "tela": "/social",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 2,
+      "status": 200,
+      "inteiras": [
+        "SOCIAL_BANNERS"
+      ],
+      "abas": [
+        "SOCIAL_BANNERS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/empire-play/musicas",
+      "tela": "/empire-play",
+      "sheets": 0,
+      "d1": 1,
+      "ms": 1,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/empire-play/videos",
+      "tela": "/empire-play",
+      "sheets": 1,
+      "d1": 2,
+      "ms": 17,
+      "status": 200,
+      "inteiras": [
+        "Music Videos"
+      ],
+      "abas": [
+        "Music Videos!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/empire-play/albuns",
+      "tela": "/empire-play",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 24,
+      "status": 200,
+      "inteiras": [
+        "Albuns",
+        "Musicas"
+      ],
+      "abas": [
+        "Albuns!A:ZZ",
+        "Musicas!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/empire-play/playlists",
+      "tela": "/empire-play",
+      "sheets": 2,
+      "d1": 6,
+      "ms": 12,
+      "status": 200,
+      "inteiras": [
+        "EM Alta",
+        "Musicas"
+      ],
+      "abas": [
+        "EM Alta!A:ZZ",
+        "Musicas!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/forum/resumo",
+      "tela": "/empire-play/forum",
+      "sheets": 0,
+      "d1": 4,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/forum/meus-comentarios?tgId=jogador-teste",
+      "tela": "/empire-play/forum",
+      "sheets": 3,
+      "d1": 1,
+      "ms": 7,
+      "status": 200,
+      "inteiras": [
+        "Comentarios_Albuns",
+        "Comentarios_MV",
+        "Comentarios_Musicas"
+      ],
+      "abas": [
+        "Comentarios_Albuns!A:ZZ",
+        "Comentarios_MV!A:ZZ",
+        "Comentarios_Musicas!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/awards/todos",
+      "tela": "/empire-play/forum",
+      "sheets": 9,
+      "d1": 0,
+      "ms": 81,
+      "status": 200,
+      "inteiras": [
+        "Awards",
+        "v0_0",
+        "v1_0",
+        "v2_0",
+        "v3_0",
+        "v4_0",
+        "v5_0",
+        "v6_0",
+        "v7_0"
+      ],
+      "abas": [
+        "Awards!A:B",
+        "v0_0!A:F",
+        "v1_0!A:F",
+        "v2_0!A:F",
+        "v3_0!A:F",
+        "v4_0!A:F",
+        "v5_0!A:F",
+        "v6_0!A:F",
+        "v7_0!A:F"
+      ]
+    },
+    {
+      "rota": "/api/forum/comments?topicId=abc&tipoMedia=musica",
+      "tela": "tópico do Fórum",
+      "sheets": 4,
+      "d1": 0,
+      "ms": 8,
+      "status": 200,
+      "inteiras": [
+        "Comentarios_Albuns",
+        "Comentarios_MV",
+        "Comentarios_Musicas",
+        "Usuários"
+      ],
+      "abas": [
+        "Comentarios_Albuns!A:ZZ",
+        "Comentarios_MV!A:ZZ",
+        "Comentarios_Musicas!A:ZZ",
+        "Usuários!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/forum/comments?topicId=abc&tipoMedia=video",
+      "tela": "tópico do Fórum",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/forum/comments?topicId=abc&tipoMedia=album",
+      "tela": "tópico do Fórum",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/empire-play/forum/musicas/abc",
+      "tela": "página do lançamento",
+      "sheets": 5,
+      "d1": 2,
+      "ms": 11,
+      "status": 404,
+      "inteiras": [
+        "Comentarios",
+        "Comentarios_EmpirePlay",
+        "Comentarios_Musicas",
+        "Topicos_EmpirePlay",
+        "Usuários"
+      ],
+      "abas": [
+        "Comentarios!A:ZZ",
+        "Comentarios_EmpirePlay!A:ZZ",
+        "Comentarios_Musicas!A:ZZ",
+        "Topicos_EmpirePlay!A:ZZ",
+        "Usuários!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/empire-play/forum/videos/abc",
+      "tela": "página do lançamento",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 16,
+      "status": 404,
+      "inteiras": [
+        "Comentarios_MV",
+        "Music Videos"
+      ],
+      "abas": [
+        "Comentarios_MV!A:ZZ",
+        "Music Videos!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/empire-play/forum/albuns/abc",
+      "tela": "página do lançamento",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 22,
+      "status": 404,
+      "inteiras": [
+        "Albuns",
+        "Comentarios_Albuns"
+      ],
+      "abas": [
+        "Albuns!A:ZZ",
+        "Comentarios_Albuns!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/biblioteca",
+      "tela": "/empire-play/biblioteca",
+      "sheets": 0,
+      "d1": 2,
+      "ms": 1,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/salvos",
+      "tela": "/empire-play/biblioteca",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/charts",
+      "tela": "/charts",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 1,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/charts?action=getFilters",
+      "tela": "/charts",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 3,
+      "status": 200,
+      "inteiras": [
+        ""
+      ],
+      "abas": [
+        "!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/musica-foco?codigo=EMP001",
+      "tela": "/charts",
+      "sheets": 0,
+      "d1": 2,
+      "ms": 2,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/artistas/listar-todos",
+      "tela": "/artistas",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 6,
+      "status": 200,
+      "inteiras": [
+        "ARTISTAS",
+        "INFOS ACTS"
+      ],
+      "abas": [
+        "ARTISTAS!A:ZZ",
+        "INFOS ACTS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/artistas/meus-nomes",
+      "tela": "/artistas",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 1,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/artistas/generos",
+      "tela": "/artistas",
+      "sheets": 0,
+      "d1": 5,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/artistas/perfil?nome=Artista%20Teste",
+      "tela": "/artistas/<nome>",
+      "sheets": 0,
+      "d1": 4,
+      "ms": 1,
+      "status": 404,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/acervo/revistas",
+      "tela": "/acervo",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 9,
+      "status": 200,
+      "inteiras": [
+        "ACERVO_REVISTAS"
+      ],
+      "abas": [
+        "ACERVO_REVISTAS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/acervo/entrevistas",
+      "tela": "/acervo",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 4,
+      "status": 200,
+      "inteiras": [
+        "ACERVO_ENTREVISTAS"
+      ],
+      "abas": [
+        "ACERVO_ENTREVISTAS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/acervo/metacritic",
+      "tela": "/acervo",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/acervo/pitchfork",
+      "tela": "/acervo",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 5,
+      "status": 200,
+      "inteiras": [
+        "Pitchfork",
+        "Pitchfork_Interacoes"
+      ],
+      "abas": [
+        "Pitchfork!A:ZZ",
+        "Pitchfork_Interacoes!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/tv/presenca",
+      "tela": "/tv",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 1,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/tv/enquetes?programa_id=p1",
+      "tela": "/tv",
+      "sheets": 0,
+      "d1": 5,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/tv/lembretes",
+      "tela": "/tv",
+      "sheets": 0,
+      "d1": 5,
+      "ms": 1,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/turnes",
+      "tela": "/ponto",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 6,
+      "status": 200,
+      "inteiras": [
+        "CONTROLE_TOURS"
+      ],
+      "abas": [
+        "CONTROLE_TOURS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/turnes/missoes",
+      "tela": "/ponto",
+      "sheets": 0,
+      "d1": 0,
+      "ms": 0,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/editar?tipo=musicas&artista=Artista%20Teste",
+      "tela": "/meus-lancamentos",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 3,
+      "status": 200,
+      "inteiras": [
+        "Musicas"
+      ],
+      "abas": [
+        "Musicas!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/gestao/faixas-pendentes?artista=Artista%20Teste",
+      "tela": "/meus-lancamentos",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 3,
+      "status": 200,
+      "inteiras": [
+        "Musicas"
+      ],
+      "abas": [
+        "Musicas!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/presave/minhas-campanhas",
+      "tela": "/meus-lancamentos",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 29,
+      "status": 200,
+      "inteiras": [],
+      "abas": [
+        "PreSave_Album!A2:U20000 x2"
+      ]
+    },
+    {
+      "rota": "/api/notificacoes/preferencias",
+      "tela": "/perfil",
+      "sheets": 0,
+      "d1": 8,
+      "ms": 2,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/busca?q=teste",
+      "tela": "/perfil",
+      "sheets": 3,
+      "d1": 1,
+      "ms": 35,
+      "status": 200,
+      "inteiras": [
+        "Albuns",
+        "INFOS ACTS",
+        "Music Videos"
+      ],
+      "abas": [
+        "Albuns!A:ZZ",
+        "INFOS ACTS!A:ZZ",
+        "Music Videos!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/playlists",
+      "tela": "/playlists",
+      "sheets": 1,
+      "d1": 0,
+      "ms": 4,
+      "status": 200,
+      "inteiras": [
+        "Playlists"
+      ],
+      "abas": [
+        "Playlists!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/albuns-antigos",
+      "tela": "/playlists",
+      "sheets": 2,
+      "d1": 0,
+      "ms": 5,
+      "status": 200,
+      "inteiras": [
+        "Playlists_Albuns",
+        "Playlists_Faixas"
+      ],
+      "abas": [
+        "Playlists_Albuns!A:ZZ",
+        "Playlists_Faixas!A:ZZ"
+      ]
+    }
+  ],
+  "resumo": [
+    {
+      "tela": "/empire-play/forum",
+      "sheets": 12,
+      "d1": 5,
+      "rotas": 3
+    },
+    {
+      "tela": "página do lançamento",
+      "sheets": 9,
+      "d1": 2,
+      "rotas": 3
+    },
+    {
+      "tela": "/",
+      "sheets": 8,
+      "d1": 1,
+      "rotas": 4
+    },
+    {
+      "tela": "/social",
+      "sheets": 5,
+      "d1": 0,
+      "rotas": 4
+    },
+    {
+      "tela": "/empire-play",
+      "sheets": 5,
+      "d1": 9,
+      "rotas": 4
+    },
+    {
+      "tela": "tópico do Fórum",
+      "sheets": 4,
+      "d1": 0,
+      "rotas": 3
+    },
+    {
+      "tela": "/acervo",
+      "sheets": 4,
+      "d1": 0,
+      "rotas": 4
+    },
+    {
+      "tela": "/meus-lancamentos",
+      "sheets": 4,
+      "d1": 0,
+      "rotas": 3
+    },
+    {
+      "tela": "/perfil",
+      "sheets": 3,
+      "d1": 9,
+      "rotas": 2
+    },
+    {
+      "tela": "/playlists",
+      "sheets": 3,
+      "d1": 0,
+      "rotas": 2
+    },
+    {
+      "tela": "/artistas",
+      "sheets": 2,
+      "d1": 5,
+      "rotas": 3
+    },
+    {
+      "tela": "casca",
+      "sheets": 1,
+      "d1": 0,
+      "rotas": 4
+    },
+    {
+      "tela": "/charts",
+      "sheets": 1,
+      "d1": 2,
+      "rotas": 3
+    },
+    {
+      "tela": "/ponto",
+      "sheets": 1,
+      "d1": 0,
+      "rotas": 2
+    },
+    {
+      "tela": "/empire-play/biblioteca",
+      "sheets": 0,
+      "d1": 2,
+      "rotas": 2
+    },
+    {
+      "tela": "/artistas/<nome>",
+      "sheets": 0,
+      "d1": 4,
+      "rotas": 1
+    },
+    {
+      "tela": "/tv",
+      "sheets": 0,
+      "d1": 10,
+      "rotas": 3
+    }
+  ]
+}

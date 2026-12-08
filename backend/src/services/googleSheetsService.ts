@@ -327,6 +327,18 @@ const READ_CACHE_TTL_MS = 15_000;
 const readCache = new Map<string, { data: string[][]; expiresAt: number }>();
 const readInFlight = new Map<string, Promise<string[][]>>();
 
+/**
+ * Só para teste e medição: esvazia o cache de leitura de 15 s. O medidor de
+ * custo da fase D (`scripts/medir-custo-servidor.ts`) chama isto entre rotas,
+ * senão a rota medida depois herdaria as leituras da anterior e o número sairia
+ * mais barato do que o jogador paga de verdade (o isolate do Worker é trocado
+ * o tempo todo, então na prática quase toda leitura é fria).
+ */
+export function __zerarCacheDeLeituraParaTeste(): void {
+  readCache.clear();
+  readInFlight.clear();
+}
+
 function readCacheKeyPrefix(spreadsheetId: string, sheetName: string): string {
   return `${spreadsheetId}::${sheetName}::`;
 }
