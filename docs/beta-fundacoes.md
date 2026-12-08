@@ -1049,3 +1049,71 @@ preguiçosa); vídeo sem `dados.link` mostra play com link falso; filtro "Tipo" 
 uso; guarda do `DesvioCatalogo` sem cobertura observável; `carregarFaixas` engole erro; `fields!.audioUrl` com `!`; refs de linha
 "hoje" desatualizadas no inventário (ED-3/8/9/15); `GET /api/presave/minhas-campanhas` sem `jogadorId` (decisão do dono, ver
 `proximos-passos.md`).
+
+## Fase D — Desempenho e fluidez (Entrega D-I, 08/12)
+
+Pedido do dono: *"entender por qual motivo há uma lentidão ao carregar os tópicos do fórum… deixá-lo fluido…
+garantir a leitura gratuita"*. A fase não otimiza por palpite: **toda correção tem número antes e número depois.**
+
+### Como medir (vale para qualquer tarefa da fase)
+- **`bun scripts/medir-custo-servidor.ts`** — roda o backend de verdade em processo, com o Google e o D1 falsos, e
+  diz por rota: quantas chamadas ao Google (`sheets`), quantas viagens ao D1 (`d1`) e **qual aba e qual faixa de
+  células** cada leitura pediu. `--gravar` grava o "antes" em `scripts/navegador/custo-servidor.json`;
+  `--conferir` (no `conferir-tv.sh`) **reprova qualquer rota que fique mais cara que o gravado**. `--rota <prefixo>`
+  mede uma só.
+- **Por que não pelo navegador:** os roteiros de `scripts/navegador/` respondem `{}` a todo `/api/*`
+  (`instalarRotas`), então nenhum deles chega ao servidor. O número de pedidos por tela continua vindo do
+  `medir-pedidos.mjs`; o custo de cada pedido vem do medidor acima.
+- **`x-custo` na resposta** (`sheets=N;d1=N;ms=N`) só aparece com a chave `medicaoCusto.enabled` ligada no KV
+  (`home-config`), e a leitura dessa chave **nunca é esperada** no caminho do pedido (vale um memo por isolate,
+  atualizado em segundo plano) — medir não pode deixar o app mais lento.
+- O número é um **piso** (com planilha e D1 falsos, sem rede): serve para comparar antes/depois e para achar
+  leitura de aba inteira, não para prever latência real.
+
+### Antes → depois da D-I (medido, frio, por rota)
+| Rota (tela) | Antes | Depois | O que mudou |
+|---|---|---|---|
+| `/api/notificacoes` (sino: `/`, `/perfil`, `/tv`) | 1 chamada, aba `Notificacoes` **inteira**, sem cache | **0 chamadas**, 2 consultas D1 por índice | notificações no D1, aba recebe cópia pela fila (Task 2) |
+| `/api/empire-play/forum/musicas/<id>` (tópico) | 5 chamadas, 5 abas inteiras | **4 chamadas** | a aba `Usuários` saiu do caminho (mapa compartilhado) |
+| `/api/forum/comments` (reserva do tópico) | 4 chamadas, 4 abas inteiras (`A:ZZ`) | **3 chamadas**, 3 abas em `A:G` | sem `Usuários`; só as colunas que a resposta usa (Task 3) |
+| `/api/forum/meus-comentarios` ("✓ você comentou") | 3 abas inteiras (`A:ZZ`) | 3 abas em `A:H` | só as 4 colunas que a rota olha |
+| Empirefork (`/acervo`) | aba `Usuários` inteira **a cada abertura**, sem cache | do mapa compartilhado | era a 3ª cópia do mesmo mapa |
+| **Total das 50 rotas de jogador** | 62 chamadas ao Google | **61** (59 com as duas viradas de estado) | — |
+
+Honestidade sobre o tamanho do ganho: a D-I tirou **uma** leitura de aba inteira do caminho do jogador e estreitou
+seis para as colunas usadas. **28 das 50 rotas ainda leem aba de comprimento inteiro** — é o trabalho da D-II, que
+ataca por impacto medido. O que a D-I entrega de mais valioso é o **medidor** e a **trava** (`--conferir`): daqui
+para frente nenhuma correção pode piorar outra rota calada.
+
+### Regras que a D-I fixou
+- **Cache de aba inteira só com invalidação pela ação do jogador.** O mapa `id -> foto do perfil` vale 10 min
+  (`backend/src/services/fotoPerfilPorId.ts`), mas quem troca a própria foto limpa o mapa na hora
+  (`updateProfileController`) — ninguém vê a própria ação não refletir. TTL curto "por segurança" é o que havia
+  antes (20 s) e custava uma leitura da aba inteira a cada 20 s por isolate.
+- **Um mapa por informação, não um por arquivo.** O mesmo `id -> foto` existia em três cópias, com três caches
+  diferentes. Antes de criar um cache, procurar se a informação já tem um.
+- **Faixa de células explícita em toda leitura nova** (`readValues(aba, "A:G")`): a faixa é o contrato do que a
+  resposta usa, e um comparador reprova quem estreitar demais.
+- **Virada por estado, nunca por deploy.** Trocar a fonte de uma tela (planilha → D1) passa por
+  `migrar` → `ligar` (que **recusa se as contagens não baterem**) → `desligar` instantâneo; D1 vazio ou com erro cai
+  na planilha. Nada desaparece da tela porque o espelho estava atrás.
+- **Comparador obrigatório:** o caminho antigo, copiado, e o novo rodam sobre as mesmas abas falsas e o JSON tem de
+  ser igual campo a campo e na mesma ordem (`scripts/forum-comentarios-d1.test.ts`,
+  `scripts/notificacoes-d1.test.ts`). Todo comparador vem com prova de mutação: estragar o código novo tem de
+  reprovar o teste.
+
+### Conferência (como rodar)
+`PULAR=navegador bash scripts/conferir-tv.sh` cobre a fase D sem servidor (inclui `--conferir` do medidor e os
+testes do medidor). O completo precisa do `:8799` (este repositório), `:8798` (versão anterior, `62f07f2`) e
+`:8797` (sala fixa, `655e862`) — `bun run build` em cada pasta e `scripts/laco.sh <pasta> <porta>` em laço de
+reinício (o `wrangler dev` cai sozinho numa conferência de ~1 h).
+
+### Limites conhecidos (D-I)
+- A fonte dos comentários do Fórum **continua a planilha** no caminho de reserva, de propósito: os espelhos de
+  música e álbum não guardam a linha da planilha (`comentarios_videos` guarda), então o `id` e o `replyTo` de hoje
+  não sairiam iguais, e os espelhos são incompletos por construção (ver `forumD1Incompleto.ts`) — ler só do D1
+  poderia **esconder comentário de verdade**. O caminho rápido pelo D1 do tópico (rota principal) já existe e
+  continua valendo.
+- A foto nova de **outro** jogador pode levar até 10 min para aparecer nos comentários (quem troca vê na hora).
+- O sino custa 2 consultas D1 onde antes custava 1 leitura do Google: mais barato em dado lido, não em número de
+  viagens.

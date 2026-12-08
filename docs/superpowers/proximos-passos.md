@@ -381,6 +381,29 @@ leitura do Fórum simplesmente não usa esse espelho. Correção esperada: `getC
 `Usuários` inteira). Medir: tempo até o primeiro comentário aparecer e nº de chamadas ao Sheets por tópico aberto,
 antes e depois.
 
+### Estado da fase D (atualizar ao fim de cada entrega)
+**D-I fechada (08/12)** — Tasks 1 a 4. O que existe agora:
+- **Medidor de custo por pedido** (`backend/src/services/medidorCusto.ts`, cabeçalho `x-custo`, chave
+  `medicaoCusto.enabled` no KV `home-config`, desligada por padrão e **nunca esperada** no caminho do pedido).
+- **Medição por rota** (`bun scripts/medir-custo-servidor.ts`): 50 rotas de caminho de jogador, com a aba e a
+  faixa de células de cada leitura. `--gravar` grava o "antes"; `--conferir` roda no `conferir-tv.sh` e **reprova
+  rota que fique mais cara**. Os roteiros de navegador NÃO servem para isso (respondem `{}` a todo `/api/*`).
+- **Inventário das leituras**: `docs/superpowers/specs/2026-12-08-inventario-leituras.md` (achados A1 a A6, tabela
+  das 50 rotas, ordem sugerida da D-II).
+- **Sino no D1** (Task 2): `/api/notificacoes` de 1 leitura da aba inteira para 0 (2 consultas por índice), com
+  `migrar` → `ligar` (recusa se as contagens não baterem) → `desligar` instantâneo.
+- **Fórum** (Task 3): a aba `Usuários` saiu do caminho do tópico (um mapa `id -> foto` só, 10 min, invalidado por
+  quem troca a foto); as abas de comentários passaram de `A:ZZ` para `A:G`/`A:H`.
+- Tabela antes/depois, regras e limites: `docs/beta-fundacoes.md`, seção **"Fase D — Desempenho e fluidez"**.
+
+Números: **62 → 61** chamadas ao Google nas 50 rotas frias (59 com as duas viradas de estado ligadas), e **28 das
+50 ainda leem aba de comprimento inteiro** — é o que a D-II ataca, por impacto medido. O achado 1 abaixo saiu
+menor do que parecia: ver "Limites conhecidos (D-I)" no manual (os espelhos de comentário de música e álbum não
+guardam a linha da planilha e são incompletos por construção, então trocar a fonte mudaria a resposta e poderia
+esconder comentário).
+
+**Próxima: D-II** (Tasks 5 a 11 do plano) — varredura do resto por impacto medido.
+
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;
    levantar todas (grep de `readValues(` sem filtro + medição por tela) e atacar por impacto.

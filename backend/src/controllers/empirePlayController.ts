@@ -2320,7 +2320,7 @@ export async function getEmpirePlayForumTopicController(
       genericComments,
       empireComments,
       topicCommentsSheet,
-      usuariosRecords,
+      fotoPorJogadorId,
     ] = await Promise.all([
       mediaRecordsPromise,
       sheetComments === "Comentarios_MV"
@@ -2352,7 +2352,6 @@ export async function getEmpirePlayForumTopicController(
       // outros jogadores a foto nova aparece em até 10 min.
       fotosPorJogadorId(),
     ]);
-    const fotoPorJogadorId = usuariosRecords;
 
     // Marca cada registro da aba de comentários principal com sua linha real
     // na planilha (__rowIndex) — é isso que permite reagir com emoji direto
