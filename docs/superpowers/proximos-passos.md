@@ -454,6 +454,8 @@ faixa: **200 → 199**.
    por domínio já existia da fase 2+3 (`src/lib/consultas.ts`) — ver "Limites conhecidos (D-III)" no manual.
    Detalhes: `docs/beta-fundacoes.md`, seção **"Fase D — Entrega D-III"**.
 3. **Task 14** (fechamento): capturas, auditoria, tabela 8 do spec e a **pergunta do merge ao dono**.
+   **A prova que o dono pediu já existe** (08/12): `conferir-tv.sh` inteiro em **TUDO OK, 55 etapas, 0 reprova**,
+   com as 5 de `anterior-igual` contra o merge-base `0e56c0a7` em 0 diferença. Falta só perguntar a ele.
    **Decisão do dono em 08/12, ao fim da D-II:** o merge ao main **espera o `anterior-igual` passar contra a base
    certa** (merge-base `0e56c0a7`) — ele perguntou se dava para juntar já, e a resposta foi esperar, porque a
    prova de "versão anterior idêntica" é exatamente a que faltava. Ou seja: rodar o item 1 desta lista, ver 0
