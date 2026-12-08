@@ -312,7 +312,8 @@ Detalhe na seção 8, "Sininho Lembrar". Resumo do que importa na manutenção:
 ### 7.8 Como testar
 Com app em `:8799` (`bun run build && bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799`):
 1. **Tudo de uma vez:** `scripts/conferir-tv.sh 2>/dev/null | grep -v "^        "` → uma linha por etapa e `TUDO OK`.
-   Precisa também da base da fase em `:8798` (`BASE_ANTERIOR`) e da base com sala fixa em `:8797` (`BASE_SALA`),
+   Precisa também da base da fase em `:8796` (`BASE_ANTERIOR`; `BASE_SALA` aponta para a mesma base desde a fase D,
+   porque a sala fixa já existe no merge-base `0e56c0a7`),
    para o `anterior-igual` (versão anterior idêntica). `PULAR=navegador` roda só tsc e testes.
 2. **Roteiros** (`scripts/navegador/`, cada um com 0 erro de console):
    `casca-1d.mjs` (toda entrada nova nas duas versões), `tv-beta-aba`, `tv-beta-lembrar`, `tv-beta-voltar`,

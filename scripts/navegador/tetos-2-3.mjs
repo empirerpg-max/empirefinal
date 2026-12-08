@@ -2,7 +2,7 @@
 //
 //   node scripts/navegador/tetos-2-3.mjs            → abre cada tela de tetos-2-3.json no Beta e reprova acima do teto
 //   node scripts/navegador/tetos-2-3.mjs --gravar   → remede as telas de hoje (versão anterior em BASE_ANTERIOR,
-//                                                     padrão :8798) e reescreve pedidosBase e teto (= base + 2)
+//                                                     padrão :8796, base da fase D) e reescreve pedidosBase e teto (= base + 2)
 // Telas com `desdeTask` maior que a task entregue (progresso-2-3.json) ainda não são conferidas.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,7 +14,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 const ARQ = join(AQUI, 'tetos-2-3.json');
 const tetos = JSON.parse(readFileSync(ARQ, 'utf8'));
 const taskEntregue = JSON.parse(readFileSync(join(AQUI, 'progresso-2-3.json'), 'utf8')).taskEntregue;
-const BASE_ANTERIOR = process.env.BASE_ANTERIOR || 'http://localhost:8798';
+const BASE_ANTERIOR = process.env.BASE_ANTERIOR || 'http://localhost:8796';
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 let falhou = 0;

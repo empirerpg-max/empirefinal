@@ -1028,10 +1028,14 @@ rodam contra o `dist`: **sempre `bun run build` antes** e subir `bunx wrangler d
 `forum-2-3.mjs` (bloco `presave`), `inventario-2-3.mjs`, `tetos-2-3.mjs`, `anterior-igual`, auditoria `tv-beta-auditoria.mjs`
 (telas novas: lancamento-musicas/-albuns/-videos, letra, encarte, folha-menu-lancamento, meus-lancamentos, folha-publicar-faixa,
 editor-musica/-album/-video e as folhas do editor, em 320/390/1300 e deitado).
-**Base da versão anterior (`:8798`) e da sala fixa (`:8797`)**: `git worktree add <pasta> <commit>` do último commit do main antes da
-fase (`62f07f2`) e do da sala fixa (`655e862`), `node_modules` por link simbólico, `bun run build` dentro de cada pasta e
-`bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8798` (e `8797`) em laço de reinício. Remover com
-`git worktree remove` no fim.
+**Base da versão anterior (`:8796`)**: a base do `anterior-igual` é SEMPRE o **merge-base da branch com o `main`**
+(`git merge-base HEAD origin/main`; na fase D, `0e56c0a7`) — base de fase antiga prova "igual à versão de duas fases
+atrás", não à de hoje, e foi o que travou o merge da fase D até ser corrigido. Receita:
+`git worktree add /home/user/base-faseD $(git merge-base HEAD origin/main) && cd /home/user/base-faseD && bun install && bun run build`,
+depois `scripts/laco.sh /home/user/base-faseD 8796`. O `bun install` e o `bun run build` das duas pastas rodam **em
+paralelo** (~15 s cada). O worktree **não sobrevive** à conversa (o contêiner é descartado): recriar a cada vez.
+`BASE_SALA` aponta para a mesma base desde a fase D — a sala fixa (`?sala=ao-vivo`) já existe no merge-base. Remover
+com `git worktree remove` no fim.
 **Capturas versão anterior | Beta** com legenda: `docs/superpowers/capturas/fase-2-3-entrega-2/` (legendas em `legendas.json`; refazer com
 `LEGENDAS=docs/superpowers/capturas/fase-2-3-entrega-2/legendas.json FOTOS=<pasta> CENAS=lancamento-album,... node scripts/navegador/lado-a-lado-2-3.mjs`;
 390 px, deviceScaleFactor 2). Aqui a comparação é com a versão anterior do próprio app (não há protótipo para todas as telas); a
@@ -1104,9 +1108,11 @@ para frente nenhuma correção pode piorar outra rota calada.
 
 ### Conferência (como rodar)
 `PULAR=navegador bash scripts/conferir-tv.sh` cobre a fase D sem servidor (inclui `--conferir` do medidor e os
-testes do medidor). O completo precisa do `:8799` (este repositório), `:8798` (versão anterior, `62f07f2`) e
-`:8797` (sala fixa, `655e862`) — `bun run build` em cada pasta e `scripts/laco.sh <pasta> <porta>` em laço de
-reinício (o `wrangler dev` cai sozinho numa conferência de ~1 h).
+testes do medidor). O completo precisa do `:8799` (este repositório) e do `:8796` (base da fase D, merge-base
+`0e56c0a7`, que serve a `BASE_ANTERIOR` e a `BASE_SALA`) — `bun run build` em cada pasta e
+`scripts/laco.sh <pasta> <porta>` em laço de reinício (o `wrangler dev` cai sozinho numa conferência de ~1 h; a
+etapa que pega a queda é **repetida uma vez** pela peneira `servidor_caiu`, provada por
+`scripts/checar-peneira-servidor-caiu.sh`).
 
 ### Limites conhecidos (D-I)
 - A fonte dos comentários do Fórum **continua a planilha** no caminho de reserva, de propósito: os espelhos de
