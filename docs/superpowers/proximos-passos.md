@@ -429,11 +429,21 @@ Números da D-II: `/awards/todos` e `/acervo/revistas` vão a **0** leituras com
 de **5 para 4** frio e **2** morno; `/forum/videos` e `/forum/albuns` de **3 para 2**. Catraca de leitura sem
 faixa: **200 → 199**.
 
-**O que falta da fase D** (conversa nova, começar por aqui):
-1. **Bloco do navegador** (fecha a D-I e a D-II formalmente): `bun run build`, subir o `:8799`, rodar as etapas de
-   navegador e as **5 de `anterior-igual` contra a base certa**. A base de fase 2+3 (`62f07f2`/`655e862`) está
-   velha — a base da fase D é o merge-base `0e56c0a7`, já construída no worktree `/home/user/base-faseD` e servida
-   no `:8796`. Depois ajustar os padrões `BASE_ANTERIOR`/`BASE_SALA` no `conferir-tv.sh`.
+**Bloco do navegador FECHADO (08/12)** — item 1 da lista abaixo, feito: `bun run build` nas duas pastas, `:8799`
+(app) e `:8796` (base da fase D, worktree novo em `/home/user/base-faseD` no merge-base `0e56c0a7`), e o
+`conferir-tv.sh` inteiro. Resultado:
+- **`anterior-igual`: 0 diferença nas 5 etapas, 68 combinações** (rota × largura × perfil), contra a base CERTA —
+  `/tv`+`/`+`/perfil` (12), sino aberto (12), sala fixa (4), catálogo+charts+fórum (36), fórum `?id=` com o estado
+  do Beta lento (4) — mais a prova do mecanismo. É a prova que faltava para o merge (decisão do dono, abaixo).
+- **Padrões trocados**: `BASE_ANTERIOR` vai a `:8796` e `BASE_SALA` passa a apontar para a MESMA base — a sala fixa
+  (`?sala=ao-vivo`) já existe em `0e56c0a7`, então uma base só serve às duas. As bases velhas (`c805f06` em `:8798`,
+  `655e862` em `:8797`) provavam "idêntico à versão de duas fases atrás", não à de hoje. `laco.sh` documentado junto.
+- **73 etapas, 1 reprova e ela não era código**: o `tv-beta-auditoria` deu 669/671 com um 500 num arquivo de
+  `/assets/` — o `wrangler dev` morreu às 20:40 e o `laco.sh` o levantou em 2 s. Re-rodado sozinho: **674/674 OK**.
+  Isso virou checagem automática (aprendizado 9 abaixo), não anotação.
+
+**O que falta da fase D** (começar por aqui):
+1. ~~**Bloco do navegador**~~ — FEITO, ver acima.
 2. **Task 12** (percepção de velocidade): esqueleto/placeholder em vez de tela branca e tempo de cache do React
    Query por domínio. Precisa de conferência no navegador, por isso ficou junto com o item 1.
 3. **Task 14** (fechamento): capturas, auditoria, tabela 8 do spec e a **pergunta do merge ao dono**.
@@ -473,6 +483,18 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    responder pelos outros três — reprova que não tem nada a ver com o que o teste queria provar.
 8. **Pedido do dono no meio da entrega entra como passo, não como fase nova.** A rota do tópico do Fórum virou
    quatro commits pequenos dentro da D-II, cada um medido e com catraca regravada.
+9. **Comparar com a base velha não prova nada.** O `anterior-igual` rodava contra `c805f06`/`655e862`, bases de duas
+   fases atrás: passar ali significava "igual à versão antiga", não "igual à versão de hoje". A base do
+   `anterior-igual` é SEMPRE o merge-base da branch com o `main` (`git merge-base HEAD origin/main`), recriado por
+   worktree a cada conversa nova — o contêiner é descartado, o worktree não sobrevive.
+10. **Queda do servidor reprovando etapa de navegador agora é automática.** Numa conferência de ~1 h o
+   `wrangler dev` cai e o `laco.sh` o levanta em 2 s; quem pega a janela falha por motivo que não é o código.
+   Diagnosticar isso custou leitura do log do servidor à mão. Agora a peneira `servidor_caiu` do `conferir-tv.sh`
+   reconhece a assinatura (500/`ERR_FAILED` em arquivo de `/assets/`, porta recusada) e **repete a etapa uma vez**;
+   a peneira é estreita de propósito e tem prova própria (`scripts/checar-peneira-servidor-caiu.sh`, etapa do
+   `conferir-tv.sh`, provada por mutação nos dois sentidos) — peneira larga aprovaria qualquer reprova, calada.
+11. **Build e `bun install` das duas pastas em paralelo.** ~15 s cada, não ~2 min em fila; o worktree da base é
+   `git worktree add /home/user/base-faseD <merge-base>` + `bun install` + `bun run build` + `scripts/laco.sh`.
 
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;
