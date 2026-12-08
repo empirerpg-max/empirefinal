@@ -395,6 +395,11 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
    - **Fluidez:** navegação sem travar em todo o app (troca de aba, voltar, abrir e fechar
      camadas, sem tela "carregando sem parar"; ex.: Fórum › tópico › Início › Fórum, relato
      de 07/12, ainda não reproduzido).
+   - **503 ao abrir tópico (08/12):** `GET /api/empire-play/forum/:tipo/:id` (`empirePlayController.ts` ~2070/~2430) ainda lê
+     Sheets (semanas no chart na EDIÇÃO CHARTS, Musicas/Videos, comentários quando o D1 não tem linha) e o Cloudflare
+     corta com 503 sob carga ("IT'S OVER", "Theatrical"). Vai para a **fase D (desempenho)**, conduzida em outra conversa
+     (branch `claude/happy-volta-vwt27s`): incluir essa rota além de `/api/forum/comments`. Regra do dono: ler sempre o D1,
+     planilha só backup. No Beta, opção pendente: mostrar na hora título/capa/artista/data da lista enquanto a rota responde.
    - **Carregamento rápido:** medir o tempo até a 1ª tela e entre telas; esqueletos no lugar
      de espera em branco; pedidos em paralelo e pré-carregamento onde valer.
    - **Uso econômico:** pedidos por tela dentro dos tetos (`tetos-*.json`), nada por pessoa a
