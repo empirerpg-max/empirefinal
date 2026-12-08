@@ -430,7 +430,40 @@ export const CENARIOS: Cenario[] = [
       await db.batch(linhas.map((m: any) => buildMusicaUpsertStatement(db, m)));
     },
   },
+  {
+    // D-II grupo 4: as listas do Acervo (revistas, entrevistas) e a aba da
+    // edição do Empirefork, todas lidas INTEIRAS a cada abertura e sem cache
+    // nenhum, passaram para o KV. As INTERAÇÕES (curtida, comentário) seguem ao
+    // vivo de propósito — mudam por ação de jogador.
+    nome: "Empirefork com a edição já no KV (D-II, depois)",
+    rota: "/api/acervo/pitchfork",
+    preparar: () => aquecerKv([["acervo:pitchfork:Pitchfork", "Pitchfork", "chartsTop50"]]),
+  },
+  {
+    nome: "Acervo (revistas) com a lista já no KV (D-II, depois)",
+    rota: "/api/acervo/revistas",
+    preparar: () => aquecerKv([["acervo:ACERVO_REVISTAS", "ACERVO_REVISTAS", "usuarios"]]),
+  },
 ];
+
+/**
+ * Deixa chaves do `cacheKv` quentes no KV e esfria o cache de isolate: é o
+ * estado comum de um isolate NOVO num app que já atendeu alguém nos últimos
+ * 10 min.
+ */
+async function aquecerKv(chaves: [string, string, "usuarios" | "principal" | "chartsTop50"][]): Promise<void> {
+  const { invalidateCache } = await import(R + "services/shortCache.ts");
+  const { lerOuMontar } = await import(R + "services/cacheKv.ts");
+  const G = await import(R + "services/googleSheetsService.ts");
+  for (const [chave, aba, planilha] of chaves) {
+    await lerOuMontar(chave, 600, async () => {
+      const linhas = await G.googleSheetsService[planilha].readValues(aba);
+      // As listas do Acervo guardam a aba já sem cabeçalho (ver readRows).
+      return chave.startsWith("acervo:ACERVO_") ? linhas.slice(1) : linhas;
+    });
+    invalidateCache(chave);
+  }
+}
 
 async function medirCenarios(): Promise<Medida[]> {
   const fora: Medida[] = [];

@@ -48,7 +48,14 @@ export async function lerOuMontar<T>(
   montar: () => Promise<T>,
 ): Promise<T> {
   const ttl = Math.max(60, Math.floor(ttlSegundos));
-  return cachedRead(chave, ttl * 1000, async () => {
+  // O cache de ISOLATE vale no máximo 1 min, mesmo quando o do KV vale 10.
+  // Motivo: `invalidarNoKv` apaga o KV e o isolate de quem chamou, mas não
+  // alcança os OUTROS isolates. Com 1 min, o conteúdo que alguém acabou de
+  // publicar aparece para todo mundo em até 1 min, em vez de esperar o TTL
+  // inteiro. O custo disso é um `get` do KV por minuto por isolate — que é o
+  // que substitui várias leituras do Google.
+  const ttlIsolate = Math.min(ttl, 60);
+  return cachedRead(chave, ttlIsolate * 1000, async () => {
     const k = kv();
     if (k) {
       const cru = await k.get(chave).catch(() => null);
