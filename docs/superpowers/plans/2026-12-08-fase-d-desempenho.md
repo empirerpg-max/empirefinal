@@ -26,7 +26,10 @@ Contagem bruta de `readValues(` por arquivo (ponto de partida da Task 1, não é
 que não são caminho de jogador): `playlistsController` 44, `gestaoController` 22, `forumController` 21,
 `socialController` 20, `marketController` 13, `notificacoesController` 12, `tvController` 11, `artistasController` 11.
 
-## Perguntas ao dono (com recomendação; o padrão vale até ele responder)
+## Perguntas ao dono — TODAS CONFIRMADAS pelo dono em 2026-12-08 ("confirmado")
+
+O dono aprovou o plano e as cinco recomendações abaixo. **Não perguntar de novo**: o que está como "padrão" é
+decisão tomada. O "pode ir" está dado; a execução começa pela Task 1.
 
 - **P1 — Divisão.** Recomendo **3 entregas**: D-I = medição + os dois achados grandes (sino e comentários do Fórum);
   D-II = varredura do resto, por impacto medido; D-III = percepção de fluidez (esqueleto, cache, pausa em segundo
