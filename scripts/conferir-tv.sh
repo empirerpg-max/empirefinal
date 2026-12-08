@@ -94,6 +94,11 @@ etapa "testes da catraca de leituras" bun test scripts/leituras-sem-faixa.test.t
 # `agendarVisivel` (src/lib/intervaloVisivel.ts) em todo intervalo novo.
 etapa "intervalos sem guarda de visibilidade (catraca)" bun scripts/polling-sem-visibilidade.ts --conferir
 etapa "testes da catraca de intervalos" bun test scripts/polling-sem-visibilidade.test.ts
+# Fase D (Task 12): catraca do `Suspense` com fallback de caixa VAZIA (miolo branco
+# enquanto o pedaço `lazy` da tela chega). Estática: pega a tela nova que ninguém pôs no
+# roteiro `percepcao-d.mjs`. Tela que espera o pedaço usa `EsqueletoTela`.
+etapa "Suspense com caixa vazia (catraca)" bun scripts/suspense-vazio.ts --conferir
+etapa "testes da catraca de Suspense vazio" bun test scripts/suspense-vazio.test.ts
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.
 CONHECIDOS="${CONHECIDOS:-testar-espelho-albuns-d1 testar-espelho-videos-d1}"

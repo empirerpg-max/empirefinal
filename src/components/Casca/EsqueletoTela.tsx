@@ -18,6 +18,7 @@ export function EsqueletoTela({
   forma = "lista",
   abas = true,
   n = 6,
+  raiz = "main",
 }: {
   /** `lista`: linhas (Fórum, Biblioteca, Meus lançamentos). `grade`: pôsteres/capas (Início do Catálogo, gênero). */
   forma?: "lista" | "grade";
@@ -25,10 +26,13 @@ export function EsqueletoTela({
   abas?: boolean;
   /** Quantos itens. */
   n?: number;
+  /** `div` para o esqueleto que fica DENTRO de uma tela que já tem `<main>` (Suspense de segundo nível: `<main>` dentro de `<main>` é HTML inválido). */
+  raiz?: "main" | "div";
 }) {
   const bloco = "animate-pulse motion-reduce:animate-none bg-superficie-1";
+  const Raiz = raiz;
   return (
-    <main aria-hidden="true" data-estado="carregando" className="min-h-[50vh] pt-4">
+    <Raiz aria-hidden="true" data-estado="carregando" className="min-h-[50vh] pt-4">
       {abas ? (
         <div className="mb-4 flex gap-2 px-4">
           {[64, 88, 72, 96].map((w, i) => (
@@ -49,6 +53,6 @@ export function EsqueletoTela({
           ))}
         </div>
       )}
-    </main>
+    </Raiz>
   );
 }

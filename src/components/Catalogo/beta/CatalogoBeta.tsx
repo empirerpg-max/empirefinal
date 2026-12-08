@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { FileiraOpcoes, Quadro, TituloTela } from "./pecas";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 
 export type TelaCatalogo = "inicio" | "buscar" | "biblioteca" | "genero" | "album";
 
@@ -54,7 +55,7 @@ export default function CatalogoBeta({ tela, param }: { tela: TelaCatalogo; para
           />
         </>
       )}
-      <Suspense fallback={<div className="min-h-[40vh]" />}>
+      <Suspense fallback={<EsqueletoTela forma="grade" abas={false} raiz="div" />}>
         <Miolo tela={tela} param={param} />
       </Suspense>
     </Quadro>

@@ -8,6 +8,7 @@ import { ATRIBUTO_ROLAGEM_TELA } from "@/lib/casca/abas";
 import { ABAS_CHARTS_BETA, type TabId } from "@/lib/charts/abas";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { haptic } from "@/lib/telegram";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 
 const AoVivoBeta = lazy(() => import("./AoVivoBeta"));
 const ChartPlaylist = lazy(() => import("./ChartPlaylist").then((m) => ({ default: m.ChartPlaylist })));
@@ -91,7 +92,7 @@ export default function ChartsBeta({ tab }: { tab?: TabId }) {
             ))}
           </ScrollRow>
           </div>
-          <Suspense fallback={<div className="min-h-[40vh]" />}>
+          <Suspense fallback={<EsqueletoTela forma="lista" abas={false} raiz="div" />}>
             {aba === "live" ? <AoVivoBeta /> : <ChartPlaylist key={aba} aba={aba} />}
           </Suspense>
         </div>
