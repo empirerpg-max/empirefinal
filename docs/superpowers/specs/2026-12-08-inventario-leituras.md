@@ -245,6 +245,29 @@ chamam atenção:
 Nenhum desses é regressão desta fase — é o retrato de hoje. Entra na Task 10
 (teto gratuito) com o número de jogadores atual.
 
+## A fila da D-II, por impacto medido (Task 5 — o dono escolhe quais entram)
+
+Ordem = chamadas ao Google da rota × em quantas telas ela aparece, com o risco
+de cada correção ao lado. "Já tem espelho" é o que dá para fazer trocando a
+leitura; o resto precisa de decisão (espelho novo, cache com invalidação, ou
+faixa de células).
+
+| # | Grupo | Hoje | Correção proposta | Risco |
+|---|---|---|---|---|
+| 1 | **`/api/awards/todos`** (`/empire-play/forum` e `/premiacoes`) | **9 leituras, e CRESCE**: 1 na aba índice + 1 por premiação | cache longo com invalidação por ação do admin (premiação muda raramente) ou espelho no D1 | **baixo** — a resposta é a mesma lista; nada por jogador |
+| 2 | **Página do lançamento** (`/api/empire-play/forum/<tipo>/<id>`) | 8 nos três tipos; inclui **3 abas LEGADAS** (`Comentarios`, `Comentarios_EmpirePlay`, `Topicos_EmpirePlay`) sem espelho | provar, por contagem na própria planilha, que as 3 abas não têm comentário do tipo pedido — e pular (foi exatamente o que já se fez para vídeo) | **médio** — se alguma tiver comentário antigo de verdade, ele desaparece da tela; a prova tem de vir da planilha do dono, não de palpite |
+| 3 | **`/` (Início)** | 8 em 4 rotas (`lancamentos-recentes` 3, `presave/banners-ativos` 2, `tv/programas` 2, `turnes/proximas-globais` 1) | `Albuns`/`Musicas` do D1 (já têm espelho); banners e programas por faixa de células + cache curto | **baixo/médio** |
+| 4 | **`/api/busca`** (A6) | 3 abas inteiras **por busca digitada** | buscar no D1 (`musicas`, `videos` já espelhados) e só cair na planilha para o que não tem espelho | **médio** — resultado de busca tem de sair igual, inclusive a ordem |
+| 5 | **`/empire-play`** | `albuns` e `playlists` leem `Musicas` **inteira**, que **já está no D1** | trocar a leitura | **baixo** |
+| 6 | **`/acervo`** | 4 leituras (`pitchfork` 2, `revistas` 1, `entrevistas` 1), nada com espelho | cache longo com invalidação por ação do admin (conteúdo quase imutável) | **baixo** |
+| 7 | **`/playlists` + `/api/albuns-antigos`** | 3 leituras, sem espelho | faixa de células + cache | **baixo** |
+| 8 | **`/meus-lancamentos`** | 4 leituras (`minhas-campanhas` 2, `editar` 1, `faixas-pendentes` 1) | faixa de células; `Musicas` do D1 | **baixo** |
+| 9 | **`/social`** | 5 leituras | **a fase 4 já corrige o feed** — aqui só `perfis`, `news`, `banners` | baixo (não repetir trabalho da fase 4) |
+| 10 | **Lado D1** (não é só o Google) | `/perfil` faz **8 viagens** só pelas preferências de um jogador; `/tv` faz 10; `playlists` faz 6 | juntar em uma consulta por jogador / um `batch` | **baixo**, e é o que protege a leitura gratuita (Global Constraint 4) |
+
+Fora da fila de propósito: **sino** e **tópico do Fórum** (feitos na D-I), **feed
+do Social** (fase 4) e tudo que é admin/cron (tabela acima).
+
 ## Como manter isto verdadeiro
 
 - `bun scripts/medir-custo-servidor.ts --conferir` no `conferir-tv.sh`: reprova
