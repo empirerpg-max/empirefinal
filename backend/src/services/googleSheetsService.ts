@@ -1,5 +1,6 @@
 import { getGoogleAccessToken } from "../google/service-account";
 import { registrarChamadaExterna } from "./orcamentoChamadas";
+import { invalidarDerivadosDaAba } from "./cacheKv";
 import {
   MENSAGEM_MANUTENCAO,
   type EstadoAba,
@@ -348,6 +349,17 @@ function invalidateReadCache(spreadsheetId: string, sheetName: string): void {
   for (const key of readCache.keys()) {
     if (key.startsWith(prefix)) readCache.delete(key);
   }
+  // Fase D, D-II: além do cache de 15 s desta função, esquece também o cache
+  // de VALOR PRONTO no KV que deriva desta aba (índice em cacheKv.ts). Fica
+  // aqui porque esta é a função por onde TODA escrita passa (updateValues,
+  // updateValuesBatch, appendRow, appendRows, clearValues) — nenhum caminho de
+  // gravação precisa lembrar de invalidar nada.
+  //
+  // Sem `await` de propósito: invalidar é melhoria, não pode atrasar nem
+  // derrubar a gravação. Se o Worker encerrar antes do delete, a chave ainda
+  // vence pelo TTL (30 min), então o pior caso é dado derivado velho por isso,
+  // nunca gravação perdida.
+  void invalidarDerivadosDaAba(sheetName).catch(() => {});
 }
 
 // valueRenderOption: a API do Sheets, quando não especificado, usa

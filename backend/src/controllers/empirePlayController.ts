@@ -1989,24 +1989,49 @@ export async function getEmpirePlayAlbunsController(): Promise<Response> {
 // importam (em paralelo) corta o payload em ~96%. Resultado cacheado por
 // linha (Map), não só o array bruto — cálculo feito uma vez por janela de
 // cache, não a cada chamada.
-let edicaoChartsWeeksMapCache: { expiresAt: number; mapa: Map<string, number> } | null = null;
-export async function getSemanasPorCodigoUnicoEdicaoCharts(codigoUnico: string): Promise<number | null> {
-  const agora = Date.now();
-  if (!edicaoChartsWeeksMapCache || edicaoChartsWeeksMapCache.expiresAt < agora) {
-    const [colF, colBD] = await Promise.all([
-      googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "F2:F5000").catch(() => []),
-      googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "BD2:BD5000").catch(() => []),
-    ]);
-    const mapa = new Map<string, number>();
-    const total = Math.max(colF.length, colBD.length);
-    for (let i = 0; i < total; i++) {
-      const codigo = normalizeComparison(colBD[i]?.[0] || "");
-      const semanas = Number(colF[i]?.[0]);
-      if (codigo && !Number.isNaN(semanas) && colF[i]?.[0]) mapa.set(codigo, semanas);
-    }
-    edicaoChartsWeeksMapCache = { expiresAt: agora + 60_000, mapa };
+/** Chave do mapa "código único -> semanas no chart" (índice em cacheKv.ts). */
+export const CHAVE_CACHE_SEMANAS_EDICAO_CHARTS = "edicaoCharts:semanas-por-codigo";
+
+/** Parte pura: as duas colunas viram o mapa. Exportada pra comparação. */
+export function semanasPorCodigoDeColunas(
+  colF: string[][],
+  colBD: string[][],
+): Record<string, number> {
+  const mapa: Record<string, number> = {};
+  const total = Math.max(colF.length, colBD.length);
+  for (let i = 0; i < total; i++) {
+    const codigo = normalizeComparison(colBD[i]?.[0] || "");
+    const semanas = Number(colF[i]?.[0]);
+    if (codigo && !Number.isNaN(semanas) && colF[i]?.[0]) mapa[codigo] = semanas;
   }
-  return edicaoChartsWeeksMapCache.mapa.get(codigoUnico) ?? null;
+  return mapa;
+}
+
+/**
+ * Semanas no chart de um código único.
+ *
+ * Fase D, D-II (pedido do dono em 08/12: esta rota deu 503 em produção): o
+ * mapa era remontado a cada 60 s por ISOLATE, e cada remontagem custava DUAS
+ * leituras de 5.000 linhas na EDIÇÃO CHARTS. Como o isolate do Worker é
+ * trocado o tempo todo, na prática quase todo tópico aberto pagava as duas.
+ * Agora o mapa PRONTO fica no KV (30 min, vale pra todos os isolates) e
+ * qualquer escrita na aba o esquece na hora (índice DERIVADOS_POR_ABA em
+ * cacheKv.ts, chamado de dentro do googleSheetsService).
+ */
+export async function getSemanasPorCodigoUnicoEdicaoCharts(codigoUnico: string): Promise<number | null> {
+  const mapa = await lerOuMontar(
+    CHAVE_CACHE_SEMANAS_EDICAO_CHARTS,
+    TTL_CACHE_COMPARTILHADO_S,
+    async () => {
+      const [colF, colBD] = await Promise.all([
+        googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "F2:F5000").catch(() => []),
+        googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "BD2:BD5000").catch(() => []),
+      ]);
+      return semanasPorCodigoDeColunas(colF, colBD);
+    },
+  ).catch(() => ({}) as Record<string, number>);
+  const valor = mapa[codigoUnico];
+  return valor === undefined ? null : valor;
 }
 
 /**

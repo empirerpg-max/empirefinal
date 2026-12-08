@@ -111,3 +111,37 @@ export async function invalidarNoKv(chave: string): Promise<void> {
   const k = kv();
   if (k?.delete) await k.delete(chave).catch(() => {});
 }
+
+/**
+ * Índice "aba da planilha -> chaves de cache que derivam dela".
+ *
+ * Por que uma tabela fixa aqui, e não um registro que cada controller
+ * preenche: `invalidateReadCache` (googleSheetsService) roda em QUALQUER
+ * isolate, inclusive num que nunca carregou o controller que registraria a
+ * chave — um registro dinâmico perderia a invalidação justamente no isolate
+ * que gravou. A tabela é estática, então vale sempre.
+ *
+ * Chave nova que derive de aba: entra aqui. Sem isso, ela só vence pelo TTL.
+ */
+const DERIVADOS_POR_ABA: Record<string, readonly string[]> = {
+  "EDIÇÃO CHARTS": ["edicaoCharts:semanas-por-codigo"],
+  Comentarios: ["forum:comentarios-legado"],
+  Comentarios_EmpirePlay: ["forum:comentarios-empireplay-legado"],
+  Topicos_EmpirePlay: ["forum:topicos-empireplay-legado"],
+};
+
+/** As chaves que derivam desta aba (vazio se nenhuma). Exportado pro teste. */
+export function derivadosDaAba(aba: string): readonly string[] {
+  return DERIVADOS_POR_ABA[aba] ?? [];
+}
+
+/**
+ * Esquece todo cache de valor pronto que deriva desta aba. Chamado de UM ponto
+ * só: `invalidateReadCache` do googleSheetsService, por onde passa toda escrita
+ * (updateValues, updateValuesBatch, appendRow, appendRows, clearValues) — assim
+ * nenhum caminho de gravação precisa lembrar de invalidar nada.
+ */
+export async function invalidarDerivadosDaAba(aba: string): Promise<void> {
+  const chaves = derivadosDaAba(aba);
+  for (const chave of chaves) await invalidarNoKv(chave);
+}
