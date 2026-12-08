@@ -22,6 +22,7 @@ mock.module(R + "services/logSistemaService.ts", () => ({
 
 const SS = await import(R + "services/sheetsService.ts");
 const EP = await import(R + "controllers/empirePlayController.ts");
+const SC = await import(R + "services/shortCache.ts");
 
 const MUSICAS = [
   ["Código único", "ID do tópico", "Nome", "Artista", "ALBUM"],
@@ -71,6 +72,10 @@ const UMA_DO_D1 = {
 
 beforeEach(() => {
   instalarPlanilha();
+  // O catálogo tem cache de 60 s por isolate (Global Constraint 4: não trocar
+  // lento por caro no D1). Cada caso aqui precisa começar com o isolate frio,
+  // senão o caso anterior responde por ele.
+  SC.__zerarCacheCurtoParaTeste();
 });
 
 test("espelho com linha: usa o espelho e NÃO lê a aba Musicas", async () => {
@@ -110,3 +115,23 @@ test("D1 com erro: cai na planilha, sem derrubar a tela", async () => {
 // o que mudou é de onde vêm as MÚSICAS, e o caminho de reserva é idêntico ao de
 // antes. O ganho medido está no cenário "álbuns com o espelho `musicas` povoado"
 // do medidor (2 -> 1 leitura).
+
+test("duas chamadas seguidas no mesmo isolate: o espelho é consultado UMA vez", async () => {
+  let consultas = 0;
+  (globalThis as Record<string, unknown>).__CATALOGO_DB__ = {
+    prepare: () => ({
+      bind: () => ({ all: async () => ({ results: [UMA_DO_D1] }) }),
+      all: async () => {
+        consultas++;
+        return { results: [UMA_DO_D1] };
+      },
+      first: async () => null,
+      run: async () => ({ results: [] }),
+    }),
+    batch: async () => [],
+  };
+  await EP.musicasDoD1OuPlanilha();
+  await EP.musicasDoD1OuPlanilha();
+  expect(consultas).toBe(1);
+  expect(lidas).toEqual([]);
+});
