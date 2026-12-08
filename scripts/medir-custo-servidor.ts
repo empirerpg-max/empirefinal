@@ -157,9 +157,20 @@ mock.module(R + "services/sessionService.ts", () => ({
 
 instalarGoogleFalso();
 (globalThis as Record<string, unknown>).__CATALOGO_DB__ = d1Falso();
+// KV falso POR CHAVE (não um valor só para toda chave): desde a D-II há cache de
+// valor pronto no KV (`cacheKv.ts`), e um KV que devolve o mesmo JSON para
+// qualquer chave faria uma rota parecer servida do cache sem estar.
+export const kvFalso = new Map<string, string>([
+  ["home-config", JSON.stringify({ medicaoCusto: { enabled: true } })],
+]);
 (globalThis as Record<string, unknown>).__FLAGS_KV__ = {
-  get: async () => JSON.stringify({ medicaoCusto: { enabled: true } }),
-  put: async () => {},
+  get: async (chave: string) => kvFalso.get(chave) ?? null,
+  put: async (chave: string, valor: string) => {
+    kvFalso.set(chave, valor);
+  },
+  delete: async (chave: string) => {
+    kvFalso.delete(chave);
+  },
 };
 
 const M = await import(R + "services/medidorCusto.ts");
@@ -339,6 +350,19 @@ export const CENARIOS: Cenario[] = [
       const { fotosPorJogadorId } = await import(R + "services/fotoPerfilPorId.ts");
       await fotosPorJogadorId(); // o primeiro tópico aberto monta o mapa
       F.invalidarCacheComentariosForum(); // mas os comentários são lidos de novo
+    },
+  },
+  {
+    // D-II grupo 1: a lista de premiações fica pronta no KV (10 min, vale para
+    // TODOS os isolates). O "antes" é o isolate novo pagando 1 leitura da aba
+    // índice + 1 por premiação; o "depois" é um `get` do KV e zero leitura.
+    nome: "premiações com a lista já no KV (D-II, depois)",
+    rota: "/api/awards/todos",
+    preparar: async () => {
+      const A = await import(R + "controllers/awardsController.ts");
+      const { invalidateCache } = await import(R + "services/shortCache.ts");
+      await A.getAwardsFlatController(); // o primeiro pedido monta e grava no KV
+      invalidateCache(A.CHAVE_CACHE_AWARDS); // isolate NOVO; o KV sobrevive
     },
   },
 ];

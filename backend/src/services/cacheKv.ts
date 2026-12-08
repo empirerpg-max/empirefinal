@@ -1,0 +1,78 @@
+// Cache de valor pronto no KV — compartilhado entre isolates (fase D, D-II).
+//
+// O `shortCache` guarda por ISOLATE. Isso resolve o pedido repetido do mesmo
+// jogador, mas o isolate do Worker é trocado o tempo todo: a cada isolate novo
+// alguém paga a leitura inteira de novo. Para o dado que é IGUAL para todos os
+// jogadores e muda só quando o admin mexe (lista de premiações, acervo, banners),
+// o lugar certo do cache é o KV: um `get` barato no lugar de várias leituras do
+// Google, e o valor vale para todos os isolates até vencer.
+//
+// Regras desta peça:
+//   - NUNCA lança: KV fora do ar, chave estragada ou JSON inválido = monta do
+//     jeito antigo (planilha). Cache não pode virar causa de tela vazia.
+//   - NUNCA guarda dado por jogador. Só valor público e igual para todos; é por
+//     isso que a chave não tem id de ninguém (ver `docs/medicao-de-uso.md`:
+//     nenhum conteúdo de usuário sai do seu lugar).
+//   - Envelope com `v`: um valor gravado por uma versão anterior do código, com
+//     outro formato, é ignorado em vez de servido torto.
+//   - Guarda também no isolate (`shortCache`), então o segundo pedido do mesmo
+//     isolate não gasta nem o `get` do KV.
+import { cachedRead, invalidateCache } from "./shortCache";
+
+interface KvLike {
+  get(key: string): Promise<string | null>;
+  put?(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  delete?(key: string): Promise<void>;
+}
+
+const FORMATO = 1;
+
+function kv(): KvLike | undefined {
+  return (globalThis as Record<string, unknown>).__FLAGS_KV__ as KvLike | undefined;
+}
+
+/**
+ * Devolve o valor da chave: do isolate, senão do KV, senão monta e grava.
+ * `ttlSegundos` é o tempo de vida nos dois lugares (mínimo do KV: 60 s).
+ */
+export async function lerOuMontar<T>(
+  chave: string,
+  ttlSegundos: number,
+  montar: () => Promise<T>,
+): Promise<T> {
+  const ttl = Math.max(60, Math.floor(ttlSegundos));
+  return cachedRead(chave, ttl * 1000, async () => {
+    const k = kv();
+    if (k) {
+      const cru = await k.get(chave).catch(() => null);
+      if (cru) {
+        try {
+          const env = JSON.parse(cru) as { v?: number; dados?: T };
+          if (env && env.v === FORMATO && env.dados !== undefined) return env.dados;
+        } catch {
+          // valor estragado no KV: segue e monta do jeito antigo
+        }
+      }
+    }
+    const valor = await montar();
+    if (k?.put) {
+      await k
+        .put(chave, JSON.stringify({ v: FORMATO, dados: valor }), { expirationTtl: ttl })
+        .catch(() => {});
+    }
+    return valor;
+  });
+}
+
+/**
+ * Esquece a chave nos dois lugares (isolate e KV). Para a ação do admin que
+ * muda o dado: ele não pode esperar o TTL para ver o que acabou de editar.
+ * Os OUTROS isolates ainda podem servir o valor antigo até o próprio TTL deles
+ * vencer — por isso o TTL do isolate tem de ser curto perto do do KV quando
+ * isso importar.
+ */
+export async function invalidarNoKv(chave: string): Promise<void> {
+  invalidateCache(chave);
+  const k = kv();
+  if (k?.delete) await k.delete(chave).catch(() => {});
+}

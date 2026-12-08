@@ -6,6 +6,7 @@ import {
 } from "../services/googleSheetsService";
 import { buildCleanItem } from "./empirePlayController";
 import { cachedRead } from "../services/shortCache";
+import { lerOuMontar } from "../services/cacheKv";
 import { getCatalogoDb } from "../services/catalogoDbService";
 import { carregarArtistas, importacaoFeitaEmCache } from "../services/artistasD1";
 
@@ -145,8 +146,17 @@ type EntradaFlat = {
 // exatamente o padrão "several people reporting random failures" relatado.
 // Resultado de premiação passada não muda sozinho — cache de 10min é
 // seguro e corta esse fan-out de ~9 leituras pra 0 na maioria das chamadas.
+// Fase D, D-II: o cache de 10 min era por ISOLATE. Como o isolate do Worker é
+// trocado o tempo todo, a cada isolate novo alguém pagava as ~9 leituras de
+// novo — era a rota mais cara do caminho de jogador (e cresce: 1 leitura da aba
+// índice + 1 por premiação cadastrada). Agora o valor pronto fica no KV, que
+// vale para TODOS os isolates: um `get` barato no lugar das 9 leituras.
+// Resultado de premiação passada não muda sozinho; quando o admin mexe pelo
+// app, a chave é invalidada na hora (ver adminFillGrammy2026Controller), e
+// edição feita à mão na planilha aparece em até 10 min.
+export const CHAVE_CACHE_AWARDS = "awards:flat-all";
 async function readAllPremiacoesFlat(): Promise<EntradaFlat[]> {
-  return cachedRead("awards:flat-all", 10 * 60_000, () => readAllPremiacoesFlatUncached());
+  return lerOuMontar(CHAVE_CACHE_AWARDS, 10 * 60, () => readAllPremiacoesFlatUncached());
 }
 
 async function readAllPremiacoesFlatUncached(): Promise<EntradaFlat[]> {
