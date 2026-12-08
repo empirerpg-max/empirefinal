@@ -25,6 +25,7 @@ export function useTopicoBeta(ref: RefLancamento) {
   const [comentarios, setComentarios] = useState<ComentarioTopico[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(false);
+  const [falhaNoTopico, setFalhaNoTopico] = useState(false);
   const [topicIdReal, setTopicIdReal] = useState("");
   const [adminCarregando, setAdminCarregando] = useState<"pendente" | "excluir" | null>(null);
   const [adminMensagem, setAdminMensagem] = useState<string | null>(null);
@@ -49,6 +50,7 @@ export function useTopicoBeta(ref: RefLancamento) {
     if (r.topicIdReal) setTopicIdReal(r.topicIdReal);
     setComentarios(r.comentarios);
     setErro(r.erro);
+    setFalhaNoTopico(r.falhaNoTopico);
     setCarregando(false);
   }, [ref.tipo, ref.id, ref.origem]);
 
@@ -173,5 +175,5 @@ export function useTopicoBeta(ref: RefLancamento) {
   );
 
   // Não há "excluir comentário" (o Fórum de hoje não tem essa rota); excluir o TÓPICO é só `acoesAdmin.excluirTopico`.
-  return { topico, comentarios, carregando, erro, recarregar, comentar, reagir, editar, acoesAdmin, topicIdReal };
+  return { topico, comentarios, carregando, erro, falhaNoTopico, recarregar, comentar, reagir, editar, acoesAdmin, topicIdReal };
 }

@@ -124,7 +124,8 @@ export default function PaginaLancamento({
   const { acoesAdmin } = t;
 
   const dados = useMemo(() => dadosDaMidia(t.topico, tipo), [t.topico, tipo]);
-  const naoEncontrado = !t.carregando && !t.topico && !t.erro;
+  // Só "não encontrado" quando o servidor disse 404; falha passageira mostra "Não deu para carregar" com "Tentar de novo".
+  const naoEncontrado = !t.carregando && !t.topico && !t.erro && !t.falhaNoTopico;
   const premios = useQuery<PremioCru[]>({ queryKey: ["forum", "premios"], queryFn: () => api.listarAwardsTodos(), ...opcoesConsulta("catalogo") });
   const premio = useMemo(
     () => (dados && Array.isArray(premios.data) ? premioDoTopico(premios.data, dados.titulo, dados.artistaPrincipal) : null),
@@ -333,6 +334,7 @@ export default function PaginaLancamento({
             dados={dados}
             carregando={t.carregando}
             naoEncontrado={naoEncontrado}
+            aoTentarDeNovo={() => void t.recarregar()}
             idTopico={topicIdParaGravar}
             premio={premio}
             extra={extra}
