@@ -363,6 +363,23 @@ try {
     confere(await visivel(f.page.locator('[data-comentario="c1"]'), 3000), 'estados: "Tentar novamente" não trouxe os comentários');
     inv('TP-14', 'TP-28');
     await f.ctx.close();
+    // Falha passageira da rota primária (relato do dono, 08/12, Theatrical): 500 com a reserva trazendo comentários
+    // NÃO é "Tópico não encontrado": avisa que não deu para carregar, com "Tentar de novo", que traz o tópico.
+    let rotaFora = true;
+    const p5 = await abrir(link('musica'), { dados: { '/api/forum/comments': { success: true, data: [{ id: 'r1', jogador: 'Daniel', comentario: 'Comentário da reserva', replyTo: '' }] } }, antes: async (p) => { await p.route('**/api/empire-play/forum/musicas/abc', (rt) => (rotaFora ? rt.fulfill({ status: 503, contentType: 'application/json', body: '{}' }) : rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(topicoSimulado('musica')) }))); } });
+    confere(await texto(p5.page, /Não deu para carregar os dados do lançamento agora/, 6000), 'estados: rota do tópico com 503 sem "Não deu para carregar os dados"');
+    confere(await sem(p5.page, 'Tópico não encontrado', 800), 'estados: rota do tópico com 503 mostra "Tópico não encontrado"');
+    const tentar = p5.page.getByRole('button', { name: 'Tentar de novo' });
+    confere(await visivel(tentar, 1000), 'estados: rota do tópico com 503 sem "Tentar de novo"');
+    rotaFora = false;
+    if (await visivel(tentar, 300)) { await tentar.click(); await p5.page.waitForTimeout(1500); }
+    confere(await visivel(p5.page.locator('h1', { hasText: 'Vidro Quebrado' }), 4000), 'estados: "Tentar de novo" não trouxe o tópico');
+    await p5.ctx.close();
+    // Uma falha só (500 e depois 200): a página tenta sozinha de novo e mostra o tópico, sem aviso.
+    let vezes = 0;
+    const p1 = await abrir(link('musica'), { antes: async (p) => { await p.route('**/api/empire-play/forum/musicas/abc', (rt) => (vezes++ === 0 ? rt.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(topicoSimulado('musica')) }))); } });
+    confere(await visivel(p1.page.locator('h1', { hasText: 'Vidro Quebrado' }), 6000) && await sem(p1.page, /Não deu para carregar os dados|Tópico não encontrado/, 500), 'estados: uma falha só da rota do tópico não foi refeita sozinha');
+    await p1.ctx.close();
     // Rota primária sem comentários e reserva `/api/forum/comments` com comentário: a reserva aparece.
     const reserva = { ...topicoSimulado('musica'), data: { ...topicoSimulado('musica').data, comments: [] } };
     const rv = await abrir(link('musica'), { dados: { '/api/empire-play/forum/musicas/abc': reserva, '/api/forum/comments': { success: true, data: [{ id: 'r1', jogador: 'Daniel', comentario: 'Comentário da reserva', replyTo: '' }] } } });

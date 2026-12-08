@@ -4,7 +4,7 @@
 // ExtraMaterialButtons.
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Maximize2, Music, PictureInPicture2, Play, Shuffle, ListPlus, TrendingUp, X } from "lucide-react";
+import { Maximize2, Music, PictureInPicture2, Play, RotateCw, Shuffle, ListPlus, TrendingUp, X } from "lucide-react";
 import { AwardBadge } from "@/components/AwardBadge";
 import { ExtraMaterialButtons, type ExtraMaterialData } from "@/components/EmpirePlay/ExtraMaterial";
 import { PreSaveCounterBadge } from "@/components/PreSaveCounterBadge";
@@ -90,6 +90,7 @@ export function CabecalhoLancamento({
   dados,
   carregando,
   naoEncontrado,
+  aoTentarDeNovo,
   idTopico,
   premio,
   extra,
@@ -102,6 +103,8 @@ export function CabecalhoLancamento({
   dados: DadosMidia | null;
   carregando: boolean;
   naoEncontrado: boolean;
+  /** Dados do tópico não vieram (falha passageira): botão "Tentar de novo". */
+  aoTentarDeNovo?: () => void;
   /** Id do tópico (PreSaveCounterBadge, só álbum). */
   idTopico: string;
   premio: PremioTopico | null;
@@ -255,7 +258,15 @@ export function CabecalhoLancamento({
         ) : naoEncontrado ? (
           <p className="mt-1 break-words text-[13.5px] text-texto-secundario">Esse link aponta para um tópico que não existe mais.</p>
         ) : (
-          <p className="mt-1 break-words text-[13.5px] text-texto-secundario">Não deu para carregar os dados do lançamento agora.</p>
+          <>
+            <p data-falha-topico="" className="mt-1 break-words text-[13.5px] text-texto-secundario">Não deu para carregar os dados do lançamento agora.</p>
+            {aoTentarDeNovo && !carregando && (
+              <button type="button" onClick={aoTentarDeNovo} className="mt-3 inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-superficie-2 px-4 text-[14px] font-bold">
+                <RotateCw aria-hidden="true" className="size-4 shrink-0" />
+                <span className="min-w-0 truncate">Tentar de novo</span>
+              </button>
+            )}
+          </>
         )}
       </section>
 

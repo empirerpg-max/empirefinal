@@ -103,6 +103,38 @@ describe("carregarComentarios", () => {
     expect(r.erro).toBe(true);
     expect(r.comentarios).toEqual([]);
   });
+  test("falha passageira na primária (500): tenta de novo uma vez e usa o tópico", async () => {
+    const urls: string[] = [];
+    let n = 0;
+    globalThis.fetch = ((u: string) => {
+      urls.push(u);
+      if (u.startsWith("/api/empire-play/forum/") && n++ === 0) return Promise.resolve(new Response("{}", { status: 500 }));
+      return resp({ success: true, data: { media: { topicId: "musica_1_ab", title: "Theatrical" }, comments: [{ id: "k" }] } });
+    }) as any;
+    const r = await carregarComentarios(ref, () => true);
+    expect(urls.filter((u) => u.startsWith("/api/empire-play/forum/")).length).toBe(2);
+    expect(r.media?.title).toBe("Theatrical");
+    expect(r.falhaNoTopico).toBe(false);
+  });
+  test("primária falha duas vezes (não 404) mas a reserva traz comentários: falha no tópico, não 'não encontrado'", async () => {
+    globalThis.fetch = ((u: string) =>
+      u.startsWith("/api/forum/comments") ? resp({ success: true, data: [{ comentario: "r" }] }) : Promise.resolve(new Response("{}", { status: 503 }))) as any;
+    const r = await carregarComentarios(ref, () => true);
+    expect(r.media).toBe(null);
+    expect(r.falhaNoTopico).toBe(true);
+    expect(r.comentarios.length).toBe(1);
+  });
+  test("404 da primária = tópico não existe (sem tentar de novo, sem falha)", async () => {
+    const urls: string[] = [];
+    globalThis.fetch = ((u: string) => {
+      urls.push(u);
+      return u.startsWith("/api/forum/comments") ? resp({ success: true, data: [] }) : Promise.resolve(new Response(JSON.stringify({ success: false, error: "Tópico não encontrado." }), { status: 404 }));
+    }) as any;
+    const r = await carregarComentarios(ref, () => true);
+    expect(urls.filter((u) => u.startsWith("/api/empire-play/forum/")).length).toBe(1);
+    expect(r.falhaNoTopico).toBe(false);
+    expect(r.erro).toBe(false);
+  });
   test("token de corrida: resposta velha é descartada", async () => {
     globalThis.fetch = (() => resp({ success: true, data: { comments: [{ id: "z" }] } })) as any;
     const r = await carregarComentarios(ref, () => false);
