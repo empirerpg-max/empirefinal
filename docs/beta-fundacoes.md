@@ -1117,3 +1117,131 @@ reinício (o `wrangler dev` cai sozinho numa conferência de ~1 h).
 - A foto nova de **outro** jogador pode levar até 10 min para aparecer nos comentários (quem troca vê na hora).
 - O sino custa 2 consultas D1 onde antes custava 1 leitura do Google: mais barato em dado lido, não em número de
   viagens.
+
+## Fase D — Entrega D-II (varredura do resto, 08/12)
+
+O dono escolheu os quatro grupos que entram, e no meio da entrega pediu também
+a rota do tópico do Fórum, que **deu 503 em produção** em 08/12 ("IT'S OVER",
+"Theatrical") e respondia entre 0,3 e 5 s.
+
+### A peça nova: cache compartilhado no KV
+
+`backend/src/services/cacheKv.ts`. O `shortCache` guarda **por isolate** — isso
+resolve o pedido repetido do mesmo jogador, mas o isolate do Worker é trocado o
+tempo todo, então a cada isolate novo alguém paga a leitura inteira de novo.
+Para dado **igual para todos** e que muda só por ação de admin, o lugar certo é
+o KV: um `get` barato no lugar de várias leituras do Google, válido para todos
+os isolates.
+
+```ts
+import { lerOuMontar, TTL_CACHE_COMPARTILHADO_S, invalidarNoKv } from "../services/cacheKv";
+
+const lista = await lerOuMontar("acervo:Revistas", TTL_CACHE_COMPARTILHADO_S, () =>
+  googleSheetsService.principal.readValues("Revistas"),
+);
+```
+
+Três regras, e elas não são negociáveis:
+
+1. **TTL de 30 min (`TTL_CACHE_COMPARTILHADO_S`), nunca menos.** O plano
+   gratuito dá **1.000 gravações de KV por dia**. A 10 min, sete chaves já
+   encostam no teto (7 × 144 = 1.008). A conta está na seção 8.2 de
+   `docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md` — TTL mais
+   curto obriga a refazer a conta.
+2. **Quem precisa de dado fresco invalida, não encurta o TTL.** O cache de
+   isolate dentro do `lerOuMontar` vale no máximo 60 s, então o que foi
+   publicado aparece para todo mundo em até 1 min mesmo nos isolates que o
+   `invalidarNoKv` não alcança.
+3. **Nada por jogador no KV.** Dado de uma pessoa só não é cache
+   compartilhado — isso é consulta ao D1.
+
+### Invalidação automática: o índice `DERIVADOS_POR_ABA`
+
+Em `cacheKv.ts` existe uma tabela **estática** "aba da planilha → chaves que
+derivam dela", e o `invalidateReadCache` do `googleSheetsService` a consulta.
+Como essa função é o único ponto por onde **toda** escrita passa
+(`updateValues`, `updateValuesBatch`, `appendRow`, `appendRows`,
+`clearValues`), nenhum caminho de gravação precisa lembrar de invalidar nada —
+inclusive os controllers de admin que ninguém vai reler.
+
+- **Chave nova que derive de aba entra nessa tabela.** Sem isso ela só vence
+  pelo TTL. Há um teste estático que reprova se o gancho sair do
+  `googleSheetsService`.
+- **A tabela é estática de propósito.** Um registro que cada controller
+  preenchesse perderia a invalidação justamente no isolate que gravou, se esse
+  isolate nunca tivesse carregado o controller.
+- **Aba escrita o tempo todo NÃO entra.** A `Usuários` é escrita por sessão,
+  prestígio e nome, nada disso ligado a foto, e cada invalidação é uma operação
+  de escrita no KV. Só a troca de foto invalida o mapa de fotos
+  (`invalidarFotos`).
+
+### Antes → depois da D-II (medido, por rota)
+
+| Rota | Antes | Depois (frio) | Com o KV morno |
+|---|---|---|---|
+| `/api/awards/todos` | 1 + N leituras (uma por premiação) | igual | **0** |
+| `/api/acervo/revistas` | 1 aba inteira | igual | **0** |
+| `/api/acervo/pitchfork` | 2 (edição + aba de interações) | igual | **1** (interações ficam ao vivo) |
+| `/api/empire-play/forum/musicas/:id` | 5 abas | **4** | **2** |
+| `/api/empire-play/forum/videos/:id` | 3 abas | **2** | — |
+| `/api/empire-play/forum/albuns/:id` | 3 abas | **2** | — |
+| `/api/empire-play/albuns` e `/playlists` | 1 aba `Musicas` inteira | **1** (planilha só com espelho vazio) | **0** com espelho povoado |
+
+"Frio" é isolate novo com o KV vazio — o pior caso. O número que o jogador
+sente na prática é o da última coluna.
+
+### Regras que a D-II fixou
+
+1. **Leitura de aba sempre com faixa de células.** As abas de comentário vão a
+   `A:H` (A tópico, B jogadorId, C jogador, D texto/nota, E/F reações e data,
+   G reply_to, H marca "sem avaliação"). Sem faixa é `A:ZZ`, a largura inteira.
+   Catraca: `scripts/leituras-sem-faixa.ts`.
+2. **Mapa repetido vira um só, com invalidação de verdade.** O mapa id → foto
+   existia em três cópias, cada uma com o seu cache (ou nenhum). Agora é
+   `fotoPerfilPorId.ts`, uma vez, no KV.
+3. **Espelho do D1 vazio nunca prova "não tem nada".** `musicasDoD1OuPlanilha`
+   cai na planilha quando o espelho volta vazio. O `lancamentos-recentes` fazia
+   o contrário e devolvia tela vazia — era bug latente, corrigido aqui.
+4. **Não trocar lento por caro.** As três rotas que passaram a ler
+   `SELECT * FROM musicas` (~1.000 linhas) ganharam cache de 60 s por isolate,
+   invalidado dentro de `buildMusicaUpsertStatement` (único ponto por onde todo
+   caminho de gravação passa). Sem ele, a conta do D1 subiria de ~560 mil para
+   ~3 milhões de linhas/dia.
+5. **Aba legada é cacheada, não pulada.** Nada no backend escreve
+   `Comentarios`, `Comentarios_EmpirePlay` e `Topicos_EmpirePlay`, mas provar
+   que estão **vazias** exigiria ver a planilha do dono. Comentário antigo de
+   verdade não pode desaparecer para a tela abrir mais rápido.
+
+### Conferência (como rodar)
+
+```bash
+bun scripts/medir-custo-servidor.ts --conferir   # reprova piora por rota
+bun scripts/leituras-sem-faixa.ts --conferir
+bun scripts/polling-sem-visibilidade.ts --conferir
+bun scripts/replace-com-camada.ts --conferir
+bun scripts/cor-sem-token.ts --conferir
+PULAR=navegador bash scripts/conferir-tv.sh      # tudo acima, 1 linha por etapa
+```
+
+### Limites conhecidos (D-II)
+
+- **`Comentarios_Musicas` ainda é lida por tópico aberto** (agora `A:H`, ~90%
+  menos payload, mas todas as linhas). Só `Comentarios_Albuns` e
+  `Comentarios_MV` têm espelho no D1. Criar o de músicas é do tamanho da
+  migração de álbuns (aba espelhada + sync + comparador de admin). Se o 503
+  voltar, **esse** é o próximo passo, não mais cache.
+- **O filtro "regra 3" de `comentarioPertenceAoTopico` varre todo valor curto
+  do registro.** Com `A:H`, um comentário cujo id do tópico só existisse numa
+  coluna depois de H deixaria de casar. Não é verificável sem a planilha do
+  dono; a `/api/forum/comments` já foi para `A:G` antes, então `A:H` é mais
+  largo que o que já está publicado. Se algum comentário "desaparecer", é uma
+  linha: `FAIXA_ABAS_COMENTARIO` em `empirePlayController.ts`.
+- **`/api/busca` continua lendo 3 abas por busca digitada.** Mover o índice
+  para o KV exigiria um ponto de invalidação no fluxo de publicação que não
+  existe, e esticar a defasagem de 60 s para 30 min quebraria "buscar o que eu
+  acabei de publicar".
+- **`/social` continua em 5 leituras de aba inteira, 0 D1.** É a entrega E1 da
+  **fase 4**; a fase D não repete o trabalho dela de propósito.
+- **O `ms` do medidor não é latência real** (a planilha e o D1 falsos são
+  instantâneos). O que ele prova é o número de leituras; o tempo real só
+  aparece na prévia publicada.
