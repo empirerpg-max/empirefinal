@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { agendarVisivel } from "@/lib/intervaloVisivel";
 import { useNavigate } from "@tanstack/react-router";
 import { driveImgWide } from "@/lib/api";
 import { Rocket } from "lucide-react";
@@ -64,8 +65,12 @@ export function PreSaveBannerCarousel() {
 
   useEffect(() => {
     if (campanhas.length < 2) return;
-    const timer = setInterval(() => setIndex((i) => (i + 1) % campanhas.length), ROTATE_MS);
-    return () => clearInterval(timer);
+    // Fase D: para com a aba escondida; não pula campanha ao voltar.
+    return agendarVisivel({
+      aoRodar: () => setIndex((i) => (i + 1) % campanhas.length),
+      ms: ROTATE_MS,
+      rodarAoVoltar: false,
+    });
   }, [campanhas.length]);
 
   if (campanhas.length === 0) return null;

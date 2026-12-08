@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { agendarVisivel } from "@/lib/intervaloVisivel";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Music, Flame, Youtube, Disc3, DollarSign, Search, X, ChevronLeft, Loader2, Radio, Globe,
@@ -238,8 +239,11 @@ function ChartsRealTime() {
       }
     };
     load();
-    const id = setInterval(load, 30_000);
-    return () => { alive = false; clearInterval(id); };
+    // Fase D, Task 12: os 30 s só correm com a aba VISÍVEL (antes o Charts em
+    // tempo real seguia pedindo com o app em segundo plano). Ao voltar, busca na
+    // hora — quem volta quer o número de agora.
+    const parar = agendarVisivel({ aoRodar: load, ms: 30_000 });
+    return () => { alive = false; parar(); };
   }, [view]);
 
   const backToGrid = () => { setSelected(null); setView("mundo"); setPais(null); };

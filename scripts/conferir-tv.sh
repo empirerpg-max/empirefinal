@@ -63,6 +63,10 @@ etapa "testes do medidor de custo" bun test scripts/medir-custo-servidor.test.ts
 # Depois de BAIXAR o número, regravar com `bun scripts/leituras-sem-faixa.ts --gravar`.
 etapa "leituras sem faixa de células (catraca)" bun scripts/leituras-sem-faixa.ts --conferir
 etapa "testes da catraca de leituras" bun test scripts/leituras-sem-faixa.test.ts
+# Fase D (Task 12): catraca dos intervalos que correm com a aba ESCONDIDA. Pede
+# `agendarVisivel` (src/lib/intervaloVisivel.ts) em todo intervalo novo.
+etapa "intervalos sem guarda de visibilidade (catraca)" bun scripts/polling-sem-visibilidade.ts --conferir
+etapa "testes da catraca de intervalos" bun test scripts/polling-sem-visibilidade.test.ts
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.
 CONHECIDOS="${CONHECIDOS:-testar-espelho-albuns-d1 testar-espelho-videos-d1}"

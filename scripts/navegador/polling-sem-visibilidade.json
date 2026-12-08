@@ -1,0 +1,12 @@
+{
+  "nota": "Catraca da fase D: setInterval sem guarda de visibilidade, por arquivo. Pode cair, nunca subir. Use agendarVisivel (src/lib/intervaloVisivel.ts) em intervalo novo.",
+  "total": 6,
+  "porArquivo": {
+    "components/EmpirePlay/MusicPlayer.tsx": 1,
+    "components/EmpirePlay/SyncStudioModal.tsx": 1,
+    "components/EmpireTV/PlayerAppHls.tsx": 1,
+    "components/EmpireTV/beta/SalaBeta.tsx": 1,
+    "lib/telegram.ts": 1,
+    "routes/social.tsx": 1
+  }
+}

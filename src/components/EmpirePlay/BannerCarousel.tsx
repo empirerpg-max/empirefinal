@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { agendarVisivel } from "@/lib/intervaloVisivel";
 import { haptic } from "@/lib/telegram";
 import { SmartImg } from "@/components/SmartImg";
 
@@ -42,8 +43,13 @@ export function BannerCarousel() {
 
   useEffect(() => {
     if (banners.length < 2) return;
-    const timer = setInterval(() => setIndex((i) => (i + 1) % banners.length), ROTATE_MS);
-    return () => clearInterval(timer);
+    // Fase D: a rotação para com a aba escondida (sem gastar bateria girando
+    // banner que ninguém vê) e NÃO pula um banner ao voltar (rodarAoVoltar).
+    return agendarVisivel({
+      aoRodar: () => setIndex((i) => (i + 1) % banners.length),
+      ms: ROTATE_MS,
+      rodarAoVoltar: false,
+    });
   }, [banners.length]);
 
   if (banners.length === 0) return null;

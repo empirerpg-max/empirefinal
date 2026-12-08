@@ -1,4 +1,5 @@
 import { BOTAO_TOPO } from "@/components/Casca/aneis";
+import { agendarVisivel } from "@/lib/intervaloVisivel";
 import { useEffect, useRef, useState, type MouseEvent as MouseEventReact } from "react";
 import { NumeroAnimado } from "@/components/Movimento/NumeroAnimado";
 import { Link, useRouter } from "@tanstack/react-router";
@@ -70,11 +71,15 @@ export function NotificationBell({
     }
   };
 
+  // Fase D, Task 12: o pedido de 60 s só corre com a aba VISÍVEL. Antes corria
+  // com o app em segundo plano (celular no bolso, outra aba na frente), ou seja
+  // um pedido por jogador por minuto sem ninguém olhando — o que mais pesava na
+  // leitura gratuita. Ao voltar para a aba, busca na hora: quem volta vê o
+  // número de agora, não o de quando saiu.
   useEffect(() => {
     if (!myId) return;
     fetchNotificacoes();
-    const interval = setInterval(fetchNotificacoes, 60000);
-    return () => clearInterval(interval);
+    return agendarVisivel({ aoRodar: fetchNotificacoes, ms: 60000 });
   }, [myId]);
 
   // Beta: marcar como lidas na tela "Notificações" muda o número aqui na hora.

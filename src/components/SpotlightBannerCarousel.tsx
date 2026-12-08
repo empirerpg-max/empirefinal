@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { agendarVisivel } from "@/lib/intervaloVisivel";
 import { useNavigate } from "@tanstack/react-router";
 import { api, driveImgWide } from "@/lib/api";
 import { useTelegramUser } from "@/lib/telegram";
@@ -71,10 +72,12 @@ export function SpotlightBannerCarousel() {
 
   useEffect(() => {
     if (banners.length < 2) return;
-    const timer = setInterval(() => {
-      setActiveIndex((i) => (i + 1) % banners.length);
-    }, ROTATE_MS);
-    return () => clearInterval(timer);
+    // Fase D: para com a aba escondida; não pula banner ao voltar.
+    return agendarVisivel({
+      aoRodar: () => setActiveIndex((i) => (i + 1) % banners.length),
+      ms: ROTATE_MS,
+      rodarAoVoltar: false,
+    });
   }, [banners.length]);
 
   const order = useMemo(() => {
