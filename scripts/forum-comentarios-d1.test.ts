@@ -43,6 +43,10 @@ const MUSICAS = [
   ["musica_2", "333", "Caio", "sem nota nenhuma", "", "02/12/2026 09:00:00", "", "", "", "SEM_AVALIACAO", ""],
   // jogador sem foto cadastrada
   ["Musica_1", "999", "Zé", "sem foto", "", "03/12/2026 09:00:00", "", "", "", "", ""],
+  // marca "Sim" na coluna H (COLUNA_SEM_AVALIACAO): este comentário NÃO conta
+  // como "você comentou" na lista do Fórum. É o que obriga aquela rota a ler
+  // até H — se estreitar demais, o comparador reprova.
+  ["musica_3", "555", "Dudu", "só a nota, sem texto", "", "03/12/2026 10:00:00", "", "Sim", "", "", ""],
 ];
 const MV = [
   CAB,
@@ -76,6 +80,7 @@ function instalarPlanilha() {
     const todas = aba === "Comentarios_Musicas" ? MUSICAS : aba === "Comentarios_MV" ? MV : aba === "Comentarios_Albuns" ? ALBUNS : [];
     // Uma faixa "A:G" devolve só 7 colunas, como a API do Google faz.
     if (faixa === "A:G") return todas.map((l) => colunasAte(l, 6));
+    if (faixa === "A:H") return todas.map((l) => colunasAte(l, 7));
     return todas;
   };
   (G.googleSheetsService.usuarios as any).readValues = async (aba: string, faixa?: string) => {
@@ -151,7 +156,7 @@ test("comparador: JSON igual ao caminho antigo, campo a campo e na mesma ordem",
   // Igualdade profunda E na ordem (JSON.stringify compara as duas coisas).
   expect(JSON.stringify(depois.data)).toBe(JSON.stringify(antes));
   // E o comparador não está comparando vazio com vazio.
-  expect(depois.data.length).toBe(7);
+  expect(depois.data.length).toBe(8);
 });
 
 test("comparador: resposta (replyTo), comentário sem nota e foto de cada um continuam iguais", async () => {
@@ -217,7 +222,7 @@ test("prova de que a foto vem do mapa: sem a aba Usuários, os comentários vêm
   usuariosFalha = true;
   const d = await novo();
   expect(d.success).toBe(true);
-  expect(d.data.length).toBe(7);
+  expect(d.data.length).toBe(8);
   expect(d.data.every((c: any) => c.foto === "")).toBe(true);
 });
 
@@ -256,4 +261,43 @@ test("o mapa compartilhado acha as colunas por cabeçalho, em qualquer ordem, e 
   // aba sem as colunas (ou vazia) -> mapa vazio, não erro
   expect(mapaDeFotos([["a", "b"], ["1", "2"]]).size).toBe(0);
   expect(mapaDeFotos([]).size).toBe(0);
+});
+
+// --------------------------------------------------- "✓ você comentou" (lista)
+// `/api/forum/meus-comentarios` lia as mesmas três abas INTEIRAS só para marcar
+// um "✓ você comentou" na lista do Fórum. Passou a ler `A:H` — é até onde vão as
+// colunas que ela olha (A tópico, B jogador, G resposta, H sem avaliação).
+test("comparador: meus-comentarios dá os mesmos tópicos lendo A:H", async () => {
+  const { getMeusComentariosController } = await import(R + "controllers/forumController.ts");
+  const antigo = async (tgId: string) => {
+    const { contaComoComentado } = await import(R + "controllers/forumController.ts");
+    const abas = [
+      await G.googleSheetsService.principal.readValues("Comentarios_Musicas"),
+      await G.googleSheetsService.principal.readValues("Comentarios_MV"),
+      await G.googleSheetsService.principal.readValues("Comentarios_Albuns"),
+    ];
+    const ids = new Set<string>();
+    for (const rows of abas) {
+      for (const r of rows.slice(1)) {
+        if ((r[0] || "").trim() && G.normalizeComparison(r[1]) === G.normalizeComparison(tgId) && contaComoComentado(r)) {
+          ids.add((r[0] || "").trim());
+        }
+      }
+    }
+    return [...ids];
+  };
+  for (const tg of ["111", "222", "333", "555", "naotem"]) {
+    const esperado = await antigo(tg);
+    lidas = [];
+    const r = await getMeusComentariosController(new Request(`https://x/api/forum/meus-comentarios?tgId=${tg}`));
+    const d = (await r.json()) as any;
+    expect(JSON.stringify(d.data)).toBe(JSON.stringify(esperado));
+    expect(lidas.map((l) => l.faixa)).toEqual(["A:H", "A:H", "A:H"]);
+  }
+  // não é lista vazia comparada com lista vazia: Ana comentou em 1 tópico de
+  // música e 1 de clipe; Bia só tem resposta (G preenchido) -> não conta
+  expect(await antigo("111")).toEqual(["Musica_1", "Video_1"]);
+  expect(await antigo("222")).toEqual([]);
+  // e o "Sim" em H exclui o Dudu, que comentou mas sem avaliação
+  expect(await antigo("555")).toEqual([]);
 });

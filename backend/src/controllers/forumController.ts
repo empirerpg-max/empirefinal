@@ -324,7 +324,7 @@ const COMMENT_ROW_WIDTH = 7;
 // LOGS (logsSistema) sozinho — nenhuma lógica extra precisa reimplementar
 // isso aqui.
 async function gravarComentario(sheet: string, valores: string[]): Promise<number | null> {
-  return googleSheetsService.principal.appendRow(sheet, valores, "A:H").catch((err) => {
+  return googleSheetsService.principal.appendRow(sheet, valores, "A:G").catch((err) => {
     console.warn(`[ForumController] Falha definitiva ao gravar comentário em ${sheet}:`, err);
     return null;
   });
@@ -1272,10 +1272,14 @@ export async function getMeusComentariosController(request: Request): Promise<Re
       });
     }
 
+    // Fase D, Task 3: `A:H` em vez da aba inteira. Esta rota só olha A (tópico),
+    // B (jogador) e, dentro de `contaComoComentado`, G (resposta) e H (marca de
+    // "sem avaliação") — nada depois de H. Mesmo número de chamadas, uma fração
+    // dos dados nas três abas mais compridas do app.
     const [musicaComments, mvComments, albumComments] = await Promise.all([
-      googleSheetsService.principal.readValues("Comentarios_Musicas").catch(() => []),
-      googleSheetsService.principal.readValues("Comentarios_MV").catch(() => []),
-      googleSheetsService.principal.readValues("Comentarios_Albuns").catch(() => []),
+      googleSheetsService.principal.readValues("Comentarios_Musicas", "A:H").catch(() => []),
+      googleSheetsService.principal.readValues("Comentarios_MV", "A:H").catch(() => []),
+      googleSheetsService.principal.readValues("Comentarios_Albuns", "A:H").catch(() => []),
     ]);
 
     const normTg = normalizeComparison(tgId);
