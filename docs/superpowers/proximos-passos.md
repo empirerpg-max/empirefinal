@@ -436,8 +436,11 @@ faixa: **200 → 199**.
    no `:8796`. Depois ajustar os padrões `BASE_ANTERIOR`/`BASE_SALA` no `conferir-tv.sh`.
 2. **Task 12** (percepção de velocidade): esqueleto/placeholder em vez de tela branca e tempo de cache do React
    Query por domínio. Precisa de conferência no navegador, por isso ficou junto com o item 1.
-3. **Task 14** (fechamento): capturas, auditoria, tabela 8 do spec e a **pergunta do merge ao dono** (ele já
-   decidiu em 08/12: não juntar nada ao main antes da fase D inteira).
+3. **Task 14** (fechamento): capturas, auditoria, tabela 8 do spec e a **pergunta do merge ao dono**.
+   **Decisão do dono em 08/12, ao fim da D-II:** o merge ao main **espera o `anterior-igual` passar contra a base
+   certa** (merge-base `0e56c0a7`) — ele perguntou se dava para juntar já, e a resposta foi esperar, porque a
+   prova de "versão anterior idêntica" é exatamente a que faltava. Ou seja: rodar o item 1 desta lista, ver 0
+   diferença, e só então juntar.
 4. **Revisão final de branch inteira** (a única revisão cara que a fase paga) e
    `superpowers:finishing-a-development-branch`.
 5. Limpar os worktrees `/home/user/base-anterior`, `base-sala`, `base-faseD` e os servidores do `laco.sh`.
