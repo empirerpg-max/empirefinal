@@ -22,11 +22,28 @@ BASE_SALA="${BASE_SALA:-$BASE_ANTERIOR}"                  # mesma base (tem a sa
 ERROS_TSC_CONHECIDOS="${ERROS_TSC_CONHECIDOS:-1}"
 falhas=0
 
+# O `wrangler dev` cai sozinho numa conferencia longa e o `laco.sh` o levanta em 2 s.
+# Um roteiro que pega essa janela falha por motivo que NAO e o codigo: o servidor
+# devolve 500 no arquivo que ja estava servindo e ERR_FAILED nos seguintes. Essa
+# assinatura (so em arquivos de /assets/, ou porta recusada) vale UMA repeticao da
+# etapa; qualquer outra falha reprova na hora, sem segunda chance.
+servidor_caiu() { # arquivo de log da etapa
+  grep -qE '(500 \(Internal Server Error\)|net::ERR_FAILED) \(https?://[^)]*/assets/|/assets/[^ ]+ (500|net::ERR_FAILED)|ERR_CONNECTION_REFUSED|ECONNREFUSED' "$1"
+}
+
 etapa() { # nome, comando...
   local nome="$1"; shift
   local arq="$LOG/$(echo "$nome" | tr ' /' '__').log"
   if "$@" > "$arq" 2>&1; then
     echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1)"
+  elif servidor_caiu "$arq"; then
+    echo "        $nome: servidor caiu no meio (arquivo de /assets/ sem resposta); repetindo UMA vez"
+    if "$@" > "$arq" 2>&1; then
+      echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1) (2a tentativa)"
+    else
+      echo "FALHOU  $nome  (log: $arq)"; tail -20 "$arq" | sed 's/^/        /'
+      falhas=$((falhas+1))
+    fi
   else
     echo "FALHOU  $nome  (log: $arq)"; tail -20 "$arq" | sed 's/^/        /'
     falhas=$((falhas+1))
@@ -55,6 +72,9 @@ etapa "colunas tv_chat_messages (types.ts)" bun test scripts/chat-tv-colunas.tes
 etapa "custo beta (estático)" bash scripts/checar-custo-beta.sh
 # Tela cheia do Beta com cabeçalho desce pela área segura do topo (hora/bateria do iPhone não cobrem o título).
 etapa "área segura do topo (estático)" node scripts/checar-area-segura.mjs
+# A peneira que dá segunda chance a etapa de navegador (servidor_caiu, acima) tem de
+# continuar estreita: uma peneira larga aprovaria qualquer reprova, calada.
+etapa "peneira do servidor caído (prova)" bash scripts/checar-peneira-servidor-caiu.sh
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
 # Fase D (Task 1): custo do SERVIDOR por rota de caminho de jogador. Não precisa de
 # servidor nem de rede: o backend roda em processo com o Google e o D1 falsos.
