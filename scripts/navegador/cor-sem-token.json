@@ -1,0 +1,28 @@
+{
+  "nota": "Catraca da fase D: classe de cor arbitrária do Tailwind (bg-[#...]) por arquivo. Pode cair, nunca subir. Cor nova usa token (ver src/styles.css).",
+  "total": 85,
+  "porArquivo": {
+    "components/Beta/BoasVindasBeta.tsx": 4,
+    "components/Beta/FolhaBeta.tsx": 2,
+    "components/Charts/beta/ChartPlaylist.tsx": 1,
+    "components/EmpirePlay/CommentModal.tsx": 6,
+    "components/EmpirePlay/GestaoPreSave.tsx": 3,
+    "components/EmpireTV/beta/AbaEmpireTV.tsx": 1,
+    "components/Inicio/FaixaAoVivo.tsx": 1,
+    "components/Lancamento/beta/CabecalhoLancamento.tsx": 1,
+    "components/Lancamento/beta/ConteudoMusica.tsx": 2,
+    "components/MeuImperio/Cabecalho.tsx": 1,
+    "components/Notificacoes/FolhaConfigurar.tsx": 1,
+    "components/Notificacoes/NotificacoesBeta.tsx": 1,
+    "components/Player/Equalizador.tsx": 1,
+    "components/Player/PlayerExpandidoBeta.tsx": 2,
+    "components/Ponto/PontoInicioBeta.tsx": 4,
+    "components/Premiacoes/PosterAward.tsx": 1,
+    "components/Social/SocialPostComposer.tsx": 3,
+    "components/Tutorial/TutorialBeta.tsx": 2,
+    "lib/inicio/plataformas.ts": 3,
+    "routes/market.index.tsx": 3,
+    "routes/market.leilao.tsx": 1,
+    "routes/social.tsx": 41
+  }
+}

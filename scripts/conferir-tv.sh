@@ -77,6 +77,10 @@ isolados() {
   done
   scripts/rodar-testes-isolados.sh "${lista[@]}"
 }
+etapa "replace: true com camada (catraca)" bun scripts/replace-com-camada.ts --conferir
+etapa "cor sem token (styles.css duro + catraca)" bun scripts/cor-sem-token.ts --conferir
+etapa "testes das catracas 2+3 da fase D" bun test scripts/catracas-2-3-fase-d.test.ts
+
 # Testes da fase D que NÃO usam mock.module (ficam fora do runner isolado).
 etapa "testes da fase D (cache compartilhado e faixas)" bun test \
   scripts/cache-derivado-de-aba.test.ts \
