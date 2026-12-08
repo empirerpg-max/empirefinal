@@ -3,7 +3,8 @@ import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
 import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
-import { lerOuMontar } from "../services/cacheKv";
+import { lerOuMontar, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
+import { CHAVE_CACHE_CATALOGO_MUSICAS } from "../services/musicasDbService";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -113,9 +114,18 @@ export async function readMusicasFromD1(): Promise<SheetRecord[] | null> {
  * prova; cai pro caminho antigo, lento mas sempre correto").
  */
 export async function musicasDoD1OuPlanilha(): Promise<SheetRecord[]> {
-  const doD1 = await readMusicasFromD1();
-  if (doD1 && doD1.length > 0) return doD1;
-  return sheetsService.readSheetObjects("Musicas");
+  // Cache de 60 s por isolate. Motivo: `SELECT * FROM musicas` lê a tabela
+  // INTEIRA (~1.000 linhas) e é a consulta que mais pesa no orçamento do D1
+  // (ver `docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`).
+  // Sem o cache, trocar a planilha pelo espelho em três rotas TRIPLICARIA essas
+  // linhas lidas — trocaria lento por caro, que a fase não aceita. Com ele, um
+  // jogador que abre o Catálogo, os álbuns e as playlists paga uma vez.
+  // Quem grava música esquece a chave na hora (`buildMusicaUpsertStatement`).
+  return cachedRead(CHAVE_CACHE_CATALOGO_MUSICAS, 60_000, async () => {
+    const doD1 = await readMusicasFromD1();
+    if (doD1 && doD1.length > 0) return doD1;
+    return sheetsService.readSheetObjects("Musicas");
+  });
 }
 
 function levenshtein(a: string, b: string): number {
@@ -2354,16 +2364,16 @@ export async function getEmpirePlayForumTopicController(
       // busca: só aparecem em leitura), então o conteúdo delas só muda se o dono
       // editar a planilha à mão. O cache era de 60 s por ISOLATE, ou seja todo
       // isolate novo pagava as três leituras de novo a cada tópico aberto.
-      // Agora o valor pronto fica no KV (10 min, vale para todos os isolates).
+      // Agora o valor pronto fica no KV (30 min, vale para todos os isolates).
       // Elas NÃO são puladas: um comentário antigo de verdade não pode
       // desaparecer da tela só para a tela abrir mais rápido.
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:comentarios-legado", 600, () =>
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:comentarios-legado", TTL_CACHE_COMPARTILHADO_S, () =>
         sheetsService.readSheetObjects("Comentarios"),
       ).catch(() => [])),
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:comentarios-empireplay-legado", 600, () =>
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:comentarios-empireplay-legado", TTL_CACHE_COMPARTILHADO_S, () =>
         sheetsService.readSheetObjects("Comentarios_EmpirePlay"),
       ).catch(() => [])),
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:topicos-empireplay-legado", 600, () =>
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:topicos-empireplay-legado", TTL_CACHE_COMPARTILHADO_S, () =>
         sheetsService.readSheetObjects("Topicos_EmpirePlay"),
       ).catch(() => [])),
       // Foto de perfil de quem comentou (config padrão de imagem da conta,

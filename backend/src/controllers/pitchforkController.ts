@@ -1,7 +1,7 @@
 import { googleSheetsService, normalizeText, normalizeHeader, ensureSheetTab } from "../services/googleSheetsService";
 import { resolveNomeOficial } from "./forumController";
 import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
-import { lerOuMontar } from "../services/cacheKv";
+import { lerOuMontar, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
 
 // Foto de perfil de quem comentou — resolvida na LEITURA, não gravada no
 // comentário (senão fica presa na foto antiga de quando comentou, mesmo
@@ -95,11 +95,11 @@ function parseInteracoesRow(r: string[]): InteracoesRow {
 
 // Fase D, D-II: a aba da edição (gerada pelo Apps Script, uma vez por mês) era
 // lida INTEIRA a cada abertura do Empirefork. Agora o valor pronto fica no KV
-// (10 min, todos os isolates). As INTERAÇÕES (curtida, comentário) continuam
+// (30 min, todos os isolates). As INTERAÇÕES (curtida, comentário) continuam
 // lidas ao vivo: elas mudam por ação de jogador, e ninguém pode deixar de ver a
 // própria curtida.
 async function lerEdicao(aba: string): Promise<string[][]> {
-  return lerOuMontar(`acervo:pitchfork:${aba}`, 600, () =>
+  return lerOuMontar(`acervo:pitchfork:${aba}`, TTL_CACHE_COMPARTILHADO_S, () =>
     googleSheetsService.chartsTop50.readValues(aba).catch(() => []),
   );
 }

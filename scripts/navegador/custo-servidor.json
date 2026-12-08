@@ -7,7 +7,7 @@
       "tela": "casca",
       "sheets": 0,
       "d1": 0,
-      "ms": 10,
+      "ms": 9,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -17,7 +17,7 @@
       "tela": "casca",
       "sheets": 1,
       "d1": 2,
-      "ms": 8,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "Notificacoes"
@@ -51,7 +51,7 @@
       "tela": "/",
       "sheets": 4,
       "d1": 1,
-      "ms": 48,
+      "ms": 43,
       "status": 200,
       "inteiras": [
         "Albuns",
@@ -69,7 +69,7 @@
       "tela": "/",
       "sheets": 2,
       "d1": 0,
-      "ms": 8,
+      "ms": 7,
       "status": 200,
       "inteiras": [],
       "abas": [
@@ -95,7 +95,7 @@
       "tela": "/",
       "sheets": 2,
       "d1": 0,
-      "ms": 9,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "Agenda_TV",
@@ -111,7 +111,7 @@
       "tela": "/social",
       "sheets": 2,
       "d1": 0,
-      "ms": 41,
+      "ms": 43,
       "status": 200,
       "inteiras": [
         "SOCIAL_PERFIS",
@@ -141,7 +141,7 @@
       "tela": "/social",
       "sheets": 1,
       "d1": 0,
-      "ms": 4,
+      "ms": 3,
       "status": 200,
       "inteiras": [
         "SOCIAL_NEWS"
@@ -155,7 +155,7 @@
       "tela": "/social",
       "sheets": 1,
       "d1": 0,
-      "ms": 3,
+      "ms": 2,
       "status": 200,
       "inteiras": [
         "SOCIAL_BANNERS"
@@ -197,7 +197,7 @@
       "tela": "/empire-play",
       "sheets": 2,
       "d1": 1,
-      "ms": 27,
+      "ms": 26,
       "status": 200,
       "inteiras": [
         "Albuns",
@@ -213,7 +213,7 @@
       "tela": "/empire-play",
       "sheets": 2,
       "d1": 6,
-      "ms": 11,
+      "ms": 9,
       "status": 200,
       "inteiras": [
         "EM Alta",
@@ -257,7 +257,7 @@
       "tela": "/empire-play/forum",
       "sheets": 9,
       "d1": 0,
-      "ms": 19,
+      "ms": 20,
       "status": 200,
       "inteiras": [
         "Awards",
@@ -287,7 +287,7 @@
       "tela": "tópico do Fórum",
       "sheets": 4,
       "d1": 0,
-      "ms": 11,
+      "ms": 12,
       "status": 200,
       "inteiras": [
         "Comentarios_Albuns",
@@ -317,7 +317,7 @@
       "tela": "tópico do Fórum",
       "sheets": 0,
       "d1": 0,
-      "ms": 0,
+      "ms": 1,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -325,53 +325,59 @@
     {
       "rota": "/api/empire-play/forum/musicas/abc",
       "tela": "página do lançamento",
-      "sheets": 4,
+      "sheets": 5,
       "d1": 2,
-      "ms": 14,
+      "ms": 13,
       "status": 404,
       "inteiras": [
         "Comentarios",
         "Comentarios_EmpirePlay",
         "Comentarios_Musicas",
-        "Topicos_EmpirePlay"
+        "Topicos_EmpirePlay",
+        "Usuários"
       ],
       "abas": [
         "Comentarios!A:ZZ",
         "Comentarios_EmpirePlay!A:ZZ",
         "Comentarios_Musicas!A:ZZ",
-        "Topicos_EmpirePlay!A:ZZ"
+        "Topicos_EmpirePlay!A:ZZ",
+        "Usuários!A:ZZ"
       ]
     },
     {
       "rota": "/api/empire-play/forum/videos/abc",
       "tela": "página do lançamento",
-      "sheets": 2,
+      "sheets": 3,
       "d1": 0,
-      "ms": 21,
+      "ms": 24,
       "status": 404,
       "inteiras": [
         "Comentarios_MV",
-        "Music Videos"
+        "Music Videos",
+        "Usuários"
       ],
       "abas": [
         "Comentarios_MV!A:ZZ",
-        "Music Videos!A:ZZ"
+        "Music Videos!A:ZZ",
+        "Usuários!A:ZZ"
       ]
     },
     {
       "rota": "/api/empire-play/forum/albuns/abc",
       "tela": "página do lançamento",
-      "sheets": 2,
+      "sheets": 3,
       "d1": 1,
-      "ms": 21,
+      "ms": 24,
       "status": 404,
       "inteiras": [
         "Albuns",
-        "Comentarios_Albuns"
+        "Comentarios_Albuns",
+        "Usuários"
       ],
       "abas": [
         "Albuns!A:ZZ",
-        "Comentarios_Albuns!A:ZZ"
+        "Comentarios_Albuns!A:ZZ",
+        "Usuários!A:ZZ"
       ]
     },
     {
@@ -379,7 +385,7 @@
       "tela": "/empire-play/biblioteca",
       "sheets": 0,
       "d1": 2,
-      "ms": 1,
+      "ms": 0,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -389,7 +395,7 @@
       "tela": "/empire-play/biblioteca",
       "sheets": 0,
       "d1": 0,
-      "ms": 0,
+      "ms": 1,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -399,7 +405,7 @@
       "tela": "/charts",
       "sheets": 0,
       "d1": 0,
-      "ms": 1,
+      "ms": 0,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -449,7 +455,7 @@
       "tela": "/artistas",
       "sheets": 0,
       "d1": 0,
-      "ms": 1,
+      "ms": 0,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -493,7 +499,7 @@
       "tela": "/acervo",
       "sheets": 1,
       "d1": 0,
-      "ms": 5,
+      "ms": 3,
       "status": 200,
       "inteiras": [
         "ACERVO_ENTREVISTAS"
@@ -517,7 +523,7 @@
       "tela": "/acervo",
       "sheets": 2,
       "d1": 0,
-      "ms": 5,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "Pitchfork",
@@ -533,7 +539,7 @@
       "tela": "/tv",
       "sheets": 0,
       "d1": 0,
-      "ms": 0,
+      "ms": 1,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -553,7 +559,7 @@
       "tela": "/tv",
       "sheets": 0,
       "d1": 5,
-      "ms": 1,
+      "ms": 0,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -563,7 +569,7 @@
       "tela": "/ponto",
       "sheets": 1,
       "d1": 0,
-      "ms": 4,
+      "ms": 5,
       "status": 200,
       "inteiras": [
         "CONTROLE_TOURS"
@@ -587,7 +593,7 @@
       "tela": "/meus-lancamentos",
       "sheets": 1,
       "d1": 0,
-      "ms": 5,
+      "ms": 3,
       "status": 200,
       "inteiras": [
         "Musicas"
@@ -615,7 +621,7 @@
       "tela": "/meus-lancamentos",
       "sheets": 2,
       "d1": 0,
-      "ms": 36,
+      "ms": 41,
       "status": 200,
       "inteiras": [],
       "abas": [
@@ -635,16 +641,18 @@
     {
       "rota": "/api/busca?q=teste",
       "tela": "/perfil",
-      "sheets": 3,
+      "sheets": 4,
       "d1": 1,
-      "ms": 39,
+      "ms": 45,
       "status": 200,
       "inteiras": [
+        "ARTISTAS",
         "Albuns",
         "INFOS ACTS",
         "Music Videos"
       ],
       "abas": [
+        "ARTISTAS!A:ZZ",
         "Albuns!A:ZZ",
         "INFOS ACTS!A:ZZ",
         "Music Videos!A:ZZ"
@@ -655,7 +663,7 @@
       "tela": "/playlists",
       "sheets": 1,
       "d1": 0,
-      "ms": 3,
+      "ms": 4,
       "status": 200,
       "inteiras": [
         "Playlists"
@@ -669,7 +677,7 @@
       "tela": "/playlists",
       "sheets": 2,
       "d1": 0,
-      "ms": 5,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "Playlists_Albuns",
@@ -697,7 +705,7 @@
       "tela": "tópico do Fórum com o mapa de fotos já montado (Task 3, depois)",
       "sheets": 3,
       "d1": 2,
-      "ms": 9,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "Comentarios_Albuns",
@@ -715,7 +723,7 @@
       "tela": "premiações com a lista já no KV (D-II, depois)",
       "sheets": 0,
       "d1": 0,
-      "ms": 1,
+      "ms": 2,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -725,7 +733,7 @@
       "tela": "página do lançamento com as abas legadas já no KV (D-II, depois)",
       "sheets": 2,
       "d1": 2,
-      "ms": 21,
+      "ms": 24,
       "status": 404,
       "inteiras": [
         "Comentarios_Musicas",
@@ -741,7 +749,7 @@
       "tela": "álbuns com o espelho `musicas` povoado no D1 (D-II, depois)",
       "sheets": 1,
       "d1": 1,
-      "ms": 46,
+      "ms": 42,
       "status": 200,
       "inteiras": [
         "Albuns"
@@ -771,7 +779,7 @@
       "tela": "Empirefork com a edição já no KV (D-II, depois)",
       "sheets": 1,
       "d1": 0,
-      "ms": 3,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "Pitchfork_Interacoes"
@@ -785,7 +793,7 @@
       "tela": "Acervo (revistas) com a lista já no KV (D-II, depois)",
       "sheets": 0,
       "d1": 0,
-      "ms": 1,
+      "ms": 3,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -799,16 +807,16 @@
       "rotas": 3
     },
     {
+      "tela": "página do lançamento",
+      "sheets": 11,
+      "d1": 3,
+      "rotas": 3
+    },
+    {
       "tela": "/",
       "sheets": 9,
       "d1": 1,
       "rotas": 4
-    },
-    {
-      "tela": "página do lançamento",
-      "sheets": 8,
-      "d1": 3,
-      "rotas": 3
     },
     {
       "tela": "/empire-play",
@@ -842,7 +850,7 @@
     },
     {
       "tela": "/perfil",
-      "sheets": 3,
+      "sheets": 4,
       "d1": 9,
       "rotas": 2
     },

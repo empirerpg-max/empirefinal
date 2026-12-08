@@ -26,6 +26,22 @@ interface KvLike {
 }
 
 const FORMATO = 1;
+
+/**
+ * TTL padrão do cache compartilhado: 30 min.
+ *
+ * Por que não 10: o plano gratuito do Cloudflare dá **1.000 gravações de KV por
+ * dia**. Cada chave é regravada quando o TTL vence e alguém pede a rota — com
+ * 10 min são até 144 gravações por chave por dia, e sete chaves já encostariam
+ * no limite (7 × 144 = 1.008). Com 30 min são 48 por chave (ver a conta em
+ * `docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`, seção da
+ * fase D).
+ *
+ * Quem precisa de dado mais fresco não encurta o TTL: invalida a chave na ação
+ * que mudou o dado (`invalidarNoKv`), que é imediato e não gasta gravação
+ * nenhuma a mais.
+ */
+export const TTL_CACHE_COMPARTILHADO_S = 30 * 60;
 /**
  * Acima disto o valor fica só no isolate. O KV aceita valor bem maior (25 MB),
  * então o limite não é técnico: é para um valor que cresce sem fim não virar

@@ -124,11 +124,15 @@ test("o segundo pedido do MESMO isolate não gasta nem o get do KV", async () =>
   kv.get = getOriginal;
 });
 
-test("grava no KV com envelope de formato e TTL de 10 min, e a chave não tem id de ninguém", async () => {
+test("grava no KV com envelope de formato e o TTL padrão, e a chave não tem id de ninguém", async () => {
   await pedir();
   expect(puts.length).toBe(1);
   expect(puts[0].chave).toBe("awards:flat-all");
-  expect(puts[0].ttl).toBe(600);
+  // 30 min: TTL curto demais estoura o limite de GRAVAÇÕES do KV no plano
+  // gratuito (1.000/dia) — ver TTL_CACHE_COMPARTILHADO_S.
+  const { TTL_CACHE_COMPARTILHADO_S } = await import(R + "services/cacheKv.ts");
+  expect(puts[0].ttl).toBe(TTL_CACHE_COMPARTILHADO_S);
+  expect(TTL_CACHE_COMPARTILHADO_S).toBe(1800);
   const env = JSON.parse(puts[0].valor);
   expect(env.v).toBe(1);
   expect(Array.isArray(env.dados)).toBe(true);

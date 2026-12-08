@@ -193,6 +193,7 @@ export const kvFalso = new Map<string, string>([
 
 const M = await import(R + "services/medidorCusto.ts");
 const S = await import(R + "services/googleSheetsService.ts");
+const SC = await import(R + "services/shortCache.ts");
 const { handleEmpireApiRoutes } = await import(R + "routes/api.ts");
 await M.atualizarMedicaoCusto();
 if (!M.medicaoCustoLigada()) throw new Error("medição não ligou: o x-custo não sairia em resposta nenhuma");
@@ -273,10 +274,19 @@ export interface Medida {
   abas: string[];
 }
 
-async function medirRota({ rota, tela, metodo }: Rota): Promise<Medida> {
+async function medirRota({ rota, tela, metodo }: Rota, aquecer?: () => Promise<void>): Promise<Medida> {
   // Cache de leitura de 15 s zerado: cada rota é medida FRIA, como o jogador
   // que cai num isolate novo (o do Worker é trocado o tempo todo).
   S.__zerarCacheDeLeituraParaTeste();
+  // E o cache curto por isolate: senão uma rota medida antes deixa o catálogo
+  // (ou o mapa de fotos) pronto para a seguinte, e a seguinte parece barata.
+  // Os cenários, que medem de propósito o isolate "morno", reaquecem no
+  // `preparar`, que roda DEPOIS disto.
+  SC.__zerarCacheCurtoParaTeste();
+  // O `aquecer` do cenário roda DEPOIS das limpezas: é ele que define o estado
+  // morno que o cenário quer medir (KV pronto, mapa de fotos montado, espelho
+  // povoado).
+  if (aquecer) await aquecer();
   chamadas = [];
   const req = new Request(`https://w.exemplo${rota}`, {
     method: metodo,
@@ -393,6 +403,10 @@ export const CENARIOS: Cenario[] = [
       const { invalidateCache } = await import(R + "services/shortCache.ts");
       const { lerOuMontar } = await import(R + "services/cacheKv.ts");
       const SS = await import(R + "services/sheetsService.ts");
+      // O isolate que já serviu um tópico também tem o mapa de fotos montado
+      // (10 min) — é esse o estado morno de verdade.
+      const { fotosPorJogadorId } = await import(R + "services/fotoPerfilPorId.ts");
+      await fotosPorJogadorId();
       for (const [chave, aba] of [
         ["forum:comentarios-legado", "Comentarios"],
         ["forum:comentarios-empireplay-legado", "Comentarios_EmpirePlay"],
@@ -480,8 +494,7 @@ async function aquecerKv(chaves: [string, string, "usuarios" | "principal" | "ch
 async function medirCenarios(): Promise<Medida[]> {
   const fora: Medida[] = [];
   for (const c of CENARIOS) {
-    await c.preparar();
-    const m = await medirRota({ rota: c.rota, tela: c.nome, metodo: "GET" });
+    const m = await medirRota({ rota: c.rota, tela: c.nome, metodo: "GET" }, c.preparar);
     fora.push({ ...m, rota: `${c.rota} [${c.nome}]` });
   }
   return fora;

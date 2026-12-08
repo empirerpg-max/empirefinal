@@ -10,6 +10,7 @@
 // tipos diferentes competindo pela mesma PK global — não existe mais isso
 // aqui).
 import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./catalogoDbService";
+import { invalidateCache } from "./shortCache";
 
 export { getCatalogoDb };
 
@@ -147,7 +148,22 @@ export interface MusicaUpsert {
   arteExtraJson?: string | null;
 }
 
+/**
+ * Chave do cache curto do catálogo de músicas (fase D). Mora aqui, e não no
+ * controller, para que TODO caminho que grava música possa esquecê-la sem
+ * importar o controller (e sem risco de importação circular).
+ */
+export const CHAVE_CACHE_CATALOGO_MUSICAS = "catalogo:musicas";
+
 export function buildMusicaUpsertStatement(db: D1DatabaseLike, m: MusicaUpsert): D1PreparedStatement {
+  // Fase D: quem monta um upsert vai gravar música — então o catálogo em cache
+  // (60 s, por isolate) é esquecido já aqui. É o único ponto por onde TODOS os
+  // caminhos de gravação passam (editor, gestão, pre-save, migração, correções
+  // de admin), então nenhum fica de fora. Esquecer no momento de MONTAR, e não
+  // depois de gravar, deixa uma janela mínima em que uma leitura simultânea
+  // pode recachear o dado velho — e aí ele vive os 60 s do TTL, que é o mesmo
+  // atraso que existiria sem invalidação nenhuma.
+  invalidateCache(CHAVE_CACHE_CATALOGO_MUSICAS);
   return db.prepare(MUSICAS_UPSERT_SQL).bind(
     chaveMusica(m.idTopico, m.codigoUnico, m.titulo),
     m.codigoUnico || null,

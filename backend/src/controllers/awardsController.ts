@@ -6,7 +6,7 @@ import {
 } from "../services/googleSheetsService";
 import { buildCleanItem } from "./empirePlayController";
 import { cachedRead } from "../services/shortCache";
-import { lerOuMontar } from "../services/cacheKv";
+import { lerOuMontar, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
 import { getCatalogoDb } from "../services/catalogoDbService";
 import { carregarArtistas, importacaoFeitaEmCache } from "../services/artistasD1";
 
@@ -153,10 +153,12 @@ type EntradaFlat = {
 // vale para TODOS os isolates: um `get` barato no lugar das 9 leituras.
 // Resultado de premiação passada não muda sozinho; quando o admin mexe pelo
 // app, a chave é invalidada na hora (ver adminFillGrammy2026Controller), e
-// edição feita à mão na planilha aparece em até 10 min.
+// edição feita à mão na planilha aparece em até 30 min (ver
+// TTL_CACHE_COMPARTILHADO_S: TTL curto demais estoura o limite de GRAVAÇÕES do
+// KV no plano gratuito).
 export const CHAVE_CACHE_AWARDS = "awards:flat-all";
 async function readAllPremiacoesFlat(): Promise<EntradaFlat[]> {
-  return lerOuMontar(CHAVE_CACHE_AWARDS, 10 * 60, () => readAllPremiacoesFlatUncached());
+  return lerOuMontar(CHAVE_CACHE_AWARDS, TTL_CACHE_COMPARTILHADO_S, () => readAllPremiacoesFlatUncached());
 }
 
 async function readAllPremiacoesFlatUncached(): Promise<EntradaFlat[]> {

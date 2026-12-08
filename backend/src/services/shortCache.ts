@@ -46,3 +46,12 @@ export async function cachedRead<T>(key: string, ttlMs: number, fetcher: () => P
 export function invalidateCache(key: string): void {
   CACHE.delete(key);
 }
+
+/**
+ * Esvazia o cache inteiro. Só para medição: o medidor de custo precisa medir
+ * cada rota FRIA (isolate novo), e uma rota medida antes não pode deixar o
+ * catálogo pronto para a seguinte — o número sairia bonito sem motivo.
+ */
+export function __zerarCacheCurtoParaTeste(): void {
+  CACHE.clear();
+}
