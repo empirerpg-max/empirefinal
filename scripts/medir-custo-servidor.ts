@@ -403,6 +403,33 @@ export const CENARIOS: Cenario[] = [
       }
     },
   },
+  {
+    // D-II grupo 3: `/albuns`, `/playlists` e `/musicas` liam a aba `Musicas`
+    // INTEIRA mesmo com o espelho pronto no D1. Com o espelho POVOADO a leitura
+    // desaparece; com ele vazio (o caso do D1 falso padrão) cai na planilha de
+    // propósito — tabela vazia não prova "não tem música".
+    nome: "álbuns com o espelho `musicas` povoado no D1 (D-II, depois)",
+    rota: "/api/empire-play/albuns",
+    preparar: async () => {
+      const { instalarFakeD1 } = await import("./helpers/fakeD1.ts");
+      const sqlite = instalarFakeD1();
+      const { MUSICAS_CREATE_STATEMENTS, buildMusicaUpsertStatement } = await import(
+        R + "services/musicasDbService.ts"
+      );
+      for (const sql of MUSICAS_CREATE_STATEMENTS) sqlite.exec(sql);
+      const db = (globalThis as Record<string, unknown>).__CATALOGO_DB__ as any;
+      // 400 músicas: mesmo tamanho da aba falsa, para o número não sair bonito
+      // só porque a tabela é pequena.
+      const linhas = Array.from({ length: 400 }, (_, i) => ({
+        codigoUnico: `EMP${String(i).padStart(3, "0")}`,
+        idTopico: `t${i}`,
+        titulo: `Faixa ${i}`,
+        artista: `v${i % VALORES_DISTINTOS}_0`,
+        album: `v${i % VALORES_DISTINTOS}_0`,
+      }));
+      await db.batch(linhas.map((m: any) => buildMusicaUpsertStatement(db, m)));
+    },
+  },
 ];
 
 async function medirCenarios(): Promise<Medida[]> {

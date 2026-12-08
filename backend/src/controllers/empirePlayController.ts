@@ -102,6 +102,22 @@ export async function readMusicasFromD1(): Promise<SheetRecord[] | null> {
   }
 }
 
+/**
+ * Músicas do espelho no D1 e, só se ele não servir, da aba `Musicas` inteira.
+ *
+ * Fase D, D-II: três rotas liam a aba inteira (`/api/empire-play/musicas`,
+ * `/albuns`, `/playlists`) mesmo com o espelho pronto. "Não servir" inclui
+ * **zero linha**: tabela vazia não prova "não tem música" (pode ser espelho
+ * ainda não migrado), e sem essa guarda o catálogo apareceria VAZIO em vez de
+ * cair na planilha — a regra que o resto do app já segue ("0 linhas no D1 não
+ * prova; cai pro caminho antigo, lento mas sempre correto").
+ */
+export async function musicasDoD1OuPlanilha(): Promise<SheetRecord[]> {
+  const doD1 = await readMusicasFromD1();
+  if (doD1 && doD1.length > 0) return doD1;
+  return sheetsService.readSheetObjects("Musicas");
+}
+
 function levenshtein(a: string, b: string): number {
   const dp: number[][] = Array.from({ length: a.length + 1 }, () =>
     new Array(b.length + 1).fill(0),
@@ -1203,7 +1219,7 @@ export async function getEmpirePlayHomeController(): Promise<Response> {
       cachedRead("home:Top_Videos_YT", 120_000, () =>
         sheetsService.readSheetObjects("Top_Videos_YT"),
       ).catch(() => []),
-      sheetsService.readSheetObjects("Musicas").catch(() => []),
+      musicasDoD1OuPlanilha().catch(() => []),
       lerMusicVideosComoObjetos().catch(() => []),
       // ARTISTAS vive na planilha "usuarios" (diferente da "principal" usada
       // acima) — é de lá que vem a foto de perfil de verdade do artista,
@@ -1404,7 +1420,7 @@ export async function getEmpirePlayMusicasController(request: Request): Promise<
     // Catálogo de música agora lê do D1 (ver readMusicasFromD1 acima) — cai
     // pro Sheets só se o binding D1 não estiver disponível no ambiente
     // (ex: local sem CATALOGO_DB), nunca em produção.
-    const records = (await readMusicasFromD1()) ?? (await sheetsService.readSheetObjects("Musicas"));
+    const records = await musicasDoD1OuPlanilha();
     // Faixa "Pendente" (Sim) nunca aparece no Fórum — só existe internamente
     // até alguém decidir lançar oficialmente nos charts (mesma regra já
     // aplicada na playlist Hot, ver getEmpirePlayHomeController).
@@ -1729,7 +1745,7 @@ export async function getEmpirePlayAlbunsController(): Promise<Response> {
     const albunsRawRowsPromise = linhasDaAbaDeAlbum("Albuns");
     const [albumRecords, songRecords, albunsRawRows] = await Promise.all([
       albunsRawRowsPromise.then((rows) => linhasParaObjetos("Albuns", rows)),
-      sheetsService.readSheetObjects("Musicas"),
+      musicasDoD1OuPlanilha(),
       albunsRawRowsPromise,
     ]);
 
