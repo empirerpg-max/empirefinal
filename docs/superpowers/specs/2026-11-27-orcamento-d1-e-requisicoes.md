@@ -175,3 +175,87 @@ nova do Worker), e o cache da Cloudflare não funciona no domínio
 2. Aprovar as reduções de requisições da sala (seção 4: itens 1 a 4).
 3. Aprovar a etapa 2 do D1 com KV (seção 5).
 4. "Uso do app" com envio a cada 5 min desde o início (seção 3).
+
+---
+
+## 8. Fase D — contas depois do desempenho (08/12/2026)
+
+Medido em processo por `scripts/medir-custo-servidor.ts` (gravado em
+`scripts/navegador/custo-servidor.json`; `--conferir` reprova piora). Cenário
+da seção 3: **500 jogadores ativos/dia**.
+
+### 8.1 Requisições do Worker — o sino
+
+O sino (`/api/notificacoes`) rodava a cada 60 s **em toda tela**, inclusive com
+a aba escondida. Agora o intervalo só roda com a aba visível
+(`src/lib/intervaloVisivel.ts`).
+
+| | Pedidos/dia do sino | % das 100 mil |
+|---|---|---|
+| Antes (60 s sempre, 30 min de app aberto por jogador) | 500 × 30 = **15.000** | 15% |
+| Depois (só com a aba visível) | ~**5.000** | 5% |
+
+> **Estimativa, não medição:** os 30 min de app aberto por jogador e a fração
+> de ~1/3 desse tempo com a aba realmente visível são suposições do cenário,
+> não número do painel. O que está medido é que o pedido **deixa de existir**
+> com a aba escondida (`src/lib/intervaloVisivel.test.ts`). O número real sai
+> do painel da Cloudflare (Workers › Métricas) depois de publicar.
+
+Os carrosséis (banners, pré-save, spotlight) e o `/charts` ganharam a mesma
+guarda — não fazem pedido, mas paravam de consumir CPU/bateria escondidos.
+Catraca: `scripts/polling-sem-visibilidade.ts` (11 arquivos → 6 congelados).
+
+### 8.2 Gravações de KV — o teto mais apertado (1.000/dia)
+
+Cada chave do cache compartilhado (`backend/src/services/cacheKv.ts`) é
+regravada quando o TTL vence **e** alguém pede a rota.
+
+| TTL | Gravações/dia por chave | 7 chaves | 14 chaves |
+|---|---|---|---|
+| 10 min | 144 | **1.008 — passa** | passa |
+| **30 min (adotado)** | **48** | 336 | 672 |
+
+Chaves hoje: `awards:flat-all`, `acervo:<aba>` (2), `forum:comentarios-legado`,
+`forum:comentarios-empireplay-legado`, `forum:topicos-empireplay-legado`,
+`forum:fotos-por-jogador`, `edicaoCharts:semanas-por-codigo` → **8 chaves,
+~384 gravações/dia (38% do teto)**. Sobra folga para dobrar.
+
+Invalidação **não** gasta a mais de forma relevante: ela só acontece na ação
+que mudou o dado (admin publicando, jogador trocando a foto), e um `delete` do
+KV conta como operação de escrita — por isso a aba `Usuários`, escrita o tempo
+todo por motivo que não tem relação com foto, **não** entra no índice
+`DERIVADOS_POR_ABA`.
+
+**Regra que sai disto:** TTL mais curto que 30 min precisa recalcular esta
+tabela. Quem precisa de dado fresco invalida, não encurta o TTL.
+
+### 8.3 Linhas lidas do D1 — o cache do catálogo
+
+Três rotas (`/api/empire-play/musicas`, `/albuns`, `/playlists`) passaram a ler
+o espelho `musicas` (~1.000 linhas) em vez da aba inteira. Sem cache isso
+**triplicaria** a consulta mais pesada do app (Global Constraint 4 do plano:
+não trocar lento por caro).
+
+| | Linhas lidas/dia |
+|---|---|
+| Sem cache, 3 rotas × 500 jogadores × 2 aberturas (suposição) | ~3.000.000 (60% das 5M) |
+| **Com cache de 60 s por isolate (adotado)** | ~**560.000** (11%) |
+
+O cache é invalidado dentro de `buildMusicaUpsertStatement` — único ponto por
+onde todos os caminhos de gravação passam.
+
+### 8.4 Veredito
+
+Nenhum dos três tetos é ultrapassado no cenário de 500 jogadores/dia:
+requisições do Worker ~5% só do sino, gravações de KV 38%, linhas do D1 11%
+pelo catálogo. **O que ainda pode estourar é o da seção 4** (sala da TV com
+mais de ~60 pessoas por 2 h), que não é caminho de leitura e já tem decisão
+própria.
+
+### 8.5 O que a fase D NÃO mexeu, de propósito
+
+| Tela | Custo medido hoje | Quem resolve |
+|---|---|---|
+| `/social` (4 rotas) | **5 leituras de aba inteira**, 0 D1 (`SOCIAL_POSTS`, `SOCIAL_PERFIS` ×2, `SOCIAL_NEWS`, `SOCIAL_BANNERS`, todas `A:ZZ`) | **fase 4, entrega E1** (D1 + paginação). A fase D não repete o trabalho dela |
+| `/api/busca` | 3 abas por busca digitada | pendência nomeada: precisa de ponto de invalidação no fluxo de publicação, que não existe hoje |
+| `Comentarios_Musicas` na rota do tópico | 1 aba por tópico aberto (agora `A:H`, ~90% menos payload) | pendência nomeada: precisa de espelho no D1, do tamanho da migração de álbuns |
