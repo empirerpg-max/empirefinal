@@ -645,6 +645,10 @@ async function despacharApi(
     "/api/tv/processar-participacao",
     "/api/tv/evento-transmissao",
     "/api/tv/evento-admin",
+    "/api/admin/notificacoes-d1/migrar",
+    "/api/admin/notificacoes-d1/ligar",
+    "/api/admin/notificacoes-d1/desligar",
+    "/api/admin/notificacoes-d1/status",
     "/api/uso",
     "/api/uso/resumo",
     "/api/beta/estado",
@@ -1017,6 +1021,26 @@ async function despacharApi(
   } else if (url.pathname.startsWith("/api/admin/d1primeiro/")) {
     const { adminD1PrimeiroController } = await import("../controllers/adminD1PrimeiroController");
     response = await adminD1PrimeiroController(request, url.pathname.split("/").pop() || "");
+  } else if (url.pathname.startsWith("/api/admin/notificacoes-d1/")) {
+    // Fase D, Task 2: carga da aba `Notificacoes` no D1 e virada da leitura do
+    // sino. Rota com dono — gate de admin explícito aqui, como a fila de backup.
+    if (!(await requestProvesAdmin(request))) {
+      return new Response(JSON.stringify({ success: false, error: "Acesso restrito ao admin." }), {
+        status: 403,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const acao = url.pathname.split("/").pop() || "";
+    if (acao !== "status" && request.method !== "POST") {
+      return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { adminMigrarNotificacoesD1Controller } = await import(
+      "../controllers/adminMigrarNotificacoesD1Controller"
+    );
+    response = await adminMigrarNotificacoesD1Controller(request, acao);
   } else if (url.pathname === "/api/admin/fila-backup/despachar") {
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ success: false, error: "Use POST." }), {

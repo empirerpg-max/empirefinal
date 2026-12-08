@@ -41,3 +41,12 @@ test("rota POST /api/beta/boas-vindas existe: sem login 401, GET 405", async () 
   expect(get).not.toBeNull();
   expect(get!.status).toBe(405);
 });
+
+// Fase D, Task 2: as rotas da virada do sino existem no roteador e exigem admin.
+test("rotas de notificacoes-d1 existem e exigem admin", async () => {
+  for (const acao of ["migrar", "ligar", "desligar", "status"]) {
+    const r = await chamar(`/api/admin/notificacoes-d1/${acao}`);
+    expect(r).not.toBeNull();
+    expect(r!.status).toBe(403); // sem sessão de admin
+  }
+});

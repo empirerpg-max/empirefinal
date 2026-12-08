@@ -292,6 +292,54 @@ export async function medirTudo(filtro?: string): Promise<Medida[]> {
   return fora;
 }
 
+// ------------------------------------------------------------- cenários
+// Correção que só vale depois de uma virada de estado (a do sino, Task 2, não
+// acontece com o deploy: o admin roda a migração e liga) não aparece na
+// varredura acima — lá o D1 está vazio e o estado desligado, que é o "antes".
+// Cada cenário aqui monta o "depois" e mede a MESMA rota, para o par de números
+// do plano (Global Constraint 1) existir sem depender de produção.
+
+export interface Cenario {
+  nome: string;
+  rota: string;
+  preparar: () => Promise<void>;
+}
+
+export const CENARIOS: Cenario[] = [
+  {
+    nome: "sino com as notificações já no D1 (Task 2, depois)",
+    rota: "/api/notificacoes",
+    preparar: async () => {
+      // D1 de verdade (bun:sqlite) no lugar do falso vazio: a consulta do sino
+      // precisa rodar SQL para o número valer algo.
+      const { instalarFakeD1 } = await import("./helpers/fakeD1.ts");
+      instalarFakeD1();
+      const DB = await import(R + "services/notificacoesDbService.ts");
+      await DB.garantirTabelaNotificacao();
+      const aba: string[][] = [["ID", "Dono", "Autor", "Nome", "Tipo", "Título", "Tópico", "Trecho", "Data", "Lida", "Evento"]];
+      // 2000 notificações, de 40 jogadores: tamanho de aba de verdade, para o
+      // número não sair bonito só porque a tabela é pequena.
+      for (let i = 0; i < 2000; i++) {
+        const dia = String((i % 28) + 1).padStart(2, "0");
+        aba.push([`N${i}`, `jogador-${i % 40}`, "9", "Bia", "musica", "Faixa", `T${i}`, "oi", `${dia}/11/2026 10:00`, i % 3 ? "TRUE" : "FALSE", "comentario_forum"]);
+      }
+      aba.push([`Nmeu`, "jogador-teste", "9", "Bia", "musica", "Faixa", "Tmeu", "oi", "01/12/2026 10:00", "FALSE", "comentario_forum"]);
+      await DB.migrarDaAba(aba);
+      await DB.definirLeituraNoD1(true);
+    },
+  },
+];
+
+async function medirCenarios(): Promise<Medida[]> {
+  const fora: Medida[] = [];
+  for (const c of CENARIOS) {
+    await c.preparar();
+    const m = await medirRota({ rota: c.rota, tela: c.nome, metodo: "GET" });
+    fora.push({ ...m, rota: `${c.rota} [${c.nome}]` });
+  }
+  return fora;
+}
+
 // ------------------------------------------------------------------- saída
 function resumoPorTela(medidas: Medida[]) {
   const m = new Map<string, { sheets: number; d1: number; rotas: number }>();
@@ -322,16 +370,22 @@ if (import.meta.main) {
   console.log(`\n--- rotas que leem aba INTEIRA: ${piores.length} de ${medidas.length} ---`);
   for (const m of piores) console.log(`${String(m.sheets).padStart(2)} sheets  ${m.rota}  ->  ${m.inteiras.join(", ")}`);
 
+  const cenarios = rotaFiltro ? [] : await medirCenarios();
+  if (cenarios.length) {
+    console.log("\n--- cenários (o \"depois\" de correção que depende de virada de estado) ---");
+    for (const c of cenarios) console.log(`${String(c.sheets).padStart(2)} sheets  ${String(c.d1).padStart(2)} d1   ${c.rota}`);
+  }
+
   if (args.includes("--gravar")) {
-    const corpo = { medidoEm: new Date().toISOString().slice(0, 10), nota: "Piso medido com Google e D1 falsos; ms não é latência real. Ver scripts/medir-custo-servidor.ts.", medidas, resumo };
+    const corpo = { medidoEm: new Date().toISOString().slice(0, 10), nota: "Piso medido com Google e D1 falsos; ms não é latência real. Ver scripts/medir-custo-servidor.ts.", medidas, cenarios, resumo };
     await Bun.write(ARQUIVO, JSON.stringify(corpo, null, 2) + "\n");
     console.log(`\ngravado em ${ARQUIVO}`);
   }
   if (args.includes("--conferir")) {
-    const antes = (await Bun.file(ARQUIVO).json()) as { medidas: Medida[] };
-    const porRota = new Map(antes.medidas.map((m) => [m.rota, m]));
+    const antes = (await Bun.file(ARQUIVO).json()) as { medidas: Medida[]; cenarios?: Medida[] };
+    const porRota = new Map([...antes.medidas, ...(antes.cenarios ?? [])].map((m) => [m.rota, m]));
     const pioras: string[] = [];
-    for (const m of medidas) {
+    for (const m of [...medidas, ...cenarios]) {
       const a = porRota.get(m.rota);
       if (!a) { pioras.push(`${m.rota}: rota nova, sem "antes" gravado (rode --gravar)`); continue; }
       if (m.sheets > a.sheets) pioras.push(`${m.rota}: sheets ${a.sheets} -> ${m.sheets}`);
@@ -342,6 +396,6 @@ if (import.meta.main) {
       for (const p of pioras) console.error(`  ${p}`);
       process.exit(1);
     }
-    console.log(`\nOK: nenhuma das ${medidas.length} rotas ficou mais cara que o gravado.`);
+    console.log(`\nOK: nenhuma das ${medidas.length + cenarios.length} rotas/cenários ficou mais cara que o gravado.`);
   }
 }

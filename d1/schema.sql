@@ -139,6 +139,29 @@ CREATE INDEX IF NOT EXISTS idx_fila_backup_aba ON fila_backup_planilha(planilha,
 CREATE TABLE IF NOT EXISTS planilha_virtual_guarda (falhou INTEGER NOT NULL CHECK (falhou = 0));
 CREATE TABLE IF NOT EXISTS catalogo_estado_aba (aba TEXT PRIMARY KEY, estado TEXT NOT NULL, atualizado_em_ms INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS despachante_lock (id INTEGER PRIMARY KEY CHECK (id = 1), ate_ms INTEGER NOT NULL);
+-- Sino (fase D, Task 2): notificações lidas do D1 em vez da aba `Notificacoes`
+-- INTEIRA a cada tela que o jogador abre. `linha` é a linha da aba, usada para
+-- a cópia da célula "Lida" (J) pela fila de backup. Criada sob demanda pelo app
+-- (notificacoesDbService.garantirTabelaNotificacao).
+CREATE TABLE IF NOT EXISTS notificacao (
+  id TEXT PRIMARY KEY,
+  dono_id TEXT NOT NULL,
+  dono_norm TEXT NOT NULL,
+  autor_id TEXT NOT NULL DEFAULT '',
+  autor_nome TEXT NOT NULL DEFAULT '',
+  tipo_media TEXT NOT NULL DEFAULT '',
+  titulo_media TEXT NOT NULL DEFAULT '',
+  topico_id TEXT NOT NULL DEFAULT '',
+  comentario TEXT NOT NULL DEFAULT '',
+  data_br TEXT NOT NULL DEFAULT '',
+  data_ms INTEGER NOT NULL DEFAULT 0,
+  lida INTEGER NOT NULL DEFAULT 0,
+  evento TEXT NOT NULL DEFAULT '',
+  linha INTEGER NOT NULL
+);
+-- Cobre o WHERE e as DUAS colunas da ordem do sino (data, e empate pela posição
+-- na aba de baixo para cima): a consulta nunca varre a tabela.
+CREATE INDEX IF NOT EXISTS idx_notificacao_dono ON notificacao(dono_norm, data_ms DESC, linha DESC);
 -- Empire TV: presença por minuto, uma linha por pessoa por segmento da transmissão.
 CREATE TABLE IF NOT EXISTS tv_presenca (programa_id TEXT NOT NULL, jogador_id TEXT NOT NULL, nome TEXT, minutos TEXT NOT NULL, atualizado_em INTEGER NOT NULL, PRIMARY KEY (programa_id, jogador_id)) WITHOUT ROWID;
 -- Empire TV: enquetes do chat e votos (só chave primária).

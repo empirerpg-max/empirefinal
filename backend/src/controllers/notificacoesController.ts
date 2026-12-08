@@ -31,6 +31,15 @@ import {
 // "comentario_forum", o único evento que existia antes).
 // Pra eventos do Empire Social: E="social", F=trecho da publicação,
 // G=id do post (link /social?postId=...).
+import {
+  daLinhaDaAba,
+  espelharNotificacao,
+  leituraNoD1,
+  listarDoDono,
+  marcarLida as marcarLidaD1,
+  marcarTodasLidas as marcarTodasLidasD1,
+} from "../services/notificacoesDbService";
+
 const NOTIF_SHEET = "Notificacoes";
 const NOTIF_HEADER = [
   "ID",
@@ -162,7 +171,7 @@ export async function registrarNotificacao(params: RegistrarNotificacaoParams): 
     await ensureNotifSheet();
     const nowStr = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
     const id = `N${Date.now()}${Math.floor(Math.random() * 1000)}`;
-    const linha = await googleSheetsService.principal.appendRow(NOTIF_SHEET, [
+    const celulas = [
       id,
       ownerClean,
       autorClean,
@@ -174,8 +183,16 @@ export async function registrarNotificacao(params: RegistrarNotificacaoParams): 
       nowStr,
       "FALSE",
       params.evento,
-    ]);
+    ];
+    const linha = await googleSheetsService.principal.appendRow(NOTIF_SHEET, celulas);
     gravou = linha != null;
+    // Espelha no D1 com a linha que a PLANILHA deu (fase D, Task 2). Quem numera
+    // a linha continua sendo a planilha, de propósito: é a linha que o "marcar
+    // como lida" vai reescrever depois (célula J), então inventar número aqui
+    // escreveria TRUE na linha errada se os dois lados saíssem de sincronia.
+    if (linha != null) {
+      await espelharNotificacao(daLinhaDaAba(celulas), linha);
+    }
   } catch (err) {
     console.warn("[notificacoesController] Falha ao registrar notificação:", err);
   }
@@ -217,11 +234,33 @@ export async function registrarNotificacoesEmLote(itens: RegistrarNotificacaoPar
       p.evento,
     ]);
     await appendRows("principal", NOTIF_SHEET, linhas);
+    // `appendRows` não devolve as linhas gravadas, então as descobre pelo id
+    // (único por construção) relendo só a coluna A. Uma leitura a mais, e ela
+    // acontece em cron/ação de admin — nunca em pedido de jogador.
+    await espelharLoteNoD1(linhas).catch((err) =>
+      console.warn("[notificacoesController] Falha ao espelhar o lote no D1 (ignorado):", err),
+    );
     return true;
   } catch (err) {
     console.warn("[notificacoesController] Falha ao registrar notificações em lote:", err);
     return false;
   }
+}
+
+/**
+ * Descobre em que linha da aba cada linha do lote caiu (pelo id, na coluna A) e
+ * espelha todas no D1. Sem isto, um lembrete da TV gravado depois da virada não
+ * apareceria no sino de ninguém.
+ */
+async function espelharLoteNoD1(linhasGravadas: string[][]): Promise<void> {
+  const ids = new Map(linhasGravadas.map((l) => [l[0], l]));
+  const colunaA = await googleSheetsService.principal.readValues(NOTIF_SHEET, "A:A").catch(() => []);
+  await Promise.all(
+    colunaA.map((r, i) => {
+      const celulas = ids.get((r?.[0] || "").trim());
+      return celulas ? espelharNotificacao(daLinhaDaAba(celulas), i + 1) : undefined;
+    }),
+  );
 }
 
 /** Só o push de uma notificação (se a pessoa ativou e o tipo está ligado). Nunca lança. */
@@ -259,6 +298,23 @@ export async function getNotificacoesController(request: Request): Promise<Respo
     const dono = await donoDaRequisicao(request, new URL(request.url).searchParams.get("tgId"));
     if (!dono.ok) return negado(dono.status);
     const tgId = dono.tgId;
+
+    // Fase D, Task 2 (achado A1): com a leitura já virada para o D1, as 50
+    // últimas saem de um SELECT com índice, em vez de ler a aba INTEIRA a cada
+    // tela que o jogador abre. `null` = tabela vazia (ninguém migrou ainda) e
+    // aí segue pela planilha, em vez de mostrar sino vazio a todo mundo.
+    if (await leituraNoD1()) {
+      const doD1 = await listarDoDono(tgId, 50).catch((err) => {
+        console.warn("[getNotificacoesController] D1 falhou, lendo a planilha:", err);
+        return null;
+      });
+      if (doD1) {
+        return new Response(
+          JSON.stringify({ success: true, data: { items: doD1.items, unreadCount: doD1.naoLidas } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+    }
 
     const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
     const normTg = normalizeComparison(tgId);
@@ -320,6 +376,18 @@ export async function marcarNotificacaoLidaController(request: Request): Promise
     const id = typeof body.id === "string" ? body.id.trim() : "";
     if (!id) return resp(400, { success: false, error: "id é obrigatório." });
 
+    // Com o D1 virado: acha pelo id no SQL e a aba recebe a célula J pela fila
+    // de backup, no mesmo `db.batch` da gravação (ver notificacoesDbService).
+    if (await leituraNoD1()) {
+      const ok = await marcarLidaD1(tgId, id).catch((err) => {
+        console.warn("[marcarNotificacaoLidaController] D1 falhou, usando a planilha:", err);
+        return null;
+      });
+      if (ok === true) return resp(200, { success: true });
+      // `false` = não é do dono ou não existe: 404, igual a hoje, sem dizer qual.
+      if (ok === false) return resp(404, { success: false, error: "Notificação não encontrada." });
+    }
+
     const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
     const normTg = normalizeComparison(tgId);
     let achou = -1;
@@ -351,6 +419,21 @@ export async function marcarNotificacoesLidasController(request: Request): Promi
     const dono = await donoDaRequisicao(request, body.tgId ?? null);
     if (!dono.ok) return negado(dono.status);
     const tgId = dono.tgId;
+
+    if (await leituraNoD1()) {
+      const feito = await marcarTodasLidasD1(tgId)
+        .then(() => true)
+        .catch((err) => {
+          console.warn("[marcarNotificacoesLidasController] D1 falhou, usando a planilha:", err);
+          return false;
+        });
+      if (feito) {
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
 
     const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
     const normTg = normalizeComparison(tgId);
