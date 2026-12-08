@@ -77,6 +77,11 @@ isolados() {
   done
   scripts/rodar-testes-isolados.sh "${lista[@]}"
 }
+# Testes da fase D que NÃO usam mock.module (ficam fora do runner isolado).
+etapa "testes da fase D (cache compartilhado e faixas)" bun test \
+  scripts/cache-derivado-de-aba.test.ts \
+  scripts/semanas-edicao-charts-kv.test.ts \
+  scripts/forum-topico-faixa.test.ts
 etapa "testes isolados (mock.module)" isolados
 
 if [ "${PULAR:-}" != "navegador" ]; then

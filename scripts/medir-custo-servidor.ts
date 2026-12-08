@@ -403,10 +403,6 @@ export const CENARIOS: Cenario[] = [
       const { invalidateCache } = await import(R + "services/shortCache.ts");
       const { lerOuMontar } = await import(R + "services/cacheKv.ts");
       const SS = await import(R + "services/sheetsService.ts");
-      // O isolate que já serviu um tópico também tem o mapa de fotos montado
-      // (10 min) — é esse o estado morno de verdade.
-      const { fotosPorJogadorId } = await import(R + "services/fotoPerfilPorId.ts");
-      await fotosPorJogadorId();
       for (const [chave, aba] of [
         ["forum:comentarios-legado", "Comentarios"],
         ["forum:comentarios-empireplay-legado", "Comentarios_EmpirePlay"],
@@ -415,6 +411,18 @@ export const CENARIOS: Cenario[] = [
         await lerOuMontar(chave, 600, () => SS.sheetsService.readSheetObjects(aba));
         invalidateCache(chave); // isolate NOVO; o KV sobrevive
       }
+      // Mapa de fotos (aba `Usuários` inteira) e semanas no chart (duas faixas
+      // de 5.000 linhas na EDIÇÃO CHARTS): os dois também moraram no cache por
+      // isolate e agora estão no KV, então o isolate NOVO não deve pagar nenhum
+      // dos dois. Aquece no KV e esquece a cópia do isolate, como acima.
+      const { fotosPorJogadorId, CHAVE_CACHE_FOTOS } = await import(R + "services/fotoPerfilPorId.ts");
+      await fotosPorJogadorId();
+      invalidateCache(CHAVE_CACHE_FOTOS);
+      const { getSemanasPorCodigoUnicoEdicaoCharts, CHAVE_CACHE_SEMANAS_EDICAO_CHARTS } = await import(
+        R + "controllers/empirePlayController.ts"
+      );
+      await getSemanasPorCodigoUnicoEdicaoCharts("emp001");
+      invalidateCache(CHAVE_CACHE_SEMANAS_EDICAO_CHARTS);
     },
   },
   {

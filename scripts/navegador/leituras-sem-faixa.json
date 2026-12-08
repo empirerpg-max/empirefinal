@@ -1,6 +1,6 @@
 {
   "nota": "Catraca da fase D: leituras sem faixa de células por arquivo de caminho de jogador. Pode cair, nunca subir. Regravar só depois de BAIXAR (bun scripts/leituras-sem-faixa.ts --gravar).",
-  "total": 200,
+  "total": 199,
   "porArquivo": {
     "controllers/acervoController.ts": 5,
     "controllers/artistasController.ts": 9,
@@ -11,7 +11,7 @@
     "controllers/catalogController.ts": 5,
     "controllers/chartsController.ts": 1,
     "controllers/editController.ts": 3,
-    "controllers/empirePlayController.ts": 12,
+    "controllers/empirePlayController.ts": 11,
     "controllers/enqueteController.ts": 3,
     "controllers/fortunaChartsController.ts": 7,
     "controllers/forumController.ts": 8,

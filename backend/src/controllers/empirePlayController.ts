@@ -180,15 +180,29 @@ function stripArtistPrefixNormalized(normalizedValue: string): string {
  * conseguir escrever de volta na célula certa (ex: reações de comentário),
  * já que readSheetObjects descarta essa informação.
  */
+/**
+ * Largura que as abas de comentário realmente usam: A tópico, B jogadorId,
+ * C jogador, D comentário/nota, E/F reações (ver REACTION_COLUMN no
+ * forumController), G reply_to (coluna_7) e H a marca "sem avaliação".
+ *
+ * Fase D (pedido do dono, 08/12 — esta rota deu 503 em produção): a leitura
+ * era sem faixa, ou seja A:ZZ, trazendo a largura inteira da aba a cada tópico
+ * aberto. `montarComentarioDoForum` não lê nada além de H, e o comparador em
+ * `scripts/forum-topico-faixa.test.ts` prova que o comentário montado sai
+ * idêntico com A:H e com a largura inteira.
+ */
+const FAIXA_ABAS_COMENTARIO = "A:H";
+
 async function readSheetObjectsWithRowIndex(
   sheetName: string,
+  faixa: string = FAIXA_ABAS_COMENTARIO,
 ): Promise<{ rec: SheetRecord; rowIndex: number }[]> {
   // Comentarios_MV pode vir do D1 (chave "videos:leitura-d1", ver
   // videosD1Leitura.ts) — mesmas linhas, nas mesmas posições.
   const rawRows =
     sheetName === "Comentarios_MV"
       ? await linhasDaAbaDeVideo(sheetName).catch(() => [])
-      : await sheetsService.readValues(sheetName).catch(() => []);
+      : await sheetsService.readValues(sheetName, faixa).catch(() => []);
   return objetosComRowIndex(sheetName, rawRows);
 }
 
@@ -301,7 +315,7 @@ export function comentarioPertenceAoTopico(
  * caminho rápido de vídeo (topicoVideoRapido) montar exatamente o mesmo
  * formato.
  */
-function montarComentarioDoForum(
+export function montarComentarioDoForum(
   rec: SheetRecord,
   idx: number,
   ctx: {
@@ -2273,7 +2287,12 @@ export async function getEmpirePlayForumTopicController(
           }>();
         const linhasD1 = comentariosResult.results || [];
         if (linhasD1.length > 0) {
-          const albunsRecords = await sheetsService.readSheetObjects("Albuns").catch(() => []);
+          // Fase D: era `readSheetObjects("Albuns")`, a aba INTEIRA da planilha,
+          // dentro do caminho RÁPIDO (o que já tinha os comentários no D1) —
+          // justamente o caminho que não devia tocar o Google. `lerAlbunsComoObjetos`
+          // usa o espelho do D1 quando a chave "albuns:leitura-d1" está ligada e
+          // cai na planilha quando não está, com as MESMAS linhas.
+          const albunsRecords = await lerAlbunsComoObjetos().catch(() => []);
           const targetIdx = albunsRecords.findIndex((rec, idx) => {
             const item = buildCleanItem("Album", rec, idx);
             const recTopicId =

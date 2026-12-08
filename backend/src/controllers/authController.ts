@@ -599,11 +599,11 @@ export async function updateProfileController(request: Request): Promise<Respons
 
     const nomeAtualizado = novoNome || match.rec["usuario"] || usuario;
 
-    // Fase D, Task 3: o mapa id -> foto do perfil fica em cache de 10 min para o
-    // tópico do Fórum não reler a aba `Usuários` inteira. Quem acabou de trocar
-    // a própria foto não pode ver a antiga até o TTL vencer (Global Constraint 5
-    // do plano: ação do jogador invalida o cache dela).
-    invalidarFotos();
+    // Fase D: o mapa id -> foto do perfil fica em cache compartilhado (KV, 30
+    // min) para nenhuma tela reler a aba `Usuários` inteira. Quem acabou de
+    // trocar a própria foto não pode ver a antiga até o TTL vencer (Global
+    // Constraint 5 do plano: ação do jogador invalida o cache dela).
+    await invalidarFotos();
 
     return new Response(
       JSON.stringify({
