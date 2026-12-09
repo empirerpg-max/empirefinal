@@ -811,8 +811,22 @@ Expected: PASS, **sem exceção nova** (Global Constraint 12).
 
 - [ ] **Step 6: `anterior-igual` de novo e commit**
 
-Expected: 0 diferença fora de `[data-seguidores]` — as correções de toque mudam área de toque, não desenho; onde
-mudarem desenho, parar e avisar o dono (R3 autoriza visual, mas o dono vê a captura antes).
+Expected: 0 diferença fora de `[data-seguidores]`.
+
+**Ruling R14 (as correções da R3 saem em duas camadas).** As peças antigas são as MESMAS nas duas versões, então
+toda correção visual nelas mudaria o pixel da versão anterior, que a restrição 3 proíbe sem exceção nomeada. Por
+isso:
+
+- **Invisível, vale nas duas versões:** alvo de toque efetivo (área de toque por `::after`/`inset` negativo, que
+  não muda desenho nenhum) e a entrada própria no histórico para o voltar. `anterior-igual` continua em 0.
+- **Visível (contraste em hex e texto que quebra em vez de cortar), só no Beta por enquanto:** cada peça extraída
+  recebe `visual?: "antigo" | "beta"` (padrão `"antigo"`), e só o caminho Beta passa `"beta"`. A versão anterior
+  continua desenhada como hoje, pixel a pixel.
+- O dono vê as capturas antes/depois no fechamento da entrega e decide se a versão anterior também recebe o
+  desenho corrigido — se receber, aí sim entra uma terceira exceção nomeada no `anterior-igual`, com o número
+  deste Ruling. O prop `visual` morre na fase 6, junto com a versão anterior.
+
+Se alguma correção de toque mudar desenho mesmo com a técnica de área de toque, parar e avisar.
 
 ```bash
 git commit -am "fix(social): toque de 44 px, contraste e voltar nas pecas antigas (composer, TikTok, Stories)"
