@@ -317,6 +317,33 @@ test("criar post: D1 + item `update A{linha}:M{linha}` com as 13 células, sem t
   expect(prestigios.map((x) => x.chave)).toContain("post_social");
 });
 
+/** Registra, de cada `d.batch`, o SQL das declarações (para provar "a ação e a cópia na fila saem no MESMO batch"). */
+function espiarBatches(): string[][] {
+  const g = globalThis as unknown as { __CATALOGO_DB__: { prepare: (s: string) => any; batch: (st: any[]) => Promise<unknown> } };
+  const batches: string[][] = [];
+  const prepOriginal = g.__CATALOGO_DB__.prepare;
+  const batchOriginal = g.__CATALOGO_DB__.batch;
+  const marcar = (st: any, sql: string): any => ({ ...st, __sql: sql, bind: (...v: unknown[]) => marcar(st.bind(...v), sql) });
+  g.__CATALOGO_DB__.prepare = (sql: string) => marcar(prepOriginal(sql), sql);
+  g.__CATALOGO_DB__.batch = (st: any[]) => {
+    batches.push(st.map((x) => String(x.__sql ?? "")));
+    return batchOriginal(st);
+  };
+  return batches;
+}
+
+test("Task 5 (P6): criar post grava o post E a cópia na fila no MESMO batch (um só, transacional)", async () => {
+  await ligarD1();
+  const batches = espiarBatches();
+  const r = await criarPost({ texto: "um batch só", subtipo: "Feed" }, "55555", tokenJogador);
+  expect(((await r.json()) as { ok: boolean }).ok).toBe(true);
+  const dosPosts = batches.filter((b) => b.some((q) => /INSERT\b.*\bsocial_post\b/is.test(q)));
+  expect(dosPosts).toHaveLength(1);
+  expect(dosPosts[0].some((q) => /INSERT\b.*\bfila_backup_planilha\b/is.test(q))).toBe(true);
+  // e a fila não ganhou nenhum batch só dela
+  expect(batches.filter((b) => b.every((q) => /fila_backup_planilha/.test(q)))).toEqual([]);
+});
+
 /**
  * Faz as `n` primeiras leituras de "próxima linha" esperarem umas pelas outras: todas veem o MESMO
  * MAX(linha), como duas pessoas postando no mesmo instante. Sem isso a corrida depende da sorte.
