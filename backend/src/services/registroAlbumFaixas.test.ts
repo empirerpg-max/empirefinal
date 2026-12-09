@@ -84,17 +84,17 @@ describe("exceções (09/12/2026)", () => {
 
 describe("fila semanal", () => {
   it("libera só a partir de sexta 12h de Brasília", () => {
-    expect(itensVencidos(Date.UTC(2026, 11, 11, 14, 59), new Set())).toHaveLength(0);
-    expect(itensVencidos(Date.UTC(2026, 11, 11, 15, 0), new Set()).map((f) => f.jogador)).toEqual([
+    expect(itensVencidos(Date.UTC(2026, 11, 18, 14, 59), new Set())).toHaveLength(0);
+    expect(itensVencidos(Date.UTC(2026, 11, 18, 15, 0), new Set()).map((f) => f.jogador)).toEqual([
       "Wesley",
       "Justino",
       "Lucas B.",
     ]);
   });
-  it("não repete o que já saiu e acaba em 01/01", () => {
+  it("não repete o que já saiu e acaba em 08/01", () => {
     const feitos = new Set(["f1-wesley", "f1-justino", "f1-lucas"]);
-    expect(itensVencidos(Date.UTC(2026, 11, 18, 15), feitos)).toHaveLength(2);
-    expect(itensVencidos(Date.UTC(2027, 0, 2), new Set()).length).toBe(FILA_SEMANAL.length);
+    expect(itensVencidos(Date.UTC(2026, 11, 25, 15), feitos)).toHaveLength(2);
+    expect(itensVencidos(Date.UTC(2027, 0, 9), new Set()).length).toBe(FILA_SEMANAL.length);
   });
   it("1 linha por jogador por sexta", () => {
     const porDia = new Map<number, string[]>();

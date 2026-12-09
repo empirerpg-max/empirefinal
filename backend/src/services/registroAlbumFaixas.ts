@@ -350,7 +350,7 @@ export async function gravarRetroativo(): Promise<{
 // O retroativo deu tudo de uma vez a quem comentou em vários álbuns. O dono
 // manteve 1 linha por jogador (a do álbum mais antigo) e apagou as outras 8 à
 // mão; elas voltam 1 por jogador a cada sexta, 12h de Brasília, do álbum mais
-// antigo pro mais novo. Quem libera é o cron (src/server.ts, ciclo da hora).
+// antigo pro mais novo, a partir de 18/12 (pedido do dono). Quem libera é o cron (src/server.ts, ciclo da hora).
 const SEXTA_12H = (aaaa: number, mm: number, dd: number) => Date.UTC(aaaa, mm - 1, dd, 15); // 12h BRT = 15h UTC
 export const FILA_SEMANAL: {
   chave: string;
@@ -361,56 +361,56 @@ export const FILA_SEMANAL: {
 }[] = [
   {
     chave: "f1-wesley",
-    quando: SEXTA_12H(2026, 12, 11),
+    quando: SEXTA_12H(2026, 12, 18),
     jogador: "Wesley",
     album: "Rayna - In Honor of Music and Life Itself",
     categoria: "ÁLBUNS - +15",
   },
   {
     chave: "f1-justino",
-    quando: SEXTA_12H(2026, 12, 11),
+    quando: SEXTA_12H(2026, 12, 18),
     jogador: "Justino",
     album: "Rayna - In Honor of Music and Life Itself",
     categoria: "ÁLBUNS - +15",
   },
   {
     chave: "f1-lucas",
-    quando: SEXTA_12H(2026, 12, 11),
+    quando: SEXTA_12H(2026, 12, 18),
     jogador: "Lucas B.",
     album: "Max Gorghan - FOLLIA",
     categoria: "ÁLBUNS - 11 E 15",
   },
   {
     chave: "f2-wesley",
-    quando: SEXTA_12H(2026, 12, 18),
+    quando: SEXTA_12H(2026, 12, 25),
     jogador: "Wesley",
     album: "Rayna - AFTERPARTY",
     categoria: "ÁLBUNS - +15",
   },
   {
     chave: "f2-justino",
-    quando: SEXTA_12H(2026, 12, 18),
+    quando: SEXTA_12H(2026, 12, 25),
     jogador: "Justino",
     album: "Rayna - AFTERPARTY",
     categoria: "ÁLBUNS - +15",
   },
   {
     chave: "f3-wesley",
-    quando: SEXTA_12H(2026, 12, 25),
+    quando: SEXTA_12H(2027, 1, 1),
     jogador: "Wesley",
     album: "Cowboy Fresh - DERBY",
     categoria: "ÁLBUNS - 11 E 15",
   },
   {
     chave: "f3-justino",
-    quando: SEXTA_12H(2026, 12, 25),
+    quando: SEXTA_12H(2027, 1, 1),
     jogador: "Justino",
     album: "Max Gorghan - FOLLIA",
     categoria: "ÁLBUNS - 11 E 15",
   },
   {
     chave: "f4-wesley",
-    quando: SEXTA_12H(2027, 1, 1),
+    quando: SEXTA_12H(2027, 1, 8),
     jogador: "Wesley",
     album: "Samantha Cooper - WELL, IT’S OVER",
     categoria: "ÁLBUNS - 11 E 15",
