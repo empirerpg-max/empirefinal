@@ -23,7 +23,10 @@ export const MINIMO_LINHAS_PLANILHA = 100;
 export const chaoDeExclusoes = (total: number) => Math.max(20, Math.ceil(total * 0.05));
 
 export interface PlanoApagar {
-  apagar: string[];
+  /** Tudo que está no D1 e a planilha não tem mais — SEMPRE preenchido, mesmo bloqueado:
+   *  sem a lista, quem lê a simulação não consegue decidir se o bloqueio é susto ou lixo real. */
+  sobrando: string[];
+  /** `true` = não execute as exclusões desta rodada (passou do teto). */
   bloqueado: boolean;
   motivo?: string;
 }
@@ -42,12 +45,12 @@ export function planoApagarMusicas(
   const teto = chaoDeExclusoes(new Set(chavesNoD1).size);
   if (!opcoes.forcar && sobrando.length > teto) {
     return {
-      apagar: [],
+      sobrando,
       bloqueado: true,
       motivo: `${sobrando.length} linhas sobrando no D1 (teto desta rodada: ${teto}) — nada apagado. Confira a planilha e repita com forçar.`,
     };
   }
-  return { apagar: sobrando, bloqueado: false };
+  return { sobrando, bloqueado: false };
 }
 
 export interface ResultadoReconciliacao {
@@ -56,6 +59,7 @@ export interface ResultadoReconciliacao {
   linhasD1: number;
   /** Linhas da planilha reescritas no D1 (upsert; inclui as que já estavam iguais). */
   gravadas: number;
+  /** Candidatas a sair do D1. Com `bloqueado`, ficam todas — a lista é só o relatório. */
   apagar: { chave: string; titulo: string; codigo: string | null }[];
   bloqueado: boolean;
   motivo?: string;
@@ -107,7 +111,7 @@ export async function reconciliarMusicasD1(
 
   const plano = planoApagarMusicas(chavesEsperadas, d1.map((r) => r.chave), opcoes);
   const porChave = new Map(d1.map((r) => [r.chave, r]));
-  const apagar = plano.apagar.map((chave) => ({
+  const apagar = plano.sobrando.map((chave) => ({
     chave,
     titulo: porChave.get(chave)?.titulo ?? "",
     codigo: porChave.get(chave)?.codigo_unico ?? null,
@@ -119,8 +123,10 @@ export async function reconciliarMusicasD1(
 
   // Grava primeiro, apaga depois: se a escrita falhar no meio, nada some antes de entrar.
   for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
-  for (let i = 0; i < plano.apagar.length; i += 50) {
-    await db.batch(plano.apagar.slice(i, i + 50).map((chave) => db.prepare("DELETE FROM musicas WHERE chave = ?").bind(chave)));
+  if (!plano.bloqueado) {
+    for (let i = 0; i < plano.sobrando.length; i += 50) {
+      await db.batch(plano.sobrando.slice(i, i + 50).map((chave) => db.prepare("DELETE FROM musicas WHERE chave = ?").bind(chave)));
+    }
   }
   invalidateCache(CHAVE_CACHE_CATALOGO_MUSICAS); // o catálogo lê do cache de 60 s
   return { ...base, confirmado: true, gravadas: statements.length, apagar, bloqueado: plano.bloqueado, motivo: plano.motivo };
