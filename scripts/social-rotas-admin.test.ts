@@ -10,7 +10,8 @@ mock.module(R + "google/service-account.ts", () => ({
   readRuntimeEnv: () => "",
 }));
 const { handleEmpireApiRoutes } = await import(R + "routes/api.ts");
-const { ADMIN_TG_ID } = await import(R + "services/sessionService.ts");
+const { ADMIN_TG_ID, issueSessionToken } = await import(R + "services/sessionService.ts");
+const { googleSheetsService } = await import(R + "services/googleSheetsService.ts");
 
 const ACOES = ["migrar", "ligar", "desligar", "status"];
 
@@ -47,4 +48,31 @@ test("token que não é de ninguém também é 403", async () => {
     }),
   );
   expect(r!.status).toBe(403);
+});
+
+// O caso que a restrição 9 nomeia: "jogador comum faz a ação". Token VÁLIDO, de quem existe na
+// aba Usuários com perfil de jogador (não Admin), nas quatro rotas.
+test("token válido de jogador que NÃO é admin: 403 nas 4 rotas (a prova de admin chegou a olhar a aba)", async () => {
+  let leituras = 0;
+  googleSheetsService.usuarios.readValues = (async () => {
+    leituras++;
+    return [
+      ["ID", "Usuário", "Tipo de Perfil"],
+      ["55555", "Jogadora", "Jogador"],
+    ];
+  }) as typeof googleSheetsService.usuarios.readValues;
+  const token = await issueSessionToken("Jogadora", "55555");
+  for (const acao of ACOES) {
+    const antes = leituras;
+    const r = await handleEmpireApiRoutes(
+      new Request(`https://w.exemplo/api/admin/social-d1/${acao}`, {
+        method: acao === "status" ? "GET" : "POST",
+        headers: { authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: acao === "status" ? undefined : JSON.stringify({ tgId: ADMIN_TG_ID }),
+      }),
+    );
+    expect(r).not.toBeNull();
+    expect(r!.status).toBe(403);
+    expect(leituras).toBeGreaterThan(antes); // o token foi aceito como sessão e a aba decidiu: não é admin
+  }
 });
