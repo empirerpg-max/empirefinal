@@ -222,8 +222,8 @@ CREATE TABLE IF NOT EXISTS social_post (
   data_ms INTEGER NOT NULL DEFAULT 0,
   linha INTEGER NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, id DESC);
-CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, linha ASC);
+CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, linha ASC);
 CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC);
 CREATE TABLE IF NOT EXISTS social_perfil (
   artista TEXT NOT NULL,
@@ -250,8 +250,6 @@ CREATE TABLE IF NOT EXISTS social_comentario (
   linha INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_social_comentario_post ON social_comentario(post_id, data_ms, linha);
-artista;
-rede;
 CREATE TABLE IF NOT EXISTS social_curtida (
   post_id TEXT NOT NULL,
   jogador_id TEXT NOT NULL,

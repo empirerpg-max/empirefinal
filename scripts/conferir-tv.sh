@@ -128,6 +128,9 @@ etapa "leituras sem faixa de células (catraca)" bun scripts/leituras-sem-faixa.
 etapa "testes da catraca de leituras" bun test scripts/leituras-sem-faixa.test.ts
 # Fase D (Task 12): catraca dos intervalos que correm com a aba ESCONDIDA. Pede
 # `agendarVisivel` (src/lib/intervaloVisivel.ts) em todo intervalo novo.
+# d1/schema.sql tem de bater com os CREATE dos serviços (índice velho não é recriado pelo IF NOT EXISTS).
+etapa "d1/schema.sql x serviços (catraca)" bun scripts/schema-vs-servico.ts
+etapa "testes da catraca do schema" bun test scripts/schema-vs-servico.test.ts
 etapa "intervalos sem guarda de visibilidade (catraca)" bun scripts/polling-sem-visibilidade.ts --conferir
 etapa "testes da catraca de intervalos" bun test scripts/polling-sem-visibilidade.test.ts
 # Fase D (Task 12): catraca do `Suspense` com fallback de caixa VAZIA (miolo branco
