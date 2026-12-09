@@ -575,18 +575,37 @@ export default {
     // Mesma rede de segurança pra aba Musicas (musicasReconciliacaoD1.ts): o app lê `musicas`
     // do D1 primeiro, e mudança feita direto na planilha (ou perdida num pico do Google) não
     // chegava sozinha ao espelho. Falha só é logada; exclusão em massa é bloqueada lá dentro.
-    ctx.waitUntil(
+    //
+    // 1x POR HORA, não a cada 10 min: a rodada lê a aba inteira do Google e as ~900 linhas do
+    // D1. Uma hora de atraso é folgada pra uma rede de segurança (a gravação pelo app já
+    // atualiza o espelho na hora) e divide por 6 o custo do que é só conferência.
+    if (ehCicloDaHora(new Date())) {
+      ctx.waitUntil(
       (async () => {
         const { getCatalogoDb } = await import("../backend/src/services/catalogoDbService");
         const db = getCatalogoDb();
         if (!db) return;
         const { reconciliarMusicasD1 } = await import("../backend/src/services/musicasReconciliacaoD1");
         const r = await reconciliarMusicasD1(db, { confirmar: true });
-        if (r.apagar.length || r.bloqueado || r.erro) {
+        // Rodada silenciosa (o normal) não loga: só quando houve gravação, exclusão ou erro.
+        if (r.gravadas || r.apagar.length || r.bloqueado || r.erro) {
           console.log("[scheduled] Reconciliação D1 de músicas:", JSON.stringify({ ...r, apagar: r.apagar.slice(0, 20) }));
         }
+        // Tripwire de custo: rodada automática que grava muito é sintoma de comparação
+        // quebrada (foi o que estourou o limite diário do D1 em 09/12). Vai pro LOGS do
+        // admin pra aparecer sem ninguém precisar olhar o painel da Cloudflare.
+        if (r.alerta) {
+          const { registrarLogSistema } = await import("../backend/src/services/logSistemaService");
+          await registrarLogSistema({
+            categoria: "Falha de escrita",
+            oQueAconteceu: r.alerta,
+            onde: "musicasReconciliacaoD1 (cron)",
+            detalheTecnico: JSON.stringify({ ...r, apagar: r.apagar.slice(0, 20) }).slice(0, 45000),
+          }).catch(() => {});
+        }
       })().catch((err) => console.error("[scheduled] Erro na reconciliação D1 de músicas:", err)),
-    );
+      );
+    }
     // Espelho D1 da aba ARTISTAS: sem a marca, roda a importação única (com a
     // cópia das células completadas para a planilha); depois dela, a
     // reconciliação planilha -> D1 no máximo 1x/hora. Falha só é logada.

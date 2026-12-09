@@ -86,28 +86,33 @@ export const MUSICAS_CREATE_STATEMENTS: string[] = [
   MUSICAS_TRIGGER_PROMOVE_TOPICO,
 ];
 
-const MUSICAS_UPSERT_SQL = `INSERT INTO musicas (
-    chave, codigo_unico, id_topico, titulo, artista, artista_2, artista_3, artista_4, artista_5, artista_6,
-    album, album_2, album_3, album_4, album_5, capa_url, audio_url, letra, letra_sincronizada,
-    genero, tipo_single, tipo_musica, data_lancamento, data_lancamento_iso, weeks, weeks_video,
-    ordem, id_criador, comentarios_para, metacritic_por_jogador, metacritic_media, pendente,
-    reportado_incorreto, shop_json, loja_info, arte_extra_json, atualizado_em
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+/**
+ * Colunas que o upsert grava, NA ORDEM em que `valoresMusicaUpsert` devolve os valores.
+ * `criado_em` e `atualizado_em` ficam DE FORA de propósito: são carimbos de tempo, não dado —
+ * se entrassem, a reconciliação acharia toda linha diferente a cada rodada e regravaria o
+ * catálogo inteiro (foi exatamente assim que o limite diário de escrita do D1 estourou em
+ * 09/12: ~1.000 músicas x 5 linhas gravadas x 144 rodadas por dia).
+ *
+ * A lista é a fonte única: o SQL abaixo é montado dela, e a reconciliação lê do D1 por ela.
+ * Coluna nova entra AQUI e nos dois lados de uma vez.
+ */
+export const MUSICAS_UPSERT_COLUNAS = [
+  "chave", "codigo_unico", "id_topico", "titulo", "artista",
+  "artista_2", "artista_3", "artista_4", "artista_5", "artista_6",
+  "album", "album_2", "album_3", "album_4", "album_5",
+  "capa_url", "audio_url", "letra", "letra_sincronizada", "genero",
+  "tipo_single", "tipo_musica", "data_lancamento", "data_lancamento_iso",
+  "weeks", "weeks_video", "ordem", "id_criador", "comentarios_para",
+  "metacritic_por_jogador", "metacritic_media", "pendente", "reportado_incorreto",
+  "shop_json", "loja_info", "arte_extra_json",
+] as const;
+
+const COLUNAS_ATUALIZADAS = MUSICAS_UPSERT_COLUNAS.filter((c) => c !== "chave");
+
+const MUSICAS_UPSERT_SQL = `INSERT INTO musicas (${MUSICAS_UPSERT_COLUNAS.join(", ")}, atualizado_em)
+  VALUES (${MUSICAS_UPSERT_COLUNAS.map(() => "?").join(", ")}, datetime('now'))
   ON CONFLICT(chave) DO UPDATE SET
-    codigo_unico = excluded.codigo_unico, id_topico = excluded.id_topico, titulo = excluded.titulo, artista = excluded.artista,
-    artista_2 = excluded.artista_2, artista_3 = excluded.artista_3, artista_4 = excluded.artista_4,
-    artista_5 = excluded.artista_5, artista_6 = excluded.artista_6,
-    album = excluded.album, album_2 = excluded.album_2, album_3 = excluded.album_3,
-    album_4 = excluded.album_4, album_5 = excluded.album_5,
-    capa_url = excluded.capa_url, audio_url = excluded.audio_url,
-    letra = excluded.letra, letra_sincronizada = excluded.letra_sincronizada,
-    genero = excluded.genero, tipo_single = excluded.tipo_single, tipo_musica = excluded.tipo_musica,
-    data_lancamento = excluded.data_lancamento, data_lancamento_iso = excluded.data_lancamento_iso,
-    weeks = excluded.weeks, weeks_video = excluded.weeks_video, ordem = excluded.ordem,
-    id_criador = excluded.id_criador, comentarios_para = excluded.comentarios_para,
-    metacritic_por_jogador = excluded.metacritic_por_jogador, metacritic_media = excluded.metacritic_media,
-    pendente = excluded.pendente, reportado_incorreto = excluded.reportado_incorreto,
-    shop_json = excluded.shop_json, loja_info = excluded.loja_info, arte_extra_json = excluded.arte_extra_json,
+    ${COLUNAS_ATUALIZADAS.map((c) => `${c} = excluded.${c}`).join(", ")},
     atualizado_em = datetime('now')`;
 
 export interface MusicaUpsert {
@@ -164,7 +169,21 @@ export function buildMusicaUpsertStatement(db: D1DatabaseLike, m: MusicaUpsert):
   // pode recachear o dado velho — e aí ele vive os 60 s do TTL, que é o mesmo
   // atraso que existiria sem invalidação nenhuma.
   invalidateCache(CHAVE_CACHE_CATALOGO_MUSICAS);
-  return db.prepare(MUSICAS_UPSERT_SQL).bind(
+  return db.prepare(MUSICAS_UPSERT_SQL).bind(...valoresMusicaUpsert(m));
+}
+
+/**
+ * Os valores do upsert, na ordem de `MUSICAS_UPSERT_COLUNAS`.
+ *
+ * Mora fora de `buildMusicaUpsertStatement` para que a reconciliação planilha -> D1
+ * (musicasReconciliacaoD1.ts) possa comparar com o que está no banco usando EXATAMENTE
+ * os mesmos valores que seriam gravados. Se um dia a conversão mudar (um `?? null` virar
+ * `|| null`, por exemplo), a comparação muda junto e continua certa — duas cópias da
+ * conversão divergiriam em silêncio, e o efeito seria regravar linha que não mudou
+ * (caro) ou não regravar linha que mudou (errado).
+ */
+export function valoresMusicaUpsert(m: MusicaUpsert): (string | number | null)[] {
+  return [
     chaveMusica(m.idTopico, m.codigoUnico, m.titulo),
     m.codigoUnico || null,
     m.idTopico ?? null,
@@ -201,5 +220,5 @@ export function buildMusicaUpsertStatement(db: D1DatabaseLike, m: MusicaUpsert):
     m.shopJson ?? null,
     m.lojaInfo ?? null,
     m.arteExtraJson ?? null,
-  );
+  ];
 }

@@ -23,7 +23,7 @@ export async function adminReconciliarMusicasD1Controller(request: Request): Pro
     if (confirmar && (r.apagar.length || r.gravadas)) {
       await registrarLogSistema({
         categoria: r.erro ? "Falha de escrita" : "Ação concluída",
-        oQueAconteceu: `Reconciliação D1 de músicas: ${r.gravadas} linhas da planilha regravadas, ${r.bloqueado ? 0 : r.apagar.length} apagadas do D1 (${r.apagar.length} candidatas${r.bloqueado ? ', bloqueadas pelo teto' : ''}).`,
+        oQueAconteceu: `Reconciliação D1 de músicas: ${r.gravadas} linha(s) diferentes gravadas (${r.inalteradas} já iguais, sem custo), ${r.bloqueado ? 0 : r.apagar.length} apagadas do D1 (${r.apagar.length} candidatas${r.bloqueado ? ', bloqueadas pelo teto' : ''}).`,
         onde: "adminReconciliarMusicasD1Controller",
         detalheTecnico: JSON.stringify(r).slice(0, 45000),
       }).catch(() => {});
