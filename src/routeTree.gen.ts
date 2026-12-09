@@ -23,6 +23,7 @@ import { Route as MeusLancamentosRouteImport } from './routes/meus-lancamentos'
 import { Route as NotificacoesRouteImport } from './routes/notificacoes'
 import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PremiacoesRouteImport } from './routes/premiacoes'
+import { Route as RegistroAlbumPendenteRouteImport } from './routes/registro-album-pendente'
 import { Route as SocialRouteImport } from './routes/social'
 import { Route as TutorialRouteImport } from './routes/tutorial'
 import { Route as TvRouteImport } from './routes/tv'
@@ -144,6 +145,11 @@ const PerfilRoute = PerfilRouteImport.update({
 const PremiacoesRoute = PremiacoesRouteImport.update({
   id: '/premiacoes',
   path: '/premiacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegistroAlbumPendenteRoute = RegistroAlbumPendenteRouteImport.update({
+  id: '/registro-album-pendente',
+  path: '/registro-album-pendente',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SocialRoute = SocialRouteImport.update({
@@ -427,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
+  '/registro-album-pendente': typeof RegistroAlbumPendenteRoute
   '/social': typeof SocialRoute
   '/tutorial': typeof TutorialRoute
   '/tv': typeof TvRoute
@@ -493,6 +500,7 @@ export interface FileRoutesByTo {
   '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
+  '/registro-album-pendente': typeof RegistroAlbumPendenteRoute
   '/social': typeof SocialRoute
   '/tutorial': typeof TutorialRoute
   '/tv': typeof TvRoute
@@ -558,6 +566,7 @@ export interface FileRoutesById {
   '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
+  '/registro-album-pendente': typeof RegistroAlbumPendenteRoute
   '/social': typeof SocialRoute
   '/tutorial': typeof TutorialRoute
   '/tv': typeof TvRoute
@@ -628,6 +637,7 @@ export interface FileRouteTypes {
     | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
+    | '/registro-album-pendente'
     | '/social'
     | '/tutorial'
     | '/tv'
@@ -694,6 +704,7 @@ export interface FileRouteTypes {
     | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
+    | '/registro-album-pendente'
     | '/social'
     | '/tutorial'
     | '/tv'
@@ -758,6 +769,7 @@ export interface FileRouteTypes {
     | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
+    | '/registro-album-pendente'
     | '/social'
     | '/tutorial'
     | '/tv'
@@ -827,6 +839,7 @@ export interface RootRouteChildren {
   NotificacoesRoute: typeof NotificacoesRoute
   PerfilRoute: typeof PerfilRoute
   PremiacoesRoute: typeof PremiacoesRoute
+  RegistroAlbumPendenteRoute: typeof RegistroAlbumPendenteRoute
   SocialRoute: typeof SocialRoute
   TutorialRoute: typeof TutorialRoute
   TvRoute: typeof TvRoute
@@ -950,6 +963,13 @@ declare module '@tanstack/react-router' {
       path: '/premiacoes'
       fullPath: '/premiacoes'
       preLoaderRoute: typeof PremiacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/registro-album-pendente': {
+      id: '/registro-album-pendente'
+      path: '/registro-album-pendente'
+      fullPath: '/registro-album-pendente'
+      preLoaderRoute: typeof RegistroAlbumPendenteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/social': {
@@ -1472,6 +1492,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotificacoesRoute: NotificacoesRoute,
   PerfilRoute: PerfilRoute,
   PremiacoesRoute: PremiacoesRoute,
+  RegistroAlbumPendenteRoute: RegistroAlbumPendenteRoute,
   SocialRoute: SocialRoute,
   TutorialRoute: TutorialRoute,
   TvRoute: TvRoute,

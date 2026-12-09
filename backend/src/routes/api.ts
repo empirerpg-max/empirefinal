@@ -183,6 +183,7 @@ import {
   betaConfigPostController,
 } from "../controllers/betaController";
 import { registrarUsoController, resumoUsoController } from "../controllers/usoController";
+import { registroAlbumFaixasAdminController } from "../controllers/registroAlbumFaixasAdminController";
 import {
   getRedCarpetFeedController,
   createRedCarpetPostController,
@@ -652,6 +653,7 @@ async function despacharApi(
     "/api/admin/notificacoes-d1/status",
     "/api/uso",
     "/api/uso/resumo",
+    "/api/admin/registro-album-faixas",
     "/api/beta/estado",
     "/api/beta/escolha",
     "/api/beta/boas-vindas",
@@ -1921,6 +1923,8 @@ async function despacharApi(
       });
     }
     response = await registrarUsoController(request);
+  } else if (url.pathname === "/api/admin/registro-album-faixas") {
+    response = await registroAlbumFaixasAdminController(request);
   } else if (url.pathname === "/api/uso/resumo") {
     if (request.method !== "GET") {
       return new Response(JSON.stringify({ ok: false, erro: "Use GET para /api/uso/resumo." }), {

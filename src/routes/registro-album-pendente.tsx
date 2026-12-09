@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { BackButton } from "@/components/BackButton";
+import { getStoredSessionToken } from "@/components/LoginScreen";
+
+// Admin: linhas extras de álbum ("ÁLBUNS - 6 E 10" etc.) que não entraram em
+// REGISTRO na hora do comentário. Reenviar grava de novo; descartar tira da lista.
+export const Route = createFileRoute("/registro-album-pendente")({
+  head: () => ({ meta: [{ title: "Registro de álbuns pendente — Empire Hub" }] }),
+  component: RegistroAlbumPendente,
+});
+
+interface Pendencia {
+  id: string;
+  jogador: string;
+  categoria: string;
+  album: string;
+  criadoEm: string;
+}
+
+const CAMINHO = "/api/admin/registro-album-faixas";
+
+async function chamar(body?: unknown) {
+  const res = await fetch(CAMINHO, {
+    method: body === undefined ? "GET" : "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getStoredSessionToken() || ""}`,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => null);
+  if (!json?.success) throw new Error(json?.error || "Falha na operação.");
+  return json;
+}
+
+function RegistroAlbumPendente() {
+  const [lista, setLista] = useState<Pendencia[] | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState("");
+
+  const carregar = () => {
+    setErro("");
+    chamar()
+      .then((j) => setLista(j.pendencias || []))
+      .catch((e: Error) => setErro(e.message));
+  };
+  useEffect(carregar, []);
+
+  const agir = async (id: string, acao: "reenviar" | "descartar") => {
+    setOcupado(id);
+    try {
+      await chamar({ id, acao });
+      toast.success(acao === "reenviar" ? "Gravado em REGISTRO." : "Descartado.");
+      setLista((l) => (l || []).filter((p) => p.id !== id));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setOcupado("");
+    }
+  };
+
+  return (
+    <div className="min-h-screen p-4 space-y-4">
+      <div className="flex items-center gap-2 min-w-0">
+        <BackButton />
+        <h1 className="flex-1 min-w-0 truncate font-black uppercase text-sm tracking-widest">
+          Registro de álbuns pendente
+        </h1>
+      </div>
+      <p className="text-xs text-white/60">
+        Linhas de categoria de álbum (1º mês) que falharam ao entrar em REGISTRO. O comentário do
+        jogador já está salvo; aqui você só reenvia a linha extra.
+      </p>
+
+      {erro && <p className="text-sm text-red-400">{erro}</p>}
+      {!lista && !erro && <Loader2 className="size-5 animate-spin" />}
+      {lista && lista.length === 0 && (
+        <p className="text-sm text-white/60">Nenhuma pendência. 🎉</p>
+      )}
+
+      {lista?.map((p) => (
+        <div
+          key={p.id}
+          className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2 min-w-0"
+        >
+          <div className="min-w-0">
+            <p className="font-bold text-sm truncate">{p.jogador}</p>
+            <p className="text-xs text-primary font-black uppercase truncate">{p.categoria}</p>
+            <p className="text-xs text-white/60 truncate">
+              {p.album} · {new Date(p.criadoEm).toLocaleString("pt-BR")}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={!!ocupado}
+              onClick={() => agir(p.id, "reenviar")}
+              className="flex-1 min-w-0 flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-primary text-black font-black text-xs uppercase disabled:opacity-50"
+            >
+              {ocupado === p.id ? (
+                <Loader2 className="size-4 shrink-0 animate-spin" />
+              ) : (
+                <RotateCcw className="size-4 shrink-0" />
+              )}
+              <span className="truncate">Reenviar</span>
+            </button>
+            <button
+              type="button"
+              disabled={!!ocupado}
+              onClick={() => agir(p.id, "descartar")}
+              className="min-w-0 flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-white/5 text-white/80 font-black text-xs uppercase disabled:opacity-50"
+            >
+              <Trash2 className="size-4 shrink-0" />
+              <span className="truncate">Descartar</span>
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import { registrarLinhaCategoriaAlbum } from "../services/registroAlbumFaixas";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -988,6 +989,22 @@ export async function createCommentController(
         return new Response(
           JSON.stringify({ success: false, error: "A fama atrapalhou o caminho, tente novamente." }),
           { status: 500, headers: { "Content-Type": "application/json" } },
+        );
+      }
+
+      // Álbum no primeiro mês (28 dias do lançamento, Albuns!A): linha extra
+      // em REGISTRO com a categoria pelo nº de faixas (ver
+      // registroAlbumFaixas.ts). Bônus em background: se falhar, nunca
+      // desfaz o comentário — vira pendência reenviável pelo admin.
+      if (!semAvaliacao && tipoMedia === "album" && rowData && codigoUnico) {
+        const dataLancamento = normalizeText(rowData[0]);
+        runInBackground(ctx, () =>
+          registrarLinhaCategoriaAlbum({
+            jogador: playerClean,
+            album: tituloOficial,
+            codigoUnico,
+            dataLancamento,
+          }),
         );
       }
 

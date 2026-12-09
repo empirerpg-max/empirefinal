@@ -22,6 +22,7 @@ import {
   Tv,
   UserCog,
   Users,
+  ListChecks,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -302,6 +303,13 @@ export function MeuImperio({
               rotulo="Beta test"
               apoio="Chave e reportes do Beta"
               to="/beta-admin"
+            />
+            <LinhaImperio
+              icone={ListChecks}
+              cor="bg-amber-500"
+              rotulo="Registro de álbuns pendente"
+              apoio="Reenviar linhas de 1º mês que falharam"
+              to="/registro-album-pendente"
             />
             <LinhaImperio icone={Image} rotulo="Banners" to={GESTAO} search={{ acao: "banners" }} />
             <LinhaImperio

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { UserCog, Users, Activity, Bug, Loader2 } from "lucide-react";
+import { UserCog, Users, Activity, Bug, Loader2, ListChecks } from "lucide-react";
 import {
   getStoredSessionToken,
   startImpersonating,
@@ -163,6 +163,17 @@ export function AdminBloco({
           <Bug className="size-5 text-primary shrink-0" />
           <span className="flex-1 min-w-0 text-left font-black uppercase text-xs tracking-widest truncate">
             Beta test (reportes e chave)
+          </span>
+        </Link>
+      )}
+      {isAdminUser && !impersonando && (
+        <Link
+          to="/registro-album-pendente"
+          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-primary/40 transition"
+        >
+          <ListChecks className="size-5 text-primary shrink-0" />
+          <span className="flex-1 min-w-0 text-left font-black uppercase text-xs tracking-widest truncate">
+            Registro de álbuns pendente
           </span>
         </Link>
       )}
