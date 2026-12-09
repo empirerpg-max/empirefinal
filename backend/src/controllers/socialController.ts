@@ -15,6 +15,11 @@ import {
   comentarNoD1,
   curtirNoD1,
   daLinhaDaNews,
+  editarBannerNoD1,
+  excluirBannerNoD1,
+  gravarBannerNoD1,
+  lerBannerCruDoD1,
+  lerBannersDoD1,
   daLinhaDoPost,
   destinoDaEscrita,
   editarComentarioNoD1,
@@ -1216,6 +1221,14 @@ export async function deleteSocialNewsController(request: Request): Promise<Resp
  * Catálogo. Sem imagem = sem banner (nunca aparece card vazio).
  */
 export async function getSocialBannersController(): Promise<Response> {
+  if (await leituraSocialNoD1()) {
+    try {
+      const doD1 = await lerBannersDoD1();
+      if (doD1.length || !(await tabelaSocialVazia("social_banner"))) return jsonResponse(doD1);
+    } catch (err) {
+      console.warn("[getSocialBannersController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
   const rows = await readRows(SHEETS.banners);
   const banners = rows
     .map((row) => ({
@@ -1264,6 +1277,32 @@ export async function saveSocialBannerController(request: Request): Promise<Resp
 
   const ativo = body.ativo === undefined ? true : !!body.ativo;
   const ordem = Number.isFinite(body.ordem) ? String(body.ordem) : "0";
+
+  // Social no D1: grava no D1 e enfileira a cópia da planilha no MESMO batch; em transição (carregando/pausado)
+  // recusa com 503 em vez de gravar por baixo na planilha. O gate de admin acima não muda.
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (destino.noD1) {
+    const campos = {
+      imagem_url: body.imagem_url.trim(),
+      link_destino: body.link_destino?.trim() || "",
+      ativo,
+      ordem: Number(ordem),
+      legenda: body.legenda?.trim() || "",
+    };
+    if (body.id) {
+      const atual = await lerBannerCruDoD1(body.id);
+      if (!atual) return jsonResponse({ ok: false, error: "Banner não encontrado." }, 404);
+      await editarBannerNoD1({ id: body.id, linha: atual.linha, ...campos });
+      return jsonResponse({ ok: true, id: body.id });
+    }
+    const idNovo = genId("BANNER");
+    await gravarBannerNoD1({
+      id: idNovo, ...campos, data: new Date().toISOString(), telegram_id: body.tgId || "",
+      linha: await proximaLinhaSocial("SOCIAL_BANNERS"),
+    });
+    return jsonResponse({ ok: true, id: idNovo });
+  }
 
   // Aba SOCIAL_BANNERS não existia na planilha real — sem isso, appendRow
   // falhava silenciosamente (erro de range engolido depois de 3 tentativas,
@@ -1341,6 +1380,15 @@ export async function deleteSocialBannerController(request: Request): Promise<Re
 
   const body = (await request.json().catch(() => ({}))) as { id?: string };
   if (!body.id) return jsonResponse({ ok: false, error: "id é obrigatório." }, 400);
+
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (destino.noD1) {
+    const atual = await lerBannerCruDoD1(body.id);
+    if (!atual) return jsonResponse({ ok: false, error: "Banner não encontrado." }, 404);
+    await excluirBannerNoD1(body.id, atual.linha);
+    return jsonResponse({ ok: true });
+  }
 
   const rows = await googleSheetsService.usuarios.readValues(SHEETS.banners);
   const rowIndex = rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === body.id);

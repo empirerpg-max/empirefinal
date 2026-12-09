@@ -99,3 +99,26 @@ test("social-pesos: sem sessão e jogador comum com token válido recebem 403 (G
     expect(comToken!.status).toBe(403);
   }
 });
+
+// Task 7b: cadastro e remoção de banner (só admin) seguem com a mesma prova depois de gravar no D1.
+test("banners: sem sessão e jogador comum com token válido recebem 403 (cadastrar e remover)", async () => {
+  googleSheetsService.usuarios.readValues = (async () => [
+    ["ID", "Usuário", "Tipo de Perfil"],
+    ["55555", "Jogadora", "Jogador"],
+  ]) as typeof googleSheetsService.usuarios.readValues;
+  const token = await issueSessionToken("Jogadora", "55555");
+  for (const caminho of ["/api/social/banners", "/api/social/banners/deletar"]) {
+    const corpo = JSON.stringify({ tgId: ADMIN_TG_ID, id: "B-1", imagem_url: "x.jpg" });
+    const sem = await handleEmpireApiRoutes(new Request(`https://w.exemplo${caminho}`, { method: "POST", body: corpo }));
+    expect(sem!.status).toBe(403);
+    const comToken = await handleEmpireApiRoutes(
+      new Request(`https://w.exemplo${caminho}?tgId=${ADMIN_TG_ID}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: corpo,
+      }),
+    );
+    expect(comToken).not.toBeNull();
+    expect(comToken!.status).toBe(403);
+  }
+});

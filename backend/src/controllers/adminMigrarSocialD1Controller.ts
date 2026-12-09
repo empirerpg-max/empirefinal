@@ -29,13 +29,15 @@ const json = (corpo: unknown, status = 200): Response =>
 /** Leitura FRESCA das 4 abas (a carga não pode sair de um cache de 15 s). */
 async function lerAbas(): Promise<AbasSocial> {
   const u = googleSheetsService.usuarios;
-  const [posts, comentarios, perfis, news] = await Promise.all([
+  const [posts, comentarios, perfis, news, banners] = await Promise.all([
     u.readValuesFresh("SOCIAL_POSTS", "A:M"),
     u.readValuesFresh("SOCIAL_COMMENTS", "A:E"),
     u.readValuesFresh("SOCIAL_PERFIS", "A:H"),
     u.readValuesFresh("SOCIAL_NEWS", "A:J"),
+    // a aba de banners pode nem existir na planilha real (ela só é criada no 1º cadastro): vazia, não erro
+    u.readValuesFresh("SOCIAL_BANNERS", "A:H").catch(() => []),
   ]);
-  return { posts: posts ?? [], comentarios: comentarios ?? [], perfis: perfis ?? [], news: news ?? [] };
+  return { posts: posts ?? [], comentarios: comentarios ?? [], perfis: perfis ?? [], news: news ?? [], banners: banners ?? [] };
 }
 
 export async function adminMigrarSocialD1Controller(_request: Request, acao: string): Promise<Response> {
@@ -66,8 +68,8 @@ export async function adminMigrarSocialD1Controller(_request: Request, acao: str
       return json({
         success: r.conferido,
         mensagem: r.conferido
-          ? `Social carregado no D1: ${r.posts} post(s), ${r.comentarios} comentário(s), ${r.perfis} perfil(is), ${r.news} matéria(s). Contagem confere.` +
-            (r.ignoradas.length ? ` Linhas de SOCIAL_POSTS que ficaram de fora (sem id na coluna A): ${r.ignoradas.join(", ")}.` : "")
+          ? `Social carregado no D1: ${r.posts} post(s), ${r.comentarios} comentário(s), ${r.perfis} perfil(is), ${r.news} matéria(s), ${r.banners} banner(s). Contagem confere.` +
+            (r.ignoradas.length ? ` Linhas de SOCIAL_POSTS ou SOCIAL_BANNERS que ficaram de fora (sem id na coluna A): ${r.ignoradas.join(", ")}.` : "")
           : "Contagem NÃO confere — não ligue a leitura pelo D1. Veja 'duplicadas' e 'noD1' e investigue antes.",
         data: r,
       });

@@ -140,6 +140,22 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_social_news_data ON social_news(data_ms DESC, linha)`,
   `CREATE INDEX IF NOT EXISTS idx_social_news_linha ON social_news(linha)`,
+  // Banners do Catálogo (SOCIAL_BANNERS, A:H). `ativo` = coluna D === "1"; `ordem` é o `Number(...) || 0` de hoje.
+  // O índice cobre o filtro e a ordem da leitura (`ativo`, `ordem ASC`, `linha ASC`): a planilha ordena de forma
+  // estável, então empate de `ordem` fica na ordem da aba.
+  `CREATE TABLE IF NOT EXISTS social_banner (
+    id TEXT PRIMARY KEY,
+    imagem_url TEXT NOT NULL DEFAULT '',
+    link_destino TEXT NOT NULL DEFAULT '',
+    ativo INTEGER NOT NULL DEFAULT 0,
+    ordem REAL NOT NULL DEFAULT 0,
+    data TEXT NOT NULL DEFAULT '',
+    telegram_id TEXT NOT NULL DEFAULT '',
+    legenda TEXT NOT NULL DEFAULT '',
+    linha INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_social_banner_ordem ON social_banner(ativo, ordem, linha)`,
+  `CREATE INDEX IF NOT EXISTS idx_social_banner_linha ON social_banner(linha)`,
 ];
 
 function db(): D1DatabaseLike {
@@ -423,6 +439,53 @@ export function statementGravarNews(d: D1DatabaseLike, n: NewsSocialD1): D1Prepa
     );
 }
 
+// ----------------------------------------------------------------- banners
+
+export interface BannerSocialD1 {
+  id: string;
+  imagem_url: string;
+  link_destino: string;
+  ativo: boolean;
+  ordem: number;
+  data: string;
+  telegram_id: string;
+  legenda: string;
+  linha: number;
+}
+
+/** A:H da aba SOCIAL_BANNERS, lidos como o leitor de hoje (`ativo` só com "1"; `ordem` torta vira 0). */
+export function daLinhaDoBanner(r: string[], linha: number): BannerSocialD1 {
+  return {
+    id: col(r, 0),
+    imagem_url: col(r, 1),
+    link_destino: col(r, 2),
+    ativo: col(r, 3) === "1",
+    ordem: Number(col(r, 4)) || 0,
+    data: col(r, 5),
+    telegram_id: col(r, 6),
+    legenda: col(r, 7),
+    linha,
+  };
+}
+
+export function statementGravarBanner(d: D1DatabaseLike, b: BannerSocialD1): D1PreparedStatement {
+  return d
+    .prepare(
+      `INSERT INTO social_banner (id, imagem_url, link_destino, ativo, ordem, data, telegram_id, legenda, linha)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         imagem_url = excluded.imagem_url, link_destino = excluded.link_destino, ativo = excluded.ativo,
+         ordem = excluded.ordem, data = excluded.data, telegram_id = excluded.telegram_id,
+         legenda = excluded.legenda, linha = excluded.linha`,
+    )
+    .bind(b.id, b.imagem_url, b.link_destino, b.ativo ? 1 : 0, b.ordem, b.data, b.telegram_id, b.legenda, b.linha);
+}
+
+/** As 8 células de A:H, como a planilha as guarda. */
+export function celulasDoBanner(b: BannerSocialD1): string[] {
+  return [b.id, b.imagem_url, b.link_destino, b.ativo ? "1" : "", String(b.ordem), b.data, b.telegram_id, b.legenda];
+}
+
 // ------------------------------------------------------------- migração
 
 export const SOCIAL_ABA = "Social";
@@ -434,6 +497,7 @@ export interface ContagensSocial {
   comentarios: number;
   perfis: number;
   news: number;
+  banners: number;
   curtidas: number;
   totalLikes: number;
 }
@@ -443,7 +507,7 @@ export interface ResultadoMigracaoSocial extends ContagensSocial {
   /** Número (1-based) da linha de SOCIAL_POSTS que ficou de fora: sem id na coluna A (órfã ou deslocada). */
   ignoradas: number[];
   /** Linhas repetidas (mesma chave) que o D1 guarda uma vez só: fazem a conferência reprovar. */
-  duplicadas: { posts: number[]; perfis: number[]; news: number[] };
+  duplicadas: { posts: number[]; perfis: number[]; news: number[]; banners: number[] };
   conferido: boolean;
 }
 
@@ -452,6 +516,8 @@ export interface AbasSocial {
   comentarios: string[][];
   perfis: string[][];
   news: string[][];
+  /** SOCIAL_BANNERS (com o cabeçalho na linha 1). Opcional: quem não passa = aba vazia. */
+  banners?: string[][];
 }
 
 const temConteudo = (r: string[] | undefined): boolean => !!r && r.some((c) => normalizeText(c));
@@ -470,9 +536,10 @@ interface AbasAnalisadas {
   comentarios: ComentarioSocialD1[];
   perfis: PerfilSocialD1[];
   news: NewsSocialD1[];
+  banners: BannerSocialD1[];
   curtidas: { post_id: string; jogador_id: string }[];
   ignoradas: number[];
-  duplicadas: { posts: number[]; perfis: number[]; news: number[] };
+  duplicadas: { posts: number[]; perfis: number[]; news: number[]; banners: number[] };
 }
 
 /**
@@ -482,7 +549,7 @@ interface AbasAnalisadas {
 export function analisarAbasSocial(abas: AbasSocial): AbasAnalisadas {
   const posts: PostSocialD1[] = [];
   const ignoradas: number[] = [];
-  const duplicadas = { posts: [] as number[], perfis: [] as number[], news: [] as number[] };
+  const duplicadas = { posts: [] as number[], perfis: [] as number[], news: [] as number[], banners: [] as number[] };
   const idsPosts = new Set<string>();
   (abas.posts ?? []).slice(1).forEach((r, i) => {
     if (!temConteudo(r)) return; // linha em branco: o leitor de hoje também a descarta
@@ -518,8 +585,18 @@ export function analisarAbasSocial(abas: AbasSocial): AbasAnalisadas {
     idsNews.add(n.id);
     news.push(n);
   });
+  const banners: BannerSocialD1[] = [];
+  const idsBanners = new Set<string>();
+  (abas.banners ?? []).slice(1).forEach((r, i) => {
+    if (!temConteudo(r)) return;
+    const b = daLinhaDoBanner(r, i + 2);
+    if (!b.id) return void ignoradas.push(b.linha); // sem id (banner apagado): o leitor de hoje também o descarta
+    if (idsBanners.has(b.id)) duplicadas.banners.push(b.linha);
+    idsBanners.add(b.id);
+    banners.push(b);
+  });
   const curtidas = posts.flatMap((p) => curtidasAntigas(p.analytics_json, p.id));
-  return { posts, comentarios, perfis, news, curtidas, ignoradas, duplicadas };
+  return { posts, comentarios, perfis, news, banners, curtidas, ignoradas, duplicadas };
 }
 
 /** As contagens que o D1 tem hoje (a conferência compara com as da aba). */
@@ -530,18 +607,19 @@ export async function contagensSocialNoD1(): Promise<ContagensSocial> {
     const r = await d.prepare(sql).all<{ n: number | null }>();
     return Number(r.results?.[0]?.n ?? 0);
   };
-  const [posts, comentarios, perfis, news, curtidas, totalLikes] = await Promise.all([
+  const [posts, comentarios, perfis, news, banners, curtidas, totalLikes] = await Promise.all([
     um("SELECT COUNT(*) AS n FROM social_post"),
     um("SELECT COUNT(*) AS n FROM social_comentario"),
     um("SELECT COUNT(*) AS n FROM social_perfil"),
     um("SELECT COUNT(*) AS n FROM social_news"),
+    um("SELECT COUNT(*) AS n FROM social_banner"),
     // só as curtidas "antigas" (sem artista): as novas (Task 5) não existem na aba
     um("SELECT COUNT(*) AS n FROM social_curtida WHERE artista = ''"),
     um(
       `SELECT SUM(CASE WHEN json_valid(analytics_json) THEN COALESCE(CAST(json_extract(analytics_json, '$.likes') AS REAL), 0) ELSE 0 END) AS n FROM social_post`,
     ),
   ]);
-  return { posts, comentarios, perfis, news, curtidas, totalLikes };
+  return { posts, comentarios, perfis, news, banners, curtidas, totalLikes };
 }
 
 /** Totais de `social_contador` (para o `status` do admin). */
@@ -567,6 +645,7 @@ export function contagensDasAbas(abas: AbasSocial): ContagensSocial {
     comentarios: a.comentarios.length,
     perfis: a.perfis.length,
     news: a.news.length,
+    banners: a.banners.length,
     curtidas: a.curtidas.length,
     totalLikes: a.posts.reduce((t, p) => t + likesDe(p.analytics_json), 0),
   };
@@ -577,6 +656,7 @@ const iguais = (a: ContagensSocial, b: ContagensSocial): boolean =>
   a.comentarios === b.comentarios &&
   a.perfis === b.perfis &&
   a.news === b.news &&
+  a.banners === b.banners &&
   a.curtidas === b.curtidas &&
   a.totalLikes === b.totalLikes;
 
@@ -597,6 +677,7 @@ export async function migrarSocialDasAbas(abas: AbasSocial): Promise<ResultadoMi
   await gravarEmLotes(d, a.comentarios.map((c) => statementGravarComentario(d, c)));
   await gravarEmLotes(d, a.perfis.map((p) => statementGravarPerfil(d, p)));
   await gravarEmLotes(d, a.news.map((n) => statementGravarNews(d, n)));
+  await gravarEmLotes(d, a.banners.map((b) => statementGravarBanner(d, b)));
   await gravarEmLotes(
     d,
     a.curtidas.map((c) =>
@@ -802,7 +883,7 @@ export interface NewsSocialApi {
 const temLinha = new Set<string>();
 
 /** `true` se a tabela ainda não tem NENHUMA linha (=> cair na planilha). */
-export async function tabelaSocialVazia(tabela: "social_post" | "social_comentario" | "social_perfil" | "social_news"): Promise<boolean> {
+export async function tabelaSocialVazia(tabela: "social_post" | "social_comentario" | "social_perfil" | "social_news" | "social_banner"): Promise<boolean> {
   if (temLinha.has(tabela)) return false;
   const r = await db().prepare(`SELECT 1 AS tem FROM ${tabela} LIMIT 1`).all<{ tem: number }>();
   if (!r.results?.length) return true;
@@ -983,6 +1064,36 @@ export async function lerNewsDoD1(): Promise<NewsSocialApi[]> {
   }));
 }
 
+export interface BannerSocialApi {
+  id: string;
+  imagem_url: string;
+  link_destino?: string;
+  ativo: boolean;
+  ordem: number;
+  data: string;
+  legenda?: string;
+}
+
+/** Banners ativos com imagem, por `ordem` crescente (empate = ordem da aba): a resposta de hoje, campo a campo. */
+export async function lerBannersDoD1(): Promise<BannerSocialApi[]> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare(
+      `SELECT id, imagem_url, link_destino, ordem, data, legenda FROM social_banner
+        WHERE ativo = 1 AND id != '' AND imagem_url != '' ORDER BY ordem ASC, linha ASC`,
+    )
+    .all<{ id: string; imagem_url: string; link_destino: string; ordem: number; data: string; legenda: string }>();
+  return (r.results ?? []).map((b) => ({
+    id: b.id,
+    imagem_url: b.imagem_url,
+    link_destino: b.link_destino || undefined,
+    ativo: true,
+    ordem: Number(b.ordem) || 0,
+    data: b.data,
+    legenda: b.legenda || undefined,
+  }));
+}
+
 // ================================================================ ESCRITAS (Task 5)
 // Com o estado `on`, cada ação do jogador é UM `d.batch`: a mudança no D1 + o item da fila de
 // backup (`fila_backup_planilha`, despachada pelo cron para a planilha real). Se o batch falha,
@@ -996,12 +1107,13 @@ export async function lerNewsDoD1(): Promise<NewsSocialApi[]> {
 //    batch (rollback) e a ação tenta de novo com a linha seguinte.
 
 const PLANILHA_USUARIOS = SPREADSHEETS.usuarios;
-export type AbaSocial = "SOCIAL_POSTS" | "SOCIAL_COMMENTS" | "SOCIAL_PERFIS" | "SOCIAL_NEWS";
+export type AbaSocial = "SOCIAL_POSTS" | "SOCIAL_COMMENTS" | "SOCIAL_PERFIS" | "SOCIAL_NEWS" | "SOCIAL_BANNERS";
 const TABELA_DA_ABA: Record<AbaSocial, string> = {
   SOCIAL_POSTS: "social_post",
   SOCIAL_COMMENTS: "social_comentario",
   SOCIAL_PERFIS: "social_perfil",
   SOCIAL_NEWS: "social_news",
+  SOCIAL_BANNERS: "social_banner",
 };
 
 /**
@@ -1446,5 +1558,59 @@ export async function excluirNewsNoD1(id: string, linha: number): Promise<void> 
   await executarLote(d, [
     d.prepare("DELETE FROM social_news WHERE id = ?").bind(id),
     itemFila(PLANILHA_USUARIOS, "SOCIAL_NEWS", "clear", `A${linha}:J${linha}`, undefined),
+  ]);
+}
+
+// ----------------------------------------------------------------- banners
+
+/** Um banner do jeito que está no D1 (qualquer `ativo`); `null` = não existe. */
+export async function lerBannerCruDoD1(id: string): Promise<{ id: string; linha: number } | null> {
+  await garantirTabelasSocial();
+  const r = await db().prepare("SELECT id, linha FROM social_banner WHERE id = ?").bind(id).all<{ id: string; linha: number }>();
+  return r.results?.[0] ?? null;
+}
+
+/** Banner novo (cópia: `update A{linha}:H{linha}`). `b.linha` é atualizada se a escolhida foi tomada. */
+export async function gravarBannerNoD1(b: BannerSocialD1): Promise<void> {
+  await garantirTabelasSocial();
+  await garantirTabelas();
+  const d = db();
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      await executarLote(d, [
+        guardaDeLinha(d, "SOCIAL_BANNERS", "id = ?", [b.id], b.linha),
+        statementGravarBanner(d, b),
+        itemFila(PLANILHA_USUARIOS, "SOCIAL_BANNERS", "update", `A${b.linha}:H${b.linha}`, [celulasDoBanner(b)]),
+      ]);
+      return;
+    } catch (err) {
+      if (tentativa >= MAX_TENTATIVAS_DE_LINHA || !ehConflitoDeEscrita(err)) throw err;
+      b.linha = await proximaLinhaSocial("SOCIAL_BANNERS");
+    }
+  }
+}
+
+/** Edita um banner existente: a mesma gravação de hoje (`B:E` e `H`), no mesmo batch do D1. */
+export async function editarBannerNoD1(a: {
+  id: string; linha: number; imagem_url: string; link_destino: string; ativo: boolean; ordem: number; legenda: string;
+}): Promise<void> {
+  const d = db();
+  await executarLote(d, [
+    d
+      .prepare("UPDATE social_banner SET imagem_url = ?, link_destino = ?, ativo = ?, ordem = ?, legenda = ? WHERE id = ?")
+      .bind(a.imagem_url, a.link_destino, a.ativo ? 1 : 0, a.ordem, a.legenda, a.id),
+    itemFila(PLANILHA_USUARIOS, "SOCIAL_BANNERS", "update", `B${a.linha}:E${a.linha}`, [
+      [a.imagem_url, a.link_destino, a.ativo ? "1" : "", String(a.ordem)],
+    ]),
+    itemFila(PLANILHA_USUARIOS, "SOCIAL_BANNERS", "update", `H${a.linha}`, [[a.legenda]]),
+  ]);
+}
+
+/** Remove (a planilha só limpa A:H da linha, nunca apaga a linha). */
+export async function excluirBannerNoD1(id: string, linha: number): Promise<void> {
+  const d = db();
+  await executarLote(d, [
+    d.prepare("DELETE FROM social_banner WHERE id = ?").bind(id),
+    itemFila(PLANILHA_USUARIOS, "SOCIAL_BANNERS", "clear", `A${linha}:H${linha}`, undefined),
   ]);
 }

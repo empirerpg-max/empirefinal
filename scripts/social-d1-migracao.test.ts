@@ -31,8 +31,8 @@ beforeEach(() => {
 
 test("migra posts, comentários, perfis e news e confere as contagens", async () => {
   const r = await S.migrarSocialDasAbas(abas);
-  expect(r).toMatchObject({ posts: 2, comentarios: 3, perfis: 2, news: 2, curtidas: 5, totalLikes: 5 });
-  expect(r.noD1).toEqual({ posts: 2, comentarios: 3, perfis: 2, news: 2, curtidas: 5, totalLikes: 5 });
+  expect(r).toMatchObject({ posts: 2, comentarios: 3, perfis: 2, news: 2, banners: 0, curtidas: 5, totalLikes: 5 });
+  expect(r.noD1).toEqual({ posts: 2, comentarios: 3, perfis: 2, news: 2, banners: 0, curtidas: 5, totalLikes: 5 });
   expect(r.ignoradas).toEqual([]);
   expect(r.conferido).toBe(true);
   // a linha 1-based da aba vai para o D1 (a versão anterior edita por ela)

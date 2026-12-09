@@ -305,3 +305,16 @@ CREATE TABLE IF NOT EXISTS social_news (
 );
 CREATE INDEX IF NOT EXISTS idx_social_news_data ON social_news(data_ms DESC, linha);
 CREATE INDEX IF NOT EXISTS idx_social_news_linha ON social_news(linha);
+CREATE TABLE IF NOT EXISTS social_banner (
+  id TEXT PRIMARY KEY,
+  imagem_url TEXT NOT NULL DEFAULT '',
+  link_destino TEXT NOT NULL DEFAULT '',
+  ativo INTEGER NOT NULL DEFAULT 0,
+  ordem REAL NOT NULL DEFAULT 0,
+  data TEXT NOT NULL DEFAULT '',
+  telegram_id TEXT NOT NULL DEFAULT '',
+  legenda TEXT NOT NULL DEFAULT '',
+  linha INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_social_banner_ordem ON social_banner(ativo, ordem, linha);
+CREATE INDEX IF NOT EXISTS idx_social_banner_linha ON social_banner(linha);
