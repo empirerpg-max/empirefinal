@@ -373,6 +373,8 @@ async function paginasJuntas(qs: string, limite: number): Promise<unknown[]> {
 }
 
 test("P5: planilha paginada (qualquer tamanho de página) = lista do caminho antigo, byte a byte", async () => {
+  // três posts no MESMO milissegundo de p-2: a fronteira de página cai no empate (a ordem do antigo é a da linha)
+  abas.SOCIAL_POSTS.push(P("p-e1", "Twitter", "Pitchfork", "2026-12-05T10:00:00.000Z"), P("p-e2", "Twitter", "Pitchfork", "2026-12-05T10:00:00.000Z"));
   const antigo = antigoPosts(abas.SOCIAL_POSTS, abas.SOCIAL_PERFIS);
   expect(antigo.length).toBeGreaterThan(3);
   for (const limite of [1, 2, 3, 100]) {
