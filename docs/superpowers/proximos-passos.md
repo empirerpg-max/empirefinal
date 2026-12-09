@@ -524,6 +524,16 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    usa um `http.server` de mentira nas quatro direções (bundle ausente, presente, HTML sem assets, porta
    morta) — foi ela que achou um `curl | tr` cujo `$?` era do `tr`, não do `curl`.
 
+15. **Flutuação de medida não se resolve repetindo mais vezes; se resolve com um CONTROLE.** O `anterior-igual`
+   reprovou em `artistas-390-admin` com 9 px e HTML byte a byte igual — o ruído de rasterização do Chrome sem
+   tela, que o roteiro já documentava, só que as 4 recapturas caíram todas na janela ruidosa (uma hora de
+   conferência perdida; duas re-execuções depois deram 36/36 e 2/2 IGUAL). Aumentar o número de tentativas só
+   diminui a chance. O que decide é comparar o **mesmo servidor com ele mesmo**: se ele difere de si mesmo em
+   pelo menos tantos pixels, a medida não carrega informação; se dá 0 px, a diferença é real. Vale para o
+   `casca-movimento` também (etapa de tempo que ganha "uma repetição"): a forma madura é medir a BASE no mesmo
+   instante, não repetir e torcer. Toda absolvição por ruído precisa da prova de que ela **não** absolve o caso
+   real (aqui: 8 testes do veredito + um 5º caso de ponta a ponta na prova do mecanismo).
+
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;
    levantar todas (grep de `readValues(` sem filtro + medição por tela) e atacar por impacto.
