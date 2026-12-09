@@ -496,6 +496,44 @@ export const CENARIOS: Cenario[] = [
     corpo: JSON.stringify({ tgId: "jogador-teste", payload: JSON.stringify({ postId: "v0_0", autor: "Autor", texto: "oi" }) }),
     preparar: () => prepararSocial(true),
   },
+  // Fase 4, Task 7: as LEITURAS do Social. A chamada da tela é a paginada (`limite`/`ordem`), então o "antes"
+  // medido aqui é a mesma chamada com a planilha (estado `off`) e o "depois" é o D1 ligado: 0 leituras do Google.
+  // (Banners continuam na planilha: não fazem parte desta entrega.)
+  {
+    nome: "posts da tela (1ª página) pela planilha, estado off (Task 7, antes)",
+    rota: "/api/social/posts?limite=20&ordem=data",
+    preparar: () => prepararSocial(false),
+  },
+  {
+    nome: "posts da tela (1ª página) com o Social no D1 (Task 7, depois)",
+    rota: "/api/social/posts?limite=20&ordem=data",
+    preparar: () => prepararSocial(true),
+  },
+  {
+    nome: "posts de um artista (perfil) com o Social no D1 (Task 7, depois)",
+    rota: "/api/social/posts?autor=Autor&limite=20",
+    preparar: () => prepararSocial(true),
+  },
+  {
+    nome: "perfis pela planilha, estado off (Task 7, antes)",
+    rota: "/api/social/perfis",
+    preparar: () => prepararSocial(false),
+  },
+  {
+    nome: "perfis com o Social no D1 (Task 7, depois)",
+    rota: "/api/social/perfis",
+    preparar: () => prepararSocial(true),
+  },
+  {
+    nome: "news pela planilha, estado off (Task 7, antes)",
+    rota: "/api/social/news",
+    preparar: () => prepararSocial(false),
+  },
+  {
+    nome: "news com o Social no D1 (Task 7, depois)",
+    rota: "/api/social/news",
+    preparar: () => prepararSocial(true),
+  },
 ];
 
 /** D1 de verdade (bun:sqlite) com UM post (`v0_0`, o mesmo id da primeira linha da aba falsa); `ligado` vira a leitura/escrita para o D1. */
@@ -509,8 +547,9 @@ async function prepararSocial(ligado: boolean): Promise<void> {
   const r = await SD.migrarSocialDasAbas({
     posts: [Array(13).fill("c"), post],
     comentarios: [["postId"]],
-    perfis: [["artista"]],
-    news: [["id"]],
+    // Um perfil e uma matéria: com a tabela vazia a leitura volta para a planilha (de propósito), e aí não mediria o D1.
+    perfis: [["artista"], ["Autor", "Instagram", "@autor", "bio", "", "v0_8", "0", "5"]],
+    news: [["id"], ["n-1", "Título", "texto", "", "Autor", "2026-12-01T10:00:00.000Z", "v0_8", "", "", ""]],
   });
   if (!r.conferido) throw new Error("cenário do Social: a carga não conferiu");
   await SD.definirLeituraSocialNoD1(true);

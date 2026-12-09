@@ -1355,3 +1355,76 @@ Tela que carrega o conteúdo por `lazy` usa `EsqueletoTela` no `fallback`, nunca
   no padrão do `QueryClient` (`staleTime` 60 s, `gcTime` 5 min, sem refetch no foco).
   Varrer o app inteiro para declarar domínio em cada `useQuery` mudaria comportamento de
   muitas telas e **não** está nesta entrega.
+
+## Fase 4 — Entrega E1 (Empire Social no D1, 09/12)
+
+A E1 tira o Social da planilha **por baixo**: nenhuma tela mudou de visual (só a frase da Config de perfil, R8). O que
+mudou é de onde sai o dado, quanto custa e como o número de seguidores nasce. A tela nova do Social (Beta) é a E2.
+
+### O que existe e onde fica
+| Peça | Arquivo |
+|---|---|
+| Tabelas, carga, leitura paginada, escritas, liga/desliga | `backend/src/services/socialDbService.ts` (e `d1/schema.sql`, igual — `scripts/schema-vs-servico.ts` confere) |
+| Controllers do Social (D1 quando o estado é `on`, planilha como sempre quando não) | `backend/src/controllers/socialController.ts` |
+| Seguidores calculados, pesos, contadores "desde sempre" | `backend/src/services/socialSeguidores.ts` (a conta pura e `formatarSeguidores` ficam em `src/lib/social/seguidores.ts`, usada também pela tela do admin) |
+| Admin: `migrar`, `contadores`, `ligar`, `desligar`, `status` | `POST/GET /api/admin/social-d1/<ação>` (`adminMigrarSocialD1Controller.ts`) |
+| Admin: pesos dos seguidores | `GET/POST /api/admin/social-pesos` + bloco em `/beta-admin` (`src/components/Beta/BlocoPesosSeguidores.tsx`, aba "Seguidores do Social") |
+| Paginação no app (feed, Início, perfil do artista) | `src/routes/social.tsx`, `src/lib/inicio/leituras.ts`, `src/routes/artistas.$nome.index.tsx`, `listarPostsSocial` em `src/lib/api.ts` |
+| Tetos de pedidos | `scripts/navegador/tetos-4.mjs` + `tetos-4.json` (+ `progresso-4.json`) |
+| Exceção nomeada dos seguidores | `scripts/navegador/anterior-igual.mjs` (prova: `anterior-igual-prova.mjs`) |
+
+Estado por aba em `catalogo_estado_aba` (`Social`: `off` / `on` / `carregando` / `pausado`). **Ordem para ligar:**
+`migrar` (carga + conferência de contagem) → `contadores` (monta os contadores "desde sempre", recusa com 409 se a
+leitura já está ligada) → `ligar` (409 se a planilha e o D1 têm contagens diferentes). `desligar` volta tudo para a planilha.
+
+### Antes → depois (medido pelo `scripts/medir-custo-servidor.ts`, em processo, Google e D1 falsos)
+| Rota | Antes (planilha) | Depois (D1 ligado) |
+|---|---|---|
+| `GET /api/social/posts?limite=20&ordem=data` (a chamada da tela) | 2 leituras (`SOCIAL_POSTS!A:M`, `SOCIAL_PERFIS!A:H`) | **0** |
+| `GET /api/social/posts?autor=…&limite=20` (perfil do artista) | 2 | **0** |
+| `GET /api/social/perfis` | 1 (aba inteira) | **0** |
+| `GET /api/social/news` | 1 (aba inteira) | **0** |
+| `POST /api/social/curtir` | 7 (inclui `SOCIAL_POSTS` inteira, 1 gravação) | **2** (só prestígio e aviso ao dono, que são outras abas) |
+| `POST /api/social/comentar` | 5 | **2** |
+| `GET /api/social/banners` | 1 | 1 (banners **não** entraram na E1) |
+
+Pedidos de rede por tela (navegador, `tetos-4.json`, base medida na versão anterior em `:8798`): `/social` 6 → teto 8;
+rolar 3 páginas do feed 6 → teto 11 (cada página é 1 pedido, o que a abertura já pediu não se repete); perfil do
+artista 9 → teto 11.
+
+### Regras que a E1 fixou
+1. **Cada ação é UM `d.batch`** (a mudança no D1 + o item da fila de backup + o contador). `batch` é transacional:
+   nada de contador fora do batch da ação.
+2. **A fila da planilha nunca usa `delete`** de linha: excluir post/comentário é `clear` do intervalo (mesma razão da
+   regra da EDIÇÃO CHARTS — apagar linha desloca tudo abaixo). Escrita da fila só em A:M (posts) etc., como a aba de hoje.
+3. **1 curtida por jogador por post é a chave primária** de `social_curtida (post_id, jogador_id)`, no banco, não no
+   código (o duplo clique conta uma só). `analytics.likedBy` continua no post para a tela de hoje.
+4. **Quem age é a sessão**, nunca o `tgId` do corpo (`donoDaRequisicao`); `tgId` diferente só vale para admin ("Ver como").
+5. **Contadores só crescem**: excluir post, apagar comentário ou descurtir não baixam (spec 5.6.6). A curtida soma
+   para o **dono do post** (`autor` + rede do post), não para quem curtiu.
+6. **Seguidores**: artista = `P·posts + C·curtidas + M·comentários + R·reposts` (padrão `120 / 15 / 40 / 60`; o exemplo
+   do spec, 48 / 900 / 210 / 30, dá 29.460 = "29,4 mil"); perfil de mídia (`telegram_id = "Todos"`) mantém o número da
+   planilha. Seguindo = o digitado + o que `social_segue` tem. Os pesos ficam no KV `home-config`, campo `socialPesos`
+   (valor torto cai no padrão **por campo**; o admin que digita valor torto recebe 400, não um padrão calado) e valem
+   na hora depois de **Salvar pesos** em `/beta-admin`, com prévia "antes → depois" de um perfil real.
+7. **Exceção nomeada `seguidores-formula`** (R8, decisão do dono): só dentro de elementos com `data-seguidores` o
+   `anterior-igual` aceita diferença de texto/pixel; fora deles reprova como sempre. Imprime AVISO quando a rodada
+   tinha caixa marcada e a diferença não ocorreu — a fase 6 remove a exceção e o atributo.
+8. **Todo teste novo com `mock.module`** entra sozinho na etapa "testes isolados"; os que não usam (conversão, carga,
+   paginação, leitura, validação) estão na etapa própria "testes do Social no D1 (fase 4)" do `conferir-tv.sh`.
+
+### Conferência (como rodar)
+`PULAR=navegador bash scripts/conferir-tv.sh` cobre a E1 sem servidor (schema, custo `--conferir`, todos os `social-*.test.ts`).
+O completo (~65 min) precisa do `:8799` (este repositório) e do `:8798` (`/home/user/base-fase4`, commit `4fbfbf8`, o
+main de antes da fase 4 — agora o padrão de `BASE_ANTERIOR`/`BASE_SALA`), cada um com `bun run build` e
+`scripts/laco.sh <pasta> <porta>`. Só os tetos: `node scripts/navegador/tetos-4.mjs` (e `--gravar` para remedir a base).
+
+### Limites conhecidos (E1)
+- A **planilha segue como cópia**, atrasada pela fila (cron `despachanteFilaBackup`): quem edita a aba à mão com a
+  leitura ligada vê a edição **não** aparecer no app até a próxima carga (que exige `desligar` antes).
+- **Reposts ainda não existem** como ação (Task 10): o contador de reposts começa em 0 e a tabela `social_repost` está vazia.
+- **Banners e a aba `SOCIAL_BANNERS`** não migraram; continuam lendo a planilha.
+- Remontar os contadores com a leitura desligada recalcula posts/curtidas/comentários só do que **existe** hoje: post já
+  excluído deixa de contar nessa remontagem (por isso o `contadores` só roda antes de ligar).
+- `social_segue` ainda não é escrita por ação nenhuma (follow é da E2): "seguindo" = o número digitado.
+- O erro de `tsc` em `adminAlbunsD1Controller.ts:175` é antigo e não é desta fase.
