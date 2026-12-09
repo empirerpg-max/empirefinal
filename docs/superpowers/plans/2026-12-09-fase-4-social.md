@@ -1248,6 +1248,11 @@ segurança, e o dono já separou essas em entrega própria.
 - [ ] **Step 4: Rodar o roteiro e a auditoria padrão** — PASS, **sem exceção nova**
 - [ ] **Step 5: `anterior-igual` e commit**
 
+**A Ruling R14 (Task 8) vale igual aqui**, e pelo mesmo motivo: os modais do `acervo.tsx` são os mesmos nas duas
+versões. O invisível (área de toque efetiva e entrada própria no histórico) vale nas duas; o visível (cor em hex e
+texto que quebra em vez de cortar) sai só no ramo Beta do arquivo, e o dono vê as capturas antes/depois antes de
+decidir se a versão anterior também recebe. `anterior-igual` com 0 diferença fora de `[data-seguidores]`.
+
 ```bash
 git commit -am "fix(imprensa): toque de 44 px, contraste e voltar nos modais (revista, entrevista, noticia)"
 ```
