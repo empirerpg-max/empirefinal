@@ -40,6 +40,22 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
   fica mais rigorosa e mais barata que a anterior. Registrar o aprendizado em "Aprendizados de processo" abaixo.
 
 ### Aprendizados de processo (atualizar a cada fase)
+
+19. **Tela do Beta que mostra menos que a tela antiga: comparar a ROTA, não a tela.** O álbum
+    abria sem faixas e assinado pelo jogador no Beta porque a tela antiga usava o item da
+    LISTAGEM (a única que cruzava a aba Musicas) e a do Beta usa só a rota do TÓPICO. Sempre que
+    uma tela nova trocar de fonte de dados, conferir campo a campo o que cada rota devolve antes
+    de culpar a tela. Virou etapa do `conferir-tv.sh`
+    (`scripts/forum-topico-album.test.ts`, backend em processo com o Google e o D1 falsos).
+20. **"D1 primeiro" sem reconciliação é meio caminho.** `musicas` era lida do D1 e só escrita
+    quando a gravação passava pelo app: mudança feita direto na planilha nunca chegava ao
+    jogador, e troca de Código único deixava linha órfã (a chave vem do código). Toda aba lida
+    do D1 precisa da rodada planilha → D1 no cron, como álbuns e vídeos já tinham
+    (`musicasReconciliacaoD1.ts`). Reconciliação que apaga precisa de teto: leitura parcial do
+    Google não pode esvaziar o espelho.
+21. **Conferir no ar é um passo do trabalho, não um detalhe.** Depois de corrigir e publicar,
+    o dono abriu o app e viu a tela igual — o deploy só dispara em push para `main`, e o
+    trabalho estava no branch. Dizer sempre, junto com a correção, se ela está publicada ou não.
 - 1d: `scripts/conferir-tv.sh` (uma linha por etapa) cortou a leitura de logs; a sonda de auditoria da Task 16
   (toque/contraste/corte) virou o roteiro fixo `scripts/navegador/tv-beta-auditoria.mjs` (1d.2, etapa do conferir):
   mede toque EFETIVO (elementFromPoint, conta a área invisível), contraste AA, rolagem lateral e "…" em 320/390/1300
