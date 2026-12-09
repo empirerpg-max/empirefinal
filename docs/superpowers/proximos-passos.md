@@ -534,6 +534,22 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    instante, não repetir e torcer. Toda absolvição por ruído precisa da prova de que ela **não** absolve o caso
    real (aqui: 8 testes do veredito + um 5º caso de ponta a ponta na prova do mecanismo).
 
+16. **Um controle precisa de amostras bastantes para a afirmação que ele faz.** O controle de UM par (mesmo
+   servidor contra ele mesmo) chamou ruído de "diferença real": medindo sob carga, aquela página difere de si
+   mesma em ~38% dos pares, então um par limpo não prova determinismo — sai limpo ~62% das vezes mesmo numa
+   página ruidosa. Agora são até 5 pares, vale o pior. Regra geral: antes de confiar num controle, MEDIR a taxa
+   do fenômeno que ele deve detectar e dimensionar as amostras por ela; a conta fica escrita junto do código.
+17. **Evidência de reprovação tem de sobreviver à etapa seguinte.** As cinco etapas de `anterior-igual`
+   gravavam na mesma pasta e a seguinte apagava a prova da que reprovou — duas reprovações ficaram sem nenhuma
+   captura para olhar, a ~1 h de conferência cada. Subpasta por etapa (`ETAPA=` no conferir-tv.sh), e ao
+   reprovar grava a CAIXA dos pixels e um recorte dos dois lados: "9 px" não diz nada, "x 24..39, y 612..614"
+   diz qual elemento é. Toda checagem que reprova tem de deixar para trás o que basta para decidir sem
+   reproduzir.
+18. **Reproduzir pede a condição, não só o comando.** `artistas-390-admin` dava IGUAL em 5 execuções isoladas e
+   só reprovava dentro da conferência inteira. O que faltava era CARGA: com 3 roteiros em paralelo o ruído
+   aparece em minutos. Quando algo só falha "no conjunto", procurar a condição do conjunto (carga, ordem,
+   memória) em vez de repetir o comando sozinho ou de rodar a conferência de novo.
+
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;
    levantar todas (grep de `readValues(` sem filtro + medição por tela) e atacar por impacto.
