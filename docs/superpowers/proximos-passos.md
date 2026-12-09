@@ -564,6 +564,17 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
     uma TELA CHEIA esperando em branco por segundos. Quando uma regra tem exceção legítima, a exceção precisa de
     uma segunda catraca que olhe só os casos em que ela não vale
     (`scripts/tela-cheia-sem-espera-branca.test.ts`), não de um alargamento da primeira.
+29. **Enfeite com espera sem prazo é pane da tela inteira.** O tópico do Fórum tinha a música toda no D1 e mesmo
+    assim abria vazio: o caminho esperava, SEM PRAZO, uma leitura da planilha que servia só pra decidir se podia
+    dizer "a lista de comentários está completa". Duas regras saíram daí: (a) decisão que precisa do Google é
+    calculada FORA do pedido (conferência de hora em hora grava a marca; o pedido só lê a marca); (b) no caminho de
+    um pedido, tudo que não é o conteúdo essencial usa `comPrazo` com resposta padrão conservadora. Catraca:
+    `scripts/forum-topico-custo.test.ts` abre o tópico com o Google travado em 20 s e exige a música na mão em
+    menos de 2,5 s — e `expect(lidas).toEqual([])`, zero leitura da planilha.
+30. **"Não deu para carregar" embaixo e "Sem áudio" em cima são o MESMO defeito.** Perdi uma rodada tratando falta
+    de áudio como problema de dado (fui ao D1 conferir a linha, que estava perfeita). O botão só diz "Sem áudio no
+    catálogo" depois que o pedido termina; com a mensagem de erro dos comentários logo abaixo, a leitura certa era
+    "o pedido inteiro falhou", não "falta áudio". Ler a tela inteira antes de ir ao banco.
 
 ### Aprendizados de processo da fase D (usar no plano seguinte)
 1. **Medição de navegador não serve para custo de servidor.** `instalarRotas` responde `{}` a todo `/api/*`, então
