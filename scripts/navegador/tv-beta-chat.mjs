@@ -103,8 +103,15 @@ const nLinhas = await linhas();
 rec('A. 150 mensagens na abertura (separador e avisos fora da conta)', nLinhas >= 145 && nLinhas <= 150, nLinhas);
 const seps = await page.locator('[data-chat-beta] [data-separador-chat]').allTextContents();
 rec('A. separador de horário ("Hoje · HH:MM")', seps.length >= 1 && seps.every((s) => /^(Hoje|Ontem|\d\d\/\d\d) · \d\d:\d\d$/.test(s)), seps.slice(0, 4));
-// 20 s entre mensagens: sem intervalo ≥ 15 min, só o separador do começo.
-rec('A. sem separador entre mensagens com menos de 15 min', seps.length === 1, seps.length);
+// 20 s entre mensagens: nenhum intervalo chega a 15 min, então NENHUM separador pode
+// aparecer dentro de um mesmo dia. Contar "só 1 separador" era errado: o app também põe
+// separador na virada de dia (regra certa, `rotuloSeparador`), e o roteiro usa o relógio
+// real — rodando às 00:23 UTC as 150 mensagens cobrem 23:13 de ontem até agora, e os 2
+// separadores ("Ontem · …" e "Hoje · …") reprovavam sem nada de errado no app.
+// O que a checagem quer dizer: no máximo um separador por dia.
+const diasSeps = seps.map((s) => s.split(' · ')[0]);
+rec('A. sem separador entre mensagens com menos de 15 min (no máximo 1 por dia)',
+  diasSeps.length > 0 && new Set(diasSeps).size === diasSeps.length, diasSeps);
 const eq = page.locator('[data-chat-beta] [data-papel="equipe"]').last();
 rec('A. admin = equipe: nome âmbar + selo "equipe"', (await eq.locator('b.text-admin-selo').count()) === 1 && (await eq.locator('i', { hasText: 'equipe' }).count()) === 1, await eq.innerText().catch(() => ''));
 const fa = page.locator('[data-chat-beta] [data-papel="fa"]').last();
