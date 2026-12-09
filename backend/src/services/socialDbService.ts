@@ -613,5 +613,317 @@ export async function definirLeituraSocialNoD1(ligada: boolean): Promise<void> {
 /** Só para teste: zera os memos por isolate. */
 export function _zerarCacheSocialParaTeste(): void {
   estadoCache = null;
+  temLinha.clear();
   limparCacheEstado();
+}
+
+// ------------------------------------------------- leitores das colunas JSON
+// (movidos de socialController.ts: a leitura do D1 e a da planilha usam os mesmos)
+
+export interface AnalyticsJson {
+  likes: number;
+  comments: number;
+  shares: number;
+  likedBy?: string[];
+}
+
+export function parseAnalytics(raw: string): AnalyticsJson {
+  try {
+    const parsed = JSON.parse(raw || "{}");
+    return {
+      likes: Number(parsed.likes) || 0,
+      comments: Number(parsed.comments) || 0,
+      shares: Number(parsed.shares) || 0,
+      likedBy: Array.isArray(parsed.likedBy) ? parsed.likedBy.map((x: unknown) => String(x)) : undefined,
+    };
+  } catch {
+    return { likes: 0, comments: 0, shares: 0 };
+  }
+}
+
+export interface PostMaterial {
+  tipo: "musica" | "album";
+  titulo: string;
+  artista: string;
+  capaUrl?: string;
+  topicId: string;
+}
+
+export function parseMaterial(raw: string): PostMaterial | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.titulo || !parsed.topicId) return undefined;
+    return {
+      tipo: parsed.tipo === "album" ? "album" : "musica",
+      titulo: String(parsed.titulo),
+      artista: String(parsed.artista || ""),
+      capaUrl: parsed.capaUrl ? String(parsed.capaUrl) : undefined,
+      topicId: String(parsed.topicId),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+export interface PostAudio {
+  titulo: string;
+  artista: string;
+  url: string;
+  topicId: string;
+  startSec: number;
+  durationSec: number;
+}
+
+export function parseExtraMedia(raw: string): string[] | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return undefined;
+    const urls = parsed.map((x) => String(x)).filter(Boolean);
+    return urls.length ? urls : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function parseAudio(raw: string): PostAudio | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.url) return undefined;
+    return {
+      titulo: String(parsed.titulo || ""),
+      artista: String(parsed.artista || ""),
+      url: String(parsed.url),
+      topicId: String(parsed.topicId || ""),
+      startSec: Number(parsed.startSec) || 0,
+      durationSec: Math.min(10, Number(parsed.durationSec) || 10),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+
+// ----------------------------------------------------------------- leitura
+
+/** O objeto de post que a API devolve hoje (mesmos nomes e MESMA ordem de chaves). */
+export interface PostSocialApi {
+  id: string;
+  tipo: string;
+  subtipo: string | undefined;
+  autor: string;
+  handle: string | undefined;
+  avatar: string | undefined;
+  texto: string;
+  media_url: string | undefined;
+  analytics: AnalyticsJson;
+  data: string;
+  telegram_id: string | undefined;
+  media_tipo: string | undefined;
+  material: PostMaterial | undefined;
+  extra_media: string[] | undefined;
+  audio: PostAudio | undefined;
+}
+
+export interface ComentarioSocialApi {
+  autor: string;
+  texto: string;
+  data: string;
+  telegram_id: string | undefined;
+  rowIndex: number;
+}
+
+export interface PerfilSocialApi {
+  artista: string;
+  rede: string;
+  handle: string;
+  bio: string;
+  avatar_url: string;
+  avatar: string;
+  foto: string;
+  telegramId: string;
+  seguidores: number;
+  seguindo: number;
+}
+
+export interface NewsSocialApi {
+  id: string;
+  titulo: string;
+  conteudo: string;
+  imagem: string;
+  autor: string;
+  data: string;
+  telegramId: string;
+  origemTipo: string | undefined;
+  origemId: string | undefined;
+  origemShow: string | undefined;
+}
+
+// Tabela vazia = ninguém migrou ainda (ou a aba está vazia): quem chama volta para a
+// planilha em vez de mostrar um Social vazio. Memo por isolate: uma vez com linha,
+// nunca volta a ficar vazia (nada apaga linha), então custa 1 consulta por tabela.
+const temLinha = new Set<string>();
+
+/** `true` se a tabela ainda não tem NENHUMA linha (=> cair na planilha). */
+export async function tabelaSocialVazia(tabela: "social_post" | "social_comentario" | "social_perfil" | "social_news"): Promise<boolean> {
+  if (temLinha.has(tabela)) return false;
+  const r = await db().prepare(`SELECT 1 AS tem FROM ${tabela} LIMIT 1`).all<{ tem: number }>();
+  if (!r.results?.length) return true;
+  temLinha.add(tabela);
+  return false;
+}
+
+interface LinhaPostD1 {
+  id: string; tipo: string; subtipo: string; autor: string; autor_norm: string; texto: string;
+  media_url: string; analytics_json: string; data: string; telegram_id: string; media_tipo: string;
+  material_json: string; extra_media_json: string; audio_json: string; ultima_atividade_ms: number; data_ms: number;
+}
+
+const COLUNAS_POST =
+  "id, tipo, subtipo, autor, autor_norm, texto, media_url, analytics_json, data, telegram_id, media_tipo, material_json, extra_media_json, audio_json, ultima_atividade_ms, data_ms";
+
+const chavePerfil = (artista: string, rede: string): string => `${normalizeComparison(artista)}\u0000${normalizeComparison(rede)}`;
+
+/**
+ * Posts na ordem pedida (mais recente primeiro). Sem `limite` devolve todos (é o que a
+ * tela de hoje consome). `cursor` é o "<ms>:<id>" do último item da página anterior.
+ * `handle` e `avatar` vêm do PRIMEIRO perfil casado por autor + tipo, como hoje; sem
+ * perfil ficam `undefined` (somem do JSON).
+ */
+export async function lerPostsDoD1(
+  opts: { limite?: number; cursor?: string | null; autor?: string; rede?: string; ordem?: "atividade" | "data" } = {},
+): Promise<{ itens: PostSocialApi[]; proximoCursor: string | null }> {
+  await garantirTabelasSocial();
+  const colunaOrdem = opts.ordem === "atividade" ? "ultima_atividade_ms" : "data_ms";
+  const onde: string[] = [];
+  const args: (string | number)[] = [];
+  if (opts.autor) {
+    onde.push("autor_norm = ?");
+    args.push(normalizeComparison(opts.autor));
+  }
+  if (opts.rede) {
+    onde.push("tipo = ? COLLATE NOCASE");
+    args.push(normalizeText(opts.rede));
+  }
+  if (opts.cursor) {
+    const k = opts.cursor.indexOf(":");
+    const ms = Number(opts.cursor.slice(0, k));
+    const id = opts.cursor.slice(k + 1);
+    if (k > 0 && Number.isFinite(ms)) {
+      onde.push(`(${colunaOrdem} < ? OR (${colunaOrdem} = ? AND id < ?))`);
+      args.push(ms, ms, id);
+    }
+  }
+  const limite = opts.limite && opts.limite > 0 ? Math.floor(opts.limite) : 0;
+  const sql =
+    `SELECT ${COLUNAS_POST} FROM social_post` +
+    (onde.length ? ` WHERE ${onde.join(" AND ")}` : "") +
+    ` ORDER BY ${colunaOrdem} DESC, id DESC` +
+    (limite ? ` LIMIT ${limite + 1}` : "");
+  const d = db();
+  const [postsR, perfisR] = await Promise.all([
+    d.prepare(sql).bind(...args).all<LinhaPostD1>(),
+    d.prepare("SELECT artista_norm, rede_norm, handle, avatar_url FROM social_perfil ORDER BY linha").all<{
+      artista_norm: string; rede_norm: string; handle: string; avatar_url: string;
+    }>(),
+  ]);
+  const perfis = new Map<string, { handle: string; avatar_url: string }>();
+  for (const p of perfisR.results ?? []) {
+    const k = `${p.artista_norm}\u0000${p.rede_norm}`;
+    if (!perfis.has(k)) perfis.set(k, p); // o primeiro da aba ganha, como o `find` de hoje
+  }
+  let linhas = postsR.results ?? [];
+  let proximoCursor: string | null = null;
+  if (limite && linhas.length > limite) {
+    linhas = linhas.slice(0, limite);
+    const u = linhas[linhas.length - 1];
+    proximoCursor = `${opts.ordem === "atividade" ? u.ultima_atividade_ms : u.data_ms}:${u.id}`;
+  }
+  const itens = linhas.map((r): PostSocialApi => {
+    const perfil = perfis.get(chavePerfil(r.autor, r.tipo));
+    return {
+      id: r.id,
+      tipo: r.tipo,
+      subtipo: r.subtipo || undefined,
+      autor: r.autor,
+      handle: perfil ? perfil.handle : undefined,
+      avatar: perfil ? perfil.avatar_url : undefined,
+      texto: r.texto,
+      media_url: r.media_url || undefined,
+      analytics: parseAnalytics(r.analytics_json),
+      data: r.data,
+      telegram_id: r.telegram_id || undefined,
+      media_tipo: r.media_tipo || undefined,
+      material: parseMaterial(r.material_json),
+      extra_media: parseExtraMedia(r.extra_media_json),
+      audio: parseAudio(r.audio_json),
+    };
+  });
+  return { itens, proximoCursor };
+}
+
+/** Comentários de um post na ordem da aba; `rowIndex` é a linha da aba (a versão anterior edita por ela). */
+export async function lerComentariosDoD1(postId: string): Promise<ComentarioSocialApi[]> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare("SELECT autor, texto, data, telegram_id, linha FROM social_comentario WHERE post_id = ? ORDER BY linha")
+    .bind(postId)
+    .all<{ autor: string; texto: string; data: string; telegram_id: string; linha: number }>();
+  return (r.results ?? []).map((c) => ({
+    autor: c.autor,
+    texto: c.texto,
+    data: c.data,
+    telegram_id: c.telegram_id || undefined,
+    rowIndex: c.linha,
+  }));
+}
+
+export async function lerPerfisDoD1(): Promise<PerfilSocialApi[]> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare(
+      "SELECT artista, rede, handle, bio, avatar_url, telegram_id, seguidores_fixo, seguindo_digitado FROM social_perfil ORDER BY linha",
+    )
+    .all<{
+      artista: string; rede: string; handle: string; bio: string; avatar_url: string; telegram_id: string;
+      seguidores_fixo: number; seguindo_digitado: number;
+    }>();
+  return (r.results ?? []).map((p) => ({
+    artista: p.artista,
+    rede: p.rede,
+    handle: p.handle,
+    bio: p.bio,
+    avatar_url: p.avatar_url,
+    avatar: p.avatar_url,
+    foto: p.avatar_url,
+    telegramId: p.telegram_id,
+    seguidores: p.seguidores_fixo,
+    seguindo: p.seguindo_digitado,
+  }));
+}
+
+export async function lerNewsDoD1(): Promise<NewsSocialApi[]> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare(
+      "SELECT id, titulo, conteudo, imagem, autor, data, telegram_id, origem_tipo, origem_id, origem_show FROM social_news ORDER BY data_ms DESC, linha ASC",
+    )
+    .all<{
+      id: string; titulo: string; conteudo: string; imagem: string; autor: string; data: string;
+      telegram_id: string; origem_tipo: string; origem_id: string; origem_show: string;
+    }>();
+  return (r.results ?? []).map((n) => ({
+    id: n.id,
+    titulo: n.titulo,
+    conteudo: n.conteudo,
+    imagem: n.imagem,
+    autor: n.autor,
+    data: n.data,
+    telegramId: n.telegram_id,
+    origemTipo: n.origem_tipo || undefined,
+    origemId: n.origem_id || undefined,
+    origemShow: n.origem_show || undefined,
+  }));
 }

@@ -8,7 +8,25 @@ import {
   ensureSheetTab,
 } from "../services/googleSheetsService";
 import { somarPrestigio } from "../services/prestigioService";
-import { parseNumeroBR } from "../services/socialDbService";
+import {
+  parseNumeroBR,
+  parseAnalytics,
+  parseMaterial,
+  parseExtraMedia,
+  parseAudio,
+  leituraSocialNoD1,
+  lerPostsDoD1,
+  lerComentariosDoD1,
+  lerPerfisDoD1,
+  lerNewsDoD1,
+  tabelaSocialVazia,
+  type PostMaterial,
+  type PostAudio,
+  type AnalyticsJson,
+} from "../services/socialDbService";
+
+// Os tipos e leitores das colunas JSON moraram aqui; agora vêm do serviço (um mapa por informação).
+export type { PostMaterial, PostAudio };
 import { ADMIN_TG_ID, requestProvesAdmin, verifySessionToken, extractBearerToken } from "../services/sessionService";
 import { DRIVE_FOLDERS, trashDriveFileIfInFolders } from "../services/googleDriveService";
 import { registrarNotificacao } from "./notificacoesController";
@@ -106,91 +124,6 @@ function genId(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
-interface AnalyticsJson {
-  likes: number;
-  comments: number;
-  shares: number;
-  likedBy?: string[];
-}
-
-function parseAnalytics(raw: string): AnalyticsJson {
-  try {
-    const parsed = JSON.parse(raw || "{}");
-    return {
-      likes: Number(parsed.likes) || 0,
-      comments: Number(parsed.comments) || 0,
-      shares: Number(parsed.shares) || 0,
-      likedBy: Array.isArray(parsed.likedBy) ? parsed.likedBy.map((x: unknown) => String(x)) : undefined,
-    };
-  } catch {
-    return { likes: 0, comments: 0, shares: 0 };
-  }
-}
-
-export interface PostMaterial {
-  tipo: "musica" | "album";
-  titulo: string;
-  artista: string;
-  capaUrl?: string;
-  topicId: string;
-}
-
-function parseMaterial(raw: string): PostMaterial | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.titulo || !parsed.topicId) return undefined;
-    return {
-      tipo: parsed.tipo === "album" ? "album" : "musica",
-      titulo: String(parsed.titulo),
-      artista: String(parsed.artista || ""),
-      capaUrl: parsed.capaUrl ? String(parsed.capaUrl) : undefined,
-      topicId: String(parsed.topicId),
-    };
-  } catch {
-    return undefined;
-  }
-}
-
-export interface PostAudio {
-  titulo: string;
-  artista: string;
-  url: string;
-  topicId: string;
-  startSec: number;
-  durationSec: number;
-}
-
-function parseExtraMedia(raw: string): string[] | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return undefined;
-    const urls = parsed.map((x) => String(x)).filter(Boolean);
-    return urls.length ? urls : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function parseAudio(raw: string): PostAudio | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.url) return undefined;
-    return {
-      titulo: String(parsed.titulo || ""),
-      artista: String(parsed.artista || ""),
-      url: String(parsed.url),
-      topicId: String(parsed.topicId || ""),
-      startSec: Number(parsed.startSec) || 0,
-      durationSec: Math.min(10, Number(parsed.durationSec) || 10),
-    };
-  } catch {
-    return undefined;
-  }
-}
-
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -206,6 +139,16 @@ async function readRows(sheet: string): Promise<string[][]> {
 // -------------------- POSTS --------------------
 
 export async function getSocialPostsController(): Promise<Response> {
+  // Fase 4: com a virada ligada, os posts saem do D1 (mesma resposta). D1 vazio ou com
+  // erro cai na planilha, que continua sendo o código de sempre logo abaixo.
+  if (await leituraSocialNoD1()) {
+    try {
+      const { itens } = await lerPostsDoD1();
+      if (itens.length || !(await tabelaSocialVazia("social_post"))) return jsonResponse(itens);
+    } catch (err) {
+      console.warn("[getSocialPostsController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
   let postsRows: string[][];
   let perfisRows: string[][];
   try {
@@ -594,6 +537,15 @@ export async function getSocialComentariosController(request: Request): Promise<
   const url = new URL(request.url);
   const postId = url.searchParams.get("postId") || "";
 
+  if (await leituraSocialNoD1()) {
+    try {
+      const doD1 = await lerComentariosDoD1(postId);
+      if (doD1.length || !(await tabelaSocialVazia("social_comentario"))) return jsonResponse(doD1);
+    } catch (err) {
+      console.warn("[getSocialComentariosController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
+
   const allRows = await googleSheetsService.usuarios.readValues(SHEETS.comments);
   const comments = allRows
     .map((row, i) => ({ row, rowIndex: i + 1 }))
@@ -680,6 +632,14 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
 // -------------------- PERFIS --------------------
 
 export async function getSocialPerfisController(): Promise<Response> {
+  if (await leituraSocialNoD1()) {
+    try {
+      const doD1 = await lerPerfisDoD1();
+      if (doD1.length || !(await tabelaSocialVazia("social_perfil"))) return jsonResponse(doD1);
+    } catch (err) {
+      console.warn("[getSocialPerfisController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
   const rows = await readRows(SHEETS.perfis);
   const perfis = rows.map((row) => {
     const avatarUrl = normalizeText(row[4]);
@@ -752,6 +712,14 @@ export async function saveSocialPerfilController(request: Request): Promise<Resp
 // -------------------- NEWS --------------------
 
 export async function getSocialNewsController(): Promise<Response> {
+  if (await leituraSocialNoD1()) {
+    try {
+      const doD1 = await lerNewsDoD1();
+      if (doD1.length || !(await tabelaSocialVazia("social_news"))) return jsonResponse(doD1);
+    } catch (err) {
+      console.warn("[getSocialNewsController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
   const rows = await readRows(SHEETS.news);
   const news = rows
     .map((row) => ({
