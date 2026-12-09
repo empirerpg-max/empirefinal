@@ -1281,7 +1281,7 @@ tetos dentro. Registrar a tabela antes → depois no manual, incluindo a curtida
 
 Run: `node scripts/navegador/tv-beta-auditoria.mjs`
 Expected: todas as telas e folhas novas da fase dentro de 44 px / AA / sem "…", **sem exceção nova** (exceção só com
-OK do dono, Global Constraint 24).
+OK do dono, Global Constraint 12).
 
 - [ ] **Step 3: `conferir-tv.sh` completo no ÚLTIMO commit**
 
@@ -1315,7 +1315,7 @@ funcionalidades atualizadas.
 - [ ] **Step 7: Revisão final (modelo caro) e o pedido de merge**
 
 Uma revisão de branch inteira no fim da fase (modo econômico). Corrigir **Critical/Important**; Minor vira
-pendência listada. Depois: mostrar ao dono as capturas e a lista de Rulings (R1–R13) e **perguntar se junta ao
+pendência listada. Depois: mostrar ao dono as capturas e a lista de Rulings (R1–R14) e **perguntar se junta ao
 main** — nunca juntar sem o OK.
 
 ```bash
