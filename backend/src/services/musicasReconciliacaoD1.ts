@@ -120,7 +120,13 @@ export interface ResultadoReconciliacao {
 /** Linha do D1 com TODAS as colunas do upsert — é preciso o conteúdo inteiro pra saber
  *  se mudou alguma coisa. São ~1 MB pra 900 músicas: cabe folgado e custa as mesmas
  *  linhas lidas que buscar só três colunas (o D1 cobra por linha, não por coluna). */
-type LinhaD1 = Record<string, unknown> & { chave: string };
+type LinhaD1 = Record<string, unknown> & {
+  chave: string;
+  // Nomeadas porque o relatório de exclusões usa as duas; o resto das colunas só é lido
+  // pela assinatura, por nome, então `unknown` basta.
+  titulo: string;
+  codigo_unico: string | null;
+};
 
 /**
  * Deixa o D1 igual à aba `Musicas`: grava SÓ as linhas que estão diferentes (ou faltando) e

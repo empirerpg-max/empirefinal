@@ -213,12 +213,13 @@ export default function PaginaLancamento({
   // desta página, este botão vira o pause dela.
   const botaoTocar = estadoBotaoTocar({
     tipo,
-    idsDaPagina: fila().map((f) => f.id),
+    idsDaPagina: fila().map((f) => f.id).filter((id): id is string => !!id),
     idTocando: currentTrack?.id ?? null,
     tocando: isPlaying,
   });
   const botoes: BotoesPrincipais = {
     rotuloTocar: botaoTocar.rotulo,
+    iconeTocar: botaoTocar.icone,
     podeTocar,
     aoTocar: () => (botaoTocar.acao === "alternar" ? alternarReproducao() : tocar(false)),
     segundo:
@@ -405,7 +406,12 @@ export default function PaginaLancamento({
         </div>
       </div>
 
-      <footer className="absolute inset-x-0 bottom-0 border-t border-linha bg-background/95 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      {/* Com faixa no player, o mini flutua no rodapé POR CIMA desta tela: sem a folga a mais,
+          ele cairia em cima do "Avaliar & Comentar" (visto na captura de conferência). */}
+      <footer
+        className="absolute inset-x-0 bottom-0 border-t border-linha bg-background/95 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur"
+        style={currentTrack ? { paddingBottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${espacoParaMiniPx(ALTURA_MINI_PLAYER_PX)}px)` } : undefined}
+      >
         <div className="mx-auto w-full max-w-[1100px] px-3 md:px-4">
           <button
             type="button"

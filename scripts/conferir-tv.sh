@@ -139,6 +139,10 @@ etapa "testes da catraca de intervalos" bun test scripts/polling-sem-visibilidad
 # roteiro `percepcao-d.mjs`. Tela que espera o pedaço usa `EsqueletoTela`.
 etapa "Suspense com caixa vazia (catraca)" bun scripts/suspense-vazio.ts --conferir
 etapa "testes da catraca de Suspense vazio" bun test scripts/suspense-vazio.test.ts
+# 09/12: a página de lançamento (z-140, fundo opaco) cobria o player do Beta (mini z-55),
+# então dentro do tópico não havia pause. Catraca: tela cheia nova tem de avisar o player
+# (registrarTelaCheia) ou entrar nas exceções do próprio teste, com motivo.
+etapa "tela cheia não cobre o player (catraca)" bun test scripts/player-nao-pode-ser-coberto.test.ts
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.
 CONHECIDOS="${CONHECIDOS:-testar-espelho-albuns-d1 testar-espelho-videos-d1}"
@@ -182,6 +186,10 @@ if [ "${PULAR:-}" != "navegador" ]; then
     fi
   done
   etapa "tv-estresse --checar (beta)" env VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar
+  # 09/12: a página de lançamento cobria o player (mini z-55 x tela cheia z-140), então
+  # dentro do tópico não havia pause. Mede o que dá pra TOCAR (elementFromPoint), não o que
+  # existe no DOM — elemento visível e coberto continua inútil.
+  etapa "player dentro da tela cheia" node scripts/navegador/player-tela-cheia.mjs
   # casca-1d e tv-enquete-nota rodam as duas versões sozinhos (ignoram VERSAO).
   # /tv e / contra a base da fase D (0e56c0a7); a sala fixa (?sala=ao-vivo) já existe
   # nela, então BASE_SALA aponta para a mesma base.

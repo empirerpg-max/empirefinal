@@ -267,6 +267,36 @@ export function MusicPlayer({
     }
   }, [effectiveAudioSrc, isYtAudio]);
 
+  // Adianta o script da IFrame API do YouTube, fora do caminho do toque.
+  //
+  // RELATO DO DONO (09/12): "ao clicar numa música no fórum, a música às vezes só roda quando
+  // eu saio do tópico após apertar play". O "às vezes" é a metade do catálogo que toca pelo
+  // YouTube (322 de 731 faixas com áudio; as outras são Drive, pela tag <audio>, e nunca
+  // falham). Nessa metade o play acontece no `onReady` do player do YouTube, que só chega
+  // DEPOIS de baixar e inicializar https://www.youtube.com/iframe_api. Esse download leva
+  // mais do que a validade do "gesto do usuário" do toque, e navegador de celular recusa
+  // tocar som sem mudo fora de um gesto. Quando a pessoa toca pra SAIR do tópico, esse toque
+  // novo é um gesto válido e o player, que estava pronto esperando, enfim começa.
+  //
+  // Baixando o script quando o app está ocioso, o `onReady` da primeira faixa do YouTube
+  // chega dentro da validade do toque. Só uma vez por carregamento da página, e não com
+  // "economizar dados" ligado (aí o download no toque é melhor do que gastar dados de quem
+  // talvez nunca toque uma faixa do YouTube).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const janela = window as typeof window & {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (janela.requestIdleCallback) {
+      const id = janela.requestIdleCallback(() => void loadYouTubeIframeApi(), { timeout: 5000 });
+      return () => janela.cancelIdleCallback?.(id);
+    }
+    const t = setTimeout(() => void loadYouTubeIframeApi(), 2000); // Safari não tem requestIdleCallback
+    return () => clearTimeout(t);
+  }, []);
+
   // Mantém a ref sempre com a versão mais recente de playNext, pra o
   // player do YouTube (criado uma vez por faixa) poder chamar "próxima"
   // no fim do vídeo sem precisar recriar o player a cada render.

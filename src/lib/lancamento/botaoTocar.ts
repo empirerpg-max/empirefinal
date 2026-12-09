@@ -15,6 +15,9 @@ export interface EstadoBotaoTocar {
   rotulo: string;
   /** `tocar` = começar do zero; `alternar` = pausar/continuar o que já está tocando. */
   acao: AcaoBotaoTocar;
+  /** Qual desenho usar. Vem daqui junto com o rótulo porque ícone de play num botão
+   *  escrito "Pausar" é exatamente o tipo de desencontro que passa despercebido. */
+  icone: "tocar" | "pausar";
 }
 
 export function estadoBotaoTocar(entrada: {
@@ -27,9 +30,11 @@ export function estadoBotaoTocar(entrada: {
   tocando: boolean;
 }): EstadoBotaoTocar {
   // Vídeo tem player próprio no topo da página; "Assistir" nunca vira pause.
-  if (entrada.tipo === "video") return { rotulo: "Assistir", acao: "tocar" };
+  if (entrada.tipo === "video") return { rotulo: "Assistir", acao: "tocar", icone: "tocar" };
   const daqui = !!entrada.idTocando && entrada.idsDaPagina.includes(entrada.idTocando);
-  if (!daqui) return { rotulo: "Tocar", acao: "tocar" };
+  if (!daqui) return { rotulo: "Tocar", acao: "tocar", icone: "tocar" };
   // "Continuar" e não "Tocar": tocar do começo de novo seria perder onde a pessoa parou.
-  return entrada.tocando ? { rotulo: "Pausar", acao: "alternar" } : { rotulo: "Continuar", acao: "alternar" };
+  return entrada.tocando
+    ? { rotulo: "Pausar", acao: "alternar", icone: "pausar" }
+    : { rotulo: "Continuar", acao: "alternar", icone: "tocar" };
 }

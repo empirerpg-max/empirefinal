@@ -13,6 +13,10 @@
 // Os números saem da escala já usada no app: tela cheia 140, editor 150, modais 200, folhas e
 // ActionSheet 300. O player sobre tela cheia tem de ficar ACIMA de 140 e ABAIXO de 150, pra
 // uma folha ou um ActionSheet continuarem cobrindo ele como hoje.
+/** Camada das TELAS CHEIAS do Beta (páginas `fixed inset-0` com fundo opaco). É esta a faixa
+ *  que cobre o player, e é por ela que a checagem estática procura telas novas. */
+export const Z_TELA_CHEIA = 140;
+
 export const Z_MINI_PADRAO = 55;
 export const Z_EXPANDIDO_PADRAO = 90;
 /** O vídeo do YouTube fica logo acima do "Tocando agora" (ele aparece num recorte da tela). */

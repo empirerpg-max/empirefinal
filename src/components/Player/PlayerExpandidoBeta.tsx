@@ -102,6 +102,7 @@ export function PlayerExpandidoBeta({
             onAnimationComplete={() => setAssentou(true)}
             // Nasce do mini player (embaixo).
             style={{ top: 0, left: sobreTelaCheia ? 0 : "var(--casca-esquerda)", right: 0, bottom: barra ? ALTURA_BARRA_PLAYER_PX : 0, transformOrigin: "50% 100%", zIndex: zExpandido(sobreTelaCheia) }}
+            data-player-expandido=""
             className="fixed flex flex-col bg-background text-foreground"
           >
             <header

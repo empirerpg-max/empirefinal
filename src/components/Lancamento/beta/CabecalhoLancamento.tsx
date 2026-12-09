@@ -4,7 +4,7 @@
 // ExtraMaterialButtons.
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Maximize2, Music, PictureInPicture2, Play, RotateCw, Shuffle, ListPlus, TrendingUp, X } from "lucide-react";
+import { Maximize2, Music, Pause, PictureInPicture2, Play, RotateCw, Shuffle, ListPlus, TrendingUp, X } from "lucide-react";
 import { AwardBadge } from "@/components/AwardBadge";
 import { ExtraMaterialButtons, type ExtraMaterialData } from "@/components/EmpirePlay/ExtraMaterial";
 import { PreSaveCounterBadge } from "@/components/PreSaveCounterBadge";
@@ -47,8 +47,10 @@ function Selo({ children, classe = "", inv }: { children: ReactNode; classe?: st
 }
 
 export type BotoesPrincipais = {
-  /** "Tocar" / "Assistir". */
+  /** "Tocar" / "Pausar" / "Continuar" / "Assistir". */
   rotuloTocar: string;
+  /** Desenho do botão — vem junto com o rótulo (ver lib/lancamento/botaoTocar). */
+  iconeTocar: "tocar" | "pausar";
   podeTocar: boolean;
   aoTocar: () => void;
   /** 2º botão: Playlist (música), Aleatório (álbum), Mini player (vídeo). */
@@ -67,7 +69,11 @@ function BotoesDoCabecalho({ botoes }: { botoes: BotoesPrincipais }) {
         onClick={botoes.aoTocar}
         className={`flex h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-[#10b981] px-3 text-[15px] font-bold text-black disabled:opacity-50 ${CLASSE_TOQUE}`}
       >
-        <Play aria-hidden="true" className="size-4 shrink-0 fill-current" />
+        {botoes.iconeTocar === "pausar" ? (
+          <Pause aria-hidden="true" className="size-4 shrink-0 fill-current" />
+        ) : (
+          <Play aria-hidden="true" className="size-4 shrink-0 fill-current" />
+        )}
         <span className="min-w-0 truncate">{botoes.podeTocar ? botoes.rotuloTocar : "Sem áudio no catálogo"}</span>
       </button>
       {seg && (
