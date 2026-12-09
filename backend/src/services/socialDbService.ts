@@ -37,9 +37,11 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     data_ms INTEGER NOT NULL DEFAULT 0,
     linha INTEGER NOT NULL
   )`,
-  // Uma ordem por índice (R7): por atividade (repost sobe o post) e por data.
-  `CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, id DESC)`,
-  `CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, id DESC)`,
+  // Uma ordem por índice (R7): por atividade (repost sobe o post) e por data. O desempate é
+  // `linha ASC`, não o id: o `sort` do controller de hoje é estável, então posts com a mesma
+  // data ficam na ordem da planilha (crescente).
+  `CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, linha ASC)`,
+  `CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, linha ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC)`,
   `CREATE TABLE IF NOT EXISTS social_perfil (
     artista TEXT NOT NULL,
@@ -778,17 +780,17 @@ export async function tabelaSocialVazia(tabela: "social_post" | "social_comentar
 interface LinhaPostD1 {
   id: string; tipo: string; subtipo: string; autor: string; autor_norm: string; texto: string;
   media_url: string; analytics_json: string; data: string; telegram_id: string; media_tipo: string;
-  material_json: string; extra_media_json: string; audio_json: string; ultima_atividade_ms: number; data_ms: number;
+  material_json: string; extra_media_json: string; audio_json: string; ultima_atividade_ms: number; data_ms: number; linha: number;
 }
 
 const COLUNAS_POST =
-  "id, tipo, subtipo, autor, autor_norm, texto, media_url, analytics_json, data, telegram_id, media_tipo, material_json, extra_media_json, audio_json, ultima_atividade_ms, data_ms";
+  "linha, id, tipo, subtipo, autor, autor_norm, texto, media_url, analytics_json, data, telegram_id, media_tipo, material_json, extra_media_json, audio_json, ultima_atividade_ms, data_ms";
 
 const chavePerfil = (artista: string, rede: string): string => `${normalizeComparison(artista)}\u0000${normalizeComparison(rede)}`;
 
 /**
  * Posts na ordem pedida (mais recente primeiro). Sem `limite` devolve todos (é o que a
- * tela de hoje consome). `cursor` é o "<ms>:<id>" do último item da página anterior.
+ * tela de hoje consome). `cursor` é o "<ms>:<linha>" do último item da página anterior.
  * `handle` e `avatar` vêm do PRIMEIRO perfil casado por autor + tipo, como hoje; sem
  * perfil ficam `undefined` (somem do JSON).
  */
@@ -810,17 +812,20 @@ export async function lerPostsDoD1(
   if (opts.cursor) {
     const k = opts.cursor.indexOf(":");
     const ms = Number(opts.cursor.slice(0, k));
-    const id = opts.cursor.slice(k + 1);
-    if (k > 0 && Number.isFinite(ms)) {
-      onde.push(`(${colunaOrdem} < ? OR (${colunaOrdem} = ? AND id < ?))`);
-      args.push(ms, ms, id);
+    const linhaCursor = Number(opts.cursor.slice(k + 1));
+    if (k > 0 && Number.isFinite(ms) && Number.isFinite(linhaCursor)) {
+      onde.push(`(${colunaOrdem} < ? OR (${colunaOrdem} = ? AND linha > ?))`);
+      args.push(ms, ms, linhaCursor);
     }
   }
   const limite = opts.limite && opts.limite > 0 ? Math.floor(opts.limite) : 0;
   const sql =
     `SELECT ${COLUNAS_POST} FROM social_post` +
     (onde.length ? ` WHERE ${onde.join(" AND ")}` : "") +
-    ` ORDER BY ${colunaOrdem} DESC, id DESC` +
+    // Desempate por `linha ASC` (NÃO por id): o `sort` do controller de hoje é estável (ES2019),
+    // então dois posts com a mesma data ficam na ordem da planilha, crescente. Com `id` eles
+    // trocariam de lugar e a resposta deixaria de ser idêntica. Não "arrume" isto.
+    ` ORDER BY ${colunaOrdem} DESC, linha ASC` +
     (limite ? ` LIMIT ${limite + 1}` : "");
   const d = db();
   const [postsR, perfisR] = await Promise.all([
@@ -839,7 +844,7 @@ export async function lerPostsDoD1(
   if (limite && linhas.length > limite) {
     linhas = linhas.slice(0, limite);
     const u = linhas[linhas.length - 1];
-    proximoCursor = `${opts.ordem === "atividade" ? u.ultima_atividade_ms : u.data_ms}:${u.id}`;
+    proximoCursor = `${opts.ordem === "atividade" ? u.ultima_atividade_ms : u.data_ms}:${u.linha}`;
   }
   const itens = linhas.map((r): PostSocialApi => {
     const perfil = perfis.get(chavePerfil(r.autor, r.tipo));

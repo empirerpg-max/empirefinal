@@ -327,3 +327,24 @@ test("D1 que lança erro na consulta: a resposta é a da planilha, com o mesmo J
   expect(novo).toEqual(antigo);
   expect(leituras).toBeGreaterThan(0);
 });
+
+// ---------- empate de data: o sort de hoje é ESTÁVEL (ordem da planilha, crescente) ----------
+test("três posts na mesma data ao milissegundo: mesma ordem do caminho antigo (linha ASC, não id)", async () => {
+  const D = "2026-12-07T10:00:00.000Z";
+  abas.SOCIAL_POSTS = [
+    POSTS()[0],
+    P("p-1", "Instagram", "Nova Valente", "2026-12-01T10:00:00.000Z"), // linha 2
+    P("p-2", "Instagram", "Nova Valente", "2026-12-09T10:00:00.000Z"), // linha 3
+    P("p-z", "Instagram", "Nova Valente", D), // linha 4
+    P("p-a", "Instagram", "Nova Valente", D), // linha 5
+    P("p-m", "Instagram", "Nova Valente", D), // linha 6
+  ];
+  const antigo = JSON.stringify(antigoPosts(abas.SOCIAL_POSTS, abas.SOCIAL_PERFIS));
+  expect(JSON.parse(antigo).map((p: { id: string }) => p.id)).toEqual(["p-2", "p-z", "p-a", "p-m", "p-1"]);
+  await migrarELigar();
+  expect(await jPosts()).toBe(antigo);
+  // a paginação também respeita o desempate (cursor por linha)
+  const a = await S.lerPostsDoD1({ limite: 2 });
+  const b = await S.lerPostsDoD1({ limite: 2, cursor: a.proximoCursor });
+  expect([...a.itens, ...b.itens].map((p: { id: string }) => p.id)).toEqual(["p-2", "p-z", "p-a", "p-m"]);
+});
