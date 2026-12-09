@@ -265,12 +265,17 @@ test("comentários de um post: mesmo JSON, inclusive rowIndex", async () => {
   expect(JSON.parse(await jComentarios("p-1")).map((c: { rowIndex: number }) => c.rowIndex)).toEqual([2, 4, 5]);
 });
 
+// Task 6: seguidores de artista agora é calculado (contadores), não o número da aba; só o de perfil de
+// mídia ("Todos") segue igual à planilha. A comparação ignora o de artista (coberto em social-seguidores).
+const semSeguidoresDeArtista = (json: string): string =>
+  JSON.stringify((JSON.parse(json) as { telegramId: string; seguidores: number }[]).map((p) => (p.telegramId === "Todos" ? p : { ...p, seguidores: 0 })));
+
 test("perfis e news: mesmo JSON (seguidores já convertidos)", async () => {
   const [aPerfis, aNews] = [await jPerfis(), await jNews()];
   expect(aPerfis).toBe(JSON.stringify(antigoPerfis(abas.SOCIAL_PERFIS)));
   expect(aNews).toBe(JSON.stringify(antigoNews(abas.SOCIAL_NEWS)));
   await migrarELigar();
-  expect(await jPerfis()).toBe(aPerfis);
+  expect(semSeguidoresDeArtista(await jPerfis())).toBe(semSeguidoresDeArtista(aPerfis));
   expect(await jNews()).toBe(aNews);
   expect(leituras).toBe(0);
   expect(JSON.parse(aPerfis)[1].seguidores).toBe(10_000_000);

@@ -13,9 +13,9 @@ const { handleEmpireApiRoutes } = await import(R + "routes/api.ts");
 const { ADMIN_TG_ID, issueSessionToken } = await import(R + "services/sessionService.ts");
 const { googleSheetsService } = await import(R + "services/googleSheetsService.ts");
 
-const ACOES = ["migrar", "ligar", "desligar", "status"];
+const ACOES = ["migrar", "ligar", "desligar", "status", "contadores"];
 
-test("sem sessão: as 4 rotas existem e respondem 403", async () => {
+test("sem sessão: as 5 rotas existem e respondem 403", async () => {
   for (const acao of ACOES) {
     const r = await handleEmpireApiRoutes(
       new Request(`https://w.exemplo/api/admin/social-d1/${acao}`, { method: acao === "status" ? "GET" : "POST", body: acao === "status" ? undefined : "{}" }),
@@ -52,7 +52,7 @@ test("token que não é de ninguém também é 403", async () => {
 
 // O caso que a restrição 9 nomeia: "jogador comum faz a ação". Token VÁLIDO, de quem existe na
 // aba Usuários com perfil de jogador (não Admin), nas quatro rotas.
-test("token válido de jogador que NÃO é admin: 403 nas 4 rotas (a prova de admin chegou a olhar a aba)", async () => {
+test("token válido de jogador que NÃO é admin: 403 nas 5 rotas (a prova de admin chegou a olhar a aba)", async () => {
   let leituras = 0;
   googleSheetsService.usuarios.readValues = (async () => {
     leituras++;
@@ -74,5 +74,28 @@ test("token válido de jogador que NÃO é admin: 403 nas 4 rotas (a prova de ad
     expect(r).not.toBeNull();
     expect(r!.status).toBe(403);
     expect(leituras).toBeGreaterThan(antes); // o token foi aceito como sessão e a aba decidiu: não é admin
+  }
+});
+
+// Task 6: a rota dos pesos dos seguidores (GET para ler, POST para salvar) tem a mesma prova de admin.
+test("social-pesos: sem sessão e jogador comum com token válido recebem 403 (GET e POST)", async () => {
+  googleSheetsService.usuarios.readValues = (async () => [
+    ["ID", "Usuário", "Tipo de Perfil"],
+    ["55555", "Jogadora", "Jogador"],
+  ]) as typeof googleSheetsService.usuarios.readValues;
+  const token = await issueSessionToken("Jogadora", "55555");
+  for (const metodo of ["GET", "POST"]) {
+    const corpo = metodo === "POST" ? JSON.stringify({ tgId: ADMIN_TG_ID, P: 1, C: 1, M: 1, R: 1 }) : undefined;
+    const sem = await handleEmpireApiRoutes(new Request("https://w.exemplo/api/admin/social-pesos", { method: metodo, body: corpo }));
+    expect(sem!.status).toBe(403);
+    const comToken = await handleEmpireApiRoutes(
+      new Request(`https://w.exemplo/api/admin/social-pesos?tgId=${ADMIN_TG_ID}`, {
+        method: metodo,
+        headers: { authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: corpo,
+      }),
+    );
+    expect(comToken).not.toBeNull();
+    expect(comToken!.status).toBe(403);
   }
 });

@@ -653,6 +653,8 @@ async function despacharApi(
     "/api/admin/social-d1/ligar",
     "/api/admin/social-d1/desligar",
     "/api/admin/social-d1/status",
+    "/api/admin/social-d1/contadores",
+    "/api/admin/social-pesos",
     "/api/uso",
     "/api/uso/resumo",
     "/api/beta/estado",
@@ -1064,6 +1066,16 @@ async function despacharApi(
       "../controllers/adminMigrarSocialD1Controller"
     );
     response = await adminMigrarSocialD1Controller(request, acao);
+  } else if (url.pathname === "/api/admin/social-pesos") {
+    // Fase 4, Task 6: pesos dos seguidores calculados. Só admin, com a mesma prova das rotas do social-d1.
+    if (!(await requestProvesAdmin(request))) {
+      return new Response(JSON.stringify({ success: false, error: "Acesso restrito ao admin." }), {
+        status: 403,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { adminSocialPesosController } = await import("../controllers/adminSocialPesosController");
+    response = await adminSocialPesosController(request);
   } else if (url.pathname === "/api/admin/fila-backup/despachar") {
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ success: false, error: "Use POST." }), {

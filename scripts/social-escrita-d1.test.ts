@@ -534,6 +534,11 @@ test("post interno do pre-save (sem sessão) só vale com `confiarNoCorpo`", asy
 
 // ---------------------------------------------------------------- a cópia pela fila fica igual ao D1
 
+// Task 6: seguidores de artista agora é calculado (contadores), não o número da aba; só o de perfil de
+// mídia ("Todos") segue igual à planilha. A comparação ignora o de artista (coberto em social-seguidores).
+const semSeguidoresDeArtista = (json: string): string =>
+  JSON.stringify((JSON.parse(json) as { telegramId: string; seguidores: number }[]).map((p) => (p.telegramId === "Todos" ? p : { ...p, seguidores: 0 })));
+
 test("repetir a fila na planilha deixa as 4 abas iguais ao D1 (cópia fiel)", async () => {
   await ligarD1();
   const copia = JSON.parse(JSON.stringify(abas)) as Record<string, Aba>; // a planilha no instante da virada
@@ -576,7 +581,7 @@ test("repetir a fila na planilha deixa as 4 abas iguais ao D1 (cópia fiel)", as
   };
   expect(r.ignoradas).toEqual([]);
   expect(daCopia.posts).toBe(doD1.posts);
-  expect(daCopia.perfis).toBe(doD1.perfis);
+  expect(semSeguidoresDeArtista(daCopia.perfis)).toBe(semSeguidoresDeArtista(doD1.perfis));
   expect(daCopia.news).toBe(doD1.news);
   expect(daCopia.comentarios).toBe(doD1.comentarios);
 });

@@ -3176,9 +3176,8 @@ function SocialPage() {
                 </div>
 
                 <div className="p-3 bg-white/[0.03] border border-dashed border-white/10 rounded-xl text-[10px] font-medium text-muted-foreground leading-snug">
-                  <span className="font-black uppercase text-foreground/80">Seguidores:</span> calculados automaticamente
-                  pela coluna <span className="font-black">G</span> da aba{" "}
-                  <span className="font-black">SOCIAL_PERFIS</span>. Atual:{" "}
+                  <span className="font-black uppercase text-foreground/80">Seguidores:</span> calculados pelo uso real do
+                  perfil (posts, curtidas, comentários e reposts). Atual:{" "}
                   <span className="font-black text-foreground">{Number(profileFollowers).toLocaleString("pt-BR")}</span>.
                 </div>
 

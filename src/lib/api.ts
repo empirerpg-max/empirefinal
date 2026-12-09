@@ -479,7 +479,43 @@ async function betaChamar<T>(caminho: string, corpo?: unknown): Promise<T> {
   return j as T;
 }
 
+/** Pesos dos seguidores calculados do Social (só admin; o servidor confere). */
+export interface PerfilParaPrevia {
+  artista: string;
+  rede: string;
+  midia: boolean;
+  posts: number;
+  curtidas: number;
+  comentarios: number;
+  reposts: number;
+}
+export interface PesosSocialDados {
+  pesos: { P: number; C: number; M: number; R: number };
+  perfis: PerfilParaPrevia[];
+}
+async function socialPesosChamar(corpo?: unknown): Promise<PesosSocialDados> {
+  const res = await fetch("/api/admin/social-pesos", {
+    method: corpo === undefined ? "GET" : "POST",
+    headers: {
+      ...authHeaders(),
+      ...(corpo === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    cache: "no-store",
+  });
+  let json: { success?: boolean; error?: string; data?: PesosSocialDados } | null = null;
+  try {
+    json = await res.json();
+  } catch {
+    // corpo vazio ou inválido
+  }
+  if (!res.ok || !json || json.success === false || !json.data) throw new Error(json?.error || `Falha (${res.status}).`);
+  return json.data;
+}
+
 export const api = {
+  socialPesos: () => socialPesosChamar(),
+  salvarSocialPesos: (pesos: { P: number; C: number; M: number; R: number }) => socialPesosChamar(pesos),
   betaEstado: () => betaChamar<EstadoBeta & { ok: true }>("estado"),
   betaEscolher: (c: { versao: Versao; motivo?: MotivoVolta; texto?: string; tela?: string; rota?: string }) =>
     betaChamar<{ ok: true; versao: Versao }>("escolha", c),

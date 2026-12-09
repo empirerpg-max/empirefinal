@@ -3,14 +3,17 @@
 // POST /api/admin/social-d1/migrar   lê SOCIAL_POSTS/COMMENTS/PERFIS/NEWS e carrega tudo no D1
 // POST /api/admin/social-d1/ligar    vira a leitura do Social para o D1 (409 se não conferir)
 // POST /api/admin/social-d1/desligar volta a leitura para a planilha
+// POST /api/admin/social-d1/contadores monta os contadores de seguidores "desde sempre" (Task 6; antes de ligar)
 // GET  /api/admin/social-d1/status   estado e contagens dos dois lados
 //
 // A prova de admin é feita em routes/api.ts (requestProvesAdmin), antes de chegar aqui.
 // Nada é apagado das abas; a carga é idempotente. A planilha é a `usuarios`.
 import { googleSheetsService } from "../services/googleSheetsService";
 import { getCatalogoDb } from "../services/catalogoDbService";
+import { montarContadoresDesdeSempre } from "../services/socialSeguidores";
 import {
   contagensDasAbas,
+  contagemContadores,
   contagensSocialNoD1,
   definirLeituraSocialNoD1,
   estadoSocial,
@@ -41,7 +44,10 @@ export async function adminMigrarSocialD1Controller(_request: Request, acao: str
     await garantirTabelasSocial();
 
     if (acao === "status") {
-      return json({ success: true, data: { estado: await estadoSocial(), noD1: await contagensSocialNoD1() } });
+      return json({
+        success: true,
+        data: { estado: await estadoSocial(), noD1: await contagensSocialNoD1(), contadores: await contagemContadores() },
+      });
     }
 
     if (acao === "migrar") {
@@ -64,6 +70,22 @@ export async function adminMigrarSocialD1Controller(_request: Request, acao: str
             (r.ignoradas.length ? ` Linhas de SOCIAL_POSTS que ficaram de fora (sem id na coluna A): ${r.ignoradas.join(", ")}.` : "")
           : "Contagem NÃO confere — não ligue a leitura pelo D1. Veja 'duplicadas' e 'noD1' e investigue antes.",
         data: r,
+      });
+    }
+
+    if (acao === "contadores") {
+      // Recalcular com a leitura ligada apagaria o que só os contadores lembram (post excluído não baixa).
+      if ((await estadoSocial()) === "on") {
+        return json(
+          { success: false, error: "Recusado: os contadores só se montam com a leitura desligada, antes de ligar (eles só crescem; remontar depois perderia posts excluídos)." },
+          409,
+        );
+      }
+      const r = await montarContadoresDesdeSempre();
+      return json({
+        success: true,
+        mensagem: `Contadores montados para ${r.perfis} perfil(is) a partir do que está no D1.`,
+        data: { ...r, contadores: await contagemContadores() },
       });
     }
 
@@ -94,7 +116,7 @@ export async function adminMigrarSocialD1Controller(_request: Request, acao: str
       return json({ success: true, mensagem: "Social voltou a ler da planilha." });
     }
 
-    return json({ success: false, error: `Ação desconhecida: '${acao}'. Use migrar, ligar, desligar ou status.` }, 404);
+    return json({ success: false, error: `Ação desconhecida: '${acao}'. Use migrar, contadores, ligar, desligar ou status.` }, 404);
   } catch (err) {
     return json({ success: false, error: err instanceof Error ? err.message : String(err) }, 500);
   }

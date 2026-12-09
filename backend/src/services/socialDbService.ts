@@ -16,6 +16,8 @@
 import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./catalogoDbService";
 import { SPREADSHEETS, normalizeComparison, normalizeText } from "./googleSheetsService";
 import { ehConflitoDeLinha, itemFila } from "./planilhaVirtualD1";
+import { lerPesos } from "./socialSeguidores";
+import { seguidoresDoPerfil, seguindoDoPerfil } from "../../../src/lib/social/seguidores";
 import {
   MENSAGEM_MANUTENCAO,
   definirEstadoAba,
@@ -542,6 +544,21 @@ export async function contagensSocialNoD1(): Promise<ContagensSocial> {
   return { posts, comentarios, perfis, news, curtidas, totalLikes };
 }
 
+/** Totais de `social_contador` (para o `status` do admin). */
+export async function contagemContadores(): Promise<{ perfis: number; posts: number; curtidas: number; comentarios: number; reposts: number }> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare(
+      "SELECT COUNT(*) AS perfis, COALESCE(SUM(posts),0) AS posts, COALESCE(SUM(curtidas),0) AS curtidas, COALESCE(SUM(comentarios),0) AS comentarios, COALESCE(SUM(reposts),0) AS reposts FROM social_contador",
+    )
+    .all<{ perfis: number; posts: number; curtidas: number; comentarios: number; reposts: number }>();
+  const l = r.results?.[0];
+  return {
+    perfis: Number(l?.perfis ?? 0), posts: Number(l?.posts ?? 0), curtidas: Number(l?.curtidas ?? 0),
+    comentarios: Number(l?.comentarios ?? 0), reposts: Number(l?.reposts ?? 0),
+  };
+}
+
 /** As contagens que a aba tem (pelo que os leitores de hoje devolvem). */
 export function contagensDasAbas(abas: AbasSocial): ContagensSocial {
   const a = analisarAbasSocial(abas);
@@ -570,7 +587,7 @@ async function gravarEmLotes(d: D1DatabaseLike, statements: D1PreparedStatement[
 /**
  * Carga única da história inteira das 4 abas (cada uma com o cabeçalho na linha 1)
  * e conferência de contagem. `conferido: false` significa NÃO LIGUE a leitura pelo D1.
- * Idempotente (upsert). NÃO mexe em `social_contador` (é a Task 6).
+ * Idempotente (upsert). NÃO mexe em `social_contador` (o admin monta pelo `.../contadores`).
  */
 export async function migrarSocialDasAbas(abas: AbasSocial): Promise<ResultadoMigracaoSocial> {
   await garantirTabelasSocial();
@@ -903,14 +920,24 @@ export async function lerComentariosDoD1(postId: string): Promise<ComentarioSoci
 
 export async function lerPerfisDoD1(): Promise<PerfilSocialApi[]> {
   await garantirTabelasSocial();
-  const r = await db()
-    .prepare(
-      "SELECT artista, rede, handle, bio, avatar_url, telegram_id, seguidores_fixo, seguindo_digitado FROM social_perfil ORDER BY linha",
-    )
-    .all<{
-      artista: string; rede: string; handle: string; bio: string; avatar_url: string; telegram_id: string;
-      seguidores_fixo: number; seguindo_digitado: number;
-    }>();
+  // Uma leitura só: o perfil, o contador dele e quantos ele segue de verdade (Task 6).
+  const [r, pesos] = await Promise.all([
+    db()
+      .prepare(
+        `SELECT p.artista, p.rede, p.handle, p.bio, p.avatar_url, p.telegram_id, p.seguidores_fixo, p.seguindo_digitado,
+                COALESCE(c.posts, 0) AS c_posts, COALESCE(c.curtidas, 0) AS c_curtidas,
+                COALESCE(c.comentarios, 0) AS c_comentarios, COALESCE(c.reposts, 0) AS c_reposts,
+                (SELECT COUNT(*) FROM social_segue s WHERE s.artista = p.artista_norm AND s.rede = p.rede_norm) AS segue_real
+           FROM social_perfil p LEFT JOIN social_contador c ON c.artista = p.artista_norm AND c.rede = p.rede_norm
+          ORDER BY p.linha`,
+      )
+      .all<{
+        artista: string; rede: string; handle: string; bio: string; avatar_url: string; telegram_id: string;
+        seguidores_fixo: number; seguindo_digitado: number;
+        c_posts: number; c_curtidas: number; c_comentarios: number; c_reposts: number; segue_real: number;
+      }>(),
+    lerPesos(),
+  ]);
   return (r.results ?? []).map((p) => ({
     artista: p.artista,
     rede: p.rede,
@@ -920,8 +947,15 @@ export async function lerPerfisDoD1(): Promise<PerfilSocialApi[]> {
     avatar: p.avatar_url,
     foto: p.avatar_url,
     telegramId: p.telegram_id,
-    seguidores: p.seguidores_fixo,
-    seguindo: p.seguindo_digitado,
+    // Perfil de mídia mantém o número da planilha; artista vem do uso real (spec 5.6.6).
+    seguidores:
+      p.telegram_id === "Todos"
+        ? p.seguidores_fixo
+        : seguidoresDoPerfil(
+            { posts: p.c_posts, curtidas: p.c_curtidas, comentarios: p.c_comentarios, reposts: p.c_reposts },
+            pesos,
+          ),
+    seguindo: seguindoDoPerfil(p.seguindo_digitado, p.segue_real),
   }));
 }
 
@@ -971,10 +1005,10 @@ const TABELA_DA_ABA: Record<AbaSocial, string> = {
 };
 
 /**
- * Os contadores de seguidores (Task 6) sobem junto com cada escrita. Entrou desligado na Task 5,
- * quando `social_contador` ainda não tinha significado; a Task 6 liga.
+ * Os contadores de seguidores (Task 6) sobem junto com cada escrita. Entrou desligado na Task 5
+ * (quando `social_contador` ainda não tinha significado); a Task 6 ligou.
  */
-export const SUBIR_CONTADORES = false;
+export const SUBIR_CONTADORES = true;
 
 /** Resposta 503 de "em manutenção": nada foi gravado. */
 function respostaManutencao(): Response {
