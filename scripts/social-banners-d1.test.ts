@@ -226,3 +226,13 @@ test("com a leitura desligada (off) o cadastro continua indo para a planilha, co
   expect(escritas).toContain("append SOCIAL_BANNERS");
   expect(fila()).toEqual([]);
 });
+
+test("P7: a consulta dos banners usa o índice de ordem (sem SCAN da tabela nem ordenação à parte)", async () => {
+  await ligarD1();
+  const plano = (sqlite.query(
+    `EXPLAIN QUERY PLAN SELECT id, imagem_url, link_destino, ordem, data, legenda FROM social_banner
+      WHERE ativo = 1 AND id != '' AND imagem_url != '' ORDER BY ordem ASC, linha ASC`,
+  ).all() as { detail: string }[]).map((p) => p.detail).join(" | ");
+  expect(plano).toMatch(/idx_social_banner_ordem/);
+  expect(plano).not.toMatch(/TEMP B-TREE/);
+});

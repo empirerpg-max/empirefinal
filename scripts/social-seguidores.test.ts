@@ -132,6 +132,15 @@ test("pesos tortos no KV caem no padrão, campo por campo", async () => {
   expect(await lerPesos()).toEqual({ P: 1, C: 2, M: 3, R: 4 });
 });
 
+test("P7: formatarSeguidores nas bordas (999.999, 1.000.000, NaN, negativo, infinito)", () => {
+  expect(formatarSeguidores(999_999)).toBe("999,9 mil"); // trunca: nunca vira "1.000 mil"
+  expect(formatarSeguidores(1_000_000)).toBe("1 mi");
+  expect(formatarSeguidores(Number.NaN)).toBe("0");
+  expect(formatarSeguidores(-5)).toBe("0");
+  expect(formatarSeguidores(Number.POSITIVE_INFINITY)).toBe("0");
+  expect(formatarSeguidores(9_999.9)).toBe("9.999"); // inteiro para baixo
+});
+
 test("P3: falha do KV devolve o padrão SEM guardá-lo (nem no KV, nem no isolate)", async () => {
   kv.set("home-config", JSON.stringify({ socialPesos: { P: 1, C: 2, M: 3, R: 4 } }));
   const g = globalThis as Record<string, any>;

@@ -883,7 +883,7 @@ export interface NewsSocialApi {
 const temLinha = new Set<string>();
 
 /** `true` se a tabela ainda não tem NENHUMA linha (=> cair na planilha). */
-export async function tabelaSocialVazia(tabela: "social_post" | "social_comentario" | "social_perfil" | "social_news" | "social_banner"): Promise<boolean> {
+export async function tabelaSocialVazia(tabela: "social_post" | "social_comentario" | "social_perfil" | "social_news"): Promise<boolean> {
   if (temLinha.has(tabela)) return false;
   const r = await db().prepare(`SELECT 1 AS tem FROM ${tabela} LIMIT 1`).all<{ tem: number }>();
   if (!r.results?.length) return true;
