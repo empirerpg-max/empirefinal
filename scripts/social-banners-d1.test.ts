@@ -138,11 +138,23 @@ test("a conferência reprova banner duplicado (o D1 guarda um id uma vez só)", 
   expect(r.duplicadas.banners).toEqual([12]);
 });
 
-test("com o D1 ligado e a tabela vazia (ou sem a aba) cai para a planilha", async () => {
+test("R15: com o D1 ligado e a tabela vazia a rota devolve lista vazia e NÃO lê a planilha", async () => {
   await S.migrarSocialDasAbas({ posts: [["h"]], comentarios: [["h"]], perfis: [["h"]], news: [["h"]], banners: [CAB] });
   await S.definirLeituraSocialNoD1(true);
   S._zerarCacheSocialParaTeste();
   leituras = [];
+  expect(await jBanners()).toBe("[]");
+  expect(leituras).toEqual([]);
+});
+
+test("erro do D1 na leitura de banners ainda cai para a planilha", async () => {
+  await ligarD1();
+  const g = globalThis as unknown as { __CATALOGO_DB__: { prepare: (s: string) => any } };
+  const prep = g.__CATALOGO_DB__.prepare;
+  g.__CATALOGO_DB__.prepare = (sql: string) => {
+    if (/FROM social_banner\s+WHERE ativo/.test(sql)) throw new Error("D1 fora do ar");
+    return prep(sql);
+  };
   expect(await jBanners()).toBe(antigoBanners(banners));
   expect(leituras).toEqual(["SOCIAL_BANNERS"]);
 });

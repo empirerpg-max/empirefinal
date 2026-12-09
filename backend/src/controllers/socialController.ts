@@ -1223,8 +1223,9 @@ export async function deleteSocialNewsController(request: Request): Promise<Resp
 export async function getSocialBannersController(): Promise<Response> {
   if (await leituraSocialNoD1()) {
     try {
-      const doD1 = await lerBannersDoD1();
-      if (doD1.length || !(await tabelaSocialVazia("social_banner"))) return jsonResponse(doD1);
+      // R15: sem a rede de "tabela vazia" (posts/perfis/news a têm). Para banner, vazio é um estado legítimo
+      // (nenhum ativo) e a rede nunca soltaria; o `ligar` já barra o estado `on` sem carga conferida. Erro do D1 continua caindo.
+      return jsonResponse(await lerBannersDoD1());
     } catch (err) {
       console.warn("[getSocialBannersController] Falha ao ler do D1 (usando a planilha):", err);
     }
