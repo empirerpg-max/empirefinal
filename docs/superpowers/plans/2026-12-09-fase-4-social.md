@@ -353,7 +353,7 @@ Cada uma exige `requestProvesAdmin`, como `adminMigrarNotificacoesD1Controller.t
 
 - [ ] **Step 6: Registrar as 4 rotas em `backend/src/routes/api.ts`** (ao lado de `/api/admin/notificacoes-d1/*`, linha 648)
 
-- [ ] **Step 7: Roteiro "jogador comum faz a ação" (Global Constraint 17)**
+- [ ] **Step 7: Roteiro "jogador comum faz a ação" (Global Constraint 9)**
 
 Criar `scripts/social-rotas-admin.test.ts`: as 4 rotas respondem **403** para pedido sem prova de admin, inclusive
 com `tgId` do admin no corpo (é o furo que a 1d.2 achou: `tgId` no corpo não prova nada).
@@ -729,7 +729,7 @@ aceita **com o motivo escrito no próprio roteiro** e o número do Ruling (R8). 
 caixas continua reprovando. Marcar as caixas em `social.tsx` com `data-seguidores` (atributo, não classe — não muda
 pixel).
 
-- [ ] **Step 4: Prova da exceção nos dois sentidos (Global Constraint 22)**
+- [ ] **Step 4: Prova da exceção nos dois sentidos (Global Constraint 12)**
 
 Acrescentar a `scripts/navegador/anterior-igual-prova.mjs`: (a) diferença **dentro** de `[data-seguidores]` passa;
 (b) diferença de 1 px **fora** dela reprova; (c) a exceção que não ocorreu numa rodada **avisa** (como o
@@ -807,7 +807,7 @@ Expected: FAIL nos alvos e no "um voltar a mais" (as camadas não têm entrada p
 - [ ] **Step 5: Rodar o roteiro e a auditoria padrão**
 
 Run: `node scripts/navegador/social-pecas-antigas.mjs && node scripts/navegador/tv-beta-auditoria.mjs`
-Expected: PASS, **sem exceção nova** (Global Constraint 24).
+Expected: PASS, **sem exceção nova** (Global Constraint 12).
 
 - [ ] **Step 6: `anterior-igual` de novo e commit**
 
@@ -867,7 +867,7 @@ test("rede salva no aparelho sobrevive e valor torto cai em Todas", () => { /* l
 
 Fileira de abas em `ScrollRow` com `IndicadorPilula`/`RotuloPilula` (mesmo movimento das outras telas do Beta);
 item de aba com texto **inteiro**. As duas folhas são `useHistoryOverlay`. A linha "Interagindo como" tem alvo de
-44 px e o nome com `truncate` + `min-w-0` (é botão com texto, Global Constraint 12).
+44 px e o nome com `truncate` + `min-w-0` (é botão com texto, regra permanente de botão com texto do `CLAUDE.md`).
 
 - [ ] **Step 4: Trocar `ITENS_SOCIAL` em `src/lib/casca/fileiras.ts`**
 
