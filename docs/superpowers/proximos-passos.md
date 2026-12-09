@@ -53,6 +53,33 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     do D1 precisa da rodada planilha → D1 no cron, como álbuns e vídeos já tinham
     (`musicasReconciliacaoD1.ts`). Reconciliação que apaga precisa de teto: leitura parcial do
     Google não pode esvaziar o espelho.
+22. **Peça nova tem de ser conferida CONTRA o que já estava na tela, não sozinha.** Três
+    defeitos do mesmo molde no mesmo dia: a reconciliação de músicas regravava o catálogo
+    inteiro a cada 10 min (estourou 95% do limite diário de escrita do D1 — 123 mil linhas em
+    4 h); a página de lançamento ganhou `z-140` com fundo opaco e passou a cobrir o player
+    inteiro do Beta (`z-55`), deixando o tópico sem pause; e o botão novo escrevia "Pausar"
+    com o ícone de play. Cada peça estava certa sozinha. Virou catraca:
+    `scripts/player-nao-pode-ser-coberto.test.ts` (tela cheia nova tem de avisar o player) e
+    `scripts/navegador/player-tela-cheia.mjs` (mede com `elementFromPoint` o que dá pra TOCAR,
+    não o que existe no DOM).
+23. **Checagem automática mira onde o custo cai, não onde é fácil medir.** O commit que
+    estourou o D1 trazia "medir-custo-servidor --conferir: nenhuma das 58 rotas ficou mais
+    cara" — e estava certo: o script mede ROTAS, e o gasto foi parar num job do CRON. Catraca
+    nova (`alertaDeGravacoes`) acende no LOGS quando uma rodada automática grava mais de 10%
+    da planilha, com o custo em linhas do D1. Antes disso, o estouro só apareceu num e-mail
+    da Cloudflare, horas depois.
+24. **Upsert é idempotente no RESULTADO, nunca no PREÇO.** No D1 toda gravação conta, mesmo
+    reescrevendo valor igual, e cada linha custa 1 + um por índice (`musicas` tem 4 → 5x).
+    Reconciliação planilha → D1 COMPARA antes de gravar, como a de álbuns (`espelhoAbasD1`)
+    já fazia; rodada sem mudança grava ZERO. Quem compara tem de usar os MESMOS valores que
+    gravaria (`valoresMusicaUpsert`), senão as duas cópias da conversão divergem em silêncio.
+25. **Número que eu cito tem de vir de medição, não de leitura.** Relatei "mini player z-100"
+    lendo o player ANTIGO; no Beta é `z-55`. A conclusão não mudou, o número estava errado.
+    Antes de citar valor de camada, altura ou tempo, ler a peça que a versão em questão usa.
+26. **`bun test` falhando em 6 arquivos era `node_modules` faltando, não bug.** Rodar
+    `bun install` antes de chamar qualquer falha de "pré-existente" — e antes de confiar no
+    `tsc`, que sem dependências para no primeiro erro de tipo e esconde o resto.
+
 21. **Conferir no ar é um passo do trabalho, não um detalhe.** Depois de corrigir e publicar,
     o dono abriu o app e viu a tela igual — o deploy só dispara em push para `main`, e o
     trabalho estava no branch. Dizer sempre, junto com a correção, se ela está publicada ou não.
