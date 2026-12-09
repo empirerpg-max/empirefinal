@@ -498,7 +498,7 @@ export const CENARIOS: Cenario[] = [
   },
   // Fase 4, Task 7: as LEITURAS do Social. A chamada da tela é a paginada (`limite`/`ordem`), então o "antes"
   // medido aqui é a mesma chamada com a planilha (estado `off`) e o "depois" é o D1 ligado: 0 leituras do Google.
-  // (Banners continuam na planilha: não fazem parte desta entrega.)
+  // (Banners: Task 7b, mais abaixo.)
   {
     nome: "posts da tela (1ª página) pela planilha, estado off (Task 7, antes)",
     rota: "/api/social/posts?limite=20&ordem=data",
@@ -534,6 +534,16 @@ export const CENARIOS: Cenario[] = [
     rota: "/api/social/news",
     preparar: () => prepararSocial(true),
   },
+  {
+    nome: "banners pela planilha, estado off (Task 7b, antes)",
+    rota: "/api/social/banners",
+    preparar: () => prepararSocial(false),
+  },
+  {
+    nome: "banners com o Social no D1 (Task 7b, depois)",
+    rota: "/api/social/banners",
+    preparar: () => prepararSocial(true),
+  },
 ];
 
 /** D1 de verdade (bun:sqlite) com UM post (`v0_0`, o mesmo id da primeira linha da aba falsa); `ligado` vira a leitura/escrita para o D1. */
@@ -550,6 +560,7 @@ async function prepararSocial(ligado: boolean): Promise<void> {
     // Um perfil e uma matéria: com a tabela vazia a leitura volta para a planilha (de propósito), e aí não mediria o D1.
     perfis: [["artista"], ["Autor", "Instagram", "@autor", "bio", "", "v0_8", "0", "5"]],
     news: [["id"], ["n-1", "Título", "texto", "", "Autor", "2026-12-01T10:00:00.000Z", "v0_8", "", "", ""]],
+    banners: [["id"], ["B-1", "b.jpg", "", "1", "1", "2026-12-01T10:00:00.000Z", "v0_8", ""]],
   });
   if (!r.conferido) throw new Error("cenário do Social: a carga não conferiu");
   await SD.definirLeituraSocialNoD1(true);

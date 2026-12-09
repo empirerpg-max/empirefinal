@@ -1364,7 +1364,7 @@ mudou é de onde sai o dado, quanto custa e como o número de seguidores nasce. 
 ### O que existe e onde fica
 | Peça | Arquivo |
 |---|---|
-| Tabelas, carga, leitura paginada, escritas, liga/desliga | `backend/src/services/socialDbService.ts` (e `d1/schema.sql`, igual — `scripts/schema-vs-servico.ts` confere) |
+| Tabelas (9, com `social_banner`), carga, leitura paginada, escritas, liga/desliga | `backend/src/services/socialDbService.ts` (e `d1/schema.sql`, igual — `scripts/schema-vs-servico.ts` confere) |
 | Controllers do Social (D1 quando o estado é `on`, planilha como sempre quando não) | `backend/src/controllers/socialController.ts` |
 | Seguidores calculados, pesos, contadores "desde sempre" | `backend/src/services/socialSeguidores.ts` (a conta pura e `formatarSeguidores` ficam em `src/lib/social/seguidores.ts`, usada também pela tela do admin) |
 | Admin: `migrar`, `contadores`, `ligar`, `desligar`, `status` | `POST/GET /api/admin/social-d1/<ação>` (`adminMigrarSocialD1Controller.ts`) |
@@ -1386,7 +1386,8 @@ leitura já está ligada) → `ligar` (409 se a planilha e o D1 têm contagens d
 | `GET /api/social/news` | 1 (aba inteira) | **0** |
 | `POST /api/social/curtir` | 7 (inclui `SOCIAL_POSTS` inteira, 1 gravação) | **2** (só prestígio e aviso ao dono, que são outras abas) |
 | `POST /api/social/comentar` | 5 | **2** |
-| `GET /api/social/banners` | 1 | 1 (banners **não** entraram na E1) |
+| `GET /api/social/banners` | 1 (aba inteira) | **0** (Task 7b) |
+| **`/social` inteira (posts + perfis + news + banners)** | 5 leituras do Google | **0** |
 
 Pedidos de rede por tela (navegador, `tetos-4.json`, base medida na versão anterior em `:8798`): `/social` 6 → teto 8;
 rolar 3 páginas do feed 6 → teto 11 (cada página é 1 pedido, o que a abertura já pediu não se repete); perfil do
@@ -1423,7 +1424,7 @@ main de antes da fase 4 — agora o padrão de `BASE_ANTERIOR`/`BASE_SALA`), cad
 - A **planilha segue como cópia**, atrasada pela fila (cron `despachanteFilaBackup`): quem edita a aba à mão com a
   leitura ligada vê a edição **não** aparecer no app até a próxima carga (que exige `desligar` antes).
 - **Reposts ainda não existem** como ação (Task 10): o contador de reposts começa em 0 e a tabela `social_repost` está vazia.
-- **Banners e a aba `SOCIAL_BANNERS`** não migraram; continuam lendo a planilha.
+- Banners (`social_banner`, 9ª tabela) entraram na 7b: cadastrar, editar e remover gravam no D1 e copiam a planilha pela fila no mesmo batch (remover = `clear` A:H, nunca apaga a linha). Com a tabela vazia a leitura cai na planilha (1 leitura); semeie ao menos um banner antes de contar com 0.
 - Remontar os contadores com a leitura desligada recalcula posts/curtidas/comentários só do que **existe** hoje: post já
   excluído deixa de contar nessa remontagem (por isso o `contadores` só roda antes de ligar).
 - `social_segue` ainda não é escrita por ação nenhuma (follow é da E2): "seguindo" = o número digitado.

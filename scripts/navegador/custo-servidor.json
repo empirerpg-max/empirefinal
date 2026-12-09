@@ -7,7 +7,7 @@
       "tela": "casca",
       "sheets": 0,
       "d1": 0,
-      "ms": 9,
+      "ms": 11,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -17,7 +17,7 @@
       "tela": "casca",
       "sheets": 1,
       "d1": 2,
-      "ms": 7,
+      "ms": 8,
       "status": 200,
       "inteiras": [
         "Notificacoes"
@@ -41,7 +41,7 @@
       "tela": "casca",
       "sheets": 0,
       "d1": 0,
-      "ms": 0,
+      "ms": 1,
       "status": 400,
       "inteiras": [],
       "abas": []
@@ -51,7 +51,7 @@
       "tela": "/",
       "sheets": 4,
       "d1": 1,
-      "ms": 39,
+      "ms": 45,
       "status": 200,
       "inteiras": [
         "Albuns",
@@ -69,7 +69,7 @@
       "tela": "/",
       "sheets": 2,
       "d1": 0,
-      "ms": 6,
+      "ms": 8,
       "status": 200,
       "inteiras": [],
       "abas": [
@@ -81,7 +81,7 @@
       "tela": "/",
       "sheets": 1,
       "d1": 0,
-      "ms": 6,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "CONTROLE_TOURS"
@@ -95,7 +95,7 @@
       "tela": "/",
       "sheets": 2,
       "d1": 0,
-      "ms": 7,
+      "ms": 9,
       "status": 200,
       "inteiras": [
         "Agenda_TV",
@@ -111,7 +111,7 @@
       "tela": "/social",
       "sheets": 2,
       "d1": 1,
-      "ms": 38,
+      "ms": 47,
       "status": 200,
       "inteiras": [
         "SOCIAL_PERFIS",
@@ -127,7 +127,7 @@
       "tela": "/social",
       "sheets": 1,
       "d1": 0,
-      "ms": 2,
+      "ms": 4,
       "status": 200,
       "inteiras": [
         "SOCIAL_PERFIS"
@@ -141,7 +141,7 @@
       "tela": "/social",
       "sheets": 1,
       "d1": 0,
-      "ms": 4,
+      "ms": 5,
       "status": 200,
       "inteiras": [
         "SOCIAL_NEWS"
@@ -169,7 +169,7 @@
       "tela": "/empire-play",
       "sheets": 1,
       "d1": 1,
-      "ms": 16,
+      "ms": 20,
       "status": 200,
       "inteiras": [
         "Musicas"
@@ -183,7 +183,7 @@
       "tela": "/empire-play",
       "sheets": 1,
       "d1": 1,
-      "ms": 13,
+      "ms": 17,
       "status": 200,
       "inteiras": [
         "Music Videos"
@@ -213,7 +213,7 @@
       "tela": "/empire-play",
       "sheets": 2,
       "d1": 6,
-      "ms": 10,
+      "ms": 12,
       "status": 200,
       "inteiras": [
         "EM Alta",
@@ -239,7 +239,7 @@
       "tela": "/empire-play/forum",
       "sheets": 3,
       "d1": 1,
-      "ms": 6,
+      "ms": 8,
       "status": 200,
       "inteiras": [
         "Comentarios_Albuns",
@@ -257,7 +257,7 @@
       "tela": "/empire-play/forum",
       "sheets": 9,
       "d1": 0,
-      "ms": 16,
+      "ms": 19,
       "status": 200,
       "inteiras": [
         "Awards",
@@ -287,7 +287,7 @@
       "tela": "tópico do Fórum",
       "sheets": 4,
       "d1": 0,
-      "ms": 8,
+      "ms": 11,
       "status": 200,
       "inteiras": [
         "Comentarios_Albuns",
@@ -327,7 +327,7 @@
       "tela": "página do lançamento",
       "sheets": 4,
       "d1": 2,
-      "ms": 11,
+      "ms": 18,
       "status": 404,
       "inteiras": [
         "Comentarios",
@@ -347,7 +347,7 @@
       "tela": "página do lançamento",
       "sheets": 2,
       "d1": 0,
-      "ms": 19,
+      "ms": 22,
       "status": 404,
       "inteiras": [
         "Comentarios_MV",
@@ -363,7 +363,7 @@
       "tela": "página do lançamento",
       "sheets": 2,
       "d1": 1,
-      "ms": 19,
+      "ms": 24,
       "status": 404,
       "inteiras": [
         "Albuns",
@@ -379,7 +379,7 @@
       "tela": "/empire-play/biblioteca",
       "sheets": 0,
       "d1": 2,
-      "ms": 0,
+      "ms": 1,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -433,7 +433,7 @@
       "tela": "/artistas",
       "sheets": 2,
       "d1": 0,
-      "ms": 4,
+      "ms": 9,
       "status": 200,
       "inteiras": [
         "ARTISTAS",
@@ -449,7 +449,7 @@
       "tela": "/artistas",
       "sheets": 0,
       "d1": 0,
-      "ms": 0,
+      "ms": 1,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -459,7 +459,7 @@
       "tela": "/artistas",
       "sheets": 0,
       "d1": 5,
-      "ms": 1,
+      "ms": 0,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -493,7 +493,7 @@
       "tela": "/acervo",
       "sheets": 1,
       "d1": 0,
-      "ms": 3,
+      "ms": 5,
       "status": 200,
       "inteiras": [
         "ACERVO_ENTREVISTAS"
@@ -517,7 +517,7 @@
       "tela": "/acervo",
       "sheets": 2,
       "d1": 0,
-      "ms": 4,
+      "ms": 10,
       "status": 200,
       "inteiras": [
         "Pitchfork",
@@ -553,7 +553,7 @@
       "tela": "/tv",
       "sheets": 0,
       "d1": 5,
-      "ms": 0,
+      "ms": 1,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -563,7 +563,7 @@
       "tela": "/ponto",
       "sheets": 1,
       "d1": 0,
-      "ms": 6,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "CONTROLE_TOURS"
@@ -577,7 +577,7 @@
       "tela": "/ponto",
       "sheets": 0,
       "d1": 0,
-      "ms": 1,
+      "ms": 0,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -587,7 +587,7 @@
       "tela": "/meus-lancamentos",
       "sheets": 1,
       "d1": 0,
-      "ms": 2,
+      "ms": 5,
       "status": 200,
       "inteiras": [
         "Musicas"
@@ -601,7 +601,7 @@
       "tela": "/meus-lancamentos",
       "sheets": 1,
       "d1": 0,
-      "ms": 2,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "Musicas"
@@ -615,7 +615,7 @@
       "tela": "/meus-lancamentos",
       "sheets": 2,
       "d1": 0,
-      "ms": 28,
+      "ms": 37,
       "status": 200,
       "inteiras": [],
       "abas": [
@@ -627,7 +627,7 @@
       "tela": "/perfil",
       "sheets": 0,
       "d1": 8,
-      "ms": 1,
+      "ms": 3,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -637,7 +637,7 @@
       "tela": "/perfil",
       "sheets": 4,
       "d1": 1,
-      "ms": 31,
+      "ms": 40,
       "status": 200,
       "inteiras": [
         "ARTISTAS",
@@ -657,7 +657,7 @@
       "tela": "/playlists",
       "sheets": 1,
       "d1": 0,
-      "ms": 4,
+      "ms": 3,
       "status": 200,
       "inteiras": [
         "Playlists"
@@ -671,7 +671,7 @@
       "tela": "/playlists",
       "sheets": 2,
       "d1": 0,
-      "ms": 4,
+      "ms": 7,
       "status": 200,
       "inteiras": [
         "Playlists_Albuns",
@@ -699,7 +699,7 @@
       "tela": "tópico do Fórum com o mapa de fotos já montado (Task 3, depois)",
       "sheets": 3,
       "d1": 2,
-      "ms": 4,
+      "ms": 8,
       "status": 200,
       "inteiras": [
         "Comentarios_Albuns",
@@ -717,7 +717,7 @@
       "tela": "premiações com a lista já no KV (D-II, depois)",
       "sheets": 0,
       "d1": 0,
-      "ms": 2,
+      "ms": 1,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -727,7 +727,7 @@
       "tela": "página do lançamento com as abas legadas já no KV (D-II, depois)",
       "sheets": 2,
       "d1": 2,
-      "ms": 17,
+      "ms": 23,
       "status": 404,
       "inteiras": [
         "Comentarios_Musicas",
@@ -743,7 +743,7 @@
       "tela": "álbuns com o espelho `musicas` povoado no D1 (D-II, depois)",
       "sheets": 1,
       "d1": 1,
-      "ms": 34,
+      "ms": 38,
       "status": 200,
       "inteiras": [
         "Albuns"
@@ -757,7 +757,7 @@
       "tela": "lançamentos recentes com o espelho `musicas` povoado (D-II, depois)",
       "sheets": 3,
       "d1": 1,
-      "ms": 37,
+      "ms": 38,
       "status": 200,
       "inteiras": [
         "Albuns"
@@ -773,7 +773,7 @@
       "tela": "Empirefork com a edição já no KV (D-II, depois)",
       "sheets": 1,
       "d1": 0,
-      "ms": 5,
+      "ms": 3,
       "status": 200,
       "inteiras": [
         "Pitchfork_Interacoes"
@@ -787,7 +787,7 @@
       "tela": "Acervo (revistas) com a lista já no KV (D-II, depois)",
       "sheets": 0,
       "d1": 0,
-      "ms": 1,
+      "ms": 2,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -797,7 +797,7 @@
       "tela": "curtida pela planilha, estado off (Task 5, antes)",
       "sheets": 7,
       "d1": 6,
-      "ms": 10,
+      "ms": 14,
       "status": 200,
       "inteiras": [
         "Prestígio",
@@ -817,7 +817,7 @@
       "tela": "curtida com o Social no D1 (Task 5, depois)",
       "sheets": 2,
       "d1": 5,
-      "ms": 5,
+      "ms": 3,
       "status": 200,
       "inteiras": [
         "Prestígio"
@@ -832,7 +832,7 @@
       "tela": "comentário pela planilha, estado off (Task 5, antes)",
       "sheets": 5,
       "d1": 2,
-      "ms": 5,
+      "ms": 4,
       "status": 200,
       "inteiras": [
         "Prestígio",
@@ -851,7 +851,7 @@
       "tela": "comentário com o Social no D1 (Task 5, depois)",
       "sheets": 2,
       "d1": 6,
-      "ms": 3,
+      "ms": 2,
       "status": 200,
       "inteiras": [
         "Prestígio"
@@ -866,7 +866,7 @@
       "tela": "posts da tela (1ª página) pela planilha, estado off (Task 7, antes)",
       "sheets": 2,
       "d1": 2,
-      "ms": 36,
+      "ms": 46,
       "status": 200,
       "inteiras": [
         "SOCIAL_PERFIS",
@@ -892,7 +892,7 @@
       "tela": "posts de um artista (perfil) com o Social no D1 (Task 7, depois)",
       "sheets": 0,
       "d1": 3,
-      "ms": 1,
+      "ms": 0,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -902,7 +902,7 @@
       "tela": "perfis pela planilha, estado off (Task 7, antes)",
       "sheets": 1,
       "d1": 2,
-      "ms": 2,
+      "ms": 3,
       "status": 200,
       "inteiras": [
         "SOCIAL_PERFIS"
@@ -916,7 +916,7 @@
       "tela": "perfis com o Social no D1 (Task 7, depois)",
       "sheets": 0,
       "d1": 2,
-      "ms": 0,
+      "ms": 1,
       "status": 200,
       "inteiras": [],
       "abas": []
@@ -941,6 +941,30 @@
       "sheets": 0,
       "d1": 2,
       "ms": 1,
+      "status": 200,
+      "inteiras": [],
+      "abas": []
+    },
+    {
+      "rota": "/api/social/banners [banners pela planilha, estado off (Task 7b, antes)]",
+      "tela": "banners pela planilha, estado off (Task 7b, antes)",
+      "sheets": 1,
+      "d1": 2,
+      "ms": 5,
+      "status": 200,
+      "inteiras": [
+        "SOCIAL_BANNERS"
+      ],
+      "abas": [
+        "SOCIAL_BANNERS!A:ZZ"
+      ]
+    },
+    {
+      "rota": "/api/social/banners [banners com o Social no D1 (Task 7b, depois)]",
+      "tela": "banners com o Social no D1 (Task 7b, depois)",
+      "sheets": 0,
+      "d1": 2,
+      "ms": 0,
       "status": 200,
       "inteiras": [],
       "abas": []
