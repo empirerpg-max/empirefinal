@@ -223,3 +223,54 @@ test("helper do Início: propriedade — com qualquer mistura de Stories e repet
     expect(comLimiteMaxPaginas.length).toBeLessThanOrEqual(8);
   }
 });
+
+// ---- I1 (rodada 1): Stories, perfil do artista e link direto buscados pelo que SÃO, não pela página do feed ----
+// 60 posts; a primeira página (20) fica cheia de posts mais novos que tudo o que a tela precisa achar.
+function postsDoFeedCheio(): string[][] {
+  const agora = Date.now();
+  const linhas = [CAB_POSTS];
+  for (let k = 59; k >= 0; k--) { // k = posição no feed (0 = o mais novo); a aba guarda do mais antigo ao mais novo
+    const data = new Date(agora - k * 3 * 60_000).toISOString();
+    if (k === 40) linhas.push(post("story-2h", "Instagram", "Kai", data, "Story")); // 40 x 3min = 2h atrás, 40 posts mais novos
+    else if (k === 41 || k === 55) linhas.push(post(`rara-${k}`, "Instagram", "Rara", data));
+    else linhas.push(post(`p-${k}`, k % 2 ? "Twitter" : "Instagram", "Pitchfork", data));
+  }
+  linhas.push(post("rara-40b", "Instagram", "Rara", new Date(agora - 40 * 3 * 60_000 - 1000).toISOString())); // ver abaixo: perfil
+  return linhas;
+}
+
+for (const [nome, preparar] of CAMINHOS) {
+  test(`[${nome}] I1: Story de 2h atrás com 40 posts mais novos sai por subtipo+desde, fora da página do feed`, async () => {
+    abas.SOCIAL_POSTS = postsDoFeedCheio();
+    await preparar();
+    const primeira = await pagina("?limite=20");
+    expect(primeira.itens.map((x) => x.id)).not.toContain("story-2h"); // a página 1 do feed NÃO traz o Story
+    const desde = Date.now() - 24 * 3600_000;
+    const s = await pagina(`?rede=Instagram&subtipo=Story&desde=${desde}&ordem=data&limite=100`);
+    expect(s.itens.map((x) => x.id)).toEqual(["story-2h"]);
+    // desde depois do Story: some (o corte vale)
+    const tarde = await pagina(`?subtipo=Story&desde=${Date.now() - 60 * 60_000}&limite=100`);
+    expect(tarde.itens).toEqual([]);
+  });
+
+  test(`[${nome}] I1: perfil do artista cujo post mais novo é o 42º do feed sai por autor=`, async () => {
+    abas.SOCIAL_POSTS = postsDoFeedCheio();
+    await preparar();
+    const feed = await pagina("?limite=40");
+    expect(feed.itens.some((x) => x.autor === "Rara")).toBe(false); // nem 2 páginas do feed mostram a Rara
+    const r = await pagina("?autor=Rara&rede=Instagram&limite=100");
+    expect(r.itens.map((x) => x.id).sort()).toEqual(["rara-40b", "rara-41", "rara-55"]);
+    expect(r.proximoCursor).toBeNull();
+  });
+
+  test(`[${nome}] I1: link direto ?postId= do 50º post sai por id=`, async () => {
+    abas.SOCIAL_POSTS = postsDoFeedCheio();
+    await preparar();
+    const alvo = "p-50";
+    const feed = await pagina("?limite=40");
+    expect(feed.itens.map((x) => x.id)).not.toContain(alvo);
+    const um = await pagina(`?id=${alvo}`);
+    expect(um.itens.map((x) => x.id)).toEqual([alvo]);
+    expect((await pagina("?id=nao-existe")).itens).toEqual([]);
+  });
+}

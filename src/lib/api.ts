@@ -2237,6 +2237,9 @@ export const api = {
     ordem?: "atividade" | "data";
     autor?: string;
     rede?: string;
+    subtipo?: string;
+    id?: string;
+    desde?: number;
   }): Promise<any[] | { itens: any[]; proximoCursor: string | null }> {
     const q = new URLSearchParams();
     if (opts?.limite) q.set("limite", String(opts.limite));
@@ -2244,6 +2247,9 @@ export const api = {
     if (opts?.ordem) q.set("ordem", opts.ordem);
     if (opts?.autor) q.set("autor", opts.autor);
     if (opts?.rede) q.set("rede", opts.rede);
+    if (opts?.subtipo) q.set("subtipo", opts.subtipo);
+    if (opts?.id) q.set("id", opts.id);
+    if (opts?.desde) q.set("desde", String(opts.desde));
     const pagina = q.toString() !== "";
     const res = await fetch(pagina ? `/api/social/posts?${q}` : "/api/social/posts");
     const data = await res.json().catch(() => null);

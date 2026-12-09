@@ -909,7 +909,10 @@ const chavePerfil = (artista: string, rede: string): string => `${normalizeCompa
  * perfil ficam `undefined` (somem do JSON).
  */
 export async function lerPostsDoD1(
-  opts: { limite?: number; cursor?: string | null; autor?: string; rede?: string; ordem?: "atividade" | "data" } = {},
+  opts: {
+    limite?: number; cursor?: string | null; autor?: string; rede?: string; ordem?: "atividade" | "data";
+    subtipo?: string; id?: string; desde?: number;
+  } = {},
 ): Promise<{ itens: PostSocialApi[]; proximoCursor: string | null }> {
   await garantirTabelasSocial();
   const colunaOrdem = opts.ordem === "atividade" ? "ultima_atividade_ms" : "data_ms";
@@ -922,6 +925,18 @@ export async function lerPostsDoD1(
   if (opts.rede) {
     onde.push("tipo = ? COLLATE NOCASE");
     args.push(normalizeText(opts.rede));
+  }
+  if (opts.subtipo) {
+    onde.push("subtipo = ? COLLATE NOCASE");
+    args.push(normalizeText(opts.subtipo));
+  }
+  if (opts.id) {
+    onde.push("id = ?");
+    args.push(opts.id);
+  }
+  if (opts.desde) {
+    onde.push("data_ms >= ?");
+    args.push(opts.desde);
   }
   if (opts.cursor) {
     const k = opts.cursor.indexOf(":");

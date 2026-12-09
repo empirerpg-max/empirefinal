@@ -191,7 +191,7 @@ async function readRows(sheet: string): Promise<string[][]> {
 // -------------------- POSTS --------------------
 
 /** Os parâmetros que ligam a paginação: com qualquer um deles a resposta vira `{ itens, proximoCursor }`. */
-const PARAMETROS_DE_PAGINA = ["limite", "cursor", "ordem", "autor", "rede"] as const;
+const PARAMETROS_DE_PAGINA = ["limite", "cursor", "ordem", "autor", "rede", "subtipo", "id", "desde"] as const;
 const LIMITE_MAXIMO_POR_PAGINA = 100;
 
 interface PedidoDePagina {
@@ -200,6 +200,12 @@ interface PedidoDePagina {
   ordem: "atividade" | "data";
   autor: string;
   rede: string;
+  /** "Story" etc.: só os posts desse subtipo ('' = todos). */
+  subtipo: string;
+  /** Um post só, por id ('' = todos). */
+  id: string;
+  /** Só posts com data >= este instante em ms (0 = sem corte). */
+  desde: number;
 }
 
 /** `null` = o pedido não pede página (resposta é o array de sempre). `string` = parâmetro torto (400). */
@@ -217,6 +223,9 @@ function lerPedidoDePagina(request: Request | undefined): PedidoDePagina | strin
     ordem: q.get("ordem") === "atividade" ? "atividade" : "data",
     autor: normalizeText(q.get("autor") || ""),
     rede: normalizeText(q.get("rede") || ""),
+    subtipo: normalizeText(q.get("subtipo") || ""),
+    id: normalizeText(q.get("id") || ""),
+    desde: Number.isFinite(Number(q.get("desde"))) && Number(q.get("desde")) > 0 ? Math.floor(Number(q.get("desde"))) : 0,
   };
 }
 
@@ -273,6 +282,9 @@ function paginarPostsDaPlanilha(lista: PostDaPlanilha[], pedido: PedidoDePagina)
   let l = lista;
   if (pedido.autor) l = l.filter((x) => normalizeComparison(x.post.autor) === normalizeComparison(pedido.autor));
   if (pedido.rede) l = l.filter((x) => x.post.tipo.toLowerCase() === pedido.rede.toLowerCase());
+  if (pedido.subtipo) l = l.filter((x) => (x.post.subtipo ?? "").toLowerCase() === pedido.subtipo.toLowerCase());
+  if (pedido.id) l = l.filter((x) => x.post.id === pedido.id);
+  if (pedido.desde) l = l.filter((x) => ms(x) >= pedido.desde);
   l = [...l].sort((a, b) => ms(b) - ms(a) || a.linha - b.linha);
   if (pedido.cursor) {
     const k = pedido.cursor.indexOf(":");
