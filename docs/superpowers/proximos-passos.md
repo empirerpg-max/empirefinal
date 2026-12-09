@@ -56,6 +56,18 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 21. **Conferir no ar é um passo do trabalho, não um detalhe.** Depois de corrigir e publicar,
     o dono abriu o app e viu a tela igual — o deploy só dispara em push para `main`, e o
     trabalho estava no branch. Dizer sempre, junto com a correção, se ela está publicada ou não.
+22. **Chave com título dentro = fantasma a cada renome.** A chave de `musicas` no D1 é
+    `c:<código>|<título>` (ver `chaveMusica`), então renomear uma faixa na planilha NÃO
+    atualiza a linha: cria outra e deixa a antiga para sempre. Era a origem de "Pero Tú"
+    e "Nosotros" no DERBY (títulos velhos de faixas que hoje se chamam "Troublemaker" e
+    outra). Some a isso o espelho rodando enquanto linhas eram inseridas (a coluna Z é
+    fórmula e se desloca): a mesma faixa entrou sob o código de OUTRA música, de 10 em 10
+    minutos — 102 linhas num dia. Ao mexer em espelho/catálogo, assumir que o D1 acumula
+    lixo invisível: só a reconciliação planilha→D1 (`reconciliarMusicasD1`, no cron e em
+    `/api/empire-play/admin/reconciliar-musicas-d1`) limpa. Antes de apagar, conferir três
+    coisas, nessa ordem: comentário órfão (nenhum), irmã sobrevivente para cada código, e
+    se o que some é título velho ou música de verdade (olhar `criado_em`: a linha nova
+    gravada pela própria reconciliação delata o renome).
 - 1d: `scripts/conferir-tv.sh` (uma linha por etapa) cortou a leitura de logs; a sonda de auditoria da Task 16
   (toque/contraste/corte) virou o roteiro fixo `scripts/navegador/tv-beta-auditoria.mjs` (1d.2, etapa do conferir):
   mede toque EFETIVO (elementFromPoint, conta a área invisível), contraste AA, rolagem lateral e "…" em 320/390/1300
