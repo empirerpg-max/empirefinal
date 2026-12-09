@@ -6,6 +6,7 @@
 // Dados: as mesmas listas de hoje + resumo (sem resumo = sem número, nunca "0 comentários").
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, MessageSquare, Play, SlidersHorizontal } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
 import { LoadErrorState } from "@/components/LoadErrorState";
@@ -28,6 +29,9 @@ import {
   ORDENS,
   type TopicoLista,
 } from "@/lib/forum/lista";
+import { previaDaLista } from "@/lib/forum/previaLancamento";
+import { opcoesTopico, valePreBuscarNoApertar } from "@/lib/forum/cacheTopico";
+import { EsqueletoLancamento } from "@/components/Lancamento/beta/EsqueletoLancamento";
 import { refDoLink } from "@/lib/forum/lancamento";
 import { usePilhaLancamento } from "@/components/Lancamento/beta/usePilhaLancamento";
 import type { RefLancamento } from "@/lib/forum/topico";
@@ -35,13 +39,21 @@ import { useListasForum } from "./useListasForum";
 
 // Página nova do lançamento (Tasks 16 e 17).
 const PaginaLancamento = lazy(() => import("@/components/Lancamento/beta/PaginaLancamento"));
+// Velocidade (09/12): o pedaço de JavaScript da página só começava a baixar NO TOQUE, e até ele chegar não havia nada
+// na tela. Baixar com o aparelho à toa (e de novo no apertar, se ainda não veio) faz o toque abrir direto.
+let pedacoPedido = false;
+function preCarregarPaginaLancamento() {
+  if (pedacoPedido) return;
+  pedacoPedido = true;
+  void import("@/components/Lancamento/beta/PaginaLancamento");
+}
 
 const ROTULO_TIPO = { musica: "Música", video: "Vídeo", album: "Álbum" } as const;
 const ABA_PARA_CATEGORIA: Record<string, Categoria> = { musicas: "musicas", videos: "videos", albuns: "albuns" };
 const ROTULO_ABA = { musicas: "Músicas", videos: "Vídeos", albuns: "Álbuns" } as const;
 
 // ------------------------------------------------------------------ linha do tópico
-function LinhaTopico({ t, agora, aoAbrir }: { t: TopicoLista; agora: number; aoAbrir: (t: TopicoLista) => void }) {
+function LinhaTopico({ t, agora, aoAbrir, aoApertar }: { t: TopicoLista; agora: number; aoAbrir: (t: TopicoLista) => void; aoApertar: (t: TopicoLista, tipoDePonteiro: string) => void }) {
   const video = t.tipo === "video";
   const likes = video ? formatarLikes(t.notaLikes) : null;
   const tempo = tempoRelativo(t.resumo?.ultimoEm, agora);
@@ -53,6 +65,7 @@ function LinhaTopico({ t, agora, aoAbrir }: { t: TopicoLista; agora: number; aoA
         type="button"
         data-inv="FO-10"
         aria-label={`Abrir o tópico ${t.titulo}`}
+        onPointerDown={(e) => aoApertar(t, e.pointerType)}
         onClick={() => aoAbrir(t)}
         className={`grid min-h-[44px] w-full min-w-0 grid-cols-[64px_minmax(0,1fr)] items-start gap-3 px-4 py-3.5 text-left hover:bg-superficie-1 ${CLASSE_TOQUE}`}
       >
@@ -199,7 +212,7 @@ function FolhaFiltros({
 }
 
 // ------------------------------------------------------------------ lista
-function ListaForum({ categoriaInicial, aoAbrir }: { categoriaInicial: Categoria; aoAbrir: (t: TopicoLista) => void }) {
+function ListaForum({ categoriaInicial, aoAbrir, aoApertar }: { categoriaInicial: Categoria; aoAbrir: (t: TopicoLista) => void; aoApertar: (t: TopicoLista, tipoDePonteiro: string) => void }) {
   const dados = useListasForum();
   const [f, setF] = useState<FiltroLista>({ ...FILTRO_VAZIO, categoria: categoriaInicial });
   const [filtros, setFiltros] = useState(false);
@@ -324,7 +337,7 @@ function ListaForum({ categoriaInicial, aoAbrir }: { categoriaInicial: Categoria
         ) : (
           <ul>
             {visiveis.map((t) => (
-              <LinhaTopico key={`${t.chave}|${t.id}`} t={t} agora={agora} aoAbrir={aoAbrir} />
+              <LinhaTopico key={`${t.chave}|${t.id}`} t={t} agora={agora} aoAbrir={aoAbrir} aoApertar={aoApertar} />
             ))}
           </ul>
         )}
@@ -370,6 +383,17 @@ function useLinkDaUrl(inicial: { id?: string; tab?: string }): { id?: string; ta
  */
 export default function ForumBeta({ tab, idNaUrl: idDaRota }: { tab?: string; idNaUrl?: string }) {
   const router = useRouter();
+  const qc = useQueryClient();
+  // Pedaço de JavaScript da página do lançamento: baixar com o aparelho à toa, não no toque.
+  useEffect(() => {
+    const j = window as typeof window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (j.requestIdleCallback) {
+      const id = j.requestIdleCallback(() => preCarregarPaginaLancamento(), { timeout: 4000 });
+      return () => j.cancelIdleCallback?.(id);
+    }
+    const timer = setTimeout(preCarregarPaginaLancamento, 1500);
+    return () => clearTimeout(timer);
+  }, []);
   const link = useLinkDaUrl({ id: idDaRota, tab });
   const inicial = useRef(idDaRota ? refDoLink(tab, idDaRota) : null).current;
   // Pilha de páginas abertas (a de cima é a que se vê). Álbum antigo nunca entra: vai para a tela de hoje (efeito abaixo).
@@ -424,9 +448,17 @@ export default function ForumBeta({ tab, idNaUrl: idDaRota }: { tab?: string; id
   // Rolagem da lista ao abrir uma página (a lista fica escondida, a página encolhe e o navegador perde o ponto).
   const rolagem = useRef(0);
   const elRolagem = () => document.getElementById("app-scroll");
+  // Antes de o toque virar clique: garante o pedaço de JavaScript da página e, com mouse/caneta, já pede o tópico
+  // (com o dedo não: `pointerdown` também é o começo de uma rolagem — ver valePreBuscarNoApertar).
+  const apertar = (t: TopicoLista, tipoDePonteiro: string) => {
+    preCarregarPaginaLancamento();
+    if (valePreBuscarNoApertar(tipoDePonteiro)) void qc.prefetchQuery(opcoesTopico({ tipo: t.tipo, id: t.id, origem: "atual" }));
+  };
+  // `previa`: o que esta linha da lista já mostra (título, artista, capa) vai junto, então a página desenha o
+  // cabeçalho no toque, sem esqueleto, enquanto a rede traz o resto (lib/forum/previaLancamento).
   const abrir = (t: TopicoLista) => {
     rolagem.current = elRolagem()?.scrollTop ?? 0;
-    abrirOutro({ tipo: t.tipo, id: t.id, origem: "atual" });
+    abrirOutro({ tipo: t.tipo, id: t.id, origem: "atual", previa: previaDaLista(t) });
   };
   // Volta para a lista: devolve a rolagem de antes de abrir a página.
   const tinhaPagina = useRef(pilha.length > 0);
@@ -459,12 +491,12 @@ export default function ForumBeta({ tab, idNaUrl: idDaRota }: { tab?: string; id
             <h1 className="min-w-0 break-words font-['Fjalla_One'] text-[30px] font-black uppercase italic leading-[1.05] tracking-[-0.02em]">Fórum</h1>
             <p className="mt-1 break-words text-[13px] text-texto-secundario">Onde os jogadores discutem cada lançamento. Comente o catálogo dos artistas.</p>
           </header>
-          <ListaForum categoriaInicial={tab && ABA_PARA_CATEGORIA[tab] ? ABA_PARA_CATEGORIA[tab] : "tudo"} aoAbrir={abrir} />
+          <ListaForum categoriaInicial={tab && ABA_PARA_CATEGORIA[tab] ? ABA_PARA_CATEGORIA[tab] : "tudo"} aoAbrir={abrir} aoApertar={apertar} />
         </Quadro>
       </div>
       )}
       {pilha.map((l, i) => (
-        <Suspense key={i} fallback={null}>
+        <Suspense key={i} fallback={<EsqueletoLancamento previa={l.previa} ehVideo={l.tipo === "video"} rotuloVoltar={i === 0 ? "Fórum" : "Voltar"} aoFechar={() => fecharDe(i)} />}>
           <PaginaLancamento lancamento={l} aoFechar={() => fecharDe(i)} aoAbrir={abrirOutro} rotuloVoltar={i === 0 ? "Fórum" : "Voltar"} />
         </Suspense>
       ))}

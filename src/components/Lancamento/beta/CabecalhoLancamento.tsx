@@ -15,6 +15,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { degradeDe } from "@/lib/inicio/degrades";
 import { linhaDoTipo, type DadosMidia } from "@/lib/forum/lancamento";
+import { rotuloDoBotaoTocar } from "@/lib/lancamento/botaoTocar";
 import type { PremioTopico } from "@/lib/forum/lista";
 import type { TipoLancamento } from "@/lib/forum/topico";
 import { CLASSE_TOQUE } from "@/lib/movimento";
@@ -49,6 +50,8 @@ function Selo({ children, classe = "", inv }: { children: ReactNode; classe?: st
 export type BotoesPrincipais = {
   /** "Tocar" / "Pausar" / "Continuar" / "Assistir". */
   rotuloTocar: string;
+  /** O tópico ainda está vindo (só a prévia da lista chegou): o botão espera calado, sem acusar falta de áudio. */
+  carregando?: boolean;
   /** Desenho do botão — vem junto com o rótulo (ver lib/lancamento/botaoTocar). */
   iconeTocar: "tocar" | "pausar";
   podeTocar: boolean;
@@ -74,7 +77,7 @@ function BotoesDoCabecalho({ botoes }: { botoes: BotoesPrincipais }) {
         ) : (
           <Play aria-hidden="true" className="size-4 shrink-0 fill-current" />
         )}
-        <span className="min-w-0 truncate">{botoes.podeTocar ? botoes.rotuloTocar : "Sem áudio no catálogo"}</span>
+        <span className="min-w-0 truncate">{rotuloDoBotaoTocar({ rotulo: botoes.rotuloTocar, podeTocar: botoes.podeTocar, carregando: !!botoes.carregando })}</span>
       </button>
       {seg && (
         <button
@@ -140,13 +143,19 @@ export function CabecalhoLancamento({
     );
   }
 
-  if (ehVideo && dados && video) {
+  // Vídeo: com a prévia da lista o título e o artista já aparecem, e no lugar do player fica a mesma faixa preta
+  // (16:9) que ele vai ocupar — assim a tela não dá um salto de layout quando o tópico chega.
+  if (ehVideo && dados) {
     return (
       <>
         <div data-inv="TP-video-1" className="w-full bg-black">
           {/* Computador/tablet: o vídeo não passa de 60% da altura da tela (16:9), centralizado na faixa preta. */}
           <div className="mx-auto w-full md:max-w-[calc(60dvh*16/9)]">
-            <VideoMediaBox key={`${video.player.id}:${video.iniciar > 0 ? "play" : "capa"}`} video={video.player} startPlaying={video.iniciar > 0} wrapperClassName="rounded-none border-0 shadow-none" />
+            {video ? (
+              <VideoMediaBox key={`${video.player.id}:${video.iniciar > 0 ? "play" : "capa"}`} video={video.player} startPlaying={video.iniciar > 0} wrapperClassName="rounded-none border-0 shadow-none" />
+            ) : (
+              <div aria-hidden="true" data-video-esperando="" className="aspect-video w-full animate-pulse bg-superficie-1/40" />
+            )}
           </div>
         </div>
         <div data-inv="TP-video-2" className="min-w-0 px-4 pt-3.5">

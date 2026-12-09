@@ -1,6 +1,14 @@
 // Dados do tópico/lançamento no Beta (fase 2+3, Task 15). Copia a lógica do `selectedTopic` de Forum.tsx
-// (chamadas em src/lib/forum/topico.ts); ainda não é desenhado em lugar nenhum (a Task 16 usa).
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// (chamadas em src/lib/forum/topico.ts).
+//
+// VELOCIDADE (09/12, pedido do dono: "quero um site fluido, que eu clique e abra na hora"):
+// isto era `useState` + `useEffect` + `fetch` cru, SEM cache. Abrir o mesmo tópico de novo
+// custava a busca inteira outra vez, sempre. Agora passa pelo React Query, que a lista do
+// Fórum já usava: reabrir mostra na hora o que está guardado e atualiza por trás. As
+// mudanças na hora (reação, edição) continuam sendo aplicadas na mão, agora no cache.
+import { useCallback, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { chaveTopico, opcoesTopico } from "@/lib/forum/cacheTopico";
 import { getStoredLogin } from "@/components/LoginScreen";
 import { useJogador, useIsAdmin } from "@/hooks/useJogador";
 import {
@@ -13,6 +21,7 @@ import {
   type ComentarioTopico,
   type NovoComentario,
   type RefLancamento,
+  type ResultadoComentarios,
 } from "@/lib/forum/topico";
 
 export type ResultadoComentar = { ok: boolean; erro?: string; contaComoComentado: boolean; dados?: any };
@@ -21,49 +30,41 @@ export function useTopicoBeta(ref: RefLancamento) {
   const { jogador } = useJogador();
   const ehAdmin = useIsAdmin();
   const meuId = jogador?.id || "";
-  const [topico, setTopico] = useState<Record<string, any> | null>(null);
-  const [comentarios, setComentarios] = useState<ComentarioTopico[]>([]);
-  // Começa carregando: no 1º desenho ainda não há resposta (sem isso "Tópico não encontrado" piscava um quadro).
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState(false);
-  const [falhaNoTopico, setFalhaNoTopico] = useState(false);
-  const [topicIdReal, setTopicIdReal] = useState("");
+  const qc = useQueryClient();
+  const chave = useMemo(() => chaveTopico(ref), [ref.tipo, ref.id, ref.origem]); // eslint-disable-line react-hooks/exhaustive-deps
   const [adminCarregando, setAdminCarregando] = useState<"pendente" | "excluir" | null>(null);
   const [adminMensagem, setAdminMensagem] = useState<string | null>(null);
-  const token = useRef(0); // token de corrida (Forum.tsx commentsFetchToken)
-  const idDoTopico = useRef<string | null>(null);
-  const comentariosRef = useRef<ComentarioTopico[]>([]);
-  comentariosRef.current = comentarios;
+
+  // As mesmas opções que a lista usa pra pré-carregar no toque (ver opcoesTopico).
+  const consulta = useQuery(opcoesTopico(ref));
+
+  const dados = consulta.data;
+  const topico = dados?.media ?? null;
+  const comentarios = useMemo(() => dados?.comentarios ?? [], [dados]);
+  // Primeira carga = não há NADA guardado pra mostrar. Com dado guardado a tela abre na hora
+  // e a atualização acontece por trás, sem esqueleto.
+  const carregando = consulta.isPending;
+  const erro = consulta.isError;
+  const falhaNoTopico = consulta.isError || !!dados?.falhaNoTopico;
+  const topicIdReal = dados?.topicIdReal ?? "";
 
   const recarregar = useCallback(async () => {
-    const meu = ++token.current;
-    setCarregando(true);
-    setErro(false);
-    setFalhaNoTopico(false);
-    // Só limpa o id real ao trocar de tópico, nunca numa recarga do mesmo (Forum.tsx, 2026-11-30).
-    const chave = `${ref.tipo}:${ref.id}`;
-    if (idDoTopico.current !== chave) {
-      idDoTopico.current = chave;
-      setTopicIdReal("");
-    }
-    const r = await carregarComentarios(ref, () => meu === token.current);
-    if (r.descartado || meu !== token.current) return;
-    if (r.media) setTopico(r.media);
-    if (r.topicIdReal) setTopicIdReal(r.topicIdReal);
-    setComentarios(r.comentarios);
-    setErro(r.erro);
-    setFalhaNoTopico(r.falhaNoTopico);
-    setCarregando(false);
-  }, [ref.tipo, ref.id, ref.origem]);
+    await consulta.refetch();
+  }, [consulta]);
 
-  useEffect(() => {
-    setTopico(null);
-    setComentarios([]);
-    void recarregar();
-    return () => {
-      token.current++; // descarta busca em andamento ao sair/trocar
-    };
-  }, [recarregar]);
+  /** Troca a lista de comentários no cache (mudança na hora, antes da resposta do servidor). */
+  const mexerNosComentarios = useCallback(
+    (f: (c: ComentarioTopico[]) => ComentarioTopico[]) => {
+      qc.setQueryData(chave, (velho: ResultadoComentarios | undefined) =>
+        velho ? { ...velho, comentarios: f(velho.comentarios) } : velho,
+      );
+    },
+    [qc, chave],
+  );
+  const comentariosAgora = useCallback(
+    () => (qc.getQueryData(chave) as ResultadoComentarios | undefined)?.comentarios ?? [],
+    [qc, chave],
+  );
 
   const topicIdParaGravar = topicIdReal || String(topico?.topicId || topico?.telegramTopicId || ref.id);
   const titulo = String(topico?.title || ref.id);
@@ -97,9 +98,9 @@ export function useTopicoBeta(ref: RefLancamento) {
   /** Reação (POST /api/forum/comment-reaction): muda na hora e volta a do servidor. */
   const reagir = useCallback(
     async (id: string, emoji: string) => {
-      const c = comentariosRef.current.find((x) => x.id === id);
+      const c = comentariosAgora().find((x: ComentarioTopico) => x.id === id);
       if (!c || c.rowIndex == null || !c.sheetComments || !meuId) return;
-      setComentarios((p) => p.map((x) => (x.id === id ? aplicarReacao(x, emoji, meuId) : x)));
+      mexerNosComentarios((p) => p.map((x) => (x.id === id ? aplicarReacao(x, emoji, meuId) : x)));
       try {
         const res = await fetch("/api/forum/comment-reaction", {
           method: "POST",
@@ -108,24 +109,24 @@ export function useTopicoBeta(ref: RefLancamento) {
         });
         const json = await res.json();
         if (json?.success && json.data) {
-          setComentarios((p) =>
+          mexerNosComentarios((p) =>
             p.map((x) => (x.id === id ? { ...x, reactions: json.data.reactions || {}, reactedBy: json.data.reactedBy || {} } : x)),
           );
         } else {
-          setComentarios((p) => p.map((x) => (x.id === id ? c : x))); // volta se a rota falhar
+          mexerNosComentarios((p) => p.map((x) => (x.id === id ? c : x))); // volta se a rota falhar
         }
       } catch (err) {
         console.error("Erro ao reagir ao comentário:", err);
-        setComentarios((p) => p.map((x) => (x.id === id ? c : x)));
+        mexerNosComentarios((p) => p.map((x) => (x.id === id ? c : x)));
       }
     },
-    [meuId],
+    [meuId, comentariosAgora, mexerNosComentarios],
   );
 
   /** Editar o próprio comentário (POST /api/forum/comment-edit). */
   const editar = useCallback(
     async (id: string, texto: string): Promise<boolean> => {
-      const c = comentariosRef.current.find((x) => x.id === id);
+      const c = comentariosAgora().find((x: ComentarioTopico) => x.id === id);
       const novo = texto.trim();
       if (!c || c.rowIndex == null || !c.sheetComments || !meuId || !novo) return false;
       try {
@@ -136,7 +137,7 @@ export function useTopicoBeta(ref: RefLancamento) {
         });
         const json = await res.json();
         if (json?.success) {
-          setComentarios((p) => p.map((x) => (x.id === id ? { ...x, comentario: novo } : x)));
+          mexerNosComentarios((p) => p.map((x) => (x.id === id ? { ...x, comentario: novo } : x)));
           return true;
         }
       } catch (err) {
@@ -144,7 +145,7 @@ export function useTopicoBeta(ref: RefLancamento) {
       }
       return false;
     },
-    [meuId],
+    [meuId, comentariosAgora, mexerNosComentarios],
   );
 
   const rodarAdmin = useCallback(

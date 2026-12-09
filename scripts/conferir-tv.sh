@@ -143,6 +143,9 @@ etapa "testes da catraca de Suspense vazio" bun test scripts/suspense-vazio.test
 # então dentro do tópico não havia pause. Catraca: tela cheia nova tem de avisar o player
 # (registrarTelaCheia) ou entrar nas exceções do próprio teste, com motivo.
 etapa "tela cheia não cobre o player (catraca)" bun test scripts/player-nao-pode-ser-coberto.test.ts
+etapa "tela cheia por lazy não espera em branco" bun test scripts/tela-cheia-sem-espera-branca.test.ts
+# Fórum: tocar num tópico tem de abrir NA HORA (servidor lento de propósito; prévia da lista + cache do tópico).
+etapa "fórum abre o tópico na hora" node scripts/navegador/forum-abre-na-hora.mjs
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.
 CONHECIDOS="${CONHECIDOS:-testar-espelho-albuns-d1 testar-espelho-videos-d1}"

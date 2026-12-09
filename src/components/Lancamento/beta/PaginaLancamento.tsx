@@ -130,7 +130,9 @@ export default function PaginaLancamento({
   const t = useTopicoBeta(ref);
   const { acoesAdmin } = t;
 
-  const dados = useMemo(() => dadosDaMidia(t.topico, tipo), [t.topico, tipo]);
+  // Enquanto o tópico não chega, vale a prévia que a lista passou (título, artista, capa): o cabeçalho desenha na hora
+  // em vez de esqueleto. O que a prévia não sabe (link, código único, faixas) continua faltando até o tópico chegar.
+  const dados = useMemo(() => dadosDaMidia(t.topico ?? lancamento.previa ?? null, tipo), [t.topico, lancamento.previa, tipo]);
   // Só "não encontrado" quando o servidor disse 404; falha passageira mostra "Não deu para carregar" com "Tentar de novo".
   const naoEncontrado = !t.carregando && !t.topico && !t.erro && !t.falhaNoTopico;
   const premios = useQuery<PremioCru[]>({ queryKey: ["forum", "premios"], queryFn: () => api.listarAwardsTodos(), ...opcoesConsulta("catalogo") });
@@ -187,7 +189,8 @@ export default function PaginaLancamento({
   };
   // Vídeo: o player fica no topo da página; "Assistir" começa a tocar nele e "Mini player" abre o player do app.
   const [iniciarVideo, setIniciarVideo] = useState(0);
-  const playerDoVideo: PlayableVideo | null = tipo === "video" && dados ? videoParaPlayer(t.topico, ref.id) : null;
+  // Só com o tópico de verdade: `videoParaPlayer` sem mídia usaria o próprio id como link (vídeo que não existe).
+  const playerDoVideo: PlayableVideo | null = tipo === "video" && t.topico ? videoParaPlayer(t.topico, ref.id) : null;
   const tocar = (aleatorio = false) => {
     if (tipo === "video") {
       if (!dados?.link) return;
@@ -219,6 +222,7 @@ export default function PaginaLancamento({
   });
   const botoes: BotoesPrincipais = {
     rotuloTocar: botaoTocar.rotulo,
+    carregando: t.carregando,
     iconeTocar: botaoTocar.icone,
     podeTocar,
     aoTocar: () => (botaoTocar.acao === "alternar" ? alternarReproducao() : tocar(false)),

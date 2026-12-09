@@ -38,3 +38,12 @@ export function estadoBotaoTocar(entrada: {
     ? { rotulo: "Pausar", acao: "alternar", icone: "pausar" }
     : { rotulo: "Continuar", acao: "alternar", icone: "tocar" };
 }
+
+/**
+ * Texto do botão quando ele está desligado. "Sem áudio no catálogo" é uma AFIRMAÇÃO: só pode aparecer depois de o tópico
+ * chegar. Com a prévia da lista (lib/forum/previaLancamento) o cabeçalho aparece antes do tópico, e aí o botão espera
+ * calado — mostra o rótulo normal, desligado, em vez de acusar falta de áudio que ninguém conferiu ainda.
+ */
+export function rotuloDoBotaoTocar(e: { rotulo: string; podeTocar: boolean; carregando: boolean }): string {
+  return e.podeTocar || e.carregando ? e.rotulo : "Sem áudio no catálogo";
+}

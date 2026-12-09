@@ -6,10 +6,16 @@
 //  - Falha de rede sem comentários = `erro: true`, nunca "0 comentários" (Forum.tsx:848-857).
 //  - Resposta e comentário "sem avaliação" não contam como "comentado" (decisão do dono, 06/12).
 import { authHeaders } from "@/lib/api";
+import type { PreviaLancamento } from "@/lib/forum/previaLancamento";
 
 export type TipoLancamento = "musica" | "video" | "album";
 export type OrigemLancamento = "atual" | "antigo";
-export type RefLancamento = { tipo: TipoLancamento; id: string; origem: OrigemLancamento };
+/**
+ * Qual lançamento a página mostra. `previa` é o que a lista do fórum já tinha na mão (título, artista, capa): quando ela
+ * vem, o cabeçalho desenha na hora e a rede só preenche o resto (ver lib/forum/previaLancamento). Nunca entra na chave
+ * do cache nem em URL: só `tipo`, `id` e `origem` identificam o tópico.
+ */
+export type RefLancamento = { tipo: TipoLancamento; id: string; origem: OrigemLancamento; previa?: PreviaLancamento };
 
 export type ComentarioTopico = {
   id: string;

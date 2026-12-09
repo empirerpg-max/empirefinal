@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { estadoBotaoTocar } from "./botaoTocar";
+import { estadoBotaoTocar, rotuloDoBotaoTocar } from "./botaoTocar";
 
 const musica = (over: Partial<Parameters<typeof estadoBotaoTocar>[0]> = {}) =>
   estadoBotaoTocar({ tipo: "musica", idsDaPagina: ["faixa-1"], idTocando: null, tocando: false, ...over });
@@ -44,5 +44,17 @@ describe("estadoBotaoTocar", () => {
   it("vídeo nunca vira pause (player próprio no topo da página)", () => {
     const v = estadoBotaoTocar({ tipo: "video", idsDaPagina: ["v1"], idTocando: "v1", tocando: true });
     expect(v).toEqual({ rotulo: "Assistir", acao: "tocar", icone: "tocar" });
+  });
+});
+
+describe("rotuloDoBotaoTocar", () => {
+  it("pode tocar: o rótulo normal", () => {
+    expect(rotuloDoBotaoTocar({ rotulo: "Tocar", podeTocar: true, carregando: false })).toBe("Tocar");
+  });
+  it("tópico chegou e não tem áudio: avisa", () => {
+    expect(rotuloDoBotaoTocar({ rotulo: "Tocar", podeTocar: false, carregando: false })).toBe("Sem áudio no catálogo");
+  });
+  it("ainda carregando: não acusa falta de áudio (só a prévia chegou)", () => {
+    expect(rotuloDoBotaoTocar({ rotulo: "Assistir", podeTocar: false, carregando: true })).toBe("Assistir");
   });
 });
