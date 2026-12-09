@@ -353,3 +353,38 @@ test("três posts na mesma data ao milissegundo: mesma ordem do caminho antigo (
   const b = await S.lerPostsDoD1({ limite: 2, cursor: a.proximoCursor });
   expect([...a.itens, ...b.itens].map((p: { id: string }) => p.id)).toEqual(["p-2", "p-z", "p-a", "p-m"]);
 });
+
+// ---------- P5 (rodada 1): a planilha paginada (Task 4) × o caminho antigo copiado literalmente ----------
+// Com o estado `off` o servidor responde pela planilha. As páginas juntas (`montarPostsDaPlanilha` +
+// `paginarPostsDaPlanilha`) têm de dar, byte a byte, a lista do `antigoPosts`: mesma ordem, mesmo JSON,
+// com a aba bagunçada de sempre (linha deslocada, em branco, órfã, sem perfil, data vazia).
+async function paginasJuntas(qs: string, limite: number): Promise<unknown[]> {
+  const juntos: unknown[] = [];
+  let cursor: string | null = null;
+  for (let i = 0; i < 20; i++) {
+    const r: { itens: unknown[]; proximoCursor: string | null } = await (
+      await C.getSocialPostsController(new Request(`http://x/api/social/posts?limite=${limite}${qs}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`))
+    ).json();
+    juntos.push(...r.itens);
+    cursor = r.proximoCursor;
+    if (!cursor) return juntos;
+  }
+  throw new Error("paginação não terminou");
+}
+
+test("P5: planilha paginada (qualquer tamanho de página) = lista do caminho antigo, byte a byte", async () => {
+  const antigo = antigoPosts(abas.SOCIAL_POSTS, abas.SOCIAL_PERFIS);
+  expect(antigo.length).toBeGreaterThan(3);
+  for (const limite of [1, 2, 3, 100]) {
+    expect(JSON.stringify(await paginasJuntas("", limite))).toBe(JSON.stringify(antigo));
+  }
+});
+
+test("P5: filtros autor=, rede=, subtipo= e id= da planilha = o filtro do caminho antigo", async () => {
+  const antigo = antigoPosts(abas.SOCIAL_POSTS, abas.SOCIAL_PERFIS);
+  const so = (f: (p: (typeof antigo)[number]) => boolean) => JSON.stringify(antigo.filter(f));
+  expect(JSON.stringify(await paginasJuntas("&autor=Nova%20Valente", 2))).toBe(so((p) => normalizeComparison(p.autor) === normalizeComparison("Nova Valente")));
+  expect(JSON.stringify(await paginasJuntas("&rede=Twitter", 1))).toBe(so((p) => p.tipo === "Twitter"));
+  expect(JSON.stringify(await paginasJuntas("&subtipo=Feed", 2))).toBe(so((p) => p.subtipo === "Feed"));
+  expect(JSON.stringify(await paginasJuntas("&id=p-3", 5))).toBe(so((p) => p.id === "p-3"));
+});
