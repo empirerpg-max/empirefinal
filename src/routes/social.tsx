@@ -873,6 +873,15 @@ function SocialPage() {
   const storiesScroll = useDragScroll<HTMLDivElement>();
   const sigaTambemScroll = useDragScroll<HTMLDivElement>();
   const [posts, setPosts] = useState<Post[]>([]);
+  // Posts buscados pelo que SÃO (Stories das últimas 24h, posts do artista aberto, post do
+  // link direto), fora da paginação do feed: não entram no feed, só nas telas que os pedem.
+  const [extras, setExtras] = useState<Post[]>([]);
+  const todosPosts = useMemo(() => {
+    const ids = new Set(posts.map((p) => p.id));
+    return [...posts, ...extras.filter((p) => !ids.has(p.id))];
+  }, [posts, extras]);
+  const [versaoPosts, setVersaoPosts] = useState(0); // sobe a cada recarga do feed: refaz a busca do perfil aberto
+  const idsBuscadosRef = useRef<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   // Feed de 20 em 20 (R7), na ordem por data; `proximoCursor` null = acabou. `geracaoPosts`
   // descarta a resposta de uma página que chegou depois de um recarregamento.
@@ -905,6 +914,36 @@ function SocialPage() {
   const [allArtists, setAllArtists] = useState<any[]>([]);
   const [selectedIndustryArtist, setSelectedIndustryArtist] = useState<any | null>(null);
   const [industryViewTab, setIndustryViewTab] = useState<"Instagram" | "Twitter" | "TikTok" | null>(null);
+  // Perfil do artista: os posts dele vêm por `autor=` (não dá para depender da 1ª página do feed).
+  const nomeArtistaAberto: string | undefined = selectedIndustryArtist?.nome;
+  useEffect(() => {
+    if (!nomeArtistaAberto || !industryViewTab) return;
+    let cancelado = false;
+    (async () => {
+      let cursor: string | undefined;
+      for (let pagina = 0; pagina < 5; pagina++) {
+        const data = await (api as any)
+          .listarPostsSocial({ autor: nomeArtistaAberto, rede: industryViewTab, ordem: "data", limite: 100, cursor })
+          .catch((err: unknown) => {
+            console.error("Erro ao carregar posts do artista:", err);
+            return null;
+          });
+        if (cancelado || !Array.isArray(data?.itens)) return;
+        setExtras((prev) => {
+          // 1ª página: descarta o que já tinha deste artista/rede (um post excluído some)
+          const base = pagina === 0 ? prev.filter((p) => !(p.autor === nomeArtistaAberto && p.tipo === industryViewTab && p.subtipo !== "Story")) : prev;
+          const novos = new Map(base.map((p) => [p.id, p]));
+          for (const p of data.itens as Post[]) novos.set(p.id, p);
+          return [...novos.values()];
+        });
+        if (!data.proximoCursor) return;
+        cursor = data.proximoCursor;
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [nomeArtistaAberto, industryViewTab, versaoPosts]);
   const [news, setNews] = useState<News[]>([]);
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
   const [editingNews, setEditingNews] = useState<News | null>(null);
@@ -1039,7 +1078,7 @@ function SocialPage() {
 
   useEffect(() => {
     if (!postId || loading) return;
-    const found = posts.find((p) => p.id === postId);
+    const found = todosPosts.find((p) => p.id === postId);
     if (found) {
       setSelectedPost(found);
       loadComments(found.id);
@@ -1049,7 +1088,24 @@ function SocialPage() {
     // Não achou nos posts — pode ser uma News (deep-link vindo do card
     // unificado de "Últimas Publicações" na home, que mistura os dois).
     const foundNews = news.find((n) => n.id === postId);
-    if (foundNews) handleComentarNews(foundNews);
+    if (foundNews) {
+      handleComentarNews(foundNews);
+      return;
+    }
+    // Nem no feed carregado nem em News: o post pode estar além da 1ª página — busca por id (1 vez).
+    if (idsBuscadosRef.current.has(postId)) return;
+    idsBuscadosRef.current.add(postId);
+    (api as any)
+      .listarPostsSocial({ id: postId })
+      .then((data: any) => {
+        const achado: Post | undefined = Array.isArray(data?.itens) ? data.itens[0] : undefined;
+        if (!achado) return;
+        setExtras((prev) => (prev.some((p) => p.id === achado.id) ? prev : [...prev, achado]));
+        setSelectedPost(achado);
+        loadComments(achado.id);
+        setIsCommentModalOpen(true);
+      })
+      .catch((err: unknown) => console.error("Erro ao buscar o post do link:", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId, loading, news]);
 
@@ -1158,6 +1214,30 @@ function SocialPage() {
     }
   }
 
+  // Stories das últimas 24h vêm à parte: com a paginação, a página 1 do feed pode não alcançá-los.
+  async function loadStories() {
+    try {
+      const data = await (api as any).listarPostsSocial({
+        rede: "Instagram",
+        subtipo: "Story",
+        desde: Date.now() - 24 * 60 * 60 * 1000,
+        ordem: "data",
+        limite: 100,
+      });
+      if (!Array.isArray(data?.itens)) return;
+      // troca os Stories (um excluído some); os demais extras ficam
+      setExtras((prev) => [...prev.filter((p) => p.subtipo !== "Story"), ...(data.itens as Post[])]);
+    } catch (err) {
+      console.error("Erro ao carregar Stories:", err);
+    }
+  }
+
+  // Aplica a mesma mudança (curtida, comentário) ao post esteja ele no feed ou nos extras.
+  function atualizarPostEmTodos(fn: (p: Post) => Post) {
+    setPosts((prev) => prev.map(fn));
+    setExtras((prev) => prev.map(fn));
+  }
+
   async function loadPosts() {
     const geracao = ++geracaoPosts.current;
     setLoading(true);
@@ -1167,7 +1247,9 @@ function SocialPage() {
       if (Array.isArray(data?.itens)) {
         setPosts(data.itens);
         setProximoCursor(data.proximoCursor ?? null);
+        setVersaoPosts((v) => v + 1);
       }
+      loadStories();
     } catch (err) {
       console.error("Erro ao carregar posts:", err);
     } finally {
@@ -1259,7 +1341,7 @@ function SocialPage() {
     // critério do comentário — handle do meu artista na rede do post, ou o
     // nome do artista se não houver perfil configurado nessa rede.
     const norm = (s: string) => (s || "").trim().toLowerCase();
-    const postAlvo = posts.find((p) => p.id === postId);
+    const postAlvo = todosPosts.find((p) => p.id === postId);
     const perfilNaRede = activeArtist
       ? profiles.find(
           (p) => norm(p.artista) === norm(activeArtist.nome) && norm(p.rede) === norm(postAlvo?.tipo || ""),
@@ -1268,8 +1350,7 @@ function SocialPage() {
     const autorCurtida = perfilNaRede?.handle || activeArtist?.nome || user?.name || "";
     const res = await (api as any).curtirPostSocial(postId, myTgId, autorCurtida);
     if (res.ok) {
-      setPosts((prev) =>
-        prev.map((p) =>
+      atualizarPostEmTodos((p) =>
           p.id === postId
             ? {
                 ...p,
@@ -1282,7 +1363,6 @@ function SocialPage() {
                 },
               }
             : p,
-        ),
       );
     }
   }
@@ -1309,10 +1389,8 @@ function SocialPage() {
         haptic.success();
         setNewComment("");
         loadComments(selectedPost.id);
-        setPosts((prev) =>
-          prev.map((p) =>
-            p.id === selectedPost.id ? { ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } } : p,
-          ),
+        atualizarPostEmTodos((p) =>
+          p.id === selectedPost.id ? { ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } } : p,
         );
       }
     } finally {
@@ -1569,7 +1647,7 @@ function SocialPage() {
   const storyGroups = useMemo(() => {
     const cutoff = Date.now() - STORY_TTL_MS;
     const byAuthor = new Map<string, Post[]>();
-    for (const p of posts) {
+    for (const p of todosPosts) {
       if (p.tipo !== "Instagram" || p.subtipo !== "Story") continue;
       // Story vale só 24h — igual Instagram de verdade, some sozinho da
       // fileira depois disso (o post continua existindo na planilha, só
@@ -1590,7 +1668,7 @@ function SocialPage() {
         new Date(a.items[a.items.length - 1].data).getTime(),
     );
     return groups;
-  }, [posts]);
+  }, [todosPosts]);
   // IDs de story individuais já vistos — o anel da bolinha só apaga quando
   // TODOS os stories daquele autor já foram vistos. Persistido no
   // localStorage (por usuário) pra não "esquecer" que já viu ao sair e
@@ -2421,7 +2499,7 @@ function SocialPage() {
                 );
                 // Stories não são post permanente — não entram na grade do
                 // feed do perfil, só na fileira de destaques do feed geral.
-                const artistPosts = posts.filter(
+                const artistPosts = todosPosts.filter(
                   (p) =>
                     p.autor === selectedIndustryArtist.nome &&
                     p.tipo === industryViewTab &&
@@ -3343,7 +3421,7 @@ function SocialPage() {
       <AnimatePresence>
         {tiktokViewer && (
           <TikTokFeedViewer
-            posts={posts}
+            posts={todosPosts}
             ids={tiktokViewer.ids}
             startIndex={tiktokViewer.startIndex}
             myTgId={myTgId}

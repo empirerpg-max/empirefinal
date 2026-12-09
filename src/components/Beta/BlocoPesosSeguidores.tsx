@@ -96,7 +96,7 @@ export function BlocoPesosSeguidores() {
     <section className="mt-4" aria-label="Pesos dos seguidores">
       <h2 className="text-sm font-bold">Pesos dos seguidores do Social</h2>
       <p className="text-xs text-texto-secundario">
-        Seguidores do artista = posts, curtidas, comentários e reposts, cada um vezes o peso abaixo. Vale na hora para todos, sem publicar.
+        Seguidores do artista = posts, curtidas, comentários e reposts, cada um vezes o peso abaixo. Vale para todos em até 1 minuto, sem publicar.
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3">
         {CAMPOS.map((c) => {
