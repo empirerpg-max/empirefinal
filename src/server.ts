@@ -561,6 +561,21 @@ export default {
         if (r.some((x) => !x.ok)) console.log("[scheduled] Reconciliação D1 de álbuns corrigiu divergência:", JSON.stringify(r));
       })().catch((err) => console.error("[scheduled] Erro na reconciliação D1 de álbuns:", err)),
     );
+    // Mesma rede de segurança pra aba Musicas (musicasReconciliacaoD1.ts): o app lê `musicas`
+    // do D1 primeiro, e mudança feita direto na planilha (ou perdida num pico do Google) não
+    // chegava sozinha ao espelho. Falha só é logada; exclusão em massa é bloqueada lá dentro.
+    ctx.waitUntil(
+      (async () => {
+        const { getCatalogoDb } = await import("../backend/src/services/catalogoDbService");
+        const db = getCatalogoDb();
+        if (!db) return;
+        const { reconciliarMusicasD1 } = await import("../backend/src/services/musicasReconciliacaoD1");
+        const r = await reconciliarMusicasD1(db, { confirmar: true });
+        if (r.apagar.length || r.bloqueado || r.erro) {
+          console.log("[scheduled] Reconciliação D1 de músicas:", JSON.stringify({ ...r, apagar: r.apagar.slice(0, 20) }));
+        }
+      })().catch((err) => console.error("[scheduled] Erro na reconciliação D1 de músicas:", err)),
+    );
     // Espelho D1 da aba ARTISTAS: sem a marca, roda a importação única (com a
     // cópia das células completadas para a planilha); depois dela, a
     // reconciliação planilha -> D1 no máximo 1x/hora. Falha só é logada.

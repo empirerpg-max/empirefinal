@@ -303,6 +303,7 @@ import { adminDiagMusicasVersoesD1Controller } from "../controllers/adminDiagMus
 import { adminMusicasChaveD1Controller } from "../controllers/adminMusicasChaveD1Controller";
 import { adminTopicoComentariosMusicasController } from "../controllers/adminTopicoComentariosMusicasController";
 import { adminCorrigirCodigosMusicasController } from "../controllers/adminCorrigirCodigosMusicasController";
+import { adminReconciliarMusicasD1Controller } from "../controllers/adminReconciliarMusicasD1Controller";
 import { adminEspelhoAlbunsD1Controller } from "../controllers/adminEspelhoAlbunsD1Controller";
 import {
   adminApagarTesteBotAlbumController,
@@ -2676,6 +2677,10 @@ async function despacharApi(
     // PK (pivot 2026-10-14) — destrutivo só nessas 2 tabelas, chamado
     // manualmente via admin-call.yml antes de remigrar.
     response = await adminRecriarTabelasMusicasD1Controller();
+  } else if (url.pathname === "/api/empire-play/admin/reconciliar-musicas-d1") {
+    // Planilha -> D1 da aba Musicas (musicasReconciliacaoD1.ts). Sem parâmetro = simulação.
+    // ?confirmar=1 aplica; &forcar=1 libera exclusão acima do teto de segurança.
+    response = await adminReconciliarMusicasD1Controller(request);
   } else if (url.pathname === "/api/empire-play/admin/corrigir-codigos-musicas") {
     response = await adminCorrigirCodigosMusicasController(request);
   } else if (url.pathname === "/api/empire-play/admin/topico-comentarios-musicas") {
