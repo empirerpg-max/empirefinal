@@ -7,6 +7,9 @@
 //                                    uma diferença intermitente real passava como "ruído de pintura".
 //   ruído pequeno (só a 1ª carga do DEPOIS difere, em 4 px)
 //                                  → IGUAL com "captura repetida" (o caso real: 9 px de borda em /artistas)
+//   diferença PEQUENA em TODA carga (4 px, HTML igual) → DIFERE pelo controle: as 4 capturas dão 4 px, e aí o
+//                                    mesmo servidor contra ele mesmo dá 0 px, o que prova que não é rasterização.
+//                                    É o caso que o controle não pode mascarar.
 //   node scripts/navegador/anterior-igual-prova.mjs
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
@@ -51,6 +54,8 @@ const c = await servidor(MUDA);
 // Só a 1ª carga de cada servidor (as seguintes saem limpas): a diferença aparece em parte das cargas.
 const inter = await servidor(BASE, (n) => (n === 1 ? GRANDE : ''));
 const ruido = await servidor(BASE, (n) => (n === 1 ? PEQUENO : ''));
+// Pequena, mas em TODA carga: nem a recaptura nem o controle podem absolvê-la.
+const pequenaSempre = await servidor(BASE, () => PEQUENO);
 try {
   let r = await rodar(a.url, b.url);
   confere(r.saida === 0 && /IGUAL/.test(r.texto) && !/DIFERE/.test(r.texto), `igual → IGUAL\n${r.texto}`);
@@ -60,8 +65,11 @@ try {
   confere(r.saida === 1 && /DIFERE/.test(r.texto) && !/ruído de pintura/.test(r.texto), `diferença grande em parte das cargas → DIFERE (sem recaptura)\n${r.texto}`);
   r = await rodar(a.url, ruido.url);
   confere(r.saida === 0 && /ruído de pintura/.test(r.texto), `ruído de 4 px → IGUAL com captura repetida\n${r.texto}`);
+  r = await rodar(a.url, pequenaSempre.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto) && /diferença real/.test(r.texto),
+    `diferença pequena em TODA carga → DIFERE (o controle do mesmo servidor dá 0 px)\n${r.texto}`);
 } finally {
-  for (const x of [a, b, c, inter, ruido]) x.s.close();
+  for (const x of [a, b, c, inter, ruido, pequenaSempre]) x.s.close();
 }
 console.log(falhas.length ? `\n${falhas.length} falha(s)` : '\nprova do anterior-igual: tudo conferido');
 process.exit(falhas.length ? 1 : 0);

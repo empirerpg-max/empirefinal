@@ -108,6 +108,9 @@ etapa "área segura do topo (estático)" node scripts/checar-area-segura.mjs
 # A peneira que dá segunda chance a etapa de navegador (servidor_caiu, acima) tem de
 # continuar estreita: uma peneira larga aprovaria qualquer reprova, calada.
 etapa "peneira do servidor caído (prova)" bash scripts/checar-peneira-servidor-caiu.sh
+# Mesma ideia para o veredito de pixels do `anterior-igual`: o controle (mesmo servidor
+# contra ele mesmo) absolve ruído de rasterização, e NÃO pode absolver diferença real.
+etapa "veredito de pixels do anterior-igual (prova)" bun test scripts/anterior-igual-ruido.test.ts
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
 # Fase D (Task 1): custo do SERVIDOR por rota de caminho de jogador. Não precisa de
 # servidor nem de rede: o backend roda em processo com o Google e o D1 falsos.

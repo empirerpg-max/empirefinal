@@ -25,6 +25,7 @@
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { vereditoDePixels } from './veredito-pixels.mjs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { carregarPlaywright, abrirPagina, normalizarHtml, DADOS_INICIO, DADOS_ALBUM } from './comum.mjs';
@@ -166,11 +167,19 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
     depois = await capturar(DEPOIS, rota, largura, perfil);
     px = await pixelsDiferentes(antes.png, depois.png);
   }
+  // Se as 4 capturas deram diferença pequena, repetir mais vezes só diminuiria a chance sem
+  // decidir nada. O CONTROLE decide: o mesmo servidor contra ele mesmo. Ver veredito-pixels.mjs.
+  let controle = null;
+  if (htmlIgual && px.n > 0 && px.n <= RUIDO_MAX_PX) {
+    const [c1, c2] = [await capturar(DEPOIS, rota, largura, perfil), await capturar(DEPOIS, rota, largura, perfil)];
+    controle = await pixelsDiferentes(c1.png, c2.png);
+  }
   const cedoIgual = antes.cedo === depois.cedo;
-  const ok = htmlIgual && px.n === 0 && cedoIgual;
+  const veredito = vereditoDePixels({ htmlIgual, px, controle, ruidoMaxPx: RUIDO_MAX_PX });
+  const ok = veredito.ok && cedoIgual;
   const corpo = (h) => h.slice(h.indexOf('<body'));
   const soHead = !htmlIgual && corpo(hA) === corpo(hD);
-  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', cedoIgual ? '' : `na foto cedo (700 ms, estado do Beta atrasado) a versão anterior ${antes.cedo ? 'já mostra' : 'não mostra'} a tela e a nova ${depois.cedo ? 'já mostra' : 'não mostra'}`, px.n === 0 ? '' : px.n < 0 ? px.motivo : `${px.n} px`, tentativas > 1 ? `(captura repetida ${tentativas - 1}x: ${px.n === 0 ? 'ruído de pintura' : 'diferença real, persiste'})` : '');
+  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', cedoIgual ? '' : `na foto cedo (700 ms, estado do Beta atrasado) a versão anterior ${antes.cedo ? 'já mostra' : 'não mostra'} a tela e a nova ${depois.cedo ? 'já mostra' : 'não mostra'}`, veredito.motivo, tentativas > 1 ? `(captura repetida ${tentativas - 1}x: ${px.n === 0 ? 'ruído de pintura' : controle ? 'controle decidiu' : 'persiste'})` : '');
   if (!ok) {
     falhas.push(id);
     if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));
