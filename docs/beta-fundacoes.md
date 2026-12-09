@@ -1424,7 +1424,14 @@ main de antes da fase 4 — agora o padrão de `BASE_ANTERIOR`/`BASE_SALA`), cad
 - A **planilha segue como cópia**, atrasada pela fila (cron `despachanteFilaBackup`): quem edita a aba à mão com a
   leitura ligada vê a edição **não** aparecer no app até a próxima carga (que exige `desligar` antes).
 - **Reposts ainda não existem** como ação (Task 10): o contador de reposts começa em 0 e a tabela `social_repost` está vazia.
-- Banners (`social_banner`, 9ª tabela) entraram na 7b: cadastrar, editar e remover gravam no D1 e copiam a planilha pela fila no mesmo batch (remover = `clear` A:H, nunca apaga a linha). Com a tabela vazia a leitura cai na planilha (1 leitura); semeie ao menos um banner antes de contar com 0.
+- Banners (`social_banner`, 9ª tabela) entraram na 7b: cadastrar, editar e remover gravam no D1 e copiam a planilha pela fila no mesmo batch (remover = `clear` A:H, nunca apaga a linha). Com a leitura ligada (R15), a leitura segue o estado: **nenhum banner é um estado legítimo** (resposta `[]`, 0 leituras do Google); só um erro do D1 cai na planilha. A carga (`migrar`) trata aba de banners inexistente como vazia, mas um erro de rede/cota nessa aba aborta a carga.
+- **Perfis com o estado `off` (R17)**: `/api/social/perfis` segue lendo o número da coluna G enquanto a tela de Config já
+  fala em "uso real": a janela entre publicar e rodar `ligar` é de minutos e foi aceita.
+- `d1` de `GET /api/social/posts` na medição vai de 0 para 1: é a leitura do estado do Social (`catalogo_estado_aba`), esperada.
+- `ligar` recusa com 409 se `social_contador` está vazia e há posts ou perfis (R16): rode `contadores` antes.
+- Os pesos mudam para todos em **até 1 minuto** (cache de isolate de 1 min; o KV é invalidado na hora, mas outros isolates não são alcançados).
+- Stories (24 h), posts do artista aberto e o link direto `?postId=` não vêm da página do feed: o app os busca por
+  `subtipo`+`desde`, `autor` e `id` (`GET /api/social/posts`), senão a paginação os esconderia.
 - Remontar os contadores com a leitura desligada recalcula posts/curtidas/comentários só do que **existe** hoje: post já
   excluído deixa de contar nessa remontagem (por isso o `contadores` só roda antes de ligar).
 - `social_segue` ainda não é escrita por ação nenhuma (follow é da E2): "seguindo" = o número digitado.
