@@ -1279,9 +1279,15 @@ justamente antes disso.
 `src/components/Casca/EsqueletoTela.tsx`. É o que aparece **antes de o pedaço da tela
 existir**, então:
 
-- **Tem de ser eager.** Nenhum `lazy`, nenhum import de peça do Catálogo, nenhum hook,
-  nenhum ícone de biblioteca — só `div` com tokens de cor. Importar uma peça pesada aqui
-  a puxaria para o pedaço inicial, trocando branco por app mais lento.
+- **Tem de estar FORA do `lazy()` da tela.** Se estivesse dentro, chegaria junto com o
+  pedaço que ela existe para cobrir, e não cobriria nada. Por isso é import estático —
+  o empacotador a deixa junto do pai ou num pedaço pequeno à parte, e nos dois casos ela
+  chega antes. Em troca ela entra no que o navegador baixa antes, então: nenhum `lazy`,
+  nenhum import de peça do Catálogo, nenhum hook, nenhum ícone de biblioteca — só `div`
+  com tokens de cor. Peça pesada aqui troca branco por app mais lento.
+  **Medido:** 1.058 bytes de JS minificado no app inteiro (0,013%), com dois builds, um
+  deles com a peça devolvendo `null` — tabela 8.5 do
+  `docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`.
 - **Props:** `forma` (`"lista"` = linhas, `"grade"` = capas/pôsteres), `abas` (fileira de
   pílulas no topo, que quase toda tela do Beta tem), `n` (quantos itens) e `raiz`
   (`"main"` por padrão; `"div"` para o esqueleto que fica **dentro** de uma tela que já
@@ -1320,6 +1326,15 @@ caixa com algo dentro, nem o `fallback` de imagem do `SmartImg`, nem exemplo **c
 comentário**. A primeira versão dela contava 47 por pegar justamente os `fallback` de
 imagem e os comentários que a documentam — catraca larga aprova qualquer coisa, calada.
 App inteiro hoje: **0 caixas vazias**.
+
+### Capturas antes | depois
+
+`docs/superpowers/capturas/fase-d-entrega-3/` (legendas em `legendas.json`; refazer com
+`node scripts/navegador/capturas-d3.mjs` com os dois servidores de pé). Cada PNG é a MESMA
+tela no MESMO instante (700 ms depois de abrir, `/api/*` a 3 s): à esquerda o servidor
+`:8796` (merge-base `0e56c0a7`, código publicado antes da fase), à direita o `:8799`. É
+antes/depois de verdade — dois commits rodando lado a lado, não simulação. Telas: Charts,
+Catálogo › Início, Fórum (lista) e Meus lançamentos, as que mudaram de visual.
 
 ### Tela nova do Beta (regra fixada)
 

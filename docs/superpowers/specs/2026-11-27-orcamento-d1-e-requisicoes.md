@@ -252,7 +252,30 @@ pelo catálogo. **O que ainda pode estourar é o da seção 4** (sala da TV com
 mais de ~60 pessoas por 2 h), que não é caminho de leitura e já tem decisão
 própria.
 
-### 8.5 O que a fase D NÃO mexeu, de propósito
+### 8.5 Entrega D-III: percepção de velocidade não gasta pedido, gasta bytes
+
+A D-III (esqueleto em vez de miolo branco) **não muda nenhuma conta das seções 8.1 a 8.4**:
+não cria pedido, não lê aba, não grava no KV, não toca no D1. O esqueleto desenha com o
+que o navegador já tem.
+
+O custo que ela tem é outro, e o plano manda não trocar um problema por outro (Global
+Constraint 4): a peça `EsqueletoTela` precisa estar **fora** do `lazy()` da tela — se
+estivesse dentro, chegaria junto com o pedaço que ela existe para cobrir, e não cobriria
+nada. Fora dele, ela entra no que o navegador baixa antes. Medido com dois builds (com a
+peça e com ela devolvendo `null`), somando todo o JS de `dist/tanstack_start_app/assets`:
+
+| | JS do app (minificado, sem gzip) |
+|---|---|
+| Sem a peça | 8.399.241 bytes |
+| **Com a peça (adotado)** | **8.400.299 bytes** |
+| **Custo** | **1.058 bytes (0,013%)** |
+
+Mil bytes para tirar ~1 s de tela branca de 11 telas. **Regra que sai disto:** esqueleto de
+tela é `div` com token de cor e nada mais — nenhum ícone de biblioteca, nenhum hook,
+nenhum import de peça do Catálogo. Peça pesada ali troca branco por app mais lento, e aí a
+conta vira negativa.
+
+### 8.6 O que a fase D NÃO mexeu, de propósito
 
 | Tela | Custo medido hoje | Quem resolve |
 |---|---|---|
