@@ -22,14 +22,22 @@
 import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison, normalizeText, readValuesFresh } from "./googleSheetsService";
 
-export const ABAS_ALBUM = ["Albuns", "Extra_Albuns", "Comentarios_Albuns"] as const;
+// As abas de COMENTÁRIO de música e vídeo entraram em 09/12 (dono: "é urgente resolver essa leitura e lentidão"): com
+// elas espelhadas, o Fórum lê os comentários de um tópico direto do D1 (`linhasPorChaveD1`), em vez de puxar a aba
+// inteira do Google a cada abertura. São as abas mais compridas do app — por isso a sincronização passou a gravar só a
+// diferença (planoDeSincronizacao) e a ler só as colunas que existem (FAIXA).
+export const ABAS_ALBUM = ["Albuns", "Extra_Albuns", "Comentarios_Albuns", "Comentarios_Musicas", "Comentarios_MV"] as const;
 export type AbaEspelhada = (typeof ABAS_ALBUM)[number];
 
 /** Índices (0 = coluna A) usados pra extrair chave/código de cada aba. */
-const CONFIG: Record<AbaEspelhada, { chave: number; codigo: number | null; busca: boolean }> = {
+const CONFIG: Record<AbaEspelhada, { chave: number; codigo: number | null; busca: boolean; faixa?: string }> = {
   Albuns: { chave: 1, codigo: 11, busca: false },
   Extra_Albuns: { chave: 0, codigo: 0, busca: false },
   Comentarios_Albuns: { chave: 0, codigo: null, busca: true },
+  // A..H é tudo que as rotas de comentário leem (A tópico, B jogador, C nome, D texto, E/F data, G resposta,
+  // H "sem avaliação"); ler A:ZZ numa aba de milhares de linhas é desperdício puro.
+  Comentarios_Musicas: { chave: 0, codigo: null, busca: true, faixa: "A:H" },
+  Comentarios_MV: { chave: 0, codigo: null, busca: true, faixa: "A:H" },
 };
 
 export function ehAbaEspelhada(aba: string): aba is AbaEspelhada {
@@ -81,18 +89,50 @@ function registroDaLinha(aba: AbaEspelhada, linha: number, celulasBrutas: string
 }
 
 const INSERT = `INSERT INTO abas_espelho (aba, linha, celulas_json, chave, codigo, chaves_busca) VALUES (?, ?, ?, ?, ?, ?)`;
+const TROCAR = `INSERT INTO abas_espelho (aba, linha, celulas_json, chave, codigo, chaves_busca, atualizado_em)
+  VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+  ON CONFLICT(aba, linha) DO UPDATE SET
+    celulas_json = excluded.celulas_json, chave = excluded.chave, codigo = excluded.codigo,
+    chaves_busca = excluded.chaves_busca, atualizado_em = datetime('now')`;
 const PREFIXO_RASCUNHO = "__rascunho__";
 const TAM_LOTE = 50;
+
+export interface RegistroLinha {
+  linha: number;
+  celulas_json: string;
+  chave: string | null;
+  codigo: string | null;
+  chaves_busca: string | null;
+}
+
+/**
+ * O que precisa MESMO ser gravado pra o D1 ficar igual à planilha.
+ *
+ * POR QUE EXISTE (09/12): o espelho trocava a aba INTEIRA a cada escrita (rascunho + troca). Com as abas de álbum,
+ * que têm centenas de linhas, isso passava; com as abas de COMENTÁRIO, que passam de mil, um comentário novo custaria
+ * milhares de linhas gravadas no D1 — o mesmo estouro de cota de 08/12. Linha que não mudou não é gravada.
+ */
+export function planoDeSincronizacao(
+  regs: RegistroLinha[],
+  noD1: Map<number, string>,
+): { gravar: RegistroLinha[]; apagar: number[] } {
+  const gravar = regs.filter((r) => noD1.get(r.linha) !== r.celulas_json);
+  const daPlanilha = new Set(regs.map((r) => r.linha));
+  const apagar = [...noD1.keys()].filter((l) => !daPlanilha.has(l));
+  return { gravar, apagar };
+}
 
 export interface ResultadoSyncAba {
   ok: boolean;
   aba: string;
   linhas: number;
+  /** Linhas realmente gravadas no D1 (o resto já estava igual). */
+  gravadas?: number;
   erro?: string;
 }
 
 export async function lerAbaDaPlanilha(aba: AbaEspelhada): Promise<string[][]> {
-  return readValuesFresh("principal", aba, "A:ZZ");
+  return readValuesFresh("principal", aba, CONFIG[aba].faixa ?? "A:ZZ");
 }
 
 /**
@@ -107,9 +147,38 @@ export async function sincronizarAba(aba: AbaEspelhada, linhasPlanilha?: string[
   try {
     const rows = linhasPlanilha ?? (await lerAbaDaPlanilha(aba));
     if (!rows.length || !rows[0]?.length) return { ok: false, aba, linhas: 0, erro: "planilha veio vazia — não troquei nada" };
+    const regsNovos = rows.map((r, i) => registroDaLinha(aba, i + 1, r || []));
+
+    // Já existe espelho desta aba? Então grava só a diferença (ver planoDeSincronizacao). A carga do zero continua
+    // indo pelo caminho de baixo (rascunho + troca atômica), que é o certo quando não há o que comparar.
+    const atuais = (
+      await db
+        .prepare("SELECT linha, celulas_json FROM abas_espelho WHERE aba = ?")
+        .bind(aba)
+        .all<{ linha: number; celulas_json: string }>()
+    ).results || [];
+    if (atuais.length) {
+      const plano = planoDeSincronizacao(regsNovos, new Map(atuais.map((r) => [Number(r.linha), r.celulas_json])));
+      for (let i = 0; i < plano.gravar.length; i += TAM_LOTE) {
+        const lote = plano.gravar
+          .slice(i, i + TAM_LOTE)
+          .map((r) => db.prepare(TROCAR).bind(aba, r.linha, r.celulas_json, r.chave, r.codigo, r.chaves_busca));
+        const res = await db.batch(lote);
+        if (res.some((x) => (x as { success?: boolean })?.success === false)) throw new Error("falha gravando a diferença");
+      }
+      for (let i = 0; i < plano.apagar.length; i += TAM_LOTE) {
+        const fatia = plano.apagar.slice(i, i + TAM_LOTE);
+        await db
+          .prepare(`DELETE FROM abas_espelho WHERE aba = ? AND linha IN (${fatia.map(() => "?").join(",")})`)
+          .bind(aba, ...fatia)
+          .run();
+      }
+      return { ok: true, aba, linhas: regsNovos.length, gravadas: plano.gravar.length + plano.apagar.length };
+    }
+
     const rascunho = PREFIXO_RASCUNHO + aba;
     await db.prepare("DELETE FROM abas_espelho WHERE aba = ?").bind(rascunho).run();
-    const regs = rows.map((r, i) => registroDaLinha(aba, i + 1, r || []));
+    const regs = regsNovos;
     for (let i = 0; i < regs.length; i += TAM_LOTE) {
       const lote = regs.slice(i, i + TAM_LOTE).map((r) =>
         db.prepare(INSERT).bind(rascunho, r.linha, r.celulas_json, r.chave, r.codigo, r.chaves_busca),
@@ -127,7 +196,7 @@ export async function sincronizarAba(aba: AbaEspelhada, linhasPlanilha?: string[
       db.prepare("UPDATE abas_espelho SET aba = ?, atualizado_em = datetime('now') WHERE aba = ?").bind(aba, rascunho),
     ]);
     if (troca.some((x) => (x as { success?: boolean })?.success === false)) throw new Error("falha na troca");
-    return { ok: true, aba, linhas: regs.length };
+    return { ok: true, aba, linhas: regs.length, gravadas: regs.length };
   } catch (err) {
     return { ok: false, aba, linhas: 0, erro: (err as Error).message };
   }

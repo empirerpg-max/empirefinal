@@ -11,6 +11,8 @@ import { somarPrestigio } from "../services/prestigioService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { registrarNotificacaoComentario } from "./notificacoesController";
 import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
+import { esquecerRespostaDoTopico } from "../services/cacheRespostaTopico";
+import { ehAbaEspelhada, linhasPorChaveD1 } from "../services/espelhoAbasD1";
 import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
@@ -826,6 +828,9 @@ export async function createCommentController(
       return null;
     });
     invalidarCacheComentariosForum();
+    // A resposta pronta do tópico fica 20 s na borda: quem comenta não pode esperar esses 20 s pra ver o comentário
+    // em outro aparelho (ver cacheRespostaTopico).
+    void esquecerRespostaDoTopico(topicIdClean);
 
     // EXIGÊNCIA do usuário (regra permanente desta sessão): uma ação nunca
     // pode reportar sucesso quando a escrita real na planilha falhou — era
@@ -1184,6 +1189,60 @@ const TODAS_AS_ABAS = Object.keys(ABA_DE_COMENTARIO) as TipoComentarioAba[];
  * replyTo SEMPRE em G (índice 6, dedicada) nas 3 abas — antes colidia com a coluna de Reações (bug confirmado em
  * 2026-10-06, ver buildCommentRow).
  */
+/** Linhas (sem o cabeçalho) viram comentários. `numeroDaLinha` dá o id, que precisa ser o MESMO da aba. */
+function linhasViramComentarios(
+  tipo: TipoComentarioAba,
+  colunaData: number,
+  linhas: string[][],
+  fotoPorJogadorId: Map<string, string>,
+  numeroDaLinha: (indice: number, linha: string[]) => number,
+): ComentarioProcessado[] {
+  return linhas.map((r, idx) => {
+    const jogadorId = r[1] || "";
+    return {
+      id: `${tipo}_${numeroDaLinha(idx, r)}`,
+      tipo,
+      topicId: r[0] || "",
+      jogadorId,
+      jogador: r[2] || "",
+      comentario: r[3] || "",
+      data: r[colunaData] || "",
+      replyTo: r[6] || "",
+      foto: fotoPorJogadorId.get(jogadorId) || "",
+    };
+  });
+}
+
+/**
+ * Comentários de UM tópico, lidos do espelho da aba no D1 — sem tocar no Google.
+ *
+ * É isto que tira a planilha do caminho de abrir um tópico (09/12): em vez de puxar a aba inteira e filtrar na
+ * memória, o D1 devolve só as linhas daquele tópico, com o NÚMERO da linha, que é o que mantém o id do comentário
+ * igual ao da aba (reação e edição dependem disso). `null` = sem espelho ainda; quem chama lê a aba como antes.
+ */
+async function comentariosDoTopicoPeloEspelho(
+  tipo: TipoComentarioAba,
+  topicId: string,
+  fotoPorJogadorId: Map<string, string>,
+): Promise<ComentarioProcessado[] | null> {
+  const { aba, colunaData } = ABA_DE_COMENTARIO[tipo];
+  if (!ehAbaEspelhada(aba)) return null;
+  const comCabecalho = await linhasPorChaveD1(aba, [topicId]).catch(() => null);
+  // `montar` devolve as linhas nas POSIÇÕES da planilha (buracos no meio viram []): o índice é o número da linha.
+  if (!comCabecalho || !comCabecalho.length) return null;
+  const doTopico: { linha: number; celulas: string[] }[] = [];
+  comCabecalho.forEach((celulas, i) => {
+    if (i > 0 && celulas && celulas.length) doTopico.push({ linha: i + 1, celulas });
+  });
+  return linhasViramComentarios(
+    tipo,
+    colunaData,
+    doTopico.map((d) => d.celulas),
+    fotoPorJogadorId,
+    (idx) => doTopico[idx].linha - 1,
+  );
+}
+
 async function comentariosDaAba(tipo: TipoComentarioAba, fotos: () => Promise<Map<string, string>>): Promise<ComentarioProcessado[]> {
   const guardado = comentariosProcessadosCache.get(tipo);
   if (guardado && guardado.expiresAt > Date.now()) return guardado.data;
@@ -1196,20 +1255,7 @@ async function comentariosDaAba(tipo: TipoComentarioAba, fotos: () => Promise<Ma
   const data: ComentarioProcessado[] =
     !linhas || linhas.length <= 1
       ? []
-      : linhas.slice(1).map((r, idx) => {
-          const jogadorId = r[1] || "";
-          return {
-            id: `${tipo}_${idx + 1}`,
-            tipo,
-            topicId: r[0] || "",
-            jogadorId,
-            jogador: r[2] || "",
-            comentario: r[3] || "",
-            data: r[colunaData] || "",
-            replyTo: r[6] || "",
-            foto: fotoPorJogadorId.get(jogadorId) || "",
-          };
-        });
+      : linhasViramComentarios(tipo, colunaData, linhas.slice(1), fotoPorJogadorId, (idx) => idx + 1);
 
   comentariosProcessadosCache.set(tipo, { data, expiresAt: Date.now() + COMENTARIOS_CACHE_TTL_MS });
   return data;
@@ -1242,6 +1288,18 @@ export async function getCommentsController(request: Request): Promise<Response>
     const tipoParam = (url.searchParams.get("tipoMedia") || "").trim().toLowerCase();
     const tipoAba = tipoParam === "music-video" ? "video" : tipoParam;
     const umTipo = tipoAba === "musica" || tipoAba === "video" || tipoAba === "album" ? (tipoAba as TipoComentarioAba) : null;
+
+    // Caminho curto: tipo + tópico conhecidos e aba espelhada = só as linhas daquele tópico, direto do D1.
+    if (umTipo && topicIdParam) {
+      const doEspelho = await comentariosDoTopicoPeloEspelho(umTipo, topicIdParam, await fotosPorJogadorId()).catch(() => null);
+      if (doEspelho) {
+        return new Response(JSON.stringify({ success: true, data: doEspelho }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+
     let allComments = await carregarTodosComentariosProcessados(umTipo ? [umTipo] : undefined);
 
     if (topicIdParam) {

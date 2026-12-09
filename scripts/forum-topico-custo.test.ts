@@ -62,8 +62,11 @@ const LINHA_MUSICA = {
   chave: `${CODIGO}|1`, codigo_unico: CODIGO, id_topico: ID_TOPICO, titulo: "Faixa", artista: "Teste",
   capa_url: "https://drive/capa.jpg", audio_url: "https://drive/audio.mp3", data_lancamento: "10/11/2026",
 };
+/** Linhas do espelho da aba (abas_espelho) que o D1 falso devolve: cabeçalho + o comentário do tópico, na linha 5. */
+let espelhoDaAba: { linha: number; celulas_json: string }[] = [];
 function d1Falso() {
   const resposta = (sql: string) => {
+    if (/FROM abas_espelho/i.test(sql)) return espelhoDaAba;
     if (/FROM musicas WHERE id_topico/i.test(sql)) return [LINHA_MUSICA];
     if (/count\(\*\).*comentarios_musicas.*coalesce/is.test(sql)) return [{ n: 0 }];
     if (/count\(\*\).*FROM comentarios_musicas/is.test(sql)) return [{ n: comentariosNoD1 }];
@@ -163,5 +166,25 @@ describe("reserva /api/forum/comments", () => {
     lidas = [];
     await getCommentsController(new Request(`https://x/api/forum/comments?idTopico=${ID_TOPICO}`));
     expect(abasDeComentarioLidas().sort()).toEqual(["Comentarios_Albuns!A:G", "Comentarios_MV!A:G", "Comentarios_Musicas!A:G"]);
+  });
+});
+
+describe("reserva servida pelo espelho da aba no D1", () => {
+  it("devolve os comentários do tópico sem tocar no Google, com o id da linha da planilha", async () => {
+    // Cabeçalho na linha 1 e um comentário na linha 5 da aba: o id tem de ser "musica_4" (o mesmo que a leitura da
+    // planilha daria), senão reagir e editar passam a mirar a linha errada.
+    espelhoDaAba = [
+      { linha: 1, celulas_json: JSON.stringify(CAB_COMENTARIOS) },
+      { linha: 5, celulas_json: JSON.stringify([ID_TOPICO, "111", "Ana", "comentário de verdade", "", "01/12/2026 10:00", ""]) },
+    ];
+    lidas = [];
+    const res = await getCommentsController(
+      new Request(`https://x/api/forum/comments?idTopico=${ID_TOPICO}&tipoMedia=musica`),
+    );
+    const corpo = (await res.json()) as any;
+    expect(corpo.success).toBe(true);
+    expect(corpo.data.map((c: any) => [c.id, c.comentario])).toEqual([["musica_4", "comentário de verdade"]]);
+    expect(abasDeComentarioLidas()).toEqual([]);
+    espelhoDaAba = [];
   });
 });

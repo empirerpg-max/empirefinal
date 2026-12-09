@@ -564,14 +564,20 @@ export default {
         );
       }
     }
-    // Mesma rede de segurança pro espelho D1 dos álbuns (espelhoAbasD1.ts).
-    ctx.waitUntil(
-      (async () => {
-        const { reconciliarAbasEspelho } = await import("../backend/src/services/espelhoAbasD1");
-        const r = await reconciliarAbasEspelho();
-        if (r.some((x) => !x.ok)) console.log("[scheduled] Reconciliação D1 de álbuns corrigiu divergência:", JSON.stringify(r));
-      })().catch((err) => console.error("[scheduled] Erro na reconciliação D1 de álbuns:", err)),
-    );
+    // Mesma rede de segurança pro espelho D1 das abas espelhadas (espelhoAbasD1.ts): álbuns e, desde 09/12, as abas
+    // de comentário de música e vídeo — é o espelho delas que tira o Google do caminho de abrir um tópico.
+    //
+    // 1x POR HORA, não a cada 10 min: a rodada lê cada aba inteira do Google. A escrita pelo app já ressincroniza a
+    // aba na hora (aposEscritaEmAbaEspelhada); isto aqui é só rede de segurança pra mudança feita direto na planilha.
+    if (ehCicloDaHora(new Date())) {
+      ctx.waitUntil(
+        (async () => {
+          const { reconciliarAbasEspelho } = await import("../backend/src/services/espelhoAbasD1");
+          const r = await reconciliarAbasEspelho();
+          if (r.some((x) => !x.ok)) console.log("[scheduled] Reconciliação D1 das abas espelhadas corrigiu divergência:", JSON.stringify(r));
+        })().catch((err) => console.error("[scheduled] Erro na reconciliação D1 das abas espelhadas:", err)),
+      );
+    }
     // Mesma rede de segurança pra aba Musicas (musicasReconciliacaoD1.ts): o app lê `musicas`
     // do D1 primeiro, e mudança feita direto na planilha (ou perdida num pico do Google) não
     // chegava sozinha ao espelho. Falha só é logada; exclusão em massa é bloqueada lá dentro.

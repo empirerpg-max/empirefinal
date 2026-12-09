@@ -1,5 +1,6 @@
 import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
+import { guardarRespostaDoTopico, respostaGuardadaDoTopico } from "../services/cacheRespostaTopico";
 import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
@@ -2083,28 +2084,49 @@ export async function getSemanasPorCodigoUnicoEdicaoCharts(codigoUnico: string):
   return valor === undefined ? null : valor;
 }
 
+/** Qual tópico o pedido quer (rota, query ou caminho) — mesma leitura usada pelo cache de borda e pela montagem. */
+export function alvoDoPedidoDeTopico(
+  request: Request,
+  routeParams?: { tipo?: string; topicId?: string },
+): { tipo: string; topicId: string } {
+  const url = new URL(request.url);
+  let tipo = (routeParams?.tipo || url.searchParams.get("tipo") || "musicas").toLowerCase();
+  let topicId = routeParams?.topicId || url.searchParams.get("topicId") || url.searchParams.get("id") || "";
+  if (!topicId && url.pathname.includes("/api/empire-play/forum/")) {
+    const parts = url.pathname.split("/api/empire-play/forum/")[1]?.split("/").filter(Boolean);
+    if (parts && parts.length >= 2) {
+      tipo = parts[0].toLowerCase();
+      topicId = parts[1];
+    } else if (parts && parts.length === 1) {
+      topicId = parts[0];
+    }
+  }
+  return { tipo, topicId };
+}
+
 /**
  * GET /api/empire-play/forum/:tipo/:topicId
+ *
+ * A resposta é igual pra todo mundo, então ela fica 20 s no cache da BORDA (ver cacheRespostaTopico): o primeiro
+ * jogador que abre o tópico paga a montagem (D1, que responde de outra região), os seguintes recebem pronto.
  */
 export async function getEmpirePlayForumTopicController(
   request: Request,
   routeParams?: { tipo?: string; topicId?: string },
 ): Promise<Response> {
+  const alvo = alvoDoPedidoDeTopico(request, routeParams);
+  const guardada = await respostaGuardadaDoTopico(alvo.tipo, alvo.topicId);
+  if (guardada) return guardada;
+  const montada = await montarRespostaDoTopico(request, routeParams);
+  return guardarRespostaDoTopico(alvo.tipo, alvo.topicId, montada);
+}
+
+async function montarRespostaDoTopico(
+  request: Request,
+  routeParams?: { tipo?: string; topicId?: string },
+): Promise<Response> {
   const url = new URL(request.url);
-
-  let tipoParam = (routeParams?.tipo || url.searchParams.get("tipo") || "musicas").toLowerCase();
-  let topicIdParam =
-    routeParams?.topicId || url.searchParams.get("topicId") || url.searchParams.get("id") || "";
-
-  if (!topicIdParam && url.pathname.includes("/api/empire-play/forum/")) {
-    const parts = url.pathname.split("/api/empire-play/forum/")[1]?.split("/").filter(Boolean);
-    if (parts && parts.length >= 2) {
-      tipoParam = parts[0].toLowerCase();
-      topicIdParam = parts[1];
-    } else if (parts && parts.length === 1) {
-      topicIdParam = parts[0];
-    }
-  }
+  let { tipo: tipoParam, topicId: topicIdParam } = alvoDoPedidoDeTopico(request, routeParams);
 
   let sheetMedia = "Musicas";
   let sheetComments = "Comentarios_Musicas";
