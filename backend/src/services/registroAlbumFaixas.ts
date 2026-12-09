@@ -345,3 +345,145 @@ export async function gravarRetroativo(): Promise<{
   await salvarPendencias(lista).catch(() => {});
   return { gravados: 0, pendentes: aGravar.length, semCategoria };
 }
+
+// ---- Fila semanal (pedido do dono, 09/12/2026) ----
+// O retroativo deu tudo de uma vez a quem comentou em vários álbuns. O dono
+// manteve 1 linha por jogador (a do álbum mais antigo) e apagou as outras 8 à
+// mão; elas voltam 1 por jogador a cada sexta, 12h de Brasília, do álbum mais
+// antigo pro mais novo. Quem libera é o cron (src/server.ts, ciclo da hora).
+const SEXTA_12H = (aaaa: number, mm: number, dd: number) => Date.UTC(aaaa, mm - 1, dd, 15); // 12h BRT = 15h UTC
+export const FILA_SEMANAL: {
+  chave: string;
+  quando: number;
+  jogador: string;
+  album: string;
+  categoria: string;
+}[] = [
+  {
+    chave: "f1-wesley",
+    quando: SEXTA_12H(2026, 12, 11),
+    jogador: "Wesley",
+    album: "Rayna - In Honor of Music and Life Itself",
+    categoria: "ÁLBUNS - +15",
+  },
+  {
+    chave: "f1-justino",
+    quando: SEXTA_12H(2026, 12, 11),
+    jogador: "Justino",
+    album: "Rayna - In Honor of Music and Life Itself",
+    categoria: "ÁLBUNS - +15",
+  },
+  {
+    chave: "f1-lucas",
+    quando: SEXTA_12H(2026, 12, 11),
+    jogador: "Lucas B.",
+    album: "Max Gorghan - FOLLIA",
+    categoria: "ÁLBUNS - 11 E 15",
+  },
+  {
+    chave: "f2-wesley",
+    quando: SEXTA_12H(2026, 12, 18),
+    jogador: "Wesley",
+    album: "Rayna - AFTERPARTY",
+    categoria: "ÁLBUNS - +15",
+  },
+  {
+    chave: "f2-justino",
+    quando: SEXTA_12H(2026, 12, 18),
+    jogador: "Justino",
+    album: "Rayna - AFTERPARTY",
+    categoria: "ÁLBUNS - +15",
+  },
+  {
+    chave: "f3-wesley",
+    quando: SEXTA_12H(2026, 12, 25),
+    jogador: "Wesley",
+    album: "Cowboy Fresh - DERBY",
+    categoria: "ÁLBUNS - 11 E 15",
+  },
+  {
+    chave: "f3-justino",
+    quando: SEXTA_12H(2026, 12, 25),
+    jogador: "Justino",
+    album: "Max Gorghan - FOLLIA",
+    categoria: "ÁLBUNS - 11 E 15",
+  },
+  {
+    chave: "f4-wesley",
+    quando: SEXTA_12H(2027, 1, 1),
+    jogador: "Wesley",
+    album: "Samantha Cooper - WELL, IT’S OVER",
+    categoria: "ÁLBUNS - 11 E 15",
+  },
+];
+const CHAVE_FILA_FEITO = "registro:album-faixas:fila-feito";
+
+async function filaFeita(): Promise<string[]> {
+  const bruto = await kv()
+    ?.get(CHAVE_FILA_FEITO)
+    .catch(() => null);
+  try {
+    const l = bruto ? JSON.parse(bruto) : [];
+    return Array.isArray(l) ? l : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Itens da fila com o estado de cada um (pro painel). */
+export async function estadoFilaSemanal(): Promise<
+  {
+    chave: string;
+    quando: string;
+    jogador: string;
+    album: string;
+    categoria: string;
+    liberado: boolean;
+  }[]
+> {
+  const feitos = new Set(await filaFeita());
+  return FILA_SEMANAL.map((f) => ({
+    ...f,
+    quando: new Date(f.quando).toISOString(),
+    liberado: feitos.has(f.chave),
+  }));
+}
+
+/** Itens vencidos e ainda não liberados (parte pura, pra teste). */
+export function itensVencidos(agoraMs: number, feitos: Set<string>) {
+  return FILA_SEMANAL.filter((f) => f.quando <= agoraMs && !feitos.has(f.chave));
+}
+
+/**
+ * Chamado pelo cron. Sem nada vencido não lê nem grava nada. Marca antes de
+ * qualquer falha virar pendência: nunca libera a mesma linha duas vezes.
+ */
+export async function liberarFilaSemanal(agoraMs: number = Date.now()): Promise<number> {
+  if (!FILA_SEMANAL.some((f) => f.quando <= agoraMs)) return 0;
+  const feitos = await filaFeita();
+  const vencidos = itensVencidos(agoraMs, new Set(feitos));
+  if (vencidos.length === 0) return 0;
+  const k = kv();
+  if (!k?.put) return 0;
+  await k.put(CHAVE_FILA_FEITO, JSON.stringify([...feitos, ...vencidos.map((f) => f.chave)]));
+  const ok = await gravarLinhasRegistroEmLote(
+    vencidos.map((f) => [f.jogador, "", f.categoria]),
+  ).catch(() => false);
+  if (ok) return vencidos.length;
+  const lista = await listarPendencias();
+  for (const f of vencidos)
+    lista.push({
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      jogador: f.jogador,
+      categoria: f.categoria,
+      album: `${f.album} (fila semanal — conferir em REGISTRO antes de reenviar)`,
+      criadoEm: new Date().toISOString(),
+    });
+  await salvarPendencias(lista).catch(() => {});
+  registrarLogSistema({
+    categoria: "Falha de escrita",
+    oQueAconteceu: `Fila semanal de álbuns: ${vencidos.length} linha(s) não confirmada(s) em REGISTRO; foram para as pendências.`,
+    onde: "registroAlbumFaixas.liberarFilaSemanal",
+  }).catch(() => {});
+  return 0;
+}

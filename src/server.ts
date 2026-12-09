@@ -411,6 +411,17 @@ export default {
         )
         .catch((err) => console.error("[scheduled] Erro ao processar participação TV:", err)),
     );
+    // Fila semanal da linha extra de álbum em REGISTRO (sexta 12h de
+    // Brasília, ver registroAlbumFaixas.ts). Só no ciclo da hora; sem nada
+    // vencido não lê nada. Nunca lança.
+    if (ehCicloDaHora(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { liberarFilaSemanal } = await import("../backend/src/services/registroAlbumFaixas");
+          const n = await liberarFilaSemanal();
+          if (n) console.log(`[scheduled] Fila semanal de álbuns: ${n} linha(s) em REGISTRO.`);
+        })().catch((err) => console.error("[scheduled] Erro na fila semanal de álbuns:", err)),
+      );
     // Chat da sala (Supabase): apaga o que tem mais de 7 dias, 1x por dia
     // (03:00–03:09 de Brasília). Nunca lança.
     ctx.waitUntil(

@@ -21,6 +21,15 @@ interface ItemRetro {
   jaGravado: boolean;
 }
 
+interface ItemFila {
+  chave: string;
+  quando: string;
+  jogador: string;
+  album: string;
+  categoria: string;
+  liberado: boolean;
+}
+
 interface Pendencia {
   id: string;
   jogador: string;
@@ -51,6 +60,7 @@ function RegistroAlbumPendente() {
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState("");
   const [retro, setRetro] = useState<ItemRetro[]>([]);
+  const [fila, setFila] = useState<ItemFila[]>([]);
 
   const carregar = () => {
     setErro("");
@@ -58,6 +68,7 @@ function RegistroAlbumPendente() {
       .then((j) => {
         setLista(j.pendencias || []);
         setRetro(j.retroativo || []);
+        setFila(j.fila || []);
       })
       .catch((e: Error) => setErro(e.message));
   };
@@ -104,6 +115,32 @@ function RegistroAlbumPendente() {
       </p>
 
       {erro && <p className="text-sm text-red-400">{erro}</p>}
+
+      {fila.length > 0 && (
+        <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2 min-w-0">
+          <p className="font-black uppercase text-xs tracking-widest truncate">
+            Fila semanal (sexta 12h)
+          </p>
+          {fila.map((f) => (
+            <div key={f.chave} className="flex items-center gap-2 min-w-0 text-xs">
+              <span className="shrink-0 text-white/60">
+                {new Date(f.quando).toLocaleDateString("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                })}
+              </span>
+              <span className="flex-1 min-w-0 truncate">
+                <b>{f.jogador}</b> · {f.album}
+              </span>
+              <span
+                className={`shrink-0 font-black uppercase ${f.liberado ? "text-white/40" : "text-primary"}`}
+              >
+                {f.liberado ? "Liberado" : f.categoria}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {retro.length > 0 && (
         <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2 min-w-0">

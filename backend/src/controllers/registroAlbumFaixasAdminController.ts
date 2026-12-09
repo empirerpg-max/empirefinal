@@ -3,6 +3,7 @@
 // "descartar" }. Só admin.
 import { requestProvesAdmin } from "../services/sessionService";
 import {
+  estadoFilaSemanal,
   gravarRetroativo,
   listarPendencias,
   previaRetroativo,
@@ -21,11 +22,12 @@ export async function registroAlbumFaixasAdminController(request: Request): Prom
   if (!(await requestProvesAdmin(request)))
     return json({ success: false, error: "Só admin." }, 403);
   if (request.method === "GET") {
-    const [pendencias, retroativo] = await Promise.all([
+    const [pendencias, retroativo, fila] = await Promise.all([
       listarPendencias(),
       previaRetroativo().catch(() => []),
+      estadoFilaSemanal().catch(() => []),
     ]);
-    return json({ success: true, pendencias, retroativo });
+    return json({ success: true, pendencias, retroativo, fila });
   }
   if (request.method !== "POST") return json({ success: false, error: "Use GET ou POST." }, 405);
 
