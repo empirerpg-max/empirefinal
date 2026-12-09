@@ -100,6 +100,27 @@ export async function lerOuMontar<T>(
 }
 
 /**
+ * Lê a chave SE ela já estiver pronta (isolate ou KV) — nunca monta.
+ *
+ * POR QUE EXISTE (09/12): num caminho de pedido, montar um mapa compartilhado significa ler milhares de linhas do
+ * Google ali, na frente da pessoa, só porque calhou de o cache estar frio. Pra dado que é ENFEITE (o selo "semanas
+ * no chart"), o certo é usar se tiver e seguir sem se não tiver — quem enche o mapa são as telas que precisam dele
+ * de verdade.
+ */
+export async function lerSeTiver<T>(chave: string): Promise<T | null> {
+  const k = kv();
+  if (!k) return null;
+  const cru = await k.get(chave).catch(() => null);
+  if (!cru) return null;
+  try {
+    const env = JSON.parse(cru) as { v?: number; dados?: T };
+    return env && env.v === FORMATO && env.dados !== undefined ? env.dados : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Esquece a chave nos dois lugares (isolate e KV). Para a ação do admin que
  * muda o dado: ele não pode esperar o TTL para ver o que acabou de editar.
  * Os OUTROS isolates ainda podem servir o valor antigo até o próprio TTL deles

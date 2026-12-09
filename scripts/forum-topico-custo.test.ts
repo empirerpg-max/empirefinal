@@ -42,11 +42,22 @@ function alvoDaUrl(url: string): string {
 const abaDaUrl = (url: string) => alvoDaUrl(url).split("!")[0];
 const json = (corpo: unknown) => new Response(JSON.stringify(corpo), { status: 200, headers: { "Content-Type": "application/json" } });
 
+/** Quando > 0, toda leitura do Google demora isto (simula a planilha lenta/instável). */
+let travarGoogleMs = 0;
+const esperar = (ms: number) =>
+  new Promise<void>((ok) => {
+    const t = setTimeout(ok, ms);
+    (t as unknown as { unref?: () => void }).unref?.();
+  });
+
 (globalThis as Record<string, unknown>).fetch = async (entrada: unknown, init?: RequestInit) => {
   const url = typeof entrada === "string" ? entrada : String((entrada as Request)?.url ?? entrada);
   if (!/googleapis\.com|docs\.google\.com/.test(url)) return json({});
   const aba = abaDaUrl(url);
-  if ((init?.method ?? "GET").toUpperCase() === "GET") lidas.push(alvoDaUrl(url) || aba);
+  if ((init?.method ?? "GET").toUpperCase() === "GET") {
+    lidas.push(alvoDaUrl(url) || aba);
+    if (travarGoogleMs > 0) await esperar(travarGoogleMs);
+  }
   if (url.includes("/gviz/tq")) {
     const csv = linhasDa(aba).map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
     return new Response(csv, { status: 200, headers: { "Content-Type": "text/csv" } });
@@ -83,7 +94,13 @@ function d1Falso() {
   return { prepare: (sql: string) => stmt(sql), batch: async (s: unknown[]) => s.map(() => ({ results: [], success: true })), exec: async () => ({ count: 0, duration: 0 }) };
 }
 (globalThis as Record<string, unknown>).__CATALOGO_DB__ = d1Falso();
-(globalThis as Record<string, unknown>).__FLAGS_KV__ = { get: async () => null, put: async () => {}, delete: async () => {} };
+/** KV em memória: a marca "o espelho desta aba está em dia" agora mora aqui (não é mais lida do Google). */
+const kvFalso = new Map<string, string>();
+(globalThis as Record<string, unknown>).__FLAGS_KV__ = {
+  get: async (k: string) => kvFalso.get(k) ?? null,
+  put: async (k: string, v: string) => void kvFalso.set(k, v),
+  delete: async (k: string) => void kvFalso.delete(k),
+};
 
 const { getEmpirePlayForumTopicController } = await import(R + "controllers/empirePlayController.ts");
 const { getCommentsController, invalidarCacheComentariosForum } = await import(R + "controllers/forumController.ts");
@@ -105,40 +122,35 @@ async function abrirTopico() {
 
 beforeEach(async () => {
   lidas = [];
+  travarGoogleMs = 0;
+  kvFalso.clear();
   invalidarCacheComentariosForum();
   __zerarCacheDeLeituraParaTeste();
   // O "espelho está em dia?" fica guardado 10 min (KV + isolate): cada cenário precisa decidir de novo.
   await invalidarNoKv(chaveEspelho("musica"));
 });
 
+/** A marca que a conferência de hora em hora deixa no KV quando o espelho da aba está em dia. */
+const marcarEspelhoEmDia = () => kvFalso.set(chaveEspelho("musica"), "sim");
+
 describe("tópico de música SEM comentário nenhum (lançamento novo)", () => {
-  it("com o espelho em dia, responde do D1 sem ler aba de comentário na planilha", async () => {
-    comentariosNoD1 = 1; // a aba falsa tem 1 linha de comentário (de outro tópico)
+  it("com o espelho em dia, responde do D1 SEM LER NADA da planilha", async () => {
+    marcarEspelhoEmDia();
     const { res, corpo } = await abrirTopico();
     expect(res.status).toBe(200);
     expect(corpo.data.comments).toEqual([]);
-    // A única coisa lida da planilha é a COLUNA A da aba (a contagem do espelho), e uma vez a cada 10 min pro app
-    // todo — não a aba inteira a cada tópico aberto.
-    expect(abasDeComentarioLidas()).toEqual(["Comentarios_Musicas!A:A"]);
+    // Zero leitura do Google: até a contagem do espelho saiu do caminho do pedido (vira marca no KV, escrita pela
+    // conferência de hora em hora em src/server.ts).
+    expect(lidas).toEqual([]);
   });
 
   it("marca a resposta como completa (`fonte: d1`), pra o app não pedir a reserva", async () => {
-    comentariosNoD1 = 1;
+    marcarEspelhoEmDia();
     const { corpo } = await abrirTopico();
     expect(corpo.data.fonte).toBe("d1");
   });
 
-  it("segundo tópico aberto na mesma janela não lê NADA da planilha (a contagem fica guardada)", async () => {
-    comentariosNoD1 = 1;
-    await abrirTopico();
-    lidas = [];
-    const { corpo } = await abrirTopico();
-    expect(corpo.data.fonte).toBe("d1");
-    expect(abasDeComentarioLidas()).toEqual([]);
-  });
-
-  it("espelho fora de dia: a MÚSICA vem do mesmo jeito (do D1), só sem se dizer completa", async () => {
-    comentariosNoD1 = 0; // D1 com menos comentários que a aba: não dá pra confiar na lista
+  it("sem a marca do espelho: a MÚSICA vem do mesmo jeito (do D1), só sem se dizer completa", async () => {
     const { corpo } = await abrirTopico();
     // Isto é o coração da correção de 09/12 (relato do dono: "tá faltando letra, áudio... comentários", num
     // lançamento do dia). ANTES, não passar na prova do espelho derrubava o tópico INTEIRO no caminho da planilha —
@@ -148,7 +160,39 @@ describe("tópico de música SEM comentário nenhum (lançamento novo)", () => {
     expect(corpo.data.media.audioUrl).toBe("https://drive/audio.mp3");
     // Sem a marca: o app vai pedir a lista na reserva, que lê UMA aba (a do tipo), com cache de 15 s.
     expect(corpo?.data?.fonte).toBeUndefined();
-    expect(lidas.filter((a) => /A:ZZ|A:H/.test(a))).toEqual([]);
+    // E, mesmo sem a marca, abrir o tópico não lê UMA LINHA do Google: a música é toda D1.
+    expect(lidas).toEqual([]);
+  });
+});
+
+describe("planilha lenta não pode segurar a abertura do tópico", () => {
+  // CAUSA RAIZ (dono, 09/12 19:31, lançamento do dia sem comentário: "continua sem audiooooo... e quando carregou,
+  // demorou"). A MÚSICA mora toda no D1 (título, capa, áudio, letra) — nada nela depende do Google. Mas o caminho
+  // rápido esperava, SEM PRAZO, uma leitura da planilha (a contagem do espelho, Comentarios_Musicas!A:A) só pra
+  // decidir se podia marcar a lista de comentários como completa. Enfeite segurando o essencial: Google lento =
+  // tópico inteiro estourava o tempo limite do app e a tela ficava só com a prévia ("Sem áudio no catálogo").
+  //
+  // A regra que este teste crava: a resposta do tópico NUNCA espera o Google. Ela sai com a música na mão; o que
+  // não deu tempo de conferir simplesmente não é afirmado (sem `fonte`, e o app pede a lista na reserva).
+  const LIMITE_MS = 2500;
+
+  it("responde com a música mesmo com a planilha travada", async () => {
+    comentariosNoD1 = 1;
+    travarGoogleMs = 20000;
+    const comecou = Date.now();
+    const { res, corpo } = await abrirTopico();
+    const levou = Date.now() - comecou;
+    expect(res.status).toBe(200);
+    expect(corpo.data.media.audioUrl).toBe("https://drive/audio.mp3");
+    expect(corpo.data.media.title).toBeTruthy();
+    expect(levou).toBeLessThan(LIMITE_MS);
+  });
+
+  it("não afirma que a lista está completa quando não deu pra conferir", async () => {
+    comentariosNoD1 = 1;
+    travarGoogleMs = 20000;
+    const { corpo } = await abrirTopico();
+    expect(corpo?.data?.fonte).toBeUndefined();
   });
 });
 

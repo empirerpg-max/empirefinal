@@ -1,11 +1,12 @@
 import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
+import { comPrazo } from "../services/comPrazo";
 import { guardarRespostaDoTopico, respostaGuardadaDoTopico } from "../services/cacheRespostaTopico";
 import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
 import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
-import { lerOuMontar, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
+import { lerOuMontar, lerSeTiver, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
 import { CHAVE_CACHE_CATALOGO_MUSICAS } from "../services/musicasDbService";
 import {
   googleSheetsService,
@@ -2068,6 +2069,17 @@ export function semanasPorCodigoDeColunas(
  * qualquer escrita na aba o esquece na hora (índice DERIVADOS_POR_ABA em
  * cacheKv.ts, chamado de dentro do googleSheetsService).
  */
+/**
+ * O selo "semanas no chart" SÓ quando o mapa já está pronto no cache. Montá-lo custa duas leituras de 5.000 linhas na
+ * EDIÇÃO CHARTS — e isso não pode acontecer no caminho de abrir um tópico (dono, 09/12: "e quando carregou,
+ * demorou"). Frio, o tópico abre sem o selo; o mapa é enchido pelas telas que vivem dele (home, lista de músicas).
+ */
+export async function semanasSeMapaQuente(codigoUnico: string): Promise<number | null> {
+  const mapa = await lerSeTiver<Record<string, number>>(CHAVE_CACHE_SEMANAS_EDICAO_CHARTS);
+  const valor = mapa?.[codigoUnico];
+  return valor === undefined ? null : valor;
+}
+
 export async function getSemanasPorCodigoUnicoEdicaoCharts(codigoUnico: string): Promise<number | null> {
   const mapa = await lerOuMontar(
     CHAVE_CACHE_SEMANAS_EDICAO_CHARTS,
@@ -2205,14 +2217,17 @@ async function montarRespostaDoTopico(
         // código único se repete entre versões — Bad Friend x Bad Friend
         // (Live at Grammys), 2026-11-18). Só usa o atalho se TODO comentário
         // desse código já tem o tópico preenchido; senão, caminho normal.
+        // Com prazo (ver comPrazo): esta contagem decide só se dá pra CONFIAR nos comentários do D1. Se o D1 demorar
+        // a responder, o padrão é o conservador (1 = não confia) e a música sai do mesmo jeito.
         const comentariosSemTopico = musicaRow?.codigo_unico
-          ? Number(
-              (
-                await db
-                  .prepare("SELECT count(*) AS n FROM comentarios_musicas WHERE musica_id = ? AND coalesce(id_topico, '') = ''")
-                  .bind(musicaRow.codigo_unico)
-                  .all<{ n: number }>()
-              ).results?.[0]?.n ?? 0,
+          ? await comPrazo(
+              db
+                .prepare("SELECT count(*) AS n FROM comentarios_musicas WHERE musica_id = ? AND coalesce(id_topico, '') = ''")
+                .bind(musicaRow.codigo_unico)
+                .all<{ n: number }>()
+                .then((r) => Number(r.results?.[0]?.n ?? 0)),
+              800,
+              1,
             )
           : 1;
         // A MÍDIA (título, capa, áudio, letra) sai do D1 sempre que a linha existe — ela não depende de comentário
@@ -2229,7 +2244,7 @@ async function montarRespostaDoTopico(
           comentariosSemTopico === 0 &&
           // Algum comentário desse tópico não entrou no D1 (ver
           // forumD1Incompleto.ts) — lê da planilha, que tem todos.
-          !(await topicoD1Incompleto("musica", musicaRow?.id_topico || ""));
+          !(await comPrazo(topicoD1Incompleto("musica", musicaRow?.id_topico || ""), 500, true));
         if (mediaDoD1) {
           type LinhaComentarioD1 = {
             id: number;
@@ -2252,7 +2267,7 @@ async function montarRespostaDoTopico(
           // em dia (contagem igual à da planilha, uma leitura de coluna A por 10 min — ver
           // espelhoComentariosCompleto). Sem isso ela vai do mesmo jeito, mas sem a marca: o app pede a reserva.
           const listaCompleta =
-            comentariosDoD1 && (linhasD1.length > 0 || (await espelhoDeComentariosCompleto("musica")));
+            comentariosDoD1 && (linhasD1.length > 0 || (await comPrazo(espelhoDeComentariosCompleto("musica"), 500, false)));
           {
             const rawMediaRapido = musicaD1RowToSheetRecord(musicaRow!);
             const mediaItemRapido = buildCleanItem("Musicas", rawMediaRapido, 0);
@@ -2260,10 +2275,7 @@ async function montarRespostaDoTopico(
             // montá-lo custa duas leituras de 5.000 linhas na EDIÇÃO CHARTS — com 1,5 s de paciência, a música abre
             // sem o selo e o selo aparece na próxima abertura.
             const semanasRapido = musicaRow!.codigo_unico
-              ? await Promise.race([
-                  getSemanasPorCodigoUnicoEdicaoCharts(normalizeComparison(musicaRow!.codigo_unico)).catch(() => null),
-                  new Promise<null>((ok) => setTimeout(() => ok(null), 1500)),
-                ])
+              ? await comPrazo(semanasSeMapaQuente(normalizeComparison(musicaRow!.codigo_unico)), 400, null)
               : null;
             if (semanasRapido !== null) mediaItemRapido.semanasNoChart = semanasRapido;
             mediaItemRapido.topicId = topicIdParam;
