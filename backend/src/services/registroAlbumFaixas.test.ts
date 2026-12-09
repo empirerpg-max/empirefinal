@@ -76,6 +76,6 @@ describe("exceções (09/12/2026)", () => {
   it("retroativo: 1 linha por jogador por álbum", () => {
     const chaves = RETROATIVO.map((r) => `${r.codigo}|${r.jogador}`);
     expect(new Set(chaves).size).toBe(chaves.length);
-    expect(RETROATIVO.length).toBe(17);
+    expect(RETROATIVO.length).toBe(3);
   });
 });

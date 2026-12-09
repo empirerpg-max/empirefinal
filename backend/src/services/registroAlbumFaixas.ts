@@ -20,7 +20,7 @@
 // toque no app (Meu Império → "Registro de álbuns pendente").
 import { googleSheetsService, normalizeComparison, normalizeText } from "./googleSheetsService";
 import { lerOuMontar, TTL_CACHE_COMPARTILHADO_S } from "./cacheKv";
-import { gravarLinhaRegistro } from "../controllers/registroLogController";
+import { acharProximaLinhaLivre, gravarLinhaRegistro } from "../controllers/registroLogController";
 import { registrarLogSistema } from "./logSistemaService";
 
 export const CHAVE_CACHE_FAIXAS_ALBUNS = "edicaoChartsAlbuns:faixas-por-codigo";
@@ -246,14 +246,11 @@ export async function registrarLinhaCategoriaAlbum(p: {
 // antes dela existir. Lista fixa, tirada do D1 (comentarios_albuns, sem
 // respostas) cruzada com as notas de Albuns!H em 09/12/2026 — quem comentar
 // daqui pra frente já ganha a linha na hora, então não entra aqui.
+// 1ª rodada (09/12/2026) gravou 14 das 17 (conferido em REGISTRO, linhas
+// 16 a 29) e parou no limite de chamadas do Worker. Ficam só as 3 que faltaram,
+// agora gravadas de uma vez (gravarLinhasRegistroEmLote).
 export const RETROATIVO: { codigo: string; jogador: string }[] = [
-  ...["Justino", "Hugo", "Wesley", "Lucas B.", "Gilson"].map((j) => ({
-    codigo: "empalbm061",
-    jogador: j,
-  })),
-  ...["Wesley", "Justino", "Filipe"].map((j) => ({ codigo: "empalbm063", jogador: j })),
-  ...["Wesley", "Dani", "Justino"].map((j) => ({ codigo: "empalbm089", jogador: j })),
-  ...["Justino", "Chris", "Daniel", "Lucas B."].map((j) => ({ codigo: "empalbm090", jogador: j })),
+  { codigo: "empalbm090", jogador: "Lucas B." },
   { codigo: "empalbm093", jogador: "Wesley" },
   { codigo: "empalbm094", jogador: "Wesley" },
 ];
@@ -299,6 +296,22 @@ export async function previaRetroativo(): Promise<ItemRetroativo[]> {
   return itens;
 }
 
+/**
+ * Várias linhas em REGISTRO numa ida só: 1 leitura, 1 escrita, 1 conferência
+ * (linha a linha estourava o limite de chamadas externas do Worker).
+ */
+async function gravarLinhasRegistroEmLote(linhas: string[][]): Promise<boolean> {
+  if (linhas.length === 0) return true;
+  const rows = await googleSheetsService.registrosCharts.readValues("REGISTRO");
+  const ini = acharProximaLinhaLivre(rows);
+  const fim = ini + linhas.length - 1;
+  await googleSheetsService.registrosCharts.updateValues("REGISTRO", `B${ini}:D${fim}`, linhas);
+  const conf = await googleSheetsService.registrosCharts.readValues("REGISTRO", `B${ini}:D${fim}`);
+  return linhas.every((l, k) =>
+    l.every((v, c) => normalizeText(conf?.[k]?.[c]) === normalizeText(v)),
+  );
+}
+
 /** Grava o retroativo (só o que ainda não foi). Falha vira pendência. */
 export async function gravarRetroativo(): Promise<{
   gravados: number;
@@ -306,29 +319,29 @@ export async function gravarRetroativo(): Promise<{
   semCategoria: number;
 }> {
   const itens = await previaRetroativo();
+  const aGravar = itens.filter((it) => !it.jaGravado && it.categoria);
+  const semCategoria = itens.filter((it) => !it.jaGravado && !it.categoria).length;
+  if (aGravar.length === 0) return { gravados: 0, pendentes: 0, semCategoria };
+  const ok = await gravarLinhasRegistroEmLote(
+    aGravar.map((it) => [it.jogador, "", it.categoria as string]),
+  ).catch(() => false);
+  // Marca antes das pendências: rodar de novo nunca duplica.
   const feitos = await retroFeito();
-  let gravados = 0;
-  let pendentes = 0;
-  let semCategoria = 0;
-  for (const it of itens) {
-    if (it.jaGravado) continue;
-    if (!it.categoria) {
-      semCategoria++;
-      continue;
-    }
-    const ok = await gravarLinhaRegistro([it.jogador, "", it.categoria]).catch(() => false);
-    if (ok) gravados++;
-    else {
-      pendentes++;
-      await adicionarPendencia({
-        jogador: it.jogador,
-        categoria: it.categoria,
-        album: `${it.album} (retroativo)`,
-      }).catch(() => {});
-    }
-    // Marca nos dois casos: a pendência cuida do reenvio, e rodar de novo não duplica.
-    feitos.push(it.chave);
-    await kv()?.put?.(CHAVE_RETRO_FEITO, JSON.stringify(feitos));
-  }
-  return { gravados, pendentes, semCategoria };
+  await kv()?.put?.(
+    CHAVE_RETRO_FEITO,
+    JSON.stringify([...feitos, ...aGravar.map((it) => it.chave)]),
+  );
+  if (ok) return { gravados: aGravar.length, pendentes: 0, semCategoria };
+  // Não deu pra confirmar o lote: tudo vira pendência (reenvio 1 a 1 no painel).
+  const lista = await listarPendencias();
+  for (const it of aGravar)
+    lista.push({
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      jogador: it.jogador,
+      categoria: it.categoria as string,
+      album: `${it.album} (retroativo — conferir em REGISTRO antes de reenviar)`,
+      criadoEm: new Date().toISOString(),
+    });
+  await salvarPendencias(lista).catch(() => {});
+  return { gravados: 0, pendentes: aGravar.length, semCategoria };
 }

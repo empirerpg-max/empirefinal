@@ -96,7 +96,7 @@ export async function buscarNomeCanonico(params: {
  * a próxima linha livre e tenta de novo, até 3 vezes — nunca lança, o audit
  * log continua best-effort e jamais pode derrubar o comentário em si.
  */
-function acharProximaLinhaLivre(rows: string[][]): number {
+export function acharProximaLinhaLivre(rows: string[][]): number {
   let ultimaLinhaComConteudo = 1; // linha 1 = cabeçalho, nunca escrevemos nela
   for (let i = 0; i < rows.length; i++) {
     if (rows[i]?.some((c) => normalizeText(c))) ultimaLinhaComConteudo = i + 1;
