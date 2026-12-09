@@ -165,8 +165,8 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
 | **2 + 3 — Charts; Catálogo e Fórum** | ✅ **no main (07/12, com o OK do dono, merge 659badc)**, junto com o play dos charts na versão oficial (d8052e9, 1493d9f). Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. Correções aprovadas feitas; `conferir-tv.sh` completo passou (7 etapas derrubadas pela queda do workerd local repassaram isoladas). **Fica de fora:** segurança em `claude/seguranca-editar-1796647443` (falta revisar a 21b e o dono decidir o efeito no Material extra), pontos do encarte 44 px (dono pode pedir exceção) |
-| **4 — Social** | depois da fase D (decisão do dono, 08/12). Decisões já tomadas: **3 entregas** (E1 dados, E2 Feed e perfis, E3 Imprensa), **D1 para as duas versões** (visual da anterior sem mudar um pixel), **corrigir as peças antigas reaproveitadas na mesma fase** (`SocialPostComposer`, `acervo.tsx`, modais da Imprensa, Stories, visualizador de TikTok: só visual/toque/voltar) e **pesos dos seguidores do spec** (P=120, C=15, M=40, R=60, numa tabela ajustável sem publicar). Spec: seção 5.6 do design |
-| **D — Desempenho e fluidez do app inteiro** | **próxima, ANTES da fase 4** (decisão do dono, 08/12). Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
+| **4 — Social** | **próxima (a fase D está no main)**. Decisões já tomadas: **3 entregas** (E1 dados, E2 Feed e perfis, E3 Imprensa), **D1 para as duas versões** (visual da anterior sem mudar um pixel), **corrigir as peças antigas reaproveitadas na mesma fase** (`SocialPostComposer`, `acervo.tsx`, modais da Imprensa, Stories, visualizador de TikTok: só visual/toque/voltar) e **pesos dos seguidores do spec** (P=120, C=15, M=40, R=60, numa tabela ajustável sem publicar). Spec: seção 5.6 do design |
+| **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
 | Unslop + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
@@ -474,8 +474,10 @@ artefatos por etapa, caixa+recorte dos pixels) e os aprendizados 14 a 18 abaixo.
    certa** (merge-base `0e56c0a7`) — ele perguntou se dava para juntar já, e a resposta foi esperar, porque a
    prova de "versão anterior idêntica" é exatamente a que faltava. Ou seja: rodar o item 1 desta lista, ver 0
    diferença, e só então juntar.
-4. **Revisão final de branch inteira** (a única revisão cara que a fase paga) e
-   `superpowers:finishing-a-development-branch`.
+4. ~~**Revisão final de branch inteira**~~ — **GUARDADA PARA O FIM** (decisão do dono, 09/12: "deixa guardado
+   pro final"). Não se perdeu: entra na **"Revisão geral do app inteiro"** em "Depois de tudo no main", que já
+   pede fluidez, carregamento, economia e cache — os mesmos olhos, uma vez só, no app inteiro em vez de uma
+   branch. O `finishing-a-development-branch` já rodou (merge feito, worktrees e servidores limpos).
 5. ~~Limpar os worktrees e os servidores do `laco.sh`~~ — FEITO (09/12): `base-faseD` removido (status vazio,
    nada não commitado), `git worktree prune` passado, `:8799` e `:8796` parados. `base-anterior` e `base-sala`
    já não existiam (contêiner anterior descartado).
@@ -647,7 +649,9 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
 2. **Vídeo de lançamento** em motion graphics, com as referências que o dono vai
    trazer.
 3. **Revisão geral do app inteiro** (pedido do dono em 2026-12-07), depois do vídeo e da
-   análise com ffmpeg dos vídeos de referência que o dono vai trazer. Itens:
+   análise com ffmpeg dos vídeos de referência que o dono vai trazer. **Carrega também a revisão final da
+   fase D**, que o dono mandou guardar para cá em 09/12 (branch `claude/happy-volta-vwt27s`, 48 commits, hoje
+   no main até `8b817f0`). Itens:
    - **Fluidez:** navegação sem travar em todo o app (troca de aba, voltar, abrir e fechar
      camadas, sem tela "carregando sem parar"; ex.: Fórum › tópico › Início › Fórum, relato
      de 07/12, ainda não reproduzido).
