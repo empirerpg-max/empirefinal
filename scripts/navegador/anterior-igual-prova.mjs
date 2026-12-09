@@ -68,7 +68,8 @@ const pequenaSempre = await servidor(BASE, () => PEQUENO);
 // Exceção seguidores-formula: o ANTES nunca tem o atributo (é o app de hoje); o DEPOIS tem nas caixas marcadas.
 const segAntes = await servidor(comCaixa('1.234'));
 const segDepoisMarcada = await servidor(comCaixa('29.460', { marcada: true }));
-const segDepoisMarcadaMaisFora = await servidor(comCaixa('29.460', { marcada: true, css: '.resto{padding-top:1px}' }));
+// 1 px FORA da caixa, só de pixel (a regra entra pelo CSSOM, o HTML fica igual): é a exceção que tem de reprovar sozinha.
+const segDepoisMarcadaMaisFora = await servidor(comCaixa('29.460', { marcada: true }), () => '.resto{padding-top:1px}');
 const segDepoisSemMarca = await servidor(comCaixa('29.460'));
 const segDepoisIgualMarcada = await servidor(comCaixa('1.234', { marcada: true }));
 try {
