@@ -1761,6 +1761,207 @@ export async function getEmpirePlayLancamentosRecentesController(): Promise<Resp
   }
 }
 
+/** Título do álbum na linha da aba `Albuns`, normalizado — chave da tracklist (Albuns!M) e da junção. */
+export function tituloNormalizadoDoAlbum(rec: SheetRecord, idx: number): string {
+  return normalizeComparison(
+    getValue(rec, ["nome_do_album", "titulo_do_album", "titulo", "album", "nome"]) ||
+      `Álbum ${idx + 1}`,
+  );
+}
+
+/**
+ * Monta UM álbum do catálogo (faixas, encarte, artista, capa) a partir da linha da aba
+ * `Albuns`, das músicas já convertidas (`buildCleanItem("Musicas", …)`) e, quando existir,
+ * da tracklist crua do próprio álbum (Albuns!M).
+ *
+ * Mora fora de `getEmpirePlayAlbunsController` porque a ROTA DO TÓPICO
+ * (`/api/empire-play/forum/albuns/:id`) precisa do MESMO álbum: montá-lo lá com
+ * `buildCleanItem` devolvia um álbum sem faixas e sem encarte, e com o nome do JOGADOR que
+ * cadastrou no lugar do artista (bug 2026-12-09). No Fórum de hoje isso não aparecia porque a
+ * tela usa o item da LISTAGEM; a página do lançamento do Beta — e qualquer link direto — usa
+ * só o que essa rota devolve. Nada aqui chama rede: quem lê as linhas é quem chama.
+ */
+export function montarAlbumDoCatalogo(
+  rec: SheetRecord,
+  idx: number,
+  songs: EmpirePlayCleanItem[],
+  tracklistRaw?: string,
+): EmpirePlayCleanAlbum {
+  const albumTitle =
+    getValue(rec, ["nome_do_album", "titulo_do_album", "titulo", "album", "nome"]) ||
+    `Álbum ${idx + 1}`;
+  const normAlbumTitle = normalizeComparison(albumTitle);
+
+  // BUG CONFIRMADO em 2026-09-14 (álbum do Wesley pro artista "Max
+  // Gorghan" mostrando "Jogador" como artista): a aba "Albuns" NUNCA
+  // teve coluna própria de artista (act_principal/artista/
+  // nome_do_artista) — esses candidatos sempre falhavam e o código caía
+  // pro fallback "nome_do_criador", que é o nome do JOGADOR humano que
+  // cadastrou o álbum (createAlbumController grava isso em "Nome do
+  // criador"), não o nome do artista fictício. Título do álbum sempre
+  // vem como "Artista - Título" (albumFullTitle em createAlbumController)
+  // — extrai o artista de lá primeiro, que é a fonte de verdade.
+  const dashMatchAlbum = albumTitle.match(/^(.+?)\s[-–—]\s(.+)$/);
+  let artist = dashMatchAlbum
+    ? dashMatchAlbum[1].trim()
+    : getValue(rec, ["act_principal", "artista", "nome_do_artista"]) || "";
+  if (!artist) {
+    artist = getValue(rec, ["nome_do_criador"]) || "";
+  }
+  // Título em destaque só com o nome do álbum, sem repetir o artista
+  // (que já aparece embaixo) — mesmo padrão já usado em Músicas/Vídeos
+  // (buildCleanItem tira o prefixo "Artista - " de lá também).
+  const displayTitle = dashMatchAlbum ? dashMatchAlbum[2].trim() : albumTitle;
+  const coverUrl = getValue(rec, ["capa_do_album", "capa", "thumb", "imagem", "cover_url"]);
+  const releaseDate = getValue(rec, ["data_de_lancamento", "data_lancamento", "data"]);
+  const releaseDateIso = parseDateToIso(releaseDate);
+  const metacriticAvg = getValue(rec, [
+    "metacritic_avg",
+    "metacritic",
+    "media_metacritic",
+    "nota_media",
+  ]);
+  const encarteRaw = getValue(rec, ["encarte"]);
+  const encarte = encarteRaw
+    ? encarteRaw
+        .split(",")
+        .map((u) => u.trim())
+        .filter(Boolean)
+    : [];
+  const codigoUnico = getValue(rec, ["codigo_unico"]);
+  const telegramTopicId = getValue(rec, [
+    "ref_telegram_id",
+    "telegram_topic_id",
+    "id_do_topico",
+    "message_thread_id",
+  ]);
+
+  // Tracklist própria do álbum (Albuns!M) — ver nota acima sobre por
+  // que é lida via leitura bruta, não via readSheetObjects. Quando
+  // existe, ELA decide sozinha quais faixas pertencem a este álbum
+  // (por título) — não mais só Musicas!K/"album" (que só aceita UM
+  // álbum por faixa, e por isso nunca deixaria a MESMA faixa
+  // pertencer a dois álbuns ao mesmo tempo — ex: faixa do TRAINWRECK
+  // original que também entra na Edição de Aniversário como Disco 1).
+  // Sem tracklist ainda gravada (álbum antigo), cai pro fallback de
+  // sempre (K/"album" + Musicas!trackOrder).
+  // `tracklistRaw` chega pronto de quem leu as linhas (Albuns!M é lida crua — ver quem chama).
+  const tracklistPorTitulo = new Map<string, { disco: number; ordem: number }>();
+  if (tracklistRaw) {
+    try {
+      const parsed = JSON.parse(tracklistRaw);
+      if (Array.isArray(parsed)) {
+        for (const entry of parsed) {
+          const titulo = normalizeComparison(String(entry?.titulo || ""));
+          if (!titulo) continue;
+          const disco = Number(entry?.disco) > 0 ? Number(entry.disco) : 1;
+          const ordem = Number(entry?.ordem) || 999;
+          tracklistPorTitulo.set(titulo, { disco, ordem });
+        }
+      }
+    } catch {
+      // JSON corrompido/vazio — ignora e cai no fallback abaixo.
+    }
+  }
+
+  // Junção com a aba Musicas — por tracklist (título) quando o álbum
+  // já tem uma, senão pelo fallback antigo por K/"album".
+  // BUG REAL confirmado em produção (2026-11-12, álbuns da Amanda
+  // Brokne: "TRAINWRECK" padrão e "TRAINWRECK (The 13th Anniversary
+  // Edition)"): o fallback `normAlbumTitle.includes(normSongAlbum)`
+  // casava QUALQUER música cujo álbum fosse um PREFIXO de texto do
+  // álbum sendo montado — como o título da edição de aniversário
+  // literalmente começa com o título do álbum padrão ("TRAINWRECK..."),
+  // as 12 faixas antigas (álbum "...TRAINWRECK") entravam de brinde na
+  // tracklist da edição de aniversário também, intercaladas com as 6
+  // faixas novas e duplicando a numeração (1, 1, 2, 2, 3...). Removido
+  // — as duas comparações abaixo (igualdade exata, e igualdade exata
+  // SEM o prefixo do artista dos dois lados, que já cobre o caso real
+  // de "SANTISSIMA" citado abaixo) são suficientes e nunca casam por
+  // substring parcial.
+  const matchingSongs =
+    tracklistPorTitulo.size > 0
+      ? songs.filter((s) =>
+          tracklistPorTitulo.has(normalizeComparison(`${s.artist} - ${s.title}`)),
+        )
+      : songs.filter((s) => {
+          if (!s.album) return false;
+          const normSongAlbum = normalizeComparison(s.album);
+          if (normSongAlbum === normAlbumTitle) return true;
+          // Falha silenciosa confirmada em 2026-09-18 (álbum SANTISSIMA
+          // da Emma some sem capa nem faixa nenhuma vinculada): a
+          // comparação acima depende de o "Nome" do álbum na aba
+          // Albuns SEMPRE vir digitado como "Artista - Título", igual a
+          // coluna "Album" de cada faixa — nessa linha especificamente
+          // faltava o prefixo do artista (só "SANTISSIMA"), e nenhuma
+          // das faixas ("Emma - SANTISSIMA") batia mais. Compara
+          // também os dois lados SEM o prefixo do artista, pra nunca
+          // mais depender dessa convenção manual de digitação.
+          return (
+            stripArtistPrefixNormalized(normSongAlbum) ===
+            stripArtistPrefixNormalized(normAlbumTitle)
+          );
+        });
+
+  // Ordenar faixas pela tracklist do álbum (se houver) ou, em último
+  // caso, pela coluna Ordem global de Musicas.
+  matchingSongs.sort((a, b) => {
+    const daTracklistA = tracklistPorTitulo.get(normalizeComparison(`${a.artist} - ${a.title}`));
+    const daTracklistB = tracklistPorTitulo.get(normalizeComparison(`${b.artist} - ${b.title}`));
+    const orderA = daTracklistA ? daTracklistA.disco * 1000 + daTracklistA.ordem : (a.trackOrder ?? 999);
+    const orderB = daTracklistB ? daTracklistB.disco * 1000 + daTracklistB.ordem : (b.trackOrder ?? 999);
+    return orderA - orderB;
+  });
+
+  const tracks: EmpirePlayCleanAlbumTrack[] = matchingSongs.map((s, songIdx) => {
+    const daTracklist = tracklistPorTitulo.get(normalizeComparison(`${s.artist} - ${s.title}`));
+    return {
+    id: s.id,
+    title: s.title,
+    artist: s.artist || artist,
+    album: displayTitle,
+    trackOrder: daTracklist ? daTracklist.ordem : s.trackOrder || songIdx + 1,
+    disco: daTracklist ? daTracklist.disco : 1,
+    coverUrl: s.coverUrl || coverUrl,
+    audioUrl: s.audioUrl,
+    releaseDate: s.releaseDate,
+    lyrics: s.lyrics,
+    syncedLyrics: s.syncedLyrics,
+    telegramTopicId: s.telegramTopicId,
+    };
+  });
+
+  // Se a própria linha do álbum não tem capa cadastrada, usa a de
+  // alguma faixa vinculada em vez de deixar o álbum sem nenhuma —
+  // mesmo fallback que já existe no sentido inverso (faixa sem capa
+  // própria usa a do álbum).
+  const resolvedCoverUrl = coverUrl || matchingSongs.find((s) => s.coverUrl)?.coverUrl;
+
+  return {
+    // Mesma correção de Musicas/Music Videos: ID real do tópico (e, se
+    // faltar, o Código único — também estável) em vez da posição na
+    // leitura da planilha (que muda sozinha e misturava álbum/
+    // comentários errados quando uma linha era inserida/removida).
+    // O backfill de topicId em forumController.ts já grava o ID de
+    // álbum COM o prefixo "album_" (ex: "album_1789526186644_d1fj53")
+    // — sem essa checagem, prefixava de novo aqui ("album_album_..."),
+    // visível ao vivo na URL do tópico e quebrando qualquer lookup
+    // exato por esse id.
+    id: telegramTopicId?.startsWith("album_")
+      ? telegramTopicId
+      : `album_${telegramTopicId || codigoUnico || `idx${idx + 1}`}`,
+    title: displayTitle,
+    artist,
+    coverUrl: resolvedCoverUrl,
+    releaseDate,
+    releaseDateIso,
+    metacriticAvg,
+    encarte,
+    codigoUnico: codigoUnico || null,
+    tracks,
+  };
+}
+
 /**
  * GET /api/empire-play/albuns
  * Lê a aba Albuns e faz a junção com a aba Musicas onde a coluna ALBUM
@@ -1792,181 +1993,14 @@ export async function getEmpirePlayAlbunsController(): Promise<Response> {
       if (tituloAlbum && tracklistCell) tracklistRawPorAlbumTitulo.set(tituloAlbum, tracklistCell);
     }
 
-    const albuns: EmpirePlayCleanAlbum[] = albumRecords.map((rec, idx) => {
-      const albumTitle =
-        getValue(rec, ["nome_do_album", "titulo_do_album", "titulo", "album", "nome"]) ||
-        `Álbum ${idx + 1}`;
-      const normAlbumTitle = normalizeComparison(albumTitle);
-
-      // BUG CONFIRMADO em 2026-09-14 (álbum do Wesley pro artista "Max
-      // Gorghan" mostrando "Jogador" como artista): a aba "Albuns" NUNCA
-      // teve coluna própria de artista (act_principal/artista/
-      // nome_do_artista) — esses candidatos sempre falhavam e o código caía
-      // pro fallback "nome_do_criador", que é o nome do JOGADOR humano que
-      // cadastrou o álbum (createAlbumController grava isso em "Nome do
-      // criador"), não o nome do artista fictício. Título do álbum sempre
-      // vem como "Artista - Título" (albumFullTitle em createAlbumController)
-      // — extrai o artista de lá primeiro, que é a fonte de verdade.
-      const dashMatchAlbum = albumTitle.match(/^(.+?)\s[-–—]\s(.+)$/);
-      let artist = dashMatchAlbum
-        ? dashMatchAlbum[1].trim()
-        : getValue(rec, ["act_principal", "artista", "nome_do_artista"]) || "";
-      if (!artist) {
-        artist = getValue(rec, ["nome_do_criador"]) || "";
-      }
-      // Título em destaque só com o nome do álbum, sem repetir o artista
-      // (que já aparece embaixo) — mesmo padrão já usado em Músicas/Vídeos
-      // (buildCleanItem tira o prefixo "Artista - " de lá também).
-      const displayTitle = dashMatchAlbum ? dashMatchAlbum[2].trim() : albumTitle;
-      const coverUrl = getValue(rec, ["capa_do_album", "capa", "thumb", "imagem", "cover_url"]);
-      const releaseDate = getValue(rec, ["data_de_lancamento", "data_lancamento", "data"]);
-      const releaseDateIso = parseDateToIso(releaseDate);
-      const metacriticAvg = getValue(rec, [
-        "metacritic_avg",
-        "metacritic",
-        "media_metacritic",
-        "nota_media",
-      ]);
-      const encarteRaw = getValue(rec, ["encarte"]);
-      const encarte = encarteRaw
-        ? encarteRaw
-            .split(",")
-            .map((u) => u.trim())
-            .filter(Boolean)
-        : [];
-      const codigoUnico = getValue(rec, ["codigo_unico"]);
-      const telegramTopicId = getValue(rec, [
-        "ref_telegram_id",
-        "telegram_topic_id",
-        "id_do_topico",
-        "message_thread_id",
-      ]);
-
-      // Tracklist própria do álbum (Albuns!M) — ver nota acima sobre por
-      // que é lida via leitura bruta, não via readSheetObjects. Quando
-      // existe, ELA decide sozinha quais faixas pertencem a este álbum
-      // (por título) — não mais só Musicas!K/"album" (que só aceita UM
-      // álbum por faixa, e por isso nunca deixaria a MESMA faixa
-      // pertencer a dois álbuns ao mesmo tempo — ex: faixa do TRAINWRECK
-      // original que também entra na Edição de Aniversário como Disco 1).
-      // Sem tracklist ainda gravada (álbum antigo), cai pro fallback de
-      // sempre (K/"album" + Musicas!trackOrder).
-      const tracklistRaw = tracklistRawPorAlbumTitulo.get(normAlbumTitle);
-      const tracklistPorTitulo = new Map<string, { disco: number; ordem: number }>();
-      if (tracklistRaw) {
-        try {
-          const parsed = JSON.parse(tracklistRaw);
-          if (Array.isArray(parsed)) {
-            for (const entry of parsed) {
-              const titulo = normalizeComparison(String(entry?.titulo || ""));
-              if (!titulo) continue;
-              const disco = Number(entry?.disco) > 0 ? Number(entry.disco) : 1;
-              const ordem = Number(entry?.ordem) || 999;
-              tracklistPorTitulo.set(titulo, { disco, ordem });
-            }
-          }
-        } catch {
-          // JSON corrompido/vazio — ignora e cai no fallback abaixo.
-        }
-      }
-
-      // Junção com a aba Musicas — por tracklist (título) quando o álbum
-      // já tem uma, senão pelo fallback antigo por K/"album".
-      // BUG REAL confirmado em produção (2026-11-12, álbuns da Amanda
-      // Brokne: "TRAINWRECK" padrão e "TRAINWRECK (The 13th Anniversary
-      // Edition)"): o fallback `normAlbumTitle.includes(normSongAlbum)`
-      // casava QUALQUER música cujo álbum fosse um PREFIXO de texto do
-      // álbum sendo montado — como o título da edição de aniversário
-      // literalmente começa com o título do álbum padrão ("TRAINWRECK..."),
-      // as 12 faixas antigas (álbum "...TRAINWRECK") entravam de brinde na
-      // tracklist da edição de aniversário também, intercaladas com as 6
-      // faixas novas e duplicando a numeração (1, 1, 2, 2, 3...). Removido
-      // — as duas comparações abaixo (igualdade exata, e igualdade exata
-      // SEM o prefixo do artista dos dois lados, que já cobre o caso real
-      // de "SANTISSIMA" citado abaixo) são suficientes e nunca casam por
-      // substring parcial.
-      const matchingSongs =
-        tracklistPorTitulo.size > 0
-          ? songs.filter((s) =>
-              tracklistPorTitulo.has(normalizeComparison(`${s.artist} - ${s.title}`)),
-            )
-          : songs.filter((s) => {
-              if (!s.album) return false;
-              const normSongAlbum = normalizeComparison(s.album);
-              if (normSongAlbum === normAlbumTitle) return true;
-              // Falha silenciosa confirmada em 2026-09-18 (álbum SANTISSIMA
-              // da Emma some sem capa nem faixa nenhuma vinculada): a
-              // comparação acima depende de o "Nome" do álbum na aba
-              // Albuns SEMPRE vir digitado como "Artista - Título", igual a
-              // coluna "Album" de cada faixa — nessa linha especificamente
-              // faltava o prefixo do artista (só "SANTISSIMA"), e nenhuma
-              // das faixas ("Emma - SANTISSIMA") batia mais. Compara
-              // também os dois lados SEM o prefixo do artista, pra nunca
-              // mais depender dessa convenção manual de digitação.
-              return (
-                stripArtistPrefixNormalized(normSongAlbum) ===
-                stripArtistPrefixNormalized(normAlbumTitle)
-              );
-            });
-
-      // Ordenar faixas pela tracklist do álbum (se houver) ou, em último
-      // caso, pela coluna Ordem global de Musicas.
-      matchingSongs.sort((a, b) => {
-        const daTracklistA = tracklistPorTitulo.get(normalizeComparison(`${a.artist} - ${a.title}`));
-        const daTracklistB = tracklistPorTitulo.get(normalizeComparison(`${b.artist} - ${b.title}`));
-        const orderA = daTracklistA ? daTracklistA.disco * 1000 + daTracklistA.ordem : (a.trackOrder ?? 999);
-        const orderB = daTracklistB ? daTracklistB.disco * 1000 + daTracklistB.ordem : (b.trackOrder ?? 999);
-        return orderA - orderB;
-      });
-
-      const tracks: EmpirePlayCleanAlbumTrack[] = matchingSongs.map((s, songIdx) => {
-        const daTracklist = tracklistPorTitulo.get(normalizeComparison(`${s.artist} - ${s.title}`));
-        return {
-        id: s.id,
-        title: s.title,
-        artist: s.artist || artist,
-        album: displayTitle,
-        trackOrder: daTracklist ? daTracklist.ordem : s.trackOrder || songIdx + 1,
-        disco: daTracklist ? daTracklist.disco : 1,
-        coverUrl: s.coverUrl || coverUrl,
-        audioUrl: s.audioUrl,
-        releaseDate: s.releaseDate,
-        lyrics: s.lyrics,
-        syncedLyrics: s.syncedLyrics,
-        telegramTopicId: s.telegramTopicId,
-        };
-      });
-
-      // Se a própria linha do álbum não tem capa cadastrada, usa a de
-      // alguma faixa vinculada em vez de deixar o álbum sem nenhuma —
-      // mesmo fallback que já existe no sentido inverso (faixa sem capa
-      // própria usa a do álbum).
-      const resolvedCoverUrl = coverUrl || matchingSongs.find((s) => s.coverUrl)?.coverUrl;
-
-      return {
-        // Mesma correção de Musicas/Music Videos: ID real do tópico (e, se
-        // faltar, o Código único — também estável) em vez da posição na
-        // leitura da planilha (que muda sozinha e misturava álbum/
-        // comentários errados quando uma linha era inserida/removida).
-        // O backfill de topicId em forumController.ts já grava o ID de
-        // álbum COM o prefixo "album_" (ex: "album_1789526186644_d1fj53")
-        // — sem essa checagem, prefixava de novo aqui ("album_album_..."),
-        // visível ao vivo na URL do tópico e quebrando qualquer lookup
-        // exato por esse id.
-        id: telegramTopicId?.startsWith("album_")
-          ? telegramTopicId
-          : `album_${telegramTopicId || codigoUnico || `idx${idx + 1}`}`,
-        title: displayTitle,
-        artist,
-        coverUrl: resolvedCoverUrl,
-        releaseDate,
-        releaseDateIso,
-        metacriticAvg,
-        encarte,
-        codigoUnico: codigoUnico || null,
-        tracks,
-      };
-    });
+    const albuns: EmpirePlayCleanAlbum[] = albumRecords.map((rec, idx) =>
+      montarAlbumDoCatalogo(
+        rec,
+        idx,
+        songs,
+        tracklistRawPorAlbumTitulo.get(tituloNormalizadoDoAlbum(rec, idx)),
+      ),
+    );
 
     // Álbuns não tinham NENHUMA ordenação — voltavam na ordem crua da
     // planilha. Mais recente primeiro, igual Músicas/Vídeos.
