@@ -26,6 +26,9 @@ import {
 const json = (corpo: unknown, status = 200): Response =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
 
+const abaInexistente = (err: unknown): boolean =>
+  /unable to parse range|n[aã]o encontrada/i.test(err instanceof Error ? err.message : String(err));
+
 /** Leitura FRESCA das 4 abas (a carga não pode sair de um cache de 15 s). */
 async function lerAbas(): Promise<AbasSocial> {
   const u = googleSheetsService.usuarios;
@@ -34,8 +37,12 @@ async function lerAbas(): Promise<AbasSocial> {
     u.readValuesFresh("SOCIAL_COMMENTS", "A:E"),
     u.readValuesFresh("SOCIAL_PERFIS", "A:H"),
     u.readValuesFresh("SOCIAL_NEWS", "A:J"),
-    // a aba de banners pode nem existir na planilha real (ela só é criada no 1º cadastro): vazia, não erro
-    u.readValuesFresh("SOCIAL_BANNERS", "A:H").catch(() => []),
+    // a aba de banners pode nem existir na planilha real (ela só é criada no 1º cadastro): aba inexistente = vazia.
+    // Qualquer OUTRO erro (rede, cota, permissão) aborta a carga: banners "vazios" por falha apagariam os do D1.
+    u.readValuesFresh("SOCIAL_BANNERS", "A:H").catch((err: unknown) => {
+      if (abaInexistente(err)) return [];
+      throw err;
+    }),
   ]);
   return { posts: posts ?? [], comentarios: comentarios ?? [], perfis: perfis ?? [], news: news ?? [], banners: banners ?? [] };
 }
@@ -101,6 +108,14 @@ export async function adminMigrarSocialD1Controller(_request: Request, acao: str
             error: "Recusado: a planilha e o D1 têm contagens diferentes. Rode 'migrar' primeiro.",
             data: { daAba, noD1 },
           },
+          409,
+        );
+      }
+      // R16: com a tabela de contadores vazia o seguidor de todo mundo sairia 0 ao ligar. Recusa e manda montar antes.
+      const cont = await contagemContadores();
+      if (cont.perfis === 0 && (noD1.posts > 0 || noD1.perfis > 0)) {
+        return json(
+          { success: false, error: "Recusado: os contadores de seguidores ainda não foram montados (social_contador vazia). Rode 'contadores' primeiro, depois 'ligar'." },
           409,
         );
       }
