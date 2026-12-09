@@ -1020,7 +1020,7 @@ continua visível).
 ### Task 13: Página de perfil única por artista (5.6.2)
 
 **Files:**
-- Create: `src/routes/social.perfil.$artista.tsx`
+- Create: `src/routes/social_.perfil.$artista.tsx` (o `_` tira a tela de dentro do layout `/social`, que não tem `<Outlet />`; a URL continua `/social/perfil/$artista`, como `premiacoes_.indicar.tsx` → `/premiacoes/indicar`)
 - Create: `src/components/Social/beta/PaginaPerfil.tsx`, `AbasDoPerfil.tsx`, `SigaTambem.tsx`
 - Create: `src/lib/social/perfil.ts` (lógica pura das abas que passam a funcionar)
 - Modify: `backend/src/controllers/socialController.ts` (`GET /api/social/perfil?artista=&rede=`)
@@ -1028,7 +1028,7 @@ continua visível).
 
 **Interfaces:**
 - Produces:
-  - Rota `/social/perfil/$artista?rede=Instagram|Twitter|TikTok`
+  - Rota `/social/perfil/$artista?rede=Instagram|Twitter|TikTok` (arquivo `social_.perfil.$artista.tsx`)
   - `GET /api/social/perfil?artista=&rede=` → `{ perfil, contagens: { posts, seguidores, seguindo }, segue: boolean }`
   - `export function postsDaAba(aba: AbaPerfil, posts: PostSocialApi[], perfil: PerfilSocialApi): PostSocialApi[]`
   - `export type AbaPerfil = "Posts" | "Reels" | "Marcados" | "Respostas" | "Midia" | "Curtidas" | "Videos" | "Curtidos"`
@@ -1110,7 +1110,7 @@ lista; `conferirLayoutLargo` nas duas abas.
 ### Task 15: Configurar meus perfis (5.6.3)
 
 **Files:**
-- Create: `src/routes/social.perfis.tsx` (tela única), `src/components/Social/beta/ConfigurarPerfis.tsx`
+- Create: `src/routes/social_.perfis.tsx` (tela única; mesmo motivo do `_` acima), `src/components/Social/beta/ConfigurarPerfis.tsx`
 - Modify: `backend/src/controllers/socialController.ts` (`saveSocialPerfilController`: `seguindo_digitado` pedido na criação)
 - Modify: `src/components/MeuImperio/*` (linha "Configurar meus perfis ›")
 - Test: `scripts/social-configurar-perfis.test.ts`; bloco `config` de `scripts/navegador/social-4.mjs`
