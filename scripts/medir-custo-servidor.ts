@@ -204,6 +204,8 @@ interface Rota {
   rota: string;
   tela: string;
   metodo: string;
+  /** Corpo do POST (JSON em texto); sem isso vai `{}`. */
+  corpo?: string;
 }
 /** `"POST /api/x"` mede um POST; sem prefixo, GET. */
 const T = (tela: string, ...rotas: string[]): Rota[] =>
@@ -274,7 +276,7 @@ export interface Medida {
   abas: string[];
 }
 
-async function medirRota({ rota, tela, metodo }: Rota, aquecer?: () => Promise<void>): Promise<Medida> {
+async function medirRota({ rota, tela, metodo, corpo }: Rota, aquecer?: () => Promise<void>): Promise<Medida> {
   // Cache de leitura de 15 s zerado: cada rota é medida FRIA, como o jogador
   // que cai num isolate novo (o do Worker é trocado o tempo todo).
   S.__zerarCacheDeLeituraParaTeste();
@@ -291,7 +293,7 @@ async function medirRota({ rota, tela, metodo }: Rota, aquecer?: () => Promise<v
   const req = new Request(`https://w.exemplo${rota}`, {
     method: metodo,
     headers: { authorization: "Bearer tok-jogador", "Content-Type": "application/json" },
-    body: metodo === "GET" ? undefined : "{}",
+    body: metodo === "GET" ? undefined : (corpo ?? "{}"),
   });
   let resposta: Response | null = null;
   try {
@@ -342,6 +344,9 @@ export interface Cenario {
   nome: string;
   rota: string;
   preparar: () => Promise<void>;
+  /** Padrão GET. */
+  metodo?: string;
+  corpo?: string;
 }
 
 export const CENARIOS: Cenario[] = [
@@ -459,7 +464,57 @@ export const CENARIOS: Cenario[] = [
     rota: "/api/acervo/revistas",
     preparar: () => aquecerKv([["acervo:ACERVO_REVISTAS", "ACERVO_REVISTAS", "usuarios"]]),
   },
+  // Fase 4, Task 5: as escritas do Social. O "antes" é a planilha (estado `off`): a curtida lê
+  // SOCIAL_POSTS INTEIRA para reescrever uma célula, e o comentário lê de novo para somar. O "depois"
+  // é o D1 ligado: nenhuma leitura de aba da curtida/comentário em si (o que sobra é o prestígio e o
+  // aviso ao dono, que são outra aba e não mudam nesta fase).
+  {
+    nome: "curtida pela planilha, estado off (Task 5, antes)",
+    rota: "/api/social/curtir",
+    metodo: "POST",
+    corpo: JSON.stringify({ postId: "v0_0", tgId: "jogador-teste", autor: "Autor" }),
+    preparar: () => prepararSocial(false),
+  },
+  {
+    nome: "curtida com o Social no D1 (Task 5, depois)",
+    rota: "/api/social/curtir",
+    metodo: "POST",
+    corpo: JSON.stringify({ postId: "v0_0", tgId: "jogador-teste", autor: "Autor" }),
+    preparar: () => prepararSocial(true),
+  },
+  {
+    nome: "comentário pela planilha, estado off (Task 5, antes)",
+    rota: "/api/social/comentar",
+    metodo: "POST",
+    corpo: JSON.stringify({ tgId: "jogador-teste", payload: JSON.stringify({ postId: "v0_0", autor: "Autor", texto: "oi" }) }),
+    preparar: () => prepararSocial(false),
+  },
+  {
+    nome: "comentário com o Social no D1 (Task 5, depois)",
+    rota: "/api/social/comentar",
+    metodo: "POST",
+    corpo: JSON.stringify({ tgId: "jogador-teste", payload: JSON.stringify({ postId: "v0_0", autor: "Autor", texto: "oi" }) }),
+    preparar: () => prepararSocial(true),
+  },
 ];
+
+/** D1 de verdade (bun:sqlite) com UM post (`v0_0`, o mesmo id da primeira linha da aba falsa); `ligado` vira a leitura/escrita para o D1. */
+async function prepararSocial(ligado: boolean): Promise<void> {
+  const { instalarFakeD1 } = await import("./helpers/fakeD1.ts");
+  instalarFakeD1();
+  const SD = await import(R + "services/socialDbService.ts");
+  SD._zerarCacheSocialParaTeste();
+  if (!ligado) return; // sem migrar nem ligar: estado `off`, tudo pela planilha
+  const post = ["v0_0", "Instagram", "Feed", "Autor", "texto", "", JSON.stringify({ likes: 3, comments: 0, shares: 0 }), "2026-12-01T10:00:00.000Z", "v0_8", "", "", "", ""];
+  const r = await SD.migrarSocialDasAbas({
+    posts: [Array(13).fill("c"), post],
+    comentarios: [["postId"]],
+    perfis: [["artista"]],
+    news: [["id"]],
+  });
+  if (!r.conferido) throw new Error("cenário do Social: a carga não conferiu");
+  await SD.definirLeituraSocialNoD1(true);
+}
 
 /**
  * Deixa chaves do `cacheKv` quentes no KV e esfria o cache de isolate: é o
@@ -502,8 +557,8 @@ async function aquecerKv(chaves: [string, string, "usuarios" | "principal" | "ch
 async function medirCenarios(): Promise<Medida[]> {
   const fora: Medida[] = [];
   for (const c of CENARIOS) {
-    const m = await medirRota({ rota: c.rota, tela: c.nome, metodo: "GET" }, c.preparar);
-    fora.push({ ...m, rota: `${c.rota} [${c.nome}]` });
+    const m = await medirRota({ rota: c.rota, tela: c.nome, metodo: c.metodo ?? "GET", corpo: c.corpo }, c.preparar);
+    fora.push({ ...m, rota: `${m.rota} [${c.nome}]` });
   }
   return fora;
 }
@@ -541,7 +596,7 @@ if (import.meta.main) {
   const cenarios = rotaFiltro ? [] : await medirCenarios();
   if (cenarios.length) {
     console.log("\n--- cenários (o \"depois\" de correção que depende de virada de estado) ---");
-    for (const c of cenarios) console.log(`${String(c.sheets).padStart(2)} sheets  ${String(c.d1).padStart(2)} d1   ${c.rota}`);
+    for (const c of cenarios) console.log(`${String(c.sheets).padStart(2)} sheets  ${String(c.d1).padStart(2)} d1   ${c.rota}${c.rota.includes("/social/") ? `  ->  ${c.abas.join(", ")}` : ""}`);
   }
 
   if (args.includes("--gravar")) {
