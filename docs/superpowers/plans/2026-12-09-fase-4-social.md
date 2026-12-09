@@ -450,7 +450,7 @@ git commit -m "feat(social): leitura de posts, comentários, perfis e news pelo 
   - `GET /api/social/posts` **sem** parâmetro: array, exatamente como hoje (nenhum chamador quebra).
   - `GET /api/social/posts?limite=20&cursor=<c>&ordem=atividade|data&autor=<nome>&rede=<rede>`:
     `{ itens: PostSocialApi[], proximoCursor: string | null }`.
-  - Cursor opaco: `"<ms>_<linha>"` do último item da página, para o `WHERE (chave, linha) ...` não repetir nem
+  - Cursor opaco: `"<ms>:<linha>"` (separador `:`, como já implementado em `lerPostsDoD1` na Task 3) do último item da página, para o `WHERE (chave, linha) ...` não repetir nem
     pular item quando dois posts têm o mesmo milissegundo. **O desempate é `linha ASC`** (Ruling G1-3: o `sort` do
     controller de hoje é estável, então empate de data mantém a ordem da planilha, crescente).
   - `api.listarPostsSocial(opts?: { limite?: number; cursor?: string | null; ordem?: "atividade" | "data"; autor?: string; rede?: string }): Promise<any[] | { itens: any[]; proximoCursor: string | null }>`
