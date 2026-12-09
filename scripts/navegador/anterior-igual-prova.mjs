@@ -69,7 +69,7 @@ const pequenaSempre = await servidor(BASE, () => PEQUENO);
 const segAntes = await servidor(comCaixa('1.234'));
 const segDepoisMarcada = await servidor(comCaixa('29.460', { marcada: true }));
 // 1 px FORA da caixa, só de pixel (a regra entra pelo CSSOM, o HTML fica igual): é a exceção que tem de reprovar sozinha.
-const segDepoisMarcadaMaisFora = await servidor(comCaixa('29.460', { marcada: true }), () => '.resto{padding-top:1px}');
+const segDepoisMarcadaMaisFora = await servidor(comCaixa('29.460', { marcada: true }), () => '.resto{background:linear-gradient(red,red) 0 0/2px 2px no-repeat}');
 const segDepoisSemMarca = await servidor(comCaixa('29.460'));
 const segDepoisIgualMarcada = await servidor(comCaixa('1.234', { marcada: true }));
 try {
