@@ -193,7 +193,7 @@ desenho nesta entrega (fora as exceções R7 e R8).
 D autor · E texto · F media_url · G analytics · H data · I telegram_id · J media_tipo · K material · L extra_media ·
 M audio (largura fixa 13). `SOCIAL_COMMENTS` A postId · B autor · C texto · D data · E telegram_id.
 `SOCIAL_PERFIS` A artista · B rede · C handle · D bio · E avatar_url · F telegram_id · G seguidores · H seguindo.
-`SOCIAL_NEWS` A id · B título · C conteúdo · D autor · E imagem · F data.
+`SOCIAL_NEWS` A id · B título · C conteúdo · **D imagem · E autor** · F data · G telegram_id · H origem_tipo · I origem_id · J origem_show (as quatro últimas são o que faz a notícia de ação de turnê abrir os comentários da turnê — Task 16; conferido em `getSocialNewsController`).
 
 **Tabelas (nomes do spec 5.6.7):** `social_post`, `social_perfil`, `social_comentario`, `social_curtida`,
 `social_repost`, `social_segue`, `social_contador`. Regras:
@@ -450,8 +450,9 @@ git commit -m "feat(social): leitura de posts, comentários, perfis e news pelo 
   - `GET /api/social/posts` **sem** parâmetro: array, exatamente como hoje (nenhum chamador quebra).
   - `GET /api/social/posts?limite=20&cursor=<c>&ordem=atividade|data&autor=<nome>&rede=<rede>`:
     `{ itens: PostSocialApi[], proximoCursor: string | null }`.
-  - Cursor opaco: `"<ms>_<id>"` do último item da página, para o `WHERE (chave, id) < (?, ?)` não repetir nem pular
-    item quando dois posts têm o mesmo milissegundo.
+  - Cursor opaco: `"<ms>_<linha>"` do último item da página, para o `WHERE (chave, linha) ...` não repetir nem
+    pular item quando dois posts têm o mesmo milissegundo. **O desempate é `linha ASC`** (Ruling G1-3: o `sort` do
+    controller de hoje é estável, então empate de data mantém a ordem da planilha, crescente).
   - `api.listarPostsSocial(opts?: { limite?: number; cursor?: string | null; ordem?: "atividade" | "data"; autor?: string; rede?: string }): Promise<any[] | { itens: any[]; proximoCursor: string | null }>`
 
 **Por que o Início pode pedir só 40:** `combinarPostagens` (`src/lib/inicio/leituras.ts:71`) junta posts e news,
