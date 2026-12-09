@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { vereditoDePixels } from './navegador/veredito-pixels.mjs';
 
 const px = (n: number, motivo?: string) => ({ n, motivo });
+const ctrl = (...amostras: number[]) => ({ n: Math.max(...amostras), amostras });
 
 describe('vereditoDePixels', () => {
   test('igual: HTML igual e 0 px', () => {
@@ -18,32 +19,45 @@ describe('vereditoDePixels', () => {
   });
 
   test('ruído PROVADO passa: o mesmo servidor difere de si mesmo em >= pixels', () => {
-    const v = vereditoDePixels({ htmlIgual: true, px: px(9), controle: px(9) });
+    const v = vereditoDePixels({ htmlIgual: true, px: px(9), controle: ctrl(9) });
     expect(v.ok).toBe(true);
     expect(v.motivo).toContain('ruído de rasterização provado');
   });
 
   test('controle de 0 px NÃO mascara: diferença real reprova', () => {
-    const v = vereditoDePixels({ htmlIgual: true, px: px(9), controle: px(0) });
+    const v = vereditoDePixels({ htmlIgual: true, px: px(9), controle: ctrl(0, 0, 0, 0, 0) });
     expect(v.ok).toBe(false);
     expect(v.motivo).toContain('diferença real');
   });
 
   test('controle MENOR que a diferença não mascara (2 px de ruído não absolvem 40 px)', () => {
-    expect(vereditoDePixels({ htmlIgual: true, px: px(40), controle: px(2) }).ok).toBe(false);
+    expect(vereditoDePixels({ htmlIgual: true, px: px(40), controle: ctrl(0, 2, 1, 0, 2) }).ok).toBe(false);
   });
 
   test('diferença acima do teto de ruído reprova mesmo com controle ruidoso', () => {
-    expect(vereditoDePixels({ htmlIgual: true, px: px(80), controle: px(999), ruidoMaxPx: 50 }).ok).toBe(false);
+    expect(vereditoDePixels({ htmlIgual: true, px: px(80), controle: ctrl(999), ruidoMaxPx: 50 }).ok).toBe(false);
   });
 
   test('tamanho diferente (n < 0) reprova e mantém o motivo', () => {
-    const v = vereditoDePixels({ htmlIgual: true, px: px(-1, 'tamanho 390x900 vs 390x1200'), controle: px(999) });
+    const v = vereditoDePixels({ htmlIgual: true, px: px(-1, 'tamanho 390x900 vs 390x1200'), controle: ctrl(999) });
     expect(v.ok).toBe(false);
     expect(v.motivo).toBe('tamanho 390x900 vs 390x1200');
   });
 
   test('sem controle medido, diferença de pixels reprova (não passa por omissão)', () => {
     expect(vereditoDePixels({ htmlIgual: true, px: px(9) }).ok).toBe(false);
+    expect(vereditoDePixels({ htmlIgual: true, px: px(9), controle: { n: 0, amostras: [] } }).ok).toBe(false);
+  });
+
+  test('um par limpo entre pares ruidosos ainda absolve (vale o PIOR par, não o último)', () => {
+    const v = vereditoDePixels({ htmlIgual: true, px: px(9), controle: ctrl(0, 0, 9) });
+    expect(v.ok).toBe(true);
+    expect(v.motivo).toContain('3 pares: 0/0/9 px');
+  });
+
+  test('cinco pares limpos reprovam: a página está determinística agora', () => {
+    const v = vereditoDePixels({ htmlIgual: true, px: px(9), controle: ctrl(0, 0, 0, 0, 0) });
+    expect(v.ok).toBe(false);
+    expect(v.motivo).toContain('5 pares: 0/0/0/0/0 px');
   });
 });

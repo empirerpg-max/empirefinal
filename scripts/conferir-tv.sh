@@ -181,15 +181,15 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # casca-1d e tv-enquete-nota rodam as duas versões sozinhos (ignoram VERSAO).
   # /tv e / contra a base da fase D (0e56c0a7); a sala fixa (?sala=ao-vivo) já existe
   # nela, então BASE_SALA aponta para a mesma base.
-  etapa "anterior-igual (/tv, /)" env ANTES="$BASE_ANTERIOR" ROTAS="/tv,/,/perfil" node scripts/navegador/anterior-igual.mjs
+  etapa "anterior-igual (/tv, /)" env ETAPA=tv-inicio-perfil ANTES="$BASE_ANTERIOR" ROTAS="/tv,/,/perfil" node scripts/navegador/anterior-igual.mjs
   # Task 15 mexeu no sino e no Meu Império: o painel do sino ABERTO (/, /perfil, /tv) tem de ficar igual.
-  etapa "anterior-igual (sino aberto)" env ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs
-  etapa "anterior-igual (sala fixa)" env ANTES="$BASE_SALA" ROTAS="/tv?sala=ao-vivo" node scripts/navegador/anterior-igual.mjs
+  etapa "anterior-igual (sino aberto)" env ETAPA=sino-aberto ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs
+  etapa "anterior-igual (sala fixa)" env ETAPA=sala-fixa ANTES="$BASE_SALA" ROTAS="/tv?sala=ao-vivo" node scripts/navegador/anterior-igual.mjs
   # Fase 2+3 (Task 2): rotas novas do Catálogo. Telas de hoje idênticas na versão anterior.
   etapa "links-2-3" node scripts/navegador/links-2-3.mjs
-  etapa "anterior-igual (catálogo, charts, fórum)" env ANTES="$BASE_ANTERIOR" ROTAS="/charts,/charts?tab=hot100,/empire-play,/empire-play/musicas,/empire-play/videos,/empire-play/albuns,/empire-play/forum,/empire-play/playlists,/artistas" node scripts/navegador/anterior-igual.mjs
+  etapa "anterior-igual (catálogo, charts, fórum)" env ETAPA=catalogo-charts-forum ANTES="$BASE_ANTERIOR" ROTAS="/charts,/charts?tab=hot100,/empire-play,/empire-play/musicas,/empire-play/videos,/empire-play/albuns,/empire-play/forum,/empire-play/playlists,/artistas" node scripts/navegador/anterior-igual.mjs
   # Link direto do Fórum (`?id=`) na versão anterior: com o estado do Beta já guardado e a resposta dele lenta (2 s), abre na hora.
-  etapa "anterior-igual (fórum ?id=, estado do Beta lento)" env ANTES="$BASE_ANTERIOR" ATRASO_ESTADO_MS=2000 LARGURAS=390 ROTAS="/empire-play/forum?tab=musicas&id=abc,/empire-play/forum" node scripts/navegador/anterior-igual.mjs
+  etapa "anterior-igual (fórum ?id=, estado do Beta lento)" env ETAPA=forum-id-lento ANTES="$BASE_ANTERIOR" ATRASO_ESTADO_MS=2000 LARGURAS=390 ROTAS="/empire-play/forum?tab=musicas&id=abc,/empire-play/forum" node scripts/navegador/anterior-igual.mjs
   # A própria conferência do anterior-igual (servidores estáticos temporários): igual → IGUAL, CSS diferente → DIFERE, diferença grande intermitente → DIFERE.
   etapa "anterior-igual (prova do mecanismo)" node scripts/navegador/anterior-igual-prova.mjs
   # Fase D (Task 12): percepção de velocidade. Com `/api/*` a 3 s, nenhuma tela do caminho de

@@ -36,7 +36,7 @@ const ROTAS = (process.env.ROTAS || '/,/perfil,/empire-play/gestao,/social,/pont
 const LARGURAS = (process.env.LARGURAS || '390,1300').split(',').map(Number);
 const PLAYER = process.env.PLAYER || '';
 // Maior diferença (em pixels) que ainda pode ser ruído de pintura e merece recaptura.
-const RUIDO_MAX_PX = Number(process.env.RUIDO_MAX_PX) || 50;
+const RUIDO_MAX_PX = process.env.RUIDO_MAX_PX !== undefined && process.env.RUIDO_MAX_PX !== '' ? Number(process.env.RUIDO_MAX_PX) : 50;
 const ATRASO = Number(process.env.ATRASO_ESTADO_MS) || 0;
 // SINO=aberto: antes da foto, toca no sino (painel de notificações aberto, igual nas duas versões).
 const SINO = process.env.SINO || '';
@@ -61,7 +61,13 @@ const DADOS = {
     missoes: [{ dia: 1, tipo: 'post_anuncio', status: 'completa' }, { dia: 2, tipo: 'tracklist_reveal', status: 'pendente' }, { dia: 3, tipo: null, status: 'pendente' }],
     valoresPorDia: [] }] },
 };
-const SAIDA = join(dirname(fileURLToPath(import.meta.url)), 'saida', 'anterior-diff');
+// Uma subpasta por etapa: o `conferir-tv.sh` roda CINCO etapas de anterior-igual, e
+// enquanto a pasta era uma só a etapa seguinte apagava a prova da que reprovou — duas
+// reprovações de 09/12 ficaram sem nenhuma captura para olhar (e cada re-execução
+// custa ~1 h). ETAPA vem do conferir-tv.sh; sem ela, um nome tirado das próprias rotas.
+const nomeDaEtapa = (process.env.ETAPA || [ROTAS.join('+'), SINO && `sino-${SINO}`, PLAYER && `player-${PLAYER}`]
+  .filter(Boolean).join('_')).replace(/[^\w.+-]+/g, '_').slice(0, 60);
+const SAIDA = join(dirname(fileURLToPath(import.meta.url)), 'saida', 'anterior-diff', nomeDaEtapa || 'etapa');
 rmSync(SAIDA, { recursive: true, force: true });
 mkdirSync(SAIDA, { recursive: true });
 
@@ -137,10 +143,17 @@ async function pixelsDiferentes(pngA, pngB) {
   const [a, b] = await Promise.all([pngA, pngB].map((p) => sharp(p).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
   if (a.info.width !== b.info.width || a.info.height !== b.info.height) return { n: -1, motivo: `tamanho ${a.info.width}x${a.info.height} vs ${b.info.width}x${b.info.height}` };
   let n = 0;
+  // Caixa dos pixels diferentes: 9 px soltos não dizem nada, "x 24..39, y 612..614" diz qual elemento é.
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
   for (let i = 0; i < a.data.length; i += 4) {
-    if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2] || a.data[i + 3] !== b.data[i + 3]) n++;
+    if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2] || a.data[i + 3] !== b.data[i + 3]) {
+      n++;
+      const px = (i / 4) % a.info.width, py = Math.floor(i / 4 / a.info.width);
+      if (px < x0) x0 = px; if (px > x1) x1 = px;
+      if (py < y0) y0 = py; if (py > y1) y1 = py;
+    }
   }
-  return { n };
+  return n === 0 ? { n } : { n, caixa: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
 }
 
 let total = 0;
@@ -171,8 +184,18 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   // decidir nada. O CONTROLE decide: o mesmo servidor contra ele mesmo. Ver veredito-pixels.mjs.
   let controle = null;
   if (htmlIgual && px.n > 0 && px.n <= RUIDO_MAX_PX) {
-    const [c1, c2] = [await capturar(DEPOIS, rota, largura, perfil), await capturar(DEPOIS, rota, largura, perfil)];
-    controle = await pixelsDiferentes(c1.png, c2.png);
+    // Até 5 pares, alternando os dois servidores; para no primeiro par que já explica a
+    // diferença. UM par só não prova determinismo: ver a medição em veredito-pixels.mjs.
+    const amostras = [];
+    for (let k = 0; k < 5; k++) {
+      const alvo = k % 2 === 0 ? DEPOIS : ANTES;
+      const c1 = await capturar(alvo, rota, largura, perfil);
+      const c2 = await capturar(alvo, rota, largura, perfil);
+      const c = await pixelsDiferentes(c1.png, c2.png);
+      amostras.push(Math.max(0, c.n));
+      if (c.n >= px.n) break;
+    }
+    controle = { n: Math.max(...amostras), amostras };
   }
   const cedoIgual = antes.cedo === depois.cedo;
   const veredito = vereditoDePixels({ htmlIgual, px, controle, ruidoMaxPx: RUIDO_MAX_PX });
@@ -185,6 +208,23 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
     if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));
     writeFileSync(join(SAIDA, `${id}-antes.png`), antes.png);
     writeFileSync(join(SAIDA, `${id}.png`), depois.png);
+    // Recorte dos dois lados em volta da caixa: é o que permite dizer QUAL elemento mudou
+    // sem precisar reproduzir a conferência inteira de novo.
+    if (px.caixa) {
+      const { x, y, w, h } = px.caixa;
+      const m = 40, meta = await sharp(antes.png).metadata();
+      const rec = {
+        left: Math.max(0, x - m), top: Math.max(0, y - m),
+        width: Math.min(meta.width - Math.max(0, x - m), w + 2 * m),
+        height: Math.min(meta.height - Math.max(0, y - m), h + 2 * m),
+      };
+      writeFileSync(join(SAIDA, `${id}.caixa.txt`),
+        `${px.n} px diferentes\ncaixa: x ${x}..${x + w - 1}, y ${y}..${y + h - 1} (${w}x${h})\n` +
+        `pagina: ${meta.width}x${meta.height}\ncontrole (mesmo servidor 2x): ${controle ? `${controle.n} px` : 'não medido'}\n` +
+        `recortes: ${id}.recorte-antes.png e ${id}.recorte-depois.png (margem ${m} px)\n`);
+      await sharp(antes.png).extract(rec).toFile(join(SAIDA, `${id}.recorte-antes.png`));
+      await sharp(depois.png).extract(rec).toFile(join(SAIDA, `${id}.recorte-depois.png`));
+    }
   }
 }
 await browser.close();
