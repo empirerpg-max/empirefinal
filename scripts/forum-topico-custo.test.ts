@@ -134,21 +134,18 @@ describe("tópico de música SEM comentário nenhum (lançamento novo)", () => {
     expect(abasDeComentarioLidas()).toEqual([]);
   });
 
-  it("espelho fora de dia: volta ao caminho antigo e NÃO se diz completo", async () => {
-    comentariosNoD1 = 0; // D1 com menos comentários que a aba: não dá pra confiar
+  it("espelho fora de dia: a MÚSICA vem do mesmo jeito (do D1), só sem se dizer completa", async () => {
+    comentariosNoD1 = 0; // D1 com menos comentários que a aba: não dá pra confiar na lista
     const { corpo } = await abrirTopico();
+    // Isto é o coração da correção de 09/12 (relato do dono: "tá faltando letra, áudio... comentários", num
+    // lançamento do dia). ANTES, não passar na prova do espelho derrubava o tópico INTEIRO no caminho da planilha —
+    // 5 abas INTEIRAS (Comentarios_Musicas A:H e, legadas, Comentarios, Comentarios_EmpirePlay, Topicos_EmpirePlay e
+    // Usuários, todas A:ZZ) — que estourava o tempo limite e deixava a tela só com a prévia da lista.
+    expect(corpo.data.media.title).toBeTruthy();
+    expect(corpo.data.media.audioUrl).toBe("https://drive/audio.mp3");
+    // Sem a marca: o app vai pedir a lista na reserva, que lê UMA aba (a do tipo), com cache de 15 s.
     expect(corpo?.data?.fonte).toBeUndefined();
-    // Este é o caminho ANTIGO, e é a medida do que se ganhou: 5 abas INTEIRAS por tópico aberto (3 delas legadas, em
-    // A:ZZ), fora a reserva que o app ainda pediria depois — contra UMA coluna (A:A) guardada 10 min no caminho novo.
-    // A fase 3 do plano tira as abas legadas do caminho de leitura: quando tirar, esta lista encurta e o teste cobra.
-    expect(lidas).toEqual([
-      "Comentarios_Musicas!A:A",
-      "Comentarios_Musicas!A:H",
-      "Comentarios!A:ZZ",
-      "Comentarios_EmpirePlay!A:ZZ",
-      "Topicos_EmpirePlay!A:ZZ",
-      "Usuários!A:ZZ",
-    ]);
+    expect(lidas.filter((a) => /A:ZZ|A:H/.test(a))).toEqual([]);
   });
 });
 

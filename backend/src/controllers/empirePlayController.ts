@@ -2193,38 +2193,56 @@ export async function getEmpirePlayForumTopicController(
               ).results?.[0]?.n ?? 0,
             )
           : 1;
-        if (
-          musicaRow?.codigo_unico &&
-          musicaRow.id_topico &&
+        // A MÍDIA (título, capa, áudio, letra) sai do D1 sempre que a linha existe — ela não depende de comentário
+        // nenhum. Antes, um tópico que não passasse nas condições abaixo caía inteiro no caminho da planilha (5 abas
+        // INTEIRAS), e aí nem a música vinha: foi o que o dono viu em 09/12 ("tá faltando letra, áudio, comentários"
+        // num lançamento do dia, sem comentário nenhum) — a abertura estourava o tempo limite e a tela ficava só com
+        // a prévia da lista. Os comentários continuam com a regra conservadora de sempre: só vêm do D1 quando dá pra
+        // confiar; quando não dá, a resposta sai SEM a marca `fonte` e o app busca a lista na reserva, que lê a aba
+        // daquele tipo (uma só, com cache de 15 s) — nunca mais as abas legadas.
+        const mediaDoD1 = !!musicaRow?.id_topico;
+        const comentariosDoD1 =
+          mediaDoD1 &&
+          !!musicaRow?.codigo_unico &&
           comentariosSemTopico === 0 &&
           // Algum comentário desse tópico não entrou no D1 (ver
           // forumD1Incompleto.ts) — lê da planilha, que tem todos.
-          !(await topicoD1Incompleto("musica", musicaRow.id_topico))
-        ) {
-          const comentariosResult = await db
-            .prepare(
-              "SELECT * FROM comentarios_musicas WHERE id_topico = ? ORDER BY id ASC",
-            )
-            .bind(musicaRow.id_topico)
-            .all<{
-              id: number;
-              jogador_id: string | null;
-              jogador_nome: string | null;
-              comentario: string;
-              reacoes_json: string | null;
-              data_hora: string | null;
-              reply_to: number | null;
-            }>();
-          const linhasD1 = comentariosResult.results || [];
-          // 0 linhas aqui só quer dizer "sem comentário" quando o espelho da aba está em dia (contagem igual à da
-          // planilha, uma leitura de coluna A por 10 min — ver espelhoComentariosCompleto). Sem essa prova, continua
-          // valendo a regra antiga: 0 linhas cai no caminho da planilha, que tem todos os comentários.
-          if (linhasD1.length > 0 || (await espelhoDeComentariosCompleto("musica"))) {
-            const rawMediaRapido = musicaD1RowToSheetRecord(musicaRow);
+          !(await topicoD1Incompleto("musica", musicaRow?.id_topico || ""));
+        if (mediaDoD1) {
+          type LinhaComentarioD1 = {
+            id: number;
+            jogador_id: string | null;
+            jogador_nome: string | null;
+            comentario: string;
+            reacoes_json: string | null;
+            data_hora: string | null;
+            reply_to: number | null;
+          };
+          const linhasD1: LinhaComentarioD1[] = comentariosDoD1
+            ? (
+                await db
+                  .prepare("SELECT * FROM comentarios_musicas WHERE id_topico = ? ORDER BY id ASC")
+                  .bind(musicaRow!.id_topico)
+                  .all<LinhaComentarioD1>()
+              ).results || []
+            : [];
+          // A lista só pode ser dada como COMPLETA (`fonte: "d1"`) quando tem linha, ou quando o espelho da aba está
+          // em dia (contagem igual à da planilha, uma leitura de coluna A por 10 min — ver
+          // espelhoComentariosCompleto). Sem isso ela vai do mesmo jeito, mas sem a marca: o app pede a reserva.
+          const listaCompleta =
+            comentariosDoD1 && (linhasD1.length > 0 || (await espelhoDeComentariosCompleto("musica")));
+          {
+            const rawMediaRapido = musicaD1RowToSheetRecord(musicaRow!);
             const mediaItemRapido = buildCleanItem("Musicas", rawMediaRapido, 0);
-            const semanasRapido = await getSemanasPorCodigoUnicoEdicaoCharts(
-              normalizeComparison(musicaRow.codigo_unico),
-            );
+            // Selo de "semanas no chart": é enfeite, não pode segurar a página. Se o mapa não estiver quente no KV,
+            // montá-lo custa duas leituras de 5.000 linhas na EDIÇÃO CHARTS — com 1,5 s de paciência, a música abre
+            // sem o selo e o selo aparece na próxima abertura.
+            const semanasRapido = musicaRow!.codigo_unico
+              ? await Promise.race([
+                  getSemanasPorCodigoUnicoEdicaoCharts(normalizeComparison(musicaRow!.codigo_unico)).catch(() => null),
+                  new Promise<null>((ok) => setTimeout(() => ok(null), 1500)),
+                ])
+              : null;
             if (semanasRapido !== null) mediaItemRapido.semanasNoChart = semanasRapido;
             mediaItemRapido.topicId = topicIdParam;
             const commentsRapido = linhasD1.map((row) => {
@@ -2259,7 +2277,7 @@ export async function getEmpirePlayForumTopicController(
                 // `fonte: "d1"` = esta resposta veio do espelho em dia: a lista de comentários está COMPLETA,
                 // inclusive quando está vazia. O app usa isso pra não pedir a reserva (/api/forum/comments), que lê
                 // aba inteira da planilha — era o que fazia um tópico sem comentário ser o mais caro de abrir.
-                data: { media: mediaItemRapido, comments: commentsRapido, fonte: "d1" },
+                data: { media: mediaItemRapido, comments: commentsRapido, ...(listaCompleta ? { fonte: "d1" } : {}) },
               }),
               { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
             );
