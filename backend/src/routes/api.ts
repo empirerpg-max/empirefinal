@@ -1480,7 +1480,7 @@ async function despacharApi(
   } else if (url.pathname === "/api/social/posts") {
     response =
       request.method === "GET"
-        ? await getSocialPostsController()
+        ? await getSocialPostsController(request)
         : request.method === "POST"
           ? await createSocialPostController(request)
           : new Response(

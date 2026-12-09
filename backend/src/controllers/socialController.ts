@@ -23,6 +23,7 @@ import {
   type PostMaterial,
   type PostAudio,
   type AnalyticsJson,
+  type PostSocialApi,
 } from "../services/socialDbService";
 
 // Os tipos e leitores das colunas JSON moraram aqui; agora vêm do serviço (um mapa por informação).
@@ -138,31 +139,45 @@ async function readRows(sheet: string): Promise<string[][]> {
 
 // -------------------- POSTS --------------------
 
-export async function getSocialPostsController(): Promise<Response> {
-  // Fase 4: com a virada ligada, os posts saem do D1 (mesma resposta). D1 vazio ou com
-  // erro cai na planilha, que continua sendo o código de sempre logo abaixo.
-  if (await leituraSocialNoD1()) {
-    try {
-      const { itens } = await lerPostsDoD1();
-      if (itens.length || !(await tabelaSocialVazia("social_post"))) return jsonResponse(itens);
-    } catch (err) {
-      console.warn("[getSocialPostsController] Falha ao ler do D1 (usando a planilha):", err);
-    }
-  }
-  let postsRows: string[][];
-  let perfisRows: string[][];
-  try {
-    [postsRows, perfisRows] = await Promise.all([readRows(SHEETS.posts), readRows(SHEETS.perfis)]);
-  } catch (err) {
-    // Sem isso, uma falha de leitura (ex: pico de chamadas na API do Sheets)
-    // vazava como exceção não tratada até o topo do Worker, e o frontend via
-    // isso como "sem posts" em vez de um erro real pra tentar de novo.
-    console.error("[getSocialPostsController] Erro:", err);
-    return jsonResponse({ error: "Falha ao carregar publicações." }, 500);
-  }
+/** Os parâmetros que ligam a paginação: com qualquer um deles a resposta vira `{ itens, proximoCursor }`. */
+const PARAMETROS_DE_PAGINA = ["limite", "cursor", "ordem", "autor", "rede"] as const;
+const LIMITE_MAXIMO_POR_PAGINA = 100;
 
-  const posts = postsRows
-    .map((row) => {
+interface PedidoDePagina {
+  limite: number; // 0 = sem limite (a lista inteira, só filtrada)
+  cursor: string | null;
+  ordem: "atividade" | "data";
+  autor: string;
+  rede: string;
+}
+
+/** `null` = o pedido não pede página (resposta é o array de sempre). `string` = parâmetro torto (400). */
+function lerPedidoDePagina(request: Request | undefined): PedidoDePagina | string | null {
+  if (!request) return null;
+  const q = new URL(request.url).searchParams;
+  if (!PARAMETROS_DE_PAGINA.some((k) => q.has(k))) return null;
+  const cursor = q.get("cursor") || null;
+  if (cursor && !/^\d+:\d+$/.test(cursor)) return "Cursor inválido.";
+  const bruto = Number(q.get("limite"));
+  const limite = q.has("limite") && Number.isFinite(bruto) && bruto >= 1 ? Math.min(Math.floor(bruto), LIMITE_MAXIMO_POR_PAGINA) : 0;
+  return {
+    limite,
+    cursor,
+    ordem: q.get("ordem") === "atividade" ? "atividade" : "data",
+    autor: normalizeText(q.get("autor") || ""),
+    rede: normalizeText(q.get("rede") || ""),
+  };
+}
+
+type PostDaPlanilha = { post: PostSocialApi; linha: number };
+
+/** Os posts do jeito que a planilha os entrega hoje (mesmo mapeamento de sempre), com a linha de cada um. */
+function montarPostsDaPlanilha(postsAba: string[][], perfisRows: string[][]): PostDaPlanilha[] {
+  return postsAba
+    .slice(1)
+    .map((row, i) => ({ row, linha: i + 2 }))
+    .filter(({ row }) => row.some((cell) => normalizeText(cell)))
+    .map(({ row, linha }) => {
       const id = normalizeText(row[0]);
       const tipo = normalizeText(row[1]);
       const autor = normalizeText(row[3]);
@@ -171,25 +186,92 @@ export async function getSocialPostsController(): Promise<Response> {
           normalizeComparison(p[0]) === normalizeComparison(autor) && normalizeComparison(p[1]) === normalizeComparison(tipo),
       );
       return {
-        id,
-        tipo,
-        subtipo: normalizeText(row[2]) || undefined,
-        autor,
-        handle: perfil ? normalizeText(perfil[2]) : undefined,
-        avatar: perfil ? normalizeText(perfil[4]) : undefined,
-        texto: normalizeText(row[4]),
-        media_url: normalizeText(row[5]) || undefined,
-        analytics: parseAnalytics(row[6]),
-        data: normalizeText(row[7]),
-        telegram_id: normalizeText(row[8]) || undefined,
-        media_tipo: normalizeText(row[9]) || undefined,
-        material: parseMaterial(row[10]),
-        extra_media: parseExtraMedia(row[11]),
-        audio: parseAudio(row[12]),
+        linha,
+        post: {
+          id,
+          tipo,
+          subtipo: normalizeText(row[2]) || undefined,
+          autor,
+          handle: perfil ? normalizeText(perfil[2]) : undefined,
+          avatar: perfil ? normalizeText(perfil[4]) : undefined,
+          texto: normalizeText(row[4]),
+          media_url: normalizeText(row[5]) || undefined,
+          analytics: parseAnalytics(row[6]),
+          data: normalizeText(row[7]),
+          telegram_id: normalizeText(row[8]) || undefined,
+          media_tipo: normalizeText(row[9]) || undefined,
+          material: parseMaterial(row[10]),
+          extra_media: parseExtraMedia(row[11]),
+          audio: parseAudio(row[12]),
+        },
       };
     })
-    .filter((p) => p.id);
+    .filter((x) => x.post.id);
+}
 
+/**
+ * Uma página dos posts da planilha, com as MESMAS regras do D1 (`lerPostsDoD1`): chave desc
+ * (data; a planilha não tem repost, então a atividade é a data), desempate pela linha crescente
+ * e cursor `"<ms>:<linha>"`. É o caminho de quando a leitura ainda não virou para o D1.
+ */
+function paginarPostsDaPlanilha(lista: PostDaPlanilha[], pedido: PedidoDePagina): { itens: PostSocialApi[]; proximoCursor: string | null } {
+  const ms = (x: PostDaPlanilha) => {
+    const t = Date.parse(x.post.data);
+    return Number.isFinite(t) ? t : 0;
+  };
+  let l = lista;
+  if (pedido.autor) l = l.filter((x) => normalizeComparison(x.post.autor) === normalizeComparison(pedido.autor));
+  if (pedido.rede) l = l.filter((x) => x.post.tipo.toLowerCase() === pedido.rede.toLowerCase());
+  l = [...l].sort((a, b) => ms(b) - ms(a) || a.linha - b.linha);
+  if (pedido.cursor) {
+    const k = pedido.cursor.indexOf(":");
+    const cMs = Number(pedido.cursor.slice(0, k));
+    const cLinha = Number(pedido.cursor.slice(k + 1));
+    l = l.filter((x) => ms(x) < cMs || (ms(x) === cMs && x.linha > cLinha));
+  }
+  let proximoCursor: string | null = null;
+  if (pedido.limite && l.length > pedido.limite) {
+    l = l.slice(0, pedido.limite);
+    const u = l[l.length - 1];
+    proximoCursor = `${ms(u)}:${u.linha}`;
+  }
+  return { itens: l.map((x) => x.post), proximoCursor };
+}
+
+export async function getSocialPostsController(request?: Request): Promise<Response> {
+  const pedido = lerPedidoDePagina(request);
+  if (typeof pedido === "string") return jsonResponse({ error: pedido }, 400);
+  // Fase 4: com a virada ligada, os posts saem do D1 (mesma resposta). D1 vazio ou com
+  // erro cai na planilha, que continua sendo o código de sempre logo abaixo.
+  if (await leituraSocialNoD1()) {
+    try {
+      const pagina = await lerPostsDoD1(pedido ?? {});
+      if (pagina.itens.length || !(await tabelaSocialVazia("social_post"))) return jsonResponse(pedido ? pagina : pagina.itens);
+    } catch (err) {
+      console.warn("[getSocialPostsController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
+  let postsAba: string[][];
+  let perfisRows: string[][];
+  try {
+    const [p, perfis] = await Promise.all([
+      googleSheetsService.usuarios.readValues(SHEETS.posts),
+      googleSheetsService.usuarios.readValues(SHEETS.perfis),
+    ]);
+    postsAba = p;
+    perfisRows = perfis.slice(1).filter((row) => row.some((cell) => normalizeText(cell)));
+  } catch (err) {
+    // Sem isso, uma falha de leitura (ex: pico de chamadas na API do Sheets)
+    // vazava como exceção não tratada até o topo do Worker, e o frontend via
+    // isso como "sem posts" em vez de um erro real pra tentar de novo.
+    console.error("[getSocialPostsController] Erro:", err);
+    return jsonResponse({ error: "Falha ao carregar publicações." }, 500);
+  }
+
+  const lista = montarPostsDaPlanilha(postsAba, perfisRows);
+  if (pedido) return jsonResponse(paginarPostsDaPlanilha(lista, pedido));
+
+  const posts = lista.map((x) => x.post);
   posts.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
 
   return jsonResponse(posts);

@@ -2193,16 +2193,42 @@ export const api = {
   },
 
   // ---- Social (migrado do Apps Script pro Worker — muito mais rápido) ----
-  async listarPostsSocial(): Promise<any[]> {
-    const res = await fetch("/api/social/posts");
+  // Sem opções: o array de sempre (nenhum chamador antigo muda). Com `limite`, `cursor`,
+  // `ordem`, `autor` ou `rede`: `{ itens, proximoCursor }` (o cursor é opaco; `null` = acabou).
+  async listarPostsSocial(): Promise<any[]>;
+  async listarPostsSocial(opts: {
+    limite?: number;
+    cursor?: string | null;
+    ordem?: "atividade" | "data";
+    autor?: string;
+    rede?: string;
+  }): Promise<{ itens: any[]; proximoCursor: string | null }>;
+  async listarPostsSocial(opts?: {
+    limite?: number;
+    cursor?: string | null;
+    ordem?: "atividade" | "data";
+    autor?: string;
+    rede?: string;
+  }): Promise<any[] | { itens: any[]; proximoCursor: string | null }> {
+    const q = new URLSearchParams();
+    if (opts?.limite) q.set("limite", String(opts.limite));
+    if (opts?.cursor) q.set("cursor", opts.cursor);
+    if (opts?.ordem) q.set("ordem", opts.ordem);
+    if (opts?.autor) q.set("autor", opts.autor);
+    if (opts?.rede) q.set("rede", opts.rede);
+    const pagina = q.toString() !== "";
+    const res = await fetch(pagina ? `/api/social/posts?${q}` : "/api/social/posts");
     const data = await res.json().catch(() => null);
     // Se o corpo não for um array (ex: {error:...} de uma falha no backend),
     // não pode virar [] em silêncio — isso faria a home mostrar "nenhuma
     // publicação ainda" quando na verdade a request falhou. Deixa o erro
     // propagar pro chamador tratar como falha de verdade.
     if (!res.ok) throw new Error(`listarPostsSocial: ${res.status}`);
-    if (!Array.isArray(data)) throw new Error("listarPostsSocial: resposta inválida");
-    return data;
+    // Servidor ainda sem a paginação devolve o array puro: vale como "a lista inteira, sem próxima".
+    if (pagina && Array.isArray(data)) return { itens: data, proximoCursor: null };
+    if (pagina && Array.isArray(data?.itens)) return data;
+    if (!pagina && Array.isArray(data)) return data;
+    throw new Error("listarPostsSocial: resposta inválida");
   },
   async salvarPostSocial(payload: any, tgId: string): Promise<CommonResponse> {
     const res = await fetch("/api/social/posts", {
