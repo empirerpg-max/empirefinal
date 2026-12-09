@@ -642,3 +642,23 @@ versão anterior | Beta com legenda em `docs/superpowers/capturas/fase-2-3-entre
 Fora da Entrega 2, com motivo: correção de 44 px/"…"/histórico em `CommentModal`, `EncarteViewer`, `ExtraMaterialEditor` e
 `GestaoPreSave` (aprovada pelo dono, em andamento no fechamento); popup Shop/Info sem entrada de histórico; segurança do servidor
 (`PUT /api/editar`, `GET /api/editar?artist=`: em correção; `GET /api/presave/minhas-campanhas` aberto: decisão do dono).
+
+## Fase D (2026-12-08/09): desempenho e fluidez — nenhuma linha muda de lugar
+
+A fase D não acrescentou, tirou nem moveu nenhuma linha desta tabela, de propósito: ela
+mexeu em **quantas leituras** cada tela paga (D-I e D-II) e no **que a pessoa vê enquanto
+espera** (D-III, esqueleto em vez de miolo branco). Toda tela continua onde estava, com o
+mesmo conteúdo.
+
+A prova de que nada saiu do lugar é o `anterior-igual` contra o merge-base `0e56c0a7`:
+**0 diferença** de HTML e de pixel em 68 combinações (rota × largura × perfil), incluindo
+as telas em que o esqueleto entrou — ele só aparece enquanto o dado não chegou, e some
+antes da foto de comparação.
+
+| Linha | O que mudou | Conferida |
+|---|---|---|
+| (nenhuma) | — | `anterior-igual` 68/68 IGUAL |
+
+Detalhe do que a fase fez: `docs/beta-fundacoes.md`, seções "Fase D — Desempenho e
+fluidez", "Entrega D-II" e "Entrega D-III"; contas em
+`docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`, seção 8.
