@@ -874,6 +874,14 @@ function SocialPage() {
   const sigaTambemScroll = useDragScroll<HTMLDivElement>();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  // Feed de 20 em 20 (R7), na ordem por data; `proximoCursor` null = acabou. `geracaoPosts`
+  // descarta a resposta de uma página que chegou depois de um recarregamento.
+  const POSTS_POR_PAGINA = 20;
+  const [proximoCursor, setProximoCursor] = useState<string | null>(null);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+  const [fimDaLista, setFimDaLista] = useState<HTMLDivElement | null>(null);
+  const geracaoPosts = useRef(0);
+  const carregandoMaisRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   // Formulário real de post — extraído pra <SocialPostComposer> (ver
@@ -1151,16 +1159,58 @@ function SocialPage() {
   }
 
   async function loadPosts() {
+    const geracao = ++geracaoPosts.current;
     setLoading(true);
     try {
-      const data = await (api as any).listarPostsSocial();
-      if (Array.isArray(data)) setPosts(data);
+      const data = await (api as any).listarPostsSocial({ limite: POSTS_POR_PAGINA, ordem: "data" });
+      if (geracao !== geracaoPosts.current) return;
+      if (Array.isArray(data?.itens)) {
+        setPosts(data.itens);
+        setProximoCursor(data.proximoCursor ?? null);
+      }
     } catch (err) {
       console.error("Erro ao carregar posts:", err);
     } finally {
-      setLoading(false);
+      if (geracao === geracaoPosts.current) setLoading(false);
     }
   }
+
+  // Próxima página ao chegar perto do fim da lista; nunca repete post (junta por id).
+  async function loadMaisPosts() {
+    if (!proximoCursor || carregandoMaisRef.current) return;
+    carregandoMaisRef.current = true;
+    setCarregandoMais(true);
+    const geracao = geracaoPosts.current;
+    try {
+      const data = await (api as any).listarPostsSocial({ limite: POSTS_POR_PAGINA, ordem: "data", cursor: proximoCursor });
+      if (geracao !== geracaoPosts.current) return;
+      if (Array.isArray(data?.itens)) {
+        setPosts((prev) => {
+          const ids = new Set(prev.map((p) => p.id));
+          return [...prev, ...data.itens.filter((p: Post) => !ids.has(p.id))];
+        });
+        setProximoCursor(data.proximoCursor ?? null);
+      }
+    } catch (err) {
+      console.error("Erro ao carregar mais posts:", err);
+    } finally {
+      carregandoMaisRef.current = false;
+      setCarregandoMais(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!fimDaLista || !proximoCursor) return;
+    const obs = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) loadMaisPosts();
+      },
+      { rootMargin: "0px 0px 600px 0px" },
+    );
+    obs.observe(fimDaLista);
+    return () => obs.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fimDaLista, proximoCursor, posts.length]);
 
   async function loadNews() {
     try {
@@ -2122,6 +2172,12 @@ function SocialPage() {
                     </motion.div>
                   );
                 })}
+                {/* "carregando…" pequeno, só abaixo da dobra, enquanto houver próxima página (R7). */}
+                {proximoCursor && (
+                  <div ref={setFimDaLista} className="py-2 text-center text-[11px] font-bold text-muted-foreground">
+                    {carregandoMais ? "carregando…" : ""}
+                  </div>
+                )}
               </div>
             )}
           </>

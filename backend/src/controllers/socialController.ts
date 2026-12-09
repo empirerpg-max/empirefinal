@@ -255,8 +255,8 @@ export async function getSocialPostsController(request?: Request): Promise<Respo
   let perfisRows: string[][];
   try {
     const [p, perfis] = await Promise.all([
-      googleSheetsService.usuarios.readValues(SHEETS.posts),
-      googleSheetsService.usuarios.readValues(SHEETS.perfis),
+      googleSheetsService.usuarios.readValues(SHEETS.posts, "A:M"),
+      googleSheetsService.usuarios.readValues(SHEETS.perfis, "A:H"),
     ]);
     postsAba = p;
     perfisRows = perfis.slice(1).filter((row) => row.some((cell) => normalizeText(cell)));

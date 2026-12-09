@@ -65,21 +65,24 @@ for (const [nome, preparar] of CAMINHOS) {
     await preparar();
     const inteira = (await todos()).map((p) => p.id);
     expect(inteira).toHaveLength(45);
-    const vistos: string[] = [];
-    let cursor: string | null = null;
-    let paginas = 0;
-    do {
-      const p: Pagina = await pagina(`?limite=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
-      vistos.push(...p.itens.map((x) => x.id));
-      cursor = p.proximoCursor;
-      paginas++;
-      expect(paginas).toBeLessThan(10);
-    } while (cursor);
-    expect(paginas).toBe(3); // 20 + 20 + 5
-    expect(vistos).toEqual(inteira);
-    expect(new Set(vistos).size).toBe(45);
-    // o empate de data cai na ordem da planilha (linha crescente), como o sort estável de hoje
-    expect(vistos.filter((id) => ["p-17", "p-18", "p-19"].includes(id))).toEqual(["p-17", "p-18", "p-19"]);
+    // 20 é o da tela; 26 e 27 fazem a fronteira da página cair NO MEIO do empate (p-17/p-18/p-19)
+    for (const limite of [20, 26, 27, 7]) {
+      const vistos: string[] = [];
+      let cursor: string | null = null;
+      let paginas = 0;
+      do {
+        const p: Pagina = await pagina(`?limite=${limite}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+        vistos.push(...p.itens.map((x) => x.id));
+        cursor = p.proximoCursor;
+        paginas++;
+        expect(paginas).toBeLessThan(10);
+      } while (cursor);
+      expect(paginas).toBe(Math.ceil(45 / limite));
+      expect(vistos).toEqual(inteira);
+      expect(new Set(vistos).size).toBe(45);
+      // o empate de data cai na ordem da planilha (linha crescente), como o sort estável de hoje
+      expect(vistos.filter((id) => ["p-17", "p-18", "p-19"].includes(id))).toEqual(["p-17", "p-18", "p-19"]);
+    }
   });
 
   test(`[${nome}] página que acaba exatamente no fim não promete próxima`, async () => {

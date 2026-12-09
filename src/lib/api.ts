@@ -2195,14 +2195,6 @@ export const api = {
   // ---- Social (migrado do Apps Script pro Worker — muito mais rápido) ----
   // Sem opções: o array de sempre (nenhum chamador antigo muda). Com `limite`, `cursor`,
   // `ordem`, `autor` ou `rede`: `{ itens, proximoCursor }` (o cursor é opaco; `null` = acabou).
-  async listarPostsSocial(): Promise<any[]>;
-  async listarPostsSocial(opts: {
-    limite?: number;
-    cursor?: string | null;
-    ordem?: "atividade" | "data";
-    autor?: string;
-    rede?: string;
-  }): Promise<{ itens: any[]; proximoCursor: string | null }>;
   async listarPostsSocial(opts?: {
     limite?: number;
     cursor?: string | null;
