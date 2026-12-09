@@ -43,11 +43,12 @@ export function pesosDe(bruto: unknown): Pesos {
   };
 }
 
+/** Lê o `home-config`. Erro do KV LANÇA (falha passageira não pode virar valor guardado); config ilegível = `{}`. */
 async function lerConfigBruta(): Promise<Record<string, unknown>> {
   const k = kv();
   if (!k) return {};
+  const cru = await k.get(CHAVE_CONFIG); // se falhar, quem chamou decide
   try {
-    const cru = await k.get(CHAVE_CONFIG);
     const o = cru ? JSON.parse(cru) : {};
     return o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : {};
   } catch {
@@ -55,9 +56,17 @@ async function lerConfigBruta(): Promise<Record<string, unknown>> {
   }
 }
 
-/** Pesos em vigor. Nunca lança: KV fora do ar ou config estragada = padrão. */
+/**
+ * Pesos em vigor. Nunca lança: KV fora do ar ou config estragada = padrão. Mas o padrão de uma FALHA do KV
+ * não vai para o cache (nem o do KV, por 30 min, nem o do isolate): `montar` lança e o `lerOuMontar` não guarda
+ * nada; o próximo pedido tenta o KV de novo.
+ */
 export async function lerPesos(): Promise<Pesos> {
-  return lerOuMontar(CHAVE_CACHE, TTL_CACHE_COMPARTILHADO_S, async () => pesosDe((await lerConfigBruta()).socialPesos));
+  try {
+    return await lerOuMontar(CHAVE_CACHE, TTL_CACHE_COMPARTILHADO_S, async () => pesosDe((await lerConfigBruta()).socialPesos));
+  } catch {
+    return { ...PESOS_PADRAO };
+  }
 }
 
 /** Grava os pesos no `socialPesos` do `home-config` (sem tocar nos outros campos) e invalida o cache. */

@@ -132,6 +132,17 @@ test("pesos tortos no KV caem no padrão, campo por campo", async () => {
   expect(await lerPesos()).toEqual({ P: 1, C: 2, M: 3, R: 4 });
 });
 
+test("P3: falha do KV devolve o padrão SEM guardá-lo (nem no KV, nem no isolate)", async () => {
+  kv.set("home-config", JSON.stringify({ socialPesos: { P: 1, C: 2, M: 3, R: 4 } }));
+  const g = globalThis as Record<string, any>;
+  const bom = g.__FLAGS_KV__;
+  g.__FLAGS_KV__ = { ...bom, get: async () => { throw new Error("KV fora do ar"); } };
+  expect(await lerPesos()).toEqual({ P: 120, C: 15, M: 40, R: 60 });
+  expect(kv.has("social:pesos")).toBe(false); // o padrão da falha não foi para o cache do KV
+  g.__FLAGS_KV__ = bom; // o KV voltou
+  expect(await lerPesos()).toEqual({ P: 1, C: 2, M: 3, R: 4 }); // e o isolate não ficou preso ao padrão
+});
+
 test("seguindo = digitado + quantos aquele perfil segue de verdade", async () => {
   expect(seguindoDoPerfil(210, 3)).toBe(213);
   await ligarD1();
