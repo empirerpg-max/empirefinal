@@ -29,6 +29,9 @@ import { acharItemParaEditar, categoriaDoTipo, type ItemParaEditar } from "@/lib
 import { normalizarNome, premioDoTopico, abaDoTipo, type PremioCru } from "@/lib/forum/lista";
 import { itensMenuLancamento, type ItemMenuLancamento } from "@/lib/forum/menuLancamento";
 import type { RefLancamento } from "@/lib/forum/topico";
+import { estadoBotaoTocar } from "@/lib/lancamento/botaoTocar";
+import { espacoParaMiniPx } from "@/lib/player/sobreposicao";
+import { ALTURA_MINI_PLAYER_PX } from "@/lib/casca/abas";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { haptic } from "@/lib/telegram";
 import { CabecalhoLancamento, type BotoesPrincipais } from "./CabecalhoLancamento";
@@ -116,7 +119,11 @@ export default function PaginaLancamento({
   const qc = useQueryClient();
   const { jogador } = useJogador();
   const ehAdmin = useIsAdmin();
-  const { playSong, playVideo } = useEmpirePlayer();
+  const { playSong, playVideo, currentTrack, isPlaying, alternarReproducao, registrarTelaCheia } = useEmpirePlayer();
+  // Esta tela é `fixed inset-0` com fundo opaco: enquanto estiver aberta, ela cobriria o
+  // player inteiro (mini em z-55, "Tocando agora" em z-90). Avisar o player faz ele subir
+  // de camada e descer pro rodapé, em vez de sumir (ver lib/player/sobreposicao).
+  useEffect(() => registrarTelaCheia(), [registrarTelaCheia]);
   const { fechar: fecharCamada } = useHistoryOverlay(!comoRota, aoFechar);
   // Sair da página: camada = fecha a entrada dela; rota = sai da rota (ação que muda de tela só roda `depois`, sem voltar antes).
   const fechar = (depois?: () => void) => (comoRota ? (depois ? depois() : aoFechar()) : fecharCamada(depois));
@@ -201,10 +208,19 @@ export default function PaginaLancamento({
     const alvo = q.find((x) => x.id === f.chave);
     if (alvo) playSong(alvo, q);
   };
+  // Pausar/continuar sem sair do tópico: o mini player (onde fica o pause) está em z-100 e
+  // esta página em z-140 com fundo opaco, então ele fica coberto. Quando a faixa no player é
+  // desta página, este botão vira o pause dela.
+  const botaoTocar = estadoBotaoTocar({
+    tipo,
+    idsDaPagina: fila().map((f) => f.id),
+    idTocando: currentTrack?.id ?? null,
+    tocando: isPlaying,
+  });
   const botoes: BotoesPrincipais = {
-    rotuloTocar: tipo === "video" ? "Assistir" : "Tocar",
+    rotuloTocar: botaoTocar.rotulo,
     podeTocar,
-    aoTocar: () => tocar(false),
+    aoTocar: () => (botaoTocar.acao === "alternar" ? alternarReproducao() : tocar(false)),
     segundo:
       tipo === "album"
         ? { rotulo: "Aleatório", tipo: "aleatorio", desabilitado: !podeTocar, aoEscolher: () => tocar(true) }
@@ -322,7 +338,13 @@ export default function PaginaLancamento({
         </div>
         </header>
 
-        <div id="lancamento-rolagem" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-28">
+        <div
+          id="lancamento-rolagem"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-28"
+          // Com faixa no player, o mini flutua no rodapé POR CIMA desta tela: sem esta
+          // folga a mais, ele taparia o fim do último comentário.
+          style={currentTrack ? { paddingBottom: `calc(7rem + ${espacoParaMiniPx(ALTURA_MINI_PLAYER_PX)}px)` } : undefined}
+        >
          <div data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px]">
           {acoesAdmin.mensagem && (
             <p role="status" data-mensagem-admin="" className="mx-4 mt-3 break-words rounded-xl bg-superficie-1 px-3 py-2 text-[13px] font-medium">

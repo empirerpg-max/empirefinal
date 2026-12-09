@@ -10,6 +10,8 @@ import { parseLrc, findCurrentLrcLineIndex } from "@/lib/lrc";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { formatarTempo, fracaoTocada, type ControlesPlayer, type LayoutPlayer } from "@/lib/player/layout";
 import { ALTURA_BARRA_PLAYER_PX, rotuloVoltar } from "@/lib/casca/abas";
+import { zExpandido } from "@/lib/player/sobreposicao";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import { CapaFaixa } from "./MiniPlayerBeta";
 import { MenuFaixa } from "./MenuFaixa";
 
@@ -52,6 +54,9 @@ export function PlayerExpandidoBeta({
 }) {
   const mov = useMovimento();
   const navigate = useNavigate();
+  // Tela cheia aberta por cima (página de lançamento etc.): o "Tocando agora" sobe junto com
+  // o mini, senão abriria ATRÁS dela — invisível, com o áudio trocando sem nada na tela.
+  const { sobreTelaCheia } = useEmpirePlayer();
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
   const [letra, setLetra] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -96,8 +101,8 @@ export function PlayerExpandidoBeta({
             exit={mov.saida as any}
             onAnimationComplete={() => setAssentou(true)}
             // Nasce do mini player (embaixo).
-            style={{ top: 0, left: "var(--casca-esquerda)", right: 0, bottom: barra ? ALTURA_BARRA_PLAYER_PX : 0, transformOrigin: "50% 100%" }}
-            className="fixed z-[90] flex flex-col bg-background text-foreground"
+            style={{ top: 0, left: sobreTelaCheia ? 0 : "var(--casca-esquerda)", right: 0, bottom: barra ? ALTURA_BARRA_PLAYER_PX : 0, transformOrigin: "50% 100%", zIndex: zExpandido(sobreTelaCheia) }}
+            className="fixed flex flex-col bg-background text-foreground"
           >
             <header
               className="flex shrink-0 items-center gap-1.5 border-b border-linha bg-background/[0.82] px-2.5 backdrop-blur-[20px] backdrop-saturate-[1.7]"

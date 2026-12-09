@@ -23,6 +23,7 @@ import { useBeta } from "@/hooks/useBeta";
 import type { TamanhoCasca } from "@/lib/casca/abas";
 import { layoutPlayer, type ControlesPlayer } from "@/lib/player/layout";
 import { MiniPlayerBeta } from "@/components/Player/MiniPlayerBeta";
+import { zVideoDoPlayer } from "@/lib/player/sobreposicao";
 import { PlayerExpandidoBeta, type RetanguloVideo } from "@/components/Player/PlayerExpandidoBeta";
 
 export interface PlayableTrack {
@@ -140,7 +141,7 @@ export function MusicPlayer({
   const [wrongReported, setWrongReported] = useState(false);
   // Espelha posição/estado no contexto global pra outras telas (Fórum)
   // conseguirem renderizar karaoke sem precisar remontar o player.
-  const { setPlaybackTime, setPlaybackPlaying } = useEmpirePlayer();
+  const { setPlaybackTime, setPlaybackPlaying, registrarAlternar, sobreTelaCheia } = useEmpirePlayer();
   // Beta: troca só o desenho do mini e do expandido. O <audio>, o contêiner do
   // YouTube e toda a lógica abaixo ficam no mesmo lugar (trocar de versão não
   // corta o som). `isExpanded` é o mesmo nas duas versões.
@@ -374,6 +375,17 @@ export function MusicPlayer({
     }
   };
 
+  // Deixa o alternar à mão de quem está POR CIMA do player (a página de lançamento, z-140,
+  // cobre o mini player inteiro). `togglePlay` nasce de novo a cada render, então o que é
+  // registrado é um embrulho fixo que sempre chama a versão mais recente — registrar a
+  // função direto faria o efeito rodar a cada render.
+  const togglePlayRef = useRef(togglePlay);
+  togglePlayRef.current = togglePlay;
+  useEffect(() => {
+    registrarAlternar(() => togglePlayRef.current());
+    return () => registrarAlternar(null);
+  }, [registrarAlternar]);
+
   const handleTimeUpdate = () => {
     if (!audioRef.current) return;
     setCurrentTime(audioRef.current.currentTime);
@@ -531,7 +543,8 @@ export function MusicPlayer({
                   bottom: "auto",
                   right: "auto",
                   opacity: 1,
-                  zIndex: 91,
+                  // Acima do "Tocando agora", que sobe de camada quando há tela cheia aberta.
+                  zIndex: zVideoDoPlayer(sobreTelaCheia),
                 }
               : undefined
           }

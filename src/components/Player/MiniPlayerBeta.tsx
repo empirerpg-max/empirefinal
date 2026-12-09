@@ -7,6 +7,8 @@ import { useMovimento } from "@/hooks/useMovimento";
 import { haptic } from "@/lib/telegram";
 import { CLASSE_TOQUE, DESFOQUE, SEM_DESFOQUE, DURACAO, CURVA_SAIDA, MOLA } from "@/lib/movimento";
 import { fracaoTocada, type ControlesPlayer, type LayoutPlayer } from "@/lib/player/layout";
+import { posicaoMiniPlayer } from "@/lib/player/sobreposicao";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
 import { ALTURA_BARRA_PLAYER_PX, ALTURA_MINI_PLAYER_PX } from "@/lib/casca/abas";
 import { Equalizador } from "./Equalizador";
 import { MenuFaixa } from "./MenuFaixa";
@@ -57,11 +59,21 @@ export function MiniPlayerBeta({
   const barra = layout === "barra";
   const fracao = fracaoTocada(c.tempo, c.duracao);
 
+  // Com tela cheia aberta por cima (página de lançamento etc.), o mini sobe de camada e
+  // desce pro rodapé — senão fica coberto, ou flutuando onde a barra de abas não está.
+  const { sobreTelaCheia } = useEmpirePlayer();
+  const lugar = posicaoMiniPlayer({ barra, sobreAbas, sobreTelaCheia });
   const posicao: CSSProperties = barra
-    ? { left: 0, right: 0, bottom: 0, height: ALTURA_BARRA_PLAYER_PX }
+    ? { left: 0, right: 0, bottom: lugar.bottom, height: ALTURA_BARRA_PLAYER_PX, zIndex: lugar.zIndex }
     : celular
-      ? { left: 8, right: 8, bottom: sobreAbas ? "calc(var(--casca-baixo) + 6px)" : "var(--casca-baixo)", height: ALTURA_MINI_PLAYER_PX }
-      : { left: "calc(var(--casca-esquerda) + 12px)", right: 12, bottom: "var(--casca-baixo)", height: ALTURA_MINI_PLAYER_PX };
+      ? { left: 8, right: 8, bottom: lugar.bottom, height: ALTURA_MINI_PLAYER_PX, zIndex: lugar.zIndex }
+      : {
+          left: sobreTelaCheia ? 12 : "calc(var(--casca-esquerda) + 12px)",
+          right: 12,
+          bottom: lugar.bottom,
+          height: ALTURA_MINI_PLAYER_PX,
+          zIndex: lugar.zIndex,
+        };
 
   // Sobe com desfoque (com "reduzir movimento", só opacidade).
   const entrada = mov.reduzir
@@ -94,7 +106,7 @@ export function MiniPlayerBeta({
         initial={entrada.initial as any}
         animate={entrada.animate as any}
         style={posicao}
-        className={`fixed z-[55] flex cursor-pointer items-center overflow-hidden bg-folha-2 text-foreground has-[[data-abrir-player]:focus-visible]:ring-2 has-[[data-abrir-player]:focus-visible]:ring-destaque ${
+        className={`fixed flex cursor-pointer items-center overflow-hidden bg-folha-2 text-foreground has-[[data-abrir-player]:focus-visible]:ring-2 has-[[data-abrir-player]:focus-visible]:ring-destaque ${
           barra ? "gap-4 border-t border-linha px-6" : "gap-2.5 rounded-[14px] px-2 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)]"
         }`}
       >
