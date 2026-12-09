@@ -317,6 +317,53 @@ test("criar post: D1 + item `update A{linha}:M{linha}` com as 13 células, sem t
   expect(prestigios.map((x) => x.chave)).toContain("post_social");
 });
 
+/**
+ * Faz as `n` primeiras leituras de "próxima linha" esperarem umas pelas outras: todas veem o MESMO
+ * MAX(linha), como duas pessoas postando no mesmo instante. Sem isso a corrida depende da sorte.
+ */
+function forcarLeiturasSimultaneasDeLinha(n: number) {
+  const g = globalThis as unknown as { __CATALOGO_DB__: { prepare: (s: string) => any } };
+  const prepOriginal = g.__CATALOGO_DB__.prepare;
+  let chegaram = 0;
+  let liberar!: () => void;
+  const porta = new Promise<void>((r) => (liberar = r));
+  let preparadas = 0;
+  g.__CATALOGO_DB__.prepare = (sql: string) => {
+    const st = prepOriginal(sql);
+    if (!/^SELECT MAX\(linha\)/.test(sql) || preparadas++ >= n) return st;
+    return {
+      ...st,
+      all: async () => {
+        const r = await st.all(); // lê o MAX AGORA...
+        if (++chegaram >= n) liberar();
+        await porta; // ...e só segue quando todos leram
+        return r;
+      },
+    };
+  };
+}
+
+test("dois posts que leram a MESMA linha ao mesmo tempo: o segundo escolhe a seguinte (guarda de linha)", async () => {
+  await ligarD1();
+  forcarLeiturasSimultaneasDeLinha(2);
+  const t2 = await issueSessionToken("Outra", "55556");
+  const [a, b] = await Promise.all([criarPost({ texto: "a" }, "55555", tokenJogador), criarPost({ texto: "b" }, "55556", t2)]);
+  expect([a.status, b.status]).toEqual([200, 200]);
+  const linhas = (sqlite.query("SELECT linha FROM social_post WHERE linha >= 6 ORDER BY linha").all() as { linha: number }[]).map((l) => l.linha);
+  expect(linhas).toEqual([6, 7]);
+  expect(fila().map((i) => i.intervalo).sort()).toEqual(["A6:M6", "A7:M7"]);
+});
+
+test("dois comentários que leram a MESMA linha ao mesmo tempo: o segundo escolhe a seguinte", async () => {
+  await ligarD1();
+  forcarLeiturasSimultaneasDeLinha(2);
+  const t2 = await issueSessionToken("Outra", "55556");
+  await Promise.all([comentar("p-1", "um", "55555", tokenJogador), comentar("p-1", "dois", "55556", t2)]);
+  const linhas = (sqlite.query("SELECT linha FROM social_comentario ORDER BY linha").all() as { linha: number }[]).map((l) => l.linha);
+  expect(linhas).toEqual([2, 3, 4]);
+  expect(fila().filter((i) => i.aba === "SOCIAL_COMMENTS").map((i) => i.intervalo).sort()).toEqual(["A3:E3", "A4:E4"]);
+});
+
 test("dois posts ao mesmo tempo não dividem a mesma linha da planilha", async () => {
   await ligarD1();
   const t2 = await issueSessionToken("Outra", "55556");
