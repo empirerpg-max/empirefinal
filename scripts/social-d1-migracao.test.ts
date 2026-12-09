@@ -115,3 +115,41 @@ test("ligar vale depois de migração conferida; desligar volta", async () => {
   expect(await S.leituraSocialNoD1()).toBe(false);
   expect(await estadoAbaSemCache("Social")).toBe("off");
 });
+
+// ---------- a rota `migrar` não pode desfazer o que só existe no D1 ----------
+const { googleSheetsService } = await import(R + "services/googleSheetsService.ts");
+const A = await import(R + "controllers/adminMigrarSocialD1Controller.ts");
+const chamar = (acao: string) =>
+  A.adminMigrarSocialD1Controller(new Request(`http://x/api/admin/social-d1/${acao}`, { method: "POST" }), acao);
+const ABA_DE = (a: string) =>
+  a === "SOCIAL_POSTS" ? abas.posts : a === "SOCIAL_COMMENTS" ? abas.comentarios : a === "SOCIAL_PERFIS" ? abas.perfis : abas.news;
+const lerFresco = async (aba: string, faixa?: string) => {
+  expect(faixa).toBeTruthy(); // toda leitura com faixa explícita
+  return ABA_DE(aba);
+};
+
+test("migrar com a leitura já ligada: 409 e nada é regravado (repost/curtida só do D1 sobrevivem)", async () => {
+  (googleSheetsService.usuarios as { readValuesFresh: unknown }).readValuesFresh = lerFresco;
+  expect((await chamar("migrar")).status).toBe(200);
+  expect((await chamar("ligar")).status).toBe(200);
+  S._zerarCacheSocialParaTeste();
+  // algo que só existe no D1: um repost subiu o post e uma curtida nova entrou
+  sqlite.query("UPDATE social_post SET ultima_atividade_ms = 99999999999999 WHERE id = 'p-1'").run();
+  sqlite
+    .query("INSERT INTO social_curtida (post_id, jogador_id, artista, rede, data_ms) VALUES ('p-1', '99', 'Nova', 'Instagram', 5)")
+    .run();
+  const r = await chamar("migrar");
+  expect(r.status).toBe(409);
+  expect((await r.json()).error).toContain("desligue a leitura no D1");
+  expect(sqlite.query("SELECT ultima_atividade_ms u FROM social_post WHERE id = 'p-1'").get()).toEqual({ u: 99999999999999 });
+  expect(sqlite.query("SELECT COUNT(*) c FROM social_curtida WHERE jogador_id = '99'").get()).toEqual({ c: 1 });
+});
+
+test("migrar com a leitura desligada continua funcionando", async () => {
+  (googleSheetsService.usuarios as { readValuesFresh: unknown }).readValuesFresh = lerFresco;
+  expect((await chamar("migrar")).status).toBe(200);
+  await chamar("ligar");
+  await chamar("desligar");
+  S._zerarCacheSocialParaTeste();
+  expect((await chamar("migrar")).status).toBe(200);
+});

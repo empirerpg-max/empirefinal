@@ -45,6 +45,17 @@ export async function adminMigrarSocialD1Controller(_request: Request, acao: str
     }
 
     if (acao === "migrar") {
+      // A carga regrava ultima_atividade_ms e analytics_json pela aba: com a leitura já ligada isso
+      // desfaria repost e curtida que só existem no D1 ("nada some"). Quem recarrega desliga antes.
+      if ((await estadoSocial()) === "on") {
+        return json(
+          {
+            success: false,
+            error: "Recusado: desligue a leitura no D1 antes de recarregar (a carga sobrescreveria curtidas e reposts que só existem no D1).",
+          },
+          409,
+        );
+      }
       const r = await migrarSocialDasAbas(await lerAbas());
       return json({
         success: r.conferido,
