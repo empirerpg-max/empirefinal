@@ -73,6 +73,8 @@ export function respostasAninhadas(lista: ComentarioTopico[]): { raiz: Comentari
   return raizes.map((raiz) => ({ raiz, respostas: respostas.get(raiz.id) || [] }));
 }
 
+/** Respiro antes da 2ª tentativa da rota primária do tópico (falha passageira do servidor). */
+export const ESPERA_NOVA_TENTATIVA_MS = 700;
 export const TEMPO_LIMITE_COMENTARIOS_MS = 35_000; // Forum.tsx COMMENTS_FETCH_TIMEOUT_MS
 const ABA: Record<TipoLancamento, string> = { musica: "musicas", video: "videos", album: "albuns" };
 
@@ -89,6 +91,8 @@ export type ResultadoComentarios = {
   /** "ID do tópico" real da planilha (`media.topicId`); "" se não veio. */
   topicIdReal: string;
   erro: boolean;
+  /** A rota primária falhou (não 404) nas duas tentativas: os dados do tópico não vieram, mas o tópico pode existir. */
+  falhaNoTopico: boolean;
   /** Uma busca mais nova começou: este resultado não deve ser aplicado. */
   descartado: boolean;
 };
@@ -98,15 +102,35 @@ export type ResultadoComentarios = {
  * reserva `/api/forum/comments`. `aindaVale()` = o token de corrida ainda é o desta busca.
  */
 export async function carregarComentarios(ref: RefLancamento, aindaVale: () => boolean): Promise<ResultadoComentarios> {
-  const vazio = { comentarios: [], media: null, topicIdReal: "", erro: false, descartado: false };
+  const vazio = { comentarios: [], media: null, topicIdReal: "", erro: false, descartado: false, falhaNoTopico: false };
   try {
-    let falhaDeRede = false;
-    const resForum = await fetchComTimeout(`/api/empire-play/forum/${ABA[ref.tipo]}/${encodeURIComponent(ref.id)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => {
-        falhaDeRede = true;
-        return null;
+    // Rota primária (dados do tópico). 404 = o tópico não existe. Qualquer outra falha (5xx, 429, rede caída) é
+    // passageira: tenta mais uma vez depois de um respiro; se falhar de novo, é `falhaNoTopico` (a página mostra
+    // "Não deu para carregar" com "Tentar de novo", nunca "Tópico não encontrado" — relato do dono, 08/12, Theatrical).
+    // Estouro do tempo limite (35 s) não repete: a espera já foi longa.
+    const urlPrimaria = `/api/empire-play/forum/${ABA[ref.tipo]}/${encodeURIComponent(ref.id)}`;
+    const buscarPrimaria = () =>
+      fetchComTimeout(urlPrimaria).then((r) => {
+        if (r.ok) return r.json();
+        if (r.status === 404) return null;
+        throw new Error(`HTTP ${r.status}`);
       });
+    let falhaDeRede = false;
+    let resForum: any = null;
+    try {
+      resForum = await buscarPrimaria();
+    } catch (e) {
+      const estourou = (e as { name?: string } | null)?.name === "AbortError";
+      if (!estourou) {
+        if (!aindaVale()) return { ...vazio, descartado: true };
+        await new Promise((r) => setTimeout(r, ESPERA_NOVA_TENTATIVA_MS));
+        if (!aindaVale()) return { ...vazio, descartado: true };
+        resForum = await buscarPrimaria().catch(() => {
+          falhaDeRede = true;
+          return null;
+        });
+      } else falhaDeRede = true;
+    }
     if (!aindaVale()) return { ...vazio, descartado: true };
     const media = resForum?.data?.media ?? null;
     const titulo = String(media?.title || ref.id);
@@ -153,8 +177,8 @@ export async function carregarComentarios(ref: RefLancamento, aindaVale: () => b
     }
     if (!aindaVale()) return { ...vazio, descartado: true };
     const topicIdReal = String(media?.topicId || "");
-    if (falhaDeRede && comentarios.length === 0) return { comentarios: [], media, topicIdReal, erro: true, descartado: false };
-    return { comentarios, media, topicIdReal, erro: false, descartado: false };
+    if (falhaDeRede && comentarios.length === 0) return { comentarios: [], media, topicIdReal, erro: true, descartado: false, falhaNoTopico: true };
+    return { comentarios, media, topicIdReal, erro: false, descartado: false, falhaNoTopico: falhaDeRede };
   } catch (err) {
     console.error("Erro ao carregar comentários:", err);
     return aindaVale() ? { ...vazio, erro: true } : { ...vazio, descartado: true };

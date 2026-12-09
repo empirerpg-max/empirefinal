@@ -23,8 +23,10 @@ export function useTopicoBeta(ref: RefLancamento) {
   const meuId = jogador?.id || "";
   const [topico, setTopico] = useState<Record<string, any> | null>(null);
   const [comentarios, setComentarios] = useState<ComentarioTopico[]>([]);
-  const [carregando, setCarregando] = useState(false);
+  // Começa carregando: no 1º desenho ainda não há resposta (sem isso "Tópico não encontrado" piscava um quadro).
+  const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
+  const [falhaNoTopico, setFalhaNoTopico] = useState(false);
   const [topicIdReal, setTopicIdReal] = useState("");
   const [adminCarregando, setAdminCarregando] = useState<"pendente" | "excluir" | null>(null);
   const [adminMensagem, setAdminMensagem] = useState<string | null>(null);
@@ -37,6 +39,7 @@ export function useTopicoBeta(ref: RefLancamento) {
     const meu = ++token.current;
     setCarregando(true);
     setErro(false);
+    setFalhaNoTopico(false);
     // Só limpa o id real ao trocar de tópico, nunca numa recarga do mesmo (Forum.tsx, 2026-11-30).
     const chave = `${ref.tipo}:${ref.id}`;
     if (idDoTopico.current !== chave) {
@@ -49,6 +52,7 @@ export function useTopicoBeta(ref: RefLancamento) {
     if (r.topicIdReal) setTopicIdReal(r.topicIdReal);
     setComentarios(r.comentarios);
     setErro(r.erro);
+    setFalhaNoTopico(r.falhaNoTopico);
     setCarregando(false);
   }, [ref.tipo, ref.id, ref.origem]);
 
@@ -173,5 +177,5 @@ export function useTopicoBeta(ref: RefLancamento) {
   );
 
   // Não há "excluir comentário" (o Fórum de hoje não tem essa rota); excluir o TÓPICO é só `acoesAdmin.excluirTopico`.
-  return { topico, comentarios, carregando, erro, recarregar, comentar, reagir, editar, acoesAdmin, topicIdReal };
+  return { topico, comentarios, carregando, erro, falhaNoTopico, recarregar, comentar, reagir, editar, acoesAdmin, topicIdReal };
 }
