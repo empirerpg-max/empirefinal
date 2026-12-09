@@ -5,20 +5,20 @@
 #
 # Uso: scripts/conferir-tv.sh            (tudo)
 #      PULAR=navegador scripts/conferir-tv.sh   (só testes e tsc)
-# Precisa dos servidores rodando: app em :8799 e a base da fase em :8796
+# Precisa dos servidores rodando: app em :8799 e a base da fase em :8798
 # (BASE_ANTERIOR e BASE_SALA, as duas na MESMA base — ver abaixo).
 #   scripts/laco.sh /home/user/empirefinal 8799
-#   scripts/laco.sh /home/user/base-faseD  8796   (git worktree add /home/user/base-faseD 0e56c0a7)
+#   scripts/laco.sh /home/user/base-fase4  8798   (git worktree add /home/user/base-fase4 4fbfbf8)
 set -u
 cd "$(dirname "$0")/.."
 LOG="${TMPDIR:-/tmp}/conferir-tv"; mkdir -p "$LOG"
-# Base da fase D: o merge-base da branch com o main (0e56c0a7). As bases velhas das
-# fases 1d/2+3 (c805f06 em :8798, 655e862 em :8797) ficaram para trás — comparar com
-# elas provava "idêntico à versão de duas fases atrás", não à versão de hoje.
-# A sala fixa (`?sala=ao-vivo`) JÁ existe em 0e56c0a7, então uma base só serve às duas
+# Base da fase 4: o merge-base da branch com o main (4fbfbf8, a fase D já no main). As bases
+# velhas (0e56c0a7 da fase D em :8796, c805f06 e 655e862 das fases 1d/2+3) ficaram para trás —
+# comparar com elas provava "idêntico à versão de fases atrás", não à versão de hoje.
+# A sala fixa (`?sala=ao-vivo`) JÁ existe nela, então uma base só serve às duas
 # variáveis; BASE_SALA continua separada para o dia em que a base da sala divergir.
 APP="${APP:-http://localhost:8799}"                        # este repositório
-BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8796}"   # base da fase D (0e56c0a7)
+BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8798}"   # base da fase 4 (4fbfbf8)
 BASE_SALA="${BASE_SALA:-$BASE_ANTERIOR}"                  # mesma base (tem a sala fixa)
 ERROS_TSC_CONHECIDOS="${ERROS_TSC_CONHECIDOS:-1}"
 falhas=0
@@ -126,11 +126,11 @@ etapa "testes do medidor de custo" bun test scripts/medir-custo-servidor.test.ts
 # Depois de BAIXAR o número, regravar com `bun scripts/leituras-sem-faixa.ts --gravar`.
 etapa "leituras sem faixa de células (catraca)" bun scripts/leituras-sem-faixa.ts --conferir
 etapa "testes da catraca de leituras" bun test scripts/leituras-sem-faixa.test.ts
-# Fase D (Task 12): catraca dos intervalos que correm com a aba ESCONDIDA. Pede
-# `agendarVisivel` (src/lib/intervaloVisivel.ts) em todo intervalo novo.
 # d1/schema.sql tem de bater com os CREATE dos serviços (índice velho não é recriado pelo IF NOT EXISTS).
 etapa "d1/schema.sql x serviços (catraca)" bun scripts/schema-vs-servico.ts
 etapa "testes da catraca do schema" bun test scripts/schema-vs-servico.test.ts
+# Fase D (Task 12): catraca dos intervalos que correm com a aba ESCONDIDA. Pede
+# `agendarVisivel` (src/lib/intervaloVisivel.ts) em todo intervalo novo.
 etapa "intervalos sem guarda de visibilidade (catraca)" bun scripts/polling-sem-visibilidade.ts --conferir
 etapa "testes da catraca de intervalos" bun test scripts/polling-sem-visibilidade.test.ts
 # Fase D (Task 12): catraca do `Suspense` com fallback de caixa VAZIA (miolo branco
@@ -158,6 +158,10 @@ etapa "testes da fase D (cache compartilhado e faixas)" bun test \
   scripts/semanas-edicao-charts-kv.test.ts \
   scripts/forum-topico-faixa.test.ts
 etapa "testes isolados (mock.module)" isolados
+# Fase 4 (Empire Social no D1): os testes do Social que NÃO usam mock.module (conversão, carga, leitura paginada,
+# validação). Os que usam (escrita, seguidores, rotas de admin) já entram em "testes isolados" acima.
+etapa "testes do Social no D1 (fase 4)" bun test scripts/social-d1-conversao.test.ts scripts/social-d1-migracao.test.ts \
+  scripts/social-paginacao.test.ts scripts/social-posts-d1.test.ts scripts/social-validacao.test.ts
 
 if [ "${PULAR:-}" != "navegador" ]; then
   # PRÉ-VOO (2 s): os servidores servem um app que ARRANCA? Em 09/12 um `bun run build`
@@ -201,6 +205,9 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "percepção de velocidade (fase D)" node scripts/navegador/percepcao-d.mjs
   etapa "percepção de velocidade (prova do mecanismo)" node scripts/navegador/percepcao-d.mjs --prova
   etapa "tetos de pedidos 2+3" node scripts/navegador/tetos-2-3.mjs
+  # Fase 4 (E1): pedidos do Social (abrir, rolar 3 páginas, perfil do artista) contra a base de antes da fase 4 (:8798) + a prova do mecanismo.
+  etapa "tetos de pedidos 4" node scripts/navegador/tetos-4.mjs
+  etapa "testes dos tetos 4" bun test scripts/tetos-4.test.ts
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs
