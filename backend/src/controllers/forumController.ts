@@ -38,10 +38,12 @@ const USUARIOS_SHEET = "Usuários";
 // escrita (novo comentário, edição, reação) pra quem acabou de agir ver
 // o resultado na mesma hora.
 const COMENTARIOS_CACHE_TTL_MS = 15_000;
-let comentariosProcessadosCache: { data: ComentarioProcessado[]; expiresAt: number } | null = null;
+// Um cache POR ABA (09/12): a reserva do Fórum só quer os comentários de UM tópico, que é de um tipo só — ler as três
+// abas pra jogar duas fora era o grosso do custo dessa rota.
+const comentariosProcessadosCache = new Map<TipoComentarioAba, { data: ComentarioProcessado[]; expiresAt: number }>();
 
 export function invalidarCacheComentariosForum(): void {
-  comentariosProcessadosCache = null;
+  comentariosProcessadosCache.clear();
 }
 
 /**
@@ -1163,67 +1165,64 @@ export async function createCommentController(
   }
 }
 
-async function carregarTodosComentariosProcessados(): Promise<ComentarioProcessado[]> {
-  if (comentariosProcessadosCache && comentariosProcessadosCache.expiresAt > Date.now()) {
-    return comentariosProcessadosCache.data;
-  }
+/** Aba de comentários de cada tipo, com a coluna da data (as abas não usam o mesmo esquema). */
+const ABA_DE_COMENTARIO = {
+  musica: { aba: "Comentarios_Musicas", colunaData: 5 },  // F
+  video: { aba: "Comentarios_MV", colunaData: 4 },        // E
+  album: { aba: "Comentarios_Albuns", colunaData: 4 },    // E
+} as const;
+export type TipoComentarioAba = keyof typeof ABA_DE_COMENTARIO;
+const TODAS_AS_ABAS = Object.keys(ABA_DE_COMENTARIO) as TipoComentarioAba[];
 
-  // "Comentarios_Videos" não existe mais — Vídeos e Music Videos foram
-  // consolidados em "Comentarios_MV".
-  // Fase D, Task 3 (achado A2). Duas coisas mudaram aqui, e nenhuma muda a
-  // resposta (provado por `scripts/forum-comentarios-d1.test.ts`):
-  //
-  // 1. As três abas são lidas em `A:G` em vez de `A:ZZ`. A resposta só usa
-  //    A..G (tópico, jogador, nome, comentário, data, replyTo) — o resto das
-  //    colunas vinha junto e era jogado fora. Mesmo número de chamadas, uma
-  //    fração dos dados (são as abas mais compridas do app).
-  // 2. A aba `Usuários` NÃO é mais lida aqui. Ela era lida INTEIRA a cada
-  //    tópico aberto só pela foto de quem comentou; agora vem do mapa em
-  //    cache de 10 min (`fotoPerfilPorId.ts`), que quem troca a própria foto
-  //    invalida na hora. É uma das 4 leituras de aba inteira, eliminada.
-  const [musicaComments, mvComments, albumComments, fotoPorJogadorId] = await Promise.all([
-    googleSheetsService.principal.readValues("Comentarios_Musicas", "A:G").catch(() => []),
-    googleSheetsService.principal.readValues("Comentarios_MV", "A:G").catch(() => []),
-    googleSheetsService.principal.readValues("Comentarios_Albuns", "A:G").catch(() => []),
-    fotosPorJogadorId(),
+/**
+ * Comentários de UMA aba, já no formato da resposta.
+ *
+ * Fase D, Task 3 (achado A2): a aba é lida em `A:G` (a resposta só usa A..G) e a aba `Usuários` não é lida aqui — a
+ * foto de quem comentou vem do mapa em cache de 10 min (`fotoPerfilPorId.ts`), que quem troca a própria foto
+ * invalida na hora.
+ *
+ * replyTo SEMPRE em G (índice 6, dedicada) nas 3 abas — antes colidia com a coluna de Reações (bug confirmado em
+ * 2026-10-06, ver buildCommentRow).
+ */
+async function comentariosDaAba(tipo: TipoComentarioAba, fotos: () => Promise<Map<string, string>>): Promise<ComentarioProcessado[]> {
+  const guardado = comentariosProcessadosCache.get(tipo);
+  if (guardado && guardado.expiresAt > Date.now()) return guardado.data;
+
+  const { aba, colunaData } = ABA_DE_COMENTARIO[tipo];
+  const [linhas, fotoPorJogadorId] = await Promise.all([
+    googleSheetsService.principal.readValues(aba, "A:G").catch(() => [] as string[][]),
+    fotos(),
   ]);
+  const data: ComentarioProcessado[] =
+    !linhas || linhas.length <= 1
+      ? []
+      : linhas.slice(1).map((r, idx) => {
+          const jogadorId = r[1] || "";
+          return {
+            id: `${tipo}_${idx + 1}`,
+            tipo,
+            topicId: r[0] || "",
+            jogadorId,
+            jogador: r[2] || "",
+            comentario: r[3] || "",
+            data: r[colunaData] || "",
+            replyTo: r[6] || "",
+            foto: fotoPorJogadorId.get(jogadorId) || "",
+          };
+        });
 
-  // Cada aba tem seu próprio schema de colunas (ver buildCommentRow acima) —
-  // o parse precisa respeitar isso, não dá pra usar posições genéricas.
-  // replyTo agora SEMPRE em G (índice 6, dedicada) nas 3 abas — antes
-  // colidia com a coluna de Reações (bug confirmado em 2026-10-06, ver
-  // buildCommentRow). Data fica em F pra Comentarios_Musicas, E pras
-  // outras duas.
-  const formatMusicaOrAlbumStyle = (rows: string[][], tipo: string, dataIndex: number) => {
-    if (!rows || rows.length <= 1) return [];
-    const replyToIndex = 6; // G
-    return rows.slice(1).map((r, idx) => {
-      const jogadorId = r[1] || "";
-      return {
-        id: `${tipo}_${idx + 1}`,
-        tipo,
-        topicId: r[0] || "",
-        jogadorId,
-        jogador: r[2] || "",
-        comentario: r[3] || "",
-        data: r[dataIndex] || "",
-        replyTo: r[replyToIndex] || "",
-        foto: fotoPorJogadorId.get(jogadorId) || "",
-      };
-    });
-  };
+  comentariosProcessadosCache.set(tipo, { data, expiresAt: Date.now() + COMENTARIOS_CACHE_TTL_MS });
+  return data;
+}
 
-  const allComments = [
-    ...formatMusicaOrAlbumStyle(musicaComments, "musica", 5), // F
-    ...formatMusicaOrAlbumStyle(mvComments, "video", 4), // E
-    ...formatMusicaOrAlbumStyle(albumComments, "album", 4), // E
-  ];
-
-  comentariosProcessadosCache = {
-    data: allComments,
-    expiresAt: Date.now() + COMENTARIOS_CACHE_TTL_MS,
-  };
-  return allComments;
+/** Sem `tipos`, lê as três abas (o resumo do Fórum precisa de todas). Com um tipo só, lê UMA aba. */
+async function carregarTodosComentariosProcessados(tipos: TipoComentarioAba[] = TODAS_AS_ABAS): Promise<ComentarioProcessado[]> {
+  // O mapa de fotos é pedido UMA vez por pedido, não uma por aba (ele tem cache próprio de 10 min, mas duas chamadas
+  // no mesmo instante ainda leriam a aba `Usuários` duas vezes).
+  let pedido: Promise<Map<string, string>> | null = null;
+  const fotos = () => (pedido ??= fotosPorJogadorId());
+  const partes = await Promise.all(tipos.map((t) => comentariosDaAba(t, fotos)));
+  return partes.flat();
 }
 
 export async function getCommentsController(request: Request): Promise<Response> {
@@ -1237,15 +1236,13 @@ export async function getCommentsController(request: Request): Promise<Response>
   );
 
   try {
-    let allComments = await carregarTodosComentariosProcessados();
-
     // IDs antigos numéricos ("201") se repetem entre música e vídeo — com o
-    // tipo informado, só devolve comentários da aba certa.
+    // tipo informado, só devolve comentários da aba certa. E, sabendo o tipo, lê SÓ a aba dele: ler as três pra
+    // descartar duas era o grosso do custo desta rota (09/12).
     const tipoParam = (url.searchParams.get("tipoMedia") || "").trim().toLowerCase();
     const tipoAba = tipoParam === "music-video" ? "video" : tipoParam;
-    if (tipoAba === "musica" || tipoAba === "video" || tipoAba === "album") {
-      allComments = allComments.filter((c) => c.tipo === tipoAba);
-    }
+    const umTipo = tipoAba === "musica" || tipoAba === "video" || tipoAba === "album" ? (tipoAba as TipoComentarioAba) : null;
+    let allComments = await carregarTodosComentariosProcessados(umTipo ? [umTipo] : undefined);
 
     if (topicIdParam) {
       const norm = normalizeComparison(topicIdParam);

@@ -1,0 +1,170 @@
+// Quanto custa abrir um tópico do Fórum, em leituras da planilha.
+//
+// POR QUE EXISTE (09/12, dono: "é urgente resolver essa leitura e lentidão"): o pior caso era o mais comum num
+// lançamento novo — tópico SEM comentário. O caminho rápido do D1 exigia 1+ comentário lá, então um tópico vazio caía
+// no caminho da planilha E ainda fazia o app pedir a reserva (/api/forum/comments), que lia as TRÊS abas de
+// comentários inteiras pra devolver uma lista vazia. Quatro leituras de aba inteira pra mostrar "nenhum comentário".
+//
+// Roda em processo, com o Google e o D1 falsos (mesmo jeito de scripts/forum-topico-album.test.ts).
+// Uso: scripts/rodar-testes-isolados.sh scripts/forum-topico-custo.test.ts
+import { describe, expect, it, beforeEach, mock } from "bun:test";
+
+const R = new URL("../backend/src/", import.meta.url).pathname;
+const ID_TOPICO = "musica_1794000000000_abc";
+const CODIGO = "EMP001";
+
+mock.module(R + "google/service-account.ts", () => ({
+  getGoogleAccessToken: async () => "tok",
+  getDriveOAuthAccessToken: async () => "tok",
+  readRuntimeEnv: () => "",
+}));
+mock.module(R + "services/logSistemaService.ts", () => ({
+  registrarLogSistema: async () => {},
+  traduzirErroEscrita: () => ({ causaProvavel: "", comoResolver: "" }),
+}));
+
+/** Abas lidas no Google neste cenário (o que se quer medir). */
+let lidas: string[] = [];
+
+const CAB_COMENTARIOS = ["ID do tópico", "ID do jogador", "Jogador", "Comentário", "E", "Data", "Pai"];
+const ABAS: Record<string, string[][]> = {
+  Comentarios_Musicas: [CAB_COMENTARIOS, ["outro_topico", "111", "Ana", "num tópico qualquer", "", "01/12/2026", ""]],
+  Comentarios_MV: [CAB_COMENTARIOS],
+  Comentarios_Albuns: [CAB_COMENTARIOS],
+  Musicas: [["Nome da música", "ACT Principal", "ID do tópico", "Código único"], ["Teste - Faixa", "Teste", ID_TOPICO, CODIGO]],
+};
+const linhasDa = (aba: string): string[][] => ABAS[aba] ?? [["col1", "col2"]];
+function alvoDaUrl(url: string): string {
+  const m = /spreadsheets\/[^/]+\/values\/([^?:]+)/.exec(url);
+  if (m) return decodeURIComponent(m[1]).replace(/'/g, "");
+  try { return new URL(url).searchParams.get("sheet") ?? ""; } catch { return ""; }
+}
+const abaDaUrl = (url: string) => alvoDaUrl(url).split("!")[0];
+const json = (corpo: unknown) => new Response(JSON.stringify(corpo), { status: 200, headers: { "Content-Type": "application/json" } });
+
+(globalThis as Record<string, unknown>).fetch = async (entrada: unknown, init?: RequestInit) => {
+  const url = typeof entrada === "string" ? entrada : String((entrada as Request)?.url ?? entrada);
+  if (!/googleapis\.com|docs\.google\.com/.test(url)) return json({});
+  const aba = abaDaUrl(url);
+  if ((init?.method ?? "GET").toUpperCase() === "GET") lidas.push(alvoDaUrl(url) || aba);
+  if (url.includes("/gviz/tq")) {
+    const csv = linhasDa(aba).map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
+    return new Response(csv, { status: 200, headers: { "Content-Type": "text/csv" } });
+  }
+  if (url.includes(":batchGet")) return json({ valueRanges: [{ values: linhasDa(aba) }] });
+  if ((init?.method ?? "GET").toUpperCase() === "GET") return json({ values: linhasDa(aba) });
+  return json({ updates: { updatedRows: 1 }, replies: [] });
+};
+
+/** Quantos comentários o D1 diz ter na tabela de música (o cenário escolhe). */
+let comentariosNoD1 = 1;
+const LINHA_MUSICA = {
+  chave: `${CODIGO}|1`, codigo_unico: CODIGO, id_topico: ID_TOPICO, titulo: "Faixa", artista: "Teste",
+  capa_url: "https://drive/capa.jpg", audio_url: "https://drive/audio.mp3", data_lancamento: "10/11/2026",
+};
+function d1Falso() {
+  const resposta = (sql: string) => {
+    if (/FROM musicas WHERE id_topico/i.test(sql)) return [LINHA_MUSICA];
+    if (/count\(\*\).*comentarios_musicas.*coalesce/is.test(sql)) return [{ n: 0 }];
+    if (/count\(\*\).*FROM comentarios_musicas/is.test(sql)) return [{ n: comentariosNoD1 }];
+    if (/FROM comentarios_musicas WHERE id_topico/i.test(sql)) return [];
+    return [];
+  };
+  const stmt = (sql: string): unknown => ({
+    bind: () => stmt(sql),
+    run: async () => ({ results: [], success: true, meta: { changes: 0 } }),
+    all: async () => ({ results: resposta(sql), success: true, meta: { rows_read: 1 } }),
+    first: async () => resposta(sql)[0] ?? null,
+    raw: async () => [],
+  });
+  return { prepare: (sql: string) => stmt(sql), batch: async (s: unknown[]) => s.map(() => ({ results: [], success: true })), exec: async () => ({ count: 0, duration: 0 }) };
+}
+(globalThis as Record<string, unknown>).__CATALOGO_DB__ = d1Falso();
+(globalThis as Record<string, unknown>).__FLAGS_KV__ = { get: async () => null, put: async () => {}, delete: async () => {} };
+
+const { getEmpirePlayForumTopicController } = await import(R + "controllers/empirePlayController.ts");
+const { getCommentsController, invalidarCacheComentariosForum } = await import(R + "controllers/forumController.ts");
+const { invalidarNoKv } = await import(R + "services/cacheKv.ts");
+const { __zerarCacheDeLeituraParaTeste } = await import(R + "services/googleSheetsService.ts");
+const { chaveEspelho } = await import(R + "services/espelhoComentariosCompleto.ts");
+
+const abasDeComentarioLidas = () => lidas.filter((a) => a.startsWith("Comentarios_"));
+const mostrar = () => JSON.stringify(lidas);
+
+async function abrirTopico() {
+  lidas = [];
+  const res = await getEmpirePlayForumTopicController(
+    new Request(`https://x/api/empire-play/forum/musicas/${ID_TOPICO}`),
+    { tipo: "musicas", topicId: ID_TOPICO },
+  );
+  return { res, corpo: (await res.json()) as any };
+}
+
+beforeEach(async () => {
+  lidas = [];
+  invalidarCacheComentariosForum();
+  __zerarCacheDeLeituraParaTeste();
+  // O "espelho está em dia?" fica guardado 10 min (KV + isolate): cada cenário precisa decidir de novo.
+  await invalidarNoKv(chaveEspelho("musica"));
+});
+
+describe("tópico de música SEM comentário nenhum (lançamento novo)", () => {
+  it("com o espelho em dia, responde do D1 sem ler aba de comentário na planilha", async () => {
+    comentariosNoD1 = 1; // a aba falsa tem 1 linha de comentário (de outro tópico)
+    const { res, corpo } = await abrirTopico();
+    expect(res.status).toBe(200);
+    expect(corpo.data.comments).toEqual([]);
+    // A única coisa lida da planilha é a COLUNA A da aba (a contagem do espelho), e uma vez a cada 10 min pro app
+    // todo — não a aba inteira a cada tópico aberto.
+    expect(abasDeComentarioLidas()).toEqual(["Comentarios_Musicas!A:A"]);
+  });
+
+  it("marca a resposta como completa (`fonte: d1`), pra o app não pedir a reserva", async () => {
+    comentariosNoD1 = 1;
+    const { corpo } = await abrirTopico();
+    expect(corpo.data.fonte).toBe("d1");
+  });
+
+  it("segundo tópico aberto na mesma janela não lê NADA da planilha (a contagem fica guardada)", async () => {
+    comentariosNoD1 = 1;
+    await abrirTopico();
+    lidas = [];
+    const { corpo } = await abrirTopico();
+    expect(corpo.data.fonte).toBe("d1");
+    expect(abasDeComentarioLidas()).toEqual([]);
+  });
+
+  it("espelho fora de dia: volta ao caminho antigo e NÃO se diz completo", async () => {
+    comentariosNoD1 = 0; // D1 com menos comentários que a aba: não dá pra confiar
+    const { corpo } = await abrirTopico();
+    expect(corpo?.data?.fonte).toBeUndefined();
+    // Este é o caminho ANTIGO, e é a medida do que se ganhou: 5 abas INTEIRAS por tópico aberto (3 delas legadas, em
+    // A:ZZ), fora a reserva que o app ainda pediria depois — contra UMA coluna (A:A) guardada 10 min no caminho novo.
+    // A fase 3 do plano tira as abas legadas do caminho de leitura: quando tirar, esta lista encurta e o teste cobra.
+    expect(lidas).toEqual([
+      "Comentarios_Musicas!A:A",
+      "Comentarios_Musicas!A:H",
+      "Comentarios!A:ZZ",
+      "Comentarios_EmpirePlay!A:ZZ",
+      "Topicos_EmpirePlay!A:ZZ",
+      "Usuários!A:ZZ",
+    ]);
+  });
+});
+
+describe("reserva /api/forum/comments", () => {
+  it("sabendo o tipo, lê só a aba daquele tipo (antes lia as três)", async () => {
+    lidas = [];
+    const res = await getCommentsController(
+      new Request(`https://x/api/forum/comments?idTopico=${ID_TOPICO}&tipoMedia=musica`),
+    );
+    expect(res.status).toBe(200);
+    expect(abasDeComentarioLidas()).toEqual(["Comentarios_Musicas!A:G"]);
+  });
+
+  it("sem o tipo, continua lendo as três (quem chama antigo não quebra)", async () => {
+    lidas = [];
+    await getCommentsController(new Request(`https://x/api/forum/comments?idTopico=${ID_TOPICO}`));
+    expect(abasDeComentarioLidas().sort()).toEqual(["Comentarios_Albuns!A:G", "Comentarios_MV!A:G", "Comentarios_Musicas!A:G"]);
+  });
+});

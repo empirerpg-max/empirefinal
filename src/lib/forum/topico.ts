@@ -158,7 +158,10 @@ export async function carregarComentarios(ref: RefLancamento, aindaVale: () => b
         foto: c.foto || "",
       }));
     }
-    if (comentarios.length === 0) {
+    // `fonte: "d1"` = o servidor respondeu do espelho em dia e a lista está COMPLETA (vazia inclusive). Pedir a
+    // reserva aí seria pagar a leitura de uma aba inteira da planilha pra receber a mesma lista vazia.
+    const listaCompleta = resForum?.data?.fonte === "d1";
+    if (comentarios.length === 0 && !listaCompleta) {
       const res = await fetchComTimeout(
         `/api/forum/comments?titulo=${encodeURIComponent(titulo)}&idTopico=${encodeURIComponent(ref.id)}&tipoMedia=${ref.tipo}`,
       );

@@ -1,4 +1,5 @@
 import { topicoD1Incompleto } from "../services/forumD1Incompleto";
+import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
 import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
@@ -2215,7 +2216,10 @@ export async function getEmpirePlayForumTopicController(
               reply_to: number | null;
             }>();
           const linhasD1 = comentariosResult.results || [];
-          if (linhasD1.length > 0) {
+          // 0 linhas aqui só quer dizer "sem comentário" quando o espelho da aba está em dia (contagem igual à da
+          // planilha, uma leitura de coluna A por 10 min — ver espelhoComentariosCompleto). Sem essa prova, continua
+          // valendo a regra antiga: 0 linhas cai no caminho da planilha, que tem todos os comentários.
+          if (linhasD1.length > 0 || (await espelhoDeComentariosCompleto("musica"))) {
             const rawMediaRapido = musicaD1RowToSheetRecord(musicaRow);
             const mediaItemRapido = buildCleanItem("Musicas", rawMediaRapido, 0);
             const semanasRapido = await getSemanasPorCodigoUnicoEdicaoCharts(
@@ -2252,7 +2256,10 @@ export async function getEmpirePlayForumTopicController(
             return new Response(
               JSON.stringify({
                 success: true,
-                data: { media: mediaItemRapido, comments: commentsRapido },
+                // `fonte: "d1"` = esta resposta veio do espelho em dia: a lista de comentários está COMPLETA,
+                // inclusive quando está vazia. O app usa isso pra não pedir a reserva (/api/forum/comments), que lê
+                // aba inteira da planilha — era o que fazia um tópico sem comentário ser o mais caro de abrir.
+                data: { media: mediaItemRapido, comments: commentsRapido, fonte: "d1" },
               }),
               { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
             );
@@ -2270,7 +2277,7 @@ export async function getEmpirePlayForumTopicController(
     try {
       const rapido = await topicoVideoRapido(topicIdParam, replyToColumnKey);
       if (rapido) {
-        return new Response(JSON.stringify({ success: true, data: rapido }), {
+        return new Response(JSON.stringify({ success: true, data: { ...rapido, fonte: "d1" } }), {
           status: 200,
           headers: { "Content-Type": "application/json; charset=utf-8" },
         });
@@ -2377,7 +2384,10 @@ export async function getEmpirePlayForumTopicController(
             return new Response(
               JSON.stringify({
                 success: true,
-                data: { media: mediaItemRapido, comments: commentsRapido },
+                // `fonte: "d1"` = esta resposta veio do espelho em dia: a lista de comentários está COMPLETA,
+                // inclusive quando está vazia. O app usa isso pra não pedir a reserva (/api/forum/comments), que lê
+                // aba inteira da planilha — era o que fazia um tópico sem comentário ser o mais caro de abrir.
+                data: { media: mediaItemRapido, comments: commentsRapido, fonte: "d1" },
               }),
               { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
             );
