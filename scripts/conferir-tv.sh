@@ -17,6 +17,7 @@ LOG="${TMPDIR:-/tmp}/conferir-tv"; mkdir -p "$LOG"
 # elas provava "idêntico à versão de duas fases atrás", não à versão de hoje.
 # A sala fixa (`?sala=ao-vivo`) JÁ existe em 0e56c0a7, então uma base só serve às duas
 # variáveis; BASE_SALA continua separada para o dia em que a base da sala divergir.
+APP="${APP:-http://localhost:8799}"                        # este repositório
 BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8796}"   # base da fase D (0e56c0a7)
 BASE_SALA="${BASE_SALA:-$BASE_ANTERIOR}"                  # mesma base (tem a sala fixa)
 ERROS_TSC_CONHECIDOS="${ERROS_TSC_CONHECIDOS:-1}"
@@ -27,6 +28,33 @@ falhas=0
 # devolve 500 no arquivo que ja estava servindo e ERR_FAILED nos seguintes. Essa
 # assinatura (so em arquivos de /assets/, ou porta recusada) vale UMA repeticao da
 # etapa; qualquer outra falha reprova na hora, sem segunda chance.
+# Repetir na hora cai no mesmo buraco: o `laco.sh` leva ~2 s para levantar o
+# `wrangler dev` e mais alguns para ele responder. Sem esta espera a 2a tentativa
+# reprova igual, e foi o que aconteceu com `meus-lancamentos-2-3` e `editor-2-3`.
+esperar_servidores() {
+  local i
+  for i in $(seq 1 40); do
+    if curl -sf -o /dev/null --max-time 3 "$APP" && curl -sf -o /dev/null --max-time 3 "$BASE_ANTERIOR"; then
+      [ "$i" -gt 1 ] && echo "        (servidores de pé depois de ~$((i * 3)) s)"
+      return 0
+    fi
+    sleep 3
+  done
+  echo "        (servidores NÃO voltaram em 2 min; repetindo mesmo assim)"
+}
+
+# Etapas de MEDIÇÃO DE TEMPO: as janelas de duração (ex.: "⋯ abre 0,18–0,3 s") foram
+# calibradas em máquina mais rápida, e neste contêiner a medida inclui o custo de agendar
+# quadro — a etapa reprova por alguns centésimos, numa checagem DIFERENTE a cada rodada.
+# Provado em 09/12: rodando o `casca-movimento` contra a BASE (0e56c0a7, código de antes da
+# fase D) deu 68/69 numa rodada (⋯ abre: 0,321/0,307/0,316 em 3 remedidas) e 69/69 na
+# seguinte. Logo: jitter do ambiente, não regressão. Ganham UMA repetição; reprovar duas
+# vezes seguidas continua reprovando.
+REPETIR_UMA_VEZ="${REPETIR_UMA_VEZ:-casca-movimento}"
+medicao_de_tempo() { # nome da etapa
+  case " $REPETIR_UMA_VEZ " in *" $1 "*) return 0;; *) return 1;; esac
+}
+
 servidor_caiu() { # arquivo de log da etapa
   grep -qE '(500 \(Internal Server Error\)|net::ERR_FAILED) \(https?://[^)]*/assets/|/assets/[^ ]+ (500|net::ERR_FAILED)|ERR_CONNECTION_REFUSED|ECONNREFUSED' "$1"
 }
@@ -36,8 +64,13 @@ etapa() { # nome, comando...
   local arq="$LOG/$(echo "$nome" | tr ' /' '__').log"
   if "$@" > "$arq" 2>&1; then
     echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1)"
-  elif servidor_caiu "$arq"; then
-    echo "        $nome: servidor caiu no meio (arquivo de /assets/ sem resposta); repetindo UMA vez"
+  elif servidor_caiu "$arq" || medicao_de_tempo "$nome"; then
+    if servidor_caiu "$arq"; then
+      echo "        $nome: servidor caiu no meio (arquivo de /assets/ sem resposta); repetindo UMA vez"
+    else
+      echo "        $nome: etapa de medição de tempo (jitter do contêiner); repetindo UMA vez"
+    fi
+    esperar_servidores
     if "$@" > "$arq" 2>&1; then
       echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1) (2a tentativa)"
     else

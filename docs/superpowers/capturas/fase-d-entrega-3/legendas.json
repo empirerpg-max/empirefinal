@@ -1,0 +1,25 @@
+{
+  "charts": {
+    "confere": "aos 700 ms, com o servidor a 3 s, o Charts mostrava um painel vazio sob o cabeçalho; agora mostra a fileira de abas e as linhas do esqueleto, então a pessoa vê a forma da tela antes do dado.",
+    "falta": [
+      "o esqueleto do Charts é de linhas, não das pílulas de categoria que a tela de verdade tem: a peça é a mesma de todas as telas, de propósito (precisa ser leve e carregar antes do pedaço da tela).",
+      "a fonte cai em sans-serif nesta captura sem rede (a fonte do app só carrega com internet)."
+    ]
+  },
+  "empire-play": {
+    "confere": "o Catálogo › Início não tinha nada dentro do <main> aos 700 ms; agora mostra abas e a grade de capas em esqueleto, no mesmo lugar em que as capas aparecem.",
+    "falta": [
+      "a grade do esqueleto tem 2 colunas fixas; a tela de verdade muda o número de colunas por largura."
+    ]
+  },
+  "forum": {
+    "confere": "a lista do Fórum ficava branca por ~1 s; agora mostra os filtros e as linhas dos tópicos em esqueleto. Vale também para o link direto (?id=) no 1º uso, que esperava até 3 s pelo estado do Beta.",
+    "falta": []
+  },
+  "meus-lancamentos": {
+    "confere": "Meus lançamentos abria vazio; agora mostra abas e linhas em esqueleto até a lista chegar.",
+    "falta": [
+      "o jogador desta captura é admin de teste com um artista só; a tela de verdade muda com quantos artistas a pessoa tem."
+    ]
+  }
+}
