@@ -64,12 +64,47 @@ export function hojeBrasilia(agora: Date = new Date()): number {
   return Date.UTC(a, m - 1, d);
 }
 
+/**
+ * Exceções pedidas pelo dono (09/12/2026), por Código único (Albuns!L):
+ * - álbuns lançados antes da regra existir: valem até 21/01/2027 (dia 22 já
+ *   não conta), qualquer que seja a data de lançamento;
+ * - Clara Kant - pré-flourish: janela de 49 dias (28 + 3 semanas).
+ */
+export const EXCECOES_JANELA: Record<string, { ateDia?: number; dias?: number; nome: string }> = {
+  empalbm061: { ateDia: Date.UTC(2027, 0, 21), nome: "Emma - SANTISSIMA" },
+  empalbm063: { ateDia: Date.UTC(2027, 0, 21), nome: "Rayna - In Honor of Music and Life Itself" },
+  empalbm089: { ateDia: Date.UTC(2027, 0, 21), nome: "Rayna - AFTERPARTY" },
+  empalbm090: { ateDia: Date.UTC(2027, 0, 21), nome: "Max Gorghan - FOLLIA" },
+  empalbm093: { ateDia: Date.UTC(2027, 0, 21), nome: "Cowboy Fresh - DERBY" },
+  empalbm094: { ateDia: Date.UTC(2027, 0, 21), nome: "Samantha Cooper - WELL, IT’S OVER" },
+  empalbm095: {
+    ateDia: Date.UTC(2027, 0, 21),
+    nome: "Amanda Brokne - TRAINWRECK (The 13th Anniversary Edition)",
+  },
+  empalbm099: { dias: 49, nome: "Clara Kant - pré-flourish" },
+};
+
 /** Álbum dentro dos primeiros 28 dias (dia do lançamento = dia 1). */
-export function dentroDoPrimeiroMes(dataLancamento: string, agora: Date = new Date()): boolean {
+export function dentroDoPrimeiroMes(
+  dataLancamento: string,
+  agora: Date = new Date(),
+  dias: number = DIAS_JANELA,
+): boolean {
   const dia = diaDaData(dataLancamento);
   if (dia === null) return false;
   const passados = Math.round((hojeBrasilia(agora) - dia) / DIA_MS);
-  return passados >= 0 && passados < DIAS_JANELA;
+  return passados >= 0 && passados < dias;
+}
+
+/** Regra normal (28 dias) ou a exceção do álbum, se houver. */
+export function dentroDaJanela(
+  codigoUnico: string,
+  dataLancamento: string,
+  agora: Date = new Date(),
+): boolean {
+  const exc = EXCECOES_JANELA[normalizeComparison(codigoUnico)];
+  if (exc?.ateDia !== undefined && hojeBrasilia(agora) <= exc.ateDia) return true;
+  return dentroDoPrimeiroMes(dataLancamento, agora, exc?.dias ?? DIAS_JANELA);
 }
 
 /** Parte pura: colunas E (faixas) e R (código) viram o mapa código → faixas. */
@@ -178,7 +213,7 @@ export async function registrarLinhaCategoriaAlbum(p: {
 }): Promise<void> {
   let categoria: string | null = null;
   try {
-    if (!p.jogador || !p.codigoUnico || !dentroDoPrimeiroMes(p.dataLancamento)) return;
+    if (!p.jogador || !p.codigoUnico || !dentroDaJanela(p.codigoUnico, p.dataLancamento)) return;
     categoria = categoriaPorFaixas(await faixasDoAlbum(p.codigoUnico));
     if (!categoria) return;
     const ok = await gravarLinhaRegistro([p.jogador, "", categoria]);
@@ -204,4 +239,96 @@ export async function registrarLinhaCategoriaAlbum(p: {
       detalheTecnico: err instanceof Error ? err.message : String(err),
     }).catch(() => {}),
   );
+}
+
+// ---- Retroativo (pedido do dono, 09/12/2026) ----
+// Quem já tinha comentado (com nota, 1 por jogador) nos álbuns da exceção
+// antes dela existir. Lista fixa, tirada do D1 (comentarios_albuns, sem
+// respostas) cruzada com as notas de Albuns!H em 09/12/2026 — quem comentar
+// daqui pra frente já ganha a linha na hora, então não entra aqui.
+export const RETROATIVO: { codigo: string; jogador: string }[] = [
+  ...["Justino", "Hugo", "Wesley", "Lucas B.", "Gilson"].map((j) => ({
+    codigo: "empalbm061",
+    jogador: j,
+  })),
+  ...["Wesley", "Justino", "Filipe"].map((j) => ({ codigo: "empalbm063", jogador: j })),
+  ...["Wesley", "Dani", "Justino"].map((j) => ({ codigo: "empalbm089", jogador: j })),
+  ...["Justino", "Chris", "Daniel", "Lucas B."].map((j) => ({ codigo: "empalbm090", jogador: j })),
+  { codigo: "empalbm093", jogador: "Wesley" },
+  { codigo: "empalbm094", jogador: "Wesley" },
+];
+const CHAVE_RETRO_FEITO = "registro:album-faixas:retro-feito";
+
+export interface ItemRetroativo {
+  chave: string;
+  album: string;
+  jogador: string;
+  faixas: number | null;
+  categoria: string | null;
+  jaGravado: boolean;
+}
+
+async function retroFeito(): Promise<string[]> {
+  const bruto = await kv()
+    ?.get(CHAVE_RETRO_FEITO)
+    .catch(() => null);
+  try {
+    const l = bruto ? JSON.parse(bruto) : [];
+    return Array.isArray(l) ? l : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Prévia do retroativo (não grava nada). */
+export async function previaRetroativo(): Promise<ItemRetroativo[]> {
+  const feitos = new Set(await retroFeito());
+  const itens: ItemRetroativo[] = [];
+  for (const r of RETROATIVO) {
+    const faixas = await faixasDoAlbum(r.codigo);
+    const chave = `${r.codigo}|${normalizeComparison(r.jogador)}`;
+    itens.push({
+      chave,
+      album: EXCECOES_JANELA[r.codigo]?.nome || r.codigo,
+      jogador: r.jogador,
+      faixas,
+      categoria: categoriaPorFaixas(faixas),
+      jaGravado: feitos.has(chave),
+    });
+  }
+  return itens;
+}
+
+/** Grava o retroativo (só o que ainda não foi). Falha vira pendência. */
+export async function gravarRetroativo(): Promise<{
+  gravados: number;
+  pendentes: number;
+  semCategoria: number;
+}> {
+  const itens = await previaRetroativo();
+  const feitos = await retroFeito();
+  let gravados = 0;
+  let pendentes = 0;
+  let semCategoria = 0;
+  for (const it of itens) {
+    if (it.jaGravado) continue;
+    if (!it.categoria) {
+      semCategoria++;
+      continue;
+    }
+    const ok = await gravarLinhaRegistro([it.jogador, "", it.categoria]).catch(() => false);
+    if (ok) gravados++;
+    else {
+      pendentes++;
+      await adicionarPendencia({
+        jogador: it.jogador,
+        categoria: it.categoria,
+        album: `${it.album} (retroativo)`,
+      }).catch(() => {});
+    }
+    // Marca nos dois casos: a pendência cuida do reenvio, e rodar de novo não duplica.
+    feitos.push(it.chave);
+    await kv()?.put?.(CHAVE_RETRO_FEITO, JSON.stringify(feitos));
+  }
+  return { gravados, pendentes, semCategoria };
 }

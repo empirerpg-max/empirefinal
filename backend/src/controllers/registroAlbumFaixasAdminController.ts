@@ -3,7 +3,9 @@
 // "descartar" }. Só admin.
 import { requestProvesAdmin } from "../services/sessionService";
 import {
+  gravarRetroativo,
   listarPendencias,
+  previaRetroativo,
   reenviarPendencia,
   removerPendencia,
 } from "../services/registroAlbumFaixas";
@@ -18,11 +20,17 @@ function json(body: unknown, status = 200): Response {
 export async function registroAlbumFaixasAdminController(request: Request): Promise<Response> {
   if (!(await requestProvesAdmin(request)))
     return json({ success: false, error: "Só admin." }, 403);
-  if (request.method === "GET")
-    return json({ success: true, pendencias: await listarPendencias() });
+  if (request.method === "GET") {
+    const [pendencias, retroativo] = await Promise.all([
+      listarPendencias(),
+      previaRetroativo().catch(() => []),
+    ]);
+    return json({ success: true, pendencias, retroativo });
+  }
   if (request.method !== "POST") return json({ success: false, error: "Use GET ou POST." }, 405);
 
   const body = (await request.json().catch(() => null)) as { id?: string; acao?: string } | null;
+  if (body?.acao === "retroativo") return json({ success: true, ...(await gravarRetroativo()) });
   const id = String(body?.id || "").trim();
   if (!id) return json({ success: false, error: "Faltou o id." }, 400);
   if (body?.acao === "descartar") {

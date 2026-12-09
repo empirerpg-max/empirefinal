@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
   categoriaPorFaixas,
+  dentroDaJanela,
   dentroDoPrimeiroMes,
+  RETROATIVO,
   diaDaData,
   faixasPorCodigoDeColunas,
 } from "./registroAlbumFaixas";
@@ -54,4 +56,26 @@ describe("faixasPorCodigoDeColunas", () => {
 
 it("escrita em EDIÇÃO CHARTS ÁLBUMS esquece o cache de faixas", () => {
   expect(derivadosDaAba("EDIÇÃO CHARTS ÁLBUMS")).toContain("edicaoChartsAlbuns:faixas-por-codigo");
+});
+
+describe("exceções (09/12/2026)", () => {
+  const dia = (iso: string) => new Date(`${iso}T15:00:00Z`);
+  it("álbuns antigos da lista valem até 21/01/2027; dia 22 não", () => {
+    expect(dentroDaJanela("EMPALBM061", "09/09/2026", dia("2026-12-09"))).toBe(true);
+    expect(dentroDaJanela("EMPALBM095", "11/11/2026", dia("2027-01-21"))).toBe(true);
+    expect(dentroDaJanela("EMPALBM061", "09/09/2026", dia("2027-01-22"))).toBe(false);
+  });
+  it("pré-flourish: 49 dias do lançamento (25/11 → até 12/01)", () => {
+    expect(dentroDaJanela("EMPALBM099", "25/11/2026", dia("2027-01-12"))).toBe(true);
+    expect(dentroDaJanela("EMPALBM099", "25/11/2026", dia("2027-01-13"))).toBe(false);
+  });
+  it("álbum fora da lista segue os 28 dias", () => {
+    expect(dentroDaJanela("EMPALBM001", "09/09/2026", dia("2026-12-09"))).toBe(false);
+    expect(dentroDaJanela("EMPALBM001", "01/12/2026", dia("2026-12-09"))).toBe(true);
+  });
+  it("retroativo: 1 linha por jogador por álbum", () => {
+    const chaves = RETROATIVO.map((r) => `${r.codigo}|${r.jogador}`);
+    expect(new Set(chaves).size).toBe(chaves.length);
+    expect(RETROATIVO.length).toBe(17);
+  });
 });

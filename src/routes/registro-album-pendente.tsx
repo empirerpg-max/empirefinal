@@ -12,6 +12,15 @@ export const Route = createFileRoute("/registro-album-pendente")({
   component: RegistroAlbumPendente,
 });
 
+interface ItemRetro {
+  chave: string;
+  album: string;
+  jogador: string;
+  faixas: number | null;
+  categoria: string | null;
+  jaGravado: boolean;
+}
+
 interface Pendencia {
   id: string;
   jogador: string;
@@ -41,11 +50,15 @@ function RegistroAlbumPendente() {
   const [lista, setLista] = useState<Pendencia[] | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState("");
+  const [retro, setRetro] = useState<ItemRetro[]>([]);
 
   const carregar = () => {
     setErro("");
     chamar()
-      .then((j) => setLista(j.pendencias || []))
+      .then((j) => {
+        setLista(j.pendencias || []);
+        setRetro(j.retroativo || []);
+      })
       .catch((e: Error) => setErro(e.message));
   };
   useEffect(carregar, []);
@@ -56,6 +69,20 @@ function RegistroAlbumPendente() {
       await chamar({ id, acao });
       toast.success(acao === "reenviar" ? "Gravado em REGISTRO." : "Descartado.");
       setLista((l) => (l || []).filter((p) => p.id !== id));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setOcupado("");
+    }
+  };
+
+  const aGravar = retro.filter((r) => !r.jaGravado && r.categoria);
+  const gravarRetro = async () => {
+    setOcupado("retro");
+    try {
+      const r = await chamar({ acao: "retroativo" });
+      toast.success(`Retroativo: ${r.gravados} gravados, ${r.pendentes} pendentes.`);
+      carregar();
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -77,6 +104,40 @@ function RegistroAlbumPendente() {
       </p>
 
       {erro && <p className="text-sm text-red-400">{erro}</p>}
+
+      {retro.length > 0 && (
+        <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2 min-w-0">
+          <p className="font-black uppercase text-xs tracking-widest truncate">
+            Retroativo da exceção
+          </p>
+          <p className="text-xs text-white/60">
+            Quem já tinha comentado nos álbuns da exceção. Confira e toque em gravar.
+          </p>
+          {retro.map((r) => (
+            <div key={r.chave} className="flex items-center gap-2 min-w-0 text-xs">
+              <span className="flex-1 min-w-0 truncate">
+                <b>{r.jogador}</b> · {r.album}
+              </span>
+              <span
+                className={`shrink-0 font-black uppercase ${r.jaGravado ? "text-white/40" : r.categoria ? "text-primary" : "text-red-400"}`}
+              >
+                {r.jaGravado
+                  ? "Gravado"
+                  : (r.categoria ?? `Sem categoria (${r.faixas ?? "?"} faixas)`)}
+              </span>
+            </div>
+          ))}
+          <button
+            type="button"
+            disabled={!!ocupado || aGravar.length === 0}
+            onClick={gravarRetro}
+            className="w-full min-w-0 flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-primary text-black font-black text-xs uppercase disabled:opacity-50"
+          >
+            {ocupado === "retro" && <Loader2 className="size-4 shrink-0 animate-spin" />}
+            <span className="truncate">Gravar {aGravar.length} no REGISTRO</span>
+          </button>
+        </div>
+      )}
       {!lista && !erro && <Loader2 className="size-5 animate-spin" />}
       {lista && lista.length === 0 && (
         <p className="text-sm text-white/60">Nenhuma pendência. 🎉</p>
