@@ -9,6 +9,7 @@ import {
 import { buscarNoCatalogo, normalizarTitulo, type MusicaCatalogo } from "../services/chartsD1/artistas";
 import { fixImg, fmt } from "../services/chartsD1/formato";
 import { getCatalogoDb, type D1DatabaseLike } from "../services/catalogoDbService";
+import { aguardarCompartilhada } from "../services/promessaCompartilhada";
 import { CHARTS, CHARTS_COM_PAIS, type ChartId } from "../services/chartsD1/tipos";
 import {
   CHARTS_HOF, carregarCatalogo, carregarFotos, carregarGenerosArtistas, chartsD1Ativo, datasDoChart, generosDoChart, linhasDoChart,
@@ -976,7 +977,7 @@ async function respostaEmCache(
   const cached = chartsResponseCache.get(cacheKey);
   if (cached && cached.expiresAt > agora()) return cached;
   const emAndamento = chartsResponseInFlight.get(cacheKey);
-  if (emAndamento) return emAndamento;
+  if (emAndamento) return aguardarCompartilhada(emAndamento, computar);
 
   const promise = (async () => {
     const resposta = await computar();

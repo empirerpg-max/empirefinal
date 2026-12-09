@@ -9,6 +9,7 @@
 // música/álbum nunca entra: o resumo só lê texto, autor e data do comentário.
 import { normalizeComparison } from "./googleSheetsService";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
+import { aguardarCompartilhada } from "./promessaCompartilhada";
 
 /** Intervalo mínimo entre reconstruções (com poucos comentários de vídeo). */
 export const INTERVALO_MS = 10 * 60 * 1000;
@@ -186,7 +187,7 @@ export async function obterResumoForum(
   const db = getCatalogoDb();
   if (!db) throw new Error("Banco do catálogo (D1) indisponível.");
   if (cacheMem && cacheMem.db === db && cacheMem.ate > agora) return { dados: cacheMem.dados, geradoEm: cacheMem.geradoEm };
-  if (emAndamento) return emAndamento;
+  if (emAndamento) return aguardarCompartilhada(emAndamento, () => obterSemCache(db, carregar, agora));
   const p = obterSemCache(db, carregar, agora)
     .then((r) => {
       cacheMem = { db, dados: r.dados, geradoEm: r.geradoEm, ate: agora + CACHE_MEM_MS };

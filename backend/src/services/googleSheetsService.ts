@@ -1,6 +1,7 @@
 import { getGoogleAccessToken } from "../google/service-account";
 import { registrarChamadaExterna } from "./orcamentoChamadas";
 import { invalidarDerivadosDaAba } from "./cacheKv";
+import { aguardarCompartilhada } from "./promessaCompartilhada";
 import {
   MENSAGEM_MANUTENCAO,
   type EstadoAba,
@@ -400,7 +401,11 @@ async function readValuesGoogle(
   if (cached && cached.expiresAt > Date.now()) return cached.data;
 
   const emAndamento = readInFlight.get(cacheKey);
-  if (emAndamento) return emAndamento;
+  if (emAndamento) {
+    return aguardarCompartilhada(emAndamento, () =>
+      readValuesUncached(spreadsheetKeyOrId, sheetName, range, valueRenderOption),
+    );
+  }
 
   const promise = readValuesUncached(spreadsheetKeyOrId, sheetName, range, valueRenderOption)
     .then((data) => {
