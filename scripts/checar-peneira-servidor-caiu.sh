@@ -18,7 +18,7 @@ nao_casa() { servidor_caiu "$1" && { echo "  casou     $2 (NÃO devia)"; falhas=
 
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 # Queda real: log do tv-beta-auditoria quando o :8799 morreu no meio (08/12, 20:40).
-casa scripts/fixtures/etapa-servidor-caiu.log "queda real do :8799 (fixture)"
+casa scripts/fixtures/etapa-servidor-caiu.log.txt "queda real do :8799 (fixture)"
 # Queda sintética: a etapa começou com a porta já fechada.
 printf 'page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:8799/tv\n' > "$t/recusada.log"
 casa "$t/recusada.log" "porta recusada"
