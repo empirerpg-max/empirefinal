@@ -225,6 +225,8 @@ CREATE TABLE IF NOT EXISTS social_post (
 CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, linha ASC);
 CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, linha ASC);
 CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha);
+CREATE INDEX IF NOT EXISTS idx_social_post_story ON social_post(data_ms) WHERE tipo = 'Instagram' AND subtipo = 'Story';
 CREATE TABLE IF NOT EXISTS social_perfil (
   artista TEXT NOT NULL,
   rede TEXT NOT NULL,
@@ -239,6 +241,8 @@ CREATE TABLE IF NOT EXISTS social_perfil (
   linha INTEGER NOT NULL,
   PRIMARY KEY (artista, rede)
 ) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_social_perfil_linha ON social_perfil(linha);
+CREATE INDEX IF NOT EXISTS idx_social_perfil_norm ON social_perfil(artista_norm, rede_norm);
 CREATE TABLE IF NOT EXISTS social_comentario (
   id TEXT PRIMARY KEY,
   post_id TEXT NOT NULL,
@@ -250,6 +254,7 @@ CREATE TABLE IF NOT EXISTS social_comentario (
   linha INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_social_comentario_post ON social_comentario(post_id, data_ms, linha);
+CREATE INDEX IF NOT EXISTS idx_social_comentario_linha ON social_comentario(linha);
 CREATE TABLE IF NOT EXISTS social_curtida (
   post_id TEXT NOT NULL,
   jogador_id TEXT NOT NULL,
@@ -299,3 +304,4 @@ CREATE TABLE IF NOT EXISTS social_news (
   linha INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_social_news_data ON social_news(data_ms DESC, linha);
+CREATE INDEX IF NOT EXISTS idx_social_news_linha ON social_news(linha);

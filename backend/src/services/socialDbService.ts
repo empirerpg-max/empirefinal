@@ -14,8 +14,16 @@
 //   SOCIAL_NEWS     A id | B título | C conteúdo | D imagem | E autor | F data | G telegram_id |
 //                   H origem_tipo | I origem_id | J origem_show
 import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./catalogoDbService";
-import { normalizeComparison, normalizeText } from "./googleSheetsService";
-import { definirEstadoAba, estadoAbaSemCache, limparCacheEstado, type EstadoAba } from "./porteiroD1";
+import { SPREADSHEETS, normalizeComparison, normalizeText } from "./googleSheetsService";
+import { ehConflitoDeLinha, itemFila } from "./planilhaVirtualD1";
+import {
+  MENSAGEM_MANUTENCAO,
+  definirEstadoAba,
+  estadoAbaSemCache,
+  garantirTabelas,
+  limparCacheEstado,
+  type EstadoAba,
+} from "./porteiroD1";
 
 export const SOCIAL_CREATE_STATEMENTS: string[] = [
   `CREATE TABLE IF NOT EXISTS social_post (
@@ -43,6 +51,10 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, linha ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, linha ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC)`,
+  // Escrita (Task 5): "próxima linha" = MAX(linha)+1 e a guarda contra duas gravações na mesma linha.
+  `CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha)`,
+  // Story vencido (cron): índice PARCIAL, só tem os stories; a busca não varre a tabela de posts.
+  `CREATE INDEX IF NOT EXISTS idx_social_post_story ON social_post(data_ms) WHERE tipo = 'Instagram' AND subtipo = 'Story'`,
   `CREATE TABLE IF NOT EXISTS social_perfil (
     artista TEXT NOT NULL,
     rede TEXT NOT NULL,
@@ -57,6 +69,8 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     linha INTEGER NOT NULL,
     PRIMARY KEY (artista, rede)
   ) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS idx_social_perfil_linha ON social_perfil(linha)`,
+  `CREATE INDEX IF NOT EXISTS idx_social_perfil_norm ON social_perfil(artista_norm, rede_norm)`,
   `CREATE TABLE IF NOT EXISTS social_comentario (
     id TEXT PRIMARY KEY,
     post_id TEXT NOT NULL,
@@ -68,6 +82,7 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     linha INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_social_comentario_post ON social_comentario(post_id, data_ms, linha)`,
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_linha ON social_comentario(linha)`,
   // A chave primária É a trava de 1 curtida por jogador por post (no banco, não no código).
   // `artista` e `rede` aceitam '' (curtida antiga, que só guardava o id do jogador).
   `CREATE TABLE IF NOT EXISTS social_curtida (
@@ -122,6 +137,7 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     linha INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_social_news_data ON social_news(data_ms DESC, linha)`,
+  `CREATE INDEX IF NOT EXISTS idx_social_news_linha ON social_news(linha)`,
 ];
 
 function db(): D1DatabaseLike {
@@ -931,4 +947,470 @@ export async function lerNewsDoD1(): Promise<NewsSocialApi[]> {
     origemId: n.origem_id || undefined,
     origemShow: n.origem_show || undefined,
   }));
+}
+
+// ================================================================ ESCRITAS (Task 5)
+// Com o estado `on`, cada ação do jogador é UM `d.batch`: a mudança no D1 + o item da fila de
+// backup (`fila_backup_planilha`, despachada pelo cron para a planilha real). Se o batch falha,
+// nada aconteceu em nenhum dos dois. A planilha não é lida nem escrita pelo caminho do jogador.
+//
+// Regras que valem para tudo daqui:
+//  - NUNCA `delete` de linha na fila: apagar linha desloca a de todos os outros posts (mesmo motivo
+//    da regra de EDIÇÃO CHARTS no CLAUDE.md). "Remover" = `clear` do intervalo A{linha}:M{linha}.
+//  - Contador que sobe (Task 6) sobe DENTRO do mesmo batch da ação, nunca fora.
+//  - Duas ações ao mesmo tempo não podem dividir a mesma linha da aba: a guarda abaixo reprova o
+//    batch (rollback) e a ação tenta de novo com a linha seguinte.
+
+const PLANILHA_USUARIOS = SPREADSHEETS.usuarios;
+export type AbaSocial = "SOCIAL_POSTS" | "SOCIAL_COMMENTS" | "SOCIAL_PERFIS" | "SOCIAL_NEWS";
+const TABELA_DA_ABA: Record<AbaSocial, string> = {
+  SOCIAL_POSTS: "social_post",
+  SOCIAL_COMMENTS: "social_comentario",
+  SOCIAL_PERFIS: "social_perfil",
+  SOCIAL_NEWS: "social_news",
+};
+
+/**
+ * Os contadores de seguidores (Task 6) sobem junto com cada escrita. Entrou desligado na Task 5,
+ * quando `social_contador` ainda não tinha significado; a Task 6 liga.
+ */
+export const SUBIR_CONTADORES = false;
+
+/** Resposta 503 de "em manutenção": nada foi gravado. */
+function respostaManutencao(): Response {
+  return new Response(JSON.stringify({ ok: false, error: MENSAGEM_MANUTENCAO }), {
+    status: 503,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/**
+ * Escrita em transição (Review Focus 4): `carregando`/`pausado` recusam com 503 e mensagem, em vez
+ * de gravar na planilha por baixo ou perder a ação em silêncio. `null` = pode gravar.
+ */
+export async function recusaSeEmTransicao(estadoJaLido?: EstadoAba): Promise<Response | null> {
+  const estado = estadoJaLido ?? (await estadoSocial());
+  return estado === "carregando" || estado === "pausado" ? respostaManutencao() : null;
+}
+
+/**
+ * Para onde vai a escrita agora. O estado é lido SEM cache (1 leitura por chave primária): com
+ * cache, um isolate que ainda acha que está `off` gravaria na planilha depois da virada e o D1
+ * ficaria sem a ação. Sem o binding do D1 (ambiente local) a planilha segue como sempre.
+ * Também alinha o cache de leitura deste isolate ao que acabou de ver, para a ação do próprio
+ * jogador aparecer na leitura seguinte.
+ */
+export async function destinoDaEscrita(): Promise<{ recusa: Response } | { recusa: null; noD1: boolean }> {
+  if (!getCatalogoDb()) return { recusa: null, noD1: false };
+  let estado: EstadoAba;
+  try {
+    estado = await estadoSocial();
+  } catch (err) {
+    console.warn("[socialDbService] Não deu para ler o estado do Social; escrita recusada:", err);
+    return { recusa: respostaManutencao() };
+  }
+  const recusa = await recusaSeEmTransicao(estado);
+  if (recusa) return { recusa };
+  estadoCache = { ligada: estado === "on", ate: Date.now() + CACHE_ESTADO_MS };
+  return { recusa: null, noD1: estado === "on" };
+}
+
+type ResultadoLote = Awaited<ReturnType<D1DatabaseLike["batch"]>>;
+
+/** Executa o batch e trata `success:false` sem exceção como falha (o D1 já o devolveu assim). */
+async function executarLote(d: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<ResultadoLote> {
+  const r = await d.batch(statements);
+  const i = r.findIndex((x) => x && x.success === false);
+  if (i >= 0) throw new Error(`Lote do Social falhou na declaração ${i + 1} (success:false, CHECK constraint failed).`);
+  return r;
+}
+
+const ehConflitoDeEscrita = (err: unknown): boolean =>
+  ehConflitoDeLinha(err) || /UNIQUE constraint failed|success:false/i.test(err instanceof Error ? err.message : String(err));
+
+const MAX_TENTATIVAS_DE_LINHA = 4;
+
+/** `MAX(linha)+1` da aba, como `notificacoesDbService.proximaLinha` (a linha 1 é o cabeçalho). */
+export async function proximaLinhaSocial(aba: AbaSocial): Promise<number> {
+  await garantirTabelasSocial();
+  const r = await db().prepare(`SELECT MAX(linha) AS m FROM ${TABELA_DA_ABA[aba]}`).all<{ m: number | null }>();
+  return (r.results?.[0]?.m ?? 1) + 1;
+}
+
+/**
+ * Primeira declaração do batch: se OUTRA linha do D1 já ocupa esta linha da aba, o CHECK da
+ * `planilha_virtual_guarda` falha e o batch inteiro volta atrás (mesma ideia da revisão C1 do porteiro).
+ */
+function guardaDeLinha(d: D1DatabaseLike, aba: AbaSocial, mesmaLinhaSql: string, binds: unknown[], linha: number): D1PreparedStatement {
+  return d
+    .prepare(
+      `INSERT INTO planilha_virtual_guarda (falhou) SELECT 1 WHERE EXISTS (SELECT 1 FROM ${TABELA_DA_ABA[aba]} WHERE linha = ? AND NOT (${mesmaLinhaSql}))`,
+    )
+    .bind(linha, ...binds);
+}
+
+/** As 13 células de A:M, como a planilha as guardava. */
+export function celulasDoPost(p: PostSocialD1): string[] {
+  return [
+    p.id, p.tipo, p.subtipo, p.autor, p.texto, p.media_url, p.analytics_json, p.data, p.telegram_id,
+    p.media_tipo, p.material_json, p.extra_media_json, p.audio_json,
+  ];
+}
+
+/** Uma linha de `social_contador` sobe 1 (cria se faltar). Só quando `SUBIR_CONTADORES` está ligado. */
+function subirContador(
+  d: D1DatabaseLike,
+  campo: "posts" | "curtidas" | "comentarios" | "reposts",
+  dono: { autor: string; tipo: string },
+  condicaoSql = "1",
+  condicaoBinds: unknown[] = [],
+): D1PreparedStatement[] {
+  if (!SUBIR_CONTADORES) return [];
+  return [
+    d
+      .prepare(
+        `INSERT INTO social_contador (artista, rede, ${campo}) SELECT ?, ?, 1 WHERE ${condicaoSql}
+         ON CONFLICT(artista, rede) DO UPDATE SET ${campo} = ${campo} + 1`,
+      )
+      .bind(normalizeComparison(dono.autor), normalizeComparison(dono.tipo), ...condicaoBinds),
+  ];
+}
+
+// ---------------------------------------------------------------- posts
+
+/** Um post, do jeito que está no D1 (as colunas da tabela). `null` = não existe. */
+export async function lerPostCruDoD1(postId: string): Promise<PostSocialD1 | null> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare(
+      "SELECT id, tipo, subtipo, autor, texto, media_url, analytics_json, data, telegram_id, media_tipo, material_json, extra_media_json, audio_json, ultima_atividade_ms, data_ms, linha FROM social_post WHERE id = ?",
+    )
+    .bind(postId)
+    .all<PostSocialD1>();
+  return r.results?.[0] ?? null;
+}
+
+/**
+ * Publica um post novo: grava no D1 e enfileira `update A{linha}:M{linha}` no mesmo batch. `p.linha`
+ * é a escolhida por quem chama (`proximaLinhaSocial`); se outra gravação tomou a linha no meio-tempo,
+ * escolhe de novo e ATUALIZA `p.linha`.
+ */
+export async function gravarPostNoD1(p: PostSocialD1): Promise<void> {
+  await garantirTabelasSocial();
+  await garantirTabelas();
+  const d = db();
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      await executarLote(d, [
+        guardaDeLinha(d, "SOCIAL_POSTS", "id = ?", [p.id], p.linha),
+        statementGravarPost(d, p),
+        itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "update", `A${p.linha}:M${p.linha}`, [celulasDoPost(p)]),
+        ...subirContador(d, "posts", { autor: p.autor, tipo: p.tipo }),
+      ]);
+      return;
+    } catch (err) {
+      if (tentativa >= MAX_TENTATIVAS_DE_LINHA || !ehConflitoDeEscrita(err)) throw err;
+      p.linha = await proximaLinhaSocial("SOCIAL_POSTS");
+    }
+  }
+}
+
+/** Edição de texto/mídia (e do autor, quando muda de modo): as mesmas células que a planilha recebe hoje. */
+export async function editarPostNoD1(a: {
+  postId: string;
+  linha: number;
+  autor?: string;
+  texto: string;
+  media_url: string;
+  media_tipo: string;
+}): Promise<void> {
+  await garantirTabelasSocial();
+  const d = db();
+  const l = a.linha;
+  await executarLote(d, [
+    a.autor
+      ? d
+          .prepare("UPDATE social_post SET autor = ?, autor_norm = ?, texto = ?, media_url = ?, media_tipo = ? WHERE id = ?")
+          .bind(a.autor, normalizeComparison(a.autor), a.texto, a.media_url, a.media_tipo, a.postId)
+      : d
+          .prepare("UPDATE social_post SET texto = ?, media_url = ?, media_tipo = ? WHERE id = ?")
+          .bind(a.texto, a.media_url, a.media_tipo, a.postId),
+    a.autor
+      ? itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "update", `D${l}:F${l}`, [[a.autor, a.texto, a.media_url]])
+      : itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "update", `E${l}:F${l}`, [[a.texto, a.media_url]]),
+    itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "update", `J${l}`, [[a.media_tipo]]),
+  ]);
+}
+
+/**
+ * Apaga um post: tira a linha do D1 e enfileira `clear` de A{linha}:M{linha} (nunca `delete` de
+ * linha). Os comentários, curtidas e contadores ficam: a planilha de hoje também só limpa a linha do post.
+ */
+export async function excluirPostNoD1(postId: string, linhaConhecida?: number): Promise<void> {
+  await garantirTabelasSocial();
+  const d = db();
+  const linha = linhaConhecida ?? (await lerPostCruDoD1(postId))?.linha;
+  if (!linha) return;
+  await executarLote(d, [
+    d.prepare("DELETE FROM social_post WHERE id = ?").bind(postId),
+    itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "clear", `A${linha}:M${linha}`, undefined),
+  ]);
+}
+
+/** Stories (Instagram/Story) postados há mais do que o prazo: pelo índice parcial, sem varrer os posts. */
+export const SQL_STORIES_EXPIRADOS =
+  "SELECT id, linha, media_url FROM social_post WHERE tipo = 'Instagram' AND subtipo = 'Story' AND data_ms > 0 AND data_ms < ? ORDER BY linha";
+
+export async function storiesExpiradosNoD1(limiteMs: number): Promise<{ id: string; linha: number; media_url: string }[]> {
+  await garantirTabelasSocial();
+  const r = await db().prepare(SQL_STORIES_EXPIRADOS).bind(limiteMs).all<{ id: string; linha: number; media_url: string }>();
+  return r.results ?? [];
+}
+
+// A atualização do `analytics` no SQL (e não "ler, somar em JS, gravar"): duas curtidas ao mesmo
+// tempo, de jogadores diferentes, somam as duas.
+const ANALYTICS_BASE = "CASE WHEN json_valid(analytics_json) THEN analytics_json ELSE '{}' END";
+const NAO_CURTIU_AINDA = "NOT EXISTS (SELECT 1 FROM social_curtida WHERE post_id = ? AND jogador_id = ?)";
+
+export interface PostParaAcao {
+  id: string;
+  linha: number;
+  tipo: string;
+  autor: string;
+  texto: string;
+  telegram_id: string;
+  analytics_json: string;
+}
+
+export interface ResultadoCurtida {
+  jaCurtiu: boolean;
+  likes: number;
+  /** O post curtido (dono, texto) — quem chama usa para avisar o dono. */
+  post: PostParaAcao;
+}
+
+/**
+ * 1 curtida por JOGADOR por post: a chave primária de `social_curtida` é a trava, no banco, e vale
+ * para qualquer artista com que ele jogue (Review Focus 5). `likes` sobe 1 só quando o insert
+ * aconteceu; o `analytics` novo vai para a fila como `update G{linha}`. Não lê aba nenhuma.
+ * Devolve `null` se o post não existe.
+ */
+export async function curtirNoD1(args: { postId: string; jogadorId: string; artista: string; rede: string }): Promise<ResultadoCurtida | null> {
+  await garantirTabelasSocial();
+  const d = db();
+  const pre = await d
+    .prepare(
+      `SELECT p.id, p.linha, p.tipo, p.autor, p.texto, p.telegram_id, p.analytics_json,
+         (SELECT 1 FROM social_curtida c WHERE c.post_id = p.id AND c.jogador_id = ?) AS ja
+       FROM social_post p WHERE p.id = ?`,
+    )
+    .bind(args.jogadorId, args.postId)
+    .all<PostParaAcao & { ja: number | null }>();
+  const post = pre.results?.[0];
+  if (!post) return null;
+  const likesAntes = parseAnalytics(post.analytics_json).likes;
+  if (post.ja) return { jaCurtiu: true, likes: likesAntes, post };
+  const naoCurtiu: [string, unknown[]] = [NAO_CURTIU_AINDA, [args.postId, args.jogadorId]];
+  const lote = await executarLote(d, [
+    d
+      .prepare(
+        `UPDATE social_post SET analytics_json = json_set(${ANALYTICS_BASE},
+           '$.likes', COALESCE(CAST(json_extract(${ANALYTICS_BASE}, '$.likes') AS INTEGER), 0) + 1,
+           '$.likedBy', json_insert(CASE WHEN json_type(${ANALYTICS_BASE}, '$.likedBy') = 'array'
+                                         THEN json_extract(${ANALYTICS_BASE}, '$.likedBy') ELSE json('[]') END, '$[#]', ?))
+         WHERE id = ? AND ${naoCurtiu[0]}`,
+      )
+      .bind(args.jogadorId, args.postId, ...naoCurtiu[1]),
+    d
+      .prepare(
+        `INSERT INTO fila_backup_planilha (planilha, aba, operacao, intervalo, valores_json)
+         SELECT ?, 'SOCIAL_POSTS', 'update', ?, json_array(json_array(analytics_json)) FROM social_post
+         WHERE id = ? AND ${naoCurtiu[0]}`,
+      )
+      .bind(PLANILHA_USUARIOS, `G${post.linha}`, args.postId, ...naoCurtiu[1]),
+    // o contador sobe para o DONO do post (autor + rede dele), não para quem curtiu
+    ...subirContador(d, "curtidas", { autor: post.autor, tipo: post.tipo }, naoCurtiu[0], naoCurtiu[1]),
+    d
+      .prepare(
+        `INSERT INTO social_curtida (post_id, jogador_id, artista, rede, data_ms) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(post_id, jogador_id) DO NOTHING`,
+      )
+      .bind(args.postId, args.jogadorId, args.artista, args.rede, Date.now()),
+  ]);
+  const meta = (lote[lote.length - 1] as { meta?: { changes?: number } }).meta;
+  // `changes` 0 = outra curtida do mesmo jogador entrou entre a leitura e o batch (e o UPDATE e a fila não rodaram)
+  if (meta && meta.changes === 0) return { jaCurtiu: true, likes: likesAntes, post };
+  return { jaCurtiu: false, likes: likesAntes + 1, post };
+}
+
+// ------------------------------------------------------------ comentários
+
+/** Comentário novo: grava, soma `analytics.comments` do post e enfileira as duas cópias (A:E da aba de comentários e G do post). */
+export async function comentarNoD1(args: {
+  postId: string;
+  autor: string;
+  texto: string;
+  jogadorId: string;
+}): Promise<{ id: string; linha: number; comments: number; post: PostParaAcao | null }> {
+  await garantirTabelasSocial();
+  await garantirTabelas();
+  const d = db();
+  const pre = await d
+    .prepare("SELECT id, linha, tipo, autor, texto, telegram_id, analytics_json FROM social_post WHERE id = ?")
+    .bind(args.postId)
+    .all<PostParaAcao>();
+  const post = pre.results?.[0] ?? null;
+  const data = new Date().toISOString();
+  for (let tentativa = 1; ; tentativa++) {
+    const linha = await proximaLinhaSocial("SOCIAL_COMMENTS");
+    const id = `c-${linha}`;
+    try {
+      await executarLote(d, [
+        // INSERT puro (não upsert): se a linha já foi tomada, a chave primária reprova o batch
+        d
+          .prepare("INSERT INTO social_comentario (id, post_id, autor, texto, data, data_ms, telegram_id, linha) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(id, args.postId, args.autor, args.texto, data, Date.parse(data), args.jogadorId, linha),
+        itemFila(PLANILHA_USUARIOS, "SOCIAL_COMMENTS", "append", `A${linha}:E${linha}`, [
+          [args.postId, args.autor, args.texto, data, args.jogadorId],
+        ]),
+        ...(post
+          ? [
+              d
+                .prepare(
+                  `UPDATE social_post SET analytics_json = json_set(${ANALYTICS_BASE},
+                     '$.comments', COALESCE(CAST(json_extract(${ANALYTICS_BASE}, '$.comments') AS INTEGER), 0) + 1)
+                   WHERE id = ?`,
+                )
+                .bind(args.postId),
+              d
+                .prepare(
+                  `INSERT INTO fila_backup_planilha (planilha, aba, operacao, intervalo, valores_json)
+                   SELECT ?, 'SOCIAL_POSTS', 'update', ?, json_array(json_array(analytics_json)) FROM social_post WHERE id = ?`,
+                )
+                .bind(PLANILHA_USUARIOS, `G${post.linha}`, args.postId),
+              ...subirContador(d, "comentarios", { autor: post.autor, tipo: post.tipo }),
+            ]
+          : []),
+      ]);
+      return { id, linha, comments: post ? parseAnalytics(post.analytics_json).comments + 1 : 0, post };
+    } catch (err) {
+      if (tentativa >= MAX_TENTATIVAS_DE_LINHA || !ehConflitoDeEscrita(err)) throw err;
+    }
+  }
+}
+
+/** Comentário pela linha da aba (é o `rowIndex` que a tela devolve). */
+export async function lerComentarioPorLinhaDoD1(linha: number): Promise<{ id: string; telegram_id: string } | null> {
+  await garantirTabelasSocial();
+  const r = await db().prepare("SELECT id, telegram_id FROM social_comentario WHERE linha = ? LIMIT 1").bind(linha).all<{ id: string; telegram_id: string }>();
+  return r.results?.[0] ?? null;
+}
+
+export async function editarComentarioNoD1(id: string, linha: number, texto: string): Promise<void> {
+  const d = db();
+  await executarLote(d, [
+    d.prepare("UPDATE social_comentario SET texto = ? WHERE id = ?").bind(texto, id),
+    itemFila(PLANILHA_USUARIOS, "SOCIAL_COMMENTS", "update", `C${linha}`, [[texto]]),
+  ]);
+}
+
+// ----------------------------------------------------------------- perfis
+
+/**
+ * Salva um perfil: existente (casado por artista + rede, sem maiúscula nem acento) atualiza handle,
+ * bio, avatar e "seguindo" digitado; novo entra no fim. As mesmas células que a planilha recebe hoje.
+ */
+export async function salvarPerfilNoD1(a: {
+  artista: string;
+  rede: string;
+  handle: string;
+  bio: string;
+  avatar_url: string;
+  seguindo: number;
+  jogadorId: string;
+}): Promise<void> {
+  await garantirTabelasSocial();
+  await garantirTabelas();
+  const d = db();
+  const achado = await d
+    .prepare("SELECT artista, rede, linha FROM social_perfil WHERE artista_norm = ? AND rede_norm = ? ORDER BY linha LIMIT 1")
+    .bind(normalizeComparison(a.artista), normalizeComparison(a.rede))
+    .all<{ artista: string; rede: string; linha: number }>();
+  const atual = achado.results?.[0];
+  if (atual) {
+    const l = atual.linha;
+    await executarLote(d, [
+      d
+        .prepare("UPDATE social_perfil SET handle = ?, bio = ?, avatar_url = ?, seguindo_digitado = ? WHERE artista = ? AND rede = ?")
+        .bind(a.handle, a.bio, a.avatar_url, a.seguindo, atual.artista, atual.rede),
+      itemFila(PLANILHA_USUARIOS, "SOCIAL_PERFIS", "update", `C${l}:E${l}`, [[a.handle, a.bio, a.avatar_url]]),
+      itemFila(PLANILHA_USUARIOS, "SOCIAL_PERFIS", "update", `H${l}`, [[String(a.seguindo)]]),
+    ]);
+    return;
+  }
+  for (let tentativa = 1; ; tentativa++) {
+    const linha = await proximaLinhaSocial("SOCIAL_PERFIS");
+    const perfil: PerfilSocialD1 = {
+      artista: a.artista, rede: a.rede, handle: a.handle, bio: a.bio, avatar_url: a.avatar_url,
+      telegram_id: a.jogadorId, seguidores_fixo: 0, seguindo_digitado: a.seguindo, linha,
+    };
+    try {
+      await executarLote(d, [
+        guardaDeLinha(d, "SOCIAL_PERFIS", "artista = ? AND rede = ?", [a.artista, a.rede], linha),
+        statementGravarPerfil(d, perfil),
+        itemFila(PLANILHA_USUARIOS, "SOCIAL_PERFIS", "append", `A${linha}:H${linha}`, [
+          [a.artista, a.rede, a.handle, a.bio, a.avatar_url, a.jogadorId, "0", String(a.seguindo)],
+        ]),
+      ]);
+      return;
+    } catch (err) {
+      if (tentativa >= MAX_TENTATIVAS_DE_LINHA || !ehConflitoDeEscrita(err)) throw err;
+    }
+  }
+}
+
+// ------------------------------------------------------------------- news
+
+/** Publica uma matéria nova (cópia: `update A{linha}:J{linha}`). `n.linha` é atualizada se a escolhida foi tomada. */
+export async function gravarNewsNoD1(n: NewsSocialD1): Promise<void> {
+  await garantirTabelasSocial();
+  await garantirTabelas();
+  const d = db();
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      await executarLote(d, [
+        guardaDeLinha(d, "SOCIAL_NEWS", "id = ?", [n.id], n.linha),
+        statementGravarNews(d, n),
+        itemFila(PLANILHA_USUARIOS, "SOCIAL_NEWS", "update", `A${n.linha}:J${n.linha}`, [
+          [n.id, n.titulo, n.conteudo, n.imagem, n.autor, n.data, n.telegram_id, n.origem_tipo, n.origem_id, n.origem_show],
+        ]),
+      ]);
+      return;
+    } catch (err) {
+      if (tentativa >= MAX_TENTATIVAS_DE_LINHA || !ehConflitoDeEscrita(err)) throw err;
+      n.linha = await proximaLinhaSocial("SOCIAL_NEWS");
+    }
+  }
+}
+
+export async function lerNewsCruaDoD1(id: string): Promise<{ id: string; linha: number; telegram_id: string } | null> {
+  await garantirTabelasSocial();
+  const r = await db().prepare("SELECT id, linha, telegram_id FROM social_news WHERE id = ?").bind(id).all<{ id: string; linha: number; telegram_id: string }>();
+  return r.results?.[0] ?? null;
+}
+
+export async function editarNewsNoD1(a: { id: string; linha: number; titulo: string; conteudo: string; imagem: string }): Promise<void> {
+  const d = db();
+  await executarLote(d, [
+    d.prepare("UPDATE social_news SET titulo = ?, conteudo = ?, imagem = ? WHERE id = ?").bind(a.titulo, a.conteudo, a.imagem, a.id),
+    itemFila(PLANILHA_USUARIOS, "SOCIAL_NEWS", "update", `B${a.linha}:D${a.linha}`, [[a.titulo, a.conteudo, a.imagem]]),
+  ]);
+}
+
+export async function excluirNewsNoD1(id: string, linha: number): Promise<void> {
+  const d = db();
+  await executarLote(d, [
+    d.prepare("DELETE FROM social_news WHERE id = ?").bind(id),
+    itemFila(PLANILHA_USUARIOS, "SOCIAL_NEWS", "clear", `A${linha}:J${linha}`, undefined),
+  ]);
 }
