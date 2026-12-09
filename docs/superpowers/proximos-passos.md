@@ -514,6 +514,15 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    `EsqueletoGrade`) e ainda assim 11 telas ficavam brancas: eles só desenham **depois** de o pedaço (`lazy`) da
    tela chegar, e o branco era antes disso. Quem desenha nessa janela é o `fallback` do `Suspense`, e ele tem de
    ser eager (nada de `lazy`, nada de peça pesada ali, senão troca branco por app mais lento).
+14. **`bun run build` com os servidores de pé envenena a conferência inteira.** O `wrangler dev` reiniciou no
+   meio de um build e ficou servindo um HTML que apontava para `/assets/index-B00E1C0o.js`, apagado pelo build
+   que terminou depois: o `/` respondia 200, o bundle dava 404, o app nunca arrancava e as 10 etapas de TV
+   reprovaram uma a uma por 30 s de espera cada. Uma hora perdida por um 404 de 2 s. Regra: **build com os
+   servidores PARADOS, ou reiniciá-los depois** — e agora `scripts/checar-servidores.sh` (pré-voo do bloco do
+   navegador) ABORTA a conferência quando o HTML aponta para um arquivo que não responde 200. Abortar, e não
+   contar falha: seguir adiante só produz ~50 reprovações com o mesmo motivo escondido. A prova do pré-voo
+   usa um `http.server` de mentira nas quatro direções (bundle ausente, presente, HTML sem assets, porta
+   morta) — foi ela que achou um `curl | tr` cujo `$?` era do `tr`, não do `curl`.
 
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;
