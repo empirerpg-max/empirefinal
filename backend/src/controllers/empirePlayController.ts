@@ -2403,13 +2403,18 @@ export async function getEmpirePlayForumTopicController(
     // tempo todo. Ler do D1 primeiro (com fallback pra Sheets se o
     // binding não estiver disponível) fecha essa lacuna: qualquer
     // divergência Sheets-vs-D1 futura não derruba mais o tópico inteiro.
+    // Álbum: as linhas CRUAS servem pra duas coisas — virar objetos (como sempre) e achar a
+    // tracklist do álbum em Albuns!M, que não tem cabeçalho e por isso não sobrevive a
+    // `readSheetObjects` (é a mesma leitura bruta que a listagem faz). Uma leitura só.
+    const albunsRawRowsPromise: Promise<string[][]> | null =
+      sheetMedia === "Albuns" ? linhasDaAbaDeAlbum("Albuns").catch(() => [] as string[][]) : null;
     const mediaRecordsPromise =
       sheetMedia === "Musicas"
         ? readMusicasFromD1().then((d1) => d1 ?? sheetsService.readSheetObjects(sheetMedia).catch(() => []))
         : sheetMedia === "Music Videos"
           ? lerMusicVideosComoObjetos().catch(() => [])
-          : sheetMedia === "Albuns"
-            ? lerAlbunsComoObjetos().catch(() => [])
+          : albunsRawRowsPromise
+            ? albunsRawRowsPromise.then((rows) => linhasParaObjetos("Albuns", rows))
             : sheetsService.readSheetObjects(sheetMedia).catch(() => []);
 
     // Comentarios_MV pode vir só com os candidatos do tópico (ver
@@ -2516,7 +2521,33 @@ export async function getEmpirePlayForumTopicController(
     }
 
     const rawMedia = mediaRecords[targetMediaIndex];
-    const mediaItem = rawMedia ? buildCleanItem(sheetIdLabel, rawMedia, targetMediaIndex) : null;
+    let mediaItem: (EmpirePlayCleanItem & Partial<EmpirePlayCleanAlbum>) | null = rawMedia
+      ? buildCleanItem(sheetIdLabel, rawMedia, targetMediaIndex)
+      : null;
+
+    // ÁLBUM: a página do lançamento precisa das FAIXAS, do encarte e do artista de verdade.
+    // `buildCleanItem` não cruza a aba Musicas e, pra álbum, cai no "Nome do criador" (o JOGADOR
+    // que cadastrou) — por isso o álbum abria sem faixa nenhuma e assinado pelo jogador no Beta
+    // (relato do dono, 2026-12-09). Monta aqui o MESMO álbum da listagem. Só depois de ACHAR o
+    // álbum: id que não existe já respondeu 404 acima e não paga a leitura de `musicas`.
+    if (mediaItem && rawMedia && sheetIdLabel === "Album") {
+      const [musicasRecords, albunsRawRows] = await Promise.all([
+        musicasDoD1OuPlanilha().catch(() => [] as SheetRecord[]),
+        albunsRawRowsPromise ?? Promise.resolve([] as string[][]),
+      ]);
+      const songs = musicasRecords.map((rec, i) => buildCleanItem("Musicas", rec, i));
+      const normTitulo = tituloNormalizadoDoAlbum(rawMedia, targetMediaIndex);
+      const tracklistRaw = albunsRawRows
+        .slice(1)
+        .find((row) => normalizeComparison(row[6] || "") === normTitulo)?.[12]
+        ?.trim();
+      // Espalha por cima: o que o álbum montado não tem (telegramTopicId, type…) continua
+      // vindo do item de sempre, e o resto da rota (semanas, topicId) segue igual.
+      mediaItem = {
+        ...mediaItem,
+        ...montarAlbumDoCatalogo(rawMedia, targetMediaIndex, songs, tracklistRaw || undefined),
+      };
+    }
 
     // Semanas no chart — fonte de verdade é a aba de EDIÇÃO (EDIÇÃO CHARTS/
     // EDIÇÃO CHARTS ÁLBUMS), não a cópia em Musicas!L/Albuns: é lá que a

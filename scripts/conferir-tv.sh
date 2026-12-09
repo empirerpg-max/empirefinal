@@ -112,6 +112,10 @@ etapa "peneira do servidor caído (prova)" bash scripts/checar-peneira-servidor-
 # contra ele mesmo) absolve ruído de rasterização, e NÃO pode absolver diferença real.
 etapa "veredito de pixels do anterior-igual (prova)" bun test scripts/anterior-igual-ruido.test.ts
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
+# A rota do tópico de álbum tem de devolver o MESMO álbum da listagem (faixas, encarte,
+# artista do título). Foi o bug de 09/12 no Beta: álbum sem faixa nenhuma e assinado pelo
+# jogador que cadastrou. Roda isolado (usa mock.module), fora do `bun test scripts`.
+etapa "álbum na rota do tópico (faixas/encarte/artista)" bun test scripts/forum-topico-album.test.ts
 # Fase D (Task 1): custo do SERVIDOR por rota de caminho de jogador. Não precisa de
 # servidor nem de rede: o backend roda em processo com o Google e o D1 falsos.
 # `--conferir` reprova qualquer rota que fique mais cara que o gravado em
