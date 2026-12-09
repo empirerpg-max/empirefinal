@@ -453,7 +453,21 @@ faixa: **200 → 199**.
    (pega a tela nova que ninguém pôs no roteiro; app inteiro em 0 caixas vazias). Tempo de cache do React Query
    por domínio já existia da fase 2+3 (`src/lib/consultas.ts`) — ver "Limites conhecidos (D-III)" no manual.
    Detalhes: `docs/beta-fundacoes.md`, seção **"Fase D — Entrega D-III"**.
-3. **Task 14** (fechamento): capturas, auditoria, tabela 8 do spec e a **pergunta do merge ao dono**.
+**FASE D JUNTA AO MAIN (09/12)** — o dono autorizou o merge ("Merge, não mercê") e ele está feito:
+`main` em `23cb711`, **fast-forward** da branch `claude/happy-volta-vwt27s`, ou seja a árvore do `main` é
+idêntica bit a bit à que passou na conferência. A conferência que autorizou: `conferir-tv.sh` inteiro em
+**TUDO OK, 58 etapas**, com uma repetição legítima (`meus-lancamentos-2-3`, servidor caiu no meio e a peneira
+pegou) e as 5 etapas de `anterior-igual` em 0 diferença. Worktree `/home/user/base-faseD` removido e os
+servidores do `laco.sh` parados.
+
+Custou três conferências completas, e as duas primeiras reprovaram pela MESMA etapa sem ser regressão — daí
+saíram quatro checagens novas (pré-voo dos servidores, controle de 5 pares do `anterior-igual`, subpasta de
+artefatos por etapa, caixa+recorte dos pixels) e os aprendizados 14 a 18 abaixo.
+
+**O que falta da fase D**, atualizado:
+3. ~~**Task 14** (fechamento)~~ — FEITA. Capturas, tabela 8.5 do spec, cobertura e o merge, acima.
+
+   Histórico do que a Task 14 pedia: capturas, auditoria, tabela 8 do spec e a **pergunta do merge ao dono**.
    **A prova que o dono pediu já existe** (08/12): `conferir-tv.sh` inteiro em **TUDO OK, 55 etapas, 0 reprova**,
    com as 5 de `anterior-igual` contra o merge-base `0e56c0a7` em 0 diferença. Falta só perguntar a ele.
    **Decisão do dono em 08/12, ao fim da D-II:** o merge ao main **espera o `anterior-igual` passar contra a base
@@ -462,7 +476,9 @@ faixa: **200 → 199**.
    diferença, e só então juntar.
 4. **Revisão final de branch inteira** (a única revisão cara que a fase paga) e
    `superpowers:finishing-a-development-branch`.
-5. Limpar os worktrees `/home/user/base-anterior`, `base-sala`, `base-faseD` e os servidores do `laco.sh`.
+5. ~~Limpar os worktrees e os servidores do `laco.sh`~~ — FEITO (09/12): `base-faseD` removido (status vazio,
+   nada não commitado), `git worktree prune` passado, `:8799` e `:8796` parados. `base-anterior` e `base-sala`
+   já não existiam (contêiner anterior descartado).
 
 **Pendências nomeadas da fase D** (decididas, não esquecidas): espelho de `Comentarios_Musicas` no D1 (é do tamanho
 da migração de álbuns; se o 503 voltar, é esse o próximo passo), `/api/busca` (3 abas por busca digitada; precisa
