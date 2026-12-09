@@ -15,6 +15,7 @@
 //                   H origem_tipo | I origem_id | J origem_show
 import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./catalogoDbService";
 import { normalizeComparison, normalizeText } from "./googleSheetsService";
+import { definirEstadoAba, estadoAbaSemCache, limparCacheEstado, type EstadoAba } from "./porteiroD1";
 
 export const SOCIAL_CREATE_STATEMENTS: string[] = [
   `CREATE TABLE IF NOT EXISTS social_post (
@@ -400,4 +401,217 @@ export function statementGravarNews(d: D1DatabaseLike, n: NewsSocialD1): D1Prepa
       n.id, n.titulo, n.conteudo, n.autor, n.imagem, n.data, n.data_ms, n.telegram_id, n.origem_tipo,
       n.origem_id, n.origem_show, n.linha,
     );
+}
+
+// ------------------------------------------------------------- migração
+
+export const SOCIAL_ABA = "Social";
+/** Marca (na própria tabela de estados) de que a ÚLTIMA migração conferiu: "on" = conferida. */
+const SOCIAL_MARCA_MIGRACAO = "Social#migracao";
+
+export interface ContagensSocial {
+  posts: number;
+  comentarios: number;
+  perfis: number;
+  news: number;
+  curtidas: number;
+  totalLikes: number;
+}
+
+export interface ResultadoMigracaoSocial extends ContagensSocial {
+  noD1: ContagensSocial;
+  /** Número (1-based) da linha de SOCIAL_POSTS que ficou de fora: sem id na coluna A (órfã ou deslocada). */
+  ignoradas: number[];
+  /** Linhas repetidas (mesma chave) que o D1 guarda uma vez só: fazem a conferência reprovar. */
+  duplicadas: { posts: number[]; perfis: number[]; news: number[] };
+  conferido: boolean;
+}
+
+export interface AbasSocial {
+  posts: string[][];
+  comentarios: string[][];
+  perfis: string[][];
+  news: string[][];
+}
+
+const temConteudo = (r: string[] | undefined): boolean => !!r && r.some((c) => normalizeText(c));
+
+/** `analytics.likes` como o leitor de hoje (`parseAnalytics`): número ou 0. */
+function likesDe(raw: string): number {
+  try {
+    return Number(JSON.parse(raw || "{}").likes) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+interface AbasAnalisadas {
+  posts: PostSocialD1[];
+  comentarios: ComentarioSocialD1[];
+  perfis: PerfilSocialD1[];
+  news: NewsSocialD1[];
+  curtidas: { post_id: string; jogador_id: string }[];
+  ignoradas: number[];
+  duplicadas: { posts: number[]; perfis: number[]; news: number[] };
+}
+
+/**
+ * Lê as 4 abas (cada uma COM o cabeçalho na linha 1) do jeito que os leitores de
+ * hoje leem: só entra o que eles devolvem.
+ */
+export function analisarAbasSocial(abas: AbasSocial): AbasAnalisadas {
+  const posts: PostSocialD1[] = [];
+  const ignoradas: number[] = [];
+  const duplicadas = { posts: [] as number[], perfis: [] as number[], news: [] as number[] };
+  const idsPosts = new Set<string>();
+  (abas.posts ?? []).slice(1).forEach((r, i) => {
+    if (!temConteudo(r)) return; // linha em branco: o leitor de hoje também a descarta
+    const linha = i + 2;
+    const p = daLinhaDoPost(r, linha);
+    if (!p.id) return void ignoradas.push(linha); // órfã ou deslocada: o leitor de hoje a descarta
+    if (idsPosts.has(p.id)) duplicadas.posts.push(linha);
+    idsPosts.add(p.id);
+    posts.push(p);
+  });
+  const comentarios: ComentarioSocialD1[] = [];
+  (abas.comentarios ?? []).slice(1).forEach((r, i) => {
+    const c = daLinhaDoComentario(r ?? [], i + 2);
+    if (c.post_id) comentarios.push(c);
+  });
+  const perfis: PerfilSocialD1[] = [];
+  const chavesPerfis = new Set<string>();
+  (abas.perfis ?? []).slice(1).forEach((r, i) => {
+    if (!temConteudo(r)) return;
+    const p = daLinhaDoPerfil(r, i + 2);
+    const chave = JSON.stringify([p.artista, p.rede]);
+    if (chavesPerfis.has(chave)) duplicadas.perfis.push(p.linha);
+    chavesPerfis.add(chave);
+    perfis.push(p);
+  });
+  const news: NewsSocialD1[] = [];
+  const idsNews = new Set<string>();
+  (abas.news ?? []).slice(1).forEach((r, i) => {
+    if (!temConteudo(r)) return;
+    const n = daLinhaDaNews(r, i + 2);
+    if (!n.id) return;
+    if (idsNews.has(n.id)) duplicadas.news.push(n.linha);
+    idsNews.add(n.id);
+    news.push(n);
+  });
+  const curtidas = posts.flatMap((p) => curtidasAntigas(p.analytics_json, p.id));
+  return { posts, comentarios, perfis, news, curtidas, ignoradas, duplicadas };
+}
+
+/** As contagens que o D1 tem hoje (a conferência compara com as da aba). */
+export async function contagensSocialNoD1(): Promise<ContagensSocial> {
+  await garantirTabelasSocial();
+  const d = db();
+  const um = async (sql: string): Promise<number> => {
+    const r = await d.prepare(sql).all<{ n: number | null }>();
+    return Number(r.results?.[0]?.n ?? 0);
+  };
+  const [posts, comentarios, perfis, news, curtidas, totalLikes] = await Promise.all([
+    um("SELECT COUNT(*) AS n FROM social_post"),
+    um("SELECT COUNT(*) AS n FROM social_comentario"),
+    um("SELECT COUNT(*) AS n FROM social_perfil"),
+    um("SELECT COUNT(*) AS n FROM social_news"),
+    // só as curtidas "antigas" (sem artista): as novas (Task 5) não existem na aba
+    um("SELECT COUNT(*) AS n FROM social_curtida WHERE artista = ''"),
+    um(
+      `SELECT SUM(CASE WHEN json_valid(analytics_json) THEN COALESCE(CAST(json_extract(analytics_json, '$.likes') AS REAL), 0) ELSE 0 END) AS n FROM social_post`,
+    ),
+  ]);
+  return { posts, comentarios, perfis, news, curtidas, totalLikes };
+}
+
+/** As contagens que a aba tem (pelo que os leitores de hoje devolvem). */
+export function contagensDasAbas(abas: AbasSocial): ContagensSocial {
+  const a = analisarAbasSocial(abas);
+  return {
+    posts: a.posts.length,
+    comentarios: a.comentarios.length,
+    perfis: a.perfis.length,
+    news: a.news.length,
+    curtidas: a.curtidas.length,
+    totalLikes: a.posts.reduce((t, p) => t + likesDe(p.analytics_json), 0),
+  };
+}
+
+const iguais = (a: ContagensSocial, b: ContagensSocial): boolean =>
+  a.posts === b.posts &&
+  a.comentarios === b.comentarios &&
+  a.perfis === b.perfis &&
+  a.news === b.news &&
+  a.curtidas === b.curtidas &&
+  a.totalLikes === b.totalLikes;
+
+async function gravarEmLotes(d: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<void> {
+  for (let i = 0; i < statements.length; i += 100) await d.batch(statements.slice(i, i + 100));
+}
+
+/**
+ * Carga única da história inteira das 4 abas (cada uma com o cabeçalho na linha 1)
+ * e conferência de contagem. `conferido: false` significa NÃO LIGUE a leitura pelo D1.
+ * Idempotente (upsert). NÃO mexe em `social_contador` (é a Task 6).
+ */
+export async function migrarSocialDasAbas(abas: AbasSocial): Promise<ResultadoMigracaoSocial> {
+  await garantirTabelasSocial();
+  const d = db();
+  const a = analisarAbasSocial(abas);
+  await gravarEmLotes(d, a.posts.map((p) => statementGravarPost(d, p)));
+  await gravarEmLotes(d, a.comentarios.map((c) => statementGravarComentario(d, c)));
+  await gravarEmLotes(d, a.perfis.map((p) => statementGravarPerfil(d, p)));
+  await gravarEmLotes(d, a.news.map((n) => statementGravarNews(d, n)));
+  await gravarEmLotes(
+    d,
+    a.curtidas.map((c) =>
+      d
+        .prepare("INSERT OR IGNORE INTO social_curtida (post_id, jogador_id, artista, rede, data_ms) VALUES (?, ?, '', '', 0)")
+        .bind(c.post_id, c.jogador_id),
+    ),
+  );
+  const daAba = contagensDasAbas(abas);
+  const noD1 = await contagensSocialNoD1();
+  const conferido = iguais(daAba, noD1);
+  await definirEstadoAba(SOCIAL_MARCA_MIGRACAO, conferido ? "on" : "off");
+  return { ...daAba, noD1, ignoradas: a.ignoradas, duplicadas: a.duplicadas, conferido };
+}
+
+// ----------------------------------------------------------- liga/desliga
+
+const CACHE_ESTADO_MS = 30_000;
+let estadoCache: { ligada: boolean; ate: number } | null = null;
+
+export function estadoSocial(): Promise<EstadoAba> {
+  return estadoAbaSemCache(SOCIAL_ABA);
+}
+
+/** A leitura do Social já vem do D1? Cache de 30 s por isolate. */
+export async function leituraSocialNoD1(): Promise<boolean> {
+  if (estadoCache && estadoCache.ate > Date.now()) return estadoCache.ligada;
+  try {
+    if (!getCatalogoDb()) return false;
+    const ligada = (await estadoSocial()) === "on";
+    estadoCache = { ligada, ate: Date.now() + CACHE_ESTADO_MS };
+    return ligada;
+  } catch (err) {
+    console.warn("[socialDbService] Falha ao ler o estado do Social no D1 (segue na planilha):", err);
+    return estadoCache?.ligada ?? false;
+  }
+}
+
+/** Liga só depois de uma migração conferida; desligar vale sempre. */
+export async function definirLeituraSocialNoD1(ligada: boolean): Promise<void> {
+  await garantirTabelasSocial();
+  if (ligada && (await estadoAbaSemCache(SOCIAL_MARCA_MIGRACAO)) !== "on") {
+    throw new Error("Recusado: a última migração do Social não ficou conferida. Rode 'migrar' de novo.");
+  }
+  await definirEstadoAba(SOCIAL_ABA, ligada ? "on" : "off");
+  estadoCache = { ligada, ate: Date.now() + CACHE_ESTADO_MS };
+}
+
+/** Só para teste: zera os memos por isolate. */
+export function _zerarCacheSocialParaTeste(): void {
+  estadoCache = null;
+  limparCacheEstado();
 }

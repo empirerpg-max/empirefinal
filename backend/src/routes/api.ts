@@ -649,6 +649,10 @@ async function despacharApi(
     "/api/admin/notificacoes-d1/ligar",
     "/api/admin/notificacoes-d1/desligar",
     "/api/admin/notificacoes-d1/status",
+    "/api/admin/social-d1/migrar",
+    "/api/admin/social-d1/ligar",
+    "/api/admin/social-d1/desligar",
+    "/api/admin/social-d1/status",
     "/api/uso",
     "/api/uso/resumo",
     "/api/beta/estado",
@@ -1041,6 +1045,25 @@ async function despacharApi(
       "../controllers/adminMigrarNotificacoesD1Controller"
     );
     response = await adminMigrarNotificacoesD1Controller(request, acao);
+  } else if (url.pathname.startsWith("/api/admin/social-d1/")) {
+    // Fase 4, Task 2: carga das abas do Social no D1 e virada da leitura. Rota com dono — gate de admin explícito aqui, como a fila de backup.
+    if (!(await requestProvesAdmin(request))) {
+      return new Response(JSON.stringify({ success: false, error: "Acesso restrito ao admin." }), {
+        status: 403,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const acao = url.pathname.split("/").pop() || "";
+    if (acao !== "status" && request.method !== "POST") {
+      return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { adminMigrarSocialD1Controller } = await import(
+      "../controllers/adminMigrarSocialD1Controller"
+    );
+    response = await adminMigrarSocialD1Controller(request, acao);
   } else if (url.pathname === "/api/admin/fila-backup/despachar") {
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
