@@ -424,6 +424,31 @@ leitura do Fórum simplesmente não usa esse espelho. Correção esperada: `getC
 `Usuários` inteira). Medir: tempo até o primeiro comentário aparecer e nº de chamadas ao Sheets por tópico aberto,
 antes e depois.
 
+### Plano da velocidade do Fórum (09/12) — fase 1 FEITA, 2 a 4 por fazer
+
+Relato do dono: *"ao abrir um tópico do fórum ele demora MUITO pra carregar e às vezes até pede pra carregar de novo.
+eu quero um site fluido, que eu clique e abra na hora as informações, como qualquer site normal."*
+
+**Fase 1 — abertura instantânea (só cliente), feita no ramo `claude/dazzling-feynman-5chudz` (e4c1745):**
+1. `useTopicoBeta` passou a usar React Query (`src/lib/forum/cacheTopico.ts`). Reabrir o mesmo tópico com os
+   comentários: **~3 s → ~55 ms** (medido com o servidor atrasado em 3 s).
+2. A linha da lista manda título, artista e capa junto (`src/lib/forum/previaLancamento.ts`): o cabeçalho desenha
+   no toque, sem esqueleto.
+3. O pedaço de JavaScript da página é pré-carregado no ócio e o `<Suspense fallback={null}>` virou casca de verdade
+   (`EsqueletoLancamento`). Acabou a tela sem nada entre o toque e o pedaço chegar.
+4. Pré-busca no apertar só com mouse/caneta (no dedo, `pointerdown` também é começo de rolagem — pré-buscar ali
+   gastaria uma leitura de verdade por arrastão).
+
+Checagens novas: `scripts/tela-cheia-sem-espera-branca.test.ts` (tela cheia por `lazy` não pode esperar em branco) e
+`scripts/navegador/forum-abre-na-hora.mjs` (com servidor lento, o que a pessoa vê 700 ms depois do toque). As duas
+provadas por mutação e no `conferir-tv.sh`.
+
+**Fases 2 a 4 (não começadas, dependem do OK do dono):**
+- **2 — servidor:** tirar a condição `linhasD1.length > 0` do caminho de leitura, juntar os 5 saltos em série numa
+  consulta só e pôr `Cache-Control` + cache de borda. É aqui que mora a demora de verdade (Achado 1 acima).
+- **3 — limpeza:** tirar as 3 abas antigas do Sheets e o `getSemanasPorCodigoUnicoEdicaoCharts` do caminho de leitura.
+- **4 — catraca:** teto automático de pedidos/tempo para a rota do tópico, como `tetos-2-3.mjs` faz com as outras.
+
 ### Estado da fase D (atualizar ao fim de cada entrega)
 **D-I fechada (08/12)** — Tasks 1 a 4. O que existe agora:
 - **Medidor de custo por pedido** (`backend/src/services/medidorCusto.ts`, cabeçalho `x-custo`, chave
@@ -528,6 +553,17 @@ artefatos por etapa, caixa+recorte dos pixels) e os aprendizados 14 a 18 abaixo.
 **Pendências nomeadas da fase D** (decididas, não esquecidas): espelho de `Comentarios_Musicas` no D1 (é do tamanho
 da migração de álbuns; se o 503 voltar, é esse o próximo passo), `/api/busca` (3 abas por busca digitada; precisa
 de ponto de invalidação no fluxo de publicação, que não existe), e `/social` (fase 4).
+
+27. **Esqueleto não é "rápido": é a confissão de que não se levou nada junto.** A página do tópico mostrava
+    esqueleto porque ninguém passava adiante o que a LISTA já tinha na mão (título, artista, capa — tudo já
+    desenhado na linha que a pessoa tocou). Sempre que uma tela nova abrir por cima de outra, a primeira pergunta é
+    "o que a tela de baixo já sabe?", e só depois "o que falta buscar". Virou checagem:
+    `scripts/navegador/forum-abre-na-hora.mjs`.
+28. **Catraca que aprova demais é catraca cega: `fallback={null}` tem dois significados.** A catraca
+    `suspense-vazio` aceita `fallback={null}` porque para modal/portal é a escolha certa — e por isso deixou passar
+    uma TELA CHEIA esperando em branco por segundos. Quando uma regra tem exceção legítima, a exceção precisa de
+    uma segunda catraca que olhe só os casos em que ela não vale
+    (`scripts/tela-cheia-sem-espera-branca.test.ts`), não de um alargamento da primeira.
 
 ### Aprendizados de processo da fase D (usar no plano seguinte)
 1. **Medição de navegador não serve para custo de servidor.** `instalarRotas` responde `{}` a todo `/api/*`, então
