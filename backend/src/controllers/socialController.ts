@@ -8,6 +8,7 @@ import {
   ensureSheetTab,
 } from "../services/googleSheetsService";
 import { somarPrestigio } from "../services/prestigioService";
+import { parseNumeroBR } from "../services/socialDbService";
 import { ADMIN_TG_ID, requestProvesAdmin, verifySessionToken, extractBearerToken } from "../services/sessionService";
 import { DRIVE_FOLDERS, trashDriveFileIfInFolders } from "../services/googleDriveService";
 import { registrarNotificacao } from "./notificacoesController";
@@ -677,18 +678,6 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
 }
 
 // -------------------- PERFIS --------------------
-
-// Planilha usa "10.000.000" (ponto como separador de milhar, igual o
-// resto da planilha) — Number() puro não entende esse formato e devolve
-// NaN pra qualquer valor de 4+ dígitos com ponto, sempre caindo no
-// fallback "|| 0". Foi exatamente esse o motivo dos perfis públicos
-// (Pitchfork, TMZ, MTV etc, cadastrados com "10.000.000" seguidores)
-// mostrarem "0 seguidores" mesmo com o valor preenchido certinho na
-// planilha.
-function parseNumeroBR(v: string): number {
-  const cleaned = normalizeText(v).replace(/\./g, "").replace(",", ".");
-  return parseFloat(cleaned) || 0;
-}
 
 export async function getSocialPerfisController(): Promise<Response> {
   const rows = await readRows(SHEETS.perfis);
