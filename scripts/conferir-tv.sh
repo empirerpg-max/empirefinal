@@ -154,6 +154,18 @@ etapa "testes da fase D (cache compartilhado e faixas)" bun test \
 etapa "testes isolados (mock.module)" isolados
 
 if [ "${PULAR:-}" != "navegador" ]; then
+  # PRÉ-VOO (2 s): os servidores servem um app que ARRANCA? Em 09/12 um `bun run build`
+  # com os servidores de pé deixou o :8799 servindo um HTML que apontava para um bundle
+  # já apagado (404 em /assets/index-*.js). O app não arrancava, e as 10 etapas de TV
+  # reprovaram uma a uma por 30 s de espera cada — uma hora de conferência perdida por
+  # um 404 que leva 2 s para achar. Aqui ABORTA em vez de contar falha: seguir adiante
+  # só produziria 50 reprovações com o mesmo motivo escondido.
+  echo "---- pré-voo dos servidores"
+  if ! bash scripts/checar-servidores.sh "$APP" "$BASE_ANTERIOR"; then
+    echo "----"
+    echo "ABORTADO: pare os servidores, rode \`bun run build\` e suba-os de novo (scripts/laco.sh)."
+    exit 1
+  fi
   for r in casca-1d tv-beta-aba tv-beta-lembrar tv-beta-voltar tv-beta-chat tv-beta-menu tv-beta-formas tv-beta-teclado-ios tv-beta-notificacoes tv-enquete-nota tv-beta-auditoria; do
     # Roteiro da lista que não existe FALHA (renomeado/apagado não pode virar "TUDO OK" calado).
     if [ -f "scripts/navegador/$r.mjs" ]; then
