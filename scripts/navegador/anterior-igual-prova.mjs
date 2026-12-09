@@ -13,6 +13,7 @@
 //   Exceção `seguidores-formula` (R8), caixas marcadas com `data-seguidores` no DEPOIS:
 //   (a) número diferente DENTRO da caixa marcada      → IGUAL (saída 0), com "exceção ... usada"
 //   (b) a mesma diferença + 1 px de diferença FORA    → DIFERE (saída 1): a exceção não absolve nada fora da caixa
+//   (b2) o pixel diferente logo ABAIXO e logo À DIREITA da caixa (onde uma caixa inflada o esconderia) → DIFERE
 //   (b') número diferente numa caixa SEM a marca       → DIFERE (saída 1): sem o atributo não há exceção
 //   (c) caixa marcada mas nada diferente nela          → IGUAL com AVISO "não ocorreu" (para ninguém esquecer de removê-la)
 //   node scripts/navegador/anterior-igual-prova.mjs
@@ -70,6 +71,11 @@ const segAntes = await servidor(comCaixa('1.234'));
 const segDepoisMarcada = await servidor(comCaixa('29.460', { marcada: true }));
 // 1 px FORA da caixa, só de pixel (a regra entra pelo CSSOM, o HTML fica igual): é a exceção que tem de reprovar sozinha.
 const segDepoisMarcadaMaisFora = await servidor(comCaixa('29.460', { marcada: true }), () => '.resto{background:linear-gradient(red,red) 0 0/2px 2px no-repeat}');
+// Idem, mas o pixel cai logo ABAIXO da caixa (dentro da largura dela) e logo À DIREITA (dentro da altura dela): uma caixa que
+// crescesse só na altura, ou só na largura, esconderia a diferença real dentro da exceção — cada direção tem a sua prova.
+const PONTO = (l, t) => `body::after{content:"";position:absolute;left:${l}px;top:${t}px;width:2px;height:2px;background:red}`;
+const segPixelAbaixo = await servidor(comCaixa('29.460', { marcada: true }), () => PONTO(150, 70));
+const segPixelADireita = await servidor(comCaixa('29.460', { marcada: true }), () => PONTO(300, 30));
 const segDepoisSemMarca = await servidor(comCaixa('29.460'));
 const segDepoisIgualMarcada = await servidor(comCaixa('1.234', { marcada: true }));
 try {
@@ -90,13 +96,17 @@ try {
     `(a) número diferente DENTRO da caixa [data-seguidores] → IGUAL, exceção usada\n${r.texto}`);
   r = await rodar(segAntes.url, segDepoisMarcadaMaisFora.url);
   confere(r.saida === 1 && /DIFERE/.test(r.texto), `(b) 1 px de diferença FORA da caixa, mesmo com a exceção → DIFERE\n${r.texto}`);
+  r = await rodar(segAntes.url, segPixelAbaixo.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(b2) pixel diferente logo ABAIXO da caixa (caixa que cresce na altura) → DIFERE\n${r.texto}`);
+  r = await rodar(segAntes.url, segPixelADireita.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(b2) pixel diferente logo À DIREITA da caixa (caixa que cresce na largura) → DIFERE\n${r.texto}`);
   r = await rodar(segAntes.url, segDepoisSemMarca.url);
   confere(r.saida === 1 && /DIFERE/.test(r.texto), `(b') mesma diferença SEM o atributo data-seguidores → DIFERE\n${r.texto}`);
   r = await rodar(segAntes.url, segDepoisIgualMarcada.url);
   confere(r.saida === 0 && /IGUAL/.test(r.texto) && /AVISO exceção "seguidores-formula" não ocorreu/.test(r.texto),
     `(c) caixa marcada sem diferença nenhuma → IGUAL com AVISO de que a exceção não ocorreu\n${r.texto}`);
 } finally {
-  for (const x of [a, b, c, inter, ruido, pequenaSempre, segAntes, segDepoisMarcada, segDepoisMarcadaMaisFora, segDepoisSemMarca, segDepoisIgualMarcada]) x.s.close();
+  for (const x of [a, b, c, inter, ruido, pequenaSempre, segAntes, segDepoisMarcada, segDepoisMarcadaMaisFora, segPixelAbaixo, segPixelADireita, segDepoisSemMarca, segDepoisIgualMarcada]) x.s.close();
 }
 console.log(falhas.length ? `\n${falhas.length} falha(s)` : '\nprova do anterior-igual: tudo conferido');
 process.exit(falhas.length ? 1 : 0);
