@@ -19,6 +19,14 @@
 //   recarregar, com o mini player de hoje na tela (ou o expandido aberto); o áudio é pausado
 //   no início (0:00) antes da foto, para as duas fotos serem iguais.
 //
+// EXCEÇÃO NOMEADA `seguidores-formula` (fase 4, R8 — decisão do dono: seguidores deixam de ser a coluna G da
+// planilha e passam a ser calculados pelo uso do perfil, então o número e o texto da caixa mudam de propósito):
+// só dentro dos elementos marcados com o atributo `data-seguidores` (no app de HOJE) o texto e os pixels podem
+// diferir; o resto da página continua byte a byte e pixel a pixel. As caixas são achadas no DEPOIS e o mesmo
+// caminho no DOM é mascarado no ANTES. Qualquer diferença FORA das caixas (inclusive deslocamento causado por
+// um número mais largo) reprova. Se a rodada tinha caixas e a diferença não ocorreu, imprime AVISO — a fase 6
+// remove a exceção e este bloco junto com o atributo. Prova nos dois sentidos: anterior-igual-prova.mjs.
+//
 // Perfis: jogador com a chave do Beta desligada; admin na versão anterior (com a faixa
 // do Beta). Sai com código 1 e grava em saida/anterior-diff/<rota>-<largura>-<perfil>.{html.diff,png}.
 
@@ -80,7 +88,7 @@ const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 
 /** Abre a rota, espera assentar e devolve HTML + PNG da tela inteira. */
-async function capturar(base, rota, largura, perfil) {
+async function capturar(base, rota, largura, perfil, caminhosDoDepois = null) {
   const { page, ctx, erros } = await abrirPagina(browser, { largura, perfil: perfil.perfil, beta: perfil.beta, base, dados: DADOS });
   let cedo = null;
   if (ATRASO) {
@@ -119,10 +127,61 @@ async function capturar(base, rota, largura, perfil) {
     await page.locator('button[aria-label*="otificações"]').first().click({ timeout: 10000 });
     await page.waitForTimeout(900);
   }
-  const html = await page.evaluate(() => document.documentElement.outerHTML);
+  // Exceção `seguidores-formula`: acha as caixas (no DEPOIS pelo atributo; no ANTES pelo mesmo caminho do DOM).
+  const achadas = await page.evaluate((caminhos) => {
+    const pegar = (c) => c.reduce((el, i) => (el ? el.children[i] : null), document.documentElement);
+    const caminhoDe = (el) => { const c = []; for (let e = el; e && e !== document.documentElement; e = e.parentElement) c.unshift([...e.parentElement.children].indexOf(e)); return c; };
+    const lista = caminhos ? caminhos.map(pegar) : [...document.querySelectorAll('[data-seguidores]')];
+    return {
+      caminhos: caminhos || lista.map(caminhoDe),
+      caixas: lista.map((el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; }),
+      textos: lista.map((el) => (el ? el.textContent : null)),
+    };
+  }, caminhosDoDepois);
+  // A foto sai ANTES de mascarar o texto (o texto mascarado mudaria o layout).
   const png = await page.screenshot({ fullPage: true, animations: 'disabled' });
+  const html = await page.evaluate((caminhos) => {
+    const pegar = (c) => c.reduce((el, i) => (el ? el.children[i] : null), document.documentElement);
+    for (const el of caminhos.map(pegar)) {
+      if (!el) continue;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeValue = '';
+      el.removeAttribute('data-seguidores');
+    }
+    return document.documentElement.outerHTML;
+  }, achadas.caminhos);
   await ctx.close();
-  return { html, png, erros, cedo };
+  return { html, png, erros, cedo, caminhos: achadas.caminhos, caixas: achadas.caixas, textos: achadas.textos };
+}
+
+/** Par de capturas: o DEPOIS primeiro (ele tem o atributo), o ANTES pelos mesmos caminhos. */
+async function capturarPar(rota, largura, perfil) {
+  const depois = await capturar(DEPOIS, rota, largura, perfil);
+  const antes = await capturar(ANTES, rota, largura, perfil, depois.caminhos);
+  return { antes, depois };
+}
+
+/** União (por caixa marcada) da área do ANTES e do DEPOIS: é por onde a diferença da exceção pode passar. */
+function caixasDaExcecao(antes, depois) {
+  return depois.caixas.map((d, i) => {
+    const a = antes.caixas[i];
+    if (!d && !a) return null;
+    const [x0, y0, x1, y1] = [d, a].filter(Boolean).reduce((m, c) => [Math.min(m[0], c.x), Math.min(m[1], c.y), Math.max(m[2], c.x + c.w), Math.max(m[3], c.y + c.h)], [Infinity, Infinity, -Infinity, -Infinity]);
+    return { x: Math.floor(x0), y: Math.floor(y0), w: Math.ceil(x1 - x0) + 1, h: Math.ceil(y1 - y0) + 1 };
+  }).filter(Boolean);
+}
+
+/** Pinta de uma cor só as caixas da exceção, nas duas fotos, antes de comparar os pixels. */
+async function taparCaixas(png, caixas) {
+  if (!caixas.length) return png;
+  const { width, height } = await sharp(png).metadata();
+  const blocos = [];
+  for (const c of caixas) {
+    const left = Math.max(0, c.x), top = Math.max(0, c.y);
+    const w = Math.min(width - left, c.w - (left - c.x)), h = Math.min(height - top, c.h - (top - c.y));
+    if (w > 0 && h > 0) blocos.push({ input: { create: { width: w, height: h, channels: 4, background: { r: 255, g: 0, b: 255, alpha: 1 } } }, left, top });
+  }
+  return blocos.length ? sharp(png).composite(blocos).png().toBuffer() : png;
 }
 
 /** Id do build que o app mostra no rodapé do perfil ("build 1796146021601"), se houver. */
@@ -139,8 +198,8 @@ function diffHtml(a, b) {
 }
 
 /** Quantidade de pixels diferentes entre dois PNGs (tamanho diferente = tudo). */
-async function pixelsDiferentes(pngA, pngB) {
-  const [a, b] = await Promise.all([pngA, pngB].map((p) => sharp(p).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+async function pixelsDiferentes(pngA, pngB, caixas = []) {
+  const [a, b] = await Promise.all([pngA, pngB].map(async (p) => sharp(await taparCaixas(p, caixas)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
   if (a.info.width !== b.info.width || a.info.height !== b.info.height) return { n: -1, motivo: `tamanho ${a.info.width}x${a.info.height} vs ${b.info.width}x${b.info.height}` };
   let n = 0;
   // Caixa dos pixels diferentes: 9 px soltos não dizem nada, "x 24..39, y 612..614" diz qual elemento é.
@@ -157,16 +216,23 @@ async function pixelsDiferentes(pngA, pngB) {
 }
 
 let total = 0;
+let excecaoArmou = 0, excecaoOcorreu = 0;
 const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
   const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}${PLAYER ? `-player-${PLAYER}` : ''}${SINO ? '-sino' : ''}`;
-  let antes = await capturar(ANTES, rota, largura, perfil);
-  let depois = await capturar(DEPOIS, rota, largura, perfil);
+  let { antes, depois } = await capturarPar(rota, largura, perfil);
+  let caixas = caixasDaExcecao(antes, depois);
   // A lista de modulepreload do <head> não conta (ver normalizarHtml).
   const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html), semPreload: true });
   const htmlIgual = hA === hD;
-  let px = await pixelsDiferentes(antes.png, depois.png);
+  let px = await pixelsDiferentes(antes.png, depois.png, caixas);
+  // Exceção `seguidores-formula`: a rodada "armou" (tinha caixa marcada) e ela "ocorreu" se o texto de alguma caixa ou
+  // os pixels de dentro delas diferem entre as versões. Armou sem ocorrer = AVISO no fim.
+  const armou = caixas.length > 0;
+  const ocorreu = armou && (depois.textos.some((t, i) => t !== antes.textos[i]) || (await pixelsDiferentes(antes.png, depois.png)).n !== px.n);
+  if (armou) excecaoArmou++;
+  if (ocorreu) excecaoOcorreu++;
   // O Chrome sem tela (rasterização por software) às vezes pinta a MESMA página com 9 px de diferença na curva de uma borda
   // (/artistas: o campo "Buscar artista…"), até comparando o mesmo servidor com ele mesmo (8 cargas: 0 9 9 9 0 0 0; sem mudança
   // no DOM depois de 2 s). Diferença real aparece em TODA captura; ruído de pintura some em alguma. Por isso, se só os pixels
@@ -176,9 +242,9 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   // para uma diferença real que aparece só em parte das cargas não passar como "ruído de pintura".
   while (htmlIgual && px.n > 0 && px.n <= RUIDO_MAX_PX && tentativas < 4) {
     tentativas++;
-    antes = await capturar(ANTES, rota, largura, perfil);
-    depois = await capturar(DEPOIS, rota, largura, perfil);
-    px = await pixelsDiferentes(antes.png, depois.png);
+    ({ antes, depois } = await capturarPar(rota, largura, perfil));
+    caixas = caixasDaExcecao(antes, depois);
+    px = await pixelsDiferentes(antes.png, depois.png, caixas);
   }
   // Se as 4 capturas deram diferença pequena, repetir mais vezes só diminuiria a chance sem
   // decidir nada. O CONTROLE decide: o mesmo servidor contra ele mesmo. Ver veredito-pixels.mjs.
@@ -189,9 +255,9 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
     const amostras = [];
     for (let k = 0; k < 5; k++) {
       const alvo = k % 2 === 0 ? DEPOIS : ANTES;
-      const c1 = await capturar(alvo, rota, largura, perfil);
-      const c2 = await capturar(alvo, rota, largura, perfil);
-      const c = await pixelsDiferentes(c1.png, c2.png);
+      const c1 = await capturar(alvo, rota, largura, perfil, alvo === DEPOIS ? null : depois.caminhos);
+      const c2 = await capturar(alvo, rota, largura, perfil, alvo === DEPOIS ? null : depois.caminhos);
+      const c = await pixelsDiferentes(c1.png, c2.png, caixas);
       amostras.push(Math.max(0, c.n));
       if (c.n >= px.n) break;
     }
@@ -228,5 +294,8 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   }
 }
 await browser.close();
+// Exceção que não ocorreu: só aviso (resolvida? tire a exceção — ver o cabeçalho deste arquivo).
+if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "seguidores-formula" não ocorreu nesta rodada (resolvida? remova-a daqui e o atributo data-seguidores do app na fase 6)');
+else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada em ${excecaoOcorreu} de ${total} combinações (R8)`);
 console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
 process.exit(falhas.length ? 1 : 0);

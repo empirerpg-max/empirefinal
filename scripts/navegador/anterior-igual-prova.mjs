@@ -10,6 +10,11 @@
 //   diferença PEQUENA em TODA carga (4 px, HTML igual) → DIFERE pelo controle: as 4 capturas dão 4 px, e aí o
 //                                    mesmo servidor contra ele mesmo dá 0 px, o que prova que não é rasterização.
 //                                    É o caso que o controle não pode mascarar.
+//   Exceção `seguidores-formula` (R8), caixas marcadas com `data-seguidores` no DEPOIS:
+//   (a) número diferente DENTRO da caixa marcada      → IGUAL (saída 0), com "exceção ... usada"
+//   (b) a mesma diferença + 1 px de diferença FORA    → DIFERE (saída 1): a exceção não absolve nada fora da caixa
+//   (b') número diferente numa caixa SEM a marca       → DIFERE (saída 1): sem o atributo não há exceção
+//   (c) caixa marcada mas nada diferente nela          → IGUAL com AVISO "não ocorreu" (para ninguém esquecer de removê-la)
 //   node scripts/navegador/anterior-igual-prova.mjs
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
@@ -21,6 +26,10 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 // CSS, insere pelo CSSOM (não aparece no outerHTML). Assim a prova isola só os pixels.
 const pagina = (css) => `<!doctype html><html><head><meta charset="utf-8"><title>Prova</title><style>body{margin:0;background:#111;color:#eee;font:16px sans-serif}.caixa{padding:20px;height:300px}${css}</style></head><body><div class="caixa">Tela de prova</div><script>fetch('/regra').then((r)=>r.text()).then((t)=>{if(t)document.styleSheets[0].insertRule(t)})</script></body></html>`;
 const BASE = pagina('');
+// Página com a caixa do número: largura fixa (o número mais largo não desloca nada em volta).
+const CAIXA_CSS = '.seg{display:inline-block;width:120px;height:24px;overflow:hidden;white-space:nowrap;background:#222;color:#fff}.resto{height:40px}';
+const comCaixa = (numero, { marcada = false, css = '' } = {}) =>
+  pagina(CAIXA_CSS + css).replace('Tela de prova</div>', `Tela de prova <b class="seg"${marcada ? ' data-seguidores=""' : ''}>${numero}</b></div><div class="resto">resto da tela</div>`);
 const MUDA = pagina('.caixa{padding:21px}');
 const GRANDE = '.caixa{background:#a00}';
 const PEQUENO = 'body::before{content:"";position:absolute;left:0;top:0;width:2px;height:2px;background:red}';
@@ -56,6 +65,12 @@ const inter = await servidor(BASE, (n) => (n === 1 ? GRANDE : ''));
 const ruido = await servidor(BASE, (n) => (n === 1 ? PEQUENO : ''));
 // Pequena, mas em TODA carga: nem a recaptura nem o controle podem absolvê-la.
 const pequenaSempre = await servidor(BASE, () => PEQUENO);
+// Exceção seguidores-formula: o ANTES nunca tem o atributo (é o app de hoje); o DEPOIS tem nas caixas marcadas.
+const segAntes = await servidor(comCaixa('1.234'));
+const segDepoisMarcada = await servidor(comCaixa('29.460', { marcada: true }));
+const segDepoisMarcadaMaisFora = await servidor(comCaixa('29.460', { marcada: true, css: '.resto{padding-top:1px}' }));
+const segDepoisSemMarca = await servidor(comCaixa('29.460'));
+const segDepoisIgualMarcada = await servidor(comCaixa('1.234', { marcada: true }));
 try {
   let r = await rodar(a.url, b.url);
   confere(r.saida === 0 && /IGUAL/.test(r.texto) && !/DIFERE/.test(r.texto), `igual → IGUAL\n${r.texto}`);
@@ -68,8 +83,19 @@ try {
   r = await rodar(a.url, pequenaSempre.url);
   confere(r.saida === 1 && /DIFERE/.test(r.texto) && /diferença real/.test(r.texto),
     `diferença pequena em TODA carga → DIFERE (o controle do mesmo servidor dá 0 px)\n${r.texto}`);
+  // ---- exceção seguidores-formula (R8), nos dois sentidos
+  r = await rodar(segAntes.url, segDepoisMarcada.url);
+  confere(r.saida === 0 && /IGUAL/.test(r.texto) && /seguidores-formula" usada/.test(r.texto) && !/AVISO/.test(r.texto),
+    `(a) número diferente DENTRO da caixa [data-seguidores] → IGUAL, exceção usada\n${r.texto}`);
+  r = await rodar(segAntes.url, segDepoisMarcadaMaisFora.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(b) 1 px de diferença FORA da caixa, mesmo com a exceção → DIFERE\n${r.texto}`);
+  r = await rodar(segAntes.url, segDepoisSemMarca.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(b') mesma diferença SEM o atributo data-seguidores → DIFERE\n${r.texto}`);
+  r = await rodar(segAntes.url, segDepoisIgualMarcada.url);
+  confere(r.saida === 0 && /IGUAL/.test(r.texto) && /AVISO exceção "seguidores-formula" não ocorreu/.test(r.texto),
+    `(c) caixa marcada sem diferença nenhuma → IGUAL com AVISO de que a exceção não ocorreu\n${r.texto}`);
 } finally {
-  for (const x of [a, b, c, inter, ruido, pequenaSempre]) x.s.close();
+  for (const x of [a, b, c, inter, ruido, pequenaSempre, segAntes, segDepoisMarcada, segDepoisMarcadaMaisFora, segDepoisSemMarca, segDepoisIgualMarcada]) x.s.close();
 }
 console.log(falhas.length ? `\n${falhas.length} falha(s)` : '\nprova do anterior-igual: tudo conferido');
 process.exit(falhas.length ? 1 : 0);

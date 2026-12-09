@@ -2403,7 +2403,7 @@ function SocialPage() {
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {perfil && (
-                            <span className="text-[10px] font-black uppercase bg-white/10 px-2 py-0.5 rounded-md">
+                            <span data-seguidores="" className="text-[10px] font-black uppercase bg-white/10 px-2 py-0.5 rounded-md">
                               {perfil.seguidores?.toLocaleString() || 0} segs
                             </span>
                           )}
@@ -2519,7 +2519,7 @@ function SocialPage() {
                               <p className="text-[11px] text-black/60">posts</p>
                             </div>
                             <div>
-                              <p className="font-black text-base">{formatCount(followers)}</p>
+                              <p data-seguidores="" className="font-black text-base">{formatCount(followers)}</p>
                               <p className="text-[11px] text-black/60">seguidores</p>
                             </div>
                             <div>
@@ -2584,7 +2584,7 @@ function SocialPage() {
                                       <span className="truncate">{s.artista}</span>
                                       <VerifiedBadge className="size-3 shrink-0" />
                                     </p>
-                                    <p className="text-[9px] text-black/50 font-bold mb-1.5">{formatCount(s.seguidores || 0)} segs</p>
+                                    <p data-seguidores="" className="text-[9px] text-black/50 font-bold mb-1.5">{formatCount(s.seguidores || 0)} segs</p>
                                     <span
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -2711,7 +2711,7 @@ function SocialPage() {
                               <span className="text-zinc-500">Seguindo</span>
                             </span>
                             <span>
-                              <strong className="text-white">{formatCount(followers)}</strong>{" "}
+                              <strong data-seguidores="" className="text-white">{formatCount(followers)}</strong>{" "}
                               <span className="text-zinc-500">Seguidores</span>
                             </span>
                           </div>
@@ -2848,7 +2848,7 @@ function SocialPage() {
                           <p className="text-[11px] text-zinc-400">Seguindo</p>
                         </div>
                         <div>
-                          <p className="font-black text-base">{formatCount(followers)}</p>
+                          <p data-seguidores="" className="font-black text-base">{formatCount(followers)}</p>
                           <p className="text-[11px] text-zinc-400">Seguidores</p>
                         </div>
                         <div>
@@ -3175,7 +3175,7 @@ function SocialPage() {
                   />
                 </div>
 
-                <div className="p-3 bg-white/[0.03] border border-dashed border-white/10 rounded-xl text-[10px] font-medium text-muted-foreground leading-snug">
+                <div data-seguidores="" className="p-3 bg-white/[0.03] border border-dashed border-white/10 rounded-xl text-[10px] font-medium text-muted-foreground leading-snug">
                   <span className="font-black uppercase text-foreground/80">Seguidores:</span> calculados pelo uso real do
                   perfil (posts, curtidas, comentários e reposts). Atual:{" "}
                   <span className="font-black text-foreground">{Number(profileFollowers).toLocaleString("pt-BR")}</span>.
