@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { Heart, MessageCircle, Play, Share2, Volume2, VolumeX, X } from "lucide-react";
 import { resolveImg, driveVideo } from "@/lib/api";
 import type { Post } from "@/lib/social/tipos";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 
 // Player vertical 9:16 em tela cheia dos vídeos do TikTok — scroll-snap
 // vertical (um vídeo por "página", igual o app original), autoplay só do
@@ -19,6 +20,7 @@ export function TikTokViewer({
   onClose,
   onLike,
   onOpenComments,
+  visual = "antigo",
 }: {
   posts: Post[];
   ids: string[];
@@ -27,7 +29,12 @@ export function TikTokViewer({
   onClose: () => void;
   onLike: (postId: string) => void;
   onOpenComments: (post: Post) => void;
+  /** R14: "beta" = contraste medível (hex), texto que quebra, botões maiores. Alvo de toque e voltar valem nas duas. */
+  visual?: "antigo" | "beta";
 }) {
+  const beta = visual === "beta";
+  // Camada por cima: entrada própria no histórico (voltar fecha só o player).
+  const { fechar } = useHistoryOverlay(true, onClose);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRefs = useRef<Map<string, HTMLVideoElement>>(new Map());
   const [activeId, setActiveId] = useState<string | null>(ids[startIndex] || null);
@@ -76,7 +83,7 @@ export function TikTokViewer({
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[130] bg-black">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-peca-social="tiktok" className={`toque-44 fixed inset-0 z-[130] bg-black${beta ? " peca-visual-beta" : ""}`}>
       <div
         ref={containerRef}
         className="h-full w-full overflow-y-scroll snap-y snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
@@ -115,8 +122,8 @@ export function TikTokViewer({
               <div className="absolute top-0 inset-x-0 pt-[max(1rem,env(safe-area-inset-top))] px-4 flex items-center justify-between">
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="size-9 rounded-full bg-black/40 text-white grid place-items-center"
+                  onClick={() => fechar()}
+                  className={`${beta ? "size-11 bg-black/55" : "size-9 bg-black/40"} rounded-full text-white grid place-items-center`}
                   aria-label="Fechar"
                 >
                   <X className="size-5" />
@@ -124,7 +131,7 @@ export function TikTokViewer({
                 <button
                   type="button"
                   onClick={() => setMuted((m) => !m)}
-                  className="size-9 rounded-full bg-black/40 text-white grid place-items-center"
+                  className={`${beta ? "size-11 bg-black/55" : "size-9 bg-black/40"} rounded-full text-white grid place-items-center`}
                   aria-label={muted ? "Ativar som" : "Mutar"}
                 >
                   {muted ? <VolumeX className="size-4.5" /> : <Volume2 className="size-4.5" />}
@@ -144,29 +151,31 @@ export function TikTokViewer({
                       <span className="text-[11px]">{post.autor[0]}</span>
                     )}
                   </div>
-                  <span className="font-black text-sm truncate">{post.autor}</span>
+                  <span className={`font-black text-sm ${beta ? "break-words min-w-0" : "truncate"}`}>{post.autor}</span>
                 </div>
-                {post.texto && <p className="text-sm leading-snug line-clamp-3 break-words">{post.texto}</p>}
+                {post.texto && <p className={`${beta ? "text-[15px] text-[#f2f2f2] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]" : "text-sm"} leading-snug line-clamp-3 break-words`}>{post.texto}</p>}
               </div>
 
               <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 text-white">
                 <button
                   type="button"
                   onClick={() => onLike(post.id)}
+                  aria-label={liked ? "Descurtir" : "Curtir"}
                   className="flex flex-col items-center gap-1 active:scale-90 transition-transform"
                 >
                   <Heart className={`size-7 ${liked ? "fill-primary text-primary" : "text-white"}`} />
-                  <span className="text-[11px] font-black">{post.analytics.likes}</span>
+                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{post.analytics.likes}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenComments(post)}
+                  aria-label="Comentários"
                   className="flex flex-col items-center gap-1 active:scale-90 transition-transform"
                 >
                   <MessageCircle className="size-7" />
-                  <span className="text-[11px] font-black">{post.analytics.comments}</span>
+                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{post.analytics.comments}</span>
                 </button>
-                <button type="button" className="flex flex-col items-center gap-1 active:scale-90 transition-transform">
+                <button type="button" aria-label="Compartilhar" className="flex flex-col items-center gap-1 active:scale-90 transition-transform">
                   <Share2 className="size-7" />
                 </button>
               </div>

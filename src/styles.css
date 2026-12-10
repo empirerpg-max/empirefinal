@@ -383,3 +383,72 @@ img {
     display: grid;
   }
 }
+
+/* Peças antigas do Social reaproveitadas (Task 8 da fase 4, R14).
+   .toque-44: área de toque efetiva de 44 px por ::after centrado no botão. Não muda o tamanho
+   desenhado (invisível), vale nas DUAS versões. Botão sem posição própria ganha `relative`;
+   botão já `absolute`/`fixed`/`sticky` só ganha o ::after. */
+.toque-44 button:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+.toque-44 button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+/* .peca-visual-beta: só o caminho Beta (prop `visual="beta"`). Troca as cores em oklch por hex
+   (a auditoria de contraste só mede rgb/hex) e levanta o cinza do texto secundário. */
+.peca-visual-beta {
+  color: #f8fafc;
+  --background: #020617;
+  --foreground: #f8fafc;
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --popover: #0f172a;
+  --popover-foreground: #f8fafc;
+  --primary: #e2e8f0;
+  --primary-foreground: #0f172a;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #a8b5c9;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --destructive: #f87171;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.15);
+}
+/* Beta (R14): texto quebra em vez de cortar com "…", tipografia mínima de 12 px, cores que a auditoria mede (rgba/hex). */
+.peca-visual-beta .truncate {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.peca-visual-beta .text-\[10px\],
+.peca-visual-beta .text-\[11px\] {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.peca-visual-beta [class*="text-white/"] {
+  color: #dbe3ee;
+}
+.peca-visual-beta [class*="bg-white/"] {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.peca-visual-beta .bg-black\/40,
+.peca-visual-beta .bg-black\/50,
+.peca-visual-beta .bg-black\/55,
+.peca-visual-beta .bg-black\/60 {
+  background-color: rgba(0, 0, 0, 0.6);
+}
+.peca-visual-beta .bg-black\/70 {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+.peca-visual-beta .bg-black\/90 {
+  background-color: rgba(0, 0, 0, 0.9);
+}

@@ -2475,6 +2475,7 @@ function SocialPage() {
           sem duplicar o form. */}
       {isModalOpen && (
         <SocialPostComposer
+          visual={betaSocial ? "beta" : "antigo"}
           telegramId={user?.id || ""}
           activeArtist={activeArtist ? { nome: activeArtist.nome, foto: activeArtist.foto } : undefined}
           profiles={profiles}
@@ -2823,6 +2824,7 @@ function SocialPage() {
       <AnimatePresence>
         {tiktokViewer && (
           <TikTokViewer
+            visual={betaSocial ? "beta" : "antigo"}
             posts={todosPosts}
             ids={tiktokViewer.ids}
             startIndex={tiktokViewer.startIndex}
@@ -2847,6 +2849,7 @@ function SocialPage() {
           const index = Math.min(viewingStoryGroup.index, group.items.length - 1);
           return (
             <StoriesViewer
+              visual={betaSocial ? "beta" : "antigo"}
               group={group}
               index={index}
               myTgId={myTgId}

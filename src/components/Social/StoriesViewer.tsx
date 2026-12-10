@@ -8,6 +8,7 @@ import { SmartImg } from "@/components/SmartImg";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { haptic } from "@/lib/telegram";
 import type { Post } from "@/lib/social/tipos";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { PostMedia, StoryMusicCard } from "@/components/Social/MidiaSocial";
 
 export interface GrupoStory {
@@ -27,6 +28,7 @@ export function StoriesViewer({
   onLike,
   onExcluir,
   onClose,
+  visual = "antigo",
 }: {
   group: GrupoStory;
   /** Índice do story aberto dentro de `group.items` (quem hospeda guarda). */
@@ -38,7 +40,12 @@ export function StoriesViewer({
   onLike: (postId: string) => void;
   onExcluir?: (story: Post, group: GrupoStory) => void;
   onClose: () => void;
+  /** R14: "beta" = contraste medível (hex), texto que quebra, botões maiores. Alvo de toque e voltar valem nas duas. */
+  visual?: "antigo" | "beta";
 }) {
+  const beta = visual === "beta";
+  // Camada por cima: entrada própria no histórico (voltar fecha só o visualizador).
+  const { fechar } = useHistoryOverlay(true, onClose);
   const story = group.items[index];
   const liked = !!myTgId && !!story.analytics.likedBy?.includes(myTgId);
 
@@ -57,7 +64,7 @@ export function StoriesViewer({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[130] bg-black/90 flex items-center justify-center sm:p-6"
+        data-peca-social="stories" className={`toque-44 fixed inset-0 z-[130] bg-black/90 flex items-center justify-center sm:p-6${beta ? " peca-visual-beta" : ""}`}
       >
         {/* Sem limite de tamanho, o story (imagem vertical 9:16)
             esticava/cortava exageradamente em telas largas de
@@ -135,23 +142,25 @@ export function StoriesViewer({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-black text-white truncate flex items-center gap-1">
+              <p className={`text-sm font-black text-white ${beta ? "break-words" : "truncate"} flex items-center gap-1`}>
                 {story.autor}
                 <VerifiedBadge className="size-3.5 shrink-0" />
               </p>
-              <p className="text-[11px] text-white/70 truncate">{story.handle}</p>
+              <p className={`${beta ? "text-xs text-[#d8d8dc] break-all" : "text-[11px] text-white/70 truncate"}`}>{story.handle}</p>
             </div>
             {story.telegram_id && String(story.telegram_id) === String(userId || "") && (
               <button
                 onClick={() => onExcluir?.(story, group)}
-                className="size-9 rounded-full bg-black/40 border border-white/15 grid place-items-center text-white shrink-0"
+                aria-label="Excluir story"
+                className={`${beta ? "size-11 bg-black/55" : "size-9 bg-black/40"} rounded-full border border-white/15 grid place-items-center text-white shrink-0`}
               >
                 <Trash2 className="size-4" />
               </button>
             )}
             <button
-              onClick={onClose}
-              className="size-9 rounded-full bg-black/40 border border-white/15 grid place-items-center text-white shrink-0"
+              onClick={() => fechar()}
+              aria-label="Fechar"
+              className={`${beta ? "size-11 bg-black/55" : "size-9 bg-black/40"} rounded-full border border-white/15 grid place-items-center text-white shrink-0`}
             >
               <X className="size-4.5" />
             </button>
@@ -179,7 +188,7 @@ export function StoriesViewer({
                 <Heart className={`size-6 ${liked ? "fill-rose-500 text-rose-500" : "text-white"}`} />
               </motion.div>
               {story.analytics.likes > 0 && (
-                <span className="text-xs text-white/90 font-semibold truncate">
+                <span className={`${beta ? "text-sm break-words" : "text-xs truncate"} text-white/90 font-semibold`}>
                   {story.analytics.likes} curtida{story.analytics.likes === 1 ? "" : "s"}
                 </span>
               )}

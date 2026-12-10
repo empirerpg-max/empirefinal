@@ -40,6 +40,7 @@ import { api, resolveImg, driveVideo } from "@/lib/api";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import { SmartImg } from "@/components/SmartImg";
 import { haptic } from "@/lib/telegram";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { RichTextToolbar } from "@/components/EmpirePlay/RichTextToolbar";
 
 const MAX_IG_PHOTOS = 10;
@@ -218,6 +219,9 @@ export interface SocialPostComposerProps {
     media_tipo?: string;
   } | null;
   onClose: () => void;
+  // R14 (fase 4): "beta" troca as cores em oklch por hex (contraste medível) e quebra o texto em vez de
+  // cortar com "…"; só o caminho Beta passa "beta". Alvo de toque e voltar valem nas duas versões.
+  visual?: "antigo" | "beta";
   // Disparado depois que o post é criado/editado com sucesso pelo caminho
   // real (`salvarPostSocial`/`editarPostSocial`) — quem chama decide o que
   // fazer a seguir (recarregar feed, marcar missão como completa etc.).
@@ -237,7 +241,10 @@ export function SocialPostComposer({
   editingPost = null,
   onClose,
   onPosted,
+  visual = "antigo",
 }: SocialPostComposerProps) {
+  const beta = visual === "beta";
+  const classeBeta = beta ? " peca-visual-beta" : "";
   const driveImg = resolveImg;
   const activeArtist = fixedArtist || activeArtistProp || null;
 
@@ -289,8 +296,12 @@ export function SocialPostComposer({
     title: "Editar foto",
   });
 
+  // Camada por cima: entrada própria no histórico (o voltar fecha só o composer).
+  const { fechar: fecharComposer } = useHistoryOverlay(true, onClose);
+  const { fechar: fecharMaterial } = useHistoryOverlay(isMaterialPickerOpen, () => setIsMaterialPickerOpen(false));
+  const { fechar: fecharAudio } = useHistoryOverlay(isAudioPickerOpen, () => setIsAudioPickerOpen(false));
   function close() {
-    onClose();
+    fecharComposer();
   }
 
   async function loadMaterialOptions(tipo: "musica" | "album", query: string = "") {
@@ -538,7 +549,7 @@ export function SocialPostComposer({
   return (
     <>
       <AnimatePresence>
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm" onClick={close}>
+        <div data-peca-social="composer" className={`toque-44 fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm${classeBeta}`} onClick={close}>
           <motion.div
             initial={{ y: 200 }}
             animate={{ y: 0 }}
@@ -1067,7 +1078,7 @@ export function SocialPostComposer({
       {/* Seletor de música/álbum do catálogo (compartilhar no Twitter / Story de música) */}
       <AnimatePresence>
         {isMaterialPickerOpen && (
-          <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className={`toque-44 fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm${classeBeta}`}>
             <motion.div
               initial={{ y: 200 }}
               animate={{ y: 0 }}
@@ -1079,7 +1090,7 @@ export function SocialPostComposer({
                   {albumTrackPicker ? "Escolher faixa" : "Anexar material"}
                 </h2>
                 <button
-                  onClick={() => setIsMaterialPickerOpen(false)}
+                  onClick={() => fecharMaterial()}
                   className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
@@ -1205,7 +1216,7 @@ export function SocialPostComposer({
       {/* Seletor de música pra tocar por cima da publicação do Instagram/TikTok */}
       <AnimatePresence>
         {isAudioPickerOpen && (
-          <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className={`toque-44 fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm${classeBeta}`}>
             <motion.div
               initial={{ y: 200 }}
               animate={{ y: 0 }}
@@ -1215,7 +1226,7 @@ export function SocialPostComposer({
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-black uppercase">Escolher música</h2>
                 <button
-                  onClick={() => setIsAudioPickerOpen(false)}
+                  onClick={() => fecharAudio()}
                   className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
