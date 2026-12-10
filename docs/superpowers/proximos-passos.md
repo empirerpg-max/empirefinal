@@ -423,6 +423,29 @@ sem navegador (um construtor pode estar usando os dois) — nada de token gasto 
 diagnóstico. Saída longa vai para arquivo; só as hipóteses entram no contexto. O conserto vem depois, em
 entrega própria com plano, número antes/depois e roteiro, e **só com o OK do dono**.
 
+**Decisão do dono (10/12): "termine e emende".** O conserto do fórum NÃO interrompe a fase 4 do
+Social: termina-se a E2/E3 e emenda-se o fórum logo em seguida, como entrega própria.
+
+**Causa raiz PROVADA (10/12), com o DevTools do dono** — ver `docs/superpowers/2026-12-10-diagnostico-forum.md`,
+Achados 6 e 7. `GET /api/empire-play/forum/musicas/...` devolve **503**; a música TEM áudio. A tela
+converte a falha do servidor em "Sem áudio no catálogo" (afirmação falsa sobre o catálogo) enquanto,
+na mesma tela, os comentários relatam a falha corretamente. O 503 é, com toda a probabilidade, o erro
+**1102** da Cloudflare ("Worker exceeded resource limits") já documentado em `forumController.ts:32`,
+visto ao vivo em 2026-10-07 e apenas paliado com cache de 15 s por isolate — cujo custo CRESCE com o
+histórico de comentários, por isso volta e piora.
+
+**Duas camadas, independentes, nesta ordem:**
+1. **Honestidade da tela (barata, primeiro):** falha nunca vira afirmação sobre o catálogo. "Tocar"
+   desabilitado + "não deu para carregar · tentar de novo", com o motivo FORA do botão (a frase longa
+   dentro do botão com `truncate` também viola a regra permanente de UI do CLAUDE.md). Não conserta o
+   503 — acaba com a informação falsa.
+2. **Causa real:** tirar a leitura de abas INTEIRAS e a remontagem de ~2000+ objetos do caminho do
+   tópico, usando o espelho dos comentários no D1 **com filtro por tópico no SQL**. É o **Achado 1
+   (08/12)** acima, levantado pela fase D e ainda em aberto. Sem isso, o 503 volta.
+
+Medir antes/depois: nº de leituras de planilha por tópico aberto, nº de pedidos da página (o dono
+mediu **99 pedidos / 4,7 MB** nesta tela) e ausência de 503 sob uso concorrente.
+
 **Skills por frente** (o dono pediu as quatro, nominalmente):
 `superpowers:systematic-debugging` (causa raiz) · `superpowers:test-driven-development` (o teste que falha
 primeiro, para cada hipótese confirmada) · UX/UI: `docs/beta-fundacoes.md` + `frontend-design:frontend-design`
