@@ -12,7 +12,7 @@ import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
 import { SONDA } from './sonda-ux.mjs';
-import { DADOS_SOCIAL } from './dados-social-4.mjs';
+import { DADOS_SOCIAL, POSTS_SOCIAL, postsSimulados, AGORA } from './dados-social-4.mjs';
 
 const BASE = BASE_PADRAO;
 const ANTES = process.env.BASE_ANTERIOR || process.env.ANTES || 'http://localhost:8798';
@@ -37,10 +37,10 @@ const RAIZ = {
 };
 const PECAS = ['stories', 'tiktok', 'composer'];
 
-async function abrirTela(versao, largura, base, rota = '/social') {
+async function abrirTela(versao, largura, base, rota = '/social', dados = DADOS_SOCIAL) {
   // O wrangler local às vezes reinicia sozinho (ver laco.sh): uma 2ª e 3ª tentativa antes de dar por perdido.
   for (let vez = 1; ; vez++) {
-    const { page, ctx, erros } = await abrirPagina(browser, { largura, altura: 800, perfil: 'jogador', beta: { modo: 'todos', versao }, dados: DADOS_SOCIAL, base });
+    const { page, ctx, erros } = await abrirPagina(browser, { largura, altura: 800, perfil: 'jogador', beta: { modo: 'todos', versao }, dados, base });
     try {
       await page.goto(base + '/notificacoes');
       await page.waitForTimeout(1500);
@@ -92,7 +92,7 @@ function caminho(page) { return page.evaluate(() => location.pathname); }
 const VARIANTES = { stories: ['kai', 'longo'], tiktok: ['unico'], composer: ['passo1', 'passo2'] };
 
 // ------------------------------------------------------------ 1) alvo, contraste e "…"
-for (const versao of VERSOES) for (const largura of LARGURAS) for (const peca of PECAS) for (const variante of VARIANTES[peca]) {
+for (const versao of VERSOES) for (const largura of LARGURAS) for (const peca of PECAS) for (const variante of process.env.SO_ESTADO ? [] : VARIANTES[peca]) {
   const id = `${versao} ${largura} ${peca}/${variante}`;
   let { page, ctx, erros } = await abrirTela(versao, largura, BASE);
   try {
@@ -133,7 +133,7 @@ async function fechar(page, peca, via) {
     : raiz.locator('h2 + button').first();
   await x.click({ timeout: 5000 });
 }
-for (const versao of VERSOES) for (const peca of PECAS) for (const via of CAMINHOS_DE_FECHAR[peca]) {
+for (const versao of VERSOES) for (const peca of PECAS) for (const via of process.env.SO_ESTADO ? [] : CAMINHOS_DE_FECHAR[peca]) {
   const id = `${versao} 390 ${peca} fechar por ${via}`;
   const { page, ctx } = await abrirTela(versao, 390, BASE);
   try {
@@ -154,22 +154,122 @@ for (const versao of VERSOES) for (const peca of PECAS) for (const via of CAMINH
 }
 
 // ------------------------------------------------------------ 3) versão anterior: peça aberta idêntica à da base
+// R24/revisão do grupo 3: 320, 390 e 1300, e não só a peça recém-aberta: composer com a escolha de música aberta, no modo Story e
+// editando um post com mídia; TikTok mudo e com os comentários abertos; Stories com o cartão de música. Em cada estado, além do
+// pixel, o TESTE DE TOQUE: o elemento que está por cima no centro (e perto dos cantos) de cada botão/link/campo tem de ser o mesmo
+// na base e no app de agora — é o que pega um botão estático que virou `relative` (toque-44) e passou a pintar/receber toque por
+// cima de um irmão posicionado que antes o cobria.
+const FOTO_POST = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="#335"/><circle cx="200" cy="200" r="90" fill="#9ab"/></svg>');
+const POSTS_PIXEL = [
+  ...POSTS_SOCIAL,
+  { id: 'st-musica', tipo: 'Instagram', subtipo: 'Story', autor: 'Mia Luz', handle: 'mialuz', texto: 'Ouvindo agora', media_url: '', data: new Date(AGORA - 30 * 60_000).toISOString(), telegram_id: 'outro', analytics: { likes: 0, comments: 0, shares: 0, likedBy: [] }, material: { tipo: 'musica', titulo: 'Vidro Quebrado', artista: 'Mia Luz', capaUrl: '' } },
+  { id: 'meu-1', tipo: 'Instagram', subtipo: 'Feed', autor: 'Artista Teste', handle: 'artista.teste', texto: 'Meu post com foto', media_url: FOTO_POST, media_tipo: 'image', data: new Date(AGORA - 15 * 60_000).toISOString(), telegram_id: 'jogador-teste', analytics: { likes: 1, comments: 0, shares: 0, likedBy: [] } },
+];
+const DADOS_PIXEL = { ...DADOS_SOCIAL, '/api/social/posts': (req) => postsSimulados(req, POSTS_PIXEL) };
+const ESTADOS_PIXEL = [
+  ['stories', 'kai'], ['stories', 'longo'], ['stories', 'musica'],
+  ['tiktok', 'unico'], ['tiktok', 'mudo'], ['tiktok', 'comentarios'],
+  ['composer', 'passo1'], ['composer', 'passo2'], ['composer', 'material'], ['composer', 'story'], ['composer', 'edicao'],
+];
+/** Leva a peça ao estado `variante` (a tela é a da versão anterior). */
+async function abrirEstadoPixel(page, peca, variante) {
+  if (peca === 'stories' && variante === 'musica') {
+    await page.locator('button.flex-none.w-14', { hasText: 'Mia' }).first().click({ timeout: 10000 });
+    await page.waitForSelector(RAIZ.stories, { timeout: 10000 });
+  } else if (peca === 'tiktok' && (variante === 'mudo' || variante === 'comentarios')) {
+    await abrirPeca(page, 'tiktok', 'unico');
+    const raiz = page.locator(RAIZ.tiktok).first();
+    if (process.env.DEPURA_BOTOES) console.log('BOTOESTT', JSON.stringify(await raiz.locator('button').evaluateAll((b) => b.map((x) => (x.getAttribute('aria-label') || x.textContent || '').slice(0, 30)))), await raiz.count(), await page.locator('div.fixed.z-\\[130\\]').count());
+    if (variante === 'mudo') await raiz.locator('button').nth(1).click({ timeout: 5000 });
+    else await raiz.locator('button').nth(3).click({ timeout: 5000 });
+    await page.waitForTimeout(900);
+    return;
+  } else if (peca === 'composer' && variante === 'edicao') {
+    await page.locator('button', { hasText: 'Editar' }).first().click({ timeout: 10000 });
+    await page.waitForSelector(RAIZ.composer, { timeout: 10000 });
+  } else if (peca === 'composer' && (variante === 'material' || variante === 'story')) {
+    await abrirPeca(page, 'composer', 'passo2', 'fab');
+    const raiz = page.locator(RAIZ.composer).first();
+    if (process.env.DEPURA_BOTOES) console.log('BOTOES', JSON.stringify(await raiz.locator('button').allInnerTexts()));
+    if (variante === 'story') await raiz.getByRole('button', { name: /^Story$/ }).first().click({ timeout: 5000 });
+    else await raiz.getByRole('button', { name: /Escolher música/ }).first().click({ timeout: 5000 });
+    await page.waitForTimeout(900);
+    return;
+  } else {
+    await abrirPeca(page, peca, variante, 'fab');
+    return;
+  }
+  await page.waitForTimeout(1200);
+}
+/**
+ * TESTE DE TOQUE (risco de empilhamento do `toque-44`: botão que era estático e virou `relative` pode passar a ficar por
+ * cima de um irmão posicionado). Para cada controle visível, o que está por cima no centro e perto dos 4 cantos:
+ *  - 'EU'  = o próprio controle (ou algo dentro dele); 'CTL:<chave>' = outro botão/link; senão a chave do elemento.
+ * Chave estável (tag + classes ordenadas sem o gancho + texto + posição entre irmãos), não índice nem aria-label.
+ * Regra de comparação (feita fora): é PROBLEMA se (a) o controle tinha o toque e perdeu (base EU, agora outro) ou
+ * (b) o toque passou a cair em algo que não é controle e não era o mesmo da base. É ESPERADO (conta como "alvo
+ * ampliado", R14) quando um ponto que caía fora passa a cair no próprio controle ou em outro botão com alvo de 44 px.
+ */
+const TOQUE = () => {
+  const chave = (e) => { if (!e) return '-'; const c = String(e.getAttribute && e.getAttribute('class') || '').split(/\s+/).filter((t) => t && t !== 'toque-44').sort().join(' '); let k = 0, p = e; while ((p = p.previousElementSibling)) k++; return `${e.tagName}.${c.slice(0, 80)}|${(e.textContent || '').slice(0, 24)}|${k}`; };
+  const ehCtl = (e) => !!e && !!e.closest && !!e.closest('button, a, input, textarea, select, [role="button"]');
+  const saida = [];
+  for (const el of document.querySelectorAll('button, a, input, textarea, select, [role="button"]')) {
+    const b = el.getBoundingClientRect();
+    if (b.width < 2 || b.height < 2 || b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth) continue;
+    const pontos = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]];
+    saida.push([chave(el), pontos.map(([fx, fy]) => {
+      const x = b.left + b.width * fx, y = b.top + b.height * fy;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return 'FORA';
+      const h = document.elementFromPoint(x, y);
+      if (h && el.contains(h)) return 'EU';
+      return ehCtl(h) ? 'CTL:' + chave(h.closest('button, a, input, textarea, select, [role="button"]')) : chave(h);
+    })]);
+  }
+  return saida;
+};
+/** Compara o toque base × agora: devolve { problemas, ampliados }. */
+function compararToque(base, agora) {
+  if (base.length !== agora.length) return { problemas: [`${base.length} controles na base × ${agora.length} agora`], ampliados: 0 };
+  const problemas = []; let ampliados = 0;
+  base.forEach(([k, pb], i) => {
+    const [ka, pa] = agora[i];
+    if (k !== ka) { problemas.push(`controle diferente: ${k} × ${ka}`); return; }
+    pb.forEach((b, j) => {
+      const a = pa[j];
+      if (a === b) return;
+      if (b === 'EU') problemas.push(`${k}: perdeu o toque (agora cai em ${a})`);
+      else if (a === 'EU' || a.startsWith('CTL:')) ampliados++;
+      else problemas.push(`${k}: o toque que caía em ${b} agora cai em ${a} (não é controle)`);
+    });
+  });
+  return { problemas, ampliados };
+}
 if (VERSOES.includes('anterior') && !process.env.SEM_PIXEL) {
-  for (const peca of PECAS) for (const variante of VARIANTES[peca]) {
-    for (const largura of [390, 1300]) {
+  for (const [peca, variante] of ESTADOS_PIXEL.filter(([p, v]) => !process.env.SO_ESTADO || process.env.SO_ESTADO === p + '/' + v)) {
+    for (const largura of [320, 390, 1300]) {
       const id = `anterior ${largura} ${peca}/${variante}`;
       const fotos = [];
+      const toques = [];
       try {
         for (const base of [ANTES, BASE]) {
-          const { page, ctx } = await abrirTela('anterior', largura, base);
-          await abrirPeca(page, peca, variante);
+          const { page, ctx } = await abrirTela('anterior', largura, base, '/social', DADOS_PIXEL);
+          await abrirEstadoPixel(page, peca, variante);
+          await page.mouse.move(2, 2); // tira o ponteiro de cima dos botões: o :hover aparece quando o ponteiro cai na área ampliada (toque-44), o que é esperado e não é o que se compara aqui
+          await page.waitForTimeout(1000); // deixa a animação de abertura assentar nas duas versões (sem isso, 1 em 4 rodadas pegava um quadro no meio)
           fotos.push(await page.screenshot({ animations: 'disabled' }));
+          toques.push(await page.evaluate(TOQUE));
           await ctx.close();
         }
         const [a, d] = await Promise.all(fotos.map((f) => sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
         let n = a.info.width !== d.info.width || a.info.height !== d.info.height ? -1 : 0;
         if (n === 0) for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== d.data[i] || a.data[i + 1] !== d.data[i + 1] || a.data[i + 2] !== d.data[i + 2]) n++;
-        confere(n === 0, `${id}: pixel igual à base (${n} px diferentes)`);
+        let onde;
+        if (n > 0 && n !== -1) { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; const w = a.info.width; for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== d.data[i] || a.data[i + 1] !== d.data[i + 1] || a.data[i + 2] !== d.data[i + 2]) { const px = (i / 4) % w, py = Math.floor(i / 4 / w); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); } onde = { x0, y0, x1, y1 }; if (process.env.SALVAR_DIF) { await sharp(fotos[0]).toFile(process.env.SALVAR_DIF + '-base.png'); await sharp(fotos[1]).toFile(process.env.SALVAR_DIF + '-agora.png'); } }
+        confere(n === 0, `${id}: pixel igual à base (${n} px diferentes)`, onde);
+        const { problemas, ampliados } = compararToque(toques[0], toques[1]);
+        if (process.env.DEPURA_TOQUE) console.log('TOQUE', id, 'ampliados', ampliados, 'problemas', JSON.stringify(problemas));
+        confere(problemas.length === 0 && toques[0].length > 0, `${id}: nenhum controle perdeu o toque nem foi coberto por irmão (${toques[0].length} controles; ${ampliados} pontos só ganharam alvo)`, problemas.slice(0, 5));
       } catch (e) { confere(false, `${id}: não comparou`, String(e).slice(0, 160)); }
     }
   }
