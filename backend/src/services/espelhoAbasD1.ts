@@ -141,7 +141,22 @@ export async function lerAbaDaPlanilha(aba: AbaEspelhada): Promise<string[][]> {
  * apaga a versão antiga e promove o rascunho. Se qualquer passo falhar antes
  * da troca, a versão antiga continua intacta.
  */
-export async function sincronizarAba(aba: AbaEspelhada, linhasPlanilha?: string[][]): Promise<ResultadoSyncAba> {
+/**
+ * Sincroniza a aba e, sendo aba de comentário, grava a marca de confiança do espelho.
+ *
+ * A marca mora AQUI e não em quem chama porque são três caminhos (escrita pelo app, conferência de hora em hora e
+ * o endpoint de admin) e esquecer num deles significaria servir uma lista velha — ou, no sentido contrário, deixar
+ * a marca desligada e perder o ganho até a virada da hora.
+ */
+export async function sincronizarAba(aba: AbaEspelhada, planilhaPronta?: string[][]): Promise<ResultadoSyncAba> {
+  const r = await sincronizarAbaSemMarca(aba, planilhaPronta);
+  const { tipoDaAbaDeComentario, anotarEspelhoDeComentarios } = await import("./espelhoComentariosCompleto");
+  const tipo = tipoDaAbaDeComentario(aba);
+  if (tipo) await anotarEspelhoDeComentarios(tipo, r.ok);
+  return r;
+}
+
+async function sincronizarAbaSemMarca(aba: AbaEspelhada, linhasPlanilha?: string[][]): Promise<ResultadoSyncAba> {
   const db = getCatalogoDb();
   if (!db) return { ok: false, aba, linhas: 0, erro: "sem D1" };
   try {
@@ -302,12 +317,6 @@ export async function aposEscritaEmAbaEspelhada(aba: string): Promise<void> {
   if (!ehAbaEspelhada(aba)) return;
   const r = await sincronizarAba(aba);
   if (!r.ok) console.warn(`[espelhoAbasD1] espelho de "${aba}" falhou (o cron corrige):`, r.erro);
-  // Aba de comentário: a sincronização que deu certo deixa o espelho idêntico à planilha — é a prova de que dá pra
-  // servir a lista por ele. A que falhou DESLIGA o atalho na hora, senão o comentário recém-escrito ficaria
-  // invisível até o cron consertar.
-  const { tipoDaAbaDeComentario, anotarEspelhoDeComentarios } = await import("./espelhoComentariosCompleto");
-  const tipo = tipoDaAbaDeComentario(aba);
-  if (tipo) await anotarEspelhoDeComentarios(tipo, r.ok);
 }
 
 /** Cron: compara cada aba de álbum com o D1 e ressincroniza a que divergir. */
