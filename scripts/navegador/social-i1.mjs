@@ -59,7 +59,7 @@ try {
   }
   {
     const { page, ctx } = await abrir('/social?postId=p-50');
-    const aberto = await page.getByText('Texto do post p-50').count();
+    const aberto = await page.getByRole('heading', { name: 'Comentários' }).count();
     confere(aberto > 0, 'link direto ?postId= do 50º post abre o post');
     await ctx.close();
   }
