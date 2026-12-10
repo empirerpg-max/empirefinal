@@ -301,3 +301,54 @@ etapa chega separada, com o conteúdo "montando por pedaços". É escolha de imp
 - Se a cota do Sheets estoura nos horários do relato; pedidos/dia do Fórum.
 - Cobertura completa dos espelhos `comentarios_*` no D1; caminho de comentários de vídeo/álbum no caminho Sheets (`comentariosDeVideoParaTopico`, `comentariosDeAlbumParaTopico`) quanto a engolir erro.
 - Se o salto de rolagem ao voltar pinta um quadro no topo (só inferido do `useEffect`).
+
+---
+
+## Achado 6 (10/12) — "Sem áudio no catálogo" no tópico: a tela AFIRMA o que ela não sabe
+
+O dono corrigiu o sintoma 2: não era "sem dados", era **"sem áudio"**, dentro do tópico do fórum.
+Palavras dele: "Isso não pode ocorrer."
+
+**Texto exato e único lugar onde nasce:** `src/components/Lancamento/beta/CabecalhoLancamento.tsx:71`
+
+```tsx
+<span className="min-w-0 truncate">{botoes.podeTocar ? botoes.rotuloTocar : "Sem áudio no catálogo"}</span>
+```
+
+**O defeito é de lógica de estado, não de áudio.** `podeTocar`
+(`PaginaLancamento.tsx:196`) é falso sempre que o link do áudio não chegou — e o
+botão então afirma, como fato sobre o catálogo, algo que é só "não chegou". As três
+causas caem no MESMO texto:
+
+1. a música realmente não tem áudio (coluna C, "ID do arquivo", vazia) — afirmação legítima;
+2. o espelho no D1 tem a linha com `audio_url` vazio enquanto a planilha tem áudio (deriva de
+   migração/backfill — a existência de `adminFixBackfillMusicaD1Controller.ts` mostra que essa
+   deriva já aconteceu antes);
+3. o dado do tópico chegou parcial por outro caminho.
+
+**Agravante do portão de carregamento:** o esqueleto só aparece com
+`carregando && !dados` (`CabecalhoLancamento.tsx:126`). Com dado em cache, uma releitura
+renderiza os botões — então uma releitura parcial pode virar um "Tocar" que funcionava em
+"Sem áudio no catálogo" na mesma sessão.
+
+**A fiação está correta** (conferido estaticamente, não é a causa):
+`adminMigrarMusicasD1Controller.ts:139` lê a coluna **C** para `audioUrl`;
+`empirePlayController.ts:75` (`musicaD1RowToSheetRecord`) grava em `id_do_arquivo`;
+`empirePlayController.ts:1015-1016` lê `id_do_arquivo` como primeira opção de `audioUrl`.
+Logo, o problema NÃO é mapeamento de coluna.
+
+**Também viola regra permanente de UI** (CLAUDE.md, "Botões/pills/tabs com texto"): a frase
+longa fica DENTRO do botão de ação, num `span` com `truncate` dentro de flex — em tela
+estreita ela corta com "…". Botão de ação deve continuar "Tocar" (desabilitado), com o motivo
+FORA do botão.
+
+**Correção esperada (não aplicada ainda):** só afirmar ausência quando o item carregou com
+sucesso **e** o campo de áudio está genuinamente vazio; enquanto não se sabe (carregando, erro,
+dado parcial), mostrar "Tocar" desabilitado com "não deu para carregar · tentar de novo".
+Distinguir os três casos exige um estado a mais, não um texto a mais.
+
+**Como provar qual dos três casos o dono viu:** precisa do tópico/música onde ele viu. Com o
+título: conferir a coluna C na planilha × `audio_url` no D1 (há rotas de diagnóstico de admin:
+`adminDiagCompararMusicaD1Controller.ts`, `adminDiagMusicaD1PorCodigoController.ts`). Previsão
+falsificável: se for o caso 2, os tópicos MAIS comentados é que mostram o aviso (são os que usam
+o atalho do D1), e um tópico recém-criado toca normalmente — o inverso da intuição.
