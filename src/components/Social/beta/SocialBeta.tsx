@@ -288,7 +288,17 @@ export function SocialBeta({
         }}
         aoFechar={() => setFolhaRedes(false)}
       />
-      <FolhaComentarios post={comentarios} ctx={ctx} aoFechar={() => setComentarios(null)} />
+      <FolhaComentarios
+        post={comentarios}
+        ctx={ctx}
+        aoFechar={() => {
+          const veioDoLink = !!search.postId && !!comentarios && comentarios.id === postDoLink.data?.id;
+          setComentarios(null);
+          // O link direto (?postId=, ex.: o toque numa notificação) abre o post como a tela em si: fechar os comentários
+          // volta para a tela de onde se veio (1 voltar), não deixa o Social vazio do post no meio do caminho.
+          if (veioDoLink) window.setTimeout(() => window.history.back(), 0);
+        }}
+      />
       {composer && (
         <SocialPostComposer
           visual="beta"

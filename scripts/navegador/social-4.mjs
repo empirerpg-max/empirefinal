@@ -209,6 +209,17 @@ try {
     confere(erros.length === 0, 'repost: sem erro no console', erros.slice(0, 3));
     await ctx.close();
   }
+
+  if (quer('link')) {
+    // Link direto (?postId=, o toque numa notificação): abre os comentários do post; 1 voltar volta à tela de onde se veio.
+    const r = await abrir(390, { rota: '/social?postId=ig-1' });
+    const pg = r.page;
+    confere(await visivel(pg.getByRole('dialog')), 'link: o link direto abre os comentários do post');
+    await pg.evaluate(() => history.back());
+    await pg.waitForTimeout(1500);
+    confere((await pg.evaluate(() => location.pathname)) === '/notificacoes', 'link: 1 voltar leva à tela de antes (não deixa o Social no meio do caminho)', await pg.evaluate(() => location.pathname + location.search));
+    await r.ctx.close();
+  }
 } finally {
   await browser.close();
 }

@@ -6,7 +6,7 @@
     "components/EmpirePlay/SyncStudioModal.tsx": 1,
     "components/EmpireTV/PlayerAppHls.tsx": 1,
     "components/EmpireTV/beta/SalaBeta.tsx": 1,
-    "lib/telegram.ts": 1,
-    "routes/social.tsx": 1
+    "components/Social/MidiaSocial.tsx": 1,
+    "lib/telegram.ts": 1
   }
 }
