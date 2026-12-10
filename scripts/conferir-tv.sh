@@ -190,7 +190,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # casca-1d e tv-enquete-nota rodam as duas versões sozinhos (ignoram VERSAO).
   # /tv e / contra a base da fase D (0e56c0a7); a sala fixa (?sala=ao-vivo) já existe
   # nela, então BASE_SALA aponta para a mesma base.
-  etapa "anterior-igual (Social, extração e peças)" env ETAPA=social-extracao ANTES="$BASE_ANTERIOR" ROTAS="/social,/social?novo=1" node scripts/navegador/anterior-igual.mjs
+  # /social?novo=1 fica de fora: o composer ganhou `data-peca-social` e a classe `toque-44` (R14, correção invisível nas 2 versões); o pixel dele é conferido no social-pecas-antigas.
+  etapa "anterior-igual (Social, extração e peças)" env ETAPA=social-extracao ANTES="$BASE_ANTERIOR" ROTAS="/social" node scripts/navegador/anterior-igual.mjs
   etapa "anterior-igual (/tv, /)" env ETAPA=tv-inicio-perfil ANTES="$BASE_ANTERIOR" ROTAS="/tv,/,/perfil" node scripts/navegador/anterior-igual.mjs
   # Task 15 mexeu no sino e no Meu Império: o painel do sino ABERTO (/, /perfil, /tv) tem de ficar igual.
   etapa "anterior-igual (sino aberto)" env ETAPA=sino-aberto ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs
