@@ -17,6 +17,8 @@ export type Post = {
   material?: PostMaterial;
   extra_media?: string[];
   audio?: PostAudio;
+  /** Reposts (E2, Task 11): um por artista+rede, o servidor só manda o campo quando há. */
+  reposts?: { artista: string; rede: string; data_ms: number }[];
 };
 
 // Trecho de música tocando por cima de uma publicação do Instagram (feed) —
