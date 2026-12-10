@@ -63,11 +63,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 .sino i{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--p-live)}
 
 /* a PÍLULA DE IDENTIDADE — o enxerto mais importante da referência */
-.euPill{margin-left:auto;display:flex;align-items:center;gap:7px;min-width:0;max-width:176px;
+.euPill{margin-left:auto;display:flex;align-items:center;gap:7px;min-width:0;
   height:40px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--p-surface);
   border:1px solid var(--p-line);font-size:12.5px;font-weight:800}
 .euPill .av{width:30px;height:30px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 2px var(--eu-cor,var(--p-accent))}
-.euPill b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.euPill b{min-width:0;white-space:nowrap;font-weight:800}
 .euPill .av{position:relative}
 .redeDot{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--p-surface);display:block}
 .euPill .selo{width:14px;height:14px;flex-shrink:0;color:var(--eu-cor,var(--p-accent))}
@@ -110,17 +110,22 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 .po.alta .foto{position:absolute;inset:0;z-index:-2}
 .po.alta .veu{position:absolute;inset:auto 0 0;height:66%;z-index:-1;
   background:linear-gradient(to top,rgba(2,6,23,.92),rgba(2,6,23,.55) 45%,transparent)}
-.po.rente{background:var(--p-surface);border:1px solid var(--p-line);padding:14px 78px 14px 14px}
+.po.rente{background:var(--p-surface);border:1px solid var(--p-line);padding:14px 66px 14px 14px}
 
 /* o trilho em vidro, recortado, encostado na borda direita */
-.trilho{position:absolute;right:0;top:20px;z-index:3;width:60px;padding:12px 0 14px;
+.trilho{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:3;width:56px;padding:8px 0;
   display:grid;gap:10px;justify-items:center;
   background:rgba(2,6,23,.42);backdrop-filter:blur(16px) saturate(150%);
   border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:28px 0 0 28px;
   -webkit-mask-image:radial-gradient(circle 15px at 100% 0,transparent 15px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,transparent 15px,#000 15.5px);
   -webkit-mask-composite:source-in;mask-image:radial-gradient(circle 15px at 100% 0,transparent 15px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,transparent 15px,#000 15.5px);mask-composite:intersect}
-.po.rente .trilho{background:var(--p-surface2);backdrop-filter:none;border-color:var(--p-line);top:12px;bottom:12px;align-content:center}
-.trilho .pega{position:absolute;left:-2px;top:50%;transform:translateY(-50%);width:4px;height:26px;border-radius:999px;background:rgba(255,255,255,.75)}
+.po.rente .trilho{background:var(--p-surface2);backdrop-filter:none;border-color:var(--p-line)}
+/* O ⋯ saiu do trilho e foi pro canto: e isso que deixa o trilho com TRES toques.
+   Sem vidro nem borda em volta — so o simbolo, com sombra pra ler sobre a foto. */
+.maisCanto{position:absolute;top:6px;right:6px;z-index:4;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;color:inherit}
+.po.alta .maisCanto{color:#fff;filter:drop-shadow(0 1px 4px rgba(2,6,23,.95))}
+.maisCanto svg{width:18px;height:18px}
 .aco{display:grid;justify-items:center;gap:2px;min-width:44px;min-height:44px;align-content:center;
   font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;color:inherit}
 .aco svg{width:21px;height:21px}
@@ -130,27 +135,33 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 
 /* quem publicou + legenda */
 .pe{position:relative;z-index:2}
-.po.alta .pe{position:absolute;inset:auto 74px 0 0;padding:0 0 16px 16px}
+.po.alta .pe{position:absolute;inset:auto 0 0 0;padding:0 16px 16px}
 .autor{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;min-height:44px;text-align:left}
-.autor .av{width:34px;height:34px;border-radius:50%;flex-shrink:0}
+/* O simbolo ORIGINAL da rede mora aqui: uma vez por cartao, em simbolo e nao em palavra.
+   A pilula de texto "Instagram" que ficava no canto de cima saiu — e o canto passou a
+   ser so do "X repostou", que era quem disputava o lugar com ela. */
+.autor .av{position:relative;width:34px;height:34px;border-radius:50%;flex-shrink:0}
+.redeSelo{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;
+  display:grid;place-items:center;background:var(--p-surface);border:1.5px solid var(--p-bg);color:var(--rede-cor)}
+.redeSelo svg{width:11px;height:11px}
+.po.alta .redeSelo{background:rgba(2,6,23,.84);border-color:rgba(255,255,255,.3)}
+.pc .av,.gtAv{position:relative}
 .autor .nm{min-width:0}
 .autor b{display:flex;align-items:center;gap:4px;font-size:14.5px;font-weight:800;min-width:0}
-.autor b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.autor b span{white-space:normal;overflow-wrap:anywhere}
 svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .cm b svg.selo,.pc b svg.selo{color:var(--p-accent)}
 .autor svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .po.alta .autor svg.selo{color:#fff}
-.autor small{display:block;color:var(--p-muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.autor small{display:block;color:var(--p-muted);font-size:11.5px;white-space:normal;overflow-wrap:anywhere}
 .po.alta .autor small{color:rgba(255,255,255,.8)}
 .legenda{margin:8px 0 0;font-size:13px;line-height:1.5}
-.po.alta .legenda{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Duas linhas cheias e CORTE LIMPO: nenhuma reticencia em lugar nenhum.
+   O texto todo esta no post aberto; aqui mostra o maximo que caber. */
+.po.alta .legenda{max-height:calc(2 * 1.5 * 13px);overflow:hidden}
 .tags{margin:4px 0 0;font-size:12px;font-weight:700;color:var(--p-green)}
 .po.alta .tags{color:#6ee7b7}
-.selo-rede{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;
-  background:rgba(2,6,23,.55);border:1px solid rgba(255,255,255,.16);font-size:10.5px;font-weight:800;backdrop-filter:blur(8px)}
-.po.rente .selo-rede{background:var(--p-surface2);border-color:var(--p-line)}
-.topoCard{position:absolute;top:14px;left:14px;z-index:3;display:flex;gap:6px}
-.po.rente .topoCard{position:static;margin-bottom:10px}
+
 
 /* música anexada (post de Twitter), carrossel, vídeo */
 .anexo{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px;border-radius:14px;
@@ -158,9 +169,9 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .anexo .cv{width:42px;height:42px;border-radius:8px;flex-shrink:0}
 .anexo .mt{min-width:0}
 .anexo svg{width:17px;height:17px;flex-shrink:0;color:var(--p-muted)}
-.anexo b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anexo b{display:block;font-size:12.5px;white-space:normal;overflow-wrap:anywhere}
 .anexo small{display:block;color:var(--p-muted);font-size:11px}
-.conta{position:absolute;top:14px;right:74px;z-index:3;height:22px;padding:0 8px;border-radius:999px;
+.conta{position:absolute;top:16px;right:54px;z-index:3;height:22px;padding:0 8px;border-radius:999px;
   background:rgba(2,6,23,.55);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);
   font-size:10.5px;font-weight:800;display:grid;place-items:center}
 .playFull{position:absolute;inset:0;z-index:2;display:grid;place-items:center;border:0;background:none}
@@ -179,7 +190,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .st .ring span{display:block;width:100%;height:100%;border-radius:50%;border:2.5px solid var(--p-bg)}
 .st.visto .ring{background:var(--p-surface2)}
 .st.novo .ring span{border-color:var(--p-bg)}
-.st small{font-size:10.5px;font-weight:700;color:var(--p-muted);max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st small{width:62px;font-size:10.5px;font-weight:700;line-height:1.2;color:var(--p-muted);white-space:normal;overflow-wrap:anywhere}
 .st.meu .ring{background:var(--p-surface2);display:grid;place-items:center}
 .st.meu .ring b{font-size:22px;font-weight:300;color:var(--p-fg)}
 
@@ -190,7 +201,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
   backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;
   gap:4px;font-size:10px;font-weight:800;color:#fff;padding:0 6px}
 .gt .sel svg{width:11px;height:11px;flex-shrink:0}
-.gt .sel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gt .sel span{white-space:nowrap}
 
 /* ───────── perfis ───────── */
 .perfilCards{display:grid;gap:10px;padding:0 16px 16px}
@@ -199,7 +210,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .pc .av{width:48px;height:48px;border-radius:50%;flex-shrink:0}
 .pc .mt{flex:1;min-width:0}
 .pc b{display:flex;align-items:center;gap:4px;font-size:14px}
-.pc b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc b span{white-space:normal;overflow-wrap:anywhere}
 .pc small{display:block;color:var(--p-muted);font-size:11.5px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;
   border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap}
@@ -244,7 +255,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .opcao .av{width:40px;height:40px;border-radius:50%;flex-shrink:0}
 .opcao .av svg{width:18px;height:18px}
 .opcao .mt{flex:1;min-width:0}
-.opcao b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opcao b{display:block;font-size:13.5px;white-space:normal;overflow-wrap:anywhere}
 .opcao small{display:block;color:var(--p-muted);font-size:11.5px}
 .opcao .marca{width:20px;height:20px;flex-shrink:0;color:var(--p-accent)}
 .secLabel{padding:14px 16px 4px;color:var(--p-muted);font-size:11.5px;font-weight:800}
@@ -256,7 +267,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .telaTopo{display:flex;align-items:center;gap:8px;height:56px;padding:0 8px;flex-shrink:0;border-bottom:1px solid var(--p-line)}
 .telaTopo .volta{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .telaTopo .volta svg{width:19px;height:19px}
-.telaTopo h2{margin:0;flex:1;min-width:0;font-size:15.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.telaTopo h2{margin:0;flex:1;min-width:0;font-size:15.5px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
 .telaBody{flex:1;overflow-y:auto;padding-bottom:20px}
 .capa{position:relative;height:120px}
 .capa .fade{position:absolute;inset:auto 0 0;height:70%;background:linear-gradient(to top,var(--p-bg),transparent)}
@@ -338,6 +349,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 const G = [['#7c3aed','#22d3ee'],['#f43f5e','#7c2d12'],['#0ea5e9','#1e1b4b'],['#f59e0b','#be123c'],['#10b981','#064e3b'],['#ec4899','#4c1d95'],['#64748b','#0f172a'],['#eab308','#166534'],['#a855f7','#f97316'],['#14b8a6','#1e3a8a']];
 const grad = (k,ang) => `linear-gradient(${ang||150}deg,${G[k%10][0]},${G[k%10][1]})`;
 const REDES = { Instagram:'#e1306c', Twitter:'#1d9bf0', TikTok:'#25f4ee' };
+const ICONE_REDE = { Instagram:'instagram', Twitter:'twitter', TikTok:'tiktok' };
 
 /* quem o jogador pode ser: 2 artistas dele + 1 perfil de mídia que ele administra */
 const EUS = [
@@ -393,6 +405,10 @@ const I = {
   repost:'<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   share:'<path d="M4 12v8h16v-8"/><path d="M12 16V3"/><path d="M8 7l4-4 4 4"/>',
   more:'<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',
+  /* os simbolos ORIGINAIS das ferramentas que o app ja usa (lucide Instagram, Twitter, Video) */
+  instagram:'<rect x="2" y="2" width="20" height="20" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.15" fill="currentColor" stroke="none"/>',
+  twitter:'<path d="M22 4.2c-.8.5-1.7.9-2.6 1.1a4 4 0 0 0-6.9 2.7v1A10.6 10.6 0 0 1 4 4.7s-4 9 5 13a11.6 11.6 0 0 1-7 1.9c9 5 20 0 20-11.5 0-.3 0-.6-.1-.8A7.8 7.8 0 0 0 22 4.2z"/>',
+  tiktok:'<rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="M16 11.3l5-3.3v8l-5-3.3z"/>',
   check:'<path d="M20 6L9 17l-5-5"/>',
   selo:'<path d="M12 2l2.4 2.1 3.2-.4 1 3 2.8 1.6-1.2 3 1.2 3-2.8 1.6-1 3-3.2-.4L12 22l-2.4-2.1-3.2.4-1-3L2.6 15.7l1.2-3-1.2-3 2.8-1.6 1-3 3.2.4z"/><path d="M8.6 12.2l2.3 2.3 4.5-4.6" stroke="#0b0620" stroke-width="2.4"/>',
   chev:'<path d="M9 6l6 6-6 6"/>',
@@ -495,38 +511,45 @@ function hoje(){
 }
 
 /* ═══════════════ TELA: Social único (a fusão) ═══════════════ */
-function trilho(p,i,alta){
+function trilho(p,i){
   const curti = S.curtidas[i], rep = S.reposts[i];
   const b = (ac,ic,txt,press,lab) => `<button class="aco" data-ac="${ac}" data-i="${i}" ${press!==null?`aria-pressed="${press}"`:''} aria-label="${lab}">${svg(ic)}<span${txt==='0'?' class="zero"':''}>${txt}</span></button>`;
   return `<aside class="trilho">
-    ${alta?'<span class="pega" aria-hidden="true"></span>':''}
     ${b('curtir','heart',num(p.l + (curti?1:0) - (p.curti?1:0)),curti,curti?'Descurtir':'Curtir')}
     ${b('comentar','comment',num(p.c),null,'Abrir comentários')}
     ${b('repostar','repost',num(p.r + (rep?1:0)),rep,rep?'Desfazer repost':'Repostar')}
-    <button class="aco" data-ac="compartilhar" data-i="${i}" aria-label="Compartilhar">${svg('share')}<span>Enviar</span></button>
-    <button class="aco" data-ac="mais" data-i="${i}" aria-label="Opções do post">${svg('more')}</button>
   </aside>`;
+}
+/** O ⋯ no canto do cartão. Compartilhar, que era o quarto botão do trilho, vive dentro dele. */
+function mais(i){
+  return `<button class="maisCanto" data-ac="mais" data-i="${i}" aria-label="Opções do post">${svg('more')}</button>`;
+}
+/** O selo com o símbolo original da rede, por cima do avatar. */
+function seloRede(rede){
+  return `<i class="redeSelo" style="--rede-cor:${REDES[rede]}" aria-hidden="true">${svg(ICONE_REDE[rede])}</i>`;
 }
 function cartao(p,i){
   const alta = p.midia !== 'nenhuma';
   const autor = `<button class="autor" data-perfil="${p.h}">
-      <span class="av" style="background:${grad(p.g)}"></span>
+      <span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span>
       <span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span>
     </button>`;
-  const legenda = `<p class="legenda">${p.t}</p>${p.tags?`<p class="tags">${p.tags}</p>`:''}`;
-  const rede = `<span class="selo-rede"><i style="width:7px;height:7px;border-radius:50%;background:${REDES[p.rede]};display:inline-block"></i>${p.rede}</span>`;
+  // No cartão de foto a legenda vem sozinha (duas linhas, sem reticência); as hashtags
+  // aparecem no post aberto. No cartão de texto, onde o texto É o post, sai tudo.
+  const legenda = `<p class="legenda">${p.t}</p>`;
+  const legendaCheia = `${legenda}${p.tags?`<p class="tags">${p.tags}</p>`:''}`;
   const repostou = p.repostou ? `<p class="repostou">${svg('repost')}${p.repostou} repostou</p>` : '';
 
   if (!alta){
     const mus = p.mus ? `<button class="anexo" data-toast="Abre a música no Catálogo"><span class="cv" style="background:${grad(2)}"></span><span class="mt"><b>${p.mus}</b><small>Ouvir no Catálogo</small></span>${svg('chev','chev')}</button>` : '';
-    return `<article class="po rente">${trilho(p,i,false)}
-      <div class="topoCard">${rede}</div>${repostou}${autor}${legenda}${mus}</article>`;
+    return `<article class="po rente">${trilho(p,i)}${mais(i)}
+      ${repostou}${autor}${legendaCheia}${mus}</article>`;
   }
   const conta = p.midia === 'carrossel' ? `<span class="conta">1/${p.fotos}</span>` : '';
   const play = p.midia === 'video' ? `<button class="playFull" data-toast="Abre o vídeo em tela cheia; um voltar fecha só ele" aria-label="Abrir vídeo em tela cheia"><span>${svg('play')}</span></button>` : '';
   return `<article class="po alta">
     <span class="foto" style="background:${grad(p.foto,165)}"></span><span class="veu"></span>
-    <div class="topoCard">${rede}</div>${conta}${repostou}${play}${trilho(p,i,true)}
+    ${repostou}${conta}${mais(i)}${play}${trilho(p,i)}
     <div class="pe">${autor}${legenda}</div></article>`;
 }
 function stories(){
@@ -555,9 +578,9 @@ function fusao(){
     corpo = POSTS.filter(p => p.midia === 'video').concat([{ a:'Lumi Ray', h:'lumiray', g:4, rede:'TikTok', qd:'há 1 d', midia:'video', foto:8, t:'Ensaio de Ruído Branco.', l:3900, c:88, r:14 }])
       .map((p,k) => `<article class="po alta" style="height:470px">
         <span class="foto" style="background:${grad(p.foto,172)}"></span><span class="veu"></span>
-        <div class="topoCard"><span class="selo-rede"><i style="width:7px;height:7px;border-radius:50%;background:${REDES.TikTok};display:inline-block"></i>TikTok</span></div>
-        ${trilho(p, POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2, true)}
-        <div class="pe"><button class="autor" data-perfil="${p.h}"><span class="av" style="background:${grad(p.g)}"></span><span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button><p class="legenda">${p.t}</p></div></article>`).join('');
+        ${mais(POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}
+        ${trilho(p, POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}
+        <div class="pe"><button class="autor" data-perfil="${p.h}"><span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span><span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button><p class="legenda">${p.t}</p></div></article>`).join('');
   } else if (S.aba === 'Tá na Mídia'){
     corpo = `<p class="sub">Tudo o que a imprensa do jogo publicou sobre os seus artistas. O selo embaixo diz o veículo.</p>
       <div class="grade">${MIDIA.concat(MIDIA.slice(0,3)).map((m,k) => `<button class="gt" data-toast="Abre a matéria de ${m.v}" style="background:${grad(m.g,160)}"><span class="sel">${svg('jornal')}<span>${m.v}</span></span></button>`).join('')}</div>`;
@@ -621,6 +644,7 @@ function folhaMais(i){
     <span class="pegaFolha" aria-hidden="true"></span>
     <div class="folhaTopo"><h2>Post de ${p.a}</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
     <div class="folhaBody">
+      ${it('share','Compartilhar','data-toast="Abre o compartilhar do sistema"')}
       ${it('copias','Copiar link do post','data-toast="Link copiado"')}
       ${it('pessoa','Ver perfil de @'+p.h,`data-perfil="${p.h}" data-navega="1"`)}
       ${meu ? it('alerta','Excluir post','data-toast="Excluir pede confirmação"') : it('alerta','Denunciar post','data-toast="Denúncia enviada à moderação"')}

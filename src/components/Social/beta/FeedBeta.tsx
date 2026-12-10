@@ -1,12 +1,11 @@
-// Feed e aba Vídeos do Social no Beta (fase 4, Task 10). Dados por página de 20 (`cursor` opaco do servidor), ordem por
+// Feed do Social no Beta (fase 4, Task 10; a aba Vídeos é a `AbaVideos`, Task 12). Dados por página de 20 (`cursor` opaco do servidor), ordem por
 // última atividade; a próxima página é pedida perto do fim da lista (nada do que a abertura pediu se repete).
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { Play, Rss } from "lucide-react";
+import { Rss } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { api, driveVideo } from "@/lib/api";
+import { api } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
-import { haptic } from "@/lib/telegram";
 import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { paginasEmLista, ehStory } from "@/lib/social/feed";
 import { redeParaServidor, type RedeFiltro } from "@/lib/social/abas";
@@ -43,27 +42,24 @@ function EsqueletoCards() {
 }
 
 export function FeedBeta({
-  modo = "feed",
   rede,
   ctx,
   aoNovoStory,
   aoNovoPost,
 }: {
-  modo?: "feed" | "videos";
   rede: RedeFiltro;
   ctx: ContextoSocial;
   aoNovoStory: () => void;
   aoNovoPost: () => void;
 }) {
-  const videos = modo === "videos";
-  const redePedida = videos ? "TikTok" : redeParaServidor(rede);
+  const redePedida = redeParaServidor(rede);
   const consulta = useInfiniteQuery({
-    queryKey: ["social", "feed", modo, redePedida ?? "todas"],
+    queryKey: ["social", "feed", "feed", redePedida ?? "todas"],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const data = await (api as any).listarPostsSocial({
         limite: POR_PAGINA,
-        ordem: videos ? "data" : "atividade",
+        ordem: "atividade",
         rede: redePedida,
         cursor: pageParam ?? undefined,
       });
@@ -74,10 +70,7 @@ export function FeedBeta({
     ...opcoesConsulta("social"),
   });
   const todos = useMemo(() => paginasEmLista(consulta.data?.pages ?? []), [consulta.data]);
-  const posts = useMemo(
-    () => todos.filter((p) => !ehStory(p) && (!videos || (p.tipo === "TikTok" && p.media_tipo === "video" && !!p.media_url))),
-    [todos, videos],
-  );
+  const posts = useMemo(() => todos.filter((p) => !ehStory(p)), [todos]);
   const idsVideo = useMemo(() => todos.filter((p) => p.tipo === "TikTok" && p.media_tipo === "video" && !!p.media_url).map((p) => p.id), [todos]);
 
   const acoes = useAcoesPost(ctx, (id) => todos.find((p) => p.id === id));
@@ -98,8 +91,8 @@ export function FeedBeta({
   }, [fim, hasNextPage, isFetchingNextPage, fetchNextPage, posts.length]);
 
   return (
-    <div data-aba-social={modo}>
-      {!videos && <FileiraStories ctx={ctxFeed} aoNovoStory={aoNovoStory} aoCurtir={(id) => void acoes.curtir(id)} likedPulse={acoes.likedPulse} />}
+    <div data-aba-social="feed">
+      <FileiraStories ctx={ctxFeed} aoNovoStory={aoNovoStory} aoCurtir={(id) => void acoes.curtir(id)} likedPulse={acoes.likedPulse} />
       {consulta.isPending ? (
         <EsqueletoCards />
       ) : consulta.isError ? (
@@ -113,7 +106,7 @@ export function FeedBeta({
       ) : posts.length === 0 ? (
         <div className="mx-4 flex flex-col items-center gap-2 rounded-[20px] border border-dashed border-linha p-8 text-center">
           <Rss aria-hidden="true" className="size-8 text-texto-secundario" />
-          <p className="text-[15px] font-bold text-foreground">{videos ? "Nenhum vídeo ainda" : rede === "Todas" ? "Nenhum post ainda" : `Nenhum post no ${rede}`}</p>
+          <p className="text-[15px] font-bold text-foreground">{rede === "Todas" ? "Nenhum post ainda" : `Nenhum post no ${rede}`}</p>
           <p className="max-w-[18rem] text-[13px] leading-snug text-texto-secundario">
             {ctx.ativo ? "Toque no ＋ para lançar o primeiro hype de um dos seus artistas." : "Quando houver posts, eles aparecem aqui."}
           </p>
@@ -123,32 +116,6 @@ export function FeedBeta({
             </button>
           )}
         </div>
-      ) : videos ? (
-        <ul className="mx-4 flex flex-wrap gap-3 pb-4" aria-label="Vídeos">
-          {posts.map((p) => (
-            <li key={p.id} className="w-[calc(50%-6px)] min-w-0">
-              <button
-                type="button"
-                aria-label={`Abrir o vídeo de ${p.autor}`}
-                onClick={() => {
-                  haptic.selection();
-                  setTiktok({ ids: posts.map((x) => x.id), start: Math.max(0, posts.findIndex((x) => x.id === p.id)) });
-                }}
-                className={`relative block aspect-[9/16] w-full overflow-hidden rounded-[18px] bg-black ${CLASSE_TOQUE}`}
-              >
-                <video src={driveVideo(p.media_url)} muted playsInline preload="metadata" className="absolute inset-0 size-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2.5 text-left">
-                  <span className="block break-words text-[13px] font-bold leading-tight text-white">{p.autor}</span>
-                </span>
-                <span className="absolute inset-0 grid place-items-center">
-                  <span className="grid size-11 place-items-center rounded-full bg-black/55">
-                    <Play aria-hidden="true" className="ml-0.5 size-5 fill-white text-white" />
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
       ) : (
         <div className="flex flex-col gap-3 px-4 pb-4">
           {posts.map((p) => (

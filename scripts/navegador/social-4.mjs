@@ -1,5 +1,6 @@
-// Social do Beta (fase 4, E2). Blocos: casca (Task 9), feed (Task 10), repost (Task 11).
-//   node scripts/navegador/social-4.mjs     (BASE padrão :8799; BLOCOS=casca,feed,repost)
+// Social do Beta (fase 4, E2). Blocos: casca (Task 9), feed (Task 10), repost (Task 11), link, seguir, erros,
+// videos (Task 12), perfil (13), midia e perfis (14), config (15).
+//   node scripts/navegador/social-4.mjs     (BASE padrão :8799; BLOCOS=casca,feed,repost,videos,...)
 import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
 import { DADOS_SOCIAL, PERFIS_SOCIAL, POSTS_SOCIAL as DADOS_SOCIAL_POSTS, postsSimulados, AGORA } from './dados-social-4.mjs';
 import { conferirLayoutLargo } from './layout-largo.mjs';
@@ -58,7 +59,7 @@ try {
         confere(!!info && info.texto.includes(r) && !info.cortado && !info.reticencias && !info.texto.includes('…'), `${t}: pílula "${r}" com o texto inteiro`, info);
       }
       // Redes só no Feed
-      await page.getByRole('button', { name: 'Vídeos', exact: true }).click();
+      await page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
       await page.waitForTimeout(600);
       confere(!(await redes.count()), `${t}: "Redes" some fora do Feed`);
       await page.getByRole('button', { name: 'Feed', exact: true }).click();
@@ -276,6 +277,87 @@ try {
     confere(await visivel(m.page.locator('article[data-post-id]')), 'seguir (mídia): os posts aparecem');
     confere((await m.page.locator('[data-seguir]').count()) === 0, 'seguir (mídia): perfil de mídia não tem botão Seguir');
     await m.ctx.close();
+  }
+
+  if (quer('videos')) {
+    // Aba Vídeos (Task 12): o TikTokViewer como aba. Um vídeo por tela, deslizar troca, o voltar fecha só ele e cai no Feed,
+    // alvos de 44 px na lateral, a lateral do computador continua visível (ESTILO_TELA_FIXA).
+    const tiktoks = Array.from({ length: 4 }, (_, i) => ({ ...DADOS_SOCIAL_POSTS[3], id: `tt-v${i}`, texto: `Vídeo número ${i}`, data: new Date(AGORA - (5 + i) * 60_000).toISOString() }));
+    const dados = { ...DADOS_SOCIAL, '/api/social/posts': (req) => postsSimulados(req, [...tiktoks, ...DADOS_SOCIAL_POSTS.filter((p) => p.tipo !== 'TikTok')]) };
+    const raizViewer = (pg) => pg.locator('div.fixed.z-\\[130\\]:has(video[data-post-id])');
+    {
+      const { page, ctx, erros } = await abrir(390, { dados });
+      const pedidos = [];
+      page.on('request', (q) => { const u = new URL(q.url()); if (u.pathname === '/api/social/posts') pedidos.push(u.search); });
+      await page.getByRole('button', { name: 'Vídeos', exact: true }).click();
+      confere(await visivel(raizViewer(page)), 'videos: a aba abre o visualizador em tela cheia');
+      confere(pedidos.some((q) => /rede=TikTok/.test(q) && /limite=20/.test(q)), 'videos: pede só TikTok, de 20 em 20', pedidos);
+      const medidas = await page.evaluate(() => {
+        const v = document.querySelector('div.fixed.z-\\[130\\] video[data-post-id]');
+        const cont = v.closest('div.overflow-y-scroll');
+        const fatias = [...cont.children].map((c) => c.getBoundingClientRect().height);
+        return { alturaTela: cont.clientHeight, fatias, snap: getComputedStyle(cont).scrollSnapType };
+      });
+      confere(medidas.fatias.length === 4 && medidas.fatias.every((h) => Math.abs(h - medidas.alturaTela) < 1), 'videos: um vídeo por tela', medidas);
+      confere(/y/.test(medidas.snap), 'videos: rolagem com encaixe (snap) vertical', medidas.snap);
+      // alvos de 44 px: fechar, som, curtir, comentários
+      for (const nome of ['Fechar', /som|Mutar/i, 'Curtir', 'Comentários']) {
+        const caixa = await raizViewer(page).getByRole('button', { name: nome }).first().boundingBox();
+        confere(!!caixa && caixa.width >= 43.5 && caixa.height >= 43.5, `videos: o botão ${nome} tem 44 px`, caixa);
+      }
+      // deslizar: o 2º vídeo passa a ser o da tela
+      const idDaTela = () => page.evaluate(() => {
+        const cont = document.querySelector('div.fixed.z-\\[130\\] div.overflow-y-scroll');
+        const r = cont.getBoundingClientRect();
+        const v = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find((e) => e.matches('video[data-post-id]'));
+        return v ? v.getAttribute('data-post-id') : null;
+      });
+      confere((await idDaTela()) === 'tt-v0', 'videos: abre no primeiro vídeo');
+      await page.evaluate(() => { const c = document.querySelector('div.fixed.z-\\[130\\] div.overflow-y-scroll'); c.scrollTo({ top: c.clientHeight, behavior: 'instant' }); });
+      await page.waitForTimeout(500);
+      confere((await idDaTela()) === 'tt-v1', 'videos: deslizar troca para o vídeo seguinte');
+      // o voltar fecha só o visualizador: continua no Social, no Feed
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(800);
+      confere((await raizViewer(page).count()) === 0, 'videos: o voltar fecha o visualizador');
+      confere((await page.evaluate(() => location.pathname)) === '/social', 'videos: e continua no Social');
+      confere(await visivel(page.locator('[data-filtro-redes]')), 'videos: caiu no Feed (a aba fechou)');
+      await page.getByRole('button', { name: 'Vídeos', exact: true }).click();
+      await visivel(raizViewer(page));
+      await raizViewer(page).getByRole('button', { name: 'Fechar' }).first().click();
+      await page.waitForTimeout(800);
+      confere((await raizViewer(page).count()) === 0 && (await page.evaluate(() => location.pathname)) === '/social', 'videos: o X fecha sem deixar entrada órfã');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(900);
+      confere((await page.evaluate(() => location.pathname)) === '/notificacoes', 'videos: um voltar a mais cai na tela anterior ao Social', await page.evaluate(() => location.pathname));
+      confere(erros.length === 0, 'videos: sem erro no console', erros.slice(0, 3));
+      await ctx.close();
+    }
+    // sem vídeo nenhum: estado vazio, sem visualizador
+    {
+      const { page, ctx } = await abrir(390, { dados: { ...DADOS_SOCIAL, '/api/social/posts': (req) => postsSimulados(req, DADOS_SOCIAL_POSTS.filter((p) => p.tipo !== 'TikTok')) } });
+      await page.getByRole('button', { name: 'Vídeos', exact: true }).click();
+      confere(await visivel(page.getByText('Nenhum vídeo ainda')), 'videos: sem vídeo mostra "Nenhum vídeo ainda"');
+      confere((await raizViewer(page).count()) === 0, 'videos: e não abre visualizador vazio');
+      await ctx.close();
+    }
+    // layout largo: a lateral continua visível com o visualizador aberto
+    for (const largura of [768, 1300, 1893]) {
+      const { page, ctx } = await abrir(largura, { dados });
+      await page.getByRole('button', { name: 'Vídeos', exact: true }).click();
+      await visivel(raizViewer(page));
+      const ps = await conferirLayoutLargo(page, { tela: '[data-tela="social"]' });
+      confere(ps.length === 0, `videos: layout largo ${largura}`, ps);
+      const lado = await page.evaluate(() => {
+        const raiz = document.querySelector('div.fixed.z-\\[130\\]');
+        const v = raiz.getBoundingClientRect();
+        const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;left:0;top:0;width:var(--casca-esquerda,0px);height:1px'; raiz.appendChild(probe);
+        const esq = probe.getBoundingClientRect().width; probe.remove();
+        return { esq, esquerdaDoVisualizador: v.left };
+      });
+      confere(Math.abs(lado.esquerdaDoVisualizador - lado.esq) < 1, `videos: ${largura} px: o visualizador começa depois da lateral`, lado);
+      await ctx.close();
+    }
   }
 
   if (quer('erros')) {

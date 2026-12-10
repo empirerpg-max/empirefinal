@@ -1,5 +1,5 @@
 // Tela do Social no Beta (fase 4, Task 9): título, "Interagindo como", "Redes ▾" (só no Feed) e a fileira de abas
-// Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. Tá na Mídia e Perfis seguem na tela antiga, embutida (`legado`),
+// Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. A aba Vídeos é a `AbaVideos` (Task 12). Tá na Mídia e Perfis seguem na tela antiga, embutida (`legado`),
 // até as próximas tarefas; Imprensa é link para /acervo (R11).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -24,6 +24,7 @@ import { FolhaInteragirComo, type OpcaoComo } from "./FolhaInteragirComo";
 import { FolhaRedes } from "./FolhaRedes";
 import { FolhaComentarios } from "./FolhaComentarios";
 import { FeedBeta } from "./FeedBeta";
+import { AbaVideos } from "./AbaVideos";
 import type { ContextoSocial } from "./contexto";
 
 type ComposerAberto = { editando: Post | null; tipo: "Instagram" | "Twitter" | "TikTok" | null; modoIg: "Feed" | "Story"; blackout?: string; imagem?: string };
@@ -241,12 +242,13 @@ export function SocialBeta({
       <div className="mx-auto w-full min-w-0 max-w-[640px]">
         {usaLegado ? (
           legado(aba === ("News" as never) ? "News" : aba === "Perfis" ? "Industry" : aba === "Midia" ? "Midia" : "Feed")
+        ) : aba === "Videos" ? (
+          <AbaVideos ctx={ctx} aoFechar={() => setAba("Feed")} />
         ) : rede === null || salvoComo === null ? (
           <EsqueletoTela forma="lista" abas={false} raiz="div" n={3} />
         ) : (
           <FeedBeta
             key={aba}
-            modo={aba === "Videos" ? "videos" : "feed"}
             rede={rede}
             ctx={ctx}
             aoNovoStory={() => abrirComposer({ tipo: "Instagram", modoIg: "Story" })}

@@ -5,6 +5,7 @@ import { Heart, MessageCircle, Play, Share2, Volume2, VolumeX, X } from "lucide-
 import { resolveImg, driveVideo } from "@/lib/api";
 import type { Post } from "@/lib/social/tipos";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { ESTILO_TELA_FIXA } from "@/components/Lancamento/beta/telaFixa";
 
 // Player vertical 9:16 em tela cheia dos vídeos do TikTok — scroll-snap
 // vertical (um vídeo por "página", igual o app original), autoplay só do
@@ -21,6 +22,8 @@ export function TikTokViewer({
   onLike,
   onOpenComments,
   visual = "antigo",
+  telaFixa = false,
+  aoChegarNoFim,
 }: {
   posts: Post[];
   ids: string[];
@@ -31,6 +34,10 @@ export function TikTokViewer({
   onOpenComments: (post: Post) => void;
   /** R14: "beta" = contraste medível (hex), texto que quebra, botões maiores. Alvo de toque e voltar valem nas duas. */
   visual?: "antigo" | "beta";
+  /** Beta, como aba (fase 4, Task 12): fica ao lado da lateral da casca no computador (`ESTILO_TELA_FIXA`), não cobre tudo. */
+  telaFixa?: boolean;
+  /** Avisa quando o vídeo à vista está entre os 3 últimos da lista (a aba Vídeos pede a próxima página). */
+  aoChegarNoFim?: () => void;
 }) {
   const beta = visual === "beta";
   // Camada por cima: entrada própria no histórico (voltar fecha só o player).
@@ -72,6 +79,14 @@ export function TikTokViewer({
     return () => observer.disconnect();
   }, [ids]);
 
+  // Perto do fim da lista: a aba Vídeos busca a próxima página (a lista `ids` cresce sem reiniciar a rolagem).
+  useEffect(() => {
+    if (!aoChegarNoFim || !activeId) return;
+    const i = ids.indexOf(activeId);
+    if (i >= 0 && i >= ids.length - 3) aoChegarNoFim();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, ids.length]);
+
   const togglePlay = (video: HTMLVideoElement) => {
     if (video.paused) {
       video.play().catch(() => {});
@@ -83,7 +98,9 @@ export function TikTokViewer({
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-peca-social="tiktok" className={`toque-44 fixed inset-0 z-[130] bg-black${beta ? " peca-visual-beta" : ""}`}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-peca-social="tiktok" style={telaFixa ? ESTILO_TELA_FIXA : undefined}
+      className={`toque-44 fixed inset-0 z-[130] bg-black${beta ? " peca-visual-beta" : ""}`}
+    >
       <div
         ref={containerRef}
         className="h-full w-full overflow-y-scroll snap-y snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
@@ -161,7 +178,7 @@ export function TikTokViewer({
                   type="button"
                   onClick={() => onLike(post.id)}
                   aria-label={liked ? "Descurtir" : "Curtir"}
-                  className="flex flex-col items-center gap-1 active:scale-90 transition-transform"
+                  className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}
                 >
                   <Heart className={`size-7 ${liked ? "fill-primary text-primary" : "text-white"}`} />
                   <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{post.analytics.likes}</span>
@@ -170,12 +187,12 @@ export function TikTokViewer({
                   type="button"
                   onClick={() => onOpenComments(post)}
                   aria-label="Comentários"
-                  className="flex flex-col items-center gap-1 active:scale-90 transition-transform"
+                  className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}
                 >
                   <MessageCircle className="size-7" />
                   <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{post.analytics.comments}</span>
                 </button>
-                <button type="button" aria-label="Compartilhar" className="flex flex-col items-center gap-1 active:scale-90 transition-transform">
+                <button type="button" aria-label="Compartilhar" className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}>
                   <Share2 className="size-7" />
                 </button>
               </div>
