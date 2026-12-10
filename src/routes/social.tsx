@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useBeta } from "@/hooks/useBeta";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 import { ScrollRow } from "@/components/ScrollRow";
 import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
@@ -58,7 +59,7 @@ import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
 import { PostMedia, PostCarousel, PostAudioBadge, StoryMusicCard } from "@/components/Social/MidiaSocial";
-import { perfisPublicos as perfisPublicosDe, interagirComoOpcoes as interagirComoOpcoesDe } from "@/lib/social/interagirComo";
+import { perfisPublicos as perfisPublicosDe, interagirComoOpcoes as interagirComoOpcoesDe, escolherInteragirComo, interagirComoSalvo } from "@/lib/social/interagirComo";
 import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { StoriesViewer } from "@/components/Social/StoriesViewer";
 import type { Post, PostAudio, PostMaterial } from "@/lib/social/tipos";
@@ -234,7 +235,7 @@ export const Route = createFileRoute("/social")({
     novo: s.novo === "1" || s.novo === 1 ? 1 : undefined,
     aba: (ABAS_SOCIAL as readonly unknown[]).includes(s.aba) ? (s.aba as AbaSocial) : undefined,
   }),
-  component: SocialPage,
+  component: SocialRoute,
 });
 
 type SocialProfile = {
@@ -266,7 +267,22 @@ type News = {
   origemShow?: string;
 };
 
-function SocialPage() {
+// Beta: a tela nova (SocialBeta, carregada sob demanda) com a tela antiga embutida nas abas ainda não refeitas.
+// Versão anterior: a tela de sempre, sem nenhuma mudança.
+const SocialBeta = lazy(() => import("@/components/Social/beta/SocialBeta").then((m) => ({ default: m.SocialBeta })));
+
+function SocialRoute() {
+  const beta = useBeta().estado.versao === "beta";
+  const search = Route.useSearch();
+  if (!beta) return <SocialPage />;
+  return (
+    <Suspense fallback={<EsqueletoTela forma="lista" />}>
+      <SocialBeta search={search} legado={(aba) => <SocialPage key={aba} embutida={aba} />} />
+    </Suspense>
+  );
+}
+
+function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "Feed" } = {}) {
   const betaSocial = useBeta().estado.versao === "beta";
   const { postId, artist: artistParam, novo, aba } = Route.useSearch();
   // postId/artist (links antigos) têm prioridade sobre os atalhos do "Criar".
@@ -308,7 +324,7 @@ function SocialPage() {
   const [myArtists, setMyArtists] = useState<any[]>([]);
   const [selectedArtist, setSelectedArtist] = useState("");
   const [viewMode, setViewMode] = useState<"Feed" | "Settings" | "News" | "Industry" | "Midia">(
-    (atalhoValido && aba) || "Feed",
+    embutida || (atalhoValido && aba) || "Feed",
   );
   // loadContext terminou (sabemos se o jogador tem perfil para postar).
   const [contexto, setContexto] = useState<"carregando" | "ok" | "falhou">("carregando");
@@ -364,6 +380,16 @@ function SocialPage() {
   // que o jogador também possui). A lista é a mesma da tela do Beta
   // (src/lib/social/interagirComo.ts).
   const interagirComoOpcoes = useMemo(() => interagirComoOpcoesDe(myArtists, profiles), [myArtists, profiles]);
+  // Embutida no Beta: "Interagindo como" é o escolhido na tela nova (salvo no aparelho), não o primeiro artista.
+  useEffect(() => {
+    if (!embutida) return;
+    const escolhido = escolherInteragirComo(interagirComoOpcoes as any[], interagirComoSalvo());
+    if (escolhido) {
+      setActiveArtist(escolhido);
+      setSelectedArtist(escolhido.nome);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embutida, interagirComoOpcoes]);
 
   // News form
   const [newsTitle, setNewsTitle] = useState("");
@@ -1123,8 +1149,8 @@ function SocialPage() {
 
   return (
     <div className="flex-1 bg-background min-h-dvh pb-32">
-      {/* Header */}
-      <div className="pt-6 px-4 sticky top-0 bg-background/90 backdrop-blur-md z-[60] border-b border-white/5">
+      {/* Header (embutida no Beta: o cabeçalho é o da tela nova) */}
+      {!embutida && <div className="pt-6 px-4 sticky top-0 bg-background/90 backdrop-blur-md z-[60] border-b border-white/5">
         <div className="flex flex-col gap-2.5 mb-3 max-w-md mx-auto">
           <h1 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
             Empire <span className="text-primary">Social</span>
@@ -1280,7 +1306,7 @@ function SocialPage() {
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       <div className="px-4 max-w-md mx-auto mt-4">
         {viewMode === "Feed" ? (

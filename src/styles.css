@@ -403,7 +403,13 @@ img {
 /* .peca-visual-beta: só o caminho Beta (prop `visual="beta"`). Troca as cores em oklch por hex
    (a auditoria de contraste só mede rgb/hex) e levanta o cinza do texto secundário. */
 .peca-visual-beta {
-  color: #f8fafc;
+  color: var(--peca-beta-texto);
+  --peca-beta-texto: #f8fafc;
+  --peca-beta-texto-suave: #dbe3ee;
+  --peca-beta-vidro: rgba(255, 255, 255, 0.08);
+  --peca-beta-escuro-60: rgba(0, 0, 0, 0.6);
+  --peca-beta-escuro-70: rgba(0, 0, 0, 0.7);
+  --peca-beta-escuro-90: rgba(0, 0, 0, 0.9);
   --background: #020617;
   --foreground: #f8fafc;
   --card: #0f172a;
@@ -435,20 +441,30 @@ img {
   line-height: 1.35;
 }
 .peca-visual-beta [class*="text-white/"] {
-  color: #dbe3ee;
+  color: var(--peca-beta-texto-suave);
 }
 .peca-visual-beta [class*="bg-white/"] {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--peca-beta-vidro);
 }
 .peca-visual-beta .bg-black\/40,
 .peca-visual-beta .bg-black\/50,
 .peca-visual-beta .bg-black\/55,
 .peca-visual-beta .bg-black\/60 {
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: var(--peca-beta-escuro-60);
 }
 .peca-visual-beta .bg-black\/70 {
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: var(--peca-beta-escuro-70);
 }
 .peca-visual-beta .bg-black\/90 {
-  background-color: rgba(0, 0, 0, 0.9);
+  background-color: var(--peca-beta-escuro-90);
+}
+/* Tokens do Social Beta (cores de marca das redes e textos sobre mídia). */
+:root {
+  --social-texto-suave: #d8d8dc;
+  --social-texto-midia: #f2f2f2;
+  --social-instagram: #f472b6;
+  --social-twitter: #1d9bf0;
+  --social-tiktok: #25f4ee;
+  --social-anel-a: #957af8;
+  --social-anel-b: #38bdf8;
 }

@@ -153,7 +153,7 @@ export function TikTokViewer({
                   </div>
                   <span className={`font-black text-sm ${beta ? "break-words min-w-0" : "truncate"}`}>{post.autor}</span>
                 </div>
-                {post.texto && <p className={`${beta ? "text-[15px] text-[#f2f2f2] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]" : "text-sm"} leading-snug line-clamp-3 break-words`}>{post.texto}</p>}
+                {post.texto && <p className={`${beta ? "text-[15px] text-[color:var(--social-texto-midia)] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]" : "text-sm"} leading-snug line-clamp-3 break-words`}>{post.texto}</p>}
               </div>
 
               <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 text-white">

@@ -12,6 +12,7 @@
 // navegador pinta. O `instalarRotas` atrasa toda resposta de `/api/*`
 // (`atrasoApiMs`), então a janela entre abrir e responder é medida de verdade.
 import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_ALBUM, DADOS_PONTO, DADOS_TV_ABA } from './comum.mjs';
+import { DADOS_SOCIAL } from './dados-social-4.mjs';
 
 const ATRASO_API_MS = Number(process.env.ATRASO_API_MS) || 3000;
 // Quando a foto é tirada: a mesma janela que o `anterior-igual` usa para "cedo".
@@ -47,12 +48,13 @@ const TELAS = [
   { rota: '/notificacoes', nome: 'notificacoes' },
   { rota: '/ponto', nome: 'ponto' },
   { rota: '/meus-lancamentos', nome: 'meus-lancamentos' },
+  { rota: '/social', nome: 'social' },
 ];
 const ROTAS = process.env.ROTAS ? process.env.ROTAS.split(',').filter(Boolean) : null;
 const escolhidas = ROTAS ? TELAS.filter((t) => ROTAS.includes(t.rota)) : TELAS;
 if (!escolhidas.length) { console.error('nenhuma tela casou com ROTAS'); process.exit(2); }
 
-const DADOS = { ...DADOS_INICIO, ...DADOS_ALBUM, ...DADOS_PONTO, ...DADOS_TV_ABA };
+const DADOS = { ...DADOS_INICIO, ...DADOS_ALBUM, ...DADOS_PONTO, ...DADOS_TV_ABA, ...DADOS_SOCIAL };
 
 // O que a tela mostra AGORA: área pintada do `<main>`, esqueletos e texto de verdade.
 const OLHAR = () => {

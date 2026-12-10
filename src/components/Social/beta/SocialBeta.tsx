@@ -1,0 +1,309 @@
+// Tela do Social no Beta (fase 4, Task 9): título, "Interagindo como", "Redes ▾" (só no Feed) e a fileira de abas
+// Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. Tá na Mídia e Perfis seguem na tela antiga, embutida (`legado`),
+// até as próximas tarefas; Imprensa é link para /acervo (R11).
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { haptic } from "@/lib/telegram";
+import { opcoesConsulta } from "@/lib/consultas";
+import { useJogador, useIsAdmin } from "@/hooks/useJogador";
+import { useCarimboCriar } from "@/hooks/useCarimboCriar";
+import { ScrollRow } from "@/components/ScrollRow";
+import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
+import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
+import { CHAVE_RASCUNHO_COMPARTILHAR } from "@/components/Compartilhar/FolhaCompartilhar";
+import { CLASSE_TOQUE } from "@/lib/movimento";
+import { ABAS_SOCIAL_BETA, ROTULOS_ABA_SOCIAL, abaDaUrl, redeSalvaDoAparelho, salvarRede, type AbaSocialBeta, type RedeFiltro } from "@/lib/social/abas";
+import { escolherInteragirComo, interagirComoOpcoes, interagirComoSalvo, salvarInteragirComo } from "@/lib/social/interagirComo";
+import type { Post } from "@/lib/social/tipos";
+import { AvatarSocial } from "./AvatarSocial";
+import { FolhaInteragirComo, type OpcaoComo } from "./FolhaInteragirComo";
+import { FolhaRedes } from "./FolhaRedes";
+import { FolhaComentarios } from "./FolhaComentarios";
+import { FeedBeta } from "./FeedBeta";
+import type { ContextoSocial } from "./contexto";
+
+type ComposerAberto = { editando: Post | null; tipo: "Instagram" | "Twitter" | "TikTok" | null; modoIg: "Feed" | "Story"; blackout?: string; imagem?: string };
+
+export function SocialBeta({
+  search,
+  legado,
+}: {
+  search: { postId?: string; artist?: string; novo?: 1; aba?: string };
+  /** A tela antiga embutida (sem o cabeçalho dela) para as abas que ainda não foram refeitas. */
+  legado: (aba: "Midia" | "Industry" | "News" | "Feed") => ReactNode;
+}) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { jogador } = useJogador();
+  const admin = useIsAdmin();
+  const myTgId = jogador?.id ?? "";
+  const { carimbo: carimboCriar, voltouAntes } = useCarimboCriar();
+
+  // ---- aba: da URL (`?aba=`), com os atalhos antigos (?artist= abre Perfis; ?aba=News abre a News da tela antiga)
+  const abaInicial: AbaSocialBeta | "News" = search.artist ? "Perfis" : search.aba === "News" ? ("News" as never) : abaDaUrl(search);
+  const [aba, setAba] = useState<AbaSocialBeta | "News">(abaInicial);
+  const abaPrev = useRef({ aba: search.aba, artist: search.artist, carimboCriar });
+  useEffect(() => {
+    const p = abaPrev.current;
+    if (p.aba === search.aba && p.artist === search.artist && p.carimboCriar === carimboCriar) return;
+    abaPrev.current = { aba: search.aba, artist: search.artist, carimboCriar };
+    setAba(search.artist ? "Perfis" : search.aba === "News" ? ("News" as never) : abaDaUrl(search));
+  }, [search.aba, search.artist, carimboCriar]);
+
+  // ---- escolhas salvas no aparelho (lidas no cliente; o 1º desenho é o esqueleto, nunca um pedido com valor errado)
+  const [rede, setRede] = useState<RedeFiltro | null>(null);
+  const [salvoComo, setSalvoComo] = useState<string | null>(null);
+  useEffect(() => {
+    setRede(redeSalvaDoAparelho());
+    setSalvoComo(interagirComoSalvo());
+  }, []);
+
+  // ---- artistas do jogador + perfis (a lista do "Interagindo como")
+  const contexto = useQuery({
+    queryKey: ["social", "contexto", myTgId],
+    enabled: !!myTgId,
+    queryFn: async () => {
+      const [arts, profiles] = await Promise.all([api.meusArtistas(myTgId), (api as any).listarPerfisSocial()]);
+      return { arts: arts as { nome: string; foto?: string }[], profiles: profiles as any[] };
+    },
+    ...opcoesConsulta("social"),
+  });
+  const opcoes = useMemo(() => (contexto.data ? (interagirComoOpcoes(contexto.data.arts, contexto.data.profiles) as OpcaoComo[]) : []), [contexto.data]);
+  const meusNomes = useMemo(() => new Set((contexto.data?.arts ?? []).map((a) => a.nome)), [contexto.data]);
+  const ativo = salvoComo === null ? null : escolherInteragirComo(opcoes, salvoComo);
+
+  // ---- camadas
+  const [folhaComo, setFolhaComo] = useState(false);
+  const [folhaRedes, setFolhaRedes] = useState(false);
+  const [comentarios, setComentarios] = useState<Post | null>(null);
+  const [composer, setComposer] = useState<ComposerAberto | null>(null);
+
+  const ctx: ContextoSocial = {
+    myTgId,
+    userId: myTgId,
+    admin,
+    ativo: ativo ? { nome: ativo.nome, foto: ativo.foto } : null,
+    meusNomes,
+    profiles: contexto.data?.profiles ?? [],
+    abrirComentarios: setComentarios,
+    editarPost: (p) => {
+      const eraBlackout = !!p.autor && !opcoes.some((o) => o.nome === p.autor);
+      setComposer({ editando: p, tipo: p.tipo, modoIg: p.subtipo === "Story" ? "Story" : "Feed", blackout: eraBlackout ? p.autor : undefined });
+    },
+    abrirFoto: () => {},
+    abrirTikTok: () => {},
+    abrirPerfil: (artista) => void navigate({ to: "/social", search: { artist: artista } as never }),
+  };
+
+  // ---- "?novo=1" (Criar › Post Social): abre o composer uma vez por chegada; sair do ?novo=1 ou voltar a uma entrada mais antiga fecha.
+  const novoAtendido = useRef<number | null>(null);
+  const rascunho = useRef<ComposerAberto | null>(null);
+  const atalhoValido = !search.postId && !search.artist;
+  useEffect(() => {
+    if (search.novo !== 1 || !atalhoValido || voltouAntes) {
+      if (novoAtendido.current !== null) setComposer(null);
+      novoAtendido.current = null;
+      return;
+    }
+    if (novoAtendido.current === carimboCriar || !contexto.isSuccess) return;
+    novoAtendido.current = carimboCriar;
+    if (opcoes.length === 0) return;
+    haptic.medium();
+    setAba("Feed");
+    // Vindo do Compartilhar: abre com a imagem do cartão (lida uma vez).
+    let novoComposer: ComposerAberto = { editando: null, tipo: null, modoIg: "Feed" };
+    try {
+      const bruto = sessionStorage.getItem(CHAVE_RASCUNHO_COMPARTILHAR);
+      sessionStorage.removeItem(CHAVE_RASCUNHO_COMPARTILHAR);
+      const r = bruto ? (JSON.parse(bruto) as { url?: string; formato?: string }) : null;
+      if (r?.url) novoComposer = { editando: null, tipo: "Instagram", modoIg: r.formato === "stories" ? "Story" : "Feed", imagem: r.url };
+    } catch {
+      /* sem rascunho */
+    }
+    rascunho.current = novoComposer;
+    setComposer(novoComposer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.novo, atalhoValido, voltouAntes, carimboCriar, contexto.isSuccess, opcoes.length]);
+
+  // ---- link direto ?postId=: busca o post por id e abre os comentários (se não é post, é News: a tela antiga cuida)
+  const postDoLink = useQuery({
+    queryKey: ["social", "post", search.postId],
+    enabled: !!search.postId,
+    queryFn: async () => {
+      const data = await (api as any).listarPostsSocial({ id: search.postId });
+      return (Array.isArray(data?.itens) ? data.itens[0] : null) as Post | null;
+    },
+    ...opcoesConsulta("social"),
+  });
+  const linkAbertoPara = useRef<string | null>(null);
+  useEffect(() => {
+    if (!search.postId || !postDoLink.data || linkAbertoPara.current === search.postId) return;
+    linkAbertoPara.current = search.postId;
+    setComentarios(postDoLink.data);
+  }, [search.postId, postDoLink.data]);
+  const linkEhNews = !!search.postId && postDoLink.isSuccess && !postDoLink.data;
+
+  function abrirComposer(c: Partial<ComposerAberto> = {}) {
+    if (!ativo) return;
+    haptic.medium();
+    setComposer({ editando: null, tipo: null, modoIg: "Feed", ...c });
+  }
+  function fecharComposer() {
+    setComposer(null);
+    rascunho.current = null;
+  }
+  function aoPostar() {
+    fecharComposer();
+    void qc.invalidateQueries({ queryKey: ["social", "feed"] });
+    void qc.invalidateQueries({ queryKey: ["social", "stories"] });
+  }
+
+  const usaLegado = aba === "Midia" || aba === "Perfis" || aba === ("News" as never) || linkEhNews;
+  const abasTela = ABAS_SOCIAL_BETA.map((id) => ({ id, rotulo: ROTULOS_ABA_SOCIAL[id] }));
+
+  return (
+    <main data-tela="social" data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px] pb-32">
+      <h1 className="mx-4 mb-3 mt-1.5 min-w-0 break-words font-['Fjalla_One'] text-[30px] font-black uppercase italic leading-[1.05] tracking-[-0.02em]">Social</h1>
+
+      <div className="mx-4 mb-3 flex min-w-0 items-stretch gap-2">
+        <button
+          type="button"
+          data-interagindo-como=""
+          onClick={() => setFolhaComo(true)}
+          aria-label={ativo ? `Interagindo como ${ativo.nome}. Trocar` : "Escolher com qual perfil interagir"}
+          className={`flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-superficie-1 py-1 pl-1.5 pr-3 text-left ${CLASSE_TOQUE}`}
+        >
+          {ativo ? <AvatarSocial nome={ativo.nome} foto={ativo.foto} className="size-9" /> : <span className="size-9 shrink-0 rounded-full bg-superficie-2" />}
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block text-[12px] text-texto-secundario">Interagindo como</span>
+            <span className="block break-words text-[15px] font-bold text-foreground">{ativo ? ativo.nome : contexto.isPending && !!myTgId ? "…" : "Nenhum perfil"}</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-texto-secundario" />
+        </button>
+        {aba === "Feed" && (
+          <button
+            type="button"
+            data-filtro-redes=""
+            onClick={() => setFolhaRedes(true)}
+            aria-label={`Filtrar por rede. Agora: ${rede ?? "Todas"}`}
+            className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 px-4 text-[14px] font-bold text-foreground ${CLASSE_TOQUE} ${rede && rede !== "Todas" ? "ring-1 ring-destaque/60" : ""}`}
+          >
+            <span>{rede && rede !== "Todas" ? rede : "Redes"}</span>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-texto-secundario" />
+          </button>
+        )}
+      </div>
+
+      <ScrollRow rotulo="Social" selecionado={aba === ("News" as never) ? "Feed" : aba} className="mb-3">
+        {abasTela.slice(0, 3).map((t, i) => (
+          <div key={t.id} data-scroll-item={t.id} className={`shrink-0 pr-2 ${i === 0 ? "pl-4" : ""}`}>
+            <button
+              type="button"
+              aria-pressed={aba === t.id}
+              onClick={() => {
+                haptic.selection();
+                setAba(t.id);
+              }}
+              className={classePilula(aba === t.id)}
+            >
+              <IndicadorPilula ativa={aba === t.id} grupo="social-abas-beta" />
+              <RotuloPilula>{t.rotulo}</RotuloPilula>
+            </button>
+          </div>
+        ))}
+        <div data-scroll-item="imprensa" className="shrink-0 pr-2">
+          <Link to="/acervo" className={classePilula(false)}>
+            <RotuloPilula>Imprensa</RotuloPilula>
+          </Link>
+        </div>
+        {abasTela.slice(3).map((t) => (
+          <div key={t.id} data-scroll-item={t.id} className="shrink-0 pr-4">
+            <button
+              type="button"
+              aria-pressed={aba === t.id}
+              onClick={() => {
+                haptic.selection();
+                setAba(t.id);
+              }}
+              className={classePilula(aba === t.id)}
+            >
+              <IndicadorPilula ativa={aba === t.id} grupo="social-abas-beta" />
+              <RotuloPilula>{t.rotulo}</RotuloPilula>
+            </button>
+          </div>
+        ))}
+      </ScrollRow>
+
+      <div className="mx-auto w-full min-w-0 max-w-[640px]">
+        {usaLegado ? (
+          legado(aba === ("News" as never) ? "News" : aba === "Perfis" ? "Industry" : aba === "Midia" ? "Midia" : "Feed")
+        ) : rede === null || salvoComo === null ? (
+          <EsqueletoTela forma="lista" abas={false} raiz="div" n={3} />
+        ) : (
+          <FeedBeta
+            key={aba}
+            modo={aba === "Videos" ? "videos" : "feed"}
+            rede={rede}
+            ctx={ctx}
+            aoNovoStory={() => abrirComposer({ tipo: "Instagram", modoIg: "Story" })}
+            aoNovoPost={() => abrirComposer()}
+          />
+        )}
+      </div>
+
+      {!usaLegado && ativo && (
+        <button
+          type="button"
+          onClick={() => abrirComposer()}
+          aria-label="Novo post"
+          data-social-fab=""
+          style={{ bottom: "calc(var(--casca-acima-player, var(--casca-baixo)) + 1rem)" }}
+          className="fixed right-6 z-50 grid size-14 place-items-center rounded-full bg-foreground text-background shadow-2xl active:scale-90 min-[1000px]:hidden"
+        >
+          <Plus aria-hidden="true" className="size-7 stroke-[2.5]" />
+        </button>
+      )}
+
+      <FolhaInteragirComo
+        aberto={folhaComo}
+        opcoes={opcoes}
+        meusNomes={meusNomes}
+        ativo={ativo?.nome ?? null}
+        aoEscolher={(nome) => {
+          salvarInteragirComo(nome);
+          setSalvoComo(nome);
+        }}
+        aoFechar={() => setFolhaComo(false)}
+      />
+      <FolhaRedes
+        aberto={folhaRedes}
+        rede={rede ?? "Todas"}
+        aoEscolher={(r) => {
+          salvarRede(r);
+          setRede(r);
+        }}
+        aoFechar={() => setFolhaRedes(false)}
+      />
+      <FolhaComentarios post={comentarios} ctx={ctx} aoFechar={() => setComentarios(null)} />
+      {composer && (
+        <SocialPostComposer
+          visual="beta"
+          telegramId={myTgId}
+          activeArtist={ativo ? { nome: ativo.nome, foto: ativo.foto } : undefined}
+          profiles={contexto.data?.profiles ?? []}
+          initialType={composer.tipo}
+          initialIgMode={composer.modoIg}
+          initialBlackoutAutor={composer.blackout}
+          initialImageUrl={composer.imagem}
+          editingPost={composer.editando ? { id: composer.editando.id, texto: composer.editando.texto, media_url: composer.editando.media_url, media_tipo: composer.editando.media_tipo } : null}
+          onClose={fecharComposer}
+          onPosted={aoPostar}
+        />
+      )}
+    </main>
+  );
+}

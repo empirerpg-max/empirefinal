@@ -146,7 +146,7 @@ export function StoriesViewer({
                 {story.autor}
                 <VerifiedBadge className="size-3.5 shrink-0" />
               </p>
-              <p className={`${beta ? "text-xs text-[#d8d8dc] break-all" : "text-[11px] text-white/70 truncate"}`}>{story.handle}</p>
+              <p className={`${beta ? "text-xs text-[color:var(--social-texto-suave)] break-all" : "text-[11px] text-white/70 truncate"}`}>{story.handle}</p>
             </div>
             {story.telegram_id && String(story.telegram_id) === String(userId || "") && (
               <button
