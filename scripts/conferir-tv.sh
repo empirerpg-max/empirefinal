@@ -160,6 +160,7 @@ etapa "testes da fase D (cache compartilhado e faixas)" bun test \
 etapa "testes isolados (mock.module)" isolados
 # Fase 4 (Empire Social no D1): os testes do Social que NÃO usam mock.module (conversão, carga, leitura paginada,
 # validação). Os que usam (escrita, seguidores, rotas de admin) já entram em "testes isolados" acima.
+etapa "padrão de portas do pré-voo (catraca + prova)" bash -c "bash scripts/checar-padrao-servidores.sh && bash scripts/checar-padrao-servidores.sh --prova"
 etapa "testes do Social na lista (catraca + prova)" bash -c "bash scripts/checar-testes-na-lista.sh && bash scripts/checar-testes-na-lista.sh --prova"
 etapa "testes do Social no D1 (fase 4)" bun test scripts/social-d1-conversao.test.ts scripts/social-d1-migracao.test.ts \
   scripts/social-paginacao.test.ts scripts/social-posts-d1.test.ts scripts/social-validacao.test.ts
