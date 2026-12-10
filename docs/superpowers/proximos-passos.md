@@ -381,6 +381,54 @@ leitura do Fórum simplesmente não usa esse espelho. Correção esperada: `getC
 `Usuários` inteira). Medir: tempo até o primeiro comentário aparecer e nº de chamadas ao Sheets por tópico aberto,
 antes e depois.
 
+### Investigação 2 (10/12) — Fórum: lento, "sem dados" e sem a fluidez de "clica > carrega tudo"
+
+> Pedido do dono (10/12): "os motivos pelos quais o fórum ainda é lento, às vezes apresenta 'sem dados'
+> e pq não é fluido como qualquer site que clica > carrega tudo?" — com skills de **debug, UX, UI e
+> desenvolvimento**, dentro do **modo econômico**.
+
+**Regra desta investigação (vale para qualquer IA):** primeiro a CAUSA, depois o conserto. Nada de
+"otimizar por palpite" — é a mesma regra do cabeçalho desta seção, e aqui ela é explícita porque os três
+sintomas têm cara de performance mas podem ter causas diferentes (um deles é de UX, não de velocidade).
+Processo: `superpowers:systematic-debugging`, Fase 1 (causa raiz com evidência) e Fase 2 (comparar com o
+que funciona) ANTES de qualquer Fase 4 (conserto). Toda afirmação cita `arquivo:linha` ou saída de
+comando; onde não houver evidência, escreve-se "não verificado".
+
+**Os três sintomas, separados de propósito:**
+
+1. **Lento** — quanto tempo, onde o tempo vai, quantos pedidos por abertura, quais em cascata.
+2. **"Sem dados"** — suspeita principal: consulta que FALHA cai no mesmo estado visual de lista VAZIA.
+   Se for isso, é bug de tratamento de erro disfarçado de tela vazia, não lentidão. Verificar também
+   `backend/src/services/forumD1Incompleto.ts` (o nome sugere dado incompleto no espelho do D1) e
+   `retry: false` nas consultas.
+3. **Não é fluido ("clica > carrega tudo")** — é pergunta de **UX e arquitetura**, não de velocidade:
+   o dado só começa a ser buscado DEPOIS do clique (sem prefetch), o esqueleto tem altura diferente do
+   conteúdo (pula layout), cada aba busca do zero em vez de reaproveitar cache, a rolagem se perde ao
+   voltar, `<Suspense>` com caixa vazia. Cada um precisa ser confirmado ou descartado com evidência.
+
+**Diagnóstico (quatro blocos, com evidência) em `.superpowers/sdd/diagnostico-forum.md`:**
+A "sem dados" (caminho exato até o texto na tela) · B lentidão (cascata de pedidos, custo por rota, usando
+`scripts/navegador/custo-servidor.json`: campos `ms`, `d1`, `sheets` e `inteiras`) · C fluidez (a sequência
+real que o jogador vê entre o clique e o conteúdo) · D o que é limite do plano gratuito, o que é escolha de
+implementação e o que exigiria mudar arquitetura — é isso que permite ao dono decidir.
+Fecha com no máximo 5 hipóteses ordenadas, cada uma com **como provar**. Hipótese sem forma de provar
+não entra.
+
+**O que já se sabe antes de medir** (e que já explica parte do sintoma 1): o **Achado 1 (08/12)** acima —
+abrir um tópico lê **4 abas INTEIRAS** do Sheets, com cache de só 15 s por isolate, enquanto o espelho no D1
+já existe e não é usado. Esse achado continua **em aberto**: a fase D o levantou e não o corrigiu.
+
+**Economia (modo econômico):** a investigação roda em agente de leitura só, sem subir servidor, sem build e
+sem navegador (um construtor pode estar usando os dois) — nada de token gasto em conferência durante o
+diagnóstico. Saída longa vai para arquivo; só as hipóteses entram no contexto. O conserto vem depois, em
+entrega própria com plano, número antes/depois e roteiro, e **só com o OK do dono**.
+
+**Skills por frente** (o dono pediu as quatro, nominalmente):
+`superpowers:systematic-debugging` (causa raiz) · `superpowers:test-driven-development` (o teste que falha
+primeiro, para cada hipótese confirmada) · UX/UI: `docs/beta-fundacoes.md` + `frontend-design:frontend-design`
+para os estados de vazio/carregando/erro e a fluidez percebida · `superpowers:verification-before-completion`
+antes de dizer que melhorou (número medido, não impressão).
+
 ### Estado da fase D (atualizar ao fim de cada entrega)
 **D-I fechada (08/12)** — Tasks 1 a 4. O que existe agora:
 - **Medidor de custo por pedido** (`backend/src/services/medidorCusto.ts`, cabeçalho `x-custo`, chave
