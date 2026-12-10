@@ -131,6 +131,7 @@ const lerFresco = async (aba: string, faixa?: string) => {
 test("migrar com a leitura já ligada: 409 e nada é regravado (repost/curtida só do D1 sobrevivem)", async () => {
   (googleSheetsService.usuarios as { readValuesFresh: unknown }).readValuesFresh = lerFresco;
   expect((await chamar("migrar")).status).toBe(200);
+  expect((await chamar("contadores")).status).toBe(200); // R16: ligar exige os contadores montados
   expect((await chamar("ligar")).status).toBe(200);
   S._zerarCacheSocialParaTeste();
   // algo que só existe no D1: um repost subiu o post e uma curtida nova entrou
@@ -148,7 +149,8 @@ test("migrar com a leitura já ligada: 409 e nada é regravado (repost/curtida s
 test("migrar com a leitura desligada continua funcionando", async () => {
   (googleSheetsService.usuarios as { readValuesFresh: unknown }).readValuesFresh = lerFresco;
   expect((await chamar("migrar")).status).toBe(200);
-  await chamar("ligar");
+  await chamar("contadores");
+  expect((await chamar("ligar")).status).toBe(200);
   await chamar("desligar");
   S._zerarCacheSocialParaTeste();
   expect((await chamar("migrar")).status).toBe(200);
