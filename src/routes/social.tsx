@@ -58,6 +58,7 @@ import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
 import { PostMedia, PostCarousel, PostAudioBadge, StoryMusicCard } from "@/components/Social/MidiaSocial";
+import { perfisPublicos as perfisPublicosDe, interagirComoOpcoes as interagirComoOpcoesDe } from "@/lib/social/interagirComo";
 import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { StoriesViewer } from "@/components/Social/StoriesViewer";
 import type { Post, PostAudio, PostMaterial } from "@/lib/social/tipos";
@@ -356,26 +357,13 @@ function SocialPage() {
   // repete por rede/Instagram-Twitter-TikTok). Só entra pra QUEM PODE
   // POSTAR COMO (seletor "Interagir como") — a aba de gerenciar handle/bio
   // de rede social continua restrita aos artistas de verdade do jogador.
-  const perfisPublicos = useMemo(() => {
-    const vistos = new Set<string>();
-    const out: { nome: string; foto: string }[] = [];
-    for (const p of profiles) {
-      if ((p.telegramId || "").trim().toLowerCase() !== "todos") continue;
-      const chave = p.artista.trim().toLowerCase();
-      if (!chave || vistos.has(chave)) continue;
-      vistos.add(chave);
-      out.push({ nome: p.artista, foto: p.avatar_url || p.avatar || p.foto || "" });
-    }
-    return out;
-  }, [profiles]);
+  const perfisPublicos = useMemo(() => perfisPublicosDe(profiles), [profiles]);
 
   // myArtists (donos de verdade) + perfis públicos, sem duplicar quem já
   // aparece nos dois (ex: um perfil "Todos" com o mesmo nome de um artista
-  // que o jogador também possui).
-  const interagirComoOpcoes = useMemo(() => {
-    const nomesProprios = new Set(myArtists.map((a) => a.nome));
-    return [...myArtists, ...perfisPublicos.filter((p) => !nomesProprios.has(p.nome))];
-  }, [myArtists, perfisPublicos]);
+  // que o jogador também possui). A lista é a mesma da tela do Beta
+  // (src/lib/social/interagirComo.ts).
+  const interagirComoOpcoes = useMemo(() => interagirComoOpcoesDe(myArtists, profiles), [myArtists, profiles]);
 
   // News form
   const [newsTitle, setNewsTitle] = useState("");
