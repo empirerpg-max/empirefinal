@@ -352,3 +352,49 @@ título: conferir a coluna C na planilha × `audio_url` no D1 (há rotas de diag
 `adminDiagCompararMusicaD1Controller.ts`, `adminDiagMusicaD1PorCodigoController.ts`). Previsão
 falsificável: se for o caso 2, os tópicos MAIS comentados é que mostram o aviso (são os que usam
 o atalho do D1), e um tópico recém-criado toca normalmente — o inverso da intuição.
+
+## Achado 7 (10/12) — PROVA: a rota do tópico devolve 503; não é música sem áudio
+
+O dono mandou o DevTools da tela "One Road" (Marco, lançada 09/12):
+
+```
+GET /api/empire-play/forum/musicas/musicas_musica_1796823093330_qyx0nq
+Status: 503 Service Unavailable
+```
+
+Na mesma aba, outras entradas vermelhas: `musicas`, `albuns`, `musicas`, `albuns`, `albuns`.
+A página: **99 pedidos, 4,7 MB transferidos, 7,5 MB de recursos.**
+
+**Isso fecha o Achado 6 com prova.** A rota do tópico FALHOU. O botão não estava relatando um
+fato sobre o catálogo — estava traduzindo um erro de servidor em "Sem áudio no catálogo".
+Na mesma tela, os comentários dizem a verdade ("Não deu pra carregar os comentários agora"),
+o que mostra que o app SABE relatar a falha; só o caminho do áudio não relata.
+
+**Causa provável do 503, documentada no próprio código** (`forumController.ts:32-37`):
+
+> "Confirmado ao vivo em 2026-10-07: 'Worker exceeded resource limits' (erro 1102) batendo em
+> vários jogadores ao abrir pra comentar — esse reprocessamento cresce junto com o histórico de
+> comentários e, sob uso concorrente, estourava o limite de CPU do Worker."
+
+O erro 1102 da Cloudflare chega ao navegador como 503. O remédio aplicado na época foi um cache
+de **15 s por isolate** (`COMENTARIOS_CACHE_TTL_MS`) — paliativo: isolate é reciclado o tempo
+todo, e o custo CRESCE com o histórico de comentários. Ou seja, o problema volta e piora sozinho,
+o que explica "não aconteceu só com ele".
+
+**Cadeia completa, com evidência:**
+1. abrir tópico → leitura de abas INTEIRAS + remontagem de ~2000+ objetos (Achado 1 + hipótese 4);
+2. sob uso concorrente / histórico maior → Worker estoura CPU → **503** (1102);
+3. a tela converte a falha em "Sem áudio no catálogo" (**mentira**) e em "não deu pra carregar
+   os comentários" (**verdade**);
+4. intermitente porque depende de carga e de qual isolate atende.
+
+**Como confirmar o 1102:** logs do Worker na janela do relato (procurar "exceeded resource
+limits"/1102) e `registrarLogSistema`. Não verificado por mim: não tenho acesso aos logs daqui.
+
+**Duas camadas de correção, independentes:**
+- **Honestidade da tela (barata, imediata):** falha nunca vira afirmação sobre o catálogo.
+  "Tocar" desabilitado + "não deu para carregar · tentar de novo". Não conserta o 503, mas
+  acaba com a informação falsa — e tira a frase longa de dentro do botão (regra de UI).
+- **Causa real:** tirar a leitura de abas inteiras e a remontagem do caminho do tópico — usar o
+  espelho dos comentários no D1 **filtrando por tópico no SQL** (é o Achado 1 de 08/12, levantado
+  pela fase D e ainda em aberto). Sem isso, o 503 volta e piora com o tempo.
