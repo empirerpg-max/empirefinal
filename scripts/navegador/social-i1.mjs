@@ -53,13 +53,13 @@ try {
     const { page, ctx } = await abrir('/social');
     const visivel = await page.getByText('Texto do post p-5', { exact: true }).count();
     confere(visivel > 0, 'feed mostra a 1ª página (controle)');
-    const kai = await page.locator('button.flex-none.w-14', { hasText: 'Kai' }).count();
+    const kai = await page.locator('[data-story-grupo]', { hasText: 'Kai' }).count();
     confere(kai > 0, 'Story de 2h atrás (40 posts mais novos) está na fileira de Stories');
     await ctx.close();
   }
   {
     const { page, ctx } = await abrir('/social?postId=p-50');
-    const aberto = await page.getByRole('heading', { name: 'Comentários' }).count();
+    const aberto = await page.getByRole('dialog').filter({ hasText: 'Comentários' }).count();
     confere(aberto > 0, 'link direto ?postId= do 50º post abre o post');
     await ctx.close();
   }
