@@ -1,0 +1,42 @@
+// Tipos do Social usados pela tela antiga e pelas peças extraídas (TikTokViewer, StoriesViewer, Beta).
+// Movidos de src/routes/social.tsx sem mudança.
+
+export type Post = {
+  id: string;
+  tipo: "Instagram" | "Twitter" | "TikTok";
+  subtipo?: string;
+  autor: string;
+  handle: string;
+  avatar?: string;
+  texto: string;
+  media_url?: string;
+  media_tipo?: "imagem" | "video" | string;
+  analytics: { likes: number; comments: number; shares: number; likedBy?: string[] };
+  data: string;
+  telegram_id?: string;
+  material?: PostMaterial;
+  extra_media?: string[];
+  audio?: PostAudio;
+};
+
+// Trecho de música tocando por cima de uma publicação do Instagram (feed) —
+// até 10s, a pessoa escolhe o início.
+export type PostAudio = {
+  titulo: string;
+  artista: string;
+  url: string;
+  topicId: string;
+  startSec: number;
+  durationSec: number;
+};
+
+// Música ou álbum do catálogo anexado a um post (compartilhar no Twitter,
+// futuramente também em Instagram/TikTok) — clicar no card leva direto pro
+// tópico correspondente no fórum/catálogo (mesmo destino das notificações).
+export type PostMaterial = {
+  tipo: "musica" | "album";
+  titulo: string;
+  artista: string;
+  capaUrl?: string;
+  topicId: string;
+};
