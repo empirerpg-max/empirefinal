@@ -45,6 +45,7 @@ const abasIniciais = (): Record<string, Aba> => ({
     ["Artista B", "Instagram", "@b", "", "", "55555", "0", "0"],
     ["Artista C", "Twitter", "@c", "", "", "55555", "0", "0"],
     ["Pitchfork", "Twitter", "@pf", "música", "pf.jpg", "Todos", "10.000.000", "1.234"],
+    ["TMZ", "Instagram", "@tmz", "", "", "Todos", "1.000", "0"],
   ],
   SOCIAL_NEWS: [["id", "titulo", "conteudo", "imagem", "autor", "data", "tg", "ot", "oi", "os"]],
   // prestígio de verdade (sem mock): a regra `repost` entra/sai de acordo com o teste
@@ -213,5 +214,53 @@ test("quem não é do perfil não age como ele; sem sessão é 401; post inexist
   expect((await repostarComo("nao-existe", "Artista A", "Instagram")).status).toBe(404);
   expect((await repostarComo("p-novo", "Nao Existe", "Instagram")).status).toBe(404);
   expect((sqlite.query("SELECT COUNT(*) AS n FROM social_repost").get() as { n: number }).n).toBe(0);
-  void tokenDono;
+});
+
+const nSegue = () => (sqlite.query("SELECT COUNT(*) AS n FROM social_segue").get() as { n: number }).n;
+const nRepost = () => (sqlite.query("SELECT COUNT(*) AS n FROM social_repost").get() as { n: number }).n;
+const definirEstado = (estado: string) => {
+  sqlite.query("INSERT OR REPLACE INTO catalogo_estado_aba (aba, estado, atualizado_em_ms) VALUES ('Social', ?, ?)").run(estado, Date.now());
+  S._zerarCacheSocialParaTeste();
+};
+
+test("tgId forjado no corpo não prova nada: a sessão manda (repostar e seguir, 403 e nada gravado)", async () => {
+  // a sessão é da jogadora 55555; o corpo diz que é o 77, dono do perfil "Dona Valente"
+  const r1 = await repostarComo("p-novo", "Dona Valente", "Instagram", tokenJogador, "77");
+  expect(r1.status).toBe(403);
+  const r2 = await seguirComo("Dona Valente", "Instagram", "Artista A", tokenJogador, "77");
+  expect(r2.status).toBe(403);
+  // ao contrário: a sessão do 77 com tgId da jogadora tentando agir como "Artista A"
+  expect((await repostarComo("p-novo", "Artista A", "Instagram", tokenDono, "55555")).status).toBe(403);
+  expect((await seguirComo("Artista A", "Instagram", "Dona Valente", tokenDono, "55555")).status).toBe(403);
+  expect(nRepost()).toBe(0);
+  expect(nSegue()).toBe(0);
+  expect(notificacoes).toEqual([]);
+  // o dono agindo como ele mesmo, com o tgId certo, funciona
+  expect((await repostarComo("p-meio", "Dona Valente", "Instagram", tokenDono, "77")).status).toBe(200);
+});
+
+test("seguir como perfil que não é do jogador: 403 (mesmo com o tgId certo no corpo)", async () => {
+  const r = await seguirComo("Dona Valente", "Instagram", "Artista A"); // 55555 agindo como o perfil do 77
+  expect(r.status).toBe(403);
+  expect(nSegue()).toBe(0);
+});
+
+test("um perfil não segue a si mesmo: 400", async () => {
+  const r = await seguirComo("Artista A", "Instagram", "artista a");
+  expect(r.status).toBe(400);
+  expect(nSegue()).toBe(0);
+});
+
+test("perfil de mídia não segue em nenhuma rede (Twitter e Instagram): 400", async () => {
+  expect((await seguirComo("Pitchfork", "Twitter", "Dona Valente")).status).toBe(400);
+  expect((await seguirComo("TMZ", "Instagram", "Dona Valente")).status).toBe(400);
+  expect(nSegue()).toBe(0);
+});
+
+test("Social em estado off: repostar e seguir devolvem 409 e não gravam nada", async () => {
+  definirEstado("off");
+  expect((await repostarComo("p-novo", "Artista A", "Instagram")).status).toBe(409);
+  expect((await seguirComo("Artista A", "Instagram", "Dona Valente")).status).toBe(409);
+  expect(nRepost()).toBe(0);
+  expect(nSegue()).toBe(0);
 });
