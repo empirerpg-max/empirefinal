@@ -56,6 +56,21 @@ async function abrirTela(versao, largura, base, rota = '/social') {
 }
 /** Abre a peça (e devolve o seletor da raiz). `variante` escolhe o grupo de Stories ou o passo do composer. */
 async function abrirPeca(page, peca, variante, via = 'url') {
+  // Caminho Beta: a tela nova (SocialBeta) abre as mesmas peças por outros botões.
+  const beta = (await page.locator('main[data-tela="social"]').count()) > 0;
+  if (beta) {
+    if (peca === 'stories') await page.locator('[data-story-grupo] button', { hasText: variante === 'longo' ? 'Nova' : 'Kai' }).first().click({ timeout: 10000 });
+    else if (peca === 'tiktok') await page.locator('button[aria-label="Abrir o vídeo em tela cheia"]').first().click({ timeout: 10000 });
+    else {
+      if (via === 'fab') await page.locator('[data-social-fab]').click({ timeout: 10000 });
+      else await page.evaluate(() => { history.pushState({}, '', '/social?novo=1'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); });
+      await page.waitForSelector(RAIZ.composer, { timeout: 10000 });
+      if (variante === 'passo2') { await page.locator(RAIZ.composer).getByRole('button', { name: 'Instagram' }).click(); }
+    }
+    await page.waitForSelector(RAIZ[peca], { timeout: 10000 });
+    await page.waitForTimeout(1200);
+    return;
+  }
   if (peca === 'stories') {
     const nome = variante === 'longo' ? 'Nova' : 'Kai';
     await page.locator('button.flex-none.w-14', { hasText: nome }).first().click({ timeout: 10000 });
