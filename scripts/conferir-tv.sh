@@ -160,6 +160,7 @@ etapa "testes da fase D (cache compartilhado e faixas)" bun test \
 etapa "testes isolados (mock.module)" isolados
 # Fase 4 (Empire Social no D1): os testes do Social que NÃO usam mock.module (conversão, carga, leitura paginada,
 # validação). Os que usam (escrita, seguidores, rotas de admin) já entram em "testes isolados" acima.
+etapa "testes do Social na lista (catraca + prova)" bash -c "bash scripts/checar-testes-na-lista.sh && bash scripts/checar-testes-na-lista.sh --prova"
 etapa "testes do Social no D1 (fase 4)" bun test scripts/social-d1-conversao.test.ts scripts/social-d1-migracao.test.ts \
   scripts/social-paginacao.test.ts scripts/social-posts-d1.test.ts scripts/social-validacao.test.ts
 
@@ -208,6 +209,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Fase 4 (E1): pedidos do Social (abrir, rolar 3 páginas, perfil do artista) contra a base de antes da fase 4 (:8798) + a prova do mecanismo.
   etapa "tetos de pedidos 4" node scripts/navegador/tetos-4.mjs
   etapa "testes dos tetos 4" bun test scripts/tetos-4.test.ts
+  # E1, rodada 1 (I1): Stories, perfil do artista e link direto com a 1ª página do feed cheia de posts mais novos.
+  etapa "social-i1 (Stories, perfil, link direto)" node scripts/navegador/social-i1.mjs
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs
