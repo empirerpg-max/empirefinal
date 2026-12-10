@@ -17,6 +17,7 @@ import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
 import { marcarTopicoD1Incompleto } from "../services/forumD1Incompleto";
+import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
 import { obterResumoForum } from "../services/forumResumo";
 import { titulosVideosPorTopico } from "../services/videosD1Leitura";
 import {
@@ -145,6 +146,13 @@ interface ComentarioProcessado {
   data: string;
   replyTo: string;
   foto: string;
+  /** Linha REAL do comentário na aba (1-based) — é por ela que reagir e editar acham a linha. Só o espelho sabe. */
+  rowIndex?: number;
+  /** Aba onde o comentário mora, par do rowIndex. */
+  sheetComments?: string;
+  /** Mapa emoji -> ids de quem reagiu, como está na coluna "Reações" da aba. */
+  reactions?: Record<string, string[]>;
+  reactedBy?: Record<string, string[]>;
 }
 
 /**
@@ -1214,19 +1222,23 @@ function linhasViramComentarios(
 }
 
 /**
- * Comentários de UM tópico, lidos do espelho da aba no D1 — sem tocar no Google.
+ * Os comentários de UM tópico lidos do espelho da aba (abas_espelho) — zero Google, consulta indexada.
  *
- * É isto que tira a planilha do caminho de abrir um tópico (09/12): em vez de puxar a aba inteira e filtrar na
- * memória, o D1 devolve só as linhas daquele tópico, com o NÚMERO da linha, que é o que mantém o id do comentário
- * igual ao da aba (reação e edição dependem disso). `null` = sem espelho ainda; quem chama lê a aba como antes.
+ * `null` = não dá pra usar o espelho agora (aba não espelhada, ou a marca de confiança não está de pé): quem chama
+ * lê da planilha. Lista VAZIA é resposta de verdade ("este tópico não tem comentário"), e é justamente o caso que
+ * antes custava mais caro de responder.
+ *
+ * Usado pelo caminho rápido do tópico (empirePlayController) e pela reserva aqui — os dois têm de respeitar a
+ * mesma marca, senão a reserva serviria uma lista velha quando o espelho estivesse atrasado.
  */
-async function comentariosDoTopicoPeloEspelho(
+export async function comentariosDoTopicoPeloEspelho(
   tipo: TipoComentarioAba,
   topicId: string,
   fotoPorJogadorId: Map<string, string>,
 ): Promise<ComentarioProcessado[] | null> {
   const { aba, colunaData } = ABA_DE_COMENTARIO[tipo];
   if (!ehAbaEspelhada(aba)) return null;
+  if (!(await espelhoDeComentariosCompleto(tipo))) return null;
   const comCabecalho = await linhasPorChaveD1(aba, [topicId]).catch(() => null);
   // `montar` devolve as linhas nas POSIÇÕES da planilha (buracos no meio viram []): o índice é o número da linha.
   if (!comCabecalho || !comCabecalho.length) return null;
@@ -1234,13 +1246,37 @@ async function comentariosDoTopicoPeloEspelho(
   comCabecalho.forEach((celulas, i) => {
     if (i > 0 && celulas && celulas.length) doTopico.push({ linha: i + 1, celulas });
   });
-  return linhasViramComentarios(
+  const base = linhasViramComentarios(
     tipo,
     colunaData,
     doTopico.map((d) => d.celulas),
     fotoPorJogadorId,
     (idx) => doTopico[idx].linha - 1,
   );
+  // A coluna "Reações" é achada pelo CABEÇALHO (linha 1, que o espelho também guarda), nunca por posição fixa: ela
+  // é criada sob demanda (ver ensureReactionsColumn) e fica em letras diferentes conforme a aba.
+  const cabecalho = comCabecalho[0] || [];
+  const colReacoes = cabecalho.findIndex((c) => normalizeComparison(String(c ?? "")) === "reacoes");
+  return base.map((c, idx) => {
+    let reacoes: Record<string, string[]> = {};
+    if (colReacoes >= 0) {
+      try {
+        const cru = doTopico[idx].celulas[colReacoes];
+        const parsed = cru ? JSON.parse(cru) : null;
+        if (parsed && typeof parsed === "object") reacoes = parsed as Record<string, string[]>;
+      } catch {
+        reacoes = {};
+      }
+    }
+    return {
+      ...c,
+      // O número REAL da linha na aba: é o que reagir e editar usam pra achar o comentário.
+      rowIndex: doTopico[idx].linha,
+      sheetComments: aba,
+      reactions: reacoes,
+      reactedBy: reacoes,
+    };
+  });
 }
 
 async function comentariosDaAba(tipo: TipoComentarioAba, fotos: () => Promise<Map<string, string>>): Promise<ComentarioProcessado[]> {

@@ -165,6 +165,38 @@ describe("tópico de música SEM comentário nenhum (lançamento novo)", () => {
   });
 });
 
+describe("tópico com comentário: UM pedido só, direto do espelho", () => {
+  // Fase 3 (10/12). O caminho rápido lia os comentários da tabela antiga `comentarios_musicas`, que só recebeu
+  // comentários NOVOS desde 10/2026 — nunca edição nem exclusão. Por isso ela jamais bate com a planilha e a
+  // resposta nunca podia se dizer completa: todo tópico custava um SEGUNDO pedido (a reserva). Agora o espelho da
+  // aba (abas_espelho) é cópia fiel, linha a linha, ressincronizada a cada escrita — então ele serve a lista
+  // inteira de uma vez, com o id da linha da planilha (reagir e editar continuam funcionando).
+  const COMENTARIO = ["ID do tópico", "111", "Ana", "que música", "", "01/12/2026 10:00", ""];
+
+  it("devolve o comentário do espelho e se diz completa, sem tocar no Google", async () => {
+    marcarEspelhoEmDia();
+    espelhoDaAba = [
+      { linha: 1, celulas_json: JSON.stringify(CAB_COMENTARIOS) },
+      { linha: 5, celulas_json: JSON.stringify([ID_TOPICO, ...COMENTARIO.slice(1)]) },
+    ];
+    const { corpo } = await abrirTopico();
+    expect(corpo.data.comments.map((c: any) => [c.id, c.comentario])).toEqual([["musica_4", "que música"]]);
+    expect(corpo.data.fonte).toBe("d1");
+    expect(lidas).toEqual([]);
+    espelhoDaAba = [];
+  });
+
+  it("sem a marca do espelho, não usa o espelho (nem se diz completa)", async () => {
+    espelhoDaAba = [
+      { linha: 1, celulas_json: JSON.stringify(CAB_COMENTARIOS) },
+      { linha: 5, celulas_json: JSON.stringify([ID_TOPICO, ...COMENTARIO.slice(1)]) },
+    ];
+    const { corpo } = await abrirTopico();
+    expect(corpo?.data?.fonte).toBeUndefined();
+    espelhoDaAba = [];
+  });
+});
+
 describe("planilha lenta não pode segurar a abertura do tópico", () => {
   // CAUSA RAIZ (dono, 09/12 19:31, lançamento do dia sem comentário: "continua sem audiooooo... e quando carregou,
   // demorou"). A MÚSICA mora toda no D1 (título, capa, áudio, letra) — nada nela depende do Google. Mas o caminho
@@ -217,6 +249,7 @@ describe("reserva servida pelo espelho da aba no D1", () => {
   it("devolve os comentários do tópico sem tocar no Google, com o id da linha da planilha", async () => {
     // Cabeçalho na linha 1 e um comentário na linha 5 da aba: o id tem de ser "musica_4" (o mesmo que a leitura da
     // planilha daria), senão reagir e editar passam a mirar a linha errada.
+    marcarEspelhoEmDia();
     espelhoDaAba = [
       { linha: 1, celulas_json: JSON.stringify(CAB_COMENTARIOS) },
       { linha: 5, celulas_json: JSON.stringify([ID_TOPICO, "111", "Ana", "comentário de verdade", "", "01/12/2026 10:00", ""]) },

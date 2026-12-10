@@ -15,7 +15,7 @@
 //
 // O mapa é pequeno: dois campos por jogador.
 import { googleSheetsService, normalizeHeader, normalizeText } from "./googleSheetsService";
-import { invalidarNoKv, lerOuMontar, TTL_CACHE_COMPARTILHADO_S } from "./cacheKv";
+import { invalidarNoKv, lerOuMontar, lerSeTiver, TTL_CACHE_COMPARTILHADO_S } from "./cacheKv";
 
 export const CHAVE_CACHE_FOTOS = "forum:fotos-por-jogador";
 
@@ -52,6 +52,18 @@ export async function fotosPorJogadorId(): Promise<Map<string, string>> {
   } catch {
     return new Map();
   }
+}
+
+/**
+ * O mesmo mapa, SÓ se já estiver pronto no cache — nunca monta.
+ *
+ * Pra quem está no caminho de um pedido (abrir um tópico do Fórum): montar o mapa significa ler a aba `Usuários`
+ * inteira ali, na frente da pessoa. A foto ao lado do comentário é enfeite; a lista de comentários não é. Frio, os
+ * comentários aparecem sem foto nessa primeira vez — quem enche o mapa são as telas que vivem dele.
+ */
+export async function fotosSeMapaQuente(): Promise<Map<string, string>> {
+  const pronto = await lerSeTiver<Record<string, string>>(CHAVE_CACHE_FOTOS).catch(() => null);
+  return pronto ? new Map(Object.entries(pronto)) : new Map();
 }
 
 /**

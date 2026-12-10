@@ -1,11 +1,12 @@
 import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
 import { comPrazo } from "../services/comPrazo";
+import { comentariosDoTopicoPeloEspelho } from "./forumController";
 import { guardarRespostaDoTopico, respostaGuardadaDoTopico } from "../services/cacheRespostaTopico";
 import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
-import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
+import { fotosPorJogadorId, fotosSeMapaQuente } from "../services/fotoPerfilPorId";
 import { lerOuMontar, lerSeTiver, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
 import { CHAVE_CACHE_CATALOGO_MUSICAS } from "../services/musicasDbService";
 import {
@@ -2238,13 +2239,12 @@ async function montarRespostaDoTopico(
         // confiar; quando não dá, a resposta sai SEM a marca `fonte` e o app busca a lista na reserva, que lê a aba
         // daquele tipo (uma só, com cache de 15 s) — nunca mais as abas legadas.
         const mediaDoD1 = !!musicaRow?.id_topico;
+        // Algum comentário desse tópico não entrou no D1 (ver forumD1Incompleto.ts) — lê da planilha, que tem todos.
+        const topicoSuspeito = mediaDoD1
+          ? await comPrazo(topicoD1Incompleto("musica", musicaRow?.id_topico || ""), 500, true)
+          : true;
         const comentariosDoD1 =
-          mediaDoD1 &&
-          !!musicaRow?.codigo_unico &&
-          comentariosSemTopico === 0 &&
-          // Algum comentário desse tópico não entrou no D1 (ver
-          // forumD1Incompleto.ts) — lê da planilha, que tem todos.
-          !(await comPrazo(topicoD1Incompleto("musica", musicaRow?.id_topico || ""), 500, true));
+          mediaDoD1 && !!musicaRow?.codigo_unico && comentariosSemTopico === 0 && !topicoSuspeito;
         if (mediaDoD1) {
           type LinhaComentarioD1 = {
             id: number;
@@ -2255,7 +2255,17 @@ async function montarRespostaDoTopico(
             data_hora: string | null;
             reply_to: number | null;
           };
-          const linhasD1: LinhaComentarioD1[] = comentariosDoD1
+          // PRIMEIRO o espelho da aba (abas_espelho): cópia fiel da planilha, linha a linha, ressincronizada a cada
+          // escrita. Ele responde a lista INTEIRA do tópico — com o número da linha de verdade, então reagir e
+          // editar voltam a funcionar — e numa consulta indexada, sem Google. A tabela antiga `comentarios_musicas`
+          // (abaixo) só recebeu comentários NOVOS desde 10/2026, nunca edição nem exclusão: por isso ela jamais
+          // bate com a planilha e nunca podia se dizer completa, o que obrigava o app a fazer um SEGUNDO pedido
+          // (a reserva) em todo tópico aberto. Com o espelho, é um pedido só.
+          const fotos = await comPrazo(fotosSeMapaQuente(), 300, new Map<string, string>());
+          const doEspelho = topicoSuspeito
+            ? null
+            : await comPrazo(comentariosDoTopicoPeloEspelho("musica", topicIdParam, fotos), 1200, null);
+          const linhasD1: LinhaComentarioD1[] = doEspelho ? [] : comentariosDoD1
             ? (
                 await db
                   .prepare("SELECT * FROM comentarios_musicas WHERE id_topico = ? ORDER BY id ASC")
@@ -2266,8 +2276,9 @@ async function montarRespostaDoTopico(
           // A lista só pode ser dada como COMPLETA (`fonte: "d1"`) quando tem linha, ou quando o espelho da aba está
           // em dia (contagem igual à da planilha, uma leitura de coluna A por 10 min — ver
           // espelhoComentariosCompleto). Sem isso ela vai do mesmo jeito, mas sem a marca: o app pede a reserva.
-          const listaCompleta =
-            comentariosDoD1 && (linhasD1.length > 0 || (await comPrazo(espelhoDeComentariosCompleto("musica"), 500, false)));
+          const listaCompleta = doEspelho
+            ? true
+            : comentariosDoD1 && (linhasD1.length > 0 || (await comPrazo(espelhoDeComentariosCompleto("musica"), 500, false)));
           {
             const rawMediaRapido = musicaD1RowToSheetRecord(musicaRow!);
             const mediaItemRapido = buildCleanItem("Musicas", rawMediaRapido, 0);
@@ -2279,7 +2290,7 @@ async function montarRespostaDoTopico(
               : null;
             if (semanasRapido !== null) mediaItemRapido.semanasNoChart = semanasRapido;
             mediaItemRapido.topicId = topicIdParam;
-            const commentsRapido = linhasD1.map((row) => {
+            const commentsRapido: unknown[] = doEspelho ?? linhasD1.map((row) => {
               let reactions: Record<string, string[]> = {};
               try {
                 if (row.reacoes_json) reactions = JSON.parse(row.reacoes_json);

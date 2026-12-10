@@ -302,6 +302,12 @@ export async function aposEscritaEmAbaEspelhada(aba: string): Promise<void> {
   if (!ehAbaEspelhada(aba)) return;
   const r = await sincronizarAba(aba);
   if (!r.ok) console.warn(`[espelhoAbasD1] espelho de "${aba}" falhou (o cron corrige):`, r.erro);
+  // Aba de comentário: a sincronização que deu certo deixa o espelho idêntico à planilha — é a prova de que dá pra
+  // servir a lista por ele. A que falhou DESLIGA o atalho na hora, senão o comentário recém-escrito ficaria
+  // invisível até o cron consertar.
+  const { tipoDaAbaDeComentario, anotarEspelhoDeComentarios } = await import("./espelhoComentariosCompleto");
+  const tipo = tipoDaAbaDeComentario(aba);
+  if (tipo) await anotarEspelhoDeComentarios(tipo, r.ok);
 }
 
 /** Cron: compara cada aba de álbum com o D1 e ressincroniza a que divergir. */

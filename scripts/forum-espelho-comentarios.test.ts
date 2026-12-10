@@ -2,7 +2,54 @@
 //
 // Uso: scripts/rodar-testes-isolados.sh scripts/forum-espelho-comentarios.test.ts
 import { describe, expect, it } from "bun:test";
-import { contarLinhasDeComentario, espelhoEstaEmDia } from "../backend/src/services/espelhoComentariosCompleto";
+const kvFalso = new Map<string, string>();
+(globalThis as Record<string, unknown>).__FLAGS_KV__ = {
+  get: async (k: string) => kvFalso.get(k) ?? null,
+  put: async (k: string, v: string) => void kvFalso.set(k, v),
+  delete: async (k: string) => void kvFalso.delete(k),
+};
+import {
+  anotarEspelhoDeComentarios,
+  contarLinhasDeComentario,
+  espelhoDeComentariosCompleto,
+  espelhoEstaEmDia,
+  tipoDaAbaDeComentario,
+} from "../backend/src/services/espelhoComentariosCompleto";
+
+describe("marca de confiança do espelho", () => {
+  // Esta marca é o que o caminho rápido do tópico lê pra decidir se serve os comentários pelo espelho. Ela NUNCA
+  // pode errar pra mais: dizer "em dia" sem estar esconderia comentário de gente (defeito relatado em 02/12).
+  it("sem marca nenhuma, não confia", async () => {
+    kvFalso.clear();
+    expect(await espelhoDeComentariosCompleto("musica")).toBe(false);
+  });
+
+  it("marcada em dia, confia", async () => {
+    kvFalso.clear();
+    await anotarEspelhoDeComentarios("musica", true);
+    expect(await espelhoDeComentariosCompleto("musica")).toBe(true);
+  });
+
+  it("sincronização que falhou DESLIGA uma marca antiga, não espera ela vencer", async () => {
+    kvFalso.clear();
+    await anotarEspelhoDeComentarios("musica", true);
+    await anotarEspelhoDeComentarios("musica", false);
+    expect(await espelhoDeComentariosCompleto("musica")).toBe(false);
+  });
+
+  it("a marca é por aba: confiar em música não é confiar em vídeo", async () => {
+    kvFalso.clear();
+    await anotarEspelhoDeComentarios("musica", true);
+    expect(await espelhoDeComentariosCompleto("video")).toBe(false);
+  });
+
+  it("cada aba de comentário tem o seu tipo, e as outras abas não são de comentário", () => {
+    expect(tipoDaAbaDeComentario("Comentarios_Musicas")).toBe("musica");
+    expect(tipoDaAbaDeComentario("Comentarios_MV")).toBe("video");
+    expect(tipoDaAbaDeComentario("Comentarios_Albuns")).toBe("album");
+    expect(tipoDaAbaDeComentario("Albuns")).toBeNull();
+  });
+});
 
 describe("contarLinhasDeComentario", () => {
   it("não conta o cabeçalho", () => {

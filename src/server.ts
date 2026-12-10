@@ -578,9 +578,9 @@ export default {
           // "Dá pra confiar só no D1 pros comentários desta aba?" — a contagem (coluna A da aba x count no D1) é
           // feita AQUI, nunca no caminho de abrir um tópico: uma leitura do Google sem prazo lá dentro foi o que
           // deixou um lançamento do dia sem áudio, sem letra e sem comentário (dono, 09/12 19:31).
-          const { anotarEspelhoDeComentarios } = await import("../backend/src/services/espelhoComentariosCompleto");
-          for (const tipo of ["musica", "video"] as const) {
-            await anotarEspelhoDeComentarios(tipo).catch((err) =>
+          const { conferirEspelhoDeComentarios } = await import("../backend/src/services/espelhoComentariosCompleto");
+          for (const tipo of ["musica", "video", "album"] as const) {
+            await conferirEspelhoDeComentarios(tipo).catch((err) =>
               console.warn("[scheduled] Não deu pra anotar o espelho de comentários de", tipo, err),
             );
           }

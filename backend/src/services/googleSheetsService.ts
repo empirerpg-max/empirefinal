@@ -664,14 +664,14 @@ async function espelharNoD1SeAplicavel(
   params: { tipo: "update" | "append" | "delete"; range?: string; linhas?: number[] },
 ): Promise<void> {
   if (spreadsheetId !== SPREADSHEETS.principal) return;
-  if (sheetName === "Albuns" || sheetName === "Extra_Albuns" || sheetName === "Comentarios_Albuns") {
-    try {
-      const { aposEscritaEmAbaEspelhada } = await import("./espelhoAbasD1");
-      await aposEscritaEmAbaEspelhada(sheetName);
-    } catch (err) {
-      console.warn(`[googleSheetsService] Espelho D1 de "${sheetName}" falhou (ignorado):`, err);
-    }
-    return;
+  // QUALQUER aba espelhada, não só as de álbum: desde 10/12 o tópico do Fórum LÊ os comentários do espelho
+  // (abas_espelho), então uma aba de comentário que só ressincronizasse na virada da hora deixaria o comentário
+  // recém-escrito invisível por até uma hora — exatamente o defeito relatado em 02/12.
+  try {
+    const { aposEscritaEmAbaEspelhada } = await import("./espelhoAbasD1");
+    await aposEscritaEmAbaEspelhada(sheetName);
+  } catch (err) {
+    console.warn(`[googleSheetsService] Espelho D1 de "${sheetName}" falhou (ignorado):`, err);
   }
   if (sheetName !== "Music Videos" && sheetName !== "Comentarios_MV") return;
   try {
