@@ -1134,6 +1134,19 @@ lista; `conferirLayoutLargo` nas duas abas.
 perfil, Meu Império) abrem a **mesma** tela. "Não configurado" usa `text-queda` (token, não vermelho solto); o
 recorte de foto em círculo e o "Usar original" são os de hoje.
 
+**Ruling R20 (entrada no histórico do recorte de imagem).** O construtor da E2 achou que o modal de recorte
+(`useImageCrop`) é camada por cima **sem** entrada própria no histórico — gap real contra a regra permanente do
+`CLAUDE.md` e contra o texto da Task 8. Mas o hook é compartilhado por 8+ telas da versão antiga
+(`Tours/CreateTourSheet`, `Lancamento/beta/useEditorLancamento`, `EmpirePlay/Gestao`, `BannersManager`,
+`EditModal`, `__root`, `social.tsx`, `SocialPostComposer`), e `docs/beta-fundacoes.md` ("Limites conhecidos")
+proíbe misturar `useHistoryOverlay` com camada antiga sem migrá-la antes. Por isso o conserto é desta task, e
+opt-in: `useImageCrop` ganha `historico?: boolean` (padrão **`false`**, que deixa todas as telas de hoje
+exatamente como são) e só os caminhos do Beta passam `true` — esta tela e o `SocialPostComposer` com
+`visual="beta"`. Estender à versão anterior é decisão do dono no fechamento, junto com o balde visível da R14.
+O bloco `config` do roteiro prova os dois sentidos: com o recorte aberto, **um voltar fecha só o recorte** e o
+seguinte fecha a tela; e uma tela antiga qualquer (`EditModal`) continua fechando como hoje, porque o padrão é
+`false`.
+
 - [ ] **Step 1: Teste que falha**
 
 ```ts
@@ -1289,6 +1302,12 @@ Run (solto): `setsid nohup bash scripts/conferir-tv.sh > /tmp/claude-0/s/9338682
 Expected: **TUDO OK**. Etapa derrubada por queda do `wrangler dev` é repetida pela peneira `servidor_caiu`; etapa que
 cair por outro motivo, refazer só ela.
 
+**Ruling R23 (exigência do fechamento).** Uma rodada **contínua** TUDO OK, não um apanhado de etapas verificadas
+uma a uma: a E2 fechou com 5 etapas refeitas isoladamente porque o `wrangler dev` local reinicia sozinho a cada
+~10 min, e isso esconde interação entre etapas. Subir os servidores na hora, rodar a conferência inteira sem
+trabalho concorrente na máquina, e só então dar a fase por conferida. A peneira de retentativa existe para queda
+de servidor — se ela estiver perdoando falha de asserção, é defeito dela, não etapa verde.
+
 - [ ] **Step 4: Capturas com legenda**
 
 `lado-a-lado-4.mjs`: **versão anterior | Beta** para as telas que já existiam (Social, Imprensa) e **protótipo |
@@ -1299,7 +1318,11 @@ que confere** e **o que ainda é diferente e em qual fase**. Conferir cada PNG *
 - [ ] **Step 5: Manual, cobertura e estado**
 
 `docs/beta-fundacoes.md`: três seções (E1, E2, E3) com mapa dos arquivos, regras que a fase fixou, como rodar a
-conferência, pendências e limites conhecidos. `docs/superpowers/proximos-passos.md`: tabela "Onde estamos" com a
+conferência, pendências e limites conhecidos. Em "Limites conhecidos" tem que entrar, com estas palavras, o que
+a **Ruling R21** aceitou: `social_repost`, `social_repost_marca` e `social_segue` existem **só no D1**, sem item na
+fila de backup, porque a planilha não tem coluna para repost nem para o grafo de quem segue quem (a coluna H dos
+perfis é o `seguindo_digitado`, número cosmético). Consequência prática: se o D1 do Social for perdido, posts,
+curtidas e comentários voltam da planilha — **reposts e o grafo de seguir não voltam**. `docs/superpowers/proximos-passos.md`: tabela "Onde estamos" com a
 fase 4, os aprendizados de processo da fase 4 e o que ficou de pendência. Tabela 8 do spec e a cobertura de
 funcionalidades atualizadas.
 
@@ -1315,7 +1338,8 @@ funcionalidades atualizadas.
 - [ ] **Step 7: Revisão final (modelo caro) e o pedido de merge**
 
 Uma revisão de branch inteira no fim da fase (modo econômico). Corrigir **Critical/Important**; Minor vira
-pendência listada. Depois: mostrar ao dono as capturas e a lista de Rulings (R1–R14) e **perguntar se junta ao
+pendência listada. Depois: mostrar ao dono as capturas e a lista de Rulings (R1 até a última da fase, hoje R23,
+incluindo as R-C1/R-C2/R-C3 do método) e **perguntar se junta ao
 main** — nunca juntar sem o OK.
 
 ```bash
