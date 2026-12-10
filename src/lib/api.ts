@@ -2555,6 +2555,10 @@ export const api = {
     });
     return res.json();
   },
+  async seguindoSocial(artista: string): Promise<{ ok: boolean; seguindo?: { rede: string; seguido: string }[] }> {
+    const res = await fetch(`/api/social/seguindo?artista=${encodeURIComponent(artista)}`);
+    return res.json();
+  },
   async seguirSocial(a: { artista: string; rede: string; artistaSeguido: string; tgId: string; seguir?: boolean }): Promise<{ ok: boolean; seguindo?: boolean; error?: string }> {
     const res = await fetch("/api/social/seguir", {
       method: "POST",

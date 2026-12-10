@@ -1,7 +1,7 @@
 // Social do Beta (fase 4, E2). Blocos: casca (Task 9), feed (Task 10), repost (Task 11).
 //   node scripts/navegador/social-4.mjs     (BASE padrão :8799; BLOCOS=casca,feed,repost)
 import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
-import { DADOS_SOCIAL, POSTS_SOCIAL as DADOS_SOCIAL_POSTS, postsSimulados, AGORA } from './dados-social-4.mjs';
+import { DADOS_SOCIAL, PERFIS_SOCIAL, POSTS_SOCIAL as DADOS_SOCIAL_POSTS, postsSimulados, AGORA } from './dados-social-4.mjs';
 import { conferirLayoutLargo } from './layout-largo.mjs';
 
 const BASE = BASE_PADRAO;
@@ -15,10 +15,11 @@ const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 
 // O wrangler local às vezes reinicia sozinho (laco.sh): até 3 tentativas para abrir.
-async function abrir(largura, { dados = DADOS_SOCIAL, rota = '/social', ms = 2500, extra = {} } = {}) {
+async function abrir(largura, { dados = DADOS_SOCIAL, rota = '/social', ms = 2500, extra = {}, antes } = {}) {
   for (let vez = 1; ; vez++) {
     const r = await abrirPagina(browser, { largura, altura: 800, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados, base: BASE, ...extra });
     try {
+      if (antes) await antes(r.page);
       await r.page.goto(BASE + '/notificacoes');
       await r.page.waitForTimeout(1500);
       await irNoApp(r.page, rota, ms);
@@ -219,6 +220,96 @@ try {
     await pg.waitForTimeout(1500);
     confere((await pg.evaluate(() => location.pathname)) === '/notificacoes', 'link: 1 voltar leva à tela de antes (não deixa o Social no meio do caminho)', await pg.evaluate(() => location.pathname + location.search));
     await r.ctx.close();
+  }
+
+  if (quer('seguir')) {
+    // Seguir de verdade: botão de 44 px, "Seguindo" sobrevive ao recarregar, perfil de mídia sem botão, falha avisa e não muda o estado.
+    let seguidos = [];
+    let modo = 'ok'; // 'ok' | 'recusa' | 'rede'
+    const corpos = [];
+    const perfis = [...PERFIS_SOCIAL, { artista: 'Pitchfork', rede: 'Twitter', handle: 'pf', bio: '', avatar_url: '', telegramId: 'Todos', seguidores: 10, seguindo: 0 }];
+    const dados = {
+      ...DADOS_SOCIAL,
+      '/api/social/perfis': perfis,
+      '/api/social/seguindo': () => ({ ok: true, seguindo: seguidos }),
+      '/api/social/seguir': (req) => {
+        const b = JSON.parse(req.postData() || '{}');
+        corpos.push(b);
+        if (modo === 'recusa') return { ok: false, error: 'Esta ação só está disponível depois da virada do Social para o novo banco.' };
+        const par = { rede: b.rede.toLowerCase(), seguido: b.artistaSeguido.toLowerCase() };
+        seguidos = seguidos.filter((x) => !(x.rede === par.rede && x.seguido === par.seguido));
+        if (b.seguir) seguidos.push(par);
+        return { ok: true, seguindo: !!b.seguir };
+      },
+    };
+    const { page, ctx, erros } = await abrir(390, { dados });
+    const cartao = (id) => page.locator(`article[data-post-id="${id}"]`);
+    confere(await visivel(cartao('ig-1')), 'seguir: os posts aparecem');
+    const botao = cartao('ig-1').locator('[data-seguir]');
+    const caixa = await botao.boundingBox();
+    confere(!!caixa && caixa.height >= 43.5 && caixa.width >= 43.5, 'seguir: o botão Seguir tem 44 px', caixa);
+    confere((await botao.innerText()).trim() === 'Seguir', 'seguir: o botão começa em "Seguir"');
+    await botao.click();
+    await page.waitForTimeout(700);
+    confere((await botao.innerText()).trim() === 'Seguindo' && (await botao.getAttribute('aria-pressed')) === 'true', 'seguir: depois do ok o botão vira "Seguindo"');
+    confere(corpos.length === 1 && corpos[0].artista === 'Artista Teste' && corpos[0].artistaSeguido === 'Íris Sol' && corpos[0].seguir === true, 'seguir: o pedido leva o artista do "Interagindo como" e o autor do post', corpos);
+    await page.reload();
+    await page.waitForTimeout(2500);
+    confere((await cartao('ig-1').locator('[data-seguir]').innerText().catch(() => '')).trim() === 'Seguindo', 'seguir: "Seguindo" sobrevive ao recarregar');
+    // falha: o servidor recusa (estado off) -> aviso na tela e o estado não muda
+    modo = 'recusa';
+    await cartao('tw-1').locator('[data-seguir]').click();
+    await page.waitForTimeout(800);
+    confere(await visivel(page.locator('[data-sonner-toast]').filter({ hasText: /Não deu para seguir/ }), 2000), 'seguir: a falha avisa com toast (sem jargão do servidor)');
+    confere(!/virada|banco/.test(await page.locator('[data-sonner-toast]').allInnerTexts().then((t) => t.join(' '))), 'seguir: o aviso não repete o texto interno do servidor');
+    confere((await cartao('tw-1').locator('[data-seguir]').innerText()).trim() === 'Seguir', 'seguir: depois da falha o botão continua "Seguir" (nada afirmado à toa)');
+    // desfazer
+    modo = 'ok';
+    await cartao('ig-1').locator('[data-seguir]').click();
+    await page.waitForTimeout(700);
+    confere((await cartao('ig-1').locator('[data-seguir]').innerText()).trim() === 'Seguir', 'seguir: tocar em "Seguindo" deixa de seguir');
+    confere(erros.length === 0, 'seguir: sem erro no console', erros.slice(0, 3));
+    await ctx.close();
+
+    // perfil de mídia: nenhum botão
+    const m = await abrir(390, { dados, extra: {} , antes: async (pg) => { await pg.addInitScript(() => localStorage.setItem('empire_social_interagir_como', 'Pitchfork')); } });
+    confere(await visivel(m.page.locator('article[data-post-id]')), 'seguir (mídia): os posts aparecem');
+    confere((await m.page.locator('[data-seguir]').count()) === 0, 'seguir (mídia): perfil de mídia não tem botão Seguir');
+    await m.ctx.close();
+  }
+
+  if (quer('erros')) {
+    // Falha nunca vira silêncio: curtir e comentar com resposta de erro e com a rede caída avisam por toast.
+    let falha = 'resposta';
+    const dados = {
+      ...DADOS_SOCIAL,
+      '/api/social/curtir': () => ({ ok: false, error: 'x' }),
+      '/api/social/comentar': () => ({ ok: false, error: 'x' }),
+      '/api/social/comentarios': [],
+    };
+    const { page, ctx } = await abrir(390, { dados });
+    const toastDe = (re) => visivel(page.locator('[data-sonner-toast]').filter({ hasText: re }), 2500);
+    await visivel(page.locator('article[data-post-id]'));
+    await page.locator('article[data-post-id="ig-1"]').getByRole('button', { name: 'Curtir' }).click();
+    confere(await toastDe(/Não deu para curtir/), 'erros: curtir com resposta de erro avisa');
+    // rede caída
+    await page.route('**/api/social/curtir', (r) => r.abort());
+    await page.waitForTimeout(4500);
+    await page.locator('article[data-post-id="ig-1"]').getByRole('button', { name: 'Curtir' }).click();
+    confere(await toastDe(/Confira a conexão/), 'erros: curtir com a rede caída avisa');
+    // comentar
+    await page.locator('article[data-post-id="ig-1"]').getByRole('button', { name: 'Comentários' }).click();
+    await page.getByRole('dialog').waitFor({ timeout: 5000 });
+    await page.getByRole('dialog').getByLabel('Escrever comentário').fill('olá mundo');
+    await page.getByRole('dialog').getByRole('button', { name: /Enviar/ }).click();
+    confere(await toastDe(/Não deu para enviar o comentário/), 'erros: comentar com resposta de erro avisa');
+    confere((await page.getByRole('dialog').getByLabel('Escrever comentário').inputValue()) === 'olá mundo', 'erros: o texto do comentário continua na caixa');
+    await page.route('**/api/social/comentar', (r) => r.abort());
+    await page.waitForTimeout(4500);
+    await page.getByRole('dialog').getByRole('button', { name: /Enviar/ }).click();
+    confere(await toastDe(/Confira a conexão/), 'erros: comentar com a rede caída avisa');
+    void falha;
+    await ctx.close();
   }
 } finally {
   await browser.close();

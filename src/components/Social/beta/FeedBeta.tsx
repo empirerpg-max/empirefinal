@@ -16,6 +16,7 @@ import { PostCard } from "./PostCard";
 import { FileiraStories } from "./FileiraStories";
 import { VisualizadorFoto } from "./VisualizadorFoto";
 import { useRepostar } from "./useRepostar";
+import { useSeguir } from "./useSeguir";
 import { useAcoesPost } from "./useAcoesPost";
 import type { ContextoSocial } from "./contexto";
 
@@ -81,6 +82,7 @@ export function FeedBeta({
 
   const acoes = useAcoesPost(ctx, (id) => todos.find((p) => p.id === id));
   const repost = useRepostar(ctx);
+  const seguir = useSeguir(ctx);
   const [tiktok, setTiktok] = useState<{ ids: string[]; start: number } | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
   const ctxFeed: ContextoSocial = { ...ctx, abrirTikTok: (ids, start) => setTiktok({ ids, start }), abrirFoto: setFoto };
@@ -162,6 +164,9 @@ export function FeedBeta({
               aoRepostar={ctx.ativo ? (x) => void repost.alternar(x) : undefined}
               repostou={repost.repostou(p)}
               repostando={repost.emAndamento === p.id}
+              aoSeguir={seguir.oferece(p) ? (x) => void seguir.alternar(x) : undefined}
+              seguindo={seguir.segue(p)}
+              seguindoEmAndamento={seguir.emAndamento === p.id}
             />
           ))}
         </div>

@@ -264,3 +264,19 @@ test("Social em estado off: repostar e seguir devolvem 409 e não gravam nada", 
   expect(nRepost()).toBe(0);
   expect(nSegue()).toBe(0);
 });
+
+const seguindoDe = (artista: string, token: string | null = tokenJogador) =>
+  C.seguindoSocialController(new Request(`http://x/api/social/seguindo?artista=${encodeURIComponent(artista)}`, { headers: token ? { authorization: `Bearer ${token}` } : {} }));
+
+test("GET seguindo devolve quem o artista segue (o botão Seguindo sobrevive ao recarregar); sem sessão 401; off devolve vazio", async () => {
+  expect(await (await seguindoDe("Artista A")).json()).toEqual({ ok: true, seguindo: [] });
+  await seguirComo("Artista A", "Instagram", "Dona Valente");
+  await seguirComo("Artista A", "Instagram", "Kai Moreau");
+  S._zerarCacheSocialParaTeste();
+  const lido = (await (await seguindoDe("artista a")).json()) as { seguindo: { rede: string; seguido: string }[] };
+  expect(lido.seguindo).toEqual([{ rede: "instagram", seguido: "dona valente" }, { rede: "instagram", seguido: "kai moreau" }]);
+  expect((await seguindoDe("Artista A", null)).status).toBe(401);
+  expect((await seguindoDe("")).status).toBe(400);
+  definirEstado("off");
+  expect(await (await seguindoDe("Artista A")).json()).toEqual({ ok: true, seguindo: [] });
+});

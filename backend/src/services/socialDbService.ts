@@ -415,6 +415,16 @@ export async function deixarDeSeguir(a: { artista: string; rede: string; artista
   return { seguindo: false };
 }
 
+/** Quem este artista segue (em qualquer rede dele): pares `{ rede, seguido }`, nomes já normalizados. Uma consulta pela chave primária. */
+export async function listarSeguidos(artista: string): Promise<{ rede: string; seguido: string }[]> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare("SELECT rede, artista_seguido AS seguido FROM social_segue WHERE artista = ? ORDER BY rede, artista_seguido")
+    .bind(normalizeComparison(artista))
+    .all<{ rede: string; seguido: string }>();
+  return r.results ?? [];
+}
+
 export async function jaSegue(a: { artista: string; rede: string; artistaSeguido: string }): Promise<boolean> {
   await garantirTabelasSocial();
   const r = await db()

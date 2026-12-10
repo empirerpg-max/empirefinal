@@ -2,6 +2,7 @@
 // "Interagindo como" (com o @ dele na rede do post) e editar o próprio comentário.
 import { useEffect, useRef, useState } from "react";
 import { Pencil, Send } from "lucide-react";
+import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Folha } from "@/components/Beta/Folha";
 import { api } from "@/lib/api";
@@ -55,7 +56,12 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
         setNovo("");
         void carregar(post.id);
         atualizarPostNoCache(qc, post.id, (p) => ({ ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } }));
+      } else {
+        // O texto fica na caixa: nada se perde e a pessoa pode tentar de novo.
+        toast.error("Não deu para enviar o comentário. Tente de novo.");
       }
+    } catch {
+      toast.error("Não deu para enviar o comentário. Confira a conexão e tente de novo.");
     } finally {
       setEnviando(false);
     }
@@ -63,11 +69,17 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
 
   async function salvarEdicao() {
     if (!post || !editando || !textoEdicao.trim()) return;
-    const res = await (api as any).editarComentarioSocial(editando, textoEdicao.trim(), ctx.userId);
-    if (res?.ok) {
-      haptic.success();
-      setEditando(null);
-      void carregar(post.id);
+    try {
+      const res = await (api as any).editarComentarioSocial(editando, textoEdicao.trim(), ctx.userId);
+      if (res?.ok) {
+        haptic.success();
+        setEditando(null);
+        void carregar(post.id);
+      } else {
+        toast.error("Não deu para salvar a edição. Tente de novo.");
+      }
+    } catch {
+      toast.error("Não deu para salvar a edição. Confira a conexão e tente de novo.");
     }
   }
 

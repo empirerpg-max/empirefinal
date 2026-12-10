@@ -54,6 +54,9 @@ function PostCardBase({
   aoRepostar,
   repostou,
   repostando,
+  aoSeguir,
+  seguindo,
+  seguindoEmAndamento,
 }: {
   post: Post;
   ctx: ContextoSocial;
@@ -66,6 +69,10 @@ function PostCardBase({
   aoRepostar?: (p: Post) => void;
   repostou?: boolean;
   repostando?: boolean;
+  /** Só vem quando o botão Seguir é oferecido (artista do jogador, post de outro perfil). */
+  aoSeguir?: (p: Post) => void;
+  seguindo?: boolean;
+  seguindoEmAndamento?: boolean;
 }) {
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
@@ -210,6 +217,18 @@ function PostCardBase({
           <span className="flex shrink-0 items-center gap-1 text-[11px] font-black uppercase text-texto-secundario">
             <EyeOff aria-hidden="true" className="size-3.5" /> Blackout
           </span>
+        )}
+        {aoSeguir && (
+          <button
+            type="button"
+            data-seguir=""
+            aria-pressed={!!seguindo}
+            disabled={seguindoEmAndamento}
+            onClick={() => aoSeguir(post)}
+            className={`flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-[13px] font-bold disabled:opacity-60 ${CLASSE_TOQUE} ${seguindo ? "bg-superficie-2 text-foreground" : "bg-foreground text-background"}`}
+          >
+            {seguindo ? "Seguindo" : "Seguir"}
+          </button>
         )}
         <Icone aria-hidden="true" className={`size-[18px] shrink-0 ${rede.cor}`} />
         <button type="button" aria-label="Mais opções" onClick={() => setMenu(true)} className={`grid size-11 shrink-0 place-items-center rounded-full text-texto-secundario hover:bg-superficie-1 ${CLASSE_TOQUE}`}>

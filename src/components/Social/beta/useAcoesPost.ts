@@ -21,16 +21,22 @@ export function useAcoesPost(ctx: ContextoSocial, achar: (id: string) => Post | 
     const alvo = achar(postId);
     const perfil = ctx.ativo ? perfilNaRede(ctx.profiles, ctx.ativo.nome, alvo?.tipo || "") : undefined;
     const autor = perfil?.handle || ctx.ativo?.nome || "";
-    const res = await (api as any).curtirPostSocial(postId, ctx.myTgId, autor);
-    if (res?.ok) {
-      atualizarPostNoCache(qc, postId, (p) => ({
-        ...p,
-        analytics: {
-          ...p.analytics,
-          likes: res.likes,
-          likedBy: p.analytics.likedBy?.includes(ctx.myTgId) ? p.analytics.likedBy : [...(p.analytics.likedBy || []), ctx.myTgId],
-        },
-      }));
+    try {
+      const res = await (api as any).curtirPostSocial(postId, ctx.myTgId, autor);
+      if (res?.ok) {
+        atualizarPostNoCache(qc, postId, (p) => ({
+          ...p,
+          analytics: {
+            ...p.analytics,
+            likes: res.likes,
+            likedBy: p.analytics.likedBy?.includes(ctx.myTgId) ? p.analytics.likedBy : [...(p.analytics.likedBy || []), ctx.myTgId],
+          },
+        }));
+      } else {
+        toast.error("Não deu para curtir agora. Tente de novo.");
+      }
+    } catch {
+      toast.error("Não deu para curtir agora. Confira a conexão e tente de novo.");
     }
   }
 

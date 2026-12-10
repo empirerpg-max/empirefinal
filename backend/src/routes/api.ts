@@ -467,6 +467,7 @@ import {
   curtirSocialPostController,
   repostarSocialPostController,
   seguirSocialController,
+  seguindoSocialController,
   getSocialComentariosController,
   comentarSocialPostController,
   editSocialCommentController,
@@ -752,6 +753,7 @@ async function despacharApi(
     "/api/social/curtir",
     "/api/social/repostar",
     "/api/social/seguir",
+    "/api/social/seguindo",
     "/api/social/comentarios",
     "/api/social/comentar",
     "/api/social/comentario/editar",
@@ -1535,6 +1537,14 @@ async function despacharApi(
       );
     }
     response = await repostarSocialPostController(request, ctx);
+  } else if (url.pathname === "/api/social/seguindo") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use GET para /api/social/seguindo." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await seguindoSocialController(request);
   } else if (url.pathname === "/api/social/seguir") {
     if (request.method !== "POST") {
       return new Response(

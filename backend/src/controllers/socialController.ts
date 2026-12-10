@@ -18,6 +18,7 @@ import {
   seguir as seguirNoD1,
   deixarDeSeguir as deixarDeSeguirNoD1,
   jaSegue,
+  listarSeguidos,
   perfilParaAgir,
   ehPerfilDeMidia,
   daLinhaDaNews,
@@ -627,6 +628,21 @@ export async function repostarSocialPostController(request: Request, ctx?: WaitU
     });
   }
   return jsonResponse({ ok: true, reposts: r.reposts, repostou: r.repostou });
+}
+
+/**
+ * GET /api/social/seguindo?artista=  →  { ok, seguindo: [{ rede, seguido }] }
+ * Quem o artista segue (o botão "Seguindo" sobrevive ao recarregar). Pede sessão; lê só `social_segue` pela chave primária.
+ */
+export async function seguindoSocialController(request: Request): Promise<Response> {
+  const quem = await quemAge(request, null);
+  if (quem instanceof Response) return quem;
+  const artista = new URL(request.url).searchParams.get("artista") || "";
+  if (!artista) return jsonResponse({ ok: false, error: "artista obrigatório." }, 400);
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (!destino.noD1) return jsonResponse({ ok: true, seguindo: [] });
+  return jsonResponse({ ok: true, seguindo: await listarSeguidos(artista) });
 }
 
 /**
