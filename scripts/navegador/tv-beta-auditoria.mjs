@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { dadosDaTela } from './dados-editor-2-3.mjs';
+import { DADOS_SOCIAL } from './dados-social-4.mjs';
 import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
@@ -308,6 +309,29 @@ const TELAS_NOVAS = [
     await page.locator('[data-folha="adicionar-faixa"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
+  // Fase 4 (Task 9-11): o Social do Beta (feed, o ⋯ do post, os comentários, o filtro de redes e o "Interagindo como"). Sem exceção nova.
+  { nome: 'social', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'social-menu-post', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByText('Opções do post').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'social-comentarios', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Comentários' }).click();
+    await page.waitForTimeout(1500);
+  } },
+  { nome: 'social-redes', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('[data-filtro-redes]').click();
+    await page.getByRole('list', { name: 'Filtrar o feed por rede' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'social-interagir-como', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('[data-interagindo-como]').click();
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
     await page.locator('[data-inv="FO-4"]').click();
     await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });
@@ -325,7 +349,7 @@ async function abrirNova(w, h, dados = DADOS_MEDIR) {
 const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
   for (const [w, h] of VISTAS) {
-    const { page, ctx } = await abrirNova(w, h, t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+    const { page, ctx } = await abrirNova(w, h, t.dados === 'social' ? DADOS_SOCIAL : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
     const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
     try {
       await page.goto(BASE + t.url);

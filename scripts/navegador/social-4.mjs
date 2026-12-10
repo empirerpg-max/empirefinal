@@ -161,6 +161,54 @@ try {
       await r.ctx.close();
     }
   }
+
+  if (quer('repost')) {
+    const original = DADOS_SOCIAL_POSTS.map((p) => ({ ...p }));
+    let lista = original.map((p) => ({ ...p }));
+    const corpos = [];
+    const dados = {
+      ...DADOS_SOCIAL,
+      '/api/social/posts': (req) => postsSimulados(req, lista),
+      '/api/social/repostar': (req) => {
+        const b = JSON.parse(req.postData() || '{}');
+        corpos.push(b);
+        const alvo = lista.find((p) => p.id === b.postId);
+        const ja = (alvo.reposts || []).some((r) => r.artista === b.artista && r.rede === b.rede);
+        if (ja) {
+          lista = original.map((p) => ({ ...p }));
+          return { ok: true, reposts: 0, repostou: false };
+        }
+        const novo = { ...alvo, reposts: [{ artista: b.artista, rede: b.rede, data_ms: AGORA - 1000 }] };
+        lista = [novo, ...lista.filter((p) => p.id !== b.postId)];
+        return { ok: true, reposts: 1, repostou: true };
+      },
+    };
+    const { page, ctx, erros } = await abrir(390, { dados });
+    const ids = () => page.locator('article[data-post-id]').evaluateAll((els) => els.map((e) => e.getAttribute('data-post-id')));
+    confere(await visivel(page.locator('article[data-post-id]')), 'repost: os posts aparecem');
+    const antes = await ids();
+    const alvoId = antes[antes.length - 1];
+    const botao = page.locator(`article[data-post-id="${alvoId}"]`).getByRole('button', { name: 'Repostar' });
+    const caixa = await botao.boundingBox();
+    confere(!!caixa && caixa.height >= 43.5 && caixa.width >= 43.5, 'repost: o botão Repostar tem 44 px', caixa);
+    await botao.click();
+    await page.waitForTimeout(900);
+    const depois = await ids();
+    confere(depois[0] === alvoId && depois.length === antes.length, 'repost: repostar sobe o post para o topo', { antes, depois });
+    const linha = page.locator(`article[data-post-id="${alvoId}"] [data-repost-linha]`);
+    confere(await visivel(linha), 'repost: aparece a linha "… repostou · há …"');
+    const txt = (await linha.first().innerText().catch(() => '')) || '';
+    confere(/repostou/.test(txt) && /(agora|há )/.test(txt), 'repost: a linha diz quem repostou e quando', txt);
+    confere(corpos.length === 1 && corpos[0].artista === 'Artista Teste' && corpos[0].postId === alvoId, 'repost: o pedido leva o artista do "Interagindo como"', corpos);
+    // desfazer
+    await page.locator(`article[data-post-id="${alvoId}"]`).getByRole('button', { name: 'Desfazer repost' }).click();
+    await page.waitForTimeout(1200);
+    const volta = await ids();
+    confere(JSON.stringify(volta) === JSON.stringify(antes), 'repost: desfazer devolve a posição', { antes, volta });
+    confere((await page.locator('[data-repost-linha]').count()) === 0, 'repost: some a linha de repost');
+    confere(erros.length === 0, 'repost: sem erro no console', erros.slice(0, 3));
+    await ctx.close();
+  }
 } finally {
   await browser.close();
 }

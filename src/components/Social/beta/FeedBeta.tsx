@@ -15,6 +15,7 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 import { PostCard } from "./PostCard";
 import { FileiraStories } from "./FileiraStories";
 import { VisualizadorFoto } from "./VisualizadorFoto";
+import { useRepostar } from "./useRepostar";
 import { useAcoesPost } from "./useAcoesPost";
 import type { ContextoSocial } from "./contexto";
 
@@ -79,6 +80,7 @@ export function FeedBeta({
   const idsVideo = useMemo(() => todos.filter((p) => p.tipo === "TikTok" && p.media_tipo === "video" && !!p.media_url).map((p) => p.id), [todos]);
 
   const acoes = useAcoesPost(ctx, (id) => todos.find((p) => p.id === id));
+  const repost = useRepostar(ctx);
   const [tiktok, setTiktok] = useState<{ ids: string[]; start: number } | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
   const ctxFeed: ContextoSocial = { ...ctx, abrirTikTok: (ids, start) => setTiktok({ ids, start }), abrirFoto: setFoto };
@@ -157,6 +159,9 @@ export function FeedBeta({
               aoExcluir={(x) => void acoes.excluir(x)}
               aoCopiarLink={(x) => void acoes.copiarLink(x)}
               idsVideo={idsVideo}
+              aoRepostar={ctx.ativo ? (x) => void repost.alternar(x) : undefined}
+              repostou={repost.repostou(p)}
+              repostando={repost.emAndamento === p.id}
             />
           ))}
         </div>
