@@ -304,6 +304,6 @@ await browser.close();
 // Exceção que não ocorreu: só aviso (resolvida? tire a exceção — ver o cabeçalho deste arquivo).
 if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "seguidores-formula" não ocorreu nesta rodada (resolvida? remova-a daqui e o atributo data-seguidores do app na fase 6)');
 else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada em ${excecaoOcorreu} de ${total} combinações (R8)`);
-if (ganchosR24 > 0) console.log(`exceção APROVADA "ganchos-r24" (R24, aprovada pelo dono em 10/12) usada: ${ganchosR24} gancho(s) tirado(s) do HTML do DEPOIS`);
+if (ganchosR24 > 0) console.log(`exceção "ganchos-r24" usada em ${ganchosR24} gancho(s) tirado(s) do HTML do DEPOIS (R24, aprovada pelo dono em 10/12)`);
 console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
 process.exit(falhas.length ? 1 : 0);
