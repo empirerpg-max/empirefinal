@@ -37,7 +37,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 /* ───────── o celular ───────── */
 .phoneShell{position:sticky;top:16px}
 @media (max-width:980px){.phoneShell{position:static;display:flex;flex-direction:column;align-items:center}}
-.phone{
+/* consulta de container: quem manda no responsivo e a moldura, nao a janela */
+.phone{container-type:inline-size;
   --p-bg:#020617; --p-bar:rgba(2,6,23,.82); --p-surface:#0f172a; --p-surface2:#1e293b;
   --p-fg:#f8fafc; --p-muted:#94a3b8; --p-line:rgba(255,255,255,.08);
   --p-accent:#957AF8; --p-accent-fg:#0b0620; --p-pill:#f8fafc; --p-pill-fg:#020617;
@@ -52,24 +53,25 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 .deviceRow button[aria-pressed="true"]{background:var(--brand);border-color:transparent;color:#120a2e}
 
 /* ───────── casca do app (topo e tabbar) ───────── */
-.topo{position:absolute;inset:0 0 auto;z-index:30;height:56px;display:flex;align-items:center;gap:10px;
-  padding:6px 12px 0 14px;background:var(--p-bar);backdrop-filter:blur(20px) saturate(170%);border-bottom:1px solid var(--p-line)}
+.topo{position:absolute;inset:0 0 auto;z-index:30;height:56px;display:flex;align-items:center;gap:6px;
+  padding:6px 10px 0 12px;background:var(--p-bar);backdrop-filter:blur(20px) saturate(170%);border-bottom:1px solid var(--p-line)}
 .logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(140deg,#957AF8,#22d3ee);flex-shrink:0}
 .beta{height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--p-line);color:var(--p-muted);
   font-size:9.5px;font-weight:800;letter-spacing:.09em;display:grid;place-items:center}
-.topoIc{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--p-fg)}
+.topoIc{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;color:var(--p-fg)}
 .topoIc svg{width:20px;height:20px}
 .sino{position:relative}
 .sino i{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--p-live)}
 
 /* a PÍLULA DE IDENTIDADE — o enxerto mais importante da referência */
-.euPill{margin-left:auto;display:flex;align-items:center;gap:7px;min-width:0;
+.euPill{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:0;flex-shrink:0;
   height:40px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--p-surface);
   border:1px solid var(--p-line);font-size:12.5px;font-weight:800}
 .euPill .av{width:30px;height:30px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 2px var(--eu-cor,var(--p-accent))}
 .euPill b{min-width:0;white-space:nowrap;font-weight:800}
 .euPill .av{position:relative}
-.redeDot{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--p-surface);display:block}
+.euPill .redeSelo{width:15px;height:15px;right:-2px;bottom:-2px;border-color:var(--p-bar)}
+.euPill .redeSelo svg{width:9px;height:9px}
 .euPill .selo{width:14px;height:14px;flex-shrink:0;color:var(--eu-cor,var(--p-accent))}
 .euPill .chev{width:14px;height:14px;flex-shrink:0;color:var(--p-muted)}
 
@@ -82,10 +84,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 .tabbar button[aria-pressed="true"] svg{color:var(--p-accent)}
 
 /* o "+" EM ABA RECORTADA — a silhueta da referência, sem a segunda barra dela */
-.abaMais{position:absolute;right:16px;bottom:78px;z-index:31;width:62px;height:42px;
-  border-radius:20px 20px 0 0;background:var(--p-fg);color:#020617;display:grid;place-items:center;
-  box-shadow:0 -10px 26px -10px rgba(149,122,248,.85)}
-.abaMais svg{width:22px;height:22px}
+/* Publicar vive na barra de cima: nenhum botao flutuante por cima do conteudo. */
+.topoIc.publicar{background:var(--p-fg);color:#020617}
+@container (max-width: 345px){ .beta{display:none} }
+.topoIc.publicar svg{width:19px;height:19px}
 
 /* ───────── cabeça da tela ───────── */
 .ttl{margin:12px 16px 2px;font-size:30px;line-height:1.05;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em}
@@ -100,6 +102,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 .chip[aria-pressed="true"]{background:var(--p-pill);color:var(--p-pill-fg)}
 .chip.rede{display:flex;align-items:center;gap:6px}
 .chip.rede i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+/* Quatro chips de rede viraram um só: a escolha mora na folha Redes, como no app de hoje. */
+.chip.rede .icRede{width:17px;height:17px;border-radius:0;display:grid;place-items:center}
+.chip.rede .icRede svg{width:15px;height:15px}
+.chip.rede .chev{width:14px;height:14px;flex-shrink:0;color:var(--p-muted)}
 
 /* ───────── O CARTÃO DO FEED (a fusão) ─────────
    Um só esqueleto, duas densidades: .alta quando o post tem imagem/vídeo,
@@ -110,7 +116,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 .po.alta .foto{position:absolute;inset:0;z-index:-2}
 .po.alta .veu{position:absolute;inset:auto 0 0;height:66%;z-index:-1;
   background:linear-gradient(to top,rgba(2,6,23,.92),rgba(2,6,23,.55) 45%,transparent)}
-.po.rente{background:var(--p-surface);border:1px solid var(--p-line);padding:14px 66px 14px 14px}
+.po.rente{background:var(--p-surface);border:1px solid var(--p-line);padding:14px}
 
 /* o trilho em vidro, recortado, encostado na borda direita */
 .trilho{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:3;width:56px;padding:8px 0;
@@ -119,13 +125,22 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
   border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:28px 0 0 28px;
   -webkit-mask-image:radial-gradient(circle 15px at 100% 0,transparent 15px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,transparent 15px,#000 15.5px);
   -webkit-mask-composite:source-in;mask-image:radial-gradient(circle 15px at 100% 0,transparent 15px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,transparent 15px,#000 15.5px);mask-composite:intersect}
-.po.rente .trilho{background:var(--p-surface2);backdrop-filter:none;border-color:var(--p-line)}
-/* O ⋯ saiu do trilho e foi pro canto: e isso que deixa o trilho com TRES toques.
-   Sem vidro nem borda em volta — so o simbolo, com sombra pra ler sobre a foto. */
-.maisCanto{position:absolute;top:6px;right:6px;z-index:4;width:44px;height:44px;border-radius:50%;
-  display:grid;place-items:center;color:inherit}
-.po.alta .maisCanto{color:#fff;filter:drop-shadow(0 1px 4px rgba(2,6,23,.95))}
-.maisCanto svg{width:18px;height:18px}
+.po.rente .trilho{position:static;transform:none;width:auto;margin-top:10px;padding:0;
+  grid-auto-flow:column;justify-content:start;justify-items:start;gap:2px;
+  background:none;backdrop-filter:none;border:0;border-radius:0;
+  -webkit-mask-image:none;mask-image:none}
+.po.rente .aco{grid-auto-flow:column;align-items:center;justify-items:start;gap:7px;
+  min-width:44px;padding:0 12px 0 6px;color:var(--p-muted)}
+.po.rente .aco[aria-pressed="true"]{color:var(--p-live)}
+.po.rente .aco[data-ac="repostar"][aria-pressed="true"]{color:var(--p-green)}
+.po.rente .maisPost{margin-left:auto}
+/* O ⋯ saiu do trilho — e isso que deixa o trilho com TRES toques. Ele vai pro fim da
+   linha do autor, junto de quem publicou, em vez de flutuar num canto do cartao. */
+.linhaAutor{display:flex;align-items:center;gap:4px}
+.linhaAutor .autor{flex:1;min-width:0}
+.maisPost{flex-shrink:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--p-muted)}
+.po.alta .maisPost{color:rgba(255,255,255,.9)}
+.maisPost svg{width:18px;height:18px}
 .aco{display:grid;justify-items:center;gap:2px;min-width:44px;min-height:44px;align-content:center;
   font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;color:inherit}
 .aco svg{width:21px;height:21px}
@@ -147,13 +162,13 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 .po.alta .redeSelo{background:rgba(2,6,23,.84);border-color:rgba(255,255,255,.3)}
 .pc .av,.gtAv{position:relative}
 .autor .nm{min-width:0}
-.autor b{display:flex;align-items:center;gap:4px;font-size:14.5px;font-weight:800;min-width:0}
-.autor b span{white-space:normal;overflow-wrap:anywhere}
-svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
+.autor b{display:block;font-size:14.5px;font-weight:800;min-width:0}
+.autor b span{white-space:normal;overflow-wrap:break-word}
+/* o selo de verificado gruda na ultima palavra do nome: some do fluxo de flex */
+svg.selo{display:inline-block;vertical-align:-2px;margin-left:4px;width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .cm b svg.selo,.pc b svg.selo{color:var(--p-accent)}
-.autor svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .po.alta .autor svg.selo{color:#fff}
-.autor small{display:block;color:var(--p-muted);font-size:11.5px;white-space:normal;overflow-wrap:anywhere}
+.autor small{display:block;color:var(--p-muted);font-size:11.5px;white-space:normal;overflow-wrap:break-word}
 .po.alta .autor small{color:rgba(255,255,255,.8)}
 .legenda{margin:8px 0 0;font-size:13px;line-height:1.5}
 /* Duas linhas cheias e CORTE LIMPO: nenhuma reticencia em lugar nenhum.
@@ -169,9 +184,9 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .anexo .cv{width:42px;height:42px;border-radius:8px;flex-shrink:0}
 .anexo .mt{min-width:0}
 .anexo svg{width:17px;height:17px;flex-shrink:0;color:var(--p-muted)}
-.anexo b{display:block;font-size:12.5px;white-space:normal;overflow-wrap:anywhere}
+.anexo b{display:block;font-size:12.5px;white-space:normal;overflow-wrap:break-word}
 .anexo small{display:block;color:var(--p-muted);font-size:11px}
-.conta{position:absolute;top:16px;right:54px;z-index:3;height:22px;padding:0 8px;border-radius:999px;
+.conta{position:absolute;top:14px;right:14px;z-index:3;height:22px;padding:0 8px;border-radius:999px;
   background:rgba(2,6,23,.55);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);
   font-size:10.5px;font-weight:800;display:grid;place-items:center}
 .playFull{position:absolute;inset:0;z-index:2;display:grid;place-items:center;border:0;background:none}
@@ -190,7 +205,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .st .ring span{display:block;width:100%;height:100%;border-radius:50%;border:2.5px solid var(--p-bg)}
 .st.visto .ring{background:var(--p-surface2)}
 .st.novo .ring span{border-color:var(--p-bg)}
-.st small{width:62px;font-size:10.5px;font-weight:700;line-height:1.2;color:var(--p-muted);white-space:normal;overflow-wrap:anywhere}
+.st small{width:62px;font-size:10.5px;font-weight:700;line-height:1.2;color:var(--p-muted);white-space:normal;overflow-wrap:break-word}
 .st.meu .ring{background:var(--p-surface2);display:grid;place-items:center}
 .st.meu .ring b{font-size:22px;font-weight:300;color:var(--p-fg)}
 
@@ -209,8 +224,8 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
   border:1px solid var(--p-line);text-align:left;min-height:44px}
 .pc .av{width:48px;height:48px;border-radius:50%;flex-shrink:0}
 .pc .mt{flex:1;min-width:0}
-.pc b{display:flex;align-items:center;gap:4px;font-size:14px}
-.pc b span{white-space:normal;overflow-wrap:anywhere}
+.pc b{display:block;font-size:14px}
+.pc b span{white-space:normal;overflow-wrap:break-word}
 .pc small{display:block;color:var(--p-muted);font-size:11.5px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;
   border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap}
@@ -255,7 +270,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .opcao .av{width:40px;height:40px;border-radius:50%;flex-shrink:0}
 .opcao .av svg{width:18px;height:18px}
 .opcao .mt{flex:1;min-width:0}
-.opcao b{display:block;font-size:13.5px;white-space:normal;overflow-wrap:anywhere}
+.opcao b{display:block;font-size:13.5px;white-space:normal;overflow-wrap:break-word}
 .opcao small{display:block;color:var(--p-muted);font-size:11.5px}
 .opcao .marca{width:20px;height:20px;flex-shrink:0;color:var(--p-accent)}
 .secLabel{padding:14px 16px 4px;color:var(--p-muted);font-size:11.5px;font-weight:800}
@@ -267,7 +282,7 @@ svg.selo{width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
 .telaTopo{display:flex;align-items:center;gap:8px;height:56px;padding:0 8px;flex-shrink:0;border-bottom:1px solid var(--p-line)}
 .telaTopo .volta{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .telaTopo .volta svg{width:19px;height:19px}
-.telaTopo h2{margin:0;flex:1;min-width:0;font-size:15.5px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.telaTopo h2{margin:0;flex:1;min-width:0;font-size:15.5px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:break-word}
 .telaBody{flex:1;overflow-y:auto;padding-bottom:20px}
 .capa{position:relative;height:120px}
 .capa .fade{position:absolute;inset:auto 0 0;height:70%;background:linear-gradient(to top,var(--p-bg),transparent)}
@@ -511,18 +526,19 @@ function hoje(){
 }
 
 /* ═══════════════ TELA: Social único (a fusão) ═══════════════ */
-function trilho(p,i){
+function trilho(p,i,extra){
   const curti = S.curtidas[i], rep = S.reposts[i];
   const b = (ac,ic,txt,press,lab) => `<button class="aco" data-ac="${ac}" data-i="${i}" ${press!==null?`aria-pressed="${press}"`:''} aria-label="${lab}">${svg(ic)}<span${txt==='0'?' class="zero"':''}>${txt}</span></button>`;
   return `<aside class="trilho">
     ${b('curtir','heart',num(p.l + (curti?1:0) - (p.curti?1:0)),curti,curti?'Descurtir':'Curtir')}
     ${b('comentar','comment',num(p.c),null,'Abrir comentários')}
     ${b('repostar','repost',num(p.r + (rep?1:0)),rep,rep?'Desfazer repost':'Repostar')}
+    ${extra||''}
   </aside>`;
 }
-/** O ⋯ no canto do cartão. Compartilhar, que era o quarto botão do trilho, vive dentro dele. */
-function mais(i){
-  return `<button class="maisCanto" data-ac="mais" data-i="${i}" aria-label="Opções do post">${svg('more')}</button>`;
+/** O ⋯ do post. Compartilhar, que era o quarto botão do trilho, vive dentro dele. */
+function botaoMais(i){
+  return `<button class="maisPost" data-ac="mais" data-i="${i}" aria-label="Opções do post">${svg('more')}</button>`;
 }
 /** O selo com o símbolo original da rede, por cima do avatar. */
 function seloRede(rede){
@@ -542,15 +558,15 @@ function cartao(p,i){
 
   if (!alta){
     const mus = p.mus ? `<button class="anexo" data-toast="Abre a música no Catálogo"><span class="cv" style="background:${grad(2)}"></span><span class="mt"><b>${p.mus}</b><small>Ouvir no Catálogo</small></span>${svg('chev','chev')}</button>` : '';
-    return `<article class="po rente">${trilho(p,i)}${mais(i)}
-      ${repostou}${autor}${legendaCheia}${mus}</article>`;
+    return `<article class="po rente">
+      ${repostou}${autor}${legendaCheia}${mus}${trilho(p,i,botaoMais(i))}</article>`;
   }
   const conta = p.midia === 'carrossel' ? `<span class="conta">1/${p.fotos}</span>` : '';
   const play = p.midia === 'video' ? `<button class="playFull" data-toast="Abre o vídeo em tela cheia; um voltar fecha só ele" aria-label="Abrir vídeo em tela cheia"><span>${svg('play')}</span></button>` : '';
   return `<article class="po alta">
     <span class="foto" style="background:${grad(p.foto,165)}"></span><span class="veu"></span>
-    ${repostou}${conta}${mais(i)}${play}${trilho(p,i)}
-    <div class="pe">${autor}${legenda}</div></article>`;
+    ${repostou}${conta}${play}${trilho(p,i)}
+    <div class="pe"><div class="linhaAutor">${autor}${botaoMais(i)}</div>${legenda}</div></article>`;
 }
 function stories(){
   const eu = euAtual();
@@ -578,9 +594,8 @@ function fusao(){
     corpo = POSTS.filter(p => p.midia === 'video').concat([{ a:'Lumi Ray', h:'lumiray', g:4, rede:'TikTok', qd:'há 1 d', midia:'video', foto:8, t:'Ensaio de Ruído Branco.', l:3900, c:88, r:14 }])
       .map((p,k) => `<article class="po alta" style="height:470px">
         <span class="foto" style="background:${grad(p.foto,172)}"></span><span class="veu"></span>
-        ${mais(POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}
         ${trilho(p, POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}
-        <div class="pe"><button class="autor" data-perfil="${p.h}"><span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span><span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button><p class="legenda">${p.t}</p></div></article>`).join('');
+        <div class="pe"><div class="linhaAutor"><button class="autor" data-perfil="${p.h}"><span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span><span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button>${botaoMais(POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}</div><p class="legenda">${p.t}</p></div></article>`).join('');
   } else if (S.aba === 'Tá na Mídia'){
     corpo = `<p class="sub">Tudo o que a imprensa do jogo publicou sobre os seus artistas. O selo embaixo diz o veículo.</p>
       <div class="grade">${MIDIA.concat(MIDIA.slice(0,3)).map((m,k) => `<button class="gt" data-toast="Abre a matéria de ${m.v}" style="background:${grad(m.g,160)}"><span class="sel">${svg('jornal')}<span>${m.v}</span></span></button>`).join('')}</div>`;
@@ -601,8 +616,8 @@ function fusao(){
 
   return `<h1 class="ttl">Social</h1>
     <div class="fileiraWrap"><div class="fileira">${abas.map(a => `<button class="chip" aria-pressed="${S.aba===a}" data-aba="${a}">${a}</button>`).join('')}</div></div>
-    ${S.aba==='Feed' || S.aba==='Vídeos' ? `<div class="fileira" style="padding-top:0">${['Todas','Instagram','Twitter','TikTok'].map(r => `<button class="chip rede" aria-pressed="${S.rede===r}" data-rede="${r}">${r==='Todas'?'':`<i style="background:${REDES[r]}"></i>`}${r}</button>`).join('')}</div>` : ''}
-    ${corpo}<div style="height:28px"></div>`;
+    ${S.aba==='Feed' || S.aba==='Vídeos' ? `<div class="fileira" style="padding-top:0"><button class="chip rede" data-folha="redes" aria-label="Filtrar por rede. Agora: ${S.rede==='Todas'?'todas as redes':S.rede}">${S.rede==='Todas'?'':`<i class="icRede" style="color:${REDES[S.rede]}">${svg(ICONE_REDE[S.rede])}</i>`}${S.rede==='Todas'?'Todas as redes':S.rede}${svg('chevD','chev')}</button></div>` : ''}
+    ${corpo}<div style="height:16px"></div>`;
 }
 
 /* ═══════════════ folhas ═══════════════ */
@@ -637,6 +652,17 @@ function folhaEu(){
       <p class="sub" style="margin:12px 16px 0">Perfil de mídia publica e comenta, mas não segue ninguém.</p>
     </div></div>`;
 }
+/** Folha Redes: a mesma que o app de hoje já tem, com o símbolo original de cada rede. */
+function folhaRedes(){
+  const it = (r) => `<button class="opcao" data-rede="${r}">
+    <span class="av" style="background:var(--p-surface2);display:grid;place-items:center;color:${r==='Todas'?'var(--p-fg)':REDES[r]}">${r==='Todas'?svg('busca'):svg(ICONE_REDE[r])}</span>
+    <span class="mt"><b>${r==='Todas'?'Todas as redes':r}</b></span>${S.rede===r?svg('check','marca'):''}</button>`;
+  return `<div class="folha on">
+    <span class="pegaFolha" aria-hidden="true"></span>
+    <div class="folhaTopo"><h2>Redes</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
+    <div class="folhaBody">${['Todas','Instagram','Twitter','TikTok'].map(it).join('')}</div></div>`;
+}
+
 function folhaMais(i){
   const p = POSTS[i], meu = p.h === euAtual().handle;
   const it = (ic,t,extra) => `<button class="opcao" ${extra||''}><span class="av" style="background:var(--p-surface2);display:grid;place-items:center">${svg(ic)}</span><span class="mt"><b>${t}</b></span></button>`;
@@ -690,20 +716,21 @@ function render(){
     <span class="logo" aria-hidden="true"></span><span class="beta">BETA</span>
     <button class="topoIc sino" data-toast="Abre as notificações" aria-label="Notificações">${svg('sino')}<i></i></button>
     <button class="topoIc" data-toast="Abre a busca" aria-label="Buscar">${svg('busca')}</button>
+    ${S.versao === 'depois' ? `<button class="topoIc publicar" data-toast="Abre o criador de post, já marcado como ${eu.nome}" aria-label="Publicar como ${eu.nome}">${svg('mais',null,2.2)}</button>` : ''}
     ${S.versao === 'depois' ? `<button class="euPill" data-folha="eu" style="--eu-cor:${G[eu.g][0]}" aria-label="Interagindo como ${eu.nome}, trocar">
-        <span class="av" style="background:${grad(eu.g)}"><i class="redeDot" style="background:${REDES[eu.rede]}"></i></span><b>${eu.nome}</b>${seloSvg('selo')}${svg('chevD','chev')}</button>` : ''}
+        <span class="av" style="background:${grad(eu.g)}">${seloRede(eu.rede)}</span><b>${eu.nome.split(' ')[0]}</b>${svg('chevD','chev')}</button>` : ''}
   </header>`;
   const tabs = [['casa','Início','inicio'],['disco','Catálogo','catalogo'],['chat','Social','social'],['tv','TV','tv'],['pessoa','Império','imperio']];
   const tabbar = `<nav class="tabbar">${tabs.map(([ic,l,k]) => `<button aria-pressed="${abaAtiva===k}" data-toast="${k==='social'?'Você já está no Social':'Abre '+l}">${svg(ic)}<span>${l}</span></button>`).join('')}</nav>`;
-  const mais = S.versao === 'depois'
-    ? `<button class="abaMais" data-toast="Abre o criador de post, já marcado como ${eu.nome}" aria-label="Publicar como ${eu.nome}">${svg('mais',null,2.3)}</button>` : '';
+  const mais = '';
 
   el('tela').innerHTML = topo
     + `<main class="corpo">${S.versao === 'antes' ? hoje() : fusao()}</main>`
     + mais + tabbar
     + `<div class="scrim ${S.folha?'on':''}" data-fechar></div>`
     + (S.folha ? (S.folha.tipo === 'comentarios' ? folhaComentarios(S.folha.dado)
-               : S.folha.tipo === 'eu' ? folhaEu() : folhaMais(S.folha.dado)) : '')
+               : S.folha.tipo === 'eu' ? folhaEu()
+               : S.folha.tipo === 'redes' ? folhaRedes() : folhaMais(S.folha.dado)) : '')
     + (S.telaAberta ? telaPerfil(S.telaAberta) : '');
   notas();
 }
@@ -714,7 +741,7 @@ el('tela').addEventListener('click', e => {
   if (!b) return;
   if (b.hasAttribute('data-fechar')) { fechar(); return; }
   if (b.dataset.aba) { S.aba = b.dataset.aba; render(); return; }
-  if (b.dataset.rede) { S.rede = b.dataset.rede; render(); return; }
+  if (b.dataset.rede) { S.rede = b.dataset.rede; if (S.folha && S.folha.tipo === 'redes') fechar(); else render(); return; }
   if (b.dataset.eu !== undefined) { S.eu = +b.dataset.eu; fechar(); toast('Agora você interage como ' + euAtual().nome); return; }
   if (b.dataset.folha) { abrir(b.dataset.folha, b.dataset.i !== undefined ? +b.dataset.i : null); return; }
   if (b.dataset.perfil) { if (b.dataset.navega) fechar(); abrir('perfil', b.dataset.perfil); return; }
@@ -754,6 +781,19 @@ function notas(){
   n.innerHTML = `
   <h2>O que é esta tela</h2>
   <p>Uma proposta de <b>Social único</b>: uma tela só, em que a identidade de quem age fica no topo, as abas rolam, e o feed usa um cartão de duas densidades com o mesmo trilho de ações. Não é um tema novo: é a estrutura do app de referência vestida com os tokens que o Empire Hub já usa.</p>
+
+  <h2>Segunda rodada: o que o dono pediu em 10/12</h2>
+  <p>Quatro pedidos — menos botão, menos informação; texto sem reticência e mostrando o máximo possível; o Repostar que caía em cima do símbolo do Instagram; e não perder os símbolos originais das ferramentas que o app já usa.</p>
+  <table class="tabela">
+    <tr><th>Pedido</th><th>O que mudou</th></tr>
+    <tr><td>O Repostar em cima do Instagram</td><td>Era colisão de verdade: a pílula de rede e o aviso "X repostou" tinham a mesma coordenada (<code>top:14px;left:14px</code>). A pílula de texto saiu; o canto virou só do "X repostou".</td></tr>
+    <tr><td>Os símbolos originais</td><td>Eram bolinhas coloridas sem nome. Agora são os mesmos ícones do app de hoje (<code>Instagram</code>, <code>Twitter</code>, <code>Video</code> do lucide), na cor da marca, como selo no avatar — a rede aparece <b>uma vez</b> por cartão, em símbolo e não em palavra.</td></tr>
+    <tr><td>Botão demais</td><td>O trilho caiu de 5 toques para 3 (curtir, comentar, repostar). Compartilhar foi para dentro do ⋯, e o ⋯ saiu do trilho. Os quatro chips de rede viraram um só, que abre a folha Redes — a mesma que o app já tem. O botão flutuante de publicar subiu para a barra de cima: nada mais flutua por cima do conteúdo.</td></tr>
+    <tr><td>Informação demais</td><td>Saíram: a palavra "Instagram" em cada cartão, a decoração do trilho, as hashtags do cartão de foto (seguem no post aberto) e o selo de verificado da pílula de identidade, que agora mostra só o primeiro nome.</td></tr>
+    <tr><td>Texto sem reticência</td><td><b class="sim">Nenhuma reticência em lugar nenhum da fusão.</b> As onze que existiam saíram. Onde o texto não cabe numa linha, ele quebra e aparece inteiro; só a legenda do cartão de foto para em duas linhas, com corte limpo, sem "…" — e o post aberto mostra o resto.</td></tr>
+  </table>
+  <p>O que destravou o texto foi estrutural, não tipográfico: <b>o trilho de vidro custa 66&nbsp;px de largura</b>. Sobre uma foto isso é de graça. Num post de texto é largura que falta — era o que fazia o nome e o @ quebrarem em tela de 320&nbsp;px. Então o trilho fica em pé só onde é de graça (foto e vídeo) e deita embaixo do texto no post de texto, como no app de hoje. O cartão de texto ficou mais leve de quebra.</p>
+  <div class="okbox"><p><b>Uma escolha que vale revisar.</b> O "+" de publicar deixou de ser botão flutuante e virou ícone na barra de cima. Ganhou-se: nada cobre a legenda, e é um botão flutuante a menos. Perdeu-se: o alcance do polegar — no alto da tela é mais longe do que no canto de baixo. Se preferir o botão flutuante de volta, é uma linha.</p></div>
 
   <h2>A descoberta que torna a fusão legítima</h2>
   <div class="okbox"><p><b>As duas paletas já são quase a mesma paleta, uma invertida.</b> A referência usa roxo <code>#7D50F0</code> e verde <code>#57CA8C</code>; o Empire Hub usa roxo <code>#957AF8</code> e verde <code>#34d399</code>. Dois graus de diferença no matiz. O que separa os dois não é a cor — é que a referência é clara e o app é escuro. Então a fusão não precisa de paleta nova: precisa de <b>tradução de claro para escuro</b>, e o vidro fosco fica melhor no escuro do que no claro.</p></div>
