@@ -452,6 +452,44 @@ primeiro, para cada hipótese confirmada) · UX/UI: `docs/beta-fundacoes.md` + `
 para os estados de vazio/carregando/erro e a fluidez percebida · `superpowers:verification-before-completion`
 antes de dizer que melhorou (número medido, não impressão).
 
+### Proposta aberta (10/12) — "Social único": fundir o desenho de um app de referência
+
+O dono mandou `https://github.com/rrdhoi/SocialMediaApp` (app Flutter, 17 arquivos Dart, MIT;
+o **desenho** é creditado no README a um autor do Dribbble) dizendo que gostou do layout e
+quer mesclar com o Social de hoje, "formando um menu social único e jamais visto".
+
+Protótipo da fusão: **`docs/superpowers/prototipos/2026-12-10-social-unico.html`** (abre sozinho,
+sem servidor; tem botão "Social de hoje" × "Social único" para comparar).
+
+O que o protótipo decidiu, com o motivo:
+
+- **Nada de paleta nova.** O roxo da referência (`#7D50F0`) e o do Empire (`#957AF8`) são quase o
+  mesmo matiz, e os verdes também. O que separa os dois é claro × escuro — então a fusão é
+  tradução para o escuro, não troca de identidade. Poppins ficou de fora: a voz tipográfica é a
+  do app (Inter, título em itálico).
+- **O trilho vertical de ações já existe no app**, só que na aba Vídeos (`.reel .side`). A fusão
+  promove um padrão do próprio app para o feed inteiro, em vez de importar um estrangeiro.
+- **Um esqueleto de cartão, duas densidades:** `alta` (foto inteira, estilo referência) quando o
+  post tem imagem ou vídeo; `rente` (texto) quando não tem — porque o Empire tem post de texto,
+  Twitter com música anexada, carrossel e Blackout, que um cartão foto-primeiro não carrega.
+- **A pílula de identidade vira a espinha da tela**, não enfeite: é ela que responde "em nome de
+  quem eu estou agindo", a pergunta mais perigosa num jogo em que um jogador tem vários artistas
+  em várias redes. Anel colorido pelo artista, rede marcada no avatar, e as recusas de perfil de
+  mídia explicam o motivo em vez de falhar caladas.
+- **Não copiado de propósito:** a barra de navegação flutuante (o app já tem a casca de 5 abas);
+  os círculos de ação com branco a 50% (não garantem AA sobre foto arbitrária); os alvos de 40 px
+  (a regra é 44); a fileira de abas de largura fixa (viraria texto cortado — a regra do CLAUDE.md
+  proíbe); as fotos do Unsplash e a fonte da referência.
+
+**Pendente de decisão do dono, antes de virar fase:**
+
+1. **Direito de uso.** Código MIT ≠ licença do desenho. Por isso o protótipo pega a estrutura e
+   não a pele. Copiar a tela 1:1 seria usar o trabalho de outra pessoa.
+2. **Só no Beta.** A versão anterior não muda um pixel — é a rede de rollback.
+3. **Quanto entra na fase 4**, que já entregou casca e Feed do Beta com desenho de lista. Trocar
+   para este cartão é trabalho novo de UI (cartão, trilho, grade alta, perfil único e roteiros);
+   o backend (D1, paginação, repostar, seguir) não muda.
+
 ### Estado da fase D (atualizar ao fim de cada entrega)
 **D-I fechada (08/12)** — Tasks 1 a 4. O que existe agora:
 - **Medidor de custo por pedido** (`backend/src/services/medidorCusto.ts`, cabeçalho `x-custo`, chave
