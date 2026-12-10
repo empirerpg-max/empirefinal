@@ -249,21 +249,27 @@ if (VERSOES.includes('anterior') && !process.env.SEM_PIXEL) {
   for (const [peca, variante] of ESTADOS_PIXEL.filter(([p, v]) => !process.env.SO_ESTADO || process.env.SO_ESTADO === p + '/' + v)) {
     for (const largura of [320, 390, 1300]) {
       const id = `anterior ${largura} ${peca}/${variante}`;
-      const fotos = [];
-      const toques = [];
+      let fotos, toques, a, d, n;
       try {
-        for (const base of [ANTES, BASE]) {
-          const { page, ctx } = await abrirTela('anterior', largura, base, '/social', DADOS_PIXEL);
-          await abrirEstadoPixel(page, peca, variante);
-          await page.mouse.move(2, 2); // tira o ponteiro de cima dos botões: o :hover aparece quando o ponteiro cai na área ampliada (toque-44), o que é esperado e não é o que se compara aqui
-          await page.waitForTimeout(1000); // deixa a animação de abertura assentar nas duas versões (sem isso, 1 em 4 rodadas pegava um quadro no meio)
-          fotos.push(await page.screenshot({ animations: 'disabled' }));
-          toques.push(await page.evaluate(TOQUE));
-          await ctx.close();
+        // O desenhista do Chromium tem ruído próprio: a MESMA versão contra ela mesma já deu 15 px de 1 a 4 níveis nos cantos
+        // arredondados em 2 de 6 rodadas (visto com BASE=:8798 nos dois lados). Diferença real é determinística, então só
+        // vale falha se as 3 capturas seguidas diferirem.
+        for (let tentativa = 1; tentativa <= 3; tentativa++) {
+          fotos = []; toques = [];
+          for (const base of [ANTES, BASE]) {
+            const { page, ctx } = await abrirTela('anterior', largura, base, '/social', DADOS_PIXEL);
+            await abrirEstadoPixel(page, peca, variante);
+            await page.mouse.move(2, 2); // tira o ponteiro de cima dos botões: o :hover aparece quando o ponteiro cai na área ampliada (toque-44), o que é esperado e não é o que se compara aqui
+            await page.waitForTimeout(Number(process.env.ASSENTAR_MS || 1000)); // deixa a animação de abertura assentar nas duas versões
+            fotos.push(await page.screenshot({ animations: 'disabled' }));
+            toques.push(await page.evaluate(TOQUE));
+            await ctx.close();
+          }
+          [a, d] = await Promise.all(fotos.map((f) => sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+          n = a.info.width !== d.info.width || a.info.height !== d.info.height ? -1 : 0;
+          if (n === 0) for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== d.data[i] || a.data[i + 1] !== d.data[i + 1] || a.data[i + 2] !== d.data[i + 2]) n++;
+          if (n === 0) break;
         }
-        const [a, d] = await Promise.all(fotos.map((f) => sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
-        let n = a.info.width !== d.info.width || a.info.height !== d.info.height ? -1 : 0;
-        if (n === 0) for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== d.data[i] || a.data[i + 1] !== d.data[i + 1] || a.data[i + 2] !== d.data[i + 2]) n++;
         let onde;
         if (n > 0 && n !== -1) { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; const w = a.info.width; for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== d.data[i] || a.data[i + 1] !== d.data[i + 1] || a.data[i + 2] !== d.data[i + 2]) { const px = (i / 4) % w, py = Math.floor(i / 4 / w); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); } onde = { x0, y0, x1, y1 }; if (process.env.SALVAR_DIF) { await sharp(fotos[0]).toFile(process.env.SALVAR_DIF + '-base.png'); await sharp(fotos[1]).toFile(process.env.SALVAR_DIF + '-agora.png'); } }
         confere(n === 0, `${id}: pixel igual à base (${n} px diferentes)`, onde);
