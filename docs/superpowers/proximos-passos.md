@@ -166,6 +166,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
 | **2 + 3 — Charts; Catálogo e Fórum** | ✅ **no main (07/12, com o OK do dono, merge 659badc)**, junto com o play dos charts na versão oficial (d8052e9, 1493d9f). Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. Correções aprovadas feitas; `conferir-tv.sh` completo passou (7 etapas derrubadas pela queda do workerd local repassaram isoladas). **Fica de fora:** segurança em `claude/seguranca-editar-1796647443` (falta revisar a 21b e o dono decidir o efeito no Material extra), pontos do encarte 44 px (dono pode pedir exceção) |
 | **4 — Social** | **próxima (a fase D está no main)**. Decisões já tomadas: **3 entregas** (E1 dados, E2 Feed e perfis, E3 Imprensa), **D1 para as duas versões** (visual da anterior sem mudar um pixel), **corrigir as peças antigas reaproveitadas na mesma fase** (`SocialPostComposer`, `acervo.tsx`, modais da Imprensa, Stories, visualizador de TikTok: só visual/toque/voltar) e **pesos dos seguidores do spec** (P=120, C=15, M=40, R=60, numa tabela ajustável sem publicar). Spec: seção 5.6 do design |
+| **4b — Social único (redesenho do Social)** | **decidida como fase própria pelo dono (10/12: "Fase própria")**. Começa **depois** que a fase 4 fechar e for ao main — a 4 entrega a função (D1, paginação, repostar, seguir) e a 4b troca o desenho por cima dela. Protótipo aprovado como ponto de partida: `docs/superpowers/prototipos/2026-12-10-social-unico.html`. Só no Beta; a versão anterior não muda um pixel. Não mexe no backend do Social. Ver a seção "Fase 4b" abaixo |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
@@ -452,7 +453,7 @@ primeiro, para cada hipótese confirmada) · UX/UI: `docs/beta-fundacoes.md` + `
 para os estados de vazio/carregando/erro e a fluidez percebida · `superpowers:verification-before-completion`
 antes de dizer que melhorou (número medido, não impressão).
 
-### Proposta aberta (10/12) — "Social único": fundir o desenho de um app de referência
+### Fase 4b (decidida em 10/12) — "Social único": fundir o desenho de um app de referência
 
 O dono mandou `https://github.com/rrdhoi/SocialMediaApp` (app Flutter, 17 arquivos Dart, MIT;
 o **desenho** é creditado no README a um autor do Dribbble) dizendo que gostou do layout e
@@ -481,14 +482,24 @@ O que o protótipo decidiu, com o motivo:
   (a regra é 44); a fileira de abas de largura fixa (viraria texto cortado — a regra do CLAUDE.md
   proíbe); as fotos do Unsplash e a fonte da referência.
 
-**Pendente de decisão do dono, antes de virar fase:**
+**Decidido pelo dono em 10/12: "Fase própria".** Nada disto entra na fase 4, que segue como está
+(casca e Feed do Beta com desenho de lista). A 4b começa quando a 4 estiver no main.
 
-1. **Direito de uso.** Código MIT ≠ licença do desenho. Por isso o protótipo pega a estrutura e
-   não a pele. Copiar a tela 1:1 seria usar o trabalho de outra pessoa.
+Com isso já valem, sem precisar perguntar de novo:
+
+1. **Direito de uso.** Código MIT ≠ licença do desenho. A fase pega a estrutura e não a pele —
+   nada de copiar cor, fonte, foto ou ícone da referência. Copiar a tela 1:1 seria usar o
+   trabalho de outra pessoa.
 2. **Só no Beta.** A versão anterior não muda um pixel — é a rede de rollback.
-3. **Quanto entra na fase 4**, que já entregou casca e Feed do Beta com desenho de lista. Trocar
-   para este cartão é trabalho novo de UI (cartão, trilho, grade alta, perfil único e roteiros);
-   o backend (D1, paginação, repostar, seguir) não muda.
+3. **Não mexe no backend do Social.** D1, paginação, repostar e seguir já são da fase 4; a 4b é
+   trabalho de UI: cartão de duas densidades, trilho de ações, pílula de identidade, grade alta,
+   perfil único, folha de comentários e os roteiros de conferência de cada um.
+
+**Quando começar, o processo de sempre:** ler este arquivo e `docs/beta-fundacoes.md`,
+brainstorming, plano escrito em `docs/superpowers/plans/`, e o OK do dono antes de construir. O
+protótipo já responde boa parte do brainstorming — ele tem, nas próprias notas, o que veio de
+cada lado, o que foi recusado e por quê, e os quatro testes de mesa (voltar camada por camada,
+trocar quem age, duas densidades, vazio honesto).
 
 ### Estado da fase D (atualizar ao fim de cada entrega)
 **D-I fechada (08/12)** — Tasks 1 a 4. O que existe agora:
