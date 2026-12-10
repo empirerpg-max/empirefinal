@@ -26,9 +26,15 @@ jobs:
         # fácil dos 45s — e repetir do zero 3x só multiplicava o tempo sem
         # nunca terminar (confirmado ao vivo, 2026-10-06).
         run: |
+          # -w: tempo total e status ficam no log — e assim a sessão mede a rota em produção
+          # (o proxy do sandbox não alcança o domínio do Worker).
           curl -sS --max-time 280 \
+            -w '\n[medida] http=%{http_code} tempo_total=%{time_total}s\n' \
+            -D cabecalhos.txt \
             "https://tanstack-start-app.empirerpg-forum.workers.dev${{ github.event.inputs.path }}" \
-            | tee resposta.json | jq -c . || cat resposta.json
+            -o resposta.json
+          grep -i '^x-cache' cabecalhos.txt || echo "[medida] sem x-cache (montou agora)"
+          jq -c '{titulo: .data.media.title, fonte: .data.fonte, comentarios: (.data.comments|length)}' resposta.json 2>/dev/null || head -c 300 resposta.json
 
       - name: Guardar resposta
         uses: actions/upload-artifact@v4
