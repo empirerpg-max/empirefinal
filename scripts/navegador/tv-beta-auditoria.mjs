@@ -338,12 +338,21 @@ const TELAS_NOVAS = [
     await page.waitForTimeout(1200);
   } },
 ];
+// O wrangler local reinicia sozinho de tempos em tempos (laco.sh): uma navegação recusada ganha até 4 tentativas antes de valer como falha.
+async function irPara(page, url, opcoes) {
+  for (let vez = 1; ; vez++) {
+    try { return await page.goto(url, opcoes); } catch (e) {
+      if (vez >= 4 || !/ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE/.test(String(e))) throw e;
+      await new Promise((ok) => setTimeout(ok, 8000));
+    }
+  }
+}
 async function abrirNova(w, h, dados = DADOS_MEDIR) {
   const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados, base: BASE });
   if (dados !== DADOS_MEDIR) await simularFotosLook(r.page);
   coletarErros(r.page, BASE, erros);
   // uma visita rápida grava o estado do Beta no aparelho (sem ele o 1º desenho seria o da versão anterior)
-  await r.page.goto(BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
+  await irPara(r.page, BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
   return r;
 }
 const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
@@ -352,7 +361,7 @@ for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome
     const { page, ctx } = await abrirNova(w, h, t.dados === 'social' ? DADOS_SOCIAL : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
     const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
     try {
-      await page.goto(BASE + t.url);
+      await irPara(page, BASE + t.url);
       await page.waitForLoadState('networkidle').catch(() => {});
       await page.waitForTimeout(1500);
       if (t.abrirFolha) await t.abrirFolha(page);
