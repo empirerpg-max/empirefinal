@@ -28,11 +28,11 @@ jobs:
         run: |
           # -w: tempo total e status ficam no log — e assim a sessão mede a rota em produção
           # (o proxy do sandbox não alcança o domínio do Worker).
-          curl -sS --max-time 280 \
-            -w '\n[medida] http=%{http_code} tempo_total=%{time_total}s\n' \
-            -D cabecalhos.txt \
-            "https://tanstack-start-app.empirerpg-forum.workers.dev${{ github.event.inputs.path }}" \
-            -o resposta.json
+          # Duas chamadas na MESMA conexão: a primeira paga DNS+TCP+TLS, a segunda não — e é a segunda que mostra
+          # o tempo de servidor de verdade. `starttransfer - appconnect` é o que o Worker levou pra responder.
+          URL="https://tanstack-start-app.empirerpg-forum.workers.dev${{ github.event.inputs.path }}"
+          FMT='\n[medida] http=%{http_code} total=%{time_total}s tls=%{time_appconnect}s primeiro_byte=%{time_starttransfer}s\n'
+          curl -sS --max-time 280 -w "$FMT" -D cabecalhos.txt "$URL" -o resposta.json "$URL" -o resposta2.json
           grep -i '^x-cache' cabecalhos.txt || echo "[medida] sem x-cache (montou agora)"
           jq -c '{titulo: .data.media.title, fonte: .data.fonte, comentarios: (.data.comments|length)}' resposta.json 2>/dev/null || head -c 300 resposta.json
 
