@@ -7,13 +7,14 @@ import { nomeDaTela } from "@/lib/uso/nomes";
 // "reporte_beta" e "denuncia_tv" só chegam ao admin: não têm chave em "O que receber no celular".
 // "lembrete_tv" (sininho "Lembrar" da Empire TV, só quem pediu no Beta) também não tem chave: sai pedindo/tirando o lembrete.
 export type EventoPref = "comentario_forum" | "curtida_social" | "comentario_social";
-export type TipoNotificacao = EventoPref | "reporte_beta" | "denuncia_tv" | "lembrete_tv";
+export type TipoNotificacao = EventoPref | "repost_social" | "reporte_beta" | "denuncia_tv" | "lembrete_tv";
 
 /** Igual à lista do servidor (`TipoNotificacao` em backend/src/services/webPushService.ts). */
 export const TIPOS_NOTIFICACAO: readonly TipoNotificacao[] = [
   "comentario_forum",
   "curtida_social",
   "comentario_social",
+  "repost_social",
   "reporte_beta",
   "denuncia_tv",
   "lembrete_tv",
@@ -82,11 +83,11 @@ export function destinoDaNotificacao(n: NotificacaoItem): { to: string; search?:
   const evento = tipoDaNotificacao(n);
   if (evento === "reporte_beta") return { to: "/beta-admin" };
   if (evento === "denuncia_tv" || evento === "lembrete_tv") return { to: "/tv", search: { sala: "ao-vivo" } };
-  if (evento === "curtida_social" || evento === "comentario_social") return { to: "/social", search: { postId: n.topicId } };
+  if (evento === "curtida_social" || evento === "comentario_social" || evento === "repost_social") return { to: "/social", search: { postId: n.topicId } };
   return { to: "/empire-play/forum", search: { tab: TAB_BY_TIPO[n.tipoMedia] || "musicas", id: n.topicId } };
 }
 
-export type IconeNotificacao = "forum" | "heart" | "reply" | "bug" | "flag" | "bell";
+export type IconeNotificacao = "forum" | "heart" | "reply" | "repeat" | "bug" | "flag" | "bell";
 
 /**
  * Como a tela mostra uma notificação: ícone por tipo, título (uma frase),
@@ -107,6 +108,8 @@ export function iconeETextoDaNotificacao(n: NotificacaoItem): {
       return { icone: "heart", titulo: `${n.autorNome} curtiu sua publicação`, origem: "Social", detalhe: juntar(n.tituloMedia, aspas) };
     case "comentario_social":
       return { icone: "reply", titulo: `${n.autorNome} comentou sua publicação`, origem: "Social", detalhe: juntar(n.tituloMedia, aspas) };
+    case "repost_social":
+      return { icone: "repeat", titulo: `${n.autorNome} repostou sua publicação`, origem: "Social", detalhe: juntar(n.tituloMedia, aspas) };
     case "reporte_beta":
       return {
         icone: "bug",

@@ -14,6 +14,12 @@ import {
   celulasDoPost,
   comentarNoD1,
   curtirNoD1,
+  repostar as repostarNoD1,
+  seguir as seguirNoD1,
+  deixarDeSeguir as deixarDeSeguirNoD1,
+  jaSegue,
+  perfilParaAgir,
+  ehPerfilDeMidia,
   daLinhaDaNews,
   editarBannerNoD1,
   excluirBannerNoD1,
@@ -69,7 +75,7 @@ type WaitUntilCtx = { waitUntil: (promise: Promise<unknown>) => void };
 function notificarDonoDoPost(
   ctx: WaitUntilCtx | undefined,
   params: {
-    evento: "curtida_social" | "comentario_social";
+    evento: "curtida_social" | "comentario_social" | "repost_social";
     postRow: string[] | undefined;
     postId: string;
     autorId: string;
@@ -574,6 +580,74 @@ export async function curtirSocialPostController(request: Request, ctx?: WaitUnt
   }
 
   return jsonResponse({ ok: true, likes: analytics.likes });
+}
+
+/**
+ * Quem age: o artista do "Interagindo como", numa rede. O perfil precisa existir e ser de quem pede (ou
+ * ser público: `Todos`); senão 403. O corpo não prova quem é, a sessão prova (`quemAge`).
+ */
+async function agenteDaAcao(
+  request: Request,
+  body: { tgId?: string; artista?: string; rede?: string },
+): Promise<{ tgId: string; artista: string; rede: string; midia: boolean } | Response> {
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  if (!body.artista || !body.rede) return jsonResponse({ ok: false, error: "artista e rede obrigatórios." }, 400);
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (!destino.noD1) return jsonResponse({ ok: false, error: "Esta ação só está disponível depois da virada do Social para o novo banco." }, 409);
+  const tgId = normalizeText(quem.tgId);
+  const perfil = await perfilParaAgir(body.artista, body.rede);
+  if (!perfil) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
+  const midia = ehPerfilDeMidia({ ...perfil, handle: "", bio: "", avatar_url: "", seguidores_fixo: 0, seguindo_digitado: 0, linha: 0 });
+  if (!midia && normalizeText(perfil.telegram_id) !== tgId) return jsonResponse({ ok: false, error: "Você não pode agir como esse perfil." }, 403);
+  return { tgId, artista: perfil.artista, rede: perfil.rede, midia };
+}
+
+/**
+ * POST /api/social/repostar  { postId, artista, rede }  →  { ok, reposts, repostou }
+ * Tocar de novo desfaz. Prestígio (`repost`): no máximo 1 por jogador por post e só se a regra estiver na aba Prestígio
+ * (entregue DESLIGADA, R9: sem a linha nada é somado).
+ */
+export async function repostarSocialPostController(request: Request, ctx?: WaitUntilCtx): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { postId?: string; tgId?: string; artista?: string; rede?: string };
+  if (!body.postId) return jsonResponse({ ok: false, error: "postId obrigatório." }, 400);
+  const ag = await agenteDaAcao(request, body);
+  if (ag instanceof Response) return ag;
+  const r = await repostarNoD1({ postId: body.postId, artista: ag.artista, rede: ag.rede, jogadorId: ag.tgId });
+  if (!r) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
+  if (r.novo) {
+    if (r.primeiroDoJogador) await somarPrestigio({ telegramId: ag.tgId }, "repost").catch(() => {});
+    await notificarDonoDoPost(ctx, {
+      evento: "repost_social",
+      postRow: linhaDoPostParaNotificar(r.post),
+      postId: body.postId,
+      autorId: ag.tgId,
+      autorNome: ag.artista,
+    });
+  }
+  return jsonResponse({ ok: true, reposts: r.reposts, repostou: r.repostou });
+}
+
+/**
+ * POST /api/social/seguir  { artista, rede, artistaSeguido, seguir? }  →  { ok, seguindo }
+ * Sem `seguir` o gesto alterna. Perfil de mídia não segue ninguém (5.6.5): 400.
+ */
+export async function seguirSocialController(request: Request): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { tgId?: string; artista?: string; rede?: string; artistaSeguido?: string; seguir?: boolean };
+  if (!body.artistaSeguido) return jsonResponse({ ok: false, error: "artistaSeguido obrigatório." }, 400);
+  const ag = await agenteDaAcao(request, body);
+  if (ag instanceof Response) return ag;
+  if (ag.midia) return jsonResponse({ ok: false, error: "Perfil de mídia não segue ninguém." }, 400);
+  const chave = {
+    artista: normalizeComparison(ag.artista),
+    rede: normalizeComparison(ag.rede),
+    artistaSeguido: normalizeComparison(body.artistaSeguido),
+  };
+  if (chave.artista === chave.artistaSeguido) return jsonResponse({ ok: false, error: "Um perfil não segue a si mesmo." }, 400);
+  const querSeguir = typeof body.seguir === "boolean" ? body.seguir : !(await jaSegue(chave));
+  const r = querSeguir ? await seguirNoD1(chave) : await deixarDeSeguirNoD1(chave);
+  return jsonResponse({ ok: true, seguindo: r.seguindo });
 }
 
 /**

@@ -79,7 +79,7 @@ describe("iconeETextoDaNotificacao", () => {
   });
 
   test("todo tipo existente tem ícone, título e origem; tipo desconhecido cai no Fórum", () => {
-    expect(TIPOS_NOTIFICACAO).toEqual(["comentario_forum", "curtida_social", "comentario_social", "reporte_beta", "denuncia_tv", "lembrete_tv"]);
+    expect(TIPOS_NOTIFICACAO).toEqual(["comentario_forum", "curtida_social", "comentario_social", "repost_social", "reporte_beta", "denuncia_tv", "lembrete_tv"]);
     for (const t of TIPOS_NOTIFICACAO) {
       const r = iconeETextoDaNotificacao(com(t));
       expect(r.icone).toBeTruthy();

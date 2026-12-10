@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bug, Flag } from "lucide-react";
+import { Bug, Flag, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 import { IconeProto } from "@/components/Casca/IconeProto";
 import { LoadErrorState } from "@/components/LoadErrorState";
@@ -31,6 +31,7 @@ import { FolhaConfigurar } from "./FolhaConfigurar";
 
 function Icone({ nome }: { nome: IconeNotificacao }) {
   if (nome === "bug") return <Bug className="size-[17px]" aria-hidden="true" />;
+  if (nome === "repeat") return <Repeat2 className="size-[17px]" aria-hidden="true" />;
   if (nome === "flag") return <Flag className="size-[17px]" aria-hidden="true" />;
   return <IconeProto nome={nome} className="size-[17px]" />;
 }

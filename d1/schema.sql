@@ -272,6 +272,14 @@ CREATE TABLE IF NOT EXISTS social_repost (
   PRIMARY KEY (post_id, artista, rede)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idx_social_repost_post ON social_repost(post_id, data_ms DESC);
+CREATE TABLE IF NOT EXISTS social_repost_marca (
+  post_id TEXT NOT NULL,
+  artista TEXT NOT NULL,
+  rede TEXT NOT NULL,
+  jogador_id TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (post_id, artista, rede)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_social_repost_marca_jogador ON social_repost_marca(post_id, jogador_id);
 CREATE TABLE IF NOT EXISTS social_segue (
   artista TEXT NOT NULL,
   rede TEXT NOT NULL,

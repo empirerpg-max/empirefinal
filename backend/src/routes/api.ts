@@ -465,6 +465,8 @@ import {
   limparLinhasOrfasSocialPosts,
   dumpTailPostsController,
   curtirSocialPostController,
+  repostarSocialPostController,
+  seguirSocialController,
   getSocialComentariosController,
   comentarSocialPostController,
   editSocialCommentController,
@@ -748,6 +750,8 @@ async function despacharApi(
     "/api/empire-play/report-wrong-content",
     "/api/social/posts",
     "/api/social/curtir",
+    "/api/social/repostar",
+    "/api/social/seguir",
     "/api/social/comentarios",
     "/api/social/comentar",
     "/api/social/comentario/editar",
@@ -1523,6 +1527,22 @@ async function despacharApi(
       );
     }
     response = await curtirSocialPostController(request, ctx);
+  } else if (url.pathname === "/api/social/repostar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/social/repostar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await repostarSocialPostController(request, ctx);
+  } else if (url.pathname === "/api/social/seguir") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/social/seguir." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await seguirSocialController(request);
   } else if (url.pathname === "/api/social/comentarios") {
     if (request.method !== "GET") {
       return new Response(

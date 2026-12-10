@@ -104,6 +104,16 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     PRIMARY KEY (post_id, artista, rede)
   ) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS idx_social_repost_post ON social_repost(post_id, data_ms DESC)`,
+  // Marca que NUNCA é apagada (nem ao desfazer o repost): é a trava de "o contador do dono só cresce e não
+  // se infla repostando/desfazendo" (artista+post) e de "prestígio no máximo 1 por jogador por post".
+  `CREATE TABLE IF NOT EXISTS social_repost_marca (
+    post_id TEXT NOT NULL,
+    artista TEXT NOT NULL,
+    rede TEXT NOT NULL,
+    jogador_id TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (post_id, artista, rede)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS idx_social_repost_marca_jogador ON social_repost_marca(post_id, jogador_id)`,
   `CREATE TABLE IF NOT EXISTS social_segue (
     artista TEXT NOT NULL,
     rede TEXT NOT NULL,
@@ -293,6 +303,125 @@ export function curtidasAntigas(analyticsJson: string, postId: string): { post_i
     out.push({ post_id: postId, jogador_id: j });
   }
   return out;
+}
+
+// ------------------------------------------------------------ repostar e seguir (Task 11)
+
+export interface PerfilDoAgente {
+  artista: string;
+  rede: string;
+  telegram_id: string;
+}
+
+/** O perfil (artista + rede) em nome de quem se age, com o nome como está cadastrado. `null` = não existe. */
+export async function perfilParaAgir(artista: string, rede: string): Promise<PerfilDoAgente | null> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare("SELECT artista, rede, telegram_id FROM social_perfil WHERE artista_norm = ? AND rede_norm = ? ORDER BY linha LIMIT 1")
+    .bind(normalizeComparison(artista), normalizeComparison(rede))
+    .all<PerfilDoAgente>();
+  return r.results?.[0] ?? null;
+}
+
+export interface ResultadoRepost {
+  reposts: number;
+  repostou: boolean;
+  post: PostParaAcao;
+  /** Primeiro repost deste jogador neste post (a trava do prestígio: nunca volta a ser `true`). */
+  primeiroDoJogador: boolean;
+  /** Foi um repost novo (não um desfazer). */
+  novo: boolean;
+}
+
+const ATIVIDADE_DO_POST =
+  "UPDATE social_post SET ultima_atividade_ms = MAX(data_ms, COALESCE((SELECT MAX(data_ms) FROM social_repost WHERE post_id = ?), 0)) WHERE id = ?";
+
+async function lerPostParaAcao(postId: string): Promise<PostParaAcao | null> {
+  const r = await db()
+    .prepare("SELECT id, linha, tipo, autor, texto, telegram_id, analytics_json FROM social_post WHERE id = ?")
+    .bind(postId)
+    .all<PostParaAcao>();
+  return r.results?.[0] ?? null;
+}
+
+async function contarReposts(postId: string): Promise<number> {
+  const r = await db().prepare("SELECT COUNT(*) AS n FROM social_repost WHERE post_id = ?").bind(postId).all<{ n: number }>();
+  return r.results?.[0]?.n ?? 0;
+}
+
+/**
+ * Repostar: o artista (numa rede) reposta um post UMA vez; o mesmo gesto de novo desfaz. Cada ação é UM
+ * `d.batch`: a mudança + a atividade do post (`MAX(data_ms, maior repost restante)`: desfazer devolve a posição)
+ * + o contador `reposts` do DONO do post (só na 1ª vez deste artista neste post: só cresce, não se infla repostando
+ * e desfazendo). Não há item na fila da planilha: a planilha não tem coluna de repost (a tabela é só do D1).
+ * `null` = o post não existe.
+ */
+export async function repostar(a: { postId: string; artista: string; rede: string; jogadorId: string }): Promise<ResultadoRepost | null> {
+  await garantirTabelasSocial();
+  const d = db();
+  const post = await lerPostParaAcao(a.postId);
+  if (!post) return null;
+  const ja = await d
+    .prepare("SELECT 1 AS x FROM social_repost WHERE post_id = ? AND artista = ? AND rede = ?")
+    .bind(a.postId, a.artista, a.rede)
+    .all<{ x: number }>();
+  if (ja.results?.length) return desfazerRepost(a, post);
+  const antes = await d
+    .prepare("SELECT 1 AS x FROM social_repost_marca WHERE post_id = ? AND jogador_id = ? LIMIT 1")
+    .bind(a.postId, a.jogadorId)
+    .all<{ x: number }>();
+  const marcaDoArtista = "NOT EXISTS (SELECT 1 FROM social_repost_marca WHERE post_id = ? AND artista = ? AND rede = ?)";
+  await executarLote(d, [
+    d
+      .prepare("INSERT INTO social_repost (post_id, artista, rede, data_ms) VALUES (?, ?, ?, ?) ON CONFLICT(post_id, artista, rede) DO NOTHING")
+      .bind(a.postId, a.artista, a.rede, Date.now()),
+    d.prepare(ATIVIDADE_DO_POST).bind(a.postId, a.postId),
+    // o contador sobe para o DONO do post (autor + rede dele), uma vez por artista+post; depois a marca
+    ...subirContador(d, "reposts", { autor: post.autor, tipo: post.tipo }, marcaDoArtista, [a.postId, a.artista, a.rede]),
+    d
+      .prepare("INSERT INTO social_repost_marca (post_id, artista, rede, jogador_id) VALUES (?, ?, ?, ?) ON CONFLICT(post_id, artista, rede) DO NOTHING")
+      .bind(a.postId, a.artista, a.rede, a.jogadorId),
+  ]);
+  return { reposts: await contarReposts(a.postId), repostou: true, post, primeiroDoJogador: !antes.results?.length, novo: true };
+}
+
+/** Tira o repost do artista e devolve o post à posição da atividade anterior. A marca e o contador não voltam atrás. */
+export async function desfazerRepost(a: { postId: string; artista: string; rede: string }, postJaLido?: PostParaAcao): Promise<ResultadoRepost | null> {
+  await garantirTabelasSocial();
+  const d = db();
+  const post = postJaLido ?? (await lerPostParaAcao(a.postId));
+  if (!post) return null;
+  await executarLote(d, [
+    d.prepare("DELETE FROM social_repost WHERE post_id = ? AND artista = ? AND rede = ?").bind(a.postId, a.artista, a.rede),
+    d.prepare(ATIVIDADE_DO_POST).bind(a.postId, a.postId),
+  ]);
+  return { reposts: await contarReposts(a.postId), repostou: false, post, primeiroDoJogador: false, novo: false };
+}
+
+/** Seguir é salvo (antes era só visual). `social_segue` alimenta o `segue_real` dos perfis. */
+export async function seguir(a: { artista: string; rede: string; artistaSeguido: string }): Promise<{ seguindo: boolean }> {
+  await garantirTabelasSocial();
+  const d = db();
+  await d
+    .prepare("INSERT INTO social_segue (artista, rede, artista_seguido, data_ms) VALUES (?, ?, ?, ?) ON CONFLICT(artista, rede, artista_seguido) DO NOTHING")
+    .bind(a.artista, a.rede, a.artistaSeguido, Date.now())
+    .run();
+  return { seguindo: true };
+}
+
+export async function deixarDeSeguir(a: { artista: string; rede: string; artistaSeguido: string }): Promise<{ seguindo: boolean }> {
+  await garantirTabelasSocial();
+  await db().prepare("DELETE FROM social_segue WHERE artista = ? AND rede = ? AND artista_seguido = ?").bind(a.artista, a.rede, a.artistaSeguido).run();
+  return { seguindo: false };
+}
+
+export async function jaSegue(a: { artista: string; rede: string; artistaSeguido: string }): Promise<boolean> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare("SELECT 1 AS x FROM social_segue WHERE artista = ? AND rede = ? AND artista_seguido = ?")
+    .bind(a.artista, a.rede, a.artistaSeguido)
+    .all<{ x: number }>();
+  return !!r.results?.length;
 }
 
 // ------------------------------------------------------------ comentários
@@ -841,6 +970,8 @@ export interface PostSocialApi {
   material: PostMaterial | undefined;
   extra_media: string[] | undefined;
   audio: PostAudio | undefined;
+  /** Só existe quando há repost (sem repost o JSON é o mesmo da E1). Mais recente primeiro. */
+  reposts?: { artista: string; rede: string; data_ms: number }[];
 }
 
 export interface ComentarioSocialApi {
@@ -895,10 +1026,25 @@ interface LinhaPostD1 {
   id: string; tipo: string; subtipo: string; autor: string; autor_norm: string; texto: string;
   media_url: string; analytics_json: string; data: string; telegram_id: string; media_tipo: string;
   material_json: string; extra_media_json: string; audio_json: string; ultima_atividade_ms: number; data_ms: number; linha: number;
+  reposts_json?: string | null;
 }
 
 const COLUNAS_POST =
   "linha, id, tipo, subtipo, autor, autor_norm, texto, media_url, analytics_json, data, telegram_id, media_tipo, material_json, extra_media_json, audio_json, ultima_atividade_ms, data_ms";
+
+/** Os reposts do post como JSON (uma subconsulta pela chave primária: 1 pedido só, sem leitura a mais por post). */
+const REPOSTS_DO_POST =
+  "(SELECT json_group_array(json_object('artista', r.artista, 'rede', r.rede, 'data_ms', r.data_ms)) FROM (SELECT artista, rede, data_ms FROM social_repost WHERE post_id = social_post.id ORDER BY data_ms DESC) r) AS reposts_json";
+
+function parseReposts(raw: string | null | undefined): { artista: string; rede: string; data_ms: number }[] | undefined {
+  if (!raw || raw === "[]") return undefined;
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) && v.length ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const chavePerfil = (artista: string, rede: string): string => `${normalizeComparison(artista)}\u0000${normalizeComparison(rede)}`;
 
@@ -949,7 +1095,7 @@ export async function lerPostsDoD1(
   }
   const limite = opts.limite && opts.limite > 0 ? Math.floor(opts.limite) : 0;
   const sql =
-    `SELECT ${COLUNAS_POST} FROM social_post` +
+    `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST} FROM social_post` +
     (onde.length ? ` WHERE ${onde.join(" AND ")}` : "") +
     // Desempate por `linha ASC` (NÃO por id): o `sort` do controller de hoje é estável (ES2019),
     // então dois posts com a mesma data ficam na ordem da planilha, crescente. Com `id` eles
@@ -993,6 +1139,7 @@ export async function lerPostsDoD1(
       material: parseMaterial(r.material_json),
       extra_media: parseExtraMedia(r.extra_media_json),
       audio: parseAudio(r.audio_json),
+      ...(parseReposts(r.reposts_json) ? { reposts: parseReposts(r.reposts_json) } : {}),
     };
   });
   return { itens, proximoCursor };

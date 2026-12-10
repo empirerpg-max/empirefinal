@@ -2547,6 +2547,22 @@ export const api = {
     });
     return res.json();
   },
+  async repostarPostSocial(a: { postId: string; artista: string; rede: string; tgId: string }): Promise<{ ok: boolean; reposts?: number; repostou?: boolean; error?: string }> {
+    const res = await fetch("/api/social/repostar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(a),
+    });
+    return res.json();
+  },
+  async seguirSocial(a: { artista: string; rede: string; artistaSeguido: string; tgId: string; seguir?: boolean }): Promise<{ ok: boolean; seguindo?: boolean; error?: string }> {
+    const res = await fetch("/api/social/seguir", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(a),
+    });
+    return res.json();
+  },
   async comentarPostSocial(payload: any, tgId: string): Promise<any> {
     const res = await fetch("/api/social/comentar", {
       method: "POST",
