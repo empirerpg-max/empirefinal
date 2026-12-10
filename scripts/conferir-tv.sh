@@ -190,6 +190,7 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # casca-1d e tv-enquete-nota rodam as duas versões sozinhos (ignoram VERSAO).
   # /tv e / contra a base da fase D (0e56c0a7); a sala fixa (?sala=ao-vivo) já existe
   # nela, então BASE_SALA aponta para a mesma base.
+  etapa "anterior-igual (Social, extração e peças)" env ETAPA=social-extracao ANTES="$BASE_ANTERIOR" ROTAS="/social,/social?novo=1" node scripts/navegador/anterior-igual.mjs
   etapa "anterior-igual (/tv, /)" env ETAPA=tv-inicio-perfil ANTES="$BASE_ANTERIOR" ROTAS="/tv,/,/perfil" node scripts/navegador/anterior-igual.mjs
   # Task 15 mexeu no sino e no Meu Império: o painel do sino ABERTO (/, /perfil, /tv) tem de ficar igual.
   etapa "anterior-igual (sino aberto)" env ETAPA=sino-aberto ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs
@@ -212,6 +213,9 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "testes dos tetos 4" bun test scripts/tetos-4.test.ts
   # E1, rodada 1 (I1): Stories, perfil do artista e link direto com a 1ª página do feed cheia de posts mais novos.
   etapa "social-i1 (Stories, perfil, link direto)" node scripts/navegador/social-i1.mjs
+  # Fase 4 (E2, Tasks 8-11): peças antigas do Social (alvo 44 px, contraste e sem "…" só no Beta, voltar, pixels da versão anterior) e a tela nova (casca, feed, repost).
+  etapa "social-pecas-antigas" node scripts/navegador/social-pecas-antigas.mjs
+  etapa "social-4 (casca, feed, repost)" node scripts/navegador/social-4.mjs
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs
