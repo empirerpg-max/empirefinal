@@ -16,6 +16,12 @@
 //   (b2) o pixel diferente logo ABAIXO e logo À DIREITA da caixa (onde uma caixa inflada o esconderia) → DIFERE
 //   (b') número diferente numa caixa SEM a marca       → DIFERE (saída 1): sem o atributo não há exceção
 //   (c) caixa marcada mas nada diferente nela          → IGUAL com AVISO "não ocorreu" (para ninguém esquecer de removê-la)
+//   Exceção `ganchos-r24` (R24, aprovada pelo dono em 10/12): no DEPOIS, `data-peca-social` e a classe `toque-44`:
+//   (d) só os dois ganchos diferentes                  → IGUAL (saída 0), com "ganchos-r24" usada
+//   (e) os ganchos + OUTRA classe diferente            → DIFERE: a exceção só tira os dois ganchos
+//   (e') os ganchos + outro atributo diferente         → DIFERE
+//   (e'') os ganchos + 1 px de pixel diferente         → DIFERE: o pixel é comparado inteiro
+//   (f) o gancho no ANTES e o DEPOIS sem ele           → DIFERE: a exceção só vale no DEPOIS
 //   node scripts/navegador/anterior-igual-prova.mjs
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
@@ -31,6 +37,9 @@ const BASE = pagina('');
 const CAIXA_CSS = '.seg{display:inline-block;width:120px;height:24px;overflow:hidden;white-space:nowrap;background:#222;color:#fff}.resto{height:40px}';
 const comCaixa = (numero, { marcada = false, css = '' } = {}) =>
   pagina(CAIXA_CSS + css).replace('Tela de prova</div>', `Tela de prova <b class="seg"${marcada ? ' data-seguidores=""' : ''}>${numero}</b></div><div class="resto">resto da tela</div>`);
+const GANCHOS = BASE.replace('<div class="caixa">', '<div data-peca-social="composer" class="toque-44 caixa">');
+const GANCHOS_E_CLASSE = BASE.replace('<div class="caixa">', '<div data-peca-social="composer" class="toque-44 caixa extra">');
+const GANCHOS_E_ATRIBUTO = BASE.replace('<div class="caixa">', '<div data-peca-social="composer" data-outro="1" class="toque-44 caixa">');
 const MUDA = pagina('.caixa{padding:21px}');
 const GRANDE = '.caixa{background:#a00}';
 const PEQUENO = 'body::before{content:"";position:absolute;left:0;top:0;width:2px;height:2px;background:red}';
@@ -76,6 +85,10 @@ const segDepoisMarcadaMaisFora = await servidor(comCaixa('29.460', { marcada: tr
 const PONTO = (l, t) => `body::after{content:"";position:absolute;left:${l}px;top:${t}px;width:2px;height:2px;background:red}`;
 const segPixelAbaixo = await servidor(comCaixa('29.460', { marcada: true }), () => PONTO(150, 70));
 const segPixelADireita = await servidor(comCaixa('29.460', { marcada: true }), () => PONTO(300, 30));
+const g = await servidor(GANCHOS);
+const gClasse = await servidor(GANCHOS_E_CLASSE);
+const gAtributo = await servidor(GANCHOS_E_ATRIBUTO);
+const gPixel = await servidor(GANCHOS, () => PONTO(5, 5));
 const segDepoisSemMarca = await servidor(comCaixa('29.460'));
 const segDepoisIgualMarcada = await servidor(comCaixa('1.234', { marcada: true }));
 try {
@@ -105,8 +118,19 @@ try {
   r = await rodar(segAntes.url, segDepoisIgualMarcada.url);
   confere(r.saida === 0 && /IGUAL/.test(r.texto) && /AVISO exceção "seguidores-formula" não ocorreu/.test(r.texto),
     `(c) caixa marcada sem diferença nenhuma → IGUAL com AVISO de que a exceção não ocorreu\n${r.texto}`);
+  // ---- exceção ganchos-r24 (R24, aprovada pelo dono em 10/12)
+  r = await rodar(a.url, g.url);
+  confere(r.saida === 0 && /IGUAL/.test(r.texto) && /ganchos-r24" usada/.test(r.texto), `(d) só os ganchos data-peca-social e toque-44 diferentes → IGUAL, exceção usada\n${r.texto}`);
+  r = await rodar(a.url, gClasse.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(e) ganchos + outra classe → DIFERE\n${r.texto}`);
+  r = await rodar(a.url, gAtributo.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(e') ganchos + outro atributo → DIFERE\n${r.texto}`);
+  r = await rodar(a.url, gPixel.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(e'') ganchos + 1 px de pixel diferente → DIFERE\n${r.texto}`);
+  r = await rodar(g.url, a.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(f) o gancho no ANTES (e não no DEPOIS) → DIFERE: a exceção só vale no DEPOIS\n${r.texto}`);
 } finally {
-  for (const x of [a, b, c, inter, ruido, pequenaSempre, segAntes, segDepoisMarcada, segDepoisMarcadaMaisFora, segPixelAbaixo, segPixelADireita, segDepoisSemMarca, segDepoisIgualMarcada]) x.s.close();
+  for (const x of [g, gClasse, gAtributo, gPixel, a, b, c, inter, ruido, pequenaSempre, segAntes, segDepoisMarcada, segDepoisMarcadaMaisFora, segPixelAbaixo, segPixelADireita, segDepoisSemMarca, segDepoisIgualMarcada]) x.s.close();
 }
 console.log(falhas.length ? `\n${falhas.length} falha(s)` : '\nprova do anterior-igual: tudo conferido');
 process.exit(falhas.length ? 1 : 0);

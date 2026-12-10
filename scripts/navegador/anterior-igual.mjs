@@ -27,12 +27,17 @@
 // um número mais largo) reprova. Se a rodada tinha caixas e a diferença não ocorreu, imprime AVISO — a fase 6
 // remove a exceção e este bloco junto com o atributo. Prova nos dois sentidos: anterior-igual-prova.mjs.
 //
+// EXCEÇÃO NOMEADA `ganchos-r24` (APROVADA PELO DONO em 10/12, "Pode" — ruling R24): no HTML do DEPOIS tira só o atributo
+// `data-peca-social` e a classe `toque-44` (ganchos da correção invisível do R14 nas peças antigas do Social) antes de comparar;
+// o pixel segue comparado inteiro e qualquer outra diferença reprova. Detalhes e saída alternativa: ganchos-r24.mjs.
+//
 // Perfis: jogador com a chave do Beta desligada; admin na versão anterior (com a faixa
 // do Beta). Sai com código 1 e grava em saida/anterior-diff/<rota>-<largura>-<perfil>.{html.diff,png}.
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tirarGanchosR24 } from './ganchos-r24.mjs';
 import { vereditoDePixels } from './veredito-pixels.mjs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -216,7 +221,7 @@ async function pixelsDiferentes(pngA, pngB, caixas = []) {
 }
 
 let total = 0;
-let excecaoArmou = 0, excecaoOcorreu = 0;
+let excecaoArmou = 0, excecaoOcorreu = 0, ganchosR24 = 0;
 const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
@@ -224,7 +229,9 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   let { antes, depois } = await capturarPar(rota, largura, perfil);
   let caixas = caixasDaExcecao(antes, depois);
   // A lista de modulepreload do <head> não conta (ver normalizarHtml).
-  const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html), semPreload: true });
+  const r24 = tirarGanchosR24(depois.html); // exceção `ganchos-r24` (R24, aprovada pelo dono em 10/12): só o DEPOIS perde os dois ganchos
+  ganchosR24 += r24.n;
+  const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(r24.html, { buildId: idDoBuild(depois.html), semPreload: true });
   const htmlIgual = hA === hD;
   let px = await pixelsDiferentes(antes.png, depois.png, caixas);
   // Exceção `seguidores-formula`: a rodada "armou" (tinha caixa marcada) e ela "ocorreu" se o texto de alguma caixa ou
@@ -297,5 +304,6 @@ await browser.close();
 // Exceção que não ocorreu: só aviso (resolvida? tire a exceção — ver o cabeçalho deste arquivo).
 if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "seguidores-formula" não ocorreu nesta rodada (resolvida? remova-a daqui e o atributo data-seguidores do app na fase 6)');
 else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada em ${excecaoOcorreu} de ${total} combinações (R8)`);
+if (ganchosR24 > 0) console.log(`exceção APROVADA "ganchos-r24" (R24, aprovada pelo dono em 10/12) usada: ${ganchosR24} gancho(s) tirado(s) do HTML do DEPOIS`);
 console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
 process.exit(falhas.length ? 1 : 0);
