@@ -1423,7 +1423,7 @@ main de antes da fase 4 — agora o padrão de `BASE_ANTERIOR`/`BASE_SALA`), cad
 ### Limites conhecidos (E1)
 - A **planilha segue como cópia**, atrasada pela fila (cron `despachanteFilaBackup`): quem edita a aba à mão com a
   leitura ligada vê a edição **não** aparecer no app até a próxima carga (que exige `desligar` antes).
-- **Reposts ainda não existem** como ação (Task 10): o contador de reposts começa em 0 e a tabela `social_repost` está vazia.
+- **Reposts** passaram a existir na E2 (Task 11, ver "Social do Beta"); antes disso o contador começava em 0.
 - Banners (`social_banner`, 9ª tabela) entraram na 7b: cadastrar, editar e remover gravam no D1 e copiam a planilha pela fila no mesmo batch (remover = `clear` A:H, nunca apaga a linha). Com a leitura ligada (R15), a leitura segue o estado: **nenhum banner é um estado legítimo** (resposta `[]`, 0 leituras do Google); só um erro do D1 cai na planilha. A carga (`migrar`) trata aba de banners inexistente como vazia, mas um erro de rede/cota nessa aba aborta a carga.
 - **Perfis com o estado `off` (R17)**: `/api/social/perfis` segue lendo o número da coluna G enquanto a tela de Config já
   fala em "uso real": a janela entre publicar e rodar `ligar` é de minutos e foi aceita.
@@ -1434,5 +1434,24 @@ main de antes da fase 4 — agora o padrão de `BASE_ANTERIOR`/`BASE_SALA`), cad
   `subtipo`+`desde`, `autor` e `id` (`GET /api/social/posts`), senão a paginação os esconderia.
 - Remontar os contadores com a leitura desligada recalcula posts/curtidas/comentários só do que **existe** hoje: post já
   excluído deixa de contar nessa remontagem (por isso o `contadores` só roda antes de ligar).
-- `social_segue` ainda não é escrita por ação nenhuma (follow é da E2): "seguindo" = o número digitado.
+- `social_segue` passou a ser escrita na E2 (`POST /api/social/seguir`); a tela de perfil que mostra o botão Seguir vem na Task 12.
 - O erro de `tsc` em `adminAlbunsD1Controller.ts:175` é antigo e não é desta fase.
+
+## Social do Beta (E2, Tasks 8–11)
+
+- **Tela**: `src/routes/social.tsx` escolhe entre `SocialBeta` (Beta) e `SocialPage` (versão anterior, congelada). Peças em
+  `src/components/Social/beta/` (`SocialBeta`, `FeedBeta`, `PostCard`, `FileiraStories`, `FolhaComentarios`, `FolhaRedes`,
+  `FolhaInteragirComo`, `VisualizadorFoto`, `useAcoesPost`, `useRepostar`). Lógica pura em `src/lib/social/` (`abas`, `feed`, `interagirComo`).
+- **Peças compartilhadas com a versão anterior**: `MidiaSocial`, `TikTokViewer`, `StoriesViewer`, `SocialPostComposer`. Prop
+  `visual?: "antigo" | "beta"` (padrão `"antigo"`). Correção **invisível** (alvo de toque de 44 px por `::after`, entrada própria no
+  histórico por `useHistoryOverlay`) vale nas duas versões; correção **visível** (contraste AA com hex, texto que quebra em vez de
+  "…", tipografia mínima de 12 px) só no Beta, pela classe `.peca-visual-beta` em `styles.css`.
+- **Abas**: Feed · Vídeos · Tá na Mídia · Imprensa (leva ao `/acervo`) · Perfis, em `ScrollRow`. Mídia e Perfis ainda usam a tela antiga
+  embutida (`SocialPage embutida`); "Redes ▾" só aparece no Feed. `loadStories` roda nas duas versões (R18).
+- **Paginação**: 20 por página (`useInfiniteQuery ["social","feed",modo,rede]`), próxima página a 600 px do fim, sem repetir post.
+- **Repostar/Seguir**: `POST /api/social/repostar` (alterna) e `/api/social/seguir` (alterna ou `seguir:true|false`); o perfil precisa ser de
+  quem pede ou público (`Todos`); perfil de mídia não segue (400). Só com o Social no D1 (senão 409). `social_repost_marca` nunca é
+  apagada: o contador de reposts do dono só cresce (1 por artista+post) e o prestígio `repost` conta no máximo 1 por jogador por post.
+  O prestígio do repost é **entregue desligado** (R9): sem a linha `repost` na aba Prestígio nada é somado. Não há item de fila: a planilha não tem coluna de repost.
+- **Notificação** `repost_social` (sino, push, tela de Notificações do Beta e sino da versão anterior).
+- Roteiros: `scripts/navegador/social-4.mjs` (blocos `casca`, `feed`, `repost`), `social-pecas-antigas.mjs`, `dados-social-4.mjs`.
