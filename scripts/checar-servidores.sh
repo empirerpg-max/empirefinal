@@ -9,11 +9,11 @@
 #
 # REGRA que sai disto: `bun run build` com os servidores PARADOS, ou reiniciá-los depois.
 #
-# Uso: scripts/checar-servidores.sh [url ...]   (padrão: :8799 e :8796)
+# Uso: scripts/checar-servidores.sh [url ...]   (padrão: :8799 e :8798)
 set -u
 # `"$@"` entre aspas com valor padrão viraria UM argumento só ("url1 url2"); por isso o
 # padrão entra como array.
-if [ "$#" -gt 0 ]; then bases=("$@"); else bases=(http://localhost:8799 http://localhost:8796); fi
+if [ "$#" -gt 0 ]; then bases=("$@"); else bases=(http://localhost:8799 http://localhost:8798); fi
 falhas=0
 for base in "${bases[@]}"; do
   # Via arquivo (e não `curl | tr`): num cano o `$?` é do `tr`, e a porta morta
