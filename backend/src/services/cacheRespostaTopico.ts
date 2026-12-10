@@ -11,6 +11,25 @@
 // Nada aqui depende de quem está pedindo: a resposta do tópico é igual pra todo mundo.
 const JANELA_S = 20;
 
+/**
+ * Marca que só o caminho rápido (D1) põe na resposta: "esta resposta está inteira".
+ *
+ * POR QUE (dono, 10/12: "teve um momento que a música TIED TO THE DEVIL retornou como sem áudio e atualizei e
+ * retornou com"): a borda guardava QUALQUER resposta 200, inclusive uma montada pelo caminho degradado (planilha
+ * lenta, D1 com soluço), que sai sem áudio e sem letra. Aquela resposta ruim ficava servida a todo mundo naquele
+ * datacenter pela janela inteira — por isso parecia aleatório e por isso atualizar "consertava". Resposta
+ * degradada agora não entra: ela vai pra quem pediu e morre ali.
+ */
+export const CABECALHO_PRONTA = "x-topico-pronto";
+
+/** Resposta do caminho rápido, marcada como inteira (a marca é tirada antes de ir pro jogador). */
+export function respostaDeTopicoPronta(corpo: unknown): Response {
+  return new Response(JSON.stringify(corpo), {
+    status: 200,
+    headers: { "Content-Type": "application/json; charset=utf-8", [CABECALHO_PRONTA]: "1" },
+  });
+}
+
 interface CacheLike {
   match(req: Request): Promise<Response | undefined>;
   put(req: Request, res: Response): Promise<void>;
@@ -52,10 +71,14 @@ export async function guardarRespostaDoTopico(tipo: string, topicId: string, res
   const c = borda();
   const paraOJogador = new Response(resposta.clone().body, resposta);
   paraOJogador.headers.set("Cache-Control", "no-store");
-  if (!c || !topicId || resposta.status !== 200) return paraOJogador;
+  const pronta = resposta.headers.get(CABECALHO_PRONTA) === "1";
+  paraOJogador.headers.delete(CABECALHO_PRONTA);
+  // Só o que está inteiro fica guardado. Guardar uma resposta degradada é repetir o defeito pra todo mundo.
+  if (!c || !topicId || resposta.status !== 200 || !pronta) return paraOJogador;
   try {
     const paraABorda = new Response(resposta.clone().body, resposta);
     paraABorda.headers.set("Cache-Control", `public, max-age=${JANELA_S}`);
+    paraABorda.headers.delete(CABECALHO_PRONTA);
     await c.put(chaveDoTopico(tipo, topicId), paraABorda);
   } catch {
     // borda indisponível: a resposta vai do mesmo jeito

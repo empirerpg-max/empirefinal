@@ -239,6 +239,36 @@ function montar(regs: { linha: number; celulas_json: string }[]): string[][] | n
 }
 
 /** Cabeçalho + só as linhas cuja chave (ID do tópico) é uma das dadas. */
+export type LinhaCruaEspelho = { linha: number; celulas_json: string };
+
+/**
+ * A consulta "linhas desta chave (mais o cabeçalho)" já preparada, pra quem quiser mandá-la junto com outras numa
+ * ida só ao D1 (`db.batch`). Cada ida custa ~150 ms daqui do Brasil: o que dá pra perguntar junto, pergunta junto.
+ */
+export function prepararLinhasPorChave(
+  db: { prepare: (sql: string) => { bind: (...a: unknown[]) => unknown } },
+  aba: AbaEspelhada,
+  chaves: string[],
+): unknown {
+  const ks = [...new Set(chaves.filter(Boolean))];
+  return db
+    .prepare(
+      `SELECT linha, celulas_json FROM abas_espelho WHERE aba = ? AND (linha = 1 OR chave IN (${ks.map(() => "?").join(",")})) ORDER BY linha`,
+    )
+    .bind(aba, ...ks);
+}
+
+/** As mesmas linhas, cruas (número da linha + JSON das células), numa consulta própria. */
+export async function linhasPorChaveD1Cru(aba: AbaEspelhada, chaves: string[]): Promise<LinhaCruaEspelho[] | null> {
+  const db = getCatalogoDb();
+  const ks = [...new Set(chaves.filter(Boolean))];
+  if (!db || !ks.length) return null;
+  const r = await (
+    prepararLinhasPorChave(db as never, aba, ks) as { all: <T>() => Promise<{ results?: T[] }> }
+  ).all<LinhaCruaEspelho>();
+  return r.results || [];
+}
+
 export async function linhasPorChaveD1(aba: AbaEspelhada, chaves: string[]): Promise<string[][] | null> {
   const db = getCatalogoDb();
   const ks = [...new Set(chaves.filter(Boolean))];

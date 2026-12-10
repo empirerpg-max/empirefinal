@@ -67,6 +67,17 @@ export function opcoesTopico(ref: RefLancamento) {
  * continua saindo no toque (clique), que é no máximo uns 150 ms depois; com mouse não existe esse risco, porque apertar
  * o botão não é gesto de rolagem.
  */
+/**
+ * Vale começar a buscar o tópico assim que o dedo/cursor encosta?
+ *
+ * MUDOU EM 10/12 (dono: "é muito ruim acessar algo e esperar carregar; as pessoas precisam sentir que estão em um
+ * app bom"). Antes o dedo (`touch`) não contava, com medo de gastar uma leitura por arrastão ao rolar a lista. Esse
+ * medo deixou de fazer sentido: desde 10/12 abrir um tópico é UMA consulta ao D1, e a resposta fica guardada na
+ * borda — uma pré-busca "desperdiçada" ainda aquece a borda pro próximo que abrir aquele tópico. Em troca, no
+ * celular a busca passa a começar no toque e não depois da navegação: é a diferença entre "abriu" e "carregando".
+ *
+ * `undefined`/vazio continua fora: sem saber o que encostou, não dá pra distinguir toque de nada.
+ */
 export function valePreBuscarNoApertar(tipoDePonteiro: string | undefined | null): boolean {
-  return tipoDePonteiro === "mouse" || tipoDePonteiro === "pen";
+  return tipoDePonteiro === "mouse" || tipoDePonteiro === "pen" || tipoDePonteiro === "touch";
 }

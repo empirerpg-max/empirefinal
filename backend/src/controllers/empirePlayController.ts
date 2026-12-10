@@ -1,8 +1,9 @@
 import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
 import { comPrazo } from "../services/comPrazo";
-import { comentariosDoTopicoPeloEspelho } from "./forumController";
-import { guardarRespostaDoTopico, respostaGuardadaDoTopico } from "../services/cacheRespostaTopico";
+import { prepararLinhasPorChave } from "../services/espelhoAbasD1";
+import { comentariosDasLinhasDoEspelho, type LinhaEspelho } from "./forumController";
+import { guardarRespostaDoTopico, respostaDeTopicoPronta, respostaGuardadaDoTopico } from "../services/cacheRespostaTopico";
 import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
@@ -2209,28 +2210,42 @@ async function montarRespostaDoTopico(
     try {
       const db = getCatalogoDb();
       if (db && topicIdParam) {
-        const musicaRowResult = await db
-          .prepare("SELECT * FROM musicas WHERE id_topico = ?")
-          .bind(topicIdParam)
-          .all<MusicaD1Row>();
-        const musicaRow = musicaRowResult.results?.[0];
+        // UMA ida e volta ao D1 pra tudo que ele sabe (a música E as linhas de comentário do tópico), e as leituras
+        // de KV correndo ao lado. Antes eram SEIS idas em fila (D1, D1, KV, KV, D1, KV): o D1 mora numa região só
+        // (os EUA) e cada ida custa ~150 ms daqui, ou seja, quase um segundo de espera antes do primeiro pixel —
+        // era o que sobrava da lentidão depois das correções de 09/12.
+        const [doD1, confiaNoEspelho, fotos, topicoSuspeito] = await Promise.all([
+          db
+            .batch([
+              db.prepare("SELECT * FROM musicas WHERE id_topico = ?").bind(topicIdParam),
+              prepararLinhasPorChave(db as never, "Comentarios_Musicas", [topicIdParam]),
+            ] as never)
+            .catch(() => null),
+          comPrazo(espelhoDeComentariosCompleto("musica"), 500, false),
+          comPrazo(fotosSeMapaQuente(), 400, new Map<string, string>()),
+          // Algum comentário desse tópico não entrou no D1 (ver forumD1Incompleto.ts) — lê da planilha, que tem todos.
+          comPrazo(topicoD1Incompleto("musica", topicIdParam), 500, true),
+        ]);
+        const resultados = (doD1 || []) as { results?: unknown[] }[];
+        const musicaRow = resultados[0]?.results?.[0] as MusicaD1Row | undefined;
+        const linhasDoEspelho = (resultados[1]?.results || []) as LinhaEspelho[];
         // Identidade no Fórum = o TÓPICO da música (cada versão tem o seu; o
         // código único se repete entre versões — Bad Friend x Bad Friend
         // (Live at Grammys), 2026-11-18). Só usa o atalho se TODO comentário
         // desse código já tem o tópico preenchido; senão, caminho normal.
-        // Com prazo (ver comPrazo): esta contagem decide só se dá pra CONFIAR nos comentários do D1. Se o D1 demorar
-        // a responder, o padrão é o conservador (1 = não confia) e a música sai do mesmo jeito.
-        const comentariosSemTopico = musicaRow?.codigo_unico
-          ? await comPrazo(
-              db
-                .prepare("SELECT count(*) AS n FROM comentarios_musicas WHERE musica_id = ? AND coalesce(id_topico, '') = ''")
-                .bind(musicaRow.codigo_unico)
-                .all<{ n: number }>()
-                .then((r) => Number(r.results?.[0]?.n ?? 0)),
-              800,
-              1,
-            )
-          : 1;
+        // Só é perguntado quando o espelho NÃO serve (abaixo): uma ida a menos no caminho normal.
+        const contarComentariosSemTopico = async () =>
+          musicaRow?.codigo_unico
+            ? await comPrazo(
+                db
+                  .prepare("SELECT count(*) AS n FROM comentarios_musicas WHERE musica_id = ? AND coalesce(id_topico, '') = ''")
+                  .bind(musicaRow.codigo_unico)
+                  .all<{ n: number }>()
+                  .then((r) => Number(r.results?.[0]?.n ?? 0)),
+                800,
+                1,
+              )
+            : 1;
         // A MÍDIA (título, capa, áudio, letra) sai do D1 sempre que a linha existe — ela não depende de comentário
         // nenhum. Antes, um tópico que não passasse nas condições abaixo caía inteiro no caminho da planilha (5 abas
         // INTEIRAS), e aí nem a música vinha: foi o que o dono viu em 09/12 ("tá faltando letra, áudio, comentários"
@@ -2239,12 +2254,6 @@ async function montarRespostaDoTopico(
         // confiar; quando não dá, a resposta sai SEM a marca `fonte` e o app busca a lista na reserva, que lê a aba
         // daquele tipo (uma só, com cache de 15 s) — nunca mais as abas legadas.
         const mediaDoD1 = !!musicaRow?.id_topico;
-        // Algum comentário desse tópico não entrou no D1 (ver forumD1Incompleto.ts) — lê da planilha, que tem todos.
-        const topicoSuspeito = mediaDoD1
-          ? await comPrazo(topicoD1Incompleto("musica", musicaRow?.id_topico || ""), 500, true)
-          : true;
-        const comentariosDoD1 =
-          mediaDoD1 && !!musicaRow?.codigo_unico && comentariosSemTopico === 0 && !topicoSuspeito;
         if (mediaDoD1) {
           type LinhaComentarioD1 = {
             id: number;
@@ -2255,17 +2264,18 @@ async function montarRespostaDoTopico(
             data_hora: string | null;
             reply_to: number | null;
           };
-          // PRIMEIRO o espelho da aba (abas_espelho): cópia fiel da planilha, linha a linha, ressincronizada a cada
-          // escrita. Ele responde a lista INTEIRA do tópico — com o número da linha de verdade, então reagir e
-          // editar voltam a funcionar — e numa consulta indexada, sem Google. A tabela antiga `comentarios_musicas`
-          // (abaixo) só recebeu comentários NOVOS desde 10/2026, nunca edição nem exclusão: por isso ela jamais
-          // bate com a planilha e nunca podia se dizer completa, o que obrigava o app a fazer um SEGUNDO pedido
-          // (a reserva) em todo tópico aberto. Com o espelho, é um pedido só.
-          const fotos = await comPrazo(fotosSeMapaQuente(), 300, new Map<string, string>());
-          const doEspelho = topicoSuspeito
-            ? null
-            : await comPrazo(comentariosDoTopicoPeloEspelho("musica", topicIdParam, fotos), 1200, null);
-          const linhasD1: LinhaComentarioD1[] = doEspelho ? [] : comentariosDoD1
+          // PRIMEIRO o espelho da aba (abas_espelho), que já veio na mesma ida ao D1: cópia fiel da planilha, linha
+          // a linha, ressincronizada a cada escrita. Ele responde a lista INTEIRA do tópico — com o número da linha
+          // de verdade, então reagir e editar funcionam. A tabela antiga `comentarios_musicas` (abaixo) só recebeu
+          // comentários NOVOS desde 10/2026, nunca edição nem exclusão: por isso jamais bate com a planilha e nunca
+          // podia se dizer completa, o que obrigava o app a fazer um SEGUNDO pedido em todo tópico aberto.
+          const doEspelho =
+            !topicoSuspeito && confiaNoEspelho && linhasDoEspelho.length
+              ? comentariosDasLinhasDoEspelho("musica", linhasDoEspelho, fotos)
+              : null;
+          const comentariosDoD1 =
+            !doEspelho && !!musicaRow?.codigo_unico && !topicoSuspeito && (await contarComentariosSemTopico()) === 0;
+          const linhasD1: LinhaComentarioD1[] = comentariosDoD1
             ? (
                 await db
                   .prepare("SELECT * FROM comentarios_musicas WHERE id_topico = ? ORDER BY id ASC")
@@ -2278,7 +2288,7 @@ async function montarRespostaDoTopico(
           // espelhoComentariosCompleto). Sem isso ela vai do mesmo jeito, mas sem a marca: o app pede a reserva.
           const listaCompleta = doEspelho
             ? true
-            : comentariosDoD1 && (linhasD1.length > 0 || (await comPrazo(espelhoDeComentariosCompleto("musica"), 500, false)));
+            : comentariosDoD1 && (linhasD1.length > 0 || confiaNoEspelho);
           {
             const rawMediaRapido = musicaD1RowToSheetRecord(musicaRow!);
             const mediaItemRapido = buildCleanItem("Musicas", rawMediaRapido, 0);
@@ -2316,16 +2326,13 @@ async function montarRespostaDoTopico(
                 replyTo: row.reply_to ? `d1_comment_${row.reply_to}` : "",
               };
             });
-            return new Response(
-              JSON.stringify({
-                success: true,
-                // `fonte: "d1"` = esta resposta veio do espelho em dia: a lista de comentários está COMPLETA,
-                // inclusive quando está vazia. O app usa isso pra não pedir a reserva (/api/forum/comments), que lê
-                // aba inteira da planilha — era o que fazia um tópico sem comentário ser o mais caro de abrir.
-                data: { media: mediaItemRapido, comments: commentsRapido, ...(listaCompleta ? { fonte: "d1" } : {}) },
-              }),
-              { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
-            );
+            // `respostaDeTopicoPronta`: veio do D1, está inteira — só por isso pode ficar guardada na borda.
+            // `fonte: "d1"` = a lista de comentários está COMPLETA, inclusive quando está vazia; o app usa isso pra
+            // não pedir a reserva (/api/forum/comments).
+            return respostaDeTopicoPronta({
+              success: true,
+              data: { media: mediaItemRapido, comments: commentsRapido, ...(listaCompleta ? { fonte: "d1" } : {}) },
+            });
           }
         }
       }
@@ -2340,10 +2347,7 @@ async function montarRespostaDoTopico(
     try {
       const rapido = await topicoVideoRapido(topicIdParam, replyToColumnKey);
       if (rapido) {
-        return new Response(JSON.stringify({ success: true, data: { ...rapido, fonte: "d1" } }), {
-          status: 200,
-          headers: { "Content-Type": "application/json; charset=utf-8" },
-        });
+        return respostaDeTopicoPronta({ success: true, data: { ...rapido, fonte: "d1" } });
       }
     } catch (err) {
       console.warn("[getEmpirePlayForumTopicController] Falha no caminho rápido de vídeo (D1), caindo pro normal:", err);
@@ -2444,16 +2448,11 @@ async function montarRespostaDoTopico(
                 replyTo: row.reply_to ? `d1_comment_${row.reply_to}` : "",
               };
             });
-            return new Response(
-              JSON.stringify({
-                success: true,
-                // `fonte: "d1"` = esta resposta veio do espelho em dia: a lista de comentários está COMPLETA,
-                // inclusive quando está vazia. O app usa isso pra não pedir a reserva (/api/forum/comments), que lê
-                // aba inteira da planilha — era o que fazia um tópico sem comentário ser o mais caro de abrir.
-                data: { media: mediaItemRapido, comments: commentsRapido, fonte: "d1" },
-              }),
-              { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
-            );
+            return respostaDeTopicoPronta({
+              success: true,
+              // `fonte: "d1"` = lista de comentários COMPLETA; e, vindo do D1, a resposta pode ficar guardada.
+              data: { media: mediaItemRapido, comments: commentsRapido, fonte: "d1" },
+            });
           }
         }
       }

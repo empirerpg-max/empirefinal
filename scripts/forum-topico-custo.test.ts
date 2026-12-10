@@ -67,6 +67,21 @@ const esperar = (ms: number) =>
   return json({ updates: { updatedRows: 1 }, replies: [] });
 };
 
+/** Quantas idas e voltas ao D1 a abertura fez (cada `all()` e cada `batch()` é UMA ida). */
+let idasAoD1 = 0;
+/** Quando true, o D1 não acha a música: a abertura cai no caminho degradado (planilha). */
+let semMusicaNoD1 = false;
+
+/** Borda falsa (Cache API): guarda o que o controller mandar guardar. */
+const bordaFalsa = new Map<string, unknown>();
+(globalThis as Record<string, unknown>).caches = {
+  default: {
+    match: async () => undefined,
+    put: async (req: Request) => void bordaFalsa.set(req.url, true),
+    delete: async (req: Request) => bordaFalsa.delete(req.url),
+  },
+};
+
 /** Quantos comentários o D1 diz ter na tabela de música (o cenário escolhe). */
 let comentariosNoD1 = 1;
 const LINHA_MUSICA = {
@@ -78,20 +93,33 @@ let espelhoDaAba: { linha: number; celulas_json: string }[] = [];
 function d1Falso() {
   const resposta = (sql: string) => {
     if (/FROM abas_espelho/i.test(sql)) return espelhoDaAba;
-    if (/FROM musicas WHERE id_topico/i.test(sql)) return [LINHA_MUSICA];
+    if (/FROM musicas WHERE id_topico/i.test(sql)) return semMusicaNoD1 ? [] : [LINHA_MUSICA];
     if (/count\(\*\).*comentarios_musicas.*coalesce/is.test(sql)) return [{ n: 0 }];
     if (/count\(\*\).*FROM comentarios_musicas/is.test(sql)) return [{ n: comentariosNoD1 }];
     if (/FROM comentarios_musicas WHERE id_topico/i.test(sql)) return [];
     return [];
   };
+  // `__sql` existe só aqui: o batch do D1 de verdade devolve UM resultado por consulta, na ordem — o duplo tem de
+  // fazer o mesmo, senão o teste aprovaria um caminho que em produção volta vazio.
   const stmt = (sql: string): unknown => ({
+    __sql: sql,
     bind: () => stmt(sql),
     run: async () => ({ results: [], success: true, meta: { changes: 0 } }),
-    all: async () => ({ results: resposta(sql), success: true, meta: { rows_read: 1 } }),
+    all: async () => {
+      idasAoD1 += 1;
+      return { results: resposta(sql), success: true, meta: { rows_read: 1 } };
+    },
     first: async () => resposta(sql)[0] ?? null,
     raw: async () => [],
   });
-  return { prepare: (sql: string) => stmt(sql), batch: async (s: unknown[]) => s.map(() => ({ results: [], success: true })), exec: async () => ({ count: 0, duration: 0 }) };
+  return {
+    prepare: (sql: string) => stmt(sql),
+    batch: async (consultas: unknown[]) => {
+      idasAoD1 += 1; // o batch do D1 é UMA ida, por mais consultas que leve
+      return consultas.map((c) => ({ results: resposta(String((c as { __sql?: string }).__sql ?? "")), success: true }));
+    },
+    exec: async () => ({ count: 0, duration: 0 }),
+  };
 }
 (globalThis as Record<string, unknown>).__CATALOGO_DB__ = d1Falso();
 /** KV em memória: a marca "o espelho desta aba está em dia" agora mora aqui (não é mais lida do Google). */
@@ -123,6 +151,9 @@ async function abrirTopico() {
 beforeEach(async () => {
   lidas = [];
   travarGoogleMs = 0;
+  idasAoD1 = 0;
+  semMusicaNoD1 = false;
+  bordaFalsa.clear();
   kvFalso.clear();
   invalidarCacheComentariosForum();
   __zerarCacheDeLeituraParaTeste();
@@ -194,6 +225,40 @@ describe("tópico com comentário: UM pedido só, direto do espelho", () => {
     const { corpo } = await abrirTopico();
     expect(corpo?.data?.fonte).toBeUndefined();
     espelhoDaAba = [];
+  });
+});
+
+describe("idas ao D1 e o que pode ficar guardado na borda", () => {
+  // CAUSA DO "ÀS VEZES SIM, ÀS VEZES NÃO" (dono, 10/12: "a música TIED TO THE DEVIL retornou como sem áudio e
+  // atualizei e retornou com"): a borda guardava QUALQUER resposta 200 — inclusive a do caminho degradado, que sai
+  // sem áudio nem letra. Uma montagem ruim virava a resposta de todo mundo naquele datacenter pela janela inteira.
+  const COM_COMENTARIO = [
+    { linha: 1, celulas_json: JSON.stringify(CAB_COMENTARIOS) },
+    { linha: 5, celulas_json: JSON.stringify([ID_TOPICO, "111", "Ana", "oi", "", "01/12/2026 10:00", ""]) },
+  ];
+
+  it("abrir o tópico é UMA ida e volta ao D1, não seis", async () => {
+    marcarEspelhoEmDia();
+    espelhoDaAba = COM_COMENTARIO;
+    await abrirTopico();
+    expect(idasAoD1).toBe(1);
+    espelhoDaAba = [];
+  });
+
+  it("a resposta inteira (do D1) fica guardada na borda", async () => {
+    marcarEspelhoEmDia();
+    espelhoDaAba = COM_COMENTARIO;
+    await abrirTopico();
+    expect(bordaFalsa.size).toBe(1);
+    espelhoDaAba = [];
+  });
+
+  it("sem a música no D1, a abertura não guarda nada na borda", async () => {
+    // A regra em si (só resposta marcada como inteira entra) é provada em scripts/borda-topico.test.ts, com
+    // mutação. Aqui só se confere que o caminho degradado não deixa rastro na borda.
+    semMusicaNoD1 = true;
+    await abrirTopico();
+    expect(bordaFalsa.size).toBe(0);
   });
 });
 

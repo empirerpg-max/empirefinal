@@ -12,7 +12,7 @@ import { getOwnerIdForArtist } from "./artistasController";
 import { registrarNotificacaoComentario } from "./notificacoesController";
 import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
 import { esquecerRespostaDoTopico } from "../services/cacheRespostaTopico";
-import { ehAbaEspelhada, linhasPorChaveD1 } from "../services/espelhoAbasD1";
+import { ehAbaEspelhada, linhasPorChaveD1Cru, type AbaEspelhada } from "../services/espelhoAbasD1";
 import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
@@ -1236,16 +1236,47 @@ export async function comentariosDoTopicoPeloEspelho(
   topicId: string,
   fotoPorJogadorId: Map<string, string>,
 ): Promise<ComentarioProcessado[] | null> {
-  const { aba, colunaData } = ABA_DE_COMENTARIO[tipo];
+  const { aba } = ABA_DE_COMENTARIO[tipo];
   if (!ehAbaEspelhada(aba)) return null;
   if (!(await espelhoDeComentariosCompleto(tipo))) return null;
-  const comCabecalho = await linhasPorChaveD1(aba, [topicId]).catch(() => null);
-  // `montar` devolve as linhas nas POSIÇÕES da planilha (buracos no meio viram []): o índice é o número da linha.
-  if (!comCabecalho || !comCabecalho.length) return null;
-  const doTopico: { linha: number; celulas: string[] }[] = [];
-  comCabecalho.forEach((celulas, i) => {
-    if (i > 0 && celulas && celulas.length) doTopico.push({ linha: i + 1, celulas });
-  });
+  const linhas = await linhasCruasDoTopicoNoEspelho(aba, topicId).catch(() => null);
+  return linhas ? comentariosDasLinhasDoEspelho(tipo, linhas, fotoPorJogadorId) : null;
+}
+
+/** As linhas cruas do espelho (cabeçalho + as do tópico), como o D1 as guarda. */
+export async function linhasCruasDoTopicoNoEspelho(
+  aba: AbaEspelhada,
+  topicId: string,
+): Promise<LinhaEspelho[] | null> {
+  const linhas = await linhasPorChaveD1Cru(aba, [topicId]);
+  return linhas && linhas.length ? linhas : null;
+}
+
+export type LinhaEspelho = { linha: number; celulas_json: string };
+
+/**
+ * Linhas cruas do espelho viram os comentários da resposta. Separado da consulta de propósito: assim o caminho
+ * rápido do tópico busca estas linhas na MESMA ida ao D1 que busca a música (db.batch), em vez de numa segunda
+ * viagem. Cada ida ao D1 custa ~150 ms daqui do Brasil — o banco mora numa região só.
+ */
+export function comentariosDasLinhasDoEspelho(
+  tipo: TipoComentarioAba,
+  linhasCruas: LinhaEspelho[],
+  fotoPorJogadorId: Map<string, string>,
+): ComentarioProcessado[] {
+  const { aba, colunaData } = ABA_DE_COMENTARIO[tipo];
+  const lidas = linhasCruas
+    .map((l) => {
+      try {
+        const celulas = JSON.parse(l.celulas_json) as string[];
+        return Array.isArray(celulas) ? { linha: l.linha, celulas } : null;
+      } catch {
+        return null;
+      }
+    })
+    .filter((x): x is { linha: number; celulas: string[] } => !!x && x.celulas.length > 0);
+  const cabecalho = lidas.find((l) => l.linha === 1)?.celulas || [];
+  const doTopico = lidas.filter((l) => l.linha !== 1).sort((a, b) => a.linha - b.linha);
   const base = linhasViramComentarios(
     tipo,
     colunaData,
@@ -1255,7 +1286,6 @@ export async function comentariosDoTopicoPeloEspelho(
   );
   // A coluna "Reações" é achada pelo CABEÇALHO (linha 1, que o espelho também guarda), nunca por posição fixa: ela
   // é criada sob demanda (ver ensureReactionsColumn) e fica em letras diferentes conforme a aba.
-  const cabecalho = comCabecalho[0] || [];
   const colReacoes = cabecalho.findIndex((c) => normalizeComparison(String(c ?? "")) === "reacoes");
   return base.map((c, idx) => {
     let reacoes: Record<string, string[]> = {};

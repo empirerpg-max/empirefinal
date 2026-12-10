@@ -149,6 +149,7 @@ etapa "fórum abre o tópico na hora" node scripts/navegador/forum-abre-na-hora.
 # Custo do tópico em leituras da planilha (em processo, Google e D1 falsos) + a regra do espelho de comentários.
 etapa "custo de abrir um tópico" scripts/rodar-testes-isolados.sh scripts/forum-topico-custo.test.ts
 etapa "espera com prazo (nada opcional trava a tela)" bun test scripts/com-prazo.test.ts
+etapa "borda do tópico só guarda resposta inteira" bun test scripts/borda-topico.test.ts
 etapa "espelho de comentários em dia" bun test scripts/forum-espelho-comentarios.test.ts
 # Os dois testes de espelho pedem um CSV local que não existe neste ambiente
 # (falham igual na base); ficam fora da conta. Ajuste CONHECIDOS se mudar.

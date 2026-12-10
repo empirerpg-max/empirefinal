@@ -89,8 +89,10 @@ describe("valePreBuscarNoApertar", () => {
     expect(valePreBuscarNoApertar("mouse")).toBe(true);
     expect(valePreBuscarNoApertar("pen")).toBe(true);
   });
-  it("dedo: não vale — começar a rolar a lista gastaria uma leitura por arrastão", () => {
-    expect(valePreBuscarNoApertar("touch")).toBe(false);
+  it("dedo: vale — no celular é o que faz a tela abrir em vez de carregar", () => {
+    // Era `false` até 10/12, por medo de gastar leitura ao rolar a lista. Abrir um tópico virou UMA consulta ao D1
+    // guardada na borda, então uma pré-busca à toa custa quase nada e ainda aquece a borda pro próximo.
+    expect(valePreBuscarNoApertar("touch")).toBe(true);
   });
   it("sem saber o tipo: não vale", () => {
     expect(valePreBuscarNoApertar(undefined)).toBe(false);
