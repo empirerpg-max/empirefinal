@@ -70,6 +70,9 @@ export const PLANILHA_VIRTUAL_INDICES_APOS_ALTER: string[] = [
 /** Erro do SQLite quando a coluna do ALTER já existe (o ALTER já rodou antes). */
 export const ehColunaJaExiste = (err: unknown) => /duplicate column name/i.test(err instanceof Error ? err.message : String(err));
 
+/** Erro do SQLite quando o banco ainda não tem a coluna de um ALTER (banco antigo). */
+export const ehColunaInexistente = (err: unknown) => /no such column/i.test(err instanceof Error ? err.message : String(err));
+
 export const ehConflitoDeLinha = (err: unknown) => /CHECK constraint failed/i.test(err instanceof Error ? err.message : String(err));
 
 const MAX_COL = 701; // ZZ
