@@ -56,6 +56,7 @@ import { Route as PontoPlaylistsRouteImport } from './routes/ponto.playlists'
 import { Route as PontoValoresRouteImport } from './routes/ponto.valores'
 import { Route as PremiacoesIndicarRouteImport } from './routes/premiacoes_.indicar'
 import { Route as PremiacoesVotacaoRouteImport } from './routes/premiacoes_.votacao'
+import { Route as SocialPerfisRouteImport } from './routes/social_.perfis'
 import { Route as ToursIndexRouteImport } from './routes/tours.index'
 import { Route as ToursNomeRouteImport } from './routes/tours.$nome'
 import { Route as AlbumIdEditarRouteImport } from './routes/album.$id.editar'
@@ -312,6 +313,11 @@ const PremiacoesVotacaoRoute = PremiacoesVotacaoRouteImport.update({
   path: '/premiacoes/votacao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SocialPerfisRoute = SocialPerfisRouteImport.update({
+  id: '/social_/perfis',
+  path: '/social/perfis',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToursIndexRoute = ToursIndexRouteImport.update({
   id: '/tours/',
   path: '/tours/',
@@ -461,6 +467,7 @@ export interface FileRoutesByFullPath {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes/votacao': typeof PremiacoesVotacaoRoute
+  '/social/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas/': typeof ArtistasIndexRoute
   '/awards/': typeof AwardsIndexRoute
@@ -524,6 +531,7 @@ export interface FileRoutesByTo {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes/votacao': typeof PremiacoesVotacaoRoute
+  '/social/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas': typeof ArtistasIndexRoute
   '/awards': typeof AwardsIndexRoute
@@ -594,6 +602,7 @@ export interface FileRoutesById {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes_/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes_/votacao': typeof PremiacoesVotacaoRoute
+  '/social_/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas/': typeof ArtistasIndexRoute
   '/awards/': typeof AwardsIndexRoute
@@ -665,6 +674,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes/indicar'
     | '/premiacoes/votacao'
+    | '/social/perfis'
     | '/tours/$nome'
     | '/artistas/'
     | '/awards/'
@@ -728,6 +738,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes/indicar'
     | '/premiacoes/votacao'
+    | '/social/perfis'
     | '/tours/$nome'
     | '/artistas'
     | '/awards'
@@ -797,6 +808,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes_/indicar'
     | '/premiacoes_/votacao'
+    | '/social_/perfis'
     | '/tours/$nome'
     | '/artistas/'
     | '/awards/'
@@ -856,6 +868,7 @@ export interface RootRouteChildren {
   PontoValoresRoute: typeof PontoValoresRoute
   PremiacoesIndicarRoute: typeof PremiacoesIndicarRoute
   PremiacoesVotacaoRoute: typeof PremiacoesVotacaoRoute
+  SocialPerfisRoute: typeof SocialPerfisRoute
   ToursNomeRoute: typeof ToursNomeRoute
   ArtistasIndexRoute: typeof ArtistasIndexRoute
   AwardsIndexRoute: typeof AwardsIndexRoute
@@ -1196,6 +1209,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PremiacoesVotacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/social_/perfis': {
+      id: '/social_/perfis'
+      path: '/social/perfis'
+      fullPath: '/social/perfis'
+      preLoaderRoute: typeof SocialPerfisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tours/': {
       id: '/tours/'
       path: '/tours'
@@ -1509,6 +1529,7 @@ const rootRouteChildren: RootRouteChildren = {
   PontoValoresRoute: PontoValoresRoute,
   PremiacoesIndicarRoute: PremiacoesIndicarRoute,
   PremiacoesVotacaoRoute: PremiacoesVotacaoRoute,
+  SocialPerfisRoute: SocialPerfisRoute,
   ToursNomeRoute: ToursNomeRoute,
   ArtistasIndexRoute: ArtistasIndexRoute,
   AwardsIndexRoute: AwardsIndexRoute,

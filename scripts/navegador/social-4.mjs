@@ -585,6 +585,160 @@ try {
     }
   }
 
+  if (quer('config')) {
+    // Configurar meus perfis (Task 15, spec 5.6.3): tela única para os 3 perfis; 3 caminhos de entrada; chave; "Não configurado"; recorte com histórico.
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const mesmos = PERFIS_SOCIAL.filter((p) => p.artista === 'Artista Teste').map((p) => ({ ...p, bio: 'Cantora', avatar_url: 'https://exemplo.test/a.jpg' }));
+    const salvos = [];
+    const dados = {
+      ...DADOS_SOCIAL,
+      '/api/social/perfis': (req) => {
+        if (req.method() === 'POST') { salvos.push(JSON.parse(JSON.parse(req.postData() || '{}').payload || '{}')); return { ok: true }; }
+        return mesmos;
+      },
+      '/api/social/perfil': (req) => {
+        const q = new URL(req.url()).searchParams;
+        const p = mesmos.find((x) => x.artista === q.get('artista') && x.rede === q.get('rede'));
+        return p ? { ok: true, perfil: p, seguindoDigitado: 7, contagens: { posts: 0, seguidores: p.seguidores, seguindo: p.seguindo + 7 }, segue: false } : { ok: false };
+      },
+    };
+    const caminho = (pg) => pg.evaluate(() => location.pathname + location.search);
+    const tela = (pg) => pg.locator('main[data-tela="social-config"]');
+    const voltarUma = async (pg) => { await pg.evaluate(() => history.back()); await pg.waitForTimeout(1200); };
+    {
+      // Caminho 1: aba Perfis
+      const { page, ctx, erros } = await abrir(390, { dados });
+      await page.getByRole('button', { name: 'Perfis', exact: true }).click();
+      await page.locator('[data-configurar-perfis]').click();
+      confere(await visivel(tela(page)), 'config: caminho 1 (aba Perfis) abre a tela');
+      confere(/^\/social\/perfis/.test(await caminho(page)), 'config: caminho 1 na rota /social/perfis', await caminho(page));
+      confere(await visivel(page.getByRole('heading', { name: 'Configurar meus perfis' })), 'config: título "Configurar meus perfis"');
+      await voltarUma(page);
+      confere((await caminho(page)).startsWith('/social') && !(await caminho(page)).startsWith('/social/perfis') && await visivel(page.locator('[data-configurar-perfis]')), 'config: caminho 1, voltar cai na aba Perfis');
+      confere(erros.length === 0, 'config: caminho 1 sem erro no console', erros.slice(0, 3));
+      await ctx.close();
+    }
+    {
+      // Caminho 2: "Editar perfil desta rede" na página do perfil (só do próprio artista)
+      const { page, ctx } = await abrir(390, { dados, rota: '/social/perfil/Artista%20Teste?rede=Twitter' });
+      await visivel(page.locator('main[data-tela="social-perfil"]'));
+      await page.getByRole('button', { name: /Editar perfil desta rede/ }).click();
+      confere(await visivel(tela(page)), 'config: caminho 2 (página do perfil) abre a tela');
+      const u = await caminho(page);
+      confere(/artista=Artista(%20|\+)Teste/.test(u) && /rede=Twitter/.test(u), 'config: caminho 2 leva o artista e a rede', u);
+      confere(await page.locator('[data-rede="Twitter"]').getAttribute('aria-pressed') === 'true', 'config: abre na rede Twitter');
+      await voltarUma(page);
+      confere(await visivel(page.locator('main[data-tela="social-perfil"]')) && (await caminho(page)).startsWith('/social/perfil/'), 'config: caminho 2, voltar cai na página do perfil', await caminho(page));
+      await ctx.close();
+    }
+    {
+      // Caminho 3: linha no Meu Império
+      const { page, ctx } = await abrir(390, { dados, rota: '/perfil' });
+      const linha = page.getByRole('link', { name: /Configurar meus perfis/ });
+      confere(await visivel(linha, 6000), 'config: Meu Império tem a linha "Configurar meus perfis"');
+      await linha.first().click();
+      confere(await visivel(tela(page)), 'config: caminho 3 (Meu Império) abre a tela');
+      await voltarUma(page);
+      confere((await caminho(page)).startsWith('/perfil'), 'config: caminho 3, voltar cai no Meu Império', await caminho(page));
+      await ctx.close();
+    }
+    {
+      const { page, ctx, erros } = await abrir(390, { dados, rota: '/social/perfis?artista=Artista%20Teste&rede=Instagram' });
+      await visivel(tela(page));
+      const chave = page.locator('[data-chave="mesma-foto-bio"]');
+      confere(await chave.getAttribute('aria-checked') === 'true', 'config: a chave vem ligada (as redes têm a mesma foto e bio)');
+      // sem perfil: TikTok é "Não configurado", em vermelho do token (contraste AA)
+      await page.locator('[data-rede="TikTok"]').click();
+      const nc = page.locator('[data-nao-configurado]');
+      confere(await visivel(nc, 2000) && (await nc.innerText()).trim() === 'Não configurado', 'config: rede sem perfil mostra "Não configurado"');
+      const cores = await nc.evaluate((e) => {
+        // O fundo do app é oklch: o canvas converte qualquer cor do navegador em rgb para medir o contraste.
+        const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+        const cx = cv.getContext('2d', { willReadFrequently: true });
+        const rgb = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 4); };
+        const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        let bg = [0, 0, 0, 0];
+        for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c[3] === 255) { bg = c; break; } }
+        const fgc = rgb(getComputedStyle(e).color);
+        const [l1, l2] = [lum(fgc), lum(bg)];
+        return { cor: `rgb(${fgc.slice(0, 3).join(', ')})`, fundo: `rgb(${bg.slice(0, 3).join(', ')})`, contraste: Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100 };
+      });
+      confere(cores.contraste >= 4.5, 'config: "Não configurado" tem contraste AA (>= 4,5:1)', cores);
+      const vermelho = cores.cor.match(/[\d.]+/g).map(Number);
+      confere(vermelho[0] > vermelho[1] + 60 && vermelho[0] > vermelho[2] + 60, 'config: "Não configurado" é vermelho (token text-queda)', cores.cor);
+      // chave: ligar copia foto e bio da rede atual
+      await page.locator('[data-rede="Instagram"]').click();
+      await chave.click();
+      confere(await chave.getAttribute('aria-checked') === 'false', 'config: a chave desliga');
+      await page.getByLabel('Bio', { exact: true }).fill('Bio só do Instagram');
+      await page.locator('[data-rede="Twitter"]').click();
+      confere((await page.getByLabel('Bio', { exact: true }).inputValue()) === 'Cantora', 'config: com a chave desligada, a bio das outras redes não muda');
+      await page.locator('[data-rede="Instagram"]').click();
+      await chave.click();
+      await page.locator('[data-rede="TikTok"]').click();
+      confere((await page.getByLabel('Bio', { exact: true }).inputValue()) === 'Bio só do Instagram', 'config: ligar a chave copia a bio da rede atual para as outras');
+      // Seguindo digitado vem do servidor (7), não a soma
+      await page.locator('[data-rede="Instagram"]').click();
+      await page.waitForTimeout(600);
+      confere((await page.getByLabel('Seguindo', { exact: true }).inputValue()) === '7', 'config: "Seguindo" mostra o digitado, não a soma', await page.getByLabel('Seguindo', { exact: true }).inputValue());
+      // tamanhos de toque
+      const alvos = await page.locator('main[data-tela="social-config"] button, main[data-tela="social-config"] label:has(input[type=file]), main[data-tela="social-config"] input:not([type=file]), main[data-tela="social-config"] textarea').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), r.width, r.height]; }));
+      confere(alvos.length > 5 && alvos.every(([, w, h]) => w >= 43.5 && h >= 43.5), 'config: botões e campos têm 44 px', alvos.filter(([, w, h]) => w < 43.5 || h < 43.5));
+      // Salvar: 44 px; manda só as redes configuradas e não manda "seguindo" de quem não mexeu
+      const sb = await page.locator('[data-salvar-perfis]').boundingBox();
+      confere(!!sb && sb.height >= 43.5, 'config: Salvar tem 44 px', sb);
+      await page.locator('[data-rede="Instagram"]').click();
+      await page.getByLabel('Bio', { exact: true }).fill('Nova bio');
+      await page.locator('[data-salvar-perfis]').click();
+      await page.waitForTimeout(1500);
+      const ig = salvos.find((x) => x.rede === 'Instagram');
+      confere(salvos.length === 2 && !!ig && ig.bio === 'Nova bio' && !('seguindo' in ig), 'config: salvou as 2 redes que existem, com a bio e sem mexer no "seguindo"', salvos);
+      confere(erros.length === 0, 'config: sem erro no console', erros.slice(0, 3));
+      await ctx.close();
+    }
+    {
+      // Recorte da foto: com ele aberto, UM voltar fecha só o recorte; o seguinte fecha a tela
+      const { page, ctx } = await abrir(390, { dados });
+      await page.getByRole('button', { name: 'Perfis', exact: true }).click();
+      await page.locator('[data-configurar-perfis]').click();
+      await visivel(tela(page));
+      const antes = await caminho(page);
+      await page.locator('input[type=file]').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+      confere(await visivel(page.getByRole('button', { name: 'Usar original' }), 5000), 'config: o recorte abre ao escolher a foto');
+      await voltarUma(page);
+      confere(!(await page.getByRole('button', { name: 'Usar original' }).count()) && await visivel(tela(page)) && (await caminho(page)) === antes, 'config: um voltar fecha só o recorte (a tela continua)', await caminho(page));
+      await page.locator('input[type=file]').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+      await page.getByRole('button', { name: 'Usar original' }).click();
+      await page.waitForTimeout(800);
+      await voltarUma(page);
+      confere(!(await tela(page).count()) && await visivel(page.locator('[data-configurar-perfis]')), 'config: depois do recorte fechado pelo botão, um voltar fecha a tela (sem entrada órfã)', await caminho(page));
+      await ctx.close();
+    }
+    {
+      // Tela antiga (padrão `historico = false`): o recorte do perfil da versão anterior continua sem entrada própria no histórico
+      const { page, ctx } = await abrir(390, { dados, rota: '/social', extra: { beta: { modo: 'todos', versao: 'anterior' } } });
+      await page.getByRole('button', { name: 'Config', exact: true }).click().catch(() => {});
+      const btn = page.getByRole('button', { name: 'Configurar Instagram' });
+      if (await visivel(btn, 6000)) {
+        await btn.click();
+        await page.waitForTimeout(500);
+        const n0 = await page.evaluate(() => history.length);
+        await page.locator('input[type=file][accept="image/*"]').last().setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+        const abriu = await visivel(page.getByRole('button', { name: 'Usar original' }), 5000);
+        const n1 = await page.evaluate(() => history.length);
+        confere(abriu && n1 === n0, 'config: tela antiga: o recorte NÃO ganha entrada no histórico (padrão false, como hoje)', { n0, n1, abriu });
+      } else confere(false, 'config: tela antiga: botão "Configurar Instagram" não apareceu');
+      await ctx.close();
+    }
+    for (const largura of [768, 1300, 1893]) {
+      const r = await abrir(largura, { dados, rota: '/social/perfis?artista=Artista%20Teste&rede=Instagram' });
+      await visivel(r.page.locator('main[data-tela="social-config"]'));
+      const ps = await conferirLayoutLargo(r.page, { tela: 'main[data-tela="social-config"]' });
+      confere(ps.length === 0, `config: layout largo ${largura}`, ps);
+      await r.ctx.close();
+    }
+  }
+
   if (quer('erros')) {
     // Falha nunca vira silêncio: curtir e comentar com resposta de erro e com a rede caída avisam por toast.
     let falha = 'resposta';
