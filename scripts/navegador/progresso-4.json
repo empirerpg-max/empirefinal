@@ -1,4 +1,4 @@
 {
-  "taskEntregue": 7,
+  "taskEntregue": 13,
   "observacao": "Fase 4 (Empire Social). Cada task que entrega cenário de tetos-4.json sobe este número (lido por tetos-4.mjs)."
 }

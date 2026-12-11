@@ -122,7 +122,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
    .rente quando é texto. O trilho de ações é IGUAL nos dois — é isso que a
    referência não podia ter (lá todo post é foto) e o Social de hoje não tem. */
 .po{position:relative;margin:0 16px 18px;border-radius:24px;overflow:hidden;isolation:isolate}
-.po.alta{height:420px;color:#fff}
+.po.alta{color:#fff;background:var(--p-surface)}
+/* A midia tem altura fixa e contexto de empilhamento proprio: a foto fica atras do
+   que esta sobre ela, mas nunca atras do fundo do cartao. Fora da midia, o cartao
+   cresce o quanto a legenda precisar — e e la que a legenda longa vai parar. */
+.po.alta .midia{position:relative;height:420px;overflow:hidden;isolation:isolate}
 .po.alta .foto{position:absolute;inset:0;z-index:-2}
 .po.alta .veu{position:absolute;inset:auto 0 0;height:66%;z-index:-1;
   background:linear-gradient(to top,rgba(2,6,23,.92),rgba(2,6,23,.55) 45%,transparent)}
@@ -189,6 +193,11 @@ svg.selo{display:inline-block;vertical-align:-2px;margin-left:4px;width:14px;hei
 .verMais{display:none;margin-top:4px;min-height:36px;padding:0;font-size:12.5px;font-weight:800;
   color:#fff;text-align:left;text-shadow:0 1px 3px rgba(2,6,23,.9)}
 .pe.temMais .verMais{display:block}
+/* a aba que o "mais" abre: chao solido embaixo da midia, com a legenda inteira */
+.po.alta .aba{padding:14px 16px 16px;color:var(--p-fg)}
+.po.alta .aba .legendaCheia{margin:0;font-size:13.5px}
+.po.alta .aba .tags{margin-top:8px}
+.po.alta .aba .verMais{display:block;margin-top:12px;color:var(--p-accent);text-shadow:none}
 .tags{margin:4px 0 0;font-size:12px;font-weight:700;color:var(--p-green)}
 .po.alta .tags{color:#6ee7b7}
 
@@ -485,7 +494,7 @@ const num = n => n >= 1000 ? (n/1000).toFixed(1).replace('.',',').replace(',0','
 
 /* ═══════════════ estado ═══════════════ */
 const S = { versao:'depois', aba:'Feed', rede:'Todas', eu:0, tabbar:'social',
-            curtidas:{}, reposts:{}, segue:{}, folha:null, telaAberta:null, offline:false };
+            curtidas:{}, reposts:{}, segue:{}, expandido:{}, folha:null, telaAberta:null, offline:false };
 POSTS.forEach((p,i) => { S.curtidas[i] = p.curti; S.reposts[i] = false; });
 PERFIS.forEach(p => { S.segue[p.h] = !!p.seg; });
 
@@ -596,11 +605,18 @@ function cartao(p,i){
   }
   const conta = p.midia === 'carrossel' ? `<span class="conta">1/${p.fotos}</span>` : '';
   const play = p.midia === 'video' ? `<button class="playFull" data-toast="Abre o vídeo em tela cheia; um voltar fecha só ele" aria-label="Abrir vídeo em tela cheia"><span>${svg('play')}</span></button>` : '';
-  return `<article class="po alta">
-    <span class="foto" style="background:${grad(p.foto,165)}"></span><span class="veu"></span>
-    ${repostou}${conta}${play}${trilho(p,i)}
-    <div class="pe"><div class="linhaAutor">${autor}${botaoMais(i)}</div>${legenda}
-      <button class="verMais" data-post="${i}">mais</button></div></article>`;
+  // Aberto, a legenda sai de cima da foto e vai inteira para a aba de baixo, em chão
+  // sólido. Fechado, ela volta às quatro linhas. A foto nunca fica debaixo de texto longo.
+  const aberto = !!S.expandido[i];
+  return `<article class="po alta${aberto?' aberto':''}">
+    <div class="midia">
+      <span class="foto" style="background:${grad(p.foto,165)}"></span><span class="veu"></span>
+      ${repostou}${conta}${play}${trilho(p,i)}
+      <div class="pe"><div class="linhaAutor">${autor}${botaoMais(i)}</div>
+        ${aberto ? '' : `${legenda}<button class="verMais" data-expandir="${i}" aria-expanded="false">mais</button>`}</div>
+    </div>
+    ${aberto ? `<div class="aba"><p class="legendaCheia">${p.t}</p>${p.tags?`<p class="tags">${p.tags}</p>`:''}
+      <button class="verMais" data-expandir="${i}" aria-expanded="true">menos</button></div>` : ''}</article>`;
 }
 function stories(){
   const eu = euAtual();
@@ -626,10 +642,10 @@ function fusao(){
       : `<div class="estado"><span class="ic">${svg('foto')}</span><b>Nada em ${S.rede} ainda</b><p>Quando alguém que você segue postar nessa rede, aparece aqui.</p></div>`);
   } else if (S.aba === 'Vídeos'){
     corpo = POSTS.filter(p => p.midia === 'video').concat([{ a:'Lumi Ray', h:'lumiray', g:4, rede:'TikTok', qd:'há 1 d', midia:'video', foto:8, t:'Ensaio de Ruído Branco.', l:3900, c:88, r:14 }])
-      .map((p,k) => `<article class="po alta" style="height:470px">
+      .map((p,k) => `<article class="po alta"><div class="midia" style="height:470px">
         <span class="foto" style="background:${grad(p.foto,172)}"></span><span class="veu"></span>
         ${trilho(p, POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}
-        <div class="pe"><div class="linhaAutor"><button class="autor" data-perfil="${p.h}"><span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span><span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button>${botaoMais(POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}</div><p class="legenda">${p.t}</p></div></article>`).join('');
+        <div class="pe"><div class="linhaAutor"><button class="autor" data-perfil="${p.h}"><span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span><span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button>${botaoMais(POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}</div><p class="legenda">${p.t}</p></div></div></article>`).join('');
   } else if (S.aba === 'Tá na Mídia'){
     corpo = `<p class="sub">Tudo o que a imprensa do jogo publicou sobre os seus artistas. O selo embaixo diz o veículo.</p>
       <div class="grade">${MIDIA.concat(MIDIA.slice(0,3)).map((m,k) => `<button class="gt" data-toast="Abre a matéria de ${m.v}" style="background:${grad(m.g,160)}"><span class="sel">${svg('jornal')}<span>${m.v}</span></span></button>`).join('')}</div>`;
@@ -705,7 +721,7 @@ function folhaNovo(){
       <p class="contaLegenda" data-conta>0 caracteres</p>
       <div class="avisoLegenda" data-aviso>
         <b>Passou das 130 que cabem no feed.</b>
-        <p>Quem passar o olho vê as quatro primeiras linhas e um <b>mais</b>, que abre o post com o texto inteiro, em chão sólido. Nada se perde — só não cabe tudo de primeira.</p>
+        <p>Quem passar o olho vê as quatro primeiras linhas e um <b>mais</b>. Tocando nele, o cartão cresce e mostra a legenda inteira em chão sólido, embaixo da foto — por mais longa que ela seja. Nada se perde, nem leva a lugar nenhum: abre e fecha ali mesmo.</p>
       </div>
       <button class="btn pri" style="width:100%;margin-top:14px" data-toast="Publicaria o post">Publicar</button>
     </div></div>`;
@@ -729,6 +745,7 @@ function folhaMais(i){
     <span class="pegaFolha" aria-hidden="true"></span>
     <div class="folhaTopo"><h2>Post de ${p.a}</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
     <div class="folhaBody">
+      ${it('foto','Abrir o post','data-post="'+i+'" data-navega="1"')}
       ${it('share','Compartilhar','data-toast="Abre o compartilhar do sistema"')}
       ${it('copias','Copiar link do post','data-toast="Link copiado"')}
       ${it('pessoa','Ver perfil de @'+p.h,`data-perfil="${p.h}" data-navega="1"`)}
@@ -852,7 +869,21 @@ el('tela').addEventListener('click', e => {
   if (b.dataset.eu !== undefined) { S.eu = +b.dataset.eu; fechar(); toast('Agora você interage como ' + euAtual().nome); return; }
   if (b.dataset.folha) { abrir(b.dataset.folha, b.dataset.i !== undefined ? +b.dataset.i : null); return; }
   if (b.dataset.perfil) { if (b.dataset.navega) fechar(); abrir('perfil', b.dataset.perfil); return; }
-  if (b.dataset.post !== undefined) { abrir('post', +b.dataset.post); return; }
+  if (b.dataset.post !== undefined) { if (b.dataset.navega) fechar(); abrir('post', +b.dataset.post); return; }
+  if (b.dataset.expandir !== undefined){
+    // Abrir e fechar não pode fazer o feed pular: a gente prende o topo do cartão
+    // onde ele estava e corrige a rolagem pela diferença.
+    const i = +b.dataset.expandir;
+    const antes = b.closest('.po')?.getBoundingClientRect().top ?? 0;
+    S.expandido[i] = !S.expandido[i];
+    render();
+    // `render` troca o innerHTML inteiro, então a rolagem volta a zero e o `.corpo`
+    // de antes vira um nó solto: tem de pegar o novo DEPOIS de renderizar.
+    const corpo = el('tela').querySelector('.corpo');
+    const depois = el('tela').querySelector(`[data-expandir="${i}"]`)?.closest('.po');
+    if (corpo && depois) corpo.scrollTop += depois.getBoundingClientRect().top - antes;
+    return;
+  }
   if (b.dataset.seguir){
     const h = b.dataset.seguir;
     if (euAtual().tipo === 'midia') { toast('Perfil de mídia não segue artistas. Troque quem está interagindo.'); return; }

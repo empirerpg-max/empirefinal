@@ -360,6 +360,147 @@ try {
     }
   }
 
+  if (quer('perfil')) {
+    // Página de perfil única por artista (Task 13): a rede troca sem navegar, Seguir sobrevive ao recarregar, as 8 abas têm
+    // conteúdo, "Mensagem" não existe, "Siga também" rola, e um voltar a mais cai na tela anterior (o Feed).
+    const kai = (id, tipo, extra) => ({ ...DADOS_SOCIAL_POSTS[4], id, tipo, subtipo: 'Feed', autor: 'Kai Moreau', handle: 'kaimoreau', texto: `Kai ${id}`, data: new Date(AGORA - 3 * 60_000).toISOString(), ...extra });
+    const IMG = 'https://exemplo.test/foto.jpg';
+    const lista = [
+      kai('kai-ig', 'Instagram', { media_url: IMG, media_tipo: 'imagem' }),
+      kai('kai-reel', 'Instagram', { media_url: IMG, media_tipo: 'video' }),
+      kai('kai-tw-m', 'Twitter', { media_url: IMG, media_tipo: 'imagem' }),
+      kai('kai-tw-t', 'Twitter'),
+      kai('kai-tt', 'TikTok', { media_url: IMG, media_tipo: 'video' }),
+      { ...DADOS_SOCIAL_POSTS[4], id: 'cita', autor: 'Íris Sol', handle: 'irissol', texto: 'Show lindo com @kaimoreau ontem' },
+      ...DADOS_SOCIAL_POSTS.filter((p) => p.subtipo !== 'Story' && p.tipo !== 'TikTok'),
+    ];
+    const novo = (artista, rede, o = {}) => ({ artista, rede, handle: artista.toLowerCase().replace(/\W/g, ''), bio: `Bio de ${artista}`, avatar_url: '', telegramId: 'outro', seguidores: 5400, seguindo: 80, ...o });
+    const perfis = [
+      ...PERFIS_SOCIAL.filter((p) => p.artista === 'Artista Teste'),
+      novo('Kai Moreau', 'Instagram', { handle: 'kaimoreau' }), novo('Kai Moreau', 'Twitter', { handle: 'kaimoreau' }), novo('Kai Moreau', 'TikTok', { handle: 'kaimoreau' }),
+      novo('Íris Sol', 'Instagram', { seguidores: 9000 }), novo('Oruã', 'Instagram', { seguidores: 100 }),
+      novo('Pitchfork', 'Instagram', { telegramId: 'Todos', seguidores: 1000000 }),
+    ];
+    let seguidos = [];
+    const consultas = [];
+    const dados = {
+      ...DADOS_SOCIAL,
+      '/api/social/posts': (req) => postsSimulados(req, lista),
+      '/api/social/perfis': perfis,
+      '/api/social/seguindo': () => ({ ok: true, seguindo: seguidos }),
+      '/api/social/seguir': (req) => {
+        const b = JSON.parse(req.postData() || '{}');
+        const par = { rede: b.rede.toLowerCase(), seguido: b.artistaSeguido.toLowerCase() };
+        seguidos = seguidos.filter((x) => !(x.rede === par.rede && x.seguido === par.seguido));
+        if (b.seguir) seguidos.push(par);
+        return { ok: true, seguindo: !!b.seguir };
+      },
+      '/api/social/perfil': (req) => {
+        const q = new URL(req.url()).searchParams;
+        consultas.push(q.toString());
+        const p = perfis.find((x) => x.artista === q.get('artista') && x.rede === q.get('rede'));
+        if (!p) return { ok: false };
+        return { ok: true, perfil: p, seguindoDigitado: 5, contagens: { posts: lista.filter((l) => l.autor === p.artista && l.tipo === p.rede).length, seguidores: p.seguidores, seguindo: p.seguindo }, segue: false };
+      },
+      '/api/social/perfil/atividade': (req) => {
+        const aba = new URL(req.url()).searchParams.get('aba');
+        if (aba === 'Respostas') return { ok: true, respostas: [{ postId: 'tw-1', postAutor: 'Oruã', texto: 'Minha resposta ao Oruã', data: new Date(AGORA - 60_000).toISOString() }] };
+        return { ok: true, posts: [lista.find((l) => l.id === 'tw-1')] };
+      },
+    };
+    const aba = async (page, nome) => { await page.locator(`[data-aba-perfil="${nome}"]`).click(); await page.waitForTimeout(700); };
+    const tela = (page) => page.locator('main[data-tela="social-perfil"]');
+    {
+      const { page, ctx, erros } = await abrir(390, { dados });
+      await visivel(page.locator('article[data-post-id="kai-tw-t"]'));
+      const entradas0 = await page.evaluate(() => history.length);
+      // do post do Feed (Twitter) para o perfil: abre na rede do post
+      await page.locator('article[data-post-id="kai-tw-t"] button', { hasText: 'Kai Moreau' }).first().click();
+      confere(await visivel(tela(page)), 'perfil: tocar no autor do post abre a página de perfil');
+      const url1 = await page.evaluate(() => decodeURIComponent(location.pathname + location.search));
+      confere(/\/social\/perfil\/Kai Moreau\?rede=Twitter/.test(url1), 'perfil: abre na rede do post de origem (Twitter)', url1);
+      confere(await page.locator('[data-rede-perfil="Twitter"]').getAttribute('aria-pressed') === 'true', 'perfil: a rede do post vem marcada');
+      confere((await page.getByText('Mensagem').count()) === 0 && (await page.getByRole('button', { name: /Mensagem/ }).count()) === 0, 'perfil: "Mensagem" não existe');
+      // trocar de rede NÃO navega: a página não remonta (marca no window), nenhuma entrada nova, só o ?rede= muda
+      await page.evaluate(() => { window.__marca = 'mesma-pagina'; });
+      const entradas1 = await page.evaluate(() => history.length);
+      await page.locator('[data-rede-perfil="Instagram"]').click();
+      await page.waitForTimeout(800);
+      const trocou = await page.evaluate(() => ({ marca: window.__marca, n: history.length, url: decodeURIComponent(location.search) }));
+      confere(trocou.marca === 'mesma-pagina' && trocou.n === entradas1 && /rede=Instagram/.test(trocou.url), 'perfil: trocar de rede muda só o ?rede= (sem navegar, sem nova entrada)', trocou);
+      confere(await visivel(page.locator('[data-perfil-rede="Instagram"]')), 'perfil: o conteúdo é o do Instagram');
+      // as 8 abas com conteúdo
+      const cont = async (sel) => page.locator(sel).count();
+      confere((await cont('[data-perfil-rede="Instagram"] [data-grade] button')) >= 2, 'perfil: IG Posts mostra a grade');
+      await aba(page, 'Reels');
+      confere((await cont('[data-perfil-rede="Instagram"] [data-grade] button')) === 1, 'perfil: IG Reels mostra só o vídeo');
+      await aba(page, 'Marcados');
+      confere(await visivel(page.locator('[data-perfil-rede="Instagram"] [data-grade] button')) && (await cont('[data-perfil-rede="Instagram"] [data-grade] button')) === 1, 'perfil: IG Marcados mostra o post que cita @kaimoreau');
+      await page.locator('[data-rede-perfil="Twitter"]').click();
+      await page.waitForTimeout(800);
+      confere((await cont('[data-perfil-rede="Twitter"] article[data-post-id]')) === 2, 'perfil: TW Posts lista os 2 posts');
+      await aba(page, 'Respostas');
+      confere(await visivel(page.getByText('Minha resposta ao Oruã')), 'perfil: TW Respostas mostra a resposta do artista');
+      await aba(page, 'Midia');
+      confere((await cont('[data-perfil-rede="Twitter"] article[data-post-id]')) === 1, 'perfil: TW Mídia só traz o post com mídia');
+      await aba(page, 'Curtidas');
+      confere(await visivel(page.locator('[data-perfil-rede="Twitter"] article[data-post-id="tw-1"]')), 'perfil: TW Curtidas traz o que o servidor mandou');
+      await page.locator('[data-rede-perfil="TikTok"]').click();
+      await page.waitForTimeout(800);
+      confere((await cont('[data-perfil-rede="TikTok"] [data-grade] button')) === 1, 'perfil: TT Vídeos mostra a grade vertical');
+      await aba(page, 'Curtidos');
+      confere((await cont('[data-perfil-rede="TikTok"] [data-grade] button')) === 1, 'perfil: TT Curtidos mostra o que o servidor mandou');
+      // Seguir/Seguindo
+      await page.locator('[data-rede-perfil="Instagram"]').click();
+      await page.waitForTimeout(600);
+      const seg = page.locator('main[data-tela="social-perfil"] > div > div [data-seguir]').first();
+      const caixa = await seg.boundingBox();
+      confere(!!caixa && caixa.height >= 43.5 && caixa.width >= 43.5, 'perfil: o botão Seguir tem 44 px', caixa);
+      confere((await seg.innerText()).trim() === 'Seguir', 'perfil: começa em "Seguir"');
+      await seg.click();
+      await page.waitForTimeout(700);
+      confere((await seg.innerText()).trim() === 'Seguindo', 'perfil: depois do ok vira "Seguindo"');
+      await page.reload();
+      await page.waitForTimeout(2500);
+      confere((await page.locator('main[data-tela="social-perfil"] > div > div [data-seguir]').first().innerText().catch(() => '')).trim() === 'Seguindo', 'perfil: "Seguindo" sobrevive ao recarregar');
+      // Siga também: outros perfis da mesma rede, mais seguidores primeiro
+      const sig = await page.locator('[data-siga-tambem] [data-scroll-item] button[aria-label^="Abrir o perfil"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      confere(sig.length === 4 && sig[0].includes('Pitchfork') && sig[1].includes('Íris Sol') && sig[2].includes('Artista Teste') && sig[3].includes('Oruã'), 'perfil: "Siga também" lista a mesma rede por seguidores', sig);
+      confere(await page.locator('[data-siga-tambem] [data-scroll-item]').first().evaluate((e) => { const f = e.parentElement; return getComputedStyle(f).overflowX !== 'visible'; }), 'perfil: "Siga também" é uma fileira que rola');
+      confere(erros.length === 0, 'perfil: sem erro no console', erros.slice(0, 3));
+      void entradas0;
+      await ctx.close();
+    }
+    // um voltar a mais: do Feed para o perfil e de volta ao Feed, sem entrada órfã
+    {
+      const { page, ctx } = await abrir(390, { dados });
+      await visivel(page.locator('article[data-post-id="kai-tw-t"]'));
+      await page.locator('article[data-post-id="kai-tw-t"] button', { hasText: 'Kai Moreau' }).first().click();
+      await visivel(tela(page));
+      await page.locator('[data-rede-perfil="Instagram"]').click();
+      await page.waitForTimeout(500);
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(900);
+      confere((await page.evaluate(() => location.pathname)) === '/social', 'perfil: um voltar leva à tela anterior (o Feed), mesmo depois de trocar de rede');
+      await ctx.close();
+    }
+    // artista sem nenhuma rede configurada não quebra
+    {
+      const r = await abrir(390, { dados, rota: '/social/perfil/Ninguem%20Sem%20Rede' });
+      confere(await visivel(r.page.locator('[data-sem-redes]')), 'perfil: artista sem rede configurada mostra o aviso, sem quebrar');
+      confere(r.erros.length === 0, 'perfil (sem rede): sem erro no console', r.erros.slice(0, 3));
+      await r.ctx.close();
+    }
+    // layout largo
+    for (const largura of [768, 1300, 1893]) {
+      const { page, ctx } = await abrir(largura, { dados, rota: '/social/perfil/Kai%20Moreau?rede=Instagram' });
+      await visivel(tela(page));
+      const ps = await conferirLayoutLargo(page, { tela: '[data-tela="social-perfil"]' });
+      confere(ps.length === 0, `perfil: layout largo ${largura}`, ps);
+      await ctx.close();
+    }
+  }
+
   if (quer('erros')) {
     // Falha nunca vira silêncio: curtir e comentar com resposta de erro e com a rede caída avisam por toast.
     let falha = 'resposta';

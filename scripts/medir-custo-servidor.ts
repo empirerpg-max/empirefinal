@@ -534,6 +534,23 @@ export const CENARIOS: Cenario[] = [
     rota: "/api/social/news",
     preparar: () => prepararSocial(true),
   },
+  // Fase 4, Task 13: a página de perfil e as abas Curtidas/Respostas. Rotas novas: não têm "antes" na planilha; o que se
+  // mede é que o D1 responde sem tocar o Google (0 leituras) e quanto custa em consultas.
+  {
+    nome: "perfil de um artista com o Social no D1 (Task 13)",
+    rota: "/api/social/perfil?artista=Autor&rede=Instagram&como=Outro",
+    preparar: () => prepararSocial(true),
+  },
+  {
+    nome: "curtidas do perfil com o Social no D1 (Task 13)",
+    rota: "/api/social/perfil/atividade?artista=Autor&rede=Instagram&aba=Curtidas",
+    preparar: () => prepararSocial(true),
+  },
+  {
+    nome: "respostas do perfil com o Social no D1 (Task 13)",
+    rota: "/api/social/perfil/atividade?artista=Autor&rede=Instagram&aba=Respostas",
+    preparar: () => prepararSocial(true),
+  },
   {
     nome: "banners pela planilha, estado off (Task 7b, antes)",
     rota: "/api/social/banners",

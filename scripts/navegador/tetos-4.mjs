@@ -81,7 +81,7 @@ try {
   if (process.argv.includes('--gravar')) {
     for (const [nome, t] of Object.entries(tetos)) {
       if (nome.startsWith('_')) continue;
-      const r = await medirSocial(browser, { url: t.url, versao: 'anterior', base: BASE_ANTERIOR, paginas: t.paginas || 0 });
+      const r = await medirSocial(browser, { url: t.urlBase || t.url, versao: 'anterior', base: BASE_ANTERIOR, paginas: t.paginas || 0 });
       t.pedidosBase = r.total; t.teto = r.total + 2 + (t.paginas || 0);
       console.log(`${nome}: base ${r.total} (abertura ${r.abertura}) → teto ${t.teto}`);
     }

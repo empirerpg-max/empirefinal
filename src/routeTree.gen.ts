@@ -74,6 +74,7 @@ import { Route as PontoDistribuirIndexRouteImport } from './routes/ponto.distrib
 import { Route as PontoDistribuirPlanilhaRouteImport } from './routes/ponto.distribuir.planilha'
 import { Route as PontoPlaylistsIndexRouteImport } from './routes/ponto.playlists.index'
 import { Route as PontoPlaylistsPlanilhaRouteImport } from './routes/ponto.playlists.planilha'
+import { Route as SocialPerfilArtistaRouteImport } from './routes/social_.perfil.$artista'
 import { Route as EmpirePlayPlaylistsIdEditarRouteImport } from './routes/empire-play.playlists.$id.editar'
 
 const IndexRoute = IndexRouteImport.update({
@@ -405,6 +406,11 @@ const PontoPlaylistsPlanilhaRoute = PontoPlaylistsPlanilhaRouteImport.update({
   path: '/planilha',
   getParentRoute: () => PontoPlaylistsRoute,
 } as any)
+const SocialPerfilArtistaRoute = SocialPerfilArtistaRouteImport.update({
+  id: '/social_/perfil/$artista',
+  path: '/social/perfil/$artista',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmpirePlayPlaylistsIdEditarRoute =
   EmpirePlayPlaylistsIdEditarRouteImport.update({
     id: '/editar',
@@ -472,6 +478,7 @@ export interface FileRoutesByFullPath {
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome/': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos/': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao/': typeof EmpirePlayGestaoIndexRoute
@@ -534,6 +541,7 @@ export interface FileRoutesByTo {
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao': typeof EmpirePlayGestaoIndexRoute
@@ -603,6 +611,7 @@ export interface FileRoutesById {
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social_/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome/': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos/': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao/': typeof EmpirePlayGestaoIndexRoute
@@ -673,6 +682,7 @@ export interface FileRouteTypes {
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social/perfil/$artista'
     | '/artistas/$nome/'
     | '/empire-play/albuns-antigos/'
     | '/empire-play/gestao/'
@@ -735,6 +745,7 @@ export interface FileRouteTypes {
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social/perfil/$artista'
     | '/artistas/$nome'
     | '/empire-play/albuns-antigos'
     | '/empire-play/gestao'
@@ -803,6 +814,7 @@ export interface FileRouteTypes {
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social_/perfil/$artista'
     | '/artistas/$nome/'
     | '/empire-play/albuns-antigos/'
     | '/empire-play/gestao/'
@@ -849,6 +861,7 @@ export interface RootRouteChildren {
   AwardsIndexRoute: typeof AwardsIndexRoute
   PontoIndexRoute: typeof PontoIndexRoute
   ToursIndexRoute: typeof ToursIndexRoute
+  SocialPerfilArtistaRoute: typeof SocialPerfilArtistaRoute
   ArtistasNomeIndexRoute: typeof ArtistasNomeIndexRoute
 }
 
@@ -1309,6 +1322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PontoPlaylistsPlanilhaRouteImport
       parentRoute: typeof PontoPlaylistsRoute
     }
+    '/social_/perfil/$artista': {
+      id: '/social_/perfil/$artista'
+      path: '/social/perfil/$artista'
+      fullPath: '/social/perfil/$artista'
+      preLoaderRoute: typeof SocialPerfilArtistaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/empire-play/playlists/$id/editar': {
       id: '/empire-play/playlists/$id/editar'
       path: '/editar'
@@ -1494,6 +1514,7 @@ const rootRouteChildren: RootRouteChildren = {
   AwardsIndexRoute: AwardsIndexRoute,
   PontoIndexRoute: PontoIndexRoute,
   ToursIndexRoute: ToursIndexRoute,
+  SocialPerfilArtistaRoute: SocialPerfilArtistaRoute,
   ArtistasNomeIndexRoute: ArtistasNomeIndexRoute,
 }
 export const routeTree = rootRouteImport
