@@ -41,6 +41,28 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+20. **"Está lento / está caindo" começa na aba Network ou no log, NUNCA no código.** Em 11/12 gastei
+    meia sessão deduzindo causas de lentidão lendo controllers; a resposta veio num print do DevTools
+    do dono: `503` em `/api/empire-play/forum/musicas/...`. Com o código do erro, a causa saiu em
+    minutos. Pedir o print (ou o log) é a PRIMEIRA ação, antes de abrir qualquer arquivo. Os Logs do
+    Worker ficaram ligados no `wrangler.jsonc` (`observability`) justamente pra isso.
+
+21. **Ligar uma aba no "D1 primeiro" troca ESPERA por CPU — e CPU tem teto.** Ler do Google é esperar
+    (não consome o orçamento de CPU do Worker); ler da planilha virtual é um `JSON.parse` POR LINHA
+    dentro do Worker. Toda vez que uma aba entrar no porteiro, varrer quem lê essa aba INTEIRA e
+    cortar antes de ligar: no dia da virada, a Atividade recente puxava 4 abas inteiras (~2.500
+    linhas, ~1,9 MB) a cada 60 s por tela aberta. Medido em bancada: só o parse dá ~7,6 ms, contra
+    teto de 10 ms. Receita pronta: últimas N linhas + título por id (spec 2026-11-26).
+
+22. **Id de tópico circula COM o prefixo do tipo (`musicas_`, `albuns_`, `videos_`).** Quem busca por
+    `id_topico` tem que aceitar as duas formas (`candidatosDoTopico`, em `services/topicoIds.ts`),
+    senão cai no caminho normal — que, com as abas no D1, morre de CPU. Causa do 503 de 11/12.
+
+23. **Cada aba nova no porteiro custava uma ida ao D1 em série (~150 ms).** `estadoAbaSemCache` passou
+    a ler `catalogo_estado_aba` inteira e encher o cache de todas as abas. Ao acrescentar um ALTER,
+    conferir que o caminho comum continua sendo UM batch: `porteiro-d1.test.ts` conta as idas e falha
+    se crescerem.
+
 19. **Tela do Beta que mostra menos que a tela antiga: comparar a ROTA, não a tela.** O álbum
     abria sem faixas e assinado pelo jogador no Beta porque a tela antiga usava o item da
     LISTAGEM (a única que cruzava a aba Musicas) e a do Beta usa só a rota do TÓPICO. Sempre que
@@ -449,7 +471,29 @@ provadas por mutação e no `conferir-tv.sh`.
 - **3 — limpeza:** tirar as 3 abas antigas do Sheets e o `getSemanasPorCodigoUnicoEdicaoCharts` do caminho de leitura.
 - **4 — catraca:** teto automático de pedidos/tempo para a rota do tópico, como `tetos-2-3.mjs` faz com as outras.
 
-### Fórum 100% "D1 primeiro" (11/12) — código pronto, falta a CARGA de cada aba
+### Fórum 100% "D1 primeiro" (11/12) — NO AR, com os 4 consertos do dia
+
+**Estado: as 9 abas estão `on` e carregadas** (Musicas 917, Comentarios_Musicas 1.352,
+Comentarios_Albuns 193, Albuns 109, Extra_Musicas 80, Extra_Albuns 20 + as 3 de vídeo).
+Fila de backup escoando normal. Depois da carga foram precisos 4 consertos, todos no ar:
+
+| Commit | O que era |
+|---|---|
+| `25e0e20` | `CREATE INDEX` da coluna `chave` rodava antes do `ALTER` que a cria: derrubava o lote e o painel de admin inteiro (`no such column: chave`, offset 89) |
+| `6e8b144` | Estado de cada aba custava uma ida ao D1 em série; `garantirTabelas` virara 3 idas. Agora 1 e 1 |
+| `b4c5c4d` | Atividade recente lia 4 abas INTEIRAS a cada 60 s por tela aberta (~2.500 linhas, ~3,7 mi de linhas/dia por tela, contra cota de 5 mi) |
+| `af0d302` | **503 ao abrir tópico de música**: id pedido com prefixo (`musicas_musica_123`) não casava com `id_topico`, caía no caminho normal (5 abas inteiras) e estourava a CPU |
+
+Ainda no Google (decisão do dono pendente): **publicar comentário** lê a aba `Usuários` inteira e a
+`EDIÇÃO CHARTS` inteira e grava no `REGISTRO`. É o que falta para comentar não depender do Google.
+`EDIÇÃO CHARTS` não pode ir pro D1 (é cheia de fórmula) — o caminho seria um índice só do que o
+Fórum precisa dela.
+
+Pedido aberto do dono (11/12), ainda sem desenho: **progresso real em todo envio** — porcentagem e
+etapa ("Preenchendo planilha") refletindo o que o servidor está fazendo de fato, só nos envios.
+Hoje `Gestao.tsx` já tem texto de etapa e porcentagem real no upload de vídeo; o comentário não tem
+nada, e a espera dele é toda dentro do servidor (exigiria a resposta vir em pedaços).
+
 
 Pedido do dono, outra vez e sem rodeio: *"tudo do fórum deve ser d1 primeiro, o google sheets é apenas um backup
 que recebe os dados... eu preciso que a leitura seja no D1, pra comentários, dados dos tópicos, tudo."*
