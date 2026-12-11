@@ -21,6 +21,15 @@
       "database_id": "3abdc744-c320-4aaf-8565-1944e4b216ae"
     }
   ],
+  // Logs do Worker (Observability). Ligado em 11/12 para enxergar as quedas
+  // do Fórum: sem isso o painel não guarda nada e a causa de um erro 1101
+  // (exceção) ou 1102 (CPU estourada) só dava pra adivinhar pelo código.
+  // Fica aqui, versionado, em vez de depender de um clique no painel: um
+  // deploy futuro não desliga sem querer.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
   "vars": {
     "TELEGRAM_MEDIA_SERVICE_URL": "https://empire-telegram-media.onrender.com"
   },
