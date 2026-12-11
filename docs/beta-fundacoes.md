@@ -1577,10 +1577,8 @@ Pedidos de rede por tela (`tetos-4.json`): `/social` 6 → teto 8 (medido 7); ro
 10. `seguindoSocialController` deixa qualquer sessão ler os seguidos de qualquer artista.
 11. ~~Da E3: Metacritic e Empirefork fora da auditoria~~ — **resolvida na rodada de correção**: as duas abas foram corrigidas no visual e
     no toque (regra 7) e a auditoria cobre as 6 abas, sem exceção.
-12. **Da E3**: o `anterior-igual` de `/acervo` a 1300 px (admin) tem um ruído de **HTML**: o `framer-motion` deixa ou não um
-    `opacity: 1` inline nos cartões de revista (a faixa da versão anterior chega antes ou depois da lista). Medido com o controle (o
-    mesmo servidor contra ele mesmo também difere em ~1 de 3 rodadas); o pixel é sempre igual. O veredito de HTML ainda não tem
-    controle (só o de pixel tem).
+12. ~~Da E3: ruído de HTML do `anterior-igual` (framer-motion, `opacity: 1`)~~ — **resolvida (R32)**: o `anterior-igual` ganhou o controle de HTML (`scripts/navegador/html-ruido.mjs`): quando o HTML difere, captura a mesma rota 3 vezes de cada servidor, aprende linha a linha o que muda sozinho e só aceita diferença que seja esse trecho, na mesma linha. Classe, texto ou linha que o controle não viu mudar continua reprovando (prova: `scripts/anterior-igual-html-ruido.test.ts` e mutação de um texto no `/acervo`).
+    Também na conferência (R32): a 2ª chance de uma etapa vale quando o PID que escuta a porta mudou durante ela (o servidor reiniciou), com o motivo no log; `scripts/checar-peneira-servidor-caiu.sh` prova os dois sentidos.
 13. **Da E3**: na versão anterior o recorte de imagem dentro dos modais da Imprensa (página da revista, capa da entrevista) não tem entrada
     própria no histórico (R20): o voltar com o recorte aberto fecha o modal que está por baixo.
 

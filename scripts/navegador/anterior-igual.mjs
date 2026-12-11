@@ -39,6 +39,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tirarGanchosR24 } from './ganchos-r24.mjs';
 import { vereditoDePixels } from './veredito-pixels.mjs';
+import { ruidoEntre, unirRuidos, htmlIgualComControle } from './html-ruido.mjs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { carregarPlaywright, abrirPagina, normalizarHtml, DADOS_INICIO, DADOS_ALBUM } from './comum.mjs';
@@ -51,6 +52,8 @@ const PLAYER = process.env.PLAYER || '';
 // Maior diferença (em pixels) que ainda pode ser ruído de pintura e merece recaptura.
 const RUIDO_MAX_PX = process.env.RUIDO_MAX_PX !== undefined && process.env.RUIDO_MAX_PX !== '' ? Number(process.env.RUIDO_MAX_PX) : 50;
 const ATRASO = Number(process.env.ATRASO_ESTADO_MS) || 0;
+// Capturas extras de cada servidor para o controle de HTML (só quando o HTML difere).
+const CONTROLE_HTML_CAPTURAS = Number(process.env.CONTROLE_HTML_CAPTURAS) || 3;
 // SINO=aberto: antes da foto, toca no sino (painel de notificações aberto, igual nas duas versões).
 const SINO = process.env.SINO || '';
 if (PLAYER && !['mini', 'aberto'].includes(PLAYER)) { console.error('PLAYER deve ser mini ou aberto'); process.exit(2); }
@@ -232,7 +235,21 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   const r24 = tirarGanchosR24(depois.html); // exceção `ganchos-r24` (R24, aprovada pelo dono em 10/12): só o DEPOIS perde os dois ganchos
   ganchosR24 += r24.n;
   const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(r24.html, { buildId: idDoBuild(depois.html), semPreload: true });
-  const htmlIgual = hA === hD;
+  let htmlIgual = hA === hD;
+  // Controle de HTML (pendência 12, R32): o HTML difere? Captura a mesma rota do MESMO servidor mais vezes (os dois lados) e só
+  // normaliza o que o controle viu mudar sozinho, linha a linha. O que o controle não produziu continua reprovando.
+  let notaControleHtml = '';
+  if (!htmlIgual) {
+    const norm = (h, tirar) => normalizarHtml(tirar ? tirarGanchosR24(h).html : h, { buildId: idDoBuild(h), semPreload: true });
+    const doAntes = [hA], doDepois = [hD];
+    for (let k = 0; k < CONTROLE_HTML_CAPTURAS; k++) {
+      doAntes.push(norm((await capturar(ANTES, rota, largura, perfil, depois.caminhos)).html, false));
+      doDepois.push(norm((await capturar(DEPOIS, rota, largura, perfil)).html, true));
+    }
+    const ruido = unirRuidos(ruidoEntre(doAntes), ruidoEntre(doDepois));
+    const r = htmlIgualComControle(hA, hD, ruido);
+    if (r.igual) { htmlIgual = true; notaControleHtml = `html igual depois do controle (ruído do próprio servidor em ${r.linhasRuido} linha(s))`; }
+  }
   let px = await pixelsDiferentes(antes.png, depois.png, caixas);
   // Exceção `seguidores-formula`: a rodada "armou" (tinha caixa marcada) e ela "ocorreu" se o texto de alguma caixa ou
   // os pixels de dentro delas diferem entre as versões. Armou sem ocorrer = AVISO no fim.
@@ -275,7 +292,7 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   const ok = veredito.ok && cedoIgual;
   const corpo = (h) => h.slice(h.indexOf('<body'));
   const soHead = !htmlIgual && corpo(hA) === corpo(hD);
-  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', cedoIgual ? '' : `na foto cedo (700 ms, estado do Beta atrasado) a versão anterior ${antes.cedo ? 'já mostra' : 'não mostra'} a tela e a nova ${depois.cedo ? 'já mostra' : 'não mostra'}`, veredito.motivo, tentativas > 1 ? `(captura repetida ${tentativas - 1}x: ${px.n === 0 ? 'ruído de pintura' : controle ? 'controle decidiu' : 'persiste'})` : '');
+  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? notaControleHtml : soHead ? 'html (só <head>)' : 'html', cedoIgual ? '' : `na foto cedo (700 ms, estado do Beta atrasado) a versão anterior ${antes.cedo ? 'já mostra' : 'não mostra'} a tela e a nova ${depois.cedo ? 'já mostra' : 'não mostra'}`, veredito.motivo, tentativas > 1 ? `(captura repetida ${tentativas - 1}x: ${px.n === 0 ? 'ruído de pintura' : controle ? 'controle decidiu' : 'persiste'})` : '');
   if (!ok) {
     falhas.push(id);
     if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));

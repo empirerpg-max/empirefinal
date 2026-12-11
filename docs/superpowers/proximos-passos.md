@@ -700,9 +700,8 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
 4. **Cor com alfa em oklab/oklch não é medida pela sonda de contraste.** Na Beta usar a cor sem alfa; peças
    com tokens oklch são conferidas só em alvo e corte, e isso fica dito no manual.
 5. **A comparação de HTML do `anterior-igual` tem ruído do framer-motion** (estilo `opacity: 1` residual nas
-   capas), sem diferença de pixel. Foi visto também com controle (mesmo servidor nos dois lados). Pendência 12
-   do manual: dar ao roteiro um controle de HTML. Se acontecer na conferência, rodar só essa etapa de novo e
-   registrar.
+   capas), sem diferença de pixel. Foi visto também com controle (mesmo servidor nos dois lados). Resolvido (R32): o roteiro
+   tem controle de HTML, e a 2ª chance de uma etapa depende de reinício observado do servidor (PID da porta).
 6. **Peça antiga reaproveitada: o que muda é só visual, toque e voltar** (`toque-44`, `data-peca-social`,
    `peca-visual-beta`, histórico só na Beta). Cada regra nova entra no roteiro nos dois sentidos (mutação).
 
