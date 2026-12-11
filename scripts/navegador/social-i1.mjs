@@ -19,6 +19,8 @@ const POSTS = Array.from({ length: 60 }, (_, k) => {
   return mk(k);
 });
 
+const PERFIS = [{ artista: 'Artista Teste', rede: 'Instagram', handle: 'artista.teste', bio: '', avatar_url: '', telegramId: 'outro', seguidores: 10, seguindo: 1 }];
+
 function postsSimulados(req) {
   if (req.method() !== 'GET') return { success: true };
   const q = new URL(req.url()).searchParams;
@@ -42,7 +44,16 @@ const confere = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'FALHA'} ${msg}`); 
 async function abrir(url) {
   const { page, ctx } = await abrirPagina(browser, {
     largura: 390, altura: 844, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, base: BASE_PADRAO,
-    dados: { ...DADOS_MEDIR, '/api/social/posts': postsSimulados },
+    dados: {
+      ...DADOS_MEDIR, '/api/social/posts': postsSimulados,
+      // O perfil do Beta é uma página própria (Task 13): precisa do perfil do artista e das contagens do cabeçalho.
+      '/api/social/perfis': PERFIS,
+      '/api/social/perfil': (req) => {
+        const q = new URL(req.url()).searchParams;
+        const perfil = PERFIS.find((x) => x.artista === q.get('artista') && x.rede === q.get('rede'));
+        return perfil ? { ok: true, perfil, seguindoDigitado: 0, contagens: { posts: 2, seguidores: perfil.seguidores, seguindo: perfil.seguindo }, segue: false } : { ok: false };
+      },
+    },
   });
   await page.goto(BASE_PADRAO + url);
   await page.waitForTimeout(3500);
@@ -65,7 +76,8 @@ try {
   }
   {
     const { page, ctx } = await abrir('/social?artist=Artista%20Teste');
-    await page.getByRole('button', { name: /Instagram/ }).first().click();
+    // O link antigo ?artist= leva para a página do perfil, que abre na rede do artista e lista os posts dele (pelo servidor, não pela 1ª página do feed).
+    await page.locator('[data-rede-perfil="Instagram"]').first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(2500);
     const a = await page.getByText('Post do artista 42').count();
     const b = await page.getByText('Post do artista 55').count();
