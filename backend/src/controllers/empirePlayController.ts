@@ -2,6 +2,7 @@ import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
 import { comPrazo } from "../services/comPrazo";
 import { abaEhD1Primeiro, prepararLinhasPorChave } from "../services/espelhoAbasD1";
+import { candidatosDoTopico } from "../services/topicoIds";
 import { comentariosDasLinhasDoEspelho, type LinhaEspelho } from "./forumController";
 import { guardarRespostaDoTopico, respostaDeTopicoPronta, respostaGuardadaDoTopico } from "../services/cacheRespostaTopico";
 import { sheetsService } from "../services/sheetsService";
@@ -2264,11 +2265,23 @@ async function montarRespostaDoTopico(
         // existia só porque o D1 era cópia atrasada da planilha — a marca de confiança do espelho e a marca de
         // "tópico com comentário que não entrou no D1" (duas leituras de KV por tópico aberto, a menos).
         const comentariosNoD1 = await abaEhD1Primeiro("Comentarios_Musicas");
+        // O app pede o tópico pelo `id` do item, que carrega o prefixo do tipo
+        // ("musicas_musica_123..."); o `id_topico` guardado não tem prefixo.
+        // Sem aceitar as duas formas a música não é achada, o tópico inteiro
+        // cai no caminho normal (5 abas INTEIRAS) e, desde que essas abas
+        // vieram para o D1, a requisição morre de CPU — 503 na tela, com a
+        // prévia sem áudio e "não deu para carregar os comentários" (11/12).
+        // topicoVideoRapido já fazia isso com "videos_".
+        const candidatosTopico = candidatosDoTopico(topicIdParam, "musicas");
         const [doD1, confiaNoEspelho, fotos, topicoSuspeito] = await Promise.all([
           db
             .batch([
-              db.prepare("SELECT * FROM musicas WHERE id_topico = ?").bind(topicIdParam),
-              prepararLinhasPorChave(db as never, "Comentarios_Musicas", [topicIdParam], comentariosNoD1),
+              db
+                .prepare(
+                  `SELECT * FROM musicas WHERE id_topico IN (${candidatosTopico.map(() => "?").join(", ")})`,
+                )
+                .bind(...candidatosTopico),
+              prepararLinhasPorChave(db as never, "Comentarios_Musicas", candidatosTopico, comentariosNoD1),
             ] as never)
             .catch(() => null),
           comentariosNoD1 ? Promise.resolve(true) : comPrazo(espelhoDeComentariosCompleto("musica"), 500, false),
@@ -2349,7 +2362,7 @@ async function montarRespostaDoTopico(
               ? await comPrazo(semanasSeMapaQuente(normalizeComparison(musicaRow!.codigo_unico)), 400, null)
               : null;
             if (semanasRapido !== null) mediaItemRapido.semanasNoChart = semanasRapido;
-            mediaItemRapido.topicId = topicIdParam;
+            mediaItemRapido.topicId = musicaRow!.id_topico || topicIdParam;
             const commentsRapido: unknown[] = doEspelho ?? linhasD1.map((row) => {
               let reactions: Record<string, string[]> = {};
               try {
