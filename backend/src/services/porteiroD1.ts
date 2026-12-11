@@ -18,6 +18,7 @@ import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import {
   PLANILHA_VIRTUAL_ALTERS,
   PLANILHA_VIRTUAL_CREATE_STATEMENTS,
+  PLANILHA_VIRTUAL_INDICES_APOS_ALTER,
   chaveDaLinha,
   ehColunaJaExiste,
   ehConflitoDeLinha,
@@ -96,7 +97,8 @@ export function garantirTabelas(): Promise<void> {
       // Banco que já tinha `planilha_virtual` antes da coluna `chave`: o
       // CREATE TABLE IF NOT EXISTS não acrescenta coluna. Cada ALTER roda
       // sozinho (num batch, o erro derrubaria o lote todo) e "coluna já
-      // existe" é o caso normal — só isso é engolido.
+      // existe" é o caso normal — só isso é engolido. Os índices que usam a
+      // coluna nova vêm depois, pelo mesmo motivo.
       .then(async () => {
         for (const sql of PLANILHA_VIRTUAL_ALTERS) {
           await d
@@ -106,6 +108,9 @@ export function garantirTabelas(): Promise<void> {
               if (!ehColunaJaExiste(err)) throw err;
             });
         }
+        // Só agora: estes índices usam colunas que os ALTERs acabaram de
+        // acrescentar. No lote acima, num banco antigo, falhariam.
+        for (const sql of PLANILHA_VIRTUAL_INDICES_APOS_ALTER) await d.prepare(sql).run();
       })
       .then(() => undefined)
       .catch((err) => {

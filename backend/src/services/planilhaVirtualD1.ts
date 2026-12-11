@@ -22,11 +22,6 @@ export const PLANILHA_VIRTUAL_CREATE_STATEMENTS: string[] = [
     atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (planilha, aba, linha)
   )`,
-  // Índice da coluna-chave de cada aba (ver CHAVE_POR_ABA): é o que deixa o
-  // Fórum pegar SÓ as linhas de comentário de um tópico, em vez da aba
-  // inteira. Sem ele, abrir um tópico leria as ~1.400 linhas de
-  // "Comentarios_Musicas" a cada vez (orçamento de linhas lidas do D1).
-  "CREATE INDEX IF NOT EXISTS idx_planilha_virtual_chave ON planilha_virtual(planilha, aba, chave)",
   `CREATE TABLE IF NOT EXISTS fila_backup_planilha (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     planilha TEXT NOT NULL,
@@ -55,6 +50,22 @@ export const PLANILHA_VIRTUAL_CREATE_STATEMENTS: string[] = [
  * com o erro de "coluna já existe" ignorado por quem chama (porteiroD1).
  */
 export const PLANILHA_VIRTUAL_ALTERS: string[] = ["ALTER TABLE planilha_virtual ADD COLUMN chave TEXT"];
+
+/**
+ * Índices que dependem de uma coluna de PLANILHA_VIRTUAL_ALTERS: só podem ser
+ * criados DEPOIS dos ALTERs. Num banco que já tinha `planilha_virtual` sem a
+ * coluna `chave` (produção, 11/12), criar este índice junto dos CREATE TABLE
+ * falhava com "no such column: chave" e derrubava o lote inteiro — e com ele
+ * todo o painel de admin.
+ *
+ * Índice da coluna-chave de cada aba (ver CHAVE_POR_ABA): é o que deixa o
+ * Fórum pegar SÓ as linhas de comentário de um tópico, em vez da aba inteira.
+ * Sem ele, abrir um tópico leria as ~1.400 linhas de "Comentarios_Musicas" a
+ * cada vez (orçamento de linhas lidas do D1).
+ */
+export const PLANILHA_VIRTUAL_INDICES_APOS_ALTER: string[] = [
+  "CREATE INDEX IF NOT EXISTS idx_planilha_virtual_chave ON planilha_virtual(planilha, aba, chave)",
+];
 
 /** Erro do SQLite quando a coluna do ALTER já existe (o ALTER já rodou antes). */
 export const ehColunaJaExiste = (err: unknown) => /duplicate column name/i.test(err instanceof Error ? err.message : String(err));

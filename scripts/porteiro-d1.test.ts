@@ -22,7 +22,7 @@ const kv = new Map<string, string>();
 let sqliteAtual: any;
 
 const { PLANILHA_VIRTUAL_CREATE_STATEMENTS } = await import(R + "services/planilhaVirtualD1.ts");
-const { definirEstadoAba, estadoAba, limparCacheEstado } = await import(R + "services/porteiroD1.ts");
+const { definirEstadoAba, estadoAba, limparCacheEstado, garantirTabelas } = await import(R + "services/porteiroD1.ts");
 const G = await import(R + "services/googleSheetsService.ts");
 
 async function contarFila(aba: string): Promise<number> {
@@ -199,4 +199,44 @@ test("readUltimasLinhas: aba com menos linhas que n e aba só com cabeçalho", a
   expect(await G.readUltimasLinhas("principal", "Comentarios_MV", 8)).toEqual([]);
   await G.appendRow("principal", "Comentarios_MV", ["t1", "", "j1"]);
   expect(await G.readUltimasLinhas("principal", "Comentarios_MV", 8)).toEqual([["t1", "", "j1"]]);
+});
+
+// Regressão 11/12: em produção a tabela `planilha_virtual` já existia sem a
+// coluna `chave`. O CREATE INDEX dessa coluna rodava no mesmo lote dos CREATE
+// TABLE, antes do ALTER que a acrescenta, e derrubava o lote inteiro
+// ("D1_ERROR: no such column: chave"), quebrando o painel de admin.
+const TABELA_ANTIGA = `CREATE TABLE planilha_virtual (
+    planilha TEXT NOT NULL,
+    aba TEXT NOT NULL,
+    linha INTEGER NOT NULL,
+    celulas_json TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (planilha, aba, linha)
+  )`;
+
+test("banco antigo (sem a coluna chave) migra sozinho ao garantir as tabelas", async () => {
+  const sqlite = instalarFakeD1();
+  sqlite.exec(TABELA_ANTIGA);
+  sqlite.exec("INSERT INTO planilha_virtual (planilha, aba, linha, celulas_json, atualizado_em) VALUES ('p','Musicas',2,'[\"a\"]','x')");
+
+  await garantirTabelas();
+
+  const colunas = sqlite.query("PRAGMA table_info(planilha_virtual)").all().map((c: any) => c.name);
+  expect(colunas).toContain("chave");
+  const indices = sqlite
+    .query("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='planilha_virtual'")
+    .all()
+    .map((i: any) => i.name);
+  expect(indices).toContain("idx_planilha_virtual_chave");
+  // a linha que já estava lá continua lá, com a chave vazia
+  const r = sqlite.query("SELECT linha, chave FROM planilha_virtual").all();
+  expect(r).toEqual([{ linha: 2, chave: null }]);
+});
+
+test("banco novo: garantir as tabelas duas vezes não reclama da coluna chave", async () => {
+  const sqlite = instalarFakeD1();
+  for (const s of PLANILHA_VIRTUAL_CREATE_STATEMENTS) sqlite.exec(s);
+  await garantirTabelas();
+  const colunas = sqlite.query("PRAGMA table_info(planilha_virtual)").all().map((c: any) => c.name);
+  expect(colunas).toContain("chave");
 });
