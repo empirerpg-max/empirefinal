@@ -30,7 +30,7 @@ const chipProto = (texto) => async (page) => { await page.locator('#box button',
 // `anterior`/`beta`: { url, passos }; `proto`: passos no protótipo (cena protótipo | app usa `beta` como app).
 export const CENAS = {
   'social-feed': { rotulo: 'Social › Feed', anterior: { url: '/social' }, beta: { url: '/social' } },
-  'social-videos': { rotulo: 'Social › Vídeos', anterior: { url: '/social', passos: (p) => clicar(p, 'Vídeos') }, beta: { url: '/social', passos: (p) => clicar(p, 'Vídeos') } },
+  'social-videos': { rotulo: 'Social › Vídeos', anterior: null, beta: { url: '/social', passos: (p) => clicar(p, 'Vídeos') } },
   'social-perfis': { rotulo: 'Social › Perfis', anterior: { url: '/social', passos: (p) => clicar(p, 'Perfis') }, beta: { url: '/social', passos: (p) => clicar(p, 'Perfis') } },
   'social-perfil': { rotulo: 'Perfil do artista (uma página, redes dentro)', anterior: null, beta: { url: '/social/perfil/Kai%20Moreau?rede=Instagram' } },
   'social-config': { rotulo: 'Configurar meus perfis', anterior: null, beta: { url: '/social/perfis?artista=Artista%20Teste&rede=Instagram' } },
@@ -39,8 +39,8 @@ export const CENAS = {
   'imprensa-entrevistas': { rotulo: 'Imprensa › Entrevistas', anterior: { url: '/acervo?aba=entrevistas' }, beta: { url: '/acervo?aba=Entrevistas' } },
   'imprensa-revista-aberta': {
     rotulo: 'Imprensa › revista aberta',
-    anterior: { url: '/acervo', passos: async (p) => { await p.locator('img').first().click(); await esperar(p, 900); } },
-    beta: { url: '/acervo?aba=Revistas', passos: async (p) => { await p.locator('img').first().click(); await esperar(p, 900); } },
+    anterior: { url: '/acervo', passos: async (p) => { await p.getByText('Rolling Empire · Nov').first().click(); await esperar(p, 1200); } },
+    beta: { url: '/acervo?aba=Revistas', passos: async (p) => { await p.getByText('Rolling Empire · Nov').first().click(); await esperar(p, 1200); } },
   },
   // protótipo | app
   'proto-feed': { rotulo: 'Social › Feed (protótipo | app)', proto: ver('social'), beta: { url: '/social' } },
