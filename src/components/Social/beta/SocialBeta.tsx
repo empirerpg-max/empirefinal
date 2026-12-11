@@ -48,8 +48,17 @@ export function SocialBeta({
   // ---- aba: da URL (`?aba=`), com os atalhos antigos (?artist= abre a página de perfil; ?aba=News abre a News da tela antiga)
   const abaInicial: AbaSocialBeta | "News" = search.aba === "News" ? ("News" as never) : abaDaUrl(search);
   const [aba, setAba] = useState<AbaSocialBeta | "News">(abaInicial);
-  /** Troca de aba e guarda no `?aba=` (sem nova entrada): o voltar de uma página aberta daqui devolve a mesma aba. */
+  /**
+   * Troca de aba e guarda no `?aba=` (sem nova entrada): o voltar de uma página aberta daqui devolve a mesma aba.
+   * Vídeos não vai para a URL: é uma camada por cima (tem entrada própria no histórico) e fechar devolve a aba de antes.
+   */
+  const abaAntesDeVideos = useRef<AbaSocialBeta>("Feed");
   function mudarAba(nova: AbaSocialBeta) {
+    if (nova === "Videos") {
+      if (aba !== "Videos" && aba !== ("News" as never)) abaAntesDeVideos.current = aba as AbaSocialBeta;
+      setAba(nova);
+      return;
+    }
     setAba(nova);
     const href = router.buildLocation({ to: "/social", search: nova === "Feed" ? {} : { aba: nova } } as never).href;
     window.history.replaceState(window.history.state, "", href);
@@ -246,7 +255,7 @@ export function SocialBeta({
         ) : aba === "Perfis" ? (
           <AbaPerfis perfis={profiles as PerfilSocialApi[]} aoAbrir={ctx.abrirPerfil} aoConfigurar={() => void navigate({ to: "/social/perfis" } as never)} />
         ) : aba === "Videos" ? (
-          <AbaVideos ctx={ctx} aoFechar={() => mudarAba("Feed")} />
+          <AbaVideos ctx={ctx} aoFechar={() => setAba(abaAntesDeVideos.current)} />
         ) : rede === null || salvoComo === null ? (
           <EsqueletoTela forma="lista" abas={false} raiz="div" n={3} />
         ) : (
