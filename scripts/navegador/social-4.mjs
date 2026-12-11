@@ -501,6 +501,90 @@ try {
     }
   }
 
+  if (quer('midia') || quer('perfis')) {
+    // Tá na Mídia (Task 14): grade dos perfis de mídia com "Interagir como". Perfis (Task 14): Configurar + busca + lista de artistas.
+    const novo = (artista, rede, o = {}) => ({ artista, rede, handle: artista.toLowerCase().replace(/\W/g, ''), bio: '', avatar_url: '', telegramId: 'outro', seguidores: 100, seguindo: 1, ...o });
+    const perfis = [
+      ...PERFIS_SOCIAL.filter((p) => p.artista === 'Artista Teste'),
+      novo('Íris Sol', 'Instagram'), novo('Íris Sol', 'Twitter'), novo('Nova Valente', 'Instagram', { handle: 'novavalente' }), novo('Kai Moreau', 'TikTok'),
+      novo('Pitchfork', 'Twitter', { telegramId: 'Todos' }), novo('Revista Pop', 'Instagram', { telegramId: 'Todos' }),
+    ];
+    const dados = { ...DADOS_SOCIAL, '/api/social/perfis': perfis, '/api/artistas/listar-todos': { success: true, data: [{ nome: 'Íris Sol', gravadora: 'Empire' }, { nome: 'Sem Rede', gravadora: 'Indie' }] } };
+    const tela = (pg) => pg.locator('main[data-tela="social-perfil"]');
+    if (quer('midia')) {
+      const { page, ctx, erros } = await abrir(390, { dados });
+      await page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
+      confere(await visivel(page.locator('[data-midia-card]')), 'midia: a grade dos perfis de mídia aparece');
+      const nomes = await page.locator('[data-midia-card] [aria-label^="Abrir o perfil"]').evaluateAll((e) => e.map((x) => x.getAttribute('aria-label')));
+      confere(nomes.length === 2 && nomes.every((n) => /Pitchfork|Revista Pop/.test(n)), 'midia: só perfis de mídia (nenhum artista)', nomes);
+      const alvos = await page.locator('[data-midia-card] button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+      confere(alvos.length === 4 && alvos.every(([w, h]) => w >= 43.5 && h >= 43.5), 'midia: os botões dos cards têm 44 px', alvos);
+      // Interagir como troca quem interage
+      const antes = await page.locator('[data-interagindo-como]').innerText();
+      confere(/Artista Teste/.test(antes), 'midia: começa interagindo como o artista do jogador', antes);
+      await page.locator('[data-midia-card]', { hasText: 'Pitchfork' }).locator('[data-interagir-como]').click();
+      await page.waitForTimeout(500);
+      confere(/Pitchfork/.test(await page.locator('[data-interagindo-como]').innerText()), 'midia: "Interagir como" troca quem interage');
+      confere(await page.locator('[data-midia-card]', { hasText: 'Pitchfork' }).locator('[data-interagir-como]').getAttribute('aria-pressed') === 'true', 'midia: o card escolhido fica marcado');
+      // abrir o perfil e um voltar volta para a grade
+      await page.locator('[data-midia-card] [aria-label="Abrir o perfil de Revista Pop"]').click();
+      confere(await visivel(tela(page)), 'midia: tocar no card abre o perfil');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(1200);
+      confere(await visivel(page.locator('[data-midia-card]')), 'midia: um voltar volta para a grade da aba Tá na Mídia');
+      confere(erros.length === 0, 'midia: sem erro no console', erros.slice(0, 3));
+      await ctx.close();
+      for (const largura of [768, 1300, 1893]) {
+        const r = await abrir(largura, { dados });
+        await r.page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
+        await visivel(r.page.locator('[data-midia-card]'));
+        const ps = await conferirLayoutLargo(r.page, { tela: '[data-tela="social"]' });
+        confere(ps.length === 0, `midia: layout largo ${largura}`, ps);
+        await r.ctx.close();
+      }
+    }
+    if (quer('perfis')) {
+      const { page, ctx, erros } = await abrir(390, { dados });
+      await page.getByRole('button', { name: 'Perfis', exact: true }).click();
+      confere(await visivel(page.locator('[data-configurar-perfis]')), 'perfis: o botão "Configurar meus perfis" aparece');
+      const cb = await page.locator('[data-configurar-perfis]').boundingBox();
+      confere(!!cb && cb.height >= 43.5, 'perfis: "Configurar meus perfis" tem 44 px', cb);
+      await visivel(page.locator('[data-perfil-linha]'));
+      const linhas = () => page.locator('[data-perfil-linha]').evaluateAll((e) => e.map((x) => x.getAttribute('data-perfil-linha')));
+      const todos = await linhas();
+      confere(JSON.stringify(todos) === JSON.stringify(['Artista Teste', 'Íris Sol', 'Nova Valente', 'Kai Moreau', 'Sem Rede']), 'perfis: uma linha por artista (não por rede), sem perfil de mídia, com artista sem rede', todos);
+      const busca = page.getByRole('searchbox', { name: 'Buscar perfil' });
+      await busca.fill('iris');
+      await page.waitForTimeout(300);
+      confere(JSON.stringify(await linhas()) === JSON.stringify(['Íris Sol']), 'perfis: a busca filtra ao digitar, sem acento');
+      await busca.fill('@NOVAVAL');
+      await page.waitForTimeout(300);
+      confere(JSON.stringify(await linhas()) === JSON.stringify(['Nova Valente']), 'perfis: a busca casa o @, sem caixa');
+      await busca.fill('zzzz');
+      await page.waitForTimeout(300);
+      confere(await visivel(page.getByText('Nenhum artista encontrado.'), 1500), 'perfis: busca sem resultado avisa');
+      await busca.fill('');
+      await page.waitForTimeout(300);
+      // tocar num artista abre o perfil; um voltar volta para a lista (aba Perfis)
+      await page.locator('[data-perfil-linha="Nova Valente"]').click();
+      confere(await visivel(tela(page)), 'perfis: tocar num artista abre o perfil');
+      confere(/\/social\/perfil\/Nova%20Valente/.test(await page.evaluate(() => location.pathname)), 'perfis: na página /social/perfil/<artista>');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(1200);
+      confere(await visivel(page.locator('[data-configurar-perfis]')) && (await page.evaluate(() => location.pathname)) === '/social', 'perfis: um voltar volta para a lista de Perfis');
+      confere(erros.length === 0, 'perfis: sem erro no console', erros.slice(0, 3));
+      await ctx.close();
+      for (const largura of [768, 1300, 1893]) {
+        const r = await abrir(largura, { dados });
+        await r.page.getByRole('button', { name: 'Perfis', exact: true }).click();
+        await visivel(r.page.locator('[data-perfil-linha]'));
+        const ps = await conferirLayoutLargo(r.page, { tela: '[data-tela="social"]' });
+        confere(ps.length === 0, `perfis: layout largo ${largura}`, ps);
+        await r.ctx.close();
+      }
+    }
+  }
+
   if (quer('erros')) {
     // Falha nunca vira silêncio: curtir e comentar com resposta de erro e com a rede caída avisam por toast.
     let falha = 'resposta';

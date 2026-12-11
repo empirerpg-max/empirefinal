@@ -94,3 +94,31 @@ export function redeInicial(redeDoPost: string | undefined, perfisDoArtista: Per
 export function redeDaUrl(v: unknown): RedeSocial | undefined {
   return REDES_PERFIL.find((r) => mesmaRede(r, typeof v === "string" ? v : undefined));
 }
+
+/**
+ * Busca da aba Perfis (Task 14): uma linha por ARTISTA (o primeiro perfil dele na ordem da lista), só artistas (perfil de
+ * mídia fica na aba Tá na Mídia). O termo casa o nome ou qualquer @ do artista, sem acento e sem caixa (mesmo critério do
+ * `ArtistaParticipanteInput`, `normalizeNome`). Termo vazio devolve todos. Artista do catálogo sem rede entra com `rede: ""`.
+ */
+export function buscarPerfis(termo: string, perfis: PerfilSocialApi[]): PerfilSocialApi[] {
+  const porArtista = new Map<string, PerfilSocialApi[]>();
+  for (const p of perfis) {
+    if (ehPerfilDeMidia(p)) continue;
+    const k = semAcento(p.artista);
+    porArtista.set(k, [...(porArtista.get(k) ?? []), p]);
+  }
+  const q = semAcento(termo);
+  const arroba = q.startsWith("@");
+  const alvo = arroba ? q.slice(1) : q;
+  const linhas: PerfilSocialApi[] = [];
+  for (const redes of porArtista.values()) {
+    const casa =
+      !alvo
+        ? !arroba || redes.some((r) => !!r.handle)
+        : arroba
+          ? redes.some((r) => semAcento(r.handle).replace(/^@/, "").includes(alvo))
+          : semAcento(redes[0].artista).includes(alvo) || redes.some((r) => semAcento(r.handle).replace(/^@/, "").includes(alvo));
+    if (casa) linhas.push(redes[0]);
+  }
+  return linhas;
+}

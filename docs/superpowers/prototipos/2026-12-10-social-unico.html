@@ -161,6 +161,12 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);out
 .aco[aria-pressed="true"]{color:var(--p-live)}
 .aco[data-ac="repostar"][aria-pressed="true"]{color:var(--p-green)}
 .aco .zero{color:var(--p-muted);font-weight:700}
+/* o selo das curtidas de jogador de verdade: mesma família do trilho, um degrau menor */
+.aco .reais{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:10px;font-weight:800;
+  color:var(--p-accent);font-variant-numeric:tabular-nums}
+.aco .reais svg{width:12px;height:12px;stroke-width:2.2}
+.po.alta .aco .reais{color:#c7b6ff}
+.po.rente .aco .reais,.acoesPost .aco .reais{margin:0 0 0 3px}
 
 /* quem publicou + legenda */
 .pe{position:relative;z-index:2}
@@ -298,8 +304,18 @@ svg.selo{display:inline-block;vertical-align:-2px;margin-left:4px;width:14px;hei
 .opcao small{display:block;color:var(--p-muted);font-size:11.5px}
 .opcao .marca{width:20px;height:20px;flex-shrink:0;color:var(--p-accent)}
 .secLabel{padding:14px 16px 4px;color:var(--p-muted);font-size:11.5px;font-weight:800}
+.selinhoFolha{width:14px;height:14px;vertical-align:-2px;margin-right:4px;color:var(--p-accent)}
+.folhaBody .sub b{color:var(--p-accent)}
 
 /* ───────── a tela do post ───────── */
+/* Onde sobra espaço, o selo vira frase: o número pequeno dito com todas as letras. */
+.linhaReais{display:flex;align-items:center;gap:6px;width:100%;margin-top:14px;padding:10px 12px;
+  min-height:44px;border-radius:14px;background:rgba(149,122,248,.1);border:1px solid rgba(149,122,248,.3);
+  color:var(--p-fg);font-size:12.5px;font-weight:700;text-align:left}
+.linhaReais svg{width:16px;height:16px;flex-shrink:0;color:var(--p-accent)}
+.linhaReais b{color:var(--p-accent);font-weight:900}
+.linhaReais .de{margin-left:auto;color:var(--p-muted);font-weight:700}
+.linhaReais .chev{width:14px;height:14px;color:var(--p-muted)}
 .molduraPost{position:relative;aspect-ratio:1/1;background:var(--p-surface2);overflow:hidden}
 .molduraPost .foto{position:absolute;inset:0}
 .postCorpo{padding:12px 16px 24px}
@@ -416,19 +432,19 @@ const EUS = [
 const POSTS = [
   { a:'Nova Valente', h:'novavalente', g:0, rede:'Instagram', qd:'há 2 h', midia:'foto', foto:0,
     t:'Três semanas de Vidro Quebrado no topo do Global 100. Isso é de vocês.',
-    tags:'#VidroQuebrado #Global100', l:4182, c:312, r:58, curti:true },
+    tags:'#VidroQuebrado #Global100', l:4182, c:312, r:58, lj:9, curti:true },
   { a:'Nova Valente', h:'novavalente', g:0, rede:'Instagram', qd:'há 3 h', midia:'foto', foto:6,
     t:'Vou escrever porque hoje é o dia. Há um ano gravava Vidro Quebrado num quarto emprestado, com um microfone que falhava sempre no mesmo verso, e eu repetia aquele verso até a vizinha bater na parede. Ninguém queria a música. Três gravadoras disseram que não tinha refrão, que não ia tocar, que o público não ia entender. Eu também não entendia direito, mas entendia que era verdade, e verdade é a única coisa que eu sei fazer caber numa música. Hoje são três semanas no topo do Global 100. Não vou fingir que foi sorte e não vou fingir que foi só trabalho, porque foram as duas coisas e mais vocês, que ouviram quando não havia motivo nenhum pra ouvir. Obrigada a quem botou a música em playlist de madrugada, a quem mandou pro amigo, a quem cantou errado no ônibus e gravou mesmo assim. O próximo disco já está sendo escrito e ele é mais barulhento, mais bruto e menos educado, porque é isso que esse ano me ensinou a ser. Se você está aí no começo, sem refrão e sem ninguém, continua. A parede que a vizinha bate é plateia.',
-    tags:'#VidroQuebrado #UmAnoDepois', l:9120, c:1403, r:412, curti:false },
+    tags:'#VidroQuebrado #UmAnoDepois', l:9120, c:1403, r:412, lj:23, curti:false },
   { a:'Kai Moreau', h:'kaimoreau', g:1, rede:'Twitter', qd:'há 4 h', midia:'nenhuma',
     t:'Coroa de Papel sai sexta às 21h. Sem clipe, sem teaser, sem nada. Só a música.',
-    mus:'Coroa de Papel', l:921, c:144, r:12, curti:false },
+    mus:'Coroa de Papel', l:921, c:144, r:12, lj:6, curti:false },
   { a:'Íris Sol', h:'irissol', g:2, rede:'TikTok', qd:'há 6 h', midia:'video', foto:5,
-    t:'Coreografia de Maré Alta. Marca quem vai errar.', tags:'#MaréAlta', l:12400, c:588, r:203, curti:false },
+    t:'Coreografia de Maré Alta. Marca quem vai errar.', tags:'#MaréAlta', l:12400, c:588, r:203, lj:14, curti:false },
   { a:'Empire News', h:'empirenews', g:7, rede:'Instagram', qd:'há 8 h', midia:'foto', foto:3, selo:'Mídia',
-    t:'Capa do mês: quem domina o Global 100 em dezembro.', tags:'#EmpireNews', l:734, c:96, r:41, curti:false },
+    t:'Capa do mês: quem domina o Global 100 em dezembro.', tags:'#EmpireNews', l:734, c:96, r:41, lj:0, curti:false },
   { a:'Lumi Ray', h:'lumiray', g:4, rede:'Instagram', qd:'ontem', midia:'carrossel', foto:8, fotos:7,
-    t:'Bastidores de Ruído Branco, do primeiro take ao último.', tags:'#RuídoBranco', l:2056, c:187, r:33, curti:false,
+    t:'Bastidores de Ruído Branco, do primeiro take ao último.', tags:'#RuídoBranco', l:2056, c:187, r:33, lj:4, curti:false,
     repostou:'Nova Valente' }
 ];
 
@@ -450,6 +466,16 @@ const PERFIS = [
   { n:'Empire News', h:'empirenews', g:7, s:'212,9 mil', seg:true, midia:true }
 ];
 
+// Jogadores de verdade que curtiram — gente de carne e osso jogando, não o público
+// simulado que compõe o número grande.
+const QUEM_CURTIU = [
+  { n:'Dante Vilar', h:'dantevilar', g:3 },
+  { n:'Bia Antunes', h:'biaantunes', g:6 },
+  { n:'Rê Castanho', h:'recastanho', g:9 },
+  { n:'Kai Moreau', h:'kaimoreau', g:1 },
+  { n:'Íris Sol', h:'irissol', g:2 }
+];
+
 const NEWS = [
   { t:'Vidro Quebrado completa três semanas no nº 1', s:'Charts · há 2 h', g:0 },
   { t:'Kai Moreau anuncia Coroa de Papel para sexta', s:'Lançamentos · há 5 h', g:1 }
@@ -458,6 +484,8 @@ const NEWS = [
 /* ═══════════════ ícones ═══════════════ */
 const I = {
   heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+  // Curtida de jogador de verdade: o mesmo coração, menor, com um ponto cheio de selo.
+  curtidaReal:'<path d="M18.4 6.4a4.7 4.7 0 0 0-6.6 0l-.9.9-.9-.9a4.7 4.7 0 0 0-6.6 6.6L10.9 21l7.5-7.9a4.7 4.7 0 0 0 0-6.7z"/><circle cx="19.6" cy="4.6" r="2.9" fill="currentColor" stroke="none"/>',
   comment:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.9 9.9 0 0 1-2.8-.4L3 21l1.5-4.2A8.4 8.4 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>',
   repost:'<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   share:'<path d="M4 12v8h16v-8"/><path d="M12 16V3"/><path d="M8 7l4-4 4 4"/>',
@@ -510,6 +538,19 @@ function abrir(tipo, dado){
   PILHA.push({ tipo, dado });
   history.pushState({ ehSocial:true, n:PILHA.length }, '');
   if (tipo === 'perfil' || tipo === 'post') S.telaAberta = { tipo, dado }; else S.folha = { tipo, dado };
+  render();
+}
+/** Trocar a camada de cima por outra, na MESMA entrada do histórico.
+ *  Fechar com `history.back()` e abrir em seguida não funciona: o `back` é assíncrono,
+ *  então o `pushState` do abrir acontece antes do popstate chegar — e o popstate derruba
+ *  o que acabou de abrir. Aqui a entrada é reaproveitada: um voltar fecha a camada nova
+ *  e devolve o feed, sem passar de novo pelo menu de onde ela veio. */
+function trocar(tipo, dado){
+  if (!PILHA.length) return abrir(tipo, dado);
+  PILHA[PILHA.length - 1] = { tipo, dado };
+  history.replaceState({ ehSocial:true, n:PILHA.length }, '');
+  if (tipo === 'perfil' || tipo === 'post') { S.folha = null; S.telaAberta = { tipo, dado }; }
+  else { S.telaAberta = null; S.folha = { tipo, dado }; }
   render();
 }
 function fechar(){
@@ -570,14 +611,25 @@ function hoje(){
 /* ═══════════════ TELA: Social único (a fusão) ═══════════════ */
 function trilho(p,i,extra){
   const curti = S.curtidas[i], rep = S.reposts[i];
-  const b = (ac,ic,txt,press,lab) => `<button class="aco" data-ac="${ac}" data-i="${i}" ${press!==null?`aria-pressed="${press}"`:''} aria-label="${lab}">${svg(ic)}<span${txt==='0'?' class="zero"':''}>${txt}</span></button>`;
+  const b = (ac,ic,txt,press,lab,extra) => `<button class="aco" data-ac="${ac}" data-i="${i}" ${press!==null?`aria-pressed="${press}"`:''} aria-label="${lab}">${svg(ic)}<span${txt==='0'?' class="zero"':''}>${txt}</span>${extra||''}</button>`;
   return `<aside class="trilho">
-    ${b('curtir','heart',num(p.l + (curti?1:0) - (p.curti?1:0)),curti,curti?'Descurtir':'Curtir')}
+    ${b('curtir','heart',num(p.l + (curti?1:0) - (p.curti?1:0)),curti,
+        (curti?'Descurtir':'Curtir') + '. ' + num(p.l) + ' curtidas no total' + (p.lj?', ' + p.lj + ' de jogadores':''),
+        selinhoReal(p))}
     ${b('comentar','comment',num(p.c),null,'Abrir comentários')}
     ${b('repostar','repost',num(p.r + (rep?1:0)),rep,rep?'Desfazer repost':'Repostar')}
     ${extra||''}
   </aside>`;
 }
+/** Quantas daquelas curtidas vieram de jogador de verdade. Fica DENTRO do botão de
+ *  curtir, não como um quarto item do trilho: é a mesma informação, destrinchada, e o
+ *  trilho continua com três toques. Some quando o post não tem curtida de jogador —
+ *  um zero ali não diferencia nada, só ocupa espaço. */
+function selinhoReal(p){
+  if (!p.lj) return '';
+  return `<span class="reais">${svg('curtidaReal')}${num(p.lj)}</span>`;
+}
+
 /** O ⋯ do post. Compartilhar, que era o quarto botão do trilho, vive dentro dele. */
 function botaoMais(i){
   return `<button class="maisPost" data-ac="mais" data-i="${i}" aria-label="Opções do post">${svg('more')}</button>`;
@@ -620,7 +672,9 @@ function cartao(p,i){
 }
 function stories(){
   const eu = euAtual();
-  const its = [{ meu:true }].concat(POSTS.slice(0,4).map(p => ({ n:p.a.split(' ')[0], g:p.g, novo:true })))
+  const vistos = new Set();
+  const its = [{ meu:true }].concat(POSTS.filter(p => !vistos.has(p.a) && vistos.add(p.a)).slice(0,4)
+      .map(p => ({ n:p.a.split(' ')[0], g:p.g, novo:true })))
     .concat([{ n:'Dante', g:3 },{ n:'Bia', g:6 }]);
   return `<div class="stories" role="list">${its.map(s => s.meu
     ? `<button class="st meu" role="listitem" aria-label="Publicar um story"><span class="ring"><b>+</b></span><small>Seu story</small></button>`
@@ -727,6 +781,23 @@ function folhaNovo(){
     </div></div>`;
 }
 
+/** Quem curtiu de verdade: os jogadores, com nome e @. O número grande do post é o
+ *  público do jogo; esta lista é gente. */
+function folhaCurtidas(i){
+  const p = POSTS[i], quem = QUEM_CURTIU.slice(0, Math.min(p.lj, QUEM_CURTIU.length));
+  const resto = p.lj - quem.length;
+  return `<div class="folha on">
+    <span class="pegaFolha" aria-hidden="true"></span>
+    <div class="folhaTopo"><h2>Quem curtiu de verdade</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
+    <div class="folhaBody">
+      <p class="sub" style="margin:0 0 10px">${svg('curtidaReal','selinhoFolha')}<b>${p.lj}</b> de ${num(p.l)} curtidas vieram de jogadores. O resto é o público do jogo.</p>
+      ${quem.map(q => `<button class="opcao" data-perfil="${q.h}" data-navega="1">
+        <span class="av" style="background:${grad(q.g)}"></span>
+        <span class="mt"><b>${q.n}</b><small>@${q.h}</small></span>${svg('chev','marca')}</button>`).join('')}
+      ${resto > 0 ? `<p class="sub" style="margin:10px 0 0">e mais ${resto} ${resto === 1 ? 'jogador' : 'jogadores'}.</p>` : ''}
+    </div></div>`;
+}
+
 /** Folha Redes: a mesma que o app de hoje já tem, com o símbolo original de cada rede. */
 function folhaRedes(){
   const it = (r) => `<button class="opcao" data-rede="${r}">
@@ -745,6 +816,7 @@ function folhaMais(i){
     <span class="pegaFolha" aria-hidden="true"></span>
     <div class="folhaTopo"><h2>Post de ${p.a}</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
     <div class="folhaBody">
+      ${p.lj ? it('curtidaReal','Quem curtiu de verdade · '+p.lj,`data-folha="curtidas" data-i="${i}" data-navega="1"`) : ''}
       ${it('foto','Abrir o post','data-post="'+i+'" data-navega="1"')}
       ${it('share','Compartilhar','data-toast="Abre o compartilhar do sistema"')}
       ${it('copias','Copiar link do post','data-toast="Link copiado"')}
@@ -758,7 +830,7 @@ function folhaMais(i){
  *  sólido. É aqui que a legenda longa vive — nunca por cima da imagem. */
 function telaPost(i){
   const p = POSTS[i], curti = S.curtidas[i], rep = S.reposts[i];
-  const b = (ac,ic,txt,press,lab) => `<button class="aco" data-ac="${ac}" data-i="${i}" ${press!==null?`aria-pressed="${press}"`:''} aria-label="${lab}">${svg(ic)}<span>${txt}</span></button>`;
+  const b = (ac,ic,txt,press,lab,extra) => `<button class="aco" data-ac="${ac}" data-i="${i}" ${press!==null?`aria-pressed="${press}"`:''} aria-label="${lab}">${svg(ic)}<span>${txt}</span>${extra||''}</button>`;
   return `<section class="tela on">
     <div class="telaTopo"><button class="volta" data-fechar aria-label="Voltar">${svg('volta')}</button>
       <h2>Post de ${p.a}</h2><button class="volta" data-ac="mais" data-i="${i}" aria-label="Opções do post">${svg('more')}</button></div>
@@ -771,8 +843,11 @@ function telaPost(i){
           <span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button>`}</div>
         <p class="legendaCheia">${p.t}</p>
         ${p.tags?`<p class="tags">${p.tags}</p>`:''}
+        ${p.lj ? `<button class="linhaReais" data-folha="curtidas" data-i="${i}">
+          ${svg('curtidaReal')}<b>${p.lj}</b> ${p.lj === 1 ? 'jogador curtiu de verdade' : 'jogadores curtiram de verdade'}
+          <span class="de">de ${num(p.l)} no total</span>${svg('chev','chev')}</button>` : ''}
         <div class="trilho acoesPost">
-          ${b('curtir','heart',num(p.l + (curti?1:0) - (p.curti?1:0)),curti,curti?'Descurtir':'Curtir')}
+          ${b('curtir','heart',num(p.l + (curti?1:0) - (p.curti?1:0)),curti,curti?'Descurtir':'Curtir',selinhoReal(p))}
           ${b('comentar','comment',num(p.c),null,'Abrir comentários')}
           ${b('repostar','repost',num(p.r + (rep?1:0)),rep,rep?'Desfazer repost':'Repostar')}
         </div>
@@ -834,7 +909,8 @@ function render(){
     + (S.folha ? (S.folha.tipo === 'comentarios' ? folhaComentarios(S.folha.dado)
                : S.folha.tipo === 'eu' ? folhaEu()
                : S.folha.tipo === 'redes' ? folhaRedes()
-               : S.folha.tipo === 'novo' ? folhaNovo() : folhaMais(S.folha.dado)) : '')
+               : S.folha.tipo === 'novo' ? folhaNovo()
+               : S.folha.tipo === 'curtidas' ? folhaCurtidas(S.folha.dado) : folhaMais(S.folha.dado)) : '')
     + (S.telaAberta ? (S.telaAberta.tipo === 'post' ? telaPost(S.telaAberta.dado) : telaPerfil(S.telaAberta.dado)) : '');
   notas();
   medirLegendas();
@@ -867,9 +943,12 @@ el('tela').addEventListener('click', e => {
   if (b.dataset.aba) { S.aba = b.dataset.aba; render(); return; }
   if (b.dataset.rede) { S.rede = b.dataset.rede; if (S.folha && S.folha.tipo === 'redes') fechar(); else render(); return; }
   if (b.dataset.eu !== undefined) { S.eu = +b.dataset.eu; fechar(); toast('Agora você interage como ' + euAtual().nome); return; }
-  if (b.dataset.folha) { abrir(b.dataset.folha, b.dataset.i !== undefined ? +b.dataset.i : null); return; }
-  if (b.dataset.perfil) { if (b.dataset.navega) fechar(); abrir('perfil', b.dataset.perfil); return; }
-  if (b.dataset.post !== undefined) { if (b.dataset.navega) fechar(); abrir('post', +b.dataset.post); return; }
+  if (b.dataset.folha) {
+    const dado = b.dataset.i !== undefined ? +b.dataset.i : null;
+    (b.dataset.navega ? trocar : abrir)(b.dataset.folha, dado); return;
+  }
+  if (b.dataset.perfil) { (b.dataset.navega ? trocar : abrir)('perfil', b.dataset.perfil); return; }
+  if (b.dataset.post !== undefined) { (b.dataset.navega ? trocar : abrir)('post', +b.dataset.post); return; }
   if (b.dataset.expandir !== undefined){
     // Abrir e fechar não pode fazer o feed pular: a gente prende o topo do cartão
     // onde ele estava e corrige a rolagem pela diferença.

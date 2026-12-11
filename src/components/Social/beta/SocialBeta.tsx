@@ -2,7 +2,7 @@
 // Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. A aba Vídeos é a `AbaVideos` (Task 12). Tá na Mídia e Perfis seguem na tela antiga, embutida (`legado`),
 // até as próximas tarefas; Imprensa é link para /acervo (R11).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -24,6 +24,9 @@ import { FolhaComentarios } from "./FolhaComentarios";
 import { FeedBeta } from "./FeedBeta";
 import { useContextoSocial } from "./useContextoSocial";
 import { AbaVideos } from "./AbaVideos";
+import { AbaMidia } from "./AbaMidia";
+import { AbaPerfis } from "./AbaPerfis";
+import type { PerfilSocialApi } from "@/lib/social/perfil";
 import type { ContextoSocial } from "./contexto";
 
 type ComposerAberto = { editando: Post | null; tipo: "Instagram" | "Twitter" | "TikTok" | null; modoIg: "Feed" | "Story"; blackout?: string; imagem?: string };
@@ -37,20 +40,33 @@ export function SocialBeta({
   legado: (aba: "Midia" | "Industry" | "News" | "Feed") => ReactNode;
 }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const qc = useQueryClient();
   const { myTgId, admin, contexto, opcoes, meusNomes, ativo, salvoComo, profiles, escolherComo } = useContextoSocial();
   const { carimbo: carimboCriar, voltouAntes } = useCarimboCriar();
 
-  // ---- aba: da URL (`?aba=`), com os atalhos antigos (?artist= abre Perfis; ?aba=News abre a News da tela antiga)
-  const abaInicial: AbaSocialBeta | "News" = search.artist ? "Perfis" : search.aba === "News" ? ("News" as never) : abaDaUrl(search);
+  // ---- aba: da URL (`?aba=`), com os atalhos antigos (?artist= abre a página de perfil; ?aba=News abre a News da tela antiga)
+  const abaInicial: AbaSocialBeta | "News" = search.aba === "News" ? ("News" as never) : abaDaUrl(search);
   const [aba, setAba] = useState<AbaSocialBeta | "News">(abaInicial);
+  /** Troca de aba e guarda no `?aba=` (sem nova entrada): o voltar de uma página aberta daqui devolve a mesma aba. */
+  function mudarAba(nova: AbaSocialBeta) {
+    setAba(nova);
+    const href = router.buildLocation({ to: "/social", search: nova === "Feed" ? {} : { aba: nova } } as never).href;
+    window.history.replaceState(window.history.state, "", href);
+  }
   const abaPrev = useRef({ aba: search.aba, artist: search.artist, carimboCriar });
   useEffect(() => {
     const p = abaPrev.current;
     if (p.aba === search.aba && p.artist === search.artist && p.carimboCriar === carimboCriar) return;
     abaPrev.current = { aba: search.aba, artist: search.artist, carimboCriar };
-    setAba(search.artist ? "Perfis" : search.aba === "News" ? ("News" as never) : abaDaUrl(search));
+    setAba(search.aba === "News" ? ("News" as never) : abaDaUrl(search));
   }, [search.aba, search.artist, carimboCriar]);
+
+  // Link antigo `?artist=` (a página do artista, notificações): abre a página de perfil e substitui esta entrada (sem camada aberta ainda).
+  useEffect(() => {
+    if (search.artist) void navigate({ to: "/social/perfil/$artista", params: { artista: search.artist }, search: {}, replace: true } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.artist]);
 
   // ---- filtro de rede salvo no aparelho (lido no cliente; o 1º desenho é o esqueleto)
   const [rede, setRede] = useState<RedeFiltro | null>(null);
@@ -142,7 +158,7 @@ export function SocialBeta({
     void qc.invalidateQueries({ queryKey: ["social", "stories"] });
   }
 
-  const usaLegado = aba === "Midia" || aba === "Perfis" || aba === ("News" as never) || linkEhNews;
+  const usaLegado = aba === ("News" as never) || linkEhNews;
   const abasTela = ABAS_SOCIAL_BETA.map((id) => ({ id, rotulo: ROTULOS_ABA_SOCIAL[id] }));
 
   return (
@@ -186,7 +202,7 @@ export function SocialBeta({
               aria-pressed={aba === t.id}
               onClick={() => {
                 haptic.selection();
-                setAba(t.id);
+                mudarAba(t.id);
               }}
               className={classePilula(aba === t.id)}
             >
@@ -207,7 +223,7 @@ export function SocialBeta({
               aria-pressed={aba === t.id}
               onClick={() => {
                 haptic.selection();
-                setAba(t.id);
+                mudarAba(t.id);
               }}
               className={classePilula(aba === t.id)}
             >
@@ -220,9 +236,17 @@ export function SocialBeta({
 
       <div className="mx-auto w-full min-w-0 max-w-[640px]">
         {usaLegado ? (
-          legado(aba === ("News" as never) ? "News" : aba === "Perfis" ? "Industry" : aba === "Midia" ? "Midia" : "Feed")
+          legado(aba === ("News" as never) ? "News" : "Feed")
+        ) : aba === "Midia" ? (
+          contexto.isPending && !!myTgId ? (
+            <EsqueletoTela forma="grade" abas={false} raiz="div" n={4} />
+          ) : (
+            <AbaMidia perfis={profiles as PerfilSocialApi[]} ativo={ativo?.nome ?? null} aoAbrir={(p) => ctx.abrirPerfil(p.artista, p.rede)} aoInteragirComo={escolherComo} />
+          )
+        ) : aba === "Perfis" ? (
+          <AbaPerfis perfis={profiles as PerfilSocialApi[]} aoAbrir={ctx.abrirPerfil} aoConfigurar={() => void navigate({ to: "/social/perfis" } as never)} />
         ) : aba === "Videos" ? (
-          <AbaVideos ctx={ctx} aoFechar={() => setAba("Feed")} />
+          <AbaVideos ctx={ctx} aoFechar={() => mudarAba("Feed")} />
         ) : rede === null || salvoComo === null ? (
           <EsqueletoTela forma="lista" abas={false} raiz="div" n={3} />
         ) : (

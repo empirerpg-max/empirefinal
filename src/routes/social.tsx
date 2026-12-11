@@ -221,7 +221,8 @@ function formatCount(n: number | undefined): string {
   return String(v);
 }
 
-const ABAS_SOCIAL = ["Feed", "Midia", "Industry", "News", "Settings"] as const;
+// "Videos" e "Perfis" são abas só da tela nova (Beta: `?aba=` sobrevive ao voltar da página de perfil); a tela antiga as ignora.
+const ABAS_SOCIAL = ["Feed", "Midia", "Industry", "News", "Settings", "Videos", "Perfis"] as const;
 type AbaSocial = (typeof ABAS_SOCIAL)[number];
 
 export const Route = createFileRoute("/social")({
@@ -284,7 +285,8 @@ function SocialRoute() {
 
 function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "Feed" } = {}) {
   const betaSocial = useBeta().estado.versao === "beta";
-  const { postId, artist: artistParam, novo, aba } = Route.useSearch();
+  const { postId, artist: artistParam, novo, aba: abaDaUrlBruta } = Route.useSearch();
+  const aba = abaDaUrlBruta === "Videos" || abaDaUrlBruta === "Perfis" ? undefined : abaDaUrlBruta;
   // postId/artist (links antigos) têm prioridade sobre os atalhos do "Criar".
   const atalhoValido = !postId && !artistParam;
   const socialTabsScroll = useDragScroll<HTMLDivElement>();
