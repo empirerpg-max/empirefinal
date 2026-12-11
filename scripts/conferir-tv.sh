@@ -129,6 +129,10 @@ etapa "peneira do servidor caído (prova)" bash scripts/checar-peneira-servidor-
 # contra ele mesmo) absolve ruído de rasterização, e NÃO pode absolver diferença real.
 etapa "veredito de pixels do anterior-igual (prova)" bun test scripts/anterior-igual-ruido.test.ts
 etapa "controle de HTML do anterior-igual (prova)" bun test scripts/anterior-igual-html-ruido.test.ts
+# O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
+# toque do vizinho: juntar os dois cega a única checagem que protege a versão no ar da
+# mudança global de CSS (`.toque-44 button::after`, que vale nas duas versões).
+etapa "comparador de toque (prova)" bun test scripts/social-comparar-toque.test.ts
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
 # Fase D (Task 1): custo do SERVIDOR por rota de caminho de jogador. Não precisa de
 # servidor nem de rede: o backend roda em processo com o Google e o D1 falsos.
@@ -237,6 +241,12 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "social-4 (casca, feed, repost)" node scripts/navegador/social-4.mjs
   etapa "imprensa-4 (abas, News, links e modais)" node scripts/navegador/imprensa-4.mjs
   etapa "anterior-igual (Imprensa e Social)" env ETAPA=imprensa ANTES="$BASE_ANTERIOR" ROTAS="/acervo,/social" node scripts/navegador/anterior-igual.mjs
+  # Metacritic e Empirefork não têm URL própria na versão anterior: a rota leva `|clicar=<botão>`
+  # e o roteiro clica na aba. Etapa separada para não mudar os dados gravados de `/acervo` e
+  # `/social` acima. A fase mexeu no CSS de link dessas duas abas nas DUAS versões
+  # (`[data-peca-social="imprensa-antiga"] a::after`), então sem elas a prova de "versão
+  # anterior idêntica" tem buraco exatamente onde houve mudança.
+  etapa "anterior-igual (Metacritic e Empirefork)" env ETAPA=imprensa-abas ANTES="$BASE_ANTERIOR" DADOS_EXTRA=imprensa ROTAS="/acervo|clicar=Metacritic,/acervo|clicar=Empirefork" node scripts/navegador/anterior-igual.mjs
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs
