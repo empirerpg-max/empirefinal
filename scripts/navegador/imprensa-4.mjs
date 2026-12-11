@@ -1,14 +1,17 @@
 // Imprensa (fase 4, E3): Task 16 (fileira de 6 abas, News vinda do Social, links antigos) e Task 17 (modais).
 //   node scripts/navegador/imprensa-4.mjs     (BASE padrão :8799; BLOCOS=abas,link,modais)
-// A versão anterior (BASE_ANTERIOR) também é conferida: 5 botões de hoje, sem News no /acervo, News ainda no /social.
+// A versão anterior (mesmo app, chave `versao: anterior`) também é conferida: 5 botões de hoje, sem News no /acervo, News ainda no /social.
 import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
 import { DADOS_SOCIAL } from './dados-social-4.mjs';
 import { conferirLayoutLargo } from './layout-largo.mjs';
+import { SONDA } from './sonda-ux.mjs';
 
 const BASE = BASE_PADRAO;
-const BASE_ANTERIOR = process.env.BASE_ANTERIOR || 'http://localhost:8798';
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
 const quer = (b) => !BLOCOS.length || BLOCOS.includes(b);
+// Só para provar a checagem (mutação) sem esperar o roteiro inteiro: SO=revista,criar-revista LARGURAS=390
+const SO = (process.env.SO || '').split(',').filter(Boolean);
+const LARGURAS = (process.env.LARGURAS || '320,390,1300').split(',').map(Number);
 let falhas = 0;
 const confere = (ok, msg, extra) => { console.log(`${ok ? 'OK   ' : 'FALHA'} ${msg}${ok || extra === undefined ? '' : '  ' + JSON.stringify(extra)}`); if (!ok) falhas++; };
 
@@ -44,12 +47,14 @@ const DADOS = {
 
 async function abrir(largura, { versao = 'beta', rota = '/acervo', perfil = 'jogador', ms = 1800, dados = DADOS, antes } = {}) {
   for (let vez = 1; ; vez++) {
-    const base = versao === 'beta' ? BASE : BASE_ANTERIOR;
+    // As duas versões são servidas pelo MESMO app (a chave `versao`); a base antiga só entra no anterior-igual.
+    const base = BASE;
     const r = await abrirPagina(browser, { largura, altura: 800, perfil, beta: { modo: 'todos', versao }, dados, base });
     try {
       if (antes) await antes(r.page);
       await r.page.goto(base + '/notificacoes');
       await r.page.waitForTimeout(1200);
+      r.page.anterior = await r.page.evaluate(() => location.pathname); // a tela de onde se veio (na versão anterior /notificacoes cai em /)
       await irNoApp(r.page, rota, ms);
       return r;
     } catch (e) {
@@ -212,6 +217,100 @@ try {
       await voltar(page, 1200);
       confere((await caminho(page)).startsWith('/acervo'), 'news: voltar da turnê cai na Imprensa', await caminho(page));
       await ctx.close();
+    }
+  }
+
+  if (quer('modais')) {
+    // ---- Task 17: toque de 44 px (nas duas versões), contraste AA e texto sem "…" (só Beta, R14) e voltar (nas duas).
+    const aba = async (page, nome) => { await page.getByRole('button', { name: nome, exact: true }).first().click(); await page.waitForTimeout(700); };
+    const PECAS = [
+      { id: 'revista', raiz: '[data-peca-social="revista"]', fechar: '[data-peca-social="revista"] [aria-label="Fechar revista"]',
+        abrir: async (page) => { await page.getByText('Rolling Empire · Nov').first().click(); } },
+      { id: 'revista-leitor', raiz: '[data-peca-social="revista"]', pai: 'revista', fechar: '[data-peca-social="revista"] [aria-label="Voltar para a capa"]',
+        abrir: async (page) => { await page.getByText('Rolling Empire · Nov').first().click(); await page.waitForTimeout(500); await page.getByRole('button', { name: /Ler revista/ }).click(); },
+        estaAberta: (page) => page.getByRole('button', { name: 'Próxima página' }).isVisible().catch(() => false) },
+      { id: 'entrevista', raiz: '[data-peca-social="entrevista"]', fechar: '[data-peca-social="entrevista"] [aria-label="Fechar entrevista"]',
+        abrir: async (page) => { await aba(page, 'Entrevistas'); await page.getByText('Entrevista: Íris Sol').first().click(); } },
+      { id: 'criar-revista', raiz: '[data-peca-social="criar-acervo"]', fechar: '[data-peca-social="criar-acervo"] [aria-label="Fechar"]',
+        abrir: async (page) => { await page.locator('button.fixed.size-14').click(); } },
+      { id: 'criar-entrevista', raiz: '[data-peca-social="criar-acervo"]', fechar: '[data-peca-social="criar-acervo"] [aria-label="Fechar"]',
+        abrir: async (page) => { await aba(page, 'Entrevistas'); await page.locator('button.fixed.size-14').click(); } },
+      { id: 'editar-revista', raiz: '[data-peca-social="criar-acervo"]', fechar: '[data-peca-social="criar-acervo"] [aria-label="Fechar"]',
+        abrir: async (page) => { await page.getByText('Rolling Empire · Nov').first().click(); await page.waitForTimeout(500); await page.getByRole('button', { name: 'Editar', exact: true }).click(); } },
+      { id: 'texto-pagina', raiz: '[data-peca-social="texto-pagina"]', pai: 'criar-acervo', fechar: '[data-peca-social="texto-pagina"] [aria-label="Fechar"]',
+        abrir: async (page) => { await page.locator('button.fixed.size-14').click(); await page.waitForTimeout(500); await page.getByRole('button', { name: /\+ Texto/ }).click(); } },
+      { id: 'empirefork-comentarios', raiz: '[data-peca-social="empirefork-comentarios"]', inline: true,
+        abrir: async (page) => { await aba(page, 'Empirefork'); await page.locator('[data-peca-social="empirefork-comentarios"] button').nth(1).click(); } },
+      // Só Beta: as folhas da News (Folha, useHistoryOverlay)
+      { id: 'news-leitura', beta: true, raiz: '[role="dialog"]', fechar: '[role="dialog"] button[aria-label="Fechar"]',
+        abrir: async (page) => { await page.locator('[data-news="nw-1"] button').first().click(); } },
+      { id: 'news-editor', beta: true, raiz: '[role="dialog"]', fechar: '[role="dialog"] button[aria-label="Fechar"]',
+        abrir: async (page) => { await page.getByRole('button', { name: 'Publicar notícia' }).click(); } },
+      { id: 'news-comentarios', beta: true, raiz: '[role="dialog"]', fechar: '[role="dialog"] button[aria-label="Fechar"]',
+        abrir: async (page) => { await page.locator('[data-news="nw-3"] button').first().click(); await page.waitForTimeout(600); await page.getByRole('button', { name: 'Comentar', exact: true }).click(); } },
+    ];
+    const abrirPeca = async (page, p, largura) => { await p.abrir(page); await page.waitForTimeout(900); };
+    const raizAberta = async (page, p) => (p.estaAberta ? p.estaAberta(page) : (await page.locator(p.raiz).count()) > 0);
+
+    for (const versao of ['anterior', 'beta']) for (const largura of LARGURAS) {
+      const rota = versao === 'beta' ? '/acervo?aba=revistas' : '/acervo';
+      for (const p of PECAS) {
+        if (p.beta && versao !== 'beta') continue;
+        if (SO.length && !SO.includes(p.id)) continue;
+        const id = `${versao} ${largura} ${p.id}`;
+        const { page, ctx, erros } = await abrir(largura, { versao, rota: p.id.startsWith('news') ? '/acervo?aba=News' : rota });
+        try {
+          await abrirPeca(page, p, largura);
+          const m = await page.evaluate(SONDA, { raiz: p.raiz, centralizar: true });
+          confere(m.achou, `${id}: aberta`);
+          // Campo de texto não ganha área de toque invisível (::after não vale em <input>): na versão anterior o campo só
+          // cresceria por mudança VISÍVEL, que o R14 reserva ao Beta; lá só o botão entra na conta.
+          const alvos = versao === 'anterior' ? m.alvos.filter((a) => a.n !== 'INPUT' && a.n !== 'TEXTAREA') : m.alvos;
+          confere(alvos.length === 0, `${id}: todo botão com alvo efetivo >= 44 px`, alvos);
+          // As folhas da News são peças NOVAS do Beta, feitas com os tokens de cor (oklch) como toda tela do Beta: a sonda não
+          // mede oklch, então o contraste delas fica com a auditoria padrão; aqui entram alvo, "…" e rolagem. As peças ANTIGAS
+          // reaproveitadas (R14) trocam as cores por hex (`peca-visual-beta`) e aí o contraste é medido de verdade.
+          if (versao === 'beta' && !p.beta) {
+            confere(m.contraste.length === 0, `${id}: contraste AA`, m.contraste);
+            confere(m.naoMedido.length === 0, `${id}: toda cor medível (hex/rgb)`, m.naoMedido.slice(0, 4));
+          }
+          if (versao === 'beta') {
+            confere(m.cortes.length === 0, `${id}: nenhum texto cortado com "…"`, m.cortes);
+          }
+          confere(m.lateral <= 0, `${id}: sem rolagem lateral da página`, m.lateral);
+          confere(erros.length === 0, `${id}: sem erro no console`, erros.slice(0, 3));
+        } catch (e) { confere(false, `${id}: não abriu`, String(e).slice(0, 200)); }
+        await ctx.close();
+      }
+    }
+
+    // voltar: cada caminho de fechar, e um voltar a mais cai na tela anterior (/notificacoes)
+    for (const versao of ['anterior', 'beta']) {
+      const rota = versao === 'beta' ? '/acervo?aba=revistas' : '/acervo';
+      for (const p of PECAS) {
+        if (p.beta && versao !== 'beta') continue;
+        if (SO.length && !SO.includes(p.id)) continue;
+        if (p.inline) continue; // comentários do Empirefork não são camada: abrem e fecham na própria página
+        for (const via of ['x', 'voltar']) {
+          const id = `${versao} ${p.id} fechar por ${via}`;
+          const { page, ctx } = await abrir(390, { versao, rota: p.id.startsWith('news') ? '/acervo?aba=News' : rota });
+          try {
+            const caminho0 = await page.evaluate(() => location.pathname);
+            await abrirPeca(page, p);
+            const n0 = await page.evaluate(() => history.length);
+            if (via === 'x') await page.locator(p.fechar).first().click(); else await voltar(page, 900);
+            await page.waitForTimeout(900);
+            confere(!(await raizAberta(page, p)), `${id}: fechou a peça`);
+            if (p.pai) confere((await page.locator(`[data-peca-social="${p.pai}"]`).count()) > 0, `${id}: a peça de baixo continua aberta`);
+            confere((await page.evaluate(() => location.pathname)) === caminho0, `${id}: continua na Imprensa`, await page.evaluate(() => location.pathname));
+            // a peça de baixo (quando existe) fecha com o próximo voltar; o seguinte cai na tela anterior
+            if (p.pai) { await voltar(page, 800); confere((await page.locator(`[data-peca-social="${p.pai}"]`).count()) === 0, `${id}: o voltar seguinte fecha a peça de baixo`); }
+            await voltar(page, 1200);
+            confere((await page.evaluate(() => location.pathname)) === page.anterior, `${id}: um voltar a mais cai na tela anterior (${page.anterior})`, await page.evaluate(() => location.pathname));
+          } catch (e) { confere(false, `${id}: erro no roteiro`, String(e).slice(0, 200)); }
+          await ctx.close();
+        }
+      }
     }
   }
 } finally {

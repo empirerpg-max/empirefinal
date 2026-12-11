@@ -400,6 +400,14 @@ img {
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
 }
+/* Botão pequeno no canto de uma miniatura que corta o que passa da borda (overflow-hidden): a área de 44 px vai
+   para DENTRO da miniatura, encostada no canto, em vez de centrada no botão (onde seria cortada). */
+.toque-44 button.toque-44-canto::after {
+  left: auto;
+  right: -4px;
+  top: -4px;
+  transform: none;
+}
 /* .peca-visual-beta: só o caminho Beta (prop `visual="beta"`). Troca as cores em oklch por hex
    (a auditoria de contraste só mede rgb/hex) e levanta o cinza do texto secundário. */
 .peca-visual-beta {

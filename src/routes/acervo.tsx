@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useBeta } from "@/hooks/useBeta";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type ReactNode } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Archive,
@@ -36,6 +36,7 @@ import { SmartImg } from "@/components/SmartImg";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { getStoredLogin, ehAdminPorIdLegado } from "@/components/LoginScreen";
 import { useImageCrop } from "@/hooks/use-image-crop";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ScrollRow } from "@/components/ScrollRow";
 import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
 import { AbaNews } from "@/components/Social/beta/AbaNews";
@@ -466,6 +467,7 @@ function AcervoPage() {
         <RevistaViewer
           revista={selectedRevista}
           tgId={tgId}
+          beta={beta}
           onClose={() => setSelectedRevista(null)}
           onEdit={() => {
             setEditingRevista(selectedRevista);
@@ -474,7 +476,7 @@ function AcervoPage() {
         />
       )}
       {selectedEntrevista && (
-        <EntrevistaViewer entrevista={selectedEntrevista} onClose={() => setSelectedEntrevista(null)} />
+        <EntrevistaViewer entrevista={selectedEntrevista} beta={beta} onClose={() => setSelectedEntrevista(null)} />
       )}
       {isCreateOpen && tab !== "news" && tab !== "forbes" && tab !== "metacritic" && tab !== "pitchfork" && (
         <CreateModal
@@ -482,6 +484,7 @@ function AcervoPage() {
           myArtists={myArtists}
           inputCls={inputCls}
           tgId={tgId}
+          beta={beta}
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => {
             setIsCreateOpen(false);
@@ -496,6 +499,7 @@ function AcervoPage() {
           inputCls={inputCls}
           tgId={tgId}
           editing={editingRevista}
+          beta={beta}
           onClose={() => setEditingRevista(null)}
           onCreated={() => {
             setEditingRevista(null);
@@ -771,6 +775,7 @@ function PitchforkActionsBar({
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const login = getStoredLogin();
+  const beta = useBeta().estado.versao === "beta";
 
   async function curtir() {
     if (!login?.id) return;
@@ -814,7 +819,7 @@ function PitchforkActionsBar({
   }
 
   return (
-    <div onClick={(e) => e.stopPropagation()}>
+    <div data-peca-social="empirefork-comentarios" className={classeModal(beta)} onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center gap-2 px-4 pb-3 pt-2">
         <button
           onClick={curtir}
@@ -867,7 +872,7 @@ function PitchforkActionsBar({
                 onChange={(e) => setTexto(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && enviarComentario()}
                 placeholder="Comente essa matéria..."
-                className="flex-1 bg-white/5 border border-white/10 rounded-full px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-primary/50 placeholder:text-muted-foreground/50"
+                className={`flex-1 bg-white/5 border border-white/10 rounded-full px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-primary/50 placeholder:text-muted-foreground/50${beta ? " min-h-11" : ""}`}
               />
               <button
                 onClick={enviarComentario}
@@ -1449,6 +1454,18 @@ function MetacriticTab({
   );
 }
 
+/**
+ * Classes dos modais da Imprensa (Task 17, R14): `toque-44` (alvo efetivo de 44 px, invisível, nas DUAS versões) e,
+ * só no Beta, `peca-visual-beta` (cores em hex que a auditoria mede, texto que quebra em vez de cortar com "…").
+ */
+const classeModal = (beta: boolean) => `toque-44${beta ? " peca-visual-beta" : ""}`;
+
+/** Camada por cima (modal sem componente próprio de folha): entrada própria no histórico; `fechar` é o do X. */
+function CamadaComVoltar({ aoFechar, children }: { aoFechar: () => void; children: (fechar: () => void) => ReactNode }) {
+  const { fechar } = useHistoryOverlay(true, aoFechar);
+  return <>{children(() => fechar())}</>;
+}
+
 // Abre em duas etapas, igual o CodePen de referência (grid → detalhe com
 // capa grande + botão "play" → só aí o conteúdo de verdade): capa expande
 // (layoutId compartilhado com o card do grid) numa hero com título/artista
@@ -1457,15 +1474,20 @@ function MetacriticTab({
 function RevistaViewer({
   revista,
   tgId,
+  beta,
   onClose,
   onEdit,
 }: {
   revista: Revista;
   tgId: string;
+  beta: boolean;
   onClose: () => void;
   onEdit: () => void;
 }) {
   const [lendo, setLendo] = useState(false);
+  // Duas camadas: a revista e, por cima, o leitor página a página (o voltar fecha o leitor e mostra a capa de novo).
+  const { fechar } = useHistoryOverlay(true, onClose);
+  const leitor = useHistoryOverlay(lendo, () => setLendo(false));
   const [page, setPage] = useState(0);
   const total = revista.paginas.length;
   // Dono da revista ou admin pelo id antigo: o servidor ainda só aceita o id
@@ -1480,7 +1502,8 @@ function RevistaViewer({
   return (
     <motion.div
       layoutId={`revista-card-${revista.id}`}
-      className="fixed inset-0 z-[100] bg-black flex flex-col overflow-hidden"
+      data-peca-social="revista"
+      className={`${classeModal(beta)} fixed inset-0 z-[100] bg-black flex flex-col overflow-hidden`}
     >
       {souDono && !lendo && (
         <button
@@ -1495,7 +1518,8 @@ function RevistaViewer({
         </button>
       )}
       <button
-        onClick={lendo ? () => setLendo(false) : onClose}
+        aria-label={lendo ? "Voltar para a capa" : "Fechar revista"}
+        onClick={lendo ? () => leitor.fechar() : () => fechar()}
         className="absolute right-4 z-20 size-9 rounded-full bg-black/50 border border-white/10 grid place-items-center active:scale-90"
         style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
       >
@@ -1532,7 +1556,7 @@ function RevistaViewer({
                   setLendo(true);
                   setPage(0);
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-primary to-fuchsia-600 text-primary-foreground text-xs font-black uppercase tracking-wide shadow-lg active:scale-95 transition-transform"
+                className={`inline-flex items-center gap-2 px-5 py-3 rounded-full ${beta ? "bg-primary" : "bg-gradient-to-r from-primary to-fuchsia-600"} text-primary-foreground text-xs font-black uppercase tracking-wide shadow-lg active:scale-95 transition-transform`}
               >
                 <BookOpenText className="size-4" /> Ler revista
               </button>,
@@ -1582,6 +1606,7 @@ function RevistaViewer({
             )}
             {page > 0 && (
               <button
+                aria-label="Página anterior"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 className="absolute left-2 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 grid place-items-center active:scale-90"
               >
@@ -1590,6 +1615,7 @@ function RevistaViewer({
             )}
             {page < total - 1 && (
               <button
+                aria-label="Próxima página"
                 onClick={() => setPage((p) => Math.min(total - 1, p + 1))}
                 className="absolute right-2 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 grid place-items-center active:scale-90"
               >
@@ -1608,7 +1634,8 @@ function RevistaViewer({
   );
 }
 
-function EntrevistaViewer({ entrevista, onClose }: { entrevista: Entrevista; onClose: () => void }) {
+function EntrevistaViewer({ entrevista, beta, onClose }: { entrevista: Entrevista; beta: boolean; onClose: () => void }) {
+  const { fechar } = useHistoryOverlay(true, onClose);
   const blocos = [
     <div key="head" className="min-w-0">
       <p className="text-[10px] font-black uppercase text-primary truncate">{entrevista.artista}</p>
@@ -1626,7 +1653,7 @@ function EntrevistaViewer({ entrevista, onClose }: { entrevista: Entrevista; onC
   ];
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div data-peca-social="entrevista" className={`${classeModal(beta)} fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6`}>
       <motion.div
         layoutId={`entrevista-card-${entrevista.id}`}
         className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] max-w-lg w-full max-h-[90dvh] overflow-y-auto"
@@ -1642,7 +1669,7 @@ function EntrevistaViewer({ entrevista, onClose }: { entrevista: Entrevista; onC
         <div className="p-6">
           <div className="flex justify-between items-start mb-4 gap-3">
             {blocos[0]}
-            <button onClick={onClose} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
+            <button aria-label="Fechar entrevista" onClick={() => fechar()} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
               <X className="size-4" />
             </button>
           </div>
@@ -1670,6 +1697,7 @@ function CreateModal({
   inputCls,
   tgId,
   editing,
+  beta,
   onClose,
   onCreated,
 }: {
@@ -1678,9 +1706,11 @@ function CreateModal({
   inputCls: string;
   tgId: string;
   editing?: Revista | null;
+  beta: boolean;
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const { fechar } = useHistoryOverlay(true, onClose);
   const [artista, setArtista] = useState(editing?.artista || myArtists[0]?.nome || "");
   const [titulo, setTitulo] = useState(editing?.titulo || "");
   const [submitting, setSubmitting] = useState(false);
@@ -1701,13 +1731,13 @@ function CreateModal({
     targetH: 1200,
     shape: "square",
     title: "Editar página",
-  });
+  }, beta);
   const { cropModal: capaCropModal, cropImage: cropCapa } = useImageCrop({
     targetW: 1200,
     targetH: 675,
     shape: "square",
     title: "Editar capa",
-  });
+  }, beta);
 
   // Toda publicação (revista ou entrevista) precisa estar vinculada a pelo
   // menos 1 música do chart do artista — vira registro em REGISTRO ao
@@ -1808,13 +1838,13 @@ function CreateModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+    <div data-peca-social="criar-acervo" className={`${classeModal(beta)} fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm`}>
       <div className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-black uppercase">
+        <div className="flex justify-between items-center mb-6 gap-3">
+          <h2 className="min-w-0 break-words text-xl font-black uppercase">
             {editing ? "Editar revista" : `Nova ${tab === "revistas" ? "revista" : "entrevista"}`}
           </h2>
-          <button onClick={onClose} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
+          <button aria-label="Fechar" onClick={() => fechar()} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
             <X className="size-4" />
           </button>
         </div>
@@ -1842,7 +1872,7 @@ function CreateModal({
               <p className="text-[10px] font-black uppercase text-muted-foreground">
                 Sobre qual música (ou músicas) do chart?
               </p>
-              <p className="text-[10px] text-muted-foreground/70 font-medium -mt-1 mb-1">
+              <p className={`text-[10px] ${beta ? "text-muted-foreground" : "text-muted-foreground/70"} font-medium -mt-1 mb-1`}>
                 Obrigatório — vira registro no chart pra cada música marcada.
               </p>
               {loadingMusicas ? (
@@ -1907,8 +1937,9 @@ function CreateModal({
                           <img src={resolveImg(url)} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                         )}
                         <button
+                          aria-label={`Remover a página ${i + 1}`}
                           onClick={() => setPaginas((prev) => prev.filter((_, idx) => idx !== i))}
-                          className="absolute top-1 right-1 size-5 rounded-full bg-black/70 grid place-items-center"
+                          className="toque-44-canto absolute top-1 right-1 size-5 rounded-full bg-black/70 grid place-items-center"
                         >
                           <X className="size-3 text-white" />
                         </button>
@@ -2033,7 +2064,7 @@ function CreateModal({
             </>
           )}
 
-          {errorMsg && <p className="text-xs font-bold text-red-400">{errorMsg}</p>}
+          {errorMsg && <p className={`text-xs font-bold ${beta ? "text-destructive" : "text-red-400"}`}>{errorMsg}</p>}
 
           <button
             onClick={handleSubmit}
@@ -2047,11 +2078,13 @@ function CreateModal({
       {paginaCropModal}
       {capaCropModal}
       {textoModal && (
-        <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/80 backdrop-blur-sm">
+        <CamadaComVoltar aoFechar={() => setTextoModal(null)}>
+          {(fecharTexto) => (
+        <div data-peca-social="texto-pagina" className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/80 backdrop-blur-sm">
           <div className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
             <div className="flex justify-between items-center mb-5">
               <h3 className="text-lg font-black uppercase">Página de texto</h3>
-              <button onClick={() => setTextoModal(null)} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
+              <button aria-label="Fechar" onClick={() => fecharTexto()} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
                 <X className="size-4" />
               </button>
             </div>
@@ -2077,7 +2110,7 @@ function CreateModal({
               <button
                 onClick={() => {
                   if (!textoModal.titulo.trim() && !textoModal.corpo.trim()) {
-                    setTextoModal(null);
+                    fecharTexto();
                     return;
                   }
                   const encoded = encodeTextoPagina({ titulo: textoModal.titulo.trim(), corpo: textoModal.corpo.trim() });
@@ -2089,7 +2122,7 @@ function CreateModal({
                     }
                     return [...prev, encoded];
                   });
-                  setTextoModal(null);
+                  fecharTexto();
                 }}
                 className="p-4 min-h-14 bg-primary text-primary-foreground rounded-2xl font-black uppercase tracking-wide active:scale-95 transition-transform"
               >
@@ -2098,6 +2131,8 @@ function CreateModal({
             </div>
           </div>
         </div>
+          )}
+        </CamadaComVoltar>
       )}
     </div>
   );
