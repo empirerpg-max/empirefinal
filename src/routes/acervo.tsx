@@ -377,13 +377,23 @@ function AcervoPage() {
             </div>
           )
         ) : tab === "metacritic" ? (
-          <div data-peca-social="imprensa-antiga" className={classeModal(beta)}>
+          // Só o Beta ganha o embrulho (gancho do alvo de 44 px): na versão anterior o DOM é o da base, sem nó novo.
+          beta ? (
+            <div data-peca-social="imprensa-antiga" className={classeModal(true)}>
+              <MetacriticTab metacritic={metacritic} card={card} />
+            </div>
+          ) : (
             <MetacriticTab metacritic={metacritic} card={card} />
-          </div>
+          )
         ) : tab === "pitchfork" ? (
-          <div data-peca-social="imprensa-antiga" className={classeModal(beta)}>
+          // Só o Beta ganha o embrulho (gancho do alvo de 44 px): na versão anterior o DOM é o da base, sem nó novo.
+          beta ? (
+            <div data-peca-social="imprensa-antiga" className={classeModal(true)}>
+              <PitchforkTab edicoes={pitchfork} />
+            </div>
+          ) : (
             <PitchforkTab edicoes={pitchfork} />
-          </div>
+          )
         ) : loading ? (
           <div className="flex flex-col items-center justify-center p-20 gap-4">
             <Loader2 className="size-8 text-primary animate-spin" />
