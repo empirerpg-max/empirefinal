@@ -1,7 +1,7 @@
 // Tela do Social no Beta (fase 4, Task 9): título, "Interagindo como", "Redes ▾" (só no Feed) e a fileira de abas
-// Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. A aba Vídeos é a `AbaVideos` (Task 12). Tá na Mídia e Perfis seguem na tela antiga, embutida (`legado`),
-// até as próximas tarefas; Imprensa é link para /acervo (R11).
-import { useEffect, useRef, useState, type ReactNode } from "react";
+// Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. Imprensa é link para /acervo (R11); a News mora lá (Task 16) e os links
+// antigos dela (`?aba=News`, `?postId=` de uma News) são levados para a Imprensa.
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,26 +28,19 @@ import { AbaMidia } from "./AbaMidia";
 import { AbaPerfis } from "./AbaPerfis";
 import { invalidarPerfis, type PerfilSocialApi } from "@/lib/social/perfil";
 import type { ContextoSocial } from "./contexto";
+import { destinoDoPostId } from "@/lib/social/imprensa";
 
 type ComposerAberto = { editando: Post | null; tipo: "Instagram" | "Twitter" | "TikTok" | null; modoIg: "Feed" | "Story"; blackout?: string; imagem?: string };
 
-export function SocialBeta({
-  search,
-  legado,
-}: {
-  search: { postId?: string; artist?: string; novo?: 1; aba?: string };
-  /** A tela antiga embutida (sem o cabeçalho dela) para as abas que ainda não foram refeitas. */
-  legado: (aba: "Midia" | "Industry" | "News" | "Feed") => ReactNode;
-}) {
+export function SocialBeta({ search }: { search: { postId?: string; artist?: string; novo?: 1; aba?: string } }) {
   const navigate = useNavigate();
   const router = useRouter();
   const qc = useQueryClient();
   const { myTgId, admin, contexto, opcoes, meusNomes, ativo, salvoComo, profiles, escolherComo } = useContextoSocial();
   const { carimbo: carimboCriar, voltouAntes } = useCarimboCriar();
 
-  // ---- aba: da URL (`?aba=`), com os atalhos antigos (?artist= abre a página de perfil; ?aba=News abre a News da tela antiga)
-  const abaInicial: AbaSocialBeta | "News" = search.aba === "News" ? ("News" as never) : abaDaUrl(search);
-  const [aba, setAba] = useState<AbaSocialBeta | "News">(abaInicial);
+  // ---- aba: da URL (`?aba=`), com os atalhos antigos (?artist= abre a página de perfil; ?aba=News leva à Imprensa)
+  const [aba, setAba] = useState<AbaSocialBeta>(abaDaUrl(search));
   /**
    * Troca de aba e guarda no `?aba=` (sem nova entrada): o voltar de uma página aberta daqui devolve a mesma aba.
    * Vídeos não vai para a URL: é uma camada por cima (tem entrada própria no histórico) e fechar devolve a aba de antes.
@@ -55,7 +48,7 @@ export function SocialBeta({
   const abaAntesDeVideos = useRef<AbaSocialBeta>("Feed");
   function mudarAba(nova: AbaSocialBeta) {
     if (nova === "Videos") {
-      if (aba !== "Videos" && aba !== ("News" as never)) abaAntesDeVideos.current = aba as AbaSocialBeta;
+      if (aba !== "Videos") abaAntesDeVideos.current = aba;
       setAba(nova);
       return;
     }
@@ -68,7 +61,7 @@ export function SocialBeta({
     const p = abaPrev.current;
     if (p.aba === search.aba && p.artist === search.artist && p.carimboCriar === carimboCriar) return;
     abaPrev.current = { aba: search.aba, artist: search.artist, carimboCriar };
-    setAba(search.aba === "News" ? ("News" as never) : abaDaUrl(search));
+    setAba(abaDaUrl(search));
   }, [search.aba, search.artist, carimboCriar]);
 
   // Link antigo `?artist=` (a página do artista, notificações): abre a página de perfil e substitui esta entrada (sem camada aberta ainda).
@@ -140,7 +133,8 @@ export function SocialBeta({
     enabled: !!search.postId,
     queryFn: async () => {
       const data = await (api as any).listarPostsSocial({ id: search.postId });
-      return (Array.isArray(data?.itens) ? data.itens[0] : null) as Post | null;
+      // `?? null`: id que não é de post (News) volta {itens: []}; `undefined` faria a consulta falhar em vez de "não é post".
+      return ((Array.isArray(data?.itens) ? data.itens[0] : null) ?? null) as Post | null;
     },
     ...opcoesConsulta("social"),
   });
@@ -151,6 +145,17 @@ export function SocialBeta({
     setComentarios(postDoLink.data);
   }, [search.postId, postDoLink.data]);
   const linkEhNews = !!search.postId && postDoLink.isSuccess && !postDoLink.data;
+
+  // Link antigo da News: `?aba=News` e o `?postId=` de uma matéria (o sino e o Início mandam) abrem na Imprensa. Substitui esta
+  // entrada (nenhuma camada aberta ainda), então um voltar a mais cai na tela de onde se veio.
+  useEffect(() => {
+    if (search.aba === "News" && !search.postId) void navigate({ to: "/acervo", search: { aba: "News" }, replace: true } as never);
+    else if (search.postId && linkEhNews) {
+      const d = destinoDoPostId(search.postId, true);
+      void navigate({ to: d.to, search: d.search, replace: true } as never);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.aba, search.postId, linkEhNews]);
 
   function abrirComposer(c: Partial<ComposerAberto> = {}) {
     if (!ativo) return;
@@ -168,7 +173,6 @@ export function SocialBeta({
     invalidarPerfis(qc);
   }
 
-  const usaLegado = aba === ("News" as never) || linkEhNews;
   const abasTela = ABAS_SOCIAL_BETA.map((id) => ({ id, rotulo: ROTULOS_ABA_SOCIAL[id] }));
 
   return (
@@ -204,7 +208,7 @@ export function SocialBeta({
         )}
       </div>
 
-      <ScrollRow rotulo="Social" selecionado={aba === ("News" as never) ? "Feed" : aba} className="mb-3">
+      <ScrollRow rotulo="Social" selecionado={aba} className="mb-3">
         {abasTela.slice(0, 3).map((t, i) => (
           <div key={t.id} data-scroll-item={t.id} className={`shrink-0 pr-2 ${i === 0 ? "pl-4" : ""}`}>
             <button
@@ -245,9 +249,7 @@ export function SocialBeta({
       </ScrollRow>
 
       <div className="mx-auto w-full min-w-0 max-w-[640px]">
-        {usaLegado ? (
-          legado(aba === ("News" as never) ? "News" : "Feed")
-        ) : aba === "Midia" ? (
+        {aba === "Midia" ? (
           contexto.isPending && !!myTgId ? (
             <EsqueletoTela forma="grade" abas={false} raiz="div" n={4} />
           ) : (
@@ -270,7 +272,7 @@ export function SocialBeta({
         )}
       </div>
 
-      {!usaLegado && ativo && (
+      {ativo && (
         <button
           type="button"
           onClick={() => abrirComposer()}

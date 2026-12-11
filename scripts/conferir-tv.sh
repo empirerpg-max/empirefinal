@@ -217,6 +217,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Fase 4 (E2, Tasks 8-11): peças antigas do Social (alvo 44 px, contraste e sem "…" só no Beta, voltar, pixels da versão anterior) e a tela nova (casca, feed, repost).
   etapa "social-pecas-antigas" node scripts/navegador/social-pecas-antigas.mjs
   etapa "social-4 (casca, feed, repost)" node scripts/navegador/social-4.mjs
+  etapa "imprensa-4 (abas, News, links e modais)" node scripts/navegador/imprensa-4.mjs
+  etapa "anterior-igual (Imprensa e Social)" env ETAPA=imprensa ANTES="$BASE_ANTERIOR" ROTAS="/acervo,/social" node scripts/navegador/anterior-igual.mjs
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs

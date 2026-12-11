@@ -36,6 +36,10 @@ import { SmartImg } from "@/components/SmartImg";
 import { useTelegramUser, haptic } from "@/lib/telegram";
 import { getStoredLogin, ehAdminPorIdLegado } from "@/components/LoginScreen";
 import { useImageCrop } from "@/hooks/use-image-crop";
+import { ScrollRow } from "@/components/ScrollRow";
+import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
+import { AbaNews } from "@/components/Social/beta/AbaNews";
+import { ABAS_IMPRENSA, abaImprensaDaUrl, idInternoDaAba } from "@/lib/social/imprensa";
 
 // Transição de "capa vira detalhe" (mesmo mecanismo do card de notícia no
 // Social — layoutId + AnimatePresence) e o stagger de entrada do conteúdo
@@ -71,8 +75,11 @@ function encodeTextoPagina(t: TextoPagina): string {
 
 export const Route = createFileRoute("/acervo")({
   // Atalho do "Criar" da casca: aba inicial (Revistas é a de hoje).
-  validateSearch: (s: Record<string, unknown>): { aba?: "revistas" | "entrevistas" } => ({
-    aba: s.aba === "revistas" || s.aba === "entrevistas" ? s.aba : undefined,
+  // Beta: as 6 abas da Imprensa (News, Revistas, ...) e `postId` (matéria de News do sino/Início). A versão anterior só
+  // reconhece revistas/entrevistas (ver `aba` em AcervoPage), como sempre.
+  validateSearch: (s: Record<string, unknown>): { aba?: string; postId?: string } => ({
+    aba: typeof s.aba === "string" && s.aba ? s.aba : undefined,
+    postId: s.postId ? String(s.postId) : undefined,
   }),
   component: AcervoPage,
 });
@@ -154,10 +161,14 @@ function AcervoPage() {
   // jogador não tinha nenhum artista vinculado mesmo tendo (mesmo padrão já
   // usado em /perfil).
   const tgId = (typeof window !== "undefined" ? localStorage.getItem("empire_tg_id") : null) || user?.id || "";
-  const { aba } = Route.useSearch();
-  const [tab, setTab] = useState<"revistas" | "entrevistas" | "forbes" | "metacritic" | "pitchfork">(
+  const { aba: abaBruta, postId } = Route.useSearch();
+  // Beta: News é a aba de entrada; a versão anterior só reconhece revistas/entrevistas, como sempre.
+  const aba = beta ? idInternoDaAba(abaImprensaDaUrl({ aba: abaBruta })) : abaBruta === "revistas" || abaBruta === "entrevistas" ? abaBruta : undefined;
+  const [tabEstado, setTab] = useState<"news" | "revistas" | "entrevistas" | "forbes" | "metacritic" | "pitchfork">(
     aba || "revistas",
   );
+  // A troca de versão não remonta a tela: a anterior nunca mostra a aba News.
+  const tab = !beta && tabEstado === "news" ? "revistas" : tabEstado;
   // "?aba=" mudando com a página aberta, ou o mesmo item do Criar tocado de
   // novo (carimbo novo, ex.: "Revista" depois de trocar de aba aqui): só as trocas.
   const { carimbo } = useCarimboCriar();
@@ -222,11 +233,11 @@ function AcervoPage() {
   }, [tgId]);
 
   return (
-    <div className="flex-1 bg-background min-h-dvh pb-32">
+    <div className="flex-1 bg-background min-h-dvh pb-32" data-tela={beta ? "imprensa" : undefined}>
       {/* max-w trava o conteudo em telas largas (desktop) — sem isso o grid
           de 2 colunas esticava a ponto da capa da revista ocupar quase a
           tela inteira, porque nada limitava a largura do container. */}
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-3xl mx-auto" data-conteudo-beta={beta ? "" : undefined}>
       <div className="px-4 pt-6 pb-4">
         <div className="flex items-center gap-2 mb-1">
           <Archive className="size-5 text-primary" />
@@ -237,6 +248,15 @@ function AcervoPage() {
         </p>
       </div>
 
+      {beta ? (
+        <BarraImprensaBeta
+          tab={tab}
+          aoEscolher={(id) => {
+            haptic.selection();
+            setTab(id);
+          }}
+        />
+      ) : (
       <div className="px-4 flex flex-wrap gap-2 mb-5">
         <button
           onClick={() => {
@@ -316,9 +336,12 @@ function AcervoPage() {
           <Trophy className="size-3.5" /> <span>Awards</span>
         </Link>
       </div>
+      )}
 
       <div className="px-4">
-        {tab === "forbes" ? (
+        {tab === "news" ? (
+          <AbaNews postId={postId} />
+        ) : tab === "forbes" ? (
           forbes === null ? (
             <div className="flex flex-col items-center justify-center p-20 gap-4">
               <Loader2 className="size-8 text-primary animate-spin" />
@@ -425,7 +448,7 @@ function AcervoPage() {
       </div>
       </div>
 
-      {tab !== "forbes" && tab !== "metacritic" && tab !== "pitchfork" && (
+      {tab !== "news" && tab !== "forbes" && tab !== "metacritic" && tab !== "pitchfork" && (
         <button
           onClick={() => {
             haptic.light();
@@ -453,7 +476,7 @@ function AcervoPage() {
       {selectedEntrevista && (
         <EntrevistaViewer entrevista={selectedEntrevista} onClose={() => setSelectedEntrevista(null)} />
       )}
-      {isCreateOpen && tab !== "forbes" && tab !== "metacritic" && tab !== "pitchfork" && (
+      {isCreateOpen && tab !== "news" && tab !== "forbes" && tab !== "metacritic" && tab !== "pitchfork" && (
         <CreateModal
           tab={tab}
           myArtists={myArtists}
@@ -481,6 +504,31 @@ function AcervoPage() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Fileira da Imprensa no Beta: as 6 abas em uma fileira rolável (texto sempre inteiro, nunca "…"), mais o atalho
+ * para as Awards que a tela de hoje já tinha (é um link, não uma aba).
+ */
+function BarraImprensaBeta({ tab, aoEscolher }: { tab: string; aoEscolher: (id: ReturnType<typeof idInternoDaAba>) => void }) {
+  const selecionada = ABAS_IMPRENSA.find((a) => idInternoDaAba(a) === tab) ?? "News";
+  return (
+    <ScrollRow rotulo="Imprensa" selecionado={selecionada} className="mb-4">
+      {ABAS_IMPRENSA.map((a, i) => (
+        <div key={a} data-scroll-item={a} className={`shrink-0 pr-2 ${i === 0 ? "pl-4" : ""}`}>
+          <button type="button" aria-pressed={a === selecionada} onClick={() => aoEscolher(idInternoDaAba(a))} className={classePilula(a === selecionada)}>
+            <IndicadorPilula ativa={a === selecionada} grupo="imprensa-abas" />
+            <RotuloPilula>{a}</RotuloPilula>
+          </button>
+        </div>
+      ))}
+      <div data-scroll-item="Awards" className="shrink-0 pr-4">
+        <Link to="/awards" onClick={() => haptic.selection()} className={classePilula(false)}>
+          <RotuloPilula>Awards</RotuloPilula>
+        </Link>
+      </div>
+    </ScrollRow>
   );
 }
 

@@ -268,7 +268,7 @@ type News = {
   origemShow?: string;
 };
 
-// Beta: a tela nova (SocialBeta, carregada sob demanda) com a tela antiga embutida nas abas ainda não refeitas.
+// Beta: a tela nova (SocialBeta, carregada sob demanda); a News foi para a Imprensa (/acervo).
 // Versão anterior: a tela de sempre, sem nenhuma mudança.
 const SocialBeta = lazy(() => import("@/components/Social/beta/SocialBeta").then((m) => ({ default: m.SocialBeta })));
 
@@ -278,7 +278,7 @@ function SocialRoute() {
   if (!beta) return <SocialPage />;
   return (
     <Suspense fallback={<EsqueletoTela forma="lista" />}>
-      <SocialBeta search={search} legado={(aba) => <SocialPage key={aba} embutida={aba} />} />
+      <SocialBeta search={search} />
     </Suspense>
   );
 }
