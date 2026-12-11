@@ -52,6 +52,11 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   // data ficam na ordem da planilha (crescente).
   `CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, linha ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, linha ASC)`,
+  // Filtro por rede (aba Vídeos, "Redes" do feed, fileira de Stories): `lower(tipo) = lower(?)` casa sem diferenciar caixa
+  // (igual ao `COLLATE NOCASE` de antes) e é o que estes índices cobrem, WHERE e ORDER BY juntos (nada de varrer a tabela).
+  // Expressão e não coluna nova: o `tipo` fica como a planilha e a escrita o gravam, sem backfill.
+  `CREATE INDEX IF NOT EXISTS idx_social_post_rede_data ON social_post(lower(tipo), data_ms DESC, linha ASC)`,
+  `CREATE INDEX IF NOT EXISTS idx_social_post_rede_atividade ON social_post(lower(tipo), ultima_atividade_ms DESC, linha ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC)`,
   // Escrita (Task 5): "próxima linha" = MAX(linha)+1 e a guarda contra duas gravações na mesma linha.
   `CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha)`,
@@ -1100,11 +1105,11 @@ export async function lerPostsDoD1(
     args.push(normalizeComparison(opts.autor));
   }
   if (opts.rede) {
-    onde.push("tipo = ? COLLATE NOCASE");
+    onde.push("lower(tipo) = lower(?)"); // o que idx_social_post_rede_* cobrem
     args.push(normalizeText(opts.rede));
   }
   if (opts.subtipo) {
-    onde.push("subtipo = ? COLLATE NOCASE");
+    onde.push("lower(subtipo) = lower(?)");
     args.push(normalizeText(opts.subtipo));
   }
   if (opts.id) {

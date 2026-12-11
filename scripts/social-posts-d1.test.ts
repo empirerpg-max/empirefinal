@@ -307,6 +307,50 @@ test("as consultas de posts usam índice (sem SCAN do corpo da tabela)", async (
   expect(plano("SELECT * FROM social_comentario WHERE post_id = 'p-1' ORDER BY linha")).toMatch(/idx_social_comentario_post/);
 });
 
+test("filtro por rede/subtipo usa índice que cobre WHERE e ORDER BY (SQL de produção, sem SCAN de tabela nem B-tree de ordenação)", async () => {
+  await migrarELigar();
+  // pega o SQL e os argumentos que `lerPostsDoD1` MANDA ao banco (não uma cópia escrita à mão: foi o ORDER BY copiado
+  // errado, `id DESC` em vez de `linha ASC`, que deixou esse furo passar)
+  const g = globalThis as unknown as { __CATALOGO_DB__: { prepare: (s: string) => { bind: (...a: unknown[]) => unknown } } };
+  const prepOriginal = g.__CATALOGO_DB__.prepare;
+  const capturados: { sql: string; args: unknown[] }[] = [];
+  g.__CATALOGO_DB__.prepare = (sql: string) => {
+    const st = prepOriginal(sql);
+    return { ...st, bind: (...args: unknown[]) => { capturados.push({ sql, args }); return st.bind(...args); } } as never;
+  };
+  const planoDe = async (opts: Parameters<typeof S.lerPostsDoD1>[0]) => {
+    capturados.length = 0;
+    await S.lerPostsDoD1(opts);
+    const c = capturados.find((x) => /FROM social_post/.test(x.sql) && /ORDER BY/.test(x.sql) && !/FROM social_perfil/.test(x.sql))!;
+    expect(c.sql).toMatch(/ORDER BY (data_ms|ultima_atividade_ms) DESC, linha ASC/); // o ORDER BY é o de produção
+    return (sqlite.query("EXPLAIN QUERY PLAN " + c.sql).all(...(c.args as never[])) as { detail: string }[]).map((p) => p.detail).join(" | ");
+  };
+  const cursor = "1780000000000:3";
+  const casos: [string, Parameters<typeof S.lerPostsDoD1>[0], RegExp][] = [
+    ["rede + data", { rede: "TikTok", ordem: "data", limite: 20 }, /idx_social_post_rede_data/],
+    ["rede + atividade", { rede: "TikTok", ordem: "atividade", limite: 20 }, /idx_social_post_rede_atividade/],
+    ["rede + data + cursor", { rede: "TikTok", ordem: "data", limite: 20, cursor }, /idx_social_post_rede_data/],
+    ["rede + atividade + cursor", { rede: "Twitter", ordem: "atividade", limite: 20, cursor }, /idx_social_post_rede_atividade/],
+    ["rede + subtipo + desde (fileira de Stories)", { rede: "Instagram", subtipo: "Story", desde: 1, ordem: "data" }, /idx_social_post_rede_data/],
+  ];
+  for (const [nome, opts, indice] of casos) {
+    const plano = await planoDe(opts);
+    expect({ nome, plano }).toEqual({ nome, plano: expect.stringMatching(indice) });
+    expect({ nome, plano }).toEqual({ nome, plano: expect.not.stringMatching(/SCAN social_post(?! USING)|USE TEMP B-TREE/) });
+  }
+  g.__CATALOGO_DB__.prepare = prepOriginal;
+});
+
+test("filtro por rede continua sem diferenciar caixa e traz o que trazia (aba Vídeos: TikTok)", async () => {
+  await migrarELigar();
+  sqlite.query("INSERT INTO social_post (id, tipo, subtipo, autor, autor_norm, texto, media_url, analytics_json, data, telegram_id, media_tipo, material_json, extra_media_json, audio_json, ultima_atividade_ms, data_ms, linha) VALUES ('p-tt', 'TikTok', '', 'Nova', 'nova', 't', '', '{}', '', '77', 'video', '', '', '', 5, 5, 99)").run();
+  for (const rede of ["TikTok", "tiktok", "TIKTOK"]) {
+    expect((await S.lerPostsDoD1({ rede, ordem: "data" })).itens.map((p: { id: string }) => p.id)).toEqual(["p-tt"]);
+    expect((await S.lerPostsDoD1({ rede, ordem: "atividade" })).itens.map((p: { id: string }) => p.id)).toEqual(["p-tt"]);
+  }
+  expect((await S.lerPostsDoD1({ rede: "instagram", subtipo: "feed" })).itens.map((p: { id: string }) => p.id)).toEqual(["p-1"]);
+});
+
 // ---------- queda: D1 vazio ou com erro cai na planilha ----------
 test("D1 ligado mas vazio (ninguém migrou): cai na planilha com o mesmo JSON", async () => {
   const antigo = [await jPosts(), await jPerfis(), await jNews(), await jComentarios("p-1")];
