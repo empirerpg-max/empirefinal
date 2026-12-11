@@ -1,6 +1,6 @@
 // Fase 4, Task 10: lógica pura do Feed do Beta.
 import { describe, expect, test } from "bun:test";
-import { paginasEmLista, linhaDeRepost, tempoRelativo, linkDoPost, textoCurtidas, gruposDeStory, ehStory } from "../src/lib/social/feed";
+import { estadoDaAbaVideos, paginasEmLista, linhaDeRepost, tempoRelativo, linkDoPost, textoCurtidas, gruposDeStory, ehStory } from "../src/lib/social/feed";
 
 const p = (id: string, extra: Record<string, unknown> = {}) => ({ id, tipo: "Instagram", autor: "A", handle: "a", texto: id, analytics: { likes: 0, comments: 0, shares: 0 }, data: "2026-12-01T10:00:00Z", ...extra }) as any;
 
@@ -95,5 +95,18 @@ describe("Stories: o agrupamento novo é idêntico ao da tela antiga", () => {
     expect(JSON.stringify(gruposDeStory(posts, agora))).toBe(JSON.stringify(gruposAntes(posts, agora)));
     expect(gruposDeStory(posts, agora).map((g) => g.autor)).toEqual(["Kai", "Íris"]);
     expect(gruposDeStory(posts, agora)[0].items.map((x) => x.id)).toEqual(["s2", "s1"]); // mais antigo primeiro
+  });
+});
+
+describe("estadoDaAbaVideos (aba Vídeos nunca diz 'Nenhum vídeo' com mais página por vir)", () => {
+  test("com vídeo: lista", () => {
+    expect(estadoDaAbaVideos({ qtdVideos: 2, hasNextPage: true, isFetchingNextPage: false })).toBe("lista");
+  });
+  test("primeira página sem vídeo mas com próxima: carregando (e pede mais), não vazio", () => {
+    expect(estadoDaAbaVideos({ qtdVideos: 0, hasNextPage: true, isFetchingNextPage: false })).toBe("carregando");
+    expect(estadoDaAbaVideos({ qtdVideos: 0, hasNextPage: false, isFetchingNextPage: true })).toBe("carregando");
+  });
+  test("sem vídeo e sem próxima página: vazio de verdade", () => {
+    expect(estadoDaAbaVideos({ qtdVideos: 0, hasNextPage: false, isFetchingNextPage: false })).toBe("vazio");
   });
 });

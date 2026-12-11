@@ -75,3 +75,12 @@ export function gruposDeStory(posts: Post[], agora: number = Date.now(), ttlMs =
   grupos.sort((a, b) => new Date(b.items[b.items.length - 1].data).getTime() - new Date(a.items[a.items.length - 1].data).getTime());
   return grupos;
 }
+
+/**
+ * O que a aba Vídeos mostra. "Nenhum vídeo" só vale quando NÃO há mais página: a primeira página pode vir sem nenhum
+ * TikTok com vídeo (só texto/foto) e a próxima ter. Com `proximoCursor` o certo é pedir mais (e enquanto isso, carregando).
+ */
+export function estadoDaAbaVideos(a: { qtdVideos: number; hasNextPage: boolean; isFetchingNextPage: boolean }): "lista" | "carregando" | "vazio" {
+  if (a.qtdVideos > 0) return "lista";
+  return a.hasNextPage || a.isFetchingNextPage ? "carregando" : "vazio";
+}

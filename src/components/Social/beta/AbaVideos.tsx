@@ -2,14 +2,14 @@
 // cima. É o `TikTokViewer` da Task 8 aberto como aba (não há visualizador novo): fica ao lado da lateral da casca no
 // computador (`telaFixa`), o voltar fecha só ele e devolve a aba Feed. Dados de 20 em 20 (`cursor` opaco do servidor);
 // a próxima página é pedida quando o vídeo à vista é um dos 3 últimos.
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Video } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
 import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
-import { paginasEmLista, ehStory } from "@/lib/social/feed";
+import { paginasEmLista, ehStory, estadoDaAbaVideos } from "@/lib/social/feed";
 import type { Post } from "@/lib/social/tipos";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { useAcoesPost } from "./useAcoesPost";
@@ -34,8 +34,13 @@ export function AbaVideos({ ctx, aoFechar }: { ctx: ContextoSocial; aoFechar: ()
   const ids = useMemo(() => videos.map((p) => p.id), [videos]);
   const acoes = useAcoesPost(ctx, (id) => todos.find((p) => p.id === id));
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = consulta;
+  const estado = estadoDaAbaVideos({ qtdVideos: ids.length, hasNextPage: !!hasNextPage, isFetchingNextPage });
+  // Páginas sem nenhum vídeo no meio: segue pedindo até achar um (ou acabar). Em erro para, a tela de erro tem "Tentar de novo".
+  useEffect(() => {
+    if (estado === "carregando" && hasNextPage && !isFetchingNextPage && !consulta.isError) void fetchNextPage();
+  }, [estado, hasNextPage, isFetchingNextPage, consulta.isError, fetchNextPage]);
 
-  if (consulta.isPending) return <EsqueletoTela forma="lista" abas={false} raiz="div" n={3} />;
+  if (consulta.isPending || (estado === "carregando" && !consulta.isError)) return <EsqueletoTela forma="lista" abas={false} raiz="div" n={3} />;
   if (consulta.isError) {
     return (
       <div role="alert" data-aba-social="videos" className="mx-4 rounded-[20px] bg-superficie-1 p-6 text-center">
@@ -47,7 +52,7 @@ export function AbaVideos({ ctx, aoFechar }: { ctx: ContextoSocial; aoFechar: ()
       </div>
     );
   }
-  if (ids.length === 0) {
+  if (estado === "vazio") {
     return (
       <div data-aba-social="videos" className="mx-4 flex flex-col items-center gap-2 rounded-[20px] border border-dashed border-linha p-8 text-center">
         <Video aria-hidden="true" className="size-8 text-texto-secundario" />

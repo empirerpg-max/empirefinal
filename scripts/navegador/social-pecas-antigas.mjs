@@ -12,6 +12,7 @@ import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
 import { SONDA } from './sonda-ux.mjs';
+import { compararToque } from './comparar-toque.mjs';
 import { DADOS_SOCIAL, POSTS_SOCIAL, postsSimulados, AGORA } from './dados-social-4.mjs';
 
 const BASE = BASE_PADRAO;
@@ -228,23 +229,6 @@ const TOQUE = () => {
   }
   return saida;
 };
-/** Compara o toque base × agora: devolve { problemas, ampliados }. */
-function compararToque(base, agora) {
-  if (base.length !== agora.length) return { problemas: [`${base.length} controles na base × ${agora.length} agora`], ampliados: 0 };
-  const problemas = []; let ampliados = 0;
-  base.forEach(([k, pb], i) => {
-    const [ka, pa] = agora[i];
-    if (k !== ka) { problemas.push(`controle diferente: ${k} × ${ka}`); return; }
-    pb.forEach((b, j) => {
-      const a = pa[j];
-      if (a === b) return;
-      if (b === 'EU') problemas.push(`${k}: perdeu o toque (agora cai em ${a})`);
-      else if (a === 'EU' || a.startsWith('CTL:')) ampliados++;
-      else problemas.push(`${k}: o toque que caía em ${b} agora cai em ${a} (não é controle)`);
-    });
-  });
-  return { problemas, ampliados };
-}
 if (VERSOES.includes('anterior') && !process.env.SEM_PIXEL) {
   for (const [peca, variante] of ESTADOS_PIXEL.filter(([p, v]) => !process.env.SO_ESTADO || process.env.SO_ESTADO === p + '/' + v)) {
     for (const largura of [320, 390, 1300]) {
