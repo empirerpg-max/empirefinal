@@ -58,8 +58,17 @@ interface FlagsKvLike {
 }
 const flagsKv = () => (globalThis as Record<string, unknown>).__FLAGS_KV__ as FlagsKvLike | undefined;
 
-/** Leitura do caminho do pedido: só KV, nunca Google, nunca D1. */
+/**
+ * Leitura do caminho do pedido: só KV, nunca Google, nunca D1 — com uma
+ * exceção que não custa nada: aba "D1 primeiro" (fases 2 e 3) não precisa de
+ * marca nenhuma. Lá a gravação do comentário ACONTECE no D1, então a lista do
+ * D1 é a lista, sempre completa por construção; a marca existia só para o
+ * tempo em que o D1 era uma cópia atrasada da planilha. (`abaEhD1Primeiro` lê
+ * o estado da aba, com cache de 30 s por servidor.)
+ */
 export async function espelhoDeComentariosCompleto(tipo: TipoComentario): Promise<boolean> {
+  const { abaEhD1Primeiro } = await import("./espelhoAbasD1");
+  if (await abaEhD1Primeiro(ABA_ESPELHADA_DE_COMENTARIO[tipo])) return true;
   const kv = flagsKv();
   if (!kv) return false;
   try {
@@ -89,6 +98,10 @@ export async function conferirEspelhoDeComentarios(tipo: TipoComentario): Promis
     const db = getCatalogoDb();
     if (!db) return false;
     const aba = ABA_ESPELHADA_DE_COMENTARIO[tipo];
+    // Aba "D1 primeiro": não existe espelho para conferir (e a contagem daria
+    // "fora de dia" para sempre, apagando uma marca que já não é usada).
+    const { abaEhD1Primeiro } = await import("./espelhoAbasD1");
+    if (await abaEhD1Primeiro(aba)) return true;
     const [colunaA, contagem] = await Promise.all([
       googleSheetsService.principal.readValues(aba, "A:A").catch(() => [] as string[][]),
       db

@@ -17,10 +17,11 @@ export const INTERVALO_MS = 10 * 60 * 1000;
 export const TETO_LINHAS_DIA = 150_000;
 
 /**
- * Cada reconstrução lê no D1 ~1 linha por comentário de vídeo (as abas de música e
- * álbum vêm da planilha). Como os comentários só crescem, o intervalo cresce junto
- * para a conta do dia nunca passar de TETO_LINHAS_DIA: 10 min até ~1.040 comentários
- * de vídeo, depois o necessário (ex.: 3.000 → 29 min), no máximo 24 h.
+ * Cada reconstrução lê no D1 ~1 linha por comentário de aba que já é "D1
+ * primeiro" (o que ainda está na planilha não custa linha de D1). Como os
+ * comentários só crescem, o intervalo cresce junto para a conta do dia nunca
+ * passar de TETO_LINHAS_DIA: 10 min até ~1.040 comentários, depois o
+ * necessário (ex.: 3.000 → 29 min), no máximo 24 h.
  */
 export function intervaloPara(comentariosVideo: number): number {
   const linhas = Math.max(0, comentariosVideo) + 5;
@@ -29,10 +30,15 @@ export function intervaloPara(comentariosVideo: number): number {
   return Math.min(24 * 60 * 60 * 1000, Math.max(INTERVALO_MS, ms));
 }
 
-/** Soma dos comentários de vídeo no resumo guardado (chaves `video:`). */
-export function comentariosVideoNoResumo(r: ResumoForum): number {
+/**
+ * Soma dos comentários que a próxima reconstrução vai LER DO D1 — os dos tipos
+ * cuja aba já é "D1 primeiro" (hoje `video` sempre; `musica` e `album` conforme
+ * a carga de cada uma). Comentário de aba que ainda vem da planilha não entra:
+ * não gasta linha de D1 nenhuma.
+ */
+export function comentariosLidosDoD1(r: ResumoForum, tiposNoD1: readonly string[] = ["video"]): number {
   let n = 0;
-  for (const [k, v] of Object.entries(r)) if (k.startsWith("video:")) n += v.total || 0;
+  for (const [k, v] of Object.entries(r)) if (tiposNoD1.some((t) => k.startsWith(`${t}:`))) n += v.total || 0;
   return n;
 }
 const TRAVA_MS = 60 * 1000;
@@ -144,7 +150,12 @@ function parseJson(json: string): ResumoForum {
   }
 }
 
-async function obterSemCache(db: D1DatabaseLike, carregar: () => Promise<ComentarioParaResumo[]>, agora: number) {
+async function obterSemCache(
+  db: D1DatabaseLike,
+  carregar: () => Promise<ComentarioParaResumo[]>,
+  agora: number,
+  tiposNoD1: readonly string[],
+) {
   await garantirTabela(db);
   let linha = await lerLinha(db);
   if (!linha) {
@@ -152,7 +163,7 @@ async function obterSemCache(db: D1DatabaseLike, carregar: () => Promise<Comenta
     linha = { json: "{}", gerado_em: 0 };
   }
   const anterior = { dados: parseJson(linha.json), geradoEm: linha.gerado_em };
-  if (agora - linha.gerado_em <= intervaloPara(comentariosVideoNoResumo(anterior.dados))) return anterior;
+  if (agora - linha.gerado_em <= intervaloPara(comentariosLidosDoD1(anterior.dados, tiposNoD1))) return anterior;
 
   // Só quem conseguir mudar `gerando_ate` reconstrói; os outros recebem o guardado.
   const trava = await db
@@ -183,12 +194,14 @@ async function obterSemCache(db: D1DatabaseLike, carregar: () => Promise<Comenta
 export async function obterResumoForum(
   carregar: () => Promise<ComentarioParaResumo[]>,
   agora: number = Date.now(),
+  /** Tipos cujas abas já são "D1 primeiro" (contam para o teto de linhas lidas). */
+  tiposNoD1: readonly string[] = ["video"],
 ): Promise<{ dados: ResumoForum; geradoEm: number }> {
   const db = getCatalogoDb();
   if (!db) throw new Error("Banco do catálogo (D1) indisponível.");
   if (cacheMem && cacheMem.db === db && cacheMem.ate > agora) return { dados: cacheMem.dados, geradoEm: cacheMem.geradoEm };
-  if (emAndamento) return aguardarCompartilhada(emAndamento, () => obterSemCache(db, carregar, agora));
-  const p = obterSemCache(db, carregar, agora)
+  if (emAndamento) return aguardarCompartilhada(emAndamento, () => obterSemCache(db, carregar, agora, tiposNoD1));
+  const p = obterSemCache(db, carregar, agora, tiposNoD1)
     .then((r) => {
       cacheMem = { db, dados: r.dados, geradoEm: r.geradoEm, ate: agora + CACHE_MEM_MS };
       return r;

@@ -121,7 +121,7 @@ test("integridade acusa diferença e não altera o D1", async () => {
   expect(logs[0]).toContain("NÃO foi alterado");
 });
 
-test("status lista as 3 abas (e funciona num D1 sem as tabelas novas)", async () => {
+test("status lista todas as abas do porteiro (e funciona num D1 sem as tabelas novas)", async () => {
   instalarFakeD1();
   await A.carregarAba("Music Videos", RAPIDO);
   const s = await A.statusAbas();
@@ -129,5 +129,30 @@ test("status lista as 3 abas (e funciona num D1 sem as tabelas novas)", async ()
     ["Music Videos", "on", 2, 0],
     ["Comentarios_MV", "off", 0, 0],
     ["VIDEOS_PENDENTES_EMPIRE_TV", "off", 0, 0],
+    // Fases 2 e 3 (Fórum): entram desligadas — ligar é a carga, aba por aba.
+    ["Musicas", "off", 0, 0],
+    ["Comentarios_Musicas", "off", 0, 0],
+    ["Albuns", "off", 0, 0],
+    ["Comentarios_Albuns", "off", 0, 0],
+    ["Extra_Musicas", "off", 0, 0],
+    ["Extra_Albuns", "off", 0, 0],
+  ]);
+});
+
+test("carga de aba do Fórum guarda a chave de cada linha (é o que o tópico consulta)", async () => {
+  planilha["Comentarios_Musicas"] = [
+    ["ID do tópico", "Jogador", "Nome", "Comentário"],
+    ["musica_1", "1", "Ana", "oi"],
+    ["musica_2", "2", "Bia", "outro"],
+  ];
+  expect(await A.carregarAba("Comentarios_Musicas", RAPIDO)).toEqual({ ok: true, linhas: 3 });
+  const r = await (globalThis as any).__CATALOGO_DB__
+    .prepare("SELECT linha, chave FROM planilha_virtual WHERE aba = ? ORDER BY linha")
+    .bind("Comentarios_Musicas")
+    .all();
+  expect(r.results).toEqual([
+    { linha: 1, chave: "id do topico" },
+    { linha: 2, chave: "musica_1" },
+    { linha: 3, chave: "musica_2" },
   ]);
 });

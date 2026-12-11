@@ -146,7 +146,7 @@ export async function invalidarNoKv(chave: string): Promise<void> {
  */
 const DERIVADOS_POR_ABA: Record<string, readonly string[]> = {
   "EDIÇÃO CHARTS": ["edicaoCharts:semanas-por-codigo"],
-  "EDIÇÃO CHARTS ÁLBUMS": ["edicaoChartsAlbuns:faixas-por-codigo"],
+  "EDIÇÃO CHARTS ÁLBUMS": ["edicaoChartsAlbuns:faixas-por-codigo", "forum:semanas-albuns"],
   Comentarios: ["forum:comentarios-legado"],
   Comentarios_EmpirePlay: ["forum:comentarios-empireplay-legado"],
   Topicos_EmpirePlay: ["forum:topicos-empireplay-legado"],

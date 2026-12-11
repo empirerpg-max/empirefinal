@@ -7,7 +7,7 @@ import { googleDireto } from "../services/googleSheetsService";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { substituirAba, indiceParaColuna } from "../services/planilhaVirtualD1";
 import {
-  ABAS_D1_PRIMEIRO_FASE1,
+  ABAS_D1_PRIMEIRO,
   PLANILHA_PRINCIPAL_ID as P,
   definirEstadoAba,
   estadoAba,
@@ -19,8 +19,8 @@ import {
 import { despacharFila } from "../services/despachanteFilaBackup";
 import { requestProvesAdmin } from "../services/sessionService";
 
-type Aba = (typeof ABAS_D1_PRIMEIRO_FASE1)[number];
-const ehAba = (a: string): a is Aba => (ABAS_D1_PRIMEIRO_FASE1 as readonly string[]).includes(a);
+type Aba = (typeof ABAS_D1_PRIMEIRO)[number];
+const ehAba = (a: string): a is Aba => (ABAS_D1_PRIMEIRO as readonly string[]).includes(a);
 
 function db() {
   const d = getCatalogoDb();
@@ -86,6 +86,9 @@ export type ResultadoCarga =
 // no D1, consistente na hora — sem o atraso de propagação do KV).
 const ESPERA_TRANSICAO_MS = 31_000;
 
+/** Statements por batch na carga inicial (ver carregarAba). */
+const PEDACO_CARGA = 150;
+
 export async function carregarAba(aba: string, opts: { esperaMs?: number } = {}): Promise<ResultadoCarga> {
   if (!ehAba(aba)) return { ok: false, motivo: "aba-invalida" };
   // Nunca recopia a planilha por cima de uma aba que já tem o D1 como
@@ -95,11 +98,20 @@ export async function carregarAba(aba: string, opts: { esperaMs?: number } = {})
   await definirEstadoAba(aba, "carregando");
   try {
     // Espera todos os servidores verem "carregando" (gravações recusadas)
-    // antes de copiar a planilha.
+    // antes de copiar a planilha. As leituras do Google vão JUNTO com a
+    // espera (`googleDireto` não passa pelo porteiro, então ler agora é
+    // inofensivo — a cópia só acontece depois): numa aba grande como
+    // "Musicas" (900 linhas com a letra inteira) são dezenas de segundos a
+    // menos, e o pedido tem limite de tempo na borda.
     const espera = opts.esperaMs ?? ESPERA_TRANSICAO_MS;
+    const lendoFormulas = lerPlanilhaReal(aba, true);
+    const lendoValores = lerPlanilhaReal(aba);
+    // Sem isto, uma falha na leitura viraria "rejeição não tratada" antes do await de baixo.
+    const guardado = Promise.allSettled([lendoFormulas, lendoValores]);
     if (espera > 0) await new Promise((r) => setTimeout(r, espera));
+    await guardado;
 
-    const formulas = await lerPlanilhaReal(aba, true);
+    const formulas = await lendoFormulas;
     const celulas: string[] = [];
     formulas.forEach((row, i) =>
       row.forEach((v, j) => {
@@ -111,14 +123,25 @@ export async function carregarAba(aba: string, opts: { esperaMs?: number } = {})
       return { ok: false, motivo: "formula", celulas };
     }
 
-    const linhas = await lerPlanilhaReal(aba);
-    await db().batch(await substituirAba(P, aba, linhas));
+    const linhas = await lendoValores;
+    // Em pedaços: "Musicas" tem ~900 linhas com a letra inteira dentro, e um
+    // batch único passaria do tamanho que o D1 aceita num pedido. Não precisa
+    // ser atômico — a aba está "carregando" (gravações recusadas) e qualquer
+    // falha volta para "off"; a carga seguinte recomeça apagando a aba.
+    const stmts = await substituirAba(P, aba, linhas);
+    for (let i = 0; i < stmts.length; i += PEDACO_CARGA) await db().batch(stmts.slice(i, i + PEDACO_CARGA));
     const diferentes = linhasDiferentes(linhas, await lerD1(P, aba));
     if (diferentes.length) {
       await definirEstadoAba(aba, "off");
       return { ok: false, motivo: "divergencia", linhas: diferentes };
     }
     await definirEstadoAba(aba, "on");
+    // A partir daqui o D1 é a verdade desta aba, então a cópia antiga
+    // planilha -> D1 (`abas_espelho`, que o Fórum lia antes desta fase) não
+    // tem mais função: ninguém a lê e nada a atualiza. Some com ela para não
+    // deixar linha velha ocupando o banco (nem alguém servir comentário
+    // desatualizado por engano).
+    await db().prepare("DELETE FROM abas_espelho WHERE aba = ?").bind(aba).run().catch(() => {});
     await registrarLogSistema({
       categoria: "Ação concluída",
       oQueAconteceu: `Aba "${aba}" passou a ser lida e gravada no D1 (planilha vira backup). ${linhas.length} linha(s) copiadas.`,
@@ -173,7 +196,7 @@ export async function desligarAba(
 
 export async function statusAbas(): Promise<{ aba: string; estado: EstadoAba; pendentesFila: number; linhasD1: number }[]> {
   const out = [];
-  for (const aba of ABAS_D1_PRIMEIRO_FASE1) {
+  for (const aba of ABAS_D1_PRIMEIRO) {
     out.push({ aba, estado: await estadoAba(P, aba), pendentesFila: await pendentesDaAba(aba), linhasD1: await linhasNoD1(aba) });
   }
   return out;
@@ -182,7 +205,7 @@ export async function statusAbas(): Promise<{ aba: string; estado: EstadoAba; pe
 /** Compara D1 x planilha real das abas ligadas com fila vazia. Nunca grava no D1. */
 export async function verificarIntegridade(): Promise<{ aba: string; ok: boolean; diferentes: number[] }[]> {
   const out = [];
-  for (const aba of ABAS_D1_PRIMEIRO_FASE1) {
+  for (const aba of ABAS_D1_PRIMEIRO) {
     if ((await estadoAba(P, aba)) !== "on" || (await pendentesDaAba(aba)) > 0) continue;
     const diferentes = linhasDiferentes(await lerPlanilhaReal(aba), await lerD1(P, aba));
     out.push({ aba, ok: diferentes.length === 0, diferentes });

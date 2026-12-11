@@ -10,6 +10,9 @@ import {
   limparIntervalo,
   substituirAba,
   itemFila,
+  chaveDaLinha,
+  chaveDeBusca,
+  linhasPorChaveVirtual,
 } from "../backend/src/services/planilhaVirtualD1";
 
 let db: any;
@@ -89,4 +92,56 @@ test("C1: limpeza montada com leitura velha também é recusada", async () => {
   await db.batch(await gravarIntervalo("p", "C", "B1", [["Y"]]));
   await expect(db.batch(velhos)).rejects.toThrow();
   expect(await lerIntervalo("p", "C", "A1:B1")).toEqual([["a", "Y"]]);
+});
+
+// --- Chave indexada por aba (Fórum "D1 primeiro", fases 2 e 3) -------------
+// POR QUE EXISTE: com as abas do Fórum no porteiro, o tópico precisa pegar SÓ
+// as linhas de comentário dele. Sem a chave, cada abertura leria a aba inteira
+// (~1.400 linhas de "Comentarios_Musicas") — era justamente o custo que a
+// migração veio tirar.
+
+test("chaveDaLinha: coluna certa por aba, normalizada; aba sem regra = nula", () => {
+  expect(chaveDaLinha("Comentarios_Musicas", ["Musica_1762 ", "42", "Ana", "oi"])).toBe("musica_1762");
+  expect(chaveDaLinha("Musicas", ["01/01/2026", " TOP_9 ", "audio"])).toBe("top_9");
+  expect(chaveDaLinha("Music Videos", ["u", "titulo", "msg", "", "", " 1638 "])).toBe("1638");
+  expect(chaveDaLinha("Extra_Musicas", ["EMP457", "[]"])).toBe("emp457");
+  expect(chaveDaLinha("Comentarios_Musicas", ["", "42"])).toBe(null);
+  expect(chaveDaLinha("VIDEOS_PENDENTES_EMPIRE_TV", ["x", "y"])).toBe(null);
+});
+
+test("chaveDeBusca iguala acento, caixa e espaço invisível (mesma regra do resto do app)", () => {
+  expect(chaveDeBusca(" Álbum  X ")).toBe("album x");
+  expect(chaveDeBusca("ID​7")).toBe("id7");
+});
+
+test("linhasPorChaveVirtual: cabeçalho + só as linhas do tópico", async () => {
+  await db.batch(
+    await substituirAba("p", "Comentarios_Musicas", [
+      ["ID do tópico", "Jogador", "Nome", "Comentário"],
+      ["musica_1", "1", "Ana", "primeiro"],
+      ["musica_2", "2", "Bia", "de outro tópico"],
+      ["MUSICA_1", "3", "Caio", "mesmo tópico, caixa diferente"],
+    ]),
+  );
+  const linhas = await linhasPorChaveVirtual("p", "Comentarios_Musicas", ["musica_1"]);
+  expect(linhas?.map((l) => l.linha)).toEqual([1, 2, 4]);
+  expect(JSON.parse(linhas![2].celulas_json)[3]).toBe("mesmo tópico, caixa diferente");
+});
+
+test("gravar por intervalo e append mantêm a chave em dia", async () => {
+  await db.batch(await substituirAba("p", "Comentarios_Musicas", [["ID do tópico"], ["musica_1", "1", "Ana", "oi"]]));
+  // Editar o texto (coluna D) não mexe na chave.
+  await db.batch(await gravarIntervalo("p", "Comentarios_Musicas", "D2", [["editado"]]));
+  expect((await linhasPorChaveVirtual("p", "Comentarios_Musicas", ["musica_1"]))?.length).toBe(2);
+  // Mudar a coluna A muda a chave.
+  await db.batch(await gravarIntervalo("p", "Comentarios_Musicas", "A2", [["musica_9"]]));
+  expect((await linhasPorChaveVirtual("p", "Comentarios_Musicas", ["musica_1"]))?.length).toBe(1);
+  expect((await linhasPorChaveVirtual("p", "Comentarios_Musicas", ["musica_9"]))?.length).toBe(2);
+});
+
+test("linha de aba sem chave e pedido sem chave não quebram", async () => {
+  await db.batch(await substituirAba("p", "Aba", [["h"], ["a"]]));
+  // Aba sem regra de chave: só o cabeçalho volta (nenhuma linha tem chave).
+  expect((await linhasPorChaveVirtual("p", "Aba", ["x"]))?.map((l) => l.linha)).toEqual([1]);
+  expect(await linhasPorChaveVirtual("p", "Comentarios_Musicas", [""])).toBe(null);
 });
