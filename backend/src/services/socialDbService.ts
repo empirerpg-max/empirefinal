@@ -1728,12 +1728,14 @@ export async function salvarPerfilNoD1(a: {
   handle: string;
   bio: string;
   avatar_url: string;
-  seguindo: number;
+  /** Opcional: na edição, sem o número o digitado (e a coluna H da cópia) ficam como estão; na criação vale 0. */
+  seguindo?: number;
   jogadorId: string;
 }): Promise<void> {
   await garantirTabelasSocial();
   await garantirTabelas();
   const d = db();
+  const seguindoNovo = a.seguindo ?? 0;
   const achado = await d
     .prepare("SELECT artista, rede, linha FROM social_perfil WHERE artista_norm = ? AND rede_norm = ? ORDER BY linha LIMIT 1")
     .bind(normalizeComparison(a.artista), normalizeComparison(a.rede))
@@ -1743,10 +1745,10 @@ export async function salvarPerfilNoD1(a: {
     const l = atual.linha;
     await executarLote(d, [
       d
-        .prepare("UPDATE social_perfil SET handle = ?, bio = ?, avatar_url = ?, seguindo_digitado = ? WHERE artista = ? AND rede = ?")
-        .bind(a.handle, a.bio, a.avatar_url, a.seguindo, atual.artista, atual.rede),
+        .prepare("UPDATE social_perfil SET handle = ?, bio = ?, avatar_url = ?, seguindo_digitado = COALESCE(?, seguindo_digitado) WHERE artista = ? AND rede = ?")
+        .bind(a.handle, a.bio, a.avatar_url, a.seguindo ?? null, atual.artista, atual.rede),
       itemFila(PLANILHA_USUARIOS, "SOCIAL_PERFIS", "update", `C${l}:E${l}`, [[a.handle, a.bio, a.avatar_url]]),
-      itemFila(PLANILHA_USUARIOS, "SOCIAL_PERFIS", "update", `H${l}`, [[String(a.seguindo)]]),
+      ...(a.seguindo === undefined ? [] : [itemFila(PLANILHA_USUARIOS, "SOCIAL_PERFIS", "update", `H${l}`, [[String(a.seguindo)]])]),
     ]);
     return;
   }
@@ -1754,14 +1756,14 @@ export async function salvarPerfilNoD1(a: {
     const linha = await proximaLinhaSocial("SOCIAL_PERFIS");
     const perfil: PerfilSocialD1 = {
       artista: a.artista, rede: a.rede, handle: a.handle, bio: a.bio, avatar_url: a.avatar_url,
-      telegram_id: a.jogadorId, seguidores_fixo: 0, seguindo_digitado: a.seguindo, linha,
+      telegram_id: a.jogadorId, seguidores_fixo: 0, seguindo_digitado: seguindoNovo, linha,
     };
     try {
       await executarLote(d, [
         guardaDeLinha(d, "SOCIAL_PERFIS", "artista = ? AND rede = ?", [a.artista, a.rede], linha),
         statementGravarPerfil(d, perfil),
         itemFila(PLANILHA_USUARIOS, "SOCIAL_PERFIS", "append", `A${linha}:H${linha}`, [
-          [a.artista, a.rede, a.handle, a.bio, a.avatar_url, a.jogadorId, "0", String(a.seguindo)],
+          [a.artista, a.rede, a.handle, a.bio, a.avatar_url, a.jogadorId, "0", String(seguindoNovo)],
         ]),
       ]);
       return;

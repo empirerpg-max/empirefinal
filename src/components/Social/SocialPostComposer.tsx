@@ -288,13 +288,13 @@ export function SocialPostComposer({
     targetH: 1080,
     shape: "square",
     title: "Editar imagem do post",
-  });
+  }, beta);
   const { cropModal: extraPhotoCropModal, cropImage: cropExtraPhoto } = useImageCrop({
     targetW: 1080,
     targetH: 1080,
     shape: "square",
     title: "Editar foto",
-  });
+  }, beta);
 
   // Camada por cima: entrada própria no histórico (o voltar fecha só o composer).
   const { fechar: fecharComposer } = useHistoryOverlay(true, onClose);

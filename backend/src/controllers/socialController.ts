@@ -1134,7 +1134,9 @@ export async function saveSocialPerfilController(request: Request): Promise<Resp
   const avatarUrl = payload.avatar_url || payload.avatar || payload.foto || "";
   const handle = payload.handle || "@";
   const bio = payload.bio || "";
-  const seguindo = Number(payload.seguindo) || 0;
+  // `seguindo` é opcional: na criação vale 0; na edição, sem o campo, o digitado e a coluna H ficam como estão.
+  const seguindoInformado = payload.seguindo === undefined || payload.seguindo === null ? undefined : Number(payload.seguindo) || 0;
+  const seguindo = seguindoInformado ?? 0;
 
   const destino = await destinoDaEscrita();
   if (destino.recusa) return destino.recusa;
@@ -1145,7 +1147,7 @@ export async function saveSocialPerfilController(request: Request): Promise<Resp
       handle,
       bio,
       avatar_url: avatarUrl,
-      seguindo,
+      seguindo: seguindoInformado,
       jogadorId: tgId,
     });
     return jsonResponse({ ok: true });
@@ -1163,7 +1165,9 @@ export async function saveSocialPerfilController(request: Request): Promise<Resp
     await googleSheetsService.usuarios.updateValues(SHEETS.perfis, `C${rowIndex + 1}:E${rowIndex + 1}`, [
       [handle, bio, avatarUrl],
     ]);
-    await googleSheetsService.usuarios.updateValues(SHEETS.perfis, `H${rowIndex + 1}`, [[String(seguindo)]]);
+    if (seguindoInformado !== undefined) {
+      await googleSheetsService.usuarios.updateValues(SHEETS.perfis, `H${rowIndex + 1}`, [[String(seguindoInformado)]]);
+    }
   } else {
     await googleSheetsService.usuarios.appendRow(
       SHEETS.perfis,
