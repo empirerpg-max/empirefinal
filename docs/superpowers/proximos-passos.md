@@ -449,6 +449,40 @@ provadas por mutação e no `conferir-tv.sh`.
 - **3 — limpeza:** tirar as 3 abas antigas do Sheets e o `getSemanasPorCodigoUnicoEdicaoCharts` do caminho de leitura.
 - **4 — catraca:** teto automático de pedidos/tempo para a rota do tópico, como `tetos-2-3.mjs` faz com as outras.
 
+### Fórum 100% "D1 primeiro" (11/12) — código pronto, falta a CARGA de cada aba
+
+Pedido do dono, outra vez e sem rodeio: *"tudo do fórum deve ser d1 primeiro, o google sheets é apenas um backup
+que recebe os dados... eu preciso que a leitura seja no D1, pra comentários, dados dos tópicos, tudo."*
+
+Isso é exatamente o que a spec `2026-11-18-catalogo-d1-primeiro-design.md` aprovou e **nunca foi construído além da
+fase 1 (vídeos)**: música, álbum e material extra continuavam com a planilha mandando (o app gravava nela e o D1
+era uma cópia atrasada). Três commits fecham o código:
+
+1. **As 6 abas do Fórum entram no porteiro** — `Musicas`, `Comentarios_Musicas`, `Albuns`, `Comentarios_Albuns`,
+   `Extra_Musicas`, `Extra_Albuns` (`ABAS_D1_PRIMEIRO_FORUM` em `porteiroD1.ts`). `planilha_virtual` ganhou a
+   coluna `chave` + índice e uma regra de coluna-chave por aba (`CHAVE_POR_ABA`), que é como o tópico pega só as
+   suas linhas de comentário em vez da aba inteira.
+2. **Com a aba ligada, a leitura do Fórum vem da planilha virtual** (`abaEhD1Primeiro`), o espelho
+   `abas_espelho` para de ser escrito/lido e caem a marca de confiança e a marca de "tópico incompleto" — a lista
+   do D1 é completa por construção, então a resposta sai sempre com `fonte: "d1"` e o app não pede a reserva.
+3. **O selo de semanas do álbum** (EDIÇÃO CHARTS ÁLBUMS) saiu do caminho do pedido: mapa de 30 min no KV com prazo
+   de 1,5 s. EDIÇÃO CHARTS e EDIÇÃO CHARTS ÁLBUMS ficam de fora do "D1 primeiro" — têm fórmula dentro.
+
+**O que falta, e só o dono pode fazer:** publicar e rodar a carga aba por aba (`POST /api/admin/d1primeiro/carregar`
+com `{"aba":"..."}`, só admin). A carga recusa sozinha se achar fórmula na aba, se a fila de backup tiver item
+pendente ou se a cópia não bater célula a célula com a planilha — e `GET /api/admin/d1primeiro/status` mostra o
+estado, a fila e as linhas de cada aba. Ordem sugerida (da menos arriscada para a mais):
+`Extra_Albuns` → `Extra_Musicas` → `Comentarios_Albuns` → `Albuns` → `Comentarios_Musicas` → `Musicas`.
+Para voltar atrás: `POST /api/admin/d1primeiro/desligar` (espera a fila esvaziar, confere a planilha e só então
+devolve a aba para o Google).
+
+**Ainda não é D1 primeiro no Fórum** (fica para a próxima entrega, decisão do dono):
+- **REGISTRO** (o ponto do comentário) — mora em OUTRA planilha, e comentar hoje depende de ler a EDIÇÃO CHARTS
+  inteira + ler/gravar/reler a aba REGISTRO. É o que falta para comentar nunca mais depender do Google. Precisa
+  saber antes se algum Apps Script da planilha lê REGISTRO ao vivo (o backup atrasa minutos).
+- `Usuários` (nome oficial de quem comenta) — fora do caminho de leitura (mapa de 30 min no KV), mas ainda é uma
+  leitura do Google ao publicar um comentário.
+
 ### Estado da fase D (atualizar ao fim de cada entrega)
 **D-I fechada (08/12)** — Tasks 1 a 4. O que existe agora:
 - **Medidor de custo por pedido** (`backend/src/services/medidorCusto.ts`, cabeçalho `x-custo`, chave
