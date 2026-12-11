@@ -94,3 +94,13 @@ test("perfil de mídia: telegramId Todos, sem caixa nem espaço", () => {
   expect(ehPerfilDeMidia({ telegramId: "77" })).toBe(false);
   expect(ehPerfilDeMidia({})).toBe(false);
 });
+
+import { bioDoPerfil } from "../src/lib/social/perfil";
+test("bio do perfil: a do perfil, senão a descrição do artista, senão nada (como a tela antiga)", () => {
+  expect(bioDoPerfil("Cantora", "Descrição do catálogo")).toBe("Cantora");
+  expect(bioDoPerfil("", "Descrição do catálogo")).toBe("Descrição do catálogo");
+  expect(bioDoPerfil(undefined, " Descrição do catálogo ")).toBe("Descrição do catálogo");
+  expect(bioDoPerfil("   ", "Descrição do catálogo")).toBe("Descrição do catálogo");
+  expect(bioDoPerfil("", "")).toBe("");
+  expect(bioDoPerfil(undefined, undefined)).toBe("");
+});

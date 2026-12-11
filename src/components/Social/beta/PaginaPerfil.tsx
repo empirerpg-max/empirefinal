@@ -18,7 +18,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { paginasEmLista } from "@/lib/social/feed";
 import { formatarSeguidores } from "@/lib/social/seguidores";
-import { abasDaRede, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
+import { abasDaRede, bioDoPerfil, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { AbasDoPerfil, type RespostaPerfil } from "./AbasDoPerfil";
@@ -46,6 +46,16 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
   const nomeCanonico = perfisDoArtista[0]?.artista ?? artista;
   const meuArtista = meusNomes.has(nomeCanonico);
   const midia = !!perfil && ehPerfilDeMidia(perfil);
+
+  // Sem bio no perfil, cai na descrição do artista no catálogo (como a tela antiga). Mesma consulta da aba Perfis: um pedido só.
+  const catalogo = useQuery({
+    queryKey: ["social", "artistas-todos"],
+    enabled: !!perfil && !perfil.bio?.trim(),
+    queryFn: () => api.listarTodos() as Promise<{ nome: string; descricao?: string }[]>,
+    ...opcoesConsulta("social"),
+  });
+  const descricaoDoArtista = (catalogo.data ?? []).find((a) => norm(a.nome) === norm(nomeCanonico))?.descricao;
+  const bio = bioDoPerfil(perfil?.bio, descricaoDoArtista);
 
   const [comentarios, setComentarios] = useState<Post | null>(null);
   const [tiktok, setTiktok] = useState<{ ids: string[]; start: number } | null>(null);
@@ -217,7 +227,7 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
             <VerifiedBadge className="size-4 shrink-0" />
           </p>
           <p className="break-words text-[12px] text-texto-secundario">{[handle, midia ? "Perfil de mídia · qualquer jogador pode usar" : ""].filter(Boolean).join(" · ")}</p>
-          {perfil?.bio && <p className="mt-1.5 whitespace-pre-line break-words text-[13px] leading-snug text-foreground">{perfil.bio}</p>}
+          {bio && <p data-bio-perfil="" className="mt-1.5 whitespace-pre-line break-words text-[13px] leading-snug text-foreground">{bio}</p>}
           {!perfil && <p className="mt-1.5 break-words text-[13px] text-texto-secundario">Este artista ainda não configurou perfis no Social.</p>}
         </div>
 

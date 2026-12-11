@@ -133,3 +133,8 @@ export function invalidarPerfis(qc: QueryClient): void {
   void qc.invalidateQueries({ queryKey: ["social", "perfil"] });
   void qc.invalidateQueries({ queryKey: ["social", "perfil-respostas"] });
 }
+
+/** Bio mostrada no perfil, na mesma ordem da tela antiga (`social.tsx`): bio do perfil, senão a descrição do artista no catálogo, senão nada. */
+export function bioDoPerfil(bioDoPerfilNaRede: string | undefined, descricaoDoArtista: string | undefined): string {
+  return (bioDoPerfilNaRede || "").trim() ? (bioDoPerfilNaRede as string) : (descricaoDoArtista || "").trim();
+}
