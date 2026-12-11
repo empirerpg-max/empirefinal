@@ -179,14 +179,18 @@ test("Curtidas: só curtidas com artista+rede; as antigas (sem artista) ficam de
 });
 
 test("Respostas: comentários do artista em posts do Twitter, do mais novo para o mais antigo", async () => {
-  comentarioDe("c-a", "p-velho", "Artista A", "primeira resposta", 1000, 80);
-  comentarioDe("c-b", "p-velho", "Artista A", "segunda resposta", 3000, 81);
+  // Como o app grava hoje: com perfil no Twitter o autor do comentário é o @handle (com ou sem "@"); sem perfil, o nome.
+  comentarioDe("c-a", "p-velho", "@a_tw", "primeira resposta", 1000, 80);
+  comentarioDe("c-b", "p-velho", "A_TW", "segunda resposta (handle sem @, outra caixa)", 3000, 81);
+  comentarioDe("c-e", "p-velho", "Artista A", "terceira resposta (gravada pelo nome)", 2000, 84);
   comentarioDe("c-c", "p-novo", "Artista A", "isto é em post de Instagram", 4000, 82); // fora: não é Twitter
   comentarioDe("c-d", "p-velho", "Artista B", "de outro artista", 5000, 83);
+  comentarioDe("c-f", "p-velho", "@outro_tw", "de outro handle", 6000, 85);
   sqlite.query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, handle, bio, avatar_url, telegram_id, seguidores_fixo, seguindo_digitado, linha) VALUES ('Artista A', 'Twitter', 'artista a', 'twitter', '@a_tw', '', '', '55555', 0, 0, 90)").run();
   const j = (await (await atividadeDe("artista=Artista%20A&rede=Twitter&aba=Respostas")).json()) as { ok: boolean; respostas: { postId: string; postAutor: string; texto: string }[] };
   expect(j.respostas.map((x) => [x.postId, x.postAutor, x.texto])).toEqual([
-    ["p-velho", "Dona Valente", "segunda resposta"],
+    ["p-velho", "Dona Valente", "segunda resposta (handle sem @, outra caixa)"],
+    ["p-velho", "Dona Valente", "terceira resposta (gravada pelo nome)"],
     ["p-velho", "Dona Valente", "primeira resposta"],
   ]);
 });

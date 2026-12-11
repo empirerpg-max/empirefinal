@@ -724,7 +724,7 @@ export async function getSocialPerfilAtividadeController(request: Request): Prom
   const achado = await lerPerfilDoD1(artista, rede);
   if (!achado) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
   // O nome e a rede como estão gravados no perfil (é assim que `curtir`/`comentar` os gravam).
-  if (aba === "Respostas") return jsonResponse({ ok: true, respostas: await listarRespostasDoPerfil(achado.perfil.artista) });
+  if (aba === "Respostas") return jsonResponse({ ok: true, respostas: await listarRespostasDoPerfil(achado.perfil.artista, achado.perfil.handle) });
   return jsonResponse({ ok: true, posts: await listarCurtidasDoPerfil(achado.perfil.artista, achado.perfil.rede) });
 }
 

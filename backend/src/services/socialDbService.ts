@@ -1283,15 +1283,19 @@ export interface RespostaDoPerfil {
  * Aba Respostas (Twitter) do perfil: os comentários que o artista fez em posts do Twitter, do mais novo para o mais
  * antigo. `idx_social_comentario_autor` cobre WHERE (autor) e ORDER BY (data_ms); o post vem pela chave primária.
  */
-export async function listarRespostasDoPerfil(artista: string, limite = 40): Promise<RespostaDoPerfil[]> {
+export async function listarRespostasDoPerfil(artista: string, handle = "", limite = 40): Promise<RespostaDoPerfil[]> {
   await garantirTabelasSocial();
+  // O comentário grava `autor = perfil?.handle || nome` (Beta e tela antiga): com perfil no Twitter vem o @handle, sem perfil o
+  // nome. Casa os dois formatos (handle com e sem "@", como gravado, em minúsculas e em maiúsculas; sem coluna normalizada a caixa mista fica de fora para manter o índice); `IN` mantém o uso do índice.
+  const h = handle.trim().replace(/^@+/, "");
+  const nomes = [...new Set([artista, ...(h ? [handle.trim(), h, "@" + h, h.toLowerCase(), "@" + h.toLowerCase(), h.toUpperCase(), "@" + h.toUpperCase()] : [])])];
   const r = await db()
     .prepare(
       `SELECT c.post_id, p.autor AS post_autor, c.texto, c.data
          FROM social_comentario c JOIN social_post p ON p.id = c.post_id
-        WHERE c.autor = ? AND p.tipo = 'Twitter' ORDER BY c.data_ms DESC LIMIT ?`,
+        WHERE c.autor IN (${nomes.map(() => "?").join(",")}) AND p.tipo = 'Twitter' ORDER BY c.data_ms DESC LIMIT ?`,
     )
-    .bind(artista, limite)
+    .bind(...nomes, limite)
     .all<{ post_id: string; post_autor: string; texto: string; data: string }>();
   return (r.results ?? []).map((c) => ({ postId: c.post_id, postAutor: c.post_autor, texto: c.texto, data: c.data }));
 }
