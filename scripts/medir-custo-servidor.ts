@@ -249,6 +249,15 @@ export const ROTAS: Rota[] = [
   ...T("/playlists", "/api/playlists", "/api/albuns-antigos"),
 ];
 
+/**
+ * Rota que uma tela chama mas que já está medida na linha de OUTRA tela (repetir na lista envenenaria o número, ver
+ * abaixo). Entra só no RESUMO da tela, com o custo medido da rota original, e o `--conferir` compara o resumo.
+ * Fase 4: a entrada do /acervo no Beta é a aba News, que pede /api/social/news.
+ */
+export const ROTAS_EMPRESTADAS: { tela: string; rota: string; motivo: string }[] = [
+  { tela: "/acervo", rota: "/api/social/news", motivo: "no Beta a aba de entrada da Imprensa (News) pede as notícias do Social" },
+];
+
 // Rota repetida na lista mede 0 na segunda vez (cache de módulo do controller) e grava um
 // "antes" falso que depois acusa piora onde não houve. Erro na cara, não no silêncio.
 {
@@ -633,7 +642,12 @@ async function medirCenarios(): Promise<Medida[]> {
 // ------------------------------------------------------------------- saída
 function resumoPorTela(medidas: Medida[]) {
   const m = new Map<string, { sheets: number; d1: number; rotas: number }>();
-  for (const x of medidas) {
+  const emprestadas = ROTAS_EMPRESTADAS.flatMap((e) => {
+    const original = medidas.find((x) => x.rota === e.rota);
+    if (!original) throw new Error(`rota emprestada sem medida: ${e.rota} (tela ${e.tela})`);
+    return [{ ...original, tela: e.tela }];
+  });
+  for (const x of [...medidas, ...emprestadas]) {
     const a = m.get(x.tela) ?? { sheets: 0, d1: 0, rotas: 0 };
     a.sheets += Math.max(0, x.sheets);
     a.d1 += Math.max(0, x.d1);
@@ -680,6 +694,12 @@ if (import.meta.main) {
       if (!a) { pioras.push(`${m.rota}: rota nova, sem "antes" gravado (rode --gravar)`); continue; }
       if (m.sheets > a.sheets) pioras.push(`${m.rota}: sheets ${a.sheets} -> ${m.sheets}`);
       if (m.d1 > a.d1 + Math.max(2, Math.ceil(a.d1 * 0.5))) pioras.push(`${m.rota}: d1 ${a.d1} -> ${m.d1}`);
+    }
+    const resumoAntes = new Map(((antes as { resumo?: { tela: string; sheets: number; d1: number }[] }).resumo ?? []).map((r) => [r.tela, r]));
+    for (const r of resumo) {
+      const a = resumoAntes.get(r.tela);
+      if (!a) continue;
+      if (r.sheets > a.sheets) pioras.push(`tela ${r.tela}: sheets ${a.sheets} -> ${r.sheets}`);
     }
     if (pioras.length) {
       console.error(`\nPIOROU em ${pioras.length} rota(s):`);

@@ -1039,9 +1039,9 @@
     },
     {
       "tela": "/acervo",
-      "sheets": 4,
+      "sheets": 5,
       "d1": 0,
-      "rotas": 4
+      "rotas": 5
     },
     {
       "tela": "/meus-lancamentos",
