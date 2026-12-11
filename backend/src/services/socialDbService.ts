@@ -325,6 +325,23 @@ export async function perfilParaAgir(artista: string, rede: string): Promise<Per
   return r.results?.[0] ?? null;
 }
 
+/**
+ * O perfil do JOGADOR (telegram_id = ele, nunca o de outro e nunca o de mídia) na rede dada, casando o `quem` que o
+ * cliente manda (o @ do artista ativo, ou o nome dele quando não há @) com o handle ou o nome do perfil. O corpo só
+ * escolhe entre os perfis do próprio jogador: quem o dono do perfil é vem da sessão. `null` = nenhum.
+ */
+export async function perfilDoJogadorNaRede(jogadorId: string, rede: string, quem: string): Promise<PerfilDoAgente | null> {
+  const alvo = normalizeComparison(quem);
+  if (!alvo || !jogadorId) return null;
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare("SELECT artista, rede, handle, telegram_id FROM social_perfil WHERE telegram_id = ? AND rede_norm = ? ORDER BY linha")
+    .bind(jogadorId, normalizeComparison(rede))
+    .all<PerfilDoAgente & { handle: string }>();
+  const achado = (r.results ?? []).find((p) => normalizeComparison(p.handle) === alvo || normalizeComparison(p.artista) === alvo);
+  return achado ? { artista: achado.artista, rede: achado.rede, telegram_id: achado.telegram_id } : null;
+}
+
 export interface ResultadoRepost {
   reposts: number;
   repostou: boolean;
@@ -1601,7 +1618,7 @@ export interface ResultadoCurtida {
  * aconteceu; o `analytics` novo vai para a fila como `update G{linha}`. Não lê aba nenhuma.
  * Devolve `null` se o post não existe.
  */
-export async function curtirNoD1(args: { postId: string; jogadorId: string; artista: string; rede: string }): Promise<ResultadoCurtida | null> {
+export async function curtirNoD1(args: { postId: string; jogadorId: string; autor: string }): Promise<ResultadoCurtida | null> {
   await garantirTabelasSocial();
   const d = db();
   const pre = await d
@@ -1616,6 +1633,10 @@ export async function curtirNoD1(args: { postId: string; jogadorId: string; arti
   if (!post) return null;
   const likesAntes = parseAnalytics(post.analytics_json).likes;
   if (post.ja) return { jaCurtiu: true, likes: likesAntes, post };
+  // Artista + rede da curtida: resolvidos aqui, não vindos do corpo. A rede é a do post; o artista é um perfil DESTE
+  // jogador nessa rede, achado pelo @ (ou nome) que o cliente manda em `autor`. Sem perfil dele ali: fica vazio (a
+  // curtida conta no post, mas não aparece na aba Curtidas de nenhum perfil).
+  const agente = await perfilDoJogadorNaRede(args.jogadorId, post.tipo, args.autor);
   const naoCurtiu: [string, unknown[]] = [NAO_CURTIU_AINDA, [args.postId, args.jogadorId]];
   const lote = await executarLote(d, [
     d
@@ -1641,7 +1662,7 @@ export async function curtirNoD1(args: { postId: string; jogadorId: string; arti
         `INSERT INTO social_curtida (post_id, jogador_id, artista, rede, data_ms) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(post_id, jogador_id) DO NOTHING`,
       )
-      .bind(args.postId, args.jogadorId, args.artista, args.rede, Date.now()),
+      .bind(args.postId, args.jogadorId, agente?.artista ?? "", agente?.rede ?? "", Date.now()),
   ]);
   const meta = (lote[lote.length - 1] as { meta?: { changes?: number } }).meta;
   // `changes` 0 = outra curtida do mesmo jogador entrou entre a leitura e o batch (e o UPDATE e a fila não rodaram)

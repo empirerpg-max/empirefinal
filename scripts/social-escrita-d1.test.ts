@@ -205,17 +205,17 @@ test("o mesmo jogador curtindo 2x não soma curtida, nem prestígio, nem aviso",
 });
 
 test("jogador com 3 artistas curte 1x só (Review Focus 5)", async () => {
+  for (const [n, h] of [["Artista A", "@a"], ["Artista B", "@b"], ["Artista C", "@c"]]) abas.SOCIAL_PERFIS.push([n, "Instagram", h, "", "", "55555", "0", "0"]);
   await ligarD1();
-  for (const artista of ["Artista A", "Artista B", "Artista C"]) {
-    await curtir("p-1", "55555", tokenJogador, { autor: artista, rede: "Twitter" });
-  }
+  // corpo do cliente real: só {postId, tgId, autor = @ do artista ativo}, sem `rede`
+  for (const handle of ["@a", "@b", "@c"]) await curtirComoOCliente("p-1", "55555", handle, tokenJogador);
   expect(analyticsDe("p-1").likes).toBe(4);
   expect(nCurtidas("p-1")).toBe(1 + 2); // os 2 antigos (77 e 88) + 1 do jogador, não 3
   expect(nCurtidas("p-1", "55555")).toBe(1);
   expect(prestigios.filter((p) => p.chave === "curtida")).toHaveLength(1);
   // a linha nova guarda o artista e a rede da PRIMEIRA curtida (a que valeu)
   const c = sqlite.query("SELECT artista, rede FROM social_curtida WHERE post_id = 'p-1' AND jogador_id = '55555'").get() as { artista: string; rede: string };
-  expect(c).toEqual({ artista: "Artista A", rede: "Twitter" });
+  expect(c).toEqual({ artista: "Artista A", rede: "Instagram" });
 });
 
 test("curtidas de jogadores diferentes ao mesmo tempo somam todas (contagem no banco, sem perder atualização)", async () => {
@@ -256,6 +256,41 @@ test("sem sessão (ou com tgId de outra pessoa) a curtida é recusada: o corpo n
   // admin pode agir como outro jogador ("Ver como")
   expect((await curtir("p-2", "12345", tokenAdmin)).status).toBe(200);
   expect(nCurtidas("p-2", "12345")).toBe(1);
+});
+
+// A aba Curtidas do perfil lê por nome canônico + rede. O cliente real (curtirPostSocial) manda SÓ {postId, tgId, autor},
+// com `autor` = o @ do artista ativo na rede do post (ou o nome dele, sem perfil) e SEM `rede`: o servidor é quem resolve.
+const curtirComoOCliente = (postId: string, tgId: string, autor: string, token: string | null) =>
+  C.curtirSocialPostController(pedido("/api/social/curtir", { postId, tgId, autor }, token));
+const linhaDaCurtida = (postId: string, jogador: string) =>
+  sqlite.query("SELECT artista, rede FROM social_curtida WHERE post_id = ? AND jogador_id = ?").get(postId, jogador) as { artista: string; rede: string };
+const curtidasDoPerfil = async (artista: string, rede: string) =>
+  ((await (await C.getSocialPerfilAtividadeController(new Request(`http://x/api/social/perfil/atividade?artista=${encodeURIComponent(artista)}&rede=${rede}&aba=Curtidas`, { headers: { authorization: `Bearer ${tokenJogador}` } }))).json()) as { posts: { id: string }[] }).posts.map((p) => p.id);
+
+test("curtir com o corpo do cliente (só postId, tgId, @): a curtida aparece na aba Curtidas do perfil", async () => {
+  abas.SOCIAL_PERFIS.push(["Artista A", "Instagram", "@a_ig", "", "", "55555", "0", "0"], ["Artista A", "Twitter", "@a_tw", "", "", "55555", "0", "0"]);
+  await ligarD1();
+  expect((await curtirComoOCliente("p-1", "55555", "@a_ig", tokenJogador)).status).toBe(200); // post do Instagram
+  expect((await curtirComoOCliente("p-2", "55555", "@a_tw", tokenJogador)).status).toBe(200); // post do Twitter
+  expect(linhaDaCurtida("p-1", "55555")).toEqual({ artista: "Artista A", rede: "Instagram" });
+  expect(linhaDaCurtida("p-2", "55555")).toEqual({ artista: "Artista A", rede: "Twitter" });
+  expect(await curtidasDoPerfil("Artista A", "Instagram")).toEqual(["p-1"]);
+  expect(await curtidasDoPerfil("Artista A", "Twitter")).toEqual(["p-2"]);
+});
+
+test("curtir sem perfil na rede do post, com @ de outro jogador ou de outra rede: não vira curtida de perfil nenhum", async () => {
+  abas.SOCIAL_PERFIS.push(["Artista A", "Instagram", "@a_ig", "", "", "55555", "0", "0"]);
+  await ligarD1();
+  // o @ da Artista A existe, mas na rede Instagram; o post p-2 é do Twitter e ela não tem perfil lá
+  await curtirComoOCliente("p-2", "55555", "@a_ig", tokenJogador);
+  expect(linhaDaCurtida("p-2", "55555")).toEqual({ artista: "", rede: "" });
+  // o corpo não empresta o perfil dos outros: @nova é do jogador 77, quem manda é 55555
+  await curtirComoOCliente("p-1", "55555", "@nova", tokenJogador);
+  expect(linhaDaCurtida("p-1", "55555")).toEqual({ artista: "", rede: "" });
+  expect(await curtidasDoPerfil("Nova Valente", "Instagram")).toEqual([]);
+  // sem perfil nenhum configurado, o `autor` é o nome do artista: casa pelo nome (caixa e acento não importam)
+  expect((await curtirComoOCliente("p-1", "99", "ARTISTA a", tokenKai)).status).toBe(200);
+  expect(linhaDaCurtida("p-1", "99")).toEqual({ artista: "", rede: "" }); // 99 não tem perfil dele
 });
 
 // ---------------------------------------------------------------- comentar

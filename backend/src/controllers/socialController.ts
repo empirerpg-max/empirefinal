@@ -520,7 +520,6 @@ export async function curtirSocialPostController(request: Request, ctx?: WaitUnt
     postId?: string;
     tgId?: string;
     autor?: string;
-    rede?: string;
   };
   const quem = await quemAge(request, body.tgId);
   if (quem instanceof Response) return quem;
@@ -532,12 +531,12 @@ export async function curtirSocialPostController(request: Request, ctx?: WaitUnt
 
   if (destino.noD1) {
     // Sem ler aba nenhuma: a chave primária de social_curtida (post + jogador) é a trava de 1 por
-    // jogador por post, qualquer que seja o artista com que ele joga.
+    // jogador por post, qualquer que seja o artista com que ele joga. O artista e a rede da curtida (aba Curtidas do
+    // perfil) o serviço resolve: rede = a do post; artista = perfil do jogador da sessão achado pelo `autor` (o @).
     const r = await curtirNoD1({
       postId: body.postId,
       jogadorId: tgId,
-      artista: normalizeText(body.autor || ""),
-      rede: normalizeText(body.rede || ""),
+      autor: normalizeText(body.autor || ""),
     });
     if (!r) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
     if (!r.jaCurtiu) {
@@ -723,7 +722,7 @@ export async function getSocialPerfilAtividadeController(request: Request): Prom
   if (!(await leituraSocialNoD1())) return jsonResponse(aba === "Respostas" ? { ok: true, respostas: [] } : { ok: true, posts: [] });
   const achado = await lerPerfilDoD1(artista, rede);
   if (!achado) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
-  // O nome e a rede como estão gravados no perfil (é assim que `curtir`/`comentar` os gravam).
+  // O nome e a rede como estão gravados no perfil (é assim que `curtir` o grava: perfil do jogador na rede do post).
   if (aba === "Respostas") return jsonResponse({ ok: true, respostas: await listarRespostasDoPerfil(achado.perfil.artista, achado.perfil.handle) });
   return jsonResponse({ ok: true, posts: await listarCurtidasDoPerfil(achado.perfil.artista, achado.perfil.rede) });
 }
