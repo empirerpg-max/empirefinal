@@ -408,6 +408,31 @@ img {
   top: -4px;
   transform: none;
 }
+/* Links (<a>) da Imprensa antiga (Metacritic e Empirefork): a mesma área de 44 px dos botões. */
+[data-peca-social="imprensa-antiga"] a:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+[data-peca-social="imprensa-antiga"] a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+/* Só no Beta: botões e links da Imprensa antiga com 44 px de altura de verdade (a área extra do ::after some quando a linha
+   de baixo encosta nela), e o botão ativo com fundo sólido em vez do degradê (o texto fica medível). */
+.peca-visual-beta[data-peca-social="imprensa-antiga"] button,
+.peca-visual-beta[data-peca-social="imprensa-antiga"] a {
+  min-height: 44px;
+}
+.peca-visual-beta[data-peca-social="imprensa-antiga"] button:has(> .bg-gradient-to-br) {
+  background-color: var(--primary);
+}
+.peca-visual-beta[data-peca-social="imprensa-antiga"] .bg-gradient-to-br.from-primary {
+  display: none;
+}
 /* .peca-visual-beta: só o caminho Beta (prop `visual="beta"`). Troca as cores em oklch por hex
    (a auditoria de contraste só mede rgb/hex) e levanta o cinza do texto secundário. */
 .peca-visual-beta {
@@ -450,6 +475,19 @@ img {
 }
 .peca-visual-beta [class*="text-white/"] {
   color: var(--peca-beta-texto-suave);
+}
+/* Selo de nota do Metacritic: cores em hex (a auditoria de contraste não mede oklch). */
+.peca-visual-beta .bg-emerald-400 {
+  background-color: #34d399;
+}
+.peca-visual-beta .bg-amber-400 {
+  background-color: #fbbf24;
+}
+.peca-visual-beta .bg-rose-500 {
+  background-color: #f43f5e;
+}
+.peca-visual-beta .text-black {
+  color: #000000;
 }
 .peca-visual-beta [class*="bg-white/"] {
   background-color: var(--peca-beta-vidro);

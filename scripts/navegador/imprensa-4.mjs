@@ -69,6 +69,9 @@ try {
       confere(await visivel(h2), `${t}: News mostra o cabeçalho "Empire News"`);
       confere((await page.locator('[data-news]').count()) === NEWS.length, `${t}: News lista as ${NEWS.length} matérias`);
       confere(await visivel(page.getByRole('button', { name: 'Publicar notícia' })), `${t}: "Publicar notícia" aparece`);
+      // Nada some: o cartão de hoje mostra "Exclusivo" na capa e "Leitura 2 min" no rodapé (um por matéria).
+      confere((await page.locator('[data-news]').filter({ hasText: 'Exclusivo' }).count()) === NEWS.length, `${t}: cada matéria mostra o selo "Exclusivo"`);
+      confere((await page.locator('[data-news]').filter({ hasText: 'Leitura 2 min' }).count()) === NEWS.length, `${t}: cada matéria mostra "Leitura 2 min"`);
       // ⋯ só nas matérias de quem publicou
       confere((await page.getByRole('button', { name: /Mais opções da matéria/ }).count()) === 1, `${t}: ⋯ só na matéria do próprio jogador`);
       // cada aba abre o conteúdo de hoje
@@ -144,6 +147,18 @@ try {
       await voltar(page);
       confere((await caminho(page)).startsWith('/notificacoes'), 'link: um voltar a mais cai na tela anterior', await caminho(page));
       confere(erros.length === 0, 'link: sem erro no console', erros.slice(0, 3));
+      await ctx.close();
+    }
+    // A matéria do link não reabre sozinha ao voltar para a aba News (o id já abriu uma vez nesta tela)
+    {
+      const { page, ctx } = await abrir(390, { rota: '/social?postId=nw-3' });
+      const tit = page.getByRole('dialog').getByRole('heading', { name: /Kai Moreau fala sobre o novo álbum/ });
+      confere(await visivel(tit), 'reabrir: a matéria do link abre');
+      await voltar(page);
+      await clicarAba(page, 'Revistas');
+      await clicarAba(page, 'News');
+      await page.waitForTimeout(700);
+      confere(!(await visivel(tit, 800)), 'reabrir: trocar de aba e voltar à News não reabre a matéria');
       await ctx.close();
     }
     // post comum continua no Social

@@ -334,9 +334,8 @@ const TELAS_NOVAS = [
     await page.waitForTimeout(1200);
   } },
   // Fase 4 (Task 16-17): a Imprensa no Beta (News, Revistas, Entrevistas, Forbes, a News e as folhas dela). Sem exceção nova.
-  // FORA daqui de propósito (conteúdo ANTIGO movido sem mudança, pendência registrada em docs/beta-fundacoes.md): Metacritic
-  // (sub-abas de 33 px, nome cortado com "…" nos cartões, selo de nota sem cor medível) e Empirefork ("Ver música/artista" de 35 px).
-  ...[['news', 'News'], ['revistas', 'Revistas'], ['entrevistas', 'Entrevistas'], ['forbes', 'Forbes']].map(([id, rotulo]) => ({ nome: `imprensa-${id}`, url: `/acervo?aba=${rotulo}`, dados: 'imprensa', abrirFolha: async (page) => {
+  // Metacritic e Empirefork (conteúdo antigo reaproveitado, corrigido só no visual/toque pela R14) entram como as demais.
+  ...[['news', 'News'], ['revistas', 'Revistas'], ['entrevistas', 'Entrevistas'], ['forbes', 'Forbes'], ['metacritic', 'Metacritic'], ['empirefork', 'Empirefork']].map(([id, rotulo]) => ({ nome: `imprensa-${id}`, url: `/acervo?aba=${rotulo}`, dados: 'imprensa', abrirFolha: async (page) => {
     await page.waitForTimeout(1200);
   } })),
   { nome: 'imprensa-news-leitura', url: '/acervo?aba=News', dados: 'imprensa', abrirFolha: async (page) => {

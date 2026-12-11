@@ -155,6 +155,8 @@ async function uploadToDrive(file: File): Promise<string | null> {
 
 function AcervoPage() {
   const beta = useBeta().estado.versao === "beta";
+  // Matéria de News aberta pelo `?postId=`: o id fica guardado AQUI (acima da aba) para não reabrir ao trocar de aba e voltar.
+  const postIdConsumido = useRef<string | null>(null);
   const { user } = useTelegramUser();
   // Login via usuário/senha (fora do Telegram) guarda o telegram_id
   // histórico em localStorage — sem isso, quem entra pelo navegador (não
@@ -341,7 +343,7 @@ function AcervoPage() {
 
       <div className="px-4">
         {tab === "news" ? (
-          <AbaNews postId={postId} />
+          <AbaNews postId={postId === postIdConsumido.current ? undefined : postId} aoConsumirPostId={(id) => { postIdConsumido.current = id; }} />
         ) : tab === "forbes" ? (
           forbes === null ? (
             <div className="flex flex-col items-center justify-center p-20 gap-4">
@@ -375,9 +377,13 @@ function AcervoPage() {
             </div>
           )
         ) : tab === "metacritic" ? (
-          <MetacriticTab metacritic={metacritic} card={card} />
+          <div data-peca-social="imprensa-antiga" className={classeModal(beta)}>
+            <MetacriticTab metacritic={metacritic} card={card} />
+          </div>
         ) : tab === "pitchfork" ? (
-          <PitchforkTab edicoes={pitchfork} />
+          <div data-peca-social="imprensa-antiga" className={classeModal(beta)}>
+            <PitchforkTab edicoes={pitchfork} />
+          </div>
         ) : loading ? (
           <div className="flex flex-col items-center justify-center p-20 gap-4">
             <Loader2 className="size-8 text-primary animate-spin" />

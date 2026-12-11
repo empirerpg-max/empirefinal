@@ -53,13 +53,20 @@ async function enviarImagem(file: File): Promise<string | null> {
   return null;
 }
 
-function Capa({ item, classe }: { item: NewsItem; classe: string }) {
+function Capa({ item, classe, selo }: { item: NewsItem; classe: string; selo?: boolean }) {
   const vazio = (
     <div className="flex h-full w-full items-center justify-center bg-superficie-1">
       <Newspaper aria-hidden="true" className="size-12 text-texto-secundario/40" />
     </div>
   );
-  return <div className={classe}>{item.imagem ? <SmartImg src={item.imagem} alt="" className="h-full w-full object-cover" fallback={vazio} /> : vazio}</div>;
+  return (
+    <div className={classe}>
+      {item.imagem ? <SmartImg src={item.imagem} alt="" className="h-full w-full object-cover" fallback={vazio} /> : vazio}
+      {selo && (
+        <span className="absolute left-3 top-3 rounded-full bg-destaque px-2.5 py-1 text-[12px] font-black uppercase text-background">Exclusivo</span>
+      )}
+    </div>
+  );
 }
 
 /** Link da imagem colada (alternativa ao envio): só vale se terminar em .png/.jpg/.jpeg/.webp e não for do Drive. */
@@ -210,7 +217,7 @@ export function AbaNews({ postId, aoConsumirPostId }: { postId?: string; aoConsu
         {news.map((item) => (
           <article key={item.id} data-news={item.id} className="relative flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] bg-superficie-1">
             <button type="button" onClick={() => setLida(item)} className="flex min-w-0 flex-col text-left active:scale-[0.99]">
-              <Capa item={item} classe="relative aspect-[16/9] w-full overflow-hidden bg-superficie-2" />
+              <Capa item={item} selo classe="relative aspect-[16/9] w-full overflow-hidden bg-superficie-2" />
               <div className="min-w-0 p-4">
                 <div className="mb-2 flex min-w-0 items-center gap-2 text-[11px] font-black uppercase tracking-widest text-texto-secundario">
                   <span className="min-w-0 break-words text-destaque">{item.autor}</span>
@@ -219,7 +226,10 @@ export function AbaNews({ postId, aoConsumirPostId }: { postId?: string; aoConsu
                 </div>
                 <h3 className="mb-2 line-clamp-2 break-words text-lg font-black uppercase leading-tight">{item.titulo}</h3>
                 <p className="mb-3 line-clamp-3 break-words text-[13px] font-medium leading-snug text-texto-secundario">{item.conteudo}</p>
-                <span className="text-xs font-black uppercase text-destaque">Ler matéria</span>
+                <div className="flex items-center justify-between border-t border-superficie-2 pt-3">
+                  <span className="text-[12px] font-bold uppercase text-texto-secundario">Leitura 2 min</span>
+                  <span className="text-xs font-black uppercase text-destaque">Ler matéria</span>
+                </div>
               </div>
             </button>
             {ehMinha(item) && (
