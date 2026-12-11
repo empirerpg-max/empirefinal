@@ -941,10 +941,12 @@ function notas(){
   <h3>O que acontece com a legenda que passa</h3>
   <ul>
     <li>No feed, ela para em <b>quatro linhas cheias, com corte limpo</b> — sem reticência, como combinado — e ganha um <b>mais</b> embaixo.</li>
-    <li>O <b>mais</b> abre a tela do post: a foto no recorte padrão que o jogador envia (quadrado, 1080&nbsp;×&nbsp;1080, o mesmo do composer de hoje) e <b>a legenda inteira embaixo, em chão sólido</b>. É ali que a legenda longa mora — nunca por cima da imagem.</li>
-    <li>Quem decide se o <b>mais</b> aparece é o navegador depois de pintar, não uma contagem: a mesma legenda cabe numa tela larga e não cabe numa estreita. O cartão com legenda curta não mostra <b>mais</b> nenhum.</li>
-    <li>Um voltar fecha só o post e devolve o feed na mesma posição.</li>
+    <li>O <b>mais</b> <b>estende o cartão ali mesmo</b>, o quanto for preciso: a foto continua inteira no lugar dela e a legenda sai de cima dela, indo completa para uma aba de chão sólido logo abaixo. Não leva a lugar nenhum, não tem limite de tamanho, e <b>menos</b> devolve o cartão ao que era.</li>
+    <li>Abrir e fechar <b>não faz o feed pular</b>: o topo do cartão fica preso onde estava e a rolagem é corrigida pela diferença.</li>
+    <li>Quem decide se o <b>mais</b> aparece é o navegador depois de pintar, não uma contagem: a mesma legenda cabe numa tela larga e não cabe numa estreita. Cartão de legenda curta não mostra <b>mais</b> nenhum.</li>
+    <li>A tela cheia do post continua existindo, agora pelo menu ⋯ (<b>Abrir o post</b>), com a foto no recorte padrão que o jogador envia — quadrado 1080&nbsp;×&nbsp;1080, o mesmo do composer de hoje. Um voltar fecha só ela.</li>
   </ul>
+  <div class="okbox"><p><b>Conferido nas três larguras</b> (320, 390 e 1300&nbsp;px), com script: zero reticências no lado da fusão; dos cinco cartões de mídia, só o de legenda longa mostra <b>mais</b>; nenhum texto estourando a própria caixa; abre com os 1024 caracteres inteiros e <b>sem legenda nenhuma por cima da foto</b>; fecha e o <b>mais</b> volta; nenhum erro no console.</p></div>
   <div class="okbox"><p><b>Quando eu trocaria de desenho.</b> Se a maior parte dos posts do jogo for de texto longo — anúncio, carta aberta, história — então o cartão certo é o outro: a foto numa moldura dentro do cartão e a legenda embaixo, completa, sem precisar tocar em nada. Esse formato não tem limite de caracteres e não precisa de aviso nenhum; em troca, o cartão fica mais alto e perde o efeito de foto sangrando até a borda. O que decide é o conteúdo real do seu jogo, não o desenho: se a legenda típica tiver menos de 130 caracteres, o que está aqui serve; se passar disso toda hora, o aviso vira barulho e é sinal de trocar.</p></div>
 
   <h2>A descoberta que torna a fusão legítima</h2>
