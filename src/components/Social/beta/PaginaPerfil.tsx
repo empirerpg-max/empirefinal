@@ -18,7 +18,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { paginasEmLista } from "@/lib/social/feed";
 import { formatarSeguidores } from "@/lib/social/seguidores";
-import { abasDaRede, bioDoPerfil, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
+import { abasDaRede, bioDoPerfil, precisaDescricaoDoCatalogo, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { AbasDoPerfil, type RespostaPerfil } from "./AbasDoPerfil";
@@ -50,7 +50,7 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
   // Sem bio no perfil, cai na descrição do artista no catálogo (como a tela antiga). Mesma consulta da aba Perfis: um pedido só.
   const catalogo = useQuery({
     queryKey: ["social", "artistas-todos"],
-    enabled: !!perfil && !perfil.bio?.trim(),
+    enabled: precisaDescricaoDoCatalogo(perfil),
     queryFn: () => api.listarTodos() as Promise<{ nome: string; descricao?: string }[]>,
     ...opcoesConsulta("social"),
   });

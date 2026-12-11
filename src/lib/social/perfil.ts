@@ -138,3 +138,8 @@ export function invalidarPerfis(qc: QueryClient): void {
 export function bioDoPerfil(bioDoPerfilNaRede: string | undefined, descricaoDoArtista: string | undefined): string {
   return (bioDoPerfilNaRede || "").trim() ? (bioDoPerfilNaRede as string) : (descricaoDoArtista || "").trim();
 }
+
+/** A descrição do catálogo só é buscada quando falta bio: com ou sem perfil na rede (artista sem perfil também cai na descrição, como na tela antiga). */
+export function precisaDescricaoDoCatalogo(perfil: { bio?: string } | null | undefined): boolean {
+  return !perfil?.bio?.trim();
+}
