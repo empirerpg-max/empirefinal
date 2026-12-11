@@ -443,6 +443,10 @@ img {
   --peca-beta-escuro-60: rgba(0, 0, 0, 0.6);
   --peca-beta-escuro-70: rgba(0, 0, 0, 0.7);
   --peca-beta-escuro-90: rgba(0, 0, 0, 0.9);
+  --peca-beta-selo-verde: #34d399;
+  --peca-beta-selo-ambar: #fbbf24;
+  --peca-beta-selo-rosa: #f43f5e;
+  --peca-beta-preto: #000000;
   --background: #020617;
   --foreground: #f8fafc;
   --card: #0f172a;
@@ -478,16 +482,16 @@ img {
 }
 /* Selo de nota do Metacritic: cores em hex (a auditoria de contraste não mede oklch). */
 .peca-visual-beta .bg-emerald-400 {
-  background-color: #34d399;
+  background-color: var(--peca-beta-selo-verde);
 }
 .peca-visual-beta .bg-amber-400 {
-  background-color: #fbbf24;
+  background-color: var(--peca-beta-selo-ambar);
 }
 .peca-visual-beta .bg-rose-500 {
-  background-color: #f43f5e;
+  background-color: var(--peca-beta-selo-rosa);
 }
 .peca-visual-beta .text-black {
-  color: #000000;
+  color: var(--peca-beta-preto);
 }
 .peca-visual-beta [class*="bg-white/"] {
   background-color: var(--peca-beta-vidro);
