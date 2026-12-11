@@ -1523,6 +1523,17 @@ os 5 botões de hoje no `/acervo` e a aba News dentro do `/social`.
 6. **Campo de texto não ganha área de toque invisível** (`::after` não vale em `<input>`): no Empirefork o campo de comentário só
    cresce (44 px) no Beta; na versão anterior o roteiro confere só botões.
 
+7. **Metacritic e Empirefork (conteúdo antigo) entram na auditoria, sem exceção.** O conteúdo das duas abas fica dentro de um
+   `div data-peca-social="imprensa-antiga"` com `toque-44` (nas duas versões, invisível) e `peca-visual-beta` (só no Beta). No Beta:
+   botões e links com 44 px de altura de verdade (`min-height`), botão ativo das sub-abas com fundo sólido em vez do degradê, cores do
+   selo de nota em hex e texto que quebra em vez de cortar com "…". Links (`<a>`) ganham a área de toque pelo seletor do atributo
+   (`styles.css`). Nenhum envio, rota ou dado mudou.
+8. **Cartão da News no Beta**: voltam o selo **"Exclusivo"** (sobre a capa) e o rodapé **"Leitura 2 min"** que o cartão de hoje mostra.
+   São ganhos do Beta, ditos nas legendas das capturas: o botão ⋯ (Editar/Excluir) no cartão das matérias do próprio jogador e a leitura
+   numa Folha no lugar do modal.
+9. **A matéria do `?postId=` abre uma vez por visita**: o id consumido fica guardado em `AcervoPage` (acima da aba); trocar para
+   Revistas e voltar à News não reabre a matéria sozinha (o `postId` continua na URL, de propósito, sem `replace` com camada aberta).
+
 ### Conferência (E3)
 `node scripts/navegador/imprensa-4.mjs` (~25 min: `BLOCOS=abas,link,modais`; para investigar, `SO=revista,criar-revista LARGURAS=390`),
 `env ETAPA=imprensa ANTES=http://localhost:8798 ROTAS="/acervo,/social" node scripts/navegador/anterior-igual.mjs`,
@@ -1537,7 +1548,7 @@ os 5 botões de hoje no `/acervo` e a aba News dentro do `/social`.
 | `POST /api/social/curtir` (a dívida que a fase D passou para cá) | 7 leituras, 1 gravação | **2** (prestígio e aviso ao dono, outras abas) |
 | `POST /api/social/comentar` | 5 | **2** |
 | `GET /api/social/perfil`, `/perfil/atividade` (rotas novas, E2) | — | **0** (4 consultas D1 cada) |
-| `/acervo` no Beta | 4 leituras (revistas, entrevistas, metacritic, pitchfork) | **+1 pedido** (`/api/social/news`, a aba de entrada): 1 leitura em `off`, 0 em `on`; o gravado do medidor não mudou (a lista estática de rotas do `/acervo` não inclui a News) |
+| `/acervo` no Beta | 4 leituras (revistas, entrevistas, metacritic, pitchfork) | **5 em `off`** (4 + `/api/social/news`, a aba de entrada: 1 leitura) e **4 em `on`**. O medidor agora enxerga isso (`ROTAS_EMPRESTADAS`: o resumo da tela soma a rota emprestada e o `--conferir` compara o resumo); o gravado de `/acervo` subiu de 4 para 5 (regravado só essa linha) |
 
 Pedidos de rede por tela (`tetos-4.json`): `/social` 6 → teto 8 (medido 7); rolar 3 páginas 6 → 11 (10); perfil 9 → 11 (6).
 
@@ -1564,9 +1575,8 @@ Pedidos de rede por tela (`tetos-4.json`): `/social` 6 → teto 8 (medido 7); ro
 8. `compararToque` junta ganho de alvo com inversão de empilhamento.
 9. O botão Seguir não tem teste a 320 px.
 10. `seguindoSocialController` deixa qualquer sessão ler os seguidos de qualquer artista.
-11. **Da E3**: conteúdo **antigo** da Imprensa movido sem mudança e fora da auditoria do Beta — Metacritic (sub-abas de 33 px de altura, nome
-    do cartão cortado com "…", selo de nota sem cor medível) e Empirefork ("Ver música"/"Ver artista" de 35 px). O visível só se
-    conserta no Beta (decisão do dono, R14).
+11. ~~Da E3: Metacritic e Empirefork fora da auditoria~~ — **resolvida na rodada de correção**: as duas abas foram corrigidas no visual e
+    no toque (regra 7) e a auditoria cobre as 6 abas, sem exceção.
 12. **Da E3**: o `anterior-igual` de `/acervo` a 1300 px (admin) tem um ruído de **HTML**: o `framer-motion` deixa ou não um
     `opacity: 1` inline nos cartões de revista (a faixa da versão anterior chega antes ou depois da lista). Medido com o controle (o
     mesmo servidor contra ele mesmo também difere em ~1 de 3 rodadas); o pixel é sempre igual. O veredito de HTML ainda não tem
