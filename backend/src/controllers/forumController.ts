@@ -12,7 +12,8 @@ import { getOwnerIdForArtist } from "./artistasController";
 import { registrarNotificacaoComentario } from "./notificacoesController";
 import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
 import { esquecerRespostaDoTopico } from "../services/cacheRespostaTopico";
-import { abaEhD1Primeiro, ehAbaEspelhada, linhasPorChaveD1Cru, type AbaEspelhada } from "../services/espelhoAbasD1";
+import { abaEhD1Primeiro, ehAbaEspelhada, linhasPorChaveD1, linhasPorChaveD1Cru, type AbaEspelhada } from "../services/espelhoAbasD1";
+import { titulosMusicasPorTopico } from "../services/musicasDbService";
 import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
@@ -1628,14 +1629,16 @@ export async function getAtividadeRecenteController(): Promise<Response> {
     // comentários e resolve o título só desses vídeos pela PK de `videos`,
     // em vez de ler as duas abas inteiras a cada 60 s por tela aberta
     // (~1.170 linhas por chamada — spec 2026-11-26-d1-rows-read-reducao).
-    const [musicaComments, mvUltimos, albumComments, musicasRows, albunsRows] =
-      await Promise.all([
-        googleSheetsService.principal.readValues("Comentarios_Musicas").catch(() => []),
-        googleSheetsService.principal.readUltimasLinhas("Comentarios_MV", POR_TIPO).catch(() => [] as string[][]),
-        googleSheetsService.principal.readValues("Comentarios_Albuns").catch(() => []),
-        googleSheetsService.principal.readValues("Musicas").catch(() => []),
-        googleSheetsService.principal.readValues("Albuns").catch(() => []),
-      ]);
+    // 11/12: música e álbum seguem a mesma receita do vídeo. Antes estas quatro
+    // abas vinham INTEIRAS (~2.500 linhas, ~1,9 MB, um JSON.parse por linha) a
+    // cada 60 s POR TELA ABERTA — de graça enquanto moravam no Google, caro
+    // desde que viraram "D1 primeiro": gasta CPU do Worker (a requisição morre
+    // ao passar do limite) e queima a cota diária de linhas lidas do D1.
+    const [musicaUltimos, mvUltimos, albumUltimos] = await Promise.all([
+      googleSheetsService.principal.readUltimasLinhas("Comentarios_Musicas", POR_TIPO).catch(() => [] as string[][]),
+      googleSheetsService.principal.readUltimasLinhas("Comentarios_MV", POR_TIPO).catch(() => [] as string[][]),
+      googleSheetsService.principal.readUltimasLinhas("Comentarios_Albuns", POR_TIPO).catch(() => [] as string[][]),
+    ]);
 
     // topicId → título, uma vez por catálogo (evita varrer a aba de novo
     // pra cada comentário).
@@ -1648,7 +1651,15 @@ export async function getAtividadeRecenteController(): Promise<Response> {
       }
       return mapa;
     };
-    const titulosMusicas = mapaTitulos(musicasRows, 1, 7); // B ID do tópico, H Nome
+    // Título só dos tópicos que aparecem no ticker. Cada um cai pra leitura
+    // antiga da aba inteira se o D1 não souber responder (sem banco, erro, ou
+    // tabela/espelho ainda sem aquelas linhas) — nunca mostra item sem título.
+    const idsMusicas = musicaUltimos.map((r) => r?.[0] ?? "").filter((id) => String(id).trim());
+    const porTopicoMusicas = await titulosMusicasPorTopico(idsMusicas);
+    const titulosMusicas =
+      porTopicoMusicas && (porTopicoMusicas.size > 0 || idsMusicas.length === 0)
+        ? porTopicoMusicas
+        : mapaTitulos(await googleSheetsService.principal.readValues("Musicas").catch(() => []), 1, 7); // B ID do tópico, H Nome
     // Sem D1, falha ou espelho `videos` sem nenhum dos vídeos pedidos (ex.:
     // tabela vazia): volta à leitura antiga da aba inteira.
     const idsVideos = mvUltimos.map((r) => r?.[0] ?? "").filter((id) => String(id).trim());
@@ -1657,7 +1668,14 @@ export async function getAtividadeRecenteController(): Promise<Response> {
       doEspelho && (doEspelho.size > 0 || idsVideos.length === 0)
         ? doEspelho
         : mapaTitulos(await googleSheetsService.principal.readValues("Music Videos").catch(() => []), 5, 1); // F message_thread_id, B Título
-    const titulosAlbuns = mapaTitulos(albunsRows, 1, 6); // B ID do tópico, G Novo Nome
+    const idsAlbuns = albumUltimos.map((r) => r?.[0] ?? "").filter((id) => String(id).trim());
+    // "Albuns" não tem tabela própria: vai pela coluna-chave indexada (B, o ID
+    // do tópico), que lê só as linhas desses tópicos em vez da aba inteira.
+    const linhasAlbuns = await linhasPorChaveD1("Albuns", idsAlbuns.map(String)).catch(() => null);
+    const titulosAlbuns =
+      linhasAlbuns && (linhasAlbuns.length > 1 || idsAlbuns.length === 0)
+        ? mapaTitulos(linhasAlbuns, 1, 6)
+        : mapaTitulos(await googleSheetsService.principal.readValues("Albuns").catch(() => []), 1, 6); // B ID do tópico, G Novo Nome
 
     // `dados` = só linhas de dados (sem cabeçalho).
     const ultimos = (
@@ -1679,9 +1697,9 @@ export async function getAtividadeRecenteController(): Promise<Response> {
     };
 
     const atividades = [
-      ...ultimos(musicaComments.slice(1), "musica", titulosMusicas, POR_TIPO),
+      ...ultimos(musicaUltimos, "musica", titulosMusicas, POR_TIPO),
       ...ultimos(mvUltimos, "video", titulosVideos, POR_TIPO),
-      ...ultimos(albumComments.slice(1), "album", titulosAlbuns, POR_TIPO),
+      ...ultimos(albumUltimos, "album", titulosAlbuns, POR_TIPO),
     ].slice(0, 20);
 
     return new Response(JSON.stringify({ success: true, data: atividades }), {

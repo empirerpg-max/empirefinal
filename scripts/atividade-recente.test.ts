@@ -26,6 +26,7 @@ const { PLANILHA_VIRTUAL_CREATE_STATEMENTS } = await import(R + "services/planil
 const { definirEstadoAba } = await import(R + "services/porteiroD1.ts");
 const { VIDEOS_CREATE_STATEMENTS } = await import(R + "services/videosDbService.ts");
 const { COMENTARIOS_VIDEOS_CREATE_STATEMENTS } = await import(R + "services/comentariosVideosDbService.ts");
+const { MUSICAS_CREATE_STATEMENTS } = await import(R + "services/musicasDbService.ts");
 const G = await import(R + "services/googleSheetsService.ts");
 const { getAtividadeRecenteController } = await import(R + "controllers/forumController.ts");
 
@@ -35,6 +36,8 @@ beforeEach(async () => {
   const sqlite = instalarFakeD1();
   for (const s of PLANILHA_VIRTUAL_CREATE_STATEMENTS) sqlite.exec(s);
   for (const s of [...VIDEOS_CREATE_STATEMENTS, ...COMENTARIOS_VIDEOS_CREATE_STATEMENTS]) sqlite.exec(s);
+  for (const s of MUSICAS_CREATE_STATEMENTS) sqlite.exec(s);
+  (globalThis as any).__SQLITE_ATUAL__ = sqlite;
   const original = sqlite.query.bind(sqlite);
   (sqlite as any).query = (sql: string) => {
     const q: any = original(sql);
@@ -97,4 +100,66 @@ test("ticker: espelho `videos` vazio cai pra leitura antiga da aba Music Videos"
   await db.prepare("DELETE FROM videos").run();
   const videos = await videosDoTicker();
   expect(videos[0]).toEqual({ jogador: "j12", titulo: "Clipe antigo t12", tipo: "video" });
+});
+
+// ---------------------------------------------------------------------------
+// 11/12: com as abas do Fórum "D1 primeiro", este ticker (que roda a cada 60 s
+// por tela aberta) passou a puxar Comentarios_Musicas, Comentarios_Albuns,
+// Musicas e Albuns INTEIRAS do D1 — ~2.500 linhas e ~1,9 MB por chamada, com
+// um JSON.parse por linha. Gasta CPU do Worker (a requisição morre ao passar
+// do limite) e queima a cota diária de linhas lidas. Mesma receita já usada
+// para vídeo: últimas N linhas + título só dos tópicos que aparecem.
+
+async function prepararMusicaEAlbum() {
+  const sqlite = (globalThis as any).__SQLITE_ATUAL__;
+  for (const aba of ["Comentarios_Musicas", "Comentarios_Albuns", "Musicas", "Albuns"]) {
+    await definirEstadoAba(aba, "on");
+  }
+  await G.updateValues("principal", "Comentarios_Musicas", "A1:C1", [["ID do tópico", "x", "Jogador"]]);
+  for (let i = 1; i <= 12; i++) await G.appendRow("principal", "Comentarios_Musicas", [`m${i}`, "", `jm${i}`]);
+  await G.updateValues("principal", "Comentarios_Albuns", "A1:C1", [["ID do tópico", "x", "Jogador"]]);
+  for (let i = 1; i <= 12; i++) await G.appendRow("principal", "Comentarios_Albuns", [`a${i}`, "", `ja${i}`]);
+  // Albuns: B = ID do tópico, G = Novo Nome
+  await G.updateValues("principal", "Albuns", "A1:G1", [["", "ID do tópico", "", "", "", "", "Novo Nome"]]);
+  for (let i = 1; i <= 12; i++) {
+    await G.appendRow("principal", "Albuns", ["", `a${i}`, "", "", "", "", `Álbum a${i}`]);
+  }
+  for (let i = 1; i <= 12; i++) {
+    sqlite.query("INSERT INTO musicas (chave, id_topico, titulo, artista) VALUES (?, ?, ?, ?)").run(`k${i}`, `m${i}`, `Música m${i}`, "Act");
+  }
+  await new Promise((r) => setTimeout(r, 50));
+  consultas = [];
+}
+
+test("ticker: música e álbum trazem os últimos comentários com o título certo", async () => {
+  await prepararMusicaEAlbum();
+  const res = await getAtividadeRecenteController();
+  const json = await res.json();
+  expect(json.success).toBe(true);
+  const musicas = json.data.filter((x: any) => x.tipo === "musica");
+  const albuns = json.data.filter((x: any) => x.tipo === "album");
+  expect(musicas[0]).toEqual({ jogador: "jm12", titulo: "Música m12", tipo: "musica" });
+  expect(albuns[0]).toEqual({ jogador: "ja12", titulo: "Álbum a12", tipo: "album" });
+  // O ticker corta em 20 itens no total (8 música + 7 vídeo + 5 álbum aqui).
+  expect(musicas.length).toBe(8);
+  expect(json.data.length).toBe(20);
+  expect(albuns.map((x: any) => x.titulo)).toEqual(["Álbum a12", "Álbum a11", "Álbum a10", "Álbum a9", "Álbum a8"]);
+});
+
+test("ticker: não lê Musicas, Albuns nem as abas de comentário INTEIRAS", async () => {
+  await prepararMusicaEAlbum();
+  await getAtividadeRecenteController();
+  const pv = consultas.filter((c) => c.sql.includes("planilha_virtual") && c.sql.includes("celulas_json"));
+  // "Musicas" inteira nunca: o título sai da tabela `musicas`, por id_topico.
+  expect(pv.some((c) => c.params.includes("Musicas"))).toBe(false);
+  // "Albuns" só pelos tópicos que aparecem (consulta por chave), nunca a faixa inteira.
+  for (const c of pv.filter((x) => x.params.includes("Albuns"))) {
+    expect(c.sql).toContain("chave");
+  }
+  // As abas de comentário: faixa das últimas linhas, não a aba toda.
+  for (const aba of ["Comentarios_Musicas", "Comentarios_Albuns"]) {
+    const lidas = pv.filter((c) => c.params.includes(aba));
+    expect(lidas.length).toBe(1);
+    expect(lidas[0].params).toContain(6); // últimas 8 de 2..13
+  }
 });

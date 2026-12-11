@@ -10,6 +10,7 @@
 // tipos diferentes competindo pela mesma PK global — não existe mais isso
 // aqui).
 import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./catalogoDbService";
+import { chaveDeBusca } from "./planilhaVirtualD1";
 import { invalidateCache } from "./shortCache";
 
 export { getCatalogoDb };
@@ -221,4 +222,39 @@ export function valoresMusicaUpsert(m: MusicaUpsert): (string | number | null)[]
     m.lojaInfo ?? null,
     m.arteExtraJson ?? null,
   ];
+}
+
+/**
+ * topicId → título, lendo SÓ os tópicos pedidos pela PK/índice de `musicas`.
+ * Espelha titulosVideosPorTopico (videosD1Leitura): existe para o ticker de
+ * atividade recente não precisar da aba "Musicas" inteira — 917 linhas e
+ * ~1,35 MB a cada 60 s por tela aberta, com um JSON.parse por linha, depois
+ * que a aba virou "D1 primeiro" (11/12).
+ *
+ * `null` = não deu para responder pelo D1 (sem banco ou erro): quem chama
+ * volta ao caminho antigo, nunca mostra a tela sem título.
+ */
+export async function titulosMusicasPorTopico(ids: string[]): Promise<Map<string, string> | null> {
+  const db = getCatalogoDb();
+  if (!db) return null;
+  const unicos = [...new Set(ids.map((i) => String(i ?? "").trim()).filter(Boolean))];
+  const mapa = new Map<string, string>();
+  if (!unicos.length) return mapa;
+  try {
+    const rows =
+      (
+        await db
+          .prepare(`SELECT id_topico, titulo FROM musicas WHERE id_topico IN (${unicos.map(() => "?").join(", ")})`)
+          .bind(...unicos)
+          .all<{ id_topico: string; titulo: string | null }>()
+      ).results || [];
+    for (const r of rows) {
+      const titulo = (r.titulo ?? "").trim();
+      if (titulo) mapa.set(chaveDeBusca(r.id_topico), titulo);
+    }
+    return mapa;
+  } catch (err) {
+    console.warn("[musicasDbService] títulos por tópico falharam, caindo pra planilha:", err);
+    return null;
+  }
 }
