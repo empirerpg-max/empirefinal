@@ -18,9 +18,15 @@ export const PLANILHA_VIRTUAL_CREATE_STATEMENTS: string[] = [
     aba TEXT NOT NULL,
     linha INTEGER NOT NULL,
     celulas_json TEXT NOT NULL,
+    chave TEXT,
     atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (planilha, aba, linha)
   )`,
+  // Índice da coluna-chave de cada aba (ver CHAVE_POR_ABA): é o que deixa o
+  // Fórum pegar SÓ as linhas de comentário de um tópico, em vez da aba
+  // inteira. Sem ele, abrir um tópico leria as ~1.400 linhas de
+  // "Comentarios_Musicas" a cada vez (orçamento de linhas lidas do D1).
+  "CREATE INDEX IF NOT EXISTS idx_planilha_virtual_chave ON planilha_virtual(planilha, aba, chave)",
   `CREATE TABLE IF NOT EXISTS fila_backup_planilha (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     planilha TEXT NOT NULL,
@@ -43,6 +49,16 @@ export const PLANILHA_VIRTUAL_CREATE_STATEMENTS: string[] = [
 ];
 
 /** Mensagem de erro do D1/SQLite quando a conferência otimista recusa o lote. */
+/**
+ * Mudanças de schema para um banco que JÁ tem `planilha_virtual` de antes
+ * (CREATE TABLE IF NOT EXISTS não acrescenta coluna). Cada uma roda sozinha,
+ * com o erro de "coluna já existe" ignorado por quem chama (porteiroD1).
+ */
+export const PLANILHA_VIRTUAL_ALTERS: string[] = ["ALTER TABLE planilha_virtual ADD COLUMN chave TEXT"];
+
+/** Erro do SQLite quando a coluna do ALTER já existe (o ALTER já rodou antes). */
+export const ehColunaJaExiste = (err: unknown) => /duplicate column name/i.test(err instanceof Error ? err.message : String(err));
+
 export const ehConflitoDeLinha = (err: unknown) => /CHECK constraint failed/i.test(err instanceof Error ? err.message : String(err));
 
 const MAX_COL = 701; // ZZ
@@ -107,6 +123,92 @@ function celulaTexto(v: unknown): string {
   return v === null || v === undefined ? "" : String(v);
 }
 
+/**
+ * Coluna (0 = A) que identifica a linha em cada aba "D1 primeiro" — a chave
+ * indexada da planilha virtual. É o mesmo valor que `abas_espelho` guarda em
+ * `chave` (mesma normalização), então o Fórum faz a MESMA consulta nas duas
+ * tabelas, só trocando o nome.
+ *
+ * Aba que não está aqui simplesmente não tem chave (grava NULL): nada quebra,
+ * só não dá para pedir "as linhas de X" sem ler a aba toda.
+ */
+export const CHAVE_POR_ABA: Record<string, number> = {
+  // Comentário: coluna A = ID do tópico comentado.
+  Comentarios_Musicas: 0,
+  Comentarios_Albuns: 0,
+  Comentarios_MV: 0,
+  // Catálogo: coluna B = "ID do tópico" (em "Music Videos" o ID real é F,
+  // "message_thread_id" — B lá é o título do tópico).
+  Musicas: 1,
+  Albuns: 1,
+  "Music Videos": 5,
+  // Material extra (Shop/Info/Visual): coluna A = Código único.
+  Extra_Musicas: 0,
+  Extra_Albuns: 0,
+};
+
+/**
+ * Mesma normalização de `normalizeComparison` (googleSheetsService), copiada
+ * aqui de propósito: googleSheetsService importa o porteiro, que importa este
+ * arquivo — importar de volta fecharia o ciclo. Tem que continuar igual: é o
+ * que faz a chave gravada bater com a chave procurada (e com `abas_espelho`).
+ */
+export function chaveDeBusca(valor: unknown): string {
+  return String(valor ?? "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[\u200b-\u200d\ufeff]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+/** A chave desta linha nesta aba (null = aba sem chave, ou célula vazia). */
+export function chaveDaLinha(aba: string, celulas: string[]): string | null {
+  const col = CHAVE_POR_ABA[aba];
+  if (col === undefined) return null;
+  const k = chaveDeBusca(celulas[col]);
+  return k || null;
+}
+
+/**
+ * "Cabeçalho + só as linhas destas chaves", já preparada para ir junto com
+ * outras consultas numa ida só ao D1 (`db.batch`). Mesma forma do que
+ * `prepararLinhasPorChave` (abas_espelho) devolve, para o Fórum tratar as
+ * duas fontes com o mesmo código.
+ */
+export function prepararLinhasPorChaveVirtual(
+  db: { prepare: (sql: string) => { bind: (...a: unknown[]) => unknown } },
+  planilha: string,
+  aba: string,
+  chaves: string[],
+): unknown {
+  const ks = [...new Set(chaves.map(chaveDeBusca).filter(Boolean))];
+  return db
+    .prepare(
+      `SELECT linha, celulas_json FROM planilha_virtual
+       WHERE planilha = ? AND aba = ? AND (linha = 1 OR chave IN (${ks.map(() => "?").join(",")})) ORDER BY linha`,
+    )
+    .bind(planilha, aba, ...ks);
+}
+
+/** As mesmas linhas, numa consulta própria. null = sem D1 ou sem chave pedida. */
+export async function linhasPorChaveVirtual(
+  planilha: string,
+  aba: string,
+  chaves: string[],
+): Promise<{ linha: number; celulas_json: string }[] | null> {
+  const d = getCatalogoDb();
+  const ks = [...new Set(chaves.map(chaveDeBusca).filter(Boolean))];
+  if (!d || !ks.length) return null;
+  const r = await (
+    prepararLinhasPorChaveVirtual(d as never, planilha, aba, ks) as {
+      all: <T>() => Promise<{ results?: T[] }>;
+    }
+  ).all<{ linha: number; celulas_json: string }>();
+  return r.results || [];
+}
+
 async function linhasExistentes(
   planilha: string,
   aba: string,
@@ -144,12 +246,12 @@ function stmtGravarLinha(planilha: string, aba: string, linha: number, celulas: 
   }
   return db()
     .prepare(
-      `INSERT INTO planilha_virtual (planilha, aba, linha, celulas_json, atualizado_em)
-       VALUES (?, ?, ?, ?, datetime('now'))
+      `INSERT INTO planilha_virtual (planilha, aba, linha, celulas_json, chave, atualizado_em)
+       VALUES (?, ?, ?, ?, ?, datetime('now'))
        ON CONFLICT(planilha, aba, linha) DO UPDATE SET
-         celulas_json = excluded.celulas_json, atualizado_em = excluded.atualizado_em`,
+         celulas_json = excluded.celulas_json, chave = excluded.chave, atualizado_em = excluded.atualizado_em`,
     )
-    .bind(planilha, aba, linha, JSON.stringify(c));
+    .bind(planilha, aba, linha, JSON.stringify(c), chaveDaLinha(aba, c));
 }
 
 export async function lerIntervalo(planilha: string, aba: string, range: string): Promise<string[][]> {

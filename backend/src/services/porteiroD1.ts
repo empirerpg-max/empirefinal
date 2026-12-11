@@ -16,7 +16,10 @@
 // pausado -> on (o D1 continua sendo a verdade).
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import {
+  PLANILHA_VIRTUAL_ALTERS,
   PLANILHA_VIRTUAL_CREATE_STATEMENTS,
+  chaveDaLinha,
+  ehColunaJaExiste,
   ehConflitoDeLinha,
   gravarIntervalo,
   indiceParaColuna,
@@ -31,7 +34,27 @@ import {
 export const PLANILHA_PRINCIPAL_ID = "1XYa6Pzd-lou3fzqaZgjhBYNb3Je2PB9Slu7ozzOghUo";
 
 export const ABAS_D1_PRIMEIRO_FASE1 = ["Music Videos", "Comentarios_MV", "VIDEOS_PENDENTES_EMPIRE_TV"] as const;
-const ABAS_DO_PORTEIRO: ReadonlySet<string> = new Set<string>(ABAS_D1_PRIMEIRO_FASE1);
+
+/**
+ * Fases 2 e 3 da spec (2026-11-18): o resto do Fórum. Com a aba ligada, TUDO
+ * que o app lê e grava nela acontece no D1 e a planilha só recebe a cópia de
+ * backup pela fila — inclusive comentar, editar, reagir e editar o lançamento.
+ *
+ * EDIÇÃO CHARTS / EDIÇÃO CHARTS ÁLBUMS continuam de fora (colunas calculadas
+ * por fórmula lá dentro — ver a spec e o CLAUDE.md).
+ */
+export const ABAS_D1_PRIMEIRO_FORUM = [
+  "Musicas",
+  "Comentarios_Musicas",
+  "Albuns",
+  "Comentarios_Albuns",
+  "Extra_Musicas",
+  "Extra_Albuns",
+] as const;
+
+/** Toda aba que o porteiro conhece (ligada ou não). */
+export const ABAS_D1_PRIMEIRO = [...ABAS_D1_PRIMEIRO_FASE1, ...ABAS_D1_PRIMEIRO_FORUM] as const;
+const ABAS_DO_PORTEIRO: ReadonlySet<string> = new Set<string>(ABAS_D1_PRIMEIRO);
 
 export type EstadoAba = "off" | "carregando" | "on" | "pausado";
 
@@ -70,6 +93,20 @@ export function garantirTabelas(): Promise<void> {
   if (!p) {
     p = d
       .batch(PORTEIRO_CREATE_STATEMENTS.map((s) => d.prepare(s)))
+      // Banco que já tinha `planilha_virtual` antes da coluna `chave`: o
+      // CREATE TABLE IF NOT EXISTS não acrescenta coluna. Cada ALTER roda
+      // sozinho (num batch, o erro derrubaria o lote todo) e "coluna já
+      // existe" é o caso normal — só isso é engolido.
+      .then(async () => {
+        for (const sql of PLANILHA_VIRTUAL_ALTERS) {
+          await d
+            .prepare(sql)
+            .run()
+            .catch((err: unknown) => {
+              if (!ehColunaJaExiste(err)) throw err;
+            });
+        }
+      })
       .then(() => undefined)
       .catch((err) => {
         tabelasProntas.delete(d);
@@ -202,11 +239,11 @@ export async function appendD1(spreadsheetId: string, aba: string, valores: unkn
   const res = await d.batch([
     d
       .prepare(
-        `INSERT INTO planilha_virtual (planilha, aba, linha, celulas_json, atualizado_em)
-         SELECT ?, ?, coalesce(max(linha), 0) + 1, ?, datetime('now')
+        `INSERT INTO planilha_virtual (planilha, aba, linha, celulas_json, chave, atualizado_em)
+         SELECT ?, ?, coalesce(max(linha), 0) + 1, ?, ?, datetime('now')
          FROM planilha_virtual WHERE planilha = ? AND aba = ?`,
       )
-      .bind(spreadsheetId, aba, JSON.stringify(celulas), spreadsheetId, aba),
+      .bind(spreadsheetId, aba, JSON.stringify(celulas), chaveDaLinha(aba, celulas), spreadsheetId, aba),
     d
       .prepare(
         `INSERT INTO fila_backup_planilha (planilha, aba, operacao, intervalo, valores_json)
