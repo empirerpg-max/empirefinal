@@ -224,6 +224,8 @@ CREATE TABLE IF NOT EXISTS social_post (
 );
 CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, linha ASC);
 CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, linha ASC);
+CREATE INDEX IF NOT EXISTS idx_social_post_rede_data ON social_post(lower(tipo), data_ms DESC, linha ASC);
+CREATE INDEX IF NOT EXISTS idx_social_post_rede_atividade ON social_post(lower(tipo), ultima_atividade_ms DESC, linha ASC);
 CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha);
 CREATE INDEX IF NOT EXISTS idx_social_post_story ON social_post(data_ms) WHERE tipo = 'Instagram' AND subtipo = 'Story';
@@ -243,6 +245,7 @@ CREATE TABLE IF NOT EXISTS social_perfil (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idx_social_perfil_linha ON social_perfil(linha);
 CREATE INDEX IF NOT EXISTS idx_social_perfil_norm ON social_perfil(artista_norm, rede_norm);
+CREATE INDEX IF NOT EXISTS idx_social_perfil_jogador ON social_perfil(telegram_id, rede_norm, linha);
 CREATE TABLE IF NOT EXISTS social_comentario (
   id TEXT PRIMARY KEY,
   post_id TEXT NOT NULL,
