@@ -15,7 +15,7 @@ mock.module(R + "services/logSistemaService.ts", () => ({
   traduzirErroEscrita: () => ({ causaProvavel: "", comoResolver: "" }),
 }));
 
-const { montarResumo, limparCacheResumoParaTeste, INTERVALO_MS, intervaloPara, comentariosVideoNoResumo } = await import(R + "services/forumResumo.ts");
+const { montarResumo, limparCacheResumoParaTeste, INTERVALO_MS, intervaloPara, comentariosLidosDoD1 } = await import(R + "services/forumResumo.ts");
 const G = await import(R + "services/googleSheetsService.ts");
 const { getForumResumoController, invalidarCacheComentariosForum } = await import(R + "controllers/forumController.ts");
 
@@ -208,7 +208,10 @@ test("intervaloPara: cresce com os comentários de vídeo para a conta do dia nu
   expect(intervaloPara(10_000_000)).toBe(24 * 3600_000);
 });
 
-test("comentariosVideoNoResumo soma só as chaves de vídeo", () => {
+test("comentariosLidosDoD1 soma só as chaves dos tipos que vêm do D1", () => {
   const r = { "video:a": { total: 3 }, "video:b": { total: 2 }, "musica:a": { total: 9 } } as never;
-  expect(comentariosVideoNoResumo(r)).toBe(5);
+  expect(comentariosLidosDoD1(r)).toBe(5);
+  // Com a aba de música também "D1 primeiro", a conta do dia passa a incluí-la.
+  expect(comentariosLidosDoD1(r, ["video", "musica"])).toBe(14);
+  expect(comentariosLidosDoD1(r, [])).toBe(0);
 });

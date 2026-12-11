@@ -1,7 +1,7 @@
 import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
 import { comPrazo } from "../services/comPrazo";
-import { prepararLinhasPorChave } from "../services/espelhoAbasD1";
+import { abaEhD1Primeiro, prepararLinhasPorChave } from "../services/espelhoAbasD1";
 import { comentariosDasLinhasDoEspelho, type LinhaEspelho } from "./forumController";
 import { guardarRespostaDoTopico, respostaDeTopicoPronta, respostaGuardadaDoTopico } from "../services/cacheRespostaTopico";
 import { sheetsService } from "../services/sheetsService";
@@ -2214,17 +2214,22 @@ async function montarRespostaDoTopico(
         // de KV correndo ao lado. Antes eram SEIS idas em fila (D1, D1, KV, KV, D1, KV): o D1 mora numa região só
         // (os EUA) e cada ida custa ~150 ms daqui, ou seja, quase um segundo de espera antes do primeiro pixel —
         // era o que sobrava da lentidão depois das correções de 09/12.
+        // A aba de comentário já é "D1 PRIMEIRO" (fases 2 e 3 da spec 2026-11-18)? Então o comentário é GRAVADO no
+        // D1 e a planilha só recebe backup: a lista do D1 é a lista, completa por construção. Cai fora tudo que
+        // existia só porque o D1 era cópia atrasada da planilha — a marca de confiança do espelho e a marca de
+        // "tópico com comentário que não entrou no D1" (duas leituras de KV por tópico aberto, a menos).
+        const comentariosNoD1 = await abaEhD1Primeiro("Comentarios_Musicas");
         const [doD1, confiaNoEspelho, fotos, topicoSuspeito] = await Promise.all([
           db
             .batch([
               db.prepare("SELECT * FROM musicas WHERE id_topico = ?").bind(topicIdParam),
-              prepararLinhasPorChave(db as never, "Comentarios_Musicas", [topicIdParam]),
+              prepararLinhasPorChave(db as never, "Comentarios_Musicas", [topicIdParam], comentariosNoD1),
             ] as never)
             .catch(() => null),
-          comPrazo(espelhoDeComentariosCompleto("musica"), 500, false),
+          comentariosNoD1 ? Promise.resolve(true) : comPrazo(espelhoDeComentariosCompleto("musica"), 500, false),
           comPrazo(fotosSeMapaQuente(), 400, new Map<string, string>()),
           // Algum comentário desse tópico não entrou no D1 (ver forumD1Incompleto.ts) — lê da planilha, que tem todos.
-          comPrazo(topicoD1Incompleto("musica", topicIdParam), 500, true),
+          comentariosNoD1 ? Promise.resolve(false) : comPrazo(topicoD1Incompleto("musica", topicIdParam), 500, true),
         ]);
         const resultados = (doD1 || []) as { results?: unknown[] }[];
         const musicaRow = resultados[0]?.results?.[0] as MusicaD1Row | undefined;
@@ -2376,6 +2381,11 @@ async function montarRespostaDoTopico(
     sheetIdLabel === "Album" &&
     topicIdParam &&
     !(await leituraAlbunsD1Ativa()) &&
+    // Aba "D1 primeiro": o caminho normal abaixo já lê álbum e comentários da
+    // planilha virtual (a verdade). Este atalho usa a tabela antiga
+    // `comentarios_albuns`, que só recebia comentário NOVO — serviria lista
+    // velha.
+    !(await abaEhD1Primeiro("Comentarios_Albuns")) &&
     !(await topicoD1Incompleto("album", topicIdParam))
   ) {
     try {
@@ -2497,7 +2507,9 @@ async function montarRespostaDoTopico(
     // Álbum com a leitura pelo D1 ligada: as 3 abas LEGADAS ficam de fora
     // (era o que deixava o tópico lento) — antes de ligar,
     // /admin/comparar-albuns-d1 prova que elas não têm comentário de álbum.
-    const pularLegado = sheetComments === "Comentarios_Albuns" && (await leituraAlbunsD1Ativa());
+    const pularLegado =
+      sheetComments === "Comentarios_Albuns" &&
+      ((await leituraAlbunsD1Ativa()) || (await abaEhD1Primeiro("Comentarios_Albuns")));
     const [
       mediaRecords,
       commentRecordsWithRowInicial,

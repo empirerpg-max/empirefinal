@@ -21,6 +21,28 @@
 // atômica (rascunho + db.batch). O cron compara planilha x D1 e corrige.
 import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison, normalizeText, readValuesFresh } from "./googleSheetsService";
+import { PLANILHA_PRINCIPAL_ID, abaDoPorteiro, estadoAba } from "./porteiroD1";
+import { lerIntervalo, prepararLinhasPorChaveVirtual } from "./planilhaVirtualD1";
+
+/**
+ * Esta aba já é "D1 PRIMEIRO"? (fases 2 e 3 da spec 2026-11-18)
+ *
+ * Nesse caso a verdade da aba é `planilha_virtual` — o app grava lá e a
+ * planilha só recebe a cópia de backup. `abas_espelho` (que é o contrário:
+ * cópia da planilha) não é mais atualizado nem lido para essa aba: quem
+ * perguntar "as linhas do tópico X" tem que perguntar na tabela certa, senão
+ * serviria comentário velho, que é o pior defeito possível aqui.
+ */
+export async function abaEhD1Primeiro(aba: string): Promise<boolean> {
+  if (!abaDoPorteiro(PLANILHA_PRINCIPAL_ID, aba)) return false;
+  try {
+    const e = await estadoAba(PLANILHA_PRINCIPAL_ID, aba);
+    // "pausado" = indo embora, mas as leituras continuam no D1 (ver porteiroD1).
+    return e === "on" || e === "pausado";
+  } catch {
+    return false;
+  }
+}
 
 // As abas de COMENTÁRIO de música e vídeo entraram em 09/12 (dono: "é urgente resolver essa leitura e lentidão"): com
 // elas espelhadas, o Fórum lê os comentários de um tópico direto do D1 (`linhasPorChaveD1`), em vez de puxar a aba
@@ -221,6 +243,12 @@ async function sincronizarAbaSemMarca(aba: AbaEspelhada, linhasPlanilha?: string
 export async function linhasDaAbaD1(aba: AbaEspelhada): Promise<string[][] | null> {
   const db = getCatalogoDb();
   if (!db) return null;
+  // Aba "D1 primeiro": a aba inteira vem da planilha virtual (a verdade), não
+  // do espelho — que para ela já nem é atualizado.
+  if (await abaEhD1Primeiro(aba)) {
+    const linhas = await lerIntervalo(PLANILHA_PRINCIPAL_ID, aba, CONFIG[aba].faixa ?? "A:ZZ");
+    return linhas.length ? linhas : null;
+  }
   const r = await db
     .prepare("SELECT linha, celulas_json FROM abas_espelho WHERE aba = ? ORDER BY linha")
     .bind(aba)
@@ -249,7 +277,10 @@ export function prepararLinhasPorChave(
   db: { prepare: (sql: string) => { bind: (...a: unknown[]) => unknown } },
   aba: AbaEspelhada,
   chaves: string[],
+  /** Aba já "D1 primeiro" (ver abaEhD1Primeiro): pergunta na planilha virtual. */
+  d1Primeiro = false,
 ): unknown {
+  if (d1Primeiro) return prepararLinhasPorChaveVirtual(db, PLANILHA_PRINCIPAL_ID, aba, chaves);
   const ks = [...new Set(chaves.filter(Boolean))];
   return db
     .prepare(
@@ -264,22 +295,16 @@ export async function linhasPorChaveD1Cru(aba: AbaEspelhada, chaves: string[]): 
   const ks = [...new Set(chaves.filter(Boolean))];
   if (!db || !ks.length) return null;
   const r = await (
-    prepararLinhasPorChave(db as never, aba, ks) as { all: <T>() => Promise<{ results?: T[] }> }
+    prepararLinhasPorChave(db as never, aba, ks, await abaEhD1Primeiro(aba)) as {
+      all: <T>() => Promise<{ results?: T[] }>;
+    }
   ).all<LinhaCruaEspelho>();
   return r.results || [];
 }
 
 export async function linhasPorChaveD1(aba: AbaEspelhada, chaves: string[]): Promise<string[][] | null> {
-  const db = getCatalogoDb();
-  const ks = [...new Set(chaves.filter(Boolean))];
-  if (!db || !ks.length) return null;
-  const r = await db
-    .prepare(
-      `SELECT linha, celulas_json FROM abas_espelho WHERE aba = ? AND (linha = 1 OR chave IN (${ks.map(() => "?").join(",")})) ORDER BY linha`,
-    )
-    .bind(aba, ...ks)
-    .all<{ linha: number; celulas_json: string }>();
-  return montar(r.results || []);
+  const linhas = await linhasPorChaveD1Cru(aba, chaves);
+  return linhas ? montar(linhas) : null;
 }
 
 /** Cabeçalho + só as linhas candidatas (contêm um dos valores, normalizados) — superconjunto pro filtro do Fórum. */
@@ -287,6 +312,11 @@ export async function linhasPorBuscaD1(aba: AbaEspelhada, valoresNormalizados: s
   const db = getCatalogoDb();
   const vs = [...new Set(valoresNormalizados)];
   if (!db || !vs.length || vs.some((v) => !v)) return null;
+  // Aba "D1 primeiro": a planilha virtual não guarda `chaves_busca` (a busca
+  // por qualquer célula curta). Devolve null de propósito — quem chama lê a
+  // aba inteira, que agora vem do D1 mesmo assim (centenas de linhas, barato)
+  // e NUNCA deixa de fora um comentário antigo guardado por título.
+  if (await abaEhD1Primeiro(aba)) return null;
   const cond = vs.map(() => "instr(chaves_busca, ?) > 0").join(" OR ");
   const r = await db
     .prepare(`SELECT linha, celulas_json FROM abas_espelho WHERE aba = ? AND (linha = 1 OR ${cond}) ORDER BY linha`)
@@ -345,6 +375,10 @@ export async function validarAba(aba: AbaEspelhada, linhasPlanilha?: string[][])
 /** Hook de googleSheetsService: depois de QUALQUER escrita numa aba espelhada, ressincroniza ela. */
 export async function aposEscritaEmAbaEspelhada(aba: string): Promise<void> {
   if (!ehAbaEspelhada(aba)) return;
+  // Aba "D1 primeiro": a gravação ACONTECEU no D1 (planilha virtual) e a
+  // planilha é só backup atrasado — copiá-la de volta para cá seria
+  // justamente o "a planilha volta a mandar no D1" que a spec proíbe.
+  if (await abaEhD1Primeiro(aba)) return;
   const r = await sincronizarAba(aba);
   if (!r.ok) console.warn(`[espelhoAbasD1] espelho de "${aba}" falhou (o cron corrige):`, r.erro);
 }
@@ -353,6 +387,10 @@ export async function aposEscritaEmAbaEspelhada(aba: string): Promise<void> {
 export async function reconciliarAbasEspelho(): Promise<{ aba: string; ok: boolean; corrigiu?: ResultadoSyncAba }[]> {
   const out: { aba: string; ok: boolean; corrigiu?: ResultadoSyncAba; rel?: RelatorioAba }[] = [];
   for (const aba of ABAS_ALBUM) {
+    // Aba "D1 primeiro" não tem espelho para reconciliar (mesma razão de
+    // aposEscritaEmAbaEspelhada): quem confere o backup dela é
+    // verificarIntegridade, que nunca altera o D1.
+    if (await abaEhD1Primeiro(aba)) continue;
     const planilha = await lerAbaDaPlanilha(aba);
     const rel = await validarAba(aba, planilha);
     if (rel.ok) {

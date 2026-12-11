@@ -12,7 +12,7 @@ import { getOwnerIdForArtist } from "./artistasController";
 import { registrarNotificacaoComentario } from "./notificacoesController";
 import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
 import { esquecerRespostaDoTopico } from "../services/cacheRespostaTopico";
-import { ehAbaEspelhada, linhasPorChaveD1Cru, type AbaEspelhada } from "../services/espelhoAbasD1";
+import { abaEhD1Primeiro, ehAbaEspelhada, linhasPorChaveD1Cru, type AbaEspelhada } from "../services/espelhoAbasD1";
 import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
@@ -1753,7 +1753,18 @@ export async function rechavearComentarios(
  */
 export async function getForumResumoController(): Promise<Response> {
   try {
-    const { dados, geradoEm } = await obterResumoForum(carregarTodosComentariosProcessados);
+    // Quais abas de comentário já são "D1 primeiro": é delas que a reconstrução
+    // lê linha do D1, e é isso que decide de quanto em quanto tempo ela pode
+    // rodar sem passar do teto diário (ver forumResumo.intervaloPara).
+    const tiposNoD1: TipoComentarioAba[] = [];
+    for (const tipo of TODAS_AS_ABAS) {
+      if (await abaEhD1Primeiro(ABA_DE_COMENTARIO[tipo].aba).catch(() => false)) tiposNoD1.push(tipo);
+    }
+    const { dados, geradoEm } = await obterResumoForum(
+      carregarTodosComentariosProcessados,
+      Date.now(),
+      tiposNoD1.length ? tiposNoD1 : ["video"],
+    );
     return new Response(JSON.stringify({ success: true, data: dados, geradoEm }), {
       status: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" },
