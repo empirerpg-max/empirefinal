@@ -341,6 +341,27 @@ test("filtro por rede/subtipo usa índice que cobre WHERE e ORDER BY (SQL de pro
   g.__CATALOGO_DB__.prepare = prepOriginal;
 });
 
+test("perfil do jogador na rede (curtir resolve artista+rede) usa índice que cobre WHERE e ORDER BY", async () => {
+  await migrarELigar();
+  const g = globalThis as unknown as { __CATALOGO_DB__: { prepare: (s: string) => { bind: (...a: unknown[]) => unknown } } };
+  const prepOriginal = g.__CATALOGO_DB__.prepare;
+  const capturados: { sql: string; args: unknown[] }[] = [];
+  g.__CATALOGO_DB__.prepare = (sql: string) => {
+    const st = prepOriginal(sql);
+    return { ...st, bind: (...args: unknown[]) => { capturados.push({ sql, args }); return st.bind(...args); } } as never;
+  };
+  try {
+    expect((await S.perfilDoJogadorNaRede("77", "instagram", "@nova"))?.artista).toBe("Nova Valente");
+  } finally {
+    g.__CATALOGO_DB__.prepare = prepOriginal;
+  }
+  const c = capturados.find((x) => /FROM social_perfil WHERE telegram_id/.test(x.sql))!;
+  expect(c.sql).toMatch(/ORDER BY linha/); // o ORDER BY é o de produção
+  const plano = (sqlite.query("EXPLAIN QUERY PLAN " + c.sql).all(...(c.args as never[])) as { detail: string }[]).map((p) => p.detail).join(" | ");
+  expect(plano).toMatch(/idx_social_perfil_jogador/);
+  expect(plano).not.toMatch(/SCAN social_perfil(?! USING)|USE TEMP B-TREE/);
+});
+
 test("filtro por rede continua sem diferenciar caixa e traz o que trazia (aba Vídeos: TikTok)", async () => {
   await migrarELigar();
   sqlite.query("INSERT INTO social_post (id, tipo, subtipo, autor, autor_norm, texto, media_url, analytics_json, data, telegram_id, media_tipo, material_json, extra_media_json, audio_json, ultima_atividade_ms, data_ms, linha) VALUES ('p-tt', 'TikTok', '', 'Nova', 'nova', 't', '', '{}', '', '77', 'video', '', '', '', 5, 5, 99)").run();

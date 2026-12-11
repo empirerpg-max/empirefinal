@@ -78,6 +78,8 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   ) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS idx_social_perfil_linha ON social_perfil(linha)`,
   `CREATE INDEX IF NOT EXISTS idx_social_perfil_norm ON social_perfil(artista_norm, rede_norm)`,
+  // Perfil do jogador numa rede (a curtida resolve artista + rede): cobre WHERE e ORDER BY de `perfilDoJogadorNaRede`.
+  `CREATE INDEX IF NOT EXISTS idx_social_perfil_jogador ON social_perfil(telegram_id, rede_norm, linha)`,
   `CREATE TABLE IF NOT EXISTS social_comentario (
     id TEXT PRIMARY KEY,
     post_id TEXT NOT NULL,

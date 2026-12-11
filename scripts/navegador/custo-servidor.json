@@ -816,7 +816,7 @@
       "rota": "POST /api/social/curtir [curtida com o Social no D1 (Task 5, depois)]",
       "tela": "curtida com o Social no D1 (Task 5, depois)",
       "sheets": 2,
-      "d1": 5,
+      "d1": 6,
       "ms": 4,
       "status": 200,
       "inteiras": [
