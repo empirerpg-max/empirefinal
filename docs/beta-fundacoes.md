@@ -1455,3 +1455,129 @@ main de antes da fase 4 — agora o padrão de `BASE_ANTERIOR`/`BASE_SALA`), cad
   O prestígio do repost é **entregue desligado** (R9): sem a linha `repost` na aba Prestígio nada é somado. Não há item de fila: a planilha não tem coluna de repost.
 - **Notificação** `repost_social` (sino, push, tela de Notificações do Beta e sino da versão anterior).
 - Roteiros: `scripts/navegador/social-4.mjs` (blocos `casca`, `feed`, `repost`), `social-pecas-antigas.mjs`, `dados-social-4.mjs`.
+
+## Fase 4 — Entrega E2 (Social do Beta, Tasks 8–15), o que ficou depois da Task 11
+
+Complementa "Social do Beta (E2, Tasks 8–11)" acima (a frase de lá sobre "Mídia e Perfis na tela antiga embutida" ficou velha: a
+Task 14 refez as duas abas e a Task 16 tirou a tela antiga embutida do Beta).
+
+### Mapa dos arquivos (Tasks 12–15)
+| Peça | Arquivo |
+|---|---|
+| Aba **Vídeos** (TikToks em tela cheia, 1 por tela, paginada) | `src/components/Social/beta/AbaVideos.tsx` (usa `TikTokViewer visual="beta" telaFixa`) |
+| **Página de perfil única** por artista (`/social/perfil/$artista`, rede por `replaceState`, sem "Mensagem") | `src/routes/social_.perfil.$artista.tsx`, `PaginaPerfil.tsx`, `AbasDoPerfil.tsx`, `SigaTambem.tsx`, `useSeguirPerfil.ts`; lógica pura em `src/lib/social/perfil.ts` |
+| Dados do perfil (D1; planilha só A:H no estado `off`) | `GET /api/social/perfil` e `GET /api/social/perfil/atividade` (abas Curtidas e Respostas), índice `idx_social_comentario_autor` |
+| Abas **Tá na Mídia** e **Perfis** | `AbaMidia.tsx`, `AbaPerfis.tsx`, `buscarPerfis` (em `perfil.ts`) |
+| Contexto compartilhado (quem sou eu, perfis, "Interagindo como") | `useContextoSocial.ts` + `contexto.ts` (usado por `SocialBeta`, `PaginaPerfil` e `AbaNews`) |
+| **Configurar meus perfis** (`/social/perfis`, tela única) | `src/routes/social_.perfis.tsx`, `ConfigurarPerfis.tsx`; lógica pura em `src/lib/social/configurarPerfis.ts`; linha "Configurar meus perfis" no Meu Império |
+| Roteiro | `social-4.mjs` (blocos `casca`, `feed`, `repost`, `videos`, `perfil`, `midia`, `perfis`, `config`, `link`, `seguir`, `erros`) |
+
+### Regras que a E2 fixou
+1. **Peça antiga reaproveitada** (composer, TikTok, Stories, e na E3 os modais da Imprensa): correção **invisível** (alvo de 44 px por
+   `.toque-44`, entrada própria no histórico por `useHistoryOverlay`) vale nas **duas** versões; correção **visível** (cores em hex,
+   texto que quebra em vez de "…") só no Beta, por `.peca-visual-beta` (R14). Os dois ganchos (`data-peca-social` e `toque-44`) são a
+   exceção `ganchos-r24` do `anterior-igual` (aprovada pelo dono).
+2. **`useImageCrop(opções, historico = false)`**: o recorte só tem entrada própria no histórico quando o chamador passa `true`, e só os
+   caminhos do Beta passam (`ConfigurarPerfis`, `SocialPostComposer` beta, e `CreateModal` da Imprensa com `beta`). Estender à versão
+   anterior é decisão do dono (R20).
+3. **`?aba=` do Social sobrevive ao voltar**: trocar de aba grava `?aba=` por `replaceState` (sem nova entrada); Vídeos é camada (entrada
+   própria) e fechar devolve a aba de antes.
+4. **Link antigo `?artist=`** abre a página de perfil e **substitui** a entrada (nenhuma camada aberta ainda).
+5. **Sem "Mensagem"** no perfil (decisão do dono); o botão Seguir tem 44 px e o "Seguindo" sobrevive ao recarregar; perfil de mídia não tem botão.
+
+### Conferência (E2)
+`node scripts/navegador/social-4.mjs` (todos os blocos, ~15 min), `social-pecas-antigas.mjs`, `social-i1.mjs`, `tetos-4.mjs`; unidades:
+`social-perfil`, `social-perfis-busca`, `social-perfil-cache`, `social-perfil-api` (isolado), `social-configurar-perfis`, `social-feed`, `social-abas`.
+
+## Fase 4 — Entrega E3 (Imprensa, Tasks 16 e 17)
+
+A **News** saiu do Social do Beta e virou aba da **Imprensa** (`/acervo`), que no Beta tem 6 abas: **News · Revistas · Entrevistas ·
+Forbes · Metacritic · Empirefork** (mais o atalho Awards de hoje, que é link e vem depois delas). A versão anterior fica como estava:
+os 5 botões de hoje no `/acervo` e a aba News dentro do `/social`.
+
+### Mapa dos arquivos
+| Peça | Arquivo |
+|---|---|
+| Lógica pura (`ABAS_IMPRENSA`, `abaImprensaDaUrl`, `idInternoDaAba`, `destinoDoPostId`) | `src/lib/social/imprensa.ts` (teste `scripts/social-imprensa.test.ts`) |
+| Fileira `ScrollRow` das 6 abas (Beta) e os modais | `src/routes/acervo.tsx` (`BarraImprensaBeta`, `RevistaViewer`, `EntrevistaViewer`, `CreateModal`, `CamadaComVoltar`) |
+| Aba News (matérias, "Publicar notícia", ⋯ de quem publicou, leitura, editor, comentários) | `src/components/Social/beta/AbaNews.tsx` (usa `Folha`, `ActionSheet`, `FolhaComentarios`, `useContextoSocial`) |
+| Marca da aba certa na fileira do Social | `itemSelecionado` em `src/lib/casca/fileiras.ts` (`/acervo` e o antigo `/social?aba=News` marcam "Imprensa") |
+| Roteiro e dados | `scripts/navegador/imprensa-4.mjs` (blocos `abas`, `link`, `modais`), `dados-imprensa-4.mjs` |
+
+### Regras que a E3 fixou
+1. **Links antigos não quebram** (Beta): `/social?aba=News` e `/social?postId=<id de News>` (sino e Início mandam) vão para
+   `/acervo?aba=News[&postId=<id>]` com `replace` (nenhuma camada aberta ainda, então um voltar a mais cai na tela de onde se veio);
+   o `postId` abre a matéria uma vez. `destinoDoPostId(id, ehNews)` decide. Post comum continua nos comentários do Social. A versão
+   anterior mantém o comportamento de hoje.
+2. **O `/acervo` aceita os dois formatos de `?aba=`**: o novo (`News`, `Revistas`…) e o antigo em minúsculo (`revistas`, `entrevistas`,
+   `forbes`, `metacritic`, `pitchfork`) que o Criar, o Início e as notificações já mandam. A versão anterior só reconhece
+   `revistas`/`entrevistas`, como sempre. A aba de entrada do Beta é **News**.
+3. **Notícia que veio de ação de turnê** continua abrindo os comentários da turnê (`fechar(depois)` + `navigate`).
+4. **Consulta do `?postId=`**: devolve `null` (e não `undefined`) quando o id não é de post; antes a consulta falhava e o link de News
+   nunca era reconhecido.
+5. **Modais da Imprensa** (revista, leitor de páginas, entrevista, criar/editar revista e entrevista, página de texto, comentários do
+   Empirefork): `toque-44` + entrada própria no histórico nas duas versões; `peca-visual-beta` só no Beta. Leitor da revista é uma
+   **segunda camada** (o voltar fecha o leitor e mostra a capa). O botão de remover página usa `.toque-44-canto` (a área de 44 px fica
+   dentro da miniatura, que corta o que passa da borda). **Admin de revista segue por `ehAdminPorIdLegado`** (o servidor só aceita o id
+   antigo; trocar por `useIsAdmin()` é mudança de segurança, em entrega própria).
+6. **Campo de texto não ganha área de toque invisível** (`::after` não vale em `<input>`): no Empirefork o campo de comentário só
+   cresce (44 px) no Beta; na versão anterior o roteiro confere só botões.
+
+### Conferência (E3)
+`node scripts/navegador/imprensa-4.mjs` (~25 min: `BLOCOS=abas,link,modais`; para investigar, `SO=revista,criar-revista LARGURAS=390`),
+`env ETAPA=imprensa ANTES=http://localhost:8798 ROTAS="/acervo,/social" node scripts/navegador/anterior-igual.mjs`,
+`bun test scripts/social-imprensa.test.ts`, e as telas `imprensa-*` do `tv-beta-auditoria.mjs` (`TELAS=imprensa-news,…`).
+
+## Fase 4 — Fechamento (Task 18)
+
+### Antes → depois (custo; `scripts/medir-custo-servidor.ts`, em processo, Google e D1 falsos)
+| Rota | Antes (planilha) | Depois (D1 ligado) |
+|---|---|---|
+| `/social` inteira (posts + perfis + news + banners) | 5 leituras do Google | **0** |
+| `POST /api/social/curtir` (a dívida que a fase D passou para cá) | 7 leituras, 1 gravação | **2** (prestígio e aviso ao dono, outras abas) |
+| `POST /api/social/comentar` | 5 | **2** |
+| `GET /api/social/perfil`, `/perfil/atividade` (rotas novas, E2) | — | **0** (4 consultas D1 cada) |
+| `/acervo` no Beta | 4 leituras (revistas, entrevistas, metacritic, pitchfork) | **+1 pedido** (`/api/social/news`, a aba de entrada): 1 leitura em `off`, 0 em `on`; o gravado do medidor não mudou (a lista estática de rotas do `/acervo` não inclui a News) |
+
+Pedidos de rede por tela (`tetos-4.json`): `/social` 6 → teto 8 (medido 7); rolar 3 páginas 6 → 11 (10); perfil 9 → 11 (6).
+
+### Limites conhecidos (decididos pelo dono)
+- **R21 — o que NÃO volta da planilha**: `social_repost`, `social_repost_marca` e `social_segue` existem **só no D1**, sem item na fila de
+  backup, porque a planilha não tem coluna para repost nem para o grafo de quem segue quem (a coluna H dos perfis é o
+  `seguindo_digitado`, número cosmético). Consequência prática: se o D1 do Social for perdido, posts, curtidas e comentários voltam da
+  planilha — **reposts e o grafo de seguir não voltam**.
+- **R20**: a entrada do recorte de imagem no histórico só vale no Beta (ver regra 2 da E2).
+- **R24**: exceção `ganchos-r24` do `anterior-igual` (só os dois ganchos, só no DEPOIS).
+- Link antigo de News na versão anterior fica no `/social` (comportamento de hoje); só o Beta leva para a Imprensa.
+- `SocialPage embutida` (o código da tela antiga para o Beta) não é mais usado: o Beta não embute mais a tela antiga. O código segue no
+  `social.tsx` (a versão anterior é a mesma função); tirar o resto é limpeza da fase 6.
+
+### Pendências (Minor; **nenhuma corrigida** — a revisão de fim de fase decide o que entra antes do merge)
+1. `ConfigurarPerfis.salvar` não invalida `["social","feed"]`: avatar e @ velhos por até 30 s nos posts em cache.
+2. `AbaVideos` mostra "Nenhum vídeo ainda" se a 1ª página não tiver vídeo, mesmo com `hasNextPage`.
+3. Ícone `Play` ao lado do número de curtidas no `Tile` do TikTok (`AbasDoPerfil.tsx`) sugere visualizações.
+4. O redirecionamento do `?artist=` roda em efeito: há um quadro do Social antes de ir ao perfil (o mesmo vale para o redirecionamento da
+   News, `?aba=News`/`?postId=`, da Task 16).
+5. `lerPostsDoD1({ids})` ordena até 40 linhas sem índice dedicado; "Marcados" olha só os 100 posts mais recentes.
+6. `social-perfil-api.test.ts` faz `EXPLAIN` com `c.autor = ?` e não com o `IN (...)` novo: o uso do índice pelo `IN` não é provado por teste.
+7. O teste da página de perfil confere por texto-fonte (`toContain`), frágil a reformatação.
+8. `compararToque` junta ganho de alvo com inversão de empilhamento.
+9. O botão Seguir não tem teste a 320 px.
+10. `seguindoSocialController` deixa qualquer sessão ler os seguidos de qualquer artista.
+11. **Da E3**: conteúdo **antigo** da Imprensa movido sem mudança e fora da auditoria do Beta — Metacritic (sub-abas de 33 px de altura, nome
+    do cartão cortado com "…", selo de nota sem cor medível) e Empirefork ("Ver música"/"Ver artista" de 35 px). O visível só se
+    conserta no Beta (decisão do dono, R14).
+12. **Da E3**: o `anterior-igual` de `/acervo` a 1300 px (admin) tem um ruído de **HTML**: o `framer-motion` deixa ou não um
+    `opacity: 1` inline nos cartões de revista (a faixa da versão anterior chega antes ou depois da lista). Medido com o controle (o
+    mesmo servidor contra ele mesmo também difere em ~1 de 3 rodadas); o pixel é sempre igual. O veredito de HTML ainda não tem
+    controle (só o de pixel tem).
+13. **Da E3**: na versão anterior o recorte de imagem dentro dos modais da Imprensa (página da revista, capa da entrevista) não tem entrada
+    própria no histórico (R20): o voltar com o recorte aberto fecha o modal que está por baixo.
+
+### Passos do dono (publicar e ligar)
+1. Publicar a prévia e **conferir o `/social` antes de ligar** (o estado começa `off`: tudo igual a hoje).
+2. `POST /api/admin/social-d1/migrar` → ler o `status` (contagens dos dois lados e `ignoradas`).
+3. `POST /api/admin/social-d1/contadores` (monta os seguidores "desde sempre").
+4. `POST /api/admin/social-d1/ligar` — **recusa** se as contagens não baterem.
+5. Se algo estranhar: `POST /api/admin/social-d1/desligar` (instantâneo, volta para a planilha).
+6. Olhar os pesos em `/beta-admin` e ajustar se o número não agradar — sem publicar.

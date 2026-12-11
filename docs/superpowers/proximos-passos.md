@@ -165,7 +165,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
 | **2 + 3 — Charts; Catálogo e Fórum** | ✅ **no main (07/12, com o OK do dono, merge 659badc)**, junto com o play dos charts na versão oficial (d8052e9, 1493d9f). Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. Correções aprovadas feitas; `conferir-tv.sh` completo passou (7 etapas derrubadas pela queda do workerd local repassaram isoladas). **Fica de fora:** segurança em `claude/seguranca-editar-1796647443` (falta revisar a 21b e o dono decidir o efeito no Material extra), pontos do encarte 44 px (dono pode pedir exceção) |
-| **4 — Social** | **próxima (a fase D está no main)**. Decisões já tomadas: **3 entregas** (E1 dados, E2 Feed e perfis, E3 Imprensa), **D1 para as duas versões** (visual da anterior sem mudar um pixel), **corrigir as peças antigas reaproveitadas na mesma fase** (`SocialPostComposer`, `acervo.tsx`, modais da Imprensa, Stories, visualizador de TikTok: só visual/toque/voltar) e **pesos dos seguidores do spec** (P=120, C=15, M=40, R=60, numa tabela ajustável sem publicar). Spec: seção 5.6 do design |
+| **4 — Social** | ✅ **feita no ramo da fase (11/12), esperando a revisão final e o OK do dono para o main**. Três entregas: E1 dados (D1 + migração), E2 Feed e perfis (perfil único, Configurar meus perfis, Repostar, Seguir, seguidores calculados, aba Vídeos, Compartilhar), E3 Imprensa (6 abas: News, Revistas, Entrevistas, Forbes, Metacritic, Empirefork, em `/acervo`; News saiu do Social). **D1 para as duas versões**, versão anterior idêntica (conferência `anterior-igual`). Manual: `docs/beta-fundacoes.md` ("Fase 4 — Entrega E2/E3" e "Fechamento (Task 18)", com pendências 1–13 e passos do dono). Roteiros: `social-4.mjs`, `imprensa-4.mjs`, `tetos-4.mjs`; capturas em `docs/superpowers/capturas/fase-4/` |
 | **4b — Social único (redesenho do Social)** | **decidida como fase própria pelo dono (10/12: "Fase própria")**. Começa **depois** que a fase 4 fechar e for ao main — a 4 entrega a função (D1, paginação, repostar, seguir) e a 4b troca o desenho por cima dela. Protótipo aprovado como ponto de partida: `docs/superpowers/prototipos/2026-12-10-social-unico.html`. Só no Beta; a versão anterior não muda um pixel. Não mexe no backend do Social. Ver a seção "Fase 4b" abaixo |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | 5 — Modo claro | depois |
@@ -687,6 +687,24 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    só reprovava dentro da conferência inteira. O que faltava era CARGA: com 3 roteiros em paralelo o ruído
    aparece em minutos. Quando algo só falha "no conjunto", procurar a condição do conjunto (carga, ordem,
    memória) em vez de repetir o comando sozinho ou de rodar a conferência de novo.
+
+### Aprendizados de processo da fase 4 (usar no plano seguinte)
+1. **Consulta que devolve `undefined` quebra no React Query v5.** O `queryFn` do post do link devolvia
+   `undefined` quando não havia item e a consulta virava erro: links de News nunca eram reconhecidos. Sempre
+   `?? null`. Só apareceu porque o roteiro do navegador testou o link de ponta a ponta.
+2. **Roteiro que serve "a versão anterior" precisa apontar para o MESMO build do código novo.** Uma etapa
+   apontava a anterior para o build velho (`:8798`) e não via meu código; as duas versões se alternam no
+   mesmo app pela chave `versao`.
+3. **Botão preso por `overflow-hidden` não ganha área de toque pelo `::after`.** Usar a variante
+   `.toque-44-canto` (puxa a área para dentro) e conferir com a sonda de alvos.
+4. **Cor com alfa em oklab/oklch não é medida pela sonda de contraste.** Na Beta usar a cor sem alfa; peças
+   com tokens oklch são conferidas só em alvo e corte, e isso fica dito no manual.
+5. **A comparação de HTML do `anterior-igual` tem ruído do framer-motion** (estilo `opacity: 1` residual nas
+   capas), sem diferença de pixel. Foi visto também com controle (mesmo servidor nos dois lados). Pendência 12
+   do manual: dar ao roteiro um controle de HTML. Se acontecer na conferência, rodar só essa etapa de novo e
+   registrar.
+6. **Peça antiga reaproveitada: o que muda é só visual, toque e voltar** (`toque-44`, `data-peca-social`,
+   `peca-visual-beta`, histórico só na Beta). Cada regra nova entra no roteiro nos dois sentidos (mutação).
 
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;

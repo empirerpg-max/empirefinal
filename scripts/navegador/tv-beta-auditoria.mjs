@@ -21,6 +21,7 @@ import { mkdirSync } from 'node:fs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { dadosDaTela } from './dados-editor-2-3.mjs';
 import { DADOS_SOCIAL } from './dados-social-4.mjs';
+import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
 import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
@@ -332,6 +333,24 @@ const TELAS_NOVAS = [
     await page.locator('[data-interagindo-como]').click();
     await page.waitForTimeout(1200);
   } },
+  // Fase 4 (Task 16-17): a Imprensa no Beta (News, Revistas, Entrevistas, Forbes, a News e as folhas dela). Sem exceção nova.
+  // FORA daqui de propósito (conteúdo ANTIGO movido sem mudança, pendência registrada em docs/beta-fundacoes.md): Metacritic
+  // (sub-abas de 33 px, nome cortado com "…" nos cartões, selo de nota sem cor medível) e Empirefork ("Ver música/artista" de 35 px).
+  ...[['news', 'News'], ['revistas', 'Revistas'], ['entrevistas', 'Entrevistas'], ['forbes', 'Forbes']].map(([id, rotulo]) => ({ nome: `imprensa-${id}`, url: `/acervo?aba=${rotulo}`, dados: 'imprensa', abrirFolha: async (page) => {
+    await page.waitForTimeout(1200);
+  } })),
+  { nome: 'imprensa-news-leitura', url: '/acervo?aba=News', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.locator('[data-news="nw-1"] button').first().click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'imprensa-news-editor', url: '/acervo?aba=News', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Publicar notícia' }).click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'imprensa-revista', url: '/acervo?aba=Revistas', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.getByText('Rolling Empire · Nov').first().click();
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
     await page.locator('[data-inv="FO-4"]').click();
     await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });
@@ -358,7 +377,7 @@ async function abrirNova(w, h, dados = DADOS_MEDIR) {
 const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
   for (const [w, h] of VISTAS) {
-    const { page, ctx } = await abrirNova(w, h, t.dados === 'social' ? DADOS_SOCIAL : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+    const { page, ctx } = await abrirNova(w, h, t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
     const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
     try {
       await irPara(page, BASE + t.url);

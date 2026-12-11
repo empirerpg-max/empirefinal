@@ -317,8 +317,8 @@ tutorial em Google Docs):
 ## Decisão do usuário: Acervo → Imprensa (Social) e Premiações (Início) (2026-11-25)
 | Ação hoje | Onde fica agora | |
 |---|---|---|
-| Acervo: Revistas, Entrevistas, Forbes, Metacritic, Empirefork (tudo o que já estava listado) | **Social › Imprensa** (mesmos nomes e conteúdo) | P |
-| Social › News (matérias, publicar, editar, excluir) | **Social › Imprensa › News** | P |
+| Acervo: Revistas, Entrevistas, Forbes, Metacritic, Empirefork (tudo o que já estava listado) | **Social › Imprensa** (mesmos nomes e conteúdo) | P — **conferido na fase 4 (11/12)**: na Beta, `/acervo` mostra as 6 abas (News, Revistas, Entrevistas, Forbes, Metacritic, Empirefork) + Awards; roteiro `imprensa-4.mjs` |
+| Social › News (matérias, publicar, editar, excluir) | **Social › Imprensa › News** | P — **conferido na fase 4**: News saiu da barra do Social; `/social?aba=News` e `?postId=` de News redirecionam para `/acervo?aba=News` |
 | Acervo › Awards (vitrine de pôsteres e `/awards/$nome` com capa, segmentos, anos, vencedor com moldura dourada e indicados) | **Início › Premiações › Awards**, mesma vitrine e mesma página | P |
 | Perfil › Premiações (Retroativo, Indicar, Votação) e Festivais (Inscrição) | **Início › Premiações** (Abertas agora, Seus prêmios) + atalhos em Meu Império | P |
 | Seção "Revistas & Entrevistas" da home | Início › Para você › **Da Imprensa** | P |
