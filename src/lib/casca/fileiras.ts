@@ -34,7 +34,8 @@ export function itensDaFileira(f: FileiraId): readonly ItemFileira[] {
  * Premiações: a aba `/?aba=premiacoes` e a vitrine `/awards` (que fica nela).
  */
 export function itemSelecionado(f: FileiraId, pathname: string, search: Record<string, unknown>): string {
-  if (f === "social") return pathname === "/social" ? abaDaUrl(search) : "imprensa";
+  // Imprensa: `/acervo` (qualquer aba) e o link antigo `/social?aba=News`, que o Beta leva para lá.
+  if (f === "social") return pathname === "/social" && search.aba !== "News" ? abaDaUrl(search) : "imprensa";
   if (pathname === "/tv") return "tv";
   if (pathname === "/tours") return "turnes";
   if (pathname === "/awards" || (pathname === "/" && search.aba === "premiacoes")) return "premiacoes";
