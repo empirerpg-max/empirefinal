@@ -2559,6 +2559,29 @@ export const api = {
     const res = await fetch(`/api/social/seguindo?artista=${encodeURIComponent(artista)}`);
     return res.json();
   },
+  /** Página de perfil (Task 13): o perfil de um artista numa rede, as contagens do cabeçalho e se `como` já o segue. */
+  async perfilSocial(a: { artista: string; rede: string; como?: string }): Promise<{
+    ok: boolean;
+    perfil?: any;
+    seguindoDigitado?: number;
+    contagens?: { posts: number; seguidores: number; seguindo: number };
+    segue?: boolean;
+  }> {
+    const q = new URLSearchParams({ artista: a.artista, rede: a.rede });
+    if (a.como) q.set("como", a.como);
+    const res = await fetch(`/api/social/perfil?${q}`);
+    return res.json().catch(() => ({ ok: false }));
+  },
+  /** Abas do perfil que dependem do servidor: curtidas do artista na rede e as respostas dele no Twitter. */
+  async atividadePerfilSocial(a: { artista: string; rede: string; aba: "Curtidas" | "Curtidos" | "Respostas" }): Promise<{
+    ok: boolean;
+    posts?: any[];
+    respostas?: { postId: string; postAutor: string; texto: string; data: string }[];
+  }> {
+    const q = new URLSearchParams({ artista: a.artista, rede: a.rede, aba: a.aba });
+    const res = await fetch(`/api/social/perfil/atividade?${q}`);
+    return res.json().catch(() => ({ ok: false }));
+  },
   async seguirSocial(a: { artista: string; rede: string; artistaSeguido: string; tgId: string; seguir?: boolean }): Promise<{ ok: boolean; seguindo?: boolean; error?: string }> {
     const res = await fetch("/api/social/seguir", {
       method: "POST",

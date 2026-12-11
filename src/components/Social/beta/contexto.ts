@@ -26,7 +26,8 @@ export interface ContextoSocial {
   editarPost: (p: Post) => void;
   abrirFoto: (url: string) => void;
   abrirTikTok: (ids: string[], start: number) => void;
-  abrirPerfil: (artista: string) => void;
+  /** Abre a página de perfil do artista (na rede do post, quando se sabe). */
+  abrirPerfil: (artista: string, rede?: string) => void;
 }
 
 const norm = (s: string) => (s || "").trim().toLowerCase();

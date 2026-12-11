@@ -1,14 +1,13 @@
 // Tela do Social no Beta (fase 4, Task 9): título, "Interagindo como", "Redes ▾" (só no Feed) e a fileira de abas
 // Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. A aba Vídeos é a `AbaVideos` (Task 12). Tá na Mídia e Perfis seguem na tela antiga, embutida (`legado`),
 // até as próximas tarefas; Imprensa é link para /acervo (R11).
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
 import { opcoesConsulta } from "@/lib/consultas";
-import { useJogador, useIsAdmin } from "@/hooks/useJogador";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import { ScrollRow } from "@/components/ScrollRow";
 import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
@@ -17,13 +16,13 @@ import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
 import { CHAVE_RASCUNHO_COMPARTILHAR } from "@/components/Compartilhar/FolhaCompartilhar";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { ABAS_SOCIAL_BETA, ROTULOS_ABA_SOCIAL, abaDaUrl, redeSalvaDoAparelho, salvarRede, type AbaSocialBeta, type RedeFiltro } from "@/lib/social/abas";
-import { escolherInteragirComo, interagirComoOpcoes, interagirComoSalvo, salvarInteragirComo } from "@/lib/social/interagirComo";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { FolhaInteragirComo, type OpcaoComo } from "./FolhaInteragirComo";
 import { FolhaRedes } from "./FolhaRedes";
 import { FolhaComentarios } from "./FolhaComentarios";
 import { FeedBeta } from "./FeedBeta";
+import { useContextoSocial } from "./useContextoSocial";
 import { AbaVideos } from "./AbaVideos";
 import type { ContextoSocial } from "./contexto";
 
@@ -39,9 +38,7 @@ export function SocialBeta({
 }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { jogador } = useJogador();
-  const admin = useIsAdmin();
-  const myTgId = jogador?.id ?? "";
+  const { myTgId, admin, contexto, opcoes, meusNomes, ativo, salvoComo, profiles, escolherComo } = useContextoSocial();
   const { carimbo: carimboCriar, voltouAntes } = useCarimboCriar();
 
   // ---- aba: da URL (`?aba=`), com os atalhos antigos (?artist= abre Perfis; ?aba=News abre a News da tela antiga)
@@ -55,27 +52,9 @@ export function SocialBeta({
     setAba(search.artist ? "Perfis" : search.aba === "News" ? ("News" as never) : abaDaUrl(search));
   }, [search.aba, search.artist, carimboCriar]);
 
-  // ---- escolhas salvas no aparelho (lidas no cliente; o 1º desenho é o esqueleto, nunca um pedido com valor errado)
+  // ---- filtro de rede salvo no aparelho (lido no cliente; o 1º desenho é o esqueleto)
   const [rede, setRede] = useState<RedeFiltro | null>(null);
-  const [salvoComo, setSalvoComo] = useState<string | null>(null);
-  useEffect(() => {
-    setRede(redeSalvaDoAparelho());
-    setSalvoComo(interagirComoSalvo());
-  }, []);
-
-  // ---- artistas do jogador + perfis (a lista do "Interagindo como")
-  const contexto = useQuery({
-    queryKey: ["social", "contexto", myTgId],
-    enabled: !!myTgId,
-    queryFn: async () => {
-      const [arts, profiles] = await Promise.all([api.meusArtistas(myTgId), (api as any).listarPerfisSocial()]);
-      return { arts: arts as { nome: string; foto?: string }[], profiles: profiles as any[] };
-    },
-    ...opcoesConsulta("social"),
-  });
-  const opcoes = useMemo(() => (contexto.data ? (interagirComoOpcoes(contexto.data.arts, contexto.data.profiles) as OpcaoComo[]) : []), [contexto.data]);
-  const meusNomes = useMemo(() => new Set((contexto.data?.arts ?? []).map((a) => a.nome)), [contexto.data]);
-  const ativo = salvoComo === null ? null : escolherInteragirComo(opcoes, salvoComo);
+  useEffect(() => setRede(redeSalvaDoAparelho()), []);
 
   // ---- camadas
   const [folhaComo, setFolhaComo] = useState(false);
@@ -89,7 +68,7 @@ export function SocialBeta({
     admin,
     ativo: ativo ? { nome: ativo.nome, foto: ativo.foto } : null,
     meusNomes,
-    profiles: contexto.data?.profiles ?? [],
+    profiles,
     abrirComentarios: setComentarios,
     editarPost: (p) => {
       const eraBlackout = !!p.autor && !opcoes.some((o) => o.nome === p.autor);
@@ -97,7 +76,7 @@ export function SocialBeta({
     },
     abrirFoto: () => {},
     abrirTikTok: () => {},
-    abrirPerfil: (artista) => void navigate({ to: "/social", search: { artist: artista } as never }),
+    abrirPerfil: (artista, redePost) => void navigate({ to: "/social/perfil/$artista", params: { artista }, search: redePost ? { rede: redePost } : {} } as never),
   };
 
   // ---- "?novo=1" (Criar › Post Social): abre o composer uma vez por chegada; sair do ?novo=1 ou voltar a uma entrada mais antiga fecha.
@@ -275,10 +254,7 @@ export function SocialBeta({
         opcoes={opcoes}
         meusNomes={meusNomes}
         ativo={ativo?.nome ?? null}
-        aoEscolher={(nome) => {
-          salvarInteragirComo(nome);
-          setSalvoComo(nome);
-        }}
+        aoEscolher={escolherComo}
         aoFechar={() => setFolhaComo(false)}
       />
       <FolhaRedes
@@ -306,7 +282,7 @@ export function SocialBeta({
           visual="beta"
           telegramId={myTgId}
           activeArtist={ativo ? { nome: ativo.nome, foto: ativo.foto } : undefined}
-          profiles={contexto.data?.profiles ?? []}
+          profiles={profiles}
           initialType={composer.tipo}
           initialIgMode={composer.modoIg}
           initialBlackoutAutor={composer.blackout}

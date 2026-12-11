@@ -17,7 +17,7 @@ import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./
 import { SPREADSHEETS, normalizeComparison, normalizeText } from "./googleSheetsService";
 import { ehConflitoDeLinha, itemFila } from "./planilhaVirtualD1";
 import { lerPesos } from "./socialSeguidores";
-import { seguidoresDoPerfil, seguindoDoPerfil } from "../../../src/lib/social/seguidores";
+import { seguidoresDoPerfil, seguindoDoPerfil, type Pesos } from "../../../src/lib/social/seguidores";
 import {
   MENSAGEM_MANUTENCAO,
   definirEstadoAba,
@@ -85,6 +85,8 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_social_comentario_post ON social_comentario(post_id, data_ms, linha)`,
   `CREATE INDEX IF NOT EXISTS idx_social_comentario_linha ON social_comentario(linha)`,
+  // Aba "Respostas" do perfil (Task 13): os comentários que um artista fez, do mais novo para o mais antigo.
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_autor ON social_comentario(autor, data_ms DESC)`,
   // A chave primária É a trava de 1 curtida por jogador por post (no banco, não no código).
   // `artista` e `rede` aceitam '' (curtida antiga, que só guardava o id do jogador).
   `CREATE TABLE IF NOT EXISTS social_curtida (
@@ -1068,6 +1070,8 @@ export async function lerPostsDoD1(
   opts: {
     limite?: number; cursor?: string | null; autor?: string; rede?: string; ordem?: "atividade" | "data";
     subtipo?: string; id?: string; desde?: number;
+    /** Vários posts pela chave primária (aba Curtidas do perfil): até 100 ids. */
+    ids?: string[];
   } = {},
 ): Promise<{ itens: PostSocialApi[]; proximoCursor: string | null }> {
   await garantirTabelasSocial();
@@ -1089,6 +1093,11 @@ export async function lerPostsDoD1(
   if (opts.id) {
     onde.push("id = ?");
     args.push(opts.id);
+  }
+  if (opts.ids) {
+    if (opts.ids.length === 0) return { itens: [], proximoCursor: null };
+    onde.push(`id IN (${opts.ids.map(() => "?").join(", ")})`);
+    args.push(...opts.ids);
   }
   if (opts.desde) {
     onde.push("data_ms >= ?");
@@ -1171,27 +1180,21 @@ export async function lerComentariosDoD1(postId: string): Promise<ComentarioSoci
   }));
 }
 
-export async function lerPerfisDoD1(): Promise<PerfilSocialApi[]> {
-  await garantirTabelasSocial();
-  // Uma leitura só: o perfil, o contador dele e quantos ele segue de verdade (Task 6).
-  const [r, pesos] = await Promise.all([
-    db()
-      .prepare(
-        `SELECT p.artista, p.rede, p.handle, p.bio, p.avatar_url, p.telegram_id, p.seguidores_fixo, p.seguindo_digitado,
+/** Uma linha de perfil + contadores (a leitura de `social_perfil` com o `LEFT JOIN` do contador) → o perfil da API. */
+const SELECT_PERFIL_COM_CONTADOR = `SELECT p.artista, p.rede, p.handle, p.bio, p.avatar_url, p.telegram_id, p.seguidores_fixo, p.seguindo_digitado,
                 COALESCE(c.posts, 0) AS c_posts, COALESCE(c.curtidas, 0) AS c_curtidas,
                 COALESCE(c.comentarios, 0) AS c_comentarios, COALESCE(c.reposts, 0) AS c_reposts,
                 (SELECT COUNT(*) FROM social_segue s WHERE s.artista = p.artista_norm AND s.rede = p.rede_norm) AS segue_real
-           FROM social_perfil p LEFT JOIN social_contador c ON c.artista = p.artista_norm AND c.rede = p.rede_norm
-          ORDER BY p.linha`,
-      )
-      .all<{
-        artista: string; rede: string; handle: string; bio: string; avatar_url: string; telegram_id: string;
-        seguidores_fixo: number; seguindo_digitado: number;
-        c_posts: number; c_curtidas: number; c_comentarios: number; c_reposts: number; segue_real: number;
-      }>(),
-    lerPesos(),
-  ]);
-  return (r.results ?? []).map((p) => ({
+           FROM social_perfil p LEFT JOIN social_contador c ON c.artista = p.artista_norm AND c.rede = p.rede_norm`;
+
+interface LinhaPerfilComContador {
+  artista: string; rede: string; handle: string; bio: string; avatar_url: string; telegram_id: string;
+  seguidores_fixo: number; seguindo_digitado: number;
+  c_posts: number; c_curtidas: number; c_comentarios: number; c_reposts: number; segue_real: number;
+}
+
+function perfilDaLinha(p: LinhaPerfilComContador, pesos: Pesos): PerfilSocialApi {
+  return {
     artista: p.artista,
     rede: p.rede,
     handle: p.handle,
@@ -1209,7 +1212,88 @@ export async function lerPerfisDoD1(): Promise<PerfilSocialApi[]> {
             pesos,
           ),
     seguindo: seguindoDoPerfil(p.seguindo_digitado, p.segue_real),
-  }));
+  };
+}
+
+export async function lerPerfisDoD1(): Promise<PerfilSocialApi[]> {
+  await garantirTabelasSocial();
+  // Uma leitura só: o perfil, o contador dele e quantos ele segue de verdade (Task 6).
+  const [r, pesos] = await Promise.all([
+    db().prepare(`${SELECT_PERFIL_COM_CONTADOR}\n          ORDER BY p.linha`).all<LinhaPerfilComContador>(),
+    lerPesos(),
+  ]);
+  return (r.results ?? []).map((p) => perfilDaLinha(p, pesos));
+}
+
+/**
+ * Um perfil (artista + rede) com as contagens do cabeçalho da página de perfil (Task 13). Pelo índice
+ * `idx_social_perfil_norm` (sem ORDER BY: uma linha só). `posts` é a contagem REAL de publicações (sem Story), não o
+ * contador que só cresce; `seguindoDigitado` é o número digitado (a "Configurar meus perfis" edita ele, não a soma).
+ */
+export async function lerPerfilDoD1(
+  artista: string,
+  rede: string,
+): Promise<{ perfil: PerfilSocialApi; seguindoDigitado: number; contagens: { posts: number; seguidores: number; seguindo: number } } | null> {
+  await garantirTabelasSocial();
+  const a = normalizeComparison(artista);
+  const rd = normalizeComparison(rede);
+  const [r, n, pesos] = await Promise.all([
+    db().prepare(`${SELECT_PERFIL_COM_CONTADOR}\n          WHERE p.artista_norm = ? AND p.rede_norm = ? LIMIT 1`).bind(a, rd).all<LinhaPerfilComContador>(),
+    db()
+      .prepare("SELECT COUNT(*) AS n FROM social_post WHERE autor_norm = ? AND tipo = ? COLLATE NOCASE AND subtipo <> 'Story'")
+      .bind(a, normalizeText(rede))
+      .all<{ n: number }>(),
+    lerPesos(),
+  ]);
+  const linha = r.results?.[0];
+  if (!linha) return null;
+  const perfil = perfilDaLinha(linha, pesos);
+  return {
+    perfil,
+    seguindoDigitado: linha.seguindo_digitado,
+    contagens: { posts: n.results?.[0]?.n ?? 0, seguidores: perfil.seguidores, seguindo: perfil.seguindo },
+  };
+}
+
+/**
+ * Aba Curtidas/Curtidos do perfil: os posts que o artista curtiu NAQUELA rede, do mais recente para o mais antigo.
+ * `social_curtida` tem `artista`/`rede` desde a virada (R13); a curtida antiga, que só guardava o jogador, tem os dois
+ * vazios e fica de fora (nunca casa com um artista de verdade). Índice `idx_social_curtida_artista` cobre WHERE e ORDER BY.
+ */
+export async function listarCurtidasDoPerfil(artista: string, rede: string, limite = 40): Promise<PostSocialApi[]> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare("SELECT post_id FROM social_curtida WHERE artista = ? AND rede = ? ORDER BY data_ms DESC LIMIT ?")
+    .bind(artista, rede, limite)
+    .all<{ post_id: string }>();
+  const ids = (r.results ?? []).map((x) => x.post_id);
+  const { itens } = await lerPostsDoD1({ ids });
+  const porId = new Map(itens.map((p) => [p.id, p]));
+  return ids.map((id) => porId.get(id)).filter((p): p is PostSocialApi => !!p);
+}
+
+export interface RespostaDoPerfil {
+  postId: string;
+  postAutor: string;
+  texto: string;
+  data: string;
+}
+
+/**
+ * Aba Respostas (Twitter) do perfil: os comentários que o artista fez em posts do Twitter, do mais novo para o mais
+ * antigo. `idx_social_comentario_autor` cobre WHERE (autor) e ORDER BY (data_ms); o post vem pela chave primária.
+ */
+export async function listarRespostasDoPerfil(artista: string, limite = 40): Promise<RespostaDoPerfil[]> {
+  await garantirTabelasSocial();
+  const r = await db()
+    .prepare(
+      `SELECT c.post_id, p.autor AS post_autor, c.texto, c.data
+         FROM social_comentario c JOIN social_post p ON p.id = c.post_id
+        WHERE c.autor = ? AND p.tipo = 'Twitter' ORDER BY c.data_ms DESC LIMIT ?`,
+    )
+    .bind(artista, limite)
+    .all<{ post_id: string; post_autor: string; texto: string; data: string }>();
+  return (r.results ?? []).map((c) => ({ postId: c.post_id, postAutor: c.post_autor, texto: c.texto, data: c.data }));
 }
 
 export async function lerNewsDoD1(): Promise<NewsSocialApi[]> {

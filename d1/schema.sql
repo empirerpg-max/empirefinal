@@ -255,6 +255,7 @@ CREATE TABLE IF NOT EXISTS social_comentario (
 );
 CREATE INDEX IF NOT EXISTS idx_social_comentario_post ON social_comentario(post_id, data_ms, linha);
 CREATE INDEX IF NOT EXISTS idx_social_comentario_linha ON social_comentario(linha);
+CREATE INDEX IF NOT EXISTS idx_social_comentario_autor ON social_comentario(autor, data_ms DESC);
 CREATE TABLE IF NOT EXISTS social_curtida (
   post_id TEXT NOT NULL,
   jogador_id TEXT NOT NULL,

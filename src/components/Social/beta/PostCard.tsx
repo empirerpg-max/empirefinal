@@ -199,7 +199,7 @@ function PostCardBase({
         </p>
       )}
       <div className="mb-3 flex min-w-0 items-center gap-2">
-        <button type="button" onClick={() => ctx.abrirPerfil(post.autor)} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left ${CLASSE_TOQUE}`}>
+        <button type="button" onClick={() => ctx.abrirPerfil(post.autor, post.tipo)} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left ${CLASSE_TOQUE}`}>
           <AvatarSocial nome={post.autor} foto={post.avatar} className="size-10" />
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1 text-[15px] font-bold leading-tight text-foreground">

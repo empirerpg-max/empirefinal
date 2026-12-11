@@ -51,6 +51,9 @@ import {
   lerPostsDoD1,
   lerComentariosDoD1,
   lerPerfisDoD1,
+  lerPerfilDoD1,
+  listarCurtidasDoPerfil,
+  listarRespostasDoPerfil,
   lerNewsDoD1,
   tabelaSocialVazia,
   type PostMaterial,
@@ -664,6 +667,65 @@ export async function seguirSocialController(request: Request): Promise<Response
   const querSeguir = typeof body.seguir === "boolean" ? body.seguir : !(await jaSegue(chave));
   const r = querSeguir ? await seguirNoD1(chave) : await deixarDeSeguirNoD1(chave);
   return jsonResponse({ ok: true, seguindo: r.seguindo });
+}
+
+/**
+ * GET /api/social/perfil?artista=&rede=&como=  →  { ok, perfil, seguindoDigitado, contagens: { posts, seguidores, seguindo }, segue }
+ * A página de perfil única por artista (Task 13, spec 5.6.2). `como` é o artista do "Interagindo como": `segue` diz se ele
+ * já segue este perfil nesta rede (sem `como`, false). Pede sessão. No D1 é uma leitura do perfil + uma contagem + uma
+ * chave primária do seguir; antes da virada lê só a aba de perfis (faixa A:H) e não sabe contar posts (0).
+ */
+export async function getSocialPerfilController(request: Request): Promise<Response> {
+  const quem = await quemAge(request, null);
+  if (quem instanceof Response) return quem;
+  const q = new URL(request.url).searchParams;
+  const artista = normalizeText(q.get("artista") || "");
+  const rede = normalizeText(q.get("rede") || "");
+  const como = normalizeText(q.get("como") || "");
+  if (!artista || !rede) return jsonResponse({ ok: false, error: "artista e rede obrigatórios." }, 400);
+  if (await leituraSocialNoD1()) {
+    const achado = await lerPerfilDoD1(artista, rede);
+    if (!achado) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
+    const segue =
+      !!como &&
+      normalizeComparison(como) !== normalizeComparison(artista) &&
+      (await jaSegue({ artista: normalizeComparison(como), rede: normalizeComparison(rede), artistaSeguido: normalizeComparison(artista) }));
+    return jsonResponse({ ok: true, perfil: achado.perfil, seguindoDigitado: achado.seguindoDigitado, contagens: achado.contagens, segue });
+  }
+  const linhas = await googleSheetsService.usuarios.readValues(SHEETS.perfis, "A:H");
+  const row = linhas.slice(1).find((r) => normalizeComparison(r[0]) === normalizeComparison(artista) && normalizeComparison(r[1]) === normalizeComparison(rede));
+  if (!row) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
+  const avatarUrl = normalizeText(row[4]);
+  const perfil = {
+    artista: normalizeText(row[0]), rede: normalizeText(row[1]), handle: normalizeText(row[2]), bio: normalizeText(row[3]),
+    avatar_url: avatarUrl, avatar: avatarUrl, foto: avatarUrl, telegramId: normalizeText(row[5]),
+    seguidores: parseNumeroBR(row[6]), seguindo: parseNumeroBR(row[7]),
+  };
+  return jsonResponse({ ok: true, perfil, seguindoDigitado: perfil.seguindo, contagens: { posts: 0, seguidores: perfil.seguidores, seguindo: perfil.seguindo }, segue: false });
+}
+
+/**
+ * GET /api/social/perfil/atividade?artista=&rede=&aba=Curtidas|Curtidos|Respostas
+ *   →  { ok, posts }  (Curtidas/Curtidos)  ou  { ok, respostas }  (Respostas)
+ * O que as abas "que hoje não funcionam" do perfil precisam do servidor (spec 5.6.2): curtidas do artista naquela rede e
+ * comentários dele em posts do Twitter. As outras abas (Reels, Marcados, Mídia) saem dos posts já carregados. Antes da
+ * virada (planilha) não há de onde tirar: lista vazia.
+ */
+export async function getSocialPerfilAtividadeController(request: Request): Promise<Response> {
+  const quem = await quemAge(request, null);
+  if (quem instanceof Response) return quem;
+  const q = new URL(request.url).searchParams;
+  const artista = normalizeText(q.get("artista") || "");
+  const rede = normalizeText(q.get("rede") || "");
+  const aba = q.get("aba") || "";
+  if (!artista || !rede) return jsonResponse({ ok: false, error: "artista e rede obrigatórios." }, 400);
+  if (!["Curtidas", "Curtidos", "Respostas"].includes(aba)) return jsonResponse({ ok: false, error: "aba inválida." }, 400);
+  if (!(await leituraSocialNoD1())) return jsonResponse(aba === "Respostas" ? { ok: true, respostas: [] } : { ok: true, posts: [] });
+  const achado = await lerPerfilDoD1(artista, rede);
+  if (!achado) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
+  // O nome e a rede como estão gravados no perfil (é assim que `curtir`/`comentar` os gravam).
+  if (aba === "Respostas") return jsonResponse({ ok: true, respostas: await listarRespostasDoPerfil(achado.perfil.artista) });
+  return jsonResponse({ ok: true, posts: await listarCurtidasDoPerfil(achado.perfil.artista, achado.perfil.rede) });
 }
 
 /**
