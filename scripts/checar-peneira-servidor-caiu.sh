@@ -11,7 +11,8 @@ set -u
 cd "$(dirname "$0")/.."
 # Usa a MESMA função do conferir-tv.sh (copiada do arquivo, não reescrita aqui: peneira que
 # divergisse do que roda na conferência não provaria nada).
-source <(sed -n '/^servidor_caiu()/,/^}/p' scripts/conferir-tv.sh)
+source <(sed -n '/^servidor_caiu()/,/^}/p;/^medicao_de_tempo()/,/^}/p;/^motivo_segunda_chance()/,/^}/p' scripts/conferir-tv.sh)
+REPETIR_UMA_VEZ="${REPETIR_UMA_VEZ:-casca-movimento}"
 falhas=0
 casa() { servidor_caiu "$1" && echo "  casou     $2" || { echo "  NÃO casou $2 (devia casar)"; falhas=$((falhas+1)); }; }
 nao_casa() { servidor_caiu "$1" && { echo "  casou     $2 (NÃO devia)"; falhas=$((falhas+1)); } || echo "  ignorou   $2"; }
@@ -33,4 +34,21 @@ nao_casa "$t/api500.log" "500 em /api/ (servidor vivo)"
 printf 'FALHA alvo de toque 32 px (mínimo 44) no botão de ano\n' > "$t/toque.log"
 nao_casa "$t/toque.log" "alvo de toque pequeno"
 
-[ "$falhas" = 0 ] && echo "peneira servidor_caiu: 6/6 conferidos" || { echo "peneira servidor_caiu: $falhas erro(s)"; exit 1; }
+# Segunda chance por REINÍCIO observado (R32): vale o PID que escuta a porta mudar durante a etapa, qualquer que seja o texto do
+# erro. Um TimeoutError sem reinício continua reprovando. `pids_servidores` é trocada por um valor fixo para o teste.
+printf 'FALHA beta news-editor: TimeoutError: locator.click: Timeout 30000ms exceeded.\n' > "$t/timeout.log"
+pids_servidores() { echo "111/222"; }
+motivo_segunda_chance "$t/timeout.log" "imprensa-4" "111/222" >/dev/null \
+  && { echo "  perdoou   timeout SEM reinício (NÃO devia)"; falhas=$((falhas+1)); } || echo "  ignorou   timeout sem reinício"
+m=$(motivo_segunda_chance "$t/timeout.log" "imprensa-4" "111/999") \
+  && { [[ "$m" == *"reiniciou durante a etapa"* ]] && echo "  perdoou   timeout COM reinício (motivo: reiniciou)" || { echo "  motivo errado: $m"; falhas=$((falhas+1)); }; } \
+  || { echo "  NÃO perdoou timeout COM reinício (devia)"; falhas=$((falhas+1)); }
+m=$(motivo_segunda_chance "scripts/fixtures/etapa-servidor-caiu.log.txt" "imprensa-4" "111/222") \
+  && { [[ "$m" == *"/assets/"* ]] && echo "  perdoou   queda de /assets/ (motivo: assets, sem precisar de reinício)" || { echo "  motivo errado: $m"; falhas=$((falhas+1)); }; } \
+  || { echo "  NÃO perdoou a queda de /assets/ (devia)"; falhas=$((falhas+1)); }
+motivo_segunda_chance "$t/texto.log" "imprensa-4" "111/222" >/dev/null \
+  && { echo "  perdoou   falha de verdade sem reinício (NÃO devia)"; falhas=$((falhas+1)); } || echo "  ignorou   falha de verdade sem reinício"
+pids_servidores() { echo "/222"; }  # servidor caído no fim da etapa (sem PID) também conta como reinício
+motivo_segunda_chance "$t/timeout.log" "imprensa-4" "111/222" >/dev/null && echo "  perdoou   porta sem PID no fim (conta como reinício)" || { echo "  NÃO perdoou porta sem PID (devia)"; falhas=$((falhas+1)); }
+
+[ "$falhas" = 0 ] && echo "peneira servidor_caiu: 11/11 conferidos" || { echo "peneira servidor_caiu: $falhas erro(s)"; exit 1; }

@@ -59,17 +59,34 @@ servidor_caiu() { # arquivo de log da etapa
   grep -qE '(500 \(Internal Server Error\)|net::ERR_FAILED) \(https?://[^)]*/assets/|/assets/[^ ]+ (500|net::ERR_FAILED)|ERR_CONNECTION_REFUSED|ECONNREFUSED' "$1"
 }
 
+# Reinício do servidor DURANTE a etapa (ruling R32): em vez de reconhecer a mensagem de erro (perdoar "TimeoutError"
+# perdoaria o sintoma de um defeito de produto), observa-se o PID que escuta cada porta antes e depois da etapa. O
+# `laco.sh` levanta um `workerd` novo a cada queda, então PID diferente = o servidor reiniciou no meio. Sem reinício,
+# um timeout continua reprovando na hora.
+pid_porta() { # porta
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | sort | head -1
+}
+pids_servidores() { # "pid_app/pid_anterior"
+  echo "$(pid_porta "${APP##*:}")/$(pid_porta "${BASE_ANTERIOR##*:}")"
+}
+
+# Por que a etapa que falhou ganha a segunda chance (vazio = não ganha). Argumentos: log da etapa, nome, PIDs de antes.
+motivo_segunda_chance() {
+  if servidor_caiu "$1"; then echo "servidor caiu no meio (arquivo de /assets/ sem resposta)"; return 0; fi
+  if [ "$3" != "$(pids_servidores)" ]; then echo "servidor reiniciou durante a etapa (PID de antes $3, de agora $(pids_servidores))"; return 0; fi
+  if medicao_de_tempo "$2"; then echo "etapa de medição de tempo (jitter do contêiner)"; return 0; fi
+  return 1
+}
+
 etapa() { # nome, comando...
   local nome="$1"; shift
   local arq="$LOG/$(echo "$nome" | tr ' /' '__').log"
+  local pids_antes motivo
+  pids_antes=$(pids_servidores)
   if "$@" > "$arq" 2>&1; then
     echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1)"
-  elif servidor_caiu "$arq" || medicao_de_tempo "$nome"; then
-    if servidor_caiu "$arq"; then
-      echo "        $nome: servidor caiu no meio (arquivo de /assets/ sem resposta); repetindo UMA vez"
-    else
-      echo "        $nome: etapa de medição de tempo (jitter do contêiner); repetindo UMA vez"
-    fi
+  elif motivo=$(motivo_segunda_chance "$arq" "$nome" "$pids_antes"); then
+    echo "        $nome: $motivo; repetindo UMA vez"
     esperar_servidores
     if "$@" > "$arq" 2>&1; then
       echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1) (2a tentativa)"
