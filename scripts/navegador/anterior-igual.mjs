@@ -11,6 +11,10 @@
 //   node scripts/navegador/anterior-igual.mjs
 //   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social,/ponto  LARGURAS=390,1300
 //   (/album/a1 é um álbum simulado: a 1ª faixa toca antes da foto, com a barra fixa do álbum)
+//   opcional: DADOS_EXTRA=imprensa — junta os dados simulados da Imprensa (Metacritic, Empirefork, Forbes, revistas, News) por cima
+//   dos de sempre. Só entra quando pedido: as outras etapas seguem com os dados que sempre tiveram.
+//   opcional: uma rota pode terminar em `|clicar=<botão>` — depois de abrir, toca no botão desse nome (ex.:
+//   `/acervo|clicar=Metacritic`, `/acervo|clicar=Empirefork`: as abas da Imprensa antiga não têm URL própria na versão anterior).
 //   opcional: SINO=aberto — toca no sino antes da foto (painel das notificações aberto).
 //   opcional: ATRASO_ESTADO_MS=2000 — o aparelho já tem o estado do Beta guardado (visita antes uma tela leve) e a resposta do
 //   /api/beta/estado demora esse tempo; a versão anterior tem de desenhar a rota na hora, sem esperar o servidor do Beta
@@ -43,6 +47,7 @@ import { ruidoEntre, unirRuidos, htmlIgualComControle } from './html-ruido.mjs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { carregarPlaywright, abrirPagina, normalizarHtml, DADOS_INICIO, DADOS_ALBUM } from './comum.mjs';
+import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
 
 const ANTES = process.env.ANTES || 'http://localhost:8796';
 const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
@@ -69,6 +74,7 @@ const PERFIS = [
 const DADOS = {
   ...DADOS_INICIO,
   ...DADOS_ALBUM,
+  ...(process.env.DADOS_EXTRA === 'imprensa' ? DADOS_IMPRENSA : {}),
   '/api/user/me': { success: true, data: { artistName: 'Artista Teste', telegramId: 'jogador-teste', playerName: 'João', associatedArtists: ['Artista Teste'] } },
   '/api/artistas/perfil': { success: true, data: { nome: 'Artista Teste', pais: '', generoPrincipal: '' } },
   '/api/presave/minhas-campanhas': { success: true, data: [{
@@ -96,7 +102,8 @@ const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 
 /** Abre a rota, espera assentar e devolve HTML + PNG da tela inteira. */
-async function capturar(base, rota, largura, perfil, caminhosDoDepois = null) {
+async function capturar(base, rotaCompleta, largura, perfil, caminhosDoDepois = null) {
+  const [rota, clicar] = rotaCompleta.split('|clicar='); // `|clicar=<botão>`: ver o cabeçalho
   const { page, ctx, erros } = await abrirPagina(browser, { largura, perfil: perfil.perfil, beta: perfil.beta, base, dados: DADOS });
   let cedo = null;
   if (ATRASO) {
@@ -118,6 +125,10 @@ async function capturar(base, rota, largura, perfil, caminhosDoDepois = null) {
   }
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(ATRASO ? 3000 : 2500);
+  if (clicar) {
+    await page.getByRole('button', { name: new RegExp(`^\\s*${clicar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') }).first().click({ timeout: 10000 });
+    await page.waitForTimeout(1500);
+  }
   // /album/a1 (simulado): toca a 1ª faixa para a barra fixa do álbum aparecer na foto.
   if (/^\/album\//.test(rota)) {
     await page.locator('li', { hasText: 'Primeira' }).locator('button').first().click({ timeout: 10000 }).catch(() => {});
