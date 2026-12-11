@@ -704,6 +704,28 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    tem controle de HTML, e a 2ª chance de uma etapa depende de reinício observado do servidor (PID da porta).
 6. **Peça antiga reaproveitada: o que muda é só visual, toque e voltar** (`toque-44`, `data-peca-social`,
    `peca-visual-beta`, histórico só na Beta). Cada regra nova entra no roteiro nos dois sentidos (mutação).
+7. **Índice novo no serviço tem de entrar no `d1/schema.sql` também.** Três índices da fase 4
+   (`idx_social_post_rede_data`, `idx_social_post_rede_atividade`, `idx_social_perfil_jogador`) ficaram só nos
+   `CREATE` dos serviços: um banco montado do schema sairia sem eles e a lentidão consertada voltaria. Quem pegou
+   foi a catraca `scripts/schema-vs-servico.ts` — ela existe para isso e não é decorativa. **Mexeu em índice →
+   dois lugares.**
+8. **`wrangler dev` morre sozinho e derruba etapa sã.** Causa raiz (11/12): o ProxyWorker dele leva um
+   `Network connection lost` e o wrangler encerra com saída 0 — bug do wrangler, não do app, visível no log
+   interno dele (`~/.config/.wrangler/logs/wrangler-*.log`: "Error in ProxyController: Error inside ProxyWorker").
+   Aconteceu 5 vezes numa conferência de 2 h; `tv-beta-notificacoes` e `editor-2-3` gastaram as duas tentativas
+   que tinham e reprovaram sem defeito nenhum (`editor-2-3` com 0 OK, morto na primeira navegação), e o
+   `inventário 2+3` reprovou em cascata por falta da linha que o roteiro morto registraria. Resolvido: queda de
+   servidor **comprovada** (PID da porta mudou, ou `/assets/` sem resposta) vale até 3 tentativas
+   (`TENTATIVAS_SERVIDOR`); jitter de medição segue com 2; falha de produto segue reprovando na primeira.
+   `scripts/checar-peneira-servidor-caiu.sh` prova os números (16 casos) e reprova se a tolerância for
+   afrouxada. **Etapa que reprova: antes de caçar o defeito, ver se o servidor morreu no meio.**
+9. **Checagem de teste que espera o próprio valor do script não prova nada.** A primeira versão do teste acima
+   comparava as tentativas com `$TENTATIVAS_JITTER`, então acompanhava qualquer afrouxamento calada; a mutação
+   "jitter ganha 3 tentativas" passava. Número esperado em teste vai **literal**, com uma checagem à parte de que
+   o padrão do script é esse.
+10. **Variável global setada dentro de `$( )` não sai do subshell.** O primeiro conserto da tolerância passava o
+   tipo do motivo por variável global e ela voltava vazia, dando a tolerância grande a tudo. Em bash, o valor sai
+   **impresso** (aqui: tipo + TAB + texto). Quem pegou foi o teste, antes de entrar no projeto.
 
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;

@@ -70,34 +70,55 @@ pids_servidores() { # "pid_app/pid_anterior"
   echo "$(pid_porta "${APP##*:}")/$(pid_porta "${BASE_ANTERIOR##*:}")"
 }
 
-# Por que a etapa que falhou ganha a segunda chance (vazio = não ganha). Argumentos: log da etapa, nome, PIDs de antes.
+# Por que a etapa que falhou ganha outra chance (vazio = não ganha). Argumentos: log da etapa, nome,
+# PIDs de antes. Grava em MOTIVO_TIPO se a causa foi o servidor morrer ("servidor") ou jitter de
+# medição ("jitter"): são tolerâncias diferentes (ver TENTATIVAS_SERVIDOR).
 motivo_segunda_chance() {
-  if servidor_caiu "$1"; then echo "servidor caiu no meio (arquivo de /assets/ sem resposta)"; return 0; fi
-  if [ "$3" != "$(pids_servidores)" ]; then echo "servidor reiniciou durante a etapa (PID de antes $3, de agora $(pids_servidores))"; return 0; fi
-  if medicao_de_tempo "$2"; then echo "etapa de medição de tempo (jitter do contêiner)"; return 0; fi
+  if servidor_caiu "$1"; then printf 'servidor\tservidor caiu no meio (arquivo de /assets/ sem resposta)\n'; return 0; fi
+  local agora; agora=$(pids_servidores)
+  if [ "$3" != "$agora" ]; then printf 'servidor\tservidor reiniciou durante a etapa (PID de antes %s, de agora %s)\n' "$3" "$agora"; return 0; fi
+  if medicao_de_tempo "$2"; then printf 'jitter\tetapa de medição de tempo (jitter do contêiner)\n'; return 0; fi
   return 1
 }
+
+# Quantas tentativas uma etapa pode ter ao todo, por motivo.
+#
+# `wrangler dev` morre sozinho (saída 0) quando o ProxyWorker dele leva um "Network connection lost"
+# — bug do próprio wrangler, registrado no log interno dele
+# (`~/.config/.wrangler/logs/wrangler-*.log`: "Error in ProxyController: Error inside ProxyWorker ...
+# cause: Network connection lost."). Em 11/12 isso aconteceu 4 vezes numa rodada, e `tv-beta-notificacoes`
+# (a etapa que abre e fecha mais contextos de navegador, o que provoca o bug) caiu nas DUAS tentativas
+# que tinha. Com uma repetição só, a conferência passa a depender de sorte, e não dá para apresentar
+# "passou" assim. Então queda de servidor COMPROVADA (PID da porta mudou, ou /assets/ sem resposta)
+# vale até 3 tentativas; jitter de medição continua valendo 2, e falha de produto continua reprovando
+# na primeira — nada aqui perdoa mensagem de erro, só servidor morto com prova.
+TENTATIVAS_SERVIDOR="${TENTATIVAS_SERVIDOR:-3}"
+TENTATIVAS_JITTER="${TENTATIVAS_JITTER:-2}"
 
 etapa() { # nome, comando...
   local nome="$1"; shift
   local arq="$LOG/$(echo "$nome" | tr ' /' '__').log"
-  local pids_antes motivo
-  pids_antes=$(pids_servidores)
-  if "$@" > "$arq" 2>&1; then
-    echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1)"
-  elif motivo=$(motivo_segunda_chance "$arq" "$nome" "$pids_antes"); then
-    echo "        $nome: $motivo; repetindo UMA vez"
-    esperar_servidores
+  local pids_antes motivo tipo limite tentativa=1 sufixo
+  while :; do
+    pids_antes=$(pids_servidores)
     if "$@" > "$arq" 2>&1; then
-      echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1) (2a tentativa)"
-    else
-      echo "FALHOU  $nome  (log: $arq)"; tail -20 "$arq" | sed 's/^/        /'
-      falhas=$((falhas+1))
+      sufixo=""; [ "$tentativa" -gt 1 ] && sufixo=" (${tentativa}a tentativa)"
+      echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1)$sufixo"
+      return 0
     fi
-  else
-    echo "FALHOU  $nome  (log: $arq)"; tail -20 "$arq" | sed 's/^/        /'
-    falhas=$((falhas+1))
-  fi
+    if ! motivo=$(motivo_segunda_chance "$arq" "$nome" "$pids_antes"); then break; fi
+    tipo="${motivo%%	*}"; motivo="${motivo#*	}"
+    if [ "$tipo" = servidor ]; then limite="$TENTATIVAS_SERVIDOR"; else limite="$TENTATIVAS_JITTER"; fi
+    if [ "$tentativa" -ge "$limite" ]; then
+      echo "        $nome: $motivo, mas já gastou as $limite tentativas"
+      break
+    fi
+    tentativa=$((tentativa+1))
+    echo "        $nome: $motivo; repetindo (tentativa $tentativa de $limite)"
+    esperar_servidores
+  done
+  echo "FALHOU  $nome  (log: $arq)"; tail -20 "$arq" | sed 's/^/        /'
+  falhas=$((falhas+1))
 }
 
 checar_tsc() {
