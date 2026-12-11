@@ -277,7 +277,7 @@ svg.selo{display:inline-block;vertical-align:-2px;margin-left:4px;width:14px;hei
 .folhaTopo h2{margin:0;font-size:16px;font-weight:800;flex:1;min-width:0}
 .folhaTopo .x{width:40px;height:40px;border-radius:50%;background:var(--p-surface2);display:grid;place-items:center;flex-shrink:0}
 .folhaTopo .x svg{width:17px;height:17px}
-.folhaBody{overflow-y:auto;padding:0 0 18px}
+.folhaBody{overflow-y:auto;padding:0 0 26px;overscroll-behavior:contain}
 .cm{display:flex;gap:12px;padding:12px 16px;border-top:1px solid var(--p-line)}
 .cm:first-child{border-top:0}
 .cm .av{width:42px;height:42px;border-radius:12px;flex-shrink:0}
@@ -1027,6 +1027,21 @@ function notas(){
   </ul>
   <div class="okbox"><p><b>Conferido nas três larguras</b> (320, 390 e 1300&nbsp;px), com script: zero reticências no lado da fusão; dos cinco cartões de mídia, só o de legenda longa mostra <b>mais</b>; nenhum texto estourando a própria caixa; abre com os 1024 caracteres inteiros e <b>sem legenda nenhuma por cima da foto</b>; fecha e o <b>mais</b> volta; nenhum erro no console.</p></div>
   <div class="okbox"><p><b>Quando eu trocaria de desenho.</b> Se a maior parte dos posts do jogo for de texto longo — anúncio, carta aberta, história — então o cartão certo é o outro: a foto numa moldura dentro do cartão e a legenda embaixo, completa, sem precisar tocar em nada. Esse formato não tem limite de caracteres e não precisa de aviso nenhum; em troca, o cartão fica mais alto e perde o efeito de foto sangrando até a borda. O que decide é o conteúdo real do seu jogo, não o desenho: se a legenda típica tiver menos de 130 caracteres, o que está aqui serve; se passar disso toda hora, o aviso vira barulho e é sinal de trocar.</p></div>
+
+  <h2>Quarta rodada: a curtida de jogador de verdade</h2>
+  <p>O número grande de um post é o público do jogo. Dentro dele há um número pequeno que é gente de carne e osso jogando — e esse vale mais. Ele ganhou <b>ícone próprio</b> e três níveis de detalhe, conforme o espaço.</p>
+  <table class="tabela">
+    <tr><th>Onde</th><th>Como aparece</th></tr>
+    <tr><td>No trilho, dentro do botão de curtir</td><td>O ícone e o número, um degrau menor, embaixo do total. <b>Não é um quarto botão</b>: é a mesma informação destrinchada, e o trilho continua com três toques.</td></tr>
+    <tr><td>Na tela do post</td><td>Vira frase: "<b>9</b> jogadores curtiram de verdade — de 4,2 mil no total". Toca e abre a lista.</td></tr>
+    <tr><td>No menu ⋯ e na folha</td><td>"Quem curtiu de verdade", com os nomes e os @ dos jogadores. De lá dá pra ir ao perfil de cada um.</td></tr>
+  </table>
+  <h3>Por que o ícone é esse</h3>
+  <p>Desenhei quatro e renderizei cada um a 48, 21 e 13&nbsp;px, porque o tamanho que importa é o menor. Um coração com uma pessoa desenhada dentro vira borrão a 13&nbsp;px; dois pontos dentro do coração viram um rosto; coração com cabeça e ombros ao lado some. O que sobreviveu foi o mais simples: <b>o mesmo coração do trilho, um pouco menor, com um ponto cheio de selo no canto de cima</b>. A 13&nbsp;px o coração continua coração e o ponto continua ponto. Ele usa o roxo da marca, que é a única cor do trilho ainda não ocupada — vermelho já é "eu curti" e verde já é "eu repostei".</p>
+  <div class="okbox"><p><b>O selo some quando o post não tem curtida de jogador</b> (o post da Empire News, por exemplo). Um zero ali não diferencia nada, só ocupa espaço.</p></div>
+  <h3>Um defeito que isso revelou</h3>
+  <p>Abrir a folha pelo menu ⋯ não funcionava: a camada abria e sumia no mesmo instante. O motivo é que fechar com <code>history.back()</code> é assíncrono — o <code>pushState</code> de abrir acontece antes do popstate chegar, e o popstate derruba o que acabou de abrir. A correção foi <b>trocar a camada de cima na mesma entrada do histórico</b> (<code>trocar()</code>, com <code>replaceState</code>) em vez de fechar e abrir. Vale para as três travessias do tipo: menu → perfil, menu → post, menu → quem curtiu. Um voltar fecha a camada nova e devolve o feed, sem passar de novo pelo menu.</p>
+  <div class="okbox"><p><b>Conferido por script:</b> cinco dos seis cartões mostram o selo (o sexto não tem curtida de jogador); todos os selos estão dentro do botão de curtir; todo trilho continua com exatamente três toques; a folha abre pelo menu e um voltar devolve o feed; nenhum erro no console. E tudo o que já passava continua passando nas três larguras — zero reticências, nada estourando a caixa, o <b>mais</b> abrindo com os 1024 caracteres sem legenda sobre a foto.</p></div>
 
   <h2>A descoberta que torna a fusão legítima</h2>
   <div class="okbox"><p><b>As duas paletas já são quase a mesma paleta, uma invertida.</b> A referência usa roxo <code>#7D50F0</code> e verde <code>#57CA8C</code>; o Empire Hub usa roxo <code>#957AF8</code> e verde <code>#34d399</code>. Dois graus de diferença no matiz. O que separa os dois não é a cor — é que a referência é clara e o app é escuro. Então a fusão não precisa de paleta nova: precisa de <b>tradução de claro para escuro</b>, e o vidro fosco fica melhor no escuro do que no claro.</p></div>
