@@ -11,6 +11,7 @@ import { renderRichText } from "@/lib/richText";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { atualizarPostNoCache, perfilNaRede, type ContextoSocial } from "./contexto";
+import { invalidarPerfis } from "@/lib/social/perfil";
 
 type Comentario = { autor: string; texto: string; data?: string; telegram_id?: string; rowIndex?: number; avatar?: string };
 
@@ -55,6 +56,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
         haptic.success();
         setNovo("");
         void carregar(post.id);
+        invalidarPerfis(qc); // a resposta e o contador do perfil aparecem na hora
         atualizarPostNoCache(qc, post.id, (p) => ({ ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } }));
       } else {
         // O texto fica na caixa: nada se perde e a pessoa pode tentar de novo.

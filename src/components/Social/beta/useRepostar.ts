@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
 import type { Post } from "@/lib/social/tipos";
 import { atualizarPostNoCache, perfilNaRede, type ContextoSocial } from "./contexto";
+import { invalidarPerfis } from "@/lib/social/perfil";
 
 const norm = (s: string) => (s || "").trim().toLowerCase();
 
@@ -63,6 +64,7 @@ export function useRepostar(ctx: ContextoSocial) {
           const { reposts: _tira, ...semReposts } = p;
           return resto.length ? { ...p, reposts: resto } : (semReposts as Post);
         });
+        invalidarPerfis(qc);
         void qc.invalidateQueries({ queryKey: ["social", "feed"] }); // o post volta à posição da atividade anterior
       }
     } catch {

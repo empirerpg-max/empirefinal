@@ -1,5 +1,6 @@
 // Lógica pura da página de perfil única por artista (fase 4, Task 13; spec 5.6.2) e da busca de Perfis (Task 14).
 // Sem rede nem React: o servidor entrega os dados, aqui só se decide o que cada aba mostra.
+import type { QueryClient } from "@tanstack/react-query";
 import type { Post } from "./tipos";
 
 export type PostSocialApi = Post;
@@ -121,4 +122,14 @@ export function buscarPerfis(termo: string, perfis: PerfilSocialApi[]): PerfilSo
     if (casa) linhas.push(redes[0]);
   }
   return linhas;
+}
+
+/**
+ * Ação própria (comentar, postar, repostar, excluir) muda o que a página de perfil mostra: o contador de posts do cabeçalho
+ * (`["social","perfil",...]`) e a aba Respostas (`["social","perfil-respostas",...]`), que ficam fora do prefixo do feed.
+ * Sem isto a pessoa abre o perfil logo depois e vê o número velho por até 30 s.
+ */
+export function invalidarPerfis(qc: QueryClient): void {
+  void qc.invalidateQueries({ queryKey: ["social", "perfil"] });
+  void qc.invalidateQueries({ queryKey: ["social", "perfil-respostas"] });
 }

@@ -26,7 +26,7 @@ import { useContextoSocial } from "./useContextoSocial";
 import { AbaVideos } from "./AbaVideos";
 import { AbaMidia } from "./AbaMidia";
 import { AbaPerfis } from "./AbaPerfis";
-import type { PerfilSocialApi } from "@/lib/social/perfil";
+import { invalidarPerfis, type PerfilSocialApi } from "@/lib/social/perfil";
 import type { ContextoSocial } from "./contexto";
 
 type ComposerAberto = { editando: Post | null; tipo: "Instagram" | "Twitter" | "TikTok" | null; modoIg: "Feed" | "Story"; blackout?: string; imagem?: string };
@@ -165,6 +165,7 @@ export function SocialBeta({
     fecharComposer();
     void qc.invalidateQueries({ queryKey: ["social", "feed"] });
     void qc.invalidateQueries({ queryKey: ["social", "stories"] });
+    invalidarPerfis(qc);
   }
 
   const usaLegado = aba === ("News" as never) || linkEhNews;

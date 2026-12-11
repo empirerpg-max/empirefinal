@@ -8,6 +8,7 @@ import { haptic } from "@/lib/telegram";
 import type { Post } from "@/lib/social/tipos";
 import { linkDoPost } from "@/lib/social/feed";
 import { atualizarPostNoCache, perfilNaRede, type ContextoSocial } from "./contexto";
+import { invalidarPerfis } from "@/lib/social/perfil";
 
 export function useAcoesPost(ctx: ContextoSocial, achar: (id: string) => Post | undefined) {
   const qc = useQueryClient();
@@ -47,6 +48,7 @@ export function useAcoesPost(ctx: ContextoSocial, achar: (id: string) => Post | 
     if (res.ok) {
       haptic.success();
       void qc.invalidateQueries({ queryKey: ["social", "feed"] });
+      invalidarPerfis(qc);
     } else {
       alert(res.error || res.erro || "Não deu pra excluir o post.");
     }

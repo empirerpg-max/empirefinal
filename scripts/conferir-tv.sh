@@ -163,7 +163,7 @@ etapa "testes isolados (mock.module)" isolados
 etapa "padrão de portas do pré-voo (catraca + prova)" bash -c "bash scripts/checar-padrao-servidores.sh && bash scripts/checar-padrao-servidores.sh --prova"
 etapa "testes do Social na lista (catraca + prova)" bash -c "bash scripts/checar-testes-na-lista.sh && bash scripts/checar-testes-na-lista.sh --prova"
 etapa "testes do Social no D1 (fase 4)" bun test scripts/social-d1-conversao.test.ts scripts/social-d1-migracao.test.ts \
-  scripts/social-paginacao.test.ts scripts/social-posts-d1.test.ts scripts/social-validacao.test.ts scripts/social-abas.test.ts scripts/social-feed.test.ts scripts/social-perfil.test.ts scripts/social-perfis-busca.test.ts
+  scripts/social-paginacao.test.ts scripts/social-posts-d1.test.ts scripts/social-validacao.test.ts scripts/social-abas.test.ts scripts/social-feed.test.ts scripts/social-perfil.test.ts scripts/social-perfis-busca.test.ts scripts/social-perfil-cache.test.ts
 
 if [ "${PULAR:-}" != "navegador" ]; then
   # PRÉ-VOO (2 s): os servidores servem um app que ARRANCA? Em 09/12 um `bun run build`
