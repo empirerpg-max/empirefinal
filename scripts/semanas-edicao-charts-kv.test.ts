@@ -78,3 +78,69 @@ describe("semanas da EDIÇÃO CHARTS no KV", () => {
     expect(doKv["emp001"]).toBe(12);
   });
 });
+
+// Semanas de ÁLBUM: mesma ideia, para a página do álbum no Fórum (antes era um
+// cache de 60 s POR ISOLATE, lido no meio do pedido — servidor novo ia ao
+// Google de novo). Comparador: o mapa novo tem de achar as MESMAS semanas que
+// o código antigo achava sobre as mesmas colunas, por código e por título.
+const AD = [
+  ["", "", "12", "Emma - SANTISSIMA"],
+  ["", "", "", "Sem semanas"],
+  ["", "", "4", "Raven - 1997"],
+  ["", "", "naoNumero", "Lixo"],
+  ["", "", "0", "Zero semanas"],
+];
+const COL_R = [["EMPALBM001"], ["EMPALBM002"], ["EMPALBM003"], ["EMPALBM004"], [""]];
+
+/** O código ANTIGO, copiado: achava a semana varrendo as linhas remontadas. */
+function semanasAntigo(codigoAlvo: string): number | null {
+  const rows: string[][] = [];
+  for (let i = 0; i < Math.max(AD.length, COL_R.length); i++) {
+    const row: string[] = [];
+    row[2] = AD[i]?.[2] || "";
+    row[3] = AD[i]?.[3] || "";
+    row[17] = COL_R[i]?.[0] || "";
+    rows.push(row);
+  }
+  for (const row of rows) {
+    if (normalizeComparison(row[17] || "") === codigoAlvo) {
+      const n = Number(row[2]);
+      if (!Number.isNaN(n) && row[2]) return n;
+      break;
+    }
+  }
+  return null;
+}
+
+describe("semanas da EDIÇÃO CHARTS ÁLBUMS no KV", () => {
+  test("mapa novo acha a mesma semana que o código antigo (e deixa de fora o que ele deixava)", async () => {
+    const { mapaSemanasDeAlbuns } = await import("../backend/src/controllers/empirePlayController");
+    const { googleSheetsService } = await import("../backend/src/services/googleSheetsService");
+    let leituras = 0;
+    (googleSheetsService.edicaoCharts as any).readValues = async (_aba: string, faixa: string) => {
+      leituras++;
+      return faixa.startsWith("R") ? COL_R : AD;
+    };
+    const mapa = await mapaSemanasDeAlbuns();
+    expect(leituras).toBe(2);
+    const achar = (cod: string) => mapa.porCodigo.find(([c]) => c === cod)?.[1] ?? null;
+    expect(achar("empalbm001")).toBe(semanasAntigo("empalbm001"));
+    expect(achar("empalbm001")).toBe(12);
+    expect(achar("empalbm002")).toBe(null); // sem semanas
+    expect(achar("empalbm004")).toBe(null); // semana não numérica
+    expect(mapa.porTitulo).toContainEqual(["zero semanas", 0]); // 0 é 0, não "sem dado"
+    // Título continua servindo de reserva (bug do SANTISSIMA: com e sem artista).
+    expect(mapa.porTitulo.find(([t]) => t === "emma - santissima")?.[1]).toBe(12);
+
+    // Segundo isolate: vem do KV, sem voltar ao Google.
+    __zerarCacheCurtoParaTeste();
+    await mapaSemanasDeAlbuns();
+    expect(leituras).toBe(2);
+  });
+
+  test("a chave do mapa está no índice de invalidação da aba", async () => {
+    const { CHAVE_CACHE_SEMANAS_ALBUNS } = await import("../backend/src/controllers/empirePlayController");
+    const { derivadosDaAba } = await import("../backend/src/services/cacheKv");
+    expect(derivadosDaAba("EDIÇÃO CHARTS ÁLBUMS")).toContain(CHAVE_CACHE_SEMANAS_ALBUNS);
+  });
+});

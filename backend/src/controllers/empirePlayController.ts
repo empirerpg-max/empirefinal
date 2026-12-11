@@ -2082,6 +2082,51 @@ export async function semanasSeMapaQuente(codigoUnico: string): Promise<number |
   return valor === undefined ? null : valor;
 }
 
+/** Chave do mapa de semanas de ÁLBUM (EDIÇÃO CHARTS ÁLBUMS), compartilhado no KV. */
+export const CHAVE_CACHE_SEMANAS_ALBUNS = "forum:semanas-albuns";
+
+export interface MapaSemanasAlbuns {
+  /** [Código único normalizado, semanas] — EDIÇÃO CHARTS ÁLBUMS R x C. */
+  porCodigo: [string, number][];
+  /** [Nome do álbum normalizado, semanas] — coluna D, só para o cruzamento de reserva. */
+  porTitulo: [string, number][];
+}
+
+/**
+ * Semanas no chart de cada álbum, do jeito que o tópico precisa cruzar
+ * (código único primeiro, título como reserva). Listas, e não um objeto, para
+ * o cruzamento por título continuar sendo o MESMO de antes (compara com
+ * `endsWith` e sem o prefixo do artista, ver o bug do SANTISSIMA).
+ *
+ * EDIÇÃO CHARTS ÁLBUMS fica fora do "D1 primeiro" (tem coluna calculada por
+ * fórmula lá dentro — spec 2026-11-18 e CLAUDE.md), então aqui a defesa é
+ * cache compartilhado + prazo em quem chama, nunca leitura no caminho do
+ * pedido sem rede de proteção.
+ */
+export async function mapaSemanasDeAlbuns(): Promise<MapaSemanasAlbuns> {
+  return lerOuMontar<MapaSemanasAlbuns>(CHAVE_CACHE_SEMANAS_ALBUNS, TTL_CACHE_COMPARTILHADO_S, async () => {
+    // Só C (semanas), D (nome) e R (código único) importam — por isso duas
+    // leituras estreitas em vez de "A2:R5000" (mesma economia de
+    // getSemanasPorCodigoUnicoEdicaoCharts).
+    const [colAD, colR] = await Promise.all([
+      googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "A2:D5000").catch(() => [] as string[][]),
+      googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "R2:R5000").catch(() => [] as string[][]),
+    ]);
+    const porCodigo: [string, number][] = [];
+    const porTitulo: [string, number][] = [];
+    for (let i = 0; i < Math.max(colAD.length, colR.length); i++) {
+      const bruto = colAD[i]?.[2] || "";
+      const semanas = Number(bruto);
+      if (!bruto || Number.isNaN(semanas)) continue;
+      const codigo = normalizeComparison(colR[i]?.[0] || "");
+      if (codigo) porCodigo.push([codigo, semanas]);
+      const titulo = normalizeComparison(colAD[i]?.[3] || "");
+      if (titulo) porTitulo.push([titulo, semanas]);
+    }
+    return { porCodigo, porTitulo };
+  }).catch(() => ({ porCodigo: [], porTitulo: [] }));
+}
+
 export async function getSemanasPorCodigoUnicoEdicaoCharts(codigoUnico: string): Promise<number | null> {
   const mapa = await lerOuMontar(
     CHAVE_CACHE_SEMANAS_EDICAO_CHARTS,
@@ -2702,26 +2747,17 @@ async function montarRespostaDoTopico(
       // em paralelo, remontando as colunas que o resto do bloco já espera
       // nos mesmos índices (row[2], row[3], row[17]).
       const codigoUnico = normalizeComparison(getValue(rawMedia, ["codigo_unico"]) || "");
-      const [colAD, colR] = await cachedRead("forum:edicao-charts-albuns", 60_000, () =>
-        Promise.all([
-          googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "A2:D5000"),
-          googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "R2:R5000"),
-        ]),
-      ).catch(() => [[], []]);
-      const edicaoAlbunsRows: string[][] = [];
-      const totalAlbuns = Math.max(colAD.length, colR.length);
-      for (let i = 0; i < totalAlbuns; i++) {
-        const row: string[] = [];
-        row[2] = colAD[i]?.[2] || "";
-        row[3] = colAD[i]?.[3] || "";
-        row[17] = colR[i]?.[0] || "";
-        edicaoAlbunsRows.push(row);
-      }
-      if (codigoUnico) {
-        for (const row of edicaoAlbunsRows) {
-          if (normalizeComparison(row[17] || "") === codigoUnico) {
-            const semanas = Number(row[2]);
-            if (!Number.isNaN(semanas) && row[2]) mediaItem.semanasNoChart = semanas;
+      // O selo de semanas é ENFEITE: não pode fazer a página do álbum esperar
+      // o Google (regra do comPrazo). O mapa fica 30 min no KV, compartilhado
+      // por todos os servidores — antes era um cache de 60 s POR ISOLATE, ou
+      // seja, servidor novo lia a EDIÇÃO CHARTS ÁLBUMS de novo no meio do
+      // pedido. Sem mapa quente a tempo, o álbum abre sem o selo e o selo
+      // aparece na próxima abertura.
+      const mapaSemanas = await comPrazo(mapaSemanasDeAlbuns(), 1_500, null);
+      if (codigoUnico && mapaSemanas) {
+        for (const [cod, semanas] of mapaSemanas.porCodigo) {
+          if (cod === codigoUnico) {
+            mediaItem.semanasNoChart = semanas;
             break;
           }
         }
@@ -2735,8 +2771,7 @@ async function montarRespostaDoTopico(
         // cruzamento de faixa/álbum.
         const alvoTitulo = normalizeComparison(mediaItem.title || "");
         const alvoTituloSemArtista = stripArtistPrefixNormalized(alvoTitulo);
-        for (const row of edicaoAlbunsRows) {
-          const nomeAlbum = normalizeComparison(row[3] || "");
+        for (const [nomeAlbum, semanas] of mapaSemanas?.porTitulo || []) {
           const nomeAlbumSemArtista = stripArtistPrefixNormalized(nomeAlbum);
           if (
             nomeAlbum &&
@@ -2745,8 +2780,7 @@ async function montarRespostaDoTopico(
               nomeAlbum.endsWith(alvoTitulo) ||
               nomeAlbumSemArtista === alvoTituloSemArtista)
           ) {
-            const semanas = Number(row[2]);
-            if (!Number.isNaN(semanas) && row[2]) mediaItem.semanasNoChart = semanas;
+            mediaItem.semanasNoChart = semanas;
             break;
           }
         }
