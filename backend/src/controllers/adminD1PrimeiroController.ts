@@ -98,11 +98,20 @@ export async function carregarAba(aba: string, opts: { esperaMs?: number } = {})
   await definirEstadoAba(aba, "carregando");
   try {
     // Espera todos os servidores verem "carregando" (gravações recusadas)
-    // antes de copiar a planilha.
+    // antes de copiar a planilha. As leituras do Google vão JUNTO com a
+    // espera (`googleDireto` não passa pelo porteiro, então ler agora é
+    // inofensivo — a cópia só acontece depois): numa aba grande como
+    // "Musicas" (900 linhas com a letra inteira) são dezenas de segundos a
+    // menos, e o pedido tem limite de tempo na borda.
     const espera = opts.esperaMs ?? ESPERA_TRANSICAO_MS;
+    const lendoFormulas = lerPlanilhaReal(aba, true);
+    const lendoValores = lerPlanilhaReal(aba);
+    // Sem isto, uma falha na leitura viraria "rejeição não tratada" antes do await de baixo.
+    const guardado = Promise.allSettled([lendoFormulas, lendoValores]);
     if (espera > 0) await new Promise((r) => setTimeout(r, espera));
+    await guardado;
 
-    const formulas = await lerPlanilhaReal(aba, true);
+    const formulas = await lendoFormulas;
     const celulas: string[] = [];
     formulas.forEach((row, i) =>
       row.forEach((v, j) => {
@@ -114,7 +123,7 @@ export async function carregarAba(aba: string, opts: { esperaMs?: number } = {})
       return { ok: false, motivo: "formula", celulas };
     }
 
-    const linhas = await lerPlanilhaReal(aba);
+    const linhas = await lendoValores;
     // Em pedaços: "Musicas" tem ~900 linhas com a letra inteira dentro, e um
     // batch único passaria do tamanho que o D1 aceita num pedido. Não precisa
     // ser atômico — a aba está "carregando" (gravações recusadas) e qualquer
