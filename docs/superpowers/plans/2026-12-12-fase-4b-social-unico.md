@@ -779,6 +779,65 @@ git commit -m "fase 4b: o jogador escolhe o enquadramento da foto (1:1, 4:5, 9:1
 
 ---
 
+### Task 11b: Vídeos no computador com o player do TikTok de verdade (pedido do dono, 12/12)
+
+**Por que existe:** o dono mandou o print de `/social` → aba **Vídeos** num monitor largo: o vídeo 9:16 é esticado
+para a tela inteira e **cortado**, com as ações coladas na borda direita e a legenda no canto de baixo da janela. No
+**celular está certo** (tela cheia é o certo lá) — o estranho é só no computador. No TikTok do navegador o vídeo fica
+**inteiro, centrado**, com o resto da área em fundo escuro, as ações **ao lado do player** e autor/legenda alinhados
+com ele.
+
+**Files:**
+- Modify: `src/components/Social/TikTokViewer.tsx`, `scripts/navegador/social-4b.mjs` (bloco `videos-largo`)
+
+**Trava que não se negocia:** o `TikTokViewer` é **compartilhado com a versão anterior** (`src/routes/social.tsx`), e
+o `social-pecas-antigas.mjs` compara essa peça **pixel a pixel** com a base. Então tudo o que esta task faz é
+**dentro de `visual === "beta"`** (a prop que o componente já tem) **e** a partir da largura de computador. Na versão
+anterior, e no celular em qualquer versão, o desenho fica idêntico ao de hoje — `object-cover` em `fixed inset-0`.
+
+**Interfaces:** nenhuma prop nova. Marcas: `data-palco-video=""` (a caixa do player) e `data-acoes-video=""` (a
+coluna de ações), ambas só no caminho Beta largo.
+
+- [ ] **Step 1: Escrever o bloco `videos-largo` do roteiro que falha**, em 390 (prova de que o celular NÃO muda),
+  1300 e 1893:
+
+  - **390 (não muda):** a caixa do `<video>` cobre a tela inteira (largura e altura = as da janela, ±2 px) e o
+    `object-fit` continua `cover` — é o desenho que o dono aprovou no celular;
+  - **1300 e 1893:** o `<video>` aparece **inteiro**: `object-fit: contain`, a razão altura/largura da caixa dele é
+    9:16 (±0,02), a altura cabe na janela (≤ 100% da altura útil) e **nenhum** lado é cortado (a caixa desenhada
+    cabe dentro do palco);
+  - o palco está **centrado** na área de conteúdo (o centro do `[data-palco-video]` bate com o centro da área à
+    direita da lateral da casca, ±2 px) e o resto da área é fundo escuro;
+  - `[data-acoes-video]` fica **ao lado** do player: a borda esquerda dela está a ≤ 24 px da borda direita do palco,
+    e **não** colada na borda da janela (≥ 48 px de distância dela em 1893);
+  - autor e legenda ficam alinhados com a **borda esquerda do palco** (±2 px), não com a borda da janela;
+  - cada ação continua com 44 px efetivos e a legenda continua inteira (0 reticências);
+  - deslizar para o próximo vídeo continua funcionando (o `snap` por vídeo), um voltar fecha só o visualizador, e
+    `conferirLayoutLargo` passa;
+  - nenhum erro no console.
+
+- [ ] **Step 2: Rodar e ver falhar** — `LARGURAS=390,1300,1893 BLOCOS=videos-largo node scripts/navegador/social-4b.mjs`;
+  esperado: FALHA em 1300/1893 ("o vídeo aparece inteiro", "as ações ficam ao lado do player") e **OK em 390**.
+
+- [ ] **Step 3: Implementar**, só em `beta` e só a partir de `min-[1000px]` (o mesmo ponto que o resto da casca usa):
+  cada tela de vídeo vira uma faixa que centra um **palco** de `aspect-[9/16]` com `max-h-[calc(100dvh-2rem)]`,
+  `object-contain` no vídeo e cantos arredondados; as ações saem de `absolute right-...` da janela e passam a uma
+  coluna encostada no lado direito do palco; autor e legenda passam a ficar na largura do palco. Abaixo de
+  `min-[1000px]`, e com `visual="antigo"`, nada muda.
+
+- [ ] **Step 4: Rodar e ver passar** — o bloco acima nas três larguras, mais
+  `VERSAO=anterior node scripts/navegador/social-pecas-antigas.mjs` (a peça da versão anterior continua idêntica,
+  pixel a pixel) e `BLOCOS=videos node scripts/navegador/social-4.mjs` (as funções da fase 4 continuam).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/components/Social/TikTokViewer.tsx scripts/navegador/social-4b.mjs
+git commit -m "fase 4b: no computador o video aparece inteiro e centrado, como no TikTok do navegador"
+```
+
+---
+
 ### Task 12: Fechamento — conferência, catracas, capturas e manual
 
 **Files:**
