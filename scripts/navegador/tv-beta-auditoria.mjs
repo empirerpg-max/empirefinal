@@ -231,6 +231,21 @@ for (const [w, h] of (TELAS.length ? [] : [[844, 390], [667, 375]])) {
 // ---- Telas novas da fase 2+3 (Charts, Catálogo, Fórum e as folhas Compartilhar e Filtros).
 // Mesmos limites e a MESMA lista de exceções (nenhuma exceção nova para estas telas).
 const ABAS_CHARTS = ['live', 'hot100', 'paradas', 'spotify', 'apple', 'youtube', 'albums', 'sales'];
+// ⋯ de um post do Beta → item do menu → espera a tela/folha nova E a SAÍDA do menu. A auditoria mede tela
+// assentada: sem esperar o menu sair, a sonda pega a folha no meio da animação de saída (no deitado ela ainda
+// aparece metade cortada e vira "alvo de 28 px" que não existe depois).
+async function abrirPeloMenuDoPost(page, id, rotulo, seletorNovo) {
+  const cartao = page.locator(`article[data-post-id="${id}"]`);
+  await cartao.waitFor({ timeout: 8000 });
+  await cartao.scrollIntoViewIfNeeded();
+  await cartao.getByRole('button', { name: 'Mais opções' }).click();
+  await page.getByRole('dialog', { name: 'Opções do post' }).waitFor({ timeout: 8000 });
+  await page.getByRole('dialog', { name: 'Opções do post' }).getByRole('button', { name: rotulo }).click();
+  await page.locator(seletorNovo).waitFor({ timeout: 8000 });
+  await page.getByRole('dialog', { name: 'Opções do post' }).waitFor({ state: 'detached', timeout: 8000 });
+  await page.waitForTimeout(600);
+}
+
 const TELAS_NOVAS = [
   ...ABAS_CHARTS.map((t) => ({ nome: `charts-${t}`, url: t === 'live' ? '/charts' : `/charts?tab=${t}` })),
   { nome: 'empire-play-inicio', url: '/empire-play' },
@@ -356,17 +371,10 @@ const TELAS_NOVAS = [
     await page.waitForTimeout(900);
   } },
   { nome: 'social-curtidas-reais', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
-    await page.locator('article[data-post-id="b1"]').waitFor({ timeout: 8000 });
-    await page.locator('article[data-post-id="b1"]').getByRole('button', { name: 'Mais opções' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /Quem curtiu de verdade/ }).click();
-    await page.waitForTimeout(1200);
+    await abrirPeloMenuDoPost(page, 'b1', /Quem curtiu de verdade/, '[role="dialog"][aria-label="Quem curtiu de verdade"]');
   } },
   { nome: 'social-tela-post', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
-    await page.locator('article[data-post-id="b1"]').waitFor({ timeout: 8000 });
-    await page.locator('article[data-post-id="b1"]').getByRole('button', { name: 'Mais opções' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /Abrir o post/ }).click();
-    await page.locator('[data-tela-post]').waitFor({ timeout: 8000 });
-    await page.waitForTimeout(1000);
+    await abrirPeloMenuDoPost(page, 'b1', /Abrir o post/, '[data-tela-post]');
   } },
   // Fase 4 (Task 16-17): a Imprensa no Beta (News, Revistas, Entrevistas, Forbes, a News e as folhas dela). Sem exceção nova.
   // Metacritic e Empirefork (conteúdo antigo reaproveitado, corrigido só no visual/toque pela R14) entram como as demais.
@@ -441,7 +449,10 @@ for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome
 for (const [id, n] of usadas) if (n === 0) console.log(`AVISO exceção "${id}" não ocorreu nesta rodada (resolvida? remova-a de EXCECOES e da lista de pendências)`);
 console.log(`\nExceções aceitas usadas: ${[...usadas].map(([id, n]) => `${id}=${n}`).join(', ')}`);
 
-rec('sem erro no console', erros.length === 0, erros.slice(0, 5));
+// A foto propositalmente quebrada dos dados da 4b (post b7, caso "mídia que não carrega") devolve 404: é o caso
+// de teste, não defeito do app. Só esse caminho exato é perdoado.
+const errosReais = erros.filter((e) => !/\/imagem-que-nao-existe\.png/.test(e));
+rec('sem erro no console', errosReais.length === 0, errosReais.slice(0, 5));
 await browser.close();
 const falhas = resultados.filter((r) => !r.ok);
 console.log(`\n${resultados.length - falhas.length}/${resultados.length} OK`);
