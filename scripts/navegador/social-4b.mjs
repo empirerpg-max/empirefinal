@@ -7,7 +7,7 @@ import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, conferirServidor
 import { SONDA } from './sonda-ux.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 import { postsSimulados } from './dados-social-4.mjs';
-import { DADOS_SOCIAL_4B, POSTS_4B, PERFIS_4B, LEGENDA_1024, NOME_LONGO } from './dados-social-4b.mjs';
+import { DADOS_SOCIAL_4B, POSTS_4B, PERFIS_4B, foto, LEGENDA_1024, NOME_LONGO } from './dados-social-4b.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -645,6 +645,171 @@ try {
       await page.waitForTimeout(1200);
       const txt = await page.locator('main[data-tela="social"]').innerText();
       confere(/Nenhum post no TikTok/.test(txt) && !/Nenhum post ainda/.test(txt), 'identidade vazio: rede sem post diz "Nenhum post no TikTok"');
+      await ctx.close();
+    }
+  }
+  // ───────────────────────── Task 6: a grade alta (Tá na Mídia e galeria do perfil) ─────────────────────────
+  if (quer('grade')) {
+    // Logo largo (4:1) de propósito: se o avatar do veículo fosse cortado (object-cover), o roteiro pegaria.
+    const LOGO_LARGO = foto(800, 200, '#f8fafc', '#cbd5e1');
+    const VEICULO_LONGO = 'Jornal da Parada Musical Brasileira';
+    const perfis = [
+      ...PERFIS_4B.map((p) => (p.artista === 'Empire News' ? { ...p, avatar_url: LOGO_LARGO } : p)),
+      { artista: VEICULO_LONGO, rede: 'Instagram', handle: 'jornalparada', bio: '', avatar_url: '', telegramId: 'Todos', seguidores: 900, seguindo: 0 },
+    ];
+    const dadosGrade = { ...DADOS_SOCIAL_4B, '/api/social/perfis': perfis };
+    const NOMES_MIDIA = ['Empire News', 'Billboard Empire', VEICULO_LONGO];
+    const medirGrade = (page) =>
+      page.evaluate(() => {
+        const g = document.querySelector('[data-grade-alta]');
+        if (!g) return null;
+        const colunas = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length;
+        const tiles = [...g.querySelectorAll('[data-tile]')].map((t) => {
+          const r = t.getBoundingClientRect();
+          const selo = t.querySelector('[data-selo-tile]');
+          const sr = selo?.getBoundingClientRect();
+          const img = t.querySelector('img');
+          let drawn = null;
+          if (img && img.naturalWidth) {
+            const ir = img.getBoundingClientRect();
+            const fit = getComputedStyle(img).objectFit;
+            const k = fit === 'cover' ? Math.max(ir.width / img.naturalWidth, ir.height / img.naturalHeight) : fit === 'contain' ? Math.min(ir.width / img.naturalWidth, ir.height / img.naturalHeight) : 1;
+            drawn = { fit, w: img.naturalWidth * k, h: img.naturalHeight * k, cx: ir.left + ir.width / 2, cy: ir.top + ir.height / 2 };
+          }
+          return {
+            rotulo: t.getAttribute('aria-label') || '',
+            marcado: t.getAttribute('data-marcado') === 'true',
+            w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2,
+            selo: selo ? selo.innerText.replace(/\s+/g, ' ').trim() : null,
+            seloDentro: !!sr && sr.left >= r.left - 0.5 && sr.right <= r.right + 0.5 && sr.top >= r.top - 0.5 && sr.bottom <= r.bottom + 0.5,
+            seloCortado: !!selo && [selo, ...selo.querySelectorAll('*')].some((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis'),
+            seloIcone: !!selo?.querySelector('svg'),
+            temVideo: !!t.querySelector('video'),
+            drawn,
+          };
+        });
+        return { colunas, tiles };
+      });
+
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura, { dados: dadosGrade });
+      const onde = `grade ${largura}`;
+      page.setDefaultTimeout(2500);
+      const seguro = async (nome, fn) => { try { await fn(); } catch (e) { confere(false, `${onde}: ${nome} — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110)); } };
+
+      // ── Tá na Mídia ──
+      await seguro('Tá na Mídia', async () => {
+        await page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
+        confere(await visivel(page.locator('[data-grade-alta]'), 4000), `${onde}: Tá na Mídia tem data-grade-alta`);
+        await page.waitForTimeout(600);
+        const g = await medirGrade(page);
+        confere(!!g && g.colunas === 3, `${onde}: a grade tem 3 colunas`, g && g.colunas);
+        confere(!!g && g.tiles.length === NOMES_MIDIA.length, `${onde}: um tile por perfil de mídia`, g && g.tiles.map((t) => t.rotulo));
+        const nomes = g ? g.tiles.map((t) => t.selo) : [];
+        confere(JSON.stringify([...nomes].sort()) === JSON.stringify([...NOMES_MIDIA].sort()), `${onde}: o selo de cada tile diz o nome inteiro do veículo`, nomes);
+        const tortos = g ? g.tiles.filter((t) => Math.abs(t.h / t.w - 16 / 9) > 0.03) : [1];
+        confere(tortos.length === 0, `${onde}: todo tile é 9:16`, tortos.map((t) => ({ w: t.w, h: t.h })));
+        const cortados = g ? g.tiles.filter((t) => t.seloCortado || !t.seloDentro) : [1];
+        confere(cortados.length === 0, `${onde}: o nome quebra, nunca é cortado nem sai do tile`, cortados.map((t) => t.selo));
+        const sonda = await page.evaluate(SONDA, { raiz: '[data-grade-alta]' });
+        confere(sonda.achou && sonda.alvos.length === 0, `${onde}: todo tile tem 44 px efetivos`, sonda.alvos);
+        confere(sonda.cortes.length === 0 && sonda.lateral === 0, `${onde}: nada cortado com "…" nem rolando de lado`, { cortes: sonda.cortes, lateral: sonda.lateral });
+        // R10: o logo do veículo aparece INTEIRO e centrado (nenhum lado maior que o tile)
+        const logo = g?.tiles.find((t) => t.selo === 'Empire News');
+        const d = logo?.drawn;
+        confere(!!d && d.fit === 'contain' && d.w <= logo.w + 0.5 && d.h <= logo.h + 0.5 && Math.abs(d.cx - logo.cx) <= 1.5 && Math.abs(d.cy - logo.cy) <= 1.5, `${onde}: o logo do veículo aparece inteiro e centrado (R10)`, { d, tile: logo && { w: logo.w, h: logo.h } });
+        // o "Interagir como" por cartão saiu: o tile leva ao perfil, onde o botão existe
+        confere((await page.locator('[data-midia-card], [data-interagir-como]').count()) === 0, `${onde}: não há mais "Interagir como" em cada tile`);
+        const frase = await page.locator('[data-aba-social="midia"] p').first().innerText();
+        confere(/perfil/i.test(frase) && /interagir como/i.test(frase), `${onde}: a frase explica que o "Interagir como" está no perfil`, frase);
+        confere(g.tiles.every((t) => !t.marcado), `${onde}: nenhum tile marcado quando se age como um artista do jogador`);
+      });
+
+      // o tile abre o perfil; "Interagir como" lá marca o tile ao voltar; um voltar devolve a grade
+      await seguro('tile abre o perfil', async () => {
+        await page.getByRole('button', { name: 'Abrir o perfil de Empire News' }).click();
+        confere(await visivel(page.locator('main[data-tela="social-perfil"]'), 4000), `${onde}: o tile abre a página do perfil`);
+        await page.getByRole('button', { name: 'Interagir como', exact: true }).click();
+        await page.waitForTimeout(500);
+        await page.goBack();
+        await page.waitForTimeout(1000);
+        confere(await visivel(page.locator('[data-grade-alta]'), 3000), `${onde}: um voltar devolve a grade de Tá na Mídia`);
+        const g = await medirGrade(page);
+        const marcados = g ? g.tiles.filter((t) => t.marcado).map((t) => t.selo) : [];
+        confere(JSON.stringify(marcados) === JSON.stringify(['Empire News']), `${onde}: o perfil com quem o jogador age aparece marcado`, marcados);
+      });
+
+      if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `${onde}: Tá na Mídia no layout largo`);
+      let e = semMidiaQuebrada(erros);
+      confere(e.length === 0, `${onde}: Tá na Mídia sem erro no console`, e);
+
+      // ── galeria do perfil (Instagram) ──
+      await seguro('galeria do perfil', async () => {
+        await irNoApp(page, '/social/perfil/Kai%20Moreau', 2500);
+        confere(await visivel(page.locator('[data-grade-alta]'), 4000), `${onde}: a galeria do perfil usa data-grade-alta`);
+        await page.waitForTimeout(600);
+        const g = await medirGrade(page);
+        confere(!!g && g.colunas === 3 && g.tiles.length >= 2, `${onde}: a galeria tem 3 colunas e um tile por post`, g && { c: g.colunas, n: g.tiles.length });
+        const tortos = g ? g.tiles.filter((t) => Math.abs(t.h / t.w - 16 / 9) > 0.03) : [1];
+        confere(tortos.length === 0, `${onde}: todo tile da galeria é 9:16, também no Instagram (R9)`, tortos.map((t) => ({ w: t.w, h: t.h })));
+        const sem = g ? g.tiles.filter((t) => !t.selo || !/^\d[\d.]*( mil| mi)?$/.test(t.selo) || !t.seloIcone) : [1];
+        confere(sem.length === 0, `${onde}: o selo de cada tile traz o ícone e as curtidas`, g && g.tiles.map((t) => t.selo));
+        const b1 = g?.tiles[0]?.selo;
+        confere(b1 === '4.182', `${onde}: o 1º tile mostra as 4.182 curtidas do post b1`, b1);
+        const sonda = await page.evaluate(SONDA, { raiz: '[data-grade-alta]' });
+        confere(sonda.alvos.length === 0 && sonda.cortes.length === 0 && sonda.lateral === 0, `${onde}: tiles da galeria com 44 px, sem corte e sem rolar de lado`, { a: sonda.alvos, c: sonda.cortes, l: sonda.lateral });
+        // o tile continua abrindo o que abre hoje (os comentários); um voltar devolve o perfil
+        const url0 = new URL(page.url()).pathname;
+        await page.locator('[data-tile]').first().click();
+        await page.waitForTimeout(900);
+        confere(await visivel(page.getByRole('dialog'), 3000), `${onde}: tocar no tile abre a folha do post (como hoje)`);
+        await page.goBack();
+        await page.waitForTimeout(900);
+        confere(!(await page.getByRole('dialog').first().isVisible().catch(() => false)) && new URL(page.url()).pathname === url0 && (await visivel(page.locator('[data-grade-alta]'), 2000)), `${onde}: um voltar devolve o perfil`, page.url());
+      });
+
+      // TikTok: vídeo vira tile com o vídeo, também 9:16
+      await seguro('galeria TikTok', async () => {
+        await irNoApp(page, '/social/perfil/%C3%8Dris%20Sol?rede=TikTok', 2500);
+        confere(await visivel(page.locator('[data-grade-alta]'), 4000), `${onde}: o perfil de TikTok usa a mesma grade`);
+        const g = await medirGrade(page);
+        confere(!!g && g.tiles.length >= 1 && g.tiles.some((t) => t.temVideo) && g.tiles.every((t) => Math.abs(t.h / t.w - 16 / 9) <= 0.03), `${onde}: o vídeo vira tile 9:16 com o vídeo dentro`, g && g.tiles.map((t) => ({ v: t.temVideo, w: t.w, h: t.h })));
+      });
+
+      if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: '[data-tela="social-perfil"]' })).length === 0, `${onde}: perfil no layout largo`);
+      e = semMidiaQuebrada(erros);
+      confere(e.length === 0, `${onde}: nenhum erro no console`, e);
+      await ctx.close();
+    }
+
+    // contraste AA do selo, medido no navegador com os tokens: o vidro do selo (`--vidro-selo`) por cima (a) do FIM de cada
+    // uma das 10 duplas de cor de artista (onde o selo fica, em Tá na Mídia) e (b) de uma FOTO BRANCA, o pior caso da
+    // galeria do perfil (a foto é do jogador, não dá para medir uma a uma)
+    {
+      const { page, ctx } = await abrir(390, { dados: dadosGrade });
+      const res = await page.evaluate(() => {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+        const c2 = cv.getContext('2d', { willReadFrequently: true });
+        const rgba = (cor) => { c2.clearRect(0, 0, 1, 1); c2.fillStyle = '#000'; c2.fillStyle = cor.trim() || '#f0f'; c2.fillRect(0, 0, 1, 1); const d = c2.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+        const tok = (n) => getComputedStyle(document.documentElement).getPropertyValue(n);
+        const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const vidro = tok('--vidro-selo').trim() ? rgba(tok('--vidro-selo')) : [0, 0, 0, 0];
+        const texto = rgba(tok('--texto-sobre-midia'));
+        const cr = (fundo) => {
+          const sob = fundo.map((v, k) => v * (1 - vidro[3]) + vidro[k] * vidro[3]);
+          const L1 = lum(...texto.slice(0, 3)), L2 = lum(...sob);
+          return +((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2);
+        };
+        const piores = [{ i: 'foto branca', cr: cr([255, 255, 255]) }];
+        for (let i = 0; i < 10; i++) {
+          const a = rgba(tok(`--artista-${i}-a`)), b = rgba(tok(`--artista-${i}-b`));
+          // o selo fica a ~85-100% do gradiente de 160deg: o pior caso é a mistura de 85%
+          piores.push({ i, cr: cr([0, 1, 2].map((k) => a[k] * 0.15 + b[k] * 0.85)) });
+        }
+        return piores;
+      });
+      const ruins = res.filter((x) => x.cr < 4.5);
+      confere(res.length === 11 && ruins.length === 0, 'grade: texto do selo passa AA sobre as 10 cores de artista e sobre foto branca', ruins.length ? ruins : res.map((x) => x.cr));
       await ctx.close();
     }
   }

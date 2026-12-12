@@ -1,22 +1,18 @@
-// Aba Tá na Mídia (fase 4, Task 14; spec 5.6.4): a grade dos perfis de mídia compartilhados (qualquer jogador pode postar e
-// interagir como eles), como hoje, com "Interagir como" em cada card. Tocar no card abre a página do perfil.
-import { Check } from "lucide-react";
-import { toast } from "sonner";
-import { haptic } from "@/lib/telegram";
-import { CLASSE_TOQUE } from "@/lib/movimento";
+// Aba Tá na Mídia (fase 4, Task 14; fase 4b, Task 6): a grade alta dos perfis de mídia compartilhados (qualquer jogador
+// pode postar e interagir como eles). Tocar no tile abre a página do perfil, onde "Interagir como" tem o botão em largura
+// inteira; o tile do perfil com quem o jogador age aparece marcado. O avatar do veículo aparece INTEIRO (R10).
 import { ehPerfilDeMidia, type PerfilSocialApi } from "@/lib/social/perfil";
-import { AvatarSocial } from "./AvatarSocial";
+import { gradienteDoArtista } from "@/lib/social/artistaCor";
+import { GradeAlta } from "./GradeAlta";
 
 export function AbaMidia({
   perfis,
   ativo,
   aoAbrir,
-  aoInteragirComo,
 }: {
   perfis: PerfilSocialApi[];
   ativo: string | null;
   aoAbrir: (p: PerfilSocialApi) => void;
-  aoInteragirComo: (nome: string) => void;
 }) {
   const vistos = new Set<string>();
   const midias = perfis.filter(ehPerfilDeMidia).filter((p) => {
@@ -25,39 +21,25 @@ export function AbaMidia({
     vistos.add(k);
     return true;
   });
+  const euSou = (p: PerfilSocialApi) => ativo !== null && ativo.trim().toLowerCase() === p.artista.trim().toLowerCase();
   return (
-    <div data-aba-social="midia" className="px-4 pb-4">
-      <p className="mb-3 break-words text-[13px] text-texto-secundario">Perfis de mídia compartilhados: qualquer jogador pode postar e interagir como eles.</p>
+    <div data-aba-social="midia" className="pb-4">
+      <p className="mx-4 mb-3 break-words text-[13px] text-texto-secundario">
+        Perfis de mídia compartilhados: qualquer jogador pode postar e interagir como eles. Toque num perfil para abrir a página dele — é lá que fica o botão
+        &quot;Interagir como&quot;.
+      </p>
       {midias.length === 0 ? (
         <p className="py-10 text-center text-[14px] font-bold text-texto-secundario">Nenhum perfil de mídia disponível ainda.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3">
-          {midias.map((p) => {
-            const eu = ativo !== null && ativo.trim().toLowerCase() === p.artista.trim().toLowerCase();
-            return (
-              <li key={p.artista} data-midia-card="" className="flex min-w-0 flex-col items-center gap-2 rounded-[20px] bg-superficie-1 p-3 text-center">
-                <button type="button" aria-label={`Abrir o perfil de ${p.artista}`} onClick={() => { haptic.selection(); aoAbrir(p); }} className={`flex min-h-11 w-full min-w-0 flex-col items-center gap-2 ${CLASSE_TOQUE}`}>
-                  <AvatarSocial nome={p.artista} foto={p.avatar_url || p.avatar || p.foto} className="size-16" />
-                  <span className="w-full min-w-0 break-words text-[13px] font-bold text-foreground">{p.artista}</span>
-                </button>
-                <button
-                  type="button"
-                  data-interagir-como=""
-                  aria-pressed={eu}
-                  onClick={() => {
-                    haptic.selection();
-                    aoInteragirComo(p.artista);
-                    toast.success(`Agora você interage como ${p.artista}`);
-                  }}
-                  className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-bold ${CLASSE_TOQUE} ${eu ? "bg-superficie-2 text-foreground" : "bg-foreground text-background"}`}
-                >
-                  {eu && <Check aria-hidden="true" className="size-4 shrink-0" />}
-                  <span className="min-w-0 break-words">{eu ? "Interagindo" : "Interagir como"}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <GradeAlta
+          itens={midias}
+          chave={(p) => p.artista}
+          rotulo={(p) => `Abrir o perfil de ${p.artista}${euSou(p) ? " (você interage como ele)" : ""}`}
+          fundo={(p) => ({ url: p.avatar_url || p.avatar || p.foto, gradiente: gradienteDoArtista(p.artista), inteiro: true })}
+          selo={(p) => ({ texto: p.artista })}
+          aoAbrir={aoAbrir}
+          marcado={euSou}
+        />
       )}
     </div>
   );

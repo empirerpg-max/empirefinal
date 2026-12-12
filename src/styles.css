@@ -152,6 +152,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-vidro-acoes: var(--vidro-acoes);
   --color-vidro-acoes-linha: var(--vidro-acoes-linha);
   --color-veu-midia: var(--veu-midia);
+  --color-vidro-selo: var(--vidro-selo);
   --color-texto-sobre-midia: var(--texto-sobre-midia);
   --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
   --color-artista-0-a: var(--artista-0-a);
@@ -261,6 +262,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --vidro-acoes: rgba(2, 6, 23, 0.42);
   --vidro-acoes-linha: rgba(255, 255, 255, 0.14);
   --veu-midia: rgba(2, 6, 23, 0.92);
+  /* Selo do tile da grade alta (nome do veículo, curtidas): fica sobre foto/gradiente, então é mais escuro que o vidro
+     do trilho para o texto branco passar AA em qualquer imagem (conferido com foto branca no roteiro). */
+  --vidro-selo: rgba(2, 6, 23, 0.72);
   --texto-sobre-midia: #ffffff;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
   /* Fase 4b — a cor do artista (anel da pílula de identidade, gradiente dos tiles da grade alta): as 10 duplas do
@@ -356,6 +360,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --vidro-acoes: rgba(2, 6, 23, 0.42);
   --vidro-acoes-linha: rgba(255, 255, 255, 0.14);
   --veu-midia: rgba(2, 6, 23, 0.92);
+  --vidro-selo: rgba(2, 6, 23, 0.72);
   --texto-sobre-midia: #ffffff;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
   --artista-0-a: #7c3aed;

@@ -248,7 +248,7 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
           contexto.isPending && !!myTgId ? (
             <EsqueletoTela forma="grade" abas={false} raiz="div" n={4} />
           ) : (
-            <AbaMidia perfis={profiles as PerfilSocialApi[]} ativo={ativo?.nome ?? null} aoAbrir={(p) => ctx.abrirPerfil(p.artista, p.rede)} aoInteragirComo={escolherComo} />
+            <AbaMidia perfis={profiles as PerfilSocialApi[]} ativo={ativo?.nome ?? null} aoAbrir={(p) => ctx.abrirPerfil(p.artista, p.rede)} />
           )
         ) : aba === "Perfis" ? (
           <AbaPerfis perfis={profiles as PerfilSocialApi[]} aoAbrir={ctx.abrirPerfil} aoConfigurar={() => void navigate({ to: "/social/perfis" } as never)} />

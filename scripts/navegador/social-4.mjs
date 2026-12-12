@@ -556,30 +556,36 @@ try {
     if (quer('midia')) {
       const { page, ctx, erros } = await abrir(390, { dados });
       await page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
-      confere(await visivel(page.locator('[data-midia-card]')), 'midia: a grade dos perfis de mídia aparece');
-      const nomes = await page.locator('[data-midia-card] [aria-label^="Abrir o perfil"]').evaluateAll((e) => e.map((x) => x.getAttribute('aria-label')));
+      // Desde a fase 4b (Task 6) a grade é a GradeAlta: o tile leva ao perfil e o "Interagir como" mora lá (não há mais um por cartão).
+      confere(await visivel(page.locator('[data-grade-alta] [data-tile]')), 'midia: a grade dos perfis de mídia aparece');
+      const nomes = await page.locator('[data-grade-alta] [data-tile]').evaluateAll((e) => e.map((x) => x.getAttribute('aria-label')));
       confere(nomes.length === 2 && nomes.every((n) => /Pitchfork|Revista Pop/.test(n)), 'midia: só perfis de mídia (nenhum artista)', nomes);
-      const alvos = await page.locator('[data-midia-card] button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
-      confere(alvos.length === 4 && alvos.every(([w, h]) => w >= 43.5 && h >= 43.5), 'midia: os botões dos cards têm 44 px', alvos);
-      // Interagir como troca quem interage
+      const alvos = await page.locator('[data-grade-alta] [data-tile]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+      confere(alvos.length === 2 && alvos.every(([w, h]) => w >= 43.5 && h >= 43.5), 'midia: os tiles têm 44 px', alvos);
+      // Interagir como (na página do perfil) troca quem interage e marca o tile ao voltar
       const antes = await page.locator('[data-interagindo-como]').innerText();
       confere(/Artista Teste/.test(antes), 'midia: começa interagindo como o artista do jogador', antes);
-      await page.locator('[data-midia-card]', { hasText: 'Pitchfork' }).locator('[data-interagir-como]').click();
+      await page.getByRole('button', { name: 'Abrir o perfil de Pitchfork' }).click();
+      confere(await visivel(tela(page)), 'midia: tocar no tile abre o perfil');
+      await page.getByRole('button', { name: 'Interagir como', exact: true }).click();
       await page.waitForTimeout(500);
-      confere(/Pitchfork/.test(await page.locator('[data-interagindo-como]').innerText()), 'midia: "Interagir como" troca quem interage');
-      confere(await page.locator('[data-midia-card]', { hasText: 'Pitchfork' }).locator('[data-interagir-como]').getAttribute('aria-pressed') === 'true', 'midia: o card escolhido fica marcado');
-      // abrir o perfil e um voltar volta para a grade
-      await page.locator('[data-midia-card] [aria-label="Abrir o perfil de Revista Pop"]').click();
-      confere(await visivel(tela(page)), 'midia: tocar no card abre o perfil');
       await page.evaluate(() => history.back());
       await page.waitForTimeout(1200);
-      confere(await visivel(page.locator('[data-midia-card]')), 'midia: um voltar volta para a grade da aba Tá na Mídia');
+      confere(await visivel(page.locator('[data-grade-alta]')), 'midia: um voltar volta para a grade da aba Tá na Mídia');
+      confere(/Pitchfork/.test(await page.locator('[data-interagindo-como]').innerText()), 'midia: "Interagir como" troca quem interage');
+      confere((await page.locator('[data-tile][data-marcado="true"]').getAttribute('aria-label')).includes('Pitchfork'), 'midia: o tile escolhido fica marcado');
+      // abrir outro perfil e um voltar volta para a grade
+      await page.locator('[data-tile][aria-label^="Abrir o perfil de Revista Pop"]').click();
+      confere(await visivel(tela(page)), 'midia: tocar em outro tile abre o perfil dele');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(1200);
+      confere(await visivel(page.locator('[data-grade-alta]')), 'midia: um voltar volta para a grade da aba Tá na Mídia (de novo)');
       confere(erros.length === 0, 'midia: sem erro no console', erros.slice(0, 3));
       await ctx.close();
       for (const largura of [768, 1300, 1893]) {
         const r = await abrir(largura, { dados });
         await r.page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
-        await visivel(r.page.locator('[data-midia-card]'));
+        await visivel(r.page.locator('[data-grade-alta]'));
         const ps = await conferirLayoutLargo(r.page, { tela: '[data-tela="social"]' });
         confere(ps.length === 0, `midia: layout largo ${largura}`, ps);
         await r.ctx.close();
