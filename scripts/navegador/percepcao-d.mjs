@@ -13,6 +13,7 @@
 // (`atrasoApiMs`), então a janela entre abrir e responder é medida de verdade.
 import { carregarPlaywright, abrirPagina, BASE_PADRAO, DADOS_INICIO, DADOS_ALBUM, DADOS_PONTO, DADOS_TV_ABA } from './comum.mjs';
 import { DADOS_SOCIAL } from './dados-social-4.mjs';
+import { vereditoCedo, TENTATIVAS_BRANCO, TEXTO_MINIMO } from './percepcao-d-veredito.mjs';
 
 const ATRASO_API_MS = Number(process.env.ATRASO_API_MS) || 3000;
 // Quando a foto é tirada: a mesma janela que o `anterior-igual` usa para "cedo".
@@ -71,7 +72,15 @@ const OLHAR = () => {
   }
   const esqueletos = alvo.reduce(
     (n, m) => n + m.querySelectorAll('[data-estado="carregando"], .animate-pulse').length, 0);
-  return { area, esqueletos, texto: texto.replace(/\s+/g, ' ').slice(0, 400), textoN: texto.trim().length };
+  // Casca = tudo que pintou no documento INTEIRO (cabeçalho e barra de baixo ficam FORA
+  // do `<main>`). Casca 0 = a navegação nem chegou ao primeiro pixel: a foto não serve
+  // para julgar a tela. Casca > 0 com miolo vazio = a tela é que ficou branca.
+  let casca = 0;
+  for (const el of document.body.querySelectorAll('*')) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 8 && r.height > 8 && r.top < window.innerHeight && r.bottom > 0) casca += 1;
+  }
+  return { area, casca, esqueletos, texto: texto.replace(/\s+/g, ' ').slice(0, 400), textoN: texto.trim().length };
 };
 
 if (PROVA) {
@@ -97,11 +106,16 @@ let falhou = 0, n = 0;
 try {
   for (const largura of LARGURAS) {
     for (const t of escolhidas) {
+      const marca = `${t.nome} ${largura}px`;
+      // A tela é reaberta só quando NADA pintou (casca 0): aí a foto não mediu a tela,
+      // mediu o contêiner. `branca` (casca na tela, miolo vazio) reprova na primeira.
+      for (let tentativa = 1; tentativa <= TENTATIVAS_BRANCO; tentativa++) {
+      const ultima = tentativa === TENTATIVAS_BRANCO;
+      const sufixo = tentativa > 1 ? ` (${tentativa}a tentativa)` : '';
       const { page, ctx, erros } = await abrirPagina(browser, {
         largura, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' },
         dados: DADOS, atrasoApiMs: ATRASO_API_MS,
       });
-      const marca = `${t.nome} ${largura}px`;
       // ESPERANDO: o pedaço da tela já chegou, a resposta de `/api/*` ainda não. É a foto
       // com que a regra 2 compara — sem ela, o pedaço chegando contaria como "a tela
       // andou" e a regra nunca morderia (medido: `biblioteca` passava presa no esqueleto).
@@ -112,16 +126,23 @@ try {
         await page.goto(`${BASE_PADRAO}${t.rota}`, { waitUntil: 'commit' });
         await page.waitForTimeout(CEDO_MS);
         const cedo = await page.evaluate(OLHAR);
-        n++;
         // Regra 1: aos CEDO_MS, com o servidor ainda calado, a tela tem de mostrar
         // ESQUELETO ou texto de verdade. "Área pintada" sozinha não vale: a casca
         // (cabeçalho, barra de baixo) sempre pinta, e o miolo branco passaria.
-        const branca = cedo.esqueletos === 0 && cedo.textoN < 10;
-        if (branca) {
+        const veredito = vereditoCedo(cedo);
+        if (veredito === 'nao-pintou' && !ultima) {
+          console.log(`      ${marca}: nada pintou aos ${CEDO_MS} ms (casca 0) — a foto não mediu a tela; reabrindo (tentativa ${tentativa + 1} de ${TENTATIVAS_BRANCO})`);
+          continue;
+        }
+        n++;
+        if (veredito === 'nao-pintou') {
           falhou++;
-          console.log(`FALHA ${marca}: miolo branco aos ${CEDO_MS} ms (nem esqueleto nem texto; área ${cedo.area})`);
+          console.log(`FALHA ${marca}: nada pintou aos ${CEDO_MS} ms em ${TENTATIVAS_BRANCO} tentativas (casca 0: nem o cabeçalho apareceu)`);
+        } else if (veredito === 'branca') {
+          falhou++;
+          console.log(`FALHA ${marca}: miolo branco aos ${CEDO_MS} ms (casca pintou ${cedo.casca} elemento(s), miolo sem esqueleto e com texto ${cedo.textoN} < ${TEXTO_MINIMO}; área ${cedo.area})${sufixo}`);
         } else {
-          console.log(`OK    ${marca}: ${cedo.esqueletos} esqueleto(s), texto ${cedo.textoN} aos ${CEDO_MS} ms`);
+          console.log(`OK    ${marca}: ${cedo.esqueletos} esqueleto(s), texto ${cedo.textoN} aos ${CEDO_MS} ms${sufixo}`);
         }
         // Regra 2: a RESPOSTA tem de mudar a tela — ou cai esqueleto, ou aparece texto novo.
         // Comparar com o estado "esperando" (pedaço já carregado) e não com a 1a foto: a
@@ -141,6 +162,8 @@ try {
         if (erros.length) { falhou++; console.log(`FALHA ${marca}: erro no console  ${JSON.stringify(erros.slice(0, 4))}`); }
         else { n++; }
       } finally { await ctx.close(); }
+      break; // chegou ao fim com uma foto que vale: não reabre
+      }
     }
   }
 } finally { await browser.close(); }

@@ -837,3 +837,12 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
    Processo de sempre: plano, construtor barato, uma revisão cara no fim, checagens
    automáticas novas para cada item (ex.: tempo de carregamento e "sem carregar para
    sempre" nos roteiros), capturas e OK do dono antes do main.
+
+11. **Dois estados opostos com o mesmo nome escondem a diferença entre sorte e qualidade.**
+    O medidor da fase D chamava de "miolo branco" tanto a tela que apareceu vazia (defeito)
+    quanto a tela que nem começou a aparecer (contêiner lento). A diferença está na casca
+    (cabeçalho e barra de baixo, que ficam fora do `<main>`): casca na tela e miolo vazio é
+    defeito, e reprova na primeira; casca 0 é foto que não mediu nada, e aí sim repete. Quando
+    uma checagem for afrouxada para tolerar o ambiente, o afrouxamento tem de ser **amarrado a
+    uma evidência objetiva** do ambiente — e provado por mutação que o defeito de verdade
+    continua reprovando sem repetição. Vale para qualquer tolerância nova (ver também o 8).

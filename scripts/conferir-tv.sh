@@ -249,6 +249,10 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Fase D (Task 12): percepção de velocidade. Com `/api/*` a 3 s, nenhuma tela do caminho de
   # jogador pode ficar com o miolo branco aos 700 ms (esqueleto ou texto), e a resposta tem de
   # mudar a tela quando chega. Tela nova com `Suspense fallback` vazio reprova aqui.
+  # Veredito da 1a foto: "nada pintou" (contêiner lento) e "miolo branco" (tela quebrada)
+  # são estados opostos e chamavam-se igual. O teste prende a diferença e prende que a
+  # repetição cobre só o primeiro — defeito reprova na primeira tentativa.
+  etapa "veredito da fase D (prova)" bun test scripts/percepcao-d-veredito.test.ts
   etapa "percepção de velocidade (fase D)" node scripts/navegador/percepcao-d.mjs
   etapa "percepção de velocidade (prova do mecanismo)" node scripts/navegador/percepcao-d.mjs --prova
   etapa "tetos de pedidos 2+3" node scripts/navegador/tetos-2-3.mjs
