@@ -297,3 +297,30 @@ test("estado de várias abas: UMA ida ao D1 serve todas", async () => {
   const leiturasDeEstado = idas.filter((s) => s.includes("catalogo_estado_aba"));
   expect(leiturasDeEstado.length).toBe(1);
 });
+
+// 12/12, no merge da fase 4: `estadoAbaSemCache` passou a ler a tabela INTEIRA e a
+// devolver o estado pela volta em `ABAS_DO_PORTEIRO` (otimização do Fórum, 11/12). A
+// tabela `catalogo_estado_aba` também guarda chaves que NÃO são abas do porteiro — o
+// estado do Social e a marca da migração dele. Para essas, a volta nunca casa e a
+// função devolvia "off" sempre: o dono não conseguiria ligar o Social, e a leitura no
+// D1 ficaria morta sem ninguém ver.
+test("estado de chave que não é aba do porteiro (Social) vem do que está gravado", async () => {
+  const { estadoAbaSemCache } = await import(R + "services/porteiroD1.ts");
+  await garantirTabelas();
+
+  // Chave do Social, gravada pelo próprio serviço do Social nesta mesma tabela.
+  await definirEstadoAba("Social#migracao", "on");
+  await definirEstadoAba("Social", "on");
+  limparCacheEstado();
+
+  expect(await estadoAbaSemCache("Social#migracao")).toBe("on");
+  expect(await estadoAbaSemCache("Social")).toBe("on");
+
+  // E continua devolvendo "off" para chave que ninguém gravou.
+  expect(await estadoAbaSemCache("Social#nao-existe")).toBe("off");
+
+  // Aba do porteiro de verdade segue funcionando (a otimização não se perde).
+  await definirEstadoAba("Musicas", "on");
+  limparCacheEstado();
+  expect(await estadoAbaSemCache("Musicas")).toBe("on");
+});

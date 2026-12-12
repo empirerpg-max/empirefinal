@@ -184,6 +184,17 @@ export async function estadoAbaSemCache(aba: string): Promise<EstadoAba> {
     ultimoEstadoVisto.set(nome, estado);
     if (nome === aba) pedido = estado;
   }
+  // A tabela guarda TAMBÉM chaves que não são abas do porteiro: o estado do Social e a
+  // marca da migração dele (`Social`, `Social#migracao`), gravadas pelo serviço do
+  // Social. Para essas, a volta acima nunca casa — sem este trecho a função devolveria
+  // "off" para elas sempre, o Social nunca poderia ser ligado e a leitura no D1 ficaria
+  // morta em silêncio (achado no merge da fase 4, 12/12).
+  if (!ABAS_DO_PORTEIRO.has(aba)) {
+    const linha = porAba.get(aba);
+    pedido = linha ? aplicarExpiracao(linha.estado, linha.atualizado_em_ms) : "off";
+    cache?.set(aba, { estado: pedido, ate });
+    ultimoEstadoVisto.set(aba, pedido);
+  }
   return pedido;
 }
 
