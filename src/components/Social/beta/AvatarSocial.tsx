@@ -7,10 +7,11 @@ export function urlDeFoto(foto?: string): string | undefined {
   return foto.includes("drive.google.com") || foto.includes("googleusercontent.com") ? resolveImg(foto) : foto;
 }
 
-export function AvatarSocial({ nome, foto, className = "size-10" }: { nome: string; foto?: string; className?: string }) {
+/** `sobreMidia`: avatar sobre a foto do cartão — cores dos tokens da fusão (hex/rgba), que a sonda de contraste consegue medir. */
+export function AvatarSocial({ nome, foto, className = "size-10", sobreMidia = false }: { nome: string; foto?: string; className?: string; sobreMidia?: boolean }) {
   const inicial = (nome || "?").trim().charAt(0).toUpperCase() || "?";
   return (
-    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-superficie-2 text-[13px] font-black text-foreground ${className}`}>
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full ${sobreMidia ? "bg-vidro-acoes text-texto-sobre-midia" : "bg-superficie-2 text-foreground"} text-[13px] font-black ${className}`}>
       <SmartImg
         src={urlDeFoto(foto)}
         alt=""
