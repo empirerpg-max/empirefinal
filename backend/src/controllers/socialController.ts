@@ -8,6 +8,62 @@ import {
   ensureSheetTab,
 } from "../services/googleSheetsService";
 import { somarPrestigio } from "../services/prestigioService";
+import { donoDaRequisicao } from "../services/donoDaRequisicao";
+import { MENSAGEM_MANUTENCAO } from "../services/porteiroD1";
+import {
+  celulasDoPost,
+  comentarNoD1,
+  curtirNoD1,
+  repostar as repostarNoD1,
+  seguir as seguirNoD1,
+  deixarDeSeguir as deixarDeSeguirNoD1,
+  jaSegue,
+  listarSeguidos,
+  perfilParaAgir,
+  ehPerfilDeMidia,
+  daLinhaDaNews,
+  editarBannerNoD1,
+  excluirBannerNoD1,
+  gravarBannerNoD1,
+  lerBannerCruDoD1,
+  lerBannersDoD1,
+  daLinhaDoPost,
+  destinoDaEscrita,
+  editarComentarioNoD1,
+  editarNewsNoD1,
+  editarPostNoD1,
+  excluirNewsNoD1,
+  excluirPostNoD1,
+  gravarNewsNoD1,
+  gravarPostNoD1,
+  lerComentarioPorLinhaDoD1,
+  lerNewsCruaDoD1,
+  lerPostCruDoD1,
+  proximaLinhaSocial,
+  salvarPerfilNoD1,
+  storiesExpiradosNoD1,
+  parseNumeroBR,
+  parseAnalytics,
+  parseMaterial,
+  parseExtraMedia,
+  parseAudio,
+  leituraSocialNoD1,
+  lerPostsDoD1,
+  lerComentariosDoD1,
+  lerPerfisDoD1,
+  lerPerfilDoD1,
+  listarCurtidasDoPerfil,
+  listarRespostasDoPerfil,
+  lerNewsDoD1,
+  tabelaSocialVazia,
+  type PostMaterial,
+  type PostAudio,
+  type AnalyticsJson,
+  type PostSocialApi,
+} from "../services/socialDbService";
+
+// Os tipos e leitores das colunas JSON moraram aqui; agora vêm do serviço (um mapa por informação).
+export type { PostMaterial, PostAudio };
 import { ADMIN_TG_ID, requestProvesAdmin, verifySessionToken, extractBearerToken } from "../services/sessionService";
 import { DRIVE_FOLDERS, trashDriveFileIfInFolders } from "../services/googleDriveService";
 import { registrarNotificacao } from "./notificacoesController";
@@ -23,7 +79,7 @@ type WaitUntilCtx = { waitUntil: (promise: Promise<unknown>) => void };
 function notificarDonoDoPost(
   ctx: WaitUntilCtx | undefined,
   params: {
-    evento: "curtida_social" | "comentario_social";
+    evento: "curtida_social" | "comentario_social" | "repost_social";
     postRow: string[] | undefined;
     postId: string;
     autorId: string;
@@ -105,96 +161,36 @@ function genId(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
-interface AnalyticsJson {
-  likes: number;
-  comments: number;
-  shares: number;
-  likedBy?: string[];
-}
-
-function parseAnalytics(raw: string): AnalyticsJson {
-  try {
-    const parsed = JSON.parse(raw || "{}");
-    return {
-      likes: Number(parsed.likes) || 0,
-      comments: Number(parsed.comments) || 0,
-      shares: Number(parsed.shares) || 0,
-      likedBy: Array.isArray(parsed.likedBy) ? parsed.likedBy.map((x: unknown) => String(x)) : undefined,
-    };
-  } catch {
-    return { likes: 0, comments: 0, shares: 0 };
-  }
-}
-
-export interface PostMaterial {
-  tipo: "musica" | "album";
-  titulo: string;
-  artista: string;
-  capaUrl?: string;
-  topicId: string;
-}
-
-function parseMaterial(raw: string): PostMaterial | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.titulo || !parsed.topicId) return undefined;
-    return {
-      tipo: parsed.tipo === "album" ? "album" : "musica",
-      titulo: String(parsed.titulo),
-      artista: String(parsed.artista || ""),
-      capaUrl: parsed.capaUrl ? String(parsed.capaUrl) : undefined,
-      topicId: String(parsed.topicId),
-    };
-  } catch {
-    return undefined;
-  }
-}
-
-export interface PostAudio {
-  titulo: string;
-  artista: string;
-  url: string;
-  topicId: string;
-  startSec: number;
-  durationSec: number;
-}
-
-function parseExtraMedia(raw: string): string[] | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return undefined;
-    const urls = parsed.map((x) => String(x)).filter(Boolean);
-    return urls.length ? urls : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function parseAudio(raw: string): PostAudio | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.url) return undefined;
-    return {
-      titulo: String(parsed.titulo || ""),
-      artista: String(parsed.artista || ""),
-      url: String(parsed.url),
-      topicId: String(parsed.topicId || ""),
-      startSec: Number(parsed.startSec) || 0,
-      durationSec: Math.min(10, Number(parsed.durationSec) || 10),
-    };
-  } catch {
-    return undefined;
-  }
-}
-
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+/**
+ * Quem está agindo: SEMPRE o id da sessão (Bearer). O `tgId` do corpo só vale se for o da sessão
+ * ou se a sessão for de admin ("Ver como"); sem sessão é 401. Antes, o `tgId` do corpo bastava —
+ * qualquer um agia como qualquer jogador (fase 4, restrição 9).
+ */
+async function quemAge(request: Request, tgIdDoCorpo: unknown): Promise<{ tgId: string } | Response> {
+  const dono = await donoDaRequisicao(request, typeof tgIdDoCorpo === "string" ? tgIdDoCorpo : null);
+  if (dono.ok) return { tgId: dono.tgId };
+  return jsonResponse(
+    {
+      ok: false,
+      error: dono.status === 401 ? "Entre de novo para fazer isso." : "Você não pode agir como outra pessoa.",
+    },
+    dono.status,
+  );
+}
+
+/** O que `notificarDonoDoPost` lê de uma linha de SOCIAL_POSTS (E = texto, I = dono), a partir do post do D1. */
+function linhaDoPostParaNotificar(p: { texto: string; telegram_id: string }): string[] {
+  const r: string[] = [];
+  r[4] = p.texto;
+  r[8] = p.telegram_id;
+  return r;
 }
 
 async function readRows(sheet: string): Promise<string[][]> {
@@ -204,21 +200,54 @@ async function readRows(sheet: string): Promise<string[][]> {
 
 // -------------------- POSTS --------------------
 
-export async function getSocialPostsController(): Promise<Response> {
-  let postsRows: string[][];
-  let perfisRows: string[][];
-  try {
-    [postsRows, perfisRows] = await Promise.all([readRows(SHEETS.posts), readRows(SHEETS.perfis)]);
-  } catch (err) {
-    // Sem isso, uma falha de leitura (ex: pico de chamadas na API do Sheets)
-    // vazava como exceção não tratada até o topo do Worker, e o frontend via
-    // isso como "sem posts" em vez de um erro real pra tentar de novo.
-    console.error("[getSocialPostsController] Erro:", err);
-    return jsonResponse({ error: "Falha ao carregar publicações." }, 500);
-  }
+/** Os parâmetros que ligam a paginação: com qualquer um deles a resposta vira `{ itens, proximoCursor }`. */
+const PARAMETROS_DE_PAGINA = ["limite", "cursor", "ordem", "autor", "rede", "subtipo", "id", "desde"] as const;
+const LIMITE_MAXIMO_POR_PAGINA = 100;
 
-  const posts = postsRows
-    .map((row) => {
+interface PedidoDePagina {
+  limite: number; // 0 = sem limite (a lista inteira, só filtrada)
+  cursor: string | null;
+  ordem: "atividade" | "data";
+  autor: string;
+  rede: string;
+  /** "Story" etc.: só os posts desse subtipo ('' = todos). */
+  subtipo: string;
+  /** Um post só, por id ('' = todos). */
+  id: string;
+  /** Só posts com data >= este instante em ms (0 = sem corte). */
+  desde: number;
+}
+
+/** `null` = o pedido não pede página (resposta é o array de sempre). `string` = parâmetro torto (400). */
+function lerPedidoDePagina(request: Request | undefined): PedidoDePagina | string | null {
+  if (!request) return null;
+  const q = new URL(request.url).searchParams;
+  if (!PARAMETROS_DE_PAGINA.some((k) => q.has(k))) return null;
+  const cursor = q.get("cursor") || null;
+  if (cursor && !/^\d+:\d+$/.test(cursor)) return "Cursor inválido.";
+  const bruto = Number(q.get("limite"));
+  const limite = q.has("limite") && Number.isFinite(bruto) && bruto >= 1 ? Math.min(Math.floor(bruto), LIMITE_MAXIMO_POR_PAGINA) : 0;
+  return {
+    limite,
+    cursor,
+    ordem: q.get("ordem") === "atividade" ? "atividade" : "data",
+    autor: normalizeText(q.get("autor") || ""),
+    rede: normalizeText(q.get("rede") || ""),
+    subtipo: normalizeText(q.get("subtipo") || ""),
+    id: normalizeText(q.get("id") || ""),
+    desde: Number.isFinite(Number(q.get("desde"))) && Number(q.get("desde")) > 0 ? Math.floor(Number(q.get("desde"))) : 0,
+  };
+}
+
+type PostDaPlanilha = { post: PostSocialApi; linha: number };
+
+/** Os posts do jeito que a planilha os entrega hoje (mesmo mapeamento de sempre), com a linha de cada um. */
+function montarPostsDaPlanilha(postsAba: string[][], perfisRows: string[][]): PostDaPlanilha[] {
+  return postsAba
+    .slice(1)
+    .map((row, i) => ({ row, linha: i + 2 }))
+    .filter(({ row }) => row.some((cell) => normalizeText(cell)))
+    .map(({ row, linha }) => {
       const id = normalizeText(row[0]);
       const tipo = normalizeText(row[1]);
       const autor = normalizeText(row[3]);
@@ -227,25 +256,95 @@ export async function getSocialPostsController(): Promise<Response> {
           normalizeComparison(p[0]) === normalizeComparison(autor) && normalizeComparison(p[1]) === normalizeComparison(tipo),
       );
       return {
-        id,
-        tipo,
-        subtipo: normalizeText(row[2]) || undefined,
-        autor,
-        handle: perfil ? normalizeText(perfil[2]) : undefined,
-        avatar: perfil ? normalizeText(perfil[4]) : undefined,
-        texto: normalizeText(row[4]),
-        media_url: normalizeText(row[5]) || undefined,
-        analytics: parseAnalytics(row[6]),
-        data: normalizeText(row[7]),
-        telegram_id: normalizeText(row[8]) || undefined,
-        media_tipo: normalizeText(row[9]) || undefined,
-        material: parseMaterial(row[10]),
-        extra_media: parseExtraMedia(row[11]),
-        audio: parseAudio(row[12]),
+        linha,
+        post: {
+          id,
+          tipo,
+          subtipo: normalizeText(row[2]) || undefined,
+          autor,
+          handle: perfil ? normalizeText(perfil[2]) : undefined,
+          avatar: perfil ? normalizeText(perfil[4]) : undefined,
+          texto: normalizeText(row[4]),
+          media_url: normalizeText(row[5]) || undefined,
+          analytics: parseAnalytics(row[6]),
+          data: normalizeText(row[7]),
+          telegram_id: normalizeText(row[8]) || undefined,
+          media_tipo: normalizeText(row[9]) || undefined,
+          material: parseMaterial(row[10]),
+          extra_media: parseExtraMedia(row[11]),
+          audio: parseAudio(row[12]),
+        },
       };
     })
-    .filter((p) => p.id);
+    .filter((x) => x.post.id);
+}
 
+/**
+ * Uma página dos posts da planilha, com as MESMAS regras do D1 (`lerPostsDoD1`): chave desc
+ * (data; a planilha não tem repost, então a atividade é a data), desempate pela linha crescente
+ * e cursor `"<ms>:<linha>"`. É o caminho de quando a leitura ainda não virou para o D1.
+ */
+function paginarPostsDaPlanilha(lista: PostDaPlanilha[], pedido: PedidoDePagina): { itens: PostSocialApi[]; proximoCursor: string | null } {
+  const ms = (x: PostDaPlanilha) => {
+    const t = Date.parse(x.post.data);
+    return Number.isFinite(t) ? t : 0;
+  };
+  let l = lista;
+  if (pedido.autor) l = l.filter((x) => normalizeComparison(x.post.autor) === normalizeComparison(pedido.autor));
+  if (pedido.rede) l = l.filter((x) => x.post.tipo.toLowerCase() === pedido.rede.toLowerCase());
+  if (pedido.subtipo) l = l.filter((x) => (x.post.subtipo ?? "").toLowerCase() === pedido.subtipo.toLowerCase());
+  if (pedido.id) l = l.filter((x) => x.post.id === pedido.id);
+  if (pedido.desde) l = l.filter((x) => ms(x) >= pedido.desde);
+  l = [...l].sort((a, b) => ms(b) - ms(a) || a.linha - b.linha);
+  if (pedido.cursor) {
+    const k = pedido.cursor.indexOf(":");
+    const cMs = Number(pedido.cursor.slice(0, k));
+    const cLinha = Number(pedido.cursor.slice(k + 1));
+    l = l.filter((x) => ms(x) < cMs || (ms(x) === cMs && x.linha > cLinha));
+  }
+  let proximoCursor: string | null = null;
+  if (pedido.limite && l.length > pedido.limite) {
+    l = l.slice(0, pedido.limite);
+    const u = l[l.length - 1];
+    proximoCursor = `${ms(u)}:${u.linha}`;
+  }
+  return { itens: l.map((x) => x.post), proximoCursor };
+}
+
+export async function getSocialPostsController(request?: Request): Promise<Response> {
+  const pedido = lerPedidoDePagina(request);
+  if (typeof pedido === "string") return jsonResponse({ error: pedido }, 400);
+  // Fase 4: com a virada ligada, os posts saem do D1 (mesma resposta). D1 vazio ou com
+  // erro cai na planilha, que continua sendo o código de sempre logo abaixo.
+  if (await leituraSocialNoD1()) {
+    try {
+      const pagina = await lerPostsDoD1(pedido ?? {});
+      if (pagina.itens.length || !(await tabelaSocialVazia("social_post"))) return jsonResponse(pedido ? pagina : pagina.itens);
+    } catch (err) {
+      console.warn("[getSocialPostsController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
+  let postsAba: string[][];
+  let perfisRows: string[][];
+  try {
+    const [p, perfis] = await Promise.all([
+      googleSheetsService.usuarios.readValues(SHEETS.posts, "A:M"),
+      googleSheetsService.usuarios.readValues(SHEETS.perfis, "A:H"),
+    ]);
+    postsAba = p;
+    perfisRows = perfis.slice(1).filter((row) => row.some((cell) => normalizeText(cell)));
+  } catch (err) {
+    // Sem isso, uma falha de leitura (ex: pico de chamadas na API do Sheets)
+    // vazava como exceção não tratada até o topo do Worker, e o frontend via
+    // isso como "sem posts" em vez de um erro real pra tentar de novo.
+    console.error("[getSocialPostsController] Erro:", err);
+    return jsonResponse({ error: "Falha ao carregar publicações." }, 500);
+  }
+
+  const lista = montarPostsDaPlanilha(postsAba, perfisRows);
+  if (pedido) return jsonResponse(paginarPostsDaPlanilha(lista, pedido));
+
+  const posts = lista.map((x) => x.post);
   posts.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
 
   return jsonResponse(posts);
@@ -308,11 +407,24 @@ async function gravarPostSocial(valores: (string | number)[]): Promise<number | 
   return null;
 }
 
-export async function createSocialPostController(request: Request): Promise<Response> {
+/**
+ * `confiarNoCorpo`: só para quem chama de DENTRO do servidor, sem sessão de jogador (a missão do
+ * pre-save publica o post em nome do jogador). Pela rota HTTP é sempre falso: o dono é a sessão.
+ */
+export async function createSocialPostController(
+  request: Request,
+  opcoes: { confiarNoCorpo?: boolean } = {},
+): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as {
     payload?: string;
     tgId?: string;
   };
+  let tgId = body.tgId || "";
+  if (!opcoes.confiarNoCorpo) {
+    const quem = await quemAge(request, body.tgId);
+    if (quem instanceof Response) return quem;
+    tgId = quem.tgId;
+  }
   const payload = JSON.parse(body.payload || "{}") as {
     tipo?: string;
     subtipo?: string;
@@ -333,6 +445,9 @@ export async function createSocialPostController(request: Request): Promise<Resp
   if (!payload.tipo || !payload.autor || !postTemConteudo(payload)) {
     return jsonResponse({ ok: false, error: "Dados incompletos para o post." }, 400);
   }
+
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
 
   const id = genId("POST");
   const analytics = payload.analytics || { likes: 0, comments: 0, shares: 0 };
@@ -357,7 +472,7 @@ export async function createSocialPostController(request: Request): Promise<Resp
   // inserido o post localmente), mas ele nunca existiu de fato — sumia no
   // próximo recarregamento. Era exatamente isso que fazia um Story de
   // música "nunca ir ao ar" sem erro nenhum aparecer.
-  const linhaGravada = await gravarPostSocial([
+  const valores = [
     id,
     payload.tipo,
     payload.subtipo || "",
@@ -366,12 +481,27 @@ export async function createSocialPostController(request: Request): Promise<Resp
     payload.media_url || "",
     JSON.stringify(analytics),
     new Date().toISOString(),
-    body.tgId || "",
+    tgId,
     payload.media_url ? payload.media_tipo || "imagem" : "",
     payload.material ? JSON.stringify(payload.material) : "",
     extraMedia.length ? JSON.stringify(extraMedia) : "",
     payload.audio ? JSON.stringify(payload.audio) : "",
-  ]);
+  ];
+
+  if (destino.noD1) {
+    // Com a leitura no D1: o post entra no D1 e na fila de cópia num batch só (sem ler a aba).
+    try {
+      const post = daLinhaDoPost(valores, await proximaLinhaSocial("SOCIAL_POSTS"));
+      await gravarPostNoD1(post);
+    } catch (err) {
+      console.error("[createSocialPostController] Falha ao gravar no D1:", err);
+      return jsonResponse({ ok: false, error: "Não foi possível salvar o post. Tenta de novo." }, 500);
+    }
+    await somarPrestigio({ telegramId: tgId, usuario: payload.autor }, "post_social").catch(() => {});
+    return jsonResponse({ ok: true, id });
+  }
+
+  const linhaGravada = await gravarPostSocial(valores);
 
   if (linhaGravada === null) {
     return jsonResponse(
@@ -380,21 +510,53 @@ export async function createSocialPostController(request: Request): Promise<Resp
     );
   }
 
-  await somarPrestigio({ telegramId: body.tgId, usuario: payload.autor }, "post_social").catch(() => {});
+  await somarPrestigio({ telegramId: tgId, usuario: payload.autor }, "post_social").catch(() => {});
 
   return jsonResponse({ ok: true, id });
 }
 
 export async function curtirSocialPostController(request: Request, ctx?: WaitUntilCtx): Promise<Response> {
-  const body = (await request.json().catch(() => ({}))) as { postId?: string; tgId?: string; autor?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    postId?: string;
+    tgId?: string;
+    autor?: string;
+  };
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
   if (!body.postId) return jsonResponse({ ok: false, error: "postId obrigatório." }, 400);
+  const tgId = normalizeText(quem.tgId);
+
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+
+  if (destino.noD1) {
+    // Sem ler aba nenhuma: a chave primária de social_curtida (post + jogador) é a trava de 1 por
+    // jogador por post, qualquer que seja o artista com que ele joga. O artista e a rede da curtida (aba Curtidas do
+    // perfil) o serviço resolve: rede = a do post; artista = perfil do jogador da sessão achado pelo `autor` (o @).
+    const r = await curtirNoD1({
+      postId: body.postId,
+      jogadorId: tgId,
+      autor: normalizeText(body.autor || ""),
+    });
+    if (!r) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
+    if (!r.jaCurtiu) {
+      await somarPrestigio({ telegramId: tgId }, "curtida").catch(() => {});
+      await notificarDonoDoPost(ctx, {
+        evento: "curtida_social",
+        postRow: linhaDoPostParaNotificar(r.post),
+        postId: body.postId,
+        autorId: tgId,
+        autorNome: normalizeText(body.autor || ""),
+      });
+    }
+    return jsonResponse({ ok: true, likes: r.likes });
+  }
 
   const rows = await googleSheetsService.usuarios.readValues(SHEETS.posts);
   const rowIndex = rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === body.postId);
   if (rowIndex === -1) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
 
   const analytics = parseAnalytics(rows[rowIndex][6]);
-  const tgId = normalizeText(body.tgId || "");
   const likedBy = analytics.likedBy || [];
   // Sem nenhum controle de "quem já curtiu", o botão de curtir clicado
   // várias vezes somava curtida + prestígio sem limite nenhum — bastava
@@ -424,6 +586,148 @@ export async function curtirSocialPostController(request: Request, ctx?: WaitUnt
 }
 
 /**
+ * Quem age: o artista do "Interagindo como", numa rede. O perfil precisa existir e ser de quem pede (ou
+ * ser público: `Todos`); senão 403. O corpo não prova quem é, a sessão prova (`quemAge`).
+ */
+async function agenteDaAcao(
+  request: Request,
+  body: { tgId?: string; artista?: string; rede?: string },
+): Promise<{ tgId: string; artista: string; rede: string; midia: boolean } | Response> {
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  if (!body.artista || !body.rede) return jsonResponse({ ok: false, error: "artista e rede obrigatórios." }, 400);
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (!destino.noD1) return jsonResponse({ ok: false, error: "Esta ação só está disponível depois da virada do Social para o novo banco." }, 409);
+  const tgId = normalizeText(quem.tgId);
+  const perfil = await perfilParaAgir(body.artista, body.rede);
+  if (!perfil) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
+  const midia = ehPerfilDeMidia({ ...perfil, handle: "", bio: "", avatar_url: "", seguidores_fixo: 0, seguindo_digitado: 0, linha: 0 });
+  if (!midia && normalizeText(perfil.telegram_id) !== tgId) return jsonResponse({ ok: false, error: "Você não pode agir como esse perfil." }, 403);
+  return { tgId, artista: perfil.artista, rede: perfil.rede, midia };
+}
+
+/**
+ * POST /api/social/repostar  { postId, artista, rede }  →  { ok, reposts, repostou }
+ * Tocar de novo desfaz. Prestígio (`repost`): no máximo 1 por jogador por post e só se a regra estiver na aba Prestígio
+ * (entregue DESLIGADA, R9: sem a linha nada é somado).
+ */
+export async function repostarSocialPostController(request: Request, ctx?: WaitUntilCtx): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { postId?: string; tgId?: string; artista?: string; rede?: string };
+  if (!body.postId) return jsonResponse({ ok: false, error: "postId obrigatório." }, 400);
+  const ag = await agenteDaAcao(request, body);
+  if (ag instanceof Response) return ag;
+  const r = await repostarNoD1({ postId: body.postId, artista: ag.artista, rede: ag.rede, jogadorId: ag.tgId });
+  if (!r) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
+  if (r.novo) {
+    if (r.primeiroDoJogador) await somarPrestigio({ telegramId: ag.tgId }, "repost").catch(() => {});
+    await notificarDonoDoPost(ctx, {
+      evento: "repost_social",
+      postRow: linhaDoPostParaNotificar(r.post),
+      postId: body.postId,
+      autorId: ag.tgId,
+      autorNome: ag.artista,
+    });
+  }
+  return jsonResponse({ ok: true, reposts: r.reposts, repostou: r.repostou });
+}
+
+/**
+ * GET /api/social/seguindo?artista=  →  { ok, seguindo: [{ rede, seguido }] }
+ * Quem o artista segue (o botão "Seguindo" sobrevive ao recarregar). Pede sessão; lê só `social_segue` pela chave primária.
+ */
+export async function seguindoSocialController(request: Request): Promise<Response> {
+  const quem = await quemAge(request, null);
+  if (quem instanceof Response) return quem;
+  const artista = new URL(request.url).searchParams.get("artista") || "";
+  if (!artista) return jsonResponse({ ok: false, error: "artista obrigatório." }, 400);
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (!destino.noD1) return jsonResponse({ ok: true, seguindo: [] });
+  return jsonResponse({ ok: true, seguindo: await listarSeguidos(artista) });
+}
+
+/**
+ * POST /api/social/seguir  { artista, rede, artistaSeguido, seguir? }  →  { ok, seguindo }
+ * Sem `seguir` o gesto alterna. Perfil de mídia não segue ninguém (5.6.5): 400.
+ */
+export async function seguirSocialController(request: Request): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { tgId?: string; artista?: string; rede?: string; artistaSeguido?: string; seguir?: boolean };
+  if (!body.artistaSeguido) return jsonResponse({ ok: false, error: "artistaSeguido obrigatório." }, 400);
+  const ag = await agenteDaAcao(request, body);
+  if (ag instanceof Response) return ag;
+  if (ag.midia) return jsonResponse({ ok: false, error: "Perfil de mídia não segue ninguém." }, 400);
+  const chave = {
+    artista: normalizeComparison(ag.artista),
+    rede: normalizeComparison(ag.rede),
+    artistaSeguido: normalizeComparison(body.artistaSeguido),
+  };
+  if (chave.artista === chave.artistaSeguido) return jsonResponse({ ok: false, error: "Um perfil não segue a si mesmo." }, 400);
+  const querSeguir = typeof body.seguir === "boolean" ? body.seguir : !(await jaSegue(chave));
+  const r = querSeguir ? await seguirNoD1(chave) : await deixarDeSeguirNoD1(chave);
+  return jsonResponse({ ok: true, seguindo: r.seguindo });
+}
+
+/**
+ * GET /api/social/perfil?artista=&rede=&como=  →  { ok, perfil, seguindoDigitado, contagens: { posts, seguidores, seguindo }, segue }
+ * A página de perfil única por artista (Task 13, spec 5.6.2). `como` é o artista do "Interagindo como": `segue` diz se ele
+ * já segue este perfil nesta rede (sem `como`, false). Pede sessão. No D1 é uma leitura do perfil + uma contagem + uma
+ * chave primária do seguir; antes da virada lê só a aba de perfis (faixa A:H) e não sabe contar posts (0).
+ */
+export async function getSocialPerfilController(request: Request): Promise<Response> {
+  const quem = await quemAge(request, null);
+  if (quem instanceof Response) return quem;
+  const q = new URL(request.url).searchParams;
+  const artista = normalizeText(q.get("artista") || "");
+  const rede = normalizeText(q.get("rede") || "");
+  const como = normalizeText(q.get("como") || "");
+  if (!artista || !rede) return jsonResponse({ ok: false, error: "artista e rede obrigatórios." }, 400);
+  if (await leituraSocialNoD1()) {
+    const achado = await lerPerfilDoD1(artista, rede);
+    if (!achado) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
+    const segue =
+      !!como &&
+      normalizeComparison(como) !== normalizeComparison(artista) &&
+      (await jaSegue({ artista: normalizeComparison(como), rede: normalizeComparison(rede), artistaSeguido: normalizeComparison(artista) }));
+    return jsonResponse({ ok: true, perfil: achado.perfil, seguindoDigitado: achado.seguindoDigitado, contagens: achado.contagens, segue });
+  }
+  const linhas = await googleSheetsService.usuarios.readValues(SHEETS.perfis, "A:H");
+  const row = linhas.slice(1).find((r) => normalizeComparison(r[0]) === normalizeComparison(artista) && normalizeComparison(r[1]) === normalizeComparison(rede));
+  if (!row) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
+  const avatarUrl = normalizeText(row[4]);
+  const perfil = {
+    artista: normalizeText(row[0]), rede: normalizeText(row[1]), handle: normalizeText(row[2]), bio: normalizeText(row[3]),
+    avatar_url: avatarUrl, avatar: avatarUrl, foto: avatarUrl, telegramId: normalizeText(row[5]),
+    seguidores: parseNumeroBR(row[6]), seguindo: parseNumeroBR(row[7]),
+  };
+  return jsonResponse({ ok: true, perfil, seguindoDigitado: perfil.seguindo, contagens: { posts: 0, seguidores: perfil.seguidores, seguindo: perfil.seguindo }, segue: false });
+}
+
+/**
+ * GET /api/social/perfil/atividade?artista=&rede=&aba=Curtidas|Curtidos|Respostas
+ *   →  { ok, posts }  (Curtidas/Curtidos)  ou  { ok, respostas }  (Respostas)
+ * O que as abas "que hoje não funcionam" do perfil precisam do servidor (spec 5.6.2): curtidas do artista naquela rede e
+ * comentários dele em posts do Twitter. As outras abas (Reels, Marcados, Mídia) saem dos posts já carregados. Antes da
+ * virada (planilha) não há de onde tirar: lista vazia.
+ */
+export async function getSocialPerfilAtividadeController(request: Request): Promise<Response> {
+  const quem = await quemAge(request, null);
+  if (quem instanceof Response) return quem;
+  const q = new URL(request.url).searchParams;
+  const artista = normalizeText(q.get("artista") || "");
+  const rede = normalizeText(q.get("rede") || "");
+  const aba = q.get("aba") || "";
+  if (!artista || !rede) return jsonResponse({ ok: false, error: "artista e rede obrigatórios." }, 400);
+  if (!["Curtidas", "Curtidos", "Respostas"].includes(aba)) return jsonResponse({ ok: false, error: "aba inválida." }, 400);
+  if (!(await leituraSocialNoD1())) return jsonResponse(aba === "Respostas" ? { ok: true, respostas: [] } : { ok: true, posts: [] });
+  const achado = await lerPerfilDoD1(artista, rede);
+  if (!achado) return jsonResponse({ ok: false, error: "Perfil não encontrado." }, 404);
+  // O nome e a rede como estão gravados no perfil (é assim que `curtir` o grava: perfil do jogador na rede do post).
+  if (aba === "Respostas") return jsonResponse({ ok: true, respostas: await listarRespostasDoPerfil(achado.perfil.artista, achado.perfil.handle) });
+  return jsonResponse({ ok: true, posts: await listarCurtidasDoPerfil(achado.perfil.artista, achado.perfil.rede) });
+}
+
+/**
  * POST /api/social/posts/editar
  * Só quem publicou o post (coluna I — telegram_id) pode editar texto e/ou
  * mídia depois de publicado.
@@ -437,19 +741,26 @@ export async function editSocialPostController(request: Request): Promise<Respon
     tgId?: string;
     autor?: string;
   };
-  const { postId, texto, tgId } = body;
+  const { postId, texto } = body;
   const media_url = body.media_url ?? "";
 
   // Editar: legenda pode ficar vazia se o post tem mídia.
-  if (!postId || !tgId || !postTemConteudo({ texto, media_url })) {
+  if (!postId || !body.tgId || !postTemConteudo({ texto, media_url })) {
     return jsonResponse({ ok: false, error: "Dados incompletos para editar o post." }, 400);
   }
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  const tgId = quem.tgId;
 
-  const rows = await googleSheetsService.usuarios.readValues(SHEETS.posts);
-  const rowIndex = rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === postId);
-  if (rowIndex === -1) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
 
-  const ownerId = normalizeText(rows[rowIndex][8]);
+  const postD1 = destino.noD1 ? await lerPostCruDoD1(postId) : null;
+  const rows = destino.noD1 ? [] : await googleSheetsService.usuarios.readValues(SHEETS.posts);
+  const rowIndex = destino.noD1 ? 0 : rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === postId);
+  if (destino.noD1 ? !postD1 : rowIndex === -1) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
+
+  const ownerId = destino.noD1 ? normalizeText(postD1!.telegram_id) : normalizeText(rows[rowIndex][8]);
   // Bypass de admin só vale se o token de sessão realmente prova que quem
   // está chamando autenticou como ADMIN_TG_ID — sem isso, qualquer cliente
   // que soubesse o ID hardcoded conseguia editar post de qualquer um.
@@ -463,6 +774,19 @@ export async function editSocialPostController(request: Request): Promise<Respon
   // Blackout Mode (nome fictício) e Normal Mode (nome real do artista) ou
   // ajustando o nome fictício depois de já ter publicado.
   const autorTrim = body.autor?.trim();
+
+  if (destino.noD1) {
+    await editarPostNoD1({
+      postId,
+      linha: postD1!.linha,
+      autor: autorTrim || undefined,
+      texto: (texto || "").trim(),
+      media_url,
+      media_tipo: media_url ? body.media_tipo || "imagem" : "",
+    });
+    return jsonResponse({ ok: true });
+  }
+
   if (autorTrim) {
     await googleSheetsService.usuarios.updateValues(SHEETS.posts, `D${rowIndex + 1}:F${rowIndex + 1}`, [
       [autorTrim, (texto || "").trim(), media_url],
@@ -495,30 +819,43 @@ const PRAZO_EXCLUSAO_MS = 24 * 60 * 60 * 1000;
  */
 export async function deleteSocialPostController(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { postId?: string; tgId?: string };
-  const { postId, tgId } = body;
+  const { postId } = body;
 
-  if (!postId || !tgId) {
+  if (!postId || !body.tgId) {
     return jsonResponse({ ok: false, error: "Dados incompletos para excluir o post." }, 400);
   }
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  const tgId = quem.tgId;
 
-  const rows = await googleSheetsService.usuarios.readValues(SHEETS.posts);
-  const rowIndex = rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === postId);
-  if (rowIndex === -1) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+
+  const postD1 = destino.noD1 ? await lerPostCruDoD1(postId) : null;
+  const rows = destino.noD1 ? [] : await googleSheetsService.usuarios.readValues(SHEETS.posts);
+  const rowIndex = destino.noD1 ? 0 : rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === postId);
+  if (destino.noD1 ? !postD1 : rowIndex === -1) return jsonResponse({ ok: false, error: "Post não encontrado." }, 404);
 
   const isAdmin = tgId.trim() === ADMIN_TG_ID && (await requestProvesAdmin(request));
-  const ownerId = normalizeText(rows[rowIndex][8]);
+  const ownerId = destino.noD1 ? normalizeText(postD1!.telegram_id) : normalizeText(rows[rowIndex][8]);
   if (!isAdmin && (!ownerId || ownerId !== tgId.trim())) {
     return jsonResponse({ ok: false, error: "Você só pode excluir seus próprios posts." }, 403);
   }
 
   if (!isAdmin) {
-    const dataPost = new Date(normalizeText(rows[rowIndex][7])).getTime();
+    const dataPost = new Date(normalizeText(destino.noD1 ? postD1!.data : rows[rowIndex][7])).getTime();
     if (Number.isFinite(dataPost) && Date.now() - dataPost > PRAZO_EXCLUSAO_MS) {
       return jsonResponse(
         { ok: false, error: "O prazo de 24h pra excluir esse post já passou." },
         403,
       );
     }
+  }
+
+  if (destino.noD1) {
+    // Tira do D1 e enfileira `clear` de A:M — nunca apaga a linha (desloca todas as de baixo).
+    await excluirPostNoD1(postId, postD1!.linha);
+    return jsonResponse({ ok: true });
   }
 
   await googleSheetsService.usuarios.updateValues(SHEETS.posts, `A${rowIndex + 1}:M${rowIndex + 1}`, [
@@ -540,6 +877,21 @@ const STORY_TTL_MS = 24 * 60 * 60 * 1000;
  * automática, então roda sem checagem de tgId.
  */
 export async function limparStoriesExpiradosScheduled(): Promise<{ apagados: number }> {
+  const destino = await destinoDaEscrita();
+  // Em transição não apaga nada (e tenta de novo no próximo ciclo do cron).
+  if (destino.recusa) return { apagados: 0 };
+
+  if (destino.noD1) {
+    // Com o D1 como verdade: apagar só na planilha faria o story VOLTAR na próxima leitura. Apaga a
+    // linha no D1 e enfileira o `clear` do intervalo (nunca `delete` de linha, que desalinharia o espelho).
+    const vencidos = await storiesExpiradosNoD1(Date.now() - STORY_TTL_MS);
+    for (const s of vencidos) {
+      await mandarMidiaDoStoryParaLixeira(s.media_url, s.linha);
+      await excluirPostNoD1(s.id, s.linha);
+    }
+    return { apagados: vencidos.length };
+  }
+
   const rows = await googleSheetsService.usuarios.readValues(SHEETS.posts);
   const agora = Date.now();
 
@@ -556,19 +908,7 @@ export async function limparStoriesExpiradosScheduled(): Promise<{ apagados: num
     });
 
   for (const { row, rowIndex } of expirados) {
-    const mediaUrl = normalizeText(row[5]);
-    // Só mídia enviada pro próprio Social (pastas de Stories/Posts) vai pra
-    // lixeira — nunca a capa de música/álbum do catálogo que um Story de
-    // música usa como media_url (ver trashDriveFileIfInFolders).
-    if (mediaUrl) {
-      const r = await trashDriveFileIfInFolders(mediaUrl, [
-        DRIVE_FOLDERS.socialStories,
-        DRIVE_FOLDERS.socialPosts,
-      ]);
-      if (r === "error") {
-        console.warn(`[limparStoriesExpiradosScheduled] Falha ao mandar mídia pra lixeira (linha ${rowIndex}).`);
-      }
-    }
+    await mandarMidiaDoStoryParaLixeira(normalizeText(row[5]), rowIndex);
     // CAUSA RAIZ do desalinhamento que voltou em 2026-09-12 (sábado):
     // essa limpeza automática de Story vencido só apagava A:J, esquecendo
     // K:L:M (material_json/extra_media_json/audio_json — colunas que só
@@ -587,11 +927,32 @@ export async function limparStoriesExpiradosScheduled(): Promise<{ apagados: num
   return { apagados: expirados.length };
 }
 
+/**
+ * Só mídia enviada pro próprio Social (pastas de Stories/Posts) vai pra lixeira — nunca a capa de
+ * música/álbum do catálogo que um Story de música usa como media_url (ver trashDriveFileIfInFolders).
+ */
+async function mandarMidiaDoStoryParaLixeira(mediaUrl: string, linha: number): Promise<void> {
+  if (!mediaUrl) return;
+  const r = await trashDriveFileIfInFolders(mediaUrl, [DRIVE_FOLDERS.socialStories, DRIVE_FOLDERS.socialPosts]);
+  if (r === "error") {
+    console.warn(`[limparStoriesExpiradosScheduled] Falha ao mandar mídia pra lixeira (linha ${linha}).`);
+  }
+}
+
 // -------------------- COMENTÁRIOS --------------------
 
 export async function getSocialComentariosController(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const postId = url.searchParams.get("postId") || "";
+
+  if (await leituraSocialNoD1()) {
+    try {
+      const doD1 = await lerComentariosDoD1(postId);
+      if (doD1.length || !(await tabelaSocialVazia("social_comentario"))) return jsonResponse(doD1);
+    } catch (err) {
+      console.warn("[getSocialComentariosController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
 
   const allRows = await googleSheetsService.usuarios.readValues(SHEETS.comments);
   const comments = allRows
@@ -618,18 +979,32 @@ export async function editSocialCommentController(request: Request): Promise<Res
     texto?: string;
     tgId?: string;
   };
-  const { rowIndex, texto, tgId } = body;
+  const { rowIndex, texto } = body;
 
-  if (!rowIndex || rowIndex < 2 || !texto?.trim() || !tgId) {
+  if (!rowIndex || rowIndex < 2 || !texto?.trim() || !body.tgId) {
     return jsonResponse({ ok: false, error: "Parâmetros inválidos pra editar este comentário." }, 400);
   }
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  const tgId = quem.tgId;
 
-  const ownerRows = await googleSheetsService.usuarios.readValues(SHEETS.comments, `E${rowIndex}:E${rowIndex}`);
-  const ownerId = normalizeText(ownerRows?.[0]?.[0]);
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+
+  const doD1 = destino.noD1 ? await lerComentarioPorLinhaDoD1(rowIndex) : null;
+  const ownerRows = destino.noD1
+    ? null
+    : await googleSheetsService.usuarios.readValues(SHEETS.comments, `E${rowIndex}:E${rowIndex}`);
+  const ownerId = destino.noD1 ? normalizeText(doD1?.telegram_id) : normalizeText(ownerRows?.[0]?.[0]);
   const claimsAdmin = tgId.trim() === ADMIN_TG_ID;
   const isAdmin = claimsAdmin && (await requestProvesAdmin(request));
   if (!ownerId || (ownerId !== tgId.trim() && !isAdmin)) {
     return jsonResponse({ ok: false, error: "Você só pode editar seus próprios comentários." }, 403);
+  }
+
+  if (destino.noD1) {
+    await editarComentarioNoD1(doD1!.id, rowIndex, texto.trim());
+    return jsonResponse({ ok: true });
   }
 
   await googleSheetsService.usuarios.updateValues(SHEETS.comments, `C${rowIndex}`, [[texto.trim()]]);
@@ -640,16 +1015,42 @@ export async function editSocialCommentController(request: Request): Promise<Res
 export async function comentarSocialPostController(request: Request, ctx?: WaitUntilCtx): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { payload?: string; tgId?: string };
   const payload = JSON.parse(body.payload || "{}") as { postId?: string; autor?: string; texto?: string };
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  const tgId = quem.tgId;
 
   if (!payload.postId || !payload.autor || !payload.texto?.trim()) {
     return jsonResponse({ ok: false, error: "Dados incompletos para o comentário." }, 400);
+  }
+
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+
+  if (destino.noD1) {
+    // Comentário + analytics.comments + as duas cópias da fila, num batch só (sem ler aba).
+    const r = await comentarNoD1({
+      postId: payload.postId,
+      autor: payload.autor,
+      texto: payload.texto,
+      jogadorId: tgId,
+    });
+    await notificarDonoDoPost(ctx, {
+      evento: "comentario_social",
+      postRow: r.post ? linhaDoPostParaNotificar(r.post) : undefined,
+      postId: payload.postId,
+      autorId: normalizeText(tgId),
+      autorNome: payload.autor,
+      comentario: payload.texto.trim(),
+    });
+    await somarPrestigio({ telegramId: tgId, usuario: payload.autor }, "comentario").catch(() => {});
+    return jsonResponse({ ok: true });
   }
 
   // OVERWRITE (não INSERT_ROWS) — mesmo motivo do post: comentários
   // concorrentes não podem se deslocar uns aos outros.
   await googleSheetsService.usuarios.appendRow(
     SHEETS.comments,
-    [payload.postId, payload.autor, payload.texto, new Date().toISOString(), body.tgId || ""],
+    [payload.postId, payload.autor, payload.texto, new Date().toISOString(), tgId],
     "A:E",
     "OVERWRITE",
   );
@@ -666,31 +1067,27 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
     evento: "comentario_social",
     postRow: rowIndex !== -1 ? rows[rowIndex] : undefined,
     postId: payload.postId,
-    autorId: normalizeText(body.tgId || ""),
+    autorId: normalizeText(tgId),
     autorNome: payload.autor,
     comentario: payload.texto.trim(),
   });
 
-  await somarPrestigio({ telegramId: body.tgId, usuario: payload.autor }, "comentario").catch(() => {});
+  await somarPrestigio({ telegramId: tgId, usuario: payload.autor }, "comentario").catch(() => {});
 
   return jsonResponse({ ok: true });
 }
 
 // -------------------- PERFIS --------------------
 
-// Planilha usa "10.000.000" (ponto como separador de milhar, igual o
-// resto da planilha) — Number() puro não entende esse formato e devolve
-// NaN pra qualquer valor de 4+ dígitos com ponto, sempre caindo no
-// fallback "|| 0". Foi exatamente esse o motivo dos perfis públicos
-// (Pitchfork, TMZ, MTV etc, cadastrados com "10.000.000" seguidores)
-// mostrarem "0 seguidores" mesmo com o valor preenchido certinho na
-// planilha.
-function parseNumeroBR(v: string): number {
-  const cleaned = normalizeText(v).replace(/\./g, "").replace(",", ".");
-  return parseFloat(cleaned) || 0;
-}
-
 export async function getSocialPerfisController(): Promise<Response> {
+  if (await leituraSocialNoD1()) {
+    try {
+      const doD1 = await lerPerfisDoD1();
+      if (doD1.length || !(await tabelaSocialVazia("social_perfil"))) return jsonResponse(doD1);
+    } catch (err) {
+      console.warn("[getSocialPerfisController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
   const rows = await readRows(SHEETS.perfis);
   const perfis = rows.map((row) => {
     const avatarUrl = normalizeText(row[4]);
@@ -715,6 +1112,9 @@ export async function getSocialPerfisController(): Promise<Response> {
 
 export async function saveSocialPerfilController(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { payload?: string; tgId?: string };
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  const tgId = quem.tgId;
   const payload = JSON.parse(body.payload || "{}") as {
     artista?: string;
     rede?: string;
@@ -733,7 +1133,24 @@ export async function saveSocialPerfilController(request: Request): Promise<Resp
   const avatarUrl = payload.avatar_url || payload.avatar || payload.foto || "";
   const handle = payload.handle || "@";
   const bio = payload.bio || "";
-  const seguindo = Number(payload.seguindo) || 0;
+  // `seguindo` é opcional: na criação vale 0; na edição, sem o campo, o digitado e a coluna H ficam como estão.
+  const seguindoInformado = payload.seguindo === undefined || payload.seguindo === null ? undefined : Number(payload.seguindo) || 0;
+  const seguindo = seguindoInformado ?? 0;
+
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (destino.noD1) {
+    await salvarPerfilNoD1({
+      artista: payload.artista,
+      rede: payload.rede,
+      handle,
+      bio,
+      avatar_url: avatarUrl,
+      seguindo: seguindoInformado,
+      jogadorId: tgId,
+    });
+    return jsonResponse({ ok: true });
+  }
 
   const rows = await googleSheetsService.usuarios.readValues(SHEETS.perfis);
   const rowIndex = rows.findIndex(
@@ -747,11 +1164,13 @@ export async function saveSocialPerfilController(request: Request): Promise<Resp
     await googleSheetsService.usuarios.updateValues(SHEETS.perfis, `C${rowIndex + 1}:E${rowIndex + 1}`, [
       [handle, bio, avatarUrl],
     ]);
-    await googleSheetsService.usuarios.updateValues(SHEETS.perfis, `H${rowIndex + 1}`, [[String(seguindo)]]);
+    if (seguindoInformado !== undefined) {
+      await googleSheetsService.usuarios.updateValues(SHEETS.perfis, `H${rowIndex + 1}`, [[String(seguindoInformado)]]);
+    }
   } else {
     await googleSheetsService.usuarios.appendRow(
       SHEETS.perfis,
-      [payload.artista, payload.rede, handle, bio, avatarUrl, body.tgId || "", "0", String(seguindo)],
+      [payload.artista, payload.rede, handle, bio, avatarUrl, tgId, "0", String(seguindo)],
       "A:H",
       "OVERWRITE",
     );
@@ -763,6 +1182,14 @@ export async function saveSocialPerfilController(request: Request): Promise<Resp
 // -------------------- NEWS --------------------
 
 export async function getSocialNewsController(): Promise<Response> {
+  if (await leituraSocialNoD1()) {
+    try {
+      const doD1 = await lerNewsDoD1();
+      if (doD1.length || !(await tabelaSocialVazia("social_news"))) return jsonResponse(doD1);
+    } catch (err) {
+      console.warn("[getSocialNewsController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
   const rows = await readRows(SHEETS.news);
   const news = rows
     .map((row) => ({
@@ -786,6 +1213,8 @@ export async function getSocialNewsController(): Promise<Response> {
 
 export async function saveSocialNewsController(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { payload?: string; tgId?: string };
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
   const payload = JSON.parse(body.payload || "{}") as {
     titulo?: string;
     conteudo?: string;
@@ -797,12 +1226,15 @@ export async function saveSocialNewsController(request: Request): Promise<Respon
     return jsonResponse({ ok: false, error: "Dados incompletos para a matéria." }, 400);
   }
 
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+
   const id = await publicarNewsSocial({
     titulo: payload.titulo,
     conteudo: payload.conteudo,
     imagem: payload.imagem || "",
     autor: payload.autor,
-    telegramId: body.tgId || "",
+    telegramId: quem.tgId,
   });
 
   return jsonResponse({ ok: true, id });
@@ -827,23 +1259,26 @@ export async function publicarNewsSocial(params: {
   origemShow?: string | number;
 }): Promise<string> {
   const id = genId("NEWS");
-  await googleSheetsService.usuarios.appendRow(
-    SHEETS.news,
-    [
-      id,
-      params.titulo,
-      params.conteudo,
-      params.imagem || "",
-      params.autor,
-      new Date().toISOString(),
-      params.telegramId || "",
-      params.origemTipo || "",
-      params.origemId || "",
-      params.origemShow != null ? String(params.origemShow) : "",
-    ],
-    "A:J",
-    "OVERWRITE",
-  );
+  const celulas = [
+    id,
+    params.titulo,
+    params.conteudo,
+    params.imagem || "",
+    params.autor,
+    new Date().toISOString(),
+    params.telegramId || "",
+    params.origemTipo || "",
+    params.origemId || "",
+    params.origemShow != null ? String(params.origemShow) : "",
+  ];
+  const destino = await destinoDaEscrita();
+  // quem chama de dentro (turnê) já trata a falha: em transição a matéria NÃO é gravada por baixo na planilha
+  if (destino.recusa) throw new Error(MENSAGEM_MANUTENCAO);
+  if (destino.noD1) {
+    await gravarNewsNoD1(daLinhaDaNews(celulas, await proximaLinhaSocial("SOCIAL_NEWS")));
+    return id;
+  }
+  await googleSheetsService.usuarios.appendRow(SHEETS.news, celulas, "A:J", "OVERWRITE");
   return id;
 }
 
@@ -860,22 +1295,34 @@ export async function editSocialNewsController(request: Request): Promise<Respon
     imagem?: string;
     tgId?: string;
   };
-  const { id, titulo, conteudo, imagem, tgId } = body;
+  const { id, titulo, conteudo, imagem } = body;
 
-  if (!id || !titulo?.trim() || !conteudo?.trim() || !tgId) {
+  if (!id || !titulo?.trim() || !conteudo?.trim() || !body.tgId) {
     return jsonResponse({ ok: false, error: "Parâmetros inválidos pra editar esta matéria." }, 400);
   }
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  const tgId = quem.tgId;
 
-  const rows = await googleSheetsService.usuarios.readValues(SHEETS.news);
-  const rowIndex = rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === id.trim());
-  if (rowIndex === -1) {
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+
+  const newsD1 = destino.noD1 ? await lerNewsCruaDoD1(id.trim()) : null;
+  const rows = destino.noD1 ? [] : await googleSheetsService.usuarios.readValues(SHEETS.news);
+  const rowIndex = destino.noD1 ? 0 : rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === id.trim());
+  if (destino.noD1 ? !newsD1 : rowIndex === -1) {
     return jsonResponse({ ok: false, error: "Matéria não encontrada." }, 404);
   }
 
   const isAdmin = tgId.trim() === ADMIN_TG_ID && (await requestProvesAdmin(request));
-  const ownerId = normalizeText(rows[rowIndex][6]);
+  const ownerId = destino.noD1 ? normalizeText(newsD1!.telegram_id) : normalizeText(rows[rowIndex][6]);
   if (!isAdmin && (!ownerId || ownerId !== tgId.trim())) {
     return jsonResponse({ ok: false, error: "Você só pode editar suas próprias matérias." }, 403);
+  }
+
+  if (destino.noD1) {
+    await editarNewsNoD1({ id: newsD1!.id, linha: newsD1!.linha, titulo: titulo.trim(), conteudo: conteudo.trim(), imagem: imagem?.trim() || "" });
+    return jsonResponse({ ok: true });
   }
 
   const sheetRow = rowIndex + 1;
@@ -895,22 +1342,34 @@ export async function editSocialNewsController(request: Request): Promise<Respon
  */
 export async function deleteSocialNewsController(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { id?: string; tgId?: string };
-  const { id, tgId } = body;
+  const { id } = body;
 
-  if (!id || !tgId) {
+  if (!id || !body.tgId) {
     return jsonResponse({ ok: false, error: "Dados incompletos pra excluir esta matéria." }, 400);
   }
+  const quem = await quemAge(request, body.tgId);
+  if (quem instanceof Response) return quem;
+  const tgId = quem.tgId;
 
-  const rows = await googleSheetsService.usuarios.readValues(SHEETS.news);
-  const rowIndex = rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === id.trim());
-  if (rowIndex === -1) {
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+
+  const newsD1 = destino.noD1 ? await lerNewsCruaDoD1(id.trim()) : null;
+  const rows = destino.noD1 ? [] : await googleSheetsService.usuarios.readValues(SHEETS.news);
+  const rowIndex = destino.noD1 ? 0 : rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === id.trim());
+  if (destino.noD1 ? !newsD1 : rowIndex === -1) {
     return jsonResponse({ ok: false, error: "Matéria não encontrada." }, 404);
   }
 
   const isAdmin = tgId.trim() === ADMIN_TG_ID && (await requestProvesAdmin(request));
-  const ownerId = normalizeText(rows[rowIndex][6]);
+  const ownerId = destino.noD1 ? normalizeText(newsD1!.telegram_id) : normalizeText(rows[rowIndex][6]);
   if (!isAdmin && (!ownerId || ownerId !== tgId.trim())) {
     return jsonResponse({ ok: false, error: "Você só pode excluir suas próprias matérias." }, 403);
+  }
+
+  if (destino.noD1) {
+    await excluirNewsNoD1(newsD1!.id, newsD1!.linha);
+    return jsonResponse({ ok: true });
   }
 
   await googleSheetsService.usuarios.updateValues(SHEETS.news, `A${rowIndex + 1}:J${rowIndex + 1}`, [
@@ -929,6 +1388,15 @@ export async function deleteSocialNewsController(request: Request): Promise<Resp
  * Catálogo. Sem imagem = sem banner (nunca aparece card vazio).
  */
 export async function getSocialBannersController(): Promise<Response> {
+  if (await leituraSocialNoD1()) {
+    try {
+      // R15: sem a rede de "tabela vazia" (posts/perfis/news a têm). Para banner, vazio é um estado legítimo
+      // (nenhum ativo) e a rede nunca soltaria; o `ligar` já barra o estado `on` sem carga conferida. Erro do D1 continua caindo.
+      return jsonResponse(await lerBannersDoD1());
+    } catch (err) {
+      console.warn("[getSocialBannersController] Falha ao ler do D1 (usando a planilha):", err);
+    }
+  }
   const rows = await readRows(SHEETS.banners);
   const banners = rows
     .map((row) => ({
@@ -977,6 +1445,32 @@ export async function saveSocialBannerController(request: Request): Promise<Resp
 
   const ativo = body.ativo === undefined ? true : !!body.ativo;
   const ordem = Number.isFinite(body.ordem) ? String(body.ordem) : "0";
+
+  // Social no D1: grava no D1 e enfileira a cópia da planilha no MESMO batch; em transição (carregando/pausado)
+  // recusa com 503 em vez de gravar por baixo na planilha. O gate de admin acima não muda.
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (destino.noD1) {
+    const campos = {
+      imagem_url: body.imagem_url.trim(),
+      link_destino: body.link_destino?.trim() || "",
+      ativo,
+      ordem: Number(ordem),
+      legenda: body.legenda?.trim() || "",
+    };
+    if (body.id) {
+      const atual = await lerBannerCruDoD1(body.id);
+      if (!atual) return jsonResponse({ ok: false, error: "Banner não encontrado." }, 404);
+      await editarBannerNoD1({ id: body.id, linha: atual.linha, ...campos });
+      return jsonResponse({ ok: true, id: body.id });
+    }
+    const idNovo = genId("BANNER");
+    await gravarBannerNoD1({
+      id: idNovo, ...campos, data: new Date().toISOString(), telegram_id: body.tgId || "",
+      linha: await proximaLinhaSocial("SOCIAL_BANNERS"),
+    });
+    return jsonResponse({ ok: true, id: idNovo });
+  }
 
   // Aba SOCIAL_BANNERS não existia na planilha real — sem isso, appendRow
   // falhava silenciosamente (erro de range engolido depois de 3 tentativas,
@@ -1054,6 +1548,15 @@ export async function deleteSocialBannerController(request: Request): Promise<Re
 
   const body = (await request.json().catch(() => ({}))) as { id?: string };
   if (!body.id) return jsonResponse({ ok: false, error: "id é obrigatório." }, 400);
+
+  const destino = await destinoDaEscrita();
+  if (destino.recusa) return destino.recusa;
+  if (destino.noD1) {
+    const atual = await lerBannerCruDoD1(body.id);
+    if (!atual) return jsonResponse({ ok: false, error: "Banner não encontrado." }, 404);
+    await excluirBannerNoD1(body.id, atual.linha);
+    return jsonResponse({ ok: true });
+  }
 
   const rows = await googleSheetsService.usuarios.readValues(SHEETS.banners);
   const rowIndex = rows.findIndex((row, i) => i > 0 && normalizeText(row[0]) === body.id);

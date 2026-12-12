@@ -20,6 +20,8 @@ import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { dadosDaTela } from './dados-editor-2-3.mjs';
+import { DADOS_SOCIAL } from './dados-social-4.mjs';
+import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
 import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
@@ -308,27 +310,76 @@ const TELAS_NOVAS = [
     await page.locator('[data-folha="adicionar-faixa"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
+  // Fase 4 (Task 9-11): o Social do Beta (feed, o ⋯ do post, os comentários, o filtro de redes e o "Interagindo como"). Sem exceção nova.
+  { nome: 'social', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'social-menu-post', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByText('Opções do post').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'social-comentarios', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Comentários' }).click();
+    await page.waitForTimeout(1500);
+  } },
+  { nome: 'social-redes', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('[data-filtro-redes]').click();
+    await page.getByRole('list', { name: 'Filtrar o feed por rede' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'social-interagir-como', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('[data-interagindo-como]').click();
+    await page.waitForTimeout(1200);
+  } },
+  // Fase 4 (Task 16-17): a Imprensa no Beta (News, Revistas, Entrevistas, Forbes, a News e as folhas dela). Sem exceção nova.
+  // Metacritic e Empirefork (conteúdo antigo reaproveitado, corrigido só no visual/toque pela R14) entram como as demais.
+  ...[['news', 'News'], ['revistas', 'Revistas'], ['entrevistas', 'Entrevistas'], ['forbes', 'Forbes'], ['metacritic', 'Metacritic'], ['empirefork', 'Empirefork']].map(([id, rotulo]) => ({ nome: `imprensa-${id}`, url: `/acervo?aba=${rotulo}`, dados: 'imprensa', abrirFolha: async (page) => {
+    await page.waitForTimeout(1200);
+  } })),
+  { nome: 'imprensa-news-leitura', url: '/acervo?aba=News', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.locator('[data-news="nw-1"] button').first().click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'imprensa-news-editor', url: '/acervo?aba=News', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Publicar notícia' }).click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'imprensa-revista', url: '/acervo?aba=Revistas', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.getByText('Rolling Empire · Nov').first().click();
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
     await page.locator('[data-inv="FO-4"]').click();
     await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
 ];
+// O wrangler local reinicia sozinho de tempos em tempos (laco.sh): uma navegação recusada ganha até 4 tentativas antes de valer como falha.
+async function irPara(page, url, opcoes) {
+  for (let vez = 1; ; vez++) {
+    try { return await page.goto(url, opcoes); } catch (e) {
+      if (vez >= 4 || !/ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE/.test(String(e))) throw e;
+      await new Promise((ok) => setTimeout(ok, 8000));
+    }
+  }
+}
 async function abrirNova(w, h, dados = DADOS_MEDIR) {
   const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados, base: BASE });
   if (dados !== DADOS_MEDIR) await simularFotosLook(r.page);
   coletarErros(r.page, BASE, erros);
   // uma visita rápida grava o estado do Beta no aparelho (sem ele o 1º desenho seria o da versão anterior)
-  await r.page.goto(BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
+  await irPara(r.page, BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
   return r;
 }
 const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
   for (const [w, h] of VISTAS) {
-    const { page, ctx } = await abrirNova(w, h, t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+    const { page, ctx } = await abrirNova(w, h, t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
     const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
     try {
-      await page.goto(BASE + t.url);
+      await irPara(page, BASE + t.url);
       await page.waitForLoadState('networkidle').catch(() => {});
       await page.waitForTimeout(1500);
       if (t.abrirFolha) await t.abrirFolha(page);

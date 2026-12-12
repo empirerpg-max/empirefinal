@@ -1,0 +1,4 @@
+669/671 OK
+FALHA erro de console: Failed to load resource: the server responded with a status of 500 (Internal Server Error) (http://localhost:8799/assets/router-WrRO0ey-.js)
+FALHA erro de console: Failed to load resource: net::ERR_FAILED (http://localhost:8799/assets/index-iLuS9hyS.js)
+2 falha(s) em 671 verificações

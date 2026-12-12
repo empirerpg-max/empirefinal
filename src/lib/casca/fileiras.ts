@@ -1,5 +1,6 @@
 // Itens das fileiras de seção do Beta (Início e Social › Imprensa).
 import type { FileiraId } from "./abas";
+import { abaDaUrl } from "../social/abas";
 
 export type ItemFileira = {
   id: string;
@@ -18,11 +19,10 @@ export const ITENS_INICIO: readonly ItemFileira[] = [
 
 export const ITENS_SOCIAL: readonly ItemFileira[] = [
   { id: "Feed", rotulo: "Feed", para: "/social", busca: { aba: "Feed" } },
+  { id: "Videos", rotulo: "Vídeos", para: "/social", busca: { aba: "Videos" } },
   { id: "Midia", rotulo: "Tá na Mídia", para: "/social", busca: { aba: "Midia" } },
-  { id: "Industry", rotulo: "Perfis", para: "/social", busca: { aba: "Industry" } },
-  { id: "News", rotulo: "News", para: "/social", busca: { aba: "News" } },
-  { id: "Settings", rotulo: "Config", para: "/social", busca: { aba: "Settings" } },
   { id: "imprensa", rotulo: "Imprensa", para: "/acervo" },
+  { id: "Perfis", rotulo: "Perfis", para: "/social", busca: { aba: "Perfis" } },
 ];
 
 export function itensDaFileira(f: FileiraId): readonly ItemFileira[] {
@@ -34,7 +34,8 @@ export function itensDaFileira(f: FileiraId): readonly ItemFileira[] {
  * Premiações: a aba `/?aba=premiacoes` e a vitrine `/awards` (que fica nela).
  */
 export function itemSelecionado(f: FileiraId, pathname: string, search: Record<string, unknown>): string {
-  if (f === "social") return "imprensa";
+  // Imprensa: `/acervo` (qualquer aba) e o link antigo `/social?aba=News`, que o Beta leva para lá.
+  if (f === "social") return pathname === "/social" && search.aba !== "News" ? abaDaUrl(search) : "imprensa";
   if (pathname === "/tv") return "tv";
   if (pathname === "/tours") return "turnes";
   if (pathname === "/awards" || (pathname === "/" && search.aba === "premiacoes")) return "premiacoes";

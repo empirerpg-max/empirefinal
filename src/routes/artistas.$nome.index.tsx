@@ -1154,9 +1154,11 @@ function SocialTab({ nome }: { nome: string }) {
     }).catch(() => alive && setPerfis([]));
     // Prévia real dos posts do artista — antes a aba só levava pra outra
     // tela pra ver isso; agora já mostra a grade de posts aqui mesmo.
-    api.listarPostsSocial().then((list) => {
+    // O servidor já filtra pelo autor (índice autor+data); o filtro de Story e a ordem seguem aqui, como antes.
+    api.listarPostsSocial({ autor: nome }).then((resp) => {
+      const itens = (resp as { itens: any[] }).itens;
       if (!alive) return;
-      const mine = (list || [])
+      const mine = (itens || [])
         .filter((p: any) => (p.autor || "").trim().toLowerCase() === nome.trim().toLowerCase())
         // Stories não são post permanente — não devem aparecer na grade do
         // feed do artista, só na fileira de destaques da Social.

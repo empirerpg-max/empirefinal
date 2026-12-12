@@ -5,20 +5,20 @@
 #
 # Uso: scripts/conferir-tv.sh            (tudo)
 #      PULAR=navegador scripts/conferir-tv.sh   (só testes e tsc)
-# Precisa dos servidores rodando: app em :8799 e a base da fase em :8796
+# Precisa dos servidores rodando: app em :8799 e a base da fase em :8798
 # (BASE_ANTERIOR e BASE_SALA, as duas na MESMA base — ver abaixo).
 #   scripts/laco.sh /home/user/empirefinal 8799
-#   scripts/laco.sh /home/user/base-faseD  8796   (git worktree add /home/user/base-faseD 0e56c0a7)
+#   scripts/laco.sh /home/user/base-fase4  8798   (git worktree add /home/user/base-fase4 4fbfbf8)
 set -u
 cd "$(dirname "$0")/.."
 LOG="${TMPDIR:-/tmp}/conferir-tv"; mkdir -p "$LOG"
-# Base da fase D: o merge-base da branch com o main (0e56c0a7). As bases velhas das
-# fases 1d/2+3 (c805f06 em :8798, 655e862 em :8797) ficaram para trás — comparar com
-# elas provava "idêntico à versão de duas fases atrás", não à versão de hoje.
-# A sala fixa (`?sala=ao-vivo`) JÁ existe em 0e56c0a7, então uma base só serve às duas
+# Base da fase 4: o merge-base da branch com o main (4fbfbf8, a fase D já no main). As bases
+# velhas (0e56c0a7 da fase D em :8796, c805f06 e 655e862 das fases 1d/2+3) ficaram para trás —
+# comparar com elas provava "idêntico à versão de fases atrás", não à versão de hoje.
+# A sala fixa (`?sala=ao-vivo`) JÁ existe nela, então uma base só serve às duas
 # variáveis; BASE_SALA continua separada para o dia em que a base da sala divergir.
 APP="${APP:-http://localhost:8799}"                        # este repositório
-BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8796}"   # base da fase D (0e56c0a7)
+BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8798}"   # base da fase 4 (4fbfbf8)
 BASE_SALA="${BASE_SALA:-$BASE_ANTERIOR}"                  # mesma base (tem a sala fixa)
 ERROS_TSC_CONHECIDOS="${ERROS_TSC_CONHECIDOS:-1}"
 falhas=0
@@ -59,28 +59,66 @@ servidor_caiu() { # arquivo de log da etapa
   grep -qE '(500 \(Internal Server Error\)|net::ERR_FAILED) \(https?://[^)]*/assets/|/assets/[^ ]+ (500|net::ERR_FAILED)|ERR_CONNECTION_REFUSED|ECONNREFUSED' "$1"
 }
 
+# Reinício do servidor DURANTE a etapa (ruling R32): em vez de reconhecer a mensagem de erro (perdoar "TimeoutError"
+# perdoaria o sintoma de um defeito de produto), observa-se o PID que escuta cada porta antes e depois da etapa. O
+# `laco.sh` levanta um `workerd` novo a cada queda, então PID diferente = o servidor reiniciou no meio. Sem reinício,
+# um timeout continua reprovando na hora.
+pid_porta() { # porta
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | sort | head -1
+}
+pids_servidores() { # "pid_app/pid_anterior"
+  echo "$(pid_porta "${APP##*:}")/$(pid_porta "${BASE_ANTERIOR##*:}")"
+}
+
+# Por que a etapa que falhou ganha outra chance (vazio = não ganha). Argumentos: log da etapa, nome,
+# PIDs de antes. Grava em MOTIVO_TIPO se a causa foi o servidor morrer ("servidor") ou jitter de
+# medição ("jitter"): são tolerâncias diferentes (ver TENTATIVAS_SERVIDOR).
+motivo_segunda_chance() {
+  if servidor_caiu "$1"; then printf 'servidor\tservidor caiu no meio (arquivo de /assets/ sem resposta)\n'; return 0; fi
+  local agora; agora=$(pids_servidores)
+  if [ "$3" != "$agora" ]; then printf 'servidor\tservidor reiniciou durante a etapa (PID de antes %s, de agora %s)\n' "$3" "$agora"; return 0; fi
+  if medicao_de_tempo "$2"; then printf 'jitter\tetapa de medição de tempo (jitter do contêiner)\n'; return 0; fi
+  return 1
+}
+
+# Quantas tentativas uma etapa pode ter ao todo, por motivo.
+#
+# `wrangler dev` morre sozinho (saída 0) quando o ProxyWorker dele leva um "Network connection lost"
+# — bug do próprio wrangler, registrado no log interno dele
+# (`~/.config/.wrangler/logs/wrangler-*.log`: "Error in ProxyController: Error inside ProxyWorker ...
+# cause: Network connection lost."). Em 11/12 isso aconteceu 4 vezes numa rodada, e `tv-beta-notificacoes`
+# (a etapa que abre e fecha mais contextos de navegador, o que provoca o bug) caiu nas DUAS tentativas
+# que tinha. Com uma repetição só, a conferência passa a depender de sorte, e não dá para apresentar
+# "passou" assim. Então queda de servidor COMPROVADA (PID da porta mudou, ou /assets/ sem resposta)
+# vale até 3 tentativas; jitter de medição continua valendo 2, e falha de produto continua reprovando
+# na primeira — nada aqui perdoa mensagem de erro, só servidor morto com prova.
+TENTATIVAS_SERVIDOR="${TENTATIVAS_SERVIDOR:-3}"
+TENTATIVAS_JITTER="${TENTATIVAS_JITTER:-2}"
+
 etapa() { # nome, comando...
   local nome="$1"; shift
   local arq="$LOG/$(echo "$nome" | tr ' /' '__').log"
-  if "$@" > "$arq" 2>&1; then
-    echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1)"
-  elif servidor_caiu "$arq" || medicao_de_tempo "$nome"; then
-    if servidor_caiu "$arq"; then
-      echo "        $nome: servidor caiu no meio (arquivo de /assets/ sem resposta); repetindo UMA vez"
-    else
-      echo "        $nome: etapa de medição de tempo (jitter do contêiner); repetindo UMA vez"
-    fi
-    esperar_servidores
+  local pids_antes motivo tipo limite tentativa=1 sufixo
+  while :; do
+    pids_antes=$(pids_servidores)
     if "$@" > "$arq" 2>&1; then
-      echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1) (2a tentativa)"
-    else
-      echo "FALHOU  $nome  (log: $arq)"; tail -20 "$arq" | sed 's/^/        /'
-      falhas=$((falhas+1))
+      sufixo=""; [ "$tentativa" -gt 1 ] && sufixo=" (${tentativa}a tentativa)"
+      echo "OK      $nome $(grep -Eo '[0-9]+ ?/ ?[0-9]+|[0-9]+ pass' "$arq" | tail -1)$sufixo"
+      return 0
     fi
-  else
-    echo "FALHOU  $nome  (log: $arq)"; tail -20 "$arq" | sed 's/^/        /'
-    falhas=$((falhas+1))
-  fi
+    if ! motivo=$(motivo_segunda_chance "$arq" "$nome" "$pids_antes"); then break; fi
+    tipo="${motivo%%	*}"; motivo="${motivo#*	}"
+    if [ "$tipo" = servidor ]; then limite="$TENTATIVAS_SERVIDOR"; else limite="$TENTATIVAS_JITTER"; fi
+    if [ "$tentativa" -ge "$limite" ]; then
+      echo "        $nome: $motivo, mas já gastou as $limite tentativas"
+      break
+    fi
+    tentativa=$((tentativa+1))
+    echo "        $nome: $motivo; repetindo (tentativa $tentativa de $limite)"
+    esperar_servidores
+  done
+  echo "FALHOU  $nome  (log: $arq)"; tail -20 "$arq" | sed 's/^/        /'
+  falhas=$((falhas+1))
 }
 
 checar_tsc() {
@@ -111,6 +149,11 @@ etapa "peneira do servidor caído (prova)" bash scripts/checar-peneira-servidor-
 # Mesma ideia para o veredito de pixels do `anterior-igual`: o controle (mesmo servidor
 # contra ele mesmo) absolve ruído de rasterização, e NÃO pode absolver diferença real.
 etapa "veredito de pixels do anterior-igual (prova)" bun test scripts/anterior-igual-ruido.test.ts
+etapa "controle de HTML do anterior-igual (prova)" bun test scripts/anterior-igual-html-ruido.test.ts
+# O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
+# toque do vizinho: juntar os dois cega a única checagem que protege a versão no ar da
+# mudança global de CSS (`.toque-44 button::after`, que vale nas duas versões).
+etapa "comparador de toque (prova)" bun test scripts/social-comparar-toque.test.ts
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
 # A rota do tópico de álbum tem de devolver o MESMO álbum da listagem (faixas, encarte,
 # artista do título). Foi o bug de 09/12 no Beta: álbum sem faixa nenhuma e assinado pelo
@@ -130,6 +173,9 @@ etapa "testes do medidor de custo" bun test scripts/medir-custo-servidor.test.ts
 # Depois de BAIXAR o número, regravar com `bun scripts/leituras-sem-faixa.ts --gravar`.
 etapa "leituras sem faixa de células (catraca)" bun scripts/leituras-sem-faixa.ts --conferir
 etapa "testes da catraca de leituras" bun test scripts/leituras-sem-faixa.test.ts
+# d1/schema.sql tem de bater com os CREATE dos serviços (índice velho não é recriado pelo IF NOT EXISTS).
+etapa "d1/schema.sql x serviços (catraca)" bun scripts/schema-vs-servico.ts
+etapa "testes da catraca do schema" bun test scripts/schema-vs-servico.test.ts
 # Fase D (Task 12): catraca dos intervalos que correm com a aba ESCONDIDA. Pede
 # `agendarVisivel` (src/lib/intervaloVisivel.ts) em todo intervalo novo.
 etapa "intervalos sem guarda de visibilidade (catraca)" bun scripts/polling-sem-visibilidade.ts --conferir
@@ -171,6 +217,12 @@ etapa "testes da fase D (cache compartilhado e faixas)" bun test \
   scripts/semanas-edicao-charts-kv.test.ts \
   scripts/forum-topico-faixa.test.ts
 etapa "testes isolados (mock.module)" isolados
+# Fase 4 (Empire Social no D1): os testes do Social que NÃO usam mock.module (conversão, carga, leitura paginada,
+# validação). Os que usam (escrita, seguidores, rotas de admin) já entram em "testes isolados" acima.
+etapa "padrão de portas do pré-voo (catraca + prova)" bash -c "bash scripts/checar-padrao-servidores.sh && bash scripts/checar-padrao-servidores.sh --prova"
+etapa "testes do Social na lista (catraca + prova)" bash -c "bash scripts/checar-testes-na-lista.sh && bash scripts/checar-testes-na-lista.sh --prova"
+etapa "testes do Social no D1 (fase 4)" bun test scripts/social-d1-conversao.test.ts scripts/social-d1-migracao.test.ts \
+  scripts/social-paginacao.test.ts scripts/social-posts-d1.test.ts scripts/social-validacao.test.ts scripts/social-abas.test.ts scripts/social-feed.test.ts scripts/social-perfil.test.ts scripts/social-perfis-busca.test.ts scripts/social-perfil-cache.test.ts scripts/social-imprensa.test.ts
 
 if [ "${PULAR:-}" != "navegador" ]; then
   # PRÉ-VOO (2 s): os servidores servem um app que ARRANCA? Em 09/12 um `bun run build`
@@ -201,6 +253,8 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # casca-1d e tv-enquete-nota rodam as duas versões sozinhos (ignoram VERSAO).
   # /tv e / contra a base da fase D (0e56c0a7); a sala fixa (?sala=ao-vivo) já existe
   # nela, então BASE_SALA aponta para a mesma base.
+  # /social?novo=1 volta (R24): o composer ganhou `data-peca-social` e a classe `toque-44` (R14); a exceção NOMEADA `ganchos-r24`, aprovada pelo dono em 10/12 (R24), tira só esses dois ganchos do HTML do DEPOIS (scripts/navegador/ganchos-r24.mjs); o pixel é comparado inteiro.
+  etapa "anterior-igual (Social, extração e peças)" env ETAPA=social-extracao ANTES="$BASE_ANTERIOR" ROTAS="/social,/social?novo=1" node scripts/navegador/anterior-igual.mjs
   etapa "anterior-igual (/tv, /)" env ETAPA=tv-inicio-perfil ANTES="$BASE_ANTERIOR" ROTAS="/tv,/,/perfil" node scripts/navegador/anterior-igual.mjs
   # Task 15 mexeu no sino e no Meu Império: o painel do sino ABERTO (/, /perfil, /tv) tem de ficar igual.
   etapa "anterior-igual (sino aberto)" env ETAPA=sino-aberto ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs
@@ -215,9 +269,29 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Fase D (Task 12): percepção de velocidade. Com `/api/*` a 3 s, nenhuma tela do caminho de
   # jogador pode ficar com o miolo branco aos 700 ms (esqueleto ou texto), e a resposta tem de
   # mudar a tela quando chega. Tela nova com `Suspense fallback` vazio reprova aqui.
+  # Veredito da 1a foto: "nada pintou" (contêiner lento) e "miolo branco" (tela quebrada)
+  # são estados opostos e chamavam-se igual. O teste prende a diferença e prende que a
+  # repetição cobre só o primeiro — defeito reprova na primeira tentativa.
+  etapa "veredito da fase D (prova)" bun test scripts/percepcao-d-veredito.test.ts
   etapa "percepção de velocidade (fase D)" node scripts/navegador/percepcao-d.mjs
   etapa "percepção de velocidade (prova do mecanismo)" node scripts/navegador/percepcao-d.mjs --prova
   etapa "tetos de pedidos 2+3" node scripts/navegador/tetos-2-3.mjs
+  # Fase 4 (E1): pedidos do Social (abrir, rolar 3 páginas, perfil do artista) contra a base de antes da fase 4 (:8798) + a prova do mecanismo.
+  etapa "tetos de pedidos 4" node scripts/navegador/tetos-4.mjs
+  etapa "testes dos tetos 4" bun test scripts/tetos-4.test.ts
+  # E1, rodada 1 (I1): Stories, perfil do artista e link direto com a 1ª página do feed cheia de posts mais novos.
+  etapa "social-i1 (Stories, perfil, link direto)" node scripts/navegador/social-i1.mjs
+  # Fase 4 (E2, Tasks 8-11): peças antigas do Social (alvo 44 px, contraste e sem "…" só no Beta, voltar, pixels da versão anterior) e a tela nova (casca, feed, repost).
+  etapa "social-pecas-antigas" node scripts/navegador/social-pecas-antigas.mjs
+  etapa "social-4 (casca, feed, repost)" node scripts/navegador/social-4.mjs
+  etapa "imprensa-4 (abas, News, links e modais)" node scripts/navegador/imprensa-4.mjs
+  etapa "anterior-igual (Imprensa e Social)" env ETAPA=imprensa ANTES="$BASE_ANTERIOR" ROTAS="/acervo,/social" node scripts/navegador/anterior-igual.mjs
+  # Metacritic e Empirefork não têm URL própria na versão anterior: a rota leva `|clicar=<botão>`
+  # e o roteiro clica na aba. Etapa separada para não mudar os dados gravados de `/acervo` e
+  # `/social` acima. A fase mexeu no CSS de link dessas duas abas nas DUAS versões
+  # (`[data-peca-social="imprensa-antiga"] a::after`), então sem elas a prova de "versão
+  # anterior idêntica" tem buraco exatamente onde houve mudança.
+  etapa "anterior-igual (Metacritic e Empirefork)" env ETAPA=imprensa-abas ANTES="$BASE_ANTERIOR" DADOS_EXTRA=imprensa ROTAS="/acervo|clicar=Metacritic,/acervo|clicar=Empirefork" node scripts/navegador/anterior-igual.mjs
   etapa "charts-2-3" node scripts/navegador/charts-2-3.mjs
   # Fase 2+3 (Tasks 8 a 11): Início, Buscar, gênero, Biblioteca e salvar (imprime "INV <id>" para o inventário).
   etapa "catalogo-2-3" node scripts/navegador/catalogo-2-3.mjs

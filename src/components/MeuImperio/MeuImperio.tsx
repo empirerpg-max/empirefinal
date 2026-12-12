@@ -188,6 +188,13 @@ export function MeuImperio({
           apoio="Editar músicas, vídeos, álbuns e pre-saves"
           to="/meus-lancamentos"
         />
+        <LinhaImperio
+          icone={UserCog}
+          cor="bg-fuchsia-600"
+          rotulo="Configurar meus perfis"
+          apoio="Instagram, Twitter e TikTok do seu artista"
+          to="/social/perfis"
+        />
         {/* MeusSpotlightBanners fica no início da Gestão (Gestao.tsx). */}
         <LinhaImperio
           icone={Image}

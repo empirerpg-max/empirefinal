@@ -11,6 +11,10 @@
 //   node scripts/navegador/anterior-igual.mjs
 //   opcional: ROTAS=/,/perfil,/empire-play/gestao,/social,/ponto  LARGURAS=390,1300
 //   (/album/a1 é um álbum simulado: a 1ª faixa toca antes da foto, com a barra fixa do álbum)
+//   opcional: DADOS_EXTRA=imprensa — junta os dados simulados da Imprensa (Metacritic, Empirefork, Forbes, revistas, News) por cima
+//   dos de sempre. Só entra quando pedido: as outras etapas seguem com os dados que sempre tiveram.
+//   opcional: uma rota pode terminar em `|clicar=<botão>` — depois de abrir, toca no botão desse nome (ex.:
+//   `/acervo|clicar=Metacritic`, `/acervo|clicar=Empirefork`: as abas da Imprensa antiga não têm URL própria na versão anterior).
 //   opcional: SINO=aberto — toca no sino antes da foto (painel das notificações aberto).
 //   opcional: ATRASO_ESTADO_MS=2000 — o aparelho já tem o estado do Beta guardado (visita antes uma tela leve) e a resposta do
 //   /api/beta/estado demora esse tempo; a versão anterior tem de desenhar a rota na hora, sem esperar o servidor do Beta
@@ -19,16 +23,31 @@
 //   recarregar, com o mini player de hoje na tela (ou o expandido aberto); o áudio é pausado
 //   no início (0:00) antes da foto, para as duas fotos serem iguais.
 //
+// EXCEÇÃO NOMEADA `seguidores-formula` (fase 4, R8 — decisão do dono: seguidores deixam de ser a coluna G da
+// planilha e passam a ser calculados pelo uso do perfil, então o número e o texto da caixa mudam de propósito):
+// só dentro dos elementos marcados com o atributo `data-seguidores` (no app de HOJE) o texto e os pixels podem
+// diferir; o resto da página continua byte a byte e pixel a pixel. As caixas são achadas no DEPOIS e o mesmo
+// caminho no DOM é mascarado no ANTES. Qualquer diferença FORA das caixas (inclusive deslocamento causado por
+// um número mais largo) reprova. Se a rodada tinha caixas e a diferença não ocorreu, imprime AVISO — a fase 6
+// remove a exceção e este bloco junto com o atributo. Prova nos dois sentidos: anterior-igual-prova.mjs.
+//
+// EXCEÇÃO NOMEADA `ganchos-r24` (APROVADA PELO DONO em 10/12, "Pode" — ruling R24): no HTML do DEPOIS tira só o atributo
+// `data-peca-social` e a classe `toque-44` (ganchos da correção invisível do R14 nas peças antigas do Social) antes de comparar;
+// o pixel segue comparado inteiro e qualquer outra diferença reprova. Detalhes e saída alternativa: ganchos-r24.mjs.
+//
 // Perfis: jogador com a chave do Beta desligada; admin na versão anterior (com a faixa
 // do Beta). Sai com código 1 e grava em saida/anterior-diff/<rota>-<largura>-<perfil>.{html.diff,png}.
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tirarGanchosR24 } from './ganchos-r24.mjs';
 import { vereditoDePixels } from './veredito-pixels.mjs';
+import { ruidoEntre, unirRuidos, htmlIgualComControle } from './html-ruido.mjs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { carregarPlaywright, abrirPagina, normalizarHtml, DADOS_INICIO, DADOS_ALBUM } from './comum.mjs';
+import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
 
 const ANTES = process.env.ANTES || 'http://localhost:8796';
 const DEPOIS = process.env.DEPOIS || 'http://localhost:8799';
@@ -38,6 +57,8 @@ const PLAYER = process.env.PLAYER || '';
 // Maior diferença (em pixels) que ainda pode ser ruído de pintura e merece recaptura.
 const RUIDO_MAX_PX = process.env.RUIDO_MAX_PX !== undefined && process.env.RUIDO_MAX_PX !== '' ? Number(process.env.RUIDO_MAX_PX) : 50;
 const ATRASO = Number(process.env.ATRASO_ESTADO_MS) || 0;
+// Capturas extras de cada servidor para o controle de HTML (só quando o HTML difere).
+const CONTROLE_HTML_CAPTURAS = Number(process.env.CONTROLE_HTML_CAPTURAS) || 3;
 // SINO=aberto: antes da foto, toca no sino (painel de notificações aberto, igual nas duas versões).
 const SINO = process.env.SINO || '';
 if (PLAYER && !['mini', 'aberto'].includes(PLAYER)) { console.error('PLAYER deve ser mini ou aberto'); process.exit(2); }
@@ -53,6 +74,7 @@ const PERFIS = [
 const DADOS = {
   ...DADOS_INICIO,
   ...DADOS_ALBUM,
+  ...(process.env.DADOS_EXTRA === 'imprensa' ? DADOS_IMPRENSA : {}),
   '/api/user/me': { success: true, data: { artistName: 'Artista Teste', telegramId: 'jogador-teste', playerName: 'João', associatedArtists: ['Artista Teste'] } },
   '/api/artistas/perfil': { success: true, data: { nome: 'Artista Teste', pais: '', generoPrincipal: '' } },
   '/api/presave/minhas-campanhas': { success: true, data: [{
@@ -80,7 +102,8 @@ const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 
 /** Abre a rota, espera assentar e devolve HTML + PNG da tela inteira. */
-async function capturar(base, rota, largura, perfil) {
+async function capturar(base, rotaCompleta, largura, perfil, caminhosDoDepois = null) {
+  const [rota, clicar] = rotaCompleta.split('|clicar='); // `|clicar=<botão>`: ver o cabeçalho
   const { page, ctx, erros } = await abrirPagina(browser, { largura, perfil: perfil.perfil, beta: perfil.beta, base, dados: DADOS });
   let cedo = null;
   if (ATRASO) {
@@ -102,6 +125,10 @@ async function capturar(base, rota, largura, perfil) {
   }
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(ATRASO ? 3000 : 2500);
+  if (clicar) {
+    await page.getByRole('button', { name: new RegExp(`^\\s*${clicar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') }).first().click({ timeout: 10000 });
+    await page.waitForTimeout(1500);
+  }
   // /album/a1 (simulado): toca a 1ª faixa para a barra fixa do álbum aparecer na foto.
   if (/^\/album\//.test(rota)) {
     await page.locator('li', { hasText: 'Primeira' }).locator('button').first().click({ timeout: 10000 }).catch(() => {});
@@ -119,10 +146,61 @@ async function capturar(base, rota, largura, perfil) {
     await page.locator('button[aria-label*="otificações"]').first().click({ timeout: 10000 });
     await page.waitForTimeout(900);
   }
-  const html = await page.evaluate(() => document.documentElement.outerHTML);
+  // Exceção `seguidores-formula`: acha as caixas (no DEPOIS pelo atributo; no ANTES pelo mesmo caminho do DOM).
+  const achadas = await page.evaluate((caminhos) => {
+    const pegar = (c) => c.reduce((el, i) => (el ? el.children[i] : null), document.documentElement);
+    const caminhoDe = (el) => { const c = []; for (let e = el; e && e !== document.documentElement; e = e.parentElement) c.unshift([...e.parentElement.children].indexOf(e)); return c; };
+    const lista = caminhos ? caminhos.map(pegar) : [...document.querySelectorAll('[data-seguidores]')];
+    return {
+      caminhos: caminhos || lista.map(caminhoDe),
+      caixas: lista.map((el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; }),
+      textos: lista.map((el) => (el ? el.textContent : null)),
+    };
+  }, caminhosDoDepois);
+  // A foto sai ANTES de mascarar o texto (o texto mascarado mudaria o layout).
   const png = await page.screenshot({ fullPage: true, animations: 'disabled' });
+  const html = await page.evaluate((caminhos) => {
+    const pegar = (c) => c.reduce((el, i) => (el ? el.children[i] : null), document.documentElement);
+    for (const el of caminhos.map(pegar)) {
+      if (!el) continue;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeValue = '';
+      el.removeAttribute('data-seguidores');
+    }
+    return document.documentElement.outerHTML;
+  }, achadas.caminhos);
   await ctx.close();
-  return { html, png, erros, cedo };
+  return { html, png, erros, cedo, caminhos: achadas.caminhos, caixas: achadas.caixas, textos: achadas.textos };
+}
+
+/** Par de capturas: o DEPOIS primeiro (ele tem o atributo), o ANTES pelos mesmos caminhos. */
+async function capturarPar(rota, largura, perfil) {
+  const depois = await capturar(DEPOIS, rota, largura, perfil);
+  const antes = await capturar(ANTES, rota, largura, perfil, depois.caminhos);
+  return { antes, depois };
+}
+
+/** União (por caixa marcada) da área do ANTES e do DEPOIS: é por onde a diferença da exceção pode passar. */
+function caixasDaExcecao(antes, depois) {
+  return depois.caixas.map((d, i) => {
+    const a = antes.caixas[i];
+    if (!d && !a) return null;
+    const [x0, y0, x1, y1] = [d, a].filter(Boolean).reduce((m, c) => [Math.min(m[0], c.x), Math.min(m[1], c.y), Math.max(m[2], c.x + c.w), Math.max(m[3], c.y + c.h)], [Infinity, Infinity, -Infinity, -Infinity]);
+    return { x: Math.floor(x0), y: Math.floor(y0), w: Math.ceil(x1 - x0) + 1, h: Math.ceil(y1 - y0) + 1 };
+  }).filter(Boolean);
+}
+
+/** Pinta de uma cor só as caixas da exceção, nas duas fotos, antes de comparar os pixels. */
+async function taparCaixas(png, caixas) {
+  if (!caixas.length) return png;
+  const { width, height } = await sharp(png).metadata();
+  const blocos = [];
+  for (const c of caixas) {
+    const left = Math.max(0, c.x), top = Math.max(0, c.y);
+    const w = Math.min(width - left, c.w - (left - c.x)), h = Math.min(height - top, c.h - (top - c.y));
+    if (w > 0 && h > 0) blocos.push({ input: { create: { width: w, height: h, channels: 4, background: { r: 255, g: 0, b: 255, alpha: 1 } } }, left, top });
+  }
+  return blocos.length ? sharp(png).composite(blocos).png().toBuffer() : png;
 }
 
 /** Id do build que o app mostra no rodapé do perfil ("build 1796146021601"), se houver. */
@@ -139,8 +217,8 @@ function diffHtml(a, b) {
 }
 
 /** Quantidade de pixels diferentes entre dois PNGs (tamanho diferente = tudo). */
-async function pixelsDiferentes(pngA, pngB) {
-  const [a, b] = await Promise.all([pngA, pngB].map((p) => sharp(p).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+async function pixelsDiferentes(pngA, pngB, caixas = []) {
+  const [a, b] = await Promise.all([pngA, pngB].map(async (p) => sharp(await taparCaixas(p, caixas)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
   if (a.info.width !== b.info.width || a.info.height !== b.info.height) return { n: -1, motivo: `tamanho ${a.info.width}x${a.info.height} vs ${b.info.width}x${b.info.height}` };
   let n = 0;
   // Caixa dos pixels diferentes: 9 px soltos não dizem nada, "x 24..39, y 612..614" diz qual elemento é.
@@ -157,16 +235,39 @@ async function pixelsDiferentes(pngA, pngB) {
 }
 
 let total = 0;
+let excecaoArmou = 0, excecaoOcorreu = 0, ganchosR24 = 0;
 const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
   const id = `${rota.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'inicio'}-${largura}-${perfil.nome}${PLAYER ? `-player-${PLAYER}` : ''}${SINO ? '-sino' : ''}`;
-  let antes = await capturar(ANTES, rota, largura, perfil);
-  let depois = await capturar(DEPOIS, rota, largura, perfil);
+  let { antes, depois } = await capturarPar(rota, largura, perfil);
+  let caixas = caixasDaExcecao(antes, depois);
   // A lista de modulepreload do <head> não conta (ver normalizarHtml).
-  const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(depois.html, { buildId: idDoBuild(depois.html), semPreload: true });
-  const htmlIgual = hA === hD;
-  let px = await pixelsDiferentes(antes.png, depois.png);
+  const r24 = tirarGanchosR24(depois.html); // exceção `ganchos-r24` (R24, aprovada pelo dono em 10/12): só o DEPOIS perde os dois ganchos
+  ganchosR24 += r24.n;
+  const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(r24.html, { buildId: idDoBuild(depois.html), semPreload: true });
+  let htmlIgual = hA === hD;
+  // Controle de HTML (pendência 12, R32): o HTML difere? Captura a mesma rota do MESMO servidor mais vezes (os dois lados) e só
+  // normaliza o que o controle viu mudar sozinho, linha a linha. O que o controle não produziu continua reprovando.
+  let notaControleHtml = '';
+  if (!htmlIgual) {
+    const norm = (h, tirar) => normalizarHtml(tirar ? tirarGanchosR24(h).html : h, { buildId: idDoBuild(h), semPreload: true });
+    const doAntes = [hA], doDepois = [hD];
+    for (let k = 0; k < CONTROLE_HTML_CAPTURAS; k++) {
+      doAntes.push(norm((await capturar(ANTES, rota, largura, perfil, depois.caminhos)).html, false));
+      doDepois.push(norm((await capturar(DEPOIS, rota, largura, perfil)).html, true));
+    }
+    const ruido = unirRuidos(ruidoEntre(doAntes), ruidoEntre(doDepois));
+    const r = htmlIgualComControle(hA, hD, ruido);
+    if (r.igual) { htmlIgual = true; notaControleHtml = `html igual depois do controle (ruído do próprio servidor em ${r.linhasRuido} linha(s))`; }
+  }
+  let px = await pixelsDiferentes(antes.png, depois.png, caixas);
+  // Exceção `seguidores-formula`: a rodada "armou" (tinha caixa marcada) e ela "ocorreu" se o texto de alguma caixa ou
+  // os pixels de dentro delas diferem entre as versões. Armou sem ocorrer = AVISO no fim.
+  const armou = caixas.length > 0;
+  const ocorreu = armou && (depois.textos.some((t, i) => t !== antes.textos[i]) || (await pixelsDiferentes(antes.png, depois.png)).n !== px.n);
+  if (armou) excecaoArmou++;
+  if (ocorreu) excecaoOcorreu++;
   // O Chrome sem tela (rasterização por software) às vezes pinta a MESMA página com 9 px de diferença na curva de uma borda
   // (/artistas: o campo "Buscar artista…"), até comparando o mesmo servidor com ele mesmo (8 cargas: 0 9 9 9 0 0 0; sem mudança
   // no DOM depois de 2 s). Diferença real aparece em TODA captura; ruído de pintura some em alguma. Por isso, se só os pixels
@@ -176,9 +277,9 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   // para uma diferença real que aparece só em parte das cargas não passar como "ruído de pintura".
   while (htmlIgual && px.n > 0 && px.n <= RUIDO_MAX_PX && tentativas < 4) {
     tentativas++;
-    antes = await capturar(ANTES, rota, largura, perfil);
-    depois = await capturar(DEPOIS, rota, largura, perfil);
-    px = await pixelsDiferentes(antes.png, depois.png);
+    ({ antes, depois } = await capturarPar(rota, largura, perfil));
+    caixas = caixasDaExcecao(antes, depois);
+    px = await pixelsDiferentes(antes.png, depois.png, caixas);
   }
   // Se as 4 capturas deram diferença pequena, repetir mais vezes só diminuiria a chance sem
   // decidir nada. O CONTROLE decide: o mesmo servidor contra ele mesmo. Ver veredito-pixels.mjs.
@@ -189,9 +290,9 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
     const amostras = [];
     for (let k = 0; k < 5; k++) {
       const alvo = k % 2 === 0 ? DEPOIS : ANTES;
-      const c1 = await capturar(alvo, rota, largura, perfil);
-      const c2 = await capturar(alvo, rota, largura, perfil);
-      const c = await pixelsDiferentes(c1.png, c2.png);
+      const c1 = await capturar(alvo, rota, largura, perfil, alvo === DEPOIS ? null : depois.caminhos);
+      const c2 = await capturar(alvo, rota, largura, perfil, alvo === DEPOIS ? null : depois.caminhos);
+      const c = await pixelsDiferentes(c1.png, c2.png, caixas);
       amostras.push(Math.max(0, c.n));
       if (c.n >= px.n) break;
     }
@@ -202,7 +303,7 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   const ok = veredito.ok && cedoIgual;
   const corpo = (h) => h.slice(h.indexOf('<body'));
   const soHead = !htmlIgual && corpo(hA) === corpo(hD);
-  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? '' : soHead ? 'html (só <head>)' : 'html', cedoIgual ? '' : `na foto cedo (700 ms, estado do Beta atrasado) a versão anterior ${antes.cedo ? 'já mostra' : 'não mostra'} a tela e a nova ${depois.cedo ? 'já mostra' : 'não mostra'}`, veredito.motivo, tentativas > 1 ? `(captura repetida ${tentativas - 1}x: ${px.n === 0 ? 'ruído de pintura' : controle ? 'controle decidiu' : 'persiste'})` : '');
+  console.log(ok ? 'IGUAL ' : 'DIFERE', id, htmlIgual ? notaControleHtml : soHead ? 'html (só <head>)' : 'html', cedoIgual ? '' : `na foto cedo (700 ms, estado do Beta atrasado) a versão anterior ${antes.cedo ? 'já mostra' : 'não mostra'} a tela e a nova ${depois.cedo ? 'já mostra' : 'não mostra'}`, veredito.motivo, tentativas > 1 ? `(captura repetida ${tentativas - 1}x: ${px.n === 0 ? 'ruído de pintura' : controle ? 'controle decidiu' : 'persiste'})` : '');
   if (!ok) {
     falhas.push(id);
     if (!htmlIgual) writeFileSync(join(SAIDA, `${id}.html.diff`), diffHtml(hA, hD));
@@ -228,5 +329,9 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   }
 }
 await browser.close();
+// Exceção que não ocorreu: só aviso (resolvida? tire a exceção — ver o cabeçalho deste arquivo).
+if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "seguidores-formula" não ocorreu nesta rodada (resolvida? remova-a daqui e o atributo data-seguidores do app na fase 6)');
+else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada em ${excecaoOcorreu} de ${total} combinações (R8)`);
+if (ganchosR24 > 0) console.log(`exceção "ganchos-r24" usada em ${ganchosR24} gancho(s) tirado(s) do HTML do DEPOIS (R24, aprovada pelo dono em 10/12)`);
 console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
 process.exit(falhas.length ? 1 : 0);

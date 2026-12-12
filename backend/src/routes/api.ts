@@ -467,6 +467,11 @@ import {
   limparLinhasOrfasSocialPosts,
   dumpTailPostsController,
   curtirSocialPostController,
+  repostarSocialPostController,
+  seguirSocialController,
+  seguindoSocialController,
+  getSocialPerfilController,
+  getSocialPerfilAtividadeController,
   getSocialComentariosController,
   comentarSocialPostController,
   editSocialCommentController,
@@ -651,6 +656,12 @@ async function despacharApi(
     "/api/admin/notificacoes-d1/ligar",
     "/api/admin/notificacoes-d1/desligar",
     "/api/admin/notificacoes-d1/status",
+    "/api/admin/social-d1/migrar",
+    "/api/admin/social-d1/ligar",
+    "/api/admin/social-d1/desligar",
+    "/api/admin/social-d1/status",
+    "/api/admin/social-d1/contadores",
+    "/api/admin/social-pesos",
     "/api/uso",
     "/api/uso/resumo",
     "/api/admin/registro-album-faixas",
@@ -745,6 +756,11 @@ async function despacharApi(
     "/api/empire-play/report-wrong-content",
     "/api/social/posts",
     "/api/social/curtir",
+    "/api/social/repostar",
+    "/api/social/seguir",
+    "/api/social/seguindo",
+    "/api/social/perfil",
+    "/api/social/perfil/atividade",
     "/api/social/comentarios",
     "/api/social/comentar",
     "/api/social/comentario/editar",
@@ -1044,6 +1060,35 @@ async function despacharApi(
       "../controllers/adminMigrarNotificacoesD1Controller"
     );
     response = await adminMigrarNotificacoesD1Controller(request, acao);
+  } else if (url.pathname.startsWith("/api/admin/social-d1/")) {
+    // Fase 4, Task 2: carga das abas do Social no D1 e virada da leitura. Rota com dono — gate de admin explícito aqui, como a fila de backup.
+    if (!(await requestProvesAdmin(request))) {
+      return new Response(JSON.stringify({ success: false, error: "Acesso restrito ao admin." }), {
+        status: 403,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const acao = url.pathname.split("/").pop() || "";
+    if (acao !== "status" && request.method !== "POST") {
+      return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { adminMigrarSocialD1Controller } = await import(
+      "../controllers/adminMigrarSocialD1Controller"
+    );
+    response = await adminMigrarSocialD1Controller(request, acao);
+  } else if (url.pathname === "/api/admin/social-pesos") {
+    // Fase 4, Task 6: pesos dos seguidores calculados. Só admin, com a mesma prova das rotas do social-d1.
+    if (!(await requestProvesAdmin(request))) {
+      return new Response(JSON.stringify({ success: false, error: "Acesso restrito ao admin." }), {
+        status: 403,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { adminSocialPesosController } = await import("../controllers/adminSocialPesosController");
+    response = await adminSocialPesosController(request);
   } else if (url.pathname === "/api/admin/fila-backup/despachar") {
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
@@ -1460,7 +1505,7 @@ async function despacharApi(
   } else if (url.pathname === "/api/social/posts") {
     response =
       request.method === "GET"
-        ? await getSocialPostsController()
+        ? await getSocialPostsController(request)
         : request.method === "POST"
           ? await createSocialPostController(request)
           : new Response(
@@ -1491,6 +1536,38 @@ async function despacharApi(
       );
     }
     response = await curtirSocialPostController(request, ctx);
+  } else if (url.pathname === "/api/social/repostar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/social/repostar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await repostarSocialPostController(request, ctx);
+  } else if (url.pathname === "/api/social/seguindo") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use GET para /api/social/seguindo." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await seguindoSocialController(request);
+  } else if (url.pathname === "/api/social/perfil" || url.pathname === "/api/social/perfil/atividade") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: `Use GET para ${url.pathname}.` }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = url.pathname === "/api/social/perfil" ? await getSocialPerfilController(request) : await getSocialPerfilAtividadeController(request);
+  } else if (url.pathname === "/api/social/seguir") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/social/seguir." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await seguirSocialController(request);
   } else if (url.pathname === "/api/social/comentarios") {
     if (request.method !== "GET") {
       return new Response(

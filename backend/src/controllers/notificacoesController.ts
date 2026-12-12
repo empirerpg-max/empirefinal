@@ -136,6 +136,16 @@ function montarPush(params: RegistrarNotificacaoParams): {
       tag: "reporte-beta",
     };
   }
+  if (evento === "repost_social") {
+    return {
+      title: "🔁 Novo repost",
+      body: tituloMedia
+        ? `${autorNome} repostou sua publicação: "${truncar(tituloMedia, 80)}"`
+        : `${autorNome} repostou sua publicação`,
+      url: `/social?postId=${encodeURIComponent(topicId)}`,
+      tag: `repost-${topicId}`,
+    };
+  }
   if (evento === "comentario_social") {
     return {
       title: "💬 Novo comentário",

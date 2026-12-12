@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ImageCropModal, type ImageCropOptions } from "@/components/ImageCropModal";
 
 /**
@@ -16,7 +17,21 @@ import { ImageCropModal, type ImageCropOptions } from "@/components/ImageCropMod
  *   }} />
  *   {cropModal}
  */
-export function useImageCrop(options: ImageCropOptions) {
+/**
+ * Camada do recorte com entrada própria no histórico (só quando `historico`): o voltar do celular fecha só o recorte
+ * (cancela) e a tela de baixo fica. Sair por qualquer botão desmonta e a entrada é consumida pela própria camada.
+ */
+function CamadaDoRecorte({ aoVoltar, children }: { aoVoltar: () => void; children: ReactNode }) {
+  useHistoryOverlay(true, aoVoltar);
+  return <>{children}</>;
+}
+
+/**
+ * `historico` (padrão false: o comportamento de sempre, nenhuma tela antiga muda): liga a entrada no histórico do recorte.
+ * Só os caminhos do Beta passam true (Configurar meus perfis, SocialPostComposer visual="beta"); estender à versão anterior
+ * é decisão do dono (R20).
+ */
+export function useImageCrop(options: ImageCropOptions, historico: boolean = false) {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const resolverRef = useRef<((file: File | null) => void) | null>(null);
 
@@ -36,7 +51,7 @@ export function useImageCrop(options: ImageCropOptions) {
     [],
   );
 
-  const cropModal = pendingFile ? (
+  const modal = pendingFile ? (
     <ImageCropModal
       file={pendingFile}
       options={options}
@@ -50,6 +65,7 @@ export function useImageCrop(options: ImageCropOptions) {
       }}
     />
   ) : null;
+  const cropModal = modal && historico ? <CamadaDoRecorte aoVoltar={() => finish(null)}>{modal}</CamadaDoRecorte> : modal;
 
   return { cropModal, cropImage };
 }

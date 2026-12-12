@@ -8,11 +8,19 @@ describe("casca: fileiras de seção", () => {
     expect(itemSelecionado("inicio", "/tv", {})).toBe("tv");
     expect(itemSelecionado("inicio", "/tours", {})).toBe("turnes");
   });
-  test("Social: Imprensa por último e selecionada em /acervo", () => {
+  test("Social: Feed · Vídeos · Tá na Mídia · Imprensa · Perfis, Imprensa é link para /acervo (R11)", () => {
     const it = itensDaFileira("social");
-    expect(it[it.length - 1]).toMatchObject({ rotulo: "Imprensa", para: "/acervo" });
+    expect(it.map((i) => i.rotulo)).toEqual(["Feed", "Vídeos", "Tá na Mídia", "Imprensa", "Perfis"]);
+    expect(it.find((i) => i.rotulo === "Imprensa")).toMatchObject({ id: "imprensa", para: "/acervo" });
+    expect(it.some((i) => i.rotulo === "Config" || i.rotulo === "News")).toBe(false);
+    expect(it.filter((i) => i.id !== "imprensa").every((i) => i.para === "/social" && i.busca?.aba === i.id)).toBe(true);
+  });
+  test("Social: em /acervo vale Imprensa; em /social vale a aba da URL (Feed quando não há)", () => {
     expect(itemSelecionado("social", "/acervo", {})).toBe("imprensa");
-    expect(it.slice(0, -1).every((i) => i.para === "/social" && i.busca?.aba === i.id)).toBe(true);
+    expect(itemSelecionado("social", "/social", {})).toBe("Feed");
+    expect(itemSelecionado("social", "/social", { aba: "Videos" })).toBe("Videos");
+    expect(itemSelecionado("social", "/social", { aba: "Industry" })).toBe("Perfis");
+    expect(itemSelecionado("social", "/social", { aba: "Settings" })).toBe("Feed");
   });
   test("Premiações na fileira do Início", () => {
     expect(ITENS_INICIO.map((i) => i.rotulo)).toEqual(["Para você", "Empire TV", "Turnês", "Premiações"]);

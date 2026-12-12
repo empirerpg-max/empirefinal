@@ -216,7 +216,65 @@ async function duasFontes<T>(a: Promise<unknown>, b: Promise<unknown>, juntar: (
   return juntar(ra.status === "fulfilled" ? ra.value : [], rb.status === "fulfilled" ? rb.value : []);
 }
 
-export const lerPostagens = () => duasFontes(lerLista("/api/social/posts"), lerLista("/api/social/news"), combinarPostagens);
+/** Quantos posts o Início pede por vez (o topo 8 quase sempre se resolve na primeira página). */
+export const LIMITE_POSTS_DO_INICIO = 40;
+const MAX_PAGINAS_DO_INICIO = 5;
+
+/**
+ * O topo 8 de `combinarPostagens` com só os posts mais novos, sem baixar a lista inteira.
+ * Pegar 40 e parar NÃO basta sempre: Story e autor repetido em sequência são cortados
+ * depois, então 40 Stories no topo deixariam o Início vazio. A regra: o resultado só é
+ * final quando o 8º item é mais novo que o post mais antigo já lido (nenhum post ainda
+ * não lido pode entrar antes dele); senão pede a página seguinte, até MAX_PAGINAS_DO_INICIO.
+ * `pedirPagina` devolve `{ itens, proximoCursor }` ou, de um servidor antigo, o array inteiro.
+ */
+export async function lerPostagensDoInicio(
+  pedirPagina: (cursor: string | null) => Promise<unknown>,
+  newsOuPromessa: unknown,
+): Promise<SocialPostResumo[]> {
+  let posts: SocialPostResumo[] = [];
+  let cursor: string | null = null;
+  for (let pagina = 1; ; pagina++) {
+    const pedido = pedirPagina(cursor); // a promessa das news (se for uma) já está em voo ao lado
+    const r = (await pedido) as { itens?: unknown; proximoCursor?: string | null } | unknown[] | null;
+    const news = await newsOuPromessa;
+    if (Array.isArray(r)) return combinarPostagens(r, news); // servidor sem paginação: já veio tudo
+    const itens = Array.isArray(r?.itens) ? (r!.itens as SocialPostResumo[]) : [];
+    posts = [...posts, ...itens];
+    cursor = r?.proximoCursor ?? null;
+    const topo = combinarPostagens(posts, news);
+    if (!cursor || pagina >= MAX_PAGINAS_DO_INICIO) return topo;
+    const maisAntigoLido = new Date(posts[posts.length - 1].data).getTime();
+    const oitavo = topo.length === 8 ? new Date(topo[7].data).getTime() : NaN;
+    if (Number.isFinite(maisAntigoLido) && Number.isFinite(oitavo) && oitavo > maisAntigoLido) return topo;
+  }
+}
+
+async function lerPaginaDePosts(cursor: string | null): Promise<unknown> {
+  const q = new URLSearchParams({ limite: String(LIMITE_POSTS_DO_INICIO) });
+  if (cursor) q.set("cursor", cursor);
+  const j = await lerJson(`/api/social/posts?${q}`);
+  if (Array.isArray(j) || Array.isArray(j?.itens)) return j;
+  throw new Error("Falha ao carregar");
+}
+
+export const lerPostagens = async () => {
+  // News e a 1ª página de posts saem juntas; a regra de parada precisa das news (uma matéria entre
+  // dois posts muda o topo 8). Falha das news vale como "sem news", como no duasFontes de antes.
+  let newsFalhou = false;
+  const news = lerLista("/api/social/news").catch(() => {
+    newsFalhou = true;
+    return [] as unknown[];
+  });
+  try {
+    return await lerPostagensDoInicio(lerPaginaDePosts, news);
+  } catch (err) {
+    // posts falharam: com as news a seção ainda mostra algo; sem nenhuma das duas, é erro de verdade
+    const n = await news;
+    if (!newsFalhou) return combinarPostagens([], n);
+    throw err;
+  }
+};
 export const lerAcervo = () =>
   duasFontes(lerLista("/api/acervo/revistas"), lerLista("/api/acervo/entrevistas"), combinarAcervo);
 

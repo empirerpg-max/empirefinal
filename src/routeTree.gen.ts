@@ -57,6 +57,7 @@ import { Route as PontoPlaylistsRouteImport } from './routes/ponto.playlists'
 import { Route as PontoValoresRouteImport } from './routes/ponto.valores'
 import { Route as PremiacoesIndicarRouteImport } from './routes/premiacoes_.indicar'
 import { Route as PremiacoesVotacaoRouteImport } from './routes/premiacoes_.votacao'
+import { Route as SocialPerfisRouteImport } from './routes/social_.perfis'
 import { Route as ToursIndexRouteImport } from './routes/tours.index'
 import { Route as ToursNomeRouteImport } from './routes/tours.$nome'
 import { Route as AlbumIdEditarRouteImport } from './routes/album.$id.editar'
@@ -75,6 +76,7 @@ import { Route as PontoDistribuirIndexRouteImport } from './routes/ponto.distrib
 import { Route as PontoDistribuirPlanilhaRouteImport } from './routes/ponto.distribuir.planilha'
 import { Route as PontoPlaylistsIndexRouteImport } from './routes/ponto.playlists.index'
 import { Route as PontoPlaylistsPlanilhaRouteImport } from './routes/ponto.playlists.planilha'
+import { Route as SocialPerfilArtistaRouteImport } from './routes/social_.perfil.$artista'
 import { Route as EmpirePlayPlaylistsIdEditarRouteImport } from './routes/empire-play.playlists.$id.editar'
 
 const IndexRoute = IndexRouteImport.update({
@@ -317,6 +319,11 @@ const PremiacoesVotacaoRoute = PremiacoesVotacaoRouteImport.update({
   path: '/premiacoes/votacao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SocialPerfisRoute = SocialPerfisRouteImport.update({
+  id: '/social_/perfis',
+  path: '/social/perfis',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToursIndexRoute = ToursIndexRouteImport.update({
   id: '/tours/',
   path: '/tours/',
@@ -411,6 +418,11 @@ const PontoPlaylistsPlanilhaRoute = PontoPlaylistsPlanilhaRouteImport.update({
   path: '/planilha',
   getParentRoute: () => PontoPlaylistsRoute,
 } as any)
+const SocialPerfilArtistaRoute = SocialPerfilArtistaRouteImport.update({
+  id: '/social_/perfil/$artista',
+  path: '/social/perfil/$artista',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmpirePlayPlaylistsIdEditarRoute =
   EmpirePlayPlaylistsIdEditarRouteImport.update({
     id: '/editar',
@@ -462,6 +474,7 @@ export interface FileRoutesByFullPath {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes/votacao': typeof PremiacoesVotacaoRoute
+  '/social/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas/': typeof ArtistasIndexRoute
   '/awards/': typeof AwardsIndexRoute
@@ -479,6 +492,7 @@ export interface FileRoutesByFullPath {
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome/': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos/': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao/': typeof EmpirePlayGestaoIndexRoute
@@ -525,6 +539,7 @@ export interface FileRoutesByTo {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes/votacao': typeof PremiacoesVotacaoRoute
+  '/social/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas': typeof ArtistasIndexRoute
   '/awards': typeof AwardsIndexRoute
@@ -542,6 +557,7 @@ export interface FileRoutesByTo {
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao': typeof EmpirePlayGestaoIndexRoute
@@ -595,6 +611,7 @@ export interface FileRoutesById {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes_/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes_/votacao': typeof PremiacoesVotacaoRoute
+  '/social_/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas/': typeof ArtistasIndexRoute
   '/awards/': typeof AwardsIndexRoute
@@ -612,6 +629,7 @@ export interface FileRoutesById {
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social_/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome/': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos/': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao/': typeof EmpirePlayGestaoIndexRoute
@@ -666,6 +684,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes/indicar'
     | '/premiacoes/votacao'
+    | '/social/perfis'
     | '/tours/$nome'
     | '/artistas/'
     | '/awards/'
@@ -683,6 +702,7 @@ export interface FileRouteTypes {
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social/perfil/$artista'
     | '/artistas/$nome/'
     | '/empire-play/albuns-antigos/'
     | '/empire-play/gestao/'
@@ -729,6 +749,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes/indicar'
     | '/premiacoes/votacao'
+    | '/social/perfis'
     | '/tours/$nome'
     | '/artistas'
     | '/awards'
@@ -746,6 +767,7 @@ export interface FileRouteTypes {
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social/perfil/$artista'
     | '/artistas/$nome'
     | '/empire-play/albuns-antigos'
     | '/empire-play/gestao'
@@ -798,6 +820,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes_/indicar'
     | '/premiacoes_/votacao'
+    | '/social_/perfis'
     | '/tours/$nome'
     | '/artistas/'
     | '/awards/'
@@ -815,6 +838,7 @@ export interface FileRouteTypes {
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social_/perfil/$artista'
     | '/artistas/$nome/'
     | '/empire-play/albuns-antigos/'
     | '/empire-play/gestao/'
@@ -857,11 +881,13 @@ export interface RootRouteChildren {
   PontoValoresRoute: typeof PontoValoresRoute
   PremiacoesIndicarRoute: typeof PremiacoesIndicarRoute
   PremiacoesVotacaoRoute: typeof PremiacoesVotacaoRoute
+  SocialPerfisRoute: typeof SocialPerfisRoute
   ToursNomeRoute: typeof ToursNomeRoute
   ArtistasIndexRoute: typeof ArtistasIndexRoute
   AwardsIndexRoute: typeof AwardsIndexRoute
   PontoIndexRoute: typeof PontoIndexRoute
   ToursIndexRoute: typeof ToursIndexRoute
+  SocialPerfilArtistaRoute: typeof SocialPerfilArtistaRoute
   ArtistasNomeIndexRoute: typeof ArtistasNomeIndexRoute
 }
 
@@ -1203,6 +1229,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PremiacoesVotacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/social_/perfis': {
+      id: '/social_/perfis'
+      path: '/social/perfis'
+      fullPath: '/social/perfis'
+      preLoaderRoute: typeof SocialPerfisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tours/': {
       id: '/tours/'
       path: '/tours'
@@ -1328,6 +1361,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/ponto/playlists/planilha'
       preLoaderRoute: typeof PontoPlaylistsPlanilhaRouteImport
       parentRoute: typeof PontoPlaylistsRoute
+    }
+    '/social_/perfil/$artista': {
+      id: '/social_/perfil/$artista'
+      path: '/social/perfil/$artista'
+      fullPath: '/social/perfil/$artista'
+      preLoaderRoute: typeof SocialPerfilArtistaRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/empire-play/playlists/$id/editar': {
       id: '/empire-play/playlists/$id/editar'
@@ -1510,11 +1550,13 @@ const rootRouteChildren: RootRouteChildren = {
   PontoValoresRoute: PontoValoresRoute,
   PremiacoesIndicarRoute: PremiacoesIndicarRoute,
   PremiacoesVotacaoRoute: PremiacoesVotacaoRoute,
+  SocialPerfisRoute: SocialPerfisRoute,
   ToursNomeRoute: ToursNomeRoute,
   ArtistasIndexRoute: ArtistasIndexRoute,
   AwardsIndexRoute: AwardsIndexRoute,
   PontoIndexRoute: PontoIndexRoute,
   ToursIndexRoute: ToursIndexRoute,
+  SocialPerfilArtistaRoute: SocialPerfilArtistaRoute,
   ArtistasNomeIndexRoute: ArtistasNomeIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -7,6 +7,7 @@ import { BackButton } from "@/components/BackButton";
 import { ScrollRow } from "@/components/ScrollRow";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { Folha } from "@/components/Beta/Folha";
+import { BlocoPesosSeguidores } from "@/components/Beta/BlocoPesosSeguidores";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
 import { api, driveImg, driveImgWide } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
@@ -41,6 +42,7 @@ const POR_PAGINA = 20;
 const ABAS = [
   { id: "reportes", rotulo: "Reportes" },
   { id: "chave", rotulo: "Chave do Beta" },
+  { id: "seguidores", rotulo: "Seguidores do Social" },
 ] as const;
 const FILTROS: { id: string; rotulo: string; status?: StatusReporte }[] = [
   { id: "novo", rotulo: "Novos", status: "novo" },
@@ -134,7 +136,7 @@ function BetaAdminPage() {
         ))}
       </ScrollRow>
 
-      {aba === "reportes" ? <AbaReportes /> : <AbaChave />}
+      {aba === "reportes" ? <AbaReportes /> : aba === "chave" ? <AbaChave /> : <BlocoPesosSeguidores />}
     </main>
   );
 }

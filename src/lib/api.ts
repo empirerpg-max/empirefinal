@@ -479,7 +479,43 @@ async function betaChamar<T>(caminho: string, corpo?: unknown): Promise<T> {
   return j as T;
 }
 
+/** Pesos dos seguidores calculados do Social (só admin; o servidor confere). */
+export interface PerfilParaPrevia {
+  artista: string;
+  rede: string;
+  midia: boolean;
+  posts: number;
+  curtidas: number;
+  comentarios: number;
+  reposts: number;
+}
+export interface PesosSocialDados {
+  pesos: { P: number; C: number; M: number; R: number };
+  perfis: PerfilParaPrevia[];
+}
+async function socialPesosChamar(corpo?: unknown): Promise<PesosSocialDados> {
+  const res = await fetch("/api/admin/social-pesos", {
+    method: corpo === undefined ? "GET" : "POST",
+    headers: {
+      ...authHeaders(),
+      ...(corpo === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    cache: "no-store",
+  });
+  let json: { success?: boolean; error?: string; data?: PesosSocialDados } | null = null;
+  try {
+    json = await res.json();
+  } catch {
+    // corpo vazio ou inválido
+  }
+  if (!res.ok || !json || json.success === false || !json.data) throw new Error(json?.error || `Falha (${res.status}).`);
+  return json.data;
+}
+
 export const api = {
+  socialPesos: () => socialPesosChamar(),
+  salvarSocialPesos: (pesos: { P: number; C: number; M: number; R: number }) => socialPesosChamar(pesos),
   betaEstado: () => betaChamar<EstadoBeta & { ok: true }>("estado"),
   betaEscolher: (c: { versao: Versao; motivo?: MotivoVolta; texto?: string; tela?: string; rota?: string }) =>
     betaChamar<{ ok: true; versao: Versao }>("escolha", c),
@@ -2193,16 +2229,40 @@ export const api = {
   },
 
   // ---- Social (migrado do Apps Script pro Worker — muito mais rápido) ----
-  async listarPostsSocial(): Promise<any[]> {
-    const res = await fetch("/api/social/posts");
+  // Sem opções: o array de sempre (nenhum chamador antigo muda). Com `limite`, `cursor`,
+  // `ordem`, `autor` ou `rede`: `{ itens, proximoCursor }` (o cursor é opaco; `null` = acabou).
+  async listarPostsSocial(opts?: {
+    limite?: number;
+    cursor?: string | null;
+    ordem?: "atividade" | "data";
+    autor?: string;
+    rede?: string;
+    subtipo?: string;
+    id?: string;
+    desde?: number;
+  }): Promise<any[] | { itens: any[]; proximoCursor: string | null }> {
+    const q = new URLSearchParams();
+    if (opts?.limite) q.set("limite", String(opts.limite));
+    if (opts?.cursor) q.set("cursor", opts.cursor);
+    if (opts?.ordem) q.set("ordem", opts.ordem);
+    if (opts?.autor) q.set("autor", opts.autor);
+    if (opts?.rede) q.set("rede", opts.rede);
+    if (opts?.subtipo) q.set("subtipo", opts.subtipo);
+    if (opts?.id) q.set("id", opts.id);
+    if (opts?.desde) q.set("desde", String(opts.desde));
+    const pagina = q.toString() !== "";
+    const res = await fetch(pagina ? `/api/social/posts?${q}` : "/api/social/posts");
     const data = await res.json().catch(() => null);
     // Se o corpo não for um array (ex: {error:...} de uma falha no backend),
     // não pode virar [] em silêncio — isso faria a home mostrar "nenhuma
     // publicação ainda" quando na verdade a request falhou. Deixa o erro
     // propagar pro chamador tratar como falha de verdade.
     if (!res.ok) throw new Error(`listarPostsSocial: ${res.status}`);
-    if (!Array.isArray(data)) throw new Error("listarPostsSocial: resposta inválida");
-    return data;
+    // Servidor ainda sem a paginação devolve o array puro: vale como "a lista inteira, sem próxima".
+    if (pagina && Array.isArray(data)) return { itens: data, proximoCursor: null };
+    if (pagina && Array.isArray(data?.itens)) return data;
+    if (!pagina && Array.isArray(data)) return data;
+    throw new Error("listarPostsSocial: resposta inválida");
   },
   async salvarPostSocial(payload: any, tgId: string): Promise<CommonResponse> {
     const res = await fetch("/api/social/posts", {
@@ -2484,6 +2544,49 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       // autor = nome/handle de quem curtiu, só pra notificação do dono do post.
       body: JSON.stringify({ postId, tgId, autor }),
+    });
+    return res.json();
+  },
+  async repostarPostSocial(a: { postId: string; artista: string; rede: string; tgId: string }): Promise<{ ok: boolean; reposts?: number; repostou?: boolean; error?: string }> {
+    const res = await fetch("/api/social/repostar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(a),
+    });
+    return res.json();
+  },
+  async seguindoSocial(artista: string): Promise<{ ok: boolean; seguindo?: { rede: string; seguido: string }[] }> {
+    const res = await fetch(`/api/social/seguindo?artista=${encodeURIComponent(artista)}`);
+    return res.json();
+  },
+  /** Página de perfil (Task 13): o perfil de um artista numa rede, as contagens do cabeçalho e se `como` já o segue. */
+  async perfilSocial(a: { artista: string; rede: string; como?: string }): Promise<{
+    ok: boolean;
+    perfil?: any;
+    seguindoDigitado?: number;
+    contagens?: { posts: number; seguidores: number; seguindo: number };
+    segue?: boolean;
+  }> {
+    const q = new URLSearchParams({ artista: a.artista, rede: a.rede });
+    if (a.como) q.set("como", a.como);
+    const res = await fetch(`/api/social/perfil?${q}`);
+    return res.json().catch(() => ({ ok: false }));
+  },
+  /** Abas do perfil que dependem do servidor: curtidas do artista na rede e as respostas dele no Twitter. */
+  async atividadePerfilSocial(a: { artista: string; rede: string; aba: "Curtidas" | "Curtidos" | "Respostas" }): Promise<{
+    ok: boolean;
+    posts?: any[];
+    respostas?: { postId: string; postAutor: string; texto: string; data: string }[];
+  }> {
+    const q = new URLSearchParams({ artista: a.artista, rede: a.rede, aba: a.aba });
+    const res = await fetch(`/api/social/perfil/atividade?${q}`);
+    return res.json().catch(() => ({ ok: false }));
+  },
+  async seguirSocial(a: { artista: string; rede: string; artistaSeguido: string; tgId: string; seguir?: boolean }): Promise<{ ok: boolean; seguindo?: boolean; error?: string }> {
+    const res = await fetch("/api/social/seguir", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(a),
     });
     return res.json();
   },

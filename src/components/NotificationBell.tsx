@@ -138,7 +138,7 @@ export function NotificationBell({
 
   const renderItem = (n: NotificacaoItem) => {
     const evento = n.evento || "comentario_forum";
-    const isSocial = evento === "curtida_social" || evento === "comentario_social";
+    const isSocial = evento === "curtida_social" || evento === "comentario_social" || evento === "repost_social";
     const isReporte = evento === "reporte_beta";
     const isDenuncia = evento === "denuncia_tv";
     const isLembrete = evento === "lembrete_tv";
@@ -169,6 +169,8 @@ export function NotificationBell({
               "enviou um reporte do Beta"
             ) : evento === "comentario_social" ? (
               "comentou sua publicação"
+            ) : evento === "repost_social" ? (
+              "repostou sua publicação"
             ) : (
               <>
                 comentou <span className="font-bold text-primary">{n.tituloMedia}</span>

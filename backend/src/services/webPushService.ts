@@ -33,12 +33,13 @@ export interface PushSubscriptionJson {
   keys: { p256dh: string; auth: string };
 }
 
-export type TipoNotificacao = "comentario_forum" | "curtida_social" | "comentario_social" | "reporte_beta" | "denuncia_tv" | "lembrete_tv";
+export type TipoNotificacao = "comentario_forum" | "curtida_social" | "comentario_social" | "repost_social" | "reporte_beta" | "denuncia_tv" | "lembrete_tv";
 
 export const TIPOS_NOTIFICACAO: TipoNotificacao[] = [
   "comentario_forum",
   "curtida_social",
   "comentario_social",
+  "repost_social",
   "reporte_beta",
   "denuncia_tv",
   "lembrete_tv",
@@ -50,6 +51,7 @@ export const DEFAULT_PREFS: NotifPrefs = {
   comentario_forum: true,
   curtida_social: true,
   comentario_social: true,
+  repost_social: true,
   reporte_beta: true,
   denuncia_tv: true,
   lembrete_tv: true,

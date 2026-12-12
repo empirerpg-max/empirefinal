@@ -1355,3 +1355,237 @@ Tela que carrega o conteúdo por `lazy` usa `EsqueletoTela` no `fallback`, nunca
   no padrão do `QueryClient` (`staleTime` 60 s, `gcTime` 5 min, sem refetch no foco).
   Varrer o app inteiro para declarar domínio em cada `useQuery` mudaria comportamento de
   muitas telas e **não** está nesta entrega.
+
+## Fase 4 — Entrega E1 (Empire Social no D1, 09/12)
+
+A E1 tira o Social da planilha **por baixo**: nenhuma tela mudou de visual (só a frase da Config de perfil, R8). O que
+mudou é de onde sai o dado, quanto custa e como o número de seguidores nasce. A tela nova do Social (Beta) é a E2.
+
+### O que existe e onde fica
+| Peça | Arquivo |
+|---|---|
+| Tabelas (9, com `social_banner`), carga, leitura paginada, escritas, liga/desliga | `backend/src/services/socialDbService.ts` (e `d1/schema.sql`, igual — `scripts/schema-vs-servico.ts` confere) |
+| Controllers do Social (D1 quando o estado é `on`, planilha como sempre quando não) | `backend/src/controllers/socialController.ts` |
+| Seguidores calculados, pesos, contadores "desde sempre" | `backend/src/services/socialSeguidores.ts` (a conta pura e `formatarSeguidores` ficam em `src/lib/social/seguidores.ts`, usada também pela tela do admin) |
+| Admin: `migrar`, `contadores`, `ligar`, `desligar`, `status` | `POST/GET /api/admin/social-d1/<ação>` (`adminMigrarSocialD1Controller.ts`) |
+| Admin: pesos dos seguidores | `GET/POST /api/admin/social-pesos` + bloco em `/beta-admin` (`src/components/Beta/BlocoPesosSeguidores.tsx`, aba "Seguidores do Social") |
+| Paginação no app (feed, Início, perfil do artista) | `src/routes/social.tsx`, `src/lib/inicio/leituras.ts`, `src/routes/artistas.$nome.index.tsx`, `listarPostsSocial` em `src/lib/api.ts` |
+| Tetos de pedidos | `scripts/navegador/tetos-4.mjs` + `tetos-4.json` (+ `progresso-4.json`) |
+| Exceção nomeada dos seguidores | `scripts/navegador/anterior-igual.mjs` (prova: `anterior-igual-prova.mjs`) |
+
+Estado por aba em `catalogo_estado_aba` (`Social`: `off` / `on` / `carregando` / `pausado`). **Ordem para ligar:**
+`migrar` (carga + conferência de contagem) → `contadores` (monta os contadores "desde sempre", recusa com 409 se a
+leitura já está ligada) → `ligar` (409 se a planilha e o D1 têm contagens diferentes). `desligar` volta tudo para a planilha.
+
+### Antes → depois (medido pelo `scripts/medir-custo-servidor.ts`, em processo, Google e D1 falsos)
+| Rota | Antes (planilha) | Depois (D1 ligado) |
+|---|---|---|
+| `GET /api/social/posts?limite=20&ordem=data` (a chamada da tela) | 2 leituras (`SOCIAL_POSTS!A:M`, `SOCIAL_PERFIS!A:H`) | **0** |
+| `GET /api/social/posts?autor=…&limite=20` (perfil do artista) | 2 | **0** |
+| `GET /api/social/perfis` | 1 (aba inteira) | **0** |
+| `GET /api/social/news` | 1 (aba inteira) | **0** |
+| `POST /api/social/curtir` | 7 (inclui `SOCIAL_POSTS` inteira, 1 gravação) | **2** (só prestígio e aviso ao dono, que são outras abas) |
+| `POST /api/social/comentar` | 5 | **2** |
+| `GET /api/social/banners` | 1 (aba inteira) | **0** (Task 7b) |
+| **`/social` inteira (posts + perfis + news + banners)** | 5 leituras do Google | **0** |
+
+Pedidos de rede por tela (navegador, `tetos-4.json`, base medida na versão anterior em `:8798`): `/social` 6 → teto 8;
+rolar 3 páginas do feed 6 → teto 11 (cada página é 1 pedido, o que a abertura já pediu não se repete); perfil do
+artista 9 → teto 11.
+
+### Regras que a E1 fixou
+1. **Cada ação é UM `d.batch`** (a mudança no D1 + o item da fila de backup + o contador). `batch` é transacional:
+   nada de contador fora do batch da ação.
+2. **A fila da planilha nunca usa `delete`** de linha: excluir post/comentário é `clear` do intervalo (mesma razão da
+   regra da EDIÇÃO CHARTS — apagar linha desloca tudo abaixo). Escrita da fila só em A:M (posts) etc., como a aba de hoje.
+3. **1 curtida por jogador por post é a chave primária** de `social_curtida (post_id, jogador_id)`, no banco, não no
+   código (o duplo clique conta uma só). `analytics.likedBy` continua no post para a tela de hoje.
+4. **Quem age é a sessão**, nunca o `tgId` do corpo (`donoDaRequisicao`); `tgId` diferente só vale para admin ("Ver como").
+5. **Contadores só crescem**: excluir post, apagar comentário ou descurtir não baixam (spec 5.6.6). A curtida soma
+   para o **dono do post** (`autor` + rede do post), não para quem curtiu.
+6. **Seguidores**: artista = `P·posts + C·curtidas + M·comentários + R·reposts` (padrão `120 / 15 / 40 / 60`; o exemplo
+   do spec, 48 / 900 / 210 / 30, dá 29.460 = "29,4 mil"); perfil de mídia (`telegram_id = "Todos"`) mantém o número da
+   planilha. Seguindo = o digitado + o que `social_segue` tem. Os pesos ficam no KV `home-config`, campo `socialPesos`
+   (valor torto cai no padrão **por campo**; o admin que digita valor torto recebe 400, não um padrão calado) e valem
+   na hora depois de **Salvar pesos** em `/beta-admin`, com prévia "antes → depois" de um perfil real.
+7. **Exceção nomeada `seguidores-formula`** (R8, decisão do dono): só dentro de elementos com `data-seguidores` o
+   `anterior-igual` aceita diferença de texto/pixel; fora deles reprova como sempre. Imprime AVISO quando a rodada
+   tinha caixa marcada e a diferença não ocorreu — a fase 6 remove a exceção e o atributo.
+8. **Todo teste novo com `mock.module`** entra sozinho na etapa "testes isolados"; os que não usam (conversão, carga,
+   paginação, leitura, validação) estão na etapa própria "testes do Social no D1 (fase 4)" do `conferir-tv.sh`.
+
+### Conferência (como rodar)
+`PULAR=navegador bash scripts/conferir-tv.sh` cobre a E1 sem servidor (schema, custo `--conferir`, todos os `social-*.test.ts`).
+O completo (~65 min) precisa do `:8799` (este repositório) e do `:8798` (`/home/user/base-fase4`, commit `4fbfbf8`, o
+main de antes da fase 4 — agora o padrão de `BASE_ANTERIOR`/`BASE_SALA`), cada um com `bun run build` e
+`scripts/laco.sh <pasta> <porta>`. Só os tetos: `node scripts/navegador/tetos-4.mjs` (e `--gravar` para remedir a base).
+
+### Limites conhecidos (E1)
+- A **planilha segue como cópia**, atrasada pela fila (cron `despachanteFilaBackup`): quem edita a aba à mão com a
+  leitura ligada vê a edição **não** aparecer no app até a próxima carga (que exige `desligar` antes).
+- **Reposts** passaram a existir na E2 (Task 11, ver "Social do Beta"); antes disso o contador começava em 0.
+- Banners (`social_banner`, 9ª tabela) entraram na 7b: cadastrar, editar e remover gravam no D1 e copiam a planilha pela fila no mesmo batch (remover = `clear` A:H, nunca apaga a linha). Com a leitura ligada (R15), a leitura segue o estado: **nenhum banner é um estado legítimo** (resposta `[]`, 0 leituras do Google); só um erro do D1 cai na planilha. A carga (`migrar`) trata aba de banners inexistente como vazia, mas um erro de rede/cota nessa aba aborta a carga.
+- **Perfis com o estado `off` (R17)**: `/api/social/perfis` segue lendo o número da coluna G enquanto a tela de Config já
+  fala em "uso real": a janela entre publicar e rodar `ligar` é de minutos e foi aceita.
+- `d1` de `GET /api/social/posts` na medição vai de 0 para 1: é a leitura do estado do Social (`catalogo_estado_aba`), esperada.
+- `ligar` recusa com 409 se `social_contador` está vazia e há posts ou perfis (R16): rode `contadores` antes.
+- Os pesos mudam para todos em **até 1 minuto** (cache de isolate de 1 min; o KV é invalidado na hora, mas outros isolates não são alcançados).
+- Stories (24 h), posts do artista aberto e o link direto `?postId=` não vêm da página do feed: o app os busca por
+  `subtipo`+`desde`, `autor` e `id` (`GET /api/social/posts`), senão a paginação os esconderia.
+- Remontar os contadores com a leitura desligada recalcula posts/curtidas/comentários só do que **existe** hoje: post já
+  excluído deixa de contar nessa remontagem (por isso o `contadores` só roda antes de ligar).
+- `social_segue` passou a ser escrita na E2 (`POST /api/social/seguir`); a tela de perfil que mostra o botão Seguir vem na Task 12.
+- O erro de `tsc` em `adminAlbunsD1Controller.ts:175` é antigo e não é desta fase.
+
+## Social do Beta (E2, Tasks 8–11)
+
+- **Tela**: `src/routes/social.tsx` escolhe entre `SocialBeta` (Beta) e `SocialPage` (versão anterior, congelada). Peças em
+  `src/components/Social/beta/` (`SocialBeta`, `FeedBeta`, `PostCard`, `FileiraStories`, `FolhaComentarios`, `FolhaRedes`,
+  `FolhaInteragirComo`, `VisualizadorFoto`, `useAcoesPost`, `useRepostar`). Lógica pura em `src/lib/social/` (`abas`, `feed`, `interagirComo`).
+- **Peças compartilhadas com a versão anterior**: `MidiaSocial`, `TikTokViewer`, `StoriesViewer`, `SocialPostComposer`. Prop
+  `visual?: "antigo" | "beta"` (padrão `"antigo"`). Correção **invisível** (alvo de toque de 44 px por `::after`, entrada própria no
+  histórico por `useHistoryOverlay`) vale nas duas versões; correção **visível** (contraste AA com hex, texto que quebra em vez de
+  "…", tipografia mínima de 12 px) só no Beta, pela classe `.peca-visual-beta` em `styles.css`.
+- **Abas**: Feed · Vídeos · Tá na Mídia · Imprensa (leva ao `/acervo`) · Perfis, em `ScrollRow`. Mídia e Perfis ainda usam a tela antiga
+  embutida (`SocialPage embutida`); "Redes ▾" só aparece no Feed. `loadStories` roda nas duas versões (R18).
+- **Paginação**: 20 por página (`useInfiniteQuery ["social","feed",modo,rede]`), próxima página a 600 px do fim, sem repetir post.
+- **Repostar/Seguir**: `POST /api/social/repostar` (alterna) e `/api/social/seguir` (alterna ou `seguir:true|false`); o perfil precisa ser de
+  quem pede ou público (`Todos`); perfil de mídia não segue (400). Só com o Social no D1 (senão 409). `social_repost_marca` nunca é
+  apagada: o contador de reposts do dono só cresce (1 por artista+post) e o prestígio `repost` conta no máximo 1 por jogador por post.
+  O prestígio do repost é **entregue desligado** (R9): sem a linha `repost` na aba Prestígio nada é somado. Não há item de fila: a planilha não tem coluna de repost.
+- **Notificação** `repost_social` (sino, push, tela de Notificações do Beta e sino da versão anterior).
+- Roteiros: `scripts/navegador/social-4.mjs` (blocos `casca`, `feed`, `repost`), `social-pecas-antigas.mjs`, `dados-social-4.mjs`.
+
+## Fase 4 — Entrega E2 (Social do Beta, Tasks 8–15), o que ficou depois da Task 11
+
+Complementa "Social do Beta (E2, Tasks 8–11)" acima (a frase de lá sobre "Mídia e Perfis na tela antiga embutida" ficou velha: a
+Task 14 refez as duas abas e a Task 16 tirou a tela antiga embutida do Beta).
+
+### Mapa dos arquivos (Tasks 12–15)
+| Peça | Arquivo |
+|---|---|
+| Aba **Vídeos** (TikToks em tela cheia, 1 por tela, paginada) | `src/components/Social/beta/AbaVideos.tsx` (usa `TikTokViewer visual="beta" telaFixa`) |
+| **Página de perfil única** por artista (`/social/perfil/$artista`, rede por `replaceState`, sem "Mensagem") | `src/routes/social_.perfil.$artista.tsx`, `PaginaPerfil.tsx`, `AbasDoPerfil.tsx`, `SigaTambem.tsx`, `useSeguirPerfil.ts`; lógica pura em `src/lib/social/perfil.ts` |
+| Dados do perfil (D1; planilha só A:H no estado `off`) | `GET /api/social/perfil` e `GET /api/social/perfil/atividade` (abas Curtidas e Respostas), índice `idx_social_comentario_autor` |
+| Abas **Tá na Mídia** e **Perfis** | `AbaMidia.tsx`, `AbaPerfis.tsx`, `buscarPerfis` (em `perfil.ts`) |
+| Contexto compartilhado (quem sou eu, perfis, "Interagindo como") | `useContextoSocial.ts` + `contexto.ts` (usado por `SocialBeta`, `PaginaPerfil` e `AbaNews`) |
+| **Configurar meus perfis** (`/social/perfis`, tela única) | `src/routes/social_.perfis.tsx`, `ConfigurarPerfis.tsx`; lógica pura em `src/lib/social/configurarPerfis.ts`; linha "Configurar meus perfis" no Meu Império |
+| Roteiro | `social-4.mjs` (blocos `casca`, `feed`, `repost`, `videos`, `perfil`, `midia`, `perfis`, `config`, `link`, `seguir`, `erros`) |
+
+### Regras que a E2 fixou
+1. **Peça antiga reaproveitada** (composer, TikTok, Stories, e na E3 os modais da Imprensa): correção **invisível** (alvo de 44 px por
+   `.toque-44`, entrada própria no histórico por `useHistoryOverlay`) vale nas **duas** versões; correção **visível** (cores em hex,
+   texto que quebra em vez de "…") só no Beta, por `.peca-visual-beta` (R14). Os dois ganchos (`data-peca-social` e `toque-44`) são a
+   exceção `ganchos-r24` do `anterior-igual` (aprovada pelo dono).
+2. **`useImageCrop(opções, historico = false)`**: o recorte só tem entrada própria no histórico quando o chamador passa `true`, e só os
+   caminhos do Beta passam (`ConfigurarPerfis`, `SocialPostComposer` beta, e `CreateModal` da Imprensa com `beta`). Estender à versão
+   anterior é decisão do dono (R20).
+3. **`?aba=` do Social sobrevive ao voltar**: trocar de aba grava `?aba=` por `replaceState` (sem nova entrada); Vídeos é camada (entrada
+   própria) e fechar devolve a aba de antes.
+4. **Link antigo `?artist=`** abre a página de perfil e **substitui** a entrada (nenhuma camada aberta ainda).
+5. **Sem "Mensagem"** no perfil (decisão do dono); o botão Seguir tem 44 px e o "Seguindo" sobrevive ao recarregar; perfil de mídia não tem botão.
+
+### Conferência (E2)
+`node scripts/navegador/social-4.mjs` (todos os blocos, ~15 min), `social-pecas-antigas.mjs`, `social-i1.mjs`, `tetos-4.mjs`; unidades:
+`social-perfil`, `social-perfis-busca`, `social-perfil-cache`, `social-perfil-api` (isolado), `social-configurar-perfis`, `social-feed`, `social-abas`.
+
+## Fase 4 — Entrega E3 (Imprensa, Tasks 16 e 17)
+
+A **News** saiu do Social do Beta e virou aba da **Imprensa** (`/acervo`), que no Beta tem 6 abas: **News · Revistas · Entrevistas ·
+Forbes · Metacritic · Empirefork** (mais o atalho Awards de hoje, que é link e vem depois delas). A versão anterior fica como estava:
+os 5 botões de hoje no `/acervo` e a aba News dentro do `/social`.
+
+### Mapa dos arquivos
+| Peça | Arquivo |
+|---|---|
+| Lógica pura (`ABAS_IMPRENSA`, `abaImprensaDaUrl`, `idInternoDaAba`, `destinoDoPostId`) | `src/lib/social/imprensa.ts` (teste `scripts/social-imprensa.test.ts`) |
+| Fileira `ScrollRow` das 6 abas (Beta) e os modais | `src/routes/acervo.tsx` (`BarraImprensaBeta`, `RevistaViewer`, `EntrevistaViewer`, `CreateModal`, `CamadaComVoltar`) |
+| Aba News (matérias, "Publicar notícia", ⋯ de quem publicou, leitura, editor, comentários) | `src/components/Social/beta/AbaNews.tsx` (usa `Folha`, `ActionSheet`, `FolhaComentarios`, `useContextoSocial`) |
+| Marca da aba certa na fileira do Social | `itemSelecionado` em `src/lib/casca/fileiras.ts` (`/acervo` e o antigo `/social?aba=News` marcam "Imprensa") |
+| Roteiro e dados | `scripts/navegador/imprensa-4.mjs` (blocos `abas`, `link`, `modais`), `dados-imprensa-4.mjs` |
+
+### Regras que a E3 fixou
+1. **Links antigos não quebram** (Beta): `/social?aba=News` e `/social?postId=<id de News>` (sino e Início mandam) vão para
+   `/acervo?aba=News[&postId=<id>]` com `replace` (nenhuma camada aberta ainda, então um voltar a mais cai na tela de onde se veio);
+   o `postId` abre a matéria uma vez. `destinoDoPostId(id, ehNews)` decide. Post comum continua nos comentários do Social. A versão
+   anterior mantém o comportamento de hoje.
+2. **O `/acervo` aceita os dois formatos de `?aba=`**: o novo (`News`, `Revistas`…) e o antigo em minúsculo (`revistas`, `entrevistas`,
+   `forbes`, `metacritic`, `pitchfork`) que o Criar, o Início e as notificações já mandam. A versão anterior só reconhece
+   `revistas`/`entrevistas`, como sempre. A aba de entrada do Beta é **News**.
+3. **Notícia que veio de ação de turnê** continua abrindo os comentários da turnê (`fechar(depois)` + `navigate`).
+4. **Consulta do `?postId=`**: devolve `null` (e não `undefined`) quando o id não é de post; antes a consulta falhava e o link de News
+   nunca era reconhecido.
+5. **Modais da Imprensa** (revista, leitor de páginas, entrevista, criar/editar revista e entrevista, página de texto, comentários do
+   Empirefork): `toque-44` + entrada própria no histórico nas duas versões; `peca-visual-beta` só no Beta. Leitor da revista é uma
+   **segunda camada** (o voltar fecha o leitor e mostra a capa). O botão de remover página usa `.toque-44-canto` (a área de 44 px fica
+   dentro da miniatura, que corta o que passa da borda). **Admin de revista segue por `ehAdminPorIdLegado`** (o servidor só aceita o id
+   antigo; trocar por `useIsAdmin()` é mudança de segurança, em entrega própria).
+6. **Campo de texto não ganha área de toque invisível** (`::after` não vale em `<input>`): no Empirefork o campo de comentário só
+   cresce (44 px) no Beta; na versão anterior o roteiro confere só botões.
+
+7. **Metacritic e Empirefork (conteúdo antigo) entram na auditoria, sem exceção.** O conteúdo das duas abas fica dentro de um
+   `div data-peca-social="imprensa-antiga"` com `toque-44` (nas duas versões, invisível) e `peca-visual-beta` (só no Beta). No Beta:
+   botões e links com 44 px de altura de verdade (`min-height`), botão ativo das sub-abas com fundo sólido em vez do degradê, cores do
+   selo de nota em hex e texto que quebra em vez de cortar com "…". Links (`<a>`) ganham a área de toque pelo seletor do atributo
+   (`styles.css`). Nenhum envio, rota ou dado mudou.
+8. **Cartão da News no Beta**: voltam o selo **"Exclusivo"** (sobre a capa) e o rodapé **"Leitura 2 min"** que o cartão de hoje mostra.
+   São ganhos do Beta, ditos nas legendas das capturas: o botão ⋯ (Editar/Excluir) no cartão das matérias do próprio jogador e a leitura
+   numa Folha no lugar do modal.
+9. **A matéria do `?postId=` abre uma vez por visita**: o id consumido fica guardado em `AcervoPage` (acima da aba); trocar para
+   Revistas e voltar à News não reabre a matéria sozinha (o `postId` continua na URL, de propósito, sem `replace` com camada aberta).
+
+### Conferência (E3)
+`node scripts/navegador/imprensa-4.mjs` (~25 min: `BLOCOS=abas,link,modais`; para investigar, `SO=revista,criar-revista LARGURAS=390`),
+`env ETAPA=imprensa ANTES=http://localhost:8798 ROTAS="/acervo,/social" node scripts/navegador/anterior-igual.mjs`,
+`bun test scripts/social-imprensa.test.ts`, e as telas `imprensa-*` do `tv-beta-auditoria.mjs` (`TELAS=imprensa-news,…`).
+
+## Fase 4 — Fechamento (Task 18)
+
+### Antes → depois (custo; `scripts/medir-custo-servidor.ts`, em processo, Google e D1 falsos)
+| Rota | Antes (planilha) | Depois (D1 ligado) |
+|---|---|---|
+| `/social` inteira (posts + perfis + news + banners) | 5 leituras do Google | **0** |
+| `POST /api/social/curtir` (a dívida que a fase D passou para cá) | 7 leituras, 1 gravação | **2** (prestígio e aviso ao dono, outras abas) |
+| `POST /api/social/comentar` | 5 | **2** |
+| `GET /api/social/perfil`, `/perfil/atividade` (rotas novas, E2) | — | **0** (4 consultas D1 cada) |
+| `/acervo` no Beta | 4 leituras (revistas, entrevistas, metacritic, pitchfork) | **5 em `off`** (4 + `/api/social/news`, a aba de entrada: 1 leitura) e **4 em `on`**. O medidor agora enxerga isso (`ROTAS_EMPRESTADAS`: o resumo da tela soma a rota emprestada e o `--conferir` compara o resumo); o gravado de `/acervo` subiu de 4 para 5 (regravado só essa linha) |
+
+Pedidos de rede por tela (`tetos-4.json`): `/social` 6 → teto 8 (medido 7); rolar 3 páginas 6 → 11 (10); perfil 9 → 11 (6).
+
+### Limites conhecidos (decididos pelo dono)
+- **R21 — o que NÃO volta da planilha**: `social_repost`, `social_repost_marca` e `social_segue` existem **só no D1**, sem item na fila de
+  backup, porque a planilha não tem coluna para repost nem para o grafo de quem segue quem (a coluna H dos perfis é o
+  `seguindo_digitado`, número cosmético). Consequência prática: se o D1 do Social for perdido, posts, curtidas e comentários voltam da
+  planilha — **reposts e o grafo de seguir não voltam**.
+- **R20**: a entrada do recorte de imagem no histórico só vale no Beta (ver regra 2 da E2).
+- **R24**: exceção `ganchos-r24` do `anterior-igual` (só os dois ganchos, só no DEPOIS).
+- Link antigo de News na versão anterior fica no `/social` (comportamento de hoje); só o Beta leva para a Imprensa.
+- `SocialPage embutida` (o código da tela antiga para o Beta) não é mais usado: o Beta não embute mais a tela antiga. O código segue no
+  `social.tsx` (a versão anterior é a mesma função); tirar o resto é limpeza da fase 6.
+
+### Pendências (Minor; **nenhuma corrigida** — a revisão de fim de fase decide o que entra antes do merge)
+1. `ConfigurarPerfis.salvar` não invalida `["social","feed"]`: avatar e @ velhos por até 30 s nos posts em cache.
+2. `AbaVideos` mostra "Nenhum vídeo ainda" se a 1ª página não tiver vídeo, mesmo com `hasNextPage`.
+3. Ícone `Play` ao lado do número de curtidas no `Tile` do TikTok (`AbasDoPerfil.tsx`) sugere visualizações.
+4. O redirecionamento do `?artist=` roda em efeito: há um quadro do Social antes de ir ao perfil (o mesmo vale para o redirecionamento da
+   News, `?aba=News`/`?postId=`, da Task 16).
+5. `lerPostsDoD1({ids})` ordena até 40 linhas sem índice dedicado; "Marcados" olha só os 100 posts mais recentes.
+6. `social-perfil-api.test.ts` faz `EXPLAIN` com `c.autor = ?` e não com o `IN (...)` novo: o uso do índice pelo `IN` não é provado por teste.
+7. O teste da página de perfil confere por texto-fonte (`toContain`), frágil a reformatação.
+8. `compararToque` junta ganho de alvo com inversão de empilhamento.
+9. O botão Seguir não tem teste a 320 px.
+10. `seguindoSocialController` deixa qualquer sessão ler os seguidos de qualquer artista.
+11. ~~Da E3: Metacritic e Empirefork fora da auditoria~~ — **resolvida na rodada de correção**: as duas abas foram corrigidas no visual e
+    no toque (regra 7) e a auditoria cobre as 6 abas, sem exceção.
+12. ~~Da E3: ruído de HTML do `anterior-igual` (framer-motion, `opacity: 1`)~~ — **resolvida (R32)**: o `anterior-igual` ganhou o controle de HTML (`scripts/navegador/html-ruido.mjs`): quando o HTML difere, captura a mesma rota 3 vezes de cada servidor, aprende linha a linha o que muda sozinho e só aceita diferença que seja esse trecho, na mesma linha. Classe, texto ou linha que o controle não viu mudar continua reprovando (prova: `scripts/anterior-igual-html-ruido.test.ts` e mutação de um texto no `/acervo`).
+    Também na conferência (R32): a 2ª chance de uma etapa vale quando o PID que escuta a porta mudou durante ela (o servidor reiniciou), com o motivo no log; `scripts/checar-peneira-servidor-caiu.sh` prova os dois sentidos.
+13. **Da E3**: na versão anterior o recorte de imagem dentro dos modais da Imprensa (página da revista, capa da entrevista) não tem entrada
+    própria no histórico (R20): o voltar com o recorte aberto fecha o modal que está por baixo.
+
+### Passos do dono (publicar e ligar)
+1. Publicar a prévia e **conferir o `/social` antes de ligar** (o estado começa `off`: tudo igual a hoje).
+2. `POST /api/admin/social-d1/migrar` → ler o `status` (contagens dos dois lados e `ignoradas`).
+3. `POST /api/admin/social-d1/contadores` (monta os seguidores "desde sempre").
+4. `POST /api/admin/social-d1/ligar` — **recusa** se as contagens não baterem.
+5. Se algo estranhar: `POST /api/admin/social-d1/desligar` (instantâneo, volta para a planilha).
+6. Olhar os pesos em `/beta-admin` e ajustar se o número não agradar — sem publicar.

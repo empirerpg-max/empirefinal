@@ -230,7 +230,8 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **1d — Sala da Empire TV no Beta** | ✅ **no main (04/12, com o OK do dono)** (manual `docs/empire-tv-sala-manual.md` seção 7; `docs/beta-fundacoes.md` "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`). **Task 17 (player do app com som confiável, G10) pendente de evidência ao vivo:** o dono abre `/tv-teste-hls` numa transmissão e manda o diagnóstico; depois escolhe o caminho |
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
 | **2 + 3 — Charts; Catálogo e Fórum** | ✅ **no main (07/12, com o OK do dono, merge 659badc)**, junto com o play dos charts na versão oficial (d8052e9, 1493d9f). Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. Correções aprovadas feitas; `conferir-tv.sh` completo passou (7 etapas derrubadas pela queda do workerd local repassaram isoladas). **Fica de fora:** segurança em `claude/seguranca-editar-1796647443` (falta revisar a 21b e o dono decidir o efeito no Material extra), pontos do encarte 44 px (dono pode pedir exceção) |
-| **4 — Social** | **próxima (a fase D está no main)**. Decisões já tomadas: **3 entregas** (E1 dados, E2 Feed e perfis, E3 Imprensa), **D1 para as duas versões** (visual da anterior sem mudar um pixel), **corrigir as peças antigas reaproveitadas na mesma fase** (`SocialPostComposer`, `acervo.tsx`, modais da Imprensa, Stories, visualizador de TikTok: só visual/toque/voltar) e **pesos dos seguidores do spec** (P=120, C=15, M=40, R=60, numa tabela ajustável sem publicar). Spec: seção 5.6 do design |
+| **4 — Social** | ✅ **feita no ramo da fase (11/12), esperando a revisão final e o OK do dono para o main**. Três entregas: E1 dados (D1 + migração), E2 Feed e perfis (perfil único, Configurar meus perfis, Repostar, Seguir, seguidores calculados, aba Vídeos, Compartilhar), E3 Imprensa (6 abas: News, Revistas, Entrevistas, Forbes, Metacritic, Empirefork, em `/acervo`; News saiu do Social). **D1 para as duas versões**, versão anterior idêntica (conferência `anterior-igual`). Manual: `docs/beta-fundacoes.md` ("Fase 4 — Entrega E2/E3" e "Fechamento (Task 18)", com pendências 1–13 e passos do dono). Roteiros: `social-4.mjs`, `imprensa-4.mjs`, `tetos-4.mjs`; capturas em `docs/superpowers/capturas/fase-4/` |
+| **4b — Social único (redesenho do Social)** | **decidida como fase própria pelo dono (10/12: "Fase própria")**. Começa **depois** que a fase 4 fechar e for ao main — a 4 entrega a função (D1, paginação, repostar, seguir) e a 4b troca o desenho por cima dela. Protótipo aprovado como ponto de partida: `docs/superpowers/prototipos/2026-12-10-social-unico.html`. Só no Beta; a versão anterior não muda um pixel. Não mexe no backend do Social. Ver a seção "Fase 4b" abaixo |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
@@ -526,6 +527,124 @@ devolve a aba para o Google).
   saber antes se algum Apps Script da planilha lê REGISTRO ao vivo (o backup atrasa minutos).
 - `Usuários` (nome oficial de quem comenta) — fora do caminho de leitura (mapa de 30 min no KV), mas ainda é uma
   leitura do Google ao publicar um comentário.
+### Investigação 2 (10/12) — Fórum: lento, "sem dados" e sem a fluidez de "clica > carrega tudo"
+
+> Pedido do dono (10/12): "os motivos pelos quais o fórum ainda é lento, às vezes apresenta 'sem dados'
+> e pq não é fluido como qualquer site que clica > carrega tudo?" — com skills de **debug, UX, UI e
+> desenvolvimento**, dentro do **modo econômico**.
+
+**Regra desta investigação (vale para qualquer IA):** primeiro a CAUSA, depois o conserto. Nada de
+"otimizar por palpite" — é a mesma regra do cabeçalho desta seção, e aqui ela é explícita porque os três
+sintomas têm cara de performance mas podem ter causas diferentes (um deles é de UX, não de velocidade).
+Processo: `superpowers:systematic-debugging`, Fase 1 (causa raiz com evidência) e Fase 2 (comparar com o
+que funciona) ANTES de qualquer Fase 4 (conserto). Toda afirmação cita `arquivo:linha` ou saída de
+comando; onde não houver evidência, escreve-se "não verificado".
+
+**Os três sintomas, separados de propósito:**
+
+1. **Lento** — quanto tempo, onde o tempo vai, quantos pedidos por abertura, quais em cascata.
+2. **"Sem dados"** — suspeita principal: consulta que FALHA cai no mesmo estado visual de lista VAZIA.
+   Se for isso, é bug de tratamento de erro disfarçado de tela vazia, não lentidão. Verificar também
+   `backend/src/services/forumD1Incompleto.ts` (o nome sugere dado incompleto no espelho do D1) e
+   `retry: false` nas consultas.
+3. **Não é fluido ("clica > carrega tudo")** — é pergunta de **UX e arquitetura**, não de velocidade:
+   o dado só começa a ser buscado DEPOIS do clique (sem prefetch), o esqueleto tem altura diferente do
+   conteúdo (pula layout), cada aba busca do zero em vez de reaproveitar cache, a rolagem se perde ao
+   voltar, `<Suspense>` com caixa vazia. Cada um precisa ser confirmado ou descartado com evidência.
+
+**Diagnóstico (quatro blocos, com evidência) em `.superpowers/sdd/diagnostico-forum.md`:**
+A "sem dados" (caminho exato até o texto na tela) · B lentidão (cascata de pedidos, custo por rota, usando
+`scripts/navegador/custo-servidor.json`: campos `ms`, `d1`, `sheets` e `inteiras`) · C fluidez (a sequência
+real que o jogador vê entre o clique e o conteúdo) · D o que é limite do plano gratuito, o que é escolha de
+implementação e o que exigiria mudar arquitetura — é isso que permite ao dono decidir.
+Fecha com no máximo 5 hipóteses ordenadas, cada uma com **como provar**. Hipótese sem forma de provar
+não entra.
+
+**O que já se sabe antes de medir** (e que já explica parte do sintoma 1): o **Achado 1 (08/12)** acima —
+abrir um tópico lê **4 abas INTEIRAS** do Sheets, com cache de só 15 s por isolate, enquanto o espelho no D1
+já existe e não é usado. Esse achado continua **em aberto**: a fase D o levantou e não o corrigiu.
+
+**Economia (modo econômico):** a investigação roda em agente de leitura só, sem subir servidor, sem build e
+sem navegador (um construtor pode estar usando os dois) — nada de token gasto em conferência durante o
+diagnóstico. Saída longa vai para arquivo; só as hipóteses entram no contexto. O conserto vem depois, em
+entrega própria com plano, número antes/depois e roteiro, e **só com o OK do dono**.
+
+**Decisão do dono (10/12): "termine e emende".** O conserto do fórum NÃO interrompe a fase 4 do
+Social: termina-se a E2/E3 e emenda-se o fórum logo em seguida, como entrega própria.
+
+**Causa raiz PROVADA (10/12), com o DevTools do dono** — ver `docs/superpowers/2026-12-10-diagnostico-forum.md`,
+Achados 6 e 7. `GET /api/empire-play/forum/musicas/...` devolve **503**; a música TEM áudio. A tela
+converte a falha do servidor em "Sem áudio no catálogo" (afirmação falsa sobre o catálogo) enquanto,
+na mesma tela, os comentários relatam a falha corretamente. O 503 é, com toda a probabilidade, o erro
+**1102** da Cloudflare ("Worker exceeded resource limits") já documentado em `forumController.ts:32`,
+visto ao vivo em 2026-10-07 e apenas paliado com cache de 15 s por isolate — cujo custo CRESCE com o
+histórico de comentários, por isso volta e piora.
+
+**Duas camadas, independentes, nesta ordem:**
+1. **Honestidade da tela (barata, primeiro):** falha nunca vira afirmação sobre o catálogo. "Tocar"
+   desabilitado + "não deu para carregar · tentar de novo", com o motivo FORA do botão (a frase longa
+   dentro do botão com `truncate` também viola a regra permanente de UI do CLAUDE.md). Não conserta o
+   503 — acaba com a informação falsa.
+2. **Causa real:** tirar a leitura de abas INTEIRAS e a remontagem de ~2000+ objetos do caminho do
+   tópico, usando o espelho dos comentários no D1 **com filtro por tópico no SQL**. É o **Achado 1
+   (08/12)** acima, levantado pela fase D e ainda em aberto. Sem isso, o 503 volta.
+
+Medir antes/depois: nº de leituras de planilha por tópico aberto, nº de pedidos da página (o dono
+mediu **99 pedidos / 4,7 MB** nesta tela) e ausência de 503 sob uso concorrente.
+
+**Skills por frente** (o dono pediu as quatro, nominalmente):
+`superpowers:systematic-debugging` (causa raiz) · `superpowers:test-driven-development` (o teste que falha
+primeiro, para cada hipótese confirmada) · UX/UI: `docs/beta-fundacoes.md` + `frontend-design:frontend-design`
+para os estados de vazio/carregando/erro e a fluidez percebida · `superpowers:verification-before-completion`
+antes de dizer que melhorou (número medido, não impressão).
+
+### Fase 4b (decidida em 10/12) — "Social único": fundir o desenho de um app de referência
+
+O dono mandou `https://github.com/rrdhoi/SocialMediaApp` (app Flutter, 17 arquivos Dart, MIT;
+o **desenho** é creditado no README a um autor do Dribbble) dizendo que gostou do layout e
+quer mesclar com o Social de hoje, "formando um menu social único e jamais visto".
+
+Protótipo da fusão: **`docs/superpowers/prototipos/2026-12-10-social-unico.html`** (abre sozinho,
+sem servidor; tem botão "Social de hoje" × "Social único" para comparar).
+
+O que o protótipo decidiu, com o motivo:
+
+- **Nada de paleta nova.** O roxo da referência (`#7D50F0`) e o do Empire (`#957AF8`) são quase o
+  mesmo matiz, e os verdes também. O que separa os dois é claro × escuro — então a fusão é
+  tradução para o escuro, não troca de identidade. Poppins ficou de fora: a voz tipográfica é a
+  do app (Inter, título em itálico).
+- **O trilho vertical de ações já existe no app**, só que na aba Vídeos (`.reel .side`). A fusão
+  promove um padrão do próprio app para o feed inteiro, em vez de importar um estrangeiro.
+- **Um esqueleto de cartão, duas densidades:** `alta` (foto inteira, estilo referência) quando o
+  post tem imagem ou vídeo; `rente` (texto) quando não tem — porque o Empire tem post de texto,
+  Twitter com música anexada, carrossel e Blackout, que um cartão foto-primeiro não carrega.
+- **A pílula de identidade vira a espinha da tela**, não enfeite: é ela que responde "em nome de
+  quem eu estou agindo", a pergunta mais perigosa num jogo em que um jogador tem vários artistas
+  em várias redes. Anel colorido pelo artista, rede marcada no avatar, e as recusas de perfil de
+  mídia explicam o motivo em vez de falhar caladas.
+- **Não copiado de propósito:** a barra de navegação flutuante (o app já tem a casca de 5 abas);
+  os círculos de ação com branco a 50% (não garantem AA sobre foto arbitrária); os alvos de 40 px
+  (a regra é 44); a fileira de abas de largura fixa (viraria texto cortado — a regra do CLAUDE.md
+  proíbe); as fotos do Unsplash e a fonte da referência.
+
+**Decidido pelo dono em 10/12: "Fase própria".** Nada disto entra na fase 4, que segue como está
+(casca e Feed do Beta com desenho de lista). A 4b começa quando a 4 estiver no main.
+
+Com isso já valem, sem precisar perguntar de novo:
+
+1. **Direito de uso.** Código MIT ≠ licença do desenho. A fase pega a estrutura e não a pele —
+   nada de copiar cor, fonte, foto ou ícone da referência. Copiar a tela 1:1 seria usar o
+   trabalho de outra pessoa.
+2. **Só no Beta.** A versão anterior não muda um pixel — é a rede de rollback.
+3. **Não mexe no backend do Social.** D1, paginação, repostar e seguir já são da fase 4; a 4b é
+   trabalho de UI: cartão de duas densidades, trilho de ações, pílula de identidade, grade alta,
+   perfil único, folha de comentários e os roteiros de conferência de cada um.
+
+**Quando começar, o processo de sempre:** ler este arquivo e `docs/beta-fundacoes.md`,
+brainstorming, plano escrito em `docs/superpowers/plans/`, e o OK do dono antes de construir. O
+protótipo já responde boa parte do brainstorming — ele tem, nas próprias notas, o que veio de
+cada lado, o que foi recusado e por quê, e os quatro testes de mesa (voltar camada por camada,
+trocar quem age, duas densidades, vazio honesto).
 
 ### Estado da fase D (atualizar ao fim de cada entrega)
 **D-I fechada (08/12)** — Tasks 1 a 4. O que existe agora:
@@ -736,6 +855,55 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    aparece em minutos. Quando algo só falha "no conjunto", procurar a condição do conjunto (carga, ordem,
    memória) em vez de repetir o comando sozinho ou de rodar a conferência de novo.
 
+### Aprendizados de processo da fase 4 (usar no plano seguinte)
+1. **Consulta que devolve `undefined` quebra no React Query v5.** O `queryFn` do post do link devolvia
+   `undefined` quando não havia item e a consulta virava erro: links de News nunca eram reconhecidos. Sempre
+   `?? null`. Só apareceu porque o roteiro do navegador testou o link de ponta a ponta.
+2. **Roteiro que serve "a versão anterior" precisa apontar para o MESMO build do código novo.** Uma etapa
+   apontava a anterior para o build velho (`:8798`) e não via meu código; as duas versões se alternam no
+   mesmo app pela chave `versao`.
+3. **Botão preso por `overflow-hidden` não ganha área de toque pelo `::after`.** Usar a variante
+   `.toque-44-canto` (puxa a área para dentro) e conferir com a sonda de alvos.
+4. **Cor com alfa em oklab/oklch não é medida pela sonda de contraste.** Na Beta usar a cor sem alfa; peças
+   com tokens oklch são conferidas só em alvo e corte, e isso fica dito no manual.
+5. **A comparação de HTML do `anterior-igual` tem ruído do framer-motion** (estilo `opacity: 1` residual nas
+   capas), sem diferença de pixel. Foi visto também com controle (mesmo servidor nos dois lados). Resolvido (R32): o roteiro
+   tem controle de HTML, e a 2ª chance de uma etapa depende de reinício observado do servidor (PID da porta).
+6. **Peça antiga reaproveitada: o que muda é só visual, toque e voltar** (`toque-44`, `data-peca-social`,
+   `peca-visual-beta`, histórico só na Beta). Cada regra nova entra no roteiro nos dois sentidos (mutação).
+7. **Índice novo no serviço tem de entrar no `d1/schema.sql` também.** Três índices da fase 4
+   (`idx_social_post_rede_data`, `idx_social_post_rede_atividade`, `idx_social_perfil_jogador`) ficaram só nos
+   `CREATE` dos serviços: um banco montado do schema sairia sem eles e a lentidão consertada voltaria. Quem pegou
+   foi a catraca `scripts/schema-vs-servico.ts` — ela existe para isso e não é decorativa. **Mexeu em índice →
+   dois lugares.**
+8. **`wrangler dev` morre sozinho e derruba etapa sã.** Causa raiz (11/12): o ProxyWorker dele leva um
+   `Network connection lost` e o wrangler encerra com saída 0 — bug do wrangler, não do app, visível no log
+   interno dele (`~/.config/.wrangler/logs/wrangler-*.log`: "Error in ProxyController: Error inside ProxyWorker").
+   Aconteceu 5 vezes numa conferência de 2 h; `tv-beta-notificacoes` e `editor-2-3` gastaram as duas tentativas
+   que tinham e reprovaram sem defeito nenhum (`editor-2-3` com 0 OK, morto na primeira navegação), e o
+   `inventário 2+3` reprovou em cascata por falta da linha que o roteiro morto registraria. Resolvido: queda de
+   servidor **comprovada** (PID da porta mudou, ou `/assets/` sem resposta) vale até 3 tentativas
+   (`TENTATIVAS_SERVIDOR`); jitter de medição segue com 2; falha de produto segue reprovando na primeira.
+   `scripts/checar-peneira-servidor-caiu.sh` prova os números (16 casos) e reprova se a tolerância for
+   afrouxada. **Etapa que reprova: antes de caçar o defeito, ver se o servidor morreu no meio.**
+   Duas hipóteses de causa foram **descartadas com evidência**, para ninguém gastar tempo nelas de novo:
+   (a) *telemetria do wrangler barrada pela rede* — ao subir, o wrangler tenta `workers.cloudflare.com` e
+   `sparrow.cloudflare.com` e o proxy do ambiente recusa com 403, mas isso só acontece na SUBIDA: nos logs
+   internos das quedas não há nenhum 403 nem menção a esses hosts, então desligar métricas não conserta;
+   (b) *falta de recurso* — nas quedas havia 12 GB de memória livre, 59 GB de disco e carga abaixo de 0,4.
+   A hipótese que resta (não confirmada, e não vale instrumentar para confirmar porque a mitigação já está
+   feita): o ProxyWorker do wrangler morre quando o Playwright fecha o contexto com requisição em voo — casa
+   com as etapas que abrem e fecham mais contextos serem justamente as que mais derrubam o servidor.
+   Desligar o proxy do ambiente para o wrangler poderia resolver, mas é configuração de segurança do
+   contêiner e **não deve ser desmontada**.
+9. **Checagem de teste que espera o próprio valor do script não prova nada.** A primeira versão do teste acima
+   comparava as tentativas com `$TENTATIVAS_JITTER`, então acompanhava qualquer afrouxamento calada; a mutação
+   "jitter ganha 3 tentativas" passava. Número esperado em teste vai **literal**, com uma checagem à parte de que
+   o padrão do script é esse.
+10. **Variável global setada dentro de `$( )` não sai do subshell.** O primeiro conserto da tolerância passava o
+   tipo do motivo por variável global e ela voltava vazia, dando a tolerância grande a tudo. Em bash, o valor sai
+   **impresso** (aqui: tipo + TAB + texto). Quem pegou foi o teste, antes de entrar no projeto.
+
 ### O que a fase D tem de varrer (levantar, medir e corrigir)
 1. **Toda leitura que lê uma aba inteira para devolver uma linha.** O padrão do achado 1 se repete no app;
    levantar todas (grep de `readValues(` sem filtro + medição por tela) e atacar por impacto.
@@ -836,3 +1004,12 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
    Processo de sempre: plano, construtor barato, uma revisão cara no fim, checagens
    automáticas novas para cada item (ex.: tempo de carregamento e "sem carregar para
    sempre" nos roteiros), capturas e OK do dono antes do main.
+
+11. **Dois estados opostos com o mesmo nome escondem a diferença entre sorte e qualidade.**
+    O medidor da fase D chamava de "miolo branco" tanto a tela que apareceu vazia (defeito)
+    quanto a tela que nem começou a aparecer (contêiner lento). A diferença está na casca
+    (cabeçalho e barra de baixo, que ficam fora do `<main>`): casca na tela e miolo vazio é
+    defeito, e reprova na primeira; casca 0 é foto que não mediu nada, e aí sim repete. Quando
+    uma checagem for afrouxada para tolerar o ambiente, o afrouxamento tem de ser **amarrado a
+    uma evidência objetiva** do ambiente — e provado por mutação que o defeito de verdade
+    continua reprovando sem repetição. Vale para qualquer tolerância nova (ver também o 8).

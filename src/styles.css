@@ -383,3 +383,138 @@ img {
     display: grid;
   }
 }
+
+/* Peças antigas do Social reaproveitadas (Task 8 da fase 4, R14).
+   .toque-44: área de toque efetiva de 44 px por ::after centrado no botão. Não muda o tamanho
+   desenhado (invisível), vale nas DUAS versões. Botão sem posição própria ganha `relative`;
+   botão já `absolute`/`fixed`/`sticky` só ganha o ::after. */
+.toque-44 button:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+.toque-44 button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+/* Botão pequeno no canto de uma miniatura que corta o que passa da borda (overflow-hidden): a área de 44 px vai
+   para DENTRO da miniatura, encostada no canto, em vez de centrada no botão (onde seria cortada). */
+.toque-44 button.toque-44-canto::after {
+  left: auto;
+  right: -4px;
+  top: -4px;
+  transform: none;
+}
+/* Links (<a>) da Imprensa antiga (Metacritic e Empirefork): a mesma área de 44 px dos botões. */
+[data-peca-social="imprensa-antiga"] a:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+[data-peca-social="imprensa-antiga"] a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+/* Só no Beta: botões e links da Imprensa antiga com 44 px de altura de verdade (a área extra do ::after some quando a linha
+   de baixo encosta nela), e o botão ativo com fundo sólido em vez do degradê (o texto fica medível). */
+.peca-visual-beta[data-peca-social="imprensa-antiga"] button,
+.peca-visual-beta[data-peca-social="imprensa-antiga"] a {
+  min-height: 44px;
+}
+.peca-visual-beta[data-peca-social="imprensa-antiga"] button:has(> .bg-gradient-to-br) {
+  background-color: var(--primary);
+}
+.peca-visual-beta[data-peca-social="imprensa-antiga"] .bg-gradient-to-br.from-primary {
+  display: none;
+}
+/* .peca-visual-beta: só o caminho Beta (prop `visual="beta"`). Troca as cores em oklch por hex
+   (a auditoria de contraste só mede rgb/hex) e levanta o cinza do texto secundário. */
+.peca-visual-beta {
+  color: var(--peca-beta-texto);
+  --peca-beta-texto: #f8fafc;
+  --peca-beta-texto-suave: #dbe3ee;
+  --peca-beta-vidro: rgba(255, 255, 255, 0.08);
+  --peca-beta-escuro-60: rgba(0, 0, 0, 0.6);
+  --peca-beta-escuro-70: rgba(0, 0, 0, 0.7);
+  --peca-beta-escuro-90: rgba(0, 0, 0, 0.9);
+  --peca-beta-selo-verde: #34d399;
+  --peca-beta-selo-ambar: #fbbf24;
+  --peca-beta-selo-rosa: #f43f5e;
+  --peca-beta-preto: #000000;
+  --background: #020617;
+  --foreground: #f8fafc;
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --popover: #0f172a;
+  --popover-foreground: #f8fafc;
+  --primary: #e2e8f0;
+  --primary-foreground: #0f172a;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #a8b5c9;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --destructive: #f87171;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.15);
+}
+/* Beta (R14): texto quebra em vez de cortar com "…", tipografia mínima de 12 px, cores que a auditoria mede (rgba/hex). */
+.peca-visual-beta .truncate {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.peca-visual-beta .text-\[10px\],
+.peca-visual-beta .text-\[11px\] {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.peca-visual-beta [class*="text-white/"] {
+  color: var(--peca-beta-texto-suave);
+}
+/* Selo de nota do Metacritic: cores em hex (a auditoria de contraste não mede oklch). */
+.peca-visual-beta .bg-emerald-400 {
+  background-color: var(--peca-beta-selo-verde);
+}
+.peca-visual-beta .bg-amber-400 {
+  background-color: var(--peca-beta-selo-ambar);
+}
+.peca-visual-beta .bg-rose-500 {
+  background-color: var(--peca-beta-selo-rosa);
+}
+.peca-visual-beta .text-black {
+  color: var(--peca-beta-preto);
+}
+.peca-visual-beta [class*="bg-white/"] {
+  background-color: var(--peca-beta-vidro);
+}
+.peca-visual-beta .bg-black\/40,
+.peca-visual-beta .bg-black\/50,
+.peca-visual-beta .bg-black\/55,
+.peca-visual-beta .bg-black\/60 {
+  background-color: var(--peca-beta-escuro-60);
+}
+.peca-visual-beta .bg-black\/70 {
+  background-color: var(--peca-beta-escuro-70);
+}
+.peca-visual-beta .bg-black\/90 {
+  background-color: var(--peca-beta-escuro-90);
+}
+/* Tokens do Social Beta (cores de marca das redes e textos sobre mídia). */
+:root {
+  --social-texto-suave: #d8d8dc;
+  --social-texto-midia: #f2f2f2;
+  --social-instagram: #f472b6;
+  --social-twitter: #1d9bf0;
+  --social-tiktok: #25f4ee;
+  --social-anel-a: #957af8;
+  --social-anel-b: #38bdf8;
+}

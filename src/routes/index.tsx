@@ -34,7 +34,8 @@ import { useBeta } from "@/hooks/useBeta";
 import { PLATFORM_META } from "@/lib/inicio/plataformas";
 import {
   combinarAcervo,
-  combinarPostagens,
+  LIMITE_POSTS_DO_INICIO,
+  lerPostagensDoInicio,
   montarProximosEventos,
   type AcervoItem,
   type LancamentoRecente,
@@ -155,12 +156,14 @@ function Index() {
     // conteúdo mais denso (capa, múltiplas páginas, pergunta-e-resposta),
     // não cabe no mesmo card pequeno.
     tasks.push(
-      Promise.all([
-        (api as any).listarPostsSocial().catch(() => []),
+      // Só os posts mais novos bastam para o topo 8 (ver lerPostagensDoInicio): mesma resposta, sem baixar tudo.
+      lerPostagensDoInicio(
+        (cursor) =>
+          (api as any).listarPostsSocial({ limite: LIMITE_POSTS_DO_INICIO, cursor }).catch(() => []),
         (api as any).listarNewsSocial().catch(() => []),
-      ])
-        .then(([posts, news]: [SocialPostResumo[], any[]]) => {
-          setUltimasPostagens({ status: "ok", data: combinarPostagens(posts, news) });
+      )
+        .then((data: SocialPostResumo[]) => {
+          setUltimasPostagens({ status: "ok", data });
         })
         .catch((e: any) =>
           setUltimasPostagens({ status: "error", error: String(e?.message || e) }),
