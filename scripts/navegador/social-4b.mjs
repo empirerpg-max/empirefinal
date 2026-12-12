@@ -6,6 +6,7 @@
 import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, conferirServidorNoDist } from './comum.mjs';
 import { SONDA } from './sonda-ux.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
+import { postsSimulados } from './dados-social-4.mjs';
 import { DADOS_SOCIAL_4B, POSTS_4B, PERFIS_4B, LEGENDA_1024, NOME_LONGO } from './dados-social-4b.mjs';
 
 const BASE = BASE_PADRAO;
@@ -462,6 +463,188 @@ try {
         return todos.filter(Boolean).sort((x, y) => y.alto - x.alto)[0] ?? null;
       });
       confere(!!forma && forma.alto >= 380 && forma.raio >= 20 && forma.n >= 2, 'cartao: carregando tem a forma do cartão novo (bloco alto, cantos arredondados)', forma);
+      await ctx.close();
+    }
+  }
+  // ───────────────────────── Task 5: a barra de identidade grudada ─────────────────────────
+  if (quer('identidade')) {
+    // Resolve qualquer cor CSS (inclusive oklch, que a SONDA não mede) para rgba pelo canvas do navegador, compõe
+    // as camadas de fundo de dentro para fora e devolve a razão de contraste de cada texto da barra.
+    const contrasteDaBarra = (page) =>
+      page.evaluate(() => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 1;
+        const c2 = cv.getContext('2d', { willReadFrequently: true });
+        const rgba = (cor) => { c2.clearRect(0, 0, 1, 1); c2.fillStyle = '#000'; c2.fillStyle = cor; c2.fillRect(0, 0, 1, 1); const d = c2.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+        const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const barra = document.querySelector('[data-barra-identidade]');
+        const out = [];
+        if (!barra) return { achou: false, out };
+        const pilhaDe = (el) => { const p = []; for (let e = el; e; e = e.parentElement) { const b = rgba(getComputedStyle(e).backgroundColor); if (b[3] > 0) p.push(b); } return p.reverse(); };
+        for (const el of barra.querySelectorAll('*')) {
+          const txt = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
+          if (!txt) continue;
+          let bg = [11, 11, 15];
+          for (const b of pilhaDe(el)) bg = bg.map((v, i) => (i < 3 ? v * (1 - b[3]) + b[i] * b[3] : v));
+          const fg = rgba(getComputedStyle(el).color);
+          const f = [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
+          const L1 = lum(...f), L2 = lum(...bg);
+          const cr = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+          const px = parseFloat(getComputedStyle(el).fontSize);
+          const grande = px >= 24 || (px >= 18.66 && +getComputedStyle(el).fontWeight >= 700);
+          out.push({ t: txt.slice(0, 24), cr: +cr.toFixed(2), ok: cr >= (grande ? 3 : 4.5) });
+        }
+        return { achou: true, out };
+      });
+    const geometriaBarra = (page) =>
+      page.evaluate(() => {
+        const barra = document.querySelector('[data-barra-identidade]');
+        const rolo = document.getElementById('app-scroll');
+        if (!barra || !rolo) return null;
+        const r = barra.getBoundingClientRect();
+        const baseCasca = rolo.getBoundingClientRect().top + parseFloat(getComputedStyle(rolo).paddingTop);
+        const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { topo: r.top, baixo: r.bottom, alt: r.height, baseCasca, scrollTop: rolo.scrollTop, noTopo: !!h && !!h.closest('[data-barra-identidade]'), esq: r.left, dir: r.right };
+      });
+    const anelDe = (page) => page.evaluate(() => { const a = document.querySelector('[data-barra-identidade] [data-anel]'); return a ? getComputedStyle(a).boxShadow : null; });
+
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura);
+      const onde = `identidade ${largura}`;
+      page.setDefaultTimeout(2500);
+      // um passo que quebra (elemento que não existe) vira UMA falha nomeada, não derruba o roteiro todo
+      const seguro = async (nome, fn) => { try { await fn(); } catch (e) { confere(false, `${onde}: ${nome} — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110)); } };
+      confere(await visivel(page.locator('[data-post-id]')), `${onde}: o feed desenhou cartão`);
+      const barra = page.locator('[data-barra-identidade]');
+      const pub = page.locator('[data-publicar]');
+      const pilula = page.locator('[data-interagindo-como]');
+      const folha = page.getByRole('dialog');
+      const composer = page.locator('[data-peca-social="composer"]');
+      const url0 = new URL(page.url()).pathname;
+      const linhaMidia = page.locator('[role="dialog"] li', { hasText: 'Empire News' });
+      const linhaMeu = page.locator('[role="dialog"] li', { hasText: 'Artista Teste' });
+      let anel1 = null;
+
+      await seguro('barra', async () => {
+        confere(await visivel(barra, 3000), `${onde}: a barra de identidade existe`);
+        // 1. grudada: rola 2000 px e a barra fica visível, colada na base da casca
+        const g0 = await geometriaBarra(page);
+        await page.evaluate(() => { const a = document.getElementById('app-scroll'); a.scrollTop = 2000; });
+        await page.waitForTimeout(500);
+        const g1 = await geometriaBarra(page);
+        confere(!!g1 && g1.scrollTop >= 1000, `${onde}: a tela rolou de verdade (>= 1000 px)`, g1);
+        confere(!!g1 && Math.abs(g1.topo - g1.baseCasca) <= 2 && g1.noTopo, `${onde}: depois de rolar, a barra fica colada na base da casca e por cima do conteúdo`, g1);
+        confere(!!g0 && !!g1 && g1.alt >= 52 && g1.alt <= 64 && g0.esq === g1.esq, `${onde}: a barra tem ~56 px e não anda de lado`, { g0, g1 });
+      });
+
+      // 2. nada de botão flutuante, nem rolado
+      confere((await page.locator('[data-social-fab]').count()) === 0, `${onde}: nenhum data-social-fab na tela do Social`);
+      const flutuantes = await page.evaluate(() => [...document.querySelectorAll('main[data-tela="social"] button')].filter((b) => getComputedStyle(b).position === 'fixed').map((b) => b.getAttribute('aria-label')));
+      confere(flutuantes.length === 0, `${onde}: nenhum botão flutuante (position: fixed) no Social`, flutuantes);
+
+      // 3. "+" de publicar: em toda largura, 44 px, rótulo com o nome
+      await seguro('+ de publicar', async () => {
+        confere(await visivel(pub, 2000), `${onde}: o + de publicar existe`);
+        const rotulo = await pub.getAttribute('aria-label');
+        confere(rotulo === 'Publicar como Artista Teste' && (await pub.getAttribute('title')) === 'Publicar como Artista Teste', `${onde}: o + diz "Publicar como Artista Teste"`, rotulo);
+        const sonda = await page.evaluate(SONDA, { raiz: '[data-barra-identidade]' });
+        confere(sonda.achou && sonda.alvos.length === 0, `${onde}: pílula e + têm 44 px efetivos`, sonda.alvos);
+        confere(sonda.cortes.length === 0 && sonda.lateral === 0, `${onde}: nada cortado nem rolando de lado`, { cortes: sonda.cortes, lateral: sonda.lateral });
+        const botoes = await page.evaluate(() => document.querySelectorAll('[data-barra-identidade] button').length);
+        confere(botoes === 2, `${onde}: a barra tem só pílula e + (o filtro de rede saiu daqui)`, { botoes });
+        const cr = await contrasteDaBarra(page);
+        const ruins = cr.out.filter((x) => !x.ok);
+        confere(cr.achou && cr.out.length >= 2 && ruins.length === 0, `${onde}: contraste AA medido no texto da barra`, { ruins, n: cr.out.length });
+      });
+
+      // 4. o + abre o composer; voltar fecha só ele
+      await seguro('composer', async () => {
+        await pub.click();
+        confere(await visivel(composer, 4000), `${onde}: o + abre o composer`);
+        await page.goBack();
+        await page.waitForTimeout(900);
+        confere(!(await composer.isVisible().catch(() => false)) && new URL(page.url()).pathname === url0, `${onde}: um voltar fecha só o composer`, page.url());
+      });
+
+      // 5. a pílula: nome de quem age, anel na cor do artista, abre "Interagir como"
+      await seguro('pílula', async () => {
+        const t = await pilula.innerText();
+        confere(/Interagindo como/.test(t) && /Artista Teste/.test(t), `${onde}: a pílula diz quem age`, t);
+        anel1 = await anelDe(page);
+        confere(!!anel1 && anel1 !== 'none', `${onde}: o avatar da pílula tem anel colorido`, anel1);
+        await pilula.click();
+        confere(await visivel(folha, 3000), `${onde}: tocar na pílula abre a folha "Interagir como"`);
+      });
+
+      // 6. a linha do perfil de mídia explica que ele não segue ninguém; a do artista do jogador não diz isso
+      await seguro('folha', async () => {
+        const tm = await linhaMidia.first().innerText();
+        const tj = await linhaMeu.first().innerText();
+        confere(/não segue ninguém/i.test(tm), `${onde}: o perfil de mídia diz que não segue ninguém`, tm);
+        confere(!/não segue ninguém/i.test(tj), `${onde}: o artista do jogador não leva esse aviso`, tj);
+        // a 320 px a frase quebra, nunca corta
+        const estouro = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] li *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth)).map((e) => e.innerText.slice(0, 30)));
+        confere(estouro.length === 0, `${onde}: nada estoura na folha`, estouro);
+      });
+
+      // 7. trocar quem age muda o nome E a cor do anel; o + acompanha
+      await seguro('trocar quem age', async () => {
+        await linhaMidia.first().getByRole('button').click();
+        await page.waitForTimeout(900);
+        confere(!(await folha.isVisible().catch(() => false)), `${onde}: escolher fecha a folha`);
+        const t = await pilula.innerText();
+        confere(/Empire News/.test(t), `${onde}: a pílula passa a dizer Empire News`, t);
+        const anel2 = await anelDe(page);
+        confere(!!anel1 && !!anel2 && anel2 !== 'none' && anel2 !== anel1, `${onde}: o anel muda de cor ao trocar quem age`, { anel1, anel2 });
+        const rotulo = await pub.getAttribute('aria-label');
+        confere(rotulo === 'Publicar como Empire News', `${onde}: o + passa a dizer "Publicar como Empire News"`, rotulo);
+      });
+
+      // 8. um voltar fecha só a folha
+      await seguro('voltar da folha', async () => {
+        await pilula.click();
+        await visivel(folha, 3000);
+        await page.goBack();
+        await page.waitForTimeout(900);
+        confere(!(await folha.isVisible().catch(() => false)) && new URL(page.url()).pathname === url0, `${onde}: um voltar fecha só a folha`, page.url());
+      });
+
+      // 9. o filtro de rede mora na fileira de baixo e continua abrindo a folha Redes
+      await seguro('filtro de rede', async () => {
+        await page.evaluate(() => { document.getElementById('app-scroll').scrollTop = 0; });
+        await page.waitForTimeout(300);
+        const geo = await page.evaluate(() => {
+          const f = document.querySelector('[data-filtro-redes]');
+          const b = document.querySelector('[data-barra-identidade]');
+          const abas = document.querySelector('main[data-tela="social"] [data-scroll-item]');
+          const fr = f?.getBoundingClientRect(), br = b?.getBoundingClientRect(), ar = abas?.getBoundingClientRect();
+          return { achou: !!f && !!b, dentroDaBarra: !!f && !!b && b.contains(f), abaixoDasAbas: !!fr && !!ar && fr.top >= ar.bottom - 1, abaixoDaBarra: !!fr && !!br && fr.top >= br.bottom };
+        });
+        confere(geo.achou && !geo.dentroDaBarra && geo.abaixoDaBarra && geo.abaixoDasAbas, `${onde}: o filtro de rede fica numa fileira própria abaixo das abas`, geo);
+        await page.locator('[data-filtro-redes]').click();
+        confere(await visivel(page.getByRole('dialog').getByRole('button', { name: 'Twitter' }), 3000), `${onde}: o filtro abre a folha Redes`);
+        await page.getByRole('dialog').getByRole('button', { name: 'Twitter' }).click();
+        await page.waitForTimeout(900);
+        confere((await page.locator('[data-post-id]').count()) > 0, `${onde}: filtrar por Twitter mostra posts do Twitter`);
+      });
+
+      if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `${onde}: layout largo`);
+      const e = semMidiaQuebrada(erros);
+      confere(e.length === 0, `${onde}: nenhum erro no console`, e);
+      await ctx.close();
+    }
+
+    // o vazio honesto: filtrar por uma rede sem post diz "Nenhum post no <rede>", não "Nenhum post ainda"
+    {
+      const so = POSTS_4B.filter((p) => p.tipo === 'Instagram');
+      const dados = { ...DADOS_SOCIAL_4B, '/api/social/posts': (req) => postsSimulados(req, so) };
+      const { page, ctx } = await abrir(390, { dados });
+      confere(await visivel(page.locator('[data-post-id]')), 'identidade vazio: o feed desenhou cartão');
+      await page.locator('[data-filtro-redes]').click();
+      await page.getByRole('dialog').getByRole('button', { name: 'TikTok' }).click();
+      await page.waitForTimeout(1200);
+      const txt = await page.locator('main[data-tela="social"]').innerText();
+      confere(/Nenhum post no TikTok/.test(txt) && !/Nenhum post ainda/.test(txt), 'identidade vazio: rede sem post diz "Nenhum post no TikTok"');
       await ctx.close();
     }
   }

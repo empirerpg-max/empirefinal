@@ -154,6 +154,26 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-veu-midia: var(--veu-midia);
   --color-texto-sobre-midia: var(--texto-sobre-midia);
   --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
+  --color-artista-0-a: var(--artista-0-a);
+  --color-artista-0-b: var(--artista-0-b);
+  --color-artista-1-a: var(--artista-1-a);
+  --color-artista-1-b: var(--artista-1-b);
+  --color-artista-2-a: var(--artista-2-a);
+  --color-artista-2-b: var(--artista-2-b);
+  --color-artista-3-a: var(--artista-3-a);
+  --color-artista-3-b: var(--artista-3-b);
+  --color-artista-4-a: var(--artista-4-a);
+  --color-artista-4-b: var(--artista-4-b);
+  --color-artista-5-a: var(--artista-5-a);
+  --color-artista-5-b: var(--artista-5-b);
+  --color-artista-6-a: var(--artista-6-a);
+  --color-artista-6-b: var(--artista-6-b);
+  --color-artista-7-a: var(--artista-7-a);
+  --color-artista-7-b: var(--artista-7-b);
+  --color-artista-8-a: var(--artista-8-a);
+  --color-artista-8-b: var(--artista-8-b);
+  --color-artista-9-a: var(--artista-9-a);
+  --color-artista-9-b: var(--artista-9-b);
 }
 
 :root {
@@ -243,6 +263,28 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --veu-midia: rgba(2, 6, 23, 0.92);
   --texto-sobre-midia: #ffffff;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
+  /* Fase 4b — a cor do artista (anel da pílula de identidade, gradiente dos tiles da grade alta): as 10 duplas do
+     protótipo, escolhidas pelo nome em `src/lib/social/artistaCor.ts`. Iguais no claro, de propósito (ficam sob foto/anel). */
+  --artista-0-a: #7c3aed;
+  --artista-0-b: #22d3ee;
+  --artista-1-a: #f43f5e;
+  --artista-1-b: #7c2d12;
+  --artista-2-a: #0ea5e9;
+  --artista-2-b: #1e1b4b;
+  --artista-3-a: #f59e0b;
+  --artista-3-b: #be123c;
+  --artista-4-a: #10b981;
+  --artista-4-b: #064e3b;
+  --artista-5-a: #ec4899;
+  --artista-5-b: #4c1d95;
+  --artista-6-a: #64748b;
+  --artista-6-b: #0f172a;
+  --artista-7-a: #eab308;
+  --artista-7-b: #166534;
+  --artista-8-a: #a855f7;
+  --artista-8-b: #f97316;
+  --artista-9-a: #14b8a6;
+  --artista-9-b: #1e3a8a;
 
   /*
    * Medidas da casca (topo, base dos players, trilho lateral). Padrão = versão
@@ -316,6 +358,26 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --veu-midia: rgba(2, 6, 23, 0.92);
   --texto-sobre-midia: #ffffff;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
+  --artista-0-a: #7c3aed;
+  --artista-0-b: #22d3ee;
+  --artista-1-a: #f43f5e;
+  --artista-1-b: #7c2d12;
+  --artista-2-a: #0ea5e9;
+  --artista-2-b: #1e1b4b;
+  --artista-3-a: #f59e0b;
+  --artista-3-b: #be123c;
+  --artista-4-a: #10b981;
+  --artista-4-b: #064e3b;
+  --artista-5-a: #ec4899;
+  --artista-5-b: #4c1d95;
+  --artista-6-a: #64748b;
+  --artista-6-b: #0f172a;
+  --artista-7-a: #eab308;
+  --artista-7-b: #166534;
+  --artista-8-a: #a855f7;
+  --artista-8-b: #f97316;
+  --artista-9-a: #14b8a6;
+  --artista-9-b: #1e3a8a;
 }
 
 @layer base {
