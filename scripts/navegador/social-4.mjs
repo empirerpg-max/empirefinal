@@ -120,9 +120,12 @@ try {
     await page.locator('[data-filtro-redes]').click();
     await page.getByRole('button', { name: /Todas/ }).first().click();
     await page.waitForTimeout(1200);
-    // Compartilhar copia o link
-    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Compartilhar' }).click();
-    await page.waitForTimeout(600);
+    // Compartilhar copia o link. Desde a fase 4b ele vive no ⋯ (o cartão só tem curtir, comentar e
+    // repostar no trilho), então o caminho é abrir o menu e escolher lá.
+    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Mais opções' }).click();
+    await page.waitForTimeout(400);
+    await page.getByRole('button', { name: 'Compartilhar' }).first().click();
+    await page.waitForTimeout(800);
     const copiado = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
     confere(/[?&]postId=/.test(copiado), 'feed: Compartilhar copia o link do post', { copiado });
     // ⋯ abre e um voltar a mais cai na tela anterior
@@ -247,8 +250,19 @@ try {
     const cartao = (id) => page.locator(`article[data-post-id="${id}"]`);
     confere(await visivel(cartao('ig-1')), 'seguir: os posts aparecem');
     const botao = cartao('ig-1').locator('[data-seguir]');
-    const caixa = await botao.boundingBox();
-    confere(!!caixa && caixa.height >= 43.5 && caixa.width >= 43.5, 'seguir: o botão Seguir tem 44 px', caixa);
+    // Desde a fase 4b o Seguir do CARTÃO é pequeno de propósito (32 px de caixa, pedido do dono): os
+    // 44 px são de TOQUE, dados pelo `.toque-44` em volta. Então mede-se o toque, não a caixa — o centro
+    // e os quatro cantos de 44×44 têm de cair no próprio botão.
+    await botao.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const toque = await botao.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const acerta = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h)); };
+      return { alto: Math.round(r.height), centro: acerta(cx, cy), cantos: [[-21.5, -21.5], [21.5, -21.5], [-21.5, 21.5], [21.5, 21.5]].map(([dx, dy]) => acerta(cx + dx, cy + dy)) };
+    });
+    confere(toque.centro && toque.cantos.every(Boolean), 'seguir: o botão Seguir tem 44 px de toque efetivo', toque);
     confere((await botao.innerText()).trim() === 'Seguir', 'seguir: o botão começa em "Seguir"');
     await botao.click();
     await page.waitForTimeout(700);

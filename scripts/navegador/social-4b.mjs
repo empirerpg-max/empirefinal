@@ -39,6 +39,10 @@ async function abrir(largura, { dados = DADOS_SOCIAL_4B, rota = '/social', ms = 
     }
   }
 }
+// O 404 da foto quebrada de propósito (b7, FOTO_QUEBRADA) é o DADO do roteiro, não erro do app: todo
+// outro erro de console continua reprovando. Estreito por caminho, para não virar vista grossa geral.
+const semMidiaQuebrada = (erros) => erros.filter((e) => !/imagem-que-nao-existe/.test(e));
+
 const visivel = async (loc, ms = 5000) => {
   try {
     await loc.first().waitFor({ state: 'visible', timeout: ms });
@@ -82,7 +86,9 @@ try {
       const dados = {
         ...DADOS_SOCIAL_4B,
         '/api/social/repostar': () => ({ ok: true, repostou: true, reposts: 59 }),
-        '/api/social/curtir': () => ({ ok: true, success: true }),
+        // A rota real SEMPRE devolve `likes` (D1 e planilha: `jsonResponse({ ok: true, likes })`),
+        // então o dado falso devolve o mesmo: 4182 do b1 + 1.
+        '/api/social/curtir': () => ({ ok: true, likes: 4183 }),
       };
       const { page, ctx, erros } = await abrir(largura, { dados });
       const onde = `trilho ${largura}`;
@@ -155,8 +161,8 @@ try {
         confere(sm.achou && sm.contraste.length === 0, `${onde}: ${id} passa AA sobre a foto`, sm.contraste);
       }
 
-      if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: 'social' })).length === 0, `${onde}: layout largo`);
-      confere(erros.length === 0, `${onde}: nenhum erro no console`, erros);
+      if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `${onde}: layout largo`);
+      confere(semMidiaQuebrada(erros).length === 0, `${onde}: nenhum erro no console`, semMidiaQuebrada(erros));
       await ctx.close();
     }
   }
@@ -251,15 +257,13 @@ try {
       );
       confere(estouros.length === 0, `${onde}: nenhum texto estoura a própria caixa`, estouros);
       if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `${onde}: layout largo`);
-      confere(erros.length === 0, `${onde}: nenhum erro no console`, erros);
+      confere(semMidiaQuebrada(erros).length === 0, `${onde}: nenhum erro no console`, semMidiaQuebrada(erros));
       await ctx.close();
     }
   }
 
   // ───────────────────────── Task 4: o cartão de duas densidades ─────────────────────────
   if (quer('cartao')) {
-    // A mídia quebrada de propósito (b7) devolve 404 no console do navegador: isso é o dado, não erro do app.
-    const semMidiaQuebrada = (erros) => erros.filter((e) => !/imagem-que-nao-existe/.test(e));
     for (const largura of LARGURAS) {
       const dados = { ...DADOS_SOCIAL_4B, '/api/social/seguir': () => ({ ok: true, seguindo: true }) };
       const { page, ctx, erros } = await abrir(largura, { dados });

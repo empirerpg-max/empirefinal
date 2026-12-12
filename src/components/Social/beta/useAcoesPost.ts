@@ -29,7 +29,7 @@ export function useAcoesPost(ctx: ContextoSocial, achar: (id: string) => Post | 
           ...p,
           analytics: {
             ...p.analytics,
-            likes: typeof res.likes === "number" ? res.likes : (p.analytics.likes || 0) + (p.analytics.likedBy?.includes(ctx.myTgId) ? 0 : 1),
+            likes: res.likes,
             likedBy: p.analytics.likedBy?.includes(ctx.myTgId) ? p.analytics.likedBy : [...(p.analytics.likedBy || []), ctx.myTgId],
           },
         }));

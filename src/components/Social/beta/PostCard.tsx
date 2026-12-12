@@ -3,7 +3,7 @@
 // texto (texto primeiro, trilho deitado). O trilho tem os mesmos três toques nas duas. A rede aparece uma vez, em
 // símbolo, sobre o avatar. Seguir fica no cartão, pequeno (32 px visíveis, 44 px de toque por `.toque-44`).
 // Texto sobre a foto usa só os tokens da fusão (hex/rgba), para o contraste ser MEDIDO e não suposto.
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Copy, Disc, EyeOff, Instagram, MoreHorizontal, Music, Pencil, Play, Repeat2, Share2, Trash2, Twitter, User, Video } from "lucide-react";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
@@ -66,15 +66,6 @@ function PostCardBase({
   const [menu, setMenu] = useState(false);
   const [chao, setChao] = useState<HTMLDivElement | null>(null);
   const artigo = useRef<HTMLElement | null>(null);
-  // A mídia só é pedida quando o cartão chega a ~800 px da tela (e fica): feed de 20 cartões não baixa 20 fotos de uma vez.
-  const [caixaMidia, setCaixaMidia] = useState<HTMLDivElement | null>(null);
-  const [perto, setPerto] = useState(false);
-  useEffect(() => {
-    if (perto || !caixaMidia) return;
-    const obs = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setPerto(true), { rootMargin: "800px 0px" });
-    obs.observe(caixaMidia);
-    return () => obs.disconnect();
-  }, [perto, caixaMidia]);
   const rede = REDE[post.tipo as keyof typeof REDE] ?? REDE.Instagram;
   const Icone = rede.Icone;
   const alta = densidadeDoPost(post) === "alta";
@@ -288,8 +279,8 @@ function PostCardBase({
     >
       {alta ? (
         <>
-          <div data-midia="" ref={setCaixaMidia} className="relative isolate h-[420px] overflow-hidden bg-folha md:h-[480px]">
-            {perto && midia}
+          <div data-midia="" className="relative isolate h-[420px] overflow-hidden bg-folha md:h-[480px]">
+            {midia}
             <div aria-hidden="true" className="veu-midia-gradiente pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[70%]" />
             {repost}
             {trilho}
