@@ -719,6 +719,16 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
    (`TENTATIVAS_SERVIDOR`); jitter de medição segue com 2; falha de produto segue reprovando na primeira.
    `scripts/checar-peneira-servidor-caiu.sh` prova os números (16 casos) e reprova se a tolerância for
    afrouxada. **Etapa que reprova: antes de caçar o defeito, ver se o servidor morreu no meio.**
+   Duas hipóteses de causa foram **descartadas com evidência**, para ninguém gastar tempo nelas de novo:
+   (a) *telemetria do wrangler barrada pela rede* — ao subir, o wrangler tenta `workers.cloudflare.com` e
+   `sparrow.cloudflare.com` e o proxy do ambiente recusa com 403, mas isso só acontece na SUBIDA: nos logs
+   internos das quedas não há nenhum 403 nem menção a esses hosts, então desligar métricas não conserta;
+   (b) *falta de recurso* — nas quedas havia 12 GB de memória livre, 59 GB de disco e carga abaixo de 0,4.
+   A hipótese que resta (não confirmada, e não vale instrumentar para confirmar porque a mitigação já está
+   feita): o ProxyWorker do wrangler morre quando o Playwright fecha o contexto com requisição em voo — casa
+   com as etapas que abrem e fecham mais contextos serem justamente as que mais derrubam o servidor.
+   Desligar o proxy do ambiente para o wrangler poderia resolver, mas é configuração de segurança do
+   contêiner e **não deve ser desmontada**.
 9. **Checagem de teste que espera o próprio valor do script não prova nada.** A primeira versão do teste acima
    comparava as tentativas com `$TENTATIVAS_JITTER`, então acompanhava qualquer afrouxamento calada; a mutação
    "jitter ganha 3 tentativas" passava. Número esperado em teste vai **literal**, com uma checagem à parte de que
