@@ -3,7 +3,7 @@
 //   node scripts/navegador/social-4b.mjs                 (BASE padrão :8799)
 //   BLOCOS=trilho node scripts/navegador/social-4b.mjs   (um bloco só)
 //   LARGURAS=320 BLOCOS=cartao node scripts/navegador/social-4b.mjs
-import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, conferirServidorNoDist } from './comum.mjs';
 import { SONDA } from './sonda-ux.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 import { DADOS_SOCIAL_4B, POSTS_4B, PERFIS_4B, LEGENDA_1024, NOME_LONGO } from './dados-social-4b.mjs';
@@ -22,6 +22,14 @@ const confere = (ok, msg, extra) => {
 
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
+
+// Servidor servindo ESTE `dist` (senão o roteiro reprova por motivo que não é o código):
+const motivoServidor = await conferirServidorNoDist(BASE);
+if (motivoServidor) {
+  console.error(`SERVIDOR FORA DE DIA — ${motivoServidor}`);
+  await browser.close();
+  process.exit(2);
+}
 
 /** Abre o `/social` no Beta, como jogador, com os dados da 4b. O wrangler local reinicia sozinho: até 3 tentativas. */
 async function abrir(largura, { dados = DADOS_SOCIAL_4B, rota = '/social', ms = 3000, extra = {} } = {}) {

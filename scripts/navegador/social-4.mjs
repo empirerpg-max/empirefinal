@@ -1,7 +1,7 @@
 // Social do Beta (fase 4, E2). Blocos: casca (Task 9), feed (Task 10), repost (Task 11), link, seguir, erros,
 // videos (Task 12), perfil (13), midia e perfis (14), config (15).
 //   node scripts/navegador/social-4.mjs     (BASE padrão :8799; BLOCOS=casca,feed,repost,videos,...)
-import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, conferirServidorNoDist } from './comum.mjs';
 import { DADOS_SOCIAL, PERFIS_SOCIAL, POSTS_SOCIAL as DADOS_SOCIAL_POSTS, postsSimulados, AGORA } from './dados-social-4.mjs';
 import { conferirLayoutLargo } from './layout-largo.mjs';
 
@@ -14,6 +14,14 @@ const confere = (ok, msg, extra) => { total++; console.log(`${ok ? 'OK   ' : 'FA
 
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
+
+// Servidor servindo ESTE `dist` (senão o roteiro reprova por motivo que não é o código):
+const motivoServidor = await conferirServidorNoDist(BASE);
+if (motivoServidor) {
+  console.error(`SERVIDOR FORA DE DIA — ${motivoServidor}`);
+  await browser.close();
+  process.exit(2);
+}
 
 // O wrangler local às vezes reinicia sozinho (laco.sh): até 3 tentativas para abrir.
 async function abrir(largura, { dados = DADOS_SOCIAL, rota = '/social', ms = 2500, extra = {}, antes } = {}) {

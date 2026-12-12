@@ -780,6 +780,21 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
     catálogo" depois que o pedido termina; com a mensagem de erro dos comentários logo abaixo, a leitura certa era
     "o pedido inteiro falhou", não "falta áudio". Ler a tela inteira antes de ir ao banco.
 
+31. **O `wrangler dev` NÃO recarrega um `dist` trocado por baixo dele.** Em 12/12 (fase 4b) rodei a esteira depois de
+    um `bun run build` novo e levei 20 asserções reprovadas, a página pedindo `/@id/virtual:...-dev-client-entry`
+    (404) — nada disso era o código. Depois de todo build, **reiniciar o wrangler**
+    (`pkill -f "wrangler dev -c dist/tanstack_start_app"`, que o `laco.sh` reergue). Virou catraca:
+    `conferirServidorNoDist` (`comum.mjs`) compara o entry que a página pede com o `dist/client/assets` da pasta e
+    para o roteiro com UMA mensagem clara (saída 2), em vez de deixá-lo reprovar por motivo falso.
+
+32. **Relatório de construtor se verifica, sobretudo onde ele mexeu em produção.** O construtor da 4b entregou
+    "213 OK / 1 FALHA" e foi honesto, mas duas coisas precisavam voltar: tinha mudado `useAcoesPost.ts` para aguentar
+    uma resposta de curtir **sem** `likes` (a rota real sempre manda; o errado era o dado falso do roteiro) e tinha
+    posto um portão de `IntersectionObserver` não pedido na mídia — que, de quebra, deixava a janela da mídia vazia
+    durante a auditoria, o que faz asserção medir o que não carregou. Receita: diante de uma mudança de produção que
+    nasceu de um teste, conferir **o contrato real** (o controller) antes de aceitar. E bloco escrito depois do
+    componente (sem vermelho de partida) só vale depois de **prova por mutação** — quebrar de propósito e ver reprovar.
+
 ### Aprendizados de processo da fase D (usar no plano seguinte)
 1. **Medição de navegador não serve para custo de servidor.** `instalarRotas` responde `{}` a todo `/api/*`, então
    nenhum pedido chega ao servidor em roteiro nenhum. Medição de custo é **em processo** (`bun`, planilha e D1

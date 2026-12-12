@@ -9,10 +9,35 @@
 
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const BASE_PADRAO = process.env.BASE || 'http://localhost:8799';
 export const AGORA_PADRAO = '2026-12-01T15:00:00Z';
+
+/**
+ * O `wrangler dev` NÃO recarrega um `dist` trocado por baixo dele: depois de um `bun run build`
+ * novo ele continua servindo o worker velho, e a página volta pedindo `/@id/virtual:...-dev-client-entry`
+ * (404). Toda asserção do roteiro reprova por motivo que não é o código — foi o que me custou uma
+ * rodada inteira na fase 4b, 12/12. Então todo roteiro confere o servidor ANTES de medir qualquer coisa:
+ * o entry que a página pede tem de existir no `dist` desta pasta.
+ * @returns {Promise<string|null>} o motivo, ou `null` quando o servidor está servindo este `dist`.
+ */
+export async function conferirServidorNoDist(base = BASE_PADRAO, pasta = process.cwd()) {
+  let html;
+  try {
+    const r = await fetch(base);
+    if (!r.ok) return `o servidor em ${base} respondeu ${r.status}: suba o \`scripts/laco.sh\``;
+    html = await r.text();
+  } catch (e) {
+    return `o servidor em ${base} não respondeu (${e.message}): suba o \`scripts/laco.sh\``;
+  }
+  if (/-dev-client-entry/.test(html)) return `o servidor em ${base} está servindo um worker de DEV (pede \`-dev-client-entry\`): reinicie o wrangler (\`pkill -f "wrangler dev -c dist/tanstack_start_app"\`), que o laço o reergue com o \`dist\` novo`;
+  const m = html.match(/\/assets\/(index-[A-Za-z0-9_-]+\.js)/);
+  if (!m) return `o HTML de ${base} não pede nenhum \`/assets/index-*.js\`: build incompleto`;
+  if (!existsSync(join(pasta, 'dist', 'client', 'assets', m[1]))) return `o servidor serve ${m[1]}, que não está em ${join(pasta, 'dist/client/assets')}: ele ficou com um \`dist\` velho — reinicie o wrangler (\`pkill -f "wrangler dev -c dist/tanstack_start_app"\`)`;
+  return null;
+}
 
 /** @returns {Promise<{ chromium: import('playwright').BrowserType }>} */
 export async function carregarPlaywright() {

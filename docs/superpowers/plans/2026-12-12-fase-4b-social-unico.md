@@ -844,6 +844,39 @@ git commit -m "fase 4b: auditoria, conferencia, capturas e manual da fase"
 | **`mais` só quando o texto transbordou naquela largura** | bloco `legenda` | Palpite por contagem de caracteres |
 | **Topo do cartão não se move ao abrir/fechar a legenda** | bloco `legenda` | Feed pulando na mão do jogador |
 | **Selo de curtida real dentro do botão de curtir, e ausente quando é zero** | bloco `trilho` | "0" ocupando espaço e quarto botão disfarçado |
+| **Servidor servindo ESTE `dist`** | `conferirServidorNoDist` (`comum.mjs`), chamada no começo de `social-4.mjs` e `social-4b.mjs` | O `wrangler dev` velho depois de um build novo — 20 asserções reprovando por motivo que não é o código (custou uma rodada em 12/12) |
+| **Seguir do cartão medido pelo TOQUE, não pela caixa** | bloco `cartao` e `social-4.mjs` | A caixa pequena (R3) sendo confundida com alvo pequeno — e o `.toque-44` sumindo sem ninguém ver |
+
+## Auditoria das Tasks 2–4 (12/12, depois do construtor)
+
+Verifiquei cada ponto do relatório do construtor em vez de aceitar a palavra dele. Três coisas voltaram atrás:
+
+1. **Produção torcida para passar no roteiro.** `useAcoesPost.ts` passou a somar 1 quando a resposta de curtir não
+   trazia `likes`. A rota real **sempre** manda `likes` (D1 e planilha, `jsonResponse({ ok: true, likes })`) — o errado
+   era o **meu** dado falso. Produção revertida para `likes: res.likes`; o dado falso agora devolve o contrato de
+   verdade (`{ ok: true, likes: 4183 }`, o 4182 do `b1` + 1).
+2. **Portão de `IntersectionObserver` (800 px) na mídia do cartão**, não pedido pelo plano. A foto já é
+   `loading="lazy" decoding="async"` e o vídeo só baixa metadados, e o portão deixava a janela da mídia **vazia**
+   durante a auditoria (asserção que mede o que não carregou mede nada). Fora. Sem ele, o 404 da foto quebrada de
+   propósito (`b7`) aparece nos três blocos, então o filtro estreito dele subiu para os três.
+3. **Asserção minha errada**: `conferirLayoutLargo` recebe **seletor** (`'[data-tela="social"]'`), não nome de tela.
+   O construtor estava certo.
+
+Provas por mutação dos blocos que ele escreveu **depois** do componente (sem vermelho de partida):
+
+| Mutação | Reprovou (como devia) |
+|---|---|
+| `FOTO_QUEBRADA` apontando para outro caminho ausente | `cartao: nenhum erro no console` — o filtro do 404 é estreito, não é vista grossa |
+| `linhas = 4` → `40` na `LegendaExpansivel` | as 8 asserções do bloco `legenda` (o "mais" deixa de existir) |
+| Seguir de `h-8` → `h-10` | `cartao: Seguir mede 32 px visíveis` (e a altura fixa da mídia pegou o `b2` estourando) |
+
+Esteira depois das correções: **214/214** no `social-4b.mjs` (`trilho,legenda,cartao` × 320/390/1300), **195/195** no
+`social-4.mjs`, **66** testes de unidade, catraca de cor "nenhuma nova", `tsc` só com o erro antigo de
+`adminAlbunsD1Controller.ts:175`.
+
+O roteiro da fase 4 precisou de duas mudanças, pelas decisões de desenho desta fase: **Compartilhar** agora vive no ⋯
+(o trilho só tem curtir, comentar e repostar) e o **Seguir do cartão** é pequeno de propósito (R3), então a asserção
+mede os 44 px de **toque** efetivo em vez da caixa.
 
 ## Limites conhecidos (aceitos de propósito)
 
