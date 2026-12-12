@@ -75,7 +75,7 @@ export function LegendaExpansivel({
         e.stopPropagation();
         alternar();
       }}
-      className={`flex min-h-11 items-center text-left text-[12.5px] font-extrabold ${CLASSE_TOQUE} ${aoSobre ? "text-texto-sobre-midia" : "text-destaque"}`}
+      className={`flex min-h-11 min-w-11 items-center text-left text-[12.5px] font-extrabold ${CLASSE_TOQUE} ${aoSobre ? "text-texto-sobre-midia" : "text-destaque"}`}
     >
       {rotulo}
     </button>

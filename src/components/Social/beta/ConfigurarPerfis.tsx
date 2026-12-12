@@ -235,7 +235,7 @@ function Formulario({ artista, opcoesArtista, aoEscolherArtista, redeAtual, aoMu
             </div>
             <label className={`flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-superficie-2 px-3 text-[14px] font-semibold text-foreground ${enviando ? "pointer-events-none opacity-60" : ""}`}>
               <ImageIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="min-w-0 truncate">{enviando ? "Enviando..." : atual.avatar ? "Trocar foto" : "Selecionar do dispositivo"}</span>
+              <span className="min-w-0 break-words">{enviando ? "Enviando..." : atual.avatar ? "Trocar foto" : "Selecionar do dispositivo"}</span>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void escolherFoto(f); }} />
             </label>
           </div>
@@ -251,7 +251,7 @@ function Formulario({ artista, opcoesArtista, aoEscolherArtista, redeAtual, aoMu
 
         <div className="mx-4 mt-5">
           <button type="button" data-salvar-perfis="" disabled={salvando || enviando} onClick={() => void salvar()} className={`flex min-h-11 w-full min-w-0 items-center justify-center rounded-full bg-destaque px-4 text-[15px] font-bold text-destaque-foreground disabled:opacity-60 ${CLASSE_TOQUE}`}>
-            <span className="min-w-0 truncate">{salvando ? "Salvando..." : "Salvar"}</span>
+            <span className="min-w-0 break-words">{salvando ? "Salvando..." : "Salvar"}</span>
           </button>
         </div>
       </div>

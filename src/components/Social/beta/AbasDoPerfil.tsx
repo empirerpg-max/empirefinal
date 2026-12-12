@@ -51,7 +51,7 @@ function Tile({ post, vertical, aoAbrir }: { post: Post; vertical: boolean; aoAb
         )
       ) : (
         <span className="absolute inset-0 grid place-items-center p-2 text-left text-[11px] font-bold leading-snug text-texto-secundario">
-          <span className="line-clamp-4 break-words">{post.texto}</span>
+          <span className="break-words">{post.texto}</span>
         </span>
       )}
       {video && <Play aria-hidden="true" className="absolute right-1.5 top-1.5 size-4 fill-white text-white drop-shadow" />}

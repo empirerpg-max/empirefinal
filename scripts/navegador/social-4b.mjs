@@ -255,6 +255,204 @@ try {
       await ctx.close();
     }
   }
+
+  // ───────────────────────── Task 4: o cartão de duas densidades ─────────────────────────
+  if (quer('cartao')) {
+    // A mídia quebrada de propósito (b7) devolve 404 no console do navegador: isso é o dado, não erro do app.
+    const semMidiaQuebrada = (erros) => erros.filter((e) => !/imagem-que-nao-existe/.test(e));
+    for (const largura of LARGURAS) {
+      const dados = { ...DADOS_SOCIAL_4B, '/api/social/seguir': () => ({ ok: true, seguindo: true }) };
+      const { page, ctx, erros } = await abrir(largura, { dados });
+      const onde = `cartao ${largura}`;
+      const cartao = (id) => page.locator(`[data-post-id="${id}"]`);
+      const rolarPara = async (id) => {
+        await page.evaluate((i) => { const a = document.getElementById('app-scroll'); a.scrollTop += document.querySelector(`[data-post-id="${i}"]`).getBoundingClientRect().top - 110; }, id);
+        await page.waitForTimeout(400);
+      };
+      confere(await visivel(cartao('b1')), `${onde}: o feed desenhou cartão`);
+
+      // 1. duas densidades, mesmo trilho
+      const d = await page.evaluate(() => {
+        const info = (id) => { const c = document.querySelector(`[data-post-id="${id}"]`); return { dens: c?.getAttribute('data-densidade'), acoes: [...c.querySelectorAll('[data-trilho] [data-acao]')].map((b) => b.getAttribute('data-acao')).join(',') }; };
+        return { b1: info('b1'), b3: info('b3') };
+      });
+      confere(d.b3.dens === 'rente' && d.b1.dens === 'alta', `${onde}: texto do Twitter é rente e foto é alta`, d);
+      confere(d.b1.acoes === 'curtir,comentar,repostar' && d.b3.acoes === d.b1.acoes, `${onde}: as duas densidades têm os mesmos 3 toques`, d);
+
+      // 2. no alta, autor e legenda ficam SOBRE a mídia, e a mídia tem altura fixa
+      const geo = await page.evaluate(() => {
+        const alturas = [], fora = [];
+        for (const c of document.querySelectorAll('[data-densidade="alta"]')) {
+          const m = c.querySelector('[data-midia]').getBoundingClientRect();
+          alturas.push(Math.round(m.height));
+          const sm = c.querySelector('[data-sobre-midia]')?.getBoundingClientRect();
+          if (!sm || sm.top < m.top - 1 || sm.bottom > m.bottom + 1 || sm.left < m.left - 1 || sm.right > m.right + 1) fora.push(c.getAttribute('data-post-id'));
+        }
+        return { alturas: [...new Set(alturas)], fora };
+      });
+      confere(geo.alturas.length === 1 && geo.fora.length === 0, `${onde}: no alta a mídia tem altura fixa e autor+legenda ficam dentro dela`, geo);
+
+      // 3. a rede aparece uma vez por cartão, em símbolo, nunca por extenso
+      const redes = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-post-id]')].map((c) => ({ id: c.getAttribute('data-post-id'), selos: c.querySelectorAll('[data-selo-rede]').length, palavra: /Instagram|Twitter|TikTok/.test(c.innerText) })),
+      );
+      confere(redes.every((r) => r.selos === 1 && !r.palavra), `${onde}: a rede aparece uma vez, em símbolo, sem a palavra`, redes.filter((r) => r.selos !== 1 || r.palavra));
+
+      // 4. o ⋯ fica no fim da linha do autor (fora do trilho) e abre o menu; um voltar fecha só o menu
+      const maisFora = await page.evaluate(() => [...document.querySelectorAll('[data-post-id]')].filter((c) => !c.querySelector('[data-mais]') || c.querySelector('[data-trilho] [data-mais]')).map((c) => c.getAttribute('data-post-id')));
+      confere(maisFora.length === 0, `${onde}: o ⋯ existe em todo cartão e nunca dentro do trilho`, maisFora);
+      await rolarPara('b1');
+      const url0 = new URL(page.url()).pathname;
+      await cartao('b1').locator('[data-mais]').click();
+      const menu = page.getByRole('dialog', { name: /Opções do post/ });
+      confere(await visivel(menu, 3000), `${onde}: o ⋯ abre o menu do post`);
+      const itens = (await page.locator('[role="dialog"] [role="menuitem"], [role="dialog"] button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+      for (const item of ['Compartilhar', 'Copiar link', 'Ver perfil de @kaimoreau']) confere(itens.some((t) => t.includes(item)), `${onde}: o menu tem "${item}"`, itens);
+      await page.goBack();
+      await page.waitForTimeout(700);
+      confere(!(await menu.isVisible().catch(() => false)) && new URL(page.url()).pathname === url0, `${onde}: um voltar fecha só o menu`, new URL(page.url()).pathname);
+      await cartao('b1').locator('[data-mais]').click();
+      await page.getByRole('button', { name: /Ver perfil de @kaimoreau/ }).click();
+      await page.waitForTimeout(1500);
+      confere(/\/social\/perfil\//.test(page.url()), `${onde}: "Ver perfil" muda de tela`, page.url());
+      await page.goBack();
+      await page.waitForTimeout(1200);
+      confere(new URL(page.url()).pathname === url0, `${onde}: voltar do perfil devolve ao feed`, page.url());
+      await visivel(cartao('b1'), 4000);
+
+      // 5. Seguir pequeno (R8): 32 px visíveis, 44 px de toque efetivo, texto inteiro, alterna para "Seguindo"
+      await rolarPara('b1');
+      const seguir = cartao('b1').locator('[data-seguir]');
+      if (await visivel(seguir, 3000)) {
+        const m = await seguir.evaluate((el) => {
+          const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          const acerta = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h)); };
+          const cantos = [[-21.5, -21.5], [21.5, -21.5], [-21.5, 21.5], [21.5, 21.5]].map(([dx, dy]) => acerta(cx + dx, cy + dy));
+          return { alto: Math.round(r.height), centro: acerta(cx, cy), cantos, inteiro: el.scrollWidth <= el.clientWidth + 1 };
+        });
+        confere(m.alto === 32, `${onde}: Seguir mede 32 px visíveis`, m);
+        confere(m.centro && m.cantos.every(Boolean), `${onde}: Seguir tem 44 px de toque efetivo (centro e quatro cantos)`, m);
+        confere(m.inteiro, `${onde}: Seguir com o texto inteiro`, m);
+        await seguir.click();
+        await page.waitForTimeout(700);
+        confere((await seguir.innerText()).trim() === 'Seguindo', `${onde}: Seguir alterna para "Seguindo"`);
+      } else {
+        for (const m of ['mede 32 px visíveis', 'tem 44 px de toque efetivo', 'com o texto inteiro', 'alterna para "Seguindo"']) confere(false, `${onde}: Seguir ${m}`, 'o botão não existe');
+      }
+
+      // 6. repostou: no canto de cima, sem dividir coordenada com nada
+      await rolarPara('b6');
+      const rep = await page.evaluate(() => {
+        const c = document.querySelector('[data-post-id="b6"]');
+        const l = c.querySelector('[data-repost-linha]');
+        if (!l) return null;
+        const a = l.getBoundingClientRect(), m = c.querySelector('[data-midia]').getBoundingClientRect();
+        const outros = [c.querySelector('[data-trilho]'), c.querySelector('[data-sobre-midia]'), [...c.querySelectorAll('span')].find((e) => /^\d+\/\d+$/.test(e.textContent.trim()))].filter(Boolean);
+        const bate = outros.filter((o) => { const b = o.getBoundingClientRect(); return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom); });
+        return { noTopo: a.top - m.top < 40, dentro: a.right <= m.right && a.left >= m.left, bate: bate.length, texto: l.innerText.trim() };
+      });
+      confere(!!rep && rep.noTopo && rep.dentro && rep.bate === 0, `${onde}: "X repostou" no canto de cima, sem sobreposição`, rep);
+      confere(!!rep && /Kai Moreau repostou/.test(rep.texto), `${onde}: a linha diz quem repostou`, rep);
+      // carrossel: contagem 1/N
+      const conta = await page.evaluate(() => [...document.querySelectorAll('[data-post-id="b6"] span')].map((e) => e.textContent.trim()).find((t) => /^\d+\/\d+$/.test(t)));
+      confere(conta === '1/7', `${onde}: o carrossel mostra "1/7"`, conta);
+
+      // 7. anexo em chão sólido, fora da mídia, e abre o destino de hoje (Fórum)
+      await rolarPara('b3');
+      const anexo = await page.evaluate(() => {
+        const c = document.querySelector('[data-post-id="b3"]');
+        const a = c.querySelector('[data-anexos]');
+        return { existe: !!a, naMidia: !!a?.closest('[data-midia]'), texto: a?.innerText.replace(/\s+/g, ' ').trim() };
+      });
+      confere(anexo.existe && !anexo.naMidia && /Coroa de Papel/.test(anexo.texto || ''), `${onde}: o anexo de música aparece fora da mídia`, anexo);
+      await cartao('b3').locator('[data-anexos] button').first().click();
+      await page.waitForTimeout(1200);
+      confere(/empire-play\/forum/.test(page.url()), `${onde}: o anexo abre o Fórum`, page.url());
+      // o Fórum tem o próprio histórico interno (o voltar dele fecha o tópico primeiro): volta ao Social pela rota
+      await irNoApp(page, '/social', 2500);
+      await visivel(cartao('b3'), 5000);
+
+      // 8. Review Focus 1: post sem nada vira rente com autor, data e trilho
+      await rolarPara('b8');
+      const vazio = await page.evaluate(() => {
+        const c = document.querySelector('[data-post-id="b8"]');
+        const tr = c.querySelector('[data-trilho]')?.getBoundingClientRect();
+        return { dens: c.getAttribute('data-densidade'), autor: /Íris Sol/.test(c.innerText), quando: /há |agora/.test(c.innerText), acoes: c.querySelectorAll('[data-trilho] [data-acao]').length, trilho: !!tr && tr.width > 0, caixasVazias: [...c.querySelectorAll('p')].filter((p) => !p.textContent.trim()).length, reticencias: (c.innerText.match(/…/g) || []).length };
+      });
+      confere(vazio.dens === 'rente' && vazio.autor && vazio.quando && vazio.acoes === 3 && vazio.trilho && vazio.caixasVazias === 0 && vazio.reticencias === 0, `${onde}: post sem mídia e sem texto vira rente com autor, data e trilho`, vazio);
+
+      // 9. Review Focus 3: mídia que não carrega — autor e legenda passam AA e o trilho continua tocável
+      await rolarPara('b7');
+      await page.waitForTimeout(800);
+      const sm7 = await page.evaluate(SONDA, { raiz: '[data-post-id="b7"] [data-sobre-midia]' });
+      confere(sm7.achou && sm7.naoMedido.length === 0 && sm7.contraste.length === 0, `${onde}: com a foto quebrada, autor e legenda passam AA`, { c: sm7.contraste, n: sm7.naoMedido });
+      const toque7 = await page.evaluate(() => [...document.querySelectorAll('[data-post-id="b7"] [data-trilho] [data-acao]')].map((b) => { const r = b.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && b.contains(h) && r.height >= 44; }));
+      confere(toque7.length === 3 && toque7.every(Boolean), `${onde}: com a foto quebrada, o trilho continua tocável`, toque7);
+
+      // 10. Review Focus 4: nome muito longo — quebra, não corta; o ⋯ fica dentro do cartão
+      await rolarPara('b9');
+      const longo = await page.evaluate(() => {
+        const c = document.querySelector('[data-post-id="b9"]');
+        const cr = c.getBoundingClientRect();
+        const estouro = [...c.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > cr.right + 1)).map((e) => e.innerText.slice(0, 25));
+        const mr = c.querySelector('[data-mais]').getBoundingClientRect();
+        const h = document.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2);
+        return { estouro, maisDentro: mr.left >= cr.left && mr.right <= cr.right && mr.top >= cr.top && mr.bottom <= cr.bottom, maisTocavel: !!h && !!h.closest('[data-mais]') };
+      });
+      confere(longo.estouro.length === 0 && longo.maisDentro && longo.maisTocavel, `${onde}: nome longo quebra sem cortar e o ⋯ fica dentro do cartão e tocável`, longo);
+
+      // 11. vídeo: o play abre em tela cheia e um voltar fecha só o player
+      await rolarPara('b4');
+      const play = cartao('b4').getByRole('button', { name: 'Abrir o vídeo em tela cheia' });
+      if (await visivel(play, 3000)) {
+        await play.click();
+        const player = page.locator('[data-peca-social="tiktok"]');
+        confere(await visivel(player, 4000), `${onde}: o play abre o vídeo em tela cheia`);
+        await page.goBack();
+        await page.waitForTimeout(900);
+        confere(!(await player.isVisible().catch(() => false)) && new URL(page.url()).pathname === url0, `${onde}: um voltar fecha só o player`, page.url());
+      } else {
+        confere(false, `${onde}: o play abre o vídeo em tela cheia`, 'sem botão de play');
+        confere(false, `${onde}: um voltar fecha só o player`, 'sem botão de play');
+      }
+
+      // 12. tocar no corpo abre os comentários
+      await rolarPara('b3');
+      await cartao('b3').getByText('Coroa de Papel sai sexta').click();
+      await page.waitForTimeout(900);
+      confere(await visivel(page.locator('[data-peca-social="comentarios"], [role="dialog"]'), 3000), `${onde}: tocar no corpo abre os comentários`);
+      await page.goBack();
+      await page.waitForTimeout(700);
+
+      // 13. o cartão inteiro: toque 44 px, AA e nada rolando de lado
+      const sonda = await page.evaluate(SONDA, { raiz: '[data-aba-social="feed"]', centralizar: true });
+      confere(sonda.alvos.length === 0 && sonda.contraste.length === 0 && sonda.cortes.length === 0 && sonda.lateral === 0, `${onde}: feed com toque de 44 px, AA e sem corte`, { alvos: sonda.alvos, contraste: sonda.contraste, cortes: sonda.cortes, lateral: sonda.lateral });
+      if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `${onde}: layout largo`);
+      const e = semMidiaQuebrada(erros);
+      confere(e.length === 0, `${onde}: nenhum erro no console`, e);
+      await ctx.close();
+    }
+
+    // carregando honesto: a forma do cartão novo, nunca miolo branco
+    {
+      // só os posts demoram 3 s (a casca e os perfis chegam logo): o que aparece é o esqueleto DO FEED
+      const { page, ctx } = await abrirPagina(browser, { largura: 390, altura: 820, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados: DADOS_SOCIAL_4B, base: BASE });
+      await page.route('**/api/social/posts*', async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.fallback(); });
+      await page.goto(BASE + '/notificacoes');
+      await page.waitForTimeout(1200);
+      await irNoApp(page, '/social', 1200);
+      const forma = await page.evaluate(() => {
+        // a fileira de Stories também tem o seu `carregando`: vale o que tiver blocos altos (o do feed)
+        const todos = [...document.querySelectorAll('[data-aba-social="feed"] [data-estado="carregando"]')].map((c) => {
+          const b = c.firstElementChild;
+          return b ? { alto: Math.round(b.getBoundingClientRect().height), raio: parseFloat(getComputedStyle(b).borderTopLeftRadius), n: c.children.length } : null;
+        });
+        return todos.filter(Boolean).sort((x, y) => y.alto - x.alto)[0] ?? null;
+      });
+      confere(!!forma && forma.alto >= 380 && forma.raio >= 20 && forma.n >= 2, 'cartao: carregando tem a forma do cartão novo (bloco alto, cantos arredondados)', forma);
+      await ctx.close();
+    }
+  }
 } finally {
   await browser.close();
 }

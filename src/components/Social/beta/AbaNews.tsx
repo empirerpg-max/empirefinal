@@ -224,8 +224,8 @@ export function AbaNews({ postId, aoConsumirPostId }: { postId?: string; aoConsu
                   <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-superficie-2" />
                   <span className="shrink-0">{new Date(item.data).toLocaleDateString("pt-BR")}</span>
                 </div>
-                <h3 className="mb-2 line-clamp-2 break-words text-lg font-black uppercase leading-tight">{item.titulo}</h3>
-                <p className="mb-3 line-clamp-3 break-words text-[13px] font-medium leading-snug text-texto-secundario">{item.conteudo}</p>
+                <h3 className="mb-2 break-words text-lg font-black uppercase leading-tight">{item.titulo}</h3>
+                <p className="mb-3 break-words text-[13px] font-medium leading-snug text-texto-secundario">{item.conteudo}</p>
                 <div className="flex items-center justify-between border-t border-superficie-2 pt-3">
                   <span className="text-[12px] font-bold uppercase text-texto-secundario">Leitura 2 min</span>
                   <span className="text-xs font-black uppercase text-destaque">Ler matéria</span>
