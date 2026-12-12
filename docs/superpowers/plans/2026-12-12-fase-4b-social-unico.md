@@ -951,6 +951,18 @@ mede os 44 px de **toque** efetivo em vez da caixa.
 - **Foto mais alta que a janela do cartão aparece aparada no feed** (e inteira em "Abrir o post"): é o preço de o
   feed não dar pulo, porque o dado não guarda as dimensões da imagem. Decidido na seção da R9.
 - **As proporções novas valem para posts novos.** Foto já publicada continua com o enquadramento que tem.
-- **A aba Vídeos não muda** nesta fase (segue a tela cheia da fase 4): não está no escopo que o dono listou.
+- **A aba Vídeos só muda no computador** (Task 11b, pedida pelo dono no meio da fase): a partir de 1000 px o vídeo
+  aparece inteiro num palco 9:16 centrado, com as ações ao lado. No celular é a tela cheia da fase 4, intacta.
+- **`anterior-igual` em `/social/perfis` acusa diferença, e isso é esperado**: essa rota não tem versão anterior —
+  ela renderiza sempre a tela do Beta (`ConfigurarPerfis`). A diferença são 4 px e duas linhas de HTML
+  (`truncate` → `break-words` em "Selecionar do dispositivo" e "Salvar"), vindas da regra permanente de não cortar
+  texto. As rotas que a versão anterior realmente desenha (`/social`, `/acervo`) saem idênticas.
+- **O menu ⋯ pode levar até ~1,4 s para sair** quando "Abrir o post" monta a tela com a mídia falsa pesada
+  (SVG de 1080×1920 em data-URL + vídeo). A auditoria espera a saída do menu antes de medir, senão mede a folha
+  no meio da animação. O roteiro `post` confere que o menu some (asserção "⋯ › Abrir o post abre
+  `[data-tela-post]` e o menu sai", com 1,1 s de espera); a demora acima só apareceu no perfil admin da auditoria,
+  com a mídia falsa mais pesada. Não foi medido com mídia real.
+- **Pendência Minor:** no esqueleto do cartão (`EsqueletoCards`, `FeedBeta.tsx`) os três círculos do trilho são
+  `bg-superficie-2` dentro de um bloco `bg-superficie-2` — não aparecem enquanto o feed carrega.
 - **Modo claro** não entra: os tokens novos nascem com o valor escuro nas duas faixas, de propósito (trilho e véu
   ficam sobre foto). A fase 5 revisita.

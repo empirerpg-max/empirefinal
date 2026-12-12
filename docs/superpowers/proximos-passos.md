@@ -682,6 +682,17 @@ Conferência rodada por mim (não aceitei relatório de construtor):
 - `bun scripts/medir-custo-servidor.ts --conferir`: nenhuma das 74 rotas ficou mais cara.
 - `bun scripts/cor-sem-token.ts --conferir`: `styles.css` limpo, nenhuma classe de cor nova sem token.
 - `bunx tsc --noEmit`: só o erro antigo de `adminAlbunsD1Controller.ts` (não é da fase).
+- **A versão anterior continua idêntica**: `social-pecas-antigas.mjs` com `VERSAO=anterior` fechou em
+  TUDO OK (150 asserções), comparando pixel a pixel contra a base `8bfc98c` em 320, 390 e 1300 —
+  inclusive a moldura de recorte, estado novo que eu acrescentei porque a fase mexeu no
+  `ImageCropModal.tsx`, que as duas versões usam (0 px diferentes nas três larguras).
+- `anterior-igual.mjs` (`/social`, `/social/perfis`, `/acervo`, jogador e admin, 390 e 1300):
+  **idêntico em `/social` e `/acervo`**. Em `/social/perfis` ele acusa 4 px e duas linhas de HTML
+  (`truncate` → `break-words` em "Selecionar do dispositivo" e "Salvar") — **esperado**: essa rota
+  não tem versão anterior, ela renderiza sempre a tela do Beta (`ConfigurarPerfis`), e a troca veio
+  da regra permanente de não cortar texto. Quem quiser a prova limpa roda sem essa rota.
+- Auditoria (`tv-beta-auditoria.mjs`) das seis telas novas da 4b em 320, 390, 1300 e nos dois
+  deitados: **121/121**, sem exceção nova.
 
 Pendências (Minor, anotadas em vez de corridas no fim da fase):
 
