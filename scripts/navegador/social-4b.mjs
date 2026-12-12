@@ -160,6 +160,101 @@ try {
       await ctx.close();
     }
   }
+
+  // ───────────────────────── Task 3: a legenda de quatro linhas ─────────────────────────
+  if (quer('legenda')) {
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura);
+      const onde = `legenda ${largura}`;
+      confere(await visivel(page.locator('[data-post-id]')), `${onde}: o feed desenhou cartão`);
+      await page.waitForTimeout(500);
+
+      // 1. zero reticência em toda a tela: nem no texto, nem em `text-overflow: ellipsis` computado
+      const reti = await page.evaluate(() => {
+        const tela = document.querySelector('[data-tela="social"]');
+        return {
+          texto: (tela.innerText.match(/…/g) || []).length,
+          css: [...tela.querySelectorAll('*')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis').map((e) => e.className.toString().slice(0, 60)),
+        };
+      });
+      confere(reti.texto === 0 && reti.css.length === 0, `${onde}: zero reticência na tela`, reti);
+
+      // 2. o "mais" só existe onde o navegador mediu transbordo — e só a legenda de 1024 transborda
+      const cartoes = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-post-id][data-densidade="alta"]')].map((c) => {
+          const leg = c.querySelector('[data-legenda]');
+          return {
+            id: c.getAttribute('data-post-id'),
+            tem: !!leg,
+            transborda: leg ? leg.scrollHeight > leg.clientHeight + 1 : false,
+            mais: !!c.querySelector('[data-ver-mais]'),
+          };
+        }),
+      );
+      const incoerente = cartoes.filter((c) => c.mais !== c.transborda);
+      confere(cartoes.length >= 8 && incoerente.length === 0, `${onde}: o "mais" aparece se, e só se, o texto transbordou nesta largura`, incoerente);
+      const comMais = cartoes.filter((c) => c.mais).map((c) => c.id);
+      confere(comMais.length === 1 && comMais[0] === 'b2', `${onde}: só a legenda de 1024 caracteres mostra o "mais"`, comMais);
+      const curtoComMais = cartoes.filter((c) => ['b1', 'b5', 'b9'].includes(c.id) && c.mais);
+      confere(curtoComMais.length === 0, `${onde}: legenda curta nunca mostra o "mais"`, curtoComMais);
+
+      // 3. abrir mostra os 1024 caracteres inteiros, fora da foto, sem mover o topo do cartão
+      const topo = () => page.evaluate(() => document.querySelector('[data-post-id="b2"]').getBoundingClientRect().top);
+      const mais = page.locator('[data-post-id="b2"] [data-ver-mais]');
+      await page.locator('[data-post-id="b2"]').scrollIntoViewIfNeeded();
+      // o cartão sobe para perto do topo da tela: o botão fica à vista e o clique não rola nada por conta própria
+      await page.evaluate(() => { const a = document.getElementById('app-scroll'); a.scrollTop += document.querySelector('[data-post-id="b2"]').getBoundingClientRect().top - 120; });
+      await page.waitForTimeout(300);
+      if (await visivel(mais, 2500)) {
+        confere((await mais.getAttribute('aria-expanded')) === 'false', `${onde}: "mais" começa com aria-expanded=false`);
+        const antes = await topo();
+        await mais.click();
+        await page.waitForTimeout(500);
+        const depois = await topo();
+        const aberto = await page.evaluate(() => {
+          const c = document.querySelector('[data-post-id="b2"]');
+          const cheia = c.querySelector('[data-legenda-cheia]');
+          const m = c.querySelector('[data-midia]');
+          if (!cheia) return null;
+          const a = cheia.getBoundingClientRect(), b = m.getBoundingClientRect();
+          return {
+            texto: cheia.querySelector('p').innerText.replace(/\s+/g, ' ').trim(),
+            sobreFoto: !(a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5 || a.right <= b.left || a.left >= b.right),
+            expandido: c.querySelector('[data-ver-mais]')?.getAttribute('aria-expanded'),
+            rotulo: c.querySelector('[data-ver-mais]')?.innerText.trim(),
+          };
+        });
+        confere(!!aberto && aberto.texto === LEGENDA_1024.replace(/\s+/g, ' ').trim(), `${onde}: aberta, a legenda mostra os 1024 caracteres inteiros`, aberto && { n: aberto.texto.length });
+        confere(!!aberto && !aberto.sobreFoto, `${onde}: nenhum pedaço da legenda aberta fica sobre a foto`, aberto);
+        confere(aberto?.expandido === 'true' && aberto?.rotulo === 'menos', `${onde}: o botão vira "menos" com aria-expanded=true`, aberto);
+        confere(Math.abs(depois - antes) <= 2, `${onde}: abrir não move o topo do cartão`, { antes, depois });
+        // 4. menos devolve o cartão ao que era
+        const menos = page.locator('[data-post-id="b2"] [data-ver-mais]');
+        await menos.evaluate((el) => { const a = document.getElementById('app-scroll'); a.scrollTop += el.getBoundingClientRect().top - innerHeight / 2; });
+        await page.waitForTimeout(300);
+        const antesFechar = await topo();
+        await menos.click();
+        await page.waitForTimeout(500);
+        const fim = await topo();
+        const volta = await page.evaluate(() => ({ mais: document.querySelector('[data-post-id="b2"] [data-ver-mais]')?.getAttribute('aria-expanded'), cheia: !!document.querySelector('[data-post-id="b2"] [data-legenda-cheia]') }));
+        confere(Math.abs(fim - antesFechar) <= 2, `${onde}: fechar não move o topo do cartão`, { antesFechar, fim });
+        confere(volta.mais === 'false' && !volta.cheia, `${onde}: "menos" devolve o cartão ao que era e o "mais" reaparece`, volta);
+      } else {
+        for (const m of ['começa com aria-expanded=false', 'aberta, a legenda mostra os 1024 caracteres inteiros', 'nenhum pedaço da legenda aberta fica sobre a foto', 'o botão vira "menos"', 'abrir não move o topo do cartão', 'fechar não move o topo do cartão', '"menos" devolve o cartão ao que era']) confere(false, `${onde}: ${m}`, 'o "mais" não existe');
+      }
+
+      // 5. nada estoura a própria caixa
+      const estouros = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-post-id] *')]
+          .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0)
+          .map((e) => ({ t: e.innerText.slice(0, 30), sw: e.scrollWidth, cw: e.clientWidth })),
+      );
+      confere(estouros.length === 0, `${onde}: nenhum texto estoura a própria caixa`, estouros);
+      if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `${onde}: layout largo`);
+      confere(erros.length === 0, `${onde}: nenhum erro no console`, erros);
+      await ctx.close();
+    }
+  }
 } finally {
   await browser.close();
 }
