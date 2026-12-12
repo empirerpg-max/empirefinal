@@ -481,10 +481,12 @@ try {
         const out = [];
         if (!barra) return { achou: false, out };
         const pilhaDe = (el) => { const p = []; for (let e = el; e; e = e.parentElement) { const b = rgba(getComputedStyle(e).backgroundColor); if (b[3] > 0) p.push(b); } return p.reverse(); };
+        // Base da composição: o fundo da PÁGINA, não um escuro fixo — senão a mesma medida mente no modo claro (fase 5).
+        const base = (() => { for (const e of [document.body, document.documentElement]) { const b = rgba(getComputedStyle(e).backgroundColor); if (b[3] > 0.99) return [b[0], b[1], b[2]]; } return [11, 11, 15]; })();
         for (const el of barra.querySelectorAll('*')) {
           const txt = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
           if (!txt) continue;
-          let bg = [11, 11, 15];
+          let bg = base.slice();
           for (const b of pilhaDe(el)) bg = bg.map((v, i) => (i < 3 ? v * (1 - b[3]) + b[i] * b[3] : v));
           const fg = rgba(getComputedStyle(el).color);
           const f = [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3]));

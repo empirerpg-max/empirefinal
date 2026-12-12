@@ -78,7 +78,7 @@ export function GradeAlta<T>({
             ) : (
               reserva
             )}
-            {f.video && <Play aria-hidden="true" className="absolute right-1.5 top-1.5 size-4 fill-white text-white drop-shadow" />}
+            {f.video && <Play aria-hidden="true" className="absolute right-1.5 top-1.5 size-4 fill-texto-sobre-midia text-texto-sobre-midia drop-shadow" />}
             {ativo && (
               <span aria-hidden="true" className="absolute left-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-destaque text-foreground">
                 <Check className="size-3.5" />
