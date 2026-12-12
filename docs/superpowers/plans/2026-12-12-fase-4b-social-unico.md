@@ -70,17 +70,41 @@ mudar isso é regra de backend (R3). O que a 4b faz, no espírito de "explicar e
 folha "Interagindo como", na linha de cada perfil de mídia, o que ele não faz: **não segue ninguém** (hoje o botão
 Seguir simplesmente não aparece, sem explicação).
 
-## Perguntas ao dono (responder antes de construir)
+## Respostas do dono (12/12) — Rulings, não reabrir
 
-| # | Pergunta | Recomendação |
-|---|---|---|
-| **P1** | O protótipo tem uma **tela do post** (foto 1:1, legenda inteira, frase da curtida real), aberta pelo ⋯ → "Abrir o post". Ela entra na 4b? | **Não.** Neste app o post aberto já é a **folha de comentários** (ela mostra o texto inteiro em chão sólido no topo), e o "mais" do cartão abre a legenda completa no próprio cartão. Fazer uma tela nova é escopo novo e mais uma camada de histórico para conferir. Se faltar depois, é uma tarefa pequena de fase própria. |
-| **P2** | A **"Quem curtiu de verdade"** entra? O número sai de graça (`likedBy`), mas os **nomes** só dão para sair de quem tem perfil no Social — sem mexer no backend não há id → nome. | **Sim, com honestidade:** selo com o número dentro do botão de curtir (como no protótipo) e folha pelo ⋯ listando quem tem perfil + a linha "e mais N jogadores sem perfil no Social". Sem inventar nome e sem pedido de rede novo. |
-| **P3** | Hoje o botão **Seguir** fica na linha do autor, dentro do cartão. Na densidade `alta` essa linha perde 56 px para o trilho. Seguir vira item do ⋯ nas duas densidades? | **Sim.** A 320 px, com avatar + nome + ⋯ + Seguir, o nome quebra em três linhas (e cortar é proibido). No ⋯ ele fica como "Seguir @handle" / "Deixando de seguir", e o botão continua existindo na aba Perfis e na página do perfil. |
-| **P4** | **Grade alta**: 9:16 em tudo, como o protótipo, ou 9:16 só onde o conteúdo é vertical (TikTok, Tá na Mídia) e **quadrado** na galeria do Instagram? | **A segunda.** O jogador envia foto de Instagram em 1080×1080 (o recorte do próprio composer, que o protótipo cita); num tile 9:16 isso corta 44% da imagem. O desenho do tile (cantos, selo embaixo, gap de 6 px) é o do protótipo nos dois casos — muda só a proporção. |
-| **P5** | Em **Tá na Mídia** o tile é alto e o único retrato que o app tem do veículo é o **avatar** (quase sempre um logo). Fundo recortado (`object-cover`) ou logo inteiro centrado? | **Logo inteiro centrado** sobre o gradiente do artista, com o selo do nome do veículo embaixo. Logo recortado em 9:16 fica ilegível, e ilegível é pior que diferente. |
+- **R6 (P1 = sim).** A **tela do post** entra: foto como o jogador enviou, legenda inteira, hashtags, trilho deitado,
+  a frase da curtida de jogador e o ⋯ no topo. Um voltar fecha só ela. Vira a **Task 10**, e é também o destino do
+  toque num tile da galeria do perfil (hoje o tile abre os comentários).
+- **R7 (P2 = sim).** A **"Quem curtiu de verdade"** entra: selo com o número dentro do botão de curtir, folha pelo ⋯
+  e pela frase da tela do post, nomeando quem tem perfil no Social e fechando com "e mais N jogadores sem perfil no
+  Social". Nenhum nome inventado, nenhum pedido de rede novo.
+- **R8 (P3 = "pode continuar existindo, mas pequeno").** O **Seguir fica no cartão**, pequeno: 32 px visíveis com
+  área de toque de 44 px por `::after` (o padrão `.toque-44` que a E2 já usa), texto inteiro, `shrink-0`. **Não** vai
+  para o ⋯. A 320 px o nome e o @ quebram em mais linhas — e quebrar é permitido; cortar não.
+- **R9 (P4 = 9:16, mantendo o recorte na mão do jogador).** Os tiles da grade alta são **9:16 em tudo** (Tá na Mídia,
+  Instagram, TikTok). Em troca, o jogador escolhe o enquadramento na hora de publicar: o recorte do composer ganha
+  **proporções** (1:1 · 4:5 · 9:16) e o "Usar original" que já existe continua lá. Vira a **Task 11**.
+- **R10 (P5 = logo inteiro).** Em Tá na Mídia o avatar do veículo aparece **inteiro**, centrado sobre o gradiente,
+  com o nome no selo embaixo. Nada de logo recortado.
 
-Se o dono responder diferente, a tarefa afetada muda só no passo indicado — nenhuma outra tarefa depende dessas respostas.
+### Duas correções ao que eu disse ao propor as perguntas
+
+1. **O trilho não disputa a linha do autor na densidade `alta`.** Eu justifiquei o P3 dizendo que a linha do autor
+   perdia 56 px para o trilho; não perde. O trilho fica **centrado na vertical** e a linha do autor fica no **rodapé**
+   da mídia, então eles não se cruzam (é o que a nota do protótipo quer dizer com "sobre uma foto o trilho é de
+   graça"). A pressão de largura existe, mas é menor do que eu disse — e é por isso que o Seguir pequeno cabe.
+2. **"Manter original" já existe.** O `ImageCropModal` já tem o botão **"Usar original"** (`onUseOriginal`), nas duas
+   versões. Da R9, portanto, só as **proporções** são novas.
+
+### Consequência da R9 que eu decido aqui (e aviso)
+
+Com o jogador escolhendo o enquadramento, uma foto pode chegar em 1:1, 4:5 ou 9:16. Então:
+
+- **No feed**, a densidade `alta` mantém a **janela de altura fixa** do protótipo, com a foto centrada e cobrindo
+  (`object-cover`). É o que impede o feed de dar pulo: sem as dimensões da imagem no dado, deixar a altura seguir a
+  foto faria cada cartão saltar quando a imagem carregasse. Foto mais alta que a janela aparece **aparada no feed**.
+- **Na tela do post** (R6), a foto aparece **inteira, como foi enviada** (`object-contain`, até 70% da altura da
+  tela): é lá que o enquadramento do jogador é respeitado por completo, e é o que "Abrir o post" passa a significar.
 
 ---
 
@@ -148,11 +172,13 @@ Cada linha tem o teste anexado na tarefa que é dona do código.
 | `src/components/Social/beta/LegendaExpansivel.tsx` | Legenda de 4 linhas com corte limpo, **mais**/**menos** medido pelo navegador e âncora de rolagem |
 | `src/components/Social/beta/BarraIdentidade.tsx` | A barra grudada: pílula de identidade + "+" de publicar |
 | `src/components/Social/beta/GradeAlta.tsx` | Grade de 3 colunas com selo embaixo (Tá na Mídia e galeria do perfil) |
-| `src/components/Social/beta/FolhaCurtidasReais.tsx` | Folha "Quem curtiu de verdade" (se **P2** = sim) |
+| `src/components/Social/beta/FolhaCurtidasReais.tsx` | Folha "Quem curtiu de verdade" (R7) |
+| `src/components/Social/beta/TelaPost.tsx` | A tela do post: foto inteira, legenda completa, trilho deitado (R6) |
 | `scripts/social-cartao.test.ts` | Testes da lógica pura do cartão |
 | `scripts/navegador/dados-social-4b.mjs` | Dados do roteiro da 4b (legenda de 1024, texto vazio, carrossel, vídeo, mídia quebrada, nome longo) |
-| `scripts/navegador/social-4b.mjs` | Roteiro da fase: blocos `trilho`, `legenda`, `cartao`, `identidade`, `grade`, `perfil`, `comentarios`, `curtidas` |
+| `scripts/navegador/social-4b.mjs` | Roteiro da fase: blocos `trilho`, `legenda`, `cartao`, `identidade`, `grade`, `perfil`, `comentarios`, `curtidas`, `post`, `recorte` |
 | `scripts/social-4b-sem-reticencia.test.ts` | Catraca estática: nenhum `truncate`/`ellipsis`/`line-clamp` em `src/components/Social/beta/` |
+| `scripts/social-4b-recorte.test.ts` | As três proporções do recorte do post (R9) |
 
 **Modificar**
 
@@ -162,7 +188,8 @@ Cada linha tem o teste anexado na tarefa que é dona do código.
 | `src/components/Social/beta/PostCard.tsx` | Reescrito: um esqueleto, duas densidades, usando `TrilhoAcoes` e `LegendaExpansivel` |
 | `src/components/Social/beta/SocialBeta.tsx` | Barra grudada, fileira de rede abaixo das abas, **saída do botão flutuante** |
 | `src/components/Social/beta/AbaMidia.tsx` | Grade alta de 3 colunas com o selo do veículo |
-| `src/components/Social/beta/AbasDoPerfil.tsx` | Tiles da galeria com o desenho do protótipo (proporção por **P4**) |
+| `src/components/Social/beta/AbasDoPerfil.tsx` | Tiles da galeria 9:16 (R9), abrindo a tela do post (R6) |
+| `src/components/ImageCropModal.tsx`, `src/components/Social/SocialPostComposer.tsx` | Proporções do recorte, **só** no caminho Beta (R9) |
 | `src/components/Social/beta/PaginaPerfil.tsx` | Capa, avatar centrado, caixa de números, ações centradas |
 | `src/components/Social/beta/FolhaComentarios.tsx` | Desenho da fusão: contagem no título, avatar de canto arredondado, chip Responder, hora à direita |
 | `src/components/Social/beta/FolhaInteragirComo.tsx` | Linha do perfil de mídia explica o que ele não faz |
@@ -276,7 +303,8 @@ git commit -m "fase 4b: logica pura do cartao e tokens do vidro do trilho"
   `likedBy` de 9 ids (3 deles com perfil), post de foto com legenda de **1024** caracteres, post de **texto** do Twitter
   com `material` anexado, post de **vídeo** de TikTok, post de perfil de mídia **sem** `likedBy`, post de carrossel
   (`extra_media` com 6 urls) e `reposts`, post com `media_url` que **não carrega**, post com `texto: "   "` e sem mídia,
-  e um post do artista de `NOME_LONGO`.
+  um post do artista de `NOME_LONGO`, e — para a Task 10 — um post **4:5**, um **9:16** e um **panorama 16:9**
+  (as imagens são geradas no próprio roteiro, nenhuma foto de terceiro).
 
 - [ ] **Step 2: Escrever o bloco `trilho` do roteiro que falha** em `scripts/navegador/social-4b.mjs` (molde:
   `social-4.mjs` — `abrir()` com 3 tentativas, `confere(ok, msg)`, contagem de falhas, `erros` do console). Em 320, 390 e 1300:
@@ -387,8 +415,11 @@ git commit -m "fase 4b: legenda de quatro linhas com mais/menos medido pelo nave
   - a **rede aparece uma vez por cartão**, em símbolo: `[data-selo-rede]` existe 1× por cartão, sobre o avatar, e a
     palavra "Instagram"/"Twitter"/"TikTok" **não** aparece no cartão;
   - o ⋯ fica no fim da linha do autor (não no trilho) e abre o `ActionSheet` com **Compartilhar**, **Copiar link**,
-    **Ver perfil de @handle** (`navega: true`), Seguir (conforme **P3**), Editar/Excluir quando é do jogador, e
-    "Quem curtiu de verdade" quando há curtida de jogador (conforme **P2**); um voltar fecha só o menu;
+    **Abrir o post** (`navega: true`, Task 10), **Ver perfil de @handle** (`navega: true`), Editar/Excluir quando é
+    do jogador, e **Quem curtiu de verdade** quando há curtida de jogador; um voltar fecha só o menu;
+  - **Seguir pequeno (R8)**: no post de outro perfil o botão existe na linha do autor com **32 px visíveis** e
+    **44 px de toque efetivo** (`elementFromPoint` no centro e nos quatro cantos da área de 44), texto inteiro, e
+    alterna para "Seguindo"; a 320 px o nome quebra e **nada** é cortado nem estoura a caixa do cartão;
   - "X repostou" fica no canto de cima e **não** divide coordenada com nada (nenhuma sobreposição de caixas);
   - **anexo** (música/álbum/áudio) aparece em chão sólido abaixo da mídia (`[data-anexos]` fora da caixa da mídia) e
     abre o destino de hoje;
@@ -500,29 +531,32 @@ git commit -m "fase 4b: pilula de identidade grudada com o + de publicar, sem bo
 - Produces:
   ```tsx
   export function GradeAlta<T>(p: {
-    itens: T[]; chave: (it: T) => string; proporcao: "alta" | "quadrada";
+    itens: T[]; chave: (it: T) => string;
     rotulo: (it: T) => string;                       // aria-label do tile
     fundo: (it: T) => { url?: string; gradiente: string; inteiro?: boolean };
     selo: (it: T) => { icone?: LucideIcon; texto: string };
     aoAbrir: (it: T) => void;
   }): JSX.Element
   ```
-  Marcas: `data-grade-alta={proporcao}`, `data-tile=""`, `data-selo-tile=""`.
+  Marcas: `data-grade-alta=""`, `data-tile=""`, `data-selo-tile=""`. Todo tile é **9:16** (R9).
 
 - [ ] **Step 1: Escrever o bloco `grade` do roteiro que falha**, em 320, 390 e 1300:
 
   - Tá na Mídia tem `data-grade-alta` com **3 colunas** e um tile por perfil de mídia; cada tile tem
     `[data-selo-tile]` com o **nome do veículo** inteiro (0 reticências, quebra se precisar) e 44 px efetivos;
   - o tile abre a página do perfil; o perfil com quem o jogador age aparece marcado;
-  - a galeria do perfil usa a mesma grade, com o selo de **curtidas**; a proporção segue **P4**;
+  - a galeria do perfil usa a mesma grade, com o selo de **curtidas**, também 9:16 (R9), e o tile abre a
+    **tela do post** (Task 10), com um voltar devolvendo o perfil;
+  - em Tá na Mídia o avatar do veículo aparece **inteiro** (R10): a caixa da imagem cabe dentro do tile, nenhum
+    lado é cortado (largura e altura medidas ≤ as do tile);
   - nenhum texto estoura a caixa; nenhum erro no console; `conferirLayoutLargo`.
 
 - [ ] **Step 2: Rodar e ver falhar** — `BLOCOS=grade node scripts/navegador/social-4b.mjs`; esperado: FALHA
   ("data-grade-alta não existe"; hoje Tá na Mídia é 2 colunas de cartões).
 
-- [ ] **Step 3: Implementar `GradeAlta`** (`grid grid-cols-3 gap-1.5 px-4`, tile com `rounded-[14px]`,
-  `overflow-clip`, fundo com imagem `object-cover` — ou centrada quando `inteiro` (**P5**) — sobre o gradiente do
-  artista, e o selo em pílula de vidro no rodapé do tile) e trocar as duas chamadas. Em `AbaMidia`, "Interagir como"
+- [ ] **Step 3: Implementar `GradeAlta`** (`grid grid-cols-3 gap-1.5 px-4`, tile 9:16 com `rounded-[14px]`,
+  `overflow-clip`, fundo com imagem `object-cover` — ou `object-contain` centrada quando `inteiro`, que é o caso de
+  Tá na Mídia (R10) — sobre o gradiente do artista, e o selo em pílula de vidro no rodapé do tile) e trocar as duas chamadas. Em `AbaMidia`, "Interagir como"
   deixa de ser botão por cartão: o tile leva ao perfil, onde o botão já existe em largura inteira (a frase explicativa
   de hoje passa a dizer isso). Em `AbasDoPerfil`, o `Tile` interno é substituído pela peça.
 
@@ -583,7 +617,7 @@ git commit -m "fase 4b: perfil unico com capa, avatar centrado e caixa de numero
 - [ ] **Step 1: Escrever o bloco `comentarios` do roteiro que falha**, em 320, 390 e 1300:
 
   - o título diz **"Comentários · N"** com a contagem do post;
-  - o post aberto aparece no topo em chão sólido com o texto **inteiro** (é o "post aberto" desta tela, **P1**);
+  - o post aparece no topo em chão sólido com o texto **inteiro** (quem quer a foto inteira usa "Abrir o post", R6);
   - cada comentário tem avatar de canto arredondado (não círculo), nome, texto que quebra, chip **Responder** e a
     hora **à direita**; o campo de escrever diz "Comentar como <nome>…";
   - um voltar fecha **só** a folha; abrir o perfil pelo autor e voltar fecha só o perfil (teste de mesa "voltar
@@ -608,7 +642,7 @@ git commit -m "fase 4b: folha de comentarios no desenho da fusao"
 
 ---
 
-### Task 9: Folha "Quem curtiu de verdade" (só se **P2** = sim)
+### Task 9: Folha "Quem curtiu de verdade" (R7)
 
 **Files:**
 - Create: `src/components/Social/beta/FolhaCurtidasReais.tsx`
@@ -628,12 +662,6 @@ git commit -m "fase 4b: folha de comentarios no desenho da fusao"
 - [ ] **Step 3: Implementar** a folha (`Folha` + `useHistoryOverlay`) e o item do ⋯ com a troca na mesma entrada
   (abrir de forma **síncrona** no mesmo handler, como manda `docs/beta-fundacoes.md` — "troca no mesmo toque").
 
-- [ ] **Step 3b: A frase, onde o protótipo a punha.** Com **P1** = não, a tela do post não existe e a frase do
-  protótipo ("**9** jogadores curtiram de verdade — de 4,2 mil no total") fica no topo da **folha de comentários**,
-  que é o post aberto nesta tela: botão de 44 px que abre a folha de curtidas por cima dela (segunda camada; um
-  voltar fecha só ela e devolve os comentários). Some quando a contagem é zero. O bloco `curtidas` do roteiro
-  confere a frase, o número e os dois voltares.
-
 - [ ] **Step 4: Rodar e ver passar** — `BLOCOS=curtidas node scripts/navegador/social-4b.mjs`.
 
 - [ ] **Step 5: Commit**
@@ -645,7 +673,113 @@ git commit -m "fase 4b: folha quem curtiu de verdade, honesta sobre quem nao tem
 
 ---
 
-### Task 10: Fechamento — conferência, catracas, capturas e manual
+### Task 10: A tela do post (R6)
+
+**Files:**
+- Create: `src/components/Social/beta/TelaPost.tsx`
+- Modify: `src/components/Social/beta/PostCard.tsx` (item **Abrir o post** no ⋯),
+  `src/components/Social/beta/FeedBeta.tsx` e `src/components/Social/beta/PaginaPerfil.tsx` (estado da camada),
+  `src/components/Social/beta/AbasDoPerfil.tsx` (o tile abre a tela do post), `scripts/navegador/social-4b.mjs`
+  (bloco `post`)
+
+**Interfaces:**
+- Consumes: `TrilhoAcoes` (Task 2), `curtidasDeJogador`/`quemCurtiuDeVerdade` (Task 1), `FolhaCurtidasReais` (Task 9),
+  `Folha`/`useHistoryOverlay`, `PostMedia`/`PostCarousel`.
+- Produces:
+  ```tsx
+  export function TelaPost(p: {
+    post: Post | null; ctx: ContextoSocial; aoFechar: () => void;
+    aoCurtir: (id: string) => void; aoRepostar?: (p: Post) => void; repostou?: boolean;
+    aoAbrirCurtidasReais: (p: Post) => void;
+  }): JSX.Element
+  ```
+  Marcas: `data-tela-post=""`, `data-foto-post=""`, `data-linha-reais=""`.
+
+- [ ] **Step 1: Escrever o bloco `post` do roteiro que falha**, em 320, 390 e 1300:
+
+  - ⋯ → **Abrir o post** abre `[data-tela-post]` **trocando** a camada na mesma entrada do histórico (não fecha e
+    abre) e **um** voltar devolve o feed sem passar pelo menu de novo;
+  - a foto aparece **inteira, como foi enviada** (R9): a caixa de `[data-foto-post]` cabe dentro da moldura
+    (`object-contain`), nenhum lado cortado, altura ≤ 70% da tela — provado com os posts 1:1, 4:5, 9:16 e um
+    panorama 16:9 dos dados;
+  - a legenda aparece **inteira** (os 1024 caracteres do post longo), com as hashtags, em chão sólido, e **nada**
+    de legenda por cima da foto; 0 reticências;
+  - o trilho está **deitado**, com os mesmos 3 toques, e curtir/repostar daqui atualizam o número no feed ao voltar;
+  - `[data-linha-reais]` diz "**N** jogadores curtiram de verdade — de X no total", tem 44 px e abre a folha de
+    curtidas por cima da tela do post; um voltar fecha só a folha e a tela do post continua; **some** quando a
+    contagem é zero;
+  - na galeria do perfil, tocar num tile abre a tela do post e um voltar devolve o perfil, na mesma rolagem;
+  - nenhum erro no console; `conferirLayoutLargo` nas larguras largas.
+
+- [ ] **Step 2: Rodar e ver falhar** — `BLOCOS=post node scripts/navegador/social-4b.mjs`; esperado: FALHA
+  ("data-tela-post não existe"; hoje o ⋯ não tem "Abrir o post").
+
+- [ ] **Step 3: Implementar `TelaPost`** como camada com `useHistoryOverlay` (protótipo `.tela`, `.molduraPost`,
+  `.postCorpo`, `.legendaCheia`, `.acoesPost`, `.linhaReais`): topo com voltar + "Post de <autor>" + ⋯, moldura com a
+  foto `object-contain` (fundo `superficie-2`, carrossel mantendo as setas de hoje, vídeo abrindo o player de hoje),
+  corpo com autor, legenda inteira, hashtags, trilho deitado e a linha da curtida real. Abrir pelo ⋯ e pelo tile da
+  galeria é **troca síncrona** de camada (padrão "troca no mesmo toque" das fundações).
+
+- [ ] **Step 4: Rodar e ver passar** — `BLOCOS=post,curtidas node scripts/navegador/social-4b.mjs` e
+  `BLOCOS=perfil node scripts/navegador/social-4.mjs` (as funções da fase 4 continuam).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/components/Social/beta/TelaPost.tsx src/components/Social/beta/PostCard.tsx src/components/Social/beta/FeedBeta.tsx src/components/Social/beta/PaginaPerfil.tsx src/components/Social/beta/AbasDoPerfil.tsx scripts/navegador/social-4b.mjs
+git commit -m "fase 4b: tela do post com a foto inteira, legenda completa e a curtida de jogador"
+```
+
+---
+
+### Task 11: Proporções no recorte da imagem (R9) — só no Beta
+
+**Files:**
+- Modify: `src/components/ImageCropModal.tsx`, `src/components/Social/SocialPostComposer.tsx`,
+  `scripts/navegador/social-4b.mjs` (bloco `recorte`)
+- Test: `scripts/social-4b-recorte.test.ts` (lógica pura da escolha)
+
+**Interfaces:**
+- Produces:
+  - em `ImageCropOptions`, o campo opcional
+    `proporcoes?: { id: string; rotulo: string; w: number; h: number }[]` — **ausente mantém o comportamento de hoje**
+    (um enquadramento só, `targetW`/`targetH`), que é o caminho da versão anterior;
+  - `export const PROPORCOES_POST = [{ id: "1x1", rotulo: "Quadrado", w: 1080, h: 1080 }, { id: "4x5", rotulo: "Retrato", w: 1080, h: 1350 }, { id: "9x16", rotulo: "Alto", w: 1080, h: 1920 }]`
+    em `src/lib/social/cartao.ts`;
+  - marcas: `data-proporcoes=""`, `data-proporcao="<id>"`.
+
+- [ ] **Step 1: Escrever o teste que falha** em `scripts/social-4b-recorte.test.ts`: `PROPORCOES_POST` tem os três
+  pares exatos acima e a primeira é `1x1` (o padrão de hoje, para quem não escolhe nada).
+
+- [ ] **Step 2: Rodar e ver falhar** — `bun test scripts/social-4b-recorte.test.ts`; esperado: FAIL.
+
+- [ ] **Step 3: Escrever o bloco `recorte` do roteiro que falha**, em 320, 390 e 1300: no composer do Beta, escolher
+  uma foto abre o recorte com `[data-proporcoes]` (fileira `ScrollRow`, 3 chips de 44 px, texto inteiro); o chip
+  marcado começa em **Quadrado**; tocar em **Alto** muda a moldura do recorte para 9:16 na hora; **"Usar original"**
+  continua lá e devolve a foto sem recorte; um voltar fecha só o recorte e o composer continua aberto (R20);
+  nenhum erro no console. E a prova de que a versão anterior não mudou: no composer antigo (`/social` fora do Beta)
+  **não** existe `[data-proporcoes]`.
+
+- [ ] **Step 4: Rodar e ver falhar** — `BLOCOS=recorte node scripts/navegador/social-4b.mjs`.
+
+- [ ] **Step 5: Implementar** o campo `proporcoes` no `ImageCropModal` (estado da escolha dentro do modal, a moldura e
+  o `canvas` passam a usar o par escolhido; sem o campo, nada muda) e passar `PROPORCOES_POST` nas duas chamadas de
+  `useImageCrop` do `SocialPostComposer` **somente quando `beta`** — na versão anterior as chamadas seguem sem o campo.
+
+- [ ] **Step 6: Rodar e ver passar** — `bun test scripts/social-4b-recorte.test.ts` e
+  `BLOCOS=recorte node scripts/navegador/social-4b.mjs`; mais `node scripts/navegador/social-pecas-antigas.mjs`
+  (o composer compartilhado continua inteiro nas duas versões).
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/components/ImageCropModal.tsx src/components/Social/SocialPostComposer.tsx src/lib/social/cartao.ts scripts/social-4b-recorte.test.ts scripts/navegador/social-4b.mjs
+git commit -m "fase 4b: o jogador escolhe o enquadramento da foto (1:1, 4:5, 9:16) no Beta"
+```
+
+---
+
+### Task 12: Fechamento — conferência, catracas, capturas e manual
 
 **Files:**
 - Modify: `scripts/navegador/tv-beta-auditoria.mjs`, `scripts/conferir-tv.sh`, `docs/beta-fundacoes.md`,
@@ -655,7 +789,7 @@ git commit -m "fase 4b: folha quem curtiu de verdade, honesta sobre quem nao tem
 
 - [ ] **Step 1: Auditoria** — acrescentar as telas `social-cartao-alta`, `social-cartao-rente`,
   `social-grade-midia`, `social-perfil-unico` e `social-curtidas-reais` à lista do `tv-beta-auditoria.mjs`
-  (320/390/1300 e deitado), com `EXCECOES` **vazias** para o Social. Rodar
+  (320/390/1300 e deitado), mais `social-tela-post`, com `EXCECOES` **vazias** para o Social. Rodar
   `TELAS=social-cartao-alta,social-cartao-rente,social-grade-midia,social-perfil-unico node scripts/navegador/tv-beta-auditoria.mjs`
   e corrigir toque/contraste/corte até fechar sem exceção nova (exceção nova = decisão do dono).
 
@@ -676,7 +810,8 @@ git commit -m "fase 4b: folha quem curtiu de verdade, honesta sobre quem nao tem
 
 - [ ] **Step 6: Capturas com legenda** — `LEGENDAS=` em `scripts/navegador/lado-a-lado-4.mjs`, **versão anterior |
   Beta** (a tela já existia, então é mais útil que protótipo | app) para: cartão `alta`, cartão `rente`, trilho a
-  320 px, barra grudada depois de rolar, Tá na Mídia, perfil único e folha de comentários. Cada legenda diz **o que
+  320 px, barra grudada depois de rolar, Tá na Mídia, perfil único, folha de comentários, **tela do post** (com a
+  foto inteira) e o **recorte com as três proporções**. Cada legenda diz **o que
   confere** e **o que ainda é diferente e em qual fase** (modo claro é fase 5). Conferir cada imagem com o olho.
 
 - [ ] **Step 7: Manual e estado** — seção **"Fase 4b — Social único"** em `docs/beta-fundacoes.md` (mapa dos
@@ -717,6 +852,9 @@ git commit -m "fase 4b: auditoria, conferencia, capturas e manual da fase"
 - **A densidade `alta` leva a legenda para cima da foto**, o que o protótipo mediu: 132 caracteres a 320 px. Quem passa
   disso aparece inteiro pelo **mais**. O aviso de 130 caracteres no composer **não** entra nesta fase (o composer é
   peça compartilhada com a versão anterior, e mexer no caminho dela é R2); fica como pendência nomeada.
+- **Foto mais alta que a janela do cartão aparece aparada no feed** (e inteira em "Abrir o post"): é o preço de o
+  feed não dar pulo, porque o dado não guarda as dimensões da imagem. Decidido na seção da R9.
+- **As proporções novas valem para posts novos.** Foto já publicada continua com o enquadramento que tem.
 - **A aba Vídeos não muda** nesta fase (segue a tela cheia da fase 4): não está no escopo que o dono listou.
 - **Modo claro** não entra: os tokens novos nascem com o valor escuro nas duas faixas, de propósito (trilho e véu
   ficam sobre foto). A fase 5 revisita.
