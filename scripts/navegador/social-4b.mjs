@@ -1122,6 +1122,150 @@ try {
       await ctx.close();
     }
   }
+
+  // ───────────────────────── Task 9: a folha "Quem curtiu de verdade" ─────────────────────────
+  if (quer('curtidas')) {
+    const abrirMais = async (page, id) => {
+      await visivel(page.locator(`article[data-post-id="${id}"]`), 6000);
+      await page.locator(`article[data-post-id="${id}"]`).scrollIntoViewIfNeeded();
+      await page.locator(`article[data-post-id="${id}"] [data-mais]`).click();
+      await page.waitForTimeout(700);
+    };
+    const itensDoMenu = (page) => page.getByRole('dialog').getByRole('button').allInnerTexts().then((l) => l.map((t) => t.replace(/\s+/g, ' ').trim()));
+    // `history.length` não serve (o roteiro navega para trás antes): conta os pushState/replaceState que o app faz.
+    const contarHistorico = (page) =>
+      page.evaluate(() => {
+        if (!window.__contaHist) {
+          window.__contaHist = { push: 0, replace: 0 };
+          const p = history.pushState.bind(history), r = history.replaceState.bind(history);
+          history.pushState = (...a) => { window.__contaHist.push++; return p(...a); };
+          history.replaceState = (...a) => { window.__contaHist.replace++; return r(...a); };
+        }
+      });
+    const lerCamadas = (page) => page.evaluate(() => ({ n: (window.__contaHist || {}).push ?? -1, marcas: (history.state && history.state.__overlays ? history.state.__overlays.length : 0), pathname: location.pathname, dialogos: [...document.querySelectorAll('[role="dialog"]')].map((d) => d.getAttribute('aria-label')) }));
+
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura);
+      const onde = `curtidas ${largura}`;
+      page.setDefaultTimeout(2500);
+      const seguro = async (nome, fn) => { try { await fn(); } catch (e) { confere(false, `${onde}: ${nome} — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110)); } };
+      await visivel(page.locator('[data-post-id]'), 6000);
+      await contarHistorico(page);
+
+      // o item só existe onde há curtida de jogador
+      await seguro('item no ⋯', async () => {
+        await abrirMais(page, 'b1');
+        const itens = await itensDoMenu(page);
+        confere(itens.some((t) => /^Quem curtiu de verdade · 9$/.test(t)), `${onde}: o ⋯ do post com likedBy tem "Quem curtiu de verdade · 9"`, itens);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(700);
+        await abrirMais(page, 'b5');
+        const itens5 = await itensDoMenu(page);
+        confere(!itens5.some((t) => /Quem curtiu de verdade/.test(t)) && itens5.some((t) => /Compartilhar/.test(t)), `${onde}: no post sem likedBy (b5) o item NÃO aparece`, itens5);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(700);
+      });
+
+      // escolher TROCA a camada na mesma entrada; um voltar devolve o feed
+      await seguro('troca de camada', async () => {
+        const antes = await lerCamadas(page);
+        await abrirMais(page, 'b1');
+        const comMenu = await lerCamadas(page);
+        confere(comMenu.marcas === 1 && comMenu.n === antes.n + 1, `${onde}: o ⋯ aberto empurra UMA entrada (pushState)`, { antes, comMenu });
+        await page.getByRole('dialog').getByRole('button', { name: /Quem curtiu de verdade · 9/ }).click();
+        await page.waitForTimeout(1100);
+        const folha = await lerCamadas(page);
+        confere(folha.dialogos.length === 1 && folha.dialogos[0] === 'Quem curtiu de verdade', `${onde}: só a folha fica aberta (o menu saiu)`, folha);
+        confere(folha.marcas === 1 && folha.n === comMenu.n, `${onde}: a folha reaproveita a MESMA entrada do menu (nenhum pushState a mais)`, { comMenu, folha });
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(1000);
+        const depois = await lerCamadas(page);
+        confere(depois.dialogos.length === 0 && depois.pathname === '/social' && depois.marcas === 0, `${onde}: UM voltar devolve o feed, sem passar pelo menu`, depois);
+        confere(await page.locator('article[data-post-id="b1"]').count() === 1, `${onde}: o feed continua na tela`);
+      });
+
+      // conteúdo da folha
+      await seguro('conteúdo', async () => {
+        await abrirMais(page, 'b1');
+        await page.getByRole('dialog').getByRole('button', { name: /Quem curtiu de verdade · 9/ }).click();
+        await page.waitForTimeout(1100);
+        const d = page.getByRole('dialog', { name: 'Quem curtiu de verdade' });
+        const m = await d.evaluate((el) => {
+          const nomes = [...el.querySelectorAll('[data-quem-curtiu]')].map((b) => ({ n: b.querySelector('b')?.innerText.trim(), h: b.querySelector('small')?.innerText.trim(), alto: b.getBoundingClientRect().height }));
+          const r = el.getBoundingClientRect();
+          return { nomes, txt: el.innerText.replace(/\s+/g, ' ').trim(), baixo: r.bottom, alto: r.height, reticencias: (el.innerText.match(/…/g) || []).length, estourou: [...el.querySelectorAll('*')].filter((e) => !e.children.length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.tagName + ':' + (e.innerText || '').slice(0, 24)) };
+        });
+        confere(m.nomes.length === 3, `${onde}: a folha lista os 3 jogadores com perfil`, m.nomes);
+        confere(JSON.stringify(m.nomes.map((x) => [x.n, x.h])) === JSON.stringify([['Kai Moreau', '@kaimoreau'], ['Íris Sol', '@irissol'], ['Lumi Ray', '@lumiray']]), `${onde}: nomes e @ de quem tem perfil, na ordem em que curtiram`, m.nomes);
+        confere(m.txt.includes('e mais 6 jogadores sem perfil no Social'), `${onde}: termina em "e mais 6 jogadores sem perfil no Social"`, m.txt.slice(-120));
+        confere(/9 das 4\.182 curtidas vieram de jogadores/.test(m.txt), `${onde}: diz quantas das curtidas vieram de jogador`, m.txt.slice(0, 160));
+        confere(m.nomes.every((x) => x.alto >= 43.5), `${onde}: cada jogador é um alvo de 44 px`, m.nomes.map((x) => x.alto));
+        confere(m.reticencias === 0 && m.estourou.length === 0, `${onde}: nenhuma reticência e nada estoura`, { r: m.reticencias, e: m.estourou });
+        const sonda = await page.evaluate(SONDA, { raiz: '[role="dialog"][aria-label="Quem curtiu de verdade"]' });
+        confere(sonda.alvos.length === 0 && sonda.contraste.length === 0 && sonda.cortes.length === 0 && sonda.lateral === 0, `${onde}: alvos de 44 px, contraste AA, nada cortado`, { a: sonda.alvos, c: sonda.contraste.slice(0, 3), k: sonda.cortes, l: sonda.lateral });
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(900);
+      });
+
+      // um jogador com perfil leva ao perfil (navega); um voltar volta ao feed e o seguinte sai do Social
+      await seguro('perfil de quem curtiu', async () => {
+        await abrirMais(page, 'b1');
+        await page.getByRole('dialog').getByRole('button', { name: /Quem curtiu de verdade · 9/ }).click();
+        await page.waitForTimeout(1100);
+        await page.getByRole('dialog', { name: 'Quem curtiu de verdade' }).locator('[data-quem-curtiu]').nth(1).click();
+        confere(await visivel(page.locator('main[data-tela="social-perfil"]'), 6000), `${onde}: tocar em Íris Sol abre o perfil dela`);
+        const noPerfil = await lerCamadas(page);
+        confere(/Íris Sol/.test(decodeURIComponent(noPerfil.pathname)) && noPerfil.dialogos.length === 0, `${onde}: o perfil é o de Íris Sol e nenhuma camada ficou aberta`, noPerfil);
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(1000);
+        const volta = await lerCamadas(page);
+        confere(volta.pathname === '/social' && volta.dialogos.length === 0, `${onde}: um voltar do perfil cai no feed`, volta);
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(900);
+        confere(!/^\/social/.test(await page.evaluate(() => location.pathname)), `${onde}: o voltar seguinte sai do Social (nenhuma entrada órfã)`, await page.evaluate(() => location.pathname));
+      });
+
+      // singular e quem não tem ninguém para nomear
+      await seguro('casos de borda', async () => {
+        await irNoApp(page, '/social', 3000);
+        await abrirMais(page, 'b3');
+        await page.getByRole('dialog').getByRole('button', { name: /Quem curtiu de verdade · 1$/ }).click();
+        await page.waitForTimeout(1100);
+        const t3 = await page.getByRole('dialog', { name: 'Quem curtiu de verdade' }).innerText();
+        confere(/1 das 921 curtidas veio de jogador\./.test(t3.replace(/\s+/g, ' ')) && !/e mais/.test(t3), `${onde}: com 1 jogador só, fala no singular e não promete "e mais"`, t3.slice(0, 160));
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(900);
+        await abrirMais(page, 'b9');
+        await page.getByRole('dialog').getByRole('button', { name: /Quem curtiu de verdade · 1$/ }).click();
+        await page.waitForTimeout(1100);
+        const t9 = (await page.getByRole('dialog', { name: 'Quem curtiu de verdade' }).innerText()).replace(/\s+/g, ' ');
+        confere(/1 jogador sem perfil no Social/.test(t9) && (await page.locator('[data-quem-curtiu]').count()) === 0, `${onde}: quando ninguém tem perfil, a folha diz isso (sem nome inventado)`, t9.slice(0, 200));
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(900);
+      });
+
+      const e = semMidiaQuebrada(erros);
+      confere(e.length === 0, `${onde}: sem erro no console`, e.slice(0, 3));
+      await ctx.close();
+    }
+    for (const largura of LARGURAS.filter((l) => LARGURAS_LARGAS.includes(l))) {
+      const { page, ctx } = await abrir(largura);
+      await visivel(page.locator('[data-post-id]'), 5000);
+      confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `curtidas ${largura}: o Social no layout largo`);
+      page.setDefaultTimeout(2500);
+      try {
+        await page.locator('article[data-post-id="b1"] [data-mais]').click();
+        await page.waitForTimeout(600);
+        await page.getByRole('dialog').getByRole('button', { name: /Quem curtiu de verdade · 9/ }).click();
+        await page.waitForTimeout(1100);
+        const d = await page.getByRole('dialog', { name: 'Quem curtiu de verdade' }).boundingBox();
+        confere(!!d && d.width <= 561, `curtidas ${largura}: no layout largo a folha tem no máximo 560 px`, d);
+      } catch (e) {
+        confere(false, `curtidas ${largura}: a folha no layout largo — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110));
+      }
+      await ctx.close();
+    }
+  }
 } finally {
   await browser.close();
 }

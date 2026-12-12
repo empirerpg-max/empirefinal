@@ -5,7 +5,7 @@
 // Texto sobre a foto usa só os tokens da fusão (hex/rgba), para o contraste ser MEDIDO e não suposto.
 import { memo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Copy, Disc, EyeOff, Instagram, MoreHorizontal, Music, Pencil, Play, Repeat2, Share2, Trash2, Twitter, User, Video } from "lucide-react";
+import { Copy, Disc, EyeOff, Heart, Instagram, MoreHorizontal, Music, Pencil, Play, Repeat2, Share2, Trash2, Twitter, User, Video } from "lucide-react";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { SmartImg } from "@/components/SmartImg";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -15,7 +15,7 @@ import { renderRichText } from "@/lib/richText";
 import { haptic } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { linhaDeRepost, linkDoPost, tempoRelativo } from "@/lib/social/feed";
-import { densidadeDoPost, temAnexo } from "@/lib/social/cartao";
+import { curtidasDeJogador, densidadeDoPost, temAnexo } from "@/lib/social/cartao";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { LegendaExpansivel } from "./LegendaExpansivel";
@@ -43,6 +43,7 @@ function PostCardBase({
   aoSeguir,
   seguindo,
   seguindoEmAndamento,
+  aoAbrirCurtidasReais,
 }: {
   post: Post;
   ctx: ContextoSocial;
@@ -59,7 +60,7 @@ function PostCardBase({
   aoSeguir?: (p: Post) => void;
   seguindo?: boolean;
   seguindoEmAndamento?: boolean;
-  /** Folha "Quem curtiu de verdade" (Task 9); o trilho já aceita o gancho. */
+  /** Folha "Quem curtiu de verdade" (Task 9): item do ⋯, só quando alguém curtiu de verdade. */
   aoAbrirCurtidasReais?: (p: Post) => void;
 }) {
   const navigate = useNavigate();
@@ -88,7 +89,10 @@ function PostCardBase({
       void navigator.share({ url: linkDoPost(window.location.origin, post.id) }).catch(() => {});
     } else aoCopiarLink(post);
   };
+  const reais = curtidasDeJogador(post);
   const acoesMenu: AcaoMenu[] = [
+    // Troca de camada no mesmo toque: o menu fecha e a folha abre de forma SÍNCRONA (reaproveita a entrada do histórico).
+    ...(reais > 0 && aoAbrirCurtidasReais ? [{ id: "curtidas", rotulo: `Quem curtiu de verdade · ${reais}`, icone: Heart, aoEscolher: () => aoAbrirCurtidasReais(post) }] : []),
     { id: "compartilhar", rotulo: "Compartilhar", icone: Share2, aoEscolher: compartilhar },
     { id: "link", rotulo: "Copiar link", icone: Copy, aoEscolher: () => aoCopiarLink(post) },
     { id: "perfil", rotulo: handle ? `Ver perfil de @${handle}` : `Ver perfil de ${post.autor}`, icone: User, navega: true, aoEscolher: () => ctx.abrirPerfil(post.autor, post.tipo) },

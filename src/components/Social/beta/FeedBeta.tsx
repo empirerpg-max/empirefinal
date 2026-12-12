@@ -13,6 +13,7 @@ import type { Post } from "@/lib/social/tipos";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { PostCard } from "./PostCard";
 import { FileiraStories } from "./FileiraStories";
+import { FolhaCurtidasReais } from "./FolhaCurtidasReais";
 import { VisualizadorFoto } from "./VisualizadorFoto";
 import { useRepostar } from "./useRepostar";
 import { useSeguir } from "./useSeguir";
@@ -86,6 +87,7 @@ export function FeedBeta({
   const seguir = useSeguir(ctx);
   const [tiktok, setTiktok] = useState<{ ids: string[]; start: number } | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
+  const [curtidasReais, setCurtidasReais] = useState<Post | null>(null);
   const ctxFeed: ContextoSocial = { ...ctx, abrirTikTok: (ids, start) => setTiktok({ ids, start }), abrirFoto: setFoto };
 
   // Próxima página ao chegar perto do fim (600 px antes): uma por vez, nunca repete post (junta por id).
@@ -142,6 +144,7 @@ export function FeedBeta({
               aoSeguir={seguir.oferece(p) ? (x) => void seguir.alternar(x) : undefined}
               seguindo={seguir.segue(p)}
               seguindoEmAndamento={seguir.emAndamento === p.id}
+              aoAbrirCurtidasReais={setCurtidasReais}
             />
           ))}
         </div>
@@ -165,6 +168,7 @@ export function FeedBeta({
           />
         )}
       </AnimatePresence>
+      <FolhaCurtidasReais post={curtidasReais} perfis={ctx.profiles} aoAbrirPerfil={ctx.abrirPerfil} aoFechar={() => setCurtidasReais(null)} />
       {foto && <VisualizadorFoto url={foto} aoFechar={() => setFoto(null)} />}
     </div>
   );
