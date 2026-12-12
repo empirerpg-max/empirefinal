@@ -66,7 +66,7 @@ function LinhaTweet({ post, perfil, aoAbrir, aoCurtir, euCurti }: { post: Post; 
 }
 
 function AbasDoPerfilBase({
-  rede, aba, aoMudarAba, perfil, posts, respostas, carregando, erro, aoTentar, aoAbrirPost, aoCurtir, minhaId, fimRef, carregandoMais,
+  rede, aba, aoMudarAba, perfil, posts, respostas, carregando, erro, aoTentar, aoAbrirPost, aoAbrirTela, aoCurtir, minhaId, fimRef, carregandoMais,
 }: {
   rede: RedeSocial;
   aba: AbaPerfil;
@@ -78,6 +78,8 @@ function AbasDoPerfilBase({
   erro: boolean;
   aoTentar: () => void;
   aoAbrirPost: (p: Post) => void;
+  /** Toque num tile da grade alta: a tela do post (Task 10). Sem ela, o tile abre o mesmo que `aoAbrirPost`. */
+  aoAbrirTela?: (p: Post) => void;
   aoCurtir: (id: string) => void;
   minhaId: string;
   fimRef: (el: HTMLDivElement | null) => void;
@@ -133,7 +135,7 @@ function AbasDoPerfilBase({
             rotulo={(p) => `Abrir a publicação de ${p.autor}`}
             fundo={(p) => ({ url: p.media_url || undefined, video: p.media_tipo === "video", gradiente: gradienteDoArtista(p.autor), textoReserva: p.texto })}
             selo={(p) => ({ icone: Heart, texto: formatarSeguidores(p.analytics.likes) })}
-            aoAbrir={aoAbrirPost}
+            aoAbrir={aoAbrirTela ?? aoAbrirPost}
           />
         </div>
       ) : (

@@ -5,6 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { Rss } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { fecharCamadasEDepois } from "@/hooks/useHistoryOverlay";
 import { opcoesConsulta } from "@/lib/consultas";
 import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { paginasEmLista, ehStory } from "@/lib/social/feed";
@@ -14,6 +15,7 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 import { PostCard } from "./PostCard";
 import { FileiraStories } from "./FileiraStories";
 import { FolhaCurtidasReais } from "./FolhaCurtidasReais";
+import { TelaPost } from "./TelaPost";
 import { VisualizadorFoto } from "./VisualizadorFoto";
 import { useRepostar } from "./useRepostar";
 import { useSeguir } from "./useSeguir";
@@ -88,6 +90,9 @@ export function FeedBeta({
   const [tiktok, setTiktok] = useState<{ ids: string[]; start: number } | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
   const [curtidasReais, setCurtidasReais] = useState<Post | null>(null);
+  // Tela do post: guarda o post que abriu e mostra a versão viva do cache (curtir/repostar daqui já chegam ao feed).
+  const [telaPost, setTelaPost] = useState<Post | null>(null);
+  const telaViva = telaPost ? (todos.find((p) => p.id === telaPost.id) ?? telaPost) : null;
   const ctxFeed: ContextoSocial = { ...ctx, abrirTikTok: (ids, start) => setTiktok({ ids, start }), abrirFoto: setFoto };
 
   // Próxima página ao chegar perto do fim (600 px antes): uma por vez, nunca repete post (junta por id).
@@ -145,6 +150,7 @@ export function FeedBeta({
               seguindo={seguir.segue(p)}
               seguindoEmAndamento={seguir.emAndamento === p.id}
               aoAbrirCurtidasReais={setCurtidasReais}
+              aoAbrirPost={setTelaPost}
             />
           ))}
         </div>
@@ -168,7 +174,26 @@ export function FeedBeta({
           />
         )}
       </AnimatePresence>
-      <FolhaCurtidasReais post={curtidasReais} perfis={ctx.profiles} aoAbrirPerfil={ctx.abrirPerfil} aoFechar={() => setCurtidasReais(null)} />
+      <TelaPost
+        post={telaViva}
+        ctx={ctxFeed}
+        aoFechar={() => setTelaPost(null)}
+        aoCurtir={(id) => void acoes.curtir(id)}
+        aoRepostar={ctx.ativo ? (x) => void repost.alternar(x) : undefined}
+        repostou={telaViva ? repost.repostou(telaViva) : false}
+        repostando={!!telaViva && repost.emAndamento === telaViva.id}
+        pulso={!!telaViva && acoes.likedPulse === telaViva.id}
+        aoAbrirCurtidasReais={setCurtidasReais}
+        aoCopiarLink={(x) => void acoes.copiarLink(x)}
+        idsVideo={idsVideo}
+      />
+      {/* A folha pode estar por cima da tela do post: tocar num jogador fecha as duas camadas e só então abre o perfil. */}
+      <FolhaCurtidasReais
+        post={curtidasReais}
+        perfis={ctx.profiles}
+        aoAbrirPerfil={(a, r) => fecharCamadasEDepois(() => ctx.abrirPerfil(a, r))}
+        aoFechar={() => setCurtidasReais(null)}
+      />
       {foto && <VisualizadorFoto url={foto} aoFechar={() => setFoto(null)} />}
     </div>
   );

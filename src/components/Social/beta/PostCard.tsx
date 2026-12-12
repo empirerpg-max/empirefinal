@@ -5,7 +5,7 @@
 // Texto sobre a foto usa só os tokens da fusão (hex/rgba), para o contraste ser MEDIDO e não suposto.
 import { memo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Copy, Disc, EyeOff, Heart, Instagram, MoreHorizontal, Music, Pencil, Play, Repeat2, Share2, Trash2, Twitter, User, Video } from "lucide-react";
+import { Copy, Disc, EyeOff, Heart, Image as ImageIcon, Instagram, MoreHorizontal, Music, Pencil, Play, Repeat2, Share2, Trash2, Twitter, User, Video } from "lucide-react";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { SmartImg } from "@/components/SmartImg";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -44,6 +44,7 @@ function PostCardBase({
   seguindo,
   seguindoEmAndamento,
   aoAbrirCurtidasReais,
+  aoAbrirPost,
 }: {
   post: Post;
   ctx: ContextoSocial;
@@ -62,6 +63,8 @@ function PostCardBase({
   seguindoEmAndamento?: boolean;
   /** Folha "Quem curtiu de verdade" (Task 9): item do ⋯, só quando alguém curtiu de verdade. */
   aoAbrirCurtidasReais?: (p: Post) => void;
+  /** Tela do post (Task 10): item "Abrir o post" do ⋯, só no cartão com mídia (o `rente` já mostra tudo). */
+  aoAbrirPost?: (p: Post) => void;
 }) {
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
@@ -93,6 +96,7 @@ function PostCardBase({
   const acoesMenu: AcaoMenu[] = [
     // Troca de camada no mesmo toque: o menu fecha e a folha abre de forma SÍNCRONA (reaproveita a entrada do histórico).
     ...(reais > 0 && aoAbrirCurtidasReais ? [{ id: "curtidas", rotulo: `Quem curtiu de verdade · ${reais}`, icone: Heart, aoEscolher: () => aoAbrirCurtidasReais(post) }] : []),
+    ...(alta && aoAbrirPost ? [{ id: "abrir", rotulo: "Abrir o post", icone: ImageIcon, aoEscolher: () => aoAbrirPost(post) }] : []),
     { id: "compartilhar", rotulo: "Compartilhar", icone: Share2, aoEscolher: compartilhar },
     { id: "link", rotulo: "Copiar link", icone: Copy, aoEscolher: () => aoCopiarLink(post) },
     { id: "perfil", rotulo: handle ? `Ver perfil de @${handle}` : `Ver perfil de ${post.autor}`, icone: User, navega: true, aoEscolher: () => ctx.abrirPerfil(post.autor, post.tipo) },

@@ -2,6 +2,7 @@
 // Twitter | TikTok) sem navegar (só o `?rede=` da URL muda, por replaceState), abre na rede do post de onde se veio, e o voltar
 // leva à tela anterior (a página é uma rota, não uma camada). "Mensagem" saiu (decisão do dono).
 import { useEffect, useMemo, useState } from "react";
+import { fecharCamadasEDepois } from "@/hooks/useHistoryOverlay";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
@@ -25,6 +26,9 @@ import { AvatarSocial } from "./AvatarSocial";
 import { AbasDoPerfil, type RespostaPerfil } from "./AbasDoPerfil";
 import { SigaTambem, sugestoesSigaTambem } from "./SigaTambem";
 import { FolhaComentarios } from "./FolhaComentarios";
+import { FolhaCurtidasReais } from "./FolhaCurtidasReais";
+import { TelaPost } from "./TelaPost";
+import { useRepostar } from "./useRepostar";
 import { useAcoesPost } from "./useAcoesPost";
 import { useContextoSocial } from "./useContextoSocial";
 import { useSeguirPerfil } from "./useSeguirPerfil";
@@ -59,6 +63,8 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
   const bio = bioDoPerfil(perfil?.bio, descricaoDoArtista);
 
   const [comentarios, setComentarios] = useState<Post | null>(null);
+  const [telaPost, setTelaPost] = useState<Post | null>(null);
+  const [curtidasReais, setCurtidasReais] = useState<Post | null>(null);
   const [tiktok, setTiktok] = useState<{ ids: string[]; start: number } | null>(null);
   const ctx: ContextoSocial = {
     myTgId, userId: myTgId, admin: social.admin, ativo: ativo ? { nome: ativo.nome, foto: ativo.foto } : null, meusNomes, profiles,
@@ -135,6 +141,8 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
   const postsDaAbaAtual = useMemo(() => (perfil ? postsDaAba(aba, fonte, perfil) : []), [aba, fonte, perfil]);
   const ativa = aba === "Marcados" ? marcados : ehCurtidas ? curtidas : aba === "Respostas" ? null : consulta;
   const acoes = useAcoesPost(ctx, (id) => [...doArtista, ...dosMarcados, ...dasCurtidas].find((p) => p.id === id));
+  const repost = useRepostar(ctx);
+  const telaViva = telaPost ? ([...doArtista, ...dosMarcados, ...dasCurtidas].find((p) => p.id === telaPost.id) ?? telaPost) : null;
 
   // próxima página perto do fim da lista (só a lista do artista tem mais de uma)
   const [fim, setFim] = useState<HTMLDivElement | null>(null);
@@ -163,6 +171,12 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
       const ids = postsDaAbaAtual.filter((x) => x.tipo === "TikTok" && x.media_tipo === "video" && !!x.media_url).map((x) => x.id);
       setTiktok({ ids, start: Math.max(0, ids.indexOf(p.id)) });
     } else setComentarios(p);
+  }
+
+  /** Tile da galeria: a tela do post (R6); vídeo de TikTok segue abrindo o player, como na fase 4. */
+  function abrirTela(p: Post) {
+    if (p.tipo === "TikTok" && p.media_tipo === "video" && !!p.media_url) abrirPost(p);
+    else setTelaPost(p);
   }
 
   const carregandoContexto = social.contexto.isPending && !!myTgId;
@@ -292,6 +306,7 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
               erro={aba === "Respostas" ? respostas.isError : !!ativa && ativa.isError}
               aoTentar={() => void (aba === "Respostas" ? respostas.refetch() : ativa?.refetch())}
               aoAbrirPost={abrirPost}
+              aoAbrirTela={abrirTela}
               aoCurtir={(id) => void acoes.curtir(id)}
               minhaId={myTgId}
               fimRef={setFim}
@@ -314,6 +329,25 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
       </div>
 
       <FolhaComentarios post={comentarios} ctx={ctx} aoFechar={() => setComentarios(null)} />
+      <TelaPost
+        post={telaViva}
+        ctx={ctx}
+        aoFechar={() => setTelaPost(null)}
+        aoCurtir={(id) => void acoes.curtir(id)}
+        aoRepostar={ctx.ativo ? (x) => void repost.alternar(x) : undefined}
+        repostou={telaViva ? repost.repostou(telaViva) : false}
+        repostando={!!telaViva && repost.emAndamento === telaViva.id}
+        pulso={!!telaViva && acoes.likedPulse === telaViva.id}
+        aoAbrirCurtidasReais={setCurtidasReais}
+        aoCopiarLink={(x) => void acoes.copiarLink(x)}
+        idsVideo={postsDaAbaAtual.filter((x) => x.tipo === "TikTok" && x.media_tipo === "video" && !!x.media_url).map((x) => x.id)}
+      />
+      <FolhaCurtidasReais
+        post={curtidasReais}
+        perfis={profiles}
+        aoAbrirPerfil={(a, r) => fecharCamadasEDepois(() => ctx.abrirPerfil(a, r))}
+        aoFechar={() => setCurtidasReais(null)}
+      />
       <AnimatePresence>
         {tiktok && (
           <TikTokViewer

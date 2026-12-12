@@ -1266,6 +1266,281 @@ try {
       await ctx.close();
     }
   }
+
+  // ───────────────────────── Task 10: a tela do post ─────────────────────────
+  if (quer('post')) {
+    const dadosPost = {
+      ...DADOS_SOCIAL_4B,
+      '/api/social/curtir': () => ({ ok: true, likes: 4183 }),
+      '/api/social/repostar': () => ({ ok: true, repostou: true, reposts: 59 }),
+      '/api/social/perfil': (req) => {
+        const q = new URL(req.url()).searchParams;
+        const p = PERFIS_4B.find((x) => x.artista === q.get('artista') && x.rede === q.get('rede'));
+        if (!p) return { ok: false };
+        return { ok: true, perfil: p, seguindoDigitado: 5, contagens: { posts: 12, seguidores: p.seguidores, seguindo: p.seguindo }, segue: false };
+      },
+      '/api/social/perfil/atividade': { ok: true, posts: [], respostas: [] },
+    };
+    const contarHistorico = (page) =>
+      page.evaluate(() => {
+        if (!window.__contaHist) {
+          window.__contaHist = { push: 0, replace: 0 };
+          const p = history.pushState.bind(history), r = history.replaceState.bind(history);
+          history.pushState = (...a) => { window.__contaHist.push++; return p(...a); };
+          history.replaceState = (...a) => { window.__contaHist.replace++; return r(...a); };
+        }
+      });
+    const estado = (page) => page.evaluate(() => ({ push: (window.__contaHist || {}).push ?? -1, marcas: (history.state && history.state.__overlays ? history.state.__overlays.length : 0), pathname: location.pathname, tela: !!document.querySelector('[data-tela-post]'), dialogos: [...document.querySelectorAll('[role="dialog"]')].map((d) => d.getAttribute('aria-label')) }));
+    const abrirTelaPeloMenu = async (page, id) => {
+      await visivel(page.locator(`article[data-post-id="${id}"]`), 6000);
+      await page.locator(`article[data-post-id="${id}"]`).scrollIntoViewIfNeeded();
+      await page.locator(`article[data-post-id="${id}"] [data-mais]`).click();
+      await page.waitForTimeout(600);
+      await page.getByRole('dialog', { name: 'Opções do post' }).getByRole('button', { name: 'Abrir o post' }).click();
+      await page.waitForTimeout(1100);
+    };
+    const voltar = async (page) => { await page.evaluate(() => history.back()); await page.waitForTimeout(1000); };
+    const medirTela = (page) =>
+      page.evaluate(() => {
+        const t = document.querySelector('[data-tela-post]');
+        if (!t) return null;
+        const cx = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, dir: r.right, baixo: r.bottom }; };
+        const foto = t.querySelector('[data-foto-post]');
+        const mold = t.querySelector('[data-moldura-post]');
+        const leg = t.querySelector('[data-legenda-post]');
+        const trilho = t.querySelector('[data-trilho]');
+        const reais = t.querySelector('[data-linha-reais]');
+        return {
+          tela: cx(t), topo: t.querySelector('h2')?.innerText.trim() ?? null,
+          foto: cx(foto), fit: foto ? getComputedStyle(foto).objectFit : '', natural: foto ? { w: foto.naturalWidth, h: foto.naturalHeight } : null,
+          mold: cx(mold), moldFundo: mold ? getComputedStyle(mold).backgroundColor : '',
+          leg: cx(leg), legTxt: leg ? leg.innerText.replace(/\s+/g, ' ').trim() : '', legFundo: (() => { for (let e = leg; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (b && b !== 'rgba(0, 0, 0, 0)' && b !== 'transparent') return b; } return ''; })(),
+          trilho: trilho ? { orient: trilho.getAttribute('data-trilho'), ...cx(trilho), acoes: [...trilho.querySelectorAll('[data-acao]')].map((b) => b.getAttribute('data-acao')) } : null,
+          reais: reais ? { ...cx(reais), txt: reais.innerText.replace(/\s+/g, ' ').trim() } : null,
+          vh: window.innerHeight, texto: t.innerText, reticencias: (t.innerText.match(/…/g) || []).length,
+          estourou: [...t.querySelectorAll('*')].filter((e) => !e.children.length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.tagName + ':' + (e.innerText || '').slice(0, 24)),
+          sobreFoto: leg && mold ? (() => { const a = leg.getBoundingClientRect(), b = mold.getBoundingClientRect(); return a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5; })() : false,
+        };
+      });
+
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura, { dados: dadosPost });
+      const onde = `post ${largura}`;
+      page.setDefaultTimeout(2500);
+      const seguro = async (nome, fn) => { try { await fn(); } catch (e) { confere(false, `${onde}: ${nome} — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110)); } };
+      await visivel(page.locator('[data-post-id]'), 6000);
+      await contarHistorico(page);
+
+      // abrir pelo ⋯ TROCA a camada (mesma entrada) e um voltar devolve o feed
+      await seguro('abrir pelo ⋯', async () => {
+        await page.locator('article[data-post-id="b1"] [data-mais]').click();
+        await page.waitForTimeout(600);
+        const comMenu = await estado(page);
+        await page.getByRole('dialog', { name: 'Opções do post' }).getByRole('button', { name: 'Abrir o post' }).click();
+        await page.waitForTimeout(1100);
+        const aberta = await estado(page);
+        confere(aberta.tela && !aberta.dialogos.includes('Opções do post'), `${onde}: ⋯ › Abrir o post abre [data-tela-post] e o menu sai`, aberta);
+        confere(aberta.marcas === 1 && aberta.push === comMenu.push, `${onde}: a tela REAPROVEITA a entrada do menu (nenhum pushState a mais)`, { comMenu, aberta });
+        await voltar(page);
+        const depois = await estado(page);
+        confere(!depois.tela && depois.dialogos.length === 0 && depois.pathname === '/social' && depois.marcas === 0, `${onde}: UM voltar devolve o feed, sem passar pelo menu`, depois);
+        await visivel(page.locator('article[data-post-id="b1"]'), 3000);
+      });
+
+      // a foto inteira, como foi enviada, nas quatro proporções
+      for (const [id, nome, razao] of [['b1', '1:1', 1], ['b10', '4:5', 4 / 5], ['b11', '9:16', 9 / 16], ['b12', '16:9', 16 / 9]]) {
+        await seguro(`foto ${nome}`, async () => {
+          await abrirTelaPeloMenu(page, id);
+          await page.waitForFunction(() => { const f = document.querySelector('[data-tela-post] [data-foto-post]'); return f && f.complete && f.naturalWidth > 0; }, null, { timeout: 4000 });
+          const m = await medirTela(page);
+          const f = m?.foto, mo = m?.mold;
+          confere(!!f && !!mo && f.x >= mo.x - 1 && f.dir <= mo.dir + 1 && f.y >= mo.y - 1 && f.baixo <= mo.baixo + 1, `${onde}: foto ${nome} cabe dentro da moldura`, { f, mo });
+          confere(m?.fit === 'contain', `${onde}: foto ${nome} usa object-fit: contain (nenhum lado cortado)`, m?.fit);
+          confere(!!f && f.h <= m.vh * 0.7 + 1, `${onde}: foto ${nome} tem no máximo 70% da altura da tela`, { h: f?.h, max: m?.vh * 0.7 });
+          // o conteúdo desenhado (contain) mantém a proporção original e aparece inteiro: cabe na caixa nas duas direções
+          const k = m?.natural ? m.natural.w / m.natural.h : 0;
+          confere(Math.abs(k - razao) < 0.02, `${onde}: foto ${nome} chegou na proporção que o jogador enviou`, { k, razao });
+          if (f) {
+            const cw = Math.min(f.w, f.h * k), ch = Math.min(f.h, f.w / k);
+            confere(Math.abs(cw / ch - k) < 0.03 && cw <= f.w + 1 && ch <= f.h + 1, `${onde}: foto ${nome} é desenhada inteira na caixa (${Math.round(cw)}x${Math.round(ch)})`, { cw, ch, f });
+          }
+          confere(!!mo && m.moldFundo !== 'rgba(0, 0, 0, 0)' && m.moldFundo !== 'transparent', `${onde}: a moldura tem fundo sólido (superfície)`, m?.moldFundo);
+          await voltar(page);
+        });
+      }
+
+      // legenda inteira, hashtags, chão sólido, nada por cima da foto
+      await seguro('legenda inteira', async () => {
+        await abrirTelaPeloMenu(page, 'b2');
+        const m = await medirTela(page);
+        const n1024 = LEGENDA_1024.replace(/\s+/g, ' ').trim();
+        confere(m.legTxt.includes(n1024.slice(0, 60)) && m.legTxt.includes(n1024.slice(-60)) && m.legTxt.length >= 1000, `${onde}: a legenda aparece INTEIRA (1024 caracteres)`, m.legTxt.length);
+        confere(!m.sobreFoto && m.leg.y >= m.mold.baixo - 0.5, `${onde}: a legenda fica DEPOIS da foto, nada por cima dela`, { leg: m.leg, mold: m.mold });
+        confere(m.legFundo !== '' && m.reticencias === 0 && m.estourou.length === 0, `${onde}: legenda em chão sólido, sem reticência, nada estoura`, { f: m.legFundo, r: m.reticencias, e: m.estourou });
+        confere(m.topo === 'Post de Lumi Ray', `${onde}: o título é "Post de <autor>"`, m.topo);
+        const sonda = await page.evaluate(SONDA, { raiz: '[data-tela-post]' });
+        confere(sonda.alvos.length === 0 && sonda.cortes.length === 0 && sonda.lateral === 0, `${onde}: toda ação da tela tem 44 px efetivos e nada é cortado`, { a: sonda.alvos, c: sonda.cortes, l: sonda.lateral });
+        confere(sonda.contraste.length === 0, `${onde}: contraste AA na tela do post`, sonda.contraste.slice(0, 4));
+        await voltar(page);
+        await abrirTelaPeloMenu(page, 'b1');
+        const m1 = await medirTela(page);
+        confere(m1.legTxt.includes('#VidroQuebrado'), `${onde}: a hashtag aparece na legenda`, m1.legTxt);
+        await voltar(page);
+      });
+
+      // a linha da curtida real: frase, 44 px, abre a folha POR CIMA, voltar fecha só a folha
+      await seguro('linha de curtidas reais', async () => {
+        await irNoApp(page, '/social', 3000);
+        await contarHistorico(page);
+        await abrirTelaPeloMenu(page, 'b1');
+        const m = await medirTela(page);
+        confere(!!m.reais && /9 jogadores curtiram de verdade/.test(m.reais.txt) && /de 4\.182 no total/.test(m.reais.txt), `${onde}: a linha diz "9 jogadores curtiram de verdade — de 4.182 no total"`, m.reais?.txt);
+        confere(!!m.reais && m.reais.h >= 43.5, `${onde}: a linha tem 44 px`, m.reais?.h);
+        await page.locator('[data-tela-post] [data-linha-reais]').click();
+        await page.waitForTimeout(1100);
+        const sobre = await estado(page);
+        confere(sobre.tela && sobre.dialogos.includes('Quem curtiu de verdade') && sobre.marcas === 2, `${onde}: a folha abre POR CIMA da tela do post (2 camadas)`, sobre);
+        await voltar(page);
+        const meio = await estado(page);
+        confere(meio.tela && !meio.dialogos.includes('Quem curtiu de verdade') && meio.marcas === 1, `${onde}: um voltar fecha só a folha e a tela do post continua`, meio);
+        // do ⋯ da tela: troca de camada na mesma entrada
+        await page.locator('[data-tela-post] [data-mais-post]').click();
+        await page.waitForTimeout(600);
+        const comMenu = await estado(page);
+        await page.getByRole('dialog', { name: 'Opções do post' }).getByRole('button', { name: /Quem curtiu de verdade · 9/ }).click();
+        await page.waitForTimeout(1100);
+        const viaMenu = await estado(page);
+        confere(viaMenu.tela && viaMenu.dialogos.includes('Quem curtiu de verdade') && viaMenu.marcas === 2 && viaMenu.push === comMenu.push, `${onde}: do ⋯ da tela, a folha troca o menu na mesma entrada`, { comMenu, viaMenu });
+        // tocar num jogador fecha a folha E a tela e abre o perfil; um voltar volta ao feed
+        await page.getByRole('dialog', { name: 'Quem curtiu de verdade' }).locator('[data-quem-curtiu]').first().click();
+        confere(await visivel(page.locator('main[data-tela="social-perfil"]'), 6000), `${onde}: tocar num jogador abre o perfil dele`);
+        const noPerfil = await estado(page);
+        confere(!noPerfil.tela && noPerfil.dialogos.length === 0, `${onde}: nem a folha nem a tela do post ficam abertas por baixo do perfil`, noPerfil);
+        await voltar(page);
+        const volta = await estado(page);
+        // Entrada órfã da tela/folha ficaria por baixo do perfil: o voltar do perfil cairia nela (marcas > 0).
+        confere(volta.pathname === '/social' && !volta.tela && volta.dialogos.length === 0 && volta.marcas === 0, `${onde}: um voltar do perfil cai no feed, sem entrada órfã da tela nem da folha`, volta);
+      });
+
+      // trilho deitado, mesmos 3 toques; curtir e repostar daqui chegam ao feed
+      await seguro('trilho', async () => {
+        await irNoApp(page, '/social', 3000);
+        await abrirTelaPeloMenu(page, 'b1');
+        const m = await medirTela(page);
+        confere(m.trilho?.orient === 'rente' && m.trilho.acoes.join(',') === 'curtir,comentar,repostar' && m.trilho.w > m.trilho.h, `${onde}: o trilho está deitado, com curtir, comentar e repostar`, m.trilho);
+        const curtir = page.locator('[data-tela-post] [data-acao="curtir"]');
+        await curtir.click();
+        await page.waitForTimeout(700);
+        confere((await curtir.getAttribute('aria-pressed')) === 'true' && /4\.?183/.test((await curtir.innerText()).replace(/\s+/g, '')), `${onde}: curtir na tela marca e o número sobe 1`, await curtir.innerText());
+        const repostar = page.locator('[data-tela-post] [data-acao="repostar"]');
+        await repostar.click();
+        await page.waitForTimeout(800);
+        confere((await repostar.getAttribute('aria-pressed')) === 'true', `${onde}: repostar na tela marca o botão`);
+        await voltar(page);
+        const noFeed = page.locator('article[data-post-id="b1"] [data-acao="curtir"]');
+        confere((await noFeed.getAttribute('aria-pressed')) === 'true' && /4\.?183/.test((await noFeed.innerText()).replace(/\s+/g, '')), `${onde}: ao voltar, o feed já mostra a curtida (4183)`, await noFeed.innerText());
+        confere((await page.locator('article[data-post-id="b1"] [data-acao="repostar"]').getAttribute('aria-pressed')) === 'true', `${onde}: ao voltar, o feed já mostra o repost`);
+      });
+
+      // sem curtida de jogador, a linha some (e o item do ⋯ também)
+      await seguro('linha some em zero', async () => {
+        await irNoApp(page, '/social', 3000);
+        await abrirTelaPeloMenu(page, 'b5');
+        const m = await medirTela(page);
+        confere(!!m && m.reais === null, `${onde}: no post sem curtida de jogador a linha NÃO existe`, m?.reais);
+        await page.locator('[data-tela-post] [data-mais-post]').click();
+        await page.waitForTimeout(600);
+        const itens = await page.getByRole('dialog', { name: 'Opções do post' }).getByRole('button').allInnerTexts();
+        confere(!itens.some((t) => /Quem curtiu/.test(t)), `${onde}: nem o ⋯ da tela oferece "Quem curtiu de verdade"`, itens);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(700);
+        await voltar(page);
+      });
+
+      // carrossel e vídeo
+      await seguro('carrossel e vídeo', async () => {
+        await abrirTelaPeloMenu(page, 'b6');
+        const c = await page.evaluate(() => { const t = document.querySelector('[data-tela-post]'); return t ? { n: t.querySelectorAll('[data-moldura-post] img').length, setas: t.querySelectorAll('[data-moldura-post] button[aria-label]').length } : null; });
+        confere(!!c && c.n === 7, `${onde}: o carrossel traz as 7 fotos`, c);
+        await voltar(page);
+        await abrirTelaPeloMenu(page, 'b4');
+        const botao = page.locator('[data-tela-post] button[aria-label="Abrir o vídeo em tela cheia"]');
+        confere((await botao.count()) === 1, `${onde}: o vídeo tem o botão que abre o player de hoje`);
+        await botao.click();
+        await page.waitForTimeout(900);
+        confere(await visivel(page.locator('[data-peca-social="tiktok"]'), 3000), `${onde}: o player de vídeo abre por cima da tela do post`);
+        await voltar(page);
+        const e2 = await estado(page);
+        confere(e2.tela && (await page.locator('[data-peca-social="tiktok"]').count()) === 0, `${onde}: um voltar fecha só o player e a tela do post continua`, e2);
+        await voltar(page);
+      });
+
+      // a mídia quebrada não derruba a tela
+      await seguro('mídia quebrada', async () => {
+        await abrirTelaPeloMenu(page, 'b7');
+        const m = await medirTela(page);
+        confere(!!m && m.legTxt.includes('Ensaio de ontem') && m.trilho?.acoes.length === 3, `${onde}: com a foto quebrada, a legenda e o trilho continuam`, m && { l: m.legTxt, t: m.trilho });
+        await voltar(page);
+      });
+
+      const e = semMidiaQuebrada(erros);
+      confere(e.length === 0, `${onde}: sem erro no console`, e.slice(0, 3));
+      await ctx.close();
+    }
+
+    // a galeria do perfil: tocar no tile abre a tela do post; um voltar devolve o perfil
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura, { dados: dadosPost, rota: '/social/perfil/Kai%20Moreau?rede=Instagram' });
+      const onde = `post ${largura}`;
+      page.setDefaultTimeout(2500);
+      try {
+        await contarHistorico(page);
+        confere(await visivel(page.locator('main[data-tela="social-perfil"] [data-tile]'), 6000), `${onde}: a galeria do perfil desenha tiles`);
+        await page.locator('main[data-tela="social-perfil"] [data-tile]').first().scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        const rolagemAntes = await page.evaluate(() => { const s = document.querySelector('#app-scroll'); return s ? s.scrollTop : window.scrollY; });
+        await page.locator('main[data-tela="social-perfil"] [data-tile]').first().click();
+        await page.waitForTimeout(1100);
+        const a = await estado(page);
+        confere(a.tela && a.marcas === 1, `${onde}: tocar no tile abre a tela do post (uma camada), não os comentários`, a);
+        confere(a.dialogos.every((d) => !/Coment/.test(d)), `${onde}: o tile não abre mais a folha de comentários`, a.dialogos);
+        await voltar(page);
+        const b = await estado(page);
+        const rolagemDepois = await page.evaluate(() => { const s = document.querySelector('#app-scroll'); return s ? s.scrollTop : window.scrollY; });
+        confere(!b.tela && b.marcas === 0 && /perfil/.test(b.pathname), `${onde}: um voltar devolve o perfil`, b);
+        confere(Math.abs(rolagemAntes - rolagemDepois) <= 1, `${onde}: o perfil volta na mesma rolagem`, { rolagemAntes, rolagemDepois });
+        // a linha de curtida real também abre a folha daqui, por cima
+        await page.locator('main[data-tela="social-perfil"] [data-tile]').first().click();
+        await page.waitForTimeout(1100);
+        await page.locator('[data-tela-post] [data-linha-reais]').click();
+        await page.waitForTimeout(1100);
+        const c = await estado(page);
+        confere(c.tela && c.dialogos.includes('Quem curtiu de verdade') && c.marcas === 2, `${onde}: no perfil, a folha de curtidas abre por cima da tela do post`, c);
+        await voltar(page);
+        await voltar(page);
+        const d = await estado(page);
+        confere(!d.tela && d.dialogos.length === 0 && /perfil/.test(d.pathname), `${onde}: dois voltares fecham a folha e a tela, e o perfil continua`, d);
+      } catch (e) {
+        confere(false, `${onde}: galeria do perfil — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110));
+      }
+      const e = semMidiaQuebrada(erros);
+      confere(e.length === 0, `${onde}: perfil sem erro no console`, e.slice(0, 3));
+      await ctx.close();
+    }
+
+    // layout largo com a tela aberta
+    for (const largura of LARGURAS.filter((l) => LARGURAS_LARGAS.includes(l))) {
+      const { page, ctx } = await abrir(largura, { dados: dadosPost });
+      page.setDefaultTimeout(2500);
+      try {
+        await abrirTelaPeloMenu(page, 'b1');
+        confere((await conferirLayoutLargo(page, { tela: '[data-tela-post]' })).length === 0, `post ${largura}: a tela do post no layout largo`, await conferirLayoutLargo(page, { tela: '[data-tela-post]' }));
+      } catch (e) {
+        confere(false, `post ${largura}: layout largo — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110));
+      }
+      await ctx.close();
+    }
+  }
 } finally {
   await browser.close();
 }
