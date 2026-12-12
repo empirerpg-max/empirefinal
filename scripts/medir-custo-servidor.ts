@@ -39,6 +39,20 @@ import { mock } from "bun:test";
 const R = new URL("../backend/src/", import.meta.url).pathname;
 const ARQUIVO = new URL("./navegador/custo-servidor.json", import.meta.url).pathname;
 
+/**
+ * `observacoes`: por rota, por que o número gravado é o que é quando ele SUBIU por
+ * mudança de formato e não por piora de verdade. Sobrevive à regravação enquanto a rota
+ * existir — número maior sem motivo escrito é o que faz a próxima pessoa achar que
+ * alguém só afrouxou a catraca (12/12, no merge da fase 4).
+ */
+export function observacoesVivas(
+  observacoes: Record<string, string> | undefined,
+  rotas: string[],
+): Record<string, string> {
+  const vivas = new Set(rotas);
+  return Object.fromEntries(Object.entries(observacoes ?? {}).filter(([rota]) => vivas.has(rota)));
+}
+
 // ---------------------------------------------------------------- o Google falso
 /** Uma chamada ao Google que o backend fez neste pedido. */
 interface ChamadaGoogle {
@@ -681,12 +695,30 @@ if (import.meta.main) {
   }
 
   if (args.includes("--gravar")) {
-    const corpo = { medidoEm: new Date().toISOString().slice(0, 10), nota: "Piso medido com Google e D1 falsos; ms não é latência real. Ver scripts/medir-custo-servidor.ts.", medidas, cenarios, resumo };
+    const velho = (await Bun.file(ARQUIVO).json().catch(() => ({}))) as { observacoes?: Record<string, string> };
+    const obs = observacoesVivas(velho.observacoes, [...medidas, ...cenarios].map((m) => m.rota));
+    const corpo = {
+      medidoEm: new Date().toISOString().slice(0, 10),
+      nota: "Piso medido com Google e D1 falsos; ms não é latência real. Ver scripts/medir-custo-servidor.ts.",
+      ...(Object.keys(obs).length ? { observacoes: obs } : {}),
+      medidas,
+      cenarios,
+      resumo,
+    };
     await Bun.write(ARQUIVO, JSON.stringify(corpo, null, 2) + "\n");
     console.log(`\ngravado em ${ARQUIVO}`);
   }
   if (args.includes("--conferir")) {
-    const antes = (await Bun.file(ARQUIVO).json()) as { medidas: Medida[]; cenarios?: Medida[] };
+    const antes = (await Bun.file(ARQUIVO).json()) as {
+      medidas: Medida[];
+      cenarios?: Medida[];
+      observacoes?: Record<string, string>;
+    };
+    const obsGravadas = Object.entries(antes.observacoes ?? {});
+    if (obsGravadas.length) {
+      console.log(`observações do piso (${obsGravadas.length}):`);
+      for (const [rota, motivo] of obsGravadas) console.log(`  ${rota}: ${motivo}`);
+    }
     const porRota = new Map([...antes.medidas, ...(antes.cenarios ?? [])].map((m) => [m.rota, m]));
     const pioras: string[] = [];
     for (const m of [...medidas, ...cenarios]) {

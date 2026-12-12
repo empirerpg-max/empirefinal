@@ -1,6 +1,6 @@
 {
-  "nota": "Catraca da fase D: leituras sem faixa de células por arquivo de caminho de jogador. Pode cair, nunca subir. Regravar só depois de BAIXAR (bun scripts/leituras-sem-faixa.ts --gravar).",
-  "total": 199,
+  "nota": "Catraca da fase D: leituras sem faixa de células por arquivo de caminho de jogador. Pode cair, nunca subir. Regravar só depois de BAIXAR (bun scripts/leituras-sem-faixa.ts --gravar). `herdadas`: entradas que NAO sao da fase que gravou a catraca; cada uma com o motivo de nao ter sido consertada. Toda execucao de --conferir as imprime, para nao virarem silencio.",
+  "total": 198,
   "porArquivo": {
     "controllers/acervoController.ts": 5,
     "controllers/artistasController.ts": 9,
@@ -14,7 +14,7 @@
     "controllers/empirePlayController.ts": 11,
     "controllers/enqueteController.ts": 3,
     "controllers/fortunaChartsController.ts": 7,
-    "controllers/forumController.ts": 8,
+    "controllers/forumController.ts": 6,
     "controllers/gestaoController.ts": 19,
     "controllers/leilaoController.ts": 1,
     "controllers/marketController.ts": 7,
@@ -41,7 +41,11 @@
     "services/artistasD1.ts": 3,
     "services/fotoPerfilPorId.ts": 1,
     "services/prestigioService.ts": 8,
+    "services/registroAlbumFaixas.ts": 1,
     "services/sessionService.ts": 1,
     "services/videosD1Leitura.ts": 1
+  },
+  "herdadas": {
+    "services/registroAlbumFaixas.ts": "Chegou do main em b43ae83 (11/12), fora da fase 4. Le REGISTRO inteira para achar a proxima linha livre, e acharProximaLinhaLivre (registroLogController.ts:99) olha TODAS as colunas: estreitar a faixa faria o app considerar livre uma linha com conteudo a direita de D e escrever em cima. Precisa de decisao do dono sobre a planilha REGISTRO."
   }
 }

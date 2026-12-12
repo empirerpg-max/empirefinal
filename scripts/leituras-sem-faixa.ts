@@ -66,22 +66,73 @@ export function pioras(agora: Record<string, number>, antes: Record<string, numb
   return out;
 }
 
+/**
+ * Dívida herdada: entrada que entrou na catraca sem ser consertada, com o motivo.
+ * As duas regras existem para o motivo não virar silêncio nem lixo:
+ *   - `motivosSemArquivo`: motivo que aponta para arquivo que já não tem leitura sem
+ *     faixa é motivo velho — reprova, para a lista não acumular mentira.
+ *   - `herdadasVivas`: regravar a catraca preserva o motivo de quem ainda tem a leitura
+ *     e descarta o de quem foi consertado.
+ */
+export function motivosSemArquivo(
+  herdadas: Record<string, string> | undefined,
+  porArquivo: Record<string, number>,
+): string[] {
+  return Object.keys(herdadas ?? {}).filter((arq) => porArquivo[arq] === undefined);
+}
+
+export function herdadasVivas(
+  herdadas: Record<string, string> | undefined,
+  agora: Record<string, number>,
+): Record<string, string> {
+  return Object.fromEntries(Object.entries(herdadas ?? {}).filter(([arq]) => agora[arq] !== undefined));
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const agora = contar();
   const total = Object.values(agora).reduce((s, n) => s + n, 0);
   if (args.includes("--gravar")) {
+    // `nota` e `herdadas` do arquivo de hoje sobrevivem à regravação: o motivo de uma
+    // dívida herdada não pode se apagar porque alguém baixou o número de outro arquivo.
+    const velho = (await Bun.file(ARQUIVO_CATRACA).json().catch(() => ({}))) as {
+      nota?: string;
+      herdadas?: Record<string, string>;
+    };
+    const vivas = herdadasVivas(velho.herdadas, agora);
     await Bun.write(
       ARQUIVO_CATRACA,
       JSON.stringify(
-        { nota: "Catraca da fase D: leituras sem faixa de células por arquivo de caminho de jogador. Pode cair, nunca subir. Regravar só depois de BAIXAR (bun scripts/leituras-sem-faixa.ts --gravar).", total, porArquivo: agora },
+        {
+          nota: velho.nota ?? "Catraca da fase D: leituras sem faixa de células por arquivo de caminho de jogador. Pode cair, nunca subir. Regravar só depois de BAIXAR (bun scripts/leituras-sem-faixa.ts --gravar).",
+          total,
+          porArquivo: agora,
+          ...(Object.keys(vivas).length ? { herdadas: vivas } : {}),
+        },
         null,
         2,
       ) + "\n",
     );
     console.log(`gravado: ${total} leitura(s) sem faixa em ${Object.keys(agora).length} arquivo(s)`);
   } else if (args.includes("--conferir")) {
-    const antes = (await Bun.file(ARQUIVO_CATRACA).json()) as { total: number; porArquivo: Record<string, number> };
+    const antes = (await Bun.file(ARQUIVO_CATRACA).json()) as {
+      total: number;
+      porArquivo: Record<string, number>;
+      herdadas?: Record<string, string>;
+    };
+    // Dívida herdada aparece em TODA execução: entrada que entrou na catraca sem ser
+    // consertada só é honesta se continuar visível, com o motivo, em vez de sumir na
+    // conta geral (12/12, no merge da fase 4).
+    const herdadas = Object.entries(antes.herdadas ?? {});
+    if (herdadas.length) {
+      console.log(`pendências herdadas (${herdadas.length}), não consertadas de propósito:`);
+      for (const [arq, motivo] of herdadas) console.log(`  ${arq}: ${motivo}`);
+    }
+    const semArquivo = motivosSemArquivo(antes.herdadas, antes.porArquivo);
+    if (semArquivo.length) {
+      console.error(`motivo herdado sem entrada na catraca: ${semArquivo.join(", ")}`);
+      process.exit(1);
+    }
     const ruins = pioras(agora, antes.porArquivo);
     if (ruins.length) {
       console.error(`PIOROU em ${ruins.length} arquivo(s):`);
