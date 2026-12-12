@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { api, resolveImg, driveVideo } from "@/lib/api";
 import { useImageCrop } from "@/hooks/use-image-crop";
+import { PROPORCOES_POST } from "@/lib/social/cartao";
 import { SmartImg } from "@/components/SmartImg";
 import { haptic } from "@/lib/telegram";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
@@ -283,17 +284,22 @@ export function SocialPostComposer({
 
   const postTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  // Fase 4b (R9): SÓ no Beta o jogador escolhe o enquadramento (1:1, 4:5, 9:16). Na versão anterior as duas
+  // chamadas seguem sem o campo, então o modal continua com um enquadramento só — ela não muda um pixel.
+  const proporcoesDoPost = beta ? PROPORCOES_POST : undefined;
   const { cropModal: postMediaCropModal, cropImage: cropPostMedia } = useImageCrop({
     targetW: 1080,
     targetH: 1080,
     shape: "square",
     title: "Editar imagem do post",
+    proporcoes: proporcoesDoPost,
   }, beta);
   const { cropModal: extraPhotoCropModal, cropImage: cropExtraPhoto } = useImageCrop({
     targetW: 1080,
     targetH: 1080,
     shape: "square",
     title: "Editar foto",
+    proporcoes: proporcoesDoPost,
   }, beta);
 
   // Camada por cima: entrada própria no histórico (o voltar fecha só o composer).
