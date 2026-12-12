@@ -289,6 +289,9 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "social-pecas-antigas" node scripts/navegador/social-pecas-antigas.mjs
   etapa "social-4 (casca, feed, repost)" node scripts/navegador/social-4.mjs
   etapa "imprensa-4 (abas, News, links e modais)" node scripts/navegador/imprensa-4.mjs
+  # Painel de admin da virada do Social (Gestão → Empire TV): a ordem obrigatória dos passos
+  # tem de ser recusada ANTES do clique, com o motivo na tela, e nenhum rótulo cortado.
+  etapa "painel-social-d1 (ordem dos passos e motivos)" node scripts/navegador/painel-social-d1.mjs
   etapa "anterior-igual (Imprensa e Social)" env ETAPA=imprensa ANTES="$BASE_ANTERIOR" ROTAS="/acervo,/social" node scripts/navegador/anterior-igual.mjs
   # Metacritic e Empirefork não têm URL própria na versão anterior: a rota leva `|clicar=<botão>`
   # e o roteiro clica na aba. Etapa separada para não mudar os dados gravados de `/acervo` e

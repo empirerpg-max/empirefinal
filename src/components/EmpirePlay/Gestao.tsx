@@ -33,6 +33,7 @@ import { PerformanceAwardModal } from "./PerformanceAwardModal";
 import { BannersManager } from "./BannersManager";
 import { GestaoEmpireTv } from "./GestaoEmpireTv";
 import { PainelCatalogoD1 } from "./PainelCatalogoD1";
+import { PainelSocialD1 } from "./PainelSocialD1";
 import { AvisoPerfilArtistas } from "./AvisoPerfilArtistas";
 import { uploadVideoDireto, descartarVideoEnviado } from "@/lib/uploadVideoDireto";
 import { getStoredLogin, isAdminLogin } from "@/components/LoginScreen";
@@ -1929,6 +1930,7 @@ export const Gestao: React.FC<{
           {activeTab === "empiretv" && isAdminUser && (
             <>
               <PainelCatalogoD1 />
+              <PainelSocialD1 />
               <GestaoEmpireTv />
             </>
           )}
