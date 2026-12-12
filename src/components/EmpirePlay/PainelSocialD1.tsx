@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Loader2, RefreshCw, Power, PowerOff, Download, Users2, Share2 } from "lucide-react";
 import { authHeaders } from "@/lib/api";
 import {
+  detalheMigracao,
   motivoBloqueio,
   passoAtual,
   resumoStatus,
+  type DadosMigracaoSocial,
   type PassoSocialD1,
   type StatusSocialD1,
 } from "@/lib/social/painelD1";
@@ -17,6 +19,9 @@ export function PainelSocialD1() {
   const [status, setStatus] = useState<StatusSocialD1 | null>(null);
   const [ocupado, setOcupado] = useState<PassoSocialD1 | "status" | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null);
+  // O que a conferência da carga achou (linhas repetidas, o que não bate): a mensagem
+  // do servidor manda olhar isto, então tem de aparecer na tela, não só na resposta.
+  const [detalhe, setDetalhe] = useState<string[]>([]);
 
   async function chamar(acao: string): Promise<{ success: boolean; mensagem?: string; error?: string; data?: unknown }> {
     const res = await fetch(`/api/admin/social-d1/${acao}`, {
@@ -45,10 +50,12 @@ export function PainelSocialD1() {
   async function passo(acao: PassoSocialD1) {
     setOcupado(acao);
     setMensagem(null);
+    setDetalhe([]);
     try {
       const r = await chamar(acao);
       // O servidor já devolve a frase pronta, com o número de linhas ou o motivo da recusa.
       setMensagem(r.mensagem || r.error || (r.success ? "Feito." : "Recusado, sem motivo informado."));
+      setDetalhe(detalheMigracao(r.data as DadosMigracaoSocial | undefined));
     } catch (e) {
       setMensagem((e as Error).message);
     } finally {
@@ -137,7 +144,16 @@ export function PainelSocialD1() {
 
       <Botao acao="desligar" rotulo="Desligar (volta para a planilha)" Icone={PowerOff} cor="bg-red-500/15 hover:bg-red-500/25 text-red-300" />
 
-      {mensagem && <p className="text-[11px] text-neutral-200 bg-white/5 rounded-lg px-3 py-2">{mensagem}</p>}
+      {mensagem && (
+        <div className="text-[11px] text-neutral-200 bg-white/5 rounded-lg px-3 py-2 space-y-1">
+          <p>{mensagem}</p>
+          {detalhe.map((linha) => (
+            <p key={linha} className="text-amber-200/90">
+              {linha}
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

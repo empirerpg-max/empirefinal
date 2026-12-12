@@ -130,6 +130,41 @@ for (const [cenario, parte, rota] of [
   await ctx.close();
 }
 
+// Carga que NÃO confere: a mensagem manda ver as duplicadas, então as linhas repetidas
+// têm de aparecer na tela (foi o que aconteceu de verdade em 12/12, com 8 linhas repetidas).
+{
+  const chamadas = [];
+  const { page, ctx } = await abrirPagina(browser, {
+    largura: 420, altura: 900, perfil: 'admin', beta: { modo: 'desligado', versao: 'anterior' },
+    dados: {
+      '/api/admin/social-d1/status': () => ({ success: true, data: CENARIOS.virgem }),
+      '/api/admin/social-d1/migrar': () => {
+        chamadas.push('migrar');
+        return {
+          success: false,
+          mensagem: "Contagem NÃO confere — não ligue a leitura pelo D1. Veja 'duplicadas' e 'noD1' e investigue antes.",
+          data: {
+            posts: 534, comentarios: 656, perfis: 116, news: 94, banners: 0, curtidas: 2161, totalLikes: 2337,
+            noD1: { posts: 526, comentarios: 656, perfis: 116, news: 94, banners: 0, curtidas: 2161, totalLikes: 2337 },
+            duplicadas: { posts: [527, 528, 529], perfis: [], news: [], banners: [] },
+            ignoradas: [], conferido: false,
+          },
+        };
+      },
+    },
+  });
+  await page.goto(BASE_PADRAO + ROTA, { waitUntil: 'domcontentloaded' });
+  await page.locator('button', { hasText: /^Empire TV$/ }).first().click({ timeout: 15000 });
+  await page.locator('h3', { hasText: 'Empire Social no D1' }).waitFor({ timeout: 15000 });
+  await page.locator('button', { hasText: '1. Carregar no D1' }).first().click();
+  await page.waitForTimeout(600);
+  const texto = await page.locator('h3', { hasText: 'Empire Social no D1' }).locator('xpath=../..').innerText();
+  confere(/NÃO confere/.test(texto), 'carga que não confere: a recusa aparece na tela');
+  confere(/posts, 534 na planilha × 526 no D1/.test(texto), 'carga que não confere: os dois números aparecem');
+  confere(/SOCIAL_POSTS .*527, 528, 529/.test(texto), 'carga que não confere: as linhas repetidas aparecem');
+  await ctx.close();
+}
+
 // Telas estreitas: o painel não pode estourar a largura (o texto do resumo é longo).
 {
   const { page, ctx } = await abrir('comContadores', { largura: 320 });

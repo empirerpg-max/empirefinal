@@ -83,3 +83,71 @@ export function resumoStatus(s: StatusSocialD1): string {
     s.contadores.perfis > 0 ? `contadores de ${s.contadores.perfis} perfis` : "contadores não montados";
   return `${rotuloEstado(s.estado)} · ${carga} · ${contadores}`;
 }
+
+// ------------------------------------------- o que a conferência da carga achou
+
+/** Resposta de `POST /api/admin/social-d1/migrar` (ResultadoMigracaoSocial do servidor). */
+export interface DadosMigracaoSocial {
+  posts: number;
+  comentarios: number;
+  perfis: number;
+  news: number;
+  banners: number;
+  curtidas: number;
+  totalLikes: number;
+  noD1: Omit<DadosMigracaoSocial, "noD1" | "duplicadas" | "ignoradas" | "conferido">;
+  duplicadas: { posts: number[]; perfis: number[]; news: number[]; banners: number[] };
+  /** Linhas sem id na coluna A: o leitor de hoje também as descarta. */
+  ignoradas: number[];
+  conferido: boolean;
+}
+
+const ABA_DE: Record<keyof DadosMigracaoSocial["duplicadas"], string> = {
+  posts: "SOCIAL_POSTS",
+  perfis: "SOCIAL_PERFIS",
+  news: "SOCIAL_NEWS",
+  banners: "SOCIAL_BANNERS",
+};
+
+const NOME_CONTAGEM: Record<string, string> = {
+  posts: "posts",
+  comentarios: "comentários",
+  perfis: "perfis",
+  news: "matérias",
+  banners: "banners",
+  curtidas: "curtidas",
+  totalLikes: "total de likes",
+};
+
+/** Até 20 números; o resto vira "e mais N" (a lista cabe na tela do celular). */
+function lista(ns: number[]): string {
+  if (ns.length <= 20) return ns.join(", ") + ".";
+  return ns.slice(0, 20).join(", ") + `, e mais ${ns.length - 20}.`;
+}
+
+/**
+ * O que a conferência da carga achou, em frases prontas para a tela: o que não bate
+ * (com os dois números), as linhas repetidas por aba e as linhas sem id. Lista vazia
+ * quando a conferência bateu — ou quando não veio dado nenhum.
+ */
+export function detalheMigracao(d: DadosMigracaoSocial | null | undefined): string[] {
+  if (!d || !d.noD1) return [];
+  const linhas: string[] = [];
+
+  const diferentes = (Object.keys(NOME_CONTAGEM) as (keyof typeof NOME_CONTAGEM)[])
+    .map((k) => [k, (d as never as Record<string, number>)[k], (d.noD1 as never as Record<string, number>)[k]] as const)
+    .filter(([, naAba, noD1]) => typeof naAba === "number" && typeof noD1 === "number" && naAba !== noD1);
+  if (diferentes.length) {
+    linhas.push(
+      "Não bate: " + diferentes.map(([k, a, b]) => `${NOME_CONTAGEM[k]}, ${a} na planilha × ${b} no D1`).join("; ") + ".",
+    );
+  }
+
+  for (const chave of Object.keys(ABA_DE) as (keyof typeof ABA_DE)[]) {
+    const ns = d.duplicadas?.[chave] ?? [];
+    if (ns.length) linhas.push(`Linhas repetidas em ${ABA_DE[chave]} (o D1 guarda uma vez só): ${lista(ns)}`);
+  }
+
+  if (d.ignoradas?.length) linhas.push(`Linhas sem id, deixadas de fora: ${lista(d.ignoradas)}`);
+  return linhas;
+}
