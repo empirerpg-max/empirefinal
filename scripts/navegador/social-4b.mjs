@@ -3,7 +3,7 @@
 //   node scripts/navegador/social-4b.mjs                 (BASE padrão :8799)
 //   BLOCOS=trilho node scripts/navegador/social-4b.mjs   (um bloco só)
 //   LARGURAS=320 BLOCOS=cartao node scripts/navegador/social-4b.mjs
-import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, conferirServidorNoDist } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, PNG, conferirServidorNoDist } from './comum.mjs';
 import { SONDA } from './sonda-ux.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 import { postsSimulados } from './dados-social-4.mjs';
@@ -1541,6 +1541,92 @@ try {
       await ctx.close();
     }
   }
+  // ───────────────────────── Task 11: o jogador escolhe o enquadramento (R9) ─────────────────────────
+  if (quer('recorte')) {
+    // Abre o composer do Beta pelo "+" da barra de identidade, escolhe a rede e anexa uma foto: é o caminho
+    // que leva ao recorte. `versao` troca para provar que a versão ANTERIOR não ganhou nada disso.
+    const abrirRecorte = async (largura, versao) => {
+      const r = await abrir(largura, versao === 'beta' ? {} : { extra: { beta: { modo: 'todos', versao: 'anterior' } } });
+      const { page } = r;
+      const publicar = page.locator('[data-publicar]');
+      if (await visivel(publicar, 4000)) await publicar.click();
+      else await page.locator('button.fixed.size-14, [data-social-fab]').first().click();
+      await page.waitForSelector('[data-peca-social="composer"]', { timeout: 10000 });
+      await page.locator('[data-peca-social="composer"]').getByRole('button', { name: 'Instagram' }).click();
+      await page.waitForTimeout(500);
+      await page.locator('[data-peca-social="composer"] input[type=file]').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+      await page.waitForTimeout(1200);
+      return r;
+    };
+
+    for (const largura of LARGURAS) {
+      const onde = `recorte ${largura}`;
+      const { page, ctx, erros } = await abrirRecorte(largura, 'beta');
+
+      // 1. a fileira existe, com os três chips, texto inteiro e 44 px de toque
+      const fileira = page.locator('[data-proporcoes]');
+      confere(await visivel(fileira, 6000), `${onde}: o recorte oferece as proporções`);
+      const chips = await page.locator('[data-proporcoes] [data-proporcao]').evaluateAll((els) =>
+        els.map((e) => ({
+          id: e.getAttribute('data-proporcao'),
+          press: e.getAttribute('aria-pressed'),
+          texto: e.innerText.trim(),
+          corta: getComputedStyle(e).textOverflow === 'ellipsis' || e.scrollWidth > e.clientWidth + 1,
+          alto: Math.round(e.getBoundingClientRect().height),
+        })),
+      );
+      confere(chips.length === 3 && chips.map((c) => c.id).join(',') === '1x1,4x5,9x16', `${onde}: são três: 1x1, 4x5 e 9x16`, chips);
+      confere(chips.length === 3 && chips.every((c) => c.texto && !c.corta), `${onde}: cada chip mostra o texto inteiro`, chips);
+
+      // 2. começa no Quadrado (o enquadramento de hoje, para quem não escolhe nada)
+      confere(chips.filter((c) => c.press === 'true').length === 1 && chips[0].press === 'true', `${onde}: começa marcado no Quadrado`, chips.map((c) => [c.id, c.press]));
+
+      // 3. tocar em "Alto" muda a moldura para 9:16 na hora
+      const razaoMoldura = () =>
+        page.evaluate(() => {
+          const m = document.querySelector('[data-moldura-recorte]');
+          if (!m) return null;
+          const r = m.getBoundingClientRect();
+          return +(r.height / r.width).toFixed(3);
+        });
+      const antes = await razaoMoldura();
+      confere(antes !== null && Math.abs(antes - 1) <= 0.05, `${onde}: a moldura começa quadrada`, antes);
+      // Sem o chip, REPROVA em vez de abortar o roteiro inteiro com TimeoutError.
+      const chipAlto = page.locator('[data-proporcao="9x16"]');
+      if (await visivel(chipAlto, 3000)) {
+        await chipAlto.click();
+        await page.waitForTimeout(500);
+        const depois = await razaoMoldura();
+        confere(depois !== null && Math.abs(depois - 16 / 9) <= 0.08, `${onde}: tocar em Alto deixa a moldura 9:16 na hora`, { antes, depois });
+        confere((await chipAlto.getAttribute('aria-pressed')) === 'true', `${onde}: o chip escolhido fica marcado`);
+      } else {
+        confere(false, `${onde}: tocar em Alto deixa a moldura 9:16 na hora`, 'o chip "Alto" não existe');
+        confere(false, `${onde}: o chip escolhido fica marcado`, 'o chip "Alto" não existe');
+      }
+
+      // 4. "Usar original" continua lá (recorte nunca foi obrigatório)
+      confere(await visivel(page.getByRole('button', { name: /Usar original/i }), 3000), `${onde}: "Usar original" continua oferecido`);
+
+      // 5. um voltar fecha só o recorte: o composer continua aberto (R20)
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(1200);
+      confere((await page.locator('[data-proporcoes]').count()) === 0, `${onde}: um voltar fecha o recorte`);
+      confere(await visivel(page.locator('[data-peca-social="composer"]'), 3000), `${onde}: o composer continua aberto depois de fechar o recorte`);
+
+      confere(semMidiaQuebrada(erros).length === 0, `${onde}: nenhum erro no console`, semMidiaQuebrada(erros));
+      await ctx.close();
+    }
+
+    // 6. A PROVA de que a versão anterior não mudou: no composer dela não existe proporção nenhuma.
+    {
+      const onde = 'recorte anterior';
+      const { page, ctx } = await abrirRecorte(390, 'anterior');
+      confere((await page.locator('[data-proporcoes]').count()) === 0, `${onde}: a versão anterior NÃO tem a fileira de proporções`);
+      confere(await visivel(page.getByRole('button', { name: /Usar original/i }), 4000), `${onde}: a versão anterior continua com "Usar original"`);
+      await ctx.close();
+    }
+  }
+
 } finally {
   await browser.close();
 }
