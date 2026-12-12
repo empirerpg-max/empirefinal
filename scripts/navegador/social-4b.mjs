@@ -1627,6 +1627,85 @@ try {
     }
   }
 
+  // ───────────────────────── Task 11b: Vídeos no computador (pedido do dono, 12/12) ─────────────────────────
+  if (quer('videos-largo')) {
+    // No celular a aba Vídeos está certa como está (tela cheia): o bloco PROVA que ela não muda. No computador o
+    // vídeo tem de aparecer inteiro e centrado, com as ações ao lado — como no TikTok do navegador.
+    const medir = (page) =>
+      page.evaluate(() => {
+        const cx = (r) => r.left + r.width / 2;
+        const video = document.querySelector('[data-peca-social="tiktok"] video');
+        const palco = document.querySelector('[data-palco-video]');
+        const acoes = document.querySelector('[data-acoes-video]');
+        const tela = document.querySelector('[data-peca-social="tiktok"]');
+        const cx0 = (e) => (e ? { x: e.getBoundingClientRect().left, dir: e.getBoundingClientRect().right, y: e.getBoundingClientRect().top, baixo: e.getBoundingClientRect().bottom, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, c: cx(e.getBoundingClientRect()) } : null);
+        const legenda = [...document.querySelectorAll('[data-peca-social="tiktok"] p, [data-peca-social="tiktok"] span')].find((e) => /Coreografia/.test(e.textContent || ''));
+        return {
+          video: cx0(video),
+          ajuste: video ? getComputedStyle(video).objectFit : null,
+          palco: cx0(palco),
+          acoes: cx0(acoes),
+          tela: cx0(tela),
+          legenda: cx0(legenda?.closest('div') || legenda),
+          janela: { w: window.innerWidth, h: window.innerHeight },
+        };
+      });
+
+    for (const largura of LARGURAS) {
+      const onde = `videos-largo ${largura}`;
+      const { page, ctx, erros } = await abrir(largura);
+      await page.getByRole('button', { name: 'Vídeos', exact: true }).click();
+      await page.waitForTimeout(1500);
+      const achou = await visivel(page.locator('[data-peca-social="tiktok"] video'), 8000);
+      confere(achou, `${onde}: a aba Vídeos abre o visualizador`);
+      if (!achou) { await ctx.close(); continue; }
+      const m = await medir(page);
+
+      if (largura < 1000) {
+        // O CELULAR NÃO MUDA: vídeo cobrindo a tela inteira, recortado de propósito, como o dono aprovou.
+        confere(m.ajuste === 'cover', `${onde}: no celular o vídeo continua preenchendo a tela (object-cover)`, m.ajuste);
+        confere(!!m.video && !!m.tela && Math.abs(m.video.w - m.tela.w) <= 2 && Math.abs(m.video.h - m.tela.h) <= 2, `${onde}: no celular o vídeo ocupa a tela inteira`, { video: m.video, tela: m.tela });
+      } else {
+        // 1. o vídeo aparece INTEIRO, num palco 9:16 que cabe na altura
+        confere(m.ajuste === 'contain', `${onde}: o vídeo aparece inteiro (object-contain), nunca cortado`, m.ajuste);
+        confere(!!m.palco, `${onde}: existe o palco do vídeo`);
+        confere(!!m.palco && Math.abs(m.palco.h / m.palco.w - 16 / 9) <= 0.03, `${onde}: o palco é 9:16`, m.palco && { w: m.palco.w, h: m.palco.h, razao: +(m.palco.h / m.palco.w).toFixed(3) });
+        confere(!!m.palco && !!m.tela && m.palco.h <= m.tela.h + 1, `${onde}: o palco cabe na altura da tela`, { palco: m.palco && m.palco.h, tela: m.tela && m.tela.h });
+        confere(!!m.video && !!m.palco && m.video.w <= m.palco.w + 1 && m.video.h <= m.palco.h + 1, `${onde}: o vídeo cabe dentro do palco (nenhum lado cortado)`, { video: m.video, palco: m.palco });
+
+        // 2. o palco está centrado na área de conteúdo (à direita da lateral da casca)
+        // O que fica centrado é o CONJUNTO palco + trilho de ações (é o que o TikTok do navegador faz: o vídeo não
+        // fica no centro geométrico sozinho, o par é que fica). Medido pelo retângulo que vai da borda esquerda do
+        // palco à borda direita das ações; o palco sozinho fica alguns pixels à esquerda, de propósito.
+        const conjunto = m.palco && m.acoes ? (m.palco.x + m.acoes.dir) / 2 : null;
+        confere(conjunto !== null && !!m.tela && Math.abs(conjunto - m.tela.c) <= 2, `${onde}: palco e ações, juntos, ficam centrados na área de conteúdo`, { conjunto, tela: m.tela && m.tela.c });
+
+        // 3. as ações ficam AO LADO do palco, não coladas na borda da janela
+        confere(!!m.acoes && !!m.palco && m.acoes.x >= m.palco.dir - 1 && m.acoes.x - m.palco.dir <= 24, `${onde}: as ações ficam ao lado do palco`, { acoes: m.acoes && m.acoes.x, palcoDir: m.palco && m.palco.dir });
+        if (largura >= 1893) confere(!!m.acoes && m.janela.w - m.acoes.dir >= 48, `${onde}: as ações não ficam coladas na borda da janela`, { dir: m.acoes && m.acoes.dir, janela: m.janela.w });
+
+        // 4. autor e legenda alinhados com a borda esquerda do palco
+        confere(!!m.legenda && !!m.palco && Math.abs(m.legenda.x - m.palco.x) <= 18, `${onde}: autor e legenda acompanham o palco, não a borda da janela`, { legenda: m.legenda && m.legenda.x, palco: m.palco && m.palco.x });
+      }
+
+      // 5. as ações continuam com 44 px efetivos, em qualquer largura
+      const toques = await page.locator('[data-peca-social="tiktok"] button[aria-label="Curtir"], [data-peca-social="tiktok"] button[aria-label="Descurtir"], [data-peca-social="tiktok"] button[aria-label="Comentários"], [data-peca-social="tiktok"] button[aria-label="Compartilhar"]').evaluateAll((els) =>
+        els.map((e) => { const r = e.getBoundingClientRect(); return { rotulo: e.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height) }; }),
+      );
+      confere(toques.length === 3 && toques.every((t) => t.w >= 43.5 && t.h >= 43.5), `${onde}: as três ações têm 44 px`, toques);
+
+      // `conferirLayoutLargo` NÃO cabe aqui: ele cobra a coluna de conteúdo (`data-conteudo-beta`, máx. 1104 px
+      // centrada), e o visualizador é camada sangrada de propósito, como no TikTok. O que vale no largo é o palco
+      // centrado e o vídeo inteiro, medidos acima. O que se confere aqui é que nada rola de lado.
+      if (largura >= 1000) {
+        const rolaLado = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+        confere(!rolaLado, `${onde}: nada rola de lado`);
+      }
+      confere(semMidiaQuebrada(erros).length === 0, `${onde}: nenhum erro no console`, semMidiaQuebrada(erros));
+      await ctx.close();
+    }
+  }
+
 } finally {
   await browser.close();
 }

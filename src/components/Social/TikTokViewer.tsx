@@ -13,6 +13,24 @@ import { ESTILO_TELA_FIXA } from "@/components/Lancamento/beta/telaFixa";
 // tocando ao mesmo tempo) e toque no vídeo pausa/retoma. `ids` é a lista
 // congelada no momento da abertura; cada post é lido ao vivo de `posts`
 // pra curtida/comentário feito aqui refletir na hora.
+/**
+ * Palco do vídeo. No Beta, a partir de 1000 px, é uma caixa 9:16 centrada que cabe na altura: o vídeo aparece
+ * INTEIRO (o dono mandou o print do 9:16 esticado e cortado num monitor largo, 12/12). Abaixo disso, e na versão
+ * anterior, ele é transparente — devolve exatamente a árvore de hoje, sem um `div` a mais, porque o
+ * `social-pecas-antigas` compara essa peça pixel a pixel com a base.
+ */
+function PalcoVideo({ beta, children }: { beta: boolean; children: React.ReactNode }) {
+  if (!beta) return <>{children}</>;
+  return (
+    <div
+      data-palco-video=""
+      className="relative h-full w-full min-[1000px]:h-[calc(100%-2rem)] min-[1000px]:w-auto min-[1000px]:aspect-[9/16] min-[1000px]:overflow-hidden min-[1000px]:rounded-2xl min-[1000px]:bg-black min-[1000px]:shadow-2xl"
+    >
+      {children}
+    </div>
+  );
+}
+
 export function TikTokViewer({
   posts,
   ids,
@@ -99,7 +117,9 @@ export function TikTokViewer({
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-peca-social="tiktok" style={telaFixa ? ESTILO_TELA_FIXA : undefined}
-      className={`toque-44 fixed inset-0 z-[130] bg-black${beta ? " peca-visual-beta" : ""}`}
+      // No computador (Beta) a PÁGINA usa o fundo do app e o palco fica preto: é o que separa o player do resto,
+      // como no TikTok do navegador. No celular, e na versão anterior, tudo continua preto de ponta a ponta.
+      className={`toque-44 fixed inset-0 z-[130] bg-black${beta ? " peca-visual-beta min-[1000px]:bg-background" : ""}`}
     >
       <div
         ref={containerRef}
@@ -110,7 +130,10 @@ export function TikTokViewer({
           if (!post) return null;
           const liked = !!myTgId && !!post.analytics.likedBy?.includes(myTgId);
           return (
-            <div key={id} className="relative h-full w-full snap-start flex items-center justify-center">
+            <div key={id} className={`relative h-full w-full snap-start flex items-center justify-center${beta ? " min-[1000px]:gap-3" : ""}`}>
+              {/* No computador (Beta) o conteúdo vai num PALCO 9:16 centrado — vídeo inteiro, como no TikTok do
+                  navegador. No celular, e na versão anterior, o palco não existe: o desenho é o mesmo de sempre. */}
+              <PalcoVideo beta={beta}>
               <video
                 ref={(el) => {
                   if (el) videoRefs.current.set(id, el);
@@ -122,7 +145,7 @@ export function TikTokViewer({
                 playsInline
                 muted={muted}
                 preload="metadata"
-                className="absolute inset-0 w-full h-full object-cover"
+                className={`absolute inset-0 w-full h-full object-cover${beta ? " min-[1000px]:object-contain" : ""}`}
                 onClick={(e) => togglePlay(e.currentTarget)}
               />
 
@@ -173,7 +196,12 @@ export function TikTokViewer({
                 {post.texto && <p className={`${beta ? "text-[15px] text-[color:var(--social-texto-midia)] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]" : "text-sm"} leading-snug line-clamp-3 break-words`}>{post.texto}</p>}
               </div>
 
-              <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 text-white">
+              </PalcoVideo>
+
+              <div
+                data-acoes-video=""
+                className={`absolute bottom-24 right-3 flex flex-col items-center gap-5 text-white${beta ? " min-[1000px]:static min-[1000px]:self-end min-[1000px]:mb-10" : ""}`}
+              >
                 <button
                   type="button"
                   onClick={() => onLike(post.id)}
