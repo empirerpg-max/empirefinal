@@ -21,6 +21,7 @@ import { mkdirSync } from 'node:fs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { dadosDaTela } from './dados-editor-2-3.mjs';
 import { DADOS_SOCIAL } from './dados-social-4.mjs';
+import { DADOS_SOCIAL_4B } from './dados-social-4b.mjs';
 import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
 import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
@@ -333,6 +334,40 @@ const TELAS_NOVAS = [
     await page.locator('[data-interagindo-como]').click();
     await page.waitForTimeout(1200);
   } },
+  // Fase 4b: o desenho da fusão — as duas densidades do cartão, a grade alta, o perfil único, a folha de
+  // curtidas reais e a tela do post. Sem exceção nova (exceção nova no Social é decisão do dono).
+  { nome: 'social-cartao-alta', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id="b1"][data-densidade="alta"]').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(900);
+  } },
+  { nome: 'social-cartao-rente', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    const c = page.locator('article[data-post-id="b3"][data-densidade="rente"]');
+    await c.waitFor({ timeout: 8000 });
+    await c.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+  } },
+  { nome: 'social-grade-midia', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
+    await page.locator('[data-grade-alta] [data-tile]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(900);
+  } },
+  { nome: 'social-perfil-unico', url: '/social/perfil/Kai%20Moreau?rede=Instagram', dados: 'social4b', abrirFolha: async (page) => {
+    await page.locator('main[data-tela="social-perfil"] [data-capa]').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(900);
+  } },
+  { nome: 'social-curtidas-reais', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id="b1"]').waitFor({ timeout: 8000 });
+    await page.locator('article[data-post-id="b1"]').getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /Quem curtiu de verdade/ }).click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'social-tela-post', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id="b1"]').waitFor({ timeout: 8000 });
+    await page.locator('article[data-post-id="b1"]').getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /Abrir o post/ }).click();
+    await page.locator('[data-tela-post]').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(1000);
+  } },
   // Fase 4 (Task 16-17): a Imprensa no Beta (News, Revistas, Entrevistas, Forbes, a News e as folhas dela). Sem exceção nova.
   // Metacritic e Empirefork (conteúdo antigo reaproveitado, corrigido só no visual/toque pela R14) entram como as demais.
   ...[['news', 'News'], ['revistas', 'Revistas'], ['entrevistas', 'Entrevistas'], ['forbes', 'Forbes'], ['metacritic', 'Metacritic'], ['empirefork', 'Empirefork']].map(([id, rotulo]) => ({ nome: `imprensa-${id}`, url: `/acervo?aba=${rotulo}`, dados: 'imprensa', abrirFolha: async (page) => {
@@ -376,7 +411,7 @@ async function abrirNova(w, h, dados = DADOS_MEDIR) {
 const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
   for (const [w, h] of VISTAS) {
-    const { page, ctx } = await abrirNova(w, h, t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+    const { page, ctx } = await abrirNova(w, h, t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
     const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
     try {
       await irPara(page, BASE + t.url);

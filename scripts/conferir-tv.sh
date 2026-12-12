@@ -159,6 +159,10 @@ etapa "controle de HTML do anterior-igual (prova)" bun test scripts/anterior-igu
 # mudança global de CSS (`.toque-44 button::after`, que vale nas duas versões).
 etapa "comparador de toque (prova)" bun test scripts/social-comparar-toque.test.ts
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
+# Fase 4b (Social único): a lógica do cartão (densidade, proporção, ordem das ações), a regra
+# de não cortar texto com "…", a cor por artista (mesmo nome = mesma cor) e as 3 proporções do
+# recorte. Testes de unidade: não precisam de servidor nem de navegador.
+etapa "testes do Social único (4b)" bun test scripts/social-cartao.test.ts scripts/social-4b-sem-reticencia.test.ts scripts/social-artista-cor.test.ts scripts/social-4b-recorte.test.ts
 # A rota do tópico de álbum tem de devolver o MESMO álbum da listagem (faixas, encarte,
 # artista do título). Foi o bug de 09/12 no Beta: álbum sem faixa nenhuma e assinado pelo
 # jogador que cadastrou. Roda isolado (usa mock.module), fora do `bun test scripts`.
@@ -288,6 +292,11 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Fase 4 (E2, Tasks 8-11): peças antigas do Social (alvo 44 px, contraste e sem "…" só no Beta, voltar, pixels da versão anterior) e a tela nova (casca, feed, repost).
   etapa "social-pecas-antigas" node scripts/navegador/social-pecas-antigas.mjs
   etapa "social-4 (casca, feed, repost)" node scripts/navegador/social-4.mjs
+  # Fase 4b (Social único): trilho de ações, legenda, as duas densidades do cartão, barra de
+  # identidade, grade alta (Tá na Mídia), perfil único, comentários, Quem curtiu de verdade,
+  # tela do post, recorte com proporções e os Vídeos no computador. Roda contra o `dist`
+  # (o roteiro para com "SERVIDOR FORA DE DIA" se o :8799 estiver servindo build velho).
+  etapa "social-4b (Social único)" node scripts/navegador/social-4b.mjs
   etapa "imprensa-4 (abas, News, links e modais)" node scripts/navegador/imprensa-4.mjs
   # Painel de admin da virada do Social (Gestão → Empire TV): a ordem obrigatória dos passos
   # tem de ser recusada ANTES do clique, com o motivo na tela, e nenhum rótulo cortado.

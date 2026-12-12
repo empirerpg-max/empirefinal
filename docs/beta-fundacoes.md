@@ -1589,3 +1589,64 @@ Pedidos de rede por tela (`tetos-4.json`): `/social` 6 → teto 8 (medido 7); ro
 4. `POST /api/admin/social-d1/ligar` — **recusa** se as contagens não baterem.
 5. Se algo estranhar: `POST /api/admin/social-d1/desligar` (instantâneo, volta para a planilha).
 6. Olhar os pesos em `/beta-admin` e ajustar se o número não agradar — sem publicar.
+
+## Fase 4b — Social único (12/12)
+
+O desenho do Empire Social no Beta passou a ser o da fusão aprovada pelo dono em 10/12
+(protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`). A **função** é a da fase 4 (D1,
+paginação, repostar, seguir): a 4b trocou **só o desenho**, só no Beta, sem tocar no backend do Social.
+
+### Mapa dos arquivos
+
+| Peça | Arquivo | O que é |
+|---|---|---|
+| Lógica do cartão | `src/lib/social/cartao.ts` | densidade do post, curtidas de jogador, quem curtiu de verdade, anexos, `PROPORCOES_POST` |
+| Cor do artista | `src/lib/social/artistaCor.ts` | anel da pílula e gradiente dos tiles, pelo NOME (10 duplas do protótipo) |
+| Trilho de ações | `src/components/Social/beta/TrilhoAcoes.tsx` | curtir · comentar · repostar, em vidro, com o selo da curtida de jogador |
+| Legenda | `src/components/Social/beta/LegendaExpansivel.tsx` | 4 linhas com corte limpo (nunca reticência) e "mais"/"menos" |
+| Cartão | `src/components/Social/beta/PostCard.tsx` | duas densidades: `alta` (foto, texto por cima) e `rente` (texto, sem moldura) |
+| Barra de identidade | `src/components/Social/beta/BarraIdentidade.tsx` | pílula "Interagindo como" + "+" de publicar, grudada sob a casca |
+| Grade alta | `src/components/Social/beta/GradeAlta.tsx` | 3 colunas de tiles 9:16 com selo de vidro (Tá na Mídia e galeria do perfil) |
+| Folha de curtidas reais | `src/components/Social/beta/FolhaCurtidasReais.tsx` | quem curtiu de verdade, honesta sobre quem não tem perfil |
+| Tela do post | `src/components/Social/beta/TelaPost.tsx` | foto inteira como foi enviada, legenda completa, trilho deitado |
+| Recorte | `src/components/ImageCropModal.tsx` | campo **opcional** `proporcoes` (1:1, 4:5, 9:16) — ausente, nada muda |
+| Vídeos no computador | `src/components/Social/TikTokViewer.tsx` | `PalcoVideo`: palco 9:16 centrado acima de 1000 px, só no Beta |
+
+### Regras que esta fase fixou
+
+1. **Zero reticência no Social do Beta.** Nenhum arquivo de `src/components/Social/beta/` pode cortar texto
+   com `truncate`, `line-clamp-` ou `text-ellipsis`: texto que não cabe QUEBRA. Catraca:
+   `scripts/social-4b-sem-reticencia.test.ts`, com lista de exceções **vazia** de propósito.
+2. **Cor sempre por token.** Os tokens da fase: `--vidro-acoes`, `--vidro-acoes-linha`, `--vidro-selo`,
+   `--veu-midia`, `--texto-sobre-midia`, `--texto-sobre-midia-suave` e as 10 duplas `--artista-N-a/b`. Os de
+   cima de foto têm o MESMO valor no tema claro, de propósito. Cuidado: a catraca `cor-sem-token` só pega cor
+   **arbitrária** (`bg-[#...]`); `text-white` e `bg-black/55` passam por ela e precisam de olho humano.
+3. **Nada de botão flutuante no Social.** Publicar mora na barra de identidade, em todas as larguras.
+4. **Toda camada nova usa `useHistoryOverlay`** e troca de camada no MESMO toque reaproveita a entrada do
+   histórico (medido contando `pushState`, não `history.length`).
+5. **Peça compartilhada com a versão anterior só muda atrás de uma trava.** O recorte ganhou um campo
+   opcional e o visualizador de vídeo um palco que só existe em `beta` e acima de 1000 px — sem eles, a
+   árvore e os pixels da versão anterior ficam idênticos.
+
+### Como conferir
+
+```bash
+bun run build && scripts/reiniciar-servidor.sh 8799
+LARGURAS=320,390,1300 node scripts/navegador/social-4b.mjs      # todos os blocos
+LARGURAS=390,1300,1893 BLOCOS=videos-largo node scripts/navegador/social-4b.mjs
+node scripts/navegador/social-4.mjs                              # as funções da fase 4 continuam
+VERSAO=anterior node scripts/navegador/social-pecas-antigas.mjs  # a versão anterior, pixel a pixel
+bun test scripts/social-cartao.test.ts scripts/social-4b-sem-reticencia.test.ts scripts/social-artista-cor.test.ts scripts/social-4b-recorte.test.ts
+bun scripts/cor-sem-token.ts --conferir
+```
+
+### Limites conhecidos (aceitos de propósito)
+
+- **Foto mais alta que a janela do cartão aparece aparada no feed** (e inteira em "Abrir o post"): é o preço de
+  o feed não dar pulo, porque o dado não guarda as dimensões da imagem.
+- **Carrossel na tela do post continua quadrado** (`PostCarousel` é peça compartilhada): a foto inteira (R9)
+  vale para foto única.
+- **A legenda do visualizador de vídeo continua com 3 linhas e "…"**: é peça compartilhada com a versão
+  anterior; tirar o corte ali mudaria os pixels dela.
+- **Nome de quem curtiu só sai de quem tem perfil no Social**: a folha diz quantos faltam em vez de inventar.
+- **Modo claro é a fase 5.** Os tokens de cima de foto já estão prontos para ela.

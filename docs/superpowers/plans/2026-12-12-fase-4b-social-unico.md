@@ -906,6 +906,9 @@ git commit -m "fase 4b: auditoria, conferencia, capturas e manual da fase"
 | **Reinício de servidor por porta** | `scripts/reiniciar-servidor.sh <porta>` | O `pkill` pelo caminho do `dist` derrubando OUTRO servidor (a base da comparação caiu assim em 12/12, 33 asserções reprovaram por conexão recusada) |
 | **Servidor servindo ESTE `dist`** | `conferirServidorNoDist` (`comum.mjs`), chamada no começo de `social-4.mjs` e `social-4b.mjs` | O `wrangler dev` velho depois de um build novo — 20 asserções reprovando por motivo que não é o código (custou uma rodada em 12/12) |
 | **Seguir do cartão medido pelo TOQUE, não pela caixa** | bloco `cartao` e `social-4.mjs` | A caixa pequena (R3) sendo confundida com alvo pequeno — e o `.toque-44` sumindo sem ninguém ver |
+| **Moldura de recorte comparada por PIXEL com a base** | estado `['composer', 'recorte']` em `ESTADOS_PIXEL` (`social-pecas-antigas.mjs`) | Mudança de aparência na versão anterior dentro do `ImageCropModal.tsx`, que as DUAS versões usam — a asserção de estrutura ("a anterior não tem a fileira de proporções") não pegaria |
+| **A esteira roda o roteiro da 4b e os testes da 4b** | etapas novas em `scripts/conferir-tv.sh` | Um roteiro da fase ficar de fora da conferência única e a fase seguinte quebrar o Social calada |
+| **Cenas 4b nas capturas lado a lado** | 11 cenas novas em `scripts/navegador/lado-a-lado-4.mjs` (incluindo `social4b-videos-largo` em 1300 px) | Entregar a fase sem o dono poder comparar anterior × Beta tela por tela |
 
 ## Auditoria das Tasks 2–4 (12/12, depois do construtor)
 
