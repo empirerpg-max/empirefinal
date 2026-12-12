@@ -9,6 +9,10 @@
 # (BASE_ANTERIOR e BASE_SALA, as duas na MESMA base — ver abaixo).
 #   scripts/laco.sh /home/user/empirefinal 8799
 #   scripts/laco.sh /home/user/base-fase4  8798   (git worktree add /home/user/base-fase4 4fbfbf8)
+# A base de :8798 e o ponto de onde a fase saiu. NA HORA DO MERGE ela passa a ser o `main` de
+# ANTES do merge, nao o ponto de partida da fase: senao o que o main mudou sozinho no meio
+# (ex.: as 39 entregas do forum de 09-11/12) aparece no `anterior-igual` como se fosse da fase.
+#   git worktree add /home/user/base-main <main antes do merge> && bun run build  (la dentro)
 set -u
 cd "$(dirname "$0")/.."
 LOG="${TMPDIR:-/tmp}/conferir-tv"; mkdir -p "$LOG"
