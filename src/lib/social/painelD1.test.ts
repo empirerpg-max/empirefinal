@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  detalheMigracao,
   motivoBloqueio,
   passoAtual,
   resumoStatus,
@@ -84,5 +85,45 @@ describe("texto da tela", () => {
     expect(resumoStatus(vazio)).toBe(
       "Planilha (antigo) · no D1: nada carregado · contadores não montados",
     );
+  });
+});
+
+describe("detalheMigracao: o que a conferência achou, em linhas para a tela", () => {
+  const base = {
+    posts: 534, comentarios: 656, perfis: 116, news: 94, banners: 0, curtidas: 2161, totalLikes: 2337,
+    noD1: { posts: 526, comentarios: 656, perfis: 116, news: 94, banners: 0, curtidas: 2161, totalLikes: 2337 },
+    duplicadas: { posts: [], perfis: [], news: [], banners: [] },
+    ignoradas: [],
+    conferido: false,
+  };
+
+  test("conferência que bateu não gera linha nenhuma", () => {
+    expect(detalheMigracao({ ...base, posts: 526, conferido: true })).toEqual([]);
+  });
+
+  test("diz o que não bate, com os dois números", () => {
+    const l = detalheMigracao(base);
+    expect(l[0]).toBe("Não bate: posts, 534 na planilha × 526 no D1.");
+  });
+
+  test("lista as linhas repetidas por aba, com o nome da aba", () => {
+    const l = detalheMigracao({ ...base, duplicadas: { ...base.duplicadas, posts: [527, 528, 529] } });
+    expect(l.some((x) => x === "Linhas repetidas em SOCIAL_POSTS (o D1 guarda uma vez só): 527, 528, 529.")).toBe(true);
+  });
+
+  test("lista comprida é cortada com a conta do resto", () => {
+    const muitas = Array.from({ length: 25 }, (_, i) => i + 100);
+    const l = detalheMigracao({ ...base, duplicadas: { ...base.duplicadas, news: muitas } });
+    expect(l.some((x) => /SOCIAL_NEWS/.test(x) && /e mais 5\.$/.test(x))).toBe(true);
+  });
+
+  test("linhas sem id aparecem separadas das repetidas", () => {
+    const l = detalheMigracao({ ...base, ignoradas: [12, 40] });
+    expect(l.some((x) => x === "Linhas sem id, deixadas de fora: 12, 40.")).toBe(true);
+  });
+
+  test("sem dados (resposta antiga ou erro) não quebra", () => {
+    expect(detalheMigracao(null)).toEqual([]);
+    expect(detalheMigracao({} as never)).toEqual([]);
   });
 });
