@@ -68,3 +68,19 @@ export function quemCurtiuDeVerdade(p: Pick<Post, "analytics" | "tipo">, perfis:
 export function temAnexo(p: Pick<Post, "audio" | "material">): boolean {
   return !!p.material || !!p.audio;
 }
+
+/**
+ * Proporções que o jogador pode escolher ao recortar a foto de um post, no Beta (fase 4b, R9).
+ *
+ * A fusão desenhou o cartão `alta` para foto em pé, então o recorte oferece o alto (9:16); mas quem manda no
+ * enquadramento é o jogador: o 1x1 é o PRIMEIRO (é o que o app já fazia, para quem não escolhe nada) e o modal
+ * continua tendo "Usar original" (que já existia antes desta fase). Lista pequena de propósito: três chips cabem
+ * numa fileira sem cortar texto em 320 px.
+ *
+ * A largura é sempre 1080 para o arquivo gravado não mudar de tamanho conforme a escolha.
+ */
+export const PROPORCOES_POST: { id: string; rotulo: string; w: number; h: number }[] = [
+  { id: "1x1", rotulo: "Quadrado", w: 1080, h: 1080 },
+  { id: "4x5", rotulo: "Retrato", w: 1080, h: 1350 },
+  { id: "9x16", rotulo: "Alto", w: 1080, h: 1920 },
+];
