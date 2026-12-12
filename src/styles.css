@@ -537,3 +537,38 @@ img {
   --social-anel-a: #957af8;
   --social-anel-b: #38bdf8;
 }
+
+/* Fase 4b — cartão do Social no Beta (protótipo .trilho, .veu). Tailwind não compõe máscara, por isso a classe. */
+/* Recorte côncavo nos cantos do trilho em vidro, encostado na borda direita da mídia. */
+.trilho-recorte {
+  -webkit-mask-image: radial-gradient(circle 15px at 100% 0, transparent 15px, black 15.5px), radial-gradient(circle 15px at 100% 100%, transparent 15px, black 15.5px);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(circle 15px at 100% 0, transparent 15px, black 15.5px), radial-gradient(circle 15px at 100% 100%, transparent 15px, black 15.5px);
+  mask-composite: intersect;
+}
+/* Véu escuro de baixo para cima sobre a mídia do cartão `alta` (o texto branco por cima depende dele). */
+.veu-midia-gradiente {
+  background-image: linear-gradient(to top, var(--veu-midia) 0%, color-mix(in srgb, var(--veu-midia) 60%, transparent) 55%, transparent 100%);
+}
+/* Hashtag dentro do texto sobre a foto: cor do token (hex), medível pela sonda. */
+[data-sobre-midia] .text-primary {
+  color: var(--texto-sobre-midia);
+  text-decoration: underline;
+}
+/* Carrossel (peça compartilhada) preenchendo a caixa de altura fixa do cartão `alta`. */
+.midia-carrossel > div {
+  height: 100%;
+  margin: 0;
+}
+.midia-carrossel > div > div:first-child {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.midia-carrossel > div > div:first-child > div {
+  aspect-ratio: auto;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-legenda-cheia] { transition: none; }
+}
