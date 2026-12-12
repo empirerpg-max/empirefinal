@@ -1003,7 +1003,7 @@ try {
             const nome = c.querySelector('[data-comentario-nome]');
             const texto = c.querySelector('[data-comentario-texto]');
             return {
-              caixa: cx(c), av: cx(av), avRaio: av ? parseFloat(getComputedStyle(av).borderTopLeftRadius) : -1,
+              caixa: cx(c), av: cx(av), avRaio: av && av.firstElementChild ? parseFloat(getComputedStyle(av.firstElementChild).borderTopLeftRadius) : -1,
               nome: nome ? nome.innerText.trim() : null, texto: texto ? texto.innerText.trim() : null, textoBox: cx(texto),
               resp: cx(resp), respTxt: resp ? resp.innerText.trim() : null, hora: cx(hora), horaTxt: hora ? hora.innerText.trim() : null,
             };
@@ -1077,7 +1077,9 @@ try {
         await page.getByRole('dialog').getByLabel('Escrever comentário').fill('olá, fusão');
         await page.getByRole('dialog').getByRole('button', { name: 'Enviar comentário' }).click();
         await page.waitForTimeout(700);
-        const b = enviados[enviados.length - 1];
+        const env = enviados[enviados.length - 1];
+        // o corpo real é { payload: "<json>", tgId } (api.comentarPostSocial)
+        const b = env && env.payload ? JSON.parse(env.payload) : undefined;
         confere(!!b && b.postId === 'b2' && b.autor === 'artista.teste' && b.texto === 'olá, fusão', `${onde}: enviar usa a mesma chamada (postId, autor = @ do perfil, texto)`, b);
       });
 
