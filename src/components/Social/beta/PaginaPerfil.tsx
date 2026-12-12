@@ -17,6 +17,7 @@ import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { paginasEmLista } from "@/lib/social/feed";
+import { gradienteDoArtista } from "@/lib/social/artistaCor";
 import { formatarSeguidores } from "@/lib/social/seguidores";
 import { abasDaRede, bioDoPerfil, precisaDescricaoDoCatalogo, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
 import type { Post } from "@/lib/social/tipos";
@@ -185,55 +186,44 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
           <h1 className="min-w-0 flex-1 break-words text-[20px] font-bold leading-tight text-foreground">{nomeCanonico}</h1>
         </div>
 
-        {perfisDoArtista.length > 0 && (
-          <ScrollRow rotulo="Rede do perfil" selecionado={rede ?? undefined} className="mb-2">
-            {REDES_PERFIL.map((r, i) => {
-              const configurada = perfisDoArtista.some((p) => norm(p.rede) === norm(r));
-              return (
-                <div key={r} data-scroll-item={r} className={`shrink-0 pr-2 ${i === 0 ? "pl-4" : ""} ${i === REDES_PERFIL.length - 1 ? "pr-4" : ""}`}>
-                  <button type="button" data-rede-perfil={r} aria-pressed={rede === r} disabled={!configurada && !meuArtista} onClick={() => trocarRede(r)} className={`${classePilula(rede === r)} disabled:opacity-40`}>
-                    <IndicadorPilula ativa={rede === r} grupo="perfil-rede" />
-                    <RotuloPilula>{r}</RotuloPilula>
-                  </button>
-                </div>
-              );
-            })}
-          </ScrollRow>
-        )}
+        {/* Capa com o gradiente do artista (protótipo `.capa`), avatar de 96 px centrado por cima, nome e @ centrados. */}
+        <div data-capa="" className="relative h-[120px]" style={{ backgroundImage: gradienteDoArtista(nomeCanonico, 150) }}>
+          <span data-capa-fade="" aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-background to-transparent" />
+        </div>
+        <div data-perfil-cabecalho="" className="relative z-[1] -mt-[46px] grid min-w-0 justify-items-center gap-1 px-4">
+          <span data-avatar-perfil="" className="grid size-24 shrink-0 place-items-center rounded-full bg-background p-1">
+            <AvatarSocial nome={nomeCanonico} foto={perfil?.avatar_url || perfil?.avatar || perfil?.foto} className="size-full" />
+          </span>
+          <h2 data-nome-perfil="" className="mt-2 flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1 break-words text-center text-[21px] font-black uppercase italic leading-tight tracking-tight text-foreground">
+            <span className="min-w-0 break-words">{nomeCanonico}</span>
+            <VerifiedBadge className="size-4 shrink-0" />
+          </h2>
+          <p data-handle-perfil="" className="max-w-full break-words text-center text-[12.5px] font-bold text-texto-secundario">{[handle, midia ? "Perfil de mídia · qualquer jogador pode usar" : ""].filter(Boolean).join(" · ")}</p>
+        </div>
+
+        <div data-numeros="" className="mx-4 mt-4 grid grid-cols-3 gap-1 rounded-[18px] border border-linha bg-superficie-1 py-3">
+          {[
+            [formatarSeguidores(nPosts), "posts", false],
+            [formatarSeguidores(seguidores), "seguidores", true],
+            [formatarSeguidores(seguindo), "seguindo", false],
+          ].map(([v, l, seg], i) => (
+            <div key={String(l)} className={`grid min-w-0 justify-items-center gap-0.5 px-1 text-center ${i > 0 ? "border-l border-linha" : ""}`}>
+              <b {...(seg ? { "data-seguidores": "" } : {})} className="block break-words text-[17px] font-black tabular-nums text-foreground">{String(v)}</b>
+              <span className="block break-words text-[11px] font-bold text-texto-secundario">{String(l)}</span>
+            </div>
+          ))}
+        </div>
+        {bio && <p data-bio-perfil="" className="mx-4 mt-3 whitespace-pre-line break-words text-center text-[13px] leading-relaxed text-texto-secundario">{bio}</p>}
+        {!perfil && <p className="mx-4 mt-3 break-words text-center text-[13px] text-texto-secundario">Este artista ainda não configurou perfis no Social.</p>}
         {ativo && meusNomes.has(ativo.nome) && !meuArtista && !midia && (
-          <p className="mx-4 mb-3 break-words text-[12px] text-texto-secundario">
+          <p className="mx-4 mt-3 break-words text-center text-[12px] text-texto-secundario">
             Você segue como <b className="text-foreground">{ativo.nome}</b> nesta rede. Quem segue é o artista, não o jogador.
           </p>
         )}
 
-        <div className="flex items-center gap-4 px-4 pb-3 pt-1">
-          <AvatarSocial nome={nomeCanonico} foto={perfil?.avatar_url || perfil?.avatar || perfil?.foto} className="size-20" />
-          <div className="grid min-w-0 flex-1 grid-cols-3 gap-1.5 text-center">
-            {[
-              [formatarSeguidores(nPosts), "posts", false],
-              [formatarSeguidores(seguidores), "seguidores", true],
-              [formatarSeguidores(seguindo), "seguindo", false],
-            ].map(([v, l, seg]) => (
-              <div key={String(l)} className="min-w-0">
-                <b {...(seg ? { "data-seguidores": "" } : {})} className="block text-[16px] text-foreground">{String(v)}</b>
-                <span className="block break-words text-[11.5px] text-texto-secundario">{String(l)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="min-w-0 px-4">
-          <p className="flex min-w-0 items-center gap-1 text-[15px] font-bold text-foreground">
-            <span className="min-w-0 break-words">{nomeCanonico}</span>
-            <VerifiedBadge className="size-4 shrink-0" />
-          </p>
-          <p className="break-words text-[12px] text-texto-secundario">{[handle, midia ? "Perfil de mídia · qualquer jogador pode usar" : ""].filter(Boolean).join(" · ")}</p>
-          {bio && <p data-bio-perfil="" className="mt-1.5 whitespace-pre-line break-words text-[13px] leading-snug text-foreground">{bio}</p>}
-          {!perfil && <p className="mt-1.5 break-words text-[13px] text-texto-secundario">Este artista ainda não configurou perfis no Social.</p>}
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2 px-4">
+        <div data-acoes-perfil="" className="flex flex-wrap justify-center gap-2 px-4 pb-1 pt-3.5">
           {meuArtista ? (
-            <button type="button" onClick={abrirConfigurar} className={`col-span-2 min-h-11 rounded-full bg-foreground px-4 text-[14px] font-bold text-background ${CLASSE_TOQUE}`}>
+            <button type="button" onClick={abrirConfigurar} className={`min-h-11 rounded-full bg-foreground px-6 text-[14px] font-bold text-background ${CLASSE_TOQUE}`}>
               {perfil ? "Editar perfil desta rede" : "Configurar meus perfis"}
             </button>
           ) : midia ? (
@@ -244,33 +234,48 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
                 social.escolherComo(nomeCanonico);
                 toast.success(`Agora você interage como ${nomeCanonico}`);
               }}
-              className={`col-span-2 min-h-11 rounded-full bg-foreground px-4 text-[14px] font-bold text-background ${CLASSE_TOQUE}`}
+              className={`min-h-11 rounded-full bg-foreground px-6 text-[14px] font-bold text-background ${CLASSE_TOQUE}`}
             >
               Interagir como
             </button>
           ) : (
             <>
-              {ofereceSeguir && rede ? (
+              {ofereceSeguir && rede && (
                 <button
                   type="button"
                   data-seguir=""
                   aria-pressed={seguir.segue(nomeCanonico, rede)}
                   disabled={seguir.emAndamento === `${nomeCanonico}|${rede}`}
                   onClick={() => void seguir.alternar(nomeCanonico, rede)}
-                  className={`min-h-11 rounded-full px-4 text-[14px] font-bold disabled:opacity-60 ${CLASSE_TOQUE} ${seguir.segue(nomeCanonico, rede) ? "bg-superficie-2 text-foreground" : "bg-foreground text-background"}`}
+                  className={`min-h-11 rounded-full px-6 text-[14px] font-bold disabled:opacity-60 ${CLASSE_TOQUE} ${seguir.segue(nomeCanonico, rede) ? "bg-superficie-2 text-foreground" : "bg-foreground text-background"}`}
                 >
                   {seguir.segue(nomeCanonico, rede) ? "Seguindo" : "Seguir"}
                 </button>
-              ) : (
-                <span />
               )}
-              <Link to="/artistas/$nome" params={{ nome: nomeCanonico }} className={`grid min-h-11 place-items-center rounded-full bg-superficie-2 px-4 text-[14px] font-bold text-foreground ${CLASSE_TOQUE}`}>
+              <Link to="/artistas/$nome" params={{ nome: nomeCanonico }} className={`grid min-h-11 place-items-center rounded-full bg-superficie-2 px-6 text-[14px] font-bold text-foreground ${CLASSE_TOQUE}`}>
                 Ver artista
               </Link>
             </>
           )}
         </div>
 
+        <div className="mt-4">
+          {perfisDoArtista.length > 0 && (
+            <ScrollRow rotulo="Rede do perfil" selecionado={rede ?? undefined} className="mb-2">
+              {REDES_PERFIL.map((r, i) => {
+                const configurada = perfisDoArtista.some((p) => norm(p.rede) === norm(r));
+                return (
+                  <div key={r} data-scroll-item={r} className={`shrink-0 pr-2 ${i === 0 ? "pl-4" : ""} ${i === REDES_PERFIL.length - 1 ? "pr-4" : ""}`}>
+                    <button type="button" data-rede-perfil={r} aria-pressed={rede === r} disabled={!configurada && !meuArtista} onClick={() => trocarRede(r)} className={`${classePilula(rede === r)} disabled:opacity-40`}>
+                      <IndicadorPilula ativa={rede === r} grupo="perfil-rede" />
+                      <RotuloPilula>{r}</RotuloPilula>
+                    </button>
+                  </div>
+                );
+              })}
+            </ScrollRow>
+          )}
+        </div>
         {rede && perfil ? (
           <div className="mt-4">
             <AbasDoPerfil

@@ -7,7 +7,7 @@ import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, conferirServidor
 import { SONDA } from './sonda-ux.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 import { postsSimulados } from './dados-social-4.mjs';
-import { DADOS_SOCIAL_4B, POSTS_4B, PERFIS_4B, foto, LEGENDA_1024, NOME_LONGO } from './dados-social-4b.mjs';
+import { DADOS_SOCIAL_4B, POSTS_4B, PERFIS_4B, foto, LEGENDA_1024, NOME_LONGO, AGORA as AGORA_4B } from './dados-social-4b.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -812,6 +812,311 @@ try {
       });
       const ruins = res.filter((x) => x.cr < 4.5);
       confere(res.length === 11 && ruins.length === 0, 'grade: texto do selo passa AA sobre as 10 cores de artista e sobre foto branca', ruins.length ? ruins : res.map((x) => x.cr));
+      await ctx.close();
+    }
+  }
+  // ───────────────────────── Task 7: perfil único com capa, avatar centrado e caixa de números ─────────────────────────
+  if (quer('perfil')) {
+    let seguidos = [];
+    const perfisP = PERFIS_4B;
+    const dadosPerfil = {
+      ...DADOS_SOCIAL_4B,
+      '/api/social/seguindo': () => ({ ok: true, seguindo: seguidos }),
+      '/api/social/seguir': (req) => {
+        const b = JSON.parse(req.postData() || '{}');
+        const par = { rede: b.rede.toLowerCase(), seguido: b.artistaSeguido.toLowerCase() };
+        seguidos = seguidos.filter((x) => !(x.rede === par.rede && x.seguido === par.seguido));
+        if (b.seguir) seguidos.push(par);
+        return { ok: true, seguindo: !!b.seguir };
+      },
+      '/api/social/perfil': (req) => {
+        const q = new URL(req.url()).searchParams;
+        const p = perfisP.find((x) => x.artista === q.get('artista') && x.rede === q.get('rede'));
+        if (!p) return { ok: false };
+        return { ok: true, perfil: p, seguindoDigitado: 5, contagens: { posts: 1234, seguidores: p.seguidores, seguindo: p.seguindo }, segue: false };
+      },
+      '/api/social/perfil/atividade': { ok: true, posts: [], respostas: [] },
+    };
+    const medirPerfil = (page) =>
+      page.evaluate(() => {
+        const cx = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, dir: r.right, baixo: r.bottom, c: r.left + r.width / 2 }; };
+        const q = (s) => document.querySelector(s);
+        const capa = q('[data-capa]');
+        const av = q('[data-avatar-perfil]');
+        const cab = q('[data-perfil-cabecalho]');
+        const nome = q('[data-nome-perfil]');
+        const handle = q('[data-handle-perfil]');
+        const caixa = q('[data-numeros]');
+        const celulas = caixa ? [...caixa.children] : [];
+        const acoes = q('[data-acoes-perfil]');
+        const seg = q('[data-numeros] [data-seguidores]');
+        const estourou = [...document.querySelectorAll('main[data-tela="social-perfil"] *')].filter((e) => {
+          if (!e.children.length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') return true;
+          return getComputedStyle(e).textOverflow === 'ellipsis';
+        }).map((e) => e.tagName + ':' + (e.innerText || '').slice(0, 20));
+        return {
+          capa: cx(capa), capaFundo: capa ? getComputedStyle(capa).backgroundImage : '',
+          av: cx(av), avRaio: av ? getComputedStyle(av).borderRadius : '',
+          cab: cx(cab), nome: cx(nome), nomeAlinha: nome ? getComputedStyle(nome).textAlign : '', handle: cx(handle), handleAlinha: handle ? getComputedStyle(handle).textAlign : '',
+          caixa: cx(caixa), caixaFundo: caixa ? getComputedStyle(caixa).backgroundColor : '', caixaRaio: caixa ? parseFloat(getComputedStyle(caixa).borderTopLeftRadius) : 0,
+          celulas: celulas.map((c) => ({ ...cx(c), txt: c.innerText.replace(/\s+/g, ' ').trim(), bordaEsq: parseFloat(getComputedStyle(c).borderLeftWidth) })),
+          acoes: cx(acoes), acoesCentro: acoes ? getComputedStyle(acoes).justifyContent : '',
+          seguidoresNaCelula: !!seg && !!seg.closest('[data-numeros] > *') && seg.closest('[data-numeros] > *').innerText.includes('seguidores'),
+          seguidoresN: document.querySelectorAll('[data-numeros] [data-seguidores]').length, seguidoresTxt: seg ? seg.innerText.trim() : null,
+          botoesAcao: acoes ? [...acoes.querySelectorAll('button, a')].map((b) => ({ t: b.innerText.trim(), h: b.getBoundingClientRect().height })) : [],
+          mensagem: !!document.body.innerText.match(/mensagem/i),
+          estourou,
+        };
+      });
+
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura, { dados: dadosPerfil, rota: '/social/perfil/Kai%20Moreau?rede=Instagram', ms: 3000 });
+      const onde = `perfil ${largura}`;
+      page.setDefaultTimeout(2500);
+      confere(await visivel(page.locator('main[data-tela="social-perfil"] [data-capa]'), 5000), `${onde}: a capa existe`);
+      await page.waitForTimeout(800);
+      const m = await medirPerfil(page);
+
+      // capa: faixa de 120 px com o gradiente do artista e desvanecimento para o fundo
+      confere(!!m.capa && Math.abs(m.capa.h - 120) <= 1, `${onde}: a capa tem 120 px de altura`, m.capa);
+      confere(/linear-gradient/.test(m.capaFundo), `${onde}: a capa tem o gradiente do artista`, m.capaFundo.slice(0, 80));
+      confere(await page.locator('[data-capa] [data-capa-fade]').count() === 1, `${onde}: a capa desvanece para o fundo`);
+      // avatar de 96 px centrado SOBRE a capa; nome e @ centrados
+      confere(!!m.av && Math.abs(m.av.w - 96) <= 1 && Math.abs(m.av.h - 96) <= 1, `${onde}: o avatar mede 96 px`, m.av);
+      confere(!!m.av && !!m.capa && Math.abs(m.av.c - m.capa.c) <= 1.5, `${onde}: o avatar está centrado`, { av: m.av && m.av.c, capa: m.capa && m.capa.c });
+      confere(!!m.av && !!m.capa && m.av.y < m.capa.baixo - 20 && m.av.baixo > m.capa.baixo + 20, `${onde}: o avatar fica SOBRE a capa (metade dentro, metade fora)`, { av: m.av, capa: m.capa });
+      confere(parseFloat(m.avRaio) >= 48 || m.avRaio === '50%', `${onde}: o avatar é redondo`, m.avRaio);
+      confere(!!m.nome && !!m.capa && Math.abs(m.nome.c - m.capa.c) <= 2 && m.nomeAlinha === 'center', `${onde}: o nome está centrado`, { nome: m.nome && m.nome.c, capa: m.capa && m.capa.c, a: m.nomeAlinha });
+      confere(!!m.handle && !!m.capa && Math.abs(m.handle.c - m.capa.c) <= 2 && m.handleAlinha === 'center' && /@kaimoreau/.test(await page.locator('[data-handle-perfil]').innerText()), `${onde}: o @ está centrado`, { h: m.handle && m.handle.c });
+      confere(!!m.nome && !!m.av && m.nome.y >= m.av.baixo - 1, `${onde}: o nome vem depois do avatar`, { nome: m.nome && m.nome.y, av: m.av && m.av.baixo });
+
+      // caixa de números: posts · seguidores · seguindo, em linha, com separadores
+      confere(m.celulas.length === 3, `${onde}: a caixa tem 3 números`, m.celulas.length);
+      confere(JSON.stringify(m.celulas.map((c) => c.txt.split(' ').slice(1).join(' '))) === JSON.stringify(['posts', 'seguidores', 'seguindo']), `${onde}: a ordem é posts, seguidores, seguindo`, m.celulas.map((c) => c.txt));
+      confere(JSON.stringify(m.celulas.map((c) => c.txt.split(' ')[0])) === JSON.stringify(['1.234', '5.400', '80']), `${onde}: os números vêm formatados como hoje`, m.celulas.map((c) => c.txt));
+      confere(m.celulas.length === 3 && m.celulas.every((c) => Math.abs(c.y - m.celulas[0].y) <= 1) && m.celulas.every((c) => Math.abs(c.w - m.celulas[0].w) <= 1.5), `${onde}: os 3 números ficam na mesma linha, de larguras iguais`, m.celulas.map((c) => ({ y: c.y, w: c.w })));
+      confere(m.celulas.length === 3 && m.celulas[0].bordaEsq === 0 && m.celulas[1].bordaEsq >= 1 && m.celulas[2].bordaEsq >= 1, `${onde}: há separadores entre os números`, m.celulas.map((c) => c.bordaEsq));
+      confere(!!m.caixa && m.caixaRaio >= 16 && m.caixaFundo !== 'rgba(0, 0, 0, 0)', `${onde}: a caixa tem fundo próprio e cantos arredondados`, { raio: m.caixaRaio, fundo: m.caixaFundo });
+      confere(!!m.caixa && !!m.capa && m.caixa.y > m.nome.baixo && Math.abs(m.caixa.c - m.capa.c) <= 1.5, `${onde}: a caixa vem abaixo do nome e centrada`, m.caixa);
+      confere(m.seguidoresN === 1 && m.seguidoresNaCelula && m.seguidoresTxt === m.celulas[1]?.txt.split(' ')[0], `${onde}: data-seguidores continua no número de seguidores (anterior-igual)`, { n: m.seguidoresN, t: m.seguidoresTxt });
+
+      // ações centradas, sem mensagem
+      confere(!!m.acoes && !!m.capa && Math.abs(m.acoes.c - m.capa.c) <= 2 && m.acoesCentro === 'center', `${onde}: as ações estão centradas`, { a: m.acoes && m.acoes.c, capa: m.capa && m.capa.c, j: m.acoesCentro });
+      const rotulos = m.botoesAcao.map((b) => b.t);
+      confere(rotulos.includes('Seguir') && rotulos.includes('Ver artista'), `${onde}: ações Seguir e Ver artista`, rotulos);
+      confere(m.botoesAcao.every((b) => b.h >= 43.5), `${onde}: toda ação mede 44 px`, m.botoesAcao);
+      confere(!m.mensagem, `${onde}: nenhum botão nem texto de mensagem`);
+
+      // Seguir: alterna e sobrevive ao recarregar
+      try {
+        const seg = page.locator('main[data-tela="social-perfil"] [data-acoes-perfil] [data-seguir]').first();
+        await seg.click();
+        await page.waitForTimeout(900);
+        confere((await seg.innerText()).trim() === 'Seguindo', `${onde}: Seguir vira "Seguindo"`);
+        await page.reload();
+        await visivel(page.locator('[data-acoes-perfil] [data-seguir]'), 6000);
+        await page.waitForTimeout(800);
+        confere((await page.locator('[data-acoes-perfil] [data-seguir]').first().innerText().catch(() => '')).trim() === 'Seguindo', `${onde}: "Seguindo" sobrevive ao recarregar`);
+      } catch (e) {
+        confere(false, `${onde}: Seguir e recarregar — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110));
+      }
+      seguidos = [];
+
+      // redes e abas: ScrollRow com o texto inteiro; aviso de "você segue como"
+      const redes = await page.locator('[data-rede-perfil]').evaluateAll((els) => els.map((e) => ({ t: e.innerText.trim(), cortado: e.scrollWidth > e.clientWidth + 1, scroll: !!e.closest('[data-scroll-row]') || getComputedStyle(e.closest('[data-scroll-item]')?.parentElement ?? e).overflowX !== 'visible' })));
+      confere(redes.length === 3 && redes.every((r) => !r.cortado && r.scroll), `${onde}: a fileira de redes é ScrollRow com o texto inteiro`, redes);
+      const abas = await page.locator('[data-aba-perfil]').evaluateAll((els) => els.map((e) => ({ t: e.innerText.trim(), cortado: e.scrollWidth > e.clientWidth + 1 })));
+      confere(abas.length >= 3 && abas.every((a) => !a.cortado), `${onde}: as abas do perfil mostram o texto inteiro`, abas);
+      const aviso = await page.getByText(/Você segue como/).first().innerText().catch(() => '');
+      confere(/Você segue como Artista Teste/.test(aviso), `${onde}: o aviso "Você segue como X" continua`, aviso);
+      confere(m.estourou.length === 0, `${onde}: nada estoura a caixa nem termina em "…"`, m.estourou);
+      const sonda = await page.evaluate(SONDA, { raiz: 'main[data-tela="social-perfil"]' });
+      confere(sonda.cortes.length === 0 && sonda.lateral === 0, `${onde}: sem corte e sem rolar de lado`, { c: sonda.cortes, l: sonda.lateral });
+      if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: 'main[data-tela="social-perfil"]' })).length === 0, `${onde}: perfil no layout largo`);
+      confere(semMidiaQuebrada(erros).length === 0, `${onde}: sem erro no console`, semMidiaQuebrada(erros).slice(0, 3));
+      await ctx.close();
+    }
+
+    // perfil de mídia: sem Seguir, com Interagir como; capa e avatar iguais
+    {
+      const { page, ctx, erros } = await abrir(390, { dados: dadosPerfil, rota: '/social/perfil/Empire%20News?rede=Instagram' });
+      await visivel(page.locator('[data-capa]'), 5000);
+      await page.waitForTimeout(600);
+      const m = await medirPerfil(page);
+      confere(!!m.capa && !!m.av && m.celulas.length === 3, 'perfil (mídia): tem capa, avatar e números');
+      confere((await page.locator('[data-acoes-perfil] [data-seguir]').count()) === 0 && m.botoesAcao.map((b) => b.t).join() === 'Interagir como', 'perfil (mídia): só "Interagir como", sem Seguir', m.botoesAcao);
+      confere(semMidiaQuebrada(erros).length === 0, 'perfil (mídia): sem erro no console', semMidiaQuebrada(erros).slice(0, 3));
+      await ctx.close();
+    }
+    // artista sem rede: o aviso continua, a capa também
+    {
+      const { page, ctx, erros } = await abrir(390, { dados: dadosPerfil, rota: '/social/perfil/Ninguem%20Sem%20Rede' });
+      confere(await visivel(page.locator('[data-sem-redes]'), 5000), 'perfil (sem rede): o aviso de rede não configurada continua');
+      confere((await page.locator('[data-sem-redes]').innerText()).includes('Nenhuma rede configurada para Ninguem Sem Rede') && (await page.locator('[data-capa]').count()) === 1, 'perfil (sem rede): diz isso e mantém a capa');
+      confere(semMidiaQuebrada(erros).length === 0, 'perfil (sem rede): sem erro no console', semMidiaQuebrada(erros).slice(0, 3));
+      await ctx.close();
+    }
+    // voltar: o perfil é rota; um voltar cai no Feed e outro cai de onde se veio
+    {
+      const { page, ctx } = await abrir(390, { dados: dadosPerfil });
+      await visivel(page.locator('article[data-post-id="b1"]'), 5000);
+      await page.locator('article[data-post-id="b1"] button', { hasText: 'Kai Moreau' }).first().click();
+      confere(await visivel(page.locator('[data-capa]'), 5000), 'perfil (voltar): tocar no autor abre o perfil');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(900);
+      confere((await page.evaluate(() => location.pathname)) === '/social', 'perfil (voltar): um voltar leva à tela anterior (o Feed)');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(900);
+      confere(!/^\/social/.test(await page.evaluate(() => location.pathname)), 'perfil (voltar): mais um voltar cai de onde se veio, sem entrada órfã', await page.evaluate(() => location.pathname));
+      await ctx.close();
+    }
+  }
+  // ───────────────────────── Task 8: folha de comentários no desenho da fusão ─────────────────────────
+  if (quer('comentarios')) {
+    const hAtras = (min) => new Date(AGORA_4B - min * 60_000).toISOString();
+    const PALAVRA_LONGA = 'supercalifragilisticoexpialidocioso'.repeat(3);
+    const COMENTARIOS_4B = [
+      { autor: 'kaimoreau', texto: 'Parabéns pelo topo do Global 100, merecido demais!', data: hAtras(5), telegram_id: 'outro', rowIndex: 2 },
+      { autor: NOME_LONGO, texto: `Texto sem espaço para quebrar: ${PALAVRA_LONGA} e um final normal de frase.`, data: hAtras(130), telegram_id: 'j-longo', rowIndex: 3 },
+      { autor: 'Artista Teste', texto: 'Meu comentário, que eu posso editar.', data: hAtras(3000), telegram_id: 'jogador-teste', rowIndex: 4 },
+    ];
+    const enviados = [];
+    const dadosCom = {
+      ...DADOS_SOCIAL_4B,
+      '/api/social/comentarios': () => COMENTARIOS_4B,
+      '/api/social/comentar': (req) => { enviados.push(JSON.parse(req.postData() || '{}')); return { ok: true }; },
+    };
+    const medirFolha = (page) =>
+      page.evaluate(() => {
+        const d = document.querySelector('[role="dialog"]');
+        if (!d) return null;
+        const cx = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, dir: r.right, baixo: r.bottom }; };
+        const post = d.querySelector('[data-post-folha]');
+        return {
+          nome: d.getAttribute('aria-label'),
+          dlg: cx(d),
+          post: post ? { ...cx(post), fundo: getComputedStyle(post).backgroundColor, txt: post.innerText.replace(/\s+/g, ' ').trim() } : null,
+          itens: [...d.querySelectorAll('[data-comentario]')].map((c) => {
+            const av = c.querySelector('[data-comentario-avatar]');
+            const resp = c.querySelector('[data-responder]');
+            const hora = c.querySelector('[data-comentario-hora]');
+            const nome = c.querySelector('[data-comentario-nome]');
+            const texto = c.querySelector('[data-comentario-texto]');
+            return {
+              caixa: cx(c), av: cx(av), avRaio: av ? parseFloat(getComputedStyle(av).borderTopLeftRadius) : -1,
+              nome: nome ? nome.innerText.trim() : null, texto: texto ? texto.innerText.trim() : null, textoBox: cx(texto),
+              resp: cx(resp), respTxt: resp ? resp.innerText.trim() : null, hora: cx(hora), horaTxt: hora ? hora.innerText.trim() : null,
+            };
+          }),
+          campo: (() => { const i = d.querySelector('input[aria-label="Escrever comentário"]'); return i ? { ph: i.getAttribute('placeholder'), v: i.value, foco: document.activeElement === i } : null; })(),
+          estourou: [...d.querySelectorAll('*')].filter((e) => !e.children.length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.tagName + ':' + (e.innerText || '').slice(0, 24)),
+          reticencias: (d.innerText.match(/…/g) || []).length,
+        };
+      });
+    const abrirFolha = async (page, id) => {
+      await visivel(page.locator(`article[data-post-id="${id}"]`), 6000);
+      await page.locator(`article[data-post-id="${id}"] [data-acao="comentar"]`).click();
+      await page.waitForTimeout(1100);
+    };
+
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura, { dados: dadosCom });
+      const onde = `comentarios ${largura}`;
+      page.setDefaultTimeout(2500);
+      const seguro = async (nome, fn) => { try { await fn(); } catch (e) { confere(false, `${onde}: ${nome} — o passo quebrou`, String(e.message).split('\n')[0].slice(0, 110)); } };
+
+      await seguro('folha do post b2', async () => {
+        await abrirFolha(page, 'b2');
+        const m = await medirFolha(page);
+        confere(!!m, `${onde}: a folha abre`);
+        // título com a contagem do post
+        confere(m?.nome === 'Comentários · 1403', `${onde}: o título diz "Comentários · N" com a contagem do post`, m?.nome);
+        // o post no topo, em chão sólido, com o texto INTEIRO
+        const t = m?.post?.txt ?? '';
+        const norm1024 = LEGENDA_1024.replace(/\s+/g, ' ').trim();
+        confere(t.includes(norm1024.slice(0, 60)) && t.includes(norm1024.slice(-60)) && t.includes('Lumi Ray'), `${onde}: o post aparece no topo com autor e texto inteiro (1024 caracteres)`, t.length);
+        confere(!!m?.post && m.post.fundo !== 'rgba(0, 0, 0, 0)' && m.post.fundo !== 'transparent', `${onde}: o post fica em chão sólido`, m?.post?.fundo);
+        confere(!!m?.post && m.itens.length === 3 && m.itens.every((i) => i.caixa.y > m.post.y), `${onde}: os comentários vêm depois do post`);
+        // cada comentário: avatar de canto arredondado, nome, texto, Responder e hora à direita
+        confere(m?.itens.length === 3, `${onde}: 3 comentários`, m?.itens.length);
+        const circulos = (m?.itens ?? []).filter((i) => !i.av || i.avRaio < 6 || i.avRaio >= i.av.w / 2 - 1);
+        confere(circulos.length === 0 && (m?.itens ?? []).every((i) => i.av && i.av.w >= 40), `${onde}: o avatar do comentário é de canto arredondado (não círculo), de 40 px ou mais`, (m?.itens ?? []).map((i) => ({ r: i.avRaio, w: i.av && i.av.w })));
+        confere((m?.itens ?? []).every((i) => i.nome && i.texto), `${onde}: todo comentário tem nome e texto`);
+        confere((m?.itens ?? []).every((i) => i.respTxt === 'Responder'), `${onde}: todo comentário tem o chip Responder`, (m?.itens ?? []).map((i) => i.respTxt));
+        const horaFora = (m?.itens ?? []).filter((i) => !i.hora || !/^(agora|há \d+ (min|h|d))$/.test(i.horaTxt) || i.hora.dir < i.caixa.dir - 20 || i.hora.x < i.caixa.x + i.caixa.w / 2);
+        confere(horaFora.length === 0, `${onde}: a hora fica à direita, na linha do Responder`, horaFora.map((i) => ({ h: i.horaTxt, hx: i.hora && i.hora.dir, c: i.caixa.dir })));
+        const naLinha = (m?.itens ?? []).filter((i) => !i.resp || !i.hora || Math.abs((i.resp.y + i.resp.h / 2) - (i.hora.y + i.hora.h / 2)) > 14);
+        confere(naLinha.length === 0, `${onde}: Responder e hora na mesma linha`);
+        confere((m?.itens ?? []).every((i) => i.resp && Math.abs(i.resp.h - 32) <= 1), `${onde}: o chip Responder desenha 32 px`, (m?.itens ?? []).map((i) => i.resp && i.resp.h));
+        confere(m?.campo?.ph === 'Comentar como Artista Teste…', `${onde}: o campo diz "Comentar como <nome>…"`, m?.campo?.ph);
+        // a folha: 78% da altura no máximo, presa embaixo
+        const alturaTela = await page.evaluate(() => window.innerHeight);
+        confere(!!m?.dlg && m.dlg.h <= alturaTela * 0.78 + 1 && Math.abs(m.dlg.baixo - alturaTela) <= 1, `${onde}: a folha tem no máximo 78% da altura e fica presa embaixo`, { h: m?.dlg?.h, max: alturaTela * 0.78, baixo: m?.dlg?.baixo });
+        confere((m?.estourou ?? []).length === 0, `${onde}: nada estoura a própria caixa`, m?.estourou);
+        confere(m?.reticencias === 0, `${onde}: nenhuma reticência no texto da folha`, m?.reticencias);
+        const sonda = await page.evaluate(SONDA, { raiz: '[role="dialog"]' });
+        confere(sonda.alvos.length === 0, `${onde}: todo alvo de toque da folha tem 44 px efetivos`, sonda.alvos);
+        confere(sonda.cortes.length === 0 && sonda.lateral === 0, `${onde}: nada cortado com "…" nem rolando de lado`, { c: sonda.cortes, l: sonda.lateral });
+        confere((await page.getByRole('dialog').getByRole('button', { name: 'Editar', exact: true }).count()) === 1, `${onde}: só o comentário do jogador tem Editar`);
+        // campo e envio ficam à vista com o post de 1024 caracteres
+        const campoVisivel = await page.evaluate(() => { const i = document.querySelector('[role="dialog"] input[aria-label="Escrever comentário"]'); if (!i) return false; const r = i.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+        confere(campoVisivel, `${onde}: o campo de escrever continua à vista mesmo com o post de 1024 caracteres`);
+      });
+
+      // Responder preenche o campo com "@handle " e põe o foco nele
+      await seguro('Responder', async () => {
+        await page.getByRole('dialog').locator('[data-responder]').first().click();
+        await page.waitForTimeout(300);
+        let m = await medirFolha(page);
+        confere(m?.campo?.v === '@kaimoreau ' && m.campo.foco, `${onde}: Responder preenche "@kaimoreau " e leva o foco ao campo`, m?.campo);
+        await page.getByRole('dialog').locator('[data-responder]').nth(1).click();
+        await page.waitForTimeout(300);
+        m = await medirFolha(page);
+        confere(m?.campo?.v === '@novavalente.oficial.da.gravadora.empire ', `${onde}: autor que é nome usa o @ do perfil dele`, m?.campo?.v);
+        // enviar continua chamando a mesma rota, com o mesmo corpo de hoje
+        await page.getByRole('dialog').getByLabel('Escrever comentário').fill('olá, fusão');
+        await page.getByRole('dialog').getByRole('button', { name: 'Enviar comentário' }).click();
+        await page.waitForTimeout(700);
+        const b = enviados[enviados.length - 1];
+        confere(!!b && b.postId === 'b2' && b.autor === 'artista.teste' && b.texto === 'olá, fusão', `${onde}: enviar usa a mesma chamada (postId, autor = @ do perfil, texto)`, b);
+      });
+
+      // um voltar fecha só a folha
+      await seguro('voltar fecha a folha', async () => {
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(900);
+        confere((await page.getByRole('dialog').count()) === 0 && (await page.evaluate(() => location.pathname)) === '/social', `${onde}: um voltar fecha só a folha`);
+      });
+
+      // abrir o perfil pelo autor e voltar fecha só o perfil
+      await seguro('perfil pelo autor', async () => {
+        await abrirFolha(page, 'b1');
+        const doAutor = page.getByRole('dialog').getByRole('button', { name: 'Abrir o perfil de Kai Moreau' });
+        const caixa = await doAutor.boundingBox();
+        confere(!!caixa && caixa.height >= 43.5, `${onde}: o autor do post na folha abre o perfil (44 px)`, caixa);
+        await doAutor.click();
+        confere(await visivel(page.locator('main[data-tela="social-perfil"] [data-capa]'), 5000), `${onde}: o autor abre o perfil`);
+        confere((await page.getByRole('dialog').count()) === 0, `${onde}: a folha não fica aberta por baixo do perfil`);
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(1000);
+        confere((await page.evaluate(() => location.pathname)) === '/social' && (await page.getByRole('dialog').count()) === 0, `${onde}: um voltar fecha só o perfil e cai no feed`, await page.evaluate(() => location.pathname));
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(900);
+        confere(!/^\/social/.test(await page.evaluate(() => location.pathname)), `${onde}: o voltar seguinte sai do Social (nenhuma entrada órfã da folha)`, await page.evaluate(() => location.pathname));
+      });
+
+      const e = semMidiaQuebrada(erros);
+      confere(e.length === 0, `${onde}: sem erro no console`, e.slice(0, 3));
+      await ctx.close();
+    }
+    // layout largo com o feed por baixo
+    for (const largura of LARGURAS.filter((l) => LARGURAS_LARGAS.includes(l))) {
+      const { page, ctx } = await abrir(largura, { dados: dadosCom });
+      await visivel(page.locator('[data-post-id]'), 5000);
+      confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `comentarios ${largura}: o Social no layout largo`);
+      await abrirFolha(page, 'b1');
+      const d = await page.getByRole('dialog').boundingBox();
+      confere(!!d && d.width <= 561, `comentarios ${largura}: no layout largo a folha tem no máximo 560 px`, d);
       await ctx.close();
     }
   }
