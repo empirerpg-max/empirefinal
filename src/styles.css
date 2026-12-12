@@ -149,6 +149,11 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-admin-selo-texto: var(--admin-selo-texto);
   --color-aviso-chat: var(--aviso-chat);
   --color-aviso-chat-texto: var(--aviso-chat-texto);
+  --color-vidro-acoes: var(--vidro-acoes);
+  --color-vidro-acoes-linha: var(--vidro-acoes-linha);
+  --color-veu-midia: var(--veu-midia);
+  --color-texto-sobre-midia: var(--texto-sobre-midia);
+  --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
 }
 
 :root {
@@ -230,6 +235,14 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
      enquete, "Ver mensagens anteriores"): fúcsia #d946ef, texto #f0abfc (claro #a21caf). */
   --aviso-chat: #d946ef;
   --aviso-chat-texto: #f0abfc;
+  /* Fase 4b — o trilho de ações em vidro e o véu da mídia do cartão (protótipo .trilho e .veu). Estes ficam
+     SOBRE foto do jogador, então o fundo deles é escuro no claro também (é o que garante o contraste AA em
+     qualquer imagem): os mesmos valores em .tema-claro, de propósito. */
+  --vidro-acoes: rgba(2, 6, 23, 0.42);
+  --vidro-acoes-linha: rgba(255, 255, 255, 0.14);
+  --veu-midia: rgba(2, 6, 23, 0.92);
+  --texto-sobre-midia: #ffffff;
+  --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
 
   /*
    * Medidas da casca (topo, base dos players, trilho lateral). Padrão = versão
@@ -297,6 +310,12 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --queda: #d1323a;
   --ouro: #92400e;
   --aviso-chat-texto: #a21caf;
+  /* Iguais ao escuro de propósito: trilho e véu ficam sobre foto (ver o comentário em :root). */
+  --vidro-acoes: rgba(2, 6, 23, 0.42);
+  --vidro-acoes-linha: rgba(255, 255, 255, 0.14);
+  --veu-midia: rgba(2, 6, 23, 0.92);
+  --texto-sobre-midia: #ffffff;
+  --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
 }
 
 @layer base {
