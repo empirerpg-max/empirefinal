@@ -903,6 +903,7 @@ git commit -m "fase 4b: auditoria, conferencia, capturas e manual da fase"
 | **`mais` só quando o texto transbordou naquela largura** | bloco `legenda` | Palpite por contagem de caracteres |
 | **Topo do cartão não se move ao abrir/fechar a legenda** | bloco `legenda` | Feed pulando na mão do jogador |
 | **Selo de curtida real dentro do botão de curtir, e ausente quando é zero** | bloco `trilho` | "0" ocupando espaço e quarto botão disfarçado |
+| **Reinício de servidor por porta** | `scripts/reiniciar-servidor.sh <porta>` | O `pkill` pelo caminho do `dist` derrubando OUTRO servidor (a base da comparação caiu assim em 12/12, 33 asserções reprovaram por conexão recusada) |
 | **Servidor servindo ESTE `dist`** | `conferirServidorNoDist` (`comum.mjs`), chamada no começo de `social-4.mjs` e `social-4b.mjs` | O `wrangler dev` velho depois de um build novo — 20 asserções reprovando por motivo que não é o código (custou uma rodada em 12/12) |
 | **Seguir do cartão medido pelo TOQUE, não pela caixa** | bloco `cartao` e `social-4.mjs` | A caixa pequena (R3) sendo confundida com alvo pequeno — e o `.toque-44` sumindo sem ninguém ver |
 

@@ -787,6 +787,14 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
     `conferirServidorNoDist` (`comum.mjs`) compara o entry que a página pede com o `dist/client/assets` da pasta e
     para o roteiro com UMA mensagem clara (saída 2), em vez de deixá-lo reprovar por motivo falso.
 
+33. **`pkill` de servidor casa pela PORTA, nunca pelo caminho do `dist`.** O padrão óbvio,
+    `pkill -f "wrangler dev -c dist/tanstack_start_app"`, casa com TODOS os servidores da máquina: o `-c` é
+    caminho relativo e é o mesmo em qualquer pasta. Em 12/12 isso derrubou a base (:8798) no meio de uma
+    comparação de 20 min com a versão anterior e fez 33 asserções reprovarem por conexão recusada — e eu
+    ainda tinha passado esse padrão errado ao construtor. Virou ferramenta: `scripts/reiniciar-servidor.sh
+    <porta>`, que casa `--port <porta>`, recusa portas sem laço (matar ali não traria o servidor de volta) e
+    só devolve o controle quando a porta responde de novo.
+
 32. **Relatório de construtor se verifica, sobretudo onde ele mexeu em produção.** O construtor da 4b entregou
     "213 OK / 1 FALHA" e foi honesto, mas duas coisas precisavam voltar: tinha mudado `useAcoesPost.ts` para aguentar
     uma resposta de curtir **sem** `likes` (a rota real sempre manda; o errado era o dado falso do roteiro) e tinha
