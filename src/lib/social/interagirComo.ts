@@ -32,6 +32,24 @@ export function interagirComoOpcoes<A extends { nome: string }>(myArtists: A[], 
   return [...myArtists, ...perfisPublicos(profiles).filter((p) => !nomesProprios.has(p.nome))];
 }
 
+const normNome = (s: string) => (s || "").trim().toLowerCase();
+
+/**
+ * O artista tem perfil em ALGUMA rede? Repostar e seguir exigem um perfil: o servidor procura
+ * `perfilParaAgir(artista, rede)` e devolve 404 sem ele (`agenteDaAcao`, socialController). A lista do
+ * "Interagindo como" traz TODOS os artistas do jogador, com perfil ou sem — por isso dá para escolher um
+ * artista que não consegue repostar (bug que o dono achou em 13/12: só o primeiro artista repostava).
+ */
+export function temPerfilDeRede(profiles: PerfilSocialBasico[], nome: string): boolean {
+  const n = normNome(nome);
+  return !!n && profiles.some((p) => normNome(p.artista) === n);
+}
+
+/** Os nomes da lista que NÃO conseguem repostar nem seguir, por não terem perfil em rede nenhuma. */
+export function semPerfilDeRede<T extends { nome: string }>(opcoes: T[], profiles: PerfilSocialBasico[]): Set<string> {
+  return new Set(opcoes.filter((o) => !temPerfilDeRede(profiles, o.nome)).map((o) => o.nome));
+}
+
 export const CHAVE_INTERAGIR_COMO = "empire_social_interagir_como";
 
 export function interagirComoSalvo(): string {

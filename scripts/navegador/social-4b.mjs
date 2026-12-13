@@ -1734,6 +1734,45 @@ try {
     }
   }
 
+  // ───────── Bug de 13/12: trocar de artista e não conseguir repostar ─────────
+  // O dono: "quando mudo de artista, não consigo repostar. Só consigo repostar com o Matthew". A lista do
+  // "Interagindo como" traz TODOS os artistas do jogador; repostar e seguir exigem um PERFIL de rede (o
+  // servidor recusa sem ele). Quem não tinha perfil levava o aviso "Escolha um artista em Interagindo como" —
+  // com um artista já escolhido. Aqui: a folha avisa ANTES, e o aviso do repost diz o que resolve.
+  if (quer('sem-perfil')) {
+    const onde = 'sem-perfil 390';
+    const dados = { ...DADOS_SOCIAL_4B, '/api/artistas/meus-nomes': { success: true, data: ['Artista Teste', 'Rosa Sem Perfil'] } };
+    const { page, ctx, erros } = await abrir(390, { dados });
+    try {
+      const pilula = page.locator('[data-interagindo-como]').first();
+      await pilula.click();
+      const folha = page.getByRole('dialog', { name: 'Interagir como' });
+      confere(await visivel(folha, 4000), `${onde}: a pílula abre a folha "Interagir como"`);
+
+      const linhaSem = folha.locator('li', { hasText: 'Rosa Sem Perfil' }).first();
+      const tSem = await linhaSem.innerText().catch(() => '');
+      confere(/sem perfil de rede/i.test(tSem), `${onde}: o artista sem perfil é MARCADO na folha, antes do toque`, tSem);
+      const tCom = await folha.locator('li', { hasText: 'Artista Teste' }).first().innerText().catch(() => '');
+      confere(!/sem perfil de rede/i.test(tCom), `${onde}: o artista COM perfil não leva a marca`, tCom);
+
+      await linhaSem.locator('button').first().click();
+      await page.waitForTimeout(900);
+      const cartao = page.locator('article[data-post-id="b1"]');
+      await cartao.scrollIntoViewIfNeeded();
+      await cartao.locator('[data-acao="repostar"]').first().click();
+      const aviso = page.locator('[data-sonner-toast]');
+      confere(await visivel(aviso, 4000), `${onde}: tentar repostar sem perfil avisa`, await aviso.innerText().catch(() => ''));
+      const texto = await aviso.innerText().catch(() => '');
+      confere(/Rosa Sem Perfil/.test(texto), `${onde}: o aviso DIZ de quem é o problema`, texto);
+      confere(/Perfis/.test(texto), `${onde}: o aviso diz o que fazer (criar perfil em Perfis)`, texto);
+      confere(!/Escolha um artista/i.test(texto), `${onde}: o aviso NÃO manda escolher um artista já escolhido`, texto);
+
+      confere(semMidiaQuebrada(erros).length === 0, `${onde}: nenhum erro no console`, semMidiaQuebrada(erros));
+    } finally {
+      await ctx.close();
+    }
+  }
+
 } finally {
   await browser.close();
 }

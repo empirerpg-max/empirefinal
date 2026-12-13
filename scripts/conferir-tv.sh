@@ -178,7 +178,7 @@ etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/cu
 # Fase 4b (Social único): a lógica do cartão (densidade, proporção, ordem das ações), a regra
 # de não cortar texto com "…", a cor por artista (mesmo nome = mesma cor) e as 3 proporções do
 # recorte. Testes de unidade: não precisam de servidor nem de navegador.
-etapa "testes do Social único (4b)" bun test scripts/social-cartao.test.ts scripts/social-4b-sem-reticencia.test.ts scripts/social-artista-cor.test.ts scripts/social-4b-recorte.test.ts
+etapa "testes do Social único (4b)" bun test scripts/social-cartao.test.ts scripts/social-4b-sem-reticencia.test.ts scripts/social-artista-cor.test.ts scripts/social-4b-recorte.test.ts scripts/social-interagir-como-perfil.test.ts
 # A rota do tópico de álbum tem de devolver o MESMO álbum da listagem (faixas, encarte,
 # artista do título). Foi o bug de 09/12 no Beta: álbum sem faixa nenhuma e assinado pelo
 # jogador que cadastrou. Roda isolado (usa mock.module), fora do `bun test scripts`.

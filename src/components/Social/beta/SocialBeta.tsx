@@ -20,6 +20,7 @@ import type { Post } from "@/lib/social/tipos";
 import { BarraIdentidade } from "./BarraIdentidade";
 import { anelDoArtista } from "@/lib/social/artistaCor";
 import { FolhaInteragirComo, type OpcaoComo } from "./FolhaInteragirComo";
+import { semPerfilDeRede } from "@/lib/social/interagirComo";
 import { FolhaRedes } from "./FolhaRedes";
 import { FolhaComentarios } from "./FolhaComentarios";
 import { FeedBeta } from "./FeedBeta";
@@ -271,6 +272,7 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
         aberto={folhaComo}
         opcoes={opcoes}
         meusNomes={meusNomes}
+        semPerfil={semPerfilDeRede(opcoes, profiles)}
         ativo={ativo?.nome ?? null}
         aoEscolher={escolherComo}
         aoFechar={() => setFolhaComo(false)}
