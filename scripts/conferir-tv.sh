@@ -99,8 +99,21 @@ motivo_segunda_chance() {
 TENTATIVAS_SERVIDOR="${TENTATIVAS_SERVIDOR:-3}"
 TENTATIVAS_JITTER="${TENTATIVAS_JITTER:-2}"
 
+# DE="<trecho do nome>": retoma a conferência a partir da primeira etapa cujo nome contém o trecho,
+# pulando as de antes. Existe porque uma rodada completa leva ~2 h e o limite de tempo de tarefa em
+# segundo plano já a cortou duas vezes (12/12) depois de 60 etapas boas — repetir tudo do zero gasta
+# duas horas de CPU para reconfirmar o que já passou. Uso: DE=charts-2-3 scripts/conferir-tv.sh
+DE="${DE:-}"
+pulando=0; [ -n "$DE" ] && pulando=1
+
 etapa() { # nome, comando...
   local nome="$1"; shift
+  if [ "$pulando" = 1 ]; then
+    case "$nome" in
+      *"$DE"*) pulando=0 ;;
+      *) echo "PULADO  $nome (DE=$DE)"; return 0 ;;
+    esac
+  fi
   local arq="$LOG/$(echo "$nome" | tr ' /' '__').log"
   local pids_antes motivo tipo limite tentativa=1 sufixo
   while :; do
