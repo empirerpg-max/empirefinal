@@ -8,7 +8,7 @@ export const AREA_EDITOR = "w-full min-w-0 rounded-xl bg-folha-2 px-3 py-2.5 tex
 const BASE = `flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-bold disabled:opacity-50 ${CLASSE_TOQUE}`;
 export const BOTAO_SEC = `${BASE} bg-superficie-2`;
 export const BOTAO_PRI = `${BASE} bg-destaque text-background`;
-export const BOTAO_PERIGO = `${BASE} bg-superficie-2 text-queda`;
+export const BOTAO_PERIGO = `${BASE} bg-superficie-2 text-texto-perigo`;
 /** Botão quadrado de ▲ ▼ ◀ ▶ (alvo de 44 px). */
 export const BOTAO_SETA = `grid size-11 shrink-0 place-items-center rounded-full bg-superficie-2 text-[15px] font-bold disabled:opacity-30 ${CLASSE_TOQUE}`;
 

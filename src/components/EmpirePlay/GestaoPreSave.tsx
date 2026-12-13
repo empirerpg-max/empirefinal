@@ -250,7 +250,7 @@ export function GestaoPreSave({
     <div className="space-y-6 min-w-0">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-black text-texto-principal flex items-center gap-2">
             <Rocket className="size-5 text-texto-fucsia-400 shrink-0" />
             Gestão Pre save
           </h1>
@@ -311,7 +311,7 @@ export function GestaoPreSave({
             <button
               key={c.id}
               onClick={() => setSelecionada(c)}
-              className="w-full flex items-center gap-3 p-3 sm:p-4 rounded-2xl bg-fundo-neutro-800-40 border border-linha hover:border-linha-fucsia-400-40 transition-colors text-left min-w-0"
+              className="w-full flex items-center gap-3 p-3 sm:p-4 rounded-2xl bg-fundo-neutro-800-40 border border-linha-controle hover:border-linha-fucsia-400-40 transition-colors text-left min-w-0"
             >
               {c.capaUrl ? (
                 <img src={driveImg(c.capaUrl, 100)} alt="" className="size-14 rounded-xl object-cover shrink-0" />
@@ -319,7 +319,7 @@ export function GestaoPreSave({
                 <div className="size-14 rounded-xl bg-fundo-neutro-700 shrink-0" />
               )}
               <div className="flex-1 min-w-0">
-                <div className="font-bold text-white truncate">{c.albumTituloFull}</div>
+                <div className="font-bold text-texto-principal truncate">{c.albumTituloFull}</div>
                 <div className="text-xs text-texto-secundario-4 break-words">
                   Lançamento em {formatarDataBR(c.dataLancamento)} ·{" "}
                   {c.modo === "missao" ? "Com missões" : "Só contagem"}

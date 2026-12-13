@@ -133,7 +133,7 @@ function NavegarPorGenero() {
             to="/empire-play/genero/$genero"
             params={{ genero: g }}
             onClick={() => haptic.selection()}
-            className={`flex min-h-[72px] min-w-0 items-end rounded-[14px] px-3 py-2.5 text-left text-white ${CLASSE_TOQUE}`}
+            className={`flex min-h-[72px] min-w-0 items-end rounded-[14px] px-3 py-2.5 text-left text-texto-sobre-midia ${CLASSE_TOQUE}`}
             style={{ background: degradeDe(g) }}
           >
             <b className="min-w-0 break-words text-[15px] font-extrabold leading-tight">{g}</b>

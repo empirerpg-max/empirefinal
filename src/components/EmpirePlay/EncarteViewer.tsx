@@ -55,15 +55,15 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
   return (
     <div className="fixed inset-0 z-[200] bg-veu-100 flex flex-col overflow-hidden">
       <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3">
-        <span className="text-xs font-black uppercase tracking-wide text-white/70">
+        <span className="text-xs font-black uppercase tracking-wide text-texto-sobre-midia-70">
           Encarte · {pagina + 1}/{paginas.length}
         </span>
         <button
           onClick={onClose}
-          className="size-11 rounded-full grid place-items-center text-white group"
+          className="size-11 rounded-full grid place-items-center text-texto-sobre-midia group"
           aria-label="Fechar"
         >
-          <span className="size-8 rounded-full bg-superficie-2 grid place-items-center group-active:bg-superficie-4"><X className="size-4" /></span>
+          <span className="size-8 rounded-full bg-superficie-sobre-midia-2 grid place-items-center group-active:bg-superficie-sobre-midia-4"><X className="size-4" /></span>
         </button>
       </div>
 
@@ -84,7 +84,7 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
               alt={`Encarte, página ${i + 1}`}
               className="max-w-full max-h-full object-contain"
               fallback={
-                <p className="text-xs text-white/50">Não foi possível carregar essa página.</p>
+                <p className="text-xs text-texto-sobre-midia-50">Não foi possível carregar essa página.</p>
               }
             />
           </div>
@@ -94,19 +94,19 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
       {pagina > 0 && (
         <button
           onClick={() => irPara(pagina - 1)}
-          className="absolute left-1 top-1/2 -translate-y-1/2 size-11 rounded-full text-white grid place-items-center group"
+          className="absolute left-1 top-1/2 -translate-y-1/2 size-11 rounded-full text-texto-sobre-midia grid place-items-center group"
           aria-label="Página anterior"
         >
-          <span className="size-9 rounded-full bg-superficie-2 grid place-items-center group-active:bg-superficie-4"><ChevronLeft className="size-4" /></span>
+          <span className="size-9 rounded-full bg-superficie-sobre-midia-2 grid place-items-center group-active:bg-superficie-sobre-midia-4"><ChevronLeft className="size-4" /></span>
         </button>
       )}
       {pagina < paginas.length - 1 && (
         <button
           onClick={() => irPara(pagina + 1)}
-          className="absolute right-1 top-1/2 -translate-y-1/2 size-11 rounded-full text-white grid place-items-center group"
+          className="absolute right-1 top-1/2 -translate-y-1/2 size-11 rounded-full text-texto-sobre-midia grid place-items-center group"
           aria-label="Próxima página"
         >
-          <span className="size-9 rounded-full bg-superficie-2 grid place-items-center group-active:bg-superficie-4"><ChevronRight className="size-4" /></span>
+          <span className="size-9 rounded-full bg-superficie-sobre-midia-2 grid place-items-center group-active:bg-superficie-sobre-midia-4"><ChevronRight className="size-4" /></span>
         </button>
       )}
 
@@ -122,7 +122,7 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
             >
               <span
                 className={`h-1.5 rounded-full transition-all ${
-                  i === pagina ? "w-5 bg-white" : "w-1.5 bg-superficie-6"
+                  i === pagina ? "w-5 bg-texto-sobre-midia" : "w-1.5 bg-superficie-sobre-midia-6"
                 }`}
               />
             </button>

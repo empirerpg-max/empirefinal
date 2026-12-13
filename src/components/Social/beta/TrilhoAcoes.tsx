@@ -38,6 +38,8 @@ export function TrilhoAcoes({
   const botao = alta
     ? "grid min-h-11 min-w-11 place-items-center content-center justify-items-center gap-0.5 px-1"
     : "flex min-h-11 min-w-11 items-center gap-1.5 px-2";
+  const dest = alta ? "text-destaque-sobre-midia" : "text-destaque";
+  const destFill = alta ? "fill-destaque-sobre-midia" : "fill-destaque";
   const cls = (ativo: string | false) => `${botao} text-[11px] font-extrabold tabular-nums disabled:opacity-50 ${CLASSE_TOQUE} ${ativo || base}`;
   const clique = (f?: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -53,9 +55,9 @@ export function TrilhoAcoes({
           : "mt-2 flex min-w-0 flex-wrap items-center gap-0.5"
       }
     >
-      <button type="button" data-acao="curtir" aria-label={euCurti ? "Descurtir" : "Curtir"} aria-pressed={euCurti} onClick={clique(aoCurtir)} className={cls(euCurti && "text-destaque")}>
+      <button type="button" data-acao="curtir" aria-label={euCurti ? "Descurtir" : "Curtir"} aria-pressed={euCurti} onClick={clique(aoCurtir)} className={cls(euCurti && dest)}>
         <motion.span animate={pulso ? { scale: [1, 1.4, 1] } : { scale: 1 }} transition={{ duration: 0.35 }} className="grid">
-          <Heart aria-hidden="true" className={`size-[21px] ${euCurti ? "fill-destaque" : ""}`} />
+          <Heart aria-hidden="true" className={`size-[21px] ${euCurti ? destFill : ""}`} />
         </motion.span>
         <span>{post.analytics.likes}</span>
         {reais > 0 && (
@@ -66,11 +68,11 @@ export function TrilhoAcoes({
             data-selo-real=""
             className={
               alta
-                ? "mt-1 grid justify-items-center gap-px text-[10px] font-extrabold leading-none text-destaque"
-                : "flex items-center gap-[3px] text-[10px] font-extrabold text-destaque"
+                ? `mt-1 grid justify-items-center gap-px text-[10px] font-extrabold leading-none ${dest}`
+                : `flex items-center gap-[3px] text-[10px] font-extrabold ${dest}`
             }
           >
-            <Heart aria-hidden="true" className="size-3 fill-destaque stroke-[2.2]" />
+            <Heart aria-hidden="true" className={`size-3 ${destFill} stroke-[2.2]`} />
             {reais}
           </span>
         )}
@@ -86,7 +88,7 @@ export function TrilhoAcoes({
         aria-pressed={!!repostou}
         disabled={repostando || !aoRepostar}
         onClick={clique(aoRepostar)}
-        className={cls(!!repostou && "text-alta")}
+        className={cls(!!repostou && (alta ? "text-alta-sobre-midia" : "text-alta"))}
       >
         <Repeat2 aria-hidden="true" className="size-[21px]" />
         <span>{nReposts}</span>

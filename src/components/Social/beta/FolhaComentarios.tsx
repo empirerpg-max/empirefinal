@@ -206,7 +206,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                 aria-label="Escrever comentário"
                 placeholder={ctx.ativo ? `Comentar como ${ctx.ativo.nome}…` : "Escolha um perfil para comentar"}
                 disabled={!ctx.ativo}
-                className="h-11 min-w-0 flex-1 rounded-full border border-linha bg-background px-4 text-base text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60"
+                className="h-11 min-w-0 flex-1 rounded-full border border-linha-controle bg-background px-4 text-base text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60"
               />
               <button
                 type="button"

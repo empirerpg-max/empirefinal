@@ -39,12 +39,12 @@ const COMO_SALVAR: Record<ChaveLista, string> = {
   videos: "Toque no ⋮ de um vídeo (em Buscar › Vídeos) e escolha “Salvar na Biblioteca”.",
 };
 const COR: Record<ChaveLista, string> = {
-  minhas: "#7c3aed",
-  comunidade: "#14b8a6",
-  salvos: "#e11d48",
-  artistas: "#0ea5e9",
-  albuns: "#f59e0b",
-  videos: "#10b981",
+  minhas: "var(--lista-cor-minhas)",
+  comunidade: "var(--lista-cor-comunidade)",
+  salvos: "var(--lista-cor-salvos)",
+  artistas: "var(--lista-cor-artistas)",
+  albuns: "var(--lista-cor-albuns)",
+  videos: "var(--lista-cor-videos)",
 };
 const ICONE = { minhas: ListMusic, comunidade: Users, salvos: Heart, artistas: UserRound, albuns: Disc3, videos: Video } as const;
 
@@ -255,7 +255,7 @@ export default function BibliotecaCatalogo() {
               }}
               className={`flex min-h-[56px] w-full min-w-0 items-center gap-3 px-3 py-2 text-left hover:bg-superficie-2 ${CLASSE_TOQUE}`}
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-[10px] text-white" style={{ background: COR[c] }}>
+              <span className="grid size-9 shrink-0 place-items-center rounded-[10px] text-texto-sobre-midia" style={{ background: COR[c] }}>
                 <Icone aria-hidden="true" className="size-[18px]" />
               </span>
               <b className="min-w-0 flex-1 break-words text-sm font-bold">{TITULO[c]}</b>

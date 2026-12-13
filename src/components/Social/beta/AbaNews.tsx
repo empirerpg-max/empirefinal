@@ -56,7 +56,7 @@ async function enviarImagem(file: File): Promise<string | null> {
 function Capa({ item, classe, selo }: { item: NewsItem; classe: string; selo?: boolean }) {
   const vazio = (
     <div className="flex h-full w-full items-center justify-center bg-superficie-1">
-      <Newspaper aria-hidden="true" className="size-12 text-texto-secundario/40" />
+      <Newspaper aria-hidden="true" className="size-12 text-icone-vazio" />
     </div>
   );
   return (
@@ -249,7 +249,7 @@ export function AbaNews({ postId, aoConsumirPostId }: { postId?: string; aoConsu
       {lista.isPending && <div aria-hidden="true" className="h-40 animate-pulse rounded-[1.75rem] bg-superficie-1 motion-reduce:animate-none" />}
       {lista.isSuccess && news.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <Newspaper aria-hidden="true" className="size-10 text-texto-secundario/40" />
+          <Newspaper aria-hidden="true" className="size-10 text-icone-vazio" />
           <p className="text-xs font-black uppercase text-texto-secundario">Sem manchetes no momento</p>
         </div>
       )}

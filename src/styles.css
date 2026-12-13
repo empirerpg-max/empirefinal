@@ -156,6 +156,35 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-vidro-selo: var(--vidro-selo);
   --color-texto-sobre-midia: var(--texto-sobre-midia);
   --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
+  --color-texto-sobre-midia-70: var(--texto-sobre-midia-70);
+  --color-texto-sobre-midia-50: var(--texto-sobre-midia-50);
+  --color-nome-cor-0: var(--nome-cor-0);
+  --color-nome-cor-1: var(--nome-cor-1);
+  --color-nome-cor-2: var(--nome-cor-2);
+  --color-nome-cor-3: var(--nome-cor-3);
+  --color-nome-cor-4: var(--nome-cor-4);
+  --color-nome-cor-5: var(--nome-cor-5);
+  --color-nome-cor-6: var(--nome-cor-6);
+  --color-nome-cor-7: var(--nome-cor-7);
+  --color-nome-cor-8: var(--nome-cor-8);
+  --color-nome-cor-9: var(--nome-cor-9);
+  --color-nome-cor-10: var(--nome-cor-10);
+  --color-nome-cor-11: var(--nome-cor-11);
+  --color-lista-cor-minhas: var(--lista-cor-minhas);
+  --color-lista-cor-comunidade: var(--lista-cor-comunidade);
+  --color-lista-cor-salvos: var(--lista-cor-salvos);
+  --color-lista-cor-artistas: var(--lista-cor-artistas);
+  --color-lista-cor-albuns: var(--lista-cor-albuns);
+  --color-lista-cor-videos: var(--lista-cor-videos);
+  --color-texto-perigo: var(--texto-perigo);
+  --color-superficie-sobre-midia-2: var(--superficie-sobre-midia-2);
+  --color-superficie-sobre-midia-4: var(--superficie-sobre-midia-4);
+  --color-superficie-sobre-midia-6: var(--superficie-sobre-midia-6);
+  --color-destaque-sobre-midia: var(--destaque-sobre-midia);
+  --color-alta-sobre-midia: var(--alta-sobre-midia);
+  --color-selo-sobre-midia: var(--selo-sobre-midia);
+  --color-selo-sobre-midia-fg: var(--selo-sobre-midia-fg);
+  --color-linha-destaque-controle: var(--linha-destaque-controle);
   --color-artista-0-a: var(--artista-0-a);
   --color-artista-0-b: var(--artista-0-b);
   --color-artista-1-a: var(--artista-1-a);
@@ -420,6 +449,15 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-icone-fucsia-500: var(--icone-fucsia-500);
   --color-icone-rosado-500: var(--icone-rosado-500);
   --color-icone-vermelho-500: var(--icone-vermelho-500);
+  --color-texto-principal: var(--texto-principal);
+  --color-texto-sobre-midia-85: var(--texto-sobre-midia-85);
+  --color-texto-sobre-midia-70: var(--texto-sobre-midia-70);
+  --color-texto-sobre-midia-60: var(--texto-sobre-midia-60);
+  --color-texto-sobre-midia-40: var(--texto-sobre-midia-40);
+  --color-linha-sobre-midia: var(--linha-sobre-midia);
+  --color-linha-controle-4: var(--linha-controle-4);
+  --color-cartao-edicao: var(--cartao-edicao);
+  --color-icone-vazio: var(--icone-vazio);
 }
 
 :root {
@@ -498,6 +536,34 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --alta: #10b981;
   --queda: #f87171;
   --ouro: #fbbf24;
+  /* Lote C (modo claro): cor fixa por nome nos comentários (corDoNome). Escuro = hex de sempre; claro = mesmo matiz escurecido p/ 4,5:1 sobre branco e sobre --superficie-2. */
+  --nome-cor-0: #FF6B6B;
+  --nome-cor-1: #4ECDC4;
+  --nome-cor-2: #FFD93D;
+  --nome-cor-3: #A78BFA;
+  --nome-cor-4: #F59E0B;
+  --nome-cor-5: #38BDF8;
+  --nome-cor-6: #FB7185;
+  --nome-cor-7: #34D399;
+  --nome-cor-8: #F472B6;
+  --nome-cor-9: #60A5FA;
+  --nome-cor-10: #FF8FB1;
+  --nome-cor-11: #6FCF97;
+  /* Lote C: tile de cor de cada lista da Biblioteca (ícone branco em cima). Escuro = hex de sempre; claro escurecido p/ o ícone branco chegar a 3:1. */
+  --lista-cor-minhas: #7c3aed;
+  --lista-cor-comunidade: #14b8a6;
+  --lista-cor-salvos: #e11d48;
+  --lista-cor-artistas: #0ea5e9;
+  --lista-cor-albuns: #f59e0b;
+  --lista-cor-videos: #10b981;
+  /* Lote C: texto de ação destrutiva sobre --superficie-2 (era text-queda). Escuro = --queda; claro escurecido p/ 4,5:1 sobre #e7e3f3. */
+  --texto-perigo: #f87171;
+  /* Lote C: botões em vidro sobre foto/preto (visualizador de encarte): iguais nos dois temas, de propósito. */
+  --texto-sobre-midia-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-sobre-midia-50: color-mix(in oklab, var(--color-white) 50%, transparent);
+  --superficie-sobre-midia-2: color-mix(in oklab, var(--color-white) 10%, transparent);
+  --superficie-sobre-midia-4: color-mix(in oklab, var(--color-white) 20%, transparent);
+  --superficie-sobre-midia-6: color-mix(in oklab, var(--color-white) 30%, transparent);
   /* Barra só-admin da sala da TV (protótipo .tvAdminBtn.ini #047857, .fim #ef4444, .tvAdminTag #f59e0b/#111); iguais no claro. */
   --admin-iniciar: #047857;
   --admin-encerrar: #ef4444;
@@ -797,6 +863,27 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   /* Telas fixas de tela cheia (Charts, TV) e painéis do topo (busca, sino). */
   --casca-tela-topo: calc(4rem + env(safe-area-inset-top));
   --casca-tela-baixo: calc(4rem + env(safe-area-inset-bottom));
+  /* Social: acento e selo SOBRE foto (trilho de vidro): iguais nos dois temas, a foto não muda. */
+  --destaque-sobre-midia: #957af8;
+  --alta-sobre-midia: #10b981;
+  --selo-sobre-midia: oklch(0.78 0.22 145);
+  --selo-sobre-midia-fg: oklch(0.12 0 0);
+  --linha-destaque-controle: color-mix(in oklab, #957af8 30%, transparent);
+
+  /* Lote B (Task 8): tokens de Charts/Imprensa/Gênero (valores = a cor crua que substituem). */
+  --texto-principal: var(--color-white);
+  /* Mesmo valor nos dois temas: texto/borda em cima de foto, vídeo ou leitor de tela preta. */
+  --texto-sobre-midia-85: color-mix(in oklab, var(--color-white) 85%, transparent);
+  --texto-sobre-midia-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-sobre-midia-60: color-mix(in oklab, var(--color-white) 60%, transparent);
+  --texto-sobre-midia-40: color-mix(in oklab, var(--color-white) 40%, transparent);
+  --linha-sobre-midia: color-mix(in oklab, var(--color-white) 10%, transparent);
+  /* Borda de controle do botão de vidro (era border-linha-4). */
+  --linha-controle-4: color-mix(in oklab, var(--color-white) 20%, transparent);
+  /* Fundo do cartão "Best New Track" (era bg-veu-100 = preto): no claro vira branco com texto de tema. */
+  --cartao-edicao: black;
+  /* Ícone decorativo de capa vazia (era text-texto-secundario/40). */
+  --icone-vazio: color-mix(in oklab, var(--texto-secundario) 40%, transparent);
 }
 
 .dark {
@@ -870,6 +957,32 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --alta: #087a54;
   --queda: #d1323a;
   --ouro: #92400e;
+  /* Lote C: cor por nome nos comentários, escurecida para AA no claro (mesmo matiz). */
+  --nome-cor-0: #ce0000;
+  --nome-cor-1: #1f6f6a;
+  --nome-cor-2: #7a6200;
+  --nome-cor-3: #6a3af7;
+  --nome-cor-4: #8d5a06;
+  --nome-cor-5: #056c99;
+  --nome-cor-6: #cb0622;
+  --nome-cor-7: #197151;
+  --nome-cor-8: #c30f6d;
+  --nome-cor-9: #0760cf;
+  --nome-cor-10: #ca003d;
+  --nome-cor-11: #267246;
+  /* Lote C: tiles da Biblioteca, tom que dá 3:1 ao ícone branco. */
+  --lista-cor-minhas: #7c3aed;
+  --lista-cor-comunidade: #12a191;
+  --lista-cor-salvos: #e11d48;
+  --lista-cor-artistas: #0d97d6;
+  --lista-cor-albuns: #c78008;
+  --lista-cor-videos: #0ea271;
+  --texto-perigo: #bc242d;
+  --texto-sobre-midia-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-sobre-midia-50: color-mix(in oklab, var(--color-white) 50%, transparent);
+  --superficie-sobre-midia-2: color-mix(in oklab, var(--color-white) 10%, transparent);
+  --superficie-sobre-midia-4: color-mix(in oklab, var(--color-white) 20%, transparent);
+  --superficie-sobre-midia-6: color-mix(in oklab, var(--color-white) 30%, transparent);
   --aviso-chat-texto: #a21caf;
   /* Iguais ao escuro de propósito: trilho e véu ficam sobre foto (ver o comentário em :root). */
   --vidro-acoes: rgba(2, 6, 23, 0.42);
@@ -1161,6 +1274,23 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --gradient-card: linear-gradient(135deg, #ffffff, #f1eff9);
   --gradient-hero: linear-gradient(180deg, rgba(36, 22, 78, 0.08), #f6f5fc 70%);
 
+  /* Social: acento e selo SOBRE foto (trilho de vidro): iguais nos dois temas, a foto não muda. */
+  --destaque-sobre-midia: #957af8;
+  --alta-sobre-midia: #10b981;
+  --selo-sobre-midia: oklch(0.78 0.22 145);
+  --selo-sobre-midia-fg: oklch(0.12 0 0);
+  --linha-destaque-controle: rgba(108, 76, 232, 0.8); /* 3:1+ sobre o tom destaque/10 */
+
+  /* Lote B (Task 8): tokens de Charts/Imprensa/Gênero. */
+  --texto-principal: #16131f;
+  --texto-sobre-midia-85: rgba(255, 255, 255, 0.85);
+  --texto-sobre-midia-70: rgba(255, 255, 255, 0.7);
+  --texto-sobre-midia-60: rgba(255, 255, 255, 0.6);
+  --texto-sobre-midia-40: rgba(255, 255, 255, 0.4);
+  --linha-sobre-midia: rgba(255, 255, 255, 0.1);
+  --linha-controle-4: rgba(36, 22, 78, 0.5);
+  --cartao-edicao: #ffffff;
+  --icone-vazio: color-mix(in oklab, #565068 70%, transparent);
 }
 
 @layer base {

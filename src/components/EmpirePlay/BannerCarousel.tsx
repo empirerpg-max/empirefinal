@@ -77,7 +77,7 @@ export function BannerCarousel() {
 
         {current.legenda && (
           <div className="absolute left-2.5 bottom-2.5 sm:left-3.5 sm:bottom-3.5 max-w-[78%] sm:max-w-[60%] rounded-xl sm:rounded-2xl bg-veu-35 backdrop-blur-xl border border-linha-3 shadow-lg px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col items-start gap-1.5 sm:gap-2">
-            <p className="text-[11px] sm:text-sm font-bold text-white leading-snug line-clamp-2">
+            <p className="text-[11px] sm:text-sm font-bold text-texto-sobre-midia leading-snug line-clamp-2">
               {current.legenda}
             </p>
             {current.link_destino && (

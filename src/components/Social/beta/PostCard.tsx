@@ -145,7 +145,7 @@ function PostCardBase({
         haptic.selection();
         void navigate({ to: "/empire-play/forum", search: { tab: post.material!.tipo === "album" ? "albuns" : "musicas", id: post.material!.topicId } as never });
       }}
-      className={`flex min-h-16 w-full min-w-0 items-stretch overflow-hidden rounded-2xl border border-linha bg-superficie-1 text-left ${CLASSE_TOQUE}`}
+      className={`flex min-h-16 w-full min-w-0 items-stretch overflow-hidden rounded-2xl border border-linha-controle bg-superficie-1 text-left ${CLASSE_TOQUE}`}
     >
       <span className="grid size-16 shrink-0 place-items-center overflow-hidden bg-superficie-2">
         <SmartImg
@@ -192,7 +192,7 @@ function PostCardBase({
         <span className="min-w-0 flex-1 py-1">
           <span className={`flex min-w-0 flex-wrap items-center gap-x-1 text-[14.5px] font-extrabold leading-tight ${sm ? "text-texto-sobre-midia" : "text-foreground"}`}>
             <span className="min-w-0 break-words">{post.autor}</span>
-            <VerifiedBadge className="size-3.5 shrink-0" />
+            <VerifiedBadge className={`size-3.5 shrink-0 ${sm ? "[--primary:var(--selo-sobre-midia)] [--primary-foreground:var(--selo-sobre-midia-fg)]" : ""}`} />
             {meu && <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-black uppercase ${sm ? "bg-vidro-acoes text-texto-sobre-midia" : "bg-destaque/20 text-destaque"}`}>Você</span>}
             {blackout && (
               <span className={`flex shrink-0 items-center gap-1 text-[11px] font-black uppercase ${sm ? "text-texto-sobre-midia-suave" : "text-texto-secundario"}`}>

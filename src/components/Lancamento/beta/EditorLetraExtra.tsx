@@ -11,7 +11,9 @@ import { AREA_EDITOR, BOTAO_PRI, Grupo, Secao } from "./PecasEditor";
 import type { EditorEstado } from "./useEditorLancamento";
 
 function LinhaBotao({ icone, titulo, apoio, onClick, desabilitada, inv }: { icone: React.ReactNode; titulo: string; apoio: string; onClick?: () => void; desabilitada?: boolean; inv?: string }) {
+  // O filete entre as linhas (divide-y do Grupo) cai neste <div>, não no <button>: divisor não é borda de controle.
   return (
+    <div className="min-w-0">
     <button type="button" data-inv={inv} disabled={desabilitada} onClick={onClick} className={`flex min-h-14 w-full min-w-0 items-center gap-3 px-4 py-2 text-left disabled:opacity-60 ${CLASSE_TOQUE}`}>
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-superficie-2">{icone}</span>
       <span className="min-w-0 flex-1">
@@ -20,6 +22,7 @@ function LinhaBotao({ icone, titulo, apoio, onClick, desabilitada, inv }: { icon
       </span>
       {!desabilitada && <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-secundario" />}
     </button>
+    </div>
   );
 }
 

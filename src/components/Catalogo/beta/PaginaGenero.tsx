@@ -54,7 +54,7 @@ export default function PaginaGenero({ genero }: { genero: string }) {
     <div className="min-w-0">
       <div
         data-inv-hero=""
-        className="relative mx-4 mb-1 mt-1 flex h-[150px] min-w-0 flex-col justify-end overflow-hidden rounded-[18px] p-4 text-white"
+        className="relative mx-4 mb-1 mt-1 flex h-[150px] min-w-0 flex-col justify-end overflow-hidden rounded-[18px] p-4 text-texto-sobre-midia"
         style={{ background: degradeDe(nome) }}
       >
         <span className="absolute left-3 top-3 rounded-full bg-veu-35 px-2.5 py-0.5 text-[11px] font-extrabold uppercase">Gênero</span>

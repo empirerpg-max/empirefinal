@@ -190,7 +190,7 @@ export function ExtraMaterialButtons({
         {temShop && (
           <button
             onClick={() => setAberto("shop")}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-fundo-neutro-950-80 border border-linha text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-fundo-neutro-950-80 border border-linha-controle text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30 transition-colors"
           >
             <ShoppingBag className="size-3.5" /> Shop
           </button>
@@ -198,7 +198,7 @@ export function ExtraMaterialButtons({
         {temInfo && (
           <button
             onClick={() => setAberto("info")}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-fundo-neutro-950-80 border border-linha text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-fundo-neutro-950-80 border border-linha-controle text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30 transition-colors"
           >
             <Info className="size-3.5" /> Info
           </button>
@@ -209,7 +209,7 @@ export function ExtraMaterialButtons({
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-colors ${
               visualAtivo
                 ? "bg-fundo-esmeralda-500 text-black border-linha-esmeralda-500"
-                : "bg-fundo-neutro-950-80 border-linha text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30"
+                : "bg-fundo-neutro-950-80 border-linha-controle text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30"
             }`}
           >
             <Sparkles className="size-3.5" /> {visualAtivo ? "Voltar ao normal" : "Visual"}

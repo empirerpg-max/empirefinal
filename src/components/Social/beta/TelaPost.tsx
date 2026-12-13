@@ -177,7 +177,7 @@ export function TelaPost({
                 type="button"
                 data-linha-reais=""
                 onClick={() => aoAbrirCurtidasReais(post)}
-                className={`mt-3.5 flex min-h-11 w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-[14px] border border-destaque/30 bg-destaque/10 px-3 py-2.5 text-left text-[12.5px] font-bold text-foreground ${CLASSE_TOQUE}`}
+                className={`mt-3.5 flex min-h-11 w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-[14px] border border-linha-destaque-controle bg-destaque/10 px-3 py-2.5 text-left text-[12.5px] font-bold text-foreground ${CLASSE_TOQUE}`}
               >
                 <Heart aria-hidden="true" className="size-4 shrink-0 fill-destaque text-destaque" />
                 <span className="min-w-0 break-words">

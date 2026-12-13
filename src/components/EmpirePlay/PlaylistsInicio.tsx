@@ -153,7 +153,7 @@ function Destaque({
     <button
       type="button"
       onClick={() => onAbrir(d.id)}
-      className="group relative block w-full overflow-hidden rounded-3xl border border-linha bg-fundo-neutro-900 text-left active:scale-[0.99] transition-transform"
+      className="group relative block w-full overflow-hidden rounded-3xl border border-linha-controle bg-fundo-neutro-900 text-left active:scale-[0.99] transition-transform"
     >
       {/* Fundo: a capa da #1, escurecida para leitura. */}
       <div className="absolute inset-0 sm:scale-110 sm:blur-2xl sm:opacity-80">
@@ -164,19 +164,19 @@ function Destaque({
 
       <div className="relative flex min-h-[250px] items-end gap-6 p-5 sm:min-h-[280px] sm:p-8">
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-white">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-texto-sobre-midia">
             <span className="size-2 shrink-0 rounded-full bg-fundo-vermelho-500 animate-pulse motion-reduce:animate-none" />
             Mais quente agora
           </span>
           <span
             role="heading"
             aria-level={2}
-            className="mt-1.5 block uppercase text-white leading-[0.95] break-words [overflow-wrap:anywhere]"
+            className="mt-1.5 block uppercase text-texto-sobre-midia leading-[0.95] break-words [overflow-wrap:anywhere]"
             style={{ fontFamily: FONTE_TITULO, fontSize: "clamp(30px, 8.5vw, 60px)" }}
           >
             {d.titulo}
           </span>
-          <p className="mt-2.5 max-w-2xl text-[13px] sm:text-sm font-semibold leading-snug text-white/85 break-words [overflow-wrap:anywhere]">
+          <p className="mt-2.5 max-w-2xl text-[13px] sm:text-sm font-semibold leading-snug text-texto-sobre-midia-85 break-words [overflow-wrap:anywhere]">
             {linha}
           </p>
           <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wide text-black">
@@ -212,7 +212,7 @@ function Prateleira({
   return (
     <section>
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="text-base sm:text-lg font-black tracking-tight text-white">{titulo}</h2>
+        <h2 className="text-base sm:text-lg font-black tracking-tight text-texto-principal">{titulo}</h2>
         {legenda && <span className="text-[11px] font-semibold text-texto-secundario-4">{legenda}</span>}
         {acoes}
       </div>
@@ -278,7 +278,7 @@ function CartaoCapa({
           <div className="absolute inset-0 bg-gradient-to-t from-veu-90 via-veu-25 to-veu-5" />
         </div>
         {cartao.aoVivo && (
-          <span className="relative -ml-0.5 -mt-0.5 inline-flex self-start items-center gap-1 rounded-full bg-veu-60 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white backdrop-blur-sm">
+          <span className="relative -ml-0.5 -mt-0.5 inline-flex self-start items-center gap-1 rounded-full bg-veu-60 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-texto-sobre-midia backdrop-blur-sm">
             <span className="size-1.5 shrink-0 rounded-full bg-fundo-vermelho-500 animate-pulse motion-reduce:animate-none" />
             Ao vivo
           </span>
@@ -286,7 +286,7 @@ function CartaoCapa({
         <span
           role="heading"
           aria-level={3}
-          className="relative mt-auto block pt-2 uppercase text-white leading-[1.02] break-words [overflow-wrap:anywhere]"
+          className="relative mt-auto block pt-2 uppercase text-texto-sobre-midia leading-[1.02] break-words [overflow-wrap:anywhere]"
           style={{
             fontFamily: FONTE_TITULO,
             fontSize: fonteDoTitulo(cartao.titulo),

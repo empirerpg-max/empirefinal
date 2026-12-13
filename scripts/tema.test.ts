@@ -245,3 +245,42 @@ describe("borda de controle no claro chega a 3:1 e não mexe no escuro", () => {
     expect(bloco("@theme inline")["--color-linha-controle"]).toBe("var(--linha-controle)");
   });
 });
+
+// --- Catracas genéricas: valem para QUALQUER token novo, sem lista para manter ----------------
+// Fase 5: cada lote da varredura do claro minta tokens novos. Em vez de listar um por um (lista
+// que ninguém atualiza), a regra vira conta: quem se chama "sobre-midia" tem de valer o MESMO nos
+// dois temas (a foto não muda de cor quando o tema muda) e quem se chama "*-controle" tem de
+// chegar aos 3:1 que a WCAG 1.4.11 pede do contorno que mostra onde tocar.
+describe("catracas genéricas dos tokens de tema", () => {
+  const claro = efetivoClaro();
+  const escuro = efetivoEscuro();
+
+  const sobreMidia = Object.keys(escuro).filter((k) => k.includes("sobre-midia"));
+  test("existe token de sobre-mídia para conferir", () => {
+    expect(sobreMidia.length).toBeGreaterThan(0);
+  });
+  for (const k of sobreMidia) {
+    test(`${k} vale o mesmo nos dois temas (a foto não muda de cor com o tema)`, () => {
+      expect(claro[k]).toBeDefined();
+      expect(normalizar(claro[k]!)).toEqual(normalizar(escuro[k]!));
+    });
+  }
+
+  const controles = Object.keys(claro).filter((k) => /-controle$/.test(k));
+  test("existe token de borda de controle para conferir", () => {
+    expect(controles.length).toBeGreaterThan(0);
+  });
+  for (const k of controles) {
+    test(`${k} tem 3:1 no claro sobre --folha e sobre --superficie-1`, () => {
+      for (const fundo of ["--folha", "--superficie-1"] as const) {
+        const base = claro[fundo]!;
+        expect(contraste(sobre(claro[k]!, base), base)).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
+
+  test("todo token do escuro tem valor no claro (nenhum cai no legado sem querer)", () => {
+    const faltando = Object.keys(escuro).filter((k) => claro[k] === undefined);
+    expect(faltando).toEqual([]);
+  });
+});

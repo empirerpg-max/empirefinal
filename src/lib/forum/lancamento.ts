@@ -105,7 +105,8 @@ export function trechoDoComentario(texto: string, max = 90): string {
   return limpo.length > max ? `${limpo.slice(0, max - 1).trimEnd()}…` : limpo;
 }
 
-const CORES_NOME = ["#FF6B6B", "#4ECDC4", "#FFD93D", "#A78BFA", "#F59E0B", "#38BDF8", "#FB7185", "#34D399", "#F472B6", "#60A5FA", "#FF8FB1", "#6FCF97"];
+// Tokens `--nome-cor-N` (styles.css): no escuro são exatamente os 12 hex de sempre; no claro, o mesmo matiz escurecido (AA).
+const CORES_NOME = Array.from({ length: 12 }, (_, i) => `var(--nome-cor-${i})`);
 /** Cor fixa por nome (mesma ideia do Fórum de hoje). */
 export function corDoNome(seed: string): string {
   let h = 0;
