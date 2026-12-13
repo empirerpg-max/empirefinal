@@ -41,6 +41,13 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+26. **Peça reaproveitada traz dependência silenciosa junto.** Montar a `TelaPost` numa tela
+    nova compilou, passou no tsc e passou em 255 checagens de roteiro — e mesmo assim o botão
+    de tela cheia não fazia nada, porque o contexto que a tela entregava tinha os dois
+    `abrir*` vazios. Nenhum erro em lugar nenhum. **Ao reaproveitar um componente, listar o que
+    ele chama do contexto/props de função e provar cada um no roteiro**, não só o que a tela
+    nova desenha. Virou a regra 6b de `docs/beta-fundacoes.md`.
+
 22. **`IN (...)` cega o índice do D1; `UNION ALL` por valor usa.** No Explorar (13/12),
     `lower(tipo) IN ('instagram','tiktok')` lia **682 linhas** onde `lower(tipo) = lower(?)` lia 36 —
     o índice `(lower(tipo), data_ms DESC, linha ASC)` não serve uma lista. Um ramo por valor, cada um

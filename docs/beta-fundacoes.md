@@ -158,6 +158,13 @@ Registrados como utilitários Tailwind (`bg-superficie-1`, `text-texto-secundari
    ícone `shrink-0`, texto `truncate` — exceto itens de fileira de abas,
    que ficam inteiros e a fileira rola.
 6. **Admin** só por `useIsAdmin()`; jogador por `useJogador()`.
+6b. **Quem monta `TelaPost` (ou qualquer peça que chame `ctx.abrirTikTok`/`ctx.abrirFoto`)
+   tem de embrulhar o contexto.** O ctx que a `SocialBeta` cria tem esses dois **vazios**
+   (`SocialBeta.tsx:93-94`): quem abre o visualizador é a tela que o monta, com o seu próprio
+   estado. `FeedBeta`, `PaginaPerfil` e `FolhaExplorar` fazem isso. Esquecer não dá erro
+   nenhum — o botão "Abrir o vídeo em tela cheia" simplesmente não faz nada (foi o que
+   aconteceu na folha do Explorar, achado só na revisão de 14/12). Tela nova que mostra post
+   trava isso no roteiro, como o bloco `tela-cheia` de `social-explorar.mjs`.
 7. **Cores novas** por token, não por classe solta (`bg-white/5` etc.).
 8. **Layout largo (tablet/computador)**: tela fixa (`fixed`) usa `left: var(--casca-esquerda)` e `bottom: var(--casca-tela-baixo)`
    (`ESTILO_TELA_FIXA` em `src/components/Lancamento/beta/telaFixa.ts`), nunca `inset-0` puro: a lateral e a barra do player
