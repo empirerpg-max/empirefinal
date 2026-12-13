@@ -676,7 +676,18 @@ registrado em "Depois de tudo no main".
    centrado, mas o coraçãozinho saía 4,7 px à esquerda do coração grande (341,8 contra 346,5). Agora é ícone
    no eixo e número embaixo, como os outros. Commit `c514640`; checagem automática no bloco `trilho` do
    `social-4b.mjs` (centro X de todo ícone do trilho em pé tem de bater, tolerância 0,6 px).
-2. ⏳ **A legenda deve nascer EMBAIXO da imagem, não por cima.** Palavras dele: *"quando clica em 'mais' é que
+2. ✅ **A legenda nasce EMBAIXO da imagem** (feito em 13/12). No cartão alto a legenda saiu de cima da foto e
+   vive no chão do cartão, aberta ou fechada; por cima da foto ficou só a linha do autor, e o véu escuro
+   (`veu-midia-gradiente`) caiu de `h-[70%]` para `h-[32%]` da altura da mídia — era ele que comia a imagem.
+   Sumiu o salto por portal (`destinoAberto`/`chao`). Trava nova no bloco `legenda` do `social-4b.mjs`: a
+   legenda FECHADA também tem de ficar fora da caixa da mídia. Rodado: `social-4b` inteiro, 904/904.
+   **Atenção à história do Git:** essa mudança de código está dentro do commit `1171ece`, cuja mensagem fala
+   só de documentação — um `git add -A` a varreu junto. A correção da história foi bloqueada pelo ambiente
+   (reescrever o que já subiu), e a branch foi devolvida ao estado publicado para não ficar divergente.
+   Se for preciso achar o diff da legenda, é o `1171ece` (arquivos `PostCard.tsx` e `social-4b.mjs`).
+   Pendente de gosto do dono: o véu em 32% pode ir para 24% ou 40% se ele achar pesado numa foto real.
+
+   Pedido original (para registro):  Palavras dele: *"quando clica em 'mais' é que
    o texto cai e fica mais bonitinho. acho que o texto padrão deveria cair também, mesmo sendo curto"*, e
    antes: *"a imagem das postagens ainda está sendo coberta pelas informações ao redor... tem imagem que tá
    sendo cortada quase toda por causa do texto"*. Hoje (`PostCard.tsx`, ramo `alta`) a legenda fica dentro do
