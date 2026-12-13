@@ -344,13 +344,29 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
  * vencer na cascata quando for aplicado.
  */
 .tema-claro {
-  --superficie-1: #f2f2f7;
-  --superficie-2: #e5e5ea;
-  --texto-secundario: #55555c;
-  --linha: rgba(0, 0, 0, 0.1);
+  /* Paleta "violeta frio" (decisão do dono, 14/12). Contraste AA travado em scripts/tema-claro-contraste.test.ts. */
+  --background: #f6f5fc;
+  --foreground: #16131f;
+  --card: #ffffff;
+  --card-foreground: #16131f;
+  --popover: #ffffff;
+  --popover-foreground: #16131f;
+  --muted: #e7e3f3;
+  --muted-foreground: #565068;
+  --secondary: #e7e3f3;
+  --secondary-foreground: #16131f;
+  --border: rgba(36, 22, 78, 0.13);
+  --input: rgba(36, 22, 78, 0.13);
+  --ring: #6c4ce8;
+  --surface: #f1eff9;
+  --surface-2: #e7e3f3;
+  --superficie-1: #f1eff9;
+  --superficie-2: #e7e3f3;
+  --texto-secundario: #565068;
+  --linha: rgba(36, 22, 78, 0.13);
   --destaque: #6c4ce8;
-  --folha: #f2f2f7;
-  --folha-2: #e5e5ea;
+  --folha: #ffffff;
+  --folha-2: #f1eff9;
   --ao-vivo: #d61f35;
   --alta: #087a54;
   --queda: #d1323a;
