@@ -133,7 +133,7 @@ foram escritos com o mesmo valor delas:
 | `bg-white/5` | 278 | `--superficie-1` | `color-mix(in oklab, white 5%, transparent)` |
 | `bg-white/10` | 84 | `--superficie-2` | `color-mix(in oklab, white 10%, transparent)` |
 
-São **1.014 das 5.056 ocorrências (20%)**. Nas outras o token mais próximo tem outro
+São **1.013 das 5.056 ocorrências (20%)** (o levantamento dizia 1.014; o substituidor e um `grep` independente dão 1.013 — erro de um na medição à mão). Nas outras o token mais próximo tem outro
 valor: `text-neutral-400` é `#a3a3a3`, mas `--texto-secundario` no escuro é
 `oklch(0.704 0.04 256.788)` (mais escuro e puxado para o azul); `text-emerald-400` não é
 o `--alta` (`#10b981`, que é o emerald-500); `bg-neutral-900` (`#171717`) não é o
