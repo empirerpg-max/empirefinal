@@ -2749,7 +2749,7 @@ function ParticipantesPanel({ rows, loading }: { rows: PresencaRow[]; loading: b
               <span className={`min-w-0 font-semibold truncate ${colorFor(p.nome)}`}>{p.nome}</span>
               {/* % do servidor = o que vai ser creditado (0% também); minutos só como informação. */}
               <span className="flex items-baseline gap-1.5 shrink-0 ml-2 tabular-nums">
-                <span className="text-[10px] text-muted-foreground/70">{fmtMin(p.watched_seconds)}</span>
+                <span className="text-[10px] text-texto-secundario-70">{fmtMin(p.watched_seconds)}</span>
                 <span className="text-xs font-semibold text-foreground">{`${Math.round(p.percentual)}%`}</span>
               </span>
             </li>

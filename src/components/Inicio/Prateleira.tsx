@@ -53,7 +53,7 @@ export { degradeDe } from "@/lib/inicio/degrades";
 export function CapaReserva({ chave, rotulo }: { chave: string; rotulo?: string }) {
   return (
     <span
-      className="grid size-full items-end justify-items-start p-2.5 text-[15px] font-bold uppercase leading-[0.95] tracking-[-0.03em] text-white [text-shadow:0_1px_8px_rgba(0,0,0,.35)]"
+      className="grid size-full items-end justify-items-start p-2.5 text-[15px] font-bold uppercase leading-[0.95] tracking-[-0.03em] text-texto-sobre-midia [text-shadow:0_1px_8px_rgba(0,0,0,.35)]"
       style={{ background: degradeDe(chave) }}
     >
       {rotulo && <span className="line-clamp-3 w-full break-words text-left">{rotulo}</span>}

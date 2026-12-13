@@ -137,6 +137,8 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-texto-secundario: var(--texto-secundario);
   --color-linha: var(--linha);
   --color-linha-controle: var(--linha-controle);
+  --color-sobre-destaque: var(--sobre-destaque);
+  --color-texto-secundario-70: var(--texto-secundario-70);
   --color-destaque: var(--destaque);
   --color-folha: var(--folha);
   --color-folha-2: var(--folha-2);
@@ -527,6 +529,13 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
      (o pixel do escuro não muda); no claro é mais forte. Borda de contêiner/divisor
      continua usando --linha. */
   --linha-controle: color-mix(in oklab, var(--color-white) 10%, transparent);
+  /* Texto/ícone EM CIMA do preenchimento de acento (bg-destaque). No escuro o acento é claro
+     (#957af8) e o texto é preto; no claro o acento é #6c4ce8 e o preto mede 3,84:1 — abaixo de AA —
+     então vira branco (5,47:1). Um token, os dois temas. */
+  --sobre-destaque: var(--color-black);
+  /* `text-muted-foreground/70` em texto de 10 px: no claro o cinza a 70% sobre branco fica em
+     3,96:1. No escuro vale exatamente a mesma mistura de hoje; no claro fica opaco (7,66:1). */
+  --texto-secundario-70: color-mix(in oklab, var(--texto-secundario) 70%, transparent);
   --destaque: #957af8;
   /* Fundo opaco das folhas do Beta e dos blocos dentro delas (protótipo:
      --p-surface #0f172a e --p-surface2 #1e293b). */
@@ -866,9 +875,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   /* Social: acento e selo SOBRE foto (trilho de vidro): iguais nos dois temas, a foto não muda. */
   --destaque-sobre-midia: #957af8;
   --alta-sobre-midia: #10b981;
-  --selo-sobre-midia: oklch(0.78 0.22 145);
-  --selo-sobre-midia-fg: oklch(0.12 0 0);
-  --linha-destaque-controle: color-mix(in oklab, #957af8 30%, transparent);
+  --selo-sobre-midia: oklch(0.929 0.013 255.508);
+  --selo-sobre-midia-fg: oklch(0.208 0.042 265.755);
+  --linha-destaque-controle: color-mix(in oklab, var(--color-destaque) 30%, transparent);
 
   /* Lote B (Task 8): tokens de Charts/Imprensa/Gênero (valores = a cor crua que substituem). */
   --texto-principal: var(--color-white);
@@ -950,6 +959,8 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --texto-secundario: #565068;
   --linha: rgba(36, 22, 78, 0.13);
   --linha-controle: rgba(36, 22, 78, 0.5); /* 3,24:1 sobre #fff, 3,05:1 sobre --superficie-2 */
+  --sobre-destaque: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
+  --texto-secundario-70: #565068; /* opaco de propósito: a 70% não chega a AA no claro */
   --destaque: #6c4ce8;
   --folha: #ffffff;
   --folha-2: #f1eff9;
@@ -1277,8 +1288,8 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   /* Social: acento e selo SOBRE foto (trilho de vidro): iguais nos dois temas, a foto não muda. */
   --destaque-sobre-midia: #957af8;
   --alta-sobre-midia: #10b981;
-  --selo-sobre-midia: oklch(0.78 0.22 145);
-  --selo-sobre-midia-fg: oklch(0.12 0 0);
+  --selo-sobre-midia: oklch(0.929 0.013 255.508);
+  --selo-sobre-midia-fg: oklch(0.208 0.042 265.755);
   --linha-destaque-controle: rgba(108, 76, 232, 0.8); /* 3:1+ sobre o tom destaque/10 */
 
   /* Lote B (Task 8): tokens de Charts/Imprensa/Gênero. */

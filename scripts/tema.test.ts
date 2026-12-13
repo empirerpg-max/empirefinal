@@ -266,7 +266,7 @@ describe("catracas genéricas dos tokens de tema", () => {
     });
   }
 
-  const controles = Object.keys(claro).filter((k) => /-controle$/.test(k));
+  const controles = Object.keys(claro).filter((k) => /-controle(-\d+)?$/.test(k));
   test("existe token de borda de controle para conferir", () => {
     expect(controles.length).toBeGreaterThan(0);
   });

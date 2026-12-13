@@ -103,7 +103,7 @@ export function FolhaCompartilhar({ dados, link, aoFechar }: { dados: DadosCarta
               <canvas ref={canvas} data-cartao-canvas className="max-h-[48dvh] w-auto max-w-full rounded-2xl bg-superficie-2" aria-label="Prévia do cartão" />
             </div>
             <div className="flex flex-wrap gap-2">
-              <button disabled={!pronto || ocupado} onClick={() => void postar()} className={`${botao} basis-full bg-destaque text-black`}>
+              <button disabled={!pronto || ocupado} onClick={() => void postar()} className={`${botao} basis-full bg-destaque text-sobre-destaque`}>
                 {ocupado ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" /> : <Send className="size-4 shrink-0" aria-hidden="true" />}
                 <span className="truncate">Postar</span>
               </button>

@@ -48,7 +48,10 @@ export function CronometroSemana({ className }: { className?: string }) {
       </svg>
       <span className="flex-1 whitespace-nowrap font-semibold text-texto-secundario">{rotuloSemana(agora)}</span>
       {/* Protótipo `.semana.urgente b`: "fecha em …" inteiro em vermelho. */}
-      <span className="whitespace-nowrap" style={falta.urgente ? { color: "#f87171" } : undefined}>
+      {/* `text-texto-perigo` em vez do #f87171 cru: no escuro vale exatamente #f87171 (pixel igual) e
+          no claro vira #bc242d, que passa AA (4,86:1) sobre as três superfícies claras. O --queda
+          (#d1323a no claro) não serve aqui: mede 3,94:1 sobre --superficie-2. */}
+      <span className={`whitespace-nowrap ${falta.urgente ? "text-texto-perigo" : ""}`}>
         fecha em{" "}
         <b className="font-bold tabular-nums">
           {falta.texto}

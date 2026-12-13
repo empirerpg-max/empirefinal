@@ -33,6 +33,9 @@ if (FOTOS) mkdirSync(FOTOS, { recursive: true });
  *   bordas: elemento com borda visível (largura > 0, estilo != none, cor não transparente): `borderColor` x fundo(el).
  *           `controle: true` = a borda é de botão/campo/aba (o que mostra onde tocar; 1.4.11 exige 3:1);
  *           `controle: false` = contêiner/divisor (decorativo; a norma só exige se for a ÚNICA pista do componente).
+ *           `tabindex="-1"` NÃO é controle: quer dizer "recebe foco por código, fora da ordem de
+ *           tabulação" — é o contêiner de uma folha/diálogo. Antes contava como controle e cobrava
+ *           3:1 da borda de um contêiner (prova `folha-tabindex`).
  *   icones: <svg> visível: a cor com que ele pinta (traço/preenchimento dos desenhos; sem desenho, o `color`) x fundo(el)
  * Fora: elemento desabilitado (WCAG isenta), com opacity 0 ou fora da tela.
  */
@@ -102,7 +105,7 @@ export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo }) => {
       if (!c || c[3] === 0) continue;
       const cr = sobre(c, fundo(el));
       if (cr < 3 && incerto(el)) { out.incertos.push({ id: el.id || undefined, tipo: 'borda', n: quem(el), cr: +cr.toFixed(2) }); break; }
-      if (cr < 3) { out.bordas.push({ id: el.id || undefined, n: quem(el), lado: lado.toLowerCase(), cr: +cr.toFixed(2), controle: el.matches('button,a[href],input,select,textarea,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],[role=option],[tabindex]') }); break; } // 1 reprovação por elemento
+      if (cr < 3) { out.bordas.push({ id: el.id || undefined, n: quem(el), lado: lado.toLowerCase(), cr: +cr.toFixed(2), controle: el.matches('button,a[href],input,select,textarea,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])') }); break; } // 1 reprovação por elemento
     }
   }
   return out;
@@ -137,6 +140,7 @@ if (quer('prova')) {
     <button style="position:relative;margin:10px;width:80px;height:40px;border:0;background:transparent"><span style="position:absolute;inset:0;background:#24164e;border-radius:20px"></span><svg id="icone-na-pilula" style="position:relative;color:#fff" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
     <button id="botao-pseudo"><svg id="icone-na-pseudo" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
     <svg id="icone-bom"    style="color:#24164e" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
+    <div id="folha-tabindex" tabindex="-1" style="margin:10px;width:80px;height:40px;border:2px solid rgba(36,22,78,.13)"></div>
   </body>`);
   const r = await page.evaluate(SONDA_NAO_TEXTO);
   const achou = (lista, id) => lista.find((x) => x.id === id);
@@ -144,6 +148,8 @@ if (quer('prova')) {
   // ATENÇÃO: rgba(36,22,78,.13) (o --linha do claro) sobre branco dá 1,3:1, NÃO 3:1. A sonda é fiel à conta; a prova registra o fato.
   const l = achou(r.bordas, 'borda-linha');
   confere(!!l && l.cr > 1.2 && l.cr < 1.4 && l.controle === false, 'prova: borda rgba(36,22,78,.13) (--linha no claro) mede 1,3:1, reprova e é marcada como contêiner (decorativa)', l);
+  const ft = achou(r.bordas, 'folha-tabindex');
+  confere(!!ft && ft.controle === false, 'prova: a mesma borda num tabindex="-1" (contêiner de folha) reprova mas NÃO é controle', ft);
   const bl = achou(r.bordas, 'botao-linha');
   confere(!!bl && bl.controle === true, 'prova: a mesma borda num <button> reprova e é marcada como controle', bl);
   confere(!achou(r.bordas, 'borda-forte'), 'prova: borda #6b6b6b sobre branco passa', r.bordas);
@@ -153,9 +159,14 @@ if (quer('prova')) {
   // fundo é imagem/degradê (cor de fundo = branco, mas quem pinta é o degradê escuro): a sonda não sabe o fundo, então NÃO acusa; vai para `incertos`
   confere(!achou(r.icones, 'icone-no-degrade') && !!achou(r.incertos, 'icone-no-degrade'), 'prova: ícone branco sobre degradê escuro não é acusado (fundo é imagem: vai para "incertos")', { icones: r.icones, incertos: r.incertos });
   // a pílula é um <span> irmão do ícone, dentro do mesmo botão (o fundo(el) não a enxerga, é só ancestral): também vai para `incertos`
-  confere(!achou(r.icones, 'icone-na-pilula') && !!achou(r.incertos, 'icone-na-pilula'), 'prova: ícone branco sobre pílula escura irmã (mesmo botão) não é acusado (vai para "incertos")', { icones: r.icones, incertos: r.incertos });
+  // A sonda RESOLVE a pílula irmã (camada `absolute` que nem o pai pinta nem o elementsFromPoint
+  // devolve; é a aba ativa do framer-motion): acha por geometria. Então o ícone não é acusado E
+  // também não cai em "incertos" — é medido contra o fundo certo. Antes de a sonda saber disso,
+  // esta prova exigia o contrário (que fosse para "incertos"), e passou a reprovar quando a sonda
+  // melhorou. A prova agora cobra o comportamento bom.
+  confere(!achou(r.icones, 'icone-na-pilula') && !achou(r.incertos, 'icone-na-pilula'), 'prova: ícone branco sobre pílula escura irmã (mesmo botão) é medido contra a pílula: não é acusado nem fica incerto', { icones: r.icones, incertos: r.incertos });
   // o fundo do item ativo também pode ser o ::before do botão (o "Criar" do menu lateral): idem
-  confere(!achou(r.icones, 'icone-na-pseudo') && !!achou(r.incertos, 'icone-na-pseudo'), 'prova: ícone branco sobre ::before escuro do botão não é acusado (vai para "incertos")', { icones: r.icones, incertos: r.incertos });
+  confere(!achou(r.icones, 'icone-na-pseudo') && !achou(r.incertos, 'icone-na-pseudo'), 'prova: ícone branco sobre ::before escuro do botão é medido contra o ::before: não é acusado nem fica incerto', { icones: r.icones, incertos: r.incertos });
   const b = achou(r.bordas, 'borda-fraca');
   confere(!!b && b.cr < 1.1, 'prova: a razão medida da borda fraca vem junto (≈1,0:1)', b);
   await page.close();

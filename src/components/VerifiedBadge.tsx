@@ -15,8 +15,14 @@ const STAR_PATH =
  */
 export function VerifiedBadge({ className = "size-4" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} aria-label="Verificado" role="img">
-      <path d={STAR_PATH} fill="var(--primary)" />
+    // `text-primary` + `fill="currentColor"` em vez de `fill="var(--primary)"` no atributo: a cor
+    // pintada passa a ser a MESMA que o `color` do <svg>, que é o que a sonda de contraste mede
+    // (scripts/navegador/sonda-cor.mjs). Com o fill no atributo, o selo aparecia na auditoria com a
+    // razão do texto em volta (1,08:1 sobre foto) em vez da sua própria. O pixel não muda: o valor
+    // de --primary é o mesmo. Quem desenha o selo SOBRE FOTO remapeia a variável no className
+    // (`[--primary:var(--selo-sobre-midia)]`), porque no claro --primary vira escuro e sumiria.
+    <svg viewBox="0 0 24 24" className={`shrink-0 text-primary ${className}`} aria-label="Verificado" role="img">
+      <path d={STAR_PATH} fill="currentColor" />
       <Crown
         x="7"
         y="7.5"
