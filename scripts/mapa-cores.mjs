@@ -304,3 +304,49 @@ export const MAPA = {
   "via-sky-400": "via-fundo-ceu-400",
   "via-white/15": "via-superficie-3",
 };
+
+// -----------------------------------------------------------------------------------------------
+// RENOMES da fase 5 (Modo claro): token NOVO -> a classe que ele substituiu.
+//
+// O MAPA acima resolve "classe crua -> token". Falta o caso em que a Task 8 trocou um token por
+// OUTRO token (ou uma classe crua de branco por um token de sobre-mídia), porque o claro precisa
+// de uma cor diferente ali. Ex.: o contorno de um botão era `border-linha` (1,3:1 no claro, que a
+// WCAG 1.4.11 cobra de controle) e passou a `border-linha-controle` (3,24:1).
+//
+// A exceção `tokens-de-cor` aplica esta tabela aos DOIS lados do anterior-igual, DEPOIS do MAPA.
+// Como várias entradas apontam para a mesma classe antiga (muitos para um), o lado antigo e o novo
+// chegam ao mesmo texto e o resto do HTML segue comparado byte a byte.
+//
+// CATRACA (scripts/tokens-de-cor.test.ts): os dois lados de cada par têm de ter o MESMO valor no
+// escuro. É isso que garante que um renome aqui não esconda mudança de pixel no escuro.
+export const RENOMES = {
+  // contorno de controle (3:1 no claro; no escuro vale o mesmo que --linha)
+  "border-linha-controle": "border-linha",
+  "border-linha-controle-4": "border-linha-4",
+  "border-linha-destaque-controle": "border-destaque/30",
+  "divide-linha-controle": "divide-linha",
+  // branco sobre superfície -> token de tema
+  "text-texto-principal": "text-white",
+  // branco sobre foto -> token de sobre-mídia (mesmo valor nos dois temas)
+  "text-texto-sobre-midia": "text-white",
+  "text-texto-sobre-midia-suave": "text-white/80",
+  "text-texto-sobre-midia-85": "text-white/85",
+  "text-texto-sobre-midia-70": "text-white/70",
+  "text-texto-sobre-midia-60": "text-white/60",
+  "text-texto-sobre-midia-50": "text-white/50",
+  "text-texto-sobre-midia-40": "text-white/40",
+  "border-linha-sobre-midia": "border-white/10",
+  "bg-superficie-sobre-midia-2": "bg-white/10",
+  "bg-superficie-sobre-midia-4": "bg-white/20",
+  "bg-superficie-sobre-midia-6": "bg-white/30",
+  "text-destaque-sobre-midia": "text-destaque",
+  "fill-destaque-sobre-midia": "fill-destaque",
+  "text-alta-sobre-midia": "text-alta",
+  // cartão da edição: preto no escuro, branco no claro
+  "bg-cartao-edicao": "bg-veu-100",
+  // texto/ícone em cima do preenchimento de acento: preto no escuro, branco no claro
+  "text-sobre-destaque": "text-black",
+  // vermelho de perigo e cinza a 70%: o escuro é o de sempre
+  "text-texto-perigo": "text-queda",
+  "text-texto-secundario-70": "text-muted-foreground/70",
+};

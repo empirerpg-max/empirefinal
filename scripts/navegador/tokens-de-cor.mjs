@@ -11,7 +11,7 @@
 // `ganchos-r24`: uma base que JÁ tenha os tokens continua batendo.
 //
 // A fase 6 remove a exceção quando a versão anterior deixar de ser comparada.
-import { MAPA } from "../mapa-cores.mjs";
+import { MAPA, RENOMES } from "../mapa-cores.mjs";
 
 // Variantes do Tailwind (`hover:`, `md:`, `[&>*]:`) vêm antes da classe e ficam como estão.
 const CLASSE = /[^\s"'`<>]+/g;
@@ -25,8 +25,12 @@ export function tokenizarCores(html) {
     let nucleo = palavra.slice(corte + 1);
     const bang = nucleo.startsWith("!") ? "!" : "";
     if (bang) nucleo = nucleo.slice(1);
-    const novo = Object.hasOwn(MAPA, nucleo) ? MAPA[nucleo] : undefined;
-    if (novo === undefined) return palavra;
+    // Duas passadas, nesta ordem: MAPA (classe crua -> token) e depois RENOMES (token novo da
+    // fase 5 -> a classe que ele substituiu). A segunda é muitos-para-um de propósito: o lado
+    // antigo e o novo caem no mesmo texto mesmo quando o claro pediu uma cor diferente.
+    let novo = Object.hasOwn(MAPA, nucleo) ? MAPA[nucleo] : nucleo;
+    if (Object.hasOwn(RENOMES, novo)) novo = RENOMES[novo];
+    if (novo === nucleo) return palavra;
     n++;
     return prefixo + bang + novo;
   });

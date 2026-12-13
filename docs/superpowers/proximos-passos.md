@@ -41,6 +41,28 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+29. **Prova que não morde é pior que prova nenhuma.** Três provas da auditoria de não-texto davam
+    OK sem medir coisa alguma: duas ficavam **abaixo da dobra** (a sonda só mede o que está dentro
+    da janela, e a página da prova passou de 700 px) e uma desenhava um **traço horizontal**, cuja
+    caixa tem altura 0 e por isso não é medida. Elas davam a impressão de 11/11. **Toda prova nova
+    tem de ser confirmada por mutação na mesma rodada** (quebrar a regra de propósito e ver a prova
+    reprovar). Se a mutação não derruba a prova, a prova não existe.
+
+28. **Quando a auditoria acusa, conserte a MEDIDA antes do markup.** Na Task 8 a reação automática
+    foi mexer na tela para agradar a auditoria: embrulhar o item da folha num `<div>` (tirar o
+    filete de cima do botão) e trocar o `fill` do selo. O `anterior-igual` reclamou na hora — o
+    HTML da versão anterior passou a diferir — e estava certo: o erro era da sonda (svg aninhado
+    medido sozinho, borda de um lado só contada como contorno, `tabindex="-1"` contado como
+    controle). **Diferença de HTML na versão anterior é sinal de que a mudança não devia existir**,
+    não um obstáculo a contornar com exceção nova.
+
+27. **Dizer ao construtor o que NÃO é falha vale mais que a lista do que é.** A sonda não enxerga
+    foto que é `<img>`: texto branco sobre capa aparece como `1,00:1` e **não é bug**. Os três lotes
+    receberam isso por escrito e, dos 127 textos da lista, a maioria era exatamente esse caso —
+    ficou branco, com token de sobre-mídia. Sem o aviso, o conserto "óbvio" (escurecer) quebraria
+    a tela. **Lista de falhas de auditoria nunca vai sozinha para um construtor: vai com o critério
+    de distinguir falso positivo.**
+
 26. **Peça reaproveitada traz dependência silenciosa junto.** Montar a `TelaPost` numa tela
     nova compilou, passou no tsc e passou em 255 checagens de roteiro — e mesmo assim o botão
     de tela cheia não fazia nada, porque o contexto que a tela entregava tinha os dois

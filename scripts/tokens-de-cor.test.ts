@@ -51,3 +51,44 @@ test("CATRACA: o mapa não tem dois destinos para a mesma classe", () => {
   const chaves = Object.keys(MAPA);
   expect(new Set(chaves).size).toBe(chaves.length);
 });
+
+// --- CATRACA dos RENOMES da fase 5 --------------------------------------------------------------
+// A exceção `tokens-de-cor` faz o lado antigo e o novo do anterior-igual caírem no mesmo texto
+// quando a Task 8 trocou um token por OUTRO (ex.: `border-linha` -> `border-linha-controle`, que no
+// claro mede 3:1). Isso só é honesto se os dois lados pintarem o MESMO pixel no escuro: senão um
+// renome aqui esconderia mudança de cor na versão anterior. É o que esta catraca cobra.
+import { readFileSync } from "node:fs";
+import { RENOMES } from "../scripts/mapa-cores.mjs";
+import { efetivoEscuro, normalizar } from "./tema-css";
+
+const TW = readFileSync(new URL("../node_modules/tailwindcss/theme.css", import.meta.url).pathname, "utf8");
+const PREFIXOS = "text|bg|border|ring|from|to|via|fill|stroke|divide|outline|shadow";
+
+/** A cor que uma classe pinta HOJE no escuro — token do app, token do shadcn ou classe crua do Tailwind. */
+function corEscuraDaClasse(classe: string): string {
+  const m = new RegExp(`^(?:${PREFIXOS})-([a-z0-9-]+)(?:/(\\d+))?$`).exec(classe);
+  if (!m) throw new Error(`classe de cor desconhecida: ${classe}`);
+  const [, nome, pct] = m;
+  const escuro = efetivoEscuro();
+  let base = escuro[`--${nome}`];
+  if (base === undefined) {
+    base = nome === "white" || nome === "black" ? nome : new RegExp(`--color-${nome}:\\s*([^;]+);`).exec(TW)?.[1];
+  }
+  if (!base) throw new Error(`nem o app nem o Tailwind têm a cor ${nome}`);
+  // `var(--x)` dentro do valor (os tokens do app se apoiam uns nos outros) resolve pelo mesmo mapa.
+  for (let i = 0; i < 5 && base.includes("var(--"); i++) {
+    base = base.replace(/var\((--[a-z0-9-]+)\)/g, (tudo, v) => escuro[v] ?? escuro[v.replace("--color-", "--")] ?? tudo);
+    if (base.includes("var(--color-white)")) base = base.split("var(--color-white)").join("white");
+    if (base.includes("var(--color-black)")) base = base.split("var(--color-black)").join("black");
+  }
+  return normalizar(pct ? `color-mix(in oklab, ${base} ${pct}%, transparent)` : base);
+}
+
+test("existe renome para conferir", () => {
+  expect(Object.keys(RENOMES).length).toBeGreaterThan(0);
+});
+for (const [novo, antigo] of Object.entries(RENOMES) as [string, string][]) {
+  test(`CATRACA: ${novo} pinta o mesmo pixel que ${antigo} no escuro`, () => {
+    expect(corEscuraDaClasse(novo)).toBe(corEscuraDaClasse(antigo));
+  });
+}
