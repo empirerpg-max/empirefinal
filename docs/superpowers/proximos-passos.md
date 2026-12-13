@@ -231,7 +231,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
 | **2 + 3 — Charts; Catálogo e Fórum** | ✅ **no main (07/12, com o OK do dono, merge 659badc)**, junto com o play dos charts na versão oficial (d8052e9, 1493d9f). Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. Correções aprovadas feitas; `conferir-tv.sh` completo passou (7 etapas derrubadas pela queda do workerd local repassaram isoladas). **Fica de fora:** segurança em `claude/seguranca-editar-1796647443` (falta revisar a 21b e o dono decidir o efeito no Material extra), pontos do encarte 44 px (dono pode pedir exceção) |
 | **4 — Social** | ✅ **no main (12/12, com o OK do dono, merge `93586ce`, no ar em `4a81312`)**. Três entregas: E1 dados (D1 + migração + backup por fila), E2 Feed e perfis do Beta, E3 Imprensa. Conferência da árvore JUNTADA ao main: **84 etapas, TUDO OK**. O merge com as 39 entregas do Fórum revelou **um defeito que só existia junto** (`estadoAbaSemCache` devolvia "off" para as chaves do Social, o que impediria LIGAR o Social para sempre) — consertado em `95a1dce`. Decisões tomadas sem perguntar: `docs/superpowers/fase-4-decisoes.md`. ⚠️ **A leitura do Social no D1 nasce DESLIGADA: enquanto o dono não migrar e ligar, tudo continua vindo da planilha** — a virada agora tem **painel na Gestão → Empire TV** (`PainelSocialD1`, 12/12), com os três passos na ordem e o motivo de cada bloqueio na tela; o console não é mais necessário |
-| **4b — Social único (redesenho do Social)** | **construída em 12/12, na branch `claude/dreamy-mayer-mxl314`; esperando as capturas e o OK do dono para juntar ao main.** Troca o desenho do Social do Beta pelo da fusão aprovada em 10/12 (protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`): cartão de duas densidades, trilho de ações em vidro, pílula de identidade grudada, grade alta, perfil único, folha de comentários, "Quem curtiu de verdade", tela do post, escolha do enquadramento da foto e, a pedido do dono no meio da fase, os Vídeos no computador no estilo da página do TikTok. Só no Beta; a versão anterior não muda um pixel; não mexe no backend do Social. Estado, conferência e pendências na seção "Estado da fase 4b" abaixo; plano em `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`; peças e regras em `docs/beta-fundacoes.md`, "Fase 4b" |
+| **4b — Social único (redesenho do Social)** | ✅ **no main (13/12, com o OK do dono, merge `55660ff`)**. Troca o desenho do Social do Beta pelo da fusão aprovada em 10/12 (protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`): cartão de duas densidades, trilho de ações em vidro, pílula de identidade grudada, grade alta, perfil único, folha de comentários, "Quem curtiu de verdade", tela do post, escolha do enquadramento da foto e, a pedido do dono no meio da fase, os Vídeos no computador no estilo da página do TikTok. Só no Beta; a versão anterior não muda um pixel; não mexe no backend do Social. Estado, conferência e pendências na seção "Estado da fase 4b" abaixo; plano em `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`; peças e regras em `docs/beta-fundacoes.md`, "Fase 4b" |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
@@ -653,7 +653,26 @@ protótipo já responde boa parte do brainstorming — ele tem, nas próprias no
 cada lado, o que foi recusado e por quê, e os quatro testes de mesa (voltar camada por camada,
 trocar quem age, duas densidades, vazio honesto).
 
-### Estado da fase 4b (12/12) — construída, esperando as capturas e o OK do dono
+### Estado da fase 4b — no main em 13/12 (merge `55660ff`)
+
+**Fechamento (13/12).** O dono viu as 11 capturas "anterior | Beta"
+(`scripts/navegador/saida/lado-a-lado-4/social4b-*.png`, legendas em
+`scripts/navegador/legendas-4b.json`) e disse "pode". Conferência que autorizou: esteira
+`conferir-tv.sh` inteira em **TUDO OK** (77 etapas) e, sobre o **resultado do merge**, a parte sem
+navegador de novo em **TUDO OK** (39 etapas) — a árvore do merge ficou idêntica à da branch, então
+as etapas de navegador valem para ela. O `main` tinha andado um commit (`83e034a`), que era o mesmo
+trabalho do painel da virada do Social já na branch (`5fe1d71`): o merge entrou sem conflito.
+A branch levou junto o **painel de admin da virada do Social** (Gestão › Empire TV).
+
+**Três coisas ditas ao dono no fechamento, nenhuma impeditiva:** `/social/perfis` mudou em 4 pontos
+também na versão anterior (regra de não cortar texto com "…", vale nas duas versões); sobrou a
+pendência Minor do esqueleto do cartão (círculos `bg-superficie-2` sobre `bg-superficie-2`, quase
+invisíveis); e o pedido novo do dono em 13/12, o **liquid glass junto com o unslop**, está
+registrado em "Depois de tudo no main".
+
+**Próxima fase: 5 — Modo claro.**
+
+### Como a fase foi construída (12/12)
 
 Branch `claude/dreamy-mayer-mxl314` (sai do merge-base `8bfc98c`). Plano:
 `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`. Manual das peças e das 5 regras que a
