@@ -143,3 +143,39 @@ export function bioDoPerfil(bioDoPerfilNaRede: string | undefined, descricaoDoAr
 export function precisaDescricaoDoCatalogo(perfil: { bio?: string } | null | undefined): boolean {
   return !perfil?.bio?.trim();
 }
+
+/**
+ * Chave de comparação de nome/rede: a MESMA regra de `normalizeComparison` do servidor
+ * (backend/src/services/googleSheetsService.ts). Se uma mudar, a outra muda junto
+ * (o teste scripts/social-explorar.test.ts compara as duas).
+ */
+export function chaveDePerfil(valor: unknown): string {
+  return String(valor ?? "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[​-‍﻿]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+/**
+ * Preenche `handle` e `avatar` de um post a partir dos perfis que o cliente já tem em memória
+ * (o Explorar pede `semPerfis` ao servidor para ler menos linhas). Primeiro perfil que casa
+ * por autor + rede; não sobrescreve o que o servidor já mandou.
+ */
+export function comPerfilDoAutor<T extends { autor: string; tipo: string; handle?: string; avatar?: string }>(
+  post: T,
+  perfis: PerfilSocialApi[],
+): T {
+  if (post.handle && post.avatar) return post;
+  const autor = chaveDePerfil(post.autor);
+  const rede = chaveDePerfil(post.tipo);
+  const perfil = perfis.find((x) => chaveDePerfil(x.artista) === autor && chaveDePerfil(x.rede) === rede);
+  if (!perfil) return post;
+  return {
+    ...post,
+    handle: post.handle || perfil.handle || undefined,
+    avatar: post.avatar || perfil.avatar_url || perfil.avatar || perfil.foto || undefined,
+  };
+}

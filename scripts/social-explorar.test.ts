@@ -43,3 +43,32 @@ test("o pedido do Explorar é o barato, e é um só", () => {
   });
   expect(POR_PAGINA_EXPLORAR).toBe(30);
 });
+
+import { chaveDePerfil, comPerfilDoAutor } from "../src/lib/social/perfil";
+const { normalizeComparison } = await import(new URL("../backend/src/services/googleSheetsService.ts", import.meta.url).pathname);
+
+const NOMES_DIFICEIS = ["Oruã", "Íris Sol", "  nova   valente ", "Lisa O'Keeffe", "TED​", "São Paulo FC", "ÀÉÎÕÜ"];
+
+test("o normalizador do cliente concorda com o do servidor", () => {
+  for (const n of NOMES_DIFICEIS) expect(chaveDePerfil(n)).toBe(normalizeComparison(n));
+});
+test("preenche handle e avatar do primeiro perfil que casa por autor + rede", () => {
+  const perfis = [
+    { artista: "Oruã", rede: "Instagram", handle: "@orua", avatar_url: "o.jpg" },
+    { artista: "Oruã", rede: "Instagram", handle: "@orua2", avatar_url: "o2.jpg" },
+    { artista: "Oruã", rede: "TikTok", handle: "@orua_tt", avatar_url: "t.jpg" },
+  ] as never;
+  const r = comPerfilDoAutor({ autor: "oruã", tipo: "Instagram" }, perfis);
+  expect(r.handle).toBe("@orua");
+  expect(r.avatar).toBe("o.jpg");
+});
+test("autor sem perfil fica sem handle e sem avatar, não quebra", () => {
+  const r = comPerfilDoAutor({ autor: "Ninguém", tipo: "Instagram" }, [] as never);
+  expect(r.handle).toBeUndefined();
+  expect(r.avatar).toBeUndefined();
+});
+test("não sobrescreve o que o servidor já mandou", () => {
+  const perfis = [{ artista: "Oruã", rede: "Instagram", handle: "@novo", avatar_url: "n.jpg" }] as never;
+  const r = comPerfilDoAutor({ autor: "Oruã", tipo: "Instagram", handle: "@doServidor", avatar: "s.jpg" }, perfis);
+  expect(r.handle).toBe("@doServidor");
+});
