@@ -131,6 +131,10 @@ const erros = [];
 async function abrir(w, h, tipo) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: true });
   await loginFalso(ctx, { perfil: 'admin' });
+  // TEMA=claro vale para as cenas da SALA também. Isto faltava: as cenas da sala abriam por aqui,
+  // sem a semente do tema, e a rodada do claro media a sala no ESCURO sem avisar — foi assim que o
+  // "25min" apareceu com a razão do escuro (3,96:1) numa rodada que dizia estar no claro.
+  if (CLARO) await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('__tema_semeado')) { sessionStorage.setItem('__tema_semeado', '1'); localStorage.setItem('empire_tema', 'claro'); localStorage.setItem('empire_tema_ativo', 'claro'); } } catch {} });
   const page = await ctx.newPage();
   await page.clock.setFixedTime('2026-12-01T15:00:00Z');
   page.estado = estadoBeta({ modo: 'todos', versao: 'beta' });
@@ -208,6 +212,8 @@ for (const w of (TELAS.length ? [] : [320, 390, 1300])) {
         rec(`menu ${w}px: o menu da mensagem abriu`, (await page.getByRole('dialog').count()) >= 1, null);
       }
       if (FOTOS) await page.screenshot({ path: join(FOTOS, `auditoria-${tela}-${w}.png`) });
+      const temaDaSala = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
+      rec(`${tela} ${w}px: tema aplicado`, temaDaSala === CLARO, { temaClaro: temaDaSala, esperado: CLARO });
       julgar(tela, w, await page.evaluate(SONDA));
       if (tela === 'sala') {
         // folha Participantes (em 1300 é a coluna)
@@ -230,6 +236,8 @@ for (const [w, h] of (TELAS.length ? [] : [[844, 390], [667, 375]])) {
     await page.waitForTimeout(1200);
     rec(`deitado ${w}×${h}: a sala está deitada`, (await page.locator('[data-sala-beta]').getAttribute('data-layout')) === 'deitado', null);
     if (FOTOS) await page.screenshot({ path: join(FOTOS, `auditoria-deitado-${w}.png`) });
+    const temaDeitado = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
+    rec(`deitado ${w}×${h}: tema aplicado`, temaDeitado === CLARO, { temaClaro: temaDeitado, esperado: CLARO });
     julgar('deitado', w, await page.evaluate(SONDA));
   } catch (e) {
     rec(`deitado ${w}×${h}: abriu a sala`, false, String(e).slice(0, 200));
