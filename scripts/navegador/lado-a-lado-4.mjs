@@ -98,7 +98,7 @@ export const CENAS = {
   },
   'social4b-curtidas-reais': {
     rotulo: 'Social › Quem curtiu de verdade', dados: DADOS_SOCIAL_4B,
-    anterior: null, beta: { url: '/social', passos: async (p) => { await menuDoPost(p, 'b1'); await itemDoMenu(p, 'Quem curtiu de verdade'); } },
+    anterior: null, beta: { url: '/social', passos: async (p) => { await menuDoPost(p, 'b1'); await itemDoMenu(p, /^Quem curtiu de verdade/); } },
   },
   'social4b-recorte': {
     rotulo: 'Publicar › recortar a foto (Quadrado, Retrato, Alto)', dados: DADOS_SOCIAL_4B,
@@ -191,7 +191,11 @@ for (const n of nomes) {
   const md = await sharp(dir).metadata();
   const me = esq ? await sharp(esq).metadata() : null;
   const S = DSF, GAP = 24 * S, MARGEM = 16 * S;
-  const largTotal = Math.max((me ? me.width + GAP : 0) + md.width + 2 * MARGEM, 2 * (MARGEM + L * S) + GAP);
+  // Cena de um lado só não ganha a largura de duas (sobrava metade da imagem vazia, 12/12):
+  // a tela fica à esquerda e o resto era fundo. Com dois lados, a largura mínima mantém os pares alinhados.
+  const largTotal = me
+    ? Math.max(me.width + GAP + md.width + 2 * MARGEM, 2 * (MARGEM + L * S) + GAP)
+    : md.width + 2 * MARGEM;
   const leg = LEGENDAS[n];
   const porLinha = Math.max(40, Math.floor((largTotal - 2 * MARGEM) / (7.4 * S)));
   const linhasLeg = leg ? [
