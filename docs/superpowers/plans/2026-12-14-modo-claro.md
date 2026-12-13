@@ -256,7 +256,7 @@ git commit -m "modo claro: a folha Aparencia (so admin ate o fim da fase)"
 **Interfaces:**
 - Produces:
   - `export type Mapa = Record<string, string>;` — classe crua → classe de token (`"border-white/10"` → `"border-linha"`).
-  - `export const MAPA: Mapa` — começa com as **três** que casam exatamente hoje: `border-white/10`→`border-linha`, `bg-white/5`→`bg-superficie-1`, `bg-white/10`→`bg-superficie-2` (1.013 ocorrências, conferidas pelo substituidor e por `grep`).
+  - `export const MAPA: Mapa` — começa com as **três** que casam exatamente hoje: `border-white/10`→`border-linha`, `bg-white/5`→`bg-superficie-1`, `bg-white/10`→`bg-superficie-2` (1.014 ocorrências, medidas).
   - `export function trocar(fonte: string, mapa: Mapa): { saida: string; trocas: number }` — troca só em palavra inteira dentro de `className`/`cn(...)`, nunca em comentário nem em string de outra coisa.
   - `export function inventario(raiz: string): Array<{ classe: string; vezes: number }>` — o levantamento que gerou os números do spec, para as tasks seguintes.
   - CLI: `bun scripts/tokenizar-cores.ts --conferir` (não escreve; lista o que mudaria) e `--aplicar`.
@@ -298,7 +298,7 @@ Expected: todas IGUAL, 0 DIFERE. Qualquer DIFERE é entrada errada no `MAPA`.
 
 ```bash
 git add scripts/tokenizar-cores.ts scripts/tokenizar-cores.test.ts src
-git commit -m "modo claro: o substituidor, provado nas 1.013 trocas de risco zero"
+git commit -m "modo claro: o substituidor, provado nas 1.014 trocas de risco zero"
 ```
 
 ---

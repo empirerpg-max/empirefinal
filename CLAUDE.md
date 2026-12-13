@@ -79,6 +79,49 @@ padrão em `src/routes/empire-play.index.tsx` (playlist) e
 `src/components/EmpirePlay/VitrineClipes.tsx` (clipe por cima da playlist).
 Vale para qualquer tela nova sem o usuário pedir de novo.
 
+## Tela nova nasce nos DOIS temas (regra permanente, pedido do dono 13/12)
+
+O app tem **Modo escuro e Modo claro**. Toda tela, peça, folha, modal,
+player, card, selo ou produto **novo** já nasce funcionando nos dois — não
+existe "depois a gente adapta pro claro". Vale mesmo quando o pedido do dono
+não falar de tema nenhum, e vale para feature nova, produto novo e
+redesenho de tela antiga.
+
+Como fazer, na prática:
+
+1. **Nunca escrever cor crua.** Nada de `text-white`, `bg-white/5`,
+   `border-white/10`, `text-zinc-400`, `bg-neutral-800`, `#ffffff`,
+   `rgba(255,255,255,.1)` nem `style={{ color: ... }}` com cor fixa. Sempre
+   o token: `text-foreground`, `text-texto-secundario`, `bg-superficie-1`,
+   `bg-superficie-2`, `border-linha`, `bg-folha`, `text-destaque` etc. O
+   token já tem valor nos dois temas; a cor crua só tem no escuro.
+2. **Precisa de uma cor que nenhum token tem?** Minta um token novo em
+   `src/styles.css`: valor no bloco escuro E no bloco `.tema-claro`, e
+   registro em `@theme inline` (`--color-<nome>: var(--<nome>)`). Nunca
+   acrescentar cor crua "só dessa vez".
+3. **Texto e ícone em cima de foto ou vídeo ficam IGUAIS nos dois temas** —
+   a foto não muda de cor quando o tema muda. Esses usam os tokens de
+   sobre-mídia (`text-texto-sobre-midia` e companhia), que têm o mesmo valor
+   nos dois blocos. O mesmo vale para gradiente de artista e cor de marca.
+4. **Contraste**: no claro, texto precisa passar AA (4,5:1) e borda/ícone
+   precisam de 3:1 contra o fundo atrás. Cor que fica bonita no escuro
+   costuma sumir no claro — conferir, não supor.
+
+O que trava isso sozinho (rodar sempre, não custa token):
+
+- `bun scripts/cor-sem-token.ts --conferir` — acusa cor crua nova por
+  arquivo; o número só pode cair.
+- `bun test scripts/tema-claro-contraste.test.ts` — contraste da paleta.
+- `node scripts/navegador/tema.mjs` — pintura, troca e versão anterior.
+- `node scripts/navegador/contraste-nao-texto.mjs` — borda e ícone no claro.
+- `node scripts/navegador/tv-beta-auditoria.mjs` — contraste de texto nas
+  cenas do Beta.
+
+Toda cena de tela nova entra nessas auditorias junto com a tela, no mesmo
+commit — é o que impede a próxima feature de nascer só no escuro. Mapa dos
+arquivos e a regra "um token por valor escuro": `docs/beta-fundacoes.md`,
+seção "Modo claro".
+
 ## Sala da Empire TV (referência)
 
 Antes de mexer na sala da TV (`src/routes/tv.tsx`, `src/components/EmpireTV/*`,

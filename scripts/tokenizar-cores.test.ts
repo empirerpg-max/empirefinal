@@ -56,3 +56,7 @@ test("inventário não conta classes que já são token", () => {
   for (const t of ["border-linha", "bg-superficie-1", "text-texto-secundario"]) expect(classes).not.toContain(t);
   expect(classes).toContain("bg-white/5");
 });
+test("atributo JSX com string de várias linhas é trocado; apóstrofo em texto não engole o resto", () => {
+  expect(trocar('<a className="x\n  bg-white/5 y" />', MAPA).saida).toBe('<a className="x\n  bg-superficie-1 y" />');
+  expect(trocar('<p>don\'t</p>\n<b className="bg-white/5" />', MAPA).trocas).toBe(1);
+});

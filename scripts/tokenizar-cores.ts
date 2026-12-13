@@ -62,10 +62,12 @@ export function trocar(fonte: string, mapa: Mapa): { saida: string; trocas: numb
     } else if (c === '"' || c === "'" || c === "`") {
       // Aspas simples/duplas não atravessam linha: apóstrofo em texto JSX
       // ("don't") não pode engolir o resto do arquivo.
+      // Exceção: valor de atributo JSX (`className="a\n b"`) pode ter várias linhas.
+      const multilinha = c === "`" || /=\s*$/.test(fonte.slice(Math.max(0, i - 8), i));
       let j = i + 1;
       while (j < n && fonte[j] !== c) {
         if (fonte[j] === "\\") j++;
-        else if (c !== "`" && fonte[j] === "\n") break;
+        else if (!multilinha && fonte[j] === "\n") break;
         j++;
       }
       if (j >= n || fonte[j] !== c) {
