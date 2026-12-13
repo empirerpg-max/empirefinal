@@ -181,7 +181,7 @@ export function TelaPost({
               >
                 <Heart aria-hidden="true" className="size-4 shrink-0 fill-destaque text-destaque" />
                 <span className="min-w-0 break-words">
-                  <b className="font-black text-destaque">{reais}</b> {reais === 1 ? "jogador curtiu de verdade" : "jogadores curtiram de verdade"}
+                  <b className="font-black text-texto-destaque">{reais}</b> {reais === 1 ? "jogador curtiu de verdade" : "jogadores curtiram de verdade"}
                 </span>
                 <span className="ml-auto min-w-0 break-words font-bold text-texto-secundario">de {post.analytics.likes.toLocaleString("pt-BR")} no total</span>
                 <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-texto-secundario" />

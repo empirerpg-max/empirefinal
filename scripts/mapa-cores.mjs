@@ -339,6 +339,7 @@ export const RENOMES = {
   "bg-superficie-sobre-midia-2": "bg-white/10",
   "bg-superficie-sobre-midia-4": "bg-white/20",
   "bg-superficie-sobre-midia-6": "bg-white/30",
+  "text-texto-destaque": "text-destaque",
   "text-destaque-sobre-midia": "text-destaque",
   "fill-destaque-sobre-midia": "fill-destaque",
   "text-alta-sobre-midia": "text-alta",

@@ -138,6 +138,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-linha: var(--linha);
   --color-linha-controle: var(--linha-controle);
   --color-sobre-destaque: var(--sobre-destaque);
+  --color-texto-destaque: var(--texto-destaque);
   --color-texto-secundario-70: var(--texto-secundario-70);
   --color-destaque: var(--destaque);
   --color-folha: var(--folha);
@@ -533,6 +534,10 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
      (#957af8) e o texto é preto; no claro o acento é #6c4ce8 e o preto mede 3,84:1 — abaixo de AA —
      então vira branco (5,47:1). Um token, os dois temas. */
   --sobre-destaque: var(--color-black);
+  /* TEXTO em cor de acento. No claro o --destaque (#6c4ce8) serve de preenchimento e de ícone
+     (3:1), mas como texto pequeno em cima do próprio tom (bg-destaque/10) fica em 4,4:1 — abaixo
+     de AA. Este é o mesmo roxo mais fundo; no escuro vale exatamente o --destaque de hoje. */
+  --texto-destaque: #957af8;
   /* `text-muted-foreground/70` em texto de 10 px: no claro o cinza a 70% sobre branco fica em
      3,96:1. No escuro vale exatamente a mesma mistura de hoje; no claro fica opaco (7,66:1). */
   --texto-secundario-70: color-mix(in oklab, var(--texto-secundario) 70%, transparent);
@@ -960,6 +965,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --linha: rgba(36, 22, 78, 0.13);
   --linha-controle: rgba(36, 22, 78, 0.5); /* 3,24:1 sobre #fff, 3,05:1 sobre --superficie-2 */
   --sobre-destaque: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
+  --texto-destaque: #5b3cc4; /* 5,09:1 ou mais sobre destaque/10 em qualquer superfície clara */
   --texto-secundario-70: #565068; /* opaco de propósito: a 70% não chega a AA no claro */
   --destaque: #6c4ce8;
   --folha: #ffffff;
