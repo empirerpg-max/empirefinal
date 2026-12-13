@@ -1,0 +1,226 @@
+// Contraste de NÃO-texto (WCAG 1.4.11): borda e ícone precisam de 3:1 contra o fundo atrás.
+// A auditoria de texto (tv-beta-auditoria.mjs) mede 4,5:1 e não olha borda nem ícone.
+//   node scripts/navegador/contraste-nao-texto.mjs                      (tudo)
+//   BLOCOS=prova node scripts/navegador/contraste-nao-texto.mjs         (só a prova da sonda)
+//   BLOCOS=claro,escuro TELAS=social,genero node ...                    (levantamento do app; TELAS filtra as cenas)
+import { join } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { carregarPlaywright, abrirPagina, simularFotosLook, coletarErros, conferirServidorNoDist, BASE_PADRAO } from './comum.mjs';
+import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { comAjudasDeCor } from './sonda-cor.mjs';
+import { TELAS_NOVAS, VISTAS, dadosDaCena, irPara } from './cenas-beta.mjs';
+
+const BASE = BASE_PADRAO;
+// Mínimo: 3:1 (WCAG 1.4.11, componente de interface e gráfico). O 3 está escrito dentro da sonda porque ela roda na página e não enxerga variável de fora.
+// TELAS=social,genero filtra as cenas; FOTOS=<pasta> guarda uma captura por cena/vista.
+const TELAS = (process.env.TELAS || '').split(',').filter(Boolean);
+const FOTOS = process.env.FOTOS || '';
+if (FOTOS) mkdirSync(FOTOS, { recursive: true });
+
+/**
+ * Sonda de página (usa lum/pc/fundo de ./sonda-cor.mjs, a MESMA cópia da auditoria de texto).
+ * Devolve só o que está abaixo de 3:1 contra o fundo atrás:
+ *   bordas: elemento com borda visível (largura > 0, estilo != none, cor não transparente): `borderColor` x fundo(el).
+ *           `controle: true` = a borda é de botão/campo/aba (o que mostra onde tocar; 1.4.11 exige 3:1);
+ *           `controle: false` = contêiner/divisor (decorativo; a norma só exige se for a ÚNICA pista do componente).
+ *   icones: <svg> visível: a cor com que ele pinta (traço/preenchimento dos desenhos; sem desenho, o `color`) x fundo(el)
+ * Fora: elemento desabilitado (WCAG isenta), com opacity 0 ou fora da tela.
+ */
+export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo }) => {
+  const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const sobre = (fg, bg) => { const a = fg[3]; const f = [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a)); const L1 = lum(...f), L2 = lum(...bg); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); };
+  const apagado = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (e.matches(':disabled,[aria-disabled="true"]') || getComputedStyle(e).opacity === '0') return true; } return false; };
+  const quem = (el) => {
+    const c = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 4).join('.') : '';
+    const dono = el.closest('[aria-label],button,a,[role]');
+    const rot = (dono && (dono.getAttribute('aria-label') || (dono.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 24))) || '';
+    return el.tagName.toLowerCase() + (c ? '.' + c : '') + (rot ? ` «${rot}»` : '');
+  };
+  // Fundo que é imagem/degradê (ou camada irmã, abaixo): fundo(el) só lê background-color e não sabe o que o degradê pinta. Esses não são
+  // acusados (texto/ícone sobre foto ou degradê fica igual nos dois temas, regra 3 do CLAUDE.md): vão para `incertos`.
+  const fundoEImagem = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none') return true; const b = pc(cs.backgroundColor); if (b && b[3] >= 1) return false; } return false; };
+  // Camada de fundo IRMÃ: a pílula do item ativo (e afins) é um elemento à parte, atrás do ícone, dentro do mesmo
+  // botão/link/item. O fundo(el) só sobe pelos ancestrais e não a vê; então o ícone "branco sobre branco" é falso alarme.
+  const fundoEIrmao = (el) => {
+    const dono = el.closest('button,a,[role],li'); if (!dono) return false;
+    const r = el.getBoundingClientRect();
+    // pseudo-elemento (::before/::after) pintado no dono ou em ancestral do ícone até o dono
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      for (const ps of ['::before', '::after']) {
+        const cs = getComputedStyle(e, ps); const b = pc(cs.backgroundColor);
+        if (cs.content !== 'none' && ((b && b[3] > 0.2) || cs.backgroundImage !== 'none')) return true;
+      }
+      if (e === dono) break;
+    }
+    for (const c of dono.querySelectorAll('*')) {
+      if (c === el || c.contains(el) || el.contains(c)) continue;
+      const cs = getComputedStyle(c); const b = pc(cs.backgroundColor);
+      if (!((b && b[3] > 0.2) || cs.backgroundImage !== 'none')) continue;
+      const q = c.getBoundingClientRect();
+      if (q.left <= r.left + 1 && q.right >= r.right - 1 && q.top <= r.top + 1 && q.bottom >= r.bottom - 1) return true;
+    }
+    return false;
+  };
+  const incerto = (el) => fundoEImagem(el) || fundoEIrmao(el);
+  const out = { bordas: [], icones: [], incertos: [] };
+  for (const el of document.querySelectorAll('body *')) {
+    if (!vis(el) || apagado(el)) continue;
+    const cs = getComputedStyle(el);
+    if (el instanceof SVGElement) {
+      if (el.tagName.toLowerCase() !== 'svg') continue;
+      const bg = fundo(el);
+      const pinta = [];
+      const formas = el.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse');
+      for (const f of formas) {
+        const fs = getComputedStyle(f);
+        const op = +fs.opacity;
+        const tr = pc(fs.stroke), pr = pc(fs.fill);
+        if (fs.stroke !== 'none' && tr && parseFloat(fs.strokeWidth) > 0) pinta.push([tr[0], tr[1], tr[2], tr[3] * +fs.strokeOpacity * op]);
+        if (fs.fill !== 'none' && pr) pinta.push([pr[0], pr[1], pr[2], pr[3] * +fs.fillOpacity * op]);
+      }
+      if (!formas.length) { const c = pc(cs.color); if (c) pinta.push(c); }
+      if (!pinta.length) continue;
+      const op = +cs.opacity;
+      // o desenho vale pelo traço MAIS forte: um ícone com um traço legível não é ícone sumido
+      const cr = Math.max(...pinta.map((p) => sobre([p[0], p[1], p[2], p[3] * op], bg)));
+      if (cr < 3) (incerto(el) ? out.incertos : out.icones).push({ id: el.id || undefined, tipo: 'icone', n: quem(el), cr: +cr.toFixed(2), w: Math.round(el.getBoundingClientRect().width) });
+      continue;
+    }
+    for (const lado of ['Top', 'Right', 'Bottom', 'Left']) {
+      if (!(parseFloat(cs[`border${lado}Width`]) > 0) || cs[`border${lado}Style`] === 'none' || cs[`border${lado}Style`] === 'hidden') continue;
+      const c = pc(cs[`border${lado}Color`]);
+      if (!c || c[3] === 0) continue;
+      const cr = sobre(c, fundo(el));
+      if (cr < 3 && incerto(el)) { out.incertos.push({ id: el.id || undefined, tipo: 'borda', n: quem(el), cr: +cr.toFixed(2) }); break; }
+      if (cr < 3) { out.bordas.push({ id: el.id || undefined, n: quem(el), lado: lado.toLowerCase(), cr: +cr.toFixed(2), controle: el.matches('button,a[href],input,select,textarea,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],[role=option],[tabindex]') }); break; } // 1 reprovação por elemento
+    }
+  }
+  return out;
+});
+
+const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
+const quer = (b) => !BLOCOS.length || BLOCOS.includes(b);
+let falhas = 0;
+let total = 0;
+const confere = (ok, msg, extra) => {
+  total++;
+  console.log(`${ok ? 'OK   ' : 'FALHA'} ${msg}${ok || extra === undefined ? '' : '  ' + JSON.stringify(extra)}`);
+  if (!ok) falhas++;
+};
+
+const { chromium } = await carregarPlaywright();
+const browser = await chromium.launch();
+
+if (quer('prova')) {
+  console.log('== prova da sonda (página estática; é isto que tem de dar OK) ==');
+  const page = await browser.newPage();
+  await page.setContent(`<style>#botao-pseudo{position:relative;margin:10px;width:80px;height:40px;border:0;background:transparent;color:#fff}#botao-pseudo::before{content:'';position:absolute;inset:0;background:#24164e}#botao-pseudo svg{position:relative}</style>
+  <body style="margin:0;background:#fff">
+    <div id="borda-fraca"  style="margin:10px;width:80px;height:40px;border:2px solid rgba(0,0,0,.02)"></div>
+    <div id="borda-linha"  style="margin:10px;width:80px;height:40px;border:2px solid rgba(36,22,78,.13)"></div>
+    <button id="botao-linha" style="margin:10px;width:80px;height:40px;background:#fff;border:1px solid rgba(36,22,78,.13)"></button>
+    <div id="borda-forte"  style="margin:10px;width:80px;height:40px;border:2px solid #6b6b6b"></div>
+    <div id="sem-borda"    style="margin:10px;width:80px;height:40px;border:0 solid rgba(0,0,0,.02)"></div>
+    <div id="transparente" style="margin:10px;width:80px;height:40px;border:2px solid transparent"></div>
+    <svg id="icone-fraco"  style="color:#f4f4f4" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
+    <div style="margin:10px;width:80px;height:40px;background:#fff linear-gradient(#222,#000)"><svg id="icone-no-degrade" style="color:#fff" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></div>
+    <button style="position:relative;margin:10px;width:80px;height:40px;border:0;background:transparent"><span style="position:absolute;inset:0;background:#24164e;border-radius:20px"></span><svg id="icone-na-pilula" style="position:relative;color:#fff" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
+    <button id="botao-pseudo"><svg id="icone-na-pseudo" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
+    <svg id="icone-bom"    style="color:#24164e" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
+  </body>`);
+  const r = await page.evaluate(SONDA_NAO_TEXTO);
+  const achou = (lista, id) => lista.find((x) => x.id === id);
+  confere(!!achou(r.bordas, 'borda-fraca'), 'prova: borda rgba(0,0,0,.02) sobre branco reprova', r.bordas);
+  // ATENÇÃO: rgba(36,22,78,.13) (o --linha do claro) sobre branco dá 1,3:1, NÃO 3:1. A sonda é fiel à conta; a prova registra o fato.
+  const l = achou(r.bordas, 'borda-linha');
+  confere(!!l && l.cr > 1.2 && l.cr < 1.4 && l.controle === false, 'prova: borda rgba(36,22,78,.13) (--linha no claro) mede 1,3:1, reprova e é marcada como contêiner (decorativa)', l);
+  const bl = achou(r.bordas, 'botao-linha');
+  confere(!!bl && bl.controle === true, 'prova: a mesma borda num <button> reprova e é marcada como controle', bl);
+  confere(!achou(r.bordas, 'borda-forte'), 'prova: borda #6b6b6b sobre branco passa', r.bordas);
+  confere(!achou(r.bordas, 'sem-borda') && !achou(r.bordas, 'transparente'), 'prova: largura 0 e borda transparente não contam', r.bordas);
+  confere(!!achou(r.icones, 'icone-fraco'), 'prova: <svg> com color quase igual ao fundo reprova', r.icones);
+  confere(!achou(r.icones, 'icone-bom'), 'prova: <svg> com contraste folgado passa', r.icones);
+  // fundo é imagem/degradê (cor de fundo = branco, mas quem pinta é o degradê escuro): a sonda não sabe o fundo, então NÃO acusa; vai para `incertos`
+  confere(!achou(r.icones, 'icone-no-degrade') && !!achou(r.incertos, 'icone-no-degrade'), 'prova: ícone branco sobre degradê escuro não é acusado (fundo é imagem: vai para "incertos")', { icones: r.icones, incertos: r.incertos });
+  // a pílula é um <span> irmão do ícone, dentro do mesmo botão (o fundo(el) não a enxerga, é só ancestral): também vai para `incertos`
+  confere(!achou(r.icones, 'icone-na-pilula') && !!achou(r.incertos, 'icone-na-pilula'), 'prova: ícone branco sobre pílula escura irmã (mesmo botão) não é acusado (vai para "incertos")', { icones: r.icones, incertos: r.incertos });
+  // o fundo do item ativo também pode ser o ::before do botão (o "Criar" do menu lateral): idem
+  confere(!achou(r.icones, 'icone-na-pseudo') && !!achou(r.incertos, 'icone-na-pseudo'), 'prova: ícone branco sobre ::before escuro do botão não é acusado (vai para "incertos")', { icones: r.icones, incertos: r.incertos });
+  const b = achou(r.bordas, 'borda-fraca');
+  confere(!!b && b.cr < 1.1, 'prova: a razão medida da borda fraca vem junto (≈1,0:1)', b);
+  await page.close();
+}
+
+const provaOk = falhas === 0;
+if (quer('prova')) console.log(`\n${total - falhas}/${total} OK (prova)`);
+
+// ---- levantamento do app (RELATÓRIO, não falha o roteiro: a lista é o insumo da Task 8)
+async function levantar(tema) {
+  const claro = tema === 'claro';
+  console.log(`\n== levantamento do app no ${tema.toUpperCase()} (relatório; não entra na contagem da prova) ==`);
+  const achados = []; // { cena, vista, tipo: 'borda'|'icone', ...item }
+  const falhasDeCena = [];
+  const incertos = []; // reprovados só no papel: o fundo é imagem/degradê/camada irmã, que a sonda não sabe medir
+  for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
+    for (const [w, h] of VISTAS) {
+      const rot = w >= 600 && h < 500 ? `deitado ${w}x${h}` : `${w}px`;
+      const dados = dadosDaCena(t);
+      const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados, base: BASE });
+      const { page, ctx } = r;
+      if (dados !== DADOS_MEDIR) await simularFotosLook(page);
+      if (claro) {
+        // mesmo jeito de scripts/navegador/tema.mjs: semeia uma vez por aba (um reload não desfaz o que o app gravou)
+        await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('__tema_semeado')) { sessionStorage.setItem('__tema_semeado', '1'); localStorage.setItem('empire_tema', 'claro'); localStorage.setItem('empire_tema_ativo', 'claro'); } } catch {} });
+      }
+      try {
+        await irPara(page, BASE + '/notificacoes'); await page.waitForTimeout(1200);
+        await irPara(page, BASE + t.url);
+        await page.waitForLoadState('networkidle').catch(() => {});
+        await page.waitForTimeout(1500);
+        if (t.abrirFolha) await t.abrirFolha(page);
+        const ativo = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
+        if (ativo !== claro) { falhasDeCena.push(`${t.nome} ${rot}: tema errado (tema-claro=${ativo})`); await ctx.close(); continue; }
+        if (FOTOS) await page.screenshot({ path: join(FOTOS, `nao-texto-${tema}-${t.nome}-${w}x${h}.png`) });
+        const v = await page.evaluate(SONDA_NAO_TEXTO);
+        for (const b of v.bordas) achados.push({ cena: t.nome, vista: rot, tipo: 'borda', ...b });
+        for (const ic of v.icones) achados.push({ cena: t.nome, vista: rot, tipo: 'icone', ...ic });
+        incertos.push(...v.incertos.map((x) => ({ cena: t.nome, vista: rot, ...x })));
+        const nb = v.bordas.length, nc = v.bordas.filter((b) => b.controle).length;
+        console.log(`${nb + v.icones.length === 0 ? 'OK   ' : 'FALHA'} [${tema}] ${t.nome} ${rot}: bordas < 3:1 = ${nb} (de controle ${nc}), ícones < 3:1 = ${v.icones.length}`);
+      } catch (e) {
+        falhasDeCena.push(`${t.nome} ${rot}: ${String(e).slice(0, 160)}`);
+      }
+      await ctx.close();
+    }
+  }
+  // Resumo: elemento único por cena (as 5 vistas repetem o mesmo elemento; conta a MAIOR razão ruim = a pior vista).
+  const chave = (a) => `${a.tipo}|${a.cena}|${a.n}`;
+  const unicos = new Map();
+  for (const a of achados) { const k = chave(a); const o = unicos.get(k); if (!o || a.cr < o.cr) unicos.set(k, { ...a, vistas: new Set([...(o?.vistas ?? []), a.vista]) }); else o.vistas.add(a.vista); }
+  const lista = [...unicos.values()];
+  const bordas = lista.filter((a) => a.tipo === 'borda'), icones = lista.filter((a) => a.tipo === 'icone');
+  console.log(`\n--- ${tema.toUpperCase()}: ${bordas.length} bordas (${bordas.filter((b) => b.controle).length} de controle, ${bordas.filter((b) => !b.controle).length} de contêiner) e ${icones.length} ícones abaixo de 3:1 (elementos distintos por cena; ${achados.length} ocorrências nas vistas)`);
+  const porCena = new Map();
+  for (const a of lista) { if (!porCena.has(a.cena)) porCena.set(a.cena, []); porCena.get(a.cena).push(a); }
+  for (const [cena, itens] of porCena) {
+    console.log(`  ${cena}:`);
+    for (const a of itens.sort((x, y) => x.cr - y.cr)) console.log(`    ${a.tipo === 'borda' ? `borda ${a.controle ? 'CONTROLE ' : 'contêiner'}` : 'ícone           '} ${String(a.cr).replace('.', ',')}:1  ${a.n}  [${[...a.vistas].join(', ')}]`);
+  }
+  const iu = new Set(incertos.map((x) => `${x.tipo}|${x.cena}|${x.n}`));
+  console.log(`  (fora da conta: ${iu.size} elementos com fundo de imagem/degradê ou de camada irmã (pílula), que a sonda não mede; ${incertos.filter((x) => x.tipo === 'icone').length + incertos.filter((x) => x.tipo === 'borda').length} ocorrências nas vistas)`);
+  for (const f of falhasDeCena) console.log(`  CENA NÃO MEDIDA: ${f}`);
+  return { bordas: bordas.length, controle: bordas.filter((b) => b.controle).length, icones: icones.length, semMedir: falhasDeCena.length };
+}
+
+const resumo = {};
+if (quer('claro') || quer('escuro')) {
+  const motivo = await conferirServidorNoDist(BASE);
+  if (motivo) { console.error(`SERVIDOR FORA DE DIA — ${motivo}`); await browser.close(); process.exit(2); }
+  if (quer('claro')) resumo.claro = await levantar('claro');
+  if (quer('escuro')) resumo.escuro = await levantar('escuro');
+  console.log(`\nRESUMO DO LEVANTAMENTO: ${JSON.stringify(resumo)}`);
+}
+
+await browser.close();
+// Só a prova decide o código de saída; o levantamento é relatório.
+process.exit(provaOk ? 0 : 1);

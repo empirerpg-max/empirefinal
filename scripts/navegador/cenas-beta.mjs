@@ -1,0 +1,193 @@
+// Cenas do Beta compartilhadas pelas auditorias de navegador (tv-beta-auditoria.mjs, contraste-nao-texto.mjs).
+// Extraído de tv-beta-auditoria.mjs: uma lista só de cenas, para as duas auditorias medirem as MESMAS telas.
+import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { dadosDaTela } from './dados-editor-2-3.mjs';
+import { DADOS_SOCIAL } from './dados-social-4.mjs';
+import { DADOS_SOCIAL_4B } from './dados-social-4b.mjs';
+import { DADOS_SOCIAL_EXPLORAR } from './dados-social-explorar.mjs';
+import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
+
+// ---- Telas novas da fase 2+3 (Charts, Catálogo, Fórum e as folhas Compartilhar e Filtros).
+// Mesmos limites e a MESMA lista de exceções (nenhuma exceção nova para estas telas).
+const ABAS_CHARTS = ['live', 'hot100', 'paradas', 'spotify', 'apple', 'youtube', 'albums', 'sales'];
+// ⋯ de um post do Beta → item do menu → espera a tela/folha nova E a SAÍDA do menu. A auditoria mede tela
+// assentada: sem esperar o menu sair, a sonda pega a folha no meio da animação de saída (no deitado ela ainda
+// aparece metade cortada e vira "alvo de 28 px" que não existe depois).
+async function abrirPeloMenuDoPost(page, id, rotulo, seletorNovo) {
+  const cartao = page.locator(`article[data-post-id="${id}"]`);
+  await cartao.waitFor({ timeout: 8000 });
+  await cartao.scrollIntoViewIfNeeded();
+  await cartao.getByRole('button', { name: 'Mais opções' }).click();
+  await page.getByRole('dialog', { name: 'Opções do post' }).waitFor({ timeout: 8000 });
+  await page.getByRole('dialog', { name: 'Opções do post' }).getByRole('button', { name: rotulo }).click();
+  await page.locator(seletorNovo).waitFor({ timeout: 8000 });
+  await page.getByRole('dialog', { name: 'Opções do post' }).waitFor({ state: 'detached', timeout: 8000 });
+  await page.waitForTimeout(600);
+}
+
+export const TELAS_NOVAS = [
+  ...ABAS_CHARTS.map((t) => ({ nome: `charts-${t}`, url: t === 'live' ? '/charts' : `/charts?tab=${t}` })),
+  { nome: 'empire-play-inicio', url: '/empire-play' },
+  { nome: 'empire-play-buscar', url: '/empire-play/buscar' },
+  { nome: 'empire-play-biblioteca', url: '/empire-play/biblioteca' },
+  { nome: 'genero', url: '/empire-play/genero/Pop' },
+  { nome: 'forum', url: '/empire-play/forum' },
+  { nome: 'folha-compartilhar', url: '/charts?tab=spotify', abrirFolha: async (page) => {
+    await page.locator('[data-lista-chart] > [role=button]').nth(1).getByLabel('Opções').click();
+    await page.getByRole('button', { name: 'Compartilhar' }).first().click();
+    await page.locator('[data-cartao-canvas]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1500);
+  } },
+  // Task 16: página do lançamento (link direto), o ⋯ e a janela "Avaliar & Comentar".
+  ...['musicas', 'albuns', 'videos'].map((a) => ({ nome: `lancamento-${a}`, url: `/empire-play/forum?tab=${a}&id=abc`, abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+  } })),
+  // Letra de uma faixa aberta (álbum) e o visualizador do encarte (Task 20): mesmos limites, sem exceção.
+  { nome: 'lancamento-album-letra', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /^Letra de / }).first().click();
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'lancamento-album-encarte', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    const mini = page.locator('[data-encarte-pagina]').first();
+    await mini.scrollIntoViewIfNeeded(); await mini.click();
+    await page.getByText(/Encarte · 1\//).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'folha-menu-lancamento', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir tópico' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'folha-avaliar', url: '/empire-play/forum?tab=musicas&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.locator('[data-inv="TP-10"]').click();
+    await page.getByRole('radio', { name: 'Sem avaliação' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  // Task 18: Meus lançamentos (lista, a aba Pre-save com a Gestão de hoje dentro, e a folha Publicar faixa).
+  { nome: 'meus-lancamentos', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.locator('[data-linha-edicao]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+  } },
+  // A aba Pre-save traz a Gestão Pre save de hoje (corrigida na Task 22: alvos 44 px, contraste, sem corte com "…").
+  { nome: 'meus-lancamentos-presave', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: 'Pre-save' }).click();
+    await page.getByText('Gestão Pre save').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'folha-publicar-faixa', url: '/meus-lancamentos', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: /^Publicar Faixa Pendente/ }).click();
+    await page.locator('[data-folha="publicar-faixa"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  // Task 19: o editor de lançamento (música, álbum, vídeo) e as folhas dele.
+  ...[['musica', 'musicas', 'Vidro Quebrado'], ['album', 'albuns', 'Prisma'], ['video', 'videos', 'Clipe Teste']].map(([n, cat, titulo]) => ({ nome: `editor-${n}`, url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    if (cat !== 'musicas') await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: cat === 'albuns' ? /^Álbuns$/ : /^Vídeos$/ }).click();
+    await page.getByRole('button', { name: `Editar ${titulo}` }).click();
+    await page.locator('[data-tela="editor-lancamento"]').waitFor({ timeout: 8000 });
+    if (cat === 'albuns') await page.getByText('Faixa Um', { exact: true }).waitFor({ timeout: 8000 });
+    await page.waitForTimeout(1200);
+  } })),
+  { nome: 'folha-editor-titulo', url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Editar Vidro Quebrado' }).click();
+    await page.getByRole('button', { name: 'Editar título' }).click();
+    await page.locator('[data-folha="titulo"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'folha-editor-adicionar-faixa', url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Álbuns$/ }).click();
+    await page.getByRole('button', { name: 'Editar Prisma' }).click();
+    await page.getByRole('button', { name: 'Adicionar faixa' }).click();
+    await page.locator('[data-folha="adicionar-faixa"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  // Fase 4 (Task 9-11): o Social do Beta (feed, o ⋯ do post, os comentários, o filtro de redes e o "Interagindo como"). Sem exceção nova.
+  { nome: 'social', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'social-menu-post', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByText('Opções do post').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'social-comentarios', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Comentários' }).click();
+    await page.waitForTimeout(1500);
+  } },
+  { nome: 'social-explorar', url: '/social', dados: 'explorar', abrirFolha: async (page) => {
+    await page.locator('[data-explorar]').click();
+    await page.locator('[role="dialog"][aria-label="Explorar"] [data-grade-explorar] [data-tile]').first().waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'social-interagir-como', url: '/social', dados: 'social', abrirFolha: async (page) => {
+    await page.locator('[data-interagindo-como]').click();
+    await page.waitForTimeout(1200);
+  } },
+  // Fase 4b: o desenho da fusão — as duas densidades do cartão, a grade alta, o perfil único, a folha de
+  // curtidas reais e a tela do post. Sem exceção nova (exceção nova no Social é decisão do dono).
+  { nome: 'social-cartao-alta', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    await page.locator('article[data-post-id="b1"][data-densidade="alta"]').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(900);
+  } },
+  { nome: 'social-cartao-rente', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    const c = page.locator('article[data-post-id="b3"][data-densidade="rente"]');
+    await c.waitFor({ timeout: 8000 });
+    await c.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+  } },
+  { nome: 'social-grade-midia', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
+    await page.locator('[data-grade-alta] [data-tile]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(900);
+  } },
+  { nome: 'social-perfil-unico', url: '/social/perfil/Kai%20Moreau?rede=Instagram', dados: 'social4b', abrirFolha: async (page) => {
+    await page.locator('main[data-tela="social-perfil"] [data-capa]').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(900);
+  } },
+  { nome: 'social-curtidas-reais', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    await abrirPeloMenuDoPost(page, 'b1', /Quem curtiu de verdade/, '[role="dialog"][aria-label="Quem curtiu de verdade"]');
+  } },
+  { nome: 'social-tela-post', url: '/social', dados: 'social4b', abrirFolha: async (page) => {
+    await abrirPeloMenuDoPost(page, 'b1', /Abrir o post/, '[data-tela-post]');
+  } },
+  // Fase 4 (Task 16-17): a Imprensa no Beta (News, Revistas, Entrevistas, Forbes, a News e as folhas dela). Sem exceção nova.
+  // Metacritic e Empirefork (conteúdo antigo reaproveitado, corrigido só no visual/toque pela R14) entram como as demais.
+  ...[['news', 'News'], ['revistas', 'Revistas'], ['entrevistas', 'Entrevistas'], ['forbes', 'Forbes'], ['metacritic', 'Metacritic'], ['empirefork', 'Empirefork']].map(([id, rotulo]) => ({ nome: `imprensa-${id}`, url: `/acervo?aba=${rotulo}`, dados: 'imprensa', abrirFolha: async (page) => {
+    await page.waitForTimeout(1200);
+  } })),
+  { nome: 'imprensa-news-leitura', url: '/acervo?aba=News', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.locator('[data-news="nw-1"] button').first().click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'imprensa-news-editor', url: '/acervo?aba=News', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Publicar notícia' }).click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'imprensa-revista', url: '/acervo?aba=Revistas', dados: 'imprensa', abrirFolha: async (page) => {
+    await page.getByText('Rolling Empire · Nov').first().click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'folha-filtros', url: '/empire-play/forum', abrirFolha: async (page) => {
+    await page.locator('[data-inv="FO-4"]').click();
+    await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+];
+// O wrangler local reinicia sozinho de tempos em tempos (laco.sh): uma navegação recusada ganha até 4 tentativas antes de valer como falha.
+export async function irPara(page, url, opcoes) {
+  for (let vez = 1; ; vez++) {
+    try { return await page.goto(url, opcoes); } catch (e) {
+      if (vez >= 4 || !/ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE/.test(String(e))) throw e;
+      await new Promise((ok) => setTimeout(ok, 8000));
+    }
+  }
+}
+
+export const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
+/** Os dados simulados de cada cena (o campo `dados` da cena escolhe o conjunto). */
+export const dadosDaCena = (t) => (t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
