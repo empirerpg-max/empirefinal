@@ -40,7 +40,7 @@ export const ROTULOS_ABA_PERFIL: Record<AbaPerfil, string> = {
   Curtidos: "Curtidos",
 };
 
-const semAcento = (v: string): string => (v || "").trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const semAcento = (v: string): string => (v || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const mesmaRede = (a: string | undefined, b: string | undefined): boolean => semAcento(a || "") === semAcento(b || "");
 const ehStory = (p: Post): boolean => p.subtipo === "Story";
 
@@ -153,9 +153,9 @@ export function chaveDePerfil(valor: unknown): string {
   return String(valor ?? "")
     .trim()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[​-‍﻿]/g, "")
+    .replace(/[\u200b-\u200d\ufeff]/g, "")
     .replace(/\s+/g, " ");
 }
 

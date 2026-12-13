@@ -47,7 +47,7 @@ test("o pedido do Explorar é o barato, e é um só", () => {
 import { chaveDePerfil, comPerfilDoAutor } from "../src/lib/social/perfil";
 const { normalizeComparison } = await import(new URL("../backend/src/services/googleSheetsService.ts", import.meta.url).pathname);
 
-const NOMES_DIFICEIS = ["Oruã", "Íris Sol", "  nova   valente ", "Lisa O'Keeffe", "TED​", "São Paulo FC", "ÀÉÎÕÜ"];
+const NOMES_DIFICEIS = ["Oruã", "Íris Sol", "  nova   valente ", "Lisa O'Keeffe", "TED\u200b", "São Paulo FC", "ÀÉÎÕÜ"];
 
 test("o normalizador do cliente concorda com o do servidor", () => {
   for (const n of NOMES_DIFICEIS) expect(chaveDePerfil(n)).toBe(normalizeComparison(n));
