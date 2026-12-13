@@ -415,6 +415,27 @@ Os três foram testados, conferidos e juntados ao main com o OK do dono. Não s�
   o sino já chegou). Com muita gente no mesmo horário o push atrasa (8 a cada 10 min); o sino, não.
 - Tokens de modo claro do selo "equipe" → fase 5.
 
+### Pendência (13/12): passada só de acessibilidade — contraste abaixo do AA no app ESCURO
+
+Ao consertar a sonda de cor (ela não lia `oklch`, e o Tailwind v4 escreve a paleta inteira
+em `oklch`, então ela vinha PULANDO esses elementos), a auditoria passou a enxergar texto
+que nunca tinha sido medido. Apareceram duas falhas reais **no app escuro de hoje**, não
+causadas pelo Modo claro:
+
+| Cena | Texto | Medido | Tamanho |
+|---|---|---|---|
+| `participantes` | "25min" | 3,96:1 (4,17 em 1300) | 10 px |
+| `meus-lancamentos-presave` | "Nenhuma campanha de pre-save r…" | 3,91:1 | 12 px |
+
+AA pede 4,5:1. Decisão do dono em 13/12 ("depois"): **não consertar junto com a fase 5** —
+mexer no escuro no meio de uma fase cuja garantia é "o escuro não muda um pixel" embaralha
+o que é proposital e o que é acidente no `anterior-igual`. Fica para uma passada própria de
+acessibilidade.
+
+Ao fazer essa passada: rodar `VERSAO=beta node scripts/navegador/tv-beta-auditoria.mjs`
+inteiro primeiro — com a sonda consertada pode haver mais casos que a lista acima, que foi
+tirada de uma rodada parcial.
+
 ### Decisão do dono (13/12): o verde do acento sai no redesenho do Catálogo, não na fase 5
 
 Olhando as capturas do Modo claro o dono perguntou por que ainda há tela com fundo
