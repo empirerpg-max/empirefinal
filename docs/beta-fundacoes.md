@@ -1742,3 +1742,90 @@ As três etapas estão no `scripts/conferir-tv.sh`.
 
 Cai no gradiente do artista com o nome dele por cima (`gradienteDoArtista` + o texto de
 reserva do `SmartImg`), nunca num buraco. A célula mantém o tamanho.
+
+## Modo claro (fase 5, 13/12)
+
+O app tem dois temas: **Modo escuro** (o de sempre) e **Modo claro**. Toda tela,
+peça, folha, modal, player, card, selo ou produto **novo já nasce funcionando nos
+dois** — a regra está no `CLAUDE.md` ("Tela nova nasce nos DOIS temas") e vale mesmo
+quando o pedido não falar de tema nenhum.
+
+### Onde mora o tema
+
+| Peça | Arquivo |
+|---|---|
+| Paleta dos dois temas | `src/styles.css` — bloco escuro (`:root` + `.dark`) e bloco `.tema-claro` |
+| Escolha do jogador, `localStorage`, classe no `<html>` | `src/lib/tema.ts` (`temaSalvo`, `salvarTema`, `temaEfetivo`, `classesDoTema`, `sincronizarTemaAtivo`) |
+| Linha "Aparência" (onde o jogador troca) | tela de ajustes |
+| Script que pinta antes do primeiro quadro | shell do servidor (grava `empire_tema_ativo`) |
+
+O tema efetivo **não é o `:root` sozinho**: o shadcn põe `.dark` por cima (32
+tokens) e o app marca `dark` no `<html>` e no `<body>`. No claro a classe `dark` sai
+e entra `tema-claro`. Por isso a conta de contraste usa `efetivoEscuro()` /
+`efetivoClaro()` de `scripts/tema-css.ts`, nunca o bloco cru.
+
+### As quatro regras
+
+1. **Nunca escrever cor crua.** Nada de `text-white`, `bg-white/5`, `border-white/10`,
+   `text-zinc-400`, `#ffffff`, `rgba(255,255,255,.1)` nem `style={{ color: ... }}` com
+   cor fixa. Sempre o token (`text-foreground`, `text-texto-secundario`,
+   `bg-superficie-1`, `bg-superficie-2`, `border-linha`, `bg-folha`, `text-destaque`).
+2. **Token novo nasce nos dois blocos**: valor no escuro, valor no `.tema-claro`, e
+   registro em `@theme inline` (`--color-<nome>: var(--<nome>)`). **Um token por valor
+   escuro**: o valor escuro do token tem de ser exatamente o da cor crua que ele
+   substitui, senão o escuro muda de pixel.
+3. **Sobre foto ou vídeo o branco FICA** — a foto não muda de cor quando o tema muda.
+   Esses usam `text-texto-sobre-midia` e `text-texto-sobre-midia-suave`, que têm o
+   **mesmo valor nos dois blocos**. Vale também para gradiente de artista e cor de
+   marca. `.peca-visual-beta` fixa uma paleta escura inteira em hex e **não é por tema**.
+4. **Contraste**: no claro, texto precisa de AA (4,5:1); **borda e ícone de controle**,
+   de 3:1.
+
+### Borda: `--linha` x `--linha-controle`
+
+A WCAG 1.4.11 só exige 3:1 de pista visual que **identifica um componente** ou o
+estado dele. Filete que apenas separa ou enfeita não é componente. Daí dois tokens:
+
+| Token | Para que serve | Claro |
+|---|---|---|
+| `--linha` (`border-linha`) | contêiner, cartão, divisor — hairline decorativa | `rgba(36,22,78,.13)` = 1,3:1, **isenta** |
+| `--linha-controle` (`border-linha-controle`) | contorno que mostra **onde tocar**: botão, campo, aba, item de folha, cartão clicável | `rgba(36,22,78,.5)` = 3,24:1 sobre `#fff`, 3,05:1 sobre `--superficie-2` |
+
+No **escuro os dois valem exatamente a mesma coisa** (`white 10%`), então trocar
+`border-linha` por `border-linha-controle` não mexe em um pixel do escuro.
+
+### O que trava isso sozinho (roda sempre, não gasta token)
+
+| Checagem | O que pega |
+|---|---|
+| `bun scripts/cor-sem-token.ts --conferir` | cor crua nova, por arquivo — o número só pode cair |
+| `bun test scripts/tema.test.ts` | contraste da paleta, cobertura do claro sobre o `.dark`, peças do Beta, `--linha-controle` |
+| `bun test scripts/tokenizar-cores.test.ts` | o valor escuro de cada token = a classe que ele substitui; rosca da cor crua que sobrou |
+| `node scripts/navegador/tema.mjs` | pintura, troca de tema e versão anterior |
+| `node scripts/navegador/contraste-nao-texto.mjs` | borda de controle e ícone no claro (3:1) |
+| `node scripts/navegador/tv-beta-auditoria.mjs` (com `TEMA=claro`) | contraste de texto (4,5:1) nas cenas do Beta, nos dois temas |
+
+**Cena de tela nova entra nessas auditorias junto com a tela, no mesmo commit** — é o
+que impede a próxima feature de nascer só no escuro. As cenas ficam em
+`scripts/navegador/cenas-beta.mjs` (`TELAS_NOVAS`), compartilhadas pelas duas
+auditorias; a sonda de cor (`scripts/navegador/sonda-cor.mjs`) lê `rgb`, `#hex`,
+`oklch`, `oklab` e `color(srgb)` e acha o fundo real por geometria, inclusive camada
+irmã `absolute` (a pílula de aba do framer-motion, que nem o pai pinta nem o
+`elementsFromPoint` devolve).
+
+**Limite conhecido da sonda:** ela não enxerga foto que é um `<img>` (só
+`background-image`). Texto branco em cima de capa aparece como falha de `1,00:1` e
+**não é falha** — nesse caso o branco fica (com `text-texto-sobre-midia`). Decidir
+sempre olhando o código, nunca só a medida.
+
+### Duas exceções do `anterior-igual`
+
+A versão anterior tem de ficar idêntica byte e pixel, mas o HTML mudou de propósito
+em duas coisas. Cada uma vira exceção **aplicada aos dois lados** (tirar de um lado só
+faz uma base que já tenha a mudança reprovar pela própria exceção):
+
+- `script-tema` (`scripts/navegador/script-tema.mjs`): tira o `<script>` que pinta o
+  tema antes do primeiro quadro.
+- `tokens-de-cor` (`scripts/navegador/tokens-de-cor.mjs`): aplica o mapa
+  `scripts/mapa-cores.mjs` aos dois lados, porque as classes trocaram de nome
+  (`bg-white/5` → `bg-superficie-1` etc.).
