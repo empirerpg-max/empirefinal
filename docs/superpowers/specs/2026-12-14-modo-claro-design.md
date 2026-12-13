@@ -168,8 +168,6 @@ Tocar em Aparência abre outra folha por cima (voltar fecha só ela):
 │  ◉  Escuro                       │
 │     Como o app é hoje            │
 │  ○  Claro                        │
-│  ○  Automático                   │
-│     Segue o aparelho             │
 └──────────────────────────────────┘
 ```
 
@@ -177,17 +175,18 @@ Escolheu, muda na hora, sem recarregar.
 
 ## Como fica por dentro (minhas decisões)
 
-- **Onde guarda:** `localStorage`, chave `empire_tema`, valores `escuro` |
-  `claro` | `auto`. Mesmo formato das outras preferências de aparelho do app.
+- **Onde guarda:** `localStorage`, chave `empire_tema`, valores `escuro` e `claro`. Mesmo formato das outras preferências de aparelho do app.
   Zero pedido ao servidor, zero linha lida no D1.
 - **Quando aplica:** um pedaço curto de script no `__root.tsx`, antes da
-  primeira pintura, põe `tema-claro` no `<html>` (e tira o `dark`). Sem isso a
-  tela pisca escura e clareia.
+  primeira pintura, põe `tema-claro` e tira `dark` **no `<html>` E no `<body>`**
+  (medido: mexer só no `<html>` não muda nada). Sem isso a tela pisca escura e clareia.
 - **Padrão:** Escuro. Ninguém acorda com o app diferente sem ter pedido.
+- **Duas opções, não três** (decisão do dono): Escuro e Claro. A chave aceita um terceiro
+  valor para o dia em que o "Automático" entrar.
 - **`.tema-claro` ganha os tokens de base que faltam** (`--background`,
   `--foreground`, `--card`, `--popover`, `--muted`, `--muted-foreground`,
-  `--border`, `--input`, `--secondary`, `--ring`), na mesma paleta do que já
-  está lá (`#f2f2f7` / `#e5e5ea` / `#55555c`).
+  `--border`, `--input`, `--secondary`, `--ring`) e **os que já existem mudam de valor**,
+  para a paleta B da seção acima.
 - **A versão anterior nunca recebe a classe**, mesmo com o jogador no claro.
 
 ## O que fica para quem construir
@@ -197,13 +196,49 @@ Escolheu, muda na hora, sem recarregar.
 - A ordem das telas, se a substituição for em lotes.
 - O texto exato das linhas da folha.
 
-## Perguntas para o dono
+## Decisões do dono (14/12)
 
-1. **"Automático" entra já?** Ele segue o tema do celular. Dá mais trabalho
-   (tem de ouvir a troca com a tela aberta) e é o que a maioria dos apps faz.
-   Eu colocaria.
-2. **O claro vale só nas telas que o Beta redesenhou, ou no app inteiro quando
-   o jogador está no Beta?** Pelo levantamento, as 5.056 classes estão em 156
-   arquivos — boa parte é tela que o Beta ainda não tocou. Se o claro valer só
-   no redesenhado, a fase fica bem menor, mas o jogador vê telas claras e telas
-   escuras na mesma sessão. Eu faria o app inteiro.
+1. **O claro vale no app inteiro**, não só nas telas que o Beta redesenhou: *"é uma
+   mudança de visualização geral mesmo. Então tem que ter coerência com a identidade
+   visual e continuar bonito."* (A versão anterior continua escura e idêntica — isso é
+   regra do projeto, não escolha desta fase.)
+2. **"Automático" (seguir o celular) NÃO entra nesta fase.** Só Escuro e Claro. Dá para
+   somar depois sem refazer nada: a chave guardada já aceita um terceiro valor.
+3. **Paleta: a B, "violeta frio"** (escolhida vendo as três renderizadas no app).
+
+## A paleta (decidida vendo, em 14/12)
+
+A exigência de "coerência com a identidade" descarta o que estava escrito no `styles.css`:
+`#f2f2f7`/`#e5e5ea` é cinza de iOS puro. A identidade do Empire é o **roxo `#957AF8`**
+(`--destaque`, a cor do logo), e o escuro de hoje **não é preto neutro** — é
+`oklch(0.129 0.042 264.695)`, um quase-preto com matiz violeta. O claro é a inversão
+dessa mesma família.
+
+| Token | Claro (novo) | Era |
+|---|---|---|
+| `--background` | `#f6f5fc` | não existia no claro |
+| `--card` / `--popover` / `--folha` | `#ffffff` | não existia no claro |
+| `--superficie-1` / `--surface` | `#f1eff9` | `#f2f2f7` |
+| `--superficie-2` / `--muted` / `--secondary` | `#e7e3f3` | `#e5e5ea` |
+| `--foreground` | `#16131f` | não existia no claro |
+| `--texto-secundario` / `--muted-foreground` | `#565068` | `#55555c` |
+| `--linha` / `--border` / `--input` | `rgba(36,22,78,.13)` | `rgba(0,0,0,.1)` |
+| `--destaque` / `--ring` | `#6c4ce8` | `#6c4ce8` (mantido) |
+
+Os semânticos já escolhidos na fase 4b ficam como estão: `--alta #087a54`,
+`--queda #d1323a`, `--ouro #92400e`, `--ao-vivo #d61f35`.
+
+**Contraste medido** (WCAG, 14/12), os 15 pares que importam:
+
+| Par | Contraste | | Par | Contraste |
+|---|---:|---|---|---:|
+| texto sobre fundo | 16,90 | | secundário sobre superfície 1 | 6,73 |
+| texto sobre cartão | 18,31 | | secundário sobre superfície 2 | 6,08 |
+| texto sobre superfície 1 | 16,09 | | destaque sobre fundo | 5,05 |
+| texto sobre superfície 2 | 14,54 | | destaque sobre cartão | 5,47 |
+| secundário sobre fundo | 7,07 | | destaque sobre superfície 1 | 4,81 |
+| secundário sobre cartão | 7,66 | | alta / queda / ouro / ao vivo sobre fundo | 4,94 / 4,58 / 6,54 / 4,72 |
+
+**Nenhum reprova AA (4,5:1).** O mais apertado é o destaque sobre superfície 1 (4,81),
+que ainda sobra.
+
