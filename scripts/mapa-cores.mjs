@@ -347,6 +347,7 @@ export const RENOMES = {
   "bg-cartao-edicao": "bg-veu-100",
   // texto/ícone em cima do preenchimento de acento: preto no escuro, branco no claro
   "text-sobre-destaque": "text-black",
+  "text-sobre-destaque-2": "text-[#0b0620]",
   // vermelho de perigo e cinza a 70%: o escuro é o de sempre
   "text-texto-perigo": "text-queda",
   "text-texto-secundario-70": "text-muted-foreground/70",

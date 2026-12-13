@@ -139,6 +139,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-linha-controle: var(--linha-controle);
   --color-sobre-destaque: var(--sobre-destaque);
   --color-texto-destaque: var(--texto-destaque);
+  --color-sobre-destaque-2: var(--sobre-destaque-2);
   --color-texto-secundario-70: var(--texto-secundario-70);
   --color-destaque: var(--destaque);
   --color-folha: var(--folha);
@@ -538,6 +539,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
      (3:1), mas como texto pequeno em cima do próprio tom (bg-destaque/10) fica em 4,4:1 — abaixo
      de AA. Este é o mesmo roxo mais fundo; no escuro vale exatamente o --destaque de hoje. */
   --texto-destaque: #957af8;
+  /* Texto quase-preto EM CIMA do acento (botão "Entrar na sala"). É o #0b0620 do protótipo, que no
+     claro mede 3,62:1 sobre o roxo #6c4ce8 — abaixo de AA. No claro vira branco (5,47:1). */
+  --sobre-destaque-2: #0b0620;
   /* `text-muted-foreground/70` em texto de 10 px: no claro o cinza a 70% sobre branco fica em
      3,96:1. No escuro vale exatamente a mesma mistura de hoje; no claro fica opaco (7,66:1). */
   --texto-secundario-70: color-mix(in oklab, var(--texto-secundario) 70%, transparent);
@@ -966,6 +970,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --linha-controle: rgba(36, 22, 78, 0.5); /* 3,24:1 sobre #fff, 3,05:1 sobre --superficie-2 */
   --sobre-destaque: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
   --texto-destaque: #5b3cc4; /* 5,09:1 ou mais sobre destaque/10 em qualquer superfície clara */
+  --sobre-destaque-2: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
   --texto-secundario-70: #565068; /* opaco de propósito: a 70% não chega a AA no claro */
   --destaque: #6c4ce8;
   --folha: #ffffff;
@@ -1308,6 +1313,25 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --linha-controle-4: rgba(36, 22, 78, 0.5);
   --cartao-edicao: #ffffff;
   --icone-vazio: color-mix(in oklab, #565068 70%, transparent);
+}
+
+/*
+ * Sala da TV no celular DEITADO: o chat é um painel PRETO por cima do vídeo, igual nos dois temas
+ * (`bg-veu-100` em SalaBeta.tsx). Então o que está DENTRO dele tem de seguir o escuro também —
+ * senão, no claro, a caixa de mensagem (`bg-background`) vira uma faixa clara com o texto branco
+ * que o painel manda (medido: 1,05:1 em «❤️1» e «🔥1», 1,09:1 em «GIF» e «📊»).
+ * A chave é o próprio `data-layout` do painel: nenhuma classe nova no HTML, e a regra vive só
+ * dentro de `.tema-claro`, então o escuro não muda nem por construção.
+ */
+.tema-claro [data-sala-beta][data-layout="deitado"] {
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --folha: #0f172a;
+  --folha-2: #1e293b;
+  --linha: color-mix(in oklab, var(--color-white) 10%, transparent);
+  --texto-secundario: oklch(0.704 0.04 256.788);
+  --superficie-1: color-mix(in oklab, var(--color-white) 5%, transparent);
+  --superficie-2: color-mix(in oklab, var(--color-white) 10%, transparent);
 }
 
 @layer base {

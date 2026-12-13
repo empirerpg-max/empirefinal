@@ -142,7 +142,7 @@ function CartaoSala({ programa, programas, sala, onEntrar }: { programa: Program
               }}
               className={`grid h-11 min-w-0 place-items-center ${CLASSE_TOQUE}`}
             >
-              <span className="inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full bg-destaque px-4 text-[13.5px] font-extrabold text-[#0b0620]">
+              <span className="inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full bg-destaque px-4 text-[13.5px] font-extrabold text-sobre-destaque-2">
                 <Play className="size-4 shrink-0 fill-current" aria-hidden="true" />
                 <span className="truncate">Entrar na sala</span>
               </span>

@@ -169,7 +169,12 @@ export function ajudasDeCor() {
       for (const c of e.querySelectorAll('*')) {
         if (c === el || c.contains(el)) continue;
         const cs = getComputedStyle(c);
-        if (cs.visibility === 'hidden' || cs.opacity === '0') continue;
+        if (cs.visibility === 'hidden') continue;
+        // `opacity: 0` NÃO descarta foto/vídeo: o app faz a capa entrar em transição (crossfade) e,
+        // no roteiro, a imagem muitas vezes nem carrega — mas o lugar É de foto, e na tela de
+        // verdade tem foto ali. Para o resto (degradê em CSS), opacidade 0 é invisível mesmo.
+        const ehMidia = ['IMG', 'VIDEO', 'CANVAS'].includes(c.tagName);
+        if (!ehMidia && cs.opacity === '0') continue;
         if (!midia(c, cs)) continue;
         if (cobre(c, r)) return true;
       }

@@ -66,6 +66,9 @@ const PREFIXOS = "text|bg|border|ring|from|to|via|fill|stroke|divide|outline|sha
 
 /** A cor que uma classe pinta HOJE no escuro — token do app, token do shadcn ou classe crua do Tailwind. */
 function corEscuraDaClasse(classe: string): string {
+  // Valor cru entre colchetes (`text-[#0b0620]`): é a própria cor, sem token nenhum.
+  const cru = new RegExp(`^(?:${PREFIXOS})-\\[(#[0-9a-fA-F]{3,8})\\]$`).exec(classe);
+  if (cru) return normalizar(cru[1]!);
   const m = new RegExp(`^(?:${PREFIXOS})-([a-z0-9-]+)(?:/(\\d+))?$`).exec(classe);
   if (!m) throw new Error(`classe de cor desconhecida: ${classe}`);
   const [, nome, pct] = m;
