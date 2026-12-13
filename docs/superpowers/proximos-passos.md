@@ -426,15 +426,16 @@ causadas pelo Modo claro:
 |---|---|---|---|
 | `participantes` | "25min" | 3,96:1 (4,17 em 1300) | 10 px |
 | `meus-lancamentos-presave` | "Nenhuma campanha de pre-save r…" | 3,91:1 | 12 px |
+| `imprensa-empirefork` | "Metacritic" | 4,43:1 | 8 px |
 
-AA pede 4,5:1. Decisão do dono em 13/12 ("depois"): **não consertar junto com a fase 5** —
+AA pede 4,5:1. Rodada completa do escuro com a sonda consertada: **1065/1074**, e as 9
+falhas são esses 3 textos × 3 larguras. Nenhum erro de medição. Decisão do dono em 13/12 ("depois"): **não consertar junto com a fase 5** —
 mexer no escuro no meio de uma fase cuja garantia é "o escuro não muda um pixel" embaralha
 o que é proposital e o que é acidente no `anterior-igual`. Fica para uma passada própria de
 acessibilidade.
 
-Ao fazer essa passada: rodar `VERSAO=beta node scripts/navegador/tv-beta-auditoria.mjs`
-inteiro primeiro — com a sonda consertada pode haver mais casos que a lista acima, que foi
-tirada de uma rodada parcial.
+A lista acima é a rodada COMPLETA, então é a lista inteira para o escuro. Repetir a rodada
+antes de consertar, porque o app muda.
 
 ### Decisão do dono (13/12): o verde do acento sai no redesenho do Catálogo, não na fase 5
 

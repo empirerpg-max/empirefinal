@@ -27,6 +27,10 @@ const BASE = BASE_PADRAO;
 const FOTOS = process.env.FOTOS || '';
 // TELAS=folha-filtros,genero roda só essas telas novas (para investigar); sem ela roda tudo.
 const TELAS = (process.env.TELAS || '').split(',').filter(Boolean);
+// TEMA=claro mede as mesmas cenas com o Modo claro ligado (fase 5). O padrão é o escuro.
+// A semeadura é a mesma de scripts/navegador/tema.mjs e de contraste-nao-texto.mjs: uma vez
+// por aba, para um reload não desfazer o que o app gravou.
+const CLARO = (process.env.TEMA || '') === 'claro';
 if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 
 // ---- exceções aceitas (cada uma com o motivo e onde está documentada)
@@ -227,6 +231,7 @@ for (const [w, h] of (TELAS.length ? [] : [[844, 390], [667, 375]])) {
 async function abrirNova(w, h, dados = DADOS_MEDIR) {
   const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados, base: BASE });
   if (dados !== DADOS_MEDIR) await simularFotosLook(r.page);
+  if (CLARO) await r.ctx.addInitScript(() => { try { if (!sessionStorage.getItem('__tema_semeado')) { sessionStorage.setItem('__tema_semeado', '1'); localStorage.setItem('empire_tema', 'claro'); localStorage.setItem('empire_tema_ativo', 'claro'); } } catch {} });
   coletarErros(r.page, BASE, erros);
   // uma visita rápida grava o estado do Beta no aparelho (sem ele o 1º desenho seria o da versão anterior)
   await irPara(r.page, BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
@@ -241,6 +246,9 @@ for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome
       await page.waitForLoadState('networkidle').catch(() => {});
       await page.waitForTimeout(1500);
       if (t.abrirFolha) await t.abrirFolha(page);
+      // Trava: medir "no claro" uma cena que ficou escura dá um relatório limpo e mentiroso.
+      const temaAtivo = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
+      if (temaAtivo !== CLARO) { rec(`${t.nome} ${rot}: tema aplicado`, false, { temaClaro: temaAtivo, esperado: CLARO }); await ctx.close(); continue; }
       if (FOTOS) await page.screenshot({ path: join(FOTOS, `auditoria-${t.nome}-${w}x${h}.png`) });
       const v = await page.evaluate(SONDA, { centralizar: true });
       const novos = [];
