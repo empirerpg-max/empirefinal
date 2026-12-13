@@ -108,10 +108,12 @@ pulando=0; [ -n "$DE" ] && pulando=1
 
 etapa() { # nome, comando...
   local nome="$1"; shift
-  if [ "$pulando" = 1 ]; then
+  # `${pulando:-0}` e `${DE:-}`: a prova da peneira (checar-peneira-servidor-caiu.sh) recorta esta função
+  # para um shell próprio, onde as variáveis de fora não existem e `set -u` derruba tudo.
+  if [ "${pulando:-0}" = 1 ]; then
     case "$nome" in
-      *"$DE"*) pulando=0 ;;
-      *) echo "PULADO  $nome (DE=$DE)"; return 0 ;;
+      *"${DE:-}"*) pulando=0 ;;
+      *) echo "PULADO  $nome (DE=${DE:-})"; return 0 ;;
     esac
   fi
   local arq="$LOG/$(echo "$nome" | tr ' /' '__').log"
