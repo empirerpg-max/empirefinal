@@ -1100,6 +1100,18 @@ export interface OpcoesLerPosts {
   semPerfis?: boolean;
 }
 
+const MAX_REDES = 4;
+/** Tira repetida sem olhar maiúscula/minúscula, guardando a primeira grafia que veio. */
+function semRepetir(lista: string[]): string[] {
+  const vistos = new Set<string>();
+  return lista.filter((r) => {
+    const k = r.toLowerCase();
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
+}
+
 /**
  * Monta o SQL de posts. Sem `redes` (ou com uma só) a forma é a de sempre, byte a byte.
  * Com 2+ redes: um ramo por rede com `lower(tipo) = lower(?)`, cada um com seu `ORDER BY ... LIMIT n+1`,
@@ -1109,7 +1121,11 @@ export interface OpcoesLerPosts {
  */
 export function montarSqlPosts(opts: OpcoesLerPosts = {}): { sql: string; args: (string | number)[] } {
   const colunaOrdem = opts.ordem === "atividade" ? "ultima_atividade_ms" : "data_ms";
-  const redes = (opts.redes ?? []).map((r) => normalizeText(r)).filter(Boolean);
+  // Cada rede vira um ramo de UNION ALL, e `redes` chega da querystring pública. Repetida
+  // devolveria o mesmo post uma vez por ramo (e o cursor pularia posts que ninguém viu); uma lista
+  // longa viraria uma consulta de N ramos na rota cujo projeto inteiro é orçamento de leitura.
+  // Achado da revisão de 14/12. O app tem três redes.
+  const redes = semRepetir((opts.redes ?? []).map((r) => normalizeText(r)).filter(Boolean)).slice(0, MAX_REDES);
   const ramos = redes.length >= 2;
   const onde: string[] = [];
   const args: (string | number)[] = [];
@@ -1135,9 +1151,15 @@ export function montarSqlPosts(opts: OpcoesLerPosts = {}): { sql: string; args: 
     onde.push("id = ?");
     args.push(opts.id);
   }
-  if (opts.ids && opts.ids.length) {
-    onde.push(`id IN (${opts.ids.map(() => "?").join(", ")})`);
-    args.push(...opts.ids);
+  if (opts.ids) {
+    // Lista vazia quer dizer "nenhum id", não "sem filtro": sem o `1 = 0` a consulta varreria
+    // social_post inteira (achado da revisão de 14/12). O `lerPostsDoD1` já atalha antes,
+    // mas `montarSqlPosts` é exportado e usado direto pelas catracas.
+    if (!opts.ids.length) onde.push("1 = 0");
+    else {
+      onde.push(`id IN (${opts.ids.map(() => "?").join(", ")})`);
+      args.push(...opts.ids);
+    }
   }
   if (opts.desde) {
     onde.push("data_ms >= ?");

@@ -169,3 +169,33 @@ test("parâmetro torto não derruba nem alarga: redes desconhecida devolve vazio
   expect((await pedir("redes=Orkut&comMidia=1&limite=30")).itens).toEqual([]); // planilha também
   expect((await pedir("redes=,,&comMidia=1&limite=30")).itens.length).toBeGreaterThan(0); // lista só de vírgulas = sem filtro de rede
 });
+
+// ---------- achados da revisão de 14/12 ----------
+
+test("redes repetida não multiplica a leitura: cada post sai uma vez só", async () => {
+  await migrarELigar();
+  // Sem dedupe, cada repetição vira um ramo de UNION ALL: o mesmo post sai 3x e o cursor
+  // pula por cima de posts que o cliente nunca viu. Achado da revisão de 14/12.
+  const r = await pedir("redes=Instagram,Instagram,Instagram&comMidia=1&semPerfis=1&limite=30");
+  const ids = r.itens.map((p) => p.id);
+  expect(ids).toEqual([...new Set(ids)]);
+  const so1 = await pedir("redes=Instagram&comMidia=1&semPerfis=1&limite=30");
+  expect(ids).toEqual(so1.itens.map((p) => p.id));
+  // Maiúscula/minúscula diferente também é a mesma rede.
+  const misto = await pedir("redes=Instagram,instagram,INSTAGRAM&comMidia=1&semPerfis=1&limite=30");
+  expect(misto.itens.map((p) => p.id)).toEqual(ids);
+});
+
+test("redes tem teto: a rota é pública e cada rede é um ramo da consulta", () => {
+  // 200 nomes não podem virar 200 ramos de UNION ALL na rota cujo projeto inteiro é orçamento de leitura.
+  const muitas = Array.from({ length: 200 }, (_, i) => "Rede" + i).join(",");
+  const { sql } = S.montarSqlPosts({ redes: muitas.split(","), ordem: "data" as const, limite: 30 });
+  expect((sql.match(/UNION ALL/g) ?? []).length).toBeLessThanOrEqual(3);
+});
+
+test("montarSqlPosts com ids vazio não vira 'a tabela inteira'", () => {
+  const { sql } = S.montarSqlPosts({ ids: [], ordem: "data" as const, limite: 10 });
+  // Antes: nenhuma condição de id entrava e a consulta varria social_post inteira.
+  expect(sql).toMatch(/WHERE/);
+  expect(sql).toContain("1 = 0");
+});

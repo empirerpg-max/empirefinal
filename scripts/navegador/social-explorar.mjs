@@ -314,6 +314,37 @@ try {
     }
   }
 
+  // ─────────── tela cheia: o visualizador abre a PARTIR da grade, não só do Feed ───────────
+  // Achado pela revisão (14/12): a folha entregava o ctx cru da SocialBeta, cujo abrirTikTok/abrirFoto
+  // são vazios — então o botão "Abrir o vídeo em tela cheia" da TelaPost não fazia nada quando o post
+  // vinha do Explorar. É justo o caminho do TikTok, que o dono pediu.
+  if (quer('tela-cheia')) {
+    for (const largura of LARGURAS) {
+      const { page, ctx, erros } = await abrir(largura);
+      const onde = `tela-cheia ${largura}`;
+      try {
+        if (!(await visivel(page.locator('[data-explorar]'), 4000))) {
+          confere(false, `${onde}: [data-explorar] não existe para abrir a folha`);
+          continue;
+        }
+        await page.locator('[data-explorar]').first().click();
+        await page.locator('[data-grade-explorar] [data-tile]').first().waitFor({ state: 'visible', timeout: 6000 });
+        // x8 é o post do TikTok (vídeo).
+        await page.locator('[data-grade-explorar] [data-tile][data-post-id="x8"]').click();
+        const abriuPost = await visivel(page.locator('[data-tela-post]'), 5000);
+        confere(abriuPost, `${onde}: tocar no tile do TikTok abre a tela do post`);
+        if (!abriuPost) continue;
+        const botao = page.locator('[data-tela-post] [aria-label="Abrir o vídeo em tela cheia"]');
+        confere(await visivel(botao, 4000), `${onde}: a tela do post tem o botão de tela cheia`);
+        await botao.first().click();
+        confere(await visivel(page.locator('[data-peca-social="tiktok"]'), 5000), `${onde}: o visualizador de vídeo abre a partir da grade`);
+        confere(semMidiaQuebrada(erros).length === 0, `${onde}: nenhum erro no console`, semMidiaQuebrada(erros));
+      } finally {
+        await ctx.close();
+      }
+    }
+  }
+
   // ───────────────────────── estados: carregando, vazio, erro ─────────────────────────
   if (quer('estados')) {
     const so = (page, comoResponder) =>

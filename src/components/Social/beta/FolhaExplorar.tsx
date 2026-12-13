@@ -3,6 +3,7 @@
 // outra camada: voltar fecha o post, depois a grade. Leitura mínima: o pedido é `PEDIDO_EXPLORAR` (75 linhas por
 // página, sem perfis); `handle` e `avatar` vêm dos perfis que o cliente já tem (`comPerfilDoAutor`).
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { Compass } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Folha } from "@/components/Beta/Folha";
@@ -13,8 +14,10 @@ import { paginasEmLista } from "@/lib/social/feed";
 import { ehPostDoExplorar, PEDIDO_EXPLORAR } from "@/lib/social/explorar";
 import { comPerfilDoAutor, type PerfilSocialApi } from "@/lib/social/perfil";
 import type { Post } from "@/lib/social/tipos";
+import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { GradeExplorar } from "./GradeExplorar";
 import { TelaPost } from "./TelaPost";
+import { VisualizadorFoto } from "./VisualizadorFoto";
 import { FolhaCurtidasReais } from "./FolhaCurtidasReais";
 import { useRepostar } from "./useRepostar";
 import { useAcoesPost } from "./useAcoesPost";
@@ -64,7 +67,13 @@ function ConteudoExplorar({ ctx, aberto }: { ctx: ContextoSocial; aberto: boolea
   const repost = useRepostar(ctx);
   const [telaPost, setTelaPost] = useState<Post | null>(null);
   const [curtidasReais, setCurtidasReais] = useState<Post | null>(null);
+  const [tiktok, setTiktok] = useState<{ ids: string[]; start: number } | null>(null);
+  const [foto, setFoto] = useState<string | null>(null);
   const telaViva = telaPost ? (posts.find((p) => p.id === telaPost.id) ?? telaPost) : null;
+  // O ctx cru da SocialBeta tem abrirTikTok/abrirFoto vazios (o FeedBeta e a PaginaPerfil também
+  // embrulham). Sem isto, "Abrir o vídeo em tela cheia" da TelaPost não faz nada quando o post veio
+  // da grade — justo o caminho do TikTok. Travado em `social-explorar.mjs`, bloco `tela-cheia`.
+  const ctxGrade: ContextoSocial = { ...ctx, abrirTikTok: (ids, start) => setTiktok({ ids, start }), abrirFoto: setFoto };
 
   // Próxima página ao chegar perto do fim (600 px antes): uma por vez.
   const [fim, setFim] = useState<HTMLDivElement | null>(null);
@@ -108,7 +117,7 @@ function ConteudoExplorar({ ctx, aberto }: { ctx: ContextoSocial; aberto: boolea
       )}
       <TelaPost
         post={telaViva}
-        ctx={ctx}
+        ctx={ctxGrade}
         aoFechar={() => setTelaPost(null)}
         aoCurtir={(id) => void acoes.curtir(id)}
         aoRepostar={ctx.ativo ? (x) => void repost.alternar(x) : undefined}
@@ -119,6 +128,21 @@ function ConteudoExplorar({ ctx, aberto }: { ctx: ContextoSocial; aberto: boolea
         aoCopiarLink={(x) => void acoes.copiarLink(x)}
         idsVideo={[]}
       />
+      <AnimatePresence>
+        {tiktok && (
+          <TikTokViewer
+            visual="beta"
+            posts={posts}
+            ids={tiktok.ids}
+            startIndex={tiktok.start}
+            myTgId={ctx.myTgId}
+            onClose={() => setTiktok(null)}
+            onLike={(id) => void acoes.curtir(id)}
+            onOpenComments={ctx.abrirComentarios}
+          />
+        )}
+      </AnimatePresence>
+      {foto && <VisualizadorFoto url={foto} aoFechar={() => setFoto(null)} />}
       <FolhaCurtidasReais
         post={curtidasReais}
         perfis={ctx.profiles}
