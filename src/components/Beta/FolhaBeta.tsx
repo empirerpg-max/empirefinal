@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { BookOpen, Bug, ChevronLeft, ChevronRight, CircleHelp, Undo2, type LucideIcon } from "lucide-react";
+import { BookOpen, Bug, ChevronLeft, ChevronRight, CircleHelp, Palette, Undo2, type LucideIcon } from "lucide-react";
 import { useBeta } from "@/hooks/useBeta";
+import { useIsAdmin } from "@/hooks/useJogador";
+import { useTema } from "@/hooks/useTema";
 import { Folha } from "./Folha";
+import { FolhaAparencia } from "./FolhaAparencia";
 import { FolhaReportar } from "./FolhaReportar";
 import { FolhaVoltarVersao } from "./FolhaVoltarVersao";
 
@@ -58,6 +61,10 @@ export function FolhaBeta({
   const router = useRouter();
   const [reportar, setReportar] = useState(false);
   const [voltar, setVoltar] = useState(false);
+  const [aparencia, setAparencia] = useState(false);
+  // Aparência (modo claro): só admin até o fim da fase 5.
+  const admin = useIsAdmin();
+  const { tema } = useTema();
 
   return (
     <>
@@ -106,6 +113,15 @@ export function FolhaBeta({
                       : fechar(() => router.navigate({ to: "/tutorial" }))
                   }
                 />
+                {admin && (
+                  <LinhaBeta
+                    icone={Palette}
+                    corIcone="bg-folha-2 text-foreground"
+                    titulo="Aparência"
+                    apoio={tema === "claro" ? "Claro" : "Escuro"}
+                    onClick={() => setAparencia(true)}
+                  />
+                )}
                 {estado.podeVoltar && (
                   <LinhaBeta
                     icone={ChevronLeft}
@@ -155,6 +171,7 @@ export function FolhaBeta({
         }
       </Folha>
       <FolhaReportar aberto={reportar} aoFechar={() => setReportar(false)} />
+      <FolhaAparencia aberto={aparencia} aoFechar={() => setAparencia(false)} />
       <FolhaVoltarVersao aberto={voltar} aoFechar={() => setVoltar(false)} />
     </>
   );

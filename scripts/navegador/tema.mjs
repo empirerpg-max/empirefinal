@@ -1,4 +1,4 @@
-// Modo claro (fase 5). Blocos: pintura, troca, anterior, dois-logins, fora-da-arvore (Task 3); folha, camada (Task 4).
+// Modo claro (fase 5). Blocos: pintura, troca, anterior, dois-logins, fora-da-arvore (Task 3); folha, troca-ui, camada (Task 4).
 //   node scripts/navegador/tema.mjs                       (BASE padrão :8799)
 //   BLOCOS=pintura node scripts/navegador/tema.mjs        (um bloco só)
 import { carregarPlaywright, abrirPagina, estadoBeta, BASE_PADRAO, conferirServidorNoDist } from './comum.mjs';
@@ -60,6 +60,15 @@ async function abrir({ perfil = 'jogador', versao = 'beta', modo = 'todos', clar
     }
   }
 }
+
+const visivel = async (loc, ms = 5000) => {
+  try {
+    await loc.first().waitFor({ state: 'visible', timeout: ms });
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const foto = (page) =>
   page.evaluate(() => ({
@@ -223,6 +232,133 @@ try {
       await page.waitForTimeout(300);
       f = await foto(page);
       confere(f.barra === ESCURO_BARRA && f.esquema !== 'light', 'fora-da-arvore: e volta ao escuro', { barra: f.barra, esquema: f.esquema });
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // ───────────── a folha "Aparência" (só admin) ─────────────
+  if (quer('folha')) {
+    const { page, ctx, erros } = await abrir({ perfil: 'admin', rota: '/' });
+    try {
+      const betaF = page.getByRole('dialog', { name: 'Você está no Beta test' });
+      const aparF = page.getByRole('dialog', { name: 'Aparência' });
+      await page.click('header button[aria-label="Beta test: abrir opções"]');
+      await visivel(betaF);
+      const linha = betaF.getByRole('button', { name: /Aparência/ });
+      confere(await visivel(linha), 'folha: como admin, a folha do BETA tem a linha "Aparência"');
+      confere(/Escuro/.test((await linha.textContent()) || ''), 'folha: a linha de apoio diz o tema atual ("Escuro")', await linha.textContent());
+      const ordem = await betaF.getByRole('button').allTextContents();
+      const i = (t) => ordem.findIndex((x) => x.includes(t));
+      confere(i('Como usar') < i('Aparência') && i('Aparência') < i('Voltar para a versão anterior'), 'folha: fica entre "Como usar" e "Voltar para a versão anterior"', ordem);
+      await linha.click();
+      confere(await visivel(aparF), 'folha: tocar abre a folha Aparência por cima');
+      confere(await betaF.isVisible(), 'folha: a folha do BETA continua por baixo');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(600);
+      confere(!(await aparF.isVisible().catch(() => false)), 'folha: voltar fecha só a Aparência');
+      confere(await betaF.isVisible(), 'folha: e a folha do BETA continua aberta');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(600);
+      confere(!(await betaF.isVisible().catch(() => false)), 'folha: voltar de novo fecha a do BETA');
+      confere(erros.length === 0, 'folha: nenhum erro de console', erros);
+    } finally {
+      await ctx.close();
+    }
+    for (const largura of [320, 390, 1300]) {
+      const { page, ctx } = await abrir({ perfil: 'admin', rota: '/', largura });
+      try {
+        await page.click('header button[aria-label="Beta test: abrir opções"]');
+        const linha = page.getByRole('dialog', { name: 'Você está no Beta test' }).getByRole('button', { name: /Aparência/ });
+        await visivel(linha);
+        await linha.click();
+        const aparF = page.getByRole('dialog', { name: 'Aparência' });
+        await visivel(aparF);
+        const m = await aparF.evaluate((el) => {
+          const folha = el.getBoundingClientRect();
+          return [...el.querySelectorAll('[role="radio"]')].map((r) => {
+            const b = r.getBoundingClientRect();
+            const t = r.querySelector('.truncate');
+            return { nome: r.textContent.trim(), dentro: b.left >= folha.left - 0.5 && b.right <= folha.right + 0.5, alto: b.height, cortado: t ? t.scrollWidth > t.clientWidth + 0.5 : false };
+          });
+        });
+        confere(m.length === 2, `folha ${largura}: duas opções em role="radio"`, m);
+        confere(m.every((x) => x.dentro && x.alto >= 44 && !x.cortado), `folha ${largura}: opções dentro da folha, alvo >= 44 px, texto sem "…"`, m);
+      } finally {
+        await ctx.close();
+      }
+    }
+    const jog = await abrir({ perfil: 'jogador', rota: '/' });
+    try {
+      await jog.page.click('header button[aria-label="Beta test: abrir opções"]');
+      const betaF = jog.page.getByRole('dialog', { name: 'Você está no Beta test' });
+      await visivel(betaF);
+      confere((await betaF.getByRole('button').allTextContents()).length >= 2, 'folha: o jogador abriu a folha do BETA');
+      confere((await betaF.getByText('Aparência').count()) === 0, 'folha: como jogador não admin a linha NÃO existe');
+    } finally {
+      await jog.ctx.close();
+    }
+  }
+
+  // ───────────── trocar de verdade pela folha ─────────────
+  if (quer('troca-ui')) {
+    const { page, ctx, erros } = await abrir({ perfil: 'admin', rota: '/' });
+    try {
+      await page.click('header button[aria-label="Beta test: abrir opções"]');
+      const betaF = page.getByRole('dialog', { name: 'Você está no Beta test' });
+      const aparF = page.getByRole('dialog', { name: 'Aparência' });
+      await betaF.getByRole('button', { name: /Aparência/ }).click();
+      await visivel(aparF);
+      const radio = (nome) => aparF.getByRole('radio', { name: new RegExp(nome) });
+      confere((await radio('Escuro').getAttribute('aria-checked')) === 'true' && (await radio('Claro').getAttribute('aria-checked')) === 'false', 'troca-ui: abre com Escuro marcado');
+      confere(/Como o app é hoje/.test((await radio('Escuro').textContent()) || ''), 'troca-ui: Escuro tem o apoio "Como o app é hoje"');
+      await radio('Claro').click();
+      await page.waitForTimeout(300);
+      let f = await foto(page);
+      confere(ehClaro(f) && f.fundo === CLARO_BG, 'troca-ui: tocar em Claro muda o app na hora', f);
+      confere(f.escolha === 'claro' && f.ativo === 'claro', 'troca-ui: guarda a escolha e a chave "ativo" no aparelho', f);
+      confere((await radio('Claro').getAttribute('aria-checked')) === 'true', 'troca-ui: Claro fica marcado');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(500);
+      confere(/Claro/.test((await betaF.getByRole('button', { name: /Aparência/ }).textContent()) || ''), 'troca-ui: a linha de apoio da folha do BETA passa a dizer "Claro"');
+      await page.reload();
+      await page.waitForTimeout(2000);
+      f = await foto(page);
+      confere(ehClaro(f), 'troca-ui: depois de recarregar continua claro', f);
+      confere(erros.length === 0, 'troca-ui: nenhum erro de console', erros);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // ───────────── REVIEW FOCUS 5: trocar de tema com a camada aberta ─────────────
+  if (quer('camada')) {
+    const { page, ctx, erros } = await abrir({ perfil: 'admin', rota: '/' });
+    try {
+      const betaF = page.getByRole('dialog', { name: 'Você está no Beta test' });
+      const aparF = page.getByRole('dialog', { name: 'Aparência' });
+      await page.click('header button[aria-label="Beta test: abrir opções"]');
+      await betaF.getByRole('button', { name: /Aparência/ }).click();
+      await visivel(aparF);
+      await page.evaluate(() => { window.__semRecarregar = 1; });
+      const antes = await page.evaluate(() => ({ n: history.length, estado: JSON.stringify(history.state) }));
+      await page.evaluate(() => { window.__fechou = 0; new MutationObserver(() => { if (!document.querySelector('[role="dialog"][aria-label="Aparência"], [role="dialog"]')) window.__fechou++; }).observe(document.body, { childList: true, subtree: true }); });
+      for (const nome of ['Claro', 'Escuro', 'Claro']) {
+        await aparF.getByRole('radio', { name: new RegExp(nome) }).click();
+        await page.waitForTimeout(350);
+        confere(await aparF.isVisible(), `camada: trocar para ${nome} não fecha a folha`);
+      }
+      const depois = await page.evaluate(() => ({ n: history.length, estado: JSON.stringify(history.state), fechou: window.__fechou, mesma: window.__semRecarregar === 1 }));
+      confere(depois.n === antes.n && depois.estado === antes.estado, 'camada: o histórico não mudou (nenhuma entrada criada nem perdida)', { antes, depois });
+      confere(depois.fechou === 0, 'camada: nenhum instante sem folha na tela (não piscou)', depois);
+      confere(depois.mesma, 'camada: a página não recarregou');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(600);
+      confere(!(await aparF.isVisible().catch(() => false)) && (await betaF.isVisible()), 'camada: um voltar fecha só a Aparência e mostra a folha do BETA (a entrada não se perdeu)');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(600);
+      confere(!(await betaF.isVisible().catch(() => false)), 'camada: o segundo voltar fecha a folha do BETA');
+      confere(erros.length === 0, 'camada: nenhum erro de console', erros);
     } finally {
       await ctx.close();
     }
