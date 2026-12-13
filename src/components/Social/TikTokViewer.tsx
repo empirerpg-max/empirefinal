@@ -24,7 +24,7 @@ function PalcoVideo({ beta, children }: { beta: boolean; children: React.ReactNo
   return (
     <div
       data-palco-video=""
-      className="relative h-full w-full min-[1000px]:h-[calc(100%-2rem)] min-[1000px]:w-auto min-[1000px]:aspect-[9/16] min-[1000px]:overflow-hidden min-[1000px]:rounded-2xl min-[1000px]:bg-black min-[1000px]:shadow-2xl"
+      className="relative h-full w-full min-[1000px]:h-[calc(100%-2rem)] min-[1000px]:w-auto min-[1000px]:aspect-[9/16] min-[1000px]:overflow-hidden min-[1000px]:rounded-2xl min-[1000px]:bg-veu-100 min-[1000px]:shadow-2xl"
     >
       {children}
     </div>
@@ -119,7 +119,7 @@ export function TikTokViewer({
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-peca-social="tiktok" style={telaFixa ? ESTILO_TELA_FIXA : undefined}
       // No computador (Beta) a PÁGINA usa o fundo do app e o palco fica preto: é o que separa o player do resto,
       // como no TikTok do navegador. No celular, e na versão anterior, tudo continua preto de ponta a ponta.
-      className={`toque-44 fixed inset-0 z-[130] bg-black${beta ? " peca-visual-beta min-[1000px]:bg-background" : ""}`}
+      className={`toque-44 fixed inset-0 z-[130] bg-veu-100${beta ? " peca-visual-beta min-[1000px]:bg-background" : ""}`}
     >
       <div
         ref={containerRef}
@@ -151,19 +151,19 @@ export function TikTokViewer({
 
               {activeId === id && paused && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="size-16 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
+                  <div className="size-16 rounded-full bg-veu-50 backdrop-blur-sm flex items-center justify-center">
                     <Play className="size-7 text-white fill-white ml-1" />
                   </div>
                 </div>
               )}
 
-              <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-b from-veu-50 via-transparent to-veu-70 pointer-events-none" />
 
               <div className="absolute top-0 inset-x-0 pt-[max(1rem,env(safe-area-inset-top))] px-4 flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => fechar()}
-                  className={`${beta ? "size-11 bg-black/55" : "size-9 bg-black/40"} rounded-full text-white grid place-items-center`}
+                  className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full text-white grid place-items-center`}
                   aria-label="Fechar"
                 >
                   <X className="size-5" />
@@ -171,7 +171,7 @@ export function TikTokViewer({
                 <button
                   type="button"
                   onClick={() => setMuted((m) => !m)}
-                  className={`${beta ? "size-11 bg-black/55" : "size-9 bg-black/40"} rounded-full text-white grid place-items-center`}
+                  className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full text-white grid place-items-center`}
                   aria-label={muted ? "Ativar som" : "Mutar"}
                 >
                   {muted ? <VolumeX className="size-4.5" /> : <Volume2 className="size-4.5" />}
@@ -180,7 +180,7 @@ export function TikTokViewer({
 
               <div className="absolute bottom-0 inset-x-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-4 pr-20 flex flex-col gap-1.5 text-white">
                 <div className="flex items-center gap-2">
-                  <div className="size-9 rounded-full overflow-hidden bg-secondary border border-white/20 flex items-center justify-center font-black shrink-0">
+                  <div className="size-9 rounded-full overflow-hidden bg-secondary border border-linha-4 flex items-center justify-center font-black shrink-0">
                     {post.avatar ? (
                       <img
                         src={resolveImg(post.avatar) || post.avatar}

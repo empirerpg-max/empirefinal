@@ -79,7 +79,7 @@ export function CamposEntrarComo({ imp }: { imp: Impersonacao }) {
           value={impersonarUsuario}
           onChange={(e) => setImpersonarUsuario(e.target.value)}
           placeholder="usuário do jogador"
-          className="min-w-0 flex-1 px-3 py-2.5 rounded-xl bg-black/30 border border-white/10 text-xs text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+          className="min-w-0 flex-1 px-3 py-2.5 rounded-xl bg-veu-30 border border-linha text-xs text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
         />
         <button
           onClick={handleEntrarComoUsuario}
@@ -89,7 +89,7 @@ export function CamposEntrarComo({ imp }: { imp: Impersonacao }) {
           {impersonarCarregando ? <Loader2 className="size-3.5 animate-spin" /> : "Entrar"}
         </button>
       </div>
-      {impersonarErro && <p className="text-[11px] text-red-400">{impersonarErro}</p>}
+      {impersonarErro && <p className="text-[11px] text-texto-vermelho-400">{impersonarErro}</p>}
     </>
   );
 }
@@ -114,7 +114,7 @@ export function AdminBloco({
       {impersonando && (
         <button
           onClick={handleVoltarAdmin}
-          className="w-full flex items-center gap-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/15 transition-all"
+          className="w-full flex items-center gap-4 p-4 rounded-2xl bg-fundo-ambar-500-10 border border-linha-ambar-500-30 text-texto-ambar-400 hover:bg-fundo-ambar-500-15 transition-all"
         >
           <UserCog className="size-5" />
           <span className="flex-1 text-left font-black uppercase text-xs tracking-widest">
@@ -123,7 +123,7 @@ export function AdminBloco({
         </button>
       )}
       {isAdminUser && !impersonando && (
-        <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2.5">
+        <div className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2 space-y-2.5">
           <div className="flex items-center gap-2 min-w-0">
             <UserCog className="size-4 text-primary shrink-0" />
             <span className="font-black uppercase text-xs tracking-widest truncate">
@@ -136,7 +136,7 @@ export function AdminBloco({
       {isAdminUser && !impersonando && (
         <Link
           to="/gestao-usuarios"
-          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-primary/40 transition"
+          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-linha-2 hover:border-primary/40 transition"
         >
           <Users className="size-5 text-primary shrink-0" />
           <span className="flex-1 min-w-0 text-left font-black uppercase text-xs tracking-widest truncate">
@@ -147,7 +147,7 @@ export function AdminBloco({
       {isAdminUser && !impersonando && (
         <Link
           to="/uso-do-app"
-          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-primary/40 transition"
+          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-linha-2 hover:border-primary/40 transition"
         >
           <Activity className="size-5 text-primary shrink-0" />
           <span className="flex-1 min-w-0 text-left font-black uppercase text-xs tracking-widest truncate">
@@ -158,7 +158,7 @@ export function AdminBloco({
       {isAdminUser && !impersonando && (
         <Link
           to="/beta-admin"
-          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-primary/40 transition"
+          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-linha-2 hover:border-primary/40 transition"
         >
           <Bug className="size-5 text-primary shrink-0" />
           <span className="flex-1 min-w-0 text-left font-black uppercase text-xs tracking-widest truncate">
@@ -169,7 +169,7 @@ export function AdminBloco({
       {isAdminUser && !impersonando && (
         <Link
           to="/registro-album-pendente"
-          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-primary/40 transition"
+          className="w-full flex items-center gap-3 min-w-0 px-4 py-3.5 rounded-2xl bg-white/[0.02] border border-linha-2 hover:border-primary/40 transition"
         >
           <ListChecks className="size-5 text-primary shrink-0" />
           <span className="flex-1 min-w-0 text-left font-black uppercase text-xs tracking-widest truncate">

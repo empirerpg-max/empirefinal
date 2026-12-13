@@ -39,7 +39,7 @@ function AlbumCoverImg({ capaUrl, alt, className }: { capaUrl?: string | null; a
 
   if (!src || failed) {
     return (
-      <div className={`${className || ""} grid place-items-center bg-neutral-900 text-neutral-600`}>
+      <div className={`${className || ""} grid place-items-center bg-fundo-neutro-900 text-texto-neutro-600`}>
         <Disc3 className="size-12" />
       </div>
     );
@@ -154,12 +154,12 @@ export function AlbumList() {
     <div className="space-y-6">
       {/* Busca */}
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-texto-secundario-4" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar álbuns ou artistas..."
-          className="w-full bg-neutral-900 border border-white/10 rounded-2xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all"
+          className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-linha-esmeralda-500-30 transition-all"
         />
       </div>
 
@@ -169,12 +169,12 @@ export function AlbumList() {
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="aspect-square rounded-2xl bg-neutral-900/60 animate-pulse border border-white/5"
+              className="aspect-square rounded-2xl bg-fundo-neutro-900-60 animate-pulse border border-linha-2"
             />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-neutral-500 italic text-sm">
+        <div className="text-center py-16 text-texto-secundario-2 italic text-sm">
           Nenhum álbum encontrado no catálogo.
         </div>
       ) : (
@@ -190,9 +190,9 @@ export function AlbumList() {
                 key={alb.id || alb.titulo}
                 to="/empire-play/forum"
                 search={{ tab: "albuns", id: alb.id }}
-                className="group cursor-pointer rounded-2xl bg-neutral-900/50 border border-white/10 p-3 hover:bg-neutral-800/80 hover:border-emerald-500/30 transition-all duration-300"
+                className="group cursor-pointer rounded-2xl bg-fundo-neutro-900-50 border border-linha p-3 hover:bg-fundo-neutro-800-80 hover:border-linha-esmeralda-500-30 transition-all duration-300"
               >
-                <div className="relative aspect-square rounded-xl overflow-hidden bg-neutral-950 mb-3 shadow-lg">
+                <div className="relative aspect-square rounded-xl overflow-hidden bg-fundo-neutro-950 mb-3 shadow-lg">
                   <AlbumCoverImg
                     capaUrl={alb.capa_url}
                     alt={alb.titulo}
@@ -201,28 +201,28 @@ export function AlbumList() {
 
                   {/* Play — visível por padrão (essencial no touch); o escurecido
                       de fundo só reforça no hover do desktop. */}
-                  <div className="absolute inset-0 bg-black/0 sm:group-hover:bg-black/40 transition-colors grid place-items-center">
-                    <span className="size-12 rounded-full bg-emerald-500/90 sm:bg-emerald-500/70 sm:group-hover:bg-emerald-400/90 backdrop-blur-sm text-black grid place-items-center shadow-lg transition-colors">
+                  <div className="absolute inset-0 bg-veu-0 sm:group-hover:bg-veu-40 transition-colors grid place-items-center">
+                    <span className="size-12 rounded-full bg-fundo-esmeralda-500-90 sm:bg-fundo-esmeralda-500-70 sm:group-hover:bg-fundo-esmeralda-400-90 backdrop-blur-sm text-black grid place-items-center shadow-lg transition-colors">
                       <Play className="size-6 ml-0.5" />
                     </span>
                   </div>
 
                   {albumTracks.length > 0 && (
-                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-[10px] font-mono text-emerald-400 border border-white/10">
+                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-veu-80 text-[10px] font-mono text-texto-esmeralda-400 border border-linha">
                       {albumTracks.length} faixas
                     </span>
                   )}
 
                 </div>
 
-                <h3 className="font-bold text-sm text-white truncate group-hover:text-emerald-400 transition-colors">
+                <h3 className="font-bold text-sm text-white truncate group-hover:text-texto-esmeralda-400 transition-colors">
                   {alb.titulo}
                 </h3>
-                <p className="text-xs text-neutral-400 truncate mt-0.5 font-medium">
+                <p className="text-xs text-texto-secundario-4 truncate mt-0.5 font-medium">
                   {alb.artista}
                 </p>
                 {alb.data_lancamento && (
-                  <p className="text-[10px] font-mono text-neutral-500 mt-1">
+                  <p className="text-[10px] font-mono text-texto-secundario-2 mt-1">
                     {alb.data_lancamento}
                   </p>
                 )}

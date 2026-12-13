@@ -73,11 +73,11 @@ export function ArtistaParticipanteInput({ value, onChange, placeholder, extras,
         className={className}
       />
       {aberto && !jaEscolhido && (
-        <div className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto overscroll-contain rounded-xl bg-neutral-900 border border-white/10 shadow-2xl">
+        <div className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto overscroll-contain rounded-xl bg-fundo-neutro-900 border border-linha shadow-2xl">
           {isLoading && todos.length === 0 ? (
-            <div className="px-3 py-2.5 text-xs text-neutral-500">Carregando artistas...</div>
+            <div className="px-3 py-2.5 text-xs text-texto-secundario-2">Carregando artistas...</div>
           ) : filtrados.length === 0 ? (
-            <div className="px-3 py-2.5 text-xs text-neutral-500">
+            <div className="px-3 py-2.5 text-xs text-texto-secundario-2">
               Nenhum artista encontrado — o nome digitado será usado assim mesmo.
             </div>
           ) : (
@@ -92,9 +92,9 @@ export function ArtistaParticipanteInput({ value, onChange, placeholder, extras,
                   onChange(a.nome);
                   setAberto(false);
                 }}
-                className="w-full min-w-0 flex items-center gap-2 px-3 py-2 hover:bg-emerald-500/10 text-left border-b border-white/5 last:border-b-0"
+                className="w-full min-w-0 flex items-center gap-2 px-3 py-2 hover:bg-fundo-esmeralda-500-10 text-left border-b border-linha-2 last:border-b-0"
               >
-                <div className="size-6 rounded-full bg-neutral-800 overflow-hidden shrink-0">
+                <div className="size-6 rounded-full bg-fundo-neutro-800 overflow-hidden shrink-0">
                   {a.foto && (
                     <SmartImg src={a.foto} size={50} alt="" className="w-full h-full object-cover" />
                   )}

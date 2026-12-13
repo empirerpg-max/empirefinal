@@ -62,7 +62,7 @@ export function CascaAnterior() {
           backdropFilter: "blur(28px) saturate(180%)",
         }}
       >
-        <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+        <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-superficie-3 to-transparent" />
         <span className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 
         <div className="flex min-w-0 items-center gap-1">
@@ -101,7 +101,7 @@ export function CascaAnterior() {
             }}
             aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
             aria-expanded={isOpen}
-            className="relative size-9 sm:size-11 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+            className="relative size-9 sm:size-11 grid place-items-center rounded-full border border-linha bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
           >
             {isOpen ? <X className="size-5 text-primary" /> : <Menu className="size-5" />}
           </button>
@@ -163,11 +163,11 @@ export function CascaAnterior() {
                 onClose={() => setIsOpen(false)}
               />
 
-              <div className="pt-8 border-t border-white/5 space-y-3">
+              <div className="pt-8 border-t border-linha-2 space-y-3">
                 <Link
                   to="/tutorial"
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-4 p-4 rounded-3xl bg-white/[0.02] border border-white/5 text-muted-foreground hover:text-foreground transition-all"
+                  className="flex items-center gap-4 p-4 rounded-3xl bg-white/[0.02] border border-linha-2 text-muted-foreground hover:text-foreground transition-all"
                 >
                   <HelpCircle className="size-5" />
                   <span className="font-black uppercase tracking-widest text-[10px]">
@@ -180,7 +180,7 @@ export function CascaAnterior() {
                     localStorage.removeItem("tg_user_cache");
                     window.location.reload();
                   }}
-                  className="w-full flex items-center gap-4 p-4 rounded-3xl bg-white/[0.02] border border-white/5 text-muted-foreground hover:text-red-400 hover:border-red-500/20 transition-all"
+                  className="w-full flex items-center gap-4 p-4 rounded-3xl bg-white/[0.02] border border-linha-2 text-muted-foreground hover:text-texto-vermelho-400 hover:border-linha-vermelho-500-20 transition-all"
                 >
                   <LogOut className="size-5" />
                   <span className="font-black uppercase tracking-widest text-[10px]">Sair</span>
@@ -215,7 +215,7 @@ function RefreshButton() {
       }}
       aria-label="Recarregar tela"
       title="Recarregar tela"
-      className="relative size-9 sm:size-11 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30 disabled:opacity-60"
+      className="relative size-9 sm:size-11 grid place-items-center rounded-full border border-linha bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30 disabled:opacity-60"
       disabled={refreshing}
     >
       <RefreshCw className={`size-[18px] ${refreshing ? "animate-spin" : ""}`} />
@@ -248,7 +248,7 @@ function BottomNav() {
     >
       <div className="mx-auto w-full max-w-full px-2 pointer-events-auto">
         <div
-          className="relative flex items-stretch gap-0.5 rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-1 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] overflow-x-auto scrollbar-hide max-w-full w-fit mx-auto"
+          className="relative flex items-stretch gap-0.5 rounded-full border border-linha bg-white/[0.04] px-1.5 py-1 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] overflow-x-auto scrollbar-hide max-w-full w-fit mx-auto"
           style={{ backdropFilter: "blur(28px) saturate(180%)" }}
         >
           <span className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/[0.06] to-transparent" />
@@ -266,14 +266,14 @@ function BottomNav() {
                 className={`relative flex flex-col items-center justify-center gap-0.5 h-12 w-14 shrink-0 rounded-full transition-all ${
                   active
                     ? "text-primary-foreground bg-primary shadow-[0_8px_24px_-6px_rgba(var(--primary-rgb),0.7)]"
-                    : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                    : "text-muted-foreground hover:text-foreground hover:bg-superficie-1"
                 }`}
               >
                 {it.to === "/perfil" ? (
                   // Foto do jogador (cascata sized→raw→falhou); sem foto, o ícone.
                   <FotoJogador
                     tamanho={60}
-                    className={`size-[18px] rounded-full object-cover ${active ? "ring-2 ring-primary-foreground/80" : "ring-1 ring-white/20"}`}
+                    className={`size-[18px] rounded-full object-cover ${active ? "ring-2 ring-primary-foreground/80" : "ring-1 ring-linha-4"}`}
                     fallback={<Icon className="size-[18px]" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />}
                   />
                 ) : (
@@ -309,7 +309,7 @@ function MenuCategory({ title, icon: Icon, items, onClose }: any) {
     <div className="space-y-2">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between p-4 rounded-3xl bg-white/[0.02] border border-white/5 text-left group active:scale-[0.98] transition-all"
+        className="w-full flex items-center justify-between p-4 rounded-3xl bg-white/[0.02] border border-linha-2 text-left group active:scale-[0.98] transition-all"
       >
         <div className="flex items-center gap-3">
           <div className="size-8 rounded-xl bg-primary/10 text-primary grid place-items-center">
@@ -348,9 +348,9 @@ function MenuCategory({ title, icon: Icon, items, onClose }: any) {
                     haptic.selection();
                     onClose();
                   }}
-                  className="flex flex-col items-center justify-center gap-2 p-5 rounded-[2rem] bg-card border border-white/5 hover:border-primary/20 active:scale-95 transition-all text-center group min-h-[90px]"
+                  className="flex flex-col items-center justify-center gap-2 p-5 rounded-[2rem] bg-card border border-linha-2 hover:border-primary/20 active:scale-95 transition-all text-center group min-h-[90px]"
                 >
-                  <div className="size-11 rounded-2xl bg-white/5 text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all grid place-items-center">
+                  <div className="size-11 rounded-2xl bg-superficie-1 text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all grid place-items-center">
                     <it.icon className="size-5" />
                   </div>
                   <span className="font-black uppercase tracking-widest text-[10px] text-muted-foreground/60 group-hover:text-foreground leading-tight">

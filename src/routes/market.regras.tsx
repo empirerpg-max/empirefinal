@@ -32,7 +32,7 @@ function MarketRegrasPage() {
   return (
     <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
       <header className="flex items-center gap-3 mb-6">
-        <Link to="/market" className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center">
+        <Link to="/market" className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center">
           <ChevronLeft className="size-5" />
         </Link>
         <div>
@@ -49,7 +49,7 @@ function MarketRegrasPage() {
         {dados === null ? (
           <div className="space-y-2">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-12 rounded-xl bg-white/5 animate-pulse" />
+              <div key={i} className="h-12 rounded-xl bg-superficie-1 animate-pulse" />
             ))}
           </div>
         ) : (
@@ -57,7 +57,7 @@ function MarketRegrasPage() {
             {dados.regras.map((r) => (
               <div
                 key={r.chave}
-                className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/5"
+                className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-linha-2"
               >
                 <span className="text-sm">{LEGENDAS[r.chave] || r.acao || r.chave}</span>
                 <span className="text-xs font-black text-primary">+{r.valor}</span>
@@ -74,7 +74,7 @@ function MarketRegrasPage() {
         {dados === null ? (
           <div className="space-y-2">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-12 rounded-xl bg-white/5 animate-pulse" />
+              <div key={i} className="h-12 rounded-xl bg-superficie-1 animate-pulse" />
             ))}
           </div>
         ) : (

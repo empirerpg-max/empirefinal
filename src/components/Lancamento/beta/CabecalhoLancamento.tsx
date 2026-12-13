@@ -29,8 +29,8 @@ function CapaTelaCheia({ capa, titulo, aoFechar }: { capa: string; titulo: strin
     return () => window.removeEventListener("keydown", tecla);
   }, [fechar]);
   return createPortal(
-    <div data-capa-cheia="" role="dialog" aria-label={`Capa de ${titulo}`} onClick={() => fechar()} className="fixed inset-0 z-[320] grid place-items-center bg-black/90 p-4">
-      <button type="button" aria-label="Fechar capa" onClick={(e) => { e.stopPropagation(); fechar(); }} className={`absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-white/15 text-white ${CLASSE_TOQUE}`}>
+    <div data-capa-cheia="" role="dialog" aria-label={`Capa de ${titulo}`} onClick={() => fechar()} className="fixed inset-0 z-[320] grid place-items-center bg-veu-90 p-4">
+      <button type="button" aria-label="Fechar capa" onClick={(e) => { e.stopPropagation(); fechar(); }} className={`absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-superficie-3 text-white ${CLASSE_TOQUE}`}>
         <X aria-hidden="true" className="size-5" />
       </button>
       <SmartImg src={capa} size={1200} alt={titulo} className="max-h-[85dvh] max-w-full rounded-2xl object-contain" />
@@ -148,7 +148,7 @@ export function CabecalhoLancamento({
   if (ehVideo && dados) {
     return (
       <>
-        <div data-inv="TP-video-1" className="w-full bg-black">
+        <div data-inv="TP-video-1" className="w-full bg-veu-100">
           {/* Computador/tablet: o vídeo não passa de 60% da altura da tela (16:9), centralizado na faixa preta. */}
           <div className="mx-auto w-full md:max-w-[calc(60dvh*16/9)]">
             {video ? (
@@ -183,7 +183,7 @@ export function CabecalhoLancamento({
               </span>
             ) : null}
             {dados.semanasNoChart ? (
-              <Selo inv="TP-5" classe="border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
+              <Selo inv="TP-5" classe="border-linha-esmeralda-400-30 bg-fundo-esmeralda-500-15 text-texto-esmeralda-300">
                 <TrendingUp aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="min-w-0 break-words">
                   {dados.semanasNoChart} {dados.semanasNoChart === 1 ? "semana" : "semanas"} no chart
@@ -243,7 +243,7 @@ export function CabecalhoLancamento({
                 onClick={() => setCheia(true)}
                 className="absolute right-1 top-1 grid size-11 place-items-center"
               >
-                <span className="grid size-8 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+                <span className="grid size-8 place-items-center rounded-full bg-veu-55 text-white backdrop-blur-sm">
                   <Maximize2 aria-hidden="true" className="size-4" />
                 </span>
               </button>
@@ -288,7 +288,7 @@ export function CabecalhoLancamento({
       {dados && temSelos && (
         <div className="flex flex-wrap items-center gap-1.5 px-4">
           {dados.semanasNoChart ? (
-            <Selo inv="TP-5" classe="border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
+            <Selo inv="TP-5" classe="border-linha-esmeralda-400-30 bg-fundo-esmeralda-500-15 text-texto-esmeralda-300">
               <TrendingUp aria-hidden="true" className="size-3.5 shrink-0" />
               <span className="min-w-0 break-words">
                 {dados.semanasNoChart} {dados.semanasNoChart === 1 ? "semana" : "semanas"} no chart

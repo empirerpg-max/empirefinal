@@ -52,14 +52,14 @@ export function PlanilhaGrid({ tgId, loader, saver, opcoesColunas = {} }: Planil
 
   if (erro)
     return (
-      <div className="p-4 text-center text-red-400 text-sm rounded-2xl bg-red-900/20 border border-red-500/20">
+      <div className="p-4 text-center text-texto-vermelho-400 text-sm rounded-2xl bg-fundo-vermelho-900-20 border border-linha-vermelho-500-20">
         {erro}
       </div>
     );
 
   if (!data?.linhas || data.linhas.length === 0)
     return (
-      <div className="p-4 text-center text-muted-foreground text-sm rounded-2xl bg-white/5 border border-white/10">
+      <div className="p-4 text-center text-muted-foreground text-sm rounded-2xl bg-superficie-1 border border-linha">
         Nenhuma linha encontrada para o seu usuário.
       </div>
     );
@@ -121,7 +121,7 @@ export function PlanilhaGrid({ tgId, loader, saver, opcoesColunas = {} }: Planil
               const isOpen = expandido === row.linha;
 
               return (
-                <div key={row.linha} className="rounded-2xl bg-card border border-white/5 overflow-hidden">
+                <div key={row.linha} className="rounded-2xl bg-card border border-linha-2 overflow-hidden">
                   {/* Header do card */}
                   <button
                     className="w-full flex items-center justify-between p-4 text-left"
@@ -147,7 +147,7 @@ export function PlanilhaGrid({ tgId, loader, saver, opcoesColunas = {} }: Planil
 
                   {/* Campos editáveis expandidos */}
                   {isOpen && (
-                    <div className="border-t border-white/5 divide-y divide-white/5">
+                    <div className="border-t border-linha-2 divide-y divide-linha-2">
                       {Array.from(editaveis).map((coluna) => {
                         const cellKey = `${row.linha}-${coluna}`;
                         const valorAtual =
@@ -162,9 +162,9 @@ export function PlanilhaGrid({ tgId, loader, saver, opcoesColunas = {} }: Planil
                               {opcoes ? (
                                 <select
                                   className="w-full rounded-lg px-2 py-1.5 text-sm outline-none
-                                  bg-zinc-800 text-white border border-white/10
+                                  bg-fundo-zinco-800 text-white border border-linha
                                   focus:border-primary transition-colors
-                                  [&>option]:bg-zinc-800 [&>option]:text-white"
+                                  [&>option]:bg-fundo-zinco-800 [&>option]:text-white"
                                   value={valorAtual}
                                   disabled={isSaving}
                                   onChange={(e) => {
@@ -183,7 +183,7 @@ export function PlanilhaGrid({ tgId, loader, saver, opcoesColunas = {} }: Planil
                               ) : (
                                 <input
                                   type="number"
-                                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary transition-colors"
+                                  className="w-full bg-superficie-1 border border-linha rounded-xl px-3 py-2 text-sm outline-none focus:border-primary transition-colors"
                                   value={valorAtual}
                                   disabled={isSaving}
                                   onChange={(e) => setEditando((prev) => ({ ...prev, [cellKey]: e.target.value }))}

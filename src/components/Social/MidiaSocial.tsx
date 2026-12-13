@@ -93,7 +93,7 @@ export function PostCarousel({
           const el = e.currentTarget;
           if (el.clientWidth > 0) setIndex(Math.round(el.scrollLeft / el.clientWidth));
         }}
-        className="flex gap-0 overflow-x-auto snap-x snap-mandatory rounded-[1.25rem] border border-white/10 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-0 overflow-x-auto snap-x snap-mandatory rounded-[1.25rem] border border-linha [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {urls.map((url, idx) => (
           <div key={idx} className="aspect-square w-full shrink-0 snap-center bg-secondary overflow-hidden">
@@ -115,7 +115,7 @@ export function PostCarousel({
             e.stopPropagation();
             goTo(index - 1);
           }}
-          className="absolute left-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-black/60 text-white grid place-items-center"
+          className="absolute left-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-veu-60 text-white grid place-items-center"
           aria-label="Foto anterior"
         >
           <ChevronLeft className="size-4" />
@@ -128,14 +128,14 @@ export function PostCarousel({
             e.stopPropagation();
             goTo(index + 1);
           }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-black/60 text-white grid place-items-center"
+          className="absolute right-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-veu-60 text-white grid place-items-center"
           aria-label="Próxima foto"
         >
           <ChevronRight className="size-4" />
         </button>
       )}
 
-      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-black">
+      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-veu-60 text-white text-[10px] font-black">
         {index + 1}/{urls.length}
       </span>
     </div>
@@ -258,7 +258,7 @@ export function PostAudioBadge({ audio }: { audio: { titulo: string; url: string
         e.stopPropagation();
         toggle();
       }}
-      className="flex items-center gap-2 mb-3.5 px-3 py-2 rounded-full bg-white/5 border border-white/10 w-fit max-w-full cursor-pointer"
+      className="flex items-center gap-2 mb-3.5 px-3 py-2 rounded-full bg-superficie-1 border border-linha w-fit max-w-full cursor-pointer"
     >
       {ytVideoId ? (
         <div id={ytContainerId.current} className="w-px h-px opacity-0 pointer-events-none fixed bottom-0 right-0" />
@@ -323,7 +323,7 @@ export function StoryMusicCard({
   const cover = material.capaUrl ? resolveImg(material.capaUrl) : undefined;
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-black">
+    <div className="relative w-full h-full overflow-hidden bg-veu-100">
       {cover && (
         <img
           src={cover}
@@ -332,9 +332,9 @@ export function StoryMusicCard({
           aria-hidden="true"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/70" />
+      <div className="absolute inset-0 bg-gradient-to-b from-veu-40 via-veu-10 to-veu-70" />
       <div className="relative z-10 w-full h-full flex flex-col items-center justify-center gap-5 px-8">
-        <div className="size-48 max-w-[70%] aspect-square rounded-2xl overflow-hidden shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] border border-white/10 bg-secondary">
+        <div className="size-48 max-w-[70%] aspect-square rounded-2xl overflow-hidden shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] border border-linha bg-secondary">
           {cover ? (
             <img src={cover} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
           ) : (
@@ -356,7 +356,7 @@ export function StoryMusicCard({
           className="text-center"
         >
           {material.tipo === "album" && (
-            <span className="inline-flex items-center gap-1 mb-1.5 px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[9px] font-black uppercase text-white">
+            <span className="inline-flex items-center gap-1 mb-1.5 px-2 py-0.5 rounded-full bg-superficie-3 backdrop-blur-md border border-linha-4 text-[9px] font-black uppercase text-white">
               <Disc className="size-2.5" /> Álbum
             </span>
           )}
@@ -370,7 +370,7 @@ export function StoryMusicCard({
               e.stopPropagation();
               setMuted((m) => !m);
             }}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20"
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-superficie-3 backdrop-blur-md border border-linha-4"
           >
             {muted ? <VolumeX className="size-3.5 text-white" /> : <Volume2 className="size-3.5 text-white" />}
             <span className="text-[10px] font-black uppercase text-white">{muted ? "Sem som" : "Com som"}</span>

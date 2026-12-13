@@ -190,7 +190,7 @@ export function Folha({
           style={beta ? { paddingLeft: "var(--casca-folha-esquerda, 0px)" } : undefined}
         >
           <motion.div
-            className={`absolute inset-0 ${beta ? "bg-black/45" : "bg-black/70 backdrop-blur-sm"}`}
+            className={`absolute inset-0 ${beta ? "bg-veu-45" : "bg-veu-70 backdrop-blur-sm"}`}
             initial={{ opacity: 0 }}
             animate={beta ? { opacity: 1, transition: mov.fundo.entrada } : { opacity: 1 }}
             exit={beta ? { opacity: 0, transition: mov.fundo.saida } : { opacity: 0 }}

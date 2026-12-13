@@ -228,13 +228,13 @@ function TesteHlsPage() {
         </button>
       </div>
 
-      <div className="mt-4 aspect-video w-full overflow-hidden rounded-xl bg-black">
+      <div className="mt-4 aspect-video w-full overflow-hidden rounded-xl bg-veu-100">
         <video ref={videoRef} className="h-full w-full" playsInline muted controls={false} />
       </div>
 
       <ol className="mt-4 space-y-1 text-xs">
         {passos.map((p, i) => (
-          <li key={i} className={p.ok === false ? "text-red-400" : p.ok ? "text-emerald-400" : "text-muted-foreground"}>
+          <li key={i} className={p.ok === false ? "text-texto-vermelho-400" : p.ok ? "text-texto-esmeralda-400" : "text-muted-foreground"}>
             {p.ok === false ? "✗ " : p.ok ? "✓ " : "• "}
             {p.texto}
           </li>

@@ -64,7 +64,7 @@ export function StoriesViewer({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        data-peca-social="stories" className={`toque-44 fixed inset-0 z-[130] bg-black/90 flex items-center justify-center sm:p-6${beta ? " peca-visual-beta" : ""}`}
+        data-peca-social="stories" className={`toque-44 fixed inset-0 z-[130] bg-veu-90 flex items-center justify-center sm:p-6${beta ? " peca-visual-beta" : ""}`}
       >
         {/* Sem limite de tamanho, o story (imagem vertical 9:16)
             esticava/cortava exageradamente em telas largas de
@@ -72,7 +72,7 @@ export function StoriesViewer({
             pra um painel no formato de story de verdade a partir de
             sm, centralizado, em vez do full-bleed que só faz sentido
             em tela de celular. */}
-        <div className="relative w-full h-full sm:h-auto sm:max-h-full sm:w-auto sm:aspect-[9/16] sm:max-w-md sm:rounded-2xl sm:overflow-hidden bg-black">
+        <div className="relative w-full h-full sm:h-auto sm:max-h-full sm:w-auto sm:aspect-[9/16] sm:max-w-md sm:rounded-2xl sm:overflow-hidden bg-veu-100">
           {story.material ? (
             <StoryMusicCard material={story.material} audio={story.audio} autoplay />
           ) : story.media_url ? (
@@ -87,7 +87,7 @@ export function StoriesViewer({
               Story
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/70 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-b from-veu-60 via-transparent to-veu-70 pointer-events-none" />
 
           {/* Barrinhas de progresso — uma por story do autor, igual
               Instagram, pra saber quantos tem e onde você está. */}
@@ -97,7 +97,7 @@ export function StoriesViewer({
               style={{ marginTop: "calc(env(safe-area-inset-top) + 8px)" }}
             >
               {group.items.map((it, i) => (
-                <div key={it.id} className="h-[3px] flex-1 rounded-full bg-white/25 overflow-hidden">
+                <div key={it.id} className="h-[3px] flex-1 rounded-full bg-superficie-5 overflow-hidden">
                   <div className={`h-full bg-white ${i <= index ? "w-full" : "w-0"}`} />
                 </div>
               ))}
@@ -133,7 +133,7 @@ export function StoriesViewer({
             className="absolute inset-x-0 top-0 flex items-center gap-2.5 px-4 z-10"
             style={{ paddingTop: `calc(env(safe-area-inset-top) + ${group.items.length > 1 ? "22px" : "14px"})` }}
           >
-            <div className="size-9 rounded-full overflow-hidden bg-secondary border border-white/20 shrink-0 grid place-items-center">
+            <div className="size-9 rounded-full overflow-hidden bg-secondary border border-linha-4 shrink-0 grid place-items-center">
               <SmartImg
                 src={story.avatar}
                 alt=""
@@ -152,7 +152,7 @@ export function StoriesViewer({
               <button
                 onClick={() => onExcluir?.(story, group)}
                 aria-label="Excluir story"
-                className={`${beta ? "size-11 bg-black/55" : "size-9 bg-black/40"} rounded-full border border-white/15 grid place-items-center text-white shrink-0`}
+                className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full border border-linha-3 grid place-items-center text-white shrink-0`}
               >
                 <Trash2 className="size-4" />
               </button>
@@ -160,7 +160,7 @@ export function StoriesViewer({
             <button
               onClick={() => fechar()}
               aria-label="Fechar"
-              className={`${beta ? "size-11 bg-black/55" : "size-9 bg-black/40"} rounded-full border border-white/15 grid place-items-center text-white shrink-0`}
+              className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full border border-linha-3 grid place-items-center text-white shrink-0`}
             >
               <X className="size-4.5" />
             </button>
@@ -185,7 +185,7 @@ export function StoriesViewer({
               className="flex items-center gap-2 min-w-0"
             >
               <motion.div animate={likedPulse === story.id ? { scale: [1, 1.4, 1] } : { scale: 1 }}>
-                <Heart className={`size-6 ${liked ? "fill-rose-500 text-rose-500" : "text-white"}`} />
+                <Heart className={`size-6 ${liked ? "fill-icone-rosado-500 text-texto-rosado-500" : "text-white"}`} />
               </motion.div>
               {story.analytics.likes > 0 && (
                 <span className={`${beta ? "text-sm break-words" : "text-xs truncate"} text-white/90 font-semibold`}>

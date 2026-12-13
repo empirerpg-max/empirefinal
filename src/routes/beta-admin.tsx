@@ -326,7 +326,7 @@ function CartaoReporte({ r, aoMenu, aoPrint }: { r: Reporte; aoMenu: () => void;
             <span className="truncate">Dados técnicos</span>
           </button>
           {tecnicoAberto && (
-            <pre className="mt-1 max-h-64 overflow-auto rounded-xl bg-black/30 p-3 text-[11px] leading-snug">
+            <pre className="mt-1 max-h-64 overflow-auto rounded-xl bg-veu-30 p-3 text-[11px] leading-snug">
               {tecnicoFormatado(r.tecnico)}
             </pre>
           )}

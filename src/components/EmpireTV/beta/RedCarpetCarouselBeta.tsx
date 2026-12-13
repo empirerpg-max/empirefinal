@@ -37,7 +37,7 @@ export function RedCarpetCarouselBeta({ fotos }: { fotos: string[] }) {
         aria-label={lado === "esq" ? "Foto anterior" : "Próxima foto"}
       >
         <span
-          className={`grid place-items-center rounded-full backdrop-blur ${grande ? "size-10 bg-black/50" : "size-7 bg-black/45"}`}
+          className={`grid place-items-center rounded-full backdrop-blur ${grande ? "size-10 bg-veu-50" : "size-7 bg-veu-45"}`}
         >
           <Icone className={`${grande ? "size-5" : "size-4"} shrink-0`} />
         </span>
@@ -45,7 +45,7 @@ export function RedCarpetCarouselBeta({ fotos }: { fotos: string[] }) {
     );
   };
   return (
-    <div className="relative aspect-[4/5] bg-black">
+    <div className="relative aspect-[4/5] bg-veu-100">
       {/* Foto como background-image (não <img>): sem o selo "Visual Look Up" do Safari. */}
       <button
         type="button"
@@ -74,7 +74,7 @@ export function RedCarpetCarouselBeta({ fotos }: { fotos: string[] }) {
             aria-modal="true"
             aria-label={`Foto do look ${idx + 1} de ${fotos.length}`}
             data-rc-tela-cheia=""
-            className="fixed inset-0 z-[320] flex items-center justify-center bg-black/95"
+            className="fixed inset-0 z-[320] flex items-center justify-center bg-veu-95"
             onClick={() => fechar()}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
@@ -97,7 +97,7 @@ export function RedCarpetCarouselBeta({ fotos }: { fotos: string[] }) {
               style={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
               aria-label="Fechar"
             >
-              <span className="grid size-9 place-items-center rounded-full bg-black/60 backdrop-blur">
+              <span className="grid size-9 place-items-center rounded-full bg-veu-60 backdrop-blur">
                 <X className="size-5 shrink-0" />
               </span>
             </button>

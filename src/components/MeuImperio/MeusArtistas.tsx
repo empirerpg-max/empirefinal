@@ -122,7 +122,7 @@ export function MeusArtistas({
       {myArtists.status === "loading" ? (
         <div className="space-y-2">
           {[1, 2].map((i) => (
-            <div key={i} className="h-16 rounded-2xl bg-white/5 animate-pulse" />
+            <div key={i} className="h-16 rounded-2xl bg-superficie-1 animate-pulse" />
           ))}
         </div>
       ) : myArtists.status === "ok" && myArtists.data.length > 0 ? (
@@ -133,9 +133,9 @@ export function MeusArtistas({
               to="/artistas/$nome"
               params={{ nome: a.nome }}
               onClick={() => haptic.selection()}
-              className="flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/[0.08] transition-all"
+              className="flex items-center gap-3 p-3 rounded-2xl bg-superficie-1 border border-linha hover:bg-white/[0.08] transition-all"
             >
-              <div className="size-12 rounded-xl bg-secondary overflow-hidden flex-shrink-0 border border-white/10">
+              <div className="size-12 rounded-xl bg-secondary overflow-hidden flex-shrink-0 border border-linha">
                 <img
                   src={driveImg(a.foto, 100)}
                   className="w-full h-full object-cover"

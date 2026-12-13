@@ -290,7 +290,7 @@ function AlbumPage() {
       {showEncarte && (
         <div
           onClick={() => setShowEncarte(null)}
-          className="fixed inset-0 z-50 bg-black/90 grid place-items-center p-4"
+          className="fixed inset-0 z-50 bg-veu-90 grid place-items-center p-4"
         >
           <img
             src={driveRawImg(showEncarte) || driveImg(showEncarte, 1600)}
@@ -303,7 +303,7 @@ function AlbumPage() {
       {showLyrics !== null && album.faixas[showLyrics]?.letra && (
         <div
           onClick={() => setShowLyrics(null)}
-          className="fixed inset-0 z-50 bg-black/90 grid place-items-center p-4"
+          className="fixed inset-0 z-50 bg-veu-90 grid place-items-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}

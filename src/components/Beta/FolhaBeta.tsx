@@ -78,7 +78,7 @@ export function FolhaBeta({
         antesDoTitulo={
           estado.versao === "beta" ? (
             // Selo amarelo do protótipo (.betaPill), só ao lado do título.
-            <span className="shrink-0 rounded-full bg-amber-500 px-2 py-[5px] text-[10.5px] font-bold leading-none tracking-[0.08em] text-[#1a1200]">
+            <span className="shrink-0 rounded-full bg-fundo-ambar-500 px-2 py-[5px] text-[10.5px] font-bold leading-none tracking-[0.08em] text-[#1a1200]">
               BETA
             </span>
           ) : undefined
@@ -95,7 +95,7 @@ export function FolhaBeta({
               <div className="min-w-0 overflow-hidden rounded-[18px] divide-y divide-linha">
                 <LinhaBeta
                   icone={CircleHelp}
-                  corIcone="bg-amber-500 text-[#1a1200]"
+                  corIcone="bg-fundo-ambar-500 text-[#1a1200]"
                   titulo="Reportar um problema"
                   apoio="Conte o que aconteceu; a tela atual vai junto"
                   onClick={() => setReportar(true)}

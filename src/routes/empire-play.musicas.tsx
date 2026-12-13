@@ -73,13 +73,13 @@ function EmpirePlayMusicas() {
       </div>
       {!loading && !erro && musicas.length > 0 && (
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-texto-secundario-4" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar músicas ou artistas..."
-            className="w-full pl-10 pr-4 py-2.5 bg-neutral-900/80 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500 transition"
+            className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-900-80 border border-linha rounded-xl text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition"
           />
         </div>
       )}
@@ -88,18 +88,18 @@ function EmpirePlayMusicas() {
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-16 bg-neutral-900/60 rounded-2xl animate-pulse border border-white/5"
+              className="h-16 bg-fundo-neutro-900-60 rounded-2xl animate-pulse border border-linha-2"
             />
           ))}
         </div>
       ) : erro ? (
         <LoadErrorState onRetry={fetchMusicas} />
       ) : musicas.length === 0 ? (
-        <div className="text-center py-12 text-neutral-500 text-xs italic">
+        <div className="text-center py-12 text-texto-secundario-2 text-xs italic">
           Nenhuma música disponível no momento.
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-neutral-500 text-xs italic">
+        <div className="text-center py-12 text-texto-secundario-2 text-xs italic">
           Nenhuma música encontrada pra "{searchQuery}".
         </div>
       ) : (
@@ -111,13 +111,13 @@ function EmpirePlayMusicas() {
             <div
               key={m.id || idx}
               onClick={() => playSong(m, musicas)}
-              className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-neutral-900/50 hover:bg-neutral-800 border border-white/10 cursor-pointer transition-all group"
+              className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-fundo-neutro-900-50 hover:bg-fundo-neutro-800 border border-linha cursor-pointer transition-all group"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <span className="font-mono text-xs text-neutral-500 w-6 text-center shrink-0">
+                <span className="font-mono text-xs text-texto-secundario-2 w-6 text-center shrink-0">
                   {idx + 1}
                 </span>
-                <div className="size-12 rounded-xl bg-neutral-950 overflow-hidden shrink-0 border border-white/10">
+                <div className="size-12 rounded-xl bg-fundo-neutro-950 overflow-hidden shrink-0 border border-linha">
                   {m.capa_url ? (
                     <SmartImg
                       src={m.capa_url}
@@ -125,23 +125,23 @@ function EmpirePlayMusicas() {
                       alt={m.titulo}
                       className="size-full object-cover"
                       fallback={
-                        <div className="size-full grid place-items-center text-neutral-600">
+                        <div className="size-full grid place-items-center text-texto-neutro-600">
                           <Music className="size-5" />
                         </div>
                       }
                     />
                   ) : (
-                    <div className="size-full grid place-items-center text-neutral-600">
+                    <div className="size-full grid place-items-center text-texto-neutro-600">
                       <Music className="size-5" />
                     </div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1 pr-2">
-                  <p className="font-bold text-xs sm:text-sm text-white break-words leading-snug group-hover:text-emerald-400">
+                  <p className="font-bold text-xs sm:text-sm text-white break-words leading-snug group-hover:text-texto-esmeralda-400">
                     {m.titulo}
                   </p>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <p className="text-[11px] sm:text-xs text-neutral-400 break-words">
+                    <p className="text-[11px] sm:text-xs text-texto-secundario-4 break-words">
                       {m.artista}
                     </p>
                   </div>
@@ -154,7 +154,7 @@ function EmpirePlayMusicas() {
                     search={{ tab: m.forumTab || "musicas", id: m.id }}
                     onClick={(e) => e.stopPropagation()}
                     title="Ver no Fórum"
-                    className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition-all"
+                    className="p-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-white transition-all"
                   >
                     <MessageSquare className="size-4" />
                   </Link>
@@ -164,7 +164,7 @@ function EmpirePlayMusicas() {
                     e.stopPropagation();
                     playSong(m, musicas);
                   }}
-                  className="p-2.5 rounded-xl bg-white/5 hover:bg-emerald-500 hover:text-black text-white transition-all"
+                  className="p-2.5 rounded-xl bg-superficie-1 hover:bg-fundo-esmeralda-500 hover:text-black text-white transition-all"
                 >
                   <Play className="size-4 fill-current" />
                 </button>
@@ -173,7 +173,7 @@ function EmpirePlayMusicas() {
                     e.stopPropagation();
                     setMenuTrack(toPlaylistTrack(m));
                   }}
-                  className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition-all"
+                  className="p-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-white transition-all"
                 >
                   <MoreVertical className="size-4" />
                 </button>

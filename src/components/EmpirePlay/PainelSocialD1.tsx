@@ -91,7 +91,7 @@ export function PainelSocialD1() {
           onClick={() => passo(acao)}
           title={bloqueio || undefined}
           className={`w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-40 min-w-0 ${cor} ${
-            destaque ? "ring-1 ring-white/40" : ""
+            destaque ? "ring-1 ring-linha-8" : ""
           }`}
         >
           {ocupado === acao ? (
@@ -101,21 +101,21 @@ export function PainelSocialD1() {
           )}
           <span className="truncate">{rotulo}</span>
         </button>
-        {bloqueio && <p className="mt-1 text-[10px] text-neutral-500 leading-tight">{bloqueio}</p>}
+        {bloqueio && <p className="mt-1 text-[10px] text-texto-secundario-2 leading-tight">{bloqueio}</p>}
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/25 p-4 mb-6 space-y-3">
+    <div className="rounded-2xl border border-linha bg-veu-25 p-4 mb-6 space-y-3">
       <div className="flex items-center gap-2 min-w-0">
-        <Share2 className="size-4 text-violet-400 shrink-0" />
+        <Share2 className="size-4 text-texto-violeta-400 shrink-0" />
         <h3 className="text-sm font-black text-white truncate">Empire Social no D1 (admin)</h3>
         <button
           type="button"
           onClick={atualizar}
           disabled={ocupado === "status"}
-          className="ml-auto shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-neutral-300 disabled:opacity-50 min-w-0"
+          className="ml-auto shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-[11px] text-texto-secundario-3 disabled:opacity-50 min-w-0"
         >
           {ocupado === "status" ? (
             <Loader2 className="size-3 animate-spin shrink-0" />
@@ -126,29 +126,29 @@ export function PainelSocialD1() {
         </button>
       </div>
 
-      <p className="text-[11px] text-neutral-300 bg-white/5 rounded-lg px-3 py-2">
+      <p className="text-[11px] text-texto-secundario-3 bg-superficie-1 rounded-lg px-3 py-2">
         {status ? resumoStatus(status) : "Lendo o status…"}
       </p>
 
-      <p className="text-[11px] text-neutral-400">
+      <p className="text-[11px] text-texto-secundario-4">
         Os três passos são em ordem: carregar copia as abas SOCIAL_* para o D1 e confere a contagem; os contadores
         montam os seguidores &quot;desde sempre&quot;; ligar vira a leitura do Social para o D1. Nada é apagado da
         planilha — ela continua como cópia. Desligar volta para a planilha na hora.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <Botao acao="migrar" rotulo="1. Carregar no D1" Icone={Download} cor="bg-sky-500/15 hover:bg-sky-500/25 text-sky-300" />
-        <Botao acao="contadores" rotulo="2. Montar contadores" Icone={Users2} cor="bg-amber-500/15 hover:bg-amber-500/25 text-amber-200" />
-        <Botao acao="ligar" rotulo="3. Ligar leitura no D1" Icone={Power} cor="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300" />
+        <Botao acao="migrar" rotulo="1. Carregar no D1" Icone={Download} cor="bg-fundo-ceu-500-15 hover:bg-fundo-ceu-500-25 text-texto-ceu-300" />
+        <Botao acao="contadores" rotulo="2. Montar contadores" Icone={Users2} cor="bg-fundo-ambar-500-15 hover:bg-fundo-ambar-500-25 text-texto-ambar-200" />
+        <Botao acao="ligar" rotulo="3. Ligar leitura no D1" Icone={Power} cor="bg-fundo-esmeralda-500-15 hover:bg-fundo-esmeralda-500-25 text-texto-esmeralda-300" />
       </div>
 
-      <Botao acao="desligar" rotulo="Desligar (volta para a planilha)" Icone={PowerOff} cor="bg-red-500/15 hover:bg-red-500/25 text-red-300" />
+      <Botao acao="desligar" rotulo="Desligar (volta para a planilha)" Icone={PowerOff} cor="bg-fundo-vermelho-500-15 hover:bg-fundo-vermelho-500-25 text-texto-vermelho-300" />
 
       {mensagem && (
-        <div className="text-[11px] text-neutral-200 bg-white/5 rounded-lg px-3 py-2 space-y-1">
+        <div className="text-[11px] text-texto-neutro-200 bg-superficie-1 rounded-lg px-3 py-2 space-y-1">
           <p>{mensagem}</p>
           {detalhe.map((linha) => (
-            <p key={linha} className="text-amber-200/90">
+            <p key={linha} className="text-texto-ambar-200-90">
               {linha}
             </p>
           ))}

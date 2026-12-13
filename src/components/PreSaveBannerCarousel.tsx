@@ -96,7 +96,7 @@ export function PreSaveBannerCarousel() {
               "linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0.05) 100%)",
           }}
         />
-        <div className="absolute top-2 left-3 inline-flex items-center gap-1 text-[8px] font-black tracking-[0.08em] text-fuchsia-200 bg-black/40 px-2 py-1 rounded-full">
+        <div className="absolute top-2 left-3 inline-flex items-center gap-1 text-[8px] font-black tracking-[0.08em] text-texto-fucsia-200 bg-veu-40 px-2 py-1 rounded-full">
           <Rocket className="size-2.5" />
           PRE-SAVE
         </div>
@@ -107,7 +107,7 @@ export function PreSaveBannerCarousel() {
           <div className="text-[15px] font-black text-white leading-tight break-words">
             {atual.albumTituloFull}
           </div>
-          <div className="text-[11px] text-neutral-200 mt-0.5">
+          <div className="text-[11px] text-texto-neutro-200 mt-0.5">
             Faltam {diasFaltando} dia{diasFaltando === 1 ? "" : "s"} ·{" "}
             {atual.acumuladoAtual.toLocaleString("pt-BR")} fãs já aderiram
           </div>

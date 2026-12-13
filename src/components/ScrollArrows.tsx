@@ -24,7 +24,7 @@ export function ScrollArrows({
           type="button"
           aria-label="Rolar para a esquerda"
           onClick={() => onScroll(-1)}
-          className={`hscroll-arrow absolute left-0 top-1/2 -translate-y-1/2 z-10 size-8 rounded-full border border-white/10 bg-black/60 backdrop-blur-md grid place-items-center text-white/80 hover:text-white hover:bg-black/80 transition-all ${className}`}
+          className={`hscroll-arrow absolute left-0 top-1/2 -translate-y-1/2 z-10 size-8 rounded-full border border-linha bg-veu-60 backdrop-blur-md grid place-items-center text-white/80 hover:text-white hover:bg-veu-80 transition-all ${className}`}
         >
           <ChevronLeft className="size-4" />
         </button>
@@ -34,7 +34,7 @@ export function ScrollArrows({
           type="button"
           aria-label="Rolar para a direita"
           onClick={() => onScroll(1)}
-          className={`hscroll-arrow absolute right-0 top-1/2 -translate-y-1/2 z-10 size-8 rounded-full border border-white/10 bg-black/60 backdrop-blur-md grid place-items-center text-white/80 hover:text-white hover:bg-black/80 transition-all ${className}`}
+          className={`hscroll-arrow absolute right-0 top-1/2 -translate-y-1/2 z-10 size-8 rounded-full border border-linha bg-veu-60 backdrop-blur-md grid place-items-center text-white/80 hover:text-white hover:bg-veu-80 transition-all ${className}`}
         >
           <ChevronRight className="size-4" />
         </button>

@@ -153,7 +153,7 @@ export function ActionSheet({
       {aberto && (
         <div key="folha" className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center">
           <motion.div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-veu-70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={beta ? { opacity: 1, transition: mov.fundo.entrada } : { opacity: 1 }}
             exit={beta ? { opacity: 0, transition: mov.fundo.saida } : { opacity: 0 }}

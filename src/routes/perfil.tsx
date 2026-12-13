@@ -111,7 +111,7 @@ function Perfil() {
             haptic.selection();
             setPremiacoesAberta((v) => !v);
           }}
-          className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.06] transition-all"
+          className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.06] transition-all"
         >
           <Trophy className="size-5 text-primary" />
           <span className="flex-1 font-black uppercase text-xs tracking-widest text-left">Premiações</span>
@@ -122,7 +122,7 @@ function Perfil() {
             <Link
               to="/premiacoes"
               onClick={() => haptic.selection()}
-              className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.06] transition-all"
+              className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.06] transition-all"
             >
               <span className="flex-1 font-bold text-xs">Retroativo</span>
               <ChevronRight className="size-3.5 text-muted-foreground" />
@@ -130,7 +130,7 @@ function Perfil() {
             <Link
               to="/premiacoes/indicar"
               onClick={() => haptic.selection()}
-              className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.06] transition-all"
+              className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.06] transition-all"
             >
               <span className="flex-1 font-bold text-xs">Indicar</span>
               <ChevronRight className="size-3.5 text-muted-foreground" />
@@ -138,7 +138,7 @@ function Perfil() {
             <Link
               to="/premiacoes/votacao"
               onClick={() => haptic.selection()}
-              className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.06] transition-all"
+              className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.06] transition-all"
             >
               <span className="flex-1 font-bold text-xs">Votação</span>
               <ChevronRight className="size-3.5 text-muted-foreground" />
@@ -151,7 +151,7 @@ function Perfil() {
             haptic.selection();
             setFestivaisAberta((v) => !v);
           }}
-          className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.06] transition-all"
+          className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.06] transition-all"
         >
           <Ticket className="size-5 text-primary" />
           <span className="flex-1 font-black uppercase text-xs tracking-widest text-left">Festivais</span>
@@ -162,7 +162,7 @@ function Perfil() {
             <Link
               to="/festivais/inscricao"
               onClick={() => haptic.selection()}
-              className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.06] transition-all"
+              className="flex items-center gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.06] transition-all"
             >
               <span className="flex-1 font-bold text-xs">Inscrição</span>
               <ChevronRight className="size-3.5 text-muted-foreground" />
@@ -173,7 +173,7 @@ function Perfil() {
           to="/artistas"
           search={{ filter: "all" }}
           onClick={() => haptic.selection()}
-          className="flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.06] transition-all"
+          className="flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.06] transition-all"
         >
           <Crown className="size-5 text-primary" />
           <span className="flex-1 font-black uppercase text-xs tracking-widest">
@@ -184,7 +184,7 @@ function Perfil() {
         <AdminBloco imp={imp} isAdminUser={isAdminUser} login={login} />
         <button
           onClick={sairDoApp}
-          className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-muted-foreground hover:text-red-400 hover:border-red-500/20 transition-all"
+          className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-linha-2 text-muted-foreground hover:text-texto-vermelho-400 hover:border-linha-vermelho-500-20 transition-all"
         >
           <LogOut className="size-5" />
           <span className="font-black uppercase text-xs tracking-widest">Sair</span>

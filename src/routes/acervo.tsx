@@ -194,9 +194,9 @@ function AcervoPage() {
   const [editingRevista, setEditingRevista] = useState<Revista | null>(null);
   const [selectedEntrevista, setSelectedEntrevista] = useState<Entrevista | null>(null);
 
-  const card = "rounded-[1.75rem] bg-white/5 border border-white/10 transition-all";
+  const card = "rounded-[1.75rem] bg-superficie-1 border border-linha transition-all";
   const inputCls =
-    "w-full bg-white/5 border border-white/10 rounded-2xl p-3.5 text-base font-medium focus:outline-none focus:border-primary/50 transition-colors placeholder:text-muted-foreground/60";
+    "w-full bg-superficie-1 border border-linha rounded-2xl p-3.5 text-base font-medium focus:outline-none focus:border-primary/50 transition-colors placeholder:text-muted-foreground/60";
 
   async function loadAll() {
     setLoading(true);
@@ -269,10 +269,10 @@ function AcervoPage() {
           className={`relative shrink-0 px-4 py-2.5 rounded-2xl font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             tab === "revistas"
               ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)]"
-              : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+              : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
           }`}
         >
-          {tab === "revistas" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+          {tab === "revistas" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
           <BookOpen className="relative z-10 size-3.5" /> <span className="relative z-10">Revistas</span>
         </button>
         <button
@@ -283,10 +283,10 @@ function AcervoPage() {
           className={`relative shrink-0 px-4 py-2.5 rounded-2xl font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             tab === "entrevistas"
               ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)]"
-              : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+              : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
           }`}
         >
-          {tab === "entrevistas" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+          {tab === "entrevistas" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
           <MessageSquareText className="relative z-10 size-3.5" /> <span className="relative z-10">Entrevistas</span>
         </button>
         <button
@@ -297,10 +297,10 @@ function AcervoPage() {
           className={`relative shrink-0 px-4 py-2.5 rounded-2xl font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             tab === "forbes"
               ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)]"
-              : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+              : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
           }`}
         >
-          {tab === "forbes" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+          {tab === "forbes" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
           <Crown className="relative z-10 size-3.5" /> <span className="relative z-10">Forbes</span>
         </button>
         <button
@@ -311,10 +311,10 @@ function AcervoPage() {
           className={`relative shrink-0 px-4 py-2.5 rounded-2xl font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             tab === "metacritic"
               ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)]"
-              : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+              : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
           }`}
         >
-          {tab === "metacritic" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+          {tab === "metacritic" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
           <Award className="relative z-10 size-3.5" /> <span className="relative z-10">Metacritic</span>
         </button>
         <button
@@ -325,16 +325,16 @@ function AcervoPage() {
           className={`relative shrink-0 px-4 py-2.5 rounded-2xl font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             tab === "pitchfork"
               ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)]"
-              : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+              : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
           }`}
         >
-          {tab === "pitchfork" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+          {tab === "pitchfork" && <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
           <Newspaper className="relative z-10 size-3.5" /> <span className="relative z-10">Empirefork</span>
         </button>
         <Link
           to="/awards"
           onClick={() => haptic.selection()}
-          className="relative shrink-0 px-4 py-2.5 rounded-2xl font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+          className="relative shrink-0 px-4 py-2.5 rounded-2xl font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
         >
           <Trophy className="size-3.5" /> <span>Awards</span>
         </Link>
@@ -357,7 +357,7 @@ function AcervoPage() {
                 <div key={a.nome} className={`${card} p-3.5 flex items-center gap-3`}>
                   <span
                     className={`w-7 shrink-0 text-center text-sm font-black ${
-                      idx === 0 ? "text-amber-400" : idx === 1 ? "text-slate-300" : idx === 2 ? "text-amber-700" : "text-muted-foreground"
+                      idx === 0 ? "text-texto-ambar-400" : idx === 1 ? "text-texto-ardosia-300" : idx === 2 ? "text-texto-ambar-700" : "text-muted-foreground"
                     }`}
                   >
                     {idx + 1}
@@ -568,9 +568,9 @@ function EmptyState({ text }: { text: string }) {
 // escuro do app (fundo sólido + texto preto, igual a referência, em vez de
 // pill translúcida).
 function metacriticScoreColor(nota: number): string {
-  if (nota >= 75) return "bg-emerald-400";
-  if (nota >= 50) return "bg-amber-400";
-  return "bg-rose-500";
+  if (nota >= 75) return "bg-fundo-esmeralda-400";
+  if (nota >= 50) return "bg-fundo-ambar-400";
+  return "bg-fundo-rosado-500";
 }
 
 function metacriticAno(iso: string | null): string | null {
@@ -591,7 +591,7 @@ function MetacriticGridCard({ item }: { item: MetacriticItem }) {
       to="/empire-play/forum"
       search={{ tab: item.tipo, id: item.id }}
       onClick={() => haptic.selection()}
-      className="group block rounded-2xl overflow-hidden bg-white/5 border border-white/10 active:scale-[0.97] transition-transform"
+      className="group block rounded-2xl overflow-hidden bg-superficie-1 border border-linha active:scale-[0.97] transition-transform"
     >
       <div className={`h-1 w-full ${metacriticScoreColor(item.nota)}`} aria-hidden="true" />
       <div className="aspect-square w-full bg-secondary relative">
@@ -632,7 +632,7 @@ function MetacriticGridCard({ item }: { item: MetacriticItem }) {
 // sublinhado do "New and Notable" do Metacritic real.
 function MetacriticSectionHeader({ children }: { children: string }) {
   return (
-    <div className="pb-2 border-b-2 border-white/10">
+    <div className="pb-2 border-b-2 border-linha">
       <h3 className="text-lg font-black italic uppercase tracking-tight text-white">{children}</h3>
     </div>
   );
@@ -732,7 +732,7 @@ function PitchforkArquivo() {
             className={`shrink-0 px-3.5 py-2 rounded-full text-[11px] font-black uppercase tracking-wide transition-all active:scale-95 ${
               mesSelecionado === mes
                 ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+                : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
             }`}
           >
             {formatarMes(mes)}
@@ -769,7 +769,7 @@ function PitchforkArquivo() {
 // (backdrop-blur + borda translúcida), usado nos botões "Ver música"/"Ver
 // artista" pra "sair" do card sem competir com like/comentário.
 const GLASS_CTA_CLS =
-  "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-black uppercase tracking-wide text-white bg-white/10 border border-white/20 backdrop-blur-md active:scale-95 transition-transform hover:bg-white/15";
+  "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-black uppercase tracking-wide text-white bg-superficie-2 border border-linha-4 backdrop-blur-md active:scale-95 transition-transform hover:bg-superficie-3";
 
 function PitchforkActionsBar({
   edicao,
@@ -839,14 +839,14 @@ function PitchforkActionsBar({
       <div className="flex items-center gap-2 px-4 pb-3 pt-2">
         <button
           onClick={curtir}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-white/[0.06] border border-white/10 active:scale-95 transition-transform"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-white/[0.06] border border-linha active:scale-95 transition-transform"
         >
-          <Heart className={`size-3.5 ${curtido ? "fill-red-500 text-red-500" : "text-muted-foreground"}`} strokeWidth={2.5} />
-          <span className={curtido ? "text-red-500" : "text-muted-foreground"}>{curtidas}</span>
+          <Heart className={`size-3.5 ${curtido ? "fill-icone-vermelho-500 text-texto-vermelho-500" : "text-muted-foreground"}`} strokeWidth={2.5} />
+          <span className={curtido ? "text-texto-vermelho-500" : "text-muted-foreground"}>{curtidas}</span>
         </button>
         <button
           onClick={abrirComentarios}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-white/[0.06] border border-white/10 active:scale-95 transition-transform"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-white/[0.06] border border-linha active:scale-95 transition-transform"
         >
           <MessageCircle className="size-3.5 text-muted-foreground" strokeWidth={2.5} />
           <span className="text-muted-foreground">{totalComentarios}</span>
@@ -854,7 +854,7 @@ function PitchforkActionsBar({
       </div>
 
       {aberto && (
-        <div className="px-4 pb-4 space-y-3 border-t border-white/10 pt-3">
+        <div className="px-4 pb-4 space-y-3 border-t border-linha pt-3">
           {!comentarios[chave] ? (
             <div className="flex justify-center py-3">
               <Loader2 className="size-4 text-primary animate-spin" />
@@ -874,7 +874,7 @@ function PitchforkActionsBar({
                   </div>
                   <div className="min-w-0 flex-1 bg-white/[0.04] rounded-2xl rounded-tl-sm px-3 py-2">
                     <p className="text-[11px] font-black text-white">{c.nome}</p>
-                    <p className="text-xs text-neutral-300 leading-snug break-words">{c.comentario}</p>
+                    <p className="text-xs text-texto-secundario-3 leading-snug break-words">{c.comentario}</p>
                   </div>
                 </div>
               ))}
@@ -888,7 +888,7 @@ function PitchforkActionsBar({
                 onChange={(e) => setTexto(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && enviarComentario()}
                 placeholder="Comente essa matéria..."
-                className={`flex-1 bg-white/5 border border-white/10 rounded-full px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-primary/50 placeholder:text-muted-foreground/50${beta ? " min-h-11" : ""}`}
+                className={`flex-1 bg-superficie-1 border border-linha rounded-full px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-primary/50 placeholder:text-muted-foreground/50${beta ? " min-h-11" : ""}`}
               />
               <button
                 onClick={enviarComentario}
@@ -910,19 +910,19 @@ function PitchforkBestNewTrackCard({ edicao }: { edicao: PitchforkEdicao }) {
   const [aberto, setAberto] = useState(false);
 
   return (
-    <div className="relative rounded-[1.75rem] overflow-hidden bg-black border border-white/10">
+    <div className="relative rounded-[1.75rem] overflow-hidden bg-veu-100 border border-linha">
       {/* Triângulo de canto — o mesmo tratamento gráfico do selo real da
           Pitchfork, adaptado pro vermelho já usado no resto do app pra
           "destaque"/urgência. */}
       <div
-        className="absolute top-0 right-0 size-16 bg-red-500"
+        className="absolute top-0 right-0 size-16 bg-fundo-vermelho-500"
         style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
         aria-hidden="true"
       />
       <div className="p-4 pb-3">
         <div className="flex items-center gap-1.5">
-          <TrendingUp className="size-4 text-red-500" strokeWidth={2.5} />
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-red-500">Best New Track</p>
+          <TrendingUp className="size-4 text-texto-vermelho-500" strokeWidth={2.5} />
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-texto-vermelho-500">Best New Track</p>
         </div>
       </div>
 
@@ -934,18 +934,18 @@ function PitchforkBestNewTrackCard({ edicao }: { edicao: PitchforkEdicao }) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xl font-black text-white leading-[1.05] tracking-tight">{edicao.titulo}</p>
-          <p className="text-xs text-neutral-400 font-bold uppercase tracking-wide truncate mt-0.5">{edicao.artista}</p>
+          <p className="text-xs text-texto-secundario-4 font-bold uppercase tracking-wide truncate mt-0.5">{edicao.artista}</p>
         </div>
         {edicao.nota !== null && (
           <div className="shrink-0 text-center">
-            <p className="text-2xl font-black text-red-500 leading-none">{edicao.nota.toFixed(0)}</p>
-            <p className="text-[8px] font-bold uppercase text-neutral-500 tracking-wide">Metacritic</p>
+            <p className="text-2xl font-black text-texto-vermelho-500 leading-none">{edicao.nota.toFixed(0)}</p>
+            <p className="text-[8px] font-bold uppercase text-texto-secundario-2 tracking-wide">Metacritic</p>
           </div>
         )}
       </div>
 
       {edicao.texto && (
-        <p className="px-4 pt-3 text-sm text-neutral-300 leading-relaxed italic">"{edicao.texto.replace(/^"|"$/g, "")}"</p>
+        <p className="px-4 pt-3 text-sm text-texto-secundario-3 leading-relaxed italic">"{edicao.texto.replace(/^"|"$/g, "")}"</p>
       )}
 
       <div className="px-4 pt-3">
@@ -973,7 +973,7 @@ function PitchforkTopArtistCard({ edicao }: { edicao: PitchforkEdicao }) {
   const corpo = blocos.slice(1);
 
   return (
-    <div className="relative rounded-[1.75rem] overflow-hidden bg-white/[0.04] border border-white/10">
+    <div className="relative rounded-[1.75rem] overflow-hidden bg-white/[0.04] border border-linha">
       <div className="absolute top-0 left-0 w-1.5 h-20 bg-primary" aria-hidden="true" />
       <div className="p-4 pb-3 flex items-center gap-3">
         <div className="size-11 shrink-0 rounded-full overflow-hidden bg-secondary border-2 border-primary/50">
@@ -988,7 +988,7 @@ function PitchforkTopArtistCard({ edicao }: { edicao: PitchforkEdicao }) {
         {edicao.nota !== null && (
           <div className="shrink-0 text-right">
             <p className="text-base font-black text-primary leading-none">{edicao.nota.toLocaleString("pt-BR")}</p>
-            <p className="text-[8px] font-bold uppercase text-neutral-500 tracking-wide">pts em charts</p>
+            <p className="text-[8px] font-bold uppercase text-texto-secundario-2 tracking-wide">pts em charts</p>
           </div>
         )}
       </div>
@@ -998,7 +998,7 @@ function PitchforkTopArtistCard({ edicao }: { edicao: PitchforkEdicao }) {
         {corpo.length > 0 && (
           <div className="mt-3 space-y-3">
             {corpo.map((paragrafo, i) => (
-              <p key={i} className="text-sm text-neutral-300 leading-relaxed">
+              <p key={i} className="text-sm text-texto-secundario-3 leading-relaxed">
                 {paragrafo}
               </p>
             ))}
@@ -1180,11 +1180,11 @@ function MetacriticTab({
               className={`relative px-3 py-2 rounded-xl font-black text-[10px] uppercase flex items-center gap-1.5 whitespace-nowrap transition-all active:scale-95 ${
                 view === key
                   ? "text-primary-foreground shadow-[0_4px_14px_-4px_var(--primary)]"
-                  : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+                  : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
               }`}
             >
               {view === key && (
-                <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />
+                <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />
               )}
               <Icon className="relative z-10 size-3.5 shrink-0" /> <span className="relative z-10">{label}</span>
             </button>
@@ -1209,7 +1209,7 @@ function MetacriticTab({
             className={`w-full flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${
               artistaFiltro
                 ? "border-primary/40 bg-primary/10 text-white"
-                : "border-white/10 bg-white/[0.03] text-muted-foreground"
+                : "border-linha bg-white/[0.03] text-muted-foreground"
             }`}
           >
             <Search className="size-3.5 shrink-0" />
@@ -1223,7 +1223,7 @@ function MetacriticTab({
                   haptic.selection();
                   setArtistaFiltro("");
                 }}
-                className="shrink-0 rounded-full p-0.5 hover:bg-white/10"
+                className="shrink-0 rounded-full p-0.5 hover:bg-superficie-2"
               >
                 <X className="size-3.5" />
               </span>
@@ -1231,14 +1231,14 @@ function MetacriticTab({
           </button>
 
           {artistaDropdownAberto && (
-            <div className="absolute z-20 mt-1.5 w-full max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-neutral-900 shadow-2xl">
-              <div className="p-2 sticky top-0 bg-neutral-900 border-b border-white/5">
+            <div className="absolute z-20 mt-1.5 w-full max-h-72 overflow-y-auto rounded-xl border border-linha bg-fundo-neutro-900 shadow-2xl">
+              <div className="p-2 sticky top-0 bg-fundo-neutro-900 border-b border-linha-2">
                 <input
                   autoFocus
                   value={buscaArtistaFiltro}
                   onChange={(e) => setBuscaArtistaFiltro(e.target.value)}
                   placeholder="Buscar artista..."
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-muted-foreground focus:border-primary focus:outline-none"
+                  className="w-full bg-superficie-1 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-muted-foreground focus:border-primary focus:outline-none"
                 />
               </div>
               <button
@@ -1248,7 +1248,7 @@ function MetacriticTab({
                   setArtistaFiltro("");
                   setArtistaDropdownAberto(false);
                 }}
-                className={`w-full text-left px-3.5 py-2.5 text-xs font-bold hover:bg-white/5 transition ${
+                className={`w-full text-left px-3.5 py-2.5 text-xs font-bold hover:bg-superficie-1 transition ${
                   !artistaFiltro ? "text-primary" : "text-white"
                 }`}
               >
@@ -1265,7 +1265,7 @@ function MetacriticTab({
                       setArtistaFiltro(nome);
                       setArtistaDropdownAberto(false);
                     }}
-                    className={`w-full text-left px-3.5 py-2.5 text-xs font-bold hover:bg-white/5 transition border-t border-white/5 ${
+                    className={`w-full text-left px-3.5 py-2.5 text-xs font-bold hover:bg-superficie-1 transition border-t border-linha-2 ${
                       artistaFiltro === nome ? "text-primary" : "text-white"
                     }`}
                   >
@@ -1315,7 +1315,7 @@ function MetacriticTab({
                 className={`flex-1 py-2 rounded-xl font-black text-[11px] uppercase transition-all active:scale-95 ${
                   rankingTipo === t
                     ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground border border-white/10 bg-white/[0.03]"
+                    : "text-muted-foreground border border-linha bg-white/[0.03]"
                 }`}
               >
                 {t === "musicas" ? "Música" : "Álbum"}
@@ -1334,11 +1334,11 @@ function MetacriticTab({
               <span
                 className={`w-7 shrink-0 text-center text-sm font-black ${
                   idx === 0
-                    ? "text-amber-400"
+                    ? "text-texto-ambar-400"
                     : idx === 1
-                      ? "text-slate-300"
+                      ? "text-texto-ardosia-300"
                       : idx === 2
-                        ? "text-amber-700"
+                        ? "text-texto-ambar-700"
                         : "text-muted-foreground"
                 }`}
               >
@@ -1436,11 +1436,11 @@ function MetacriticTab({
               <span
                 className={`w-7 shrink-0 text-center text-sm font-black ${
                   idx === 0
-                    ? "text-amber-400"
+                    ? "text-texto-ambar-400"
                     : idx === 1
-                      ? "text-slate-300"
+                      ? "text-texto-ardosia-300"
                       : idx === 2
-                        ? "text-amber-700"
+                        ? "text-texto-ambar-700"
                         : "text-muted-foreground"
                 }`}
               >
@@ -1519,7 +1519,7 @@ function RevistaViewer({
     <motion.div
       layoutId={`revista-card-${revista.id}`}
       data-peca-social="revista"
-      className={`${classeModal(beta)} fixed inset-0 z-[100] bg-black flex flex-col overflow-hidden`}
+      className={`${classeModal(beta)} fixed inset-0 z-[100] bg-veu-100 flex flex-col overflow-hidden`}
     >
       {souDono && !lendo && (
         <button
@@ -1527,7 +1527,7 @@ function RevistaViewer({
             haptic.light();
             onEdit();
           }}
-          className="absolute left-4 z-20 px-3.5 h-9 rounded-full bg-black/50 border border-white/10 flex items-center gap-1.5 active:scale-90"
+          className="absolute left-4 z-20 px-3.5 h-9 rounded-full bg-veu-50 border border-linha flex items-center gap-1.5 active:scale-90"
           style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
         >
           <span className="text-[11px] font-black uppercase tracking-wide text-white">Editar</span>
@@ -1536,7 +1536,7 @@ function RevistaViewer({
       <button
         aria-label={lendo ? "Voltar para a capa" : "Fechar revista"}
         onClick={lendo ? () => leitor.fechar() : () => fechar()}
-        className="absolute right-4 z-20 size-9 rounded-full bg-black/50 border border-white/10 grid place-items-center active:scale-90"
+        className="absolute right-4 z-20 size-9 rounded-full bg-veu-50 border border-linha grid place-items-center active:scale-90"
         style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
       >
         <X className="size-4 text-white" />
@@ -1548,9 +1548,9 @@ function RevistaViewer({
             {revista.capa && (
               <img src={resolveImg(revista.capa)} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-40 to-transparent" />
             {/* selo editorial no topo — mesma linguagem "número da edição" de capa de revista */}
-            <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 border border-white/10 backdrop-blur-md">
+            <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-veu-50 border border-linha backdrop-blur-md">
               <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/70">Edição Empire</span>
             </div>
           </motion.div>
@@ -1572,7 +1572,7 @@ function RevistaViewer({
                   setLendo(true);
                   setPage(0);
                 }}
-                className={`inline-flex items-center gap-2 px-5 py-3 rounded-full ${beta ? "bg-primary" : "bg-gradient-to-r from-primary to-fuchsia-600"} text-primary-foreground text-xs font-black uppercase tracking-wide shadow-lg active:scale-95 transition-transform`}
+                className={`inline-flex items-center gap-2 px-5 py-3 rounded-full ${beta ? "bg-primary" : "bg-gradient-to-r from-primary to-fundo-fucsia-600"} text-primary-foreground text-xs font-black uppercase tracking-wide shadow-lg active:scale-95 transition-transform`}
               >
                 <BookOpenText className="size-4" /> Ler revista
               </button>,
@@ -1596,7 +1596,7 @@ function RevistaViewer({
         >
           <div className="flex-1 relative overflow-hidden mx-auto w-full max-w-2xl">
             {textoAtual ? (
-              <div className="w-full h-full overflow-y-auto bg-gradient-to-b from-zinc-950 to-black px-7 py-12 sm:px-12 flex flex-col">
+              <div className="w-full h-full overflow-y-auto bg-gradient-to-b from-fundo-zinco-950 to-veu-100 px-7 py-12 sm:px-12 flex flex-col">
                 <span className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-3">
                   {revista.artista}
                 </span>
@@ -1624,7 +1624,7 @@ function RevistaViewer({
               <button
                 aria-label="Página anterior"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="absolute left-2 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 grid place-items-center active:scale-90"
+                className="absolute left-2 top-1/2 -translate-y-1/2 size-10 rounded-full bg-veu-50 grid place-items-center active:scale-90"
               >
                 <ChevronLeft className="size-5 text-white" />
               </button>
@@ -1633,14 +1633,14 @@ function RevistaViewer({
               <button
                 aria-label="Próxima página"
                 onClick={() => setPage((p) => Math.min(total - 1, p + 1))}
-                className="absolute right-2 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 grid place-items-center active:scale-90"
+                className="absolute right-2 top-1/2 -translate-y-1/2 size-10 rounded-full bg-veu-50 grid place-items-center active:scale-90"
               >
                 <ChevronRight className="size-5 text-white" />
               </button>
             )}
           </div>
           <div className="p-4 shrink-0 flex justify-center">
-            <span className="px-4 py-1.5 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur-md text-[11px] font-black uppercase tracking-widest text-white/80">
+            <span className="px-4 py-1.5 rounded-full bg-white/[0.06] border border-linha backdrop-blur-md text-[11px] font-black uppercase tracking-widest text-white/80">
               Página <span className="text-primary">{page + 1}</span> / {total}
             </span>
           </div>
@@ -1669,10 +1669,10 @@ function EntrevistaViewer({ entrevista, beta, onClose }: { entrevista: Entrevist
   ];
 
   return (
-    <div data-peca-social="entrevista" className={`${classeModal(beta)} fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6`}>
+    <div data-peca-social="entrevista" className={`${classeModal(beta)} fixed inset-0 z-[100] bg-veu-80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6`}>
       <motion.div
         layoutId={`entrevista-card-${entrevista.id}`}
-        className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] max-w-lg w-full max-h-[90dvh] overflow-y-auto"
+        className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] max-w-lg w-full max-h-[90dvh] overflow-y-auto"
       >
         {entrevista.capa && (
           <motion.img
@@ -1685,7 +1685,7 @@ function EntrevistaViewer({ entrevista, beta, onClose }: { entrevista: Entrevist
         <div className="p-6">
           <div className="flex justify-between items-start mb-4 gap-3">
             {blocos[0]}
-            <button aria-label="Fechar entrevista" onClick={() => fechar()} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
+            <button aria-label="Fechar entrevista" onClick={() => fechar()} className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90">
               <X className="size-4" />
             </button>
           </div>
@@ -1854,13 +1854,13 @@ function CreateModal({
   }
 
   return (
-    <div data-peca-social="criar-acervo" className={`${classeModal(beta)} fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm`}>
-      <div className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
+    <div data-peca-social="criar-acervo" className={`${classeModal(beta)} fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-70 backdrop-blur-sm`}>
+      <div className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div className="flex justify-between items-center mb-6 gap-3">
           <h2 className="min-w-0 break-words text-xl font-black uppercase">
             {editing ? "Editar revista" : `Nova ${tab === "revistas" ? "revista" : "entrevista"}`}
           </h2>
-          <button aria-label="Fechar" onClick={() => fechar()} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
+          <button aria-label="Fechar" onClick={() => fechar()} className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90">
             <X className="size-4" />
           </button>
         </div>
@@ -1900,13 +1900,13 @@ function CreateModal({
                   Nenhuma música de {artista || "seu artista"} no chart ainda.
                 </p>
               ) : (
-                <div className="max-h-40 overflow-y-auto rounded-2xl border border-white/10 bg-white/5 divide-y divide-white/5">
+                <div className="max-h-40 overflow-y-auto rounded-2xl border border-linha bg-superficie-1 divide-y divide-linha-2">
                   {musicasDoArtista.map((m) => {
                     const checked = musicasSelecionadas.has(m.label);
                     return (
                       <label
                         key={m.label}
-                        className="flex items-center gap-2.5 px-3.5 py-2.5 cursor-pointer active:bg-white/5"
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 cursor-pointer active:bg-superficie-1"
                       >
                         <input
                           type="checkbox"
@@ -1942,7 +1942,7 @@ function CreateModal({
                         {txt ? (
                           <button
                             onClick={() => setTextoModal({ ...txt, idx: i })}
-                            className="w-full h-full flex flex-col justify-center p-1.5 bg-gradient-to-b from-zinc-800 to-black text-left"
+                            className="w-full h-full flex flex-col justify-center p-1.5 bg-gradient-to-b from-fundo-zinco-800 to-veu-100 text-left"
                           >
                             <span className="text-[7px] font-black text-primary uppercase tracking-wide">Texto</span>
                             <span className="text-[9px] font-bold text-white leading-tight line-clamp-3 mt-0.5">
@@ -1955,7 +1955,7 @@ function CreateModal({
                         <button
                           aria-label={`Remover a página ${i + 1}`}
                           onClick={() => setPaginas((prev) => prev.filter((_, idx) => idx !== i))}
-                          className="toque-44-canto absolute top-1 right-1 size-5 rounded-full bg-black/70 grid place-items-center"
+                          className="toque-44-canto absolute top-1 right-1 size-5 rounded-full bg-veu-70 grid place-items-center"
                         >
                           <X className="size-3 text-white" />
                         </button>
@@ -2040,7 +2040,7 @@ function CreateModal({
               <div className="space-y-3">
                 <p className="text-[10px] font-black uppercase text-muted-foreground">Perguntas e respostas</p>
                 {perguntas.map((p, i) => (
-                  <div key={i} className="space-y-2 p-3 rounded-2xl bg-white/5 border border-white/10">
+                  <div key={i} className="space-y-2 p-3 rounded-2xl bg-superficie-1 border border-linha">
                     <div className="flex items-center justify-between">
                       <p className="text-[10px] font-black uppercase text-muted-foreground">#{i + 1}</p>
                       {perguntas.length > 1 && (
@@ -2072,7 +2072,7 @@ function CreateModal({
                 ))}
                 <button
                   onClick={() => setPerguntas((prev) => [...prev, { pergunta: "", resposta: "" }])}
-                  className="w-full py-3 rounded-2xl border border-dashed border-white/15 text-xs font-black uppercase text-muted-foreground active:scale-95"
+                  className="w-full py-3 rounded-2xl border border-dashed border-linha-3 text-xs font-black uppercase text-muted-foreground active:scale-95"
                 >
                   + Adicionar pergunta
                 </button>
@@ -2080,7 +2080,7 @@ function CreateModal({
             </>
           )}
 
-          {errorMsg && <p className={`text-xs font-bold ${beta ? "text-destructive" : "text-red-400"}`}>{errorMsg}</p>}
+          {errorMsg && <p className={`text-xs font-bold ${beta ? "text-destructive" : "text-texto-vermelho-400"}`}>{errorMsg}</p>}
 
           <button
             onClick={handleSubmit}
@@ -2096,11 +2096,11 @@ function CreateModal({
       {textoModal && (
         <CamadaComVoltar aoFechar={() => setTextoModal(null)}>
           {(fecharTexto) => (
-        <div data-peca-social="texto-pagina" className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/80 backdrop-blur-sm">
-          <div className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
+        <div data-peca-social="texto-pagina" className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-80 backdrop-blur-sm">
+          <div className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
             <div className="flex justify-between items-center mb-5">
               <h3 className="text-lg font-black uppercase">Página de texto</h3>
-              <button aria-label="Fechar" onClick={() => fecharTexto()} className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90">
+              <button aria-label="Fechar" onClick={() => fecharTexto()} className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90">
                 <X className="size-4" />
               </button>
             </div>

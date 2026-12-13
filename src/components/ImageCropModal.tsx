@@ -182,15 +182,15 @@ export function ImageCropModal({
     // anexada!" aparecia), mas ninguém via isso porque o modal que devia
     // mostrar o resultado já tinha sumido.
     <div
-      className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+      className="fixed inset-0 z-[200] bg-veu-85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="w-full max-w-md bg-neutral-900 border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+      <div className="w-full max-w-md bg-fundo-neutro-900 border border-linha rounded-3xl overflow-hidden shadow-2xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-linha">
           <h3 className="text-sm font-black text-white">{title}</h3>
           <button
             onClick={onCancel}
-            className="size-8 rounded-full grid place-items-center text-neutral-400 hover:text-white hover:bg-white/10 transition"
+            className="size-8 rounded-full grid place-items-center text-texto-secundario-4 hover:text-white hover:bg-superficie-2 transition"
           >
             <X className="size-4" />
           </button>
@@ -214,7 +214,7 @@ export function ImageCropModal({
                         aria-pressed={marcada}
                         onClick={() => setIProporcao(i)}
                         className={`toque-44 flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-bold ${
-                          marcada ? "border-transparent bg-white text-black" : "border-white/15 bg-white/10 text-white"
+                          marcada ? "border-transparent bg-white text-black" : "border-linha-3 bg-superficie-2 text-white"
                         }`}
                       >
                         <span className="break-words">{pr.rotulo}</span>
@@ -232,7 +232,7 @@ export function ImageCropModal({
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerUp}
                 style={{ aspectRatio: `${alvoW} / ${alvoH}` }}
-                className={`relative w-full overflow-hidden bg-black border border-white/10 cursor-grab active:cursor-grabbing touch-none select-none ${
+                className={`relative w-full overflow-hidden bg-veu-100 border border-linha cursor-grab active:cursor-grabbing touch-none select-none ${
                   shape === "circle" ? "rounded-full" : "rounded-2xl"
                 }`}
               >
@@ -253,7 +253,7 @@ export function ImageCropModal({
               </div>
 
               <div className="flex items-center gap-3">
-                <ZoomIn className="size-4 text-neutral-400 shrink-0" />
+                <ZoomIn className="size-4 text-texto-secundario-4 shrink-0" />
                 <input
                   type="range"
                   min={1}
@@ -264,7 +264,7 @@ export function ImageCropModal({
                   className="flex-1"
                 />
               </div>
-              <p className="text-[11px] text-neutral-500 text-center">Arraste pra posicionar, use o zoom pra ajustar</p>
+              <p className="text-[11px] text-texto-secundario-2 text-center">Arraste pra posicionar, use o zoom pra ajustar</p>
             </>
           ) : (
             <div style={{ aspectRatio: `${alvoW} / ${alvoH}` }} className="w-full rounded-2xl bg-secondary grid place-items-center">
@@ -273,10 +273,10 @@ export function ImageCropModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-white/10">
+        <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-linha">
           <button
             onClick={onCancel}
-            className="px-3 py-2.5 rounded-full text-xs font-bold text-neutral-400 hover:text-white hover:bg-white/5 transition shrink-0"
+            className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-white hover:bg-superficie-1 transition shrink-0"
           >
             Cancelar
           </button>
@@ -284,7 +284,7 @@ export function ImageCropModal({
             <button
               onClick={onUseOriginal}
               disabled={!rawSrc}
-              className="px-3 py-2.5 rounded-full text-xs font-bold text-neutral-400 hover:text-white hover:bg-white/5 transition disabled:opacity-50 whitespace-nowrap"
+              className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-white hover:bg-superficie-1 transition disabled:opacity-50 whitespace-nowrap"
             >
               Usar original
             </button>

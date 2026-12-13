@@ -235,7 +235,7 @@ function Index() {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="min-w-[150px] h-[10rem] rounded-[1.5rem] bg-white/5 animate-pulse"
+                className="min-w-[150px] h-[10rem] rounded-[1.5rem] bg-superficie-1 animate-pulse"
               />
             ))}
           </div>
@@ -278,7 +278,7 @@ function Index() {
                   to="/social"
                   search={{ postId: p.id }}
                   onClick={() => haptic.selection()}
-                  className="min-w-[150px] snap-center rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/10 active:scale-95 transition-all flex flex-col"
+                  className="min-w-[150px] snap-center rounded-[1.5rem] overflow-hidden bg-superficie-1 border border-linha active:scale-95 transition-all flex flex-col"
                 >
                   <div className="aspect-square bg-secondary overflow-hidden relative">
                     <SmartImg
@@ -288,7 +288,7 @@ function Index() {
                       alt={p.autor}
                     />
                     {isNews && (
-                      <span className="absolute top-2 left-2 size-6 rounded-full bg-black/60 backdrop-blur-md grid place-items-center border border-white/10">
+                      <span className="absolute top-2 left-2 size-6 rounded-full bg-veu-60 backdrop-blur-md grid place-items-center border border-linha">
                         <Newspaper className="size-3 text-primary" aria-hidden="true" />
                       </span>
                     )}
@@ -308,7 +308,7 @@ function Index() {
                   to="/social"
                   search={{ postId: p.id }}
                   onClick={() => haptic.selection()}
-                  className="min-w-[220px] max-w-[220px] snap-center rounded-[1.5rem] bg-white/5 border border-white/10 active:scale-95 transition-all flex flex-col p-3.5"
+                  className="min-w-[220px] max-w-[220px] snap-center rounded-[1.5rem] bg-superficie-1 border border-linha active:scale-95 transition-all flex flex-col p-3.5"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-[11px] font-black uppercase leading-tight line-clamp-1">
@@ -349,7 +349,7 @@ function Index() {
         {acervoRecente.status === "loading" ? (
           <div className="flex gap-2 overflow-x-hidden">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="min-w-[150px] h-12 rounded-xl bg-white/5 animate-pulse" />
+              <div key={i} className="min-w-[150px] h-12 rounded-xl bg-superficie-1 animate-pulse" />
             ))}
           </div>
         ) : acervoRecente.status === "error" ? (
@@ -381,7 +381,7 @@ function Index() {
                   key={item.id}
                   to="/acervo"
                   onClick={() => haptic.selection()}
-                  className="min-w-[150px] max-w-[150px] snap-center rounded-xl bg-white/5 border border-white/10 active:scale-95 transition-all flex items-center gap-2 p-2"
+                  className="min-w-[150px] max-w-[150px] snap-center rounded-xl bg-superficie-1 border border-linha active:scale-95 transition-all flex items-center gap-2 p-2"
                 >
                   <div className="size-8 shrink-0 rounded-md bg-secondary overflow-hidden relative">
                     <SmartImg
@@ -426,7 +426,7 @@ function Index() {
             to="/charts"
             search={{ tab: "hot100" }}
             onClick={() => haptic.light()}
-            className="group relative block w-full aspect-[16/10] rounded-[2rem] overflow-hidden border border-white/10 shadow-2xl bg-white/5 text-left"
+            className="group relative block w-full aspect-[16/10] rounded-[2rem] overflow-hidden border border-linha shadow-2xl bg-superficie-1 text-left"
           >
             <SmartImg
               src={data?.foto}
@@ -442,9 +442,9 @@ function Index() {
                 </div>
               }
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-30 to-transparent" />
 
-            <div className="absolute inset-x-4 bottom-4 p-4 rounded-[1.5rem] bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl">
+            <div className="absolute inset-x-4 bottom-4 p-4 rounded-[1.5rem] bg-superficie-2 backdrop-blur-xl border border-linha-4 shadow-2xl">
               <div className="flex items-center gap-3">
                 <div className="size-12 rounded-full bg-primary grid place-items-center flex-shrink-0">
                   <TrendingUp className="size-6 text-black" aria-hidden="true" />
@@ -502,7 +502,7 @@ function Index() {
                 search={{ tab: meta.chartsTab }}
                 onClick={() => haptic.light()}
                 aria-label={`Abrir parada ${meta.label}`}
-                className="min-w-[104px] snap-center group relative overflow-hidden rounded-[1.25rem] border border-white/10 bg-white/5 backdrop-blur-md active:scale-95 transition-all shadow-xl text-left"
+                className="min-w-[104px] snap-center group relative overflow-hidden rounded-[1.25rem] border border-linha bg-superficie-1 backdrop-blur-md active:scale-95 transition-all shadow-xl text-left"
               >
                 <div className="aspect-square overflow-hidden relative">
                   <SmartImg
@@ -522,8 +522,8 @@ function Index() {
                       </div>
                     }
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
-                  <div className="absolute top-2 left-2 size-6 rounded-full bg-black/60 backdrop-blur-md grid place-items-center border border-white/10">
+                  <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-20 to-transparent" />
+                  <div className="absolute top-2 left-2 size-6 rounded-full bg-veu-60 backdrop-blur-md grid place-items-center border border-linha">
                     <Icon className={`size-3.5 ${meta.color}`} aria-hidden="true" />
                   </div>
                 </div>
@@ -585,7 +585,7 @@ function Index() {
             recarregar, redundante com o botão fixo na barra do topo. */}
         {meuNivel?.nivelAtual && (
           <div className="flex flex-col items-end gap-1 shrink-0 max-w-[112px]">
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-400 text-[10px] font-black uppercase tracking-wide whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-fundo-ambar-500-15 border border-linha-ambar-500-25 text-texto-ambar-400 text-[10px] font-black uppercase tracking-wide whitespace-nowrap">
               <Trophy className="size-3" aria-hidden="true" />
               Nv {meuNivel.nivelAtual.nivel}
             </span>
@@ -614,7 +614,7 @@ function Index() {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="min-w-[140px] h-[10.5rem] rounded-[1.5rem] bg-white/5 animate-pulse"
+                className="min-w-[140px] h-[10.5rem] rounded-[1.5rem] bg-superficie-1 animate-pulse"
               />
             ))}
           </div>
@@ -637,7 +637,7 @@ function Index() {
                 to="/empire-play/forum"
                 search={{ tab: l.tipo === "album" ? "albuns" : "musicas", id: l.id }}
                 onClick={() => haptic.selection()}
-                className="min-w-[140px] snap-center rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/10 active:scale-95 transition-all"
+                className="min-w-[140px] snap-center rounded-[1.5rem] overflow-hidden bg-superficie-1 border border-linha active:scale-95 transition-all"
               >
                 <div className="aspect-square bg-secondary overflow-hidden">
                   <SmartImg
@@ -677,7 +677,7 @@ function Index() {
         {proximosEventos.status === "loading" ? (
           <div className="flex flex-col gap-2">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-14 rounded-xl bg-white/5 animate-pulse" />
+              <div key={i} className="h-14 rounded-xl bg-superficie-1 animate-pulse" />
             ))}
           </div>
         ) : proximosEventos.status === "ok" && proximosEventos.data.length > 0 ? (
@@ -689,9 +689,9 @@ function Index() {
                 params={ev.linkParams as any}
                 search={ev.linkSearch as any}
                 onClick={() => haptic.selection()}
-                className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 active:scale-[0.98] transition-all"
+                className="flex items-center gap-3 rounded-xl bg-superficie-1 border border-linha px-3 py-2.5 active:scale-[0.98] transition-all"
               >
-                <div className="shrink-0 size-9 rounded-lg bg-white/5 border border-white/10 grid place-items-center">
+                <div className="shrink-0 size-9 rounded-lg bg-superficie-1 border border-linha grid place-items-center">
                   {ev.tipo === "show" ? (
                     <Music2 className="size-4 text-primary" aria-hidden="true" />
                   ) : (
@@ -730,7 +730,7 @@ function Index() {
         isEnabled(key) && sections[key] ? <div key={key}>{sections[key]()}</div> : null,
       )}
 
-      <footer className="mt-12 text-center pb-6 border-t border-white/5 pt-6">
+      <footer className="mt-12 text-center pb-6 border-t border-linha-2 pt-6">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/40">
           Empire Hub • Est. 2026
         </p>

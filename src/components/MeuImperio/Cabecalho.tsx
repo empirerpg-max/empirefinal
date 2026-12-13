@@ -39,7 +39,7 @@ function formatAniversario(valor: string): string {
  */
 export function CartaoNivel({
   nivel,
-  className = "mt-4 w-full max-w-xs flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl p-3",
+  className = "mt-4 w-full max-w-xs flex items-center gap-3 bg-superficie-1 border border-linha rounded-2xl p-3",
 }: {
   nivel: NivelJogador;
   className?: string;
@@ -62,7 +62,7 @@ export function CartaoNivel({
           Nível {nivel.nivelAtual.nivel} · {nivel.nivelAtual.fase}
         </p>
         <p className="text-sm font-black uppercase truncate">{nivel.nivelAtual.nome}</p>
-        <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div className="mt-1.5 h-1.5 rounded-full bg-superficie-2 overflow-hidden">
           <div
             className="h-full rounded-full bg-primary transition-all"
             style={{ width: `${Math.round(nivel.progresso * 100)}%` }}
@@ -98,7 +98,7 @@ export function CartaoNivelBeta({ nivel }: { nivel: NivelJogador }) {
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-[3px] bg-superficie-2">
         <div
-          className="h-full bg-gradient-to-r from-destaque to-cyan-400"
+          className="h-full bg-gradient-to-r from-destaque to-fundo-ciano-400"
           style={{ width: `${Math.round(nivel.progresso * 100)}%` }}
         />
       </div>
@@ -226,7 +226,7 @@ export function Cabecalho({
     const foto = login?.fotoPerfil || user?.photo_url || "";
     return (
       <header className="flex min-w-0 items-center gap-3.5 pt-1.5">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-destaque to-cyan-400 text-[22px] font-bold text-[#0b0620] ring-2 ring-destaque ring-offset-2 ring-offset-background">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-destaque to-fundo-ciano-400 text-[22px] font-bold text-[#0b0620] ring-2 ring-destaque ring-offset-2 ring-offset-background">
           {foto && fotoStage !== "falhou" ? (
             <img
               src={fotoStage === "raw" ? driveRawImg(foto) : driveImg(foto, 200)}
@@ -316,20 +316,20 @@ export function Cabecalho({
             value={editNome}
             onChange={(e) => setEditNome(e.target.value)}
             placeholder="Seu nome"
-            className="w-full max-w-[16rem] px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm text-center font-black uppercase outline-none focus:border-primary/50 transition"
+            className="w-full max-w-[16rem] px-4 py-2.5 bg-superficie-1 border border-linha rounded-2xl text-sm text-center font-black uppercase outline-none focus:border-primary/50 transition"
           />
           <p className="text-[10px] text-muted-foreground/70 mb-3 max-w-[16rem]">
             Esse é também o usuário usado pra entrar no app — mudar aqui muda seu login.
           </p>
 
           {login?.aniversario ? (
-            <div className="w-full max-w-[16rem] flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm mb-3">
+            <div className="w-full max-w-[16rem] flex items-center gap-2 px-4 py-2.5 bg-superficie-1 border border-linha rounded-2xl text-sm mb-3">
               <Cake className="size-4 text-primary shrink-0" />
               <span className="flex-1">{formatAniversario(login.aniversario)}</span>
             </div>
           ) : (
             <div className="w-full max-w-[16rem] mb-3">
-              <label className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm focus-within:border-primary/50 transition">
+              <label className="flex items-center gap-2 px-4 py-2.5 bg-superficie-1 border border-linha rounded-2xl text-sm focus-within:border-primary/50 transition">
                 <Cake className="size-4 text-primary shrink-0" />
                 <input
                   type="date"
@@ -349,8 +349,8 @@ export function Cabecalho({
               onClick={() => setIsEditing(false)}
               className={
                 beta
-                  ? "flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
-                  : "flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-black uppercase tracking-wider"
+                  ? "flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-superficie-1 border border-linha text-xs font-black uppercase tracking-wider"
+                  : "flex items-center gap-1.5 px-4 py-2 rounded-full bg-superficie-1 border border-linha text-xs font-black uppercase tracking-wider"
               }
             >
               <X className="size-3.5" /> Cancelar
@@ -414,8 +414,8 @@ export function Cabecalho({
               onClick={startEditing}
               className={
                 beta
-                  ? "mt-3 flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
-                  : "mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
+                  ? "mt-3 flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-superficie-1 border border-linha text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
+                  : "mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-superficie-1 border border-linha text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition"
               }
             >
               <Pencil className="size-3" /> Editar Perfil

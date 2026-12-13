@@ -133,12 +133,12 @@ export function SpotlightBannerCarousel() {
               background: "linear-gradient(90deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0.05) 100%)",
             }}
           />
-          <div className="absolute top-2 left-3 text-[8px] font-black tracking-[0.08em] text-amber-200 bg-black/40 px-2 py-1 rounded-full">
+          <div className="absolute top-2 left-3 text-[8px] font-black tracking-[0.08em] text-texto-ambar-200 bg-veu-40 px-2 py-1 rounded-full">
             PATROCINADO
           </div>
           <div className="absolute left-3 bottom-2.5 right-16">
             <div className="text-[15px] font-black text-white leading-tight truncate">{active.titulo}</div>
-            <div className="text-[11px] text-neutral-200 mt-0.5 truncate">{active.artista} · toque para ver o tópico</div>
+            <div className="text-[11px] text-texto-neutro-200 mt-0.5 truncate">{active.artista} · toque para ver o tópico</div>
           </div>
         </button>
       </div>

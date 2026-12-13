@@ -112,7 +112,7 @@ function UsoDoAppPage() {
       <div className="mb-2">
         <div
           ref={periodosScroll.ref}
-          className="flex gap-1.5 overflow-x-auto scrollbar-hide bg-white/5 border border-white/10 rounded-2xl p-1 w-full cursor-grab active:cursor-grabbing select-none"
+          className="flex gap-1.5 overflow-x-auto scrollbar-hide bg-superficie-1 border border-linha rounded-2xl p-1 w-full cursor-grab active:cursor-grabbing select-none"
         >
           <StickyScrollArrowLeft show={periodosScroll.canScrollLeft} onClick={() => periodosScroll.scrollByAmount(-1)} />
           <StickyScrollArrowRight show={periodosScroll.canScrollRight} onClick={() => periodosScroll.scrollByAmount(1)} />
@@ -130,11 +130,11 @@ function UsoDoAppPage() {
                 className={`relative isolate shrink-0 px-3 py-1.5 min-h-8 font-black text-[10px] uppercase rounded-xl transition-all flex flex-row items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap ${
                   ativo
                     ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)]"
-                    : "text-muted-foreground border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:text-foreground"
+                    : "text-muted-foreground border border-linha bg-white/[0.03] hover:bg-white/[0.06] hover:text-foreground"
                 }`}
               >
                 {ativo && (
-                  <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />
+                  <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />
                 )}
                 <CalendarDays className="relative z-10 size-3 shrink-0" />
                 <span className="relative z-10">{p.label}</span>
@@ -163,11 +163,11 @@ function Esqueleto() {
     <div className="space-y-4" aria-busy="true" aria-label="Carregando">
       <div className="grid grid-cols-3 gap-2">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-[76px] rounded-2xl bg-white/[0.04] border border-white/5 animate-pulse" />
+          <div key={i} className="h-[76px] rounded-2xl bg-white/[0.04] border border-linha-2 animate-pulse" />
         ))}
       </div>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-44 rounded-2xl bg-white/[0.03] border border-white/5 animate-pulse" />
+        <div key={i} className="h-44 rounded-2xl bg-white/[0.03] border border-linha-2 animate-pulse" />
       ))}
     </div>
   );
@@ -184,7 +184,7 @@ function Resumo({ resumo }: { resumo: ResumoUso }) {
 
   if (vazio) {
     return (
-      <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+      <div className="p-6 rounded-2xl bg-white/[0.02] border border-linha-2 text-center">
         <Activity className="size-8 text-primary/70 mx-auto mb-3" />
         <p className="text-sm font-bold">Ainda sem dados: a medição começa a contar a partir de hoje.</p>
       </div>
@@ -299,7 +299,7 @@ function Resumo({ resumo }: { resumo: ResumoUso }) {
 
 function Numero({ icon: Icon, valor, label }: { icon: typeof Users; valor: number; label: string }) {
   return (
-    <div className="min-w-0 p-3 rounded-2xl bg-white/[0.02] border border-white/5">
+    <div className="min-w-0 p-3 rounded-2xl bg-white/[0.02] border border-linha-2">
       <Icon className="size-4 text-primary shrink-0 mb-1.5" />
       {/* Em tela bem estreita a fonte diminui para o número caber inteiro (nunca "…"). */}
       <p className="text-base min-[380px]:text-xl font-black tabular-nums leading-none [overflow-wrap:anywhere]">{fmt(valor)}</p>
@@ -320,7 +320,7 @@ function Secao({
   children: ReactNode;
 }) {
   return (
-    <section className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+    <section className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2">
       <h2 className="flex items-center gap-2 min-w-0 text-[11px] font-black uppercase tracking-widest">
         <Icon className="size-4 text-primary shrink-0" />
         <span className="min-w-0">{titulo}</span>
@@ -361,7 +361,7 @@ function Linha({
 
 function Barra({ pct }: { pct: number }) {
   return (
-    <div className="mt-1.5 h-1.5 rounded-full bg-white/5 overflow-hidden">
+    <div className="mt-1.5 h-1.5 rounded-full bg-superficie-1 overflow-hidden">
       <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
     </div>
   );

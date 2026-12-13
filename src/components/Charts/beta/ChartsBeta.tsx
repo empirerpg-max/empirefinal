@@ -15,14 +15,14 @@ const ChartPlaylist = lazy(() => import("./ChartPlaylist").then((m) => ({ defaul
 
 // Ícone e cor de cada aba, como na barra de hoje (verde Spotify, rosa Apple Music, vermelho YouTube).
 const ICONE_ABA: Record<TabId, { icone: typeof Music; cor: string }> = {
-  live: { icone: Radio, cor: "text-red-500" },
-  hot100: { icone: Flame, cor: "text-red-400" },
-  paradas: { icone: Globe, cor: "text-amber-300" },
-  spotify: { icone: Music, cor: "text-emerald-400" },
-  apple: { icone: Music, cor: "text-rose-400" },
-  youtube: { icone: Youtube, cor: "text-red-500" },
-  albums: { icone: Disc3, cor: "text-amber-400" },
-  sales: { icone: DollarSign, cor: "text-sky-400" },
+  live: { icone: Radio, cor: "text-texto-vermelho-500" },
+  hot100: { icone: Flame, cor: "text-texto-vermelho-400" },
+  paradas: { icone: Globe, cor: "text-texto-ambar-300" },
+  spotify: { icone: Music, cor: "text-texto-esmeralda-400" },
+  apple: { icone: Music, cor: "text-texto-rosado-400" },
+  youtube: { icone: Youtube, cor: "text-texto-vermelho-500" },
+  albums: { icone: Disc3, cor: "text-texto-ambar-400" },
+  sales: { icone: DollarSign, cor: "text-texto-ceu-400" },
 };
 
 /**

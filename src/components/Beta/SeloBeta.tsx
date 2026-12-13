@@ -35,7 +35,7 @@ export function SeloBeta({ variante = "amarelo" }: { variante?: "amarelo" | "neu
             beta
           </span>
         ) : (
-          <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black leading-4 tracking-wider text-black">
+          <span className="rounded-full bg-fundo-ambar-400 px-2.5 py-0.5 text-[11px] font-black leading-4 tracking-wider text-black">
             BETA
           </span>
         )}

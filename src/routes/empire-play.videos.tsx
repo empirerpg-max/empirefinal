@@ -86,7 +86,7 @@ function VideoThumbFallback({ video: v }: { video: PlayableVideo }) {
     );
   }
   return (
-    <div className="size-full grid place-items-center text-neutral-600">
+    <div className="size-full grid place-items-center text-texto-neutro-600">
       <Tv className="size-10" />
     </div>
   );
@@ -158,13 +158,13 @@ function EmpirePlayVideos() {
 
       {!loading && !erro && videos.length > 0 && (
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-texto-secundario-4" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar vídeos ou artistas..."
-            className="w-full pl-10 pr-4 py-2.5 bg-neutral-900/80 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-red-500 transition"
+            className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-900-80 border border-linha rounded-xl text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-vermelho-500 transition"
           />
         </div>
       )}
@@ -183,8 +183,8 @@ function EmpirePlayVideos() {
               onClick={() => setActiveTag(tag)}
               className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-all shrink-0 border ${
                 activeTag === tag
-                  ? "bg-red-500 text-black border-red-400"
-                  : "bg-white/5 text-neutral-400 border-white/10 hover:text-white hover:border-white/20"
+                  ? "bg-fundo-vermelho-500 text-black border-linha-vermelho-400"
+                  : "bg-superficie-1 text-texto-secundario-4 border-linha hover:text-white hover:border-linha-4"
               }`}
             >
               {tag}
@@ -196,17 +196,17 @@ function EmpirePlayVideos() {
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="aspect-video rounded-2xl bg-neutral-900/60 animate-pulse border border-white/5" />
+            <div key={i} className="aspect-video rounded-2xl bg-fundo-neutro-900-60 animate-pulse border border-linha-2" />
           ))}
         </div>
       ) : erro ? (
         <LoadErrorState onRetry={fetchVideos} />
       ) : videos.length === 0 ? (
-        <div className="text-center py-12 text-neutral-500 text-xs italic">
+        <div className="text-center py-12 text-texto-secundario-2 text-xs italic">
           Nenhum vídeo disponível no momento.
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-neutral-500 text-xs italic">
+        <div className="text-center py-12 text-texto-secundario-2 text-xs italic">
           Nenhum vídeo encontrado pra "{searchQuery}".
         </div>
       ) : (
@@ -215,9 +215,9 @@ function EmpirePlayVideos() {
           <div
             key={v.id || idx}
             onClick={() => playVideo(v, filtered)}
-            className="rounded-2xl bg-neutral-900/50 border border-white/10 p-3 hover:border-red-500/40 cursor-pointer transition-all group"
+            className="rounded-2xl bg-fundo-neutro-900-50 border border-linha p-3 hover:border-linha-vermelho-500-40 cursor-pointer transition-all group"
           >
-            <div className="aspect-video rounded-xl overflow-hidden bg-neutral-950 mb-2 relative">
+            <div className="aspect-video rounded-xl overflow-hidden bg-fundo-neutro-950 mb-2 relative">
               {v.capa_url || v.poster_url ? (
                 <SmartImg
                   src={v.capa_url || v.poster_url}
@@ -229,13 +229,13 @@ function EmpirePlayVideos() {
               ) : (
                 <VideoThumbFallback video={v} />
               )}
-              <span className="absolute inset-0 bg-black/0 sm:group-hover:bg-black/40 transition-colors grid place-items-center">
-                <span className="size-11 rounded-full bg-red-600/70 sm:group-hover:bg-red-500/85 backdrop-blur-sm text-white grid place-items-center transition-colors">
+              <span className="absolute inset-0 bg-veu-0 sm:group-hover:bg-veu-40 transition-colors grid place-items-center">
+                <span className="size-11 rounded-full bg-fundo-vermelho-600-70 sm:group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-white grid place-items-center transition-colors">
                   <Play className="size-5 ml-0.5 fill-white" />
                 </span>
               </span>
               {v.tipo_video && (
-                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/80 text-[10px] font-black uppercase tracking-wider text-neutral-300 border border-white/10">
+                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-veu-80 text-[10px] font-black uppercase tracking-wider text-texto-secundario-3 border border-linha">
                   {v.tipo_video}
                 </span>
               )}
@@ -245,10 +245,10 @@ function EmpirePlayVideos() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <h4 className="font-bold text-xs text-white truncate group-hover:text-red-400">
+                <h4 className="font-bold text-xs text-white truncate group-hover:text-texto-vermelho-400">
                   {v.titulo}
                 </h4>
-                <p className="text-[11px] text-neutral-400 truncate">{v.artista}</p>
+                <p className="text-[11px] text-texto-secundario-4 truncate">{v.artista}</p>
               </div>
               {v.id && (
                 <Link
@@ -256,7 +256,7 @@ function EmpirePlayVideos() {
                   search={{ tab: v.forumTab || "videos", id: v.id }}
                   onClick={(e) => e.stopPropagation()}
                   title="Ver no Fórum"
-                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition-all shrink-0"
+                  className="p-2 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-white transition-all shrink-0"
                 >
                   <MessageSquare className="size-3.5" />
                 </Link>

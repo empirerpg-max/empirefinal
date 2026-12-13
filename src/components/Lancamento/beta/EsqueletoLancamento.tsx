@@ -54,7 +54,7 @@ export function EsqueletoLancamento({
         <div data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px]">
           {ehVideo ? (
             <>
-              <div className="w-full bg-black">
+              <div className="w-full bg-veu-100">
                 <div className="mx-auto w-full md:max-w-[calc(60dvh*16/9)]">
                   {previa?.capa ? (
                     <SmartImg src={previa.capa} size={600} alt="" className="aspect-video w-full object-cover" />

@@ -119,17 +119,17 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
   const capaDestaque = cartoes.find((c) => c.thumb)?.thumb ?? playlist?.capa_url ?? null;
 
   return (
-    <div className="fixed inset-0 z-[140] bg-neutral-950 overflow-y-auto overflow-x-hidden animate-in slide-in-from-right duration-300">
+    <div className="fixed inset-0 z-[140] bg-fundo-neutro-950 overflow-y-auto overflow-x-hidden animate-in slide-in-from-right duration-300">
       <div className="mx-auto w-full max-w-[1400px] lg:flex lg:items-start lg:gap-6 lg:px-6 lg:py-6">
         {/* Painel da playlist (fixo à esquerda no desktop, como no YouTube) */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-red-900/60 to-neutral-950 lg:sticky lg:top-6 lg:w-[360px] lg:shrink-0 lg:rounded-2xl lg:border lg:border-white/10">
+        <section className="relative overflow-hidden bg-gradient-to-b from-fundo-vermelho-900-60 to-fundo-neutro-950 lg:sticky lg:top-6 lg:w-[360px] lg:shrink-0 lg:rounded-2xl lg:border lg:border-linha">
           <div className="relative px-4 pb-5 sm:px-6 lg:px-5 lg:pb-6" style={{ paddingTop: "max(1rem, calc(env(safe-area-inset-top) + 0.6rem))" }}>
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={onFechar}
                 aria-label="Voltar"
-                className="size-10 shrink-0 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-sm text-white grid place-items-center shadow-lg transition"
+                className="size-10 shrink-0 rounded-full bg-veu-60 hover:bg-veu-80 backdrop-blur-sm text-white grid place-items-center shadow-lg transition"
               >
                 <ChevronLeft className="size-5 shrink-0" />
               </button>
@@ -137,14 +137,14 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
                 type="button"
                 onClick={onFechar}
                 aria-label="Fechar"
-                className="size-10 shrink-0 rounded-full bg-black/40 hover:bg-black/70 text-white/80 hover:text-white grid place-items-center transition"
+                className="size-10 shrink-0 rounded-full bg-veu-40 hover:bg-veu-70 text-white/80 hover:text-white grid place-items-center transition"
               >
                 <X className="size-5 shrink-0" />
               </button>
             </div>
 
             <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end lg:flex-col lg:items-stretch">
-              <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-neutral-800 shadow-2xl sm:w-72 sm:shrink-0 lg:w-full">
+              <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-fundo-neutro-800 shadow-2xl sm:w-72 sm:shrink-0 lg:w-full">
                 {capaDestaque ? (
                   <SmartImg
                     src={capaDestaque}
@@ -163,7 +163,7 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
                 <p className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/60">
                   <span>Playlist de clipes</span>
                   {playlist?.aoVivo && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/90 px-2 py-0.5 text-[9px] text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-fundo-vermelho-500-90 px-2 py-0.5 text-[9px] text-white">
                       <Radio className="size-3 shrink-0" />
                       <span>Ao vivo</span>
                     </span>
@@ -198,7 +198,7 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
                 <Play className="size-4 shrink-0 fill-black" />
                 <span className="truncate">Ver primeiro clipe</span>
               </button>
-              <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-full bg-white/10 px-3 py-2.5">
+              <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-full bg-superficie-2 px-3 py-2.5">
                 <Search className="size-4 shrink-0 text-white/50" />
                 <input
                   type="text"
@@ -216,20 +216,20 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
         <section className="min-w-0 flex-1 px-2 py-3 sm:px-4 lg:px-0 lg:py-0">
           {!playlist && erro ? (
             <div className="flex flex-col items-center gap-3 py-20 text-center">
-              <p className="text-neutral-400 font-bold text-xs">Não foi possível carregar a playlist.</p>
+              <p className="text-texto-secundario-4 font-bold text-xs">Não foi possível carregar a playlist.</p>
               <button
                 type="button"
                 onClick={onTentarDeNovo}
-                className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-black text-white hover:bg-white/10 active:scale-95 transition"
+                className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-linha bg-superficie-1 px-4 py-2 text-xs font-black text-white hover:bg-superficie-2 active:scale-95 transition"
               >
                 <RotateCw className="size-3.5 shrink-0" />
                 <span className="truncate">Tentar de novo</span>
               </button>
             </div>
           ) : !playlist ? (
-            <div className="text-center py-20 text-neutral-500 font-bold text-xs">Carregando playlist...</div>
+            <div className="text-center py-20 text-texto-secundario-2 font-bold text-xs">Carregando playlist...</div>
           ) : visiveis.length === 0 ? (
-            <div className="text-center py-20 text-neutral-500 font-bold text-xs">
+            <div className="text-center py-20 text-texto-secundario-2 font-bold text-xs">
               {faixas.length === 0 ? "Sem dados agora." : "Nenhum item encontrado nesta playlist."}
             </div>
           ) : (
@@ -275,14 +275,14 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
       {/* Posição */}
       <span
         className={`w-6 shrink-0 self-center text-center font-mono text-xs font-black ${
-          ativo ? "text-red-400" : "text-neutral-500"
+          ativo ? "text-texto-vermelho-400" : "text-texto-secundario-2"
         }`}
       >
         {faixa.pos}
       </span>
 
       {/* Miniatura 16:9 */}
-      <span className="relative block aspect-video w-36 shrink-0 overflow-hidden rounded-lg bg-neutral-900 sm:w-48 lg:w-56">
+      <span className="relative block aspect-video w-36 shrink-0 overflow-hidden rounded-lg bg-fundo-neutro-900 sm:w-48 lg:w-56">
         {thumb ? (
           <SmartImg
             src={thumb}
@@ -293,20 +293,20 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
               video ? "group-hover:scale-105" : ""
             }`}
             fallback={
-              <span className="absolute inset-0 grid place-items-center text-neutral-600">
+              <span className="absolute inset-0 grid place-items-center text-texto-neutro-600">
                 <Film className="size-6" />
               </span>
             }
           />
         ) : (
-          <span className="absolute inset-0 grid place-items-center text-neutral-600">
+          <span className="absolute inset-0 grid place-items-center text-texto-neutro-600">
             <Film className="size-6" />
           </span>
         )}
         {video ? (
-          <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors group-hover:bg-black/35">
+          <span className="absolute inset-0 grid place-items-center bg-veu-0 transition-colors group-hover:bg-veu-35">
             <span
-              className={`grid size-10 place-items-center rounded-full bg-red-600/90 text-white shadow-lg transition-opacity ${
+              className={`grid size-10 place-items-center rounded-full bg-fundo-vermelho-600-90 text-white shadow-lg transition-opacity ${
                 ativo ? "opacity-100" : "opacity-0 group-hover:opacity-100"
               }`}
             >
@@ -314,7 +314,7 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
             </span>
           </span>
         ) : (
-          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-veu-80 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
             <Film className="size-3 shrink-0" />
             <span>Sem clipe</span>
           </span>
@@ -325,14 +325,14 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
         <span
           className={`text-sm font-extrabold leading-snug sm:text-[15px] ${QUEBRA} ${
-            ativo ? "text-red-400" : tocavel ? "text-white" : "text-neutral-400"
+            ativo ? "text-texto-vermelho-400" : tocavel ? "text-white" : "text-texto-secundario-4"
           }`}
         >
           {faixa.titulo}
         </span>
-        {faixa.artista && <span className={`text-xs text-neutral-400 ${QUEBRA}`}>{faixa.artista}</span>}
-        <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500">
-          {faixa.valor && <span className="font-mono font-bold tabular-nums text-neutral-300">{faixa.valor}</span>}
+        {faixa.artista && <span className={`text-xs text-texto-secundario-4 ${QUEBRA}`}>{faixa.artista}</span>}
+        <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-texto-secundario-2">
+          {faixa.valor && <span className="font-mono font-bold tabular-nums text-texto-secundario-3">{faixa.valor}</span>}
           {faixa.posGlobal != null && <span>#{faixa.posGlobal} no Global 100</span>}
           {!video && track && (
             <span className="inline-flex items-center gap-1 font-bold">
@@ -347,7 +347,7 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
   );
 
   const classe = `group flex w-full items-start gap-2 rounded-xl px-1.5 py-2 text-left transition-colors sm:gap-3 sm:px-2 ${
-    ativo ? "bg-red-500/10" : ""
+    ativo ? "bg-fundo-vermelho-500-10" : ""
   }`;
 
   // Faixa sem clipe e sem áudio: não é botão (tocar não faz nada).
@@ -357,7 +357,7 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
     <button
       type="button"
       onClick={onTocar}
-      className={`${classe} cursor-pointer hover:bg-white/5`}
+      className={`${classe} cursor-pointer hover:bg-superficie-1`}
     >
       {conteudo}
     </button>

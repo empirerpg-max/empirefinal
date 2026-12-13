@@ -21,7 +21,7 @@ export const PLATFORM_META: Record<
   digital_sales: {
     label: "Digital Sales",
     icon: BarChart3,
-    color: "text-blue-500",
+    color: "text-texto-azul-500",
     fundo: "#3b82f6",
     chartsTab: "sales",
   },

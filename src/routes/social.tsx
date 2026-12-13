@@ -114,7 +114,7 @@ function PasteImageLinkInput({
         className={className}
       />
       {error && (
-        <p className="text-[10px] font-bold text-red-400">
+        <p className="text-[10px] font-bold text-texto-vermelho-400">
           O link precisa terminar em .png, .jpg ou .jpeg (e não pode ser um link do Drive).
         </p>
       )}
@@ -1054,7 +1054,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
     return { icon: Instagram, color: "text-[#f472b6]", ring: "border-[#f472b6]/30" };
   };
 
-  const card = "rounded-[1.75rem] bg-white/5 border border-white/10 transition-all";
+  const card = "rounded-[1.75rem] bg-superficie-1 border border-linha transition-all";
 
   // Fileira "Em alta agora" no topo do feed — reaproveita os posts do tipo
   // Story do Instagram que já existem (sem precisar de nenhum dado novo),
@@ -1147,12 +1147,12 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
   // usuário beliscar pra voltar. Nunca usar texto menor que 16px em
   // input/textarea que o usuário vai tocar pra digitar.
   const inputCls =
-    "w-full bg-white/5 border border-white/10 rounded-2xl p-3.5 text-base font-medium focus:outline-none focus:border-primary/50 transition-colors placeholder:text-muted-foreground/60";
+    "w-full bg-superficie-1 border border-linha rounded-2xl p-3.5 text-base font-medium focus:outline-none focus:border-primary/50 transition-colors placeholder:text-muted-foreground/60";
 
   return (
     <div className="flex-1 bg-background min-h-dvh pb-32">
       {/* Header (embutida no Beta: o cabeçalho é o da tela nova) */}
-      {!embutida && <div className="pt-6 px-4 sticky top-0 bg-background/90 backdrop-blur-md z-[60] border-b border-white/5">
+      {!embutida && <div className="pt-6 px-4 sticky top-0 bg-background/90 backdrop-blur-md z-[60] border-b border-linha-2">
         <div className="flex flex-col gap-2.5 mb-3 max-w-md mx-auto">
           <h1 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
             Empire <span className="text-primary">Social</span>
@@ -1204,7 +1204,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
             <StickyScrollArrowRight show={socialTabsScroll.canScrollRight} onClick={() => socialTabsScroll.scrollByAmount(1)} />
             <div
               ref={socialTabsScroll.ref}
-              className="flex gap-1.5 overflow-x-auto scrollbar-hide bg-white/5 border border-white/10 rounded-2xl p-1 w-full cursor-grab active:cursor-grabbing select-none"
+              className="flex gap-1.5 overflow-x-auto scrollbar-hide bg-superficie-1 border border-linha rounded-2xl p-1 w-full cursor-grab active:cursor-grabbing select-none"
             >
               {(
                 [
@@ -1228,10 +1228,10 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     className={`relative shrink-0 px-3 py-1.5 min-h-8 font-black text-[10px] uppercase rounded-xl transition-all flex flex-row items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap ${
                       active
                         ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)]"
-                        : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-foreground"
+                        : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-foreground"
                     }`}
                   >
-                    {active && <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+                    {active && <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
                     <Icon className="relative z-10 size-3 shrink-0" />
                     <span className="relative z-10">{tab.label}</span>
                   </button>
@@ -1274,7 +1274,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     className={`flex items-center gap-1.5 shrink-0 rounded-full border transition-all active:scale-95 ${
                       isActive
                         ? "border-primary bg-primary/10 pl-1 pr-3 py-1"
-                        : "border-white/10 opacity-70 hover:opacity-100 p-1"
+                        : "border-linha opacity-70 hover:opacity-100 p-1"
                     }`}
                   >
                     <div className="size-8 rounded-full overflow-hidden bg-secondary shrink-0">
@@ -1335,7 +1335,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                       }}
                       className="flex-none w-14 flex flex-col items-center gap-1.5"
                     >
-                      <div className="size-14 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center text-muted-foreground">
+                      <div className="size-14 rounded-full border-2 border-dashed border-linha-4 flex items-center justify-center text-muted-foreground">
                         <Plus className="size-5" />
                       </div>
                       <span className="text-[9px] font-bold text-muted-foreground truncate w-full text-center">Seu story</span>
@@ -1359,7 +1359,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                       >
                         <div
                           className={`size-14 rounded-full p-[2.5px] ${
-                            seen ? "bg-white/10" : "bg-gradient-to-tr from-primary via-sky-400 to-primary"
+                            seen ? "bg-superficie-2" : "bg-gradient-to-tr from-primary via-fundo-ceu-400 to-primary"
                           }`}
                         >
                           <div className="w-full h-full rounded-full overflow-hidden border-2 border-background bg-secondary flex items-center justify-center font-black text-[10px] uppercase">
@@ -1422,7 +1422,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                             }}
                             className="flex items-center gap-3 min-w-0 text-left"
                           >
-                            <div className="size-10 rounded-full overflow-hidden flex-shrink-0 bg-secondary border border-white/10 flex items-center justify-center font-black ring-1 ring-primary/20">
+                            <div className="size-10 rounded-full overflow-hidden flex-shrink-0 bg-secondary border border-linha flex items-center justify-center font-black ring-1 ring-primary/20">
                               {post.avatar ? (
                                 <img
                                   loading="lazy"
@@ -1466,7 +1466,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                         </div>
 
                         {post.tipo === "Instagram" && post.subtipo === "Story" ? (
-                          <div className="relative aspect-[9/16] max-h-[26rem] bg-secondary rounded-[1.25rem] overflow-hidden mb-3.5 border border-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
+                          <div className="relative aspect-[9/16] max-h-[26rem] bg-secondary rounded-[1.25rem] overflow-hidden mb-3.5 border border-linha shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
                             {post.material ? (
                               <StoryMusicCard material={post.material} audio={post.audio} autoplay={false} />
                             ) : post.media_url ? (
@@ -1503,7 +1503,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                               const startIndex = Math.max(0, ids.indexOf(post.id));
                               setTiktokViewer({ ids, startIndex });
                             }}
-                            className="relative w-full aspect-[9/16] max-h-[30rem] bg-black rounded-[1.25rem] overflow-hidden mb-3.5 border border-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]"
+                            className="relative w-full aspect-[9/16] max-h-[30rem] bg-veu-100 rounded-[1.25rem] overflow-hidden mb-3.5 border border-linha shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]"
                           >
                             <video
                               src={driveVideo(post.media_url)}
@@ -1512,8 +1512,8 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                               preload="metadata"
                               className="absolute inset-0 w-full h-full object-cover"
                             />
-                            <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-                              <div className="size-14 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
+                            <div className="absolute inset-0 bg-veu-10 flex items-center justify-center">
+                              <div className="size-14 rounded-full bg-veu-50 backdrop-blur-sm flex items-center justify-center">
                                 <Play className="size-6 text-white fill-white ml-0.5" />
                               </div>
                             </div>
@@ -1527,7 +1527,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                               onImageClick={(url) => setZoomedImageUrl(driveImg(url) || url)}
                             />
                           ) : (
-                            <div className="aspect-square bg-secondary rounded-[1.25rem] overflow-hidden mb-3.5 border border-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
+                            <div className="aspect-square bg-secondary rounded-[1.25rem] overflow-hidden mb-3.5 border border-linha shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
                               <PostMedia
                                 url={post.media_url}
                                 tipo={post.media_tipo}
@@ -1566,7 +1566,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                 },
                               });
                             }}
-                            className="w-full flex items-stretch rounded-2xl border border-white/15 bg-white/[0.03] overflow-hidden mb-3.5 text-left active:scale-[0.98] transition-transform"
+                            className="w-full flex items-stretch rounded-2xl border border-linha-3 bg-white/[0.03] overflow-hidden mb-3.5 text-left active:scale-[0.98] transition-transform"
                           >
                             <div className="size-16 shrink-0 bg-secondary flex items-center justify-center overflow-hidden">
                               {post.material.capaUrl ? (
@@ -1599,10 +1599,10 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                         )}
                       </div>
 
-                      <div className="flex items-center gap-5 pt-3 border-t border-white/5">
+                      <div className="flex items-center gap-5 pt-3 border-t border-linha-2">
                         <button
                           onClick={() => handleLike(post.id)}
-                          className="flex items-center gap-1.5 font-black text-xs min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-white/5"
+                          className="flex items-center gap-1.5 font-black text-xs min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-superficie-1"
                         >
                           <motion.span
                             animate={likedPulse === post.id ? { scale: [1, 1.4, 1] } : { scale: 1 }}
@@ -1625,11 +1625,11 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                             loadComments(post.id);
                             setIsCommentModalOpen(true);
                           }}
-                          className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-white/5"
+                          className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-superficie-1"
                         >
                           <MessageCircle className="size-4" /> {post.analytics.comments}
                         </button>
-                        <button className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-white/5">
+                        <button className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-superficie-1">
                           <Share2 className="size-4" />
                         </button>
                         {post.telegram_id && String(post.telegram_id) === String(user?.id || "") && (
@@ -1700,7 +1700,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     }}
                     className={`${card} p-4 flex flex-col items-center gap-2.5 text-center`}
                   >
-                    <div className="size-16 rounded-full overflow-hidden bg-secondary border border-white/10 flex items-center justify-center shrink-0">
+                    <div className="size-16 rounded-full overflow-hidden bg-secondary border border-linha flex items-center justify-center shrink-0">
                       {perfil.foto ? (
                         <img
                           loading="lazy"
@@ -1784,7 +1784,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                         <Newspaper className="size-12 text-muted-foreground/20" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-veu-60 via-veu-0 to-transparent" />
                     <div className="absolute top-3 left-3">
                       <span className="bg-primary text-primary-foreground text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-lg">
                         Exclusivo
@@ -1794,7 +1794,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                   <div className="p-4 sm:p-5">
                     <div className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground mb-2 tracking-widest">
                       <span className="text-primary">{item.autor}</span>
-                      <span className="size-1 rounded-full bg-white/20" />
+                      <span className="size-1 rounded-full bg-superficie-4" />
                       <span>{new Date(item.data).toLocaleDateString("pt-BR")}</span>
                     </div>
                     <h3 className="text-lg font-black uppercase leading-tight mb-2 line-clamp-2 group-hover:text-primary transition-colors">
@@ -1803,7 +1803,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     <p className="text-[13px] font-medium text-muted-foreground leading-snug line-clamp-3 mb-3">
                       {item.conteudo}
                     </p>
-                    <div className="flex justify-between items-center pt-3 border-t border-white/5">
+                    <div className="flex justify-between items-center pt-3 border-t border-linha-2">
                       <span className="text-[10px] font-bold uppercase text-muted-foreground/60">Leitura 2 min</span>
                       <span className="text-xs font-black uppercase text-primary flex items-center gap-1 group-hover:gap-1.5 transition-all">
                         Ler matéria <ChevronRight className="size-3.5" />
@@ -1840,7 +1840,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                       }}
                       className={`${card} flex items-center gap-4 p-4 group active:scale-[0.98]`}
                     >
-                      <div className="size-12 rounded-full overflow-hidden flex-shrink-0 bg-secondary border border-white/10 flex items-center justify-center">
+                      <div className="size-12 rounded-full overflow-hidden flex-shrink-0 bg-secondary border border-linha flex items-center justify-center">
                         <UserCircle className="size-7 text-muted-foreground/40" />
                       </div>
                       <div className="flex flex-col items-start text-left min-w-0">
@@ -1899,7 +1899,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {perfil && (
-                            <span data-seguidores="" className="text-[10px] font-black uppercase bg-white/10 px-2 py-0.5 rounded-md">
+                            <span data-seguidores="" className="text-[10px] font-black uppercase bg-superficie-2 px-2 py-0.5 rounded-md">
                               {perfil.seguidores?.toLocaleString() || 0} segs
                             </span>
                           )}
@@ -1957,7 +1957,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     : profileAvatarStr;
 
                 const avatarFallback = (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-zinc-700 to-zinc-900 text-white font-black text-2xl">
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-fundo-zinco-700 to-fundo-zinco-900 text-white font-black text-2xl">
                     {selectedIndustryArtist.nome[0]}
                   </div>
                 );
@@ -2000,13 +2000,13 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 // ============ INSTAGRAM ============
                 if (industryViewTab === "Instagram") {
                   return (
-                    <div className="rounded-[1.75rem] overflow-hidden border border-white/10 bg-white text-black">
+                    <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-white text-black">
                       <BackBar bg="bg-white" fg="text-black" accent="text-[#1d9bf0]" />
                       <div className="px-5 pt-5">
                         <div className="flex items-start gap-6">
                           <div className="p-[3px] rounded-full bg-gradient-to-tr from-[#feda75] via-[#fa7e1e] via-[#d62976] via-[#962fbf] to-[#4f5bd5] shrink-0">
                             <div className="p-[2px] bg-white rounded-full">
-                              {renderAvatar("size-20 rounded-full overflow-hidden bg-zinc-100")}
+                              {renderAvatar("size-20 rounded-full overflow-hidden bg-fundo-zinco-100")}
                             </div>
                           </div>
                           <div className="flex-1 grid grid-cols-3 gap-2 text-center pt-3">
@@ -2037,13 +2037,13 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                             onClick={toggleFollow}
                             className={
                               isFollowing
-                                ? "py-2 min-h-9 rounded-lg text-[13px] font-bold text-black bg-zinc-100 border border-zinc-200 active:scale-95 transition-transform"
+                                ? "py-2 min-h-9 rounded-lg text-[13px] font-bold text-black bg-fundo-zinco-100 border border-linha-zinco-200 active:scale-95 transition-transform"
                                 : "py-2 min-h-9 rounded-lg text-[13px] font-bold text-white bg-gradient-to-r from-[#fa7e1e] via-[#d62976] to-[#4f5bd5] active:scale-95 transition-transform"
                             }
                           >
                             {isFollowing ? "Seguindo" : "Seguir"}
                           </button>
-                          <button className="py-2 min-h-9 rounded-lg text-[13px] font-bold bg-zinc-100 border border-zinc-200 active:scale-95 transition-transform">
+                          <button className="py-2 min-h-9 rounded-lg text-[13px] font-bold bg-fundo-zinco-100 border border-linha-zinco-200 active:scale-95 transition-transform">
                             Mensagem
                           </button>
                         </div>
@@ -2072,9 +2072,9 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                     setSelectedIndustryArtist(sArtist || { nome: s.artista, descricao: "" });
                                     setIndustryViewTab(s.rede as any);
                                   }}
-                                  className="flex-none w-[104px] rounded-2xl border border-zinc-200 overflow-hidden bg-white text-left"
+                                  className="flex-none w-[104px] rounded-2xl border border-linha-zinco-200 overflow-hidden bg-white text-left"
                                 >
-                                  <div className="h-12 bg-gradient-to-br from-zinc-100 to-zinc-200" />
+                                  <div className="h-12 bg-gradient-to-br from-fundo-zinco-100 to-fundo-zinco-200" />
                                   <div className="p-2">
                                     <p className="text-[10px] font-black truncate flex items-center gap-1">
                                       <span className="truncate">{s.artista}</span>
@@ -2093,7 +2093,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                         });
                                       }}
                                       className={`block text-center py-1 rounded-md text-[9px] font-black uppercase ${
-                                        sFollowing ? "bg-zinc-100 text-black/60" : "bg-[#f472b6]/10 text-[#f472b6]"
+                                        sFollowing ? "bg-fundo-zinco-100 text-black/60" : "bg-[#f472b6]/10 text-[#f472b6]"
                                       }`}
                                     >
                                       {sFollowing ? "Seguindo" : "Seguir"}
@@ -2107,8 +2107,8 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                       )}
 
                       {/* Tabs */}
-                      <div className="grid grid-cols-3 mt-4 border-t border-zinc-200">
-                        <button className="py-2.5 flex items-center justify-center border-t-2 border-black text-black">
+                      <div className="grid grid-cols-3 mt-4 border-t border-linha-zinco-200">
+                        <button className="py-2.5 flex items-center justify-center border-t-2 border-linha-preto text-black">
                           <Grid3x3 className="size-5" />
                         </button>
                         <button className="py-2.5 flex items-center justify-center border-t-2 border-transparent text-black/40">
@@ -2120,7 +2120,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                       </div>
                       {/* Grid */}
                       {artistPosts.length > 0 ? (
-                        <div className="grid grid-cols-3 gap-[2px] bg-zinc-200">
+                        <div className="grid grid-cols-3 gap-[2px] bg-fundo-zinco-200">
                           {artistPosts.map((p) => (
                             <button
                               key={p.id}
@@ -2129,7 +2129,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                 loadComments(p.id);
                                 setIsCommentModalOpen(true);
                               }}
-                              className="aspect-square bg-zinc-50 relative overflow-hidden group"
+                              className="aspect-square bg-fundo-zinco-50 relative overflow-hidden group"
                             >
                               {p.media_url ? (
                                 p.media_tipo === "video" ? (
@@ -2140,7 +2140,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                     alt=""
                                     className="w-full h-full object-cover"
                                     fallback={
-                                      <div className="w-full h-full bg-gradient-to-br from-pink-200 via-purple-200 to-orange-200 flex items-center justify-center p-2">
+                                      <div className="w-full h-full bg-gradient-to-br from-fundo-rosa-200 via-fundo-roxo-200 to-fundo-laranja-200 flex items-center justify-center p-2">
                                         <p className="text-[10px] text-black/70 font-bold line-clamp-3 text-left">
                                           {p.texto}
                                         </p>
@@ -2149,7 +2149,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                   />
                                 )
                               ) : (
-                                <div className="w-full h-full bg-gradient-to-br from-pink-200 via-purple-200 to-orange-200 flex items-center justify-center p-2">
+                                <div className="w-full h-full bg-gradient-to-br from-fundo-rosa-200 via-fundo-roxo-200 to-fundo-laranja-200 flex items-center justify-center p-2">
                                   <p className="text-[10px] text-black/70 font-bold line-clamp-3 text-left">
                                     {p.texto}
                                   </p>
@@ -2174,20 +2174,20 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 // ============ TWITTER / X ============
                 if (industryViewTab === "Twitter") {
                   return (
-                    <div className="rounded-[1.75rem] overflow-hidden border border-white/10 bg-black text-white">
-                      <BackBar bg="bg-black/95 backdrop-blur" fg="text-white" accent="text-[#1d9bf0]" />
+                    <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-veu-100 text-white">
+                      <BackBar bg="bg-veu-95 backdrop-blur" fg="text-white" accent="text-[#1d9bf0]" />
                       {/* Banner */}
                       <div className="h-24 sm:h-28 bg-gradient-to-br from-[#1d9bf0] via-[#0a7bbf] to-[#15202b] relative" />
                       <div className="px-4 pb-4 -mt-12">
                         <div className="flex items-end justify-between">
-                          <div className="p-1 bg-black rounded-full">
-                            {renderAvatar("size-20 sm:size-24 rounded-full overflow-hidden bg-zinc-800")}
+                          <div className="p-1 bg-veu-100 rounded-full">
+                            {renderAvatar("size-20 sm:size-24 rounded-full overflow-hidden bg-fundo-zinco-800")}
                           </div>
                           <button
                             onClick={toggleFollow}
                             className={
                               isFollowing
-                                ? "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-transparent border border-zinc-600 text-white font-black text-sm active:scale-95 transition-transform"
+                                ? "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-transparent border border-linha-zinco-600 text-white font-black text-sm active:scale-95 transition-transform"
                                 : "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-white text-black font-black text-sm active:scale-95 transition-transform"
                             }
                           >
@@ -2199,26 +2199,26 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                             {selectedIndustryArtist.nome}{" "}
                             <VerifiedBadge className="size-5 shrink-0" />
                           </p>
-                          <p className="text-sm text-zinc-500 truncate">{handle}</p>
+                          <p className="text-sm text-texto-zinco-500 truncate">{handle}</p>
                           {bio && <p className="text-[14px] mt-2 leading-snug whitespace-pre-line">{bio}</p>}
                           <div className="flex gap-4 mt-3 text-sm">
                             <span>
                               <strong className="text-white">{formatCount(following)}</strong>{" "}
-                              <span className="text-zinc-500">Seguindo</span>
+                              <span className="text-texto-zinco-500">Seguindo</span>
                             </span>
                             <span>
                               <strong data-seguidores="" className="text-white">{formatCount(followers)}</strong>{" "}
-                              <span className="text-zinc-500">Seguidores</span>
+                              <span className="text-texto-zinco-500">Seguidores</span>
                             </span>
                           </div>
                         </div>
                       </div>
                       {/* Tabs */}
-                      <div className="grid grid-cols-4 border-b border-zinc-800">
+                      <div className="grid grid-cols-4 border-b border-linha-zinco-800">
                         {["Posts", "Respostas", "Mídia", "Curtidas"].map((t, i) => (
                           <button
                             key={t}
-                            className={`py-3.5 text-[12px] sm:text-[13px] font-bold relative truncate px-1 ${i === 0 ? "text-white" : "text-zinc-500"}`}
+                            className={`py-3.5 text-[12px] sm:text-[13px] font-bold relative truncate px-1 ${i === 0 ? "text-white" : "text-texto-zinco-500"}`}
                           >
                             {t}
                             {i === 0 && (
@@ -2233,14 +2233,14 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                           {artistPosts.map((p) => (
                             <article
                               key={p.id}
-                              className="flex gap-3 px-4 py-3 border-b border-zinc-800 hover:bg-white/[0.03] cursor-pointer text-left"
+                              className="flex gap-3 px-4 py-3 border-b border-linha-zinco-800 hover:bg-white/[0.03] cursor-pointer text-left"
                               onClick={() => {
                                 setSelectedPost(p);
                                 loadComments(p.id);
                                 setIsCommentModalOpen(true);
                               }}
                             >
-                              <div className="size-10 rounded-full overflow-hidden bg-zinc-800 shrink-0">
+                              <div className="size-10 rounded-full overflow-hidden bg-fundo-zinco-800 shrink-0">
                                 {avatarSrc ? (
                                   <img
                                     src={avatarSrc}
@@ -2257,9 +2257,9 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                 <div className="flex items-center gap-1 text-[14px] min-w-0">
                                   <span className="font-black truncate">{selectedIndustryArtist.nome}</span>
                                   <VerifiedBadge className="size-4 shrink-0" />
-                                  <span className="text-zinc-500 truncate">{handle}</span>
-                                  <span className="text-zinc-500 shrink-0">·</span>
-                                  <span className="text-zinc-500 shrink-0">
+                                  <span className="text-texto-zinco-500 truncate">{handle}</span>
+                                  <span className="text-texto-zinco-500 shrink-0">·</span>
+                                  <span className="text-texto-zinco-500 shrink-0">
                                     {new Date(p.data).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
                                   </span>
                                 </div>
@@ -2267,7 +2267,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                   {renderRichText(p.texto, { hashtags: true })}
                                 </p>
                                 {p.media_url && (
-                                  <div className="mt-2 rounded-2xl overflow-hidden border border-zinc-800 aspect-video bg-zinc-900">
+                                  <div className="mt-2 rounded-2xl overflow-hidden border border-linha-zinco-800 aspect-video bg-fundo-zinco-900">
                                     <PostMedia
                                       url={p.media_url}
                                       tipo={p.media_tipo}
@@ -2276,7 +2276,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                     />
                                   </div>
                                 )}
-                                <div className="flex justify-between mt-3 max-w-xs text-zinc-500 text-[12px]">
+                                <div className="flex justify-between mt-3 max-w-xs text-texto-zinco-500 text-[12px]">
                                   <span className="flex items-center gap-1.5 hover:text-[#1d9bf0]">
                                     <MessageCircle className="size-4" /> {p.analytics.comments}
                                   </span>
@@ -2301,7 +2301,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                           ))}
                         </div>
                       ) : (
-                        <div className="py-20 flex flex-col items-center gap-2 text-zinc-600">
+                        <div className="py-20 flex flex-col items-center gap-2 text-texto-zinco-600">
                           <Twitter className="size-10" />
                           <p className="text-xs font-bold">Sem posts ainda</p>
                         </div>
@@ -2312,60 +2312,60 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
 
                 // ============ TIKTOK ============
                 return (
-                  <div className="rounded-[1.75rem] overflow-hidden border border-white/10 bg-black text-white">
-                    <BackBar bg="bg-black" fg="text-white" accent="text-[#25F4EE]" />
+                  <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-veu-100 text-white">
+                    <BackBar bg="bg-veu-100" fg="text-white" accent="text-[#25F4EE]" />
                     <div className="px-5 pt-6 pb-5 flex flex-col items-center text-center">
-                      {renderAvatar("size-24 rounded-full overflow-hidden border-2 border-zinc-800 bg-zinc-900")}
+                      {renderAvatar("size-24 rounded-full overflow-hidden border-2 border-linha-zinco-800 bg-fundo-zinco-900")}
                       <p className="font-black text-lg mt-3 flex items-center gap-1">
                         {handle} <VerifiedBadge className="size-4" />
                       </p>
-                      <p className="text-[13px] text-zinc-400">{selectedIndustryArtist.nome}</p>
+                      <p className="text-[13px] text-texto-zinco-400">{selectedIndustryArtist.nome}</p>
                       <div className="flex gap-2 mt-3">
                         <button
                           onClick={toggleFollow}
                           className={
                             isFollowing
-                              ? "px-6 py-1.5 min-h-9 rounded-md bg-zinc-800 border border-zinc-600 font-bold text-sm active:scale-95 transition-transform"
+                              ? "px-6 py-1.5 min-h-9 rounded-md bg-fundo-zinco-800 border border-linha-zinco-600 font-bold text-sm active:scale-95 transition-transform"
                               : "px-6 py-1.5 min-h-9 rounded-md bg-[#FE2C55] font-bold text-sm active:scale-95 transition-transform"
                           }
                         >
                           {isFollowing ? "Seguindo" : "Seguir"}
                         </button>
-                        <button className="px-3 py-1.5 min-h-9 rounded-md bg-zinc-800 font-bold text-sm active:scale-95 transition-transform">
+                        <button className="px-3 py-1.5 min-h-9 rounded-md bg-fundo-zinco-800 font-bold text-sm active:scale-95 transition-transform">
                           Mensagem
                         </button>
-                        <button className="px-3 py-1.5 min-h-9 rounded-md bg-zinc-800 font-bold text-sm active:scale-95 transition-transform">
+                        <button className="px-3 py-1.5 min-h-9 rounded-md bg-fundo-zinco-800 font-bold text-sm active:scale-95 transition-transform">
                           <UserCircle className="size-4" />
                         </button>
                       </div>
                       <div className="flex gap-6 mt-5">
                         <div>
                           <p className="font-black text-base">{formatCount(following)}</p>
-                          <p className="text-[11px] text-zinc-400">Seguindo</p>
+                          <p className="text-[11px] text-texto-zinco-400">Seguindo</p>
                         </div>
                         <div>
                           <p data-seguidores="" className="font-black text-base">{formatCount(followers)}</p>
-                          <p className="text-[11px] text-zinc-400">Seguidores</p>
+                          <p className="text-[11px] text-texto-zinco-400">Seguidores</p>
                         </div>
                         <div>
                           <p className="font-black text-base">{formatCount(totalLikes)}</p>
-                          <p className="text-[11px] text-zinc-400">Curtidas</p>
+                          <p className="text-[11px] text-texto-zinco-400">Curtidas</p>
                         </div>
                       </div>
                       {bio && <p className="text-[13px] mt-4 leading-snug max-w-xs whitespace-pre-line">{bio}</p>}
                     </div>
                     {/* Tabs */}
-                    <div className="grid grid-cols-2 border-b border-zinc-800">
+                    <div className="grid grid-cols-2 border-b border-linha-zinco-800">
                       <button className="py-3 flex items-center justify-center border-b-2 border-white text-white">
                         <Grid3x3 className="size-5" />
                       </button>
-                      <button className="py-3 flex items-center justify-center border-b-2 border-transparent text-zinc-500">
+                      <button className="py-3 flex items-center justify-center border-b-2 border-transparent text-texto-zinco-500">
                         <Heart className="size-5" />
                       </button>
                     </div>
                     {/* Grid 9:16 */}
                     {artistPosts.length > 0 ? (
-                      <div className="grid grid-cols-3 gap-[2px] bg-zinc-900">
+                      <div className="grid grid-cols-3 gap-[2px] bg-fundo-zinco-900">
                         {artistPosts.map((p) => (
                           <button
                             key={p.id}
@@ -2374,7 +2374,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                               loadComments(p.id);
                               setIsCommentModalOpen(true);
                             }}
-                            className="aspect-[9/16] bg-zinc-900 relative overflow-hidden"
+                            className="aspect-[9/16] bg-fundo-zinco-900 relative overflow-hidden"
                           >
                             {p.media_url ? (
                               p.media_tipo === "video" ? (
@@ -2385,18 +2385,18 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                   alt=""
                                   className="w-full h-full object-cover"
                                   fallback={
-                                    <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-black to-[#25F4EE]/30 flex items-center justify-center p-2">
+                                    <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-veu-100 to-[#25F4EE]/30 flex items-center justify-center p-2">
                                       <p className="text-[10px] text-white/80 font-bold line-clamp-4 text-left">{p.texto}</p>
                                     </div>
                                   }
                                 />
                               )
                             ) : (
-                              <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-black to-[#25F4EE]/30 flex items-center justify-center p-2">
+                              <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-veu-100 to-[#25F4EE]/30 flex items-center justify-center p-2">
                                 <p className="text-[10px] text-white/80 font-bold line-clamp-4 text-left">{p.texto}</p>
                               </div>
                             )}
-                            <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/80 to-transparent flex items-center gap-1 text-white text-[11px] font-bold">
+                            <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-veu-80 to-transparent flex items-center gap-1 text-white text-[11px] font-bold">
                               <Play className="size-3 fill-current" />
                               {formatCount(p.analytics.likes)}
                             </div>
@@ -2404,7 +2404,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                         ))}
                       </div>
                     ) : (
-                      <div className="py-16 flex flex-col items-center gap-2 text-zinc-600">
+                      <div className="py-16 flex flex-col items-center gap-2 text-texto-zinco-600">
                         <Music2 className="size-10" />
                         <p className="text-xs font-bold">Nenhum vídeo ainda</p>
                       </div>
@@ -2427,7 +2427,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                   {["Instagram", "Twitter", "TikTok"].map((rede) => {
                     const perfil = profiles.find((p) => p.artista === art.nome && p.rede === rede);
                     return (
-                      <div key={rede} className="flex flex-col gap-2.5 p-3.5 bg-white/[0.03] border border-white/10 rounded-2xl">
+                      <div key={rede} className="flex flex-col gap-2.5 p-3.5 bg-white/[0.03] border border-linha rounded-2xl">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             {rede === "Instagram" && <Instagram className="size-4 shrink-0 text-[#f472b6]" />}
@@ -2435,7 +2435,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                             {rede === "TikTok" && <Video className="size-4 shrink-0 text-[#25F4EE]" />}
                             <span className="text-[11px] font-black uppercase">{rede}</span>
                           </div>
-                          <span className="text-[10px] font-black bg-white/5 px-2 py-0.5 rounded-md text-muted-foreground truncate max-w-[9rem]">
+                          <span className="text-[10px] font-black bg-superficie-1 px-2 py-0.5 rounded-md text-muted-foreground truncate max-w-[9rem]">
                             {perfil ? perfil.handle : "Sem perfil"}
                           </span>
                         </div>
@@ -2517,18 +2517,18 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
       {/* News Creation Modal */}
       <AnimatePresence>
         {isNewsModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-70 backdrop-blur-sm">
             <motion.div
               initial={{ y: 200 }}
               animate={{ y: 0 }}
               exit={{ y: 200 }}
-              className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
+              className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-xl font-black uppercase">{editingNews ? "Editar Matéria" : "Nova Matéria"}</h2>
                 <button
                   onClick={closeNewsModal}
-                  className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                  className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
                 </button>
@@ -2559,7 +2559,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 <div className="space-y-1.5">
                   <p className="text-[10px] font-black uppercase text-muted-foreground">Imagem de capa:</p>
                   {newsImage && (
-                    <div className="w-full aspect-video rounded-xl overflow-hidden bg-secondary border border-white/10">
+                    <div className="w-full aspect-video rounded-xl overflow-hidden bg-secondary border border-linha">
                       <img src={driveImg(newsImage)} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     </div>
                   )}
@@ -2593,8 +2593,8 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 </div>
 
                 {!editingNews && (
-                  <div className="p-3 bg-white/[0.03] border border-white/10 rounded-xl flex items-center gap-2.5">
-                    <div className="size-7 rounded-full bg-white/10 overflow-hidden shrink-0">
+                  <div className="p-3 bg-white/[0.03] border border-linha rounded-xl flex items-center gap-2.5">
+                    <div className="size-7 rounded-full bg-superficie-2 overflow-hidden shrink-0">
                       <SmartImg
                         src={activeArtist?.foto}
                         alt=""
@@ -2623,12 +2623,12 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
 
       <AnimatePresence>
         {isProfileModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-veu-70 backdrop-blur-sm">
             <motion.div
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
-              className="bg-card border border-white/10 rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
+              className="bg-card border border-linha rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center mb-6">
                 <div className="flex flex-col min-w-0">
@@ -2639,7 +2639,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 </div>
                 <button
                   onClick={() => setIsProfileModalOpen(false)}
-                  className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                  className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
                 </button>
@@ -2672,7 +2672,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                   />
                 </div>
 
-                <div data-seguidores="" className="p-3 bg-white/[0.03] border border-dashed border-white/10 rounded-xl text-[10px] font-medium text-muted-foreground leading-snug">
+                <div data-seguidores="" className="p-3 bg-white/[0.03] border border-dashed border-linha rounded-xl text-[10px] font-medium text-muted-foreground leading-snug">
                   <span className="font-black uppercase text-foreground/80">Seguidores:</span> calculados pelo uso real do
                   perfil (posts, curtidas, comentários e reposts). Atual:{" "}
                   <span className="font-black text-foreground">{Number(profileFollowers).toLocaleString("pt-BR")}</span>.
@@ -2681,7 +2681,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 <div className="space-y-1.5">
                   <p className="text-[10px] font-black uppercase text-muted-foreground">Foto de perfil:</p>
                   <div className="flex gap-2.5 items-center">
-                    <div className="size-12 rounded-xl overflow-hidden flex-shrink-0 bg-secondary border border-white/10">
+                    <div className="size-12 rounded-xl overflow-hidden flex-shrink-0 bg-secondary border border-linha">
                       <SmartImg
                         src={profileAvatar}
                         alt=""
@@ -2744,10 +2744,10 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
 
       <AnimatePresence>
         {selectedNews && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-0 sm:p-4 bg-black/95 backdrop-blur-md">
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-0 sm:p-4 bg-veu-95 backdrop-blur-md">
             <motion.div
               layoutId={selectedNews.id}
-              className="bg-card border border-white/10 sm:rounded-[1.75rem] max-w-lg w-full h-full sm:h-auto sm:max-h-[85dvh] overflow-hidden flex flex-col shadow-2xl"
+              className="bg-card border border-linha sm:rounded-[1.75rem] max-w-lg w-full h-full sm:h-auto sm:max-h-[85dvh] overflow-hidden flex flex-col shadow-2xl"
             >
               <div className="relative h-56 sm:h-64 flex-shrink-0">
                 {selectedNews.imagem ? (
@@ -2766,11 +2766,11 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     <Newspaper className="size-16 text-muted-foreground/20" />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-veu-70 via-veu-10 to-transparent" />
                 <div className="absolute top-4 right-4">
                   <button
                     onClick={() => setSelectedNews(null)}
-                    className="size-9 bg-black/50 backdrop-blur-md text-white rounded-full flex items-center justify-center border border-white/20 active:scale-90 transition-transform"
+                    className="size-9 bg-veu-50 backdrop-blur-md text-white rounded-full flex items-center justify-center border border-linha-4 active:scale-90 transition-transform"
                   >
                     <X className="size-4" />
                   </button>
@@ -2788,7 +2788,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     Por {selectedNews.autor}
                     <VerifiedBadge className="size-3.5" />
                   </span>
-                  <span className="size-1 rounded-full bg-white/20" />
+                  <span className="size-1 rounded-full bg-superficie-4" />
                   <span>{new Date(selectedNews.data).toLocaleDateString("pt-BR")}</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black uppercase leading-tight tracking-tight mb-6">
@@ -2799,10 +2799,10 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 </div>
               </div>
 
-              <div className="p-5 border-t border-white/5 flex items-center justify-center gap-3 shrink-0">
+              <div className="p-5 border-t border-linha-2 flex items-center justify-center gap-3 shrink-0">
                 <button
                   onClick={() => handleComentarNews(selectedNews)}
-                  className="px-6 py-3 min-h-11 bg-white/5 border border-white/10 rounded-full font-black uppercase text-sm tracking-wide active:scale-95 transition-transform flex items-center gap-2"
+                  className="px-6 py-3 min-h-11 bg-superficie-1 border border-linha rounded-full font-black uppercase text-sm tracking-wide active:scale-95 transition-transform flex items-center gap-2"
                 >
                   <MessageCircle className="size-4" />
                   Comentar
@@ -2811,7 +2811,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                   <>
                     <button
                       onClick={() => openEditNews(selectedNews)}
-                      className="flex items-center gap-1.5 px-5 py-3 min-h-11 bg-white/5 border border-white/10 rounded-full font-black uppercase text-sm tracking-wide active:scale-95 transition-transform"
+                      className="flex items-center gap-1.5 px-5 py-3 min-h-11 bg-superficie-1 border border-linha rounded-full font-black uppercase text-sm tracking-wide active:scale-95 transition-transform"
                     >
                       <Edit className="size-4" /> Editar
                     </button>
@@ -2882,25 +2882,25 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
 
       <AnimatePresence>
         {isCommentModalOpen && selectedPost && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-70 backdrop-blur-sm">
             <motion.div
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
-              className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] flex flex-col"
+              className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] flex flex-col"
             >
               <div className="flex justify-between items-center mb-5">
                 <h2 className="text-lg font-black uppercase">Comentários</h2>
                 <button
                   onClick={() => setIsCommentModalOpen(false)}
-                  className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                  className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto mb-4 space-y-4 pr-1">
-                <div className="p-3 bg-white/[0.03] rounded-xl border border-white/10">
+                <div className="p-3 bg-white/[0.03] rounded-xl border border-linha">
                   <p className="text-[10px] font-black uppercase text-muted-foreground mb-1 truncate">{selectedPost.autor}</p>
                   <p className="text-sm font-medium whitespace-pre-wrap break-words">
                     {renderRichText(selectedPost.texto, { hashtags: true })}
@@ -2910,7 +2910,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 <div className="space-y-4">
                   {comments.map((c, idx) => (
                     <div key={idx} className="flex gap-3">
-                      <div className="size-8 rounded-full bg-white/10 border border-white/10 flex items-center justify-center font-black text-[10px] flex-shrink-0 overflow-hidden">
+                      <div className="size-8 rounded-full bg-superficie-2 border border-linha flex items-center justify-center font-black text-[10px] flex-shrink-0 overflow-hidden">
                         <SmartImg
                           src={c.avatar}
                           alt=""
@@ -2927,13 +2927,13 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                               onChange={(e) => setEditCommentText(e.target.value)}
                               rows={2}
                               autoFocus
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-base outline-none resize-none"
+                              className="w-full bg-superficie-1 border border-linha rounded-lg px-2 py-1.5 text-base outline-none resize-none"
                             />
                             <div className="flex justify-end gap-1.5 mt-1">
                               <button
                                 onClick={cancelEditComment}
                                 disabled={savingCommentEdit}
-                                className="px-2.5 py-1 rounded-full bg-white/5 text-muted-foreground text-[10px] font-bold"
+                                className="px-2.5 py-1 rounded-full bg-superficie-1 text-muted-foreground text-[10px] font-bold"
                               >
                                 Cancelar
                               </button>
@@ -2970,7 +2970,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-white/5">
+              <div className="pt-4 border-t border-linha-2">
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -2998,7 +2998,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
           aspect-square do card) — fecha clicando em qualquer lugar. */}
       {zoomedImageUrl && (
         <div
-          className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[200] bg-veu-90 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setZoomedImageUrl(null)}
         >
           {/* Antes ficava fixo a 16px do topo, sem margem de segurança —
@@ -3011,7 +3011,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
             type="button"
             onClick={() => setZoomedImageUrl(null)}
             style={{ top: "min(calc(env(safe-area-inset-top) + 14px), 10vh)" }}
-            className="absolute right-4 size-11 rounded-full bg-white/15 hover:bg-white/25 text-white grid place-items-center shadow-lg active:scale-90 transition"
+            className="absolute right-4 size-11 rounded-full bg-superficie-3 hover:bg-superficie-5 text-white grid place-items-center shadow-lg active:scale-90 transition"
             aria-label="Fechar"
           >
             <X className="size-5" />

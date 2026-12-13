@@ -97,7 +97,7 @@ export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "cont
             : variante === "campo"
               ? // Campo do protótipo (.topSearch): 38 px visíveis, alvo de 44 px.
                 "relative flex h-11 w-full min-w-0 items-center gap-2 px-3.5 text-left text-texto-secundario active:scale-[0.99] transition-transform before:content-[''] before:absolute before:inset-x-0 before:inset-y-[3px] before:rounded-full before:bg-superficie-1 [&>*]:relative"
-              : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+              : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-linha bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
         }
       >
         <Search

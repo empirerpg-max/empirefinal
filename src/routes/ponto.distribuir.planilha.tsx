@@ -193,7 +193,7 @@ function PontoPlanilha() {
   if (!ready || loading)
     return (
       <div className="flex items-center justify-center h-screen">
-        <Loader2 className="animate-spin text-emerald-500 w-8 h-8" />
+        <Loader2 className="animate-spin text-texto-esmeralda-500 w-8 h-8" />
       </div>
     );
 
@@ -211,21 +211,21 @@ function PontoPlanilha() {
             setMusicaSelecionada(null);
             setMsg(null);
           }}
-          className="flex items-center gap-1 text-sm text-neutral-500 mb-2 hover:text-emerald-500 transition-colors w-fit"
+          className="flex items-center gap-1 text-sm text-texto-secundario-2 mb-2 hover:text-texto-esmeralda-500 transition-colors w-fit"
         >
           <ChevronLeft className="w-4 h-4" /> Voltar para músicas
         </button>
 
-        <div className="rounded-2xl border border-white/10 bg-neutral-900 p-4 flex items-start gap-3">
-          <div className="size-11 rounded-xl bg-emerald-500/15 grid place-items-center shrink-0 overflow-hidden">
+        <div className="rounded-2xl border border-linha bg-fundo-neutro-900 p-4 flex items-start gap-3">
+          <div className="size-11 rounded-xl bg-fundo-esmeralda-500-15 grid place-items-center shrink-0 overflow-hidden">
             {fotos[musicaSelecionada.artista] ? (
-              <SmartImg src={fotos[musicaSelecionada.artista]} alt="" className="w-full h-full object-cover" fallback={<Music2 className="size-5 text-emerald-500" />} />
+              <SmartImg src={fotos[musicaSelecionada.artista]} alt="" className="w-full h-full object-cover" fallback={<Music2 className="size-5 text-texto-esmeralda-500" />} />
             ) : (
-              <Music2 className="size-5 text-emerald-500" />
+              <Music2 className="size-5 text-texto-esmeralda-500" />
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] text-emerald-500 font-black uppercase tracking-widest truncate mb-1">
+            <p className="text-[10px] text-texto-esmeralda-500 font-black uppercase tracking-widest truncate mb-1">
               {musicaSelecionada.artista}
             </p>
             <h2 className="font-black text-lg leading-tight truncate text-white">{musicaSelecionada.musica}</h2>
@@ -233,29 +233,29 @@ function PontoPlanilha() {
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+          <div className="min-w-0 rounded-2xl bg-fundo-neutro-900 border border-linha p-3 max-[359px]:p-2.5">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
-              <Wallet className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Disponível</p>
+              <Wallet className="w-3.5 h-3.5 shrink-0 text-texto-esmeralda-400" />
+              <p className="text-[10px] text-texto-secundario-2 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Disponível</p>
             </div>
-            <p className="text-base max-[359px]:text-sm font-black text-emerald-400 tabular-nums break-words" data-ponto-disponivel>{leituraSelecionada?.disponivel}</p>
+            <p className="text-base max-[359px]:text-sm font-black text-texto-esmeralda-400 tabular-nums break-words" data-ponto-disponivel>{leituraSelecionada?.disponivel}</p>
           </div>
-          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+          <div className="min-w-0 rounded-2xl bg-fundo-neutro-900 border border-linha p-3 max-[359px]:p-2.5">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
-              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Utilizado</p>
+              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-texto-ambar-400" />
+              <p className="text-[10px] text-texto-secundario-2 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Utilizado</p>
             </div>
-            <p className="text-base max-[359px]:text-sm font-black text-amber-400 tabular-nums break-words" data-ponto-utilizado>{leituraSelecionada?.utilizado}</p>
+            <p className="text-base max-[359px]:text-sm font-black text-texto-ambar-400 tabular-nums break-words" data-ponto-utilizado>{leituraSelecionada?.utilizado}</p>
             {leituraSelecionada?.percentual && (
-              <p className="text-[11px] font-bold text-neutral-400 tabular-nums" data-ponto-percentual>{leituraSelecionada.percentual}</p>
+              <p className="text-[11px] font-bold text-texto-secundario-4 tabular-nums" data-ponto-percentual>{leituraSelecionada.percentual}</p>
             )}
           </div>
-          <div className="min-w-0 rounded-2xl bg-neutral-900 border border-white/10 p-3 max-[359px]:p-2.5">
+          <div className="min-w-0 rounded-2xl bg-fundo-neutro-900 border border-linha p-3 max-[359px]:p-2.5">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1 max-[399px]:gap-x-1">
-              <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${somaPreenchida >= 100 ? "text-emerald-400" : "text-neutral-500"}`} />
-              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Soma</p>
+              <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${somaPreenchida >= 100 ? "text-texto-esmeralda-400" : "text-texto-secundario-2"}`} />
+              <p className="text-[10px] text-texto-secundario-2 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Soma</p>
             </div>
-            <p className={`text-base max-[359px]:text-sm font-black ${somaPreenchida >= 100 ? "text-emerald-400" : "text-white"}`}>
+            <p className={`text-base max-[359px]:text-sm font-black ${somaPreenchida >= 100 ? "text-texto-esmeralda-400" : "text-white"}`}>
               {somaPreenchida.toFixed(0)}%
             </p>
           </div>
@@ -265,7 +265,7 @@ function PontoPlanilha() {
           <button
             onClick={() => limparTudo(musicaSelecionada)}
             disabled={saving === `${musicaSelecionada.linha}-limpar`}
-            className="self-start flex items-center gap-1.5 text-xs font-bold text-red-400 hover:text-red-300 transition-colors disabled:opacity-50"
+            className="self-start flex items-center gap-1.5 text-xs font-bold text-texto-vermelho-400 hover:text-texto-vermelho-300 transition-colors disabled:opacity-50"
           >
             {saving === `${musicaSelecionada.linha}-limpar` ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -276,7 +276,7 @@ function PontoPlanilha() {
           </button>
         )}
         {msg?.key === `${musicaSelecionada.linha}-limpar` && (
-          <p className={`text-[10px] font-semibold -mt-2 ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>
+          <p className={`text-[10px] font-semibold -mt-2 ${msg.ok ? "text-texto-esmeralda-400" : "text-texto-vermelho-400"}`}>
             {msg.text}
           </p>
         )}
@@ -289,11 +289,11 @@ function PontoPlanilha() {
             const somaOutras = somaPreenchida - parsePercent(salvoVal);
 
             return (
-              <div key={coluna} className="rounded-2xl bg-neutral-900 border border-white/10 overflow-hidden">
-                <div className="px-4 py-3 bg-white/5 border-b border-white/5 flex items-center justify-between">
-                  <p className="text-xs font-black text-neutral-200 tracking-wide">{coluna}</p>
+              <div key={coluna} className="rounded-2xl bg-fundo-neutro-900 border border-linha overflow-hidden">
+                <div className="px-4 py-3 bg-superficie-1 border-b border-linha-2 flex items-center justify-between">
+                  <p className="text-xs font-black text-texto-neutro-200 tracking-wide">{coluna}</p>
                   {salvoVal && (
-                    <span className="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-1 rounded-full flex items-center gap-1 font-bold">
+                    <span className="text-[10px] bg-fundo-esmeralda-500-15 text-texto-esmeralda-400 px-2 py-1 rounded-full flex items-center gap-1 font-bold">
                       <CheckCircle2 className="w-3 h-3" /> {salvoVal}
                     </span>
                   )}
@@ -309,10 +309,10 @@ function PontoPlanilha() {
                         onClick={() => salvarPonto(musicaSelecionada, coluna, op)}
                         className={`px-2 py-2 rounded-lg text-xs font-bold border transition-all active:scale-95 ${
                           sel
-                            ? "border-emerald-500 bg-emerald-500/15 text-emerald-400"
+                            ? "border-linha-esmeralda-500 bg-fundo-esmeralda-500-15 text-texto-esmeralda-400"
                             : excede
-                              ? "border-white/5 bg-black/20 text-neutral-700 cursor-not-allowed"
-                              : "border-white/10 bg-black/30 hover:border-emerald-500/50 text-neutral-300"
+                              ? "border-linha-2 bg-veu-20 text-texto-neutro-700 cursor-not-allowed"
+                              : "border-linha bg-veu-30 hover:border-linha-esmeralda-500-50 text-texto-secundario-3"
                         } ${isSaving ? "opacity-50 cursor-wait" : ""}`}
                       >
                         {op}
@@ -321,12 +321,12 @@ function PontoPlanilha() {
                   })}
                 </div>
                 {isSaving && (
-                  <div className="px-4 pb-3 flex items-center gap-2 text-xs text-emerald-400">
+                  <div className="px-4 pb-3 flex items-center gap-2 text-xs text-texto-esmeralda-400">
                     <Loader2 className="w-3 h-3 animate-spin" /> Salvando...
                   </div>
                 )}
                 {msg?.key === colKey && (
-                  <p className={`px-4 pb-3 text-xs font-semibold ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>
+                  <p className={`px-4 pb-3 text-xs font-semibold ${msg.ok ? "text-texto-esmeralda-400" : "text-texto-vermelho-400"}`}>
                     {msg.text}
                   </p>
                 )}
@@ -341,25 +341,25 @@ function PontoPlanilha() {
   // === VIEW DE LISTA DE MÚSICAS (por artista) ===
   return (
     <main className="flex-1 mx-auto w-full max-w-md px-5 pt-6 pb-24 flex flex-col gap-4">
-      <Link to="/ponto/distribuir" onClick={voltarAnterior.aoClicar} className="flex items-center gap-1 text-sm text-neutral-500 hover:text-emerald-500 mb-2 w-fit transition-colors">
+      <Link to="/ponto/distribuir" onClick={voltarAnterior.aoClicar} className="flex items-center gap-1 text-sm text-texto-secundario-2 hover:text-texto-esmeralda-500 mb-2 w-fit transition-colors">
         <ChevronLeft className="w-4 h-4" /> Voltar
       </Link>
 
       <div className="mb-2">
         <h2 className="text-2xl font-black italic tracking-tighter text-white">Pontos · Manual</h2>
-        <p className="text-sm text-neutral-500 mt-1">Escolha o artista e toque numa música pra distribuir.</p>
+        <p className="text-sm text-texto-secundario-2 mt-1">Escolha o artista e toque numa música pra distribuir.</p>
       </div>
 
       {msg?.key === "global" && (
-        <div className="p-4 bg-red-950/40 border border-red-500/50 rounded-2xl text-red-400 text-sm font-semibold">
+        <div className="p-4 bg-fundo-vermelho-950-40 border border-linha-vermelho-500-50 rounded-2xl text-texto-vermelho-400 text-sm font-semibold">
           {msg.text}
         </div>
       )}
 
       {grupos.length === 0 && !msg ? (
-        <div className="p-8 text-center bg-neutral-900 rounded-2xl border border-white/10">
-          <AlertCircle className="w-8 h-8 mx-auto text-neutral-700 mb-3" />
-          <p className="text-sm text-neutral-500">
+        <div className="p-8 text-center bg-fundo-neutro-900 rounded-2xl border border-linha">
+          <AlertCircle className="w-8 h-8 mx-auto text-texto-neutro-700 mb-3" />
+          <p className="text-sm text-texto-secundario-2">
             Nenhuma música encontrada na aba PONTOS para os seus artistas.
           </p>
         </div>
@@ -388,7 +388,7 @@ function PontoPlanilha() {
                   >
                     <div
                       className={`size-14 rounded-full overflow-hidden grid place-items-center border-2 transition-all ${
-                        ativo ? "border-emerald-500 scale-105" : "border-white/10 opacity-60"
+                        ativo ? "border-linha-esmeralda-500 scale-105" : "border-linha opacity-60"
                       }`}
                     >
                       {fotos[g.artista] ? (
@@ -397,20 +397,20 @@ function PontoPlanilha() {
                           alt=""
                           className="w-full h-full object-cover"
                           fallback={
-                            <div className="w-full h-full bg-emerald-500/15 grid place-items-center">
-                              <Music2 className="size-5 text-emerald-500" />
+                            <div className="w-full h-full bg-fundo-esmeralda-500-15 grid place-items-center">
+                              <Music2 className="size-5 text-texto-esmeralda-500" />
                             </div>
                           }
                         />
                       ) : (
-                        <div className="w-full h-full bg-emerald-500/15 grid place-items-center">
-                          <Music2 className="size-5 text-emerald-500" />
+                        <div className="w-full h-full bg-fundo-esmeralda-500-15 grid place-items-center">
+                          <Music2 className="size-5 text-texto-esmeralda-500" />
                         </div>
                       )}
                     </div>
                     <p
                       className={`text-[10px] font-bold truncate w-full text-center ${
-                        ativo ? "text-emerald-400" : "text-neutral-500"
+                        ativo ? "text-texto-esmeralda-400" : "text-texto-secundario-2"
                       }`}
                     >
                       {g.artista}
@@ -426,24 +426,24 @@ function PontoPlanilha() {
 
           {(grupoAtivo?.musicas.length || 0) > 3 && (
             <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-600" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-texto-neutro-600" />
               <input
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar música..."
-                className="w-full h-10 bg-neutral-900 border border-white/10 rounded-xl pl-10 pr-4 text-sm font-bold text-white placeholder:text-neutral-600 outline-none focus:border-emerald-500/40 transition-colors"
+                className="w-full h-10 bg-fundo-neutro-900 border border-linha rounded-xl pl-10 pr-4 text-sm font-bold text-white placeholder:text-texto-neutro-600 outline-none focus:border-linha-esmeralda-500-40 transition-colors"
               />
             </div>
           )}
 
           <div className="flex flex-col gap-3">
             {(grupoAtivo?.musicas || []).length === 0 ? (
-              <div className="p-6 text-center bg-neutral-900 rounded-2xl border border-white/10">
-                <p className="text-sm text-neutral-500">Nenhuma música de {artistaAtivo} na aba PONTOS.</p>
+              <div className="p-6 text-center bg-fundo-neutro-900 rounded-2xl border border-linha">
+                <p className="text-sm text-texto-secundario-2">Nenhuma música de {artistaAtivo} na aba PONTOS.</p>
               </div>
             ) : musicasFiltradas.length === 0 ? (
-              <div className="p-6 text-center bg-neutral-900 rounded-2xl border border-white/10">
-                <p className="text-sm text-neutral-500">Nenhuma música encontrada para "{busca}".</p>
+              <div className="p-6 text-center bg-fundo-neutro-900 rounded-2xl border border-linha">
+                <p className="text-sm text-texto-secundario-2">Nenhuma música encontrada para "{busca}".</p>
               </div>
             ) : (
               musicasFiltradas.map((row) => {
@@ -457,55 +457,55 @@ function PontoPlanilha() {
                       setMusicaSelecionada(row);
                       setMsg(null);
                     }}
-                    className="rounded-2xl border border-white/10 bg-neutral-900 overflow-hidden transition-colors hover:border-emerald-500/40 hover:bg-neutral-800 text-left"
+                    className="rounded-2xl border border-linha bg-fundo-neutro-900 overflow-hidden transition-colors hover:border-linha-esmeralda-500-40 hover:bg-fundo-neutro-800 text-left"
                   >
                     <div className="px-4 py-4">
                       <div className="flex justify-between items-start mb-3">
                         <div className="flex-1 pr-4 min-w-0">
-                          <p className="text-[10px] text-emerald-500 font-black uppercase tracking-widest mb-1 truncate">
+                          <p className="text-[10px] text-texto-esmeralda-500 font-black uppercase tracking-widest mb-1 truncate">
                             {row.artista}
                           </p>
                           <h3 className="font-bold text-base leading-tight truncate text-white">{row.musica}</h3>
                         </div>
-                        <div className="size-9 rounded-xl bg-emerald-500/15 grid place-items-center shrink-0 overflow-hidden">
+                        <div className="size-9 rounded-xl bg-fundo-esmeralda-500-15 grid place-items-center shrink-0 overflow-hidden">
                           {fotos[row.artista] ? (
-                            <SmartImg src={fotos[row.artista]} alt="" className="w-full h-full object-cover" fallback={<Music2 className="size-4 text-emerald-500" />} />
+                            <SmartImg src={fotos[row.artista]} alt="" className="w-full h-full object-cover" fallback={<Music2 className="size-4 text-texto-esmeralda-500" />} />
                           ) : (
-                            <Music2 className="size-4 text-emerald-500" />
+                            <Music2 className="size-4 text-texto-esmeralda-500" />
                           )}
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
-                        <div className="min-w-0 rounded-xl bg-white/5 border border-white/5 px-3 py-2">
+                        <div className="min-w-0 rounded-xl bg-superficie-1 border border-linha-2 px-3 py-2">
                           <div className="flex items-center gap-1.5 mb-0.5">
-                            <Wallet className="w-3 h-3 text-emerald-400" />
-                            <p className="text-[9px] text-neutral-500 uppercase tracking-wider font-bold">
+                            <Wallet className="w-3 h-3 text-texto-esmeralda-400" />
+                            <p className="text-[9px] text-texto-secundario-2 uppercase tracking-wider font-bold">
                               Disponível
                             </p>
                           </div>
-                          <p className="text-sm font-black text-emerald-400 tabular-nums break-words" data-ponto-disponivel>{leitura.disponivel}</p>
+                          <p className="text-sm font-black text-texto-esmeralda-400 tabular-nums break-words" data-ponto-disponivel>{leitura.disponivel}</p>
                         </div>
-                        <div className="min-w-0 rounded-xl bg-white/5 border border-white/5 px-3 py-2">
+                        <div className="min-w-0 rounded-xl bg-superficie-1 border border-linha-2 px-3 py-2">
                           <div className="flex items-center gap-1.5 mb-0.5">
-                            <TrendingUp className="w-3 h-3 text-amber-400" />
-                            <p className="text-[9px] text-neutral-500 uppercase tracking-wider font-bold">
+                            <TrendingUp className="w-3 h-3 text-texto-ambar-400" />
+                            <p className="text-[9px] text-texto-secundario-2 uppercase tracking-wider font-bold">
                               Utilizado
                             </p>
                           </div>
-                          <p className="text-sm font-black text-amber-400 tabular-nums break-words" data-ponto-utilizado>
+                          <p className="text-sm font-black text-texto-ambar-400 tabular-nums break-words" data-ponto-utilizado>
                             {leitura.utilizado}
                             {leitura.percentual && (
-                              <span className="text-[11px] font-bold text-neutral-400" data-ponto-percentual> · {leitura.percentual}</span>
+                              <span className="text-[11px] font-bold text-texto-secundario-4" data-ponto-percentual> · {leitura.percentual}</span>
                             )}
                           </p>
                         </div>
                       </div>
 
                       {leitura.fracao !== null && (
-                        <div className="mt-3 h-1.5 rounded-full bg-white/5 overflow-hidden" data-ponto-barra>
+                        <div className="mt-3 h-1.5 rounded-full bg-superficie-1 overflow-hidden" data-ponto-barra>
                           <div
-                            className="h-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all"
+                            className="h-full bg-gradient-to-r from-fundo-ambar-400 to-fundo-esmeralda-500 transition-all"
                             style={{
                               width: `${leitura.fracao * 100}%`,
                             }}

@@ -323,7 +323,7 @@ export function EnqueteCartao({
           className="relative flex items-center gap-2 px-2.5 py-1.5 mt-1.5 rounded-lg bg-muted/60 overflow-hidden text-[13px] min-w-0"
         >
           <span
-            className={`absolute inset-y-0 left-0 ${venceu ? "bg-amber-400/30" : "bg-primary/30"} transition-[width] duration-500`}
+            className={`absolute inset-y-0 left-0 ${venceu ? "bg-fundo-ambar-400-30" : "bg-primary/30"} transition-[width] duration-500`}
             style={{ width: `${pct}%` }}
             aria-hidden="true"
           />
@@ -371,7 +371,7 @@ export function EnqueteCartao({
     >
       <div className="flex items-baseline justify-between gap-2 min-w-0">
         {!embutido && (
-          <b className={`shrink-0 text-[12px] ${e.aberta ? "text-primary" : "text-amber-400"}`}>
+          <b className={`shrink-0 text-[12px] ${e.aberta ? "text-primary" : "text-texto-ambar-400"}`}>
             {e.aberta ? "📊 Enquete aberta" : "🏁 Encerrada"}
           </b>
         )}
@@ -462,7 +462,7 @@ export function EnqueteCartao({
             <button
               type="button"
               onClick={() => setConfirmando(true)}
-              className="px-1.5 py-0.5 rounded-md font-extrabold text-red-500 hover:bg-red-500/10"
+              className="px-1.5 py-0.5 rounded-md font-extrabold text-texto-vermelho-500 hover:bg-fundo-vermelho-500-10"
             >
               Encerrar
             </button>
@@ -470,7 +470,7 @@ export function EnqueteCartao({
         </div>
       </div>
       {isAdmin && e.aberta && confirmando && (
-        <div className="flex items-center gap-2 mt-2 p-2 rounded-xl bg-red-500/10 border border-red-500/30 min-w-0">
+        <div className="flex items-center gap-2 mt-2 p-2 rounded-xl bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 min-w-0">
           <span className="flex-1 min-w-0 text-[12px] font-semibold">Encerrar e publicar o resultado?</span>
           <button
             type="button"
@@ -484,7 +484,7 @@ export function EnqueteCartao({
             type="button"
             onClick={() => void encerrar()}
             disabled={encerrando}
-            className="shrink-0 h-8 px-3 rounded-lg bg-red-500 text-white text-[12px] font-bold flex items-center gap-1 disabled:opacity-60"
+            className="shrink-0 h-8 px-3 rounded-lg bg-fundo-vermelho-500 text-white text-[12px] font-bold flex items-center gap-1 disabled:opacity-60"
           >
             {encerrando && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
             <span>Encerrar</span>

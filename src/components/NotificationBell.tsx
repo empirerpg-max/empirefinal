@@ -147,7 +147,7 @@ export function NotificationBell({
       <div className="flex gap-3">
         <span
           className={`mt-0.5 size-7 shrink-0 grid place-items-center rounded-full ${
-            evento === "curtida_social" ? "bg-red-500/15 text-red-400" : "bg-primary/15 text-primary"
+            evento === "curtida_social" ? "bg-fundo-vermelho-500-15 text-texto-vermelho-400" : "bg-primary/15 text-primary"
           }`}
         >
           <Icon className="size-3.5" aria-hidden="true" />
@@ -189,7 +189,7 @@ export function NotificationBell({
         </div>
       </div>
     );
-    const className = `block px-4 py-3 transition-colors hover:bg-white/5 ${!n.lida ? "bg-primary/5" : ""}`;
+    const className = `block px-4 py-3 transition-colors hover:bg-superficie-1 ${!n.lida ? "bg-primary/5" : ""}`;
     const destino = destinoDaNotificacao(n);
     const onClick = (_e: MouseEventReact) => {
       haptic.selection();
@@ -248,7 +248,7 @@ export function NotificationBell({
       <button
         onClick={desativarPush}
         disabled={ativando}
-        className="w-full min-w-0 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] text-xs font-bold hover:bg-white/[0.08] active:scale-[0.98] transition-all disabled:opacity-60"
+        className="w-full min-w-0 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-linha bg-white/[0.04] text-xs font-bold hover:bg-white/[0.08] active:scale-[0.98] transition-all disabled:opacity-60"
       >
         {ativando ? (
           <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -278,7 +278,7 @@ export function NotificationBell({
       <button
         onClick={handleToggle}
         aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : "Notificações"}
-        className={variante === "contorno" ? BOTAO_TOPO : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"}
+        className={variante === "contorno" ? BOTAO_TOPO : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-linha bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"}
       >
         <Bell className={variante === "contorno" ? "size-[20px]" : "size-[18px]"} aria-hidden="true" />
         {variante === "contorno" && unreadCount > 0 && (
@@ -289,13 +289,13 @@ export function NotificationBell({
           <span
             data-nao-lidas={unreadCount}
             aria-hidden="true"
-            className="absolute right-[4px] top-[4px] grid h-[16px] min-w-[16px] place-items-center rounded-full bg-red-600 px-[4px] text-[10px] font-bold leading-none text-white ring-2 ring-background"
+            className="absolute right-[4px] top-[4px] grid h-[16px] min-w-[16px] place-items-center rounded-full bg-fundo-vermelho-600 px-[4px] text-[10px] font-bold leading-none text-white ring-2 ring-background"
           >
             <NumeroAnimado valor={unreadCount > 9 ? "9+" : unreadCount} />
           </span>
         )}
         {variante !== "contorno" && unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black grid place-items-center leading-none border-2 border-background">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-fundo-vermelho-500 text-white text-[10px] font-black grid place-items-center leading-none border-2 border-background">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -303,19 +303,19 @@ export function NotificationBell({
 
       {open && (
         <div
-          className="fixed left-3 right-3 sm:left-auto sm:right-4 sm:w-[22rem] z-[70] max-h-[70vh] overflow-y-auto rounded-2xl bg-secondary border border-white/10 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+          className="fixed left-3 right-3 sm:left-auto sm:right-4 sm:w-[22rem] z-[70] max-h-[70vh] overflow-y-auto rounded-2xl bg-secondary border border-linha shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
           style={{ top: "calc(var(--casca-tela-topo) + 0.5rem)" }}
         >
           {view === "lista" ? (
             <>
-              <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
+              <div className="px-4 py-3 border-b border-linha flex items-center justify-between gap-2">
                 <p className="text-sm font-black truncate min-w-0">Notificações</p>
                 <div className="flex items-center gap-2 shrink-0">
                   {loading && <span className="text-[10px] text-muted-foreground">marcando como lidas…</span>}
                   <button
                     onClick={abrirConfig}
                     aria-label="Configurar notificações"
-                    className="size-8 shrink-0 grid place-items-center rounded-full hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors"
+                    className="size-8 shrink-0 grid place-items-center rounded-full hover:bg-superficie-2 text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <Settings className="size-4" aria-hidden="true" />
                   </button>
@@ -330,33 +330,33 @@ export function NotificationBell({
                   </p>
                   <button
                     onClick={abrirConfig}
-                    className="mt-3 inline-flex min-w-0 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/10 text-[11px] font-bold hover:bg-white/5 transition-colors"
+                    className="mt-3 inline-flex min-w-0 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border border-linha text-[11px] font-bold hover:bg-superficie-1 transition-colors"
                   >
                     <Smartphone className="size-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">Receber no celular</span>
                   </button>
                 </div>
               ) : (
-                <ul className="divide-y divide-white/5">{items.map(renderItem)}</ul>
+                <ul className="divide-y divide-linha-2">{items.map(renderItem)}</ul>
               )}
             </>
           ) : (
             <>
-              <div className="px-2 py-2 border-b border-white/10 flex items-center gap-1">
+              <div className="px-2 py-2 border-b border-linha flex items-center gap-1">
                 <button
                   onClick={() => {
                     haptic.selection();
                     setView("lista");
                   }}
                   aria-label="Voltar para notificações"
-                  className="size-8 shrink-0 grid place-items-center rounded-full hover:bg-white/10 transition-colors"
+                  className="size-8 shrink-0 grid place-items-center rounded-full hover:bg-superficie-2 transition-colors"
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
                 </button>
                 <p className="text-sm font-black truncate min-w-0">Configurar notificações</p>
               </div>
 
-              <div className="px-4 py-4 space-y-3 border-b border-white/10">
+              <div className="px-4 py-4 space-y-3 border-b border-linha">
                 <div className="flex items-start gap-3">
                   <span className="size-8 shrink-0 grid place-items-center rounded-full bg-primary/15 text-primary">
                     <Smartphone className="size-4" aria-hidden="true" />
@@ -377,7 +377,7 @@ export function NotificationBell({
                 <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground mb-1">
                   O que receber no celular
                 </p>
-                <ul className="divide-y divide-white/5">
+                <ul className="divide-y divide-linha-2">
                   {PREF_LABELS.map((p) => (
                     <li key={p.key}>
                       <label className="flex items-center gap-3 py-3 cursor-pointer">

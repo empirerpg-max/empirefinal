@@ -43,14 +43,14 @@ function AlbunsPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar obras primas..."
-          className="w-full bg-white/[0.03] border border-white/5 rounded-2xl pl-11 pr-4 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all shadow-inner"
+          className="w-full bg-white/[0.03] border border-linha-2 rounded-2xl pl-11 pr-4 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all shadow-inner"
         />
       </div>
 
       {list === null ? (
         <div className="grid grid-cols-2 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="aspect-square rounded-2xl bg-card animate-pulse border border-white/5" />
+            <div key={i} className="aspect-square rounded-2xl bg-card animate-pulse border border-linha-2" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -59,7 +59,7 @@ function AlbunsPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           {filtered.map((a) => (
             <Link key={a.id} to="/album/$id" params={{ id: a.id! }} className="group">
-              <div className="aspect-square rounded-2xl overflow-hidden bg-secondary border border-white/10 charcoal-sketch shadow-xl transition-transform group-active:scale-95">
+              <div className="aspect-square rounded-2xl overflow-hidden bg-secondary border border-linha charcoal-sketch shadow-xl transition-transform group-active:scale-95">
                 {a.capa_url ? (
                   <SmartImg
                     src={a.capa_url}

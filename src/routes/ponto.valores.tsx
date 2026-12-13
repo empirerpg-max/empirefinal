@@ -11,9 +11,9 @@ export const Route = createFileRoute("/ponto/valores")({
 type ValorPonto = { tipo: string; descricao: string; valor: string; categoria: string };
 
 const TIPO_META: Record<string, { label: string; icon: typeof Sparkles; color: string; bg: string }> = {
-  GERAL: { label: "Geral", icon: Sparkles, color: "text-emerald-400", bg: "bg-emerald-500/15" },
-  EXTRA: { label: "Extra", icon: Zap, color: "text-amber-400", bg: "bg-amber-500/15" },
-  FEATURING: { label: "Featuring", icon: Mic2, color: "text-fuchsia-400", bg: "bg-fuchsia-500/15" },
+  GERAL: { label: "Geral", icon: Sparkles, color: "text-texto-esmeralda-400", bg: "bg-fundo-esmeralda-500-15" },
+  EXTRA: { label: "Extra", icon: Zap, color: "text-texto-ambar-400", bg: "bg-fundo-ambar-500-15" },
+  FEATURING: { label: "Featuring", icon: Mic2, color: "text-texto-fucsia-400", bg: "bg-fundo-fucsia-500-15" },
 };
 const ORDEM_TIPOS = ["GERAL", "EXTRA", "FEATURING"];
 
@@ -46,26 +46,26 @@ function PontoValoresPage() {
       <header className="flex items-center gap-3 mb-6">
         <button
           onClick={() => voltarPonto.voltar() || navigate({ to: "/ponto" })}
-          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center shrink-0"
+          className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center shrink-0"
         >
           <ChevronLeft className="size-5" />
         </button>
         <div className="min-w-0">
-          <p className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Ponto</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-texto-esmeralda-500">Ponto</p>
           <h1 className="text-xl font-black uppercase tracking-tight">O que vale ponto</h1>
         </div>
       </header>
 
       {!valores && !erro && (
         <div className="flex justify-center py-16">
-          <Loader2 className="size-6 animate-spin text-emerald-500" />
+          <Loader2 className="size-6 animate-spin text-texto-esmeralda-500" />
         </div>
       )}
 
       {erro && <p className="text-center text-sm text-muted-foreground py-16">{erro}</p>}
 
       {valores && valores.length === 0 && (
-        <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-center text-xs text-muted-foreground backdrop-blur-md">
+        <div className="p-6 rounded-2xl bg-white/[0.03] border border-linha text-center text-xs text-muted-foreground backdrop-blur-md">
           Nenhum valor cadastrado no momento.
         </div>
       )}
@@ -92,7 +92,7 @@ function PontoValoresPage() {
                 {itens.map((v, i) => (
                   <div
                     key={`${tipo}-${i}`}
-                    className="flex items-center gap-3 p-3.5 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md"
+                    className="flex items-center gap-3 p-3.5 rounded-2xl border border-linha bg-white/[0.03] backdrop-blur-md"
                   >
                     <Target className={`size-4 shrink-0 ${meta.color}`} aria-hidden="true" />
                     <div className="min-w-0 flex-1">

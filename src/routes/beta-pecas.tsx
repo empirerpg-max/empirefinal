@@ -143,7 +143,7 @@ function AmostrasTokens({ titulo, claro }: { titulo: string; claro?: boolean }) 
   return (
     <div
       data-testid={claro ? "tokens-claro" : "tokens-escuro"}
-      className={cn("min-w-0 rounded-2xl border p-3", claro ? "tema-claro bg-white text-black border-black/10" : "bg-background border-linha")}
+      className={cn("min-w-0 rounded-2xl border p-3", claro ? "tema-claro bg-white text-black border-linha-preto-10" : "bg-background border-linha")}
     >
       <b className="block min-w-0 truncate text-xs font-bold mb-2">{titulo}</b>
       <ul className="space-y-1.5">
@@ -209,7 +209,7 @@ function FolhaSimples({
   };
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center" data-testid="folha-simples">
-      <div className="absolute inset-0 bg-black/70" onClick={() => fechar()} aria-hidden="true" />
+      <div className="absolute inset-0 bg-veu-70" onClick={() => fechar()} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"

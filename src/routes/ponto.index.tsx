@@ -55,7 +55,7 @@ function PontoAnterior() {
   if (!ready || loading) {
     return (
       <main className="flex-1 grid place-items-center min-h-[60vh]">
-        <Loader2 className="size-8 animate-spin text-emerald-500" />
+        <Loader2 className="size-8 animate-spin text-texto-esmeralda-500" />
       </main>
     );
   }
@@ -63,9 +63,9 @@ function PontoAnterior() {
   if (!user?.id) {
     return (
       <main className="flex-1 mx-auto w-full max-w-md px-6 pt-12 text-center">
-        <Target className="size-12 text-neutral-700 mx-auto mb-4" />
+        <Target className="size-12 text-texto-neutro-700 mx-auto mb-4" />
         <h1 className="text-xl font-black uppercase text-white">Identifique-se</h1>
-        <p className="text-sm text-neutral-500 mt-2">
+        <p className="text-sm text-texto-secundario-2 mt-2">
           Entre na sua conta para acessar o Ponto.
         </p>
       </main>
@@ -75,9 +75,9 @@ function PontoAnterior() {
   if (data?.erro || !data?.nomeOff) {
     return (
       <main className="flex-1 mx-auto w-full max-w-md px-6 pt-12 text-center">
-        <Target className="size-12 text-neutral-700 mx-auto mb-4" />
+        <Target className="size-12 text-texto-neutro-700 mx-auto mb-4" />
         <h1 className="text-xl font-black uppercase text-white">Jogador não encontrado</h1>
-        <p className="text-sm text-neutral-500 mt-2">
+        <p className="text-sm text-texto-secundario-2 mt-2">
           {data?.erro || "Sua conta não está cadastrada na aba Jogadores."}
         </p>
       </main>
@@ -98,7 +98,7 @@ function PontoAnterior() {
           <div className="size-11 rounded-full bg-white/[0.06] text-white/70 grid place-items-center">
             <Target className="size-5" strokeWidth={1.75} />
           </div>
-          <span className="px-2.5 py-1 rounded-full border border-white/10 text-[9px] font-semibold uppercase tracking-widest text-white/40">
+          <span className="px-2.5 py-1 rounded-full border border-linha text-[9px] font-semibold uppercase tracking-widest text-white/40">
             Ponto
           </span>
         </div>

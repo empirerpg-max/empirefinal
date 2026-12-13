@@ -24,14 +24,14 @@ export const ENQRES_PREFIX_CHAT = "ENQRES::";
 export const USUARIO_SISTEMA = "empire-tv";
 
 export const NAME_COLORS = [
-  "text-rose-400",
-  "text-amber-400",
-  "text-emerald-400",
-  "text-sky-400",
-  "text-violet-400",
-  "text-pink-400",
-  "text-orange-400",
-  "text-teal-400",
+  "text-texto-rosado-400",
+  "text-texto-ambar-400",
+  "text-texto-esmeralda-400",
+  "text-texto-ceu-400",
+  "text-texto-violeta-400",
+  "text-texto-rosa-400",
+  "text-texto-laranja-400",
+  "text-texto-verde-agua-400",
 ];
 
 export function colorFor(name: string) {

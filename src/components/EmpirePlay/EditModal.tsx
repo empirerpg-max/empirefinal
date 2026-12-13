@@ -857,19 +857,19 @@ export const EditModal: React.FC<EditModalProps> = ({
     : releases;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-neutral-900 border border-white/10 w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-veu-80 backdrop-blur-md animate-fade-in">
+      <div className="bg-fundo-neutro-900 border border-linha w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* HEADER DO MODAL */}
-        <div className="flex items-center justify-between p-6 border-b border-white/10 bg-neutral-950/60">
+        <div className="flex items-center justify-between p-6 border-b border-linha bg-fundo-neutro-950-60">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-2xl bg-amber-500/20 text-amber-400 grid place-items-center">
+            <div className="size-10 rounded-2xl bg-fundo-ambar-500-20 text-texto-ambar-400 grid place-items-center">
               <Pencil className="size-5" />
             </div>
             <div>
               <h2 className="text-lg font-black text-white uppercase tracking-tight">
                 Editar Lançamentos
               </h2>
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-texto-secundario-4">
                 Selecione o artista e a categoria para alterar mídias existentes.
               </p>
             </div>
@@ -877,26 +877,26 @@ export const EditModal: React.FC<EditModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-2xl bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition"
+            className="p-2 rounded-2xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
           >
             <X className="size-5" />
           </button>
         </div>
 
         {/* CONTROLES: ARTISTA E CATEGORIA */}
-        <div className="p-6 border-b border-white/10 bg-neutral-900/50 space-y-4">
+        <div className="p-6 border-b border-linha bg-fundo-neutro-900-50 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Seletor de Artista */}
             <div>
-              <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <User className="size-3.5 text-amber-400" />
+              <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <User className="size-3.5 text-texto-ambar-400" />
                 Artista Responsável
               </label>
               {associatedArtists.length > 1 ? (
                 <select
                   value={selectedArtist}
                   onChange={(e) => setSelectedArtist(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-neutral-800 border border-white/10 rounded-2xl text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-ambar-500"
                 >
                   {associatedArtists.map((art) => (
                     <option key={art} value={art}>
@@ -910,17 +910,17 @@ export const EditModal: React.FC<EditModalProps> = ({
                   value={selectedArtist}
                   onChange={(e) => setSelectedArtist(e.target.value)}
                   placeholder="Nome do Artista"
-                  className="w-full px-4 py-2.5 bg-neutral-800 border border-white/10 rounded-2xl text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-ambar-500"
                 />
               )}
             </div>
 
             {/* Seletor de Categoria */}
             <div>
-              <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider mb-2">
                 Categoria da Mídia
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-neutral-950 p-1 rounded-2xl border border-white/5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-fundo-neutro-950 p-1 rounded-2xl border border-linha-2">
                 {CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
                   const active = category === cat.id;
@@ -930,8 +930,8 @@ export const EditModal: React.FC<EditModalProps> = ({
                       onClick={() => setCategory(cat.id as EditCategory)}
                       className={`flex flex-col items-center justify-center p-2 rounded-xl text-[11px] font-bold transition ${
                         active
-                          ? "bg-amber-500 text-black shadow-md"
-                          : "text-neutral-400 hover:text-white hover:bg-neutral-800/50"
+                          ? "bg-fundo-ambar-500 text-black shadow-md"
+                          : "text-texto-secundario-4 hover:text-white hover:bg-fundo-neutro-800-50"
                       }`}
                     >
                       <Icon className="size-3.5 mb-1" />
@@ -949,14 +949,14 @@ export const EditModal: React.FC<EditModalProps> = ({
           {editingItem ? (
             /* PAINEL DE EDIÇÃO DO ITEM */
             <form onSubmit={handleSaveEdit} className="space-y-6 animate-fade-in">
-              <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
+              <div className="flex items-center justify-between pb-3 border-b border-linha">
+                <span className="text-xs font-black text-texto-ambar-400 uppercase tracking-wider">
                   Editando: {editingItem.titulo}
                 </span>
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="text-xs font-bold text-neutral-400 hover:text-white underline"
+                  className="text-xs font-bold text-texto-secundario-4 hover:text-white underline"
                 >
                   Voltar para lista
                 </button>
@@ -964,14 +964,14 @@ export const EditModal: React.FC<EditModalProps> = ({
 
               {/* TÍTULO */}
               <div>
-                <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider mb-2">
                   Novo Título
                 </label>
                 <input
                   type="text"
                   value={editTitulo}
                   onChange={(e) => setEditTitulo(e.target.value)}
-                  className="w-full px-4 py-3 bg-neutral-800 border border-white/10 rounded-2xl text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-ambar-500"
                   required
                 />
               </div>
@@ -981,8 +981,8 @@ export const EditModal: React.FC<EditModalProps> = ({
                   Agora fica direto aqui, junto de título/capa/faixas. */}
               {category === "albuns" && (
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <FileText className="size-3.5 text-amber-400" />
+                  <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider flex items-center gap-1.5">
+                    <FileText className="size-3.5 text-texto-ambar-400" />
                     Encarte
                   </label>
                   {editEncarte.length > 0 && (
@@ -1007,8 +1007,8 @@ export const EditModal: React.FC<EditModalProps> = ({
                             });
                           }}
                           onDragEnd={() => setEncarteDragIndex(null)}
-                          className={`relative aspect-square rounded-lg overflow-hidden border bg-neutral-900 cursor-grab active:cursor-grabbing transition ${
-                            encarteDragIndex === i ? "border-emerald-400 opacity-50" : "border-white/10"
+                          className={`relative aspect-square rounded-lg overflow-hidden border bg-fundo-neutro-900 cursor-grab active:cursor-grabbing transition ${
+                            encarteDragIndex === i ? "border-linha-esmeralda-400 opacity-50" : "border-linha"
                           }`}
                         >
                           <SmartImg
@@ -1018,7 +1018,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                             alt={`Encarte ${i + 1}`}
                             className="w-full h-full object-cover"
                             fallback={
-                              <div className="w-full h-full grid place-items-center text-[10px] text-neutral-500 text-center px-1">
+                              <div className="w-full h-full grid place-items-center text-[10px] text-texto-secundario-2 text-center px-1">
                                 Não foi possível carregar
                               </div>
                             }
@@ -1026,7 +1026,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setEditEncarte((prev) => prev.filter((_, idx) => idx !== i))}
-                            className="absolute top-1 right-1 size-6 rounded-full bg-black/70 text-red-400 grid place-items-center hover:bg-black/90"
+                            className="absolute top-1 right-1 size-6 rounded-full bg-veu-70 text-texto-vermelho-400 grid place-items-center hover:bg-veu-90"
                             title="Remover essa imagem do encarte"
                           >
                             <X className="size-3.5" />
@@ -1046,7 +1046,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                   return next;
                                 })
                               }
-                              className="size-6 rounded-full bg-black/70 text-neutral-300 hover:text-white hover:bg-black/90 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
+                              className="size-6 rounded-full bg-veu-70 text-texto-secundario-3 hover:text-white hover:bg-veu-90 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
                               title="Mover pra trás"
                             >
                               <ArrowUp className="size-3 -rotate-90" />
@@ -1061,7 +1061,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                   return next;
                                 })
                               }
-                              className="size-6 rounded-full bg-black/70 text-neutral-300 hover:text-white hover:bg-black/90 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
+                              className="size-6 rounded-full bg-veu-70 text-texto-secundario-3 hover:text-white hover:bg-veu-90 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
                               title="Mover pra frente"
                             >
                               <ArrowDown className="size-3 -rotate-90" />
@@ -1072,11 +1072,11 @@ export const EditModal: React.FC<EditModalProps> = ({
                     </div>
                   )}
                   {editEncarteNewFiles.length > 0 && (
-                    <p className="text-[11px] text-emerald-400">
+                    <p className="text-[11px] text-texto-esmeralda-400">
                       {editEncarteNewFiles.length} imagem(ns) nova(s) selecionada(s) — soma às de cima ao salvar.
                     </p>
                   )}
-                  <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs uppercase tracking-wider border border-white/10 transition">
+                  <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition">
                     <span>Adicionar imagens</span>
                     <input
                       type="file"
@@ -1092,24 +1092,24 @@ export const EditModal: React.FC<EditModalProps> = ({
               {/* FAIXAS DO ÁLBUM (reordenar + adicionar) — apenas Álbuns */}
               {category === "albuns" && (
                 <div className="space-y-3">
-                  <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <ListMusic className="size-3.5 text-amber-400" />
+                  <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider flex items-center gap-1.5">
+                    <ListMusic className="size-3.5 text-texto-ambar-400" />
                     Faixas do Álbum
                   </label>
 
                   {erroOrdem && (
-                    <div className="p-2.5 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-[11px] font-bold flex items-center gap-2">
+                    <div className="p-2.5 bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 rounded-xl text-texto-vermelho-400 text-[11px] font-bold flex items-center gap-2">
                       <AlertCircle className="size-4 shrink-0" />
                       <span className="min-w-0">{erroOrdem}</span>
                     </div>
                   )}
 
                   {loadingFaixas ? (
-                    <div className="flex items-center gap-2 text-xs text-neutral-400 py-4">
+                    <div className="flex items-center gap-2 text-xs text-texto-secundario-4 py-4">
                       <Loader2 className="size-4 animate-spin" /> Carregando faixas...
                     </div>
                   ) : albumFaixas.length === 0 ? (
-                    <p className="text-xs text-neutral-500 italic py-2">
+                    <p className="text-xs text-texto-secundario-2 italic py-2">
                       Nenhuma faixa vinculada a este álbum ainda.
                     </p>
                   ) : (
@@ -1132,11 +1132,11 @@ export const EditModal: React.FC<EditModalProps> = ({
                         return (
                       <div key={faixa.musicaRowIndex}>
                           {mostraCabecalhoDisco && (
-                            <p className="text-xs font-black uppercase tracking-wider text-amber-400 mt-3 mb-1 first:mt-0">
+                            <p className="text-xs font-black uppercase tracking-wider text-texto-ambar-400 mt-3 mb-1 first:mt-0">
                               Disco {discoAtual}
                             </p>
                           )}
-                          <div className="flex items-center gap-2 p-2.5 bg-neutral-800/40 border border-white/10 rounded-xl">
+                          <div className="flex items-center gap-2 p-2.5 bg-fundo-neutro-800-40 border border-linha rounded-xl">
                             <input
                               type="number"
                               min={1}
@@ -1149,13 +1149,13 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                               }}
                               title="Editar posição na tracklist"
-                              className="w-9 text-center font-mono text-[11px] text-neutral-300 bg-neutral-900 border border-white/10 rounded-md py-1 outline-none focus:border-amber-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              className="w-9 text-center font-mono text-[11px] text-texto-secundario-3 bg-fundo-neutro-900 border border-linha rounded-md py-1 outline-none focus:border-linha-ambar-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             />
-                            <span className="flex-1 min-w-0 text-xs font-semibold text-neutral-200 truncate">
+                            <span className="flex-1 min-w-0 text-xs font-semibold text-texto-neutro-200 truncate">
                               {faixa.titulo}
                             </span>
                             {faixa.pendente && (
-                              <span className="px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 text-[10px] font-black uppercase tracking-wide">
+                              <span className="px-2 py-0.5 rounded-full bg-fundo-amarelo-500-15 text-texto-amarelo-400 text-[10px] font-black uppercase tracking-wide">
                                 Pendente
                               </span>
                             )}
@@ -1170,7 +1170,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 }
                                 disabled={publicandoFaixaIdx === idx}
                                 title="Tipo do lançamento ao publicar"
-                                className="text-[10px] font-bold bg-neutral-900 border border-white/10 rounded-md py-1 px-1.5 text-neutral-300 outline-none focus:border-amber-500"
+                                className="text-[10px] font-bold bg-fundo-neutro-900 border border-linha rounded-md py-1 px-1.5 text-texto-secundario-3 outline-none focus:border-linha-ambar-500"
                               >
                                 {TIPOS_SINGLE_FAIXA.map((tipo) => (
                                   <option key={tipo} value={tipo}>
@@ -1184,7 +1184,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 type="button"
                                 disabled={publicandoFaixaIdx === idx || faltaFocoPublicar}
                                 onClick={() => handlePublicarFaixa(faixa, idx)}
-                                className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[10px] font-black uppercase inline-flex items-center gap-1 disabled:opacity-50"
+                                className="px-2.5 py-1.5 rounded-lg bg-fundo-ambar-500 hover:bg-fundo-ambar-400 text-black text-[10px] font-black uppercase inline-flex items-center gap-1 disabled:opacity-50"
                                 title="Publicar faixa (abre tópico no fórum)"
                               >
                                 {publicandoFaixaIdx === idx ? (
@@ -1200,8 +1200,8 @@ export const EditModal: React.FC<EditModalProps> = ({
                               onClick={() => handleToggleFaixaLetra(idx)}
                               className={`size-7 rounded-lg grid place-items-center transition ${
                                 faixa.letra
-                                  ? "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
-                                  : "bg-neutral-900 hover:bg-neutral-700 text-neutral-400 hover:text-white"
+                                  ? "bg-fundo-ambar-500-20 text-texto-ambar-400 hover:bg-fundo-ambar-500-30"
+                                  : "bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white"
                               }`}
                               title={faixa.letra ? "Editar letra" : "Inserir letra"}
                             >
@@ -1220,7 +1220,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                     letraSincronizada: faixa.letraSincronizada || null,
                                   })
                                 }
-                                className="size-7 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 grid place-items-center transition"
+                                className="size-7 rounded-lg bg-fundo-esmeralda-500-15 hover:bg-fundo-esmeralda-500-25 text-texto-esmeralda-400 grid place-items-center transition"
                                 title="Estúdio de Sincronização — funciona mesmo sem tópico publicado"
                               >
                                 <Mic2 className="size-3.5" />
@@ -1230,7 +1230,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                               type="button"
                               disabled={idx === 0 || savingOrdem}
                               onClick={() => handleMoveFaixa(idx, -1)}
-                              className="size-7 rounded-lg bg-neutral-900 hover:bg-neutral-700 text-neutral-400 hover:text-white grid place-items-center transition disabled:opacity-30 disabled:pointer-events-none"
+                              className="size-7 rounded-lg bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white grid place-items-center transition disabled:opacity-30 disabled:pointer-events-none"
                               title="Mover pra cima"
                             >
                               <ArrowUp className="size-3.5" />
@@ -1239,7 +1239,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                               type="button"
                               disabled={idx === albumFaixas.length - 1 || savingOrdem}
                               onClick={() => handleMoveFaixa(idx, 1)}
-                              className="size-7 rounded-lg bg-neutral-900 hover:bg-neutral-700 text-neutral-400 hover:text-white grid place-items-center transition disabled:opacity-30 disabled:pointer-events-none"
+                              className="size-7 rounded-lg bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white grid place-items-center transition disabled:opacity-30 disabled:pointer-events-none"
                               title="Mover pra baixo"
                             >
                               <ArrowDown className="size-3.5" />
@@ -1247,15 +1247,15 @@ export const EditModal: React.FC<EditModalProps> = ({
                           </div>
 
                             {publicaComoSingle && (
-                              <div className="mt-1.5 flex items-center gap-2 p-2.5 bg-neutral-800/40 border border-white/10 rounded-xl">
-                                <span className="shrink-0 text-[10px] font-black uppercase tracking-wide text-neutral-400">
+                              <div className="mt-1.5 flex items-center gap-2 p-2.5 bg-fundo-neutro-800-40 border border-linha rounded-xl">
+                                <span className="shrink-0 text-[10px] font-black uppercase tracking-wide text-texto-secundario-4">
                                   Foco
                                 </span>
                                 <div className="flex-1 min-w-0">
                                   {focoTravadoFaixa ? (
                                     <p className="truncate px-1 text-[11px] font-bold text-white">
                                       {rotuloFoco(focoTravadoFaixa)}
-                                      <span className="ml-1.5 font-normal text-neutral-500">
+                                      <span className="ml-1.5 font-normal text-texto-secundario-2">
                                         (já definido)
                                       </span>
                                     </p>
@@ -1271,7 +1271,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                     obrigatorio
                                     semAjuda
                                     disabled={publicandoFaixaIdx === idx}
-                                    className="w-full min-w-0 text-[11px] font-bold bg-neutral-900 border border-white/10 rounded-md py-1 px-1.5 text-neutral-300 outline-none focus:border-amber-500 disabled:opacity-50"
+                                    className="w-full min-w-0 text-[11px] font-bold bg-fundo-neutro-900 border border-linha rounded-md py-1 px-1.5 text-texto-secundario-3 outline-none focus:border-linha-ambar-500 disabled:opacity-50"
                                   />
                                   )}
                                 </div>
@@ -1279,20 +1279,20 @@ export const EditModal: React.FC<EditModalProps> = ({
                             )}
 
                           {editingFaixaLetraIndex === idx && (
-                            <div className="mt-1.5 p-2.5 bg-neutral-800/60 border border-amber-500/30 rounded-xl space-y-2">
+                            <div className="mt-1.5 p-2.5 bg-fundo-neutro-800-60 border border-linha-ambar-500-30 rounded-xl space-y-2">
                               <textarea
                                 rows={6}
                                 autoFocus
                                 value={faixaLetraText}
                                 onChange={(e) => setFaixaLetraText(e.target.value)}
                                 placeholder="Cole ou digite a letra completa..."
-                                className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-amber-500 focus:outline-none resize-y"
+                                className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none resize-y"
                               />
                               <div className="flex justify-end gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => setEditingFaixaLetraIndex(null)}
-                                  className="px-3 py-1.5 rounded-lg bg-neutral-900 text-neutral-400 text-[11px] font-bold uppercase"
+                                  className="px-3 py-1.5 rounded-lg bg-fundo-neutro-900 text-texto-secundario-4 text-[11px] font-bold uppercase"
                                 >
                                   Cancelar
                                 </button>
@@ -1300,7 +1300,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                   type="button"
                                   disabled={savingFaixaLetra}
                                   onClick={() => handleSaveFaixaLetra(faixa, idx)}
-                                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-black uppercase inline-flex items-center gap-1.5 disabled:opacity-50"
+                                  className="px-3 py-1.5 rounded-lg bg-fundo-ambar-500 hover:bg-fundo-ambar-400 text-black text-[11px] font-black uppercase inline-flex items-center gap-1.5 disabled:opacity-50"
                                 >
                                   <Check className="size-3.5" />
                                   {savingFaixaLetra ? "Salvando..." : "Salvar Letra"}
@@ -1315,14 +1315,14 @@ export const EditModal: React.FC<EditModalProps> = ({
                   )}
 
                   {addingFaixa ? (
-                    <div className="p-3 bg-neutral-800/40 border border-white/10 rounded-2xl space-y-2.5">
+                    <div className="p-3 bg-fundo-neutro-800-40 border border-linha rounded-2xl space-y-2.5">
                       <button
                         type="button"
                         onClick={() => setNovaFaixaInedita(!novaFaixaInedita)}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase transition ${
                           novaFaixaInedita
-                            ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
-                            : "bg-neutral-900 text-neutral-400"
+                            ? "bg-fundo-ambar-500-20 text-texto-ambar-400 border border-linha-ambar-500-30"
+                            : "bg-fundo-neutro-900 text-texto-secundario-4"
                         }`}
                       >
                         {novaFaixaInedita ? "Música Não Existente" : "Música Existente"}
@@ -1335,13 +1335,13 @@ export const EditModal: React.FC<EditModalProps> = ({
                             value={novaFaixaTitulo}
                             onChange={(e) => setNovaFaixaTitulo(e.target.value)}
                             placeholder="Título da faixa"
-                            className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-amber-500 focus:outline-none"
+                            className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
                           />
                           <div className="grid grid-cols-2 gap-2">
                             <select
                               value={novaFaixaTipoSingle}
                               onChange={(e) => setNovaFaixaTipoSingle(e.target.value)}
-                              className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-500 focus:outline-none"
+                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white focus:border-linha-ambar-500 focus:outline-none"
                             >
                               {TIPOS_SINGLE_FAIXA.map((t) => (
                                 <option key={t} value={t}>
@@ -1352,7 +1352,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                             <select
                               value={novaFaixaTipoMusica}
                               onChange={(e) => setNovaFaixaTipoMusica(e.target.value)}
-                              className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-500 focus:outline-none"
+                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white focus:border-linha-ambar-500 focus:outline-none"
                             >
                               {TIPOS_MUSICA_FAIXA.map((t) => (
                                 <option key={t} value={t}>
@@ -1367,7 +1367,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                               value={novaFaixaParticipantes}
                               onChange={(e) => setNovaFaixaParticipantes(e.target.value)}
                               placeholder="Artistas (feat/parceria), separados por vírgula"
-                              className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-amber-500 focus:outline-none"
+                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
                             />
                           )}
                           <div className="space-y-1.5">
@@ -1386,14 +1386,14 @@ export const EditModal: React.FC<EditModalProps> = ({
                             />
                             <label
                               htmlFor="nova-faixa-audio-input"
-                              className="w-full inline-flex items-center gap-2 bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white cursor-pointer hover:border-amber-500 transition"
+                              className="w-full inline-flex items-center gap-2 bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white cursor-pointer hover:border-linha-ambar-500 transition"
                             >
-                              <Upload className="size-3.5 text-amber-400 shrink-0" />
+                              <Upload className="size-3.5 text-texto-ambar-400 shrink-0" />
                               <span className="truncate">
                                 {novaFaixaAudioFile ? novaFaixaAudioFile.name : "Fazer upload do áudio"}
                               </span>
                             </label>
-                            <p className="text-[10px] text-neutral-500 text-center">ou</p>
+                            <p className="text-[10px] text-texto-secundario-2 text-center">ou</p>
                             <input
                               type="text"
                               value={novaFaixaMediaUrl}
@@ -1402,7 +1402,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 if (e.target.value) setNovaFaixaAudioFile(null);
                               }}
                               placeholder="Link do Drive ou YouTube (áudio)"
-                              className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-amber-500 focus:outline-none"
+                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
                             />
                           </div>
                           <textarea
@@ -1410,20 +1410,20 @@ export const EditModal: React.FC<EditModalProps> = ({
                             value={novaFaixaLetra}
                             onChange={(e) => setNovaFaixaLetra(e.target.value)}
                             placeholder="Letra da faixa (opcional)"
-                            className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-amber-500 focus:outline-none resize-y"
+                            className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none resize-y"
                           />
                         </>
                       ) : (
                         <div className="relative">
                           {novaFaixaTitulo ? (
-                            <div className="flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+                            <div className="flex items-center justify-between gap-3 bg-fundo-ambar-500-10 border border-linha-ambar-500-30 rounded-lg px-3 py-2">
                               <span className="text-xs text-white font-bold truncate">
                                 {novaFaixaTitulo}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setNovaFaixaTitulo("")}
-                                className="text-[11px] font-bold text-amber-400 hover:text-amber-300 shrink-0"
+                                className="text-[11px] font-bold text-texto-ambar-400 hover:text-texto-ambar-300 shrink-0"
                               >
                                 Trocar
                               </button>
@@ -1435,10 +1435,10 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 value={novaFaixaBusca}
                                 onChange={(e) => setNovaFaixaBusca(e.target.value)}
                                 placeholder="Busque uma faixa já publicada, sem álbum..."
-                                className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-amber-500 focus:outline-none"
+                                className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
                               />
                               {novaFaixaBusca.trim().length > 0 && (
-                                <div className="mt-1 max-h-40 overflow-y-auto bg-neutral-900 border border-white/10 rounded-xl">
+                                <div className="mt-1 max-h-40 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl">
                                   {musicasEmChart
                                     .filter((m) =>
                                       m.label.toLowerCase().includes(novaFaixaBusca.trim().toLowerCase()),
@@ -1452,7 +1452,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                           setNovaFaixaTitulo(m.label);
                                           setNovaFaixaBusca("");
                                         }}
-                                        className="w-full text-left px-3 py-2 text-xs text-white hover:bg-amber-500/10 border-b border-white/5 last:border-b-0"
+                                        className="w-full text-left px-3 py-2 text-xs text-white hover:bg-fundo-ambar-500-10 border-b border-linha-2 last:border-b-0"
                                       >
                                         {m.label}
                                       </button>
@@ -1468,7 +1468,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setAddingFaixa(false)}
-                          className="px-3 py-2 rounded-xl bg-neutral-900 text-neutral-400 text-[11px] font-bold uppercase"
+                          className="px-3 py-2 rounded-xl bg-fundo-neutro-900 text-texto-secundario-4 text-[11px] font-bold uppercase"
                         >
                           Cancelar
                         </button>
@@ -1476,7 +1476,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                           type="button"
                           onClick={handleAddFaixa}
                           disabled={saving}
-                          className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-black uppercase disabled:opacity-50"
+                          className="px-3 py-2 rounded-xl bg-fundo-ambar-500 hover:bg-fundo-ambar-400 text-black text-[11px] font-black uppercase disabled:opacity-50"
                         >
                           {uploadingFaixaAudio
                             ? "Enviando áudio..."
@@ -1490,7 +1490,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setAddingFaixa(true)}
-                      className="inline-flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 transition"
+                      className="inline-flex items-center gap-2 text-xs font-bold text-texto-ambar-400 hover:text-texto-ambar-300 transition"
                     >
                       <Plus className="size-4" />
                       Adicionar Faixa
@@ -1502,7 +1502,7 @@ export const EditModal: React.FC<EditModalProps> = ({
               {/* DESCRIÇÃO (apenas para Vídeos) */}
               {category === "videos" && (
                 <div>
-                  <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider mb-2">
                     Nova Descrição
                   </label>
                   <textarea
@@ -1510,7 +1510,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                     value={editDescricao}
                     onChange={(e) => setEditDescricao(e.target.value)}
                     placeholder="Descrição oficial do vídeo/clipe..."
-                    className="w-full px-4 py-3 bg-neutral-800 border border-white/10 rounded-2xl text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-ambar-500"
                   />
                 </div>
               )}
@@ -1521,8 +1521,8 @@ export const EditModal: React.FC<EditModalProps> = ({
                   depois de editar um lançamento já existente. */}
               {category === "musicas" && (
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <FileVideo className="size-3.5 text-amber-400" />
+                  <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider flex items-center gap-1.5">
+                    <FileVideo className="size-3.5 text-texto-ambar-400" />
                     {editingItem.fields?.audioUrl ? "Trocar Áudio" : "Inserir Áudio"}
                   </label>
                   <input
@@ -1530,11 +1530,11 @@ export const EditModal: React.FC<EditModalProps> = ({
                     value={editAudioUrlInput}
                     onChange={(e) => setEditAudioUrlInput(e.target.value)}
                     placeholder="Cole o link (YouTube, Google Drive, MP3 URL) ou selecione abaixo"
-                    className="w-full px-4 py-3 bg-neutral-800 border border-white/10 rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500"
                   />
-                  <div className="flex items-center gap-4 p-4 bg-neutral-800/40 border border-white/10 rounded-2xl">
-                    <div className="size-14 rounded-xl overflow-hidden bg-black border border-white/10 shrink-0 flex items-center justify-center">
-                      <FileVideo className="size-6 text-neutral-600" />
+                  <div className="flex items-center gap-4 p-4 bg-fundo-neutro-800-40 border border-linha rounded-2xl">
+                    <div className="size-14 rounded-xl overflow-hidden bg-veu-100 border border-linha shrink-0 flex items-center justify-center">
+                      <FileVideo className="size-6 text-texto-neutro-600" />
                     </div>
                     <div className="space-y-2 min-w-0">
                       <input
@@ -1552,9 +1552,9 @@ export const EditModal: React.FC<EditModalProps> = ({
                       />
                       <label
                         htmlFor="edit-audio-input"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs uppercase tracking-wider border border-white/10 cursor-pointer transition"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha cursor-pointer transition"
                       >
-                        <Upload className="size-3.5 text-amber-400" />
+                        <Upload className="size-3.5 text-texto-ambar-400" />
                         <span className="truncate">{editAudioFile ? editAudioFile.name : "Upload de Arquivo Local"}</span>
                       </label>
                     </div>
@@ -1566,7 +1566,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                   lançada, gravada direto na coluna E de Musicas. */}
               {category === "musicas" && (
                 <div>
-                  <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider mb-2">
                     Letra da Música
                   </label>
                   <textarea
@@ -1574,7 +1574,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                     value={editLetra}
                     onChange={(e) => setEditLetra(e.target.value)}
                     placeholder="Cole ou digite a letra completa..."
-                    className="w-full px-4 py-3 bg-neutral-800 border border-white/10 rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 resize-y"
+                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500 resize-y"
                   />
                   {editingItem.fields?.audioUrl && editLetra.trim() ? (
                     <button
@@ -1590,7 +1590,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                           capaUrl: capaPreview || editingItem.capaUrl,
                         })
                       }
-                      className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 font-black text-xs uppercase tracking-wide transition"
+                      className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-fundo-esmeralda-500-15 border border-linha-esmeralda-500-30 text-texto-esmeralda-400 hover:bg-fundo-esmeralda-500-25 font-black text-xs uppercase tracking-wide transition"
                     >
                       <Mic2 className="size-4" />
                       {editingItem.fields?.letraSincronizada
@@ -1598,7 +1598,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                         : "Sincronizar Letra (Estúdio)"}
                     </button>
                   ) : (
-                    <p className="mt-2 text-[11px] text-neutral-500 italic">
+                    <p className="mt-2 text-[11px] text-texto-secundario-2 italic">
                       Pra sincronizar a letra estilo Spotify, cadastre o áudio e a letra completa primeiro.
                     </p>
                   )}
@@ -1609,13 +1609,13 @@ export const EditModal: React.FC<EditModalProps> = ({
                   aba Music Videos) que vira a capa/fundo do vídeo no
                   catálogo; pra música/álbum, a capa do lançamento. */}
               <div className="space-y-3">
-                  <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <ImageIcon className="size-3.5 text-amber-400" />
+                  <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider flex items-center gap-1.5">
+                    <ImageIcon className="size-3.5 text-texto-ambar-400" />
                     {category === "videos" ? "Substituir Thumb de Destaque" : "Substituir Capa / Imagem"}
                   </label>
 
-                  <div className="flex items-center gap-4 p-4 bg-neutral-800/40 border border-white/10 rounded-2xl">
-                    <div className="size-20 rounded-2xl overflow-hidden bg-black border border-white/10 shrink-0 flex items-center justify-center">
+                  <div className="flex items-center gap-4 p-4 bg-fundo-neutro-800-40 border border-linha rounded-2xl">
+                    <div className="size-20 rounded-2xl overflow-hidden bg-veu-100 border border-linha shrink-0 flex items-center justify-center">
                       {capaPreview ? (
                         <img
                           src={capaPreview.startsWith("blob:") ? capaPreview : driveImg(capaPreview)}
@@ -1623,7 +1623,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <ImageIcon className="size-8 text-neutral-600" />
+                        <ImageIcon className="size-8 text-texto-neutro-600" />
                       )}
                     </div>
 
@@ -1646,12 +1646,12 @@ export const EditModal: React.FC<EditModalProps> = ({
                       />
                       <label
                         htmlFor="edit-capa-input"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs uppercase tracking-wider border border-white/10 cursor-pointer transition"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha cursor-pointer transition"
                       >
-                        <Upload className="size-3.5 text-amber-400" />
+                        <Upload className="size-3.5 text-texto-ambar-400" />
                         {capaFile ? capaFile.name : "Escolher Nova Imagem"}
                       </label>
-                      <p className="text-[11px] text-neutral-400">
+                      <p className="text-[11px] text-texto-secundario-4">
                         A imagem antiga será removida do Drive e substituída pela nova.
                       </p>
                     </div>
@@ -1661,18 +1661,18 @@ export const EditModal: React.FC<EditModalProps> = ({
               {/* FOCO DO LANÇAMENTO — só música com Código único */}
               {category === "musicas" && editingItem?.codigoUnico && (
                 <div className="space-y-2">
-                  <label className="text-xs font-black uppercase tracking-wider text-amber-400">
+                  <label className="text-xs font-black uppercase tracking-wider text-texto-ambar-400">
                     Foco do lançamento
                   </label>
                   {focoCarregando ? (
-                    <div className="flex items-center gap-2 text-[11px] text-neutral-400">
+                    <div className="flex items-center gap-2 text-[11px] text-texto-secundario-4">
                       <Loader2 className="size-3.5 shrink-0 animate-spin" />
                       <span>Carregando foco…</span>
                     </div>
                   ) : focoAtual && !isAdminUser ? (
-                    <div className="rounded-xl bg-neutral-900 border border-white/10 px-3 py-2.5">
+                    <div className="rounded-xl bg-fundo-neutro-900 border border-linha px-3 py-2.5">
                       <p className="text-sm font-bold text-white">{rotuloFoco(focoAtual)}</p>
-                      <p className="text-[11px] text-neutral-500">
+                      <p className="text-[11px] text-texto-secundario-2">
                         Para alterar, fale com a administração.
                       </p>
                     </div>
@@ -1684,14 +1684,14 @@ export const EditModal: React.FC<EditModalProps> = ({
                           onChange={setFocoEdit}
                           obrigatorio={!focoAtual}
                           disabled={salvandoFoco}
-                          className="w-full min-w-0 bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none disabled:opacity-50"
+                          className="w-full min-w-0 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white focus:border-linha-ambar-500 focus:outline-none disabled:opacity-50"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={handleSalvarFoco}
                         disabled={salvandoFoco || !focoEdit || focoEdit === focoAtual}
-                        className="shrink-0 min-w-0 max-w-[45%] px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-black uppercase inline-flex items-center gap-1.5 disabled:opacity-50"
+                        className="shrink-0 min-w-0 max-w-[45%] px-3 py-2.5 rounded-xl bg-fundo-ambar-500 hover:bg-fundo-ambar-400 text-black text-[11px] font-black uppercase inline-flex items-center gap-1.5 disabled:opacity-50"
                       >
                         {salvandoFoco ? (
                           <Loader2 className="size-3.5 shrink-0 animate-spin" />
@@ -1704,7 +1704,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                   )}
                   {focoMsg && (
                     <p
-                      className={`text-[11px] font-bold ${focoMsg.ok ? "text-emerald-400" : "text-red-400"}`}
+                      className={`text-[11px] font-bold ${focoMsg.ok ? "text-texto-esmeralda-400" : "text-texto-vermelho-400"}`}
                     >
                       {focoMsg.texto}
                     </p>
@@ -1715,8 +1715,8 @@ export const EditModal: React.FC<EditModalProps> = ({
               {/* SHOP / INFO / VISUAL — retrofit em lançamento já existente */}
               {category !== "videos" && (
                 <div>
-                  <label className="text-xs font-black uppercase tracking-wider text-amber-400 mb-3 flex items-center gap-2">
-                    <Sparkles className="size-4 text-amber-400" />
+                  <label className="text-xs font-black uppercase tracking-wider text-texto-ambar-400 mb-3 flex items-center gap-2">
+                    <Sparkles className="size-4 text-texto-ambar-400" />
                     Botões do Tópico (Opcional)
                   </label>
                   {editingItem?.codigoUnico ? (
@@ -1727,7 +1727,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                       contexto={editTitulo || editingItem?.titulo || "edicao"}
                     />
                   ) : (
-                    <p className="text-[11px] text-neutral-500 italic">
+                    <p className="text-[11px] text-texto-secundario-2 italic">
                       Esse lançamento ainda não tem Código único gerado nos charts — os botões Shop/Info/Visual
                       ficam disponíveis assim que ele aparecer em EDIÇÃO CHARTS.
                     </p>
@@ -1737,25 +1737,25 @@ export const EditModal: React.FC<EditModalProps> = ({
 
               {/* ALERTAS */}
               {successMsg && (
-                <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-400 text-xs font-bold flex items-center gap-3">
+                <div className="p-4 bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 rounded-2xl text-texto-esmeralda-400 text-xs font-bold flex items-center gap-3">
                   <CheckCircle2 className="size-5 shrink-0" />
                   <span>{successMsg}</span>
                 </div>
               )}
 
               {errorMsg && (
-                <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl text-red-400 text-xs font-bold flex items-center gap-3">
+                <div className="p-4 bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 rounded-2xl text-texto-vermelho-400 text-xs font-bold flex items-center gap-3">
                   <AlertCircle className="size-5 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
               {/* BOTÃO SALVAR */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-linha">
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="px-5 py-3 rounded-2xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold text-xs uppercase tracking-wider transition"
+                  className="px-5 py-3 rounded-2xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-3 font-bold text-xs uppercase tracking-wider transition"
                 >
                   Cancelar
                 </button>
@@ -1763,7 +1763,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs uppercase tracking-wider transition flex items-center gap-2 disabled:opacity-50"
+                  className="px-6 py-3 rounded-2xl bg-fundo-ambar-500 hover:bg-fundo-ambar-400 text-black font-black text-xs uppercase tracking-wider transition flex items-center gap-2 disabled:opacity-50"
                 >
                   {saving ? (
                     <>
@@ -1783,19 +1783,19 @@ export const EditModal: React.FC<EditModalProps> = ({
             /* LISTAGEM DOS LANÇAMENTOS DO ARTISTA */
             <div className="space-y-4">
               {loadingReleases ? (
-                <div className="flex flex-col items-center justify-center py-12 text-neutral-400 gap-3">
-                  <Loader2 className="size-8 text-amber-400 animate-spin" />
+                <div className="flex flex-col items-center justify-center py-12 text-texto-secundario-4 gap-3">
+                  <Loader2 className="size-8 text-texto-ambar-400 animate-spin" />
                   <span className="text-xs font-bold uppercase tracking-wider">
                     Buscando lançamentos no catálogo...
                   </span>
                 </div>
               ) : fetchError ? (
-                <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl text-red-400 text-xs font-bold flex items-center gap-3">
+                <div className="p-4 bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 rounded-2xl text-texto-vermelho-400 text-xs font-bold flex items-center gap-3">
                   <AlertCircle className="size-5" />
                   <span>{fetchError}</span>
                 </div>
               ) : releases.length === 0 ? (
-                <div className="text-center py-12 text-neutral-500 space-y-2">
+                <div className="text-center py-12 text-texto-secundario-2 space-y-2">
                   <Disc className="size-12 mx-auto stroke-1" />
                   <p className="text-sm font-bold">Nenhum lançamento encontrado</p>
                   <p className="text-xs">
@@ -1805,23 +1805,23 @@ export const EditModal: React.FC<EditModalProps> = ({
               ) : (
                 <div className="space-y-3">
                   <div className="relative">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-500" />
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-texto-secundario-2" />
                     <input
                       type="text"
                       value={releaseSearch}
                       onChange={(e) => setReleaseSearch(e.target.value)}
                       placeholder="Buscar por título..."
-                      className="w-full pl-10 pr-4 py-2.5 bg-neutral-800 border border-white/10 rounded-xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                      className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500"
                     />
                   </div>
 
-                  <p className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
+                  <p className="text-xs font-bold text-texto-secundario-4 uppercase tracking-wider">
                     Lançamentos Encontrados ({releasesFiltrados.length}
                     {releaseSearchNorm ? ` de ${releases.length}` : ""}):
                   </p>
 
                   {releasesFiltrados.length === 0 ? (
-                    <p className="text-xs text-neutral-500 italic py-4 text-center">
+                    <p className="text-xs text-texto-secundario-2 italic py-4 text-center">
                       Nenhum lançamento bate com "{releaseSearch}".
                     </p>
                   ) : (
@@ -1829,31 +1829,31 @@ export const EditModal: React.FC<EditModalProps> = ({
                     {releasesFiltrados.map((rel) => (
                       <div
                         key={rel.id}
-                        className="flex items-center justify-between p-4 bg-neutral-800/40 hover:bg-neutral-800 border border-white/5 hover:border-amber-500/30 rounded-2xl transition group"
+                        className="flex items-center justify-between p-4 bg-fundo-neutro-800-40 hover:bg-fundo-neutro-800 border border-linha-2 hover:border-linha-ambar-500-30 rounded-2xl transition group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           {rel.capaUrl ? (
                             <SmartImg
                               src={rel.capaUrl}
                               alt={rel.titulo}
-                              className="size-12 rounded-xl object-cover shrink-0 border border-white/10"
+                              className="size-12 rounded-xl object-cover shrink-0 border border-linha"
                               fallback={
-                                <div className="size-12 rounded-xl bg-neutral-900 grid place-items-center text-neutral-500 shrink-0 border border-white/5">
+                                <div className="size-12 rounded-xl bg-fundo-neutro-900 grid place-items-center text-texto-secundario-2 shrink-0 border border-linha-2">
                                   <Music className="size-6" />
                                 </div>
                               }
                             />
                           ) : (
-                            <div className="size-12 rounded-xl bg-neutral-900 grid place-items-center text-neutral-500 shrink-0 border border-white/5">
+                            <div className="size-12 rounded-xl bg-fundo-neutro-900 grid place-items-center text-texto-secundario-2 shrink-0 border border-linha-2">
                               <Music className="size-6" />
                             </div>
                           )}
 
                           <div className="min-w-0">
-                            <h4 className="text-sm font-black text-white truncate group-hover:text-amber-400 transition">
+                            <h4 className="text-sm font-black text-white truncate group-hover:text-texto-ambar-400 transition">
                               {rel.titulo}
                             </h4>
-                            <p className="text-xs text-neutral-400 truncate">
+                            <p className="text-xs text-texto-secundario-4 truncate">
                               {rel.artista} • Linha {rel.rowIndex}
                             </p>
                           </div>
@@ -1862,7 +1862,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                         {/* BOTAO LÁPIS */}
                         <button
                           onClick={() => handleStartEdit(rel)}
-                          className="size-10 rounded-xl bg-neutral-900 group-hover:bg-amber-500 group-hover:text-black text-amber-400 grid place-items-center transition shrink-0 shadow-md"
+                          className="size-10 rounded-xl bg-fundo-neutro-900 group-hover:bg-fundo-ambar-500 group-hover:text-black text-texto-ambar-400 grid place-items-center transition shrink-0 shadow-md"
                           title="Editar esta mídia"
                         >
                           <Pencil className="size-4" />

@@ -11,7 +11,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
   if (fotos.length === 0) return null;
   const go = (delta: number) => setIdx((i) => Math.max(0, Math.min(fotos.length - 1, i + delta)));
   return (
-    <div className="relative aspect-[4/5] bg-black">
+    <div className="relative aspect-[4/5] bg-veu-100">
       {/* Foto como background-image (não <img>) — evita o selo nativo
           "Visual Look Up" que o Safari/iOS sobrepõe automaticamente em
           <img> com uma pessoa/objeto reconhecível na cena. */}
@@ -28,7 +28,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
             <button
               type="button"
               onClick={() => go(-1)}
-              className="absolute left-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/45 backdrop-blur grid place-items-center text-white"
+              className="absolute left-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-veu-45 backdrop-blur grid place-items-center text-white"
               aria-label="Foto anterior"
             >
               <ChevronLeft className="size-4" />
@@ -38,7 +38,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
             <button
               type="button"
               onClick={() => go(1)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/45 backdrop-blur grid place-items-center text-white"
+              className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-veu-45 backdrop-blur grid place-items-center text-white"
               aria-label="Próxima foto"
             >
               <ChevronRight className="size-4" />
@@ -53,7 +53,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
       )}
 
       {expanded && (
-        <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center" onClick={() => setExpanded(false)}>
+        <div className="fixed inset-0 z-[60] bg-veu-95 flex items-center justify-center" onClick={() => setExpanded(false)}>
           {/* Botão de fechar afastado do topo por env(safe-area-inset-top) —
               mesma correção já aplicada no expandir de capa de álbum
               (Forum.tsx) e na Revista (acervo.tsx): sem isso, colide com o
@@ -61,7 +61,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
           <button
             type="button"
             onClick={() => setExpanded(false)}
-            className="absolute right-4 z-20 size-9 rounded-full bg-black/60 backdrop-blur grid place-items-center text-white"
+            className="absolute right-4 z-20 size-9 rounded-full bg-veu-60 backdrop-blur grid place-items-center text-white"
             style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
             aria-label="Fechar"
           >
@@ -80,7 +80,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); go(-1); }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 backdrop-blur grid place-items-center text-white"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-veu-50 backdrop-blur grid place-items-center text-white"
                   aria-label="Foto anterior"
                 >
                   <ChevronLeft className="size-5" />
@@ -90,7 +90,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); go(1); }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 backdrop-blur grid place-items-center text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-veu-50 backdrop-blur grid place-items-center text-white"
                   aria-label="Próxima foto"
                 >
                   <ChevronRight className="size-5" />

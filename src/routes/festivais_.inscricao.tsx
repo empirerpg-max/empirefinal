@@ -80,7 +80,7 @@ function FestivalInscricaoPage() {
         <Link
           to="/perfil"
           onClick={() => haptic.selection()}
-          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+          className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center"
         >
           <ChevronLeft className="size-5" />
         </Link>
@@ -97,7 +97,7 @@ function FestivalInscricaoPage() {
       </header>
 
       {!encerrado && !agendado && dados && dados.artistas.length === 0 && (
-        <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+        <div className="p-5 rounded-2xl bg-white/[0.02] border border-linha-2 text-center">
           <Ticket className="size-6 text-muted-foreground mx-auto mb-2" />
           <p className="text-sm text-muted-foreground">
             Você ainda não gerencia nenhum artista — crie ou assuma um artista antes de se inscrever.
@@ -119,7 +119,7 @@ function FestivalInscricaoPage() {
                 setDropdownArtistaAberto((v) => !v);
                 setDropdownGeneroAberto(false);
               }}
-              className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left"
+              className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/[0.04] border border-linha text-left"
             >
               <span className={`flex-1 text-sm font-bold truncate ${artistaSelecionado ? "" : "text-muted-foreground"}`}>
                 {artistaSelecionado || "Selecione um artista"}
@@ -127,7 +127,7 @@ function FestivalInscricaoPage() {
               <ChevronDown className={`size-4 text-muted-foreground transition-transform ${dropdownArtistaAberto ? "rotate-180" : ""}`} />
             </button>
             {dropdownArtistaAberto && (
-              <div className="absolute z-20 mt-1.5 w-full max-h-64 overflow-y-auto rounded-2xl bg-neutral-900 border border-white/10 shadow-2xl">
+              <div className="absolute z-20 mt-1.5 w-full max-h-64 overflow-y-auto rounded-2xl bg-fundo-neutro-900 border border-linha shadow-2xl">
                 {dados.artistas.map((artista) => {
                   const inscrito = !!inscricaoDoArtista(artista);
                   return (
@@ -135,10 +135,10 @@ function FestivalInscricaoPage() {
                       key={artista}
                       type="button"
                       onClick={() => selecionarArtista(artista)}
-                      className="w-full flex items-center gap-2 px-4 py-3 text-left hover:bg-white/5 transition-colors"
+                      className="w-full flex items-center gap-2 px-4 py-3 text-left hover:bg-superficie-1 transition-colors"
                     >
                       <span className="flex-1 text-sm font-bold truncate">{artista}</span>
-                      {inscrito && <Check className="size-3.5 text-emerald-400 shrink-0" />}
+                      {inscrito && <Check className="size-3.5 text-texto-esmeralda-400 shrink-0" />}
                     </button>
                   );
                 })}
@@ -159,7 +159,7 @@ function FestivalInscricaoPage() {
                 setDropdownGeneroAberto((v) => !v);
                 setDropdownArtistaAberto(false);
               }}
-              className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left disabled:opacity-40"
+              className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/[0.04] border border-linha text-left disabled:opacity-40"
             >
               <span className={`flex-1 text-sm font-bold truncate ${generoSelecionado ? "" : "text-muted-foreground"}`}>
                 {generoSelecionado || "Selecione um gênero"}
@@ -167,7 +167,7 @@ function FestivalInscricaoPage() {
               <ChevronDown className={`size-4 text-muted-foreground transition-transform ${dropdownGeneroAberto ? "rotate-180" : ""}`} />
             </button>
             {dropdownGeneroAberto && (
-              <div className="absolute z-20 mt-1.5 w-full max-h-64 overflow-y-auto rounded-2xl bg-neutral-900 border border-white/10 shadow-2xl">
+              <div className="absolute z-20 mt-1.5 w-full max-h-64 overflow-y-auto rounded-2xl bg-fundo-neutro-900 border border-linha shadow-2xl">
                 {dados.generos.map((genero) => (
                   <button
                     key={genero}
@@ -177,7 +177,7 @@ function FestivalInscricaoPage() {
                       setGeneroSelecionado(genero);
                       setDropdownGeneroAberto(false);
                     }}
-                    className="w-full flex items-center gap-2 px-4 py-3 text-left hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center gap-2 px-4 py-3 text-left hover:bg-superficie-1 transition-colors"
                   >
                     <span className="flex-1 text-sm font-bold truncate">{genero}</span>
                     {generoSelecionado === genero && <Check className="size-3.5 text-primary shrink-0" />}
@@ -204,13 +204,13 @@ function FestivalInscricaoPage() {
 
           {dados.inscricoes.length > 0 && (
             <div className="space-y-1.5 pt-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Já inscritos</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-texto-esmeralda-400">Já inscritos</p>
               {dados.inscricoes.map((i) => (
                 <div
                   key={i.artista}
-                  className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30"
+                  className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30"
                 >
-                  <Check className="size-4 text-emerald-400 shrink-0" />
+                  <Check className="size-4 text-texto-esmeralda-400 shrink-0" />
                   <span className="flex-1 text-xs font-bold truncate">
                     {i.artista} — {i.genero}
                   </span>

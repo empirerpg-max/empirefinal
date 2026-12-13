@@ -32,17 +32,17 @@ export function AvisoPerfilArtistas({ artistas }: { artistas: string[] }) {
       {pendencias.map((p) => (
         <div
           key={p.nome}
-          className="flex items-center gap-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 min-w-0"
+          className="flex items-center gap-3 p-3 rounded-2xl bg-fundo-ambar-500-10 border border-linha-ambar-500-25 min-w-0"
         >
-          <AlertTriangle className="size-4 text-amber-400 shrink-0" />
-          <p className="flex-1 min-w-0 text-[12px] font-bold text-amber-100 break-words">
+          <AlertTriangle className="size-4 text-texto-ambar-400 shrink-0" />
+          <p className="flex-1 min-w-0 text-[12px] font-bold text-texto-ambar-100 break-words">
             Complete o perfil de {p.nome}: {p.faltando.join(" / ")}
           </p>
           <Link
             to="/artistas/$nome"
             params={{ nome: p.nome }}
             search={{ aba: "gestao" }}
-            className="shrink-0 max-w-[45%] min-w-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-500 text-black text-[11px] font-black active:scale-95 transition"
+            className="shrink-0 max-w-[45%] min-w-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-fundo-ambar-500 text-black text-[11px] font-black active:scale-95 transition"
           >
             <span className="truncate">Completar</span>
             <ChevronRight className="size-3.5 shrink-0" />

@@ -21,7 +21,7 @@ export function PosterAward({ nome, foto, variante }: { nome: string; foto: stri
       <Link
         to="/awards/$nome"
         params={{ nome }}
-        className={`relative block aspect-[4/5] min-w-0 overflow-hidden rounded-[24px] border border-white/10 bg-[#111] text-left ${CLASSE_TOQUE}`}
+        className={`relative block aspect-[4/5] min-w-0 overflow-hidden rounded-[24px] border border-linha bg-[#111] text-left ${CLASSE_TOQUE}`}
       >
         <span
           className="absolute inset-0 opacity-[.85]"
@@ -53,7 +53,7 @@ export function PosterAward({ nome, foto, variante }: { nome: string; foto: stri
     <Link
       to="/awards/$nome"
       params={{ nome }}
-      className="group relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/10 bg-neutral-900"
+      className="group relative aspect-[4/5] rounded-3xl overflow-hidden border border-linha bg-fundo-neutro-900"
     >
       {foto && (
         <img
@@ -66,7 +66,7 @@ export function PosterAward({ nome, foto, variante }: { nome: string; foto: stri
           }}
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10" />
+      <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-40 to-veu-10" />
       <div className="absolute inset-x-0 bottom-0 p-3">
         <p className="text-sm font-black uppercase leading-tight tracking-tight text-white drop-shadow">
           {nome}

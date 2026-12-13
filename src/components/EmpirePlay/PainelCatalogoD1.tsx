@@ -84,30 +84,30 @@ export function PainelCatalogoD1() {
     });
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/25 p-4 mb-6 space-y-3">
+    <div className="rounded-2xl border border-linha bg-veu-25 p-4 mb-6 space-y-3">
       <div className="flex items-center gap-2 min-w-0">
-        <Database className="size-4 text-emerald-400 shrink-0" />
+        <Database className="size-4 text-texto-esmeralda-400 shrink-0" />
         <h3 className="text-sm font-black text-white truncate">Catálogo no D1 (admin)</h3>
         <button
           type="button"
           onClick={atualizar}
-          className="ml-auto shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-neutral-300 min-w-0"
+          className="ml-auto shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-[11px] text-texto-secundario-3 min-w-0"
         >
           <RefreshCw className="size-3 shrink-0" />
           <span className="truncate">Atualizar</span>
         </button>
       </div>
-      <p className="text-[11px] text-neutral-400">
+      <p className="text-[11px] text-texto-secundario-4">
         Ligar copia a aba da planilha para o D1 (leva ~40 s). Depois disso o app lê e grava só no D1, e a planilha recebe
         uma cópia a cada 10 minutos. Desligar (~40 s) envia a fila, confere a planilha e só então volta para ela.
       </p>
 
       <div className="space-y-2">
         {abas.map((a) => (
-          <div key={a.aba} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 px-3 py-2 min-w-0">
+          <div key={a.aba} className="flex flex-wrap items-center gap-2 rounded-xl bg-superficie-1 px-3 py-2 min-w-0">
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-white truncate">{a.aba}</p>
-              <p className="text-[11px] text-neutral-400 truncate">
+              <p className="text-[11px] text-texto-secundario-4 truncate">
                 {NOME_ESTADO[a.estado]} · {a.linhasD1} linhas no D1 · {a.pendentesFila} na fila
               </p>
             </div>
@@ -116,7 +116,7 @@ export function PainelCatalogoD1() {
                 type="button"
                 disabled={!!ocupado}
                 onClick={() => desligar(a.aba)}
-                className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 text-[11px] font-bold disabled:opacity-50 min-w-0"
+                className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-fundo-vermelho-500-15 hover:bg-fundo-vermelho-500-25 text-texto-vermelho-300 text-[11px] font-bold disabled:opacity-50 min-w-0"
               >
                 {ocupado === `desligar:${a.aba}` ? <Loader2 className="size-3 animate-spin shrink-0" /> : <PowerOff className="size-3 shrink-0" />}
                 <span className="truncate">Desligar</span>
@@ -126,7 +126,7 @@ export function PainelCatalogoD1() {
                 type="button"
                 disabled={!!ocupado}
                 onClick={() => ligar(a.aba)}
-                className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[11px] font-bold disabled:opacity-50 min-w-0"
+                className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-fundo-esmeralda-500-15 hover:bg-fundo-esmeralda-500-25 text-texto-esmeralda-300 text-[11px] font-bold disabled:opacity-50 min-w-0"
               >
                 {ocupado === `ligar:${a.aba}` ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Power className="size-3 shrink-0" />}
                 <span className="truncate">Ligar no D1</span>
@@ -151,7 +151,7 @@ export function PainelCatalogoD1() {
                 : `${r.gravados} cópia(s) enviadas para a planilha. ${r.pendentes} pendente(s).`;
             })
           }
-          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-neutral-200 font-bold disabled:opacity-50 min-w-0"
+          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-[11px] text-texto-neutro-200 font-bold disabled:opacity-50 min-w-0"
         >
           {ocupado === "fila" ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Send className="size-3 shrink-0" />}
           <span className="truncate">Enviar fila agora</span>
@@ -166,21 +166,21 @@ export function PainelCatalogoD1() {
               return r.map((x) => (x.ok ? `${x.aba}: backup igual ao D1.` : `${x.aba}: difere nas linhas ${x.diferentes.slice(0, 10).join(", ")}.`)).join(" ");
             })
           }
-          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-neutral-200 font-bold disabled:opacity-50 min-w-0"
+          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-[11px] text-texto-neutro-200 font-bold disabled:opacity-50 min-w-0"
         >
           {ocupado === "verificar" ? <Loader2 className="size-3 animate-spin shrink-0" /> : <ShieldCheck className="size-3 shrink-0" />}
           <span className="truncate">Conferir backup</span>
         </button>
       </div>
 
-      <div className="rounded-xl bg-white/5 px-3 py-2 space-y-2 min-w-0">
-        <p className="text-[11px] text-neutral-400">
+      <div className="rounded-xl bg-superficie-1 px-3 py-2 space-y-2 min-w-0">
+        <p className="text-[11px] text-texto-secundario-4">
           Artistas: sobrescreve foto, capa, biografia, estilo e país de todos os artistas com o que está na aba ARTISTAS
           (país vazio na planilha destrava a nacionalidade).
         </p>
         {confirmandoArtistas ? (
           <div className="space-y-2">
-            <p className="text-[11px] font-bold text-amber-300">
+            <p className="text-[11px] font-bold text-texto-ambar-300">
               Sobrescrever os dados de todos os artistas com a planilha? As edições dos jogadores que não estiverem na
               planilha serão perdidas.
             </p>
@@ -196,7 +196,7 @@ export function PainelCatalogoD1() {
                     return n ? `${n} artistas atualizados` : "Nada mudou.";
                   });
                 }}
-                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold disabled:opacity-50 min-w-0"
+                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-fundo-ambar-500-20 hover:bg-fundo-ambar-500-30 text-texto-ambar-200 text-[11px] font-bold disabled:opacity-50 min-w-0"
               >
                 <Check className="size-3 shrink-0" />
                 <span className="truncate">Confirmar</span>
@@ -204,7 +204,7 @@ export function PainelCatalogoD1() {
               <button
                 type="button"
                 onClick={() => setConfirmandoArtistas(false)}
-                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-neutral-200 font-bold min-w-0"
+                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-[11px] text-texto-neutro-200 font-bold min-w-0"
               >
                 <X className="size-3 shrink-0" />
                 <span className="truncate">Cancelar</span>
@@ -219,7 +219,7 @@ export function PainelCatalogoD1() {
               setMensagem(null);
               setConfirmandoArtistas(true);
             }}
-            className="max-w-full inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-neutral-200 font-bold disabled:opacity-50 min-w-0"
+            className="max-w-full inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-[11px] text-texto-neutro-200 font-bold disabled:opacity-50 min-w-0"
           >
             {ocupado === "artistas" ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Users className="size-3 shrink-0" />}
             <span className="truncate">Atualizar todos os artistas a partir da planilha</span>
@@ -227,7 +227,7 @@ export function PainelCatalogoD1() {
         )}
       </div>
 
-      {mensagem && <p className="text-[11px] text-neutral-200 bg-white/5 rounded-lg px-3 py-2">{mensagem}</p>}
+      {mensagem && <p className="text-[11px] text-texto-neutro-200 bg-superficie-1 rounded-lg px-3 py-2">{mensagem}</p>}
     </div>
   );
 }

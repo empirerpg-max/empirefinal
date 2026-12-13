@@ -206,7 +206,7 @@ export function PlayerAppHls({
   };
 
   return (
-    <div ref={caixaRef} className="relative w-full h-full bg-black">
+    <div ref={caixaRef} className="relative w-full h-full bg-veu-100">
       <video
         ref={videoRef}
         className={`w-full h-full block ${compacto ? "pointer-events-none" : ""}`}
@@ -250,7 +250,7 @@ export function PlayerAppHls({
             }
           >
             {mudo ? (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-black/45 backdrop-blur-sm text-white text-xs font-semibold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-white text-xs font-semibold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Ativar som</span>
               </span>

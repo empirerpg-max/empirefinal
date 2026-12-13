@@ -125,7 +125,7 @@ export function NovaEnqueteSheet({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-[210] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Nova enquete">
-      <div className="absolute inset-0 bg-black/60" onClick={fechar} aria-hidden="true" />
+      <div className="absolute inset-0 bg-veu-60" onClick={fechar} aria-hidden="true" />
       <div
         className="relative w-full sm:max-w-md max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-border bg-background shadow-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -227,7 +227,7 @@ export function NovaEnqueteSheet({
                     type="button"
                     onClick={() => setOpcoes((prev) => prev.filter((_, j) => j !== i))}
                     disabled={opcoes.length <= MIN_OPCOES}
-                    className="size-9 shrink-0 rounded-lg grid place-items-center text-muted-foreground hover:text-red-500 hover:bg-red-500/10 disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="size-9 shrink-0 rounded-lg grid place-items-center text-muted-foreground hover:text-texto-vermelho-500 hover:bg-fundo-vermelho-500-10 disabled:opacity-30 disabled:hover:bg-transparent"
                     aria-label={`Remover opção ${i + 1}`}
                   >
                     <Trash2 className="size-4 shrink-0" />
@@ -273,7 +273,7 @@ export function NovaEnqueteSheet({
           </div>
 
           {erro && (
-            <p role="alert" className="text-[12.5px] font-semibold text-red-500 break-words">
+            <p role="alert" className="text-[12.5px] font-semibold text-texto-vermelho-500 break-words">
               {erro}
             </p>
           )}

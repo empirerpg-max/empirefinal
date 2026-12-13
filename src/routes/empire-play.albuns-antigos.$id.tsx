@@ -33,11 +33,11 @@ function AlbumAntigoDetail() {
     api.getAlbumAntigo(id).then(setAlbum);
   }, [id]);
 
-  if (album === undefined) return <div className="h-64 rounded-3xl bg-white/5 animate-pulse" />;
+  if (album === undefined) return <div className="h-64 rounded-3xl bg-superficie-1 animate-pulse" />;
   if (album === null)
     return (
       <div>
-        <Link to="/empire-play/albuns-antigos" className="text-neutral-400">
+        <Link to="/empire-play/albuns-antigos" className="text-texto-secundario-4">
           Voltar
         </Link>
         <p className="text-white mt-2">Álbum não encontrado.</p>
@@ -69,28 +69,28 @@ function AlbumAntigoDetail() {
             <Link
               to="/empire-play/gestao/album-antigo"
               search={{ id: album.id }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-white/80 hover:bg-white/20 text-xs font-bold"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-superficie-2 text-white/80 hover:bg-superficie-4 text-xs font-bold"
             >
               <Pencil className="size-3.5" /> Editar
             </Link>
           )}
         </div>
         <div className="flex items-end gap-4">
-          <div className="size-32 sm:size-40 rounded-2xl bg-neutral-800 overflow-hidden grid place-items-center shadow-2xl shrink-0">
+          <div className="size-32 sm:size-40 rounded-2xl bg-fundo-neutro-800 overflow-hidden grid place-items-center shadow-2xl shrink-0">
             {album.capa_url ? (
-              <SmartImg src={album.capa_url} size={500} alt="" className="w-full h-full object-cover" fallback={<Disc3 className="size-14 text-neutral-500" />} />
+              <SmartImg src={album.capa_url} size={500} alt="" className="w-full h-full object-cover" fallback={<Disc3 className="size-14 text-texto-secundario-2" />} />
             ) : (
-              <Disc3 className="size-14 text-neutral-500" />
+              <Disc3 className="size-14 text-texto-secundario-2" />
             )}
           </div>
           <div className="flex-1 min-w-0 pb-2">
-            <p className="text-[10px] uppercase font-black tracking-widest text-emerald-500">Álbum</p>
+            <p className="text-[10px] uppercase font-black tracking-widest text-texto-esmeralda-500">Álbum</p>
             <h1 className="text-2xl sm:text-3xl font-black leading-tight text-white">{album.titulo}</h1>
-            <p className="text-xs text-neutral-400 mt-1">
+            <p className="text-xs text-texto-secundario-4 mt-1">
               {album.artista} • {album.faixas.length} faixas
             </p>
             {album.descricao && (
-              <p className="text-xs text-neutral-500 mt-1 whitespace-pre-wrap break-words">{album.descricao}</p>
+              <p className="text-xs text-texto-secundario-2 mt-1 whitespace-pre-wrap break-words">{album.descricao}</p>
             )}
           </div>
         </div>
@@ -103,14 +103,14 @@ function AlbumAntigoDetail() {
             <li
               key={i}
               onClick={() => playSong(toPlayable(f), album.faixas.map(toPlayable))}
-              className={`grid grid-cols-[2.5rem_1fr_auto_auto_auto] items-center gap-3 px-2 py-2 rounded-xl cursor-pointer ${active ? "bg-emerald-500/10" : "hover:bg-white/5"}`}
+              className={`grid grid-cols-[2.5rem_1fr_auto_auto_auto] items-center gap-3 px-2 py-2 rounded-xl cursor-pointer ${active ? "bg-fundo-esmeralda-500-10" : "hover:bg-superficie-1"}`}
             >
-              <span className="text-neutral-500 text-center">{f.numero || i + 1}</span>
+              <span className="text-texto-secundario-2 text-center">{f.numero || i + 1}</span>
               <div className="min-w-0">
-                <p className={`font-semibold truncate text-sm ${active ? "text-emerald-500" : "text-white"}`}>
+                <p className={`font-semibold truncate text-sm ${active ? "text-texto-esmeralda-500" : "text-white"}`}>
                   {f.titulo}
                 </p>
-                <p className="text-xs text-neutral-500 truncate">{f.artistas || album.artista}</p>
+                <p className="text-xs text-texto-secundario-2 truncate">{f.artistas || album.artista}</p>
               </div>
               {f.letra && (
                 <button
@@ -118,7 +118,7 @@ function AlbumAntigoDetail() {
                     e.stopPropagation();
                     setShowLyrics(i);
                   }}
-                  className="text-neutral-500 hover:text-white"
+                  className="text-texto-secundario-2 hover:text-white"
                   title="Ver letra"
                 >
                   <FileText className="size-4" />
@@ -138,12 +138,12 @@ function AlbumAntigoDetail() {
                     letra: f.letra || "",
                   });
                 }}
-                className="text-neutral-500 hover:text-white"
+                className="text-texto-secundario-2 hover:text-white"
                 title="Salvar / adicionar à playlist"
               >
                 <MoreVertical className="size-4" />
               </button>
-              <div className={active ? "text-emerald-500" : "text-neutral-400"}>
+              <div className={active ? "text-texto-esmeralda-500" : "text-texto-secundario-4"}>
                 <Play className="size-4" fill="currentColor" />
               </div>
             </li>
@@ -154,23 +154,23 @@ function AlbumAntigoDetail() {
       {showLyrics !== null && album.faixas[showLyrics] && (
         <div
           onClick={() => setShowLyrics(null)}
-          className="fixed inset-0 z-50 bg-black/90 grid place-items-center p-4"
+          className="fixed inset-0 z-50 bg-veu-90 grid place-items-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-neutral-900 border border-white/10 rounded-2xl max-w-lg w-full max-h-[80vh] overflow-y-auto p-6"
+            className="bg-fundo-neutro-900 border border-linha rounded-2xl max-w-lg w-full max-h-[80vh] overflow-y-auto p-6"
           >
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <p className="text-[10px] uppercase font-black tracking-widest text-emerald-500">Letra</p>
+                <p className="text-[10px] uppercase font-black tracking-widest text-texto-esmeralda-500">Letra</p>
                 <h3 className="text-lg font-black text-white">{album.faixas[showLyrics].titulo}</h3>
-                <p className="text-xs text-neutral-500">{album.faixas[showLyrics].artistas || album.artista}</p>
+                <p className="text-xs text-texto-secundario-2">{album.faixas[showLyrics].artistas || album.artista}</p>
               </div>
-              <button onClick={() => setShowLyrics(null)} className="text-neutral-400 shrink-0">
+              <button onClick={() => setShowLyrics(null)} className="text-texto-secundario-4 shrink-0">
                 <X className="size-5" />
               </button>
             </div>
-            <pre className="whitespace-pre-wrap text-sm font-sans text-neutral-200">
+            <pre className="whitespace-pre-wrap text-sm font-sans text-texto-neutro-200">
               {album.faixas[showLyrics].letra}
             </pre>
           </div>

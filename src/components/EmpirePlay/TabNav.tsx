@@ -32,7 +32,7 @@ export function EmpirePlayTabNav() {
     <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
       <nav
         ref={tabsScroll.ref}
-        className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-2 scrollbar-hide border-b border-white/10 touch-pan-x flex-nowrap flex-1 cursor-grab active:cursor-grabbing select-none"
+        className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-2 scrollbar-hide border-b border-linha touch-pan-x flex-nowrap flex-1 cursor-grab active:cursor-grabbing select-none"
       >
         <StickyScrollArrowLeft
           show={tabsScroll.canScrollLeft}
@@ -50,9 +50,9 @@ export function EmpirePlayTabNav() {
               to={tab.to}
               onClick={() => haptic.selection()}
               activeOptions={{ exact: "exact" in tab ? tab.exact : false }}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all shrink-0 bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white"
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all shrink-0 bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-white"
               activeProps={{
-                className: "!bg-emerald-500 !text-black shadow-lg shadow-emerald-500/20 scale-102",
+                className: "!bg-fundo-esmeralda-500 !text-black shadow-lg shadow-fundo-esmeralda-500-20 scale-102",
               }}
             >
               <Icon className="size-3.5 sm:size-4" />

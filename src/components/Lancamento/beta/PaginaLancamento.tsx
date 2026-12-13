@@ -505,7 +505,7 @@ export default function PaginaLancamento({
                 type="button"
                 disabled={textoExcluir.trim() !== titulo.trim() || acoesAdmin.carregando === "excluir"}
                 onClick={() => void depoisDaAcaoAdmin(acoesAdmin.excluirTopico())}
-                className={`min-h-11 min-w-0 rounded-full bg-red-600 px-3 text-[13.5px] font-extrabold text-white disabled:opacity-40 ${CLASSE_TOQUE}`}
+                className={`min-h-11 min-w-0 rounded-full bg-fundo-vermelho-600 px-3 text-[13.5px] font-extrabold text-white disabled:opacity-40 ${CLASSE_TOQUE}`}
               >
                 {acoesAdmin.carregando === "excluir" ? "Excluindo..." : "Excluir de verdade"}
               </button>

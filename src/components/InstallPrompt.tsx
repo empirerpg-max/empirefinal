@@ -35,7 +35,7 @@ export function InstallPrompt() {
     // 1rem acima da base da casca (padrão 5rem + 1rem = o bottom-24 de antes).
     <div
       style={{ bottom: "calc(var(--casca-baixo) + 1rem)" }}
-      className="fixed inset-x-4 z-50 max-w-md mx-auto rounded-[1.75rem] border border-white/10 bg-black/90 backdrop-blur-xl shadow-2xl p-4 animate-in slide-in-from-bottom-4 fade-in duration-300">
+      className="fixed inset-x-4 z-50 max-w-md mx-auto rounded-[1.75rem] border border-linha bg-veu-90 backdrop-blur-xl shadow-2xl p-4 animate-in slide-in-from-bottom-4 fade-in duration-300">
       <button
         type="button"
         onClick={dismiss}

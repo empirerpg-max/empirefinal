@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { normalizar, raiz, temaClaro } from "./tema-css";
-import { inventario, MAPA, trocar } from "./tokenizar-cores";
+import { inventario, inventarioDeTexto, MAPA, trocar } from "./tokenizar-cores";
 
 const THEME = readFileSync(new URL("../node_modules/tailwindcss/theme.css", import.meta.url).pathname, "utf8");
 const USOS = "text|bg|border|ring|from|to|via|fill|stroke|divide|outline|shadow";
@@ -33,9 +33,17 @@ test("não mexe em comentário", () => {
 test("as classes resolvidas tela a tela (Task 8) ficam fora do mapa", () => {
   for (const c of ["text-white", "bg-white", "text-black"]) expect(MAPA).not.toHaveProperty(c);
 });
-test("o inventário acha as 5.056 ocorrências que o spec mediu", () => {
-  const i = inventario("src");
-  expect(i.reduce((s, x) => s + x.vezes, 0)).toBeGreaterThan(4500);
+// Depois que a substituição foi APLICADA, o inventário de `src` não mede mais o tamanho do
+// trabalho: mede o que SOBROU. Então ele vira catraca de rosca — o número só pode cair.
+// (Antes de aplicar, o levantamento acusava 4.805 ocorrências em 325 classes.)
+const SOBRAM_HOJE = 814;
+test("CATRACA: a cor crua que sobrou em src só pode diminuir", () => {
+  const total = inventario("src").reduce((s, x) => s + x.vezes, 0);
+  expect(total).toBeLessThanOrEqual(SOBRAM_HOJE);
+});
+test("o que sobrou é só branco e preto, que a Task 8 resolve tela a tela", () => {
+  const fora = inventario("src").filter((x) => !/^[a-z-]+-(white|black)(\/[0-9]+)?$/.test(x.classe));
+  expect(fora.map((x) => x.classe)).toEqual([]);
 });
 
 // Catraca extra
@@ -72,9 +80,12 @@ test("aceita variante com colchetes e importante", () => {
   );
 });
 test("inventário não conta classes que já são token", () => {
-  const classes = inventario("src").map((x) => x.classe);
+  // Numa amostra, não em `src`: `src` já foi substituído e não tem mais classe crua mapeada.
+  const amostra = 'a="border-linha bg-superficie-1 text-texto-secundario bg-white/5 text-white"';
+  const classes = inventarioDeTexto(amostra).map((x) => x.classe);
   for (const t of ["border-linha", "bg-superficie-1", "text-texto-secundario"]) expect(classes).not.toContain(t);
   expect(classes).toContain("bg-white/5");
+  expect(classes).toContain("text-white");
 });
 test("atributo JSX com string de várias linhas é trocado; apóstrofo em texto não engole o resto", () => {
   expect(trocar('<a className="x\n  bg-white/5 y" />', MAPA).saida).toBe('<a className="x\n  bg-superficie-1 y" />');
@@ -89,11 +100,11 @@ test("tokens de papel igual compartilham o valor no claro", () => {
   const cinzas = ["--texto-secundario", "--texto-secundario-2", "--texto-secundario-3"];
   expect(new Set(cinzas.map((t) => temaClaro()[t])).size).toBe(1);
 });
-test("o mapa cobre pelo menos 80% das ocorrências levantadas", () => {
-  const i = inventario("src");
-  const total = i.reduce((s, x) => s + x.vezes, 0);
-  const cobertas = i.filter((x) => MAPA[x.classe]).reduce((s, x) => s + x.vezes, 0);
-  expect(cobertas / total).toBeGreaterThanOrEqual(0.8);
+test("o mapa cobre pelo menos 80% do que havia antes de aplicar", () => {
+  // Medido no levantamento, antes da aplicação: 4.805 ocorrências, 3.991 cobertas pelo mapa.
+  const ANTES_TOTAL = 4805;
+  const sobrou = inventario("src").reduce((s, x) => s + x.vezes, 0);
+  expect((ANTES_TOTAL - sobrou) / ANTES_TOTAL).toBeGreaterThanOrEqual(0.8);
 });
 
 test("classe colada em interpolação de template literal é trocada (TikTokViewer.tsx:122)", () => {

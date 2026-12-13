@@ -105,7 +105,7 @@ function CartaoSala({ programa, programas, sala, onEntrar }: { programa: Program
             onError={() => setCapaFalhou(true)}
             className="absolute inset-0 size-full object-cover"
           />
-          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
+          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-veu-80 via-veu-35 to-veu-10" />
         </>
       )}
       {/* Sininho "Lembrar" (G7): só no "Próximo:" e só se ainda não começou; no ar não há o que lembrar. */}
@@ -123,7 +123,7 @@ function CartaoSala({ programa, programas, sala, onEntrar }: { programa: Program
             Ao vivo · Empire TV
           </span>
         ) : (
-          <span className="self-start rounded-full bg-black/35 px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.04em]">Empire TV</span>
+          <span className="self-start rounded-full bg-veu-35 px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.04em]">Empire TV</span>
         )}
         <h4 className="mb-0.5 mt-1.5 line-clamp-2 break-words text-[22px] font-black italic leading-none tracking-[-0.03em]">
           {programa?.titulo || "Empire TV"}

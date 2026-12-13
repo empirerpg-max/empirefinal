@@ -171,6 +171,10 @@ etapa "veredito de pixels do anterior-igual (prova)" bun test scripts/anterior-i
 etapa "controle de HTML do anterior-igual (prova)" bun test scripts/anterior-igual-html-ruido.test.ts
 etapa "exceção ganchos-r24 (prova + catraca)" bun test scripts/ganchos-r24.test.ts
 etapa "exceção script-tema (prova + catraca)" bun test scripts/script-tema.test.ts
+etapa "exceção tokens-de-cor (prova + catraca)" bun test scripts/tokens-de-cor.test.ts
+etapa "substituidor de cores (catraca)" bun test scripts/tokenizar-cores.test.ts
+etapa "paleta clara (contraste AA)" bun test scripts/tema-claro-contraste.test.ts
+etapa "escolha do tema e cobertura do claro" bun test scripts/tema.test.ts
 # O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
 # toque do vizinho: juntar os dois cega a única checagem que protege a versão no ar da
 # mudança global de CSS (`.toque-44 button::after`, que vale nas duas versões).

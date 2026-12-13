@@ -23,8 +23,8 @@ export function AwardBadge({ award, ano, status, className = "" }: AwardBadgeInf
     <span
       className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border backdrop-blur-md max-w-full ${
         status === "vencedor"
-          ? "bg-amber-500/10 border-amber-400/30 text-amber-300"
-          : "bg-white/5 border-white/10 text-muted-foreground"
+          ? "bg-fundo-ambar-500-10 border-linha-ambar-400-30 text-texto-ambar-300"
+          : "bg-superficie-1 border-linha text-muted-foreground"
       } ${className}`}
       title={label}
     >

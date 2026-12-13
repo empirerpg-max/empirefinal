@@ -67,7 +67,7 @@ function AcessoRapido() {
                 openExternal(l.url);
               }}
               aria-label={`Abrir canal ${l.label}`}
-              className="group flex flex-col items-start gap-3 p-5 rounded-3xl bg-card border border-white/5 hover:bg-white/[0.04] active:scale-[0.98] transition-all text-left"
+              className="group flex flex-col items-start gap-3 p-5 rounded-3xl bg-card border border-linha-2 hover:bg-white/[0.04] active:scale-[0.98] transition-all text-left"
             >
               <div className="size-12 rounded-2xl bg-primary/15 text-primary grid place-items-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                 <Icon className="size-6" />

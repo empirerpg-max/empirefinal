@@ -54,7 +54,7 @@ export function FaixaVendoComo() {
       initial={entrada.initial as any}
       animate={entrada.animate as any}
       role="status"
-      className="fixed right-0 z-[61] flex h-8 items-center gap-2 border-b border-amber-500/30 bg-neutral-950 px-3 text-xs text-amber-300"
+      className="fixed right-0 z-[61] flex h-8 items-center gap-2 border-b border-linha-ambar-500-30 bg-fundo-neutro-950 px-3 text-xs text-texto-ambar-300"
       style={{ top: "calc(3.5rem + env(safe-area-inset-top))", left: "var(--casca-esquerda)" }}
     >
       <Eye className="size-4 shrink-0" aria-hidden="true" />
@@ -66,7 +66,7 @@ export function FaixaVendoComo() {
       <button
         type="button"
         onClick={voltar}
-        className="relative flex h-11 min-w-0 shrink-0 items-center px-2 font-semibold text-amber-200 underline-offset-2 hover:underline"
+        className="relative flex h-11 min-w-0 shrink-0 items-center px-2 font-semibold text-texto-ambar-200 underline-offset-2 hover:underline"
       >
         <span className="truncate">Voltar a ser admin</span>
       </button>

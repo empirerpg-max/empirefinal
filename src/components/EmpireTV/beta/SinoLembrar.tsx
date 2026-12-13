@@ -46,7 +46,7 @@ export function SinoLembrar({
   const ativo = atual != null;
   const cor =
     variante === "cartao"
-      ? `bg-black/35 text-white ${ativo ? "border-white" : "border-transparent"}`
+      ? `bg-veu-35 text-white ${ativo ? "border-white" : "border-transparent"}`
       : ativo
         ? "border-foreground text-foreground"
         : "border-linha text-texto-secundario";

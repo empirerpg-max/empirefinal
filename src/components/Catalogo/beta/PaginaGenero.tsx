@@ -57,7 +57,7 @@ export default function PaginaGenero({ genero }: { genero: string }) {
         className="relative mx-4 mb-1 mt-1 flex h-[150px] min-w-0 flex-col justify-end overflow-hidden rounded-[18px] p-4 text-white"
         style={{ background: degradeDe(nome) }}
       >
-        <span className="absolute left-3 top-3 rounded-full bg-black/35 px-2.5 py-0.5 text-[11px] font-extrabold uppercase">Gênero</span>
+        <span className="absolute left-3 top-3 rounded-full bg-veu-35 px-2.5 py-0.5 text-[11px] font-extrabold uppercase">Gênero</span>
         <h2 className="break-words font-['Fjalla_One'] text-[30px] font-black uppercase italic leading-none">{nome}</h2>
       </div>
 

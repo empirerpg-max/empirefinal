@@ -72,32 +72,32 @@ export function PerformanceAwardModal({ telegramId, onClose, onSubmitted }: Perf
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-veu-70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-neutral-900 rounded-t-3xl sm:rounded-3xl p-6 border border-white/10 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-md bg-fundo-neutro-900 rounded-t-3xl sm:rounded-3xl p-6 border border-linha max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="size-10 rounded-xl bg-emerald-500/15 text-emerald-400 grid place-items-center">
+            <div className="size-10 rounded-xl bg-fundo-esmeralda-500-15 text-texto-esmeralda-400 grid place-items-center">
               <Mic2 className="size-5" />
             </div>
             <h3 className="text-base font-black uppercase tracking-tight text-white">Performance Award</h3>
           </div>
-          <button onClick={onClose} className="size-8 rounded-full bg-white/5 border border-white/10 grid place-items-center text-neutral-400">
+          <button onClick={onClose} className="size-8 rounded-full bg-superficie-1 border border-linha grid place-items-center text-texto-secundario-4">
             <X className="size-4" />
           </button>
         </div>
 
         {pendencias === null ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="size-6 animate-spin text-emerald-400" />
+            <Loader2 className="size-6 animate-spin text-texto-esmeralda-400" />
           </div>
         ) : pendencias.length === 0 ? (
-          <p className="text-sm text-neutral-400 text-center py-6">Nenhuma performance pendente de envio no momento.</p>
+          <p className="text-sm text-texto-secundario-4 text-center py-6">Nenhuma performance pendente de envio no momento.</p>
         ) : !selecionada ? (
           <div className="space-y-2">
-            <p className="text-xs text-neutral-400 mb-2">Qual artista?</p>
+            <p className="text-xs text-texto-secundario-4 mb-2">Qual artista?</p>
             {pendencias.map((p) => (
               <button
                 key={`${p.awardId}-${p.linha}`}
@@ -105,23 +105,23 @@ export function PerformanceAwardModal({ telegramId, onClose, onSubmitted }: Perf
                   haptic.selection();
                   setSelecionada(p);
                 }}
-                className="w-full flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] transition text-left"
+                className="w-full flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-white/[0.03] border border-linha hover:bg-white/[0.06] transition text-left"
               >
                 <span className="text-sm font-bold text-white">{p.artista}</span>
-                <span className="text-[10px] text-neutral-500 font-bold">{p.premiacao}</span>
+                <span className="text-[10px] text-texto-secundario-2 font-bold">{p.premiacao}</span>
               </button>
             ))}
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-              <Check className="size-4 text-emerald-400 shrink-0" />
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-25">
+              <Check className="size-4 text-texto-esmeralda-400 shrink-0" />
               <span className="text-sm font-bold text-white">{selecionada.artista}</span>
-              <span className="text-[10px] text-neutral-500 font-bold ml-auto">{selecionada.premiacao}</span>
+              <span className="text-[10px] text-texto-secundario-2 font-bold ml-auto">{selecionada.premiacao}</span>
             </div>
 
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-widest text-neutral-500 mb-1.5">
+              <label className="block text-[10px] font-black uppercase tracking-widest text-texto-secundario-2 mb-1.5">
                 Link da performance
               </label>
               <input
@@ -133,17 +133,17 @@ export function PerformanceAwardModal({ telegramId, onClose, onSubmitted }: Perf
                 }}
                 placeholder="https://..."
                 disabled={!!arquivo}
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm text-white outline-none focus:border-emerald-500/50 transition disabled:opacity-40"
+                className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm text-white outline-none focus:border-linha-esmeralda-500-50 transition disabled:opacity-40"
               />
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex-1 h-px bg-white/10" />
-              <span className="text-[10px] font-bold text-neutral-500 uppercase">ou</span>
-              <div className="flex-1 h-px bg-white/10" />
+              <div className="flex-1 h-px bg-superficie-2" />
+              <span className="text-[10px] font-bold text-texto-secundario-2 uppercase">ou</span>
+              <div className="flex-1 h-px bg-superficie-2" />
             </div>
 
-            <label className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-white/5 border border-dashed border-white/15 text-xs font-bold text-neutral-300 cursor-pointer hover:border-white/25 transition">
+            <label className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-superficie-1 border border-dashed border-linha-3 text-xs font-bold text-texto-secundario-3 cursor-pointer hover:border-linha-5 transition">
               <Upload className="size-4" />
               {arquivo ? arquivo.name : "Fazer upload do arquivo"}
               <input
@@ -161,7 +161,7 @@ export function PerformanceAwardModal({ telegramId, onClose, onSubmitted }: Perf
             <button
               onClick={enviar}
               disabled={enviando || (!linkTexto.trim() && !arquivo)}
-              className="w-full py-3.5 rounded-full bg-emerald-500 text-black font-black text-xs uppercase tracking-wider disabled:opacity-40 flex items-center justify-center gap-1.5"
+              className="w-full py-3.5 rounded-full bg-fundo-esmeralda-500 text-black font-black text-xs uppercase tracking-wider disabled:opacity-40 flex items-center justify-center gap-1.5"
             >
               {enviando ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
               Enviar

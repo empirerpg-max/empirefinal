@@ -37,17 +37,17 @@ export function ScoreBadge({
     const likes = num <= 100 ? Math.round(num * 300) : num;
     return (
       <div
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 font-black text-xs sm:text-sm border border-emerald-500/30 ${className}`}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fundo-esmeralda-500-20 text-texto-esmeralda-400 font-black text-xs sm:text-sm border border-linha-esmeralda-500-30 ${className}`}
       >
-        <ThumbsUp className="size-3.5 fill-emerald-400" />
+        <ThumbsUp className="size-3.5 fill-icone-esmeralda-400" />
         <span>{likes.toLocaleString("pt-BR")} Likes</span>
       </div>
     );
   }
 
-  let bgColor = "bg-emerald-500 text-black";
-  if (num < 50) bgColor = "bg-red-500 text-white";
-  else if (num < 75) bgColor = "bg-amber-400 text-black";
+  let bgColor = "bg-fundo-esmeralda-500 text-black";
+  if (num < 50) bgColor = "bg-fundo-vermelho-500 text-white";
+  else if (num < 75) bgColor = "bg-fundo-ambar-400 text-black";
 
   return (
     <div

@@ -631,7 +631,7 @@ export function MusicPlayer({
       {/* MODAL EXPANDIDO DE REPRODUÇÃO */}
       {!beta && isExpanded && (
         <div
-          className="fixed inset-0 z-[120] bg-neutral-950 flex flex-col justify-between px-6 pb-6 animate-in fade-in duration-300 overflow-hidden"
+          className="fixed inset-0 z-[120] bg-fundo-neutro-950 flex flex-col justify-between px-6 pb-6 animate-in fade-in duration-300 overflow-hidden"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}
         >
           {/* Fundo em tela cheia: foto do artista, escurecida — a capa do
@@ -644,10 +644,10 @@ export function MusicPlayer({
             {artistPhoto ? (
               <SmartImg src={artistPhoto} alt="" className="size-full object-cover" size={900} />
             ) : (
-              <div className="size-full bg-gradient-to-br from-neutral-900 to-neutral-950" />
+              <div className="size-full bg-gradient-to-br from-fundo-neutro-900 to-fundo-neutro-950" />
             )}
-            <div className="absolute inset-0 bg-black/55" />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/30 to-black/90" />
+            <div className="absolute inset-0 bg-veu-55" />
+            <div className="absolute inset-0 bg-gradient-to-b from-veu-80 via-veu-30 to-veu-90" />
           </div>
 
           {/* Top Bar Modal — empurrado abaixo do notch/status bar (padding
@@ -657,12 +657,12 @@ export function MusicPlayer({
           <div className="flex items-start justify-between gap-2">
             <button
               onClick={() => setIsExpanded(false)}
-              className="p-2.5 rounded-full bg-white/5 border border-white/10 text-white hover:bg-white/10 shrink-0"
+              className="p-2.5 rounded-full bg-superficie-1 border border-linha text-white hover:bg-superficie-2 shrink-0"
             >
               <Minimize2 className="size-4" />
             </button>
             <div className="text-center min-w-0 pt-1">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-texto-esmeralda-400">
                 Tocando Agora
               </p>
             </div>
@@ -681,7 +681,7 @@ export function MusicPlayer({
                     setIsExpanded(false);
                   }}
                   title="Ver no Fórum"
-                  className="p-2 rounded-full bg-white/5 border border-white/10 text-neutral-400 hover:text-white hover:bg-white/10"
+                  className="p-2 rounded-full bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-white hover:bg-superficie-2"
                 >
                   <MessageSquare className="size-3.5" />
                 </Link>
@@ -695,7 +695,7 @@ export function MusicPlayer({
                       ? "Já reportado, obrigado!"
                       : "Essa não é a música correta (arquivo errado)"
                   }
-                  className="p-2 rounded-full bg-white/5 border border-white/10 text-neutral-400 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="p-2 rounded-full bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-white hover:bg-superficie-2 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {reportingWrong ? (
                     <Loader2 className="size-3.5 animate-spin" />
@@ -706,7 +706,7 @@ export function MusicPlayer({
               )}
               <button
                 onClick={onClose}
-                className="p-2 rounded-full bg-white/5 border border-white/10 text-white hover:bg-white/10"
+                className="p-2 rounded-full bg-superficie-1 border border-linha text-white hover:bg-superficie-2"
               >
                 <X className="size-3.5" />
               </button>
@@ -716,8 +716,8 @@ export function MusicPlayer({
           {/* Arte de Capa, Vídeo ou Letra */}
           <div className="flex-1 min-h-0 flex flex-col items-center justify-center my-6 max-w-sm mx-auto w-full">
             {showLyrics ? (
-              <div className="w-full h-full min-h-0 bg-white/5 border border-white/10 rounded-3xl p-6 overflow-y-auto text-neutral-200 text-sm leading-relaxed text-center font-medium shadow-2xl">
-                <h4 className="text-xs font-black uppercase tracking-widest text-emerald-400 mb-4">
+              <div className="w-full h-full min-h-0 bg-superficie-1 border border-linha rounded-3xl p-6 overflow-y-auto text-texto-neutro-200 text-sm leading-relaxed text-center font-medium shadow-2xl">
+                <h4 className="text-xs font-black uppercase tracking-widest text-texto-esmeralda-400 mb-4">
                   Letra de {currentTrack.titulo}
                 </h4>
                 {syncedLines.length > 0 ? (
@@ -732,8 +732,8 @@ export function MusicPlayer({
                           i === currentSyncedLineIndex
                             ? "text-white font-black text-base transition-colors"
                             : i < currentSyncedLineIndex
-                              ? "text-neutral-600 transition-colors"
-                              : "text-neutral-400 transition-colors"
+                              ? "text-texto-neutro-600 transition-colors"
+                              : "text-texto-secundario-4 transition-colors"
                         }
                       >
                         {line.text}
@@ -743,17 +743,17 @@ export function MusicPlayer({
                 ) : currentTrack.letra ? (
                   <p className="whitespace-pre-line">{currentTrack.letra}</p>
                 ) : (
-                  <p className="text-neutral-500 italic py-12">
+                  <p className="text-texto-secundario-2 italic py-12">
                     Nenhuma letra cadastrada para esta faixa.
                   </p>
                 )}
               </div>
             ) : (
               <div
-                className={`relative aspect-square rounded-3xl bg-neutral-900 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.8)] group transition-all ${
+                className={`relative aspect-square rounded-3xl bg-fundo-neutro-900 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.8)] group transition-all ${
                   artistPhoto
-                    ? "w-40 sm:w-48 border border-white/15 opacity-90"
-                    : "w-full border border-white/10"
+                    ? "w-40 sm:w-48 border border-linha-3 opacity-90"
+                    : "w-full border border-linha"
                 }`}
               >
                 {cover ? (
@@ -763,31 +763,31 @@ export function MusicPlayer({
                     alt={currentTrack.titulo}
                     className="size-full object-cover"
                     fallback={
-                      <div className="size-full grid place-items-center bg-gradient-to-br from-neutral-800 to-neutral-950">
-                        <Disc className={artistPhoto ? "size-12 text-emerald-500/30" : "size-24 text-emerald-500/30 animate-spin-slow"} />
+                      <div className="size-full grid place-items-center bg-gradient-to-br from-fundo-neutro-800 to-fundo-neutro-950">
+                        <Disc className={artistPhoto ? "size-12 text-texto-esmeralda-500-30" : "size-24 text-texto-esmeralda-500-30 animate-spin-slow"} />
                       </div>
                     }
                   />
                 ) : (
-                  <div className="size-full grid place-items-center bg-gradient-to-br from-neutral-800 to-neutral-950">
-                    <Disc className={artistPhoto ? "size-12 text-emerald-500/30" : "size-24 text-emerald-500/30 animate-spin-slow"} />
+                  <div className="size-full grid place-items-center bg-gradient-to-br from-fundo-neutro-800 to-fundo-neutro-950">
+                    <Disc className={artistPhoto ? "size-12 text-texto-esmeralda-500-30" : "size-24 text-texto-esmeralda-500-30 animate-spin-slow"} />
                   </div>
                 )}
                 {isBlobLoading && (
-                  <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                  <div className="absolute inset-0 bg-veu-60 backdrop-blur-sm flex items-center justify-center">
                     <div className="text-center space-y-2">
-                      <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-                      <p className="text-xs font-semibold text-emerald-400">Carregando áudio...</p>
+                      <div className="w-8 h-8 border-2 border-linha-esmeralda-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                      <p className="text-xs font-semibold text-texto-esmeralda-400">Carregando áudio...</p>
                     </div>
                   </div>
                 )}
                 {audioError && (
-                  <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 gap-1">
-                    <p className="text-xs text-center font-semibold text-red-400">
+                  <div className="absolute inset-0 bg-veu-80 backdrop-blur-sm flex flex-col items-center justify-center p-4 gap-1">
+                    <p className="text-xs text-center font-semibold text-texto-vermelho-400">
                       Não foi possível carregar o áudio. Tente novamente em instantes.
                     </p>
                     {audioErrorDetail && (
-                      <p className="text-[10px] text-center text-red-300/70 font-mono">
+                      <p className="text-[10px] text-center text-texto-vermelho-300-70 font-mono">
                         {audioErrorDetail}
                       </p>
                     )}
@@ -800,14 +800,14 @@ export function MusicPlayer({
           {/* Informações e Controles Expandidos — painel translúcido
               ancorado no rodapé, por cima do fundo (foto do artista) em vez
               de uma seção separada abaixo da arte. */}
-          <div className="max-w-md mx-auto w-full space-y-4 bg-white/10 backdrop-blur-2xl border border-white/15 rounded-3xl p-5 shadow-2xl">
+          <div className="max-w-md mx-auto w-full space-y-4 bg-superficie-2 backdrop-blur-2xl border border-linha-3 rounded-3xl p-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
                 <h3 className="text-xl font-black text-white truncate tracking-tight">
                   {currentTrack.titulo}
                 </h3>
                 <div className="flex items-center gap-2 mt-1">
-                  <p className="text-sm font-bold text-emerald-400 truncate">
+                  <p className="text-sm font-bold text-texto-esmeralda-400 truncate">
                     {currentTrack.artista}
                   </p>
                 </div>
@@ -817,8 +817,8 @@ export function MusicPlayer({
                   onClick={() => setShowLyrics(!showLyrics)}
                   className={`p-3 rounded-2xl border transition-all ${
                     showLyrics
-                      ? "bg-emerald-500 text-black border-emerald-400"
-                      : "bg-white/5 border-white/10 text-neutral-300 hover:text-white"
+                      ? "bg-fundo-esmeralda-500 text-black border-linha-esmeralda-400"
+                      : "bg-superficie-1 border-linha text-texto-secundario-3 hover:text-white"
                   }`}
                   title="Ver Letra"
                 >
@@ -835,9 +835,9 @@ export function MusicPlayer({
                 max={duration || 100}
                 value={currentTime}
                 onChange={handleSeek}
-                className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                className="w-full h-1.5 bg-superficie-2 rounded-lg appearance-none cursor-pointer accent-emerald-500"
               />
-              <div className="flex justify-between text-[11px] font-mono text-neutral-400">
+              <div className="flex justify-between text-[11px] font-mono text-texto-secundario-4">
                 <span>{formatTime(currentTime)}</span>
                 <span>{formatTime(duration)}</span>
               </div>
@@ -847,19 +847,19 @@ export function MusicPlayer({
             <div className="flex items-center justify-center gap-6 pt-2">
               <button
                 onClick={playPrev}
-                className="p-3 text-neutral-300 hover:text-white active:scale-90 transition-transform"
+                className="p-3 text-texto-secundario-3 hover:text-white active:scale-90 transition-transform"
               >
                 <SkipBack className="size-7" />
               </button>
               <button
                 onClick={togglePlay}
-                className="size-16 rounded-full bg-emerald-500 text-black grid place-items-center shadow-lg shadow-emerald-500/30 active:scale-95 transition-transform"
+                className="size-16 rounded-full bg-fundo-esmeralda-500 text-black grid place-items-center shadow-lg shadow-fundo-esmeralda-500-30 active:scale-95 transition-transform"
               >
                 {isPlaying ? <Pause className="size-8" /> : <Play className="size-8 ml-1" />}
               </button>
               <button
                 onClick={playNext}
-                className="p-3 text-neutral-300 hover:text-white active:scale-90 transition-transform"
+                className="p-3 text-texto-secundario-3 hover:text-white active:scale-90 transition-transform"
               >
                 <SkipForward className="size-7" />
               </button>
@@ -874,13 +874,13 @@ export function MusicPlayer({
         // padrão 5rem/0px = o bottom-20/inset-x-3 de antes).
         <div
           style={{ bottom: "var(--casca-baixo)", left: "calc(var(--casca-esquerda) + 0.75rem)", right: "0.75rem" }}
-          className="fixed inset-x-3 z-[100] max-w-xl mx-auto rounded-2xl bg-neutral-900/90 border border-white/15 p-3 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.8)] flex items-center justify-between gap-3 animate-in slide-in-from-bottom-5 duration-300">
+          className="fixed inset-x-3 z-[100] max-w-xl mx-auto rounded-2xl bg-fundo-neutro-900-90 border border-linha-3 p-3 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.8)] flex items-center justify-between gap-3 animate-in slide-in-from-bottom-5 duration-300">
           {/* Arte + Infos */}
           <button
             onClick={() => setIsExpanded(true)}
             className="flex items-center gap-3 min-w-0 flex-1 text-left group"
           >
-            <div className="size-12 rounded-xl bg-neutral-800 overflow-hidden flex-shrink-0 border border-white/10 relative">
+            <div className="size-12 rounded-xl bg-fundo-neutro-800 overflow-hidden flex-shrink-0 border border-linha relative">
               {cover ? (
                 <SmartImg
                   src={cover}
@@ -888,24 +888,24 @@ export function MusicPlayer({
                   alt={currentTrack.titulo}
                   className="size-full object-cover"
                   fallback={
-                    <div className="size-full grid place-items-center bg-neutral-800">
-                      <Disc className="size-6 text-emerald-400" />
+                    <div className="size-full grid place-items-center bg-fundo-neutro-800">
+                      <Disc className="size-6 text-texto-esmeralda-400" />
                     </div>
                   }
                 />
               ) : (
-                <div className="size-full grid place-items-center bg-neutral-800">
-                  <Disc className="size-6 text-emerald-400" />
+                <div className="size-full grid place-items-center bg-fundo-neutro-800">
+                  <Disc className="size-6 text-texto-esmeralda-400" />
                 </div>
               )}
             </div>
 
             <div className="min-w-0 flex-1">
-              <h4 className="text-xs font-black text-white truncate group-hover:text-emerald-400 transition-colors">
+              <h4 className="text-xs font-black text-white truncate group-hover:text-texto-esmeralda-400 transition-colors">
                 {currentTrack.titulo}
               </h4>
               <div className="flex items-center gap-1.5">
-                <p className="text-[11px] font-medium text-neutral-400 truncate">
+                <p className="text-[11px] font-medium text-texto-secundario-4 truncate">
                   {currentTrack.artista}
                 </p>
               </div>
@@ -916,14 +916,14 @@ export function MusicPlayer({
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={togglePlay}
-              className="size-10 rounded-full bg-emerald-500 text-black grid place-items-center active:scale-90 transition-transform shadow-md"
+              className="size-10 rounded-full bg-fundo-esmeralda-500 text-black grid place-items-center active:scale-90 transition-transform shadow-md"
             >
               {isPlaying ? <Pause className="size-5" /> : <Play className="size-5 ml-0.5" />}
             </button>
 
             <button
               onClick={playNext}
-              className="p-2 text-neutral-400 hover:text-white active:scale-90 transition-transform"
+              className="p-2 text-texto-secundario-4 hover:text-white active:scale-90 transition-transform"
             >
               <SkipForward className="size-5" />
             </button>
@@ -931,7 +931,7 @@ export function MusicPlayer({
             <button
               onClick={() => setIsExpanded(true)}
               title="Expandir Player"
-              className="p-2 text-neutral-400 hover:text-white"
+              className="p-2 text-texto-secundario-4 hover:text-white"
             >
               <Maximize2 className="size-4" />
             </button>
@@ -939,7 +939,7 @@ export function MusicPlayer({
             <button
               onClick={onClose}
               title="Fechar Player"
-              className="p-2 text-neutral-400 hover:text-red-400"
+              className="p-2 text-texto-secundario-4 hover:text-texto-vermelho-400"
             >
               <X className="size-4" />
             </button>

@@ -37,7 +37,7 @@ function AwardsAnterior() {
       <header className="flex items-center gap-3 mb-6">
         <button
           onClick={() => navigate({ to: "/acervo" })}
-          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+          className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center"
         >
           <ChevronLeft className="size-5" />
         </button>

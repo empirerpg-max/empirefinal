@@ -152,28 +152,28 @@ export function MeuImperio({
       <Grupo titulo="Economia" ordem={2}>
         <LinhaImperio
           icone={Target}
-          cor="bg-sky-500"
+          cor="bg-fundo-ceu-500"
           rotulo="Ponto"
           apoio="Distribuir pontos, playlists e tabela de valores"
           to="/ponto"
         />
         <LinhaImperio
           icone={ShoppingBag}
-          cor="bg-emerald-500"
+          cor="bg-fundo-esmeralda-500"
           rotulo="Market"
           apoio="Produtos e Spotlight Banner"
           to="/market"
         />
         <LinhaImperio
           icone={Gavel}
-          cor="bg-amber-500"
+          cor="bg-fundo-ambar-500"
           rotulo="Leilão"
           apoio={apoios.leilaoAberto ? "1 leilão em andamento" : undefined}
           to="/market/leilao"
         />
         <LinhaImperio
           icone={Star}
-          cor="bg-purple-500"
+          cor="bg-fundo-roxo-500"
           rotulo="Como ganhar prestígio"
           to="/market/regras"
         />
@@ -183,14 +183,14 @@ export function MeuImperio({
       <Grupo titulo="Estúdio" ordem={3}>
         <LinhaImperio
           icone={PenLine}
-          cor="bg-violet-600"
+          cor="bg-fundo-violeta-600"
           rotulo="Meus lançamentos"
           apoio="Editar músicas, vídeos, álbuns e pre-saves"
           to="/meus-lancamentos"
         />
         <LinhaImperio
           icone={UserCog}
-          cor="bg-fuchsia-600"
+          cor="bg-fundo-fucsia-600"
           rotulo="Configurar meus perfis"
           apoio="Instagram, Twitter e TikTok do seu artista"
           to="/social/perfis"
@@ -198,7 +198,7 @@ export function MeuImperio({
         {/* MeusSpotlightBanners fica no início da Gestão (Gestao.tsx). */}
         <LinhaImperio
           icone={Image}
-          cor="bg-sky-500"
+          cor="bg-fundo-ceu-500"
           rotulo="Meus Spotlight Banners"
           apoio="Ver e excluir"
           to={GESTAO}
@@ -206,7 +206,7 @@ export function MeuImperio({
         {performancePendentes > 0 && (
           <LinhaImperio
             icone={Mic2}
-            cor="bg-pink-500"
+            cor="bg-fundo-rosa-500"
             rotulo="Performance Award"
             apoio={`${performancePendentes} ${performancePendentes === 1 ? "pendente" : "pendentes"}`}
             to={GESTAO}
@@ -217,7 +217,7 @@ export function MeuImperio({
 
       {/* 6. Biblioteca (decisão do dono, 06/12): a Biblioteca completa mora só no Catálogo; aqui uma linha que leva até ela. */}
       <Grupo titulo="Biblioteca" id="biblioteca" ordem={4}>
-        <LinhaImperio icone={Library} cor="bg-violet-600" rotulo="Biblioteca" apoio="Playlists, salvos e mais" to="/empire-play/biblioteca" />
+        <LinhaImperio icone={Library} cor="bg-fundo-violeta-600" rotulo="Biblioteca" apoio="Playlists, salvos e mais" to="/empire-play/biblioteca" />
       </Grupo>
 
       {/* 7. Premiações e festivais. Linhas de apoio do protótipo com os dados que o app já tem (abertas agora). */}
@@ -225,7 +225,7 @@ export function MeuImperio({
         {/* Protótipo: a 1ª linha abre a aba Início › Premiações (empilha: 1 voltar volta aqui). */}
         <LinhaImperio
           icone={Trophy}
-          cor="bg-amber-500"
+          cor="bg-fundo-ambar-500"
           rotulo="Abrir Premiações"
           apoio="Abertas agora, resultados e seus prêmios"
           to="/"
@@ -233,14 +233,14 @@ export function MeuImperio({
         />
         <LinhaImperio
           icone={Trophy}
-          cor="bg-amber-500"
+          cor="bg-fundo-ambar-500"
           rotulo={apoios.indicar ? `Indicar ao ${apoios.indicar.premiacao}` : "Indicar"}
           apoio={apoios.indicar ? `Aberto até ${apoios.indicar.encerramento}` : undefined}
           to="/premiacoes/indicar"
         />
         <LinhaImperio
           icone={Star}
-          cor="bg-rose-600"
+          cor="bg-fundo-rosado-600"
           rotulo="Votação"
           apoio={
             !apoios.votacao
@@ -253,13 +253,13 @@ export function MeuImperio({
         />
         <LinhaImperio
           icone={Archive}
-          cor="bg-slate-500"
+          cor="bg-fundo-ardosia-500"
           rotulo="Prêmios já ganhos (retroativo)"
           to="/premiacoes"
         />
         <LinhaImperio
           icone={Ticket}
-          cor="bg-pink-500"
+          cor="bg-fundo-rosa-500"
           rotulo="Inscrição em festival"
           apoio={apoios.festival}
           to="/festivais/inscricao"
@@ -271,7 +271,7 @@ export function MeuImperio({
         <Grupo titulo="Modo admin" ordem={6}>
           <LinhaImperio
             icone={UserCog}
-            cor="bg-amber-500"
+            cor="bg-fundo-ambar-500"
             rotulo={`Vendo como "${login?.usuario ?? ""}" — Voltar a ser admin`}
             onClick={imp.handleVoltarAdmin}
             destaque
@@ -292,28 +292,28 @@ export function MeuImperio({
             )}
             <LinhaImperio
               icone={Users}
-              cor="bg-red-700"
+              cor="bg-fundo-vermelho-700"
               rotulo="Gestão de usuários"
               apoio="Deslogar, bloquear e desbloquear jogadores"
               to="/gestao-usuarios"
             />
             <LinhaImperio
               icone={Activity}
-              cor="bg-sky-500"
+              cor="bg-fundo-ceu-500"
               rotulo="Uso do app"
               apoio="Telas e ações mais usadas na semana"
               to="/uso-do-app"
             />
             <LinhaImperio
               icone={Bug}
-              cor="bg-amber-500"
+              cor="bg-fundo-ambar-500"
               rotulo="Beta test"
               apoio="Chave e reportes do Beta"
               to="/beta-admin"
             />
             <LinhaImperio
               icone={ListChecks}
-              cor="bg-amber-500"
+              cor="bg-fundo-ambar-500"
               rotulo="Registro de álbuns pendente"
               apoio="Reenviar linhas de 1º mês que falharam"
               to="/registro-album-pendente"
@@ -341,7 +341,7 @@ export function MeuImperio({
         {user?.id ? (
           <LinhaImperio
             icone={Bell}
-            cor="bg-rose-600"
+            cor="bg-fundo-rosado-600"
             rotulo="Notificações"
             apoio="O que receber no celular"
             to="/notificacoes"
@@ -349,13 +349,13 @@ export function MeuImperio({
         ) : null}
         <LinhaImperio
           icone={Megaphone}
-          cor="bg-sky-500"
+          cor="bg-fundo-ceu-500"
           rotulo="Canais oficiais"
           to="/acesso-rapido"
         />
         <LinhaImperio
           icone={HelpCircle}
-          cor="bg-slate-500"
+          cor="bg-fundo-ardosia-500"
           rotulo="Como usar (tutorial)"
           apoio="Beta test e versão anterior"
           to="/tutorial"

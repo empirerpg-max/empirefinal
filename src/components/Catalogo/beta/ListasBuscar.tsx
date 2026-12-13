@@ -257,12 +257,12 @@ export function ListaVideos({ texto }: { texto: string }) {
                     <CapaDoVideo v={v} />
                   )}
                   <span className="absolute inset-0 grid place-items-center">
-                    <span className="grid size-11 place-items-center rounded-full bg-red-600/80 text-white backdrop-blur-sm">
+                    <span className="grid size-11 place-items-center rounded-full bg-fundo-vermelho-600-80 text-white backdrop-blur-sm">
                       <Play aria-hidden="true" className="ml-0.5 size-5 fill-white" />
                     </span>
                   </span>
                   {v.tipo_video && (
-                    <span {...(primeiro ? { "data-inv": "CA-videos-6" } : {})} className="absolute left-2 top-2 max-w-[70%] break-words rounded-md bg-black/80 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white/90">
+                    <span {...(primeiro ? { "data-inv": "CA-videos-6" } : {})} className="absolute left-2 top-2 max-w-[70%] break-words rounded-md bg-veu-80 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white/90">
                       {v.tipo_video}
                     </span>
                   )}
@@ -375,7 +375,7 @@ export function ListaAlbuns({ texto }: { texto: string }) {
                       fallback={<span className="grid size-full place-items-center text-texto-secundario"><Disc3 aria-hidden="true" className="size-12" /></span>}
                     />
                     {a.faixas > 0 && (
-                      <span {...(ehPrimeiroAtual ? { "data-inv": "CA-albuns-4" } : {})} className="absolute bottom-2 right-2 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] text-white">
+                      <span {...(ehPrimeiroAtual ? { "data-inv": "CA-albuns-4" } : {})} className="absolute bottom-2 right-2 rounded-md bg-veu-80 px-2 py-0.5 font-mono text-[10px] text-white">
                         {faixas(a.faixas)}
                       </span>
                     )}

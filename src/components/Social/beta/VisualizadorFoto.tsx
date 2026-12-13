@@ -9,7 +9,7 @@ export function VisualizadorFoto({ url, aoFechar }: { url: string; aoFechar: () 
       role="dialog"
       aria-label="Foto"
       data-peca-social="foto"
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-veu-90 p-4"
       onClick={() => fechar()}
     >
       <button
@@ -17,7 +17,7 @@ export function VisualizadorFoto({ url, aoFechar }: { url: string; aoFechar: () 
         onClick={() => fechar()}
         aria-label="Fechar"
         style={{ top: "min(calc(env(safe-area-inset-top) + 14px), 10vh)" }}
-        className="absolute right-4 grid size-11 place-items-center rounded-full bg-white/15 text-white active:scale-90"
+        className="absolute right-4 grid size-11 place-items-center rounded-full bg-superficie-3 text-white active:scale-90"
       >
         <X aria-hidden="true" className="size-5" />
       </button>

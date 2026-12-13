@@ -139,14 +139,14 @@ export function PlayerExpandidoBeta({
                     )}
                     {c.carregando && (
                       <Aviso>
-                        <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent motion-reduce:animate-none" />
-                        <p className="text-xs font-semibold text-emerald-400">Carregando áudio...</p>
+                        <div className="mx-auto size-8 animate-spin rounded-full border-2 border-linha-esmeralda-500 border-t-transparent motion-reduce:animate-none" />
+                        <p className="text-xs font-semibold text-texto-esmeralda-400">Carregando áudio...</p>
                       </Aviso>
                     )}
                     {c.erroAudio !== null && (
                       <Aviso>
-                        <p className="text-xs font-semibold text-red-400">Não foi possível carregar o áudio. Tente novamente em instantes.</p>
-                        {c.erroAudio && <p className="font-mono text-[10px] text-red-300/70">{c.erroAudio}</p>}
+                        <p className="text-xs font-semibold text-texto-vermelho-400">Não foi possível carregar o áudio. Tente novamente em instantes.</p>
+                        {c.erroAudio && <p className="font-mono text-[10px] text-texto-vermelho-300-70">{c.erroAudio}</p>}
                       </Aviso>
                     )}
                   </div>
@@ -247,7 +247,7 @@ export function PlayerExpandidoBeta({
 }
 
 function Aviso({ children }: { children: ReactNode }) {
-  return <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/80 p-4 text-center backdrop-blur-sm">{children}</div>;
+  return <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-veu-80 p-4 text-center backdrop-blur-sm">{children}</div>;
 }
 
 /**
@@ -289,7 +289,7 @@ function LugarDoVideo({ ativo, aoMedir }: { ativo: boolean; aoMedir: (r: Retangu
       aoMedirRef.current(null);
     };
   }, [ativo]);
-  return <div ref={ref} className="size-full bg-black" />;
+  return <div ref={ref} className="size-full bg-veu-100" />;
 }
 
 /** Letra no lugar da capa: sincronizada (LRC) quando houver, com a mesma lógica do player de hoje. */

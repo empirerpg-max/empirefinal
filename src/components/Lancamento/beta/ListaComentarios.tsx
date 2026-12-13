@@ -139,7 +139,7 @@ export function ListaComentarios(p: Props) {
                 </b>
                 {hora && <span className="text-[12.5px] text-texto-secundario">· {hora}</span>}
                 {mostrarNota && c.nota ? (
-                  <span data-inv="TP-18" className="rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10.5px] font-bold text-emerald-400">
+                  <span data-inv="TP-18" className="rounded border border-linha-esmeralda-500-20 bg-fundo-esmeralda-500-10 px-1.5 py-0.5 text-[10.5px] font-bold text-texto-esmeralda-400">
                     {c.nota} likes
                   </span>
                 ) : null}

@@ -59,7 +59,7 @@ export function Biblioteca({
       salvos.status === "loading" ? (
         <div className="space-y-2">
           {[1, 2].map((i) => (
-            <div key={i} className="h-14 rounded-2xl bg-white/5 animate-pulse" />
+            <div key={i} className="h-14 rounded-2xl bg-superficie-1 animate-pulse" />
           ))}
         </div>
       ) : salvos.status === "ok" && salvos.data.length > 0 ? (
@@ -67,9 +67,9 @@ export function Biblioteca({
           {salvos.data.map((t, i) => (
             <div
               key={`${t.drive_url}-${i}`}
-              className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-white/10"
+              className="flex items-center gap-3 p-2.5 rounded-2xl bg-superficie-1 border border-linha"
             >
-              <div className="size-11 rounded-xl bg-secondary overflow-hidden flex-shrink-0 border border-white/10 grid place-items-center">
+              <div className="size-11 rounded-xl bg-secondary overflow-hidden flex-shrink-0 border border-linha grid place-items-center">
                 {t.capa_url ? (
                   <img
                     src={driveImg(t.capa_url, 100)}
@@ -101,7 +101,7 @@ export function Biblioteca({
     ) : minhasPlaylists.status === "loading" ? (
       <div className="space-y-2">
         {[1, 2].map((i) => (
-          <div key={i} className="h-14 rounded-2xl bg-white/5 animate-pulse" />
+          <div key={i} className="h-14 rounded-2xl bg-superficie-1 animate-pulse" />
         ))}
       </div>
     ) : minhasPlaylists.status === "ok" && minhasPlaylists.data.length > 0 ? (
@@ -112,9 +112,9 @@ export function Biblioteca({
             to="/empire-play/playlists/$id"
             params={{ id: p.id! }}
             onClick={aoTocarLink(navegar && (() => navegar({ to: "/empire-play/playlists/$id", params: { id: p.id! } })))}
-            className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/[0.08] transition-all"
+            className="flex items-center gap-3 p-2.5 rounded-2xl bg-superficie-1 border border-linha hover:bg-white/[0.08] transition-all"
           >
-            <div className="size-11 rounded-xl bg-secondary overflow-hidden flex-shrink-0 border border-white/10 grid place-items-center">
+            <div className="size-11 rounded-xl bg-secondary overflow-hidden flex-shrink-0 border border-linha grid place-items-center">
               {p.capa_url ? (
                 <img
                   src={driveImg(p.capa_url, 100)}
@@ -152,7 +152,7 @@ export function Biblioteca({
 
   return (
     <section className="mb-8">
-      <div className="grid grid-cols-2 gap-2 p-1 bg-white/5 border border-white/10 rounded-2xl mb-3">
+      <div className="grid grid-cols-2 gap-2 p-1 bg-superficie-1 border border-linha rounded-2xl mb-3">
         <button
           onClick={() => {
             haptic.selection();

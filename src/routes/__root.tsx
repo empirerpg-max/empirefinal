@@ -161,11 +161,11 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-veu-80 backdrop-blur-md">
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="w-full max-w-sm bg-card border border-white/10 rounded-[3rem] p-6 shadow-2xl relative max-h-[85vh] flex flex-col"
+        className="w-full max-w-sm bg-card border border-linha rounded-[3rem] p-6 shadow-2xl relative max-h-[85vh] flex flex-col"
       >
         <button
           onClick={onClose}
@@ -179,7 +179,7 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
           Vincule existentes ou crie um novo
         </p>
 
-        <div className="grid grid-cols-2 gap-2 p-1 bg-white/[0.03] border border-white/5 rounded-2xl mb-4">
+        <div className="grid grid-cols-2 gap-2 p-1 bg-white/[0.03] border border-linha-2 rounded-2xl mb-4">
           <button
             onClick={() => setTab("link")}
             className={`py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${tab === "link" ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground"}`}
@@ -202,7 +202,7 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Buscar artista..."
-                className="w-full h-11 bg-white/5 border border-white/10 rounded-2xl pl-10 pr-4 text-sm font-bold uppercase tracking-tighter outline-none focus:border-primary/40"
+                className="w-full h-11 bg-superficie-1 border border-linha rounded-2xl pl-10 pr-4 text-sm font-bold uppercase tracking-tighter outline-none focus:border-primary/40"
               />
             </div>
 
@@ -225,10 +225,10 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
                     <button
                       key={a.nome}
                       onClick={() => toggle(a.nome)}
-                      className={`w-full flex items-center gap-3 p-3 rounded-2xl border transition-all text-left ${isSel ? "bg-primary/15 border-primary/40" : "bg-white/[0.03] border-white/5 hover:bg-white/[0.06]"}`}
+                      className={`w-full flex items-center gap-3 p-3 rounded-2xl border transition-all text-left ${isSel ? "bg-primary/15 border-primary/40" : "bg-white/[0.03] border-linha-2 hover:bg-white/[0.06]"}`}
                     >
                       <div
-                        className={`size-5 rounded-md border-2 flex-shrink-0 grid place-items-center transition-all ${isSel ? "bg-primary border-primary" : "border-white/20"}`}
+                        className={`size-5 rounded-md border-2 flex-shrink-0 grid place-items-center transition-all ${isSel ? "bg-primary border-primary" : "border-linha-4"}`}
                       >
                         {isSel && (
                           <span className="text-[10px] font-black text-primary-foreground">✓</span>
@@ -273,22 +273,22 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
                 value={novoNome}
                 onChange={(e) => setNovoNome(e.target.value)}
                 placeholder="Ex: Lana Empire"
-                className="w-full h-12 bg-white/5 border border-white/10 rounded-2xl px-4 text-sm font-bold outline-none focus:border-primary/40"
+                className="w-full h-12 bg-superficie-1 border border-linha rounded-2xl px-4 text-sm font-bold outline-none focus:border-primary/40"
               />
             </div>
             <div>
               <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1.5 block">
                 Foto do artista
               </label>
-              <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl p-3">
-                <div className="size-14 shrink-0 rounded-xl overflow-hidden bg-white/5 border border-white/10 grid place-items-center">
+              <div className="flex items-center gap-3 bg-superficie-1 border border-linha rounded-2xl p-3">
+                <div className="size-14 shrink-0 rounded-xl overflow-hidden bg-superficie-1 border border-linha grid place-items-center">
                   {novoFotoPreview ? (
                     <img src={novoFotoPreview} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <User className="size-5 text-muted-foreground/40" />
                   )}
                 </div>
-                <label className="flex-1 cursor-pointer px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-center text-[11px] font-black uppercase tracking-widest border border-white/10 transition">
+                <label className="flex-1 cursor-pointer px-4 py-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-center text-[11px] font-black uppercase tracking-widest border border-linha transition">
                   {novoFotoFile ? "Trocar foto" : "Selecionar foto"}
                   <input
                     type="file"
@@ -313,7 +313,7 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
               <select
                 value={novoGravadora}
                 onChange={(e) => setNovoGravadora(e.target.value)}
-                className="w-full h-12 bg-white/5 border border-white/10 rounded-2xl px-4 text-sm font-bold outline-none focus:border-primary/40 appearance-none"
+                className="w-full h-12 bg-superficie-1 border border-linha rounded-2xl px-4 text-sm font-bold outline-none focus:border-primary/40 appearance-none"
               >
                 <option value="" disabled>
                   Selecione a gravadora
@@ -967,16 +967,16 @@ function RootInner() {
       {/* Modais Globais */}
       <AnimatePresence>
         {showIdModal && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-veu-80 backdrop-blur-md">
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-sm bg-card border border-white/10 rounded-[3rem] p-8 shadow-2xl relative"
+              className="w-full max-w-sm bg-card border border-linha rounded-[3rem] p-8 shadow-2xl relative"
             >
               <button
                 onClick={() => setShowIdModal(false)}
-                className="absolute top-6 right-6 p-2 rounded-full hover:bg-white/5 transition-colors"
+                className="absolute top-6 right-6 p-2 rounded-full hover:bg-superficie-1 transition-colors"
               >
                 <X className="size-5 text-muted-foreground" />
               </button>
@@ -999,7 +999,7 @@ function RootInner() {
                     value={manualId}
                     onChange={(e) => setManualId(e.target.value)}
                     placeholder="DIGITE SEU ID"
-                    className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-3xl px-6 font-black text-center text-xl outline-none focus:border-primary/50 transition-all placeholder:text-white/10"
+                    className="w-full h-20 bg-superficie-1 border-2 border-linha rounded-3xl px-6 font-black text-center text-xl outline-none focus:border-primary/50 transition-all placeholder:text-white/10"
                   />
                   {!manualId && (
                     <span className="absolute left-1/2 -translate-x-1/2 bottom-3 animate-pulse text-[11px] font-black text-primary uppercase">
@@ -1011,7 +1011,7 @@ function RootInner() {
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <button
                     onClick={() => setShowIdModal(false)}
-                    className="h-16 rounded-[2rem] bg-white/5 border border-white/10 font-black uppercase text-[10px] tracking-widest active:scale-95 transition-all hover:bg-white/10"
+                    className="h-16 rounded-[2rem] bg-superficie-1 border border-linha font-black uppercase text-[10px] tracking-widest active:scale-95 transition-all hover:bg-superficie-2"
                   >
                     Voltar
                   </button>

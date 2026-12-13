@@ -116,7 +116,7 @@ function ArtistaSelect({
       <button
         type="button"
         onClick={() => setAberto((v) => !v)}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition"
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition"
       >
         <span className="flex-1 min-w-0 text-left truncate">
           {selecionado ? `${selecionado.nome} — R$ ${formatMoeda(selecionado.saldoEcoin)}` : placeholder || "Selecione"}
@@ -125,7 +125,7 @@ function ArtistaSelect({
       </button>
 
       {aberto && (
-        <div className="absolute z-10 top-full left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-white/10 bg-[#11141c] shadow-xl shadow-black/40 py-1.5">
+        <div className="absolute z-10 top-full left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-linha bg-[#11141c] shadow-xl shadow-veu-40 py-1.5">
           {artistas.map((a) => (
             <button
               key={a.nome}
@@ -134,7 +134,7 @@ function ArtistaSelect({
                 onChange(a.nome);
                 setAberto(false);
               }}
-              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-white/5 transition ${
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-superficie-1 transition ${
                 a.nome === value ? "bg-primary/10" : ""
               }`}
             >
@@ -177,7 +177,7 @@ function MusicaSelect({
           setAberto((v) => !v);
         }}
         disabled={opcoes.length === 0}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition disabled:opacity-50"
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition disabled:opacity-50"
       >
         <span className="flex-1 min-w-0 text-left truncate">
           {value || (opcoes.length === 0 ? vazioLabel || "Nenhuma música desse artista nos charts" : placeholder || "Selecione")}
@@ -186,15 +186,15 @@ function MusicaSelect({
       </button>
 
       {aberto && opcoes.length > 0 && (
-        <div className="absolute z-10 top-full left-0 right-0 mt-1.5 rounded-2xl border border-white/10 bg-[#11141c] shadow-xl shadow-black/40 overflow-hidden">
-          <div className="p-1.5 border-b border-white/10">
+        <div className="absolute z-10 top-full left-0 right-0 mt-1.5 rounded-2xl border border-linha bg-[#11141c] shadow-xl shadow-veu-40 overflow-hidden">
+          <div className="p-1.5 border-b border-linha">
             <input
               autoFocus
               type="text"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar..."
-              className="w-full px-2.5 py-2 bg-white/5 rounded-xl text-sm outline-none placeholder:text-muted-foreground"
+              className="w-full px-2.5 py-2 bg-superficie-1 rounded-xl text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
           <div className="max-h-48 overflow-y-auto py-1.5">
@@ -209,7 +209,7 @@ function MusicaSelect({
                 onChange(titulo);
                 setAberto(false);
               }}
-              className={`w-full px-3 py-2 text-left text-sm truncate hover:bg-white/5 transition ${
+              className={`w-full px-3 py-2 text-left text-sm truncate hover:bg-superficie-1 transition ${
                 titulo === value ? "bg-primary/10" : ""
               }`}
             >
@@ -453,7 +453,7 @@ function MarketPage() {
       />
 
       <header className="relative flex items-center gap-3 mb-5">
-        <Link to="/" className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center shrink-0">
+        <Link to="/" className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center shrink-0">
           <ChevronLeft className="size-5" />
         </Link>
         <div className="flex-1 min-w-0">
@@ -466,7 +466,7 @@ function MarketPage() {
           to="/market/regras"
           onClick={() => haptic.selection()}
           aria-label="Entenda os prestígios"
-          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center shrink-0 hover:bg-white/10 transition"
+          className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center shrink-0 hover:bg-superficie-2 transition"
         >
           <Info className="size-4" />
         </Link>
@@ -485,7 +485,7 @@ function MarketPage() {
           </div>
           {artistas.length > 0 && (
             <>
-              <div className="w-px bg-white/10 shrink-0" />
+              <div className="w-px bg-superficie-2 shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-2xl font-black truncate">{formatMoeda(artistas.reduce((s, a) => s + a.saldoEcoin, 0))}</p>
                 <p className="text-[11px] text-muted-foreground font-bold mt-0.5 truncate">
@@ -498,7 +498,7 @@ function MarketPage() {
       </div>
 
       {artistas.length > 0 && (
-        <div className="mb-6 p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+        <div className="mb-6 p-4 rounded-2xl bg-white/[0.03] border border-linha">
           <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1">
             <Sparkles className="size-3" /> ECoin por artista
           </p>
@@ -521,7 +521,7 @@ function MarketPage() {
               key={categoria}
               href={`#cat-${categoria}`}
               onClick={() => haptic.selection()}
-              className="shrink-0 flex flex-col items-center gap-1.5 min-w-[68px] max-w-[96px] px-2 py-3 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] transition text-center"
+              className="shrink-0 flex flex-col items-center gap-1.5 min-w-[68px] max-w-[96px] px-2 py-3 rounded-2xl bg-white/[0.03] border border-linha hover:bg-white/[0.06] transition text-center"
             >
               <span className="text-primary shrink-0">{ICONES[itensDaCategoria[0]?.icone] || <ShoppingBag className="size-6" />}</span>
               <span className="text-[9px] font-black uppercase tracking-wide leading-tight">{categoria}</span>
@@ -533,9 +533,9 @@ function MarketPage() {
       {artistas.length > 0 && (
         <button
           onClick={abrirBannerModal}
-          className="w-full flex items-center gap-4 p-4 mb-6 rounded-2xl bg-gradient-to-r from-amber-500/15 to-primary/10 border border-amber-400/25 hover:border-amber-400/40 transition-all text-left"
+          className="w-full flex items-center gap-4 p-4 mb-6 rounded-2xl bg-gradient-to-r from-fundo-ambar-500-15 to-primary/10 border border-linha-ambar-400-25 hover:border-linha-ambar-400-40 transition-all text-left"
         >
-          <div className="size-12 rounded-xl bg-amber-400/20 text-amber-300 grid place-items-center shrink-0">
+          <div className="size-12 rounded-xl bg-fundo-ambar-400-20 text-texto-ambar-300 grid place-items-center shrink-0">
             <Radio className="size-6" />
           </div>
           <div className="flex-1 min-w-0">
@@ -551,8 +551,8 @@ function MarketPage() {
         {itens === null
           ? [1, 2, 3, 4].map((i) => (
               <div key={i} className="grid grid-cols-2 gap-3">
-                <div className="aspect-[4/3] rounded-2xl bg-white/5 animate-pulse" />
-                <div className="aspect-[4/3] rounded-2xl bg-white/5 animate-pulse" />
+                <div className="aspect-[4/3] rounded-2xl bg-superficie-1 animate-pulse" />
+                <div className="aspect-[4/3] rounded-2xl bg-superficie-1 animate-pulse" />
               </div>
             ))
           : grupos.map(({ categoria, itens: itensDaCategoria }) => (
@@ -569,7 +569,7 @@ function MarketPage() {
                       <button
                         key={item.id}
                         onClick={() => abrirCompra(item)}
-                        className={`text-left rounded-2xl bg-white/[0.03] border border-white/10 overflow-hidden transition-all ${
+                        className={`text-left rounded-2xl bg-white/[0.03] border border-linha overflow-hidden transition-all ${
                           ehLeilao ? "col-span-2" : ""
                         } ${bloqueadoAniversario ? "opacity-50" : "hover:bg-white/[0.06]"}`}
                       >
@@ -584,15 +584,15 @@ function MarketPage() {
                                 })
                               : <ShoppingBag className="size-7 opacity-90" />}
                           </span>
-                          <span className="absolute top-2 left-2 text-[8px] font-black uppercase tracking-wide text-white/50 bg-black/30 px-1.5 py-0.5 rounded-full">
+                          <span className="absolute top-2 left-2 text-[8px] font-black uppercase tracking-wide text-white/50 bg-veu-30 px-1.5 py-0.5 rounded-full">
                             Arte
                           </span>
                           {ehLeilao ? (
-                            <span className="absolute top-2 right-2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 text-white text-[10px] font-black uppercase">
+                            <span className="absolute top-2 right-2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-veu-55 text-white text-[10px] font-black uppercase">
                               <Gavel className="size-3" /> Leilão
                             </span>
                           ) : bloqueadoAniversario ? (
-                            <span className="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-black/55 text-muted-foreground text-[9px] font-black uppercase">
+                            <span className="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-veu-55 text-muted-foreground text-[9px] font-black uppercase">
                               Bloqueado
                             </span>
                           ) : (
@@ -617,12 +617,12 @@ function MarketPage() {
 
       {comprando && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm grid place-items-end sm:place-items-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-veu-70 backdrop-blur-sm grid place-items-end sm:place-items-center p-0 sm:p-4"
           onClick={() => !submitting && setComprando(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl p-6 border border-white/10"
+            className="w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl p-6 border border-linha"
           >
             <div className="size-12 rounded-xl bg-primary/15 text-primary grid place-items-center mb-3">
               {ICONES[comprando.icone] || <ShoppingBag className="size-6" />}
@@ -653,7 +653,7 @@ function MarketPage() {
                       className={`py-2.5 px-1 rounded-xl text-[10px] font-black uppercase tracking-wide text-center truncate transition ${
                         boostPlataforma === p.valor
                           ? "bg-primary text-primary-foreground"
-                          : "bg-white/5 border border-white/10 text-muted-foreground"
+                          : "bg-superficie-1 border border-linha text-muted-foreground"
                       }`}
                     >
                       {p.label}
@@ -685,12 +685,12 @@ function MarketPage() {
                   value={detalhe}
                   onChange={(e) => setDetalhe(e.target.value)}
                   placeholder={comprando.detalhePlaceholder}
-                  className="w-full mb-4 px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition"
+                  className="w-full mb-4 px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition"
                 />
               )
             )}
 
-            <div className="flex items-center justify-between mb-4 p-3 rounded-xl bg-white/5">
+            <div className="flex items-center justify-between mb-4 p-3 rounded-xl bg-superficie-1">
               <span className="text-xs font-bold text-muted-foreground">Custo</span>
               <span className="flex items-center gap-1 text-sm font-black text-primary">
                 <Coins className="size-4" />
@@ -702,7 +702,7 @@ function MarketPage() {
               <button
                 onClick={() => setComprando(null)}
                 disabled={submitting}
-                className="py-3 rounded-full bg-white/5 border border-white/10 font-black text-xs uppercase tracking-wider disabled:opacity-50"
+                className="py-3 rounded-full bg-superficie-1 border border-linha font-black text-xs uppercase tracking-wider disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -727,14 +727,14 @@ function MarketPage() {
 
       {bannerModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm grid place-items-end sm:place-items-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-veu-70 backdrop-blur-sm grid place-items-end sm:place-items-center p-0 sm:p-4"
           onClick={() => !bannerSubmitting && setBannerModalOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl p-6 border border-white/10 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl p-6 border border-linha max-h-[90vh] overflow-y-auto"
           >
-            <div className="size-12 rounded-xl bg-amber-400/20 text-amber-300 grid place-items-center mb-3">
+            <div className="size-12 rounded-xl bg-fundo-ambar-400-20 text-texto-ambar-300 grid place-items-center mb-3">
               <Radio className="size-6" />
             </div>
             <h3 className="text-lg font-black uppercase tracking-tight mb-1">Spotlight Banner</h3>
@@ -756,7 +756,7 @@ function MarketPage() {
                   className={`py-2.5 px-2 rounded-xl text-[10px] font-black uppercase tracking-wide text-center transition ${
                     bannerPlataforma === p.valor
                       ? "bg-primary text-primary-foreground"
-                      : "bg-white/5 border border-white/10 text-muted-foreground"
+                      : "bg-superficie-1 border border-linha text-muted-foreground"
                   }`}
                 >
                   {p.label}
@@ -774,7 +774,7 @@ function MarketPage() {
                 type="button"
                 onClick={() => bannerOpcoes.length > 0 && setBannerOpcaoAberto((v) => !v)}
                 disabled={bannerOpcoes.length === 0}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition disabled:opacity-50"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition disabled:opacity-50"
               >
                 <Disc className="size-4 text-muted-foreground shrink-0" />
                 <span className="flex-1 min-w-0 text-left truncate">
@@ -790,8 +790,8 @@ function MarketPage() {
               </button>
 
               {bannerOpcaoAberto && bannerOpcoes.length > 0 && (
-                <div className="mt-1.5 rounded-2xl border border-white/10 bg-[#11141c] shadow-xl shadow-black/40 overflow-hidden">
-                  <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10">
+                <div className="mt-1.5 rounded-2xl border border-linha bg-[#11141c] shadow-xl shadow-veu-40 overflow-hidden">
+                  <div className="flex items-center gap-2 px-3 py-2 border-b border-linha">
                     <Search className="size-4 text-muted-foreground shrink-0" />
                     <input
                       type="text"
@@ -819,14 +819,14 @@ function MarketPage() {
                             setBannerOpcaoTopicoId(o.topicoId);
                             setBannerOpcaoAberto(false);
                           }}
-                          className={`w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-white/5 transition ${
+                          className={`w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-superficie-1 transition ${
                             o.topicoId === bannerOpcaoTopicoId ? "bg-primary/10" : ""
                           }`}
                         >
                           <Disc className="size-4 text-muted-foreground shrink-0" />
                           <span className="flex-1 min-w-0 truncate text-sm">{o.titulo}</span>
                           {o.tipo === "albuns" && (
-                            <span className="shrink-0 text-[9px] font-black uppercase tracking-wide text-muted-foreground bg-white/10 px-2 py-0.5 rounded-full">
+                            <span className="shrink-0 text-[9px] font-black uppercase tracking-wide text-muted-foreground bg-superficie-2 px-2 py-0.5 rounded-full">
                               Álbum
                             </span>
                           )}
@@ -841,7 +841,7 @@ function MarketPage() {
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1.5">
               Imagem do banner (corte 3:1)
             </p>
-            <label className="block border-2 border-dashed border-white/15 rounded-2xl p-4 text-center cursor-pointer hover:border-white/25 transition mb-4">
+            <label className="block border-2 border-dashed border-linha-3 rounded-2xl p-4 text-center cursor-pointer hover:border-linha-5 transition mb-4">
               {bannerImagePreview ? (
                 <img src={bannerImagePreview} alt="" className="w-full aspect-[3/1] object-cover rounded-xl" />
               ) : (
@@ -866,7 +866,7 @@ function MarketPage() {
               />
             </label>
 
-            <div className="flex items-center justify-between mb-4 p-3 rounded-xl bg-white/5">
+            <div className="flex items-center justify-between mb-4 p-3 rounded-xl bg-superficie-1">
               <span className="text-xs font-bold text-muted-foreground">Custo</span>
               <span className="flex items-center gap-1 text-sm font-black text-primary">
                 <Coins className="size-4" />
@@ -878,7 +878,7 @@ function MarketPage() {
               <button
                 onClick={() => setBannerModalOpen(false)}
                 disabled={bannerSubmitting}
-                className="py-3 rounded-full bg-white/5 border border-white/10 font-black text-xs uppercase tracking-wider disabled:opacity-50"
+                className="py-3 rounded-full bg-superficie-1 border border-linha font-black text-xs uppercase tracking-wider disabled:opacity-50"
               >
                 Cancelar
               </button>

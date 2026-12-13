@@ -114,10 +114,10 @@ function RegistroAlbumPendente() {
         jogador já está salvo; aqui você só reenvia a linha extra.
       </p>
 
-      {erro && <p className="text-sm text-red-400">{erro}</p>}
+      {erro && <p className="text-sm text-texto-vermelho-400">{erro}</p>}
 
       {fila.length > 0 && (
-        <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2 min-w-0">
+        <div className="p-3 rounded-2xl bg-white/[0.03] border border-linha-2 space-y-2 min-w-0">
           <p className="font-black uppercase text-xs tracking-widest truncate">
             Fila semanal (sexta 12h)
           </p>
@@ -143,7 +143,7 @@ function RegistroAlbumPendente() {
       )}
 
       {retro.length > 0 && (
-        <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2 min-w-0">
+        <div className="p-3 rounded-2xl bg-white/[0.03] border border-linha-2 space-y-2 min-w-0">
           <p className="font-black uppercase text-xs tracking-widest truncate">
             Retroativo da exceção
           </p>
@@ -156,7 +156,7 @@ function RegistroAlbumPendente() {
                 <b>{r.jogador}</b> · {r.album}
               </span>
               <span
-                className={`shrink-0 font-black uppercase ${r.jaGravado ? "text-white/40" : r.categoria ? "text-primary" : "text-red-400"}`}
+                className={`shrink-0 font-black uppercase ${r.jaGravado ? "text-white/40" : r.categoria ? "text-primary" : "text-texto-vermelho-400"}`}
               >
                 {r.jaGravado
                   ? "Gravado"
@@ -183,7 +183,7 @@ function RegistroAlbumPendente() {
       {lista?.map((p) => (
         <div
           key={p.id}
-          className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2 min-w-0"
+          className="p-3 rounded-2xl bg-white/[0.03] border border-linha-2 space-y-2 min-w-0"
         >
           <div className="min-w-0">
             <p className="font-bold text-sm truncate">{p.jogador}</p>
@@ -210,7 +210,7 @@ function RegistroAlbumPendente() {
               type="button"
               disabled={!!ocupado}
               onClick={() => agir(p.id, "descartar")}
-              className="min-w-0 flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-white/5 text-white/80 font-black text-xs uppercase disabled:opacity-50"
+              className="min-w-0 flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-superficie-1 text-white/80 font-black text-xs uppercase disabled:opacity-50"
             >
               <Trash2 className="size-4 shrink-0" />
               <span className="truncate">Descartar</span>

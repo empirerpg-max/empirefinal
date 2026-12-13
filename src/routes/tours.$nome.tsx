@@ -218,16 +218,16 @@ function TourDetails() {
           <SmartImg
             src={tour.capaUrl}
             size={800}
-            className="w-full h-full object-cover scale-105 blur-[2px] opacity-40 bg-black"
+            className="w-full h-full object-cover scale-105 blur-[2px] opacity-40 bg-veu-100"
             alt=""
             fallback={
-              <div className="w-full h-full bg-black flex items-center justify-center opacity-30">
+              <div className="w-full h-full bg-veu-100 flex items-center justify-center opacity-30">
                 <Crown className="size-40 text-primary" />
               </div>
             }
           />
         ) : (
-          <div className="w-full h-full bg-black flex items-center justify-center opacity-30">
+          <div className="w-full h-full bg-veu-100 flex items-center justify-center opacity-30">
             <Crown className="size-40 text-primary" />
           </div>
         )}
@@ -235,7 +235,7 @@ function TourDetails() {
 
         <Link
           to="/tours"
-          className="absolute top-6 left-6 z-30 size-12 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10 flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
+          className="absolute top-6 left-6 z-30 size-12 rounded-2xl bg-veu-40 backdrop-blur-xl border border-linha flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
         >
           <ChevronLeft className="size-6" />
         </Link>
@@ -244,7 +244,7 @@ function TourDetails() {
           <button
             onClick={() => setEditandoInfo(true)}
             title="Editar título/capa da turnê"
-            className="absolute top-6 right-6 z-30 size-12 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10 flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
+            className="absolute top-6 right-6 z-30 size-12 rounded-2xl bg-veu-40 backdrop-blur-xl border border-linha flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
           >
             <Pencil className="size-5" />
           </button>
@@ -252,7 +252,7 @@ function TourDetails() {
 
         <div className="absolute inset-x-6 bottom-8 z-20">
           <div className="flex flex-col items-center text-center">
-            <div className="size-20 rounded-[2.5rem] overflow-hidden border-2 border-primary/30 shadow-2xl mb-4 rotate-[-3deg] bg-black">
+            <div className="size-20 rounded-[2.5rem] overflow-hidden border-2 border-primary/30 shadow-2xl mb-4 rotate-[-3deg] bg-veu-100">
               {tour.capaUrl ? (
                 <SmartImg src={tour.capaUrl} size={400} className="w-full h-full object-cover" alt={tour.artista} fallback={<Crown className="size-10 m-auto text-primary" />} />
               ) : (
@@ -270,11 +270,11 @@ function TourDetails() {
             <h1 className="text-3xl font-black italic uppercase tracking-tighter leading-none mb-2 drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
               {tour.nomeTurne}
             </h1>
-            <div className="mt-2 px-6 py-3 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 backdrop-blur-xl flex flex-col items-center">
-              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-500/60 mb-1">
+            <div className="mt-2 px-6 py-3 rounded-3xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-20 backdrop-blur-xl flex flex-col items-center">
+              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-texto-esmeralda-500-60 mb-1">
                 Arrecadação em tempo real
               </span>
-              <span className="text-2xl font-black italic tracking-tighter text-emerald-400">
+              <span className="text-2xl font-black italic tracking-tighter text-texto-esmeralda-400">
                 {fmtMoney(tour.arrecadacaoTempoReal)}
               </span>
             </div>
@@ -290,14 +290,14 @@ function TourDetails() {
         </div>
 
         {!tour.sistemaNovo && (
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">
+          <div className="p-4 rounded-2xl bg-fundo-ambar-500-10 border border-linha-ambar-500-20 text-texto-ambar-300 text-xs font-medium">
             Esta é uma turnê do sistema antigo — fica só como histórico, sem novas ações.
           </div>
         )}
 
         {tour.sistemaNovo && (
           <>
-            <section className="p-5 rounded-[2rem] bg-card border border-white/5">
+            <section className="p-5 rounded-[2rem] bg-card border border-linha-2">
               <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-3">
                 Calendário da turnê
               </h3>
@@ -337,7 +337,7 @@ function TourDetails() {
                 Central de notícias
               </h3>
               {feed.length === 0 ? (
-                <div className="py-16 text-center bg-card rounded-[2rem] border border-dashed border-white/5">
+                <div className="py-16 text-center bg-card rounded-[2rem] border border-dashed border-linha-2">
                   <Camera className="size-10 text-muted-foreground/10 mx-auto mb-3" />
                   <p className="text-xs text-muted-foreground italic">
                     Nenhuma novidade postada ainda. As ações do dia do show aparecem aqui.
@@ -412,8 +412,8 @@ function normalizeId(v: string) {
 
 function StatMini({ icon, value, label }: { icon: React.ReactNode; value: React.ReactNode; label: string }) {
   return (
-    <div className="flex-1 p-3 rounded-2xl bg-card border border-white/5 flex flex-col items-center text-center">
-      <div className="size-7 rounded-lg bg-white/5 grid place-items-center mb-1.5 text-primary">{icon}</div>
+    <div className="flex-1 p-3 rounded-2xl bg-card border border-linha-2 flex flex-col items-center text-center">
+      <div className="size-7 rounded-lg bg-superficie-1 grid place-items-center mb-1.5 text-primary">{icon}</div>
       <span className="text-base font-black tracking-tight leading-none mb-0.5">{value}</span>
       <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/40">{label}</span>
     </div>
@@ -425,11 +425,11 @@ function ShowRow({ show }: { show: TourShow }) {
   return (
     <div
       className={`p-4 rounded-3xl border transition-all ${
-        show.soldOut ? "bg-amber-500/5 border-amber-500/20" : "bg-card border-white/5"
+        show.soldOut ? "bg-fundo-ambar-500-5 border-linha-ambar-500-20" : "bg-card border-linha-2"
       }`}
     >
       <div className="flex items-center gap-4">
-        <div className="size-14 rounded-2xl flex flex-col items-center justify-center shrink-0 border bg-white/5 border-white/5 text-muted-foreground">
+        <div className="size-14 rounded-2xl flex flex-col items-center justify-center shrink-0 border bg-superficie-1 border-linha-2 text-muted-foreground">
           <span className="text-[10px] font-black uppercase opacity-70">show</span>
           <span className="text-lg font-black tracking-tighter leading-none">{show.numero}</span>
         </div>
@@ -441,7 +441,7 @@ function ShowRow({ show }: { show: TourShow }) {
         </div>
         <div className="text-right shrink-0">
           {show.soldOut ? (
-            <div className="px-2 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] font-black uppercase rounded-lg">
+            <div className="px-2 py-1 bg-fundo-ambar-500-10 border border-linha-ambar-500-20 text-texto-ambar-500 text-[10px] font-black uppercase rounded-lg">
               SOLD OUT
             </div>
           ) : show.acoes.length > 0 ? (
@@ -458,17 +458,17 @@ function ShowRow({ show }: { show: TourShow }) {
           </span>
           <span>{pct}%</span>
         </div>
-        <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+        <div className="h-1.5 bg-superficie-1 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all ${
-              show.soldOut ? "bg-amber-500" : "bg-gradient-to-r from-primary/60 to-primary"
+              show.soldOut ? "bg-fundo-ambar-500" : "bg-gradient-to-r from-primary/60 to-primary"
             }`}
             style={{ width: `${pct}%` }}
           />
         </div>
         <div className="flex justify-between text-[10px] font-black uppercase tracking-wider pt-1">
           <span className="text-muted-foreground">
-            Receita: <span className="text-emerald-400">{fmtMoney(show.receita)}</span>
+            Receita: <span className="text-texto-esmeralda-400">{fmtMoney(show.receita)}</span>
           </span>
         </div>
       </div>
@@ -539,7 +539,7 @@ function ShowFeedPost({
   return (
     <div
       id={`show-comentar-${show.numero}`}
-      className="rounded-[2rem] bg-card border border-white/5 overflow-hidden scroll-mt-6"
+      className="rounded-[2rem] bg-card border border-linha-2 overflow-hidden scroll-mt-6"
     >
       {ultimaAcao?.fotoUrl && (
         <SmartImg src={ultimaAcao.fotoUrl} size={800} alt="" className="w-full aspect-video object-cover" />
@@ -554,7 +554,7 @@ function ShowFeedPost({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {show.soldOut && (
-              <div className="px-2 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] font-black uppercase rounded-lg">
+              <div className="px-2 py-1 bg-fundo-ambar-500-10 border border-linha-ambar-500-20 text-texto-ambar-500 text-[10px] font-black uppercase rounded-lg">
                 SOLD OUT
               </div>
             )}
@@ -562,7 +562,7 @@ function ShowFeedPost({
               <button
                 onClick={onEditar}
                 title="Editar post"
-                className="size-7 rounded-lg bg-white/5 border border-white/10 text-neutral-400 hover:text-white grid place-items-center transition"
+                className="size-7 rounded-lg bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-white grid place-items-center transition"
               >
                 <Pencil className="size-3.5" />
               </button>
@@ -572,7 +572,7 @@ function ShowFeedPost({
 
         {ultimaAcao && <p className="text-sm text-white/90 leading-relaxed">{ultimaAcao.texto}</p>}
 
-        <div className="pt-2 border-t border-white/5 space-y-2">
+        <div className="pt-2 border-t border-linha-2 space-y-2">
           {comentarios === null ? (
             <div className="flex justify-center py-2 opacity-40">
               <Loader2 className="size-4 animate-spin" />
@@ -592,7 +592,7 @@ function ShowFeedPost({
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && enviar()}
               placeholder="Comente e ganhe prestígio..."
-              className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-600"
+              className="flex-1 bg-superficie-1 border border-linha rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-600"
             />
             <button
               onClick={enviar}
@@ -733,8 +733,8 @@ function TourActionModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[150] bg-neutral-950/98 backdrop-blur-3xl flex flex-col animate-in slide-in-from-bottom overflow-hidden">
-      <div className="p-4 sm:p-6 border-b border-white/10 flex items-center justify-between bg-neutral-900/90 shrink-0">
+    <div className="fixed inset-0 z-[150] bg-fundo-neutro-950-98 backdrop-blur-3xl flex flex-col animate-in slide-in-from-bottom overflow-hidden">
+      <div className="p-4 sm:p-6 border-b border-linha flex items-center justify-between bg-fundo-neutro-900-90 shrink-0">
         <div>
           <span className="text-[10px] font-mono font-black uppercase text-primary/80 block">
             Ação de hoje
@@ -745,7 +745,7 @@ function TourActionModal({
         </div>
         <button
           onClick={onClose}
-          className="p-2.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition"
+          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
         >
           <X className="size-5" />
         </button>
@@ -753,10 +753,10 @@ function TourActionModal({
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 pb-32">
         <div>
-          <p className="text-[11px] font-black uppercase text-neutral-400 mb-1">
+          <p className="text-[11px] font-black uppercase text-texto-secundario-4 mb-1">
             Escolha A ação de hoje
           </p>
-          <p className="text-[11px] text-neutral-500 mb-2">
+          <p className="text-[11px] text-texto-secundario-2 mb-2">
             Qualquer uma garante sold out — escolha só pelo clima que você quer registrar. Só dá pra fazer
             uma, sem voltar atrás depois.
           </p>
@@ -768,7 +768,7 @@ function TourActionModal({
                 className={`flex flex-col items-center gap-1.5 p-4 rounded-2xl border transition ${
                   tipo === t.tipo
                     ? "bg-primary/10 border-primary/40 text-primary"
-                    : "bg-neutral-900/60 border-white/5 text-neutral-300"
+                    : "bg-fundo-neutro-900-60 border-linha-2 text-texto-secundario-3"
                 }`}
               >
                 {t.icon}
@@ -782,16 +782,16 @@ function TourActionModal({
 
         {config.precisaFoto && (
           <div>
-            <p className="text-[11px] font-black uppercase text-neutral-400 mb-2">Foto</p>
+            <p className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2">Foto</p>
             <div className="flex items-center gap-3">
-              <div className="size-16 rounded-xl bg-neutral-900 border border-white/10 overflow-hidden shrink-0 grid place-items-center">
+              <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha overflow-hidden shrink-0 grid place-items-center">
                 {fotoUrl ? (
-                  <SmartImg src={fotoUrl} size={200} alt="" className="size-full object-cover" fallback={<ImagePlus className="size-6 text-neutral-600" />} />
+                  <SmartImg src={fotoUrl} size={200} alt="" className="size-full object-cover" fallback={<ImagePlus className="size-6 text-texto-neutro-600" />} />
                 ) : (
-                  <ImagePlus className="size-6 text-neutral-600" />
+                  <ImagePlus className="size-6 text-texto-neutro-600" />
                 )}
               </div>
-              <label className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-black uppercase cursor-pointer transition">
+              <label className="px-4 py-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-white text-xs font-black uppercase cursor-pointer transition">
                 {uploading ? "Enviando..." : "Escolher foto"}
                 <input
                   type="file"
@@ -812,25 +812,25 @@ function TourActionModal({
         )}
 
         <div>
-          <p className="text-[11px] font-black uppercase text-neutral-400 mb-2">Resumo</p>
+          <p className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2">Resumo</p>
           <textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             rows={4}
             placeholder="Conte como foi..."
-            className="w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-600 resize-none"
+            className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-600 resize-none"
           />
         </div>
 
-        <p className="text-[11px] text-neutral-500">
+        <p className="text-[11px] text-texto-secundario-2">
           Ao publicar como <span className="text-white font-black">{config.label}</span>, esse show vira{" "}
           <span className="text-primary font-black">sold out</span> na hora — não dá pra voltar atrás.
         </p>
 
-        {erro && <p className="text-xs text-red-400 font-bold">{erro}</p>}
+        {erro && <p className="text-xs text-texto-vermelho-400 font-bold">{erro}</p>}
       </div>
 
-      <div className="p-4 sm:p-6 border-t border-white/10 bg-neutral-900/90 shrink-0">
+      <div className="p-4 sm:p-6 border-t border-linha bg-fundo-neutro-900-90 shrink-0">
         <button
           onClick={enviar}
           disabled={enviando}
@@ -922,8 +922,8 @@ function EditAcaoModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[150] bg-neutral-950/98 backdrop-blur-3xl flex flex-col animate-in slide-in-from-bottom overflow-hidden">
-      <div className="p-4 sm:p-6 border-b border-white/10 flex items-center justify-between bg-neutral-900/90 shrink-0">
+    <div className="fixed inset-0 z-[150] bg-fundo-neutro-950-98 backdrop-blur-3xl flex flex-col animate-in slide-in-from-bottom overflow-hidden">
+      <div className="p-4 sm:p-6 border-b border-linha flex items-center justify-between bg-fundo-neutro-900-90 shrink-0">
         <div>
           <span className="text-[10px] font-mono font-black uppercase text-primary/80 block">
             Editar post
@@ -934,7 +934,7 @@ function EditAcaoModal({
         </div>
         <button
           onClick={onClose}
-          className="p-2.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition"
+          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
         >
           <X className="size-5" />
         </button>
@@ -942,16 +942,16 @@ function EditAcaoModal({
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 pb-32">
         <div>
-          <p className="text-[11px] font-black uppercase text-neutral-400 mb-2">Foto (opcional)</p>
+          <p className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2">Foto (opcional)</p>
           <div className="flex items-center gap-3">
-            <div className="size-16 rounded-xl bg-neutral-900 border border-white/10 overflow-hidden shrink-0 grid place-items-center">
+            <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha overflow-hidden shrink-0 grid place-items-center">
               {fotoUrl ? (
-                <SmartImg src={fotoUrl} size={200} alt="" className="size-full object-cover" fallback={<ImagePlus className="size-5 text-neutral-600" />} />
+                <SmartImg src={fotoUrl} size={200} alt="" className="size-full object-cover" fallback={<ImagePlus className="size-5 text-texto-neutro-600" />} />
               ) : (
-                <ImagePlus className="size-5 text-neutral-600" />
+                <ImagePlus className="size-5 text-texto-neutro-600" />
               )}
             </div>
-            <label className="px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold uppercase tracking-wide cursor-pointer transition">
+            <label className="px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white text-xs font-bold uppercase tracking-wide cursor-pointer transition">
               {uploading ? <Loader2 className="size-4 animate-spin" /> : fotoUrl ? "Trocar" : "Escolher"}
               <input
                 type="file"
@@ -971,20 +971,20 @@ function EditAcaoModal({
         </div>
 
         <div>
-          <p className="text-[11px] font-black uppercase text-neutral-400 mb-2">Texto</p>
+          <p className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2">Texto</p>
           <textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             rows={6}
             placeholder="O que rolou nesse show..."
-            className="w-full bg-neutral-900 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-primary/40 resize-none"
+            className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl px-4 py-3 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-primary/40 resize-none"
           />
         </div>
 
         {erro && <p className="text-xs text-destructive">{erro}</p>}
       </div>
 
-      <div className="p-4 sm:p-6 border-t border-white/10 bg-neutral-900/90 shrink-0">
+      <div className="p-4 sm:p-6 border-t border-linha bg-fundo-neutro-900-90 shrink-0">
         <button
           onClick={salvar}
           disabled={enviando || uploading}
@@ -1076,8 +1076,8 @@ function EditTourInfoModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[150] bg-neutral-950/98 backdrop-blur-3xl flex flex-col animate-in slide-in-from-bottom overflow-hidden">
-      <div className="p-4 sm:p-6 border-b border-white/10 flex items-center justify-between bg-neutral-900/90 shrink-0">
+    <div className="fixed inset-0 z-[150] bg-fundo-neutro-950-98 backdrop-blur-3xl flex flex-col animate-in slide-in-from-bottom overflow-hidden">
+      <div className="p-4 sm:p-6 border-b border-linha flex items-center justify-between bg-fundo-neutro-900-90 shrink-0">
         <div>
           <span className="text-[10px] font-mono font-black uppercase text-primary/80 block">
             Editar turnê
@@ -1086,7 +1086,7 @@ function EditTourInfoModal({
         </div>
         <button
           onClick={onClose}
-          className="p-2.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition"
+          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
         >
           <X className="size-5" />
         </button>
@@ -1094,8 +1094,8 @@ function EditTourInfoModal({
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 pb-32">
         <div>
-          <p className="text-[11px] font-black uppercase text-neutral-400 mb-2">Capa</p>
-          <label className="block aspect-video w-full rounded-2xl bg-neutral-900 border border-white/10 overflow-hidden cursor-pointer relative">
+          <p className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2">Capa</p>
+          <label className="block aspect-video w-full rounded-2xl bg-fundo-neutro-900 border border-linha overflow-hidden cursor-pointer relative">
             {capaUrl ? (
               <SmartImg
                 src={capaUrl}
@@ -1104,17 +1104,17 @@ function EditTourInfoModal({
                 className="w-full h-full object-cover"
                 fallback={
                   <div className="w-full h-full grid place-items-center">
-                    <ImagePlus className="size-8 text-neutral-600" />
+                    <ImagePlus className="size-8 text-texto-neutro-600" />
                   </div>
                 }
               />
             ) : (
               <div className="w-full h-full grid place-items-center">
-                <ImagePlus className="size-8 text-neutral-600" />
+                <ImagePlus className="size-8 text-texto-neutro-600" />
               </div>
             )}
             {uploading && (
-              <div className="absolute inset-0 bg-black/60 grid place-items-center">
+              <div className="absolute inset-0 bg-veu-60 grid place-items-center">
                 <Loader2 className="size-6 animate-spin text-white" />
               </div>
             )}
@@ -1135,19 +1135,19 @@ function EditTourInfoModal({
         </div>
 
         <div>
-          <p className="text-[11px] font-black uppercase text-neutral-400 mb-2">Nome da turnê</p>
+          <p className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2">Nome da turnê</p>
           <input
             type="text"
             value={nome}
             onChange={(e) => setNome(e.target.value)}
-            className="w-full bg-neutral-900 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-primary/40"
+            className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl px-4 py-3 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-primary/40"
           />
         </div>
 
         {erro && <p className="text-xs text-destructive">{erro}</p>}
       </div>
 
-      <div className="p-4 sm:p-6 border-t border-white/10 bg-neutral-900/90 shrink-0">
+      <div className="p-4 sm:p-6 border-t border-linha bg-fundo-neutro-900-90 shrink-0">
         <button
           onClick={salvar}
           disabled={enviando || uploading}

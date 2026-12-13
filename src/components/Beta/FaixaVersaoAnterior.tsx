@@ -23,7 +23,7 @@ export function FaixaVersaoAnterior() {
         <button
           type="button"
           onClick={() => setReportando(true)}
-          className="shrink-0 whitespace-nowrap rounded-full border border-white/15 px-2 py-1 font-bold leading-4 active:scale-95 transition-transform"
+          className="shrink-0 whitespace-nowrap rounded-full border border-linha-3 px-2 py-1 font-bold leading-4 active:scale-95 transition-transform"
         >
           Reportar
         </button>

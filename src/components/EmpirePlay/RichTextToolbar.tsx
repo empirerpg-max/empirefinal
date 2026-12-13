@@ -30,7 +30,7 @@ export function RichTextToolbar({ textareaRef, value, onChange }: RichTextToolba
   };
 
   const btnClass =
-    "size-11 rounded-lg grid place-items-center text-neutral-300 hover:text-white hover:bg-white/10 transition";
+    "size-11 rounded-lg grid place-items-center text-texto-secundario-3 hover:text-white hover:bg-superficie-2 transition";
 
   return (
     <div ref={wrapperRef} className="relative flex items-center mb-0.5">

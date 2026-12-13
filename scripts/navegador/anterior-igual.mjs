@@ -42,6 +42,12 @@
 // pixel reprova. Tirado dos dois lados pela mesma lição do `ganchos-r24` (uma base que já o tenha reprovaria pela própria
 // exceção). A fase 6 remove a exceção junto com o bloco. Detalhes e catracas: script-tema.mjs, scripts/script-tema.test.ts.
 //
+// EXCEÇÃO NOMEADA `tokens-de-cor` (fase 5, Modo claro): o app novo escreve a cor em token (`border-linha`)
+// onde a versão anterior escreve a classe crua do Tailwind (`border-white/10`) — 3.991 trocas em 145 arquivos,
+// com PIXEL idêntico (0 px diferente nas 8 combinações, medido). Só o nome da classe muda. O MESMO mapa é
+// aplicado aos DOIS lados do HTML, então o lado antigo passa a falar em token e o resto segue byte a byte.
+// Detalhes e catracas: tokens-de-cor.mjs, scripts/tokens-de-cor.test.ts.
+//
 // Perfis: jogador com a chave do Beta desligada; admin na versão anterior (com a faixa
 // do Beta). Sai com código 1 e grava em saida/anterior-diff/<rota>-<largura>-<perfil>.{html.diff,png}.
 
@@ -50,6 +56,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tirarGanchosR24 } from './ganchos-r24.mjs';
 import { tirarScriptTema } from './script-tema.mjs';
+import { tokenizarCores } from './tokens-de-cor.mjs';
 import { vereditoDePixels } from './veredito-pixels.mjs';
 import { ruidoEntre, unirRuidos, htmlIgualComControle } from './html-ruido.mjs';
 import { createRequire } from 'node:module';
@@ -243,7 +250,7 @@ async function pixelsDiferentes(pngA, pngB, caixas = []) {
 }
 
 let total = 0;
-let excecaoArmou = 0, excecaoOcorreu = 0, ganchosR24 = 0, scriptTema = 0;
+let excecaoArmou = 0, excecaoOcorreu = 0, ganchosR24 = 0, scriptTema = 0, tokensDeCor = 0;
 const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
@@ -259,16 +266,20 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   const gA = tirarGanchosR24(antes.html);
   const gD = tirarGanchosR24(depois.html);
   ganchosR24 += gA.n + gD.n;
-  const r24A = tirarScriptTema(gA.html);
-  const r24 = tirarScriptTema(gD.html);
-  scriptTema += r24A.n + r24.n;
+  const stA = tirarScriptTema(gA.html);
+  const stD = tirarScriptTema(gD.html);
+  scriptTema += stA.n + stD.n;
+  // Exceção `tokens-de-cor`: traduz a cor crua para o token nos DOIS lados.
+  const r24A = tokenizarCores(stA.html);
+  const r24 = tokenizarCores(stD.html);
+  tokensDeCor += r24A.n + r24.n;
   const hA = normalizarHtml(r24A.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(r24.html, { buildId: idDoBuild(depois.html), semPreload: true });
   let htmlIgual = hA === hD;
   // Controle de HTML (pendência 12, R32): o HTML difere? Captura a mesma rota do MESMO servidor mais vezes (os dois lados) e só
   // normaliza o que o controle viu mudar sozinho, linha a linha. O que o controle não produziu continua reprovando.
   let notaControleHtml = '';
   if (!htmlIgual) {
-    const norm = (h) => normalizarHtml(tirarScriptTema(tirarGanchosR24(h).html).html, { buildId: idDoBuild(h), semPreload: true });
+    const norm = (h) => normalizarHtml(tokenizarCores(tirarScriptTema(tirarGanchosR24(h).html).html).html, { buildId: idDoBuild(h), semPreload: true });
     const doAntes = [hA], doDepois = [hD];
     for (let k = 0; k < CONTROLE_HTML_CAPTURAS; k++) {
       doAntes.push(norm((await capturar(ANTES, rota, largura, perfil, depois.caminhos)).html));
@@ -351,5 +362,6 @@ if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "segu
 else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada em ${excecaoOcorreu} de ${total} combinações (R8)`);
 if (ganchosR24 > 0) console.log(`exceção "ganchos-r24" usada em ${ganchosR24} gancho(s) tirado(s) do HTML dos DOIS lados (R24, aprovada pelo dono em 10/12)`);
 if (scriptTema > 0) console.log(`exceção "script-tema" usada em ${scriptTema} bloco(s) de <script> do tema tirado(s) do HTML dos DOIS lados (fase 5, aprovada pelo dono em 13/12)`);
+if (tokensDeCor > 0) console.log(`exceção "tokens-de-cor" usada em ${tokensDeCor} classe(s) de cor traduzida(s) para token no HTML dos DOIS lados (fase 5)`);
 console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
 process.exit(falhas.length ? 1 : 0);

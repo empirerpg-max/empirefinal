@@ -68,7 +68,7 @@ const CLASSES_CHAT_DEITADO = [
   "[&_[data-lista-chat]]:bg-[linear-gradient(90deg,transparent,rgba(0,0,0,.55)_18%)]",
   "[&_[data-linha-chat]]:bg-transparent [&_[data-linha-chat]]:text-[12.5px]",
   "[&_[data-avatar-chat]]:hidden",
-  "[&_[data-rodape-chat]]:bg-black/55",
+  "[&_[data-rodape-chat]]:bg-veu-55",
   "[&_[data-caixa-beta]]:border-0 [&_[data-caixa-beta]]:bg-transparent [&_[data-caixa-beta]]:gap-1 [&_[data-caixa-beta]]:px-2",
 ].join(" ");
 
@@ -273,7 +273,7 @@ export function SalaBeta({
   const video = (
     <div
       data-video-caixa=""
-      className={deitado ? "absolute inset-y-0 bg-black" : `shrink-0 bg-black ${coluna ? "col-start-1 row-start-2" : ""}`}
+      className={deitado ? "absolute inset-y-0 bg-veu-100" : `shrink-0 bg-veu-100 ${coluna ? "col-start-1 row-start-2" : ""}`}
       // Deitado: o vídeo e os botões dele (⌄, Ao vivo, ⇄, ⛶, som) ficam fora do entalhe.
       style={deitado ? { left: "var(--recuo-esq)", right: "var(--recuo-dir)" } : undefined}
     >
@@ -438,7 +438,7 @@ export function SalaBeta({
         coluna
           ? "pointer-events-auto absolute right-0 top-0 grid min-h-0 overflow-hidden bg-background grid-cols-[minmax(0,1fr)_clamp(320px,34%,400px)] grid-rows-[auto_auto_auto_auto_auto_minmax(0,1fr)]"
           : deitado
-            ? "pointer-events-auto absolute right-0 top-0 overflow-hidden bg-black"
+            ? "pointer-events-auto absolute right-0 top-0 overflow-hidden bg-veu-100"
             : "pointer-events-auto absolute right-0 top-0 flex flex-col overflow-hidden bg-background"
       }
       style={estiloRaiz}

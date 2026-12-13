@@ -17,7 +17,20 @@ export const temaClaro = () => bloco(".tema-claro");
 export const raiz = () => bloco(":root");
 
 export type Rgb = [number, number, number];
-export function rgb(valor: string): Rgb {
+// Os tokens de véu escrevem `var(--color-white)` em vez de `white` de propósito: com a cor
+// literal o Lightning CSS dobra o color-mix em `oklab(100% 0 5.96046e-8/.1)` na hora do build,
+// e esse 5.96e-8 de croma desloca o pixel em 1 de R e 1 de G contra o que o Tailwind pinta na
+// classe crua (medido: 1.088 px no /social). Com a var ele não dobra, e o pixel bate. Aqui as
+// duas voltam a ser cor para a conta de contraste.
+const VARS_DE_COR: Record<string, string> = { "var(--color-white)": "white", "var(--color-black)": "black" };
+function semVar(valor: string): string {
+  let v = valor;
+  for (const [de, para] of Object.entries(VARS_DE_COR)) v = v.split(de).join(para);
+  return v;
+}
+
+export function rgb(entrada: string): Rgb {
+  const valor = semVar(entrada);
   const v = valor.trim();
   const h = /^#([0-9a-f]{6})$/i.exec(v);
   if (!h) throw new Error(`cor opaca em #rrggbb esperada, veio: ${v}`);
@@ -36,12 +49,14 @@ export function contraste(a: string, b: string): number {
 }
 
 /** `#rrggbb` ou `rgba(r, g, b, a)`; devolve o canal alfa (1 se opaca). */
-export function alfaDe(valor: string): number {
+export function alfaDe(entrada: string): number {
+  const valor = semVar(entrada);
   const m = /^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/.exec(valor.trim());
   return m ? Number(m[1]) : 1;
 }
 /** Cor com alfa (`#rrggbb` ou `rgba()`) composta sobre um fundo opaco `#rrggbb`; devolve `#rrggbb`. */
-export function sobre(cor: string, fundo: string): string {
+export function sobre(corEntrada: string, fundoEntrada: string): string {
+  const cor = semVar(corEntrada), fundo = semVar(fundoEntrada);
   const m = /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/.exec(cor.trim());
   if (!m) return cor.trim();
   const a = Number(m[4]);
@@ -114,7 +129,7 @@ function lerOklab(valor: string): Oklab {
 }
 /** Mesma cor em qualquer notação (hex, rgba, oklch, color-mix com transparent) -> a mesma string. */
 export function normalizar(valor: string): string {
-  const { L, a, b, alfa } = lerOklab(valor);
+  const { L, a, b, alfa } = lerOklab(semVar(valor));
   // Sem alfa, um preto "transparente" não tem cor própria; aqui toda cor tem, então comparamos tudo.
   return [L, a, b, alfa].map((n) => n.toFixed(4)).join(" ");
 }

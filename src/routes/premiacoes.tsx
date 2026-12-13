@@ -92,7 +92,7 @@ function PremiacoesPage() {
       <header className="flex items-center gap-3 mb-6">
         <button
           onClick={() => navigate({ to: "/perfil" })}
-          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+          className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -107,7 +107,7 @@ function PremiacoesPage() {
       </header>
 
       {meusArtistas.length === 0 && (
-        <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300">
+        <div className="mb-4 p-3 rounded-xl bg-fundo-ambar-500-10 border border-linha-ambar-500-20 text-[11px] text-texto-ambar-300">
           Você precisa ter um artista vinculado ao perfil pra preencher premiações.
         </div>
       )}
@@ -120,7 +120,7 @@ function PremiacoesPage() {
           <select
             value={award}
             onChange={(e) => setAward(e.target.value)}
-            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition"
+            className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition"
           >
             <option value="">Selecione...</option>
             {awards.map((a) => (
@@ -137,7 +137,7 @@ function PremiacoesPage() {
               Ano
             </label>
             {categorias === null ? (
-              <div className="h-12 rounded-2xl bg-white/5 animate-pulse" />
+              <div className="h-12 rounded-2xl bg-superficie-1 animate-pulse" />
             ) : (
               <select
                 value={ano}
@@ -145,7 +145,7 @@ function PremiacoesPage() {
                   setAno(e.target.value);
                   setCategoria("");
                 }}
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition"
+                className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition"
               >
                 <option value="">Selecione...</option>
                 {anos.map((a) => (
@@ -166,7 +166,7 @@ function PremiacoesPage() {
             <select
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition"
+              className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition"
             >
               <option value="">Selecione...</option>
               {categoriasDoAno.map((c) => (
@@ -188,7 +188,7 @@ function PremiacoesPage() {
                 value={artista}
                 onChange={(e) => setArtista(e.target.value)}
                 disabled={meusArtistas.length === 0}
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition disabled:opacity-40"
+                className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition disabled:opacity-40"
               >
                 <option value="">Selecione...</option>
                 {meusArtistas.map((a) => (
@@ -208,7 +208,7 @@ function PremiacoesPage() {
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
                 placeholder="Ex: Nome da faixa"
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition"
+                className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition"
               />
             </div>
 

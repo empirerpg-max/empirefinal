@@ -116,7 +116,7 @@ function LinhaTopico({ t, agora, aoAbrir, aoApertar }: { t: TopicoLista; agora: 
           title="Você comentou este tópico"
           role="img"
           aria-label="Você comentou este tópico"
-          className="pointer-events-none absolute left-3 top-2.5 grid size-5 place-items-center rounded-full border border-emerald-300/50 bg-emerald-500 shadow-lg"
+          className="pointer-events-none absolute left-3 top-2.5 grid size-5 place-items-center rounded-full border border-linha-esmeralda-300-50 bg-fundo-esmeralda-500 shadow-lg"
         >
           <Check aria-hidden="true" className="size-3 text-black" strokeWidth={3} />
         </span>
@@ -129,7 +129,7 @@ function LinhaTopico({ t, agora, aoAbrir, aoApertar }: { t: TopicoLista; agora: 
           onClick={() => aoAbrir(t)}
           className="absolute left-4 top-3.5 grid h-11 w-16 place-items-center"
         >
-          <span className="grid size-7 place-items-center rounded-full border border-white/20 bg-red-600/90 shadow-lg shadow-red-600/40">
+          <span className="grid size-7 place-items-center rounded-full border border-linha-4 bg-fundo-vermelho-600-90 shadow-lg shadow-fundo-vermelho-600-40">
             <Play aria-hidden="true" className="ml-0.5 size-3.5 fill-white text-white" />
           </span>
         </button>

@@ -140,10 +140,10 @@ function CollapsibleSection({
         onClick={() => setOpen((o) => !o)}
         className="w-full flex items-center justify-between gap-2 mb-3 pl-1 pr-2"
       >
-        <h2 className="text-[11px] font-black uppercase text-neutral-400 flex items-center gap-1.5">
+        <h2 className="text-[11px] font-black uppercase text-texto-secundario-4 flex items-center gap-1.5">
           {title}
           {typeof count === "number" && (
-            <span className="px-1.5 py-0.5 rounded-full bg-white/5 text-[9.5px] font-black text-muted-foreground">
+            <span className="px-1.5 py-0.5 rounded-full bg-superficie-1 text-[9.5px] font-black text-muted-foreground">
               {count}
             </span>
           )}
@@ -273,7 +273,7 @@ function ToursIndex() {
         )}
       </header>
 
-      <div className="flex gap-1 p-1 bg-card rounded-2xl border border-white/5 mb-6">
+      <div className="flex gap-1 p-1 bg-card rounded-2xl border border-linha-2 mb-6">
         <button
           onClick={() => setAba("central")}
           className={`flex-1 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wide transition ${
@@ -311,7 +311,7 @@ function ToursIndex() {
               <p className="text-xs font-bold uppercase tracking-widest">Carregando turnês...</p>
             </div>
           ) : rankingRentaveis.length === 0 ? (
-            <div className="rounded-3xl bg-white/[0.03] border border-dashed border-white/10 p-12 text-center">
+            <div className="rounded-3xl bg-white/[0.03] border border-dashed border-linha p-12 text-center">
               <div className="size-16 rounded-full bg-muted/20 text-muted-foreground grid place-items-center mx-auto mb-4">
                 <Trophy className="size-8" />
               </div>
@@ -337,7 +337,7 @@ function ToursIndex() {
                   <Loader2 className="size-6 animate-spin" />
                 </div>
               ) : minhasTurnes.length === 0 ? (
-                <div className="rounded-2xl bg-white/[0.03] border border-dashed border-white/10 p-6 text-center">
+                <div className="rounded-2xl bg-white/[0.03] border border-dashed border-linha p-6 text-center">
                   <p className="text-sm text-muted-foreground">
                     Você ainda não tem nenhuma turnê. Que tal criar a primeira?
                   </p>
@@ -353,7 +353,7 @@ function ToursIndex() {
           )}
 
           <section className="mb-8">
-            <h2 className="text-[11px] font-black uppercase text-neutral-400 mb-3 pl-1">
+            <h2 className="text-[11px] font-black uppercase text-texto-secundario-4 mb-3 pl-1">
               Turnês em Andamento
             </h2>
             {publicasError ? (
@@ -363,7 +363,7 @@ function ToursIndex() {
                 <Loader2 className="size-6 animate-spin" />
               </div>
             ) : outrasEmAndamento.length === 0 ? (
-              <div className="rounded-2xl bg-white/[0.03] border border-dashed border-white/10 p-6 text-center">
+              <div className="rounded-2xl bg-white/[0.03] border border-dashed border-linha p-6 text-center">
                 <p className="text-sm text-muted-foreground">
                   Nenhum outro jogador com turnê em andamento no momento.
                 </p>
@@ -388,7 +388,7 @@ function ToursIndex() {
               <p className="text-xs font-bold uppercase tracking-widest">Carregando turnês...</p>
             </div>
           ) : finalizados.length === 0 ? (
-            <div className="rounded-3xl bg-white/[0.03] border border-dashed border-white/10 p-12 text-center">
+            <div className="rounded-3xl bg-white/[0.03] border border-dashed border-linha p-12 text-center">
               <div className="size-16 rounded-full bg-muted/20 text-muted-foreground grid place-items-center mx-auto mb-4">
                 <Mic2 className="size-8" />
               </div>
@@ -428,7 +428,7 @@ function MissoesCarousel({ missoes }: { missoes: Missao[] }) {
   return (
     <section className="mb-8">
       <div className="flex items-center justify-between mb-3 px-1">
-        <h2 className="text-[11px] font-black uppercase text-neutral-400">Suas próximas missões</h2>
+        <h2 className="text-[11px] font-black uppercase text-texto-secundario-4">Suas próximas missões</h2>
         <span className="text-[10px] font-bold text-muted-foreground/60">
           {missoes.length} {missoes.length === 1 ? "show" : "shows"}
         </span>
@@ -446,8 +446,8 @@ function MissoesCarousel({ missoes }: { missoes: Missao[] }) {
               to="/tours/$nome"
               params={{ nome: m.artista }}
               search={{ id: m.idUnico }}
-              className={`group shrink-0 w-[188px] rounded-3xl border overflow-hidden shadow-xl shadow-black/10 transition hover:scale-[1.02] active:scale-[0.97] ${
-                m.hoje ? "bg-amber-500/10 border-amber-500/40" : "bg-card border-white/5 hover:border-white/15"
+              className={`group shrink-0 w-[188px] rounded-3xl border overflow-hidden shadow-xl shadow-veu-10 transition hover:scale-[1.02] active:scale-[0.97] ${
+                m.hoje ? "bg-fundo-ambar-500-10 border-linha-ambar-500-40" : "bg-card border-linha-2 hover:border-linha-3"
               }`}
             >
               {/* "Lado da imagem" simplificado — sem capa aqui, então usa uma
@@ -455,13 +455,13 @@ function MissoesCarousel({ missoes }: { missoes: Missao[] }) {
                   mesmo peso visual do card de turnê. */}
               <div
                 className={`h-2 w-full ${
-                  m.hoje ? "bg-gradient-to-r from-amber-400 to-amber-600" : "bg-gradient-to-r from-primary to-fuchsia-600"
+                  m.hoje ? "bg-gradient-to-r from-fundo-ambar-400 to-fundo-ambar-600" : "bg-gradient-to-r from-primary to-fundo-fucsia-600"
                 }`}
               />
               <div className="p-3.5">
                 <span
                   className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[9.5px] font-black uppercase tracking-wide mb-2.5 ${
-                    m.hoje ? "bg-amber-500 text-black" : "bg-white/5 text-muted-foreground border border-white/10"
+                    m.hoje ? "bg-fundo-ambar-500 text-black" : "bg-superficie-1 text-muted-foreground border border-linha"
                   }`}
                 >
                   {m.hoje ? "● Hoje" : `Em ${m.diasRestantes} dia${m.diasRestantes === 1 ? "" : "s"}`}
@@ -473,8 +473,8 @@ function MissoesCarousel({ missoes }: { missoes: Missao[] }) {
                 <p className="text-[10px] text-muted-foreground font-medium mb-2.5">
                   {m.cidade} · {m.data}
                 </p>
-                <div className="rounded-xl bg-white/5 border border-white/5 px-2.5 py-2">
-                  <p className="flex items-center gap-1.5 text-[9.5px] font-black uppercase text-emerald-400">
+                <div className="rounded-xl bg-superficie-1 border border-linha-2 px-2.5 py-2">
+                  <p className="flex items-center gap-1.5 text-[9.5px] font-black uppercase text-texto-esmeralda-400">
                     <Flame className="size-3" />
                     Qualquer ação = sold out
                   </p>
@@ -502,11 +502,11 @@ function RankingRentaveis({ turnes }: { turnes: TourCard[] }) {
     <CollapsibleSection
       title={
         <span className="flex items-center gap-1.5">
-          <Trophy className="size-3.5 text-amber-400" /> Turnês Mais Rentáveis
+          <Trophy className="size-3.5 text-texto-ambar-400" /> Turnês Mais Rentáveis
         </span>
       }
     >
-      <div className="rounded-3xl bg-card border border-white/5 divide-y divide-white/5 overflow-hidden shadow-xl shadow-black/10">
+      <div className="rounded-3xl bg-card border border-linha-2 divide-y divide-linha-2 overflow-hidden shadow-xl shadow-veu-10">
         {turnes.map((t, i) => (
           <Link
             key={t.idUnico}
@@ -524,7 +524,7 @@ function RankingRentaveis({ turnes }: { turnes: TourCard[] }) {
               </p>
               <p className="text-sm font-bold truncate">{t.nomeTurne}</p>
             </div>
-            <span className="shrink-0 text-sm font-black text-emerald-400">
+            <span className="shrink-0 text-sm font-black text-texto-esmeralda-400">
               {fmtMoney(t.arrecadacaoTempoReal)}
             </span>
           </Link>
@@ -546,7 +546,7 @@ function FeedGlobal({ feed }: { feed: FeedItem[] | null }) {
 
   return (
     <section className="mb-8">
-      <h2 className="text-[11px] font-black uppercase text-neutral-400 mb-3 pl-1">Central de Notícias</h2>
+      <h2 className="text-[11px] font-black uppercase text-texto-secundario-4 mb-3 pl-1">Central de Notícias</h2>
       {!feed ? (
         <div className="flex justify-center py-8 opacity-50">
           <Loader2 className="size-6 animate-spin" />
@@ -562,7 +562,7 @@ function FeedGlobal({ feed }: { feed: FeedItem[] | null }) {
               hash="central-noticias"
               className="block group"
             >
-              <div className="rounded-3xl bg-card border border-white/5 overflow-hidden shadow-xl shadow-black/10 transition hover:scale-[1.01] active:scale-[0.98] hover:border-white/15">
+              <div className="rounded-3xl bg-card border border-linha-2 overflow-hidden shadow-xl shadow-veu-10 transition hover:scale-[1.01] active:scale-[0.98] hover:border-linha-3">
                 {item.fotoUrl ? (
                   <div className="relative">
                     <SmartImg
@@ -571,13 +571,13 @@ function FeedGlobal({ feed }: { feed: FeedItem[] | null }) {
                       alt=""
                       className="w-full aspect-[16/8.5] object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/15 via-transparent to-fuchsia-600/15" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/15 via-transparent to-fundo-fucsia-600-15" />
                     {item.soldOut && (
-                      <span className="absolute top-3 right-3 px-2 py-1 rounded-full bg-amber-500 text-black text-[9.5px] font-black uppercase">
+                      <span className="absolute top-3 right-3 px-2 py-1 rounded-full bg-fundo-ambar-500 text-black text-[9.5px] font-black uppercase">
                         Sold Out
                       </span>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-veu-90 via-veu-40 to-transparent">
                       <p className="text-[10px] font-black uppercase text-primary tracking-wide">
                         {item.artista}
                       </p>
@@ -587,7 +587,7 @@ function FeedGlobal({ feed }: { feed: FeedItem[] | null }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="h-2 w-full bg-gradient-to-r from-primary to-fuchsia-600" />
+                  <div className="h-2 w-full bg-gradient-to-r from-primary to-fundo-fucsia-600" />
                 )}
                 <div className="p-4">
                   {!item.fotoUrl && (
@@ -596,7 +596,7 @@ function FeedGlobal({ feed }: { feed: FeedItem[] | null }) {
                         {item.artista} · {item.local}
                       </p>
                       {item.soldOut && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[9.5px] font-black uppercase shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-fundo-ambar-500-10 border border-linha-ambar-500-20 text-texto-ambar-500 text-[9.5px] font-black uppercase shrink-0">
                           Sold Out
                         </span>
                       )}
@@ -620,7 +620,7 @@ function FeedGlobal({ feed }: { feed: FeedItem[] | null }) {
             <button
               type="button"
               onClick={() => setVerTudo(true)}
-              className="w-full py-2.5 rounded-2xl bg-white/[0.03] border border-white/5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition"
+              className="w-full py-2.5 rounded-2xl bg-white/[0.03] border border-linha-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition"
             >
               Ver mais ({feed.length - FEED_PREVIEW_COUNT})
             </button>
@@ -644,7 +644,7 @@ function TourCardItem({ t }: { t: TourCard }) {
 
   return (
     <Link to="/tours/$nome" params={{ nome: t.artista }} search={{ id: t.idUnico }} className="block group">
-      <div className="relative overflow-hidden rounded-3xl bg-card border border-white/5 transition-all hover:scale-[1.01] active:scale-[0.98] shadow-2xl shadow-black/20">
+      <div className="relative overflow-hidden rounded-3xl bg-card border border-linha-2 transition-all hover:scale-[1.01] active:scale-[0.98] shadow-2xl shadow-veu-20">
         {/* Lado da imagem — capa + gradiente, nome da turnê e artista sobrepostos */}
         <div className="relative h-36 overflow-hidden">
           {t.capaUrl ? (
@@ -654,26 +654,26 @@ function TourCardItem({ t }: { t: TourCard }) {
               alt={t.artista}
               className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               fallback={
-                <div className="absolute inset-0 bg-slate-900 grid place-items-center">
+                <div className="absolute inset-0 bg-fundo-ardosia-900 grid place-items-center">
                   <Crown className="size-12 text-primary/30" />
                 </div>
               }
             />
           ) : (
-            <div className="absolute inset-0 bg-slate-900 grid place-items-center">
+            <div className="absolute inset-0 bg-fundo-ardosia-900 grid place-items-center">
               <Crown className="size-12 text-primary/30" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-transparent to-fuchsia-600/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-veu-90 via-veu-40 to-veu-10" />
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-transparent to-fundo-fucsia-600-20" />
 
           <div className="absolute top-3 left-4 right-4 flex items-center gap-2">
             <span className="text-[11px] font-black uppercase tracking-widest text-white/90 drop-shadow">
               {t.artista}
             </span>
             {t.status === "Em andamento" && (
-              <span className="flex items-center gap-1 text-[10px] font-black uppercase text-emerald-300">
-                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" /> Ao vivo
+              <span className="flex items-center gap-1 text-[10px] font-black uppercase text-texto-esmeralda-300">
+                <span className="size-1.5 rounded-full bg-fundo-esmeralda-400 animate-pulse" /> Ao vivo
               </span>
             )}
           </div>
@@ -691,30 +691,30 @@ function TourCardItem({ t }: { t: TourCard }) {
         {/* Lado da info — estatísticas em pílulas + botão de ação */}
         <div className="p-4">
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-white/5 border border-white/5 px-2 py-2 text-center">
+            <div className="rounded-xl bg-superficie-1 border border-linha-2 px-2 py-2 text-center">
               <p className="text-muted-foreground text-[9px] uppercase font-black tracking-widest mb-1">Execução</p>
               <p className="text-sm font-black tracking-tight">
                 {feitos}<span className="text-muted-foreground/40 font-bold">/{total}</span>
               </p>
             </div>
-            <div className="rounded-xl bg-white/5 border border-white/5 px-2 py-2 text-center">
+            <div className="rounded-xl bg-superficie-1 border border-linha-2 px-2 py-2 text-center">
               <p className="text-muted-foreground text-[9px] uppercase font-black tracking-widest mb-1">Arrecadado</p>
-              <p className="text-sm font-black text-amber-500 tracking-tight truncate">{fmtMoney(t.arrecadacaoTempoReal)}</p>
+              <p className="text-sm font-black text-texto-ambar-500 tracking-tight truncate">{fmtMoney(t.arrecadacaoTempoReal)}</p>
             </div>
-            <div className="rounded-xl bg-white/5 border border-white/5 px-2 py-2 text-center">
+            <div className="rounded-xl bg-superficie-1 border border-linha-2 px-2 py-2 text-center">
               <p className="text-muted-foreground text-[9px] uppercase font-black tracking-widest mb-1">Sold outs</p>
-              <p className="text-sm font-black text-emerald-400 tracking-tight">{soldOuts}</p>
+              <p className="text-sm font-black text-texto-esmeralda-400 tracking-tight">{soldOuts}</p>
             </div>
           </div>
 
-          <div className="mt-3 h-1.5 bg-white/10 rounded-full overflow-hidden p-[1px]">
+          <div className="mt-3 h-1.5 bg-superficie-2 rounded-full overflow-hidden p-[1px]">
             <div
               className="h-full bg-gradient-to-r from-primary/80 to-primary rounded-full transition-all duration-700"
               style={{ width: `${progresso}%` }}
             />
           </div>
 
-          <div className="mt-3 flex items-center justify-center gap-1.5 h-9 rounded-full bg-gradient-to-r from-primary to-fuchsia-600 text-primary-foreground text-xs font-black uppercase tracking-wide shadow-md shadow-primary/25 group-active:scale-95 transition-transform">
+          <div className="mt-3 flex items-center justify-center gap-1.5 h-9 rounded-full bg-gradient-to-r from-primary to-fundo-fucsia-600 text-primary-foreground text-xs font-black uppercase tracking-wide shadow-md shadow-primary/25 group-active:scale-95 transition-transform">
             Ver turnê <ChevronRight className="size-3.5" />
           </div>
         </div>

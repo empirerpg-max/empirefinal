@@ -69,7 +69,7 @@ export function LinhaImperio({
   search,
   onClick,
   destaque,
-  cor = "bg-slate-600",
+  cor = "bg-fundo-ardosia-600",
   apoio,
 }: {
   icone: LucideIcon;

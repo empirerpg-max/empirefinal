@@ -73,7 +73,7 @@ export function DynamicCoverCard({
     // (antes, sem capa nenhum quadrado aparecia — nem a foto).
     const squareImg = cover || photo;
     return (
-      <div className={`overflow-hidden bg-black ${className}`}>
+      <div className={`overflow-hidden bg-veu-100 ${className}`}>
         <img
           src={driveRawImg(TEMPLATES.appleBase)}
           alt=""

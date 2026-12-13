@@ -170,7 +170,7 @@ export function PlaylistEditor({ existing }: { existing?: PlaylistPayload }) {
 
   return (
     <div className="pb-32">
-      <Link to="/empire-play/playlists" className="inline-flex items-center gap-1 text-neutral-400 mb-4">
+      <Link to="/empire-play/playlists" className="inline-flex items-center gap-1 text-texto-secundario-4 mb-4">
         <ChevronLeft className="size-4" /> Voltar
       </Link>
       <header className="mb-5 flex items-center gap-3">
@@ -347,7 +347,7 @@ export function PlaylistEditor({ existing }: { existing?: PlaylistPayload }) {
             <label
               className={`flex items-center justify-center gap-2 w-full py-3 rounded-xl text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors ${
                 !manualTitulo.trim() || !manualArtista.trim() || uploading
-                  ? "bg-white/5 text-muted-foreground cursor-not-allowed"
+                  ? "bg-superficie-1 text-muted-foreground cursor-not-allowed"
                   : "bg-primary/15 text-primary hover:bg-primary/25"
               }`}
             >

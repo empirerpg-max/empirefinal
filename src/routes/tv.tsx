@@ -207,7 +207,7 @@ function BotaoAtualizarPendente({ sobreVideo = false }: { sobreVideo?: boolean }
       type="button"
       onClick={atualizarAgora}
       className={`min-h-[40px] px-3 min-w-0 shrink-0 max-w-[45%] rounded-full border text-[12px] font-semibold flex items-center gap-1.5 active:scale-95 transition ${
-        sobreVideo ? "bg-black/60 backdrop-blur text-white border-white/20" : "bg-primary/15 border-primary/40 text-primary"
+        sobreVideo ? "bg-veu-60 backdrop-blur text-white border-linha-4" : "bg-primary/15 border-primary/40 text-primary"
       }`}
       aria-label="Nova versão disponível — atualizar agora"
       title="Nova versão disponível — atualizar agora"
@@ -630,7 +630,7 @@ function TwitchRail({
           <div className="mt-3 border-t border-border/60 pt-3 flex-1 overflow-y-auto">
             {expanded && (
               <div className="px-3 mb-2 text-[10px] uppercase tracking-widest font-black text-muted-foreground flex items-center gap-1.5">
-                <Radio className="size-3 text-red-400 animate-pulse" /> No ar
+                <Radio className="size-3 text-texto-vermelho-400 animate-pulse" /> No ar
               </div>
             )}
             <div className="flex flex-col gap-0.5">
@@ -651,7 +651,7 @@ function TwitchRail({
                   {expanded && (
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold truncate">{p.titulo}</div>
-                      <div className="text-[10px] text-red-400 flex items-center gap-1"><span className="size-1.5 rounded-full bg-red-500 animate-pulse" /> ao vivo</div>
+                      <div className="text-[10px] text-texto-vermelho-400 flex items-center gap-1"><span className="size-1.5 rounded-full bg-fundo-vermelho-500 animate-pulse" /> ao vivo</div>
                     </div>
                   )}
                 </button>
@@ -690,10 +690,10 @@ function HomeTabView({
 
   const badge =
     featuredKind === "live"
-      ? { cls: "bg-red-500/20 text-red-400", icon: <Radio className="size-3 animate-pulse" />, label: "AO VIVO" }
+      ? { cls: "bg-fundo-vermelho-500-20 text-texto-vermelho-400", icon: <Radio className="size-3 animate-pulse" />, label: "AO VIVO" }
       : featuredKind === "next"
-      ? { cls: "bg-amber-500/20 text-amber-400", icon: <Clock className="size-3" />, label: "PRÓXIMA ATRAÇÃO" }
-      : { cls: "bg-zinc-500/20 text-zinc-300", icon: <Archive className="size-3" />, label: "EM CATÁLOGO" };
+      ? { cls: "bg-fundo-ambar-500-20 text-texto-ambar-400", icon: <Clock className="size-3" />, label: "PRÓXIMA ATRAÇÃO" }
+      : { cls: "bg-fundo-zinco-500-20 text-texto-zinco-300", icon: <Archive className="size-3" />, label: "EM CATÁLOGO" };
 
   return (
     <>
@@ -786,7 +786,7 @@ function ProgramRow({ title, programas, onPlay, showSchedule, emptyText }: {
             type="button"
             onClick={() => scrollBy(-1)}
             aria-label="Anterior"
-            className={`hidden sm:flex absolute left-1 top-1/2 -translate-y-1/2 z-20 size-9 rounded-full items-center justify-center border border-white/10 bg-background/60 backdrop-blur-md text-foreground shadow-lg transition-all ${canLeft ? "opacity-0 group-hover/row:opacity-100" : "opacity-0 pointer-events-none"} hover:bg-background/80 hover:scale-105`}
+            className={`hidden sm:flex absolute left-1 top-1/2 -translate-y-1/2 z-20 size-9 rounded-full items-center justify-center border border-linha bg-background/60 backdrop-blur-md text-foreground shadow-lg transition-all ${canLeft ? "opacity-0 group-hover/row:opacity-100" : "opacity-0 pointer-events-none"} hover:bg-background/80 hover:scale-105`}
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -795,7 +795,7 @@ function ProgramRow({ title, programas, onPlay, showSchedule, emptyText }: {
             type="button"
             onClick={() => scrollBy(1)}
             aria-label="Próximo"
-            className={`hidden sm:flex absolute right-1 top-1/2 -translate-y-1/2 z-20 size-9 rounded-full items-center justify-center border border-white/10 bg-background/60 backdrop-blur-md text-foreground shadow-lg transition-all ${canRight ? "opacity-0 group-hover/row:opacity-100" : "opacity-0 pointer-events-none"} hover:bg-background/80 hover:scale-105`}
+            className={`hidden sm:flex absolute right-1 top-1/2 -translate-y-1/2 z-20 size-9 rounded-full items-center justify-center border border-linha bg-background/60 backdrop-blur-md text-foreground shadow-lg transition-all ${canRight ? "opacity-0 group-hover/row:opacity-100" : "opacity-0 pointer-events-none"} hover:bg-background/80 hover:scale-105`}
           >
             <ChevronRight className="size-5" />
           </button>
@@ -813,12 +813,12 @@ function ProgramRow({ title, programas, onPlay, showSchedule, emptyText }: {
                     <div className="w-full h-full bg-gradient-to-br from-primary/20 to-muted" />
                   )}
                   {p.ao_vivo && (
-                    <span className="absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px] font-bold">
+                    <span className="absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-fundo-vermelho-500 text-white text-[10px] font-bold">
                       <Radio className="size-2.5" /> LIVE
                     </span>
                   )}
                   {showSchedule && p.data_inicio && (
-                    <span className="absolute top-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-semibold">
+                    <span className="absolute top-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-veu-60 text-white text-[10px] font-semibold">
                       <Calendar className="size-2.5" /> {p.data_inicio}
                     </span>
                   )}
@@ -1202,7 +1202,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
             ) : hasUnmutedThisSession() ? (
               <VolumeX className="size-[18px] shrink-0" />
             ) : (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-black/45 backdrop-blur-sm text-white text-xs font-semibold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-white text-xs font-semibold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Toque para ativar o som</span>
               </span>
@@ -1237,7 +1237,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
           ícones sem círculos escuros por cima do vídeo). */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-black/55 to-transparent transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-veu-55 to-transparent transition-opacity duration-300 ${
           controlesVisiveis ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -1254,7 +1254,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
         </button>
         {programa.ao_vivo && !proximo && (
           <span className="ml-1 flex items-center gap-1 text-white text-[10px] font-bold tracking-wide shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-            <span className="size-1.5 rounded-full bg-red-500 animate-pulse shrink-0" aria-hidden="true" /> AO VIVO
+            <span className="size-1.5 rounded-full bg-fundo-vermelho-500 animate-pulse shrink-0" aria-hidden="true" /> AO VIVO
           </span>
         )}
       </div>
@@ -1310,10 +1310,10 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
             className={`relative shrink-0 h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 ${
               active
                 ? "text-primary-foreground shadow-[0_4px_14px_-4px_var(--primary)]"
-                : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+                : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
             }`}
           >
-            {active && <span className="absolute inset-0 rounded-md bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+            {active && <span className="absolute inset-0 rounded-md bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
             <Icon className="relative z-10 size-3.5 shrink-0" /> <span className="relative z-10 whitespace-nowrap">{t.label}</span>
           </button>
         );
@@ -1375,7 +1375,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
         modo === "largo"
           ? "relative h-full min-h-0 overflow-hidden bg-background grid grid-cols-[minmax(0,1fr)_clamp(320px,34%,400px)] grid-rows-[auto_auto_auto_auto_minmax(0,1fr)]"
           : modo === "deitado"
-            ? "relative overflow-hidden bg-black flex"
+            ? "relative overflow-hidden bg-veu-100 flex"
             : "relative overflow-hidden bg-background"
       }
       style={
@@ -1394,10 +1394,10 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
       <div
         className={
           modo === "largo"
-            ? "col-start-1 row-start-1 w-full bg-black"
+            ? "col-start-1 row-start-1 w-full bg-veu-100"
             : modo === "deitado"
-              ? "relative flex-1 min-w-0 h-full bg-black"
-              : "absolute top-0 inset-x-0 z-20 bg-black"
+              ? "relative flex-1 min-w-0 h-full bg-veu-100"
+              : "absolute top-0 inset-x-0 z-20 bg-veu-100"
         }
         style={modo === "mobile" ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
       >
@@ -1448,7 +1448,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
               modo === "largo"
                 ? "col-start-2 row-start-1 row-span-5 min-h-0 min-w-0 flex flex-col border-l border-border bg-card/30"
                 : modo === "deitado"
-                  ? "dark w-[38%] shrink-0 h-full min-h-0 flex flex-col bg-black/55 text-foreground border-l border-white/10"
+                  ? "dark w-[38%] shrink-0 h-full min-h-0 flex flex-col bg-veu-55 text-foreground border-l border-linha"
                   : "flex-1 min-h-0 flex flex-col"
             }
           >
@@ -1532,7 +1532,7 @@ const MensagemChat = memo(function MensagemChat({ m, own, enq, acoes }: {
         <button
           type="button"
           onClick={() => acoes.abrirRedCarpet(postId, nomePrograma)}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/30 text-[11px] font-semibold text-fuchsia-300 hover:bg-fuchsia-500/20 active:scale-95 transition"
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-fundo-fucsia-500-10 border border-linha-fucsia-500-30 text-[11px] font-semibold text-texto-fucsia-300 hover:bg-fundo-fucsia-500-20 active:scale-95 transition"
         >
           <Sparkles className="size-3" />
           <span className="text-foreground">{nomeArtista}</span> chegou ao{nomePrograma ? ` ${nomePrograma}` : " Programa"}
@@ -1552,7 +1552,7 @@ const MensagemChat = memo(function MensagemChat({ m, own, enq, acoes }: {
           onClick={() => acoes.abrirEnquete(enq.id)}
           className={`max-w-[calc(100%-1rem)] min-w-0 flex items-center px-3 py-1.5 rounded-full border text-[11.5px] font-semibold active:scale-95 transition ${
             fechou
-              ? "bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20"
+              ? "bg-fundo-ambar-500-10 border-linha-ambar-500-30 text-texto-ambar-300 hover:bg-fundo-ambar-500-20"
               : "bg-primary/10 border-primary/30 text-primary hover:bg-primary/20"
           }`}
         >
@@ -1597,7 +1597,7 @@ const MensagemChat = memo(function MensagemChat({ m, own, enq, acoes }: {
           <button
             type="button"
             onClick={() => acoes.irPara(m.reply_to!.id)}
-            className="block w-full min-w-0 text-left mb-0.5 pl-2 py-0.5 border-l-2 border-primary/60 text-[11px] rounded-r bg-black/10 hover:bg-black/20 transition-colors truncate"
+            className="block w-full min-w-0 text-left mb-0.5 pl-2 py-0.5 border-l-2 border-primary/60 text-[11px] rounded-r bg-veu-10 hover:bg-veu-20 transition-colors truncate"
           >
             <span className="font-semibold text-primary/80">{m.reply_to.user}</span>
             <span className="text-muted-foreground">: {m.reply_to.text.startsWith(GIF_PREFIX) || m.reply_to.text.startsWith(VIDEO_GIF_PREFIX) ? "GIF/figurinha" : m.reply_to.text}</span>
@@ -2343,7 +2343,7 @@ function RedCarpetComposer({
         <button
           onClick={publicar}
           disabled={!artista || fotos.length === 0 || posting}
-          className="px-3.5 h-8 rounded-full bg-gradient-to-br from-primary via-primary to-fuchsia-500/80 text-primary-foreground text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
+          className="px-3.5 h-8 rounded-full bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80 text-primary-foreground text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
         >
           {posting ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
           Publicar
@@ -2387,7 +2387,7 @@ function RedCarpetComposer({
                 <button
                   type="button"
                   onClick={() => setFotos((prev) => prev.filter((_, idx) => idx !== i))}
-                  className="absolute top-1 right-1 size-5 rounded-full bg-black/70 grid place-items-center"
+                  className="absolute top-1 right-1 size-5 rounded-full bg-veu-70 grid place-items-center"
                   aria-label="Remover foto"
                 >
                   <X className="size-3 text-white" />
@@ -2500,8 +2500,8 @@ function RedCarpetPanel({
     const el = postRefs.current[highlightPostId];
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("ring-2", "ring-fuchsia-500");
-      setTimeout(() => el.classList.remove("ring-2", "ring-fuchsia-500"), 1600);
+      el.classList.add("ring-2", "ring-linha-fucsia-500");
+      setTimeout(() => el.classList.remove("ring-2", "ring-linha-fucsia-500"), 1600);
     }
     onHighlightConsumed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2550,7 +2550,7 @@ function RedCarpetPanel({
           type="button"
           onClick={() => setView("feed")}
           className={`h-7 px-3 rounded-full text-[11px] font-bold transition ${
-            view === "feed" ? "bg-gradient-to-br from-primary via-primary to-fuchsia-500/80 text-primary-foreground" : "text-muted-foreground border border-border"
+            view === "feed" ? "bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80 text-primary-foreground" : "text-muted-foreground border border-border"
           }`}
         >
           Feed
@@ -2559,7 +2559,7 @@ function RedCarpetPanel({
           type="button"
           onClick={() => setView("ranking")}
           className={`h-7 px-3 rounded-full text-[11px] font-bold transition flex items-center gap-1 ${
-            view === "ranking" ? "bg-gradient-to-br from-primary via-primary to-fuchsia-500/80 text-primary-foreground" : "text-muted-foreground border border-border"
+            view === "ranking" ? "bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80 text-primary-foreground" : "text-muted-foreground border border-border"
           }`}
         >
           🏆 Ranking
@@ -2568,7 +2568,7 @@ function RedCarpetPanel({
 
       {view === "ranking" ? (
         <div className="px-3 py-3">
-          <div className="mb-3 px-3 py-2.5 rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/25 text-[11px] text-fuchsia-300">
+          <div className="mb-3 px-3 py-2.5 rounded-xl bg-fundo-fucsia-500-10 border border-linha-fucsia-500-25 text-[11px] text-texto-fucsia-300">
             Ranking dos looks mais curtidos nesta sala — base do prêmio <b className="text-foreground">Gary Lake Fashion Carpet</b>.
           </div>
           {rankingLoading ? (
@@ -2596,8 +2596,8 @@ function RedCarpetPanel({
                     <div className="text-xs font-bold truncate">{post.artista}</div>
                     {post.legenda && <div className="text-[10.5px] text-muted-foreground truncate">{post.legenda}</div>}
                   </div>
-                  <div className="flex items-center gap-1 text-fuchsia-400 shrink-0">
-                    <Heart className="size-3.5 fill-fuchsia-400" />
+                  <div className="flex items-center gap-1 text-texto-fucsia-400 shrink-0">
+                    <Heart className="size-3.5 fill-icone-fucsia-400" />
                     <span className="text-xs font-mono font-bold">{post.likes}</span>
                   </div>
                 </div>
@@ -2626,7 +2626,7 @@ function RedCarpetPanel({
         </button>
         {artistasNoFeed.map(([nome, foto]) => (
           <div key={nome} className="flex flex-col items-center gap-1 w-14 shrink-0">
-            <div className="size-12 rounded-full p-0.5 bg-gradient-to-br from-primary via-primary to-fuchsia-500/80">
+            <div className="size-12 rounded-full p-0.5 bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80">
               <div className="size-full rounded-full overflow-hidden bg-muted border-2 border-background">
                 {foto && <img src={driveRawImg(foto)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />}
               </div>
@@ -2672,7 +2672,7 @@ function RedCarpetPanel({
                   <button
                     type="button"
                     onClick={() => excluir(post)}
-                    className="size-7 rounded-full grid place-items-center text-muted-foreground hover:text-red-400 active:scale-90 transition shrink-0"
+                    className="size-7 rounded-full grid place-items-center text-muted-foreground hover:text-texto-vermelho-400 active:scale-90 transition shrink-0"
                     aria-label="Excluir publicação"
                   >
                     <Trash2 className="size-3.5" />
@@ -2689,10 +2689,10 @@ function RedCarpetPanel({
                   <button
                     type="button"
                     onClick={() => curtir(post)}
-                    className={`flex items-center gap-1 active:scale-90 transition ${likedLocally.has(post.id) ? "text-fuchsia-500" : ""}`}
+                    className={`flex items-center gap-1 active:scale-90 transition ${likedLocally.has(post.id) ? "text-texto-fucsia-500" : ""}`}
                     aria-label="Curtir look"
                   >
-                    <Heart className={`size-[18px] ${likedLocally.has(post.id) ? "fill-fuchsia-500" : ""}`} />
+                    <Heart className={`size-[18px] ${likedLocally.has(post.id) ? "fill-icone-fucsia-500" : ""}`} />
                   </button>
                 )}
                 <span className="text-[11px] font-mono">{post.likes}</span>
@@ -2791,7 +2791,7 @@ function ParticipacaoCirculo({ pct, onClick, variante }: { pct: number | null; o
   const r = 13;
   const c = 2 * Math.PI * r;
   const v = pct ?? 0;
-  const cor = v >= 90 ? "text-emerald-400" : v >= 50 ? "text-amber-400" : "text-primary";
+  const cor = v >= 90 ? "text-texto-esmeralda-400" : v >= 50 ? "text-texto-ambar-400" : "text-primary";
   return (
     <button
       type="button"
@@ -2923,15 +2923,15 @@ function AdminEventoBar({ programaId, variante }: { programaId: string; variante
   const btn =
     "min-w-0 shrink-0 h-7 px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition active:scale-95 disabled:opacity-50 disabled:pointer-events-none";
   return (
-    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2 py-1 border-b border-border bg-amber-500/5 shrink-0 min-w-0">
-      <span className="flex items-center gap-1 shrink-0 text-[10px] font-bold uppercase tracking-wide text-amber-400">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2 py-1 border-b border-border bg-fundo-ambar-500-5 shrink-0 min-w-0">
+      <span className="flex items-center gap-1 shrink-0 text-[10px] font-bold uppercase tracking-wide text-texto-ambar-400">
         <ShieldCheck className="size-3 shrink-0" /> Só admin
       </span>
       <button
         type="button"
         onClick={() => disparar("inicio")}
         disabled={!!enviando}
-        className={`${btn} border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10`}
+        className={`${btn} border-linha-esmeralda-500-40 text-texto-esmeralda-400 hover:bg-fundo-esmeralda-500-10`}
       >
         {enviando === "inicio" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <Play className="size-3 shrink-0" />}
         <span className="truncate">Início do evento</span>
@@ -2940,7 +2940,7 @@ function AdminEventoBar({ programaId, variante }: { programaId: string; variante
         type="button"
         onClick={() => disparar("fim")}
         disabled={!!enviando}
-        className={`${btn} border-red-500/40 text-red-400 hover:bg-red-500/10`}
+        className={`${btn} border-linha-vermelho-500-40 text-texto-vermelho-400 hover:bg-fundo-vermelho-500-10`}
       >
         {enviando === "fim" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <Square className="size-3 shrink-0" />}
         <span className="truncate">Término</span>
@@ -2948,7 +2948,7 @@ function AdminEventoBar({ programaId, variante }: { programaId: string; variante
       {estado && (
         <span
           role="status"
-          className={`basis-full min-w-0 text-[10px] leading-tight ${estado.tipo === "erro" ? "text-red-400" : "text-muted-foreground"}`}
+          className={`basis-full min-w-0 text-[10px] leading-tight ${estado.tipo === "erro" ? "text-texto-vermelho-400" : "text-muted-foreground"}`}
         >
           {estado.texto}
         </span>
@@ -2975,7 +2975,7 @@ function SobrePanel({ programa, semTitulo = false }: { programa: Programa; semTi
       {programa.subtitulo && <p className="text-muted-foreground">{programa.subtitulo}</p>}
       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
         {programa.ao_vivo && (
-          <span className="flex items-center gap-1 px-2 py-1 rounded bg-red-500/15 text-red-400 font-bold">
+          <span className="flex items-center gap-1 px-2 py-1 rounded bg-fundo-vermelho-500-15 text-texto-vermelho-400 font-bold">
             <Radio className="size-3 animate-pulse" /> AO VIVO
           </span>
         )}

@@ -97,7 +97,7 @@ function AwardDetalhePage() {
   };
 
   const pagina = (
-    <div className="pb-24 min-h-screen bg-black">
+    <div className="pb-24 min-h-screen bg-veu-100">
       {/* Hero: imagem cheia, com título + fileira de ícones SOBRE a imagem
           (não abaixo, no card claro) — mesma estrutura do print de referência. */}
       <div className="relative overflow-hidden">
@@ -109,12 +109,12 @@ function AwardDetalhePage() {
             alt=""
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-black/95" />
+          <div className="absolute inset-0 bg-gradient-to-b from-veu-70 via-veu-20 to-veu-95" />
 
           {!beta && (
             <button
               onClick={() => navigate({ to: "/awards" })}
-              className="absolute top-4 left-4 size-10 rounded-full bg-black/40 border border-white/15 backdrop-blur grid place-items-center"
+              className="absolute top-4 left-4 size-10 rounded-full bg-veu-40 border border-linha-3 backdrop-blur grid place-items-center"
             >
               <ChevronLeft className="size-5 text-white" />
             </button>
@@ -149,7 +149,7 @@ function AwardDetalhePage() {
                     onClick={() => irParaSegmento(segmento)}
                     className="shrink-0 flex flex-col items-center gap-1.5 active:scale-95 transition"
                   >
-                    <span className="size-11 sm:size-12 rounded-full bg-white/10 border border-white/20 backdrop-blur grid place-items-center">
+                    <span className="size-11 sm:size-12 rounded-full bg-superficie-2 border border-linha-4 backdrop-blur grid place-items-center">
                       <Trophy className="size-4 sm:size-4.5 text-white" />
                     </span>
                     <span className="text-[9px] font-bold text-white/80 uppercase tracking-wide max-w-14 truncate">
@@ -198,7 +198,7 @@ function AwardDetalhePage() {
                     className={`shrink-0 px-4 py-2 rounded-full text-xs font-black transition-all active:scale-95 ${
                       anoSelecionado === e.ano
                         ? "bg-primary text-primary-foreground"
-                        : "bg-white/5 border border-white/10 text-muted-foreground"
+                        : "bg-superficie-1 border border-linha text-muted-foreground"
                     }`}
                   >
                     {e.ano}
@@ -223,7 +223,7 @@ function AwardDetalhePage() {
                     {categorias.map((grupo) => (
                       <div
                         key={grupo.categoria}
-                        className="rounded-3xl border border-white/10 bg-white/[0.03] p-4"
+                        className="rounded-3xl border border-linha bg-white/[0.03] p-4"
                       >
                         <p className="text-[11px] font-black uppercase tracking-wide text-muted-foreground mb-3">
                           {grupo.categoria}
@@ -236,7 +236,7 @@ function AwardDetalhePage() {
                                 cortava o selo junto) — wrapper externo só
                                 pra ancorar o posicionamento absoluto. */}
                             <div className="relative size-20 shrink-0">
-                              <div className="size-20 rounded-2xl overflow-hidden bg-secondary grid place-items-center ring-[3px] ring-amber-400">
+                              <div className="size-20 rounded-2xl overflow-hidden bg-secondary grid place-items-center ring-[3px] ring-linha-ambar-400">
                                 {grupo.vencedor.capa ? (
                                   <SmartImg
                                     src={grupo.vencedor.capa}
@@ -255,7 +255,7 @@ function AwardDetalhePage() {
                               />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <span className="text-[9px] font-black uppercase text-amber-400 tracking-widest">
+                              <span className="text-[9px] font-black uppercase text-texto-ambar-400 tracking-widest">
                                 Vencedor
                               </span>
                               <p className="text-base font-bold leading-snug truncate">
@@ -275,7 +275,7 @@ function AwardDetalhePage() {
                             {grupo.indicados.map((n, i) => (
                               <div
                                 key={i}
-                                className="flex items-center gap-2 min-w-0 p-1.5 rounded-xl bg-white/[0.06] border border-white/10 backdrop-blur-md"
+                                className="flex items-center gap-2 min-w-0 p-1.5 rounded-xl bg-white/[0.06] border border-linha backdrop-blur-md"
                               >
                                 <div className="size-8 shrink-0 rounded-lg overflow-hidden bg-secondary grid place-items-center">
                                   {n.capa ? (

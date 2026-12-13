@@ -61,25 +61,25 @@ export function MeusSpotlightBanners({ telegramId }: { telegramId: string }) {
 
   return (
     <div className="space-y-2.5">
-      <p className="text-[10px] font-black uppercase tracking-widest text-neutral-400 flex items-center gap-1.5 px-1">
-        <Radio className="size-3.5 text-amber-400" /> Meus Spotlight Banners
+      <p className="text-[10px] font-black uppercase tracking-widest text-texto-secundario-4 flex items-center gap-1.5 px-1">
+        <Radio className="size-3.5 text-texto-ambar-400" /> Meus Spotlight Banners
       </p>
       {banners.map((b) => (
         <div
           key={b.id}
-          className="flex items-center gap-3 p-3 rounded-2xl bg-neutral-900 border border-white/10"
+          className="flex items-center gap-3 p-3 rounded-2xl bg-fundo-neutro-900 border border-linha"
         >
-          <img src={b.imagemUrl} alt="" className="size-12 rounded-xl object-cover shrink-0 bg-white/5" />
+          <img src={b.imagemUrl} alt="" className="size-12 rounded-xl object-cover shrink-0 bg-superficie-1" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-white truncate">{b.titulo}</p>
-            <p className="text-[11px] text-neutral-500">
+            <p className="text-[11px] text-texto-secundario-2">
               {b.artista} · {PLATAFORMA_LABEL[b.plataforma] || b.plataforma} · até {formatDataExpira(b.dataExpira)}
             </p>
           </div>
           <button
             onClick={() => excluir(b.id)}
             disabled={excluindoId === b.id}
-            className="size-8 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 grid place-items-center shrink-0 disabled:opacity-50"
+            className="size-8 rounded-full bg-fundo-vermelho-500-10 border border-linha-vermelho-500-20 text-texto-vermelho-400 grid place-items-center shrink-0 disabled:opacity-50"
           >
             {excluindoId === b.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
           </button>

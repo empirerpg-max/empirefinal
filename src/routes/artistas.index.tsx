@@ -48,7 +48,7 @@ function ArtistasList() {
           <Link
             to="/artistas"
             search={{ filter: filter === "mine" ? "all" : "mine" }}
-            className="px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-muted-foreground font-black text-[10px] uppercase tracking-widest active:scale-95 transition-all hover:bg-white/10"
+            className="px-4 py-2.5 rounded-2xl bg-superficie-1 border border-linha text-muted-foreground font-black text-[10px] uppercase tracking-widest active:scale-95 transition-all hover:bg-superficie-2"
           >
             {filter === "mine" ? "Todos os artistas" : "Meus artistas"}
           </Link>
@@ -62,19 +62,19 @@ function ArtistasList() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar artista..."
-          className="w-full h-11 bg-white/5 border border-white/10 rounded-2xl pl-10 pr-4 text-sm font-bold outline-none focus:border-primary/40 transition-colors"
+          className="w-full h-11 bg-superficie-1 border border-linha rounded-2xl pl-10 pr-4 text-sm font-bold outline-none focus:border-primary/40 transition-colors"
         />
       </div>
 
       {filtered === null ? (
         <div className="space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 rounded-[28px] bg-card animate-pulse border border-white/5" />
+            <div key={i} className="h-28 rounded-[28px] bg-card animate-pulse border border-linha-2" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
-          <div className="size-20 rounded-full bg-white/5 grid place-items-center">
+          <div className="size-20 rounded-full bg-superficie-1 grid place-items-center">
             <Library className="size-10 text-muted-foreground/20" />
           </div>
           <p className="text-sm font-bold text-muted-foreground italic">
@@ -112,12 +112,12 @@ function ArtistasList() {
                     <Link
                       to="/artistas/$nome"
                       params={{ nome: a.nome }}
-                      className="block p-4 rounded-[28px] bg-card/50 border border-white/5 shadow-2xl relative overflow-hidden group backdrop-blur-sm hover:border-primary/20 transition-all active:scale-[0.98]"
+                      className="block p-4 rounded-[28px] bg-card/50 border border-linha-2 shadow-2xl relative overflow-hidden group backdrop-blur-sm hover:border-primary/20 transition-all active:scale-[0.98]"
                     >
                       <div className="absolute top-0 right-0 size-40 bg-primary/5 blur-[50px] -translate-y-1/2 translate-x-1/2 opacity-50 group-hover:opacity-100 transition-opacity duration-700" />
 
                       <div className="flex gap-4 relative z-10">
-                        <div className="size-20 shrink-0 rounded-2xl overflow-hidden border-2 border-white/10 bg-slate-900 shadow-xl self-start">
+                        <div className="size-20 shrink-0 rounded-2xl overflow-hidden border-2 border-linha bg-fundo-ardosia-900 shadow-xl self-start">
                           <img
                             src={driveImg(a.foto)}
                             alt={a.nome}
@@ -139,7 +139,7 @@ function ArtistasList() {
                               </span>
                             )}
                             {paisVal && (
-                              <span className="text-[11px] font-bold text-white/90 uppercase tracking-tight bg-white/10 px-2 py-0.5 rounded border border-white/10 shadow-sm backdrop-blur-md flex items-center gap-1">
+                              <span className="text-[11px] font-bold text-white/90 uppercase tracking-tight bg-superficie-2 px-2 py-0.5 rounded border border-linha shadow-sm backdrop-blur-md flex items-center gap-1">
                                 <span className="opacity-50">📍</span> {paisVal}
                               </span>
                             )}
@@ -155,16 +155,16 @@ function ArtistasList() {
                               <>
                                 <div className="flex flex-col min-w-0">
                                   <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Fortuna</span>
-                                  <span className="text-xs font-black text-emerald-400 truncate">{fmtMoney(a.fortuna_total)}</span>
+                                  <span className="text-xs font-black text-texto-esmeralda-400 truncate">{fmtMoney(a.fortuna_total)}</span>
                                 </div>
-                                <div className="w-[1px] h-6 bg-white/10" />
+                                <div className="w-[1px] h-6 bg-superficie-2" />
                               </>
                             )}
                             <div className="flex flex-col min-w-0">
                               <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Seguidores</span>
-                              <span className="text-xs font-black text-amber-400 truncate">{a.seguidores.toLocaleString("pt-BR")}</span>
+                              <span className="text-xs font-black text-texto-ambar-400 truncate">{a.seguidores.toLocaleString("pt-BR")}</span>
                             </div>
-                            <div className="w-[1px] h-6 bg-white/10" />
+                            <div className="w-[1px] h-6 bg-superficie-2" />
                             <div className="flex flex-col min-w-0">
                               <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">E$C</span>
                               <span className="text-xs font-black text-primary truncate">{fmtEC(a.saldo)}</span>
@@ -172,7 +172,7 @@ function ArtistasList() {
                           </div>
 
                           {hasDescription && (
-                            <p className="text-xs text-muted-foreground/90 leading-relaxed italic line-clamp-2 border-t border-white/10 pt-2">
+                            <p className="text-xs text-muted-foreground/90 leading-relaxed italic line-clamp-2 border-t border-linha pt-2">
                               {a.descricao}
                             </p>
                           )}

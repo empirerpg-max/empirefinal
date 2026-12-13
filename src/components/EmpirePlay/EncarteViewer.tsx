@@ -53,7 +53,7 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
   }, [pagina]);
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-[200] bg-veu-100 flex flex-col overflow-hidden">
       <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3">
         <span className="text-xs font-black uppercase tracking-wide text-white/70">
           Encarte · {pagina + 1}/{paginas.length}
@@ -63,7 +63,7 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
           className="size-11 rounded-full grid place-items-center text-white group"
           aria-label="Fechar"
         >
-          <span className="size-8 rounded-full bg-white/10 grid place-items-center group-active:bg-white/20"><X className="size-4" /></span>
+          <span className="size-8 rounded-full bg-superficie-2 grid place-items-center group-active:bg-superficie-4"><X className="size-4" /></span>
         </button>
       </div>
 
@@ -97,7 +97,7 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
           className="absolute left-1 top-1/2 -translate-y-1/2 size-11 rounded-full text-white grid place-items-center group"
           aria-label="Página anterior"
         >
-          <span className="size-9 rounded-full bg-white/10 grid place-items-center group-active:bg-white/20"><ChevronLeft className="size-4" /></span>
+          <span className="size-9 rounded-full bg-superficie-2 grid place-items-center group-active:bg-superficie-4"><ChevronLeft className="size-4" /></span>
         </button>
       )}
       {pagina < paginas.length - 1 && (
@@ -106,7 +106,7 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
           className="absolute right-1 top-1/2 -translate-y-1/2 size-11 rounded-full text-white grid place-items-center group"
           aria-label="Próxima página"
         >
-          <span className="size-9 rounded-full bg-white/10 grid place-items-center group-active:bg-white/20"><ChevronRight className="size-4" /></span>
+          <span className="size-9 rounded-full bg-superficie-2 grid place-items-center group-active:bg-superficie-4"><ChevronRight className="size-4" /></span>
         </button>
       )}
 
@@ -122,7 +122,7 @@ export function EncarteViewer({ paginas, indiceInicial, onClose }: EncarteViewer
             >
               <span
                 className={`h-1.5 rounded-full transition-all ${
-                  i === pagina ? "w-5 bg-white" : "w-1.5 bg-white/30"
+                  i === pagina ? "w-5 bg-white" : "w-1.5 bg-superficie-6"
                 }`}
               />
             </button>

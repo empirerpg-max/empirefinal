@@ -51,22 +51,22 @@ interface CategoryConfig {
 }
 
 const CATEGORIES: CategoryConfig[] = [
-  { id: "hot100", label: "Global 100", tab: "BILLBOARD HOT 100", hasStyle: true, icon: Flame, color: "text-red-400" },
-  { id: "paradas", label: "Paradas Oficiais", tab: "PARADAS OFICIAIS", icon: Globe, color: "text-amber-300", paradas: true },
+  { id: "hot100", label: "Global 100", tab: "BILLBOARD HOT 100", hasStyle: true, icon: Flame, color: "text-texto-vermelho-400" },
+  { id: "paradas", label: "Paradas Oficiais", tab: "PARADAS OFICIAIS", icon: Globe, color: "text-texto-ambar-300", paradas: true },
   {
-    id: "spotify", label: "Spotify Global", tab: "SPOTIFY", icon: Music, color: "text-emerald-400",
+    id: "spotify", label: "Spotify Global", tab: "SPOTIFY", icon: Music, color: "text-texto-esmeralda-400",
     countryTab: "SPOTIFY COUNTRIES", monthlyPlatform: "SPOTIFY",
   },
   {
-    id: "apple", label: "Apple Music", tab: "APPLE MUSIC", icon: Music, color: "text-rose-400",
+    id: "apple", label: "Apple Music", tab: "APPLE MUSIC", icon: Music, color: "text-texto-rosado-400",
     countryTab: "APPLE MUSIC COUNTRIES", monthlyPlatform: "APPLE MUSIC",
   },
   {
-    id: "youtube", label: "YouTube", tab: "YOUTUBE", icon: Youtube, color: "text-red-500",
+    id: "youtube", label: "YouTube", tab: "YOUTUBE", icon: Youtube, color: "text-texto-vermelho-500",
     countryTab: "YOUTUBE COUNTRIES", monthlyPlatform: "YOUTUBE",
   },
-  { id: "albums", label: "Álbuns", tab: "DADOS ÁLBUNS", hasStyle: true, icon: Disc3, color: "text-amber-400" },
-  { id: "sales", label: "Sales", tab: "DIGITAL SALES", icon: DollarSign, color: "text-sky-400" },
+  { id: "albums", label: "Álbuns", tab: "DADOS ÁLBUNS", hasStyle: true, icon: Disc3, color: "text-texto-ambar-400" },
+  { id: "sales", label: "Sales", tab: "DIGITAL SALES", icon: DollarSign, color: "text-texto-ceu-400" },
 ];
 
 // Bolhas coloridas desfocadas no fundo — mesma linguagem visual do mockup
@@ -78,8 +78,8 @@ function ChartsBubbleBackdrop() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
       <div className="absolute -top-24 -right-16 size-72 rounded-full bg-primary/25 blur-3xl" />
-      <div className="absolute top-1/3 -left-20 size-64 rounded-full bg-sky-500/15 blur-3xl" />
-      <div className="absolute bottom-0 right-1/4 size-48 rounded-full bg-fuchsia-500/10 blur-3xl" />
+      <div className="absolute top-1/3 -left-20 size-64 rounded-full bg-fundo-ceu-500-15 blur-3xl" />
+      <div className="absolute bottom-0 right-1/4 size-48 rounded-full bg-fundo-fucsia-500-10 blur-3xl" />
     </div>
   );
 }
@@ -143,7 +143,7 @@ function chartsPillClass(active: boolean, withIcon = false) {
   } ${
     active
       ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)] scale-[1.04]"
-      : "text-muted-foreground border border-white/10 bg-white/[0.04] backdrop-blur-md hover:bg-white/[0.08] hover:text-foreground hover:border-white/20"
+      : "text-muted-foreground border border-linha bg-white/[0.04] backdrop-blur-md hover:bg-white/[0.08] hover:text-foreground hover:border-linha-4"
   }`;
 }
 
@@ -153,7 +153,7 @@ function chartsPillClass(active: boolean, withIcon = false) {
 function ChartsPillActiveBg() {
   return (
     <span
-      className="absolute inset-0 rounded-full bg-gradient-to-br from-primary via-primary to-fuchsia-500/80"
+      className="absolute inset-0 rounded-full bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80"
       aria-hidden="true"
     />
   );
@@ -162,7 +162,7 @@ function ChartsPillActiveBg() {
 function ChartsTabBar({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
   const tabsScroll = useDragScroll<HTMLDivElement>();
   return (
-    <div className="relative shrink-0 border-b border-white/10 bg-background/80 backdrop-blur-xl">
+    <div className="relative shrink-0 border-b border-linha bg-background/80 backdrop-blur-xl">
       {/* linha de glow sutil no rodapé da barra — mesma paleta primary/fuchsia usada nos blobs de fundo do Charts */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
       <div
@@ -174,7 +174,7 @@ function ChartsTabBar({ active, onChange }: { active: TabId; onChange: (t: TabId
         <button onClick={() => onChange("live")} className={chartsPillClass(active === "live", true)}>
           {active === "live" && <ChartsPillActiveBg />}
           <Radio
-            className={`relative z-10 size-3.5 ${active === "live" ? "text-primary-foreground" : "text-red-500"} animate-pulse`}
+            className={`relative z-10 size-3.5 ${active === "live" ? "text-primary-foreground" : "text-texto-vermelho-500"} animate-pulse`}
           />
           <span className="relative z-10">Ao vivo</span>
         </button>
@@ -211,9 +211,9 @@ function CoverImg({ src, alt, className }: { src?: string; alt: string; classNam
 
 // ---------- Ao vivo (Real Time) ----------
 const REALTIME_COLS: { key: keyof RealTimeData; label: string; color: string; bar: string; icon: typeof Music }[] = [
-  { key: "spotify", label: "Spotify", color: "text-emerald-400", bar: "bg-emerald-400", icon: Music },
-  { key: "apple", label: "Apple Music", color: "text-rose-400", bar: "bg-rose-400", icon: Music },
-  { key: "youtube", label: "YouTube", color: "text-red-500", bar: "bg-red-500", icon: Youtube },
+  { key: "spotify", label: "Spotify", color: "text-texto-esmeralda-400", bar: "bg-fundo-esmeralda-400", icon: Music },
+  { key: "apple", label: "Apple Music", color: "text-texto-rosado-400", bar: "bg-fundo-rosado-400", icon: Music },
+  { key: "youtube", label: "YouTube", color: "text-texto-vermelho-500", bar: "bg-fundo-vermelho-500", icon: Youtube },
 ];
 
 function parseNum(v: unknown): number {
@@ -312,7 +312,7 @@ function ChartsRealTime() {
               const val = it.streams || it.semana || it.val || it.s || "-";
               const pct = Math.max(4, (parseNum(val) / maxVal) * 100);
               return (
-                <div key={i} className="rounded-2xl border border-border/50 bg-card/40 p-3 shadow-sm shadow-black/10">
+                <div key={i} className="rounded-2xl border border-border/50 bg-card/40 p-3 shadow-sm shadow-veu-10">
                   <div className="flex items-center gap-3 mb-2">
                     <div className="w-6 shrink-0 text-center text-sm font-black text-muted-foreground">{pos}</div>
                     <CoverImg src={cover} alt={title} className="size-10 rounded-xl object-cover shrink-0" />
@@ -337,7 +337,7 @@ function ChartsRealTime() {
   return (
     <div className="p-4">
       <h1 className="font-['Fjalla_One'] text-2xl uppercase tracking-tight mb-4 flex items-center gap-2">
-        <Radio className="size-5 text-red-500 animate-pulse" /> Ao vivo
+        <Radio className="size-5 text-texto-vermelho-500 animate-pulse" /> Ao vivo
       </h1>
       <div className="grid gap-4 sm:grid-cols-3">
         {REALTIME_COLS.map(({ key, label, color, icon: Icon }) => {
@@ -607,10 +607,10 @@ function ChartsGlobalView({ category }: { category: CategoryConfig }) {
             // Global 100: só existe o total da semana (pontos), não um acumulado.
             const valTotal = category.id === "hot100" ? "" : r.valTotal || r.total || r.geral || "";
             const st = r.status || r.st || "=";
-            const stColor = st === "↑" ? "text-emerald-400" : st === "↓" ? "text-red-400" : st === "NEW" ? "text-primary" : "text-muted-foreground";
+            const stColor = st === "↑" ? "text-texto-esmeralda-400" : st === "↓" ? "text-texto-vermelho-400" : st === "NEW" ? "text-primary" : "text-muted-foreground";
             const stLabel = st === "↑" ? "▲" : st === "↓" ? "▼" : st === "NEW" ? "NEW" : "=";
             return (
-              <div key={i} className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card/40 p-2.5 shadow-sm shadow-black/10">
+              <div key={i} className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card/40 p-2.5 shadow-sm shadow-veu-10">
                 <div className="w-9 shrink-0 text-center">
                   <div className="text-base font-black">{pos}</div>
                   <div className={`text-[9px] font-bold ${stColor}`}>{stLabel}</div>
@@ -777,7 +777,7 @@ function ChartsCountryView({ tab, ordenarPor }: { tab: string; ordenarPor?: "ord
       ) : (
         <div className="space-y-1.5">
           {filtered.map((r, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card/40 p-2.5 shadow-sm shadow-black/10">
+            <div key={i} className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card/40 p-2.5 shadow-sm shadow-veu-10">
               <div className="w-9 shrink-0 text-center text-base font-black">{r.pos || "-"}</div>
               <CoverImg src={r.capa} alt={r.tit || ""} className="size-11 rounded-xl object-cover shrink-0" />
               <div className="min-w-0 flex-1">
@@ -923,12 +923,12 @@ function MonthlyArtistProfile({
     <div className="rounded-2xl overflow-hidden border border-border/50">
       <div className="relative h-48 bg-muted">
         <CoverImg src={cover} alt={artist} className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-veu-85 via-veu-25 to-transparent" />
         <div className="absolute bottom-3 left-4 right-4">
           <h2 className="font-['Fjalla_One'] text-2xl text-white uppercase tracking-tight">{artist}</h2>
           {listeners && <div className={`text-sm font-semibold ${color}`}>{listeners} {listenerLabel}</div>}
           {rank && (
-            <span className="inline-block mt-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white">
+            <span className="inline-block mt-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-superficie-3 text-white">
               #{rank} em {month} {year}
             </span>
           )}

@@ -151,7 +151,7 @@ export function VideoTopoBeta({
     );
   } else if (embed) {
     player = (
-      <div ref={caixaKickRef} className="relative w-full h-full bg-black">
+      <div ref={caixaKickRef} className="relative w-full h-full bg-veu-100">
         <iframe
           ref={iframeRef}
           src={embed}
@@ -177,7 +177,7 @@ export function VideoTopoBeta({
             ) : somLiberado ? (
               <VolumeX className="size-[18px] shrink-0" />
             ) : (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-black/45 text-white text-xs font-bold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 text-white text-xs font-bold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Ativar som</span>
               </span>
@@ -207,7 +207,7 @@ export function VideoTopoBeta({
     <div
       data-video-sala=""
       data-controles={visiveis ? "visiveis" : "limpo"}
-      className="absolute inset-0 bg-black"
+      className="absolute inset-0 bg-veu-100"
       onPointerDown={aoTocar}
       onFocusCapture={acordar}
       onPointerMove={(e) => {
@@ -218,7 +218,7 @@ export function VideoTopoBeta({
       {/* Degradê do topo (protótipo `.tvVideo::before`: 64 px, preto 50% → transparente). */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-black/50 to-transparent transition-opacity ${
+        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-veu-50 to-transparent transition-opacity ${
           visiveis ? "opacity-100" : "opacity-0"
         }`}
         style={FADE}

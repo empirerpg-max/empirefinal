@@ -277,7 +277,7 @@ function FaixaSeta({
         // conferir na tela de peças (Task 6, /beta-pecas).
         className="pointer-events-auto grid size-11 shrink-0 place-items-center"
       >
-        <span className="grid size-8 place-items-center rounded-full border border-white/10 bg-black/60 text-white/80 shadow-[0_2px_8px_rgba(0,0,0,0.3)] backdrop-blur-md transition-colors hover:bg-black/80 hover:text-white">
+        <span className="grid size-8 place-items-center rounded-full border border-linha bg-veu-60 text-white/80 shadow-[0_2px_8px_rgba(0,0,0,0.3)] backdrop-blur-md transition-colors hover:bg-veu-80 hover:text-white">
           <Icone className="size-4 shrink-0" />
         </span>
       </button>
