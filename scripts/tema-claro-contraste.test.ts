@@ -1,40 +1,9 @@
 // Paleta clara (fase 5, Task 1): os tokens de base existem e todo par texto/fundo passa AA.
 // Lê src/styles.css como texto; nada de navegador.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 
-const CSS = readFileSync(new URL("../src/styles.css", import.meta.url).pathname, "utf8");
-
-function bloco(seletor: string): Record<string, string> {
-  const ini = CSS.indexOf(`\n${seletor} {`);
-  if (ini < 0) return {};
-  const fim = CSS.indexOf("\n}", ini);
-  const corpo = CSS.slice(ini, fim).replace(/\/\*[\s\S]*?\*\//g, "");
-  const out: Record<string, string> = {};
-  for (const m of corpo.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[m[1]!] = m[2]!.trim();
-  return out;
-}
-export const temaClaro = () => bloco(".tema-claro");
-export const raiz = () => bloco(":root");
-
-type Rgb = [number, number, number];
-export function rgb(valor: string): Rgb {
-  const v = valor.trim();
-  const h = /^#([0-9a-f]{6})$/i.exec(v);
-  if (!h) throw new Error(`cor opaca em #rrggbb esperada, veio: ${v}`);
-  const n = parseInt(h[1]!, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-const lin = (c: number) => {
-  const s = c / 255;
-  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-};
-const lum = ([r, g, b]: Rgb) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-/** Contraste WCAG entre duas cores opacas `#rrggbb`. */
-export function contraste(a: string, b: string): number {
-  const [x, y] = [lum(rgb(a)), lum(rgb(b))];
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
+import { alfaDe, contraste, CSS, raiz, sobre, temaClaro } from "./tema-css";
+import { MAPA } from "./tokenizar-cores";
 
 const FUNDOS = ["--background", "--card", "--superficie-1", "--superficie-2"];
 export const PARES_DE_CONTRASTE: Array<[string, string]> = [
@@ -78,5 +47,44 @@ describe("paleta clara", () => {
   test("o contraste mede de verdade (cinza claro sobre branco reprova)", () => {
     expect(contraste("#ffffff", "#000000")).toBeCloseTo(21, 1);
     expect(contraste("#cccccc", "#ffffff")).toBeLessThan(4.5);
+  });
+});
+
+describe("tokens do mapa de cores (Task 6)", () => {
+  const FUNDOS_CLAROS = ["--background", "--card", "--superficie-1", "--superficie-2"];
+  const nomeDoToken = (classe: string) => classe.replace(/^(?:text|bg|border|ring|from|to|via|fill|stroke|divide|outline|shadow)-/, "");
+  const entradas = Object.entries(MAPA).map(([crua, destino]) => ({ crua, destino, nome: nomeDoToken(destino), uso: destino.split("-")[0]! }));
+
+  test("todo token do mapa tem valor escuro, valor claro e registro em @theme inline", () => {
+    for (const { nome } of entradas) {
+      expect(raiz(), nome).toHaveProperty(`--${nome}`);
+      expect(temaClaro(), nome).toHaveProperty(`--${nome}`);
+      expect(CSS, nome).toContain(`--color-${nome}: var(--${nome});`);
+    }
+  });
+  test("token de TEXTO passa AA (4,5:1) no claro, sobre os quatro fundos", () => {
+    for (const { nome } of entradas.filter((e) => e.uso === "text")) {
+      const cor = temaClaro()[`--${nome}`]!;
+      for (const f of FUNDOS_CLAROS) expect(contraste(sobre(cor, temaClaro()[f]!), temaClaro()[f]!), `${nome} sobre ${f}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  test("token OPACO de borda/ícone passa 3:1 no claro (as translúcidas são filetes decorativos, como --linha)", () => {
+    const uso = new Set(["border", "ring", "divide", "outline", "fill", "stroke"]);
+    for (const { nome } of entradas.filter((e) => uso.has(e.uso))) {
+      const cor = temaClaro()[`--${nome}`]!;
+      if (!cor.startsWith("#")) continue;
+      for (const f of FUNDOS_CLAROS) expect(contraste(cor, temaClaro()[f]!), `${nome} sobre ${f}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+  test("o texto secundário continua legível sobre toda superfície clara opaca do mapa", () => {
+    for (const { nome } of entradas.filter((e) => ["bg", "from", "via", "to"].includes(e.uso))) {
+      const cor = temaClaro()[`--${nome}`]!;
+      if (!cor.startsWith("#")) continue;
+      expect(contraste(temaClaro()["--texto-secundario"]!, cor), nome).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  test("os helpers de alfa funcionam", () => {
+    expect(alfaDe("rgba(1, 2, 3, 0.5)")).toBe(0.5);
+    expect(alfaDe("#ffffff")).toBe(1);
   });
 });

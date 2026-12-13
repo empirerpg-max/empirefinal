@@ -1,5 +1,26 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { normalizar, raiz, temaClaro } from "./tema-css";
 import { inventario, MAPA, trocar } from "./tokenizar-cores";
+
+const THEME = readFileSync(new URL("../node_modules/tailwindcss/theme.css", import.meta.url).pathname, "utf8");
+const USOS = "text|bg|border|ring|from|to|via|fill|stroke|divide|outline|shadow";
+/** A cor que a classe crua pinta hoje (tabela do Tailwind lida do pacote; opacidade como o Tailwind v4: color-mix). */
+function corDaClasse(classe: string): string {
+  const m = new RegExp(`^(?:${USOS})-(white|black|[a-z]+-\\d+)(?:/(\\d+))?$`).exec(classe);
+  if (!m) throw new Error(`classe de cor desconhecida: ${classe}`);
+  const base = m[1] === "white" || m[1] === "black" ? m[1] : new RegExp(`--color-${m[1]}:\\s*([^;]+);`).exec(THEME)?.[1];
+  if (!base) throw new Error(`o Tailwind não tem ${m[1]}`);
+  return normalizar(m[2] ? `color-mix(in oklab, ${base} ${m[2]}%, transparent)` : base);
+}
+/** O valor escuro do token (em :root) atrás de uma classe de token (`bg-superficie-1` -> `--superficie-1`). */
+function corDoToken(classe: string): string {
+  const nome = classe.replace(new RegExp(`^(?:${USOS})-`), "");
+  const v = raiz()[`--${nome}`];
+  if (!v) throw new Error(`token --${nome} não existe em :root`);
+  return normalizar(v);
+}
+
 
 test("troca em palavra inteira, não em pedaço de outra classe", () => {
   expect(trocar('className="border-white/10"', MAPA).saida).toBe('className="border-linha"');
@@ -9,9 +30,8 @@ test("troca em palavra inteira, não em pedaço de outra classe", () => {
 test("não mexe em comentário", () => {
   expect(trocar("// antes era border-white/10 aqui", MAPA).trocas).toBe(0);
 });
-test("o mapa só tem classes cujo valor escuro é o do token", () => {
-  // As três de hoje. Qualquer entrada nova entra junto com o token que a iguala no escuro (Task 6).
-  expect(Object.keys(MAPA).sort()).toEqual(["bg-white/10", "bg-white/5", "border-white/10"]);
+test("as classes resolvidas tela a tela (Task 8) ficam fora do mapa", () => {
+  for (const c of ["text-white", "bg-white", "text-black"]) expect(MAPA).not.toHaveProperty(c);
 });
 test("o inventário acha as 5.056 ocorrências que o spec mediu", () => {
   const i = inventario("src");
@@ -59,4 +79,30 @@ test("inventário não conta classes que já são token", () => {
 test("atributo JSX com string de várias linhas é trocado; apóstrofo em texto não engole o resto", () => {
   expect(trocar('<a className="x\n  bg-white/5 y" />', MAPA).saida).toBe('<a className="x\n  bg-superficie-1 y" />');
   expect(trocar('<p>don\'t</p>\n<b className="bg-white/5" />', MAPA).trocas).toBe(1);
+});
+
+// ---- Task 6: um token por valor escuro --------------------------------------------------------------
+test("CATRACA: todo token do mapa tem valor escuro IGUAL à classe que ele substitui", () => {
+  for (const [classe, destino] of Object.entries(MAPA)) expect(corDoToken(destino), `${classe} -> ${destino}`).toBe(corDaClasse(classe));
+});
+test("tokens de papel igual compartilham o valor no claro", () => {
+  const cinzas = ["--texto-secundario", "--texto-secundario-2", "--texto-secundario-3"];
+  expect(new Set(cinzas.map((t) => temaClaro()[t])).size).toBe(1);
+});
+test("o mapa cobre pelo menos 80% das ocorrências levantadas", () => {
+  const i = inventario("src");
+  const total = i.reduce((s, x) => s + x.vezes, 0);
+  const cobertas = i.filter((x) => MAPA[x.classe]).reduce((s, x) => s + x.vezes, 0);
+  expect(cobertas / total).toBeGreaterThanOrEqual(0.8);
+});
+
+test("classe colada em interpolação de template literal é trocada (TikTokViewer.tsx:122)", () => {
+  const fonte = 'className={`toque-44 fixed inset-0 z-[130] bg-black${beta ? " peca" : ""}`}';
+  const r = trocar(fonte, { "bg-black": "bg-veu-100" });
+  expect(r.trocas).toBe(1);
+  expect(r.saida).toContain("bg-veu-100${beta");
+});
+test("interpolação não engole a classe seguinte", () => {
+  const r = trocar('className={`${x}bg-white/5 fim`}', { "bg-white/5": "bg-superficie-1" });
+  expect(r.trocas).toBe(1);
 });
