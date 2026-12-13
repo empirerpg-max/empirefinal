@@ -909,6 +909,7 @@ git commit -m "fase 4b: auditoria, conferencia, capturas e manual da fase"
 | **Moldura de recorte comparada por PIXEL com a base** | estado `['composer', 'recorte']` em `ESTADOS_PIXEL` (`social-pecas-antigas.mjs`) | Mudança de aparência na versão anterior dentro do `ImageCropModal.tsx`, que as DUAS versões usam — a asserção de estrutura ("a anterior não tem a fileira de proporções") não pegaria |
 | **A esteira roda o roteiro da 4b e os testes da 4b** | etapas novas em `scripts/conferir-tv.sh` | Um roteiro da fase ficar de fora da conferência única e a fase seguinte quebrar o Social calada |
 | **Cenas 4b nas capturas lado a lado** | 11 cenas novas em `scripts/navegador/lado-a-lado-4.mjs` (incluindo `social4b-videos-largo` em 1300 px) | Entregar a fase sem o dono poder comparar anterior × Beta tela por tela |
+| **Exceção `ganchos-r24` vale em qualquer base** | `scripts/ganchos-r24.test.ts` (prova + catraca no `anterior-igual.mjs`) | A exceção tirar o gancho de um lado só e reprovar sozinha quando a base da fase passa a ter o gancho (foi o que aconteceu em 12/12 em `/social?novo=1`) |
 
 ## Auditoria das Tasks 2–4 (12/12, depois do construtor)
 

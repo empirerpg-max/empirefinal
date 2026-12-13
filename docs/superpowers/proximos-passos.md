@@ -862,6 +862,15 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
     o desenho dela ao da base. Entrou `['composer', 'recorte']` (anexa uma foto e compara a tela cheia). Receita:
     ao mexer num arquivo que as duas versões usam, conferir se existe um estado de pixel que ABRE aquela tela; se
     não, criá-lo antes de dizer que a versão anterior está provada.
+35. **Exceção de auditoria tem de valer em qualquer base — e a base muda a cada fase.** A exceção `ganchos-r24`
+    tirava os dois ganchos invisíveis do R14 só do lado DEPOIS, porque em 10/12 a base servida em :8798 era
+    anterior ao R14. Na 4b a base passou a ser o merge-base da própria fase (`8bfc98c`), que já tem os ganchos: o
+    ANTES ficava com eles, o DEPOIS sem, e a etapa `anterior-igual (Social, extração e peças)` reprovou em
+    `/social?novo=1` nas 4 combinações — por causa da exceção, não do código. Receita: exceção que só NORMALIZA
+    (ignora um gancho) se aplica aos DOIS lados; só exceção que descreve uma MUDANÇA aprovada é de um lado só. E o
+    comentário do `conferir-tv.sh` diz a regra ("merge-base da fase em curso"), não um commit que envelhece. Virou
+    checagem automática: `scripts/ganchos-r24.test.ts` (prova o que a exceção tira, prova que diferença de verdade
+    continua reprovando e tem catraca de que o `anterior-igual.mjs` normaliza os dois lados).
 
 ### Aprendizados de processo da fase D (usar no plano seguinte)
 1. **Medição de navegador não serve para custo de servidor.** `instalarRotas` responde `{}` a todo `/api/*`, então

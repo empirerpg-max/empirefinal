@@ -22,7 +22,7 @@ LOG="${TMPDIR:-/tmp}/conferir-tv"; mkdir -p "$LOG"
 # A sala fixa (`?sala=ao-vivo`) JÁ existe nela, então uma base só serve às duas
 # variáveis; BASE_SALA continua separada para o dia em que a base da sala divergir.
 APP="${APP:-http://localhost:8799}"                        # este repositório
-BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8798}"   # base da fase 4 (4fbfbf8)
+BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8798}"   # merge-base da fase em curso (4b: 8bfc98c; fase 4: 4fbfbf8)
 BASE_SALA="${BASE_SALA:-$BASE_ANTERIOR}"                  # mesma base (tem a sala fixa)
 ERROS_TSC_CONHECIDOS="${ERROS_TSC_CONHECIDOS:-1}"
 falhas=0
@@ -154,6 +154,7 @@ etapa "peneira do servidor caído (prova)" bash scripts/checar-peneira-servidor-
 # contra ele mesmo) absolve ruído de rasterização, e NÃO pode absolver diferença real.
 etapa "veredito de pixels do anterior-igual (prova)" bun test scripts/anterior-igual-ruido.test.ts
 etapa "controle de HTML do anterior-igual (prova)" bun test scripts/anterior-igual-html-ruido.test.ts
+etapa "exceção ganchos-r24 (prova + catraca)" bun test scripts/ganchos-r24.test.ts
 # O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
 # toque do vizinho: juntar os dois cega a única checagem que protege a versão no ar da
 # mudança global de CSS (`.toque-44 button::after`, que vale nas duas versões).
