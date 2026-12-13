@@ -189,46 +189,41 @@ export function ActionSheet({
                 {lista.map((acao) => {
                   const Icone = acao.icone;
                   return (
-                    // O filete entre os itens (`divide-y`) cai neste <div>, não no <button>: ele
-                    // separa dois itens, não desenha o contorno do controle. Com o filete no próprio
-                    // botão, a auditoria de não-texto o lia como "borda de controle" e cobrava 3:1
-                    // de um divisor que a WCAG 1.4.11 isenta. O pixel não muda.
-                    <div key={acao.id} className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!abertoRef.current) return;
-                          if (acao.navega) {
-                            // muda de tela: só depois que a entrada da folha saiu
-                            fechar(acao.aoEscolher);
-                            return;
-                          }
-                          // Mesmo toque, nesta ordem: fecha e só então a ação.
-                          // Nada assíncrono no meio.
-                          fechar();
-                          acao.aoEscolher();
-                        }}
-                        className={`w-full min-w-0 min-h-11 flex items-center gap-3 px-3 py-2 text-left active:bg-muted transition-colors ${
-                          acao.destrutiva ? "text-destructive" : "text-foreground"
-                        }`}
-                      >
-                        {Icone && (
-                          <span className="size-9 shrink-0 rounded-xl bg-muted grid place-items-center">
-                            <Icone className="size-[18px] shrink-0" />
-                          </span>
-                        )}
-                        {acao.detalhe ? (
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-bold">{acao.rotulo}</span>
-                            <small className="block line-clamp-2 break-words text-[12.5px] leading-snug font-normal text-texto-secundario">
-                              {acao.detalhe}
-                            </small>
-                          </span>
-                        ) : (
-                          <span className="min-w-0 flex-1 truncate text-sm font-bold">{acao.rotulo}</span>
-                        )}
-                      </button>
-                    </div>
+                    <button
+                      key={acao.id}
+                      type="button"
+                      onClick={() => {
+                        if (!abertoRef.current) return;
+                        if (acao.navega) {
+                          // muda de tela: só depois que a entrada da folha saiu
+                          fechar(acao.aoEscolher);
+                          return;
+                        }
+                        // Mesmo toque, nesta ordem: fecha e só então a ação.
+                        // Nada assíncrono no meio.
+                        fechar();
+                        acao.aoEscolher();
+                      }}
+                      className={`w-full min-w-0 min-h-11 flex items-center gap-3 px-3 py-2 text-left active:bg-muted transition-colors ${
+                        acao.destrutiva ? "text-destructive" : "text-foreground"
+                      }`}
+                    >
+                      {Icone && (
+                        <span className="size-9 shrink-0 rounded-xl bg-muted grid place-items-center">
+                          <Icone className="size-[18px] shrink-0" />
+                        </span>
+                      )}
+                      {acao.detalhe ? (
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold">{acao.rotulo}</span>
+                          <small className="block line-clamp-2 break-words text-[12.5px] leading-snug font-normal text-texto-secundario">
+                            {acao.detalhe}
+                          </small>
+                        </span>
+                      ) : (
+                        <span className="min-w-0 flex-1 truncate text-sm font-bold">{acao.rotulo}</span>
+                      )}
+                    </button>
                   );
                 })}
               </div>

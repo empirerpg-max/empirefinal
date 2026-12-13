@@ -81,6 +81,12 @@ export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo }) => {
     const cs = getComputedStyle(el);
     if (el instanceof SVGElement) {
       if (el.tagName.toLowerCase() !== 'svg') continue;
+      // <svg> dentro de outro <svg> (a coroa dentro do selo, por exemplo) NÃO se mede sozinho: o que
+      // está atrás dele é um desenho do svg de fora (um <path>), não um fundo de CSS, e a sonda só
+      // enxerga fundo de CSS. Medido sozinho, a coroa branca do selo aparecia a 1,08:1 contra a
+      // página, quando o olho vê a coroa escura em cima da estrela clara. O svg de fora já mede
+      // TODOS os desenhos, inclusive os de dentro (prova `icone-aninhado`).
+      if (el.parentNode && el.parentNode.closest && el.parentNode.closest('svg')) continue;
       const bg = fundo(el);
       const pinta = [];
       const formas = el.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse');
@@ -99,13 +105,19 @@ export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo }) => {
       if (cr < 3) (incerto(el) ? out.incertos : out.icones).push({ id: el.id || undefined, tipo: 'icone', n: quem(el), cr: +cr.toFixed(2), w: Math.round(el.getBoundingClientRect().width) });
       continue;
     }
+    // Borda de UM LADO SÓ é divisor, não contorno: é o que `divide-y` desenha entre os itens de uma
+    // lista (um border-top em cada item menos o primeiro). Contorno de controle fecha o botão dos
+    // quatro lados (ou de dois opostos). Sem isto, todo item de folha de ações contava como "borda
+    // de controle" e cobrava 3:1 de um filete que a WCAG 1.4.11 isenta (prova `botao-divisor`).
+    const lados = ['Top', 'Right', 'Bottom', 'Left'].filter((l) => parseFloat(cs[`border${l}Width`]) > 0 && cs[`border${l}Style`] !== 'none' && cs[`border${l}Style`] !== 'hidden' && (pc(cs[`border${l}Color`])?.[3] ?? 0) > 0);
+    const contorno = lados.length > 1;
     for (const lado of ['Top', 'Right', 'Bottom', 'Left']) {
       if (!(parseFloat(cs[`border${lado}Width`]) > 0) || cs[`border${lado}Style`] === 'none' || cs[`border${lado}Style`] === 'hidden') continue;
       const c = pc(cs[`border${lado}Color`]);
       if (!c || c[3] === 0) continue;
       const cr = sobre(c, fundo(el));
       if (cr < 3 && incerto(el)) { out.incertos.push({ id: el.id || undefined, tipo: 'borda', n: quem(el), cr: +cr.toFixed(2) }); break; }
-      if (cr < 3) { out.bordas.push({ id: el.id || undefined, n: quem(el), lado: lado.toLowerCase(), cr: +cr.toFixed(2), controle: el.matches('button,a[href],input,select,textarea,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])') }); break; } // 1 reprovação por elemento
+      if (cr < 3) { out.bordas.push({ id: el.id || undefined, n: quem(el), lado: lado.toLowerCase(), cr: +cr.toFixed(2), controle: contorno && el.matches('button,a[href],input,select,textarea,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])') }); break; } // 1 reprovação por elemento
     }
   }
   return out;
@@ -127,6 +139,10 @@ const browser = await chromium.launch();
 if (quer('prova')) {
   console.log('== prova da sonda (página estática; é isto que tem de dar OK) ==');
   const page = await browser.newPage();
+  // Tela alta de propósito: a sonda só mede o que está DENTRO da janela, e a página da prova já
+  // passa de 700 px. Com a janela padrão as últimas provas não eram medidas e passavam à toa
+  // (foi o que aconteceu com `icone-aninhado`: só a mutação mostrou que a prova não mordia).
+  await page.setViewportSize({ width: 1280, height: 1600 });
   await page.setContent(`<style>#botao-pseudo{position:relative;margin:10px;width:80px;height:40px;border:0;background:transparent;color:#fff}#botao-pseudo::before{content:'';position:absolute;inset:0;background:#24164e}#botao-pseudo svg{position:relative}</style>
   <body style="margin:0;background:#fff">
     <div id="borda-fraca"  style="margin:10px;width:80px;height:40px;border:2px solid rgba(0,0,0,.02)"></div>
@@ -141,6 +157,8 @@ if (quer('prova')) {
     <button id="botao-pseudo"><svg id="icone-na-pseudo" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
     <svg id="icone-bom"    style="color:#24164e" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
     <div id="folha-tabindex" tabindex="-1" style="margin:10px;width:80px;height:40px;border:2px solid rgba(36,22,78,.13)"></div>
+    <button id="botao-divisor" style="margin:10px;width:80px;height:40px;background:#fff;border:0;border-top:1px solid rgba(36,22,78,.13)"></button>
+    <svg id="selo-de-fora" viewBox="0 0 24 24" width="24" height="24" style="margin:10px"><path d="M0 0h24v24H0z" fill="#16131f"/><svg id="icone-aninhado" x="7" y="7" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M4 4h16v16H4z"/></svg></svg>
   </body>`);
   const r = await page.evaluate(SONDA_NAO_TEXTO);
   const achou = (lista, id) => lista.find((x) => x.id === id);
@@ -148,6 +166,9 @@ if (quer('prova')) {
   // ATENÇÃO: rgba(36,22,78,.13) (o --linha do claro) sobre branco dá 1,3:1, NÃO 3:1. A sonda é fiel à conta; a prova registra o fato.
   const l = achou(r.bordas, 'borda-linha');
   confere(!!l && l.cr > 1.2 && l.cr < 1.4 && l.controle === false, 'prova: borda rgba(36,22,78,.13) (--linha no claro) mede 1,3:1, reprova e é marcada como contêiner (decorativa)', l);
+  const bd = achou(r.bordas, 'botao-divisor');
+  confere(!!bd && bd.controle === false, 'prova: borda de um lado só num <button> (o filete do divide-y) é listada, mas NÃO como contorno de controle', bd);
+  confere(!achou(r.icones, 'icone-aninhado') && !achou(r.incertos, 'icone-aninhado'), 'prova: <svg> aninhado (a coroa dentro do selo) não é medido sozinho contra a página', { icones: r.icones, incertos: r.incertos });
   const ft = achou(r.bordas, 'folha-tabindex');
   confere(!!ft && ft.controle === false, 'prova: a mesma borda num tabindex="-1" (contêiner de folha) reprova mas NÃO é controle', ft);
   const bl = achou(r.bordas, 'botao-linha');

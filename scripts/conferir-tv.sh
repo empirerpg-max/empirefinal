@@ -278,6 +278,11 @@ if [ "${PULAR:-}" != "navegador" ]; then
     fi
   done
   etapa "tv-estresse --checar (beta)" env VERSAO=beta node scripts/navegador/tv-estresse.mjs --checar
+
+  # ---- Modo claro (fase 5). O escuro já roda acima (tv-beta-auditoria na lista); aqui vem o claro.
+  etapa "tema (pintura, troca e versão anterior)" node scripts/navegador/tema.mjs
+  etapa "contraste de não-texto (prova da sonda)" env BLOCOS=prova node scripts/navegador/contraste-nao-texto.mjs
+  etapa "auditoria do Beta no CLARO (texto, 4,5:1)" env TEMA=claro node scripts/navegador/tv-beta-auditoria.mjs
   # 09/12: a página de lançamento cobria o player (mini z-55 x tela cheia z-140), então
   # dentro do tópico não havia pause. Mede o que dá pra TOCAR (elementFromPoint), não o que
   # existe no DOM — elemento visível e coberto continua inútil.
