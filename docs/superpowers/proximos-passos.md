@@ -235,7 +235,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
-| Unslop + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
+| Unslop **+ liquid glass** + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
 Foi ao main junto com a 1d:
 - `f762816` fix(login): sair da conta no meio do "Vendo como" apaga a marca de simulação.
@@ -1081,6 +1081,32 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
 1. **Unslop.** Passar o unslop-anything (github.com/erkamyaman/unslop-anything)
    no app inteiro. Começar da branch estacionada `claude/unslop-beta`, que tem
    `.unslop-anything/chart.md` e o relatório de visitas.
+   - **Junto com o unslop: liquid glass** (pedido do dono em 13/12, com o endereço
+     `https://liquidglass.onemorethink.dev/docs`). Palavras dele: *"em conjunto pra evitar coisa
+     genérica, onde e como for pertinente, sem perder a essência e a beleza que o app construiu
+     (me mostrando antes, claro)"*. Ou seja: **brainstorming + plano + capturas antes de aplicar
+     nada**, como em toda fase; o unslop tira o genérico, o liquid glass entra onde ele deixar
+     buraco — não em tudo.
+     O que a documentação diz (lida em 13/12, v3.4 Beta, **MIT**, de bilalgursen): são componentes
+     **React desenhados em WebGL2**, sem pacote no npm — copiam-se os arquivos para dentro do
+     projeto. Um único contexto WebGL2 desenha todas as superfícies de vidro da página (Slider,
+     Switch e Checkbox têm um segundo contexto próprio); o vidro é um canvas ATRÁS do nosso
+     próprio DOM, então rota, markup e estilo continuam valendo; o laço de desenho roda só
+     enquanto uma mola se move e para de todo em repouso; sem WebGL2, ou antes do 1º quadro, cada
+     componente fica com a aparência CSS simples (nunca caixa vazia); com movimento reduzido as
+     molas ficam paradas. Componentes: Button, Action Button, Tabs, Badge, Slide to Confirm, Card,
+     Slider, Switch, Checkbox, Select, Button Group, Dropdown Menu, Popover, Menu, Search, Input,
+     Dialog, Accordion, Toast, Date Reel, Sweep. Tem página "For AI agents" e `llms.txt`.
+     **Pontos a resolver no plano, antes de qualquer código:** (a) a regra da biblioteca é "copie
+     os arquivos VERBATIM; a aparência vive nas constantes do shader" — o contrário da nossa regra
+     de pegar a estrutura e não a pele, e o caminho mais curto para "coisa genérica"; decidir com
+     o dono quais 2 ou 3 lugares merecem vidro de verdade e manter cor, fonte e tokens do Empire;
+     (b) o comportamento (teclado, foco, formulário, ARIA) vem de uma dependência chamada "UI
+     SDK" — conferir o que é, tamanho e licença antes de entrar; (c) custo no celular (WebGL2 +
+     bateria + peso do bundle) medido com os roteiros da fase D, e o que fazer onde já existe
+     `backdrop-blur` nosso; (d) é **Beta** (v3.4), então fixar a versão copiada e anotar de onde
+     veio; (e) conferir que o vidro não briga com o único elemento que rola (`#app-scroll`) nem
+     com as molas do `motion/react`.
 2. **Vídeo de lançamento** em motion graphics, com as referências que o dono vai
    trazer.
 3. **Revisão geral do app inteiro** (pedido do dono em 2026-12-07), depois do vídeo e da
