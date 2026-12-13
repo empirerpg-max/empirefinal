@@ -10,7 +10,7 @@ const OPCOES: { tema: Tema; titulo: string; apoio: string }[] = [
 
 /**
  * Escolha do tema (Escuro/Claro). Trocar vale na hora e a folha continua aberta (a camada e a entrada
- * no histórico não mudam). Só o admin chega aqui até o fim da fase 5.
+ * no histórico não mudam). Aberta a todo jogador do Beta desde o fim da fase 5 (Task 9).
  */
 export function FolhaAparencia({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
   const { tema, trocar } = useTema();
@@ -32,7 +32,7 @@ export function FolhaAparencia({ aberto, aoFechar }: { aberto: boolean; aoFechar
                 <span className="block truncate text-[12.5px] text-texto-secundario">{o.apoio}</span>
               </span>
               <span
-                className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${tema === o.tema ? "border-destaque bg-destaque text-white" : "border-linha"}`}
+                className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${tema === o.tema ? "border-destaque bg-destaque text-texto-sobre-midia" : "border-linha-controle"}`}
                 aria-hidden="true"
               >
                 {tema === o.tema && <Check className="size-3" strokeWidth={3.5} />}

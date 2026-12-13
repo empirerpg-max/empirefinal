@@ -159,6 +159,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-veu-midia: var(--veu-midia);
   --color-vidro-selo: var(--vidro-selo);
   --color-texto-sobre-midia: var(--texto-sobre-midia);
+  --color-sobre-ambar: var(--sobre-ambar);
   --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
   --color-texto-sobre-midia-70: var(--texto-sobre-midia-70);
   --color-texto-sobre-midia-50: var(--texto-sobre-midia-50);
@@ -602,6 +603,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --vidro-selo: rgba(2, 6, 23, 0.72);
   --texto-sobre-midia: #ffffff;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
+  /* Texto/ícone em cima do âmbar da marca (selo BETA, ícone de reportar). O âmbar é o MESMO nos dois
+     temas, então este também é — como toda peça em cima de cor de marca. 11,9:1 sobre --fundo-ambar-500. */
+  --sobre-ambar: #1a1200;
   /* Fase 4b — a cor do artista (anel da pílula de identidade, gradiente dos tiles da grade alta): as 10 duplas do
      protótipo, escolhidas pelo nome em `src/lib/social/artistaCor.ts`. Iguais no claro, de propósito (ficam sob foto/anel). */
   --artista-0-a: #7c3aed;
@@ -1013,6 +1017,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --vidro-selo: rgba(2, 6, 23, 0.72);
   --texto-sobre-midia: #ffffff;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
+  /* Texto/ícone em cima do âmbar da marca (selo BETA, ícone de reportar). O âmbar é o MESMO nos dois
+     temas, então este também é — como toda peça em cima de cor de marca. 11,9:1 sobre --fundo-ambar-500. */
+  --sobre-ambar: #1a1200;
   --artista-0-a: #7c3aed;
   --artista-0-b: #22d3ee;
   --artista-1-a: #f43f5e;

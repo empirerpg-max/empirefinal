@@ -177,6 +177,19 @@ export const TELAS_NOVAS = [
     await page.locator('[data-inv="FO-5"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
+  // Fase 5, Task 9: a folha do selo BETA e a folha Aparência (onde o jogador troca de tema) entram nas
+  // auditorias junto com a abertura do Modo claro para todo mundo — antes eram só-admin e nunca foram medidas.
+  { nome: 'folha-beta', url: '/empire-play', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
+    await page.getByRole('button', { name: /^Aparência/ }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'folha-aparencia', url: '/empire-play', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
+    await page.getByRole('button', { name: /^Aparência/ }).click();
+    await page.getByRole('radiogroup', { name: 'Tema do app' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
 ];
 // O wrangler local reinicia sozinho de tempos em tempos (laco.sh): uma navegação recusada ganha até 4 tentativas antes de valer como falha.
 export async function irPara(page, url, opcoes) {

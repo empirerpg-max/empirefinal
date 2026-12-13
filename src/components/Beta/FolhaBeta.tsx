@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { BookOpen, Bug, ChevronLeft, ChevronRight, CircleHelp, Palette, Undo2, type LucideIcon } from "lucide-react";
 import { useBeta } from "@/hooks/useBeta";
-import { useIsAdmin } from "@/hooks/useJogador";
 import { useTema } from "@/hooks/useTema";
 import { Folha } from "./Folha";
 import { FolhaAparencia } from "./FolhaAparencia";
@@ -62,8 +61,6 @@ export function FolhaBeta({
   const [reportar, setReportar] = useState(false);
   const [voltar, setVoltar] = useState(false);
   const [aparencia, setAparencia] = useState(false);
-  // Aparência (modo claro): só admin até o fim da fase 5.
-  const admin = useIsAdmin();
   const { tema } = useTema();
 
   return (
@@ -78,7 +75,7 @@ export function FolhaBeta({
         antesDoTitulo={
           estado.versao === "beta" ? (
             // Selo amarelo do protótipo (.betaPill), só ao lado do título.
-            <span className="shrink-0 rounded-full bg-fundo-ambar-500 px-2 py-[5px] text-[10.5px] font-bold leading-none tracking-[0.08em] text-[#1a1200]">
+            <span className="shrink-0 rounded-full bg-fundo-ambar-500 px-2 py-[5px] text-[10.5px] font-bold leading-none tracking-[0.08em] text-sobre-ambar">
               BETA
             </span>
           ) : undefined
@@ -95,14 +92,14 @@ export function FolhaBeta({
               <div className="min-w-0 overflow-hidden rounded-[18px] divide-y divide-linha">
                 <LinhaBeta
                   icone={CircleHelp}
-                  corIcone="bg-fundo-ambar-500 text-[#1a1200]"
+                  corIcone="bg-fundo-ambar-500 text-sobre-ambar"
                   titulo="Reportar um problema"
                   apoio="Conte o que aconteceu; a tela atual vai junto"
                   onClick={() => setReportar(true)}
                 />
                 <LinhaBeta
                   icone={BookOpen}
-                  corIcone="bg-destaque text-white"
+                  corIcone="bg-destaque text-texto-sobre-midia"
                   titulo="Como usar"
                   apoio="Tutorial das duas versões"
                   // muda de tela: só depois que a entrada da folha saiu do histórico;
@@ -113,15 +110,13 @@ export function FolhaBeta({
                       : fechar(() => router.navigate({ to: "/tutorial" }))
                   }
                 />
-                {admin && (
-                  <LinhaBeta
-                    icone={Palette}
-                    corIcone="bg-folha-2 text-foreground"
-                    titulo="Aparência"
-                    apoio={tema === "claro" ? "Claro" : "Escuro"}
-                    onClick={() => setAparencia(true)}
-                  />
-                )}
+                <LinhaBeta
+                  icone={Palette}
+                  corIcone="bg-folha-2 text-foreground"
+                  titulo="Aparência"
+                  apoio={tema === "claro" ? "Claro" : "Escuro"}
+                  onClick={() => setAparencia(true)}
+                />
                 {estado.podeVoltar && (
                   <LinhaBeta
                     icone={ChevronLeft}
