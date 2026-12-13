@@ -285,6 +285,11 @@ pedir algo que ela não faz.
 2. **"Automático" (seguir o celular) NÃO entra nesta fase.** Só Escuro e Claro. Dá para
    somar depois sem refazer nada: a chave guardada já aceita um terceiro valor.
 3. **Paleta: a B, "violeta frio"** (escolhida vendo as três renderizadas no app).
+4. **A linha "Aparência" nasce só para admin.** Ela entra na folha do BETA desde o
+   começo da fase, atrás de `useIsAdmin()`, para o dono acompanhar o claro nascendo tela
+   a tela e corrigir rumo enquanto é barato. Os jogadores só a veem quando as telas
+   estiverem migradas e as duas auditorias (texto e borda/ícone) passarem — tirar o
+   `useIsAdmin()` é o último passo da fase.
 
 ## A paleta (decidida vendo, em 14/12)
 
