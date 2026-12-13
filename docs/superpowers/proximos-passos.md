@@ -698,6 +698,12 @@ registrado em "Depois de tudo no main".
    foto? De onde vêm os posts (o feed hoje é paginado; uma grade pede outra chamada ou a mesma com mais
    páginas) e quanto isso custa no plano gratuito? Abre como aba, como folha por cima ou como tela própria
    (regra do voltar)? Referência que ele mandou está só no chat — pedir de novo se sumir.
+   **Respostas do dono (13/12), já dadas:** o filtro por rede **some** ("não acho necessário"); entram
+   **só posts com foto, do Instagram** ("no instagram só entra com foto"); **post sem foto não entra**;
+   **cuidado para os Stories NÃO entrarem** na grade; células de **tamanhos variados**, ou o arranjo que
+   servir melhor (decisão de desenho fica comigo, com captura antes); e **abre como folha**
+   (`useHistoryOverlay`/`Folha`, com entrada própria no histórico — regra do voltar). Falta só medir o custo
+   dos pedidos e desenhar a grade.
 4. ⏳ **Liquid glass junto com o unslop** — registrado em "Depois de tudo no main".
 
 **Próxima fase: 5 — Modo claro** (depois dos retoques acima).
