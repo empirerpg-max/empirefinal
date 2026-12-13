@@ -32,8 +32,15 @@ export function useRepostar(ctx: ContextoSocial) {
   async function alternar(post: Post) {
     if (emAndamento) return;
     const rede = redeDeAgir(ctx, post);
-    if (!ctx.ativo || !rede) {
+    if (!ctx.ativo) {
       toast.error("Escolha um artista em “Interagindo como” para repostar.");
+      return;
+    }
+    // Artista ESCOLHIDO mas sem perfil em rede nenhuma: o servidor recusa (`agenteDaAcao` exige
+    // `perfilParaAgir`). Antes caía na mesma frase de cima, que mandava escolher um artista já escolhido —
+    // o dono passou por isso em 13/12 ("só consigo repostar com o Matthew"). Agora diz o que resolve.
+    if (!rede) {
+      toast.error(`${ctx.ativo.nome} ainda não tem perfil de rede. Crie um em Social › Perfis para repostar.`);
       return;
     }
     haptic.light();

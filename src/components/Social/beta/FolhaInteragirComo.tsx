@@ -11,6 +11,7 @@ export function FolhaInteragirComo({
   aberto,
   opcoes,
   meusNomes,
+  semPerfil,
   ativo,
   aoEscolher,
   aoFechar,
@@ -19,6 +20,8 @@ export function FolhaInteragirComo({
   opcoes: OpcaoComo[];
   /** Nomes dos artistas do próprio jogador (o resto é perfil de mídia compartilhado). */
   meusNomes: Set<string>;
+  /** Nomes que não têm perfil em rede nenhuma: dá para escolher, mas não dá para repostar nem seguir. */
+  semPerfil?: Set<string>;
   ativo: string | null;
   aoEscolher: (nome: string) => void;
   aoFechar: () => void;
@@ -48,8 +51,14 @@ export function FolhaInteragirComo({
                     <AvatarSocial nome={o.nome} foto={o.foto} className="size-10" />
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-[15px] font-bold leading-tight text-foreground">{o.nome}</span>
-                      <span className="block text-[12px] text-texto-secundario">
-                        {meusNomes.has(o.nome) ? "Seu artista" : "Perfil de mídia · não segue ninguém"}
+                      {/* Sem perfil de rede o artista não reposta nem segue (o servidor exige um perfil). Dizer isso
+                          AQUI, antes do toque, em vez de deixar a pessoa descobrir no erro — bug achado pelo dono em 13/12. */}
+                      <span className={`block text-[12px] ${semPerfil?.has(o.nome) ? "text-alta" : "text-texto-secundario"}`}>
+                        {semPerfil?.has(o.nome)
+                          ? "Sem perfil de rede · crie um em Perfis para repostar e seguir"
+                          : meusNomes.has(o.nome)
+                            ? "Seu artista"
+                            : "Perfil de mídia · não segue ninguém"}
                       </span>
                     </span>
                     {ativa && <Check aria-hidden="true" className="size-5 shrink-0 text-destaque" />}
