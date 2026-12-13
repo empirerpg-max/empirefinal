@@ -116,3 +116,56 @@ test("REVIEW FOCUS 1: empate de data_ms entre redes na virada da página não re
   }
   expect(vistos).toEqual(["t1", "t2", "t3", "t4", "t5", "t6", "t7"]); // empate desfeito pela linha, sem repetir nem pular
 });
+
+// ---------- Task 4: a rota ----------
+const C = await import(R + "controllers/socialController.ts");
+const pedir = async (qs: string) =>
+  (await (await C.getSocialPostsController(new Request("http://x/api/social/posts?" + qs))).json()) as { itens: any[]; proximoCursor: string | null };
+const QS_EXPLORAR = "redes=Instagram,TikTok&semSubtipo=Story&comMidia=1&semPerfis=1&ordem=data&limite=30";
+
+test("a rota aceita os parâmetros do Explorar e devolve só quem pode entrar", async () => {
+  await migrarELigar();
+  const r = await pedir(QS_EXPLORAR);
+  expect(r.itens.map((p) => p.id).sort()).toEqual(IDS_ELEGIVEIS);
+  expect(r.itens.every((p) => p.handle === undefined && p.avatar === undefined)).toBe(true);
+});
+
+test("REVIEW FOCUS 4: com a leitura na PLANILHA (sem migrarELigar) o filtro é o mesmo", async () => {
+  const daPlanilha = await pedir(QS_EXPLORAR); // D1 desligado: cai em paginarPostsDaPlanilha
+  expect(daPlanilha.itens.map((p) => p.id)).toEqual(["e1", "e2", "e6"]); // nenhum Story, sem mídia ou Twitter
+  S._zerarCacheSocialParaTeste();
+  await migrarELigar();
+  const doD1 = await pedir(QS_EXPLORAR);
+  expect(daPlanilha.itens.map((p) => p.id)).toEqual(doD1.itens.map((p) => p.id));
+});
+
+test("planilha: o cursor na virada com empate de data não repete nem perde id", async () => {
+  const T = "2026-12-05T10:00:00.000Z";
+  abas.SOCIAL_POSTS = [
+    CAB_POSTS,
+    P("t1", "Instagram", "A", "2026-12-09T10:00:00.000Z", FOTO),
+    P("t2", "TikTok", "A", T, FOTO),
+    P("t3", "Instagram", "A", T, FOTO),
+    P("t4", "TikTok", "A", T, FOTO),
+    P("t5", "Instagram", "A", "2026-12-01T10:00:00.000Z", FOTO),
+  ];
+  const vistos: string[] = [];
+  let cursor = "";
+  for (let i = 0; i < 6; i++) {
+    const r = await pedir(QS_EXPLORAR.replace("limite=30", "limite=2") + (cursor ? `&cursor=${cursor}` : ""));
+    vistos.push(...r.itens.map((p) => p.id));
+    if (!r.proximoCursor) break;
+    cursor = r.proximoCursor;
+  }
+  expect(vistos).toEqual(["t1", "t2", "t3", "t4", "t5"]);
+});
+
+test("parâmetro torto não derruba nem alarga: redes desconhecida devolve vazio", async () => {
+  await migrarELigar();
+  expect((await pedir("redes=Orkut&comMidia=1&limite=30")).itens).toEqual([]);
+  S._zerarCacheSocialParaTeste();
+  await S.definirLeituraSocialNoD1(false);
+  S._zerarCacheSocialParaTeste();
+  expect((await pedir("redes=Orkut&comMidia=1&limite=30")).itens).toEqual([]); // planilha também
+  expect((await pedir("redes=,,&comMidia=1&limite=30")).itens.length).toBeGreaterThan(0); // lista só de vírgulas = sem filtro de rede
+});

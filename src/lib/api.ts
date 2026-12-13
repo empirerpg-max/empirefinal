@@ -2240,6 +2240,11 @@ export const api = {
     subtipo?: string;
     id?: string;
     desde?: number;
+    /** Explorar: várias redes de uma vez (vira `redes=A,B`). */
+    redes?: string[];
+    semSubtipo?: string;
+    comMidia?: boolean;
+    semPerfis?: boolean;
   }): Promise<any[] | { itens: any[]; proximoCursor: string | null }> {
     const q = new URLSearchParams();
     if (opts?.limite) q.set("limite", String(opts.limite));
@@ -2250,6 +2255,10 @@ export const api = {
     if (opts?.subtipo) q.set("subtipo", opts.subtipo);
     if (opts?.id) q.set("id", opts.id);
     if (opts?.desde) q.set("desde", String(opts.desde));
+    if (opts?.redes?.length) q.set("redes", opts.redes.join(","));
+    if (opts?.semSubtipo) q.set("semSubtipo", opts.semSubtipo);
+    if (opts?.comMidia) q.set("comMidia", "1");
+    if (opts?.semPerfis) q.set("semPerfis", "1");
     const pagina = q.toString() !== "";
     const res = await fetch(pagina ? `/api/social/posts?${q}` : "/api/social/posts");
     const data = await res.json().catch(() => null);
