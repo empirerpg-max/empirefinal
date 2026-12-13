@@ -48,7 +48,9 @@ export function FolhaInteragirComo({
                     <AvatarSocial nome={o.nome} foto={o.foto} className="size-10" />
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-[15px] font-bold leading-tight text-foreground">{o.nome}</span>
-                      <span className="block text-[12px] text-texto-secundario">{meusNomes.has(o.nome) ? "Seu artista" : "Perfil de mídia"}</span>
+                      <span className="block text-[12px] text-texto-secundario">
+                        {meusNomes.has(o.nome) ? "Seu artista" : "Perfil de mídia · não segue ninguém"}
+                      </span>
                     </span>
                     {ativa && <Check aria-hidden="true" className="size-5 shrink-0 text-destaque" />}
                   </button>

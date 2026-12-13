@@ -22,7 +22,7 @@ LOG="${TMPDIR:-/tmp}/conferir-tv"; mkdir -p "$LOG"
 # A sala fixa (`?sala=ao-vivo`) JÁ existe nela, então uma base só serve às duas
 # variáveis; BASE_SALA continua separada para o dia em que a base da sala divergir.
 APP="${APP:-http://localhost:8799}"                        # este repositório
-BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8798}"   # base da fase 4 (4fbfbf8)
+BASE_ANTERIOR="${BASE_ANTERIOR:-http://localhost:8798}"   # merge-base da fase em curso (4b: 8bfc98c; fase 4: 4fbfbf8)
 BASE_SALA="${BASE_SALA:-$BASE_ANTERIOR}"                  # mesma base (tem a sala fixa)
 ERROS_TSC_CONHECIDOS="${ERROS_TSC_CONHECIDOS:-1}"
 falhas=0
@@ -99,8 +99,21 @@ motivo_segunda_chance() {
 TENTATIVAS_SERVIDOR="${TENTATIVAS_SERVIDOR:-3}"
 TENTATIVAS_JITTER="${TENTATIVAS_JITTER:-2}"
 
+# DE="<trecho do nome>": retoma a conferência a partir da primeira etapa cujo nome contém o trecho,
+# pulando as de antes. Existe porque uma rodada completa leva ~2 h e o limite de tempo de tarefa em
+# segundo plano já a cortou duas vezes (12/12) depois de 60 etapas boas — repetir tudo do zero gasta
+# duas horas de CPU para reconfirmar o que já passou. Uso: DE=charts-2-3 scripts/conferir-tv.sh
+DE="${DE:-}"
+pulando=0; [ -n "$DE" ] && pulando=1
+
 etapa() { # nome, comando...
   local nome="$1"; shift
+  if [ "$pulando" = 1 ]; then
+    case "$nome" in
+      *"$DE"*) pulando=0 ;;
+      *) echo "PULADO  $nome (DE=$DE)"; return 0 ;;
+    esac
+  fi
   local arq="$LOG/$(echo "$nome" | tr ' /' '__').log"
   local pids_antes motivo tipo limite tentativa=1 sufixo
   while :; do
@@ -154,11 +167,16 @@ etapa "peneira do servidor caído (prova)" bash scripts/checar-peneira-servidor-
 # contra ele mesmo) absolve ruído de rasterização, e NÃO pode absolver diferença real.
 etapa "veredito de pixels do anterior-igual (prova)" bun test scripts/anterior-igual-ruido.test.ts
 etapa "controle de HTML do anterior-igual (prova)" bun test scripts/anterior-igual-html-ruido.test.ts
+etapa "exceção ganchos-r24 (prova + catraca)" bun test scripts/ganchos-r24.test.ts
 # O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
 # toque do vizinho: juntar os dois cega a única checagem que protege a versão no ar da
 # mudança global de CSS (`.toque-44 button::after`, que vale nas duas versões).
 etapa "comparador de toque (prova)" bun test scripts/social-comparar-toque.test.ts
 etapa "testes de scripts 2+3" bun test scripts/inventario-2-3.test.ts scripts/custo-beta.test.ts scripts/casca-abas.test.ts
+# Fase 4b (Social único): a lógica do cartão (densidade, proporção, ordem das ações), a regra
+# de não cortar texto com "…", a cor por artista (mesmo nome = mesma cor) e as 3 proporções do
+# recorte. Testes de unidade: não precisam de servidor nem de navegador.
+etapa "testes do Social único (4b)" bun test scripts/social-cartao.test.ts scripts/social-4b-sem-reticencia.test.ts scripts/social-artista-cor.test.ts scripts/social-4b-recorte.test.ts
 # A rota do tópico de álbum tem de devolver o MESMO álbum da listagem (faixas, encarte,
 # artista do título). Foi o bug de 09/12 no Beta: álbum sem faixa nenhuma e assinado pelo
 # jogador que cadastrou. Roda isolado (usa mock.module), fora do `bun test scripts`.
@@ -288,6 +306,11 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # Fase 4 (E2, Tasks 8-11): peças antigas do Social (alvo 44 px, contraste e sem "…" só no Beta, voltar, pixels da versão anterior) e a tela nova (casca, feed, repost).
   etapa "social-pecas-antigas" node scripts/navegador/social-pecas-antigas.mjs
   etapa "social-4 (casca, feed, repost)" node scripts/navegador/social-4.mjs
+  # Fase 4b (Social único): trilho de ações, legenda, as duas densidades do cartão, barra de
+  # identidade, grade alta (Tá na Mídia), perfil único, comentários, Quem curtiu de verdade,
+  # tela do post, recorte com proporções e os Vídeos no computador. Roda contra o `dist`
+  # (o roteiro para com "SERVIDOR FORA DE DIA" se o :8799 estiver servindo build velho).
+  etapa "social-4b (Social único)" node scripts/navegador/social-4b.mjs
   etapa "imprensa-4 (abas, News, links e modais)" node scripts/navegador/imprensa-4.mjs
   # Painel de admin da virada do Social (Gestão → Empire TV): a ordem obrigatória dos passos
   # tem de ser recusada ANTES do clique, com o motivo na tela, e nenhum rótulo cortado.

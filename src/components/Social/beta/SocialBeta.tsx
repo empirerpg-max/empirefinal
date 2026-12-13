@@ -1,9 +1,9 @@
-// Tela do Social no Beta (fase 4, Task 9): título, "Interagindo como", "Redes ▾" (só no Feed) e a fileira de abas
-// Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. Imprensa é link para /acervo (R11); a News mora lá (Task 16) e os links
+// Tela do Social no Beta (fase 4, Task 9; fase 4b, Task 5): título, a barra de identidade grudada ("Interagindo como" + "+" de
+// publicar, sem botão flutuante), a fileira de abas Feed · Vídeos · Tá na Mídia · Imprensa · Perfis e, só no Feed, "Redes ▾" abaixo delas. Imprensa é link para /acervo (R11); a News mora lá (Task 16) e os links
 // antigos dela (`?aba=News`, `?postId=` de uma News) são levados para a Imprensa.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
@@ -17,7 +17,8 @@ import { CHAVE_RASCUNHO_COMPARTILHAR } from "@/components/Compartilhar/FolhaComp
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { ABAS_SOCIAL_BETA, ROTULOS_ABA_SOCIAL, abaDaUrl, redeSalvaDoAparelho, salvarRede, type AbaSocialBeta, type RedeFiltro } from "@/lib/social/abas";
 import type { Post } from "@/lib/social/tipos";
-import { AvatarSocial } from "./AvatarSocial";
+import { BarraIdentidade } from "./BarraIdentidade";
+import { anelDoArtista } from "@/lib/social/artistaCor";
 import { FolhaInteragirComo, type OpcaoComo } from "./FolhaInteragirComo";
 import { FolhaRedes } from "./FolhaRedes";
 import { FolhaComentarios } from "./FolhaComentarios";
@@ -179,36 +180,15 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
     <main data-tela="social" data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px] pb-32">
       <h1 className="mx-4 mb-3 mt-1.5 min-w-0 break-words font-['Fjalla_One'] text-[30px] font-black uppercase italic leading-[1.05] tracking-[-0.02em]">Social</h1>
 
-      <div className="mx-4 mb-3 flex min-w-0 items-stretch gap-2">
-        <button
-          type="button"
-          data-interagindo-como=""
-          onClick={() => setFolhaComo(true)}
-          aria-label={ativo ? `Interagindo como ${ativo.nome}. Trocar` : "Escolher com qual perfil interagir"}
-          className={`flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-superficie-1 py-1 pl-1.5 pr-3 text-left ${CLASSE_TOQUE}`}
-        >
-          {ativo ? <AvatarSocial nome={ativo.nome} foto={ativo.foto} className="size-9" /> : <span className="size-9 shrink-0 rounded-full bg-superficie-2" />}
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block text-[12px] text-texto-secundario">Interagindo como</span>
-            <span className="block break-words text-[15px] font-bold text-foreground">{ativo ? ativo.nome : contexto.isPending && !!myTgId ? "…" : "Nenhum perfil"}</span>
-          </span>
-          <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-texto-secundario" />
-        </button>
-        {aba === "Feed" && (
-          <button
-            type="button"
-            data-filtro-redes=""
-            onClick={() => setFolhaRedes(true)}
-            aria-label={`Filtrar por rede. Agora: ${rede ?? "Todas"}`}
-            className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 px-4 text-[14px] font-bold text-foreground ${CLASSE_TOQUE} ${rede && rede !== "Todas" ? "ring-1 ring-destaque/60" : ""}`}
-          >
-            <span>{rede && rede !== "Todas" ? rede : "Redes"}</span>
-            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-texto-secundario" />
-          </button>
-        )}
-      </div>
+      <BarraIdentidade
+        ativo={ativo ? { nome: ativo.nome, foto: ativo.foto } : null}
+        carregando={contexto.isPending && !!myTgId}
+        corDoAnel={ativo ? anelDoArtista(ativo.nome) : undefined}
+        aoTrocar={() => setFolhaComo(true)}
+        aoPublicar={() => abrirComposer()}
+      />
 
-      <ScrollRow rotulo="Social" selecionado={aba} className="mb-3">
+      <ScrollRow rotulo="Social" selecionado={aba} className="my-3">
         {abasTela.slice(0, 3).map((t, i) => (
           <div key={t.id} data-scroll-item={t.id} className={`shrink-0 pr-2 ${i === 0 ? "pl-4" : ""}`}>
             <button
@@ -248,12 +228,27 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
         ))}
       </ScrollRow>
 
+      {aba === "Feed" && (
+        <div className="mx-4 mb-3 flex min-w-0">
+          <button
+            type="button"
+            data-filtro-redes=""
+            onClick={() => setFolhaRedes(true)}
+            aria-label={`Filtrar por rede. Agora: ${rede ?? "Todas"}`}
+            className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 px-4 text-[14px] font-bold text-foreground ${CLASSE_TOQUE} ${rede && rede !== "Todas" ? "ring-1 ring-destaque/60" : ""}`}
+          >
+            <span>{rede && rede !== "Todas" ? rede : "Redes"}</span>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-texto-secundario" />
+          </button>
+        </div>
+      )}
+
       <div className="mx-auto w-full min-w-0 max-w-[640px]">
         {aba === "Midia" ? (
           contexto.isPending && !!myTgId ? (
             <EsqueletoTela forma="grade" abas={false} raiz="div" n={4} />
           ) : (
-            <AbaMidia perfis={profiles as PerfilSocialApi[]} ativo={ativo?.nome ?? null} aoAbrir={(p) => ctx.abrirPerfil(p.artista, p.rede)} aoInteragirComo={escolherComo} />
+            <AbaMidia perfis={profiles as PerfilSocialApi[]} ativo={ativo?.nome ?? null} aoAbrir={(p) => ctx.abrirPerfil(p.artista, p.rede)} />
           )
         ) : aba === "Perfis" ? (
           <AbaPerfis perfis={profiles as PerfilSocialApi[]} aoAbrir={ctx.abrirPerfil} aoConfigurar={() => void navigate({ to: "/social/perfis" } as never)} />
@@ -271,19 +266,6 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
           />
         )}
       </div>
-
-      {ativo && (
-        <button
-          type="button"
-          onClick={() => abrirComposer()}
-          aria-label="Novo post"
-          data-social-fab=""
-          style={{ bottom: "calc(var(--casca-acima-player, var(--casca-baixo)) + 1rem)" }}
-          className="fixed right-6 z-50 grid size-14 place-items-center rounded-full bg-foreground text-background shadow-2xl active:scale-90 min-[1000px]:hidden"
-        >
-          <Plus aria-hidden="true" className="size-7 stroke-[2.5]" />
-        </button>
-      )}
 
       <FolhaInteragirComo
         aberto={folhaComo}

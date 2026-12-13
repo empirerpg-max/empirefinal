@@ -149,6 +149,32 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-admin-selo-texto: var(--admin-selo-texto);
   --color-aviso-chat: var(--aviso-chat);
   --color-aviso-chat-texto: var(--aviso-chat-texto);
+  --color-vidro-acoes: var(--vidro-acoes);
+  --color-vidro-acoes-linha: var(--vidro-acoes-linha);
+  --color-veu-midia: var(--veu-midia);
+  --color-vidro-selo: var(--vidro-selo);
+  --color-texto-sobre-midia: var(--texto-sobre-midia);
+  --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
+  --color-artista-0-a: var(--artista-0-a);
+  --color-artista-0-b: var(--artista-0-b);
+  --color-artista-1-a: var(--artista-1-a);
+  --color-artista-1-b: var(--artista-1-b);
+  --color-artista-2-a: var(--artista-2-a);
+  --color-artista-2-b: var(--artista-2-b);
+  --color-artista-3-a: var(--artista-3-a);
+  --color-artista-3-b: var(--artista-3-b);
+  --color-artista-4-a: var(--artista-4-a);
+  --color-artista-4-b: var(--artista-4-b);
+  --color-artista-5-a: var(--artista-5-a);
+  --color-artista-5-b: var(--artista-5-b);
+  --color-artista-6-a: var(--artista-6-a);
+  --color-artista-6-b: var(--artista-6-b);
+  --color-artista-7-a: var(--artista-7-a);
+  --color-artista-7-b: var(--artista-7-b);
+  --color-artista-8-a: var(--artista-8-a);
+  --color-artista-8-b: var(--artista-8-b);
+  --color-artista-9-a: var(--artista-9-a);
+  --color-artista-9-b: var(--artista-9-b);
 }
 
 :root {
@@ -230,6 +256,39 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
      enquete, "Ver mensagens anteriores"): fúcsia #d946ef, texto #f0abfc (claro #a21caf). */
   --aviso-chat: #d946ef;
   --aviso-chat-texto: #f0abfc;
+  /* Fase 4b — o trilho de ações em vidro e o véu da mídia do cartão (protótipo .trilho e .veu). Estes ficam
+     SOBRE foto do jogador, então o fundo deles é escuro no claro também (é o que garante o contraste AA em
+     qualquer imagem): os mesmos valores em .tema-claro, de propósito. */
+  --vidro-acoes: rgba(2, 6, 23, 0.42);
+  --vidro-acoes-linha: rgba(255, 255, 255, 0.14);
+  --veu-midia: rgba(2, 6, 23, 0.92);
+  /* Selo do tile da grade alta (nome do veículo, curtidas): fica sobre foto/gradiente, então é mais escuro que o vidro
+     do trilho para o texto branco passar AA em qualquer imagem (conferido com foto branca no roteiro). */
+  --vidro-selo: rgba(2, 6, 23, 0.72);
+  --texto-sobre-midia: #ffffff;
+  --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
+  /* Fase 4b — a cor do artista (anel da pílula de identidade, gradiente dos tiles da grade alta): as 10 duplas do
+     protótipo, escolhidas pelo nome em `src/lib/social/artistaCor.ts`. Iguais no claro, de propósito (ficam sob foto/anel). */
+  --artista-0-a: #7c3aed;
+  --artista-0-b: #22d3ee;
+  --artista-1-a: #f43f5e;
+  --artista-1-b: #7c2d12;
+  --artista-2-a: #0ea5e9;
+  --artista-2-b: #1e1b4b;
+  --artista-3-a: #f59e0b;
+  --artista-3-b: #be123c;
+  --artista-4-a: #10b981;
+  --artista-4-b: #064e3b;
+  --artista-5-a: #ec4899;
+  --artista-5-b: #4c1d95;
+  --artista-6-a: #64748b;
+  --artista-6-b: #0f172a;
+  --artista-7-a: #eab308;
+  --artista-7-b: #166534;
+  --artista-8-a: #a855f7;
+  --artista-8-b: #f97316;
+  --artista-9-a: #14b8a6;
+  --artista-9-b: #1e3a8a;
 
   /*
    * Medidas da casca (topo, base dos players, trilho lateral). Padrão = versão
@@ -297,6 +356,33 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --queda: #d1323a;
   --ouro: #92400e;
   --aviso-chat-texto: #a21caf;
+  /* Iguais ao escuro de propósito: trilho e véu ficam sobre foto (ver o comentário em :root). */
+  --vidro-acoes: rgba(2, 6, 23, 0.42);
+  --vidro-acoes-linha: rgba(255, 255, 255, 0.14);
+  --veu-midia: rgba(2, 6, 23, 0.92);
+  --vidro-selo: rgba(2, 6, 23, 0.72);
+  --texto-sobre-midia: #ffffff;
+  --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
+  --artista-0-a: #7c3aed;
+  --artista-0-b: #22d3ee;
+  --artista-1-a: #f43f5e;
+  --artista-1-b: #7c2d12;
+  --artista-2-a: #0ea5e9;
+  --artista-2-b: #1e1b4b;
+  --artista-3-a: #f59e0b;
+  --artista-3-b: #be123c;
+  --artista-4-a: #10b981;
+  --artista-4-b: #064e3b;
+  --artista-5-a: #ec4899;
+  --artista-5-b: #4c1d95;
+  --artista-6-a: #64748b;
+  --artista-6-b: #0f172a;
+  --artista-7-a: #eab308;
+  --artista-7-b: #166534;
+  --artista-8-a: #a855f7;
+  --artista-8-b: #f97316;
+  --artista-9-a: #14b8a6;
+  --artista-9-b: #1e3a8a;
 }
 
 @layer base {
@@ -517,4 +603,39 @@ img {
   --social-tiktok: #25f4ee;
   --social-anel-a: #957af8;
   --social-anel-b: #38bdf8;
+}
+
+/* Fase 4b — cartão do Social no Beta (protótipo .trilho, .veu). Tailwind não compõe máscara, por isso a classe. */
+/* Recorte côncavo nos cantos do trilho em vidro, encostado na borda direita da mídia. */
+.trilho-recorte {
+  -webkit-mask-image: radial-gradient(circle 15px at 100% 0, transparent 15px, black 15.5px), radial-gradient(circle 15px at 100% 100%, transparent 15px, black 15.5px);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(circle 15px at 100% 0, transparent 15px, black 15.5px), radial-gradient(circle 15px at 100% 100%, transparent 15px, black 15.5px);
+  mask-composite: intersect;
+}
+/* Véu escuro de baixo para cima sobre a mídia do cartão `alta` (o texto branco por cima depende dele). */
+.veu-midia-gradiente {
+  background-image: linear-gradient(to top, var(--veu-midia) 0%, color-mix(in srgb, var(--veu-midia) 60%, transparent) 55%, transparent 100%);
+}
+/* Hashtag dentro do texto sobre a foto: cor do token (hex), medível pela sonda. */
+[data-sobre-midia] .text-primary {
+  color: var(--texto-sobre-midia);
+  text-decoration: underline;
+}
+/* Carrossel (peça compartilhada) preenchendo a caixa de altura fixa do cartão `alta`. */
+.midia-carrossel > div {
+  height: 100%;
+  margin: 0;
+}
+.midia-carrossel > div > div:first-child {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.midia-carrossel > div > div:first-child > div {
+  aspect-ratio: auto;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-legenda-cheia] { transition: none; }
 }

@@ -231,11 +231,11 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **1d.2 — Ajustes da sala (chips 44 px, 768 em pé, Nota, chat pelo servidor, token do heartbeat)** | ✅ **no main (05/12, com o OK do dono)**; falta o dono publicar, testar a mensagem pela prévia e rodar o SQL (plano `docs/superpowers/plans/2026-12-04-fase-1d2-ajustes.md`; relatórios em `.superpowers/sdd/2026-12-04-fase-1d2-ajustes/`; conferir TUDO OK). Passos do dono e pendências em "Fechamento da 1d.2" abaixo |
 | **2 + 3 — Charts; Catálogo e Fórum** | ✅ **no main (07/12, com o OK do dono, merge 659badc)**, junto com o play dos charts na versão oficial (d8052e9, 1493d9f). Entrega 1 já está no main (06/12). Entrega 2: página do lançamento (álbum, música, vídeo), ⋯, letra e encarte, `/meus-lancamentos` com Pre-save, editor de lançamento, 🚀 do Fórum. Branch `claude/brave-hopper-ltcfs6`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas versão anterior | Beta em `docs/superpowers/capturas/fase-2-3-entrega-2/`. Correções aprovadas feitas; `conferir-tv.sh` completo passou (7 etapas derrubadas pela queda do workerd local repassaram isoladas). **Fica de fora:** segurança em `claude/seguranca-editar-1796647443` (falta revisar a 21b e o dono decidir o efeito no Material extra), pontos do encarte 44 px (dono pode pedir exceção) |
 | **4 — Social** | ✅ **no main (12/12, com o OK do dono, merge `93586ce`, no ar em `4a81312`)**. Três entregas: E1 dados (D1 + migração + backup por fila), E2 Feed e perfis do Beta, E3 Imprensa. Conferência da árvore JUNTADA ao main: **84 etapas, TUDO OK**. O merge com as 39 entregas do Fórum revelou **um defeito que só existia junto** (`estadoAbaSemCache` devolvia "off" para as chaves do Social, o que impediria LIGAR o Social para sempre) — consertado em `95a1dce`. Decisões tomadas sem perguntar: `docs/superpowers/fase-4-decisoes.md`. ⚠️ **A leitura do Social no D1 nasce DESLIGADA: enquanto o dono não migrar e ligar, tudo continua vindo da planilha** — a virada agora tem **painel na Gestão → Empire TV** (`PainelSocialD1`, 12/12), com os três passos na ordem e o motivo de cada bloqueio na tela; o console não é mais necessário |
-| **4b — Social único (redesenho do Social)** | **PRÓXIMA, liberada em 12/12** (a fase 4 entrou no main naquele dia, que era a condição). Decidida como fase própria pelo dono (10/12: "Fase própria"). Começa **depois** que a fase 4 fechar e for ao main — a 4 entrega a função (D1, paginação, repostar, seguir) e a 4b troca o desenho por cima dela. Protótipo aprovado como ponto de partida: `docs/superpowers/prototipos/2026-12-10-social-unico.html`. Só no Beta; a versão anterior não muda um pixel. Não mexe no backend do Social. Ver a seção "Fase 4b" abaixo |
+| **4b — Social único (redesenho do Social)** | **construída em 12/12, na branch `claude/dreamy-mayer-mxl314`; esperando as capturas e o OK do dono para juntar ao main.** Troca o desenho do Social do Beta pelo da fusão aprovada em 10/12 (protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`): cartão de duas densidades, trilho de ações em vidro, pílula de identidade grudada, grade alta, perfil único, folha de comentários, "Quem curtiu de verdade", tela do post, escolha do enquadramento da foto e, a pedido do dono no meio da fase, os Vídeos no computador no estilo da página do TikTok. Só no Beta; a versão anterior não muda um pixel; não mexe no backend do Social. Estado, conferência e pendências na seção "Estado da fase 4b" abaixo; plano em `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`; peças e regras em `docs/beta-fundacoes.md`, "Fase 4b" |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | 5 — Modo claro | depois |
 | 6 — Limpeza | depois |
-| Unslop + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
+| Unslop **+ liquid glass** + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
 Foi ao main junto com a 1d:
 - `f762816` fix(login): sair da conta no meio do "Vendo como" apaga a marca de simulação.
@@ -653,6 +653,58 @@ protótipo já responde boa parte do brainstorming — ele tem, nas próprias no
 cada lado, o que foi recusado e por quê, e os quatro testes de mesa (voltar camada por camada,
 trocar quem age, duas densidades, vazio honesto).
 
+### Estado da fase 4b (12/12) — construída, esperando as capturas e o OK do dono
+
+Branch `claude/dreamy-mayer-mxl314` (sai do merge-base `8bfc98c`). Plano:
+`docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`. Manual das peças e das 5 regras que a
+fase fixou: `docs/beta-fundacoes.md`, seção "Fase 4b — Social único".
+
+As respostas do dono (P1–P5, 12/12) viraram as regras R6–R10 do plano: a tela do post entra (R6), a
+folha "Quem curtiu de verdade" entra (R7), Seguir continua no cartão mas pequeno (R8), o jogador
+escolhe o enquadramento da foto — Quadrado, Retrato, Alto — em vez de 9:16 forçado (R9), e o logo
+aparece inteiro (R10). Pílula de identidade e "+" de publicar ficam DENTRO da tela, numa barra
+grudada (sem botão flutuante), que foi a forma de respeitar UX que ele pediu.
+
+Tasks 1 a 11b feitas (lógica do cartão, trilho de ações em vidro, legenda expansível, cartão de duas
+densidades, barra de identidade, grade alta, perfil único, folha de comentários, folha de curtidas
+reais, tela do post, proporções do recorte e os Vídeos no computador). A 11b nasceu de um pedido do
+dono no meio da fase, com print: no computador a aba Vídeos ocupava a tela toda e cortava o vídeo —
+agora o vídeo aparece inteiro num palco 9:16 centrado com as ações ao lado, como a página do TikTok
+no navegador; no celular nada mudou.
+
+Conferência rodada por mim (não aceitei relatório de construtor):
+
+- `scripts/navegador/social-4b.mjs`: `identidade` 124/124 (320, 390, 768, 1300);
+  `trilho,legenda,cartao,grade,perfil,comentarios` 493/493; `post,curtidas` 255/255; `recorte` 35/35;
+  `videos-largo` 30/30 (390, 1300, 1893).
+- `scripts/navegador/social-4.mjs` (a fase 4 continua de pé com o desenho novo): 197/197.
+- `bun test` dos 4 arquivos de unidade da fase (cartão, sem "…", cor por artista, recorte): 46 testes, 0 falha.
+- `bun scripts/medir-custo-servidor.ts --conferir`: nenhuma das 74 rotas ficou mais cara.
+- `bun scripts/cor-sem-token.ts --conferir`: `styles.css` limpo, nenhuma classe de cor nova sem token.
+- `bunx tsc --noEmit`: só o erro antigo de `adminAlbunsD1Controller.ts` (não é da fase).
+- **A versão anterior continua idêntica**: `social-pecas-antigas.mjs` com `VERSAO=anterior` fechou em
+  TUDO OK (150 asserções), comparando pixel a pixel contra a base `8bfc98c` em 320, 390 e 1300 —
+  inclusive a moldura de recorte, estado novo que eu acrescentei porque a fase mexeu no
+  `ImageCropModal.tsx`, que as duas versões usam (0 px diferentes nas três larguras).
+- `anterior-igual.mjs` (`/social`, `/social/perfis`, `/acervo`, jogador e admin, 390 e 1300):
+  **idêntico em `/social` e `/acervo`**. Em `/social/perfis` ele acusa 4 px e duas linhas de HTML
+  (`truncate` → `break-words` em "Selecionar do dispositivo" e "Salvar") — **esperado**: essa rota
+  não tem versão anterior, ela renderiza sempre a tela do Beta (`ConfigurarPerfis`), e a troca veio
+  da regra permanente de não cortar texto. Quem quiser a prova limpa roda sem essa rota.
+- Auditoria (`tv-beta-auditoria.mjs`) das seis telas novas da 4b em 320, 390, 1300 e nos dois
+  deitados: **121/121**, sem exceção nova.
+
+Pendências (Minor, anotadas em vez de corridas no fim da fase):
+
+- O esqueleto do cartão (`EsqueletoCards`, `FeedBeta.tsx`) desenha os três círculos do trilho em
+  `bg-superficie-2` dentro de um bloco `bg-superficie-2`: eles não aparecem enquanto o feed carrega.
+
+Falta para fechar: as capturas com legenda para o dono olhar
+(`CENAS=social4b-... node scripts/navegador/lado-a-lado-4.mjs`, 11 cenas novas, incluindo
+`social4b-videos-largo` em 1300 px) e o **OK dele antes de juntar ao main** — a branch também leva o
+painel de admin da virada do Social (`PainelSocialD1`, commits `6940ba4`, `583428f`, `5fe1d71`), que
+foi feito aqui no fim da fase 4 e ainda não está no main.
+
 ### Estado da fase D (atualizar ao fim de cada entrega)
 **D-I fechada (08/12)** — Tasks 1 a 4. O que existe agora:
 - **Medidor de custo por pedido** (`backend/src/services/medidorCusto.ts`, cabeçalho `x-custo`, chave
@@ -779,6 +831,46 @@ de ponto de invalidação no fluxo de publicação, que não existe), e `/social
     de áudio como problema de dado (fui ao D1 conferir a linha, que estava perfeita). O botão só diz "Sem áudio no
     catálogo" depois que o pedido termina; com a mensagem de erro dos comentários logo abaixo, a leitura certa era
     "o pedido inteiro falhou", não "falta áudio". Ler a tela inteira antes de ir ao banco.
+
+31. **O `wrangler dev` NÃO recarrega um `dist` trocado por baixo dele.** Em 12/12 (fase 4b) rodei a esteira depois de
+    um `bun run build` novo e levei 20 asserções reprovadas, a página pedindo `/@id/virtual:...-dev-client-entry`
+    (404) — nada disso era o código. Depois de todo build, **reiniciar o wrangler**
+    (`pkill -f "wrangler dev -c dist/tanstack_start_app"`, que o `laco.sh` reergue). Virou catraca:
+    `conferirServidorNoDist` (`comum.mjs`) compara o entry que a página pede com o `dist/client/assets` da pasta e
+    para o roteiro com UMA mensagem clara (saída 2), em vez de deixá-lo reprovar por motivo falso.
+
+32. **Relatório de construtor se verifica, sobretudo onde ele mexeu em produção.** O construtor da 4b entregou
+    "213 OK / 1 FALHA" e foi honesto, mas duas coisas precisavam voltar: tinha mudado `useAcoesPost.ts` para aguentar
+    uma resposta de curtir **sem** `likes` (a rota real sempre manda; o errado era o dado falso do roteiro) e tinha
+    posto um portão de `IntersectionObserver` não pedido na mídia — que, de quebra, deixava a janela da mídia vazia
+    durante a auditoria, o que faz asserção medir o que não carregou. Receita: diante de uma mudança de produção que
+    nasceu de um teste, conferir **o contrato real** (o controller) antes de aceitar. E bloco escrito depois do
+    componente (sem vermelho de partida) só vale depois de **prova por mutação** — quebrar de propósito e ver reprovar.
+
+33. **`pkill` de servidor casa pela PORTA, nunca pelo caminho do `dist`.** O padrão óbvio,
+    `pkill -f "wrangler dev -c dist/tanstack_start_app"`, casa com TODOS os servidores da máquina: o `-c` é
+    caminho relativo e é o mesmo em qualquer pasta. Em 12/12 isso derrubou a base (:8798) no meio de uma
+    comparação de 20 min com a versão anterior e fez 33 asserções reprovarem por conexão recusada — e eu
+    ainda tinha passado esse padrão errado ao construtor. Virou ferramenta: `scripts/reiniciar-servidor.sh
+    <porta>`, que casa `--port <porta>`, recusa portas sem laço (matar ali não traria o servidor de volta) e
+    só devolve o controle quando a porta responde de novo.
+
+34. **Arquivo compartilhado que a fase tocou pede estado de PIXEL, não só asserção de estrutura.** A 4b deu ao
+    Beta a escolha de proporção dentro do `ImageCropModal.tsx`, que a versão anterior também usa. O roteiro provava
+    "a versão anterior NÃO tem a fileira de proporções" (contagem de chips = 0) — verdade, mas estrutura não é
+    aparência: o `ESTADOS_PIXEL` do `social-pecas-antigas.mjs` não tinha a moldura de recorte, então nada comparava
+    o desenho dela ao da base. Entrou `['composer', 'recorte']` (anexa uma foto e compara a tela cheia). Receita:
+    ao mexer num arquivo que as duas versões usam, conferir se existe um estado de pixel que ABRE aquela tela; se
+    não, criá-lo antes de dizer que a versão anterior está provada.
+35. **Exceção de auditoria tem de valer em qualquer base — e a base muda a cada fase.** A exceção `ganchos-r24`
+    tirava os dois ganchos invisíveis do R14 só do lado DEPOIS, porque em 10/12 a base servida em :8798 era
+    anterior ao R14. Na 4b a base passou a ser o merge-base da própria fase (`8bfc98c`), que já tem os ganchos: o
+    ANTES ficava com eles, o DEPOIS sem, e a etapa `anterior-igual (Social, extração e peças)` reprovou em
+    `/social?novo=1` nas 4 combinações — por causa da exceção, não do código. Receita: exceção que só NORMALIZA
+    (ignora um gancho) se aplica aos DOIS lados; só exceção que descreve uma MUDANÇA aprovada é de um lado só. E o
+    comentário do `conferir-tv.sh` diz a regra ("merge-base da fase em curso"), não um commit que envelhece. Virou
+    checagem automática: `scripts/ganchos-r24.test.ts` (prova o que a exceção tira, prova que diferença de verdade
+    continua reprovando e tem catraca de que o `anterior-igual.mjs` normaliza os dois lados).
 
 ### Aprendizados de processo da fase D (usar no plano seguinte)
 1. **Medição de navegador não serve para custo de servidor.** `instalarRotas` responde `{}` a todo `/api/*`, então
@@ -989,6 +1081,32 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
 1. **Unslop.** Passar o unslop-anything (github.com/erkamyaman/unslop-anything)
    no app inteiro. Começar da branch estacionada `claude/unslop-beta`, que tem
    `.unslop-anything/chart.md` e o relatório de visitas.
+   - **Junto com o unslop: liquid glass** (pedido do dono em 13/12, com o endereço
+     `https://liquidglass.onemorethink.dev/docs`). Palavras dele: *"em conjunto pra evitar coisa
+     genérica, onde e como for pertinente, sem perder a essência e a beleza que o app construiu
+     (me mostrando antes, claro)"*. Ou seja: **brainstorming + plano + capturas antes de aplicar
+     nada**, como em toda fase; o unslop tira o genérico, o liquid glass entra onde ele deixar
+     buraco — não em tudo.
+     O que a documentação diz (lida em 13/12, v3.4 Beta, **MIT**, de bilalgursen): são componentes
+     **React desenhados em WebGL2**, sem pacote no npm — copiam-se os arquivos para dentro do
+     projeto. Um único contexto WebGL2 desenha todas as superfícies de vidro da página (Slider,
+     Switch e Checkbox têm um segundo contexto próprio); o vidro é um canvas ATRÁS do nosso
+     próprio DOM, então rota, markup e estilo continuam valendo; o laço de desenho roda só
+     enquanto uma mola se move e para de todo em repouso; sem WebGL2, ou antes do 1º quadro, cada
+     componente fica com a aparência CSS simples (nunca caixa vazia); com movimento reduzido as
+     molas ficam paradas. Componentes: Button, Action Button, Tabs, Badge, Slide to Confirm, Card,
+     Slider, Switch, Checkbox, Select, Button Group, Dropdown Menu, Popover, Menu, Search, Input,
+     Dialog, Accordion, Toast, Date Reel, Sweep. Tem página "For AI agents" e `llms.txt`.
+     **Pontos a resolver no plano, antes de qualquer código:** (a) a regra da biblioteca é "copie
+     os arquivos VERBATIM; a aparência vive nas constantes do shader" — o contrário da nossa regra
+     de pegar a estrutura e não a pele, e o caminho mais curto para "coisa genérica"; decidir com
+     o dono quais 2 ou 3 lugares merecem vidro de verdade e manter cor, fonte e tokens do Empire;
+     (b) o comportamento (teclado, foco, formulário, ARIA) vem de uma dependência chamada "UI
+     SDK" — conferir o que é, tamanho e licença antes de entrar; (c) custo no celular (WebGL2 +
+     bateria + peso do bundle) medido com os roteiros da fase D, e o que fazer onde já existe
+     `backdrop-blur` nosso; (d) é **Beta** (v3.4), então fixar a versão copiada e anotar de onde
+     veio; (e) conferir que o vidro não briga com o único elemento que rola (`#app-scroll`) nem
+     com as molas do `motion/react`.
 2. **Vídeo de lançamento** em motion graphics, com as referências que o dono vai
    trazer.
 3. **Revisão geral do app inteiro** (pedido do dono em 2026-12-07), depois do vídeo e da

@@ -31,7 +31,7 @@
 // um número mais largo) reprova. Se a rodada tinha caixas e a diferença não ocorreu, imprime AVISO — a fase 6
 // remove a exceção e este bloco junto com o atributo. Prova nos dois sentidos: anterior-igual-prova.mjs.
 //
-// EXCEÇÃO NOMEADA `ganchos-r24` (APROVADA PELO DONO em 10/12, "Pode" — ruling R24): no HTML do DEPOIS tira só o atributo
+// EXCEÇÃO NOMEADA `ganchos-r24` (APROVADA PELO DONO em 10/12, "Pode" — ruling R24): no HTML dos DOIS lados tira só o atributo
 // `data-peca-social` e a classe `toque-44` (ganchos da correção invisível do R14 nas peças antigas do Social) antes de comparar;
 // o pixel segue comparado inteiro e qualquer outra diferença reprova. Detalhes e saída alternativa: ganchos-r24.mjs.
 //
@@ -243,19 +243,24 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   let { antes, depois } = await capturarPar(rota, largura, perfil);
   let caixas = caixasDaExcecao(antes, depois);
   // A lista de modulepreload do <head> não conta (ver normalizarHtml).
-  const r24 = tirarGanchosR24(depois.html); // exceção `ganchos-r24` (R24, aprovada pelo dono em 10/12): só o DEPOIS perde os dois ganchos
-  ganchosR24 += r24.n;
-  const hA = normalizarHtml(antes.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(r24.html, { buildId: idDoBuild(depois.html), semPreload: true });
+  // Exceção `ganchos-r24` (R24, aprovada pelo dono em 10/12): tira os dois ganchos dos DOIS lados. Tirar só do DEPOIS
+  // funcionava enquanto a base era anterior ao R14/R24 (4fbfbf8); com uma base que JÁ os tem (o merge-base de uma fase
+  // seguinte, ex.: 8bfc98c na 4b) o ANTES ficava com os ganchos e o DEPOIS sem, e a etapa reprovava por causa da própria
+  // exceção. Tirar dos dois lados ignora exatamente os mesmos dois ganchos, em qualquer base.
+  const r24A = tirarGanchosR24(antes.html);
+  const r24 = tirarGanchosR24(depois.html);
+  ganchosR24 += r24A.n + r24.n;
+  const hA = normalizarHtml(r24A.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(r24.html, { buildId: idDoBuild(depois.html), semPreload: true });
   let htmlIgual = hA === hD;
   // Controle de HTML (pendência 12, R32): o HTML difere? Captura a mesma rota do MESMO servidor mais vezes (os dois lados) e só
   // normaliza o que o controle viu mudar sozinho, linha a linha. O que o controle não produziu continua reprovando.
   let notaControleHtml = '';
   if (!htmlIgual) {
-    const norm = (h, tirar) => normalizarHtml(tirar ? tirarGanchosR24(h).html : h, { buildId: idDoBuild(h), semPreload: true });
+    const norm = (h) => normalizarHtml(tirarGanchosR24(h).html, { buildId: idDoBuild(h), semPreload: true });
     const doAntes = [hA], doDepois = [hD];
     for (let k = 0; k < CONTROLE_HTML_CAPTURAS; k++) {
-      doAntes.push(norm((await capturar(ANTES, rota, largura, perfil, depois.caminhos)).html, false));
-      doDepois.push(norm((await capturar(DEPOIS, rota, largura, perfil)).html, true));
+      doAntes.push(norm((await capturar(ANTES, rota, largura, perfil, depois.caminhos)).html));
+      doDepois.push(norm((await capturar(DEPOIS, rota, largura, perfil)).html));
     }
     const ruido = unirRuidos(ruidoEntre(doAntes), ruidoEntre(doDepois));
     const r = htmlIgualComControle(hA, hD, ruido);
@@ -332,6 +337,6 @@ await browser.close();
 // Exceção que não ocorreu: só aviso (resolvida? tire a exceção — ver o cabeçalho deste arquivo).
 if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "seguidores-formula" não ocorreu nesta rodada (resolvida? remova-a daqui e o atributo data-seguidores do app na fase 6)');
 else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada em ${excecaoOcorreu} de ${total} combinações (R8)`);
-if (ganchosR24 > 0) console.log(`exceção "ganchos-r24" usada em ${ganchosR24} gancho(s) tirado(s) do HTML do DEPOIS (R24, aprovada pelo dono em 10/12)`);
+if (ganchosR24 > 0) console.log(`exceção "ganchos-r24" usada em ${ganchosR24} gancho(s) tirado(s) do HTML dos DOIS lados (R24, aprovada pelo dono em 10/12)`);
 console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
 process.exit(falhas.length ? 1 : 0);

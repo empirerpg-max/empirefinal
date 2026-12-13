@@ -1,0 +1,63 @@
+{
+ "social4b-cartao-alta": {
+  "confere": "post com foto vira cartão de densidade alta: foto inteira, autor e legenda por cima dela, trilho de ações em vidro em pé à direita (curtir, comentar, repostar) e Seguir pequeno no cartão",
+  "falta": [
+   "a foto mais alta que a janela do cartão aparece aparada aqui (inteira em ⋯ › Abrir o post): o dado não guarda as dimensões e o feed não pode dar pulo"
+  ]
+ },
+ "social4b-cartao-rente": {
+  "confere": "post só de texto vira cartão rente: texto primeiro, trilho deitado embaixo, mesmos três toques do cartão alto",
+  "falta": []
+ },
+ "social4b-trilho-320": {
+  "confere": "na tela mais estreita (320 px) o trilho continua com os três toques de 44 px e nada de texto cortado",
+  "falta": []
+ },
+ "social4b-barra-grudada": {
+  "confere": "depois de rolar, a pílula de identidade (Interagindo como) continua grudada no topo com o + de publicar ao lado; o botão flutuante saiu",
+  "falta": []
+ },
+ "social4b-ta-na-midia": {
+  "confere": "Tá na Mídia vira grade alta de três colunas, cada tile com o selo do veículo e as curtidas",
+  "falta": [
+   "a aba não existe assim na versão anterior"
+  ]
+ },
+ "social4b-perfil": {
+  "confere": "perfil único: capa com a cor do artista, avatar centrado por cima dela, caixa de números (posts, seguidores, seguindo) e as redes em pílulas abaixo",
+  "falta": [
+   "a versão anterior não tem esta página"
+  ]
+ },
+ "social4b-comentarios": {
+  "confere": "folha de comentários no desenho da fusão: título com a contagem, o post no topo, avatar de canto, chip Responder e o campo de escrever sempre à vista",
+  "falta": [
+   "a versão anterior abre os comentários em outra tela"
+  ]
+ },
+ "social4b-tela-post": {
+  "confere": "tela do post (⋯ › Abrir o post): a foto como o jogador enviou, legenda inteira em chão sólido e a linha de quem curtiu de verdade",
+  "falta": [
+   "a versão anterior não tem esta tela"
+  ]
+ },
+ "social4b-curtidas-reais": {
+  "confere": "folha Quem curtiu de verdade: diz quantas das curtidas vieram de jogador e é honesta sobre quem não tem perfil no Social",
+  "falta": [
+   "a versão anterior não tem esta folha"
+  ]
+ },
+ "social4b-recorte": {
+  "confere": "ao anexar a foto, o Beta oferece Quadrado, Retrato e Alto; a versão anterior segue com um enquadramento só",
+  "falta": [
+   "as proporções valem para posts novos: foto já publicada mantém o enquadramento que tem"
+  ]
+ },
+ "social4b-videos-largo": {
+  "confere": "no computador o vídeo aparece inteiro num palco 9:16 centrado, com as ações ao lado, como a página do TikTok; antes da 4b ele esticava na tela toda e cortava (o print que o dono mandou)",
+  "falta": [
+   "a versão anterior do app não tem aba Vídeos, por isso aqui só o Beta",
+   "no celular nada muda"
+  ]
+ }
+}

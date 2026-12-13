@@ -1,7 +1,7 @@
 // Social do Beta (fase 4, E2). Blocos: casca (Task 9), feed (Task 10), repost (Task 11), link, seguir, erros,
 // videos (Task 12), perfil (13), midia e perfis (14), config (15).
 //   node scripts/navegador/social-4.mjs     (BASE padrão :8799; BLOCOS=casca,feed,repost,videos,...)
-import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, conferirServidorNoDist } from './comum.mjs';
 import { DADOS_SOCIAL, PERFIS_SOCIAL, POSTS_SOCIAL as DADOS_SOCIAL_POSTS, postsSimulados, AGORA } from './dados-social-4.mjs';
 import { conferirLayoutLargo } from './layout-largo.mjs';
 
@@ -14,6 +14,14 @@ const confere = (ok, msg, extra) => { total++; console.log(`${ok ? 'OK   ' : 'FA
 
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
+
+// Servidor servindo ESTE `dist` (senão o roteiro reprova por motivo que não é o código):
+const motivoServidor = await conferirServidorNoDist(BASE);
+if (motivoServidor) {
+  console.error(`SERVIDOR FORA DE DIA — ${motivoServidor}`);
+  await browser.close();
+  process.exit(2);
+}
 
 // O wrangler local às vezes reinicia sozinho (laco.sh): até 3 tentativas para abrir.
 async function abrir(largura, { dados = DADOS_SOCIAL, rota = '/social', ms = 2500, extra = {}, antes } = {}) {
@@ -120,9 +128,12 @@ try {
     await page.locator('[data-filtro-redes]').click();
     await page.getByRole('button', { name: /Todas/ }).first().click();
     await page.waitForTimeout(1200);
-    // Compartilhar copia o link
-    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Compartilhar' }).click();
-    await page.waitForTimeout(600);
+    // Compartilhar copia o link. Desde a fase 4b ele vive no ⋯ (o cartão só tem curtir, comentar e
+    // repostar no trilho), então o caminho é abrir o menu e escolher lá.
+    await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Mais opções' }).click();
+    await page.waitForTimeout(400);
+    await page.getByRole('button', { name: 'Compartilhar' }).first().click();
+    await page.waitForTimeout(800);
     const copiado = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
     confere(/[?&]postId=/.test(copiado), 'feed: Compartilhar copia o link do post', { copiado });
     // ⋯ abre e um voltar a mais cai na tela anterior
@@ -247,8 +258,19 @@ try {
     const cartao = (id) => page.locator(`article[data-post-id="${id}"]`);
     confere(await visivel(cartao('ig-1')), 'seguir: os posts aparecem');
     const botao = cartao('ig-1').locator('[data-seguir]');
-    const caixa = await botao.boundingBox();
-    confere(!!caixa && caixa.height >= 43.5 && caixa.width >= 43.5, 'seguir: o botão Seguir tem 44 px', caixa);
+    // Desde a fase 4b o Seguir do CARTÃO é pequeno de propósito (32 px de caixa, pedido do dono): os
+    // 44 px são de TOQUE, dados pelo `.toque-44` em volta. Então mede-se o toque, não a caixa — o centro
+    // e os quatro cantos de 44×44 têm de cair no próprio botão.
+    await botao.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const toque = await botao.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const acerta = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h)); };
+      return { alto: Math.round(r.height), centro: acerta(cx, cy), cantos: [[-21.5, -21.5], [21.5, -21.5], [-21.5, 21.5], [21.5, 21.5]].map(([dx, dy]) => acerta(cx + dx, cy + dy)) };
+    });
+    confere(toque.centro && toque.cantos.every(Boolean), 'seguir: o botão Seguir tem 44 px de toque efetivo', toque);
     confere((await botao.innerText()).trim() === 'Seguir', 'seguir: o botão começa em "Seguir"');
     await botao.click();
     await page.waitForTimeout(700);
@@ -534,30 +556,36 @@ try {
     if (quer('midia')) {
       const { page, ctx, erros } = await abrir(390, { dados });
       await page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
-      confere(await visivel(page.locator('[data-midia-card]')), 'midia: a grade dos perfis de mídia aparece');
-      const nomes = await page.locator('[data-midia-card] [aria-label^="Abrir o perfil"]').evaluateAll((e) => e.map((x) => x.getAttribute('aria-label')));
+      // Desde a fase 4b (Task 6) a grade é a GradeAlta: o tile leva ao perfil e o "Interagir como" mora lá (não há mais um por cartão).
+      confere(await visivel(page.locator('[data-grade-alta] [data-tile]')), 'midia: a grade dos perfis de mídia aparece');
+      const nomes = await page.locator('[data-grade-alta] [data-tile]').evaluateAll((e) => e.map((x) => x.getAttribute('aria-label')));
       confere(nomes.length === 2 && nomes.every((n) => /Pitchfork|Revista Pop/.test(n)), 'midia: só perfis de mídia (nenhum artista)', nomes);
-      const alvos = await page.locator('[data-midia-card] button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
-      confere(alvos.length === 4 && alvos.every(([w, h]) => w >= 43.5 && h >= 43.5), 'midia: os botões dos cards têm 44 px', alvos);
-      // Interagir como troca quem interage
+      const alvos = await page.locator('[data-grade-alta] [data-tile]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+      confere(alvos.length === 2 && alvos.every(([w, h]) => w >= 43.5 && h >= 43.5), 'midia: os tiles têm 44 px', alvos);
+      // Interagir como (na página do perfil) troca quem interage e marca o tile ao voltar
       const antes = await page.locator('[data-interagindo-como]').innerText();
       confere(/Artista Teste/.test(antes), 'midia: começa interagindo como o artista do jogador', antes);
-      await page.locator('[data-midia-card]', { hasText: 'Pitchfork' }).locator('[data-interagir-como]').click();
+      await page.getByRole('button', { name: 'Abrir o perfil de Pitchfork' }).click();
+      confere(await visivel(tela(page)), 'midia: tocar no tile abre o perfil');
+      await page.getByRole('button', { name: 'Interagir como', exact: true }).click();
       await page.waitForTimeout(500);
-      confere(/Pitchfork/.test(await page.locator('[data-interagindo-como]').innerText()), 'midia: "Interagir como" troca quem interage');
-      confere(await page.locator('[data-midia-card]', { hasText: 'Pitchfork' }).locator('[data-interagir-como]').getAttribute('aria-pressed') === 'true', 'midia: o card escolhido fica marcado');
-      // abrir o perfil e um voltar volta para a grade
-      await page.locator('[data-midia-card] [aria-label="Abrir o perfil de Revista Pop"]').click();
-      confere(await visivel(tela(page)), 'midia: tocar no card abre o perfil');
       await page.evaluate(() => history.back());
       await page.waitForTimeout(1200);
-      confere(await visivel(page.locator('[data-midia-card]')), 'midia: um voltar volta para a grade da aba Tá na Mídia');
+      confere(await visivel(page.locator('[data-grade-alta]')), 'midia: um voltar volta para a grade da aba Tá na Mídia');
+      confere(/Pitchfork/.test(await page.locator('[data-interagindo-como]').innerText()), 'midia: "Interagir como" troca quem interage');
+      confere((await page.locator('[data-tile][data-marcado="true"]').getAttribute('aria-label')).includes('Pitchfork'), 'midia: o tile escolhido fica marcado');
+      // abrir outro perfil e um voltar volta para a grade
+      await page.locator('[data-tile][aria-label^="Abrir o perfil de Revista Pop"]').click();
+      confere(await visivel(tela(page)), 'midia: tocar em outro tile abre o perfil dele');
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(1200);
+      confere(await visivel(page.locator('[data-grade-alta]')), 'midia: um voltar volta para a grade da aba Tá na Mídia (de novo)');
       confere(erros.length === 0, 'midia: sem erro no console', erros.slice(0, 3));
       await ctx.close();
       for (const largura of [768, 1300, 1893]) {
         const r = await abrir(largura, { dados });
         await r.page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
-        await visivel(r.page.locator('[data-midia-card]'));
+        await visivel(r.page.locator('[data-grade-alta]'));
         const ps = await conferirLayoutLargo(r.page, { tela: '[data-tela="social"]' });
         confere(ps.length === 0, `midia: layout largo ${largura}`, ps);
         await r.ctx.close();

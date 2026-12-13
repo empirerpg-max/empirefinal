@@ -5,6 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { Rss } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { fecharCamadasEDepois } from "@/hooks/useHistoryOverlay";
 import { opcoesConsulta } from "@/lib/consultas";
 import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { paginasEmLista, ehStory } from "@/lib/social/feed";
@@ -13,6 +14,8 @@ import type { Post } from "@/lib/social/tipos";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { PostCard } from "./PostCard";
 import { FileiraStories } from "./FileiraStories";
+import { FolhaCurtidasReais } from "./FolhaCurtidasReais";
+import { TelaPost } from "./TelaPost";
 import { VisualizadorFoto } from "./VisualizadorFoto";
 import { useRepostar } from "./useRepostar";
 import { useSeguir } from "./useSeguir";
@@ -21,20 +24,28 @@ import type { ContextoSocial } from "./contexto";
 
 const POR_PAGINA = 20;
 
+/** Carregando com a forma do cartão `alta`: bloco alto de cantos de 24 px, autor e legenda por cima, trilho à direita. */
 function EsqueletoCards() {
   return (
     <div aria-hidden="true" data-estado="carregando" className="flex flex-col gap-3 px-4">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="animate-pulse rounded-[20px] bg-superficie-1 p-4 motion-reduce:animate-none">
-          <div className="mb-3 flex items-center gap-3">
-            <div className="size-10 rounded-full bg-superficie-2" />
-            <div className="flex-1 space-y-2">
-              <div className="h-3 w-1/3 rounded bg-superficie-2" />
-              <div className="h-2.5 w-1/4 rounded bg-superficie-2" />
-            </div>
+        <div key={i} className="relative mx-auto h-[420px] w-full max-w-[36rem] animate-pulse overflow-hidden rounded-3xl bg-superficie-1 motion-reduce:animate-none md:h-[480px]">
+          <div className="absolute right-0 top-1/2 grid w-14 -translate-y-1/2 justify-items-center gap-4 rounded-l-[28px] bg-superficie-2 py-4">
+            <div className="size-6 rounded-full bg-superficie-2" />
+            <div className="size-6 rounded-full bg-superficie-2" />
+            <div className="size-6 rounded-full bg-superficie-2" />
           </div>
-          <div className="mb-3 aspect-[4/3] rounded-[18px] bg-superficie-2" />
-          <div className="h-3 w-3/4 rounded bg-superficie-2" />
+          <div className="absolute inset-x-0 bottom-0 space-y-2 pb-4 pl-4 pr-16">
+            <div className="flex items-center gap-2">
+              <div className="size-[34px] rounded-full bg-superficie-2" />
+              <div className="flex-1 space-y-1.5">
+                <div className="h-3 w-1/3 rounded bg-superficie-2" />
+                <div className="h-2.5 w-1/4 rounded bg-superficie-2" />
+              </div>
+            </div>
+            <div className="h-3 w-5/6 rounded bg-superficie-2" />
+            <div className="h-3 w-2/3 rounded bg-superficie-2" />
+          </div>
         </div>
       ))}
     </div>
@@ -78,6 +89,10 @@ export function FeedBeta({
   const seguir = useSeguir(ctx);
   const [tiktok, setTiktok] = useState<{ ids: string[]; start: number } | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
+  const [curtidasReais, setCurtidasReais] = useState<Post | null>(null);
+  // Tela do post: guarda o post que abriu e mostra a versão viva do cache (curtir/repostar daqui já chegam ao feed).
+  const [telaPost, setTelaPost] = useState<Post | null>(null);
+  const telaViva = telaPost ? (todos.find((p) => p.id === telaPost.id) ?? telaPost) : null;
   const ctxFeed: ContextoSocial = { ...ctx, abrirTikTok: (ids, start) => setTiktok({ ids, start }), abrirFoto: setFoto };
 
   // Próxima página ao chegar perto do fim (600 px antes): uma por vez, nunca repete post (junta por id).
@@ -134,6 +149,8 @@ export function FeedBeta({
               aoSeguir={seguir.oferece(p) ? (x) => void seguir.alternar(x) : undefined}
               seguindo={seguir.segue(p)}
               seguindoEmAndamento={seguir.emAndamento === p.id}
+              aoAbrirCurtidasReais={setCurtidasReais}
+              aoAbrirPost={setTelaPost}
             />
           ))}
         </div>
@@ -157,6 +174,26 @@ export function FeedBeta({
           />
         )}
       </AnimatePresence>
+      <TelaPost
+        post={telaViva}
+        ctx={ctxFeed}
+        aoFechar={() => setTelaPost(null)}
+        aoCurtir={(id) => void acoes.curtir(id)}
+        aoRepostar={ctx.ativo ? (x) => void repost.alternar(x) : undefined}
+        repostou={telaViva ? repost.repostou(telaViva) : false}
+        repostando={!!telaViva && repost.emAndamento === telaViva.id}
+        pulso={!!telaViva && acoes.likedPulse === telaViva.id}
+        aoAbrirCurtidasReais={setCurtidasReais}
+        aoCopiarLink={(x) => void acoes.copiarLink(x)}
+        idsVideo={idsVideo}
+      />
+      {/* A folha pode estar por cima da tela do post: tocar num jogador fecha as duas camadas e só então abre o perfil. */}
+      <FolhaCurtidasReais
+        post={curtidasReais}
+        perfis={ctx.profiles}
+        aoAbrirPerfil={(a, r) => fecharCamadasEDepois(() => ctx.abrirPerfil(a, r))}
+        aoFechar={() => setCurtidasReais(null)}
+      />
       {foto && <VisualizadorFoto url={foto} aoFechar={() => setFoto(null)} />}
     </div>
   );

@@ -10,7 +10,7 @@
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
-import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, PNG } from './comum.mjs';
 import { SONDA } from './sonda-ux.mjs';
 import { compararToque } from './comparar-toque.mjs';
 import { DADOS_SOCIAL, POSTS_SOCIAL, postsSimulados, AGORA } from './dados-social-4.mjs';
@@ -63,7 +63,7 @@ async function abrirPeca(page, peca, variante, via = 'url') {
     if (peca === 'stories') await page.locator('[data-story-grupo] button', { hasText: variante === 'longo' ? 'Nova' : 'Kai' }).first().click({ timeout: 10000 });
     else if (peca === 'tiktok') await page.locator('button[aria-label="Abrir o vídeo em tela cheia"]').first().click({ timeout: 10000 });
     else {
-      if (via === 'fab') await page.locator('[data-social-fab]').click({ timeout: 10000 });
+      if (via === 'fab') await page.locator('[data-publicar]').click({ timeout: 10000 });
       else await page.evaluate(() => { history.pushState({}, '', '/social?novo=1'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); });
       await page.waitForSelector(RAIZ.composer, { timeout: 10000 });
       if (variante === 'passo2') { await page.locator(RAIZ.composer).getByRole('button', { name: 'Instagram' }).click(); }
@@ -171,6 +171,10 @@ const ESTADOS_PIXEL = [
   ['stories', 'kai'], ['stories', 'longo'], ['stories', 'musica'],
   ['tiktok', 'unico'], ['tiktok', 'mudo'], ['tiktok', 'comentarios'],
   ['composer', 'passo1'], ['composer', 'passo2'], ['composer', 'material'], ['composer', 'story'], ['composer', 'edicao'],
+  // `recorte`: a moldura de recortar a foto (ImageCropModal). Entrou na fase 4b, que deu ao Beta a escolha de
+  // proporção (Quadrado, Retrato, Alto) DENTRO desse arquivo compartilhado — então a versão anterior tem de
+  // continuar igual ao pixel aqui, e não só sem a fileira de chips.
+  ['composer', 'recorte'],
 ];
 /** Leva a peça ao estado `variante` (a tela é a da versão anterior). */
 async function abrirEstadoPixel(page, peca, variante) {
@@ -188,6 +192,11 @@ async function abrirEstadoPixel(page, peca, variante) {
   } else if (peca === 'composer' && variante === 'edicao') {
     await page.locator('button', { hasText: 'Editar' }).first().click({ timeout: 10000 });
     await page.waitForSelector(RAIZ.composer, { timeout: 10000 });
+  } else if (peca === 'composer' && variante === 'recorte') {
+    await abrirPeca(page, 'composer', 'passo2', 'fab');
+    await page.locator(`${RAIZ.composer} input[type=file]`).first().setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+    await page.waitForTimeout(1500);
+    return;
   } else if (peca === 'composer' && (variante === 'material' || variante === 'story')) {
     await abrirPeca(page, 'composer', 'passo2', 'fab');
     const raiz = page.locator(RAIZ.composer).first();

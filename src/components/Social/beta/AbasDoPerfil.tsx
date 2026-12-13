@@ -1,21 +1,21 @@
-// Abas e conteúdo do perfil (Task 13; spec 5.6.2): Instagram em grade quadrada (Posts · Reels · Marcados), Twitter em lista
-// (Posts · Respostas · Mídia · Curtidas), TikTok em grade vertical 9:16 (Vídeos · Curtidos). Todas funcionam.
+// Abas e conteúdo do perfil (Task 13; spec 5.6.2): Instagram (Posts · Reels · Marcados) e TikTok (Vídeos · Curtidos) na grade alta
+// 9:16 (fase 4b, Task 6; R9), Twitter em lista (Posts · Respostas · Mídia · Curtidas). Todas funcionam.
 import { memo } from "react";
-import { Film, Grid3x3, Heart, Image as ImageIcon, MessageCircle, Music2, Play, Twitter } from "lucide-react";
-import { SmartImg } from "@/components/SmartImg";
+import { Film, Grid3x3, Heart, Image as ImageIcon, MessageCircle, Music2, Twitter } from "lucide-react";
 import { PostMedia } from "@/components/Social/MidiaSocial";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { ScrollRow } from "@/components/ScrollRow";
 import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
-import { resolveImg, driveVideo } from "@/lib/api";
+import { resolveImg } from "@/lib/api";
 import { renderRichText } from "@/lib/richText";
-import { haptic } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { tempoRelativo } from "@/lib/social/feed";
 import { formatarSeguidores } from "@/lib/social/seguidores";
 import { abasDaRede, ROTULOS_ABA_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
+import { GradeAlta } from "./GradeAlta";
+import { gradienteDoArtista } from "@/lib/social/artistaCor";
 
 export type RespostaPerfil = { postId: string; postAutor: string; texto: string; data: string };
 
@@ -30,39 +30,6 @@ const VAZIO: Record<AbaPerfil, string> = {
   Curtidos: "Nenhum vídeo curtido ainda",
 };
 const ICONE_ABA: Partial<Record<AbaPerfil, typeof Grid3x3>> = { Posts: Grid3x3, Reels: Film, Videos: Music2, Curtidos: Heart };
-
-function Tile({ post, vertical, aoAbrir }: { post: Post; vertical: boolean; aoAbrir: (p: Post) => void }) {
-  const video = post.media_tipo === "video";
-  return (
-    <button
-      type="button"
-      aria-label={`Abrir a publicação de ${post.autor}`}
-      onClick={() => {
-        haptic.selection();
-        aoAbrir(post);
-      }}
-      className={`relative block w-full overflow-hidden bg-superficie-2 ${vertical ? "aspect-[9/16]" : "aspect-square"} ${CLASSE_TOQUE}`}
-    >
-      {post.media_url ? (
-        video ? (
-          <video src={driveVideo(post.media_url)} muted playsInline preload="metadata" className="absolute inset-0 size-full object-cover" />
-        ) : (
-          <SmartImg src={resolveImg(post.media_url)} alt="" className="absolute inset-0 size-full object-cover" fallback={<span className="absolute inset-0 grid place-items-center p-2 text-[11px] font-bold text-texto-secundario">{post.texto}</span>} />
-        )
-      ) : (
-        <span className="absolute inset-0 grid place-items-center p-2 text-left text-[11px] font-bold leading-snug text-texto-secundario">
-          <span className="line-clamp-4 break-words">{post.texto}</span>
-        </span>
-      )}
-      {video && <Play aria-hidden="true" className="absolute right-1.5 top-1.5 size-4 fill-white text-white drop-shadow" />}
-      {vertical && (
-        <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/80 to-transparent p-1.5 text-[11px] font-bold text-white">
-          <Play aria-hidden="true" className="size-3 fill-current" /> {formatarSeguidores(post.analytics.likes)}
-        </span>
-      )}
-    </button>
-  );
-}
 
 function LinhaTweet({ post, perfil, aoAbrir, aoCurtir, euCurti }: { post: Post; perfil: PerfilSocialApi; aoAbrir: (p: Post) => void; aoCurtir: (id: string) => void; euCurti: boolean }) {
   const outro = post.autor !== perfil.artista; // aba Curtidas mostra o post de quem foi curtido
@@ -99,7 +66,7 @@ function LinhaTweet({ post, perfil, aoAbrir, aoCurtir, euCurti }: { post: Post; 
 }
 
 function AbasDoPerfilBase({
-  rede, aba, aoMudarAba, perfil, posts, respostas, carregando, erro, aoTentar, aoAbrirPost, aoCurtir, minhaId, fimRef, carregandoMais,
+  rede, aba, aoMudarAba, perfil, posts, respostas, carregando, erro, aoTentar, aoAbrirPost, aoAbrirTela, aoCurtir, minhaId, fimRef, carregandoMais,
 }: {
   rede: RedeSocial;
   aba: AbaPerfil;
@@ -111,6 +78,8 @@ function AbasDoPerfilBase({
   erro: boolean;
   aoTentar: () => void;
   aoAbrirPost: (p: Post) => void;
+  /** Toque num tile da grade alta: a tela do post (Task 10). Sem ela, o tile abre o mesmo que `aoAbrirPost`. */
+  aoAbrirTela?: (p: Post) => void;
   aoCurtir: (id: string) => void;
   minhaId: string;
   fimRef: (el: HTMLDivElement | null) => void;
@@ -136,8 +105,8 @@ function AbasDoPerfilBase({
         })}
       </ScrollRow>
       {carregando ? (
-        <div aria-hidden="true" data-estado="carregando" className="grid grid-cols-3 gap-[2px] animate-pulse motion-reduce:animate-none">
-          {Array.from({ length: 6 }, (_, i) => <div key={i} className={`bg-superficie-1 ${rede === "TikTok" ? "aspect-[9/16]" : "aspect-square"}`} />)}
+        <div aria-hidden="true" data-estado="carregando" className="grid grid-cols-3 gap-1.5 px-4 animate-pulse motion-reduce:animate-none">
+          {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[9/16] rounded-[14px] bg-superficie-1" />)}
         </div>
       ) : erro ? (
         <div role="alert" className="mx-4 rounded-[20px] bg-superficie-1 p-6 text-center">
@@ -159,8 +128,15 @@ function AbasDoPerfilBase({
           ))}
         </ul>
       ) : grade ? (
-        <div data-grade={rede} className="grid grid-cols-3 gap-[2px]">
-          {posts.map((p) => <Tile key={p.id} post={p} vertical={rede === "TikTok"} aoAbrir={aoAbrirPost} />)}
+        <div data-grade={rede}>
+          <GradeAlta
+            itens={posts}
+            chave={(p) => p.id}
+            rotulo={(p) => `Abrir a publicação de ${p.autor}`}
+            fundo={(p) => ({ url: p.media_url || undefined, video: p.media_tipo === "video", gradiente: gradienteDoArtista(p.autor), textoReserva: p.texto })}
+            selo={(p) => ({ icone: Heart, texto: formatarSeguidores(p.analytics.likes) })}
+            aoAbrir={aoAbrirTela ?? aoAbrirPost}
+          />
         </div>
       ) : (
         <div>
