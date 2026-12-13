@@ -136,6 +136,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-superficie-2: var(--superficie-2);
   --color-texto-secundario: var(--texto-secundario);
   --color-linha: var(--linha);
+  --color-linha-controle: var(--linha-controle);
   --color-destaque: var(--destaque);
   --color-folha: var(--folha);
   --color-folha-2: var(--folha-2);
@@ -482,6 +483,12 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --superficie-2: color-mix(in oklab, var(--color-white) 10%, transparent);
   --texto-secundario: oklch(0.704 0.04 256.788);
   --linha: color-mix(in oklab, var(--color-white) 10%, transparent);
+  /* Borda de CONTROLE (botão, campo, aba, item de folha, cartão clicável): no claro a
+     hairline decorativa (--linha, 1,3:1) não chega aos 3:1 que a WCAG 1.4.11 pede do
+     contorno que mostra onde tocar. No escuro vale exatamente o mesmo valor de --linha
+     (o pixel do escuro não muda); no claro é mais forte. Borda de contêiner/divisor
+     continua usando --linha. */
+  --linha-controle: color-mix(in oklab, var(--color-white) 10%, transparent);
   --destaque: #957af8;
   /* Fundo opaco das folhas do Beta e dos blocos dentro delas (protótipo:
      --p-surface #0f172a e --p-surface2 #1e293b). */
@@ -855,6 +862,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --superficie-2: #e7e3f3;
   --texto-secundario: #565068;
   --linha: rgba(36, 22, 78, 0.13);
+  --linha-controle: rgba(36, 22, 78, 0.5); /* 3,24:1 sobre #fff, 3,05:1 sobre --superficie-2 */
   --destaque: #6c4ce8;
   --folha: #ffffff;
   --folha-2: #f1eff9;

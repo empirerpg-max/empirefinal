@@ -20,6 +20,16 @@ if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 /**
  * Sonda de página (usa lum/pc/fundo de ./sonda-cor.mjs, a MESMA cópia da auditoria de texto).
  * Devolve só o que está abaixo de 3:1 contra o fundo atrás:
+ * O que conta como falha (decidido em 13/12, fase 5):
+ *   - borda de CONTROLE abaixo de 3:1 -> corrigir (usar `border-linha-controle`, que no claro
+ *     mede 3,24:1 sobre #fff e no escuro vale o mesmo que `--linha`, sem mexer no pixel do escuro);
+ *   - ícone abaixo de 3:1 -> corrigir;
+ *   - borda de CONTÊINER/DIVISOR abaixo de 3:1 -> ISENTA. A WCAG 1.4.11 só exige 3:1 de pista
+ *     visual que identifica um componente ou o estado dele; filete que apenas separa ou enfeita
+ *     não é componente. No claro `--linha` mede 1,3:1 de propósito (hairline), e deixá-la em 3:1
+ *     viraria um traço cinza grosso em cima de ~400 cartões. Elas continuam sendo contadas e
+ *     listadas (insumo de design), mas não aparecem como FALHA.
+ *
  *   bordas: elemento com borda visível (largura > 0, estilo != none, cor não transparente): `borderColor` x fundo(el).
  *           `controle: true` = a borda é de botão/campo/aba (o que mostra onde tocar; 1.4.11 exige 3:1);
  *           `controle: false` = contêiner/divisor (decorativo; a norma só exige se for a ÚNICA pista do componente).
@@ -186,7 +196,9 @@ async function levantar(tema) {
         for (const ic of v.icones) achados.push({ cena: t.nome, vista: rot, tipo: 'icone', ...ic });
         incertos.push(...v.incertos.map((x) => ({ cena: t.nome, vista: rot, ...x })));
         const nb = v.bordas.length, nc = v.bordas.filter((b) => b.controle).length;
-        console.log(`${nb + v.icones.length === 0 ? 'OK   ' : 'FALHA'} [${tema}] ${t.nome} ${rot}: bordas < 3:1 = ${nb} (de controle ${nc}), ícones < 3:1 = ${v.icones.length}`);
+        // FALHA = só o que a norma exige corrigir (controle + ícone). Borda de contêiner/divisor
+        // entra na conta ao lado, como informação: ver "O que conta como falha" no cabeçalho.
+        console.log(`${nc + v.icones.length === 0 ? 'OK   ' : 'FALHA'} [${tema}] ${t.nome} ${rot}: borda de controle < 3:1 = ${nc}, ícones < 3:1 = ${v.icones.length} (+ ${nb - nc} bordas de contêiner, isentas)`);
       } catch (e) {
         falhasDeCena.push(`${t.nome} ${rot}: ${String(e).slice(0, 160)}`);
       }

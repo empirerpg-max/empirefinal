@@ -212,3 +212,36 @@ describe("as peças do Beta também viram claras", () => {
     }
   });
 });
+
+// --- Borda de controle (WCAG 1.4.11) -----------------------------------------------------------
+// `--linha` é a hairline decorativa: no claro mede 1,3:1 de propósito e a norma a isenta (filete que
+// só separa não identifica componente). O contorno que mostra ONDE TOCAR (botão, campo, aba, item de
+// folha, cartão clicável) usa `--linha-controle`, que precisa de 3:1 contra as superfícies do claro —
+// e, no escuro, do MESMO valor de `--linha`, para o pixel do escuro não mudar.
+describe("borda de controle no claro chega a 3:1 e não mexe no escuro", () => {
+  const claro = efetivoClaro();
+  const escuro = efetivoEscuro();
+
+  test("no escuro --linha-controle vale exatamente o mesmo que --linha", () => {
+    expect(normalizar(escuro["--linha-controle"]!)).toEqual(normalizar(escuro["--linha"]!));
+  });
+
+  for (const fundo of ["--folha", "--superficie-1", "--superficie-2"] as const) {
+    test(`no claro --linha-controle tem 3:1 sobre ${fundo}`, () => {
+      const base = claro[fundo]!;
+      const cr = contraste(sobre(claro["--linha-controle"]!, base), base);
+      expect(cr).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  test("a hairline --linha segue sendo mais leve que a de controle (não são a mesma cor no claro)", () => {
+    const base = claro["--folha"]!;
+    const leve = contraste(sobre(claro["--linha"]!, base), base);
+    const forte = contraste(sobre(claro["--linha-controle"]!, base), base);
+    expect(forte).toBeGreaterThan(leve);
+  });
+
+  test("--linha-controle está registrada em @theme inline", () => {
+    expect(bloco("@theme inline")["--color-linha-controle"]).toBe("var(--linha-controle)");
+  });
+});
