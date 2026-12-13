@@ -1135,6 +1135,24 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --icone-fucsia-500: #cc42e1;
   --icone-rosado-500: #ef3e5c;
   --icone-vermelho-500: #ea4343;
+  /* Tokens do shadcn que o .dark sobrescreve e o .tema-claro não sobrescrevia: no claro
+     eles caíam no valor LEGADO do :root, que ninguém desenhou para fundo claro. Foi assim
+     que --primary (393 usos de text-primary) ficava no verde oklch(0.78 0.22 145) do :root,
+     a 1,71:1 sobre o fundo claro — some da tela. Catracas em scripts/tema.test.ts.
+     O valor aqui espelha o PAPEL que o token tem no escuro de hoje (o do .dark, não o do
+     :root): --primary é um neutro quase-branco no escuro, então no claro é um neutro
+     quase-preto; --accent é superfície apagada nos dois. */
+  --primary: #16131f;
+  --primary-foreground: #ffffff;
+  --primary-glow: #2a2540;
+  --accent: #e7e3f3;
+  --accent-foreground: #16131f;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --shadow-glow: 0 8px 30px -8px rgba(36, 22, 78, 0.18);
+  --gradient-card: linear-gradient(135deg, #ffffff, #f1eff9);
+  --gradient-hero: linear-gradient(180deg, rgba(36, 22, 78, 0.08), #f6f5fc 70%);
+
 }
 
 @layer base {
@@ -1302,6 +1320,37 @@ img {
   --destructive: #f87171;
   --border: rgba(255, 255, 255, 0.1);
   --input: rgba(255, 255, 255, 0.15);
+}
+/*
+ * Modo claro nas peças do Beta. O bloco acima fixa uma paleta escura em hex (o R14 pediu cor
+ * que a auditoria consiga medir, em vez de oklch) e NÃO é por tema: sem este bloco, no claro
+ * cada peça do Beta ficaria escura dentro de um app claro. Espelha o .tema-claro.
+ * O que NÃO vira claro, de propósito: --peca-beta-escuro-60/70/90 e --peca-beta-preto (véu
+ * por cima de foto e de vídeo, onde a cor não muda com o tema porque a foto não muda) e os
+ * --peca-beta-selo-* (cor de estado em selo de fundo sólido). Catraca em scripts/tema.test.ts.
+ */
+.tema-claro .peca-visual-beta,
+.tema-claro.peca-visual-beta {
+  --peca-beta-texto: #16131f;
+  --peca-beta-texto-suave: #565068;
+  --peca-beta-vidro: rgba(36, 22, 78, 0.06);
+  --background: #f6f5fc;
+  --foreground: #16131f;
+  --card: #ffffff;
+  --card-foreground: #16131f;
+  --popover: #ffffff;
+  --popover-foreground: #16131f;
+  --primary: #16131f;
+  --primary-foreground: #ffffff;
+  --secondary: #e7e3f3;
+  --secondary-foreground: #16131f;
+  --muted: #e7e3f3;
+  --muted-foreground: #565068;
+  --accent: #e7e3f3;
+  --accent-foreground: #16131f;
+  --destructive: #b91c1c;
+  --border: rgba(36, 22, 78, 0.13);
+  --input: rgba(36, 22, 78, 0.13);
 }
 /* Beta (R14): texto quebra em vez de cortar com "…", tipografia mínima de 12 px, cores que a auditoria mede (rgba/hex). */
 .peca-visual-beta .truncate {

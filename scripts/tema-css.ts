@@ -118,3 +118,14 @@ export function normalizar(valor: string): string {
   // Sem alfa, um preto "transparente" não tem cor própria; aqui toda cor tem, então comparamos tudo.
   return [L, a, b, alfa].map((n) => n.toFixed(4)).join(" ");
 }
+
+// O tema que o app MOSTRA não é o :root: o shadcn põe .dark por cima (32 tokens), e o app
+// marca `dark` no <html> e no <body>. No claro a classe `dark` sai e entra `tema-claro`, então
+// o que vale é :root sobrescrito por .tema-claro. Medir contra o :root puro engana: foi o que
+// escondeu o --primary verde (1,71:1 no claro) atrás de um .dark que o pinta quase-branco.
+export function efetivoEscuro(): Record<string, string> {
+  return { ...bloco(":root"), ...bloco(".dark") };
+}
+export function efetivoClaro(): Record<string, string> {
+  return { ...bloco(":root"), ...bloco(".tema-claro") };
+}
