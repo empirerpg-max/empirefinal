@@ -51,8 +51,8 @@ try {
       const como = page.locator('[data-interagindo-como]');
       confere(await visivel(como), `${t}: linha "Interagindo como"`);
       confere((await como.innerText()).includes('Interagindo como'), `${t}: a linha diz "Interagindo como"`);
-      const redes = page.locator('[data-filtro-redes]');
-      confere(await visivel(redes), `${t}: "Redes" aparece na aba Feed`);
+      const redes = page.locator('[data-explorar]');
+      confere(await visivel(redes), `${t}: "Explorar" aparece na aba Feed`);
       const rotulos = ['Feed', 'Vídeos', 'Tá na Mídia', 'Imprensa', 'Perfis'];
       for (const r of rotulos) {
         const el = page.locator('main[data-tela="social"] [data-scroll-item]').filter({ hasText: r }).first();
@@ -66,13 +66,13 @@ try {
         }).catch(() => null);
         confere(!!info && info.texto.includes(r) && !info.cortado && !info.reticencias && !info.texto.includes('…'), `${t}: pílula "${r}" com o texto inteiro`, info);
       }
-      // Redes só no Feed
+      // Explorar só no Feed
       await page.getByRole('button', { name: 'Tá na Mídia', exact: true }).click();
       await page.waitForTimeout(600);
-      confere(!(await redes.count()), `${t}: "Redes" some fora do Feed`);
+      confere(!(await redes.count()), `${t}: "Explorar" some fora do Feed`);
       await page.getByRole('button', { name: 'Feed', exact: true }).click();
       await page.waitForTimeout(600);
-      confere(await visivel(redes), `${t}: "Redes" volta no Feed`);
+      confere(await visivel(redes), `${t}: "Explorar" volta no Feed`);
       confere(erros.length === 0, `${t}: sem erro no console`, erros.slice(0, 3));
       await ctx.close();
     }
@@ -118,16 +118,6 @@ try {
     confere(new Set(novos).size === novos.length, 'feed: nenhuma página pedida duas vezes');
     await page.evaluate(() => { for (const el of [document.scrollingElement, ...document.querySelectorAll('main, [data-scroll], .overflow-y-auto')]) if (el) el.scrollTop = 0; });
     await page.waitForTimeout(500);
-    // filtro Redes
-    await page.locator('[data-filtro-redes]').click();
-    await page.getByRole('button', { name: /Twitter/ }).first().click();
-    await page.waitForTimeout(1200);
-    const tipos = await page.locator('article[data-post-id] [class*="social-twitter"]').count();
-    const todos = await cards();
-    confere(todos > 0 && tipos === todos, 'feed: o filtro Redes mostra só a rede escolhida', { tipos, todos });
-    await page.locator('[data-filtro-redes]').click();
-    await page.getByRole('button', { name: /Todas/ }).first().click();
-    await page.waitForTimeout(1200);
     // Compartilhar copia o link. Desde a fase 4b ele vive no ⋯ (o cartão só tem curtir, comentar e
     // repostar no trilho), então o caminho é abrir o menu e escolher lá.
     await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Mais opções' }).click();
@@ -343,7 +333,7 @@ try {
       await page.waitForTimeout(800);
       confere((await raizViewer(page).count()) === 0, 'videos: o voltar fecha o visualizador');
       confere((await page.evaluate(() => location.pathname)) === '/social', 'videos: e continua no Social');
-      confere(await visivel(page.locator('[data-filtro-redes]')), 'videos: caiu no Feed (a aba fechou)');
+      confere(await visivel(page.locator('[data-explorar]')), 'videos: caiu no Feed (a aba fechou)');
       await page.getByRole('button', { name: 'Vídeos', exact: true }).click();
       await visivel(raizViewer(page));
       await raizViewer(page).getByRole('button', { name: 'Fechar' }).first().click();

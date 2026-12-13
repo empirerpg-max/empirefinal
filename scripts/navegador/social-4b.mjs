@@ -6,8 +6,7 @@
 import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, PNG, conferirServidorNoDist } from './comum.mjs';
 import { SONDA } from './sonda-ux.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
-import { postsSimulados } from './dados-social-4.mjs';
-import { DADOS_SOCIAL_4B, POSTS_4B, PERFIS_4B, foto, LEGENDA_1024, NOME_LONGO, AGORA as AGORA_4B } from './dados-social-4b.mjs';
+import { DADOS_SOCIAL_4B, PERFIS_4B, foto, LEGENDA_1024, NOME_LONGO, AGORA as AGORA_4B } from './dados-social-4b.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -639,42 +638,23 @@ try {
         confere(!(await folha.isVisible().catch(() => false)) && new URL(page.url()).pathname === url0, `${onde}: um voltar fecha só a folha`, page.url());
       });
 
-      // 9. o filtro de rede mora na fileira de baixo e continua abrindo a folha Redes
-      await seguro('filtro de rede', async () => {
+      // 9. o Explorar mora na fileira de baixo (o antigo filtro de rede saiu; o lugar dele ficou)
+      await seguro('Explorar na fileira de baixo', async () => {
         await page.evaluate(() => { document.getElementById('app-scroll').scrollTop = 0; });
         await page.waitForTimeout(300);
         const geo = await page.evaluate(() => {
-          const f = document.querySelector('[data-filtro-redes]');
+          const f = document.querySelector('[data-explorar]');
           const b = document.querySelector('[data-barra-identidade]');
           const abas = document.querySelector('main[data-tela="social"] [data-scroll-item]');
           const fr = f?.getBoundingClientRect(), br = b?.getBoundingClientRect(), ar = abas?.getBoundingClientRect();
           return { achou: !!f && !!b, dentroDaBarra: !!f && !!b && b.contains(f), abaixoDasAbas: !!fr && !!ar && fr.top >= ar.bottom - 1, abaixoDaBarra: !!fr && !!br && fr.top >= br.bottom };
         });
-        confere(geo.achou && !geo.dentroDaBarra && geo.abaixoDaBarra && geo.abaixoDasAbas, `${onde}: o filtro de rede fica numa fileira própria abaixo das abas`, geo);
-        await page.locator('[data-filtro-redes]').click();
-        confere(await visivel(page.getByRole('dialog').getByRole('button', { name: 'Twitter' }), 3000), `${onde}: o filtro abre a folha Redes`);
-        await page.getByRole('dialog').getByRole('button', { name: 'Twitter' }).click();
-        await page.waitForTimeout(900);
-        confere((await page.locator('[data-post-id]').count()) > 0, `${onde}: filtrar por Twitter mostra posts do Twitter`);
+        confere(geo.achou && !geo.dentroDaBarra && geo.abaixoDaBarra && geo.abaixoDasAbas, `${onde}: o Explorar fica numa fileira própria abaixo das abas`, geo);
       });
 
       if (LARGURAS_LARGAS.includes(largura)) confere((await conferirLayoutLargo(page, { tela: '[data-tela="social"]' })).length === 0, `${onde}: layout largo`);
       const e = semMidiaQuebrada(erros);
       confere(e.length === 0, `${onde}: nenhum erro no console`, e);
-      await ctx.close();
-    }
-
-    // o vazio honesto: filtrar por uma rede sem post diz "Nenhum post no <rede>", não "Nenhum post ainda"
-    {
-      const so = POSTS_4B.filter((p) => p.tipo === 'Instagram');
-      const dados = { ...DADOS_SOCIAL_4B, '/api/social/posts': (req) => postsSimulados(req, so) };
-      const { page, ctx } = await abrir(390, { dados });
-      confere(await visivel(page.locator('[data-post-id]')), 'identidade vazio: o feed desenhou cartão');
-      await page.locator('[data-filtro-redes]').click();
-      await page.getByRole('dialog').getByRole('button', { name: 'TikTok' }).click();
-      await page.waitForTimeout(1200);
-      const txt = await page.locator('main[data-tela="social"]').innerText();
-      confere(/Nenhum post no TikTok/.test(txt) && !/Nenhum post ainda/.test(txt), 'identidade vazio: rede sem post diz "Nenhum post no TikTok"');
       await ctx.close();
     }
   }
