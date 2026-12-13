@@ -133,10 +133,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 
     <h3>Custo medido no D1 de produção</h3>
     <ul>
-      <li><span class="num">74</span> linhas lidas por página de 30 células — o jeito que vou construir (um <code>UNION ALL</code> por rede, cada ramo usando o índice <code>idx_social_post_rede_data</code>, e <b>sem</b> a consulta de perfis).</li>
+      <li><span class="num">75</span> linhas lidas por página de 30 células — o jeito que vou construir (um <code>UNION ALL</code> por rede, cada ramo usando o índice <code>idx_social_post_rede_data</code>, e <b>sem</b> a consulta de perfis).</li>
       <li><span class="num">798</span> linhas se eu escrevesse o óbvio (<code>tipo IN ('instagram','tiktok')</code>): o <code>IN</code> cega o índice e vira varredura da tabela inteira. <b>10× mais caro</b> — medido, não estimado.</li>
       <li><span class="num">274</span> linhas e 2 pedidos se o filtro ficasse na tela em vez do servidor.</li>
-      <li>Com 74 linhas por página, o teto gratuito de 5 milhões de linhas/dia dá <b>~67 mil aberturas de grade por dia</b>.</li>
+      <li>Com 75 linhas por página, o teto gratuito de 5 milhões de linhas/dia dá <b>~66 mil aberturas de grade por dia</b>.</li>
       <li>As fotos não custam Worker nenhum: vão direto ao CDN do Google, com <code>loading="lazy"</code> (a primeira tela baixa ~9–12) e muitas já estão em cache do Feed.</li>
     </ul>
   </div>

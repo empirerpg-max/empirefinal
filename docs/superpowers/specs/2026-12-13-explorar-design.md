@@ -65,7 +65,7 @@ e a regra vira cláusula de SQL que um teste prende. Leitura só.
 
 **C. Rota própria `/api/social/explorar` com payload enxuto e cache de KV.**
 Recusada: rota nova para manter, o payload magro não serve para abrir a
-`TelaPost` (pediria um 2º pedido por toque), e 74 linhas por página não
+`TelaPost` (pediria um 2º pedido por toque), e 75 linhas por página não
 justificam cache.
 
 ### A medição que decidiu a forma do SQL (D1 de produção, 13/12)
@@ -75,16 +75,20 @@ justificam cache.
 | `lower(tipo) IN ('instagram','tiktok')` + perfis | **798** |
 | filtro na tela (2 páginas de 20) + perfis | **274** |
 | `UNION ALL` por rede + perfis | 190 |
-| **`UNION ALL` por rede, sem perfis** | **74** |
+| **`UNION ALL` por rede, sem perfis** | **75** |
 
 O `IN` **cega** o índice `idx_social_post_rede_data(lower(tipo), data_ms DESC,
 linha ASC)`: o SQLite não consegue varrer na ordem e cai em varredura da tabela
 inteira mais ordenação (527 linhas → 682 lidas, mais 116 de perfis). Um
-`UNION ALL` com `lower(tipo) = ?` em cada ramo usa o índice nos dois e lê 74.
+`UNION ALL` com `lower(tipo) = ?` em cada ramo usa o índice nos dois e lê 75.
 **10× mais barato, medido e não estimado.**
 
-A 74 linhas por página, o teto gratuito dá **~67 mil aberturas de grade por
-dia**.
+**Conferido contra o SQL que o código gera** (13/12, depois da Task 3, no D1 de
+produção): o `EXPLAIN QUERY PLAN` mostra `SEARCH social_post USING INDEX
+idx_social_post_rede_data` nos **dois** ramos, e a consulta de verdade lê **75**
+linhas — uma a mais que as 74 deste desenho, por causa da subconsulta de
+reposts. A 75 por página, o teto gratuito de 5 milhões/dia dá **~66 mil
+aberturas de grade por dia**.
 
 Composição do acervo hoje (527 posts): 338 entram (290 foto + 48 vídeo; 40 são
 carrossel), 2 posts do Instagram sem mídia ficam de fora, 0 Story guardado
