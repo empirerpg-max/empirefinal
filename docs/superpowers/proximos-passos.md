@@ -670,7 +670,26 @@ pendência Minor do esqueleto do cartão (círculos `bg-superficie-2` sobre `bg-
 invisíveis); e o pedido novo do dono em 13/12, o **liquid glass junto com o unslop**, está
 registrado em "Depois de tudo no main".
 
-**Próxima fase: 5 — Modo claro.**
+**Retoques pedidos pelo dono em 13/12, depois da 4b no main** (branch `claude/dazzling-noether-66zne0`):
+
+1. ✅ **Coração das curtidas reais torto** (print do dono). Era "♥ 9" em linha no trilho em pé: o par ficava
+   centrado, mas o coraçãozinho saía 4,7 px à esquerda do coração grande (341,8 contra 346,5). Agora é ícone
+   no eixo e número embaixo, como os outros. Commit `c514640`; checagem automática no bloco `trilho` do
+   `social-4b.mjs` (centro X de todo ícone do trilho em pé tem de bater, tolerância 0,6 px).
+2. ⏳ **A legenda deve nascer EMBAIXO da imagem, não por cima.** Palavras dele: *"quando clica em 'mais' é que
+   o texto cai e fica mais bonitinho. acho que o texto padrão deveria cair também, mesmo sendo curto"*, e
+   antes: *"a imagem das postagens ainda está sendo coberta pelas informações ao redor... tem imagem que tá
+   sendo cortada quase toda por causa do texto"*. Hoje (`PostCard.tsx`, ramo `alta`) a legenda fica dentro do
+   bloco `data-sobre-midia`, por cima da foto, e só vai para o chão do cartão (`destinoAberto={chao}`) quando
+   abre no "mais". O que fazer: a legenda passa a viver no chão SEMPRE; por cima da foto fica só a linha do
+   autor; e o véu escuro (`veu-midia-gradiente`, hoje `h-[70%]` da altura da mídia) encolhe para o tamanho
+   que a linha do autor pede — é ele que faz a foto "sumir". Mexe na `LegendaExpansivel` (o modo `sobreMidia`
+   e o salto para o chão talvez saiam de cena), nas asserções do bloco `legenda` do `social-4b.mjs`
+   (inclusive "o topo do cartão não se move ao abrir/fechar") e nas cenas de captura. Mostrar antes/depois ao
+   dono antes de fechar.
+3. ⏳ **Liquid glass junto com o unslop** — registrado em "Depois de tudo no main".
+
+**Próxima fase: 5 — Modo claro** (depois dos retoques acima).
 
 ### Como a fase foi construída (12/12)
 
