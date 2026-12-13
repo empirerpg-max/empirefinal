@@ -59,7 +59,17 @@ export function TrilhoAcoes({
         </motion.span>
         <span>{post.analytics.likes}</span>
         {reais > 0 && (
-          <span data-selo-real="" className={`flex items-center gap-[3px] text-[10px] font-extrabold text-destaque ${alta ? "mt-0.5" : ""}`}>
+          // No trilho em pé o selo repete a regra dos outros ícones: ícone NO EIXO, número centrado embaixo.
+          // Em linha ("♥ 9") o par ficava centrado, mas aí nem o coração nem o número caíam no eixo — o
+          // coraçãozinho saía 4,7 px à esquerda do coração grande logo acima e lia torto (print do dono, 13/12).
+          <span
+            data-selo-real=""
+            className={
+              alta
+                ? "mt-1 grid justify-items-center gap-px text-[10px] font-extrabold leading-none text-destaque"
+                : "flex items-center gap-[3px] text-[10px] font-extrabold text-destaque"
+            }
+          >
             <Heart aria-hidden="true" className="size-3 fill-destaque stroke-[2.2]" />
             {reais}
           </span>

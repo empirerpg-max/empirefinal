@@ -81,6 +81,15 @@ const medirTrilhos = (page) =>
         midia: midia ? cx(midia) : null,
         seloReal: !!cartao.querySelector('[data-selo-real]'),
         seloDentroDoCurtir: !!curtir?.querySelector('[data-selo-real]'),
+        // Eixo dos ícones do trilho EM PÉ: o centro X de cada ícone (svg), inclusive o coraçãozinho do selo.
+        // Em 13/12 o selo era "♥ 9" em linha: o par ficava centrado, mas o coração saía 4,7 px à esquerda do
+        // coração grande logo acima e o dono viu torto num print. Agora é ícone no eixo, número embaixo.
+        eixos: trilho?.getAttribute('data-trilho') === 'alta'
+          ? [...trilho.querySelectorAll('[data-acao] svg, [data-selo-real] svg')].map((i) => {
+              const r = i.getBoundingClientRect();
+              return Math.round((r.x + r.width / 2) * 10) / 10;
+            })
+          : null,
         curtidas: cartao.querySelector('[data-acao="curtir"]')?.innerText.replace(/\s+/g, ' ').trim() ?? null,
         pressCurtir: cartao.querySelector('[data-acao="curtir"]')?.getAttribute('aria-pressed') ?? null,
       });
@@ -124,6 +133,10 @@ try {
       const b1 = t.find((c) => c.id === 'b1');
       const b5 = t.find((c) => c.id === 'b5');
       confere(!!b1?.seloDentroDoCurtir, `${onde}: o selo da curtida de jogador fica DENTRO do botão de curtir`, b1);
+      if (b1?.eixos?.length) {
+        const fora = b1.eixos.filter((x) => Math.abs(x - b1.eixos[0]) > 0.6);
+        confere(fora.length === 0, `${onde}: todo ícone do trilho em pé (o coraçãozinho do selo incluso) cai no mesmo eixo`, b1.eixos);
+      }
       confere(b5 && !b5.seloReal, `${onde}: post sem curtida de jogador não mostra selo`, b5);
       const selos = t.filter((c) => c.seloReal && !c.seloDentroDoCurtir);
       confere(selos.length === 0, `${onde}: nenhum selo solto fora do botão de curtir`, selos.map((c) => c.id));
