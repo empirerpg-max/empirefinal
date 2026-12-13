@@ -68,7 +68,8 @@ export const CENAS = {
   },
   'social4b-cartao-rente': {
     rotulo: 'Social › cartão rente (post só de texto)', dados: DADOS_SOCIAL_4B,
-    anterior: { url: '/social', passos: (p) => rolarAte(p, 'b3') }, beta: { url: '/social', passos: (p) => rolarAte(p, 'b3') },
+    // A versão anterior não tem `data-post-id` (é gancho só do Beta): lá a rolagem é por pixel, até a mesma altura.
+    anterior: { url: '/social', passos: (p) => rolarPagina(p, 900) }, beta: { url: '/social', passos: (p) => rolarAte(p, 'b3') },
   },
   'social4b-trilho-320': {
     rotulo: 'Social › trilho de ações na tela mais estreita', dados: DADOS_SOCIAL_4B, largura: 320,
@@ -105,7 +106,8 @@ export const CENAS = {
   },
   'social4b-videos-largo': {
     rotulo: 'Social › Vídeos no computador', dados: DADOS_SOCIAL_4B, largura: 1300, altura: 860,
-    anterior: { url: '/social', passos: (p) => clicar(p, 'Vídeos') }, beta: { url: '/social', passos: (p) => clicar(p, 'Vídeos') },
+    // A versão anterior não tem aba Vídeos (`MidiaSocial.tsx`): só o Beta, e o rótulo da imagem diz isso.
+    anterior: null, beta: { url: '/social', passos: (p) => clicar(p, 'Vídeos') },
   },
   // protótipo | app
   'proto-feed': { rotulo: 'Social › Feed (protótipo | app)', proto: ver('social'), beta: { url: '/social' } },
@@ -177,7 +179,10 @@ FOTO_RECORTE = await sharp({ create: { width: 1080, height: 1080, channels: 3, b
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 mkdirSync(FOTOS, { recursive: true });
+// Uma cena que falha NÃO derruba as outras (12/12: `cartao-rente` jogou fora 10 cenas boas e ~10 min de CPU).
+const falhasCenas = [];
 for (const n of nomes) {
+ try {
   const c = CENAS[n];
   const L = c.largura || LARGURA, A = c.altura || ALTURA;
   const comuns = { dados: c.dados, largura: L, altura: A };
@@ -208,5 +213,11 @@ for (const n of nomes) {
   if (esq) camadas.push({ input: esq, left: MARGEM, top: TOPO });
   await sharp({ create: { width: largTotal, height: altTotal, channels: 4, background: '#0b1020' } }).composite(camadas).png().toFile(arquivo);
   console.log('ok', arquivo);
+ } catch (e) {
+  falhasCenas.push(n);
+  console.log('FALHOU', n, '-', String(e?.message || e).split('\n')[0]);
+ }
 }
 await browser.close();
+console.log(`\ncapturas: ${nomes.length - falhasCenas.length}/${nomes.length} ok${falhasCenas.length ? ` — falharam: ${falhasCenas.join(', ')}` : ''}`);
+if (falhasCenas.length) process.exit(1);
