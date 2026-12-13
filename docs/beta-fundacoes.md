@@ -1813,10 +1813,42 @@ auditorias; a sonda de cor (`scripts/navegador/sonda-cor.mjs`) lê `rgb`, `#hex`
 irmã `absolute` (a pílula de aba do framer-motion, que nem o pai pinta nem o
 `elementsFromPoint` devolve).
 
-**Limite conhecido da sonda:** ela não enxerga foto que é um `<img>` (só
-`background-image`). Texto branco em cima de capa aparece como falha de `1,00:1` e
-**não é falha** — nesse caso o branco fica (com `text-texto-sobre-midia`). Decidir
-sempre olhando o código, nunca só a medida.
+**O que a sonda NÃO sabe medir.** A sonda só enxerga cor de CSS, então em duas
+situações a razão que ela calcula não diz nada sobre o que o olho vê. Ela mesma
+reconhece as duas e as tira da conta (`cobertoPorOpaco` e `fundoNaoMedivel`, em
+`sonda-cor.mjs`); o que cai em `fundoNaoMedivel` sai num bloco **"NÃO MEDIDOS"** no fim
+do relatório, para conferência a olho:
+
+- **Escondido atrás de camada opaca** (folha de tela cheia, visualizador, `bg-veu-100`):
+  o que não se vê não tem contraste — nem falha, nem incerteza.
+- **Fundo de foto, vídeo ou degradê**: conta `<img>`, `<video>`, `<canvas>` e
+  `background-image`, em qualquer **descendente** (não só filho direto: o cartão do app
+  põe a capa dentro de um `absolute inset-0` e o título como irmão desse embrulho) e
+  mesmo com `opacity: 0` (crossfade, ou foto que não carregou no roteiro — o lugar É de
+  foto). A busca para no primeiro ancestral de fundo opaco: dali para cima não importa.
+
+**Falha "impossível" costuma ser outro elemento com o mesmo texto.** Antes de teorizar,
+listar todos os elementos cujo texto bate com o alvo e medir cada um com
+`comAjudasDeCor`, imprimindo `cor`, `fundo`, `cr`, `coberto` e `naoMedivel` (foi assim
+que «Vidro Quebrado» a 1,00:1 se revelou um `<h3 class="text-white">` do `CommentModal`,
+e não o `<h1>` do cabeçalho do lançamento, que mede 16,9:1).
+
+### Peça da versão antiga dentro de tela do Beta
+
+Algumas telas do Beta ainda abrem peças da versão anterior (`CommentModal` na folha de
+avaliar, por exemplo). Essas peças usam a paleta legada `--fundo-neutro-*`, que **no
+claro vira branca** (`--fundo-neutro-900: #ffffff`): qualquer `text-white` cru dentro
+delas fica invisível. Ao mexer numa peça assim, trocar por `text-texto-principal`, cujo
+valor escuro é exatamente `var(--color-white)` — mesmo pixel de antes no escuro.
+
+### Tokens de "mesmo valor nos dois temas"
+
+Peça em cima de mídia, cor de marca e gradiente de artista não mudam com o tema. Além
+dos `*-sobre-midia`, o `--veu-midia` (`bg-veu-midia`) é o véu escuro que serve de
+**reserva por baixo de foto** — é o que o banner do Catálogo usa para a legenda branca
+não cair sobre o fundo da página enquanto a imagem não carrega. Uma catraca genérica em
+`scripts/tema.test.ts` confere sozinha que **todo** token cujo nome contém
+`sobre-midia` tem o mesmo valor nos dois blocos, sem lista para manter.
 
 ### Duas exceções do `anterior-igual`
 
@@ -1828,4 +1860,9 @@ faz uma base que já tenha a mudança reprovar pela própria exceção):
   tema antes do primeiro quadro.
 - `tokens-de-cor` (`scripts/navegador/tokens-de-cor.mjs`): aplica o mapa
   `scripts/mapa-cores.mjs` aos dois lados, porque as classes trocaram de nome
-  (`bg-white/5` → `bg-superficie-1` etc.).
+  (`bg-white/5` → `bg-superficie-1` etc.). O mesmo arquivo tem a tabela `RENOMES`, dos
+  tokens que a fase 5 mintou por cima de uma classe que já existia
+  (`border-linha-controle` ← `border-linha`, `text-texto-principal` ← `text-white`,
+  `text-sobre-destaque-2` ← `text-[#0b0620]` …). `scripts/tokens-de-cor.test.ts` tem a
+  catraca que prova que **cada par pinta o mesmo pixel no escuro** — é o que deixa
+  renomear sem o `anterior-igual` reclamar, e o que pega um rename que mudaria o escuro.
