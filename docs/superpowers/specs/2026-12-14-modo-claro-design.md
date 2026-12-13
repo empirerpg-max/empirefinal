@@ -21,10 +21,13 @@ deixaram os tokens de cor definidos; falta ligá-los.
    (`--background`, `--foreground`, `--card`, `--popover`, `--muted-foreground`,
    `--border`, `--input`, `--secondary`). Ligar o `.tema-claro` hoje deixaria o
    fundo da página preto com texto escuro por cima.
-2. **O `dark` é fixo no HTML.** `src/routes/__root.tsx:456` tem
-   `<html lang="pt-BR" className="dark">`, e o bloco `.dark` do `styles.css`
-   troca a paleta inteira (é ele que manda hoje, não o `:root`). Para o claro
-   existir, essa classe precisa deixar de ser fixa.
+2. **O `dark` é fixo, e está em DOIS lugares.** `src/routes/__root.tsx:456`
+   tem `<html lang="pt-BR" className="dark">` e a linha 486 tem
+   `<body className="dark bg-background text-foreground">`. O bloco `.dark`
+   do `styles.css` troca a paleta inteira (é ele que manda hoje, não o
+   `:root`). Medido na prévia: tirar o `dark` só do `<html>` **não muda nada**,
+   porque o `.dark` do `<body>` redefine as variáveis para a página inteira.
+   Quem for construir tem de mexer nos dois.
 3. **O trabalho de verdade não são os tokens: são as cores cruas.** Medido
    agora, no `src/`: **5.056 classes de cor cruas** (`text-white`,
    `border-white/10`, `bg-neutral-900`, `text-neutral-400`…) em **156
@@ -54,6 +57,21 @@ deixaram os tokens de cor definidos; falta ligá-los.
    - `scripts/navegador/tv-beta-auditoria.mjs` mede **contraste calculado de
      verdade** (`cr < 4.5`, ou 3 para texto grande — linha 110) em ~50 cenas que
      cobrem o Beta inteiro.
+
+## Prévia medida (14/12)
+
+Antes de escrever o desenho eu liguei o tema claro **no app de verdade**,
+injetando CSS pelo navegador (nada mudado no repositório;
+script descartável). Três estados, na `/social` e na `/charts`, a 390 px:
+
+| Estado | O que dá |
+|---|---|
+| `.tema-claro` como está hoje | Superfícies clareiam, **textos continuam brancos**: "Vídeos", "Tá na Mídia", "Explorar" e "Artista Teste" somem. É o problema. |
+| \+ tokens de base | Fundo e cartão clareiam; ainda sobram as classes cruas. |
+| \+ as 25 classes cruas mais usadas → token | **Fica bom.** Trilho de ações e legenda sobre a foto continuam escuros, que é o certo. |
+
+Isso é a prova de que a abordagem B funciona e de que 25 linhas de
+mapeamento já entregam a maior parte do resultado.
 
 ## Objetivos
 
