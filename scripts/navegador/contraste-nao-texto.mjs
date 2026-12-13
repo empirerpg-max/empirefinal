@@ -203,7 +203,7 @@ const provaOk = falhas === 0;
 // positivo, então a prova deles vale para as duas auditorias.
 const SONDA_NAO_SEI = comAjudasDeCor((_arg, { cobertoPorOpaco, fundoNaoMedivel }) => {
   const r = {};
-  for (const id of ['atras-do-veu', 'na-frente', 'sobre-foto', 'sobre-degrade', 'sobre-superficie']) {
+  for (const id of ['atras-do-veu', 'na-frente', 'sobre-foto', 'sobre-foto-embrulhada', 'sobre-degrade', 'sobre-superficie']) {
     const el = document.getElementById(id);
     r[id] = el ? { coberto: cobertoPorOpaco(el), naoMedivel: fundoNaoMedivel(el) } : null;
   }
@@ -218,6 +218,9 @@ if (quer('prova')) {
     <div style="position:absolute;top:0;left:0;width:600px;height:24px;background:#000;z-index:5"><p id="na-frente" style="margin:0;color:#fff">texto do visualizador</p></div>
     <div style="position:relative;width:200px;height:80px"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="position:absolute;inset:0;width:100%;height:100%"><p id="sobre-foto" style="position:relative;margin:0;color:#fff">nome sobre a capa</p></div>
     <div style="width:200px;height:40px;background:linear-gradient(#222,#000)"><p id="sobre-degrade" style="margin:0;color:#fff">sobre degradê</p></div>
+    <!-- o jeito que o app monta cartão: a capa vai dentro de um embrulho absolute inset-0 e o
+         título é IRMÃO desse embrulho. Olhar só os filhos diretos não acha a capa. -->
+    <div style="position:relative;width:200px;height:80px;background:#f1eff9"><div style="position:absolute;inset:0;overflow:hidden"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="position:absolute;inset:0;width:100%;height:100%"></div><p id="sobre-foto-embrulhada" style="position:relative;margin:0;color:#fff">título sobre a capa</p></div>
     <p id="sobre-superficie" style="margin:0;background:#f1eff9;color:#fff">branco sobre superfície clara</p>
   </body>`);
   const q = await page.evaluate(SONDA_NAO_SEI);
@@ -225,6 +228,7 @@ if (quer('prova')) {
   confere(q['atras-do-veu']?.coberto === true, 'prova: texto por baixo de um véu opaco de tela cheia é dado como COBERTO (não se mede o que não se vê)', q['atras-do-veu']);
   confere(q['na-frente']?.coberto === false, 'prova: o texto DO visualizador, por cima do véu, não é dado como coberto', q['na-frente']);
   confere(q['sobre-foto']?.naoMedivel === true, 'prova: texto em cima de <img> que cobre a caixa vai para "não sei medir" (a sonda só enxerga cor de CSS)', q['sobre-foto']);
+  confere(q['sobre-foto-embrulhada']?.naoMedivel === true, 'prova: título sobre capa que está DENTRO de um embrulho absolute (como o cartão do app monta) também vai para "não sei medir"', q['sobre-foto-embrulhada']);
   confere(q['sobre-degrade']?.naoMedivel === true, 'prova: texto em cima de degradê (background-image) vai para "não sei medir"', q['sobre-degrade']);
   confere(q['sobre-superficie']?.naoMedivel === false && q['sobre-superficie']?.coberto === false, 'prova: branco sobre superfície clara NÃO é desculpado: é falha de verdade', q['sobre-superficie']);
 }

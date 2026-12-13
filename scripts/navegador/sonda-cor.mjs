@@ -159,15 +159,24 @@ export function ajudasDeCor() {
    */
   const fundoNaoMedivel = (el) => {
     const r = el.getBoundingClientRect();
+    const midia = (c, cs) => ['IMG', 'VIDEO', 'CANVAS'].includes(c.tagName) || cs.backgroundImage !== 'none';
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
-      if (getComputedStyle(e).backgroundImage !== 'none') return true;
-      for (const c of e.children) {
+      const cse = getComputedStyle(e);
+      if (cse.backgroundImage !== 'none') return true;
+      // DESCENDENTES, não só filhos diretos: o cartão do app põe a capa dentro de um
+      // `absolute inset-0` e o título como irmão desse embrulho, então olhar só `children` não
+      // acha a foto (era o caso dos títulos «Top 100 …» dos charts, acusados a 1,00:1).
+      for (const c of e.querySelectorAll('*')) {
         if (c === el || c.contains(el)) continue;
-        if (!['IMG', 'VIDEO', 'CANVAS'].includes(c.tagName) && getComputedStyle(c).backgroundImage === 'none') continue;
         const cs = getComputedStyle(c);
         if (cs.visibility === 'hidden' || cs.opacity === '0') continue;
+        if (!midia(c, cs)) continue;
         if (cobre(c, r)) return true;
       }
+      // Fundo opaco: daqui para cima não importa mais — este É o fundo que o olho vê. Para a busca
+      // aqui (e não no <html>), o que mantém a varredura local e barata.
+      const b = pc(cse.backgroundColor);
+      if (b && b[3] >= 1) return false;
     }
     return false;
   };
