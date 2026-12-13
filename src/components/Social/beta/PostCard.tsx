@@ -68,7 +68,6 @@ function PostCardBase({
 }) {
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
-  const [chao, setChao] = useState<HTMLDivElement | null>(null);
   const artigo = useRef<HTMLElement | null>(null);
   const rede = REDE[post.tipo as keyof typeof REDE] ?? REDE.Instagram;
   const Icone = rede.Icone;
@@ -289,19 +288,24 @@ function PostCardBase({
         <>
           <div data-midia="" className="relative isolate h-[420px] overflow-hidden bg-folha md:h-[480px]">
             {midia}
-            <div aria-hidden="true" className="veu-midia-gradiente pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[70%]" />
+            {/* O véu cobre o que a linha do autor pede, não a foto inteira. Era h-[70%] (294 px de 420): com a
+                legenda fora da foto, 32% bastam para o nome ficar legível e a imagem aparecer (pedido do dono,
+                13/12: "tem imagem que tá sendo cortada quase toda por causa do texto"). */}
+            <div aria-hidden="true" className="veu-midia-gradiente pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[32%]" />
             {repost}
             {trilho}
             <div data-sobre-midia="" onClick={abrirComentarios} className="absolute inset-x-0 bottom-0 z-[2] min-w-0 cursor-pointer pb-2 pl-4 pr-[60px] text-texto-sobre-midia">
               {linhaAutor}
-              {texto && (
-                <div className="pb-1">
-                  <LegendaExpansivel texto={texto} sobreMidia ancora={() => artigo.current} destinoAberto={chao} />
-                </div>
-              )}
             </div>
           </div>
-          <div ref={setChao} className="px-4 pb-1 pt-3 empty:hidden" />
+          {/* A legenda nasce no chão do cartão, nunca por cima da foto (pedido do dono, 13/12: "o texto padrão
+              deveria cair também, mesmo sendo curto"). Abrir o "mais" cresce aqui mesmo, para baixo: o topo do
+              cartão não se move e a foto nunca é coberta. */}
+          {texto && (
+            <div data-legenda-chao="" onClick={abrirComentarios} className="min-w-0 cursor-pointer px-4 pb-1 pt-3">
+              <LegendaExpansivel texto={texto} ancora={() => artigo.current} />
+            </div>
+          )}
           {anexos && <div className="px-4 pb-4 pt-3">{anexos}</div>}
         </>
       ) : (

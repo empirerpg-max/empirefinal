@@ -687,7 +687,18 @@ registrado em "Depois de tudo no main".
    e o salto para o chão talvez saiam de cena), nas asserções do bloco `legenda` do `social-4b.mjs`
    (inclusive "o topo do cartão não se move ao abrir/fechar") e nas cenas de captura. Mostrar antes/depois ao
    dono antes de fechar.
-3. ⏳ **Liquid glass junto com o unslop** — registrado em "Depois de tudo no main".
+3. ⏳ **"Explorar" no lugar de "Redes"** (pedido do dono em 13/12, com print do app e uma referência de grade
+   estilo Instagram). Hoje, só na aba Feed, existe o botão `Redes ▾` (`SocialBeta.tsx` linha ~236, folha em
+   `FolhaRedes.tsx`: Todas · Instagram · Twitter · TikTok). Palavras dele: *"ao invés do botão 'Redes' e o
+   filtro que ela traz, poderia ser o 'Explorar', que quando a pessoa clica, vê todos os posts mais recentes
+   alocados aleatoriamente como um grid, igual o que o Instagram faz"*. Perguntas a resolver no brainstorming,
+   antes de qualquer código: o filtro por rede some de vez ou vai para outro canto (hoje é a única forma de
+   ver só Instagram/Twitter/TikTok)? "Aleatoriamente" é ordem embaralhada ou tamanhos variados de célula como
+   no Explorar do Instagram (e, se for, a grade alta da aba "Tá na Mídia" já resolve metade)? Entram posts sem
+   foto? De onde vêm os posts (o feed hoje é paginado; uma grade pede outra chamada ou a mesma com mais
+   páginas) e quanto isso custa no plano gratuito? Abre como aba, como folha por cima ou como tela própria
+   (regra do voltar)? Referência que ele mandou está só no chat — pedir de novo se sumir.
+4. ⏳ **Liquid glass junto com o unslop** — registrado em "Depois de tudo no main".
 
 **Próxima fase: 5 — Modo claro** (depois dos retoques acima).
 

@@ -226,6 +226,21 @@ try {
       const curtoComMais = cartoes.filter((c) => ['b1', 'b5', 'b9'].includes(c.id) && c.mais);
       confere(curtoComMais.length === 0, `${onde}: legenda curta nunca mostra o "mais"`, curtoComMais);
 
+      // 2b. a legenda FECHADA também nasce fora da foto (pedido do dono, 13/12: o texto cobria a imagem e só
+      // "caía" ao abrir o "mais"). Antes era texto sobre a mídia; agora é o chão do cartão, aberta ou fechada.
+      const sobrepondo = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-post-id][data-densidade="alta"]')]
+          .map((c) => {
+            const leg = c.querySelector('[data-legenda]'), m = c.querySelector('[data-midia]');
+            if (!leg || !m) return null;
+            const a = leg.getBoundingClientRect(), b = m.getBoundingClientRect();
+            const cruza = !(a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5 || a.right <= b.left || a.left >= b.right);
+            return cruza ? { id: c.getAttribute('data-post-id'), legenda: [a.top, a.bottom], midia: [b.top, b.bottom] } : null;
+          })
+          .filter(Boolean),
+      );
+      confere(sobrepondo.length === 0, `${onde}: a legenda fechada fica FORA da foto, no chão do cartão`, sobrepondo);
+
       // 3. abrir mostra os 1024 caracteres inteiros, fora da foto, sem mover o topo do cartão
       const topo = () => page.evaluate(() => document.querySelector('[data-post-id="b2"]').getBoundingClientRect().top);
       const mais = page.locator('[data-post-id="b2"] [data-ver-mais]');
