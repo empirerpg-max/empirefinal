@@ -35,6 +35,13 @@
 // `data-peca-social` e a classe `toque-44` (ganchos da correção invisível do R14 nas peças antigas do Social) antes de comparar;
 // o pixel segue comparado inteiro e qualquer outra diferença reprova. Detalhes e saída alternativa: ganchos-r24.mjs.
 //
+// EXCEÇÃO NOMEADA `script-tema` (APROVADA PELO DONO em 13/12, "Pode" — fase 5, Modo claro): no HTML dos DOIS lados tira só o
+// bloco <script> que pinta o tema antes da primeira pintura (o que menciona `empire_tema_ativo`), que a versão anterior não
+// tem e que precisa estar no <head> do shell para não haver piscada de branco/preto. Nenhum outro <script> é tirado e o pixel
+// segue comparado inteiro: com a chave do Beta desligada o script sai cedo e a tela fica idêntica, então qualquer diferença de
+// pixel reprova. Tirado dos dois lados pela mesma lição do `ganchos-r24` (uma base que já o tenha reprovaria pela própria
+// exceção). A fase 6 remove a exceção junto com o bloco. Detalhes e catracas: script-tema.mjs, scripts/script-tema.test.ts.
+//
 // Perfis: jogador com a chave do Beta desligada; admin na versão anterior (com a faixa
 // do Beta). Sai com código 1 e grava em saida/anterior-diff/<rota>-<largura>-<perfil>.{html.diff,png}.
 
@@ -42,6 +49,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tirarGanchosR24 } from './ganchos-r24.mjs';
+import { tirarScriptTema } from './script-tema.mjs';
 import { vereditoDePixels } from './veredito-pixels.mjs';
 import { ruidoEntre, unirRuidos, htmlIgualComControle } from './html-ruido.mjs';
 import { createRequire } from 'node:module';
@@ -235,7 +243,7 @@ async function pixelsDiferentes(pngA, pngB, caixas = []) {
 }
 
 let total = 0;
-let excecaoArmou = 0, excecaoOcorreu = 0, ganchosR24 = 0;
+let excecaoArmou = 0, excecaoOcorreu = 0, ganchosR24 = 0, scriptTema = 0;
 const falhas = [];
 for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of PERFIS) {
   total++;
@@ -247,16 +255,20 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
   // funcionava enquanto a base era anterior ao R14/R24 (4fbfbf8); com uma base que JÁ os tem (o merge-base de uma fase
   // seguinte, ex.: 8bfc98c na 4b) o ANTES ficava com os ganchos e o DEPOIS sem, e a etapa reprovava por causa da própria
   // exceção. Tirar dos dois lados ignora exatamente os mesmos dois ganchos, em qualquer base.
-  const r24A = tirarGanchosR24(antes.html);
-  const r24 = tirarGanchosR24(depois.html);
-  ganchosR24 += r24A.n + r24.n;
+  // Exceção `script-tema` (fase 5, aprovada pelo dono em 13/12): tira o <script> do tema dos DOIS lados, pela mesma razão.
+  const gA = tirarGanchosR24(antes.html);
+  const gD = tirarGanchosR24(depois.html);
+  ganchosR24 += gA.n + gD.n;
+  const r24A = tirarScriptTema(gA.html);
+  const r24 = tirarScriptTema(gD.html);
+  scriptTema += r24A.n + r24.n;
   const hA = normalizarHtml(r24A.html, { buildId: idDoBuild(antes.html), semPreload: true }); const hD = normalizarHtml(r24.html, { buildId: idDoBuild(depois.html), semPreload: true });
   let htmlIgual = hA === hD;
   // Controle de HTML (pendência 12, R32): o HTML difere? Captura a mesma rota do MESMO servidor mais vezes (os dois lados) e só
   // normaliza o que o controle viu mudar sozinho, linha a linha. O que o controle não produziu continua reprovando.
   let notaControleHtml = '';
   if (!htmlIgual) {
-    const norm = (h) => normalizarHtml(tirarGanchosR24(h).html, { buildId: idDoBuild(h), semPreload: true });
+    const norm = (h) => normalizarHtml(tirarScriptTema(tirarGanchosR24(h).html).html, { buildId: idDoBuild(h), semPreload: true });
     const doAntes = [hA], doDepois = [hD];
     for (let k = 0; k < CONTROLE_HTML_CAPTURAS; k++) {
       doAntes.push(norm((await capturar(ANTES, rota, largura, perfil, depois.caminhos)).html));
@@ -338,5 +350,6 @@ await browser.close();
 if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "seguidores-formula" não ocorreu nesta rodada (resolvida? remova-a daqui e o atributo data-seguidores do app na fase 6)');
 else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada em ${excecaoOcorreu} de ${total} combinações (R8)`);
 if (ganchosR24 > 0) console.log(`exceção "ganchos-r24" usada em ${ganchosR24} gancho(s) tirado(s) do HTML dos DOIS lados (R24, aprovada pelo dono em 10/12)`);
+if (scriptTema > 0) console.log(`exceção "script-tema" usada em ${scriptTema} bloco(s) de <script> do tema tirado(s) do HTML dos DOIS lados (fase 5, aprovada pelo dono em 13/12)`);
 console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
 process.exit(falhas.length ? 1 : 0);

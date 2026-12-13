@@ -170,6 +170,7 @@ etapa "peneira do servidor caído (prova)" bash scripts/checar-peneira-servidor-
 etapa "veredito de pixels do anterior-igual (prova)" bun test scripts/anterior-igual-ruido.test.ts
 etapa "controle de HTML do anterior-igual (prova)" bun test scripts/anterior-igual-html-ruido.test.ts
 etapa "exceção ganchos-r24 (prova + catraca)" bun test scripts/ganchos-r24.test.ts
+etapa "exceção script-tema (prova + catraca)" bun test scripts/script-tema.test.ts
 # O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
 # toque do vizinho: juntar os dois cega a única checagem que protege a versão no ar da
 # mudança global de CSS (`.toque-44 button::after`, que vale nas duas versões).
