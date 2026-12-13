@@ -9,7 +9,6 @@ import { fecharCamadasEDepois } from "@/hooks/useHistoryOverlay";
 import { opcoesConsulta } from "@/lib/consultas";
 import { TikTokViewer } from "@/components/Social/TikTokViewer";
 import { paginasEmLista, ehStory } from "@/lib/social/feed";
-import { redeParaServidor, type RedeFiltro } from "@/lib/social/abas";
 import type { Post } from "@/lib/social/tipos";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { PostCard } from "./PostCard";
@@ -53,25 +52,21 @@ function EsqueletoCards() {
 }
 
 export function FeedBeta({
-  rede,
   ctx,
   aoNovoStory,
   aoNovoPost,
 }: {
-  rede: RedeFiltro;
   ctx: ContextoSocial;
   aoNovoStory: () => void;
   aoNovoPost: () => void;
 }) {
-  const redePedida = redeParaServidor(rede);
   const consulta = useInfiniteQuery({
-    queryKey: ["social", "feed", "feed", redePedida ?? "todas"],
+    queryKey: ["social", "feed", "feed", "todas"],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const data = await (api as any).listarPostsSocial({
         limite: POR_PAGINA,
         ordem: "atividade",
-        rede: redePedida,
         cursor: pageParam ?? undefined,
       });
       if (!Array.isArray(data?.itens)) throw new Error("resposta inválida");
@@ -121,7 +116,7 @@ export function FeedBeta({
       ) : posts.length === 0 ? (
         <div className="mx-4 flex flex-col items-center gap-2 rounded-[20px] border border-dashed border-linha p-8 text-center">
           <Rss aria-hidden="true" className="size-8 text-texto-secundario" />
-          <p className="text-[15px] font-bold text-foreground">{rede === "Todas" ? "Nenhum post ainda" : `Nenhum post no ${rede}`}</p>
+          <p className="text-[15px] font-bold text-foreground">Nenhum post ainda</p>
           <p className="max-w-[18rem] text-[13px] leading-snug text-texto-secundario">
             {ctx.ativo ? "Toque no ＋ para lançar o primeiro hype de um dos seus artistas." : "Quando houver posts, eles aparecem aqui."}
           </p>
