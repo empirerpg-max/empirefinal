@@ -344,6 +344,8 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
  * vencer na cascata quando for aplicado.
  */
 .tema-claro {
+  /* Barra de rolagem e campos nativos claros. O escuro não declara nada (fica como hoje, pixel a pixel). */
+  color-scheme: light;
   /* Paleta "violeta frio" (decisão do dono, 14/12). Contraste AA travado em scripts/tema-claro-contraste.test.ts. */
   --background: #f6f5fc;
   --foreground: #16131f;

@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Crown, Library, X, User, Search } from "lucide-react";
-import { lazy, Suspense, useEffect, useReducer, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
 import { useTrocaDeTela } from "@/hooks/useTrocaDeTela";
@@ -343,6 +343,8 @@ function GlobalLinkModal({ onClose }: { onClose: () => void }) {
 import appCss from "../styles.css?url";
 import logoIcon from "@/assets/logo-icon.png";
 import { BetaProvider, useBeta } from "@/hooks/useBeta";
+import { useAplicarTema } from "@/hooks/useTema";
+import { SCRIPT_TEMA_INICIAL, aplicarTemaNoDocumento } from "@/lib/tema";
 import { ESPERA_MAX_POPUPS_MS, mostrarBoasVindas, mostrarFaixa, segurarPopupsDiarios } from "@/lib/beta/regras";
 import { BoasVindasBeta } from "@/components/Beta/BoasVindasBeta";
 import { EVENTO_VENDO_COMO, mostrarVendoComo, paginaEmpilhada, varsDaCasca, type TamanhoCasca } from "@/lib/casca/abas";
@@ -453,9 +455,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className="dark">
+    <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Modo claro: troca dark por tema-claro ANTES da primeira pintura (o app é ssr:false, o HTML do shell
+            chega antes do bundle). O <body> ainda não existe aqui: o script o acerta no DOMContentLoaded. */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_INICIAL }} />
         {/* Roda antes do bundle React carregar — pega falhas que deixariam a tela em branco. */}
         <script
           dangerouslySetInnerHTML={{
@@ -483,7 +488,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
           }}
         />
       </head>
-      <body className="dark bg-background text-foreground">
+      <body className="dark bg-background text-foreground" suppressHydrationWarning>
         {children}
         <Scripts />
       </body>
@@ -642,12 +647,15 @@ function AuthGate() {
 
   if (!loggedInUser) {
     return (
-      <LoginScreen
-        onSuccess={(user) => {
-          setUserManually(user.id, user.nome);
-          setLoggedInUser(user);
-        }}
-      />
+      <>
+        <TemaEscuroSemLogin />
+        <LoginScreen
+          onSuccess={(user) => {
+            setUserManually(user.id, user.nome);
+            setLoggedInUser(user);
+          }}
+        />
+      </>
     );
   }
 
@@ -714,7 +722,17 @@ function ReservaPlayer({ aoMudar }: { aoMudar: (tem: boolean) => void }) {
   return null;
 }
 
+// Sem login não há jogador nem versão: a tela de login é sempre escura e solta a chave do claro
+// (o próximo a entrar neste aparelho não herda o tema de quem saiu).
+function TemaEscuroSemLogin() {
+  useLayoutEffect(() => {
+    aplicarTemaNoDocumento("escuro");
+  }, []);
+  return null;
+}
+
 function RootInner() {
+  useAplicarTema();
   const { estado: estadoBeta, carregado: betaCarregado, confirmando: betaConfirmando } = useBeta();
   const beta = estadoBeta.versao === "beta";
   // Os popups diários (VMA, votação, festival) nunca aparecem junto com as
