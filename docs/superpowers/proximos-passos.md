@@ -415,6 +415,29 @@ Os três foram testados, conferidos e juntados ao main com o OK do dono. Não s�
   o sino já chegou). Com muita gente no mesmo horário o push atrasa (8 a cada 10 min); o sino, não.
 - Tokens de modo claro do selo "equipe" → fase 5.
 
+### Decisão do dono (13/12): o verde do acento sai no redesenho do Catálogo, não na fase 5
+
+Olhando as capturas do Modo claro o dono perguntou por que ainda há tela com fundo
+verde, se o pedido foi um redesenho geral. Ele tem razão sobre a origem: **277 das 425
+ocorrências de verde estão em `components/EmpirePlay`** (o Catálogo), que ainda não passou
+pelo redesenho; nas peças já redesenhadas do Beta o verde aparece 17 vezes. O próprio tema
+ainda carrega o fóssil `--primary: oklch(0.78 0.22 145)` no `:root`, que é o acento da
+versão antiga (hoje sobrescrito pelo `.dark`, e foi esse fóssil que apareceu como defeito
+no claro).
+
+Separação combinada:
+
+- **Verde de ACENTO (design antigo)** — botões do Catálogo, "ADICIONAR", "ASSISTIR". Vira o
+  roxo `#957AF8` da identidade nova. **Quando: na fase do redesenho do Catálogo/EmpirePlay**,
+  onde essas telas vão ser refeitas inteiras. Escolha do dono em 13/12 ("b"), para não gastar
+  trabalho repintando tela que vai mudar de qualquer jeito, e para não misturar uma mudança
+  de design com a fase 5, cuja garantia inteira é que o app escuro não muda um pixel.
+- **Verde SEMÂNTICO — fica.** A nota do Metacritic usa a escala do próprio Metacritic (≥75
+  verde, ≥50 amarelo, <50 vermelho) e "alta/queda" nos Charts usa verde/vermelho: ali a cor
+  É o dado, trocar por roxo apaga a informação.
+
+Ao começar o redesenho do Catálogo, começar por aqui: `grep -rn "esmeralda" src/components/EmpirePlay`.
+
 ## O que cada fase pede (resumo; detalhe no spec)
 
 - **1d — Sala da Empire TV (Beta)** (feita; resumo do que pedia), spec 6.19:
