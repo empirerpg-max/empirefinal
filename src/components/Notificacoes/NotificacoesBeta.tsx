@@ -67,7 +67,7 @@ function Pilula({
       <span
         style={{ height: altura }}
         className={`inline-flex min-w-0 items-center justify-center whitespace-nowrap rounded-full px-4 font-extrabold ${
-          principal ? "bg-destaque text-[12px] text-[#0b0620]" : "bg-superficie-2 text-[12.5px]"
+          principal ? "bg-destaque text-[12px] text-sobre-destaque-2" : "bg-superficie-2 text-[12.5px]"
         }`}
       >
         {children}

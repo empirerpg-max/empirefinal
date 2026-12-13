@@ -41,6 +41,23 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+31. **Nunca rodar `bun run build` com o laço de servidor de pé.** O `scripts/laco.sh` sobe
+    `wrangler dev -c dist/.../wrangler.json`: o servidor serve o **dist**, e trocar o dist por baixo
+    dele deixa o manifesto de assets fora de sincronia — o app não sobe e as primeiras cenas da
+    rodada reprovam com `TimeoutError` em "abriu a tela", por motivo que não é o código (foi o que
+    aconteceu na 6ª rodada do claro: as 14 cenas da sala reprovaram em bloco e as de baixo
+    passaram, porque o wrangler se recompôs no meio). A ordem certa é sempre: **parar o laço →
+    `bun run build` → subir o laço → esperar o `/tv` responder → rodar o roteiro.** E nunca rodar
+    dois roteiros de navegador ao mesmo tempo contra a mesma porta.
+
+30. **Falha de contraste "impossível" costuma ser OUTRO elemento com o mesmo texto.** «Vidro
+    Quebrado» aparecia a 1,00:1 e a investigação foi atrás do `<h1>` do cabeçalho do lançamento
+    (que mede 16,9:1 e ainda por cima está sobre foto). O culpado era um `<h3 class="text-white">`
+    do `CommentModal` (peça da versão ANTIGA, que a folha do Beta ainda usa) em cima de
+    `bg-fundo-neutro-900`, que no claro vale `#ffffff`. Antes de teorizar, listar **todos** os
+    elementos cujo texto bate com o alvo e medir cada um com as mesmas ajudas de cor da auditoria
+    (`comAjudasDeCor`), imprimindo `cor`, `fundo`, `cr`, `coberto` e `naoMedivel`.
+
 29. **Prova que não morde é pior que prova nenhuma.** Três provas da auditoria de não-texto davam
     OK sem medir coisa alguma: duas ficavam **abaixo da dobra** (a sonda só mede o que está dentro
     da janela, e a página da prova passou de 700 px) e uma desenhava um **traço horizontal**, cuja

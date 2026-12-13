@@ -176,8 +176,8 @@ export const CommentModal: React.FC<CommentModalProps> = ({
     <div
       className={
         variant === "inline"
-          ? "relative w-full bg-fundo-neutro-900 border border-linha rounded-3xl p-5 sm:p-6 shadow-xl space-y-6 text-white overflow-clip animate-in fade-in slide-in-from-top-2 duration-300"
-          : "relative w-full max-w-lg bg-fundo-neutro-900 border border-linha rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-white overflow-clip"
+          ? "relative w-full bg-fundo-neutro-900 border border-linha rounded-3xl p-5 sm:p-6 shadow-xl space-y-6 text-texto-principal overflow-clip animate-in fade-in slide-in-from-top-2 duration-300"
+          : "relative w-full max-w-lg bg-fundo-neutro-900 border border-linha rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-texto-principal overflow-clip"
       }
     >
       {/* Glow de fundo */}
@@ -190,7 +190,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
               <Sparkles className="size-3.5" />
               {!avaliando ? "Comentário" : isMetacritic ? "Metacritic & Comentário" : "Likes & Comentário"}
             </div>
-            <h3 className="text-lg sm:text-xl font-black text-white line-clamp-1">{tituloMedia}</h3>
+            <h3 className="text-lg sm:text-xl font-black text-texto-principal line-clamp-1">{tituloMedia}</h3>
             {replyTo && (
               <p className="text-xs text-texto-esmeralda-400 font-semibold mt-1">
                 Respondendo{replyingToName ? ` a ${replyingToName}` : ""}
@@ -200,7 +200,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Fechar"
-            className="size-11 -mt-2 -mr-2 shrink-0 grid place-items-center rounded-full hover:bg-superficie-2 text-texto-secundario-4 hover:text-white transition"
+            className="size-11 -mt-2 -mr-2 shrink-0 grid place-items-center rounded-full hover:bg-superficie-2 text-texto-secundario-4 hover:text-texto-principal transition"
           >
             <X className="size-5" />
           </button>
@@ -240,7 +240,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                     className={`min-h-11 min-w-0 rounded-2xl border px-3 py-1 text-xs font-black uppercase tracking-wider transition ${
                       ativo
                         ? "bg-[#00bc7d] text-black border-[#00d492]"
-                        : "bg-fundo-neutro-800-60 border-linha text-texto-secundario-3 hover:bg-fundo-neutro-700-60 hover:text-white"
+                        : "bg-fundo-neutro-800-60 border-linha text-texto-secundario-3 hover:bg-fundo-neutro-700-60 hover:text-texto-principal"
                     }`}
                   >
                     <span className="block leading-tight">{o.rotulo}</span>
@@ -278,7 +278,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                     className={`px-3 min-h-11 rounded-2xl text-xs font-black uppercase tracking-wider transition border text-center ${
                       active
                         ? "bg-[#00bc7d] text-black border-[#00d492] shadow-lg shadow-fundo-esmeralda-500-20 scale-[1.02]"
-                        : "bg-fundo-neutro-800-60 border-linha text-texto-secundario-3 hover:bg-fundo-neutro-700-60 hover:text-white"
+                        : "bg-fundo-neutro-800-60 border-linha text-texto-secundario-3 hover:bg-fundo-neutro-700-60 hover:text-texto-principal"
                     }`}
                   >
                     {option}
@@ -304,7 +304,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
               value={comentario}
               onChange={(e) => setComentario(e.target.value)}
               placeholder="Escreva sua opinião, análise ou mensagem para a comunidade..."
-              className="w-full px-4 py-3 bg-fundo-neutro-800-80 border border-linha rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition resize-none"
+              className="w-full px-4 py-3 bg-fundo-neutro-800-80 border border-linha rounded-2xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition resize-none"
               required
             />
           </div>
@@ -320,7 +320,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 min-h-11 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-white hover:bg-superficie-1 transition"
+              className="px-5 min-h-11 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1 transition"
             >
               Cancelar
             </button>

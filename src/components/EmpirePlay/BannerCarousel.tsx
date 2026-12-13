@@ -30,6 +30,11 @@ function goToBannerLink(link?: string) {
 // ficar mais parecido com banners promocionais de apps reais (referência:
 // card "Get 20% Off" com botão "Book Now"). Sem imagem cadastrada o banner
 // simplesmente não existe (sem card vazio).
+//
+// O botão tem `bg-veu-midia` por baixo da imagem (fase 5, Modo claro): enquanto
+// a foto não carrega — ou quando o link dela quebra — a legenda em branco ficava
+// sobre o fundo da PÁGINA, o que no tema claro dá 2,6:1 (ilegível). O véu é o
+// mesmo valor nos dois temas, como toda peça em cima de mídia.
 export function BannerCarousel() {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [index, setIndex] = useState(0);
@@ -60,7 +65,7 @@ export function BannerCarousel() {
     <div className="w-full mb-6">
       <button
         onClick={() => goToBannerLink(current.link_destino)}
-        className="relative w-full aspect-[16/6] rounded-2xl overflow-hidden shadow-xl active:scale-[0.99] transition-transform"
+        className="relative w-full aspect-[16/6] rounded-2xl overflow-hidden bg-veu-midia shadow-xl active:scale-[0.99] transition-transform"
       >
         {banners.map((b, i) => (
           <SmartImg
