@@ -201,7 +201,7 @@ async function readRows(sheet: string): Promise<string[][]> {
 // -------------------- POSTS --------------------
 
 /** Os parâmetros que ligam a paginação: com qualquer um deles a resposta vira `{ itens, proximoCursor }`. */
-const PARAMETROS_DE_PAGINA = ["limite", "cursor", "ordem", "autor", "rede", "subtipo", "id", "desde"] as const;
+const PARAMETROS_DE_PAGINA = ["limite", "cursor", "ordem", "autor", "rede", "subtipo", "id", "desde", "redes", "semSubtipo", "comMidia", "semPerfis"] as const;
 const LIMITE_MAXIMO_POR_PAGINA = 100;
 
 interface PedidoDePagina {
@@ -216,7 +216,18 @@ interface PedidoDePagina {
   id: string;
   /** Só posts com data >= este instante em ms (0 = sem corte). */
   desde: number;
+  /** Várias redes (Explorar); vazio = sem filtro de rede. Com `rede` também, valem as duas. */
+  redes: string[];
+  /** Exclui este subtipo (ex.: "Story"); '' = não exclui. */
+  semSubtipo: string;
+  /** Só posts com mídia. */
+  comMidia: boolean;
+  /** Não preenche handle/avatar (o cliente já tem os perfis). */
+  semPerfis: boolean;
 }
+
+/** "1"/"true" ligam; qualquer outra coisa (ou ausência) deixa desligado. */
+const ligado = (v: string | null) => v === "1" || v === "true";
 
 /** `null` = o pedido não pede página (resposta é o array de sempre). `string` = parâmetro torto (400). */
 function lerPedidoDePagina(request: Request | undefined): PedidoDePagina | string | null {
@@ -236,6 +247,10 @@ function lerPedidoDePagina(request: Request | undefined): PedidoDePagina | strin
     subtipo: normalizeText(q.get("subtipo") || ""),
     id: normalizeText(q.get("id") || ""),
     desde: Number.isFinite(Number(q.get("desde"))) && Number(q.get("desde")) > 0 ? Math.floor(Number(q.get("desde"))) : 0,
+    redes: (q.get("redes") || "").split(",").map((r) => normalizeText(r)).filter(Boolean),
+    semSubtipo: normalizeText(q.get("semSubtipo") || ""),
+    comMidia: ligado(q.get("comMidia")),
+    semPerfis: ligado(q.get("semPerfis")),
   };
 }
 
@@ -292,7 +307,13 @@ function paginarPostsDaPlanilha(lista: PostDaPlanilha[], pedido: PedidoDePagina)
   let l = lista;
   if (pedido.autor) l = l.filter((x) => normalizeComparison(x.post.autor) === normalizeComparison(pedido.autor));
   if (pedido.rede) l = l.filter((x) => x.post.tipo.toLowerCase() === pedido.rede.toLowerCase());
+  if (pedido.redes.length) {
+    const aceitas = pedido.redes.map((r) => r.toLowerCase());
+    l = l.filter((x) => aceitas.includes(x.post.tipo.toLowerCase()));
+  }
   if (pedido.subtipo) l = l.filter((x) => (x.post.subtipo ?? "").toLowerCase() === pedido.subtipo.toLowerCase());
+  if (pedido.semSubtipo) l = l.filter((x) => (x.post.subtipo ?? "").toLowerCase() !== pedido.semSubtipo.toLowerCase());
+  if (pedido.comMidia) l = l.filter((x) => (x.post.media_url ?? "").trim() !== "");
   if (pedido.id) l = l.filter((x) => x.post.id === pedido.id);
   if (pedido.desde) l = l.filter((x) => ms(x) >= pedido.desde);
   l = [...l].sort((a, b) => ms(b) - ms(a) || a.linha - b.linha);
@@ -308,7 +329,9 @@ function paginarPostsDaPlanilha(lista: PostDaPlanilha[], pedido: PedidoDePagina)
     const u = l[l.length - 1];
     proximoCursor = `${ms(u)}:${u.linha}`;
   }
-  return { itens: l.map((x) => x.post), proximoCursor };
+  const itens = l.map((x) => x.post);
+  // semPerfis: mesma resposta do D1, sem handle/avatar (o cliente preenche com os perfis que já tem).
+  return { itens: pedido.semPerfis ? itens.map((p) => ({ ...p, handle: undefined, avatar: undefined })) : itens, proximoCursor };
 }
 
 export async function getSocialPostsController(request?: Request): Promise<Response> {

@@ -1084,44 +1084,82 @@ function parseReposts(raw: string | null | undefined): { artista: string; rede: 
 
 const chavePerfil = (artista: string, rede: string): string => `${normalizeComparison(artista)}\u0000${normalizeComparison(rede)}`;
 
+/** Opções de leitura de posts (as mesmas de `lerPostsDoD1`). */
+export interface OpcoesLerPosts {
+  limite?: number; cursor?: string | null; autor?: string; rede?: string; ordem?: "atividade" | "data";
+  subtipo?: string; id?: string; desde?: number;
+  /** Vários posts pela chave primária (aba Curtidas do perfil): até 100 ids. */
+  ids?: string[];
+  /** Várias redes de uma vez (Explorar). Com 2 ou mais vira um ramo por rede em `UNION ALL`. */
+  redes?: string[];
+  /** Exclui este subtipo (ex.: "Story"), sem diferenciar caixa. */
+  semSubtipo?: string;
+  /** Só posts com `media_url` preenchido. */
+  comMidia?: boolean;
+  /** Não lê `social_perfil`: `handle`/`avatar` saem `undefined` (o cliente preenche). */
+  semPerfis?: boolean;
+}
+
+const MAX_REDES = 4;
+/** Tira repetida sem olhar maiúscula/minúscula, guardando a primeira grafia que veio. */
+function semRepetir(lista: string[]): string[] {
+  const vistos = new Set<string>();
+  return lista.filter((r) => {
+    const k = r.toLowerCase();
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
+}
+
 /**
- * Posts na ordem pedida (mais recente primeiro). Sem `limite` devolve todos (é o que a
- * tela de hoje consome). `cursor` é o "<ms>:<linha>" do último item da página anterior.
- * `handle` e `avatar` vêm do PRIMEIRO perfil casado por autor + tipo, como hoje; sem
- * perfil ficam `undefined` (somem do JSON).
+ * Monta o SQL de posts. Sem `redes` (ou com uma só) a forma é a de sempre, byte a byte.
+ * Com 2+ redes: um ramo por rede com `lower(tipo) = lower(?)`, cada um com seu `ORDER BY ... LIMIT n+1`,
+ * unidos por `UNION ALL` e reordenados por fora. NUNCA `lower(tipo) IN (...)`: isso cega
+ * `idx_social_post_rede_data` e lê ~10x mais linhas (798 contra 74 por página de 30, medido no D1 real).
+ * O filtro de `cursor` entra DENTRO de cada ramo, senão o LIMIT interno corta antes do cursor.
  */
-export async function lerPostsDoD1(
-  opts: {
-    limite?: number; cursor?: string | null; autor?: string; rede?: string; ordem?: "atividade" | "data";
-    subtipo?: string; id?: string; desde?: number;
-    /** Vários posts pela chave primária (aba Curtidas do perfil): até 100 ids. */
-    ids?: string[];
-  } = {},
-): Promise<{ itens: PostSocialApi[]; proximoCursor: string | null }> {
-  await garantirTabelasSocial();
+export function montarSqlPosts(opts: OpcoesLerPosts = {}): { sql: string; args: (string | number)[] } {
   const colunaOrdem = opts.ordem === "atividade" ? "ultima_atividade_ms" : "data_ms";
+  // Cada rede vira um ramo de UNION ALL, e `redes` chega da querystring pública. Repetida
+  // devolveria o mesmo post uma vez por ramo (e o cursor pularia posts que ninguém viu); uma lista
+  // longa viraria uma consulta de N ramos na rota cujo projeto inteiro é orçamento de leitura.
+  // Achado da revisão de 14/12. O app tem três redes.
+  const redes = semRepetir((opts.redes ?? []).map((r) => normalizeText(r)).filter(Boolean)).slice(0, MAX_REDES);
+  const ramos = redes.length >= 2;
   const onde: string[] = [];
   const args: (string | number)[] = [];
   if (opts.autor) {
     onde.push("autor_norm = ?");
     args.push(normalizeComparison(opts.autor));
   }
-  if (opts.rede) {
+  const redeUnica = opts.rede || (redes.length === 1 ? redes[0] : "");
+  if (redeUnica) {
     onde.push("lower(tipo) = lower(?)"); // o que idx_social_post_rede_* cobrem
-    args.push(normalizeText(opts.rede));
+    args.push(normalizeText(redeUnica));
   }
   if (opts.subtipo) {
     onde.push("lower(subtipo) = lower(?)");
     args.push(normalizeText(opts.subtipo));
   }
+  if (opts.semSubtipo) {
+    onde.push("lower(coalesce(subtipo,'')) <> lower(?)");
+    args.push(normalizeText(opts.semSubtipo));
+  }
+  if (opts.comMidia) onde.push("coalesce(media_url,'') <> ''");
   if (opts.id) {
     onde.push("id = ?");
     args.push(opts.id);
   }
   if (opts.ids) {
-    if (opts.ids.length === 0) return { itens: [], proximoCursor: null };
-    onde.push(`id IN (${opts.ids.map(() => "?").join(", ")})`);
-    args.push(...opts.ids);
+    // Lista vazia quer dizer "nenhum id", não "sem filtro": sem o `1 = 0` a consulta varreria
+    // social_post inteira (achado da revisão de 14/12). O `lerPostsDoD1` já atalha antes,
+    // mas `montarSqlPosts` é exportado e usado direto pelas catracas.
+    if (!opts.ids.length) onde.push("1 = 0");
+    else {
+      onde.push(`id IN (${opts.ids.map(() => "?").join(", ")})`);
+      args.push(...opts.ids);
+    }
   }
   if (opts.desde) {
     onde.push("data_ms >= ?");
@@ -1137,20 +1175,44 @@ export async function lerPostsDoD1(
     }
   }
   const limite = opts.limite && opts.limite > 0 ? Math.floor(opts.limite) : 0;
-  const sql =
-    `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST} FROM social_post` +
-    (onde.length ? ` WHERE ${onde.join(" AND ")}` : "") +
-    // Desempate por `linha ASC` (NÃO por id): o `sort` do controller de hoje é estável (ES2019),
-    // então dois posts com a mesma data ficam na ordem da planilha, crescente. Com `id` eles
-    // trocariam de lugar e a resposta deixaria de ser idêntica. Não "arrume" isto.
-    ` ORDER BY ${colunaOrdem} DESC, linha ASC` +
-    (limite ? ` LIMIT ${limite + 1}` : "");
+  // Desempate por `linha ASC` (NÃO por id): o `sort` do controller de hoje é estável (ES2019),
+  // então dois posts com a mesma data ficam na ordem da planilha, crescente. Com `id` eles
+  // trocariam de lugar e a resposta deixaria de ser idêntica. Não "arrume" isto.
+  const ordem = ` ORDER BY ${colunaOrdem} DESC, linha ASC` + (limite ? ` LIMIT ${limite + 1}` : "");
+  if (!ramos) {
+    const sql =
+      `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST} FROM social_post` +
+      (onde.length ? ` WHERE ${onde.join(" AND ")}` : "") +
+      ordem;
+    return { sql, args };
+  }
+  const ramo = `SELECT * FROM (SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST} FROM social_post WHERE lower(tipo) = lower(?)${onde.map((c) => ` AND ${c}`).join("")}${ordem})`;
+  const argsRamos: (string | number)[] = [];
+  for (const r of redes) argsRamos.push(r, ...args);
+  return { sql: redes.map(() => ramo).join(" UNION ALL ") + ordem, args: argsRamos };
+}
+
+/**
+ * Posts na ordem pedida (mais recente primeiro). Sem `limite` devolve todos (é o que a
+ * tela de hoje consome). `cursor` é o "<ms>:<linha>" do último item da página anterior.
+ * `handle` e `avatar` vêm do PRIMEIRO perfil casado por autor + tipo, como hoje; sem
+ * perfil ficam `undefined` (somem do JSON).
+ */
+export async function lerPostsDoD1(
+  opts: OpcoesLerPosts = {},
+): Promise<{ itens: PostSocialApi[]; proximoCursor: string | null }> {
+  await garantirTabelasSocial();
+  if (opts.ids && opts.ids.length === 0) return { itens: [], proximoCursor: null };
+  const limite = opts.limite && opts.limite > 0 ? Math.floor(opts.limite) : 0;
+  const { sql, args } = montarSqlPosts(opts);
   const d = db();
   const [postsR, perfisR] = await Promise.all([
     d.prepare(sql).bind(...args).all<LinhaPostD1>(),
-    d.prepare("SELECT artista_norm, rede_norm, handle, avatar_url FROM social_perfil ORDER BY linha").all<{
-      artista_norm: string; rede_norm: string; handle: string; avatar_url: string;
-    }>(),
+    opts.semPerfis
+      ? Promise.resolve({ results: [] as { artista_norm: string; rede_norm: string; handle: string; avatar_url: string }[] })
+      : d.prepare("SELECT artista_norm, rede_norm, handle, avatar_url FROM social_perfil ORDER BY linha").all<{
+          artista_norm: string; rede_norm: string; handle: string; avatar_url: string;
+        }>(),
   ]);
   const perfis = new Map<string, { handle: string; avatar_url: string }>();
   for (const p of perfisR.results ?? []) {

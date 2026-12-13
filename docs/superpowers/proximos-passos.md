@@ -41,6 +41,40 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+26. **Peça reaproveitada traz dependência silenciosa junto.** Montar a `TelaPost` numa tela
+    nova compilou, passou no tsc e passou em 255 checagens de roteiro — e mesmo assim o botão
+    de tela cheia não fazia nada, porque o contexto que a tela entregava tinha os dois
+    `abrir*` vazios. Nenhum erro em lugar nenhum. **Ao reaproveitar um componente, listar o que
+    ele chama do contexto/props de função e provar cada um no roteiro**, não só o que a tela
+    nova desenha. Virou a regra 6b de `docs/beta-fundacoes.md`.
+
+22. **`IN (...)` cega o índice do D1; `UNION ALL` por valor usa.** No Explorar (13/12),
+    `lower(tipo) IN ('instagram','tiktok')` lia **682 linhas** onde `lower(tipo) = lower(?)` lia 36 —
+    o índice `(lower(tipo), data_ms DESC, linha ASC)` não serve uma lista. Um ramo por valor, cada um
+    com o seu `ORDER BY`/`LIMIT`, juntos por `UNION ALL`, resolve. Virou **catraca** em
+    `scripts/social-explorar-d1.test.ts` (o SQL não pode conter `IN (`). Sempre que uma consulta nova
+    filtrar por um valor que tem índice, conferir o `EXPLAIN QUERY PLAN` antes de dar por pronto.
+
+23. **Um bloco de roteiro que passa de primeira não provou nada: quebre o código de propósito.**
+    Na Task 6 do Explorar, quatro dos cinco blocos novos passaram na primeira rodada. Só se soube que
+    eles de fato pegam o erro depois de construir um `dist` estragado de propósito (pondo `<video>` nos
+    tiles, `fallback={null}` no `SmartImg`, tirando a regra do bloco incompleto) e ver cada um reprovar.
+    **Toda trava nova passa por isso antes de contar como trava** — vale também para catraca de SQL
+    (a primeira tentativa de provar a do `UNION ALL` substituiu a palavra dentro de um *comentário* e
+    deu falso "tudo bem").
+
+24. **Número citado tem de vir de medição, não de estimativa do protótipo.** O custo do Explorar foi
+    anotado como 74 linhas a partir do protótipo; medido contra o SQL que o código gera, deu **75**
+    (a subconsulta de reposts lê uma a mais). Antes de escrever um número em doc, spec ou comentário,
+    rodar a medição contra o código de verdade.
+
+25. **Tirar um elemento da tela quebra os roteiros que o procuram — isso entra no plano.** O plano do
+    Explorar não previu que `social-4.mjs`, `social-4b.mjs` e `tv-beta-auditoria.mjs` procuravam
+    `[data-filtro-redes]`; eles reprovariam em massa. Ao planejar a remoção de qualquer elemento,
+    rodar `grep -rn "<seletor>" scripts/` e pôr o conserto numa task. Critério do conserto: o que
+    provava a **função removida** sai; o que provava **posição ou comportamento daquele lugar** é
+    reapontado para o que ficou no lugar.
+
 20. **"Está lento / está caindo" começa na aba Network ou no log, NUNCA no código.** Em 11/12 gastei
     meia sessão deduzindo causas de lentidão lendo controllers; a resposta veio num print do DevTools
     do dono: `503` em `/api/empire-play/forum/musicas/...`. Com o código do erro, a causa saiu em
@@ -713,8 +747,16 @@ registrado em "Depois de tudo no main".
    **só posts com foto, do Instagram** ("no instagram só entra com foto"); **post sem foto não entra**;
    **cuidado para os Stories NÃO entrarem** na grade; células de **tamanhos variados**, ou o arranjo que
    servir melhor (decisão de desenho fica comigo, com captura antes); e **abre como folha**
-   (`useHistoryOverlay`/`Folha`, com entrada própria no histórico — regra do voltar). Falta só medir o custo
-   dos pedidos e desenhar a grade.
+   (`useHistoryOverlay`/`Folha`, com entrada própria no histórico — regra do voltar).
+   **Ampliação do dono, ainda em 13/12:** *"pode trazer os vídeos sim, contanto que dê pra exibir uma imagem
+   do vídeo pelo menos (então pode inserir tiktok também) (...) e o mínimo de leitura possível pra não
+   impactar nas leituras diárias."* Então entram **Instagram e TikTok**, vídeo incluído (o quadro vem do CDN
+   do Google, de graça — nunca um `<video>`, que passaria pelo nosso Worker).
+   **✅ Feito em 13/12**, branch `claude/dazzling-noether-66zne0`. Desenho aprovado pelo dono:
+   `docs/superpowers/specs/2026-12-13-explorar-design.md`; plano:
+   `docs/superpowers/plans/2026-12-13-explorar.md`; manual:
+   `docs/beta-fundacoes.md`, seção "Explorar". Custo medido: **75 linhas por página de 30** (≈66 mil
+   aberturas/dia no teto gratuito), contra 798 da forma ingênua.
 4. ⏳ **Liquid glass junto com o unslop** — registrado em "Depois de tudo no main".
 
 **Próxima fase: 5 — Modo claro** (depois dos retoques acima).

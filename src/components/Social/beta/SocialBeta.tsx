@@ -1,9 +1,9 @@
 // Tela do Social no Beta (fase 4, Task 9; fase 4b, Task 5): título, a barra de identidade grudada ("Interagindo como" + "+" de
-// publicar, sem botão flutuante), a fileira de abas Feed · Vídeos · Tá na Mídia · Imprensa · Perfis e, só no Feed, "Redes ▾" abaixo delas. Imprensa é link para /acervo (R11); a News mora lá (Task 16) e os links
+// publicar, sem botão flutuante), a fileira de abas Feed · Vídeos · Tá na Mídia · Imprensa · Perfis e, só no Feed, "Explorar" abaixo delas (abre a grade de posts com imagem em folha). Imprensa é link para /acervo (R11); a News mora lá (Task 16) e os links
 // antigos dela (`?aba=News`, `?postId=` de uma News) são levados para a Imprensa.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
@@ -15,13 +15,13 @@ import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
 import { CHAVE_RASCUNHO_COMPARTILHAR } from "@/components/Compartilhar/FolhaCompartilhar";
 import { CLASSE_TOQUE } from "@/lib/movimento";
-import { ABAS_SOCIAL_BETA, ROTULOS_ABA_SOCIAL, abaDaUrl, redeSalvaDoAparelho, salvarRede, type AbaSocialBeta, type RedeFiltro } from "@/lib/social/abas";
+import { ABAS_SOCIAL_BETA, ROTULOS_ABA_SOCIAL, abaDaUrl, type AbaSocialBeta } from "@/lib/social/abas";
 import type { Post } from "@/lib/social/tipos";
 import { BarraIdentidade } from "./BarraIdentidade";
 import { anelDoArtista } from "@/lib/social/artistaCor";
 import { FolhaInteragirComo, type OpcaoComo } from "./FolhaInteragirComo";
 import { semPerfilDeRede } from "@/lib/social/interagirComo";
-import { FolhaRedes } from "./FolhaRedes";
+import { FolhaExplorar } from "./FolhaExplorar";
 import { FolhaComentarios } from "./FolhaComentarios";
 import { FeedBeta } from "./FeedBeta";
 import { useContextoSocial } from "./useContextoSocial";
@@ -72,13 +72,9 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.artist]);
 
-  // ---- filtro de rede salvo no aparelho (lido no cliente; o 1º desenho é o esqueleto)
-  const [rede, setRede] = useState<RedeFiltro | null>(null);
-  useEffect(() => setRede(redeSalvaDoAparelho()), []);
-
   // ---- camadas
   const [folhaComo, setFolhaComo] = useState(false);
-  const [folhaRedes, setFolhaRedes] = useState(false);
+  const [explorar, setExplorar] = useState<{ x: number; y: number } | null | false>(false);
   const [comentarios, setComentarios] = useState<Post | null>(null);
   const [composer, setComposer] = useState<ComposerAberto | null>(null);
 
@@ -233,13 +229,16 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
         <div className="mx-4 mb-3 flex min-w-0">
           <button
             type="button"
-            data-filtro-redes=""
-            onClick={() => setFolhaRedes(true)}
-            aria-label={`Filtrar por rede. Agora: ${rede ?? "Todas"}`}
-            className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 px-4 text-[14px] font-bold text-foreground ${CLASSE_TOQUE} ${rede && rede !== "Todas" ? "ring-1 ring-destaque/60" : ""}`}
+            data-explorar=""
+            onClick={(e) => {
+              haptic.selection();
+              const r = e.currentTarget.getBoundingClientRect();
+              setExplorar({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            }}
+            className={`flex min-h-12 min-w-0 items-center gap-1.5 rounded-full bg-superficie-1 px-4 text-[14px] font-bold text-foreground ${CLASSE_TOQUE}`}
           >
-            <span>{rede && rede !== "Todas" ? rede : "Redes"}</span>
-            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-texto-secundario" />
+            <Compass aria-hidden="true" className="size-4 shrink-0 text-texto-secundario" />
+            <span className="min-w-0 break-words">Explorar</span>
           </button>
         </div>
       )}
@@ -255,12 +254,11 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
           <AbaPerfis perfis={profiles as PerfilSocialApi[]} aoAbrir={ctx.abrirPerfil} aoConfigurar={() => void navigate({ to: "/social/perfis" } as never)} />
         ) : aba === "Videos" ? (
           <AbaVideos ctx={ctx} aoFechar={() => setAba(abaAntesDeVideos.current)} />
-        ) : rede === null || salvoComo === null ? (
+        ) : salvoComo === null ? (
           <EsqueletoTela forma="lista" abas={false} raiz="div" n={3} />
         ) : (
           <FeedBeta
             key={aba}
-            rede={rede}
             ctx={ctx}
             aoNovoStory={() => abrirComposer({ tipo: "Instagram", modoIg: "Story" })}
             aoNovoPost={() => abrirComposer()}
@@ -277,15 +275,7 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
         aoEscolher={escolherComo}
         aoFechar={() => setFolhaComo(false)}
       />
-      <FolhaRedes
-        aberto={folhaRedes}
-        rede={rede ?? "Todas"}
-        aoEscolher={(r) => {
-          salvarRede(r);
-          setRede(r);
-        }}
-        aoFechar={() => setFolhaRedes(false)}
-      />
+      <FolhaExplorar aberto={explorar !== false} ctx={ctx} origem={explorar || null} aoFechar={() => setExplorar(false)} />
       <FolhaComentarios
         post={comentarios}
         ctx={ctx}

@@ -158,6 +158,13 @@ Registrados como utilitários Tailwind (`bg-superficie-1`, `text-texto-secundari
    ícone `shrink-0`, texto `truncate` — exceto itens de fileira de abas,
    que ficam inteiros e a fileira rola.
 6. **Admin** só por `useIsAdmin()`; jogador por `useJogador()`.
+6b. **Quem monta `TelaPost` (ou qualquer peça que chame `ctx.abrirTikTok`/`ctx.abrirFoto`)
+   tem de embrulhar o contexto.** O ctx que a `SocialBeta` cria tem esses dois **vazios**
+   (`SocialBeta.tsx:93-94`): quem abre o visualizador é a tela que o monta, com o seu próprio
+   estado. `FeedBeta`, `PaginaPerfil` e `FolhaExplorar` fazem isso. Esquecer não dá erro
+   nenhum — o botão "Abrir o vídeo em tela cheia" simplesmente não faz nada (foi o que
+   aconteceu na folha do Explorar, achado só na revisão de 14/12). Tela nova que mostra post
+   trava isso no roteiro, como o bloco `tela-cheia` de `social-explorar.mjs`.
 7. **Cores novas** por token, não por classe solta (`bg-white/5` etc.).
 8. **Layout largo (tablet/computador)**: tela fixa (`fixed`) usa `left: var(--casca-esquerda)` e `bottom: var(--casca-tela-baixo)`
    (`ESTILO_TELA_FIXA` em `src/components/Lancamento/beta/telaFixa.ts`), nunca `inset-0` puro: a lateral e a barra do player
@@ -1650,3 +1657,88 @@ bun scripts/cor-sem-token.ts --conferir
   anterior; tirar o corte ali mudaria os pixels dela.
 - **Nome de quem curtiu só sai de quem tem perfil no Social**: a folha diz quantos faltam em vez de inventar.
 - **Modo claro é a fase 5.** Os tokens de cima de foto já estão prontos para ela.
+
+## Explorar — a grade no lugar do filtro "Redes ▾" (13/12)
+
+Retoque 3 pedido pelo dono em 13/12: o botão `Redes ▾` e o filtro por rede saíram do
+Feed do Beta; no lugar ficou **Explorar**, uma folha com os posts mais recentes que têm
+imagem, numa grade de células de tamanhos variados.
+
+Desenho: `docs/superpowers/specs/2026-12-13-explorar-design.md` ·
+protótipo: `docs/superpowers/prototipos/2026-12-13-explorar.html` ·
+plano: `docs/superpowers/plans/2026-12-13-explorar.md`.
+
+### Mapa dos arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| `src/lib/social/explorar.ts` | Regras puras: quem entra (`ehPostDoExplorar`), qual célula é grande (`ehCelulaGrande`), o pedido ao servidor (`PEDIDO_EXPLORAR`) |
+| `src/lib/social/perfil.ts` | `chaveDePerfil` e `comPerfilDoAutor`: handle e avatar saem dos perfis que o cliente já tem, não do servidor |
+| `src/components/Social/beta/GradeExplorar.tsx` | A grade (3 colunas, `row dense`, grande em `span 2`) |
+| `src/components/Social/beta/FolhaExplorar.tsx` | A folha, a paginação e os estados (carregando, vazio, erro) |
+| `backend/src/services/socialDbService.ts` | `montarSqlPosts`: a consulta por `UNION ALL` |
+| `backend/src/controllers/socialController.ts` | Os parâmetros `redes`, `semSubtipo`, `comMidia`, `semPerfis` |
+
+### Quem entra na grade
+
+Instagram e TikTok, com mídia, **que não sejam Story**. Twitter fica de fora (rede de
+texto: das 177 guardadas, as poucas com imagem são print de notícia). A regra está em
+`ehPostDoExplorar` e é aplicada **duas vezes**: no servidor (barato) e de novo na tela
+(cinto e suspensório — Story não aparece nem se a regra do servidor falhar).
+
+### Vídeo entra, mas sem `<video>` (trava de custo)
+
+O dono pediu vídeo "contanto que dê pra exibir uma imagem do vídeo". O quadro vem do
+CDN do Google pelo caminho que `resolveImg` já usa
+(`lh3.googleusercontent.com/d/<id>=wN-hN-p`), de graça. Um `<video preload="metadata">`
+por célula passaria pelo **nosso** Worker: 30 células = 30 pedidos nossos por abertura.
+
+**O roteiro trava isso**: com a folha aberta, nenhum `<video>` dentro de
+`[data-grade-explorar]` e nenhum pedido a `/api/media/video`.
+
+### `IN` cega o índice — use `UNION ALL` (aprendizado que vale para o projeto todo)
+
+`lower(tipo) IN ('instagram','tiktok')` **impede** o uso de
+`idx_social_post_rede_data(lower(tipo), data_ms DESC, linha ASC)`: medido no D1 de
+produção, lê **682 linhas** onde o `=` lê 36. A consulta final faz um ramo por rede com
+`lower(tipo) = lower(?)`, cada um com o seu `ORDER BY`/`LIMIT`, e junta com `UNION ALL`.
+`EXPLAIN QUERY PLAN` confirma `SEARCH ... USING INDEX` nos dois ramos.
+
+Custo medido por página de 30 células:
+
+| Forma | Linhas lidas |
+|---|---:|
+| `IN` + consulta de perfis | 798 |
+| Filtrar na tela (pedir tudo) | 274 |
+| `UNION ALL` + consulta de perfis | 190 |
+| **`UNION ALL` sem perfis (a escolhida)** | **75** |
+
+No teto do plano gratuito (5 milhões de linhas/dia) isso dá ~66 mil aberturas de grade
+por dia. Os perfis saem do cache que o cliente já tem (`semPerfis=1`).
+
+**A catraca** está em `scripts/social-explorar-d1.test.ts`: o SQL do Explorar tem de
+conter `UNION ALL`, **não** pode conter `IN (`, tem de ter dois `lower(tipo) = lower(?)`
+e não pode tocar em `social_perfil`. Foi provada por mutação (injetando `IN` no
+template do ramo, ela reprova).
+
+### Blocos de 6
+
+A grade vai em blocos de 6 células (uma 2×2 + cinco 1×1), com a grande trocando de lado
+a cada bloco. **Bloco incompleto não ganha célula grande** (`ehCelulaGrande` devolve
+`false` quando faltam posts para fechar o bloco): senão o `row dense` abre buraco.
+
+### Travas automáticas
+
+| Onde | O que trava |
+|---|---|
+| `scripts/social-explorar.test.ts` | As regras puras e a concordância dos dois normalizadores de nome |
+| `scripts/social-explorar-d1.test.ts` | A catraca do `UNION ALL`, o filtro nos dois caminhos (D1 e planilha) |
+| `scripts/navegador/social-explorar.mjs` | Grade, voltar, custo do tile, estados, bloco incompleto, reserva |
+| `scripts/navegador/tv-beta-auditoria.mjs` | Cena `social-explorar`: alvo 44 px, contraste AA, zero "…" |
+
+As três etapas estão no `scripts/conferir-tv.sh`.
+
+### Imagem que não carrega
+
+Cai no gradiente do artista com o nome dele por cima (`gradienteDoArtista` + o texto de
+reserva do `SmartImg`), nunca num buraco. A célula mantém o tamanho.

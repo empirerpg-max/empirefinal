@@ -1,6 +1,7 @@
-// Fase 4, Task 9: lógica pura das abas do Social no Beta, filtro de rede e a lista "Interagindo como".
+// Fase 4, Task 9: lógica pura das abas do Social no Beta e a lista "Interagindo como".
+// O filtro de rede saiu com o Explorar (13/12): o teste abaixo trava a volta dele.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { ABAS_SOCIAL_BETA, REDES, abaDaUrl, redeSalvaDoAparelho, salvarRede, redeParaServidor, CHAVE_REDE } from "../src/lib/social/abas";
+import { ABAS_SOCIAL_BETA, abaDaUrl } from "../src/lib/social/abas";
 import {
   perfisPublicos,
   interagirComoOpcoes,
@@ -37,27 +38,11 @@ describe("abas do Social no Beta", () => {
   });
 });
 
-describe("rede salva no aparelho", () => {
-  beforeEach(() => void falsoStorage());
-  test("sem nada salvo: Todas", () => expect(redeSalvaDoAparelho()).toBe("Todas"));
-  test("salva e sobrevive (outro 'carregamento' lê o mesmo)", () => {
-    salvarRede("TikTok");
-    expect(redeSalvaDoAparelho()).toBe("TikTok");
-  });
-  test("valor torto cai em Todas", () => {
-    localStorage.setItem(CHAVE_REDE, "Orkut");
-    expect(redeSalvaDoAparelho()).toBe("Todas");
-  });
-  test("storage que explode não derruba a tela", () => {
-    (globalThis as any).localStorage = { getItem: () => { throw new Error("negado"); }, setItem: () => { throw new Error("negado"); } };
-    expect(redeSalvaDoAparelho()).toBe("Todas");
-    expect(() => salvarRede("Twitter")).not.toThrow();
-  });
-  test("Todas não manda filtro ao servidor; as outras mandam o nome", () => {
-    expect(redeParaServidor("Todas")).toBeUndefined();
-    expect(redeParaServidor("Instagram")).toBe("Instagram");
-    expect([...REDES]).toEqual(["Todas", "Instagram", "Twitter", "TikTok"]);
-  });
+test("o filtro por rede saiu do app", async () => {
+  const abas = await import("../src/lib/social/abas");
+  for (const k of ["REDES", "CHAVE_REDE", "redeSalvaDoAparelho", "salvarRede", "redeParaServidor"]) {
+    expect(abas).not.toHaveProperty(k);
+  }
 });
 
 // ---- comparador: o código de ANTES (copiado literalmente de src/routes/social.tsx no commit ca183fe) × o novo

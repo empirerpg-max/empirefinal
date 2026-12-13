@@ -22,6 +22,7 @@ import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { dadosDaTela } from './dados-editor-2-3.mjs';
 import { DADOS_SOCIAL } from './dados-social-4.mjs';
 import { DADOS_SOCIAL_4B } from './dados-social-4b.mjs';
+import { DADOS_SOCIAL_EXPLORAR } from './dados-social-explorar.mjs';
 import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
 import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
@@ -340,9 +341,9 @@ const TELAS_NOVAS = [
     await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Comentários' }).click();
     await page.waitForTimeout(1500);
   } },
-  { nome: 'social-redes', url: '/social', dados: 'social', abrirFolha: async (page) => {
-    await page.locator('[data-filtro-redes]').click();
-    await page.getByRole('list', { name: 'Filtrar o feed por rede' }).waitFor({ timeout: 6000 });
+  { nome: 'social-explorar', url: '/social', dados: 'explorar', abrirFolha: async (page) => {
+    await page.locator('[data-explorar]').click();
+    await page.locator('[role="dialog"][aria-label="Explorar"] [data-grade-explorar] [data-tile]').first().waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
   { nome: 'social-interagir-como', url: '/social', dados: 'social', abrirFolha: async (page) => {
@@ -419,7 +420,7 @@ async function abrirNova(w, h, dados = DADOS_MEDIR) {
 const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
   for (const [w, h] of VISTAS) {
-    const { page, ctx } = await abrirNova(w, h, t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+    const { page, ctx } = await abrirNova(w, h, t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
     const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
     try {
       await irPara(page, BASE + t.url);

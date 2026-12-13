@@ -247,6 +247,9 @@ etapa "padrão de portas do pré-voo (catraca + prova)" bash -c "bash scripts/ch
 etapa "testes do Social na lista (catraca + prova)" bash -c "bash scripts/checar-testes-na-lista.sh && bash scripts/checar-testes-na-lista.sh --prova"
 etapa "testes do Social no D1 (fase 4)" bun test scripts/social-d1-conversao.test.ts scripts/social-d1-migracao.test.ts \
   scripts/social-paginacao.test.ts scripts/social-posts-d1.test.ts scripts/social-validacao.test.ts scripts/social-abas.test.ts scripts/social-feed.test.ts scripts/social-perfil.test.ts scripts/social-perfis-busca.test.ts scripts/social-perfil-cache.test.ts scripts/social-imprensa.test.ts
+# Explorar (grade em folha no Feed do Beta): regras puras e autor, a consulta no D1 e na planilha (74 linhas por página), e a tela.
+etapa "testes do Explorar (regras e autor)" bun test scripts/social-explorar.test.ts
+etapa "Explorar no D1 e na planilha" scripts/rodar-testes-isolados.sh scripts/social-explorar-d1.test.ts
 
 if [ "${PULAR:-}" != "navegador" ]; then
   # PRÉ-VOO (2 s): os servidores servem um app que ARRANCA? Em 09/12 um `bun run build`
@@ -313,6 +316,7 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # tela do post, recorte com proporções e os Vídeos no computador. Roda contra o `dist`
   # (o roteiro para com "SERVIDOR FORA DE DIA" se o :8799 estiver servindo build velho).
   etapa "social-4b (Social único)" node scripts/navegador/social-4b.mjs
+  etapa "social-explorar (grade, voltar, custo do tile)" node scripts/navegador/social-explorar.mjs
   etapa "imprensa-4 (abas, News, links e modais)" node scripts/navegador/imprensa-4.mjs
   # Painel de admin da virada do Social (Gestão → Empire TV): a ordem obrigatória dos passos
   # tem de ser recusada ANTES do clique, com o motivo na tela, e nenhum rótulo cortado.

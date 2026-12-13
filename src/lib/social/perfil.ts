@@ -40,7 +40,7 @@ export const ROTULOS_ABA_PERFIL: Record<AbaPerfil, string> = {
   Curtidos: "Curtidos",
 };
 
-const semAcento = (v: string): string => (v || "").trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const semAcento = (v: string): string => (v || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const mesmaRede = (a: string | undefined, b: string | undefined): boolean => semAcento(a || "") === semAcento(b || "");
 const ehStory = (p: Post): boolean => p.subtipo === "Story";
 
@@ -142,4 +142,40 @@ export function bioDoPerfil(bioDoPerfilNaRede: string | undefined, descricaoDoAr
 /** A descrição do catálogo só é buscada quando falta bio: com ou sem perfil na rede (artista sem perfil também cai na descrição, como na tela antiga). */
 export function precisaDescricaoDoCatalogo(perfil: { bio?: string } | null | undefined): boolean {
   return !perfil?.bio?.trim();
+}
+
+/**
+ * Chave de comparação de nome/rede: a MESMA regra de `normalizeComparison` do servidor
+ * (backend/src/services/googleSheetsService.ts). Se uma mudar, a outra muda junto
+ * (o teste scripts/social-explorar.test.ts compara as duas).
+ */
+export function chaveDePerfil(valor: unknown): string {
+  return String(valor ?? "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[\u200b-\u200d\ufeff]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+/**
+ * Preenche `handle` e `avatar` de um post a partir dos perfis que o cliente já tem em memória
+ * (o Explorar pede `semPerfis` ao servidor para ler menos linhas). Primeiro perfil que casa
+ * por autor + rede; não sobrescreve o que o servidor já mandou.
+ */
+export function comPerfilDoAutor<T extends { autor: string; tipo: string; handle?: string; avatar?: string }>(
+  post: T,
+  perfis: PerfilSocialApi[],
+): T {
+  if (post.handle && post.avatar) return post;
+  const autor = chaveDePerfil(post.autor);
+  const rede = chaveDePerfil(post.tipo);
+  const perfil = perfis.find((x) => chaveDePerfil(x.artista) === autor && chaveDePerfil(x.rede) === rede);
+  if (!perfil) return post;
+  return {
+    ...post,
+    handle: post.handle || perfil.handle || undefined,
+    avatar: post.avatar || perfil.avatar_url || perfil.avatar || perfil.foto || undefined,
+  };
 }
