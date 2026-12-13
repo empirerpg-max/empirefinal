@@ -1,6 +1,6 @@
 // Folha "Explorar": os posts mais recentes com imagem, numa grade de células de tamanhos variados (Feed do Beta).
 // Camada com entrada própria no histórico (`Folha` → `useHistoryOverlay`); tocar num tile abre a `TelaPost` por cima,
-// outra camada: voltar fecha o post, depois a grade. Leitura mínima: o pedido é `PEDIDO_EXPLORAR` (74 linhas por
+// outra camada: voltar fecha o post, depois a grade. Leitura mínima: o pedido é `PEDIDO_EXPLORAR` (75 linhas por
 // página, sem perfis); `handle` e `avatar` vêm dos perfis que o cliente já tem (`comPerfilDoAutor`).
 import { useEffect, useMemo, useState } from "react";
 import { Compass } from "lucide-react";

@@ -26,7 +26,7 @@ export function ehCelulaGrande(i: number, total: number): boolean {
   return i % 6 === (bloco % 2 === 0 ? 0 : 1);
 }
 
-/** A ÚNICA forma de pedir a grade ao servidor (consulta barata: 74 linhas por página). */
+/** A ÚNICA forma de pedir a grade ao servidor (consulta barata: 75 linhas por página). */
 export const PEDIDO_EXPLORAR = {
   redes: [...REDES_EXPLORAR] as string[],
   semSubtipo: "Story",

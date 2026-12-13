@@ -61,7 +61,7 @@ export function FeedBeta({
   aoNovoPost: () => void;
 }) {
   const consulta = useInfiniteQuery({
-    queryKey: ["social", "feed", "feed", "todas"],
+    queryKey: ["social", "feed", "feed"],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const data = await (api as any).listarPostsSocial({
