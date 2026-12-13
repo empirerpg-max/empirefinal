@@ -1,0 +1,191 @@
+# Fase 5 — Modo claro (desenho)
+
+> **Estado: esperando o OK do dono.** Nada de código até ele aprovar.
+
+## O que é
+
+O jogador escolhe entre tema escuro (o de hoje) e tema claro, e o app inteiro
+do Beta muda. A versão anterior não muda em nada.
+
+## Por que agora
+
+É a última fase de aparência antes da limpeza (fase 6). As fases 1 a 4b já
+deixaram os tokens de cor definidos; falta ligá-los.
+
+## O que eu encontrei (e muda o tamanho da fase)
+
+1. **O claro já está escrito, mas pela metade.** `src/styles.css` tem um bloco
+   `.tema-claro` com 20 tokens do Beta (`--superficie-1`, `--texto-secundario`,
+   `--linha`, `--destaque`, `--alta`, `--queda`, `--ouro`…), todos com valores
+   que já passam contraste AA. Mas ele **não** define os tokens de base
+   (`--background`, `--foreground`, `--card`, `--popover`, `--muted-foreground`,
+   `--border`, `--input`, `--secondary`). Ligar o `.tema-claro` hoje deixaria o
+   fundo da página preto com texto escuro por cima.
+2. **O `dark` é fixo no HTML.** `src/routes/__root.tsx:456` tem
+   `<html lang="pt-BR" className="dark">`, e o bloco `.dark` do `styles.css`
+   troca a paleta inteira (é ele que manda hoje, não o `:root`). Para o claro
+   existir, essa classe precisa deixar de ser fixa.
+3. **O trabalho de verdade não são os tokens: são as cores cruas.** Medido
+   agora, no `src/`: **5.056 classes de cor cruas** (`text-white`,
+   `border-white/10`, `bg-neutral-900`, `text-neutral-400`…) em **156
+   arquivos**, mais **142 cores em hexadecimal**. São o triplo da estimativa de
+   "~2.800" anotada no `proximos-passos.md`. Essas classes não olham para token
+   nenhum: enquanto existirem, trocar o tema não muda nada nelas.
+4. **Mas elas se repetem muito.** São só **331 classes distintas**, e as 25 mais
+   usadas cobrem **3.614 das 5.056 ocorrências (71%)**:
+
+   | Classe | Vezes | | Classe | Vezes |
+   |---|---:|---|---|---:|
+   | `border-white/10` | 652 | | `text-neutral-300` | 99 |
+   | `text-white` | 563 | | `bg-white/10` | 84 |
+   | `bg-white/5` | 278 | | `text-red-400` | 82 |
+   | `text-neutral-400` | 263 | | `border-emerald-500` | 65 |
+   | `text-neutral-500` | 216 | | `text-amber-400` | 62 |
+   | `bg-white` | 208 | | `bg-neutral-800` | 61 |
+   | `text-emerald-400` | 181 | | `bg-neutral-950` | 54 |
+   | `bg-neutral-900` | 159 | | `text-neutral-600` | 53 |
+   | `border-white/5` | 133 | | `placeholder-neutral-500` | 50 |
+   | `text-black` | 102 | | `bg-emerald-500` | 46 |
+
+5. **O projeto já tem as duas provas de que essa fase precisa**, e nenhuma
+   delas gasta token de IA:
+   - `scripts/navegador/anterior-igual.mjs` compara dois servidores e exige
+     HTML igual e **0 pixel diferente**;
+   - `scripts/navegador/tv-beta-auditoria.mjs` mede **contraste calculado de
+     verdade** (`cr < 4.5`, ou 3 para texto grande — linha 110) em ~50 cenas que
+     cobrem o Beta inteiro.
+
+## Objetivos
+
+- O jogador escolhe Claro ou Escuro e o Beta inteiro obedece.
+- O escuro continua **exatamente** como está hoje, pixel por pixel.
+- Todo texto do claro passa contraste AA, provado por script e não por olho.
+- A escolha vale antes da primeira pintura (sem piscar escuro e depois clarear)
+  e **sem nenhuma leitura no D1**.
+
+## Não-objetivos
+
+- A versão anterior não ganha tema claro (continua com `dark` fixo).
+- O escuro não é redesenhado nem "melhorado" de passagem.
+- Não é um ajuste de admin: é por jogador, no aparelho dele.
+
+## Anti-objetivos (o que faria a fase fracassar mesmo "funcionando")
+
+- Uma tela que fica ilegível no claro (texto branco sobre fundo claro).
+- Qualquer pixel do escuro mudar.
+- O tema custar leitura no servidor a cada tela.
+- Texto que está **em cima de foto ou vídeo** virar escuro e sumir.
+
+## Restrições
+
+- Versão anterior idêntica byte e pixel (`anterior-igual.mjs`).
+- Nenhuma cor nova fora de token (`scripts/cor-sem-token.ts --conferir`).
+- Regra do voltar: a folha de escolha usa `useHistoryOverlay`/`Folha`.
+- Plano gratuito: o tema não pode gerar pedido ao servidor.
+
+## Abordagens
+
+**A — Tela a tela, à mão** (o que o `proximos-passos.md` supunha).
+156 arquivos, revisão humana por tela. Caro em token, lento, e uma classe
+esquecida só aparece quando um jogador abre aquela tela. Recusada.
+
+**B — Substituição automática + duas provas automáticas. ← a que eu faria.**
+Uma tabela que liga classe crua → token (`border-white/10` → `border-linha`,
+`bg-neutral-900` → `bg-superficie-1`, `text-neutral-400` →
+`text-texto-secundario`…), um script que reescreve os arquivos, e duas provas:
+  - **no escuro**, `anterior-igual` entre o app antes e depois da substituição:
+    0 pixel diferente;
+  - **no claro**, a auditoria de contraste nas ~50 cenas: nenhum texto abaixo de
+    AA.
+
+O que faz isso funcionar: **o valor escuro de cada token foi definido para ser
+igual ao de hoje**. Então uma substituição certa é, por construção, um nada no
+escuro — e isso é mecanicamente verificável. Uma substituição errada aparece na
+hora, como pixel diferente.
+
+**C — Claro por filtro de inversão no CSS.** Barato de escrever e péssimo de
+olhar: inverte foto, capa de álbum e os gradientes de artista. Recusada.
+
+## As três famílias de cor (é aqui que mora o julgamento)
+
+A substituição não é cega. Cada uma das 331 classes cai em uma destas:
+
+1. **Vira com o tema** — superfície, texto secundário, linha, campo.
+   Mapeamento direto para token. É a maioria.
+2. **Fica igual nos dois** — o que está **sobre foto ou vídeo**: legenda de
+   post, trilho de ações em vidro, véu, selo, e os 10 gradientes de artista.
+   Os tokens já existem e já estão iguais nos dois temas de propósito
+   (`--texto-sobre-midia`, `--veu-midia`, `--vidro-acoes`, `--vidro-selo`).
+3. **Semântica** — Ao vivo, alta, queda, ouro, destaque. Tokens já existem, com
+   valor claro já escolhido para passar AA.
+
+O caso perigoso é um só: **`text-white` (563 vezes)**. Sobre uma superfície ele
+tem de virar `text-foreground`; sobre uma foto tem de continuar branco. É
+exatamente esse erro que a auditoria de contraste no claro pega, porque branco
+sobre superfície clara dá contraste perto de 1:1.
+
+## O que o jogador vê
+
+A folha do selo **BETA** já tem três linhas ("Reportar um problema", "Como
+usar", "Voltar para a versão anterior"). Ganha uma quarta:
+
+```
+┌──────────────────────────────────┐
+│  Você está no Beta test       ✕  │
+├──────────────────────────────────┤
+│ 🐞  Reportar um problema       › │
+│ 📖  Como usar                  › │
+│ 🎨  Aparência                  › │   ← nova
+│      Escuro                      │
+│ ↩️  Voltar para a versão anterior│
+└──────────────────────────────────┘
+```
+
+Tocar em Aparência abre outra folha por cima (voltar fecha só ela):
+
+```
+┌──────────────────────────────────┐
+│  ‹  Aparência                 ✕  │
+├──────────────────────────────────┤
+│  ◉  Escuro                       │
+│     Como o app é hoje            │
+│  ○  Claro                        │
+│  ○  Automático                   │
+│     Segue o aparelho             │
+└──────────────────────────────────┘
+```
+
+Escolheu, muda na hora, sem recarregar.
+
+## Como fica por dentro (minhas decisões)
+
+- **Onde guarda:** `localStorage`, chave `empire_tema`, valores `escuro` |
+  `claro` | `auto`. Mesmo formato das outras preferências de aparelho do app.
+  Zero pedido ao servidor, zero linha lida no D1.
+- **Quando aplica:** um pedaço curto de script no `__root.tsx`, antes da
+  primeira pintura, põe `tema-claro` no `<html>` (e tira o `dark`). Sem isso a
+  tela pisca escura e clareia.
+- **Padrão:** Escuro. Ninguém acorda com o app diferente sem ter pedido.
+- **`.tema-claro` ganha os tokens de base que faltam** (`--background`,
+  `--foreground`, `--card`, `--popover`, `--muted`, `--muted-foreground`,
+  `--border`, `--input`, `--secondary`, `--ring`), na mesma paleta do que já
+  está lá (`#f2f2f7` / `#e5e5ea` / `#55555c`).
+- **A versão anterior nunca recebe a classe**, mesmo com o jogador no claro.
+
+## O que fica para quem construir
+
+- A tabela completa das 331 classes → token (as 25 maiores já estão medidas
+  acima; o resto sai do mesmo levantamento).
+- A ordem das telas, se a substituição for em lotes.
+- O texto exato das linhas da folha.
+
+## Perguntas para o dono
+
+1. **"Automático" entra já?** Ele segue o tema do celular. Dá mais trabalho
+   (tem de ouvir a troca com a tela aberta) e é o que a maioria dos apps faz.
+   Eu colocaria.
+2. **O claro vale só nas telas que o Beta redesenhou, ou no app inteiro quando
+   o jogador está no Beta?** Pelo levantamento, as 5.056 classes estão em 156
+   arquivos — boa parte é tela que o Beta ainda não tocou. Se o claro valer só
+   no redesenhado, a fase fica bem menor, mas o jogador vê telas claras e telas
+   escuras na mesma sessão. Eu faria o app inteiro.
