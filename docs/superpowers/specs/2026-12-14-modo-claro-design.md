@@ -116,10 +116,41 @@ Uma tabela que liga classe crua → token (`border-white/10` → `border-linha`,
   - **no claro**, a auditoria de contraste nas ~50 cenas: nenhum texto abaixo de
     AA.
 
-O que faz isso funcionar: **o valor escuro de cada token foi definido para ser
-igual ao de hoje**. Então uma substituição certa é, por construção, um nada no
+O que faz isso funcionar: **o valor escuro de cada token tem de ser igual ao da
+classe que ele substitui**. Aí a substituição é, por construção, um nada no
 escuro — e isso é mecanicamente verificável. Uma substituição errada aparece na
 hora, como pixel diferente.
+
+### Correção importante (leitura de 14/12): hoje só 20% casam
+
+Eu tinha escrito que "o valor escuro de cada token já é igual ao de hoje". **Medido,
+não é.** Só três classes casam exatamente com um token existente, porque os tokens
+foram escritos com o mesmo valor delas:
+
+| Classe | Vezes | Token | Valor escuro do token |
+|---|---:|---|---|
+| `border-white/10` | 652 | `--linha` | `color-mix(in oklab, white 10%, transparent)` |
+| `bg-white/5` | 278 | `--superficie-1` | `color-mix(in oklab, white 5%, transparent)` |
+| `bg-white/10` | 84 | `--superficie-2` | `color-mix(in oklab, white 10%, transparent)` |
+
+São **1.014 das 5.056 ocorrências (20%)**. Nas outras o token mais próximo tem outro
+valor: `text-neutral-400` é `#a3a3a3`, mas `--texto-secundario` no escuro é
+`oklch(0.704 0.04 256.788)` (mais escuro e puxado para o azul); `text-emerald-400` não é
+o `--alta` (`#10b981`, que é o emerald-500); `bg-neutral-900` (`#171717`) não é o
+`--background` do `.dark` (um quase-preto azulado). Trocar assim **mudaria o escuro** em
+centenas de lugares — e "nenhum pixel do escuro muda" é anti-objetivo desta fase.
+
+### A regra que resolve: um token por valor escuro, valor claro compartilhado
+
+Cada classe crua vira um token **cujo valor escuro é exatamente a cor que ela tem
+hoje**. Vários tokens podem (e devem) apontar para o **mesmo** valor no claro.
+
+Exemplo: `text-neutral-300`, `-400`, `-500` e `-600` viram quatro tokens com quatro
+valores escuros diferentes (idênticos aos de hoje, logo zero pixel mudado) e **o mesmo**
+`#565068` no claro. O escuro fica intacto e a paleta clara continua pequena e coerente —
+que é o que o dono pediu ("coerência com a identidade visual").
+
+O custo disso é mais nomes no `@theme`, não mais trabalho de desenho.
 
 **C — Claro por filtro de inversão no CSS.** Barato de escrever e péssimo de
 olhar: inverte foto, capa de álbum e os gradientes de artista. Recusada.
@@ -138,9 +169,14 @@ A substituição não é cega. Cada uma das 331 classes cai em uma destas:
    valor claro já escolhido para passar AA.
 
 O caso perigoso é um só: **`text-white` (563 vezes)**. Sobre uma superfície ele
-tem de virar `text-foreground`; sobre uma foto tem de continuar branco. É
-exatamente esse erro que a auditoria de contraste no claro pega, porque branco
-sobre superfície clara dá contraste perto de 1:1.
+tem de virar `text-foreground`; sobre uma foto tem de continuar branco. Decidir isso
+olhando o código são 563 palpites.
+
+**Então não se decide no escuro: deixa-se o `text-white` de fora da primeira passada.**
+No claro ele fica branco sobre fundo claro, e a auditoria de contraste **lista exatamente
+quais** estão errados — contraste perto de 1:1 não escapa. A lista medida substitui os
+563 palpites por um punhado de casos reais, e só esses mudam. Mesma coisa para
+`bg-white` (208) e `text-black` (102).
 
 ## O que o jogador vê
 
@@ -188,6 +224,50 @@ Escolheu, muda na hora, sem recarregar.
   `--border`, `--input`, `--secondary`, `--ring`) e **os que já existem mudam de valor**,
   para a paleta B da seção acima.
 - **A versão anterior nunca recebe a classe**, mesmo com o jogador no claro.
+
+## Respostas à leitura de fora (14/12)
+
+Um engenheiro que não viu a conversa leu este desenho e listou o que ainda o faria
+adivinhar. As respostas, e o que é decisão minha:
+
+**Quem recebe o tema claro, e quando (o script antes da primeira pintura).** O claro é do
+Beta. O script no `__root.tsx` lê do `localStorage` a escolha de versão do jogador (a
+mesma que a casca já usa) e **só** aplica `tema-claro` se ele estiver no Beta. Sem
+ninguém logado, no primeiro acesso e em qualquer dúvida: **escuro**. Trocar de versão sem
+recarregar reaplica a classe nos dois elementos (`<html>` e `<body>`). É o que mantém a
+promessa de que a versão anterior nunca fica clara.
+
+**"App inteiro" inclui arquivo compartilhado com a versão anterior?** Inclui. A
+restrição nunca foi "não encoste no compartilhado", é "a versão anterior fica idêntica" —
+e como ela continua com `dark`, trocar classe crua por token lá é um nada comprovável.
+A prova é o `anterior-igual`, **com a lista de rotas ampliada** para cobrir o que a fase
+tocar; rota que a substituição toca e o `anterior-igual` não cobre é buraco, e entra na
+lista.
+
+**O que o substituidor NÃO pega.** Medido: 29 `style={{...}}` com cor, 60 `rgb()/rgba()`
+em TSX, 2 classes `dark:` e **zero** `fill=`/`stroke=` fixo. São 91 pontos, contáveis a
+mão, e cada um é decidido na revisão da fase. Regra: **o que não está na tabela de
+mapeamento fica como está** e aparece (ou não) na auditoria do claro.
+
+**Tokens com transparência.** Já resolvidos: `--linha`, `--superficie-1` e
+`--superficie-2` são literalmente `white 10%`, `white 5%` e `white 10%`. Para os que
+faltarem, o token nasce com o mesmo `color-mix` da classe que substitui.
+
+**A auditoria de contraste basta como critério de pronto?** Não sozinha. Ela mede
+**texto**, então borda e ícone que somem no claro passariam batido. Esta fase acrescenta
+uma checagem automática nova: **contraste de borda e de ícone contra o fundo atrás deles**
+(mínimo 3:1, que é o que a WCAG pede para elemento não textual). Pela regra 2 do modo
+econômico, isso nasce como script e serve às fases seguintes. As cenas da auditoria também
+crescem para cobrir o que a fase tocar.
+
+**Fora da árvore normal.** Entram: `<meta name="theme-color">` (senão a barra do celular
+fica escura num app claro), a propriedade `color-scheme` (barra de rolagem e campos
+nativos) e a tela de carregamento. Folha e modal com portal herdam, porque a classe está
+no `<html>`.
+
+**Onde a escolha aparece.** Só na folha do selo BETA. A versão anterior não tem tema
+claro, então não precisa de interruptor — e não ter um lá é o que impede o jogador de
+pedir algo que ela não faz.
 
 ## O que fica para quem construir
 
