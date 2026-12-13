@@ -64,8 +64,8 @@ const mensagens = () => {
 
 // ---- a sonda (roda dentro da página)
 // lum/pc/fundo vêm de ./sonda-cor.mjs (a mesma cópia que contraste-nao-texto.mjs usa); comAjudasDeCor as injeta na página.
-const SONDA = comAjudasDeCor((opts = {}, { lum, pc, fundo }) => {
-  const out = { alvos: [], contraste: [], cortes: [], lateral: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+const SONDA = comAjudasDeCor((opts = {}, { lum, pc, fundo, cobertoPorOpaco, fundoNaoMedivel }) => {
+  const out = { alvos: [], contraste: [], cortes: [], incertos: [], lateral: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const nome = (el) => (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40) || el.tagName;
   // Tamanho EFETIVO do alvo: até onde, a partir do centro, o dedo ainda acerta o próprio elemento.
@@ -102,16 +102,24 @@ const SONDA = comAjudasDeCor((opts = {}, { lum, pc, fundo }) => {
     const txt = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
     if (!txt) continue;
     const fg = pc(cs.color); if (!fg) continue;
+    // Escondido atrás de uma camada opaca (visualizador, folha de tela cheia): não se mede o que
+    // não se vê. Sem isto, o texto da página por baixo do encarte e da revista virava "falha".
+    if (cobertoPorOpaco(el)) continue;
     const bg = fundo(el); const a = fg[3];
     const f = [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a));
     const L1 = lum(...f), L2 = lum(...bg); const cr = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     const px = parseFloat(cs.fontSize), negrito = +cs.fontWeight >= 700; const grande = px >= 24 || (px >= 18.66 && negrito);
-    if (cr < (grande ? 3 : 4.5) && cs.opacity !== '0') out.contraste.push({ t: txt.slice(0, 30), cr: +cr.toFixed(2), px });
+    // Fundo que a sonda não sabe medir (foto, vídeo, degradê): a razão é contra a superfície por
+    // baixo da imagem, não contra a imagem. Texto branco sobre capa dá 1,00:1 e está certo na tela.
+    if (cr < (grande ? 3 : 4.5) && cs.opacity !== '0') (fundoNaoMedivel(el) ? out.incertos : out.contraste).push({ t: txt.slice(0, 30), cr: +cr.toFixed(2), px });
   }
   return out;
 });
 
 const resultados = [];
+// Texto que a sonda não sabe medir (fundo de foto/vídeo/degradê). NÃO é falha — é relatório: vale
+// para saber o tamanho do ponto cego e para conferir caso a caso quando uma cena muda.
+const INCERTOS = [];
 function rec(nome, ok, extra) {
   resultados.push({ nome, ok: !!ok, extra });
   console.log(`${ok ? 'OK  ' : 'FALHA'} ${nome}${ok ? '' : '  ' + JSON.stringify(extra)}`);
@@ -161,6 +169,7 @@ function julgar(tela, w, v) {
   rec(`${nome}: alvos de toque ≥ 44 px (fora das exceções aceitas)`, alvosNovos.length === 0, alvosNovos);
   rec(`${nome}: nenhum texto cortado com "…" (abas incluídas; fora das exceções)`, cortesNovos.length === 0, cortesNovos);
   rec(`${nome}: texto com contraste AA`, v.contraste.length === 0, v.contraste.slice(0, 8));
+  for (const x of v.incertos || []) INCERTOS.push({ tela, w, ...x });
   rec(`${nome}: sem rolagem lateral`, v.lateral <= 0, v.lateral);
 }
 
@@ -260,6 +269,7 @@ for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome
       rec(`${nome}: alvos de toque ≥ 44 px`, !novos.some((a) => a.tipo === 'alvo'), novos.filter((a) => a.tipo === 'alvo'));
       rec(`${nome}: nenhum texto cortado com "…"`, !novos.some((a) => a.tipo === 'corte'), novos.filter((a) => a.tipo === 'corte'));
       rec(`${nome}: texto com contraste AA`, v.contraste.length === 0, v.contraste.slice(0, 8));
+      for (const x of v.incertos || []) INCERTOS.push({ tela: t.nome, w, ...x });
       rec(`${nome}: sem rolagem lateral`, v.lateral <= 0, v.lateral);
     } catch (e) {
       rec(`${t.nome} ${rot}: abriu a tela`, false, String(e).slice(0, 200));
@@ -270,6 +280,12 @@ for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome
 
 // Exceção que deixou de acontecer: só aviso (resolvida? tire da lista).
 for (const [id, n] of usadas) if (n === 0) console.log(`AVISO exceção "${id}" não ocorreu nesta rodada (resolvida? remova-a de EXCECOES e da lista de pendências)`);
+if (INCERTOS.length) {
+  const u = new Map();
+  for (const x of INCERTOS) { const k = `${x.tela}|${x.t}`; if (!u.has(k) || x.cr < u.get(k).cr) u.set(k, x); }
+  console.log(`\nNÃO MEDIDOS (fundo de foto/vídeo/degradê; a sonda só enxerga cor de CSS): ${u.size} textos distintos em ${INCERTOS.length} ocorrências`);
+  for (const x of [...u.values()].sort((a, b) => a.cr - b.cr)) console.log(`  ${String(x.cr).replace('.', ',')}:1  ${Math.round(x.px)}px  ${x.tela}  «${x.t}»`);
+}
 console.log(`\nExceções aceitas usadas: ${[...usadas].map(([id, n]) => `${id}=${n}`).join(', ')}`);
 
 // A foto propositalmente quebrada dos dados da 4b (post b7, caso "mídia que não carrega") devolve 404: é o caso

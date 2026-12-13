@@ -119,7 +119,60 @@ export function ajudasDeCor() {
     for (const b of pilha.reverse()) base = base.map((v, i) => (i < 3 ? v * (1 - b[3]) + b[i] * b[3] : v));
     return base;
   };
-  return { lum, pc, fundo };
+  // ---- O que a sonda NÃO sabe medir -----------------------------------------------------------
+  // Duas situações em que a razão calculada não diz nada sobre o que o olho vê. Sem elas, a
+  // auditoria do claro acusava ~60 falhas que não existem, e as de verdade sumiam no meio.
+
+  /** `c` cobre a caixa de `r` inteira? */
+  const cobre = (c, r) => {
+    const q = c.getBoundingClientRect();
+    return q.width > 0 && q.height > 0 && q.left <= r.left + 1 && q.right >= r.right - 1 && q.top <= r.top + 1 && q.bottom >= r.bottom - 1;
+  };
+
+  /**
+   * O elemento está ESCONDIDO atrás de uma camada opaca pintada por cima (folha de tela cheia,
+   * visualizador, véu `bg-veu-100`). O que não se vê não tem contraste: nem falha, nem incerteza.
+   * Lê a pilha de pintura no centro do elemento e procura alguém ACIMA dele com fundo opaco.
+   */
+  const cobertoPorOpaco = (el) => {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) return false;
+    const pilha = document.elementsFromPoint(cx, cy);
+    const i = pilha.indexOf(el);
+    const acima = i === -1 ? pilha : pilha.slice(0, i);
+    for (const e of acima) {
+      if (e === el || e.contains(el) || el.contains(e)) continue;
+      const cs = getComputedStyle(e);
+      if (cs.visibility === 'hidden' || +cs.opacity < 1) continue;
+      const b = pc(cs.backgroundColor);
+      if (b && b[3] >= 1) return true;
+    }
+    return false;
+  };
+
+  /**
+   * O fundo atrás do elemento é FOTO, vídeo ou degradê: a sonda só enxerga cor de CSS, então a
+   * razão que ela calcula é contra a superfície por baixo da imagem, não contra a imagem. Texto
+   * branco em cima de capa aparecia como 1,00:1 — e está certo na tela. Vai para "incertos".
+   * `<img>`/`<video>`/`<canvas>` contam tanto quanto `background-image`: o app usa os dois.
+   */
+  const fundoNaoMedivel = (el) => {
+    const r = el.getBoundingClientRect();
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      if (getComputedStyle(e).backgroundImage !== 'none') return true;
+      for (const c of e.children) {
+        if (c === el || c.contains(el)) continue;
+        if (!['IMG', 'VIDEO', 'CANVAS'].includes(c.tagName) && getComputedStyle(c).backgroundImage === 'none') continue;
+        const cs = getComputedStyle(c);
+        if (cs.visibility === 'hidden' || cs.opacity === '0') continue;
+        if (cobre(c, r)) return true;
+      }
+    }
+    return false;
+  };
+
+  return { lum, pc, fundo, cobertoPorOpaco, fundoNaoMedivel };
 }
 
 /**
