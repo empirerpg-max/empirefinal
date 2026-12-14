@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { carregarPlaywright, abrirPagina, irNoApp, BASE_PADRAO, PNG } from './comum.mjs';
 import { SONDA } from './sonda-ux.mjs';
 import { compararToque } from './comparar-toque.mjs';
+import { MAPA, RENOMES } from '../mapa-cores.mjs';
 import { DADOS_SOCIAL, POSTS_SOCIAL, postsSimulados, AGORA } from './dados-social-4.mjs';
 
 const BASE = BASE_PADRAO;
@@ -220,8 +221,22 @@ async function abrirEstadoPixel(page, peca, variante) {
  * (b) o toque passou a cair em algo que não é controle e não era o mesmo da base. É ESPERADO (conta como "alvo
  * ampliado", R14) quando um ponto que caía fora passa a cair no próprio controle ou em outro botão com alvo de 44 px.
  */
-const TOQUE = () => {
-  const chave = (e) => { if (!e) return '-'; const c = String(e.getAttribute && e.getAttribute('class') || '').split(/\s+/).filter((t) => t && t !== 'toque-44').sort().join(' '); let k = 0, p = e; while ((p = p.previousElementSibling)) k++; return `${e.tagName}.${c.slice(0, 80)}|${(e.textContent || '').slice(0, 24)}|${k}`; };
+const TOQUE = ({ MAPA, RENOMES }) => {
+  // A chave do elemento é o NOME das classes, e a fase 5 trocou cor crua por token em 145 arquivos
+  // (`bg-black/85` -> `bg-veu-85`). Sem traduzir, a base e o app novo viram "elementos diferentes" e esta etapa
+  // acusa toque perdido com o pixel IDÊNTICO — foi o que aconteceu em 14/12, 45 falsas falhas. Mesmo mapa e mesma
+  // ordem da exceção `tokens-de-cor` (MAPA: cru -> token; RENOMES: token da fase 5 -> a classe que ele substituiu).
+  const traduzir = (palavra) => {
+    const corte = palavra.lastIndexOf(':');
+    const prefixo = palavra.slice(0, corte + 1);
+    let nucleo = palavra.slice(corte + 1);
+    const bang = nucleo.startsWith('!') ? '!' : '';
+    if (bang) nucleo = nucleo.slice(1);
+    let novo = Object.hasOwn(MAPA, nucleo) ? MAPA[nucleo] : nucleo;
+    if (Object.hasOwn(RENOMES, novo)) novo = RENOMES[novo];
+    return prefixo + bang + novo;
+  };
+  const chave = (e) => { if (!e) return '-'; const c = String(e.getAttribute && e.getAttribute('class') || '').split(/\s+/).filter((t) => t && t !== 'toque-44').map(traduzir).sort().join(' '); let k = 0, p = e; while ((p = p.previousElementSibling)) k++; return `${e.tagName}.${c.slice(0, 80)}|${(e.textContent || '').slice(0, 24)}|${k}`; };
   const ehCtl = (e) => !!e && !!e.closest && !!e.closest('button, a, input, textarea, select, [role="button"]');
   const saida = [];
   for (const el of document.querySelectorAll('button, a, input, textarea, select, [role="button"]')) {
@@ -255,7 +270,7 @@ if (VERSOES.includes('anterior') && !process.env.SEM_PIXEL) {
             await page.mouse.move(2, 2); // tira o ponteiro de cima dos botões: o :hover aparece quando o ponteiro cai na área ampliada (toque-44), o que é esperado e não é o que se compara aqui
             await page.waitForTimeout(Number(process.env.ASSENTAR_MS || 1000)); // deixa a animação de abertura assentar nas duas versões
             fotos.push(await page.screenshot({ animations: 'disabled' }));
-            toques.push(await page.evaluate(TOQUE));
+            toques.push(await page.evaluate(TOQUE, { MAPA, RENOMES }));
             await ctx.close();
           }
           [a, d] = await Promise.all(fotos.map((f) => sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));

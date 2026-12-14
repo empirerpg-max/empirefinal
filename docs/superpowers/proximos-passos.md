@@ -51,7 +51,20 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     aparece duas vezes no trecho que normaliza o par (um lado cada), seja qual for o nome das
     variáveis; a sonda passou a ler a cor PINTADA do elemento, não a classe. Ao escrever uma
     checagem nova, perguntar: "isto reprova se alguém renomear algo sem quebrar nada?" Se sim,
-    está lendo nome.
+    está lendo nome. A esteira inteira da fase 5 reprovou em QUATRO etapas e **três eram disso**:
+    além das duas acima, o `social-pecas-antigas` identifica cada controle por uma chave feita do
+    nome das classes, então `bg-black/85` → `bg-veu-85` virou "outro elemento" e ele acusou 45
+    toques perdidos com o pixel idêntico (0 px) na mesma linha do relatório — "pixel igual, toque
+    perdido" é a assinatura desse falso alarme. Conserto: a chave passa pelo mesmo mapa da exceção
+    `tokens-de-cor`, importado de `scripts/mapa-cores.mjs` (um mapa só para todos: roteiro e
+    substituidor).
+
+    Parente disso, e a conferir sempre que uma regra muda de propósito: **prova que descreve o
+    comportamento ANTIGO**. O caso (f) do `anterior-igual-prova` exigia DIFERE "porque a exceção só
+    vale no DEPOIS", o que a fase 4b mudou de propósito (vale nos dois lados), e o roteiro do
+    `tema` exigia que a linha Aparência NÃO existisse para quem não é admin, que é exatamente o que
+    a Task 9 abriu. Ao mudar uma regra, procurar no `scripts/` quem afirma a regra velha — a
+    esteira acha, mas uma rodada inteira depois.
 
 32. **Mutação tem de atacar o elemento que a tela mostra NAQUELE instante, não o que o código
     sugere.** A prova da faixa do player foi mutada primeiro no `EsqueletoLancamento.tsx` — e a

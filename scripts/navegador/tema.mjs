@@ -294,7 +294,18 @@ try {
       const betaF = jog.page.getByRole('dialog', { name: 'Você está no Beta test' });
       await visivel(betaF);
       confere((await betaF.getByRole('button').allTextContents()).length >= 2, 'folha: o jogador abriu a folha do BETA');
-      confere((await betaF.getByText('Aparência').count()) === 0, 'folha: como jogador não admin a linha NÃO existe');
+      // Task 9 (fase 5): a linha Aparência saiu da trava de admin e vale para TODO jogador do Beta. Até aqui esta
+      // conferência exigia o contrário (`a linha NÃO existe`) — o que a Task 9 fez de propósito. Agora ela prova o
+      // que importa: o jogador comum vê a linha, abre a folha e acha as duas opções de tema.
+      const linhaJog = betaF.getByRole('button', { name: /Aparência/ });
+      confere((await linhaJog.count()) === 1, 'folha: o jogador comum (não admin) VÊ a linha Aparência');
+      await linhaJog.click();
+      const aparJog = jog.page.getByRole('dialog', { name: 'Aparência' });
+      await visivel(aparJog);
+      confere(
+        (await aparJog.getByRole('radio').count()) === 2,
+        'folha: o jogador comum abre a Aparência e acha as duas opções de tema',
+      );
     } finally {
       await jog.ctx.close();
     }

@@ -21,7 +21,7 @@
 //   (e) os ganchos + OUTRA classe diferente            → DIFERE: a exceção só tira os dois ganchos
 //   (e') os ganchos + outro atributo diferente         → DIFERE
 //   (e'') os ganchos + 1 px de pixel diferente         → DIFERE: o pixel é comparado inteiro
-//   (f) o gancho no ANTES e o DEPOIS sem ele           → DIFERE: a exceção só vale no DEPOIS
+//   (f) o gancho no ANTES e o DEPOIS sem ele           → IGUAL: a exceção vale nos DOIS lados (fase 4b)
 //   node scripts/navegador/anterior-igual-prova.mjs
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
@@ -127,8 +127,12 @@ try {
   confere(r.saida === 1 && /DIFERE/.test(r.texto), `(e') ganchos + outro atributo → DIFERE\n${r.texto}`);
   r = await rodar(a.url, gPixel.url);
   confere(r.saida === 1 && /DIFERE/.test(r.texto), `(e'') ganchos + 1 px de pixel diferente → DIFERE\n${r.texto}`);
+  // (f) Este caso exigia DIFERE enquanto a exceção só tirava os ganchos do DEPOIS. A fase 4b passou a tirá-los dos
+  // DOIS lados de propósito (com uma base que já tem os ganchos, o ANTES ficava com eles e a etapa reprovava por causa
+  // da própria exceção, não do código). Então o certo agora é IGUAL, com a exceção registrada — e é isso que se prova.
   r = await rodar(g.url, a.url);
-  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(f) o gancho no ANTES (e não no DEPOIS) → DIFERE: a exceção só vale no DEPOIS\n${r.texto}`);
+  confere(r.saida === 0 && /IGUAL/.test(r.texto) && /ganchos-r24" usada/.test(r.texto),
+    `(f) o gancho no ANTES (e não no DEPOIS) → IGUAL: a exceção vale nos DOIS lados\n${r.texto}`);
 } finally {
   for (const x of [g, gClasse, gAtributo, gPixel, a, b, c, inter, ruido, pequenaSempre, segAntes, segDepoisMarcada, segDepoisMarcadaMaisFora, segPixelAbaixo, segPixelADireita, segDepoisSemMarca, segDepoisIgualMarcada]) x.s.close();
 }
