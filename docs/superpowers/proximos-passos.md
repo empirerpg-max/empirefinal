@@ -41,6 +41,27 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+33. **Conferência que lê NOME (de variável, de classe) reprova no primeiro rename, com o app
+    certo.** Duas das três reprovações da esteira da fase 5 eram assim: a catraca
+    `exceção ganchos-r24` exigia a string `const r24 = tirarGanchosR24(depois.html)` no
+    `anterior-igual.mjs` (a fase renomeou a variável, porque passaram a ser três exceções), e a
+    sonda do fórum procurava a faixa do player pela classe `.bg-black` (que virou o token
+    `bg-veu-100`). Nos dois casos a tela estava certa e a rodada gastou tempo achando isso à mão.
+    **Conferência boa lê COMPORTAMENTO, não nome**: a catraca passou a contar que cada exceção
+    aparece duas vezes no trecho que normaliza o par (um lado cada), seja qual for o nome das
+    variáveis; a sonda passou a ler a cor PINTADA do elemento, não a classe. Ao escrever uma
+    checagem nova, perguntar: "isto reprova se alguém renomear algo sem quebrar nada?" Se sim,
+    está lendo nome.
+
+32. **Mutação tem de atacar o elemento que a tela mostra NAQUELE instante, não o que o código
+    sugere.** A prova da faixa do player foi mutada primeiro no `EsqueletoLancamento.tsx` — e a
+    sonda continuou passando. Aos 700 ms quem está na tela já é a página real
+    (`CabecalhoLancamento.tsx`); o esqueleto já saiu. A segunda tentativa de mutação também passou,
+    e aí por um motivo de fundo: a sonda aceitava "escuro" e no tema escuro o fundo da página já é
+    quase preto (#0b0620), então passaria sem faixa nenhuma. **Mutação que não reprova é
+    informação**: ou se mutou a peça errada, ou o critério está frouxo. Despejar a cadeia de
+    ancestrais com a cor de cada um resolveu os dois em uma rodada.
+
 31. **Nunca rodar `bun run build` com o laço de servidor de pé.** O `scripts/laco.sh` sobe
     `wrangler dev -c dist/.../wrangler.json`: o servidor serve o **dist**, e trocar o dist por baixo
     dele deixa o manifesto de assets fora de sincronia — o app não sobe e as primeiras cenas da

@@ -521,6 +521,16 @@ anima **só a opacidade** do wrapper do `<Outlet />` (nunca `filter`/`transform`
 que prenderiam o `position: fixed` de Charts/TV); `TextoTroca` troca texto no
 lugar. Folhas entram em 0,18–0,3 s e saem mais rápido.
 
+**`TextoTroca` e o `quebra` (fase 5, 14/12).** Por padrão ele anima a largura
+até a do texto novo, e para isso o texto fica numa linha só — quem não cabe é
+cortado com "…". Em título de folha isso reprova a auditoria em 320 px (ex.:
+"Você está no Beta test"), porque **texto cortado não é aceitável**. Passe
+`quebra` nesses casos: a largura deixa de animar (animar largura exige uma
+linha só), o texto ocupa mais de uma linha e o cross-fade continua igual. O
+cabeçalho da `Folha` do Beta já usa `quebra`; qualquer texto que o dono vá ler
+por inteiro (título, rótulo de linha de menu) deve usar. Em barra de tabs a
+resposta continua sendo a fileira rolável, não `quebra`.
+
 ## Como testar
 
 ```bash
