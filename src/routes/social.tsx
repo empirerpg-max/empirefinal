@@ -1400,7 +1400,14 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                       key={post.id}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className={`${card} p-4 sm:p-5 backdrop-blur-xl shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)] ${isMine ? "border-primary/30 bg-primary/[0.04]" : ""}`}
+                      // O destaque do post do próprio jogador (`border-primary/30 bg-primary/[0.04]`) NUNCA chegou à
+                      // tela: `card` já traz borda e fundo, e entre duas utilitárias da mesma propriedade quem ganha é
+                      // a que o Tailwind escreve por último na folha — e eram as do `card`. A fase 5 renomeou
+                      // `border-white/10` para `border-linha`, isso mudou a posição da regra, e a roxa passou a ganhar:
+                      // o cartão do meu post ficou com borda roxa na VERSÃO ANTERIOR, que tem de ficar idêntica.
+                      // Tirar as duas classes mortas devolve o desenho da base e tira a armadilha (ordem de folha de
+                      // estilo não é lugar de decidir cor). O destaque, se o dono quiser de volta, é decisão de design.
+                      className={`${card} p-4 sm:p-5 backdrop-blur-xl shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)]`}
                     >
                       <div
                         className="cursor-pointer"
