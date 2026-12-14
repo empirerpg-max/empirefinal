@@ -493,6 +493,16 @@ estavam em tela que a auditoria **nunca tinha visitado** — ela dizia "tudo OK"
 arquivo por `execSync`, que vai pelo shell — então `src/routes/tours.$nome.tsx` virava
 `tours..tsx` e o arquivo não era conferido. Caminho agora vai entre aspas.
 
+**Decisão do dono (14/12): as capas de reserva ficam como estão.** Quando a imagem de um
+item não carrega, o app pinta um degradê fixo no lugar (`DEGRADES` em
+`src/lib/inicio/degrades.ts`, pares de hex como `#eab308`→`#166534`) e escreve o título em
+branco por cima — 2,15:1. É o que a auditoria acusa em `genero` ("Pop"), `empire-play-inicio`
+e `folha-beta` ("Álbum Teste") e, pela mesma causa, nos cartões do Social. Como o degradê é
+hex fixo, **a falha é idêntica nos dois temas**: não é regressão do Modo claro, é defeito
+antigo do ORIGINAL. Perguntado se queria consertar os dois, o dono respondeu **"Deixa"**.
+Então NÃO mexer — nem "de passagem", nem numa fase futura sem ele pedir. Quem for baixar o
+número de falhas da auditoria tem de deixar estas de fora da conta.
+
 **Três famílias de falha que a varredura está achando** (importante não misturar com o escopo):
 
 - **contraste AA** — é do Modo claro, é o que tenho de consertar.
