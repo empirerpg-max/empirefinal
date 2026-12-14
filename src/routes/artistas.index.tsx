@@ -83,7 +83,7 @@ function ArtistasList() {
         </div>
       ) : (
         <>
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/30 mb-4 px-1">
+          <p className="text-[10px] font-black uppercase tracking-widest text-texto-secundario-30 mb-4 px-1">
             {filtered.length} artista{filtered.length !== 1 ? "s" : ""}
           </p>
           <ul className="space-y-4">
@@ -139,13 +139,13 @@ function ArtistasList() {
                               </span>
                             )}
                             {paisVal && (
-                              <span className="text-[11px] font-bold text-white/90 uppercase tracking-tight bg-superficie-2 px-2 py-0.5 rounded border border-linha shadow-sm backdrop-blur-md flex items-center gap-1">
+                              <span className="text-[11px] font-bold text-texto-principal-90 uppercase tracking-tight bg-superficie-2 px-2 py-0.5 rounded border border-linha shadow-sm backdrop-blur-md flex items-center gap-1">
                                 <span className="opacity-50">📍</span> {paisVal}
                               </span>
                             )}
                           </div>
 
-                          <h3 className="text-base font-black italic uppercase tracking-tighter leading-tight text-white mb-1 group-hover:text-primary transition-colors truncate">
+                          <h3 className="text-base font-black italic uppercase tracking-tighter leading-tight text-texto-principal mb-1 group-hover:text-primary transition-colors truncate">
                             {a.nome}
                           </h3>
 

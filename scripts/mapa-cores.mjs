@@ -333,6 +333,7 @@ export const RENOMES = {
   "text-texto-principal-70": "text-white/70",
   "text-texto-principal-60": "text-white/60",
   "text-texto-principal-40": "text-white/40",
+  "text-texto-principal-90": "text-white/90",
   // branco sobre foto -> token de sobre-mídia (mesmo valor nos dois temas)
   "text-texto-sobre-midia": "text-white",
   "text-texto-sobre-midia-suave": "text-white/80",
@@ -358,4 +359,5 @@ export const RENOMES = {
   // vermelho de perigo e cinza a 70%: o escuro é o de sempre
   "text-texto-perigo": "text-queda",
   "text-texto-secundario-70": "text-muted-foreground/70",
+  "text-texto-secundario-30": "text-muted-foreground/30",
 };

@@ -141,6 +141,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-texto-destaque: var(--texto-destaque);
   --color-sobre-destaque-2: var(--sobre-destaque-2);
   --color-texto-secundario-70: var(--texto-secundario-70);
+  --color-texto-secundario-30: var(--texto-secundario-30);
   --color-destaque: var(--destaque);
   --color-folha: var(--folha);
   --color-folha-2: var(--folha-2);
@@ -458,6 +459,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-letra-fundo-topo: var(--letra-fundo-topo);
   --color-letra-fundo-base: var(--letra-fundo-base);
   --color-texto-principal-70: var(--texto-principal-70);
+  --color-texto-principal-90: var(--texto-principal-90);
   --color-texto-principal-60: var(--texto-principal-60);
   --color-texto-principal-40: var(--texto-principal-40);
   --color-texto-sobre-midia-85: var(--texto-sobre-midia-85);
@@ -551,6 +553,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   /* `text-muted-foreground/70` em texto de 10 px: no claro o cinza a 70% sobre branco fica em
      3,96:1. No escuro vale exatamente a mesma mistura de hoje; no claro fica opaco (7,66:1). */
   --texto-secundario-70: color-mix(in oklab, var(--texto-secundario) 70%, transparent);
+  /* `text-muted-foreground/30` no contador de artistas: no claro o cinza a 30% sobre fundo
+     claro fica em 1,59:1 (ilegível). No ESCURO vale exatamente a mesma mistura de hoje. */
+  --texto-secundario-30: color-mix(in oklab, var(--texto-secundario) 30%, transparent);
   --destaque: #957af8;
   /* Fundo opaco das folhas do Beta e dos blocos dentro delas (protótipo:
      --p-surface #0f172a e --p-surface2 #1e293b). */
@@ -907,6 +912,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --letra-fundo-topo: #1e1b4b;
   --letra-fundo-base: #0f172a;
   --texto-principal-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-principal-90: color-mix(in oklab, var(--color-white) 90%, transparent);
   --texto-principal-60: color-mix(in oklab, var(--color-white) 60%, transparent);
   --texto-principal-40: color-mix(in oklab, var(--color-white) 40%, transparent);
   /* Mesmo valor nos dois temas: texto/borda em cima de foto, vídeo ou leitor de tela preta. */
@@ -991,6 +997,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --texto-destaque: #5b3cc4; /* 5,09:1 ou mais sobre destaque/10 em qualquer superfície clara */
   --sobre-destaque-2: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
   --texto-secundario-70: #565068; /* opaco de propósito: a 70% não chega a AA no claro */
+  --texto-secundario-30: #565068; /* opaco de propósito: a 30% não chega nem perto de AA */
   --destaque: #6c4ce8;
   --folha: #ffffff;
   --folha-2: #f1eff9;
@@ -1331,6 +1338,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --letra-fundo-topo: #e9e7f8;
   --letra-fundo-base: #f3f2fb;
   --texto-principal-70: #565068;
+  --texto-principal-90: #565068;
   --texto-principal-60: #565068;
   --texto-principal-40: #565068;
   --texto-sobre-midia-85: rgba(255, 255, 255, 0.85);
