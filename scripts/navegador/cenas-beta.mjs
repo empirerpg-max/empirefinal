@@ -49,6 +49,28 @@ export const TELAS_NOVAS = [
     ['empire-play-musicas', '/empire-play/musicas'],
     ['empire-play-videos', '/empire-play/videos'],
     ['empire-play-albuns', '/empire-play/albuns'],
+    // 2ª leva (14/12): o resto das telas de jogador que a catraca rota-sem-cena.test.ts
+    // acusou como nunca medidas. Só URL — tela de admin e tela com parâmetro ficam de fora.
+    ['albuns', '/albuns'],
+    ['awards', '/awards'],
+    ['tours', '/tours'],
+    ['premiacoes-indicar', '/premiacoes/indicar'],
+    ['premiacoes-votacao', '/premiacoes/votacao'],
+    ['market-leilao', '/market/leilao'],
+    ['market-regras', '/market/regras'],
+    ['ponto-valores', '/ponto/valores'],
+    ['ponto-distribuir', '/ponto/distribuir'],
+    ['ponto-playlists', '/ponto/playlists'],
+    ['empire-play-playlists', '/empire-play/playlists'],
+    ['empire-play-playlists-nova', '/empire-play/playlists/nova'],
+    ['empire-play-albuns-antigos', '/empire-play/albuns-antigos'],
+    ['social-perfis', '/social/perfis'],
+    ['tutorial', '/tutorial'],
+    ['uso-do-app', '/uso-do-app'],
+    ['acesso-rapido', '/acesso-rapido'],
+    ['acoes-album', '/acoes/album'],
+    ['acoes-cinema', '/acoes/cinema'],
+    ['acoes-tour', '/acoes/tour'],
   ].map(([nome, url]) => ({ nome, url })),
   { nome: 'playlist-ao-vivo', url: '/charts', abrirFolha: async (page) => {
     await page.getByText('Atualiza a cada 30 s').first().waitFor({ timeout: 8000 });

@@ -83,7 +83,7 @@ describe("catraca: o ORIGINAL não muda — a fase 5 só ADICIONA o Modo claro",
   test.each(doApp)("%s: só trocou o nome da cor (ou tem exceção escrita)", (f) => {
     let antes: string;
     try {
-      antes = git(`show ${BASE}:${f}`);
+      antes = git(`show ${BASE}:'${f}'`);
     } catch {
       return; // arquivo novo: não existia no original, não tem como mudá-lo
     }
@@ -98,7 +98,7 @@ describe("catraca: o ORIGINAL não muda — a fase 5 só ADICIONA o Modo claro",
   test("nenhuma exceção sobrando (arquivo que voltou a ser só-cor sai da lista)", () => {
     const sobrando = Object.keys(EXCECOES).filter((f) => {
       if (!doApp.includes(f)) return true;
-      const antes = git(`show ${BASE}:${f}`);
+      const antes = git(`show ${BASE}:'${f}'`);
       return semCor(antes) === semCor(readFileSync(join(RAIZ, f), "utf8"));
     });
     expect(sobrando).toEqual([]);

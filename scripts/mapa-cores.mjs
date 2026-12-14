@@ -327,6 +327,12 @@ export const RENOMES = {
   "divide-linha-controle": "divide-linha",
   // branco sobre superfície -> token de tema
   "text-texto-principal": "text-white",
+  // 14/12: as frações do mesmo branco (título, subtítulo e apoio da playlist).
+  // No ORIGINAL cada uma vale exatamente o text-white/N que substituiu — provado em
+  // tokenizar-cores.test.ts ("token de branco sobre superfície vale o mesmo branco no ESCURO").
+  "text-texto-principal-70": "text-white/70",
+  "text-texto-principal-60": "text-white/60",
+  "text-texto-principal-40": "text-white/40",
   // branco sobre foto -> token de sobre-mídia (mesmo valor nos dois temas)
   "text-texto-sobre-midia": "text-white",
   "text-texto-sobre-midia-suave": "text-white/80",

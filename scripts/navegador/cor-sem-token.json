@@ -1,6 +1,6 @@
 {
   "nota": "Catraca: classe de cor arbitrária (bg-[#...]) E branco/preto nomeado (text-white, bg-white/5, bg-black/40) por arquivo. Pode cair, nunca subir. Branco sobre FOTO vira text-texto-sobre-midia (igual nos dois temas); branco sobre SUPERFÍCIE vira text-texto-principal (escurece no claro). Os dois valem #fff no escuro, então o app escuro não muda.",
-  "total": 1017,
+  "total": 1005,
   "porArquivo": {
     "components/AddToPlaylistSheet.tsx": 5,
     "components/Beta/BlocoPesosSeguidores.tsx": 1,
@@ -45,7 +45,7 @@
     "components/EmpirePlay/ScoreBadge.tsx": 3,
     "components/EmpirePlay/SyncStudioModal.tsx": 21,
     "components/EmpirePlay/TabNav.tsx": 2,
-    "components/EmpirePlay/TelaPlaylist.tsx": 14,
+    "components/EmpirePlay/TelaPlaylist.tsx": 2,
     "components/EmpirePlay/VideoPlayer.tsx": 13,
     "components/EmpirePlay/VitrineClipes.tsx": 21,
     "components/EmpireTV/EnquetesPanel.tsx": 1,
