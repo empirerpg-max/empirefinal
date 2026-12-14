@@ -16,8 +16,9 @@
 // decisão volta a ser do dono — que é onde ela tem de estar.
 import { describe, expect, test } from "bun:test";
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { temImportador } from "./importados";
 // @ts-expect-error - módulo .mjs sem tipos
 import { MAPA, RENOMES } from "./mapa-cores.mjs";
 
@@ -87,12 +88,24 @@ describe("catraca: o ORIGINAL não muda — a fase 5 só ADICIONA o Modo claro",
     } catch {
       return; // arquivo novo: não existia no original, não tem como mudá-lo
     }
+    // Fase 6: apagado. Sem importador é a própria limpeza; COM importador é quebra.
+    if (!existsSync(join(RAIZ, f))) {
+      expect(temImportador(f) ? `${f} foi apagado, mas ainda há quem o importe` : "").toBe("");
+      return;
+    }
     const depois = readFileSync(join(RAIZ, f), "utf8");
     const igual = semCor(antes) === semCor(depois);
     if (igual) return;
     // Mudou além do nome da cor: só passa com motivo escrito nesta catraca.
     expect(EXCECOES[f] ?? `SEM MOTIVO ESCRITO: ${f} mudou além de trocar cor crua por token`).toBe(EXCECOES[f]);
     expect(EXCECOES[f]!.length).toBeGreaterThan(20);
+  });
+
+  // Fase 6 (limpeza): arquivo APAGADO. Sem isto o `readFileSync` abaixo estoura com erro
+  // confuso e a etapa reprova por motivo que não é o código (aprendizado 33).
+  test("arquivo apagado passa só se ninguém o importava", () => {
+    expect(temImportador("src/components/ui/sidebar.tsx")).toBe(false);
+    expect(temImportador("src/lib/api.ts")).toBe(true);
   });
 
   test("nenhuma exceção sobrando (arquivo que voltou a ser só-cor sai da lista)", () => {
