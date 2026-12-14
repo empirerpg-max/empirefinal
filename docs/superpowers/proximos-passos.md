@@ -435,6 +435,30 @@ mesmas portas, o que a regra proíbe porque uma atrapalha a medição da outra. 
 sobreposto e refiz. Para vigiar processo próprio: `pgrep -af "<linha de comando>"`, e cuidado
 porque o próprio vigia aparece no resultado.
 
+### Fase 5 — decisões e achados do dia de publicar (14/12)
+
+**Decisão do dono: o seletor de tema fica SÓ no Beta.** Ao abrir o app publicado o dono não achou
+o Modo claro, porque o seletor mora dentro do Beta test (o selo "BETA" só aparece com
+`versao === "beta"`, regra `mostrarSelo`). Perguntado se queria o seletor também na versão
+original — o que significaria acrescentar um botão a ela —, respondeu: **"é só pro beta mesmo"**.
+Então quem está na versão original não alcança o claro, e isso é intencional.
+
+O caminho, para quem precisar explicar: faixa "Versão anterior" → **Ir para o Beta test** → selo
+**BETA** ao lado do logo → linha **Aparência** → **Claro**.
+
+**Achado conferido (não é defeito):** o dono notou que "demorou a aparecer". A troca de tema é
+**100% local, zero pedido ao servidor** (`useTema` + `src/lib/tema.ts`): é instantânea. O que
+demora é ENTRAR no Beta, que passa pelo servidor (`trocarVersao` → `/api/beta/escolha`) e já era
+assim desde a fase 1b. Numa abertura seguinte não pisca: `useBeta` usa o estado guardado no
+aparelho no primeiro desenho, e o script do `<head>` lê `empire_tema_ativo` antes da primeira
+pintura.
+
+**Revisão final da fase (14/12, modelo caro, no fim como pede o modo econômico):** lidos
+`src/lib/tema.ts`, `src/hooks/useTema.ts`, `src/hooks/useBeta.tsx` (estado inicial),
+`FolhaAparencia`, `FolhaBeta` e o `SCRIPT_TEMA_INICIAL`. Nada a corrigir. O ponto que mais
+importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
+quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
+
 ### Fechamento da 1d.2 (04/12) — o que o dono faz depois de publicar
 1. **Testar uma mensagem pela prévia.** O chat da sala agora passa pelo Worker (`/api/tv/chat/enviar`), que grava no
    Supabase com `SUPABASE_SERVICE_ROLE_KEY`. Mandar uma mensagem pela prévia confere se a chave está no Worker
