@@ -58,7 +58,7 @@ test("CATRACA: o mapa não tem dois destinos para a mesma classe", () => {
 // claro mede 3:1). Isso só é honesto se os dois lados pintarem o MESMO pixel no escuro: senão um
 // renome aqui esconderia mudança de cor na versão anterior. É o que esta catraca cobra.
 import { readFileSync } from "node:fs";
-import { RENOMES } from "../scripts/mapa-cores.mjs";
+import { RENOMES, AA_ESCURO } from "../scripts/mapa-cores.mjs";
 import { efetivoEscuro, normalizar } from "./tema-css";
 
 const TW = readFileSync(new URL("../node_modules/tailwindcss/theme.css", import.meta.url).pathname, "utf8");
@@ -91,7 +91,16 @@ test("existe renome para conferir", () => {
   expect(Object.keys(RENOMES).length).toBeGreaterThan(0);
 });
 for (const [novo, antigo] of Object.entries(RENOMES) as [string, string][]) {
-  test(`CATRACA: ${novo} pinta o mesmo pixel que ${antigo} no escuro`, () => {
+  // Quem está em AA_ESCURO mudou de valor no escuro DE PROPÓSITO (pedido do dono, 14/12) e por isso não pinta mais
+  // o mesmo pixel; o teste abaixo cobra que a entrada exista e diga o antes/depois medido. Para todo o resto a
+  // catraca continua valendo: um renome não pode esconder mudança de pixel no escuro.
+  const aprovado = Object.hasOwn(AA_ESCURO, novo);
+  test(`CATRACA: ${novo} pinta o mesmo pixel que ${antigo} no escuro${aprovado ? " (mudança aprovada: fora da catraca)" : ""}`, () => {
+    if (aprovado) {
+      expect(AA_ESCURO[novo as keyof typeof AA_ESCURO]).toMatch(/->/);
+      expect(corEscuraDaClasse(novo)).not.toBe(corEscuraDaClasse(antigo));
+      return;
+    }
     expect(corEscuraDaClasse(novo)).toBe(corEscuraDaClasse(antigo));
   });
 }

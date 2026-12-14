@@ -349,7 +349,22 @@ export const RENOMES = {
   "text-sobre-destaque": "text-black",
   "text-sobre-destaque-2": "text-[#0b0620]",
   "text-sobre-ambar": "text-[#1a1200]",
-  // vermelho de perigo e cinza a 70%: o escuro é o de sempre
+  // vermelho de perigo e cinza apagado: o escuro é o de sempre, menos onde AA_ESCURO diz o contrário
   "text-texto-perigo": "text-queda",
-  "text-texto-secundario-70": "text-muted-foreground/70",
+  "text-texto-secundario-80": "text-muted-foreground/70",
+};
+
+// MUDANÇA DE VALOR NO ESCURO APROVADA PELO DONO (14/12, fase 5). A catraca acima existe para impedir que um
+// renome ESCONDA mudança de pixel no escuro; aqui a mudança é o pedido, não o acidente: três textos cinzas
+// reprovavam AA (4,5:1) no Modo escuro e o dono mandou consertar. Cada entrada diz o antes e o depois medidos,
+// para que ninguém precise reconstituir isso depois — e para que a catraca volte a valer para todo o resto.
+//
+// Isto NÃO dispensa a comparação de pixel: a versão anterior fica diferente nesses cinzas de propósito, e é a
+// exceção `aa-contraste-escuro` do anterior-igual que registra isso, aplicando os dois valores novos aos DOIS
+// lados. Quando a fase 5 entrar no main, a base passa a ter os valores novos e as duas somem daqui (fase 6).
+export const AA_ESCURO = {
+  "text-texto-secundario-2":
+    "oklch(55,6%) -> oklch(61%): «Nenhuma campanha de pre-save…» 3,91:1 -> 4,89:1 e «Metacritic» 4,43:1 -> 5,54:1",
+  "text-texto-secundario-80":
+    "secundário a 70% -> 80%: «25min» da folha Participantes 3,96:1 -> 4,79:1 (e 4,17:1 -> 5,17:1 em 1300)",
 };

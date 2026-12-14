@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { normalizar, raiz, temaClaro } from "./tema-css";
 import { inventario, inventarioDeTexto, MAPA, trocar } from "./tokenizar-cores";
+import { AA_ESCURO } from "./mapa-cores.mjs";
 
 const THEME = readFileSync(new URL("../node_modules/tailwindcss/theme.css", import.meta.url).pathname, "utf8");
 const USOS = "text|bg|border|ring|from|to|via|fill|stroke|divide|outline|shadow";
@@ -94,7 +95,16 @@ test("atributo JSX com string de várias linhas é trocado; apóstrofo em texto 
 
 // ---- Task 6: um token por valor escuro --------------------------------------------------------------
 test("CATRACA: todo token do mapa tem valor escuro IGUAL à classe que ele substitui", () => {
-  for (const [classe, destino] of Object.entries(MAPA)) expect(corDoToken(destino), `${classe} -> ${destino}`).toBe(corDaClasse(classe));
+  for (const [classe, destino] of Object.entries(MAPA)) {
+    // AA_ESCURO: valor mudado de propósito para passar AA no escuro (pedido do dono, 14/12). A entrada precisa
+    // existir e dizer o antes/depois; o pixel diferente é o pedido, não o acidente.
+    if (Object.hasOwn(AA_ESCURO, destino)) {
+      expect(AA_ESCURO[destino as keyof typeof AA_ESCURO], `${destino} sem o antes/depois medido`).toMatch(/->/);
+      expect(corDoToken(destino), `${classe} -> ${destino} está em AA_ESCURO mas não mudou`).not.toBe(corDaClasse(classe));
+      continue;
+    }
+    expect(corDoToken(destino), `${classe} -> ${destino}`).toBe(corDaClasse(classe));
+  }
 });
 test("tokens de papel igual compartilham o valor no claro", () => {
   const cinzas = ["--texto-secundario", "--texto-secundario-2", "--texto-secundario-3"];

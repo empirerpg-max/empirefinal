@@ -172,6 +172,25 @@ async function capturar(base, rotaCompleta, largura, perfil, caminhosDoDepois = 
       textos: lista.map((el) => (el ? el.textContent : null)),
     };
   }, caminhosDoDepois);
+  // Exceção nomeada `aa-contraste-escuro` (fase 5, aprovada pelo dono em 14/12): três textos cinzas reprovavam AA
+  // (4,5:1) no Modo ESCURO e o dono mandou consertar, aceitando que a versão anterior mudasse NESSES CINZAS. Em vez
+  // de deixar a etapa vermelha para sempre, os dois valores novos entram nos DOIS lados antes da foto — a lição da
+  // `ganchos-r24`: aplicado só de um lado, uma base que já os tenha (a da próxima fase) faria a etapa reprovar por
+  // causa da própria exceção. Assim a comparação continua provando tudo o mais, e o que muda é só o que foi
+  // aprovado: dois valores de cor, nomeados em AA_ESCURO (scripts/mapa-cores.mjs), com o antes/depois medido.
+  // A folha do claro é reafirmada para a injeção não vazar para o outro tema. Some na fase 6, quando a base tiver.
+  const jaTinha = await page.evaluate((novos) => {
+    const r = getComputedStyle(document.documentElement);
+    const igual = Object.entries(novos).every(([k, v]) => r.getPropertyValue(k).trim() === v);
+    const st = document.createElement('style');
+    st.textContent =
+      ':root,.dark{--texto-secundario-2:oklch(61% 0 0);--texto-secundario-80:color-mix(in oklab, var(--texto-secundario) 80%, transparent)}' +
+      '.tema-claro{--texto-secundario-2:#565068;--texto-secundario-80:#565068}';
+    document.head.append(st);
+    return igual;
+  }, { '--texto-secundario-2': 'oklch(61% 0 0)' });
+  if (jaTinha) aaJaNaBase++; else aaAplicada++;
+  await page.waitForTimeout(120);
   // A foto sai ANTES de mascarar o texto (o texto mascarado mudaria o layout).
   const png = await page.screenshot({ fullPage: true, animations: 'disabled' });
   const html = await page.evaluate((caminhos) => {
@@ -187,6 +206,9 @@ async function capturar(base, rotaCompleta, largura, perfil, caminhosDoDepois = 
   await ctx.close();
   return { html, png, erros, cedo, caminhos: achadas.caminhos, caixas: achadas.caixas, textos: achadas.textos };
 }
+
+// Exceção `aa-contraste-escuro`: quantas capturas precisaram dos valores novos e quantas já os tinham.
+let aaAplicada = 0, aaJaNaBase = 0;
 
 /** Par de capturas: o DEPOIS primeiro (ele tem o atributo), o ANTES pelos mesmos caminhos. */
 async function capturarPar(rota, largura, perfil) {
@@ -363,5 +385,7 @@ else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada e
 if (ganchosR24 > 0) console.log(`exceção "ganchos-r24" usada em ${ganchosR24} gancho(s) tirado(s) do HTML dos DOIS lados (R24, aprovada pelo dono em 10/12)`);
 if (scriptTema > 0) console.log(`exceção "script-tema" usada em ${scriptTema} bloco(s) de <script> do tema tirado(s) do HTML dos DOIS lados (fase 5, aprovada pelo dono em 13/12)`);
 if (tokensDeCor > 0) console.log(`exceção "tokens-de-cor" usada em ${tokensDeCor} classe(s) de cor traduzida(s) para token no HTML dos DOIS lados (fase 5)`);
+if (aaAplicada > 0) console.log(`exceção "aa-contraste-escuro" usada em ${aaAplicada} captura(s): os dois cinzas que subiram para passar AA no escuro entram nos DOIS lados (fase 5, aprovada pelo dono em 14/12; o antes/depois medido está em AA_ESCURO, scripts/mapa-cores.mjs)`);
+if (aaAplicada === 0 && aaJaNaBase > 0) console.log(`AVISO exceção "aa-contraste-escuro" não precisou agir: a base já tem os valores novos em ${aaJaNaBase} captura(s) — tire-a daqui e tire AA_ESCURO do mapa (fase 6)`);
 console.log(falhas.length ? `\n${falhas.length} diferença(s) em ${total} combinações: ${falhas.join(', ')} (veja saida/anterior-diff/)` : `\n0 diferenças (${total} combinações)`);
 process.exit(falhas.length ? 1 : 0);
