@@ -455,6 +455,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-icone-rosado-500: var(--icone-rosado-500);
   --color-icone-vermelho-500: var(--icone-vermelho-500);
   --color-texto-principal: var(--texto-principal);
+  --color-texto-principal-70: var(--texto-principal-70);
+  --color-texto-principal-60: var(--texto-principal-60);
+  --color-texto-principal-40: var(--texto-principal-40);
   --color-texto-sobre-midia-85: var(--texto-sobre-midia-85);
   --color-texto-sobre-midia-70: var(--texto-sobre-midia-70);
   --color-texto-sobre-midia-60: var(--texto-sobre-midia-60);
@@ -894,6 +897,11 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
 
   /* Lote B (Task 8): tokens de Charts/Imprensa/Gênero (valores = a cor crua que substituem). */
   --texto-principal: var(--color-white);
+  /* Branco translúcido sobre SUPERFÍCIE (não sobre foto): no escuro vale exatamente o
+     `text-white/N` que substitui — pixel idêntico; no claro vira o cinza de texto de apoio. */
+  --texto-principal-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-principal-60: color-mix(in oklab, var(--color-white) 60%, transparent);
+  --texto-principal-40: color-mix(in oklab, var(--color-white) 40%, transparent);
   /* Mesmo valor nos dois temas: texto/borda em cima de foto, vídeo ou leitor de tela preta. */
   --texto-sobre-midia-85: color-mix(in oklab, var(--color-white) 85%, transparent);
   --texto-sobre-midia-70: color-mix(in oklab, var(--color-white) 70%, transparent);
@@ -1312,6 +1320,10 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
 
   /* Lote B (Task 8): tokens de Charts/Imprensa/Gênero. */
   --texto-principal: #16131f;
+  /* Mesmo papel dos --texto-secundario-*: no claro compartilham o valor (catraca). */
+  --texto-principal-70: #565068;
+  --texto-principal-60: #565068;
+  --texto-principal-40: #565068;
   --texto-sobre-midia-85: rgba(255, 255, 255, 0.85);
   --texto-sobre-midia-70: rgba(255, 255, 255, 0.7);
   --texto-sobre-midia-60: rgba(255, 255, 255, 0.6);
