@@ -1275,7 +1275,10 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --texto-ceu-300: #0369a1;
   --texto-ceu-400: #0369a1;
   --texto-esmeralda-300: #047354;
-  --texto-esmeralda-400: #047354;
+  /* 14/12: era #047354 (5,41:1 na página). O selo de likes pinta esta tinta sobre o PRÓPRIO
+     tingido esmeralda (`bg-fundo-esmeralda-500-20`), que compõe para ~#b9dbdb — ali dava
+     3,97:1. Um tom mais fundo resolve o selo (5,15:1) e melhora todo o resto (6 a 7,6:1). */
+  --texto-esmeralda-400: #036045;
   --texto-esmeralda-400-80: #047354;
   --texto-esmeralda-500: #047354;
   --texto-esmeralda-500-30: #047354;
