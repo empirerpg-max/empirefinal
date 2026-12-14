@@ -80,7 +80,7 @@ export function TvMiniPlayer() {
         <button
           type="button"
           onClick={close}
-          className="size-6 shrink-0 rounded-full hover:bg-superficie-2 grid place-items-center text-texto-secundario-4 hover:text-white"
+          className="size-6 shrink-0 rounded-full hover:bg-superficie-2 grid place-items-center text-texto-secundario-4 hover:text-texto-principal"
           aria-label="Fechar transmissão"
         >
           <X className="size-3.5" />

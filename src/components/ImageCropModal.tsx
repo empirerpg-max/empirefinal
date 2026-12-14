@@ -190,7 +190,7 @@ export function ImageCropModal({
           <h3 className="text-sm font-black text-white">{title}</h3>
           <button
             onClick={onCancel}
-            className="size-8 rounded-full grid place-items-center text-texto-secundario-4 hover:text-white hover:bg-superficie-2 transition"
+            className="size-8 rounded-full grid place-items-center text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-2 transition"
           >
             <X className="size-4" />
           </button>
@@ -214,7 +214,7 @@ export function ImageCropModal({
                         aria-pressed={marcada}
                         onClick={() => setIProporcao(i)}
                         className={`toque-44 flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-bold ${
-                          marcada ? "border-transparent bg-white text-black" : "border-linha-3 bg-superficie-2 text-white"
+                          marcada ? "border-transparent bg-white text-black" : "border-linha-3 bg-superficie-2 text-texto-principal"
                         }`}
                       >
                         <span className="break-words">{pr.rotulo}</span>
@@ -276,7 +276,7 @@ export function ImageCropModal({
         <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-linha">
           <button
             onClick={onCancel}
-            className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-white hover:bg-superficie-1 transition shrink-0"
+            className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1 transition shrink-0"
           >
             Cancelar
           </button>
@@ -284,7 +284,7 @@ export function ImageCropModal({
             <button
               onClick={onUseOriginal}
               disabled={!rawSrc}
-              className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-white hover:bg-superficie-1 transition disabled:opacity-50 whitespace-nowrap"
+              className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1 transition disabled:opacity-50 whitespace-nowrap"
             >
               Usar original
             </button>

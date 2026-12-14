@@ -69,7 +69,7 @@ function AlbumAntigoDetail() {
             <Link
               to="/empire-play/gestao/album-antigo"
               search={{ id: album.id }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-superficie-2 text-white/80 hover:bg-superficie-4 text-xs font-bold"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-superficie-2 text-texto-principal-80 hover:bg-superficie-4 text-xs font-bold"
             >
               <Pencil className="size-3.5" /> Editar
             </Link>

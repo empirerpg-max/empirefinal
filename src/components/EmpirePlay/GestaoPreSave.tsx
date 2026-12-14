@@ -736,7 +736,7 @@ function NovaCampanhaForm({
           <select
             value={artista}
             onChange={(e) => setArtista(e.target.value)}
-            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-white"
+            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
           >
             {profile.associatedArtists.map((art) => (
               <option key={art} value={art}>
@@ -749,7 +749,7 @@ function NovaCampanhaForm({
             value={artista}
             onChange={(e) => setArtista(e.target.value)}
             placeholder="Ex: Taylor Swift"
-            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-white"
+            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
           />
         )}
       </div>
@@ -760,7 +760,7 @@ function NovaCampanhaForm({
           value={tituloAlbum}
           onChange={(e) => setTituloAlbum(e.target.value)}
           placeholder="Ex: Midnights"
-          className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-white"
+          className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
         />
       </div>
 
@@ -769,7 +769,7 @@ function NovaCampanhaForm({
         <select
           value={tipoAlbum}
           onChange={(e) => setTipoAlbum(e.target.value)}
-          className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-white"
+          className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
         >
           {TIPOS_ALBUM.map((tipo) => (
             <option key={tipo} value={tipo}>
@@ -788,7 +788,7 @@ function NovaCampanhaForm({
             type="button"
             onClick={() => setTotalFaixasCount((n) => Math.max(1, n - 1))}
             disabled={totalFaixasCount <= 1}
-            className="size-10 shrink-0 rounded-xl bg-fundo-neutro-900 border border-linha text-white flex items-center justify-center disabled:opacity-30"
+            className="size-10 shrink-0 rounded-xl bg-fundo-neutro-900 border border-linha text-texto-principal flex items-center justify-center disabled:opacity-30"
           >
             <Minus className="size-4" />
           </button>
@@ -798,13 +798,13 @@ function NovaCampanhaForm({
             max={30}
             value={totalFaixasCount}
             onChange={(e) => setTotalFaixasCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-            className="w-16 text-center bg-fundo-neutro-900 border border-linha rounded-xl px-2 py-2 text-sm text-white"
+            className="w-16 text-center bg-fundo-neutro-900 border border-linha rounded-xl px-2 py-2 text-sm text-texto-principal"
           />
           <button
             type="button"
             onClick={() => setTotalFaixasCount((n) => Math.min(30, n + 1))}
             disabled={totalFaixasCount >= 30}
-            className="size-10 shrink-0 rounded-xl bg-fundo-neutro-900 border border-linha text-white flex items-center justify-center disabled:opacity-30"
+            className="size-10 shrink-0 rounded-xl bg-fundo-neutro-900 border border-linha text-texto-principal flex items-center justify-center disabled:opacity-30"
           >
             <Plus className="size-4" />
           </button>
@@ -950,7 +950,7 @@ function NovaCampanhaForm({
             type="date"
             value={dataLancamento}
             onChange={(e) => setDataLancamento(e.target.value)}
-            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-white"
+            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
           />
         </div>
         <div>
@@ -1845,7 +1845,7 @@ function MissaoModal({
                       )
                     }
                     placeholder="Pergunta"
-                    className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-sm text-white"
+                    className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-sm text-texto-principal"
                   />
                   <textarea
                     value={p.resposta}
@@ -1855,7 +1855,7 @@ function MissaoModal({
                       )
                     }
                     placeholder="Resposta"
-                    className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-sm text-white"
+                    className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-sm text-texto-principal"
                   />
                 </div>
               ))}

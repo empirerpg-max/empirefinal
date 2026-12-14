@@ -246,7 +246,7 @@ export function LancarFaixaAlbumModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[200] bg-fundo-neutro-950 flex flex-col overflow-hidden text-white">
+    <div className="fixed inset-0 z-[200] bg-fundo-neutro-950 flex flex-col overflow-hidden text-texto-principal">
       <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-3 border-b border-linha">
         <div>
           <p className="text-[10px] font-black uppercase tracking-[0.14em] text-texto-esmeralda-400">Gestão</p>
@@ -268,7 +268,7 @@ export function LancarFaixaAlbumModal({
             <select
               value={artista}
               onChange={(e) => setArtista(e.target.value)}
-              className="w-full px-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-esmeralda-500"
+              className="w-full px-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-texto-principal focus:outline-none focus:border-linha-esmeralda-500"
             >
               {associatedArtists.map((a) => (
                 <option key={a} value={a}>
@@ -288,7 +288,7 @@ export function LancarFaixaAlbumModal({
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar faixa ou álbum..."
-                className="w-full pl-10 pr-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
+                className="w-full pl-10 pr-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
               />
             </div>
 
@@ -352,7 +352,7 @@ export function LancarFaixaAlbumModal({
                 <select
                   value={tipoSingle}
                   onChange={(e) => setTipoSingle(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-white focus:outline-none focus:border-linha-esmeralda-500"
+                  className="w-full px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500"
                 >
                   {TIPOS_SINGLE_FAIXA.map((t) => (
                     <option key={t} value={t}>
@@ -368,7 +368,7 @@ export function LancarFaixaAlbumModal({
                 <select
                   value={tipoMusica}
                   onChange={(e) => setTipoMusica(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-white focus:outline-none focus:border-linha-esmeralda-500"
+                  className="w-full px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500"
                 >
                   {TIPOS_MUSICA_FAIXA.map((t) => (
                     <option key={t} value={t}>
@@ -397,7 +397,7 @@ export function LancarFaixaAlbumModal({
                     onChange={setFoco}
                     obrigatorio
                     disabled={publicando}
-                    className="w-full min-w-0 px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-white focus:outline-none focus:border-linha-esmeralda-500 disabled:opacity-50"
+                    className="w-full min-w-0 px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500 disabled:opacity-50"
                   />
                 )}
               </div>
@@ -419,7 +419,7 @@ export function LancarFaixaAlbumModal({
                         setParticipantes(next);
                       }}
                       placeholder="Nome do artista"
-                      className="flex-1 px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
+                      className="flex-1 px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
                     />
                     {participantes.length > 1 && (
                       <button
@@ -478,7 +478,7 @@ export function LancarFaixaAlbumModal({
                 value={audioUrlInput}
                 onChange={(e) => setAudioUrlInput(e.target.value)}
                 placeholder="Link do Drive ou YouTube"
-                className="w-full px-4 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
+                className="w-full px-4 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
               />
               <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold text-texto-secundario-4 hover:text-white">
                 <Upload className="size-3.5 text-texto-esmeralda-400" />
@@ -499,7 +499,7 @@ export function LancarFaixaAlbumModal({
                 onChange={(e) => setLetra(e.target.value)}
                 rows={6}
                 placeholder="Cole ou digite a letra completa..."
-                className="w-full px-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 resize-y"
+                className="w-full px-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 resize-y"
               />
             </div>
 

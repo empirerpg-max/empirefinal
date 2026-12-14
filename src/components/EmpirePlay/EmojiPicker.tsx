@@ -133,7 +133,7 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-full text-texto-secundario-2 hover:text-white hover:bg-superficie-2 shrink-0"
+          className="p-1 rounded-full text-texto-secundario-2 hover:text-texto-principal hover:bg-superficie-2 shrink-0"
         >
           <X className="size-3.5" />
         </button>

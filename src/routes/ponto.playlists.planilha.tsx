@@ -266,7 +266,7 @@ function PontoPlaylistsPlanilha() {
               value={buscaMusica}
               onChange={(e) => setBuscaMusica(e.target.value)}
               placeholder="Buscar música..."
-              className="w-full h-10 bg-fundo-neutro-900 border border-linha rounded-xl pl-10 pr-4 text-sm font-bold text-white placeholder:text-texto-neutro-600 outline-none focus:border-linha-esmeralda-500-40 transition-colors"
+              className="w-full h-10 bg-fundo-neutro-900 border border-linha rounded-xl pl-10 pr-4 text-sm font-bold text-texto-principal placeholder:text-texto-neutro-600 outline-none focus:border-linha-esmeralda-500-40 transition-colors"
             />
           </div>
         )}
@@ -423,7 +423,7 @@ function PontoPlaylistsPlanilha() {
                 value={buscaLista}
                 onChange={(e) => setBuscaLista(e.target.value)}
                 placeholder="Buscar música..."
-                className="w-full h-10 bg-fundo-neutro-900 border border-linha rounded-xl pl-10 pr-4 text-sm font-bold text-white placeholder:text-texto-neutro-600 outline-none focus:border-linha-esmeralda-500-40 transition-colors"
+                className="w-full h-10 bg-fundo-neutro-900 border border-linha rounded-xl pl-10 pr-4 text-sm font-bold text-texto-principal placeholder:text-texto-neutro-600 outline-none focus:border-linha-esmeralda-500-40 transition-colors"
               />
             </div>
           )}

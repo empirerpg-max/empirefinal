@@ -276,13 +276,13 @@ export const FaixaEditor: React.FC<{
             value={faixa.titulo}
             onChange={(e) => onChange({ titulo: e.target.value })}
             placeholder={`Título da faixa #${faixa.num}`}
-            className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+            className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select
               value={faixa.tipoSingle || "TRACKLIST ALBUM"}
               onChange={(e) => onChange({ tipoSingle: e.target.value })}
-              className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-white focus:border-linha-esmeralda-500 focus:outline-none"
+              className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
             >
               {TIPOS_SINGLE.map((t) => (
                 <option key={t} value={t}>
@@ -293,7 +293,7 @@ export const FaixaEditor: React.FC<{
             <select
               value={faixa.tipoMusica || "SOLO"}
               onChange={(e) => onChange({ tipoMusica: e.target.value })}
-              className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-white focus:border-linha-esmeralda-500 focus:outline-none"
+              className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
             >
               {TIPOS_MUSICA.map((t) => (
                 <option key={t} value={t}>
@@ -307,7 +307,7 @@ export const FaixaEditor: React.FC<{
             value={faixa.mediaUrl || ""}
             onChange={(e) => onChange({ mediaUrl: e.target.value })}
             placeholder="Link do Drive ou YouTube (áudio)"
-            className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+            className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
           />
           <div className="flex items-center gap-2">
             <div className="h-px flex-1 bg-superficie-1" />
@@ -340,7 +340,7 @@ export const FaixaEditor: React.FC<{
                     onChange({ participantes: atualizados });
                   }}
                   placeholder="Nome do artista"
-                  className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                  className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -371,7 +371,7 @@ export const FaixaEditor: React.FC<{
             value={faixa.letra || ""}
             onChange={(e) => onChange({ letra: e.target.value })}
             placeholder="Letra da música (opcional)"
-            className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+            className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
           />
           <label className="flex items-center gap-2 text-[11px] text-texto-secundario-4">
             <input
@@ -391,7 +391,7 @@ export const FaixaEditor: React.FC<{
                 value={faixa.foco || ""}
                 onChange={(v) => onChange({ foco: v })}
                 obrigatorio
-                className="w-full min-w-0 bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-white focus:border-linha-esmeralda-500 focus:outline-none disabled:opacity-50"
+                className="w-full min-w-0 bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none disabled:opacity-50"
               />
             </div>
           )}
@@ -416,7 +416,7 @@ export const FaixaEditor: React.FC<{
                 value={faixa.buscaQuery || ""}
                 onChange={(e) => onChange({ buscaQuery: e.target.value })}
                 placeholder="Busque a música já lançada nos charts..."
-                className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                className="w-full bg-fundo-neutro-950 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
               />
               {(faixa.buscaQuery || "").trim().length > 0 && (
                 <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
@@ -1690,7 +1690,7 @@ export const Gestao: React.FC<{
             </div>
             <button
               onClick={() => setIsEditModalOpen(true)}
-              className="px-3.5 py-2 rounded-full bg-fundo-neutro-900 border border-linha text-[11px] font-bold text-texto-secundario-3 hover:text-white hover:border-linha-4 transition flex items-center gap-1.5 shrink-0"
+              className="px-3.5 py-2 rounded-full bg-fundo-neutro-900 border border-linha text-[11px] font-bold text-texto-secundario-3 hover:text-texto-principal hover:border-linha-4 transition flex items-center gap-1.5 shrink-0"
             >
               <Pencil className="size-3.5 text-texto-esmeralda-400" />
               <span className="hidden sm:inline">Editar meus materiais</span>
@@ -1845,7 +1845,7 @@ export const Gestao: React.FC<{
           <div className="flex items-center gap-3">
             <button
               onClick={() => setShowLanding(true)}
-              className="size-9 shrink-0 rounded-full bg-fundo-neutro-900 border border-linha text-texto-secundario-3 hover:text-white hover:border-linha-4 transition grid place-items-center"
+              className="size-9 shrink-0 rounded-full bg-fundo-neutro-900 border border-linha text-texto-secundario-3 hover:text-texto-principal hover:border-linha-4 transition grid place-items-center"
               title="Voltar ao início da Gestão"
             >
               <span className="sr-only">Voltar</span>←
@@ -1866,7 +1866,7 @@ export const Gestao: React.FC<{
             </div>
             <button
               onClick={() => setIsEditModalOpen(true)}
-              className="px-3.5 py-2 rounded-full bg-fundo-neutro-900 border border-linha text-[11px] font-bold text-texto-secundario-3 hover:text-white hover:border-linha-4 transition flex items-center gap-1.5 shrink-0"
+              className="px-3.5 py-2 rounded-full bg-fundo-neutro-900 border border-linha text-[11px] font-bold text-texto-secundario-3 hover:text-texto-principal hover:border-linha-4 transition flex items-center gap-1.5 shrink-0"
             >
               <Pencil className="size-3.5 text-texto-esmeralda-400" />
               <span className="hidden sm:inline">Editar meus materiais</span>
@@ -1884,7 +1884,7 @@ export const Gestao: React.FC<{
                 className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition ${
                   activeTab === "musica"
                     ? "bg-fundo-esmeralda-500 text-black"
-                    : "text-texto-secundario-4 hover:text-white hover:bg-superficie-1"
+                    : "text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1"
                 }`}
               >
                 <Music className="size-4" />
@@ -1899,7 +1899,7 @@ export const Gestao: React.FC<{
                 className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition ${
                   activeTab === "video"
                     ? "bg-fundo-esmeralda-500 text-black"
-                    : "text-texto-secundario-4 hover:text-white hover:bg-superficie-1"
+                    : "text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1"
                 }`}
               >
                 <Tv className="size-4" />
@@ -1914,7 +1914,7 @@ export const Gestao: React.FC<{
                 className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition ${
                   activeTab === "album"
                     ? "bg-fundo-esmeralda-500 text-black shadow-lg shadow-fundo-esmeralda-500-20"
-                    : "text-texto-secundario-4 hover:text-white hover:bg-superficie-1"
+                    : "text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1"
                 }`}
               >
                 <Disc className="size-4" />
@@ -1966,7 +1966,7 @@ export const Gestao: React.FC<{
                     value={dataLancamentoAntigo}
                     onChange={(e) => setDataLancamentoAntigo(e.target.value)}
                     max={new Date().toISOString().slice(0, 10)}
-                    className="w-full p-3 rounded-xl bg-fundo-neutro-950-60 border border-linha text-white text-sm"
+                    className="w-full p-3 rounded-xl bg-fundo-neutro-950-60 border border-linha text-texto-principal text-sm"
                   />
                   <p className="text-[11px] text-texto-secundario-4">
                     A música entra nos charts já na semana correspondente a essa data (em vez de
@@ -2099,7 +2099,7 @@ export const Gestao: React.FC<{
                         onClick={() => setOpcaoChart(op.value)}
                         className={`text-left p-4 rounded-2xl border cursor-pointer transition flex flex-col gap-2 ${
                           ativo
-                            ? "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500-30 text-white"
+                            ? "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500-30 text-texto-principal"
                             : "bg-fundo-neutro-950-60 border-linha-2 text-texto-secundario-4 hover:border-linha-4"
                         }`}
                       >
@@ -2237,7 +2237,7 @@ export const Gestao: React.FC<{
                       onChange={(valor) => handleParticipanteChange(idx, valor)}
                       placeholder={`Artista participante #${idx + 2}`}
                       extras={knownArtists}
-                      className="w-full bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                      className="w-full bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                     />
                     {participantes.length > 1 && (
                       <button
@@ -2304,7 +2304,7 @@ export const Gestao: React.FC<{
                     value={mediaUrlInput}
                     onChange={(e) => setMediaUrlInput(e.target.value)}
                     placeholder="Cole o Link (YouTube, Google Drive, MP3 URL) ou selecione abaixo"
-                    className="w-full bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none mb-2"
+                    className="w-full bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none mb-2"
                   />
                   <div className="flex items-center gap-4 bg-fundo-neutro-950 p-4 rounded-2xl border border-linha">
                     <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha flex items-center justify-center text-texto-secundario-2">
@@ -2340,7 +2340,7 @@ export const Gestao: React.FC<{
                   value={letraInput}
                   onChange={(e) => setLetraInput(e.target.value)}
                   placeholder="Cole aqui a letra completa da música..."
-                  className="w-full bg-fundo-neutro-950 border border-linha rounded-xl p-4 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                  className="w-full bg-fundo-neutro-950 border border-linha rounded-xl p-4 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                 />
               </div>
 
@@ -2393,7 +2393,7 @@ export const Gestao: React.FC<{
                     value={dataLancamentoAntigo}
                     onChange={(e) => setDataLancamentoAntigo(e.target.value)}
                     max={new Date().toISOString().slice(0, 10)}
-                    className="w-full p-3 rounded-xl bg-fundo-neutro-950-60 border border-linha text-white text-sm"
+                    className="w-full p-3 rounded-xl bg-fundo-neutro-950-60 border border-linha text-texto-principal text-sm"
                   />
                   <p className="text-[11px] text-texto-secundario-4">
                     Vídeo antigo só pode ser vinculado a uma música que já existe no catálogo —
@@ -2616,7 +2616,7 @@ export const Gestao: React.FC<{
                   value={descricaoInput}
                   onChange={(e) => setDescricaoInput(e.target.value)}
                   placeholder="Descreva detalhes, sinopse ou contexto do vídeo..."
-                  className="w-full bg-fundo-neutro-950 border border-linha rounded-xl p-4 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                  className="w-full bg-fundo-neutro-950 border border-linha rounded-xl p-4 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                 />
               </div>
 
@@ -2632,7 +2632,7 @@ export const Gestao: React.FC<{
                       onChange={(valor) => handleParticipanteChange(idx, valor)}
                       placeholder={`Participante #${idx + 2}`}
                       extras={knownArtists}
-                      className="w-full bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                      className="w-full bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                     />
                     {participantes.length > 1 && (
                       <button
@@ -2703,7 +2703,7 @@ export const Gestao: React.FC<{
                     value={mediaUrlInput}
                     onChange={(e) => setMediaUrlInput(e.target.value)}
                     placeholder="Cole o Link (YouTube, Drive, MP4 URL) ou selecione abaixo"
-                    className="w-full bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none mb-2"
+                    className="w-full bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none mb-2"
                   />
                   <div className="flex items-center gap-4 bg-fundo-neutro-950 p-4 rounded-2xl border border-linha">
                     <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha flex items-center justify-center text-texto-secundario-2">
@@ -2794,7 +2794,7 @@ export const Gestao: React.FC<{
                         : setDataLancamentoRetroativo(e.target.value)
                     }
                     max={new Date().toISOString().slice(0, 10)}
-                    className="w-full p-3 rounded-xl bg-fundo-neutro-950-60 border border-linha text-white text-sm"
+                    className="w-full p-3 rounded-xl bg-fundo-neutro-950-60 border border-linha text-texto-principal text-sm"
                   />
                   {!materialAntigo && (
                     <p className="text-[11px] text-texto-secundario-4">
@@ -2816,7 +2816,7 @@ export const Gestao: React.FC<{
                     onClick={() => setAlbumObjetivo("a")}
                     className={`p-4 rounded-2xl border cursor-pointer transition flex flex-col justify-between ${
                       albumObjetivo === "a"
-                        ? "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500 text-white"
+                        ? "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500 text-texto-principal"
                         : "bg-fundo-neutro-950-60 border-linha-2 text-texto-secundario-4 hover:border-linha-4"
                     }`}
                   >
@@ -2829,7 +2829,7 @@ export const Gestao: React.FC<{
                     onClick={() => setAlbumObjetivo("b")}
                     className={`p-4 rounded-2xl border cursor-pointer transition flex flex-col justify-between ${
                       albumObjetivo === "b"
-                        ? "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500 text-white"
+                        ? "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500 text-texto-principal"
                         : "bg-fundo-neutro-950-60 border-linha-2 text-texto-secundario-4 hover:border-linha-4"
                     }`}
                   >
@@ -2926,7 +2926,7 @@ export const Gestao: React.FC<{
                         type="button"
                         onClick={() => setTotalFaixasCount((n) => Math.max(1, n - 1))}
                         disabled={totalFaixasCount <= 1}
-                        className="size-11 shrink-0 rounded-xl bg-fundo-neutro-950 border border-linha text-white flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30 disabled:active:scale-100"
+                        className="size-11 shrink-0 rounded-xl bg-fundo-neutro-950 border border-linha text-texto-principal flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30 disabled:active:scale-100"
                         aria-label="Diminuir quantidade de faixas"
                       >
                         <Minus className="size-4" />
@@ -2940,13 +2940,13 @@ export const Gestao: React.FC<{
                         onChange={(e) =>
                           setTotalFaixasCount(Math.max(1, parseInt(e.target.value, 10) || 1))
                         }
-                        className="w-16 text-center bg-fundo-neutro-950 border border-linha rounded-xl px-2 py-2.5 text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                        className="w-16 text-center bg-fundo-neutro-950 border border-linha rounded-xl px-2 py-2.5 text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => setTotalFaixasCount((n) => Math.min(30, n + 1))}
                         disabled={totalFaixasCount >= 30}
-                        className="size-11 shrink-0 rounded-xl bg-fundo-neutro-950 border border-linha text-white flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30 disabled:active:scale-100"
+                        className="size-11 shrink-0 rounded-xl bg-fundo-neutro-950 border border-linha text-texto-principal flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30 disabled:active:scale-100"
                         aria-label="Aumentar quantidade de faixas"
                       >
                         <Plus className="size-4" />
@@ -3000,7 +3000,7 @@ export const Gestao: React.FC<{
                                   updated[idx] = { ...updated[idx], disco: novoDisco };
                                   setFaixasConfig(updated);
                                 }}
-                                className="w-14 text-center bg-fundo-neutro-950 border border-linha rounded-lg px-1 py-1 text-xs text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                                className="w-14 text-center bg-fundo-neutro-950 border border-linha rounded-lg px-1 py-1 text-xs text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                               />
                             </div>
                           )}
@@ -3059,7 +3059,7 @@ export const Gestao: React.FC<{
                         value={capaUrlAlbumInput}
                         onChange={(e) => setCapaUrlAlbumInput(e.target.value)}
                         placeholder="Ou cole o link da capa (Drive) aqui"
-                        className="w-full px-3 py-2 rounded-xl bg-fundo-neutro-950 border border-linha text-xs text-white placeholder:text-texto-neutro-600 focus:outline-none focus:border-linha-esmeralda-500-50"
+                        className="w-full px-3 py-2 rounded-xl bg-fundo-neutro-950 border border-linha text-xs text-texto-principal placeholder:text-texto-neutro-600 focus:outline-none focus:border-linha-esmeralda-500-50"
                       />
                     </div>
 
@@ -3211,7 +3211,7 @@ export const Gestao: React.FC<{
                           onChange={(e) =>
                             setSubstNovasFaixasCount(Math.max(0, parseInt(e.target.value, 10) || 0))
                           }
-                          className="w-32 bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                          className="w-32 bg-fundo-neutro-950 border border-linha rounded-xl px-4 py-2.5 text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                         />
                       </div>
 
@@ -3269,7 +3269,7 @@ export const Gestao: React.FC<{
                             value={capaUrlAlbumInput}
                             onChange={(e) => setCapaUrlAlbumInput(e.target.value)}
                             placeholder="Ou cole o link da nova capa (Drive) aqui"
-                            className="w-full px-3 py-2 rounded-xl bg-fundo-neutro-950 border border-linha text-xs text-white placeholder:text-texto-neutro-600 focus:outline-none focus:border-linha-esmeralda-500-50"
+                            className="w-full px-3 py-2 rounded-xl bg-fundo-neutro-950 border border-linha text-xs text-texto-principal placeholder:text-texto-neutro-600 focus:outline-none focus:border-linha-esmeralda-500-50"
                           />
                         </div>
 

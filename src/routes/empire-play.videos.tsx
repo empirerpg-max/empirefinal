@@ -164,7 +164,7 @@ function EmpirePlayVideos() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar vídeos ou artistas..."
-            className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-900-80 border border-linha rounded-xl text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-vermelho-500 transition"
+            className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-900-80 border border-linha rounded-xl text-xs sm:text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-vermelho-500 transition"
           />
         </div>
       )}
@@ -184,7 +184,7 @@ function EmpirePlayVideos() {
               className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-all shrink-0 border ${
                 activeTag === tag
                   ? "bg-fundo-vermelho-500 text-black border-linha-vermelho-400"
-                  : "bg-superficie-1 text-texto-secundario-4 border-linha hover:text-white hover:border-linha-4"
+                  : "bg-superficie-1 text-texto-secundario-4 border-linha hover:text-texto-principal hover:border-linha-4"
               }`}
             >
               {tag}
@@ -256,7 +256,7 @@ function EmpirePlayVideos() {
                   search={{ tab: v.forumTab || "videos", id: v.id }}
                   onClick={(e) => e.stopPropagation()}
                   title="Ver no Fórum"
-                  className="p-2 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-white transition-all shrink-0"
+                  className="p-2 rounded-lg bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-texto-principal transition-all shrink-0"
                 >
                   <MessageSquare className="size-3.5" />
                 </Link>

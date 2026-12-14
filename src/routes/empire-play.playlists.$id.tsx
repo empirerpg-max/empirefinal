@@ -104,7 +104,7 @@ function PlaylistView() {
             <Link
               to="/empire-play/playlists/$id/editar"
               params={{ id }}
-              className="px-3 py-2 rounded-full bg-superficie-1 border border-linha text-xs font-bold text-white inline-flex items-center gap-1"
+              className="px-3 py-2 rounded-full bg-superficie-1 border border-linha text-xs font-bold text-texto-principal inline-flex items-center gap-1"
             >
               <Edit className="size-3.5" /> Editar
             </Link>

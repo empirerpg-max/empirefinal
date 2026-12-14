@@ -334,6 +334,8 @@ export const RENOMES = {
   "text-texto-principal-60": "text-white/60",
   "text-texto-principal-40": "text-white/40",
   "text-texto-principal-90": "text-white/90",
+  "text-texto-principal-80": "text-white/80",
+  "text-texto-principal-50": "text-white/50",
   // branco sobre foto -> token de sobre-mídia (mesmo valor nos dois temas)
   "text-texto-sobre-midia": "text-white",
   "text-texto-sobre-midia-suave": "text-white/80",

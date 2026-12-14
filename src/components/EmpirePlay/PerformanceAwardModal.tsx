@@ -133,7 +133,7 @@ export function PerformanceAwardModal({ telegramId, onClose, onSubmitted }: Perf
                 }}
                 placeholder="https://..."
                 disabled={!!arquivo}
-                className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm text-white outline-none focus:border-linha-esmeralda-500-50 transition disabled:opacity-40"
+                className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm text-texto-principal outline-none focus:border-linha-esmeralda-500-50 transition disabled:opacity-40"
               />
             </div>
 

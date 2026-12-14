@@ -220,7 +220,7 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
               <button
                 type="button"
                 onClick={onTentarDeNovo}
-                className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-linha bg-superficie-1 px-4 py-2 text-xs font-black text-white hover:bg-superficie-2 active:scale-95 transition"
+                className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-linha bg-superficie-1 px-4 py-2 text-xs font-black text-texto-principal hover:bg-superficie-2 active:scale-95 transition"
               >
                 <RotateCw className="size-3.5 shrink-0" />
                 <span className="truncate">Tentar de novo</span>

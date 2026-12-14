@@ -210,7 +210,7 @@ function RegistroAlbumPendente() {
               type="button"
               disabled={!!ocupado}
               onClick={() => agir(p.id, "descartar")}
-              className="min-w-0 flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-superficie-1 text-white/80 font-black text-xs uppercase disabled:opacity-50"
+              className="min-w-0 flex items-center justify-center gap-2 px-3 py-2 rounded-full bg-superficie-1 text-texto-principal-80 font-black text-xs uppercase disabled:opacity-50"
             >
               <Trash2 className="size-4 shrink-0" />
               <span className="truncate">Descartar</span>
