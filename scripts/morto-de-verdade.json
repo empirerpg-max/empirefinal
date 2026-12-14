@@ -7,9 +7,6 @@
   "src/components/ui/toggle.tsx",
   "src/components/ui/tooltip.tsx",
   "src/hooks/use-mobile.tsx",
-  "src/integrations/supabase/auth-middleware.ts",
   "src/integrations/supabase/client.server.ts",
-  "src/lib/kick.functions.ts",
-  "src/services/api.ts",
-  "src/services/telegram.ts"
+  "src/types/index.ts"
 ]
