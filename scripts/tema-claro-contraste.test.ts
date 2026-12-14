@@ -76,11 +76,29 @@ describe("tokens do mapa de cores (Task 6)", () => {
       for (const f of FUNDOS_CLAROS) expect(contraste(cor, temaClaro()[f]!), `${nome} sobre ${f}`).toBeGreaterThanOrEqual(3);
     }
   });
+  // Fundo de MARCA: cor cheia que carrega texto de sobre-mídia (branco), nunca texto
+  // secundário. Pedir tinta cinza legível em cima de vermelho de "Ao vivo" não faz sentido —
+  // o que vale cobrar é o branco. Cada entrada precisa de motivo escrito.
+  const MARCA_SOBRE_MIDIA: Record<string, string> = {
+    "fundo-vermelho-500-90": 'pílula "Ao vivo" (3 usos), sempre com texto branco por cima',
+  };
+
   test("o texto secundário continua legível sobre toda superfície clara opaca do mapa", () => {
     for (const { nome } of entradas.filter((e) => ["bg", "from", "via", "to"].includes(e.uso))) {
+      if (MARCA_SOBRE_MIDIA[nome]) continue;
       const cor = temaClaro()[`--${nome}`]!;
       if (!cor.startsWith("#")) continue;
       expect(contraste(temaClaro()["--texto-secundario"]!, cor), nome).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  test("fundo de marca: o BRANCO de sobre-mídia passa AA em cima dele, no claro", () => {
+    const nomes = Object.keys(MARCA_SOBRE_MIDIA);
+    expect(nomes.length).toBeGreaterThan(0);
+    for (const nome of nomes) {
+      expect(MARCA_SOBRE_MIDIA[nome]!.length, `${nome} precisa de motivo escrito`).toBeGreaterThan(20);
+      const cor = temaClaro()[`--${nome}`]!;
+      expect(cor.startsWith("#"), `${nome} precisa ser opaco no claro (senão compõe com a página)`).toBe(true);
+      expect(contraste(temaClaro()["--texto-sobre-midia"]!, cor), nome).toBeGreaterThanOrEqual(4.5);
     }
   });
   test("os helpers de alfa funcionam", () => {

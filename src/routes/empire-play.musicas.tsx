@@ -79,7 +79,7 @@ function EmpirePlayMusicas() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar músicas ou artistas..."
-            className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-900-80 border border-linha rounded-xl text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition"
+            className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-900-80 border border-linha rounded-xl text-xs sm:text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition"
           />
         </div>
       )}
@@ -154,7 +154,7 @@ function EmpirePlayMusicas() {
                     search={{ tab: m.forumTab || "musicas", id: m.id }}
                     onClick={(e) => e.stopPropagation()}
                     title="Ver no Fórum"
-                    className="p-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-white transition-all"
+                    className="p-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-texto-principal transition-all"
                   >
                     <MessageSquare className="size-4" />
                   </Link>
@@ -164,7 +164,7 @@ function EmpirePlayMusicas() {
                     e.stopPropagation();
                     playSong(m, musicas);
                   }}
-                  className="p-2.5 rounded-xl bg-superficie-1 hover:bg-fundo-esmeralda-500 hover:text-black text-white transition-all"
+                  className="p-2.5 rounded-xl bg-superficie-1 hover:bg-fundo-esmeralda-500 hover:text-black text-texto-principal transition-all"
                 >
                   <Play className="size-4 fill-current" />
                 </button>
@@ -173,7 +173,7 @@ function EmpirePlayMusicas() {
                     e.stopPropagation();
                     setMenuTrack(toPlaylistTrack(m));
                   }}
-                  className="p-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-white transition-all"
+                  className="p-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-texto-principal transition-all"
                 >
                   <MoreVertical className="size-4" />
                 </button>

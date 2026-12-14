@@ -30,7 +30,7 @@ function CapaTelaCheia({ capa, titulo, aoFechar }: { capa: string; titulo: strin
   }, [fechar]);
   return createPortal(
     <div data-capa-cheia="" role="dialog" aria-label={`Capa de ${titulo}`} onClick={() => fechar()} className="fixed inset-0 z-[320] grid place-items-center bg-veu-90 p-4">
-      <button type="button" aria-label="Fechar capa" onClick={(e) => { e.stopPropagation(); fechar(); }} className={`absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-superficie-3 text-white ${CLASSE_TOQUE}`}>
+      <button type="button" aria-label="Fechar capa" onClick={(e) => { e.stopPropagation(); fechar(); }} className={`absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-superficie-3 text-texto-principal ${CLASSE_TOQUE}`}>
         <X aria-hidden="true" className="size-5" />
       </button>
       <SmartImg src={capa} size={1200} alt={titulo} className="max-h-[85dvh] max-w-full rounded-2xl object-contain" />

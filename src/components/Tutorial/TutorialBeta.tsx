@@ -150,7 +150,7 @@ function TemaDetalhes({
               type="button"
               onClick={() => aoAtalho(atalho)}
               // .btn.pri do protótipo: 40 px visíveis, pílula roxa; o toque tem 44 px.
-              className={`relative -mb-0.5 mt-0.5 flex min-h-11 w-full min-w-0 items-center justify-center px-4 text-[13.5px] font-bold text-[#0b0620] ${CLASSE_TOQUE} before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-destaque before:content-[''] [&>*]:relative`}
+              className={`relative -mb-0.5 mt-0.5 flex min-h-11 w-full min-w-0 items-center justify-center px-4 text-[13.5px] font-bold text-sobre-destaque-2 ${CLASSE_TOQUE} before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-destaque before:content-[''] [&>*]:relative`}
             >
               <span className="truncate">{atalho.rotulo} ›</span>
             </button>

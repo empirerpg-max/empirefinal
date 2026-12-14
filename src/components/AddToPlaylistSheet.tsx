@@ -154,7 +154,7 @@ export function AddToPlaylistSheet({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Nova playlist com essa faixa"
-              className="flex-1 bg-superficie-1 border border-linha rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-500 outline-none"
+              className="flex-1 bg-superficie-1 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal placeholder-neutral-500 outline-none"
             />
             <button
               onClick={createWithTrack}

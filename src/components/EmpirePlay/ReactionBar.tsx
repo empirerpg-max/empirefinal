@@ -41,7 +41,7 @@ export function ReactionBar({ reactions, reactedBy, myId, onToggle, disabled }: 
         disabled={disabled}
         onClick={() => setPickerOpen((v) => !v)}
         title="Reagir"
-        className="size-6 rounded-full bg-superficie-1 border border-linha-controle text-texto-secundario-4 hover:text-white hover:border-linha-4 grid place-items-center transition-all active:scale-90 disabled:opacity-50"
+        className="size-6 rounded-full bg-superficie-1 border border-linha-controle text-texto-secundario-4 hover:text-texto-principal hover:border-linha-4 grid place-items-center transition-all active:scale-90 disabled:opacity-50"
       >
         <SmilePlus className="size-3.5" />
       </button>

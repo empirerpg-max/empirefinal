@@ -356,7 +356,7 @@ export function StoryMusicCard({
           className="text-center"
         >
           {material.tipo === "album" && (
-            <span className="inline-flex items-center gap-1 mb-1.5 px-2 py-0.5 rounded-full bg-superficie-3 backdrop-blur-md border border-linha-4 text-[9px] font-black uppercase text-white">
+            <span className="inline-flex items-center gap-1 mb-1.5 px-2 py-0.5 rounded-full bg-superficie-3 backdrop-blur-md border border-linha-4 text-[9px] font-black uppercase text-texto-principal">
               <Disc className="size-2.5" /> Álbum
             </span>
           )}

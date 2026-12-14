@@ -1599,7 +1599,7 @@ function StatCardV2({ label, value, icon, accent }: any) {
   return (
     <div className={`p-4 rounded-[1.5rem] border transition-all duration-300 shadow-lg ${accent ? "bg-primary/10 border-primary/30 shadow-primary/5" : "bg-superficie-1 backdrop-blur-xl border-linha"}`}>
       <div className="flex items-center gap-2 mb-2 text-muted-foreground/70">
-        <div className={`size-7 rounded-lg grid place-items-center ${accent ? "bg-primary/20 text-primary" : "bg-superficie-2 text-white/50"}`}>{icon}</div>
+        <div className={`size-7 rounded-lg grid place-items-center ${accent ? "bg-primary/20 text-primary" : "bg-superficie-2 text-texto-principal-50"}`}>{icon}</div>
         <span className="text-[9px] font-black uppercase tracking-[0.15em] truncate">{label}</span>
       </div>
       <p className={`text-base font-black italic tracking-tighter truncate ${accent ? "text-primary" : "text-foreground"}`}>{value}</p>

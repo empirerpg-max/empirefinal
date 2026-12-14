@@ -105,13 +105,20 @@ const SONDA = comAjudasDeCor((opts = {}, { lum, pc, fundo, cobertoPorOpaco, fund
     // Escondido atrás de uma camada opaca (visualizador, folha de tela cheia): não se mede o que
     // não se vê. Sem isto, o texto da página por baixo do encarte e da revista virava "falha".
     if (cobertoPorOpaco(el)) continue;
-    const bg = fundo(el); const a = fg[3];
+    const bg = fundo(el, fg); const a = fg[3];
     const f = [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a));
     const L1 = lum(...f), L2 = lum(...bg); const cr = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     const px = parseFloat(cs.fontSize), negrito = +cs.fontWeight >= 700; const grande = px >= 24 || (px >= 18.66 && negrito);
     // Fundo que a sonda não sabe medir (foto, vídeo, degradê): a razão é contra a superfície por
     // baixo da imagem, não contra a imagem. Texto branco sobre capa dá 1,00:1 e está certo na tela.
-    if (cr < (grande ? 3 : 4.5) && cs.opacity !== '0') (fundoNaoMedivel(el) ? out.incertos : out.contraste).push({ t: txt.slice(0, 30), cr: +cr.toFixed(2), px });
+    if (cr < (grande ? 3 : 4.5) && cs.opacity !== '0') {
+      // 14/12: a falha diz TAMBÉM qual elemento é e que cores saíram. Sem isso, cada falha
+      // ("Entrar cr: 3.62") virava uma investigação à mão para descobrir de qual classe
+      // ela tinha nascido — era o que mais custava tempo na varredura do Modo claro.
+      const hex = (c) => '#' + [0, 1, 2].map((i) => Math.round(c[i]).toString(16).padStart(2, '0')).join('');
+      const cls = (el.getAttribute('class') || '').split(/\s+/).filter((c) => /^(text|bg|from|to|via|border|fill|stroke)-/.test(c)).join(' ').slice(0, 90);
+      (fundoNaoMedivel(el) ? out.incertos : out.contraste).push({ t: txt.slice(0, 30), cr: +cr.toFixed(2), px, tag: el.tagName.toLowerCase(), cls, fg: hex(f), bg: hex(bg) });
+    }
   }
   return out;
 });

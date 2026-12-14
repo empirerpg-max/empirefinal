@@ -233,7 +233,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
             <p className="text-xs font-bold text-primary">Editando banner existente</p>
             <button
               onClick={handleCancelarEdicao}
-              className="size-6 rounded-full bg-superficie-2 text-white grid place-items-center shrink-0"
+              className="size-6 rounded-full bg-superficie-2 text-texto-principal grid place-items-center shrink-0"
             >
               <X className="size-3.5" />
             </button>
@@ -285,7 +285,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
                 className={`py-2 px-2 rounded-lg text-[10.5px] font-bold uppercase tracking-wide transition ${
                   destinoTipo === t.value
                     ? "bg-fundo-esmeralda-500 text-black"
-                    : "text-texto-secundario-4 hover:text-white hover:bg-superficie-1"
+                    : "text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1"
                 }`}
               >
                 {t.label}
@@ -406,7 +406,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
             </div>
             <button
               onClick={() => handleEditar(b)}
-              className="size-8 rounded-full bg-superficie-1 border border-linha text-texto-secundario-3 hover:text-white grid place-items-center shrink-0"
+              className="size-8 rounded-full bg-superficie-1 border border-linha text-texto-secundario-3 hover:text-texto-principal grid place-items-center shrink-0"
             >
               <Pencil className="size-3.5" />
             </button>

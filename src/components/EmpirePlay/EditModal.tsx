@@ -1201,7 +1201,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                               className={`size-7 rounded-lg grid place-items-center transition ${
                                 faixa.letra
                                   ? "bg-fundo-ambar-500-20 text-texto-ambar-400 hover:bg-fundo-ambar-500-30"
-                                  : "bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white"
+                                  : "bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-principal"
                               }`}
                               title={faixa.letra ? "Editar letra" : "Inserir letra"}
                             >
@@ -1230,7 +1230,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                               type="button"
                               disabled={idx === 0 || savingOrdem}
                               onClick={() => handleMoveFaixa(idx, -1)}
-                              className="size-7 rounded-lg bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white grid place-items-center transition disabled:opacity-30 disabled:pointer-events-none"
+                              className="size-7 rounded-lg bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-principal grid place-items-center transition disabled:opacity-30 disabled:pointer-events-none"
                               title="Mover pra cima"
                             >
                               <ArrowUp className="size-3.5" />
@@ -1239,7 +1239,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                               type="button"
                               disabled={idx === albumFaixas.length - 1 || savingOrdem}
                               onClick={() => handleMoveFaixa(idx, 1)}
-                              className="size-7 rounded-lg bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white grid place-items-center transition disabled:opacity-30 disabled:pointer-events-none"
+                              className="size-7 rounded-lg bg-fundo-neutro-900 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-principal grid place-items-center transition disabled:opacity-30 disabled:pointer-events-none"
                               title="Mover pra baixo"
                             >
                               <ArrowDown className="size-3.5" />
@@ -1286,7 +1286,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 value={faixaLetraText}
                                 onChange={(e) => setFaixaLetraText(e.target.value)}
                                 placeholder="Cole ou digite a letra completa..."
-                                className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none resize-y"
+                                className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none resize-y"
                               />
                               <div className="flex justify-end gap-1.5">
                                 <button
@@ -1335,13 +1335,13 @@ export const EditModal: React.FC<EditModalProps> = ({
                             value={novaFaixaTitulo}
                             onChange={(e) => setNovaFaixaTitulo(e.target.value)}
                             placeholder="Título da faixa"
-                            className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
+                            className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
                           />
                           <div className="grid grid-cols-2 gap-2">
                             <select
                               value={novaFaixaTipoSingle}
                               onChange={(e) => setNovaFaixaTipoSingle(e.target.value)}
-                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white focus:border-linha-ambar-500 focus:outline-none"
+                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal focus:border-linha-ambar-500 focus:outline-none"
                             >
                               {TIPOS_SINGLE_FAIXA.map((t) => (
                                 <option key={t} value={t}>
@@ -1352,7 +1352,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                             <select
                               value={novaFaixaTipoMusica}
                               onChange={(e) => setNovaFaixaTipoMusica(e.target.value)}
-                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white focus:border-linha-ambar-500 focus:outline-none"
+                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal focus:border-linha-ambar-500 focus:outline-none"
                             >
                               {TIPOS_MUSICA_FAIXA.map((t) => (
                                 <option key={t} value={t}>
@@ -1367,7 +1367,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                               value={novaFaixaParticipantes}
                               onChange={(e) => setNovaFaixaParticipantes(e.target.value)}
                               placeholder="Artistas (feat/parceria), separados por vírgula"
-                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
+                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
                             />
                           )}
                           <div className="space-y-1.5">
@@ -1386,7 +1386,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                             />
                             <label
                               htmlFor="nova-faixa-audio-input"
-                              className="w-full inline-flex items-center gap-2 bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white cursor-pointer hover:border-linha-ambar-500 transition"
+                              className="w-full inline-flex items-center gap-2 bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal cursor-pointer hover:border-linha-ambar-500 transition"
                             >
                               <Upload className="size-3.5 text-texto-ambar-400 shrink-0" />
                               <span className="truncate">
@@ -1402,7 +1402,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 if (e.target.value) setNovaFaixaAudioFile(null);
                               }}
                               placeholder="Link do Drive ou YouTube (áudio)"
-                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
+                              className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
                             />
                           </div>
                           <textarea
@@ -1410,7 +1410,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                             value={novaFaixaLetra}
                             onChange={(e) => setNovaFaixaLetra(e.target.value)}
                             placeholder="Letra da faixa (opcional)"
-                            className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none resize-y"
+                            className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none resize-y"
                           />
                         </>
                       ) : (
@@ -1435,7 +1435,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 value={novaFaixaBusca}
                                 onChange={(e) => setNovaFaixaBusca(e.target.value)}
                                 placeholder="Busque uma faixa já publicada, sem álbum..."
-                                className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
+                                className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-ambar-500 focus:outline-none"
                               />
                               {novaFaixaBusca.trim().length > 0 && (
                                 <div className="mt-1 max-h-40 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl">
@@ -1684,7 +1684,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                           onChange={setFocoEdit}
                           obrigatorio={!focoAtual}
                           disabled={salvandoFoco}
-                          className="w-full min-w-0 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white focus:border-linha-ambar-500 focus:outline-none disabled:opacity-50"
+                          className="w-full min-w-0 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal focus:border-linha-ambar-500 focus:outline-none disabled:opacity-50"
                         />
                       </div>
                       <button

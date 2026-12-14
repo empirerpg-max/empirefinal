@@ -254,7 +254,7 @@ export function CreateTourSheet({
             <select
               value={artista}
               onChange={(e) => setArtista(e.target.value)}
-              className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white"
+              className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
             >
               {artistas.map((a) => (
                 <option key={a} value={a}>
@@ -274,7 +274,7 @@ export function CreateTourSheet({
             value={nomeTurne}
             onChange={(e) => setNomeTurne(e.target.value)}
             placeholder="Ex: World Domination Tour"
-            className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-600"
+            className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal placeholder-neutral-600"
           />
         </section>
 
@@ -290,7 +290,7 @@ export function CreateTourSheet({
                 <ImagePlus className="size-6 text-texto-neutro-600" />
               )}
             </div>
-            <label className="px-4 py-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-white text-xs font-black uppercase cursor-pointer transition">
+            <label className="px-4 py-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-principal text-xs font-black uppercase cursor-pointer transition">
               {uploadingCapa ? "Enviando..." : "Escolher imagem"}
               <input
                 type="file"
@@ -338,7 +338,7 @@ export function CreateTourSheet({
                 type="date"
                 value={dataInicio}
                 onChange={(e) => setDataInicio(e.target.value)}
-                className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white"
+                className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
               />
             </div>
             {modoData === "intervalo" ? (
@@ -352,7 +352,7 @@ export function CreateTourSheet({
                   max={14}
                   value={intervaloDias}
                   onChange={(e) => setIntervaloDias(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white"
+                  className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
                 />
               </div>
             ) : (
@@ -365,7 +365,7 @@ export function CreateTourSheet({
                   min={dataInicio}
                   value={dataTermino}
                   onChange={(e) => setDataTermino(e.target.value)}
-                  className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white"
+                  className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
                 />
               </div>
             )}
@@ -416,7 +416,7 @@ export function CreateTourSheet({
                     max={locais.length || 40}
                     value={autoQtd}
                     onChange={(e) => setAutoQtd(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white"
+                    className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
                   />
                 </div>
                 <div>
@@ -429,7 +429,7 @@ export function CreateTourSheet({
                     step={100000}
                     value={autoValorAlvo}
                     onChange={(e) => setAutoValorAlvo(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white"
+                    className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
                   />
                 </div>
               </div>

@@ -47,7 +47,7 @@ export function FolhaConfigurar({
       >
         <span
           className={`flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-extrabold ${
-            principal ? "bg-destaque text-[#0b0620]" : "bg-folha-2"
+            principal ? "bg-destaque text-sobre-destaque-2" : "bg-folha-2"
           }`}
         >
           <Icone className={`size-4 shrink-0 ${c.ativando ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
