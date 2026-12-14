@@ -457,6 +457,20 @@ faz a comparação reprovar sozinha. Elas saem no projeto A.
   está (é de propósito: o mesmo item em "Pra fazer hoje" e em "Abertas agora",
   `src/lib/inicio/praFazer.ts:57`), por não ter autorização.
 
+**A conferência que fecha a fase** (esteira completa, uma só, com a base em `3cb6b1cf`):
+
+| | |
+|---|---|
+| Etapas | **101**, sendo **100 OK** |
+| `anterior-igual` — **9 rodadas** (Social/extração, `/tv` e Início, sino aberto, sala fixa, catálogo/charts/fórum, fórum `?id=` com servidor lento, Imprensa, Metacritic/Empirefork, e a prova do mecanismo) | **0 diferenças em 92 combinações** |
+| Prova do comparador por mutação (igual → IGUAL; CSS trocado → DIFERE; ruído de 4 px → IGUAL; diferença pequena em toda carga → DIFERE) | 6 de 6 casos |
+| Cada rodada cita as exceções que usou (`script-tema` 184, `tokens-de-cor` 216, `ganchos-r24` 52, `seguidores-formula` 8) — rodada que não cita não comparou | OK |
+| `social-4` 196/196, `social-4b` 904/904, tema 69/69, contraste de não-texto 21/21, tetos, custo por rota (74 rotas), schema | OK |
+| `tv-beta-auditoria` no ESCURO | **1119/1128** — as 9 pré-existentes, fora de escopo (decisão do dono em 13/12) |
+
+A única reprovação é a mesma com que a fase 5 fechou, no mesmo número: os 3 textos de
+contraste baixo do app escuro × 3 larguras. Nada piorou.
+
 **As duas catracas que a fase deixou:**
 
 - `scripts/importados.ts` + `scripts/morto-de-verdade.test.ts`: um resolvedor de imports
