@@ -461,6 +461,11 @@ quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta
 
 ### Varredura do Modo claro (14/12, autorizada pelo dono: "Fazer a varredura")
 
+**No main em 14/12 (merge `09cb49ae`), publicado com sucesso pelo Actions.** O dono autorizou
+antes da verificação final ("Pode mandar direto, confio"), com a condição que eu mesmo pus: só
+juntar se a verificação fechasse limpa. Fechou — as duas auditorias comparadas, `anterior-igual`
+com 0 diferenças e a esteira completa com TUDO OK (ver "Verificação final da varredura", abaixo).
+
 Depois de publicar, o dono abriu o app no claro e achou **à mão** dois erros de leitura. Os dois
 estavam em tela que a auditoria **nunca tinha visitado** — ela dizia "tudo OK" porque não olhava.
 
