@@ -41,6 +41,23 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+36. **O escopo é do dono, e pergunta mal formulada não é autorização.** Nesta fase eu perguntei
+    algo como "conserto?" sobre contraste do app ESCURO; o dono respondeu "Conserta" sem que a
+    pergunta dissesse que aquilo significava **alterar o app original em 216 lugares**. Uma fase
+    que promete "só adicionar" não pode mudar o que já existe, nem para melhor: o certo é dizer o
+    que muda, onde e quantos lugares, ANTES do "sim", e deixar claro que é fora do pedido. Virou
+    catraca: `scripts/original-intocado.test.ts` reprova qualquer mudança nova num arquivo do app
+    original que não seja troca de nome de cor — a decisão volta ao dono em vez de passar batido.
+    E o conserto que o claro precisa mora SÓ no claro (classe `*-so-claro`: no original não pinta).
+
+35. **`pgrep` sem `-f` procura o NOME do processo, não a linha de comando.** `pgrep -c conferir-tv`
+    dá zero para `bash scripts/conferir-tv.sh` (o nome do processo é `bash`). Eu concluí três vezes
+    que a esteira tinha morrido e subi outra por cima — chegaram a rodar DUAS nas mesmas portas, o
+    que a regra proíbe, e o resultado do trecho sobreposto teve de ser descartado. Usar
+    `pgrep -af "<linha de comando>"`, e lembrar que o próprio vigia aparece no resultado (montar o
+    padrão por concatenação para ele não se encontrar). Também: o `nohup ... &` dentro de uma
+    chamada de shell é recolhido entre turnos; o que sobrevive é o segundo plano do ambiente.
+
 34. **Renomear uma classe pode trocar a COR da tela sem trocar nenhum valor de cor.** Entre duas
     utilitárias do Tailwind para a mesma propriedade no mesmo elemento, quem ganha é a escrita por
     último na folha de estilo — não a última do `className`. O cartão do próprio post no Social
@@ -353,7 +370,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **4 — Social** | ✅ **no main (12/12, com o OK do dono, merge `93586ce`, no ar em `4a81312`)**. Três entregas: E1 dados (D1 + migração + backup por fila), E2 Feed e perfis do Beta, E3 Imprensa. Conferência da árvore JUNTADA ao main: **84 etapas, TUDO OK**. O merge com as 39 entregas do Fórum revelou **um defeito que só existia junto** (`estadoAbaSemCache` devolvia "off" para as chaves do Social, o que impediria LIGAR o Social para sempre) — consertado em `95a1dce`. Decisões tomadas sem perguntar: `docs/superpowers/fase-4-decisoes.md`. ⚠️ **A leitura do Social no D1 nasce DESLIGADA: enquanto o dono não migrar e ligar, tudo continua vindo da planilha** — a virada agora tem **painel na Gestão → Empire TV** (`PainelSocialD1`, 12/12), com os três passos na ordem e o motivo de cada bloqueio na tela; o console não é mais necessário |
 | **4b — Social único (redesenho do Social)** | ✅ **no main (13/12, com o OK do dono, merge `55660ff`)**. Troca o desenho do Social do Beta pelo da fusão aprovada em 10/12 (protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`): cartão de duas densidades, trilho de ações em vidro, pílula de identidade grudada, grade alta, perfil único, folha de comentários, "Quem curtiu de verdade", tela do post, escolha do enquadramento da foto e, a pedido do dono no meio da fase, os Vídeos no computador no estilo da página do TikTok. Só no Beta; a versão anterior não muda um pixel; não mexe no backend do Social. Estado, conferência e pendências na seção "Estado da fase 4b" abaixo; plano em `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`; peças e regras em `docs/beta-fundacoes.md`, "Fase 4b" |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
-| 5 — Modo claro | depois |
+| **5 — Modo claro** | ✅ **pronta no ramo `claude/dazzling-noether-66zne0`, esperando o OK do dono para juntar ao main** (14/12). Só ADICIONA um tema claro: o app de sempre vira o **ORIGINAL** e não muda um pixel. Esteira completa em TUDO OK; a única reprovação é a passada de contraste do ESCURO, que é pré-existente e o dono mandou não mexer (seção "Pendência (13/12)"). Fechamento, números e a regra de escopo na seção "Fechamento da fase 5" abaixo |
 | 6 — Limpeza | depois |
 | Unslop **+ liquid glass** + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
@@ -364,6 +381,59 @@ Foi ao main junto com a 1d:
 em 04/12 no Lovable Cloud (projeto `huscomkrgnxbykqijetb`); conferido: tabela 1, realtime 1, políticas 2.
 Nada mais a aplicar à mão para juntar a 1d ao main (o passo a passo continua em
 `docs/empire-tv-sala-manual.md`, seção 6, "Reações do chat", para outro ambiente).
+
+### Fechamento da fase 5 (14/12) — Modo claro
+
+**A regra de escopo, nas palavras do dono (14/12), depois de eu ter saído dela:**
+
+> "desde o início foi claro que eu queria só ADICIONAR um modo claro pra quem quer o light
+> mode do app, mas o app já tinha uma identidade feita e pronta, sem mexer em nada dele. o
+> que deveria ser mexido é na visualização do modo LIGHT/CLARO e não outras coisas que já
+> estão sendo consertadas há semanas."
+>
+> "o modo atual deixa como modo original e a pessoa pode escolher entre ORIGINAL e CLARO, fim"
+
+O que eu tinha feito errado, e desfiz:
+
+1. **Consertei contraste do ESCURO** (3 cinzas, 216 lugares) achando que tinha autorização —
+   o "Conserta" do dono respondia a uma pergunta minha mal formulada, que não deixava claro
+   que significava alterar o app original. **Revertido** (`163d8f34`).
+2. **Pus um véu por baixo do banner** (`bg-veu-midia`) para salvar a legenda no claro, mas
+   isso acrescentava pintura ao original. Virou `veu-so-claro`: **no ORIGINAL não pinta nada**.
+3. A escolha chamava-se "Escuro"/"Claro", como se fossem dois modos novos. Agora é
+   **ORIGINAL** ("O app como sempre foi") e **CLARO**.
+
+**O que trava isso daqui em diante** (catraca nova, na esteira): `scripts/original-intocado.test.ts`.
+Pega todo arquivo do app que o ramo tocou, apaga as palavras de cor dos DOIS lados e exige que
+fiquem IGUAIS — ou seja, a fase só pode ter trocado o NOME da cor. Quem mudar além disso precisa
+escrever o motivo na própria catraca, e aí a decisão volta ao dono. Também exige que classe
+`*-so-claro` não pinte nada no original. Provada por três mutações (mudança nova no Fórum, véu
+pintando no escuro, exceção sobrando): as três reprovam.
+
+**Medição do ramo inteiro** (162 arquivos tocados em `src/`): 136 são só troca de nome de cor,
+10 nasceram na fase, 6 são do Beta, 5 têm valor idêntico no original (`--linha-controle` = branco
+10% no escuro; `text-texto-perigo` = `#f87171`; os 12 hex de nome; `quebra` do TextoTroca nasce
+desligada; o script do tema), 1 DESFAZ regressão da própria fase (`social.tsx`) e 1 era a do véu.
+
+**Conferência que fecha a fase** (depois de reconstruir, com uma esteira só de cada vez):
+
+| | |
+|---|---|
+| Auditoria do Beta no **CLARO** (texto, 4,5:1) | **1128/1128** |
+| `anterior-igual` — **8 rodadas** (Social, extração, `/tv`, `/`, perfil, sino aberto, sala fixa, catálogo/charts/fórum, fórum lento, Imprensa, Metacritic/Empirefork) | **0 diferenças** |
+| `tema` (pintura, troca, ORIGINAL/CLARO, camada) | **69/69** |
+| Contraste de não-texto | 21/21 |
+| Social: `social-4` 196/196, `social-4b` 904/904, `social-explorar` 267/267, `social-pecas-antigas`, `social-i1` | OK |
+| Percepção de velocidade 57/57, tetos, Charts, Catálogo, Fórum, lançamentos, editor, cascas, inventário | OK |
+| Esteira sem navegador (46 etapas: tsc, 415 testes de `src`, catracas) | OK |
+| `tv-beta-auditoria` no **ESCURO** | **1119/1128** — as 9 pré-existentes, fora de escopo |
+
+**Erro de processo desta fase, para não repetir:** eu conferia se a esteira estava viva com
+`pgrep` **sem `-f`**, que procura o NOME do processo (`bash`) e nunca a linha de comando. Dava
+zero sempre, eu concluía "morreu" e subia outra esteira por cima — chegaram a rodar DUAS nas
+mesmas portas, o que a regra proíbe porque uma atrapalha a medição da outra. Descartei o trecho
+sobreposto e refiz. Para vigiar processo próprio: `pgrep -af "<linha de comando>"`, e cuidado
+porque o próprio vigia aparece no resultado.
 
 ### Fechamento da 1d.2 (04/12) — o que o dono faz depois de publicar
 1. **Testar uma mensagem pela prévia.** O chat da sala agora passa pelo Worker (`/api/tv/chat/enviar`), que grava no
