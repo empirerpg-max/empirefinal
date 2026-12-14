@@ -68,6 +68,7 @@ const EXCECOES: Record<string, string> = {
   "src/lib/forum/lancamento.ts": "os 12 hex de nome viraram `var(--nome-cor-N)`, que no ORIGINAL valem exatamente os mesmos hex",
   "src/routes/acervo.tsx": "o `cardControle`, cujo `--linha-controle` no ORIGINAL vale o mesmo que `--linha` (branco 10%)",
   "src/routes/social.tsx": "DESFAZ uma regressão da própria fase 5: as duas classes mortas que o rename fez ganhar da folha",
+  "src/lib/api.ts": "fase 6 (limpeza), aprovada pelo dono em 14/12: saiu o bloco Bolsa de Valores — 3 ações e 2 interfaces com ZERO chamadores em src, backend e scripts. Nenhuma tela chamava, então nenhuma tela muda",
 };
 
 /** Arquivo que não é do app original: nasceu no Beta ou nasceu nesta fase. */
