@@ -370,12 +370,19 @@ export async function abrirPagina(browser, o) {
  * `semPreload`: tira também os `<link rel="modulepreload">` — a lista de pedaços que o
  * navegador pré-carrega muda quando um pedaço novo é compartilhado com o Beta, sem mudar
  * nada que a pessoa vê nem o que a tela faz (decisão da 1c, Task 4).
+ *
+ * Espaço a mais dentro de `class` também não conta (14/12): `class="a b "` e `class="a b"` são a
+ * MESMA lista de classes para o navegador. Isso aparece sozinho quando um `${cond ? "x" : ""}` sai
+ * de um className — o lado antigo fica com o espaço da interpolação vazia e a etapa reprovava por
+ * um caractere, sem nenhuma classe a mais ou a menos. Só espaço: classe diferente continua
+ * reprovando, e o pixel é comparado inteiro de qualquer jeito.
  */
 export function normalizarHtml(html, { buildId, semPreload = false } = {}) {
   if (semPreload) html = html.replace(/<link\b[^>]*\brel="modulepreload"[^>]*>/g, '');
   let s = html.replace(/(\/assets\/[^"'\s?]*?)-[\w-]{6,8}(\.\w+)/g, '$1$2');
   if (buildId) s = s.split(buildId).join('BUILD_ID');
   return s
+    .replace(/\sclass="([^"]*)"/g, (_, v) => ` class="${v.trim().replace(/\s+/g, ' ')}"`)
     .replace(/sw\.js\?v=[\w.-]+/g, 'sw.js?v=BUILD_ID')
     .replace(/:r[0-9a-z]+:/g, ':r:')
     .replace(/«r[0-9a-z]+»/g, '«r»')

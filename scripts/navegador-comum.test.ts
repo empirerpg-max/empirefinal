@@ -28,3 +28,14 @@ test("normalizarHtml: semPreload ignora a lista de <link rel=\"modulepreload\"> 
   // Outros <link> (CSS, ícone) não saem.
   expect(normalizarHtml('<link rel="stylesheet" href="/assets/a-AbC123.css">', { semPreload: true })).toContain("stylesheet");
 });
+
+// 14/12: espaço a mais dentro de `class` não é diferença (um `${cond ? "x" : ""}` que sai do className deixa o
+// espaço da interpolação vazia no lado antigo). CLASSE a mais continua sendo diferença — é o que a 2ª parte prova.
+test("normalizarHtml ignora espaço a mais dentro de class, não classe a mais", () => {
+  expect(normalizarHtml('<div class="x y "></div>', {})).toBe(normalizarHtml('<div class="x y"></div>', {}));
+  expect(normalizarHtml('<div class=" x   y "></div>', {})).toBe(normalizarHtml('<div class="x y"></div>', {}));
+  expect(normalizarHtml('<div class="x y z"></div>', {})).not.toBe(normalizarHtml('<div class="x y"></div>', {}));
+  expect(normalizarHtml('<div class="x z"></div>', {})).not.toBe(normalizarHtml('<div class="x y"></div>', {}));
+  // Fora do class, espaço continua contando (texto da tela).
+  expect(normalizarHtml("<p>a  b</p>", {})).not.toBe(normalizarHtml("<p>a b</p>", {}));
+});
