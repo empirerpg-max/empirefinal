@@ -1160,7 +1160,10 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --fundo-vermelho-500-25: color-mix(in oklab, oklch(63.7% 0.237 25.331) 25%, transparent);
   --fundo-vermelho-500-30: color-mix(in oklab, oklch(63.7% 0.237 25.331) 30%, transparent);
   --fundo-vermelho-500-85: color-mix(in oklab, oklch(63.7% 0.237 25.331) 85%, transparent);
-  --fundo-vermelho-500-90: color-mix(in oklab, oklch(63.7% 0.237 25.331) 90%, transparent);
+  /* Pílula "Ao vivo" (os 3 usos deste token). O vermelho a 90% composto sobre fundo CLARO
+     fica mais claro do que sobre fundo escuro, e o branco em cima cai para 3,55:1 (no
+     ORIGINAL passa). Opaco e um tom mais fundo de propósito: 4,77:1, sem mexer no escuro. */
+  --fundo-vermelho-500-90: #e7000b;
   --fundo-vermelho-600: oklch(57.7% 0.245 27.325);
   --fundo-vermelho-600-0: color-mix(in oklab, oklch(57.7% 0.245 27.325) 0%, transparent);
   --fundo-vermelho-600-20: color-mix(in oklab, oklch(57.7% 0.245 27.325) 20%, transparent);
