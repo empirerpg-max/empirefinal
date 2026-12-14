@@ -41,6 +41,19 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+34. **Renomear uma classe pode trocar a COR da tela sem trocar nenhum valor de cor.** Entre duas
+    utilitárias do Tailwind para a mesma propriedade no mesmo elemento, quem ganha é a escrita por
+    último na folha de estilo — não a última do `className`. O cartão do próprio post no Social
+    carrega a borda do `card` E um `border-primary/30`; na base `.border-white/10` vinha depois de
+    `.border-primary/30` e ganhava, e o rename para `.border-linha` mudou a regra de lugar (977
+    contra 1041 no CSS compilado), então a roxa passou a ganhar. Valor nenhum de cor mudou; a
+    ORDEM mudou. Por isso a tradução `tokens-de-cor` do HTML **não** prova equivalência sozinha: é
+    a comparação de PIXEL que pega isto, e foi o que pegou. Duas consequências práticas: (a) não
+    relaxar a comparação de pixel por causa de rename nenhum; (b) quando a cor sair "errada" depois
+    de um rename, olhar a ordem das regras no CSS compilado (`curl <servidor>/assets/styles-*.css |
+    tr '}' '\n' | grep -n '^\.border-'`) antes de procurar valor trocado. De brinde: um destaque
+    que depende de ordem de folha é destaque que nunca apareceu — o do Social perdia desde sempre.
+
 33. **Conferência que lê NOME (de variável, de classe) reprova no primeiro rename, com o app
     certo.** Duas das três reprovações da esteira da fase 5 eram assim: a catraca
     `exceção ganchos-r24` exigia a string `const r24 = tirarGanchosR24(depois.html)` no
