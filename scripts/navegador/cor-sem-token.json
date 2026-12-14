@@ -1,6 +1,6 @@
 {
   "nota": "Catraca: classe de cor arbitrária (bg-[#...]) E branco/preto nomeado (text-white, bg-white/5, bg-black/40) por arquivo. Pode cair, nunca subir. Branco sobre FOTO vira text-texto-sobre-midia (igual nos dois temas); branco sobre SUPERFÍCIE vira text-texto-principal (escurece no claro). Os dois valem #fff no escuro, então o app escuro não muda.",
-  "total": 1005,
+  "total": 1003,
   "porArquivo": {
     "components/AddToPlaylistSheet.tsx": 5,
     "components/Beta/BlocoPesosSeguidores.tsx": 1,
@@ -100,7 +100,6 @@
     "routes/acesso-rapido.tsx": 1,
     "routes/albuns.tsx": 1,
     "routes/artistas.$nome.index.tsx": 30,
-    "routes/artistas.index.tsx": 2,
     "routes/awards.$nome.tsx": 7,
     "routes/beta-admin.tsx": 3,
     "routes/beta-pecas.tsx": 3,
