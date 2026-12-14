@@ -262,8 +262,12 @@ export function Folha({
             {beta ? (
               <div {...eventosArrasto} className={`mb-3 flex items-center gap-2${arrastavel ? " touch-none" : ""}`}>
                 {antesDoTitulo}
-                <b className={`min-w-0 flex-1 truncate ${classeTitulo} font-bold leading-tight`}>
-                  <TextoTroca chave={titulo}>{titulo}</TextoTroca>
+                {/* Quebra em vez de cortar com "…": um título como "Você está no Beta test" não cabe numa linha só em
+                    320 px, e o cabeçalho pode crescer de altura — texto cortado, não. */}
+                <b className={`min-w-0 flex-1 break-words ${classeTitulo} font-bold leading-tight`}>
+                  <TextoTroca chave={titulo} quebra>
+                    {titulo}
+                  </TextoTroca>
                 </b>
                 {voltar && (
                   <button

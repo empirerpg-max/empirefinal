@@ -56,20 +56,29 @@ describe('exceção ganchos-r24', () => {
   });
 });
 
+// A catraca abaixo valia só para `ganchos-r24` e por nome de variável; na fase 5 o trecho ganhou mais duas exceções
+// (`script-tema` e `tokens-de-cor`) e as variáveis foram renomeadas, então ela reprovou por causa do próprio rename.
+// Agora confere o que importa: cada exceção é aplicada DUAS vezes no trecho (um lado cada) e o controle de HTML aplica
+// a mesma pilha. Acrescentou exceção nova no anterior-igual? Acrescenta o nome em EXCECOES aqui também.
 describe('catraca: o anterior-igual aplica a exceção nos DOIS lados', () => {
   const fonte = readFileSync(join(import.meta.dir, 'navegador', 'anterior-igual.mjs'), 'utf8');
+  // Só o trecho que normaliza o par antes de comparar (das caixas da exceção até o veredito de HTML).
+  const trecho = fonte.slice(fonte.indexOf('let caixas = caixasDaExcecao'), fonte.indexOf('let htmlIgual'));
+  const EXCECOES = ['tirarGanchosR24', 'tirarScriptTema', 'tokenizarCores'];
 
-  test('o HTML do ANTES passa por tirarGanchosR24', () => {
-    expect(fonte).toContain('const r24A = tirarGanchosR24(antes.html)');
-    expect(fonte).toContain('normalizarHtml(r24A.html');
+  test.each(EXCECOES)('%s é aplicada nos dois lados antes de normalizar', (fn) => {
+    expect(trecho.match(new RegExp(`\\b${fn}\\(`, 'g'))?.length ?? 0).toBe(2);
   });
 
-  test('o HTML do DEPOIS passa por tirarGanchosR24', () => {
-    expect(fonte).toContain('const r24 = tirarGanchosR24(depois.html)');
-    expect(fonte).toContain('normalizarHtml(r24.html');
+  test('cada lado parte do seu próprio HTML e chega ao normalizarHtml', () => {
+    expect(trecho).toContain('tirarGanchosR24(antes.html)');
+    expect(trecho).toContain('tirarGanchosR24(depois.html)');
+    expect(trecho.match(/normalizarHtml\(/g)?.length ?? 0).toBe(2);
   });
 
   test('o controle de HTML normaliza os dois lados do mesmo jeito', () => {
-    expect(fonte).toContain('const norm = (h) => normalizarHtml(tirarGanchosR24(h).html');
+    const linha = fonte.split('\n').find((l) => l.includes('const norm = (h) =>')) ?? '';
+    for (const fn of EXCECOES) expect(linha).toContain(`${fn}(`);
+    expect(linha).toContain('normalizarHtml(');
   });
 });

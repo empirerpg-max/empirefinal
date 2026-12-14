@@ -37,8 +37,10 @@ function LinhaBeta({
         <Icone className="size-[17px]" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold">{titulo}</span>
-        <span className="block truncate text-[12.5px] text-texto-secundario">{apoio}</span>
+        {/* Quebra em duas linhas em vez de cortar com "…": numa tela de 320 px "Voltar para a versão anterior" não cabe
+            numa linha só, e texto cortado não é aceitável (a linha pode crescer de altura; a palavra não pode sumir). */}
+        <span className="block break-words text-sm font-bold">{titulo}</span>
+        <span className="block break-words text-[12.5px] text-texto-secundario">{apoio}</span>
       </span>
       <ChevronRight className="size-[18px] shrink-0 text-texto-secundario" aria-hidden="true" />
     </button>

@@ -80,7 +80,26 @@ async function depoisDoToque(page, titulo, ms) {
     if (!el) return { abriu: false };
     const texto = (el.innerText || '').replace(/\s+/g, ' ');
     const imagens = [...el.querySelectorAll('img')].filter((i) => { const r = i.getBoundingClientRect(); return r.width > 80 && r.height > 60; });
-    return { abriu: true, titulo: texto.includes(t), artista: texto.includes('Nova Valente'), capa: imagens.length > 0, faixaPreta: !!el.querySelector('.bg-black') };
+    // A faixa do player: o lugar do vídeo já reservado E pintado de preto. Lê a COR PINTADA, não a classe — isto era
+    // `.bg-black`, que na fase 5 virou o token `bg-veu-100` (vale `black` nos dois temas) e a conferência reprovou
+    // pelo rename, com a tela certa. Cor pintada não depende de como a classe se chama na próxima rodada.
+    const faixa = el.querySelector('.aspect-video');
+    let faixaPreta = false;
+    if (faixa) {
+      const r = faixa.getBoundingClientRect();
+      if (r.width > 200 && r.height > 100) {
+        // Entre a imagem e a tela (não a tela inteira): PRETO, não só escuro. No tema escuro o fundo da página já é
+        // quase preto (#0b0620), então "escuro" passaria mesmo sem faixa nenhuma — provado por mutação em 14/12.
+        for (let n = faixa; n && n !== el; n = n.parentElement) {
+          const p = (getComputedStyle(n).backgroundColor.match(/-?[\d.]+/g) || []).map(Number);
+          if (p.length < 3) continue;
+          if ((p.length > 3 ? p[3] : 1) < 0.9) continue; // transparente: quem pinta é quem está atrás
+          faixaPreta = p[0] <= 8 && p[1] <= 8 && p[2] <= 8;
+          break;
+        }
+      }
+    }
+    return { abriu: true, titulo: texto.includes(t), artista: texto.includes('Nova Valente'), capa: imagens.length > 0, faixaPreta };
   }, titulo);
 }
 
