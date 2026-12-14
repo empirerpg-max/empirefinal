@@ -459,6 +459,49 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### Varredura do Modo claro (14/12, autorizada pelo dono: "Fazer a varredura")
+
+Depois de publicar, o dono abriu o app no claro e achou **à mão** dois erros de leitura. Os dois
+estavam em tela que a auditoria **nunca tinha visitado** — ela dizia "tudo OK" porque não olhava.
+
+| O que ele achou | Causa | Conserto |
+| --- | --- | --- |
+| Título da playlist branco no branco (celular) | `text-white` sobre `bg-fundo-neutro-950`, que no claro vale `#f6f5fc` | tokens `texto-principal`/`-70`/`-60`/`-40` (no ORIGINAL valem o mesmo branco) |
+| Letra da música ilegível | gradiente de hex cru (`from-[#1e1b4b]`) que nunca mudava de tema | tokens `letra-fundo-topo`/`-base` |
+| "No computador estava ok, no celular não" | **não é largura**: são DUAS telas de playlist quase iguais (`Charts/beta/TelaPlaylistAoVivo` e `EmpirePlay/TelaPlaylist`) e só a do Beta tinha sido consertada | mesma troca na gêmea do app original |
+
+**As três cegueiras que deixaram isso passar — todas viraram checagem automática:**
+
+1. **O contador de cor crua não contava branco.** `scripts/cor-sem-token.ts` só olhava hex
+   arbitrário (`text-[#fff]`), então `text-white` nunca entrou na conta: o número dizia 81
+   quando a verdade era 1019. Agora conta branco/preto nomeado. Base honesta hoje: **1005**.
+2. **A sonda de contraste dizia "não sei medir" em vez de reprovar.** `sonda-cor.mjs` tratava
+   QUALQUER gradiente como fundo não medível (regra feita para foto/vídeo), então texto sobre
+   gradiente ia para "incertos" e nunca virava falha — foi assim que a letra passou. Agora ela
+   lê as paradas do gradiente e, havendo cor de texto, mede contra a parada de PIOR contraste.
+   Provado por mutação: com o hex cru de volta, a auditoria acusa `"Eu juntei os cacos do chão"
+   cr: 1.15`; com o token, 21/21 OK.
+3. **A auditoria só mede a tela cadastrada, e 33 das 69 rotas nunca tinham sido cadastradas.**
+   Virou catraca: `scripts/rota-sem-cena.test.ts` (na esteira, etapa "cobertura da auditoria").
+   Cadastrei 20 telas de jogador e o número caiu de **33 para 13** — as 13 que sobram são de
+   admin ou de teste (`beta-admin`, `beta-pecas`, `gestao-usuarios`, `empire-play/gestao*`,
+   `registro-album-pendente`, `festivais/inscricao`, `ponto/*/planilha`, `tv`, `tv-teste-*`;
+   a sala da TV tem roteiros próprios `tv-beta-*`). A catraca NÃO cobre camada por cima
+   (folha, player, overlay), que não é rota: essa continua dependendo de cadastrar a cena.
+
+**Furo achado na própria catraca de escopo:** `original-intocado.test.ts` passava o caminho do
+arquivo por `execSync`, que vai pelo shell — então `src/routes/tours.$nome.tsx` virava
+`tours..tsx` e o arquivo não era conferido. Caminho agora vai entre aspas.
+
+**Três famílias de falha que a varredura está achando** (importante não misturar com o escopo):
+
+- **contraste AA** — é do Modo claro, é o que tenho de consertar.
+- **alvo de toque < 44 px** e **texto cortado com "…"** — aparecem em tela que a auditoria
+  nunca mediu em tema nenhum, então provavelmente já existem no ORIGINAL. Regra: só conserto
+  o que falha no CLARO e **não** falha no ESCURO; o resto é pendência pra contar ao dono,
+  não mexer (ver aprendizado 36).
+
+
 ### Fechamento da 1d.2 (04/12) — o que o dono faz depois de publicar
 1. **Testar uma mensagem pela prévia.** O chat da sala agora passa pelo Worker (`/api/tv/chat/enviar`), que grava no
    Supabase com `SUPABASE_SERVICE_ROLE_KEY`. Mandar uma mensagem pela prévia confere se a chave está no Worker
