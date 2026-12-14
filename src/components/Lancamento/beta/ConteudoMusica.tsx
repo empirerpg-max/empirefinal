@@ -29,7 +29,7 @@ export function ConteudoMusica({ topico, aoAbrir }: { topico: Record<string, any
     <>
       <section data-conteudo="musica" aria-label="Letra" className="mt-7 min-w-0">
         <h2 className="mx-4 mb-3 text-[19px] font-extrabold">Letra</h2>
-        <div className="mx-4 min-w-0 rounded-[18px] bg-gradient-to-b from-[#1e1b4b] to-[#0f172a] p-4">
+        <div className="mx-4 min-w-0 rounded-[18px] bg-gradient-to-b from-letra-fundo-topo to-letra-fundo-base p-4">
           {linhas.length > 0 ? (
             <div data-inv="TP-musica-2">
               <p className="mb-2.5 text-[11px] font-extrabold uppercase tracking-wider text-texto-secundario">Letra sincronizada · acompanhando</p>

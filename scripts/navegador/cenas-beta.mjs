@@ -34,6 +34,22 @@ export const TELAS_NOVAS = [
   { nome: 'forum', url: '/empire-play/forum' },
   // 14/12: a tela da PLAYLIST ao vivo (abre por cima dos Charts) nunca tinha sido cadastrada —
   // e foi onde o dono achou título branco em fundo claro. Auditoria só vê cena cadastrada.
+  // 14/12 (varredura do claro pedida pelo dono): telas que o jogador do Beta vê e que a
+  // auditoria NUNCA mediu. Só URL, sem interação — o barato primeiro; o que precisa de toque
+  // entra depois, uma a uma, com o seu próprio abrirFolha.
+  ...[
+    ['inicio', '/'],
+    ['perfil', '/perfil'],
+    ['acervo', '/acervo'],
+    ['notificacoes', '/notificacoes'],
+    ['premiacoes', '/premiacoes'],
+    ['ponto', '/ponto'],
+    ['market', '/market'],
+    ['artistas', '/artistas'],
+    ['empire-play-musicas', '/empire-play/musicas'],
+    ['empire-play-videos', '/empire-play/videos'],
+    ['empire-play-albuns', '/empire-play/albuns'],
+  ].map(([nome, url]) => ({ nome, url })),
   { nome: 'playlist-ao-vivo', url: '/charts', abrirFolha: async (page) => {
     await page.getByText('Atualiza a cada 30 s').first().waitFor({ timeout: 8000 });
     await page.getByRole('button', { name: /Top 100 Spotify Global/ }).first().click({ timeout: 8000 });

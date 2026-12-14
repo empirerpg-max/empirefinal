@@ -105,7 +105,7 @@ const SONDA = comAjudasDeCor((opts = {}, { lum, pc, fundo, cobertoPorOpaco, fund
     // Escondido atrás de uma camada opaca (visualizador, folha de tela cheia): não se mede o que
     // não se vê. Sem isto, o texto da página por baixo do encarte e da revista virava "falha".
     if (cobertoPorOpaco(el)) continue;
-    const bg = fundo(el); const a = fg[3];
+    const bg = fundo(el, fg); const a = fg[3];
     const f = [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a));
     const L1 = lum(...f), L2 = lum(...bg); const cr = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     const px = parseFloat(cs.fontSize), negrito = +cs.fontWeight >= 700; const grande = px >= 24 || (px >= 18.66 && negrito);

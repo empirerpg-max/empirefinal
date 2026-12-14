@@ -1,6 +1,6 @@
 {
   "nota": "Catraca: classe de cor arbitrária (bg-[#...]) E branco/preto nomeado (text-white, bg-white/5, bg-black/40) por arquivo. Pode cair, nunca subir. Branco sobre FOTO vira text-texto-sobre-midia (igual nos dois temas); branco sobre SUPERFÍCIE vira text-texto-principal (escurece no claro). Os dois valem #fff no escuro, então o app escuro não muda.",
-  "total": 1019,
+  "total": 1017,
   "porArquivo": {
     "components/AddToPlaylistSheet.tsx": 5,
     "components/Beta/BlocoPesosSeguidores.tsx": 1,
@@ -64,7 +64,6 @@
     "components/Inicio/PremiacoesInicio.tsx": 1,
     "components/InstallPrompt.tsx": 1,
     "components/Lancamento/beta/CabecalhoLancamento.tsx": 4,
-    "components/Lancamento/beta/ConteudoMusica.tsx": 2,
     "components/Lancamento/beta/PaginaLancamento.tsx": 1,
     "components/MeuImperio/AdminBloco.tsx": 6,
     "components/MeuImperio/Biblioteca.tsx": 1,
