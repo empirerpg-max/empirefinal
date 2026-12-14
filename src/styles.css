@@ -140,7 +140,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-sobre-destaque: var(--sobre-destaque);
   --color-texto-destaque: var(--texto-destaque);
   --color-sobre-destaque-2: var(--sobre-destaque-2);
-  --color-texto-secundario-80: var(--texto-secundario-80);
+  --color-texto-secundario-70: var(--texto-secundario-70);
   --color-destaque: var(--destaque);
   --color-folha: var(--folha);
   --color-folha-2: var(--folha-2);
@@ -545,9 +545,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --sobre-destaque-2: #0b0620;
   /* `text-muted-foreground/70` em texto de 10 px: no claro o cinza a 70% sobre branco fica em
      3,96:1. No escuro vale exatamente a mesma mistura de hoje; no claro fica opaco (7,66:1). */
-  /* 80%, não 70%: a 70% o «25min» da folha Participantes media 3,96:1 sobre a folha e 4,17:1 na coluna de
-     1300 — abaixo de AA (4,5). A 80% dá 4,79:1 e 5,17:1, e continua mais apagado que o secundário cheio. */
-  --texto-secundario-80: color-mix(in oklab, var(--texto-secundario) 80%, transparent);
+  --texto-secundario-70: color-mix(in oklab, var(--texto-secundario) 70%, transparent);
   --destaque: #957af8;
   /* Fundo opaco das folhas do Beta e dos blocos dentro delas (protótipo:
      --p-surface #0f172a e --p-surface2 #1e293b). */
@@ -854,9 +852,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --texto-rosado-400: oklch(71.2% 0.194 13.428);
   --texto-rosado-500: oklch(64.5% 0.246 16.439);
   --texto-roxo-400: oklch(71.4% 0.203 305.504);
-  /* 61%, não 55,6%: a 55,6% este cinza reprovava AA nas duas superfícies mais escuras do app — «Nenhuma
-     campanha de pre-save…» a 3,91:1 e «Metacritic» a 4,43:1. A 61% dá 4,89:1 e 5,54:1. */
-  --texto-secundario-2: oklch(61% 0 0);
+  --texto-secundario-2: oklch(55.6% 0 0);
   --texto-secundario-3: oklch(87% 0 0);
   --texto-secundario-4: oklch(70.8% 0 0);
   --texto-verde-agua-400: oklch(77.7% 0.152 181.912);
@@ -979,7 +975,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --sobre-destaque: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
   --texto-destaque: #5b3cc4; /* 5,09:1 ou mais sobre destaque/10 em qualquer superfície clara */
   --sobre-destaque-2: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
-  --texto-secundario-80: #565068; /* opaco de propósito: nem a 70% nem a 80% chegam a AA no claro */
+  --texto-secundario-70: #565068; /* opaco de propósito: a 70% não chega a AA no claro */
   --destaque: #6c4ce8;
   --folha: #ffffff;
   --folha-2: #f1eff9;
