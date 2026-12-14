@@ -175,6 +175,9 @@ etapa "exceção tokens-de-cor (prova + catraca)" bun test scripts/tokens-de-cor
 etapa "substituidor de cores (catraca)" bun test scripts/tokenizar-cores.test.ts
 # Escopo da fase 5: o ORIGINAL não muda, o claro só se soma (pedido do dono, 14/12).
 etapa "o ORIGINAL não muda (catraca de escopo)" bun test scripts/original-intocado.test.ts
+# Fase 6: nenhum arquivo de src/ ou backend/src/ sem ninguém que o importe. O número só pode
+# cair. Depois de apagar, regravar a base (o comando está no cabeçalho do próprio teste).
+etapa "arquivo morto (catraca)" bun test scripts/morto-de-verdade.test.ts
 etapa "paleta clara (contraste AA)" bun test scripts/tema-claro-contraste.test.ts
 etapa "escolha do tema e cobertura do claro" bun test scripts/tema.test.ts
 # O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
