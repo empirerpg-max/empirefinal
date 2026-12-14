@@ -36,17 +36,8 @@ export const TELAS_NOVAS = [
   // e foi onde o dono achou título branco em fundo claro. Auditoria só vê cena cadastrada.
   { nome: 'playlist-ao-vivo', url: '/charts', abrirFolha: async (page) => {
     await page.getByText('Atualiza a cada 30 s').first().waitFor({ timeout: 8000 });
-    await page.waitForTimeout(800);
-    // Os cartões de playlist não têm nome acessível próprio; toca nos primeiros sem aria-label
-    // até a tela abrir (o campo de busca dela é a prova de que abriu).
-    const busca = page.getByPlaceholder('Pesquisar nesta lista...');
-    const cartoes = page.locator('button:not([aria-label])');
-    const n = Math.min(await cartoes.count(), 10);
-    for (let i = 0; i < n && !(await busca.isVisible().catch(() => false)); i++) {
-      await cartoes.nth(i).click({ timeout: 3000 }).catch(() => {});
-      await page.waitForTimeout(500);
-    }
-    await busca.waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /Top 100 Spotify Global/ }).first().click({ timeout: 8000 });
+    await page.getByPlaceholder('Pesquisar nesta lista...').waitFor({ timeout: 8000 });
     await page.waitForTimeout(900);
   } },
   { nome: 'folha-compartilhar', url: '/charts?tab=spotify', abrirFolha: async (page) => {

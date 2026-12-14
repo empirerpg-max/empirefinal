@@ -20,7 +20,13 @@ import { join, relative } from "node:path";
 const RAIZ = new URL("../src/", import.meta.url).pathname;
 export const ARQUIVO_CATRACA = new URL("./navegador/cor-sem-token.json", import.meta.url).pathname;
 const COR_CRUA = /#[0-9a-fA-F]{3,8}\b|\brgba?\(/;
-const CLASSE_ARBITRARIA = /\b(?:bg|text|border|from|to|via|fill|stroke|ring|shadow|outline|decoration|caret|accent)-\[#[0-9a-fA-F]{3,8}\]/g;
+const USOS = "bg|text|border|from|to|via|fill|stroke|ring|shadow|outline|decoration|caret|accent|divide|placeholder";
+const CLASSE_ARBITRARIA = new RegExp(`\\b(?:${USOS})-\\[#[0-9a-fA-F]{3,8}\\]`, "g");
+// 14/12: `text-white` e companhia NÃO eram contados, e foi por isso que a tela da playlist
+// nasceu branco-no-branco no Modo claro sem nada acusar. Branco/preto nomeado é AMBÍGUO de
+// propósito (sobre foto fica branco nos dois temas; sobre superfície tem de escurecer), então
+// não entra no MAPA — mas entra AQUI, para o número só poder cair.
+const BRANCO_PRETO = new RegExp(`\\b(?:${USOS})-(?:white|black)(?:\\/\\d+)?\\b`, "g");
 
 /**
  * Linhas de `src/styles.css` com cor crua fora de definição de token e de
@@ -64,7 +70,8 @@ export function contar(texto?: (rel: string) => string, lista?: string[]): Recor
   const ler = texto ?? ((rel: string) => readFileSync(join(RAIZ, rel), "utf8"));
   const fora: Record<string, number> = {};
   for (const rel of lista ?? arquivos()) {
-    const n = (ler(rel).match(CLASSE_ARBITRARIA) || []).length;
+    const txt = ler(rel);
+    const n = (txt.match(CLASSE_ARBITRARIA) || []).length + (txt.match(BRANCO_PRETO) || []).length;
     if (n > 0) fora[rel] = n;
   }
   return fora;
@@ -92,7 +99,7 @@ if (import.meta.main) {
       ARQUIVO_CATRACA,
       JSON.stringify(
         {
-          nota: "Catraca da fase D: classe de cor arbitrária do Tailwind (bg-[#...]) por arquivo. Pode cair, nunca subir. Cor nova usa token (ver src/styles.css).",
+          nota: "Catraca: classe de cor arbitrária (bg-[#...]) E branco/preto nomeado (text-white, bg-white/5, bg-black/40) por arquivo. Pode cair, nunca subir. Branco sobre FOTO vira text-texto-sobre-midia (igual nos dois temas); branco sobre SUPERFÍCIE vira text-texto-principal (escurece no claro). Os dois valem #fff no escuro, então o app escuro não muda.",
           total,
           porArquivo: agora,
         },
