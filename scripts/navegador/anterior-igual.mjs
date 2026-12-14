@@ -28,8 +28,9 @@
 // só dentro dos elementos marcados com o atributo `data-seguidores` (no app de HOJE) o texto e os pixels podem
 // diferir; o resto da página continua byte a byte e pixel a pixel. As caixas são achadas no DEPOIS e o mesmo
 // caminho no DOM é mascarado no ANTES. Qualquer diferença FORA das caixas (inclusive deslocamento causado por
-// um número mais largo) reprova. Se a rodada tinha caixas e a diferença não ocorreu, imprime AVISO — a fase 6
-// remove a exceção e este bloco junto com o atributo. Prova nos dois sentidos: anterior-igual-prova.mjs.
+// um número mais largo) reprova. Se a rodada tinha caixas e a diferença não ocorreu, imprime AVISO.
+// (A fase 6 NÃO removeu esta exceção: o dono escolheu manter a versão anterior no ar. Ela sai junto com o
+// atributo no dia em que a versão anterior for aposentada — ver docs/superpowers/projetos/aposentar-versao-anterior.md, §4.) Prova nos dois sentidos: anterior-igual-prova.mjs.
 //
 // EXCEÇÃO NOMEADA `ganchos-r24` (APROVADA PELO DONO em 10/12, "Pode" — ruling R24): no HTML dos DOIS lados tira só o atributo
 // `data-peca-social` e a classe `toque-44` (ganchos da correção invisível do R14 nas peças antigas do Social) antes de comparar;
@@ -40,7 +41,7 @@
 // tem e que precisa estar no <head> do shell para não haver piscada de branco/preto. Nenhum outro <script> é tirado e o pixel
 // segue comparado inteiro: com a chave do Beta desligada o script sai cedo e a tela fica idêntica, então qualquer diferença de
 // pixel reprova. Tirado dos dois lados pela mesma lição do `ganchos-r24` (uma base que já o tenha reprovaria pela própria
-// exceção). A fase 6 remove a exceção junto com o bloco. Detalhes e catracas: script-tema.mjs, scripts/script-tema.test.ts.
+// exceção). (A fase 6 NÃO a removeu: a versão anterior continua no ar — ver aposentar-versao-anterior.md, §4.) Detalhes e catracas: script-tema.mjs, scripts/script-tema.test.ts.
 //
 // EXCEÇÃO NOMEADA `tokens-de-cor` (fase 5, Modo claro): o app novo escreve a cor em token (`border-linha`)
 // onde a versão anterior escreve a classe crua do Tailwind (`border-white/10`) — 3.991 trocas em 145 arquivos,
@@ -358,7 +359,7 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
 }
 await browser.close();
 // Exceção que não ocorreu: só aviso (resolvida? tire a exceção — ver o cabeçalho deste arquivo).
-if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "seguidores-formula" não ocorreu nesta rodada (resolvida? remova-a daqui e o atributo data-seguidores do app na fase 6)');
+if (excecaoArmou > 0 && excecaoOcorreu === 0) console.log('AVISO exceção "seguidores-formula" não ocorreu nesta rodada (resolvida? ela sai junto com o atributo data-seguidores quando a versão anterior for aposentada)');
 else if (excecaoOcorreu > 0) console.log(`exceção "seguidores-formula" usada em ${excecaoOcorreu} de ${total} combinações (R8)`);
 if (ganchosR24 > 0) console.log(`exceção "ganchos-r24" usada em ${ganchosR24} gancho(s) tirado(s) do HTML dos DOIS lados (R24, aprovada pelo dono em 10/12)`);
 if (scriptTema > 0) console.log(`exceção "script-tema" usada em ${scriptTema} bloco(s) de <script> do tema tirado(s) do HTML dos DOIS lados (fase 5, aprovada pelo dono em 13/12)`);

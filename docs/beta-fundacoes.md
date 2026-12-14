@@ -1881,7 +1881,7 @@ faz uma base que já tenha a mudança reprovar pela própria exceção):
 
 ## Fase 6 — limpeza (14/12)
 
-Saiu código morto: 110 arquivos e 43 linhas (~9.165 linhas). A versão anterior
+Saiu código morto: 110 arquivos apagados e 2 editados: **9.284 linhas removidas, 0 acrescentadas** (medido com `git diff --numstat`). A versão anterior
 **continua no ar** (caminho B, escolha do dono em 14/12), então nada do que ela usa foi
 tocado e as 4 exceções do `anterior-igual` ficam. O dia em que ela for aposentada está
 escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`, e só começa quando o

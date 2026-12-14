@@ -112,6 +112,10 @@ describe("catraca: o ORIGINAL não muda — a fase 5 só ADICIONA o Modo claro",
   test("nenhuma exceção sobrando (arquivo que voltou a ser só-cor sai da lista)", () => {
     const sobrando = Object.keys(EXCECOES).filter((f) => {
       if (!doApp.includes(f)) return true;
+      // Fase 6: arquivo APAGADO não tem o que excetuar — a exceção dele sobra. Sem esta
+      // linha o readFileSync abaixo estoura com ENOENT e a etapa reprova por motivo que
+      // não é o código (aprendizado 33 e 38). Vale no projeto A, que apaga peças antigas.
+      if (!existsSync(join(RAIZ, f))) return true;
       const antes = git(`show ${BASE}:${f}`);
       return semCor(antes) === semCor(readFileSync(join(RAIZ, f), "utf8"));
     });

@@ -401,7 +401,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **4b — Social único (redesenho do Social)** | ✅ **no main (13/12, com o OK do dono, merge `55660ff`)**. Troca o desenho do Social do Beta pelo da fusão aprovada em 10/12 (protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`): cartão de duas densidades, trilho de ações em vidro, pílula de identidade grudada, grade alta, perfil único, folha de comentários, "Quem curtiu de verdade", tela do post, escolha do enquadramento da foto e, a pedido do dono no meio da fase, os Vídeos no computador no estilo da página do TikTok. Só no Beta; a versão anterior não muda um pixel; não mexe no backend do Social. Estado, conferência e pendências na seção "Estado da fase 4b" abaixo; plano em `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`; peças e regras em `docs/beta-fundacoes.md`, "Fase 4b" |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | **5 — Modo claro** | ✅ **no main (14/12, com o OK do dono, avanço direto até `5789cfa3`)**. Só ADICIONA um tema claro: o app de sempre vira o **ORIGINAL** e não muda um pixel. Esteira completa em TUDO OK; a única reprovação é a passada de contraste do ESCURO, que é pré-existente e o dono mandou não mexer (seção "Pendência (13/12)"). Fechamento, números e a regra de escopo na seção "Fechamento da fase 5" abaixo |
-| **6 — Limpeza** | ✅ **feita no ramo `claude/blissful-pascal-j1uuxk`** (14/12), esperando o OK do dono para o main. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos e 43 linhas, ~9.165 linhas. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo |
+| **6 — Limpeza** | ✅ **feita no ramo `claude/blissful-pascal-j1uuxk`** (14/12), esperando o OK do dono para o main. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos apagados e 2 editados — **9.284 linhas removidas e 0 acrescentadas**, medido com `git diff --numstat`. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo |
 | Unslop **+ liquid glass** + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
 Foi ao main junto com a 1d:
@@ -429,10 +429,95 @@ faz a comparação reprovar sozinha. Elas saem no projeto A.
 
 | Grupo | Tamanho | Prova |
 |---|---|---|
-| 34 componentes `ui/` sem uso + `PlanilhaGrid.tsx` | 35 arquivos, 3.835 linhas | resolvedor de imports |
-| `services/api.ts`, `services/telegram.ts`, `lib/kick.functions.ts`, `integrations/supabase/auth-middleware.ts` | 4 arquivos, 489 linhas | resolvedor de imports |
-| Os 71 controllers `adminDiag*` e 73 ramos de rota | 71 arquivos, 4.798 linhas | ramos do `api.ts`: 426 → 353 |
+| 34 componentes `ui/` sem uso + `PlanilhaGrid.tsx` | 35 arquivos, 3.800 linhas | resolvedor de imports |
+| `services/api.ts`, `services/telegram.ts`, `lib/kick.functions.ts`, `integrations/supabase/auth-middleware.ts` | 4 arquivos, 485 linhas | resolvedor de imports |
+| Os 71 controllers `adminDiag*` e 73 ramos de rota | 71 arquivos, 4.727 linhas + 229 no `api.ts` | ramos do `api.ts`: 426 → 353 |
 | O bloco Bolsa/Empresas em `src/lib/api.ts` | 43 linhas | zero chamadores em `src`, `backend` e `scripts` |
+
+**Inventário dos 71 `adminDiag*` apagados, com a rota que cada um servia** (pareado do
+`api.ts` no commit anterior à remoção; o nome vem sem o prefixo `adminDiag` e o sufixo
+`Controller`). Nenhuma tela, roteiro ou script os chamava — eram URLs de admin digitadas
+à mão durante investigações com nome e sobrenome de caso.
+
+| Controller | Rota |
+|---|---|
+| `AlbumAmandaBrokne` | `/api/gestao/admin/diag-album-amanda-brokne` |
+| `AlbumRecordFollia` | `/api/empire-play/admin/diagnostico-album-record-follia` |
+| `AlchimiaFaixa` | `/api/empire-play/admin/diagnostico-alchimia-faixa` |
+| `BannerOpcoes` | `/api/empire-play/admin/diagnostico-banner-opcoes` |
+| `BuscarUsuario` | `/api/empire-play/admin/diagnostico-buscar-usuario` |
+| `CabecalhoInfosActs` | `/api/empire-play/admin/diagnostico-cabecalho-infos-acts` |
+| `ChartSheetRow` | `/api/empire-play/admin/diagnostico-chart-sheet-row` |
+| `CodigoAlbum` | `/api/empire-play/admin/diag-codigo-album` |
+| `CodigoDuplicado` | `/api/empire-play/admin/diag-codigo-duplicado` |
+| `ComentarioPerdido` | `/api/empire-play/admin/diagnostico-comentario-perdido` |
+| `ComentarioPorTopico` | `/api/empire-play/admin/diag-comentario-por-topico` |
+| `ComentarioSumido` | `/api/empire-play/admin/diag-comentario-sumido` |
+| `ComentarioSumidoGenerico` | `/api/empire-play/admin/diag-comentario-sumido-v2` |
+| `ComentariosChris` | `/api/empire-play/admin/diagnostico-comentarios-chris` |
+| `Comentarios` | `/api/empire-play/admin/diagnostico-comentarios` |
+| `ComentariosTed` | `/api/empire-play/admin/diagnostico-comentarios-ted` |
+| `ComentariosVideosOrfaos` | `/api/empire-play/admin/diagnostico-comentarios-videos-orfaos` |
+| `CompararMusicaD1` | `/api/empire-play/admin/diagnostico-comparar-musica-d1` |
+| `ContagemMusicasD1` | `/api/empire-play/admin/diagnostico-contagem-musicas-d1` |
+| `EdicaoChartsAlbunsHeader` | `/api/empire-play/admin/diagnostico-edicao-charts-albuns-header` |
+| `EdicaoChartsCodigo` | `/api/empire-play/admin/diagnostico-edicao-charts-codigo` |
+| `EdicaoChartsItsOver` | `/api/gestao/admin/diag-edicao-charts-its-over` |
+| `FaixaPendente` | `/api/empire-play/admin/diagnostico-faixa-pendente` |
+| `FaixasPresaveDerby` | `/api/empire-play/admin/diag-faixas-presave-derby` |
+| `FaixasSamantha` | `/api/gestao/admin/diag-faixas-samantha` |
+| `FolliaAlbumRaw` | `/api/empire-play/admin/diagnostico-follia-album-raw` |
+| `FolliaComentario` | `/api/empire-play/admin/diagnostico-follia-comentario` |
+| `Follia` | `/api/empire-play/admin/diagnostico-follia` |
+| `FolliaFaixas` | `/api/empire-play/admin/diagnostico-follia-faixas` |
+| `FolliaPresaveCampanha` | `/api/empire-play/admin/diagnostico-follia-presave-campanha` |
+| `FolliaTopicos` | `/api/empire-play/admin/diagnostico-follia-topicos` |
+| `FormulaPais` | `/api/empire-play/admin/diag-formula-pais` |
+| `FotoArtistasAntiga` | `/api/empire-play/admin/diagnostico-foto-artistas-antiga` |
+| `FotoUsuario` | `/api/empire-play/admin/diagnostico-foto-usuario` |
+| `IdsDuplicadosD1` | `/api/empire-play/admin/diagnostico-ids-duplicados-d1` |
+| `InfosActs` | `/api/artistas/admin/diagnostico-infos-acts` |
+| `InfosActsHayley` | `/api/empire-play/admin/diagnostico-infos-acts-hayley` |
+| `JustinoAlbuns` | `/api/gestao/admin/diag-justino-albuns` |
+| `LancamentosFollia` | `/api/empire-play/admin/diagnostico-lancamentos-follia` |
+| `LancamentosGap` | `/api/empire-play/admin/diagnostico-lancamentos-gap` |
+| `LogsNosotros` | `/api/empire-play/admin/diag-logs-nosotros` |
+| `Loreena` | `/api/empire-play/admin/diagnostico-loreena` |
+| `MatchAlbuns` | `/api/gestao/admin/diag-match-albuns` |
+| `MatchFalhando` | `/api/empire-play/admin/diagnostico-match-falhando` |
+| `MaxGorghanBanner` | `/api/market/admin/diagnostico-banner-max-gorghan` |
+| `MidiaFantasmaAlchimia` | `/api/empire-play/admin/diagnostico-midia-fantasma-alchimia` |
+| `MusicVideosAlchimia` | `/api/empire-play/admin/diagnostico-music-videos-alchimia` |
+| `MusicaD1PorCodigo` | `/api/empire-play/admin/diagnostico-musica-d1` |
+| `MusicaPorTopico` | `/api/empire-play/admin/diagnostico-musica-por-topico` |
+| `MusicasCorruptas` | `/api/empire-play/admin/diagnostico-musicas-corruptas` |
+| `MusicasVersoesD1` | `/api/empire-play/admin/diag-musicas-versoes-d1` |
+| `NobodysWife` | `/api/empire-play/admin/diag-nobodys-wife` |
+| `OrfaosComentarios` | `/api/empire-play/admin/diagnostico-orfaos-comentarios` |
+| `OrfaosHoje` | `/api/empire-play/admin/diagnostico-orfaos-hoje` |
+| `PresaveCampanhaArtista` | `/api/empire-play/admin/diagnostico-presave-campanha-artista` |
+| `PresaveDuplicado` | `/api/empire-play/admin/diag-presave-duplicado` |
+| `ReconciliacaoGaps` | `/api/empire-play/admin/diagnostico-reconciliacao-gaps` · `/api/empire-play/admin/diagnostico-auditoria-colunas-videos` · `/api/empire-play/admin/diagnostico-auditoria-colunas-musicas` |
+| `Registro` | `/api/empire-play/admin/diagnostico-registro` |
+| `SemanasChart` | `/api/empire-play/admin/diagnostico-semanas-chart` |
+| `TamanhoAbasFonte` | `/api/empire-play/admin/diag-tamanho-abas-fonte` |
+| `TamanhoDados` | `/api/empire-play/admin/diagnostico-tamanho-dados` |
+| `TopicId` | `/api/empire-play/admin/diag-topicid` |
+| `TurneArtista` | `/api/turnes/admin/diagnostico-artista` |
+| `UltimasLinhasInfosActs` | `/api/empire-play/admin/diagnostico-ultimas-linhas-infos-acts` |
+| `UltimosLogs` | `/api/empire-play/admin/diagnostico-ultimos-logs` |
+| `UsuarioArtista` | `/api/empire-play/admin/diagnostico-usuario-artista` |
+| `ValTotalDistribuicao` | `/api/empire-play/admin/diagnostico-valtotal-distribuicao` |
+| `VarreduraChartCapas` | `/api/empire-play/admin/diagnostico-varredura-chart-capas` |
+| `Video` | `/api/empire-play/admin/diagnostico-video` |
+| `VideoWesley` | `/api/empire-play/admin/diagnostico-video-wesley` |
+| `WeekOff` | `/api/empire-play/admin/diagnostico-week-off` |
+
+Além dessas 71, o arquivo `ReconciliacaoGaps` exportava mais duas auditorias de coluna
+(`/api/gestao/admin/diag-auditoria-colunas-musicas` e `…-videos`), o que dá os **73 ramos**
+tirados do `api.ts`. O 74º despacho `adminDiag*`
+(`adminDiagForumRapidoVideosController`) **ficou**: o código dele mora em
+`adminMigracaoVideosD1Controller.ts`, arquivo fora da lista aprovada.
 
 **O que NÃO saiu, e por quê** (está tudo medido; a decisão é do dono):
 

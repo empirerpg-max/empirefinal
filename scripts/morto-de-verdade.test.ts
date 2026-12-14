@@ -38,3 +38,30 @@ describe("catraca: nenhum arquivo morto em src/ e backend/src/", () => {
     expect(agora.length).toBeLessThanOrEqual(base.length);
   });
 });
+
+// Rota apagada deixa rastro em OUTRO lugar: o `supportedPaths` de
+// `backend/src/routes/api.ts` é o portão que diz "esta rota existe". Entrada que ficou
+// sem ramo passa o portão, cai no `default: return null` e o Worker devolve a PÁGINA em
+// vez de JSON — e ainda gasta uma leitura de KV no `barrarSeBloqueado`. Achado pela
+// revisão da fase 6 à mão; virou checagem (pedido do dono: o que a revisão achar à mão
+// vira script). O piso de 30 é a dívida herdada, medida em 3cb6b1cf: só pode cair.
+describe("catraca: rota no portão sem ramo que a atenda", () => {
+  const ORFAS_HERDADAS = 30;
+
+  const semRamo = () => {
+    const s = readFileSync(join(RAIZ, "backend/src/routes/api.ts"), "utf8");
+    const bloco = s.match(/supportedPaths\s*=\s*new Set\(\s*\[(.*?)\]\s*\)/s);
+    expect(bloco, "não achei o Set supportedPaths em api.ts").not.toBeNull();
+    const portao = new Set([...bloco![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]));
+    const ramos = new Set([...s.matchAll(/url\.pathname === "([^"]+)"/g)].map((m) => m[1]));
+    return [...portao].filter((p) => !ramos.has(p)).sort();
+  };
+
+  test(`no máximo as ${ORFAS_HERDADAS} herdadas (o número só pode cair)`, () => {
+    expect(semRamo().length).toBeLessThanOrEqual(ORFAS_HERDADAS);
+  });
+
+  test("nenhuma rota de diagnóstico apagada ficou no portão", () => {
+    expect(semRamo().filter((p) => /\/diag/.test(p))).toEqual([]);
+  });
+});
