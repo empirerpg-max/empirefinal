@@ -247,7 +247,7 @@ try {
       await visivel(betaF);
       const linha = betaF.getByRole('button', { name: /Aparência/ });
       confere(await visivel(linha), 'folha: como admin, a folha do BETA tem a linha "Aparência"');
-      confere(/Escuro/.test((await linha.textContent()) || ''), 'folha: a linha de apoio diz o tema atual ("Escuro")', await linha.textContent());
+      confere(/Original/.test((await linha.textContent()) || ''), 'folha: a linha de apoio diz o tema atual ("Original")', await linha.textContent());
       const ordem = await betaF.getByRole('button').allTextContents();
       const i = (t) => ordem.findIndex((x) => x.includes(t));
       confere(i('Como usar') < i('Aparência') && i('Aparência') < i('Voltar para a versão anterior'), 'folha: fica entre "Como usar" e "Voltar para a versão anterior"', ordem);
@@ -321,8 +321,10 @@ try {
       await betaF.getByRole('button', { name: /Aparência/ }).click();
       await visivel(aparF);
       const radio = (nome) => aparF.getByRole('radio', { name: new RegExp(nome) });
-      confere((await radio('Escuro').getAttribute('aria-checked')) === 'true' && (await radio('Claro').getAttribute('aria-checked')) === 'false', 'troca-ui: abre com Escuro marcado');
-      confere(/Como o app é hoje/.test((await radio('Escuro').textContent()) || ''), 'troca-ui: Escuro tem o apoio "Como o app é hoje"');
+      confere((await radio('Original').getAttribute('aria-checked')) === 'true' && (await radio('Claro').getAttribute('aria-checked')) === 'false', 'troca-ui: abre com Original marcado');
+      // A escolha é entre ORIGINAL e CLARO: o escuro é o app como sempre foi, não um "modo escuro" novo.
+      confere(/O app como sempre foi/.test((await radio('Original').textContent()) || ''), 'troca-ui: Original tem o apoio "O app como sempre foi"');
+      confere(!/Escuro/.test((await aparF.textContent()) || ''), 'troca-ui: a folha não chama o original de "Escuro"');
       await radio('Claro').click();
       await page.waitForTimeout(300);
       let f = await foto(page);
@@ -354,7 +356,7 @@ try {
       await page.evaluate(() => { window.__semRecarregar = 1; });
       const antes = await page.evaluate(() => ({ n: history.length, estado: JSON.stringify(history.state) }));
       await page.evaluate(() => { window.__fechou = 0; new MutationObserver(() => { if (!document.querySelector('[role="dialog"][aria-label="Aparência"], [role="dialog"]')) window.__fechou++; }).observe(document.body, { childList: true, subtree: true }); });
-      for (const nome of ['Claro', 'Escuro', 'Claro']) {
+      for (const nome of ['Claro', 'Original', 'Claro']) {
         await aparF.getByRole('radio', { name: new RegExp(nome) }).click();
         await page.waitForTimeout(350);
         confere(await aparF.isVisible(), `camada: trocar para ${nome} não fecha a folha`);

@@ -1604,6 +1604,16 @@ img {
 .veu-midia-gradiente {
   background-image: linear-gradient(to top, var(--veu-midia) 0%, color-mix(in srgb, var(--veu-midia) 60%, transparent) 55%, transparent 100%);
 }
+/* Véu que existe SÓ no Modo claro: no ORIGINAL (escuro) não pinta nada, então o original fica
+   exatamente como sempre foi. Serve por baixo de foto cuja legenda é branca: enquanto a imagem
+   não chega — ou quando o link dela quebra — no claro a legenda ficaria sobre o fundo claro da
+   página (2,6:1, ilegível). No escuro o fundo da página já é escuro e nada precisava mudar. */
+.veu-so-claro {
+  background-color: transparent;
+}
+.tema-claro .veu-so-claro {
+  background-color: var(--veu-midia);
+}
 /* Hashtag dentro do texto sobre a foto: cor do token (hex), medível pela sonda. */
 [data-sobre-midia] .text-primary {
   color: var(--texto-sobre-midia);

@@ -4,12 +4,14 @@ import type { Tema } from "@/lib/tema";
 import { Folha } from "./Folha";
 
 const OPCOES: { tema: Tema; titulo: string; apoio: string }[] = [
-  { tema: "escuro", titulo: "Escuro", apoio: "Como o app é hoje" },
+  // ORIGINAL é o app como sempre foi: o Modo claro é uma ALTERNATIVA que se soma, não um
+  // redesenho. Por isso o nome não é "Escuro" (que sugeriria dois modos novos), é "Original".
+  { tema: "escuro", titulo: "Original", apoio: "O app como sempre foi" },
   { tema: "claro", titulo: "Claro", apoio: "Fundo claro, texto escuro" },
 ];
 
 /**
- * Escolha do tema (Escuro/Claro). Trocar vale na hora e a folha continua aberta (a camada e a entrada
+ * Escolha do tema (Original/Claro). Trocar vale na hora e a folha continua aberta (a camada e a entrada
  * no histórico não mudam). Aberta a todo jogador do Beta desde o fim da fase 5 (Task 9).
  */
 export function FolhaAparencia({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {

@@ -116,7 +116,7 @@ export function FolhaBeta({
                   icone={Palette}
                   corIcone="bg-folha-2 text-foreground"
                   titulo="Aparência"
-                  apoio={tema === "claro" ? "Claro" : "Escuro"}
+                  apoio={tema === "claro" ? "Claro" : "Original"}
                   onClick={() => setAparencia(true)}
                 />
                 {estado.podeVoltar && (

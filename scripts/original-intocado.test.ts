@@ -1,0 +1,127 @@
+// CATRACA DO ESCOPO DA FASE 5 (pedido do dono, 14/12): "desde o início foi claro que eu queria só
+// ADICIONAR um modo claro pra quem quer o light mode do app, mas o app já tinha uma identidade
+// feita e pronta, sem mexer em nada dele. o que deveria ser mexido é na visualização do modo
+// LIGHT/CLARO e não outras coisas".
+//
+// Então o Modo claro é uma ALTERNATIVA que se soma: o modo de sempre é o ORIGINAL e não muda.
+// Esta catraca prova isso de forma mecânica, sem depender de ninguém lembrar:
+//
+//  (1) Todo arquivo do app que esta branch tocou, depois de traduzir cor crua -> token nos DOIS
+//      lados, tem de ficar IGUAL ao da base. Isto é: a única coisa que a fase 5 fez no app foi
+//      trocar o NOME da cor (que é o que permite existir um segundo tema). Qualquer outra mudança
+//      reprova — a não ser que esteja na lista de exceções abaixo, cada uma com o seu motivo.
+//  (2) Classe criada só para o claro (`*-so-claro`) não pode pintar nada no ORIGINAL.
+//
+// Quem adicionar mudança nova a um arquivo do app original vai ver este teste reprovar, e aí a
+// decisão volta a ser do dono — que é onde ela tem de estar.
+import { describe, expect, test } from "bun:test";
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+// @ts-expect-error - módulo .mjs sem tipos
+import { MAPA, RENOMES } from "./mapa-cores.mjs";
+
+const RAIZ = join(import.meta.dir, "..");
+// Commit de onde a fase 5 partiu: o app original, antes de qualquer token de cor.
+const BASE = "e0a6d9c55b9a521b836f51f66d16a443c43a0e36";
+const git = (c: string) => execSync(`git ${c}`, { cwd: RAIZ, maxBuffer: 1 << 28 }).toString();
+
+// Como a comparação é feita: em vez de TRADUZIR cor para cor (o mapa é muitos-para-um e não
+// reconcilia dois tokens diferentes que valem o mesmo no ORIGINAL), apaga-se toda palavra de cor
+// dos DOIS lados, trocando por `COR`. O que sobrar de diferença não é cor — é outra coisa, e é
+// exatamente isso que esta catraca procura. Quem o pixel garante é o `anterior-igual`.
+const PREFIXOS = ["text", "bg", "border", "from", "via", "to", "fill", "stroke", "divide", "ring", "shadow", "outline", "decoration", "accent", "caret", "placeholder"];
+const PALAVRAS_DE_COR = new Set<string>();
+for (const palavra of [
+  ...Object.keys(MAPA),
+  ...(Object.values(MAPA) as string[]),
+  ...Object.keys(RENOMES),
+  ...(Object.values(RENOMES) as string[]),
+]) {
+  PALAVRAS_DE_COR.add(palavra);
+  // Um token vale para qualquer propriedade: o mapa lista `text-texto-sobre-midia`, mas
+  // `bg-texto-sobre-midia` é a mesma cor noutra propriedade. Sem isto a catraca acusaria
+  // falso alarme em todo lugar que pinta fundo com um token que o mapa só viu como texto.
+  const corte = palavra.indexOf("-");
+  if (corte > 0 && PREFIXOS.includes(palavra.slice(0, corte))) {
+    for (const p of PREFIXOS) PALAVRAS_DE_COR.add(`${p}${palavra.slice(corte)}`);
+  }
+}
+const semCor = (fonte: string): string =>
+  fonte.replace(/[A-Za-z0-9/[\]#._-]+/g, (palavra) => {
+    const corte = palavra.lastIndexOf(":");
+    let nucleo = palavra.slice(corte + 1);
+    if (nucleo.startsWith("!")) nucleo = nucleo.slice(1);
+    // Cor escrita à mão no Tailwind (`text-[#0b0620]`, `bg-[rgba(...)]`) também é cor.
+    const crua = /^[a-z-]+-\[(#[0-9a-fA-F]{3,8}|(rgb|hsl|oklch|oklab)a?\()/.test(nucleo);
+    return crua || PALAVRAS_DE_COR.has(nucleo) ? palavra.slice(0, corte + 1) + "COR" : palavra;
+  });
+
+/** Arquivos do app que mudaram ALÉM da troca de nome de cor, e o motivo de cada um. */
+const EXCECOES: Record<string, string> = {
+  "src/styles.css": "os tokens; o valor de cada um no ORIGINAL é o mesmo de antes (catraca `um token por valor escuro`)",
+  "src/routes/__root.tsx": "o script que escolhe o tema antes da primeira pintura; sem tema claro guardado ele não faz nada",
+  "src/components/Movimento/TextoTroca.tsx": "a opção `quebra`, que nasce desligada: sem ela o componente é o de antes",
+  "src/components/EmpirePlay/BannerCarousel.tsx": "a classe `veu-so-claro`, que não pinta nada no ORIGINAL (ver item 2 desta catraca)",
+  "src/components/Inicio/CronometroSemana.tsx": "o #f87171 cru virou `text-texto-perigo`, que no ORIGINAL vale exatamente #f87171",
+  "src/lib/forum/lancamento.ts": "os 12 hex de nome viraram `var(--nome-cor-N)`, que no ORIGINAL valem exatamente os mesmos hex",
+  "src/routes/acervo.tsx": "o `cardControle`, cujo `--linha-controle` no ORIGINAL vale o mesmo que `--linha` (branco 10%)",
+  "src/routes/social.tsx": "DESFAZ uma regressão da própria fase 5: as duas classes mortas que o rename fez ganhar da folha",
+};
+
+/** Arquivo que não é do app original: nasceu no Beta ou nasceu nesta fase. */
+const naoEhOriginal = (f: string) => /(^|\/)(Beta|beta)\//.test(f) || /(^|\/)(useTema\.ts|tema\.ts)$/.test(f);
+
+describe("catraca: o ORIGINAL não muda — a fase 5 só ADICIONA o Modo claro", () => {
+  const mudados = git(`diff --name-only ${BASE} HEAD -- src/`).trim().split("\n").filter(Boolean);
+
+  test("a base da fase 5 existe e a branch realmente mexeu no app", () => {
+    expect(mudados.length).toBeGreaterThan(50);
+  });
+
+  const doApp = mudados.filter((f) => !naoEhOriginal(f));
+  test.each(doApp)("%s: só trocou o nome da cor (ou tem exceção escrita)", (f) => {
+    let antes: string;
+    try {
+      antes = git(`show ${BASE}:${f}`);
+    } catch {
+      return; // arquivo novo: não existia no original, não tem como mudá-lo
+    }
+    const depois = readFileSync(join(RAIZ, f), "utf8");
+    const igual = semCor(antes) === semCor(depois);
+    if (igual) return;
+    // Mudou além do nome da cor: só passa com motivo escrito nesta catraca.
+    expect(EXCECOES[f] ?? `SEM MOTIVO ESCRITO: ${f} mudou além de trocar cor crua por token`).toBe(EXCECOES[f]);
+    expect(EXCECOES[f]!.length).toBeGreaterThan(20);
+  });
+
+  test("nenhuma exceção sobrando (arquivo que voltou a ser só-cor sai da lista)", () => {
+    const sobrando = Object.keys(EXCECOES).filter((f) => {
+      if (!doApp.includes(f)) return true;
+      const antes = git(`show ${BASE}:${f}`);
+      return semCor(antes) === semCor(readFileSync(join(RAIZ, f), "utf8"));
+    });
+    expect(sobrando).toEqual([]);
+  });
+});
+
+describe("catraca: classe `*-so-claro` não pinta nada no ORIGINAL", () => {
+  const css = readFileSync(join(RAIZ, "src/styles.css"), "utf8");
+  const nomes = [...new Set([...css.matchAll(/\.([a-z0-9-]+-so-claro)\b/g)].map((m) => m[1]))];
+
+  test("existe pelo menos uma (senão este teste não prova nada)", () => {
+    expect(nomes.length).toBeGreaterThan(0);
+  });
+
+  test.each(nomes)(".%s: regra base não pinta, e só o .tema-claro pinta", (nome) => {
+    const base = css.match(new RegExp(`(^|\\n)\\.${nome}\\s*\\{([^}]*)\\}`));
+    const claro = css.match(new RegExp(`\\.tema-claro\\s+\\.${nome}\\s*\\{([^}]*)\\}`));
+    expect(base, `.${nome} precisa de uma regra base`).not.toBeNull();
+    expect(claro, `.${nome} precisa de uma regra dentro de .tema-claro`).not.toBeNull();
+    // No ORIGINAL: só vale `transparent` ou `none`. Qualquer cor de verdade reprova.
+    for (const linha of base![2].split(";").map((l) => l.trim()).filter(Boolean)) {
+      expect(linha, `.${nome} pinta "${linha}" no ORIGINAL`).toMatch(/:\s*(transparent|none)$/);
+    }
+    expect(claro![1]).toMatch(/var\(--/);
+  });
+});
