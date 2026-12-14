@@ -537,6 +537,28 @@ esteira): cobertura da auditoria (`rota-sem-cena.test.ts`, 33 → 13), branco cr
 classes de cor e par `fg`/`bg` em cada falha — esta última não é catraca, é o que fez cada
 diagnóstico custar meio minuto em vez de meia hora.
 
+**Verificação final da varredura (14/12) — fechada.** As duas auditorias completas rodaram no
+MESMO build, tela por tela, e foram comparadas:
+
+| Checagem | CLARO | ESCURO |
+| --- | --- | --- |
+| Total | **1644/1768 OK** (124 falhas) | 1608/1768 OK (160 falhas) |
+| Contraste AA | 25 | 62 |
+| Alvo de toque < 44 px | 89 | 89 |
+| Texto cortado com "…" | 9 | 9 |
+
+O que fecha a varredura não é o número e sim a comparação: **nenhuma cena falha de contraste só
+no claro** (as 8 do claro — `empire-play-inicio`, `empire-play-buscar`, `genero`, `folha-beta`,
+`social-explorar`, `social-perfil-unico`, `social-perfis`, `tours` — também falham no escuro, com
+o mesmo par de cores nas capas de reserva). O escuro tem 10 cenas a mais, todas pré-existentes
+(`artistas`, `participantes`, `ponto-distribuir`, `playlist-ao-vivo`, `imprensa-empirefork`,
+`meus-lancamentos-presave`, `social`, `social-comentarios`, `social-interagir-como`). Alvo de
+toque e texto cortado dão o mesmo número nos dois temas, o que prova que o claro não mexeu em
+layout. `anterior-igual` contra a base da fase 5: **0 diferenças em 20 combinações**.
+Quem repetir a medição: o único "erro de console" que apareceu no claro (500 em dois assets e
+chunked encoding cortado em `/notificacoes`) é a janela do `wrangler dev` caindo e sendo
+relevantado pelo laço — a cena refeita sozinha deu 21/21 OK. Não é defeito do app.
+
 **Três famílias de falha que a varredura está achando** (importante não misturar com o escopo):
 
 - **contraste AA** — é do Modo claro, é o que tenho de consertar.
