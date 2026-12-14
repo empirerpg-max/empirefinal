@@ -1,11 +1,17 @@
 // Sonda de UX que roda DENTRO da página (copiada de tv-beta-auditoria.mjs, onde nasceu na fase 1d, com duas
 // diferenças para as peças do Social): `opts.raiz` limita a medida a uma caixa (a peça aberta) e a cor/fundo que
-// o navegador devolve fora de rgb/hex (oklch, color-mix, color()) é listada em `naoMedido` em vez de ser ignorada
+// o navegador devolve e que ela NÃO consegue ler é listada em `naoMedido` em vez de ser ignorada
 // calada — "contraste AA com cor em hex" da R3: o que a auditoria não consegue medir não passa por AA.
 // Uso: `await page.evaluate(SONDA, { raiz: '[data-peca-social="stories"]' })`.
-export const SONDA = (opts = {}) => {
-  const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-  const pc = (s) => { const m = s.match(/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+//
+// A leitura de cor (`lum`, `pc`) vem de `sonda-cor.mjs`, a MESMA que a auditoria do Beta usa. Até 14/12 esta sonda
+// tinha uma cópia própria que só lia `rgb(...)`, e a divergência cobrou o preço previsto no cabeçalho daquele
+// arquivo ("duas cópias se desencontram"): a fase 5 trocou cor crua por token, o Lightning CSS dobra `color-mix`
+// em `oklab(...)` no build, e esta etapa passou a listar como ILEGÍVEL justamente o que a outra sonda lê sem
+// esforço (11 falhas no `imprensa-4`, com a tela certa). Agora as duas leem rgb, hex, oklch, oklab e color(srgb).
+import { comAjudasDeCor } from './sonda-cor.mjs';
+
+export const SONDA = comAjudasDeCor((opts = {}, { lum, pc }) => {
   const raiz = opts.raiz ? document.querySelector(opts.raiz) : document.body;
   const out = { alvos: [], contraste: [], cortes: [], naoMedido: [], lateral: document.documentElement.scrollWidth - document.documentElement.clientWidth, achou: !!raiz };
   if (!raiz) return out;
@@ -57,4 +63,4 @@ export const SONDA = (opts = {}) => {
     if (cr < (grande ? 3 : 4.5) && cs.opacity !== '0') out.contraste.push({ t: txt.slice(0, 30), cr: +cr.toFixed(2), px });
   }
   return out;
-};
+});
