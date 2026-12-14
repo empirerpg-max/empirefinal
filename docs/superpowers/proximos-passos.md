@@ -41,6 +41,36 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+39. **Cirurgia em cadeia de `else if` se prova contando ramos, não lendo o diff.** Tirar 71
+    diagnósticos do `backend/src/routes/api.ts` (3.156 linhas) podia levar junto o ramo do
+    vizinho e ninguém veria. Contar `url.pathname === ` antes (426) e depois (353) prova
+    que saíram exatamente os 73 previstos. O script também se recusou a agir duas vezes, e
+    estava certo nas duas: um dos 71 arquivos exportava **três** funções (não uma) e havia
+    um 74º despacho `adminDiag*` cujo código mora em arquivo que **não** estava na lista.
+    Script de cirurgia tem de PARAR quando acha formato inesperado, nunca adivinhar.
+
+38. **Apagar arquivo quebra catraca que lê arquivo.** A `original-intocado` fazia
+    `readFileSync` em todo arquivo do diff: no primeiro arquivo apagado ela estourou com
+    erro confuso, que parece defeito do código e não é. Toda catraca que lê conteúdo
+    precisa decidir o que fazer com o caminho que não existe mais — aqui, "apagado e sem
+    importador passa; apagado com importador reprova". Vale perguntar de toda catraca
+    nova: "e se o arquivo sumir?" (parente do 33: conferência que lê NOME reprova no
+    primeiro rename).
+
+
+37. **"Sem uso" medido por grep não é prova; e a prova muda enquanto se apaga.** A fase 6
+    começou com uma lista de 39 arquivos sem uso feita por um resolvedor de imports. Dois
+    problemas apareceram só na execução: (a) o levantamento dava `client.server.ts` como
+    vivo porque o ÚNICO import dele é o exemplo dentro do próprio comentário — um
+    resolvedor tem de ignorar o arquivo importando a si mesmo; (b) apagar 35 arquivos
+    tornou **8 outros** mortos por **cascata** (eram importados só pelos apagados), e
+    apagar o `services/api.ts` matou o `src/types/index.ts`. Quem apaga por lista fixa
+    apaga menos do que podia; quem apaga pelo que a catraca lista **a cada rodada** corre o
+    risco de passar do que o dono autorizou. O certo é: a lista do dono manda, a cascata
+    vira pendência registrada, e a catraca guarda o número para a fase seguinte. E nunca
+    confiar no "VIVO/MORTO" medido ANTES de apagar — ele vale só para aquele instante.
+
+
 36. **O escopo é do dono, e pergunta mal formulada não é autorização.** Nesta fase eu perguntei
     algo como "conserto?" sobre contraste do app ESCURO; o dono respondeu "Conserta" sem que a
     pergunta dissesse que aquilo significava **alterar o app original em 216 lugares**. Uma fase
@@ -371,7 +401,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **4b — Social único (redesenho do Social)** | ✅ **no main (13/12, com o OK do dono, merge `55660ff`)**. Troca o desenho do Social do Beta pelo da fusão aprovada em 10/12 (protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`): cartão de duas densidades, trilho de ações em vidro, pílula de identidade grudada, grade alta, perfil único, folha de comentários, "Quem curtiu de verdade", tela do post, escolha do enquadramento da foto e, a pedido do dono no meio da fase, os Vídeos no computador no estilo da página do TikTok. Só no Beta; a versão anterior não muda um pixel; não mexe no backend do Social. Estado, conferência e pendências na seção "Estado da fase 4b" abaixo; plano em `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`; peças e regras em `docs/beta-fundacoes.md`, "Fase 4b" |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | **5 — Modo claro** | ✅ **no main (14/12, com o OK do dono, avanço direto até `5789cfa3`)**. Só ADICIONA um tema claro: o app de sempre vira o **ORIGINAL** e não muda um pixel. Esteira completa em TUDO OK; a única reprovação é a passada de contraste do ESCURO, que é pré-existente e o dono mandou não mexer (seção "Pendência (13/12)"). Fechamento, números e a regra de escopo na seção "Fechamento da fase 5" abaixo |
-| 6 — Limpeza | depois |
+| **6 — Limpeza** | ✅ **feita no ramo `claude/blissful-pascal-j1uuxk`** (14/12), esperando o OK do dono para o main. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos e 43 linhas, ~9.165 linhas. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo |
 | Unslop **+ liquid glass** + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
 Foi ao main junto com a 1d:
@@ -381,6 +411,73 @@ Foi ao main junto com a 1d:
 em 04/12 no Lovable Cloud (projeto `huscomkrgnxbykqijetb`); conferido: tabela 1, realtime 1, políticas 2.
 Nada mais a aplicar à mão para juntar a 1d ao main (o passo a passo continua em
 `docs/empire-tv-sala-manual.md`, seção 6, "Reações do chat", para outro ambiente).
+
+### Fase 6 (14/12) — Limpeza, caminho B
+
+**A escolha do dono, em 14/12:** perguntado se a versão anterior saía do ar nesta fase
+(caminho A) ou continuava existindo (caminho B), respondeu **B** — *"preciso garantir que
+o pleno funcionamento da nova versão vai ocorrer"* — e pediu que o caminho A ficasse
+escrito para ele acionar quando quiser: *"cria um projeto onde eu consiga dizer 'quero
+manter apenas o beta e transformá-lo em oficial'"*. Esse projeto é
+`docs/superpowers/projetos/aposentar-versao-anterior.md`.
+
+Como a versão anterior continua no ar, **as 4 exceções do `anterior-igual` ficam**
+(`tokens-de-cor`, `script-tema`, `seguidores-formula`, `ganchos-r24`): tirar qualquer uma
+faz a comparação reprovar sozinha. Elas saem no projeto A.
+
+**O que saiu (lista aprovada item a item pelo dono antes de apagar):**
+
+| Grupo | Tamanho | Prova |
+|---|---|---|
+| 34 componentes `ui/` sem uso + `PlanilhaGrid.tsx` | 35 arquivos, 3.835 linhas | resolvedor de imports |
+| `services/api.ts`, `services/telegram.ts`, `lib/kick.functions.ts`, `integrations/supabase/auth-middleware.ts` | 4 arquivos, 489 linhas | resolvedor de imports |
+| Os 71 controllers `adminDiag*` e 73 ramos de rota | 71 arquivos, 4.798 linhas | ramos do `api.ts`: 426 → 353 |
+| O bloco Bolsa/Empresas em `src/lib/api.ts` | 43 linhas | zero chamadores em `src`, `backend` e `scripts` |
+
+**O que NÃO saiu, e por quê** (está tudo medido; a decisão é do dono):
+
+- **`src/client.tsx` e `src/server.ts`** aparecem como "sem import" mas são as ENTRADAS do
+  TanStack Start. Se o levantamento tivesse sido obedecido às cegas, o servidor do app
+  teria sido apagado. Por isso a catraca nova as permite pelo nome.
+- **10 arquivos mortos que estão fora da lista aprovada** e por isso ficaram: 8 vieram por
+  **cascata** da própria limpeza (`ui/{input,label,separator,sheet,skeleton,toggle,tooltip}`
+  e `hooks/use-mobile.tsx`, que só o `sidebar.tsx`, o `form.tsx` e o `toggle-group.tsx`
+  importavam) e `src/types/index.ts` (94 linhas, importado só pelo `services/api.ts`);
+  o 10º é `integrations/supabase/client.server.ts` (42 linhas), que o levantamento
+  original contou como vivo porque o único import dele é o exemplo **dentro do comentário
+  do próprio arquivo**. Somados, ~550 linhas. **Decisão do dono pendente.**
+- **`ChartsRealTime`**: usado pelo `charts.tsx` (versão anterior) E pelo `AoVivoBeta.tsx`
+  (Beta). Só sai no projeto A.
+- **4 comentários apontando para diagnósticos apagados**, em controllers de AÇÃO
+  (`adminMigrarCatalogoD1`, `adminFixFormulaPaisLocale`, `adminFixFaixaTed`,
+  `adminStopFolliaPresave`). Mexer neles seria mexer em arquivo fora da lista.
+- **O anel de foco das pílulas e a extração do player/chat duplicado**, que o doc marcava
+  como "fase 6": adiados pelo dono em 14/12 para o projeto A, porque hoje custariam mudar
+  a versão anterior. A duplicidade "Votação do VMA aberta"/"Votação do VMA" ficou como
+  está (é de propósito: o mesmo item em "Pra fazer hoje" e em "Abertas agora",
+  `src/lib/inicio/praFazer.ts:57`), por não ter autorização.
+
+**As duas catracas que a fase deixou:**
+
+- `scripts/importados.ts` + `scripts/morto-de-verdade.test.ts`: um resolvedor de imports
+  de verdade (`@/`, relativo, extensão implícita e o `import()` do `lazy`), base em
+  `scripts/morto-de-verdade.json` que **só pode cair**. Provada por mutação. Entrou no
+  `conferir-tv.sh` como etapa "arquivo morto (catraca)".
+- `scripts/original-intocado.test.ts` passou a entender **arquivo apagado**: sem
+  importador passa (é a limpeza), com importador reprova dizendo que ainda há quem o
+  importe. Antes, arquivo apagado fazia o `readFileSync` estourar com erro confuso.
+
+**Dois achados do ambiente, que valem para qualquer sessão futura:**
+
+1. **O clone da sessão vinha cortado em 58 commits** (`git fetch --unshallow` resolveu,
+   2.295 commits). Com ele cortado, o git AFIRMAVA que `3cb6b1cf` não estava no main e que
+   havia 97 commits à frente — tudo falso — e os commits-base do `anterior-igual`
+   (`62f07f2`, `655e862`, `0e56c0a7`) **não existiam** localmente, ou seja, a prova da fase
+   não teria como rodar. Conferir `[ -f .git/shallow ]` antes de confiar em ancestralidade.
+2. **`node_modules` não existia**, e o primeiro `tsc` "passou" sem provar nada (é o
+   aprendizado 26 de novo). Depois do `bun install`: 1 erro, em
+   `adminAlbunsD1Controller.ts:175`, num arquivo com 0 linhas de diferença contra
+   `3cb6b1cf` e já contado em `ERROS_TSC_CONHECIDOS=1`. Pré-existente.
 
 ### Fechamento da fase 5 (14/12) — Modo claro
 
@@ -1471,3 +1568,4 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
     uma checagem for afrouxada para tolerar o ambiente, o afrouxamento tem de ser **amarrado a
     uma evidência objetiva** do ambiente — e provado por mutação que o defeito de verdade
     continua reprovando sem repetição. Vale para qualquer tolerância nova (ver também o 8).
+
