@@ -503,6 +503,40 @@ antigo do ORIGINAL. Perguntado se queria consertar os dois, o dono respondeu **"
 Então NÃO mexer — nem "de passagem", nem numa fase futura sem ele pedir. Quem for baixar o
 número de falhas da auditoria tem de deixar estas de fora da conta.
 
+**Resultado final da varredura — o que o Modo claro quebrou (consertado) e o que já estava
+quebrado no ORIGINAL (intocado).** A separação não foi por palpite: cada cena foi medida nos
+DOIS temas e comparada item a item (é para isso que a auditoria passou a informar a classe e o
+par de cores de cada falha).
+
+| Onde | Era | Agora | Causa |
+| --- | --- | --- | --- |
+| `TelaPlaylistAoVivo` e `TelaPlaylist` | título branco no branco | token | `text-white` sobre `fundo-neutro-950`, que no claro é #f6f5fc |
+| Letra da música (`ConteudoMusica`) | ilegível | tokens `letra-fundo-*` | gradiente de hex cru, nunca mudava de tema |
+| `/artistas` | 1,04:1 | tokens | nome do artista em `text-white` sobre cartão de superfície |
+| 124 textos em 34 arquivos | invisíveis | `texto-principal*` | branco sobre superfície, no próprio elemento |
+| `/ponto/distribuir` | 1,00:1 | tokens | 3 títulos em `text-white`, fundo no elemento pai |
+| Pílula "Ao vivo" (3 usos) | 3,55:1 | 4,77:1 | vermelho a 90% COMPÕE com a página: afunda no escuro, clareia no claro |
+| "Entrar" da faixa ao vivo (6 usos) | 3,62:1 | 5,47:1 | `text-[#0b0620]` cravado; o token `sobre-destaque-2` já existia e não tinha sido migrado |
+| Selo de likes (`ScoreBadge`) | 3,97:1 | 5,15:1 | tinta esmeralda sobre o próprio tingido esmeralda (compõe para ~#b9dbdb) |
+
+Medido e NÃO mexido (igual nos dois temas, ou só no escuro): capas de reserva ("Pop",
+"Álbum Teste", "Lumi Ray", "Ensaio de ontem" — decisão "Deixa"), o "1 show" de `/tours`, o
+"Salvar" de `/social/perfis`, o "K" do explorar (só escuro), a família `texto-secundario-2`,
+o contador de artistas no escuro (1,64:1), 70 alvos de toque e os textos cortados.
+
+**Achado de escopo que poupa trabalho:** o Modo claro só existe no Beta, então componente que
+o Beta não renderiza não precisa — e não deve — ser mexido. Exemplo: os 14 brancos crus de
+`src/routes/ponto.index.tsx`, que no Beta dá lugar a `PontoInicioBeta`. Mas isso é por ROTA, não
+por pasta: `EmpirePlay/TelaPlaylist` não é do Beta e era alcançável, e foi justamente o que o
+dono viu quebrado no celular. Quem decide é a medição, não a pasta.
+
+**As quatro catracas que nasceram desta varredura** (todas provadas por mutação, todas na
+esteira): cobertura da auditoria (`rota-sem-cena.test.ts`, 33 → 13), branco cru sobre superfície
+(`branco-sobre-superficie.test.ts`, 128 → 4), fundo de marca com branco legível
+(`tema-claro-contraste.test.ts`, lista `MARCA_SOBRE_MIDIA`) e a auditoria informando TAG,
+classes de cor e par `fg`/`bg` em cada falha — esta última não é catraca, é o que fez cada
+diagnóstico custar meio minuto em vez de meia hora.
+
 **Três famílias de falha que a varredura está achando** (importante não misturar com o escopo):
 
 - **contraste AA** — é do Modo claro, é o que tenho de consertar.
