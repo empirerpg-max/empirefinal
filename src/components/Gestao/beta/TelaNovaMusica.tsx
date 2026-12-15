@@ -155,8 +155,11 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
           </div>
 
           {e.duplicata && (
-            <div role="status" className="flex min-w-0 items-start gap-3 rounded-2xl bg-superficie-2 px-4 py-3">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destaque" aria-hidden="true" />
+            // Âmbar como na tela de hoje: um aviso tem de PARECER um aviso. Só o fundo, a borda
+            // e o ícone usam âmbar; o texto fica em `text-foreground`, que passa AA nos dois
+            // temas (os tons de texto âmbar da tela de hoje foram escolhidos só para o escuro).
+            <div role="status" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha-ambar-500-30 bg-fundo-ambar-500-10 px-4 py-3">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-texto-ambar-400" aria-hidden="true" />
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="break-words text-[12.5px] leading-relaxed text-foreground">
                   Encontramos uma música parecida no seu catálogo:{" "}
@@ -164,16 +167,20 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
                   . Tem certeza que esse é um lançamento <span className="font-black">novo</span>? Se não for, use
                   "Substituir Existente" pra não duplicar a música no chart.
                 </p>
+                {/* Sem `truncate` de propósito: a frase INTEIRA é a ação ("é pra substituir
+                    essa música"); cortada em "substituir ess..." o botão deixa de dizer o que
+                    faz. É um bloco de largura inteira, não uma pílula numa fileira, então pode
+                    crescer em altura. */}
                 <button
                   type="button"
                   onClick={() => {
                     e.setOpcaoChart(OPCOES_CHART[1].value);
                     e.setReferencia(e.duplicata);
                   }}
-                  className={`${BOTAO_SEC} max-w-full`}
+                  className={`${BOTAO_SEC} h-auto max-w-full whitespace-normal py-2 text-left`}
                 >
                   <Repeat2 className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 truncate">Na verdade, é pra substituir essa música</span>
+                  <span className="min-w-0 break-words">Na verdade, é pra substituir essa música</span>
                 </button>
               </div>
             </div>
