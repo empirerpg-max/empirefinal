@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Library, Plus } from "lucide-react";
+import { LoadErrorState } from "@/components/LoadErrorState";
 import { haptic, type TgUser } from "@/lib/telegram";
 import { api, driveImg, fmtMoney, type Artist } from "@/lib/api";
 import { Grupo } from "./Grupo";
@@ -24,16 +25,25 @@ export function MeusArtistas({
 }) {
   const [myArtists, setMyArtists] = useState<LoadState<Artist[]>>({ status: "loading" });
 
-  useEffect(() => {
+  // Numa função só, porque o estado de erro precisa de um "Tentar novamente" que
+  // refaça a leitura (unslop, 15/12: já gravava `status: "error"` mas nenhum dos
+  // dois ramos o desenhava, e a falha aparecia para o jogador como "você não tem
+  // artista nenhum" — nas duas versões).
+  const carregar = useCallback(() => {
     if (!user || user.id === "guest") {
       setMyArtists({ status: "ok", data: [] });
       return;
     }
+    setMyArtists({ status: "loading" });
     api
-      .meusArtistas(user.id)
+      // `lancarErro`: sem ele a api devolve lista vazia quando o endpoint falha
+      // (`.catch(() => null)` lá dentro), e então o `.catch` daqui nunca corre — era por isso que
+      // a falha chegava à tela como "você não tem artista nenhum". O parâmetro já existia para isto.
+      .meusArtistas(user.id, undefined, { lancarErro: true })
       .then((d) => setMyArtists({ status: "ok", data: d }))
       .catch(() => setMyArtists({ status: "error" }));
   }, [user]);
+  useEffect(carregar, [carregar]);
 
   const openLinkModal = () => {
     haptic.light();
@@ -60,6 +70,9 @@ export function MeusArtistas({
           </button>
         }
       >
+        {myArtists.status === "error" ? (
+          <LoadErrorState compacto onRetry={carregar} />
+        ) : (
         <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {myArtists.status === "loading"
             ? [0, 1].map((k) => (
@@ -103,6 +116,7 @@ export function MeusArtistas({
             <span className="block w-full truncate text-[13px] font-bold">Adicionar</span>
           </button>
         </div>
+        )}
       </Grupo>
     );
   }
@@ -159,6 +173,8 @@ export function MeusArtistas({
             </Link>
           ))}
         </div>
+      ) : myArtists.status === "error" ? (
+        <LoadErrorState onRetry={carregar} />
       ) : (
         <button
           onClick={openLinkModal}

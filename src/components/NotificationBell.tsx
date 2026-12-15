@@ -1,3 +1,4 @@
+import { LoadErrorState } from "@/components/LoadErrorState";
 import { BOTAO_TOPO } from "@/components/Casca/aneis";
 import { agendarVisivel } from "@/lib/intervaloVisivel";
 import { useEffect, useRef, useState, type MouseEvent as MouseEventReact } from "react";
@@ -41,6 +42,10 @@ export function NotificationBell({
   const [items, setItems] = useState<NotificacaoItem[]>(() => (beta ? (ultimasNotificacoes()?.items ?? []) : []));
   const [unreadCount, setUnreadCount] = useState(() => (beta ? (ultimasNotificacoes()?.unreadCount ?? 0) : 0));
   const [loading, setLoading] = useState(false);
+  // A leitura falhou e não há nada em cache para mostrar (unslop, 15/12: antes o `catch`
+  // só escrevia no console, então a lista ficava vazia e o painel dizia "Nenhuma
+  // notificação ainda" — o jogador não tinha como saber que era falha, nem como repetir).
+  const [erroLeitura, setErroLeitura] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   // Configurações
@@ -64,10 +69,15 @@ export function NotificationBell({
       if (lista) {
         setItems(lista.items);
         setUnreadCount(lista.unreadCount);
+        setErroLeitura(false);
         if (beta) publicarNotificacoes(lista);
+      } else {
+        // Sem exceção, mas também sem lista: para quem está olhando é a mesma falha.
+        setErroLeitura(true);
       }
     } catch (err) {
       console.error("[NotificationBell] Erro ao buscar notificações:", err);
+      setErroLeitura(true);
     }
   };
 
@@ -322,7 +332,11 @@ export function NotificationBell({
                 </div>
               </div>
 
-              {items.length === 0 ? (
+              {items.length === 0 && erroLeitura ? (
+                <div className="px-4 py-6">
+                  <LoadErrorState compacto={beta} onRetry={fetchNotificacoes} />
+                </div>
+              ) : items.length === 0 ? (
                 <div className="px-4 py-8 text-center">
                   <MessageCircle className="size-8 mx-auto mb-2 text-muted-foreground/50" aria-hidden="true" />
                   <p className="text-xs text-muted-foreground">

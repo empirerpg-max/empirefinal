@@ -14,6 +14,7 @@ import { Route as AcervoRouteImport } from './routes/acervo'
 import { Route as AcessoRapidoRouteImport } from './routes/acesso-rapido'
 import { Route as AlbunsRouteImport } from './routes/albuns'
 import { Route as BetaAdminRouteImport } from './routes/beta-admin'
+import { Route as BetaPecaEnvioRouteImport } from './routes/beta-peca-envio'
 import { Route as BetaPecasRouteImport } from './routes/beta-pecas'
 import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as EmpirePlayRouteImport } from './routes/empire-play'
@@ -102,6 +103,11 @@ const AlbunsRoute = AlbunsRouteImport.update({
 const BetaAdminRoute = BetaAdminRouteImport.update({
   id: '/beta-admin',
   path: '/beta-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BetaPecaEnvioRoute = BetaPecaEnvioRouteImport.update({
+  id: '/beta-peca-envio',
+  path: '/beta-peca-envio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BetaPecasRoute = BetaPecasRouteImport.update({
@@ -436,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/acesso-rapido': typeof AcessoRapidoRoute
   '/albuns': typeof AlbunsRoute
   '/beta-admin': typeof BetaAdminRoute
+  '/beta-peca-envio': typeof BetaPecaEnvioRoute
   '/beta-pecas': typeof BetaPecasRoute
   '/charts': typeof ChartsRoute
   '/empire-play': typeof EmpirePlayRouteWithChildren
@@ -507,6 +514,7 @@ export interface FileRoutesByTo {
   '/acesso-rapido': typeof AcessoRapidoRoute
   '/albuns': typeof AlbunsRoute
   '/beta-admin': typeof BetaAdminRoute
+  '/beta-peca-envio': typeof BetaPecaEnvioRoute
   '/beta-pecas': typeof BetaPecasRoute
   '/charts': typeof ChartsRoute
   '/gestao-usuarios': typeof GestaoUsuariosRoute
@@ -573,6 +581,7 @@ export interface FileRoutesById {
   '/acesso-rapido': typeof AcessoRapidoRoute
   '/albuns': typeof AlbunsRoute
   '/beta-admin': typeof BetaAdminRoute
+  '/beta-peca-envio': typeof BetaPecaEnvioRoute
   '/beta-pecas': typeof BetaPecasRoute
   '/charts': typeof ChartsRoute
   '/empire-play': typeof EmpirePlayRouteWithChildren
@@ -646,6 +655,7 @@ export interface FileRouteTypes {
     | '/acesso-rapido'
     | '/albuns'
     | '/beta-admin'
+    | '/beta-peca-envio'
     | '/beta-pecas'
     | '/charts'
     | '/empire-play'
@@ -717,6 +727,7 @@ export interface FileRouteTypes {
     | '/acesso-rapido'
     | '/albuns'
     | '/beta-admin'
+    | '/beta-peca-envio'
     | '/beta-pecas'
     | '/charts'
     | '/gestao-usuarios'
@@ -782,6 +793,7 @@ export interface FileRouteTypes {
     | '/acesso-rapido'
     | '/albuns'
     | '/beta-admin'
+    | '/beta-peca-envio'
     | '/beta-pecas'
     | '/charts'
     | '/empire-play'
@@ -854,6 +866,7 @@ export interface RootRouteChildren {
   AcessoRapidoRoute: typeof AcessoRapidoRoute
   AlbunsRoute: typeof AlbunsRoute
   BetaAdminRoute: typeof BetaAdminRoute
+  BetaPecaEnvioRoute: typeof BetaPecaEnvioRoute
   BetaPecasRoute: typeof BetaPecasRoute
   ChartsRoute: typeof ChartsRoute
   EmpirePlayRoute: typeof EmpirePlayRouteWithChildren
@@ -926,6 +939,13 @@ declare module '@tanstack/react-router' {
       path: '/beta-admin'
       fullPath: '/beta-admin'
       preLoaderRoute: typeof BetaAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/beta-peca-envio': {
+      id: '/beta-peca-envio'
+      path: '/beta-peca-envio'
+      fullPath: '/beta-peca-envio'
+      preLoaderRoute: typeof BetaPecaEnvioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/beta-pecas': {
@@ -1523,6 +1543,7 @@ const rootRouteChildren: RootRouteChildren = {
   AcessoRapidoRoute: AcessoRapidoRoute,
   AlbunsRoute: AlbunsRoute,
   BetaAdminRoute: BetaAdminRoute,
+  BetaPecaEnvioRoute: BetaPecaEnvioRoute,
   BetaPecasRoute: BetaPecasRoute,
   ChartsRoute: ChartsRoute,
   EmpirePlayRoute: EmpirePlayRouteWithChildren,

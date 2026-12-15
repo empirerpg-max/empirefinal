@@ -304,6 +304,10 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "anterior-igual (Social, extração e peças)" env ETAPA=social-extracao ANTES="$BASE_ANTERIOR" ROTAS="/social,/social?novo=1" node scripts/navegador/anterior-igual.mjs
   etapa "anterior-igual (/tv, /)" env ETAPA=tv-inicio-perfil ANTES="$BASE_ANTERIOR" ROTAS="/tv,/,/perfil" node scripts/navegador/anterior-igual.mjs
   # Task 15 mexeu no sino e no Meu Império: o painel do sino ABERTO (/, /perfil, /tv) tem de ficar igual.
+  # Unslop (15/12): a falha de leitura tem de aparecer COMO falha, nos dois temas. Com a rede
+  # caída nos endpoints de cada tela, tem de haver "Tentar novamente" e NENHUMA frase de "vazio"
+  # (era isso que as três telas mostravam quando não conseguiam ler).
+  etapa "a falha de leitura vira aviso (unslop)" node scripts/navegador/unslop-erro-visivel.mjs
   etapa "anterior-igual (sino aberto)" env ETAPA=sino-aberto ANTES="$BASE_ANTERIOR" ROTAS="/,/perfil,/tv" SINO=aberto node scripts/navegador/anterior-igual.mjs
   etapa "anterior-igual (sala fixa)" env ETAPA=sala-fixa ANTES="$BASE_SALA" ROTAS="/tv?sala=ao-vivo" node scripts/navegador/anterior-igual.mjs
   # Fase 2+3 (Task 2): rotas novas do Catálogo. Telas de hoje idênticas na versão anterior.

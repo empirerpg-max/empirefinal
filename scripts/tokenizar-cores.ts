@@ -97,10 +97,16 @@ const PALETA =
 const USO = "(?:text|bg|border|ring|from|to|via|fill|stroke|divide|outline|shadow)";
 const COR_CRUA = new RegExp(`${USO}-(?:(?:white|black)|${PALETA}-\\d{2,3})(?:/\\d{1,3})?`, "g");
 
+// Pastas de código de TERCEIROS copiado verbatim: as cores cruas delas são do kit, não do app,
+// e não podem ser trocadas por token (quem atualiza baixa de novo da registry do autor). Mesma
+// isenção de `scripts/cor-sem-token.ts`. Fase 7, 15/12.
+const VERBATIM = ["liquid-glass"];
+
 function arquivos(dir: string): string[] {
   const out: string[] = [];
   for (const nome of readdirSync(dir)) {
     const caminho = join(dir, nome);
+    if (VERBATIM.includes(nome) && statSync(caminho).isDirectory()) continue;
     if (statSync(caminho).isDirectory()) out.push(...arquivos(caminho));
     else if (/\.tsx?$/.test(nome) && !/\.test\.tsx?$/.test(nome)) out.push(caminho);
   }

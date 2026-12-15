@@ -2,9 +2,10 @@
 // mesmas regras do `EditModal` (`POST /api/gestao/faixa/publicar`; foco do lançamento quando sai como single).
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Rocket } from "lucide-react";
+import { Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { Folha } from "@/components/Beta/Folha";
+import { GlassSlideToConfirm } from "@/components/liquid-glass";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
 import { lerFoco, rotuloFoco, salvarFoco } from "@/lib/focoMusica";
 import {
@@ -15,7 +16,6 @@ import {
   exigeFoco,
   type FaixaPendente,
 } from "@/lib/lancamento/meusLancamentos";
-import { CLASSE_TOQUE } from "@/lib/movimento";
 
 const CAMPO = "min-h-11 w-full min-w-0 rounded-xl bg-superficie-1 px-3 text-[14px] text-foreground outline-none focus:ring-2 focus:ring-destaque/60";
 
@@ -45,10 +45,14 @@ export function FolhaPublicarFaixa({ faixa, artista, aoFechar, aoPublicar }: { f
     };
   }, [faixa]);
 
-  async function publicar(fechar: () => void) {
-    if (!faixa || enviando) return;
+  // Devolve se publicou: o "deslize para publicar" fica pendente até a promessa e volta ao início quando dá erro.
+  async function publicar(fechar: () => void): Promise<boolean> {
+    if (!faixa || enviando) return false;
     const invalido = erroAoPublicar(tipo, foco, travado);
-    if (invalido) return setErro(invalido);
+    if (invalido) {
+      setErro(invalido);
+      return false;
+    }
     setEnviando(true);
     setErro(null);
     try {
@@ -73,8 +77,10 @@ export function FolhaPublicarFaixa({ faixa, artista, aoFechar, aoPublicar }: { f
       void qc.invalidateQueries({ queryKey: ["meus-lancamentos"] });
       aoPublicar?.(); // o editor recarrega a tracklist (a faixa deixa de ser pendente)
       fechar();
+      return true;
     } catch (e) {
       setErro(e instanceof Error && e.message ? e.message : "Erro ao publicar faixa.");
+      return false;
     } finally {
       setEnviando(false);
     }
@@ -114,15 +120,28 @@ export function FolhaPublicarFaixa({ faixa, artista, aoFechar, aoPublicar }: { f
               {erro}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => void publicar(fechar)}
+          {/* Leito do app por baixo do vidro: o kit pinta o trilho com `dark:` do Tailwind, que este app não
+              liga (aqui o claro é `.tema-claro`), e sem isto o controle sumia na folha — 1,13:1 no claro,
+              quando borda/ícone precisam de 3:1. O destaque também é o que diz que esta é a ação principal. */}
+          <div className="rounded-full bg-destaque/20 ring-1 ring-destaque/50">
+          <GlassSlideToConfirm
+            size="lg"
+            shimmer={false}
+            hint={false}
+            className="w-full min-w-0"
+            fillClassName="bg-destaque text-background"
+            icon={<Rocket aria-hidden="true" className="size-5" />}
+            pendingLabel="Publicando"
+            successLabel="Publicada"
+            errorLabel="Não deu. Deslize de novo."
             disabled={enviando}
-            className={`flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 text-[14px] font-bold text-background disabled:opacity-60 ${CLASSE_TOQUE}`}
+            onConfirm={async () => {
+              if (!(await publicar(fechar))) throw new Error("não publicou");
+            }}
           >
-            {enviando ? <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" /> : <Rocket aria-hidden="true" className="size-4 shrink-0" />}
-            <span className="truncate">{enviando ? "Publicando..." : "Publicar faixa"}</span>
-          </button>
+            Deslize para publicar
+          </GlassSlideToConfirm>
+          </div>
         </div>
       )}
     </Folha>

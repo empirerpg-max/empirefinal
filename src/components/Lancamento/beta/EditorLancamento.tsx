@@ -15,6 +15,7 @@ import { EditorLetraExtra } from "./EditorLetraExtra";
 import { EditorTracklist } from "./EditorTracklist";
 import { FolhaPublicarFaixa } from "./FolhaPublicarFaixa";
 import { BOTAO_PRI, BOTAO_SEC, Mensagem } from "./PecasEditor";
+import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { useEditorLancamento } from "./useEditorLancamento";
 import { CABECALHO_SEGURO, ESTILO_TELA_FIXA } from "./telaFixa";
 
@@ -76,6 +77,7 @@ export default function EditorLancamento({ item, categoria, artista, aoFechar }:
           {e.sucesso && <Mensagem tipo="ok">{e.sucesso}</Mensagem>}
           {e.erro && <Mensagem tipo="erro">{e.erro}</Mensagem>}
           <div data-inv="ED-15" className="mx-4 mt-6 grid gap-2">
+            <FaixaEnvio envio={e.envio} />
             <button type="button" disabled={e.salvando} onClick={() => void e.salvar()} className={`${BOTAO_PRI} w-full`}>
               {e.salvando ? <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" /> : <Save aria-hidden="true" className="size-4 shrink-0" />}
               <span className="truncate">{e.salvando ? "Salvando..." : "Salvar alterações"}</span>

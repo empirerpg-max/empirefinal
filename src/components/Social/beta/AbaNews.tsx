@@ -16,6 +16,8 @@ import { opcoesConsulta } from "@/lib/consultas";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import type { Post } from "@/lib/social/tipos";
+import { enviarParaDrive, type AoAndar } from "@/lib/envioComProgresso";
+import { FaixaEnvio, type EnvioEmAndamento } from "@/components/Beta/FaixaEnvio";
 import { FolhaComentarios } from "./FolhaComentarios";
 import { useContextoSocial } from "./useContextoSocial";
 import type { ContextoSocial } from "./contexto";
@@ -37,19 +39,11 @@ export type NewsItem = {
 const CHAVE_NEWS = ["social", "news"] as const;
 const CAMPO = "w-full rounded-2xl bg-superficie-2 p-3.5 text-base font-medium text-foreground placeholder:text-texto-secundario focus:outline-none focus:ring-1 focus:ring-destaque/60";
 
-async function enviarImagem(file: File): Promise<string | null> {
-  try {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("fileName", file.name);
-    formData.append("folderType", "socialNews");
-    const res = await fetch("/api/gestao/upload", { method: "POST", body: formData });
-    const data = await res.json().catch(() => null);
-    if (res.ok && data?.success && data?.data?.fileUrl) return data.data.fileUrl as string;
-    toast.error(data?.error || "Não deu pra enviar o arquivo. Tenta de novo ou cola o link direto.");
-  } catch {
-    toast.error("Não deu pra enviar o arquivo. Tenta de novo ou cola o link direto.");
-  }
+// Mesmo corpo e mesma rota de antes; o que mudou é a porcentagem real (ver src/lib/envioComProgresso.ts).
+async function enviarImagem(file: File, aoAndar?: AoAndar): Promise<string | null> {
+  const { url, erro } = await enviarParaDrive(file, "socialNews", { aoAndar });
+  if (url) return url;
+  toast.error(erro || "Não deu pra enviar o arquivo. Tenta de novo ou cola o link direto.");
   return null;
 }
 
@@ -355,6 +349,7 @@ function EditorNews({
   const [conteudo, setConteudo] = useState("");
   const [imagem, setImagem] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [envio, setEnvio] = useState<EnvioEmAndamento | null>(null);
   const [salvando, setSalvando] = useState(false);
   const { cropModal, cropImage } = useImageCrop({ targetW: 1200, targetH: 675, shape: "square", title: "Editar capa da notícia" }, true);
 
@@ -425,12 +420,14 @@ function EditorNews({
                     const recortada = await cropImage(file);
                     if (!recortada) return;
                     setEnviando(true);
-                    const url = await enviarImagem(recortada);
+                    const url = await enviarImagem(recortada, (a) => setEnvio({ rotulo: "Enviando a imagem de capa", ...a }));
                     if (url) setImagem(url);
                     setEnviando(false);
+                    setEnvio(null);
                   }}
                 />
               </label>
+              <FaixaEnvio envio={envio} />
               <ColarLinkImagem aoAplicar={setImagem} />
             </div>
             {!item && (

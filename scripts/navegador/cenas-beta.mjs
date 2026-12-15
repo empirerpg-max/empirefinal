@@ -135,6 +135,11 @@ export const TELAS_NOVAS = [
     await page.getByRole('radio', { name: 'Sem avaliação' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
+  // Fase 7: a barra de envio de arquivo (porcentagem real), nos três estados, na vitrine de peças.
+  { nome: 'beta-pecas-envio', url: '/beta-peca-envio', abrirFolha: async (page) => {
+    await page.locator('[data-peca="envio"]').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+  } },
   // Task 18: Meus lançamentos (lista, a aba Pre-save com a Gestão de hoje dentro, e a folha Publicar faixa).
   { nome: 'meus-lancamentos', url: '/meus-lancamentos', abrirFolha: async (page) => {
     await page.locator('[data-linha-edicao]').first().waitFor({ timeout: 8000 });

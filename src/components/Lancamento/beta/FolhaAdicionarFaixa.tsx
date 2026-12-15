@@ -6,6 +6,7 @@ import { Upload } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
 import { TIPOS_MUSICA_FAIXA, TIPOS_SINGLE_FAIXA, type NovaFaixa } from "@/lib/lancamento/editorLancamento";
 import { AREA_EDITOR, BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR } from "./PecasEditor";
+import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import type { EditorEstado } from "./useEditorLancamento";
 
 const VAZIA: NovaFaixa = { inedita: true, titulo: "", tipoSingle: "TRACKLIST ALBUM", tipoMusica: "SOLO", participantes: "", mediaUrl: "", letra: "" };
@@ -67,6 +68,7 @@ export function FolhaAdicionarFaixa({ e, aberto, aoFechar }: { e: EditorEstado; 
             </>
           )}
           {e.erro && <p role="alert" className="break-words rounded-xl bg-destructive/10 px-3 py-2 text-[13px] font-bold text-destructive [overflow-wrap:anywhere]">{e.erro}</p>}
+          <FaixaEnvio envio={e.envio} />
           <button
             type="button"
             disabled={e.salvando}
