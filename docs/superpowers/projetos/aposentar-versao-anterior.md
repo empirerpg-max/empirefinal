@@ -139,6 +139,35 @@ fazê-los com a versão anterior de pé custaria mudar a versão anterior:
   em cima e embaixo. A `ScrollRow` também desenha telas da versão anterior, então
   consertar hoje mudaria o HTML dela e exigiria uma exceção NOVA no `anterior-igual`.
   Sem versão anterior, é um conserto de uma linha.
+- **Os 159 pontos de acessibilidade do app original** (unslop, fase 7, decisão do dono
+  em 15/12: caminho 1, *"coloca no projeto pra quando o Beta for definitivo"*). São
+  **108 campos sem rótulo nenhum** (43 arquivos) e **51 botões só-ícone que agem sem
+  nome acessível** (25 arquivos). Hoje, quem usa leitor de tela ouve "editar texto" e
+  "botão", e mais nada. Entre eles estão coisas de uso diário: o **Voltar** de
+  `/artistas/$nome` e de cinco telas de Premiações, o **Anterior/Próxima** do player, e
+  quatro botões de **Enviar**.
+
+  Por que não foi feito na fase 7: `aria-label` muda o HTML, e o `anterior-igual`
+  compara HTML byte a byte em `/social`, `/charts`, `/empire-play/*`, `/artistas` e
+  `/tv`. Consertar hoje reprovaria a catraca em várias rotas de uma vez e exigiria
+  exceções NOVAS — mexer justamente na proteção que o dono mandou manter de pé. Sem
+  versão anterior, é só escrever os nomes.
+
+  **O Beta está em ZERO nos dois eixos** (conferido em 15/12): nada do que está aqui
+  nasceu no redesenho, e as catracas impedem que cresça.
+
+  A lista exata não precisa ser refeita à mão nem envelhece: está por arquivo em
+  `scripts/navegador/unslop-erro-vira-vazio.json` (chaves `placeholderSemRotulo` e
+  `botaoSemNome`) e `bun scripts/unslop-detector.ts` a imprime a qualquer momento. Os
+  maiores: campos em `EmpirePlay/Gestao.tsx` (16), `PlaylistEditor.tsx` (9),
+  `EmpirePlay/EditModal.tsx` (7); botões em `premiacoes_.votacao.tsx` (5),
+  `EmpirePlay/MusicPlayer.tsx` (4), `social.tsx` (4).
+
+  Dois vizinhos que **não** são este item e precisam de decisão à parte: **7 "botões"
+  do Social sem `onClick` nenhum** (as abas decorativas da imitação do Instagram —
+  nome nenhum conserta um botão que não faz nada) e os **29 `catch` que só escrevem no
+  console** (parte é efeito secundário, onde engolir é a escolha certa).
+
 - **A lógica duplicada de player/presença e chat.** A cópia antiga está em `tv.tsx` e
   `ChatPecas.tsx`; a nova em `ChatBeta.tsx` + `useChatSala.ts` + `src/lib/tv/*`.
   Extrair hoje é editar o código da versão anterior — que é exatamente o que a catraca
@@ -153,4 +182,7 @@ fazê-los com a versão anterior de pé custaria mudar a versão anterior:
 - **A passada de acessibilidade do app escuro** (as 9 falhas de contraste
   pré-existentes, decisão do dono em 13/12: *"depois"*).
 - **Unslop, liquid glass, vídeo de lançamento e a revisão geral** — ficam "depois de
-  tudo no main", e nenhum deles depende de a versão anterior ter morrido.
+  tudo no main". **Uma ressalva desde 15/12:** a parte do unslop que mexe em tela do
+  app original DEPENDE deste projeto, e está na seção 5 (os 159 pontos de
+  acessibilidade). O resto do unslop não depende: os 3 Críticos de 01/12 já foram
+  consertados na fase 7 sem tocar no que a versão anterior mostra.
