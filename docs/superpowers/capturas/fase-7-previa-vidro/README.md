@@ -59,3 +59,68 @@ A receita está em `/tmp/.../scratchpad` da sessão (volátil): baixar o
 `r/slide-to-confirm.json` para `src/components/liquid-glass/`, aplicar o patch em
 `FolhaVoltarVersao.tsx` (deslizar no lugar de "Voltar agora", "Ficar no Beta" embaixo),
 `bun run build`, subir o `laco.sh` e rodar os roteiros de captura.
+
+---
+
+## Rodada 2 (15/12) — prévia dos três lugares, nos dois temas
+
+Montagem lado a lado: `HOJE` à esquerda, `COM VIDRO` à direita; linha de
+cima ORIGINAL (escuro), linha de baixo CLARO.
+
+| folha | lugar |
+|---|---|
+| `02-folha-publicar-faixa.png` | botão "Publicar faixa" → `GlassSlideToConfirm` |
+| `02-folha-trilho-social.png` | trilho de ações do Social (curtir/comentar/repostar) → `GlassCard` clear |
+| `02-folha-sala-tv.png` | controles do topo da sala da Empire TV → `GlassCard` clear |
+| `02-trilho-contraste-recorte.png` | recorte do trilho nos 4 estados, lado a lado |
+
+Protótipo **descartável**: os arquivos do kit foram copiados para
+`src/components/liquid-glass/`, as três peças foram remendadas, as fotos
+tiradas e **tudo foi revertido**. Nada disso está no ramo.
+
+### Medido nesta rodada
+
+**Empacotamento** (`bun run build`, mesmo commit, três builds):
+
+| build | arranque (router+client, gzip) | pedaço do vidro |
+|---|---|---|
+| sem vidro (base) | 886.917 B | — |
+| vidro em Social + Publicar faixa | 886.915 B (−2 B, ruído) | `glass-layer-*.js` 180.161 cru / **52.905 gzip**, sob demanda |
+| vidro também na sala da TV | 933.970 B (**+47.053**) | nenhum — o Rollup joga tudo no arranque |
+
+A sala da TV é alcançável pela casca, então o vidro lá entra no
+`router-*.js` e todo mundo baixa, em qualquer tela. Nas duas telas lazy
+(Social e lançamento) o Rollup cria um pedaço próprio sozinho: custo zero
+para quem não abre essas telas.
+
+**Contraste do trilho do Social** (branco sobre o fundo atrás dos números,
+amostrado no PNG entre "312" e o ícone de repostar):
+
+| | fundo | branco sobre ele |
+|---|---|---|
+| hoje (escuro **e** claro) | `rgb(3,111,157)` | 5,58:1 ✅ |
+| com vidro, escuro | `rgb(21,113,159)` | 5,39:1 ✅ |
+| com vidro, **claro** | `rgb(129,221,255)` | **1,53:1** ❌ |
+
+Causa: o vidro do kit **segue o tema da página** (`bg-white/(--glass-card-tint)`,
+`text-neutral-900`). A regra do projeto diz o contrário para qualquer peça em
+cima de foto ou vídeo — tokens de sobre-mídia têm o mesmo valor nos dois temas,
+porque a foto não muda de cor. Hoje o trilho usa `bg-vidro-acoes`, que é
+sobre-mídia; por isso hoje passa nos dois e com vidro só passa no escuro.
+
+### Por que a sala da TV não funciona
+
+1. O cartão sai **chapado** nos dois temas (lousa cinza no escuro, lousa
+   branca no claro — "AO VIVO" quase some). É o que a própria biblioteca
+   avisa: vidro transparente precisa de algo com detalhe atrás; sobre um
+   fundo liso vira uma pílula cinza.
+2. `material="clear"` fotografa o DOM num Canvas2D e **só desenha o que o
+   navegador deixa ler**: `dom-snapshot.ts` passa toda imagem e todo vídeo
+   por `isClean()` (`ctx.drawImage` + `ctx.getImageData` num canvas de 1 px)
+   e **pula a fonte quando ela suja o canvas**. Um `<video>` de outra origem
+   sem CORS — o caso do stream ao vivo — não é lido, e o vidro cai para o
+   preto da caixa.
+3. Custa +47 KB gzip no arranque de todo mundo (tabela acima).
+
+O vídeo das fotos é **simulado** (degradê injetado pelo roteiro: a sala de
+prévia responde `stream_url: ''`).
