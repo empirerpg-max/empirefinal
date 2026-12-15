@@ -41,6 +41,29 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+43. **Falha intermitente: medir primeiro se o DEFEITO é do app ou do ambiente, e provar com
+    controle — não com hipótese.** Em 15/12, investigando "o voltar às vezes não fecha o
+    'Tocando agora'" (casca-1c), três conclusões minhas caíram, cada uma por uma medição:
+    (a) *"a vigia mascara a corrida"* — vigiar a camada de 50 em 50 ms zerou a reprovação (0 em 8,
+    contra 4 em 16), e eu atribuí à vigia; o **controle** (rodar o arquivo IDÊNTICO ao que
+    reproduzia, `git show <commit>:<arquivo>`, sem uma linha de diagnóstico) deu 0 em 8 também —
+    não era a vigia, era a máquina ter mudado (o container reiniciou 3x na sessão). Lição: antes
+    de culpar a instrumentação, rodar a versão original de novo, no mesmo momento.
+    (b) *"é fome de CPU na página"* — a assinatura (escala parada em 0,96, que é o valor inicial da
+    mola, com opacidade 1, que é tween e roda no compositor) parecia linha principal sem rodar;
+    medir o rAF deu **9 ms**, ou seja, a página estava viva. A hipótese morreu com um número.
+    (c) *"está só atrasada"* — esperar 10 s depois da reprovação mostrou que **não fecha nunca**.
+    O que ficou provado, e é o que importa: `popstate` chega com o state sem a marca (a condição
+    exata de fechar), o histórico pousa certo, a página responde, a camada fica aberta 12,5 s+, e
+    o nó é o MESMO antes e depois (reabrir empurraria entrada nova, e o histórico não cresceu) —
+    **defeito do app**, não do ambiente. Carga de CPU não causa; só torna provável (2 em 23
+    rodadas sob carga, 0 em 24 sem). Receita que saiu daqui, para a próxima intermitente:
+    (1) rodar o original junto com o instrumentado, sempre, como controle; (2) para cada
+    hipótese, achar o NÚMERO que a mata (rAF, tempo até fechar sozinho, identidade do nó,
+    comprimento do histórico); (3) deixar a sonda no roteiro, atrás da própria reprovação, para a
+    próxima vez não exigir remontar o andaime; (4) sondas que rodam SÓ depois de reprovar não
+    mexem no tempo — as que vigiam, mexem.
+
 42. **Roteiro que só roda atrás de uma chave apodrece — e apodrece calado.** `casca-1c` e
     `casca-beta` só rodam com `LONGOS=1` (cerca de 40 min juntos), então saíram da esteira do
     dia a dia. Em 15/12 os dois estouravam, e os dois por terem ficado para trás de uma mudança
@@ -981,6 +1004,46 @@ Os três foram testados, conferidos e juntados ao main com o OK do dono. Não s�
   seguinte, sem descartar nenhum); o push sai 8 por rodada, até 1 h depois do início (depois disso é descartado:
   o sino já chegou). Com muita gente no mesmo horário o push atrasa (8 a cada 10 min); o sino, não.
 - Tokens de modo claro do selo "equipe" → fase 5.
+
+### Pendência (15/12): o voltar às vezes NÃO fecha o "Tocando agora" (camada do Beta)
+
+Achado ao destravar o `casca-1c` (que só roda com `LONGOS=1` e estava estourando desde a fase 5).
+A checagem `1 voltar fecha só o "Tocando agora"` reprova de vez em quando, e **é defeito do app**,
+não do ambiente — provado, não suposto:
+
+- o `popstate` **chega**, e chega com o state **sem a marca** da camada, que é exatamente a
+  condição de fechar (`deveFecharNoPopstate`);
+- o histórico **pousa certo** (mesmo número de entradas, state `{}`);
+- a página está **viva**: o `requestAnimationFrame` dispara em **9 ms**;
+- a camada fica aberta, visível e clicável por **mais de 12,5 s** (não é atraso: esperando 10 s
+  depois da reprovação, não fecha);
+- é o **mesmo nó** antes e depois, e o histórico não cresceu — então **não** é "fechou e reabriu"
+  (reabrir empurraria uma entrada nova com marca nova).
+
+Carga de CPU **não causa**, só torna provável: 2 reprovações em 23 rodadas do grupo do player com
+3 dos 4 núcleos ocupados, contra 0 em 24 sem carga. O fluxo isolado (abrir e voltar, direto) não
+reproduz nem sob carga: **0 em 80 tentativas**, mesmo imitando as leituras pesadas que o roteiro
+completo faz entre abrir e voltar — algo do contexto do roteiro completo é necessário e ainda não
+foi identificado.
+
+**O mesmo sintoma atinge uma SEGUNDA camada**: a folha do menu ⋯ ("Vidro Quebrado") não abre em
+30 s depois de a anterior ter fechado (`abrirMenu`, linha 1015) — 2 em 6 rodadas sob carga, 1 em
+13 sem. Duas camadas diferentes, o mesmo sintoma: uma troca de estado de camada que não acontece.
+Isso aponta a maquinaria de camadas (`useHistoryOverlay` / `AnimatePresence`), não uma tela.
+
+**O que falta para fechar o diagnóstico** (sonda já no roteiro, dispara sozinha na próxima
+reprovação): o React ainda considera a camada **aberta** (a troca de estado do `popstate` não
+aconteceu) ou já a considera **fechada** e o nó ficou **órfão** (o `AnimatePresence` nunca
+desmontou)? A escala parada em 0,96 não decide, porque 0,96 é ao mesmo tempo o valor inicial da
+entrada e o alvo da saída. A sonda clica no "‹" do cabeçalho, que chama o `fechar` do próprio
+hook: fechou = estado vivo e aberto; não fechou = nó órfão.
+
+**Pergunta aberta**: das 6 reprovações vistas, 5 foram a 768 px e 1 a 1300 px, **nenhuma a 390**.
+A 390 a camada cobre a tela inteira; a 768 e 1300 ela divide a tela com o trilho e a barra lateral,
+que seguem montados ao lado (há até uma função só para esse caso, `fecharCamadasEDepois`). Pode ser
+estrutural ou pode ser ordem — 390 é sempre a primeira iteração de cada rodada. Não medido.
+
+Nada disso foi consertado: o dono decide se vale continuar a caçada ou parar aqui.
 
 ### Pendência (13/12): passada só de acessibilidade — contraste abaixo do AA no app ESCURO
 
