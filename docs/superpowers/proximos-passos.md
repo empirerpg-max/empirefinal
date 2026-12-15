@@ -459,6 +459,38 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 15/12 — a folha Info: a quarta cegueira, e o fim do branco cru
+
+O dono abriu INFO num lançamento no celular e viu a folha clara com o texto todo branco. A
+folha é `bg-fundo-neutro-950` (no claro #f6f5fc) e o texto estava em `text-white/90`.
+
+**Por que as três catracas da véspera não pegaram:**
+
+1. `branco-sobre-superficie.test.ts` só olha fundo e cor no MESMO elemento. Aqui o fundo está
+   no ancestral — o `<p>` só tem a cor.
+2. A auditoria de navegador mede o que está cadastrado, e aquela folha é **camada**, não rota.
+3. `rota-sem-cena.test.ts`, que mede a cobertura, conta rotas. Camada nenhuma entra nela.
+
+**O conserto, e por que foi o app inteiro.** Em vez de uma quarta catraca parcial, varri `src`
+com o compilador do TypeScript subindo a árvore JSX e classifiquei cada `text-white` em dois
+grupos: por cima de foto/vídeo/degradê (`texto-sobre-midia`, que vale o mesmo nos dois temas) e
+sobre fundo do app (`texto-principal`, que muda). 171 trocas em 63 arquivos; sobrou um só, o
+`placeholder:text-white/10` de `__root.tsx`, decorativo e com motivo escrito. Tokens novos:
+`texto-principal-55/-35/-25` e `texto-sobre-midia-90/-80`. A catraca de cor crua caiu de 852
+para 430 (o que resta é hex de marca e `text-black`).
+
+A troca é segura por construção: no ORIGINAL os dois tokens valem o mesmo branco de antes, e
+quem prova é `original-intocado.test.ts`, arquivo por arquivo.
+
+**As duas catracas novas:** `sem-branco-cru.test.ts` (teto 1 para `text-white`, só o que tem
+motivo escrito; `text-black` travado em 114 para não crescer) e as cenas `lancamento-info`,
+`lancamento-shop` e `lancamento-visual`, que abrem a camada do material extra. Lição para a
+próxima tela: **cadastrar a cena no mesmo commit em que a camada nasce** — a catraca de
+cobertura por rota não alcança camada, e é aí que o claro quebra sem ninguém ver.
+
+Fica como pendência conhecida (igual nos dois temas, não é do claro): o X dessas folhas tem
+36 px de largura, abaixo dos 44 px da regra. Não se conserta sem mexer no ORIGINAL.
+
 ### Varredura do Modo claro (14/12, autorizada pelo dono: "Fazer a varredura")
 
 **No main em 14/12 (merge `09cb49ae`), publicado com sucesso pelo Actions.** O dono autorizou
