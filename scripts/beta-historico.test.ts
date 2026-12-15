@@ -380,6 +380,49 @@ describe("historicoOverlay", () => {
     expect(f.chamadasGo.reduce((x, y) => x + y, 0)).toBe(-2);
     expect(f.indice).toBe(0);
   });
+
+  // Camada que abre DEPOIS de o desmontador já ter emitido o go() (a folha do
+  // ⋯ reaberta logo após um item fechá-la): o go() ainda está em voo, então a
+  // entrada nova é empurrada em cima de uma que vai sair. Ver `reaproveitar`:
+  // com `emitido !== null` ela recusa, e sobrava um pushState condenado.
+  test("abrir com go() em voo: a camada nova não pode fechar sozinha no popstate alheio", () => {
+    const { f, d, rodar, fechadas, escutar } = montarTroca();
+    const [ta, menu] = [criarMarca(), criarMarca()];
+    abrirCamada(f.h, ta, d);
+    escutar(ta);
+    abrirCamada(f.h, menu, d);
+    d.desmontar(menu, false); // o item tocado fecha a folha
+    rodar(); // go(-1) EMITIDO, ainda em voo
+    const menu2 = criarMarca();
+    abrirCamada(f.h, menu2, d); // ⋯ de novo, antes de o popstate pousar
+    escutar(menu2);
+    f.flush();
+    expect(fechadas.has(menu2)).toBe(false); // a folha nova continua aberta
+    expect(fechadas.has(ta)).toBe(false); // e a de baixo também
+    expect(f.entradas[f.indice]).toEqual([ta, menu2]); // uma entrada por camada viva
+  });
+
+  test("abrir com go() em voo: a janela do desmontador não fica presa para sempre", () => {
+    const { f, d, rodar, escutar } = montarTroca();
+    const [ta, menu] = [criarMarca(), criarMarca()];
+    abrirCamada(f.h, ta, d);
+    escutar(ta);
+    abrirCamada(f.h, menu, d);
+    d.desmontar(menu, false);
+    rodar();
+    const menu2 = criarMarca();
+    abrirCamada(f.h, menu2, d);
+    escutar(menu2);
+    f.flush();
+    // Com a janela presa (`emitido` nunca zerado), fechar a camada seguinte
+    // vira um no-op e o histórico nunca volta.
+    const idoAntes = f.chamadasGo.reduce((x, y) => x + y, 0);
+    d.desmontar(menu2, false);
+    rodar();
+    f.flush();
+    expect(f.chamadasGo.reduce((x, y) => x + y, 0)).toBeLessThan(idoAntes);
+    expect(f.entradas[f.indice]).toEqual([ta]);
+  });
 });
 
 describe("esperarSaidaDaEntrada (ação que navega roda só depois que a entrada saiu)", () => {
