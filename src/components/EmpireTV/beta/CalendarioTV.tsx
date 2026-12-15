@@ -152,7 +152,7 @@ export function CalendarioTV({ programas, sala, agora }: { programas: ProgramaTV
                   <span className="min-w-[44px] shrink-0 text-[13px] font-black tabular-nums">{p.horario || "—"}</span>
                   <b className="min-w-0 flex-1 truncate text-[15px] font-bold">{p.titulo}</b>
                   {p.estado === "ao-vivo" ? (
-                    <span className="inline-flex shrink-0 items-center gap-[5px] rounded-full bg-ao-vivo px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-texto-principal">
+                    <span className="inline-flex shrink-0 items-center gap-[5px] rounded-full bg-ao-vivo px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-texto-sobre-midia">
                       <span
                         aria-hidden="true"
                         className="size-1.5 rounded-full bg-white animate-[pulse_1.4s_ease-in-out_infinite] motion-reduce:animate-none"

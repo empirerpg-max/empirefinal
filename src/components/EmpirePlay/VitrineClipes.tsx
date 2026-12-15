@@ -163,7 +163,7 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
                 <p className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-texto-sobre-midia-60">
                   <span>Playlist de clipes</span>
                   {playlist?.aoVivo && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-fundo-vermelho-500-90 px-2 py-0.5 text-[9px] text-texto-principal">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-fundo-vermelho-500-90 px-2 py-0.5 text-[9px] text-texto-sobre-midia">
                       <Radio className="size-3 shrink-0" />
                       <span>Ao vivo</span>
                     </span>

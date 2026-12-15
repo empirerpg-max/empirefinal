@@ -207,7 +207,7 @@ function BotaoAtualizarPendente({ sobreVideo = false }: { sobreVideo?: boolean }
       type="button"
       onClick={atualizarAgora}
       className={`min-h-[40px] px-3 min-w-0 shrink-0 max-w-[45%] rounded-full border text-[12px] font-semibold flex items-center gap-1.5 active:scale-95 transition ${
-        sobreVideo ? "bg-veu-60 backdrop-blur text-texto-principal border-linha-4" : "bg-primary/15 border-primary/40 text-primary"
+        sobreVideo ? "bg-veu-60 backdrop-blur text-texto-sobre-midia border-linha-4" : "bg-primary/15 border-primary/40 text-primary"
       }`}
       aria-label="Nova versão disponível — atualizar agora"
       title="Nova versão disponível — atualizar agora"
