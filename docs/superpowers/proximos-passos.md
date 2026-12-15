@@ -583,6 +583,29 @@ tirados do `api.ts`. O 74º despacho `adminDiag*`
 A única reprovação é a mesma com que a fase 5 fechou, no mesmo número: os 3 textos de
 contraste baixo do app escuro × 3 larguras. Nada piorou.
 
+**Conferência do MERGE (15/12), depois que a fase 6 entrou no main junto com a varredura
+do claro.** A esteira completa rodou sobre o resultado do merge e o container da sessão a
+derrubou na etapa 87 de ~101; as 18 que faltavam foram rodadas à parte, com os mesmos
+comandos e os mesmos servidores. Veredito: **nenhuma reprovação causada pela fase 6**.
+As nove rodadas de `anterior-igual` passaram (0 diferenças), incluindo Imprensa e Social,
+Metacritic e Empirefork. O que reprovou, e o motivo provado de cada um:
+
+| Reprovou | Por quê | Como foi provado |
+|---|---|---|
+| `tv-beta-auditoria` 1608/1768 | a varredura cadastrou 20 telas novas; as recém-cadastradas já vinham com falha | é o número que a própria varredura registrou (coluna ESCURO): 62 contraste + 89 alvo + 9 cortado |
+| `auditoria do Beta no CLARO` 1644/1768 | idem | número idêntico ao registrado pela varredura |
+| `contraste de não-texto (prova da sonda)` 19/21 | a varredura ensinou a sonda a medir degradê e não atualizou as 2 provas | rodada no main puro (`1a830e73`), sem uma linha da fase 6: as MESMAS 2 falhas |
+| `anterior-igual (catálogo…)` 218 px no fórum | antialiasing do logo (24×34), maior diferença de canal 23/255 | recortes idênticos; etapa inteira repetida isolada: **0 diferenças em 36** (ver aprendizado 41) |
+| `links-2-3` (fórum perdeu `&id=`) | não reproduz | **70/70 OK, 3 de 3** |
+| 5 etapas 2+3 (catálogo, fórum, lançamento, meus-lançamentos, editor) | o `wrangler` caiu no meio e o meu atalho não tinha o "repetir até 3x" que o `conferir-tv.sh` tem | repetidas com a proteção: **as 5 passaram** (lançamento na 2a tentativa) |
+| `casca-1c` (342 pass, 0 falha, depois um elemento nulo no vídeo do player) | **pré-existente**, e fora da esteira (só roda com `LONGOS=1`) | rodado contra o app da BASE (`3cb6b1cf`): **342 pass, 0 falha, o MESMO erro** |
+| `casca-beta` (765 pass, 0 falha, depois clique na aba "Config" estourando 30 s) | **pré-existente**, idem | contra a BASE: **765 pass, 0 falha, o MESMO estouro** |
+
+Ninguém tocou em `src/components/Player/` nesta fase nem na varredura (`git diff --numstat`
+vazio nos dois), que é onde o `casca-1c` quebra. **Pendência nova para o dono decidir:** as
+duas etapas longas (`casca-1c` e `casca-beta`) reprovam no app de hoje E no de antes; como
+não entram na esteira normal, ninguém via.
+
 **A esteira rodou TRÊS vezes nesta fase** (a 2a porque a onda de correções da revisão
 mexeu no `backend/src/routes/api.ts`, que roda no servidor; a 3a porque o container da
 sessão reiniciou e derrubou a 2a na etapa 90). A 1a e a 3a fecharam idênticas: **101
