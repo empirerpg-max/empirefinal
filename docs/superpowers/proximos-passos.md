@@ -41,6 +41,22 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+42. **Roteiro que só roda atrás de uma chave apodrece — e apodrece calado.** `casca-1c` e
+    `casca-beta` só rodam com `LONGOS=1` (cerca de 40 min juntos), então saíram da esteira do
+    dia a dia. Em 15/12 os dois estouravam, e os dois por terem ficado para trás de uma mudança
+    de tela, não por bug do app: `casca-1c` procurava o lugar do vídeo pela classe `.bg-black`,
+    que a fase 5 trocou por `bg-veu-100`; `casca-beta` clicava em "Config" na fileira do Social,
+    que o commit `2f3e3d8e` tinha tirado (junto com "News") ao pôr "Vídeos" e "Perfis". O
+    `casca-beta` morria ali, e por isso **126 checagens depois daquele ponto não rodavam havia
+    semanas** — ao destravar apareceram 6 reprovações que ninguém tinha visto. Duas regras daqui
+    em diante: (1) **pegar o elemento pelo que ele É** (a cor que pinta, o papel, o rótulo), nunca
+    pelo nome de uma classe utilitária, que a próxima varredura de token renomeia — é o remédio
+    que `forum-abre-na-hora.mjs` já usava; (2) **conferir a lista INTEIRA antes de clicar item por
+    item**: um `rec` que compara os rótulos da fileira com os esperados reprova em 36 s mostrando
+    a lista na mão, em vez de estourar 30 s por rótulo e derrubar o resto do roteiro. Fonte da
+    verdade de uma fileira é o módulo que a define (`src/lib/casca/fileiras.ts`), não a memória de
+    quem escreveu o roteiro.
+
 41. **O `anterior-igual` conta QUANTOS pixels diferem, não POR QUANTO — e por isso um
     logotipo mal rasterizado reprova enquanto um erro gritante de 1 px passaria.** Em 15/12,
     na esteira que conferiu o merge da fase 6, `empire_play_forum-1300-admin` reprovou com
@@ -53,9 +69,13 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     reprovação de pixel, nesta ordem e antes de tocar em código: (1) ler `*.caixa.txt` — o
     tamanho da caixa já diz se é um elemento ou a tela; (2) abrir os dois recortes; (3) medir a
     maior diferença de canal com `sharp` — abaixo de ~30 é rasterização, não conteúdo;
-    (4) repetir o cenário isolado (aprendizado 40). **Melhoria pendente de decisão do dono:**
-    fazer o comparador pesar a MAGNITUDE (ex.: ignorar pixel com diferença de canal < 30 e
-    reprovar a partir de 1 pixel com diferença grande) em vez de contar pixels.
+    (4) repetir o cenário isolado (aprendizado 40). **Feito em 15/12, a pedido do dono:** o
+    comparador agora pesa a MAGNITUDE. Pixel FORTE (algum canal muda 30/255 ou mais) conta em
+    `px.n` e segue o caminho de sempre — 1 px forte ainda reprova; pixel FRACO (muda, mas nenhum
+    canal chega a 30) é borda de desenho e não conta, **até um teto de ÁREA** (`FRACO_MAX_PX`,
+    2.000 px): acima disso reprova, porque região inteira repintada numa cor quase igual é
+    invisível pixel a pixel e enorme em área. Provado em `anterior-igual-prova.mjs` (fraco de
+    400 px → IGUAL; o MESMO fraco em 6.400 px → DIFERE) e em `anterior-igual-ruido.test.ts`.
 
 40. **Reprovação de pixel que não reproduz isolada é ruído do ambiente — e isso se PROVA
     repetindo, não se supõe.** Em 15/12 (fase 6) a etapa `social-pecas-antigas` reprovou com
