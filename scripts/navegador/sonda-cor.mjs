@@ -75,7 +75,7 @@ export function ajudasDeCor() {
     return null;
   };
 
-  const fundo = (el) => {
+  const fundo = (el, corTexto) => {
     // Quem está ATRÁS do elemento. Subir só pelos pais não basta: a pílula da aba ativa é um
     // IRMÃO `absolute` com `pointer-events: none` (framer-motion), que nem o pai pinta nem o
     // elementsFromPoint devolve (ele ignora pointer-events: none). Então, para cada ancestral,
@@ -88,7 +88,37 @@ export function ajudasDeCor() {
     const cobre = (n) => { const b = n.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.left <= cx && b.right >= cx && b.top <= cy && b.bottom >= cy; };
 
     const pilha = [];
-    const juntar = (cs) => { const b = pc(cs.backgroundColor); if (b && b[3] > 0) { pilha.push(b); return b[3] >= 1; } return false; };
+    // 14/12: gradiente de CSS É medível — dá para ler as paradas de cor. Antes `juntar` só olhava
+    // `backgroundColor`, que num elemento com gradiente é transparente: a sonda passava direto e
+    // media contra o fundo da PÁGINA. Foi assim que a caixa da letra (azul-escuro fixo) passou
+    // como "texto escuro em fundo claro" no tema claro. Com `corTexto`, escolhe a parada de PIOR
+    // contraste (o pior caso é o que o olho reclama); sem ela, a média das paradas.
+    const paradasDoGradiente = (cs) => {
+      const img = cs.backgroundImage;
+      if (!img || img === 'none' || !/gradient\(/.test(img)) return null;
+      const cores = (img.match(/rgba?\([^)]*\)/g) || []).map(pc).filter((c) => c && c[3] > 0);
+      return cores.length ? cores : null;
+    };
+    const juntar = (cs) => {
+      const g = paradasDoGradiente(cs);
+      if (g) {
+        let esc;
+        if (corTexto) {
+          const lt = lum(corTexto);
+          esc = g.reduce((pior, c) => {
+            const razao = (x) => { const l = lum(c); const [a2, b2] = lt > l ? [lt, l] : [l, lt]; return (a2 + 0.05) / (b2 + 0.05); };
+            return razao(c) < razao(pior) ? c : pior;
+          }, g[0]);
+        } else {
+          esc = [0, 1, 2, 3].map((i) => g.reduce((s2, c) => s2 + (i === 3 ? (c[3] ?? 1) : c[i]), 0) / g.length);
+        }
+        pilha.push(esc);
+        if ((esc[3] ?? 1) >= 1) return true;
+      }
+      const b = pc(cs.backgroundColor);
+      if (b && b[3] > 0) { pilha.push(b); return b[3] >= 1; }
+      return false;
+    };
 
     let opaco = false;
     for (let e = el; e && !opaco; e = e.parentElement) {
@@ -162,7 +192,10 @@ export function ajudasDeCor() {
     const midia = (c, cs) => ['IMG', 'VIDEO', 'CANVAS'].includes(c.tagName) || cs.backgroundImage !== 'none';
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
       const cse = getComputedStyle(e);
-      if (cse.backgroundImage !== 'none') return true;
+      // Gradiente de CSS saiu daqui (14/12): ele É medível pelas paradas de cor, e tratá-lo como
+      // incerto escondia defeito de verdade — a caixa da letra no tema claro. Só foto/vídeo e
+      // `background-image` que NÃO é gradiente (url(...)) continuam incertos.
+      if (cse.backgroundImage !== 'none' && !/^(?:[a-z-]*gradient\()/.test(cse.backgroundImage.trim())) return true;
       // DESCENDENTES, não só filhos diretos: o cartão do app põe a capa dentro de um
       // `absolute inset-0` e o título como irmão desse embrulho, então olhar só `children` não
       // acha a foto (era o caso dos títulos «Top 100 …» dos charts, acusados a 1,00:1).

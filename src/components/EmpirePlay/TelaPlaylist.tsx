@@ -182,7 +182,7 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
           onClick={onFechar}
           aria-label="Voltar"
           style={{ top: "max(1rem, calc(env(safe-area-inset-top) + 0.6rem))" }}
-          className="absolute left-4 z-10 size-10 rounded-full bg-veu-60 hover:bg-veu-80 backdrop-blur-sm text-white grid place-items-center shadow-lg transition"
+          className="absolute left-4 z-10 size-10 rounded-full bg-veu-60 hover:bg-veu-80 backdrop-blur-sm text-texto-sobre-midia grid place-items-center shadow-lg transition"
         >
           <ChevronLeft className="size-5 shrink-0" />
         </button>
@@ -201,26 +201,26 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
             )}
           </div>
           <div className="flex-1 min-w-0 pb-1">
-            <p className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/60">
+            <p className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-texto-principal-60">
               <span>Playlist</span>
               {playlist?.aoVivo && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-fundo-vermelho-500-90 px-2 py-0.5 text-[9px] text-white">
+                <span className="inline-flex items-center gap-1 rounded-full bg-fundo-vermelho-500-90 px-2 py-0.5 text-[9px] text-texto-sobre-midia">
                   <Radio className="size-3 shrink-0" />
                   <span>Ao vivo</span>
                 </span>
               )}
             </p>
-            <h1 className={`text-2xl sm:text-4xl font-black text-white leading-[1.05] tracking-tight ${QUEBRA}`}>
+            <h1 className={`text-2xl sm:text-4xl font-black text-texto-principal leading-[1.05] tracking-tight ${QUEBRA}`}>
               {titulo}
             </h1>
             {playlist?.subtitulo && (
-              <p className={`text-xs text-white/70 mt-1.5 ${QUEBRA}`}>{playlist.subtitulo}</p>
+              <p className={`text-xs text-texto-principal-70 mt-1.5 ${QUEBRA}`}>{playlist.subtitulo}</p>
             )}
             {playlist && (
-              <p className="text-[11px] sm:text-xs text-white/60 mt-1.5 flex flex-wrap items-center gap-x-1.5">
+              <p className="text-[11px] sm:text-xs text-texto-principal-60 mt-1.5 flex flex-wrap items-center gap-x-1.5">
                 <PlatformIcon className="size-3.5 shrink-0" />
                 <span>{faixas.length} músicas</span>
-                {semAudio > 0 && <span className="text-white/40">· {semAudio} sem áudio</span>}
+                {semAudio > 0 && <span className="text-texto-principal-40">· {semAudio} sem áudio</span>}
               </p>
             )}
           </div>
@@ -247,14 +247,14 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
             placeholder="Pesquisar nesta lista..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="w-full bg-transparent text-xs text-white placeholder-neutral-500 focus:outline-none min-w-0"
+            className="w-full bg-transparent text-xs text-texto-principal placeholder-neutral-500 focus:outline-none min-w-0"
           />
         </div>
         <button
           type="button"
           aria-label="Fechar"
           onClick={onFechar}
-          className="p-2.5 rounded-full bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-white transition shrink-0"
+          className="p-2.5 rounded-full bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-texto-principal transition shrink-0"
         >
           <X className="size-5 shrink-0" />
         </button>
@@ -268,7 +268,7 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
             <button
               type="button"
               onClick={onTentarDeNovo}
-              className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-linha bg-superficie-1 px-4 py-2 text-xs font-black text-white hover:bg-superficie-2 active:scale-95 transition"
+              className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-linha bg-superficie-1 px-4 py-2 text-xs font-black text-texto-principal hover:bg-superficie-2 active:scale-95 transition"
             >
               <RotateCw className="size-3.5 shrink-0" />
               <span className="truncate">Tentar de novo</span>
@@ -343,7 +343,7 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
                 <div className="flex-1 min-w-0">
                   <h4
                     className={`font-extrabold text-sm leading-tight ${QUEBRA} ${
-                      tocando ? "text-texto-esmeralda-400" : track ? "text-white" : "text-texto-secundario-4"
+                      tocando ? "text-texto-esmeralda-400" : track ? "text-texto-principal" : "text-texto-secundario-4"
                     }`}
                   >
                     {faixa.titulo}
@@ -374,7 +374,7 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
                       e.stopPropagation();
                       setMenuTrack(toPlaylistTrack(track, faixa.pos - 1));
                     }}
-                    className="p-2 -mr-1 text-texto-secundario-4 hover:text-white transition-all shrink-0"
+                    className="p-2 -mr-1 text-texto-secundario-4 hover:text-texto-principal transition-all shrink-0"
                     title="Salvar / adicionar à playlist"
                     aria-label="Salvar / adicionar à playlist"
                   >

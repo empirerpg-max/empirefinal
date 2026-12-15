@@ -22,6 +22,29 @@ function corDoToken(classe: string): string {
 }
 
 
+// ---- 14/12: branco cru sobre SUPERFÍCIE (fora do mapa de propósito; cada caso é uma decisão) ----
+// `text-white` pode ser sobre foto (fica branco nos dois temas) ou sobre superfície (tem de
+// escurecer no claro). Por isso não está no MAPA. Quando um caso é decidido como SUPERFÍCIE, o
+// token escolhido tem de valer no ESCURO exatamente o branco que substituiu — senão o conserto
+// do claro muda o app escuro de lado. Esta catraca prova os três que a tela da playlist usa.
+test("CATRACA: token de branco sobre superfície vale o mesmo branco no ESCURO", () => {
+  const pares: [string, string][] = [
+    ["text-texto-principal", "text-white"],
+    ["text-texto-principal-70", "text-white/70"],
+    ["text-texto-principal-60", "text-white/60"],
+    ["text-texto-principal-40", "text-white/40"],
+  ];
+  for (const [token, classe] of pares) expect(corDoToken(token), `${token} x ${classe}`).toBe(corDaClasse(classe));
+});
+test("CATRACA: no CLARO esses tokens não são brancos (senão o conserto não conserta nada)", () => {
+  const claro = temaClaro();
+  for (const t of ["--texto-principal", "--texto-principal-70", "--texto-principal-60", "--texto-principal-40"]) {
+    const v = claro[t];
+    expect(v, `${t} precisa de valor no .tema-claro`).toBeTruthy();
+    expect(normalizar(v!), `${t} continua branco no claro`).not.toBe(normalizar("#ffffff"));
+  }
+});
+
 test("troca em palavra inteira, não em pedaço de outra classe", () => {
   expect(trocar('className="border-white/10"', MAPA).saida).toBe('className="border-linha"');
   expect(trocar('className="border-white/100"', MAPA).trocas).toBe(0);

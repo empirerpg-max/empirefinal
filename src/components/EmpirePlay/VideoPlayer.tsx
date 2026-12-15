@@ -162,7 +162,7 @@ export function VideoPlayer({
                 onClose();
               }}
               title="Ver no Fórum"
-              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-white active:scale-90 transition-all"
+              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-texto-principal active:scale-90 transition-all"
             >
               <MessageSquare className="size-4" />
             </Link>
@@ -176,7 +176,7 @@ export function VideoPlayer({
                   ? "Já reportado — reprocessando"
                   : "Reportar problema neste vídeo (travando ou não abrindo)"
               }
-              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-white active:scale-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-texto-principal active:scale-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               {reporting ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -194,7 +194,7 @@ export function VideoPlayer({
                   ? "Já reportado, obrigado!"
                   : "Esse não é o vídeo correto (arquivo errado/fora de posição)"
               }
-              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-white active:scale-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-texto-principal active:scale-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               {reportingWrong ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -205,7 +205,7 @@ export function VideoPlayer({
           )}
           <button
             onClick={onClose}
-            className="size-11 rounded-full bg-superficie-2 hover:bg-superficie-4 border border-linha-4 grid place-items-center text-white active:scale-90 transition-all flex-shrink-0"
+            className="size-11 rounded-full bg-superficie-2 hover:bg-superficie-4 border border-linha-4 grid place-items-center text-texto-principal active:scale-90 transition-all flex-shrink-0"
           >
             <X className="size-5" />
           </button>

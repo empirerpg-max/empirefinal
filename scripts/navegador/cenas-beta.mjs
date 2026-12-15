@@ -32,6 +32,52 @@ export const TELAS_NOVAS = [
   { nome: 'empire-play-biblioteca', url: '/empire-play/biblioteca' },
   { nome: 'genero', url: '/empire-play/genero/Pop' },
   { nome: 'forum', url: '/empire-play/forum' },
+  // 14/12: a tela da PLAYLIST ao vivo (abre por cima dos Charts) nunca tinha sido cadastrada —
+  // e foi onde o dono achou título branco em fundo claro. Auditoria só vê cena cadastrada.
+  // 14/12 (varredura do claro pedida pelo dono): telas que o jogador do Beta vê e que a
+  // auditoria NUNCA mediu. Só URL, sem interação — o barato primeiro; o que precisa de toque
+  // entra depois, uma a uma, com o seu próprio abrirFolha.
+  ...[
+    ['inicio', '/'],
+    ['perfil', '/perfil'],
+    ['acervo', '/acervo'],
+    ['notificacoes', '/notificacoes'],
+    ['premiacoes', '/premiacoes'],
+    ['ponto', '/ponto'],
+    ['market', '/market'],
+    ['artistas', '/artistas'],
+    ['empire-play-musicas', '/empire-play/musicas'],
+    ['empire-play-videos', '/empire-play/videos'],
+    ['empire-play-albuns', '/empire-play/albuns'],
+    // 2ª leva (14/12): o resto das telas de jogador que a catraca rota-sem-cena.test.ts
+    // acusou como nunca medidas. Só URL — tela de admin e tela com parâmetro ficam de fora.
+    ['albuns', '/albuns'],
+    ['awards', '/awards'],
+    ['tours', '/tours'],
+    ['premiacoes-indicar', '/premiacoes/indicar'],
+    ['premiacoes-votacao', '/premiacoes/votacao'],
+    ['market-leilao', '/market/leilao'],
+    ['market-regras', '/market/regras'],
+    ['ponto-valores', '/ponto/valores'],
+    ['ponto-distribuir', '/ponto/distribuir'],
+    ['ponto-playlists', '/ponto/playlists'],
+    ['empire-play-playlists', '/empire-play/playlists'],
+    ['empire-play-playlists-nova', '/empire-play/playlists/nova'],
+    ['empire-play-albuns-antigos', '/empire-play/albuns-antigos'],
+    ['social-perfis', '/social/perfis'],
+    ['tutorial', '/tutorial'],
+    ['uso-do-app', '/uso-do-app'],
+    ['acesso-rapido', '/acesso-rapido'],
+    ['acoes-album', '/acoes/album'],
+    ['acoes-cinema', '/acoes/cinema'],
+    ['acoes-tour', '/acoes/tour'],
+  ].map(([nome, url]) => ({ nome, url })),
+  { nome: 'playlist-ao-vivo', url: '/charts', abrirFolha: async (page) => {
+    await page.getByText('Atualiza a cada 30 s').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /Top 100 Spotify Global/ }).first().click({ timeout: 8000 });
+    await page.getByPlaceholder('Pesquisar nesta lista...').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(900);
+  } },
   { nome: 'folha-compartilhar', url: '/charts?tab=spotify', abrirFolha: async (page) => {
     await page.locator('[data-lista-chart] > [role=button]').nth(1).getByLabel('Opções').click();
     await page.getByRole('button', { name: 'Compartilhar' }).first().click();

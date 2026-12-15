@@ -102,7 +102,7 @@ export function BoasVindasBeta({ aoMudarAberto }: { aoMudarAberto?: (aberto: boo
             <ul aria-label="Onde ficou cada coisa" className="min-w-0 overflow-hidden rounded-[18px] divide-y divide-linha">
               {ONDE_FICOU.map(([icone, titulo, onde]) => (
                 <li key={titulo} className="flex min-w-0 items-center gap-3 px-3.5 py-3">
-                  <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-destaque text-[#0b0620]">
+                  <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-destaque text-sobre-destaque-2">
                     <IconeProto nome={icone} className="size-[17px]" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -126,7 +126,7 @@ export function BoasVindasBeta({ aoMudarAberto }: { aoMudarAberto?: (aberto: boo
               >
                 <span className="truncate">Ver o tutorial</span>
               </button>
-              <button type="button" onClick={() => fechar()} className={`${BOTAO} text-[#0b0620] before:bg-destaque`}>
+              <button type="button" onClick={() => fechar()} className={`${BOTAO} text-sobre-destaque-2 before:bg-destaque`}>
                 <span className="truncate">Começar no Beta</span>
               </button>
             </div>

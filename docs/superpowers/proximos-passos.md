@@ -673,6 +673,120 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### Varredura do Modo claro (14/12, autorizada pelo dono: "Fazer a varredura")
+
+**No main em 14/12 (merge `09cb49ae`), publicado com sucesso pelo Actions.** O dono autorizou
+antes da verificação final ("Pode mandar direto, confio"), com a condição que eu mesmo pus: só
+juntar se a verificação fechasse limpa. Fechou — as duas auditorias comparadas, `anterior-igual`
+com 0 diferenças e a esteira completa com TUDO OK (ver "Verificação final da varredura", abaixo).
+
+Depois de publicar, o dono abriu o app no claro e achou **à mão** dois erros de leitura. Os dois
+estavam em tela que a auditoria **nunca tinha visitado** — ela dizia "tudo OK" porque não olhava.
+
+| O que ele achou | Causa | Conserto |
+| --- | --- | --- |
+| Título da playlist branco no branco (celular) | `text-white` sobre `bg-fundo-neutro-950`, que no claro vale `#f6f5fc` | tokens `texto-principal`/`-70`/`-60`/`-40` (no ORIGINAL valem o mesmo branco) |
+| Letra da música ilegível | gradiente de hex cru (`from-[#1e1b4b]`) que nunca mudava de tema | tokens `letra-fundo-topo`/`-base` |
+| "No computador estava ok, no celular não" | **não é largura**: são DUAS telas de playlist quase iguais (`Charts/beta/TelaPlaylistAoVivo` e `EmpirePlay/TelaPlaylist`) e só a do Beta tinha sido consertada | mesma troca na gêmea do app original |
+
+**As três cegueiras que deixaram isso passar — todas viraram checagem automática:**
+
+1. **O contador de cor crua não contava branco.** `scripts/cor-sem-token.ts` só olhava hex
+   arbitrário (`text-[#fff]`), então `text-white` nunca entrou na conta: o número dizia 81
+   quando a verdade era 1019. Agora conta branco/preto nomeado. Base honesta hoje: **1005**.
+2. **A sonda de contraste dizia "não sei medir" em vez de reprovar.** `sonda-cor.mjs` tratava
+   QUALQUER gradiente como fundo não medível (regra feita para foto/vídeo), então texto sobre
+   gradiente ia para "incertos" e nunca virava falha — foi assim que a letra passou. Agora ela
+   lê as paradas do gradiente e, havendo cor de texto, mede contra a parada de PIOR contraste.
+   Provado por mutação: com o hex cru de volta, a auditoria acusa `"Eu juntei os cacos do chão"
+   cr: 1.15`; com o token, 21/21 OK.
+3. **A auditoria só mede a tela cadastrada, e 33 das 69 rotas nunca tinham sido cadastradas.**
+   Virou catraca: `scripts/rota-sem-cena.test.ts` (na esteira, etapa "cobertura da auditoria").
+   Cadastrei 20 telas de jogador e o número caiu de **33 para 13** — as 13 que sobram são de
+   admin ou de teste (`beta-admin`, `beta-pecas`, `gestao-usuarios`, `empire-play/gestao*`,
+   `registro-album-pendente`, `festivais/inscricao`, `ponto/*/planilha`, `tv`, `tv-teste-*`;
+   a sala da TV tem roteiros próprios `tv-beta-*`). A catraca NÃO cobre camada por cima
+   (folha, player, overlay), que não é rota: essa continua dependendo de cadastrar a cena.
+
+**Furo achado na própria catraca de escopo:** `original-intocado.test.ts` passava o caminho do
+arquivo por `execSync`, que vai pelo shell — então `src/routes/tours.$nome.tsx` virava
+`tours..tsx` e o arquivo não era conferido. Caminho agora vai entre aspas.
+
+**Decisão do dono (14/12): as capas de reserva ficam como estão.** Quando a imagem de um
+item não carrega, o app pinta um degradê fixo no lugar (`DEGRADES` em
+`src/lib/inicio/degrades.ts`, pares de hex como `#eab308`→`#166534`) e escreve o título em
+branco por cima — 2,15:1. É o que a auditoria acusa em `genero` ("Pop"), `empire-play-inicio`
+e `folha-beta` ("Álbum Teste") e, pela mesma causa, nos cartões do Social. Como o degradê é
+hex fixo, **a falha é idêntica nos dois temas**: não é regressão do Modo claro, é defeito
+antigo do ORIGINAL. Perguntado se queria consertar os dois, o dono respondeu **"Deixa"**.
+Então NÃO mexer — nem "de passagem", nem numa fase futura sem ele pedir. Quem for baixar o
+número de falhas da auditoria tem de deixar estas de fora da conta.
+
+**Resultado final da varredura — o que o Modo claro quebrou (consertado) e o que já estava
+quebrado no ORIGINAL (intocado).** A separação não foi por palpite: cada cena foi medida nos
+DOIS temas e comparada item a item (é para isso que a auditoria passou a informar a classe e o
+par de cores de cada falha).
+
+| Onde | Era | Agora | Causa |
+| --- | --- | --- | --- |
+| `TelaPlaylistAoVivo` e `TelaPlaylist` | título branco no branco | token | `text-white` sobre `fundo-neutro-950`, que no claro é #f6f5fc |
+| Letra da música (`ConteudoMusica`) | ilegível | tokens `letra-fundo-*` | gradiente de hex cru, nunca mudava de tema |
+| `/artistas` | 1,04:1 | tokens | nome do artista em `text-white` sobre cartão de superfície |
+| 124 textos em 34 arquivos | invisíveis | `texto-principal*` | branco sobre superfície, no próprio elemento |
+| `/ponto/distribuir` | 1,00:1 | tokens | 3 títulos em `text-white`, fundo no elemento pai |
+| Pílula "Ao vivo" (3 usos) | 3,55:1 | 4,77:1 | vermelho a 90% COMPÕE com a página: afunda no escuro, clareia no claro |
+| "Entrar" da faixa ao vivo (6 usos) | 3,62:1 | 5,47:1 | `text-[#0b0620]` cravado; o token `sobre-destaque-2` já existia e não tinha sido migrado |
+| Selo de likes (`ScoreBadge`) | 3,97:1 | 5,15:1 | tinta esmeralda sobre o próprio tingido esmeralda (compõe para ~#b9dbdb) |
+
+Medido e NÃO mexido (igual nos dois temas, ou só no escuro): capas de reserva ("Pop",
+"Álbum Teste", "Lumi Ray", "Ensaio de ontem" — decisão "Deixa"), o "1 show" de `/tours`, o
+"Salvar" de `/social/perfis`, o "K" do explorar (só escuro), a família `texto-secundario-2`,
+o contador de artistas no escuro (1,64:1), 70 alvos de toque e os textos cortados.
+
+**Achado de escopo que poupa trabalho:** o Modo claro só existe no Beta, então componente que
+o Beta não renderiza não precisa — e não deve — ser mexido. Exemplo: os 14 brancos crus de
+`src/routes/ponto.index.tsx`, que no Beta dá lugar a `PontoInicioBeta`. Mas isso é por ROTA, não
+por pasta: `EmpirePlay/TelaPlaylist` não é do Beta e era alcançável, e foi justamente o que o
+dono viu quebrado no celular. Quem decide é a medição, não a pasta.
+
+**As quatro catracas que nasceram desta varredura** (todas provadas por mutação, todas na
+esteira): cobertura da auditoria (`rota-sem-cena.test.ts`, 33 → 13), branco cru sobre superfície
+(`branco-sobre-superficie.test.ts`, 128 → 4), fundo de marca com branco legível
+(`tema-claro-contraste.test.ts`, lista `MARCA_SOBRE_MIDIA`) e a auditoria informando TAG,
+classes de cor e par `fg`/`bg` em cada falha — esta última não é catraca, é o que fez cada
+diagnóstico custar meio minuto em vez de meia hora.
+
+**Verificação final da varredura (14/12) — fechada.** As duas auditorias completas rodaram no
+MESMO build, tela por tela, e foram comparadas:
+
+| Checagem | CLARO | ESCURO |
+| --- | --- | --- |
+| Total | **1644/1768 OK** (124 falhas) | 1608/1768 OK (160 falhas) |
+| Contraste AA | 25 | 62 |
+| Alvo de toque < 44 px | 89 | 89 |
+| Texto cortado com "…" | 9 | 9 |
+
+O que fecha a varredura não é o número e sim a comparação: **nenhuma cena falha de contraste só
+no claro** (as 8 do claro — `empire-play-inicio`, `empire-play-buscar`, `genero`, `folha-beta`,
+`social-explorar`, `social-perfil-unico`, `social-perfis`, `tours` — também falham no escuro, com
+o mesmo par de cores nas capas de reserva). O escuro tem 10 cenas a mais, todas pré-existentes
+(`artistas`, `participantes`, `ponto-distribuir`, `playlist-ao-vivo`, `imprensa-empirefork`,
+`meus-lancamentos-presave`, `social`, `social-comentarios`, `social-interagir-como`). Alvo de
+toque e texto cortado dão o mesmo número nos dois temas, o que prova que o claro não mexeu em
+layout. `anterior-igual` contra a base da fase 5: **0 diferenças em 20 combinações**.
+Quem repetir a medição: o único "erro de console" que apareceu no claro (500 em dois assets e
+chunked encoding cortado em `/notificacoes`) é a janela do `wrangler dev` caindo e sendo
+relevantado pelo laço — a cena refeita sozinha deu 21/21 OK. Não é defeito do app.
+
+**Três famílias de falha que a varredura está achando** (importante não misturar com o escopo):
+
+- **contraste AA** — é do Modo claro, é o que tenho de consertar.
+- **alvo de toque < 44 px** e **texto cortado com "…"** — aparecem em tela que a auditoria
+  nunca mediu em tema nenhum, então provavelmente já existem no ORIGINAL. Regra: só conserto
+  o que falha no CLARO e **não** falha no ESCURO; o resto é pendência pra contar ao dono,
+  não mexer (ver aprendizado 36).
+
+
 ### Fechamento da 1d.2 (04/12) — o que o dono faz depois de publicar
 1. **Testar uma mensagem pela prévia.** O chat da sala agora passa pelo Worker (`/api/tv/chat/enviar`), que grava no
    Supabase com `SUPABASE_SERVICE_ROLE_KEY`. Mandar uma mensagem pela prévia confere se a chave está no Worker

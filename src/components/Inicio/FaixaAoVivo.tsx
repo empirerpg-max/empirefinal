@@ -28,7 +28,7 @@ export function FaixaAoVivo({ aoVivo }: { aoVivo: AoVivo }) {
         onClick={() => haptic.light()}
         className={`-my-1.5 grid h-11 shrink-0 place-items-center ${CLASSE_TOQUE}`}
       >
-        <span className="inline-flex h-8 items-center rounded-full bg-destaque px-3 text-xs font-bold text-[#0b0620]">
+        <span className="inline-flex h-8 items-center rounded-full bg-destaque px-3 text-xs font-bold text-sobre-destaque-2">
           Entrar
         </span>
       </Link>

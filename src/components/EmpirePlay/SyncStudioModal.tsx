@@ -334,7 +334,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
         </div>
         <button
           onClick={onClose}
-          className="size-8 shrink-0 rounded-full bg-superficie-2 backdrop-blur grid place-items-center text-texto-secundario-3 hover:text-white"
+          className="size-8 shrink-0 rounded-full bg-superficie-2 backdrop-blur grid place-items-center text-texto-secundario-3 hover:text-texto-principal"
         >
           <X className="size-4" />
         </button>
@@ -509,7 +509,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
         <div className="flex items-center gap-2">
           <button
             onClick={togglePlay}
-            className="size-11 shrink-0 rounded-xl bg-superficie-1 border border-linha grid place-items-center text-white"
+            className="size-11 shrink-0 rounded-xl bg-superficie-1 border border-linha grid place-items-center text-texto-principal"
           >
             {isPlaying ? <Pause className="size-4" /> : <Play className="size-4 ml-0.5" />}
           </button>
@@ -529,7 +529,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                 onClick={undoLastMark}
                 disabled={times.every((t) => t == null)}
                 title="Desfazer última marcação"
-                className="size-11 shrink-0 rounded-xl bg-superficie-1 border border-linha grid place-items-center text-texto-secundario-4 hover:text-white disabled:opacity-30 disabled:pointer-events-none text-sm"
+                className="size-11 shrink-0 rounded-xl bg-superficie-1 border border-linha grid place-items-center text-texto-secundario-4 hover:text-texto-principal disabled:opacity-30 disabled:pointer-events-none text-sm"
               >
                 ↺
               </button>
@@ -537,7 +537,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
           ) : (
             <button
               onClick={() => setMode("edit")}
-              className="flex-1 h-11 rounded-xl bg-superficie-1 border border-linha text-texto-neutro-200 hover:text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+              className="flex-1 h-11 rounded-xl bg-superficie-1 border border-linha text-texto-neutro-200 hover:text-texto-principal font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               <Pencil className="size-3.5" />
               Voltar e ajustar
@@ -688,7 +688,7 @@ function LineInsertSlot({
             if (!value.trim()) onCancel();
           }}
           placeholder="Nova linha..."
-          className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-fundo-neutro-900 border border-linha-esmeralda-500-40 text-sm text-white placeholder-neutral-600 focus:outline-none"
+          className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-fundo-neutro-900 border border-linha-esmeralda-500-40 text-sm text-texto-principal placeholder-neutral-600 focus:outline-none"
         />
         <button
           onClick={onConfirm}

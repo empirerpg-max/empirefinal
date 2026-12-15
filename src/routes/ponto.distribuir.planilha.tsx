@@ -228,7 +228,7 @@ function PontoPlanilha() {
             <p className="text-[10px] text-texto-esmeralda-500 font-black uppercase tracking-widest truncate mb-1">
               {musicaSelecionada.artista}
             </p>
-            <h2 className="font-black text-lg leading-tight truncate text-white">{musicaSelecionada.musica}</h2>
+            <h2 className="font-black text-lg leading-tight truncate text-texto-principal">{musicaSelecionada.musica}</h2>
           </div>
         </div>
 
@@ -255,7 +255,7 @@ function PontoPlanilha() {
               <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${somaPreenchida >= 100 ? "text-texto-esmeralda-400" : "text-texto-secundario-2"}`} />
               <p className="text-[10px] text-texto-secundario-2 uppercase tracking-wider font-bold min-w-0 max-[399px]:text-[9px] max-[399px]:tracking-normal">Soma</p>
             </div>
-            <p className={`text-base max-[359px]:text-sm font-black ${somaPreenchida >= 100 ? "text-texto-esmeralda-400" : "text-white"}`}>
+            <p className={`text-base max-[359px]:text-sm font-black ${somaPreenchida >= 100 ? "text-texto-esmeralda-400" : "text-texto-principal"}`}>
               {somaPreenchida.toFixed(0)}%
             </p>
           </div>
@@ -346,7 +346,7 @@ function PontoPlanilha() {
       </Link>
 
       <div className="mb-2">
-        <h2 className="text-2xl font-black italic tracking-tighter text-white">Pontos · Manual</h2>
+        <h2 className="text-2xl font-black italic tracking-tighter text-texto-principal">Pontos · Manual</h2>
         <p className="text-sm text-texto-secundario-2 mt-1">Escolha o artista e toque numa música pra distribuir.</p>
       </div>
 
@@ -431,7 +431,7 @@ function PontoPlanilha() {
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar música..."
-                className="w-full h-10 bg-fundo-neutro-900 border border-linha rounded-xl pl-10 pr-4 text-sm font-bold text-white placeholder:text-texto-neutro-600 outline-none focus:border-linha-esmeralda-500-40 transition-colors"
+                className="w-full h-10 bg-fundo-neutro-900 border border-linha rounded-xl pl-10 pr-4 text-sm font-bold text-texto-principal placeholder:text-texto-neutro-600 outline-none focus:border-linha-esmeralda-500-40 transition-colors"
               />
             </div>
           )}
@@ -465,7 +465,7 @@ function PontoPlanilha() {
                           <p className="text-[10px] text-texto-esmeralda-500 font-black uppercase tracking-widest mb-1 truncate">
                             {row.artista}
                           </p>
-                          <h3 className="font-bold text-base leading-tight truncate text-white">{row.musica}</h3>
+                          <h3 className="font-bold text-base leading-tight truncate text-texto-principal">{row.musica}</h3>
                         </div>
                         <div className="size-9 rounded-xl bg-fundo-esmeralda-500-15 grid place-items-center shrink-0 overflow-hidden">
                           {fotos[row.artista] ? (

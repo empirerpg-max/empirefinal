@@ -657,7 +657,7 @@ export function MusicPlayer({
           <div className="flex items-start justify-between gap-2">
             <button
               onClick={() => setIsExpanded(false)}
-              className="p-2.5 rounded-full bg-superficie-1 border border-linha text-white hover:bg-superficie-2 shrink-0"
+              className="p-2.5 rounded-full bg-superficie-1 border border-linha text-texto-principal hover:bg-superficie-2 shrink-0"
             >
               <Minimize2 className="size-4" />
             </button>
@@ -681,7 +681,7 @@ export function MusicPlayer({
                     setIsExpanded(false);
                   }}
                   title="Ver no Fórum"
-                  className="p-2 rounded-full bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-white hover:bg-superficie-2"
+                  className="p-2 rounded-full bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-2"
                 >
                   <MessageSquare className="size-3.5" />
                 </Link>
@@ -695,7 +695,7 @@ export function MusicPlayer({
                       ? "Já reportado, obrigado!"
                       : "Essa não é a música correta (arquivo errado)"
                   }
-                  className="p-2 rounded-full bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-white hover:bg-superficie-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="p-2 rounded-full bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-2 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {reportingWrong ? (
                     <Loader2 className="size-3.5 animate-spin" />
@@ -706,7 +706,7 @@ export function MusicPlayer({
               )}
               <button
                 onClick={onClose}
-                className="p-2 rounded-full bg-superficie-1 border border-linha text-white hover:bg-superficie-2"
+                className="p-2 rounded-full bg-superficie-1 border border-linha text-texto-principal hover:bg-superficie-2"
               >
                 <X className="size-3.5" />
               </button>
@@ -818,7 +818,7 @@ export function MusicPlayer({
                   className={`p-3 rounded-2xl border transition-all ${
                     showLyrics
                       ? "bg-fundo-esmeralda-500 text-black border-linha-esmeralda-400"
-                      : "bg-superficie-1 border-linha text-texto-secundario-3 hover:text-white"
+                      : "bg-superficie-1 border-linha text-texto-secundario-3 hover:text-texto-principal"
                   }`}
                   title="Ver Letra"
                 >

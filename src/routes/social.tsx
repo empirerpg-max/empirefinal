@@ -3018,7 +3018,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
             type="button"
             onClick={() => setZoomedImageUrl(null)}
             style={{ top: "min(calc(env(safe-area-inset-top) + 14px), 10vh)" }}
-            className="absolute right-4 size-11 rounded-full bg-superficie-3 hover:bg-superficie-5 text-white grid place-items-center shadow-lg active:scale-90 transition"
+            className="absolute right-4 size-11 rounded-full bg-superficie-3 hover:bg-superficie-5 text-texto-principal grid place-items-center shadow-lg active:scale-90 transition"
             aria-label="Fechar"
           >
             <X className="size-5" />

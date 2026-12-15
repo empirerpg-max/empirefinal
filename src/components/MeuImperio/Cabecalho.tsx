@@ -226,7 +226,7 @@ export function Cabecalho({
     const foto = login?.fotoPerfil || user?.photo_url || "";
     return (
       <header className="flex min-w-0 items-center gap-3.5 pt-1.5">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-destaque to-fundo-ciano-400 text-[22px] font-bold text-[#0b0620] ring-2 ring-destaque ring-offset-2 ring-offset-background">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-destaque to-fundo-ciano-400 text-[22px] font-bold text-sobre-destaque-2 ring-2 ring-destaque ring-offset-2 ring-offset-background">
           {foto && fotoStage !== "falhou" ? (
             <img
               src={fotoStage === "raw" ? driveRawImg(foto) : driveImg(foto, 200)}

@@ -117,7 +117,7 @@ function PerfilDoMes({ platform, artista, data, mes, ano, cor }: { platform: str
           <h2 className="font-['Fjalla_One'] text-2xl uppercase tracking-tight text-white">{artista}</h2>
           {ouvintes && <div className={`text-sm font-semibold ${cor}`}>{ouvintes} {yt ? "visualizações mensais" : "ouvintes mensais"}</div>}
           {rank && (
-            <span data-inv="CH-am-5" className="mt-1.5 inline-block rounded-full bg-superficie-3 px-2.5 py-1 text-[11px] font-bold text-white">
+            <span data-inv="CH-am-5" className="mt-1.5 inline-block rounded-full bg-superficie-3 px-2.5 py-1 text-[11px] font-bold text-texto-principal">
               #{rank} em {mes} {ano}
             </span>
           )}

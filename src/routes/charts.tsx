@@ -928,7 +928,7 @@ function MonthlyArtistProfile({
           <h2 className="font-['Fjalla_One'] text-2xl text-white uppercase tracking-tight">{artist}</h2>
           {listeners && <div className={`text-sm font-semibold ${color}`}>{listeners} {listenerLabel}</div>}
           {rank && (
-            <span className="inline-block mt-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-superficie-3 text-white">
+            <span className="inline-block mt-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-superficie-3 text-texto-principal">
               #{rank} em {month} {year}
             </span>
           )}

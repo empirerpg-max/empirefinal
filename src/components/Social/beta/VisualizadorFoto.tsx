@@ -17,7 +17,7 @@ export function VisualizadorFoto({ url, aoFechar }: { url: string; aoFechar: () 
         onClick={() => fechar()}
         aria-label="Fechar"
         style={{ top: "min(calc(env(safe-area-inset-top) + 14px), 10vh)" }}
-        className="absolute right-4 grid size-11 place-items-center rounded-full bg-superficie-3 text-white active:scale-90"
+        className="absolute right-4 grid size-11 place-items-center rounded-full bg-superficie-3 text-texto-principal active:scale-90"
       >
         <X aria-hidden="true" className="size-5" />
       </button>

@@ -562,7 +562,7 @@ function ShowFeedPost({
               <button
                 onClick={onEditar}
                 title="Editar post"
-                className="size-7 rounded-lg bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-white grid place-items-center transition"
+                className="size-7 rounded-lg bg-superficie-1 border border-linha text-texto-secundario-4 hover:text-texto-principal grid place-items-center transition"
               >
                 <Pencil className="size-3.5" />
               </button>
@@ -592,7 +592,7 @@ function ShowFeedPost({
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && enviar()}
               placeholder="Comente e ganhe prestígio..."
-              className="flex-1 bg-superficie-1 border border-linha rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-600"
+              className="flex-1 bg-superficie-1 border border-linha rounded-xl px-3 py-2 text-xs text-texto-principal placeholder-neutral-600"
             />
             <button
               onClick={enviar}
@@ -791,7 +791,7 @@ function TourActionModal({
                   <ImagePlus className="size-6 text-texto-neutro-600" />
                 )}
               </div>
-              <label className="px-4 py-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-white text-xs font-black uppercase cursor-pointer transition">
+              <label className="px-4 py-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-principal text-xs font-black uppercase cursor-pointer transition">
                 {uploading ? "Enviando..." : "Escolher foto"}
                 <input
                   type="file"
@@ -818,7 +818,7 @@ function TourActionModal({
             onChange={(e) => setTexto(e.target.value)}
             rows={4}
             placeholder="Conte como foi..."
-            className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-600 resize-none"
+            className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal placeholder-neutral-600 resize-none"
           />
         </div>
 
@@ -977,7 +977,7 @@ function EditAcaoModal({
             onChange={(e) => setTexto(e.target.value)}
             rows={6}
             placeholder="O que rolou nesse show..."
-            className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl px-4 py-3 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-primary/40 resize-none"
+            className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl px-4 py-3 text-sm text-texto-principal placeholder-neutral-600 focus:outline-none focus:border-primary/40 resize-none"
           />
         </div>
 
@@ -1140,7 +1140,7 @@ function EditTourInfoModal({
             type="text"
             value={nome}
             onChange={(e) => setNome(e.target.value)}
-            className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl px-4 py-3 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-primary/40"
+            className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl px-4 py-3 text-sm text-texto-principal placeholder-neutral-600 focus:outline-none focus:border-primary/40"
           />
         </div>
 

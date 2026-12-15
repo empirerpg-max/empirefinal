@@ -178,6 +178,10 @@ etapa "o ORIGINAL não muda (catraca de escopo)" bun test scripts/original-intoc
 # Fase 6: nenhum arquivo de src/ ou backend/src/ sem ninguém que o importe. O número só pode
 # cair. Depois de apagar, regravar a base (o comando está no cabeçalho do próprio teste).
 etapa "arquivo morto (catraca)" bun test scripts/morto-de-verdade.test.ts
+# A auditoria só mede a tela cadastrada: a lacuna de cobertura fica registrada e só pode cair.
+etapa "cobertura da auditoria (rota sem cena)" bun test scripts/rota-sem-cena.test.ts
+# Branco cru sobre superfície: o caso sem ambiguidade do Modo claro (o fundo é do próprio elemento).
+etapa "branco cru sobre superfície (catraca)" bun test scripts/branco-sobre-superficie.test.ts
 etapa "paleta clara (contraste AA)" bun test scripts/tema-claro-contraste.test.ts
 etapa "escolha do tema e cobertura do claro" bun test scripts/tema.test.ts
 # O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do

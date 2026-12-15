@@ -1269,7 +1269,7 @@ export const Forum: React.FC<ForumProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAdminEditModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-superficie-2 hover:bg-superficie-4 text-white text-xs font-bold transition min-w-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-superficie-2 hover:bg-superficie-4 text-texto-principal text-xs font-bold transition min-w-0"
                 >
                   <Pencil className="size-3.5 shrink-0" />
                   <span className="truncate">Editar</span>
@@ -1957,7 +1957,7 @@ export const Forum: React.FC<ForumProps> = ({
                   <p className="text-xs text-texto-secundario-3">
                     Isso apaga a linha de verdade da planilha, o D1, EDIÇÃO CHARTS e todos os comentários. Pra confirmar, digite o título exato:
                   </p>
-                  <p className="text-xs font-bold text-white bg-superficie-1 rounded-lg px-3 py-2 break-words">{selectedTopic.title}</p>
+                  <p className="text-xs font-bold text-texto-principal bg-superficie-1 rounded-lg px-3 py-2 break-words">{selectedTopic.title}</p>
                   <input
                     type="text"
                     value={excluirConfirmText}
@@ -1982,7 +1982,7 @@ export const Forum: React.FC<ForumProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowExcluirConfirm(false)}
-                      className="flex-1 px-3 py-2 rounded-lg bg-superficie-2 hover:bg-superficie-4 text-white text-xs font-bold transition"
+                      className="flex-1 px-3 py-2 rounded-lg bg-superficie-2 hover:bg-superficie-4 text-texto-principal text-xs font-bold transition"
                     >
                       Cancelar
                     </button>
@@ -2261,7 +2261,7 @@ export const Forum: React.FC<ForumProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Pesquisar tópicos em ${activeSubmenu}...`}
-              className="w-full pl-10 pr-4 py-2.5 sm:py-3.5 bg-fundo-neutro-900-80 border border-linha rounded-xl sm:rounded-2xl text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition shadow-lg"
+              className="w-full pl-10 pr-4 py-2.5 sm:py-3.5 bg-fundo-neutro-900-80 border border-linha rounded-xl sm:rounded-2xl text-xs sm:text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition shadow-lg"
             />
           </div>
 
@@ -2276,7 +2276,7 @@ export const Forum: React.FC<ForumProps> = ({
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider border transition ${
                 filtrosAtivos
                   ? "bg-fundo-esmeralda-500-15 border-linha-esmeralda-500-40 text-texto-esmeralda-400"
-                  : "bg-superficie-1 border-linha text-texto-secundario-4 hover:text-white hover:border-linha-4"
+                  : "bg-superficie-1 border-linha text-texto-secundario-4 hover:text-texto-principal hover:border-linha-4"
               }`}
             >
               <SlidersHorizontal className="size-3.5" />
@@ -2297,7 +2297,7 @@ export const Forum: React.FC<ForumProps> = ({
                     <select
                       value={filtroArtista}
                       onChange={(e) => setFiltroArtista(e.target.value)}
-                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-white focus:outline-none focus:border-linha-esmeralda-500"
+                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500"
                     >
                       <option value="">Todos</option>
                       {artistasDoSubmenu.map((nome) => (
@@ -2315,7 +2315,7 @@ export const Forum: React.FC<ForumProps> = ({
                       type="date"
                       value={filtroDataDe}
                       onChange={(e) => setFiltroDataDe(e.target.value)}
-                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-white focus:outline-none focus:border-linha-esmeralda-500 [color-scheme:dark]"
+                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500 [color-scheme:dark]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -2326,7 +2326,7 @@ export const Forum: React.FC<ForumProps> = ({
                       type="date"
                       value={filtroDataAte}
                       onChange={(e) => setFiltroDataAte(e.target.value)}
-                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-white focus:outline-none focus:border-linha-esmeralda-500 [color-scheme:dark]"
+                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500 [color-scheme:dark]"
                     />
                   </div>
                 </div>
@@ -2377,7 +2377,7 @@ export const Forum: React.FC<ForumProps> = ({
                   className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-all shrink-0 border ${
                     activeVideoTag === tag
                       ? "bg-fundo-esmeralda-500 text-black border-linha-esmeralda-400"
-                      : "bg-superficie-1 text-texto-secundario-4 border-linha hover:text-white hover:border-linha-4"
+                      : "bg-superficie-1 text-texto-secundario-4 border-linha hover:text-texto-principal hover:border-linha-4"
                   }`}
                 >
                   {tag}
@@ -2492,7 +2492,7 @@ export const Forum: React.FC<ForumProps> = ({
           <button
             type="button"
             onClick={() => setCoverExpanded(false)}
-            className="absolute right-4 sm:right-6 size-10 rounded-full bg-superficie-2 hover:bg-superficie-4 text-white grid place-items-center transition"
+            className="absolute right-4 sm:right-6 size-10 rounded-full bg-superficie-2 hover:bg-superficie-4 text-texto-principal grid place-items-center transition"
             style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
             aria-label="Fechar"
           >

@@ -38,7 +38,7 @@ function PontoDistribuir() {
       <Link to="/ponto" onClick={voltarPonto.aoClicar} className="inline-flex items-center gap-1 text-texto-secundario-2 hover:text-texto-esmeralda-500 mb-6 text-sm transition-colors">
         <ChevronLeft className="size-4" /> Voltar
       </Link>
-      <h1 className="text-2xl font-black italic tracking-tighter mb-1 text-white">Distribuir pontos</h1>
+      <h1 className="text-2xl font-black italic tracking-tighter mb-1 text-texto-principal">Distribuir pontos</h1>
       <p className="text-sm text-texto-secundario-2 mb-6">Como você quer fazer?</p>
 
       <div className="space-y-2">
@@ -51,7 +51,7 @@ function PontoDistribuir() {
             {running ? <Loader2 className="size-6 animate-spin" /> : <Shuffle className="size-6" />}
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="font-black uppercase text-white text-sm">Aleatoriamente</h2>
+            <h2 className="font-black uppercase text-texto-principal text-sm">Aleatoriamente</h2>
             <p className="text-xs text-texto-secundario-2">Sorteia % por categoria (soma sempre 100%)</p>
           </div>
           <ChevronRight className="size-4 text-texto-neutro-600 shrink-0" />
@@ -74,7 +74,7 @@ function PontoDistribuir() {
             <Edit3 className="size-6" />
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="font-black uppercase text-white text-sm">Manualmente</h2>
+            <h2 className="font-black uppercase text-texto-principal text-sm">Manualmente</h2>
             <p className="text-xs text-texto-secundario-2">Editar a planilha de pontos no app</p>
           </div>
           <ChevronRight className="size-4 text-texto-neutro-600 shrink-0" />

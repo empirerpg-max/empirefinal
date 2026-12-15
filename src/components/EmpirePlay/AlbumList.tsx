@@ -159,7 +159,7 @@ export function AlbumList() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar álbuns ou artistas..."
-          className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-linha-esmeralda-500-30 transition-all"
+          className="w-full bg-fundo-neutro-900 border border-linha rounded-2xl pl-11 pr-4 py-3.5 text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-linha-esmeralda-500-30 transition-all"
         />
       </div>
 
