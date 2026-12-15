@@ -16,13 +16,25 @@ import { useState, type ReactNode } from "react";
 import { Folha } from "@/components/Beta/Folha";
 import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { TIPOS_MUSICA, TIPOS_SINGLE } from "@/lib/gestao/novaMusica";
+import { AlertTriangle, Link2, Repeat2, Sparkles, type LucideIcon } from "lucide-react";
+import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
+import { LoadErrorState } from "@/components/LoadErrorState";
+import { rotuloFoco } from "@/lib/focoMusica";
+import { OPCOES_CHART, TIPOS_MUSICA, TIPOS_SINGLE, exigeFoco } from "@/lib/gestao/novaMusica";
 import { useNovaMusica } from "./useNovaMusica";
 
 /** Seções que ainda não têm campo (tarefas 5 a 9 do plano). */
-const SECOES_PENDENTES = ["No chart", "Quem participa", "Arquivos", "Extras"] as const;
+const SECOES_PENDENTES = ["Quem participa", "Arquivos", "Extras"] as const;
 
-type Qual = "artista" | "single" | "musica" | "data" | null;
+type Qual = "artista" | "single" | "musica" | "data" | "foco" | "referencia" | null;
+
+/** Ícone de cada opção de chart, os mesmos da tela de hoje. */
+const ICONES_CHART: Record<string, LucideIcon> = { a: Sparkles, b: Repeat2, c: Link2 };
+
+const PERGUNTA_REFERENCIA: Record<string, string> = {
+  [OPCOES_CHART[1].value]: "Qual música você quer substituir?",
+  [OPCOES_CHART[2].value]: "A qual música lançada os comentários devem valer?",
+};
 
 /** Lista de opções numa folha: uma escolha fecha e grava. */
 function ListaOpcoes({ opcoes, atual, aoEscolher }: { opcoes: string[]; atual: string; aoEscolher: (v: string) => void }) {
@@ -52,6 +64,12 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
       <span className="min-w-0 truncate">Editar</span>
     </button>
   );
+  const [busca, setBusca] = useState("");
+  const pergunta = PERGUNTA_REFERENCIA[e.opcaoChart] ?? "";
+  const q = busca.trim().toLowerCase();
+  const achadas = e.catalogo
+    .filter((s) => !q || s.title?.toLowerCase().includes(q) || s.artist?.toLowerCase().includes(q))
+    .slice(0, 20);
   const semVinculo = !e.carregandoPerfil && e.artistasDoJogador.length === 0;
 
   return (
@@ -112,6 +130,84 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
         </div>
       </Secao>
 
+      <Secao titulo="No chart">
+        <div className="mx-4 min-w-0 space-y-3">
+          <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">Objetivo no Chart</span>
+          <div className="grid min-w-0 grid-cols-1 gap-2">
+            {OPCOES_CHART.map((op) => {
+              const Icone = ICONES_CHART[op.key];
+              const ativo = e.opcaoChart === op.value;
+              return (
+                <button
+                  key={op.key}
+                  type="button"
+                  data-cartao-chart={op.key}
+                  aria-pressed={ativo}
+                  onClick={() => e.setOpcaoChart(op.value)}
+                  className={`flex min-w-0 flex-col gap-2 rounded-2xl px-4 py-3 text-left ${ativo ? "bg-destaque text-background" : "bg-superficie-1 text-foreground"}`}
+                >
+                  <Icone className="size-5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 break-words text-[12px] font-black uppercase tracking-wide">{op.title}</span>
+                  <span className={`min-w-0 break-words text-[11.5px] leading-relaxed ${ativo ? "" : "text-texto-secundario"}`}>{op.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {e.duplicata && (
+            <div role="status" className="flex min-w-0 items-start gap-3 rounded-2xl bg-superficie-2 px-4 py-3">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destaque" aria-hidden="true" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="break-words text-[12.5px] leading-relaxed text-foreground">
+                  Encontramos uma música parecida no seu catálogo:{" "}
+                  <span className="font-black">{e.duplicata.artist} - {e.duplicata.title}</span>
+                  . Tem certeza que esse é um lançamento <span className="font-black">novo</span>? Se não for, use
+                  "Substituir Existente" pra não duplicar a música no chart.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    e.setOpcaoChart(OPCOES_CHART[1].value);
+                    e.setReferencia(e.duplicata);
+                  }}
+                  className={`${BOTAO_SEC} max-w-full`}
+                >
+                  <Repeat2 className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 truncate">Na verdade, é pra substituir essa música</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3">
+          <Grupo>
+            {exigeFoco(e.opcaoChart) ? (
+              <LinhaCampo
+                rotulo="Foco do lançamento"
+                valor={e.foco ? rotuloFoco(e.foco) : "escolher"}
+                acao={botao("foco", "foco do lançamento")}
+              />
+            ) : (
+              <LinhaCampo
+                rotulo={PERGUNTA_REFERENCIA[e.opcaoChart]}
+                valor={e.referencia ? `${e.referencia.artist} - ${e.referencia.title}` : "escolher"}
+                acao={
+                  <button
+                    type="button"
+                    aria-label={e.referencia ? "Trocar música" : "Escolher música"}
+                    onClick={() => setAberto("referencia")}
+                    className={BOTAO_SEC}
+                  >
+                    <span className="min-w-0 truncate">{e.referencia ? "Trocar" : "Escolher"}</span>
+                  </button>
+                }
+              />
+            )}
+          </Grupo>
+        </div>
+      </Secao>
+
       {SECOES_PENDENTES.map((titulo) => (
         <Secao key={titulo} titulo={titulo}>
           <div className="mx-4 min-w-0 rounded-2xl bg-superficie-1 px-4 py-3 text-[13px] text-texto-secundario">
@@ -140,6 +236,63 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
         {(fechar) => (
           <div data-folha="musica">
             <ListaOpcoes opcoes={TIPOS_MUSICA} atual={e.tipoMusica} aoEscolher={(v) => { e.setTipoMusica(v); fechar(); }} />
+          </div>
+        )}
+      </Folha>
+
+      <Folha aberto={aberto === "foco"} titulo="Foco do lançamento" aoFechar={() => setAberto(null)} movimento="beta">
+        {(fechar) => (
+          <div data-folha="foco" className="space-y-3">
+            <FocoSelect
+              value={e.foco}
+              onChange={e.setFoco}
+              obrigatorio
+              className={CAMPO_EDITOR}
+            />
+            <button type="button" onClick={() => fechar()} className={`${BOTAO_PRI} w-full min-w-0`}>
+              <span className="min-w-0 truncate">Pronto</span>
+            </button>
+          </div>
+        )}
+      </Folha>
+
+      <Folha
+        aberto={aberto === "referencia" && pergunta !== ""}
+        titulo={pergunta || "Música de referência"}
+        aoFechar={() => { setAberto(null); setBusca(""); }}
+        movimento="beta"
+      >
+        {(fechar) => (
+          <div data-folha="referencia" className="space-y-3">
+            <input
+              type="text"
+              aria-label="Buscar música"
+              value={busca}
+              onChange={(ev) => setBusca(ev.target.value)}
+              placeholder="Busque pelo título ou artista..."
+              className={CAMPO_EDITOR}
+            />
+            {e.erroCatalogo ? (
+              <LoadErrorState compacto onRetry={e.recarregarCatalogo} />
+            ) : e.carregandoCatalogo ? (
+              <p className="px-1 text-[13px] text-texto-secundario">Carregando…</p>
+            ) : achadas.length === 0 ? (
+              <p className="px-1 text-[13px] italic text-texto-secundario">Nenhuma música encontrada.</p>
+            ) : (
+              <div className="space-y-2">
+                {achadas.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    data-musica={s.id}
+                    onClick={() => { e.setReferencia(s); setBusca(""); fechar(); }}
+                    className="flex min-h-11 w-full min-w-0 items-center rounded-xl bg-folha-2 px-4 text-left text-[14px] text-foreground"
+                  >
+                    <span className="min-w-0 truncate"><b>{s.artist}</b> - {s.title}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </Folha>
