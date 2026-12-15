@@ -100,10 +100,17 @@ test("stripArtistPrefix tira o nome do artista colado no título", () => {
 
 test("acharDuplicata só avisa em Lançamento Novo, e casa por título contido", () => {
   const cat = [{ id: "1", title: "Anti Hero", artist: "Taylor Swift" }];
-  expect(acharDuplicata(OPCOES_CHART[0].value, "anti-hero!", "Taylor Swift", cat)?.id).toBe("1");
-  expect(acharDuplicata(OPCOES_CHART[1].value, "anti-hero!", "Taylor Swift", cat)).toBeNull();
+  expect(acharDuplicata(OPCOES_CHART[0].value, "anti hero!", "Taylor Swift", cat)?.id).toBe("1");
+  expect(acharDuplicata(OPCOES_CHART[0].value, "Anti Hero (Remix)", "Taylor Swift", cat)?.id).toBe("1");
+  expect(acharDuplicata(OPCOES_CHART[1].value, "anti hero!", "Taylor Swift", cat)).toBeNull();
   expect(acharDuplicata(OPCOES_CHART[0].value, "an", "Taylor Swift", cat)).toBeNull();
   expect(acharDuplicata(OPCOES_CHART[0].value, "Anti Hero", "Outro Artista", cat)).toBeNull();
+});
+
+// Limite herdado da tela de hoje, de propósito (ver "Achados fora do escopo" no fim do plano).
+test("limite de hoje: hífen contra espaço NÃO casa", () => {
+  const cat = [{ id: "1", title: "Anti Hero", artist: "Taylor Swift" }];
+  expect(acharDuplicata(OPCOES_CHART[0].value, "Anti-Hero", "Taylor Swift", cat)).toBeNull();
 });
 ```
 
@@ -123,7 +130,7 @@ reinventar: o teste acima é o que impede a cópia de divergir.
 - [ ] **Passo 4: rodar e ver passar**
 
 Roda: `bun test src/lib/gestao/novaMusica.test.ts`
-Esperado: PASSA, 4 testes.
+Esperado: PASSA, 5 testes.
 
 - [ ] **Passo 5: commitar**
 
@@ -203,7 +210,7 @@ test("o resumo do duplo aviso traz os mesmos rótulos da tela de hoje", () => {
 - [ ] **Passo 2: rodar e ver falhar**
 
 Roda: `bun test src/lib/gestao/novaMusica.test.ts`
-Esperado: FALHA nos 5 testes novos; os 4 da Tarefa 1 continuam passando.
+Esperado: FALHA nos 5 testes novos; os 5 da Tarefa 1 continuam passando.
 
 - [ ] **Passo 3: implementar as quatro funções**
 
@@ -218,7 +225,7 @@ entrar, então ela não é mais obrigatória.
 - [ ] **Passo 4: rodar e ver passar**
 
 Roda: `bun test src/lib/gestao/novaMusica.test.ts`
-Esperado: PASSA, 9 testes.
+Esperado: PASSA, 10 testes.
 
 - [ ] **Passo 5: commitar**
 
@@ -607,3 +614,21 @@ tela nova do Beta, e que vídeo/álbum/painel continuam na de hoje. Em
 git add scripts/navegador/cenas-beta.mjs scripts/conferir-tv.sh docs/
 git commit -m "nova música: cena nas auditorias, etapa na esteira e documentação"
 ```
+
+
+---
+
+## Achados fora do escopo (relatados ao dono, NÃO consertados aqui)
+
+**O aviso de duplicata não enxerga hífen contra espaço.** A normalização da tela de hoje
+(`Gestao.tsx`, ~linha 633) apaga a pontuação em vez de trocá-la por espaço: "Anti-Hero"
+digitado vira `antihero` e "Anti Hero" do catálogo vira `anti hero`; nenhum contém o outro,
+então o aviso não aparece — justamente no caso que ele foi criado para pegar (jogador
+escolhendo "Lançamento Novo" para música que já existe). Achado em 15/12, ao escrever o
+teste da Tarefa 1.
+
+A tela nova **repete** o comportamento de hoje, de propósito: fidelidade primeiro, e a
+decisão de mudar regra de jogo é do dono. O teste "limite de hoje: hífen contra espaço NÃO
+casa" existe para que isso fique escrito e visível. Se o dono quiser consertar, o conserto é
+uma linha (`.replace(/[^a-z0-9 ]/g, " ")`) e vale para as duas telas — mas aí `Gestao.tsx`
+muda, o que é outra conversa.
