@@ -68,6 +68,8 @@ const EXCECOES: Record<string, string> = {
   "src/lib/forum/lancamento.ts": "os 12 hex de nome viraram `var(--nome-cor-N)`, que no ORIGINAL valem exatamente os mesmos hex",
   "src/routes/acervo.tsx": "o `cardControle`, cujo `--linha-controle` no ORIGINAL vale o mesmo que `--linha` (branco 10%)",
   "src/routes/social.tsx": "DESFAZ uma regressão da própria fase 5: as duas classes mortas que o rename fez ganhar da folha",
+  "src/lib/lancamento/uploadsEditor.ts": "fase 7, pedido do dono (15/12): os uploads do editor passaram de `fetch` para XMLHttpRequest, que é o que dá a porcentagem real do envio. Rota, corpos e a ordem das tentativas (FormData e, falhando, Base64) são os mesmos; nada aqui é alcançável pela versão anterior, que não tem o editor de lançamento",
+  "src/routeTree.gen.ts": "arquivo GERADO pelo router: muda sozinho quando nasce uma rota. Fase 7: /beta-peca-envio, a vista de uma peça só, só admin e sem link em menu nenhum",
   "src/lib/api.ts": "fase 6 (limpeza), aprovada pelo dono em 14/12: saiu o bloco Bolsa de Valores — 3 ações e 2 interfaces com ZERO chamadores em src, backend e scripts. Nenhuma tela chamava, então nenhuma tela muda",
 };
 

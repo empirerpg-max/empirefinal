@@ -11,7 +11,15 @@
 //     está gravado, e deixar "100%" parado seria mentira (ver src/lib/lancamento/envioComProgresso.ts).
 //
 // `live` porque o que está atrás do vidro (o preenchimento) muda a cada ponto da barra.
-import { GlassCard } from "@/components/liquid-glass";
+//
+// O vidro carrega SOB DEMANDA, aqui dentro: o motor tem ~53 KB gzip e esta peça é usada em telas
+// da casca (Social). Importado direto, o motor iria para o arranque de TODO MUNDO — medido duas
+// vezes nesta fase, +55 KB gzip no `router`. Assim, quem só abre o app nunca o baixa, e quem começa
+// um envio o pega junto com a barra. Enquanto não chega, a barra aparece sem o vidro: o número e o
+// preenchimento, que é o que importa, já estão lá.
+import { Suspense, lazy } from "react";
+
+const GlassCard = lazy(() => import("@/components/liquid-glass/glass-card").then((m) => ({ default: m.GlassCard })));
 
 export type EnvioEmAndamento = { rotulo: string; pct: number; gravando: boolean };
 
@@ -35,7 +43,9 @@ export function FaixaEnvio({ envio }: { envio: EnvioEmAndamento | null }) {
           className="absolute inset-y-0 left-0 rounded-full bg-destaque transition-[width] duration-300 ease-out motion-reduce:transition-none"
           style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
         />
-        <GlassCard material="clear" live blur={1.5} tint={0.1} className="absolute inset-0 !rounded-full" />
+        <Suspense fallback={null}>
+          <GlassCard material="clear" live blur={1.5} tint={0.1} className="absolute inset-0 !rounded-full" />
+        </Suspense>
       </div>
     </div>
   );

@@ -15,7 +15,7 @@ import { EditorLetraExtra } from "./EditorLetraExtra";
 import { EditorTracklist } from "./EditorTracklist";
 import { FolhaPublicarFaixa } from "./FolhaPublicarFaixa";
 import { BOTAO_PRI, BOTAO_SEC, Mensagem } from "./PecasEditor";
-import { FaixaEnvio } from "./FaixaEnvio";
+import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { useEditorLancamento } from "./useEditorLancamento";
 import { CABECALHO_SEGURO, ESTILO_TELA_FIXA } from "./telaFixa";
 

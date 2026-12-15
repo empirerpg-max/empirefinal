@@ -4,7 +4,7 @@
 // 15/12 (fase 7): passou de `fetch` para `postarComProgresso` (XHR), que é o que dá a PORCENTAGEM REAL do envio. O corpo, a
 // rota e a ordem das tentativas continuam exatamente os mesmos; o que mudou é que agora dá para avisar quanto já subiu.
 // Ver `./envioComProgresso.ts` sobre o que a porcentagem mede (bytes que saíram daqui, não "já está no Drive").
-import { lerCorpo, linkDoUpload, postarComProgresso, type AoAndar } from "./envioComProgresso";
+import { lerCorpo, linkDoUpload, postarComProgresso, type AoAndar } from "@/lib/envioComProgresso";
 
 export function arquivoParaBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {

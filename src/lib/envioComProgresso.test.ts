@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fatia, linkDoUpload, lerCorpo, postarComProgresso, type Andamento } from "./envioComProgresso";
+import { enviarParaDrive, fatia, linkDoUpload, lerCorpo, postarComProgresso, type Andamento } from "./envioComProgresso";
 
 /** XMLHttpRequest de mentira: guarda o que foi enviado e deixa o teste disparar os eventos. */
 function fingirXhr(resposta: { status: number; texto: string }) {
@@ -113,5 +113,41 @@ describe("método", () => {
     f.pegar().terminar();
     await p;
     expect(f.chamadas.aberto).toEqual(["PUT", "/api/editar"]);
+  });
+});
+
+describe("enviarParaDrive", () => {
+  test("monta o FormData com arquivo, nome e pasta, e devolve o link", async () => {
+    const f = fingirXhr({ status: 200, texto: '{"success":true,"data":{"fileUrl":"https://drive/a"}}' });
+    const arquivo = new File(["x"], "foto.png", { type: "image/png" });
+    const p = enviarParaDrive(arquivo, "socialAvatars");
+    f.pegar().terminar();
+    expect(await p).toEqual({ url: "https://drive/a", erro: null });
+    const fd = f.chamadas.corpo as FormData;
+    expect(fd.get("fileName")).toBe("foto.png");
+    expect(fd.get("folderType")).toBe("socialAvatars");
+    expect((fd.get("file") as File).name).toBe("foto.png"); // o FormData guarda uma cópia, não a mesma instância
+  });
+
+  test("nome próprio vence o do arquivo", async () => {
+    const f = fingirXhr({ status: 200, texto: '{"success":true,"data":{"fileUrl":"u"}}' });
+    const p = enviarParaDrive(new File(["x"], "sem-graca.png"), "socialNews", { nome: "capa-da-materia.png" });
+    f.pegar().terminar();
+    await p;
+    expect((f.chamadas.corpo as FormData).get("fileName")).toBe("capa-da-materia.png");
+  });
+
+  test("sem link devolve o motivo do servidor, e nunca finge sucesso", async () => {
+    const f = fingirXhr({ status: 500, texto: '{"error":"arquivo grande demais"}' });
+    const p = enviarParaDrive(new File(["x"], "a.png"), "socialNews");
+    f.pegar().terminar();
+    expect(await p).toEqual({ url: null, erro: "arquivo grande demais" });
+  });
+
+  test("conexão caindo vira erro legível, não exceção solta", async () => {
+    const f = fingirXhr({ status: 0, texto: "" });
+    const p = enviarParaDrive(new File(["x"], "a.png"), "socialNews");
+    f.pegar().cair();
+    expect(await p).toEqual({ url: null, erro: "A conexão caiu durante o envio." });
   });
 });

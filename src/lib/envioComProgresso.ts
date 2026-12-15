@@ -71,3 +71,30 @@ export function fatia(indice: number, total: number, a: Andamento): Andamento {
   const i = Math.min(Math.max(0, indice), n - 1);
   return { pct: Math.round(((i + a.pct / 100) / n) * 100), gravando: a.gravando && i === n - 1 };
 }
+
+/**
+ * Manda um arquivo para `POST /api/gestao/upload` por FormData, com progresso, e devolve o link
+ * no Drive. `null` quando a rota não devolveu link — o motivo fica em `erro`, para quem chama
+ * mostrar do jeito da sua tela (um toast, um aviso na folha).
+ *
+ * É o mesmo corpo que o editor de lançamento e as telas do Social já mandavam; o que muda entre
+ * elas é só a pasta (`folderType`: musicaAudio, album, socialAvatars, socialNews).
+ */
+export async function enviarParaDrive(
+  file: File,
+  folderType: string,
+  opcoes: { nome?: string; aoAndar?: AoAndar } = {},
+): Promise<{ url: string | null; erro: string | null }> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("fileName", opcoes.nome || file.name);
+  form.append("folderType", folderType);
+  try {
+    const r = await postarComProgresso("/api/gestao/upload", form, { aoAndar: opcoes.aoAndar });
+    const corpo = lerCorpo(r.texto);
+    const url = r.status >= 200 && r.status < 300 && corpo?.success ? linkDoUpload(corpo) : null;
+    return { url, erro: url ? null : corpo?.error || null };
+  } catch (e) {
+    return { url: null, erro: e instanceof Error ? e.message : null };
+  }
+}

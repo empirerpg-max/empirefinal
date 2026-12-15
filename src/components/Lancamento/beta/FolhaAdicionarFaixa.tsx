@@ -6,7 +6,7 @@ import { Upload } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
 import { TIPOS_MUSICA_FAIXA, TIPOS_SINGLE_FAIXA, type NovaFaixa } from "@/lib/lancamento/editorLancamento";
 import { AREA_EDITOR, BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR } from "./PecasEditor";
-import { FaixaEnvio } from "./FaixaEnvio";
+import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import type { EditorEstado } from "./useEditorLancamento";
 
 const VAZIA: NovaFaixa = { inedita: true, titulo: "", tipoSingle: "TRACKLIST ALBUM", tipoMusica: "SOLO", participantes: "", mediaUrl: "", letra: "" };

@@ -24,7 +24,7 @@ import {
   type NovaFaixa,
 } from "@/lib/lancamento/editorLancamento";
 import { arquivoParaBase64, enviarAudio, enviarImagemEncarte } from "@/lib/lancamento/uploadsEditor";
-import { fatia, lerCorpo, postarComProgresso, type Andamento } from "@/lib/lancamento/envioComProgresso";
+import { fatia, lerCorpo, postarComProgresso, type Andamento } from "@/lib/envioComProgresso";
 
 export type FaixaSemAlbum = { label: string; artist?: string; title: string };
 
