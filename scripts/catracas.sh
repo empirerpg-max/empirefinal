@@ -29,6 +29,8 @@ passo "cor crua por arquivo só pode cair (cor-sem-token)" bun scripts/cor-sem-t
 passo "o que sobrou de cor crua é só branco e preto (tokenizar-cores)" bun test scripts/tokenizar-cores.test.ts
 passo "contraste da paleta do Modo claro" bun test scripts/tema-claro-contraste.test.ts
 passo "arquivo morto (morto-de-verdade)" bun test scripts/morto-de-verdade.test.ts
+passo "erro que o jogador nunca vê (unslop)" bun scripts/unslop-detector.ts
+passo "o próprio detector do unslop" bun test scripts/unslop-detector.test.ts
 # O tsc tem UM erro conhecido e antigo no backend (adminAlbunsD1Controller.ts: "An expression of
 # type 'void' cannot be tested for truthiness"), que não é desta fase e não foi pedido para mexer.
 # A catraca ignora exatamente esse e reprova com qualquer outro — assim um erro novo não se
