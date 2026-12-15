@@ -153,8 +153,13 @@ fazê-los com a versão anterior de pé custaria mudar a versão anterior:
   exceções NOVAS — mexer justamente na proteção que o dono mandou manter de pé. Sem
   versão anterior, é só escrever os nomes.
 
-  **O Beta está em ZERO nos dois eixos** (conferido em 15/12): nada do que está aqui
-  nasceu no redesenho, e as catracas impedem que cresça.
+  **Correção de 15/12, no mesmo dia:** o "Beta está em ZERO nos dois eixos" que eu havia
+  escrito aqui vale para os arquivos com `beta` no NOME, não para o que o jogador vê no
+  Beta. **45% destes achados (49 campos e 23 botões) estão em telas antigas que o Beta
+  alcança hoje** — a Gestão do botão "Criar" à frente. Essa parte NÃO pertence a este
+  projeto: ela é a fase 8, `telas-antigas-no-beta.md`, e sai quando as telas forem
+  redesenhadas. O que fica aqui é só o que a versão anterior mostra. Nada do que está
+  nesta lista nasceu no redesenho, e as catracas impedem que cresça.
 
   A lista exata não precisa ser refeita à mão nem envelhece: está por arquivo em
   `scripts/navegador/unslop-erro-vira-vazio.json` (chaves `placeholderSemRotulo` e
