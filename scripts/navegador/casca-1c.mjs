@@ -1200,8 +1200,20 @@ if (quer('player')) {
     const medir = () => p.evaluate(() => {
       const c = document.querySelector('iframe[data-yt-stub]').parentElement; const r = c.getBoundingClientRect(); const cs = getComputedStyle(c);
       const corte = /inset\(([\d.]+)px 0px ([\d.]+)px/.exec(cs.clipPath) || /inset\(([\d.]+)px ([\d.]+)px/.exec(cs.clipPath);
-      const cab = document.querySelector('[aria-label="Tocando agora"] header').getBoundingClientRect();
-      const lugar = document.querySelector('[aria-label="Tocando agora"] .bg-black').getBoundingClientRect();
+      const camada = document.querySelector('[aria-label="Tocando agora"]');
+      const cab = camada.querySelector('header').getBoundingClientRect();
+      // O LUGAR do vídeo (o `LugarDoVideo`, que o vídeo em posição fixa cobre): achado pela COR
+      // PINTADA, não pelo nome da classe. Isto era `.bg-black`; a fase 5 trocou por `bg-veu-100`
+      // (preto nos dois temas) e esta checagem passou a estourar com "null.getBoundingClientRect",
+      // sem ninguém ver, porque este roteiro só roda com LONGOS=1. Mesmo remédio que o
+      // `forum-abre-na-hora.mjs` já usa: cor pintada não depende de como a classe se chama na
+      // próxima rodada.
+      const elLugar = [...camada.querySelectorAll('div')].find((x) => {
+        const r2 = x.getBoundingClientRect();
+        return getComputedStyle(x).backgroundColor === 'rgb(0, 0, 0)' && r2.width > 100 && r2.height > 100;
+      });
+      if (!elLugar) return { ERRO: 'não achei o lugar do vídeo (nenhum <div> preto grande dentro do "Tocando agora")' };
+      const lugar = elLugar.getBoundingClientRect();
       return { opacidade: cs.opacity, topo: Math.round(r.top), alt: Math.round(r.height), lugarTopo: Math.round(lugar.top), lugarAlt: Math.round(lugar.height), visivelTopo: Math.round(r.top + (corte ? parseFloat(corte[1]) : 0)), cabBase: Math.round(cab.bottom), clip: cs.clipPath };
     });
     const v1 = await medir();
