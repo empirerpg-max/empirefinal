@@ -41,6 +41,14 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+44. **`<tag[^>]*>` não lê JSX: para no `>` da seta.** Custou-me dar ao dono dois números
+    errados na fase 7 ("4 campos e 15 botões") quando os reais eram 108 e 51. Em
+    `<input onChange={(e) => set(x)} placeholder="Nome" />` o `[^>]*` termina no `>` de `(e) =>`,
+    então tudo o que vem depois — inclusive o `placeholder` — fica fora do que a regra enxerga.
+    Quem precisa ler a abertura de uma tag JSX usa `fimDaAbertura` (scripts/unslop-detector.ts):
+    anda caractere a caractere contando `{}` e pulando o que está entre aspas. Teste que prende
+    isso em `unslop-detector.test.ts`, "não para no > da seta de uma arrow function". **Antes de
+    dar um número ao dono, conferir a regra que o produziu contra 2 ou 3 casos reais à mão.**
 41. **Detector por arquivo mente; detector por variável acerta.** Na fase 7 a primeira versão da
     regra "erro vira vazio" perguntava se o ARQUIVO comparava com `"error"` em algum lugar:
     acusou 12 arquivos, dos quais **10 eram falsos positivos** — ela não reconhecia
@@ -434,7 +442,8 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | **5 — Modo claro** | ✅ **no main (14/12, com o OK do dono, avanço direto até `5789cfa3`)**. Só ADICIONA um tema claro: o app de sempre vira o **ORIGINAL** e não muda um pixel. Esteira completa em TUDO OK; a única reprovação é a passada de contraste do ESCURO, que é pré-existente e o dono mandou não mexer (seção "Pendência (13/12)"). Fechamento, números e a regra de escopo na seção "Fechamento da fase 5" abaixo |
 | **6 — Limpeza** | ✅ **no main (15/12, com o OK do dono, avanço direto até `711fd2dd`)**. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos apagados e 2 editados — **9.284 linhas removidas e 0 acrescentadas**, medido com `git diff --numstat`. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo. **O merge trouxe junto a varredura do Modo claro** (16 commits que entraram no main enquanto a fase corria): dois conflitos, os dois resolvidos mantendo OS DOIS LADOS (a etapa "arquivo morto" junto das etapas "rota sem cena" e "branco cru sobre superfície" no `conferir-tv.sh`; a guarda `existsSync` junto do nome de arquivo entre aspas no `original-intocado.test.ts`) |
-| Unslop **+ liquid glass** + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
+| **7 — Unslop + liquid glass** | **em andamento** no ramo `claude/gallant-archimedes-spm7ge` (nada no main). **Vidro:** deslize para publicar em "Publicar faixa" e barra de envio com porcentagem real nos três envios de arquivo (editor de lançamento e os dois do Social); trilho do Social e sala da TV descartados pelo dono. **Unslop:** detector automático em `scripts/unslop-detector.ts` (5 regras, 33 testes, catracas em `scripts/navegador/unslop-erro-vira-vazio.json`) e os 3 Críticos de 01/12 consertados — a falha de leitura parou de aparecer como "você não tem nada" em Biblioteca, MeusArtistas e NotificationBell, com roteiro `unslop-erro-visivel.mjs` na esteira. `anterior-igual` 0 diferenças em 24 combinações. **Esperando decisão do dono:** 108 campos sem rótulo e 51 botões só-ícone sem nome, quase todos no app original (o Beta está em 0 e 0) — mexer neles muda o HTML que o `anterior-igual` compara |
+| Vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
 Foi ao main junto com a 1d:
 - `f762816` fix(login): sair da conta no meio do "Vendo como" apaga a marca de simulação.
