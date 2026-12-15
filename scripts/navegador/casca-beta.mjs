@@ -636,8 +636,18 @@ if (quer('fileiras')) {
       const sel = await p.evaluate(() => [...document.querySelectorAll('[data-scroll-item] [aria-current="page"], [data-scroll-item] [aria-pressed="true"]')].map((e) => e.textContent.trim()));
       await rec(p, `${w}px Início › ${rot} selecionada`, sel.includes(rot), sel);
     }
-    // fileira do Social (em /acervo) e abas do Social
-    for (const [rot, url] of [['Feed', '/social?aba=Feed'], ['Tá na Mídia', '/social?aba=Midia'], ['Perfis', '/social?aba=Industry'], ['News', '/social?aba=News'], ['Config', '/social?aba=Settings'], ['Imprensa', '/acervo']]) {
+    // Fileira do Social (aparece em /acervo). A lista é a de `src/lib/casca/fileiras.ts`
+    // (ITENS_SOCIAL): Feed · Vídeos · Tá na Mídia · Imprensa · Perfis. Antes de clicar item por
+    // item, confere a fileira INTEIRA: quando ela muda — foi o que aconteceu em `2f3e3d8e`, que
+    // tirou "News" (foi para a Imprensa, em /acervo) e "Config" (ficou só na barra de abas da
+    // própria tela do Social) e pôs "Vídeos" e "Perfis" — isto reprova mostrando a lista na mão,
+    // em vez de estourar 30 s esperando um rótulo que não existe mais.
+    const FILEIRA_SOCIAL = [['Feed', '/social?aba=Feed'], ['Vídeos', '/social?aba=Videos'], ['Tá na Mídia', '/social?aba=Midia'], ['Imprensa', '/acervo'], ['Perfis', '/social?aba=Perfis']];
+    await ir(p, '/acervo');
+    const rotulosSocial = await p.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Social"] [data-scroll-item]')].map((e) => e.textContent.trim()));
+    const fileiraSocialIgual = JSON.stringify(rotulosSocial) === JSON.stringify(FILEIRA_SOCIAL.map(([r]) => r));
+    await rec(p, `${w}px fileira do Social: ${FILEIRA_SOCIAL.map(([r]) => r).join(' · ')}`, fileiraSocialIgual, rotulosSocial);
+    for (const [rot, url] of fileiraSocialIgual ? FILEIRA_SOCIAL : []) {
       await ir(p, '/acervo');
       m = p.erros.length;
       await p.locator('[data-scroll-item] a, [data-scroll-item] button', { hasText: new RegExp(`^${rot}$`) }).first().click(); await p.waitForTimeout(1500);
