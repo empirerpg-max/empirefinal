@@ -24,6 +24,7 @@ import {
   type NovaFaixa,
 } from "@/lib/lancamento/editorLancamento";
 import { arquivoParaBase64, enviarAudio, enviarImagemEncarte } from "@/lib/lancamento/uploadsEditor";
+import { fatia, lerCorpo, postarComProgresso, type Andamento } from "@/lib/lancamento/envioComProgresso";
 
 export type FaixaSemAlbum = { label: string; artist?: string; title: string };
 
@@ -57,6 +58,10 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
   const [erroOrdem, setErroOrdem] = useState<string | null>(null);
   const [semAlbum, setSemAlbum] = useState<FaixaSemAlbum[]>([]);
   const [enviandoAudioFaixa, setEnviandoAudioFaixa] = useState(false);
+  // Envio de arquivo em andamento, com a porcentagem REAL (ver src/lib/lancamento/envioComProgresso.ts).
+  // `null` = nada subindo. `gravando` = saiu tudo daqui e o servidor ainda está gravando no Drive.
+  const [envio, setEnvio] = useState<{ rotulo: string; pct: number; gravando: boolean } | null>(null);
+  const andar = (rotulo: string) => (a: Andamento) => vivo.current && setEnvio({ rotulo, ...a });
 
   const [focoAtual, setFocoAtual] = useState<string | null>(null);
   const [carregandoFoco, setCarregandoFoco] = useState(false);
@@ -158,8 +163,9 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
       let mediaUrl = nova.mediaUrl.trim();
       if (nova.inedita && audio) {
         setEnviandoAudioFaixa(true);
-        mediaUrl = await enviarAudio(audio, nomeAudioFaixaNova(artista, nova.titulo, Date.now()));
+        mediaUrl = await enviarAudio(audio, nomeAudioFaixaNova(artista, nova.titulo, Date.now()), andar("Enviando o áudio da faixa"));
         setEnviandoAudioFaixa(false);
+        setEnvio(null);
       }
       const res = await fetch("/api/gestao/album/substituir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpoAdicionarFaixa(topicId, faixas.length + 1, nova, mediaUrl, artista)) });
       const json = await res.json();
@@ -176,6 +182,7 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
     } finally {
       setSalvando(false);
       setEnviandoAudioFaixa(false);
+      setEnvio(null);
     }
   }
 
@@ -206,20 +213,27 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
       let capaBase64: string | undefined;
       let capaMimeType: string | undefined;
       if (capaArquivo) { capaBase64 = await arquivoParaBase64(capaArquivo); capaMimeType = capaArquivo.type; }
-      const audioEnviado = categoria === "musicas" && audioArquivo ? await enviarAudio(audioArquivo, titulo.trim()) : null;
+      const audioEnviado = categoria === "musicas" && audioArquivo ? await enviarAudio(audioArquivo, titulo.trim(), andar("Enviando o áudio")) : null;
       const audioUrl = audioParaGravar(categoria, audioEnviado, audioLink, item.fields?.audioUrl);
       let encarteFinal: string[] | undefined;
       if (categoria === "albuns") {
-        const novas = await Promise.all(encarteNovos.map((f, i) => enviarImagemEncarte(f, nomeImagemEncarte(i, artista, titulo, Date.now()))));
+        // Uma barra só para o lote: cada imagem ocupa a sua fatia, e a barra nunca anda para trás.
+        // Em fila (não em paralelo), senão as fatias se atropelariam e o número deixaria de ser real.
+        const novas: string[] = [];
+        for (const [i, f] of encarteNovos.entries()) {
+          novas.push(await enviarImagemEncarte(f, nomeImagemEncarte(i, artista, titulo, Date.now()), (a) => andar(`Enviando o encarte (${i + 1} de ${encarteNovos.length})`)(fatia(i, encarteNovos.length, a))));
+        }
         encarteFinal = [...encarte, ...novas];
       }
-      const res = await fetch("/api/editar", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(corpoSalvarEdicao({ categoria, item, titulo, descricao, artista, letra, audioUrl, encarte: encarteFinal, capaBase64, capaMimeType })),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao salvar edições.");
+      // A capa nova viaja dentro deste PUT, em Base64: quando há uma, o corpo é quase só ela, então
+      // a porcentagem daqui é a da capa subindo. Sem capa nova o corpo é pequeno e nada é mostrado.
+      const r = await postarComProgresso(
+        "/api/editar",
+        JSON.stringify(corpoSalvarEdicao({ categoria, item, titulo, descricao, artista, letra, audioUrl, encarte: encarteFinal, capaBase64, capaMimeType })),
+        { metodo: "PUT", cabecalhos: { "Content-Type": "application/json" }, aoAndar: capaBase64 ? andar("Enviando a capa") : undefined },
+      );
+      const json = lerCorpo(r.texto);
+      if (r.status < 200 || r.status >= 300 || !json?.success) throw new Error(json?.error || "Erro ao salvar edições.");
       let aviso: string | null = null;
       if (item.codigoUnico && categoria !== "videos") {
         const gravou = await saveExtraMaterial(item.codigoUnico, categoria === "albuns" ? "album" : "musica", {
@@ -236,6 +250,7 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
       setErro(e instanceof Error && e.message ? e.message : "Erro durante o salvamento.");
     } finally {
       setSalvando(false);
+      setEnvio(null);
     }
   }
 
@@ -245,7 +260,7 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
     capaArquivo, capaPrevia, escolherCapa, recorteDoVideo,
     audioArquivo, setAudioArquivo, audioLink, setAudioLink,
     encarte, setEncarte, encarteNovos, setEncarteNovos,
-    salvando, sucesso, erro, setErro, salvar,
+    salvando, sucesso, erro, setErro, salvar, envio,
     faixas, setFaixas, carregandoFaixas, gravandoOrdem, erroOrdem, semAlbum, enviandoAudioFaixa, carregarFaixas,
     mover, irParaPosicao, salvarLetraDaFaixa, adicionarFaixa,
     focoAtual, carregandoFoco, focoEscolhido, setFocoEscolhido, gravandoFoco, focoMsg, gravarFoco,

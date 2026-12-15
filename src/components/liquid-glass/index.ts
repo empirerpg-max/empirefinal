@@ -9,4 +9,5 @@
 // peça daqui: 180 KB crus / ~53 KB gzip. Só usar em tela carregada sob demanda,
 // nunca em peça alcançável pela casca — lá o Rollup joga tudo no arranque de
 // todo mundo (+47 KB gzip medidos na fase 7).
+export { GlassCard } from "./glass-card";
 export { GlassSlideToConfirm } from "./glass-slide-to-confirm";
