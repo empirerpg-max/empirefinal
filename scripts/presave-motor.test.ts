@@ -128,6 +128,24 @@ test("passo travado para a campanha e avisa uma vez", async () => {
   expect(avisos).toEqual(["faixa:1:charts"]);
 });
 
+test("REGISTRO DE MÚSICA falhando não segura o álbum (TED - end of route)", async () => {
+  const { f, deps, id, avisos } = cenario();
+  f.falhas.set("registrarNoRegistroDeMusica", Infinity);
+  await ateCompletar(id, () => M.executarMotorLancamentos({ orcamento: 40, agora: AGORA, deps: deps() }), 80);
+  const ps = await DB.listarPassos(id);
+  expect(ps.filter((p) => !p.passo.endsWith(":registro")).every((p) => p.estado === "feito")).toBe(true);
+  expect(ps.filter((p) => p.passo.endsWith(":registro")).every((p) => p.estado === "travado")).toBe(true);
+  expect(doAlbum(f, "Musicas").length).toBe(12);
+  expect(avisos.length).toBe(9); // um aviso por faixa, sem repetir
+  // Corrigida a causa, reabrir grava só os registros, uma vez cada.
+  f.falhas.delete("registrarNoRegistroDeMusica");
+  expect(await DB.reabrirPassos(id)).toBe(9);
+  await ateCompletar(id, () => M.executarMotorLancamentos({ orcamento: 40, agora: AGORA, deps: deps() }));
+  expect(doAlbum(f, "REGISTRO DE MÚSICA", "registrosCharts", 4).length).toBe(9);
+  expect(doAlbum(f, "Musicas").length).toBe(12);
+  expect((await DB.listarPassos(id)).every((p) => p.estado === "feito")).toBe(true);
+});
+
 test("avisarPassoTravado não lança mesmo se a notificação falhar", async () => {
   const { avisarPassoTravado } = await import("../backend/src/controllers/presaveLancamento/protecoes.ts");
   await avisarPassoTravado({ id: "X", albumTituloFull: ALBUM }, "faixa:1:charts", "erro", {
