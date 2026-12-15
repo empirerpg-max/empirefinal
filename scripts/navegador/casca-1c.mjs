@@ -1108,6 +1108,22 @@ if (quer('player')) {
       const fechouTarde = await p.locator(CAMADA).waitFor({ state: 'detached', timeout: 10000 }).then(() => Date.now() - t0).catch(() => null);
       console.log(`DIAG voltar ${w}px: ${d1.mesmoNo ? 'MESMO nó (nunca desmontou)' : 'nó NOVO (fechou e reabriu)'}; +2,5 s: camada=${d2.camada} mesmoNo=${d2.mesmoNo} escala=${d2.escala} opacity=${d2.opacity}`);
       console.log(`  rAF levou ${raf} ms; depois disso a camada ${fechouTarde === null ? 'NAO fechou em 10 s (travada)' : `fechou sozinha em ${fechouTarde} ms (so estava atrasada)`}`);
+      if (fechouTarde === null) {
+        // Travada de vez. Falta separar: o React ainda acha a camada ABERTA (o estado nao trocou),
+        // ou ela ja esta "fechada" e o nó ficou órfão (o AnimatePresence nunca desmontou)? O botao
+        // "‹" do cabeçalho chama o `fechar` do próprio hook: se ele fecha, o estado estava vivo e
+        // aberto; se não fecha nada, o nó é órfão. O `style` inline é o que o framer-motion
+        // escreveu por último — diz se a animação parou na entrada ou na saída.
+        const antesClique = await p.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          return { quantos: document.querySelectorAll(sel).length, inline: el?.getAttribute('style')?.slice(0, 260) ?? null };
+        }, CAMADA);
+        const fechouNoBotao = await p.locator(`${CAMADA} header button`).first().click({ timeout: 5000 })
+          .then(() => p.locator(CAMADA).waitFor({ state: 'detached', timeout: 5000 }).then(() => true).catch(() => false))
+          .catch(() => null);
+        console.log(`  nós com esse rótulo: ${antesClique.quantos}; style inline: ${antesClique.inline}`);
+        console.log(`  clicar no "‹" do cabeçalho ${fechouNoBotao === null ? 'nem foi possível' : fechouNoBotao ? 'FECHOU (o estado estava vivo e aberto: o popstate é que não fechou)' : 'não fechou (nó órfão: o React já a considera fechada)'}`);
+      }
       console.log(`  popstate vistos: ${JSON.stringify(d1.pop)} (mais ${d2.pop - d1.pop.length} depois)`);
       console.log(`  history antes ${JSON.stringify(histAntes)} → depois {"len":${d1.len},"state":${JSON.stringify(d1.state)}}`);
       console.log(`  estilo: ${JSON.stringify(d1.estilo)}`);
