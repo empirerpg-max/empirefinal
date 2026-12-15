@@ -41,6 +41,63 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+41. **O `anterior-igual` conta QUANTOS pixels diferem, não POR QUANTO — e por isso um
+    logotipo mal rasterizado reprova enquanto um erro gritante de 1 px passaria.** Em 15/12,
+    na esteira que conferiu o merge da fase 6, `empire_play_forum-1300-admin` reprovou com
+    **218 px**. Os recortes que o próprio comparador salva
+    (`scripts/navegador/saida/anterior-diff/<etapa>/*.recorte-*.png`) mostram a MESMA coroa do
+    cabeçalho, e a caixa (`*.caixa.txt`) é `x 30..53, y 14..47` — 24×34, o tamanho do logo.
+    Medindo canal a canal: **maior diferença 23 de 255 (9%), média 5,7 (2%)** — antialiasing,
+    nada que olho humano veja. Como `RUIDO_MAX_PX` é 50 **pixels**, 218 pixels quase idênticos
+    estouram, e uma troca de cor de verdade em 40 pixels não estouraria. Receita para a próxima
+    reprovação de pixel, nesta ordem e antes de tocar em código: (1) ler `*.caixa.txt` — o
+    tamanho da caixa já diz se é um elemento ou a tela; (2) abrir os dois recortes; (3) medir a
+    maior diferença de canal com `sharp` — abaixo de ~30 é rasterização, não conteúdo;
+    (4) repetir o cenário isolado (aprendizado 40). **Melhoria pendente de decisão do dono:**
+    fazer o comparador pesar a MAGNITUDE (ex.: ignorar pixel com diferença de canal < 30 e
+    reprovar a partir de 1 pixel com diferença grande) em vez de contar pixels.
+
+40. **Reprovação de pixel que não reproduz isolada é ruído do ambiente — e isso se PROVA
+    repetindo, não se supõe.** Em 15/12 (fase 6) a etapa `social-pecas-antigas` reprovou com
+    `anterior 1300 composer/story: 15 px diferentes` numa caixa de 2 px de largura por 191 de
+    altura. Tinha passado na rodada anterior. Em vez de declarar ruído (conveniente) ou de ir
+    caçar causa no código (caro), rodei o MESMO cenário isolado contra a MESMA base —
+    `VERSAO=anterior LARGURAS=1300 SO_ESTADO=composer/story`, que os roteiros de peça já
+    aceitam — e depois a esteira completa de novo: **0 px em 4 de 4**. O roteiro já tinha o
+    filtro por cenário; usá-lo custou minutos e trocou uma suposição por número. Regra: antes
+    de investigar código por causa de uma reprovação de pixel, repetir o cenário isolado ao
+    menos 3 vezes; só vale como achado o que repete.
+
+39. **Cirurgia em cadeia de `else if` se prova contando ramos, não lendo o diff.** Tirar 71
+    diagnósticos do `backend/src/routes/api.ts` (3.156 linhas) podia levar junto o ramo do
+    vizinho e ninguém veria. Contar `url.pathname === ` antes (426) e depois (353) prova
+    que saíram exatamente os 73 previstos. O script também se recusou a agir duas vezes, e
+    estava certo nas duas: um dos 71 arquivos exportava **três** funções (não uma) e havia
+    um 74º despacho `adminDiag*` cujo código mora em arquivo que **não** estava na lista.
+    Script de cirurgia tem de PARAR quando acha formato inesperado, nunca adivinhar.
+
+38. **Apagar arquivo quebra catraca que lê arquivo.** A `original-intocado` fazia
+    `readFileSync` em todo arquivo do diff: no primeiro arquivo apagado ela estourou com
+    erro confuso, que parece defeito do código e não é. Toda catraca que lê conteúdo
+    precisa decidir o que fazer com o caminho que não existe mais — aqui, "apagado e sem
+    importador passa; apagado com importador reprova". Vale perguntar de toda catraca
+    nova: "e se o arquivo sumir?" (parente do 33: conferência que lê NOME reprova no
+    primeiro rename).
+
+
+37. **"Sem uso" medido por grep não é prova; e a prova muda enquanto se apaga.** A fase 6
+    começou com uma lista de 39 arquivos sem uso feita por um resolvedor de imports. Dois
+    problemas apareceram só na execução: (a) o levantamento dava `client.server.ts` como
+    vivo porque o ÚNICO import dele é o exemplo dentro do próprio comentário — um
+    resolvedor tem de ignorar o arquivo importando a si mesmo; (b) apagar 35 arquivos
+    tornou **8 outros** mortos por **cascata** (eram importados só pelos apagados), e
+    apagar o `services/api.ts` matou o `src/types/index.ts`. Quem apaga por lista fixa
+    apaga menos do que podia; quem apaga pelo que a catraca lista **a cada rodada** corre o
+    risco de passar do que o dono autorizou. O certo é: a lista do dono manda, a cascata
+    vira pendência registrada, e a catraca guarda o número para a fase seguinte. E nunca
+    confiar no "VIVO/MORTO" medido ANTES de apagar — ele vale só para aquele instante.
+
+
 36. **O escopo é do dono, e pergunta mal formulada não é autorização.** Nesta fase eu perguntei
     algo como "conserto?" sobre contraste do app ESCURO; o dono respondeu "Conserta" sem que a
     pergunta dissesse que aquilo significava **alterar o app original em 216 lugares**. Uma fase
@@ -371,7 +428,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **4b — Social único (redesenho do Social)** | ✅ **no main (13/12, com o OK do dono, merge `55660ff`)**. Troca o desenho do Social do Beta pelo da fusão aprovada em 10/12 (protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`): cartão de duas densidades, trilho de ações em vidro, pílula de identidade grudada, grade alta, perfil único, folha de comentários, "Quem curtiu de verdade", tela do post, escolha do enquadramento da foto e, a pedido do dono no meio da fase, os Vídeos no computador no estilo da página do TikTok. Só no Beta; a versão anterior não muda um pixel; não mexe no backend do Social. Estado, conferência e pendências na seção "Estado da fase 4b" abaixo; plano em `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`; peças e regras em `docs/beta-fundacoes.md`, "Fase 4b" |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | **5 — Modo claro** | ✅ **no main (14/12, com o OK do dono, avanço direto até `5789cfa3`)**. Só ADICIONA um tema claro: o app de sempre vira o **ORIGINAL** e não muda um pixel. Esteira completa em TUDO OK; a única reprovação é a passada de contraste do ESCURO, que é pré-existente e o dono mandou não mexer (seção "Pendência (13/12)"). Fechamento, números e a regra de escopo na seção "Fechamento da fase 5" abaixo |
-| 6 — Limpeza | depois |
+| **6 — Limpeza** | ✅ **no main (15/12, com o OK do dono, avanço direto até `711fd2dd`)**. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos apagados e 2 editados — **9.284 linhas removidas e 0 acrescentadas**, medido com `git diff --numstat`. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo. **O merge trouxe junto a varredura do Modo claro** (16 commits que entraram no main enquanto a fase corria): dois conflitos, os dois resolvidos mantendo OS DOIS LADOS (a etapa "arquivo morto" junto das etapas "rota sem cena" e "branco cru sobre superfície" no `conferir-tv.sh`; a guarda `existsSync` junto do nome de arquivo entre aspas no `original-intocado.test.ts`). ⚠️ **Depois do merge, a etapa `tv-beta-auditoria` reprova com 1608/1768 (160 falhas), não com 1119/1128 (9)** — e isso NÃO é regressão: a varredura cadastrou 20 telas novas na auditoria, então ela passou a medir 1768 checagens em vez de 1128, e as telas recém-cadastradas já vinham com falha. 1608/1768 é exatamente o número que a própria varredura mediu e registrou na seção "Verificação final da varredura (14/12)" (coluna ESCURO): 62 de contraste, 89 de alvo de toque e 9 de texto cortado, todas pré-existentes no app escuro. Quem rodar a esteira daqui em diante compara com **1608/1768**, não com 1119/1128. ⚠️ **Segunda reprovação herdada do main: a etapa "contraste de não-texto (prova da sonda)" dá 19/21.** A varredura ensinou a `sonda-cor.mjs` a MEDIR degradê (cegueira 2) e não atualizou as duas provas de `scripts/navegador/contraste-nao-texto.mjs` que ainda exigem o comportamento antigo ("degradê vai para não sei medir"). Provado: a fase 6 não tocou em nenhum dos dois arquivos (`git diff --numstat 3cb6b1cf 35ba362b --` nos dois: vazio) e a etapa rodada no main puro (`1a830e73`, numa worktree, sem uma linha da fase 6) dá **as MESMAS duas falhas e o mesmo 19/21**. Conserto (não feito: fora do escopo da fase 6, decisão do dono): atualizar a expectativa das duas provas para o comportamento novo |
 | Unslop **+ liquid glass** + vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
 Foi ao main junto com a 1d:
@@ -381,6 +438,202 @@ Foi ao main junto com a 1d:
 em 04/12 no Lovable Cloud (projeto `huscomkrgnxbykqijetb`); conferido: tabela 1, realtime 1, políticas 2.
 Nada mais a aplicar à mão para juntar a 1d ao main (o passo a passo continua em
 `docs/empire-tv-sala-manual.md`, seção 6, "Reações do chat", para outro ambiente).
+
+### Fase 6 (14/12) — Limpeza, caminho B
+
+**A escolha do dono, em 14/12:** perguntado se a versão anterior saía do ar nesta fase
+(caminho A) ou continuava existindo (caminho B), respondeu **B** — *"preciso garantir que
+o pleno funcionamento da nova versão vai ocorrer"* — e pediu que o caminho A ficasse
+escrito para ele acionar quando quiser: *"cria um projeto onde eu consiga dizer 'quero
+manter apenas o beta e transformá-lo em oficial'"*. Esse projeto é
+`docs/superpowers/projetos/aposentar-versao-anterior.md`.
+
+Como a versão anterior continua no ar, **as 4 exceções do `anterior-igual` ficam**
+(`tokens-de-cor`, `script-tema`, `seguidores-formula`, `ganchos-r24`): tirar qualquer uma
+faz a comparação reprovar sozinha. Elas saem no projeto A.
+
+**O que saiu (lista aprovada item a item pelo dono antes de apagar):**
+
+| Grupo | Tamanho | Prova |
+|---|---|---|
+| 34 componentes `ui/` sem uso + `PlanilhaGrid.tsx` | 35 arquivos, 3.800 linhas | resolvedor de imports |
+| `services/api.ts`, `services/telegram.ts`, `lib/kick.functions.ts`, `integrations/supabase/auth-middleware.ts` | 4 arquivos, 485 linhas | resolvedor de imports |
+| Os 71 controllers `adminDiag*` e 73 ramos de rota | 71 arquivos, 4.727 linhas + 229 no `api.ts` | ramos do `api.ts`: 426 → 353 |
+| O bloco Bolsa/Empresas em `src/lib/api.ts` | 43 linhas | zero chamadores em `src`, `backend` e `scripts` |
+
+**Inventário dos 71 `adminDiag*` apagados, com a rota que cada um servia** (pareado do
+`api.ts` no commit anterior à remoção; o nome vem sem o prefixo `adminDiag` e o sufixo
+`Controller`). Nenhuma tela, roteiro ou script os chamava — eram URLs de admin digitadas
+à mão durante investigações com nome e sobrenome de caso.
+
+| Controller | Rota |
+|---|---|
+| `AlbumAmandaBrokne` | `/api/gestao/admin/diag-album-amanda-brokne` |
+| `AlbumRecordFollia` | `/api/empire-play/admin/diagnostico-album-record-follia` |
+| `AlchimiaFaixa` | `/api/empire-play/admin/diagnostico-alchimia-faixa` |
+| `BannerOpcoes` | `/api/empire-play/admin/diagnostico-banner-opcoes` |
+| `BuscarUsuario` | `/api/empire-play/admin/diagnostico-buscar-usuario` |
+| `CabecalhoInfosActs` | `/api/empire-play/admin/diagnostico-cabecalho-infos-acts` |
+| `ChartSheetRow` | `/api/empire-play/admin/diagnostico-chart-sheet-row` |
+| `CodigoAlbum` | `/api/empire-play/admin/diag-codigo-album` |
+| `CodigoDuplicado` | `/api/empire-play/admin/diag-codigo-duplicado` |
+| `ComentarioPerdido` | `/api/empire-play/admin/diagnostico-comentario-perdido` |
+| `ComentarioPorTopico` | `/api/empire-play/admin/diag-comentario-por-topico` |
+| `ComentarioSumido` | `/api/empire-play/admin/diag-comentario-sumido` |
+| `ComentarioSumidoGenerico` | `/api/empire-play/admin/diag-comentario-sumido-v2` |
+| `ComentariosChris` | `/api/empire-play/admin/diagnostico-comentarios-chris` |
+| `Comentarios` | `/api/empire-play/admin/diagnostico-comentarios` |
+| `ComentariosTed` | `/api/empire-play/admin/diagnostico-comentarios-ted` |
+| `ComentariosVideosOrfaos` | `/api/empire-play/admin/diagnostico-comentarios-videos-orfaos` |
+| `CompararMusicaD1` | `/api/empire-play/admin/diagnostico-comparar-musica-d1` |
+| `ContagemMusicasD1` | `/api/empire-play/admin/diagnostico-contagem-musicas-d1` |
+| `EdicaoChartsAlbunsHeader` | `/api/empire-play/admin/diagnostico-edicao-charts-albuns-header` |
+| `EdicaoChartsCodigo` | `/api/empire-play/admin/diagnostico-edicao-charts-codigo` |
+| `EdicaoChartsItsOver` | `/api/gestao/admin/diag-edicao-charts-its-over` |
+| `FaixaPendente` | `/api/empire-play/admin/diagnostico-faixa-pendente` |
+| `FaixasPresaveDerby` | `/api/empire-play/admin/diag-faixas-presave-derby` |
+| `FaixasSamantha` | `/api/gestao/admin/diag-faixas-samantha` |
+| `FolliaAlbumRaw` | `/api/empire-play/admin/diagnostico-follia-album-raw` |
+| `FolliaComentario` | `/api/empire-play/admin/diagnostico-follia-comentario` |
+| `Follia` | `/api/empire-play/admin/diagnostico-follia` |
+| `FolliaFaixas` | `/api/empire-play/admin/diagnostico-follia-faixas` |
+| `FolliaPresaveCampanha` | `/api/empire-play/admin/diagnostico-follia-presave-campanha` |
+| `FolliaTopicos` | `/api/empire-play/admin/diagnostico-follia-topicos` |
+| `FormulaPais` | `/api/empire-play/admin/diag-formula-pais` |
+| `FotoArtistasAntiga` | `/api/empire-play/admin/diagnostico-foto-artistas-antiga` |
+| `FotoUsuario` | `/api/empire-play/admin/diagnostico-foto-usuario` |
+| `IdsDuplicadosD1` | `/api/empire-play/admin/diagnostico-ids-duplicados-d1` |
+| `InfosActs` | `/api/artistas/admin/diagnostico-infos-acts` |
+| `InfosActsHayley` | `/api/empire-play/admin/diagnostico-infos-acts-hayley` |
+| `JustinoAlbuns` | `/api/gestao/admin/diag-justino-albuns` |
+| `LancamentosFollia` | `/api/empire-play/admin/diagnostico-lancamentos-follia` |
+| `LancamentosGap` | `/api/empire-play/admin/diagnostico-lancamentos-gap` |
+| `LogsNosotros` | `/api/empire-play/admin/diag-logs-nosotros` |
+| `Loreena` | `/api/empire-play/admin/diagnostico-loreena` |
+| `MatchAlbuns` | `/api/gestao/admin/diag-match-albuns` |
+| `MatchFalhando` | `/api/empire-play/admin/diagnostico-match-falhando` |
+| `MaxGorghanBanner` | `/api/market/admin/diagnostico-banner-max-gorghan` |
+| `MidiaFantasmaAlchimia` | `/api/empire-play/admin/diagnostico-midia-fantasma-alchimia` |
+| `MusicVideosAlchimia` | `/api/empire-play/admin/diagnostico-music-videos-alchimia` |
+| `MusicaD1PorCodigo` | `/api/empire-play/admin/diagnostico-musica-d1` |
+| `MusicaPorTopico` | `/api/empire-play/admin/diagnostico-musica-por-topico` |
+| `MusicasCorruptas` | `/api/empire-play/admin/diagnostico-musicas-corruptas` |
+| `MusicasVersoesD1` | `/api/empire-play/admin/diag-musicas-versoes-d1` |
+| `NobodysWife` | `/api/empire-play/admin/diag-nobodys-wife` |
+| `OrfaosComentarios` | `/api/empire-play/admin/diagnostico-orfaos-comentarios` |
+| `OrfaosHoje` | `/api/empire-play/admin/diagnostico-orfaos-hoje` |
+| `PresaveCampanhaArtista` | `/api/empire-play/admin/diagnostico-presave-campanha-artista` |
+| `PresaveDuplicado` | `/api/empire-play/admin/diag-presave-duplicado` |
+| `ReconciliacaoGaps` | `/api/empire-play/admin/diagnostico-reconciliacao-gaps` · `/api/empire-play/admin/diagnostico-auditoria-colunas-videos` · `/api/empire-play/admin/diagnostico-auditoria-colunas-musicas` |
+| `Registro` | `/api/empire-play/admin/diagnostico-registro` |
+| `SemanasChart` | `/api/empire-play/admin/diagnostico-semanas-chart` |
+| `TamanhoAbasFonte` | `/api/empire-play/admin/diag-tamanho-abas-fonte` |
+| `TamanhoDados` | `/api/empire-play/admin/diagnostico-tamanho-dados` |
+| `TopicId` | `/api/empire-play/admin/diag-topicid` |
+| `TurneArtista` | `/api/turnes/admin/diagnostico-artista` |
+| `UltimasLinhasInfosActs` | `/api/empire-play/admin/diagnostico-ultimas-linhas-infos-acts` |
+| `UltimosLogs` | `/api/empire-play/admin/diagnostico-ultimos-logs` |
+| `UsuarioArtista` | `/api/empire-play/admin/diagnostico-usuario-artista` |
+| `ValTotalDistribuicao` | `/api/empire-play/admin/diagnostico-valtotal-distribuicao` |
+| `VarreduraChartCapas` | `/api/empire-play/admin/diagnostico-varredura-chart-capas` |
+| `Video` | `/api/empire-play/admin/diagnostico-video` |
+| `VideoWesley` | `/api/empire-play/admin/diagnostico-video-wesley` |
+| `WeekOff` | `/api/empire-play/admin/diagnostico-week-off` |
+
+Além dessas 71, o arquivo `ReconciliacaoGaps` exportava mais duas auditorias de coluna
+(`/api/gestao/admin/diag-auditoria-colunas-musicas` e `…-videos`), o que dá os **73 ramos**
+tirados do `api.ts`. O 74º despacho `adminDiag*`
+(`adminDiagForumRapidoVideosController`) **ficou**: o código dele mora em
+`adminMigracaoVideosD1Controller.ts`, arquivo fora da lista aprovada.
+
+**O que NÃO saiu, e por quê** (está tudo medido; a decisão é do dono):
+
+- **`src/client.tsx` e `src/server.ts`** aparecem como "sem import" mas são as ENTRADAS do
+  TanStack Start. Se o levantamento tivesse sido obedecido às cegas, o servidor do app
+  teria sido apagado. Por isso a catraca nova as permite pelo nome.
+- **10 arquivos mortos que estão fora da lista aprovada** e por isso ficaram: 8 vieram por
+  **cascata** da própria limpeza (`ui/{input,label,separator,sheet,skeleton,toggle,tooltip}`
+  e `hooks/use-mobile.tsx`, que só o `sidebar.tsx`, o `form.tsx` e o `toggle-group.tsx`
+  importavam) e `src/types/index.ts` (94 linhas, importado só pelo `services/api.ts`);
+  o 10º é `integrations/supabase/client.server.ts` (42 linhas), que o levantamento
+  original contou como vivo porque o único import dele é o exemplo **dentro do comentário
+  do próprio arquivo**. Somados, ~550 linhas. **Decisão do dono pendente.**
+- **`ChartsRealTime`**: usado pelo `charts.tsx` (versão anterior) E pelo `AoVivoBeta.tsx`
+  (Beta). Só sai no projeto A.
+- **4 comentários apontando para diagnósticos apagados**, em controllers de AÇÃO
+  (`adminMigrarCatalogoD1`, `adminFixFormulaPaisLocale`, `adminFixFaixaTed`,
+  `adminStopFolliaPresave`). Mexer neles seria mexer em arquivo fora da lista.
+- **O anel de foco das pílulas e a extração do player/chat duplicado**, que o doc marcava
+  como "fase 6": adiados pelo dono em 14/12 para o projeto A, porque hoje custariam mudar
+  a versão anterior. A duplicidade "Votação do VMA aberta"/"Votação do VMA" ficou como
+  está (é de propósito: o mesmo item em "Pra fazer hoje" e em "Abertas agora",
+  `src/lib/inicio/praFazer.ts:57`), por não ter autorização.
+
+**A conferência que fecha a fase** (esteira completa, uma só, com a base em `3cb6b1cf`):
+
+| | |
+|---|---|
+| Etapas | **101**, sendo **100 OK** |
+| `anterior-igual` — **9 rodadas** (Social/extração, `/tv` e Início, sino aberto, sala fixa, catálogo/charts/fórum, fórum `?id=` com servidor lento, Imprensa, Metacritic/Empirefork, e a prova do mecanismo) | **0 diferenças em 92 combinações** |
+| Prova do comparador por mutação (igual → IGUAL; CSS trocado → DIFERE; ruído de 4 px → IGUAL; diferença pequena em toda carga → DIFERE) | 6 de 6 casos |
+| Cada rodada cita as exceções que usou (`script-tema` 184, `tokens-de-cor` 216, `ganchos-r24` 52, `seguidores-formula` 8) — rodada que não cita não comparou | OK |
+| `social-4` 196/196, `social-4b` 904/904, tema 69/69, contraste de não-texto 21/21, tetos, custo por rota (74 rotas), schema | OK |
+| `tv-beta-auditoria` no ESCURO | **1119/1128** — as 9 pré-existentes, fora de escopo (decisão do dono em 13/12) |
+
+A única reprovação é a mesma com que a fase 5 fechou, no mesmo número: os 3 textos de
+contraste baixo do app escuro × 3 larguras. Nada piorou.
+
+**Conferência do MERGE (15/12), depois que a fase 6 entrou no main junto com a varredura
+do claro.** A esteira completa rodou sobre o resultado do merge e o container da sessão a
+derrubou na etapa 87 de ~101; as 18 que faltavam foram rodadas à parte, com os mesmos
+comandos e os mesmos servidores. Veredito: **nenhuma reprovação causada pela fase 6**.
+As nove rodadas de `anterior-igual` passaram (0 diferenças), incluindo Imprensa e Social,
+Metacritic e Empirefork. O que reprovou, e o motivo provado de cada um:
+
+| Reprovou | Por quê | Como foi provado |
+|---|---|---|
+| `tv-beta-auditoria` 1608/1768 | a varredura cadastrou 20 telas novas; as recém-cadastradas já vinham com falha | é o número que a própria varredura registrou (coluna ESCURO): 62 contraste + 89 alvo + 9 cortado |
+| `auditoria do Beta no CLARO` 1644/1768 | idem | número idêntico ao registrado pela varredura |
+| `contraste de não-texto (prova da sonda)` 19/21 | a varredura ensinou a sonda a medir degradê e não atualizou as 2 provas | rodada no main puro (`1a830e73`), sem uma linha da fase 6: as MESMAS 2 falhas |
+| `anterior-igual (catálogo…)` 218 px no fórum | antialiasing do logo (24×34), maior diferença de canal 23/255 | recortes idênticos; etapa inteira repetida isolada: **0 diferenças em 36** (ver aprendizado 41) |
+| `links-2-3` (fórum perdeu `&id=`) | não reproduz | **70/70 OK, 3 de 3** |
+| 5 etapas 2+3 (catálogo, fórum, lançamento, meus-lançamentos, editor) | o `wrangler` caiu no meio e o meu atalho não tinha o "repetir até 3x" que o `conferir-tv.sh` tem | repetidas com a proteção: **as 5 passaram** (lançamento na 2a tentativa) |
+| `casca-1c` (342 pass, 0 falha, depois um elemento nulo no vídeo do player) | **pré-existente**, e fora da esteira (só roda com `LONGOS=1`) | rodado contra o app da BASE (`3cb6b1cf`): **342 pass, 0 falha, o MESMO erro** |
+| `casca-beta` (765 pass, 0 falha, depois clique na aba "Config" estourando 30 s) | **pré-existente**, idem | contra a BASE: **765 pass, 0 falha, o MESMO estouro** |
+
+Ninguém tocou em `src/components/Player/` nesta fase nem na varredura (`git diff --numstat`
+vazio nos dois), que é onde o `casca-1c` quebra. **Pendência nova para o dono decidir:** as
+duas etapas longas (`casca-1c` e `casca-beta`) reprovam no app de hoje E no de antes; como
+não entram na esteira normal, ninguém via.
+
+**A esteira rodou TRÊS vezes nesta fase** (a 2a porque a onda de correções da revisão
+mexeu no `backend/src/routes/api.ts`, que roda no servidor; a 3a porque o container da
+sessão reiniciou e derrubou a 2a na etapa 90). A 1a e a 3a fecharam idênticas: **101
+etapas, 100 OK**, `anterior-igual` com **0 diferenças em 92 combinações** nas duas, e a
+mesma única reprovação. A 2a, até onde chegou, trouxe uma reprovação a mais e ela não era
+real — ver o aprendizado 40.
+
+**As duas catracas que a fase deixou:**
+
+- `scripts/importados.ts` + `scripts/morto-de-verdade.test.ts`: um resolvedor de imports
+  de verdade (`@/`, relativo, extensão implícita e o `import()` do `lazy`), base em
+  `scripts/morto-de-verdade.json` que **só pode cair**. Provada por mutação. Entrou no
+  `conferir-tv.sh` como etapa "arquivo morto (catraca)".
+- `scripts/original-intocado.test.ts` passou a entender **arquivo apagado**: sem
+  importador passa (é a limpeza), com importador reprova dizendo que ainda há quem o
+  importe. Antes, arquivo apagado fazia o `readFileSync` estourar com erro confuso.
+
+**Dois achados do ambiente, que valem para qualquer sessão futura:**
+
+1. **O clone da sessão vinha cortado em 58 commits** (`git fetch --unshallow` resolveu,
+   2.295 commits). Com ele cortado, o git AFIRMAVA que `3cb6b1cf` não estava no main e que
+   havia 97 commits à frente — tudo falso — e os commits-base do `anterior-igual`
+   (`62f07f2`, `655e862`, `0e56c0a7`) **não existiam** localmente, ou seja, a prova da fase
+   não teria como rodar. Conferir `[ -f .git/shallow ]` antes de confiar em ancestralidade.
+2. **`node_modules` não existia**, e o primeiro `tsc` "passou" sem provar nada (é o
+   aprendizado 26 de novo). Depois do `bun install`: 1 erro, em
+   `adminAlbunsD1Controller.ts:175`, num arquivo com 0 linhas de diferença contra
+   `3cb6b1cf` e já contado em `ERROS_TSC_CONHECIDOS=1`. Pré-existente.
 
 ### Fechamento da fase 5 (14/12) — Modo claro
 
@@ -1676,3 +1929,4 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
     uma checagem for afrouxada para tolerar o ambiente, o afrouxamento tem de ser **amarrado a
     uma evidência objetiva** do ambiente — e provado por mutação que o defeito de verdade
     continua reprovando sem repetição. Vale para qualquer tolerância nova (ver também o 8).
+

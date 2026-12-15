@@ -175,6 +175,9 @@ etapa "exceção tokens-de-cor (prova + catraca)" bun test scripts/tokens-de-cor
 etapa "substituidor de cores (catraca)" bun test scripts/tokenizar-cores.test.ts
 # Escopo da fase 5: o ORIGINAL não muda, o claro só se soma (pedido do dono, 14/12).
 etapa "o ORIGINAL não muda (catraca de escopo)" bun test scripts/original-intocado.test.ts
+# Fase 6: nenhum arquivo de src/ ou backend/src/ sem ninguém que o importe. O número só pode
+# cair. Depois de apagar, regravar a base (o comando está no cabeçalho do próprio teste).
+etapa "arquivo morto (catraca)" bun test scripts/morto-de-verdade.test.ts
 # A auditoria só mede a tela cadastrada: a lacuna de cobertura fica registrada e só pode cair.
 etapa "cobertura da auditoria (rota sem cena)" bun test scripts/rota-sem-cena.test.ts
 # Branco cru sobre superfície: o caso sem ambiguidade do Modo claro (o fundo é do próprio elemento).

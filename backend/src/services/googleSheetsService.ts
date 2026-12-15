@@ -1232,6 +1232,8 @@ export const googleSheetsService = {
       readValues("registrosCharts", sheetName, range),
     readValuesFresh: (sheetName: string, range?: string) =>
       readValuesFresh("registrosCharts", sheetName, range),
+    ensureRowCapacity: (sheetName: string, minRows: number) =>
+      ensureRowCapacity("registrosCharts", sheetName, minRows),
     readSheetObjects: (sheetName: string, range?: string) =>
       readSheetObjects("registrosCharts", sheetName, range),
     findRows: (

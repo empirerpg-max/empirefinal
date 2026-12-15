@@ -16,8 +16,9 @@
 // decisão volta a ser do dono — que é onde ela tem de estar.
 import { describe, expect, test } from "bun:test";
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { temImportador } from "./importados";
 // @ts-expect-error - módulo .mjs sem tipos
 import { MAPA, RENOMES } from "./mapa-cores.mjs";
 
@@ -67,6 +68,7 @@ const EXCECOES: Record<string, string> = {
   "src/lib/forum/lancamento.ts": "os 12 hex de nome viraram `var(--nome-cor-N)`, que no ORIGINAL valem exatamente os mesmos hex",
   "src/routes/acervo.tsx": "o `cardControle`, cujo `--linha-controle` no ORIGINAL vale o mesmo que `--linha` (branco 10%)",
   "src/routes/social.tsx": "DESFAZ uma regressão da própria fase 5: as duas classes mortas que o rename fez ganhar da folha",
+  "src/lib/api.ts": "fase 6 (limpeza), aprovada pelo dono em 14/12: saiu o bloco Bolsa de Valores — 3 ações e 2 interfaces com ZERO chamadores em src, backend e scripts. Nenhuma tela chamava, então nenhuma tela muda",
 };
 
 /** Arquivo que não é do app original: nasceu no Beta ou nasceu nesta fase. */
@@ -87,6 +89,11 @@ describe("catraca: o ORIGINAL não muda — a fase 5 só ADICIONA o Modo claro",
     } catch {
       return; // arquivo novo: não existia no original, não tem como mudá-lo
     }
+    // Fase 6: apagado. Sem importador é a própria limpeza; COM importador é quebra.
+    if (!existsSync(join(RAIZ, f))) {
+      expect(temImportador(f) ? `${f} foi apagado, mas ainda há quem o importe` : "").toBe("");
+      return;
+    }
     const depois = readFileSync(join(RAIZ, f), "utf8");
     const igual = semCor(antes) === semCor(depois);
     if (igual) return;
@@ -95,9 +102,20 @@ describe("catraca: o ORIGINAL não muda — a fase 5 só ADICIONA o Modo claro",
     expect(EXCECOES[f]!.length).toBeGreaterThan(20);
   });
 
+  // Fase 6 (limpeza): arquivo APAGADO. Sem isto o `readFileSync` abaixo estoura com erro
+  // confuso e a etapa reprova por motivo que não é o código (aprendizado 33).
+  test("arquivo apagado passa só se ninguém o importava", () => {
+    expect(temImportador("src/components/ui/sidebar.tsx")).toBe(false);
+    expect(temImportador("src/lib/api.ts")).toBe(true);
+  });
+
   test("nenhuma exceção sobrando (arquivo que voltou a ser só-cor sai da lista)", () => {
     const sobrando = Object.keys(EXCECOES).filter((f) => {
       if (!doApp.includes(f)) return true;
+      // Fase 6: arquivo APAGADO não tem o que excetuar — a exceção dele sobra. Sem esta
+      // linha o readFileSync abaixo estoura com ENOENT e a etapa reprova por motivo que
+      // não é o código (aprendizado 33 e 38). Vale no projeto A, que apaga peças antigas.
+      if (!existsSync(join(RAIZ, f))) return true;
       const antes = git(`show ${BASE}:'${f}'`);
       return semCor(antes) === semCor(readFileSync(join(RAIZ, f), "utf8"));
     });

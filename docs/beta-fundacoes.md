@@ -1876,3 +1876,34 @@ faz uma base que já tenha a mudança reprovar pela própria exceção):
   `text-sobre-destaque-2` ← `text-[#0b0620]` …). `scripts/tokens-de-cor.test.ts` tem a
   catraca que prova que **cada par pinta o mesmo pixel no escuro** — é o que deixa
   renomear sem o `anterior-igual` reclamar, e o que pega um rename que mudaria o escuro.
+
+---
+
+## Fase 6 — limpeza (14/12)
+
+Saiu código morto: 110 arquivos apagados e 2 editados: **9.284 linhas removidas, 0 acrescentadas** (medido com `git diff --numstat`). A versão anterior
+**continua no ar** (caminho B, escolha do dono em 14/12), então nada do que ela usa foi
+tocado e as 4 exceções do `anterior-igual` ficam. O dia em que ela for aposentada está
+escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`, e só começa quando o
+dono disser **"quero manter apenas o beta e transformá-lo em oficial"**.
+
+**A regra que a fase fixou:** arquivo que ninguém importa não fica. A catraca
+`scripts/morto-de-verdade.test.ts` roda um resolvedor de imports de verdade
+(`scripts/importados.ts` — resolve `@/`, caminho relativo, extensão implícita e o
+`import()` do `lazy`) e reprova **arquivo morto novo**; a base em
+`scripts/morto-de-verdade.json` só pode cair. Depois de apagar algo, regravar a base com o
+comando que está no cabeçalho do próprio teste.
+
+Duas coisas que essa catraca ensina, e que valem para qualquer limpeza futura:
+
+- **As entradas do framework não são importadas por ninguém.** `src/client.tsx` e
+  `src/server.ts` são achadas por convenção pelo TanStack Start; a catraca as permite pelo
+  nome (`PERMITIDOS`). Qualquer varredura de imports as daria como mortas.
+- **Apagar causa cascata.** Tirar 35 arquivos deixou mais 8 sem ninguém que os importasse.
+  A base da catraca registra o que sobrou (10 itens em 14/12, todos fora da lista que o
+  dono aprovou); quem for apagá-los pede a decisão ao dono antes.
+
+`scripts/original-intocado.test.ts` também passou a entender arquivo apagado: sem
+importador passa, com importador reprova. E carrega agora o motivo escrito da única
+edição em arquivo vivo desta fase (o bloco Bolsa de Valores em `src/lib/api.ts`, sem
+nenhum chamador).
