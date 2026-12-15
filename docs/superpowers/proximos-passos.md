@@ -41,6 +41,22 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+41. **O `anterior-igual` conta QUANTOS pixels diferem, não POR QUANTO — e por isso um
+    logotipo mal rasterizado reprova enquanto um erro gritante de 1 px passaria.** Em 15/12,
+    na esteira que conferiu o merge da fase 6, `empire_play_forum-1300-admin` reprovou com
+    **218 px**. Os recortes que o próprio comparador salva
+    (`scripts/navegador/saida/anterior-diff/<etapa>/*.recorte-*.png`) mostram a MESMA coroa do
+    cabeçalho, e a caixa (`*.caixa.txt`) é `x 30..53, y 14..47` — 24×34, o tamanho do logo.
+    Medindo canal a canal: **maior diferença 23 de 255 (9%), média 5,7 (2%)** — antialiasing,
+    nada que olho humano veja. Como `RUIDO_MAX_PX` é 50 **pixels**, 218 pixels quase idênticos
+    estouram, e uma troca de cor de verdade em 40 pixels não estouraria. Receita para a próxima
+    reprovação de pixel, nesta ordem e antes de tocar em código: (1) ler `*.caixa.txt` — o
+    tamanho da caixa já diz se é um elemento ou a tela; (2) abrir os dois recortes; (3) medir a
+    maior diferença de canal com `sharp` — abaixo de ~30 é rasterização, não conteúdo;
+    (4) repetir o cenário isolado (aprendizado 40). **Melhoria pendente de decisão do dono:**
+    fazer o comparador pesar a MAGNITUDE (ex.: ignorar pixel com diferença de canal < 30 e
+    reprovar a partir de 1 pixel com diferença grande) em vez de contar pixels.
+
 40. **Reprovação de pixel que não reproduz isolada é ruído do ambiente — e isso se PROVA
     repetindo, não se supõe.** Em 15/12 (fase 6) a etapa `social-pecas-antigas` reprovou com
     `anterior 1300 composer/story: 15 px diferentes` numa caixa de 2 px de largura por 191 de
