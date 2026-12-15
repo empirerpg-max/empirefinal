@@ -74,10 +74,81 @@ for (const tema of ['escuro', 'claro']) {
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?acao=editar', esperaNova: false, nota: 'atalho do Criar abre a tela de hoje' });
 }
 
+// ---- Tarefa 4: seção "O lançamento" ----------------------------------------------------------
+async function secaoLancamento(tema) {
+  const { page, ctx } = await abrirPagina(browser, {
+    largura: 390, altura: 844, perfil: 'jogador',
+    beta: { modo: 'todos', versao: 'beta' }, dados: DADOS,
+  });
+  if (tema === 'claro') {
+    await ctx.addInitScript(() => {
+      try { localStorage.setItem('empire_tema', 'claro'); localStorage.setItem('empire_tema_ativo', 'claro'); } catch {}
+    });
+  }
+  const errosDeConsole = [];
+  page.on('pageerror', (e) => errosDeConsole.push(String(e)));
+  await page.goto(base + '/empire-play/gestao?tab=musica', { waitUntil: 'domcontentloaded' });
+  const pre = `${tema.padEnd(6)} O lançamento`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const tela = page.locator(MARCA);
+  await tela.waitFor({ timeout: 20000 }).catch(() => {});
+  const linha = (rotulo) => tela.locator('div', { has: page.locator(`small:text-is("${rotulo}")`) }).last();
+
+  // 1. artista do perfil
+  const artistaOk = await tela.locator('small:text-is("Artista responsável")').waitFor({ timeout: 8000 }).then(() => true, () => false)
+    && (await linha('Artista responsável').innerText().catch(() => '')).includes(ARTISTA);
+  checar(artistaOk, 'a linha "Artista responsável" mostra o artista do perfil');
+
+  // 2. tipo de single: folha com 12 opções, escolher AVULSO
+  await tela.getByRole('button', { name: 'Editar tipo de single' }).click().catch(() => {});
+  const folhaSingle = page.getByRole('dialog', { name: 'Tipo de single' });
+  const abriuSingle = await folhaSingle.waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const nSingle = abriuSingle ? await folhaSingle.locator('[data-opcao]').count() : 0;
+  checar(abriuSingle && nSingle === 12, `folha "Tipo de single" abre com 12 opções (veio ${nSingle})`);
+  if (abriuSingle) {
+    await folhaSingle.locator('[data-opcao]', { hasText: 'AVULSO' }).first().click().catch(() => {});
+    await page.waitForTimeout(600);
+  }
+  checar((await linha('Tipo de single').innerText().catch(() => '')).includes('AVULSO'), 'escolher "AVULSO" muda a linha');
+
+  // 3. tipo de música: 4 opções
+  await tela.getByRole('button', { name: 'Editar tipo de música' }).click().catch(() => {});
+  const folhaMusica = page.getByRole('dialog', { name: 'Tipo de música' });
+  const abriuMusica = await folhaMusica.waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const nMusica = abriuMusica ? await folhaMusica.locator('[data-opcao]').count() : 0;
+  checar(abriuMusica && nMusica === 4, `folha "Tipo de música" abre com 4 opções (veio ${nMusica})`);
+  if (abriuMusica) {
+    await folhaMusica.locator('[data-opcao]', { hasText: 'DUETO' }).first().click().catch(() => {});
+    await page.waitForTimeout(600);
+  }
+
+  // 4. título com rótulo acessível e a ajuda Certo/Errado
+  const campoTitulo = tela.getByRole('textbox', { name: 'Título da música' });
+  checar((await campoTitulo.count()) === 1, 'o campo de título tem rótulo acessível');
+  const textoTela = await tela.innerText();
+  checar(textoTela.includes('Certo:') && textoTela.includes('Errado:'), 'a ajuda "Certo:"/"Errado:" aparece');
+
+  // 5. data real: começa em "definir" e aceita uma data
+  checar((await linha('Data real de lançamento').innerText().catch(() => '')).includes('definir'), 'a data real começa em "definir"');
+  await tela.getByRole('button', { name: 'Editar data real de lançamento' }).click().catch(() => {});
+  const folhaData = page.getByRole('dialog', { name: 'Data real de lançamento' });
+  const abriuData = await folhaData.waitFor({ timeout: 5000 }).then(() => true, () => false);
+  if (abriuData) {
+    await folhaData.locator('input[type="date"]').fill('2020-01-02').catch(() => {});
+    await folhaData.getByRole('button', { name: 'Pronto' }).click().catch(() => {});
+    await page.waitForTimeout(600);
+  }
+  checar((await linha('Data real de lançamento').innerText().catch(() => '')).includes('2020'), 'a data escolhida aparece na linha');
+
+  if (errosDeConsole.length) falhas.push(`${pre}: erro de JavaScript na página — ${errosDeConsole[0]}`);
+  await ctx.close();
+}
+for (const tema of ['escuro', 'claro']) await secaoLancamento(tema);
+
 await browser.close();
 if (falhas.length) {
   console.log(`\n${falhas.length} FALHA(S):`);
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve, nos dois temas.`);
+console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve e a seção O lançamento funciona, nos dois temas.`);
