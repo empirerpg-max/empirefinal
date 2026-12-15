@@ -1123,6 +1123,20 @@ if (quer('player')) {
           .catch(() => null);
         console.log(`  nós com esse rótulo: ${antesClique.quantos}; style inline: ${antesClique.inline}`);
         console.log(`  clicar no "‹" do cabeçalho ${fechouNoBotao === null ? 'nem foi possível' : fechouNoBotao ? 'FECHOU (o estado estava vivo e aberto: o popstate é que não fechou)' : 'não fechou (nó órfão: o React já a considera fechada)'}`);
+        if (fechouNoBotao === false) {
+          // Nó órfão: a árvore React ainda está viva? Reabrir pelo mini monta
+          // OUTRO nó (2 = o velho foi abandonado, o React segue bom) ou reusa
+          // o mesmo (1 = o React ainda tem este nó e só não o remove).
+          await p.evaluate((sel) => { document.querySelector(sel)?.setAttribute('data-diag-velho', '1'); }, CAMADA);
+          const reabriu = await p.locator(MINI).click({ position: { x: 120, y: 20 }, timeout: 5000 }).then(() => true).catch(() => false);
+          await p.waitForTimeout(900);
+          const depoisReabrir = await p.evaluate((sel) => {
+            const todos = [...document.querySelectorAll(sel)];
+            return { quantos: todos.length, velhos: todos.filter((e) => e.hasAttribute('data-diag-velho')).length };
+          }, CAMADA);
+          console.log(`  reabrir pelo mini ${reabriu ? 'deu' : 'NÃO deu'}: ${depoisReabrir.quantos} nó(s), ${depoisReabrir.velhos} deles o antigo` +
+            (depoisReabrir.quantos > 1 ? ' → o React montou outro e ABANDONOU o antigo (árvore viva)' : depoisReabrir.velhos === 1 ? ' → o React reusou o antigo (nunca o soltou)' : ''));
+        }
       }
       console.log(`  popstate vistos: ${JSON.stringify(d1.pop)} (mais ${d2.pop - d1.pop.length} depois)`);
       console.log(`  history antes ${JSON.stringify(histAntes)} → depois {"len":${d1.len},"state":${JSON.stringify(d1.state)}}`);
