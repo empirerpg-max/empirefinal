@@ -69,6 +69,15 @@ const EXCECOES: Record<string, string> = {
   "src/routes/acervo.tsx": "o `cardControle`, cujo `--linha-controle` no ORIGINAL vale o mesmo que `--linha` (branco 10%)",
   "src/routes/social.tsx": "DESFAZ uma regressão da própria fase 5: as duas classes mortas que o rename fez ganhar da folha",
   "src/lib/lancamento/uploadsEditor.ts": "fase 7, pedido do dono (15/12): os uploads do editor passaram de `fetch` para XMLHttpRequest, que é o que dá a porcentagem real do envio. Rota, corpos e a ordem das tentativas (FormData e, falhando, Base64) são os mesmos; nada aqui é alcançável pela versão anterior, que não tem o editor de lançamento",
+  // Unslop, 15/12, pedido do dono ("pode aplicar tudo"): três telas GRAVAVAM um estado de erro
+  // quando a leitura falhava e nunca o DESENHAVAM, então caíam no mesmo ramo do "vazio" e diziam
+  // ao jogador que ele não tem nada, quando na verdade o app não conseguiu ler. As três passaram a
+  // mostrar <LoadErrorState onRetry>, peça que já existia no projeto. O ramo do vazio de verdade,
+  // o do carregando e o da lista cheia ficaram byte a byte iguais: o que mudou só aparece quando a
+  // chamada falha, estado que as capturas do `anterior-igual` nunca alcançam (a API responde).
+  "src/components/MeuImperio/Biblioteca.tsx": "unslop (15/12): as duas listas (Salvos e Minhas Playlists) gravavam `status: \"error\"` sem nunca o desenhar — \"Nenhuma faixa salva ainda\" e \"Crie sua primeira playlist\" apareciam quando a leitura tinha falhado. Ganharam ramo de erro com <LoadErrorState onRetry>, e a carga virou um `carregar` reaproveitável para o \"Tentar novamente\" ter o que repetir",
+  "src/components/MeuImperio/MeusArtistas.tsx": "unslop (15/12): mesmo defeito, nos DOIS ramos (anterior e `variante=\"beta\"`) — a falha aparecia como \"você não tem artista nenhum\". O ramo anterior mostra <LoadErrorState>, o do Beta a versão `compacto`, que é o padrão do Beta",
+  "src/components/NotificationBell.tsx": "unslop (15/12): aqui o `catch` não gravava estado nenhum, só `console.error`, então a lista ficava vazia e o painel dizia \"Nenhuma notificação ainda\" — sem estado, a Regra 1 do detector nem conseguia ver. Ganhou `erroLeitura` (gravado na exceção E na resposta vazia, que `buscarNotificacoes` devolve sem lançar) e <LoadErrorState onRetry={fetchNotificacoes}>, mostrado só quando não há nada em cache, para não apagar da tela o que já tinha sido lido",
   "src/routeTree.gen.ts": "arquivo GERADO pelo router: muda sozinho quando nasce uma rota. Fase 7: /beta-peca-envio, a vista de uma peça só, só admin e sem link em menu nenhum",
   "src/lib/api.ts": "fase 6 (limpeza), aprovada pelo dono em 14/12: saiu o bloco Bolsa de Valores — 3 ações e 2 interfaces com ZERO chamadores em src, backend e scripts. Nenhuma tela chamava, então nenhuma tela muda",
 };

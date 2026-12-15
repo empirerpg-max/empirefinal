@@ -3,7 +3,7 @@
 // que `streamError &&` e `publicasError ?` não eram leitura do estado. Estes testes fixam os dois
 // lados: pega o padrão de verdade E não acusa quem trata o erro.
 import { describe, expect, test } from "bun:test";
-import { caixaAltaEspacada, erroViraVazio, placeholderSemRotulo } from "./unslop-detector";
+import { caixaAltaEspacada, erroEngolido, erroViraVazio, placeholderSemRotulo } from "./unslop-detector";
 
 const comArquivos = (arquivos: Record<string, string>) => ({
   ler: (rel: string) => arquivos[rel] ?? "",
@@ -105,5 +105,26 @@ describe("caixa alta espaçada", () => {
         <p className="tracking-tight">D</p>`,
     });
     expect(caixaAltaEspacada(ler, lista)).toEqual({ "J.tsx": 2 });
+  });
+});
+
+describe("erro engolido", () => {
+  test("acusa catch cujo corpo é só console", () => {
+    const { ler, lista } = comArquivos({
+      "K.tsx": `try { const l = await buscar(id); } catch (err) { console.error("[X] falhou:", err); }`,
+    });
+    expect(erroEngolido(ler, lista)).toEqual({ "K.tsx": 1 });
+  });
+
+  test("não acusa catch que grava estado junto do console", () => {
+    const { ler, lista } = comArquivos({
+      "L.tsx": `catch (err) { console.error("[X] falhou:", err); setErroLeitura(true); }`,
+    });
+    expect(erroEngolido(ler, lista)).toEqual({});
+  });
+
+  test("não acusa catch que trata sem console nenhum", () => {
+    const { ler, lista } = comArquivos({ "M.tsx": `catch { setErro(true); }` });
+    expect(erroEngolido(ler, lista)).toEqual({});
   });
 });

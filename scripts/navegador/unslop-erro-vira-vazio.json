@@ -1,4 +1,21 @@
-[
-  "components/MeuImperio/Biblioteca.tsx :: status: \"error\"",
-  "components/MeuImperio/MeusArtistas.tsx :: status: \"error\""
-]
+{
+  "erroViraVazio": [],
+  "erroEngolido": {
+    "components/EmpirePlay/AlbumList.tsx": 1,
+    "components/EmpirePlay/EditModal.tsx": 2,
+    "components/EmpirePlay/Forum.tsx": 2,
+    "components/EmpirePlay/Gestao.tsx": 2,
+    "components/EmpirePlay/GestaoPreSave.tsx": 2,
+    "components/EmpireTV/ChatPecas.tsx": 1,
+    "components/Lancamento/beta/useTopicoBeta.ts": 1,
+    "components/NotificationBell.tsx": 1,
+    "components/PlaylistEditor.tsx": 2,
+    "hooks/usePreferenciasNotificacoes.ts": 1,
+    "lib/driveUpload.ts": 1,
+    "lib/lancamento/uploadsEditor.ts": 2,
+    "routes/acervo.tsx": 1,
+    "routes/album.$id.tsx": 2,
+    "routes/empire-play.gestao.album-antigo.tsx": 2,
+    "routes/social.tsx": 6
+  }
+}

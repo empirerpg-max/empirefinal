@@ -16,6 +16,13 @@
 //        da declaração `useState` e das próprias chamadas `setFooErro(...)`. Quem trata o erro
 //        necessariamente lê a variável em algum ponto para desenhar.
 //
+// Regra 4 — ERRO ENGOLIDO (catraca por arquivo: nenhum arquivo pode ganhar mais).
+//   O terceiro Crítico de 01/12 tinha outra forma, que a Regra 1 não pega: o `catch` não grava
+//   estado nenhum, só `console.error`. A lista fica vazia e o painel diz "Nenhuma notificação
+//   ainda" — mesma mentira, sem estado para detectar. Aqui não dá para exigir conserto de todos:
+//   parte dos 29 é efeito secundário (medir uso, haptic) onde engolir é a escolha certa. Então a
+//   catraca é "nenhum arquivo ganha um novo", para uma tela nova não nascer engolindo erro.
+//
 // Regra 2 — PLACEHOLDER COMO ÚNICO RÓTULO (relatório).
 //   `<input placeholder="Nome">` sem rótulo visível nem `aria-label`: o rótulo some assim que a
 //   pessoa digita, e o leitor de tela pode não anunciar nada.
@@ -79,6 +86,18 @@ export function erroViraVazio(texto?: (rel: string) => string, lista?: string[])
   return out.sort((a, b) => (a.arquivo + a.estado).localeCompare(b.arquivo + b.estado));
 }
 
+/** `catch` cujo corpo inteiro é uma linha de console: o erro não vira estado nem aviso. */
+const ENGOLIDO = /catch\s*\([^)]*\)\s*\{\s*console\.\w+\([^;]*\);?\s*\}/g;
+export function erroEngolido(texto?: (rel: string) => string, lista?: string[]): Record<string, number> {
+  const ler = texto ?? ((rel: string) => readFileSync(join(RAIZ, rel), "utf8"));
+  const fora: Record<string, number> = {};
+  for (const rel of lista ?? arquivos()) {
+    const n = (ler(rel).match(ENGOLIDO) || []).length;
+    if (n > 0) fora[rel] = n;
+  }
+  return fora;
+}
+
 const INPUT = /<input\b[^>]*>/g;
 /** `<input>` cujo placeholder é o único rótulo. Não acusa quem tem aria-label, aria-labelledby ou id (que um <label htmlFor> pode citar). */
 export function placeholderSemRotulo(texto?: (rel: string) => string, lista?: string[]): Array<{ arquivo: string; trecho: string }> {
@@ -112,19 +131,21 @@ if (import.meta.main) {
   const args = process.argv.slice(2);
   const agora = erroViraVazio();
 
+  const engolido = erroEngolido();
   if (args.includes("--gravar")) {
-    writeFileSync(ARQUIVO_CATRACA, JSON.stringify(agora.map(chave), null, 2) + "\n");
-    console.log(`Gravado: ${agora.length} estado(s) de erro gravado(s) e nunca mostrado(s).`);
+    writeFileSync(ARQUIVO_CATRACA, JSON.stringify({ erroViraVazio: agora.map(chave), erroEngolido: engolido }, null, 2) + "\n");
+    console.log(`Gravado: ${agora.length} erro(s) nunca mostrado(s); ${Object.values(engolido).reduce((a, b) => a + b, 0)} engolido(s) em ${Object.keys(engolido).length} arquivo(s).`);
     process.exit(0);
   }
 
-  const antes: string[] = (() => {
+  const gravado: { erroViraVazio: string[]; erroEngolido: Record<string, number> } = (() => {
     try {
       return JSON.parse(readFileSync(ARQUIVO_CATRACA, "utf8"));
     } catch {
-      return [];
+      return { erroViraVazio: [], erroEngolido: {} };
     }
   })();
+  const antes = gravado.erroViraVazio ?? [];
 
   console.log("== Regra 2: placeholder como único rótulo (relatório) ==");
   const ph = placeholderSemRotulo();
@@ -134,9 +155,20 @@ if (import.meta.main) {
   const total = Object.values(ca).reduce((s, n) => s + n, 0);
   console.log(`\n== Regra 3: caixa alta espaçada (relatório; parte é da marca, ver o chart) ==\n  ${total} uso(s) em ${Object.keys(ca).length} arquivo(s)`);
 
+  console.log("\n== Regra 4: erro engolido (`catch` só com console) (CATRACA por arquivo) ==");
+  const piores = Object.entries(engolido).filter(([f, n]) => n > (gravado.erroEngolido?.[f] ?? 0));
+  const totalEng = Object.values(engolido).reduce((a, b) => a + b, 0);
+  console.log(`  ${totalEng} em ${Object.keys(engolido).length} arquivo(s)`);
+  for (const [f, n] of piores) console.log(`  PIOROU  ${f}: ${gravado.erroEngolido?.[f] ?? 0} -> ${n}`);
+
   console.log('\n== Regra 1: erro gravado e nunca mostrado (CATRACA) ==');
   for (const e of agora) console.log(`  ${antes.includes(chave(e)) ? "conhecido" : "NOVO     "}  ${chave(e)}  [${e.motivo}]`);
   const novos = agora.filter((e) => !antes.includes(chave(e)));
+  if (piores.length > 0) {
+    console.log(`\nPIOROU: ${piores.length} arquivo(s) engolindo mais erro que antes.`);
+    console.log("Um `catch` que só escreve no console deixa o jogador com uma tela que mente.");
+    process.exit(1);
+  }
   if (novos.length > 0) {
     console.log(`\nPIOROU: ${novos.length} estado(s) de erro novo(s) que o jogador nunca vê.`);
     console.log('Quem grava um estado de erro tem de desenhá-lo (ex.: <LoadErrorState onRetry={...} />).');
