@@ -133,3 +133,30 @@ versão anterior não mudou.
   são tela de jogador.
 - **A passada de acessibilidade do app escuro** (9 falhas pré-existentes, decisão do dono
   em 13/12).
+
+---
+
+## 7. Pendências já identificadas (consertar dentro da fase, não antes)
+
+### "Álbum undefined" no Meu Império — decisão do dono em 15/12: fica como pendência
+
+Achado na prova das peças no app real (`scripts/navegador/prova-pecas-no-app.mjs`), já
+depois da fase 7 ter ido ao main. São 2 lugares:
+
+- `src/components/MeuImperio/MeusLancamentos.tsx:175` —
+  ``apoio={`${artista} • Álbum ${f.album}`}`` imprime literalmente **"Álbum undefined"**
+  quando a faixa pendente não tem álbum (um single, por exemplo).
+- `src/components/MeuImperio/FolhaPublicarFaixa.tsx:94` — `{faixa?.album}` no mesmo caso
+  deixa o separador sozinho na tela (**" · ."**).
+
+É slop legítimo, do mesmo tipo que a fase 7 caçou, e não entrou na lista daquela fase
+porque o detector olha campo sem rótulo e botão sem nome, não texto interpolado. O dono
+preferiu não consertar fora do escopo.
+
+Quando esta fase tocar essas telas, fazer as duas coisas juntas:
+
+1. Condicionar o trecho do álbum à existência do valor nos 2 lugares.
+2. Escrever a **regra 6 do detector** (`scripts/unslop-detector.ts`): interpolação que
+   pode imprimir `undefined`/`null` em texto visível. Com ela, os outros casos do app
+   aparecem de uma vez, em vez de serem achados um a um por acaso — é o aprendizado 2 do
+   "Economia e melhoria contínua": o que uma revisão achou à mão vira checagem automática.
