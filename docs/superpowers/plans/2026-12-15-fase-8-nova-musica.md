@@ -130,7 +130,7 @@ reinventar: o teste acima é o que impede a cópia de divergir.
 - [ ] **Passo 4: rodar e ver passar**
 
 Roda: `bun test src/lib/gestao/novaMusica.test.ts`
-Esperado: PASSA, 5 testes.
+Esperado: PASSA, 6 testes (5 do plano + o da duplicata com pontuação).
 
 - [ ] **Passo 5: commitar**
 
@@ -618,17 +618,16 @@ git commit -m "nova música: cena nas auditorias, etapa na esteira e documentaç
 
 ---
 
-## Achados fora do escopo (relatados ao dono, NÃO consertados aqui)
+## Achado da Tarefa 1, já decidido pelo dono (15/12)
 
-**O aviso de duplicata não enxerga hífen contra espaço.** A normalização da tela de hoje
+**O aviso de duplicata não enxergava hífen contra espaço.** A normalização da tela de hoje
 (`Gestao.tsx`, ~linha 633) apaga a pontuação em vez de trocá-la por espaço: "Anti-Hero"
-digitado vira `antihero` e "Anti Hero" do catálogo vira `anti hero`; nenhum contém o outro,
-então o aviso não aparece — justamente no caso que ele foi criado para pegar (jogador
-escolhendo "Lançamento Novo" para música que já existe). Achado em 15/12, ao escrever o
-teste da Tarefa 1.
+digitado virava `antihero` e "Anti Hero" do catálogo virava `anti hero`; nenhum contém o
+outro, então o aviso não aparecia — justamente no caso que ele foi criado para pegar.
 
-A tela nova **repete** o comportamento de hoje, de propósito: fidelidade primeiro, e a
-decisão de mudar regra de jogo é do dono. O teste "limite de hoje: hífen contra espaço NÃO
-casa" existe para que isso fique escrito e visível. Se o dono quiser consertar, o conserto é
-uma linha (`.replace(/[^a-z0-9 ]/g, " ")`) e vale para as duas telas — mas aí `Gestao.tsx`
-muda, o que é outra conversa.
+**Decisão do dono:** *"o de duplicata poderia só retomar informando qual música existe, mas
+não deveria ser impeditivo"*. Feito em `cb4980c2`: na tela nova a pontuação vira espaço, e
+o aviso continua informativo, com o botão que oferece trocar para "Substituir". É a única
+divergência proposital em relação à tela de hoje, e ela só faz o aviso APARECER mais. Dois
+testes guardam isso: "hífen contra espaço casa" e "duplicata avisa, nunca impede de
+publicar". `Gestao.tsx` não foi tocado — a versão anterior fica como está.
