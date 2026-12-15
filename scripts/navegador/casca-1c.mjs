@@ -1099,8 +1099,15 @@ if (quer('player')) {
         };
       }, CAMADA);
       await p.waitForTimeout(2500);
-      const d2 = await p.evaluate((sel) => { const el = document.querySelector(sel); return { camada: el ? 1 : 0, mesmoNo: !!el?.__diagMarcado, pop: window.__pop.length }; }, CAMADA);
-      console.log(`DIAG voltar ${w}px: ${d1.mesmoNo ? 'MESMO nó (nunca desmontou)' : 'nó NOVO (fechou e reabriu)'}; +2,5 s: camada=${d2.camada} mesmoNo=${d2.mesmoNo}`);
+      const d2 = await p.evaluate((sel) => { const el = document.querySelector(sel); const cs = el ? getComputedStyle(el) : null; return { camada: el ? 1 : 0, mesmoNo: !!el?.__diagMarcado, pop: window.__pop.length, escala: cs ? cs.transform.replace(/matrix\(|\)|\s/g, '').split(',')[0] : '', opacity: cs ? cs.opacity : '' }; }, CAMADA);
+      // Fechou só TARDE, ou travou de vez? E a linha principal da página estava passando fome?
+      // (rAF é o relógio das molas do framer-motion: atraso grande aqui = main thread sem rodar,
+      // e aí a troca de estado do popstate também não foi aplicada ainda — é ambiente, não o app.)
+      const raf = await p.evaluate(() => new Promise((ok) => { const t = performance.now(); requestAnimationFrame(() => ok(Math.round(performance.now() - t))); }));
+      const t0 = Date.now();
+      const fechouTarde = await p.locator(CAMADA).waitFor({ state: 'detached', timeout: 10000 }).then(() => Date.now() - t0).catch(() => null);
+      console.log(`DIAG voltar ${w}px: ${d1.mesmoNo ? 'MESMO nó (nunca desmontou)' : 'nó NOVO (fechou e reabriu)'}; +2,5 s: camada=${d2.camada} mesmoNo=${d2.mesmoNo} escala=${d2.escala} opacity=${d2.opacity}`);
+      console.log(`  rAF levou ${raf} ms; depois disso a camada ${fechouTarde === null ? 'NAO fechou em 10 s (travada)' : `fechou sozinha em ${fechouTarde} ms (so estava atrasada)`}`);
       console.log(`  popstate vistos: ${JSON.stringify(d1.pop)} (mais ${d2.pop - d1.pop.length} depois)`);
       console.log(`  history antes ${JSON.stringify(histAntes)} → depois {"len":${d1.len},"state":${JSON.stringify(d1.state)}}`);
       console.log(`  estilo: ${JSON.stringify(d1.estilo)}`);
