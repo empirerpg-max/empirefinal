@@ -23,6 +23,14 @@
 //   parte dos 29 é efeito secundário (medir uso, haptic) onde engolir é a escolha certa. Então a
 //   catraca é "nenhum arquivo ganha um novo", para uma tela nova não nascer engolindo erro.
 //
+// Regra 5 — BOTÃO SÓ COM ÍCONE E SEM NOME (catraca por arquivo).
+//   `<button><Send /></button>`: quem usa leitor de tela ouve "botão" e mais nada. Vale para o
+//   Voltar de uma tela, o Anterior/Próxima do player, os Enviar. A conferência olha o CONTEÚDO
+//   INTEIRO do botão, não a abertura da tag: um `{enviando ? "Salvando..." : "Publicar"}` antes
+//   do ícone É nome, e a primeira versão desta regra acusava esses botões por não olhar ali.
+//   Tem nome quando: `aria-label`, `title`, `aria-labelledby`, um `sr-only`, ou qualquer texto
+//   que sobre depois de tirar as tags de ícone.
+//
 // Regra 2 — PLACEHOLDER COMO ÚNICO RÓTULO (relatório).
 //   `<input placeholder="Nome">` sem rótulo visível nem `aria-label`: o rótulo some assim que a
 //   pessoa digita, e o leitor de tela pode não anunciar nada.
@@ -98,16 +106,84 @@ export function erroEngolido(texto?: (rel: string) => string, lista?: string[]):
   return fora;
 }
 
-const INPUT = /<input\b[^>]*>/g;
+/**
+ * Fim da abertura de uma tag JSX que começa em `i`: o `>` no nível de fora.
+ * Escrito à mão porque `<tag[^>]*>` ERRA em JSX: para no `>` da seta de
+ * `onChange={(e) => ...}` e devolve meia tag. Foi assim que a regra do placeholder deixou
+ * passar os campos de /tours e do chat da TV, que têm `onChange` antes do `placeholder`.
+ * Conta chaves e pula o que está entre aspas.
+ */
+export function fimDaAbertura(txt: string, i: number): number {
+  let chaves = 0;
+  let aspas = "";
+  for (let k = i; k < txt.length; k++) {
+    const c = txt[k];
+    if (aspas) {
+      if (c === aspas && txt[k - 1] !== "\\") aspas = "";
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") aspas = c;
+    else if (c === "{") chaves++;
+    else if (c === "}") chaves--;
+    else if (c === ">" && chaves === 0) return k;
+  }
+  return -1;
+}
+
+/** Cada tag `<nome ...>` do texto: seus atributos e onde a abertura acaba. */
+function* tags(txt: string, nome: string): Generator<{ atributos: string; fim: number; inicio: number }> {
+  const re = new RegExp(`<${nome}\\b`, "g");
+  for (const m of txt.matchAll(re)) {
+    const fim = fimDaAbertura(txt, m.index);
+    if (fim < 0) continue;
+    yield { atributos: txt.slice(m.index + nome.length + 1, fim), fim, inicio: m.index };
+  }
+}
+
+/** Texto que um leitor de tela anunciaria: 2+ letras seguidas. */
+const TEM_LETRAS = /[A-Za-zÀ-ÿ]{2,}/;
+export function botaoSemNome(texto?: (rel: string) => string, lista?: string[]): Array<{ arquivo: string; icone: string; age: boolean }> {
+  const ler = texto ?? ((rel: string) => readFileSync(join(RAIZ, rel), "utf8"));
+  const out: Array<{ arquivo: string; icone: string; age: boolean }> = [];
+  for (const rel of lista ?? arquivos()) {
+    const txt = ler(rel);
+    for (const { atributos, fim } of tags(txt, "button")) {
+      if (/aria-label|aria-labelledby|\btitle=/.test(atributos)) continue;
+      const corte = txt.indexOf("</button>", fim);
+      if (corte < 0) continue;
+      const dentro = txt.slice(fim + 1, corte);
+      if (/<button\b/.test(dentro)) continue; // o fecho achado é de um botão de dentro
+      if (/sr-only/.test(dentro)) continue;
+      // Tira as tags (ícone e qualquer elemento) e os comentários; o que sobra é o que se lê.
+      const sobra = dentro.replace(/<[^>]*>/g, " ").replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, " ");
+      if (TEM_LETRAS.test(sobra)) continue;
+      // Sobrou uma expressão: o rótulo pode ser dinâmico (`<RotuloPilula>{r}</RotuloPilula>`,
+      // nas pílulas do Beta). Numa catraca vale mais deixar passar do que acusar quem fez certo.
+      if (/\{[^}]*\w[^}]*\}/.test(sobra)) continue;
+      const icone = dentro.match(/<([A-Z]\w+)/)?.[1];
+      if (!icone) continue; // botão sem ícone e sem texto é outro problema, não este
+      // `age`: tem ação. Sem ação é botão decorativo — outro defeito, que nome nenhum conserta.
+      out.push({ arquivo: rel, icone, age: /onClick|onPointer|type="submit"/.test(atributos) });
+    }
+  }
+  return out;
+}
+
 /** `<input>` cujo placeholder é o único rótulo. Não acusa quem tem aria-label, aria-labelledby ou id (que um <label htmlFor> pode citar). */
 export function placeholderSemRotulo(texto?: (rel: string) => string, lista?: string[]): Array<{ arquivo: string; trecho: string }> {
   const ler = texto ?? ((rel: string) => readFileSync(join(RAIZ, rel), "utf8"));
   const out: Array<{ arquivo: string; trecho: string }> = [];
   for (const rel of lista ?? arquivos()) {
-    for (const tag of ler(rel).match(INPUT) ?? []) {
-      if (!/placeholder=/.test(tag)) continue;
-      if (/aria-label|aria-labelledby|\bid=/.test(tag)) continue;
-      out.push({ arquivo: rel, trecho: tag.replace(/\s+/g, " ").slice(0, 110) });
+    const txt = ler(rel);
+    for (const { atributos, inicio } of tags(txt, "input")) {
+      if (!/placeholder=/.test(atributos)) continue;
+      if (/aria-label|aria-labelledby|\bid=/.test(atributos)) continue;
+      // Dentro de um <label> aberto: o texto do label É o rótulo, e o navegador liga os dois
+      // sozinho. Sem isto a regra acusava quem fez certo (os dois campos do Beta, 15/12).
+      const antes = txt.slice(0, inicio);
+      if (antes.lastIndexOf("<label") > antes.lastIndexOf("</label>")) continue;
+      const ph = atributos.match(/placeholder=(\{[^}]*\}|"[^"]*"|'[^']*')/)?.[1] ?? "";
+      out.push({ arquivo: rel, trecho: `placeholder=${ph}`.replace(/\s+/g, " ").slice(0, 80) });
     }
   }
   return out;
@@ -125,6 +201,13 @@ export function caixaAltaEspacada(texto?: (rel: string) => string, lista?: strin
   return fora;
 }
 
+/** Quantos por arquivo, para catraca de "nenhum arquivo ganha mais". */
+function porArquivo(itens: Array<{ arquivo: string }>): Record<string, number> {
+  const r: Record<string, number> = {};
+  for (const i of itens) r[i.arquivo] = (r[i.arquivo] ?? 0) + 1;
+  return r;
+}
+
 const chave = (e: ErroMudo) => `${e.arquivo} :: ${e.estado}`;
 
 if (import.meta.main) {
@@ -132,41 +215,63 @@ if (import.meta.main) {
   const agora = erroViraVazio();
 
   const engolido = erroEngolido();
+  const semRotulo = porArquivo(placeholderSemRotulo());
+  const semNome = porArquivo(botaoSemNome().filter((b) => b.age));
   if (args.includes("--gravar")) {
-    writeFileSync(ARQUIVO_CATRACA, JSON.stringify({ erroViraVazio: agora.map(chave), erroEngolido: engolido }, null, 2) + "\n");
-    console.log(`Gravado: ${agora.length} erro(s) nunca mostrado(s); ${Object.values(engolido).reduce((a, b) => a + b, 0)} engolido(s) em ${Object.keys(engolido).length} arquivo(s).`);
+    writeFileSync(
+      ARQUIVO_CATRACA,
+      JSON.stringify({ erroViraVazio: agora.map(chave), erroEngolido: engolido, placeholderSemRotulo: semRotulo, botaoSemNome: semNome }, null, 2) + "\n",
+    );
+    const soma = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+    console.log(`Gravado: ${agora.length} erro(s) nunca mostrado(s); ${soma(engolido)} engolido(s); ${soma(semRotulo)} campo(s) sem rótulo; ${soma(semNome)} botão(ões) sem nome.`);
     process.exit(0);
   }
 
-  const gravado: { erroViraVazio: string[]; erroEngolido: Record<string, number> } = (() => {
+  type Gravado = {
+    erroViraVazio: string[];
+    erroEngolido: Record<string, number>;
+    placeholderSemRotulo: Record<string, number>;
+    botaoSemNome: Record<string, number>;
+  };
+  const vazio: Gravado = { erroViraVazio: [], erroEngolido: {}, placeholderSemRotulo: {}, botaoSemNome: {} };
+  const gravado: Gravado = (() => {
     try {
-      return JSON.parse(readFileSync(ARQUIVO_CATRACA, "utf8"));
+      return { ...vazio, ...JSON.parse(readFileSync(ARQUIVO_CATRACA, "utf8")) };
     } catch {
-      return { erroViraVazio: [], erroEngolido: {} };
+      return vazio;
     }
   })();
+  /** Arquivos que ganharam mais do que tinham. */
+  const piorou = (agora: Record<string, number>, antes: Record<string, number>) =>
+    Object.entries(agora).filter(([f, n]) => n > (antes[f] ?? 0));
+  const soma = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
   const antes = gravado.erroViraVazio ?? [];
 
-  console.log("== Regra 2: placeholder como único rótulo (relatório) ==");
-  const ph = placeholderSemRotulo();
-  console.log(ph.length === 0 ? "  nenhum" : ph.map((x) => `  ${x.arquivo}: ${x.trecho}`).join("\n"));
+  console.log("== Regra 2: campo sem rótulo nenhum (CATRACA por arquivo) ==");
+  const piores2 = piorou(semRotulo, gravado.placeholderSemRotulo);
+  console.log(`  ${soma(semRotulo)} em ${Object.keys(semRotulo).length} arquivo(s)`);
+  for (const [f, n] of piores2) console.log(`  PIOROU  ${f}: ${gravado.placeholderSemRotulo[f] ?? 0} -> ${n}`);
+
+  console.log("\n== Regra 5: botão só-ícone que age, sem nome (CATRACA por arquivo) ==");
+  const piores5 = piorou(semNome, gravado.botaoSemNome);
+  console.log(`  ${soma(semNome)} em ${Object.keys(semNome).length} arquivo(s)`);
+  for (const [f, n] of piores5) console.log(`  PIOROU  ${f}: ${gravado.botaoSemNome[f] ?? 0} -> ${n}`);
 
   const ca = caixaAltaEspacada();
   const total = Object.values(ca).reduce((s, n) => s + n, 0);
   console.log(`\n== Regra 3: caixa alta espaçada (relatório; parte é da marca, ver o chart) ==\n  ${total} uso(s) em ${Object.keys(ca).length} arquivo(s)`);
 
   console.log("\n== Regra 4: erro engolido (`catch` só com console) (CATRACA por arquivo) ==");
-  const piores = Object.entries(engolido).filter(([f, n]) => n > (gravado.erroEngolido?.[f] ?? 0));
-  const totalEng = Object.values(engolido).reduce((a, b) => a + b, 0);
-  console.log(`  ${totalEng} em ${Object.keys(engolido).length} arquivo(s)`);
-  for (const [f, n] of piores) console.log(`  PIOROU  ${f}: ${gravado.erroEngolido?.[f] ?? 0} -> ${n}`);
+  const piores = piorou(engolido, gravado.erroEngolido);
+  console.log(`  ${soma(engolido)} em ${Object.keys(engolido).length} arquivo(s)`);
+  for (const [f, n] of piores) console.log(`  PIOROU  ${f}: ${gravado.erroEngolido[f] ?? 0} -> ${n}`);
 
   console.log('\n== Regra 1: erro gravado e nunca mostrado (CATRACA) ==');
   for (const e of agora) console.log(`  ${antes.includes(chave(e)) ? "conhecido" : "NOVO     "}  ${chave(e)}  [${e.motivo}]`);
   const novos = agora.filter((e) => !antes.includes(chave(e)));
-  if (piores.length > 0) {
-    console.log(`\nPIOROU: ${piores.length} arquivo(s) engolindo mais erro que antes.`);
-    console.log("Um `catch` que só escreve no console deixa o jogador com uma tela que mente.");
+  if (piores.length + piores2.length + piores5.length > 0) {
+    console.log(`\nPIOROU: ${piores.length} arquivo(s) engolindo mais erro, ${piores2.length} com mais campo sem rótulo, ${piores5.length} com mais botão sem nome.`);
+    console.log("Campo sem rótulo e botão só-ícone sem nome: quem usa leitor de tela ouve \"editar texto\" e \"botão\", e mais nada.");
     process.exit(1);
   }
   if (novos.length > 0) {

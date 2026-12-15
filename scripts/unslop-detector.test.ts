@@ -3,7 +3,7 @@
 // que `streamError &&` e `publicasError ?` não eram leitura do estado. Estes testes fixam os dois
 // lados: pega o padrão de verdade E não acusa quem trata o erro.
 import { describe, expect, test } from "bun:test";
-import { caixaAltaEspacada, erroEngolido, erroViraVazio, placeholderSemRotulo } from "./unslop-detector";
+import { botaoSemNome, caixaAltaEspacada, erroEngolido, erroViraVazio, fimDaAbertura, placeholderSemRotulo } from "./unslop-detector";
 
 const comArquivos = (arquivos: Record<string, string>) => ({
   ler: (rel: string) => arquivos[rel] ?? "",
@@ -75,9 +75,28 @@ describe('erro gravado e nunca mostrado ("erro vira vazio")', () => {
   });
 });
 
+describe("ler a abertura de uma tag JSX", () => {
+  test("não para no > da seta de uma arrow function", () => {
+    // Foi este o erro que escondeu a maior parte dos achados até 15/12: `<input[^>]*>` para no
+    // `>` de `(e) =>` e devolve meia tag, então um placeholder depois do onChange some.
+    const txt = `<input onChange={(e) => set(e.target.value)} placeholder="Nome" />`;
+    expect(txt.slice(0, fimDaAbertura(txt, 0) + 1)).toBe(txt);
+  });
+
+  test("não para no > dentro de uma string", () => {
+    const txt = `<input placeholder="a > b" />`;
+    expect(txt.slice(0, fimDaAbertura(txt, 0) + 1)).toBe(txt);
+  });
+});
+
 describe("placeholder como único rótulo", () => {
   test("acusa input só com placeholder", () => {
     const { ler, lista } = comArquivos({ "G.tsx": `<input type="text" placeholder="Pesquisar" value={b} />` });
+    expect(placeholderSemRotulo(ler, lista)).toHaveLength(1);
+  });
+
+  test("acusa mesmo com um onChange antes do placeholder", () => {
+    const { ler, lista } = comArquivos({ "G2.tsx": `<input onChange={(e) => setX(e.target.value)} placeholder="Pesquisar" />` });
     expect(placeholderSemRotulo(ler, lista)).toHaveLength(1);
   });
 
@@ -90,9 +109,57 @@ describe("placeholder como único rótulo", () => {
     expect(placeholderSemRotulo(ler, lista)).toEqual([]);
   });
 
+  test("não acusa input dentro de <label> com texto", () => {
+    const { ler, lista } = comArquivos({
+      "H2.tsx": `<label className="grid gap-1.5"><span>Manchete</span><input placeholder="Manchete impactante..." /></label>`,
+    });
+    expect(placeholderSemRotulo(ler, lista)).toEqual([]);
+  });
+
+  test("volta a acusar depois que o label fechou", () => {
+    const { ler, lista } = comArquivos({
+      "H3.tsx": `<label><span>A</span><input placeholder="a" /></label><input placeholder="b" />`,
+    });
+    expect(placeholderSemRotulo(ler, lista)).toHaveLength(1);
+  });
+
   test("não acusa input sem placeholder nenhum", () => {
     const { ler, lista } = comArquivos({ "I.tsx": `<input type="file" onChange={x} />` });
     expect(placeholderSemRotulo(ler, lista)).toEqual([]);
+  });
+});
+
+describe("botão só com ícone e sem nome", () => {
+  test("acusa, e marca que age", () => {
+    const { ler, lista } = comArquivos({ "N.tsx": `<button onClick={enviar}><Send className="size-4" /></button>` });
+    expect(botaoSemNome(ler, lista)).toEqual([{ arquivo: "N.tsx", icone: "Send", age: true }]);
+  });
+
+  test("acusa mesmo com uma arrow function no onClick", () => {
+    const { ler, lista } = comArquivos({ "N2.tsx": `<button onClick={() => vai(1)}><ChevronLeft /></button>` });
+    expect(botaoSemNome(ler, lista)).toHaveLength(1);
+  });
+
+  test("marca age: false quando o botão não faz nada", () => {
+    const { ler, lista } = comArquivos({ "N3.tsx": `<button className="py-2"><Grid3x3 /></button>` });
+    expect(botaoSemNome(ler, lista)[0].age).toBe(false);
+  });
+
+  test.each([
+    ["aria-label", `<button aria-label="Enviar" onClick={x}><Send /></button>`],
+    ["title", `<button title="Enviar" onClick={x}><Send /></button>`],
+    ["texto junto do ícone", `<button onClick={x}><Send /> Enviar</button>`],
+    ["texto antes do ícone, numa expressão", `<button onClick={x}>{salvando ? "Salvando..." : "Publicar"} <Send /></button>`],
+    ["rótulo dinâmico", `<button onClick={x}><Indicador ativa={a} /><Rotulo>{nome}</Rotulo></button>`],
+    ["sr-only", `<button onClick={x}><Send /><span className="sr-only">Enviar</span></button>`],
+  ])("não acusa botão com %s", (_nome, codigo) => {
+    const { ler, lista } = comArquivos({ "O.tsx": codigo });
+    expect(botaoSemNome(ler, lista)).toEqual([]);
+  });
+
+  test("não acusa botão sem ícone nenhum", () => {
+    const { ler, lista } = comArquivos({ "P.tsx": `<button onClick={x}><div className="dot" /></button>` });
+    expect(botaoSemNome(ler, lista)).toEqual([]);
   });
 });
 

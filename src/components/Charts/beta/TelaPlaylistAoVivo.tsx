@@ -248,8 +248,11 @@ function ListaAudioPlaylistBeta({ id, playlist, erro, onTentarDeNovo, onFechar }
         </button>
         <div className="flex items-center gap-2 flex-1 min-w-0 bg-superficie-1 rounded-xl px-3 py-2.5">
           <Search className="size-4 text-texto-secundario-2 shrink-0" />
+          {/* `aria-label`: sem ele quem usa leitor de tela ouve só "editar texto" — o placeholder
+              some assim que a pessoa digita e não conta como rótulo (unslop, 15/12). */}
           <input
             type="text"
+            aria-label="Pesquisar nesta lista"
             placeholder="Pesquisar nesta lista..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
