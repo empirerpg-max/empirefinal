@@ -871,7 +871,11 @@ export async function createSongController(request: Request): Promise<Response> 
       // Single, Tipo de Música, ÁLBUM, "", "", ACT PRINCIPAL, ARTISTA 2..6,
       // SUBSTITUIR NOS CHARTS?, Por qual música?, ENVIAR.
       // B, C, D, E, F, G, H, I, J, K, L, M, N, O, P
-      await googleSheetsService.registrosCharts.updateValues(
+      // Aba cheia: cria linhas antes (ver registrarNoRegistroDeMusica).
+      if (targetRow > (registroRows?.length || 0)) {
+        await googleSheetsService.registrosCharts.ensureRowCapacity("REGISTRO DE MÚSICA", targetRow);
+      }
+      const registrou = await googleSheetsService.registrosCharts.updateValues(
         "REGISTRO DE MÚSICA",
         `B${targetRow}:P${targetRow}`,
         [
@@ -894,6 +898,10 @@ export async function createSongController(request: Request): Promise<Response> 
           ],
         ],
       );
+      // updateValues devolve false em vez de lançar — antes a falha sumia calada.
+      if (!registrou) {
+        throw new Error(`Falha ao gravar "${fullTitle}" em REGISTRO DE MÚSICA (linha ${targetRow}).`);
+      }
     } catch (err) {
       console.warn("[createSongController] Erro ao gravar em REGISTRO DE MÚSICA:", err);
     }
@@ -1682,6 +1690,12 @@ export async function registrarNoRegistroDeMusica(p: {
       }
     } else if (!registroRows || registroRows.length === 0) {
       targetRow = 2;
+    }
+
+    // Aba cheia: sem linha sobrando na grade, gravar depois da última linha
+    // falha sempre ("TED - end of route", 15/12: 39 linhas, todas ocupadas).
+    if (targetRow > (registroRows?.length || 0)) {
+      await googleSheetsService.registrosCharts.ensureRowCapacity("REGISTRO DE MÚSICA", targetRow);
     }
 
     const ok = await googleSheetsService.registrosCharts.updateValues(
