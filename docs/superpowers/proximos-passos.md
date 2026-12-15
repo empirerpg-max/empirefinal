@@ -41,6 +41,27 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+41. **Detector por arquivo mente; detector por variável acerta.** Na fase 7 a primeira versão da
+    regra "erro vira vazio" perguntava se o ARQUIVO comparava com `"error"` em algum lugar:
+    acusou 12 arquivos, dos quais **10 eram falsos positivos** — ela não reconhecia
+    `streamError &&` nem `publicasError ?` como leitura do estado. Por variável (cada
+    `setFooErro(true)`, o `fooErro` é lido em alguma linha fora da declaração?) deu exatamente os
+    2 que a revisão de 01/12 achou à mão, e nada mais. Regra de detector nova: **escrever o teste
+    dos DOIS lados** (pega o padrão de verdade, não acusa quem trata certo) antes de confiar no
+    número. São 18 testes em `scripts/unslop-detector.test.ts` por causa disto.
+42. **Roteiro de navegador roda contra o `dist`: mudou `src`, reconstrói antes.** Na fase 7
+    perdi uma rodada inteira investigando por que um conserto "não funcionava" — o servidor
+    servia o build anterior à mudança. `conferirServidorNoDist` confere que o servidor serve
+    AQUELE dist, não que o dist esteja em dia com o `src`. Depois de mexer no `src`: parar os
+    laços (aprendizado 31), `bun run build`, subir de novo, só então rodar o roteiro.
+43. **Antes de desenhar um estado de erro, conferir se o erro CHEGA.** Em `MeusArtistas.tsx` o
+    estado de erro era inalcançável: `api.meusArtistas` engole a falha por padrão
+    (`.catch(() => null)`), então o `.catch` da tela nunca corria e o conserto teria ficado
+    decorativo — passaria em revisão de código e falharia no app. A api já tinha
+    `opts.lancarErro` para isso. Vale a pergunta sempre: a camada entre a rede e a tela deixa a
+    falha passar? Quem prova isso é o roteiro de navegador com a rede caída, não a leitura do
+    diff.
+
 40. **Reprovação de pixel que não reproduz isolada é ruído do ambiente — e isso se PROVA
     repetindo, não se supõe.** Em 15/12 (fase 6) a etapa `social-pecas-antigas` reprovou com
     `anterior 1300 composer/story: 15 px diferentes` numa caixa de 2 px de largura por 191 de
