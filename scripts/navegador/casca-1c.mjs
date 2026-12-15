@@ -1072,44 +1072,38 @@ if (quer('player')) {
     await rec(p, `${w}px abrir empurra 1 entrada no histórico`, (await p.evaluate(() => history.length)) === len0 + 1 && (await loc(p)) === url0, await p.evaluate(() => history.length));
     // Esta checagem reprova de vez em quando (15/12: ~3 em 13 rodadas, a 768 e 1300 px) e a
     // evidência "camada: 1" não diz se a camada NUNCA fechou ou se fechou e REABRIU — causas
-    // opostas. Por isso a linha do tempo fica sempre armada e só é impressa quando reprova:
-    // marca de 50 em 50 ms qual nó é a camada (id próprio: nó novo = remontou) e o `history.state`,
-    // mais todos os popstate. Só `querySelector` no tique (não força recálculo de estilo nem
-    // mexe no tempo); estilo e medida só no fim, se tiver reprovado.
-    await p.evaluate((sel) => {
-      window.__linha = []; window.__pop = []; window.__nos = 0;
-      const t0 = performance.now();
-      const ver = () => {
-        const el = document.querySelector(sel);
-        if (el && !el.__diagId) { window.__nos++; el.__diagId = window.__nos; }
-        window.__linha.push([Math.round(performance.now() - t0), el ? el.__diagId : 0, JSON.stringify(history.state ?? null).slice(0, 90)]);
-      };
-      ver();
-      window.__timer = setInterval(ver, 50);
-      addEventListener('popstate', (e) => window.__pop.push([Math.round(performance.now() - t0), JSON.stringify(e.state ?? null).slice(0, 90)]));
+    // opostas, em lugares opostos do código. O que separa as duas é a IDENTIDADE do nó: antes do
+    // voltar marcamos o nó da camada; se o que sobrou ainda tem a marca, é o mesmo nó e ele nunca
+    // desmontou; se não tem, a camada fechou e uma nova abriu.
+    // Medir isto NÃO pode mexer no tempo: uma primeira versão vigiava a camada de 50 em 50 ms e a
+    // reprovação sumiu (0 em 6 rodadas, contra ~3 em 13 sem vigia) — a vigia mascarava a corrida.
+    // Por isso aqui não há vigia nenhuma: uma marca escrita no nó (uma atribuição), um ouvinte de
+    // popstate que só empilha o state, e toda a leitura depois, e só se tiver reprovado.
+    const histAntes = await p.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (el) el.__diagMarcado = true;
+      window.__pop = [];
+      addEventListener('popstate', (e) => window.__pop.push(JSON.stringify(e.state ?? null).slice(0, 90)));
+      return { len: history.length, state: JSON.stringify(history.state ?? null).slice(0, 90) };
     }, CAMADA);
     await p.goBack(); await p.waitForTimeout(700);
     const depois = { camada: await p.locator(CAMADA).count(), url: await loc(p), mini: await p.locator(MINI).count(), tela: await p.locator('#app-scroll').innerText().then((t) => t.slice(0, 40)), audio: await audio(p) };
     if (depois.camada !== 0) {
-      await p.waitForTimeout(1800);
-      const d = await p.evaluate((sel) => {
-        clearInterval(window.__timer);
-        const l = window.__linha;
+      const d1 = await p.evaluate((sel) => {
         const el = document.querySelector(sel);
         const cs = el ? getComputedStyle(el) : null;
         return {
-          nos: window.__nos, tiques: l.length, pop: window.__pop,
-          // Só as mudanças: nó que entra/sai e state que troca.
-          mudancas: l.filter((x, i) => i === 0 || x[1] !== l[i - 1][1] || x[2] !== l[i - 1][2]),
-          fim: l[l.length - 1],
+          mesmoNo: !!el?.__diagMarcado, pop: window.__pop,
+          len: history.length, state: JSON.stringify(history.state ?? null).slice(0, 90),
           estilo: cs ? { opacity: cs.opacity, visibility: cs.visibility, pointerEvents: cs.pointerEvents, escala: cs.transform.replace(/matrix\(|\)|\s/g, '').split(',')[0] } : null,
         };
       }, CAMADA);
-      console.log(`DIAG voltar ${w}px: ${d.nos} nó(s) de camada em ${d.tiques} tiques; estilo no fim ${JSON.stringify(d.estilo)}`);
-      console.log(`  popstate: ${JSON.stringify(d.pop)}`);
-      console.log(`  mudanças [ms, nó, history.state]: ${JSON.stringify(d.mudancas)}`);
-    } else {
-      await p.evaluate(() => clearInterval(window.__timer));
+      await p.waitForTimeout(2500);
+      const d2 = await p.evaluate((sel) => { const el = document.querySelector(sel); return { camada: el ? 1 : 0, mesmoNo: !!el?.__diagMarcado, pop: window.__pop.length }; }, CAMADA);
+      console.log(`DIAG voltar ${w}px: ${d1.mesmoNo ? 'MESMO nó (nunca desmontou)' : 'nó NOVO (fechou e reabriu)'}; +2,5 s: camada=${d2.camada} mesmoNo=${d2.mesmoNo}`);
+      console.log(`  popstate vistos: ${JSON.stringify(d1.pop)} (mais ${d2.pop - d1.pop.length} depois)`);
+      console.log(`  history antes ${JSON.stringify(histAntes)} → depois {"len":${d1.len},"state":${JSON.stringify(d1.state)}}`);
+      console.log(`  estilo: ${JSON.stringify(d1.estilo)}`);
     }
     await rec(p, `${w}px 1 voltar fecha só o "Tocando agora" (mesma tela embaixo, música tocando)`, depois.camada === 0 && depois.url === url0 && depois.mini === 1 && depois.audio && !depois.audio.paused, depois);
     // Leitor de tela e teclado: capa + título são um <button> de verdade (nome com a faixa), irmão
