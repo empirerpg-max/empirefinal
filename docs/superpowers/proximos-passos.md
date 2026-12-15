@@ -41,7 +41,7 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
-44. **`<tag[^>]*>` não lê JSX: para no `>` da seta.** Custou-me dar ao dono dois números
+45. **`<tag[^>]*>` não lê JSX: para no `>` da seta.** Custou-me dar ao dono dois números
     errados na fase 7 ("4 campos e 15 botões") quando os reais eram 108 e 51. Em
     `<input onChange={(e) => set(x)} placeholder="Nome" />` o `[^>]*` termina no `>` de `(e) =>`,
     então tudo o que vem depois — inclusive o `placeholder` — fica fora do que a regra enxerga.
@@ -49,26 +49,41 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     anda caractere a caractere contando `{}` e pulando o que está entre aspas. Teste que prende
     isso em `unslop-detector.test.ts`, "não para no > da seta de uma arrow function". **Antes de
     dar um número ao dono, conferir a regra que o produziu contra 2 ou 3 casos reais à mão.**
-41. **Detector por arquivo mente; detector por variável acerta.** Na fase 7 a primeira versão da
-    regra "erro vira vazio" perguntava se o ARQUIVO comparava com `"error"` em algum lugar:
-    acusou 12 arquivos, dos quais **10 eram falsos positivos** — ela não reconhecia
-    `streamError &&` nem `publicasError ?` como leitura do estado. Por variável (cada
-    `setFooErro(true)`, o `fooErro` é lido em alguma linha fora da declaração?) deu exatamente os
-    2 que a revisão de 01/12 achou à mão, e nada mais. Regra de detector nova: **escrever o teste
-    dos DOIS lados** (pega o padrão de verdade, não acusa quem trata certo) antes de confiar no
-    número. São 18 testes em `scripts/unslop-detector.test.ts` por causa disto.
-42. **Roteiro de navegador roda contra o `dist`: mudou `src`, reconstrói antes.** Na fase 7
-    perdi uma rodada inteira investigando por que um conserto "não funcionava" — o servidor
-    servia o build anterior à mudança. `conferirServidorNoDist` confere que o servidor serve
-    AQUELE dist, não que o dist esteja em dia com o `src`. Depois de mexer no `src`: parar os
-    laços (aprendizado 31), `bun run build`, subir de novo, só então rodar o roteiro.
-43. **Antes de desenhar um estado de erro, conferir se o erro CHEGA.** Em `MeusArtistas.tsx` o
+44. **Antes de desenhar um estado de erro, conferir se o erro CHEGA.** Em `MeusArtistas.tsx` o
     estado de erro era inalcançável: `api.meusArtistas` engole a falha por padrão
     (`.catch(() => null)`), então o `.catch` da tela nunca corria e o conserto teria ficado
     decorativo — passaria em revisão de código e falharia no app. A api já tinha
     `opts.lancarErro` para isso. Vale a pergunta sempre: a camada entre a rede e a tela deixa a
     falha passar? Quem prova isso é o roteiro de navegador com a rede caída, não a leitura do
     diff.
+43. **Roteiro de navegador roda contra o `dist`: mudou `src`, reconstrói antes.** Na fase 7
+    perdi uma rodada inteira investigando por que um conserto "não funcionava" — o servidor
+    servia o build anterior à mudança. `conferirServidorNoDist` confere que o servidor serve
+    AQUELE dist, não que o dist esteja em dia com o `src`. Depois de mexer no `src`: parar os
+    laços (aprendizado 31), `bun run build`, subir de novo, só então rodar o roteiro.
+42. **Detector por arquivo mente; detector por variável acerta.** Na fase 7 a primeira versão da
+    regra "erro vira vazio" perguntava se o ARQUIVO comparava com `"error"` em algum lugar:
+    acusou 12 arquivos, dos quais **10 eram falsos positivos** — ela não reconhecia
+    `streamError &&` nem `publicasError ?` como leitura do estado. Por variável (cada
+    `setFooErro(true)`, o `fooErro` é lido em alguma linha fora da declaração?) deu exatamente os
+    2 que a revisão de 01/12 achou à mão, e nada mais. Regra de detector nova: **escrever o teste
+    dos DOIS lados** (pega o padrão de verdade, não acusa quem trata certo) antes de confiar no
+    número. São 33 testes em `scripts/unslop-detector.test.ts` por causa disto.
+41. **O `anterior-igual` conta QUANTOS pixels diferem, não POR QUANTO — e por isso um
+    logotipo mal rasterizado reprova enquanto um erro gritante de 1 px passaria.** Em 15/12,
+    na esteira que conferiu o merge da fase 6, `empire_play_forum-1300-admin` reprovou com
+    **218 px**. Os recortes que o próprio comparador salva
+    (`scripts/navegador/saida/anterior-diff/<etapa>/*.recorte-*.png`) mostram a MESMA coroa do
+    cabeçalho, e a caixa (`*.caixa.txt`) é `x 30..53, y 14..47` — 24×34, o tamanho do logo.
+    Medindo canal a canal: **maior diferença 23 de 255 (9%), média 5,7 (2%)** — antialiasing,
+    nada que olho humano veja. Como `RUIDO_MAX_PX` é 50 **pixels**, 218 pixels quase idênticos
+    estouram, e uma troca de cor de verdade em 40 pixels não estouraria. Receita para a próxima
+    reprovação de pixel, nesta ordem e antes de tocar em código: (1) ler `*.caixa.txt` — o
+    tamanho da caixa já diz se é um elemento ou a tela; (2) abrir os dois recortes; (3) medir a
+    maior diferença de canal com `sharp` — abaixo de ~30 é rasterização, não conteúdo;
+    (4) repetir o cenário isolado (aprendizado 40). **Melhoria pendente de decisão do dono:**
+    fazer o comparador pesar a MAGNITUDE (ex.: ignorar pixel com diferença de canal < 30 e
+    reprovar a partir de 1 pixel com diferença grande) em vez de contar pixels.
 
 40. **Reprovação de pixel que não reproduz isolada é ruído do ambiente — e isso se PROVA
     repetindo, não se supõe.** Em 15/12 (fase 6) a etapa `social-pecas-antigas` reprovou com
@@ -441,7 +456,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **4b — Social único (redesenho do Social)** | ✅ **no main (13/12, com o OK do dono, merge `55660ff`)**. Troca o desenho do Social do Beta pelo da fusão aprovada em 10/12 (protótipo `docs/superpowers/prototipos/2026-12-10-social-unico.html`): cartão de duas densidades, trilho de ações em vidro, pílula de identidade grudada, grade alta, perfil único, folha de comentários, "Quem curtiu de verdade", tela do post, escolha do enquadramento da foto e, a pedido do dono no meio da fase, os Vídeos no computador no estilo da página do TikTok. Só no Beta; a versão anterior não muda um pixel; não mexe no backend do Social. Estado, conferência e pendências na seção "Estado da fase 4b" abaixo; plano em `docs/superpowers/plans/2026-12-12-fase-4b-social-unico.md`; peças e regras em `docs/beta-fundacoes.md`, "Fase 4b" |
 | **D — Desempenho e fluidez do app inteiro** | ✅ **no main (09/12, com o OK do dono, fast-forward até `8b817f0`)**. Três entregas: D-I medição e inventário, D-II cache no KV e D1, D-III percepção de velocidade (`EsqueletoTela`). Conferência que autorizou: `conferir-tv.sh` em TUDO OK, 58 etapas, `anterior-igual` 0 diferença em 68 combinações contra o merge-base `0e56c0a7`. **A revisão final de branch inteira ficou guardada para o fim** (decisão do dono, 09/12): entra na "Revisão geral do app inteiro" em "Depois de tudo no main". Histórico: Plano em `docs/superpowers/plans/2026-12-08-fase-d-desempenho.md`, **plano aprovado pelo dono em 08/12 ("confirmado"), com as cinco respostas P1–P5 nos padrões recomendados**; começar pela Task 1 (medidor de custo por pedido e inventário das leituras). Três achados já levantados: sino lê a aba de notificações inteira sem cache em toda tela, tópico do Fórum lê 4 abas inteiras, Social lê `SOCIAL_POSTS` inteira a cada curtida (esse é da fase 4) |
 | **5 — Modo claro** | ✅ **no main (14/12, com o OK do dono, avanço direto até `5789cfa3`)**. Só ADICIONA um tema claro: o app de sempre vira o **ORIGINAL** e não muda um pixel. Esteira completa em TUDO OK; a única reprovação é a passada de contraste do ESCURO, que é pré-existente e o dono mandou não mexer (seção "Pendência (13/12)"). Fechamento, números e a regra de escopo na seção "Fechamento da fase 5" abaixo |
-| **6 — Limpeza** | ✅ **no main (15/12, com o OK do dono, avanço direto até `711fd2dd`)**. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos apagados e 2 editados — **9.284 linhas removidas e 0 acrescentadas**, medido com `git diff --numstat`. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo. **O merge trouxe junto a varredura do Modo claro** (16 commits que entraram no main enquanto a fase corria): dois conflitos, os dois resolvidos mantendo OS DOIS LADOS (a etapa "arquivo morto" junto das etapas "rota sem cena" e "branco cru sobre superfície" no `conferir-tv.sh`; a guarda `existsSync` junto do nome de arquivo entre aspas no `original-intocado.test.ts`) |
+| **6 — Limpeza** | ✅ **no main (15/12, com o OK do dono, avanço direto até `711fd2dd`)**. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos apagados e 2 editados — **9.284 linhas removidas e 0 acrescentadas**, medido com `git diff --numstat`. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo. **O merge trouxe junto a varredura do Modo claro** (16 commits que entraram no main enquanto a fase corria): dois conflitos, os dois resolvidos mantendo OS DOIS LADOS (a etapa "arquivo morto" junto das etapas "rota sem cena" e "branco cru sobre superfície" no `conferir-tv.sh`; a guarda `existsSync` junto do nome de arquivo entre aspas no `original-intocado.test.ts`). ⚠️ **Depois do merge, a etapa `tv-beta-auditoria` reprova com 1608/1768 (160 falhas), não com 1119/1128 (9)** — e isso NÃO é regressão: a varredura cadastrou 20 telas novas na auditoria, então ela passou a medir 1768 checagens em vez de 1128, e as telas recém-cadastradas já vinham com falha. 1608/1768 é exatamente o número que a própria varredura mediu e registrou na seção "Verificação final da varredura (14/12)" (coluna ESCURO): 62 de contraste, 89 de alvo de toque e 9 de texto cortado, todas pré-existentes no app escuro. Quem rodar a esteira daqui em diante compara com **1608/1768**, não com 1119/1128. ⚠️ **Segunda reprovação herdada do main: a etapa "contraste de não-texto (prova da sonda)" dá 19/21.** A varredura ensinou a `sonda-cor.mjs` a MEDIR degradê (cegueira 2) e não atualizou as duas provas de `scripts/navegador/contraste-nao-texto.mjs` que ainda exigem o comportamento antigo ("degradê vai para não sei medir"). Provado: a fase 6 não tocou em nenhum dos dois arquivos (`git diff --numstat 3cb6b1cf 35ba362b --` nos dois: vazio) e a etapa rodada no main puro (`1a830e73`, numa worktree, sem uma linha da fase 6) dá **as MESMAS duas falhas e o mesmo 19/21**. Conserto (não feito: fora do escopo da fase 6, decisão do dono): atualizar a expectativa das duas provas para o comportamento novo |
 | **7 — Unslop + liquid glass** | **em andamento** no ramo `claude/gallant-archimedes-spm7ge` (nada no main). **Vidro:** deslize para publicar em "Publicar faixa" e barra de envio com porcentagem real nos três envios de arquivo (editor de lançamento e os dois do Social); trilho do Social e sala da TV descartados pelo dono. **Unslop:** detector automático em `scripts/unslop-detector.ts` (5 regras, 33 testes, catracas em `scripts/navegador/unslop-erro-vira-vazio.json`) e os 3 Críticos de 01/12 consertados — a falha de leitura parou de aparecer como "você não tem nada" em Biblioteca, MeusArtistas e NotificationBell, com roteiro `unslop-erro-visivel.mjs` na esteira. `anterior-igual` 0 diferenças em 24 combinações. **Decidido pelo dono em 15/12 (caminho 1):** os 108 campos sem rótulo e 51 botões só-ícone sem nome ficam para quando o Beta for o oficial — estão escritos em `docs/superpowers/projetos/aposentar-versao-anterior.md`, seção 5, com a lista por arquivo em `scripts/navegador/unslop-erro-vira-vazio.json`. São quase todos do app original e `aria-label` muda o HTML que o `anterior-igual` compara; o Beta está em 0 e 0, e as catracas impedem que cresça |
 | Vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
@@ -596,6 +611,29 @@ tirados do `api.ts`. O 74º despacho `adminDiag*`
 
 A única reprovação é a mesma com que a fase 5 fechou, no mesmo número: os 3 textos de
 contraste baixo do app escuro × 3 larguras. Nada piorou.
+
+**Conferência do MERGE (15/12), depois que a fase 6 entrou no main junto com a varredura
+do claro.** A esteira completa rodou sobre o resultado do merge e o container da sessão a
+derrubou na etapa 87 de ~101; as 18 que faltavam foram rodadas à parte, com os mesmos
+comandos e os mesmos servidores. Veredito: **nenhuma reprovação causada pela fase 6**.
+As nove rodadas de `anterior-igual` passaram (0 diferenças), incluindo Imprensa e Social,
+Metacritic e Empirefork. O que reprovou, e o motivo provado de cada um:
+
+| Reprovou | Por quê | Como foi provado |
+|---|---|---|
+| `tv-beta-auditoria` 1608/1768 | a varredura cadastrou 20 telas novas; as recém-cadastradas já vinham com falha | é o número que a própria varredura registrou (coluna ESCURO): 62 contraste + 89 alvo + 9 cortado |
+| `auditoria do Beta no CLARO` 1644/1768 | idem | número idêntico ao registrado pela varredura |
+| `contraste de não-texto (prova da sonda)` 19/21 | a varredura ensinou a sonda a medir degradê e não atualizou as 2 provas | rodada no main puro (`1a830e73`), sem uma linha da fase 6: as MESMAS 2 falhas |
+| `anterior-igual (catálogo…)` 218 px no fórum | antialiasing do logo (24×34), maior diferença de canal 23/255 | recortes idênticos; etapa inteira repetida isolada: **0 diferenças em 36** (ver aprendizado 41) |
+| `links-2-3` (fórum perdeu `&id=`) | não reproduz | **70/70 OK, 3 de 3** |
+| 5 etapas 2+3 (catálogo, fórum, lançamento, meus-lançamentos, editor) | o `wrangler` caiu no meio e o meu atalho não tinha o "repetir até 3x" que o `conferir-tv.sh` tem | repetidas com a proteção: **as 5 passaram** (lançamento na 2a tentativa) |
+| `casca-1c` (342 pass, 0 falha, depois um elemento nulo no vídeo do player) | **pré-existente**, e fora da esteira (só roda com `LONGOS=1`) | rodado contra o app da BASE (`3cb6b1cf`): **342 pass, 0 falha, o MESMO erro** |
+| `casca-beta` (765 pass, 0 falha, depois clique na aba "Config" estourando 30 s) | **pré-existente**, idem | contra a BASE: **765 pass, 0 falha, o MESMO estouro** |
+
+Ninguém tocou em `src/components/Player/` nesta fase nem na varredura (`git diff --numstat`
+vazio nos dois), que é onde o `casca-1c` quebra. **Pendência nova para o dono decidir:** as
+duas etapas longas (`casca-1c` e `casca-beta`) reprovam no app de hoje E no de antes; como
+não entram na esteira normal, ninguém via.
 
 **A esteira rodou TRÊS vezes nesta fase** (a 2a porque a onda de correções da revisão
 mexeu no `backend/src/routes/api.ts`, que roda no servidor; a 3a porque o container da
