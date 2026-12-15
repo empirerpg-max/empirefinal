@@ -1,5 +1,9 @@
 // Regras do cadastro de música, copiadas de src/components/EmpirePlay/Gestao.tsx
 // (que não pode ser editado). novaMusica.test.ts confere que não divergem.
+//
+// UMA divergência proposital, decidida pelo dono em 15/12: a normalização de `acharDuplicata`
+// troca pontuação por espaço em vez de apagá-la (ver o comentário lá embaixo). Só faz o aviso
+// de duplicata aparecer mais; nada passa a barrar o jogador. A tela de hoje fica como está.
 
 import { rotuloFoco } from "@/lib/focoMusica";
 
@@ -66,7 +70,10 @@ function normalizar(s: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9 ]/g, "")
+    // Pontuação vira ESPAÇO, não vazio (decisão do dono, 15/12). Apagando-a, "Anti-Hero"
+    // virava "antihero" e nunca casava com "Anti Hero" do catálogo — o aviso não aparecia
+    // no caso que ele existe para pegar. O aviso é informativo: nada aqui barra ninguém.
+    .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
 

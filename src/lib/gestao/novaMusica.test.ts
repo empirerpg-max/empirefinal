@@ -39,14 +39,25 @@ test("acharDuplicata só avisa em Lançamento Novo, e casa por título contido",
   expect(acharDuplicata(OPCOES_CHART[0].value, "Anti Hero", "Outro Artista", cat)).toBeNull();
 });
 
-// Limite herdado da tela de hoje, de propósito: a normalização APAGA a pontuação em vez de
-// trocá-la por espaço, então "Anti-Hero" e "Anti Hero" viram "antihero" e "anti hero" e não
-// casam — o aviso de duplicata não aparece nesse caso. Reportado ao dono em 15/12; enquanto
-// ele não decidir, a tela nova repete o comportamento da de hoje. Este teste existe para que
-// a repetição seja escolha visível, e não um descuido que ninguém mais encontra.
-test("limite de hoje: hífen contra espaço NÃO casa", () => {
+// Decisão do dono, 15/12: "o de duplicata poderia só retomar informando qual música existe,
+// mas não deveria ser impeditivo". A tela de hoje APAGA a pontuação em vez de trocá-la por
+// espaço, então "Anti-Hero" virava "antihero" e nunca casava com "Anti Hero" do catálogo —
+// o aviso não aparecia justamente no caso que ele foi criado para pegar. Aqui a pontuação
+// vira espaço. É a única divergência proposital em relação à tela de hoje, e ela só faz o
+// aviso APARECER mais; nada passa a barrar o jogador.
+test("hífen contra espaço casa: o aviso aparece", () => {
   const cat = [{ id: "1", title: "Anti Hero", artist: "Taylor Swift" }];
-  expect(acharDuplicata(OPCOES_CHART[0].value, "Anti-Hero", "Taylor Swift", cat)).toBeNull();
+  expect(acharDuplicata(OPCOES_CHART[0].value, "Anti-Hero", "Taylor Swift", cat)?.id).toBe("1");
+  expect(acharDuplicata(OPCOES_CHART[0].value, "Anti.Hero!", "Taylor Swift", cat)?.id).toBe("1");
+});
+
+test("duplicata avisa, nunca impede de publicar", () => {
+  const f = { artista: "Taylor Swift", titulo: "Anti-Hero", tipoSingle: "LEAD SINGLE",
+    tipoMusica: "SOLO", opcaoChart: OPCOES_CHART[0].value, foco: "Global", referencia: null,
+    participantes: [], letra: "", dataAntiga: "", capaUrl: "", mediaUrl: "" };
+  const cat = [{ id: "1", title: "Anti Hero", artist: "Taylor Swift" }];
+  expect(acharDuplicata(f.opcaoChart, f.titulo, f.artista, cat)).not.toBeNull();
+  expect(validarNovaMusica(f)).toBeNull();
 });
 
 test("valida na mesma ordem e com as mesmas frases da tela de hoje", () => {
