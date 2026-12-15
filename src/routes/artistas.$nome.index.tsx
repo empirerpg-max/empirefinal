@@ -397,7 +397,7 @@ function ArtistDashboard() {
             className="absolute top-6 right-6 z-30 size-12 rounded-2xl bg-veu-40 backdrop-blur-xl border border-linha flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
             title="Trocar capa do perfil"
           >
-            <ImageIcon className="size-5 text-white" />
+            <ImageIcon className="size-5 text-texto-sobre-midia" />
           </button>
         )}
 
@@ -405,14 +405,14 @@ function ArtistDashboard() {
           onClick={voltar}
           className="absolute top-6 left-6 z-30 size-12 rounded-2xl bg-veu-40 backdrop-blur-xl border border-linha flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
         >
-          <ChevronLeft className="size-6 text-white" />
+          <ChevronLeft className="size-6 text-texto-sobre-midia" />
         </button>
 
         {/* Badge: artista de outro jogador */}
         {!isOwner && (
           <div className="absolute top-6 right-6 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-veu-50 backdrop-blur-xl border border-linha">
-            <Lock className="size-3 text-white/50" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/50">Visualização</span>
+            <Lock className="size-3 text-texto-sobre-midia-50" />
+            <span className="text-[10px] font-black uppercase tracking-widest text-texto-sobre-midia-50">Visualização</span>
           </div>
         )}
 
@@ -445,7 +445,7 @@ function ArtistDashboard() {
                 </span>
                 {artist.genero &&
                   !/GMT|\d{4}.*\d{2}:\d{2}|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i.test(String(artist.genero)) && (
-                    <span className="text-[11px] font-black text-white/50 uppercase tracking-widest italic">
+                    <span className="text-[11px] font-black text-texto-principal-50 uppercase tracking-widest italic">
                       {artist.genero}
                     </span>
                   )}
@@ -460,7 +460,7 @@ function ArtistDashboard() {
                     artist.status === "Livre" ? "bg-primary animate-pulse" : "bg-fundo-amarelo-500"
                   }`}
                 />
-                <span className="text-[10px] font-black text-white/70 uppercase tracking-widest">{artist.status}</span>
+                <span className="text-[10px] font-black text-texto-sobre-midia-70 uppercase tracking-widest">{artist.status}</span>
               </div>
               <SalvarSoNoBeta item={{ tipo: "artista", ref: artist.nome, titulo: artist.nome, capa: artist.foto || null }} />
             </div>
@@ -860,7 +860,7 @@ function VideosTab({ nome }: { nome: string }) {
                     <div className="w-full h-full grid place-items-center"><Video className="size-6 text-muted-foreground" /></div>
                   )}
                   <div className="absolute inset-0 bg-veu-0 group-hover:bg-veu-20 transition-colors grid place-items-center">
-                    <Play className="size-8 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
+                    <Play className="size-8 text-texto-sobre-midia opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
                   </div>
                 </div>
                 <div className="mt-2 flex items-start gap-2">
@@ -1278,7 +1278,7 @@ function GestaoTab({
 type Aviso = { tipo: "ok" | "erro"; texto: string } | null;
 
 const SELECT_PERFIL =
-  "w-full min-w-0 bg-veu-25 border border-linha rounded-xl px-3 py-2.5 text-sm text-white focus:border-primary focus:outline-none disabled:opacity-50";
+  "w-full min-w-0 bg-veu-25 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal focus:border-primary focus:outline-none disabled:opacity-50";
 const BOTAO_PRIMARIO =
   "inline-flex items-center justify-center gap-1.5 min-w-0 px-3 py-2.5 rounded-xl bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-wider active:scale-[0.98] transition disabled:opacity-40 disabled:active:scale-100";
 const BOTAO_SECUNDARIO =
@@ -1641,7 +1641,7 @@ function TabButton({ active, onClick, children }: any) {
       className={`relative shrink-0 px-4 py-3 rounded-[1.3rem] text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 active:scale-95 ${
         active
           ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)] scale-[1.03]"
-          : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-white/60"
+          : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-texto-principal-60"
       }`}
     >
       {active && <span className="absolute inset-0 rounded-[1.3rem] bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}

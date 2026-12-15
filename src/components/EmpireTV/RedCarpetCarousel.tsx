@@ -28,7 +28,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
             <button
               type="button"
               onClick={() => go(-1)}
-              className="absolute left-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-veu-45 backdrop-blur grid place-items-center text-white"
+              className="absolute left-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-veu-45 backdrop-blur grid place-items-center text-texto-principal"
               aria-label="Foto anterior"
             >
               <ChevronLeft className="size-4" />
@@ -38,7 +38,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
             <button
               type="button"
               onClick={() => go(1)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-veu-45 backdrop-blur grid place-items-center text-white"
+              className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-veu-45 backdrop-blur grid place-items-center text-texto-principal"
               aria-label="Próxima foto"
             >
               <ChevronRight className="size-4" />
@@ -61,7 +61,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
           <button
             type="button"
             onClick={() => setExpanded(false)}
-            className="absolute right-4 z-20 size-9 rounded-full bg-veu-60 backdrop-blur grid place-items-center text-white"
+            className="absolute right-4 z-20 size-9 rounded-full bg-veu-60 backdrop-blur grid place-items-center text-texto-sobre-midia"
             style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
             aria-label="Fechar"
           >
@@ -80,7 +80,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); go(-1); }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-veu-50 backdrop-blur grid place-items-center text-white"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-veu-50 backdrop-blur grid place-items-center text-texto-principal"
                   aria-label="Foto anterior"
                 >
                   <ChevronLeft className="size-5" />
@@ -90,7 +90,7 @@ export function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); go(1); }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-veu-50 backdrop-blur grid place-items-center text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-veu-50 backdrop-blur grid place-items-center text-texto-principal"
                   aria-label="Próxima foto"
                 >
                   <ChevronRight className="size-5" />

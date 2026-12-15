@@ -162,9 +162,9 @@ export function PlanilhaGrid({ tgId, loader, saver, opcoesColunas = {} }: Planil
                               {opcoes ? (
                                 <select
                                   className="w-full rounded-lg px-2 py-1.5 text-sm outline-none
-                                  bg-fundo-zinco-800 text-white border border-linha
+                                  bg-fundo-zinco-800 text-texto-principal border border-linha
                                   focus:border-primary transition-colors
-                                  [&>option]:bg-fundo-zinco-800 [&>option]:text-white"
+                                  [&>option]:bg-fundo-zinco-800 [&>option]:text-texto-principal"
                                   value={valorAtual}
                                   disabled={isSaving}
                                   onChange={(e) => {

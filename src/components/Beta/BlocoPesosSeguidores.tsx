@@ -149,7 +149,7 @@ export function BlocoPesosSeguidores() {
         type="button"
         disabled={!mudou || salvar.isPending}
         onClick={() => novos && salvar.mutate(novos)}
-        className="mt-4 flex w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 py-3 min-h-11 text-sm font-bold text-white disabled:opacity-40"
+        className="mt-4 flex w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 py-3 min-h-11 text-sm font-bold text-texto-principal disabled:opacity-40"
       >
         {salvar.isPending && <Loader2 className="size-4 shrink-0 animate-spin" />}
         <span className="truncate">Salvar pesos</span>

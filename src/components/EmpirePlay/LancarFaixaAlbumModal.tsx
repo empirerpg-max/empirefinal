@@ -329,7 +329,7 @@ export function LancarFaixaAlbumModal({
           <div className="space-y-5">
             <button
               onClick={() => setSelecionada(null)}
-              className="text-xs font-bold text-texto-secundario-4 hover:text-white"
+              className="text-xs font-bold text-texto-secundario-4 hover:text-texto-sobre-midia"
             >
               ← Escolher outra faixa
             </button>
@@ -386,7 +386,7 @@ export function LancarFaixaAlbumModal({
                 </label>
                 {focoTravado ? (
                   <div className="rounded-xl bg-fundo-neutro-900 border border-linha px-3 py-2.5">
-                    <p className="text-xs font-bold text-white">{rotuloFoco(focoTravado)}</p>
+                    <p className="text-xs font-bold text-texto-principal">{rotuloFoco(focoTravado)}</p>
                     <p className="text-[11px] text-texto-secundario-2">
                       Para alterar, fale com a administração.
                     </p>
@@ -458,7 +458,7 @@ export function LancarFaixaAlbumModal({
                     <ImageIcon className="size-5" />
                   </div>
                 )}
-                <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-[11px] uppercase tracking-wide border border-linha transition inline-flex items-center gap-1.5">
+                <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-[11px] uppercase tracking-wide border border-linha transition inline-flex items-center gap-1.5">
                   <Upload className="size-3.5 text-texto-esmeralda-400" />
                   <span>{capaPreview ? "Trocar" : "Selecionar"}</span>
                   <input
@@ -480,7 +480,7 @@ export function LancarFaixaAlbumModal({
                 placeholder="Link do Drive ou YouTube"
                 className="w-full px-4 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
               />
-              <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold text-texto-secundario-4 hover:text-white">
+              <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold text-texto-secundario-4 hover:text-texto-principal">
                 <Upload className="size-3.5 text-texto-esmeralda-400" />
                 <span>{audioFile ? audioFile.name : "ou envie um arquivo"}</span>
                 <input

@@ -82,7 +82,7 @@ export function PontoInicioBeta() {
     <div className={CONTEUDO}>
       <section aria-label="Semana da divulgação" className="min-w-0 overflow-hidden rounded-[22px] bg-superficie-1 p-3.5">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-[8px] bg-[#0ea5e9] text-white">
+          <span className="grid size-10 shrink-0 place-items-center rounded-[8px] bg-[#0ea5e9] text-texto-principal">
             <Target className="size-[17px]" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">

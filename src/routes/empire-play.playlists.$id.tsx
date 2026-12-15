@@ -60,7 +60,7 @@ function PlaylistView() {
         <Link to="/empire-play/playlists" className="text-texto-secundario-4">
           Voltar
         </Link>
-        <p className="text-white mt-2">Playlist não encontrada.</p>
+        <p className="text-texto-principal mt-2">Playlist não encontrada.</p>
       </div>
     );
 
@@ -77,7 +77,7 @@ function PlaylistView() {
         className="px-4 pt-2 pb-6"
         style={{ background: "linear-gradient(180deg, rgba(16,185,129,0.16), transparent)" }}
       >
-        <Link to="/empire-play/playlists" className="inline-flex items-center gap-1 text-white/80 mb-4">
+        <Link to="/empire-play/playlists" className="inline-flex items-center gap-1 text-texto-principal-80 mb-4">
           <ChevronLeft className="size-5" />
         </Link>
         <div className="flex items-end gap-4">
@@ -90,7 +90,7 @@ function PlaylistView() {
           </div>
           <div className="flex-1 min-w-0 pb-2">
             <p className="text-[10px] uppercase font-black tracking-widest text-texto-esmeralda-500">Playlist</p>
-            <h1 className="text-2xl sm:text-3xl font-black leading-tight text-white">{pl.titulo}</h1>
+            <h1 className="text-2xl sm:text-3xl font-black leading-tight text-texto-principal">{pl.titulo}</h1>
             <p className="text-xs text-texto-secundario-4 mt-1">
               {pl.owner} • {pl.tracks.length} faixas
             </p>
@@ -140,7 +140,7 @@ function PlaylistView() {
                 )}
               </div>
               <div className="min-w-0">
-                <p className={`font-semibold truncate text-sm ${active ? "text-texto-esmeralda-500" : "text-white"}`}>
+                <p className={`font-semibold truncate text-sm ${active ? "text-texto-esmeralda-500" : "text-texto-principal"}`}>
                   {t.titulo}
                 </p>
                 <p className="text-xs text-texto-secundario-2 truncate">{t.artistas}</p>
@@ -151,7 +151,7 @@ function PlaylistView() {
                     e.stopPropagation();
                     setShowLyrics(i);
                   }}
-                  className="text-texto-secundario-2 hover:text-white"
+                  className="text-texto-secundario-2 hover:text-texto-principal"
                   title="Ver letra"
                 >
                   <FileText className="size-4" />
@@ -177,7 +177,7 @@ function PlaylistView() {
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <p className="text-[10px] uppercase font-black tracking-widest text-texto-esmeralda-500">Letra</p>
-                <h3 className="text-lg font-black text-white">{pl.tracks[showLyrics].titulo}</h3>
+                <h3 className="text-lg font-black text-texto-principal">{pl.tracks[showLyrics].titulo}</h3>
                 <p className="text-xs text-texto-secundario-2">{pl.tracks[showLyrics].artistas}</p>
               </div>
               <button onClick={() => setShowLyrics(null)} className="text-texto-secundario-4 shrink-0">

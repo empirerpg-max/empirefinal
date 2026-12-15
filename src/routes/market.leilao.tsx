@@ -194,20 +194,20 @@ function LeilaoPage() {
         <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-texto-ambar-300 mb-1.5">
           <Gavel className="size-3.5" /> Performance Especial
         </div>
-        <h2 className="text-xl font-black leading-tight mb-3 text-white">{dados.nome}</h2>
+        <h2 className="text-xl font-black leading-tight mb-3 text-texto-principal">{dados.nome}</h2>
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-wide text-white/55">
+            <p className="text-[10px] font-black uppercase tracking-wide text-texto-principal-55">
               {dados.encerrado ? "Lance vencedor" : "Maior lance"}
             </p>
             <p className="text-xl font-black text-texto-ambar-300 tabular-nums">
               {liderAtual ? `R$ ${formatMoeda(liderAtual.valor)}` : "—"}
             </p>
-            <p className="text-[11px] text-white/60">{liderAtual ? liderAtual.artista : "Nenhum lance ainda"}</p>
+            <p className="text-[11px] text-texto-principal-60">{liderAtual ? liderAtual.artista : "Nenhum lance ainda"}</p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-black uppercase tracking-wide text-white/55">Lances</p>
-            <p className="text-xl font-black text-white tabular-nums">{dados.lances.length}</p>
+            <p className="text-[10px] font-black uppercase tracking-wide text-texto-principal-55">Lances</p>
+            <p className="text-xl font-black text-texto-principal tabular-nums">{dados.lances.length}</p>
           </div>
         </div>
       </div>

@@ -14,7 +14,7 @@ interface FocoSelectProps {
 }
 
 const CLASSE_PADRAO =
-  "w-full min-w-0 bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none disabled:opacity-50";
+  "w-full min-w-0 bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none disabled:opacity-50";
 
 // Select do foco (país-alvo) do lançamento — opções vêm de /api/musica-foco/paises.
 export function FocoSelect({

@@ -462,6 +462,11 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-texto-principal-90: var(--texto-principal-90);
   --color-texto-principal-80: var(--texto-principal-80);
   --color-texto-principal-50: var(--texto-principal-50);
+  --color-texto-principal-55: var(--texto-principal-55);
+  --color-texto-principal-35: var(--texto-principal-35);
+  --color-texto-principal-25: var(--texto-principal-25);
+  --color-texto-sobre-midia-90: var(--texto-sobre-midia-90);
+  --color-texto-sobre-midia-80: var(--texto-sobre-midia-80);
   --color-texto-principal-60: var(--texto-principal-60);
   --color-texto-principal-40: var(--texto-principal-40);
   --color-texto-sobre-midia-85: var(--texto-sobre-midia-85);
@@ -917,6 +922,11 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --texto-principal-90: color-mix(in oklab, var(--color-white) 90%, transparent);
   --texto-principal-80: color-mix(in oklab, var(--color-white) 80%, transparent);
   --texto-principal-50: color-mix(in oklab, var(--color-white) 50%, transparent);
+  --texto-principal-55: color-mix(in oklab, var(--color-white) 55%, transparent);
+  --texto-principal-35: color-mix(in oklab, var(--color-white) 35%, transparent);
+  --texto-principal-25: color-mix(in oklab, var(--color-white) 25%, transparent);
+  --texto-sobre-midia-90: color-mix(in oklab, var(--color-white) 90%, transparent);
+  --texto-sobre-midia-80: color-mix(in oklab, var(--color-white) 80%, transparent);
   --texto-principal-60: color-mix(in oklab, var(--color-white) 60%, transparent);
   --texto-principal-40: color-mix(in oklab, var(--color-white) 40%, transparent);
   /* Mesmo valor nos dois temas: texto/borda em cima de foto, vídeo ou leitor de tela preta. */
@@ -1351,9 +1361,16 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --texto-principal-90: #565068;
   --texto-principal-80: #565068;
   --texto-principal-50: #565068;
+  --texto-principal-55: #565068;
+  --texto-principal-35: #565068;
+  /* ícone decorativo (seta de "entrar"): no claro precisa de 3:1 contra a
+     folha, então não pode ser tão fraco quanto o 25% do escuro. */
+  --texto-principal-25: #6f6980;
   --texto-principal-60: #565068;
   --texto-principal-40: #565068;
   --texto-sobre-midia-85: rgba(255, 255, 255, 0.85);
+  --texto-sobre-midia-90: rgba(255, 255, 255, 0.9);
+  --texto-sobre-midia-80: rgba(255, 255, 255, 0.8);
   --texto-sobre-midia-70: rgba(255, 255, 255, 0.7);
   --texto-sobre-midia-60: rgba(255, 255, 255, 0.6);
   --texto-sobre-midia-40: rgba(255, 255, 255, 0.4);

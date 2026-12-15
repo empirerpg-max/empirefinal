@@ -202,7 +202,7 @@ function PremiacoesIndicarPage() {
           <h1
             className={
               cartaz
-                ? "text-xl font-black uppercase italic tracking-tight text-white"
+                ? "text-xl font-black uppercase italic tracking-tight text-texto-principal"
                 : "text-lg font-black uppercase tracking-tight"
             }
           >
@@ -299,7 +299,7 @@ function PremiacoesIndicarPage() {
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-60 to-veu-20" />
               <div className="relative p-5 min-h-28 flex flex-col justify-end">
-                <p className="text-lg font-black uppercase tracking-tight text-white">{a.premiacao}</p>
+                <p className="text-lg font-black uppercase tracking-tight text-texto-sobre-midia">{a.premiacao}</p>
                 <span
                   className={`self-start mt-1.5 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
                     a.status === "aberto"

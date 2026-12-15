@@ -104,7 +104,7 @@ export function PreSaveBannerCarousel() {
             normal (não absolute) pra empurrar a altura do banner pra baixo
             quando o nome quebra em mais de uma linha, em vez de cortar. */}
         <div className="relative z-10 pr-16 pl-3 pb-2.5 pt-6 min-w-0">
-          <div className="text-[15px] font-black text-white leading-tight break-words">
+          <div className="text-[15px] font-black text-texto-sobre-midia leading-tight break-words">
             {atual.albumTituloFull}
           </div>
           <div className="text-[11px] text-texto-neutro-200 mt-0.5">

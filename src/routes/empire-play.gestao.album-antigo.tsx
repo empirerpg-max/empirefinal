@@ -245,7 +245,7 @@ function AlbumAntigoPage() {
   }
 
   const inputCls =
-    "w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-500 outline-none focus:border-linha-esmeralda-500-50";
+    "w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal placeholder-neutral-500 outline-none focus:border-linha-esmeralda-500-50";
   const faixasProntas = faixas.filter((f) => f.titulo.trim() && f.drive_url.trim()).length;
 
   if (loadingEdit) {
@@ -267,7 +267,7 @@ function AlbumAntigoPage() {
           <Disc3 className="size-7 text-texto-esmeralda-500" />
           <div>
             <p className="text-[10px] uppercase tracking-widest text-texto-secundario-2 font-black">Catálogo</p>
-            <h1 className="text-xl font-black text-white">{editId ? "Editar álbum legado" : "Cadastrar álbum antigo"}</h1>
+            <h1 className="text-xl font-black text-texto-principal">{editId ? "Editar álbum legado" : "Cadastrar álbum antigo"}</h1>
           </div>
         </div>
         {editId && (
@@ -312,14 +312,14 @@ function AlbumAntigoPage() {
         <div className="relative">
           {artista ? (
             <div className={inputCls + " flex items-center justify-between"}>
-              <span className="text-white font-bold">{artista}</span>
+              <span className="text-texto-sobre-midia font-bold">{artista}</span>
               <button
                 type="button"
                 onClick={() => {
                   setArtista("");
                   setArtistaQuery("");
                 }}
-                className="text-texto-secundario-2 hover:text-white text-[11px] font-black uppercase"
+                className="text-texto-secundario-2 hover:text-texto-sobre-midia text-[11px] font-black uppercase"
               >
                 Trocar
               </button>
@@ -359,7 +359,7 @@ function AlbumAntigoPage() {
                             <SmartImg src={a.foto} size={50} alt="" className="w-full h-full object-cover" />
                           )}
                         </div>
-                        <span className="text-sm text-white truncate">{a.nome}</span>
+                        <span className="text-sm text-texto-principal truncate">{a.nome}</span>
                       </button>
                     ))
                   )}
@@ -470,7 +470,7 @@ function AlbumAntigoPage() {
                   <button
                     type="button"
                     onClick={() => setLetraAberta((cur) => (cur === i ? null : i))}
-                    className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-texto-secundario-4 hover:text-white"
+                    className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-texto-secundario-4 hover:text-texto-principal"
                   >
                     <FileText className="size-3.5" />
                     Letra {f.letra.trim() ? "(preenchida)" : "(opcional)"}
@@ -494,7 +494,7 @@ function AlbumAntigoPage() {
         <button
           type="button"
           onClick={addFaixaVazia}
-          className="w-full py-2.5 rounded-xl border border-dashed border-linha-3 text-xs font-bold uppercase text-texto-secundario-4 hover:border-linha-6 hover:text-white transition-colors"
+          className="w-full py-2.5 rounded-xl border border-dashed border-linha-3 text-xs font-bold uppercase text-texto-secundario-4 hover:border-linha-6 hover:text-texto-principal transition-colors"
         >
           + Adicionar faixa
         </button>

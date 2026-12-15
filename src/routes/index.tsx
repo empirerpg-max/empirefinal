@@ -450,7 +450,7 @@ function Index() {
                   <TrendingUp className="size-6 text-black" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-white text-sm font-black uppercase tracking-tight leading-tight mb-0.5 line-clamp-1">
+                  <h3 className="text-texto-sobre-midia text-sm font-black uppercase tracking-tight leading-tight mb-0.5 line-clamp-1">
                     {data?.musica || "Ver Global 100"}
                   </h3>
                   <p className="text-primary text-[11px] font-bold uppercase tracking-wider truncate">

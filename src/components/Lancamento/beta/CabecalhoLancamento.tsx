@@ -243,7 +243,7 @@ export function CabecalhoLancamento({
                 onClick={() => setCheia(true)}
                 className="absolute right-1 top-1 grid size-11 place-items-center"
               >
-                <span className="grid size-8 place-items-center rounded-full bg-veu-55 text-white backdrop-blur-sm">
+                <span className="grid size-8 place-items-center rounded-full bg-veu-55 text-texto-sobre-midia backdrop-blur-sm">
                   <Maximize2 aria-hidden="true" className="size-4" />
                 </span>
               </button>

@@ -137,7 +137,7 @@ export function SpotlightBannerCarousel() {
             PATROCINADO
           </div>
           <div className="absolute left-3 bottom-2.5 right-16">
-            <div className="text-[15px] font-black text-white leading-tight truncate">{active.titulo}</div>
+            <div className="text-[15px] font-black text-texto-sobre-midia leading-tight truncate">{active.titulo}</div>
             <div className="text-[11px] text-texto-neutro-200 mt-0.5 truncate">{active.artista} · toque para ver o tópico</div>
           </div>
         </button>

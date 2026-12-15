@@ -730,7 +730,7 @@ export function MusicPlayer({
                         }}
                         className={
                           i === currentSyncedLineIndex
-                            ? "text-white font-black text-base transition-colors"
+                            ? "text-texto-principal font-black text-base transition-colors"
                             : i < currentSyncedLineIndex
                               ? "text-texto-neutro-600 transition-colors"
                               : "text-texto-secundario-4 transition-colors"
@@ -803,7 +803,7 @@ export function MusicPlayer({
           <div className="max-w-md mx-auto w-full space-y-4 bg-superficie-2 backdrop-blur-2xl border border-linha-3 rounded-3xl p-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
-                <h3 className="text-xl font-black text-white truncate tracking-tight">
+                <h3 className="text-xl font-black text-texto-sobre-midia truncate tracking-tight">
                   {currentTrack.titulo}
                 </h3>
                 <div className="flex items-center gap-2 mt-1">
@@ -847,7 +847,7 @@ export function MusicPlayer({
             <div className="flex items-center justify-center gap-6 pt-2">
               <button
                 onClick={playPrev}
-                className="p-3 text-texto-secundario-3 hover:text-white active:scale-90 transition-transform"
+                className="p-3 text-texto-secundario-3 hover:text-texto-sobre-midia active:scale-90 transition-transform"
               >
                 <SkipBack className="size-7" />
               </button>
@@ -859,7 +859,7 @@ export function MusicPlayer({
               </button>
               <button
                 onClick={playNext}
-                className="p-3 text-texto-secundario-3 hover:text-white active:scale-90 transition-transform"
+                className="p-3 text-texto-secundario-3 hover:text-texto-sobre-midia active:scale-90 transition-transform"
               >
                 <SkipForward className="size-7" />
               </button>
@@ -901,7 +901,7 @@ export function MusicPlayer({
             </div>
 
             <div className="min-w-0 flex-1">
-              <h4 className="text-xs font-black text-white truncate group-hover:text-texto-esmeralda-400 transition-colors">
+              <h4 className="text-xs font-black text-texto-sobre-midia truncate group-hover:text-texto-esmeralda-400 transition-colors">
                 {currentTrack.titulo}
               </h4>
               <div className="flex items-center gap-1.5">
@@ -923,7 +923,7 @@ export function MusicPlayer({
 
             <button
               onClick={playNext}
-              className="p-2 text-texto-secundario-4 hover:text-white active:scale-90 transition-transform"
+              className="p-2 text-texto-secundario-4 hover:text-texto-sobre-midia active:scale-90 transition-transform"
             >
               <SkipForward className="size-5" />
             </button>
@@ -931,7 +931,7 @@ export function MusicPlayer({
             <button
               onClick={() => setIsExpanded(true)}
               title="Expandir Player"
-              className="p-2 text-texto-secundario-4 hover:text-white"
+              className="p-2 text-texto-secundario-4 hover:text-texto-sobre-midia"
             >
               <Maximize2 className="size-4" />
             </button>

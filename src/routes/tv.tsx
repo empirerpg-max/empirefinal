@@ -207,7 +207,7 @@ function BotaoAtualizarPendente({ sobreVideo = false }: { sobreVideo?: boolean }
       type="button"
       onClick={atualizarAgora}
       className={`min-h-[40px] px-3 min-w-0 shrink-0 max-w-[45%] rounded-full border text-[12px] font-semibold flex items-center gap-1.5 active:scale-95 transition ${
-        sobreVideo ? "bg-veu-60 backdrop-blur text-white border-linha-4" : "bg-primary/15 border-primary/40 text-primary"
+        sobreVideo ? "bg-veu-60 backdrop-blur text-texto-principal border-linha-4" : "bg-primary/15 border-primary/40 text-primary"
       }`}
       aria-label="Nova versão disponível — atualizar agora"
       title="Nova versão disponível — atualizar agora"
@@ -813,12 +813,12 @@ function ProgramRow({ title, programas, onPlay, showSchedule, emptyText }: {
                     <div className="w-full h-full bg-gradient-to-br from-primary/20 to-muted" />
                   )}
                   {p.ao_vivo && (
-                    <span className="absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-fundo-vermelho-500 text-white text-[10px] font-bold">
+                    <span className="absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-fundo-vermelho-500 text-texto-sobre-midia text-[10px] font-bold">
                       <Radio className="size-2.5" /> LIVE
                     </span>
                   )}
                   {showSchedule && p.data_inicio && (
-                    <span className="absolute top-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-veu-60 text-white text-[10px] font-semibold">
+                    <span className="absolute top-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-veu-60 text-texto-sobre-midia text-[10px] font-semibold">
                       <Calendar className="size-2.5" /> {p.data_inicio}
                     </span>
                   )}
@@ -1115,7 +1115,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
     <button
       type="button"
       onClick={() => trocarPlayer(modo)}
-      className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
+      className="size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
       aria-label={modo === "kick" ? "Usar o player da Kick" : "Usar o player do app"}
       title={modo === "kick" ? "Usar o player da Kick" : "Usar o player do app"}
     >
@@ -1192,7 +1192,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
             onClick={handleUnmute}
             className={
               unmutedOnce || hasUnmutedThisSession()
-                ? "size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
+                ? "size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
                 : "min-w-0 h-10 px-1 flex items-center active:scale-95 transition"
             }
             aria-label="Ativar som"
@@ -1202,7 +1202,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
             ) : hasUnmutedThisSession() ? (
               <VolumeX className="size-[18px] shrink-0" />
             ) : (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-white text-xs font-semibold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-texto-principal text-xs font-semibold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Toque para ativar o som</span>
               </span>
@@ -1246,14 +1246,14 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
           controlesVisiveis ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
       >
-        <button onClick={onBack} className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Voltar" title="Voltar">
+        <button onClick={onBack} className="size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Voltar" title="Voltar">
           <ArrowLeft className="size-[18px] shrink-0" />
         </button>
-        <button onClick={onMinimize} className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
+        <button onClick={onMinimize} className="size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
           <Minimize2 className="size-[18px] shrink-0" />
         </button>
         {programa.ao_vivo && !proximo && (
-          <span className="ml-1 flex items-center gap-1 text-white text-[10px] font-bold tracking-wide shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+          <span className="ml-1 flex items-center gap-1 text-texto-sobre-midia text-[10px] font-bold tracking-wide shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
             <span className="size-1.5 rounded-full bg-fundo-vermelho-500 animate-pulse shrink-0" aria-hidden="true" /> AO VIVO
           </span>
         )}
@@ -2390,7 +2390,7 @@ function RedCarpetComposer({
                   className="absolute top-1 right-1 size-5 rounded-full bg-veu-70 grid place-items-center"
                   aria-label="Remover foto"
                 >
-                  <X className="size-3 text-white" />
+                  <X className="size-3 text-texto-sobre-midia" />
                 </button>
               </div>
             ))}
@@ -2898,7 +2898,7 @@ function AdminEventoBar({ programaId, variante }: { programaId: string; variante
             ? `🔴 Desde ${hora(marcados.inicioTs)}`
             : "Não começou";
     const btnBeta =
-      `relative shrink-0 min-w-0 min-h-9 px-2.5 rounded-full text-[11.5px] font-extrabold text-white flex items-center gap-1 whitespace-nowrap before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${CLASSE_TOQUE} disabled:opacity-60 disabled:pointer-events-none`;
+      `relative shrink-0 min-w-0 min-h-9 px-2.5 rounded-full text-[11.5px] font-extrabold text-texto-sobre-midia flex items-center gap-1 whitespace-nowrap before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${CLASSE_TOQUE} disabled:opacity-60 disabled:pointer-events-none`;
     return (
       <div data-admin-evento="" className="flex items-center gap-2 px-3 py-1.5 shrink-0 min-w-0 border-b border-linha bg-admin-selo/[0.08] overflow-x-auto [scrollbar-width:none]">
         <span className="shrink-0 rounded-full bg-admin-selo px-[7px] py-0.5 text-[10px] font-black text-admin-selo-texto">Só admin</span>

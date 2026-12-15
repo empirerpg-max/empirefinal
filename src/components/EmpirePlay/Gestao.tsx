@@ -314,7 +314,7 @@ export const FaixaEditor: React.FC<{
             <span className="text-[10px] font-bold uppercase text-texto-neutro-600">ou</span>
             <div className="h-px flex-1 bg-superficie-1" />
           </div>
-          <label className="cursor-pointer w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-[11px] uppercase tracking-wider border border-linha transition">
+          <label className="cursor-pointer w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-[11px] uppercase tracking-wider border border-linha transition">
             <Upload className="size-3.5 text-texto-esmeralda-400" />
             <span className="truncate">
               {faixa.mediaFile ? `Selecionado: ${faixa.mediaFile.name}` : "Upload de arquivo local"}
@@ -400,7 +400,7 @@ export const FaixaEditor: React.FC<{
         <div className="relative">
           {faixa.titulo ? (
             <div className="flex items-center justify-between gap-3 bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 rounded-lg px-3 py-2.5">
-              <span className="text-xs text-white font-bold truncate">{faixa.titulo}</span>
+              <span className="text-xs text-texto-principal font-bold truncate">{faixa.titulo}</span>
               <button
                 type="button"
                 onClick={() => onChange({ titulo: "", buscaQuery: "" })}
@@ -425,7 +425,7 @@ export const FaixaEditor: React.FC<{
                       key={m.label}
                       type="button"
                       onClick={() => onChange({ titulo: m.label, buscaQuery: "" })}
-                      className="w-full text-left px-3 py-2 text-xs text-white hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
+                      className="w-full text-left px-3 py-2 text-xs text-texto-principal hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
                     >
                       {m.label}
                     </button>
@@ -1675,7 +1675,7 @@ export const Gestao: React.FC<{
   };
 
   return (
-    <div className="space-y-6 text-white max-w-5xl mx-auto">
+    <div className="space-y-6 text-texto-principal max-w-5xl mx-auto">
       {showLanding ? (
         <div className="space-y-7">
           {/* HEADER MINIMALISTA */}
@@ -1684,7 +1684,7 @@ export const Gestao: React.FC<{
               <p className="text-[10px] font-black uppercase tracking-[0.16em] text-texto-esmeralda-400 mb-1">
                 Central do gravador
               </p>
-              <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-white">
+              <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-texto-principal">
                 Gestão
               </h2>
             </div>
@@ -1851,7 +1851,7 @@ export const Gestao: React.FC<{
               <span className="sr-only">Voltar</span>←
             </button>
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg sm:text-xl font-black italic uppercase tracking-tight text-white truncate">
+              <h2 className="text-lg sm:text-xl font-black italic uppercase tracking-tight text-texto-principal truncate">
                 {materialAntigo && activeTab !== "banners" && activeTab !== "empiretv" ? "Material Antigo — " : ""}
                 {activeTab === "musica"
                   ? "Nova Música"
@@ -1985,7 +1985,7 @@ export const Gestao: React.FC<{
                   <select
                     value={artistaResponsavel}
                     onChange={(e) => setArtistaResponsavel(e.target.value)}
-                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                   >
                     {profile.associatedArtists.map((art) => (
                       <option key={art} value={art}>
@@ -1999,7 +1999,7 @@ export const Gestao: React.FC<{
                     value={artistaResponsavel}
                     onChange={(e) => setArtistaResponsavel(e.target.value)}
                     placeholder="Ex: Taylor Swift"
-                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                   />
                 )}
               </div>
@@ -2015,7 +2015,7 @@ export const Gestao: React.FC<{
                   value={nomeMusica}
                   onChange={(e) => setNomeMusica(e.target.value)}
                   placeholder="Ex: Anti-Hero"
-                  className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                  className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                 />
                 <p className="text-[11px] text-texto-secundario-4 leading-relaxed">
                   Só o nome da música — o artista já vem do campo acima e é adicionado
@@ -2038,7 +2038,7 @@ export const Gestao: React.FC<{
                   <select
                     value={tipoSingle}
                     onChange={(e) => setTipoSingle(e.target.value)}
-                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                   >
                     {TIPOS_SINGLE.map((t) => (
                       <option key={t} value={t}>
@@ -2055,7 +2055,7 @@ export const Gestao: React.FC<{
                   <select
                     value={tipoMusica}
                     onChange={(e) => setTipoMusica(e.target.value)}
-                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                   >
                     {TIPOS_MUSICA.map((t) => (
                       <option key={t} value={t}>
@@ -2077,7 +2077,7 @@ export const Gestao: React.FC<{
                     onChange={setFocoMusica}
                     obrigatorio
                     disabled={isSubmitting}
-                    className="w-full min-w-0 bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none disabled:opacity-50"
+                    className="w-full min-w-0 bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none disabled:opacity-50"
                   />
                 </div>
               )}
@@ -2106,7 +2106,7 @@ export const Gestao: React.FC<{
                         <Icon
                           className={`size-5 ${ativo ? "text-texto-esmeralda-400" : "text-texto-secundario-2"}`}
                         />
-                        <span className="font-black text-xs uppercase tracking-wide text-white">
+                        <span className="font-black text-xs uppercase tracking-wide text-texto-principal">
                           {op.title}
                         </span>
                         <span className="text-[11px] text-texto-secundario-4 leading-relaxed">
@@ -2127,7 +2127,7 @@ export const Gestao: React.FC<{
                     <div className="flex-1 min-w-0 space-y-2">
                       <p className="text-xs text-texto-ambar-200 leading-relaxed">
                         Encontramos uma música parecida no seu catálogo:{" "}
-                        <span className="font-black text-white">
+                        <span className="font-black text-texto-principal">
                           {possivelDuplicataChart.artist} - {possivelDuplicataChart.title}
                         </span>
                         . Tem certeza que esse é um lançamento{" "}
@@ -2160,7 +2160,7 @@ export const Gestao: React.FC<{
                   </label>
                   {musicaReferencia ? (
                     <div className="flex items-center justify-between gap-3 bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 rounded-xl px-4 py-3">
-                      <span className="text-sm text-white font-bold truncate">
+                      <span className="text-sm text-texto-principal font-bold truncate">
                         {musicaReferencia.artist} - {musicaReferencia.title}
                       </span>
                       <button
@@ -2181,7 +2181,7 @@ export const Gestao: React.FC<{
                         value={musicaReferenciaQuery}
                         onChange={(e) => setMusicaReferenciaQuery(e.target.value)}
                         placeholder="Busque pelo título ou artista..."
-                        className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                        className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                       />
                       {musicaReferenciaQuery.trim().length > 0 && (
                         <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
@@ -2202,7 +2202,7 @@ export const Gestao: React.FC<{
                                   setMusicaReferencia(s);
                                   setMusicaReferenciaQuery("");
                                 }}
-                                className="w-full text-left px-4 py-2.5 text-xs text-white hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
+                                className="w-full text-left px-4 py-2.5 text-xs text-texto-principal hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
                               >
                                 <span className="font-bold">{s.artist}</span> - {s.title}
                               </button>
@@ -2281,7 +2281,7 @@ export const Gestao: React.FC<{
                         <ImageIcon className="size-6" />
                       </div>
                     )}
-                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
+                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
                       <Upload className="size-4 text-texto-esmeralda-400" />
                       <span>Selecione a Capa</span>
                       <input
@@ -2310,7 +2310,7 @@ export const Gestao: React.FC<{
                     <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha flex items-center justify-center text-texto-secundario-2">
                       <FileVideo className="size-6" />
                     </div>
-                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
+                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
                       <Upload className="size-4 text-texto-esmeralda-400" />
                       <span>Upload de Arquivo local</span>
                       <input
@@ -2411,7 +2411,7 @@ export const Gestao: React.FC<{
                   <select
                     value={artistaResponsavel}
                     onChange={(e) => setArtistaResponsavel(e.target.value)}
-                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                   >
                     {profile.associatedArtists.map((art) => (
                       <option key={art} value={art}>
@@ -2425,7 +2425,7 @@ export const Gestao: React.FC<{
                     value={artistaResponsavel}
                     onChange={(e) => setArtistaResponsavel(e.target.value)}
                     placeholder="Ex: Taylor Swift"
-                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                    className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                   />
                 )}
               </div>
@@ -2440,7 +2440,7 @@ export const Gestao: React.FC<{
                   value={tituloVideo}
                   onChange={(e) => setTituloVideo(e.target.value)}
                   placeholder="Ex: Entrevista Exclusiva no Empire Hub"
-                  className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                  className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                 />
                 <p className="text-[11px] text-texto-secundario-4 leading-relaxed">
                   Só o título — o artista já vem do campo acima e é adicionado automaticamente.
@@ -2472,7 +2472,7 @@ export const Gestao: React.FC<{
                       setDataProgramaEmpireTv("");
                     }
                   }}
-                  className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                  className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                 >
                   {CATEGORIAS_VIDEO.map((cat) => (
                     <option key={cat} value={cat}>
@@ -2484,7 +2484,7 @@ export const Gestao: React.FC<{
 
               {CATEGORIAS_COM_PROGRAMA_EMPIRE_TV.includes(categoriaVideo) && (
                 <div className="space-y-2 bg-veu-20 border border-linha rounded-xl p-4">
-                  <label className="flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-bold text-texto-principal cursor-pointer">
                     <input
                       type="checkbox"
                       checked={lancarNoProgramaEmpireTv}
@@ -2502,7 +2502,7 @@ export const Gestao: React.FC<{
                         type="date"
                         value={dataProgramaEmpireTv}
                         onChange={(e) => setDataProgramaEmpireTv(e.target.value)}
-                        className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-2.5 text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                        className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-2.5 text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                       />
                       <p className="text-[11px] text-texto-secundario-4">
                         O vídeo não é publicado agora — fica pendente até o Admin da Empire TV
@@ -2530,7 +2530,7 @@ export const Gestao: React.FC<{
                         key={s.id}
                         className="flex items-center justify-between gap-3 bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 rounded-xl px-4 py-3"
                       >
-                        <span className="text-sm text-white font-bold truncate">
+                        <span className="text-sm text-texto-principal font-bold truncate">
                           {s.artist} - {s.title}
                         </span>
                         <button
@@ -2553,7 +2553,7 @@ export const Gestao: React.FC<{
                       value={musicaVinculadaQuery}
                       onChange={(e) => setMusicaVinculadaQuery(e.target.value)}
                       placeholder="Busque pelo título ou artista da música lançada..."
-                      className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                      className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                     />
                     {musicaVinculadaQuery.trim().length > 0 && (
                       <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
@@ -2576,7 +2576,7 @@ export const Gestao: React.FC<{
                                 setMusicasVinculadas((prev) => [...prev, s]);
                                 setMusicaVinculadaQuery("");
                               }}
-                              className="w-full text-left px-4 py-2.5 text-xs text-white hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
+                              className="w-full text-left px-4 py-2.5 text-xs text-texto-principal hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
                             >
                               <span className="font-bold">{s.artist}</span> - {s.title}
                             </button>
@@ -2675,7 +2675,7 @@ export const Gestao: React.FC<{
                         <ImageIcon className="size-6" />
                       </div>
                     )}
-                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
+                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
                       <Upload className="size-4 text-texto-esmeralda-400" />
                       <span>Selecione a Capa</span>
                       <input
@@ -2709,7 +2709,7 @@ export const Gestao: React.FC<{
                     <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha flex items-center justify-center text-texto-secundario-2">
                       <FileVideo className="size-6" />
                     </div>
-                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
+                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
                       <Upload className="size-4 text-texto-esmeralda-400" />
                       <span>Upload de Arquivo</span>
                       <input
@@ -2749,7 +2749,7 @@ export const Gestao: React.FC<{
           {activeTab === "album" && (
             <div className="space-y-6">
               {materialAntigo ? (
-                <div className="p-4 rounded-2xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 text-white">
+                <div className="p-4 rounded-2xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 text-texto-principal">
                   <span className="text-xs font-bold">
                     Material <span className="text-texto-esmeralda-400">Antigo</span> — a data real de
                     lançamento abaixo é obrigatória; o álbum entra nos charts já na semana
@@ -2766,8 +2766,8 @@ export const Gestao: React.FC<{
                   }}
                   className={`w-full flex items-center justify-between p-4 rounded-2xl border transition-colors ${
                     albumRetroativo
-                      ? "bg-fundo-esmeralda-500-20 border-linha-esmeralda-500 text-white"
-                      : "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500-30 text-white hover:bg-fundo-esmeralda-500-20"
+                      ? "bg-fundo-esmeralda-500-20 border-linha-esmeralda-500 text-texto-principal"
+                      : "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500-30 text-texto-principal hover:bg-fundo-esmeralda-500-20"
                   }`}
                 >
                   <span className="text-xs font-bold text-left">
@@ -2820,7 +2820,7 @@ export const Gestao: React.FC<{
                         : "bg-fundo-neutro-950-60 border-linha-2 text-texto-secundario-4 hover:border-linha-4"
                     }`}
                   >
-                    <span className="font-bold text-xs text-white mb-1">Registrar</span>
+                    <span className="font-bold text-xs text-texto-principal mb-1">Registrar</span>
                     <span className="text-[11px] text-texto-secundario-4">
                       Cadastra um álbum novo com suas faixas.
                     </span>
@@ -2833,7 +2833,7 @@ export const Gestao: React.FC<{
                         : "bg-fundo-neutro-950-60 border-linha-2 text-texto-secundario-4 hover:border-linha-4"
                     }`}
                   >
-                    <span className="font-bold text-xs text-white mb-1">Substituir nos Charts</span>
+                    <span className="font-bold text-xs text-texto-principal mb-1">Substituir nos Charts</span>
                     <span className="text-[11px] text-texto-secundario-4">
                       Troca capa, encarte e/ou adiciona faixas a um álbum já lançado.
                     </span>
@@ -2855,7 +2855,7 @@ export const Gestao: React.FC<{
                       <select
                         value={artistaResponsavel}
                         onChange={(e) => setArtistaResponsavel(e.target.value)}
-                        className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                        className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                       >
                         {profile.associatedArtists.map((art) => (
                           <option key={art} value={art}>
@@ -2869,7 +2869,7 @@ export const Gestao: React.FC<{
                         value={artistaResponsavel}
                         onChange={(e) => setArtistaResponsavel(e.target.value)}
                         placeholder="Ex: Taylor Swift"
-                        className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                        className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                       />
                     )}
                   </div>
@@ -2884,7 +2884,7 @@ export const Gestao: React.FC<{
                       value={tituloAlbum}
                       onChange={(e) => setTituloAlbum(e.target.value)}
                       placeholder="Ex: Midnights"
-                      className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                      className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                     />
                     <p className="text-[11px] text-texto-secundario-4 leading-relaxed">
                       Só o título — o artista já vem do campo acima e é adicionado automaticamente.
@@ -2902,7 +2902,7 @@ export const Gestao: React.FC<{
                     <select
                       value={tipoAlbum}
                       onChange={(e) => setTipoAlbum(e.target.value)}
-                      className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white focus:border-linha-esmeralda-500 focus:outline-none"
+                      className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                     >
                       {TIPOS_ALBUM.map((tipo) => (
                         <option key={tipo} value={tipo}>
@@ -3037,7 +3037,7 @@ export const Gestao: React.FC<{
                             <ImageIcon className="size-6" />
                           </div>
                         )}
-                        <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
+                        <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
                           <Upload className="size-4 text-texto-esmeralda-400" />
                           <span>Selecione a Capa</span>
                           <input
@@ -3071,7 +3071,7 @@ export const Gestao: React.FC<{
                         <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha flex items-center justify-center text-texto-secundario-2">
                           <ImageIcon className="size-6" />
                         </div>
-                        <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
+                        <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
                           <Upload className="size-4 text-texto-esmeralda-400" />
                           <span>Selecione os Encartes (Fotos)</span>
                           <input
@@ -3135,7 +3135,7 @@ export const Gestao: React.FC<{
                     </label>
                     {albumSubstSelecionado ? (
                       <div className="flex items-center justify-between gap-3 bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 rounded-xl px-4 py-3">
-                        <span className="text-sm text-white font-bold truncate">
+                        <span className="text-sm text-texto-principal font-bold truncate">
                           {albumSubstSelecionado.label}
                         </span>
                         <button
@@ -3157,7 +3157,7 @@ export const Gestao: React.FC<{
                           value={albumSubstQuery}
                           onChange={(e) => setAlbumSubstQuery(e.target.value)}
                           placeholder="Busque pelo título do álbum já lançado..."
-                          className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                          className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                         />
                         {albumSubstQuery.trim().length > 0 && (
                           <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
@@ -3177,7 +3177,7 @@ export const Gestao: React.FC<{
                                     setAlbumSubstQuery("");
                                     setEncarteAtual(a.encarte || []);
                                   }}
-                                  className="w-full text-left px-4 py-2.5 text-xs text-white hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
+                                  className="w-full text-left px-4 py-2.5 text-xs text-texto-principal hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
                                 >
                                   {a.label}
                                 </button>
@@ -3251,7 +3251,7 @@ export const Gestao: React.FC<{
                                 <ImageIcon className="size-6" />
                               </div>
                             )}
-                            <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
+                            <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
                               <Upload className="size-4 text-texto-esmeralda-400" />
                               <span>Selecione a Capa</span>
                               <input
@@ -3310,7 +3310,7 @@ export const Gestao: React.FC<{
                             <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha flex items-center justify-center text-texto-secundario-2">
                               <ImageIcon className="size-6" />
                             </div>
-                            <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
+                            <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition inline-flex items-center gap-2">
                               <Upload className="size-4 text-texto-esmeralda-400" />
                               <span>Selecione os Encartes (Fotos)</span>
                               <input
@@ -3392,7 +3392,7 @@ export const Gestao: React.FC<{
               <p className="text-[10px] font-black uppercase tracking-[0.16em] text-texto-esmeralda-400">
                 Confira antes de publicar
               </p>
-              <h3 className="text-lg font-black text-white">{confirmacao.titulo}</h3>
+              <h3 className="text-lg font-black text-texto-principal">{confirmacao.titulo}</h3>
             </div>
 
             <div className="space-y-2.5">
@@ -3404,7 +3404,7 @@ export const Gestao: React.FC<{
                   <span className="text-[10px] font-bold uppercase tracking-wider text-texto-secundario-2">
                     {item.label}
                   </span>
-                  <span className="text-sm text-white font-bold break-words">
+                  <span className="text-sm text-texto-principal font-bold break-words">
                     {item.valor || "—"}
                   </span>
                 </div>
@@ -3422,7 +3422,7 @@ export const Gestao: React.FC<{
               <button
                 type="button"
                 onClick={() => setConfirmacao(null)}
-                className="flex-1 py-3 rounded-2xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition"
+                className="flex-1 py-3 rounded-2xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition"
               >
                 Revisar
               </button>

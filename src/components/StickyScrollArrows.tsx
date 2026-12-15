@@ -19,7 +19,7 @@ export function StickyScrollArrowLeft({
       type="button"
       aria-label="Rolar para a esquerda"
       onClick={onClick}
-      className="hscroll-arrow sticky left-0 order-first z-10 self-center shrink-0 size-8 rounded-full border border-linha bg-veu-60 backdrop-blur-md grid place-items-center text-white/80 hover:text-white hover:bg-veu-80 transition-all"
+      className="hscroll-arrow sticky left-0 order-first z-10 self-center shrink-0 size-8 rounded-full border border-linha bg-veu-60 backdrop-blur-md grid place-items-center text-texto-principal-80 hover:text-texto-principal hover:bg-veu-80 transition-all"
     >
       <ChevronLeft className="size-4" />
     </button>
@@ -39,7 +39,7 @@ export function StickyScrollArrowRight({
       type="button"
       aria-label="Rolar para a direita"
       onClick={onClick}
-      className="hscroll-arrow sticky right-0 order-last z-10 self-center shrink-0 size-8 rounded-full border border-linha bg-veu-60 backdrop-blur-md grid place-items-center text-white/80 hover:text-white hover:bg-veu-80 transition-all"
+      className="hscroll-arrow sticky right-0 order-last z-10 self-center shrink-0 size-8 rounded-full border border-linha bg-veu-60 backdrop-blur-md grid place-items-center text-texto-principal-80 hover:text-texto-principal hover:bg-veu-80 transition-all"
     >
       <ChevronRight className="size-4" />
     </button>

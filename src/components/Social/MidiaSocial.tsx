@@ -115,7 +115,7 @@ export function PostCarousel({
             e.stopPropagation();
             goTo(index - 1);
           }}
-          className="absolute left-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-veu-60 text-white grid place-items-center"
+          className="absolute left-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-veu-60 text-texto-sobre-midia grid place-items-center"
           aria-label="Foto anterior"
         >
           <ChevronLeft className="size-4" />
@@ -128,14 +128,14 @@ export function PostCarousel({
             e.stopPropagation();
             goTo(index + 1);
           }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-veu-60 text-white grid place-items-center"
+          className="absolute right-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-veu-60 text-texto-sobre-midia grid place-items-center"
           aria-label="Próxima foto"
         >
           <ChevronRight className="size-4" />
         </button>
       )}
 
-      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-veu-60 text-white text-[10px] font-black">
+      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-veu-60 text-texto-sobre-midia text-[10px] font-black">
         {index + 1}/{urls.length}
       </span>
     </div>
@@ -339,7 +339,7 @@ export function StoryMusicCard({
             <img src={cover} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
           ) : (
             <div className="w-full h-full grid place-items-center">
-              <Music className="size-10 text-white/40" />
+              <Music className="size-10 text-texto-sobre-midia-40" />
             </div>
           )}
         </div>
@@ -360,8 +360,8 @@ export function StoryMusicCard({
               <Disc className="size-2.5" /> Álbum
             </span>
           )}
-          <p className="text-white font-black text-lg leading-tight truncate max-w-[16rem]">{material.titulo}</p>
-          <p className="text-white/70 text-xs font-bold truncate max-w-[16rem]">{material.artista}</p>
+          <p className="text-texto-sobre-midia font-black text-lg leading-tight truncate max-w-[16rem]">{material.titulo}</p>
+          <p className="text-texto-sobre-midia-70 text-xs font-bold truncate max-w-[16rem]">{material.artista}</p>
         </button>
         {audio && (
           <button
@@ -372,8 +372,8 @@ export function StoryMusicCard({
             }}
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-superficie-3 backdrop-blur-md border border-linha-4"
           >
-            {muted ? <VolumeX className="size-3.5 text-white" /> : <Volume2 className="size-3.5 text-white" />}
-            <span className="text-[10px] font-black uppercase text-white">{muted ? "Sem som" : "Com som"}</span>
+            {muted ? <VolumeX className="size-3.5 text-texto-principal" /> : <Volume2 className="size-3.5 text-texto-principal" />}
+            <span className="text-[10px] font-black uppercase text-texto-sobre-midia">{muted ? "Sem som" : "Com som"}</span>
           </button>
         )}
       </div>

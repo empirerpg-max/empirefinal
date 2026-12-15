@@ -71,7 +71,7 @@ export function MeusSpotlightBanners({ telegramId }: { telegramId: string }) {
         >
           <img src={b.imagemUrl} alt="" className="size-12 rounded-xl object-cover shrink-0 bg-superficie-1" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-white truncate">{b.titulo}</p>
+            <p className="text-sm font-bold text-texto-principal truncate">{b.titulo}</p>
             <p className="text-[11px] text-texto-secundario-2">
               {b.artista} · {PLATAFORMA_LABEL[b.plataforma] || b.plataforma} · até {formatDataExpira(b.dataExpira)}
             </p>

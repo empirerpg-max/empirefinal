@@ -15,7 +15,7 @@ export function RouteErrorScreen({ error, reset }: { error: unknown; reset?: () 
       <div className="size-14 rounded-2xl bg-fundo-vermelho-500-15 text-texto-vermelho-400 grid place-items-center mb-4">
         <AlertTriangle className="size-7" />
       </div>
-      <h1 className="text-lg font-black uppercase tracking-tight text-white">Algo deu errado</h1>
+      <h1 className="text-lg font-black uppercase tracking-tight text-texto-principal">Algo deu errado</h1>
       <p className="text-sm text-texto-secundario-2 mt-2 max-w-sm">
         Essa tela não carregou. Já registramos o erro — pode tentar de novo ou voltar ao início.
       </p>

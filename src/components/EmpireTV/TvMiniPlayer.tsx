@@ -66,17 +66,17 @@ export function TvMiniPlayer() {
           <div className="w-full h-full grid place-items-center text-[10px] text-texto-secundario-2">Sem vídeo</div>
         )}
         <div className="absolute inset-0 flex items-end justify-center pb-1 opacity-0 hover:opacity-100 transition bg-veu-30">
-          <Maximize2 className="size-4 text-white" />
+          <Maximize2 className="size-4 text-texto-principal" />
         </div>
       </button>
 
       <div className="flex items-center gap-1.5 px-2 h-8 bg-fundo-neutro-950">
         {watching.ao_vivo && (
-          <span className="flex items-center gap-1 px-1 py-0.5 rounded bg-fundo-vermelho-500 text-white text-[9px] font-bold shrink-0">
+          <span className="flex items-center gap-1 px-1 py-0.5 rounded bg-fundo-vermelho-500 text-texto-principal text-[9px] font-bold shrink-0">
             <Radio className="size-2 animate-pulse" /> LIVE
           </span>
         )}
-        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-white">{watching.titulo}</span>
+        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-texto-principal">{watching.titulo}</span>
         <button
           type="button"
           onClick={close}

@@ -237,7 +237,7 @@ export function AbaNews({ postId, aoConsumirPostId }: { postId?: string; aoConsu
                 type="button"
                 aria-label={`Mais opções da matéria ${item.titulo}`}
                 onClick={() => setMenuDe(item)}
-                className={`absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-veu-55 text-white ${CLASSE_TOQUE}`}
+                className={`absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-veu-55 text-texto-principal ${CLASSE_TOQUE}`}
               >
                 <MoreHorizontal aria-hidden="true" className="size-5" />
               </button>

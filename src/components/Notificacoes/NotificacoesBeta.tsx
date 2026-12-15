@@ -194,7 +194,7 @@ export function NotificacoesBeta() {
           data-cartao-ao-vivo=""
           className="mx-4 mt-[7px] flex min-w-0 items-center gap-2.5 rounded-[22px] bg-superficie-1 p-3.5"
         >
-          <span className="inline-flex shrink-0 items-center gap-[5px] rounded-full bg-ao-vivo px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-white">
+          <span className="inline-flex shrink-0 items-center gap-[5px] rounded-full bg-ao-vivo px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-texto-principal">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-white" />
             Ao vivo
           </span>

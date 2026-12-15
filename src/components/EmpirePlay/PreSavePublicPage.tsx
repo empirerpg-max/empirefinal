@@ -78,7 +78,7 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
     <div className="max-w-2xl mx-auto px-4 py-6 pb-28 space-y-6 min-w-0">
       <button
         onClick={() => navigate({ to: "/empire-play" })}
-        className="flex items-center gap-1 text-xs font-bold text-texto-secundario-4 hover:text-white"
+        className="flex items-center gap-1 text-xs font-bold text-texto-secundario-4 hover:text-texto-principal"
       >
         <ChevronLeft className="size-4 shrink-0" />
         Voltar
@@ -98,7 +98,7 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
               className="w-full h-full object-cover group-hover:scale-105 transition"
             />
             <div className="absolute inset-0 bg-veu-0 group-hover:bg-veu-30 transition flex items-center justify-center">
-              <Maximize2 className="size-4 text-white opacity-0 group-hover:opacity-100 transition" />
+              <Maximize2 className="size-4 text-texto-sobre-midia opacity-0 group-hover:opacity-100 transition" />
             </div>
           </button>
         ) : (
@@ -111,7 +111,7 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
             <Rocket className="size-2.5 shrink-0" />
             Pre-save
           </span>
-          <h1 className="text-xl sm:text-2xl font-black text-white leading-tight mt-1 truncate">
+          <h1 className="text-xl sm:text-2xl font-black text-texto-principal leading-tight mt-1 truncate">
             {campanha.albumTituloFull}
           </h1>
           <p className="text-xs text-texto-secundario-4 truncate">{campanha.tipoAlbum}</p>
@@ -119,7 +119,7 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
       </div>
 
       <div className="rounded-2xl bg-fundo-fucsia-500-10 border border-linha-fucsia-400-30 p-4 text-center">
-        <div className="text-3xl font-black text-white">{diasFaltando}</div>
+        <div className="text-3xl font-black text-texto-principal">{diasFaltando}</div>
         <div className="text-[11px] font-bold text-texto-fucsia-300 uppercase tracking-wider mt-0.5">
           dia{diasFaltando === 1 ? "" : "s"} pro lançamento (
           {formatarDataBR(campanha.dataLancamento)})
@@ -130,7 +130,7 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
         <div className="text-[10px] font-black uppercase tracking-wider text-texto-secundario-4">
           Pre-saves acumulados
         </div>
-        <div className="text-2xl font-black text-white mt-0.5">
+        <div className="text-2xl font-black text-texto-principal mt-0.5">
           {campanha.acumuladoAtual.toLocaleString("pt-BR")}
         </div>
         {campanha.valoresPorDia.length > 0 && (
@@ -162,7 +162,7 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
             >
               <span className="text-[11px] font-black text-texto-secundario-2 w-5 shrink-0">{f.num}</span>
               <span
-                className={`text-sm truncate flex-1 min-w-0 ${f.revelada ? "text-white font-bold" : "text-texto-secundario-2 italic"}`}
+                className={`text-sm truncate flex-1 min-w-0 ${f.revelada ? "text-texto-principal font-bold" : "text-texto-secundario-2 italic"}`}
               >
                 {f.titulo}
               </span>

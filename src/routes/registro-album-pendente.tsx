@@ -109,7 +109,7 @@ function RegistroAlbumPendente() {
           Registro de álbuns pendente
         </h1>
       </div>
-      <p className="text-xs text-white/60">
+      <p className="text-xs text-texto-principal-60">
         Linhas de categoria de álbum (1º mês) que falharam ao entrar em REGISTRO. O comentário do
         jogador já está salvo; aqui você só reenvia a linha extra.
       </p>
@@ -123,7 +123,7 @@ function RegistroAlbumPendente() {
           </p>
           {fila.map((f) => (
             <div key={f.chave} className="flex items-center gap-2 min-w-0 text-xs">
-              <span className="shrink-0 text-white/60">
+              <span className="shrink-0 text-texto-principal-60">
                 {new Date(f.quando).toLocaleDateString("pt-BR", {
                   day: "2-digit",
                   month: "2-digit",
@@ -133,7 +133,7 @@ function RegistroAlbumPendente() {
                 <b>{f.jogador}</b> · {f.album}
               </span>
               <span
-                className={`shrink-0 font-black uppercase ${f.liberado ? "text-white/40" : "text-primary"}`}
+                className={`shrink-0 font-black uppercase ${f.liberado ? "text-texto-principal-40" : "text-primary"}`}
               >
                 {f.liberado ? "Liberado" : f.categoria}
               </span>
@@ -147,7 +147,7 @@ function RegistroAlbumPendente() {
           <p className="font-black uppercase text-xs tracking-widest truncate">
             Retroativo da exceção
           </p>
-          <p className="text-xs text-white/60">
+          <p className="text-xs text-texto-principal-60">
             Quem já tinha comentado nos álbuns da exceção. Confira e toque em gravar.
           </p>
           {retro.map((r) => (
@@ -156,7 +156,7 @@ function RegistroAlbumPendente() {
                 <b>{r.jogador}</b> · {r.album}
               </span>
               <span
-                className={`shrink-0 font-black uppercase ${r.jaGravado ? "text-white/40" : r.categoria ? "text-primary" : "text-texto-vermelho-400"}`}
+                className={`shrink-0 font-black uppercase ${r.jaGravado ? "text-texto-principal-40" : r.categoria ? "text-primary" : "text-texto-vermelho-400"}`}
               >
                 {r.jaGravado
                   ? "Gravado"
@@ -177,7 +177,7 @@ function RegistroAlbumPendente() {
       )}
       {!lista && !erro && <Loader2 className="size-5 animate-spin" />}
       {lista && lista.length === 0 && (
-        <p className="text-sm text-white/60">Nenhuma pendência. 🎉</p>
+        <p className="text-sm text-texto-principal-60">Nenhuma pendência. 🎉</p>
       )}
 
       {lista?.map((p) => (
@@ -188,7 +188,7 @@ function RegistroAlbumPendente() {
           <div className="min-w-0">
             <p className="font-bold text-sm truncate">{p.jogador}</p>
             <p className="text-xs text-primary font-black uppercase truncate">{p.categoria}</p>
-            <p className="text-xs text-white/60 truncate">
+            <p className="text-xs text-texto-principal-60 truncate">
               {p.album} · {new Date(p.criadoEm).toLocaleString("pt-BR")}
             </p>
           </div>
