@@ -423,6 +423,46 @@ describe("historicoOverlay", () => {
     expect(f.chamadasGo.reduce((x, y) => x + y, 0)).toBeLessThan(idoAntes);
     expect(f.entradas[f.indice]).toEqual([ta]);
   });
+
+  test("abrir duas com go() em voo: cada uma ganha a sua entrada, na ordem", () => {
+    const { f, d, rodar, fechadas, escutar } = montarTroca();
+    const [ta, menu] = [criarMarca(), criarMarca()];
+    abrirCamada(f.h, ta, d);
+    escutar(ta);
+    abrirCamada(f.h, menu, d);
+    d.desmontar(menu, false);
+    rodar(); // go(-1) em voo
+    const [x, y] = [criarMarca(), criarMarca()];
+    abrirCamada(f.h, x, d);
+    escutar(x);
+    abrirCamada(f.h, y, d);
+    escutar(y);
+    f.flush();
+    expect(fechadas.size).toBe(0);
+    expect(f.entradas[f.indice]).toEqual([ta, x, y]);
+    // e o voltar fecha de cima para baixo, uma por vez
+    f.h.back();
+    f.flush();
+    expect(fechadas.has(y)).toBe(true);
+    expect(fechadas.has(x)).toBe(false);
+  });
+
+  test("abrir com go() em voo e fechar antes do pouso: nenhuma entrada sobra para ela", () => {
+    const { f, d, rodar, escutar } = montarTroca();
+    const [ta, menu] = [criarMarca(), criarMarca()];
+    abrirCamada(f.h, ta, d);
+    escutar(ta);
+    abrirCamada(f.h, menu, d);
+    d.desmontar(menu, false);
+    rodar();
+    const menu2 = criarMarca();
+    abrirCamada(f.h, menu2, d);
+    escutar(menu2);
+    d.desmontar(menu2, false); // fecha antes de o go() pousar
+    f.flush();
+    expect(f.entradas[f.indice]).toEqual([ta]);
+    expect(f.chamadasGo.reduce((x, y) => x + y, 0)).toBe(-1); // nao voltou de mais
+  });
 });
 
 describe("esperarSaidaDaEntrada (ação que navega roda só depois que a entrada saiu)", () => {
