@@ -250,7 +250,7 @@ export function PlayerAppHls({
             }
           >
             {mudo ? (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-texto-principal text-xs font-semibold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-texto-sobre-midia text-xs font-semibold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Ativar som</span>
               </span>

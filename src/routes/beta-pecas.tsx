@@ -105,7 +105,7 @@ function BetaPecasPage() {
                 onClick={() => setPilula(nome)}
                 className={cn(
                   "shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-colors",
-                  ativo ? "bg-destaque text-texto-principal" : "bg-superficie-2 text-foreground",
+                  ativo ? "bg-destaque text-texto-sobre-midia" : "bg-superficie-2 text-foreground",
                 )}
               >
                 {nome}

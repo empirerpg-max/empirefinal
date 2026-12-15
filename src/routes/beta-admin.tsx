@@ -127,7 +127,7 @@ function BetaAdminPage() {
               onClick={() => setAba(a.id)}
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-full px-4 py-2 min-h-10 text-sm font-bold transition-colors",
-                a.id === aba ? "bg-destaque text-texto-principal" : "bg-superficie-2 text-foreground",
+                a.id === aba ? "bg-destaque text-texto-sobre-midia" : "bg-superficie-2 text-foreground",
               )}
             >
               {a.rotulo}
@@ -193,7 +193,7 @@ function AbaReportes() {
               onClick={() => setFiltro(f.id)}
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-full px-4 py-2 min-h-10 text-sm font-bold transition-colors",
-                f.id === filtro ? "bg-destaque text-texto-principal" : "bg-superficie-2 text-foreground",
+                f.id === filtro ? "bg-destaque text-texto-sobre-midia" : "bg-superficie-2 text-foreground",
               )}
             >
               {f.rotulo}

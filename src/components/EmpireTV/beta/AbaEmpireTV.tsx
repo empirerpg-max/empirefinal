@@ -92,7 +92,7 @@ function CartaoSala({ programa, programas, sala, onEntrar }: { programa: Program
     <section
       aria-label="Sala da Empire TV"
       data-cartao-sala={noAr ? "ao-vivo" : programa ? "proximo" : "vazio"}
-      className="relative mx-4 flex h-[200px] min-w-0 flex-col justify-end overflow-hidden rounded-[24px] p-4 text-texto-principal"
+      className="relative mx-4 flex h-[200px] min-w-0 flex-col justify-end overflow-hidden rounded-[24px] p-4 text-texto-sobre-midia"
       style={{ background: noAr ? FUNDO_CARTAO : FUNDO_CARTAO_FORA }}
     >
       {comCapa && (

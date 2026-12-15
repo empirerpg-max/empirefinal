@@ -23,7 +23,7 @@ export function BotaoSalvar({ item, className = "", sobreCapa = false }: { item:
         haptic.selection();
         void alternar(item);
       }}
-      className={`grid size-11 shrink-0 place-items-center rounded-full ${sobreCapa ? "bg-veu-45 text-texto-principal backdrop-blur-sm" : "text-texto-secundario hover:text-foreground"} ${ativo ? "!text-queda" : ""} ${CLASSE_TOQUE} ${className}`}
+      className={`grid size-11 shrink-0 place-items-center rounded-full ${sobreCapa ? "bg-veu-45 text-texto-sobre-midia backdrop-blur-sm" : "text-texto-secundario hover:text-foreground"} ${ativo ? "!text-queda" : ""} ${CLASSE_TOQUE} ${className}`}
     >
       <Heart aria-hidden="true" className={`size-5 shrink-0 ${ativo ? "fill-current" : ""}`} />
     </button>

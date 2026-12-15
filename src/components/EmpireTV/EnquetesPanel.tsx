@@ -484,7 +484,7 @@ export function EnqueteCartao({
             type="button"
             onClick={() => void encerrar()}
             disabled={encerrando}
-            className="shrink-0 h-8 px-3 rounded-lg bg-fundo-vermelho-500 text-texto-principal text-[12px] font-bold flex items-center gap-1 disabled:opacity-60"
+            className="shrink-0 h-8 px-3 rounded-lg bg-fundo-vermelho-500 text-texto-sobre-midia text-[12px] font-bold flex items-center gap-1 disabled:opacity-60"
           >
             {encerrando && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
             <span>Encerrar</span>

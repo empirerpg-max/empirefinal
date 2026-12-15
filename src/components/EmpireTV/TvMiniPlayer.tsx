@@ -72,7 +72,7 @@ export function TvMiniPlayer() {
 
       <div className="flex items-center gap-1.5 px-2 h-8 bg-fundo-neutro-950">
         {watching.ao_vivo && (
-          <span className="flex items-center gap-1 px-1 py-0.5 rounded bg-fundo-vermelho-500 text-texto-principal text-[9px] font-bold shrink-0">
+          <span className="flex items-center gap-1 px-1 py-0.5 rounded bg-fundo-vermelho-500 text-texto-sobre-midia text-[9px] font-bold shrink-0">
             <Radio className="size-2 animate-pulse" /> LIVE
           </span>
         )}

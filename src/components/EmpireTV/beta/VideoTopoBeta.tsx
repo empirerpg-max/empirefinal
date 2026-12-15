@@ -132,7 +132,7 @@ export function VideoTopoBeta({
   if (proximo) {
     player = (
       <div className="w-full h-full flex items-center justify-center px-6 text-center">
-        <span className="text-sm font-semibold text-texto-principal">{textoProximo(proximo)}</span>
+        <span className="text-sm font-semibold text-texto-sobre-midia">{textoProximo(proximo)}</span>
       </div>
     );
   } else if (usarPlayerApp && hlsUrl) {
@@ -177,7 +177,7 @@ export function VideoTopoBeta({
             ) : somLiberado ? (
               <VolumeX className="size-[18px] shrink-0" />
             ) : (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 text-texto-principal text-xs font-bold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 text-texto-sobre-midia text-xs font-bold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Ativar som</span>
               </span>
@@ -193,11 +193,11 @@ export function VideoTopoBeta({
         {esperandoKick ? (
           <>
             <div className="size-8 rounded-full border-2 border-destaque/30 border-t-destaque animate-spin" />
-            <span className="text-sm font-semibold text-texto-principal">Aguardando início da transmissão</span>
-            <span className="text-xs text-texto-principal-70">O player será ativado quando o canal estiver ao vivo.</span>
+            <span className="text-sm font-semibold text-texto-sobre-midia">Aguardando início da transmissão</span>
+            <span className="text-xs text-texto-sobre-midia-70">O player será ativado quando o canal estiver ao vivo.</span>
           </>
         ) : (
-          <span className="text-xs text-texto-principal-70">Sem vídeo.</span>
+          <span className="text-xs text-texto-sobre-midia-70">Sem vídeo.</span>
         )}
       </div>
     );

@@ -1990,7 +1990,7 @@ export const Forum: React.FC<ForumProps> = ({
                       type="button"
                       disabled={excluirConfirmText.trim() !== selectedTopic.title.trim() || adminActionLoading === "excluir"}
                       onClick={() => chamarAcaoAdmin("excluir-topico")}
-                      className="flex-1 px-3 py-2 rounded-lg bg-fundo-vermelho-600 hover:bg-fundo-vermelho-500 disabled:opacity-40 disabled:cursor-not-allowed text-texto-principal text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
+                      className="flex-1 px-3 py-2 rounded-lg bg-fundo-vermelho-600 hover:bg-fundo-vermelho-500 disabled:opacity-40 disabled:cursor-not-allowed text-texto-sobre-midia text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
                     >
                       {adminActionLoading === "excluir" && <Loader2 className="size-3.5 animate-spin" />}
                       Excluir de verdade
