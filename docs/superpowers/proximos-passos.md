@@ -41,6 +41,17 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+40. **Reprovação de pixel que não reproduz isolada é ruído do ambiente — e isso se PROVA
+    repetindo, não se supõe.** Em 15/12 (fase 6) a etapa `social-pecas-antigas` reprovou com
+    `anterior 1300 composer/story: 15 px diferentes` numa caixa de 2 px de largura por 191 de
+    altura. Tinha passado na rodada anterior. Em vez de declarar ruído (conveniente) ou de ir
+    caçar causa no código (caro), rodei o MESMO cenário isolado contra a MESMA base —
+    `VERSAO=anterior LARGURAS=1300 SO_ESTADO=composer/story`, que os roteiros de peça já
+    aceitam — e depois a esteira completa de novo: **0 px em 4 de 4**. O roteiro já tinha o
+    filtro por cenário; usá-lo custou minutos e trocou uma suposição por número. Regra: antes
+    de investigar código por causa de uma reprovação de pixel, repetir o cenário isolado ao
+    menos 3 vezes; só vale como achado o que repete.
+
 39. **Cirurgia em cadeia de `else if` se prova contando ramos, não lendo o diff.** Tirar 71
     diagnósticos do `backend/src/routes/api.ts` (3.156 linhas) podia levar junto o ramo do
     vizinho e ninguém veria. Contar `url.pathname === ` antes (426) e depois (353) prova
@@ -555,6 +566,13 @@ tirados do `api.ts`. O 74º despacho `adminDiag*`
 
 A única reprovação é a mesma com que a fase 5 fechou, no mesmo número: os 3 textos de
 contraste baixo do app escuro × 3 larguras. Nada piorou.
+
+**A esteira rodou TRÊS vezes nesta fase** (a 2a porque a onda de correções da revisão
+mexeu no `backend/src/routes/api.ts`, que roda no servidor; a 3a porque o container da
+sessão reiniciou e derrubou a 2a na etapa 90). A 1a e a 3a fecharam idênticas: **101
+etapas, 100 OK**, `anterior-igual` com **0 diferenças em 92 combinações** nas duas, e a
+mesma única reprovação. A 2a, até onde chegou, trouxe uma reprovação a mais e ela não era
+real — ver o aprendizado 40.
 
 **As duas catracas que a fase deixou:**
 
