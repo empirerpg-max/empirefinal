@@ -1837,6 +1837,14 @@ com a fase D entrando entre as entregas da 4.
 Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
 (fase 1a / 1b / 1c)" e "Auditoria UX/UI da 1c". Destaques:
 
+- **Catraca `original-intocado` vermelha no main (16/12, achado ao juntar):** os
+  commits de integridade de álbum (`f66b9d11` e anteriores) mudaram
+  `src/cronJobs.ts` (+8 linhas) e `src/server.ts` (+26) sem escrever o motivo
+  na catraca, então `bun test scripts/original-intocado.test.ts` dá 2 falhas
+  **no main puro** — provado rodando o teste num worktree em `f66b9d11`, antes
+  de juntar. Não veio deste ramo: os dois arquivos aqui são byte a byte iguais
+  aos do main. Conserto = escrever o motivo de cada um em `EXCECOES`, o que só
+  quem fez a mudança sabe redigir.
 - **Botões de ano no detalhe do Award:** 32 px, abaixo do alvo de 44 px. Resolver
   quando o detalhe for redesenhado.
 - **Estados vazios sem ação:** Abertas agora e Awards.
