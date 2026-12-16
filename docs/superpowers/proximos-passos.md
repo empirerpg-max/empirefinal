@@ -2,8 +2,11 @@
 
 Atualizado em 2026-12-16: as fases 1 a 7 estão no main, e a caçada da camada do player do Beta também
 (a camada nascia invisível e não fechava no voltar — ver o aprendizado 49 e a seção "Consertado (16/12)").
-Próxima fase: **8 — as telas que o Beta ainda mostra antigas**; o texto para abrir a conversa dela está em
-`docs/superpowers/abertura-fase-8.md` e o projeto em `docs/superpowers/projetos/telas-antigas-no-beta.md`.
+A fase **8 — as telas que o Beta ainda mostra antigas** começou: a entrega 1 ("Nova música") está no main.
+Próximo passo: **entrega 2 — vídeo, álbum e o painel de entrada da Gestão**; o texto para abrir a conversa dela está em
+`docs/superpowers/abertura-fase-8-entrega-2.md`, o projeto em `docs/superpowers/projetos/telas-antigas-no-beta.md` e o
+desenho da entrega 1 (cujos não-objetivos são o escopo da 2) em
+`docs/superpowers/specs/2026-12-15-fase-8-nova-musica-design.md`.
 Quem retomar (pessoa ou Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
 
 ## Como o dono quer que o trabalho seja feito
