@@ -200,3 +200,29 @@ classe já estão no `main`, em `src/components/EmpirePlay/FocoSelect.tsx` — �
 mostra, e ela nunca tinha sido medida. Entra no balaio das falhas de contraste do app escuro que
 o dono decidiu em 13/12 não mexer; consertar exigiria editar arquivo do app original ou mudar o
 valor de um token usado no app inteiro. **Não tocar sem o dono pedir.**
+
+
+### Verificação final da entrega 1 (16/12)
+
+| Verificação | Resultado |
+|---|---|
+| `gestao-nova-musica.mjs` (o roteiro da tela) | **178/178**, dois temas, rodado duas vezes |
+| `bun test novaMusica` | **19 pass, 0 fail** |
+| `bun test envioComProgresso` | **15 pass, 0 fail** |
+| `catracas.sh` (todas) | **TODAS AS CATRACAS PASSARAM** |
+| `anterior-igual` na Gestão (4 rotas × 2 larguras × 2 perfis) | **0 diferenças em 16 combinações** |
+| `tv-beta-auditoria` CLARO, as 3 cenas novas | **61/61** |
+| `tv-beta-auditoria` ESCURO, as 3 cenas novas | 56/61 — as 5 são o `FocoSelect` (pendência acima) |
+| `contraste-nao-texto`, as 3 cenas novas, dois temas | **0 falhas** (controle 0, ícones 0) |
+| `tema.mjs` | **TUDO OK — 69/69** |
+| `unslop-detector` | 33 pass; **0 campo sem rótulo e 0 botão sem nome** nos arquivos novos |
+| `cor-sem-token --conferir` | OK, 850 classes — não subiu; **0 cor crua** em `Gestao/beta` e `lib/gestao` |
+| `Gestao.tsx` vs `main` | **0 linhas de diff** |
+
+**O que NÃO foi possível concluir:** a esteira inteira (`conferir-tv.sh`). Ela travou numa etapa
+ANTERIOR à da tela nova — `tv-beta-auditoria` derrubou o `workerd` local ("servidor caiu no meio,
+arquivo de /assets/ sem resposta") e repetiu as 3 tentativas, consumindo o limite de tempo. É a
+mesma queda conhecida que já derrubou etapas na fase 2+3 e que lá repassou rodando isolada. A
+etapa nova fica perto do fim da esteira e não chegou a rodar por ela; rodada sozinha, passa
+(178/178, duas vezes). **Antes de juntar ao main, vale rodar a esteira por partes** — ou aceitar
+as verificações isoladas acima, que é decisão do dono.
