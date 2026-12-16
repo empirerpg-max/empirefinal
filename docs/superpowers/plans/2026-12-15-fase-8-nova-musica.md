@@ -476,9 +476,22 @@ git commit -m "nova música: participantes, letra e os botões do tópico"
 - [ ] **Passo 1: acrescentar ao roteiro as verificações que falham**
 
 - escolher uma capa mostra a miniatura e o botão tem nome acessível;
-- durante um envio de verdade (a resposta do upload segurada pelo roteiro) a `FaixaEnvio`
-  aparece com um número entre 1 e 99, e a foto é tirada no meio, não depois;
-- **quando o upload falha**, a tela avisa e **não** segue para a publicação.
+- o campo de link tem rótulo e o placeholder de hoje, e aceita texto;
+- escolher um áudio mostra o nome do arquivo, e o botão de tirar apaga isso;
+- a seção "Arquivos" existe e **nada mais** diz "Em construção.".
+
+**Ajuste feito na hora de construir (16/12).** O plano pedia aqui mais duas provas pelo
+navegador — a `FaixaEnvio` com um número entre 1 e 99 durante um envio segurado pelo roteiro,
+e "quando o upload falha, a tela avisa e não segue para a publicação". Nenhuma das duas é
+verificável nesta tarefa: **quem dispara o envio é o botão Publicar, que só nasce na Tarefa
+8**. Inventar um botão descartável só para o teste seria pior que adiar. Então:
+
+- a regra crítica ("se um envio falhar, devolve erro e NÃO segue") passou a ser guardada por
+  `bun test`, não pelo navegador: `subirArquivos` virou função de `src/lib/gestao/novaMusica.ts`
+  que recebe o enviador por parâmetro, e os testes provam que a capa falhando nem chega a
+  tentar o áudio;
+- as duas provas de navegador (barra no meio do envio, aviso de falha, publicação travada)
+  passaram para a **Tarefa 8**, onde o botão existe. Não foram descartadas.
 
 - [ ] **Passo 2: rodar e ver falhar**
 
@@ -522,6 +535,9 @@ git commit -m "nova música: capa e áudio com a porcentagem real do envio"
 
 - [ ] **Passo 1: acrescentar ao roteiro as verificações que falham**
 
+- *(vindas da Tarefa 7)* durante um envio de verdade (a resposta do upload segurada pelo
+  roteiro) a `FaixaEnvio` aparece com um número entre 1 e 99, e a foto é tirada no meio, não
+  depois; e **quando o upload falha**, a tela avisa e **não** manda o POST;
 - Publicar com o título vazio mostra "Informe o Título da Música." e **não** abre o aviso;
 - preenchido, Publicar abre a folha com o resumo (os 7 rótulos da Tarefa 2) e dois botões;
 - confirmar manda **um** `POST /api/gestao/musica`, e o roteiro guarda o corpo e confere
