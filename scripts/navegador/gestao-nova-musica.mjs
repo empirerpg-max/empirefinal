@@ -260,10 +260,77 @@ async function secaoChart(tema) {
 }
 for (const tema of ['escuro', 'claro']) await secaoChart(tema);
 
+// ---- Tarefa 6: seções "Quem participa" e "Extras" ---------------------------------------------
+async function secaoParticipantes(tema) {
+  const pre = `${tema.padEnd(6)} Participantes e extras`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const { page, ctx, errosDeConsole } = await abrirTela(tema);
+  const tela = page.locator(MARCA);
+  const campo = (n) => tela.getByRole('textbox', { name: `Artista participante #${n}`, exact: true });
+  const camposTodos = () => tela.getByRole('textbox', { name: /^Artista participante #\d+$/ });
+  const adicionar = tela.getByRole('button', { name: 'Adicionar participante' });
+  const lixeiras = () => tela.getByRole('button', { name: /^Remover artista participante #\d+$/ });
+
+  // Pelo `aria-label` da <section>, não pelo innerText: o título da seção é maiúsculo por CSS
+  // (`uppercase`), então innerText devolve "QUEM PARTICIPA" e a comparação por texto falha.
+  const secao = (t) => tela.locator(`section[aria-label="${t}"]`);
+  const texto0 = await tela.innerText();
+  checar((await secao('Quem participa').count()) === 1 && (await secao('Extras').count()) === 1, 'as seções "Quem participa" e "Extras" existem');
+  checar(texto0.split('Em construção.').length - 1 === 1, 'só "Arquivos" continua em construção');
+
+  checar((await camposTodos().count()) === 1 && (await campo(2).count()) === 1, 'começa com 1 campo, "Artista participante #2"');
+  checar((await lixeiras().count()) === 0, 'com um campo só não há lixeira');
+  checar((await adicionar.count()) === 1, 'o botão "Adicionar participante" aparece');
+
+  // `ArtistaParticipanteInput` abre a lista de sugestões ao digitar, e ela cobre o botão
+  // "Adicionar participante" logo abaixo. Uma pessoa fecha a lista (toca fora, Esc) antes de
+  // seguir; o roteiro precisa fazer o mesmo, senão clica na lista e nada acontece.
+  const preencher = async (n, v) => {
+    await campo(n).fill(v).catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.waitForTimeout(150);
+  };
+  await preencher(2, 'Fulano Teste');
+  for (let i = 0; i < 4; i++) await adicionar.click({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  checar((await camposTodos().count()) === 5, 'adicionar quatro vezes chega a 5 campos');
+  const nomes = await Promise.all([2, 3, 4, 5, 6].map((n) => campo(n).count()));
+  checar(nomes.every((n) => n === 1), 'cada campo tem o nome acessível numerado (#2 a #6)');
+  checar((await adicionar.count()) === 0, 'com 5 campos o botão "Adicionar participante" some');
+  checar((await campo(2).inputValue().catch(() => '')) === 'Fulano Teste', 'adicionar não apaga o que já foi digitado');
+  checar((await lixeiras().count()) === 5, 'com mais de um campo cada linha tem lixeira com nome acessível');
+
+  await preencher(3, 'Segundo');
+  await preencher(4, 'Terceiro');
+  await tela.getByRole('button', { name: 'Remover artista participante #3', exact: true }).click().catch(() => {});
+  await page.waitForTimeout(300);
+  checar((await camposTodos().count()) === 4, 'a lixeira tira só aquela linha');
+  checar((await campo(3).inputValue().catch(() => '')) === 'Terceiro', 'as linhas de baixo sobem e se renumeram');
+  checar((await adicionar.count()) === 1, 'abaixo de 5 campos o botão "Adicionar participante" volta');
+  for (let i = 0; i < 3; i++) await lixeiras().first().click().catch(() => {});
+  await page.waitForTimeout(300);
+  checar((await camposTodos().count()) === 1 && (await lixeiras().count()) === 0, 'removendo até sobrar 1, a lixeira some e o campo fica');
+
+  // letra
+  const letra = tela.getByRole('textbox', { name: 'Letra da música (opcional)', exact: true });
+  checar((await letra.count()) === 1 && (await letra.evaluate((n) => n.tagName).catch(() => '')) === 'TEXTAREA', 'a letra é uma área de texto rotulada e opcional');
+  checar((await letra.getAttribute('placeholder').catch(() => '')) === 'Cole aqui a letra completa da música...', 'a letra tem o placeholder de hoje');
+  await letra.fill('linha 1\nlinha 2').catch(() => {});
+  checar((await letra.inputValue().catch(() => '')) === 'linha 1\nlinha 2', 'a letra aceita texto');
+
+  // botões do tópico (Shop/Info/Visual)
+  const textoFim = await tela.innerText();
+  checar(/bot[õo]es do t[óo]pico/i.test(textoFim) && /Shop/i.test(textoFim), 'os botões do tópico (Shop e companhia) aparecem na seção Extras');
+
+  if (errosDeConsole.length) falhas.push(`${pre}: erro de JavaScript na página — ${errosDeConsole[0]}`);
+  await ctx.close();
+}
+for (const tema of ['escuro', 'claro']) await secaoParticipantes(tema);
+
 await browser.close();
 if (falhas.length) {
   console.log(`\n${falhas.length} FALHA(S):`);
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve e as seções O lançamento e No chart funcionam, nos dois temas.`);
+console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve e as seções O lançamento, No chart, Quem participa e Extras funcionam, nos dois temas.`);

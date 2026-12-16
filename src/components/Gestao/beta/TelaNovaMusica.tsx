@@ -12,19 +12,21 @@
 //
 // A tela de hoje NÃO pode ser editada (catraca `original-intocado`): a versão anterior
 // continua no ar e continua vendo ela, intacta.
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Folha } from "@/components/Beta/Folha";
-import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
+import { BOTAO_PRI, BOTAO_SEC, AREA_EDITOR, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { AlertTriangle, Link2, Repeat2, Sparkles, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Link2, Plus, Repeat2, Sparkles, Trash2, type LucideIcon } from "lucide-react";
+import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
+import { ExtraMaterialEditor } from "@/components/EmpirePlay/ExtraMaterial";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { rotuloFoco } from "@/lib/focoMusica";
 import { OPCOES_CHART, TIPOS_MUSICA, TIPOS_SINGLE, exigeFoco } from "@/lib/gestao/novaMusica";
-import { useNovaMusica } from "./useNovaMusica";
+import { MAX_PARTICIPANTES, useNovaMusica } from "./useNovaMusica";
 
-/** Seções que ainda não têm campo (tarefas 5 a 9 do plano). */
-const SECOES_PENDENTES = ["Quem participa", "Arquivos", "Extras"] as const;
+/** Seções que ainda não têm campo (tarefas 7 a 9 do plano). */
+const SECOES_PENDENTES = ["Arquivos"] as const;
 
 type Qual = "artista" | "single" | "musica" | "data" | "foco" | "referencia" | null;
 
@@ -52,6 +54,23 @@ function ListaOpcoes({ opcoes, atual, aoEscolher }: { opcoes: string[]; atual: s
           <span className="min-w-0 truncate">{o}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Um campo de participante. `ArtistaParticipanteInput` (da tela de hoje, importado sem
+ * alteração) não aceita `aria-label`; o nome acessível entra direto no <input> dele.
+ */
+function CampoParticipante({ numero, valor, extras, aoMudar }: { numero: number; valor: string; extras: string[]; aoMudar: (v: string) => void }) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const nome = `Artista participante #${numero}`;
+  useEffect(() => {
+    raiz.current?.querySelector("input")?.setAttribute("aria-label", nome);
+  });
+  return (
+    <div ref={raiz} className="min-w-0 flex-1">
+      <ArtistaParticipanteInput value={valor} onChange={aoMudar} placeholder={nome} extras={extras} className={CAMPO_EDITOR} />
     </div>
   );
 }
@@ -215,6 +234,35 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
         </div>
       </Secao>
 
+      <Secao titulo="Quem participa">
+        <div className="mx-4 min-w-0 space-y-3">
+          <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+            Participantes (Feat / Artistas 2 a 6)
+          </span>
+          {e.participantes.map((p, i) => (
+            <div key={i} className="flex min-w-0 items-center gap-2">
+              <CampoParticipante numero={i + 2} valor={p} extras={e.artistasConhecidos} aoMudar={(v) => e.trocarParticipante(i, v)} />
+              {e.participantes.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Remover artista participante #${i + 2}`}
+                  onClick={() => e.tirarParticipante(i)}
+                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
+                >
+                  <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          ))}
+          {e.participantes.length < MAX_PARTICIPANTES && (
+            <button type="button" onClick={e.adicionarParticipante} className={`${BOTAO_SEC} max-w-full`}>
+              <Plus className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 truncate">Adicionar participante</span>
+            </button>
+          )}
+        </div>
+      </Secao>
+
       {SECOES_PENDENTES.map((titulo) => (
         <Secao key={titulo} titulo={titulo}>
           <div className="mx-4 min-w-0 rounded-2xl bg-superficie-1 px-4 py-3 text-[13px] text-texto-secundario">
@@ -222,6 +270,35 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
           </div>
         </Secao>
       ))}
+
+      <Secao titulo="Extras">
+        <div className="mx-4 min-w-0 space-y-4">
+          <div className="min-w-0 space-y-2">
+            <label htmlFor="nova-musica-letra" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+              Letra da música (opcional)
+            </label>
+            <textarea
+              id="nova-musica-letra"
+              rows={4}
+              value={e.letra}
+              onChange={(ev) => e.setLetra(ev.target.value)}
+              placeholder="Cole aqui a letra completa da música..."
+              className={AREA_EDITOR}
+            />
+          </div>
+          <div className="min-w-0 space-y-2">
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+              Botões do tópico (opcional)
+            </span>
+            <ExtraMaterialEditor
+              value={e.extra}
+              onChange={e.setExtra}
+              folderType="materiaisMusica"
+              contexto={`${e.artista} ${e.titulo}`.trim()}
+            />
+          </div>
+        </div>
+      </Secao>
 
       <Folha aberto={aberto === "artista"} titulo="Artista responsável" aoFechar={() => setAberto(null)} movimento="beta">
         {(fechar) => (

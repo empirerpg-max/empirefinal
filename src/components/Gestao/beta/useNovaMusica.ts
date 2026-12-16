@@ -1,8 +1,9 @@
-// Estado da tela "Nova música" do Beta (fase 8). Cresce por seção; aqui, "O lançamento".
+// Estado da tela "Nova música" do Beta (fase 8). Cresce por seção: o lançamento, o chart, quem participa e os extras.
 // As regras de jogo moram em `src/lib/gestao/novaMusica.ts`; este hook só guarda o que a
 // pessoa digitou e lê o perfil, como a tela de hoje (`Gestao.tsx`, ~linha 785).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
+import { emptyExtraMaterialEditorValue, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
 import {
   OPCOES_CHART,
   TIPOS_MUSICA,
@@ -38,7 +39,22 @@ export type EstadoNovaMusica = {
   carregandoCatalogo: boolean;
   recarregarCatalogo: () => void;
   duplicata: ExistingTrack | null;
+  /** Artistas 2 a 6 (feat): começa com 1 campo vazio e vai até 5. */
+  participantes: string[];
+  trocarParticipante: (i: number, v: string) => void;
+  adicionarParticipante: () => void;
+  tirarParticipante: (i: number) => void;
+  letra: string;
+  setLetra: (v: string) => void;
+  /** Shop / Info / Visual ("botões do tópico"), opcional. */
+  extra: ExtraMaterialEditorValue;
+  setExtra: (v: ExtraMaterialEditorValue) => void;
+  /** Sugestões do campo de participante: artistas do catálogo + do perfil, em ordem. */
+  artistasConhecidos: string[];
 };
+
+/** Máximo de participantes, o mesmo da tela de hoje. */
+export const MAX_PARTICIPANTES = 5;
 
 export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const { user } = useTelegramUser();
@@ -57,6 +73,18 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const [erroCatalogo, setErroCatalogo] = useState(false);
   const [carregandoCatalogo, setCarregandoCatalogo] = useState(true);
   const [tentativa, setTentativa] = useState(0);
+  const [participantes, setParticipantes] = useState<string[]>([""]);
+  const [letra, setLetra] = useState("");
+  const [extra, setExtra] = useState<ExtraMaterialEditorValue>(emptyExtraMaterialEditorValue());
+  const trocarParticipante = useCallback((i: number, v: string) => {
+    setParticipantes((lista) => lista.map((p, idx) => (idx === i ? v : p)));
+  }, []);
+  const adicionarParticipante = useCallback(() => {
+    setParticipantes((lista) => (lista.length < MAX_PARTICIPANTES ? [...lista, ""] : lista));
+  }, []);
+  const tirarParticipante = useCallback((i: number) => {
+    setParticipantes((lista) => lista.filter((_, idx) => idx !== i));
+  }, []);
   const recarregarCatalogo = useCallback(() => setTentativa((n) => n + 1), []);
 
   // Catálogo inteiro (mesma leitura e mesmo mapeamento da tela de hoje, ~linha 802).
@@ -101,6 +129,16 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     return catalogoTodo.filter((s) => s.artist && meus.has(s.artist.toLowerCase()));
   }, [catalogoTodo, artistasDoJogador]);
 
+  // Como `knownArtists` da tela de hoje (~linha 528): catálogo INTEIRO + artistas do perfil.
+  const artistasConhecidos = useMemo(() => {
+    const nomes = new Set<string>();
+    catalogoTodo.forEach((s) => {
+      if (s.artist) nomes.add(s.artist);
+    });
+    artistasDoJogador.forEach((a) => nomes.add(a));
+    return Array.from(nomes).sort();
+  }, [catalogoTodo, artistasDoJogador]);
+
   const duplicata = useMemo(
     () => acharDuplicata(opcaoChart, stripArtistPrefix(titulo, artista), artista, catalogo),
     [opcaoChart, titulo, artista, catalogo],
@@ -134,6 +172,7 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     artista, setArtista, artistasDoJogador, titulo, setTitulo, tipoSingle, setTipoSingle,
     tipoMusica, setTipoMusica, dataAntiga, setDataAntiga, carregandoPerfil,
     opcaoChart, setOpcaoChart, foco, setFoco, referencia, setReferencia, catalogo, erroCatalogo,
-    carregandoCatalogo, recarregarCatalogo, duplicata,
+    carregandoCatalogo, recarregarCatalogo, duplicata, participantes, trocarParticipante,
+    adicionarParticipante, tirarParticipante, letra, setLetra, extra, setExtra, artistasConhecidos,
   };
 }
