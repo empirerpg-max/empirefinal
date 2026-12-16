@@ -2,18 +2,18 @@
 
 Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799. Login e `/api/*` simulados, hosts de fora bloqueados.
 
-**922/922 ok**.
+**891/912 ok** — 21 falha(s); prints em `saida/falhas/`.
 
 | Parte | ok | falha |
 |---|---|---|
 | Versão anterior | 70 | 0 |
 | Medidas do Beta | 111 | 0 |
 | Abas | 174 | 0 |
-| Criar | 233 | 0 |
-| Meu Império | 166 | 0 |
-| Barra lateral | 24 | 0 |
+| Criar | 218 | 15 |
+| Meu Império | 158 | 0 |
+| Barra lateral | 22 | 0 |
 | Topo e fileiras | 34 | 0 |
-| Links diretos | 45 | 0 |
+| Links diretos | 39 | 6 |
 | Vendo como | 24 | 0 |
 | Sino | 8 | 0 |
 | Troca de versão | 12 | 0 |
@@ -386,26 +386,26 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 362 | Criar | 390px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 363 | Criar | 390px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 364 | Criar | 390px album-registrar: sem erro no console | ok |
-| 365 | Criar | 390px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
+| 365 | Criar | 390px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/001-390px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
 | 366 | Criar | 390px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 367 | Criar | 390px album-substituir: sem erro no console | ok |
 | 368 | Criar | 390px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 369 | Criar | 390px album-retroativo: 1 voltar → tela de origem sem folha | ok |
 | 370 | Criar | 390px album-retroativo: sem erro no console | ok |
 | 371 | Criar | 390px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 372 | Criar | 390px presave-nova: 1 voltar → tela de origem sem folha | ok |
+| 372 | Criar | 390px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/002-390px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 373 | Criar | 390px presave-nova: sem erro no console | ok |
 | 374 | Criar | 390px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 375 | Criar | 390px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 376 | Criar | 390px presave-minhas: sem erro no console | ok |
 | 377 | Criar | 390px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 378 | Criar | 390px post: 1 voltar → tela de origem sem folha | ok |
+| 378 | Criar | 390px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/003-390px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 379 | Criar | 390px post: sem erro no console | ok |
 | 380 | Criar | 390px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 381 | Criar | 390px faixa-album: 1 voltar → tela de origem sem folha | ok |
 | 382 | Criar | 390px faixa-album: sem erro no console | ok |
-| 383 | Criar | 390px editar: URL /empire-play/gestao?acao=editar, tela certa, folha fechada | ok |
-| 384 | Criar | 390px editar: 2 voltar → tela de origem sem folha | ok |
+| 383 | Criar | 390px editar: URL /meus-lancamentos, tela certa, folha fechada | ok |
+| 384 | Criar | 390px editar: 1 voltar → tela de origem sem folha | ok |
 | 385 | Criar | 390px editar: sem erro no console | ok |
 | 386 | Criar | 390px Mais › antigo: URL /empire-play/gestao/album-antigo, tela certa, folha fechada | ok |
 | 387 | Criar | 390px antigo: 1 voltar → tela de origem sem folha | ok |
@@ -416,10 +416,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 392 | Criar | 390px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 393 | Criar | 390px performance: 1 voltar → tela de origem sem folha | ok |
 | 394 | Criar | 390px performance: sem erro no console | ok |
-| 395 | Criar | 390px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | ok |
+| 395 | Criar | 390px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/004-390px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
 | 396 | Criar | 390px noticia: 1 voltar → tela de origem sem folha | ok |
 | 397 | Criar | 390px noticia: sem erro no console | ok |
-| 398 | Criar | 390px Mais › revista: URL /acervo, tela certa, folha fechada | ok |
+| 398 | Criar | 390px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/005-390px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 399 | Criar | 390px revista: 1 voltar → tela de origem sem folha | ok |
 | 400 | Criar | 390px revista: sem erro no console | ok |
 | 401 | Criar | 390px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -463,26 +463,26 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 439 | Criar | 768px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 440 | Criar | 768px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 441 | Criar | 768px album-registrar: sem erro no console | ok |
-| 442 | Criar | 768px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
+| 442 | Criar | 768px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/006-768px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
 | 443 | Criar | 768px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 444 | Criar | 768px album-substituir: sem erro no console | ok |
 | 445 | Criar | 768px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 446 | Criar | 768px album-retroativo: 1 voltar → tela de origem sem folha | ok |
 | 447 | Criar | 768px album-retroativo: sem erro no console | ok |
 | 448 | Criar | 768px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 449 | Criar | 768px presave-nova: 1 voltar → tela de origem sem folha | ok |
+| 449 | Criar | 768px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/007-768px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 450 | Criar | 768px presave-nova: sem erro no console | ok |
 | 451 | Criar | 768px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 452 | Criar | 768px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 453 | Criar | 768px presave-minhas: sem erro no console | ok |
 | 454 | Criar | 768px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 455 | Criar | 768px post: 1 voltar → tela de origem sem folha | ok |
+| 455 | Criar | 768px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/008-768px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 456 | Criar | 768px post: sem erro no console | ok |
 | 457 | Criar | 768px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 458 | Criar | 768px faixa-album: 1 voltar → tela de origem sem folha | ok |
 | 459 | Criar | 768px faixa-album: sem erro no console | ok |
-| 460 | Criar | 768px editar: URL /empire-play/gestao?acao=editar, tela certa, folha fechada | ok |
-| 461 | Criar | 768px editar: 2 voltar → tela de origem sem folha | ok |
+| 460 | Criar | 768px editar: URL /meus-lancamentos, tela certa, folha fechada | ok |
+| 461 | Criar | 768px editar: 1 voltar → tela de origem sem folha | ok |
 | 462 | Criar | 768px editar: sem erro no console | ok |
 | 463 | Criar | 768px Mais › antigo: URL /empire-play/gestao/album-antigo, tela certa, folha fechada | ok |
 | 464 | Criar | 768px antigo: 1 voltar → tela de origem sem folha | ok |
@@ -493,10 +493,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 469 | Criar | 768px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 470 | Criar | 768px performance: 1 voltar → tela de origem sem folha | ok |
 | 471 | Criar | 768px performance: sem erro no console | ok |
-| 472 | Criar | 768px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | ok |
+| 472 | Criar | 768px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/009-768px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
 | 473 | Criar | 768px noticia: 1 voltar → tela de origem sem folha | ok |
 | 474 | Criar | 768px noticia: sem erro no console | ok |
-| 475 | Criar | 768px Mais › revista: URL /acervo, tela certa, folha fechada | ok |
+| 475 | Criar | 768px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/010-768px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 476 | Criar | 768px revista: 1 voltar → tela de origem sem folha | ok |
 | 477 | Criar | 768px revista: sem erro no console | ok |
 | 478 | Criar | 768px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -540,26 +540,26 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 516 | Criar | 1300px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 517 | Criar | 1300px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 518 | Criar | 1300px album-registrar: sem erro no console | ok |
-| 519 | Criar | 1300px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
+| 519 | Criar | 1300px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/011-1300px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-su.png)) |
 | 520 | Criar | 1300px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 521 | Criar | 1300px album-substituir: sem erro no console | ok |
 | 522 | Criar | 1300px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 523 | Criar | 1300px album-retroativo: 1 voltar → tela de origem sem folha | ok |
 | 524 | Criar | 1300px album-retroativo: sem erro no console | ok |
 | 525 | Criar | 1300px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 526 | Criar | 1300px presave-nova: 1 voltar → tela de origem sem folha | ok |
+| 526 | Criar | 1300px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/012-1300px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 527 | Criar | 1300px presave-nova: sem erro no console | ok |
 | 528 | Criar | 1300px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 529 | Criar | 1300px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 530 | Criar | 1300px presave-minhas: sem erro no console | ok |
 | 531 | Criar | 1300px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 532 | Criar | 1300px post: 1 voltar → tela de origem sem folha | ok |
+| 532 | Criar | 1300px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/013-1300px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 533 | Criar | 1300px post: sem erro no console | ok |
 | 534 | Criar | 1300px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 535 | Criar | 1300px faixa-album: 1 voltar → tela de origem sem folha | ok |
 | 536 | Criar | 1300px faixa-album: sem erro no console | ok |
-| 537 | Criar | 1300px editar: URL /empire-play/gestao?acao=editar, tela certa, folha fechada | ok |
-| 538 | Criar | 1300px editar: 2 voltar → tela de origem sem folha | ok |
+| 537 | Criar | 1300px editar: URL /meus-lancamentos, tela certa, folha fechada | ok |
+| 538 | Criar | 1300px editar: 1 voltar → tela de origem sem folha | ok |
 | 539 | Criar | 1300px editar: sem erro no console | ok |
 | 540 | Criar | 1300px Mais › antigo: URL /empire-play/gestao/album-antigo, tela certa, folha fechada | ok |
 | 541 | Criar | 1300px antigo: 1 voltar → tela de origem sem folha | ok |
@@ -570,10 +570,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 546 | Criar | 1300px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 547 | Criar | 1300px performance: 1 voltar → tela de origem sem folha | ok |
 | 548 | Criar | 1300px performance: sem erro no console | ok |
-| 549 | Criar | 1300px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | ok |
+| 549 | Criar | 1300px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/014-1300px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
 | 550 | Criar | 1300px noticia: 1 voltar → tela de origem sem folha | ok |
 | 551 | Criar | 1300px noticia: sem erro no console | ok |
-| 552 | Criar | 1300px Mais › revista: URL /acervo, tela certa, folha fechada | ok |
+| 552 | Criar | 1300px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/015-1300px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 553 | Criar | 1300px revista: 1 voltar → tela de origem sem folha | ok |
 | 554 | Criar | 1300px revista: sem erro no console | ok |
 | 555 | Criar | 1300px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -622,8 +622,8 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 598 | Meu Império | 390px linha "Como ganhar prestígio" → /market/regras | ok |
 | 599 | Meu Império | 390px linha "Como ganhar prestígio" mostra a tela dela (COMO GANHAR PRESTÍGIO) | ok |
 | 600 | Meu Império | 390px "Como ganhar prestígio": voltar → /perfil | ok |
-| 601 | Meu Império | 390px linha "Meus lançamentos" → /empire-play/gestao | ok |
-| 602 | Meu Império | 390px linha "Meus lançamentos" mostra a tela dela (EDITAR LANÇAMENTOS) | ok |
+| 601 | Meu Império | 390px linha "Meus lançamentos" → /meus-lancamentos | ok |
+| 602 | Meu Império | 390px linha "Meus lançamentos" mostra a tela dela (MEUS LANÇAMENTOS) | ok |
 | 603 | Meu Império | 390px "Meus lançamentos": voltar → /perfil | ok |
 | 604 | Meu Império | 390px linha "Meus Spotlight Banners" → /empire-play/gestao | ok |
 | 605 | Meu Império | 390px linha "Meus Spotlight Banners" mostra a tela dela (CENTRAL DO GRAVADOR) | ok |
@@ -673,274 +673,264 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 649 | Meu Império | 390px "Adicionar" abre o modal Gerenciar Artistas | ok |
 | 650 | Meu Império | 390px "Adicionar": voltar fecha só o modal (fica em /perfil, sem entrada sobrando) | ok |
 | 651 | Meu Império | 390px "Editar" abre a edição do perfil | ok |
-| 652 | Meu Império | 390px Biblioteca: Salvos (1 faixa) e Minhas playlists (1), nessa ordem | ok |
-| 653 | Meu Império | 390px Biblioteca › Minhas playlists abre a folha com a lista | ok |
-| 654 | Meu Império | 390px Biblioteca › Minhas playlists › "Minha playlist" → /empire-play/playlists/pl1 | ok |
-| 655 | Meu Império | 390px a folha fechou ao abrir a playlist | ok |
-| 656 | Meu Império | 390px 1 voltar da playlist → Meu Império sem folha | ok |
-| 657 | Meu Império | 390px Biblioteca › Salvos mostra a faixa salva | ok |
-| 658 | Meu Império | 390px voltar fecha só a folha dos Salvos | ok |
-| 659 | Meu Império | 390px "Entrar como usuário" abre os campos | ok |
-| 660 | Meu Império | 390px "Notificações" abre a tela /notificacoes | ok |
-| 661 | Meu Império | 390px voltar da tela Notificações volta ao Meu Império (/perfil) | ok |
-| 662 | Meu Império | 390px "Sair" limpa o login | ok |
-| 663 | Meu Império | 1300px linha "Ponto" → /ponto | ok |
-| 664 | Meu Império | 1300px linha "Ponto" mostra a tela dela (Distribuir pontos) | ok |
-| 665 | Meu Império | 1300px "Ponto": voltar → /perfil | ok |
-| 666 | Meu Império | 1300px linha "Market" → /market | ok |
-| 667 | Meu Império | 1300px linha "Market" mostra a tela dela (EMPIRE MARKET) | ok |
-| 668 | Meu Império | 1300px "Market": voltar → /perfil | ok |
-| 669 | Meu Império | 1300px linha "Leilão" → /market/leilao | ok |
-| 670 | Meu Império | 1300px linha "Leilão" mostra a tela dela (LEILÃO) | ok |
-| 671 | Meu Império | 1300px "Leilão": voltar → /perfil | ok |
-| 672 | Meu Império | 1300px linha "Como ganhar prestígio" → /market/regras | ok |
-| 673 | Meu Império | 1300px linha "Como ganhar prestígio" mostra a tela dela (COMO GANHAR PRESTÍGIO) | ok |
-| 674 | Meu Império | 1300px "Como ganhar prestígio": voltar → /perfil | ok |
-| 675 | Meu Império | 1300px linha "Meus lançamentos" → /empire-play/gestao | ok |
-| 676 | Meu Império | 1300px linha "Meus lançamentos" mostra a tela dela (EDITAR LANÇAMENTOS) | ok |
-| 677 | Meu Império | 1300px "Meus lançamentos": voltar → /perfil | ok |
-| 678 | Meu Império | 1300px linha "Meus Spotlight Banners" → /empire-play/gestao | ok |
-| 679 | Meu Império | 1300px linha "Meus Spotlight Banners" mostra a tela dela (CENTRAL DO GRAVADOR) | ok |
-| 680 | Meu Império | 1300px "Meus Spotlight Banners": voltar → /perfil | ok |
-| 681 | Meu Império | 1300px linha "Indicar" → /premiacoes/indicar | ok |
-| 682 | Meu Império | 1300px linha "Indicar" mostra a tela dela (Indique seus materiais) | ok |
-| 683 | Meu Império | 1300px "Indicar": voltar → /perfil | ok |
-| 684 | Meu Império | 1300px linha "Votação" → /premiacoes/votacao | ok |
-| 685 | Meu Império | 1300px linha "Votação" mostra a tela dela (VOTAÇÃO) | ok |
-| 686 | Meu Império | 1300px "Votação": voltar → /perfil | ok |
-| 687 | Meu Império | 1300px linha "Prêmios já ganhos" → /premiacoes | ok |
-| 688 | Meu Império | 1300px linha "Prêmios já ganhos" mostra a tela dela (Preencha as categorias) | ok |
-| 689 | Meu Império | 1300px "Prêmios já ganhos": voltar → /perfil | ok |
-| 690 | Meu Império | 1300px linha "Inscrição em festival" → /festivais/inscricao | ok |
-| 691 | Meu Império | 1300px linha "Inscrição em festival" mostra a tela dela (INSCRIÇÃO — FESTIVAIS) | ok |
-| 692 | Meu Império | 1300px "Inscrição em festival": voltar → /perfil | ok |
-| 693 | Meu Império | 1300px linha "Gestão de usuários" → /gestao-usuarios | ok |
-| 694 | Meu Império | 1300px linha "Gestão de usuários" mostra a tela dela (DESLOGAR, BLOQUEAR) | ok |
-| 695 | Meu Império | 1300px "Gestão de usuários": voltar → /perfil | ok |
-| 696 | Meu Império | 1300px linha "Uso do app" → /uso-do-app | ok |
-| 697 | Meu Império | 1300px linha "Uso do app" mostra a tela dela (USO DO APP) | ok |
-| 698 | Meu Império | 1300px "Uso do app": voltar → /perfil | ok |
-| 699 | Meu Império | 1300px linha "Beta test" → /beta-admin | ok |
-| 700 | Meu Império | 1300px linha "Beta test" mostra a tela dela (Beta test \(admin\)) | ok |
-| 701 | Meu Império | 1300px "Beta test": voltar → /perfil | ok |
-| 702 | Meu Império | 1300px linha "Banners" → /empire-play/gestao | ok |
-| 703 | Meu Império | 1300px linha "Banners" mostra a tela dela (Banners do Catálogo) | ok |
-| 704 | Meu Império | 1300px "Banners": voltar → /perfil | ok |
-| 705 | Meu Império | 1300px linha "Programação da Empire TV" → /empire-play/gestao | ok |
-| 706 | Meu Império | 1300px linha "Programação da Empire TV" mostra a tela dela (Gestão Empire TV) | ok |
-| 707 | Meu Império | 1300px "Programação da Empire TV": voltar → /perfil | ok |
-| 708 | Meu Império | 1300px linha "Painel do catálogo" → /empire-play/gestao | ok |
-| 709 | Meu Império | 1300px linha "Painel do catálogo" mostra a tela dela (Gestão Empire TV) | ok |
-| 710 | Meu Império | 1300px "Painel do catálogo": voltar → /perfil | ok |
-| 711 | Meu Império | 1300px linha "Canais oficiais" → /acesso-rapido | ok |
-| 712 | Meu Império | 1300px linha "Canais oficiais" mostra a tela dela (CANAIS OFICIAIS) | ok |
-| 713 | Meu Império | 1300px "Canais oficiais": voltar → /perfil | ok |
-| 714 | Meu Império | 1300px linha "Como usar" → /tutorial | ok |
-| 715 | Meu Império | 1300px linha "Como usar" mostra a tela dela (Toque num tema para abrir) | ok |
-| 716 | Meu Império | 1300px "Como usar": voltar → /perfil | ok |
-| 717 | Meu Império | 1300px linha "Todos os Artistas do Empire" → /artistas?filter=all | ok |
-| 718 | Meu Império | 1300px linha "Todos os Artistas do Empire" mostra a tela dela (EMPIRE ARTISTS) | ok |
-| 719 | Meu Império | 1300px "Todos os Artistas do Empire": voltar → /perfil | ok |
-| 720 | Meu Império | 1300px foto do artista → URL esperada | ok |
-| 721 | Meu Império | 1300px "Gerenciar" abre o modal Gerenciar Artistas | ok |
-| 722 | Meu Império | 1300px "Gerenciar": voltar fecha só o modal (fica em /perfil, sem entrada sobrando) | ok |
-| 723 | Meu Império | 1300px "Adicionar" abre o modal Gerenciar Artistas | ok |
-| 724 | Meu Império | 1300px "Adicionar": voltar fecha só o modal (fica em /perfil, sem entrada sobrando) | ok |
-| 725 | Meu Império | 1300px "Editar" abre a edição do perfil | ok |
-| 726 | Meu Império | 1300px Biblioteca: Salvos (1 faixa) e Minhas playlists (1), nessa ordem | ok |
-| 727 | Meu Império | 1300px Biblioteca › Minhas playlists abre a folha com a lista | ok |
-| 728 | Meu Império | 1300px Biblioteca › Minhas playlists › "Minha playlist" → /empire-play/playlists/pl1 | ok |
-| 729 | Meu Império | 1300px a folha fechou ao abrir a playlist | ok |
-| 730 | Meu Império | 1300px 1 voltar da playlist → Meu Império sem folha | ok |
-| 731 | Meu Império | 1300px Biblioteca › Salvos mostra a faixa salva | ok |
-| 732 | Meu Império | 1300px voltar fecha só a folha dos Salvos | ok |
-| 733 | Meu Império | 1300px "Entrar como usuário" abre os campos | ok |
-| 734 | Meu Império | 1300px "Notificações" abre a tela /notificacoes | ok |
-| 735 | Meu Império | 1300px voltar da tela Notificações volta ao Meu Império (/perfil) | ok |
-| 736 | Meu Império | 1300px "Sair" limpa o login | ok |
-| 737 | Meu Império | 390px /perfil: cabeçalho "‹ Início \| Meu Império", sem o topo do app, sem a barra de baixo | ok |
-| 738 | Meu Império | 390px /perfil aberto direto: "‹ Início" leva ao Início | ok |
-| 739 | Meu Império | 390px Fórum → foto → "‹ Fórum" volta ao Fórum | ok |
-| 740 | Meu Império | 390px Início → Meu Império → Gestão → voltar: "‹ Início" e ele volta ao Início | ok |
-| 741 | Meu Império | 390px "‹" com padding ≥ 4 px dos dois lados | ok |
-| 742 | Meu Império | 390px de volta ao Fórum: navegação de baixo/trilho de volta | ok |
-| 743 | Meu Império | 768px /perfil: cabeçalho "‹ Início \| Meu Império", sem o topo do app, com o trilho | ok |
-| 744 | Meu Império | 768px /perfil aberto direto: "‹ Início" leva ao Início | ok |
-| 745 | Meu Império | 768px Fórum → foto → "‹ Fórum" volta ao Fórum | ok |
-| 746 | Meu Império | 768px Início → Meu Império → Gestão → voltar: "‹ Início" e ele volta ao Início | ok |
-| 747 | Meu Império | 768px "‹" com padding ≥ 4 px dos dois lados | ok |
-| 748 | Meu Império | 768px de volta ao Fórum: navegação de baixo/trilho de volta | ok |
-| 749 | Meu Império | 1300px /perfil: cabeçalho "‹ Início \| Meu Império", sem o topo do app, com a barra lateral | ok |
-| 750 | Meu Império | 1300px /perfil aberto direto: "‹ Início" leva ao Início | ok |
-| 751 | Meu Império | 1300px Fórum → foto → "‹ Fórum" volta ao Fórum | ok |
-| 752 | Meu Império | 1300px Início → Meu Império → Gestão → voltar: "‹ Início" e ele volta ao Início | ok |
-| 753 | Meu Império | 1300px "‹" com padding ≥ 4 px dos dois lados | ok |
-| 754 | Meu Império | jogador comum: Meu Império sem o grupo Admin | ok |
-| 755 | Barra lateral | atalho "Minhas playlists" → /perfil?biblioteca=playlists | ok |
-| 756 | Barra lateral | atalho "Minhas playlists" marcado | ok |
-| 757 | Barra lateral | "Minhas playlists" abre a lista dele na folha da Biblioteca | ok |
-| 758 | Barra lateral | "Minhas playlists": voltar fecha só a folha | ok |
-| 759 | Barra lateral | atalho "Salvos" → /perfil?biblioteca=salvos | ok |
-| 760 | Barra lateral | atalho "Salvos" marcado | ok |
-| 761 | Barra lateral | "Salvos" abre a lista dele na folha da Biblioteca | ok |
-| 762 | Barra lateral | "Salvos": voltar fecha só a folha | ok |
-| 763 | Barra lateral | atalho "Ponto" → /ponto | ok |
-| 764 | Barra lateral | atalho "Ponto" marcado | ok |
-| 765 | Barra lateral | atalho "Perfil e economia" → /perfil | ok |
-| 766 | Barra lateral | atalho "Perfil e economia" marcado | ok |
-| 767 | Barra lateral | atalho "Meus lançamentos" → /empire-play/gestao | ok |
-| 768 | Barra lateral | atalho "Meus lançamentos" marcado | ok |
-| 769 | Barra lateral | atalho "Meus lançamentos" abre o editor | ok |
-| 770 | Barra lateral | lateral: aba Início → URL esperada | ok |
-| 771 | Barra lateral | lateral: aba Catálogo → URL esperada | ok |
-| 772 | Barra lateral | lateral: aba Fórum → URL esperada | ok |
-| 773 | Barra lateral | lateral: aba Charts → URL esperada | ok |
-| 774 | Barra lateral | lateral: aba Social → URL esperada | ok |
-| 775 | Barra lateral | lateral: logo → Início → / | ok |
-| 776 | Barra lateral | lateral: Criar abre a folha | ok |
-| 777 | Barra lateral | computador: campo de busca abre a busca | ok |
-| 778 | Barra lateral | computador: foto → Meu Império → /perfil | ok |
-| 779 | Topo e fileiras | 390px logo → Início → / | ok |
-| 780 | Topo e fileiras | 390px lupa abre a busca | ok |
-| 781 | Topo e fileiras | 390px selo BETA abre a folha do Beta | ok |
-| 782 | Topo e fileiras | 390px foto → Meu Império → /perfil | ok |
-| 783 | Topo e fileiras | 390px Início › Empire TV → /tv | ok |
-| 784 | Topo e fileiras | 390px Início › Empire TV selecionada | ok |
-| 785 | Topo e fileiras | 390px Início › Turnês → /tours | ok |
-| 786 | Topo e fileiras | 390px Início › Turnês selecionada | ok |
-| 787 | Topo e fileiras | 390px Início › Para você → / | ok |
-| 788 | Topo e fileiras | 390px Início › Para você selecionada | ok |
-| 789 | Topo e fileiras | 390px Social › Feed → /social?aba=Feed | ok |
-| 790 | Topo e fileiras | 390px Social › Tá na Mídia → /social?aba=Midia | ok |
-| 791 | Topo e fileiras | 390px Social › Perfis → /social?aba=Industry | ok |
-| 792 | Topo e fileiras | 390px Social › News → /social?aba=News | ok |
-| 793 | Topo e fileiras | 390px Social › Config → /social?aba=Settings | ok |
-| 794 | Topo e fileiras | 390px Social › Imprensa → /acervo | ok |
-| 795 | Topo e fileiras | 390px /social › Imprensa → /acervo | ok |
-| 796 | Topo e fileiras | 768px logo → Início → / | ok |
-| 797 | Topo e fileiras | 768px lupa abre a busca | ok |
-| 798 | Topo e fileiras | 768px selo BETA abre a folha do Beta | ok |
-| 799 | Topo e fileiras | 768px foto → Meu Império → /perfil | ok |
-| 800 | Topo e fileiras | 768px Início › Empire TV → /tv | ok |
-| 801 | Topo e fileiras | 768px Início › Empire TV selecionada | ok |
-| 802 | Topo e fileiras | 768px Início › Turnês → /tours | ok |
-| 803 | Topo e fileiras | 768px Início › Turnês selecionada | ok |
-| 804 | Topo e fileiras | 768px Início › Para você → / | ok |
-| 805 | Topo e fileiras | 768px Início › Para você selecionada | ok |
-| 806 | Topo e fileiras | 768px Social › Feed → /social?aba=Feed | ok |
-| 807 | Topo e fileiras | 768px Social › Tá na Mídia → /social?aba=Midia | ok |
-| 808 | Topo e fileiras | 768px Social › Perfis → /social?aba=Industry | ok |
-| 809 | Topo e fileiras | 768px Social › News → /social?aba=News | ok |
-| 810 | Topo e fileiras | 768px Social › Config → /social?aba=Settings | ok |
-| 811 | Topo e fileiras | 768px Social › Imprensa → /acervo | ok |
-| 812 | Topo e fileiras | 768px /social › Imprensa → /acervo | ok |
-| 813 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | ok |
-| 814 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
-| 815 | Links diretos | 390px /social?postId=p1 abre a tela esperada | ok |
-| 816 | Links diretos | 390px /social?postId=p1 → /social?postId=p1 | ok |
-| 817 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | ok |
-| 818 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | ok |
-| 819 | Links diretos | 390px /empire-play/gestao?acao=xyz abre a tela esperada | ok |
-| 820 | Links diretos | 390px /empire-play/gestao?acao=xyz → URL esperada | ok |
-| 821 | Links diretos | 390px /empire-play/gestao?acao=editar abre a tela esperada | ok |
-| 822 | Links diretos | 390px /empire-play/gestao?acao=editar → /empire-play/gestao | ok |
-| 823 | Links diretos | 390px /empire-play/gestao?tab=musica abre a tela esperada | ok |
-| 824 | Links diretos | 390px /empire-play/gestao?tab=musica → /empire-play/gestao?tab=musica | ok |
-| 825 | Links diretos | 390px /empire-play/gestao-presave?aba=nova abre a tela esperada | ok |
-| 826 | Links diretos | 390px /empire-play/gestao-presave?aba=nova → /empire-play/gestao-presave?aba=nova | ok |
-| 827 | Links diretos | 390px /social?aba=News abre a tela esperada | ok |
-| 828 | Links diretos | 390px /social?aba=News → /social?aba=News | ok |
-| 829 | Links diretos | 390px /acervo?aba=entrevistas abre a tela esperada | ok |
-| 830 | Links diretos | 390px /acervo?aba=entrevistas → /acervo?aba=entrevistas | ok |
-| 831 | Links diretos | 390px /perfil?biblioteca=salvos abre a tela esperada | ok |
-| 832 | Links diretos | 390px /perfil?biblioteca=salvos → /perfil?biblioteca=salvos | ok |
-| 833 | Links diretos | 390px /tv?sala=x abre a tela esperada | ok |
-| 834 | Links diretos | 390px /tv?sala=x → /tv | ok |
-| 835 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | ok |
-| 836 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
-| 837 | Links diretos | 1300px /social?postId=p1 abre a tela esperada | ok |
-| 838 | Links diretos | 1300px /social?postId=p1 → /social?postId=p1 | ok |
-| 839 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | ok |
-| 840 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | ok |
-| 841 | Links diretos | 1300px /empire-play/gestao?acao=xyz abre a tela esperada | ok |
-| 842 | Links diretos | 1300px /empire-play/gestao?acao=xyz → URL esperada | ok |
-| 843 | Links diretos | 1300px /empire-play/gestao?acao=editar abre a tela esperada | ok |
-| 844 | Links diretos | 1300px /empire-play/gestao?acao=editar → /empire-play/gestao | ok |
-| 845 | Links diretos | 1300px /empire-play/gestao?tab=musica abre a tela esperada | ok |
-| 846 | Links diretos | 1300px /empire-play/gestao?tab=musica → /empire-play/gestao?tab=musica | ok |
-| 847 | Links diretos | 1300px /empire-play/gestao-presave?aba=nova abre a tela esperada | ok |
-| 848 | Links diretos | 1300px /empire-play/gestao-presave?aba=nova → /empire-play/gestao-presave?aba=nova | ok |
-| 849 | Links diretos | 1300px /social?aba=News abre a tela esperada | ok |
-| 850 | Links diretos | 1300px /social?aba=News → /social?aba=News | ok |
-| 851 | Links diretos | 1300px /acervo?aba=entrevistas abre a tela esperada | ok |
-| 852 | Links diretos | 1300px /acervo?aba=entrevistas → /acervo?aba=entrevistas | ok |
-| 853 | Links diretos | 1300px /perfil?biblioteca=salvos abre a tela esperada | ok |
-| 854 | Links diretos | 1300px /perfil?biblioteca=salvos → /perfil?biblioteca=salvos | ok |
-| 855 | Links diretos | 1300px /tv?sala=x abre a tela esperada | ok |
-| 856 | Links diretos | 1300px /tv?sala=x → /tv | ok |
-| 857 | Links diretos | 404 em português com "Voltar ao Início" | ok |
-| 858 | Vendo como | 320px com backup: faixa "Vendo como" aparece | ok |
-| 859 | Vendo como | 320px "Voltar a ser admin" ≥ 44 px de alto e na tela | ok |
-| 860 | Vendo como | 320px sem rolagem lateral com a faixa | ok |
-| 861 | Vendo como | 320px faixa em /perfil | ok |
-| 862 | Vendo como | 320px faixa em /charts | ok |
-| 863 | Vendo como | 320px faixa em /social | ok |
-| 864 | Vendo como | 390px com backup: faixa "Vendo como" aparece | ok |
-| 865 | Vendo como | 390px "Voltar a ser admin" ≥ 44 px de alto e na tela | ok |
-| 866 | Vendo como | 390px sem rolagem lateral com a faixa | ok |
-| 867 | Vendo como | 390px faixa em /perfil | ok |
-| 868 | Vendo como | 390px faixa em /charts | ok |
-| 869 | Vendo como | 390px faixa em /social | ok |
-| 870 | Vendo como | 1300px com backup: faixa "Vendo como" aparece | ok |
-| 871 | Vendo como | 1300px "Voltar a ser admin" ≥ 44 px de alto e na tela | ok |
-| 872 | Vendo como | 1300px sem rolagem lateral com a faixa | ok |
-| 873 | Vendo como | 1300px faixa em /perfil | ok |
-| 874 | Vendo como | 1300px faixa em /charts | ok |
-| 875 | Vendo como | 1300px faixa em /social | ok |
-| 876 | Vendo como | 390px "Voltar a ser admin": recarrega como admin, sem faixa | ok |
-| 877 | Vendo como | 1300px "Voltar a ser admin": recarrega como admin, sem faixa | ok |
-| 878 | Vendo como | "Voltar a ser admin" com a cópia do login ilegível: a faixa some, o topo sobe e aparece o aviso | ok |
-| 879 | Vendo como | Beta sem backup: sem faixa "Vendo como" | ok |
-| 880 | Vendo como | jogador comum: sem faixa "Vendo como" | ok |
-| 881 | Vendo como | versão anterior com backup: sem faixa "Vendo como" | ok |
-| 882 | Sino | sino com 3 não lidas mostra 3 | ok |
-| 883 | Sino | tocar no sino abre a tela /notificacoes (sem painel) | ok |
-| 884 | Sino | voltar da tela Notificações volta ao Início (/), sem camada sobrando | ok |
-| 885 | Sino | tocar numa notificação abre o tópico | ok |
-| 886 | Sino | voltar do tópico → lista do Fórum → Notificações → Início | ok |
-| 887 | Sino | toque seguinte em Charts vai para Charts | ok |
-| 888 | Sino | sino com 12 não lidas mostra 9+ | ok |
-| 889 | Sino | sino com 0 não lidas mostra nada | ok |
-| 890 | Troca de versão | 390px faixa tocando | ok |
-| 891 | Troca de versão | 390px Beta → anterior: na versão anterior (☰), áudio tocando (mesmo <audio>), URL igual, "rascunho" no campo | ok |
-| 892 | Troca de versão | 390px anterior → Beta: áudio tocando, URL igual, "rascunho" no campo | ok |
-| 893 | Troca de versão | 390px Fórum no Beta: lista nova (campo "Pesquisar tópicos"), no mesmo caminho /empire-play/forum | ok |
-| 894 | Troca de versão | 390px troca sem recarregar a página | ok |
-| 895 | Troca de versão | 390px troca sem erro no console | ok |
-| 896 | Troca de versão | 1300px faixa tocando | ok |
-| 897 | Troca de versão | 1300px Beta → anterior: na versão anterior (☰), áudio tocando (mesmo <audio>), URL igual, "rascunho" no campo | ok |
-| 898 | Troca de versão | 1300px anterior → Beta: áudio tocando, URL igual, "rascunho" no campo | ok |
-| 899 | Troca de versão | 1300px Fórum no Beta: lista nova (campo "Pesquisar tópicos"), no mesmo caminho /empire-play/forum | ok |
-| 900 | Troca de versão | 1300px troca sem recarregar a página | ok |
-| 901 | Troca de versão | 1300px troca sem erro no console | ok |
-| 902 | Mini player | 390px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player e da barra | ok |
-| 903 | Mini player | 390px /ponto com faixa tocando: o último item fica todo acima do player | ok |
-| 904 | Mini player | 390px /perfil com faixa tocando: o último item fica todo acima do player | ok |
-| 905 | Mini player | 390px mini player sem erro no console | ok |
-| 906 | Mini player | 768px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player | ok |
-| 907 | Mini player | 768px /ponto com faixa tocando: o último item fica todo acima do player | ok |
-| 908 | Mini player | 768px /perfil com faixa tocando: o último item fica todo acima do player | ok |
-| 909 | Mini player | 768px mini player 12 px acima da borda de baixo | ok |
-| 910 | Mini player | 768px mini player sem erro no console | ok |
-| 911 | Mini player | 1300px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player | ok |
-| 912 | Mini player | 1300px /ponto com faixa tocando: o último item fica todo acima do player | ok |
-| 913 | Mini player | 1300px /perfil com faixa tocando: o último item fica todo acima do player | ok |
-| 914 | Mini player | 1300px barra do player colada embaixo (84 px) e a barra lateral termina em cima dela | ok |
-| 915 | Mini player | 1300px mini player sem erro no console | ok |
-| 916 | Puxar para atualizar | celular, Início: "Solte para atualizar" | ok |
-| 917 | Puxar para atualizar | tablet, Início: "Solte para atualizar" | ok |
-| 918 | Puxar para atualizar | tablet, Charts (rolagem interna no topo): "Solte para atualizar" | ok |
-| 919 | Puxar para atualizar | celular, Charts (rolagem interna no topo): "Solte para atualizar" | ok |
-| 920 | Puxar para atualizar | computador: não puxa: nenhum indicador | ok |
-| 921 | Puxar para atualizar | tablet: soltar depois de 70 px recarrega a página | ok |
-| 922 | Puxar para atualizar | toque que começa num item da fileira não puxa | ok |
+| 652 | Meu Império | 390px Biblioteca: uma linha "Biblioteca" | ok |
+| 653 | Meu Império | 390px Meu Império › Biblioteca → /empire-play/biblioteca | ok |
+| 654 | Meu Império | 390px 1 voltar da Biblioteca → Meu Império | ok |
+| 655 | Meu Império | 390px "Entrar como usuário" abre os campos | ok |
+| 656 | Meu Império | 390px "Notificações" abre a tela /notificacoes | ok |
+| 657 | Meu Império | 390px voltar da tela Notificações volta ao Meu Império (/perfil) | ok |
+| 658 | Meu Império | 390px "Sair" limpa o login | ok |
+| 659 | Meu Império | 1300px linha "Ponto" → /ponto | ok |
+| 660 | Meu Império | 1300px linha "Ponto" mostra a tela dela (Distribuir pontos) | ok |
+| 661 | Meu Império | 1300px "Ponto": voltar → /perfil | ok |
+| 662 | Meu Império | 1300px linha "Market" → /market | ok |
+| 663 | Meu Império | 1300px linha "Market" mostra a tela dela (EMPIRE MARKET) | ok |
+| 664 | Meu Império | 1300px "Market": voltar → /perfil | ok |
+| 665 | Meu Império | 1300px linha "Leilão" → /market/leilao | ok |
+| 666 | Meu Império | 1300px linha "Leilão" mostra a tela dela (LEILÃO) | ok |
+| 667 | Meu Império | 1300px "Leilão": voltar → /perfil | ok |
+| 668 | Meu Império | 1300px linha "Como ganhar prestígio" → /market/regras | ok |
+| 669 | Meu Império | 1300px linha "Como ganhar prestígio" mostra a tela dela (COMO GANHAR PRESTÍGIO) | ok |
+| 670 | Meu Império | 1300px "Como ganhar prestígio": voltar → /perfil | ok |
+| 671 | Meu Império | 1300px linha "Meus lançamentos" → /meus-lancamentos | ok |
+| 672 | Meu Império | 1300px linha "Meus lançamentos" mostra a tela dela (MEUS LANÇAMENTOS) | ok |
+| 673 | Meu Império | 1300px "Meus lançamentos": voltar → /perfil | ok |
+| 674 | Meu Império | 1300px linha "Meus Spotlight Banners" → /empire-play/gestao | ok |
+| 675 | Meu Império | 1300px linha "Meus Spotlight Banners" mostra a tela dela (CENTRAL DO GRAVADOR) | ok |
+| 676 | Meu Império | 1300px "Meus Spotlight Banners": voltar → /perfil | ok |
+| 677 | Meu Império | 1300px linha "Indicar" → /premiacoes/indicar | ok |
+| 678 | Meu Império | 1300px linha "Indicar" mostra a tela dela (Indique seus materiais) | ok |
+| 679 | Meu Império | 1300px "Indicar": voltar → /perfil | ok |
+| 680 | Meu Império | 1300px linha "Votação" → /premiacoes/votacao | ok |
+| 681 | Meu Império | 1300px linha "Votação" mostra a tela dela (VOTAÇÃO) | ok |
+| 682 | Meu Império | 1300px "Votação": voltar → /perfil | ok |
+| 683 | Meu Império | 1300px linha "Prêmios já ganhos" → /premiacoes | ok |
+| 684 | Meu Império | 1300px linha "Prêmios já ganhos" mostra a tela dela (Preencha as categorias) | ok |
+| 685 | Meu Império | 1300px "Prêmios já ganhos": voltar → /perfil | ok |
+| 686 | Meu Império | 1300px linha "Inscrição em festival" → /festivais/inscricao | ok |
+| 687 | Meu Império | 1300px linha "Inscrição em festival" mostra a tela dela (INSCRIÇÃO — FESTIVAIS) | ok |
+| 688 | Meu Império | 1300px "Inscrição em festival": voltar → /perfil | ok |
+| 689 | Meu Império | 1300px linha "Gestão de usuários" → /gestao-usuarios | ok |
+| 690 | Meu Império | 1300px linha "Gestão de usuários" mostra a tela dela (DESLOGAR, BLOQUEAR) | ok |
+| 691 | Meu Império | 1300px "Gestão de usuários": voltar → /perfil | ok |
+| 692 | Meu Império | 1300px linha "Uso do app" → /uso-do-app | ok |
+| 693 | Meu Império | 1300px linha "Uso do app" mostra a tela dela (USO DO APP) | ok |
+| 694 | Meu Império | 1300px "Uso do app": voltar → /perfil | ok |
+| 695 | Meu Império | 1300px linha "Beta test" → /beta-admin | ok |
+| 696 | Meu Império | 1300px linha "Beta test" mostra a tela dela (Beta test \(admin\)) | ok |
+| 697 | Meu Império | 1300px "Beta test": voltar → /perfil | ok |
+| 698 | Meu Império | 1300px linha "Banners" → /empire-play/gestao | ok |
+| 699 | Meu Império | 1300px linha "Banners" mostra a tela dela (Banners do Catálogo) | ok |
+| 700 | Meu Império | 1300px "Banners": voltar → /perfil | ok |
+| 701 | Meu Império | 1300px linha "Programação da Empire TV" → /empire-play/gestao | ok |
+| 702 | Meu Império | 1300px linha "Programação da Empire TV" mostra a tela dela (Gestão Empire TV) | ok |
+| 703 | Meu Império | 1300px "Programação da Empire TV": voltar → /perfil | ok |
+| 704 | Meu Império | 1300px linha "Painel do catálogo" → /empire-play/gestao | ok |
+| 705 | Meu Império | 1300px linha "Painel do catálogo" mostra a tela dela (Gestão Empire TV) | ok |
+| 706 | Meu Império | 1300px "Painel do catálogo": voltar → /perfil | ok |
+| 707 | Meu Império | 1300px linha "Canais oficiais" → /acesso-rapido | ok |
+| 708 | Meu Império | 1300px linha "Canais oficiais" mostra a tela dela (CANAIS OFICIAIS) | ok |
+| 709 | Meu Império | 1300px "Canais oficiais": voltar → /perfil | ok |
+| 710 | Meu Império | 1300px linha "Como usar" → /tutorial | ok |
+| 711 | Meu Império | 1300px linha "Como usar" mostra a tela dela (Toque num tema para abrir) | ok |
+| 712 | Meu Império | 1300px "Como usar": voltar → /perfil | ok |
+| 713 | Meu Império | 1300px linha "Todos os Artistas do Empire" → /artistas?filter=all | ok |
+| 714 | Meu Império | 1300px linha "Todos os Artistas do Empire" mostra a tela dela (EMPIRE ARTISTS) | ok |
+| 715 | Meu Império | 1300px "Todos os Artistas do Empire": voltar → /perfil | ok |
+| 716 | Meu Império | 1300px foto do artista → URL esperada | ok |
+| 717 | Meu Império | 1300px "Gerenciar" abre o modal Gerenciar Artistas | ok |
+| 718 | Meu Império | 1300px "Gerenciar": voltar fecha só o modal (fica em /perfil, sem entrada sobrando) | ok |
+| 719 | Meu Império | 1300px "Adicionar" abre o modal Gerenciar Artistas | ok |
+| 720 | Meu Império | 1300px "Adicionar": voltar fecha só o modal (fica em /perfil, sem entrada sobrando) | ok |
+| 721 | Meu Império | 1300px "Editar" abre a edição do perfil | ok |
+| 722 | Meu Império | 1300px Biblioteca: uma linha "Biblioteca" | ok |
+| 723 | Meu Império | 1300px Meu Império › Biblioteca → /empire-play/biblioteca | ok |
+| 724 | Meu Império | 1300px 1 voltar da Biblioteca → Meu Império | ok |
+| 725 | Meu Império | 1300px "Entrar como usuário" abre os campos | ok |
+| 726 | Meu Império | 1300px "Notificações" abre a tela /notificacoes | ok |
+| 727 | Meu Império | 1300px voltar da tela Notificações volta ao Meu Império (/perfil) | ok |
+| 728 | Meu Império | 1300px "Sair" limpa o login | ok |
+| 729 | Meu Império | 390px /perfil: cabeçalho "‹ Início \| Meu Império", sem o topo do app, sem a barra de baixo | ok |
+| 730 | Meu Império | 390px /perfil aberto direto: "‹ Início" leva ao Início | ok |
+| 731 | Meu Império | 390px Fórum → foto → "‹ Fórum" volta ao Fórum | ok |
+| 732 | Meu Império | 390px Início → Meu Império → Gestão → voltar: "‹ Início" e ele volta ao Início | ok |
+| 733 | Meu Império | 390px "‹" com padding ≥ 4 px dos dois lados | ok |
+| 734 | Meu Império | 390px de volta ao Fórum: navegação de baixo/trilho de volta | ok |
+| 735 | Meu Império | 768px /perfil: cabeçalho "‹ Início \| Meu Império", sem o topo do app, com o trilho | ok |
+| 736 | Meu Império | 768px /perfil aberto direto: "‹ Início" leva ao Início | ok |
+| 737 | Meu Império | 768px Fórum → foto → "‹ Fórum" volta ao Fórum | ok |
+| 738 | Meu Império | 768px Início → Meu Império → Gestão → voltar: "‹ Início" e ele volta ao Início | ok |
+| 739 | Meu Império | 768px "‹" com padding ≥ 4 px dos dois lados | ok |
+| 740 | Meu Império | 768px de volta ao Fórum: navegação de baixo/trilho de volta | ok |
+| 741 | Meu Império | 1300px /perfil: cabeçalho "‹ Início \| Meu Império", sem o topo do app, com a barra lateral | ok |
+| 742 | Meu Império | 1300px /perfil aberto direto: "‹ Início" leva ao Início | ok |
+| 743 | Meu Império | 1300px Fórum → foto → "‹ Fórum" volta ao Fórum | ok |
+| 744 | Meu Império | 1300px Início → Meu Império → Gestão → voltar: "‹ Início" e ele volta ao Início | ok |
+| 745 | Meu Império | 1300px "‹" com padding ≥ 4 px dos dois lados | ok |
+| 746 | Meu Império | jogador comum: Meu Império sem o grupo Admin | ok |
+| 747 | Barra lateral | atalho "Minhas playlists" → /empire-play/biblioteca | ok |
+| 748 | Barra lateral | "Minhas playlists" abre a lista dele na folha da Biblioteca | ok |
+| 749 | Barra lateral | "Minhas playlists": voltar fecha só a folha | ok |
+| 750 | Barra lateral | atalho "Salvos" → /empire-play/biblioteca | ok |
+| 751 | Barra lateral | "Salvos" abre a lista dele na folha da Biblioteca | ok |
+| 752 | Barra lateral | "Salvos": voltar fecha só a folha | ok |
+| 753 | Barra lateral | atalho "Ponto" → /ponto | ok |
+| 754 | Barra lateral | atalho "Ponto" marcado | ok |
+| 755 | Barra lateral | atalho "Perfil e economia" → /perfil | ok |
+| 756 | Barra lateral | atalho "Perfil e economia" marcado | ok |
+| 757 | Barra lateral | atalho "Meus lançamentos" → /empire-play/gestao | ok |
+| 758 | Barra lateral | atalho "Meus lançamentos" marcado | ok |
+| 759 | Barra lateral | atalho "Meus lançamentos" abre o editor | ok |
+| 760 | Barra lateral | lateral: aba Início → URL esperada | ok |
+| 761 | Barra lateral | lateral: aba Catálogo → URL esperada | ok |
+| 762 | Barra lateral | lateral: aba Fórum → URL esperada | ok |
+| 763 | Barra lateral | lateral: aba Charts → URL esperada | ok |
+| 764 | Barra lateral | lateral: aba Social → URL esperada | ok |
+| 765 | Barra lateral | lateral: logo → Início → / | ok |
+| 766 | Barra lateral | lateral: Criar abre a folha | ok |
+| 767 | Barra lateral | computador: campo de busca abre a busca | ok |
+| 768 | Barra lateral | computador: foto → Meu Império → /perfil | ok |
+| 769 | Topo e fileiras | 390px logo → Início → / | ok |
+| 770 | Topo e fileiras | 390px lupa abre a busca | ok |
+| 771 | Topo e fileiras | 390px selo BETA abre a folha do Beta | ok |
+| 772 | Topo e fileiras | 390px foto → Meu Império → /perfil | ok |
+| 773 | Topo e fileiras | 390px Início › Empire TV → /tv | ok |
+| 774 | Topo e fileiras | 390px Início › Empire TV selecionada | ok |
+| 775 | Topo e fileiras | 390px Início › Turnês → /tours | ok |
+| 776 | Topo e fileiras | 390px Início › Turnês selecionada | ok |
+| 777 | Topo e fileiras | 390px Início › Para você → / | ok |
+| 778 | Topo e fileiras | 390px Início › Para você selecionada | ok |
+| 779 | Topo e fileiras | 390px fileira do Social: Feed · Vídeos · Tá na Mídia · Imprensa · Perfis | ok |
+| 780 | Topo e fileiras | 390px Social › Feed → /social?aba=Feed | ok |
+| 781 | Topo e fileiras | 390px Social › Vídeos → /social?aba=Videos | ok |
+| 782 | Topo e fileiras | 390px Social › Tá na Mídia → /social?aba=Midia | ok |
+| 783 | Topo e fileiras | 390px Social › Imprensa → /acervo | ok |
+| 784 | Topo e fileiras | 390px Social › Perfis → /social?aba=Perfis | ok |
+| 785 | Topo e fileiras | 390px /social › Imprensa → /acervo | ok |
+| 786 | Topo e fileiras | 768px logo → Início → / | ok |
+| 787 | Topo e fileiras | 768px lupa abre a busca | ok |
+| 788 | Topo e fileiras | 768px selo BETA abre a folha do Beta | ok |
+| 789 | Topo e fileiras | 768px foto → Meu Império → /perfil | ok |
+| 790 | Topo e fileiras | 768px Início › Empire TV → /tv | ok |
+| 791 | Topo e fileiras | 768px Início › Empire TV selecionada | ok |
+| 792 | Topo e fileiras | 768px Início › Turnês → /tours | ok |
+| 793 | Topo e fileiras | 768px Início › Turnês selecionada | ok |
+| 794 | Topo e fileiras | 768px Início › Para você → / | ok |
+| 795 | Topo e fileiras | 768px Início › Para você selecionada | ok |
+| 796 | Topo e fileiras | 768px fileira do Social: Feed · Vídeos · Tá na Mídia · Imprensa · Perfis | ok |
+| 797 | Topo e fileiras | 768px Social › Feed → /social?aba=Feed | ok |
+| 798 | Topo e fileiras | 768px Social › Vídeos → /social?aba=Videos | ok |
+| 799 | Topo e fileiras | 768px Social › Tá na Mídia → /social?aba=Midia | ok |
+| 800 | Topo e fileiras | 768px Social › Imprensa → /acervo | ok |
+| 801 | Topo e fileiras | 768px Social › Perfis → /social?aba=Perfis | ok |
+| 802 | Topo e fileiras | 768px /social › Imprensa → /acervo | ok |
+| 803 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | **FALHA** "" ([print](falhas/016-390px-empire-play-forum-tab-musicas-id-abc-abre-a-tela-esperada.png)) |
+| 804 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
+| 805 | Links diretos | 390px /social?postId=p1 abre a tela esperada | **FALHA** "" ([print](falhas/017-390px-social-postId-p1-abre-a-tela-esperada.png)) |
+| 806 | Links diretos | 390px /social?postId=p1 → /social?postId=p1 | ok |
+| 807 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | ok |
+| 808 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | ok |
+| 809 | Links diretos | 390px /empire-play/gestao?acao=xyz abre a tela esperada | ok |
+| 810 | Links diretos | 390px /empire-play/gestao?acao=xyz → URL esperada | ok |
+| 811 | Links diretos | 390px /empire-play/gestao?acao=editar abre a tela esperada | ok |
+| 812 | Links diretos | 390px /empire-play/gestao?acao=editar → /empire-play/gestao | ok |
+| 813 | Links diretos | 390px /empire-play/gestao?tab=musica abre a tela esperada | ok |
+| 814 | Links diretos | 390px /empire-play/gestao?tab=musica → /empire-play/gestao?tab=musica | ok |
+| 815 | Links diretos | 390px /empire-play/gestao-presave?aba=nova abre a tela esperada | ok |
+| 816 | Links diretos | 390px /empire-play/gestao-presave?aba=nova → /empire-play/gestao-presave?aba=nova | ok |
+| 817 | Links diretos | 390px /social?aba=News abre a tela esperada | ok |
+| 818 | Links diretos | 390px /social?aba=News → /social?aba=News | **FALHA** {"url":"/acervo?aba=News","erro":false,"tam":221,"inicio":"Feed Vídeos Tá na Mídia Imprensa Perfis IMPRENSA Entrevistas e edições de revist","erros":[]} ([print](falhas/018-390px-social-aba-News-social-aba-News.png)) |
+| 819 | Links diretos | 390px /acervo?aba=entrevistas abre a tela esperada | ok |
+| 820 | Links diretos | 390px /acervo?aba=entrevistas → /acervo?aba=entrevistas | ok |
+| 821 | Links diretos | 390px /perfil?biblioteca=salvos abre a tela esperada | ok |
+| 822 | Links diretos | 390px /perfil?biblioteca=salvos → /empire-play/biblioteca | ok |
+| 823 | Links diretos | 390px /tv?sala=x abre a tela esperada | ok |
+| 824 | Links diretos | 390px /tv?sala=x → /tv | ok |
+| 825 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | **FALHA** "" ([print](falhas/019-1300px-empire-play-forum-tab-musicas-id-abc-abre-a-tela-esperada.png)) |
+| 826 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
+| 827 | Links diretos | 1300px /social?postId=p1 abre a tela esperada | **FALHA** "" ([print](falhas/020-1300px-social-postId-p1-abre-a-tela-esperada.png)) |
+| 828 | Links diretos | 1300px /social?postId=p1 → /social?postId=p1 | ok |
+| 829 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | ok |
+| 830 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | ok |
+| 831 | Links diretos | 1300px /empire-play/gestao?acao=xyz abre a tela esperada | ok |
+| 832 | Links diretos | 1300px /empire-play/gestao?acao=xyz → URL esperada | ok |
+| 833 | Links diretos | 1300px /empire-play/gestao?acao=editar abre a tela esperada | ok |
+| 834 | Links diretos | 1300px /empire-play/gestao?acao=editar → /empire-play/gestao | ok |
+| 835 | Links diretos | 1300px /empire-play/gestao?tab=musica abre a tela esperada | ok |
+| 836 | Links diretos | 1300px /empire-play/gestao?tab=musica → /empire-play/gestao?tab=musica | ok |
+| 837 | Links diretos | 1300px /empire-play/gestao-presave?aba=nova abre a tela esperada | ok |
+| 838 | Links diretos | 1300px /empire-play/gestao-presave?aba=nova → /empire-play/gestao-presave?aba=nova | ok |
+| 839 | Links diretos | 1300px /social?aba=News abre a tela esperada | ok |
+| 840 | Links diretos | 1300px /social?aba=News → /social?aba=News | **FALHA** {"url":"/acervo?aba=News","erro":false,"tam":221,"inicio":"Feed Vídeos Tá na Mídia Imprensa Perfis IMPRENSA Entrevistas e edições de revist","erros":[]} ([print](falhas/021-1300px-social-aba-News-social-aba-News.png)) |
+| 841 | Links diretos | 1300px /acervo?aba=entrevistas abre a tela esperada | ok |
+| 842 | Links diretos | 1300px /acervo?aba=entrevistas → /acervo?aba=entrevistas | ok |
+| 843 | Links diretos | 1300px /perfil?biblioteca=salvos abre a tela esperada | ok |
+| 844 | Links diretos | 1300px /perfil?biblioteca=salvos → /empire-play/biblioteca | ok |
+| 845 | Links diretos | 1300px /tv?sala=x abre a tela esperada | ok |
+| 846 | Links diretos | 1300px /tv?sala=x → /tv | ok |
+| 847 | Links diretos | 404 em português com "Voltar ao Início" | ok |
+| 848 | Vendo como | 320px com backup: faixa "Vendo como" aparece | ok |
+| 849 | Vendo como | 320px "Voltar a ser admin" ≥ 44 px de alto e na tela | ok |
+| 850 | Vendo como | 320px sem rolagem lateral com a faixa | ok |
+| 851 | Vendo como | 320px faixa em /perfil | ok |
+| 852 | Vendo como | 320px faixa em /charts | ok |
+| 853 | Vendo como | 320px faixa em /social | ok |
+| 854 | Vendo como | 390px com backup: faixa "Vendo como" aparece | ok |
+| 855 | Vendo como | 390px "Voltar a ser admin" ≥ 44 px de alto e na tela | ok |
+| 856 | Vendo como | 390px sem rolagem lateral com a faixa | ok |
+| 857 | Vendo como | 390px faixa em /perfil | ok |
+| 858 | Vendo como | 390px faixa em /charts | ok |
+| 859 | Vendo como | 390px faixa em /social | ok |
+| 860 | Vendo como | 1300px com backup: faixa "Vendo como" aparece | ok |
+| 861 | Vendo como | 1300px "Voltar a ser admin" ≥ 44 px de alto e na tela | ok |
+| 862 | Vendo como | 1300px sem rolagem lateral com a faixa | ok |
+| 863 | Vendo como | 1300px faixa em /perfil | ok |
+| 864 | Vendo como | 1300px faixa em /charts | ok |
+| 865 | Vendo como | 1300px faixa em /social | ok |
+| 866 | Vendo como | 390px "Voltar a ser admin": recarrega como admin, sem faixa | ok |
+| 867 | Vendo como | 1300px "Voltar a ser admin": recarrega como admin, sem faixa | ok |
+| 868 | Vendo como | "Voltar a ser admin" com a cópia do login ilegível: a faixa some, o topo sobe e aparece o aviso | ok |
+| 869 | Vendo como | Beta sem backup: sem faixa "Vendo como" | ok |
+| 870 | Vendo como | jogador comum: sem faixa "Vendo como" | ok |
+| 871 | Vendo como | versão anterior com backup: sem faixa "Vendo como" | ok |
+| 872 | Sino | sino com 3 não lidas mostra 3 | ok |
+| 873 | Sino | tocar no sino abre a tela /notificacoes (sem painel) | ok |
+| 874 | Sino | voltar da tela Notificações volta ao Início (/), sem camada sobrando | ok |
+| 875 | Sino | tocar numa notificação abre o tópico | ok |
+| 876 | Sino | voltar do tópico → lista do Fórum → Notificações → Início | ok |
+| 877 | Sino | toque seguinte em Charts vai para Charts | ok |
+| 878 | Sino | sino com 12 não lidas mostra 9+ | ok |
+| 879 | Sino | sino com 0 não lidas mostra nada | ok |
+| 880 | Troca de versão | 390px faixa tocando | ok |
+| 881 | Troca de versão | 390px Beta → anterior: na versão anterior (☰), áudio tocando (mesmo <audio>), URL igual, "rascunho" no campo | ok |
+| 882 | Troca de versão | 390px anterior → Beta: áudio tocando, URL igual, "rascunho" no campo | ok |
+| 883 | Troca de versão | 390px Fórum no Beta: lista nova (campo "Pesquisar tópicos"), no mesmo caminho /empire-play/forum | ok |
+| 884 | Troca de versão | 390px troca sem recarregar a página | ok |
+| 885 | Troca de versão | 390px troca sem erro no console | ok |
+| 886 | Troca de versão | 1300px faixa tocando | ok |
+| 887 | Troca de versão | 1300px Beta → anterior: na versão anterior (☰), áudio tocando (mesmo <audio>), URL igual, "rascunho" no campo | ok |
+| 888 | Troca de versão | 1300px anterior → Beta: áudio tocando, URL igual, "rascunho" no campo | ok |
+| 889 | Troca de versão | 1300px Fórum no Beta: lista nova (campo "Pesquisar tópicos"), no mesmo caminho /empire-play/forum | ok |
+| 890 | Troca de versão | 1300px troca sem recarregar a página | ok |
+| 891 | Troca de versão | 1300px troca sem erro no console | ok |
+| 892 | Mini player | 390px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player e da barra | ok |
+| 893 | Mini player | 390px /ponto com faixa tocando: o último item fica todo acima do player | ok |
+| 894 | Mini player | 390px /perfil com faixa tocando: o último item fica todo acima do player | ok |
+| 895 | Mini player | 390px mini player sem erro no console | ok |
+| 896 | Mini player | 768px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player | ok |
+| 897 | Mini player | 768px /ponto com faixa tocando: o último item fica todo acima do player | ok |
+| 898 | Mini player | 768px /perfil com faixa tocando: o último item fica todo acima do player | ok |
+| 899 | Mini player | 768px mini player 12 px acima da borda de baixo | ok |
+| 900 | Mini player | 768px mini player sem erro no console | ok |
+| 901 | Mini player | 1300px /empire-play/playlists/pl1 com faixa tocando: o último item fica todo acima do player | ok |
+| 902 | Mini player | 1300px /ponto com faixa tocando: o último item fica todo acima do player | ok |
+| 903 | Mini player | 1300px /perfil com faixa tocando: o último item fica todo acima do player | ok |
+| 904 | Mini player | 1300px barra do player colada embaixo (84 px) e a barra lateral termina em cima dela | ok |
+| 905 | Mini player | 1300px mini player sem erro no console | ok |
+| 906 | Puxar para atualizar | celular, Início: "Solte para atualizar" | ok |
+| 907 | Puxar para atualizar | tablet, Início: "Solte para atualizar" | ok |
+| 908 | Puxar para atualizar | tablet, Charts (rolagem interna no topo): "Solte para atualizar" | ok |
+| 909 | Puxar para atualizar | celular, Charts (rolagem interna no topo): "Solte para atualizar" | ok |
+| 910 | Puxar para atualizar | computador: não puxa: nenhum indicador | ok |
+| 911 | Puxar para atualizar | tablet: soltar depois de 70 px recarrega a página | ok |
+| 912 | Puxar para atualizar | toque que começa num item da fileira não puxa | ok |

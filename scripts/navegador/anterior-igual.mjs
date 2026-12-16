@@ -72,6 +72,10 @@ const LARGURAS = (process.env.LARGURAS || '390,1300').split(',').map(Number);
 const PLAYER = process.env.PLAYER || '';
 // Maior diferença (em pixels) que ainda pode ser ruído de pintura e merece recaptura.
 const RUIDO_MAX_PX = process.env.RUIDO_MAX_PX !== undefined && process.env.RUIDO_MAX_PX !== '' ? Number(process.env.RUIDO_MAX_PX) : 50;
+// Magnitude (ver `pixelsDiferentes` e `veredito-pixels.mjs`): a partir de quanto a mudança de um
+// canal conta como diferença de verdade, e quanta ÁREA de diferença fraca ainda é borda de desenho.
+const FORTE_MIN = process.env.FORTE_MIN_CANAL !== undefined && process.env.FORTE_MIN_CANAL !== '' ? Number(process.env.FORTE_MIN_CANAL) : 30;
+const FRACO_MAX_PX = process.env.FRACO_MAX_PX !== undefined && process.env.FRACO_MAX_PX !== '' ? Number(process.env.FRACO_MAX_PX) : 2000;
 const ATRASO = Number(process.env.ATRASO_ESTADO_MS) || 0;
 // Capturas extras de cada servidor para o controle de HTML (só quando o HTML difere).
 const CONTROLE_HTML_CAPTURAS = Number(process.env.CONTROLE_HTML_CAPTURAS) || 3;
@@ -232,22 +236,37 @@ function diffHtml(a, b) {
   return out.join('\n');
 }
 
-/** Quantidade de pixels diferentes entre dois PNGs (tamanho diferente = tudo). */
+/**
+ * Pixels diferentes entre dois PNGs (tamanho diferente = tudo), separados por MAGNITUDE:
+ *   `n`       pixels FORTES: algum canal muda `FORTE_MIN` (30/255) ou mais. São os que contam
+ *             para o veredito, pelo caminho de sempre (recaptura, controle, teto de ruído).
+ *   `fracos`  pixels que mudam mas em que NENHUM canal chega a 30: borda de desenho (antialiasing).
+ *   `maxDelta` a maior diferença de canal vista, forte ou fraca.
+ * Por que (fase 6, 15/12): antes qualquer mudança de 1/255 contava igual a uma mudança de 255/255,
+ * e 218 px de borda do logo (diferença máxima de canal 23, recortes idênticos a olho) reprovaram
+ * uma fase. Quem decide o que fazer com os fracos é o `vereditoDePixels` (tem teto de ÁREA).
+ */
 async function pixelsDiferentes(pngA, pngB, caixas = []) {
   const [a, b] = await Promise.all([pngA, pngB].map(async (p) => sharp(await taparCaixas(p, caixas)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
   if (a.info.width !== b.info.width || a.info.height !== b.info.height) return { n: -1, motivo: `tamanho ${a.info.width}x${a.info.height} vs ${b.info.width}x${b.info.height}` };
-  let n = 0;
-  // Caixa dos pixels diferentes: 9 px soltos não dizem nada, "x 24..39, y 612..614" diz qual elemento é.
+  let n = 0, fracos = 0, maxDelta = 0;
+  // Caixa dos pixels diferentes (fortes e fracos): 9 px soltos não dizem nada, "x 24..39, y 612..614" diz qual elemento é.
   let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
   for (let i = 0; i < a.data.length; i += 4) {
-    if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2] || a.data[i + 3] !== b.data[i + 3]) {
-      n++;
-      const px = (i / 4) % a.info.width, py = Math.floor(i / 4 / a.info.width);
-      if (px < x0) x0 = px; if (px > x1) x1 = px;
-      if (py < y0) y0 = py; if (py > y1) y1 = py;
-    }
+    const d = Math.max(
+      Math.abs(a.data[i] - b.data[i]),
+      Math.abs(a.data[i + 1] - b.data[i + 1]),
+      Math.abs(a.data[i + 2] - b.data[i + 2]),
+      Math.abs(a.data[i + 3] - b.data[i + 3]),
+    );
+    if (d === 0) continue;
+    if (d > maxDelta) maxDelta = d;
+    if (d >= FORTE_MIN) n++; else fracos++;
+    const px = (i / 4) % a.info.width, py = Math.floor(i / 4 / a.info.width);
+    if (px < x0) x0 = px; if (px > x1) x1 = px;
+    if (py < y0) y0 = py; if (py > y1) y1 = py;
   }
-  return n === 0 ? { n } : { n, caixa: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+  return n === 0 && fracos === 0 ? { n: 0 } : { n, fracos, maxDelta, caixa: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
 }
 
 let total = 0;
@@ -328,7 +347,7 @@ for (const rota of ROTAS) for (const largura of LARGURAS) for (const perfil of P
     controle = { n: Math.max(...amostras), amostras };
   }
   const cedoIgual = antes.cedo === depois.cedo;
-  const veredito = vereditoDePixels({ htmlIgual, px, controle, ruidoMaxPx: RUIDO_MAX_PX });
+  const veredito = vereditoDePixels({ htmlIgual, px, controle, ruidoMaxPx: RUIDO_MAX_PX, fracoMaxPx: FRACO_MAX_PX });
   const ok = veredito.ok && cedoIgual;
   const corpo = (h) => h.slice(h.indexOf('<body'));
   const soHead = !htmlIgual && corpo(hA) === corpo(hD);

@@ -41,7 +41,9 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
-49. **Quando o teste não dá para fazer, dizer isso — não trocar por um teste que mente.** Na
+<!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
+     acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+53. **Quando o teste não dá para fazer, dizer isso — não trocar por um teste que mente.** Na
     fase 8 o plano mandava provar, pelo navegador, que a barra de envio mostra um número entre
     1 e 99 no meio do upload. Não dá: com a resposta segurada por `page.route`, o navegador
     **não emite `xhr.upload.onprogress`**. Sonda com os dois tamanhos: 70 bytes → 0 disparos;
@@ -50,24 +52,101 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     no fim) e deixar o número que ANDA para o teste puro que já existia
     (`src/lib/envioComProgresso.test.ts`). **Sondar antes de aceitar OU de rejeitar o relato de
     um construtor** — ele estava certo, e eu só soube porque medi.
-48. **Teste que só o botão da tarefa seguinte dispara não é teste desta tarefa.** A Tarefa 7
+52. **Teste que só o botão da tarefa seguinte dispara não é teste desta tarefa.** A Tarefa 7
     (seção "Arquivos") tinha de provar que um upload que falha não publica, mas quem dispara o
     upload é o Publicar, que só nasceu na Tarefa 8. Inventar um botão descartável para o teste
     ver teria sido pior. O que funcionou: puxar a orquestração para uma função de lib que recebe
     o enviador por parâmetro (`subirArquivos`), provar a regra por `bun test` sem navegador, e
     mover as provas de navegador para a tarefa onde o botão existe — escrevendo isso no plano,
     não deixando sumir.
-47. **Capturar a saída INTEIRA de uma auditoria num arquivo, nunca `| tail -N`.** Repeti nesta
+51. **Capturar a saída INTEIRA de uma auditoria num arquivo, nunca `| tail -N`.** Repeti nesta
     fase o erro que já tinha registrado: `node tv-beta-auditoria.mjs | tail -25` guarda só o
     rabo, e o rabo não tem as linhas `FALHA`. Pior: na fase 7 isso me fez escrever que o
     `contraste-nao-texto` tinha passado quando havia falhas antes do trecho que guardei
     (`market-regras`, `ponto-valores`). Sempre `> arquivo.log 2>&1` e depois `grep`.
-46. **A auditoria só mede CENA CADASTRADA — e a URL sozinha não abre folha nenhuma.** Cadastrar
+50. **A auditoria só mede CENA CADASTRADA — e a URL sozinha não abre folha nenhuma.** Cadastrar
     `{ nome, url }` mede a tela, mas as folhas (modal, sheet, player) nunca são medidas sem um
     `abrirFolha`. Na fase 8 foi isso que revelou o texto de ajuda do `FocoSelect` reprovando AA
     no escuro — peça do app original que a tela de HOJE também mostra e que nunca tinha sido
     medida em 28 telas de Criar/Gestão. **Tela nova com folha entra com uma cena POR folha**, não
     com uma só.
+49. **Caçar pelo sintoma que reproduz mais acha um defeito — nem sempre O defeito; e a conta só
+    fecha medindo a taxa depois.** Em 16/12, com o voltar reproduzindo 1 em 11 rodadas de 6 min e a
+    folha do ⋯ 1 em 3, troquei de alvo para a folha (5x mais barato) supondo causa comum. Ler a
+    maquinaria achou um defeito real que os 26 testes não cobriam — abrir camada com o
+    `history.go()` do desmontador em voo — provado no núcleo puro com teste determinístico, sem
+    navegador, e consertado. **Mas não era a causa do sintoma**: a taxa não mudou (3 em 8 depois,
+    2 em 6 antes). O que fechou o diagnóstico foi a sonda, não a teoria. Lições, em ordem de
+    economia:
+    - **Medir o caso BOM é a forma mais barata de matar uma hipótese.** O `history.state` da
+      camada presa era `{}`, sem as chaves do router, e isso parecia a anomalia; um script de 1
+      página (~1 min) mostrou que `{}` é o normal naquela tela. Hipótese descartada sem gastar uma
+      caçada. Fazer isso ANTES de teorizar em cima da anomalia.
+    - **Provar o conserto no núcleo puro não prova que ele conserta o sintoma.** Teste
+      determinístico + mutação provam que o defeito existia e sumiu; só a taxa medida no app real
+      diz se era ELE. Rodar as duas coisas, e não anunciar a segunda com a prova da primeira (foi
+      o que eu fiz depois de UMA rodada limpa, e caiu na quinta).
+    - **O rótulo de uma sonda não pode afirmar mais do que ela mede.** A sonda imprimia "nó órfão:
+      o React já a considera fechada" para "clicar no ‹ não fechou" — duas coisas diferentes. A
+      sonda seguinte (marcar o nó, reabrir, contar) mostrou que o React **reusa o mesmo nó**: não
+      era órfão, era a animação de saída que não termina. Um diagnóstico que afirma a causa errada
+      é pior que nenhum, porque a próxima leitura confia nele. Rótulo = o que foi medido.
+    - **Validar a sonda com um caso fabricado antes da hora H.** A sonda nova foi testada contra um
+      nó órfão feito à mão (clone da camada) e acusou certo; uma sonda que falha na reprodução rara
+      desperdiça a reprodução. Custou 30 s.
+    - **Sonda que só dispara na reprovação não altera a taxa**, então pode entrar no roteiro no
+      meio de uma medição. Mudar o que o roteiro FAZ antes da reprovação, não.
+
+48. **Falha intermitente: medir primeiro se o DEFEITO é do app ou do ambiente, e provar com
+    controle — não com hipótese.** Em 15/12, investigando "o voltar às vezes não fecha o
+    'Tocando agora'" (casca-1c), três conclusões minhas caíram, cada uma por uma medição:
+    (a) *"a vigia mascara a corrida"* — vigiar a camada de 50 em 50 ms zerou a reprovação (0 em 8,
+    contra 4 em 16), e eu atribuí à vigia; o **controle** (rodar o arquivo IDÊNTICO ao que
+    reproduzia, `git show <commit>:<arquivo>`, sem uma linha de diagnóstico) deu 0 em 8 também —
+    não era a vigia, era a máquina ter mudado (o container reiniciou 3x na sessão). Lição: antes
+    de culpar a instrumentação, rodar a versão original de novo, no mesmo momento.
+    (b) *"é fome de CPU na página"* — a assinatura (escala parada em 0,96, que é o valor inicial da
+    mola, com opacidade 1, que é tween e roda no compositor) parecia linha principal sem rodar;
+    medir o rAF deu **9 ms**, ou seja, a página estava viva. A hipótese morreu com um número.
+    (c) *"está só atrasada"* — esperar 10 s depois da reprovação mostrou que **não fecha nunca**.
+    O que ficou provado, e é o que importa: `popstate` chega com o state sem a marca (a condição
+    exata de fechar), o histórico pousa certo, a página responde, a camada fica aberta 12,5 s+, e
+    o nó é o MESMO antes e depois (reabrir empurraria entrada nova, e o histórico não cresceu) —
+    **defeito do app**, não do ambiente. Carga de CPU não causa; só torna provável (2 em 23
+    rodadas sob carga, 0 em 24 sem). Receita que saiu daqui, para a próxima intermitente:
+    (1) rodar o original junto com o instrumentado, sempre, como controle; (2) para cada
+    hipótese, achar o NÚMERO que a mata (rAF, tempo até fechar sozinho, identidade do nó,
+    comprimento do histórico); (3) deixar a sonda no roteiro, atrás da própria reprovação, para a
+    próxima vez não exigir remontar o andaime; (4) sondas que rodam SÓ depois de reprovar não
+    mexem no tempo — as que vigiam, mexem.
+
+47. **Roteiro que só roda atrás de uma chave apodrece — e apodrece calado.** `casca-1c` e
+    `casca-beta` só rodam com `LONGOS=1` (cerca de 40 min juntos), então saíram da esteira do
+    dia a dia. Em 15/12 os dois estouravam, e os dois por terem ficado para trás de uma mudança
+    de tela, não por bug do app: `casca-1c` procurava o lugar do vídeo pela classe `.bg-black`,
+    que a fase 5 trocou por `bg-veu-100`; `casca-beta` clicava em "Config" na fileira do Social,
+    que o commit `2f3e3d8e` tinha tirado (junto com "News") ao pôr "Vídeos" e "Perfis". O
+    `casca-beta` morria ali, e por isso **126 checagens depois daquele ponto não rodavam havia
+    semanas** — ao destravar apareceram 6 reprovações que ninguém tinha visto. Duas regras daqui
+    em diante: (1) **pegar o elemento pelo que ele É** (a cor que pinta, o papel, o rótulo), nunca
+    pelo nome de uma classe utilitária, que a próxima varredura de token renomeia — é o remédio
+    que `forum-abre-na-hora.mjs` já usava; (2) **conferir a lista INTEIRA antes de clicar item por
+    item**: um `rec` que compara os rótulos da fileira com os esperados reprova em 36 s mostrando
+    a lista na mão, em vez de estourar 30 s por rótulo e derrubar o resto do roteiro. Fonte da
+    verdade de uma fileira é o módulo que a define (`src/lib/casca/fileiras.ts`), não a memória de
+    quem escreveu o roteiro.
+
+46. **Função que devolve `null` em vez de lançar precisa de `else`, sempre.** O álbum
+    "Clara Kant - pré-flourish" ficou três semanas com 13 faixas declaradas e 4 reais porque
+    `registrarNaEdicaoCharts` devolve `null` em falha (sem lançar) e `vincularFaixaExistenteAoAlbum`
+    devolve `musicasOk:false` (sem lançar): os `if` que consumiam esses retornos não tinham `else`,
+    o `catch` ao redor nunca rodava, e `publicarAlbum` ainda logava o total PEDIDO de faixas. **Ao
+    revisar qualquer escrita em planilha: procurar `Promise<X | null>` e `ok: boolean` e conferir se
+    existe o ramo do fracasso.** Antes de medir um detector novo contra o catálogo inteiro, medir
+    quantos ele acusa: a regra "nº declarado x nº real" acusava 40 dos 61 álbuns que declaram número
+    (ruído puro), enquanto "faixa sem Código único" acusa 4 linhas em 966 — e pegou o bug em três
+    álbuns, não só no que o dono reportou. Catraca em `faixasDoAlbumIntegridade.ts` +
+    `/api/gestao/admin/conferir-albuns`, rodando sozinha no cron diário.
 45. **`<tag[^>]*>` não lê JSX: para no `>` da seta.** Custou-me dar ao dono dois números
     errados na fase 7 ("4 campos e 15 botões") quando os reais eram 108 e 51. Em
     `<input onChange={(e) => set(x)} placeholder="Nome" />` o `[^>]*` termina no `>` de `(e) =>`,
@@ -1787,6 +1866,14 @@ com a fase D entrando entre as entregas da 4.
 Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
 (fase 1a / 1b / 1c)" e "Auditoria UX/UI da 1c". Destaques:
 
+- **Catraca `original-intocado` vermelha no main (16/12, achado ao juntar):** os
+  commits de integridade de álbum (`f66b9d11` e anteriores) mudaram
+  `src/cronJobs.ts` (+8 linhas) e `src/server.ts` (+26) sem escrever o motivo
+  na catraca, então `bun test scripts/original-intocado.test.ts` dá 2 falhas
+  **no main puro** — provado rodando o teste num worktree em `f66b9d11`, antes
+  de juntar. Não veio deste ramo: os dois arquivos aqui são byte a byte iguais
+  aos do main. Conserto = escrever o motivo de cada um em `EXCECOES`, o que só
+  quem fez a mudança sabe redigir.
 - **Botões de ano no detalhe do Award:** 32 px, abaixo do alvo de 44 px. Resolver
   quando o detalhe for redesenhado.
 - **Estados vazios sem ação:** Abertas agora e Awards.

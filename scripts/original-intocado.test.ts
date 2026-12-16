@@ -86,6 +86,8 @@ const EXCECOES: Record<string, string> = {
     "fase 8, pedido do dono (15/12): a rota passou a escolher entre a tela nova do Beta (TelaNovaMusica) e a Gestao.tsx de hoje. O desvio é um `if` só, depois de todos os hooks, e só vale no Beta com ?tab=musica e sem ?acao=; em QUALQUER outro caso — versão anterior, sem tab, ?tab=video, ?tab=album, qualquer ?acao= — renderiza o mesmo <Gestao> com as mesmas props de antes. A versão anterior nunca alcança o ramo novo, e o `anterior-igual` prova por pixel que ela não mudou",
   "src/routeTree.gen.ts": "arquivo GERADO pelo router: muda sozinho quando nasce uma rota. Fase 7: /beta-peca-envio, a vista de uma peça só, só admin e sem link em menu nenhum",
   "src/lib/api.ts": "fase 6 (limpeza), aprovada pelo dono em 14/12: saiu o bloco Bolsa de Valores — 3 ações e 2 interfaces com ZERO chamadores em src, backend e scripts. Nenhuma tela chamava, então nenhuma tela muda",
+  "src/components/Player/PlayerExpandidoBeta.tsx": "camada do Beta (o `naoEhOriginal` desta catraca só reconhece DIRETÓRIOS Beta/, não o sufixo no nome do arquivo). Conserto de 16/12: a camada nasce visível (sem `opacity: 0` no `initial`, que a deixava invisível para sempre quando a animação de entrada não rodava) e desmonta 1 s depois de fechar se o AnimatePresence a segurar. Só o Beta monta esta camada",
+  "src/lib/historicoOverlay.ts": "caçada da camada presa (16/12): abrir camada com o history.go() do desmontador em voo empurrava uma entrada que o go() descartava, e a camada nova fechava sozinha no popstate. Só o Beta usa este módulo (useHistoryOverlay); a versão anterior usa use-back-close.ts, e o anterior-igual confirmou 0 diferenças em 76 combinações",
 };
 
 /** Arquivo que não é do app original: nasceu no Beta ou nasceu nesta fase. */
