@@ -47,7 +47,7 @@ Levantamento: rotas sem peça do Beta e sem desvio de versão (`DesvioCatalogo`)
 
 | Peso | Tela | Arquivo |
 |---|---|---|
-| 3.444 | `/empire-play/gestao` — nova música, vídeo e álbum | `components/EmpirePlay/Gestao.tsx` |
+| 3.444 | `/empire-play/gestao` — nova música ✅ **entregue 16/12**, vídeo e álbum ainda não | `components/EmpirePlay/Gestao.tsx` |
 | 2.043 | `/empire-play/gestao-presave` — campanhas de pre-save | `components/EmpirePlay/GestaoPreSave.tsx` |
 | 517 | `/empire-play/gestao/album-antigo` | rota |
 | 417 | `/empire-play/playlists/nova` e `/$id/editar` | `components/PlaylistEditor.tsx` |
@@ -160,3 +160,43 @@ Quando esta fase tocar essas telas, fazer as duas coisas juntas:
    pode imprimir `undefined`/`null` em texto visível. Com ela, os outros casos do app
    aparecem de uma vez, em vez de serem achados um a um por acaso — é o aprendizado 2 do
    "Economia e melhoria contínua": o que uma revisão achou à mão vira checagem automática.
+
+
+---
+
+## Entrega 1, fechada em 16/12: "Nova música"
+
+A primeira fatia saiu: no Beta, `/empire-play/gestao?tab=musica` abre
+`src/components/Gestao/beta/TelaNovaMusica.tsx` em vez da Gestão de hoje. Vídeo, álbum, o painel
+de entrada e todo `?acao=` continuam na tela antiga, de propósito — ela guarda os modais de quase
+todos os atalhos do Criar, e mandá-los para a tela nova quebraria o menu.
+
+**O que a tela nova tem:** as cinco seções (O lançamento, No chart, Quem participa, Arquivos,
+Extras) e o Publicar com duplo aviso. As regras de jogo foram copiadas para
+`src/lib/gestao/novaMusica.ts`, com testes que conferem que não divergiram do original.
+`Gestao.tsx` não foi tocado: 0 linhas de diff contra o main.
+
+**O que ela prova, e onde:**
+
+| Prova | Onde |
+|---|---|
+| Só aparece no Beta, só em `?tab=musica` sem `?acao=` | `scripts/navegador/gestao-nova-musica.mjs`, 178 verificações nos dois temas |
+| O corpo do POST é igual ao da tela de hoje, campo a campo | mesma, cena 2 |
+| Dois toques em Publicar mandam 1 POST só | mesma, cena 3 |
+| Upload que falha não publica (zero POST) | mesma, cena 5; e `novaMusica.test.ts` sem navegador |
+| A versão anterior não mudou em nenhuma das 16 combinações | `anterior-igual` |
+| Contraste e alvos de toque, nos dois temas | 3 cenas em `cenas-beta.mjs` |
+
+**A única divergência proposital** em relação à tela de hoje é o aviso de duplicata, que agora
+enxerga hífen contra espaço ("Anti-Hero" casa com "Anti Hero"). Decisão do dono em 15/12; só faz
+o aviso aparecer mais, nunca barra ninguém.
+
+### Pendência que a entrega 1 revelou (não é dela)
+
+A cena `gestao-nova-musica-foco` mede, pela primeira vez, o texto de ajuda do `FocoSelect`
+("País onde você quer focar este lançamento…", `text-texto-secundario-2`, 11 px). **No escuro ele
+dá 3,77:1 e reprova AA**; no claro passa (as 3 cenas novas deram 61/61 no claro). O texto e a
+classe já estão no `main`, em `src/components/EmpirePlay/FocoSelect.tsx` — é a tela de HOJE que o
+mostra, e ela nunca tinha sido medida. Entra no balaio das falhas de contraste do app escuro que
+o dono decidiu em 13/12 não mexer; consertar exigiria editar arquivo do app original ou mudar o
+valor de um token usado no app inteiro. **Não tocar sem o dono pedir.**

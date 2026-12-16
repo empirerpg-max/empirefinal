@@ -369,6 +369,12 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "forum-link-notificacao (as duas versões)" node scripts/navegador/forum-link-notificacao.mjs
   # Comentário "Sem avaliação" (as duas versões): escolha, notas escondidas e POST com semAvaliacao.
   etapa "forum-sem-avaliacao" node scripts/navegador/forum-sem-avaliacao.mjs
+  # Fase 8, entrega 1: a tela "Nova música" do Beta. Prova que ela só aparece em
+  # /empire-play/gestao?tab=musica no Beta (vídeo, álbum, o painel de entrada e os atalhos ?acao=
+  # do Criar continuam na Gestão de hoje, e a versão anterior nunca a vê), e que as cinco seções e
+  # o Publicar funcionam — um POST só, corpo igual ao da tela de hoje, e upload que falha não
+  # publica. Roda nos dois temas.
+  etapa "nova música no Beta (fase 8)" node scripts/navegador/gestao-nova-musica.mjs
   etapa "casca-movimento" node scripts/navegador/casca-movimento.mjs
   # Tocar na aba ativa numa tela de dentro (artista, tópico) volta à raiz da aba; antes o jogador ficava preso.
   etapa "casca-aba-raiz" node scripts/navegador/casca-aba-raiz.mjs
