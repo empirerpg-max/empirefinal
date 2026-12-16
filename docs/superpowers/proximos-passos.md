@@ -1133,6 +1133,19 @@ e o dono decide.
 2. **Rede de segurança do fechamento.** Se a camada deveria estar fechada e ainda está montada 1 s
    depois — bem além dos ~210 ms da saída —, a camada inteira desmonta e leva o nó junto.
 
+**Taxa medida no roteiro, antes e depois** (grupo `player` do `casca-1c`, 3 dos 4 núcleos ocupados):
+
+| Versão | Reprovações | O que o diagnóstico mostrava |
+|---|---|---|
+| antes do conserto | 2 em 5, e 3 em 8 | `opacity: 0` antes de fechar; "NÃO fechou em 10 s (travada)" |
+| rede de 1 s fixo | 2 em 10 | `opacity: 1`; "fechou sozinha em 3 ms (só estava atrasada)" — reprovava só porque o roteiro confere aos 700 ms |
+| rede precisa (250 ms / 1,6 s) | **0 em 9** | — |
+
+Na terceira linha são 9 e não 10 porque uma rodada caiu no `Clipe Teste` (ponto frágil
+pré-existente do roteiro, que aparece também no arquivo limpo de controle) antes de chegar à
+checagem da camada. Com a taxa anterior de ~40% por rodada, 9 rodadas limpas dão ~1% de chance de
+ser acaso.
+
 **O que NÃO está provado, e por quê.** A parte 2 não pode ser provada por reprodução: o defeito só
 aparece no roteiro completo (2 em 5 rodadas de 6 min) e não reproduz em banco isolado (101
 tentativas). Uma tentativa de prova travando o `requestAnimationFrame` foi **descartada** porque
