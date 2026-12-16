@@ -17,7 +17,7 @@ import { Folha } from "@/components/Beta/Folha";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { BOTAO_PRI, BOTAO_SEC, AREA_EDITOR, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { AlertTriangle, ImageIcon, Link2, Plus, Repeat2, Sparkles, Trash2, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ImageIcon, Link2, Plus, Repeat2, Sparkles, Trash2, type LucideIcon } from "lucide-react";
 import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
 import { ExtraMaterialEditor } from "@/components/EmpirePlay/ExtraMaterial";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
@@ -379,6 +379,47 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
           </div>
         </div>
       </Secao>
+
+      <div className="mx-4 mt-6 min-w-0 space-y-3">
+        {e.erro && (
+          <div role="alert" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-texto-perigo" aria-hidden="true" />
+            <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.erro}</p>
+          </div>
+        )}
+        {e.sucesso && (
+          <div role="status" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-destaque" aria-hidden="true" />
+            <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.sucesso}</p>
+          </div>
+        )}
+        <button type="button" disabled={e.enviando} onClick={e.pedirConfirmacao} className={`${BOTAO_PRI} w-full min-w-0 disabled:opacity-60`}>
+          <span className="min-w-0 truncate">{e.enviando ? "Publicando…" : "Publicar"}</span>
+        </button>
+      </div>
+
+      <Folha aberto={e.resumo !== null} titulo="Confirmar publicação" aoFechar={e.fecharResumo} movimento="beta">
+        {(fechar) => (
+          <div data-folha="confirmar" className="space-y-4">
+            <dl className="space-y-3">
+              {(e.resumo ?? []).map((l) => (
+                <div key={l.label} className="min-w-0">
+                  <dt className="text-[12px] text-texto-secundario">{l.label}</dt>
+                  <dd className="break-words text-[14px] font-bold text-foreground">{l.valor}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex min-w-0 flex-col gap-2">
+              <button type="button" disabled={e.enviando} onClick={() => void e.publicar()} className={`${BOTAO_PRI} w-full min-w-0`}>
+                <span className="min-w-0 truncate">Publicar agora</span>
+              </button>
+              <button type="button" onClick={() => fechar()} className={`${BOTAO_SEC} w-full min-w-0`}>
+                <span className="min-w-0 truncate">Voltar e revisar</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </Folha>
 
       <Folha aberto={aberto === "artista"} titulo="Artista responsável" aoFechar={() => setAberto(null)} movimento="beta">
         {(fechar) => (

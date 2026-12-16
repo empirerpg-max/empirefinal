@@ -3,9 +3,15 @@
 // pessoa digitou e lê o perfil, como a tela de hoje (`Gestao.tsx`, ~linha 785).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
-import { emptyExtraMaterialEditorValue, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
+import { emptyExtraMaterialEditorValue, saveExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
+import { salvarFoco } from "@/lib/focoMusica";
 import {
   OPCOES_CHART,
+  exigeFoco,
+  montarPayload,
+  montarResumo,
+  validarNovaMusica,
+  type FormularioMusica,
   TIPOS_MUSICA,
   TIPOS_SINGLE,
   acharDuplicata,
@@ -66,6 +72,16 @@ export type EstadoNovaMusica = {
   erroEnvio: string | null;
   /** Sobe capa e áudio; `null` quando falha (a mensagem fica em `erroEnvio`). */
   enviarArquivos: () => Promise<{ capaUrl: string; mediaUrl: string } | null>;
+  nomeJogador: string;
+  jogadorId: string;
+  enviando: boolean;
+  erro: string | null;
+  sucesso: string | null;
+  /** Linhas do duplo aviso; `null` com o aviso fechado. */
+  resumo: { label: string; valor: string }[] | null;
+  pedirConfirmacao: () => void;
+  fecharResumo: () => void;
+  publicar: () => Promise<void>;
 };
 
 /** Máximo de participantes, o mesmo da tela de hoje. */
@@ -97,6 +113,13 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const [linkMedia, setLinkMedia] = useState("");
   const [envio, setEnvio] = useState<{ rotulo: string; pct: number; gravando: boolean } | null>(null);
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
+  const [nomePerfil, setNomePerfil] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [sucesso, setSucesso] = useState<string | null>(null);
+  const [resumo, setResumo] = useState<{ label: string; valor: string }[] | null>(null);
+  const nomeJogador = nomePerfil || user?.name || "Jogador";
+  const jogadorId = tgId;
   const porCapa = useCallback((f: File) => {
     setCapa(f);
     setPreviaCapa(URL.createObjectURL(f));
@@ -125,6 +148,77 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     }
     return r;
   }, [capa, media, linkMedia, artista, titulo, referencia]);
+  const formulario = (capaUrl: string, mediaUrl: string): FormularioMusica => ({
+    artista, titulo, tipoSingle, tipoMusica, opcaoChart, foco, referencia, participantes, letra, dataAntiga, capaUrl, mediaUrl,
+  });
+  const pedirConfirmacao = () => {
+    setErro(null);
+    setSucesso(null);
+    const f = formulario("", "");
+    const msg = validarNovaMusica(f);
+    if (msg) {
+      setErro(msg);
+      return;
+    }
+    setResumo(montarResumo(f));
+  };
+  const fecharResumo = () => setResumo(null);
+  // Mesma ordem do `publicarMusica` da tela de hoje (Gestao.tsx ~1064).
+  const publicar = async () => {
+    if (enviando) return;
+    setResumo(null);
+    setEnviando(true);
+    setErro(null);
+    setSucesso(null);
+    try {
+      const arq = await enviarArquivos();
+      if (!arq) return; // `erroEnvio` já diz o que houve; nenhum POST.
+      const res = await fetch("/api/gestao/musica", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          montarPayload(formulario(arq.capaUrl, arq.mediaUrl), { nome: nomeJogador, id: jogadorId }),
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErro(data.error || "Erro ao registrar música.");
+        return;
+      }
+      const codigo: string = data.data?.codigoUnico || "";
+      if (codigo && (extra.shopAtivo || extra.infoAtivo || extra.visualAtivo)) {
+        await saveExtraMaterial(codigo, "musica", {
+          shop: extra.shopAtivo ? extra.shop : [],
+          info: extra.infoAtivo ? extra.info : "",
+          arte: extra.visualAtivo ? extra.arte : [],
+        }).catch(() => {});
+      }
+      let aviso: string | null = null;
+      if (exigeFoco(opcaoChart) && foco) {
+        const ok = codigo ? await salvarFoco(codigo, foco).then(() => true, () => false) : false;
+        if (!ok) aviso = "Música registrada, mas o foco não foi salvo. Defina na edição.";
+      }
+      setErro(aviso);
+      setSucesso("Lançamento de Música publicado com sucesso!");
+      setTitulo("");
+      setCapa(null);
+      setPreviaCapa(null);
+      setMedia(null);
+      setLinkMedia("");
+      setParticipantes([""]);
+      setReferencia(null);
+      setOpcaoChart(OPCOES_CHART[0].value);
+      setFoco("");
+      setExtra(emptyExtraMaterialEditorValue());
+      setDataAntiga("");
+    } catch (err: any) {
+      console.error(err);
+      setErro(err?.message || "Erro inesperado ao publicar música.");
+    } finally {
+      setEnviando(false);
+      setEnvio(null);
+    }
+  };
   const recarregarCatalogo = useCallback(() => setTentativa((n) => n + 1), []);
 
   // Catálogo inteiro (mesma leitura e mesmo mapeamento da tela de hoje, ~linha 802).
@@ -196,6 +290,7 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
         if (!vivo || !data?.success || !data.data) return;
         const associados: string[] = Array.isArray(data.data.associatedArtists) ? data.data.associatedArtists : [];
         setArtistasDoJogador(associados);
+        if (data.data.playerName) setNomePerfil(String(data.data.playerName));
         // O artista vindo da URL (`artistaInicial`) vale mais que o do perfil.
         if (!artistaInicial) setArtista(data.data.artistName || associados[0] || "");
       })
@@ -215,5 +310,6 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     carregandoCatalogo, recarregarCatalogo, duplicata, participantes, trocarParticipante,
     adicionarParticipante, tirarParticipante, letra, setLetra, extra, setExtra, artistasConhecidos,
     capa, previaCapa, porCapa, media, porMedia, linkMedia, setLinkMedia, envio, erroEnvio, enviarArquivos,
+    nomeJogador, jogadorId, enviando, erro, sucesso, resumo, pedirConfirmacao, fecharResumo, publicar,
   };
 }

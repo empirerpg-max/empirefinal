@@ -366,10 +366,178 @@ async function secaoArquivos(tema) {
 }
 for (const tema of ['escuro', 'claro']) await secaoArquivos(tema);
 
+// ---- Tarefa 8: Publicar (duplo aviso, POST, trava de dois toques, barra, upload que falha) ----
+const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const PASTA_CAPTURAS = '/tmp/claude-0/s/253496071027/scratchpad/fase8';
+const RESPOSTA_OK = { status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { codigoUnico: 'EMP001' } }) };
+
+async function secaoPublicar(tema) {
+  const pre = `${tema.padEnd(6)} Publicar`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const publicar = (tela) => tela.getByRole('button', { name: /^Publica(r|ndo…)$/ });
+  const escolherFoco = async (page, tela) => {
+    await tela.getByRole('button', { name: 'Editar foco do lançamento' }).click().catch(() => {});
+    const folhaFoco = page.getByRole('dialog', { name: 'Foco do lançamento' });
+    await folhaFoco.waitFor({ timeout: 5000 }).catch(() => {});
+    await folhaFoco.getByRole('combobox', { name: 'Foco do lançamento' }).selectOption('GLOBAL').catch(() => {});
+    await folhaFoco.getByRole('button', { name: 'Pronto' }).click().catch(() => {});
+    await page.waitForTimeout(600);
+  };
+  const folhaConfirmar = (page) => page.getByRole('dialog', { name: 'Confirmar publicação' });
+  const abrirResumo = async (page, tela) => {
+    await publicar(tela).click().catch(() => {});
+    await folhaConfirmar(page).waitFor({ timeout: 5000 }).catch(() => {});
+  };
+  const rotaMusica = (corpos, atraso = 0) => async (pg) => {
+    // Gravar o foco depois de criada a música (sem isto o POST cai no servidor local e o aviso de "foco não salvo" aparece).
+    await pg.route('**/api/musica-foco', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) }));
+    await pg.route('**/api/gestao/musica', async (r) => {
+      if (r.request().method() !== 'POST') return r.fallback();
+      corpos.push(JSON.parse(r.request().postData() || '{}'));
+      if (atraso) await new Promise((ok) => setTimeout(ok, atraso));
+      await r.fulfill(RESPOSTA_OK);
+    });
+  };
+
+  // Cena 1 — validação: título vazio não abre o resumo
+  {
+    const { page, ctx, errosDeConsole } = await abrirTela(tema);
+    const tela = page.locator(MARCA);
+    await publicar(tela).click().catch(() => {});
+    await page.waitForTimeout(500);
+    const alerta = await tela.getByRole('alert').innerText().catch(() => '');
+    checar(alerta.includes('Informe o Título da Música.'), 'título vazio: Publicar mostra "Informe o Título da Música."');
+    checar((await folhaConfirmar(page).count()) === 0, 'título vazio: a folha "Confirmar publicação" não abre');
+    checar(errosDeConsole.length === 0, `cena 1 sem erro de JavaScript${errosDeConsole.length ? ' — ' + errosDeConsole[0] : ''}`);
+    await ctx.close();
+  }
+
+  // Cena 2 — o resumo e o POST
+  {
+    const corpos = [];
+    const { page, ctx, errosDeConsole } = await abrirTela(tema, rotaMusica(corpos));
+    const tela = page.locator(MARCA);
+    await tela.getByRole('textbox', { name: 'Título da música' }).fill('Faixa Nova');
+    await escolherFoco(page, tela);
+    await abrirResumo(page, tela);
+    const folha = folhaConfirmar(page);
+    const txt = await folha.innerText().catch(() => '');
+    const ROTULOS = ['Artista Responsável', 'Título', 'Tipo de Single', 'Tipo de Música', 'Objetivo no Chart', 'Foco do lançamento'];
+    checar(ROTULOS.every((r) => txt.includes(r)), `o resumo mostra os 6 rótulos${ROTULOS.every((r) => txt.includes(r)) ? '' : ' — veio: ' + txt.replace(/\n/g, ' | ')}`);
+    checar((await folha.getByRole('button', { name: 'Publicar agora' }).count()) === 1 && (await folha.getByRole('button', { name: 'Voltar e revisar' }).count()) === 1, 'a folha tem "Publicar agora" e "Voltar e revisar"');
+    await folha.getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+    await page.waitForTimeout(1500);
+    checar(corpos.length === 1, `exatamente 1 POST (veio ${corpos.length})`);
+    const { nomeJogador, jogadorId, ...corpo } = corpos[0] || {};
+    const esperado = { opcaoChart: 'a) Registrar essa música em chart', tituloMusica: 'Artista Teste - Faixa Nova',
+      nomeMusica: 'Faixa Nova', artistaPrincipal: 'Artista Teste', participantes: [],
+      tipoSingle: 'LEAD SINGLE', tipoMusica: 'SOLO', capaUrl: '', mediaUrl: '', letra: '', musicaReferencia: '' };
+    const chaves = [...new Set([...Object.keys(esperado), ...Object.keys(corpo)])];
+    const difs = chaves.filter((k) => JSON.stringify(corpo[k]) !== JSON.stringify(esperado[k]));
+    checar(difs.length === 0, `o corpo do POST bate campo a campo${difs.length ? ' — diferem: ' + difs.map((k) => `${k}=${JSON.stringify(corpo[k])}`).join(', ') : ''}`);
+    checar(!('dataLancamento' in corpo), 'sem data antiga, "dataLancamento" não vai no corpo');
+    checar((await tela.getByRole('status').innerText().catch(() => '')).includes('Lançamento de Música publicado com sucesso!'), 'a mensagem de sucesso aparece');
+    checar((await tela.getByRole('textbox', { name: 'Título da música' }).inputValue().catch(() => 'x')) === '', 'o título fica vazio depois de publicar');
+    checar((await tela.getByRole('alert').count()) === 0, 'sem alerta de erro depois de publicar');
+    checar(errosDeConsole.length === 0, `cena 2 sem erro de JavaScript${errosDeConsole.length ? ' — ' + errosDeConsole[0] : ''}`);
+    await ctx.close();
+  }
+
+  // Cena 3 — dois toques, um POST
+  {
+    const corpos = [];
+    const { page, ctx, errosDeConsole } = await abrirTela(tema, rotaMusica(corpos, 1500));
+    const tela = page.locator(MARCA);
+    await tela.getByRole('textbox', { name: 'Título da música' }).fill('Faixa Nova');
+    await escolherFoco(page, tela);
+    await abrirResumo(page, tela);
+    const folha = folhaConfirmar(page);
+    await folha.getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+    await folha.getByRole('button', { name: 'Publicar agora' }).click({ timeout: 1000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    const btn = publicar(tela);
+    checar(await btn.isDisabled().catch(() => false), 'o botão Publicar fica desligado enquanto envia');
+    checar((await btn.innerText().catch(() => '')).includes('Publicando'), 'o botão diz "Publicando…" enquanto envia');
+    await btn.click({ timeout: 1000, force: true }).catch(() => {});
+    await page.waitForTimeout(2500);
+    checar(corpos.length === 1, `dois toques seguidos mandam 1 POST só (veio ${corpos.length})`);
+    checar(!(await btn.isDisabled().catch(() => true)), 'depois da resposta o botão Publicar volta');
+    checar(errosDeConsole.length === 0, `cena 3 sem erro de JavaScript${errosDeConsole.length ? ' — ' + errosDeConsole[0] : ''}`);
+    await ctx.close();
+  }
+
+  // Cena 4 — a barra durante o envio.
+  //
+  // LIMITE PROVADO, não suposto: com o upload segurado por uma rota do Playwright, o navegador NÃO emite
+  // `xhr.upload.onprogress`, então o número fica em 0% até a resposta chegar. Sonda da Tarefa 8, com os dois
+  // tamanhos: 70 bytes -> 0 disparos; 8 MB -> 0 disparos. Não é o arquivo de teste ser pequeno; é a
+  // interceptação. Tentar números intermediários aqui seria perseguir um valor que este aparelho não produz.
+  //
+  // Então esta cena prova o que ESTA TELA precisa: que a barra existe no meio do envio, com o rótulo certo e
+  // um número, que some no fim, e que o POST sai com a capaUrl devolvida pelo upload. Que o número ANDA de
+  // verdade com os bytes é da peça, e está provado em `src/lib/envioComProgresso.test.ts` ("a barra anda com
+  // os bytes que saíram, e 100% já é 'gravando'"), com XHR falso — teste puro, sem navegador.
+  {
+    const corpos = [];
+    const { page, ctx, errosDeConsole } = await abrirTela(tema, async (pg) => {
+      await rotaMusica(corpos)(pg);
+      await pg.route('**/api/gestao/upload', async (r) => {
+        await new Promise((ok) => setTimeout(ok, 2500));
+        await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { fileUrl: 'https://drive/capa.jpg' } }) });
+      });
+    });
+    const tela = page.locator(MARCA);
+    await page.getByLabel('Selecionar a capa').setInputFiles({ name: 'capa.jpg', mimeType: 'image/jpeg', buffer: PNG1 });
+    await tela.getByRole('textbox', { name: 'Título da música' }).fill('Faixa Nova');
+    await escolherFoco(page, tela);
+    await abrirResumo(page, tela);
+    await folhaConfirmar(page).getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+    const vi = [];
+    for (let i = 0; i < 8; i++) {
+      await page.waitForTimeout(250);
+      const t = await page.locator('[data-envio]').innerText().catch(() => null);
+      if (t !== null) vi.push(t.replace(/\s+/g, ' '));
+    }
+    console.log(`     ${pre}  [data-envio] visto: ${JSON.stringify([...new Set(vi)])}`);
+    checar(vi.length > 0 && vi.every((t) => /Enviando a capa \d+%/.test(t)), 'durante o upload a barra [data-envio] aparece com "Enviando a capa" e um número');
+    await page.screenshot({ path: `${PASTA_CAPTURAS}/envio-${tema}.png` }).catch(() => {});
+    await page.waitForTimeout(3000);
+    checar(corpos.length === 1 && corpos[0].capaUrl === 'https://drive/capa.jpg', 'depois do upload, 1 POST com a capaUrl devolvida');
+    checar((await page.locator('[data-envio]').count()) === 0, 'a barra some no fim');
+    checar(errosDeConsole.length === 0, `cena 4 sem erro de JavaScript${errosDeConsole.length ? ' — ' + errosDeConsole[0] : ''}`);
+    await ctx.close();
+  }
+
+  // Cena 5 — upload que falha não publica
+  {
+    const corpos = [];
+    const { page, ctx, errosDeConsole } = await abrirTela(tema, async (pg) => {
+      await rotaMusica(corpos)(pg);
+      await pg.route('**/api/gestao/upload', (r) =>
+        r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'deu ruim no Drive' }) }));
+    });
+    const tela = page.locator(MARCA);
+    await page.getByLabel('Selecionar a capa').setInputFiles({ name: 'capa.jpg', mimeType: 'image/jpeg', buffer: PNG1 });
+    await tela.getByRole('textbox', { name: 'Título da música' }).fill('Faixa Nova');
+    await escolherFoco(page, tela);
+    await abrirResumo(page, tela);
+    await folhaConfirmar(page).getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+    await page.waitForTimeout(8000);
+    checar(corpos.length === 0, `upload falhou: zero POST em /api/gestao/musica (veio ${corpos.length})`);
+    const alerta = await tela.getByRole('alert').allInnerTexts().catch(() => []);
+    const junto = alerta.join(' | ');
+    checar(junto.includes('deu ruim no Drive') || junto.includes('Não foi possível enviar o arquivo pro Drive'), `a tela mostra o erro de envio (${junto.slice(0, 80)})`);
+    checar(!(await publicar(tela).isDisabled().catch(() => true)), 'depois da falha o botão Publicar volta');
+    checar(errosDeConsole.length === 0, `cena 5 sem erro de JavaScript${errosDeConsole.length ? ' — ' + errosDeConsole[0] : ''}`);
+    await ctx.close();
+  }
+}
+for (const tema of ['escuro', 'claro']) await secaoPublicar(tema);
+
 await browser.close();
 if (falhas.length) {
   console.log(`\n${falhas.length} FALHA(S):`);
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve e as seções O lançamento, No chart, Quem participa, Arquivos e Extras funcionam, nos dois temas.`);
+console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve e as seções O lançamento, No chart, Quem participa, Arquivos e Extras e o Publicar (resumo, um POST só, barra, upload que falha) funcionam, nos dois temas.`);
