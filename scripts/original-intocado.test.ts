@@ -69,6 +69,7 @@ const EXCECOES: Record<string, string> = {
   "src/routes/acervo.tsx": "o `cardControle`, cujo `--linha-controle` no ORIGINAL vale o mesmo que `--linha` (branco 10%)",
   "src/routes/social.tsx": "DESFAZ uma regressão da própria fase 5: as duas classes mortas que o rename fez ganhar da folha",
   "src/lib/api.ts": "fase 6 (limpeza), aprovada pelo dono em 14/12: saiu o bloco Bolsa de Valores — 3 ações e 2 interfaces com ZERO chamadores em src, backend e scripts. Nenhuma tela chamava, então nenhuma tela muda",
+  "src/lib/historicoOverlay.ts": "caçada da camada presa (16/12): abrir camada com o history.go() do desmontador em voo empurrava uma entrada que o go() descartava, e a camada nova fechava sozinha no popstate. Só o Beta usa este módulo (useHistoryOverlay); a versão anterior usa use-back-close.ts, e o anterior-igual confirmou 0 diferenças em 76 combinações",
 };
 
 /** Arquivo que não é do app original: nasceu no Beta ou nasceu nesta fase. */
