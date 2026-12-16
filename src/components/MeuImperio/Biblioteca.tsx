@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Heart, ListMusic } from "lucide-react";
+import { LoadErrorState } from "@/components/LoadErrorState";
 import { haptic } from "@/lib/telegram";
 import { api, driveImg, type PlaylistPayload, type PlaylistTrack } from "@/lib/api";
 
@@ -29,8 +30,14 @@ export function Biblioteca({
     status: "loading",
   });
 
-  useEffect(() => {
+  // Carga das duas listas numa função só, porque o estado de erro precisa de um
+  // "Tentar novamente" que refaça a leitura (unslop, 15/12: as duas listas já
+  // gravavam `status: "error"` mas nenhuma o desenhava, e a falha de leitura
+  // aparecia para o jogador como "não tem nada aqui").
+  const carregar = useCallback(() => {
     if (!tgId) return;
+    setSalvos({ status: "loading" });
+    setMinhasPlaylists({ status: "loading" });
     api
       .listarSalvos(tgId)
       .then((d) => setSalvos({ status: "ok", data: d }))
@@ -45,6 +52,7 @@ export function Biblioteca({
       )
       .catch(() => setMinhasPlaylists({ status: "error" }));
   }, [tgId]);
+  useEffect(carregar, [carregar]);
 
   // `navegar` (só Beta, dentro da folha): o link não navega sozinho; a folha
   // sai do histórico antes (fechar(depois)). Sem ele, o <Link> de hoje.
@@ -89,6 +97,8 @@ export function Biblioteca({
             </div>
           ))}
         </div>
+      ) : salvos.status === "error" ? (
+        <LoadErrorState onRetry={carregar} />
       ) : (
         <div className="w-full p-6 rounded-2xl bg-card/50 border-2 border-dashed border-primary/20 flex flex-col items-center text-center">
           <Heart className="size-8 text-primary mb-2" />
@@ -137,6 +147,8 @@ export function Biblioteca({
           </Link>
         ))}
       </div>
+    ) : minhasPlaylists.status === "error" ? (
+      <LoadErrorState onRetry={carregar} />
     ) : (
       <Link
         to="/empire-play/playlists/nova"

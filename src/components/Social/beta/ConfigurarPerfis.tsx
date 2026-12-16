@@ -15,6 +15,8 @@ import { useImageCrop } from "@/hooks/use-image-crop";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { ScrollRow } from "@/components/ScrollRow";
 import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
+import { enviarParaDrive } from "@/lib/envioComProgresso";
+import { FaixaEnvio, type EnvioEmAndamento } from "@/components/Beta/FaixaEnvio";
 import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
 import { SmartImg } from "@/components/SmartImg";
 import { chaveLigadaPorPadrao, copiarFotoEBioParaTodas, naoConfigurado, rascunhoDoPerfil, REDES_CONFIG, type RascunhoRede } from "@/lib/social/configurarPerfis";
@@ -109,6 +111,7 @@ function Formulario({ artista, opcoesArtista, aoEscolherArtista, redeAtual, aoMu
   const [mesma, setMesma] = useState(() => chaveLigadaPorPadrao(perfis));
   const [salvando, setSalvando] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [envio, setEnvio] = useState<EnvioEmAndamento | null>(null);
   const { cropModal, cropImage } = useImageCrop({ targetW: 400, targetH: 400, shape: "circle", title: "Editar foto de perfil" }, true);
 
   // O número digitado chega depois; só entra nas redes que a pessoa ainda não mexeu.
@@ -141,18 +144,13 @@ function Formulario({ artista, opcoesArtista, aoEscolherArtista, redeAtual, aoMu
     if (!recortada) return;
     setEnviando(true);
     try {
-      const fd = new FormData();
-      fd.append("file", recortada);
-      fd.append("fileName", recortada.name);
-      fd.append("folderType", "socialAvatars");
-      const res = await fetch("/api/gestao/upload", { method: "POST", body: fd });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success && data?.data?.fileUrl) mudar("avatar", data.data.fileUrl as string);
-      else toast.error(data?.error || "Não deu pra enviar a foto. Tenta de novo.");
-    } catch {
-      toast.error("Não deu pra enviar a foto. Tenta de novo.");
+      // Mesmo corpo e mesma rota de antes; o que mudou é a porcentagem real (ver src/lib/envioComProgresso.ts).
+      const { url, erro } = await enviarParaDrive(recortada, "socialAvatars", { aoAndar: (a) => setEnvio({ rotulo: "Enviando a foto", ...a }) });
+      if (url) mudar("avatar", url);
+      else toast.error(erro || "Não deu pra enviar a foto. Tenta de novo.");
     } finally {
       setEnviando(false);
+      setEnvio(null);
     }
   }
 
@@ -239,6 +237,7 @@ function Formulario({ artista, opcoesArtista, aoEscolherArtista, redeAtual, aoMu
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void escolherFoto(f); }} />
             </label>
           </div>
+          <FaixaEnvio envio={envio} />
           <label className="block min-w-0 space-y-1">
             <span className="text-[12px] font-bold text-texto-secundario">Bio</span>
             <textarea value={atual.bio} onChange={(e) => mudar("bio", e.target.value)} rows={3} aria-label="Bio" className={`${CAMPO} py-2`} />

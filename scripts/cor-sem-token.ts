@@ -55,10 +55,16 @@ export function corCruaNoCss(css: string): string[] {
   return out;
 }
 
+// Pastas de código de TERCEIROS copiado verbatim: não são nossas telas e não podem ser
+// editadas à mão (quem atualiza baixa de novo da registry do autor). As cores cruas delas
+// são do kit, não do app — contá-las só esconderia as nossas. Fase 7, 15/12.
+const VERBATIM = ["liquid-glass"];
+
 function arquivos(dir = RAIZ): string[] {
   const out: string[] = [];
   for (const nome of readdirSync(dir)) {
     const caminho = join(dir, nome);
+    if (VERBATIM.includes(nome) && statSync(caminho).isDirectory()) continue;
     if (statSync(caminho).isDirectory()) out.push(...arquivos(caminho));
     else if (/\.tsx?$/.test(nome) && !/\.test\.tsx?$/.test(nome)) out.push(relative(RAIZ, caminho));
   }
