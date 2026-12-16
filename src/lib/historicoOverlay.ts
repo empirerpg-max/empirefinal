@@ -155,9 +155,18 @@ export function criarDesmontador(
      * Só o topo fechando: replaceState já e o go() pendente é cancelado.
      * Mais entradas fechando: o go() para uma antes e a camada assume aquela
      * entrada quando ele pousar (em `assentou`).
+     * Abrir com o go() JÁ EMITIDO e ainda em voo (a folha do ⋯ reaberta logo
+     * depois de um item fechá-la): empurrar agora deixaria a entrada condenada
+     * — o go() em voo a descarta e, no popstate, a marca da camada nova não
+     * está mais na pilha, então ela fecharia sozinha. Espera o pouso e ganha
+     * a entrada em `assentou`.
      */
     reaproveitar(marca: string): boolean {
-      if (alvo === null || !agendado || emitido !== null) return false;
+      if (emitido !== null) {
+        aguardando.push(marca);
+        return true;
+      }
+      if (alvo === null || !agendado) return false;
       const pilha = pilhaDe(h.state);
       const topo = pilha.length - 1;
       if (alvo > topo) return false;
@@ -189,6 +198,20 @@ export function criarDesmontador(
           h.pushState(stateDaCamada(h, pilhaAtual, m), "");
           pilhaAtual = [...pilhaAtual, m];
         }
+        emitido = null;
+        alvo = null;
+        return;
+      }
+      if (n === emitido && !reservado && aguardando.length > 0) {
+        // Camadas que abriram com o go() em voo: nenhuma entrada foi reservada
+        // para elas (o go() já estava emitido), então cada uma ganha a sua
+        // agora que ele pousou — uma entrada por camada viva, nenhuma órfã.
+        let pilhaAtual = pilhaDe(h.state);
+        for (const m of aguardando) {
+          h.pushState(stateDaCamada(h, pilhaAtual, m), "");
+          pilhaAtual = [...pilhaAtual, m];
+        }
+        aguardando = [];
         emitido = null;
         alvo = null;
         return;

@@ -85,6 +85,13 @@ const segDepoisMarcadaMaisFora = await servidor(comCaixa('29.460', { marcada: tr
 const PONTO = (l, t) => `body::after{content:"";position:absolute;left:${l}px;top:${t}px;width:2px;height:2px;background:red}`;
 const segPixelAbaixo = await servidor(comCaixa('29.460', { marcada: true }), () => PONTO(150, 70));
 const segPixelADireita = await servidor(comCaixa('29.460', { marcada: true }), () => PONTO(300, 30));
+// Diferença FRACA: nenhum canal muda mais que 30/255. É o que a rasterização por software do Chrome sem tela
+// produz na borda de um desenho — o caso real foi o logo em `empire_play_forum-1300-admin`, 218 px com diferença
+// máxima de canal 23 e média 5,7, recortes idênticos a olho. Em TODA carga (a regra não tem contador), então nem a
+// recaptura nem o controle a absolvem: quem tem de decidir é a magnitude.
+const VEU = (lado) => `body::after{content:"";position:absolute;left:0;top:0;width:${lado}px;height:${lado}px;background:rgba(255,255,255,0.06)}`;
+const fracoPequeno = await servidor(BASE, () => VEU(20));
+const fracoGrande = await servidor(BASE, () => VEU(80));
 const g = await servidor(GANCHOS);
 const gClasse = await servidor(GANCHOS_E_CLASSE);
 const gAtributo = await servidor(GANCHOS_E_ATRIBUTO);
@@ -103,6 +110,11 @@ try {
   r = await rodar(a.url, pequenaSempre.url);
   confere(r.saida === 1 && /DIFERE/.test(r.texto) && /diferença real/.test(r.texto),
     `diferença pequena em TODA carga → DIFERE (o controle do mesmo servidor dá 0 px)\n${r.texto}`);
+  // ---- magnitude: diferença fraca de área pequena é ruído de pintura; de área grande, não
+  r = await rodar(a.url, fracoPequeno.url);
+  confere(r.saida === 0 && /IGUAL/.test(r.texto), `(g) diferença FRACA (canal < 30) em área pequena → IGUAL\n${r.texto}`);
+  r = await rodar(a.url, fracoGrande.url);
+  confere(r.saida === 1 && /DIFERE/.test(r.texto), `(h) a MESMA diferença fraca em área grande → DIFERE\n${r.texto}`);
   // ---- exceção seguidores-formula (R8), nos dois sentidos
   r = await rodar(segAntes.url, segDepoisMarcada.url);
   confere(r.saida === 0 && /IGUAL/.test(r.texto) && /seguidores-formula" usada/.test(r.texto) && !/AVISO/.test(r.texto),
@@ -134,7 +146,7 @@ try {
   confere(r.saida === 0 && /IGUAL/.test(r.texto) && /ganchos-r24" usada/.test(r.texto),
     `(f) o gancho no ANTES (e não no DEPOIS) → IGUAL: a exceção vale nos DOIS lados\n${r.texto}`);
 } finally {
-  for (const x of [g, gClasse, gAtributo, gPixel, a, b, c, inter, ruido, pequenaSempre, segAntes, segDepoisMarcada, segDepoisMarcadaMaisFora, segPixelAbaixo, segPixelADireita, segDepoisSemMarca, segDepoisIgualMarcada]) x.s.close();
+  for (const x of [fracoPequeno, fracoGrande, g, gClasse, gAtributo, gPixel, a, b, c, inter, ruido, pequenaSempre, segAntes, segDepoisMarcada, segDepoisMarcadaMaisFora, segPixelAbaixo, segPixelADireita, segDepoisSemMarca, segDepoisIgualMarcada]) x.s.close();
 }
 console.log(falhas.length ? `\n${falhas.length} falha(s)` : '\nprova do anterior-igual: tudo conferido');
 process.exit(falhas.length ? 1 : 0);

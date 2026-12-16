@@ -1070,8 +1070,85 @@ if (quer('player')) {
     await rec(p, `${w}px "Tocando agora": título 22/800, ▶/⏸ de 64 verde com ícone #03140d, Letra · Ver no Fórum · ⋯, "‹ Início"`,
       tela.titulo === 'Vidro Quebrado' && tela.tam === '22px/800' && tela.play === '64x64' && tela.cor === 'rgb(3, 20, 13)' && tela.fundo === 'rgb(16, 185, 129)' && JSON.stringify(tela.botoes) === JSON.stringify(['Voltar para Início', 'Anterior', 'Pausar', 'Próxima', 'Letra', 'Ver no Fórum', 'Opções da faixa']) && tela.voltar === 'Início', tela);
     await rec(p, `${w}px abrir empurra 1 entrada no histórico`, (await p.evaluate(() => history.length)) === len0 + 1 && (await loc(p)) === url0, await p.evaluate(() => history.length));
+    // Esta checagem reprova de vez em quando (15/12: ~3 em 13 rodadas, a 768 e 1300 px) e a
+    // evidência "camada: 1" não diz se a camada NUNCA fechou ou se fechou e REABRIU — causas
+    // opostas, em lugares opostos do código. O que separa as duas é a IDENTIDADE do nó: antes do
+    // voltar marcamos o nó da camada; se o que sobrou ainda tem a marca, é o mesmo nó e ele nunca
+    // desmontou; se não tem, a camada fechou e uma nova abriu.
+    // Medir isto NÃO pode mexer no tempo: uma primeira versão vigiava a camada de 50 em 50 ms e a
+    // reprovação sumiu (0 em 6 rodadas, contra ~3 em 13 sem vigia) — a vigia mascarava a corrida.
+    // Por isso aqui não há vigia nenhuma: uma marca escrita no nó (uma atribuição), um ouvinte de
+    // popstate que só empilha o state, e toda a leitura depois, e só se tiver reprovado.
+    const histAntes = await p.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (el) el.__diagMarcado = true;
+      window.__pop = [];
+      addEventListener('popstate', (e) => window.__pop.push(JSON.stringify(e.state ?? null).slice(0, 90)));
+      // Estilo ANTES do fechamento: `filter: none` significa que a entrada
+      // completou (o `transitionEnd` da entrada o põe); `blur(...)` significa
+      // que ela ainda estava em curso. UMA leitura só, de propósito: uma vigia
+      // que lê o estilo de 50 em 50 ms pode mascarar a corrida (aprendizado 48).
+      return { len: history.length, state: JSON.stringify(history.state ?? null).slice(0, 90), estilo: el ? { o: el.style.opacity, f: el.style.filter, tr: el.style.transform } : null };
+    }, CAMADA);
     await p.goBack(); await p.waitForTimeout(700);
     const depois = { camada: await p.locator(CAMADA).count(), url: await loc(p), mini: await p.locator(MINI).count(), tela: await p.locator('#app-scroll').innerText().then((t) => t.slice(0, 40)), audio: await audio(p) };
+    if (depois.camada !== 0) {
+      const d1 = await p.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        const cs = el ? getComputedStyle(el) : null;
+        return {
+          mesmoNo: !!el?.__diagMarcado, pop: window.__pop,
+          len: history.length, state: JSON.stringify(history.state ?? null).slice(0, 90),
+          estilo: cs ? { opacity: cs.opacity, visibility: cs.visibility, pointerEvents: cs.pointerEvents, escala: cs.transform.replace(/matrix\(|\)|\s/g, '').split(',')[0] } : null,
+        };
+      }, CAMADA);
+      await p.waitForTimeout(2500);
+      const d2 = await p.evaluate((sel) => { const el = document.querySelector(sel); const cs = el ? getComputedStyle(el) : null; return { camada: el ? 1 : 0, mesmoNo: !!el?.__diagMarcado, pop: window.__pop.length, escala: cs ? cs.transform.replace(/matrix\(|\)|\s/g, '').split(',')[0] : '', opacity: cs ? cs.opacity : '' }; }, CAMADA);
+      // Fechou só TARDE, ou travou de vez? E a linha principal da página estava passando fome?
+      // (rAF é o relógio das molas do framer-motion: atraso grande aqui = main thread sem rodar,
+      // e aí a troca de estado do popstate também não foi aplicada ainda — é ambiente, não o app.)
+      const raf = await p.evaluate(() => new Promise((ok) => { const t = performance.now(); requestAnimationFrame(() => ok(Math.round(performance.now() - t))); }));
+      const t0 = Date.now();
+      const fechouTarde = await p.locator(CAMADA).waitFor({ state: 'detached', timeout: 10000 }).then(() => Date.now() - t0).catch(() => null);
+      console.log(`DIAG voltar ${w}px: ${d1.mesmoNo ? 'MESMO nó (nunca desmontou)' : 'nó NOVO (fechou e reabriu)'}; +2,5 s: camada=${d2.camada} mesmoNo=${d2.mesmoNo} escala=${d2.escala} opacity=${d2.opacity}`);
+      console.log(`  rAF levou ${raf} ms; depois disso a camada ${fechouTarde === null ? 'NAO fechou em 10 s (travada)' : `fechou sozinha em ${fechouTarde} ms (so estava atrasada)`}`);
+      if (fechouTarde === null) {
+        // Travada de vez. Falta separar: o React ainda acha a camada ABERTA (o estado nao trocou),
+        // ou ela ja esta "fechada" e o nó ficou órfão (o AnimatePresence nunca desmontou)? O botao
+        // "‹" do cabeçalho chama o `fechar` do próprio hook: se ele fecha, o estado estava vivo e
+        // aberto; se não fecha nada, o nó é órfão. O `style` inline é o que o framer-motion
+        // escreveu por último — diz se a animação parou na entrada ou na saída.
+        const antesClique = await p.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          return { quantos: document.querySelectorAll(sel).length, inline: el?.getAttribute('style')?.slice(0, 260) ?? null };
+        }, CAMADA);
+        const fechouNoBotao = await p.locator(`${CAMADA} header button`).first().click({ timeout: 5000 })
+          .then(() => p.locator(CAMADA).waitFor({ state: 'detached', timeout: 5000 }).then(() => true).catch(() => false))
+          .catch(() => null);
+        console.log(`  nós com esse rótulo: ${antesClique.quantos}; style inline: ${antesClique.inline}`);
+        console.log(`  clicar no "‹" do cabeçalho ${fechouNoBotao === null ? 'nem foi possível' : fechouNoBotao ? 'FECHOU (o estado estava vivo e aberto: o popstate é que não fechou)' : 'não fechou (o React já a considera fechada: aoFechar() não muda nada)'}`);
+        if (fechouNoBotao === false) {
+          // Nó órfão: a árvore React ainda está viva? Reabrir pelo mini monta
+          // OUTRO nó (2 = o velho foi abandonado, o React segue bom) ou reusa
+          // o mesmo (1 = o React ainda tem este nó e só não o remove).
+          await p.evaluate((sel) => { document.querySelector(sel)?.setAttribute('data-diag-velho', '1'); }, CAMADA);
+          const reabriu = await p.locator(MINI).click({ position: { x: 120, y: 20 }, timeout: 5000 }).then(() => true).catch(() => false);
+          await p.waitForTimeout(900);
+          const depoisReabrir = await p.evaluate((sel) => {
+            const todos = [...document.querySelectorAll(sel)];
+            return { quantos: todos.length, velhos: todos.filter((e) => e.hasAttribute('data-diag-velho')).length };
+          }, CAMADA);
+          console.log(`  reabrir pelo mini ${reabriu ? 'deu' : 'NÃO deu'}: ${depoisReabrir.quantos} nó(s), ${depoisReabrir.velhos} deles o antigo` +
+            (depoisReabrir.quantos > 1 ? ' → o React montou outro e ABANDONOU o antigo (nó órfão)' : depoisReabrir.velhos === 1 ? ' → o React reusou o antigo: NÃO é nó órfão, é a animação de saída que não termina (AnimatePresence segura o nó)' : ''));
+        }
+      }
+      console.log(`  popstate vistos: ${JSON.stringify(d1.pop)} (mais ${d2.pop - d1.pop.length} depois)`);
+      console.log(`  history antes ${JSON.stringify(histAntes)} → depois {"len":${d1.len},"state":${JSON.stringify(d1.state)}}`);
+      console.log(`  estilo: ${JSON.stringify(d1.estilo)}`);
+      console.log(`  estilo ANTES de fechar: ${JSON.stringify(histAntes.estilo)}` +
+        (histAntes.estilo?.f === 'none' ? ' (entrada COMPLETOU: transitionEnd pôs filter:none)' : ' (entrada NÃO completou: o filter ainda é blur)'));
+
+    }
     await rec(p, `${w}px 1 voltar fecha só o "Tocando agora" (mesma tela embaixo, música tocando)`, depois.camada === 0 && depois.url === url0 && depois.mini === 1 && depois.audio && !depois.audio.paused, depois);
     // Leitor de tela e teclado: capa + título são um <button> de verdade (nome com a faixa), irmão
     // de ⏸ e ⋯ (nada de role=button com botões dentro); Tab passa abrir → ⏸ → ⋯; Enter abre,
@@ -1200,8 +1277,20 @@ if (quer('player')) {
     const medir = () => p.evaluate(() => {
       const c = document.querySelector('iframe[data-yt-stub]').parentElement; const r = c.getBoundingClientRect(); const cs = getComputedStyle(c);
       const corte = /inset\(([\d.]+)px 0px ([\d.]+)px/.exec(cs.clipPath) || /inset\(([\d.]+)px ([\d.]+)px/.exec(cs.clipPath);
-      const cab = document.querySelector('[aria-label="Tocando agora"] header').getBoundingClientRect();
-      const lugar = document.querySelector('[aria-label="Tocando agora"] .bg-black').getBoundingClientRect();
+      const camada = document.querySelector('[aria-label="Tocando agora"]');
+      const cab = camada.querySelector('header').getBoundingClientRect();
+      // O LUGAR do vídeo (o `LugarDoVideo`, que o vídeo em posição fixa cobre): achado pela COR
+      // PINTADA, não pelo nome da classe. Isto era `.bg-black`; a fase 5 trocou por `bg-veu-100`
+      // (preto nos dois temas) e esta checagem passou a estourar com "null.getBoundingClientRect",
+      // sem ninguém ver, porque este roteiro só roda com LONGOS=1. Mesmo remédio que o
+      // `forum-abre-na-hora.mjs` já usa: cor pintada não depende de como a classe se chama na
+      // próxima rodada.
+      const elLugar = [...camada.querySelectorAll('div')].find((x) => {
+        const r2 = x.getBoundingClientRect();
+        return getComputedStyle(x).backgroundColor === 'rgb(0, 0, 0)' && r2.width > 100 && r2.height > 100;
+      });
+      if (!elLugar) return { ERRO: 'não achei o lugar do vídeo (nenhum <div> preto grande dentro do "Tocando agora")' };
+      const lugar = elLugar.getBoundingClientRect();
       return { opacidade: cs.opacity, topo: Math.round(r.top), alt: Math.round(r.height), lugarTopo: Math.round(lugar.top), lugarAlt: Math.round(lugar.height), visivelTopo: Math.round(r.top + (corte ? parseFloat(corte[1]) : 0)), cabBase: Math.round(cab.bottom), clip: cs.clipPath };
     });
     const v1 = await medir();

@@ -157,7 +157,7 @@ if (quer('prova')) {
     <div id="transparente" style="margin:10px;width:80px;height:40px;border:2px solid transparent"></div>
     <svg id="icone-fraco"  style="color:#f4f4f4" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
     <div style="margin:10px;width:80px;height:40px;background:#fff linear-gradient(#222,#000)"><svg id="icone-no-degrade" style="color:#fff" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></div>
-    <div style="margin:10px;width:80px;height:40px;background:#fff linear-gradient(#f4f4f4,#fafafa)"><svg id="icone-no-degrade-claro" style="color:#fff" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></div>
+    <div style="margin:10px;width:80px;height:40px;background:#000 linear-gradient(#fff,#eee)"><svg id="icone-no-degrade-claro" style="color:#fff" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></div>
     <button style="position:relative;margin:10px;width:80px;height:40px;border:0;background:transparent"><span style="position:absolute;inset:0;background:#24164e;border-radius:20px"></span><svg id="icone-na-pilula" style="position:relative;color:#fff" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
     <button id="botao-pseudo"><svg id="icone-na-pseudo" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
     <svg id="icone-bom"    style="color:#24164e" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
@@ -182,20 +182,18 @@ if (quer('prova')) {
   confere(!achou(r.bordas, 'sem-borda') && !achou(r.bordas, 'transparente'), 'prova: largura 0 e borda transparente não contam', r.bordas);
   confere(!!achou(r.icones, 'icone-fraco'), 'prova: <svg> com color quase igual ao fundo reprova', r.icones);
   confere(!achou(r.icones, 'icone-bom'), 'prova: <svg> com contraste folgado passa', r.icones);
-  // Degradê de CSS É medido (mudança de 14/12: tratá-lo como incerto escondia a caixa da letra no
-  // claro). A sonda lê as paradas de cor, então o par abaixo prova as DUAS pontas: no degradê
-  // escuro o ícone branco passa de verdade, no claro ele é acusado. Exigir só "não foi acusado"
-  // passaria pelo motivo errado (bastaria a sonda desistir do elemento).
-  confere(!achou(r.icones, 'icone-no-degrade') && !achou(r.incertos, 'icone-no-degrade'), 'prova: ícone branco sobre degradê ESCURO é medido pelas paradas do degradê e passa (nem acusado, nem incerto)', { icones: r.icones, incertos: r.incertos });
-  // BURACO CONHECIDO, fixado aqui de propósito (achado em 15/12 ao escrever esta prova): o
-  // `incerto()` DESTA auditoria ainda manda todo `background-image` para "incertos", degradê
-  // incluído, enquanto o `fundoNaoMedivel` compartilhado parou de fazer isso em 14/12. Resultado:
-  // um ícone branco sobre degradê CLARO escapa — a sonda mede 1,07:1, vê que é degradê e desiste.
-  // A prova registra o fato em vez de fingir que não existe; fechar o buraco é mexer no alcance
-  // desta auditoria e remedir as 133 telas, e está anotado como pendência em
-  // docs/superpowers/proximos-passos.md. Quando fechar, esta prova vira `achou(r.icones, ...)`.
-  const idc = achou(r.incertos, 'icone-no-degrade-claro');
-  confere(!!idc && idc.cr < 1.5 && !achou(r.icones, 'icone-no-degrade-claro'), 'prova: BURACO — ícone branco sobre degradê CLARO mede ~1,1:1 e mesmo assim cai em "incertos" (o degradê ainda serve de desculpa nesta auditoria)', { icones: r.icones, incertos: r.incertos });
+  // A sonda LÊ as paradas do degradê e mede contra a de pior contraste (varredura do Modo claro,
+  // 14/12, cegueira 2: antes qualquer degradê virava "não sei medir" e a letra da música passou
+  // ilegível). Branco sobre degradê escuro é medido e PASSA: não é acusado e também não é incerto.
+  confere(!achou(r.icones, 'icone-no-degrade') && !achou(r.incertos, 'icone-no-degrade'), 'prova: ícone branco sobre degradê ESCURO é medido contra a parada de pior contraste e passa (nem acusado nem incerto)', { icones: r.icones, incertos: r.incertos });
+  // E o lado que MORDE: o mesmo ícone branco sobre degradê CLARO tem de sair MEDIDO (cr real e
+  // baixo), não com a mão na cabeça. Sem esta, a prova de cima passaria também se a sonda voltasse
+  // a desculpar todo degradê — aí o cr não existiria. ATENÇÃO, lacuna conhecida (15/12): hoje ele
+  // ainda cai em `incertos` e NÃO é acusado, porque o `fundoEImagem` deste roteiro desculpa
+  // qualquer ancestral com background-image, degradê junto com foto. A sonda já sabe medir
+  // degradê; este roteiro ainda não usa isso para acusar. Decisão do dono pendente.
+  const degradeClaro = achou(r.incertos, 'icone-no-degrade-claro') || achou(r.icones, 'icone-no-degrade-claro');
+  confere(!!degradeClaro && degradeClaro.cr > 0 && degradeClaro.cr < 3, 'prova: ícone branco sobre degradê CLARO sai com contraste MEDIDO e reprovável (cr real, não "não sei")', { achado: degradeClaro, incertos: r.incertos });
   // a pílula é um <span> irmão do ícone, dentro do mesmo botão (o fundo(el) não a enxerga, é só ancestral): também vai para `incertos`
   // A sonda RESOLVE a pílula irmã (camada `absolute` que nem o pai pinta nem o elementsFromPoint
   // devolve; é a aba ativa do framer-motion): acha por geometria. Então o ícone não é acusado E
@@ -244,7 +242,7 @@ if (quer('prova')) {
   confere(q['sobre-foto']?.naoMedivel === true, 'prova: texto em cima de <img> que cobre a caixa vai para "não sei medir" (a sonda só enxerga cor de CSS)', q['sobre-foto']);
   confere(q['sobre-foto-embrulhada']?.naoMedivel === true, 'prova: título sobre capa que está DENTRO de um embrulho absolute (como o cartão do app monta) também vai para "não sei medir"', q['sobre-foto-embrulhada']);
   confere(q['sobre-foto-em-transicao']?.naoMedivel === true, 'prova: capa com opacity 0 (crossfade, ou foto que não carregou no roteiro) ainda conta como foto: o lugar É de foto', q['sobre-foto-em-transicao']);
-  confere(q['sobre-degrade']?.naoMedivel === false, 'prova: texto em cima de degradê de CSS É medível (as paradas de cor dizem o fundo); só url(...) e <img>/<video> ficam sem medir', q['sobre-degrade']);
+  confere(q['sobre-degrade']?.naoMedivel === false, 'prova: texto em cima de degradê É medido (a sonda lê as paradas; foto continua "não sei medir")', q['sobre-degrade']);
   confere(q['sobre-superficie']?.naoMedivel === false && q['sobre-superficie']?.coberto === false, 'prova: branco sobre superfície clara NÃO é desculpado: é falha de verdade', q['sobre-superficie']);
 }
 

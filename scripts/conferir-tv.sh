@@ -317,6 +317,10 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "anterior-igual (fórum ?id=, estado do Beta lento)" env ETAPA=forum-id-lento ANTES="$BASE_ANTERIOR" ATRASO_ESTADO_MS=2000 LARGURAS=390 ROTAS="/empire-play/forum?tab=musicas&id=abc,/empire-play/forum" node scripts/navegador/anterior-igual.mjs
   # A própria conferência do anterior-igual (servidores estáticos temporários): igual → IGUAL, CSS diferente → DIFERE, diferença grande intermitente → DIFERE.
   etapa "anterior-igual (prova do mecanismo)" node scripts/navegador/anterior-igual-prova.mjs
+  # A camada do "Tocando agora" nao pode depender da animacao para aparecer: com
+  # `opacity: 0` no `initial`, quando o framer-motion nao inicia a entrada ela
+  # fica invisivel para sempre e depois nao fecha mais (16/12).
+  etapa "camada nasce visivel (catraca)" node scripts/navegador/camada-nasce-visivel.mjs
   # Fase D (Task 12): percepção de velocidade. Com `/api/*` a 3 s, nenhuma tela do caminho de
   # jogador pode ficar com o miolo branco aos 700 ms (esqueleto ou texto), e a resposta tem de
   # mudar a tela quando chega. Tela nova com `Suspense fallback` vazio reprova aqui.
@@ -370,6 +374,12 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "forum-link-notificacao (as duas versões)" node scripts/navegador/forum-link-notificacao.mjs
   # Comentário "Sem avaliação" (as duas versões): escolha, notas escondidas e POST com semAvaliacao.
   etapa "forum-sem-avaliacao" node scripts/navegador/forum-sem-avaliacao.mjs
+  # Fase 8, entrega 1: a tela "Nova música" do Beta. Prova que ela só aparece em
+  # /empire-play/gestao?tab=musica no Beta (vídeo, álbum, o painel de entrada e os atalhos ?acao=
+  # do Criar continuam na Gestão de hoje, e a versão anterior nunca a vê), e que as cinco seções e
+  # o Publicar funcionam — um POST só, corpo igual ao da tela de hoje, e upload que falha não
+  # publica. Roda nos dois temas.
+  etapa "nova música no Beta (fase 8)" node scripts/navegador/gestao-nova-musica.mjs
   etapa "casca-movimento" node scripts/navegador/casca-movimento.mjs
   # Tocar na aba ativa numa tela de dentro (artista, tópico) volta à raiz da aba; antes o jogador ficava preso.
   etapa "casca-aba-raiz" node scripts/navegador/casca-aba-raiz.mjs

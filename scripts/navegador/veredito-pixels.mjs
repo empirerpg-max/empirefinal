@@ -25,10 +25,27 @@
 // Limite consciente: onde o controle prova ruído de N px, uma diferença real de até N px
 // naquela página fica indistinguível. O HTML continua comparado byte a byte (toda mudança
 // de DOM reprova), e diferença acima de RUIDO_MAX_PX ou de tamanho reprova sem controle.
-export function vereditoDePixels({ htmlIgual, px, controle = null, ruidoMaxPx = 50 }) {
+//
+// MAGNITUDE (fase 6, pedido do dono 15/12): o comparador contava QUANTOS pixels diferem e nunca
+// POR QUANTO. O antialiasing do Chrome sem tela mudou 218 px do logo em
+// `empire_play_forum-1300-admin` com diferença MÁXIMA de canal 23/255 (média 5,7) e recortes
+// idênticos a olho — 218 px passa do teto de ruído (50), então reprovou, e a etapa inteira rodada
+// sozinha deu 0 diferença em 36 combinações. Agora `pixelsDiferentes` separa:
+//   FORTE  (algum canal muda >= 30/255): entra em `px.n` e segue pelo caminho de sempre —
+//          recaptura, controle, teto de ruído. 1 px forte ainda reprova.
+//   FRACO  (muda, mas nenhum canal chega a 30): é borda de desenho. Não entra em `px.n`.
+// O risco de ignorar os fracos é uma REGIÃO inteira repintada numa cor quase igual (um token que
+// muda 20/255 numa barra, por exemplo): invisível pixel a pixel, mas enorme em área. Por isso há
+// um teto de ÁREA para os fracos (`fracoMaxPx`, 2.000 px = ~45x45): borda de desenho é fina
+// (o caso real tinha 218 px numa caixa de 24x34), região pintada é larga. Acima do teto, reprova.
+export function vereditoDePixels({ htmlIgual, px, controle = null, ruidoMaxPx = 50, fracoMaxPx = 2000 }) {
   if (!htmlIgual) return { ok: false, motivo: 'html' };
-  if (px.n === 0) return { ok: true, motivo: '' };
   if (px.n < 0) return { ok: false, motivo: px.motivo };                         // tamanho diferente
+  const fracos = px.fracos ?? 0;
+  const notaFraca = fracos ? `${fracos} px fracos (canal até ${px.maxDelta ?? '?'})` : '';
+  // Área grande de fraco não é borda de desenho: reprova antes de qualquer controle absolver.
+  if (fracos > fracoMaxPx) return { ok: false, motivo: `${notaFraca}, acima do teto de ${fracoMaxPx} px — área grande demais para ser borda de desenho` };
+  if (px.n === 0) return { ok: true, motivo: fracos ? `0 px forte, ${notaFraca} — borda de desenho` : '' };
   if (px.n > ruidoMaxPx) return { ok: false, motivo: `${px.n} px` };             // grande: nunca vira ruído
   if (!controle || !controle.amostras?.length) return { ok: false, motivo: `${px.n} px (sem controle)` };
   const pior = Math.max(...controle.amostras);

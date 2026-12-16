@@ -5,6 +5,8 @@ import { describe, expect, test } from 'bun:test';
 import { vereditoDePixels } from './navegador/veredito-pixels.mjs';
 
 const px = (n: number, motivo?: string) => ({ n, motivo });
+/** Pixels FRACOS (nenhum canal passa de FORTE_MIN): quantos, e a maior diferença de canal vista. */
+const fraco = (fracos: number, maxDelta = 23) => ({ n: 0, fracos, maxDelta });
 const ctrl = (...amostras: number[]) => ({ n: Math.max(...amostras), amostras });
 
 describe('vereditoDePixels', () => {
@@ -36,6 +38,42 @@ describe('vereditoDePixels', () => {
 
   test('diferença acima do teto de ruído reprova mesmo com controle ruidoso', () => {
     expect(vereditoDePixels({ htmlIgual: true, px: px(80), controle: ctrl(999), ruidoMaxPx: 50 }).ok).toBe(false);
+  });
+
+  // Magnitude: o comparador conta QUANTOS pixels diferem; antes não olhava POR QUANTO. O antialiasing
+  // do Chrome sem tela mudava 218 px do logo em `empire_play_forum-1300-admin` com diferença máxima de
+  // canal 23 (média 5,7) e recortes idênticos a olho — reprovou uma fase inteira por nada.
+  test('diferença fraca em área pequena passa (borda de desenho)', () => {
+    const v = vereditoDePixels({ htmlIgual: true, px: fraco(218) });
+    expect(v.ok).toBe(true);
+    expect(v.motivo).toContain('218 px fracos');
+  });
+
+  test('diferença fraca em área GRANDE reprova (não é borda: é região pintada de outra cor)', () => {
+    const v = vereditoDePixels({ htmlIgual: true, px: fraco(6400) });
+    expect(v.ok).toBe(false);
+    expect(v.motivo).toContain('6400 px fracos');
+  });
+
+  test('o teto dos fracos é regulável e vale o > (no teto ainda passa)', () => {
+    expect(vereditoDePixels({ htmlIgual: true, px: fraco(2000), fracoMaxPx: 2000 }).ok).toBe(true);
+    expect(vereditoDePixels({ htmlIgual: true, px: fraco(2001), fracoMaxPx: 2000 }).ok).toBe(false);
+  });
+
+  test('HTML diferente reprova mesmo com os fracos dentro do teto', () => {
+    expect(vereditoDePixels({ htmlIgual: false, px: fraco(10) }).ok).toBe(false);
+  });
+
+  test('pixel FORTE não vira fraco: 1 px forte com controle limpo reprova mesmo com poucos fracos', () => {
+    const v = vereditoDePixels({ htmlIgual: true, px: { n: 1, fracos: 10, maxDelta: 200 }, controle: ctrl(0, 0, 0, 0, 0) });
+    expect(v.ok).toBe(false);
+    expect(v.motivo).toContain('diferença real');
+  });
+
+  test('área grande de fracos reprova ANTES de qualquer controle absolver', () => {
+    const v = vereditoDePixels({ htmlIgual: true, px: { n: 9, fracos: 9000, maxDelta: 20 }, controle: ctrl(9) });
+    expect(v.ok).toBe(false);
+    expect(v.motivo).toContain('9000 px fracos');
   });
 
   test('tamanho diferente (n < 0) reprova e mantém o motivo', () => {
