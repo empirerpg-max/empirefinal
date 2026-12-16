@@ -41,7 +41,7 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
-48. **Caçar pelo sintoma que reproduz mais acha um defeito — nem sempre O defeito; e a conta só
+49. **Caçar pelo sintoma que reproduz mais acha um defeito — nem sempre O defeito; e a conta só
     fecha medindo a taxa depois.** Em 16/12, com o voltar reproduzindo 1 em 11 rodadas de 6 min e a
     folha do ⋯ 1 em 3, troquei de alvo para a folha (5x mais barato) supondo causa comum. Ler a
     maquinaria achou um defeito real que os 26 testes não cobriam — abrir camada com o
@@ -68,7 +68,7 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     - **Sonda que só dispara na reprovação não altera a taxa**, então pode entrar no roteiro no
       meio de uma medição. Mudar o que o roteiro FAZ antes da reprovação, não.
 
-47. **Falha intermitente: medir primeiro se o DEFEITO é do app ou do ambiente, e provar com
+48. **Falha intermitente: medir primeiro se o DEFEITO é do app ou do ambiente, e provar com
     controle — não com hipótese.** Em 15/12, investigando "o voltar às vezes não fecha o
     'Tocando agora'" (casca-1c), três conclusões minhas caíram, cada uma por uma medição:
     (a) *"a vigia mascara a corrida"* — vigiar a camada de 50 em 50 ms zerou a reprovação (0 em 8,
@@ -91,7 +91,7 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     próxima vez não exigir remontar o andaime; (4) sondas que rodam SÓ depois de reprovar não
     mexem no tempo — as que vigiam, mexem.
 
-46. **Roteiro que só roda atrás de uma chave apodrece — e apodrece calado.** `casca-1c` e
+47. **Roteiro que só roda atrás de uma chave apodrece — e apodrece calado.** `casca-1c` e
     `casca-beta` só rodam com `LONGOS=1` (cerca de 40 min juntos), então saíram da esteira do
     dia a dia. Em 15/12 os dois estouravam, e os dois por terem ficado para trás de uma mudança
     de tela, não por bug do app: `casca-1c` procurava o lugar do vídeo pela classe `.bg-black`,
@@ -107,6 +107,17 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     verdade de uma fileira é o módulo que a define (`src/lib/casca/fileiras.ts`), não a memória de
     quem escreveu o roteiro.
 
+46. **Função que devolve `null` em vez de lançar precisa de `else`, sempre.** O álbum
+    "Clara Kant - pré-flourish" ficou três semanas com 13 faixas declaradas e 4 reais porque
+    `registrarNaEdicaoCharts` devolve `null` em falha (sem lançar) e `vincularFaixaExistenteAoAlbum`
+    devolve `musicasOk:false` (sem lançar): os `if` que consumiam esses retornos não tinham `else`,
+    o `catch` ao redor nunca rodava, e `publicarAlbum` ainda logava o total PEDIDO de faixas. **Ao
+    revisar qualquer escrita em planilha: procurar `Promise<X | null>` e `ok: boolean` e conferir se
+    existe o ramo do fracasso.** Antes de medir um detector novo contra o catálogo inteiro, medir
+    quantos ele acusa: a regra "nº declarado x nº real" acusava 40 dos 61 álbuns que declaram número
+    (ruído puro), enquanto "faixa sem Código único" acusa 4 linhas em 966 — e pegou o bug em três
+    álbuns, não só no que o dono reportou. Catraca em `faixasDoAlbumIntegridade.ts` +
+    `/api/gestao/admin/conferir-albuns`, rodando sozinha no cron diário.
 45. **`<tag[^>]*>` não lê JSX: para no `>` da seta.** Custou-me dar ao dono dois números
     errados na fase 7 ("4 campos e 15 botões") quando os reais eram 108 e 51. Em
     `<input onChange={(e) => set(x)} placeholder="Nome" />` o `[^>]*` termina no `>` de `(e) =>`,

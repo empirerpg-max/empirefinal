@@ -15,3 +15,11 @@ export function ehCronPresave(cron: string | undefined): boolean {
 export function ehCicloDaHora(agora: Date): boolean {
   return agora.getUTCMinutes() < 10;
 }
+
+// Jobs de conferência que leem planilha inteira rodam UMA vez por dia (o
+// primeiro ciclo das 09h UTC = 6h de Brasília, fora do horário de jogo):
+// cada varredura custa algumas chamadas da cota do Google Sheets, então não
+// vale rodar de hora em hora. Ver adminConferirAlbunsController.
+export function ehCicloDiario(agora: Date): boolean {
+  return agora.getUTCHours() === 9 && ehCicloDaHora(agora);
+}

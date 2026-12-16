@@ -365,7 +365,7 @@ export default {
     injectRuntimeEnv(env);
     // Cron próprio do pre-save (ver src/cronJobs.ts): roda SÓ o lançamento
     // em passos, com o limite de chamadas da execução inteiro para ele.
-    const { ehCronPresave, ehCicloDaHora } = await import("./cronJobs");
+    const { ehCronPresave, ehCicloDaHora, ehCicloDiario } = await import("./cronJobs");
     if (ehCronPresave(event?.cron)) {
       ctx.waitUntil(
         (async () => {
@@ -421,6 +421,30 @@ export default {
           const n = await liberarFilaSemanal();
           if (n) console.log(`[scheduled] Fila semanal de álbuns: ${n} linha(s) em REGISTRO.`);
         })().catch((err) => console.error("[scheduled] Erro na fila semanal de álbuns:", err)),
+      );
+    // Conferência de integridade dos álbuns, 1x por dia (06h de Brasília):
+    // álbum que diz ter N faixas e tem menos, faixa sem Código único, faixa
+    // fora de EDIÇÃO CHARTS. Nasceu do caso "Clara Kant - pré-flourish",
+    // que ficou 3 semanas assim sem nada reclamar. Só grava em LOGS quando
+    // acha problema. Nunca lança.
+    if (ehCicloDiario(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { conferirAlbuns, alertarProblemasDeAlbum } = await import(
+            "../backend/src/controllers/adminConferirAlbunsController"
+          );
+          const { problemasGraves } = await import(
+            "../backend/src/controllers/faixasDoAlbumIntegridade"
+          );
+          const conferencia = await conferirAlbuns();
+          const graves = problemasGraves(conferencia.problemas);
+          if (graves.length || conferencia.avulsasSemCodigo.length) {
+            await alertarProblemasDeAlbum(conferencia);
+            console.log(
+              `[scheduled] Conferência de álbuns: ${graves.length} álbum(ns) com faixa quebrada, ${conferencia.avulsasSemCodigo.length} música(s) avulsa(s) sem código.`,
+            );
+          }
+        })().catch((err) => console.error("[scheduled] Erro na conferência de álbuns:", err)),
       );
     // Chat da sala (Supabase): apaga o que tem mais de 7 dias, 1x por dia
     // (03:00–03:09 de Brasília). Nunca lança.

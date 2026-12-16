@@ -1087,7 +1087,7 @@ if (quer('player')) {
       // Estilo ANTES do fechamento: `filter: none` significa que a entrada
       // completou (o `transitionEnd` da entrada o põe); `blur(...)` significa
       // que ela ainda estava em curso. UMA leitura só, de propósito: uma vigia
-      // que lê o estilo de 50 em 50 ms pode mascarar a corrida (aprendizado 47).
+      // que lê o estilo de 50 em 50 ms pode mascarar a corrida (aprendizado 48).
       return { len: history.length, state: JSON.stringify(history.state ?? null).slice(0, 90), estilo: el ? { o: el.style.opacity, f: el.style.filter, tr: el.style.transform } : null };
     }, CAMADA);
     await p.goBack(); await p.waitForTimeout(700);
