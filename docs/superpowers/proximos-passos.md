@@ -1087,6 +1087,41 @@ e a camada nova fechava sozinha no popstate, além de deixar a janela do desmont
 puro com 4 testes e duas mutações, consertado em `src/lib/historicoOverlay.ts`. **Não é a causa
 deste sintoma**: a taxa de reprovação não mudou depois do conserto (3 em 8, contra 2 em 6 antes).
 
+**O que a caçada de 16/12 achou (gatilho: a leitura do estilo ANTES do fechamento).** O estado
+imediatamente antes do voltar, na reprodução, é `opacity: 0; filter: blur(8px); transform: none` —
+os valores de `initial` da entrada. Quer dizer que **a animação de ENTRADA não rodou**, e não
+apenas "ainda não começou": o roteiro faz várias medições e espera mais de um segundo entre abrir
+e voltar. Depois do fechamento o estilo pula para `opacity: 1; filter: blur(0px); scale(0.96)` —
+`animate` para a opacidade e o filtro, `exit` para a escala. O estado congelado é uma **mistura**
+de dois alvos, nunca um estado que a animação produziria sozinha.
+
+**O sintoma para o jogador é pior do que "a camada não fecha".** Com `opacity: 0`, ele toca no mini
+player e **nada aparece** — a camada abre invisível, por cima da tela. Aperta voltar e aí ela
+**aparece**, e não sai mais. As checagens de geometria do roteiro passam mesmo assim, porque um
+elemento com `opacity: 0` tem caixa normal; foi por isso que o defeito só apareceu no voltar.
+
+Detalhe fino que aponta o mecanismo: no caso normal o `initial` aplica `transform: scale(0.96)`;
+na reprodução o `transform` é **`none`**. A opacidade e o filtro receberam o `initial`, a escala
+não — como se a mola da escala (`MOLA`, usada em `default` e `scale`) nunca tivesse sido
+inicializada, enquanto os tweens de opacidade e filtro foram.
+
+**Hipóteses derrubadas nesta caçada**, cada uma por medição, não por argumento:
+
+| Hipótese | Como caiu |
+|---|---|
+| fome de CPU trava a animação | 101 tentativas no banco isolado: a saída atrasa de 355 ms até 2.560 ms conforme a pressão cresce, mas **sempre completa** |
+| nó órfão (React soltou o nó) | reabrir pelo mini reusa o mesmo nó; a árvore React está viva |
+| histórico errado / state `{}` | o `{}` é o valor normal daquela tela, medido no caso que funciona |
+| filtro em `blur(0px)` no fechamento | fechar nesse estado remove normalmente, testado em 5 tempos de espera |
+| fechar antes de a entrada completar | idem: fechar aos 60, 120, 200 e 280 ms remove normalmente |
+| perder o frame inicial trava a entrada | travar a thread por até 900 ms no clique que abre: a entrada completa depois, e a camada fecha |
+
+**Alcance de um conserto**, se o dono quiser: `mov.entrada.initial` é usado em **3 lugares**, e a
+entrada com desfoque (`entradaDesfoque`) em **7 arquivos**. O caminho de menor risco é não deixar a
+camada depender da animação para ficar visível (nasce visível, a animação vira enfeite), porque
+isso elimina de uma vez o "abre invisível" e o "não fecha". Não foi feito: é mudança de movimento,
+e o dono decide.
+
 Nada da animação foi mexido: o dono decide se vale consertar agora.
 
 ### Pendência (13/12): passada só de acessibilidade — contraste abaixo do AA no app ESCURO
