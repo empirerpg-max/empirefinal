@@ -848,6 +848,30 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 16/12 — o terceiro merge do main, e um `anterior-igual` que piscou
+
+O `main` andou **45 commits** (fase 8 entrega 1 "Nova música", a caçada da camada presa, e o
+`anterior-igual` que agora pesa a MAGNITUDE do pixel). Juntado ao ramo em `3645fe1e`, com dois
+conflitos:
+
+- `scripts/original-intocado.test.ts`: os dois lados acrescentaram exceção. Ficaram **as quatro**
+  (`src/cronJobs.ts`, `src/server.ts` daqui; `PlayerExpandidoBeta.tsx`, `historicoOverlay.ts` do
+  main).
+- `scripts/navegador/contraste-nao-texto.mjs`: **outra conversa consertou a mesma prova vencida
+  da sonda** (degradê é medido) no mesmo dia. Ficou a versão do main, que é mais forte: a prova
+  dela aceita o ícone no degradê claro em `icones` **ou** em `incertos` desde que o `cr` seja real
+  e reprovável, então ela continua passando no dia em que o buraco fechar — a minha travava no
+  estado de hoje e teria de ser reescrita. Aprendizado: quando duas conversas consertam a mesma
+  prova, fica a que **não precisa ser mexida** quando o defeito for corrigido.
+
+**O `anterior-igual` piscou uma vez.** Na esteira de 16/12 a etapa "catálogo, charts, fórum" acusou
+`DIFERE empire_play_forum-1300-admin 218 px` — 1 diferença em 36 combinações. Remedido duas vezes
+(só a combinação, e a etapa inteira de 36): **0 diferenças** nas duas. Logo, intermitência, não
+regressão — mas fica registrado aqui porque é a PRIMEIRA vez que essa etapa pisca, e, se voltar,
+já há um caso anterior para somar em vez de um susto novo. Candidato mais provável: conteúdo do
+fórum que entra depois da foto em 1300 (a etapa `(fórum ?id=, estado do Beta lento)` ao lado passou
+na mesma rodada).
+
 ### 15/12 (tarde) — a conta errada do mutirão, e a prova vencida da sonda
 
 Depois do mutirão que trocou 171 brancos crus por token em 63 arquivos, a medição completa no
