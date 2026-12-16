@@ -6,6 +6,7 @@
 // de duplicata aparecer mais; nada passa a barrar o jogador. A tela de hoje fica como está.
 
 import { rotuloFoco } from "@/lib/focoMusica";
+import { fatia, type Andamento } from "@/lib/envioComProgresso";
 
 export type ExistingTrack = {
   id: string;
@@ -172,4 +173,62 @@ export function montarPayload(
     musicaReferencia: f.referencia ? `${f.referencia.artist} - ${f.referencia.title}` : "",
     ...(f.dataAntiga ? { dataLancamento: f.dataAntiga } : {}),
   };
+}
+
+// ---- Envio dos arquivos (capa e áudio) -----------------------------------------------------
+export type ArquivosParaSubir = {
+  capa: File | null;
+  media: File | null;
+  linkMedia: string;
+  artista: string;
+  /** Já limpo por `stripArtistPrefix`. */
+  nomeMusica: string;
+  referencia: ExistingTrack | null;
+};
+
+/** Quem de fato manda o arquivo (o hook injeta `enviarParaDrive`); aqui só a orquestração. */
+export type Enviador = (
+  file: File,
+  pasta: string,
+  nome: string,
+  aoAndar: (a: Andamento) => void,
+) => Promise<{ url: string | null; erro: string | null }>;
+
+export const ERRO_ENVIO_PADRAO =
+  "Não foi possível enviar o arquivo pro Drive (tentativas esgotadas). Tente novamente — se o arquivo for grande, uma conexão mais estável pode ajudar.";
+
+/**
+ * Sobe capa e áudio na ordem da tela de hoje (`publicarMusica`, Gestao.tsx ~1064): a capa nova
+ * vai pra pasta `musica`, o áudio novo pra `musicaAudio`. Sem arquivo novo, a capa fica a da
+ * referência e o áudio é o link colado (ou o da referência). Com arquivo de áudio novo, ele
+ * vence o link. Se um envio falha, devolve `{ erro }` e NÃO tenta o seguinte.
+ * Com dois arquivos a barra é uma só (capa = 1ª metade, áudio = 2ª) e só anda para a frente.
+ */
+export async function subirArquivos(
+  a: ArquivosParaSubir,
+  enviar: Enviador,
+  aoAndar?: (e: { rotulo: string; pct: number; gravando: boolean }) => void,
+): Promise<{ capaUrl: string; mediaUrl: string } | { erro: string }> {
+  const total = (a.capa ? 1 : 0) + (a.media ? 1 : 0);
+  let indice = 0;
+  let capaUrl = a.referencia?.capaUrl || "";
+  let mediaUrl = a.linkMedia.trim() || a.referencia?.audioUrl || "";
+
+  if (a.capa) {
+    const i = indice++;
+    const r = await enviar(a.capa, "musica", `CAPA_${a.artista}_${a.nomeMusica}_${Date.now()}.jpg`, (and) =>
+      aoAndar?.({ rotulo: "Enviando a capa", ...fatia(i, total, and) }),
+    );
+    if (r.url === null) return { erro: r.erro || ERRO_ENVIO_PADRAO };
+    capaUrl = r.url;
+  }
+  if (a.media) {
+    const i = indice++;
+    const r = await enviar(a.media, "musicaAudio", `AUDIO_${a.artista}_${a.nomeMusica}_${Date.now()}`, (and) =>
+      aoAndar?.({ rotulo: "Enviando o áudio", ...fatia(i, total, and) }),
+    );
+    if (r.url === null) return { erro: r.erro || ERRO_ENVIO_PADRAO };
+    mediaUrl = r.url;
+  }
+  return { capaUrl, mediaUrl };
 }

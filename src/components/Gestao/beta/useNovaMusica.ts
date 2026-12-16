@@ -10,8 +10,10 @@ import {
   TIPOS_SINGLE,
   acharDuplicata,
   stripArtistPrefix,
+  subirArquivos,
   type ExistingTrack,
 } from "@/lib/gestao/novaMusica";
+import { enviarParaDrive } from "@/lib/envioComProgresso";
 
 export type EstadoNovaMusica = {
   artista: string;
@@ -51,6 +53,19 @@ export type EstadoNovaMusica = {
   setExtra: (v: ExtraMaterialEditorValue) => void;
   /** Sugestões do campo de participante: artistas do catálogo + do perfil, em ordem. */
   artistasConhecidos: string[];
+  capa: File | null;
+  previaCapa: string | null;
+  porCapa: (f: File) => void;
+  media: File | null;
+  porMedia: (f: File | null) => void;
+  /** Link colado (YouTube, Drive, MP3); o arquivo de áudio novo vale mais que ele. */
+  linkMedia: string;
+  setLinkMedia: (v: string) => void;
+  /** Andamento do envio; `null` quando não há envio em curso. */
+  envio: { rotulo: string; pct: number; gravando: boolean } | null;
+  erroEnvio: string | null;
+  /** Sobe capa e áudio; `null` quando falha (a mensagem fica em `erroEnvio`). */
+  enviarArquivos: () => Promise<{ capaUrl: string; mediaUrl: string } | null>;
 };
 
 /** Máximo de participantes, o mesmo da tela de hoje. */
@@ -76,6 +91,17 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const [participantes, setParticipantes] = useState<string[]>([""]);
   const [letra, setLetra] = useState("");
   const [extra, setExtra] = useState<ExtraMaterialEditorValue>(emptyExtraMaterialEditorValue());
+  const [capa, setCapa] = useState<File | null>(null);
+  const [previaCapa, setPreviaCapa] = useState<string | null>(null);
+  const [media, setMedia] = useState<File | null>(null);
+  const [linkMedia, setLinkMedia] = useState("");
+  const [envio, setEnvio] = useState<{ rotulo: string; pct: number; gravando: boolean } | null>(null);
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
+  const porCapa = useCallback((f: File) => {
+    setCapa(f);
+    setPreviaCapa(URL.createObjectURL(f));
+  }, []);
+  const porMedia = useCallback((f: File | null) => setMedia(f), []);
   const trocarParticipante = useCallback((i: number, v: string) => {
     setParticipantes((lista) => lista.map((p, idx) => (idx === i ? v : p)));
   }, []);
@@ -85,6 +111,20 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const tirarParticipante = useCallback((i: number) => {
     setParticipantes((lista) => lista.filter((_, idx) => idx !== i));
   }, []);
+  const enviarArquivos = useCallback(async () => {
+    setErroEnvio(null);
+    const r = await subirArquivos(
+      { capa, media, linkMedia, artista, nomeMusica: stripArtistPrefix(titulo, artista), referencia },
+      (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
+      setEnvio,
+    );
+    setEnvio(null);
+    if ("erro" in r) {
+      setErroEnvio(r.erro);
+      return null;
+    }
+    return r;
+  }, [capa, media, linkMedia, artista, titulo, referencia]);
   const recarregarCatalogo = useCallback(() => setTentativa((n) => n + 1), []);
 
   // Catálogo inteiro (mesma leitura e mesmo mapeamento da tela de hoje, ~linha 802).
@@ -174,5 +214,6 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     opcaoChart, setOpcaoChart, foco, setFoco, referencia, setReferencia, catalogo, erroCatalogo,
     carregandoCatalogo, recarregarCatalogo, duplicata, participantes, trocarParticipante,
     adicionarParticipante, tirarParticipante, letra, setLetra, extra, setExtra, artistasConhecidos,
+    capa, previaCapa, porCapa, media, porMedia, linkMedia, setLinkMedia, envio, erroEnvio, enviarArquivos,
   };
 }

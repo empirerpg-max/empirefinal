@@ -9,6 +9,7 @@
 //
 // Roda nos dois temas: tela do Beta nasce nos dois, e um erro de JavaScript que só
 // aparecesse no claro passaria batido se o roteiro só olhasse o escuro.
+import { Buffer } from 'node:buffer';
 import { BASE_PADRAO, abrirPagina, carregarPlaywright, conferirServidorNoDist, DADOS_PADRAO } from './comum.mjs';
 
 const ARTISTA = 'Artista Teste';
@@ -276,7 +277,7 @@ async function secaoParticipantes(tema) {
   const secao = (t) => tela.locator(`section[aria-label="${t}"]`);
   const texto0 = await tela.innerText();
   checar((await secao('Quem participa').count()) === 1 && (await secao('Extras').count()) === 1, 'as seções "Quem participa" e "Extras" existem');
-  checar(texto0.split('Em construção.').length - 1 === 1, 'só "Arquivos" continua em construção');
+  checar(!texto0.includes('Em construção.'), 'nenhuma seção continua em construção');
 
   checar((await camposTodos().count()) === 1 && (await campo(2).count()) === 1, 'começa com 1 campo, "Artista participante #2"');
   checar((await lixeiras().count()) === 0, 'com um campo só não há lixeira');
@@ -327,10 +328,48 @@ async function secaoParticipantes(tema) {
 }
 for (const tema of ['escuro', 'claro']) await secaoParticipantes(tema);
 
+// ---- Tarefa 7: seção "Arquivos" --------------------------------------------------------------
+async function secaoArquivos(tema) {
+  const pre = `${tema.padEnd(6)} Arquivos`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const { page, ctx, errosDeConsole } = await abrirTela(tema);
+  const tela = page.locator(MARCA);
+  // O título da seção é maiúsculo por CSS: achar pelo aria-label, nunca por innerText.
+  checar((await tela.locator('section[aria-label="Arquivos"]').count()) === 1, 'a seção "Arquivos" existe');
+  checar(!(await tela.innerText()).includes('Em construção.'), 'nada mais diz "Em construção."');
+
+  const link = tela.getByLabel('Áudio: link do YouTube ou Drive (opcional)', { exact: true });
+  checar((await link.count()) === 1, 'o campo de link tem o nome acessível');
+  checar((await link.getAttribute('placeholder').catch(() => '')) === 'Cole o Link (YouTube, Google Drive, MP3 URL) ou selecione abaixo', 'o campo de link tem o placeholder de hoje');
+  await link.fill('https://youtu.be/abc').catch(() => {});
+  checar((await link.inputValue().catch(() => '')) === 'https://youtu.be/abc', 'o campo de link aceita texto');
+
+  const capa = page.getByLabel('Selecionar a capa', { exact: true });
+  checar((await capa.count()) === 1, 'o campo de capa tem o nome acessível "Selecionar a capa"');
+  checar((await tela.locator('img[alt="Capa escolhida"]').count()) === 0, 'sem capa escolhida não há miniatura');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await capa.setInputFiles({ name: 'capa.jpg', mimeType: 'image/jpeg', buffer: png }).catch(() => {});
+  await page.waitForTimeout(300);
+  checar((await tela.locator('img[alt="Capa escolhida"]').count()) === 1, 'escolher a capa mostra a miniatura');
+
+  const audio = page.getByLabel('Selecionar o arquivo de áudio', { exact: true });
+  checar((await audio.count()) === 1, 'o campo de áudio tem o nome acessível "Selecionar o arquivo de áudio"');
+  await audio.setInputFiles({ name: 'audio.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from([0x49, 0x44, 0x33, 0, 0, 0]) }).catch(() => {});
+  await page.waitForTimeout(300);
+  checar((await tela.innerText()).includes('Selecionado: audio.mp3'), 'escolher o áudio mostra "Selecionado: audio.mp3"');
+  await tela.getByRole('button', { name: 'Tirar o arquivo de áudio', exact: true }).click().catch(() => {});
+  await page.waitForTimeout(300);
+  checar(!(await tela.innerText()).includes('Selecionado: audio.mp3'), '"Tirar o arquivo de áudio" apaga a seleção');
+
+  checar(errosDeConsole.length === 0, `nenhum erro de JavaScript na página${errosDeConsole.length ? ' — ' + errosDeConsole[0] : ''}`);
+  await ctx.close();
+}
+for (const tema of ['escuro', 'claro']) await secaoArquivos(tema);
+
 await browser.close();
 if (falhas.length) {
   console.log(`\n${falhas.length} FALHA(S):`);
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve e as seções O lançamento, No chart, Quem participa e Extras funcionam, nos dois temas.`);
+console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve e as seções O lançamento, No chart, Quem participa, Arquivos e Extras funcionam, nos dois temas.`);

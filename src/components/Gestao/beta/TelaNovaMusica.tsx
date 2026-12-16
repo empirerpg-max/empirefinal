@@ -14,9 +14,10 @@
 // continua no ar e continua vendo ela, intacta.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Folha } from "@/components/Beta/Folha";
+import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { BOTAO_PRI, BOTAO_SEC, AREA_EDITOR, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { AlertTriangle, Link2, Plus, Repeat2, Sparkles, Trash2, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ImageIcon, Link2, Plus, Repeat2, Sparkles, Trash2, type LucideIcon } from "lucide-react";
 import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
 import { ExtraMaterialEditor } from "@/components/EmpirePlay/ExtraMaterial";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
@@ -24,9 +25,6 @@ import { LoadErrorState } from "@/components/LoadErrorState";
 import { rotuloFoco } from "@/lib/focoMusica";
 import { OPCOES_CHART, TIPOS_MUSICA, TIPOS_SINGLE, exigeFoco } from "@/lib/gestao/novaMusica";
 import { MAX_PARTICIPANTES, useNovaMusica } from "./useNovaMusica";
-
-/** Seções que ainda não têm campo (tarefas 7 a 9 do plano). */
-const SECOES_PENDENTES = ["Arquivos"] as const;
 
 type Qual = "artista" | "single" | "musica" | "data" | "foco" | "referencia" | null;
 
@@ -263,13 +261,95 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
         </div>
       </Secao>
 
-      {SECOES_PENDENTES.map((titulo) => (
-        <Secao key={titulo} titulo={titulo}>
-          <div className="mx-4 min-w-0 rounded-2xl bg-superficie-1 px-4 py-3 text-[13px] text-texto-secundario">
-            Em construção.
+      <Secao titulo="Arquivos">
+        <div className="mx-4 min-w-0 space-y-4">
+          <div className="min-w-0 space-y-2">
+            {/* A tela de hoje rotula este bloco ("Capa do Lançamento"); sem o rótulo, a
+                miniatura e o botão ficam soltos e nada diz de que imagem se trata. */}
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+              Capa do lançamento
+            </span>
+            <div className="flex min-w-0 items-center gap-3">
+              {e.previaCapa ? (
+                <img src={e.previaCapa} alt="Capa escolhida" className="size-16 shrink-0 rounded-xl border border-linha object-cover" />
+              ) : (
+                <div className="grid size-16 shrink-0 place-items-center rounded-xl border border-linha bg-superficie-1 text-texto-secundario">
+                  <ImageIcon className="size-6 shrink-0" aria-hidden="true" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <input
+                  id="nova-musica-capa"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(ev) => {
+                    const f = ev.target.files?.[0];
+                    if (f) e.porCapa(f);
+                    // Zera para a pessoa poder escolher O MESMO arquivo de novo depois de trocar.
+                    ev.target.value = "";
+                  }}
+                />
+                <label htmlFor="nova-musica-capa" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+                  <span className="min-w-0 truncate">Selecionar a capa</span>
+                </label>
+              </div>
+            </div>
           </div>
-        </Secao>
-      ))}
+
+          <div className="min-w-0 space-y-2">
+            <label htmlFor="nova-musica-link" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+              Áudio: link do YouTube ou Drive (opcional)
+            </label>
+            <input
+              id="nova-musica-link"
+              type="text"
+              value={e.linkMedia}
+              onChange={(ev) => e.setLinkMedia(ev.target.value)}
+              placeholder="Cole o Link (YouTube, Google Drive, MP3 URL) ou selecione abaixo"
+              className={CAMPO_EDITOR}
+            />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <input
+                id="nova-musica-audio"
+                type="file"
+                accept="audio/*,video/*"
+                className="sr-only"
+                onChange={(ev) => {
+                  const f = ev.target.files?.[0];
+                  if (f) e.porMedia(f);
+                  ev.target.value = "";
+                }}
+              />
+              <label htmlFor="nova-musica-audio" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+                <span className="min-w-0 truncate">Selecionar o arquivo de áudio</span>
+              </label>
+            </div>
+            {e.media && (
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="min-w-0 flex-1 truncate text-[13px] text-texto-secundario">Selecionado: {e.media.name}</p>
+                <button
+                  type="button"
+                  aria-label="Tirar o arquivo de áudio"
+                  onClick={() => e.porMedia(null)}
+                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
+                >
+                  <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <FaixaEnvio envio={e.envio} />
+
+          {e.erroEnvio && (
+            <div role="alert" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-texto-perigo" aria-hidden="true" />
+              <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.erroEnvio}</p>
+            </div>
+          )}
+        </div>
+      </Secao>
 
       <Secao titulo="Extras">
         <div className="mx-4 min-w-0 space-y-4">
