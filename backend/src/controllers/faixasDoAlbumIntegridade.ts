@@ -106,6 +106,14 @@ export function conferirContagem(p: {
 export interface ProblemaAlbum {
   album: string;
   codigoUnico: string;
+  /**
+   * "falha" = faixa quebrada de verdade (sem Código único / fora dos charts),
+   * que é o rastro exato do bug e só existe quando alguma gravação falhou.
+   * "aviso" = só o nº declarado não bate com o real — isso é COMUM no catálogo
+   * antigo (edição deluxe, faixa nunca cadastrada como linha de Musicas,
+   * número digitado à mão), então não serve pra alertar, só pra conferência.
+   */
+  gravidade: "falha" | "aviso";
   declaradas: number;
   reais: number;
   faltando: number;
@@ -119,6 +127,20 @@ export interface ProblemaAlbum {
 const texto = (v: unknown) => String(v ?? "").trim();
 const chave = (v: unknown) => texto(v).toLowerCase();
 const numero = (v: unknown) => parseInt(texto(v).replace(/\D/g, ""), 10) || 0;
+
+
+/** Títulos da tracklist JSON de Albuns!M ([] quando vazia/corrompida). */
+function titulosDaTracklist(celula: unknown): string[] {
+  const bruto = texto(celula);
+  if (!bruto) return [];
+  try {
+    const parsed = JSON.parse(bruto);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((e: any) => texto(e?.titulo)).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Linhas CRUAS das quatro abas (sem cabeçalho tratado — índice 0 = linha 1).
@@ -145,14 +167,29 @@ export function auditarAlbuns(p: {
     if (t) tituloNosCharts.add(t);
   }
 
+  // Pertencer ao álbum = MESMA regra do app (ver vincularFaixaExistenteAoAlbum):
+  // K (10) ou qualquer um dos ALBUM 2-5 (AA-AD, 26-29) — uma faixa pode estar
+  // em vários álbuns (single que depois entra numa coletânea/deluxe). Contar
+  // só K dava falso positivo gritante: "Rayna - AFTERPARTY" tem 5 faixas por K
+  // e 16 contando os ALBUM extras, contra 18 declaradas.
   const faixasPorAlbum = new Map<string, { titulo: string; codigo: string }[]>();
+  const codigoPorTitulo = new Map<string, string>();
+  const tituloExiste = new Set<string>();
   for (const r of p.musicas.slice(1)) {
-    const album = chave(r?.[10]);
     const titulo = texto(r?.[7]);
-    if (!album || !titulo || album === "playlists avulsas") continue;
-    const lista = faixasPorAlbum.get(album) || [];
-    lista.push({ titulo, codigo: texto(r?.[25]) });
-    faixasPorAlbum.set(album, lista);
+    if (!titulo) continue;
+    const codigo = texto(r?.[25]);
+    tituloExiste.add(chave(titulo));
+    if (!codigoPorTitulo.has(chave(titulo))) codigoPorTitulo.set(chave(titulo), codigo);
+    const albunsDaFaixa = new Set(
+      [r?.[10], r?.[26], r?.[27], r?.[28], r?.[29]].map(chave).filter(Boolean),
+    );
+    for (const album of albunsDaFaixa) {
+      if (album === "playlists avulsas") continue;
+      const lista = faixasPorAlbum.get(album) || [];
+      lista.push({ titulo, codigo });
+      faixasPorAlbum.set(album, lista);
+    }
   }
 
   const problemas: ProblemaAlbum[] = [];
@@ -160,7 +197,15 @@ export function auditarAlbuns(p: {
     const nome = texto(linha?.[6]);
     if (!nome) continue;
     const k = chave(nome);
-    const faixas = faixasPorAlbum.get(k) || [];
+    // Álbum COM tracklist própria (Albuns!M): é ela que decide quais faixas
+    // são do álbum (mesma precedência de getAlbumFaixasController). Conta só
+    // as entradas que de fato existem em Musicas — é isso que o jogador vê.
+    const daTracklist = titulosDaTracklist(linha?.[12]);
+    const faixas = daTracklist.length
+      ? daTracklist
+          .filter((t) => tituloExiste.has(chave(t)))
+          .map((t) => ({ titulo: t, codigo: codigoPorTitulo.get(chave(t)) || "" }))
+      : faixasPorAlbum.get(k) || [];
     const declarado = declaradasPorAlbum.get(k);
     const declaradas = declarado?.n ?? 0;
     const reais = faixas.length;
@@ -188,9 +233,60 @@ export function auditarAlbuns(p: {
         faltando: contagem?.faltando ?? 0,
         semCodigo,
         foraDosCharts,
+        gravidade: semCodigo.length || foraDosCharts.length ? "falha" : "aviso",
         problemas: lista,
       });
     }
   }
   return problemas;
+}
+
+/**
+ * Só os problemas que merecem alerta automático. Medido no catálogo real
+ * (16/12/2026): a regra de contagem acusaria 40 dos 61 álbuns que declaram
+ * um número — ruído puro. Já "faixa em Musicas sem Código único" acusa
+ * exatamente 4 linhas no catálogo inteiro (966 músicas): Emma - MY JUGULAR
+ * (caso Sparks, já publicada), Peter Johnson - Chasing Ghosts, Johny Slaver -
+ * Immobilier Vous e Clara Kant - Huntress — as três últimas são justamente
+ * este bug, em três álbuns diferentes. É esse o sinal que vai pro LOGS.
+ */
+export function problemasGraves(ps: ProblemaAlbum[]): ProblemaAlbum[] {
+  return ps.filter((p) => p.gravidade === "falha");
+}
+
+export interface MusicaSemCodigo {
+  /** Linha real da aba (1 = cabeçalho). */
+  linha: number;
+  titulo: string;
+  album: string;
+  pendente: boolean;
+}
+
+/**
+ * A invariante mais simples do catálogo: TODA linha de Musicas com título tem
+ * Código único em Z. Sem ele a música não entra nos charts, não cruza
+ * comentários/REGISTRO e espelha no D1 com chave quebrada ("c:|Título").
+ *
+ * Esta é a rede de segurança final — pega inclusive música avulsa (sem álbum),
+ * que a varredura por álbum não alcança, e pendente, que o reparador antigo
+ * (adminRepararMusicasSemCodigoController) pula de propósito. No catálogo de
+ * 16/12/2026 ela acusa 4 linhas em 966: Emma - MY JUGULAR (766, avulsa já
+ * publicada, caso Sparks), Peter Johnson - Chasing Ghosts (863), Johny Slaver
+ * - Immobilier Vous (881) e Clara Kant - Huntress (908) — as três últimas são
+ * este bug, em três álbuns diferentes.
+ */
+export function faixasSemCodigoUnico(musicas: string[][]): MusicaSemCodigo[] {
+  const achados: MusicaSemCodigo[] = [];
+  musicas.forEach((r, i) => {
+    if (i === 0) return;
+    const titulo = texto(r?.[7]);
+    if (!titulo || texto(r?.[25])) return;
+    achados.push({
+      linha: i + 1,
+      titulo,
+      album: texto(r?.[10]),
+      pendente: chave(r?.[23]) === "sim",
+    });
+  });
+  return achados;
 }

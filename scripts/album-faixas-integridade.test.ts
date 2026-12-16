@@ -137,3 +137,99 @@ test("álbum sem linha em EDIÇÃO CHARTS ÁLBUMS não acusa falta de faixa", ()
   const pre = achados.find((a) => a.album === "Clara Kant - pré-flourish");
   expect(pre!.problemas.some((p) => p.includes("diz ter"))).toBe(false);
 });
+
+// Falsos positivos que a primeira versão da varredura dava (confirmados com
+// dados de produção) — a contagem tem de seguir a MESMA regra do app.
+test("conta faixa que pertence ao álbum por ALBUM 2-5, não só por K", () => {
+  // "Rayna - AFTERPARTY": 5 faixas por K e 16 contando ALBUM 2-5 (prod).
+  const musicas = [col({ 7: "Nome da música" })];
+  for (let i = 1; i <= 5; i++)
+    musicas.push(col({ 7: `Rayna - K${i}`, 10: "Rayna - AFTERPARTY", 25: `EMP90${i}` }, 30));
+  for (let i = 1; i <= 11; i++)
+    musicas.push(col({ 7: `Rayna - X${i}`, 10: "Rayna - Outro", 26: "Rayna - AFTERPARTY", 25: `EMP91${i}` }, 30));
+  const achados = I.auditarAlbuns({
+    albuns: [col({ 6: "Nome" }), col({ 6: "Rayna - AFTERPARTY", 11: "EMPALBM089" })],
+    musicas,
+    edicaoChartsAlbuns: [col({ 3: "NOME DO ALBUM" }), col({ 3: "Rayna - AFTERPARTY", 4: "16" })],
+    edicaoCharts: [col({ 1: "MÚSICA" }), ...musicas.slice(1).map((m) => col({ 1: m[7] }))],
+  });
+  expect(achados.some((a) => a.album === "Rayna - AFTERPARTY")).toBe(false);
+});
+
+test("álbum com tracklist própria conta pela tracklist (deluxe que reusa faixas)", () => {
+  // TRAINWRECK 13th Anniversary: 18 na tracklist, só 6 com ALBUM = ela.
+  const titulos = Array.from({ length: 18 }, (_, i) => `Amanda Brokne - T${i + 1}`);
+  const tracklist = JSON.stringify(titulos.map((t, i) => ({ titulo: t, disco: 1, ordem: i + 1 })));
+  const musicas = [col({ 7: "Nome da música" })];
+  titulos.forEach((t, i) =>
+    musicas.push(col({ 7: t, 10: i < 6 ? "Amanda Brokne - TRAINWRECK (The 13th Anniversary Edition)" : "Amanda Brokne - TRAINWRECK", 25: `EMP80${i}` }, 30)),
+  );
+  const achados = I.auditarAlbuns({
+    albuns: [
+      col({ 6: "Nome" }),
+      col({ 6: "Amanda Brokne - TRAINWRECK (The 13th Anniversary Edition)", 11: "EMPALBM095", 12: tracklist }, 30),
+    ],
+    musicas,
+    edicaoChartsAlbuns: [
+      col({ 3: "NOME DO ALBUM" }),
+      col({ 3: "Amanda Brokne - TRAINWRECK (The 13th Anniversary Edition)", 4: "18" }),
+    ],
+    edicaoCharts: [col({ 1: "MÚSICA" }), ...titulos.map((t) => col({ 1: t }))],
+  });
+  expect(achados.length).toBe(0);
+});
+
+// ---- Gravidade: o que pode virar alerta automático e o que não pode ----
+// Medido no catálogo real (16/12/2026): a regra de contagem acusaria 40 dos
+// 61 álbuns que declaram um número — o nº em EDIÇÃO CHARTS ÁLBUMS!E é
+// digitado à mão e no catálogo antigo quase nunca bate. Já "faixa sem Código
+// único" acusa 4 linhas em 966 músicas. Por isso só "falha" alerta.
+test("faixa quebrada é falha; contagem que não bate é só aviso", () => {
+  const achados = I.auditarAlbuns(ABAS);
+  const pre = achados.find((a) => a.album === "Clara Kant - pré-flourish");
+  expect(pre!.gravidade).toBe("falha");
+
+  // Mesmo álbum, mas com todas as faixas íntegras e o nº declarado alto.
+  const soContagem = I.auditarAlbuns({
+    albuns: [col({ 6: "Nome" }), col({ 6: "Legado - Deluxe", 11: "EMPALBM001" })],
+    musicas: [
+      col({ 7: "Nome da música" }),
+      col({ 7: "Legado - faixa 1", 10: "Legado - Deluxe", 25: "EMP0001" }),
+    ],
+    edicaoChartsAlbuns: [col({ 3: "NOME DO ALBUM" }), col({ 3: "Legado - Deluxe", 4: "20" })],
+    edicaoCharts: [col({ 1: "MÚSICA" }), col({ 1: "Legado - faixa 1" })],
+  });
+  expect(soContagem.length).toBe(1);
+  expect(soContagem[0].gravidade).toBe("aviso");
+  expect(I.problemasGraves(soContagem)).toEqual([]);
+});
+
+test("problemasGraves separa o que vai pro LOGS do que é só conferência", () => {
+  const achados = I.auditarAlbuns(ABAS);
+  const graves = I.problemasGraves(achados);
+  expect(graves.map((g) => g.album)).toEqual(["Clara Kant - pré-flourish"]);
+});
+
+// ---- Rede de segurança final: toda música tem Código único ----
+test("acha música sem Código único mesmo sem álbum e mesmo pendente", () => {
+  const achados = I.faixasSemCodigoUnico([
+    col({ 7: "Nome da música" }),
+    col({ 7: "Emma - MY JUGULAR", 23: "Não" }), // avulsa publicada, sem Z
+    col({ 7: "Clara Kant - Huntress", 10: "Clara Kant - pré-flourish", 23: "Sim" }),
+    col({ 7: "Clara Kant - hunger", 10: "Clara Kant - pré-flourish", 23: "Sim", 25: "EMP1060" }),
+    col({}), // linha vazia no meio da aba não conta
+  ]);
+  expect(achados.map((a) => a.titulo)).toEqual(["Emma - MY JUGULAR", "Clara Kant - Huntress"]);
+  expect(achados[0]).toEqual({ linha: 2, titulo: "Emma - MY JUGULAR", album: "", pendente: false });
+  expect(achados[1].pendente).toBe(true);
+  expect(achados[1].album).toBe("Clara Kant - pré-flourish");
+});
+
+test("catálogo íntegro não acusa nenhuma música sem código", () => {
+  expect(I.faixasSemCodigoUnico(ABAS.musicas).map((a) => a.titulo)).toEqual([
+    "Clara Kant - Huntress",
+  ]);
+  expect(
+    I.faixasSemCodigoUnico(ABAS.musicas.filter((m) => m[7] !== "Clara Kant - Huntress")),
+  ).toEqual([]);
+});

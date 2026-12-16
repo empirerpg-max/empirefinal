@@ -14,22 +14,43 @@
 // GET /api/gestao/admin/conferir-albuns?alertar=1  -> idem + grava em LOGS
 import { googleSheetsService } from "../services/googleSheetsService";
 import { registrarLogSistema } from "../services/logSistemaService";
-import { auditarAlbuns, type ProblemaAlbum } from "./faixasDoAlbumIntegridade";
+import {
+  auditarAlbuns,
+  faixasSemCodigoUnico,
+  problemasGraves,
+  type MusicaSemCodigo,
+  type ProblemaAlbum,
+} from "./faixasDoAlbumIntegridade";
+
+export interface Conferencia {
+  problemas: ProblemaAlbum[];
+  /** Músicas sem álbum nenhum e sem Código único (a varredura por álbum não as vê). */
+  avulsasSemCodigo: MusicaSemCodigo[];
+}
 
 /** Lê as quatro abas (só até a coluna que interessa) e compara. */
-export async function conferirAlbuns(): Promise<ProblemaAlbum[]> {
+export async function conferirAlbuns(): Promise<Conferencia> {
   const [albuns, musicas, edicaoChartsAlbuns, edicaoCharts] = await Promise.all([
     googleSheetsService.principal.readValues("Albuns", "A1:L20000"),
     googleSheetsService.principal.readValues("Musicas", "A1:Z20000"),
     googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "A1:R20000"),
     googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "A1:E20000"),
   ]);
-  return auditarAlbuns({ albuns, musicas, edicaoChartsAlbuns, edicaoCharts });
+  return {
+    problemas: auditarAlbuns({ albuns, musicas, edicaoChartsAlbuns, edicaoCharts }),
+    avulsasSemCodigo: faixasSemCodigoUnico(musicas).filter((m) => !m.album),
+  };
 }
 
-/** Uma linha de LOGS por álbum com problema (no máximo 5, pra não inundar). */
-export async function alertarProblemasDeAlbum(problemas: ProblemaAlbum[]): Promise<void> {
-  for (const p of problemas.slice(0, 5)) {
+/**
+ * Uma linha de LOGS por álbum com FALHA (no máximo 5, pra não inundar).
+ * Só "falha" (faixa sem Código único / fora dos charts) vira alerta — o
+ * desencontro de contagem é comum no catálogo antigo e viraria ruído diário
+ * (medido: 40 dos 61 álbuns que declaram número). Ele continua aparecendo na
+ * rota, pra conferência à mão.
+ */
+export async function alertarProblemasDeAlbum(conferencia: Conferencia): Promise<void> {
+  for (const p of problemasGraves(conferencia.problemas).slice(0, 5)) {
     await registrarLogSistema({
       categoria: "Erro do app",
       oQueAconteceu: `Álbum "${p.album}" (${p.codigoUnico || "sem código"}) está incompleto: ${p.problemas.join(" ")}`,
@@ -40,17 +61,40 @@ export async function alertarProblemasDeAlbum(problemas: ProblemaAlbum[]): Promi
         "Abra Gestão → Editar Lançamentos no álbum e recadastre as faixas que faltam; faixa sem Código único precisa de linha em EDIÇÃO CHARTS antes de ser publicada.",
     }).catch(() => {});
   }
+  const avulsas = conferencia.avulsasSemCodigo;
+  if (avulsas.length) {
+    await registrarLogSistema({
+      categoria: "Erro do app",
+      oQueAconteceu: `${avulsas.length} música(s) sem álbum estão em Musicas sem Código único: ${avulsas
+        .slice(0, 10)
+        .map((m) => `"${m.titulo}" (linha ${m.linha})`)
+        .join(", ")}.`,
+      onde: "adminConferirAlbunsController",
+      causaProvavel:
+        "A linha de EDIÇÃO CHARTS não foi criada (quota/timeout) ou a fórmula de BD não calculou naquela faixa (caso Sparks).",
+      comoResolver:
+        "Rode /api/gestao/admin/reparar-musicas-sem-codigo; se a música for pendente, confira a linha dela em EDIÇÃO CHARTS antes.",
+    }).catch(() => {});
+  }
 }
 
 export async function adminConferirAlbunsController(request: Request): Promise<Response> {
   try {
     const alertar = new URL(request.url).searchParams.get("alertar") === "1";
-    const problemas = await conferirAlbuns();
-    if (alertar && problemas.length) await alertarProblemasDeAlbum(problemas);
+    const conferencia = await conferirAlbuns();
+    const graves = problemasGraves(conferencia.problemas);
+    const precisaAlertar = graves.length > 0 || conferencia.avulsasSemCodigo.length > 0;
+    if (alertar && precisaAlertar) await alertarProblemasDeAlbum(conferencia);
     return new Response(
       JSON.stringify({
         success: true,
-        data: { total: problemas.length, alertou: alertar && problemas.length > 0, problemas },
+        data: {
+          total: conferencia.problemas.length,
+          falhas: graves.length,
+          alertou: alertar && precisaAlertar,
+          problemas: conferencia.problemas,
+          avulsasSemCodigo: conferencia.avulsasSemCodigo,
+        },
       }),
       { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
     );

@@ -2135,9 +2135,35 @@ export async function processarFaixasDoAlbum(
           ok: resultado.musicasOk,
           criada: resultado.criada,
         });
+        // Segunda saída MUDA do mesmo bug: vincularFaixaExistenteAoAlbum
+        // devolve musicasOk:false SEM lançar (faixa já em 5 álbuns, ou a
+        // linha nova de fallback também falhou) e publicarAlbum nem olhava
+        // esse resultado — o álbum dizia "sucesso" e ainda logava o total
+        // PEDIDO de faixas. É o caminho das faixas de repertório antigo, que
+        // é como o "Clara Kant - pré-flourish" juntava 9 das 13 faixas.
+        if (!resultado.musicasOk) {
+          registrarLogSistema({
+            categoria: "Falha de escrita",
+            oQueAconteceu: `Faixa existente #${faixa.num} ("${faixa.titulo}") não foi vinculada ao álbum "${albumFullTitle}" — ela não aparece na tracklist nem conta pro álbum.`,
+            onde: "processarFaixasDoAlbum",
+            causaProvavel:
+              "Título não bateu com nenhuma linha de Musicas, a faixa já pertence a 5 álbuns (K + ALBUM 2-5 cheios) ou a gravação falhou por quota/timeout do Google Sheets.",
+            comoResolver:
+              "Confira o título exato em Musicas!H e vincule de novo por Gestão → Editar Lançamentos (ou escreva o álbum num slot livre de ALBUM 2-5 na linha da faixa).",
+          }).catch(() => {});
+        }
       } catch (faixaErr) {
         console.warn("[processarFaixasDoAlbum] Erro ao vincular faixa existente:", faixaErr);
         resultadosFaixasExistentes.push({ titulo: faixa.titulo, ok: false, criada: false });
+        registrarLogSistema({
+          categoria: "Falha de escrita",
+          oQueAconteceu: `Faixa existente #${faixa.num} ("${faixa.titulo}") deu erro ao ser vinculada ao álbum "${albumFullTitle}" — ela não entrou na tracklist.`,
+          onde: "processarFaixasDoAlbum",
+          causaProvavel: "Erro transiente do Google Sheets (quota/timeout) durante o lançamento.",
+          comoResolver:
+            "Vincule a faixa de novo por Gestão → Editar Lançamentos depois que a planilha voltar ao normal.",
+          detalheTecnico: faixaErr instanceof Error ? faixaErr.message : String(faixaErr),
+        }).catch(() => {});
       }
       continue;
     }
@@ -3600,8 +3626,19 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
     retroativo ? String(numeroSemanas) : undefined,
     albumTopicId,
   );
-  const { faixasIneditasEsperadas, faixasIneditasGravadas, codigosFaixasIneditas, avisoFaixas } =
-    resultadoFaixas;
+  const {
+    faixasIneditasEsperadas,
+    faixasIneditasGravadas,
+    codigosFaixasIneditas,
+    avisoFaixas,
+    resultadosFaixasExistentes: resultadosExistentes,
+  } = resultadoFaixas;
+  // publicarAlbum IGNORAVA resultadosFaixasExistentes por completo: faixa de
+  // repertório antigo que não vinculava sumia sem aviso nenhum, e o log de
+  // "Ação concluída" ainda anunciava o total PEDIDO de faixas. Era por isso
+  // que os LOGS de 25/11 (pré-flourish, 13 pedidas x 4 reais) pareciam
+  // tranquilos.
+  const existentesFalharam = resultadosExistentes.filter((f) => !f.ok).map((f) => f.titulo);
 
   // Grava a tracklist (disco+ordem por faixa, dentro DESTE álbum) em
   // Albuns!M — ver TracklistEntry. Não bloqueia o lançamento se falhar
@@ -3630,11 +3667,30 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
   // faixa que sumiu silenciosamente.
   const faixasIneditasFalharam = faixasIneditasEsperadas - faixasIneditasGravadas;
 
+  // Conta o que de fato ficou gravado, não o que foi pedido.
+  const faixasGravadas =
+    faixasIneditasGravadas + (resultadosExistentes.length - existentesFalharam.length);
   registrarLogSistema({
     categoria: "Ação concluída",
-    oQueAconteceu: `Álbum "${albumFullTitle}" lançado por ${artistaAlbum} (${faixasFinal.length} faixa(s)${retroativo ? ", retroativo" : ""}).`,
+    oQueAconteceu: `Álbum "${albumFullTitle}" lançado por ${artistaAlbum} (${faixasGravadas} de ${faixasFinal.length} faixa(s) gravada(s)${retroativo ? ", retroativo" : ""}).`,
     onde: "createAlbumController",
   }).catch(() => {});
+  if (faixasGravadas < faixasFinal.length) {
+    registrarLogSistema({
+      categoria: "Falha de escrita",
+      oQueAconteceu: `Álbum "${albumFullTitle}" ficou com ${faixasGravadas} de ${faixasFinal.length} faixa(s): ${[
+        faixasIneditasFalharam > 0 ? `${faixasIneditasFalharam} inédita(s)` : "",
+        existentesFalharam.length ? `existentes "${existentesFalharam.join('", "')}"` : "",
+      ]
+        .filter(Boolean)
+        .join(" e ")} não entraram.`,
+      onde: "publicarAlbum",
+      causaProvavel:
+        "Falha transiente do Google Sheets (quota/timeout) durante o lançamento, ou título de faixa existente que não bate com Musicas!H.",
+      comoResolver:
+        "Rode /api/gestao/admin/conferir-albuns e recadastre as faixas que faltam por Gestão → Editar Lançamentos.",
+    }).catch(() => {});
+  }
 
   return {
     titulo: albumFullTitle,
@@ -3644,9 +3700,15 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
     faixasIneditasEsperadas,
     codigoUnico: codigoUnicoAlbum,
     codigosFaixasIneditas,
+    faixasGravadas,
+    faixasExistentesFalharam: existentesFalharam,
     mensagem:
-      faixasIneditasFalharam > 0
-        ? `Álbum registrado, mas ${faixasIneditasFalharam} faixa(s) inédita(s) falharam ao gravar — confira e adicione de novo se precisar.${avisoFaixas ? ` ${avisoFaixas}` : ""}`
+      faixasGravadas < faixasFinal.length
+        ? `Álbum registrado com ${faixasGravadas} de ${faixasFinal.length} faixa(s) — confira e adicione de novo as que faltam.${
+            existentesFalharam.length
+              ? ` Não vinculou: "${existentesFalharam.join('", "')}".`
+              : ""
+          }${avisoFaixas ? ` ${avisoFaixas}` : ""}`
         : "Álbum e faixas registrados com sucesso!",
   };
 }

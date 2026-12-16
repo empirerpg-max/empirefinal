@@ -433,10 +433,16 @@ export default {
           const { conferirAlbuns, alertarProblemasDeAlbum } = await import(
             "../backend/src/controllers/adminConferirAlbunsController"
           );
-          const problemas = await conferirAlbuns();
-          if (problemas.length) {
-            await alertarProblemasDeAlbum(problemas);
-            console.log(`[scheduled] Conferência de álbuns: ${problemas.length} álbum(ns) incompleto(s).`);
+          const { problemasGraves } = await import(
+            "../backend/src/controllers/faixasDoAlbumIntegridade"
+          );
+          const conferencia = await conferirAlbuns();
+          const graves = problemasGraves(conferencia.problemas);
+          if (graves.length || conferencia.avulsasSemCodigo.length) {
+            await alertarProblemasDeAlbum(conferencia);
+            console.log(
+              `[scheduled] Conferência de álbuns: ${graves.length} álbum(ns) com faixa quebrada, ${conferencia.avulsasSemCodigo.length} música(s) avulsa(s) sem código.`,
+            );
           }
         })().catch((err) => console.error("[scheduled] Erro na conferência de álbuns:", err)),
       );
