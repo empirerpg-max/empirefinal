@@ -41,6 +41,17 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+46. **Função que devolve `null` em vez de lançar precisa de `else`, sempre.** O álbum
+    "Clara Kant - pré-flourish" ficou três semanas com 13 faixas declaradas e 4 reais porque
+    `registrarNaEdicaoCharts` devolve `null` em falha (sem lançar) e `vincularFaixaExistenteAoAlbum`
+    devolve `musicasOk:false` (sem lançar): os `if` que consumiam esses retornos não tinham `else`,
+    o `catch` ao redor nunca rodava, e `publicarAlbum` ainda logava o total PEDIDO de faixas. **Ao
+    revisar qualquer escrita em planilha: procurar `Promise<X | null>` e `ok: boolean` e conferir se
+    existe o ramo do fracasso.** Antes de medir um detector novo contra o catálogo inteiro, medir
+    quantos ele acusa: a regra "nº declarado x nº real" acusava 40 dos 61 álbuns que declaram número
+    (ruído puro), enquanto "faixa sem Código único" acusa 4 linhas em 966 — e pegou o bug em três
+    álbuns, não só no que o dono reportou. Catraca em `faixasDoAlbumIntegridade.ts` +
+    `/api/gestao/admin/conferir-albuns`, rodando sozinha no cron diário.
 45. **`<tag[^>]*>` não lê JSX: para no `>` da seta.** Custou-me dar ao dono dois números
     errados na fase 7 ("4 campos e 15 botões") quando os reais eram 108 e 51. Em
     `<input onChange={(e) => set(x)} placeholder="Nome" />` o `[^>]*` termina no `>` de `(e) =>`,
