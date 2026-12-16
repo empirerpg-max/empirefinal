@@ -1032,7 +1032,7 @@ Os três foram testados, conferidos e juntados ao main com o OK do dono. Não s�
   o sino já chegou). Com muita gente no mesmo horário o push atrasa (8 a cada 10 min); o sino, não.
 - Tokens de modo claro do selo "equipe" → fase 5.
 
-### Pendência (16/12): a camada do Beta às vezes não fecha — a animação de SAÍDA não termina
+### Consertado (16/12): a camada do Beta abria invisível e não fechava — a ENTRADA não rodava
 
 Achado ao destravar o `casca-1c` (que só roda com `LONGOS=1` e estava estourando desde a fase 5).
 Diagnóstico **fechado** em 16/12; o conserto é que ainda não foi feito (decisão do dono).
@@ -1122,7 +1122,28 @@ camada depender da animação para ficar visível (nasce visível, a animação 
 isso elimina de uma vez o "abre invisível" e o "não fecha". Não foi feito: é mudança de movimento,
 e o dono decide.
 
-Nada da animação foi mexido: o dono decide se vale consertar agora.
+**Consertado em 16/12** (autorizado pelo dono), em `PlayerExpandidoBeta.tsx`:
+
+1. **A camada nasce visível.** O `initial` dela sai sem a opacidade (escala e desfoque continuam,
+   como enfeite), então a camada nunca mais depende da animação para aparecer. Provado nos dois
+   sentidos, de forma determinística, medindo a opacidade no instante em que o nó entra no DOM
+   (`MutationObserver`, sem esperar frame): sem o conserto, `opacity: 0` nas 3 tentativas; com,
+   `1` nas 3. Virou catraca na esteira: `camada nasce visivel`
+   (`scripts/navegador/camada-nasce-visivel.mjs`).
+2. **Rede de segurança do fechamento.** Se a camada deveria estar fechada e ainda está montada 1 s
+   depois — bem além dos ~210 ms da saída —, a camada inteira desmonta e leva o nó junto.
+
+**O que NÃO está provado, e por quê.** A parte 2 não pode ser provada por reprodução: o defeito só
+aparece no roteiro completo (2 em 5 rodadas de 6 min) e não reproduz em banco isolado (101
+tentativas). Uma tentativa de prova travando o `requestAnimationFrame` foi **descartada** porque
+passava também SEM o conserto — o framer-motion já tinha capturado a referência do rAF. A evidência
+possível é estatística: a taxa medida no roteiro depois do conserto.
+
+**Limite conhecido que o conserto não trata.** Quando a animação de entrada não roda, o
+`onAnimationComplete` nunca dispara, então `assentou` fica `false` e o `LugarDoVideo` (o encaixe do
+vídeo do YouTube dentro da camada) não é posicionado. Afeta só faixa com vídeo do YouTube, e é
+consequência da mesma causa de origem — que continua sem explicação: **por que o framer-motion não
+inicia a animação daquele elemento**. Esse é o degrau que ficou de fora.
 
 ### Pendência (13/12): passada só de acessibilidade — contraste abaixo do AA no app ESCURO
 
