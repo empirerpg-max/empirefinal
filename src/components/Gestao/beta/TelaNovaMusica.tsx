@@ -342,12 +342,6 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
 
           <FaixaEnvio envio={e.envio} />
 
-          {e.erroEnvio && (
-            <div role="alert" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-texto-perigo" aria-hidden="true" />
-              <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.erroEnvio}</p>
-            </div>
-          )}
         </div>
       </Secao>
 

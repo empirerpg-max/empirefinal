@@ -69,9 +69,12 @@ export type EstadoNovaMusica = {
   setLinkMedia: (v: string) => void;
   /** Andamento do envio; `null` quando não há envio em curso. */
   envio: { rotulo: string; pct: number; gravando: boolean } | null;
-  erroEnvio: string | null;
-  /** Sobe capa e áudio; `null` quando falha (a mensagem fica em `erroEnvio`). */
-  enviarArquivos: () => Promise<{ capaUrl: string; mediaUrl: string } | null>;
+  /**
+   * Sobe capa e áudio. Devolve a MENSAGEM quando falha: quem chama a mostra onde a pessoa
+   * está olhando. O erro de envio NÃO tem estado próprio — vive no `erro` único, junto do
+   * botão Publicar, como na tela de hoje (um bloco só para todo erro de publicação).
+   */
+  enviarArquivos: () => Promise<{ capaUrl: string; mediaUrl: string } | { erro: string }>;
   nomeJogador: string;
   jogadorId: string;
   enviando: boolean;
@@ -112,7 +115,6 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const [media, setMedia] = useState<File | null>(null);
   const [linkMedia, setLinkMedia] = useState("");
   const [envio, setEnvio] = useState<{ rotulo: string; pct: number; gravando: boolean } | null>(null);
-  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   const [nomePerfil, setNomePerfil] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -135,17 +137,12 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     setParticipantes((lista) => lista.filter((_, idx) => idx !== i));
   }, []);
   const enviarArquivos = useCallback(async () => {
-    setErroEnvio(null);
     const r = await subirArquivos(
       { capa, media, linkMedia, artista, nomeMusica: stripArtistPrefix(titulo, artista), referencia },
       (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
       setEnvio,
     );
     setEnvio(null);
-    if ("erro" in r) {
-      setErroEnvio(r.erro);
-      return null;
-    }
     return r;
   }, [capa, media, linkMedia, artista, titulo, referencia]);
   const formulario = (capaUrl: string, mediaUrl: string): FormularioMusica => ({
@@ -172,7 +169,14 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     setSucesso(null);
     try {
       const arq = await enviarArquivos();
-      if (!arq) return; // `erroEnvio` já diz o que houve; nenhum POST.
+      // Nenhum POST quando o envio falha — e a mensagem vai para `erro`, que a tela desenha
+      // junto do botão Publicar. Deixá-la só em `erroEnvio` a escondia lá na seção "Arquivos",
+      // acima da seção "Extras" inteira: quem confirmou na folha via a folha fechar e o botão
+      // voltar ao normal sem explicação nenhuma à vista (achado da revisão final, 16/12).
+      if ("erro" in arq) {
+        setErro(arq.erro);
+        return;
+      }
       const res = await fetch("/api/gestao/musica", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -309,7 +313,7 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     opcaoChart, setOpcaoChart, foco, setFoco, referencia, setReferencia, catalogo, erroCatalogo,
     carregandoCatalogo, recarregarCatalogo, duplicata, participantes, trocarParticipante,
     adicionarParticipante, tirarParticipante, letra, setLetra, extra, setExtra, artistasConhecidos,
-    capa, previaCapa, porCapa, media, porMedia, linkMedia, setLinkMedia, envio, erroEnvio, enviarArquivos,
+    capa, previaCapa, porCapa, media, porMedia, linkMedia, setLinkMedia, envio, enviarArquivos,
     nomeJogador, jogadorId, enviando, erro, sucesso, resumo, pedirConfirmacao, fecharResumo, publicar,
   };
 }
