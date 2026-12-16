@@ -80,6 +80,8 @@ const EXCECOES: Record<string, string> = {
   "src/components/NotificationBell.tsx": "unslop (15/12): aqui o `catch` não gravava estado nenhum, só `console.error`, então a lista ficava vazia e o painel dizia \"Nenhuma notificação ainda\" — sem estado, a Regra 1 do detector nem conseguia ver. Ganhou `erroLeitura` (gravado na exceção E na resposta vazia, que `buscarNotificacoes` devolve sem lançar) e <LoadErrorState onRetry={fetchNotificacoes}>, mostrado só quando não há nada em cache, para não apagar da tela o que já tinha sido lido",
   "src/routeTree.gen.ts": "arquivo GERADO pelo router: muda sozinho quando nasce uma rota. Fase 7: /beta-peca-envio, a vista de uma peça só, só admin e sem link em menu nenhum",
   "src/lib/api.ts": "fase 6 (limpeza), aprovada pelo dono em 14/12: saiu o bloco Bolsa de Valores — 3 ações e 2 interfaces com ZERO chamadores em src, backend e scripts. Nenhuma tela chamava, então nenhuma tela muda",
+  "src/cronJobs.ts": "fase 8 (16/12): nasceu `ehCicloDiario`, que diz se é o primeiro ciclo das 09h UTC (6h de Brasília). É função NOVA — `ehCronPresave` e `ehCicloDaHora`, as que o app já usava, ficaram byte a byte iguais",
+  "src/server.ts": "fase 8 (16/12): o handler do cron ganhou a conferência diária de integridade dos álbuns (álbum que diz ter N faixas e tem menos, faixa sem Código único), que só grava em LOGS quando acha problema e nunca lança. Roda no `scheduled`, dentro de `ctx.waitUntil`, e não é alcançável por tela nenhuma — a versão anterior e o Beta desenham exatamente o mesmo",
 };
 
 /** Arquivo que não é do app original: nasceu no Beta ou nasceu nesta fase. */
