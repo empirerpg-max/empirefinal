@@ -233,3 +233,36 @@ test("catálogo íntegro não acusa nenhuma música sem código", () => {
     I.faixasSemCodigoUnico(ABAS.musicas.filter((m) => m[7] !== "Clara Kant - Huntress")),
   ).toEqual([]);
 });
+
+test("acusa faixa cadastrada duas vezes no mesmo álbum", () => {
+  // O que aconteceu no pré-flourish: "Huntress" já existia (GEN0103, linha
+  // 279) e o álbum criou outra linha pra ela (908).
+  const achados = I.auditarAlbuns({
+    albuns: [col({ 6: "Nome" }), col({ 6: "Clara Kant - pré-flourish", 11: "EMPALBM099" })],
+    musicas: [
+      col({ 7: "Nome da música" }),
+      col({ 7: "Clara Kant - Huntress", 10: "Clara Kant - Greatest Hits: Yesterday", 26: "Clara Kant - pré-flourish", 23: "Sim", 25: "GEN0103" }, 30),
+      col({ 7: "Clara Kant - Huntress", 10: "Clara Kant - pré-flourish", 23: "Sim", 25: "EMP1106" }, 30),
+    ],
+    edicaoChartsAlbuns: [col({ 3: "NOME DO ALBUM" }), col({ 3: "Clara Kant - pré-flourish", 4: "2" })],
+    edicaoCharts: [col({ 1: "MÚSICA" }), col({ 1: "Clara Kant - Huntress" })],
+  });
+  expect(achados.length).toBe(1);
+  expect(achados[0].duplicadas).toEqual(["Clara Kant - Huntress"]);
+  expect(achados[0].gravidade).toBe("falha");
+});
+
+test("faixa em vários álbuns pela MESMA linha não conta como duplicata", () => {
+  // Linha única com o álbum em K e também num slot ALBUM 2-5 (acontece de
+  // verdade: Musicas 828, "Amanda Brokne - Troublemaker").
+  const achados = I.auditarAlbuns({
+    albuns: [col({ 6: "Nome" }), col({ 6: "Amanda Brokne - TRAINWRECK", 11: "EMPALBM090" })],
+    musicas: [
+      col({ 7: "Nome da música" }),
+      col({ 7: "Amanda Brokne - Troublemaker", 10: "Amanda Brokne - TRAINWRECK", 26: "Amanda Brokne - TRAINWRECK", 25: "EMP800" }, 30),
+    ],
+    edicaoChartsAlbuns: [col({ 3: "NOME DO ALBUM" }), col({ 3: "Amanda Brokne - TRAINWRECK", 4: "1" })],
+    edicaoCharts: [col({ 1: "MÚSICA" }), col({ 1: "Amanda Brokne - Troublemaker" })],
+  });
+  expect(achados.length).toBe(0);
+});

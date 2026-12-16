@@ -121,6 +121,8 @@ export interface ProblemaAlbum {
   semCodigo: string[];
   /** Faixas em Musicas que não têm linha correspondente em EDIÇÃO CHARTS. */
   foraDosCharts: string[];
+  /** Mesmo título contando duas vezes no álbum (linha duplicada em Musicas). */
+  duplicadas: string[];
   problemas: string[];
 }
 
@@ -213,6 +215,22 @@ export function auditarAlbuns(p: {
     const foraDosCharts = faixas
       .filter((f) => !tituloNosCharts.has(chave(f.titulo)))
       .map((f) => f.titulo);
+    // Faixa cadastrada DUAS vezes no mesmo álbum. Foi o outro estrago do
+    // pré-flourish: "affection", "hunger" e "Huntress" ganharam linha nova em
+    // Musicas (905-908) mesmo já existindo (EMP498, EMP423 e GEN0103), então o
+    // álbum tinha a mesma música duas vezes e os charts, duas linhas dela.
+    // Medido no catálogo real (16/12/2026): 2 casos em 966 músicas — gate
+    // barato, não é ruído.
+    const vistos = new Set<string>();
+    const duplicadas: string[] = [];
+    for (const f of faixas) {
+      const k2 = chave(f.titulo);
+      if (vistos.has(k2)) {
+        if (!duplicadas.includes(f.titulo)) duplicadas.push(f.titulo);
+      } else {
+        vistos.add(k2);
+      }
+    }
 
     const lista: string[] = [];
     // Só acusa falta quando o álbum DECLARA um número (álbum sem linha em
@@ -223,6 +241,8 @@ export function auditarAlbuns(p: {
       lista.push(`Sem Código único em Musicas!Z: "${semCodigo.join('", "')}".`);
     if (foraDosCharts.length)
       lista.push(`Em Musicas mas fora de EDIÇÃO CHARTS: "${foraDosCharts.join('", "')}".`);
+    if (duplicadas.length)
+      lista.push(`Faixa cadastrada duas vezes no álbum: "${duplicadas.join('", "')}".`);
 
     if (lista.length) {
       problemas.push({
@@ -233,7 +253,9 @@ export function auditarAlbuns(p: {
         faltando: contagem?.faltando ?? 0,
         semCodigo,
         foraDosCharts,
-        gravidade: semCodigo.length || foraDosCharts.length ? "falha" : "aviso",
+        duplicadas,
+        gravidade:
+          semCodigo.length || foraDosCharts.length || duplicadas.length ? "falha" : "aviso",
         problemas: lista,
       });
     }
