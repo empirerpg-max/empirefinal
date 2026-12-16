@@ -86,16 +86,24 @@ export function PlayerExpandidoBeta({
   }, [mov]);
   // Rede de segurança do FECHAMENTO: quando a entrada não roda, a saída também
   // não termina, e o `AnimatePresence` segura o nó na tela indefinidamente
-  // (medido: mais de 12,5 s). Se a camada deveria estar fechada e ainda está
-  // montada 1 s depois — bem além dos ~210 ms da saída —, desmonta a camada
-  // inteira, o que leva o nó junto.
+  // (medido: mais de 12,5 s). Se a camada deveria estar fechada e continua
+  // montada, desmonta a camada inteira, o que leva o nó junto.
+  //
+  // O prazo depende de haver animação a preservar. Se a entrada nem chegou a
+  // assentar, a saída também não vai rodar: nada se perde cortando logo. Se
+  // assentou, a saída roda de verdade e precisa de tempo — sob carga ela chega
+  // a passar de 1 s, e cortá-la no meio faria a camada sumir de repente.
+  // A ref (e não o estado `assentou`) porque o efeito abaixo zera o estado no
+  // mesmo tick em que `aberto` vira false, antes deste efeito poder lê-lo.
+  const assentouRef = useRef(false);
   const [montarCamada, setMontarCamada] = useState(aberto);
   useEffect(() => {
     if (aberto) {
+      assentouRef.current = false;
       setMontarCamada(true);
       return;
     }
-    const t = window.setTimeout(() => setMontarCamada(false), 1000);
+    const t = window.setTimeout(() => setMontarCamada(false), assentouRef.current ? 1600 : 250);
     return () => window.clearTimeout(t);
   }, [aberto]);
   // Mudou de tela com a camada aberta (ex.: tocou na barra lateral do
@@ -125,7 +133,10 @@ export function PlayerExpandidoBeta({
             initial={entradaInicial as any}
             animate={mov.entrada.animate as any}
             exit={mov.saida as any}
-            onAnimationComplete={() => setAssentou(true)}
+            onAnimationComplete={() => {
+              assentouRef.current = true;
+              setAssentou(true);
+            }}
             // Nasce do mini player (embaixo).
             style={{ top: 0, left: sobreTelaCheia ? 0 : "var(--casca-esquerda)", right: 0, bottom: barra ? ALTURA_BARRA_PLAYER_PX : 0, transformOrigin: "50% 100%", zIndex: zExpandido(sobreTelaCheia) }}
             data-player-expandido=""
