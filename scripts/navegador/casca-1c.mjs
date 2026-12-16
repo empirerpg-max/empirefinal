@@ -1086,16 +1086,8 @@ if (quer('player')) {
       addEventListener('popstate', (e) => window.__pop.push(JSON.stringify(e.state ?? null).slice(0, 90)));
       // Estilo ANTES do fechamento: `filter: none` significa que a entrada
       // completou (o `transitionEnd` da entrada o põe); `blur(...)` significa
-      // que ela ainda estava em curso. E amostra o estilo a cada 50 ms, para
-      // ver se a saída progride e para, ou nunca anda.
-      window.__am = [];
-      if (el) {
-        const t0 = performance.now();
-        window.__amT = setInterval(() => {
-          if (!el.isConnected) { window.__am.push({ t: Math.round(performance.now() - t0), ido: true }); clearInterval(window.__amT); return; }
-          window.__am.push({ t: Math.round(performance.now() - t0), o: el.style.opacity, f: el.style.filter, tr: el.style.transform });
-        }, 50);
-      }
+      // que ela ainda estava em curso. UMA leitura só, de propósito: uma vigia
+      // que lê o estilo de 50 em 50 ms pode mascarar a corrida (aprendizado 43).
       return { len: history.length, state: JSON.stringify(history.state ?? null).slice(0, 90), estilo: el ? { o: el.style.opacity, f: el.style.filter, tr: el.style.transform } : null };
     }, CAMADA);
     await p.goBack(); await p.waitForTimeout(700);
@@ -1155,11 +1147,7 @@ if (quer('player')) {
       console.log(`  estilo: ${JSON.stringify(d1.estilo)}`);
       console.log(`  estilo ANTES de fechar: ${JSON.stringify(histAntes.estilo)}` +
         (histAntes.estilo?.f === 'none' ? ' (entrada COMPLETOU: transitionEnd pôs filter:none)' : ' (entrada NÃO completou: o filter ainda é blur)'));
-      const amostras = await p.evaluate(() => { clearInterval(window.__amT); return window.__am ?? []; });
-      let antA = null;
-      const mudancas = amostras.filter((a) => { const k = a.ido ? 'ido' : `${a.o}|${a.f}|${a.tr}`; const nova = k !== antA; antA = k; return nova; });
-      console.log(`  saída, amostrada de 50 em 50 ms (${amostras.length} amostras, ${mudancas.length} mudança(s)):`);
-      for (const a of mudancas.slice(0, 8)) console.log(`    ${String(a.t).padStart(5)} ms: ${a.ido ? 'REMOVIDA' : `opacity=${a.o} filter=${a.f} transform=${a.tr}`}`);
+
     }
     await rec(p, `${w}px 1 voltar fecha só o "Tocando agora" (mesma tela embaixo, música tocando)`, depois.camada === 0 && depois.url === url0 && depois.mini === 1 && depois.audio && !depois.audio.paused, depois);
     // Leitor de tela e teclado: capa + título são um <button> de verdade (nome com a faixa), irmão
