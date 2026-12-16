@@ -41,6 +41,33 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+44. **Caçar pelo sintoma que reproduz mais acha um defeito — nem sempre O defeito; e a conta só
+    fecha medindo a taxa depois.** Em 16/12, com o voltar reproduzindo 1 em 11 rodadas de 6 min e a
+    folha do ⋯ 1 em 3, troquei de alvo para a folha (5x mais barato) supondo causa comum. Ler a
+    maquinaria achou um defeito real que os 26 testes não cobriam — abrir camada com o
+    `history.go()` do desmontador em voo — provado no núcleo puro com teste determinístico, sem
+    navegador, e consertado. **Mas não era a causa do sintoma**: a taxa não mudou (3 em 8 depois,
+    2 em 6 antes). O que fechou o diagnóstico foi a sonda, não a teoria. Lições, em ordem de
+    economia:
+    - **Medir o caso BOM é a forma mais barata de matar uma hipótese.** O `history.state` da
+      camada presa era `{}`, sem as chaves do router, e isso parecia a anomalia; um script de 1
+      página (~1 min) mostrou que `{}` é o normal naquela tela. Hipótese descartada sem gastar uma
+      caçada. Fazer isso ANTES de teorizar em cima da anomalia.
+    - **Provar o conserto no núcleo puro não prova que ele conserta o sintoma.** Teste
+      determinístico + mutação provam que o defeito existia e sumiu; só a taxa medida no app real
+      diz se era ELE. Rodar as duas coisas, e não anunciar a segunda com a prova da primeira (foi
+      o que eu fiz depois de UMA rodada limpa, e caiu na quinta).
+    - **O rótulo de uma sonda não pode afirmar mais do que ela mede.** A sonda imprimia "nó órfão:
+      o React já a considera fechada" para "clicar no ‹ não fechou" — duas coisas diferentes. A
+      sonda seguinte (marcar o nó, reabrir, contar) mostrou que o React **reusa o mesmo nó**: não
+      era órfão, era a animação de saída que não termina. Um diagnóstico que afirma a causa errada
+      é pior que nenhum, porque a próxima leitura confia nele. Rótulo = o que foi medido.
+    - **Validar a sonda com um caso fabricado antes da hora H.** A sonda nova foi testada contra um
+      nó órfão feito à mão (clone da camada) e acusou certo; uma sonda que falha na reprodução rara
+      desperdiça a reprodução. Custou 30 s.
+    - **Sonda que só dispara na reprovação não altera a taxa**, então pode entrar no roteiro no
+      meio de uma medição. Mudar o que o roteiro FAZ antes da reprovação, não.
+
 43. **Falha intermitente: medir primeiro se o DEFEITO é do app ou do ambiente, e provar com
     controle — não com hipótese.** Em 15/12, investigando "o voltar às vezes não fecha o
     'Tocando agora'" (casca-1c), três conclusões minhas caíram, cada uma por uma medição:
@@ -1005,45 +1032,62 @@ Os três foram testados, conferidos e juntados ao main com o OK do dono. Não s�
   o sino já chegou). Com muita gente no mesmo horário o push atrasa (8 a cada 10 min); o sino, não.
 - Tokens de modo claro do selo "equipe" → fase 5.
 
-### Pendência (15/12): o voltar às vezes NÃO fecha o "Tocando agora" (camada do Beta)
+### Pendência (16/12): a camada do Beta às vezes não fecha — a animação de SAÍDA não termina
 
 Achado ao destravar o `casca-1c` (que só roda com `LONGOS=1` e estava estourando desde a fase 5).
-A checagem `1 voltar fecha só o "Tocando agora"` reprova de vez em quando, e **é defeito do app**,
-não do ambiente — provado, não suposto:
+Diagnóstico **fechado** em 16/12; o conserto é que ainda não foi feito (decisão do dono).
 
-- o `popstate` **chega**, e chega com o state **sem a marca** da camada, que é exatamente a
-  condição de fechar (`deveFecharNoPopstate`);
-- o histórico **pousa certo** (mesmo número de entradas, state `{}`);
-- a página está **viva**: o `requestAnimationFrame` dispara em **9 ms**;
-- a camada fica aberta, visível e clicável por **mais de 12,5 s** (não é atraso: esperando 10 s
-  depois da reprovação, não fecha);
-- é o **mesmo nó** antes e depois, e o histórico não cresceu — então **não** é "fechou e reabriu"
-  (reabrir empurraria uma entrada nova com marca nova).
+**O que acontece.** A camada (`AnimatePresence` + `motion.section`) recebe o fechamento, o React
+põe `aberto = false`, a animação de saída começa — e nunca termina. O `AnimatePresence` só remove
+o nó quando a saída completa, então a camada fica na tela, visível e clicável, indefinidamente
+(mais de 12,5 s medidos; esperando 10 s depois da reprovação, não fecha).
 
-Carga de CPU **não causa**, só torna provável: 2 reprovações em 23 rodadas do grupo do player com
-3 dos 4 núcleos ocupados, contra 0 em 24 sem carga. O fluxo isolado (abrir e voltar, direto) não
-reproduz nem sob carga: **0 em 80 tentativas**, mesmo imitando as leituras pesadas que o roteiro
-completo faz entre abrir e voltar — algo do contexto do roteiro completo é necessário e ainda não
-foi identificado.
+**Provado, não suposto** (sonda no próprio roteiro, `casca-1c`, que dispara sozinha na reprovação):
 
-**O mesmo sintoma atinge uma SEGUNDA camada**: a folha do menu ⋯ ("Vidro Quebrado") não abre em
-30 s depois de a anterior ter fechado (`abrirMenu`, linha 1015) — 2 em 6 rodadas sob carga, 1 em
-13 sem. Duas camadas diferentes, o mesmo sintoma: uma troca de estado de camada que não acontece.
-Isso aponta a maquinaria de camadas (`useHistoryOverlay` / `AnimatePresence`), não uma tela.
+- o `popstate` **chega**, com o state **sem a marca** da camada — a condição exata de fechar
+  (`deveFecharNoPopstate`);
+- o histórico **pousa certo** (mesmo número de entradas, state `{}` — que é o normal aqui,
+  conferido à parte: a tela `/` também tem state `{}` quando tudo dá certo);
+- a página está **viva**: `requestAnimationFrame` dispara em **9-10 ms**;
+- o React **já considera a camada fechada**: clicar no "‹" do cabeçalho não faz nada, porque
+  `aoFechar()` só chama `setIsExpanded(false)`, que já é `false`;
+- **não é nó órfão**: reabrir pelo mini **reusa o mesmo nó** (1 nó, o antigo) — o React nunca
+  soltou a camada. É o `AnimatePresence` que a segura, esperando uma saída que não completa;
+- o estilo inline congela em `opacity: 1; filter: blur(0px); transform: scale(0.96)` — a escala
+  no valor que a saída pede, a opacidade e o desfoque **sem nenhum progresso**.
 
-**O que falta para fechar o diagnóstico** (sonda já no roteiro, dispara sozinha na próxima
-reprovação): o React ainda considera a camada **aberta** (a troca de estado do `popstate` não
-aconteceu) ou já a considera **fechada** e o nó ficou **órfão** (o `AnimatePresence` nunca
-desmontou)? A escala parada em 0,96 não decide, porque 0,96 é ao mesmo tempo o valor inicial da
-entrada e o alvo da saída. A sonda clica no "‹" do cabeçalho, que chama o `fechar` do próprio
-hook: fechou = estado vivo e aberto; não fechou = nó órfão.
+**O mesmo defeito explica o estouro da folha do ⋯.** Quando a camada "Tocando agora" fica presa,
+as checagens seguintes operam nela; `abrirMenu` clica no "Opções da faixa" de uma camada que o
+React considera fechada e a folha nunca abre — daí os 30 s de estouro que derrubavam o roteiro
+inteiro. Na rodada que reproduziu, a cadeia foi exatamente essa: "Ver no Fórum" deixou a camada
+presa (2 reprovações), e o `abrirMenu` estourou três checagens depois.
 
-**Pergunta aberta**: das 6 reprovações vistas, 5 foram a 768 px e 1 a 1300 px, **nenhuma a 390**.
-A 390 a camada cobre a tela inteira; a 768 e 1300 ela divide a tela com o trilho e a barra lateral,
-que seguem montados ao lado (há até uma função só para esse caso, `fecharCamadasEDepois`). Pode ser
+**Gatilhos conhecidos**, do mais barato para o mais caro:
+
+| Gatilho | Custo por tentativa | Observado |
+|---|---|---|
+| "Ver no Fórum" (ação que navega, `fechar(depois)`) | ~20 s | 1 rodada em 8 |
+| voltar do navegador (`popstate`) | ~6 min (roteiro) | 2 rodadas em 8 |
+
+Carga de CPU **não causa**, só torna provável: 3 reprovações em 8 rodadas do grupo do player com
+3 dos 4 núcleos ocupados. O fluxo isolado (abrir e voltar, direto) não reproduz nem sob carga:
+**0 em 80 tentativas**, mesmo imitando as leituras pesadas do roteiro — algo do contexto do
+roteiro completo é necessário e ainda não foi identificado. O "Ver no Fórum" é o gatilho a usar
+numa próxima caçada: é da mesma família e reproduziu em muito menos tempo.
+
+**Pergunta aberta**: das reprovações vistas, nenhuma a 390 px — foram a 768 e a 1300. A 390 a
+camada cobre a tela inteira; a 768 e 1300 ela divide a tela com o trilho e a barra lateral, que
+seguem montados ao lado (há até uma função só para esse caso, `fecharCamadasEDepois`). Pode ser
 estrutural ou pode ser ordem — 390 é sempre a primeira iteração de cada rodada. Não medido.
 
-Nada disso foi consertado: o dono decide se vale continuar a caçada ou parar aqui.
+**O que já foi consertado nesta caçada** (e não era isto): abrir uma camada enquanto o
+`history.go()` do desmontador estava em voo empurrava uma entrada condenada — o go() a descartava
+e a camada nova fechava sozinha no popstate, além de deixar a janela do desmontador presa
+(`emitido` nunca zerava, e aí o fechamento seguinte virava no-op). Defeito real, provado no núcleo
+puro com 4 testes e duas mutações, consertado em `src/lib/historicoOverlay.ts`. **Não é a causa
+deste sintoma**: a taxa de reprovação não mudou depois do conserto (3 em 8, contra 2 em 6 antes).
+
+Nada da animação foi mexido: o dono decide se vale consertar agora.
 
 ### Pendência (13/12): passada só de acessibilidade — contraste abaixo do AA no app ESCURO
 
