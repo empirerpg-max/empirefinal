@@ -13,6 +13,12 @@ import { getOwnerIdForArtist } from "./artistasController";
 import { upsertMidiaD1 } from "../services/catalogoDbService";
 import { mesclarTracklist, planejarReordenacao } from "./albumTracklist";
 import {
+  resumoDasFaixas,
+  motivoIncompleta,
+  faixaEstaCompleta,
+  type FaixaGravada,
+} from "./faixasDoAlbumIntegridade";
+import {
   getCatalogoDb,
   buildMusicaUpsertStatement,
   type MusicaUpsert,
@@ -2058,6 +2064,9 @@ export async function processarFaixasDoAlbum(
   const resultadosFaixasExistentes: { titulo: string; ok: boolean; criada: boolean }[] = [];
   let faixasIneditasEsperadas = 0;
   let faixasIneditasGravadas = 0;
+  // Uma entrada por faixa inédita, com as três gravações que a tornam real.
+  // Quem chama usa isso pra NUNCA mais dizer "sucesso" com faixa fantasma.
+  const estadoFaixas: FaixaGravada[] = [];
   // Código único de cada faixa inédita (com num/disco/título como vieram do
   // front) — devolvido pro front salvar o foco das faixas lançadas como single.
   const codigosFaixasIneditas: {
@@ -2152,9 +2161,20 @@ export async function processarFaixasDoAlbum(
     const pendente = faixaPendente ? "Sim" : "Não";
 
     faixasIneditasEsperadas++;
+    // Estado desta faixa nas TRÊS gravações que a tornam real (Musicas +
+    // EDIÇÃO CHARTS + Código único) — ver faixasDoAlbumIntegridade.ts.
+    const estadoFaixa: FaixaGravada = {
+      num: faixa.num,
+      titulo: songTitle,
+      musicasOk: false,
+      edicaoChartsOk: false,
+      codigoUnico: "",
+    };
+    estadoFaixas.push(estadoFaixa);
     let faixaRowIndex: number | null = null;
     try {
       faixaRowIndex = await appendRowMusicasComCursor(linhaMusicas);
+      estadoFaixa.musicasOk = true;
       faixasIneditasGravadas++;
       if (trackTopicId) {
         upsertMidiaD1({
@@ -2236,8 +2256,21 @@ export async function processarFaixasDoAlbum(
       // Mesma cópia de Código único feita em createSongController — sem
       // isso, faixa inédita de álbum nunca tinha o código pra cruzar com
       // comentários/REGISTRO/Shop-Info-Visual.
+      //
+      // registrarFaixaNosCharts devolve null em falha SEM lançar (ver
+      // registrarNaEdicaoCharts), então este `if` era uma saída MUDA: a
+      // faixa ficava só em Musicas, sem linha de chart e sem código, e
+      // ainda era contada como gravada. Foi o que aconteceu com a faixa 4
+      // ("Clara Kant - Huntress") do álbum "Clara Kant - pré-flourish"
+      // (25/11/2026) — três semanas sem ninguém ver. Agora toda saída
+      // anota o estado da faixa (ver faixasDoAlbumIntegridade.ts) e o
+      // caminho sem código usa garantirCodigoUnicoNaEdicaoCharts, que cai
+      // pro código que a fórmula dá pra linha quando BD vem vazio (caso
+      // Sparks) em vez de desistir calado.
       if (faixaRowIndex && edicaoChartsRowIndex) {
-        const codigoGerado = await lerCodigoUnicoGerado(edicaoChartsRowIndex);
+        const codigoGerado = await garantirCodigoUnicoNaEdicaoCharts(edicaoChartsRowIndex);
+        estadoFaixa.edicaoChartsOk = true;
+        estadoFaixa.codigoUnico = codigoGerado;
         if (codigoGerado) {
           codigosFaixasIneditas.push({
             num: faixa.num,
@@ -2297,12 +2330,34 @@ export async function processarFaixasDoAlbum(
         detalheTecnico: chartsErr instanceof Error ? chartsErr.message : String(chartsErr),
       }).catch(() => {});
     }
+
+    // Saída MUDA que deixou a faixa "Clara Kant - Huntress" fantasma por
+    // três semanas: registrarFaixaNosCharts pode devolver null sem lançar
+    // (então o catch acima nem roda) e lerCodigoUnicoGerado podia voltar
+    // vazio. Nos dois casos a faixa já estava em Musicas e nada era dito.
+    // Agora qualquer faixa incompleta vira log explícito, sempre.
+    if (estadoFaixa.musicasOk && !faixaEstaCompleta(estadoFaixa)) {
+      registrarLogSistema({
+        categoria: "Falha de escrita",
+        oQueAconteceu: `Faixa #${faixa.num} ("${songTitle}") do álbum "${albumFullTitle}" ${motivoIncompleta(estadoFaixa)} — ela existe em Musicas mas NÃO está publicada de verdade (fora dos charts e sem cruzar comentários).`,
+        onde: "processarFaixasDoAlbum",
+        causaProvavel:
+          "Gravação em EDIÇÃO CHARTS devolveu falha sem exceção (quota/timeout do Google Sheets) ou a fórmula de BD não calculou a linha.",
+        comoResolver:
+          "Rode /api/gestao/admin/conferir-albuns pra ver o estado e repare a faixa (linha em EDIÇÃO CHARTS + Código único em Musicas!Z) antes de publicá-la.",
+      }).catch(() => {});
+    }
   }
 
+  // Faixa incompleta NUNCA conta como gravada — era isso que fazia o álbum
+  // responder "sucesso" com uma faixa a menos do que ele diz ter.
+  const resumo = resumoDasFaixas(estadoFaixas);
   return {
     resultadosFaixasExistentes,
     faixasIneditasEsperadas,
-    faixasIneditasGravadas,
+    faixasIneditasGravadas: resumo.completas,
+    faixasIncompletas: resumo.incompletas,
+    avisoFaixas: resumo.mensagem,
     codigosFaixasIneditas,
   };
 }
@@ -3545,7 +3600,7 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
     retroativo ? String(numeroSemanas) : undefined,
     albumTopicId,
   );
-  const { faixasIneditasEsperadas, faixasIneditasGravadas, codigosFaixasIneditas } =
+  const { faixasIneditasEsperadas, faixasIneditasGravadas, codigosFaixasIneditas, avisoFaixas } =
     resultadoFaixas;
 
   // Grava a tracklist (disco+ordem por faixa, dentro DESTE álbum) em
@@ -3591,7 +3646,7 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
     codigosFaixasIneditas,
     mensagem:
       faixasIneditasFalharam > 0
-        ? `Álbum registrado, mas ${faixasIneditasFalharam} faixa(s) inédita(s) falharam ao gravar — confira e adicione de novo se precisar.`
+        ? `Álbum registrado, mas ${faixasIneditasFalharam} faixa(s) inédita(s) falharam ao gravar — confira e adicione de novo se precisar.${avisoFaixas ? ` ${avisoFaixas}` : ""}`
         : "Álbum e faixas registrados com sucesso!",
   };
 }

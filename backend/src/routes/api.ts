@@ -763,6 +763,7 @@ async function despacharApi(
     "/api/gestao/admin/diagnostico-musica",
     "/api/gestao/admin/dump-linhas-musicas",
     "/api/gestao/admin/reparar-musicas-sem-codigo",
+    "/api/gestao/admin/conferir-albuns",
     "/api/gestao/admin/relancar-faixas-faltantes-presave",
     "/api/gestao/admin/fix-duplicata-its-over",
     "/api/gestao/admin/fix-codigos-faltantes-samantha",
@@ -2560,6 +2561,11 @@ async function despacharApi(
     response = await adminFixBoulangerieAudioController();
   } else if (url.pathname === "/api/gestao/admin/diagnostico-musica") {
     response = await diagnosticoMusicaController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-albuns") {
+    const { adminConferirAlbunsController } = await import(
+      "../controllers/adminConferirAlbunsController"
+    );
+    response = await adminConferirAlbunsController(request);
   } else if (url.pathname === "/api/gestao/admin/reparar-musicas-sem-codigo") {
     const { adminRepararMusicasSemCodigoController } = await import(
       "../controllers/adminRepararMusicasSemCodigoController"
