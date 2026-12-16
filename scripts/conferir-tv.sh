@@ -312,6 +312,10 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "anterior-igual (fórum ?id=, estado do Beta lento)" env ETAPA=forum-id-lento ANTES="$BASE_ANTERIOR" ATRASO_ESTADO_MS=2000 LARGURAS=390 ROTAS="/empire-play/forum?tab=musicas&id=abc,/empire-play/forum" node scripts/navegador/anterior-igual.mjs
   # A própria conferência do anterior-igual (servidores estáticos temporários): igual → IGUAL, CSS diferente → DIFERE, diferença grande intermitente → DIFERE.
   etapa "anterior-igual (prova do mecanismo)" node scripts/navegador/anterior-igual-prova.mjs
+  # A camada do "Tocando agora" nao pode depender da animacao para aparecer: com
+  # `opacity: 0` no `initial`, quando o framer-motion nao inicia a entrada ela
+  # fica invisivel para sempre e depois nao fecha mais (16/12).
+  etapa "camada nasce visivel (catraca)" node scripts/navegador/camada-nasce-visivel.mjs
   # Fase D (Task 12): percepção de velocidade. Com `/api/*` a 3 s, nenhuma tela do caminho de
   # jogador pode ficar com o miolo branco aos 700 ms (esqueleto ou texto), e a resposta tem de
   # mudar a tela quando chega. Tela nova com `Suspense fallback` vazio reprova aqui.

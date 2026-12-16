@@ -73,6 +73,31 @@ export function PlayerExpandidoBeta({
   useEffect(() => {
     if (!aberto) setAssentou(false);
   }, [aberto]);
+  // A camada não pode depender da animação para ficar VISÍVEL. O framer-motion
+  // às vezes não inicia a animação de entrada (medido: o estilo fica nos
+  // valores de `initial` por mais de um segundo, ver docs/superpowers/
+  // proximos-passos.md, "a camada do Beta às vezes não fecha"); com
+  // `opacity: 0` no `initial`, a camada ficava invisível PARA SEMPRE — o
+  // jogador tocava no mini player e nada aparecia. Nasce visível; a escala e o
+  // desfoque continuam como enfeite, e somem sozinhos se a animação não rodar.
+  const entradaInicial = useMemo(() => {
+    const { opacity: _opacidade, ...resto } = mov.entrada.initial as Record<string, unknown>;
+    return resto;
+  }, [mov]);
+  // Rede de segurança do FECHAMENTO: quando a entrada não roda, a saída também
+  // não termina, e o `AnimatePresence` segura o nó na tela indefinidamente
+  // (medido: mais de 12,5 s). Se a camada deveria estar fechada e ainda está
+  // montada 1 s depois — bem além dos ~210 ms da saída —, desmonta a camada
+  // inteira, o que leva o nó junto.
+  const [montarCamada, setMontarCamada] = useState(aberto);
+  useEffect(() => {
+    if (aberto) {
+      setMontarCamada(true);
+      return;
+    }
+    const t = window.setTimeout(() => setMontarCamada(false), 1000);
+    return () => window.clearTimeout(t);
+  }, [aberto]);
   // Mudou de tela com a camada aberta (ex.: tocou na barra lateral do
   // computador, que fica visível ao lado): a camada sai junto.
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -88,6 +113,7 @@ export function PlayerExpandidoBeta({
 
   return (
     <>
+      {montarCamada && (
       <AnimatePresence>
         {aberto && (
           <motion.section
@@ -96,7 +122,7 @@ export function PlayerExpandidoBeta({
             aria-modal="true"
             aria-label="Tocando agora"
             data-tocando-agora=""
-            initial={mov.entrada.initial as any}
+            initial={entradaInicial as any}
             animate={mov.entrada.animate as any}
             exit={mov.saida as any}
             onAnimationComplete={() => setAssentou(true)}
@@ -240,6 +266,7 @@ export function PlayerExpandidoBeta({
           </motion.section>
         )}
       </AnimatePresence>
+      )}
       {/* O ⋯ daqui fecha também o "Tocando agora" antes de ir ao Fórum. */}
       <MenuFaixa c={c} aberto={aberto && menu !== null} aoFechar={() => setMenu(null)} origem={menu} navegar={(depois) => fechar(depois)} />
     </>
