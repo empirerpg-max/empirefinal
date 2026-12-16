@@ -2919,7 +2919,7 @@ export async function publicarFaixaPendenteController(request: Request): Promise
     // avisa explicitamente no retorno pro front mostrar, sem bloquear o
     // tópico que já foi criado de verdade (não dá pra desfazer isso, e o
     // tópico publicado é mais importante que travar a resposta).
-    const avisoCharts = !edicaoChartsRowIndex
+    let avisoCharts = !edicaoChartsRowIndex
       ? "Tópico publicado, mas não achei a linha dessa faixa em EDIÇÃO CHARTS — fala com o suporte pra conferir os charts dela."
       : undefined;
     await registrarInfosMusicas({ fullTitle, capaUrl: capaFinal });
@@ -2928,7 +2928,10 @@ export async function publicarFaixaPendenteController(request: Request): Promise
     // cruzar com comentários/REGISTRO/Shop-Info-Visual depois de publicada.
     let codigoUnicoFinal = (row[25] || "").trim();
     if (edicaoChartsRowIndex) {
-      const codigoGerado = await lerCodigoUnicoGerado(edicaoChartsRowIndex);
+      // garantirCodigoUnicoNaEdicaoCharts (e não lerCodigoUnicoGerado): quando
+      // a ARRAYFORMULA de BD não calculou aquela linha (caso Sparks), cai pro
+      // código que a fórmula daria em vez de voltar vazio.
+      const codigoGerado = await garantirCodigoUnicoNaEdicaoCharts(edicaoChartsRowIndex);
       if (codigoGerado) {
         codigoUnicoFinal = codigoGerado;
         await googleSheetsService.principal
@@ -2937,6 +2940,24 @@ export async function publicarFaixaPendenteController(request: Request): Promise
             console.warn("[publicarFaixaPendenteController] Erro ao copiar Código único:", err),
           );
       }
+    }
+    // Último `if` mudo desta família: sem Código único a faixa publicada não
+    // entra nos charts, não cruza comentários/REGISTRO e nem sequer é
+    // espelhada no D1 (o upsert abaixo é condicionado a ele). Antes isso
+    // passava batido com "success: true".
+    if (!codigoUnicoFinal) {
+      registrarLogSistema({
+        categoria: "Falha de escrita",
+        oQueAconteceu: `Faixa "${fullTitle}" foi publicada (tópico criado) mas ficou SEM Código único — EDIÇÃO CHARTS linha ${edicaoChartsRowIndex ?? "não encontrada"}.`,
+        onde: "publicarFaixaPendenteController",
+        causaProvavel:
+          "A linha da faixa em EDIÇÃO CHARTS não foi encontrada, ou a fórmula de BD não calculou naquela linha.",
+        comoResolver:
+          "Rode /api/gestao/admin/conferir-albuns e /api/gestao/admin/reparar-musicas-sem-codigo; confira a linha da faixa em EDIÇÃO CHARTS.",
+      }).catch(() => {});
+      avisoCharts =
+        avisoCharts ||
+        "Tópico publicado, mas essa faixa ficou sem Código único — fala com o suporte pra conferir os charts dela.";
     }
 
     // Espelho best-effort pra `musicas` D1 — essa faixa já existia lá desde
@@ -3241,17 +3262,28 @@ export async function completarAlbumExistente(body: SubstituirAlbumPayload) {
   let resultadosFaixasExistentes: { titulo: string; ok: boolean; criada: boolean }[] = [];
   let codigosFaixasIneditas: { num: number; disco: number; titulo: string; codigoUnico: string }[] =
     [];
+  // Mesma porta do bug do pré-flourish, pelo outro lado: "adicionar faixa a
+  // álbum já lançado" também joga fora o estado das faixas inéditas. Sem
+  // isso, uma faixa que não entrou em EDIÇÃO CHARTS some calada DE NOVO e a
+  // coluna E ainda é somada pelo número PEDIDO de faixas (não pelo gravado),
+  // deixando o álbum dizendo ter mais faixas do que tem.
+  let avisoFaixas: string | null = null;
+  let faixasIneditasGravadas = 0;
   if (novasFaixas.length > 0) {
-    ({ resultadosFaixasExistentes, codigosFaixasIneditas } = await processarFaixasDoAlbum(
-      novasFaixas,
-      albumFullTitle,
-      artistaAlbum,
-      novaCapaUrl,
-      jogadorId,
-      dataFormatada,
-      weeksOverride,
-      albumTopicId,
-    ));
+    ({ resultadosFaixasExistentes, codigosFaixasIneditas, avisoFaixas, faixasIneditasGravadas } =
+      await processarFaixasDoAlbum(
+        novasFaixas,
+        albumFullTitle,
+        artistaAlbum,
+        novaCapaUrl,
+        jogadorId,
+        dataFormatada,
+        weeksOverride,
+        albumTopicId,
+      ));
+    // Só conta o que FICOU gravado de verdade.
+    const existentesOk = resultadosFaixasExistentes.filter((f) => f.ok).length;
+    const faixasGravadas = faixasIneditasGravadas + existentesOk;
 
     // Soma a quantidade de faixas novas ao total já registrado em
     // "EDIÇÃO CHARTS ÁLBUMS" (coluna E), em vez de sobrescrever.
@@ -3265,7 +3297,7 @@ export async function completarAlbumExistente(body: SubstituirAlbumPayload) {
         await googleSheetsService.edicaoCharts.updateValues(
           "EDIÇÃO CHARTS ÁLBUMS",
           `E${edicaoRowIndex}`,
-          [[String(totalAtual + novasFaixas.length)]],
+          [[String(totalAtual + faixasGravadas)]],
         );
       }
     } catch (err) {
@@ -3310,6 +3342,9 @@ export async function completarAlbumExistente(body: SubstituirAlbumPayload) {
   }
   if (faixasFalhas.length > 0) {
     mensagem += ` Falha ao vincular: "${faixasFalhas.join('", "')}".`;
+  }
+  if (avisoFaixas) {
+    mensagem += ` ${avisoFaixas}`;
   }
 
   return { titulo: albumFullTitle, mensagem, faixasCriadas, faixasFalhas, codigosFaixasIneditas };
