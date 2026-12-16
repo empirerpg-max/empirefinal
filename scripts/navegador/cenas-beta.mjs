@@ -235,6 +235,29 @@ export const TELAS_NOVAS = [
     await page.getByRole('button', { name: /^Aparência/ }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
+  // Fase 8, entrega 1 (16/12): a tela "Nova música" do Beta. Três cenas, porque auditoria só mede
+  // cena cadastrada e as FOLHAS da tela nunca seriam medidas pela URL sozinha — e é dentro delas que
+  // moram as peças importadas da tela de hoje (FocoSelect traz os próprios textos de erro, nunca
+  // conferidos no claro) e o resumo do duplo aviso.
+  { nome: 'gestao-nova-musica', url: '/empire-play/gestao?tab=musica', dados: true },
+  { nome: 'gestao-nova-musica-foco', url: '/empire-play/gestao?tab=musica', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="nova-musica"]');
+    await tela.getByRole('button', { name: 'Editar foco do lançamento' }).click();
+    await page.getByRole('dialog', { name: 'Foco do lançamento' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-nova-musica-confirmar', url: '/empire-play/gestao?tab=musica', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="nova-musica"]');
+    await tela.getByRole('textbox', { name: 'Título da música' }).fill('Faixa Nova');
+    await tela.getByRole('button', { name: 'Editar foco do lançamento' }).click();
+    const folhaFoco = page.getByRole('dialog', { name: 'Foco do lançamento' });
+    await folhaFoco.waitFor({ timeout: 6000 });
+    await folhaFoco.getByRole('combobox', { name: 'Foco do lançamento' }).selectOption('GLOBAL');
+    await folhaFoco.getByRole('button', { name: 'Pronto' }).click();
+    await tela.getByRole('button', { name: 'Publicar', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Confirmar publicação' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-aparencia', url: '/empire-play', abrirFolha: async (page) => {
     await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
     await page.getByRole('button', { name: /^Aparência/ }).click();
