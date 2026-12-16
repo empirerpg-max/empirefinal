@@ -113,11 +113,19 @@ Duas consequências:
    Cadastrar a cena de cada uma **antes** de redesenhar dá o número "antes" que eu
    pedi acima, de graça.
 
-**Primeira coisa a fazer na fase, antes de desenhar:** rodar
-`node scripts/navegador/tv-beta-auditoria.mjs` numa máquina limpa e me dizer o
-número de hoje. O 1608/1768 é de 15/12, de antes da fase 7 e das minhas correções
-de 16/12 (a prova da sonda de contraste passou de 19/21 para 22/22), então ele já
-não é a referência. Sem esse número não dá para provar melhora nenhuma.
+**O número de hoje, medido em 16/12 (parcial).** Rodei
+`node scripts/navegador/tv-beta-auditoria.mjs` depois do merge; o navegador local
+caiu perto do fim, então a rodada parou em **1.335 vereditos dos 1.768**, com
+**1.197 OK e 138 falhas**: 89 de alvo de toque, 40 de contraste AA e 9 de texto
+cortado. As duas contagens que já fecharam — **89 de alvo de toque e 9 de texto
+cortado** — são exatamente as de 15/12, então **não há regressão**; o contraste
+parou em 40 das 62 porque a rodada não chegou ao fim.
+
+**Primeira coisa a fazer na fase, antes de desenhar:** rodar essa auditoria inteira
+numa máquina limpa e me dar o número fechado. Vale lembrar que o 1608/1768 é de
+15/12, de antes da fase 7 e das correções de 16/12 (a prova da sonda de contraste
+passou de 19/21 para 22/22), então o número fechado de hoje é que vira a
+referência — sem ele não dá para provar melhora nenhuma.
 
 ## Pendências que ficam (nenhuma é desta fase, a menos que eu diga)
 
