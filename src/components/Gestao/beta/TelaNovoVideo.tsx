@@ -308,8 +308,13 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
                     if (f) void e.porCapa(f);
                   }}
                 />
-                <label htmlFor="novo-video-capa" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
-                  <span className="min-w-0 truncate">{e.previaCapa ? "Trocar a capa" : "Selecionar a capa"}</span>
+                {/* Sem `truncate` de propósito: em 320 px o rótulo "Selecionar a capa" pede 114 px e
+                    só sobram ~106 px ao lado da prévia 16:9, então o texto saía cortado com "…" —
+                    o que o CLAUDE.md não aceita. Sem o `truncate` ele quebra em duas linhas e o
+                    `min-h-11` do BOTAO_SEC mantém o alvo de toque. Achado da auditoria da cena
+                    `gestao-novo-video-confirmar` em 320 px (17/12). */}
+                <label htmlFor="novo-video-capa" className={`${BOTAO_SEC} max-w-full cursor-pointer py-1.5 text-center leading-tight`}>
+                  <span className="min-w-0">{e.previaCapa ? "Trocar a capa" : "Selecionar a capa"}</span>
                 </label>
               </div>
             </div>

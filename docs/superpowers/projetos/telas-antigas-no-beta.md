@@ -290,3 +290,33 @@ A esteira (`conferir-tv.sh`) ganhou a etapa "novo vídeo no Beta (fase 8)".
 | `tema.mjs` | **TUDO OK — 69/69** |
 | `cor-sem-token --conferir` | OK, 850 classes (não subiu) |
 | `Gestao.tsx` vs `main` | 0 linhas de diff |
+
+## Achados da auditoria das cenas novas (17/12) — nenhum consertado sem o OK do dono
+
+A entrega 2 cadastrou a primeira cena que **abre o modal de recorte** (`ImageCropModal`). Ele
+nunca tinha sido medido, porque nenhuma cena o abria — nem a da Nova música, nem a tela de hoje.
+Agora que foi, apareceram três coisas, **todas em `src/components/ImageCropModal.tsx`, arquivo
+do app original**, que a tela de hoje, a Nova música (entrega 1, já no main) e a Novo vídeo usam
+igualmente:
+
+1. **O título do modal some no tema claro.** `ImageCropModal.tsx:190` tem
+   `<h3 className="text-sm font-black text-white">`, cor crua, dentro de um cartão
+   `bg-fundo-neutro-900`. Esse token vale `oklch(20.5% 0 0)` no escuro e **`#ffffff` no claro**
+   (`styles.css:704` e `:1130`), então no claro é **branco sobre branco: contraste 1,00:1**.
+   A auditoria mediu isso na cena `gestao-novo-video-recorte`. É uma linha de conserto
+   (`text-white` → `text-foreground`), mas é arquivo do app original e precisa do OK do dono.
+2. **Alvos de toque abaixo de 44 px**, nos dois temas e em todas as larguras: o ✕ de 32×32, o
+   slider de 160×16, "Cancelar" 78×36, "Usar original" 99×36 e "SALVAR ALTERAÇÕES" 160×36.
+3. **Contraste do texto de ajuda no escuro**: "Arraste pra posicionar, use o zoom…",
+   `text-texto-secundario-2`, 11 px, **3,78:1**. É da família que o dono decidiu em 13/12 não
+   mexer (contraste do app escuro).
+
+As demais falhas de contraste no claro na mesma cena são **artefato da sonda**: ela mede o texto
+da página que fica ATRÁS do véu do modal (`bg-veu-85`), que ninguém lê.
+
+### Consertado nesta entrega (era da tela nova)
+
+**"Selecionar a capa" saía cortado com "…" em 320 px.** Ao lado da prévia 16:9 sobravam ~106 px e
+o rótulo pedia 114. Tirado o `truncate` do rótulo (`TelaNovoVideo.tsx`): o texto quebra em duas
+linhas e o `min-h-11` do `BOTAO_SEC` mantém o alvo de toque. A auditoria do escuro caiu de 7
+falhas para 6 e a do claro de 11 para 10 — a diferença é exatamente esta.
