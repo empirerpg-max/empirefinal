@@ -201,8 +201,13 @@ teste na tarefa que é dona do código:
       botão Publicar** (foi o achado Important da revisão da entrega 1 — nasce certo aqui).
 - [ ] POST no endpoint escolhido pelo interruptor; **falhou depois de o vídeo subir →
       `descartarVideoEnviado(videoEnviadoAgora)`** (caso 3).
-- [ ] Sucesso: a mensagem certa das três, **com o `warning` do servidor junto** (caso 7), e o
-      formulário limpo menos o artista.
+- [ ] Sucesso: a mensagem certa das três, **com o `warning` do servidor junto** (caso 7) — o
+      warning vem em **`data.data?.warning`**, não em `data.warning`.
+- [ ] **A limpeza do formulário copia a de hoje, que é parcial** (`Gestao.tsx:1317`). Limpa:
+      título, busca de música, músicas vinculadas, capa (arquivo, URL e prévia), arquivo de
+      vídeo, participantes, data do material antigo, interruptor do programa e data do programa.
+      **NÃO limpa:** artista, categoria, descrição, link do vídeo e o próprio interruptor
+      "material antigo". Fiel: fazer igual, nem mais nem menos.
 - [ ] **Dois toques = um POST** (caso 6).
 - [ ] Verificações nos dois temas · commit.
 
