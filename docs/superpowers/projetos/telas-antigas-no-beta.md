@@ -421,3 +421,37 @@ botão com texto do CLAUDE.md. Pré-existente, nada a ver com esta entrega. **N�
 
 Na captura do claro, "Editar imagem do post" aparece preto sobre branco, legível. Era o
 `text-white` sobre `bg-fundo-neutro-900` (`#ffffff` no claro) que ficava invisível.
+
+### Os dois consertados em 17/12, com o OK do dono ("Sim")
+
+**1. A pílula marcada agora inverte as cores do cartão, nos dois temas.**
+`bg-white text-black` → **`bg-texto-principal text-fundo-neutro-900`**. É o par simétrico: o
+cartão do modal é `bg-fundo-neutro-900`, então a pílula escolhida veste o contrário dele.
+Medido depois, no navegador:
+
+| | antes (claro) | depois (claro) | escuro antes | escuro depois |
+|---|---|---|---|---|
+| fundo da pílula | `rgb(255,255,255)` | **`rgb(22,19,31)`** | `rgb(255,255,255)` | **`rgb(255,255,255)`** |
+| cartão atrás | `rgb(255,255,255)` | `rgb(255,255,255)` | `oklch(0.205 0 0)` | `oklch(0.205 0 0)` |
+
+No claro deixou de ser branco-sobre-branco; **no escuro o fundo continua o mesmo `#ffffff`**,
+porque `--texto-principal` vale `var(--color-white)` lá. Só o texto da pílula passou de `#000000`
+para `oklch(0.205 0 0)` no escuro — sobre branco, 21:1 vira ~17:1, os dois muito acima de AA.
+Duas cores cruas a menos: `cor-sem-token` caiu de 430 para **428**.
+
+**2. "SALVAR ALTERAÇÕES" cabe dentro do modal.** `flex-wrap` no rodapé e no grupo de botões: os
+três tinham `whitespace-nowrap` e nada podia encolher, então o botão saía pela direita. Medido:
+
+| | antes | depois |
+|---|---|---|
+| direita do botão | x=419 | **x=334** |
+| direita do cartão | x=374 | x=374 |
+| **escapa** | **+45 px** | **−40 px (sobra dentro)** |
+
+Em tela larga nada muda, porque cabe tudo numa linha; em 390 px o botão desce em vez de sair do
+modal. Por não ser troca de cor, está escrito em `EXCECOES` do `original-intocado.test.ts`.
+
+**Verificado depois dos dois:** roteiro `gestao-novo-video.mjs` **398/398, 0 falhas**;
+`original-intocado` **197/197, 0 fail**; 45 testes puros; `unslop-detector` 33/33;
+`anterior-igual` **0 diferenças em 20 combinações** (com `/social`, que é onde essas pílulas
+aparecem — só o composer passa `proporcoes`).
