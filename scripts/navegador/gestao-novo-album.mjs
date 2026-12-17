@@ -232,10 +232,205 @@ async function secaoAlbum(tema) {
 }
 for (const tema of TEMAS) await secaoAlbum(tema);
 
+// ---- Tarefas 5 e 6: editor de uma faixa (inédita e existente) -------------------------------
+const CHART = [
+  { label: `${ARTISTA} - Hit Um`, artist: ARTISTA, title: 'Hit Um' },
+  { label: `${ARTISTA} - Hit Dois`, artist: ARTISTA, title: 'Hit Dois' },
+  { label: `${OUTRO} - Outra Canção`, artist: OUTRO, title: 'Outra Canção' },
+  { label: 'Estranho Qualquer - Alheia', artist: 'Estranho Qualquer', title: 'Alheia' },
+  ...Array.from({ length: 25 }, (_, i) => ({ label: `${ARTISTA} - Lote ${i + 1}`, artist: ARTISTA, title: `Lote ${i + 1}` })),
+];
+const DADOS_CHART = { ...DADOS, '/api/gestao/musicas-em-chart': { success: true, data: CHART } };
+const TIPOS_SINGLE_ESPERADOS = ['PÓS-ALBUM REMIX', 'LEAD SINGLE REMIX', 'LEAD SINGLE', 'TRACKLIST ALBUM'];
+
+async function secaoFaixa(tema) {
+  const pre = `${tema.padEnd(6)} Faixa`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+
+  {
+    const { page, ctx, erros, tela } = await abrirTela(tema, '/empire-play/gestao?tab=album', DADOS_CHART);
+    const faixa = (n) => tela.locator(`[data-faixa="${n}"]`);
+    const f1 = faixa(1);
+    checar((await tela.locator('[data-faixa]').count()) === 3, 'começa com 3 faixas, uma peça por faixa');
+    checar((await f1.getAttribute('data-lado')) === 'inedita', 'a faixa nasce inédita ("Música Não Existente")');
+    checar((await f1.getByRole('button', { name: 'Música Não Existente' }).count()) === 1, 'o botão mostra "Música Não Existente"');
+
+    // ---- inédita
+    const titulo = f1.getByRole('textbox', { name: 'Título da faixa #1' });
+    checar((await titulo.getAttribute('placeholder')) === 'Título da faixa #1', 'placeholder "Título da faixa #1"');
+    await titulo.fill('Minha Inédita');
+    checar((await titulo.inputValue()) === 'Minha Inédita', 'o título digitado fica');
+
+    // tipo de single: os 12 de hoje (a lista vem de TIPOS_SINGLE); padrão TRACKLIST ALBUM
+    checar((await f1.innerText()).includes('TRACKLIST ALBUM'), 'tipo de single começa em TRACKLIST ALBUM');
+    checar((await f1.innerText()).includes('SOLO'), 'tipo de música começa em SOLO');
+    await tocar(f1.getByRole('button', { name: 'Editar tipo de single da faixa #1' }));
+    const folhaS = page.getByRole('dialog', { name: 'Tipo de single' });
+    await folhaS.waitFor({ timeout: 5000 }).catch(() => {});
+    const opsS = await folhaS.locator('[data-opcao]').evaluateAll((els) => els.map((x) => x.getAttribute('data-opcao')));
+    checar(opsS.length === 12, `a folha de tipo de single lista 12 opções (veio ${opsS.length})`);
+    checar(TIPOS_SINGLE_ESPERADOS.every((t) => opsS.includes(t)), 'inclui os longos PÓS-ÁLBUM REMIX e LEAD SINGLE REMIX');
+    // rótulo longo cabe na linha da folha, sem "…"
+    const cortou = await folhaS.locator('[data-opcao]').evaluateAll((els) => els.filter((b) => { const r = b.lastElementChild; return r.scrollWidth > r.clientWidth + 1; }).map((b) => b.getAttribute('data-opcao')));
+    checar(cortou.length === 0, `390 px: nenhuma opção de single sai cortada (${cortou})`);
+    await folhaS.locator('[data-opcao="LEAD SINGLE"]').click();
+    await page.waitForTimeout(600);
+    checar((await page.getByRole('dialog', { name: 'Tipo de single' }).count()) === 0, 'escolher o tipo de single fecha a folha');
+    checar((await f1.innerText()).includes('LEAD SINGLE'), 'o tipo de single escolhido aparece na faixa');
+
+    await tocar(f1.getByRole('button', { name: 'Editar tipo de música da faixa #1' }));
+    const folhaM = page.getByRole('dialog', { name: 'Tipo de música' });
+    await folhaM.waitFor({ timeout: 5000 }).catch(() => {});
+    checar((await folhaM.locator('[data-opcao]').count()) === 4, 'a folha de tipo de música lista 4 opções');
+    await folhaM.locator('[data-opcao]').nth(1).click();
+    await page.waitForTimeout(600);
+
+    // áudio: link OU arquivo, alternativos
+    const link = f1.getByRole('textbox', { name: 'Link do áudio da faixa #1' });
+    checar((await link.getAttribute('placeholder')) === 'Link do Drive ou YouTube (áudio)', 'placeholder do link de áudio');
+    await link.fill('https://youtu.be/abc');
+    checar((await link.inputValue()) === 'https://youtu.be/abc', 'o link fica no campo');
+    checar((await f1.innerText()).includes('Upload de arquivo local'), 'o botão do arquivo diz "Upload de arquivo local"');
+    await f1.locator('input[type="file"]').setInputFiles({ name: 'faixa1.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('x') });
+    await page.waitForTimeout(300);
+    checar((await f1.innerText()).includes('Selecionado: faixa1.mp3'), 'com arquivo, o botão mostra "Selecionado: faixa1.mp3"');
+
+    // participantes: até 5
+    const add = f1.getByRole('button', { name: 'Adicionar participante' });
+    checar((await add.count()) === 1, 'sem participante, "Adicionar participante" aparece');
+    for (let i = 0; i < 5; i++) {
+      if ((await add.count()) === 0) break;
+      await tocar(add);
+      await page.waitForTimeout(150);
+    }
+    const nPart = await f1.locator('button[aria-label^="Remover participante"]').count();
+    checar(nPart === 5, `o limite é 5 participantes (veio ${nPart})`);
+    checar((await add.count()) === 0, 'com 5, "Adicionar participante" some');
+    await f1.getByRole('textbox', { name: 'Participante #2 da faixa #1' }).fill('Fulano');
+    await tocar(f1.getByRole('button', { name: 'Remover participante #1 da faixa #1' }));
+    await page.waitForTimeout(200);
+    checar((await f1.locator('button[aria-label^="Remover participante"]').count()) === 4, 'remover tira um participante');
+    checar((await add.count()) === 1, 'com 4, "Adicionar participante" volta');
+    checar((await f1.getByRole('textbox', { name: 'Participante #1 da faixa #1' }).inputValue()) === 'Fulano', 'remover o primeiro deixa o segundo no lugar');
+    checar((await tela.locator('[data-faixa="2"]').locator('button[aria-label^="Remover participante"]').count()) === 0, 'participantes da faixa 1 não vazam para a faixa 2');
+
+    // letra, tópico, foco
+    const letra = f1.getByRole('textbox', { name: 'Letra da faixa #1' });
+    checar((await letra.getAttribute('placeholder')) === 'Letra da música (opcional)', 'placeholder da letra');
+    await letra.fill('la la la');
+    const topico = f1.getByRole('checkbox');
+    checar((await f1.innerText()).includes('Abrir tópico próprio pra essa faixa no fórum (senão ela fica só dentro do álbum)'), 'texto da caixa de tópico');
+    checar((await f1.locator('[data-bloco="foco"]').count()) === 0, 'sem tópico, não pede foco');
+    await topico.check();
+    await page.waitForTimeout(200);
+    checar((await f1.locator('[data-bloco="foco"]').count()) === 1, 'inédita + tópico + tipo ≠ TRACKLIST ALBUM: pede o foco');
+    // ATENÇÃO (armadilha medida neste roteiro): `innerText` devolve o texto JÁ TRANSFORMADO pelo
+    // CSS. Este rótulo tem `uppercase`, então innerText dá "FOCO DO LANÇAMENTO" e um
+    // includes('Foco do lançamento') falha mesmo com a tela certa. Para rótulo com uppercase,
+    // use `textContent` (texto do DOM, sem a transformação).
+    checar(((await f1.locator('[data-bloco="foco"]').textContent()) || '').includes('Foco do lançamento'), 'o bloco se chama "Foco do lançamento"');
+    // voltar para TRACKLIST ALBUM tira o foco
+    await tocar(f1.getByRole('button', { name: 'Editar tipo de single da faixa #1' }));
+    await page.getByRole('dialog', { name: 'Tipo de single' }).locator('[data-opcao="TRACKLIST ALBUM"]').click();
+    await page.waitForTimeout(600);
+    checar((await f1.locator('[data-bloco="foco"]').count()) === 0, 'tipo TRACKLIST ALBUM: o foco some');
+    // faixas vizinhas continuam intocadas
+    checar((await tela.locator('[data-faixa="2"]').getByRole('textbox', { name: 'Título da faixa #2' }).inputValue()) === '', 'a faixa 2 não herdou nada da 1');
+
+    // ---- alternar limpa o título
+    await tocar(f1.getByRole('button', { name: 'Música Não Existente' }));
+    await page.waitForTimeout(250);
+    checar((await f1.getAttribute('data-lado')) === 'existente', 'o botão vira a faixa para "Música Existente"');
+    checar((await f1.getByRole('button', { name: 'Música Existente' }).count()) === 1, 'o botão passa a dizer "Música Existente"');
+    checar((await f1.locator('[data-titulo-escolhido]').count()) === 0, 'virar limpa o título digitado');
+    const busca = f1.getByRole('textbox', { name: /Buscar música já lançada/ });
+    checar((await busca.getAttribute('placeholder')) === 'Busque a música já lançada nos charts...', 'placeholder da busca nos charts');
+    checar((await f1.locator('[data-resultados]').count()) === 0, 'busca vazia não mostra lista');
+
+    // ---- existente: busca com resultado (só artistas do jogador) e sem resultado
+    await busca.fill('hit');
+    await page.waitForTimeout(250);
+    const res = await f1.locator('[data-resultado]').evaluateAll((els) => els.map((x) => x.getAttribute('data-resultado')));
+    checar(JSON.stringify(res) === JSON.stringify([`${ARTISTA} - Hit Um`, `${ARTISTA} - Hit Dois`]), `a busca "hit" acha os 2 do jogador (veio ${res})`);
+    await busca.fill('alheia');
+    await page.waitForTimeout(250);
+    checar((await f1.locator('[data-resultado]').count()) === 0, 'música de artista que não é do jogador não aparece');
+    checar((await f1.innerText()).includes('Nenhuma música encontrada nos charts.'), 'sem resultado: "Nenhuma música encontrada nos charts."');
+    await busca.fill('lote');
+    await page.waitForTimeout(250);
+    checar((await f1.locator('[data-resultado]').count()) === 20, 'no máximo 20 resultados (25 batem)');
+    await busca.fill('HIT UM');
+    await page.waitForTimeout(250);
+    checar((await f1.locator('[data-resultado]').count()) === 1, 'a busca não diferencia maiúsculas');
+    await tocar(f1.locator('[data-resultado]').first());
+    await page.waitForTimeout(250);
+    checar((await f1.locator('[data-titulo-escolhido]').innerText()) === `${ARTISTA} - Hit Um`, 'escolher mostra o título escolhido');
+    checar((await f1.locator('[data-resultados]').count()) === 0 && (await f1.getByRole('textbox').count()) === 0, 'escolhido: some a busca');
+    await tocar(f1.getByRole('button', { name: 'Trocar', exact: true }));
+    await page.waitForTimeout(250);
+    checar((await f1.locator('[data-titulo-escolhido]').count()) === 0 && (await busca.inputValue()) === '', '"Trocar" limpa título e busca e volta ao campo de busca');
+
+    // escolher e virar para inédita: o título escolhido não vaza para o campo de título
+    await busca.fill('dois');
+    await tocar(f1.locator('[data-resultado]').first());
+    await tocar(f1.getByRole('button', { name: 'Música Existente' }));
+    await page.waitForTimeout(250);
+    checar((await f1.getByRole('textbox', { name: 'Título da faixa #1' }).inputValue()) === '', 'virar para inédita limpa o título escolhido');
+    checar(await tela.evaluate((t) => t.scrollWidth <= t.clientWidth + 1), 'nada estoura a largura da tela');
+    checar(erros.length === 0, `sem erro de JavaScript${erros.length ? ' — ' + erros[0] : ''}`);
+    await ctx.close();
+  }
+
+  // falha ao carregar os charts: erro visível com "tentar de novo", não lista vazia muda
+  {
+    const quebrado = { ...DADOS_CHART, '/api/gestao/musicas-em-chart': { success: false } };
+    const { page, ctx, tela } = await abrirTela(tema, '/empire-play/gestao?tab=album', quebrado);
+    const f1 = tela.locator('[data-faixa="1"]');
+    await tocar(f1.getByRole('button', { name: 'Música Não Existente' }));
+    await page.waitForTimeout(400);
+    checar((await f1.innerText()).toLowerCase().includes('tentar'), 'charts que falham ao carregar mostram o erro com opção de tentar de novo');
+    await ctx.close();
+  }
+
+  // 320 px: rótulos longos inteiros, nada estoura
+  {
+    const { page, ctx, tela } = await abrirTela(tema, '/empire-play/gestao?tab=album', DADOS_CHART, null, 320);
+    const f1 = tela.locator('[data-faixa="1"]');
+    const medir = (loc) => loc.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const filhos = [...b.querySelectorAll('*')].filter((x) => x.children.length === 0);
+      return { dentro: r.left >= 0 && r.right <= window.innerWidth + 0.5, cortado: filhos.some((x) => x.scrollWidth > x.clientWidth + 1 || getComputedStyle(x).textOverflow === 'ellipsis') };
+    });
+    let m = await medir(f1.locator('[data-alternar]'));
+    checar(m.dentro && !m.cortado, '320 px: "Música Não Existente" cabe inteiro no botão');
+    await tocar(f1.getByRole('button', { name: 'Editar tipo de single da faixa #1' }));
+    const folha = page.getByRole('dialog', { name: 'Tipo de single' });
+    await folha.waitFor({ timeout: 5000 }).catch(() => {});
+    const cortadas = await folha.locator('[data-opcao]').evaluateAll((els) => els.filter((b) => { const r = b.lastElementChild; return r.scrollWidth > r.clientWidth + 1; }).map((b) => b.getAttribute('data-opcao')));
+    checar(cortadas.length === 0, `320 px: PÓS-ÁLBUM REMIX e LEAD SINGLE REMIX inteiros na folha (cortadas: ${cortadas})`);
+    await folha.locator('[data-opcao="LEAD SINGLE REMIX"]').click();
+    await page.waitForTimeout(600);
+    const linha = await f1.locator('b', { hasText: 'LEAD SINGLE REMIX' }).first().evaluate((b) => b.scrollWidth <= b.clientWidth + 1);
+    checar(linha, '320 px: o valor "LEAD SINGLE REMIX" aparece inteiro na linha da faixa');
+    await tocar(f1.getByRole('checkbox'));
+    m = await medir(f1.locator('[data-bloco="foco"]'));
+    checar(m.dentro, '320 px: o foco cabe na tela');
+    await tocar(f1.getByRole('button', { name: 'Música Não Existente' }));
+    await page.waitForTimeout(250);
+    m = await medir(f1.locator('[data-alternar]'));
+    checar(m.dentro && !m.cortado, '320 px: "Música Existente" cabe inteiro no botão');
+    await f1.getByRole('textbox', { name: /Buscar música já lançada/ }).fill('lote');
+    await page.waitForTimeout(250);
+    checar(await tela.evaluate((t) => t.scrollWidth <= t.clientWidth + 1), '320 px: nada estoura a largura da tela');
+    await ctx.close();
+  }
+}
+for (const tema of TEMAS) await secaoFaixa(tema);
+
 await browser.close();
 if (falhas.length) {
   console.log(`\n${falhas.length} FALHA(S):`);
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve (Registrar e Retroativo; Substituir fica na de hoje) e a seção O álbum funciona, nos temas: ${TEMAS.join(', ')}.`);
+console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve (Registrar e Retroativo; Substituir fica na de hoje) a seção O álbum e o editor de faixa (inédita e existente) funcionam, nos temas: ${TEMAS.join(', ')}.`);

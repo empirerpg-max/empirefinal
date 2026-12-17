@@ -13,7 +13,8 @@ import { ScrollRow } from "@/components/ScrollRow";
 import { IndicadorPilula, RotuloPilula, classePilula } from "@/components/Casca/FileiraSecao";
 import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { TIPOS_ALBUM } from "@/lib/gestao/novoAlbum";
+import { TIPOS_ALBUM, ehRetroativo, faixaExigeFoco } from "@/lib/gestao/novoAlbum";
+import { FaixaAlbum } from "./FaixaAlbum";
 import { useNovoAlbum } from "./useNovoAlbum";
 
 export function TelaNovoAlbum({ artistaInicial, retroativoInicial = false }: { artistaInicial?: string; retroativoInicial?: boolean }) {
@@ -86,6 +87,25 @@ export function TelaNovoAlbum({ artistaInicial, retroativoInicial = false }: { a
               </div>
             ))}
           </ScrollRow>
+        </div>
+      </Secao>
+
+      {/* Lista provisória: uma FaixaAlbum por faixa. A Tarefa 7 troca por quantidade, lista rolável e disco. */}
+      <Secao titulo="Faixas">
+        <div data-bloco="faixas" className="min-w-0 space-y-3">
+          {e.faixas.map((f, i) => (
+            <FaixaAlbum
+              key={i}
+              faixa={f}
+              aoMudar={(patch) => e.mudarFaixa(i, patch)}
+              focoObrigatorio={faixaExigeFoco(f, ehRetroativo(e))}
+              musicasChart={e.musicasChart}
+              erroChart={e.erroChart}
+              carregandoChart={e.carregandoChart}
+              aoRecarregarChart={e.recarregarChart}
+              artistasConhecidos={e.artistasConhecidos}
+            />
+          ))}
         </div>
       </Secao>
 
