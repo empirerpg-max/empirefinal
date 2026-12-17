@@ -856,6 +856,58 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 17/12 — o botão "Publicar faixa" que virou deslize, e os roteiros órfãos
+
+**Pedido do dono:** investigar as duas etapas vermelhas herdadas. Feito com
+`superpowers:systematic-debugging` — causa-raiz antes de qualquer conserto.
+
+**Causa-raiz.** Em 15/12 a fase 7 (`50ad2688`) trocou o BOTÃO "Publicar faixa" da folha pelo
+`GlassSlideToConfirm` do kit liquid-glass e **não tocou em roteiro nenhum** (o commit mexe em 8
+arquivos: 2 catracas de cor, a folha e os 5 do kit). Os dois roteiros que publicam faixa
+continuaram procurando `getByRole('button', { name: /^Publicar faixa$/ })`, que deixou de existir.
+Sonda na própria folha, com o app de pé:
+
+```
+DIAG {"folha":true,"alvos":[
+  {"tag":"BUTTON","role":null,"aria":"Fechar"},
+  {"tag":"DIV","role":"slider","aria":"Deslize para publicar","estado":"idle"}]}
+```
+
+**O app está certo.** Focando o controle e apertando `End`, `publicar()` roda e recusa por falta de
+foco (`erro-foco=1`, `posts=[]`, deslize de volta a `idle`) — exatamente o que o teste já esperava.
+Era roteiro envelhecido, não defeito do app.
+
+**O `editor-2-3` era consequência, não defeito segundo.** O clique que não acha nada deixa a folha
+ABERTA; o passo seguinte (`Mover imagem 2 para trás`, linha 307) estoura interceptado por ela — os
+14 "subtree intercepts pointer events" do log. Um erro, dois sintomas.
+
+**Por que ninguém viu por 2 dias:** a única coisa que conhecia o deslize,
+`scripts/navegador/prova-pecas-no-app.mjs` (fase 7), **não está na esteira** e só confere que o
+controle APARECE, nunca que ele confirma. E as esteiras de 15 e 16/12 foram cortadas pelo limite de
+2 h por comando antes dessas etapas.
+
+**Conserto** (`781e2c2d`): `confirmarDeslize()` em `comum.mjs`, usada pelos dois roteiros, com o
+rótulo num lugar só (`DESLIZE_PUBLICAR`). Usa **`End`**, que o controle trata como "vai até o fim" e
+manda no MESMO `commit()` do dedo (ver `onKeyDown` em `glass-slide-to-confirm.tsx`), em vez de
+arrastar com `mouse.move`: arrastar depende de quantos pixels por quadro o vidro (WebGL) anima e
+reprovaria em máquina lenta por motivo que não é o app.
+
+**Catraca nova** (`700e39a2`), 0 s e sem navegador, `scripts/deslize-publicar.test.ts`, na esteira
+ao lado das catracas de cor. Amarra as 4 pontas: a folha confirma com deslize; o rótulo do app é o
+mesmo de `DESLIZE_PUBLICAR`; nenhum roteiro caça mais o botão; os dois usam o ajudante. **Provada
+por mutação, uma por teste** — e em cada uma só o teste do caso reprova.
+
+**Medido:** `meus-lancamentos-2-3`, `editor-2-3` e `inventário 2+3` (246/246, 0 pendentes) verdes na
+esteira de verdade — trecho `DE=catalogo-2-3`, **14 etapas, TUDO OK**. `tsc` só com o erro antigo
+de `adminAlbunsD1Controller.ts`; 201 testes das catracas passando.
+
+**Aprendizado de processo (vai para o plano seguinte):** quem troca um CONTROLE (botão vira deslize,
+deslize vira botão) roda, no mesmo passo, os roteiros que apertam aquele controle — e, se o controle
+é novo no app, a prova dele entra na esteira, não fica num roteiro solto. Um roteiro que procura o
+que não existe mais só reprova quando alguém o roda; e uma esteira cortada pelo tempo não reprova
+nada. Pendência registrada: pôr `prova-pecas-no-app.mjs` na esteira, ou aposentá-lo agora que a
+catraca cobre o rótulo.
+
 ### 17/12 — a continuação da varredura do Modo claro NO AR (merge `c7835121`)
 
 Juntada ao `main` e publicada (deploy do GitHub Actions, run 49976721576, **success**). O que foi
