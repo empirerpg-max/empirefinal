@@ -850,6 +850,17 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --texto-azul-500: oklch(62.3% 0.214 259.815);
   --texto-ceu-300: oklch(82.8% 0.111 230.318);
   --texto-ceu-400: oklch(74.6% 0.16 232.661);
+  /* Tinta do ícone do "Pra fazer hoje" (`ListaPraFazer`, só no Beta). O anel é a MESMA cor a 13%
+     (`${cor}22` no style), então a tinta e o fundo dela andam juntos: sobre superfície escura o
+     tingido fica escuro e a cor viva contrasta; sobre superfície clara o tingido fica quase tão
+     claro quanto a cor, e o ícone some (medido em 17/12: 1,73:1 no âmbar). No ESCURO estes valores
+     são os hex de hoje, letra por letra — o escuro não muda. */
+  --tinta-pf-ambar: #f59e0b;
+  --tinta-pf-esmeralda: #10b981;
+  --tinta-pf-ceu: #0ea5e9;
+  --tinta-pf-violeta: #957AF8;
+  --tinta-pf-rosa: #ec4899;
+  --tinta-pf-rubi: #e11d48;
   --texto-esmeralda-300: oklch(84.5% 0.143 164.978);
   --texto-esmeralda-400: oklch(76.5% 0.177 163.223);
   --texto-esmeralda-400-80: color-mix(in oklab, oklch(76.5% 0.177 163.223) 80%, transparent);
@@ -1288,6 +1299,17 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   /* 14/12: era #047354 (5,41:1 na página). O selo de likes pinta esta tinta sobre o PRÓPRIO
      tingido esmeralda (`bg-fundo-esmeralda-500-20`), que compõe para ~#b9dbdb — ali dava
      3,97:1. Um tom mais fundo resolve o selo (5,15:1) e melhora todo o resto (6 a 7,6:1). */
+  /* Tinta do ícone do "Pra fazer hoje": o 800 da MESMA família da cor do item. Uma regra só, fácil
+     de estender quando nascer item novo. O anel continua sendo a cor viva a 13% (não muda), então
+     o resultado é tinta funda sobre tingido pálido. Medido contra o anel composto: âmbar 5,70:1,
+     esmeralda 6,03:1, céu 5,88:1, violeta 6,95:1, rosa 5,95:1 — todos acima dos 3:1 que borda e
+     ícone pedem, com folga, porque o ícone tem 17 px. */
+  --tinta-pf-ambar: #92400e;
+  --tinta-pf-esmeralda: #065f46;
+  --tinta-pf-ceu: #075985;
+  --tinta-pf-violeta: #5b21b6;
+  --tinta-pf-rosa: #9d174d;
+  --tinta-pf-rubi: #9f1239;
   --texto-esmeralda-400: #036045;
   --texto-esmeralda-400-80: #047354;
   --texto-esmeralda-500: #047354;
