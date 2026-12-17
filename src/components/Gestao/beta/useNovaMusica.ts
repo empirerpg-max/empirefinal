@@ -1,7 +1,7 @@
 // Estado da tela "Nova música" do Beta (fase 8). Cresce por seção: o lançamento, o chart, quem participa e os extras.
 // As regras de jogo moram em `src/lib/gestao/novaMusica.ts`; este hook só guarda o que a
 // pessoa digitou e lê o perfil, como a tela de hoje (`Gestao.tsx`, ~linha 785).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
 import { emptyExtraMaterialEditorValue, saveExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
 import { salvarFoco } from "@/lib/focoMusica";
@@ -121,6 +121,9 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [resumo, setResumo] = useState<{ label: string; valor: string }[] | null>(null);
   const nomeJogador = nomePerfil || user?.name || "Jogador";
+  // Trava de envio SÍNCRONA: `enviando` (estado) só vale no próximo render, e dois toques no mesmo instante em "Publicar agora"
+  // liam o `false` antigo e mandavam 2 POSTs. O ref muda na hora (mesma trava de `useNovoVideo`).
+  const emCurso = useRef(false);
   const jogadorId = tgId;
   const porCapa = useCallback((f: File) => {
     setCapa(f);
@@ -162,7 +165,8 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const fecharResumo = () => setResumo(null);
   // Mesma ordem do `publicarMusica` da tela de hoje (Gestao.tsx ~1064).
   const publicar = async () => {
-    if (enviando) return;
+    if (emCurso.current) return;
+    emCurso.current = true;
     setResumo(null);
     setEnviando(true);
     setErro(null);
@@ -219,6 +223,7 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
       console.error(err);
       setErro(err?.message || "Erro inesperado ao publicar música.");
     } finally {
+      emCurso.current = false;
       setEnviando(false);
       setEnvio(null);
     }
