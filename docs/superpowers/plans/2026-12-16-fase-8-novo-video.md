@@ -159,7 +159,8 @@ teste na tarefa que é dona do código:
       hoje.
 - [ ] **Artista Responsável**: dos `associatedArtists`; sem nenhum vinculado, vira texto livre
       (mesma regra da música).
-- [ ] **Título do Vídeo** com a ajuda "Certo / Errado" de hoje, **sem limpar o prefixo**.
+- [ ] **Título do Vídeo** com a ajuda de hoje, que é **só "Certo:"** (a da música tem "Certo"
+      e "Errado"; a do vídeo, não), **sem limpar o prefixo**.
 - [ ] **Categoria** (13 opções) — o `onChange` chama `aoTrocarCategoria` da Tarefa 1.
 - [ ] Verificações no roteiro para cada campo, nos dois temas · commit.
 

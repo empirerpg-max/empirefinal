@@ -121,14 +121,19 @@ vinculada virando opcional entram nesta entrega e precisam ser provados nela.
 
 ## 7. Um achado do levantamento (fora do escopo, para o dono decidir)
 
-Ao ler o `publicarVideo` de hoje inteiro, achei uma diferença entre as duas telas que **não é
-desta entrega** e que eu **não vou mexer** sem o seu OK:
+**Correção de 17/12:** escrevi primeiro que isto era mais grave do que é. Depois de ler o
+servidor, o resumo certo é este.
 
-**O título do vídeo não é limpo; o da música é.** A tela mostra a mesma ajuda nas duas
-("Certo: `Nome da música`. Errado: `Artista - Nome da música`"), mas só a música passa por
-`stripArtistPrefix` antes de ir ao servidor (`Gestao.tsx:1095`). No vídeo, o que o jogador
-digitar vai cru: se ele escrever "Fulano - Clipe X", é isso que fica gravado.
+**O título do vídeo não passa por `stripArtistPrefix`; o da música passa** (`Gestao.tsx:1095`).
+Mas **o servidor já se protege**, nos dois endpoints: `fullTitle = tituloVideo.includes(" - ")
+? tituloVideo : artista + " - " + tituloVideo` (`gestaoController.ts:1109` e
+`gestaoEmpireTvController.ts:100`). Quem digitar "Fulano - Clipe X" **não** fica com o nome
+duplicado — era isso que eu temia, e não acontece.
 
-Fiel ao que existe, a tela nova faz **igual à de hoje**: manda o título cru. Fica registrado
-como pendência; se você quiser que o vídeo limpe o prefixo igual à música, é uma linha, mas é
-mudança de comportamento do produto e precisa do seu OK.
+O resíduo é outro, bem menor: um título legítimo que contenha " - " no meio (ex.: "Parte 1 - A
+chegada") sai **sem o nome do artista** no título final, porque a guarda do servidor acha que o
+artista já está ali. É comportamento do **servidor**, igual para a tela de hoje e para a nova, e
+não muda nada nesta entrega.
+
+Fiel ao que existe, a tela nova manda o título cru, igual à de hoje. Fica registrado; se um dia
+você quiser alinhar as duas telas, o lugar de mexer é o servidor, não a tela.
