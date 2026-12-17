@@ -10,10 +10,12 @@ import {
   mensagemSucesso,
   montarPayload,
   montarResumo,
+  subirArquivosVideo,
   validarNovoVideo,
+  type EnviarVideo,
   type FormularioVideo,
 } from "./novoVideo";
-import { type ExistingTrack } from "./novaMusica";
+import { ERRO_ENVIO_PADRAO, type Enviador, type ExistingTrack } from "./novaMusica";
 
 const musica = (n: number): ExistingTrack => ({ id: String(n), title: `Faixa ${n}`, artist: "Ana" });
 
@@ -199,4 +201,98 @@ test("mensagemSucesso: as três variantes, com o warning do servidor junto", () 
   expect(mensagemSucesso(false, "Music Video")).toBe("Music Video publicado com sucesso!");
   expect(mensagemSucesso(false, "Live")).toBe("Vídeo publicado com sucesso!");
   expect(mensagemSucesso(false, "Live", "cuidado")).toBe("Vídeo publicado com sucesso! ⚠️ cuidado");
+});
+
+// ---- Tarefa 2: envio ------------------------------------------------------------------------
+const arq = (n: string) => new File(["x"], n);
+
+function enviadores(opts: { capaErro?: string | null; videoErro?: boolean } = {}) {
+  const chamadas: { pasta: string; nome: string }[] = [];
+  const videos: { nome: string }[] = [];
+  const enviar: Enviador = async (_f, pasta, nome, aoAndar) => {
+    chamadas.push({ pasta, nome });
+    aoAndar({ pct: 100, gravando: false });
+    if (opts.capaErro !== undefined) return { url: null, erro: opts.capaErro };
+    return { url: "https://capa", erro: null };
+  };
+  const enviarVideo: EnviarVideo = async (_f, nome, aoPct) => {
+    videos.push({ nome });
+    aoPct(100);
+    if (opts.videoErro) throw new Error("O Google recusou o envio (HTTP 500).");
+    return "https://video";
+  };
+  return { enviar, enviarVideo, chamadas, videos };
+}
+
+const base = { capa: null, media: null, linkMedia: "", artista: "Ana", titulo: "Clipe X" };
+
+test("capa vai para a pasta video com CAPA_VIDEO_…jpg; vídeo por uploadVideoDireto com VIDEO_…", async () => {
+  const e = enviadores();
+  const r = await subirArquivosVideo({ ...base, capa: arq("c.png"), media: arq("v.mp4") }, e.enviar, e.enviarVideo);
+  expect(r).toEqual({ capaUrl: "https://capa", mediaUrl: "https://video", videoEnviadoAgora: "https://video" });
+  expect(e.chamadas[0].pasta).toBe("video");
+  expect(e.chamadas[0].nome).toMatch(/^CAPA_VIDEO_Ana_Clipe X_\d+\.jpg$/);
+  expect(e.videos[0].nome).toMatch(/^VIDEO_Ana_Clipe X_\d+$/);
+});
+
+test("só link colado: nenhum upload, mediaUrl é o link, videoEnviadoAgora é null", async () => {
+  const e = enviadores();
+  const r = await subirArquivosVideo({ ...base, linkMedia: "  https://youtu.be/x " }, e.enviar, e.enviarVideo);
+  expect(r).toEqual({ capaUrl: "", mediaUrl: "https://youtu.be/x", videoEnviadoAgora: null });
+  expect(e.chamadas).toHaveLength(0);
+  expect(e.videos).toHaveLength(0);
+});
+
+test("arquivo de vídeo vence o link colado", async () => {
+  const e = enviadores();
+  const r = await subirArquivosVideo({ ...base, media: arq("v.mp4"), linkMedia: "https://youtu.be/x" }, e.enviar, e.enviarVideo);
+  expect("erro" in r).toBe(false);
+  if (!("erro" in r)) expect(r.mediaUrl).toBe("https://video");
+});
+
+test("capa falha: erro e o vídeo NÃO é enviado", async () => {
+  const e = enviadores({ capaErro: "sem espaço" });
+  const r = await subirArquivosVideo({ ...base, capa: arq("c.png"), media: arq("v.mp4") }, e.enviar, e.enviarVideo);
+  expect(r).toEqual({ erro: "sem espaço" });
+  expect(e.videos).toHaveLength(0);
+});
+
+test("erro de capa sem mensagem usa o texto padrão", async () => {
+  const e = enviadores({ capaErro: null });
+  expect(await subirArquivosVideo({ ...base, capa: arq("c.png") }, e.enviar, e.enviarVideo)).toEqual({ erro: ERRO_ENVIO_PADRAO });
+});
+
+test("vídeo falha: erro com a mensagem, e videoEnviadoAgora volta null", async () => {
+  const e = enviadores({ videoErro: true });
+  const r = await subirArquivosVideo({ ...base, capa: arq("c.png"), media: arq("v.mp4") }, e.enviar, e.enviarVideo);
+  expect(r).toEqual({ erro: "O Google recusou o envio (HTTP 500).", videoEnviadoAgora: null });
+});
+
+test("vídeo falha sem mensagem usa o texto padrão", async () => {
+  const enviarVideo: EnviarVideo = async () => {
+    throw new Error("");
+  };
+  const r = await subirArquivosVideo({ ...base, media: arq("v.mp4") }, enviadores().enviar, enviarVideo);
+  expect(r).toEqual({ erro: ERRO_ENVIO_PADRAO, videoEnviadoAgora: null });
+});
+
+test("a barra vai até 50% na capa e nunca diminui", async () => {
+  const e = enviadores();
+  const vistos: number[] = [];
+  const enviar: Enviador = async (f, p, n, aoAndar) => {
+    aoAndar({ pct: 50, gravando: false });
+    aoAndar({ pct: 100, gravando: true });
+    return e.enviar(f, p, n, aoAndar);
+  };
+  const enviarVideo: EnviarVideo = async (_f, _n, aoPct) => {
+    aoPct(0);
+    aoPct(60);
+    aoPct(30); // regrediu: a barra não pode acompanhar
+    aoPct(100);
+    return "https://video";
+  };
+  await subirArquivosVideo({ ...base, capa: arq("c.png"), media: arq("v.mp4") }, enviar, enviarVideo, (a) => vistos.push(a.pct));
+  expect(Math.max(...vistos.slice(0, 3))).toBe(50);
+  for (let i = 1; i < vistos.length; i++) expect(vistos[i]).toBeGreaterThanOrEqual(vistos[i - 1]);
+  expect(vistos.at(-1)).toBe(100);
 });

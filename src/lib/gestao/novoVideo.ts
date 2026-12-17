@@ -3,7 +3,8 @@
 // React, sem fetch, sem DOM. Fiel à tela de hoje, inclusive onde ela parece estranha.
 
 import { formatarDataBR } from "@/lib/api";
-import type { ExistingTrack } from "./novaMusica";
+import { fatia } from "@/lib/envioComProgresso";
+import { ERRO_ENVIO_PADRAO, type Enviador, type ExistingTrack } from "./novaMusica";
 
 // Mesmas tags da coluna "Tipo de vídeo" da planilha.
 export const CATEGORIAS_VIDEO = [
@@ -162,4 +163,66 @@ export function mensagemSucesso(programa: boolean, categoria: string, warning?: 
       ? "Music Video publicado com sucesso!"
       : "Vídeo publicado com sucesso!";
   return warning ? `${base} ⚠️ ${warning}` : base;
+}
+
+// ---- Envio dos arquivos (capa e vídeo) -----------------------------------------------------
+export type ArquivosVideoParaSubir = {
+  capa: File | null;
+  media: File | null;
+  linkMedia: string;
+  artista: string;
+  /** Cru, igual ao `tituloVideo` do payload (o vídeo não passa por `stripArtistPrefix`). */
+  titulo: string;
+};
+
+/** Quem de fato sobe o vídeo direto no Drive (o hook injeta `uploadVideoDireto`); rejeita se falhar. */
+export type EnviarVideo = (file: File, nome: string, aoPct: (pct: number) => void) => Promise<string>;
+
+/**
+ * Sobe capa e vídeo na ordem de `publicarVideo` (Gestao.tsx ~1250): capa na pasta `video`, depois
+ * o vídeo por `uploadVideoDireto`. Arquivo de vídeo vence o link colado. Se a capa falha, o vídeo
+ * NÃO é enviado. `videoEnviadoAgora` é a URL do vídeo que subiu agora (`null` se só colou link ou
+ * se o envio falhou): a tela chama `descartarVideoEnviado` com ela se a publicação falhar depois.
+ * Com dois arquivos a barra é uma só (capa = 1ª metade, vídeo = 2ª) e só anda para a frente.
+ */
+export async function subirArquivosVideo(
+  a: ArquivosVideoParaSubir,
+  enviar: Enviador,
+  enviarVideo: EnviarVideo,
+  aoAndar?: (e: { rotulo: string; pct: number; gravando: boolean }) => void,
+): Promise<
+  | { capaUrl: string; mediaUrl: string; videoEnviadoAgora: string | null }
+  | { erro: string; videoEnviadoAgora?: null }
+> {
+  const total = (a.capa ? 1 : 0) + (a.media ? 1 : 0);
+  let indice = 0;
+  let maior = 0;
+  const avisar = (rotulo: string, e: { pct: number; gravando: boolean }) => {
+    maior = Math.max(maior, e.pct);
+    aoAndar?.({ rotulo, pct: maior, gravando: e.gravando });
+  };
+  let capaUrl = "";
+  let mediaUrl = a.linkMedia.trim();
+  let videoEnviadoAgora: string | null = null;
+
+  if (a.capa) {
+    const i = indice++;
+    const r = await enviar(a.capa, "video", `CAPA_VIDEO_${a.artista}_${a.titulo}_${Date.now()}.jpg`, (and) =>
+      avisar("Enviando a capa", fatia(i, total, and)),
+    );
+    if (r.url === null) return { erro: r.erro || ERRO_ENVIO_PADRAO };
+    capaUrl = r.url;
+  }
+  if (a.media) {
+    const i = indice++;
+    try {
+      mediaUrl = await enviarVideo(a.media, `VIDEO_${a.artista}_${a.titulo}_${Date.now()}`, (pct) =>
+        avisar("Enviando o vídeo", fatia(i, total, { pct, gravando: false })),
+      );
+    } catch (e) {
+      return { erro: (e instanceof Error && e.message) || ERRO_ENVIO_PADRAO, videoEnviadoAgora: null };
+    }
+    videoEnviadoAgora = mediaUrl;
+  }
+  return { capaUrl, mediaUrl, videoEnviadoAgora };
 }
