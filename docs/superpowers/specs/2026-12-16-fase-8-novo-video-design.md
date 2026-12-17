@@ -19,9 +19,9 @@ Campos, na ordem:
 | 1 | Material antigo → **Data real de lançamento** | só aparece com o material antigo marcado; obrigatória nesse caso |
 | 2 | **Artista Responsável** | dos artistas vinculados, ou texto livre sem vínculo |
 | 3 | **Título do Vídeo** | com a mesma ajuda "Certo / Errado" da música |
-| 4 | **Categoria / Tipo de Vídeo** | 13 opções, "Music Video" a primeira |
-| 5 | **Lançar em um programa dessa semana?** | interruptor; marcado, pede a **Data do programa** |
-| 6 | **Músicas Vinculadas** | busca no catálogo, VÁRIAS, cada uma com "Remover" |
+| 4 | **Categoria / Tipo de Vídeo** | 13 opções, "Music Video" a primeira, **padrão "Video"** |
+| 5 | **Lançar em um programa dessa semana?** | interruptor; marcado, pede a **Data do programa**. Só aparece em **3 das 13 categorias**: Music Video, Comercial, Performance |
+| 6 | **Músicas Vinculadas** | busca no catálogo, **até 3** (1 se for Music Video), cada uma com "Remover" |
 | 7 | **Participantes** | mesmo campo da música (até 5) |
 | 8 | **Descrição do Vídeo (Opcional)** | área de texto |
 | 9 | **Capa do Vídeo / Thumbnail** | com **recorte 16:9** (`useImageCrop`), ao contrário da capa de música |
@@ -29,9 +29,12 @@ Campos, na ordem:
 
 ### Regras que não podem mudar
 
-- **Music Video só aceita UMA música vinculada** (as outras categorias aceitam várias).
+- **Music Video só aceita UMA música vinculada**; as outras aceitam **até 3** (o botão de
+  acrescentar some ao chegar no limite).
 - **Sem o interruptor do programa, pelo menos uma música é obrigatória.** Com ele marcado, a
-  música vira opcional: o Admin da Empire TV preenche antes de publicar de verdade.
+  música vira opcional: o Admin da Empire TV preenche antes de publicar de verdade — e, como as
+  duas travas moram dentro do mesmo `if (!lancarNoProgramaEmpireTv)`, **com o interruptor
+  marcado nem a trava de "Music Video só uma" vale**. Fiel ao que existe: a tela nova faz igual.
 - **Dois endpoints:** `/api/gestao/video-empire-tv-pendente` com o interruptor marcado,
   `/api/gestao/video` sem ele.
 - **O duplo aviso tem AVISO**, e são dois casos: com o interruptor, "esse vídeo NÃO será
@@ -62,9 +65,9 @@ porcentagem; é ligar na `FaixaEnvio`.
 
 O que é NOVO nesta entrega, e por isso merece cuidado:
 
-1. **Escolha de VÁRIAS músicas** (a de música escolhia uma só). Na folha de busca, tocar numa
+1. **Escolha de ATÉ 3 músicas** (a de música escolhia uma só). Na folha de busca, tocar numa
    música acrescenta à lista em vez de fechar; a lista aparece na tela com um botão de tirar por
-   item. Com "Music Video", a lista é de uma só e a folha diz isso.
+   item. Com "Music Video", o limite é 1 e a folha diz isso.
 2. **Recorte 16:9 da capa**, pelo `useImageCrop` de hoje, importado sem alteração.
 3. **O interruptor do programa**, que troca endpoint e afrouxa a validação.
 
@@ -87,7 +90,9 @@ Mesma régua da entrega 1, sem invenção:
 - **o corpo do POST conferido campo a campo** contra o que a tela de hoje manda, nos DOIS
   endpoints;
 - Music Video com duas músicas **barra**; sem o interruptor e sem música **barra**; com o
-  interruptor, publica sem música;
+  interruptor, publica sem música (e, igual a hoje, nem a trava do Music Video vale);
+- o interruptor **não aparece** nas 10 categorias que não são Music Video, Comercial ou
+  Performance;
 - upload que falha **não publica**, e o vídeo já enviado **é descartado**;
 - dois toques em Publicar mandam **um POST só**;
 - `anterior-igual` nas rotas da Gestão (provar que a versão anterior não mudou);
@@ -103,17 +108,27 @@ Parecido com a entrega 1, talvez um pouco maior por causa das várias músicas e
 
 ---
 
-## 6. A pergunta para o dono
+## 6. A decisão do dono (16/12)
 
-**O interruptor "Lançar em um programa dessa semana?" entra na tela nova agora, ou fica de
-fora desta entrega?**
+Perguntei se o interruptor "Lançar em um programa dessa semana?" entrava agora ou ficava para
+uma entrega seguinte. Resposta do dono: **"entra agora"** — opção A.
 
-Ele não é um campo: é um segundo fluxo. Marcado, o vídeo não é publicado — vai para uma fila de
-aprovação do Admin da Empire TV, por outro endpoint, com a música vinculada virando opcional e
-o duplo aviso trocando de texto. Dobra o que precisa ser provado nesta entrega.
+A tela nova de vídeo cobre, portanto, os **dois** caminhos: publicar direto e mandar para a
+fila do Admin da Empire TV. Os dois endpoints, os dois textos do duplo aviso e a música
+vinculada virando opcional entram nesta entrega e precisam ser provados nela.
 
-- **Recomendo que ENTRE** (opção A). É um caminho que o jogador usa de verdade, e deixá-lo de
-  fora significaria mandar quem marca o interruptor de volta para a tela antiga no meio do
-  cadastro — pior que não ter a tela nova.
-- A alternativa (opção B) é a tela nova cobrir só o caminho comum e o programa continuar na
-  tela de hoje; a entrega sai antes, e o fluxo do programa vira a entrega 2b.
+---
+
+## 7. Um achado do levantamento (fora do escopo, para o dono decidir)
+
+Ao ler o `publicarVideo` de hoje inteiro, achei uma diferença entre as duas telas que **não é
+desta entrega** e que eu **não vou mexer** sem o seu OK:
+
+**O título do vídeo não é limpo; o da música é.** A tela mostra a mesma ajuda nas duas
+("Certo: `Nome da música`. Errado: `Artista - Nome da música`"), mas só a música passa por
+`stripArtistPrefix` antes de ir ao servidor (`Gestao.tsx:1095`). No vídeo, o que o jogador
+digitar vai cru: se ele escrever "Fulano - Clipe X", é isso que fica gravado.
+
+Fiel ao que existe, a tela nova faz **igual à de hoje**: manda o título cru. Fica registrado
+como pendência; se você quiser que o vídeo limpe o prefixo igual à música, é uma linha, mas é
+mudança de comportamento do produto e precisa do seu OK.
