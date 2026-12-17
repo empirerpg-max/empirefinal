@@ -48,7 +48,7 @@ const medir = (raiz) => {
     const lb = el.getAttribute('aria-labelledby');
     if (lb && rotuloPorId(lb)) return true;
     if ((el.getAttribute('title') || '').trim()) return true;
-    if (el.querySelector('.sr-only')) return true;
+    if ([...el.querySelectorAll('.sr-only')].some((x) => texto(x))) return true; // .sr-only só nomeia com texto de verdade
     return [...el.querySelectorAll('img[alt]')].some((i) => i.getAttribute('alt').trim());
   };
   const campos = [], botoes = [];
@@ -84,6 +84,7 @@ async function prova(browser) {
     <button aria-label="Fechar"><svg width="10" height="10"></svg></button>
     <button><svg width="10" height="10"></svg><span class="sr-only">Enviar</span></button>
     </div>
+    <div id="sr-vazio"><button><span class="sr-only"></span><svg width="10" height="10"></svg></button></div>
     <div id="ruim"><p>Data do programa</p>
     <input type="date"><textarea></textarea>
     <button><svg width="10" height="10"></svg></button></div>`);
@@ -94,6 +95,8 @@ async function prova(browser) {
   confere('campo: input[type=date] em "Data do programa"', ruim.campos.includes('input[type=date] em "Data do programa"'), ruim.campos);
   confere('campo: textarea', ruim.campos.some((c) => c.startsWith('textarea')) && ruim.campos.length === 2, ruim.campos);
   confere('botão só-ícone', ruim.botoes.length === 1 && ruim.botoes[0].startsWith('button'), ruim.botoes);
+  const vazio = await conferirNomesAcessiveis(page, { tela: 'prova-sr-vazio', raiz: '#sr-vazio' });
+  confere('.sr-only vazio, sem outro nome: 1 achado', vazio.botoes.length === 1 && vazio.campos.length === 0, vazio);
   await page.close();
   console.log(ok ? 'PROVA OK' : 'PROVA FALHOU');
   return ok;

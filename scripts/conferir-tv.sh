@@ -292,6 +292,7 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "tema (pintura, troca e versão anterior)" node scripts/navegador/tema.mjs
   etapa "contraste de não-texto (prova da sonda)" env BLOCOS=prova node scripts/navegador/contraste-nao-texto.mjs
   etapa "auditoria do Beta no CLARO (texto, 4,5:1)" env TEMA=claro node scripts/navegador/tv-beta-auditoria.mjs
+  etapa "nomes acessíveis (prova da sonda)" node scripts/navegador/nomes-acessiveis.mjs --prova
   etapa "nomes acessíveis (relatório do Beta inteiro)" node scripts/navegador/nomes-acessiveis.mjs
   # 09/12: a página de lançamento cobria o player (mini z-55 x tela cheia z-140), então
   # dentro do tópico não havia pause. Mede o que dá pra TOCAR (elementFromPoint), não o que

@@ -425,7 +425,7 @@ O que cai é o que o **jogador do Beta** encontra, e é isso que passa a ser med
   acessível e botão só-ícone sem nome acessível. Nome acessível = `<label for>`, `aria-label`,
   `aria-labelledby`, `<label>` em volta ou texto visível dentro do botão.
 - Roda como **etapa própria** em `scripts/conferir-tv.sh`, com número próprio. **Não entra em
-  `tv-beta-auditoria`**, de propósito: a linha de base que o dono acompanha (1768 vereditos)
+  `tv-beta-auditoria`**, de propósito: a linha de base que o dono acompanha (1.848 vereditos)
   não pode mudar de tamanho de novo no meio da fase.
 - As quatro telas novas entram nos seus roteiros com a mesma conferência como reprovação
   dura: **0 e 0**.
