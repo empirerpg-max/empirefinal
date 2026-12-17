@@ -6,14 +6,16 @@
 //
 // A tela de hoje NÃO pode ser editada (catraca `original-intocado`): a versão anterior continua
 // no ar e continua vendo ela, intacta.
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, FileVideo, ImageIcon, Plus, Trash2 } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
-import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
+import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
+import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
+import { AREA_EDITOR, BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { CATEGORIAS_COM_PROGRAMA_EMPIRE_TV, CATEGORIAS_VIDEO } from "@/lib/gestao/novoVideo";
-import { useNovoVideo } from "./useNovoVideo";
+import { MAX_PARTICIPANTES, useNovoVideo } from "./useNovoVideo";
 
 type Qual = "artista" | "categoria" | "musicas" | null;
 
@@ -33,6 +35,23 @@ function ListaOpcoes({ opcoes, atual, aoEscolher }: { opcoes: readonly string[];
           <span className="min-w-0 truncate">{o}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Um campo de participante. `ArtistaParticipanteInput` (da tela de hoje, importado sem
+ * alteração) não aceita `aria-label`; o nome acessível entra direto no <input> dele.
+ */
+function CampoParticipante({ numero, valor, extras, aoMudar }: { numero: number; valor: string; extras: string[]; aoMudar: (v: string) => void }) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const nome = `Artista participante #${numero}`;
+  useEffect(() => {
+    raiz.current?.querySelector("input")?.setAttribute("aria-label", nome);
+  });
+  return (
+    <div ref={raiz} className="min-w-0 flex-1">
+      <ArtistaParticipanteInput value={valor} onChange={aoMudar} placeholder={nome} extras={extras} className={CAMPO_EDITOR} />
     </div>
   );
 }
@@ -216,12 +235,182 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
         )}
       </Secao>
 
+      <Secao titulo="Sobre o vídeo">
+        <div className="mx-4 min-w-0 space-y-2">
+          <label htmlFor="novo-video-descricao" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+            Descrição do Vídeo (Opcional)
+          </label>
+          <textarea
+            id="novo-video-descricao"
+            rows={3}
+            value={e.descricao}
+            onChange={(ev) => e.setDescricao(ev.target.value)}
+            placeholder="Descreva detalhes, sinopse ou contexto do vídeo..."
+            className={AREA_EDITOR}
+          />
+        </div>
+      </Secao>
+
+      <Secao titulo="Quem participa">
+        <div className="mx-4 min-w-0 space-y-3">
+          <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+            Participantes (Artistas 2 a 6)
+          </span>
+          {e.participantes.map((p, i) => (
+            <div key={i} className="flex min-w-0 items-center gap-2">
+              <CampoParticipante numero={i + 2} valor={p} extras={e.artistasConhecidos} aoMudar={(v) => e.trocarParticipante(i, v)} />
+              {e.participantes.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Remover artista participante #${i + 2}`}
+                  onClick={() => e.tirarParticipante(i)}
+                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
+                >
+                  <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          ))}
+          {e.participantes.length < MAX_PARTICIPANTES && (
+            <button type="button" onClick={e.adicionarParticipante} className={`${BOTAO_SEC} max-w-full`}>
+              <Plus className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 truncate">Adicionar participante</span>
+            </button>
+          )}
+        </div>
+      </Secao>
+
+      <Secao titulo="Arquivos">
+        <div className="mx-4 min-w-0 space-y-4">
+          <div className="min-w-0 space-y-2">
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+              Capa do Vídeo / Thumbnail
+            </span>
+            <div className="flex min-w-0 items-center gap-3">
+              {/* 16:9, como a capa de vídeo de verdade (a de música é quadrada). */}
+              {e.previaCapa ? (
+                <img src={e.previaCapa} alt="Capa escolhida" className="aspect-video h-16 shrink-0 rounded-xl border border-linha object-cover" />
+              ) : (
+                <div className="grid aspect-video h-16 shrink-0 place-items-center rounded-xl border border-linha bg-superficie-1 text-texto-secundario">
+                  <ImageIcon className="size-6 shrink-0" aria-hidden="true" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <input
+                  id="novo-video-capa"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(ev) => {
+                    const f = ev.target.files?.[0];
+                    // Zera para a pessoa poder escolher O MESMO arquivo de novo depois de trocar.
+                    ev.target.value = "";
+                    if (f) void e.porCapa(f);
+                  }}
+                />
+                <label htmlFor="novo-video-capa" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+                  <span className="min-w-0 truncate">{e.previaCapa ? "Trocar a capa" : "Selecionar a capa"}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="min-w-0 space-y-2">
+            <label htmlFor="novo-video-link" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+              Arquivo ou Link do Vídeo (YouTube / Drive)
+            </label>
+            <input
+              id="novo-video-link"
+              type="text"
+              value={e.linkMedia}
+              onChange={(ev) => e.setLinkMedia(ev.target.value)}
+              placeholder="Cole o Link (YouTube, Drive, MP4 URL) ou selecione abaixo"
+              className={CAMPO_EDITOR}
+            />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <input
+                id="novo-video-arquivo"
+                type="file"
+                accept="video/*"
+                className="sr-only"
+                onChange={(ev) => {
+                  const f = ev.target.files?.[0];
+                  if (f) e.porMedia(f);
+                  ev.target.value = "";
+                }}
+              />
+              <label htmlFor="novo-video-arquivo" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+                <FileVideo className="size-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 truncate">Selecionar o arquivo de vídeo</span>
+              </label>
+            </div>
+            {e.media && (
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="min-w-0 flex-1 truncate text-[13px] text-texto-secundario">Selecionado: {e.media.name}</p>
+                <button
+                  type="button"
+                  aria-label="Tirar o arquivo de vídeo"
+                  onClick={() => e.porMedia(null)}
+                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
+                >
+                  <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <FaixaEnvio envio={e.envio} />
+        </div>
+      </Secao>
+
       <div className="mx-4 mt-6 min-w-0 space-y-3">
-        {/* Publicar entra na Tarefa 8; até lá o botão existe e fica desabilitado. */}
-        <button type="button" disabled className={`${BOTAO_PRI} w-full min-w-0 disabled:opacity-60`}>
-          <span className="min-w-0 truncate">Publicar</span>
+        {e.erro && (
+          <div role="alert" data-bloco="erro" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-texto-perigo" aria-hidden="true" />
+            <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.erro}</p>
+          </div>
+        )}
+        {e.sucesso && (
+          <div role="status" data-bloco="sucesso" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-destaque" aria-hidden="true" />
+            <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.sucesso}</p>
+          </div>
+        )}
+        <button type="button" disabled={e.enviando} onClick={e.pedirConfirmacao} className={`${BOTAO_PRI} w-full min-w-0 disabled:opacity-60`}>
+          <span className="min-w-0 truncate">{e.enviando ? "Publicando…" : "Publicar"}</span>
         </button>
       </div>
+
+      {e.recorte}
+
+      <Folha aberto={e.resumo !== null} titulo="Confirmar publicação" aoFechar={e.fecharResumo} movimento="beta">
+        {(fechar) => (
+          <div data-folha="confirmar" className="space-y-4">
+            <dl className="space-y-3">
+              {(e.resumo?.itens ?? []).map((l) => (
+                <div key={l.label} className="min-w-0">
+                  <dt className="text-[12px] text-texto-secundario">{l.label}</dt>
+                  <dd className="break-words text-[14px] font-bold text-foreground">{l.valor}</dd>
+                </div>
+              ))}
+            </dl>
+            {e.resumo?.aviso && (
+              <p data-aviso="confirmar" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3 text-[12.5px] leading-relaxed text-foreground">
+                <AlertTriangle className="mt-0.5 size-5 shrink-0 text-texto-perigo" aria-hidden="true" />
+                <span className="min-w-0 flex-1 break-words">{e.resumo.aviso}</span>
+              </p>
+            )}
+            <div className="flex min-w-0 flex-col gap-2">
+              <button type="button" disabled={e.enviando} onClick={() => void e.publicar()} className={`${BOTAO_PRI} w-full min-w-0`}>
+                <span className="min-w-0 truncate">Publicar agora</span>
+              </button>
+              <button type="button" onClick={() => fechar()} className={`${BOTAO_SEC} w-full min-w-0`}>
+                <span className="min-w-0 truncate">Voltar e revisar</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </Folha>
 
       <Folha aberto={aberto === "artista"} titulo="Artista Responsável" aoFechar={() => setAberto(null)} movimento="beta">
         {(fechar) => (
