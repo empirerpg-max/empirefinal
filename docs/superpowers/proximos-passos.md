@@ -856,6 +856,27 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 17/12 — a continuação da varredura do Modo claro NO AR (merge `c7835121`)
+
+Juntada ao `main` e publicada (deploy do GitHub Actions, run 49976721576, **success**). O que foi
+ao ar: a folha Info, o fim do branco cru (171 classes em 63 arquivos + 12 em constantes), os 15
+lugares de texto sobre cor sólida / degradê de marca / véu de mídia, os tokens novos de opacidade,
+a catraca `sem-branco-cru` e as 3 cenas de camada. O ORIGINAL ficou idêntico.
+
+Números da rodada que autorizou a publicação, com os dois servidores de pé e a esteira em 3
+trechos (o limite de 2 h por comando corta uma esteira inteira; `DE=<trecho>` retoma de onde
+parou):
+
+| | OK | contraste | alvos de toque | texto cortado |
+| --- | --- | --- | --- | --- |
+| CLARO | 1775/1908 | 25 | 99 | 9 |
+| ESCURO | 1733/1908 | 67 | 99 | 9 |
+
+**Nenhuma cena reprova SÓ no claro.** O conjunto de cenas com falha de contraste no claro é
+subconjunto do escuro, e as telas novas da fase 8 (`gestao-nova-musica-*`) passam no claro e
+reprovam no escuro (`text-texto-secundario-2` a 3,77:1 em 11 px), não o contrário — ou seja, a
+regra "tela nova nasce nos dois temas" está sendo cumprida pelo lado do claro.
+
 ### 16/12 — o terceiro merge do main, e um `anterior-igual` que piscou
 
 O `main` andou **45 commits** (fase 8 entrega 1 "Nova música", a caçada da camada presa, e o
