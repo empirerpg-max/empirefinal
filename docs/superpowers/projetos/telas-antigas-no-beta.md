@@ -226,3 +226,18 @@ mesma queda conhecida que já derrubou etapas na fase 2+3 e que lá repassou rod
 etapa nova fica perto do fim da esteira e não chegou a rodar por ela; rodada sozinha, passa
 (178/178, duas vezes). **Antes de juntar ao main, vale rodar a esteira por partes** — ou aceitar
 as verificações isoladas acima, que é decisão do dono.
+
+## Pendência achada na entrega 2 (17/12): a lista de sugestões cobre o botão seguinte
+
+No campo de artista participante, a lista de sugestões (inclusive o aviso "Nenhum artista
+encontrado — o nome digitado será usado") fica **aberta por cima** do botão "Adicionar
+participante" logo abaixo. Quem digita um nome precisa tocar fora antes de conseguir
+acrescentar o próximo.
+
+Vem de `ArtistaParticipanteInput`, a peça da **entrega 1**, que já está no main — não é da tela
+de vídeo, que só a usa. O roteiro fecha a lista com `Escape` antes de clicar, que é o que um
+dedo faz.
+
+Achado ao trocar um `dispatchEvent('click')` do roteiro por um clique de verdade: o
+`dispatchEvent` passava por cima da checagem de alcançabilidade do Playwright e escondia isto.
+**Não consertado** — é fora do escopo desta entrega e precisa do OK do dono.
