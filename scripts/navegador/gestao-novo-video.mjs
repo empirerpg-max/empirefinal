@@ -21,11 +21,20 @@ const DADOS = {
   '/api/artistas/meus-nomes': { success: true, data: [ARTISTA] },
   // Sem artista vinculado a Gestão só diz "Vincule um artista" e nada do formulário aparece.
   '/api/user/me': { success: true, data: { artistName: ARTISTA, associatedArtists: [ARTISTA, OUTRO] } },
-  '/api/empire-play/musicas': [],
+  // Função: o roteiro troca o catálogo e a falha por cena (Tarefa 6).
+  '/api/empire-play/musicas': () => CATALOGO,
   '/api/gestao/musicas-em-chart': { success: true, data: [] },
   '/api/editar': { success: true, data: [] },
 };
 
+const CATALOGO = [
+  { id: 'm1', title: 'Anti Hero', artist: ARTISTA },
+  { id: 'm2', title: 'Lavender Haze', artist: ARTISTA },
+  { id: 'm3', title: 'Karma', artist: OUTRO },
+  { id: 'm4', title: 'Bejeweled', artist: ARTISTA },
+  { id: 'm5', title: 'De Outro Dono', artist: 'Estranho' },
+];
+const COM_PROGRAMA = ['Music Video', 'Comercial', 'Performance'];
 const MARCA = '[data-tela="novo-video"]';
 const MARCA_MUSICA = '[data-tela="nova-musica"]';
 const base = BASE_PADRAO;
@@ -35,7 +44,7 @@ const browser = await chromium.launch();
 const falhas = [];
 let oks = 0;
 
-async function abrir(tema, versao, url, dados = DADOS) {
+async function abrir(tema, versao, url, dados = DADOS, antes = null) {
   const { page, ctx } = await abrirPagina(browser, {
     largura: 390, altura: 844, perfil: 'jogador',
     beta: { modo: 'todos', versao }, dados,
@@ -47,6 +56,7 @@ async function abrir(tema, versao, url, dados = DADOS) {
   }
   const erros = [];
   page.on('pageerror', (e) => erros.push(String(e)));
+  if (antes) await antes(page);
   await page.goto(base + url, { waitUntil: 'domcontentloaded' });
   return { page, ctx, erros };
 }
@@ -195,10 +205,170 @@ async function secaoVideo(tema) {
 }
 for (const tema of ['escuro', 'claro']) await secaoVideo(tema);
 
+// ---- Tarefas 5 e 6: interruptor do programa e músicas vinculadas -----------------------------
+async function escolherCategoria(page, tela, nome) {
+  await tela.getByRole('button', { name: 'Editar categoria / tipo de vídeo' }).click();
+  const f = page.getByRole('dialog', { name: 'Categoria / Tipo de Vídeo' });
+  await f.waitFor({ timeout: 5000 });
+  await f.locator(`[data-opcao="${nome}"]`).click();
+  await page.waitForTimeout(500);
+}
+const INTERRUPTOR = 'Lançar em um programa dessa semana?';
+
+async function programaEMusicas(tema) {
+  const pre = `${tema.padEnd(6)} Programa/Músicas`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+
+  // --- Tarefa 5: o interruptor só nas 3 categorias com programa ---
+  {
+    const { page, ctx, erros } = await abrir(tema, 'beta', '/empire-play/gestao?tab=video');
+    const tela = page.locator(MARCA);
+    await tela.waitFor({ timeout: 20000 }).catch(() => {});
+    const chave = tela.getByRole('switch', { name: INTERRUPTOR });
+    for (const cat of CATEGORIAS) {
+      await escolherCategoria(page, tela, cat);
+      const n = await chave.count();
+      const deve = COM_PROGRAMA.includes(cat);
+      checar(n === (deve ? 1 : 0), `"${cat}": o interruptor do programa ${deve ? 'aparece' : 'NÃO aparece'}`);
+    }
+    await escolherCategoria(page, tela, 'Comercial');
+    checar((await chave.getAttribute('aria-checked')) === 'false', 'Comercial: o interruptor começa desmarcado');
+    checar((await tela.getByLabel('Data do programa').count()) === 0, 'desmarcado: "Data do programa" não aparece');
+    await chave.click();
+    await page.waitForTimeout(200);
+    const dp = tela.getByLabel('Data do programa');
+    checar((await chave.getAttribute('aria-checked')) === 'true' && (await dp.count()) === 1, 'marcar mostra a "Data do programa" com rótulo');
+    checar((await tela.innerText()).includes('fica pendente até o Admin da Empire TV aprovar'), 'marcado: o texto explicativo de hoje aparece');
+    await dp.fill('2026-12-20');
+    checar((await dp.inputValue()) === '2026-12-20', 'a data do programa fica no campo');
+    checar((await tela.innerText()).includes('Opcional — o Admin preenche'), 'com o interruptor, a dica das músicas vira "Opcional"');
+    // trocar para Live: some com tudo
+    await escolherCategoria(page, tela, 'Live');
+    checar((await chave.count()) === 0 && (await tela.getByLabel('Data do programa').count()) === 0, 'Comercial → Live: some o interruptor e a data');
+    checar(!(await tela.innerText()).includes('Opcional — o Admin preenche'), 'Comercial → Live: a dica volta a ser de músicas obrigatórias');
+    // volta: tudo limpo
+    await escolherCategoria(page, tela, 'Comercial');
+    checar((await chave.getAttribute('aria-checked')) === 'false', 'voltar a Comercial: o interruptor está desligado');
+    await chave.click();
+    await page.waitForTimeout(200);
+    checar((await tela.getByLabel('Data do programa').inputValue()) === '', 'voltar a Comercial e religar: a data veio limpa');
+    checar((await tela.evaluate((t) => t.scrollWidth <= t.clientWidth + 1)), 'nada estoura a largura da tela');
+    checar(erros.length === 0, `sem erro de JavaScript (programa)${erros.length ? ' — ' + erros[0] : ''}`);
+    await ctx.close();
+  }
+
+  // --- Tarefa 6: músicas vinculadas ---
+  {
+    const { page, ctx, erros } = await abrir(tema, 'beta', '/empire-play/gestao?tab=video');
+    const tela = page.locator(MARCA);
+    await tela.waitFor({ timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    const lista = tela.locator('[data-musica-escolhida]');
+    const acrescentar = tela.locator('[data-acao="acrescentar-musica"]');
+    const folha = page.getByRole('dialog', { name: 'Músicas vinculadas' });
+    const abrirFolha = async () => { await acrescentar.click(); await folha.waitFor({ timeout: 5000 }); };
+    checar((await tela.innerText()).includes('1 a 3 obrigatórias'), 'categoria Video: a dica diz "1 a 3 obrigatórias"');
+    await abrirFolha();
+    const ids = await folha.locator('[data-musica]').evaluateAll((els) => els.map((x) => x.getAttribute('data-musica')));
+    checar(JSON.stringify(ids) === JSON.stringify(['m1', 'm2', 'm3', 'm4']), `a folha lista só as músicas dos artistas do jogador (veio ${ids})`);
+    await folha.locator('[data-musica="m1"]').click();
+    await page.waitForTimeout(300);
+    checar((await folha.count()) === 1, 'tocar numa música NÃO fecha a folha (antes do limite)');
+    checar((await lista.count()) === 1, 'a música tocada entra na lista da tela');
+    const m1 = folha.locator('[data-musica="m1"]');
+    checar((await m1.getAttribute('aria-pressed')) === 'true' && (await m1.getAttribute('aria-disabled')) === 'true' && (await m1.innerText()).includes('Escolhida'), 'a música já escolhida aparece marcada ("Escolhida") e travada na folha (aria-disabled)');
+    await m1.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(300);
+    checar((await lista.count()) === 1, 'tocar de novo na já escolhida não a repete');
+    await folha.locator('[data-musica="m2"]').click();
+    await page.waitForTimeout(300);
+    checar((await folha.count()) === 1 && (await lista.count()) === 2, 'segunda música: lista com 2 e a folha segue aberta');
+    await folha.locator('[data-musica="m3"]').click();
+    await page.waitForTimeout(600);
+    checar((await lista.count()) === 3, 'terceira música: lista com 3');
+    checar((await folha.count()) === 0, 'no limite a folha fecha');
+    checar((await acrescentar.count()) === 0, 'no limite o botão de acrescentar SOME');
+    // cada item com botão de tirar com nome
+    const tirar = tela.getByRole('button', { name: 'Tirar Artista Teste - Anti Hero' });
+    checar((await tirar.count()) === 1 && (await tirar.innerText()).includes('Tirar'), 'cada item tem botão "Tirar" com nome e texto');
+    checar(!(await tela.innerText()).includes('as outras foram tiradas'), 'sem corte, sem aviso');
+    // trocar para Music Video com 3: fica 1, com aviso
+    await escolherCategoria(page, tela, 'Music Video');
+    checar((await lista.count()) === 1 && (await lista.first().getAttribute('data-musica-escolhida')) === 'm1', 'trocar para Music Video com 3 deixa só a primeira');
+    const aviso = tela.locator('[data-aviso="corte"]');
+    checar((await aviso.count()) === 1 && (await aviso.innerText()).includes('Music Video aceita uma música só — as outras foram tiradas.'), 'o corte vem COM o aviso à vista');
+    checar((await acrescentar.count()) === 0, 'Music Video com 1 música: sem botão de acrescentar');
+    checar((await tela.innerText()).includes('1 obrigatória'), 'Music Video: a dica diz "1 obrigatória"');
+    // tirar a música apaga o aviso e o botão volta
+    await tela.getByRole('button', { name: 'Tirar Artista Teste - Anti Hero' }).click();
+    await page.waitForTimeout(300);
+    checar((await lista.count()) === 0 && (await acrescentar.count()) === 1, 'tirar a música: lista vazia e o botão de acrescentar volta');
+    checar((await aviso.count()) === 0, 'tirar a música: o aviso do corte some');
+    // Music Video com 1: aceita uma só
+    await abrirFolha();
+    await folha.locator('[data-musica="m4"]').click();
+    await page.waitForTimeout(600);
+    checar((await lista.count()) === 1 && (await folha.count()) === 0 && (await acrescentar.count()) === 0, 'Music Video: uma música enche o limite, fecha a folha e some o botão');
+    // trocar de volta não corta, sem aviso
+    await escolherCategoria(page, tela, 'Live');
+    checar((await lista.count()) === 1 && (await aviso.count()) === 0 && (await acrescentar.count()) === 1, 'Music Video → Live: mantém a música, sem aviso, e o botão volta');
+    // 2 músicas → Music Video corta para a 1ª
+    await abrirFolha();
+    await folha.locator('[data-musica="m1"]').click();
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    checar((await lista.count()) === 2 && (await folha.count()) === 0, 'Esc fecha a folha e mantém as 2 escolhidas');
+    await escolherCategoria(page, tela, 'Music Video');
+    checar((await lista.count()) === 1 && (await aviso.count()) === 1, 'trocar para Music Video com 2 também corta e avisa');
+    // voltar do celular fecha só a folha (sem entrada órfã)
+    await tela.getByRole('button', { name: 'Tirar Artista Teste - Anti Hero' }).click().catch(() => {});
+    await tela.getByRole('button', { name: /^Tirar / }).first().click().catch(() => {});
+    const antes = await page.evaluate(() => history.length);
+    await abrirFolha();
+    await page.goBack();
+    await page.waitForTimeout(600);
+    checar((await folha.count()) === 0 && (await tela.count()) === 1, 'voltar fecha só a folha de músicas e fica na tela');
+    checar((await page.evaluate(() => history.length)) <= antes + 1, 'sem entrada órfã no histórico');
+    checar((await tela.evaluate((t) => t.scrollWidth <= t.clientWidth + 1)), 'nada estoura a largura da tela (músicas)');
+    checar(erros.length === 0, `sem erro de JavaScript (músicas)${erros.length ? ' — ' + erros[0] : ''}`);
+    await ctx.close();
+  }
+
+  // --- catálogo que NÃO lê: não pode dizer "Nenhuma música encontrada" ---
+  {
+    let derrubar = true;
+    const { page, ctx, erros } = await abrir(tema, 'beta', '/empire-play/gestao?tab=video', DADOS,
+      (pg) => pg.route('**/api/empire-play/musicas*', (r) => (derrubar ? r.abort('connectionfailed') : r.fallback())));
+    const tela = page.locator(MARCA);
+    await tela.waitFor({ timeout: 20000 }).catch(() => {});
+    await tela.locator('[data-acao="acrescentar-musica"]').click().catch(() => {});
+    const folha = page.getByRole('dialog', { name: 'Músicas vinculadas' });
+    await folha.waitFor({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(800);
+    const retry = folha.getByRole('button', { name: 'Tentar novamente' });
+    checar((await retry.count()) === 1, 'catálogo que falhou: a busca oferece "Tentar novamente"');
+    await folha.getByRole('textbox', { name: 'Buscar música' }).fill('anti').catch(() => {});
+    const texto = await folha.innerText().catch(() => '');
+    checar(texto.includes('Não deu para carregar'), 'catálogo que falhou: a busca diz que não deu para ler');
+    checar(!texto.includes('Nenhuma música encontrada'), 'catálogo que falhou: NÃO diz "Nenhuma música encontrada"');
+    derrubar = false;
+    await retry.click().catch(() => {});
+    await page.waitForTimeout(800);
+    checar((await folha.locator('[data-musica]').count()) === 1, 'tentar de novo lê o catálogo e mostra a música');
+    // catálogo lido e busca sem resultado: aí sim "Nenhuma música encontrada"
+    await folha.getByRole('textbox', { name: 'Buscar música' }).fill('zzzz');
+    checar((await folha.innerText()).includes('Nenhuma música encontrada'), 'catálogo lido e sem resultado diz "Nenhuma música encontrada"');
+    checar(erros.length === 0, `sem erro de JavaScript (catálogo)${erros.length ? ' — ' + erros[0] : ''}`);
+    await ctx.close();
+  }
+}
+for (const tema of ['escuro', 'claro']) await programaEMusicas(tema);
+
 await browser.close();
 if (falhas.length) {
   console.log(`\n${falhas.length} FALHA(S):`);
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve e a seção O vídeo funciona, nos dois temas.`);
+console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve; a seção O vídeo, o interruptor do programa e as músicas vinculadas funcionam, nos dois temas.`);
