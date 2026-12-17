@@ -22,9 +22,24 @@ Três coisas se somaram, e vale registrar para não repetir:
    `/empire-play/gestao?tab=musica`, `?tab=album`, `/empire-play/gestao-presave` e outras
    — está escrito em `docs/beta-fundacoes.md`, seção "Criar: destinos". O caminho foi
    redesenhado; o destino não.
-3. **A auditoria não as enxerga.** O app tem 71 rotas; `cenas-beta.mjs` tem 38 cenas.
+3. **A auditoria não as enxergava.** O app tem 71 rotas; `cenas-beta.mjs` tinha 38 cenas.
    Tela sem cena não é medida por `tv-beta-auditoria` nem por `contraste-nao-texto`, nos
-   dois temas. Elas passam pela esteira inteira sem ninguém olhar.
+   dois temas. Elas passavam pela esteira inteira sem ninguém olhar.
+
+   ⚠️ **Medido de novo em 16/12: isto mudou em parte.** A varredura do Modo claro (14/12)
+   cadastrou cenas novas e hoje são **85 cenas cobrindo 41 rotas distintas**, com **16 das
+   28 telas desta lista já medidas**: `/acoes/album`, `/acoes/tour`, `/acoes/cinema`,
+   `/tours`, `/market`, `/market/leilao`, `/market/regras`, `/premiacoes`,
+   `/premiacoes/votacao`, `/premiacoes/indicar`, `/ponto/valores`, `/ponto/distribuir`,
+   `/ponto/playlists`, `/empire-play/playlists/nova`, `/empire-play/albuns-antigos` e
+   `/artistas`. Elas já reprovam — é de onde vem boa parte do salto da auditoria de
+   1119/1128 para 1608/1768. As que **ainda não** têm cena são as maiores da fase:
+   `/empire-play/gestao`, `/empire-play/gestao-presave`,
+   `/empire-play/gestao/album-antigo`, `/album/$id/editar`,
+   `/empire-play/playlists/$id/editar`, `/tours/$nome`, `/ponto/playlists/planilha`,
+   `/ponto/distribuir/planilha`, `/empire-play/presave/$id`, `/gestao-usuarios` e
+   `/festivais/inscricao`. Cadastrar a cena de cada uma antes de redesenhar dá o número
+   "antes" de graça.
 
 E um erro meu, na fase 7, que atrasou a descoberta: eu classifiquei o que é "Beta" **pelo
 nome do arquivo** (`/beta/`, `Beta...`) e concluí que "o Beta está em 0 e 0" nos eixos de
