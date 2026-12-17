@@ -864,6 +864,23 @@ conflitos:
   estado de hoje e teria de ser reescrita. Aprendizado: quando duas conversas consertam a mesma
   prova, fica a que **não precisa ser mexida** quando o defeito for corrigido.
 
+**Duas etapas vermelhas HERDADAS do main (17/12), provadas fora do ramo.** A esteira completa
+pós-merge fechou com 3 etapas vermelhas que nenhuma rodada desta conversa tinha alcançado antes (as
+anteriores foram cortadas pelo limite de 2 h antes delas):
+
+| etapa | sintoma |
+| --- | --- |
+| `meus-lancamentos-2-3` | `locator.click` estoura 30 s esperando o botão `/^Publicar faixa$/` dentro da folha (a folha ABRE — a asserção do título passa; o botão é que não fica clicável) |
+| `editor-2-3` | o mesmo passo, visto do outro lado: 14 × "subtree intercepts pointer events" — `<div class="mb-3 flex items-center gap-2">` dentro de `fixed inset-0 z-[300] flex items-end justify-center` fica por cima do botão |
+| `inventário 2+3` | consequência: cobra o `INV PS-16` que o roteiro acima não chegou a registrar |
+
+**Provado que não é do ramo**: `git checkout --detach origin/main` (d73fe505), `bun run build` e os
+dois roteiros rodados contra o main puro — reprovam com a MESMA assinatura (o `editor-2-3` com os
+mesmos 14 "intercepts pointer events"; a primeira tentativa não valeu, morreu de
+`ERR_CONNECTION_REFUSED` com o servidor reiniciando, e foi refeita). Logo: vermelho que já está no
+`main`, não regressão do Modo claro. O ramo nem toca `Folha.tsx` nem `FolhaPublicarFaixa.tsx`
+(`git diff` vazio nos dois). Fica como **pendência do dono da fase 8**, que é quem mexeu na camada.
+
 **O `anterior-igual` piscou uma vez.** Na esteira de 16/12 a etapa "catálogo, charts, fórum" acusou
 `DIFERE empire_play_forum-1300-admin 218 px` — 1 diferença em 36 combinações. Remedido duas vezes
 (só a combinação, e a etapa inteira de 36): **0 diferenças** nas duas. Logo, intermitência, não
