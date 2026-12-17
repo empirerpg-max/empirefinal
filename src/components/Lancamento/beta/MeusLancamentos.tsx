@@ -172,7 +172,7 @@ export default function MeusLancamentos() {
               )}
               <ul className="space-y-2">
                 {faixasPendentes.map((f) => (
-                  <Linha key={`p${f.musicaRowIndex}`} capa={f.capaUrl} titulo={f.titulo} apoio={`${artista} • Álbum ${f.album}`} selo="Pendente">
+                  <Linha key={`p${f.musicaRowIndex}`} capa={f.capaUrl} titulo={f.titulo} apoio={f.album ? `${artista} • Álbum ${f.album}` : artista} selo="Pendente">
                     <button type="button" data-inv="ED-lista-5" aria-label={`Publicar ${f.titulo}`} onClick={() => { haptic.selection(); setPublicando(f); }} className={BOTAO_PRINCIPAL}>
                       <Rocket aria-hidden="true" className="size-4 shrink-0" />
                       <span className="truncate">Publicar</span>

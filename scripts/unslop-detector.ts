@@ -39,6 +39,13 @@
 //   `uppercase` com `tracking-` é a assinatura visual mais comum de interface gerada. No Empire ela
 //   É da marca em vários lugares (selo BETA, "Só admin", títulos de seção — está no chart em
 //   Accepted), então aqui é relatório, nunca catraca.
+//
+// Regra 6 — INTERPOLAÇÃO QUE IMPRIME "undefined" (relatório, contado por arquivo).
+//   `{`${a} • Álbum ${f.album}`}` num filho de elemento: se `f.album` vier vazio o jogador lê
+//   "Álbum undefined" (apareceu duas vezes de verdade, no Meu Império). Só olha o que o JSX
+//   renderiza como TEXTO (expressão filha de elemento), nunca atributo (`src={`${a}/${b}`}`).
+//   Acusa `${x.y}` / `${x?.y}` dentro de template, e `{x?.y}` solto, quando a expressão não tem
+//   guarda (`?` ternário, `??`, `||`, `&&`). Não lê chamada de função nem `.length`.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -201,6 +208,124 @@ export function caixaAltaEspacada(texto?: (rel: string) => string, lista?: strin
   return fora;
 }
 
+export type Achado = { linha: number; trecho: string };
+
+/** Índice do `}` que fecha o `{` em `i`, pulando aspas e templates (com `${}` aninhado). -1 se não fecha. */
+function fechaChave(txt: string, i: number): number {
+  let prof = 0;
+  for (let k = i; k < txt.length; k++) {
+    const c = txt[k];
+    if (c === '"' || c === "'") {
+      for (k++; k < txt.length && txt[k] !== c; k++) if (txt[k] === "\\") k++;
+    } else if (c === "`") {
+      for (k++; k < txt.length && txt[k] !== "`"; k++) {
+        if (txt[k] === "\\") k++;
+        else if (txt[k] === "$" && txt[k + 1] === "{") {
+          const f = fechaChave(txt, k + 1);
+          if (f < 0) return -1;
+          k = f;
+        }
+      }
+    } else if (c === "{") prof++;
+    else if (c === "}" && --prof === 0) return k;
+  }
+  return -1;
+}
+
+/** Tem guarda: `??`, `||`, `&&` ou `?` de ternário (o `?.` não conta). */
+const TEM_GUARDA = /\?\?|\|\||&&|\?(?!\.)/;
+const ACESSO = /[\w$)\]]\??\.[\w$]/;
+
+function podeImprimirUndefined(expr: string): boolean {
+  if (/<[A-Za-z]/.test(expr)) return false; // tem JSX dentro: os filhos dele são olhados à parte
+  // `{x?.y}` solto
+  if (/^\s*[\w$]+(\??\.[\w$]+)*\s*$/.test(expr)) return expr.includes("?.");
+  // Esqueleto: o texto sem o miolo dos templates. Guarda no topo cobre o template inteiro.
+  let esqueleto = "";
+  const partes: string[] = [];
+  for (let k = 0; k < expr.length; k++) {
+    if (expr[k] !== "`") {
+      esqueleto += expr[k];
+      continue;
+    }
+    esqueleto += "``";
+    for (k++; k < expr.length && expr[k] !== "`"; k++) {
+      if (expr[k] === "$" && expr[k + 1] === "{") {
+        const f = fechaChave(expr, k + 1);
+        if (f < 0) return false;
+        partes.push(expr.slice(k + 2, f));
+        k = f;
+      }
+    }
+  }
+  if (TEM_GUARDA.test(esqueleto)) return false;
+  return partes.some((p) => ACESSO.test(p) && !TEM_GUARDA.test(p) && !/\(/.test(p) && !/\.length\s*$/.test(p));
+}
+
+/** Props que não são texto de gente: classe, chave, endereço, estilo, `data-*`. */
+const SEM_TEXTO = /^(?:aria-.*|class(?:Name)?|key|src|href|to|id|style|name|type|value|data-.*)$/;
+
+/** Do `>` em `desde` até o próximo `<`: as expressões `{...}` que são texto filho. */
+function achaFilhos(fonte: string, desde: number, out: Achado[], vistos: Set<number>): void {
+  for (let k = desde + 1; k < fonte.length && fonte[k] !== "<"; k++) {
+    if (fonte[k] !== "{") continue;
+    const f = fechaChave(fonte, k);
+    if (f < 0) return;
+    const expr = fonte.slice(k + 1, f);
+    if (!vistos.has(k) && podeImprimirUndefined(expr)) {
+      vistos.add(k);
+      out.push({ linha: fonte.slice(0, k).split("\n").length, trecho: `{${expr}}`.replace(/\s+/g, " ").slice(0, 80) });
+    }
+    k = f;
+  }
+}
+
+/** Expressões `{...}` que são FILHAS de elemento JSX (texto visível), não atributo. */
+export function regra6(fonte: string): Achado[] {
+  const out: Achado[] = [];
+  const vistos = new Set<number>();
+  // Filhos que vêm DEPOIS de um elemento (`<b>x</b> · {faixa?.album}`) começam no `>` do fecho.
+  for (const m of fonte.matchAll(/<\/[A-Za-z][\w.]*\s*>/g)) achaFilhos(fonte, m.index + m[0].length - 1, out, vistos);
+  for (const m of fonte.matchAll(/<([A-Za-z][\w.]*)(?=[\s>/])/g)) {
+    // `useState<string | null>(`: `<` colado numa palavra é genérico de TS, não tag.
+    if (m.index > 0 && /[\w$)\]]/.test(fonte[m.index - 1])) continue;
+    const fim = fimDaAbertura(fonte, m.index);
+    if (fim < 0) continue;
+    // Prop de COMPONENTE (`<Linha apoio={`${a} • Álbum ${f.album}`} />`): o componente a desenha
+    // como texto. Só vale template com palavra solta no meio (texto de gente) e prop que não é
+    // classe/chave/endereço; atributo de tag nativa (`<img src=...>`) nunca entra.
+    if (/[A-Z]/.test(m[1][0])) {
+      const abertura = fonte.slice(m.index, fim);
+      for (const a of abertura.matchAll(/\s([\w-]+)=\{/g)) {
+        const ini = m.index + a.index + a[0].length - 1;
+        if (SEM_TEXTO.test(a[1]) || vistos.has(ini)) continue;
+        const f = fechaChave(fonte, ini);
+        if (f < 0 || f > fim) continue;
+        const expr = fonte.slice(ini + 1, f);
+        if (!/^\s*`/.test(expr) || !/[A-Za-zÀ-ÿ]{3,}/.test(expr.replace(/\$\{[^}]*\}/g, " "))) continue;
+        if (podeImprimirUndefined(expr)) {
+          vistos.add(ini);
+          out.push({ linha: fonte.slice(0, ini).split("\n").length, trecho: `${a[1]}={${expr}}`.replace(/\s+/g, " ").slice(0, 80) });
+        }
+      }
+    }
+    if (fonte[fim - 1] === "/") continue;
+    achaFilhos(fonte, fim, out, vistos);
+  }
+  return out;
+}
+
+/** Quantos achados da regra 6 por arquivo. */
+export function interpolacaoUndefined(texto?: (rel: string) => string, lista?: string[]): Record<string, number> {
+  const ler = texto ?? ((rel: string) => readFileSync(join(RAIZ, rel), "utf8"));
+  const fora: Record<string, number> = {};
+  for (const rel of lista ?? arquivos()) {
+    const n = regra6(ler(rel)).length;
+    if (n > 0) fora[rel] = n;
+  }
+  return fora;
+}
+
 /** Quantos por arquivo, para catraca de "nenhum arquivo ganha mais". */
 function porArquivo(itens: Array<{ arquivo: string }>): Record<string, number> {
   const r: Record<string, number> = {};
@@ -260,6 +385,10 @@ if (import.meta.main) {
   const ca = caixaAltaEspacada();
   const total = Object.values(ca).reduce((s, n) => s + n, 0);
   console.log(`\n== Regra 3: caixa alta espaçada (relatório; parte é da marca, ver o chart) ==\n  ${total} uso(s) em ${Object.keys(ca).length} arquivo(s)`);
+
+  const r6 = interpolacaoUndefined();
+  console.log(`\n== Regra 6: interpolação que pode imprimir "undefined" em texto visível (relatório) ==\n  ${soma(r6)} em ${Object.keys(r6).length} arquivo(s)`);
+  for (const [f, n] of Object.entries(r6)) console.log(`  ${f}: ${n}`);
 
   console.log("\n== Regra 4: erro engolido (`catch` só com console) (CATRACA por arquivo) ==");
   const piores = piorou(engolido, gravado.erroEngolido);
