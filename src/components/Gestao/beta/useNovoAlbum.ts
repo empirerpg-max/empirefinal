@@ -44,6 +44,8 @@ export type EstadoNovoAlbum = {
   /** Nomes do catálogo e do perfil, somados às sugestões do campo de participante. */
   artistasConhecidos: string[];
   capaFile: File | null;
+  /** Prévia (object URL) da capa escolhida; `null` sem arquivo. Solta a URL antiga ao trocar/sair. */
+  previaCapa: string | null;
   setCapaFile: (f: File | null) => void;
   capaUrl: string;
   setCapaUrl: (v: string) => void;
@@ -83,6 +85,7 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
   const [faixas, setFaixas] = useState<FaixaAlbum[]>(() => ajustarQuantidade([], FAIXAS_INICIAL));
   const [capaFile, setCapaFile] = useState<File | null>(null);
   const [capaUrl, setCapaUrl] = useState("");
+  const [previaCapa, setPreviaCapa] = useState<string | null>(null);
   const [encartes, setEncartes] = useState<File[]>([]);
   const [retroativo, setRetroativo] = useState(retroativoInicial);
   const [dataRetroativa, setDataRetroativa] = useState("");
@@ -102,6 +105,17 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
   const [carregandoChart, setCarregandoChart] = useState(true);
   const [tentativaChart, setTentativaChart] = useState(0);
   const [nomesCatalogo, setNomesCatalogo] = useState<string[]>([]);
+
+  // Prévia da capa: deriva do arquivo (como `capaPreview` da tela de hoje), e solta a URL antiga.
+  useEffect(() => {
+    if (!capaFile) {
+      setPreviaCapa(null);
+      return;
+    }
+    const url = URL.createObjectURL(capaFile);
+    setPreviaCapa(url);
+    return () => URL.revokeObjectURL(url);
+  }, [capaFile]);
 
   const mudarFaixa = (i: number, patch: Partial<FaixaAlbum>) =>
     setFaixas((lista) => lista.map((f, j) => (j === i ? { ...f, ...patch } : f)));
@@ -221,7 +235,7 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
 
   return {
     artista, setArtista, artistasDoJogador, carregandoPerfil, titulo, setTitulo, tipo, setTipo,
-    faixas, setFaixas, mudarQuantidade, mudarFaixa, musicasChart, erroChart, carregandoChart, recarregarChart, artistasConhecidos, capaFile, setCapaFile, capaUrl, setCapaUrl, encartes, setEncartes,
+    faixas, setFaixas, mudarQuantidade, mudarFaixa, musicasChart, erroChart, carregandoChart, recarregarChart, artistasConhecidos, capaFile, previaCapa, setCapaFile, capaUrl, setCapaUrl, encartes, setEncartes,
     retroativo, setRetroativo, dataRetroativa, setDataRetroativa, materialAntigo, setMaterialAntigo, dataAntiga, setDataAntiga,
     extra, setExtra, envio, enviando, erro, sucesso, resumo, pedirConfirmacao, fecharResumo, publicar,
     // `setErro`/`setSucesso` ainda sem uso fora do hook até a Tarefa 9.

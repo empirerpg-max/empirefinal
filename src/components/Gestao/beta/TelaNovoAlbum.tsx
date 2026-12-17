@@ -6,20 +6,34 @@
 //
 // A tela de hoje NÃO pode ser editada (catraca `original-intocado`).
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ImageIcon, Minus, Plus, Upload } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { ScrollRow } from "@/components/ScrollRow";
 import { IndicadorPilula, RotuloPilula, classePilula } from "@/components/Casca/FileiraSecao";
-import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
+import { BOTAO_PRI, BOTAO_SEC, BOTAO_SETA, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
+
+/**
+ * Campo numérico estreito (quantidade de faixas, disco da faixa).
+ *
+ * NÃO é `${CAMPO_EDITOR} w-16`: CAMPO_EDITOR traz `w-full`, e no Tailwind a ordem das classes
+ * no atributo não decide qual vence — decide a ordem no CSS gerado. O `w-16` escrito depois era
+ * ignorado, o campo esticava e empurrava o botão "+" para fora da tela (medido: 44 px fora em
+ * 390 px e em 320 px). Por isso as classes vão escritas aqui sem o `w-full`.
+ */
+const CAMPO_NUMERO =
+  "min-h-11 w-16 shrink-0 rounded-xl bg-folha-2 px-3 text-center text-[14px] text-foreground outline-none focus:ring-2 focus:ring-destaque/60 disabled:opacity-60";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { TIPOS_ALBUM, ehRetroativo, faixaExigeFoco } from "@/lib/gestao/novoAlbum";
+import { FAIXAS_MAX, FAIXAS_MIN, TIPOS_ALBUM, TIPOS_ALBUM_MULTIDISCO, ehRetroativo, faixaExigeFoco } from "@/lib/gestao/novoAlbum";
 import { FaixaAlbum } from "./FaixaAlbum";
 import { useNovoAlbum } from "./useNovoAlbum";
+
+const discoDe = (d?: number) => (d && d > 0 ? d : 1);
 
 export function TelaNovoAlbum({ artistaInicial, retroativoInicial = false }: { artistaInicial?: string; retroativoInicial?: boolean }) {
   const e = useNovoAlbum(artistaInicial, retroativoInicial);
   const [artistaAberto, setArtistaAberto] = useState(false);
+  const multidisco = TIPOS_ALBUM_MULTIDISCO.includes(e.tipo);
   const semVinculo = !e.carregandoPerfil && e.artistasDoJogador.length === 0;
 
   return (
@@ -90,22 +104,167 @@ export function TelaNovoAlbum({ artistaInicial, retroativoInicial = false }: { a
         </div>
       </Secao>
 
-      {/* Lista provisória: uma FaixaAlbum por faixa. A Tarefa 7 troca por quantidade, lista rolável e disco. */}
       <Secao titulo="Faixas">
-        <div data-bloco="faixas" className="min-w-0 space-y-3">
-          {e.faixas.map((f, i) => (
-            <FaixaAlbum
-              key={i}
-              faixa={f}
-              aoMudar={(patch) => e.mudarFaixa(i, patch)}
-              focoObrigatorio={faixaExigeFoco(f, ehRetroativo(e))}
-              musicasChart={e.musicasChart}
-              erroChart={e.erroChart}
-              carregandoChart={e.carregandoChart}
-              aoRecarregarChart={e.recarregarChart}
-              artistasConhecidos={e.artistasConhecidos}
+        {/* Quantidade: 1–30 nos dois caminhos (botões e campo digitável).
+            DIVERGÊNCIA PROPOSITAL de hoje, autorizada pelo dono em 17/12: lá o teto de 30 vale só
+            para o botão + (Math.min(30, n + 1)); o campo digitável só tem piso (Gestao.tsx ~2938),
+            então digitando dá para pedir 99 faixas e a tela cria as 99 linhas. Aqui o teto vale nos
+            dois caminhos. A tela de hoje fica como está (sai de cena quando o Beta virar oficial). */}
+        <div data-bloco="quantidade" className="mx-4 min-w-0 space-y-2">
+          <span id="novo-album-qtd-rotulo" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+            Quantidade de Faixas ({e.faixas.length})
+          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label="Diminuir quantidade de faixas"
+              disabled={e.faixas.length <= FAIXAS_MIN}
+              onClick={() => e.mudarQuantidade(Math.max(FAIXAS_MIN, e.faixas.length - 1))}
+              className={BOTAO_SETA}
+            >
+              <Minus className="size-4 shrink-0" aria-hidden="true" />
+            </button>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={FAIXAS_MIN}
+              max={FAIXAS_MAX}
+              aria-labelledby="novo-album-qtd-rotulo"
+              value={e.faixas.length}
+              onChange={(ev) => e.mudarQuantidade(Math.min(FAIXAS_MAX, Math.max(FAIXAS_MIN, parseInt(ev.target.value, 10) || 1)))}
+              className={CAMPO_NUMERO}
             />
-          ))}
+            <button
+              type="button"
+              aria-label="Aumentar quantidade de faixas"
+              disabled={e.faixas.length >= FAIXAS_MAX}
+              onClick={() => e.mudarQuantidade(Math.min(FAIXAS_MAX, e.faixas.length + 1))}
+              className={BOTAO_SETA}
+            >
+              <Plus className="size-4 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div data-bloco="faixas" className="mx-4 mt-4 min-w-0 space-y-3">
+          <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">Lista de Faixas do Álbum</span>
+          {multidisco && (
+            <p data-ajuda="multidisco" className="break-words text-[11px] leading-relaxed text-texto-secundario">
+              Álbum com mais de um disco (Deluxe/Edição Especial): marque o número do disco de cada faixa abaixo — a posição reinicia em 1 a cada disco, igual no Spotify.
+            </p>
+          )}
+          {/* key por índice: a lista não é reordenável aqui e `ajustarQuantidade` preserva o conteúdo. */}
+          {e.faixas.map((f, i) => {
+            const disco = discoDe(f.disco);
+            const mostraCabecalho = multidisco && (i === 0 || disco !== discoDe(e.faixas[i - 1].disco));
+            return (
+              <div key={i} className="min-w-0 space-y-2">
+                {mostraCabecalho && (
+                  <p data-cabecalho-disco={disco} className="mt-3 text-[12px] font-black uppercase tracking-wider text-destaque">Disco {disco}</p>
+                )}
+                {multidisco && (
+                  <div data-disco-faixa={i + 1} className="flex min-w-0 items-center gap-2">
+                    <label htmlFor={`novo-album-disco-${i}`} className="min-w-0 text-[11px] font-bold uppercase tracking-wider text-texto-secundario">
+                      Disco desta faixa
+                    </label>
+                    <input
+                      id={`novo-album-disco-${i}`}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={20}
+                      value={disco}
+                      onChange={(ev) => e.mudarFaixa(i, { disco: Math.max(1, parseInt(ev.target.value, 10) || 1) })}
+                      className={CAMPO_NUMERO}
+                    />
+                  </div>
+                )}
+                <FaixaAlbum
+                  faixa={f}
+                  aoMudar={(patch) => e.mudarFaixa(i, patch)}
+                  focoObrigatorio={faixaExigeFoco(f, ehRetroativo(e))}
+                  musicasChart={e.musicasChart}
+                  erroChart={e.erroChart}
+                  carregandoChart={e.carregandoChart}
+                  aoRecarregarChart={e.recarregarChart}
+                  artistasConhecidos={e.artistasConhecidos}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </Secao>
+
+      <Secao titulo="Capa e encartes">
+        <div className="mx-4 min-w-0 space-y-4">
+          <div data-bloco="capa" className="min-w-0 space-y-2">
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">Capa do Álbum</span>
+            <div className="flex min-w-0 items-center gap-3">
+              {e.previaCapa ? (
+                <img src={e.previaCapa} alt="Capa escolhida" className="size-16 shrink-0 rounded-xl border border-linha object-cover" />
+              ) : (
+                <div className="grid size-16 shrink-0 place-items-center rounded-xl border border-linha bg-superficie-1 text-texto-secundario">
+                  <ImageIcon className="size-6 shrink-0" aria-hidden="true" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                {/* Sem recorte de imagem aqui (pedido do dono: capa de música/álbum fica fora do editor de recorte). */}
+                <input
+                  id="novo-album-capa"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(ev) => {
+                    const f = ev.target.files?.[0];
+                    if (f) e.setCapaFile(f);
+                    // Zera para poder escolher O MESMO arquivo de novo depois de trocar.
+                    ev.target.value = "";
+                  }}
+                />
+                <label htmlFor="novo-album-capa" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+                  <Upload className="size-4 shrink-0 text-destaque" aria-hidden="true" />
+                  <span className="min-w-0">Selecione a Capa</span>
+                </label>
+              </div>
+            </div>
+            {/* Alternativa de emergência: o link ganha do arquivo (subirArquivosAlbum). */}
+            <input
+              type="text"
+              aria-label="Link da capa do álbum"
+              value={e.capaUrl}
+              onChange={(ev) => e.setCapaUrl(ev.target.value)}
+              placeholder="Ou cole o link da capa (Drive) aqui"
+              className={CAMPO_EDITOR}
+            />
+          </div>
+
+          <div data-bloco="encartes" className="min-w-0 space-y-2">
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">Encartes / Imagens Adicionais</span>
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="grid size-16 shrink-0 place-items-center rounded-xl border border-linha bg-superficie-1 text-texto-secundario">
+                <ImageIcon className="size-6 shrink-0" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <input
+                  id="novo-album-encartes"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(ev) => {
+                    if (ev.target.files) e.setEncartes(Array.from(ev.target.files));
+                  }}
+                />
+                <label htmlFor="novo-album-encartes" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+                  <Upload className="size-4 shrink-0 text-destaque" aria-hidden="true" />
+                  <span className="min-w-0">Selecione os Encartes (Fotos)</span>
+                </label>
+              </div>
+            </div>
+            {e.encartes.length > 0 && (
+              <p data-contagem-encartes className="text-[11px] text-destaque">{e.encartes.length} encarte(s) selecionado(s)</p>
+            )}
+          </div>
         </div>
       </Secao>
 

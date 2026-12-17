@@ -427,6 +427,179 @@ async function secaoFaixa(tema) {
 }
 for (const tema of TEMAS) await secaoFaixa(tema);
 
+// ---- Tarefas 7 e 8: quantidade, multidisco, capa e encartes --------------------------------------
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+async function secaoQuantidade(tema) {
+  const pre = `${tema.padEnd(6)} Quantidade`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const { page, ctx, erros, tela } = await abrirTela(tema);
+  const menos = tela.getByRole('button', { name: 'Diminuir quantidade de faixas' });
+  const mais = tela.getByRole('button', { name: 'Aumentar quantidade de faixas' });
+  const campo = tela.getByRole('spinbutton', { name: /Quantidade de Faixas/ });
+  const nFaixas = () => tela.locator('[data-faixa]').count();
+  const rotulo = () => tela.locator('[data-bloco="quantidade"] span').first().innerText();
+
+  checar((await rotulo()).toLowerCase().includes('quantidade de faixas (3)'), 'o rótulo mostra "Quantidade de Faixas (3)"');
+  const alvo = await menos.evaluate((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; });
+  checar(alvo[0] >= 44 && alvo[1] >= 44, `o botão − tem alvo de toque de 44 px (veio ${alvo})`);
+
+  // preenche as faixas 1 e 2 (áudio e letra) para provar que mudar a quantidade não apaga
+  const f1 = tela.locator('[data-faixa="1"]');
+  const f2 = tela.locator('[data-faixa="2"]');
+  await f1.getByRole('textbox', { name: 'Título da faixa #1' }).fill('Primeira');
+  await f1.getByRole('textbox', { name: 'Letra da faixa #1' }).fill('letra um');
+  await f1.locator('input[type="file"]').setInputFiles({ name: 'um.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('x') });
+  await f2.getByRole('textbox', { name: 'Letra da faixa #2' }).fill('letra dois');
+
+  await tocar(mais);
+  await page.waitForTimeout(150);
+  checar((await nFaixas()) === 4 && (await campo.inputValue()) === '4', '+ sobe para 4 faixas');
+  checar((await f1.getByRole('textbox', { name: 'Letra da faixa #1' }).inputValue()) === 'letra um', 'subir a quantidade NÃO apaga a letra da faixa 1');
+  checar((await f1.innerText()).includes('Selecionado: um.mp3'), 'subir a quantidade NÃO apaga o áudio da faixa 1');
+  checar((await f2.getByRole('textbox', { name: 'Letra da faixa #2' }).inputValue()) === 'letra dois', 'subir a quantidade NÃO apaga a letra da faixa 2');
+  await tocar(menos);
+  await tocar(menos);
+  await page.waitForTimeout(150);
+  checar((await nFaixas()) === 2, '− duas vezes desce para 2 faixas');
+  checar((await f1.getByRole('textbox', { name: 'Título da faixa #1' }).inputValue()) === 'Primeira', 'descer a quantidade mantém o título da faixa 1');
+  checar((await f1.innerText()).includes('Selecionado: um.mp3') && (await f2.getByRole('textbox', { name: 'Letra da faixa #2' }).inputValue()) === 'letra dois', 'descer a quantidade mantém áudio e letra das faixas que ficam');
+
+  // limite inferior
+  await tocar(menos);
+  await page.waitForTimeout(150);
+  checar((await nFaixas()) === 1 && (await menos.isDisabled()), 'o − para em 1 e fica desabilitado');
+  checar(!(await mais.isDisabled()), 'em 1, o + está habilitado');
+  // campo digitável
+  await campo.fill('5');
+  await page.waitForTimeout(150);
+  checar((await nFaixas()) === 5, 'digitar 5 no campo mostra 5 faixas');
+  checar((await f1.getByRole('textbox', { name: 'Letra da faixa #1' }).inputValue()) === 'letra um', 'digitar a quantidade também preserva a letra');
+  checar(!(await menos.isDisabled()) && !(await mais.isDisabled()), 'no meio, os dois botões estão habilitados');
+  // limite superior
+  await campo.fill('29');
+  await page.waitForTimeout(150);
+  await tocar(mais);
+  await page.waitForTimeout(150);
+  checar((await nFaixas()) === 30 && (await mais.isDisabled()), 'o + para em 30 e fica desabilitado');
+  // divergência autorizada pelo dono (17/12): o teto de 30 vale também no campo digitável
+  await campo.fill('99');
+  await page.waitForTimeout(200);
+  checar((await nFaixas()) === 30 && (await campo.inputValue()) === '30', 'digitando 99 o campo resulta em 30 faixas (teto também ao digitar)');
+  await campo.fill('2');
+  await page.waitForTimeout(150);
+  checar((await nFaixas()) === 2, 'digitar 2 volta para 2 faixas');
+  checar(erros.length === 0, `sem erro de JavaScript${erros.length ? ' — ' + erros[0] : ''}`);
+  await ctx.close();
+}
+
+async function secaoMultidisco(tema) {
+  const pre = `${tema.padEnd(6)} Multidisco`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const { page, ctx, tela } = await abrirTela(tema);
+  const trazDisco = async () => ({
+    campos: await tela.locator('[data-disco-faixa]').count(),
+    cabecalhos: await tela.locator('[data-cabecalho-disco]').count(),
+    ajuda: await tela.locator('[data-ajuda="multidisco"]').count(),
+  });
+  for (const t of ['Álbum', 'EP']) {
+    await tocar(tela.locator(`[data-tipo="${t}"]`));
+    await page.waitForTimeout(150);
+    const d = await trazDisco();
+    checar(d.campos === 0 && d.cabecalhos === 0 && d.ajuda === 0, `em ${t} nada de disco aparece`);
+  }
+  for (const t of ['Deluxe', 'Edição Especial']) {
+    await tocar(tela.locator(`[data-tipo="${t}"]`));
+    await page.waitForTimeout(150);
+    const d = await trazDisco();
+    checar(d.campos === 3 && d.cabecalhos === 1 && d.ajuda === 1, `em ${t}: campo "Disco desta faixa" por faixa, 1 cabeçalho e o texto de ajuda`);
+  }
+  checar(((await tela.locator('[data-ajuda="multidisco"]').innerText()).includes('a posição reinicia em 1 a cada disco')), 'o texto de ajuda explica que a posição reinicia em 1 a cada disco');
+  checar(((await tela.locator('[data-cabecalho-disco="1"]').innerText()).toLowerCase().includes('disco 1')), 'o primeiro cabeçalho é "Disco 1"');
+  const d3 = tela.locator('#novo-album-disco-2');
+  checar((await d3.getAttribute('max')) === '20' && (await d3.getAttribute('min')) === '1', 'o campo de disco vai de 1 a 20');
+  await d3.fill('2');
+  await page.waitForTimeout(150);
+  checar((await tela.locator('[data-cabecalho-disco]').count()) === 2 && (await tela.locator('[data-cabecalho-disco="2"]').count()) === 1, 'faixa 3 no disco 2: aparece o cabeçalho "Disco 2"');
+  await tela.locator('#novo-album-disco-1').fill('2');
+  await page.waitForTimeout(150);
+  checar((await tela.locator('[data-cabecalho-disco]').count()) === 2, 'faixas 2 e 3 no disco 2: continua com 2 cabeçalhos (Disco 1 e Disco 2)');
+  await tela.locator('#novo-album-disco-0').fill('3');
+  await page.waitForTimeout(150);
+  const cab = await tela.locator('[data-cabecalho-disco]').evaluateAll((els) => els.map((x) => x.getAttribute('data-cabecalho-disco')));
+  checar(JSON.stringify(cab) === JSON.stringify(['3', '2']), `cabeçalhos na troca de disco: 3 e 2 (veio ${cab})`);
+  // não apaga o que está preenchido ao trocar de tipo
+  await tela.locator('[data-faixa="1"]').getByRole('textbox', { name: 'Título da faixa #1' }).fill('Guardada');
+  await tocar(tela.locator('[data-tipo="EP"]'));
+  await page.waitForTimeout(150);
+  const d = await trazDisco();
+  checar(d.campos === 0 && d.cabecalhos === 0 && d.ajuda === 0, 'voltar para EP some com campos, cabeçalhos e ajuda');
+  checar((await tela.locator('[data-faixa="1"]').getByRole('textbox', { name: 'Título da faixa #1' }).inputValue()) === 'Guardada', 'trocar o tipo não apaga o título da faixa');
+  await ctx.close();
+}
+
+async function secaoArquivos(tema) {
+  const pre = `${tema.padEnd(6)} Capa e encartes`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const { page, ctx, erros, tela } = await abrirTela(tema);
+  const capa = tela.locator('[data-bloco="capa"]');
+  const enc = tela.locator('[data-bloco="encartes"]');
+  checar((await capa.locator('img').count()) === 0, 'sem arquivo, a capa não tem prévia');
+  checar((await capa.innerText()).toLowerCase().includes('capa do álbum') && (await capa.innerText()).includes('Selecione a Capa'), 'rótulo "Capa do Álbum" e botão "Selecione a Capa"');
+  await capa.locator('input[type="file"]').setInputFiles({ name: 'capa.png', mimeType: 'image/png', buffer: PNG });
+  await page.waitForTimeout(250);
+  checar((await capa.locator('img').count()) === 1 && ((await capa.locator('img').getAttribute('src')) || '').startsWith('blob:'), 'escolher a capa mostra a prévia');
+  const link = capa.getByRole('textbox', { name: 'Link da capa do álbum' });
+  checar((await link.getAttribute('placeholder')) === 'Ou cole o link da capa (Drive) aqui', 'placeholder do link da capa');
+  await link.fill('https://drive.google.com/file/d/abc/view');
+  checar((await link.inputValue()) === 'https://drive.google.com/file/d/abc/view', 'o campo de link aceita texto');
+  checar((await capa.locator('img').count()) === 1, 'o link não derruba a prévia do arquivo');
+  checar((await enc.locator('input[type="file"]').getAttribute('multiple')) !== null, 'o campo de encartes aceita VÁRIOS arquivos');
+  checar((await enc.locator('[data-contagem-encartes]').count()) === 0, 'sem encartes, não há contagem');
+  checar((await enc.innerText()).includes('Selecione os Encartes (Fotos)'), 'botão "Selecione os Encartes (Fotos)"');
+  await enc.locator('input[type="file"]').setInputFiles([
+    { name: 'a.png', mimeType: 'image/png', buffer: PNG },
+    { name: 'b.png', mimeType: 'image/png', buffer: PNG },
+    { name: 'c.png', mimeType: 'image/png', buffer: PNG },
+  ]);
+  await page.waitForTimeout(250);
+  checar(((await enc.locator('[data-contagem-encartes]').innerText()) || '').trim() === '3 encarte(s) selecionado(s)', 'escolher 3 encartes mostra "3 encarte(s) selecionado(s)"');
+  checar(erros.length === 0, `sem erro de JavaScript${erros.length ? ' — ' + erros[0] : ''}`);
+  await ctx.close();
+}
+
+async function secao320(tema) {
+  const pre = `${tema.padEnd(6)} 320 px (quantidade/disco/arquivos)`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const { page, ctx, tela } = await abrirTela(tema, '/empire-play/gestao?tab=album', DADOS, null, 320);
+  await tocar(tela.locator('[data-tipo="Deluxe"]'));
+  await page.waitForTimeout(200);
+  const medir = (loc) => loc.evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    const folhas = [b, ...b.querySelectorAll('*')].filter((x) => x.children.length === 0 && (x.textContent || '').trim());
+    return { dentro: r.left >= 0 && r.right <= window.innerWidth + 0.5, cortado: folhas.some((x) => x.scrollWidth > x.clientWidth + 1 || getComputedStyle(x).textOverflow === 'ellipsis') };
+  });
+  for (const [loc, nome] of [
+    [tela.locator('[data-bloco="quantidade"]'), 'a quantidade'],
+    [tela.locator('[data-ajuda="multidisco"]'), 'o texto de ajuda do multidisco'],
+    [tela.locator('[data-disco-faixa="1"]'), '"Disco desta faixa"'],
+    [tela.locator('[data-bloco="capa"]'), 'a capa'],
+    [tela.locator('[data-bloco="encartes"]'), 'os encartes ("Selecione os Encartes (Fotos)")'],
+  ]) {
+    const m = await medir(loc);
+    checar(m.dentro && !m.cortado, `${nome} cabe na tela, sem rótulo cortado`);
+  }
+  const botao = await tela.locator('[data-bloco="encartes"] label[for="novo-album-encartes"]').evaluate((l) => {
+    const r = l.getBoundingClientRect();
+    const t = l.querySelector('span');
+    return { dentro: r.right <= window.innerWidth + 0.5 && r.left >= 0, texto: t.scrollWidth <= t.clientWidth + 1 };
+  });
+  checar(botao.dentro && botao.texto, 'o botão de encartes não deixa o texto escapar');
+  checar(await tela.evaluate((t) => t.scrollWidth <= t.clientWidth + 1), 'nada estoura a largura da tela');
+  await ctx.close();
+}
+for (const tema of TEMAS) { await secaoQuantidade(tema); await secaoMultidisco(tema); await secaoArquivos(tema); await secao320(tema); }
+
 await browser.close();
 if (falhas.length) {
   console.log(`\n${falhas.length} FALHA(S):`);
