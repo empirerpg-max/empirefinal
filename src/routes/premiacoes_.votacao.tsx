@@ -414,7 +414,7 @@ function PremiacoesVotacaoPage() {
                         aria-label="Visitar fórum"
                         className="absolute top-1 left-1 size-4 rounded-full bg-veu-55 grid place-items-center"
                       >
-                        <ExternalLink className="size-2.5 text-white" />
+                        <ExternalLink className="size-2.5 text-texto-sobre-midia" />
                       </button>
                     )}
                   </div>

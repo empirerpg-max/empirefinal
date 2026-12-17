@@ -33,7 +33,7 @@ function EditPlaylistPage() {
   if (unauthorized) {
     return (
       <div className="flex items-center justify-center p-6 text-center flex-col gap-4">
-        <h1 className="text-xl font-bold text-white">Acesso Negado</h1>
+        <h1 className="text-xl font-bold text-texto-principal">Acesso Negado</h1>
         <p className="text-texto-secundario-4 text-sm">Você não tem permissão para editar esta playlist.</p>
         <Link to="/empire-play/playlists/$id" params={{ id }} className="text-texto-esmeralda-500 font-bold">
           Voltar

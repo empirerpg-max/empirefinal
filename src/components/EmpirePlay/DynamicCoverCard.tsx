@@ -57,7 +57,7 @@ export function DynamicCoverCard({
         />
         {name && (
           <div
-            className="absolute right-[6%] bottom-[5%] text-right font-extrabold text-white text-[11px] sm:text-sm leading-tight"
+            className="absolute right-[6%] bottom-[5%] text-right font-extrabold text-texto-principal text-[11px] sm:text-sm leading-tight"
             style={{ fontFamily: "'Poppins', sans-serif", textShadow: "0 2px 10px rgba(0,0,0,.6)" }}
           >
             {name}
@@ -103,7 +103,7 @@ export function DynamicCoverCard({
         )}
         {name && (
           <div
-            className="absolute left-0 w-full flex items-center justify-center text-center font-extrabold text-white px-[6%] text-[10px] sm:text-sm z-10"
+            className="absolute left-0 w-full flex items-center justify-center text-center font-extrabold text-texto-principal px-[6%] text-[10px] sm:text-sm z-10"
             style={{
               top: "50.03%",
               height: "36.47%",
@@ -143,7 +143,7 @@ export function DynamicCoverCard({
             />
             {name && (
               <div
-                className="absolute inset-x-0 bottom-[8%] text-center font-extrabold text-white text-[11px] sm:text-sm px-[6%]"
+                className="absolute inset-x-0 bottom-[8%] text-center font-extrabold text-texto-principal text-[11px] sm:text-sm px-[6%]"
                 style={{ fontFamily: "'Poppins', sans-serif", textShadow: "0 2px 10px rgba(0,0,0,.6)" }}
               >
                 {name}
@@ -167,7 +167,7 @@ export function DynamicCoverCard({
       />
       {name && (
         <div
-          className="absolute inset-x-0 bottom-[13%] text-center font-extrabold text-white uppercase text-[11px] sm:text-sm tracking-wide"
+          className="absolute inset-x-0 bottom-[13%] text-center font-extrabold text-texto-principal uppercase text-[11px] sm:text-sm tracking-wide"
           style={{ fontFamily: "'Poppins', sans-serif", textShadow: "0 2px 10px rgba(0,0,0,.6)" }}
         >
           {name}

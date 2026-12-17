@@ -127,7 +127,7 @@ function BetaAdminPage() {
               onClick={() => setAba(a.id)}
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-full px-4 py-2 min-h-10 text-sm font-bold transition-colors",
-                a.id === aba ? "bg-destaque text-white" : "bg-superficie-2 text-foreground",
+                a.id === aba ? "bg-destaque text-texto-sobre-midia" : "bg-superficie-2 text-foreground",
               )}
             >
               {a.rotulo}
@@ -193,7 +193,7 @@ function AbaReportes() {
               onClick={() => setFiltro(f.id)}
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-full px-4 py-2 min-h-10 text-sm font-bold transition-colors",
-                f.id === filtro ? "bg-destaque text-white" : "bg-superficie-2 text-foreground",
+                f.id === filtro ? "bg-destaque text-texto-sobre-midia" : "bg-superficie-2 text-foreground",
               )}
             >
               {f.rotulo}
@@ -492,7 +492,7 @@ function AbaChave() {
         type="button"
         disabled={!mudou || salvar.isPending}
         onClick={() => setConfirma(true)}
-        className="mt-6 flex w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
+        className="mt-6 flex w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 py-3 text-sm font-bold text-texto-sobre-midia disabled:opacity-40"
       >
         {salvar.isPending && <Loader2 className="size-4 shrink-0 animate-spin" />}
         <span className="truncate">Salvar</span>

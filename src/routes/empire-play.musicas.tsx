@@ -67,7 +67,7 @@ function EmpirePlayMusicas() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-black text-white uppercase tracking-tight">
+        <h2 className="text-lg font-black text-texto-principal uppercase tracking-tight">
           Catálogo de Músicas ({filtered.length})
         </h2>
       </div>
@@ -137,7 +137,7 @@ function EmpirePlayMusicas() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1 pr-2">
-                  <p className="font-bold text-xs sm:text-sm text-white break-words leading-snug group-hover:text-texto-esmeralda-400">
+                  <p className="font-bold text-xs sm:text-sm text-texto-principal break-words leading-snug group-hover:text-texto-esmeralda-400">
                     {m.titulo}
                   </p>
                   <div className="flex items-center gap-1.5 mt-0.5">

@@ -43,7 +43,7 @@ export function PosterAward({ nome, foto, variante }: { nome: string; foto: stri
           className="absolute inset-0"
           style={{ background: "linear-gradient(0deg,#000,rgba(0,0,0,.4) 45%,rgba(0,0,0,.1))" }}
         />
-        <b className="absolute inset-x-3 bottom-3 text-sm font-black uppercase leading-[1.1] tracking-[-0.01em] text-white hyphens-auto [overflow-wrap:anywhere]">
+        <b className="absolute inset-x-3 bottom-3 text-sm font-black uppercase leading-[1.1] tracking-[-0.01em] text-texto-sobre-midia hyphens-auto [overflow-wrap:anywhere]">
           {nome}
         </b>
       </Link>
@@ -68,7 +68,7 @@ export function PosterAward({ nome, foto, variante }: { nome: string; foto: stri
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-40 to-veu-10" />
       <div className="absolute inset-x-0 bottom-0 p-3">
-        <p className="text-sm font-black uppercase leading-tight tracking-tight text-white drop-shadow">
+        <p className="text-sm font-black uppercase leading-tight tracking-tight text-texto-sobre-midia drop-shadow">
           {nome}
         </p>
       </div>

@@ -128,7 +128,7 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar emoji..."
-          className="w-full bg-transparent text-xs text-white placeholder-neutral-500 focus:outline-none"
+          className="w-full bg-transparent text-xs text-texto-principal placeholder-neutral-500 focus:outline-none"
         />
         <button
           type="button"

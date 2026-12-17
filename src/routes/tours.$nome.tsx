@@ -263,7 +263,7 @@ function TourDetails() {
               <span className="px-3 py-1 rounded-full bg-primary/20 text-primary text-[11px] font-black uppercase tracking-widest border border-primary/20">
                 {tour.porte}
               </span>
-              <span className="text-[10px] font-black text-white/40 uppercase tracking-widest italic">
+              <span className="text-[10px] font-black text-texto-sobre-midia-40 uppercase tracking-widest italic">
                 {tour.artista}
               </span>
             </div>
@@ -570,7 +570,7 @@ function ShowFeedPost({
           </div>
         </div>
 
-        {ultimaAcao && <p className="text-sm text-white/90 leading-relaxed">{ultimaAcao.texto}</p>}
+        {ultimaAcao && <p className="text-sm text-texto-principal-90 leading-relaxed">{ultimaAcao.texto}</p>}
 
         <div className="pt-2 border-t border-linha-2 space-y-2">
           {comentarios === null ? (
@@ -581,7 +581,7 @@ function ShowFeedPost({
             comentarios.map((c, i) => (
               <div key={i} className="flex gap-2 text-xs">
                 <span className="font-black text-primary shrink-0">{c.usuario || "Fã"}</span>
-                <span className="text-white/70 break-words">{c.texto}</span>
+                <span className="text-texto-principal-70 break-words">{c.texto}</span>
               </div>
             ))
           )}
@@ -739,13 +739,13 @@ function TourActionModal({
           <span className="text-[10px] font-mono font-black uppercase text-primary/80 block">
             Ação de hoje
           </span>
-          <h2 className="text-lg font-black text-white">
+          <h2 className="text-lg font-black text-texto-sobre-midia">
             {show.local} · {show.cidade}
           </h2>
         </div>
         <button
           onClick={onClose}
-          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
+          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-sobre-midia transition"
         >
           <X className="size-5" />
         </button>
@@ -823,7 +823,7 @@ function TourActionModal({
         </div>
 
         <p className="text-[11px] text-texto-secundario-2">
-          Ao publicar como <span className="text-white font-black">{config.label}</span>, esse show vira{" "}
+          Ao publicar como <span className="text-texto-sobre-midia font-black">{config.label}</span>, esse show vira{" "}
           <span className="text-primary font-black">sold out</span> na hora — não dá pra voltar atrás.
         </p>
 
@@ -928,13 +928,13 @@ function EditAcaoModal({
           <span className="text-[10px] font-mono font-black uppercase text-primary/80 block">
             Editar post
           </span>
-          <h2 className="text-lg font-black text-white">
+          <h2 className="text-lg font-black text-texto-sobre-midia">
             {show.local} · {show.cidade}
           </h2>
         </div>
         <button
           onClick={onClose}
-          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
+          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-sobre-midia transition"
         >
           <X className="size-5" />
         </button>
@@ -951,7 +951,7 @@ function EditAcaoModal({
                 <ImagePlus className="size-5 text-texto-neutro-600" />
               )}
             </div>
-            <label className="px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white text-xs font-bold uppercase tracking-wide cursor-pointer transition">
+            <label className="px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-sobre-midia text-xs font-bold uppercase tracking-wide cursor-pointer transition">
               {uploading ? <Loader2 className="size-4 animate-spin" /> : fotoUrl ? "Trocar" : "Escolher"}
               <input
                 type="file"
@@ -1082,11 +1082,11 @@ function EditTourInfoModal({
           <span className="text-[10px] font-mono font-black uppercase text-primary/80 block">
             Editar turnê
           </span>
-          <h2 className="text-lg font-black text-white">Título e capa</h2>
+          <h2 className="text-lg font-black text-texto-sobre-midia">Título e capa</h2>
         </div>
         <button
           onClick={onClose}
-          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
+          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-sobre-midia transition"
         >
           <X className="size-5" />
         </button>
@@ -1115,7 +1115,7 @@ function EditTourInfoModal({
             )}
             {uploading && (
               <div className="absolute inset-0 bg-veu-60 grid place-items-center">
-                <Loader2 className="size-6 animate-spin text-white" />
+                <Loader2 className="size-6 animate-spin text-texto-sobre-midia" />
               </div>
             )}
             <input

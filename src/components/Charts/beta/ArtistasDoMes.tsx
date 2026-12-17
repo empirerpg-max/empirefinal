@@ -114,7 +114,7 @@ function PerfilDoMes({ platform, artista, data, mes, ano, cor }: { platform: str
         <SmartImg src={capa || null} size={600} alt="" className="absolute inset-0 size-full object-cover" fallback={<span className="absolute inset-0" style={{ background: degradeDe(artista) }} />} />
         <div className="absolute inset-0 bg-gradient-to-t from-veu-85 via-veu-25 to-transparent" />
         <div className="absolute inset-x-4 bottom-3">
-          <h2 className="font-['Fjalla_One'] text-2xl uppercase tracking-tight text-white">{artista}</h2>
+          <h2 className="font-['Fjalla_One'] text-2xl uppercase tracking-tight text-texto-sobre-midia">{artista}</h2>
           {ouvintes && <div className={`text-sm font-semibold ${cor}`}>{ouvintes} {yt ? "visualizações mensais" : "ouvintes mensais"}</div>}
           {rank && (
             <span data-inv="CH-am-5" className="mt-1.5 inline-block rounded-full bg-superficie-3 px-2.5 py-1 text-[11px] font-bold text-texto-principal">

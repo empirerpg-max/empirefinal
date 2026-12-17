@@ -135,7 +135,7 @@ export function GestaoEmpireTv() {
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Tv className="size-5 text-texto-fucsia-400" />
-        <h3 className="text-sm font-black text-white uppercase tracking-tight">
+        <h3 className="text-sm font-black text-texto-principal uppercase tracking-tight">
           Fila de aprovação — Empire TV
         </h3>
       </div>
@@ -179,7 +179,7 @@ export function GestaoEmpireTv() {
                     <span className="inline-block px-2 py-0.5 rounded-md bg-fundo-fucsia-500-15 text-texto-fucsia-300 text-[10px] font-black uppercase tracking-wider mb-1.5">
                       {p.categoria}
                     </span>
-                    <h4 className="font-bold text-sm text-white truncate">{p.titulo}</h4>
+                    <h4 className="font-bold text-sm text-texto-principal truncate">{p.titulo}</h4>
                     <p className="text-[11px] text-texto-secundario-4 truncate">
                       {p.artista} · enviado por {p.jogadorNome}
                     </p>
@@ -227,7 +227,7 @@ export function GestaoEmpireTv() {
                           className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 text-[11px] text-texto-esmeralda-300"
                         >
                           {m}
-                          <button type="button" onClick={() => removerMusica(p, m)} className="hover:text-white">
+                          <button type="button" onClick={() => removerMusica(p, m)} className="hover:text-texto-principal">
                             <X className="size-3" />
                           </button>
                         </span>
@@ -245,7 +245,7 @@ export function GestaoEmpireTv() {
                           setBuscaQuery(e.target.value);
                         }}
                         placeholder="Buscar música pra vincular..."
-                        className="w-full bg-veu-25 border border-linha rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
+                        className="w-full bg-veu-25 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                       />
                       {buscaAberta === p.id && buscaQuery.trim().length >= 2 && (
                         <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
@@ -259,7 +259,7 @@ export function GestaoEmpireTv() {
                                 key={`${m.artist}-${m.title}-${i}`}
                                 type="button"
                                 onClick={() => adicionarMusica(p, m)}
-                                className="w-full text-left px-3 py-2 text-[11px] text-white hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
+                                className="w-full text-left px-3 py-2 text-[11px] text-texto-principal hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
                               >
                                 <span className="font-bold">{m.artist}</span> - {m.title}
                               </button>

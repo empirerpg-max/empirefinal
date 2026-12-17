@@ -84,7 +84,7 @@ export function LinhaImperio({
   const conteudo = (
     <>
       <span
-        className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white ${cor}`}
+        className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] text-texto-principal ${cor}`}
       >
         <Icone className="size-[17px]" aria-hidden="true" />
       </span>

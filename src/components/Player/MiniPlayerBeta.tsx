@@ -16,7 +16,7 @@ import { MenuFaixa } from "./MenuFaixa";
 /** Capa da faixa (quadrada); sem capa, o degradê roxo com a nota musical. */
 export function CapaFaixa({ capa, titulo, tamanho, className = "" }: { capa: string | null; titulo: string; tamanho: number; className?: string }) {
   const semCapa = (
-    <div className="grid size-full place-items-center bg-gradient-to-br from-destaque/70 to-folha text-white/80">
+    <div className="grid size-full place-items-center bg-gradient-to-br from-destaque/70 to-folha text-texto-principal-80">
       <IconeProto nome="music" className="size-[45%]" />
     </div>
   );

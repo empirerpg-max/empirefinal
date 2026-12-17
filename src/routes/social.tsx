@@ -1521,7 +1521,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                             />
                             <div className="absolute inset-0 bg-veu-10 flex items-center justify-center">
                               <div className="size-14 rounded-full bg-veu-50 backdrop-blur-sm flex items-center justify-center">
-                                <Play className="size-6 text-white fill-white ml-0.5" />
+                                <Play className="size-6 text-texto-sobre-midia fill-white ml-0.5" />
                               </div>
                             </div>
                           </button>
@@ -1964,7 +1964,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     : profileAvatarStr;
 
                 const avatarFallback = (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-fundo-zinco-700 to-fundo-zinco-900 text-white font-black text-2xl">
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-fundo-zinco-700 to-fundo-zinco-900 text-texto-principal font-black text-2xl">
                     {selectedIndustryArtist.nome[0]}
                   </div>
                 );
@@ -2045,7 +2045,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                             className={
                               isFollowing
                                 ? "py-2 min-h-9 rounded-lg text-[13px] font-bold text-black bg-fundo-zinco-100 border border-linha-zinco-200 active:scale-95 transition-transform"
-                                : "py-2 min-h-9 rounded-lg text-[13px] font-bold text-white bg-gradient-to-r from-[#fa7e1e] via-[#d62976] to-[#4f5bd5] active:scale-95 transition-transform"
+                                : "py-2 min-h-9 rounded-lg text-[13px] font-bold text-texto-principal bg-gradient-to-r from-[#fa7e1e] via-[#d62976] to-[#4f5bd5] active:scale-95 transition-transform"
                             }
                           >
                             {isFollowing ? "Seguindo" : "Seguir"}
@@ -2163,7 +2163,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                 </div>
                               )}
                               {p.media_tipo === "video" && (
-                                <Play className="absolute inset-0 m-auto size-6 text-white drop-shadow fill-white/30" />
+                                <Play className="absolute inset-0 m-auto size-6 text-texto-sobre-midia drop-shadow fill-white/30" />
                               )}
                             </button>
                           ))}
@@ -2181,8 +2181,8 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 // ============ TWITTER / X ============
                 if (industryViewTab === "Twitter") {
                   return (
-                    <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-veu-100 text-white">
-                      <BackBar bg="bg-veu-95 backdrop-blur" fg="text-white" accent="text-[#1d9bf0]" />
+                    <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-veu-100 text-texto-principal">
+                      <BackBar bg="bg-veu-95 backdrop-blur" fg="text-texto-sobre-midia" accent="text-[#1d9bf0]" />
                       {/* Banner */}
                       <div className="h-24 sm:h-28 bg-gradient-to-br from-[#1d9bf0] via-[#0a7bbf] to-[#15202b] relative" />
                       <div className="px-4 pb-4 -mt-12">
@@ -2194,7 +2194,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                             onClick={toggleFollow}
                             className={
                               isFollowing
-                                ? "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-transparent border border-linha-zinco-600 text-white font-black text-sm active:scale-95 transition-transform"
+                                ? "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-transparent border border-linha-zinco-600 text-texto-principal font-black text-sm active:scale-95 transition-transform"
                                 : "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-white text-black font-black text-sm active:scale-95 transition-transform"
                             }
                           >
@@ -2210,11 +2210,11 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                           {bio && <p className="text-[14px] mt-2 leading-snug whitespace-pre-line">{bio}</p>}
                           <div className="flex gap-4 mt-3 text-sm">
                             <span>
-                              <strong className="text-white">{formatCount(following)}</strong>{" "}
+                              <strong className="text-texto-principal">{formatCount(following)}</strong>{" "}
                               <span className="text-texto-zinco-500">Seguindo</span>
                             </span>
                             <span>
-                              <strong data-seguidores="" className="text-white">{formatCount(followers)}</strong>{" "}
+                              <strong data-seguidores="" className="text-texto-principal">{formatCount(followers)}</strong>{" "}
                               <span className="text-texto-zinco-500">Seguidores</span>
                             </span>
                           </div>
@@ -2225,7 +2225,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                         {["Posts", "Respostas", "Mídia", "Curtidas"].map((t, i) => (
                           <button
                             key={t}
-                            className={`py-3.5 text-[12px] sm:text-[13px] font-bold relative truncate px-1 ${i === 0 ? "text-white" : "text-texto-zinco-500"}`}
+                            className={`py-3.5 text-[12px] sm:text-[13px] font-bold relative truncate px-1 ${i === 0 ? "text-texto-principal" : "text-texto-zinco-500"}`}
                           >
                             {t}
                             {i === 0 && (
@@ -2319,8 +2319,8 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
 
                 // ============ TIKTOK ============
                 return (
-                  <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-veu-100 text-white">
-                    <BackBar bg="bg-veu-100" fg="text-white" accent="text-[#25F4EE]" />
+                  <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-veu-100 text-texto-principal">
+                    <BackBar bg="bg-veu-100" fg="text-texto-sobre-midia" accent="text-[#25F4EE]" />
                     <div className="px-5 pt-6 pb-5 flex flex-col items-center text-center">
                       {renderAvatar("size-24 rounded-full overflow-hidden border-2 border-linha-zinco-800 bg-fundo-zinco-900")}
                       <p className="font-black text-lg mt-3 flex items-center gap-1">
@@ -2363,7 +2363,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                     </div>
                     {/* Tabs */}
                     <div className="grid grid-cols-2 border-b border-linha-zinco-800">
-                      <button className="py-3 flex items-center justify-center border-b-2 border-white text-white">
+                      <button className="py-3 flex items-center justify-center border-b-2 border-white text-texto-principal">
                         <Grid3x3 className="size-5" />
                       </button>
                       <button className="py-3 flex items-center justify-center border-b-2 border-transparent text-texto-zinco-500">
@@ -2393,17 +2393,17 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                   className="w-full h-full object-cover"
                                   fallback={
                                     <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-veu-100 to-[#25F4EE]/30 flex items-center justify-center p-2">
-                                      <p className="text-[10px] text-white/80 font-bold line-clamp-4 text-left">{p.texto}</p>
+                                      <p className="text-[10px] text-texto-principal-80 font-bold line-clamp-4 text-left">{p.texto}</p>
                                     </div>
                                   }
                                 />
                               )
                             ) : (
                               <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-veu-100 to-[#25F4EE]/30 flex items-center justify-center p-2">
-                                <p className="text-[10px] text-white/80 font-bold line-clamp-4 text-left">{p.texto}</p>
+                                <p className="text-[10px] text-texto-sobre-midia-80 font-bold line-clamp-4 text-left">{p.texto}</p>
                               </div>
                             )}
-                            <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-veu-80 to-transparent flex items-center gap-1 text-white text-[11px] font-bold">
+                            <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-veu-80 to-transparent flex items-center gap-1 text-texto-sobre-midia text-[11px] font-bold">
                               <Play className="size-3 fill-current" />
                               {formatCount(p.analytics.likes)}
                             </div>
@@ -2777,7 +2777,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 <div className="absolute top-4 right-4">
                   <button
                     onClick={() => setSelectedNews(null)}
-                    className="size-9 bg-veu-50 backdrop-blur-md text-white rounded-full flex items-center justify-center border border-linha-4 active:scale-90 transition-transform"
+                    className="size-9 bg-veu-50 backdrop-blur-md text-texto-sobre-midia rounded-full flex items-center justify-center border border-linha-4 active:scale-90 transition-transform"
                   >
                     <X className="size-4" />
                   </button>

@@ -82,7 +82,7 @@ export function PerformanceAwardModal({ telegramId, onClose, onSubmitted }: Perf
             <div className="size-10 rounded-xl bg-fundo-esmeralda-500-15 text-texto-esmeralda-400 grid place-items-center">
               <Mic2 className="size-5" />
             </div>
-            <h3 className="text-base font-black uppercase tracking-tight text-white">Performance Award</h3>
+            <h3 className="text-base font-black uppercase tracking-tight text-texto-principal">Performance Award</h3>
           </div>
           <button onClick={onClose} className="size-8 rounded-full bg-superficie-1 border border-linha grid place-items-center text-texto-secundario-4">
             <X className="size-4" />
@@ -107,7 +107,7 @@ export function PerformanceAwardModal({ telegramId, onClose, onSubmitted }: Perf
                 }}
                 className="w-full flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-white/[0.03] border border-linha hover:bg-white/[0.06] transition text-left"
               >
-                <span className="text-sm font-bold text-white">{p.artista}</span>
+                <span className="text-sm font-bold text-texto-principal">{p.artista}</span>
                 <span className="text-[10px] text-texto-secundario-2 font-bold">{p.premiacao}</span>
               </button>
             ))}
@@ -116,7 +116,7 @@ export function PerformanceAwardModal({ telegramId, onClose, onSubmitted }: Perf
           <div className="space-y-4">
             <div className="flex items-center gap-2 p-3 rounded-xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-25">
               <Check className="size-4 text-texto-esmeralda-400 shrink-0" />
-              <span className="text-sm font-bold text-white">{selecionada.artista}</span>
+              <span className="text-sm font-bold text-texto-principal">{selecionada.artista}</span>
               <span className="text-[10px] text-texto-secundario-2 font-bold ml-auto">{selecionada.premiacao}</span>
             </div>
 

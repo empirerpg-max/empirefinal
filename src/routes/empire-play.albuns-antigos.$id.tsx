@@ -40,7 +40,7 @@ function AlbumAntigoDetail() {
         <Link to="/empire-play/albuns-antigos" className="text-texto-secundario-4">
           Voltar
         </Link>
-        <p className="text-white mt-2">Álbum não encontrado.</p>
+        <p className="text-texto-principal mt-2">Álbum não encontrado.</p>
       </div>
     );
 
@@ -61,7 +61,7 @@ function AlbumAntigoDetail() {
         style={{ background: "linear-gradient(180deg, rgba(16,185,129,0.16), transparent)" }}
       >
         <div className="flex items-center justify-between mb-4">
-          <Link to="/empire-play/albuns-antigos" className="inline-flex items-center gap-1 text-white/80">
+          <Link to="/empire-play/albuns-antigos" className="inline-flex items-center gap-1 text-texto-principal-80">
             <ChevronLeft className="size-5" />
           </Link>
           {/* o servidor ainda só aceita o id antigo aqui; unificar junto com o backend (decisão pendente do usuário) */}
@@ -85,7 +85,7 @@ function AlbumAntigoDetail() {
           </div>
           <div className="flex-1 min-w-0 pb-2">
             <p className="text-[10px] uppercase font-black tracking-widest text-texto-esmeralda-500">Álbum</p>
-            <h1 className="text-2xl sm:text-3xl font-black leading-tight text-white">{album.titulo}</h1>
+            <h1 className="text-2xl sm:text-3xl font-black leading-tight text-texto-principal">{album.titulo}</h1>
             <p className="text-xs text-texto-secundario-4 mt-1">
               {album.artista} • {album.faixas.length} faixas
             </p>
@@ -107,7 +107,7 @@ function AlbumAntigoDetail() {
             >
               <span className="text-texto-secundario-2 text-center">{f.numero || i + 1}</span>
               <div className="min-w-0">
-                <p className={`font-semibold truncate text-sm ${active ? "text-texto-esmeralda-500" : "text-white"}`}>
+                <p className={`font-semibold truncate text-sm ${active ? "text-texto-esmeralda-500" : "text-texto-principal"}`}>
                   {f.titulo}
                 </p>
                 <p className="text-xs text-texto-secundario-2 truncate">{f.artistas || album.artista}</p>
@@ -118,7 +118,7 @@ function AlbumAntigoDetail() {
                     e.stopPropagation();
                     setShowLyrics(i);
                   }}
-                  className="text-texto-secundario-2 hover:text-white"
+                  className="text-texto-secundario-2 hover:text-texto-principal"
                   title="Ver letra"
                 >
                   <FileText className="size-4" />
@@ -138,7 +138,7 @@ function AlbumAntigoDetail() {
                     letra: f.letra || "",
                   });
                 }}
-                className="text-texto-secundario-2 hover:text-white"
+                className="text-texto-secundario-2 hover:text-texto-principal"
                 title="Salvar / adicionar à playlist"
               >
                 <MoreVertical className="size-4" />
@@ -163,7 +163,7 @@ function AlbumAntigoDetail() {
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <p className="text-[10px] uppercase font-black tracking-widest text-texto-esmeralda-500">Letra</p>
-                <h3 className="text-lg font-black text-white">{album.faixas[showLyrics].titulo}</h3>
+                <h3 className="text-lg font-black text-texto-principal">{album.faixas[showLyrics].titulo}</h3>
                 <p className="text-xs text-texto-secundario-2">{album.faixas[showLyrics].artistas || album.artista}</p>
               </div>
               <button onClick={() => setShowLyrics(null)} className="text-texto-secundario-4 shrink-0">

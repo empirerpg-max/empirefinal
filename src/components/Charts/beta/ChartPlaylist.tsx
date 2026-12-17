@@ -256,7 +256,7 @@ function ListaChart({ cat, tabFonte, porPais, pilulas }: { cat: (typeof CATEGORI
     <div className="pb-6" data-lista={tabFonte}>
       <Cabecalho cat={cat} capa={capa} />
       <div className="grid grid-cols-2 gap-2 px-4 pb-2.5 pt-2">
-        <button type="button" onClick={() => tocar(false)} disabled={!fila.length} className={`${BTN} bg-[#047857] text-white disabled:pointer-events-none disabled:opacity-40`}>
+        <button type="button" onClick={() => tocar(false)} disabled={!fila.length} className={`${BTN} bg-[#047857] text-texto-sobre-midia disabled:pointer-events-none disabled:opacity-40`}>
           <Play aria-hidden="true" className="size-4 shrink-0 fill-current" />
           <span className="truncate">Tocar</span>
         </button>

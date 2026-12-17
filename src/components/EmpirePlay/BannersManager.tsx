@@ -215,7 +215,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
   };
 
   return (
-    <div className="space-y-6 text-white max-w-5xl mx-auto">
+    <div className="space-y-6 text-texto-principal max-w-5xl mx-auto">
       {successMsg && (
         <div className="p-4 rounded-2xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 text-texto-esmeralda-400 text-xs font-bold">
           {successMsg}
@@ -303,7 +303,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
               value={linkManual}
               onChange={(e) => setLinkManual(e.target.value)}
               placeholder="/empire-play/... ou https://..."
-              className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
+              className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
             />
           )}
 
@@ -312,7 +312,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
               {destinoSelecionado ? (
                 <div className="flex items-center justify-between gap-2 bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-25 rounded-xl px-4 py-2.5">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">{destinoSelecionado.titulo}</p>
+                    <p className="text-xs font-bold text-texto-principal truncate">{destinoSelecionado.titulo}</p>
                     {destinoSelecionado.subtitulo && (
                       <p className="text-[10px] text-texto-secundario-4 truncate">{destinoSelecionado.subtitulo}</p>
                     )}
@@ -320,7 +320,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
                   <button
                     type="button"
                     onClick={() => setDestinoSelecionado(null)}
-                    className="shrink-0 text-[10px] font-bold text-texto-secundario-4 hover:text-white uppercase"
+                    className="shrink-0 text-[10px] font-bold text-texto-secundario-4 hover:text-texto-principal uppercase"
                   >
                     Trocar
                   </button>
@@ -334,7 +334,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
                       value={destinoBusca}
                       onChange={(e) => setDestinoBusca(e.target.value)}
                       placeholder="Buscar pelo nome..."
-                      className="w-full bg-veu-25 border border-linha rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
+                      className="w-full bg-veu-25 border border-linha rounded-xl pl-9 pr-4 py-2.5 text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
                     />
                   </div>
                   <div className="max-h-40 overflow-y-auto rounded-xl border border-linha bg-veu-20 divide-y divide-linha-2">
@@ -352,7 +352,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
                           onClick={() => setDestinoSelecionado(item)}
                           className="w-full text-left px-3 py-2 hover:bg-superficie-1 transition"
                         >
-                          <p className="text-xs font-bold text-white truncate">{item.titulo}</p>
+                          <p className="text-xs font-bold text-texto-principal truncate">{item.titulo}</p>
                           {item.subtitulo && (
                             <p className="text-[10px] text-texto-secundario-2 truncate">{item.subtitulo}</p>
                           )}
@@ -374,7 +374,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
             value={legenda}
             onChange={(e) => setLegenda(e.target.value.slice(0, 60))}
             placeholder='Ex: Single "Luz Baixa" já disponível'
-            className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
+            className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
           />
           <p className="text-[11px] text-texto-secundario-2">Aparece como um pill discreto abaixo da imagem, não por cima.</p>
         </div>
@@ -401,7 +401,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
             <GripVertical className="size-4 text-texto-neutro-600 shrink-0" />
             <SmartImg src={b.imagem_url} size={200} alt="" className="w-20 aspect-[16/6] object-cover rounded-lg shrink-0" />
             <div className="min-w-0 flex-1">
-              {b.legenda && <p className="text-xs font-bold text-white truncate">{b.legenda}</p>}
+              {b.legenda && <p className="text-xs font-bold text-texto-principal truncate">{b.legenda}</p>}
               {b.link_destino && <p className="text-[10px] text-texto-secundario-2 truncate">{b.link_destino}</p>}
             </div>
             <button

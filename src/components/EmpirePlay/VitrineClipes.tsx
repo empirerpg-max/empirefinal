@@ -129,7 +129,7 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
                 type="button"
                 onClick={onFechar}
                 aria-label="Voltar"
-                className="size-10 shrink-0 rounded-full bg-veu-60 hover:bg-veu-80 backdrop-blur-sm text-white grid place-items-center shadow-lg transition"
+                className="size-10 shrink-0 rounded-full bg-veu-60 hover:bg-veu-80 backdrop-blur-sm text-texto-sobre-midia grid place-items-center shadow-lg transition"
               >
                 <ChevronLeft className="size-5 shrink-0" />
               </button>
@@ -137,7 +137,7 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
                 type="button"
                 onClick={onFechar}
                 aria-label="Fechar"
-                className="size-10 shrink-0 rounded-full bg-veu-40 hover:bg-veu-70 text-white/80 hover:text-white grid place-items-center transition"
+                className="size-10 shrink-0 rounded-full bg-veu-40 hover:bg-veu-70 text-texto-sobre-midia-80 hover:text-texto-sobre-midia grid place-items-center transition"
               >
                 <X className="size-5 shrink-0" />
               </button>
@@ -160,26 +160,26 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
               </div>
 
               <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/60">
+                <p className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-texto-sobre-midia-60">
                   <span>Playlist de clipes</span>
                   {playlist?.aoVivo && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-fundo-vermelho-500-90 px-2 py-0.5 text-[9px] text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-fundo-vermelho-500-90 px-2 py-0.5 text-[9px] text-texto-sobre-midia">
                       <Radio className="size-3 shrink-0" />
                       <span>Ao vivo</span>
                     </span>
                   )}
                 </p>
-                <h1 className={`mt-1 text-2xl sm:text-3xl font-black text-white leading-[1.05] tracking-tight ${QUEBRA}`}>
+                <h1 className={`mt-1 text-2xl sm:text-3xl font-black text-texto-sobre-midia leading-[1.05] tracking-tight ${QUEBRA}`}>
                   {titulo}
                 </h1>
                 {playlist?.subtitulo && (
-                  <p className={`mt-1.5 text-xs text-white/70 ${QUEBRA}`}>{playlist.subtitulo}</p>
+                  <p className={`mt-1.5 text-xs text-texto-sobre-midia-70 ${QUEBRA}`}>{playlist.subtitulo}</p>
                 )}
                 {playlist && (
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[11px] sm:text-xs text-white/60">
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[11px] sm:text-xs text-texto-sobre-midia-60">
                     <Film className="size-3.5 shrink-0" />
                     <span>{clipes.length} clipes</span>
-                    {semClipe > 0 && <span className="text-white/40">· {semClipe} sem clipe</span>}
+                    {semClipe > 0 && <span className="text-texto-principal-40">· {semClipe} sem clipe</span>}
                   </p>
                 )}
               </div>
@@ -199,13 +199,13 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
                 <span className="truncate">Ver primeiro clipe</span>
               </button>
               <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-full bg-superficie-2 px-3 py-2.5">
-                <Search className="size-4 shrink-0 text-white/50" />
+                <Search className="size-4 shrink-0 text-texto-sobre-midia-50" />
                 <input
                   type="text"
                   placeholder="Pesquisar nesta playlist..."
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
-                  className="w-full min-w-0 bg-transparent text-xs text-white placeholder-white/40 focus:outline-none"
+                  className="w-full min-w-0 bg-transparent text-xs text-texto-sobre-midia placeholder-white/40 focus:outline-none"
                 />
               </div>
             </div>
@@ -306,7 +306,7 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
         {video ? (
           <span className="absolute inset-0 grid place-items-center bg-veu-0 transition-colors group-hover:bg-veu-35">
             <span
-              className={`grid size-10 place-items-center rounded-full bg-fundo-vermelho-600-90 text-white shadow-lg transition-opacity ${
+              className={`grid size-10 place-items-center rounded-full bg-fundo-vermelho-600-90 text-texto-sobre-midia shadow-lg transition-opacity ${
                 ativo ? "opacity-100" : "opacity-0 group-hover:opacity-100"
               }`}
             >
@@ -314,7 +314,7 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
             </span>
           </span>
         ) : (
-          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-veu-80 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-veu-80 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-texto-sobre-midia">
             <Film className="size-3 shrink-0" />
             <span>Sem clipe</span>
           </span>
@@ -325,7 +325,7 @@ function CartaoClipe({ cartao, ativo, onTocar }: { cartao: Cartao; ativo: boolea
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
         <span
           className={`text-sm font-extrabold leading-snug sm:text-[15px] ${QUEBRA} ${
-            ativo ? "text-texto-vermelho-400" : tocavel ? "text-white" : "text-texto-secundario-4"
+            ativo ? "text-texto-vermelho-400" : tocavel ? "text-texto-principal" : "text-texto-secundario-4"
           }`}
         >
           {faixa.titulo}

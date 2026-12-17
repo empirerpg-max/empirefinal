@@ -856,6 +856,125 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 16/12 — o terceiro merge do main, e um `anterior-igual` que piscou
+
+O `main` andou **45 commits** (fase 8 entrega 1 "Nova música", a caçada da camada presa, e o
+`anterior-igual` que agora pesa a MAGNITUDE do pixel). Juntado ao ramo em `3645fe1e`, com dois
+conflitos:
+
+- `scripts/original-intocado.test.ts`: os dois lados acrescentaram exceção. Ficaram **as quatro**
+  (`src/cronJobs.ts`, `src/server.ts` daqui; `PlayerExpandidoBeta.tsx`, `historicoOverlay.ts` do
+  main).
+- `scripts/navegador/contraste-nao-texto.mjs`: **outra conversa consertou a mesma prova vencida
+  da sonda** (degradê é medido) no mesmo dia. Ficou a versão do main, que é mais forte: a prova
+  dela aceita o ícone no degradê claro em `icones` **ou** em `incertos` desde que o `cr` seja real
+  e reprovável, então ela continua passando no dia em que o buraco fechar — a minha travava no
+  estado de hoje e teria de ser reescrita. Aprendizado: quando duas conversas consertam a mesma
+  prova, fica a que **não precisa ser mexida** quando o defeito for corrigido.
+
+**Duas etapas vermelhas HERDADAS do main (17/12), provadas fora do ramo.** A esteira completa
+pós-merge fechou com 3 etapas vermelhas que nenhuma rodada desta conversa tinha alcançado antes (as
+anteriores foram cortadas pelo limite de 2 h antes delas):
+
+| etapa | sintoma |
+| --- | --- |
+| `meus-lancamentos-2-3` | `locator.click` estoura 30 s esperando o botão `/^Publicar faixa$/` dentro da folha (a folha ABRE — a asserção do título passa; o botão é que não fica clicável) |
+| `editor-2-3` | o mesmo passo, visto do outro lado: 14 × "subtree intercepts pointer events" — `<div class="mb-3 flex items-center gap-2">` dentro de `fixed inset-0 z-[300] flex items-end justify-center` fica por cima do botão |
+| `inventário 2+3` | consequência: cobra o `INV PS-16` que o roteiro acima não chegou a registrar |
+
+**Provado que não é do ramo**: `git checkout --detach origin/main` (d73fe505), `bun run build` e os
+dois roteiros rodados contra o main puro — reprovam com a MESMA assinatura (o `editor-2-3` com os
+mesmos 14 "intercepts pointer events"; a primeira tentativa não valeu, morreu de
+`ERR_CONNECTION_REFUSED` com o servidor reiniciando, e foi refeita). Logo: vermelho que já está no
+`main`, não regressão do Modo claro. O ramo nem toca `Folha.tsx` nem `FolhaPublicarFaixa.tsx`
+(`git diff` vazio nos dois). Fica como **pendência do dono da fase 8**, que é quem mexeu na camada.
+
+**O `anterior-igual` piscou uma vez.** Na esteira de 16/12 a etapa "catálogo, charts, fórum" acusou
+`DIFERE empire_play_forum-1300-admin 218 px` — 1 diferença em 36 combinações. Remedido duas vezes
+(só a combinação, e a etapa inteira de 36): **0 diferenças** nas duas. Logo, intermitência, não
+regressão — mas fica registrado aqui porque é a PRIMEIRA vez que essa etapa pisca, e, se voltar,
+já há um caso anterior para somar em vez de um susto novo. Candidato mais provável: conteúdo do
+fórum que entra depois da foto em 1300 (a etapa `(fórum ?id=, estado do Beta lento)` ao lado passou
+na mesma rodada).
+
+### 15/12 (tarde) — a conta errada do mutirão, e a prova vencida da sonda
+
+Depois do mutirão que trocou 171 brancos crus por token em 63 arquivos, a medição completa no
+claro deu **443 falhas (128 de contraste)**, contra 124 na versão publicada. O mutirão acertou o
+caso comum (texto em cima de folha, que muda de cor com o tema) e errou um terceiro grupo que a
+classificação não tinha: **texto em cima de cor que NÃO muda de tema** — cor sólida de marca e
+mídia. Nesses, `texto-principal` vira tinta escura no claro, e tinta escura sobre vermelho não
+se lê.
+
+O tamanho enganava: de 318 ocorrências de tinta escura sobre vermelho, **315 eram o mesmo selo**
+— o contador do sino (`NotificationBell`), que aparece no topo de quase toda tela. Quatro
+consertos cobriram 369 das 377 ocorrências:
+
+| o que | onde | ocorrências |
+|---|---|---|
+| selo do sino ("3") sobre vermelho | `NotificationBell.tsx` | 318 |
+| "Tocar" sobre o verde `#047857` | `Charts/beta/ChartPlaylist.tsx` | 36 |
+| cartão da sala da TV (degradê roxo em `style`, fixo nos dois temas) | `EmpireTV/beta/AbaEmpireTV.tsx` | 6 |
+| vídeo do topo da sala (tudo dentro de `bg-veu-100`) | `EmpireTV/beta/VideoTopoBeta.tsx` | 10 |
+
+**A lição, para o próximo mutirão:** classificar branco cru em DOIS grupos (folha × mídia) não
+basta. São três, e o terceiro é "fundo de cor fixa" — cor sólida de marca (`bg-fundo-vermelho-*`,
+`bg-destaque`, `bg-ao-vivo`, hex cru), degradê em `style={{ background }}` e véu de mídia
+(`bg-veu-100`). A regra que decide: **se o fundo não muda de tema, o texto também não muda** —
+`texto-sobre-midia`, que vale branco nos dois.
+
+**A prova vencida.** Ao fechar a rodada, a prova da sonda de borda/ícone deu 19/21: duas provas
+afirmavam que degradê de CSS é "não sei medir", contrato de antes de 14/12, quando o
+`fundoNaoMedivel` passou a ler as paradas de cor do degradê. Ninguém viu porque **todas as
+rodadas desta fase rodaram `BLOCOS=levantamento` ou `=claro`, que pulam a prova**. As duas
+passam a afirmar o que a sonda faz hoje, e a do ícone ganhou a outra ponta (o mesmo ícone sobre
+degradê CLARO) para não passar pelo motivo errado. Prova: 22/22, as duas novas provadas por
+mutação.
+
+**Aprendizado de processo:** rodar a prova da sonda junto com o levantamento, sempre. Uma sonda
+cuja própria prova está vermelha não serve de evidência — e esta ficou vermelha por um dia
+inteiro de medições.
+
+**O que a auditoria de borda/ícone NÃO cobria.** O levantamento de referência (`aa-borda`, 14/12)
+rodou com `TELAS=` reduzido: 52 telas, nenhuma delas `inicio`, `acesso-rapido`, `uso-do-app`,
+`tours`, `market` ou `premiacoes`. Rodando as 133, aparecem falhas nessas telas — **nenhuma
+delas nossa**: os arquivos são idênticos ao `main` publicado, e as bordas de controle reprovam
+IGUAL nos dois temas (1,13:1 no escuro, 1,15:1 no claro). Só os ícones da lista do Início
+reprovam só no claro, e por um motivo de desenho antigo: `style={{ background: cor+'22', color:
+cor }}`, cor de marca que brilha na folha escura e some na clara.
+
+### 15/12 — a folha Info: a quarta cegueira, e o fim do branco cru
+
+O dono abriu INFO num lançamento no celular e viu a folha clara com o texto todo branco. A
+folha é `bg-fundo-neutro-950` (no claro #f6f5fc) e o texto estava em `text-white/90`.
+
+**Por que as três catracas da véspera não pegaram:**
+
+1. `branco-sobre-superficie.test.ts` só olha fundo e cor no MESMO elemento. Aqui o fundo está
+   no ancestral — o `<p>` só tem a cor.
+2. A auditoria de navegador mede o que está cadastrado, e aquela folha é **camada**, não rota.
+3. `rota-sem-cena.test.ts`, que mede a cobertura, conta rotas. Camada nenhuma entra nela.
+
+**O conserto, e por que foi o app inteiro.** Em vez de uma quarta catraca parcial, varri `src`
+com o compilador do TypeScript subindo a árvore JSX e classifiquei cada `text-white` em dois
+grupos: por cima de foto/vídeo/degradê (`texto-sobre-midia`, que vale o mesmo nos dois temas) e
+sobre fundo do app (`texto-principal`, que muda). 171 trocas em 63 arquivos; sobrou um só, o
+`placeholder:text-white/10` de `__root.tsx`, decorativo e com motivo escrito. Tokens novos:
+`texto-principal-55/-35/-25` e `texto-sobre-midia-90/-80`. A catraca de cor crua caiu de 852
+para 430 (o que resta é hex de marca e `text-black`).
+
+A troca é segura por construção: no ORIGINAL os dois tokens valem o mesmo branco de antes, e
+quem prova é `original-intocado.test.ts`, arquivo por arquivo.
+
+**As duas catracas novas:** `sem-branco-cru.test.ts` (teto 1 para `text-white`, só o que tem
+motivo escrito; `text-black` travado em 114 para não crescer) e as cenas `lancamento-info`,
+`lancamento-shop` e `lancamento-visual`, que abrem a camada do material extra. Lição para a
+próxima tela: **cadastrar a cena no mesmo commit em que a camada nasce** — a catraca de
+cobertura por rota não alcança camada, e é aí que o claro quebra sem ninguém ver.
+
+Fica como pendência conhecida (igual nos dois temas, não é do claro): o X dessas folhas tem
+36 px de largura, abaixo dos 44 px da regra. Não se conserta sem mexer no ORIGINAL.
+
 ### Varredura do Modo claro (14/12, autorizada pelo dono: "Fazer a varredura")
 
 **No main em 14/12 (merge `09cb49ae`), publicado com sucesso pelo Actions.** O dono autorizou
@@ -2055,6 +2174,19 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
   quem fez a mudança sabe redigir.
 - **Botões de ano no detalhe do Award:** 32 px, abaixo do alvo de 44 px. Resolver
   quando o detalhe for redesenhado.
+- **Degradê serve de desculpa na auditoria de não-texto (15/12):** o `incerto()`
+  de `scripts/navegador/contraste-nao-texto.mjs` manda todo `background-image`
+  para "incertos", degradê incluído, enquanto o `fundoNaoMedivel` compartilhado
+  parou de fazer isso em 14/12. Um ícone branco sobre degradê claro mede 1,07:1
+  e escapa. A prova da sonda fixa o buraco com esse nome. Fechar é mexer no
+  alcance da auditoria e remedir as 133 telas — fase própria.
+- **Ícones da lista do Início no claro (15/12):** `Inicio/ListaPraFazer.tsx` usa
+  `style={{ background: cor+'22', color: cor }}`; 5 ícones ficam abaixo de 3:1 no
+  claro (passam no escuro). Arquivo idêntico ao publicado, defeito de desenho
+  antigo, não do modo claro.
+- **Bordas de controle a 1,1:1 (15/12):** `acesso-rapido` (8 botões) e
+  `uso-do-app` (2) reprovam o 3:1 de contorno IGUAL nos dois temas. Telas que a
+  auditoria de borda nunca tinha coberto.
 - **Estados vazios sem ação:** Abertas agora e Awards.
 - **Duplicidade de nomes:** "Votação do VMA aberta" e "Votação do VMA" (fase 6).
 - **Pílulas:** a fileira corta o anel de foco (fase 6).

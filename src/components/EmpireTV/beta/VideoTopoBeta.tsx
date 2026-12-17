@@ -19,7 +19,7 @@ const FADE = {
   transitionTimingFunction: `cubic-bezier(${CURVA_SAIDA.join(",")})`,
 } as const;
 
-const ICONE = `relative size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] before:absolute before:-inset-0.5 before:content-[''] ${CLASSE_TOQUE}`;
+const ICONE = `relative size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] before:absolute before:-inset-0.5 before:content-[''] ${CLASSE_TOQUE}`;
 
 /**
  * Vídeo no topo da sala do Beta (protótipo `pages.tv()` › `.tvVideo`): só os
@@ -132,7 +132,7 @@ export function VideoTopoBeta({
   if (proximo) {
     player = (
       <div className="w-full h-full flex items-center justify-center px-6 text-center">
-        <span className="text-sm font-semibold text-white">{textoProximo(proximo)}</span>
+        <span className="text-sm font-semibold text-texto-sobre-midia">{textoProximo(proximo)}</span>
       </div>
     );
   } else if (usarPlayerApp && hlsUrl) {
@@ -177,7 +177,7 @@ export function VideoTopoBeta({
             ) : somLiberado ? (
               <VolumeX className="size-[18px] shrink-0" />
             ) : (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 text-white text-xs font-bold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 text-texto-sobre-midia text-xs font-bold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Ativar som</span>
               </span>
@@ -193,11 +193,11 @@ export function VideoTopoBeta({
         {esperandoKick ? (
           <>
             <div className="size-8 rounded-full border-2 border-destaque/30 border-t-destaque animate-spin" />
-            <span className="text-sm font-semibold text-white">Aguardando início da transmissão</span>
-            <span className="text-xs text-white/70">O player será ativado quando o canal estiver ao vivo.</span>
+            <span className="text-sm font-semibold text-texto-sobre-midia">Aguardando início da transmissão</span>
+            <span className="text-xs text-texto-sobre-midia-70">O player será ativado quando o canal estiver ao vivo.</span>
           </>
         ) : (
-          <span className="text-xs text-white/70">Sem vídeo.</span>
+          <span className="text-xs text-texto-sobre-midia-70">Sem vídeo.</span>
         )}
       </div>
     );
@@ -234,7 +234,7 @@ export function VideoTopoBeta({
             <ChevronDown className="size-[18px] shrink-0" strokeWidth={2.25} />
           </button>
           {programa.ao_vivo && !proximo && (
-            <span className="ml-1 flex items-center gap-[5px] whitespace-nowrap text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+            <span className="ml-1 flex items-center gap-[5px] whitespace-nowrap text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
               <span className="size-1.5 shrink-0 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
               Ao vivo
             </span>
