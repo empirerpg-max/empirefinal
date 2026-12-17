@@ -103,8 +103,6 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
               acao={e.carregandoPerfil || e.artistasDoJogador.length < 2 ? undefined : botao("artista", "artista responsável")}
             />
           )}
-          <LinhaCampo rotulo="Categoria" valor={e.categoria} acao={botao("categoria", "categoria")} />
-          <LinhaCampo rotulo="Data real de lançamento" valor={dataBR(e.dataAntiga)} acao={botao("data", "data real de lançamento")} />
         </Grupo>
 
         <div className="mx-4 mt-3 min-w-0 space-y-2">
@@ -123,6 +121,13 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
             <span className="font-bold text-destaque">Certo:</span> "Entrevista Exclusiva"
             <span> → vira "Taylor Swift - Entrevista Exclusiva"</span>
           </p>
+        </div>
+
+        <div className="mt-3">
+          <Grupo>
+            <LinhaCampo rotulo="Categoria" valor={e.categoria} acao={botao("categoria", "categoria")} />
+            <LinhaCampo rotulo="Data real de lançamento" valor={dataBR(e.dataAntiga)} acao={botao("data", "data real de lançamento")} />
+          </Grupo>
         </div>
       </Secao>
 
