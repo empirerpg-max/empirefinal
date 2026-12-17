@@ -25,6 +25,17 @@ async function abrirPeloMenuDoPost(page, id, rotulo, seletorNovo) {
   await page.waitForTimeout(600);
 }
 
+async function comCatalogoDoVideo(page) {
+  await page.route('**/api/empire-play/musicas', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [
+    { id: 'm1', title: 'Anti Hero', artist: 'Artista Teste' },
+    { id: 'm2', title: 'Lavender Haze', artist: 'Artista Teste' },
+    { id: 'm3', title: 'Karma', artist: 'Artista Teste' },
+  ] }) }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-tela="novo-video"]').waitFor({ timeout: 20000 });
+  await page.waitForTimeout(600);
+}
+
 export const TELAS_NOVAS = [
   ...ABAS_CHARTS.map((t) => ({ nome: `charts-${t}`, url: t === 'live' ? '/charts' : `/charts?tab=${t}` })),
   { nome: 'empire-play-inicio', url: '/empire-play' },
@@ -276,6 +287,46 @@ export const TELAS_NOVAS = [
     await folhaFoco.getByRole('combobox', { name: 'Foco do lançamento' }).selectOption('GLOBAL');
     await folhaFoco.getByRole('button', { name: 'Pronto' }).click();
     await tela.getByRole('button', { name: 'Publicar', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Confirmar publicação' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  // Fase 8, entrega 2 (17/12): a tela "Novo vídeo" do Beta. Quatro cenas pelo mesmo motivo da entrega 1:
+  // a URL sozinha não abre camada nenhuma, e a folha de músicas, o recorte 16:9 e o duplo aviso são
+  // onde moram as peças que a auditoria nunca tinha medido.
+  // As cenas do vídeo precisam de um catálogo com músicas do artista do jogador ("Artista Teste"); os
+  // dados padrão só têm músicas de outros artistas e a folha de busca ficaria vazia (e a cena do duplo
+  // aviso nem chegaria a escolher música). A rota nova vale para o recarregamento logo a seguir.
+  { nome: 'gestao-novo-video', url: '/empire-play/gestao?tab=video', dados: true },
+  { nome: 'gestao-novo-video-musicas', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
+    await comCatalogoDoVideo(page);
+    const tela = page.locator('[data-tela="novo-video"]');
+    await tela.locator('[data-acao="acrescentar-musica"]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await tela.locator('[data-acao="acrescentar-musica"]').click();
+    await page.getByRole('dialog', { name: 'Músicas vinculadas' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-novo-video-recorte', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-video"]');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await tela.getByLabel('Selecionar a capa').setInputFiles({ name: 'capa.jpg', mimeType: 'image/jpeg', buffer: png });
+    await page.getByRole('button', { name: 'Usar original' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-novo-video-confirmar', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
+    await comCatalogoDoVideo(page);
+    const tela = page.locator('[data-tela="novo-video"]');
+    await tela.getByRole('textbox', { name: 'Título do Vídeo' }).fill('Entrevista X');
+    await tela.locator('[data-acao="acrescentar-musica"]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await tela.locator('[data-acao="acrescentar-musica"]').click();
+    const folha = page.getByRole('dialog', { name: 'Músicas vinculadas' });
+    await folha.waitFor({ timeout: 6000 });
+    await folha.locator('[data-musica]').first().click();
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    const publicar = tela.getByRole('button', { name: 'Publicar', exact: true });
+    await publicar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await publicar.click();
     await page.getByRole('dialog', { name: 'Confirmar publicação' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },

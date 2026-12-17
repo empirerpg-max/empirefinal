@@ -62,7 +62,7 @@ Levantamento: rotas sem peça do Beta e sem desvio de versão (`DesvioCatalogo`)
 
 | Peso | Tela | Arquivo |
 |---|---|---|
-| 3.444 | `/empire-play/gestao` — nova música ✅ **entregue 16/12**, vídeo e álbum ainda não | `components/EmpirePlay/Gestao.tsx` |
+| 3.444 | `/empire-play/gestao` — nova música ✅ **entregue 16/12**, vídeo ✅ **entregue 17/12**, álbum ainda não | `components/EmpirePlay/Gestao.tsx` |
 | 2.043 | `/empire-play/gestao-presave` — campanhas de pre-save | `components/EmpirePlay/GestaoPreSave.tsx` |
 | 517 | `/empire-play/gestao/album-antigo` | rota |
 | 417 | `/empire-play/playlists/nova` e `/$id/editar` | `components/PlaylistEditor.tsx` |
@@ -241,3 +241,217 @@ mesma queda conhecida que já derrubou etapas na fase 2+3 e que lá repassou rod
 etapa nova fica perto do fim da esteira e não chegou a rodar por ela; rodada sozinha, passa
 (178/178, duas vezes). **Antes de juntar ao main, vale rodar a esteira por partes** — ou aceitar
 as verificações isoladas acima, que é decisão do dono.
+
+## Pendência achada na entrega 2 (17/12): a lista de sugestões cobre o botão seguinte
+
+No campo de artista participante, a lista de sugestões (inclusive o aviso "Nenhum artista
+encontrado — o nome digitado será usado") fica **aberta por cima** do botão "Adicionar
+participante" logo abaixo. Quem digita um nome precisa tocar fora antes de conseguir
+acrescentar o próximo.
+
+Vem de `ArtistaParticipanteInput`, a peça da **entrega 1**, que já está no main — não é da tela
+de vídeo, que só a usa. O roteiro fecha a lista com `Escape` antes de clicar, que é o que um
+dedo faz.
+
+Achado ao trocar um `dispatchEvent('click')` do roteiro por um clique de verdade: o
+`dispatchEvent` passava por cima da checagem de alcançabilidade do Playwright e escondia isto.
+**Não consertado** — é fora do escopo desta entrega e precisa do OK do dono.
+
+---
+
+## Entrega 2, fechada em 17/12: "Novo vídeo"
+
+A segunda fatia saiu: no Beta, `/empire-play/gestao?tab=video` abre
+`src/components/Gestao/beta/TelaNovoVideo.tsx` (estado em `useNovoVideo.ts`, regras de jogo em
+`src/lib/gestao/novoVideo.ts`) em vez da Gestão de hoje. Álbum, o painel de entrada e todo
+`?acao=` continuam na tela antiga, pelo mesmo motivo da entrega 1. `Gestao.tsx` não foi tocado.
+
+**O que ela prova, e onde:**
+
+| Prova | Onde |
+|---|---|
+| Só aparece no Beta, só em `?tab=video` sem `?acao=` | `scripts/navegador/gestao-novo-video.mjs`, **398 verificações** nos dois temas |
+| O POST sai campo a campo igual ao de hoje, nos **dois** endpoints (vídeo e Empire TV pendente) | mesma |
+| Folha de músicas (1 a 3 conforme a categoria), recorte 16:9 da capa e duplo aviso | mesma + 4 cenas em `cenas-beta.mjs` |
+| Regras de jogo iguais às do original | `src/lib/gestao/novoVideo.test.ts` |
+| Contraste e alvos de toque, nos dois temas | 4 cenas: `gestao-novo-video`, `-musicas`, `-recorte`, `-confirmar` |
+
+A esteira (`conferir-tv.sh`) ganhou a etapa "novo vídeo no Beta (fase 8)".
+
+### Pendências que a entrega 2 deixou (nenhuma consertada)
+
+- **Lista de sugestões cobre o botão seguinte** no campo de artista participante (peça da entrega
+  1, `ArtistaParticipanteInput`): ver a seção acima, "Pendência achada na entrega 2".
+- **O recorte de capa (`ImageCropModal`, peça do app original) reprova na cena
+  `gestao-novo-video-recorte`**: alvo de toque (✕ 32×32, slider 160×16, "Cancelar" e "Usar original"
+  com 36 px de altura; deitado, o ✕ sai com 14×2 ou 30×10) nos dois temas, e, no escuro, o texto de
+  ajuda "Arraste pra posicionar…" com 3,78:1 (`text-texto-secundario-2`, 11 px). No claro aparecem
+  ainda falhas de contraste do **texto da tela que está atrás** do modal (título, "O vídeo"…): o
+  fundo do modal é translúcido (`bg-veu-85`) e a sonda mede o texto escuro da página sobre ele —
+  provável artefato de medição, não texto que alguém leia. Tudo herdado: é o mesmo modal que a tela
+  de hoje mostra e que nunca tinha sido medido.
+- **"Selecionar a capa" aparece cortado em 320 px** (só a cena `-confirmar` pega — a da tela mede antes de rolar até ali; mede 113,5 px de texto
+  para 106,2 px de espaço; `px-4` do botão em `TelaNovoVideo.tsx`). É da tela nova: o conserto é
+  reduzir o padding ou deixar o rótulo quebrar linha; não feito na Tarefa 9.
+
+### Verificação final da entrega 2 (17/12)
+
+| Verificação | Resultado |
+|---|---|
+| `gestao-novo-video.mjs` | **398/398**, dois temas |
+| `tv-beta-auditoria`, 4 cenas, ESCURO | 74/81 — as 7: recorte (herdado, acima) e "Selecionar a capa" em 320 |
+| `tv-beta-auditoria`, 4 cenas, CLARO | 70/81 — as 11: recorte (herdado) e "Selecionar a capa" em 320 |
+| `contraste-nao-texto`, 4 cenas, dois temas | **0 falhas** (controle 0, ícones 0) |
+| `tema.mjs` | **TUDO OK — 69/69** |
+| `cor-sem-token --conferir` | OK, 850 classes (não subiu) |
+| `Gestao.tsx` vs `main` | 0 linhas de diff |
+
+## Achados da auditoria das cenas novas (17/12) — nenhum consertado sem o OK do dono
+
+A entrega 2 cadastrou a primeira cena que **abre o modal de recorte** (`ImageCropModal`). Ele
+nunca tinha sido medido, porque nenhuma cena o abria — nem a da Nova música, nem a tela de hoje.
+Agora que foi, apareceram três coisas, **todas em `src/components/ImageCropModal.tsx`, arquivo
+do app original**, que a tela de hoje, a Nova música (entrega 1, já no main) e a Novo vídeo usam
+igualmente:
+
+1. **O título do modal some no tema claro.** `ImageCropModal.tsx:190` tem
+   `<h3 className="text-sm font-black text-white">`, cor crua, dentro de um cartão
+   `bg-fundo-neutro-900`. Esse token vale `oklch(20.5% 0 0)` no escuro e **`#ffffff` no claro**
+   (`styles.css:704` e `:1130`), então no claro é **branco sobre branco: contraste 1,00:1**.
+   A auditoria mediu isso na cena `gestao-novo-video-recorte`.
+   **CONSERTADO em 17/12, autorizado pelo dono.** `text-white` → `text-texto-principal`, que no
+   bloco escuro vale `var(--color-white)`, exatamente `#ffffff`: **no escuro nada muda, em pixel
+   nenhum**, e no claro o título passa a ser legível. Escolhi esse token em vez de
+   `text-foreground` justamente por isso (`--foreground` no escuro é `oklch(0.98 0 0)`, quase
+   branco mas não igual). Como é troca de cor crua por token, a catraca `original-intocado`
+   aceita sem exceção escrita, e o `cor-sem-token` **caiu de 850 para 849**. O modal é usado por
+   **17 telas** do app (turnês, social, banners, perfil, market, artistas, TV, acervo,
+   lançamento, a Gestão de hoje e as duas telas novas do Beta), então a linha conserta o título
+   em todas elas no tema claro.
+2. **Alvos de toque abaixo de 44 px**, nos dois temas e em todas as larguras: o ✕ de 32×32, o
+   slider de 160×16, "Cancelar" 78×36, "Usar original" 99×36 e "SALVAR ALTERAÇÕES" 160×36.
+3. **Contraste do texto de ajuda no escuro**: "Arraste pra posicionar, use o zoom…",
+   `text-texto-secundario-2`, 11 px, **3,78:1**. É da família que o dono decidiu em 13/12 não
+   mexer (contraste do app escuro).
+
+As demais falhas de contraste no claro na mesma cena são **artefato da sonda**: ela mede o texto
+da página que fica ATRÁS do véu do modal (`bg-veu-85`), que ninguém lê.
+
+### Consertado nesta entrega (era da tela nova)
+
+**"Selecionar a capa" saía cortado com "…" em 320 px.** Ao lado da prévia 16:9 sobravam ~106 px e
+o rótulo pedia 114. Tirado o `truncate` do rótulo (`TelaNovoVideo.tsx`): o texto quebra em duas
+linhas e o `min-h-11` do `BOTAO_SEC` mantém o alvo de toque. A auditoria do escuro caiu de 7
+falhas para 6 e a do claro de 11 para 10 — a diferença é exatamente esta.
+
+## Verificação final da entrega 2 (17/12, tudo rodado depois do último conserto)
+
+| Verificação | Resultado |
+|---|---|
+| `scripts/navegador/gestao-novo-video.mjs` | **398 verificações, 0 falhas**, nos dois temas |
+| `bun test src/lib/gestao/` | **45 pass, 0 fail** (19 da música + 26 do vídeo) |
+| `bun test original-intocado` | 191 pass, **2 fail herdadas do main** (`cronJobs.ts`, `server.ts`) |
+| `bun test rota-sem-cena` | 2 pass |
+| `bun test unslop-detector` | 33 pass, 0 fail |
+| `cor-sem-token --conferir` | OK, 850 (2 abaixo da catraca; não regravei) |
+| `tv-beta-auditoria`, 4 cenas, ESCURO | 75/81 — as 6 são o `ImageCropModal` herdado |
+| `tv-beta-auditoria`, 4 cenas, CLARO | 71/81 — 1 real (título do modal) + 5 artefato do véu + as de toque |
+| `contraste-nao-texto`, 4 cenas, claro e escuro | **0 falhas** (controle 0, ícones 0 nos dois) |
+| `tema.mjs` | **TUDO OK — 69/69** |
+| `anterior-igual` (4 rotas da Gestão × 2 larguras × 2 perfis) | **0 diferenças em 16 combinações** |
+| `Gestao.tsx` diff contra o main | **vazio** |
+
+A esteira inteira (`scripts/conferir-tv.sh`) **não** rodou numa tacada nesta entrega — a etapa nova
+está cadastrada e com `bash -n` conferido, mas a esteira completa leva ~1 h e já derrubou o
+servidor no meio em fases anteriores.
+
+### Decisões do dono em 17/12
+
+- **A frase do corte de músicas FICA.** Trocar a categoria para Music Video com mais de uma
+  música escolhida corta para a primeira e mostra "Music Video aceita uma música só — as outras
+  foram tiradas.". A tela de hoje corta calado; esta é a única divergência proposital da entrega.
+- **O título do modal de recorte foi consertado** (acima).
+
+### Verificação depois desses dois consertos
+
+| Verificação | Resultado |
+|---|---|
+| `gestao-novo-video.mjs` | **398 verificações, 0 falhas**, dois temas |
+| `bun test src/lib/gestao/` | 45 pass, 0 fail |
+| `bun test original-intocado` | 191 pass, 2 fail (só as herdadas do main) |
+| `cor-sem-token --conferir` | **849** (caiu 1: a cor crua do título) |
+| `tv-beta-auditoria` CLARO, 4 cenas | o título **saiu** da lista de falhas de contraste |
+| `anterior-igual` (4 rotas × 2 larguras × 2 perfis) | **0 diferenças em 16 combinações** |
+
+## A pílula da linha 217 — investigada a pedido do dono (17/12)
+
+**Conclusão: é defeito real, e achei outro junto.** Tudo medido no navegador, não deduzido.
+
+As pílulas de proporção ("Quadrado / Retrato / Alto") só aparecem quando `proporcoes` vem nas
+opções do `useImageCrop` — e **só o `SocialPostComposer` passa isso**. Por isso nenhuma auditoria
+as tinha medido: a única cena que abre o modal de recorte é a `gestao-novo-video-recorte`, que
+vem da capa de vídeo e não tem proporções.
+
+### 1. No tema claro, a pílula marcada some — e o significado inverte
+
+Medido com `getComputedStyle` nos dois temas:
+
+| | claro | escuro |
+|---|---|---|
+| fundo da pílula marcada | `rgb(255,255,255)` | `rgb(255,255,255)` |
+| borda da pílula | `rgba(0,0,0,0)` (transparente) | transparente |
+| **cartão atrás** | **`rgb(255,255,255)`** | `oklch(0.205 0 0)` |
+
+No claro é **branco sobre branco sem borda: 1,00:1**. Na captura, "Quadrado" (a escolhida)
+aparece como **texto solto**, enquanto "Retrato" e "Alto" (as NÃO escolhidas, que têm
+`bg-superficie-2` e `border-linha-3`) aparecem como botões. Quem olha entende o contrário do que
+está acontecendo. No escuro está perfeito.
+
+Conserto sugerido: trocar `bg-white text-black` por um par de tokens que inverta nos dois temas
+(ex.: `bg-foreground text-background`), que no escuro vale quase o mesmo e no claro fica escuro
+sobre claro. **Não feito** — é arquivo do app original e precisa do OK do dono.
+
+### 2. "SALVAR ALTERAÇÕES" escapa do modal, nos DOIS temas
+
+O botão vai até **x=419** e o cartão do modal termina em **x=374**: **escapa 45 px** numa tela de
+390. O texto sai pela borda direita ("SALVAR ALTERAÇÕ…" na captura). É a regra permanente de
+botão com texto do CLAUDE.md. Pré-existente, nada a ver com esta entrega. **Não consertado.**
+
+### 3. O conserto do título funcionou (prova visual)
+
+Na captura do claro, "Editar imagem do post" aparece preto sobre branco, legível. Era o
+`text-white` sobre `bg-fundo-neutro-900` (`#ffffff` no claro) que ficava invisível.
+
+### Os dois consertados em 17/12, com o OK do dono ("Sim")
+
+**1. A pílula marcada agora inverte as cores do cartão, nos dois temas.**
+`bg-white text-black` → **`bg-texto-principal text-fundo-neutro-900`**. É o par simétrico: o
+cartão do modal é `bg-fundo-neutro-900`, então a pílula escolhida veste o contrário dele.
+Medido depois, no navegador:
+
+| | antes (claro) | depois (claro) | escuro antes | escuro depois |
+|---|---|---|---|---|
+| fundo da pílula | `rgb(255,255,255)` | **`rgb(22,19,31)`** | `rgb(255,255,255)` | **`rgb(255,255,255)`** |
+| cartão atrás | `rgb(255,255,255)` | `rgb(255,255,255)` | `oklch(0.205 0 0)` | `oklch(0.205 0 0)` |
+
+No claro deixou de ser branco-sobre-branco; **no escuro o fundo continua o mesmo `#ffffff`**,
+porque `--texto-principal` vale `var(--color-white)` lá. Só o texto da pílula passou de `#000000`
+para `oklch(0.205 0 0)` no escuro — sobre branco, 21:1 vira ~17:1, os dois muito acima de AA.
+Duas cores cruas a menos: `cor-sem-token` caiu de 430 para **428**.
+
+**2. "SALVAR ALTERAÇÕES" cabe dentro do modal.** `flex-wrap` no rodapé e no grupo de botões: os
+três tinham `whitespace-nowrap` e nada podia encolher, então o botão saía pela direita. Medido:
+
+| | antes | depois |
+|---|---|---|
+| direita do botão | x=419 | **x=334** |
+| direita do cartão | x=374 | x=374 |
+| **escapa** | **+45 px** | **−40 px (sobra dentro)** |
+
+Em tela larga nada muda, porque cabe tudo numa linha; em 390 px o botão desce em vez de sair do
+modal. Por não ser troca de cor, está escrito em `EXCECOES` do `original-intocado.test.ts`.
+
+**Verificado depois dos dois:** roteiro `gestao-novo-video.mjs` **398/398, 0 falhas**;
+`original-intocado` **197/197, 0 fail**; 45 testes puros; `unslop-detector` 33/33;
+`anterior-igual` **0 diferenças em 20 combinações** (com `/social`, que é onde essas pílulas
+aparecem — só o composer passa `proporcoes`).

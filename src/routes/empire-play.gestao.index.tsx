@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { Gestao, type TabType } from "@/components/EmpirePlay/Gestao";
 import { TelaNovaMusica } from "@/components/Gestao/beta/TelaNovaMusica";
+import { TelaNovoVideo } from "@/components/Gestao/beta/TelaNovoVideo";
 import { atalhoGestao, buscaSemAcao, lerAcaoGestao, type AcaoGestao, type AtalhoGestao } from "@/lib/casca/criar";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import { useBeta } from "@/hooks/useBeta";
@@ -75,12 +76,13 @@ function EmpirePlayGestao() {
     };
   }, [beta, acao, entrada, router]);
 
-  // Fase 8, entrega 1 (15/12): no Beta, "Nova música" do Criar abre a tela NOVA. Só esse
-  // caso — vídeo, álbum, o painel de entrada (sem `tab`) e todo `?acao=` continuam na
-  // Gestão de hoje, que é onde moram os modais dos atalhos do Criar (editar, faixa-album,
-  // performance, banners, empiretv) e as outras duas abas. Mandá-los para a tela nova
-  // quebraria o menu Criar. A versão anterior nunca chega aqui.
+  // Fase 8: no Beta, "Nova música" (entrega 1, 15/12) e "Novo vídeo" (entrega 2, 16/12) do
+  // Criar abrem as telas NOVAS. Só esses dois casos — álbum, o painel de entrada (sem `tab`)
+  // e todo `?acao=` continuam na Gestão de hoje, que é onde moram os modais dos atalhos do
+  // Criar (editar, faixa-album, performance, banners, empiretv) e a aba de álbum. Mandá-los
+  // para a tela nova quebraria o menu Criar. A versão anterior nunca chega aqui.
   if (beta && tab === "musica" && !acao) return <TelaNovaMusica artistaInicial={nome} />;
+  if (beta && tab === "video" && !acao) return <TelaNovoVideo artistaInicial={nome} />;
 
   return (
     <Gestao

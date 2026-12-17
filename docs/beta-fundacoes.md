@@ -474,7 +474,7 @@ roteiro, parte "Troca de versão": mesmo `<audio>`, `paused === false`,
 
 | Item | Destino |
 |---|---|
-| Nova música / Novo vídeo | `/empire-play/gestao?tab=musica` / `?tab=video` — **no Beta, `?tab=musica` abre a tela NOVA** (`src/components/Gestao/beta/TelaNovaMusica.tsx`, fase 8 entrega 1); vídeo, álbum, o painel de entrada (sem `tab`) e todo `?acao=` continuam na Gestão de hoje |
+| Nova música / Novo vídeo | `/empire-play/gestao?tab=musica` / `?tab=video` — **no Beta, `?tab=musica` abre a tela NOVA** (`src/components/Gestao/beta/TelaNovaMusica.tsx`, fase 8 entrega 1) **e `?tab=video` também** (`TelaNovoVideo.tsx`, fase 8 entrega 2); álbum, o painel de entrada (sem `tab`) e todo `?acao=` continuam na Gestão de hoje |
 | Novo álbum › Registrar novo / Substituir nos Charts / Retroativo | `?tab=album` / `?tab=album&acao=substituir` / `?tab=album&acao=retroativo` |
 | Pre-save › Nova campanha / Minhas campanhas | `/empire-play/gestao-presave?aba=nova` / `?aba=minhas` |
 | Post no Social | `/social?novo=1` (abre o "Lançar Hype"; sem perfil, avisa "Crie ou vincule um perfil…") |
@@ -488,11 +488,11 @@ roteiro, parte "Troca de versão": mesmo `<audio>`, `paused === false`,
 | Cinema (em breve) | rótulo do protótipo; o toque não faz nada (`aria-disabled`) |
 | Só admin: Banners · Grade da TV · Painel do catálogo | `?acao=banners` · `?acao=empiretv` · `?acao=empiretv` |
 
-**Por que só "Nova música" mudou de tela.** A Gestão de hoje (`src/components/EmpirePlay/Gestao.tsx`,
+**Por que só "Nova música" e "Novo vídeo" mudaram de tela.** A Gestão de hoje (`src/components/EmpirePlay/Gestao.tsx`,
 3.444 linhas) é uma tela só com três abas E os modais de quase todos os atalhos do Criar (editar,
 faixa-album, performance, banners, empiretv). O desvio do Beta é um `if` na rota
 (`src/routes/empire-play.gestao.index.tsx`), depois de todos os hooks, e só para
-`tab === "musica" && !acao`: mandar o resto para a tela nova quebraria o menu Criar. A versão
+`(tab === "musica" || tab === "video") && !acao`: mandar o resto para a tela nova quebraria o menu Criar. A versão
 anterior nunca chega nesse `if`. A exceção está escrita na catraca `original-intocado`.
 
 - Rótulos e ícones são os do protótipo (`openCreate`): foguete no Pre-save,

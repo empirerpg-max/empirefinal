@@ -60,6 +60,7 @@ const semCor = (fonte: string): string =>
 
 /** Arquivos do app que mudaram ALÉM da troca de nome de cor, e o motivo de cada um. */
 const EXCECOES: Record<string, string> = {
+  "src/components/ImageCropModal.tsx": "fase 8, entrega 2, pedido do dono (17/12): `flex-wrap` no rodapé e no grupo de botões. Medido antes: \"SALVAR ALTERAÇÕES\" ia até x=419 com o cartão do modal terminando em x=374 — escapava 45 px para fora, nos DOIS temas, em tela de 390 (os três botões têm `whitespace-nowrap` e nada podia encolher). Com o wrap, quando não cabe o botão desce em vez de sair do modal; em tela larga nada muda, porque cabe tudo numa linha. A troca da pílula marcada (`bg-white text-black` por `bg-texto-principal text-fundo-neutro-900`) é só cor por token: no escuro o fundo continua `var(--color-white)`, exatamente o mesmo #ffffff",
   "src/styles.css": "os tokens; o valor de cada um no ORIGINAL é o mesmo de antes (catraca `um token por valor escuro`)",
   "src/routes/__root.tsx": "o script que escolhe o tema antes da primeira pintura; sem tema claro guardado ele não faz nada",
   "src/components/Movimento/TextoTroca.tsx": "a opção `quebra`, que nasce desligada: sem ela o componente é o de antes",

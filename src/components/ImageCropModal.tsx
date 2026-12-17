@@ -187,7 +187,7 @@ export function ImageCropModal({
     >
       <div className="w-full max-w-md bg-fundo-neutro-900 border border-linha rounded-3xl overflow-hidden shadow-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-linha">
-          <h3 className="text-sm font-black text-texto-sobre-midia">{title}</h3>
+          <h3 className="text-sm font-black text-texto-principal">{title}</h3>
           <button
             onClick={onCancel}
             className="size-8 rounded-full grid place-items-center text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-2 transition"
@@ -214,7 +214,7 @@ export function ImageCropModal({
                         aria-pressed={marcada}
                         onClick={() => setIProporcao(i)}
                         className={`toque-44 flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-bold ${
-                          marcada ? "border-transparent bg-white text-black" : "border-linha-3 bg-superficie-2 text-texto-principal"
+                          marcada ? "border-transparent bg-texto-principal text-fundo-neutro-900" : "border-linha-3 bg-superficie-2 text-texto-principal"
                         }`}
                       >
                         <span className="break-words">{pr.rotulo}</span>
@@ -273,14 +273,14 @@ export function ImageCropModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-linha">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-t border-linha">
           <button
             onClick={onCancel}
             className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1 transition shrink-0"
           >
             Cancelar
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
               onClick={onUseOriginal}
               disabled={!rawSrc}
