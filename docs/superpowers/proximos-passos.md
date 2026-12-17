@@ -881,6 +881,47 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 17/12 (fim) — a prova que vivia fora da esteira, e o flake que ela escondia
+
+Última ponta do caso do deslize, fechada a pedido do dono. `scripts/navegador/prova-pecas-no-app.mjs`
+é a prova que nasceu em 15/12 da pergunta dele — *"como tu me trouxe essas telas se elas não
+existem?"* — e que abre `/meus-lancamentos` pelo caminho do JOGADOR para ver se a folha aparece
+mesmo, nos dois temas. Ela **não duplica** a catraca de arquivo: a catraca lê o rótulo nos arquivos,
+esta abre o app e pergunta se a tela é ALCANÇÁVEL. Aposentá-la perderia cobertura de verdade.
+
+**Rodei antes de decidir — e foi bom ter rodado.** Em 4 rodadas, uma reprovou no claro
+("a folha é inalcançável por este caminho") e três passaram; mutando o dado que eu achava que
+tornava a folha inalcançável (`associatedArtists: []`), o roteiro **passou** duas vezes. Ou seja:
+aquela reprovação não era a mutação mordendo, era **flake** — a tela não hidratou porque o
+`wrangler dev` local reinicia sozinho. Quase pus na esteira uma etapa que pisca.
+
+Dois consertos antes de entrar (`400e9911`):
+
+1. **Fotos para `scripts/navegador/saida/pecas-no-app/`** (ignorada pelo git), não para
+   `docs/superpowers/capturas/`. Gravando em pasta versionada, CADA rodada sujava a árvore com dois
+   PNG regravados — e no meio de uma conferência longa isso parece mudança de verdade (aconteceu
+   comigo várias vezes nesses dias). Para guardar captura no histórico, de propósito:
+   `FOTOS=docs/superpowers/capturas/<pasta>`.
+2. **Duas tentativas na navegação e o erro verdadeiro na mensagem.** O `catch` trocava o erro por
+   uma frase amigável — e a peneira do `conferir-tv.sh` decide repetir a etapa OLHANDO a assinatura
+   do servidor caído no log. Sem o erro verdadeiro, a etapa reprovaria de vez, sem a segunda chance
+   que a peneira existe para dar. Mesmo remédio do `tocarFaixa` em `comum.mjs`.
+
+**Provado por mutação**, as duas em ambos os temas e com o erro à mostra: sem faixa pendente →
+`"a folha é inalcançável por este caminho [locator.waitFor: Timeout 20000ms exceeded.]"`; folha sem
+o deslize (rótulo trocado e app reconstruído) → `"a folha abriu mas SEM o deslize para publicar"`.
+Sem mutação: 5 rodadas seguidas, 2/2 OK em cada, árvore limpa. E verde dentro da esteira de
+verdade (`DE="folha Publicar faixa no app"`).
+
+**Aprendizado de processo:** antes de promover um roteiro solto a etapa da esteira, **rodá-lo
+algumas vezes** — um roteiro que ninguém roda não é só não-conferido, ele também não teve as suas
+intermitências descobertas. E `catch` que engole o erro em roteiro de esteira é defeito: a peneira
+precisa da assinatura do servidor caído para dar a segunda chance.
+
+**Pendência registrada:** o cabeçalho do roteiro promete DUAS provas e o arquivo só tem uma — falta
+a barra de envio durante um upload de verdade, com a foto tirada no meio do envio. É trabalho novo,
+não conserto.
+
 ### 17/12 — o botão "Publicar faixa" que virou deslize, e os roteiros órfãos
 
 **Pedido do dono:** investigar as duas etapas vermelhas herdadas. Feito com
