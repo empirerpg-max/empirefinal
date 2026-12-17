@@ -47,7 +47,7 @@ Levantamento: rotas sem peça do Beta e sem desvio de versão (`DesvioCatalogo`)
 
 | Peso | Tela | Arquivo |
 |---|---|---|
-| 3.444 | `/empire-play/gestao` — nova música ✅ **entregue 16/12**, vídeo e álbum ainda não | `components/EmpirePlay/Gestao.tsx` |
+| 3.444 | `/empire-play/gestao` — nova música ✅ **entregue 16/12**, vídeo ✅ **entregue 17/12**, álbum ainda não | `components/EmpirePlay/Gestao.tsx` |
 | 2.043 | `/empire-play/gestao-presave` — campanhas de pre-save | `components/EmpirePlay/GestaoPreSave.tsx` |
 | 517 | `/empire-play/gestao/album-antigo` | rota |
 | 417 | `/empire-play/playlists/nova` e `/$id/editar` | `components/PlaylistEditor.tsx` |
@@ -241,3 +241,52 @@ dedo faz.
 Achado ao trocar um `dispatchEvent('click')` do roteiro por um clique de verdade: o
 `dispatchEvent` passava por cima da checagem de alcançabilidade do Playwright e escondia isto.
 **Não consertado** — é fora do escopo desta entrega e precisa do OK do dono.
+
+---
+
+## Entrega 2, fechada em 17/12: "Novo vídeo"
+
+A segunda fatia saiu: no Beta, `/empire-play/gestao?tab=video` abre
+`src/components/Gestao/beta/TelaNovoVideo.tsx` (estado em `useNovoVideo.ts`, regras de jogo em
+`src/lib/gestao/novoVideo.ts`) em vez da Gestão de hoje. Álbum, o painel de entrada e todo
+`?acao=` continuam na tela antiga, pelo mesmo motivo da entrega 1. `Gestao.tsx` não foi tocado.
+
+**O que ela prova, e onde:**
+
+| Prova | Onde |
+|---|---|
+| Só aparece no Beta, só em `?tab=video` sem `?acao=` | `scripts/navegador/gestao-novo-video.mjs`, **398 verificações** nos dois temas |
+| O POST sai campo a campo igual ao de hoje, nos **dois** endpoints (vídeo e Empire TV pendente) | mesma |
+| Folha de músicas (1 a 3 conforme a categoria), recorte 16:9 da capa e duplo aviso | mesma + 4 cenas em `cenas-beta.mjs` |
+| Regras de jogo iguais às do original | `src/lib/gestao/novoVideo.test.ts` |
+| Contraste e alvos de toque, nos dois temas | 4 cenas: `gestao-novo-video`, `-musicas`, `-recorte`, `-confirmar` |
+
+A esteira (`conferir-tv.sh`) ganhou a etapa "novo vídeo no Beta (fase 8)".
+
+### Pendências que a entrega 2 deixou (nenhuma consertada)
+
+- **Lista de sugestões cobre o botão seguinte** no campo de artista participante (peça da entrega
+  1, `ArtistaParticipanteInput`): ver a seção acima, "Pendência achada na entrega 2".
+- **O recorte de capa (`ImageCropModal`, peça do app original) reprova na cena
+  `gestao-novo-video-recorte`**: alvo de toque (✕ 32×32, slider 160×16, "Cancelar" e "Usar original"
+  com 36 px de altura; deitado, o ✕ sai com 14×2 ou 30×10) nos dois temas, e, no escuro, o texto de
+  ajuda "Arraste pra posicionar…" com 3,78:1 (`text-texto-secundario-2`, 11 px). No claro aparecem
+  ainda falhas de contraste do **texto da tela que está atrás** do modal (título, "O vídeo"…): o
+  fundo do modal é translúcido (`bg-veu-85`) e a sonda mede o texto escuro da página sobre ele —
+  provável artefato de medição, não texto que alguém leia. Tudo herdado: é o mesmo modal que a tela
+  de hoje mostra e que nunca tinha sido medido.
+- **"Selecionar a capa" aparece cortado em 320 px** (só a cena `-confirmar` pega — a da tela mede antes de rolar até ali; mede 113,5 px de texto
+  para 106,2 px de espaço; `px-4` do botão em `TelaNovoVideo.tsx`). É da tela nova: o conserto é
+  reduzir o padding ou deixar o rótulo quebrar linha; não feito na Tarefa 9.
+
+### Verificação final da entrega 2 (17/12)
+
+| Verificação | Resultado |
+|---|---|
+| `gestao-novo-video.mjs` | **398/398**, dois temas |
+| `tv-beta-auditoria`, 4 cenas, ESCURO | 74/81 — as 7: recorte (herdado, acima) e "Selecionar a capa" em 320 |
+| `tv-beta-auditoria`, 4 cenas, CLARO | 70/81 — as 11: recorte (herdado) e "Selecionar a capa" em 320 |
+| `contraste-nao-texto`, 4 cenas, dois temas | **0 falhas** (controle 0, ícones 0) |
+| `tema.mjs` | **TUDO OK — 69/69** |
+| `cor-sem-token --conferir` | OK, 850 classes (não subiu) |
+| `Gestao.tsx` vs `main` | 0 linhas de diff |
