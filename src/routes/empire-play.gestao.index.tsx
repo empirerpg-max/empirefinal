@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { Gestao, type TabType } from "@/components/EmpirePlay/Gestao";
 import { TelaNovaMusica } from "@/components/Gestao/beta/TelaNovaMusica";
+import { TelaNovoVideo } from "@/components/Gestao/beta/TelaNovoVideo";
 import { atalhoGestao, buscaSemAcao, lerAcaoGestao, type AcaoGestao, type AtalhoGestao } from "@/lib/casca/criar";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import { useBeta } from "@/hooks/useBeta";
@@ -81,6 +82,7 @@ function EmpirePlayGestao() {
   // performance, banners, empiretv) e as outras duas abas. Mandá-los para a tela nova
   // quebraria o menu Criar. A versão anterior nunca chega aqui.
   if (beta && tab === "musica" && !acao) return <TelaNovaMusica artistaInicial={nome} />;
+  if (beta && tab === "video" && !acao) return <TelaNovoVideo artistaInicial={nome} />;
 
   return (
     <Gestao
