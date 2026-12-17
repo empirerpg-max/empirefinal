@@ -8,7 +8,7 @@
 // Cada comportamento conferido imprime `INV <id>` (o inventario-2-3.mjs lê essas linhas do log da etapa).
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, BASE_PADRAO, confirmarDeslize } from './comum.mjs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 
@@ -214,12 +214,12 @@ try {
       confere(await visivel(page.getByRole('dialog', { name: /Publicar faixa/ }), 2000) || await texto(page, 'Publicar faixa', 2000), 'publicar: a folha não abriu');
       await fotografar(page, 'publicar-390');
       // Sem foco, como single: recusa e não chama a rota.
-      await page.getByRole('button', { name: /^Publicar faixa$/ }).click(); await page.waitForTimeout(500);
+      if (!(await confirmarDeslize(page, undefined, 500))) falhou('publicar: a folha abriu sem o deslize para publicar');
       confere(await texto(page, 'Escolha o foco do lançamento.', 1500), 'publicar: sem o erro do foco');
       confere(posts.filter((p) => p.rota === 'publicar').length === 0, 'publicar: chamou a rota sem foco');
       if (!(await visivel(page.locator('[data-folha="publicar-faixa"] select').nth(1), 1500))) falhou('publicar: a folha sumiu ou sem a escolha do foco');
       else await page.locator('[data-folha="publicar-faixa"] select').nth(1).selectOption('Brasil');
-      await page.getByRole('button', { name: /^Publicar faixa$/ }).click(); await page.waitForTimeout(1200);
+      if (!(await confirmarDeslize(page, undefined, 1200))) falhou('publicar: o deslize sumiu depois de escolher o foco');
       const pub = posts.filter((p) => p.rota === 'publicar');
       confere(pub.length === 1 && pub[0].corpo.musicaRowIndex === 12 && pub[0].corpo.tipoSingle === 'LEAD SINGLE' && pub[0].corpo.nomeJogador === 'Artista Teste', `publicar: corpo ${JSON.stringify(pub)}`);
       const foco = posts.filter((p) => p.rota === 'foco');
@@ -238,7 +238,7 @@ try {
     if (await clicar(r3.page, r3.page.getByRole('button', { name: 'Publicar Faixa Pendente' }), 'Publicar (tracklist)')) {
       await r3.page.locator('[data-folha="publicar-faixa"] select').first().selectOption('TRACKLIST ALBUM'); await r3.page.waitForTimeout(300);
       confere((await r3.page.locator('[data-folha="publicar-faixa"] select').count()) === 1, 'publicar: TRACKLIST ALBUM ainda pede foco');
-      await r3.page.getByRole('button', { name: /^Publicar faixa$/ }).click(); await r3.page.waitForTimeout(1000);
+      if (!(await confirmarDeslize(r3.page, undefined, 1000))) falhou('publicar: TRACKLIST ALBUM sem o deslize para publicar');
       confere(posts.filter((p) => p.rota === 'publicar')[0]?.corpo.tipoSingle === 'TRACKLIST ALBUM' && posts.filter((p) => p.rota === 'foco').length === 0, `publicar: tracklist ${JSON.stringify(posts)}`);
     }
     await r3.ctx.close();

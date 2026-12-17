@@ -238,6 +238,36 @@ export const DADOS_PLAYER = {
   '/api/empire-play/report-wrong-content': { success: true },
   '/api/salvos': (req) => (req.method() === 'GET' ? [] : { ok: true }),
 };
+/**
+ * Rótulo do deslize que confirma a publicação de uma faixa (`GlassSlideToConfirm` em
+ * `src/components/Lancamento/beta/FolhaPublicarFaixa.tsx`). Fica aqui, num lugar só, porque em
+ * 15/12 a fase 7 trocou o BOTÃO "Publicar faixa" por este deslize e não atualizou roteiro nenhum:
+ * `meus-lancamentos-2-3` e `editor-2-3` ficaram 2 dias procurando um botão que não existe mais.
+ */
+export const DESLIZE_PUBLICAR = 'Deslize para publicar';
+/**
+ * Confirma um `GlassSlideToConfirm` pelo teclado: foca o controle e aperta `End`.
+ *
+ * Por que `End` e não arrastar: o controle trata `End` como "vai até o fim" e chama o MESMO
+ * `commit()` que o dedo chama ao soltar o polegar no fim do trilho (ver `onKeyDown` em
+ * `src/components/liquid-glass/glass-slide-to-confirm.tsx`) — então o caminho conferido é o de
+ * verdade, sem depender de quantos pixels por quadro o vidro (WebGL) conseguiu animar neste
+ * contêiner. Arrastar com `mouse.move` reprova em máquina lenta por motivo que não é o app.
+ *
+ * Devolve `false` quando o controle não está lá, para o roteiro acusar com a mensagem dele.
+ */
+export async function confirmarDeslize(page, nome = DESLIZE_PUBLICAR, ms = 1200) {
+  const sl = page.getByRole('slider', { name: nome });
+  try {
+    await sl.waitFor({ state: 'visible', timeout: 5000 });
+  } catch {
+    return false;
+  }
+  await sl.focus();
+  await page.keyboard.press('End');
+  await page.waitForTimeout(ms);
+  return true;
+}
 /** Abre a lista de músicas do catálogo e toca "Vidro Quebrado" (o player fica montado na raiz). */
 export async function tocarFaixa(page, base = BASE_PADRAO) {
   // Uma 2ª tentativa: o wrangler local às vezes reinicia ("Network connection lost") e a lista não chega.
