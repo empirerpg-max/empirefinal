@@ -294,6 +294,12 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "tema (pintura, troca e versão anterior)" node scripts/navegador/tema.mjs
   etapa "contraste de não-texto (prova da sonda)" env BLOCOS=prova node scripts/navegador/contraste-nao-texto.mjs
   etapa "auditoria do Beta no CLARO (texto, 4,5:1)" env TEMA=claro node scripts/navegador/tv-beta-auditoria.mjs
+  # 17/12: a folha "Publicar faixa" é alcançável pelo caminho do JOGADOR e o deslize aparece
+  # pintado nos dois temas. Nasceu em 15/12 da pergunta do dono ("como tu me trouxe essas telas se
+  # elas não existem?") e ficou 2 dias FORA daqui: roteiro que ninguém roda só reprova por sorte,
+  # como se viu no `meus-lancamentos-2-3`. 11 s, e a catraca de arquivo não cobre isto — ela lê o
+  # rótulo, não sabe dizer se a tela virou inalcançável.
+  etapa "folha Publicar faixa no app (jogador, 2 temas)" node scripts/navegador/prova-pecas-no-app.mjs
   # 09/12: a página de lançamento cobria o player (mini z-55 x tela cheia z-140), então
   # dentro do tópico não havia pause. Mede o que dá pra TOCAR (elementFromPoint), não o que
   # existe no DOM — elemento visível e coberto continua inútil.
