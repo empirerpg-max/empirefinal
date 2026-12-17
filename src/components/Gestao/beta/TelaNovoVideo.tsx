@@ -79,7 +79,7 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
   const dataBR = (d: string) => formatarDataBR(d) || "definir";
 
   return (
-    <div data-tela="novo-video" className="pb-24">
+    <div data-tela="novo-video" data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px] pb-24">
       <TituloTela>Novo vídeo</TituloTela>
 
       <Secao titulo="O vídeo">

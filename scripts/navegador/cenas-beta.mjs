@@ -258,6 +258,31 @@ export const TELAS_NOVAS = [
     await page.getByRole('dialog', { name: 'Confirmar publicação' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
+  // Fase 8, entrega 2: a tela "Novo vídeo", a folha das 13 categorias e o duplo aviso (uma cena por folha, aprendizado 50).
+  { nome: 'gestao-novo-video', url: '/empire-play/gestao?tab=video', dados: true },
+  { nome: 'gestao-novo-video-categoria', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-video"]');
+    await tela.getByRole('button', { name: 'Editar categoria' }).click();
+    await page.getByRole('dialog', { name: 'Categoria / Tipo de vídeo' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-novo-video-confirmar', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-video"]');
+    await tela.getByRole('textbox', { name: 'Título do Vídeo', exact: true }).fill('Entrevista Nova');
+    // Com o programa marcado a música é opcional: o resumo não depende do catálogo da cena.
+    await tela.getByRole('button', { name: 'Editar categoria' }).click();
+    await page.getByRole('dialog', { name: 'Categoria / Tipo de vídeo' }).locator('[data-opcao="Comercial"]').click();
+    await tela.getByRole('checkbox', { name: /Lançar em um programa/ }).check();
+    await tela.getByRole('button', { name: 'Editar data do programa' }).click();
+    const fp = page.getByRole('dialog', { name: 'Data do programa' });
+    await fp.waitFor({ timeout: 6000 });
+    await fp.locator('input[type="date"]').fill('2026-12-10');
+    await fp.getByRole('button', { name: 'Pronto' }).click();
+    await page.waitForTimeout(500);
+    await tela.getByRole('button', { name: 'Publicar vídeo', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Confirmar Lançamento de Vídeo' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-aparencia', url: '/empire-play', abrirFolha: async (page) => {
     await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
     await page.getByRole('button', { name: /^Aparência/ }).click();

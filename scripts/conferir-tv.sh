@@ -381,6 +381,7 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # o Publicar funcionam — um POST só, corpo igual ao da tela de hoje, e upload que falha não
   # publica. Roda nos dois temas.
   etapa "nova música no Beta (fase 8)" node scripts/navegador/gestao-nova-musica.mjs
+  etapa "novo vídeo no Beta (fase 8)" node scripts/navegador/gestao-novo-video.mjs
   etapa "casca-movimento" node scripts/navegador/casca-movimento.mjs
   # Tocar na aba ativa numa tela de dentro (artista, tópico) volta à raiz da aba; antes o jogador ficava preso.
   etapa "casca-aba-raiz" node scripts/navegador/casca-aba-raiz.mjs
