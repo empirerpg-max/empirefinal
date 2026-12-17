@@ -881,6 +881,49 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 17/12 — os 5 ícones do Início no claro: mesma cor como tinta E como fundo
+
+Pendência do Modo claro, fechada a pedido do dono. **O escuro não muda**: os valores do bloco escuro
+são os hex de hoje, letra por letra.
+
+**Causa-raiz.** No `ListaPraFazer` o anel é a cor do item a 13% (`${cor}22` no `style`) e o ícone é a
+MESMA cor. Isso só funciona sobre superfície escura — ali o tingido fica escuro e a cor viva
+contrasta. Sobre a clara (`#f1eff9`) o tingido fica quase tão claro quanto a cor, e o ícone some.
+Não é cor mal escolhida: é **usar a mesma cor como tinta e como fundo dela**, que é uma escolha que
+só tem um tema certo.
+
+| cor | claro antes | claro depois | escuro |
+| --- | --- | --- | --- |
+| âmbar `#f59e0b` | 1,73:1 | **5,70:1** | igual |
+| esmeralda `#10b981` | 1,99:1 | **6,03:1** | igual |
+| céu `#0ea5e9` | 2,16:1 | **5,88:1** | igual |
+| violeta `#957AF8` | 2,54:1 | **6,95:1** | igual |
+| rosa `#ec4899` | 2,66:1 | **5,95:1** | igual |
+| rubi `#e11d48` | 3,37:1 (nunca medido) | **5,75:1** | igual |
+
+**O rubi é o achado que a tela não dava.** Ele só aparece no galho `praFazer ? âmbar : rubi` da
+votação, que a cena da auditoria não mostra — então a sonda nunca o mediu. Passava raspando (3,37:1)
+e foi achado **pela conta**, não pela tela. Aprendizado: a cena cobre um estado dos dados, não todos
+os galhos; onde a cor vem de um `?:`, conferir os dois lados na aritmética.
+
+**Conserto:** a tinta do ícone virou token com valor nos dois temas — no escuro o hex de hoje, no
+claro **o 800 da mesma família** (uma regra só, fácil de estender quando nascer item). O anel
+continua a cor viva a 13%, inalterado: no claro o resultado é tinta funda sobre tingido pálido.
+
+**Por que deu para mexer sem medo:** essa lista só existe no Beta (`if (beta)` em
+`src/routes/index.tsx`; a versão anterior desenha `<Index />` e nunca a importa). Conferido mesmo
+assim: `anterior-igual` em `/` com 0 diferenças em 4 combinações.
+
+**Catraca nova** `scripts/tinta-pra-fazer.test.ts`, 0 s e sem navegador, na esteira: toda cor de item
+tem tinta (item novo sem tinta reprova), no escuro a tinta é a cor de hoje letra por letra, no claro
+toda tinta passa de 3:1 contra o anel — **a conta de contraste é aritmética, não precisa de tela**, e
+é isso que faz a catraca custar zero. Provada por mutação, uma por teste.
+
+**Medido depois:** não-texto do `inicio` **5 → 0** ícones no CLARO e 0 no ESCURO (as mesmas 11 bordas
+de contêiner, isentas); `tema.mjs` 69/69; 262 testes das catracas; `cor-sem-token` OK (428, não
+subiu); texto do `inicio` 20/21 nos DOIS temas, e a única falha é o mesmo texto cortado em 320 px
+nos dois — pendência antiga, não é cor.
+
 ### 17/12 (fim) — a prova que vivia fora da esteira, e o flake que ela escondia
 
 Última ponta do caso do deslize, fechada a pedido do dono. `scripts/navegador/prova-pecas-no-app.mjs`

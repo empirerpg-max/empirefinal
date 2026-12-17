@@ -184,6 +184,7 @@ etapa "cobertura da auditoria (rota sem cena)" bun test scripts/rota-sem-cena.te
 etapa "branco cru sobre superfície (catraca)" bun test scripts/branco-sobre-superficie.test.ts
 etapa "sem branco cru no app (catraca)" bun test scripts/sem-branco-cru.test.ts
 etapa "deslize de publicar faixa (catraca)" bun test scripts/deslize-publicar.test.ts
+etapa "tinta do Pra fazer hoje (catraca)" bun test scripts/tinta-pra-fazer.test.ts
 etapa "paleta clara (contraste AA)" bun test scripts/tema-claro-contraste.test.ts
 etapa "escolha do tema e cobertura do claro" bun test scripts/tema.test.ts
 # O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
