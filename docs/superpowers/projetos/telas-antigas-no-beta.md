@@ -455,3 +455,37 @@ modal. Por não ser troca de cor, está escrito em `EXCECOES` do `original-intoc
 `original-intocado` **197/197, 0 fail**; 45 testes puros; `unslop-detector` 33/33;
 `anterior-igual` **0 diferenças em 20 combinações** (com `/social`, que é onde essas pílulas
 aparecem — só o composer passa `proporcoes`).
+
+## Entrega 3, aberta em 17/12: "Novo álbum" — dividida em 3a e 3b
+
+Levantamento em `docs/superpowers/specs/2026-12-17-fase-8-novo-album-design.md`.
+A aba Álbum é quase o dobro do vídeo: **695 linhas** de interface (contra 369),
+**dois** formulários, 329 linhas de handler, mais o `FaixaEditor` (205) e 92
+linhas de ajudantes puros.
+
+### Decisões do dono (17/12)
+
+1. **Dividir:** 3a = Registrar álbum (com retroativo e material antigo),
+   3b = Substituir nos Charts.
+2. **O álbum ganha a folha de confirmação** que música e vídeo já têm. É a
+   única mudança de comportamento da entrega, e foi pedida. Não é desenho novo:
+   é a mesma peça das entregas 1 e 2 (`montarResumo` + `<Folha
+   titulo="Confirmar publicação">`).
+
+### Dois achados do levantamento
+
+**O "Substituir nos Charts" funciona.** `handleSubmitAlbum` começa com uma
+guarda que diz *'Substituir álbum nos charts ainda não está disponível — use
+"Registrar" por enquanto.'* — e essas 5 linhas **nunca rodam**: quando
+`albumObjetivo === "b"` a tela mostra **outro** formulário (linha 3128), com
+envio próprio (`handleSubstituirAlbum`), que funciona. A mensagem é resíduo de
+quando o modo não existia, e não vai para o Beta.
+
+**O desvio da rota não pode copiar o do vídeo.** O menu Criar tem **três**
+entradas para o álbum (`src/lib/casca/criar.ts` 109–112): Registrar novo
+(`?tab=album`), Substituir (`&acao=substituir`) e Retroativo
+(`&acao=retroativo`). Usar `!acao` como no vídeo mandaria o Retroativo para a
+tela antiga, e o retroativo é parte do Registrar. Na 3a fica
+`(!acao || acao === "retroativo")`.
+
+Plano: `docs/superpowers/plans/2026-12-17-fase-8-novo-album-3a.md` (10 tarefas).
