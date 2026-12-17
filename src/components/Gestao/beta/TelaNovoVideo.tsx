@@ -205,8 +205,8 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
         </p>
         {/* ÚNICA divergência proposital em relação à tela de hoje: lá o corte para 1 música ao
             trocar para Music Video é calado. Aqui a frase abaixo diz o que aconteceu (perda
-            silenciosa de dados é o que a Regra 1 do unslop-detector pega). Se o dono preferir
-            calado como hoje, sai com esta linha só (o corte em si é `aoTrocarCategoria`). */}
+            silenciosa de dados é o que a Regra 1 do unslop-detector pega). **O dono aprovou
+            em 17/12** ("mantém a frase"); o corte em si continua igual ao de hoje. */}
         {e.cortadas > 0 && <p role="status" data-aviso="corte" className="mx-4 mb-2 break-words rounded-xl bg-superficie-1 px-3 py-2 text-[13px] font-bold text-foreground">Music Video aceita uma música só — as outras foram tiradas.</p>}
         {e.musicas.length > 0 && (
           <ul data-lista="musicas" className="mx-4 mb-3 min-w-0 space-y-2">

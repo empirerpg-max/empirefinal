@@ -187,7 +187,7 @@ export function ImageCropModal({
     >
       <div className="w-full max-w-md bg-fundo-neutro-900 border border-linha rounded-3xl overflow-hidden shadow-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-linha">
-          <h3 className="text-sm font-black text-white">{title}</h3>
+          <h3 className="text-sm font-black text-texto-principal">{title}</h3>
           <button
             onClick={onCancel}
             className="size-8 rounded-full grid place-items-center text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-2 transition"

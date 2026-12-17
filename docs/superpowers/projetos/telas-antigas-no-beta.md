@@ -303,8 +303,16 @@ igualmente:
    `<h3 className="text-sm font-black text-white">`, cor crua, dentro de um cartão
    `bg-fundo-neutro-900`. Esse token vale `oklch(20.5% 0 0)` no escuro e **`#ffffff` no claro**
    (`styles.css:704` e `:1130`), então no claro é **branco sobre branco: contraste 1,00:1**.
-   A auditoria mediu isso na cena `gestao-novo-video-recorte`. É uma linha de conserto
-   (`text-white` → `text-foreground`), mas é arquivo do app original e precisa do OK do dono.
+   A auditoria mediu isso na cena `gestao-novo-video-recorte`.
+   **CONSERTADO em 17/12, autorizado pelo dono.** `text-white` → `text-texto-principal`, que no
+   bloco escuro vale `var(--color-white)`, exatamente `#ffffff`: **no escuro nada muda, em pixel
+   nenhum**, e no claro o título passa a ser legível. Escolhi esse token em vez de
+   `text-foreground` justamente por isso (`--foreground` no escuro é `oklch(0.98 0 0)`, quase
+   branco mas não igual). Como é troca de cor crua por token, a catraca `original-intocado`
+   aceita sem exceção escrita, e o `cor-sem-token` **caiu de 850 para 849**. O modal é usado por
+   **17 telas** do app (turnês, social, banners, perfil, market, artistas, TV, acervo,
+   lançamento, a Gestão de hoje e as duas telas novas do Beta), então a linha conserta o título
+   em todas elas no tema claro.
 2. **Alvos de toque abaixo de 44 px**, nos dois temas e em todas as larguras: o ✕ de 32×32, o
    slider de 160×16, "Cancelar" 78×36, "Usar original" 99×36 e "SALVAR ALTERAÇÕES" 160×36.
 3. **Contraste do texto de ajuda no escuro**: "Arraste pra posicionar, use o zoom…",
@@ -341,3 +349,21 @@ falhas para 6 e a do claro de 11 para 10 — a diferença é exatamente esta.
 A esteira inteira (`scripts/conferir-tv.sh`) **não** rodou numa tacada nesta entrega — a etapa nova
 está cadastrada e com `bash -n` conferido, mas a esteira completa leva ~1 h e já derrubou o
 servidor no meio em fases anteriores.
+
+### Decisões do dono em 17/12
+
+- **A frase do corte de músicas FICA.** Trocar a categoria para Music Video com mais de uma
+  música escolhida corta para a primeira e mostra "Music Video aceita uma música só — as outras
+  foram tiradas.". A tela de hoje corta calado; esta é a única divergência proposital da entrega.
+- **O título do modal de recorte foi consertado** (acima).
+
+### Verificação depois desses dois consertos
+
+| Verificação | Resultado |
+|---|---|
+| `gestao-novo-video.mjs` | **398 verificações, 0 falhas**, dois temas |
+| `bun test src/lib/gestao/` | 45 pass, 0 fail |
+| `bun test original-intocado` | 191 pass, 2 fail (só as herdadas do main) |
+| `cor-sem-token --conferir` | **849** (caiu 1: a cor crua do título) |
+| `tv-beta-auditoria` CLARO, 4 cenas | o título **saiu** da lista de falhas de contraste |
+| `anterior-igual` (4 rotas × 2 larguras × 2 perfis) | **0 diferenças em 16 combinações** |
