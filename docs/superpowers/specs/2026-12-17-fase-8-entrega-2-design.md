@@ -434,8 +434,8 @@ Assim o "antes e depois" sai de graça em toda tela nova do Beta, desta entrega 
 é o aprendizado 2 de "Economia e melhoria contínua": o que uma revisão achou à mão vira
 checagem automática.
 
-**Número de hoje:** medido no começo desta entrega e escrito aqui antes do primeiro commit de
-código.
+**Número de hoje (17/12, antes de qualquer tela nova):** 14 campos sem nome e 8 botões só-ícone
+sem nome em 11 cenas (de 88), medido com `node scripts/navegador/nomes-acessiveis.mjs` (390 px, admin).
 
 ## 9. Regra 6 do detector e o "Álbum undefined"
 
