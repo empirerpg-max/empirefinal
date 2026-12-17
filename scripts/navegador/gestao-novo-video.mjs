@@ -418,6 +418,10 @@ async function secaoPublicar(tema) {
     await r.page.waitForTimeout(500);
     return { ...r, tela: r.page.locator(MARCA) };
   };
+  const tocar = async (loc) => {
+    await loc.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await loc.click();
+  };
   const publicar = (tela) => tela.getByRole('button', { name: /^Publica(r|ndo…)$/ });
   const folhaConfirmar = (page) => page.getByRole('dialog', { name: 'Confirmar publicação' });
   const abrirResumo = async (page, tela) => {
@@ -536,9 +540,18 @@ async function secaoPublicar(tema) {
     await preencher(page, tela, 'Entrevista X');
     await tela.getByRole('textbox', { name: 'Descrição do Vídeo (Opcional)' }).fill('  Uma sinopse.  ');
     await tela.getByRole('textbox', { name: 'Artista participante #2' }).fill('Convidado');
-    // dispatchEvent: o botão desce a cada clique e o Playwright o deixa sob a barra fixa do topo/rodapé.
-    await tela.getByRole('button', { name: 'Adicionar participante' }).dispatchEvent('click');
-    await tela.getByRole('button', { name: 'Adicionar participante' }).dispatchEvent('click');
+    // Escape fecha a lista de sugestões do participante, que fica ABERTA por cima do botão
+    // "Adicionar participante" logo abaixo (é o que um dedo faz: tocar fora antes de seguir).
+    // Mesma peça e mesmo contorno da entrega 1. Registrado como pendência: a lista cobrir o
+    // botão seguinte vem de `ArtistaParticipanteInput`, que já está no main, e não desta tela.
+    await tela.getByRole('textbox', { name: 'Artista participante #2' }).press('Escape');
+    // Clique de verdade, não `dispatchEvent`, mas rolando o botão para o MEIO da tela antes.
+    // O Playwright rola o mínimo necessário, o que encosta o botão na borda — e lá ele cai sob o
+    // <header> fixo do topo ou a <nav> de abas do rodapé, que interceptam o toque. Rolar ao
+    // centro é o que um dedo faz, e mantém a checagem de alcançabilidade do Playwright de pé
+    // (`dispatchEvent` a pularia, escondendo um botão que de fato ninguém alcança).
+    await tocar(tela.getByRole('button', { name: 'Adicionar participante' }));
+    await tocar(tela.getByRole('button', { name: 'Adicionar participante' }));
     await tela.getByRole('textbox', { name: 'Artista participante #4' }).fill('   ');
     await tela.getByRole('textbox', { name: 'Arquivo ou Link do Vídeo (YouTube / Drive)' }).fill('  https://youtu.be/xyz  ');
     await abrirResumo(page, tela);
