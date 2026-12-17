@@ -46,7 +46,7 @@ export function ScoreBadge({
   }
 
   let bgColor = "bg-fundo-esmeralda-500 text-black";
-  if (num < 50) bgColor = "bg-fundo-vermelho-500 text-white";
+  if (num < 50) bgColor = "bg-fundo-vermelho-500 text-texto-sobre-midia";
   else if (num < 75) bgColor = "bg-fundo-ambar-400 text-black";
 
   return (

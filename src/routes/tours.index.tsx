@@ -581,7 +581,7 @@ function FeedGlobal({ feed }: { feed: FeedItem[] | null }) {
                       <p className="text-[10px] font-black uppercase text-primary tracking-wide">
                         {item.artista}
                       </p>
-                      <p className="text-xs font-bold text-white/90">
+                      <p className="text-xs font-bold text-texto-sobre-midia-90">
                         {item.local} · {item.cidade}
                       </p>
                     </div>
@@ -602,7 +602,7 @@ function FeedGlobal({ feed }: { feed: FeedItem[] | null }) {
                       )}
                     </div>
                   )}
-                  <p className="text-sm text-white/90 leading-relaxed line-clamp-3 mb-2.5">{item.texto}</p>
+                  <p className="text-sm text-texto-principal-90 leading-relaxed line-clamp-3 mb-2.5">{item.texto}</p>
                   <div className="flex items-center justify-between text-[10.5px] font-bold text-muted-foreground">
                     <span className="flex items-center gap-1.5">
                       {TIPO_INFO[item.tipo]?.icon}
@@ -668,7 +668,7 @@ function TourCardItem({ t }: { t: TourCard }) {
           <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-transparent to-fundo-fucsia-600-20" />
 
           <div className="absolute top-3 left-4 right-4 flex items-center gap-2">
-            <span className="text-[11px] font-black uppercase tracking-widest text-white/90 drop-shadow">
+            <span className="text-[11px] font-black uppercase tracking-widest text-texto-sobre-midia-90 drop-shadow">
               {t.artista}
             </span>
             {t.status === "Em andamento" && (
@@ -679,10 +679,10 @@ function TourCardItem({ t }: { t: TourCard }) {
           </div>
 
           <div className="absolute bottom-3 left-4 right-4">
-            <h3 className="text-2xl font-black italic uppercase tracking-tighter leading-tight truncate text-white drop-shadow">
+            <h3 className="text-2xl font-black italic uppercase tracking-tighter leading-tight truncate text-texto-sobre-midia drop-shadow">
               {t.nomeTurne}
             </h3>
-            <div className="mt-1 flex items-center gap-1 text-[11px] text-white/70 font-bold uppercase">
+            <div className="mt-1 flex items-center gap-1 text-[11px] text-texto-sobre-midia-70 font-bold uppercase">
               <Users className="size-3" /> {t.porte || "Turnê"}
             </div>
           </div>

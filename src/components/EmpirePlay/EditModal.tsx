@@ -866,7 +866,7 @@ export const EditModal: React.FC<EditModalProps> = ({
               <Pencil className="size-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-white uppercase tracking-tight">
+              <h2 className="text-lg font-black text-texto-sobre-midia uppercase tracking-tight">
                 Editar Lançamentos
               </h2>
               <p className="text-xs text-texto-secundario-4">
@@ -877,7 +877,7 @@ export const EditModal: React.FC<EditModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-2xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
+            className="p-2 rounded-2xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-sobre-midia transition"
           >
             <X className="size-5" />
           </button>
@@ -896,7 +896,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                 <select
                   value={selectedArtist}
                   onChange={(e) => setSelectedArtist(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-ambar-500"
+                  className="w-full px-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-texto-principal focus:outline-none focus:border-linha-ambar-500"
                 >
                   {associatedArtists.map((art) => (
                     <option key={art} value={art}>
@@ -910,7 +910,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                   value={selectedArtist}
                   onChange={(e) => setSelectedArtist(e.target.value)}
                   placeholder="Nome do Artista"
-                  className="w-full px-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-ambar-500"
+                  className="w-full px-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-texto-principal focus:outline-none focus:border-linha-ambar-500"
                 />
               )}
             </div>
@@ -931,7 +931,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                       className={`flex flex-col items-center justify-center p-2 rounded-xl text-[11px] font-bold transition ${
                         active
                           ? "bg-fundo-ambar-500 text-black shadow-md"
-                          : "text-texto-secundario-4 hover:text-white hover:bg-fundo-neutro-800-50"
+                          : "text-texto-secundario-4 hover:text-texto-principal hover:bg-fundo-neutro-800-50"
                       }`}
                     >
                       <Icon className="size-3.5 mb-1" />
@@ -956,7 +956,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="text-xs font-bold text-texto-secundario-4 hover:text-white underline"
+                  className="text-xs font-bold text-texto-secundario-4 hover:text-texto-principal underline"
                 >
                   Voltar para lista
                 </button>
@@ -971,7 +971,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                   type="text"
                   value={editTitulo}
                   onChange={(e) => setEditTitulo(e.target.value)}
-                  className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-ambar-500"
+                  className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-texto-principal focus:outline-none focus:border-linha-ambar-500"
                   required
                 />
               </div>
@@ -1046,7 +1046,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                   return next;
                                 })
                               }
-                              className="size-6 rounded-full bg-veu-70 text-texto-secundario-3 hover:text-white hover:bg-veu-90 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
+                              className="size-6 rounded-full bg-veu-70 text-texto-secundario-3 hover:text-texto-sobre-midia hover:bg-veu-90 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
                               title="Mover pra trás"
                             >
                               <ArrowUp className="size-3 -rotate-90" />
@@ -1061,7 +1061,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                   return next;
                                 })
                               }
-                              className="size-6 rounded-full bg-veu-70 text-texto-secundario-3 hover:text-white hover:bg-veu-90 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
+                              className="size-6 rounded-full bg-veu-70 text-texto-secundario-3 hover:text-texto-sobre-midia hover:bg-veu-90 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
                               title="Mover pra frente"
                             >
                               <ArrowDown className="size-3 -rotate-90" />
@@ -1076,7 +1076,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                       {editEncarteNewFiles.length} imagem(ns) nova(s) selecionada(s) — soma às de cima ao salvar.
                     </p>
                   )}
-                  <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha transition">
+                  <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha transition">
                     <span>Adicionar imagens</span>
                     <input
                       type="file"
@@ -1253,7 +1253,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 </span>
                                 <div className="flex-1 min-w-0">
                                   {focoTravadoFaixa ? (
-                                    <p className="truncate px-1 text-[11px] font-bold text-white">
+                                    <p className="truncate px-1 text-[11px] font-bold text-texto-principal">
                                       {rotuloFoco(focoTravadoFaixa)}
                                       <span className="ml-1.5 font-normal text-texto-secundario-2">
                                         (já definido)
@@ -1417,7 +1417,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                         <div className="relative">
                           {novaFaixaTitulo ? (
                             <div className="flex items-center justify-between gap-3 bg-fundo-ambar-500-10 border border-linha-ambar-500-30 rounded-lg px-3 py-2">
-                              <span className="text-xs text-white font-bold truncate">
+                              <span className="text-xs text-texto-principal font-bold truncate">
                                 {novaFaixaTitulo}
                               </span>
                               <button
@@ -1452,7 +1452,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                           setNovaFaixaTitulo(m.label);
                                           setNovaFaixaBusca("");
                                         }}
-                                        className="w-full text-left px-3 py-2 text-xs text-white hover:bg-fundo-ambar-500-10 border-b border-linha-2 last:border-b-0"
+                                        className="w-full text-left px-3 py-2 text-xs text-texto-principal hover:bg-fundo-ambar-500-10 border-b border-linha-2 last:border-b-0"
                                       >
                                         {m.label}
                                       </button>
@@ -1510,7 +1510,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                     value={editDescricao}
                     onChange={(e) => setEditDescricao(e.target.value)}
                     placeholder="Descrição oficial do vídeo/clipe..."
-                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white focus:outline-none focus:border-linha-ambar-500"
+                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-texto-principal focus:outline-none focus:border-linha-ambar-500"
                   />
                 </div>
               )}
@@ -1530,7 +1530,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                     value={editAudioUrlInput}
                     onChange={(e) => setEditAudioUrlInput(e.target.value)}
                     placeholder="Cole o link (YouTube, Google Drive, MP3 URL) ou selecione abaixo"
-                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500"
+                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500"
                   />
                   <div className="flex items-center gap-4 p-4 bg-fundo-neutro-800-40 border border-linha rounded-2xl">
                     <div className="size-14 rounded-xl overflow-hidden bg-veu-100 border border-linha shrink-0 flex items-center justify-center">
@@ -1552,7 +1552,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                       />
                       <label
                         htmlFor="edit-audio-input"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha cursor-pointer transition"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha cursor-pointer transition"
                       >
                         <Upload className="size-3.5 text-texto-ambar-400" />
                         <span className="truncate">{editAudioFile ? editAudioFile.name : "Upload de Arquivo Local"}</span>
@@ -1574,7 +1574,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                     value={editLetra}
                     onChange={(e) => setEditLetra(e.target.value)}
                     placeholder="Cole ou digite a letra completa..."
-                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500 resize-y"
+                    className="w-full px-4 py-3 bg-fundo-neutro-800 border border-linha rounded-2xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500 resize-y"
                   />
                   {editingItem.fields?.audioUrl && editLetra.trim() ? (
                     <button
@@ -1646,7 +1646,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                       />
                       <label
                         htmlFor="edit-capa-input"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-white font-bold text-xs uppercase tracking-wider border border-linha cursor-pointer transition"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-xs uppercase tracking-wider border border-linha cursor-pointer transition"
                       >
                         <Upload className="size-3.5 text-texto-ambar-400" />
                         {capaFile ? capaFile.name : "Escolher Nova Imagem"}
@@ -1671,7 +1671,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                     </div>
                   ) : focoAtual && !isAdminUser ? (
                     <div className="rounded-xl bg-fundo-neutro-900 border border-linha px-3 py-2.5">
-                      <p className="text-sm font-bold text-white">{rotuloFoco(focoAtual)}</p>
+                      <p className="text-sm font-bold text-texto-principal">{rotuloFoco(focoAtual)}</p>
                       <p className="text-[11px] text-texto-secundario-2">
                         Para alterar, fale com a administração.
                       </p>
@@ -1811,7 +1811,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                       value={releaseSearch}
                       onChange={(e) => setReleaseSearch(e.target.value)}
                       placeholder="Buscar por título..."
-                      className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500"
+                      className="w-full pl-10 pr-4 py-2.5 bg-fundo-neutro-800 border border-linha rounded-xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-ambar-500"
                     />
                   </div>
 
@@ -1850,7 +1850,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                           )}
 
                           <div className="min-w-0">
-                            <h4 className="text-sm font-black text-white truncate group-hover:text-texto-ambar-400 transition">
+                            <h4 className="text-sm font-black text-texto-principal truncate group-hover:text-texto-ambar-400 transition">
                               {rel.titulo}
                             </h4>
                             <p className="text-xs text-texto-secundario-4 truncate">

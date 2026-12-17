@@ -130,7 +130,7 @@ function LinhaTopico({ t, agora, aoAbrir, aoApertar }: { t: TopicoLista; agora: 
           className="absolute left-4 top-3.5 grid h-11 w-16 place-items-center"
         >
           <span className="grid size-7 place-items-center rounded-full border border-linha-4 bg-fundo-vermelho-600-90 shadow-lg shadow-fundo-vermelho-600-40">
-            <Play aria-hidden="true" className="ml-0.5 size-3.5 fill-white text-white" />
+            <Play aria-hidden="true" className="ml-0.5 size-3.5 fill-white text-texto-principal" />
           </span>
         </button>
       )}

@@ -116,16 +116,16 @@ function AwardDetalhePage() {
               onClick={() => navigate({ to: "/awards" })}
               className="absolute top-4 left-4 size-10 rounded-full bg-veu-40 border border-linha-3 backdrop-blur grid place-items-center"
             >
-              <ChevronLeft className="size-5 text-white" />
+              <ChevronLeft className="size-5 text-texto-sobre-midia" />
             </button>
           )}
 
           <div className="absolute inset-x-0 bottom-0 px-5 pb-6 max-w-lg mx-auto w-full">
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-none text-white drop-shadow">
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-none text-texto-sobre-midia drop-shadow">
               {data?.nome || nome}
             </h1>
             {data && edicaoAtual && (
-              <p className="mt-2 text-[12px] text-white/70 font-medium">
+              <p className="mt-2 text-[12px] text-texto-sobre-midia-70 font-medium">
                 {data.edicoes.length} edições · {totalCategorias} categorias em {anoSelecionado}
               </p>
             )}
@@ -150,9 +150,9 @@ function AwardDetalhePage() {
                     className="shrink-0 flex flex-col items-center gap-1.5 active:scale-95 transition"
                   >
                     <span className="size-11 sm:size-12 rounded-full bg-superficie-2 border border-linha-4 backdrop-blur grid place-items-center">
-                      <Trophy className="size-4 sm:size-4.5 text-white" />
+                      <Trophy className="size-4 sm:size-4.5 text-texto-principal" />
                     </span>
-                    <span className="text-[9px] font-bold text-white/80 uppercase tracking-wide max-w-14 truncate">
+                    <span className="text-[9px] font-bold text-texto-principal-80 uppercase tracking-wide max-w-14 truncate">
                       {segmento}
                     </span>
                   </button>

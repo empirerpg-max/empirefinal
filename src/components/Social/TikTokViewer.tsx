@@ -152,7 +152,7 @@ export function TikTokViewer({
               {activeId === id && paused && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <div className="size-16 rounded-full bg-veu-50 backdrop-blur-sm flex items-center justify-center">
-                    <Play className="size-7 text-white fill-white ml-1" />
+                    <Play className="size-7 text-texto-principal fill-white ml-1" />
                   </div>
                 </div>
               )}
@@ -163,7 +163,7 @@ export function TikTokViewer({
                 <button
                   type="button"
                   onClick={() => fechar()}
-                  className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full text-white grid place-items-center`}
+                  className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full text-texto-sobre-midia grid place-items-center`}
                   aria-label="Fechar"
                 >
                   <X className="size-5" />
@@ -171,14 +171,14 @@ export function TikTokViewer({
                 <button
                   type="button"
                   onClick={() => setMuted((m) => !m)}
-                  className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full text-white grid place-items-center`}
+                  className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full text-texto-sobre-midia grid place-items-center`}
                   aria-label={muted ? "Ativar som" : "Mutar"}
                 >
                   {muted ? <VolumeX className="size-4.5" /> : <Volume2 className="size-4.5" />}
                 </button>
               </div>
 
-              <div className="absolute bottom-0 inset-x-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-4 pr-20 flex flex-col gap-1.5 text-white">
+              <div className="absolute bottom-0 inset-x-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-4 pr-20 flex flex-col gap-1.5 text-texto-sobre-midia">
                 <div className="flex items-center gap-2">
                   <div className="size-9 rounded-full overflow-hidden bg-secondary border border-linha-4 flex items-center justify-center font-black shrink-0">
                     {post.avatar ? (
@@ -200,7 +200,7 @@ export function TikTokViewer({
 
               <div
                 data-acoes-video=""
-                className={`absolute bottom-24 right-3 flex flex-col items-center gap-5 text-white${beta ? " min-[1000px]:static min-[1000px]:self-end min-[1000px]:mb-10" : ""}`}
+                className={`absolute bottom-24 right-3 flex flex-col items-center gap-5 text-texto-sobre-midia${beta ? " min-[1000px]:static min-[1000px]:self-end min-[1000px]:mb-10" : ""}`}
               >
                 <button
                   type="button"
@@ -208,7 +208,7 @@ export function TikTokViewer({
                   aria-label={liked ? "Descurtir" : "Curtir"}
                   className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}
                 >
-                  <Heart className={`size-7 ${liked ? "fill-primary text-primary" : "text-white"}`} />
+                  <Heart className={`size-7 ${liked ? "fill-primary text-primary" : "text-texto-sobre-midia"}`} />
                   <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{post.analytics.likes}</span>
                 </button>
                 <button

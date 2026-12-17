@@ -109,7 +109,7 @@ export function PremiacoesInicio() {
             <Linha
               icone={
                 <span
-                  className="grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white"
+                  className="grid size-[30px] shrink-0 place-items-center rounded-[8px] text-texto-principal"
                   style={{ background: "#64748b" }}
                 >
                   <IconeProto nome="archive" className="size-[17px]" />

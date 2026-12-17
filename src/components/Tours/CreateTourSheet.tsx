@@ -237,11 +237,11 @@ export function CreateTourSheet({
           <span className="text-[10px] font-mono font-black uppercase text-primary/80 block">
             Nova Turnê
           </span>
-          <h2 className="text-lg sm:text-xl font-black text-white">Planeje sua turnê</h2>
+          <h2 className="text-lg sm:text-xl font-black text-texto-sobre-midia">Planeje sua turnê</h2>
         </div>
         <button
           onClick={onClose}
-          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-white transition"
+          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-sobre-midia transition"
         >
           <X className="size-5" />
         </button>
@@ -502,7 +502,7 @@ export function CreateTourSheet({
                             {style.icon}
                             {l.categoria}
                           </div>
-                          <p className="text-xs font-bold text-white leading-tight mb-0.5 pr-6">{l.local}</p>
+                          <p className="text-xs font-bold text-texto-principal leading-tight mb-0.5 pr-6">{l.local}</p>
                           <p className="text-[10px] text-texto-secundario-2 mb-2">{l.cidade}</p>
                           <div className="flex items-center justify-between text-[10px]">
                             <span className="text-texto-secundario-4">
@@ -532,7 +532,7 @@ export function CreateTourSheet({
               <span>Mínimo (sem ações)</span>
               <span>Máximo (sold out total)</span>
             </div>
-            <div className="flex justify-between font-black text-white mb-3">
+            <div className="flex justify-between font-black text-texto-sobre-midia mb-3">
               <span>{fmtMoney(sim.lucroMinimo)}</span>
               <span>{fmtMoney(sim.lucroMaximo)}</span>
             </div>

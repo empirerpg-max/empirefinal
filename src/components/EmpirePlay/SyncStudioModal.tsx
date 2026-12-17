@@ -388,10 +388,10 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                 }`}
               >
                 <span
-                  className={`text-sm flex items-center gap-2 ${isActive ? "text-white font-bold" : marked ? "text-texto-secundario-4" : "text-texto-neutro-600"}`}
+                  className={`text-sm flex items-center gap-2 ${isActive ? "text-texto-principal font-bold" : marked ? "text-texto-secundario-4" : "text-texto-neutro-600"}`}
                 >
                   {isPlayingHere && !isActive && (
-                    <Play className="size-3 shrink-0 text-white fill-white" />
+                    <Play className="size-3 shrink-0 text-texto-principal fill-white" />
                   )}
                   {text}
                 </span>
@@ -405,7 +405,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                           nudgeLine(i, -0.2);
                         }}
                         title="Atrasar 0,2s"
-                        className="text-texto-secundario-2 hover:text-white p-0.5"
+                        className="text-texto-secundario-2 hover:text-texto-principal p-0.5"
                       >
                         <Minus className="size-3" />
                       </span>
@@ -420,7 +420,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                           nudgeLine(i, 0.2);
                         }}
                         title="Adiantar 0,2s"
-                        className="text-texto-secundario-2 hover:text-white p-0.5"
+                        className="text-texto-secundario-2 hover:text-texto-principal p-0.5"
                       >
                         <Plus className="size-3" />
                       </span>
@@ -478,7 +478,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
               onClick={() => seekTo(Math.max(0, line.time - 0.15))}
               className={
                 i === previewCurrentIndex
-                  ? "text-white font-black text-lg transition-colors cursor-pointer"
+                  ? "text-texto-principal font-black text-lg transition-colors cursor-pointer"
                   : i < previewCurrentIndex
                     ? "text-texto-neutro-600 text-sm transition-colors cursor-pointer"
                     : "text-texto-secundario-4 text-sm transition-colors cursor-pointer"

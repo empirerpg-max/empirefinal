@@ -151,7 +151,7 @@ function EmpirePlayVideos() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 className="text-lg font-black text-white uppercase tracking-tight">
+        <h2 className="text-lg font-black text-texto-principal uppercase tracking-tight">
           Vídeos ({filtered.length})
         </h2>
       </div>
@@ -230,7 +230,7 @@ function EmpirePlayVideos() {
                 <VideoThumbFallback video={v} />
               )}
               <span className="absolute inset-0 bg-veu-0 sm:group-hover:bg-veu-40 transition-colors grid place-items-center">
-                <span className="size-11 rounded-full bg-fundo-vermelho-600-70 sm:group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-white grid place-items-center transition-colors">
+                <span className="size-11 rounded-full bg-fundo-vermelho-600-70 sm:group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-texto-sobre-midia grid place-items-center transition-colors">
                   <Play className="size-5 ml-0.5 fill-white" />
                 </span>
               </span>
@@ -245,7 +245,7 @@ function EmpirePlayVideos() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <h4 className="font-bold text-xs text-white truncate group-hover:text-texto-vermelho-400">
+                <h4 className="font-bold text-xs text-texto-principal truncate group-hover:text-texto-vermelho-400">
                   {v.titulo}
                 </h4>
                 <p className="text-[11px] text-texto-secundario-4 truncate">{v.artista}</p>

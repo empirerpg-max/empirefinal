@@ -90,7 +90,7 @@ export function AddToPlaylistSheet({
           className="bg-fundo-neutro-900 border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[85vh] overflow-y-auto"
         >
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-base font-black uppercase text-white truncate pr-2">{track.titulo}</h2>
+            <h2 className="text-base font-black uppercase text-texto-sobre-midia truncate pr-2">{track.titulo}</h2>
             <button
               onClick={onClose}
               className="size-8 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
@@ -104,7 +104,7 @@ export function AddToPlaylistSheet({
             className="w-full flex items-center gap-3 p-3 rounded-2xl bg-superficie-1 border border-linha mb-4 active:scale-[0.98] transition-transform"
           >
             <Heart className={`size-5 ${isSaved ? "fill-icone-esmeralda-500 text-texto-esmeralda-500" : "text-texto-secundario-4"}`} />
-            <span className="text-sm font-bold text-white">
+            <span className="text-sm font-bold text-texto-sobre-midia">
               {isSaved ? "Salvo em Suas Curtidas" : "Salvar em Suas Curtidas"}
             </span>
           </button>
@@ -135,7 +135,7 @@ export function AddToPlaylistSheet({
                         <ListMusic className="size-4 text-texto-secundario-2" />
                       )}
                     </div>
-                    <span className="text-sm font-bold text-white truncate flex-1 text-left">{pl.titulo}</span>
+                    <span className="text-sm font-bold text-texto-principal truncate flex-1 text-left">{pl.titulo}</span>
                     {busyId === pl.id ? (
                       <Loader2 className="size-4 animate-spin text-texto-secundario-4" />
                     ) : addedId === pl.id || already ? (

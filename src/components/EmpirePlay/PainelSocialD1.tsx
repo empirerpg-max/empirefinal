@@ -110,7 +110,7 @@ export function PainelSocialD1() {
     <div className="rounded-2xl border border-linha bg-veu-25 p-4 mb-6 space-y-3">
       <div className="flex items-center gap-2 min-w-0">
         <Share2 className="size-4 text-texto-violeta-400 shrink-0" />
-        <h3 className="text-sm font-black text-white truncate">Empire Social no D1 (admin)</h3>
+        <h3 className="text-sm font-black text-texto-principal truncate">Empire Social no D1 (admin)</h3>
         <button
           type="button"
           onClick={atualizar}

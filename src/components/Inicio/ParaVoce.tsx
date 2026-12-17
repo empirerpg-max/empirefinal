@@ -283,7 +283,7 @@ export function ParaVoce() {
                       key={id}
                       icone={
                         <span
-                          className="grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white"
+                          className="grid size-[30px] shrink-0 place-items-center rounded-[8px] text-texto-principal"
                           style={{ background: meta.fundo }}
                         >
                           {/* Protótipo: o mesmo ícone de música em todas, na cor de cada plataforma. */}

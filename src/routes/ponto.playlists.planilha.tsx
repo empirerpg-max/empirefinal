@@ -255,7 +255,7 @@ function PontoPlaylistsPlanilha() {
         >
           <ChevronLeft className="w-4 h-4" /> Voltar
         </button>
-        <h2 className="text-xl font-black italic tracking-tighter text-white">Escolha a música</h2>
+        <h2 className="text-xl font-black italic tracking-tighter text-texto-principal">Escolha a música</h2>
         <p className="text-sm text-texto-secundario-2 -mt-2">Investir em {artistaAtivo}</p>
 
         {musicasDisponiveis.length > 3 && (
@@ -291,7 +291,7 @@ function PontoPlaylistsPlanilha() {
                 className="rounded-2xl border border-linha bg-fundo-neutro-900 hover:border-linha-esmeralda-500-40 hover:bg-fundo-neutro-800 transition-colors text-left px-4 py-3 flex items-center gap-3 disabled:opacity-50"
               >
                 <Music2 className="size-4 text-texto-esmeralda-500 shrink-0" />
-                <span className="text-sm font-bold text-white truncate">{m}</span>
+                <span className="text-sm font-bold text-texto-principal truncate">{m}</span>
               </button>
             ))}
           </div>
@@ -313,7 +313,7 @@ function PontoPlaylistsPlanilha() {
       </Link>
 
       <div className="mb-2">
-        <h2 className="text-2xl font-black italic tracking-tighter text-white">Playlists · Manual</h2>
+        <h2 className="text-2xl font-black italic tracking-tighter text-texto-principal">Playlists · Manual</h2>
         <p className="text-sm text-texto-secundario-2 mt-1">Toque numa música pra abrir e escolher as playlists.</p>
       </div>
 
@@ -456,7 +456,7 @@ function PontoPlaylistsPlanilha() {
                         <Music2 className="size-4 text-texto-esmeralda-500" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-sm leading-tight truncate text-white">{l.musica}</h3>
+                        <h3 className="font-bold text-sm leading-tight truncate text-texto-principal">{l.musica}</h3>
                         <p className="text-[10px] text-texto-secundario-2 mt-0.5">
                           {plataformasPreenchidas}/3 plataformas · {l.total || fmtMoeda(0)} gasto
                         </p>

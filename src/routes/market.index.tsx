@@ -584,11 +584,11 @@ function MarketPage() {
                                 })
                               : <ShoppingBag className="size-7 opacity-90" />}
                           </span>
-                          <span className="absolute top-2 left-2 text-[8px] font-black uppercase tracking-wide text-white/50 bg-veu-30 px-1.5 py-0.5 rounded-full">
+                          <span className="absolute top-2 left-2 text-[8px] font-black uppercase tracking-wide text-texto-principal-50 bg-veu-30 px-1.5 py-0.5 rounded-full">
                             Arte
                           </span>
                           {ehLeilao ? (
-                            <span className="absolute top-2 right-2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-veu-55 text-white text-[10px] font-black uppercase">
+                            <span className="absolute top-2 right-2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-veu-55 text-texto-principal text-[10px] font-black uppercase">
                               <Gavel className="size-3" /> Leilão
                             </span>
                           ) : bloqueadoAniversario ? (

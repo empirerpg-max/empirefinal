@@ -143,7 +143,7 @@ export function VideoPlayer({
             <span className="text-[10px] font-black uppercase tracking-widest text-texto-vermelho-500 block">
               {video.tipo_video || "Video Streaming"}
             </span>
-            <h2 className="text-sm sm:text-base font-black text-white leading-tight [overflow-wrap:anywhere]">
+            <h2 className="text-sm sm:text-base font-black text-texto-sobre-midia leading-tight [overflow-wrap:anywhere]">
               {video.titulo}
             </h2>
           </div>
@@ -225,7 +225,7 @@ export function VideoPlayer({
             <div className="w-full bg-fundo-neutro-900-60 border border-linha rounded-3xl p-6 backdrop-blur-md">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-linha pb-4 mb-4">
                 <div className="min-w-0">
-                  <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight [overflow-wrap:anywhere]">
+                  <h1 className="text-lg sm:text-2xl font-black text-texto-principal tracking-tight [overflow-wrap:anywhere]">
                     {video.titulo}
                   </h1>
                   <div className="flex items-center gap-2 mt-1.5">
@@ -287,7 +287,7 @@ export function VideoPlayer({
                       </div>
                     )}
                     <span className="absolute inset-0 bg-veu-0 group-hover:bg-veu-40 transition-colors grid place-items-center">
-                      <span className="size-8 rounded-full bg-fundo-vermelho-600-0 group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-white grid place-items-center transition-colors">
+                      <span className="size-8 rounded-full bg-fundo-vermelho-600-0 group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-texto-sobre-midia grid place-items-center transition-colors">
                         <Play className="size-3.5 ml-0.5 fill-white opacity-0 group-hover:opacity-100 transition-opacity" />
                       </span>
                     </span>
@@ -418,7 +418,7 @@ export function VideoMediaBox({ video, startPlaying = false, wrapperClassName = 
           )}
           <div className="absolute inset-0 bg-veu-30 group-hover:bg-veu-40 transition-colors" />
           {rawLink ? (
-            <span className="relative size-16 sm:size-20 rounded-full bg-fundo-vermelho-600-70 group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-white flex items-center justify-center shadow-2xl shadow-fundo-vermelho-600-20 scale-95 group-hover:scale-100 transition-all">
+            <span className="relative size-16 sm:size-20 rounded-full bg-fundo-vermelho-600-70 group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-texto-sobre-midia flex items-center justify-center shadow-2xl shadow-fundo-vermelho-600-20 scale-95 group-hover:scale-100 transition-all">
               <Play className="size-7 sm:size-9 ml-0.5 sm:ml-1 fill-white" />
             </span>
           ) : (
@@ -462,7 +462,7 @@ export function VideoMediaBox({ video, startPlaying = false, wrapperClassName = 
             type="button"
             onClick={handlePictureInPicture}
             title="Abrir em mini player (popup)"
-            className="absolute top-3 right-3 size-9 rounded-full bg-veu-50 hover:bg-veu-70 border border-linha-3 backdrop-blur text-white grid place-items-center opacity-0 group-hover:opacity-100 transition-all"
+            className="absolute top-3 right-3 size-9 rounded-full bg-veu-50 hover:bg-veu-70 border border-linha-3 backdrop-blur text-texto-principal grid place-items-center opacity-0 group-hover:opacity-100 transition-all"
           >
             <PictureInPicture2 className="size-4" />
           </button>
@@ -470,7 +470,7 @@ export function VideoMediaBox({ video, startPlaying = false, wrapperClassName = 
           {streamError && (
             <div className="absolute inset-0 bg-fundo-neutro-950-90 flex flex-col items-center justify-center p-6 text-center">
               <AlertCircle className="size-12 text-texto-vermelho-500 mb-3 animate-bounce" />
-              <h3 className="text-base font-black text-white uppercase tracking-tight mb-1">
+              <h3 className="text-base font-black text-texto-principal uppercase tracking-tight mb-1">
                 Não foi possível carregar o vídeo
               </h3>
               <p className="text-xs text-texto-secundario-4 max-w-md mb-4">

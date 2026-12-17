@@ -204,7 +204,7 @@ export default function InicioCatalogo() {
           to="/charts"
           onClick={() => haptic.selection()}
           data-destaque={destaque ? "1" : "0"}
-          className={`relative mx-4 block min-h-[120px] min-w-0 overflow-hidden rounded-[18px] p-3.5 text-left text-white ${CLASSE_TOQUE}`}
+          className={`relative mx-4 block min-h-[120px] min-w-0 overflow-hidden rounded-[18px] p-3.5 text-left text-texto-principal ${CLASSE_TOQUE}`}
           style={{ background: `radial-gradient(120% 100% at 100% 0%, rgba(34,211,238,.45) 0%, transparent 50%), ${degradeDe(destaque?.titulo ?? "Charts ao vivo")}` }}
         >
           <span className="inline-flex items-center rounded-full bg-ao-vivo px-2.5 py-0.5 text-[11px] font-extrabold uppercase">Ao vivo</span>

@@ -299,13 +299,13 @@ export function NotificationBell({
           <span
             data-nao-lidas={unreadCount}
             aria-hidden="true"
-            className="absolute right-[4px] top-[4px] grid h-[16px] min-w-[16px] place-items-center rounded-full bg-fundo-vermelho-600 px-[4px] text-[10px] font-bold leading-none text-white ring-2 ring-background"
+            className="absolute right-[4px] top-[4px] grid h-[16px] min-w-[16px] place-items-center rounded-full bg-fundo-vermelho-600 px-[4px] text-[10px] font-bold leading-none text-texto-sobre-midia ring-2 ring-background"
           >
             <NumeroAnimado valor={unreadCount > 9 ? "9+" : unreadCount} />
           </span>
         )}
         {variante !== "contorno" && unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-fundo-vermelho-500 text-white text-[10px] font-black grid place-items-center leading-none border-2 border-background">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-fundo-vermelho-500 text-texto-sobre-midia text-[10px] font-black grid place-items-center leading-none border-2 border-background">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

@@ -31,7 +31,7 @@ export function RedCarpetCarouselBeta({ fotos }: { fotos: string[] }) {
           e.stopPropagation();
           go(lado === "esq" ? -1 : 1);
         }}
-        className={`absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center text-white ${
+        className={`absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center text-texto-principal ${
           grande ? (lado === "esq" ? "left-2" : "right-2") : lado === "esq" ? "left-0.5" : "right-0.5"
         }`}
         aria-label={lado === "esq" ? "Foto anterior" : "Próxima foto"}
@@ -93,7 +93,7 @@ export function RedCarpetCarouselBeta({ fotos }: { fotos: string[] }) {
                 e.stopPropagation();
                 fechar();
               }}
-              className="absolute right-3 z-20 grid size-11 place-items-center text-white"
+              className="absolute right-3 z-20 grid size-11 place-items-center text-texto-sobre-midia"
               style={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
               aria-label="Fechar"
             >

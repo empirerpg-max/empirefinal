@@ -1,9 +1,13 @@
 # Próximos passos do redesenho (para retomar de qualquer sessão)
 
-Atualizado em 2026-12-08: a fase 2 + 3 está concluída no main e, depois dela, três ajustes pedidos pelo dono também foram ao main
-(layout largo no computador/tablet, cabeçalho na área segura do topo do iPhone e lista de participantes com todos os artistas) —
-ver "Depois da Entrega 2". Próxima fase: **4 — Social**. Quem retomar (pessoa ou Claude) começa por aqui, depois lê `CLAUDE.md`
-e `docs/beta-fundacoes.md`.
+Atualizado em 2026-12-16: as fases 1 a 7 estão no main, e a caçada da camada do player do Beta também
+(a camada nascia invisível e não fechava no voltar — ver o aprendizado 49 e a seção "Consertado (16/12)").
+A fase **8 — as telas que o Beta ainda mostra antigas** começou: a entrega 1 ("Nova música") está no main.
+Próximo passo: **entrega 2 — vídeo, álbum e o painel de entrada da Gestão**; o texto para abrir a conversa dela está em
+`docs/superpowers/abertura-fase-8-entrega-2.md`, o projeto em `docs/superpowers/projetos/telas-antigas-no-beta.md` e o
+desenho da entrega 1 (cujos não-objetivos são o escopo da 2) em
+`docs/superpowers/specs/2026-12-15-fase-8-nova-musica-design.md`.
+Quem retomar (pessoa ou Claude) começa por aqui, depois lê `CLAUDE.md` e `docs/beta-fundacoes.md`.
 
 ## Como o dono quer que o trabalho seja feito
 
@@ -212,9 +216,13 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     reprovação de pixel, nesta ordem e antes de tocar em código: (1) ler `*.caixa.txt` — o
     tamanho da caixa já diz se é um elemento ou a tela; (2) abrir os dois recortes; (3) medir a
     maior diferença de canal com `sharp` — abaixo de ~30 é rasterização, não conteúdo;
-    (4) repetir o cenário isolado (aprendizado 40). **Melhoria pendente de decisão do dono:**
-    fazer o comparador pesar a MAGNITUDE (ex.: ignorar pixel com diferença de canal < 30 e
-    reprovar a partir de 1 pixel com diferença grande) em vez de contar pixels.
+    (4) repetir o cenário isolado (aprendizado 40). **Feito em 15/12, a pedido do dono:** o
+    comparador agora pesa a MAGNITUDE. Pixel FORTE (algum canal muda 30/255 ou mais) conta em
+    `px.n` e segue o caminho de sempre — 1 px forte ainda reprova; pixel FRACO (muda, mas nenhum
+    canal chega a 30) é borda de desenho e não conta, **até um teto de ÁREA** (`FRACO_MAX_PX`,
+    2.000 px): acima disso reprova, porque região inteira repintada numa cor quase igual é
+    invisível pixel a pixel e enorme em área. Provado em `anterior-igual-prova.mjs` (fraco de
+    400 px → IGUAL; o MESMO fraco em 6.400 px → DIFERE) e em `anterior-igual-ruido.test.ts`.
 
 40. **Reprovação de pixel que não reproduz isolada é ruído do ambiente — e isso se PROVA
     repetindo, não se supõe.** Em 15/12 (fase 6) a etapa `social-pecas-antigas` reprovou com
@@ -589,7 +597,7 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **5 — Modo claro** | ✅ **no main (14/12, com o OK do dono, avanço direto até `5789cfa3`)**. Só ADICIONA um tema claro: o app de sempre vira o **ORIGINAL** e não muda um pixel. Esteira completa em TUDO OK; a única reprovação é a passada de contraste do ESCURO, que é pré-existente e o dono mandou não mexer (seção "Pendência (13/12)"). Fechamento, números e a regra de escopo na seção "Fechamento da fase 5" abaixo |
 | **6 — Limpeza** | ✅ **no main (15/12, com o OK do dono, avanço direto até `711fd2dd`)**. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos apagados e 2 editados — **9.284 linhas removidas e 0 acrescentadas**, medido com `git diff --numstat`. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo. **O merge trouxe junto a varredura do Modo claro** (16 commits que entraram no main enquanto a fase corria): dois conflitos, os dois resolvidos mantendo OS DOIS LADOS (a etapa "arquivo morto" junto das etapas "rota sem cena" e "branco cru sobre superfície" no `conferir-tv.sh`; a guarda `existsSync` junto do nome de arquivo entre aspas no `original-intocado.test.ts`). ⚠️ **Depois do merge, a etapa `tv-beta-auditoria` reprova com 1608/1768 (160 falhas), não com 1119/1128 (9)** — e isso NÃO é regressão: a varredura cadastrou 20 telas novas na auditoria, então ela passou a medir 1768 checagens em vez de 1128, e as telas recém-cadastradas já vinham com falha. 1608/1768 é exatamente o número que a própria varredura mediu e registrou na seção "Verificação final da varredura (14/12)" (coluna ESCURO): 62 de contraste, 89 de alvo de toque e 9 de texto cortado, todas pré-existentes no app escuro. Quem rodar a esteira daqui em diante compara com **1608/1768**, não com 1119/1128. ⚠️ **Segunda reprovação herdada do main: a etapa "contraste de não-texto (prova da sonda)" dá 19/21.** A varredura ensinou a `sonda-cor.mjs` a MEDIR degradê (cegueira 2) e não atualizou as duas provas de `scripts/navegador/contraste-nao-texto.mjs` que ainda exigem o comportamento antigo ("degradê vai para não sei medir"). Provado: a fase 6 não tocou em nenhum dos dois arquivos (`git diff --numstat 3cb6b1cf 35ba362b --` nos dois: vazio) e a etapa rodada no main puro (`1a830e73`, numa worktree, sem uma linha da fase 6) dá **as MESMAS duas falhas e o mesmo 19/21**. Conserto (não feito: fora do escopo da fase 6, decisão do dono): atualizar a expectativa das duas provas para o comportamento novo |
 | **7 — Unslop + liquid glass** | ✅ **no main (15/12, com o OK do dono: "pode juntar e empurrar")**. **Vidro:** deslize para publicar em "Publicar faixa" e barra de envio com porcentagem real nos três envios de arquivo (editor de lançamento e os dois do Social); trilho do Social e sala da TV descartados pelo dono. **Unslop:** detector automático em `scripts/unslop-detector.ts` (5 regras, 33 testes, catracas em `scripts/navegador/unslop-erro-vira-vazio.json`) e os 3 Críticos de 01/12 consertados — a falha de leitura parou de aparecer como "você não tem nada" em Biblioteca, MeusArtistas e NotificationBell, com roteiro `unslop-erro-visivel.mjs` na esteira. `anterior-igual` 0 diferenças em 24 combinações. **Decidido pelo dono em 15/12 (caminho 1):** os 108 campos sem rótulo e 51 botões só-ícone sem nome ficam para quando o Beta for o oficial — estão escritos em `docs/superpowers/projetos/aposentar-versao-anterior.md`, seção 5, com a lista por arquivo em `scripts/navegador/unslop-erro-vira-vazio.json`. São quase todos do app original e `aria-label` muda o HTML que o `anterior-igual` compara; o Beta está em 0 e 0, e as catracas impedem que cresça. ⚠️ **Ressalva escrita em 15/12:** esse "0 e 0" vale para os arquivos com `beta` no NOME, não para o que o jogador vê no Beta — 45% dos achados estão em telas antigas que o Beta alcança (ver fase 8). O que foi para `aposentar-versao-anterior.md` é só a parte que a versão anterior mostra |
-| **8 — As telas que o Beta ainda mostra antigas** | **entrega 1 ✅ no main (16/12, com o OK do dono, avanço direto até `328ab410`).** O main tinha avançado 30 commits (caçada da camada presa e integridade de álbum) enquanto a entrega era construída: juntei o main ao ramo primeiro, com UM conflito (os dois lados escreveram aprendizados 46–49 — ficaram os dois, os meus renumerados para 50–53), e rodei o roteiro de novo sobre a árvore JUNTADA, porque o main mexeu em `src/lib/historicoOverlay.ts`, que é por onde passam TODAS as folhas da tela nova: **178/178, zero falhas**. ⚠️ A catraca `original-intocado` dá 2 falhas herdadas do main (`src/cronJobs.ts` e `src/server.ts`, dos commits de integridade de álbum, sem motivo escrito) — não vêm desta entrega e só quem fez a mudança sabe redigir o motivo. Pedido do dono em 15/12 ("faz o projeto e coloca no roadmap, vamos pra cima"); começou em 16/12 ("bora começar"). **Entrega 1 = "Nova música"**: no Beta, `/empire-play/gestao?tab=musica` abre `src/components/Gestao/beta/TelaNovaMusica.tsx`; vídeo, álbum, o painel de entrada e todo `?acao=` continuam na Gestão de hoje, de propósito (ela guarda os modais dos atalhos do Criar). 9 tarefas, roteiro `scripts/navegador/gestao-nova-musica.mjs` com **178 verificações nos dois temas**, 19 testes puros em `src/lib/gestao/novaMusica.test.ts`, 3 cenas novas nas auditorias, etapa na esteira. `Gestao.tsx` **0 linhas de diff** contra o main. Fechamento e o que a entrega revelou: seção "Fase 8, entrega 1" abaixo. **Entrega 2 = "Novo vídeo" ✅ pronta no ramo (17/12), AINDA NÃO no main — o dono não deu o OK.** No Beta, `/empire-play/gestao?tab=video` abre `src/components/Gestao/beta/TelaNovoVideo.tsx` (+ `useNovoVideo.ts`, `src/lib/gestao/novoVideo.ts`); `Gestao.tsx` 0 linhas de diff. Roteiro `scripts/navegador/gestao-novo-video.mjs` com **398 verificações nos dois temas** (POST conferido campo a campo nos dois endpoints), 4 cenas novas nas auditorias (tela, folha de músicas, recorte 16:9, duplo aviso) e etapa `"novo vídeo no Beta (fase 8)"` na esteira. Pendências e números: `docs/superpowers/projetos/telas-antigas-no-beta.md`, "Entrega 2, fechada em 17/12". Aprendizados 55–57. Ele abriu `/empire-play/gestao?tab=musica` pelo botão **Criar** do Beta e achou a tela de sempre: casca nova por fora, tela antiga por dentro. São **28 telas, ~14.900 linhas** — Criar/Gestão (5.713), Turnês, Market, Premiações, Ponto, Catálogo antigo e avulsas. Nenhuma fase teve essas telas no escopo e nenhuma auditoria as olha (71 rotas, 38 cenas). Padrão a usar: **tela nova do Beta + desvio por versão**, como a fase 2+3 fez no Catálogo — nunca editar a antiga, que a versão anterior mostra. Resolve de quebra **45% dos 159 achados de acessibilidade do unslop** (49 campos e 23 botões estão nessas telas). Projeto completo, com a lista por área e a ordem sugerida: `docs/superpowers/projetos/telas-antigas-no-beta.md` |
+| **8 — As telas que o Beta ainda mostra antigas** | **entrega 1 ✅ no main (16/12, com o OK do dono, avanço direto até `328ab410`).** O main tinha avançado 30 commits (caçada da camada presa e integridade de álbum) enquanto a entrega era construída: juntei o main ao ramo primeiro, com UM conflito (os dois lados escreveram aprendizados 46–49 — ficaram os dois, os meus renumerados para 50–53), e rodei o roteiro de novo sobre a árvore JUNTADA, porque o main mexeu em `src/lib/historicoOverlay.ts`, que é por onde passam TODAS as folhas da tela nova: **178/178, zero falhas**. ⚠️ A catraca `original-intocado` dá 2 falhas herdadas do main (`src/cronJobs.ts` e `src/server.ts`, dos commits de integridade de álbum, sem motivo escrito) — não vêm desta entrega e só quem fez a mudança sabe redigir o motivo. Pedido do dono em 15/12 ("faz o projeto e coloca no roadmap, vamos pra cima"); começou em 16/12 ("bora começar"). **Entrega 1 = "Nova música"**: no Beta, `/empire-play/gestao?tab=musica` abre `src/components/Gestao/beta/TelaNovaMusica.tsx`; vídeo, álbum, o painel de entrada e todo `?acao=` continuam na Gestão de hoje, de propósito (ela guarda os modais dos atalhos do Criar). 9 tarefas, roteiro `scripts/navegador/gestao-nova-musica.mjs` com **178 verificações nos dois temas**, 19 testes puros em `src/lib/gestao/novaMusica.test.ts`, 3 cenas novas nas auditorias, etapa na esteira. `Gestao.tsx` **0 linhas de diff** contra o main. Fechamento e o que a entrega revelou: seção "Fase 8, entrega 1" abaixo. **Entrega 2 = "Novo vídeo" ✅ no main (17/12, com o OK do dono: "Manda, empurra").** No Beta, `/empire-play/gestao?tab=video` abre `src/components/Gestao/beta/TelaNovoVideo.tsx` (+ `useNovoVideo.ts`, `src/lib/gestao/novoVideo.ts`); `Gestao.tsx` 0 linhas de diff. Roteiro `scripts/navegador/gestao-novo-video.mjs` com **398 verificações nos dois temas** (POST conferido campo a campo nos dois endpoints), 4 cenas novas nas auditorias (tela, folha de músicas, recorte 16:9, duplo aviso) e etapa `"novo vídeo no Beta (fase 8)"` na esteira. Pendências e números: `docs/superpowers/projetos/telas-antigas-no-beta.md`, "Entrega 2, fechada em 17/12". Aprendizados 55–57. Ele abriu `/empire-play/gestao?tab=musica` pelo botão **Criar** do Beta e achou a tela de sempre: casca nova por fora, tela antiga por dentro. São **28 telas, ~14.900 linhas** — Criar/Gestão (5.713), Turnês, Market, Premiações, Ponto, Catálogo antigo e avulsas. Nenhuma fase teve essas telas no escopo e nenhuma auditoria as olha (71 rotas, 38 cenas). Padrão a usar: **tela nova do Beta + desvio por versão**, como a fase 2+3 fez no Catálogo — nunca editar a antiga, que a versão anterior mostra. Resolve de quebra **45% dos 159 achados de acessibilidade do unslop** (49 campos e 23 botões estão nessas telas). Projeto completo, com a lista por área e a ordem sugerida: `docs/superpowers/projetos/telas-antigas-no-beta.md` ⚠️ **Achado no merge de 17/12:** o main tinha consertado a MESMA linha do título do `ImageCropModal` com `text-texto-sobre-midia`, token que vale `#ffffff` nos DOIS blocos (é o de texto sobre foto) — sobre o cartão `bg-fundo-neutro-900`, que vale `#ffffff` no claro, o título seguia branco sobre branco. Conflito resolvido a favor de `text-texto-principal`, que no escuro vale `var(--color-white)` (pixel-idêntico) e no claro `#16131f`. ⚠️ **Corrigido em 16/12 (medido):** o "nenhuma auditoria as olha (71 rotas, 38 cenas)" acima já não vale — a varredura do Modo claro cadastrou cenas novas e, antes mesmo desta fase, eram **85 cenas cobrindo 41 rotas**, com **16 das 28 telas da lista já medidas** (`/acoes/*`, `/tours`, `/market*`, `/premiacoes*`, `/ponto/valores`, `/ponto/distribuir`, `/ponto/playlists`, `/empire-play/playlists/nova`, `/empire-play/albuns-antigos`, `/artistas`). É de onde vem boa parte do salto da auditoria de 1119/1128 para 1608/1768: as telas antigas entraram na conta trazendo as falhas que sempre tiveram. As que ainda não tinham cena eram as maiores da fase — `/empire-play/gestao` (a entrega 1 cadastrou 3 cenas), `/empire-play/gestao-presave`, `/empire-play/gestao/album-antigo`, `/album/$id/editar`, `/empire-play/playlists/$id/editar`, `/tours/$nome`, `/ponto/*/planilha`, `/empire-play/presave/$id`, `/gestao-usuarios` e `/festivais/inscricao`. Cadastrar a cena de cada uma ANTES de redesenhar dá o número "antes" de graça. Texto para abrir a entrega 2: `docs/superpowers/abertura-fase-8-entrega-2.md` |
 | Vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
 
 Foi ao main junto com a 1d:
@@ -873,6 +881,146 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 17/12 — a continuação da varredura do Modo claro NO AR (merge `c7835121`)
+
+Juntada ao `main` e publicada (deploy do GitHub Actions, run 49976721576, **success**). O que foi
+ao ar: a folha Info, o fim do branco cru (171 classes em 63 arquivos + 12 em constantes), os 15
+lugares de texto sobre cor sólida / degradê de marca / véu de mídia, os tokens novos de opacidade,
+a catraca `sem-branco-cru` e as 3 cenas de camada. O ORIGINAL ficou idêntico.
+
+Números da rodada que autorizou a publicação, com os dois servidores de pé e a esteira em 3
+trechos (o limite de 2 h por comando corta uma esteira inteira; `DE=<trecho>` retoma de onde
+parou):
+
+| | OK | contraste | alvos de toque | texto cortado |
+| --- | --- | --- | --- | --- |
+| CLARO | 1775/1908 | 25 | 99 | 9 |
+| ESCURO | 1733/1908 | 67 | 99 | 9 |
+
+**Nenhuma cena reprova SÓ no claro.** O conjunto de cenas com falha de contraste no claro é
+subconjunto do escuro, e as telas novas da fase 8 (`gestao-nova-musica-*`) passam no claro e
+reprovam no escuro (`text-texto-secundario-2` a 3,77:1 em 11 px), não o contrário — ou seja, a
+regra "tela nova nasce nos dois temas" está sendo cumprida pelo lado do claro.
+
+### 16/12 — o terceiro merge do main, e um `anterior-igual` que piscou
+
+O `main` andou **45 commits** (fase 8 entrega 1 "Nova música", a caçada da camada presa, e o
+`anterior-igual` que agora pesa a MAGNITUDE do pixel). Juntado ao ramo em `3645fe1e`, com dois
+conflitos:
+
+- `scripts/original-intocado.test.ts`: os dois lados acrescentaram exceção. Ficaram **as quatro**
+  (`src/cronJobs.ts`, `src/server.ts` daqui; `PlayerExpandidoBeta.tsx`, `historicoOverlay.ts` do
+  main).
+- `scripts/navegador/contraste-nao-texto.mjs`: **outra conversa consertou a mesma prova vencida
+  da sonda** (degradê é medido) no mesmo dia. Ficou a versão do main, que é mais forte: a prova
+  dela aceita o ícone no degradê claro em `icones` **ou** em `incertos` desde que o `cr` seja real
+  e reprovável, então ela continua passando no dia em que o buraco fechar — a minha travava no
+  estado de hoje e teria de ser reescrita. Aprendizado: quando duas conversas consertam a mesma
+  prova, fica a que **não precisa ser mexida** quando o defeito for corrigido.
+
+**Duas etapas vermelhas HERDADAS do main (17/12), provadas fora do ramo.** A esteira completa
+pós-merge fechou com 3 etapas vermelhas que nenhuma rodada desta conversa tinha alcançado antes (as
+anteriores foram cortadas pelo limite de 2 h antes delas):
+
+| etapa | sintoma |
+| --- | --- |
+| `meus-lancamentos-2-3` | `locator.click` estoura 30 s esperando o botão `/^Publicar faixa$/` dentro da folha (a folha ABRE — a asserção do título passa; o botão é que não fica clicável) |
+| `editor-2-3` | o mesmo passo, visto do outro lado: 14 × "subtree intercepts pointer events" — `<div class="mb-3 flex items-center gap-2">` dentro de `fixed inset-0 z-[300] flex items-end justify-center` fica por cima do botão |
+| `inventário 2+3` | consequência: cobra o `INV PS-16` que o roteiro acima não chegou a registrar |
+
+**Provado que não é do ramo**: `git checkout --detach origin/main` (d73fe505), `bun run build` e os
+dois roteiros rodados contra o main puro — reprovam com a MESMA assinatura (o `editor-2-3` com os
+mesmos 14 "intercepts pointer events"; a primeira tentativa não valeu, morreu de
+`ERR_CONNECTION_REFUSED` com o servidor reiniciando, e foi refeita). Logo: vermelho que já está no
+`main`, não regressão do Modo claro. O ramo nem toca `Folha.tsx` nem `FolhaPublicarFaixa.tsx`
+(`git diff` vazio nos dois). Fica como **pendência do dono da fase 8**, que é quem mexeu na camada.
+
+**O `anterior-igual` piscou uma vez.** Na esteira de 16/12 a etapa "catálogo, charts, fórum" acusou
+`DIFERE empire_play_forum-1300-admin 218 px` — 1 diferença em 36 combinações. Remedido duas vezes
+(só a combinação, e a etapa inteira de 36): **0 diferenças** nas duas. Logo, intermitência, não
+regressão — mas fica registrado aqui porque é a PRIMEIRA vez que essa etapa pisca, e, se voltar,
+já há um caso anterior para somar em vez de um susto novo. Candidato mais provável: conteúdo do
+fórum que entra depois da foto em 1300 (a etapa `(fórum ?id=, estado do Beta lento)` ao lado passou
+na mesma rodada).
+
+### 15/12 (tarde) — a conta errada do mutirão, e a prova vencida da sonda
+
+Depois do mutirão que trocou 171 brancos crus por token em 63 arquivos, a medição completa no
+claro deu **443 falhas (128 de contraste)**, contra 124 na versão publicada. O mutirão acertou o
+caso comum (texto em cima de folha, que muda de cor com o tema) e errou um terceiro grupo que a
+classificação não tinha: **texto em cima de cor que NÃO muda de tema** — cor sólida de marca e
+mídia. Nesses, `texto-principal` vira tinta escura no claro, e tinta escura sobre vermelho não
+se lê.
+
+O tamanho enganava: de 318 ocorrências de tinta escura sobre vermelho, **315 eram o mesmo selo**
+— o contador do sino (`NotificationBell`), que aparece no topo de quase toda tela. Quatro
+consertos cobriram 369 das 377 ocorrências:
+
+| o que | onde | ocorrências |
+|---|---|---|
+| selo do sino ("3") sobre vermelho | `NotificationBell.tsx` | 318 |
+| "Tocar" sobre o verde `#047857` | `Charts/beta/ChartPlaylist.tsx` | 36 |
+| cartão da sala da TV (degradê roxo em `style`, fixo nos dois temas) | `EmpireTV/beta/AbaEmpireTV.tsx` | 6 |
+| vídeo do topo da sala (tudo dentro de `bg-veu-100`) | `EmpireTV/beta/VideoTopoBeta.tsx` | 10 |
+
+**A lição, para o próximo mutirão:** classificar branco cru em DOIS grupos (folha × mídia) não
+basta. São três, e o terceiro é "fundo de cor fixa" — cor sólida de marca (`bg-fundo-vermelho-*`,
+`bg-destaque`, `bg-ao-vivo`, hex cru), degradê em `style={{ background }}` e véu de mídia
+(`bg-veu-100`). A regra que decide: **se o fundo não muda de tema, o texto também não muda** —
+`texto-sobre-midia`, que vale branco nos dois.
+
+**A prova vencida.** Ao fechar a rodada, a prova da sonda de borda/ícone deu 19/21: duas provas
+afirmavam que degradê de CSS é "não sei medir", contrato de antes de 14/12, quando o
+`fundoNaoMedivel` passou a ler as paradas de cor do degradê. Ninguém viu porque **todas as
+rodadas desta fase rodaram `BLOCOS=levantamento` ou `=claro`, que pulam a prova**. As duas
+passam a afirmar o que a sonda faz hoje, e a do ícone ganhou a outra ponta (o mesmo ícone sobre
+degradê CLARO) para não passar pelo motivo errado. Prova: 22/22, as duas novas provadas por
+mutação.
+
+**Aprendizado de processo:** rodar a prova da sonda junto com o levantamento, sempre. Uma sonda
+cuja própria prova está vermelha não serve de evidência — e esta ficou vermelha por um dia
+inteiro de medições.
+
+**O que a auditoria de borda/ícone NÃO cobria.** O levantamento de referência (`aa-borda`, 14/12)
+rodou com `TELAS=` reduzido: 52 telas, nenhuma delas `inicio`, `acesso-rapido`, `uso-do-app`,
+`tours`, `market` ou `premiacoes`. Rodando as 133, aparecem falhas nessas telas — **nenhuma
+delas nossa**: os arquivos são idênticos ao `main` publicado, e as bordas de controle reprovam
+IGUAL nos dois temas (1,13:1 no escuro, 1,15:1 no claro). Só os ícones da lista do Início
+reprovam só no claro, e por um motivo de desenho antigo: `style={{ background: cor+'22', color:
+cor }}`, cor de marca que brilha na folha escura e some na clara.
+
+### 15/12 — a folha Info: a quarta cegueira, e o fim do branco cru
+
+O dono abriu INFO num lançamento no celular e viu a folha clara com o texto todo branco. A
+folha é `bg-fundo-neutro-950` (no claro #f6f5fc) e o texto estava em `text-white/90`.
+
+**Por que as três catracas da véspera não pegaram:**
+
+1. `branco-sobre-superficie.test.ts` só olha fundo e cor no MESMO elemento. Aqui o fundo está
+   no ancestral — o `<p>` só tem a cor.
+2. A auditoria de navegador mede o que está cadastrado, e aquela folha é **camada**, não rota.
+3. `rota-sem-cena.test.ts`, que mede a cobertura, conta rotas. Camada nenhuma entra nela.
+
+**O conserto, e por que foi o app inteiro.** Em vez de uma quarta catraca parcial, varri `src`
+com o compilador do TypeScript subindo a árvore JSX e classifiquei cada `text-white` em dois
+grupos: por cima de foto/vídeo/degradê (`texto-sobre-midia`, que vale o mesmo nos dois temas) e
+sobre fundo do app (`texto-principal`, que muda). 171 trocas em 63 arquivos; sobrou um só, o
+`placeholder:text-white/10` de `__root.tsx`, decorativo e com motivo escrito. Tokens novos:
+`texto-principal-55/-35/-25` e `texto-sobre-midia-90/-80`. A catraca de cor crua caiu de 852
+para 430 (o que resta é hex de marca e `text-black`).
+
+A troca é segura por construção: no ORIGINAL os dois tokens valem o mesmo branco de antes, e
+quem prova é `original-intocado.test.ts`, arquivo por arquivo.
+
+**As duas catracas novas:** `sem-branco-cru.test.ts` (teto 1 para `text-white`, só o que tem
+motivo escrito; `text-black` travado em 114 para não crescer) e as cenas `lancamento-info`,
+`lancamento-shop` e `lancamento-visual`, que abrem a camada do material extra. Lição para a
+próxima tela: **cadastrar a cena no mesmo commit em que a camada nasce** — a catraca de
+cobertura por rota não alcança camada, e é aí que o claro quebra sem ninguém ver.
+
+Fica como pendência conhecida (igual nos dois temas, não é do claro): o X dessas folhas tem
+36 px de largura, abaixo dos 44 px da regra. Não se conserta sem mexer no ORIGINAL.
+
 ### Varredura do Modo claro (14/12, autorizada pelo dono: "Fazer a varredura")
 
 **No main em 14/12 (merge `09cb49ae`), publicado com sucesso pelo Actions.** O dono autorizou
@@ -1122,6 +1270,177 @@ Os três foram testados, conferidos e juntados ao main com o OK do dono. Não s�
   seguinte, sem descartar nenhum); o push sai 8 por rodada, até 1 h depois do início (depois disso é descartado:
   o sino já chegou). Com muita gente no mesmo horário o push atrasa (8 a cada 10 min); o sino, não.
 - Tokens de modo claro do selo "equipe" → fase 5.
+
+### Pendência (13/12): passada só de acessibilidade — contraste abaixo do AA no app ESCURO
+
+Ao consertar a sonda de cor (ela não lia `oklch`, e o Tailwind v4 escreve a paleta inteira
+em `oklch`, então ela vinha PULANDO esses elementos), a auditoria passou a enxergar texto
+que nunca tinha sido medido. Apareceram duas falhas reais **no app escuro de hoje**, não
+causadas pelo Modo claro:
+
+| Cena | Texto | Medido | Tamanho |
+|---|---|---|---|
+| `participantes` | "25min" | 3,96:1 (4,17 em 1300) | 10 px |
+| `meus-lancamentos-presave` | "Nenhuma campanha de pre-save r…" | 3,91:1 | 12 px |
+| `imprensa-empirefork` | "Metacritic" | 4,43:1 | 8 px |
+
+AA pede 4,5:1. Rodada completa do escuro com a sonda consertada: **1065/1074**, e as 9
+falhas são esses 3 textos × 3 larguras. Nenhum erro de medição. Decisão do dono em 13/12 ("depois"): **não consertar junto com a fase 5** —
+mexer no escuro no meio de uma fase cuja garantia é "o escuro não muda um pixel" embaralha
+o que é proposital e o que é acidente no `anterior-igual`. Fica para uma passada própria de
+acessibilidade.
+
+A lista acima é a rodada COMPLETA, então é a lista inteira para o escuro. Repetir a rodada
+antes de consertar, porque o app muda.
+
+### Decisão do dono (13/12): o verde do acento sai no redesenho do Catálogo, não na fase 5
+
+Olhando as capturas do Modo claro o dono perguntou por que ainda há tela com fundo
+verde, se o pedido foi um redesenho geral. Ele tem razão sobre a origem: **277 das 425
+ocorrências de verde estão em `components/EmpirePlay`** (o Catálogo), que ainda não passou
+pelo redesenho; nas peças já redesenhadas do Beta o verde aparece 17 vezes. O próprio tema
+ainda carrega o fóssil `--primary: oklch(0.78 0.22 145)` no `:root`, que é o acento da
+versão antiga (hoje sobrescrito pelo `.dark`, e foi esse fóssil que apareceu como defeito
+no claro).
+
+Separação combinada:
+
+- **Verde de ACENTO (design antigo)** — botões do Catálogo, "ADICIONAR", "ASSISTIR". Vira o
+  roxo `#957AF8` da identidade nova. **Quando: na fase do redesenho do Catálogo/EmpirePlay**,
+  onde essas telas vão ser refeitas inteiras. Escolha do dono em 13/12 ("b"), para não gastar
+  trabalho repintando tela que vai mudar de qualquer jeito, e para não misturar uma mudança
+  de design com a fase 5, cuja garantia inteira é que o app escuro não muda um pixel.
+- **Verde SEMÂNTICO — fica.** A nota do Metacritic usa a escala do próprio Metacritic (≥75
+  verde, ≥50 amarelo, <50 vermelho) e "alta/queda" nos Charts usa verde/vermelho: ali a cor
+  É o dado, trocar por roxo apaga a informação.
+
+Ao começar o redesenho do Catálogo, começar por aqui: `grep -rn "esmeralda" src/components/EmpirePlay`.
+
+### Consertado (16/12): a camada do Beta abria invisível e não fechava — a ENTRADA não rodava
+
+Achado ao destravar o `casca-1c` (que só roda com `LONGOS=1` e estava estourando desde a fase 5).
+Diagnóstico **fechado** e **consertado** em 16/12, com o OK do dono (o conserto está no fim desta seção).
+
+**O que acontece.** A camada (`AnimatePresence` + `motion.section`) recebe o fechamento, o React
+põe `aberto = false`, a animação de saída começa — e nunca termina. O `AnimatePresence` só remove
+o nó quando a saída completa, então a camada fica na tela, visível e clicável, indefinidamente
+(mais de 12,5 s medidos; esperando 10 s depois da reprovação, não fecha).
+
+**Provado, não suposto** (sonda no próprio roteiro, `casca-1c`, que dispara sozinha na reprovação):
+
+- o `popstate` **chega**, com o state **sem a marca** da camada — a condição exata de fechar
+  (`deveFecharNoPopstate`);
+- o histórico **pousa certo** (mesmo número de entradas, state `{}` — que é o normal aqui,
+  conferido à parte: a tela `/` também tem state `{}` quando tudo dá certo);
+- a página está **viva**: `requestAnimationFrame` dispara em **9-10 ms**;
+- o React **já considera a camada fechada**: clicar no "‹" do cabeçalho não faz nada, porque
+  `aoFechar()` só chama `setIsExpanded(false)`, que já é `false`;
+- **não é nó órfão**: reabrir pelo mini **reusa o mesmo nó** (1 nó, o antigo) — o React nunca
+  soltou a camada. É o `AnimatePresence` que a segura, esperando uma saída que não completa;
+- o estilo inline congela em `opacity: 1; filter: blur(0px); transform: scale(0.96)` — a escala
+  no valor que a saída pede, a opacidade e o desfoque **sem nenhum progresso**.
+
+**O mesmo defeito explica o estouro da folha do ⋯.** Quando a camada "Tocando agora" fica presa,
+as checagens seguintes operam nela; `abrirMenu` clica no "Opções da faixa" de uma camada que o
+React considera fechada e a folha nunca abre — daí os 30 s de estouro que derrubavam o roteiro
+inteiro. Na rodada que reproduziu, a cadeia foi exatamente essa: "Ver no Fórum" deixou a camada
+presa (2 reprovações), e o `abrirMenu` estourou três checagens depois.
+
+**Gatilhos conhecidos**, do mais barato para o mais caro:
+
+| Gatilho | Custo por tentativa | Observado |
+|---|---|---|
+| "Ver no Fórum" (ação que navega, `fechar(depois)`) | ~20 s | 1 rodada em 8 |
+| voltar do navegador (`popstate`) | ~6 min (roteiro) | 2 rodadas em 8 |
+
+Carga de CPU **não causa**, só torna provável: 3 reprovações em 8 rodadas do grupo do player com
+3 dos 4 núcleos ocupados. O fluxo isolado (abrir e voltar, direto) não reproduz nem sob carga:
+**0 em 80 tentativas**, mesmo imitando as leituras pesadas do roteiro — algo do contexto do
+roteiro completo é necessário e ainda não foi identificado. O "Ver no Fórum" é o gatilho a usar
+numa próxima caçada: é da mesma família e reproduziu em muito menos tempo.
+
+**Pergunta aberta**: das reprovações vistas, nenhuma a 390 px — foram a 768 e a 1300. A 390 a
+camada cobre a tela inteira; a 768 e 1300 ela divide a tela com o trilho e a barra lateral, que
+seguem montados ao lado (há até uma função só para esse caso, `fecharCamadasEDepois`). Pode ser
+estrutural ou pode ser ordem — 390 é sempre a primeira iteração de cada rodada. Não medido.
+
+**O que já foi consertado nesta caçada** (e não era isto): abrir uma camada enquanto o
+`history.go()` do desmontador estava em voo empurrava uma entrada condenada — o go() a descartava
+e a camada nova fechava sozinha no popstate, além de deixar a janela do desmontador presa
+(`emitido` nunca zerava, e aí o fechamento seguinte virava no-op). Defeito real, provado no núcleo
+puro com 4 testes e duas mutações, consertado em `src/lib/historicoOverlay.ts`. **Não é a causa
+deste sintoma**: a taxa de reprovação não mudou depois do conserto (3 em 8, contra 2 em 6 antes).
+
+**O que a caçada de 16/12 achou (gatilho: a leitura do estilo ANTES do fechamento).** O estado
+imediatamente antes do voltar, na reprodução, é `opacity: 0; filter: blur(8px); transform: none` —
+os valores de `initial` da entrada. Quer dizer que **a animação de ENTRADA não rodou**, e não
+apenas "ainda não começou": o roteiro faz várias medições e espera mais de um segundo entre abrir
+e voltar. Depois do fechamento o estilo pula para `opacity: 1; filter: blur(0px); scale(0.96)` —
+`animate` para a opacidade e o filtro, `exit` para a escala. O estado congelado é uma **mistura**
+de dois alvos, nunca um estado que a animação produziria sozinha.
+
+**O sintoma para o jogador é pior do que "a camada não fecha".** Com `opacity: 0`, ele toca no mini
+player e **nada aparece** — a camada abre invisível, por cima da tela. Aperta voltar e aí ela
+**aparece**, e não sai mais. As checagens de geometria do roteiro passam mesmo assim, porque um
+elemento com `opacity: 0` tem caixa normal; foi por isso que o defeito só apareceu no voltar.
+
+Detalhe fino que aponta o mecanismo: no caso normal o `initial` aplica `transform: scale(0.96)`;
+na reprodução o `transform` é **`none`**. A opacidade e o filtro receberam o `initial`, a escala
+não — como se a mola da escala (`MOLA`, usada em `default` e `scale`) nunca tivesse sido
+inicializada, enquanto os tweens de opacidade e filtro foram.
+
+**Hipóteses derrubadas nesta caçada**, cada uma por medição, não por argumento:
+
+| Hipótese | Como caiu |
+|---|---|
+| fome de CPU trava a animação | 101 tentativas no banco isolado: a saída atrasa de 355 ms até 2.560 ms conforme a pressão cresce, mas **sempre completa** |
+| nó órfão (React soltou o nó) | reabrir pelo mini reusa o mesmo nó; a árvore React está viva |
+| histórico errado / state `{}` | o `{}` é o valor normal daquela tela, medido no caso que funciona |
+| filtro em `blur(0px)` no fechamento | fechar nesse estado remove normalmente, testado em 5 tempos de espera |
+| fechar antes de a entrada completar | idem: fechar aos 60, 120, 200 e 280 ms remove normalmente |
+| perder o frame inicial trava a entrada | travar a thread por até 900 ms no clique que abre: a entrada completa depois, e a camada fecha |
+
+**Alcance de um conserto**, se o dono quiser: `mov.entrada.initial` é usado em **3 lugares**, e a
+entrada com desfoque (`entradaDesfoque`) em **7 arquivos**. O caminho de menor risco é não deixar a
+camada depender da animação para ficar visível (nasce visível, a animação vira enfeite), porque
+isso elimina de uma vez o "abre invisível" e o "não fecha". Não foi feito: é mudança de movimento,
+e o dono decide.
+
+**Consertado em 16/12** (autorizado pelo dono), em `PlayerExpandidoBeta.tsx`:
+
+1. **A camada nasce visível.** O `initial` dela sai sem a opacidade (escala e desfoque continuam,
+   como enfeite), então a camada nunca mais depende da animação para aparecer. Provado nos dois
+   sentidos, de forma determinística, medindo a opacidade no instante em que o nó entra no DOM
+   (`MutationObserver`, sem esperar frame): sem o conserto, `opacity: 0` nas 3 tentativas; com,
+   `1` nas 3. Virou catraca na esteira: `camada nasce visivel`
+   (`scripts/navegador/camada-nasce-visivel.mjs`).
+2. **Rede de segurança do fechamento.** Se a camada deveria estar fechada e ainda está montada 1 s
+   depois — bem além dos ~210 ms da saída —, a camada inteira desmonta e leva o nó junto.
+
+**Taxa medida no roteiro, antes e depois** (grupo `player` do `casca-1c`, 3 dos 4 núcleos ocupados):
+
+| Versão | Reprovações | O que o diagnóstico mostrava |
+|---|---|---|
+| antes do conserto | 2 em 5, e 3 em 8 | `opacity: 0` antes de fechar; "NÃO fechou em 10 s (travada)" |
+| rede de 1 s fixo | 2 em 10 | `opacity: 1`; "fechou sozinha em 3 ms (só estava atrasada)" — reprovava só porque o roteiro confere aos 700 ms |
+| rede precisa (250 ms / 1,6 s) | **0 em 9** | — |
+
+Na terceira linha são 9 e não 10 porque uma rodada caiu no `Clipe Teste` (ponto frágil
+pré-existente do roteiro, que aparece também no arquivo limpo de controle) antes de chegar à
+checagem da camada. Com a taxa anterior de ~40% por rodada, 9 rodadas limpas dão ~1% de chance de
+ser acaso.
+
+**O que NÃO está provado, e por quê.** A parte 2 não pode ser provada por reprodução: o defeito só
+aparece no roteiro completo (2 em 5 rodadas de 6 min) e não reproduz em banco isolado (101
+tentativas). Uma tentativa de prova travando o `requestAnimationFrame` foi **descartada** porque
+passava também SEM o conserto — o framer-motion já tinha capturado a referência do rAF. A evidência
+possível é estatística: a taxa medida no roteiro depois do conserto.
+
+**Limite conhecido que o conserto não trata.** Quando a animação de entrada não roda, o
+`onAnimationComplete` nunca dispara, então `assentou` fica `false` e o `LugarDoVideo` (o encaixe do
+vídeo do YouTube dentro da camada) não é posicionado. Afeta só faixa com vídeo do YouTube, e é
+consequência da mesma causa de origem — que continua sem explicação: **por que o framer-motion não
+inicia a animação daquele elemento**. Esse é o degrau que ficou de fora.
 
 ### Pendência (13/12): passada só de acessibilidade — contraste abaixo do AA no app ESCURO
 
@@ -1901,6 +2220,19 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
   quem fez a mudança sabe redigir.
 - **Botões de ano no detalhe do Award:** 32 px, abaixo do alvo de 44 px. Resolver
   quando o detalhe for redesenhado.
+- **Degradê serve de desculpa na auditoria de não-texto (15/12):** o `incerto()`
+  de `scripts/navegador/contraste-nao-texto.mjs` manda todo `background-image`
+  para "incertos", degradê incluído, enquanto o `fundoNaoMedivel` compartilhado
+  parou de fazer isso em 14/12. Um ícone branco sobre degradê claro mede 1,07:1
+  e escapa. A prova da sonda fixa o buraco com esse nome. Fechar é mexer no
+  alcance da auditoria e remedir as 133 telas — fase própria.
+- **Ícones da lista do Início no claro (15/12):** `Inicio/ListaPraFazer.tsx` usa
+  `style={{ background: cor+'22', color: cor }}`; 5 ícones ficam abaixo de 3:1 no
+  claro (passam no escuro). Arquivo idêntico ao publicado, defeito de desenho
+  antigo, não do modo claro.
+- **Bordas de controle a 1,1:1 (15/12):** `acesso-rapido` (8 botões) e
+  `uso-do-app` (2) reprovam o 3:1 de contorno IGUAL nos dois temas. Telas que a
+  auditoria de borda nunca tinha coberto.
 - **Estados vazios sem ação:** Abertas agora e Awards.
 - **Duplicidade de nomes:** "Votação do VMA aberta" e "Votação do VMA" (fase 6).
 - **Pílulas:** a fileira corta o anel de foco (fase 6).

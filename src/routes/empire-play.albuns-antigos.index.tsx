@@ -35,7 +35,7 @@ function AlbunsAntigosPage() {
         <Disc3 className="size-7 text-texto-esmeralda-500" />
         <div>
           <p className="text-[10px] uppercase tracking-widest text-texto-secundario-2 font-black">Catálogo</p>
-          <h1 className="text-xl font-black text-white">Álbuns legados</h1>
+          <h1 className="text-xl font-black text-texto-principal">Álbuns legados</h1>
         </div>
       </header>
 
@@ -81,7 +81,7 @@ function AlbunsAntigosPage() {
                   </div>
                 )}
               </div>
-              <p className="mt-2 text-sm font-bold text-white truncate group-hover:text-texto-esmeralda-400">{a.titulo}</p>
+              <p className="mt-2 text-sm font-bold text-texto-principal truncate group-hover:text-texto-esmeralda-400">{a.titulo}</p>
               <p className="text-xs text-texto-secundario-2 truncate">
                 {a.artista} • {a.totalFaixas} faixas
               </p>

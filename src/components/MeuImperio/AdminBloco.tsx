@@ -79,7 +79,7 @@ export function CamposEntrarComo({ imp }: { imp: Impersonacao }) {
           value={impersonarUsuario}
           onChange={(e) => setImpersonarUsuario(e.target.value)}
           placeholder="usuário do jogador"
-          className="min-w-0 flex-1 px-3 py-2.5 rounded-xl bg-veu-30 border border-linha text-xs text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+          className="min-w-0 flex-1 px-3 py-2.5 rounded-xl bg-veu-30 border border-linha text-xs text-texto-principal placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
         />
         <button
           onClick={handleEntrarComoUsuario}

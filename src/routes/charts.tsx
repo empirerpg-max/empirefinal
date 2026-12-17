@@ -925,7 +925,7 @@ function MonthlyArtistProfile({
         <CoverImg src={cover} alt={artist} className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-veu-85 via-veu-25 to-transparent" />
         <div className="absolute bottom-3 left-4 right-4">
-          <h2 className="font-['Fjalla_One'] text-2xl text-white uppercase tracking-tight">{artist}</h2>
+          <h2 className="font-['Fjalla_One'] text-2xl text-texto-sobre-midia uppercase tracking-tight">{artist}</h2>
           {listeners && <div className={`text-sm font-semibold ${color}`}>{listeners} {listenerLabel}</div>}
           {rank && (
             <span className="inline-block mt-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-superficie-3 text-texto-principal">

@@ -215,7 +215,7 @@ export function AlbumList() {
 
                 </div>
 
-                <h3 className="font-bold text-sm text-white truncate group-hover:text-texto-esmeralda-400 transition-colors">
+                <h3 className="font-bold text-sm text-texto-principal truncate group-hover:text-texto-esmeralda-400 transition-colors">
                   {alb.titulo}
                 </h3>
                 <p className="text-xs text-texto-secundario-4 truncate mt-0.5 font-medium">

@@ -354,8 +354,8 @@ function CapaPlaylist({
 
 const PLATAFORMAS: { id: PlataformaPlaylist; label: string; ativo: string }[] = [
   { id: "spotify", label: "Spotify", ativo: "bg-fundo-esmeralda-500 text-black border-linha-esmeralda-500" },
-  { id: "apple", label: "Apple Music", ativo: "bg-fundo-rosado-500 text-white border-linha-rosado-500" },
-  { id: "youtube", label: "YouTube", ativo: "bg-fundo-vermelho-600 text-white border-linha-vermelho-600" },
+  { id: "apple", label: "Apple Music", ativo: "bg-fundo-rosado-500 text-texto-sobre-midia border-linha-rosado-500" },
+  { id: "youtube", label: "YouTube", ativo: "bg-fundo-vermelho-600 text-texto-sobre-midia border-linha-vermelho-600" },
 ];
 
 function PillsPlataforma({
@@ -392,7 +392,7 @@ function PillsPlataforma({
             className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-black transition active:scale-95 ${
               ativo
                 ? p.ativo
-                : "border-linha bg-white/[0.04] text-texto-secundario-3 hover:bg-white/[0.08] hover:text-white"
+                : "border-linha bg-white/[0.04] text-texto-secundario-3 hover:bg-white/[0.08] hover:text-texto-principal"
             }`}
           >
             {p.label}

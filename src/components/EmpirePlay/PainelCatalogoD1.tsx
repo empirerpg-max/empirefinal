@@ -87,7 +87,7 @@ export function PainelCatalogoD1() {
     <div className="rounded-2xl border border-linha bg-veu-25 p-4 mb-6 space-y-3">
       <div className="flex items-center gap-2 min-w-0">
         <Database className="size-4 text-texto-esmeralda-400 shrink-0" />
-        <h3 className="text-sm font-black text-white truncate">Catálogo no D1 (admin)</h3>
+        <h3 className="text-sm font-black text-texto-principal truncate">Catálogo no D1 (admin)</h3>
         <button
           type="button"
           onClick={atualizar}
@@ -106,7 +106,7 @@ export function PainelCatalogoD1() {
         {abas.map((a) => (
           <div key={a.aba} className="flex flex-wrap items-center gap-2 rounded-xl bg-superficie-1 px-3 py-2 min-w-0">
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-white truncate">{a.aba}</p>
+              <p className="text-xs font-bold text-texto-principal truncate">{a.aba}</p>
               <p className="text-[11px] text-texto-secundario-4 truncate">
                 {NOME_ESTADO[a.estado]} · {a.linhasD1} linhas no D1 · {a.pendentesFila} na fila
               </p>

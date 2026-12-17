@@ -136,7 +136,7 @@ function TesteSomPage() {
             title="Teste de som"
           />
         ) : (
-          <div className="grid h-full place-items-center text-sm text-white/60">Digite o canal</div>
+          <div className="grid h-full place-items-center text-sm text-texto-principal-60">Digite o canal</div>
         )}
       </div>
     </main>

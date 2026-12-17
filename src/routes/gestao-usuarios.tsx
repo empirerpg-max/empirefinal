@@ -164,7 +164,7 @@ function GestaoUsuarios() {
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar por nome ou ID"
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-veu-30 border border-linha text-xs text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-veu-30 border border-linha text-xs text-texto-principal placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
               />
             </div>
           </div>
@@ -183,7 +183,7 @@ function GestaoUsuarios() {
               onClick={() => setSoBloqueados(true)}
               className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider border ${
                 soBloqueados
-                  ? "bg-fundo-vermelho-500 text-white border-linha-vermelho-500"
+                  ? "bg-fundo-vermelho-500 text-texto-sobre-midia border-linha-vermelho-500"
                   : "border-linha text-muted-foreground"
               }`}
             >
@@ -269,7 +269,7 @@ function GestaoUsuarios() {
                           ) : (
                             <button
                               onClick={() => executar(u, "bloquear")}
-                              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-fundo-vermelho-500 text-white text-[11px] font-black uppercase tracking-wider"
+                              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-fundo-vermelho-500 text-texto-sobre-midia text-[11px] font-black uppercase tracking-wider"
                             >
                               <Ban className="size-3.5 shrink-0" />
                               <span>Bloquear</span>

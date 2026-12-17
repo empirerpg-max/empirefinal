@@ -141,7 +141,7 @@ export function VisualBlocosView({ arte }: { arte: VisualBloco[] }) {
           );
         }
         return (
-          <p key={i} className="text-sm text-white/90 leading-relaxed whitespace-pre-wrap p-4 sm:p-6">
+          <p key={i} className="text-sm text-texto-principal-90 leading-relaxed whitespace-pre-wrap p-4 sm:p-6">
             {bloco.conteudo}
           </p>
         );
@@ -229,7 +229,7 @@ export function ExtraMaterialButtons({
               {/* Título/artista fixos — sem isso, a tela cheia do Shop/Info
                   não deixava claro de qual música/álbum era. */}
               {titulo && (
-                <p className="text-sm font-black text-white truncate leading-tight">
+                <p className="text-sm font-black text-texto-principal truncate leading-tight">
                   {titulo}
                   {artista ? <span className="text-texto-secundario-4 font-bold"> · {artista}</span> : null}
                 </p>
@@ -281,7 +281,7 @@ export function ExtraMaterialButtons({
 
             {aberto === "info" && (
               <div className="max-w-2xl mx-auto p-4 sm:p-6">
-                <p className="text-sm text-white/90 leading-relaxed whitespace-pre-wrap">{data.info}</p>
+                <p className="text-sm text-texto-principal-90 leading-relaxed whitespace-pre-wrap">{data.info}</p>
               </div>
             )}
           </div>
@@ -486,7 +486,7 @@ export function ExtraMaterialEditor({
                         [arte[i - 1], arte[i]] = [arte[i], arte[i - 1]];
                         set({ arte });
                       }}
-                      className="size-11 grid place-items-center text-texto-secundario-2 hover:text-white disabled:opacity-20 transition-colors"
+                      className="size-11 grid place-items-center text-texto-secundario-2 hover:text-texto-principal disabled:opacity-20 transition-colors"
                     >
                       <ArrowUp className="size-3.5" />
                     </button>
@@ -498,7 +498,7 @@ export function ExtraMaterialEditor({
                         [arte[i], arte[i + 1]] = [arte[i + 1], arte[i]];
                         set({ arte });
                       }}
-                      className="size-11 grid place-items-center text-texto-secundario-2 hover:text-white disabled:opacity-20 transition-colors"
+                      className="size-11 grid place-items-center text-texto-secundario-2 hover:text-texto-principal disabled:opacity-20 transition-colors"
                     >
                       <ArrowDown className="size-3.5" />
                     </button>

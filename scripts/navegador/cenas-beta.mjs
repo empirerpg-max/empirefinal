@@ -113,6 +113,27 @@ export const TELAS_NOVAS = [
     await page.getByText(/Encarte · 1\//).waitFor({ timeout: 6000 });
     await page.waitForTimeout(800);
   } },
+  // 15/12: as folhas Shop/Info e o modo Visual do material extra. O dono achou à mão a folha
+  // INFO com o texto todo branco no fundo claro — a auditoria nunca tinha aberto esta camada,
+  // e camada não é rota, então a catraca rota-sem-cena.test.ts também não acusava.
+  { nome: 'lancamento-info', url: '/empire-play/forum?tab=musicas&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Info' }).first().click();
+    await page.getByText('Informações extras do lançamento.').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'lancamento-shop', url: '/empire-play/forum?tab=musicas&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Shop' }).first().click();
+    await page.getByRole('button', { name: 'Comprar' }).first().waitFor({ timeout: 6000 });
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'lancamento-visual', url: '/empire-play/forum?tab=musicas&id=abc', abrirFolha: async (page) => {
+    await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Visual' }).first().click();
+    await page.getByText('Arte do lançamento.').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(800);
+  } },
   { nome: 'folha-menu-lancamento', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
     await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
     await page.getByRole('button', { name: 'Mais opções' }).click();

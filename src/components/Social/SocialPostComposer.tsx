@@ -729,7 +729,7 @@ export function SocialPostComposer({
                               setAttachedMaterial(null);
                               setAttachedAudio(null);
                             }}
-                            className="text-muted-foreground hover:text-white"
+                            className="text-muted-foreground hover:text-texto-principal"
                           >
                             <X className="size-4" />
                           </button>
@@ -845,7 +845,7 @@ export function SocialPostComposer({
                         <button
                           type="button"
                           onClick={() => setAttachedMaterial(null)}
-                          className="w-11 shrink-0 grid place-items-center text-muted-foreground hover:text-white"
+                          className="w-11 shrink-0 grid place-items-center text-muted-foreground hover:text-texto-principal"
                         >
                           <X className="size-4" />
                         </button>
@@ -1003,7 +1003,7 @@ export function SocialPostComposer({
                         <div className="flex items-center gap-2.5">
                           <Music2 className="size-4 text-primary shrink-0" />
                           <span className="font-black text-xs truncate flex-1">{attachedAudio.titulo}</span>
-                          <button type="button" onClick={() => setAttachedAudio(null)} className="text-muted-foreground hover:text-white">
+                          <button type="button" onClick={() => setAttachedAudio(null)} className="text-muted-foreground hover:text-texto-principal">
                             <X className="size-4" />
                           </button>
                         </div>

@@ -99,7 +99,7 @@ export function ArtistaParticipanteInput({ value, onChange, placeholder, extras,
                     <SmartImg src={a.foto} size={50} alt="" className="w-full h-full object-cover" />
                   )}
                 </div>
-                <span className="text-sm text-white truncate">{a.nome}</span>
+                <span className="text-sm text-texto-principal truncate">{a.nome}</span>
               </button>
             ))
           )}

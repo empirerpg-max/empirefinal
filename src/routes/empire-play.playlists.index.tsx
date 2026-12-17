@@ -45,7 +45,7 @@ function PlaylistsPage() {
           <ListMusic className="size-6 text-texto-esmeralda-500" />
           <div>
             <p className="text-[10px] uppercase tracking-widest text-texto-secundario-2 font-black">Curadorias do Império</p>
-            <h1 className="text-xl font-black text-white">Playlists</h1>
+            <h1 className="text-xl font-black text-texto-principal">Playlists</h1>
           </div>
         </div>
         <Link
@@ -115,7 +115,7 @@ function PlaylistsPage() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold text-sm text-white truncate">{p.titulo}</p>
+                  <p className="font-bold text-sm text-texto-principal truncate">{p.titulo}</p>
                   <p className="text-xs text-texto-secundario-2 truncate">
                     {p.tracks?.length || 0} faixas
                     {tab === "comunidade" && p.owner ? ` • ${p.owner}` : ""}

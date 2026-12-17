@@ -115,7 +115,7 @@ export function StoriesViewer({
                   className="absolute inset-y-0 left-0 w-[35%] z-10 flex items-center justify-start pl-2 opacity-35 active:opacity-90 transition-opacity"
                   aria-label="Story anterior"
                 >
-                  <ChevronLeft className="size-6 text-white" />
+                  <ChevronLeft className="size-6 text-texto-principal" />
                 </button>
               )}
               <button
@@ -123,7 +123,7 @@ export function StoriesViewer({
                 className="absolute inset-y-0 right-0 w-[35%] z-10 flex items-center justify-end pr-2 opacity-35 active:opacity-90 transition-opacity"
                 aria-label="Próximo story"
               >
-                <ChevronRight className="size-6 text-white" />
+                <ChevronRight className="size-6 text-texto-sobre-midia" />
               </button>
             </>
           )}
@@ -142,17 +142,17 @@ export function StoriesViewer({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <p className={`text-sm font-black text-white ${beta ? "break-words" : "truncate"} flex items-center gap-1`}>
+              <p className={`text-sm font-black text-texto-sobre-midia ${beta ? "break-words" : "truncate"} flex items-center gap-1`}>
                 {story.autor}
                 <VerifiedBadge className="size-3.5 shrink-0" />
               </p>
-              <p className={`${beta ? "text-xs text-[color:var(--social-texto-suave)] break-all" : "text-[11px] text-white/70 truncate"}`}>{story.handle}</p>
+              <p className={`${beta ? "text-xs text-[color:var(--social-texto-suave)] break-all" : "text-[11px] text-texto-sobre-midia-70 truncate"}`}>{story.handle}</p>
             </div>
             {story.telegram_id && String(story.telegram_id) === String(userId || "") && (
               <button
                 onClick={() => onExcluir?.(story, group)}
                 aria-label="Excluir story"
-                className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full border border-linha-3 grid place-items-center text-white shrink-0`}
+                className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full border border-linha-3 grid place-items-center text-texto-sobre-midia shrink-0`}
               >
                 <Trash2 className="size-4" />
               </button>
@@ -160,7 +160,7 @@ export function StoriesViewer({
             <button
               onClick={() => fechar()}
               aria-label="Fechar"
-              className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full border border-linha-3 grid place-items-center text-white shrink-0`}
+              className={`${beta ? "size-11 bg-veu-55" : "size-9 bg-veu-40"} rounded-full border border-linha-3 grid place-items-center text-texto-sobre-midia shrink-0`}
             >
               <X className="size-4.5" />
             </button>
@@ -169,7 +169,7 @@ export function StoriesViewer({
           {/* Texto do story sobreposto na foto */}
           {story.texto && (
             <div className="absolute inset-x-6 bottom-24 sm:bottom-28 text-center z-10 pointer-events-none">
-              <p className="text-2xl sm:text-3xl font-black italic text-white leading-tight [text-shadow:0_2px_16px_rgba(0,0,0,0.7)] whitespace-pre-wrap">
+              <p className="text-2xl sm:text-3xl font-black italic text-texto-sobre-midia leading-tight [text-shadow:0_2px_16px_rgba(0,0,0,0.7)] whitespace-pre-wrap">
                 {story.texto}
               </p>
             </div>
@@ -185,10 +185,10 @@ export function StoriesViewer({
               className="flex items-center gap-2 min-w-0"
             >
               <motion.div animate={likedPulse === story.id ? { scale: [1, 1.4, 1] } : { scale: 1 }}>
-                <Heart className={`size-6 ${liked ? "fill-icone-rosado-500 text-texto-rosado-500" : "text-white"}`} />
+                <Heart className={`size-6 ${liked ? "fill-icone-rosado-500 text-texto-rosado-500" : "text-texto-sobre-midia"}`} />
               </motion.div>
               {story.analytics.likes > 0 && (
-                <span className={`${beta ? "text-sm break-words" : "text-xs truncate"} text-white/90 font-semibold`}>
+                <span className={`${beta ? "text-sm break-words" : "text-xs truncate"} text-texto-sobre-midia-90 font-semibold`}>
                   {story.analytics.likes} curtida{story.analytics.likes === 1 ? "" : "s"}
                 </span>
               )}
