@@ -1,7 +1,7 @@
 // Estado da tela "Novo vídeo" do Beta (fase 8, entrega 2). As regras de jogo moram em
 // `src/lib/gestao/novoVideo.ts`; este hook só guarda o que a pessoa digitou, lê o perfil e o
 // catálogo (os mesmos endpoints da tela de hoje, `Gestao.tsx` ~linha 785) e orquestra o envio.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTelegramUser } from "@/lib/telegram";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import { enviarParaDrive } from "@/lib/envioComProgresso";
@@ -158,6 +158,9 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const nomeJogador = nomePerfil || user?.name || "Jogador";
+  // Trava de envio SÍNCRONA: `enviando` (estado) só vale no próximo render, e dois toques no mesmo instante em "Publicar agora"
+  // liam o `false` antigo e mandavam 2 POSTs (provado pelo roteiro `gestao-novo-video`). O ref muda na hora.
+  const emCurso = useRef(false);
 
   // Só pra capa de VÍDEO, 16:9 (Gestao.tsx:584). `true` = o voltar do celular fecha só o recorte.
   const { cropModal, cropImage } = useImageCrop({ targetW: 1280, targetH: 720, shape: "square", title: "Editar capa do vídeo" }, true);
@@ -213,7 +216,8 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
   const fecharResumo = () => setResumo(null);
 
   const publicar = async () => {
-    if (enviando) return;
+    if (emCurso.current) return;
+    emCurso.current = true;
     setResumo(null);
     setEnviando(true);
     setErro(null);
@@ -250,6 +254,7 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
       setNoPrograma(false);
       setDataPrograma("");
     } finally {
+      emCurso.current = false;
       setEnviando(false);
       setEnvio(null);
     }

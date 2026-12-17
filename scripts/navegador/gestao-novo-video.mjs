@@ -131,16 +131,22 @@ const dataBR = (iso) => iso.split('-').reverse().join('/');
 async function desvio(tema) {
   const casos = [
     { versao: 'beta', url: '/empire-play/gestao?tab=video', nova: true, nota: 'a tela nova do Beta' },
-    { versao: 'anterior', url: '/empire-play/gestao?tab=video', nova: false, nota: 'versão anterior: a tela de hoje' },
-    { versao: 'beta', url: '/empire-play/gestao?acao=editar', nova: false, nota: 'atalho do Criar (?acao=) abre a tela de hoje' },
-    { versao: 'beta', url: '/empire-play/gestao?tab=album&acao=substituir', nova: false, nota: 'atalho do álbum (?tab=album&acao=) abre a tela de hoje' },
-    { versao: 'beta', url: '/empire-play/gestao?tab=album', nova: false, nota: 'álbum não é desta tela' },
-    { versao: 'beta', url: '/empire-play/gestao', nova: false, nota: 'painel de entrada fica como está' },
+    { versao: 'anterior', url: '/empire-play/gestao?tab=video', nova: false, hoje: 'Novo Vídeo', nota: 'versão anterior: a tela de hoje' },
+    { versao: 'beta', url: '/empire-play/gestao?acao=editar', nova: false, hoje: 'Gestão', nota: 'atalho do Criar (?acao=) abre a tela de hoje' },
+    { versao: 'beta', url: '/empire-play/gestao?tab=album&acao=substituir', nova: false, hoje: 'Novo Álbum', nota: 'atalho do álbum (?tab=album&acao=) abre a tela de hoje' },
+    { versao: 'beta', url: '/empire-play/gestao?tab=album', nova: false, hoje: 'Novo Álbum', nota: 'álbum não é desta tela' },
+    { versao: 'beta', url: '/empire-play/gestao', nova: false, hoje: 'Gestão', nota: 'painel de entrada fica como está' },
   ];
   for (const c of casos) {
     const checar = checador(`${tema.padEnd(6)} ${c.versao.padEnd(8)} ${c.url}`);
     const { page, ctx, erros } = await abrir(tema, { url: c.url, versao: c.versao, esperar: c.nova ? MARCA : null });
-    if (!c.nova) await page.waitForTimeout(4000);
+    if (!c.nova) {
+      // Prova POSITIVA da tela de hoje: o título (<h2>) que só a Gestao.tsx desenha. Sem isto, uma Gestão que não
+      // carrega (rede, build velho) passaria por "a marca nova não está".
+      const veio = await page.locator('h2', { hasText: new RegExp(`^\\s*${c.hoje}\\s*$`) }).first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+      checar(veio, `${c.nota}: a tela de hoje carregou (título "${c.hoje}")`);
+      await page.waitForTimeout(500);
+    }
     const achou = (await page.locator(MARCA).count()) > 0;
     checar(achou === c.nova, `${c.nota} (${achou ? 'veio a NOVA' : 'veio a de HOJE'})`);
     checar(erros.length === 0, `sem erro de JavaScript${erros.length ? ' — ' + erros[0] : ''}`);
@@ -408,15 +414,16 @@ async function publicarTudo(tema) {
     await titulo(tela).fill('Duplo');
     await juntarMusica(page, tela, 'm1');
     await abrirResumo(page, tela);
+    // Dois toques REAIS no "Publicar agora", no mesmo instante e com o botão ainda na tela: é o que a trava precisa segurar.
+    // (O clique antigo em Publicar só reabria o resumo e nunca podia mandar um 2º POST.)
     const b = resumo(page).getByRole('button', { name: 'Publicar agora' });
-    await b.click();
-    await b.click({ timeout: 800 }).catch(() => {});
+    const tocados = await b.evaluate((el) => { el.click(); el.click(); return el.isConnected; });
+    checar(tocados, 'o botão "Publicar agora" ainda estava na tela para o 2º toque');
     await page.waitForTimeout(300);
     checar(await publicar(tela).isDisabled().catch(() => false), 'o botão Publicar fica desligado enquanto envia');
     checar((await publicar(tela).innerText().catch(() => '')).includes('Publicando'), 'e diz "Publicando…"');
-    await publicar(tela).click({ timeout: 800, force: true }).catch(() => {});
     await page.waitForTimeout(2500);
-    checar(reg.posts.length === 1, `dois toques seguidos mandam 1 POST só (veio ${reg.posts.length})`);
+    checar(reg.posts.length === 1, `dois toques simultâneos no "Publicar agora" mandam 1 POST só (veio ${reg.posts.length})`);
     checar(!(await publicar(tela).isDisabled().catch(() => true)), 'depois da resposta o botão volta');
     await ctx.close();
   }
