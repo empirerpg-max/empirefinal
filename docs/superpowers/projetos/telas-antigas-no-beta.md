@@ -382,3 +382,42 @@ servidor no meio em fases anteriores.
 | `cor-sem-token --conferir` | **849** (caiu 1: a cor crua do título) |
 | `tv-beta-auditoria` CLARO, 4 cenas | o título **saiu** da lista de falhas de contraste |
 | `anterior-igual` (4 rotas × 2 larguras × 2 perfis) | **0 diferenças em 16 combinações** |
+
+## A pílula da linha 217 — investigada a pedido do dono (17/12)
+
+**Conclusão: é defeito real, e achei outro junto.** Tudo medido no navegador, não deduzido.
+
+As pílulas de proporção ("Quadrado / Retrato / Alto") só aparecem quando `proporcoes` vem nas
+opções do `useImageCrop` — e **só o `SocialPostComposer` passa isso**. Por isso nenhuma auditoria
+as tinha medido: a única cena que abre o modal de recorte é a `gestao-novo-video-recorte`, que
+vem da capa de vídeo e não tem proporções.
+
+### 1. No tema claro, a pílula marcada some — e o significado inverte
+
+Medido com `getComputedStyle` nos dois temas:
+
+| | claro | escuro |
+|---|---|---|
+| fundo da pílula marcada | `rgb(255,255,255)` | `rgb(255,255,255)` |
+| borda da pílula | `rgba(0,0,0,0)` (transparente) | transparente |
+| **cartão atrás** | **`rgb(255,255,255)`** | `oklch(0.205 0 0)` |
+
+No claro é **branco sobre branco sem borda: 1,00:1**. Na captura, "Quadrado" (a escolhida)
+aparece como **texto solto**, enquanto "Retrato" e "Alto" (as NÃO escolhidas, que têm
+`bg-superficie-2` e `border-linha-3`) aparecem como botões. Quem olha entende o contrário do que
+está acontecendo. No escuro está perfeito.
+
+Conserto sugerido: trocar `bg-white text-black` por um par de tokens que inverta nos dois temas
+(ex.: `bg-foreground text-background`), que no escuro vale quase o mesmo e no claro fica escuro
+sobre claro. **Não feito** — é arquivo do app original e precisa do OK do dono.
+
+### 2. "SALVAR ALTERAÇÕES" escapa do modal, nos DOIS temas
+
+O botão vai até **x=419** e o cartão do modal termina em **x=374**: **escapa 45 px** numa tela de
+390. O texto sai pela borda direita ("SALVAR ALTERAÇÕ…" na captura). É a regra permanente de
+botão com texto do CLAUDE.md. Pré-existente, nada a ver com esta entrega. **Não consertado.**
+
+### 3. O conserto do título funcionou (prova visual)
+
+Na captura do claro, "Editar imagem do post" aparece preto sobre branco, legível. Era o
+`text-white` sobre `bg-fundo-neutro-900` (`#ffffff` no claro) que ficava invisível.
