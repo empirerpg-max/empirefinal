@@ -320,3 +320,24 @@ da página que fica ATRÁS do véu do modal (`bg-veu-85`), que ninguém lê.
 o rótulo pedia 114. Tirado o `truncate` do rótulo (`TelaNovoVideo.tsx`): o texto quebra em duas
 linhas e o `min-h-11` do `BOTAO_SEC` mantém o alvo de toque. A auditoria do escuro caiu de 7
 falhas para 6 e a do claro de 11 para 10 — a diferença é exatamente esta.
+
+## Verificação final da entrega 2 (17/12, tudo rodado depois do último conserto)
+
+| Verificação | Resultado |
+|---|---|
+| `scripts/navegador/gestao-novo-video.mjs` | **398 verificações, 0 falhas**, nos dois temas |
+| `bun test src/lib/gestao/` | **45 pass, 0 fail** (19 da música + 26 do vídeo) |
+| `bun test original-intocado` | 191 pass, **2 fail herdadas do main** (`cronJobs.ts`, `server.ts`) |
+| `bun test rota-sem-cena` | 2 pass |
+| `bun test unslop-detector` | 33 pass, 0 fail |
+| `cor-sem-token --conferir` | OK, 850 (2 abaixo da catraca; não regravei) |
+| `tv-beta-auditoria`, 4 cenas, ESCURO | 75/81 — as 6 são o `ImageCropModal` herdado |
+| `tv-beta-auditoria`, 4 cenas, CLARO | 71/81 — 1 real (título do modal) + 5 artefato do véu + as de toque |
+| `contraste-nao-texto`, 4 cenas, claro e escuro | **0 falhas** (controle 0, ícones 0 nos dois) |
+| `tema.mjs` | **TUDO OK — 69/69** |
+| `anterior-igual` (4 rotas da Gestão × 2 larguras × 2 perfis) | **0 diferenças em 16 combinações** |
+| `Gestao.tsx` diff contra o main | **vazio** |
+
+A esteira inteira (`scripts/conferir-tv.sh`) **não** rodou numa tacada nesta entrega — a etapa nova
+está cadastrada e com `bash -n` conferido, mas a esteira completa leva ~1 h e já derrubou o
+servidor no meio em fases anteriores.
