@@ -196,3 +196,61 @@ decido sozinho.
 Seja qual for a resposta, **não** levo as 5 linhas da mensagem *"ainda não
 está disponível"* para o Beta: elas não rodam na tela de hoje. Fica anotado
 aqui para a fidelidade ficar registrada.
+
+## 4. Decisão do dono (17/12)
+
+**1. Dividir:** entrega **3a = Registrar álbum**, entrega **3b = Substituir nos
+Charts**.
+
+**2. O álbum ganha a folha de confirmação.** Não é desenho novo: é a mesma peça
+das entregas 1 e 2 (`montarResumo` no módulo puro, `pedirConfirmacao` /
+`fecharResumo` no hook, `<Folha titulo="Confirmar publicação" movimento="beta">`
+na tela, com "Publicar agora" e "Voltar e revisar"). É a única mudança de
+comportamento desta entrega, e foi pedida.
+
+### O resumo do álbum
+
+Itens: Artista do Álbum, Título, Tipo, e a lista de faixas numerada (disco
+quando multidisco), cada uma marcada como inédita ou existente e sinalizando
+quais saem como single agora.
+
+Aviso: só no retroativo / material antigo — *"o álbum entra nos charts já na
+semana correspondente a essa data e todas as faixas entram como pendentes"*,
+que é o que a tela de hoje já diz no próprio formulário. Sem aviso inventado
+para os outros casos.
+
+## 5. A condição da rota (achado que muda o desvio)
+
+O menu Criar tem **três** entradas para o álbum (`src/lib/casca/criar.ts`
+109–112):
+
+| Item | Search |
+|---|---|
+| Registrar novo | `?tab=album` |
+| Substituir nos Charts | `?tab=album&acao=substituir` |
+| Retroativo | `?tab=album&acao=retroativo` |
+
+Copiar o desvio do vídeo (`tab === "album" && !acao`) mandaria o **Retroativo**
+para a tela antiga — e o retroativo é parte do Registrar, não um modo à parte.
+Então na 3a:
+
+```tsx
+if (beta && tab === "album" && (!acao || acao === "retroativo")) return <TelaNovoAlbum … />;
+```
+
+com `retroativoInicial={acao === "retroativo"}`. Na 3b, `acao === "substituir"`
+entra na mesma condição.
+
+Até a 3b, "Substituir nos Charts" continua caindo na Gestão de hoje — é a
+metade antiga que a divisão assume. Dentro da tela nova, escolher "Substituir
+nos Charts" no seletor de objetivo navega para `?acao=substituir`, chegando no
+mesmo formulário de hoje: nenhum texto novo inventado, e a 3b só troca esse
+desvio pela tela nova.
+
+## 6. Fora do escopo (registrado, não tocado)
+
+`/empire-play/gestao/album-antigo` (`src/routes/empire-play.gestao.album-antigo.tsx`)
+é uma **rota separada**, com formulário próprio, aberta pelo item "Material
+antigo" do Criar — não é a aba Álbum e não tem nada em comum com ela. É mais
+uma tela antiga dentro do Beta, para o projeto `telas-antigas-no-beta.md`.
+Não entra nesta entrega.
