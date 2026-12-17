@@ -43,6 +43,14 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+54. **Parar o servidor local é matar o `laco.sh` E os filhos (`wrangler`, `workerd`).** Na fase
+    8, entrega 2, o construtor deu `kill` no PID do `laco.sh`, reconstruiu o `dist` e religou —
+    mas o `workerd` antigo continuou de pé segurando a porta, servindo a página velha com
+    `virtual:tanstack-start-dev-client-entry` em 404. O roteiro inteiro falhou por tela em
+    branco, e por um tempo pareceu defeito da tela nova. Antes de confiar num roteiro depois de
+    um build: `pgrep -af "laco.sh|workerd"` e conferir que só sobrou o processo do servidor que
+    você acabou de subir (cuidado para não derrubar o 8798 junto, que é a base de comparação).
+
 53. **Quando o teste não dá para fazer, dizer isso — não trocar por um teste que mente.** Na
     fase 8 o plano mandava provar, pelo navegador, que a barra de envio mostra um número entre
     1 e 99 no meio do upload. Não dá: com a resposta segurada por `page.route`, o navegador
