@@ -5,10 +5,24 @@
 // `/beta-peca-envio`, uma vista de peça isolada com texto fixo escrito por mim. A peça existe e
 // está ligada em quatro telas, mas eu nunca tinha provado que ela APARECE no caminho real.
 //
-// Este roteiro abre as telas como o jogador abre, pelo caminho dele, e fotografa:
-//   1. /meus-lancamentos com faixa pendente → botão Publicar → a folha de verdade;
-//   2. a barra de envio durante um upload de verdade (a resposta do Drive demora, e a foto é
-//      tirada no meio do envio, não depois).
+// Este roteiro abre a tela como o jogador abre, pelo caminho dele, e fotografa:
+//   /meus-lancamentos com faixa pendente → botão Publicar → a folha de verdade, nos dois temas.
+//
+// A SEGUNDA prova que este cabeçalho pedia — a barra de envio durante um upload de verdade, com a
+// foto tirada no meio do envio — NÃO vem mais para cá: ela foi escrita na fase 8, na tela que de
+// fato tem o upload, e está melhor do que ficaria aqui (conferido em 17/12):
+//   - `scripts/navegador/gestao-nova-musica.mjs`, cena 4, NA ESTEIRA: segura a resposta do
+//     `/api/gestao/upload` por 2,5 s, confere que a barra `[data-envio]` aparece no meio do envio
+//     com "Enviando a capa" e um número, FOTOGRAFA nos dois temas, e ainda confere que o POST sai
+//     com a `capaUrl` devolvida e que a barra some no fim;
+//   - `src/lib/envioComProgresso.test.ts`, "a barra anda com os bytes que saíram, e 100% já é
+//     'gravando'": prova que o NÚMERO anda de verdade (0 → 25 → 100), com XHR falso.
+//
+// E essa divisão não é preguiça, é um limite provado pela fase 8: com o upload segurado por uma
+// rota do Playwright, o navegador NÃO emite `xhr.upload.onprogress` (medido com 70 B e com 8 MB:
+// zero disparos nos dois), então no navegador o número fica em 0% até a resposta chegar. Perseguir
+// porcentagem intermediária em roteiro de navegador seria caçar um valor que o aparelho não
+// produz — por isso o "anda de verdade" é teste puro, e o "aparece no meio do envio" é roteiro.
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

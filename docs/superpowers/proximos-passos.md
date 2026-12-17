@@ -918,9 +918,32 @@ algumas vezes** — um roteiro que ninguém roda não é só não-conferido, ele
 intermitências descobertas. E `catch` que engole o erro em roteiro de esteira é defeito: a peneira
 precisa da assinatura do servidor caído para dar a segunda chance.
 
-**Pendência registrada:** o cabeçalho do roteiro promete DUAS provas e o arquivo só tem uma — falta
-a barra de envio durante um upload de verdade, com a foto tirada no meio do envio. É trabalho novo,
-não conserto.
+**A "pendência" que eu registrei aqui não existia — corrigida no mesmo dia.** Eu tinha anotado que
+faltava a segunda prova do cabeçalho (a barra de envio durante um upload de verdade, com a foto
+tirada no meio do envio) e que era trabalho novo. O dono mandou escrever; fui ver onde encaixava e
+**ela já estava escrita**, pela fase 8, na tela que de fato tem o upload:
+
+- `scripts/navegador/gestao-nova-musica.mjs`, **cena 4, NA ESTEIRA** (linha 389 do `conferir-tv.sh`):
+  segura a resposta do `/api/gestao/upload` por 2,5 s, confere que a barra `[data-envio]` aparece no
+  meio do envio com "Enviando a capa" e um número, **fotografa nos dois temas**, e ainda confere que
+  o POST sai com a `capaUrl` devolvida e que a barra some no fim. Conferido no log das minhas duas
+  esteiras de hoje: `OK nova música no Beta (fase 8)`, e a cena imprime
+  `[data-envio] visto: ["Enviando a capa 0%"]` no escuro E no claro;
+- `src/lib/envioComProgresso.test.ts`, *"a barra anda com os bytes que saíram, e 100% já é
+  'gravando'"*: prova que o NÚMERO anda (0 → 25 → 100), com XHR falso. 15 testes passando.
+
+E a divisão entre os dois não é preguiça, é **limite provado pela fase 8**: com o upload segurado por
+uma rota do Playwright o navegador NÃO emite `xhr.upload.onprogress` (medido com 70 B e com 8 MB:
+zero disparos nos dois), então no navegador o número fica em 0% até a resposta chegar — daí o
+"aparece no meio do envio" ser roteiro e o "anda de verdade" ser teste puro. O `0%` que a cena
+imprime é essa marca, não um defeito.
+
+Então o conserto não foi escrever prova nenhuma: foi **parar o cabeçalho de prometer** o que já
+existe em outro lugar e apontar para lá, com o limite escrito junto.
+
+**Aprendizado de processo:** antes de escrever prova que "falta", procurar se ela já existe em outra
+tela — o cabeçalho de um roteiro envelhece igual ao código dele. Uma pendência anotada por mim não
+é evidência; aqui ela estava errada no dia seguinte.
 
 ### 17/12 — o botão "Publicar faixa" que virou deslize, e os roteiros órfãos
 
