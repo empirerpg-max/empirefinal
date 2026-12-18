@@ -105,6 +105,9 @@ export async function cadastrarSubstituicao(
 
 export type EstadoSubstituirAlbum = {
   carregandoAlbuns: boolean;
+  /** A leitura do perfil ou dos álbuns falhou: "não deu para carregar", nunca "você não tem álbum". */
+  erroLeitura: boolean;
+  recarregar: () => void;
   consulta: string;
   setConsulta: (v: string) => void;
   /** Álbuns do jogador que casam com a busca (no máximo 20). */
@@ -146,6 +149,9 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   const [nomePerfil, setNomePerfil] = useState("");
   const [albuns, setAlbuns] = useState<AlbumLancado[]>([]);
   const [carregandoAlbuns, setCarregandoAlbuns] = useState(true);
+  const [erroAlbuns, setErroAlbuns] = useState(false);
+  const [erroPerfil, setErroPerfil] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [consulta, setConsulta] = useState("");
   const [album, setAlbum] = useState<AlbumLancado | null>(null);
   const [encarteAtual, setEncarteAtual] = useState<string[]>([]);
@@ -249,35 +255,54 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   useEffect(() => {
     let vivo = true;
     if (!tgId) return;
+    setErroPerfil(false);
     fetch(`/api/user/me?telegram_id=${tgId}`, { headers: { "x-telegram-id": tgId } })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
-        if (!vivo || !data?.success || !data.data) return;
+        if (!vivo) return;
+        if (!data?.success || !data.data) throw new Error("perfil sem dados");
         setArtistasDoJogador(Array.isArray(data.data.associatedArtists) ? data.data.associatedArtists : []);
         if (data.data.playerName) setNomePerfil(String(data.data.playerName));
       })
-      .catch((err) => console.error("Erro ao carregar perfil:", err));
+      .catch((err) => {
+        console.error("Erro ao carregar perfil:", err);
+        if (vivo) setErroPerfil(true);
+      });
     return () => {
       vivo = false;
     };
-  }, [tgId]);
+  }, [tgId, tentativa]);
 
   // Álbuns já lançados (Gestao.tsx:831-842): a fonte da busca de "qual álbum substituir".
   useEffect(() => {
     let vivo = true;
+    setCarregandoAlbuns(true);
+    setErroAlbuns(false);
     fetch("/api/gestao/meus-albuns")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (vivo && data?.success && Array.isArray(data.data)) setAlbuns(data.data);
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
       })
-      .catch((err) => console.error("Erro ao carregar álbuns:", err))
+      .then((data) => {
+        if (!vivo) return;
+        if (!data?.success || !Array.isArray(data.data)) throw new Error("álbuns sem dados");
+        setAlbuns(data.data);
+      })
+      .catch((err) => {
+        console.error("Erro ao carregar álbuns:", err);
+        if (vivo) setErroAlbuns(true);
+      })
       .finally(() => {
         if (vivo) setCarregandoAlbuns(false);
       });
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [tentativa]);
+  const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
 
   useEffect(() => {
     let vivo = true;
@@ -309,7 +334,7 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   }, [musicasEmChart, artistasDoJogador]);
 
   return {
-    carregandoAlbuns, consulta, setConsulta, achados, album, escolherAlbum, encarteAtual, tirarDoEncarte, faixas,
+    carregandoAlbuns, erroLeitura: erroAlbuns || erroPerfil, recarregar, consulta, setConsulta, achados, album, escolherAlbum, encarteAtual, tirarDoEncarte, faixas,
     quantidade: faixas.length, setQuantidade, mudarFaixa, catalogo, capa, previaCapa, escolherCapa, capaLink,
     setCapaLink, encartes, setEncartes, envio, enviando, erro, sucesso, publicar,
   };

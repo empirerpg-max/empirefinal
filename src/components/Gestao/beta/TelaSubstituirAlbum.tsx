@@ -13,6 +13,7 @@ import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { AlertTriangle, CheckCircle2, ImageIcon, Minus, Plus, Trash2 } from "lucide-react";
+import { LoadErrorState } from "@/components/LoadErrorState";
 import { driveImg } from "@/lib/api";
 import { faixaExigeFoco } from "@/lib/gestao/novoAlbum";
 import { FaixaAlbumEditor } from "./FaixaAlbumEditor";
@@ -42,6 +43,7 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
             </div>
           ) : (
             <>
+              {e.erroLeitura && <LoadErrorState compacto onRetry={e.recarregar} />}
               <label htmlFor="substituir-busca" className={ROTULO}>Qual álbum você quer substituir?</label>
               <input
                 id="substituir-busca"
@@ -66,7 +68,7 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
                   ))}
                   {e.achados.length === 0 && (
                     <p className="px-1 text-[13px] italic text-texto-secundario">
-                      {e.carregandoAlbuns ? "Carregando…" : "Nenhum álbum encontrado."}
+                      {e.carregandoAlbuns ? "Carregando…" : e.erroLeitura ? "Não deu para carregar os álbuns." : "Nenhum álbum encontrado."}
                     </p>
                   )}
                 </div>
