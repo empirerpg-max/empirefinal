@@ -31,8 +31,8 @@ export interface Conferencia {
 /** Lê as quatro abas (só até a coluna que interessa) e compara. */
 export async function conferirAlbuns(): Promise<Conferencia> {
   const [albuns, musicas, edicaoChartsAlbuns, edicaoCharts] = await Promise.all([
-    googleSheetsService.principal.readValues("Albuns", "A1:L20000"),
-    googleSheetsService.principal.readValues("Musicas", "A1:Z20000"),
+    googleSheetsService.principal.readValues("Albuns", "A1:M20000"),
+    googleSheetsService.principal.readValues("Musicas", "A1:AD20000"),
     googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "A1:R20000"),
     googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "A1:E20000"),
   ]);

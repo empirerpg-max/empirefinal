@@ -11,7 +11,7 @@ import { somarPrestigio } from "../services/prestigioService";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { upsertMidiaD1 } from "../services/catalogoDbService";
-import { mesclarTracklist, planejarReordenacao } from "./albumTracklist";
+import { mesclarTracklist, parsearTracklist, planejarReordenacao } from "./albumTracklist";
 import {
   resumoDasFaixas,
   motivoIncompleta,
@@ -512,21 +512,7 @@ export function construirTracklistEntries(
 // (álbum antigo lançado antes desta mudança), pra quem chamar cair de
 // volta no fallback (Musicas!U global, disco sempre 1).
 export function lerTracklistAlbum(albumRow: GoogleSheetRow | undefined | null): TracklistEntry[] {
-  const raw = String(albumRow?.[12] || "").trim();
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((e: any) => ({
-        titulo: String(e?.titulo || "").trim(),
-        disco: Number(e?.disco) > 0 ? Number(e?.disco) : 1,
-        ordem: Number(e?.ordem) || 999,
-      }))
-      .filter((e) => e.titulo);
-  } catch {
-    return [];
-  }
+  return parsearTracklist(albumRow?.[12]);
 }
 
 // Semanas já "passadas" no chart pra um álbum lançado retroativamente —
@@ -2464,37 +2450,46 @@ export async function getAlbumFaixasController(request: Request): Promise<Respon
       });
     }
     const albumFullTitle = (albumRow[6] || "").trim();
-    const albumNorm = albumFullTitle.toLowerCase();
+    const albumNorm = normalizeComparison(albumFullTitle);
 
-    // Tracklist própria do álbum (Albuns!M) — se existir, ELA decide
-    // sozinha quais faixas pertencem a este álbum (por título), não mais
-    // só Musicas!K ("ALBUM", único por FAIXA — nunca permitiria a mesma
-    // faixa pertencer a dois álbuns ao mesmo tempo, ex: uma faixa do
-    // TRAINWRECK original que também entra na Edição de Aniversário como
-    // Disco 1). K ainda é o fallback pra álbum antigo sem tracklist.
+    // Tracklist própria do álbum (Albuns!M) — guarda a ORDEM (disco +
+    // posição) de cada faixa, inclusive de faixa que pertence a mais de
+    // um álbum ao mesmo tempo (ex: faixa do TRAINWRECK original que
+    // também entra na Edição de Aniversário como Disco 1), o que a
+    // coluna Musicas!K sozinha ("ALBUM", uma por faixa) não permitiria.
+    //
+    // A tracklist NÃO é mais a lista exclusiva de faixas: a pertinência
+    // é a UNIÃO (tracklist OU colunas de álbum da faixa). Bug real de
+    // 2026-12-18, álbum "Clara Kant - pré-flourish": o jogador renomeou
+    // duas faixas e elas sumiram da lista do álbum, porque o título
+    // guardado aqui é só texto e ninguém o sincronizava com o novo nome
+    // (ver o mesmo comentário em montarAlbumDoCatalogo). Faixa fora da
+    // tracklist entra pela coluna de álbum e é ordenada pela coluna
+    // Ordem global de Musicas (U).
     const tracklist = lerTracklistAlbum(albumRow);
     const tracklistPorTitulo = new Map<string, { disco: number; ordem: number }>();
     for (const entry of tracklist) {
-      tracklistPorTitulo.set(entry.titulo.trim().toLowerCase(), {
+      tracklistPorTitulo.set(normalizeComparison(entry.titulo), {
         disco: entry.disco,
         ordem: entry.ordem,
       });
     }
 
-    const musicasMatches =
-      tracklist.length > 0
-        ? await googleSheetsService.principal.findRows("Musicas", (row) =>
-            tracklistPorTitulo.has((row[7] || "").trim().toLowerCase()),
-          )
-        : await googleSheetsService.principal.findRows(
-            "Musicas",
-            (row) => (row[10] || "").trim().toLowerCase() === albumNorm,
-          );
+    const musicasMatches = await googleSheetsService.principal.findRows("Musicas", (row) => {
+      const tituloNorm = normalizeComparison(row[7]);
+      if (tituloNorm && tracklistPorTitulo.has(tituloNorm)) return true;
+      // Colunas de álbum da própria faixa: K (ALBUM) e AA-AD (ALBUM 2-5),
+      // que é onde fica o vínculo quando a faixa já pertence a outro
+      // álbum por K (ex: "Clara Kant - Huntress", de um Greatest Hits).
+      return [row[10], row[26], row[27], row[28], row[29]].some(
+        (celula) => normalizeComparison(celula) === albumNorm,
+      );
+    });
 
     const faixas = musicasMatches
       .map(({ rowIndex, row }) => {
         const tituloFaixa = row[7] || "";
-        const daTracklist = tracklistPorTitulo.get(tituloFaixa.trim().toLowerCase());
+        const daTracklist = tracklistPorTitulo.get(normalizeComparison(tituloFaixa));
         return {
           musicaRowIndex: rowIndex,
           titulo: tituloFaixa,

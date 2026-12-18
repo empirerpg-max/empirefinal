@@ -1885,12 +1885,25 @@ export function montarAlbumDoCatalogo(
   // SEM o prefixo do artista dos dois lados, que já cobre o caso real
   // de "SANTISSIMA" citado abaixo) são suficientes e nunca casam por
   // substring parcial.
-  const matchingSongs =
-    tracklistPorTitulo.size > 0
-      ? songs.filter((s) =>
-          tracklistPorTitulo.has(normalizeComparison(`${s.artist} - ${s.title}`)),
-        )
-      : songs.filter((s) => {
+  //
+  // BUG REAL confirmado em produção (2026-12-18, álbum "Clara Kant -
+  // pré-flourish"): a tracklist era a lista EXCLUSIVA de faixas quando
+  // existia, casada por TÍTULO. O jogador renomeou duas faixas já
+  // gravadas ("Kryptonite" -> "Kryptonite (feat. Paul Carter)" e "Last
+  // Days of Our Lives" -> "Last Day of Our Lives (feat. Sophie
+  // Williams)") e elas SUMIRAM do tópico do álbum, mesmo com a coluna
+  // ALBUM (K) da própria faixa continuando a apontar pro álbum: o
+  // título guardado na tracklist (Albuns!M) é só texto e ninguém o
+  // mantinha sincronizado com o novo nome (editController atualiza
+  // Musicas!H, EDIÇÃO CHARTS!B e INFOS MÚSICAS — nunca Albuns!M).
+  // Por isso a pertinência agora é a UNIÃO: a faixa entra se estiver na
+  // tracklist OU se a coluna de álbum dela apontar pro álbum. A
+  // tracklist passou a decidir só a ORDEM (quem não está nela cai na
+  // coluna Ordem global de Musicas, logo abaixo). Nenhum fluxo do app
+  // remove faixa de álbum pela tracklist (mesclarTracklist/
+  // reordenarTracklist NUNCA apagam entrada — ver albumTracklist.ts),
+  // então a união não ressuscita faixa tirada de propósito.
+  const pertencePelasColunasDeAlbum = (s: EmpirePlayCleanItem) => {
           if (!s.album) return false;
           const normSongAlbum = normalizeComparison(s.album);
           if (normSongAlbum === normAlbumTitle) return true;
@@ -1907,7 +1920,13 @@ export function montarAlbumDoCatalogo(
             stripArtistPrefixNormalized(normSongAlbum) ===
             stripArtistPrefixNormalized(normAlbumTitle)
           );
-        });
+  };
+
+  const matchingSongs = songs.filter(
+    (s) =>
+      tracklistPorTitulo.has(normalizeComparison(`${s.artist} - ${s.title}`)) ||
+      pertencePelasColunasDeAlbum(s),
+  );
 
   // Ordenar faixas pela tracklist do álbum (se houver) ou, em último
   // caso, pela coluna Ordem global de Musicas.

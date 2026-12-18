@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 // Tracklist de álbum (Albuns!M): reordenar pela tela e mesclar faixas novas
 // (funções puras). Uso: bun test scripts/album-tracklist.test.ts
-const { reordenarTracklist, mesclarTracklist } = await import(
+const { reordenarTracklist, mesclarTracklist, renomearNaTracklist } = await import(
   "../backend/src/controllers/albumTracklist.ts"
 );
 
@@ -105,4 +105,52 @@ test("planejar recusa título vazio quando há tracklist", () => {
   expect(() =>
     planejarReordenacao([{ musicaRowIndex: 9, ordem: 1 }], linhas, [e("A - x", 1)]),
   ).toThrow();
+});
+
+// ---------------------------------------------------------------------
+// Renomear faixa: o título na tracklist (Albuns!M) é só TEXTO e, até
+// 18/12/2026, ninguém o atualizava quando o jogador renomeava a faixa —
+// no álbum "Clara Kant - pré-flourish" duas faixas renomeadas sumiram da
+// lista do álbum. Caso real usado nos testes abaixo.
+// ---------------------------------------------------------------------
+
+test("renomear troca o título mantendo disco e ordem", () => {
+  const atual = [
+    e("Clara Kant - Kryptonite", 9),
+    e("Clara Kant - Last Days of Our Lives", 10),
+    e("Clara Kant - Precious Illusions", 11),
+  ];
+  expect(
+    renomearNaTracklist(
+      atual,
+      "Clara Kant - Kryptonite",
+      "Clara Kant - Kryptonite (feat. Paul Carter)",
+    ),
+  ).toEqual([
+    e("Clara Kant - Kryptonite (feat. Paul Carter)", 9),
+    e("Clara Kant - Last Days of Our Lives", 10),
+    e("Clara Kant - Precious Illusions", 11),
+  ]);
+});
+
+test("renomear não mexe em álbum que não tem a faixa", () => {
+  const atual = [e("Clara Kant - grace", 6, 2)];
+  expect(renomearNaTracklist(atual, "Clara Kant - Kryptonite", "Clara Kant - K2")).toBe(null);
+});
+
+test("renomear sem mudança real devolve null (não gasta escrita)", () => {
+  const atual = [e("Clara Kant - grace", 6)];
+  expect(renomearNaTracklist(atual, " Clara Kant - Grace ", "Clara Kant - grace")).toBe(null);
+});
+
+test("renomear pra título que já está na tracklist não duplica", () => {
+  const atual = [e("Clara Kant - hunger", 3), e("Clara Kant - thorns", 4)];
+  expect(renomearNaTracklist(atual, "Clara Kant - thorns", "Clara Kant - hunger")).toEqual([
+    e("Clara Kant - hunger", 3),
+  ]);
+});
+
+test("renomear ignora título novo vazio", () => {
+  const atual = [e("Clara Kant - hunger", 3)];
+  expect(renomearNaTracklist(atual, "Clara Kant - hunger", "   ")).toBe(null);
 });

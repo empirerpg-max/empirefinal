@@ -8,6 +8,7 @@ import {
   uploadFileToDrive,
 } from "../services/googleDriveService";
 import { getCatalogoDb, buildMusicaUpsertStatement } from "../services/musicasDbService";
+import { parsearTracklist, renomearNaTracklist } from "./albumTracklist";
 
 export type EditCategory = "musicas" | "videos" | "music-videos" | "albuns";
 
@@ -29,6 +30,46 @@ export interface ReleaseToEdit {
 }
 
 const INFOS_MUSICAS_SHEET = "INFOS MÚSICAS";
+
+// Propaga a troca de título de uma faixa pras tracklists de álbum
+// (Albuns!M), que guardam o título como TEXTO puro.
+//
+// BUG REAL (2026-12-18, álbum "Clara Kant - pré-flourish"): renomear uma
+// faixa atualizava Musicas!H, EDIÇÃO CHARTS!B e INFOS MÚSICAS, mas nunca a
+// tracklist do álbum — a entrada ficava com o nome velho e a faixa sumia da
+// lista do álbum ("Kryptonite" -> "Kryptonite (feat. Paul Carter)" e "Last
+// Days of Our Lives" -> "Last Day of Our Lives (feat. Sophie Williams)").
+// A pertinência da faixa ao álbum já não depende mais só da tracklist (virou
+// união com as colunas ALBUM/ALBUM 2-5 da faixa, ver montarAlbumDoCatalogo),
+// então uma falha aqui não some com a faixa de novo — mas sem isto a ORDEM
+// dela no álbum se perderia. Só grava álbum que realmente tem a faixa.
+async function propagarTituloParaTracklists(
+  tituloAntigoComArtista: string,
+  tituloNovoComArtista: string,
+): Promise<void> {
+  const antigo = (tituloAntigoComArtista || "").trim();
+  const novo = (tituloNovoComArtista || "").trim();
+  if (!antigo || !novo || normalizeComparison(antigo) === normalizeComparison(novo)) return;
+  try {
+    // Só a coluna M (tracklist) — nenhuma outra coluna de Albuns é usada aqui,
+    // e ler a aba inteira sem faixa de células é dívida que a catraca
+    // scripts/leituras-sem-faixa.ts cobra.
+    const colunaM = await googleSheetsService.principal.readValues("Albuns", "M1:M20000");
+    for (let i = 1; i < colunaM.length; i++) {
+      const atual = parsearTracklist(colunaM[i]?.[0]);
+      if (atual.length === 0) continue;
+      const nova = renomearNaTracklist(atual, antigo, novo);
+      if (!nova) continue;
+      await googleSheetsService.principal.updateValues("Albuns", `M${i + 1}`, [
+        [JSON.stringify(nova)],
+      ]);
+    }
+  } catch (err) {
+    // Nunca derruba a edição do jogador por causa disso: a faixa continua
+    // no álbum pelas colunas de álbum dela; só a ordem pode sair do lugar.
+    console.warn("[propagarTituloParaTracklists] Erro ao atualizar Albuns!M:", err);
+  }
+}
 
 // Propaga a troca de capa de uma música pra INFOS MÚSICAS (planilha
 // registrosCharts) — de onde os charts puxam a capa via fórmula própria da
@@ -366,6 +407,13 @@ export async function updateReleaseController(request: Request): Promise<Respons
       await googleSheetsService.principal.updateValues(sheetName, `H${rowIndex}`, [
         [tituloMusicaComArtista],
       ]);
+
+      // Título velho COM prefixo de artista, como está gravado na tracklist
+      // (Albuns!M) e em Musicas!H — `oldTitulo` chega sem prefixo do front.
+      const tituloAntigoComArtista = artistaReal
+        ? `${artistaReal} - ${String(oldTitulo || titulo).trim()}`
+        : String(oldTitulo || titulo).trim();
+      await propagarTituloParaTracklists(tituloAntigoComArtista, tituloMusicaComArtista);
 
       // Capa nova — Coluna D ("Capa da música"), NUNCA a I (essa é "TIPO DE
       // SINGLE"; escrever a capa ali corrompia esse campo silenciosamente).

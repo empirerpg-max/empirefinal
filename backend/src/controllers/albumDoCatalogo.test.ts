@@ -78,3 +78,80 @@ describe("montarAlbumDoCatalogo", () => {
     expect(album.tracks.map((t) => t.disco)).toEqual([1, 2]);
   });
 });
+
+// Faixa renomeada NUNCA pode sumir do álbum (dono, 18/12/2026).
+//
+// BUG REAL: a jogadora publicou e renomeou faixas do "Clara Kant -
+// pré-flourish" — "Kryptonite" virou "Kryptonite (feat. Paul Carter)" e
+// "Last Days of Our Lives" virou "Last Day of Our Lives (feat. Sophie
+// Williams)". Editar o título atualiza Musicas!H, EDIÇÃO CHARTS e INFOS
+// MÚSICAS, mas NÃO a tracklist do álbum (Albuns!M), que guarda o título
+// antigo como texto. Como a tracklist decidia SOZINHA quem pertence ao
+// álbum (casando por título), as duas faixas sumiram do tópico do álbum —
+// mesmo com Musicas!K ainda dizendo "Clara Kant - pré-flourish".
+// ("Eros & Psique" -> "Eros & Psiquê" sobreviveu só porque
+// normalizeComparison tira acento.)
+//
+// A tracklist manda na ORDEM; quem manda em PERTENCER é tracklist OU as
+// colunas de álbum da faixa (K + ALBUM 2-5).
+describe("álbum com tracklist + faixa renomeada", () => {
+  const ALBUM = "Clara Kant - pré-flourish";
+  const tracklistAntiga = JSON.stringify([
+    { titulo: "Clara Kant - Kryptonite", disco: 1, ordem: 9 },
+    { titulo: "Clara Kant - Last Days of Our Lives", disco: 1, ordem: 10 },
+    { titulo: "Clara Kant - Precious Illusions", disco: 1, ordem: 11 },
+  ]);
+  const linhaAlbum = () => ({
+    data_de_lancamento: "25/11/2026",
+    id_do_topico: "album_1795581836729_ckpbu6",
+    nome: ALBUM,
+    tipo: "Edição Especial",
+    codigo_unico: "EMPALBM099",
+  });
+  const faixasRenomeadas = () =>
+    [
+      // títulos COMO FICARAM depois da edição da jogadora
+      { titulo: "Clara Kant - Kryptonite (feat. Paul Carter)", ordem: 9 },
+      { titulo: "Clara Kant - Last Day of Our Lives (feat. Sophie Williams)", ordem: 10 },
+      { titulo: "Clara Kant - Precious Illusions", ordem: 11 },
+    ]
+      .map((f) =>
+        musicaD1RowToSheetRecord({
+          titulo: f.titulo,
+          artista: "Clara Kant",
+          album: ALBUM,
+          audio_url: "https://drive/audio",
+          ordem: f.ordem,
+        } as MusicaD1Row),
+      )
+      .map((rec, i) => buildCleanItem("Musicas", rec, i));
+
+  it("mantém no álbum a faixa que foi renomeada depois da tracklist", () => {
+    const album = montarAlbumDoCatalogo(linhaAlbum(), 109, faixasRenomeadas(), tracklistAntiga);
+    expect(album.tracks.map((t) => t.title)).toEqual([
+      "Kryptonite (feat. Paul Carter)",
+      "Last Day of Our Lives (feat. Sophie Williams)",
+      "Precious Illusions",
+    ]);
+  });
+
+  it("não traz faixa de outro álbum só porque a tracklist deste ficou velha", () => {
+    const deOutroAlbum = buildCleanItem(
+      "Musicas",
+      musicaD1RowToSheetRecord({
+        titulo: "Clara Kant - thorns",
+        artista: "Clara Kant",
+        album: "Clara Kant - Greatest Hits: Yesterday",
+        ordem: 1,
+      } as MusicaD1Row),
+      9,
+    );
+    const album = montarAlbumDoCatalogo(
+      linhaAlbum(),
+      109,
+      [...faixasRenomeadas(), deOutroAlbum],
+      tracklistAntiga,
+    );
+    expect(album.tracks.some((t) => t.title === "thorns")).toBe(false);
+  });
+});

@@ -47,6 +47,24 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+66. **Chave mutável (título) não pode ser a ÚNICA prova de vínculo, e intervalo de
+    leitura curto demais deixa a regra cega.** No mesmo álbum "Clara Kant -
+    pré-flourish", o jogador renomeou duas faixas e elas sumiram da lista do
+    álbum: a tracklist (`Albuns!M`) guarda o título como TEXTO, era a lista
+    EXCLUSIVA de faixas, e `editController` propagava o nome novo pra
+    `Musicas!H`, `EDIÇÃO CHARTS!B` e INFOS MÚSICAS — nunca pra `Albuns!M`. Duas
+    lições: (a) **onde a chave puder mudar, a pertinência tem de ser UNIÃO**
+    (tracklist OU coluna de álbum da faixa), com a chave mutável decidindo só a
+    ORDEM, e a propagação do nome novo fecha a outra ponta; (b) ao revisar
+    qualquer varredura/conferência, **conferir o INTERVALO lido antes da
+    lógica**: a conferência diária lia `Albuns!A1:L` e `Musicas!A1:Z`, ou seja,
+    a tracklist (M) e os ALBUM 2-5 (AA-AD) nunca chegavam no auditor — toda a
+    regra de pertinência dele rodava cega em produção e nenhum teste de
+    comportamento acusava. Intervalo agora está preso em
+    `scripts/album-faixa-renomeada.test.ts`. A catraca
+    `scripts/leituras-sem-faixa.ts` pegou sozinha a leitura de aba inteira que
+    a correção ia introduzir — catraca velha pagando aluguel.
+
 65. **Dois modos no mesmo componente fazem o hook do modo DESLIGADO rodar junto.** Na 3b, os
     dois modos ("Registrar" e "Substituir") moram na mesma tela, e enquanto o corpo do
     Registrar estava no mesmo arquivo o `useNovoAlbum` rodava também no Substituir: duas

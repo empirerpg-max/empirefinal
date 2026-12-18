@@ -11,6 +11,27 @@
 import type { TracklistEntry } from "./gestaoController";
 
 const chave = (titulo: string) => titulo.trim().toLowerCase();
+
+// Lê o JSON da tracklist (célula Albuns!M) — [] quando vazia ou corrompida.
+// Único parser: lerTracklistAlbum (gestaoController) delega pra cá, pra não
+// existirem duas leituras divergentes do mesmo campo.
+export function parsearTracklist(celula: unknown): TracklistEntry[] {
+  const raw = String(celula ?? "").trim();
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((e: any) => ({
+        titulo: String(e?.titulo || "").trim(),
+        disco: Number(e?.disco) > 0 ? Number(e?.disco) : 1,
+        ordem: Number(e?.ordem) || 999,
+      }))
+      .filter((e) => e.titulo);
+  } catch {
+    return [];
+  }
+}
 const discoValido = (disco: number | undefined) => (disco && disco > 0 ? disco : 1);
 
 // Renumera `ordem` 1..n dentro de cada disco, na sequência recebida, e
@@ -111,4 +132,36 @@ export function planejarReordenacao(
     throw new Error("Não foi possível ler o título de alguma faixa pra gravar a tracklist.");
   }
   return { escritasU, tracklistNova: reordenarTracklist(tracklistAtual, titulos) };
+}
+
+// Troca o título de uma faixa dentro da tracklist, mantendo disco e ordem.
+// Devolve null quando não há nada a gravar (álbum não tem essa faixa, ou o
+// título novo é igual/vazio) — cada escrita em Albuns!M custa cota.
+//
+// BUG REAL (2026-12-18, álbum "Clara Kant - pré-flourish"): o título aqui é
+// só TEXTO, e editController atualizava Musicas!H, EDIÇÃO CHARTS!B e INFOS
+// MÚSICAS, mas NUNCA Albuns!M. Renomear uma faixa deixava a tracklist com o
+// nome velho e, como ela era a lista exclusiva de faixas do álbum, a faixa
+// renomeada sumia do tópico do álbum ("Kryptonite" -> "Kryptonite (feat.
+// Paul Carter)" e "Last Days of Our Lives" -> "Last Day of Our Lives (feat.
+// Sophie Williams)"). A pertinência virou união (tracklist OU coluna de
+// álbum da faixa, ver montarAlbumDoCatalogo), e esta função fecha a outra
+// ponta: a tracklist acompanha o nome novo e a ORDEM da faixa é preservada.
+export function renomearNaTracklist(
+  atual: TracklistEntry[],
+  tituloAntigo: string,
+  tituloNovo: string,
+): TracklistEntry[] | null {
+  const alvo = chave(tituloAntigo);
+  const novo = tituloNovo.trim();
+  if (!alvo || !novo || chave(novo) === alvo) return null;
+  if (!atual.some((x) => chave(x.titulo) === alvo)) return null;
+
+  const novoJaExiste = atual.some((x) => chave(x.titulo) === chave(novo));
+  // Título novo já na tracklist (ex.: renomeou pra bater com outra faixa):
+  // só tira a entrada velha, pra nunca deixar a mesma faixa duas vezes —
+  // mesma garantia de mesclarTracklist.
+  if (novoJaExiste) return atual.filter((x) => chave(x.titulo) !== alvo);
+
+  return atual.map((x) => (chave(x.titulo) === alvo ? { ...x, titulo: novo } : { ...x }));
 }
