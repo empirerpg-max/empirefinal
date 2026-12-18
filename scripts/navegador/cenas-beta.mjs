@@ -311,6 +311,8 @@ export const TELAS_NOVAS = [
     await tela.getByRole('button', { name: 'Aumentar quantidade de faixas novas' }).click();
     await page.waitForTimeout(1200);
   } },
+  // Fase 8, entrega 2: o painel de entrada da Gestão. `dados: true` traz o artista (Artista Teste) com o perfil sem nacionalidade: o aviso aparece, a tela é a de verdade.
+  { nome: 'gestao-inicio', url: '/empire-play/gestao', dados: true },
   { nome: 'folha-aparencia', url: '/empire-play', abrirFolha: async (page) => {
     await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
     await page.getByRole('button', { name: /^Aparência/ }).click();

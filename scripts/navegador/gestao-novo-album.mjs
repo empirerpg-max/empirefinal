@@ -150,7 +150,7 @@ async function desvio(tema) {
     { versao: 'anterior', url: '/empire-play/gestao?tab=album&acao=retroativo', hoje: 'Novo Álbum', nota: 'versão anterior (retroativo): a tela de hoje' },
     { versao: 'anterior', url: '/empire-play/gestao?tab=album&acao=substituir', hoje: 'Novo Álbum', nota: 'versão anterior (substituir): a tela de hoje' },
     { versao: 'beta', url: '/empire-play/gestao?acao=editar', hoje: 'Gestão', nota: 'atalho do Criar (editar) abre a tela de hoje' },
-    { versao: 'beta', url: '/empire-play/gestao', hoje: 'Gestão', nota: 'painel de entrada fica como está' },
+    { versao: 'beta', url: '/empire-play/gestao', marca: '[data-tela="gestao-inicio"]', nota: 'o painel de entrada tem tela própria (gestao-painel.mjs)' },
   ];
   for (const c of casos) {
     const checar = checador(`${tema.padEnd(6)} ${c.versao.padEnd(8)} ${c.url}`);

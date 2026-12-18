@@ -4,7 +4,7 @@
 //   1. no Beta, /empire-play/gestao?tab=musica abre a tela NOVA;
 //   2. na versão anterior, a mesma URL abre a tela de HOJE (a nova nem existe lá);
 //   3. a tela de música não aparece fora de ?tab=musica: vídeo e álbum têm telas próprias (gestao-novo-video.mjs e
-//      gestao-novo-album.mjs), e o painel de entrada e os atalhos ?acao= do Criar continuam na tela de hoje — mandá-los
+//      gestao-novo-album.mjs), e o painel de entrada tem tela própria (gestao-painel.mjs); os atalhos ?acao= do Criar continuam na tela de hoje — mandá-los
 //      para a tela nova quebraria o menu Criar.
 //
 // Roda nos dois temas: tela do Beta nasce nos dois, e um erro de JavaScript que só
@@ -73,7 +73,7 @@ for (const tema of ['escuro', 'claro']) {
   await olhar({ tema, versao: 'anterior', url: '/empire-play/gestao?tab=musica', esperaNova: false, nota: 'versão anterior: a tela de hoje' });
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=video', esperaNova: false, nota: 'vídeo tem tela própria (marca novo-video); a de música não aparece lá' });
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=album', esperaNova: false, nota: 'álbum tem tela própria (marca novo-album); a de música não aparece lá' });
-  await olhar({ tema, versao: 'beta', url: '/empire-play/gestao', esperaNova: false, nota: 'o painel de entrada fica como está' });
+  await olhar({ tema, versao: 'beta', url: '/empire-play/gestao', esperaNova: false, nota: 'o painel de entrada tem tela própria (marca gestao-inicio); a de música não aparece lá' });
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?acao=editar', esperaNova: false, nota: 'atalho do Criar abre a tela de hoje' });
 }
 

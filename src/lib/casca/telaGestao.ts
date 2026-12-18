@@ -8,9 +8,9 @@
 // Gestão mostra um atalho do Criar, a URL deixa de mandar). A trava vale por geração da Gestão e
 // por aba: remontar a Gestão (novo atalho do Criar) ou trocar o `?tab=` solta, e a tela nova volta.
 
-export type TelaNova = "musica" | "video" | "album" | "substituir-album";
+export type TelaNova = "musica" | "video" | "album" | "substituir-album" | "painel";
 
-/** O que a URL pede, sem memória. `null` = a `Gestao.tsx` (versão anterior, atalhos de modal, painel). */
+/** O que a URL pede, sem memória. `null` = a `Gestao.tsx` (versão anterior, atalhos de modal). */
 export function telaNovaDoCaso(a: { beta: boolean; tab?: string; acao?: string }): TelaNova | null {
   if (!a.beta) return null;
   if (a.tab === "musica" || a.tab === "video") return a.acao ? null : a.tab;
@@ -18,6 +18,8 @@ export function telaNovaDoCaso(a: { beta: boolean; tab?: string; acao?: string }
     if (!a.acao || a.acao === "retroativo") return "album";
     if (a.acao === "substituir") return "substituir-album";
   }
+  // Painel de entrada: sem `tab` e sem `acao` (o `?nome=` não conta).
+  if (!a.tab && !a.acao) return "painel";
   return null;
 }
 

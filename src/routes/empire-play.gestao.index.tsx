@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { Gestao, type TabType } from "@/components/EmpirePlay/Gestao";
+import { TelaGestaoInicio } from "@/components/Gestao/beta/TelaGestaoInicio";
 import { TelaNovaMusica } from "@/components/Gestao/beta/TelaNovaMusica";
 import { TelaNovoAlbum } from "@/components/Gestao/beta/TelaNovoAlbum";
 import { TelaNovoVideo } from "@/components/Gestao/beta/TelaNovoVideo";
@@ -92,9 +93,10 @@ function EmpirePlayGestao() {
 
   // Fase 8, entrega 1 (15/12): no Beta, "Nova música" do Criar abre a tela NOVA; entrega 2 (17/12):
   // o mesmo para "Novo vídeo" (?tab=video), "Novo álbum" (?tab=album, ?acao=retroativo) e "Substituir
-  // nos Charts" (?tab=album&acao=substituir). O painel de entrada (sem `tab`) e os atalhos que moram
-  // dentro da Gestão de hoje (editar, faixa-album, performance, banners, empiretv) continuam nela.
+  // nos Charts" (?tab=album&acao=substituir) e o painel de entrada (sem `tab` e sem `acao`). Os atalhos
+  // que moram dentro da Gestão de hoje (editar, faixa-album, performance, banners, empiretv) continuam nela.
   // A versão anterior nunca chega aqui.
+  if (telaNova === "painel") return <TelaGestaoInicio nome={nome} />;
   if (telaNova === "video") return <TelaNovoVideo artistaInicial={nome} />;
   if (telaNova === "musica") return <TelaNovaMusica artistaInicial={nome} />;
   // `retroativoInicial` é lido só ao montar, e "Novo álbum" e "Retroativo" são a MESMA tela: sem `key` o Criar

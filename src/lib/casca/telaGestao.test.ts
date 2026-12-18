@@ -8,7 +8,7 @@ test("o que a URL pede, no Beta", () => {
   expect(b("album")).toBe("album");
   expect(b("album", "retroativo")).toBe("album");
   expect(b("album", "substituir")).toBe("substituir-album");
-  // atalhos que moram dentro da Gestão.tsx
+  // atalhos que moram dentro da Gestão.tsx (sem `tab` e COM `acao` não é o painel)
   for (const acao of ["editar", "faixa-album", "performance", "banners", "empiretv"]) {
     expect(b("video", acao)).toBeNull();
     expect(b("album", acao)).toBeNull();
@@ -16,7 +16,8 @@ test("o que a URL pede, no Beta", () => {
   }
   expect(b("musica", "substituir")).toBeNull();
   expect(b(undefined, "substituir")).toBeNull();
-  expect(b()).toBeNull();
+  expect(b()).toBe("painel");
+  expect(b("lixo")).toBeNull();
 });
 
 test("versão anterior nunca chega a uma tela nova", () => {

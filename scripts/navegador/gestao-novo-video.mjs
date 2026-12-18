@@ -135,12 +135,12 @@ async function desvio(tema) {
     { versao: 'beta', url: '/empire-play/gestao?acao=editar', nova: false, hoje: 'Gestão', nota: 'atalho do Criar (?acao=) abre a tela de hoje' },
     { versao: 'beta', url: '/empire-play/gestao?tab=album&acao=substituir', nova: false, outra: '[data-tela="substituir-album"]', nota: 'Substituir nos Charts é a tela nova do álbum, não a de vídeo' },
     { versao: 'beta', url: '/empire-play/gestao?tab=album', nova: false, outra: '[data-tela="novo-album"]', nota: 'o álbum é a tela nova do álbum (gestao-novo-album.mjs), não a de vídeo' },
-    { versao: 'beta', url: '/empire-play/gestao', nova: false, hoje: 'Gestão', nota: 'painel de entrada fica como está' },
+    { versao: 'beta', url: '/empire-play/gestao', nova: false, outra: '[data-tela="gestao-inicio"]', nota: 'o painel de entrada tem tela própria (gestao-painel.mjs), não a de vídeo' },
   ];
   for (const c of casos) {
     const checar = checador(`${tema.padEnd(6)} ${c.versao.padEnd(8)} ${c.url}`);
     const { page, ctx, erros } = await abrir(tema, { url: c.url, versao: c.versao, esperar: c.nova ? MARCA : c.outra || null });
-    if (c.outra) checar((await page.locator(c.outra).count()) === 1, `${c.nota}: a tela nova do álbum está`);
+    if (c.outra) checar((await page.locator(c.outra).count()) === 1, `${c.nota}: a tela nova esperada está`);
     if (!c.nova && !c.outra) {
       // Prova POSITIVA da tela de hoje: o título (<h2>) que só a Gestao.tsx desenha. Sem isto, uma Gestão que não
       // carrega (rede, build velho) passaria por "a marca nova não está".

@@ -383,6 +383,7 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "nova música no Beta (fase 8)" node scripts/navegador/gestao-nova-musica.mjs
   etapa "novo vídeo no Beta (fase 8)" node scripts/navegador/gestao-novo-video.mjs
   etapa "novo álbum e substituir no Beta (fase 8)" node scripts/navegador/gestao-novo-album.mjs
+  etapa "painel da Gestão no Beta (fase 8)" node scripts/navegador/gestao-painel.mjs
   etapa "casca-movimento" node scripts/navegador/casca-movimento.mjs
   # Tocar na aba ativa numa tela de dentro (artista, tópico) volta à raiz da aba; antes o jogador ficava preso.
   etapa "casca-aba-raiz" node scripts/navegador/casca-aba-raiz.mjs
