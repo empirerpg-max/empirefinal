@@ -7,8 +7,10 @@ import {
   aoTrocarTipoAlbum,
   faixaExigeFoco,
   montarPayloadAlbum,
+  linhaFaixasHoje,
   montarPayloadSubstituir,
   recalcularOrdemPorDisco,
+  rotuloNovaFaixa,
   validarNovoAlbum,
   validarSubstituir,
   type FaixaAlbum,
@@ -297,4 +299,21 @@ test("0 faixas novas é válido e o payload do substituir manda num de 1 em 1 (n
   expect(validarSubstituir({ ...substBase, faixas: [] })).toBeNull();
   const p = montarPayloadSubstituir({ ...substBase, faixas: ajustarQuantidade([], 2) .map((f) => ({ ...f, mediaUrl: "u" })) }, jogador) as any;
   expect(p.novasFaixas.map((x: any) => x.num)).toEqual([1, 2]);
+});
+
+test("rótulo da faixa nova soma as faixas que o álbum já tem; o num do POST continua 1, 2…", () => {
+  const novas = ajustarQuantidade([], 2).map((f) => ({ ...f, mediaUrl: "u", titulo: "t" }));
+  expect(novas.map((f) => rotuloNovaFaixa(f.num, 12))).toEqual(["Nova faixa #13", "Nova faixa #14"]);
+  const p = montarPayloadSubstituir({ ...substBase, faixas: novas }, jogador) as any;
+  expect(p.novasFaixas.map((x: any) => x.num)).toEqual([1, 2]); // rótulo é uma coisa, num é outra
+});
+
+test("contagem desconhecida: rótulo de hoje (#i) e sem a linha; zero de verdade: #1 e a linha diz 0", () => {
+  expect(rotuloNovaFaixa(1, null)).toBe("Nova faixa #1");
+  expect(rotuloNovaFaixa(3, null)).toBe("Nova faixa #3");
+  expect(linhaFaixasHoje(null)).toBeNull();
+  expect(rotuloNovaFaixa(1, 0)).toBe("Nova faixa #1");
+  expect(linhaFaixasHoje(0)).toBe("0 faixas hoje");
+  expect(linhaFaixasHoje(1)).toBe("1 faixa hoje");
+  expect(linhaFaixasHoje(12)).toBe("12 faixas hoje");
 });

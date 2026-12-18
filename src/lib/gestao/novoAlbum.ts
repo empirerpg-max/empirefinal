@@ -178,6 +178,21 @@ export function montarPayloadAlbum(
   };
 }
 
+/**
+ * Rótulo da faixa nova na tela: soma as faixas que o álbum já tem ("Nova faixa #13" num álbum de 12).
+ * `jaTem` null = não se sabe quantas são: fica o rótulo de hoje ("#1"), nunca um número inventado.
+ * É SÓ rótulo: o `num` que vai no POST continua sendo o índice entre as faixas novas (1, 2, 3…).
+ */
+export function rotuloNovaFaixa(num: number, jaTem: number | null): string {
+  return `Nova faixa #${num + (jaTem ?? 0)}`;
+}
+
+/** "12 faixas hoje" — ou `null` (a tela omite a linha) quando a contagem é desconhecida. 0 é um zero de verdade. */
+export function linhaFaixasHoje(jaTem: number | null): string | null {
+  if (jaTem === null) return null;
+  return `${jaTem} ${jaTem === 1 ? "faixa" : "faixas"} hoje`;
+}
+
 /** Gestao.tsx:1600-1640 — sem disco e sem reordenar: o backend grava sempre no disco 1. */
 export function montarPayloadSubstituir(
   f: FormularioSubstituir,
