@@ -584,3 +584,42 @@ A única falha que sobra no escuro é o texto de ajuda do `FocoSelect`
 ANTIGA reaproveitado pelo Beta e usado também em `EditModal` e
 `LancarFaixaAlbumModal`. É da família que o dono decidiu em 13/12 não ser desta
 fase (contraste do app escuro, pré-existente). **Não consertado.**
+
+#### Revisão final da entrega 3a (18/12)
+
+Uma revisão, no fim da entrega, como o modo econômico pede. Achou **1
+Important** e 3 menores.
+
+**Important, consertado:** o bloco **"Botões do Tópico (Opcional)"**
+(`ExtraMaterialEditor`, loja/info/arte) tinha sumido da tela nova. A aba de
+hoje tem o bloco no modo Registrar (`Gestao.tsx` ~3101, pasta
+`materiaisAlbum`) e a Nova música do Beta também. O pior é que **nada
+quebrava**: a canalização do hook continuava inteira (`extra`,
+`saveExtraMaterial(..., "album", ...)`), só que nunca era alimentada — logo
+`extra.shopAtivo` era sempre falso e o POST do material extra nunca saía. Quem
+publica álbum com botão de loja perderia isso em silêncio, e só perceberia
+depois de publicado.
+
+Virou trava automática (`novoAlbum.test.ts`): se a aba de hoje tem o editor de
+material extra no álbum, a tela nova precisa ter, com a mesma pasta, e o hook
+precisa continuar ligando-o ao envio.
+
+**Menor, consertado junto** (uma linha, e era inconsistência interna da própria
+tela): o campo de encartes não zerava o `value`, enquanto o da capa 30 linhas
+acima zera justamente para isso. Sem zerar, escolher OS MESMOS arquivos depois
+de publicar não dispara `change` — e o álbum seguinte subia sem encarte nenhum,
+sem avisar.
+
+**Duas pendências, para o dono decidir (não consertadas):**
+
+1. **O resumo da confirmação pode discordar do que vai no POST.** O resumo só
+   renumera por disco nos tipos multidisco; o payload renumera sempre. Trocar
+   "Deluxe" de volta para "Álbum" não limpa o `disco` das faixas (igual a hoje),
+   então a folha mostra "Faixa #3" e o servidor recebe aquela faixa como
+   `disco: 2, num: 1`. Conserto seria usar `recalcularOrdemPorDisco` também no
+   resumo, deixando folha e POST sempre de acordo.
+2. **Digitar na quantidade apaga faixas preenchidas** (herdado de hoje): com 12
+   faixas cheias, selecionar o campo e digitar "15" faz o "1" cortar para 1
+   faixa — levando título, áudio e letra das outras 11 — e o "5" recriar 15
+   vazias. É o mesmo comportamento da tela de hoje; a tela nova é onde ainda dá
+   para fechar (por exemplo, só valendo ao sair do campo).

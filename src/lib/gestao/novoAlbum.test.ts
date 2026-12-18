@@ -440,3 +440,21 @@ test("casarFocosFaixas: lista de códigos vazia ou undefined = todas sem código
   expect(casarFocosFaixas(env, undefined)).toEqual({ casadas: [], semCodigo: 2 });
   expect(casarFocosFaixas([], undefined)).toEqual({ casadas: [], semCodigo: 0 });
 });
+
+// Trava nascida da revisão final da entrega 3a (18/12): o bloco "Botões do Tópico (Opcional)"
+// (ExtraMaterialEditor) tinha sumido da tela nova. A canalização do hook continuava lá
+// (`extra`, `saveExtraMaterial(..., "album", ...)`), então nada quebrava e nenhum teste
+// acusava: só quem publicasse álbum com botão de loja perceberia, depois de publicado.
+// Se a aba de hoje tem o editor de material extra no álbum, a tela nova precisa ter também.
+test("o bloco de material extra do álbum existe na tela nova (e com a pasta certa)", () => {
+  const hoje = readFileSync("src/components/EmpirePlay/Gestao.tsx", "utf8");
+  const nova = readFileSync("src/components/Gestao/beta/TelaNovoAlbum.tsx", "utf8");
+  // Como é hoje: o editor do álbum grava na pasta "materiaisAlbum".
+  expect(hoje).toContain('folderType="materiaisAlbum"');
+  expect(nova).toContain("<ExtraMaterialEditor");
+  expect(nova).toContain('folderType="materiaisAlbum"');
+  // E o hook precisa continuar ligando o editor ao envio.
+  const hook = readFileSync("src/components/Gestao/beta/useNovoAlbum.ts", "utf8");
+  expect(hook).toContain('saveExtraMaterial');
+  expect(hook).toContain('"album"');
+});

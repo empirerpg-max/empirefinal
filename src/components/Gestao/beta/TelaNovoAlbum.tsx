@@ -12,6 +12,7 @@ import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { ScrollRow } from "@/components/ScrollRow";
 import { IndicadorPilula, RotuloPilula, classePilula } from "@/components/Casca/FileiraSecao";
 import { BOTAO_PRI, BOTAO_SEC, BOTAO_SETA, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
+import { ExtraMaterialEditor } from "@/components/EmpirePlay/ExtraMaterial";
 
 /**
  * Campo numérico estreito (quantidade de faixas, disco da faixa).
@@ -304,6 +305,10 @@ export function TelaNovoAlbum({ artistaInicial, retroativoInicial = false }: { a
                   className="sr-only"
                   onChange={(ev) => {
                     if (ev.target.files) e.setEncartes(Array.from(ev.target.files));
+                    // Zera como o campo da capa acima: sem isto, escolher OS MESMOS arquivos
+                    // depois de publicar (a limpeza esvazia `encartes`) não dispara `change`,
+                    // e o álbum seguinte subia sem encarte nenhum, sem avisar.
+                    ev.target.value = "";
                   }}
                 />
                 <label htmlFor="novo-album-encartes" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
@@ -315,6 +320,22 @@ export function TelaNovoAlbum({ artistaInicial, retroativoInicial = false }: { a
             {e.encartes.length > 0 && (
               <p data-contagem-encartes className="text-[11px] text-destaque">{e.encartes.length} encarte(s) selecionado(s)</p>
             )}
+          </div>
+
+          {/* "Botões do Tópico (Opcional)" — a aba de hoje tem este bloco no modo Registrar
+              (Gestao.tsx ~3101, folderType "materiaisAlbum") e a Nova música do Beta também.
+              Sem ele a canalização do hook (extra / saveExtraMaterial) existia mas nunca era
+              alimentada, e quem publica álbum com botão de loja perdia isso em silêncio. */}
+          <div data-bloco="extra" className="min-w-0 space-y-2">
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+              Botões do tópico (opcional)
+            </span>
+            <ExtraMaterialEditor
+              value={e.extra}
+              onChange={e.setExtra}
+              folderType="materiaisAlbum"
+              contexto={`${e.artista} ${e.titulo}`.trim()}
+            />
           </div>
         </div>
       </Secao>
