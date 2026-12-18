@@ -283,6 +283,34 @@ export const TELAS_NOVAS = [
     await page.getByRole('dialog', { name: 'Confirmar Lançamento de Vídeo' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
+  // Fase 8, entrega 2: "Novo álbum" (a tela, uma faixa com o foco aparecendo, a folha dos tipos) e "Substituir nos Charts".
+  { nome: 'gestao-novo-album', url: '/empire-play/gestao?tab=album', dados: true },
+  { nome: 'gestao-novo-album-faixa', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
+    // Uma faixa inédita que sai como single: o foco (obrigatório) aparece na própria faixa.
+    const tela = page.locator('[data-tela="novo-album"]');
+    await tela.locator('#faixa-1-titulo').fill('Lavender Haze');
+    await tela.getByRole('checkbox', { name: /Abrir tópico próprio/ }).first().check();
+    await tela.getByRole('button', { name: 'Editar tipo de single (Faixa #1)' }).click();
+    const f = page.getByRole('dialog', { name: 'Tipo de single' });
+    await f.waitFor({ timeout: 6000 });
+    await f.locator('[data-opcao="LEAD SINGLE"]').click();
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-novo-album-tipo', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
+    await page.locator('[data-tela="novo-album"]').getByRole('button', { name: 'Editar tipo do álbum' }).click();
+    await page.getByRole('dialog', { name: 'Tipo' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-substituir-album', url: '/empire-play/gestao?tab=album&acao=substituir', dados: true, abrirFolha: async (page) => {
+    // A cena não traz álbuns: serve os dele e usa o "Tentar novamente", que é a tela que se mede com um álbum escolhido.
+    await page.route('**/api/gestao/meus-albuns', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [{ topicId: 'T1', label: 'Artista Teste - Midnights', artist: 'Artista Teste', title: 'Midnights', capaUrl: '', encarte: [] }] }) }));
+    const tela = page.locator('[data-tela="substituir-album"]');
+    await tela.getByRole('button', { name: 'Tentar novamente' }).click();
+    await tela.getByRole('textbox', { name: 'Qual álbum você quer substituir?' }).fill('mid');
+    await tela.locator('[data-album="T1"]').click();
+    await tela.getByRole('button', { name: 'Aumentar quantidade de faixas novas' }).click();
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-aparencia', url: '/empire-play', abrirFolha: async (page) => {
     await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
     await page.getByRole('button', { name: /^Aparência/ }).click();

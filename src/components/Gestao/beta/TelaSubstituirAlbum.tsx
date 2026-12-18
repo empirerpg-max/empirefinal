@@ -200,7 +200,7 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
                   onChange={(ev) => {
                     const lista = ev.target.files ? Array.from(ev.target.files) : null;
                     ev.target.value = "";
-                    if (lista) e.setEncartes(lista);
+                    if (lista && lista.length > 0) e.setEncartes(lista); // cancelar não limpa o que já estava escolhido
                   }}
                 />
                 <label htmlFor="substituir-encartes" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>

@@ -2,8 +2,8 @@
 //
 // Prova o que nenhuma catraca de código vê:
 //   1. no Beta, ?tab=video (sem ?acao=) abre a tela NOVA; na versão anterior e nos atalhos reais do Criar
-//      (?acao=editar, ?tab=album&acao=substituir) abre a de HOJE. NÃO se prova `?tab=video&acao=editar`: o Criar não
-//      gera essa URL, e o efeito da rota que tira o ?acao= depois de aplicado faz a tela nova assumir (achado, Task 10);
+//      (?acao=editar) abre a de HOJE; ?tab=album abre as telas novas do álbum. `?tab=video&acao=editar` (a Gestão que não vira
+//      tela nova depois de o ?acao= sair da URL) é provado em gestao-novo-album.mjs, que cobre o desvio da rota inteiro;
 //   2. os campos, a folha das 13 categorias, a seção "Na Empire TV" e a música vinculada (Review Focus 2 e 3);
 //   3. o duplo aviso e o corpo do POST campo a campo contra o que a Gestao.tsx manda (1283-1296) — é a prova
 //      de que o backend não precisou mudar;
@@ -133,14 +133,15 @@ async function desvio(tema) {
     { versao: 'beta', url: '/empire-play/gestao?tab=video', nova: true, nota: 'a tela nova do Beta' },
     { versao: 'anterior', url: '/empire-play/gestao?tab=video', nova: false, hoje: 'Novo Vídeo', nota: 'versão anterior: a tela de hoje' },
     { versao: 'beta', url: '/empire-play/gestao?acao=editar', nova: false, hoje: 'Gestão', nota: 'atalho do Criar (?acao=) abre a tela de hoje' },
-    { versao: 'beta', url: '/empire-play/gestao?tab=album&acao=substituir', nova: false, hoje: 'Novo Álbum', nota: 'atalho do álbum (?tab=album&acao=) abre a tela de hoje' },
-    { versao: 'beta', url: '/empire-play/gestao?tab=album', nova: false, hoje: 'Novo Álbum', nota: 'álbum não é desta tela' },
+    { versao: 'beta', url: '/empire-play/gestao?tab=album&acao=substituir', nova: false, outra: '[data-tela="substituir-album"]', nota: 'Substituir nos Charts é a tela nova do álbum, não a de vídeo' },
+    { versao: 'beta', url: '/empire-play/gestao?tab=album', nova: false, outra: '[data-tela="novo-album"]', nota: 'o álbum é a tela nova do álbum (gestao-novo-album.mjs), não a de vídeo' },
     { versao: 'beta', url: '/empire-play/gestao', nova: false, hoje: 'Gestão', nota: 'painel de entrada fica como está' },
   ];
   for (const c of casos) {
     const checar = checador(`${tema.padEnd(6)} ${c.versao.padEnd(8)} ${c.url}`);
-    const { page, ctx, erros } = await abrir(tema, { url: c.url, versao: c.versao, esperar: c.nova ? MARCA : null });
-    if (!c.nova) {
+    const { page, ctx, erros } = await abrir(tema, { url: c.url, versao: c.versao, esperar: c.nova ? MARCA : c.outra || null });
+    if (c.outra) checar((await page.locator(c.outra).count()) === 1, `${c.nota}: a tela nova do álbum está`);
+    if (!c.nova && !c.outra) {
       // Prova POSITIVA da tela de hoje: o título (<h2>) que só a Gestao.tsx desenha. Sem isto, uma Gestão que não
       // carrega (rede, build velho) passaria por "a marca nova não está".
       const veio = await page.locator('h2', { hasText: new RegExp(`^\\s*${c.hoje}\\s*$`) }).first().waitFor({ timeout: 20000 }).then(() => true, () => false);
