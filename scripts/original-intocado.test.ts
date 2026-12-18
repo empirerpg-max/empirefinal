@@ -91,6 +91,12 @@ const EXCECOES: Record<string, string> = {
   "src/server.ts": "fase 8 (16/12): o handler do cron ganhou a conferência diária de integridade dos álbuns (álbum que diz ter N faixas e tem menos, faixa sem Código único), que só grava em LOGS quando acha problema e nunca lança. Roda no `scheduled`, dentro de `ctx.waitUntil`, e não é alcançável por tela nenhuma — a versão anterior e o Beta desenham exatamente o mesmo",
   "src/components/Player/PlayerExpandidoBeta.tsx": "camada do Beta (o `naoEhOriginal` desta catraca só reconhece DIRETÓRIOS Beta/, não o sufixo no nome do arquivo). Conserto de 16/12: a camada nasce visível (sem `opacity: 0` no `initial`, que a deixava invisível para sempre quando a animação de entrada não rodava) e desmonta 1 s depois de fechar se o AnimatePresence a segurar. Só o Beta monta esta camada",
   "src/lib/historicoOverlay.ts": "caçada da camada presa (16/12): abrir camada com o history.go() do desmontador em voo empurrava uma entrada que o go() descartava, e a camada nova fechava sozinha no popstate. Só o Beta usa este módulo (useHistoryOverlay); a versão anterior usa use-back-close.ts, e o anterior-igual confirmou 0 diferenças em 76 combinações",
+  // Modo claro, 17/12: os 5 ícones do "Pra fazer hoje" sumiam no claro — a auditoria de não-texto
+  // mediu âmbar 1,73:1, esmeralda 1,99:1, céu 2,16:1, violeta 2,54:1 e rosa 2,66:1, com 3:1 de
+  // mínimo. O motivo foi escrito no próprio arquivo, mas não AQUI, e a catraca reprovava desde
+  // então (197 pass / 1 fail no main, antes de qualquer coisa da entrega 3a). O motivo, agora
+  // onde a catraca o lê:
+  "src/components/Inicio/ListaPraFazer.tsx": "Modo claro (17/12): o anel do ícone é a cor do item a 13% (`${cor}22`), então tinta e fundo andam juntos — no claro o anel fica quase tão claro quanto a cor e o ícone some (medido: 1,73:1 a 2,66:1, contra 3:1 de mínimo). Nasceram o mapa TINTA_PRA_FAZER e o `tintaDe`, que trocam a cor crua do ícone por um token: no ESCURO o token resolve para o mesmo hex de hoje, então aquele pixel não muda, e no claro vai para o 800 da mesma família. Cor sem token cai na própria cor, como era antes, e `scripts/tinta-pra-fazer.test.ts` reprova se nascer item com cor fora do mapa",
 };
 
 /** Arquivo que não é do app original: nasceu no Beta ou nasceu nesta fase. */

@@ -623,3 +623,25 @@ sem avisar.
    faixa — levando título, áudio e letra das outras 11 — e o "5" recriar 15
    vazias. É o mesmo comportamento da tela de hoje; a tela nova é onde ainda dá
    para fechar (por exemplo, só valendo ao sair do campo).
+
+#### A 3a está no main (18/12)
+
+Juntada em `74b92f93`, com o main daquele dia já dentro (os 5 ícones do "Pra
+fazer hoje" no claro chegaram pelo ramo `dazzling-noether` enquanto a 3a era
+construída). O merge não teve conflito, e o único cruzamento real entre os dois
+lados — o main mexeu em `editor-2-3.mjs` e `meus-lancamentos-2-3.mjs`, eu mexi
+em `dados-editor-2-3.mjs` — foi conferido rodando os três roteiros, verdes.
+
+Duas coisas vistas na junção, nenhuma da 3a:
+
+- **A catraca `original-intocado` chegou vermelha pelo main.** O conserto dos
+  ícones mudou `src/components/Inicio/ListaPraFazer.tsx` além de trocar cor por
+  token (nasceu o mapa `TINTA_PRA_FAZER`), e a catraca exige motivo escrito na
+  lista `EXCECOES` dela — o motivo ficou no próprio arquivo. Provado no
+  `origin/main` puro, sem nada da 3a: 197 pass / 1 fail. Esperando a decisão do
+  dono sobre quem conserta.
+- **Um flake meu, consertado** (`6ca26e31`): o roteiro do álbum esperava 2,5 s
+  no relógio depois de publicar e reprovava com o app CERTO quando o envio da
+  capa + 2 encartes demorava mais. Agora espera a condição — terminou quando o
+  recado na tela não é mais de progresso. É o aprendizado 62 mordendo de novo,
+  agora no mesmo arquivo que o registrou.
