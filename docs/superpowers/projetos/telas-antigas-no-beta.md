@@ -738,3 +738,13 @@ número absoluto: três falsas falhas.)
 - As cinco do levantamento continuam de pé (duplicata impeditiva, quantidade que
   apaga o preenchido, "Trocar" que não limpa, `toLowerCase` no filtro, leitura
   dupla de `user/me`).
+
+#### A 3b está no main (18/12)
+
+Juntada em `8454b1b1`, com o OK do dono ("sim") e com o main do dia já dentro
+(os 7 commits da outra frente, que isentou na sonda de não-texto as bordas de
+controle com rótulo legível). O merge não teve conflito. O único cruzamento era
+a própria sonda, que mede as cenas desta entrega: rodada de novo, na versão
+nova, nas 4 cenas do álbum — **0 controle e 0 ícone nos dois temas** (26 bordas
+isentas). Os aprendizados 63–65 e a seção que o main acrescentou ficaram os
+dois, sem renumerar nada: a outra frente escreveu seção, não item da lista.
