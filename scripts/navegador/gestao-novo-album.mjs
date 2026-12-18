@@ -2,7 +2,8 @@
 //
 // Prova o que nenhuma catraca de código vê:
 //   1. no Beta, /empire-play/gestao?tab=album e ?tab=album&acao=retroativo abrem a tela NOVA;
-//   2. ?tab=album&acao=substituir NÃO abre a nova (continua na Gestão de hoje — é a entrega 3b);
+//   2. ?tab=album&acao=substituir abre a nova JÁ NO MODO SUBSTITUIR (entrega 3b: os dois modos
+//      passaram a morar na mesma tela, e a trava `substituindo` da rota deixou de existir);
 //   3. na versão anterior, a mesma URL abre a tela de HOJE;
 //   4. a tela nova não vaza: nem em ?tab=musica, ?tab=video ou sem tab, nem com outro ?acao=;
 //   5. a seção "O álbum" (artista, título, tipo) funciona, e o tipo nunca sai cortado em 320 px.
@@ -93,7 +94,9 @@ async function olhar({ tema, versao, url, esperaNova, nota }) {
 for (const tema of TEMAS) {
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=album', esperaNova: true, nota: 'Criar > Registrar novo: a tela nova do Beta' });
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=album&acao=retroativo', esperaNova: true, nota: 'Criar > Retroativo: também a tela nova' });
-  await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=album&acao=substituir', esperaNova: false, nota: 'Criar > Substituir nos Charts: continua na tela de hoje (entrega 3b)' });
+  // 3b: o Substituir agora É a tela nova, e abre com o modo já escolhido. O `modo` é conferido
+  // no roteiro próprio do Substituir; aqui basta que a tela nova apareça.
+  await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=album&acao=substituir', esperaNova: true, nota: 'Criar > Substituir nos Charts: a tela nova, no modo Substituir' });
   await olhar({ tema, versao: 'anterior', url: '/empire-play/gestao?tab=album', esperaNova: false, nota: 'versão anterior: a tela de hoje' });
   await olhar({ tema, versao: 'anterior', url: '/empire-play/gestao?tab=album&acao=retroativo', esperaNova: false, nota: 'versão anterior + retroativo: a tela de hoje' });
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=musica', esperaNova: false, nota: 'música é a outra tela' });
@@ -936,4 +939,4 @@ if (falhas.length) {
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\nTUDO OK: ${oks} verificações — a tela nova só aparece onde deve (Registrar e Retroativo; Substituir fica na de hoje) a seção O álbum e o editor de faixa (inédita e existente) funcionam, nos temas: ${TEMAS.join(', ')}.`);
+console.log(`\nTUDO OK: ${oks} verificações — a tela nova aparece onde deve (Registrar, Retroativo e Substituir; música e vídeo são outras telas) a seção O álbum e o editor de faixa (inédita e existente) funcionam, nos temas: ${TEMAS.join(', ')}.`);

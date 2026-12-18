@@ -77,44 +77,18 @@ function EmpirePlayGestao() {
     };
   }, [beta, acao, entrada, router]);
 
-  // O `?acao=` sai da URL assim que é aplicado (efeito acima). Para música e vídeo isso é
-  // inofensivo: nenhum atalho DELES vem com `tab` e `acao` juntos (ex.: "Performance" é
-  // `?acao=performance`, sem `tab`, e por isso nunca casa `tab === "video"`). O álbum é o
-  // único que vem com os dois: `?tab=album&acao=substituir`, do Criar. Sem o `acao`, uma
-  // condição do tipo `(!acao || acao === "retroativo")` voltava a casar e a tela nova tomava
-  // o lugar da Gestão de hoje no meio do caminho — medido no navegador: certo aos 0 ms,
-  // trocado aos 750 ms. Então a decisão é travada aqui e não relida da URL.
-  // A entrada-fantasma de uma camada aberta não tem `key`: ela não pode destravar, senão
-  // abrir uma folha dentro da Gestão de hoje trocaria a tela debaixo do jogador.
-  // Limite conhecido: voltar (popstate) para a entrada do Substituir cai no Registrar, porque
-  // o `acao` já saiu dela. A Gestão de hoje faz o mesmo (lê `initialAcao` só ao montar, e lá
-  // ele já não está), então o conteúdo é o mesmo de hoje. Na entrega 3b isso deixa de existir:
-  // os dois modos passam a morar na tela nova.
-  const substituindo = useRef(false);
-  const entradaSubstituindo = useRef<unknown>(null);
-  if (acao === "substituir") {
-    substituindo.current = true;
-    entradaSubstituindo.current = entrada;
-  } else if (
-    typeof entrada === "string" &&
-    typeof entradaSubstituindo.current === "string" &&
-    entrada !== entradaSubstituindo.current
-  ) {
-    substituindo.current = false;
-  }
-
   // Fase 8: no Beta, "Nova música" (entrega 1, 15/12), "Novo vídeo" (entrega 2, 16/12) e "Novo
-  // álbum" — modo Registrar (entrega 3a, 17/12) do Criar abrem as telas NOVAS. Álbum: qualquer
-  // `?tab=album` que não seja o Substituir, `acao=retroativo` incluído (o Retroativo é parte do
-  // Registrar e abre a tela já ligado) — ver a trava logo acima, que é quem decide isso.
-  // Continuam na Gestão de hoje: o Substituir (entrega 3b), o painel de entrada (sem
-  // `tab`) e todo outro `?acao=`, que é onde moram os modais dos atalhos do Criar (editar,
-  // faixa-album, performance, banners, empiretv). Mandá-los para a tela nova quebraria o menu
+  // álbum" (3a, 17/12: Registrar; 3b: Substituir) do Criar abrem as telas NOVAS. Álbum: qualquer
+  // `?tab=album`; `acao=retroativo` abre a tela já com o retroativo ligado e `acao=substituir`
+  // abre no modo Substituir (os dois modos moram em `TelaNovoAlbum`; o modo é estado da tela,
+  // então o `?acao=` sair da URL não muda mais o modo).
+  // Continuam na Gestão de hoje: o painel de entrada (sem `tab`) e todo outro
+  // `?acao=`, que é onde moram os modais dos atalhos do Criar (editar, faixa-album, performance, banners, empiretv). Mandá-los para a tela nova quebraria o menu
   // Criar. A versão anterior nunca chega aqui.
   if (beta && tab === "musica" && !acao) return <TelaNovaMusica artistaInicial={nome} />;
   if (beta && tab === "video" && !acao) return <TelaNovoVideo artistaInicial={nome} />;
-  if (beta && tab === "album" && !substituindo.current) {
-    return <TelaNovoAlbum artistaInicial={nome} retroativoInicial={acao === "retroativo"} />;
+  if (beta && tab === "album") {
+    return <TelaNovoAlbum artistaInicial={nome} retroativoInicial={acao === "retroativo"} modoInicial={acao === "substituir" ? "substituir" : "registrar"} />;
   }
 
   return (
