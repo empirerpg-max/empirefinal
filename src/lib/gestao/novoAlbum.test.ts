@@ -448,7 +448,10 @@ test("casarFocosFaixas: lista de códigos vazia ou undefined = todas sem código
 // Se a aba de hoje tem o editor de material extra no álbum, a tela nova precisa ter também.
 test("o bloco de material extra do álbum existe na tela nova (e com a pasta certa)", () => {
   const hoje = readFileSync("src/components/EmpirePlay/Gestao.tsx", "utf8");
-  const nova = readFileSync("src/components/Gestao/beta/TelaNovoAlbum.tsx", "utf8");
+  // O modo Registrar saiu de TelaNovoAlbum.tsx para RegistrarAlbum.tsx na entrega 3b (a tela
+  // virou hospedeira dos dois modos). Esta trava pegou a mudança no mesmo dia — era o trabalho
+  // dela: avisar que o bloco não está mais onde deveria. Segue o arquivo, não o nome antigo.
+  const nova = readFileSync("src/components/Gestao/beta/RegistrarAlbum.tsx", "utf8");
   // Como é hoje: o editor do álbum grava na pasta "materiaisAlbum".
   expect(hoje).toContain('folderType="materiaisAlbum"');
   expect(nova).toContain("<ExtraMaterialEditor");

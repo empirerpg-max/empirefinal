@@ -638,10 +638,103 @@ Duas coisas vistas na junção, nenhuma da 3a:
   ícones mudou `src/components/Inicio/ListaPraFazer.tsx` além de trocar cor por
   token (nasceu o mapa `TINTA_PRA_FAZER`), e a catraca exige motivo escrito na
   lista `EXCECOES` dela — o motivo ficou no próprio arquivo. Provado no
-  `origin/main` puro, sem nada da 3a: 197 pass / 1 fail. Esperando a decisão do
-  dono sobre quem conserta.
+  `origin/main` puro, sem nada da 3a: 197 pass / 1 fail. Com o "Sim" do dono, o
+  motivo foi escrito e juntado ao main em `fff57760` — 200 pass, consertado.
 - **Um flake meu, consertado** (`6ca26e31`): o roteiro do álbum esperava 2,5 s
   no relógio depois de publicar e reprovava com o app CERTO quando o envio da
   capa + 2 encartes demorava mais. Agora espera a condição — terminou quando o
   recado na tela não é mais de progresso. É o aprendizado 62 mordendo de novo,
   agora no mesmo arquivo que o registrou.
+
+### Entrega 3b construída em 18/12 (Tarefas 1 a 8)
+
+Levantamento: `docs/superpowers/specs/2026-12-18-fase-8-substituir-album-3b.md`.
+Plano: `docs/superpowers/plans/2026-12-18-fase-8-substituir-album-3b.md`
+(8 tarefas, 4 grupos). Decisão do dono na abertura: **os dois modos moram na
+mesma tela**, com o seletor, como é hoje.
+
+Os quatro grupos, um commit cada, com a medição que fechou o grupo:
+
+| Grupo | Commit | O que entrou | Medição |
+| --- | --- | --- | --- |
+| 1 (tarefas 1-2) | `9ebc73bc` | regras puras (`src/lib/gestao/substituirAlbum.ts`, 24 testes) e o seletor de modo virando radiogrupo de teclado | 30/30 no navegador |
+| 2 (tarefas 3-4) | `36cd9577` | busca do álbum lançado e o fim do silêncio quando a lista não carrega | 36/36 |
+| 3 (tarefas 5-6) | `0cdcf8bc` | encarte editável, faixas novas, capa, chart lido sob demanda | 48/48 |
+| 4 (tarefas 7-8) | `859a3f67` | folha "Confirmar alterações", `POST /api/gestao/album/substituir`, as 3 cenas nas auditorias | 46/46 |
+
+**A regra que importa, e o porquê do comentário longo no módulo:** o encarte tem
+três estados, não dois. `encartesFinais` devolve `undefined` quando ninguém
+mexeu (a chave nem vai no corpo do POST — o servidor não toca na coluna) e `[]`
+quando a pessoa apagou tudo (limpa a coluna). São opostos, e trocar um pelo
+outro apaga encarte de álbum alheio. Hoje a tela manda o campo SEMPRE,
+regravando as mesmas URLs — a divergência está registrada no código.
+
+Divergências da 3b em relação à tela de hoje, todas de propósito: o título
+acompanha o modo; o seletor vira radiogrupo acessível (hoje é `<div onClick>`);
+o botão de tirar encarte tem 44 px (hoje 24); erro visível quando a lista ou o
+perfil não carrega (hoje silêncio); o chart só é lido quando há faixa nova.
+
+**Desperdício que a 3b criou e o conserto:** com os dois modos no mesmo
+componente, `useNovoAlbum` rodava também no Substituir — duas leituras do chart
+à toa. `RegistrarAlbum.tsx` foi extraído de `TelaNovoAlbum.tsx` (que virou um
+hospedeiro de 79 linhas: título, seletor e o `?:` entre os dois modos), então o
+hook só roda se o modo dele estiver montado. Medido: o Substituir caiu para a 1
+leitura que a rota já fazia. A trava do material extra, criada na revisão da 3a
+de manhã, pegou essa extração à tarde — era o trabalho dela; passou a apontar
+para o arquivo novo.
+
+**Catracas ao fim da construção:** `anterior-igual` 0 diferenças em 20
+combinações; `gestao-novo-album.mjs` 400/400 nos dois temas; `tv-beta-auditoria`
+61/61 nos dois temas nas 3 cenas novas; `contraste-nao-texto` 0 controle e 0
+ícone nos dois temas; `bun test src/lib/gestao/` 102 pass; `original-intocado`
+202 pass; `rota-sem-cena` e `unslop-detector` verdes; `cor-sem-token --conferir`
+428 (2 abaixo da catraca de 430).
+
+#### Revisão final da entrega 3b (18/12)
+
+Uma revisão só, no fim, como o modo econômico pede. Ela confirmou o essencial
+— as regras puras são fiéis ao `handleSubstituirAlbum` de hoje (mesmas
+mensagens, mesma ordem, mesmos campos), o contrato dos três estados do encarte
+bate com `gestaoController.ts:3252`, `novaCapaUrl: ""` é inofensivo para o
+servidor, e a extração do `RegistrarAlbum.tsx` é mudança de lugar, não de
+comportamento (conferida linha a linha) — e achou cinco coisas. Duas foram
+consertadas no mesmo dia; três ficaram escritas, com o dono decidindo.
+
+**Consertado 1 — as 160 verificações não existiam no repositório.** As medições
+de cada grupo rodaram à mão, em scripts de rascunho, e ninguém conseguiria
+reproduzi-las a partir do projeto — o contrário do que o CLAUDE.md manda. Viraram
+`scripts/navegador/gestao-substituir-album.mjs` (as 77 chamadas de `checar()`
+idênticas byte a byte às dos rascunhos, conferido por `diff`), com etapa na
+esteira. O roteiro da 3a (`gestao-novo-album.mjs`) estava na mesma situação e
+também ganhou a sua etapa: as entregas 1 e 2 puseram a delas, a 3a tinha ficado
+de fora.
+
+**Consertado 2 — trocar de modo apagava o que já tinha sido digitado.** Na tela
+de hoje os dois formulários moram no mesmo componente, então ir ao outro modo e
+voltar devolve tudo. Na 3b, com um componente por modo, quem tivesse preenchido
+12 faixas e encostasse em "Substituir nos Charts" perdia o formulário inteiro,
+sem aviso — e bastava uma seta do teclado com o seletor em foco. Conserto: os
+DOIS modos ficam montados o tempo todo (o que está fora da tela desenha `null`,
+e por isso guarda o preenchido), e cada um recebe `ativo`; `jaAtivou`, nos dois
+hooks, libera as leituras na primeira vez que o modo aparece e nunca mais
+desliga. Resolve de quebra o segundo achado da revisão (cada troca de modo
+relia a planilha). Provado pelo grupo 5 do roteiro, 12 verificações por tema:
+o título e a faixa voltam preenchidos, o álbum escolhido volta escolhido, e as
+leituras são contadas **em relação à casca** — que, medida ali mesmo abrindo
+`?tab=musica`, já lê `musicas-em-chart` e `meus-albuns` uma vez com nenhum dos
+modos montado. (Escrevendo esse grupo eu repeti o aprendizado 65 e medi por
+número absoluto: três falsas falhas.)
+
+**Pendências escritas, para o dono decidir:**
+
+- **O modo não sobrevive a sair da rota e voltar.** Dentro da tela ele persiste
+  (o `?acao=` sumir da URL não mexe nele), mas quem abre o Substituir, navega
+  para outra rota e volta cai no Registrar: o `?acao=` já não está na URL e o
+  `modoInicial` volta ao padrão. O plano dizia que a 3b resolvia isso; resolve
+  só a parte de dentro da tela. O comentário da rota passou a dizer a verdade.
+- **Jogador sem id de login** vê "Você ainda não tem álbum lançado para
+  substituir" em vez de um recado de erro — a mesma falha disfarçada que a
+  entrega foi matar, por outro caminho. A revisão classificou como mínima.
+- As cinco do levantamento continuam de pé (duplicata impeditiva, quantidade que
+  apaga o preenchido, "Trocar" que não limpa, `toLowerCase` no filtro, leitura
+  dupla de `user/me`).
