@@ -689,3 +689,52 @@ combinações; `gestao-novo-album.mjs` 400/400 nos dois temas; `tv-beta-auditori
 ícone nos dois temas; `bun test src/lib/gestao/` 102 pass; `original-intocado`
 202 pass; `rota-sem-cena` e `unslop-detector` verdes; `cor-sem-token --conferir`
 428 (2 abaixo da catraca de 430).
+
+#### Revisão final da entrega 3b (18/12)
+
+Uma revisão só, no fim, como o modo econômico pede. Ela confirmou o essencial
+— as regras puras são fiéis ao `handleSubstituirAlbum` de hoje (mesmas
+mensagens, mesma ordem, mesmos campos), o contrato dos três estados do encarte
+bate com `gestaoController.ts:3252`, `novaCapaUrl: ""` é inofensivo para o
+servidor, e a extração do `RegistrarAlbum.tsx` é mudança de lugar, não de
+comportamento (conferida linha a linha) — e achou cinco coisas. Duas foram
+consertadas no mesmo dia; três ficaram escritas, com o dono decidindo.
+
+**Consertado 1 — as 160 verificações não existiam no repositório.** As medições
+de cada grupo rodaram à mão, em scripts de rascunho, e ninguém conseguiria
+reproduzi-las a partir do projeto — o contrário do que o CLAUDE.md manda. Viraram
+`scripts/navegador/gestao-substituir-album.mjs` (as 77 chamadas de `checar()`
+idênticas byte a byte às dos rascunhos, conferido por `diff`), com etapa na
+esteira. O roteiro da 3a (`gestao-novo-album.mjs`) estava na mesma situação e
+também ganhou a sua etapa: as entregas 1 e 2 puseram a delas, a 3a tinha ficado
+de fora.
+
+**Consertado 2 — trocar de modo apagava o que já tinha sido digitado.** Na tela
+de hoje os dois formulários moram no mesmo componente, então ir ao outro modo e
+voltar devolve tudo. Na 3b, com um componente por modo, quem tivesse preenchido
+12 faixas e encostasse em "Substituir nos Charts" perdia o formulário inteiro,
+sem aviso — e bastava uma seta do teclado com o seletor em foco. Conserto: os
+DOIS modos ficam montados o tempo todo (o que está fora da tela desenha `null`,
+e por isso guarda o preenchido), e cada um recebe `ativo`; `jaAtivou`, nos dois
+hooks, libera as leituras na primeira vez que o modo aparece e nunca mais
+desliga. Resolve de quebra o segundo achado da revisão (cada troca de modo
+relia a planilha). Provado pelo grupo 5 do roteiro, 12 verificações por tema:
+o título e a faixa voltam preenchidos, o álbum escolhido volta escolhido, e as
+leituras são contadas **em relação à casca** — que, medida ali mesmo abrindo
+`?tab=musica`, já lê `musicas-em-chart` e `meus-albuns` uma vez com nenhum dos
+modos montado. (Escrevendo esse grupo eu repeti o aprendizado 65 e medi por
+número absoluto: três falsas falhas.)
+
+**Pendências escritas, para o dono decidir:**
+
+- **O modo não sobrevive a sair da rota e voltar.** Dentro da tela ele persiste
+  (o `?acao=` sumir da URL não mexe nele), mas quem abre o Substituir, navega
+  para outra rota e volta cai no Registrar: o `?acao=` já não está na URL e o
+  `modoInicial` volta ao padrão. O plano dizia que a 3b resolvia isso; resolve
+  só a parte de dentro da tela. O comentário da rota passou a dizer a verdade.
+- **Jogador sem id de login** vê "Você ainda não tem álbum lançado para
+  substituir" em vez de um recado de erro — a mesma falha disfarçada que a
+  entrega foi matar, por outro caminho. A revisão classificou como mínima.
+- As cinco do levantamento continuam de pé (duplicata impeditiva, quantidade que
+  apaga o preenchido, "Trocar" que não limpa, `toLowerCase` no filtro, leitura
+  dupla de `user/me`).

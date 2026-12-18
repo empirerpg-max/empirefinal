@@ -2,8 +2,12 @@
 // "Registrar novo"/"Retroativo" (entrega 3a, `RegistrarAlbum`) e "Substituir nos Charts"
 // (entrega 3b, `SubstituirAlbum`). O seletor "O que você quer fazer?" troca entre eles.
 //
-// Cada modo vive no seu arquivo porque um hook só roda se o componente dele estiver montado:
-// juntos, o `useNovoAlbum` lia as músicas em chart e o perfil mesmo no modo Substituir.
+// Cada modo vive no seu arquivo, e os DOIS ficam montados o tempo todo: o modo que não está na
+// tela desenha `null` mas guarda o que o jogador já preencheu, então trocar de modo e voltar
+// devolve tudo — é o que a tela de hoje faz, onde os dois formulários moram no mesmo componente.
+// Para isso não custar leitura de planilha, cada modo recebe `ativo` e só lê quando aparece pela
+// primeira vez (ver `jaAtivou` nos dois hooks); antes dessa tranca, o `useNovoAlbum` lia as
+// músicas em chart e o perfil mesmo com o Substituir na tela.
 //
 // A tela de hoje NÃO pode ser editada (catraca `original-intocado`).
 import { useState, type KeyboardEvent } from "react";
@@ -69,11 +73,8 @@ export function TelaNovoAlbum({
         </div>
       </Secao>
 
-      {modo === "substituir" ? (
-        <SubstituirAlbum />
-      ) : (
-        <RegistrarAlbum artistaInicial={artistaInicial} retroativoInicial={retroativoInicial} />
-      )}
+      <SubstituirAlbum ativo={modo === "substituir"} />
+      <RegistrarAlbum ativo={modo === "registrar"} artistaInicial={artistaInicial} retroativoInicial={retroativoInicial} />
     </div>
   );
 }

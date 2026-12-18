@@ -83,9 +83,18 @@ export type EstadoNovoAlbum = {
   publicar: () => Promise<void>;
 };
 
-export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false): EstadoNovoAlbum {
+export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false, ativo = true): EstadoNovoAlbum {
   const { user } = useTelegramUser();
   const tgId = user?.id ? String(user.id) : "";
+  // `ativo` = este modo é o que está na tela. O outro modo continua MONTADO (é o que preserva o
+  // que o jogador já preencheu quando ele troca de modo e volta, exatamente como a tela de hoje
+  // faz, onde os dois formulários vivem no mesmo componente), mas um modo que ninguém está vendo
+  // não pode gastar leitura da planilha. `jaAtivou` liga as leituras na primeira vez que o modo
+  // aparece e NUNCA volta a desligar: voltar para ele não relê nada.
+  const [jaAtivou, setJaAtivou] = useState(ativo);
+  useEffect(() => {
+    if (ativo) setJaAtivou(true);
+  }, [ativo]);
   const [artista, setArtista] = useState(artistaInicial ?? "");
   const [artistasDoJogador, setArtistasDoJogador] = useState<string[]>([]);
   const [carregandoPerfil, setCarregandoPerfil] = useState(true);
@@ -239,6 +248,7 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
   // catálogo das entregas 1 e 2 já faz (e o dono aprovou nelas). É a única diferença de
   // comportamento desta parte; tudo o mais é cópia.
   useEffect(() => {
+    if (!jaAtivou) return;
     let vivo = true;
     setCarregandoChart(true);
     fetch("/api/gestao/musicas-em-chart")
@@ -262,11 +272,12 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
     return () => {
       vivo = false;
     };
-  }, [tentativaChart]);
+  }, [tentativaChart, jaAtivou]);
 
   // Catálogo inteiro só para os NOMES de artistas das sugestões de participante (como `knownArtists`
   // da tela de hoje, ~linha 528). Falha aqui é silenciosa: o campo ainda sugere os artistas da planilha.
   useEffect(() => {
+    if (!jaAtivou) return;
     let vivo = true;
     fetch("/api/empire-play/musicas")
       .then((res) => (res.ok ? res.json() : []))
@@ -279,7 +290,7 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [jaAtivou]);
 
   const musicasChart = useMemo(() => {
     const meus = new Set(artistasDoJogador.map((a) => normalizeNome(a)));
@@ -294,6 +305,7 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
 
   // Mesma leitura do perfil da tela de hoje e das entregas 1 e 2.
   useEffect(() => {
+    if (!jaAtivou) return;
     let vivo = true;
     if (!tgId) {
       setCarregandoPerfil(false);
@@ -316,7 +328,7 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
     return () => {
       vivo = false;
     };
-  }, [tgId, artistaInicial]);
+  }, [tgId, artistaInicial, jaAtivou]);
 
   return {
     artista, setArtista, artistasDoJogador, carregandoPerfil, titulo, setTitulo, tipo, setTipo,

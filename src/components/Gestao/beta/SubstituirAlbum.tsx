@@ -32,10 +32,13 @@ const CAMPO_NUMERO =
 
 const ROTULO = "block text-[12px] font-bold uppercase tracking-wider text-texto-secundario";
 
-export function SubstituirAlbum() {
-  const e = useSubstituirAlbum();
+export function SubstituirAlbum({ ativo = true }: { ativo?: boolean }) {
+  const e = useSubstituirAlbum(ativo);
   const consulta = e.consulta.trim();
   const resultados = consulta ? e.albuns.filter((a) => a.label.toLowerCase().includes(consulta.toLowerCase())) : [];
+
+  // Igual ao Registrar: desligado não desenha nada e continua montado, guardando o preenchido.
+  if (!ativo) return null;
 
   return (
     <>

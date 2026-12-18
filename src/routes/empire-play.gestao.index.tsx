@@ -81,7 +81,10 @@ function EmpirePlayGestao() {
   // álbum" (3a, 17/12: Registrar; 3b: Substituir) do Criar abrem as telas NOVAS. Álbum: qualquer
   // `?tab=album`; `acao=retroativo` abre a tela já com o retroativo ligado e `acao=substituir`
   // abre no modo Substituir (os dois modos moram em `TelaNovoAlbum`; o modo é estado da tela,
-  // então o `?acao=` sair da URL não muda mais o modo).
+  // então o `?acao=` sair da URL — o efeito acima o tira com `replaceState` — não muda mais o
+  // modo). LIMITE, escrito porque é fácil achar o contrário: isso vale enquanto a rota continuar
+  // montada. Quem abre o Substituir, navega para OUTRA rota e volta cai no Registrar, porque o
+  // `?acao=` já não está na URL e `modoInicial` volta ao padrão.
   // Continuam na Gestão de hoje: o painel de entrada (sem `tab`) e todo outro
   // `?acao=`, que é onde moram os modais dos atalhos do Criar (editar, faixa-album, performance, banners, empiretv). Mandá-los para a tela nova quebraria o menu
   // Criar. A versão anterior nunca chega aqui.

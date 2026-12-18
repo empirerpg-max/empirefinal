@@ -393,6 +393,10 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # hoje), as seções, a folha de músicas, o recorte 16:9, o duplo aviso e que o Publicar manda UM POST
   # com os campos certos nos dois endpoints (vídeo e Empire TV pendente). Roda nos dois temas.
   etapa "novo vídeo no Beta (fase 8)" node scripts/navegador/gestao-novo-video.mjs
+  # Fase 8, entrega 3a: a tela "Novo álbum" do Beta (modo Registrar, com retroativo e material
+  # antigo). Prova as seções, o editor de faixa (inédita e existente), o multidisco, a folha de
+  # confirmação e o Publicar — um POST só, corpo igual ao da tela de hoje. Roda nos dois temas.
+  etapa "novo álbum no Beta (fase 8)" node scripts/navegador/gestao-novo-album.mjs
   # Fase 8, entrega 3b: o modo "Substituir nos Charts" da tela "Novo álbum" do Beta. Prova a troca
   # de modo (pela URL, no clique e pelo teclado), a busca só dos álbuns do próprio jogador com erro
   # visível quando a lista ou o perfil não carrega, o encarte/capa/faixas novas com o chart lido só

@@ -9,7 +9,9 @@
 //   3. encarte atual editável (alvo de toque, rótulo, remover), faixas novas (0..30), capa, e o chart
 //      lido SOB DEMANDA (só depois da primeira faixa nova), com a faixa existente achando a música do chart;
 //   4. folha de confirmação, corpo do POST campo a campo (encarte intocado não vai; limpo manda []),
-//      validação de título, e a recusa do servidor aparecendo INTEIRA sem soltar o álbum.
+//      validação de título, e a recusa do servidor aparecendo INTEIRA sem soltar o álbum;
+//   5. trocar de modo NÃO apaga o que já foi preenchido (nos dois sentidos) e o modo que está fora
+//      da tela não gasta leitura de planilha — nem na abertura, nem quando se vai e volta.
 //
 // Roda nos dois temas (variável de ambiente TEMA: 'escuro' | 'claro'; sem ela, os dois).
 // Esperas por CONDIÇÃO (aprendizado 62): só ficam os waitForTimeout curtos de assentamento de render.
@@ -70,6 +72,17 @@ function dadosG4({ resposta = null } = {}) {
       try { reg.posts.push(req.postDataJSON()); } catch { reg.posts.push(null); }
       return resposta ?? { success: true, data: { codigosFaixasIneditas: [] } };
     },
+  } };
+}
+
+// ---- grupo 5: conta quantas vezes cada leitura de planilha aconteceu ----
+function dadosG5() {
+  const n = { chart: 0, albuns: 0, perfil: 0 };
+  return { n, mapa: {
+    ...BASE_DADOS,
+    '/api/user/me': (req) => { n.perfil += 1; return { success: true, data: { artistName: ARTISTA, associatedArtists: [ARTISTA] } }; },
+    '/api/gestao/musicas-em-chart': (req) => { n.chart += 1; return { success: true, data: [] }; },
+    '/api/gestao/meus-albuns': (req) => { n.albuns += 1; return { success: true, data: ALBUNS_G3 }; },
   } };
 }
 
@@ -457,11 +470,90 @@ async function grupo4(tema) {
   }
 }
 
+// Grupo 5: os dois modos ficam MONTADOS (o de fora desenha `null`), que é o que preserva o
+// preenchido quando o jogador troca de modo — a tela de hoje faz igual, com os dois formulários no
+// mesmo componente. E montado não pode significar lendo: cada modo só lê quando aparece pela
+// primeira vez, e voltar a ele não relê (contadores em `dadosG5`).
+async function grupo5(tema) {
+  // A casca da Gestão no Beta já lê `musicas-em-chart` e `meus-albuns` UMA vez por abertura, com
+  // nenhum dos dois modos montado. Essa base é medida aqui mesmo (abrindo ?tab=musica, que é outra
+  // tela) para a conta ser sempre RELATIVA ao que já havia — aprendizado 65; medir por número
+  // absoluto dá falsa falha e foi exatamente o erro cometido ao escrever este grupo.
+  const base = await (async () => {
+    const { n, mapa } = dadosG5();
+    const r = await abrirPagina(browser, { largura: 390, altura: 844, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados: mapa });
+    await r.page.goto(BASE_PADRAO + '/empire-play/gestao?tab=musica', { waitUntil: 'domcontentloaded' });
+    await r.page.waitForSelector('[data-tela]', { timeout: 30000 }).catch(() => {});
+    await r.page.waitForTimeout(1500);
+    await r.ctx.close();
+    return { chart: n.chart, albuns: n.albuns };
+  })();
+
+  const trocar = async (page, qual) => {
+    await page.locator(`[data-seletor="modo-album"] [data-modo="${qual}"]`).click();
+    await page.waitForTimeout(500);
+  };
+
+  // 1) Abrindo no Registrar, o Substituir montado não leu os álbuns; e o preenchido sobrevive à
+  //    ida e volta ao outro modo.
+  {
+    const { n, mapa } = dadosG5();
+    const r = await abrirPagina(browser, { largura: 390, altura: 844, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados: mapa });
+    await temaClaro(r.ctx, tema);
+    const { page, ctx } = r;
+    await page.goto(BASE_PADRAO + '/empire-play/gestao?tab=album', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-tela="novo-album"]', { timeout: 30000 });
+    const tela = page.locator('[data-tela="novo-album"]');
+    await tela.getByRole('textbox', { name: 'Título do Álbum' }).waitFor({ timeout: 20000 });
+    await page.waitForTimeout(800);
+    checar(n.albuns === base.albuns, `${tema} abrindo no Registrar, o Substituir montado NÃO lê os álbuns (${base.albuns} da casca, ${n.albuns} no total)`);
+    const chartNaAbertura = n.chart;
+    checar(chartNaAbertura === base.chart + 1, `${tema} o Registrar, esse sim, leu o chart na abertura (${base.chart} da casca, ${chartNaAbertura} no total)`);
+
+    await tela.getByRole('textbox', { name: 'Título do Álbum' }).fill('Disco de Teste');
+    await tela.locator('[data-faixa="1"]').getByRole('textbox', { name: 'Título da faixa #1' }).fill('Primeira Faixa');
+    await trocar(page, 'substituir');
+    checar((await tela.getByRole('textbox', { name: 'Título do Álbum' }).count()) === 0, `${tema} com o Substituir na tela, o formulário do Registrar não aparece`);
+    await trocar(page, 'registrar');
+    checar((await tela.getByRole('textbox', { name: 'Título do Álbum' }).inputValue()) === 'Disco de Teste', `${tema} voltar ao Registrar devolve o título digitado (veio "${await tela.getByRole('textbox', { name: 'Título do Álbum' }).inputValue()}")`);
+    checar((await tela.locator('[data-faixa="1"]').getByRole('textbox', { name: 'Título da faixa #1' }).inputValue()) === 'Primeira Faixa', `${tema} e devolve também a faixa 1 preenchida`);
+    checar(n.chart === chartNaAbertura, `${tema} a ida e volta NÃO relê o chart (${chartNaAbertura} na abertura, ${n.chart} no fim)`);
+    checar(n.albuns === base.albuns + 1, `${tema} o Substituir leu os álbuns UMA vez, quando apareceu (${base.albuns} da casca, ${n.albuns} no total)`);
+    await ctx.close();
+  }
+
+  // 2) Abrindo no Substituir, o Registrar montado não leu o chart; e o álbum escolhido sobrevive.
+  {
+    const { n, mapa } = dadosG5();
+    const r = await abrirPagina(browser, { largura: 390, altura: 844, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados: mapa });
+    await temaClaro(r.ctx, tema);
+    const { page, ctx } = r;
+    await page.goto(BASE_PADRAO + '/empire-play/gestao?tab=album&acao=substituir', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-bloco="album"]').waitFor({ timeout: 30000 });
+    await page.waitForTimeout(800);
+    checar(n.chart === base.chart, `${tema} abrindo no Substituir, o Registrar montado NÃO lê o chart (${base.chart} da casca, ${n.chart} no total)`);
+    checar(n.albuns === base.albuns + 1, `${tema} o Substituir, esse sim, leu os álbuns na abertura (${base.albuns} da casca, ${n.albuns} no total)`);
+
+    await escolher(page, 'Com Encarte');
+    const escolhido = await page.locator('[data-album-escolhido]').textContent();
+    await trocar(page, 'registrar');
+    checar((await page.locator('[data-album-escolhido]').count()) === 0, `${tema} com o Registrar na tela, o álbum escolhido não aparece`);
+    await trocar(page, 'substituir');
+    checar((await page.locator('[data-album-escolhido]').textContent()) === escolhido, `${tema} voltar ao Substituir devolve o álbum escolhido (${escolhido})`);
+    const albunsAteAqui = n.albuns;
+    await trocar(page, 'registrar');
+    await trocar(page, 'substituir');
+    checar(n.albuns === albunsAteAqui, `${tema} ir e voltar de novo NÃO relê os álbuns (${albunsAteAqui} antes, ${n.albuns} depois)`);
+    await ctx.close();
+  }
+}
+
 for (const tema of TEMAS) {
   await grupo1(tema);
   await grupo2(tema);
   await grupo3(tema);
   await grupo4(tema);
+  await grupo5(tema);
 }
 
 await browser.close();
@@ -470,4 +562,4 @@ if (falhas.length) {
   for (const f of falhas) console.log(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\nTUDO OK: ${ok} verificações — o modo Substituir do Novo álbum: troca de modo (URL, clique e teclado), busca só dos álbuns do jogador com erro e vazios honestos, encarte/capa/faixas novas com o chart lido sob demanda, e a folha com o corpo do POST e as recusas do servidor, nos temas: ${TEMAS.join(', ')}.`);
+console.log(`\nTUDO OK: ${ok} verificações — o modo Substituir do Novo álbum: troca de modo (URL, clique e teclado), busca só dos álbuns do jogador com erro e vazios honestos, encarte/capa/faixas novas com o chart lido sob demanda, a folha com o corpo do POST e as recusas do servidor, e a troca de modo que não apaga o preenchido nem relê planilha, nos temas: ${TEMAS.join(', ')}.`);

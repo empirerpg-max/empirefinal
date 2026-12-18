@@ -75,9 +75,18 @@ export type EstadoSubstituirAlbum = {
   salvar: () => Promise<void>;
 };
 
-export function useSubstituirAlbum(): EstadoSubstituirAlbum {
+export function useSubstituirAlbum(ativo = true): EstadoSubstituirAlbum {
   const { user } = useTelegramUser();
   const tgId = user?.id ? String(user.id) : "";
+  // Mesmo acordo do `useNovoAlbum`: o modo que não está na tela continua montado (preserva o que
+  // já foi preenchido quando o jogador troca de modo e volta) e não lê nada até aparecer pela
+  // primeira vez. O chart e o catálogo já têm a sua própria tranca (`pedirChart`, que só liga
+  // quando existe faixa nova, e faixa nova só entra com o modo na tela), então aqui bastam as
+  // duas leituras que acontecem sozinhas na abertura: os álbuns e o perfil.
+  const [jaAtivou, setJaAtivou] = useState(ativo);
+  useEffect(() => {
+    if (ativo) setJaAtivou(true);
+  }, [ativo]);
   const [artistasDoJogador, setArtistasDoJogador] = useState<string[]>([]);
   const [carregandoPerfil, setCarregandoPerfil] = useState(true);
   const [erroPerfil, setErroPerfil] = useState(false);
@@ -119,6 +128,7 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   // eternamente vazia — o jogador não sabe se não tem álbum ou se o app não conseguiu ler. Aqui a
   // falha vira erro visível com "tentar de novo" (mesmo padrão de `musicas-em-chart` no Novo álbum).
   useEffect(() => {
+    if (!jaAtivou) return;
     let vivo = true;
     setCarregandoAlbuns(true);
     fetch("/api/gestao/meus-albuns")
@@ -142,10 +152,11 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
     return () => {
       vivo = false;
     };
-  }, [tentativa]);
+  }, [tentativa, jaAtivou]);
 
   // Mesma leitura do perfil do `useNovoAlbum`.
   useEffect(() => {
+    if (!jaAtivou) return;
     let vivo = true;
     if (!tgId) {
       setCarregandoPerfil(false);
@@ -174,7 +185,7 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
     return () => {
       vivo = false;
     };
-  }, [tgId, tentativa]);
+  }, [tgId, tentativa, jaAtivou]);
 
   // Prévia da capa: deriva do arquivo (como `useNovoAlbum`) e solta a URL antiga.
   useEffect(() => {

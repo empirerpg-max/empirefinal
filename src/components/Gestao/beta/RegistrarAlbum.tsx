@@ -35,11 +35,16 @@ const CAMPO_NUMERO =
 
 const discoDe = (d?: number) => (d && d > 0 ? d : 1);
 
-export function RegistrarAlbum({ artistaInicial, retroativoInicial = false }: { artistaInicial?: string; retroativoInicial?: boolean }) {
-  const e = useNovoAlbum(artistaInicial, retroativoInicial);
+export function RegistrarAlbum({ artistaInicial, retroativoInicial = false, ativo = true }: { artistaInicial?: string; retroativoInicial?: boolean; ativo?: boolean }) {
+  const e = useNovoAlbum(artistaInicial, retroativoInicial, ativo);
   const [artistaAberto, setArtistaAberto] = useState(false);
   const multidisco = TIPOS_ALBUM_MULTIDISCO.includes(e.tipo);
   const semVinculo = !e.carregandoPerfil && e.artistasDoJogador.length === 0;
+
+  // Desligado, este modo não desenha nada — mas segue montado, então o que o jogador preencheu
+  // continua aqui quando ele voltar. Os hooks acima rodam antes deste `return`, como a regra dos
+  // hooks exige; quem não roda são as leituras, trancadas pelo `ativo`.
+  if (!ativo) return null;
 
   return (
     <>
