@@ -386,7 +386,7 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 362 | Criar | 390px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 363 | Criar | 390px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 364 | Criar | 390px album-registrar: sem erro no console | ok |
-| 365 | Criar | 390px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/001-390px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
+| 365 | Criar | 390px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album&acao=substituir","okTela":true,"semFolhaCriar":true} ([print](falhas/001-390px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
 | 366 | Criar | 390px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 367 | Criar | 390px album-substituir: sem erro no console | ok |
 | 368 | Criar | 390px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
@@ -463,7 +463,7 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 439 | Criar | 768px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 440 | Criar | 768px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 441 | Criar | 768px album-registrar: sem erro no console | ok |
-| 442 | Criar | 768px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/006-768px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
+| 442 | Criar | 768px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album&acao=substituir","okTela":true,"semFolhaCriar":true} ([print](falhas/006-768px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
 | 443 | Criar | 768px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 444 | Criar | 768px album-substituir: sem erro no console | ok |
 | 445 | Criar | 768px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
@@ -540,7 +540,7 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 516 | Criar | 1300px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 517 | Criar | 1300px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 518 | Criar | 1300px album-registrar: sem erro no console | ok |
-| 519 | Criar | 1300px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/011-1300px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-su.png)) |
+| 519 | Criar | 1300px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album&acao=substituir","okTela":true,"semFolhaCriar":true} ([print](falhas/011-1300px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-su.png)) |
 | 520 | Criar | 1300px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 521 | Criar | 1300px album-substituir: sem erro no console | ok |
 | 522 | Criar | 1300px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
@@ -626,7 +626,7 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 602 | Meu Império | 390px linha "Meus lançamentos" mostra a tela dela (MEUS LANÇAMENTOS) | ok |
 | 603 | Meu Império | 390px "Meus lançamentos": voltar → /perfil | ok |
 | 604 | Meu Império | 390px linha "Meus Spotlight Banners" → /empire-play/gestao | ok |
-| 605 | Meu Império | 390px linha "Meus Spotlight Banners" mostra a tela dela (CENTRAL DO GRAVADOR) | ok |
+| 605 | Meu Império | 390px linha "Meus Spotlight Banners" mostra a tela dela (Cadastre músicas, vídeos) | ok |
 | 606 | Meu Império | 390px "Meus Spotlight Banners": voltar → /perfil | ok |
 | 607 | Meu Império | 390px linha "Indicar" → /premiacoes/indicar | ok |
 | 608 | Meu Império | 390px linha "Indicar" mostra a tela dela (Indique seus materiais) | ok |
@@ -696,7 +696,7 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 672 | Meu Império | 1300px linha "Meus lançamentos" mostra a tela dela (MEUS LANÇAMENTOS) | ok |
 | 673 | Meu Império | 1300px "Meus lançamentos": voltar → /perfil | ok |
 | 674 | Meu Império | 1300px linha "Meus Spotlight Banners" → /empire-play/gestao | ok |
-| 675 | Meu Império | 1300px linha "Meus Spotlight Banners" mostra a tela dela (CENTRAL DO GRAVADOR) | ok |
+| 675 | Meu Império | 1300px linha "Meus Spotlight Banners" mostra a tela dela (Cadastre músicas, vídeos) | ok |
 | 676 | Meu Império | 1300px "Meus Spotlight Banners": voltar → /perfil | ok |
 | 677 | Meu Império | 1300px linha "Indicar" → /premiacoes/indicar | ok |
 | 678 | Meu Império | 1300px linha "Indicar" mostra a tela dela (Indique seus materiais) | ok |

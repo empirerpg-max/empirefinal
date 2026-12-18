@@ -68,7 +68,7 @@ export function TelaGestaoInicio({ nome }: { nome?: string }) {
               data-atalho={a.tab}
               className={classePilula(false)}
             >
-              <span className="relative z-[2]">{a.rotulo}</span>
+              <span className="relative z-[2] min-w-0 truncate">{a.rotulo}</span>
             </Link>
           </div>
         ))}

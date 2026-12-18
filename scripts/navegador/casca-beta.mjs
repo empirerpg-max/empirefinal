@@ -83,6 +83,9 @@ async function novaPagina({ width = 390, height = 800, versao = 'beta', admin = 
     ...DADOS_PADRAO,
     '/api/notificacoes': { success: true, data: { items: naoLidas ? [NOTIFICACAO] : [], unreadCount: naoLidas } },
     '/api/social/posts': (req) => (req.method() === 'GET' ? (comPost ? [POST] : []) : { success: true }),
+    // "Substituir nos Charts" (tela nova do Beta) lê os álbuns do jogador; sem dados ela mostra o erro de leitura e loga no console.
+    '/api/user/me': { success: true, data: { artistName: 'Artista Teste', telegramId: 'jogador-teste', playerName: 'João', associatedArtists: ['Artista Teste'] } },
+    '/api/gestao/meus-albuns': { success: true, data: [{ topicId: 'T1', label: 'Artista Teste - Midnights', artist: 'Artista Teste', title: 'Midnights', capaUrl: '', encarte: [] }] },
     ...(perfis ? { '/api/social/perfis': [{ telegramId: 'Todos', artista: 'Perfil Teste', rede: 'Instagram', handle: 'teste', foto: '' }] } : {}),
   });
   return p;
@@ -320,12 +323,16 @@ const G = '/empire-play/gestao';
 const txt = (p) => p.evaluate(() => document.body.innerText);
 const tituloForm = (t) => async (p) => (await p.locator('h2', { hasText: new RegExp('^' + t + '$', 'i') }).count()) > 0 && !(await txt(p)).includes('CENTRAL DO GRAVADOR');
 const temTexto = (re) => async (p) => re.test(await txt(p));
+// Fase 8: no Beta (estes blocos só rodam no Beta) as abas de cadastro abrem as telas NOVAS, pela marca delas — não mais as
+// marcas da Gestao.tsx. A versão anterior segue na tela de hoje e é conferida em gestao-nova-musica/novo-video/novo-album.mjs.
+const telaNova = (marca) => async (p) => (await p.locator(`[data-tela="${marca}"]`).count()) === 1;
+const retroAtivo = async (p) => /Álbum retroativo:/.test(await txt(p));
 const ITENS_CRIAR = [
-  { id: 'musica', url: `${G}?tab=musica`, ok: tituloForm('Nova Música') },
-  { id: 'video', url: `${G}?tab=video`, ok: tituloForm('Novo Vídeo') },
-  { id: 'album-registrar', via: 'album', url: `${G}?tab=album`, ok: async (p) => (await tituloForm('Novo Álbum')(p)) && /Ativar →/i.test(await txt(p)) },
-  { id: 'album-substituir', via: 'album', url: `${G}?tab=album&acao=substituir`, ok: async (p) => (await tituloForm('Novo Álbum')(p)) && await p.evaluate(() => { const s = [...document.querySelectorAll('span')].find((e) => e.textContent === 'Substituir nos Charts'); return !!s && s.parentElement.className.includes('border-emerald-500 '); }) },
-  { id: 'album-retroativo', via: 'album', url: `${G}?tab=album&acao=retroativo`, ok: async (p) => (await tituloForm('Novo Álbum')(p)) && /Ativado ✓/i.test(await txt(p)) && /DATA REAL DE LANÇAMENTO/i.test(await txt(p)) },
+  { id: 'musica', url: `${G}?tab=musica`, ok: telaNova('nova-musica') },
+  { id: 'video', url: `${G}?tab=video`, ok: telaNova('novo-video') },
+  { id: 'album-registrar', via: 'album', url: `${G}?tab=album`, ok: async (p) => (await telaNova('novo-album')(p)) && !(await retroAtivo(p)) },
+  { id: 'album-substituir', via: 'album', url: `${G}?tab=album&acao=substituir`, ok: telaNova('substituir-album') },
+  { id: 'album-retroativo', via: 'album', url: `${G}?tab=album&acao=retroativo`, fica: true, ok: async (p) => (await telaNova('novo-album')(p)) && (await retroAtivo(p)) },
   { id: 'presave-nova', via: 'presave', url: '/empire-play/gestao-presave?aba=nova', ok: async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible() },
   { id: 'presave-minhas', via: 'presave', url: '/empire-play/gestao-presave?aba=minhas', ok: async (p) => (await p.locator('#minhas-campanhas').count()) === 1 },
   { id: 'post', url: '/social?novo=1', ok: temTexto(/Lançar Hype/i), perfis: true },
@@ -360,7 +367,7 @@ if (quer('criar')) {
       const okTela = await it.ok(p);
       const h = await estadoHist(p);
       const semFolhaCriar = (await p.locator('[role=dialog][aria-label="Criar"]').count()) === 0;
-      await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === semAcao(it.url) && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
+      await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === (it.fica ? it.url : semAcao(it.url)) && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
       if (!it.semRota) {
         for (let i = 0; i < (it.voltas || 1); i++) { await p.goBack(); await p.waitForTimeout(800); }
         const v = await estadoHist(p);
@@ -668,10 +675,10 @@ if (quer('links')) {
   const LINKS = [
     ['/empire-play/forum?tab=musicas&id=abc', (p) => temTexto(/Tópico de Teste/)(p), '/empire-play/forum?tab=musicas&id=abc'],
     ['/social?postId=p1', async (p) => (await p.getByRole('heading', { name: 'Comentários' }).isVisible()) && /Post de teste p1/.test(await txt(p)), '/social?postId=p1'],
-    [`${G}?tab=album&nome=Teste`, tituloForm('Novo Álbum'), `${G}?tab=album&nome=Teste`],
+    [`${G}?tab=album&nome=Teste`, telaNova('novo-album'), `${G}?tab=album&nome=Teste`],
     [`${G}?acao=xyz`, temTexto(/Cadastre músicas, vídeos/), (u) => u.startsWith(G)],
     [`${G}?acao=editar`, temTexto(/EDITAR LANÇAMENTOS/), G],
-    [`${G}?tab=musica`, tituloForm('Nova Música'), `${G}?tab=musica`],
+    [`${G}?tab=musica`, telaNova('nova-musica'), `${G}?tab=musica`],
     ['/empire-play/gestao-presave?aba=nova', async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), '/empire-play/gestao-presave?aba=nova'],
     ['/social?aba=News', async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible(), '/social?aba=News'],
     ['/acervo?aba=entrevistas', temTexto(/ENTREVISTAS/i), '/acervo?aba=entrevistas'],
