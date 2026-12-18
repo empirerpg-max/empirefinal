@@ -101,6 +101,15 @@ export function aoTrocarTipoAlbum(faixas: FaixaAlbum[], novoTipo: string): Faixa
   return recalcularOrdemPorDisco(faixas.map((f) => ({ ...f, disco: 1 })));
 }
 
+/**
+ * Gestao.tsx:3143-3147 — trocar (ou soltar) o álbum escolhido no "Substituir nos Charts" NÃO mexe
+ * nas faixas novas: ninguém perde o que já digitou. Só o álbum muda; o encarte atual acompanha o
+ * álbum novo na tela (`useSubstituirAlbum`), pois vem da lista de álbuns, não do formulário.
+ */
+export function aoTrocarAlbum(f: FormularioSubstituir, album: AlbumEscolhido | null): FormularioSubstituir {
+  return { ...f, album };
+}
+
 function validarFaixas(faixas: FaixaAlbum[], retroativo: boolean, rotulo: "Faixa" | "nova faixa"): string | null {
   for (const faixa of faixas) {
     if (!faixa.titulo.trim()) {

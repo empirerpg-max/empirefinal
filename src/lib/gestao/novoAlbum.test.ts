@@ -3,6 +3,7 @@ import {
   TIPOS_ALBUM,
   TIPOS_ALBUM_MULTIDISCO,
   ajustarQuantidade,
+  aoTrocarAlbum,
   aoTrocarTipoAlbum,
   faixaExigeFoco,
   montarPayloadAlbum,
@@ -273,4 +274,27 @@ test("o payload do substituir leva o álbum escolhido e só as faixas novas", ()
 test("nome do jogador vazio vira 'Jogador' como na tela de hoje", () => {
   expect((montarPayloadAlbum(albumBase, { nome: "", id: "" }) as any).nomeJogador).toBe("Jogador");
   expect((montarPayloadSubstituir(substBase, { nome: "", id: "" }) as any).nomeJogador).toBe("Jogador");
+});
+
+test("trocar o álbum escolhido mantém as faixas novas já preenchidas", () => {
+  // REVIEW FOCUS 5 — o "Trocar" de hoje (Gestao.tsx:3143-3147) não mexe nas faixas novas
+  const A = { topicId: "A", artist: "Art", title: "Um" };
+  const B = { topicId: "B", artist: "Art", title: "Dois" };
+  const antes: FormularioSubstituir = {
+    ...substBase,
+    album: A,
+    faixas: [{ num: 1, titulo: "Nova", inedita: true, mediaUrl: "x", letra: "l", participantes: ["P"] }],
+  };
+  const depois = aoTrocarAlbum(antes, B);
+  expect(depois.faixas).toEqual(antes.faixas); // ninguém perde o que digitou
+  expect(depois.album).toBe(B); // o álbum do POST acompanha
+  expect(depois.novaCapaUrl).toBe(antes.novaCapaUrl);
+  expect(aoTrocarAlbum(antes, null).album).toBeNull(); // "Trocar" solta a escolha
+  expect(aoTrocarAlbum(antes, null).faixas).toBe(antes.faixas);
+});
+
+test("0 faixas novas é válido e o payload do substituir manda num de 1 em 1 (não continua a contagem do álbum)", () => {
+  expect(validarSubstituir({ ...substBase, faixas: [] })).toBeNull();
+  const p = montarPayloadSubstituir({ ...substBase, faixas: ajustarQuantidade([], 2) .map((f) => ({ ...f, mediaUrl: "u" })) }, jogador) as any;
+  expect(p.novasFaixas.map((x: any) => x.num)).toEqual([1, 2]);
 });
