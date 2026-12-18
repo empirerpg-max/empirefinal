@@ -2,14 +2,14 @@
 
 Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799. Login e `/api/*` simulados, hosts de fora bloqueados.
 
-**891/912 ok** — 21 falha(s); prints em `saida/falhas/`.
+**894/912 ok** — 18 falha(s); prints em `saida/falhas/`.
 
 | Parte | ok | falha |
 |---|---|---|
 | Versão anterior | 70 | 0 |
 | Medidas do Beta | 111 | 0 |
 | Abas | 174 | 0 |
-| Criar | 218 | 15 |
+| Criar | 221 | 12 |
 | Meu Império | 158 | 0 |
 | Barra lateral | 22 | 0 |
 | Topo e fileiras | 34 | 0 |
@@ -386,20 +386,20 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 362 | Criar | 390px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 363 | Criar | 390px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 364 | Criar | 390px album-registrar: sem erro no console | ok |
-| 365 | Criar | 390px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album&acao=substituir","okTela":true,"semFolhaCriar":true} ([print](falhas/001-390px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
+| 365 | Criar | 390px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
 | 366 | Criar | 390px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 367 | Criar | 390px album-substituir: sem erro no console | ok |
 | 368 | Criar | 390px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 369 | Criar | 390px album-retroativo: 1 voltar → tela de origem sem folha | ok |
 | 370 | Criar | 390px album-retroativo: sem erro no console | ok |
 | 371 | Criar | 390px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 372 | Criar | 390px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/002-390px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
+| 372 | Criar | 390px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/001-390px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 373 | Criar | 390px presave-nova: sem erro no console | ok |
 | 374 | Criar | 390px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 375 | Criar | 390px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 376 | Criar | 390px presave-minhas: sem erro no console | ok |
 | 377 | Criar | 390px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 378 | Criar | 390px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/003-390px-post-1-voltar-tela-de-origem-sem-folha.png)) |
+| 378 | Criar | 390px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/002-390px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 379 | Criar | 390px post: sem erro no console | ok |
 | 380 | Criar | 390px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 381 | Criar | 390px faixa-album: 1 voltar → tela de origem sem folha | ok |
@@ -416,10 +416,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 392 | Criar | 390px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 393 | Criar | 390px performance: 1 voltar → tela de origem sem folha | ok |
 | 394 | Criar | 390px performance: sem erro no console | ok |
-| 395 | Criar | 390px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/004-390px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
+| 395 | Criar | 390px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/003-390px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
 | 396 | Criar | 390px noticia: 1 voltar → tela de origem sem folha | ok |
 | 397 | Criar | 390px noticia: sem erro no console | ok |
-| 398 | Criar | 390px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/005-390px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
+| 398 | Criar | 390px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/004-390px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 399 | Criar | 390px revista: 1 voltar → tela de origem sem folha | ok |
 | 400 | Criar | 390px revista: sem erro no console | ok |
 | 401 | Criar | 390px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -463,20 +463,20 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 439 | Criar | 768px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 440 | Criar | 768px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 441 | Criar | 768px album-registrar: sem erro no console | ok |
-| 442 | Criar | 768px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album&acao=substituir","okTela":true,"semFolhaCriar":true} ([print](falhas/006-768px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
+| 442 | Criar | 768px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
 | 443 | Criar | 768px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 444 | Criar | 768px album-substituir: sem erro no console | ok |
 | 445 | Criar | 768px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 446 | Criar | 768px album-retroativo: 1 voltar → tela de origem sem folha | ok |
 | 447 | Criar | 768px album-retroativo: sem erro no console | ok |
 | 448 | Criar | 768px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 449 | Criar | 768px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/007-768px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
+| 449 | Criar | 768px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/005-768px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 450 | Criar | 768px presave-nova: sem erro no console | ok |
 | 451 | Criar | 768px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 452 | Criar | 768px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 453 | Criar | 768px presave-minhas: sem erro no console | ok |
 | 454 | Criar | 768px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 455 | Criar | 768px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/008-768px-post-1-voltar-tela-de-origem-sem-folha.png)) |
+| 455 | Criar | 768px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/006-768px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 456 | Criar | 768px post: sem erro no console | ok |
 | 457 | Criar | 768px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 458 | Criar | 768px faixa-album: 1 voltar → tela de origem sem folha | ok |
@@ -493,10 +493,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 469 | Criar | 768px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 470 | Criar | 768px performance: 1 voltar → tela de origem sem folha | ok |
 | 471 | Criar | 768px performance: sem erro no console | ok |
-| 472 | Criar | 768px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/009-768px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
+| 472 | Criar | 768px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/007-768px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
 | 473 | Criar | 768px noticia: 1 voltar → tela de origem sem folha | ok |
 | 474 | Criar | 768px noticia: sem erro no console | ok |
-| 475 | Criar | 768px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/010-768px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
+| 475 | Criar | 768px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/008-768px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 476 | Criar | 768px revista: 1 voltar → tela de origem sem folha | ok |
 | 477 | Criar | 768px revista: sem erro no console | ok |
 | 478 | Criar | 768px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -540,20 +540,20 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 516 | Criar | 1300px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 517 | Criar | 1300px album-registrar: 1 voltar → tela de origem sem folha | ok |
 | 518 | Criar | 1300px album-registrar: sem erro no console | ok |
-| 519 | Criar | 1300px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album&acao=substituir","okTela":true,"semFolhaCriar":true} ([print](falhas/011-1300px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-su.png)) |
+| 519 | Criar | 1300px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
 | 520 | Criar | 1300px album-substituir: 1 voltar → tela de origem sem folha | ok |
 | 521 | Criar | 1300px album-substituir: sem erro no console | ok |
 | 522 | Criar | 1300px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 523 | Criar | 1300px album-retroativo: 1 voltar → tela de origem sem folha | ok |
 | 524 | Criar | 1300px album-retroativo: sem erro no console | ok |
 | 525 | Criar | 1300px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 526 | Criar | 1300px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/012-1300px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
+| 526 | Criar | 1300px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/009-1300px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 527 | Criar | 1300px presave-nova: sem erro no console | ok |
 | 528 | Criar | 1300px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 529 | Criar | 1300px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 530 | Criar | 1300px presave-minhas: sem erro no console | ok |
 | 531 | Criar | 1300px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 532 | Criar | 1300px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/013-1300px-post-1-voltar-tela-de-origem-sem-folha.png)) |
+| 532 | Criar | 1300px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/010-1300px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 533 | Criar | 1300px post: sem erro no console | ok |
 | 534 | Criar | 1300px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 535 | Criar | 1300px faixa-album: 1 voltar → tela de origem sem folha | ok |
@@ -570,10 +570,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 546 | Criar | 1300px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 547 | Criar | 1300px performance: 1 voltar → tela de origem sem folha | ok |
 | 548 | Criar | 1300px performance: sem erro no console | ok |
-| 549 | Criar | 1300px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/014-1300px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
+| 549 | Criar | 1300px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/011-1300px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
 | 550 | Criar | 1300px noticia: 1 voltar → tela de origem sem folha | ok |
 | 551 | Criar | 1300px noticia: sem erro no console | ok |
-| 552 | Criar | 1300px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/015-1300px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
+| 552 | Criar | 1300px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/012-1300px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 553 | Criar | 1300px revista: 1 voltar → tela de origem sem folha | ok |
 | 554 | Criar | 1300px revista: sem erro no console | ok |
 | 555 | Criar | 1300px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -824,9 +824,9 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 800 | Topo e fileiras | 768px Social › Imprensa → /acervo | ok |
 | 801 | Topo e fileiras | 768px Social › Perfis → /social?aba=Perfis | ok |
 | 802 | Topo e fileiras | 768px /social › Imprensa → /acervo | ok |
-| 803 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | **FALHA** "" ([print](falhas/016-390px-empire-play-forum-tab-musicas-id-abc-abre-a-tela-esperada.png)) |
+| 803 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | **FALHA** "" ([print](falhas/013-390px-empire-play-forum-tab-musicas-id-abc-abre-a-tela-esperada.png)) |
 | 804 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
-| 805 | Links diretos | 390px /social?postId=p1 abre a tela esperada | **FALHA** "" ([print](falhas/017-390px-social-postId-p1-abre-a-tela-esperada.png)) |
+| 805 | Links diretos | 390px /social?postId=p1 abre a tela esperada | **FALHA** "" ([print](falhas/014-390px-social-postId-p1-abre-a-tela-esperada.png)) |
 | 806 | Links diretos | 390px /social?postId=p1 → /social?postId=p1 | ok |
 | 807 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | ok |
 | 808 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | ok |
@@ -839,16 +839,16 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 815 | Links diretos | 390px /empire-play/gestao-presave?aba=nova abre a tela esperada | ok |
 | 816 | Links diretos | 390px /empire-play/gestao-presave?aba=nova → /empire-play/gestao-presave?aba=nova | ok |
 | 817 | Links diretos | 390px /social?aba=News abre a tela esperada | ok |
-| 818 | Links diretos | 390px /social?aba=News → /social?aba=News | **FALHA** {"url":"/acervo?aba=News","erro":false,"tam":221,"inicio":"Feed Vídeos Tá na Mídia Imprensa Perfis IMPRENSA Entrevistas e edições de revist","erros":[]} ([print](falhas/018-390px-social-aba-News-social-aba-News.png)) |
+| 818 | Links diretos | 390px /social?aba=News → /social?aba=News | **FALHA** {"url":"/acervo?aba=News","erro":false,"tam":221,"inicio":"Feed Vídeos Tá na Mídia Imprensa Perfis IMPRENSA Entrevistas e edições de revist","erros":[]} ([print](falhas/015-390px-social-aba-News-social-aba-News.png)) |
 | 819 | Links diretos | 390px /acervo?aba=entrevistas abre a tela esperada | ok |
 | 820 | Links diretos | 390px /acervo?aba=entrevistas → /acervo?aba=entrevistas | ok |
 | 821 | Links diretos | 390px /perfil?biblioteca=salvos abre a tela esperada | ok |
 | 822 | Links diretos | 390px /perfil?biblioteca=salvos → /empire-play/biblioteca | ok |
 | 823 | Links diretos | 390px /tv?sala=x abre a tela esperada | ok |
 | 824 | Links diretos | 390px /tv?sala=x → /tv | ok |
-| 825 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | **FALHA** "" ([print](falhas/019-1300px-empire-play-forum-tab-musicas-id-abc-abre-a-tela-esperada.png)) |
+| 825 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | **FALHA** "" ([print](falhas/016-1300px-empire-play-forum-tab-musicas-id-abc-abre-a-tela-esperada.png)) |
 | 826 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
-| 827 | Links diretos | 1300px /social?postId=p1 abre a tela esperada | **FALHA** "" ([print](falhas/020-1300px-social-postId-p1-abre-a-tela-esperada.png)) |
+| 827 | Links diretos | 1300px /social?postId=p1 abre a tela esperada | **FALHA** "" ([print](falhas/017-1300px-social-postId-p1-abre-a-tela-esperada.png)) |
 | 828 | Links diretos | 1300px /social?postId=p1 → /social?postId=p1 | ok |
 | 829 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | ok |
 | 830 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | ok |
@@ -861,7 +861,7 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 837 | Links diretos | 1300px /empire-play/gestao-presave?aba=nova abre a tela esperada | ok |
 | 838 | Links diretos | 1300px /empire-play/gestao-presave?aba=nova → /empire-play/gestao-presave?aba=nova | ok |
 | 839 | Links diretos | 1300px /social?aba=News abre a tela esperada | ok |
-| 840 | Links diretos | 1300px /social?aba=News → /social?aba=News | **FALHA** {"url":"/acervo?aba=News","erro":false,"tam":221,"inicio":"Feed Vídeos Tá na Mídia Imprensa Perfis IMPRENSA Entrevistas e edições de revist","erros":[]} ([print](falhas/021-1300px-social-aba-News-social-aba-News.png)) |
+| 840 | Links diretos | 1300px /social?aba=News → /social?aba=News | **FALHA** {"url":"/acervo?aba=News","erro":false,"tam":221,"inicio":"Feed Vídeos Tá na Mídia Imprensa Perfis IMPRENSA Entrevistas e edições de revist","erros":[]} ([print](falhas/018-1300px-social-aba-News-social-aba-News.png)) |
 | 841 | Links diretos | 1300px /acervo?aba=entrevistas abre a tela esperada | ok |
 | 842 | Links diretos | 1300px /acervo?aba=entrevistas → /acervo?aba=entrevistas | ok |
 | 843 | Links diretos | 1300px /perfil?biblioteca=salvos abre a tela esperada | ok |

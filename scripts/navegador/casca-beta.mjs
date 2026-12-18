@@ -331,7 +331,7 @@ const ITENS_CRIAR = [
   { id: 'musica', url: `${G}?tab=musica`, ok: telaNova('nova-musica') },
   { id: 'video', url: `${G}?tab=video`, ok: telaNova('novo-video') },
   { id: 'album-registrar', via: 'album', url: `${G}?tab=album`, ok: async (p) => (await telaNova('novo-album')(p)) && !(await retroAtivo(p)) },
-  { id: 'album-substituir', via: 'album', url: `${G}?tab=album&acao=substituir`, ok: telaNova('substituir-album') },
+  { id: 'album-substituir', via: 'album', url: `${G}?tab=album&acao=substituir`, fica: true, ok: telaNova('substituir-album') },
   { id: 'album-retroativo', via: 'album', url: `${G}?tab=album&acao=retroativo`, fica: true, ok: async (p) => (await telaNova('novo-album')(p)) && (await retroAtivo(p)) },
   { id: 'presave-nova', via: 'presave', url: '/empire-play/gestao-presave?aba=nova', ok: async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible() },
   { id: 'presave-minhas', via: 'presave', url: '/empire-play/gestao-presave?aba=minhas', ok: async (p) => (await p.locator('#minhas-campanhas').count()) === 1 },
