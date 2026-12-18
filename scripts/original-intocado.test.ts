@@ -65,6 +65,7 @@ const EXCECOES: Record<string, string> = {
   "src/routes/__root.tsx": "o script que escolhe o tema antes da primeira pintura; sem tema claro guardado ele não faz nada",
   "src/components/Movimento/TextoTroca.tsx": "a opção `quebra`, que nasce desligada: sem ela o componente é o de antes",
   "src/components/EmpirePlay/BannerCarousel.tsx": "a classe `veu-so-claro`, que não pinta nada no ORIGINAL (ver item 2 desta catraca)",
+  "src/components/Inicio/ListaPraFazer.tsx": "os 5 ícones do \"Pra fazer hoje\" no Modo claro, pedido do dono (17/12). A MESMA cor servia de anel (a 13%) e de tinta do ícone: sobre superfície escura isso funciona, sobre a clara o ícone sumia (1,73 a 2,66:1). Entrou `tintaDe()`, que mapeia cada cor do item para `var(--tinta-pf-*)`. No ORIGINAL cada um desses tokens vale exatamente o hex de antes, letra por letra — provado pelo teste 2 de `scripts/tinta-pra-fazer.test.ts`, que compara o bloco escuro de styles.css com as cores de praFazer.ts. O anel (`${it.cor}22`) nao mudou",
   "src/components/Inicio/CronometroSemana.tsx": "o #f87171 cru virou `text-texto-perigo`, que no ORIGINAL vale exatamente #f87171",
   "src/lib/forum/lancamento.ts": "os 12 hex de nome viraram `var(--nome-cor-N)`, que no ORIGINAL valem exatamente os mesmos hex",
   "src/routes/acervo.tsx": "o `cardControle`, cujo `--linha-controle` no ORIGINAL vale o mesmo que `--linha` (branco 10%)",
