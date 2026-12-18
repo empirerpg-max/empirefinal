@@ -317,3 +317,16 @@ test("contagem desconhecida: rótulo de hoje (#i) e sem a linha; zero de verdade
   expect(linhaFaixasHoje(1)).toBe("1 faixa hoje");
   expect(linhaFaixasHoje(12)).toBe("12 faixas hoje");
 });
+
+test("num que MORDE: num álbum de 12 a validação chama a faixa de #13 e o POST, quando válido, manda num 1", () => {
+  const vazia = ajustarQuantidade([], 1); // título vazio
+  expect(validarSubstituir({ ...substBase, faixas: vazia }, 12)).toBe("Informe o título da nova faixa #13.");
+  expect(validarSubstituir({ ...substBase, faixas: vazia }, null)).toBe("Informe o título da nova faixa #1."); // desconhecida: cai junto com o rótulo
+  expect(validarSubstituir({ ...substBase, faixas: [{ num: 1, titulo: "", inedita: false }] }, 12)).toBe("Selecione a música existente da nova faixa #13.");
+  expect(validarSubstituir({ ...substBase, faixas: [{ num: 2, titulo: "x", inedita: true }] }, 12)).toBe("Informe o link do áudio (Drive ou YouTube) ou envie um arquivo pra nova faixa #14.");
+  expect(validarSubstituir({ ...substBase, faixas: [{ num: 1, titulo: "x", inedita: true, mediaUrl: "u", abrirTopico: true, tipoSingle: "SINGLE" }] }, 12)).toBe("Escolha o foco do lançamento da nova faixa #13.");
+  const valida = vazia.map((f) => ({ ...f, titulo: "t", mediaUrl: "u" }));
+  expect(validarSubstituir({ ...substBase, faixas: valida }, 12)).toBeNull();
+  expect((montarPayloadSubstituir({ ...substBase, faixas: valida }, jogador) as any).novasFaixas[0].num).toBe(1);
+  expect(rotuloNovaFaixa(valida[0].num, 12)).toBe("Nova faixa #13");
+});

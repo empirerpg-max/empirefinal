@@ -99,3 +99,20 @@ test("envio que falha: erro e nenhum POST; POST recusado ou que não chega: devo
   expect(await cadastrarSubstituicao(f, { capa: null, encartes: [] }, jog, deps("cai").d)).toEqual({ erro: "Failed to fetch" });
   console.error = original;
 });
+
+test("o progresso do áudio chama a faixa pelo número da tela (#13), mas o num do POST segue 1", async () => {
+  const { d, postados } = deps();
+  d.enviar = async (_f, _p, _n, aoAndar) => (aoAndar?.({ pct: 50, gravando: false }), { url: "https://drive/a", erro: null });
+  const rotulos: string[] = [];
+  await cadastrarSubstituicao(
+    { ...f, faixas: [faixa(1, { mediaUrl: undefined, mediaFile: arq("a.mp3") })] },
+    { capa: null, encartes: [] },
+    jog, d, (e) => rotulos.push(e.rotulo), 12,
+  );
+  expect(rotulos.every((r) => r === "Enviando o áudio da nova faixa #13")).toBe(true);
+  expect(rotulos.length).toBeGreaterThan(0);
+  expect(postados[0].corpo.novasFaixas[0].num).toBe(1);
+  const sem: string[] = [];
+  await cadastrarSubstituicao({ ...f, faixas: [faixa(1, { mediaUrl: undefined, mediaFile: arq("a.mp3") })] }, { capa: null, encartes: [] }, jog, { ...d }, (e) => sem.push(e.rotulo));
+  expect(sem[0]).toBe("Enviando o áudio da nova faixa #1"); // contagem desconhecida
+});

@@ -10,6 +10,7 @@ import { ERRO_ENVIO_PADRAO } from "@/lib/gestao/novaMusica";
 import {
   ajustarQuantidade,
   aoTrocarAlbum,
+  numeroNovaFaixa,
   faixaExigeFoco,
   montarPayloadSubstituir,
   validarSubstituir,
@@ -37,6 +38,8 @@ export async function cadastrarSubstituicao(
   jogador: { nome: string; id: string },
   dep: DependenciasSubstituir,
   aoAndar?: (e: EnvioAndamento) => void,
+  /** Faixas que o álbum já tem (null = não se sabe): só muda o NOME da faixa nas frases, nunca o `num` do POST. */
+  jaTem: number | null = null,
 ): Promise<{ sucesso: string; aviso?: string } | { erro: string }> {
   try {
     const album = f.album;
@@ -73,7 +76,7 @@ export async function cadastrarSubstituicao(
     const faixasComAudio: FaixaAlbum[] = [];
     for (const faixa of f.faixas) {
       if (faixa.inedita && faixa.mediaFile) {
-        const r = await subir(faixa.mediaFile, "musicaAudio", `AUDIO_${album.artist}_${faixa.titulo}_${Date.now()}`, `Enviando o áudio da nova faixa #${faixa.num}`);
+        const r = await subir(faixa.mediaFile, "musicaAudio", `AUDIO_${album.artist}_${faixa.titulo}_${Date.now()}`, `Enviando o áudio da nova faixa #${numeroNovaFaixa(faixa.num, jaTem)}`);
         if (typeof r !== "string") return r;
         faixasComAudio.push({ ...faixa, mediaUrl: r });
       } else {
@@ -215,7 +218,7 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
     setErro(null);
     setSucesso(null);
     const f = formulario();
-    const msg = validarSubstituir(f);
+    const msg = validarSubstituir(f, faixasDoAlbum);
     if (msg) {
       setErro(msg);
       return;
@@ -233,6 +236,7 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
           salvarFoco,
         },
         setEnvio,
+        faixasDoAlbum,
       );
       if ("erro" in r) {
         setErro(r.erro);

@@ -110,8 +110,10 @@ export function aoTrocarAlbum(f: FormularioSubstituir, album: AlbumEscolhido | n
   return { ...f, album };
 }
 
-function validarFaixas(faixas: FaixaAlbum[], retroativo: boolean, rotulo: "Faixa" | "nova faixa"): string | null {
-  for (const faixa of faixas) {
+function validarFaixas(faixas: FaixaAlbum[], retroativo: boolean, rotulo: "Faixa" | "nova faixa", jaTem: number | null = null): string | null {
+  for (const f0 of faixas) {
+    // O número que a frase diz é o mesmo que a tela mostra (`numeroNovaFaixa`); `faixa.num` fica o do POST.
+    const faixa = { ...f0, num: rotulo === "nova faixa" ? numeroNovaFaixa(f0.num, jaTem) : f0.num };
     if (!faixa.titulo.trim()) {
       return faixa.inedita
         ? `Informe o título da ${rotulo} #${faixa.num}.`
@@ -136,9 +138,9 @@ export function validarNovoAlbum(f: FormularioAlbum): string | null {
 }
 
 /** Gestao.tsx:1537-1560 — frases com "nova faixa". Sem faixa nova é válido (só troca capa/encarte). */
-export function validarSubstituir(f: FormularioSubstituir): string | null {
+export function validarSubstituir(f: FormularioSubstituir, jaTem: number | null = null): string | null {
   if (!f.album) return "Selecione qual álbum você quer substituir.";
-  return validarFaixas(f.faixas, false, "nova faixa");
+  return validarFaixas(f.faixas, false, "nova faixa", jaTem);
 }
 
 function participantesPreenchidos(f: FaixaAlbum): string[] {
@@ -184,7 +186,12 @@ export function montarPayloadAlbum(
  * É SÓ rótulo: o `num` que vai no POST continua sendo o índice entre as faixas novas (1, 2, 3…).
  */
 export function rotuloNovaFaixa(num: number, jaTem: number | null): string {
-  return `Nova faixa #${num + (jaTem ?? 0)}`;
+  return `Nova faixa #${numeroNovaFaixa(num, jaTem)}`;
+}
+
+/** O número do rótulo (e das frases de erro e de envio): o ÚNICO jeito de calculá-lo. Nunca vai no POST. */
+export function numeroNovaFaixa(num: number, jaTem: number | null): number {
+  return num + (jaTem ?? 0);
 }
 
 /** "12 faixas hoje" — ou `null` (a tela omite a linha) quando a contagem é desconhecida. 0 é um zero de verdade. */
