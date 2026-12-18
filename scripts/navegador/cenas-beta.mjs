@@ -330,6 +330,55 @@ export const TELAS_NOVAS = [
     await page.getByRole('dialog', { name: 'Confirmar publicação' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
+  // Fase 8, entrega 3a (18/12): a tela "Novo álbum" do Beta. Quatro cenas: a URL sozinha só mede a tela
+  // como abre; o multidisco (campo "Disco desta faixa", cabeçalho "Disco N" e texto de ajuda só existem em
+  // Deluxe/Edição Especial), o bloco do FOCO (só em faixa inédita + tópico + single ≠ TRACKLIST ALBUM) e a
+  // folha "Confirmar publicação" ficariam sem medição. Seletores copiados de gestao-novo-album.mjs.
+  { nome: 'gestao-novo-album', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
+    await page.locator('[data-tela="novo-album"]').waitFor({ timeout: 20000 });
+    await page.waitForTimeout(800);
+  } },
+  { nome: 'gestao-novo-album-multidisco', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-album"]');
+    await tela.waitFor({ timeout: 20000 });
+    const deluxe = tela.locator('[data-tipo="Deluxe"]');
+    await deluxe.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await deluxe.click();
+    await tela.locator('[data-ajuda="multidisco"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-novo-album-faixa-single', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-album"]');
+    await tela.waitFor({ timeout: 20000 });
+    const f1 = tela.locator('[data-faixa="1"]');
+    const tipoSingle = f1.getByRole('button', { name: 'Editar tipo de single da faixa #1' });
+    await tipoSingle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await tipoSingle.click();
+    const folhaS = page.getByRole('dialog', { name: 'Tipo de single' });
+    await folhaS.waitFor({ timeout: 6000 });
+    await folhaS.locator('[data-opcao="LEAD SINGLE"]').click();
+    await folhaS.waitFor({ state: 'detached', timeout: 6000 });
+    await f1.getByRole('checkbox').check();
+    const foco = f1.locator('[data-bloco="foco"]');
+    await foco.waitFor({ timeout: 6000 });
+    await foco.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-novo-album-confirmar', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-album"]');
+    await tela.waitFor({ timeout: 20000 });
+    await tela.getByRole('textbox', { name: 'Título do Álbum' }).fill('Meu Álbum');
+    for (let i = 1; i <= 3; i++) {
+      const f = tela.locator(`[data-faixa="${i}"]`);
+      await f.getByRole('textbox', { name: `Título da faixa #${i}` }).fill(`Inedita ${i}`);
+      await f.getByRole('textbox', { name: `Link do áudio da faixa #${i}` }).fill(`https://youtu.be/a${i}`);
+    }
+    const publicar = tela.getByRole('button', { name: 'Publicar', exact: true });
+    await publicar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await publicar.click();
+    await page.getByRole('dialog', { name: 'Confirmar publicação' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-aparencia', url: '/empire-play', abrirFolha: async (page) => {
     await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
     await page.getByRole('button', { name: /^Aparência/ }).click();
