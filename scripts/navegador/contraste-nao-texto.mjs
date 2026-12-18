@@ -77,6 +77,43 @@ export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo, cobertoPo
   // `fundoNaoMedivel` (compartilhado com a auditoria de texto) acrescenta a foto que é <img>/<video>
   // ao degradê: o app usa as duas formas, e a sonda só enxerga cor de CSS.
   const incerto = (el) => fundoEImagem(el) || fundoEIrmao(el) || fundoNaoMedivel(el);
+  // Rótulo de texto LEGÍVEL dentro do próprio controle (17/12, decisão do dono).
+  // A WCAG 1.4.11 só exige 3:1 da pista visual NECESSÁRIA para identificar o componente. Um botão
+  // que mostra o próprio nome legível já se identifica pelo texto: o filete em volta é enfeite, e
+  // cai na MESMA isenção da borda de contêiner logo acima. Foi o caso dos 8 cartões do Acesso
+  // Rápido e das pílulas do Uso do app, cujas bordas medem ~1,1:1 nos DOIS temas — subi-las a 3:1
+  // repintaria o modo original (`--linha-2` é o filete genérico do app: 131 usos em 36 arquivos),
+  // que o dono mantém intocado.
+  // O limite é 3:1, o mesmo do não-texto: basta "dá para ver que ali há um rótulo". Se esse texto
+  // também reprovar em AA (4,5:1), quem acusa é a auditoria de TEXTO (tv-beta-auditoria.mjs) —
+  // nada deixa de ser visto. E a isenção é estreita de propósito: rótulo que some no fundo
+  // (< 3:1) ou que só existe para leitor de tela (sr-only, caixa de 1 px) NÃO isenta nada, porque
+  // aí a borda volta a ser a única pista de onde tocar (provas `botao-rotulo-apagado` e
+  // `botao-rotulo-escondido`).
+  const rotuloLegivel = (el) => {
+    const passo = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let no = passo.nextNode(); no; no = passo.nextNode()) {
+      if (!no.nodeValue.trim()) continue;
+      const p = no.parentElement;
+      // `pintado`, não `vis`: a pergunta é "este controle TEM rótulo visível?", não "o rótulo está
+      // na janela agora?". Com `vis` a classificação virava sorte da rolagem — nas vistas de 760 px
+      // os cartões «Avisos» e «Central de Ajuda» ficam com o nome logo abaixo da dobra e eram os
+      // únicos dois dos oito a continuar acusados, com o mesmo markup dos outros seis
+      // (prova `botao-rotulo-rolado`).
+      const pintado = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+      if (!p || !pintado(p) || apagado(p)) continue;
+      // sr-only: o texto existe, mas dentro de uma caixa de 1 px (ou recortada a zero). Não é pista visual.
+      let escondido = false;
+      for (let e = p; e && e !== el.parentElement; e = e.parentElement) {
+        const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+        if (r.width <= 2 || r.height <= 2 || (cs.clip && cs.clip !== 'auto') || cs.clipPath === 'inset(50%)') { escondido = true; break; }
+      }
+      if (escondido) continue;
+      const c = pc(getComputedStyle(p).color);
+      if (c && sobre(c, fundo(p)) >= 3) return true;
+    }
+    return false;
+  };
   const out = { bordas: [], icones: [], incertos: [] };
   for (const el of document.querySelectorAll('body *')) {
     if (!vis(el) || apagado(el)) continue;
@@ -121,7 +158,7 @@ export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo, cobertoPo
       if (!c || c[3] === 0) continue;
       const cr = sobre(c, fundo(el));
       if (cr < 3 && incerto(el)) { out.incertos.push({ id: el.id || undefined, tipo: 'borda', n: quem(el), cr: +cr.toFixed(2) }); break; }
-      if (cr < 3) { out.bordas.push({ id: el.id || undefined, n: quem(el), lado: lado.toLowerCase(), cr: +cr.toFixed(2), controle: contorno && el.matches('button,a[href],input,select,textarea,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])') }); break; } // 1 reprovação por elemento
+      if (cr < 3) { out.bordas.push({ id: el.id || undefined, n: quem(el), lado: lado.toLowerCase(), cr: +cr.toFixed(2), controle: contorno && el.matches('button,a[href],input,select,textarea,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])') && !rotuloLegivel(el) }); break; } // 1 reprovação por elemento
     }
   }
   return out;
@@ -161,6 +198,10 @@ if (quer('prova')) {
     <button style="position:relative;margin:10px;width:80px;height:40px;border:0;background:transparent"><span style="position:absolute;inset:0;background:#24164e;border-radius:20px"></span><svg id="icone-na-pilula" style="position:relative;color:#fff" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
     <button id="botao-pseudo"><svg id="icone-na-pseudo" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg></button>
     <svg id="icone-bom"    style="color:#24164e" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
+    <button id="botao-rotulado" style="margin:10px;width:160px;height:40px;background:#fff;border:1px solid rgba(36,22,78,.13);color:#16131f">SEMANA ANTERIOR</button>
+    <button id="botao-rotulo-apagado" style="margin:10px;width:160px;height:40px;background:#fff;border:1px solid rgba(36,22,78,.13);color:#f2f2f2">SEMANA ANTERIOR</button>
+    <button id="botao-rotulo-escondido" style="margin:10px;width:80px;height:40px;background:#fff;border:1px solid rgba(36,22,78,.13);color:#16131f"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">SEMANA ANTERIOR</span></button>
+    <button id="botao-rotulo-rolado" style="position:absolute;top:1560px;left:10px;width:160px;height:200px;display:flex;flex-direction:column;justify-content:flex-end;background:#fff;border:1px solid rgba(36,22,78,.13);color:#16131f"><span>SEMANA ANTERIOR</span></button>
     <div id="folha-tabindex" tabindex="-1" style="margin:10px;width:80px;height:40px;border:2px solid rgba(36,22,78,.13)"></div>
     <button id="botao-divisor" style="margin:10px;width:80px;height:40px;background:#fff;border:0;border-top:1px solid rgba(36,22,78,.13)"></button>
     <svg id="selo-de-fora" viewBox="0 0 24 24" width="24" height="24" style="margin:10px"><path d="M0 0h24v24H0z" fill="#16131f"/><svg id="icone-aninhado" x="7" y="7" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M4 4h16v16H4z"/></svg></svg>
@@ -177,7 +218,21 @@ if (quer('prova')) {
   const ft = achou(r.bordas, 'folha-tabindex');
   confere(!!ft && ft.controle === false, 'prova: a mesma borda num tabindex="-1" (contêiner de folha) reprova mas NÃO é controle', ft);
   const bl = achou(r.bordas, 'botao-linha');
-  confere(!!bl && bl.controle === true, 'prova: a mesma borda num <button> reprova e é marcada como controle', bl);
+  confere(!!bl && bl.controle === true, 'prova: a mesma borda num <button> SEM rótulo reprova e é marcada como controle', bl);
+  // Isenção do rótulo (17/12, decisão do dono): a WCAG 1.4.11 só exige 3:1 da pista que é NECESSÁRIA
+  // para identificar o componente. Um botão que mostra o próprio nome legível já se identifica pelo
+  // texto; o filete em volta é enfeite, como o de um contêiner. É o que acontece nos cartões do
+  // Acesso Rápido e nas pílulas do Uso do app, cujas bordas medem ~1,1:1 nos DOIS temas — subi-las
+  // a 3:1 mudaria o modo original, que o dono mantém intocado.
+  const br = achou(r.bordas, 'botao-rotulado');
+  confere(!!br && br.controle === false, 'prova: <button> com rótulo de texto LEGÍVEL (>=3:1) tem a borda isenta — o texto já identifica o controle', br);
+  // Os dois lados que MORDEM: rótulo ilegível e rótulo só para leitor de tela não isentam nada.
+  const ba = achou(r.bordas, 'botao-rotulo-apagado');
+  confere(!!ba && ba.controle === true, 'prova: <button> cujo rótulo some no fundo (<3:1) continua cobrando 3:1 da borda', ba);
+  const brr = achou(r.bordas, 'botao-rotulo-rolado');
+  confere(!!brr && brr.controle === false, 'prova: rótulo que ficou ABAIXO da dobra ainda isenta (a isenção é do controle, não da rolagem)', brr);
+  const be = achou(r.bordas, 'botao-rotulo-escondido');
+  confere(!!be && be.controle === true, 'prova: rótulo invisível (sr-only) não isenta: a borda continua sendo a única pista', be);
   confere(!achou(r.bordas, 'borda-forte'), 'prova: borda #6b6b6b sobre branco passa', r.bordas);
   confere(!achou(r.bordas, 'sem-borda') && !achou(r.bordas, 'transparente'), 'prova: largura 0 e borda transparente não contam', r.bordas);
   confere(!!achou(r.icones, 'icone-fraco'), 'prova: <svg> com color quase igual ao fundo reprova', r.icones);
