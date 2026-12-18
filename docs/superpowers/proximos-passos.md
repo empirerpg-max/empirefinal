@@ -1027,6 +1027,10 @@ o que devia e segurou o que devia. Ficam como **pendência nova** (fora do escop
 claro, porque reprovam igual nos dois temas) — e, ao contrário das 10 fechadas aqui, nestas a
 norma realmente pede os 3:1.
 
+**Decisão do dono (18/12): deixar como estão.** Não reabrir sem ele pedir. O conserto mexeria no
+modo original (são as mesmas ~1,3:1 nos dois temas), e ele já tinha escolhido não repintar no caso
+irmão. A sonda continua acusando, o que é certo: a lista é o registro, não uma tarefa aberta.
+
 ### 18/12 — a catraca que ficou vermelha e foi publicada assim
 
 `original-intocado` estava **vermelha desde `e46d22fd`** (os 5 ícones do "Pra fazer hoje"), que já
