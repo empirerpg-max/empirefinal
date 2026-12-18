@@ -474,10 +474,11 @@ roteiro, parte "Troca de versão": mesmo `<audio>`, `paused === false`,
 
 | Item | Destino |
 |---|---|
-| Nova música / Novo vídeo | `/empire-play/gestao?tab=musica` / `?tab=video` — **no Beta, `?tab=musica` abre a tela NOVA** (`src/components/Gestao/beta/TelaNovaMusica.tsx`, fase 8 entrega 1); vídeo, álbum, o painel de entrada (sem `tab`) e todo `?acao=` continuam na Gestão de hoje |
-| Novo álbum › Registrar novo / Substituir nos Charts / Retroativo | `?tab=album` / `?tab=album&acao=substituir` / `?tab=album&acao=retroativo` |
+| Nova música / Novo vídeo | `/empire-play/gestao?tab=musica` / `?tab=video` — **no Beta, abrem as telas NOVAS** (`TelaNovaMusica.tsx`, fase 8 entrega 1; `TelaNovoVideo.tsx`, entrega 2), sem `?acao=`; com `?acao=editar` o vídeo continua na Gestão de hoje (o editor mora lá) |
+| Novo álbum › Registrar novo / Substituir nos Charts / Retroativo | `?tab=album` / `?tab=album&acao=substituir` / `?tab=album&acao=retroativo` — **no Beta, abrem as telas NOVAS** (`TelaNovoAlbum.tsx`; `TelaSubstituirAlbum.tsx` para `substituir`; o retroativo é o "Novo álbum" com a opção ligada). A `key` da tela leva o `?acao=`: sem isso, tocar em "Retroativo" estando em "Novo álbum" não fazia nada (mesma instância, e o retroativo é lido só ao montar) |
 | Pre-save › Nova campanha / Minhas campanhas | `/empire-play/gestao-presave?aba=nova` / `?aba=minhas` |
 | Post no Social | `/social?novo=1` (abre o "Lançar Hype"; sem perfil, avisa "Crie ou vincule um perfil…") |
+| Painel de entrada da Gestão | `/empire-play/gestao` sem `tab` — **no Beta, abre `TelaGestaoInicio.tsx`** (entrega 2) |
 | Faixa de álbum | `/empire-play/gestao?acao=faixa-album` |
 | Editar meus lançamentos · Sincronizar letra | `?acao=editar` (o editor é uma camada: 2 voltar até a origem) |
 | Material antigo | `/empire-play/gestao/album-antigo` |
@@ -488,12 +489,24 @@ roteiro, parte "Troca de versão": mesmo `<audio>`, `paused === false`,
 | Cinema (em breve) | rótulo do protótipo; o toque não faz nada (`aria-disabled`) |
 | Só admin: Banners · Grade da TV · Painel do catálogo | `?acao=banners` · `?acao=empiretv` · `?acao=empiretv` |
 
-**Por que só "Nova música" mudou de tela.** A Gestão de hoje (`src/components/EmpirePlay/Gestao.tsx`,
-3.444 linhas) é uma tela só com três abas E os modais de quase todos os atalhos do Criar (editar,
-faixa-album, performance, banners, empiretv). O desvio do Beta é um `if` na rota
-(`src/routes/empire-play.gestao.index.tsx`), depois de todos os hooks, e só para
-`tab === "musica" && !acao`: mandar o resto para a tela nova quebraria o menu Criar. A versão
-anterior nunca chega nesse `if`. A exceção está escrita na catraca `original-intocado`.
+**Por que cinco telas mudaram e o resto da Gestão não.** A Gestão de hoje
+(`src/components/EmpirePlay/Gestao.tsx`, 3.444 linhas) é uma tela só com três abas E os modais de
+quase todos os atalhos do Criar (editar, faixa-album, performance, banners, empiretv). O desvio do
+Beta é um `if` na rota (`src/routes/empire-play.gestao.index.tsx`), depois de todos os hooks, e
+a decisão de QUAL tela abrir mora num módulo testado (`src/lib/casca/telaGestao.ts`), não na rota.
+Mudaram de tela: **Nova música** (entrega 1), **Novo vídeo**, **Novo álbum** (com o Retroativo),
+**Substituir nos Charts** e o **painel de entrada** (entrega 2). Continuam na Gestão de hoje
+`?acao=editar`, `faixa-album`, `performance`, `banners` e `empiretv`: mandá-los para uma tela nova
+quebraria o menu Criar. A versão anterior nunca chega nesse `if`. A exceção está escrita na
+catraca `original-intocado`. `Gestao.tsx` tem 0 linhas de diff contra o main; o que as telas
+novas compartilham com ela foi **copiado** para `src/lib/gestao/` (com testes que conferem que não
+divergiram), nunca extraído de lá.
+
+**Texto em pílula: duas regras, para dois casos.** Em fileira rolável (`ScrollRow`) a regra é
+`shrink-0` com padding real e **sem truncar**: a pílula tem a largura do próprio texto e a fileira
+rola. O `min-w-0` + `truncate` é para **botão que divide espaço num container apertado** (flex/grid
+de largura fixa), não para pílula de `ScrollRow` — ali o `truncate` não faz nada, porque o pai já é
+`shrink-0 whitespace-nowrap`. As duas regras do `CLAUDE.md` existem e são para casos diferentes.
 
 - Rótulos e ícones são os do protótipo (`openCreate`): foguete no Pre-save,
   caneta no Post e no Editar, disco na Faixa de álbum, ingresso na Nova turnê
