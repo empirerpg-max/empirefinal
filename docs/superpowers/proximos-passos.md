@@ -47,6 +47,26 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+57. **Roteiro que se mexe tem de ser rodado — e o resultado gravado em git tem de ser regenerado
+    na mesma rodada.** Na fase 8 (entrega 2) alteramos `casca-beta.mjs` sem rodá-lo e só
+    descobrimos 19 falhas novas depois. O que salvou foi o resultado gravado em git
+    (`scripts/navegador/saida/casca-beta-resultado.md`): deu a linha de base (891/912, 21 falhas)
+    para separar o que era nosso do que já estava quebrado — e mostrou que uma das expectativas
+    (a URL do Substituir, que passou a manter o `?acao=`) estava errada por causa da entrega. Todo
+    roteiro que grava resultado em git deve ter esse arquivo regenerado e commitado na mesma
+    rodada em que o roteiro muda.
+56. **Cena que espera por tempo (`1200 ms`) em vez de por estado (`hidden`) mede a tela errada**, e
+    pode esconder defeito real em vez de acusá-lo. A folha era medida no meio da animação; esperar
+    a folha ficar visível/estável (estado) e não um número de milissegundos é o que faz a medida
+    cair na tela que a pessoa vê.
+55. **A auditoria mede o alvo de toque por `elementFromPoint`, não pelo `label`.** Um `<input>`
+    pequeno dentro de um `label` grande passa aos olhos e reprova na medida — foi assim que
+    achamos uma caixa ("Abrir tópico próprio") com alvo efetivo de 20×20, escondida atrás da cena
+    acima. Medir o elemento que de fato recebe o toque, não o que parece que recebe.
+54. **Asserção que não pode falhar esconde defeito, não ausência de defeito.** Três apareceram
+    nesta fase e duas escondiam defeito real — um deles já estava no ar (dois toques em "Publicar"
+    mandavam 2 POSTs). Para cada verificação, perguntar: *se o código estivesse errado, isto
+    falharia?* Se a resposta é "não", a verificação não prova nada, por mais verde que esteja.
 53. **Quando o teste não dá para fazer, dizer isso — não trocar por um teste que mente.** Na
     fase 8 o plano mandava provar, pelo navegador, que a barra de envio mostra um número entre
     1 e 99 no meio do upload. Não dá: com a resposta segurada por `page.route`, o navegador
