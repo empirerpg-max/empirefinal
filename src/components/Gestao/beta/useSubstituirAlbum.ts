@@ -20,7 +20,7 @@ import { salvarFoco } from "@/lib/focoMusica";
 import { MAX_FAIXAS, gravarFocosFaixas, type DependenciasAlbum, type EnvioAndamento, type MusicaEmChart } from "./useNovoAlbum";
 
 /** Um item de `/api/gestao/meus-albuns` (Gestao.tsx:77-84, `MeuAlbum`). */
-export type AlbumLancado = { topicId: string; label: string; artist: string; title: string; capaUrl: string; encarte?: string[] };
+export type AlbumLancado = { topicId: string; label: string; artist: string; title: string; capaUrl: string; encarte?: string[]; /** Faixas na tracklist do álbum (Albuns!M); `null`/ausente = o backend não sabe. */ faixas?: number | null };
 
 export type DependenciasSubstituir = Pick<DependenciasAlbum, "enviar" | "postar" | "salvarFoco">;
 
@@ -117,6 +117,8 @@ export type EstadoSubstituirAlbum = {
   escolherAlbum: (a: AlbumLancado | null) => void;
   /** Encarte do álbum escolhido; o que sobrar aqui é o que vai no POST. */
   encarteAtual: string[];
+  /** Quantas faixas o álbum escolhido já tem; `null` = não se sabe (não chegou, ou a leitura falhou). */
+  faixasDoAlbum: number | null;
   tirarDoEncarte: (indice: number) => void;
   faixas: FaixaAlbum[];
   quantidade: number;
@@ -155,6 +157,8 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   const [consulta, setConsulta] = useState("");
   const [album, setAlbum] = useState<AlbumLancado | null>(null);
   const [encarteAtual, setEncarteAtual] = useState<string[]>([]);
+  // Contagem lida sob demanda (só quando `meus-albuns` não trouxe): { topicId, n }. Falha = fica sem.
+  const [contagemLida, setContagemLida] = useState<{ topicId: string; n: number } | null>(null);
   // Gestao.tsx:728: nenhuma faixa nova até a pessoa pedir.
   const [faixas, setFaixas] = useState<FaixaAlbum[]>([]);
   const [musicasEmChart, setMusicasEmChart] = useState<MusicaEmChart[]>([]);
@@ -304,6 +308,31 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   }, [tentativa]);
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
 
+  // Álbum sem tracklist em Albuns!M: a contagem vem de `/api/gestao/album-faixas`, só dele e só
+  // quando é escolhido. Se a leitura falhar a tela segue sem número (rótulo de hoje, sem a linha):
+  // falha de leitura nunca impede a pessoa de substituir no álbum.
+  const topicoSemContagem = album && typeof album.faixas !== "number" ? album.topicId : null;
+  useEffect(() => {
+    if (!topicoSemContagem) return;
+    let vivo = true;
+    fetch(`/api/gestao/album-faixas?topicId=${encodeURIComponent(topicoSemContagem)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (vivo && data?.success && Array.isArray(data.data?.faixas)) setContagemLida({ topicId: topicoSemContagem, n: data.data.faixas.length });
+      })
+      .catch((err) => console.error("Erro ao contar as faixas do álbum:", err));
+    return () => {
+      vivo = false;
+    };
+  }, [topicoSemContagem]);
+  const faixasDoAlbum = !album
+    ? null
+    : typeof album.faixas === "number"
+      ? album.faixas
+      : contagemLida && contagemLida.topicId === album.topicId
+        ? contagemLida.n
+        : null;
+
   useEffect(() => {
     let vivo = true;
     fetch("/api/gestao/musicas-em-chart")
@@ -334,7 +363,7 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   }, [musicasEmChart, artistasDoJogador]);
 
   return {
-    carregandoAlbuns, erroLeitura: erroAlbuns || erroPerfil, recarregar, consulta, setConsulta, achados, album, escolherAlbum, encarteAtual, tirarDoEncarte, faixas,
+    carregandoAlbuns, erroLeitura: erroAlbuns || erroPerfil, recarregar, consulta, setConsulta, achados, album, escolherAlbum, encarteAtual, faixasDoAlbum, tirarDoEncarte, faixas,
     quantidade: faixas.length, setQuantidade, mudarFaixa, catalogo, capa, previaCapa, escolherCapa, capaLink,
     setCapaLink, encartes, setEncartes, envio, enviando, erro, sucesso, publicar,
   };

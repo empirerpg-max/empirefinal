@@ -2392,7 +2392,7 @@ export async function processarFaixasDoAlbum(
 // `faixas` = quantas faixas a tracklist própria do álbum (M) tem, ou `null` quando ela não existe
 // (álbum antigo): "não sei" nunca vira 0, que se confundiria com "álbum vazio". A tela de
 // "Substituir nos Charts" usa isso pra mostrar "N faixas hoje" e numerar as novas a partir de N+1.
-export function montarMeusAlbuns(rows: GoogleSheetRow[]) {
+export function montarMeusAlbuns(rows: any[][]) {
   const albuns: {
     topicId: string;
     label: string;
@@ -2421,7 +2421,7 @@ export function montarMeusAlbuns(rows: GoogleSheetRow[]) {
       // uma imagem específica sem trocar todas).
       encarte: (row[9] || "")
         .split(",")
-        .map((u) => u.trim())
+        .map((u: string) => u.trim())
         .filter(Boolean), // J
       faixas: naTracklist > 0 ? naTracklist : null, // M
     });

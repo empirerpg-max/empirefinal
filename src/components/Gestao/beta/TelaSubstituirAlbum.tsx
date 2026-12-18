@@ -6,16 +6,16 @@
 // `src/lib/gestao/novoAlbum.ts`, a faixa em `FaixaAlbumEditor.tsx` e o envio em
 // `useSubstituirAlbum.ts` — esta tela não decide nada sozinha. Substitui DIRETO, sem confirmação.
 //
-// O rótulo da faixa é "Nova faixa #N", com N a posição entre as faixas NOVAS — o mesmo `num` que
-// vai no POST (1, 2, 3…). O desenho (5.3) pedia somar as faixas que o álbum já tem ("#13"), mas
-// `/api/gestao/meus-albuns` não devolve essa contagem e a tela não pode ganhar leitura nova.
+// O rótulo da faixa soma as que o álbum já tem ("Nova faixa #13" num álbum de 12) e a linha "12
+// faixas hoje" aparece sob o álbum escolhido. É SÓ rótulo: o `num` do POST segue 1, 2, 3… Sem a
+// contagem (álbum sem tracklist e leitura que não chegou ou falhou) vale o rótulo de hoje e some a linha.
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { AlertTriangle, CheckCircle2, ImageIcon, Minus, Plus, Trash2 } from "lucide-react";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { driveImg } from "@/lib/api";
-import { faixaExigeFoco } from "@/lib/gestao/novoAlbum";
+import { faixaExigeFoco, linhaFaixasHoje, rotuloNovaFaixa } from "@/lib/gestao/novoAlbum";
 import { FaixaAlbumEditor } from "./FaixaAlbumEditor";
 import { MAX_FAIXAS } from "./useNovoAlbum";
 import { useSubstituirAlbum } from "./useSubstituirAlbum";
@@ -35,12 +35,17 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
       <Secao titulo="Qual álbum">
         <div className="mx-4 min-w-0 space-y-2">
           {e.album ? (
-            <div className="flex min-w-0 items-center gap-2 rounded-xl bg-superficie-1 pl-4">
-              <span className="min-w-0 flex-1 break-words text-[14px] font-bold text-foreground">{e.album.label}</span>
-              <button type="button" aria-label="Trocar o álbum escolhido" onClick={() => e.escolherAlbum(null)} className={`${BOTAO_SEC} shrink-0`}>
-                <span className="min-w-0 truncate">Trocar</span>
-              </button>
-            </div>
+            <>
+              <div className="flex min-w-0 items-center gap-2 rounded-xl bg-superficie-1 pl-4">
+                <span className="min-w-0 flex-1 break-words text-[14px] font-bold text-foreground">{e.album.label}</span>
+                <button type="button" aria-label="Trocar o álbum escolhido" onClick={() => e.escolherAlbum(null)} className={`${BOTAO_SEC} shrink-0`}>
+                  <span className="min-w-0 truncate">Trocar</span>
+                </button>
+              </div>
+              {linhaFaixasHoje(e.faixasDoAlbum) && (
+                <p data-faixas-hoje="" className="px-1 text-[13px] text-texto-secundario">{linhaFaixasHoje(e.faixasDoAlbum)}</p>
+              )}
+            </>
           ) : (
             <>
               {e.erroLeitura && <LoadErrorState compacto onRetry={e.recarregar} />}
@@ -123,7 +128,7 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
                   multidisco={false}
                   pedeFoco={faixaExigeFoco(faixa)}
                   catalogo={e.catalogo}
-                  rotulo={`Nova faixa #${faixa.num}`}
+                  rotulo={rotuloNovaFaixa(faixa.num, e.faixasDoAlbum)}
                 />
               ))}
             </div>

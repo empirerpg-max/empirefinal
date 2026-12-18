@@ -19,7 +19,7 @@ const DADOS = {
   '/api/user/me': { success: true, data: { artistName: ARTISTA, associatedArtists: [ARTISTA], playerName: 'João' } },
   '/api/gestao/musicas-em-chart': { success: true, data: [{ label: `${ARTISTA} - Anti Hero`, artist: ARTISTA, title: 'Anti Hero' }] },
   '/api/gestao/meus-albuns': { success: true, data: [
-    { topicId: 'T1', label: `${ARTISTA} - Midnights`, artist: ARTISTA, title: 'Midnights', capaUrl: '', encarte: [drive('ENC1AAAAAAAAAAAAAAAAAAAAAAAAAA')] },
+    { topicId: 'T1', label: `${ARTISTA} - Midnights`, artist: ARTISTA, title: 'Midnights', capaUrl: '', encarte: [drive('ENC1AAAAAAAAAAAAAAAAAAAAAAAAAA')], faixas: 12 },
   ] },
   '/api/editar': { success: true, data: [] },
 };

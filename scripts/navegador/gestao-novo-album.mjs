@@ -20,8 +20,8 @@ import { conferirLayoutLargo } from './layout-largo.mjs';
 
 const ARTISTA = 'Artista Teste';
 const drive = (id) => `https://drive.google.com/file/d/${id}/view`;
-const ALB1 = { topicId: 'T1', label: `${ARTISTA} - Midnights`, artist: ARTISTA, title: 'Midnights', capaUrl: '', encarte: [drive('ENC1AAAAAAAAAAAAAAAAAAAAAAAAAA'), drive('ENC2AAAAAAAAAAAAAAAAAAAAAAAAAA')] };
-const ALB2 = { topicId: 'T2', label: `${ARTISTA} - Folklore`, artist: ARTISTA, title: 'Folklore', capaUrl: '', encarte: [drive('ENC3AAAAAAAAAAAAAAAAAAAAAAAAAA')] };
+const ALB1 = { topicId: 'T1', label: `${ARTISTA} - Midnights`, artist: ARTISTA, title: 'Midnights', capaUrl: '', encarte: [drive('ENC1AAAAAAAAAAAAAAAAAAAAAAAAAA'), drive('ENC2AAAAAAAAAAAAAAAAAAAAAAAAAA')], faixas: 12 };
+const ALB2 = { topicId: 'T2', label: `${ARTISTA} - Folklore`, artist: ARTISTA, title: 'Folklore', capaUrl: '', encarte: [drive('ENC3AAAAAAAAAAAAAAAAAAAAAAAAAA')], faixas: null }; // sem tracklist: a contagem vem de album-faixas
 const EM_CHART = [
   { label: `${ARTISTA} - Anti Hero`, artist: ARTISTA, title: 'Anti Hero' },
   { label: `${ARTISTA} - Karma`, artist: ARTISTA, title: 'Karma' },
@@ -87,6 +87,11 @@ function rotas(reg, modo = {}) {
       reg.uploads.push({ pasta: /name="folderType"\r\n\r\n([^\r]*)/.exec(dados)?.[1], nome: /name="fileName"\r\n\r\n([^\r]*)/.exec(dados)?.[1] });
       if (modo.upload === 'erro') return json(r, 500, { success: false, error: 'deu ruim no Drive' });
       return json(r, 200, { success: true, data: { fileUrl: `https://drive/up${reg.uploads.length}` } });
+    });
+    await pg.route('**/api/gestao/album-faixas**', (r) => {
+      (reg.leituras ||= []).push(new URL(r.request().url()).searchParams.get('topicId'));
+      if (modo.faixas === 'erro') return json(r, 500, { success: false, error: 'caiu' });
+      return json(r, 200, { success: true, data: { albumFullTitle: ALB2.label, faixas: [1, 2, 3, 4, 5].map((n) => ({ titulo: `F${n}`, ordem: n })) } });
     });
     await pg.route('**/api/gestao/meus-albuns', (r) => {
       if (modo.albuns === 'erro') return json(r, 500, { success: false, error: 'caiu' });
@@ -337,12 +342,17 @@ async function substituirTrocar(tema) {
   await tela.getByRole('button', { name: 'Remover a imagem 2 do encarte atual' }).click();
   checar((await tela.locator('[data-encarte-atual]').count()) === 1, 'dá para tirar uma página do encarte atual');
   await tela.getByRole('button', { name: 'Aumentar quantidade de faixas novas' }).click();
-  checar((await tela.innerText()).includes('Nova faixa #1'), 'a faixa nova se chama "Nova faixa #1"');
+  checar((await tela.locator('[data-faixas-hoje]').innerText()) === '12 faixas hoje', 'sob o álbum escolhido: "12 faixas hoje" (veio de meus-albuns)');
+  checar((await tela.innerText()).includes('Nova faixa #13'), 'num álbum de 12 faixas a primeira nova se chama "Nova faixa #13"');
+  checar((reg.leituras || []).length === 0, 'com a contagem em meus-albuns NÃO há leitura extra de album-faixas');
   await tela.locator('#faixa-1-titulo').fill('Faixa Nova');
   await tela.locator('#faixa-1-link').fill('https://youtu.be/nova');
   await tela.locator('#faixa-1-letra').fill('minha letra');
   await tela.getByRole('button', { name: 'Trocar o álbum escolhido' }).click();
   await escolherAlbum(tela, 'T2', 'folk');
+  await tela.locator('[data-faixas-hoje]').waitFor({ timeout: 5000 }).catch(() => {});
+  checar((await tela.locator('[data-faixas-hoje]').innerText().catch(() => '')) === '5 faixas hoje' && (await tela.innerText()).includes('Nova faixa #6'), 'álbum sem tracklist: lê album-faixas só dele ("5 faixas hoje", "Nova faixa #6")');
+  checar(JSON.stringify(reg.leituras) === JSON.stringify(['T2']), `e só do álbum escolhido (${JSON.stringify(reg.leituras)})`);
   checar((await tela.locator('#faixa-1-titulo').inputValue()) === 'Faixa Nova' && (await tela.locator('#faixa-1-letra').inputValue()) === 'minha letra', 'trocar de álbum MANTÉM a faixa nova já preenchida');
   checar((await tela.locator('[data-encarte-atual]').count()) === 1, 'e o encarte atual passa a ser o do álbum novo (1 página), não o do anterior');
   await publicar(tela).click();
@@ -351,7 +361,7 @@ async function substituirTrocar(tema) {
   checar(reg.posts.length === 1 && p.rota === 'album/substituir', `1 POST em /api/gestao/album/substituir (veio ${reg.posts.length})`);
   checar(p?.corpo.albumTopicId === 'T2', `o POST leva o álbum NOVO (${p?.corpo.albumTopicId})`);
   checar(JSON.stringify(p?.corpo.novosEncartesUrls) === JSON.stringify(ALB2.encarte), `o encarte do álbum anterior NÃO entra: só o do álbum novo (${JSON.stringify(p?.corpo.novosEncartesUrls)})`);
-  checar(p?.corpo.novasFaixas?.[0]?.titulo === 'Faixa Nova' && p.corpo.novasFaixas[0].num === 1, 'a faixa nova vai com num 1');
+  checar(p?.corpo.novasFaixas?.[0]?.titulo === 'Faixa Nova' && p.corpo.novasFaixas[0].num === 1, 'a faixa nova vai com num 1 mesmo com o rótulo somado (#6)');
   await ctx.close();
   checar(erros.length === 0, 'sem erro de JavaScript');
 }
@@ -577,6 +587,41 @@ async function leituraCai(tema) {
   await ctx.close();
 }
 
+// ---- 7b. a contagem do álbum: rótulo "#13" e o POST com num 1; leitura extra que falha ------------------
+async function faixasHoje(tema) {
+  const checar = checador(`${tema.padEnd(6)} Faixas hoje`);
+  const reg = novoReg();
+  const { page, ctx, erros, tela } = await abrir(tema, { url: '/empire-play/gestao?tab=album&acao=substituir', esperar: SUBST, extra: rotas(reg) });
+  await escolherAlbum(tela, 'T1', 'mid');
+  await tela.getByRole('button', { name: 'Aumentar quantidade de faixas novas' }).click();
+  await tela.getByRole('button', { name: 'Aumentar quantidade de faixas novas' }).click();
+  const txt = await tela.innerText();
+  checar(txt.includes('Nova faixa #13') && txt.includes('Nova faixa #14'), 'rótulos "Nova faixa #13" e "#14" num álbum de 12');
+  for (const i of [1, 2]) { await tela.locator(`#faixa-${i}-titulo`).fill(`Nova ${i}`); await tela.locator(`#faixa-${i}-link`).fill(`https://youtu.be/n${i}`); }
+  await publicar(tela).click();
+  await page.waitForTimeout(1500);
+  const nums = reg.posts[0]?.corpo.novasFaixas?.map((x) => x.num);
+  checar(JSON.stringify(nums) === '[1,2]', `o corpo do POST manda num 1 e 2, NÃO 13 e 14 (${JSON.stringify(nums)})`);
+  await ctx.close();
+  checar(erros.length === 0, 'sem erro de JavaScript');
+
+  // a leitura extra de um álbum sem tracklist cai: a tela não quebra, cai no rótulo de hoje e some a linha
+  const reg2 = novoReg();
+  const b = await abrir(tema, { url: '/empire-play/gestao?tab=album&acao=substituir', esperar: SUBST, extra: rotas(reg2, { faixas: 'erro' }) });
+  await escolherAlbum(b.tela, 'T2', 'folk');
+  await b.tela.getByRole('button', { name: 'Aumentar quantidade de faixas novas' }).click();
+  await b.page.waitForTimeout(1200);
+  checar((reg2.leituras || []).length === 1, 'a leitura extra foi tentada uma vez');
+  checar((await b.tela.locator('[data-faixas-hoje]').count()) === 0, 'leitura caiu: sem a linha "N faixas hoje" (nada de número inventado)');
+  checar((await b.tela.innerText()).includes('Nova faixa #1') && !(await b.tela.innerText()).includes('Nova faixa #6'), 'e o rótulo é o de hoje, "Nova faixa #1"');
+  await b.tela.locator('#faixa-1-titulo').fill('X');
+  await b.tela.locator('#faixa-1-link').fill('https://youtu.be/x');
+  await publicar(b.tela).click();
+  await b.page.waitForTimeout(1500);
+  checar(reg2.posts.length === 1 && reg2.posts[0].corpo.novasFaixas[0].num === 1, 'e dá para substituir no álbum mesmo assim (num 1)');
+  await b.ctx.close();
+}
+
 // ---- 8. nomes, toque, layout --------------------------------------------------------------------------
 async function medidas(tema) {
   const checar = checador(`${tema.padEnd(6)} Medidas`);
@@ -645,7 +690,7 @@ async function layoutLargo(tema) {
 
 // TEMAS=escuro e SO=publicarTudo,medidas servem para repetir só um pedaço; a esteira roda tudo, nos dois temas.
 const TEMAS = (process.env.TEMAS || 'escuro,claro').split(',');
-const CENAS = { desvio, acaoFica, buracoDaRota, quantidade, multidisco, substituirTrocar, publicarTudo, leituraCai, medidas, layoutLargo };
+const CENAS = { desvio, acaoFica, buracoDaRota, quantidade, multidisco, substituirTrocar, faixasHoje, publicarTudo, leituraCai, medidas, layoutLargo };
 const SO = (process.env.SO || '').split(',').filter(Boolean);
 for (const tema of TEMAS) {
   for (const [nome, fn] of Object.entries(CENAS)) if (!SO.length || SO.includes(nome)) await fn(tema);
