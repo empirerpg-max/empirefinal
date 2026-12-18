@@ -924,6 +924,63 @@ de contêiner, isentas); `tema.mjs` 69/69; 262 testes das catracas; `cor-sem-tok
 subiu); texto do `inicio` 20/21 nos DOIS temas, e a única falha é o mesmo texto cortado em 320 px
 nos dois — pendência antiga, não é cor.
 
+### 17/12 — as 10 bordas de controle a ~1,1:1: isenção, não repintura
+
+Última pendência da varredura do Modo claro. O dono viu o exemplo visual e escolheu **isentar na
+sonda**. **Nenhum pixel do app mudou** — nem no claro, nem no escuro.
+
+**O que eram.** 8 cartões do Acesso Rápido (`button.group.flex.flex-col` «Abrir canal …») e as 2
+pílulas não selecionadas do seletor de período do Uso do app (`src/routes/uso-do-app.tsx:130`).
+
+**O que a medição mostrou, e desmentiu a primeira hipótese.** Eu suspeitava que o preenchimento
+(`bg-card`) já separasse o botão da página, o que tornaria a borda redundante. Não separa:
+
+| | preenchimento × fundo | borda × fundo |
+|---|---|---|
+| escuro | `#0f0f0f` × `#060606` = **1,06:1** | **1,18:1** |
+| claro | `#ffffff` × `#f6f5fc` = **1,08:1** | **1,06:1** |
+
+O que identifica esses controles é o **rótulo de texto**, que passa AA nos dois temas (auditoria de
+texto: 20/21 nessas telas), mais a moldura do grupo e a pílula ativa em degradê no Uso do app. A
+WCAG 1.4.11 só exige 3:1 da pista **necessária** para identificar o componente — quando o nome
+legível já faz isso, o filete é enfeite, igual à borda de contêiner que a sonda isenta desde a
+fase 5.
+
+**Por que NÃO repintar.** Os números são praticamente iguais nos dois temas (1,18 × 1,06): é passada
+de acessibilidade herdada do app original, não regressão do claro. E `--linha-2` é o filete genérico
+do app — **131 usos em 36 arquivos**. Subi-lo a 3:1 exigiria 32% de branco no escuro (hoje 5%) e
+trocaria o cartão macio pelo cartão delineado no app inteiro, mexendo no modo original.
+
+**Como o dono decidiu.** Com fotos do app de verdade, metade dos botões como estão e metade com a
+borda a 3:1, na mesma tela, nos dois temas (roteiro descartável; as fotos ficaram fora do repo).
+Vale repetir esse formato: a conta dizia "1,1 contra 3,0" e não dizia que a mudança é de linguagem
+visual, não de tom.
+
+**O que entrou** (`scripts/navegador/contraste-nao-texto.mjs`): `rotuloLegivel(el)` — uma borda de
+controle não é cobrada quando o próprio controle tem nó de texto renderizado com ≥ 3:1 contra o
+fundo. Limite 3:1, o mesmo do não-texto ("dá para ver que ali há um rótulo"); se esse texto também
+reprovar em AA, quem acusa é a auditoria de TEXTO, então nada deixa de ser visto.
+
+A isenção é estreita de propósito, e **cada limite tem prova que morde** (as 4 mutadas, uma a uma):
+
+- `botao-rotulado` — rótulo legível isenta (mordeu antes de existir a implementação);
+- `botao-rotulo-apagado` — rótulo que some no fundo (< 3:1) **não** isenta;
+- `botao-rotulo-escondido` — rótulo só para leitor de tela (`sr-only`, caixa de 1 px) **não** isenta;
+- `botao-rotulo-rolado` — rótulo abaixo da dobra **ainda** isenta.
+
+**O erro que a mutação pegou, e vale como aprendizado.** A 4ª prova passou de primeira *e* passou
+mutada — não mordia. O texto da prova era filho DIRETO do `<button>`, então `no.parentElement` era o
+próprio botão, que estava dentro da janela; o caso real tem o nome num `<span>` interno. Envolver o
+texto num `<span>` fez a prova morder. **Prova que passa mutada não é prova: é cenário errado.**
+
+E o motivo de ela existir: na primeira versão a isenção usava `vis()`, que mistura "está pintado"
+com "está na janela". Nas vistas de 760 px o nome de «Avisos» e «Central de Ajuda» cai logo abaixo
+da dobra, e esses dois — com markup idêntico aos outros seis — eram os únicos a continuar acusados.
+Classificação não pode depender de onde a página parou.
+
+**Medido depois:** nas duas telas, bordas de controle **10 → 0** no claro e **10 → 0** no escuro (as
+24 bordas continuam listadas como contêiner, insumo de design); prova da sonda **26/26**.
+
 ### 17/12 (fim) — a prova que vivia fora da esteira, e o flake que ela escondia
 
 Última ponta do caso do deslize, fechada a pedido do dono. `scripts/navegador/prova-pecas-no-app.mjs`
