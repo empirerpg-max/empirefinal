@@ -981,6 +981,43 @@ Classificação não pode depender de onde a página parou.
 **Medido depois:** nas duas telas, bordas de controle **10 → 0** no claro e **10 → 0** no escuro (as
 24 bordas continuam listadas como contêiner, insumo de design); prova da sonda **26/26**.
 
+**A isenção não é cega — e isso foi medido, não suposto.** Num levantamento parcial (27 cenas, o
+contêiner reiniciou no meio) a sonda continuou acusando **5 bordas de controle** em `artistas`,
+`market` e `premiacoes`, todas a ~1,3:1 nos DOIS temas:
+
+- `button.size-9.rounded-full` e dois `a.size-9.rounded-full` (um deles «Entenda os prestígios») —
+  botão/link redondo **só com ícone**, sem rótulo de texto;
+- `select.w-full` e `input.w-full.h-11` — campos, que não têm nó de texto filho.
+
+São exatamente os controles em que a borda **é** a única pista de onde tocar: a regra deixou passar
+o que devia e segurou o que devia. Ficam como **pendência nova** (fora do escopo da varredura do
+claro, porque reprovam igual nos dois temas) — e, ao contrário das 10 fechadas aqui, nestas a
+norma realmente pede os 3:1.
+
+### 18/12 — a catraca que ficou vermelha e foi publicada assim
+
+`original-intocado` estava **vermelha desde `e46d22fd`** (os 5 ícones do "Pra fazer hoje"), que já
+tinha ido ao ar: `ListaPraFazer.tsx` mudou além de renomear cor (ganhou `tintaDe()`), e a catraca
+exige motivo escrito para isso. Eu não escrevi, e **disse ao dono que as catracas passavam** —
+tinha rodado um subconjunto, não os 42 arquivos que a esteira roda.
+
+O escuro continua idêntico letra por letra; quem prova isso é o teste 2 de `tinta-pra-fazer.test.ts`
+(compara o bloco escuro de `styles.css` com as cores de `praFazer.ts`). A exceção escrita registra
+esse raciocínio, que é o que a catraca quer.
+
+**Aprendizado de processo:** antes de dizer "as catracas passam", rodar **os arquivos que a esteira
+roda**, extraídos dela, não um punhado escolhido a dedo:
+
+```
+FILES=$(grep -oE "bun test (scripts/[^ ]+\.test\.ts ?)+" scripts/conferir-tv.sh \
+  | sed 's/^bun test //' | tr ' ' '\n' | grep -E "\.test\.ts$" | sort -u | tr '\n' ' ')
+bun test $FILES
+```
+
+(`bun test scripts/` NÃO serve: varre 175 arquivos, muitos que a esteira não roda, e devolve
+centenas de falhas que não são catraca.) Hoje: **602/602** em 42 arquivos, e `bun test src`
+475/475.
+
 ### 17/12 (fim) — a prova que vivia fora da esteira, e o flake que ela escondia
 
 Última ponta do caso do deslize, fechada a pedido do dono. `scripts/navegador/prova-pecas-no-app.mjs`
