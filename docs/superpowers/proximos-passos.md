@@ -914,6 +914,165 @@ pintura.
 importa para a garantia da fase: o script antes da primeira pintura **retorna na primeira linha**
 quando a chave não é "claro", então no ORIGINAL ele não toca em classe, meta nem storage.
 
+### 17/12 — os 5 ícones do Início no claro: mesma cor como tinta E como fundo
+
+Pendência do Modo claro, fechada a pedido do dono. **O escuro não muda**: os valores do bloco escuro
+são os hex de hoje, letra por letra.
+
+**Causa-raiz.** No `ListaPraFazer` o anel é a cor do item a 13% (`${cor}22` no `style`) e o ícone é a
+MESMA cor. Isso só funciona sobre superfície escura — ali o tingido fica escuro e a cor viva
+contrasta. Sobre a clara (`#f1eff9`) o tingido fica quase tão claro quanto a cor, e o ícone some.
+Não é cor mal escolhida: é **usar a mesma cor como tinta e como fundo dela**, que é uma escolha que
+só tem um tema certo.
+
+| cor | claro antes | claro depois | escuro |
+| --- | --- | --- | --- |
+| âmbar `#f59e0b` | 1,73:1 | **5,70:1** | igual |
+| esmeralda `#10b981` | 1,99:1 | **6,03:1** | igual |
+| céu `#0ea5e9` | 2,16:1 | **5,88:1** | igual |
+| violeta `#957AF8` | 2,54:1 | **6,95:1** | igual |
+| rosa `#ec4899` | 2,66:1 | **5,95:1** | igual |
+| rubi `#e11d48` | 3,37:1 (nunca medido) | **5,75:1** | igual |
+
+**O rubi é o achado que a tela não dava.** Ele só aparece no galho `praFazer ? âmbar : rubi` da
+votação, que a cena da auditoria não mostra — então a sonda nunca o mediu. Passava raspando (3,37:1)
+e foi achado **pela conta**, não pela tela. Aprendizado: a cena cobre um estado dos dados, não todos
+os galhos; onde a cor vem de um `?:`, conferir os dois lados na aritmética.
+
+**Conserto:** a tinta do ícone virou token com valor nos dois temas — no escuro o hex de hoje, no
+claro **o 800 da mesma família** (uma regra só, fácil de estender quando nascer item). O anel
+continua a cor viva a 13%, inalterado: no claro o resultado é tinta funda sobre tingido pálido.
+
+**Por que deu para mexer sem medo:** essa lista só existe no Beta (`if (beta)` em
+`src/routes/index.tsx`; a versão anterior desenha `<Index />` e nunca a importa). Conferido mesmo
+assim: `anterior-igual` em `/` com 0 diferenças em 4 combinações.
+
+**Catraca nova** `scripts/tinta-pra-fazer.test.ts`, 0 s e sem navegador, na esteira: toda cor de item
+tem tinta (item novo sem tinta reprova), no escuro a tinta é a cor de hoje letra por letra, no claro
+toda tinta passa de 3:1 contra o anel — **a conta de contraste é aritmética, não precisa de tela**, e
+é isso que faz a catraca custar zero. Provada por mutação, uma por teste.
+
+**Medido depois:** não-texto do `inicio` **5 → 0** ícones no CLARO e 0 no ESCURO (as mesmas 11 bordas
+de contêiner, isentas); `tema.mjs` 69/69; 262 testes das catracas; `cor-sem-token` OK (428, não
+subiu); texto do `inicio` 20/21 nos DOIS temas, e a única falha é o mesmo texto cortado em 320 px
+nos dois — pendência antiga, não é cor.
+
+### 17/12 (fim) — a prova que vivia fora da esteira, e o flake que ela escondia
+
+Última ponta do caso do deslize, fechada a pedido do dono. `scripts/navegador/prova-pecas-no-app.mjs`
+é a prova que nasceu em 15/12 da pergunta dele — *"como tu me trouxe essas telas se elas não
+existem?"* — e que abre `/meus-lancamentos` pelo caminho do JOGADOR para ver se a folha aparece
+mesmo, nos dois temas. Ela **não duplica** a catraca de arquivo: a catraca lê o rótulo nos arquivos,
+esta abre o app e pergunta se a tela é ALCANÇÁVEL. Aposentá-la perderia cobertura de verdade.
+
+**Rodei antes de decidir — e foi bom ter rodado.** Em 4 rodadas, uma reprovou no claro
+("a folha é inalcançável por este caminho") e três passaram; mutando o dado que eu achava que
+tornava a folha inalcançável (`associatedArtists: []`), o roteiro **passou** duas vezes. Ou seja:
+aquela reprovação não era a mutação mordendo, era **flake** — a tela não hidratou porque o
+`wrangler dev` local reinicia sozinho. Quase pus na esteira uma etapa que pisca.
+
+Dois consertos antes de entrar (`400e9911`):
+
+1. **Fotos para `scripts/navegador/saida/pecas-no-app/`** (ignorada pelo git), não para
+   `docs/superpowers/capturas/`. Gravando em pasta versionada, CADA rodada sujava a árvore com dois
+   PNG regravados — e no meio de uma conferência longa isso parece mudança de verdade (aconteceu
+   comigo várias vezes nesses dias). Para guardar captura no histórico, de propósito:
+   `FOTOS=docs/superpowers/capturas/<pasta>`.
+2. **Duas tentativas na navegação e o erro verdadeiro na mensagem.** O `catch` trocava o erro por
+   uma frase amigável — e a peneira do `conferir-tv.sh` decide repetir a etapa OLHANDO a assinatura
+   do servidor caído no log. Sem o erro verdadeiro, a etapa reprovaria de vez, sem a segunda chance
+   que a peneira existe para dar. Mesmo remédio do `tocarFaixa` em `comum.mjs`.
+
+**Provado por mutação**, as duas em ambos os temas e com o erro à mostra: sem faixa pendente →
+`"a folha é inalcançável por este caminho [locator.waitFor: Timeout 20000ms exceeded.]"`; folha sem
+o deslize (rótulo trocado e app reconstruído) → `"a folha abriu mas SEM o deslize para publicar"`.
+Sem mutação: 5 rodadas seguidas, 2/2 OK em cada, árvore limpa. E verde dentro da esteira de
+verdade (`DE="folha Publicar faixa no app"`).
+
+**Aprendizado de processo:** antes de promover um roteiro solto a etapa da esteira, **rodá-lo
+algumas vezes** — um roteiro que ninguém roda não é só não-conferido, ele também não teve as suas
+intermitências descobertas. E `catch` que engole o erro em roteiro de esteira é defeito: a peneira
+precisa da assinatura do servidor caído para dar a segunda chance.
+
+**A "pendência" que eu registrei aqui não existia — corrigida no mesmo dia.** Eu tinha anotado que
+faltava a segunda prova do cabeçalho (a barra de envio durante um upload de verdade, com a foto
+tirada no meio do envio) e que era trabalho novo. O dono mandou escrever; fui ver onde encaixava e
+**ela já estava escrita**, pela fase 8, na tela que de fato tem o upload:
+
+- `scripts/navegador/gestao-nova-musica.mjs`, **cena 4, NA ESTEIRA** (linha 389 do `conferir-tv.sh`):
+  segura a resposta do `/api/gestao/upload` por 2,5 s, confere que a barra `[data-envio]` aparece no
+  meio do envio com "Enviando a capa" e um número, **fotografa nos dois temas**, e ainda confere que
+  o POST sai com a `capaUrl` devolvida e que a barra some no fim. Conferido no log das minhas duas
+  esteiras de hoje: `OK nova música no Beta (fase 8)`, e a cena imprime
+  `[data-envio] visto: ["Enviando a capa 0%"]` no escuro E no claro;
+- `src/lib/envioComProgresso.test.ts`, *"a barra anda com os bytes que saíram, e 100% já é
+  'gravando'"*: prova que o NÚMERO anda (0 → 25 → 100), com XHR falso. 15 testes passando.
+
+E a divisão entre os dois não é preguiça, é **limite provado pela fase 8**: com o upload segurado por
+uma rota do Playwright o navegador NÃO emite `xhr.upload.onprogress` (medido com 70 B e com 8 MB:
+zero disparos nos dois), então no navegador o número fica em 0% até a resposta chegar — daí o
+"aparece no meio do envio" ser roteiro e o "anda de verdade" ser teste puro. O `0%` que a cena
+imprime é essa marca, não um defeito.
+
+Então o conserto não foi escrever prova nenhuma: foi **parar o cabeçalho de prometer** o que já
+existe em outro lugar e apontar para lá, com o limite escrito junto.
+
+**Aprendizado de processo:** antes de escrever prova que "falta", procurar se ela já existe em outra
+tela — o cabeçalho de um roteiro envelhece igual ao código dele. Uma pendência anotada por mim não
+é evidência; aqui ela estava errada no dia seguinte.
+
+### 17/12 — o botão "Publicar faixa" que virou deslize, e os roteiros órfãos
+
+**Pedido do dono:** investigar as duas etapas vermelhas herdadas. Feito com
+`superpowers:systematic-debugging` — causa-raiz antes de qualquer conserto.
+
+**Causa-raiz.** Em 15/12 a fase 7 (`50ad2688`) trocou o BOTÃO "Publicar faixa" da folha pelo
+`GlassSlideToConfirm` do kit liquid-glass e **não tocou em roteiro nenhum** (o commit mexe em 8
+arquivos: 2 catracas de cor, a folha e os 5 do kit). Os dois roteiros que publicam faixa
+continuaram procurando `getByRole('button', { name: /^Publicar faixa$/ })`, que deixou de existir.
+Sonda na própria folha, com o app de pé:
+
+```
+DIAG {"folha":true,"alvos":[
+  {"tag":"BUTTON","role":null,"aria":"Fechar"},
+  {"tag":"DIV","role":"slider","aria":"Deslize para publicar","estado":"idle"}]}
+```
+
+**O app está certo.** Focando o controle e apertando `End`, `publicar()` roda e recusa por falta de
+foco (`erro-foco=1`, `posts=[]`, deslize de volta a `idle`) — exatamente o que o teste já esperava.
+Era roteiro envelhecido, não defeito do app.
+
+**O `editor-2-3` era consequência, não defeito segundo.** O clique que não acha nada deixa a folha
+ABERTA; o passo seguinte (`Mover imagem 2 para trás`, linha 307) estoura interceptado por ela — os
+14 "subtree intercepts pointer events" do log. Um erro, dois sintomas.
+
+**Por que ninguém viu por 2 dias:** a única coisa que conhecia o deslize,
+`scripts/navegador/prova-pecas-no-app.mjs` (fase 7), **não está na esteira** e só confere que o
+controle APARECE, nunca que ele confirma. E as esteiras de 15 e 16/12 foram cortadas pelo limite de
+2 h por comando antes dessas etapas.
+
+**Conserto** (`781e2c2d`): `confirmarDeslize()` em `comum.mjs`, usada pelos dois roteiros, com o
+rótulo num lugar só (`DESLIZE_PUBLICAR`). Usa **`End`**, que o controle trata como "vai até o fim" e
+manda no MESMO `commit()` do dedo (ver `onKeyDown` em `glass-slide-to-confirm.tsx`), em vez de
+arrastar com `mouse.move`: arrastar depende de quantos pixels por quadro o vidro (WebGL) anima e
+reprovaria em máquina lenta por motivo que não é o app.
+
+**Catraca nova** (`700e39a2`), 0 s e sem navegador, `scripts/deslize-publicar.test.ts`, na esteira
+ao lado das catracas de cor. Amarra as 4 pontas: a folha confirma com deslize; o rótulo do app é o
+mesmo de `DESLIZE_PUBLICAR`; nenhum roteiro caça mais o botão; os dois usam o ajudante. **Provada
+por mutação, uma por teste** — e em cada uma só o teste do caso reprova.
+
+**Medido:** `meus-lancamentos-2-3`, `editor-2-3` e `inventário 2+3` (246/246, 0 pendentes) verdes na
+esteira de verdade — trecho `DE=catalogo-2-3`, **14 etapas, TUDO OK**. `tsc` só com o erro antigo
+de `adminAlbunsD1Controller.ts`; 201 testes das catracas passando.
+
+**Aprendizado de processo (vai para o plano seguinte):** quem troca um CONTROLE (botão vira deslize,
+deslize vira botão) roda, no mesmo passo, os roteiros que apertam aquele controle — e, se o controle
+é novo no app, a prova dele entra na esteira, não fica num roteiro solto. Um roteiro que procura o
+que não existe mais só reprova quando alguém o roda; e uma esteira cortada pelo tempo não reprova
+nada. Pendência registrada: pôr `prova-pecas-no-app.mjs` na esteira, ou aposentá-lo agora que a
+catraca cobre o rótulo.
+
 ### 17/12 — a continuação da varredura do Modo claro NO AR (merge `c7835121`)
 
 Juntada ao `main` e publicada (deploy do GitHub Actions, run 49976721576, **success**). O que foi

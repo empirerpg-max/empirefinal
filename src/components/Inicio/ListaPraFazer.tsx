@@ -5,6 +5,27 @@ import { haptic } from "@/lib/telegram";
 import type { ItemPraFazer } from "@/lib/inicio/praFazer";
 
 /**
+ * Tinta do ícone por cor do item. O anel é a MESMA cor a 13% (`${cor}22`), então tinta e fundo dela
+ * andam juntos: no escuro o tingido fica escuro e a cor viva contrasta; no claro o tingido fica
+ * quase tão claro quanto a cor, e o ícone some — medido em 17/12 na auditoria de não-texto:
+ * âmbar 1,73:1, esmeralda 1,99:1, céu 2,16:1, violeta 2,54:1, rosa 2,66:1, com 3:1 de mínimo.
+ * O token resolve para o hex de HOJE no escuro (que não muda) e para o 800 da mesma família no
+ * claro. A chave é minúscula porque a cor do item vem escrita à mão (ex.: `#957AF8`).
+ * `scripts/tinta-pra-fazer.test.ts` reprova se nascer item com cor que não está aqui.
+ */
+export const TINTA_PRA_FAZER: Record<string, string> = {
+  "#f59e0b": "var(--tinta-pf-ambar)",
+  "#10b981": "var(--tinta-pf-esmeralda)",
+  "#0ea5e9": "var(--tinta-pf-ceu)",
+  "#957af8": "var(--tinta-pf-violeta)",
+  "#ec4899": "var(--tinta-pf-rosa)",
+  "#e11d48": "var(--tinta-pf-rubi)",
+};
+
+/** A tinta do ícone; cor sem token cai na própria cor, como era antes (nunca fica sem ícone). */
+export const tintaDe = (cor: string): string => TINTA_PRA_FAZER[cor.toLowerCase()] ?? cor;
+
+/**
  * "Pra fazer hoje" (protótipo `.group` + `.todo`): anel de 34 px com a cor do
  * item a 13% e o ícone nela, título 14 px 700 e apoio 11,67 px (o `small`
  * do navegador sobre os 14 px do protótipo), entrelinha 1,45 (os dois cortados com
@@ -24,7 +45,7 @@ export function ListaPraFazer({ itens }: { itens: ItemPraFazer[] }) {
         >
           <span
             className="grid size-[34px] shrink-0 place-items-center rounded-full"
-            style={{ background: `${it.cor}22`, color: it.cor }}
+            style={{ background: `${it.cor}22`, color: tintaDe(it.cor) }}
           >
             <IconeProto nome={it.icone} className="size-[17px]" />
           </span>

@@ -183,6 +183,8 @@ etapa "cobertura da auditoria (rota sem cena)" bun test scripts/rota-sem-cena.te
 # Branco cru sobre superfície: o caso sem ambiguidade do Modo claro (o fundo é do próprio elemento).
 etapa "branco cru sobre superfície (catraca)" bun test scripts/branco-sobre-superficie.test.ts
 etapa "sem branco cru no app (catraca)" bun test scripts/sem-branco-cru.test.ts
+etapa "deslize de publicar faixa (catraca)" bun test scripts/deslize-publicar.test.ts
+etapa "tinta do Pra fazer hoje (catraca)" bun test scripts/tinta-pra-fazer.test.ts
 etapa "paleta clara (contraste AA)" bun test scripts/tema-claro-contraste.test.ts
 etapa "escolha do tema e cobertura do claro" bun test scripts/tema.test.ts
 # O comparador de alvo de toque das peças antigas tem de separar GANHO de área de ROUBO do
@@ -293,6 +295,12 @@ if [ "${PULAR:-}" != "navegador" ]; then
   etapa "tema (pintura, troca e versão anterior)" node scripts/navegador/tema.mjs
   etapa "contraste de não-texto (prova da sonda)" env BLOCOS=prova node scripts/navegador/contraste-nao-texto.mjs
   etapa "auditoria do Beta no CLARO (texto, 4,5:1)" env TEMA=claro node scripts/navegador/tv-beta-auditoria.mjs
+  # 17/12: a folha "Publicar faixa" é alcançável pelo caminho do JOGADOR e o deslize aparece
+  # pintado nos dois temas. Nasceu em 15/12 da pergunta do dono ("como tu me trouxe essas telas se
+  # elas não existem?") e ficou 2 dias FORA daqui: roteiro que ninguém roda só reprova por sorte,
+  # como se viu no `meus-lancamentos-2-3`. 11 s, e a catraca de arquivo não cobre isto — ela lê o
+  # rótulo, não sabe dizer se a tela virou inalcançável.
+  etapa "folha Publicar faixa no app (jogador, 2 temas)" node scripts/navegador/prova-pecas-no-app.mjs
   # 09/12: a página de lançamento cobria o player (mini z-55 x tela cheia z-140), então
   # dentro do tópico não havia pause. Mede o que dá pra TOCAR (elementFromPoint), não o que
   # existe no DOM — elemento visível e coberto continua inútil.

@@ -10,7 +10,7 @@
 // Cada comportamento conferido imprime `INV <id>` (o inventario-2-3.mjs lê essas linhas do log da etapa).
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { carregarPlaywright, abrirPagina, BASE_PADRAO, PNG, simularFotosLook } from './comum.mjs';
+import { carregarPlaywright, abrirPagina, BASE_PADRAO, PNG, simularFotosLook, confirmarDeslize } from './comum.mjs';
 import { dadosDaTela, ENCARTE } from './dados-editor-2-3.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 
@@ -301,7 +301,7 @@ try {
       if (await clicar(pn, pn.getByRole('button', { name: 'Publicar Faixa Pendente' }), 'Publicar Faixa Pendente (tracklist)', 700)) {
         await fotografar(pn, 'editor-publicar-390');
         await pn.locator('[data-folha="publicar-faixa"] select').nth(1).selectOption('Brasil');
-        await clicar(pn, pn.getByRole('button', { name: /^Publicar faixa$/ }), 'Publicar faixa (confirmar)', 1500);
+        if (!(await confirmarDeslize(pn, undefined, 1500))) falhou('não achei o deslize para publicar na folha');
       }
       // encarte
       await clicar(pn, pn.getByRole('button', { name: 'Mover imagem 2 para trás' }), 'Mover imagem 2 para trás', 200);
