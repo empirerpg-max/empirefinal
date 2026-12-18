@@ -5,6 +5,8 @@
 // FALTA (Grupo 4): `salvar`/envio — não existe aqui ainda.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
+import { normalizeNome } from "@/lib/api";
+import type { MusicaChart } from "./useNovoAlbum";
 import type { FaixaAlbum } from "@/lib/gestao/novoAlbum";
 import { FAIXAS_SUBST_INICIAL, ajustarQuantidade, type AlbumLancado } from "@/lib/gestao/substituirAlbum";
 
@@ -37,6 +39,18 @@ export type EstadoSubstituirAlbum = {
   setEncartesFiles: (f: File[]) => void;
   encarteMexido: boolean;
   setEncarteMexido: (v: boolean) => void;
+  /** Tira a imagem de índice `i` do encarte atual e marca `encarteMexido` (o servidor então limpa/regrava a coluna). */
+  removerDoEncarte: (i: number) => void;
+  mudarQuantidade: (n: number) => void;
+  mudarFaixa: (i: number, patch: Partial<FaixaAlbum>) => void;
+  /** Só os do chart dos artistas do jogador. Carregado sob demanda (ver o efeito no hook). */
+  musicasChart: MusicaChart[];
+  erroChart: boolean;
+  carregandoChart: boolean;
+  recarregarChart: () => void;
+  artistasConhecidos: string[];
+  /** Prévia (object URL) da capa escolhida; `null` sem arquivo. Solta a URL antiga ao trocar/sair. */
+  previaCapa: string | null;
 };
 
 export function useSubstituirAlbum(): EstadoSubstituirAlbum {
@@ -53,6 +67,14 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   const [encarteAtual, setEncarteAtual] = useState<string[]>([]);
   const [encartesFiles, setEncartesFiles] = useState<File[]>([]);
   const [encarteMexido, setEncarteMexido] = useState(false);
+
+  const [previaCapa, setPreviaCapa] = useState<string | null>(null);
+  const [chartTodo, setChartTodo] = useState<MusicaChart[]>([]);
+  const [erroChart, setErroChart] = useState(false);
+  const [carregandoChart, setCarregandoChart] = useState(false);
+  const [tentativaChart, setTentativaChart] = useState(0);
+  // Trava: uma vez que o chart foi pedido, continua pedido (apagar as faixas não descarrega nem recarrega).
+  const [chartPedido, setChartPedido] = useState(false);
 
   const [albunsTodos, setAlbunsTodos] = useState<AlbumLancado[]>([]);
   const [erroAlbuns, setErroAlbuns] = useState(false);
@@ -123,6 +145,93 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
     };
   }, [tgId, tentativa]);
 
+  // Prévia da capa: deriva do arquivo (como `useNovoAlbum`) e solta a URL antiga.
+  useEffect(() => {
+    if (!capaFile) {
+      setPreviaCapa(null);
+      return;
+    }
+    const url = URL.createObjectURL(capaFile);
+    setPreviaCapa(url);
+    return () => URL.revokeObjectURL(url);
+  }, [capaFile]);
+
+  const mudarFaixa = (i: number, patch: Partial<FaixaAlbum>) =>
+    setFaixas((lista) => lista.map((f, j) => (j === i ? { ...f, ...patch } : f)));
+  const mudarQuantidade = (n: number) => setFaixas((lista) => ajustarQuantidade(lista, n));
+  const removerDoEncarte = (i: number) => {
+    setEncarteAtual((lista) => lista.filter((_, j) => j !== i));
+    // É isto que faz o servidor entender "limpa a coluna" em vez de "não mexe" (ver `encartesFinais`).
+    setEncarteMexido(true);
+  };
+
+  // Músicas em chart (mesma leitura do `useNovoAlbum`), mas SOB DEMANDA: só depois que existe ao
+  // menos uma faixa nova. A busca de música existente só vive dentro de uma faixa; quem vai trocar
+  // só a capa não deve pagar uma leitura da planilha (o Sheets tem quota e este projeto mede isso).
+  // Carregado uma vez, não recarrega a cada mudança — só no "tentar de novo".
+  const pedirChart = chartPedido || faixas.length > 0;
+  useEffect(() => {
+    if (faixas.length > 0) setChartPedido(true);
+  }, [faixas.length]);
+
+  const recarregarChart = useCallback(() => setTentativaChart((n) => n + 1), []);
+  useEffect(() => {
+    if (!pedirChart) return;
+    let vivo = true;
+    setCarregandoChart(true);
+    fetch("/api/gestao/musicas-em-chart")
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (!vivo) return;
+        if (!data?.success || !Array.isArray(data.data)) throw new Error("resposta inesperada");
+        setChartTodo(data.data);
+        setErroChart(false);
+      })
+      .catch((err) => {
+        console.error("Erro ao carregar músicas em chart:", err);
+        if (vivo) setErroChart(true);
+      })
+      .finally(() => {
+        if (vivo) setCarregandoChart(false);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [pedirChart, tentativaChart]);
+
+  const musicasChart = useMemo(() => {
+    const meus = new Set(artistasDoJogador.map((a) => normalizeNome(a)));
+    if (meus.size === 0) return [];
+    return chartTodo.filter((m) => m.artist && meus.has(normalizeNome(m.artist)));
+  }, [chartTodo, artistasDoJogador]);
+
+  // Catálogo inteiro só para os NOMES de sugestão de participante (como `useNovoAlbum`); também sob
+  // demanda, pelo mesmo motivo. Falha silenciosa: o campo ainda sugere os artistas do jogador.
+  const [nomesCatalogo, setNomesCatalogo] = useState<string[]>([]);
+  useEffect(() => {
+    if (!pedirChart) return;
+    let vivo = true;
+    fetch("/api/empire-play/musicas")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!vivo) return;
+        const lista = Array.isArray(data) ? data : data?.data || [];
+        setNomesCatalogo(lista.map((item: any) => item.artist || item.artista).filter(Boolean));
+      })
+      .catch((err) => console.error("Erro ao carregar catálogo:", err));
+    return () => {
+      vivo = false;
+    };
+  }, [pedirChart]);
+
+  const artistasConhecidos = useMemo(
+    () => Array.from(new Set([...nomesCatalogo, ...artistasDoJogador])).sort(),
+    [nomesCatalogo, artistasDoJogador],
+  );
+
   // Como `myAlbuns` de hoje (Gestao.tsx ~556): só álbuns dos artistas do jogador, em minúsculas.
   const albuns = useMemo(() => {
     const meus = new Set(artistasDoJogador.map((a) => a.toLowerCase()));
@@ -148,5 +257,8 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
     carregandoAlbuns: carregandoAlbuns || carregandoPerfil, recarregarAlbuns,
     album, escolherAlbum, trocarAlbum, faixas, setFaixas, capaUrl, setCapaUrl, capaFile, setCapaFile,
     encarteAtual, setEncarteAtual, encartesFiles, setEncartesFiles, encarteMexido, setEncarteMexido,
+    removerDoEncarte, mudarQuantidade, mudarFaixa, musicasChart, erroChart,
+    carregandoChart,
+    recarregarChart, artistasConhecidos, previaCapa,
   };
 }

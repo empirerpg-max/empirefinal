@@ -364,6 +364,29 @@ export const TELAS_NOVAS = [
     await foco.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(1200);
   } },
+  // Entrega 3b: o modo Substituir. Duas cenas, porque a tela tem dois retratos bem diferentes —
+  // só a busca, e o formulário inteiro com álbum escolhido (encarte atual, faixa nova, capa).
+  { nome: 'gestao-substituir-album', url: '/empire-play/gestao?tab=album&acao=substituir', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-album"]');
+    await tela.waitFor({ timeout: 20000 });
+    await tela.getByRole('textbox', { name: 'Buscar álbum já lançado' }).fill('Disco');
+    await tela.locator('[data-resultado]').first().waitFor({ timeout: 6000 });
+    await page.waitForTimeout(600);
+  } },
+  { nome: 'gestao-substituir-album-escolhido', url: '/empire-play/gestao?tab=album&acao=substituir', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-album"]');
+    await tela.waitFor({ timeout: 20000 });
+    await tela.getByRole('textbox', { name: 'Buscar álbum já lançado' }).fill('Com Encarte');
+    const r = tela.locator('[data-resultado]').first();
+    await r.waitFor({ timeout: 6000 });
+    await r.click();
+    await tela.locator('[data-bloco="encarte-atual"]').waitFor({ timeout: 6000 });
+    const mais = tela.getByRole('button', { name: 'Aumentar quantidade de faixas' });
+    await mais.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await mais.click();
+    await tela.locator('[data-faixa="1"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
   { nome: 'gestao-novo-album-confirmar', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
     const tela = page.locator('[data-tela="novo-album"]');
     await tela.waitFor({ timeout: 20000 });

@@ -47,6 +47,13 @@ export function dadosDaTela(capt, { falharPut = false, falharOrdem = false, foco
       { label: 'Artista Teste - Hit Um', artist: 'Artista Teste', title: 'Hit Um' },
       { label: 'Artista Teste - Hit Dois', artist: 'Artista Teste', title: 'Hit Dois' },
     ] },
+    // Álbuns já lançados do jogador: a busca de "qual álbum substituir" (Beta, entrega 3b) lê
+    // daqui. Um COM encarte e um SEM, porque o bloco do encarte atual só existe quando há imagem
+    // — as duas cenas precisam dos dois casos.
+    '/api/gestao/meus-albuns': { success: true, data: [
+      { topicId: 'alb-1', label: 'Artista Teste - Disco Com Encarte', artist: 'Artista Teste', title: 'Disco Com Encarte', capaUrl: '', encarte: ENCARTE },
+      { topicId: 'alb-2', label: 'Artista Teste - Disco Sem Encarte', artist: 'Artista Teste', title: 'Disco Sem Encarte', capaUrl: '', encarte: [] },
+    ] },
     '/api/gestao/faixas-pendentes': { success: true, data: [] },
     '/api/gestao/album-faixas': (req) => ({ success: true, data: { faixas: FAIXAS.map((f) => ({ ...f })), topicId: new URL(req.url()).searchParams.get('topicId') } }),
     '/api/gestao/album-faixas/reordenar': so('POST', (req) => { const c = json(req); grava('POST reordenar', req); return !c?.topicId || !Array.isArray(c.ordens) ? { success: false, error: 'corpo recusado' } : falharOrdem ? { success: false, error: 'Erro simulado na ordem.' } : { success: true }; }),
