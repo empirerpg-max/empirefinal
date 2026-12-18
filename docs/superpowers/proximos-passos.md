@@ -47,6 +47,39 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+62. **Verificação de roteiro que compara com `new Date()` daqui envelhece sozinha e quebra num
+    dia qualquer.** A página roda com relógio FIXO (`AGORA_PADRAO`, 01/12). Uma verificação do
+    `max` de um campo de data comparava com a data real de hoje: passou quando foi escrita e
+    falhou sozinha na virada para 18/12, sem ninguém mexer em nada. Em roteiro, "hoje" é
+    `await page.evaluate(() => new Date().toISOString().slice(0, 10))` — o hoje que a PÁGINA vê.
+
+61. **Comparar corpo de requisição com `JSON.stringify` dá falso positivo pela ORDEM das
+    chaves.** `JSON.stringify` respeita a ordem em que as chaves foram criadas, então um payload
+    montado numa ordem e um esperado montado noutra (ex.: `{...base, ...extra}`) viram textos
+    diferentes com os mesmos campos e os mesmos valores. Comparar com uma serialização que
+    ordena as chaves em qualquer profundidade (ver `estavel` em `gestao-novo-album.mjs`).
+
+60. **No Tailwind, a ordem das classes NO ATRIBUTO não decide qual vence — decide a ordem no CSS
+    gerado.** `${CAMPO_EDITOR} w-16` não estreita nada: `CAMPO_EDITOR` traz `w-full`, e o `w-16`
+    escrito depois é ignorado. O campo esticou e empurrou um botão 44 px para fora da tela, nos
+    dois temas e nas duas larguras. Para variar uma propriedade que a peça já define, escreva as
+    classes sem ela (ex.: a constante `CAMPO_NUMERO`) em vez de tentar sobrescrever. A
+    verificação genérica "nada estoura a largura da tela" pegou isso — e pegou em TODAS as
+    seções de uma vez, o que faz um defeito só parecer vários.
+
+59. **`innerText` devolve o texto JÁ TRANSFORMADO pelo CSS; `textContent` devolve o do DOM.**
+    Um rótulo com `uppercase` vira "FOCO DO LANÇAMENTO" no `innerText`, e
+    `includes('Foco do lançamento')` falha com a tela perfeitamente certa. Para conferir texto de
+    rótulo que pode ter `text-transform`, use `textContent`.
+
+58. **Decisão lida da URL que o próprio app APAGA depois não pode decidir qual tela mostrar.**
+    No Beta o `?acao=` sai da URL assim que é aplicado. Uma condição de rota do tipo
+    `(!acao || acao === "retroativo")` voltava a casar depois disso e trocava a tela de hoje pela
+    tela nova no meio do caminho — medido: certo aos 0 ms, trocado aos 750 ms. Música e vídeo
+    nunca sofreram porque nenhum atalho deles traz `tab` e `acao` juntos. Decisão assim trava-se
+    por entrada do histórico, e a entrada-fantasma de uma camada aberta (sem `key`) não pode
+    destravá-la.
+
 57. **`ss` não existe neste container: `ss -ltn | grep <porta>` volta SEMPRE vazio e parece
     "porta livre".** O erro não aparece (`command not found` vai para o stderr que o `grep` não
     lê), então a conclusão errada é silenciosa. Para saber quem segura a porta, use

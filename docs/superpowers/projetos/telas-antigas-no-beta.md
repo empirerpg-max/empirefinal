@@ -489,3 +489,58 @@ tela antiga, e o retroativo é parte do Registrar. Na 3a fica
 `(!acao || acao === "retroativo")`.
 
 Plano: `docs/superpowers/plans/2026-12-17-fase-8-novo-album-3a.md` (10 tarefas).
+
+### Entrega 3a construída em 17–18/12 (Tarefas 1 a 9)
+
+| Tarefa | O quê | Commit |
+|---|---|---|
+| 1 e 2 | regras puras e envio dos arquivos (28 testes) | `399bc620` |
+| 3 e 4 | esqueleto, desvio da rota, seção "O álbum" | `cab397be` |
+| 5 e 6 | o editor de faixa, inédita e existente | `98609b5f` |
+| 7 e 8 | quantidade, multidisco, capa e encartes | `400f6dde` |
+| 9 | retroativo, folha de confirmação e Publicar | `dce99858` |
+
+O roteiro `scripts/navegador/gestao-novo-album.mjs` cresceu com a tela:
+78 → 186 → 282 → **400 verificações**, sempre nos dois temas.
+
+Arquivos novos: `src/lib/gestao/novoAlbum.ts` (+ testes),
+`src/components/Gestao/beta/{useNovoAlbum.ts,TelaNovoAlbum.tsx,FaixaAlbum.tsx}`,
+`scripts/navegador/gestao-novo-album.mjs`. Fora deles, só uma linha de
+desvio (mais a trava) em `src/routes/empire-play.gestao.index.tsx`:
+`Gestao.tsx` segue intocado, e a catraca `original-intocado` prova.
+
+#### O que o roteiro pegou que nenhuma catraca de código veria
+
+1. **A tela nova tomava o lugar da Gestão de hoje no Substituir.** O
+   `?acao=` sai da URL depois de aplicado, e a condição voltava a casar.
+   Medido: certo aos 0 ms, trocado aos 750 ms. Virou o aprendizado 58.
+2. **Um campo esticado empurrava um botão 44 px para fora da tela**, nos
+   dois temas e nas duas larguras — `${CAMPO_EDITOR} w-16` não estreita
+   nada. Aprendizado 60.
+3. Três falhas que eram do próprio roteiro, não da tela: seletor de folha
+   para um `select` que não usa folha, comparação de POST sensível à ordem
+   das chaves (aprendizado 61) e uma verificação que envelheceu sozinha na
+   virada do dia (aprendizado 62). Mais o `innerText` com `uppercase`
+   (aprendizado 59).
+
+#### Divergências de hoje, todas registradas no código
+
+- **Teto de 30 faixas no campo digitável** — autorizado pelo dono em
+  17/12. Hoje o teto vale só para o botão `+`; digitando dá para pedir 99
+  faixas e a tela cria as 99 linhas. A tela de hoje fica como está.
+- **Folha de confirmação no álbum** — pedida pelo dono em 17/12. Música e
+  vídeo já tinham; o álbum publicava direto.
+- **Falha ao carregar o chart vira erro visível** com "tentar de novo".
+  Hoje o `.catch` só faz `console.error` e a busca fica eternamente vazia,
+  sem avisar. É o que o catálogo das entregas 1 e 2 já faz.
+- **`revokeObjectURL` na prévia da capa** — a tela de hoje vaza a URL;
+  estava anotado como pendência desde a entrega 2.
+- **A guarda morta** do `handleSubmitAlbum` (*"Substituir álbum nos charts
+  ainda não está disponível"*) não foi levada: ela não roda na tela de hoje.
+
+#### Pendência nova, não consertada
+
+`ListaOpcoes` (a lista de escolha dentro das folhas) está duplicada em
+três telas do Beta: Nova música, Novo vídeo e agora o editor de faixa do
+álbum. Extrair mexeria nas duas primeiras, que já estão no main, e não foi
+pedido. **Decisão do dono.**
