@@ -97,7 +97,10 @@ function EmpirePlayGestao() {
   // A versão anterior nunca chega aqui.
   if (telaNova === "video") return <TelaNovoVideo artistaInicial={nome} />;
   if (telaNova === "musica") return <TelaNovaMusica artistaInicial={nome} />;
-  if (telaNova === "album") return <TelaNovoAlbum artistaInicial={nome} retroativoInicial={acao === "retroativo"} />;
+  // `retroativoInicial` é lido só ao montar, e "Novo álbum" e "Retroativo" são a MESMA tela: sem `key` o Criar
+  // › Retroativo (e o Registrar novo, no sentido inverso) mudaria o parâmetro e nada aconteceria. A `key`
+  // leva o `?acao=` (que fica na URL: só muda por escolha do jogador) e a geração do atalho (carimbo do Criar).
+  if (telaNova === "album") return <TelaNovoAlbum key={`${atalho.current.geracao}-${acao ?? ""}`} artistaInicial={nome} retroativoInicial={acao === "retroativo"} />;
   if (telaNova === "substituir-album") return <TelaSubstituirAlbum artistaInicial={nome} />;
 
   return (

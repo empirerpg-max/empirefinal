@@ -14,7 +14,7 @@
 //   8. nome acessível em todo campo e botão (faixa aberta e fechada), altura de toque e layout largo.
 // Roda nos dois temas. Saída: "TUDO OK: N verificações" ou "N FALHA(S)" (exit 1).
 import { Buffer } from 'node:buffer';
-import { BASE_PADRAO, abrirPagina, carregarPlaywright, conferirServidorNoDist, DADOS_PADRAO } from './comum.mjs';
+import { AGORA_PADRAO, BASE_PADRAO, abrirPagina, carregarPlaywright, conferirServidorNoDist, DADOS_PADRAO } from './comum.mjs';
 import { conferirNomesAcessiveis } from './nomes-acessiveis.mjs';
 import { conferirLayoutLargo } from './layout-largo.mjs';
 
@@ -126,7 +126,11 @@ async function esperarPost(page, reg, ms = 10000) {
 }
 const igual = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 /** Abre o Criar da casca larga e escolhe os itens (um por nível). */
+let toques = 0;
 async function criarIr(page, ...itens) {
+  // O relógio do roteiro é fixo, e o Criar carimba cada toque com Date.now(): sem andar o relógio, dois toques
+  // têm o MESMO carimbo e a tela não remonta, o que numa pessoa de verdade não acontece.
+  await page.clock.setFixedTime(new Date(Date.parse(AGORA_PADRAO) + (++toques) * 60000));
   await page.locator('aside button', { hasText: 'Criar' }).first().click();
   await page.locator('[role=dialog][aria-label="Criar"]').waitFor({ timeout: 6000 });
   for (const rotulo of itens) {
@@ -223,6 +227,27 @@ async function buracoDaRota(tema) {
     await criarIr(page, 'Novo álbum', 'Registrar novo');
     const novo = await page.locator(NOVO).waitFor({ timeout: 8000 }).then(() => true, () => false);
     checar(novo && (await page.locator(SUBST).count()) === 0, 'Criar › Novo álbum › Registrar novo volta ao "Novo álbum"');
+    checar(erros.length === 0, 'sem erro de JavaScript');
+    await ctx.close();
+  }
+  {
+    // I1: já NO "Novo álbum" (mesma tela, mesma posição na árvore), o Criar › Retroativo tem de virar retroativo — e o
+    // Registrar novo, desligar. Distingue "virou" de "continuou igual" pelo aviso e pelo botão, não só pela URL.
+    const checar = checador(`${tema.padEnd(6)} retroativo pelo Criar`);
+    const { page, ctx, erros, tela } = await abrir(tema, { url: '/empire-play/gestao?tab=album', largura: 1300, esperar: NOVO });
+    const ehRetro = async () => (await page.locator(NOVO).innerText()).includes('Álbum retroativo:') && /Publicar álbum retroativo/i.test(await publicar(page.locator(NOVO)).innerText());
+    checar(!(await ehRetro()), '?tab=album nasce com o álbum comum (sem aviso de retroativo)');
+    await criarIr(page, 'Novo álbum', 'Retroativo');
+    await page.waitForFunction(() => new URL(location.href).searchParams.get('acao') === 'retroativo', null, { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    checar(await ehRetro(), 'Criar › Novo álbum › Retroativo, estando no Novo álbum: a tela VIRA retroativa (aviso + botão "Publicar álbum retroativo")');
+    checar(new URL(page.url()).searchParams.get('acao') === 'retroativo' && (await page.locator(NOVO).count()) === 1, 'o ?acao=retroativo fica na URL e a tela é o Novo álbum');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator(NOVO).waitFor({ timeout: 20000 });
+    checar(await ehRetro(), 'recarregar traz o retroativo de volta');
+    await criarIr(page, 'Novo álbum', 'Registrar novo');
+    await page.waitForTimeout(1500);
+    checar(!(await ehRetro()) && (await page.locator(NOVO).count()) === 1, 'Criar › Registrar novo, estando no retroativo: a tela VOLTA a ser comum');
     checar(erros.length === 0, 'sem erro de JavaScript');
     await ctx.close();
   }
@@ -374,7 +399,9 @@ async function publicarTudo(tema) {
     checar(typeof c.jogadorId === 'string' && !('dataLancamento' in c), 'leva jogadorId e, sem data real, não leva dataLancamento');
     const f = c.faixas || [];
     const campos = ['num', 'disco', 'inedita', 'titulo', 'tipoSingle', 'tipoMusica', 'participantes', 'mediaUrl', 'letra', 'abrirTopico'];
-    checar(f.length === 3 && f.every((x) => JSON.stringify(Object.keys(x).sort()) === JSON.stringify(campos.filter((k) => k !== 'tipoSingle' && k !== 'tipoMusica' || k in x).sort())) || f.length === 3, 'o POST leva as 3 faixas');
+    // cada faixa leva TODOS os campos obrigatórios e nenhum campo fora da lista (inedita, tipos, letra e tópico só vão quando preenchidos)
+    const obrigatorios = ['num', 'disco', 'titulo', 'participantes', 'mediaUrl']; // o resto some do JSON quando não foi preenchido
+    checar(f.length === 3 && f.every((x) => obrigatorios.every((k) => k in x) && Object.keys(x).every((k) => campos.includes(k))), `o POST leva as 3 faixas, cada uma com os campos de sempre e nenhum a mais (${JSON.stringify(f.map((x) => Object.keys(x).length))})`);
     checar(JSON.stringify(f.map((x) => [x.num, x.disco, x.titulo, x.mediaUrl])) === JSON.stringify([[1, 1, 'Faixa Um', 'https://youtu.be/a1'], [2, 1, 'Faixa Dois', 'https://drive/up4'], [3, 1, 'Faixa Três', 'https://youtu.be/a3']]), `num, disco, título e áudio das 3 faixas (o áudio da #2 foi enviado ao Drive)`);
     checar(JSON.stringify(f[1]?.participantes) === '["Fulano"]' && f[1]?.letra === 'letra dois' && JSON.stringify(f[0]?.participantes) === '[]', 'participantes e letra da #2; a #1 sem participantes');
     checar(JSON.stringify(reg.uploads.map((u) => u.pasta)) === '["musica","album","album","musicaAudio"]', `pastas de envio: capa musica, encartes album, áudio musicaAudio (${JSON.stringify(reg.uploads.map((u) => u.pasta))})`);
