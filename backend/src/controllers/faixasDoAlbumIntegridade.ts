@@ -123,6 +123,13 @@ export interface ProblemaAlbum {
   foraDosCharts: string[];
   /** Mesmo título contando duas vezes no álbum (linha duplicada em Musicas). */
   duplicadas: string[];
+  /**
+   * Entrada da tracklist (Albuns!M) cujo título não existe mais em Musicas —
+   * quase sempre faixa RENOMEADA sem a tracklist acompanhar (bug de
+   * 18/12/2026, pré-flourish). Perde a ordem da faixa no álbum e, antes da
+   * regra de união, fazia a faixa sumir da lista do álbum.
+   */
+  tracklistDesatualizada: string[];
   problemas: string[];
 }
 
@@ -174,25 +181,32 @@ export function auditarAlbuns(p: {
   // em vários álbuns (single que depois entra numa coletânea/deluxe). Contar
   // só K dava falso positivo gritante: "Rayna - AFTERPARTY" tem 5 faixas por K
   // e 16 contando os ALBUM extras, contra 18 declaradas.
-  const faixasPorAlbum = new Map<string, { titulo: string; codigo: string }[]>();
-  const codigoPorTitulo = new Map<string, string>();
+  // Entradas carregam a LINHA de Musicas (`linha`) porque a mesma faixa pode
+  // entrar pelos dois caminhos (tracklist e coluna de álbum) e não pode ser
+  // contada duas vezes — mas DUAS LINHAS de mesmo título (a duplicata que o
+  // pré-flourish criou) têm de continuar contando duas vezes.
+  type FaixaDoAlbum = { titulo: string; codigo: string; linha: number };
+  const faixasPorAlbum = new Map<string, FaixaDoAlbum[]>();
+  const linhasPorTitulo = new Map<string, FaixaDoAlbum[]>();
   const tituloExiste = new Set<string>();
-  for (const r of p.musicas.slice(1)) {
+  p.musicas.slice(1).forEach((r, i) => {
     const titulo = texto(r?.[7]);
-    if (!titulo) continue;
-    const codigo = texto(r?.[25]);
+    if (!titulo) return;
+    const entrada: FaixaDoAlbum = { titulo, codigo: texto(r?.[25]), linha: i + 2 };
     tituloExiste.add(chave(titulo));
-    if (!codigoPorTitulo.has(chave(titulo))) codigoPorTitulo.set(chave(titulo), codigo);
+    const mesmoTitulo = linhasPorTitulo.get(chave(titulo)) || [];
+    mesmoTitulo.push(entrada);
+    linhasPorTitulo.set(chave(titulo), mesmoTitulo);
     const albunsDaFaixa = new Set(
       [r?.[10], r?.[26], r?.[27], r?.[28], r?.[29]].map(chave).filter(Boolean),
     );
     for (const album of albunsDaFaixa) {
       if (album === "playlists avulsas") continue;
       const lista = faixasPorAlbum.get(album) || [];
-      lista.push({ titulo, codigo });
+      lista.push(entrada);
       faixasPorAlbum.set(album, lista);
     }
-  }
+  });
 
   const problemas: ProblemaAlbum[] = [];
   for (const linha of p.albuns.slice(1)) {
@@ -203,11 +217,24 @@ export function auditarAlbuns(p: {
     // são do álbum (mesma precedência de getAlbumFaixasController). Conta só
     // as entradas que de fato existem em Musicas — é isso que o jogador vê.
     const daTracklist = titulosDaTracklist(linha?.[12]);
-    const faixas = daTracklist.length
-      ? daTracklist
-          .filter((t) => tituloExiste.has(chave(t)))
-          .map((t) => ({ titulo: t, codigo: codigoPorTitulo.get(chave(t)) || "" }))
-      : faixasPorAlbum.get(k) || [];
+    // Pertinência = UNIÃO (tracklist OU colunas de álbum da faixa), igual ao
+    // app desde 18/12/2026: a tracklist deixou de ser lista exclusiva porque
+    // guarda o título como texto e faixa renomeada saía dela (ver
+    // montarAlbumDoCatalogo). Contar só a tracklist aqui esconderia a faixa
+    // renomeada do próprio relatório.
+    const faixas: FaixaDoAlbum[] = [];
+    const linhasContadas = new Set<number>();
+    const juntar = (entradas: FaixaDoAlbum[]) => {
+      for (const f of entradas) {
+        if (linhasContadas.has(f.linha)) continue;
+        linhasContadas.add(f.linha);
+        faixas.push(f);
+      }
+    };
+    for (const t of daTracklist) juntar(linhasPorTitulo.get(chave(t)) || []);
+    juntar(faixasPorAlbum.get(k) || []);
+    // Entrada órfã da tracklist: título que Musicas não tem mais.
+    const tracklistDesatualizada = daTracklist.filter((t) => !tituloExiste.has(chave(t)));
     const declarado = declaradasPorAlbum.get(k);
     const declaradas = declarado?.n ?? 0;
     const reais = faixas.length;
@@ -243,6 +270,10 @@ export function auditarAlbuns(p: {
       lista.push(`Em Musicas mas fora de EDIÇÃO CHARTS: "${foraDosCharts.join('", "')}".`);
     if (duplicadas.length)
       lista.push(`Faixa cadastrada duas vezes no álbum: "${duplicadas.join('", "')}".`);
+    if (tracklistDesatualizada.length)
+      lista.push(
+        `Tracklist (Albuns!M) com título que não existe mais em Musicas — faixa renomeada sem atualizar a tracklist: "${tracklistDesatualizada.join('", "')}".`,
+      );
 
     if (lista.length) {
       problemas.push({
@@ -254,8 +285,14 @@ export function auditarAlbuns(p: {
         semCodigo,
         foraDosCharts,
         duplicadas,
+        tracklistDesatualizada,
         gravidade:
-          semCodigo.length || foraDosCharts.length || duplicadas.length ? "falha" : "aviso",
+          semCodigo.length ||
+          foraDosCharts.length ||
+          duplicadas.length ||
+          tracklistDesatualizada.length
+            ? "falha"
+            : "aviso",
         problemas: lista,
       });
     }

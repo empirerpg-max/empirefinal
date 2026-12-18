@@ -41,6 +41,24 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 ### Aprendizados de processo (atualizar a cada fase)
 
+47. **Chave mutável (título) não pode ser a ÚNICA prova de vínculo, e intervalo de
+    leitura curto demais deixa a regra cega.** No mesmo álbum "Clara Kant -
+    pré-flourish", o jogador renomeou duas faixas e elas sumiram da lista do
+    álbum: a tracklist (`Albuns!M`) guarda o título como TEXTO, era a lista
+    EXCLUSIVA de faixas, e `editController` propagava o nome novo pra
+    `Musicas!H`, `EDIÇÃO CHARTS!B` e INFOS MÚSICAS — nunca pra `Albuns!M`. Duas
+    lições: (a) **onde a chave puder mudar, a pertinência tem de ser UNIÃO**
+    (tracklist OU coluna de álbum da faixa), com a chave mutável decidindo só a
+    ORDEM, e a propagação do nome novo fecha a outra ponta; (b) ao revisar
+    qualquer varredura/conferência, **conferir o INTERVALO lido antes da
+    lógica**: a conferência diária lia `Albuns!A1:L` e `Musicas!A1:Z`, ou seja,
+    a tracklist (M) e os ALBUM 2-5 (AA-AD) nunca chegavam no auditor — toda a
+    regra de pertinência dele rodava cega em produção e nenhum teste de
+    comportamento acusava. Intervalo agora está preso em
+    `scripts/album-faixa-renomeada.test.ts`. A catraca
+    `scripts/leituras-sem-faixa.ts` pegou sozinha a leitura de aba inteira que
+    a correção ia introduzir — catraca velha pagando aluguel.
+
 46. **Função que devolve `null` em vez de lançar precisa de `else`, sempre.** O álbum
     "Clara Kant - pré-flourish" ficou três semanas com 13 faixas declaradas e 4 reais porque
     `registrarNaEdicaoCharts` devolve `null` em falha (sem lançar) e `vincularFaixaExistenteAoAlbum`

@@ -266,3 +266,55 @@ test("faixa em vários álbuns pela MESMA linha não conta como duplicata", () =
   });
   expect(achados.length).toBe(0);
 });
+
+// ---- Tracklist desatualizada (bug "renomeou a faixa, ela sumiu do álbum") ----
+// 18/12/2026: o jogador renomeou "Kryptonite" e "Last Days of Our Lives" no
+// pré-flourish; Albuns!M ficou com o nome velho (editController nunca
+// atualizava a tracklist) e as duas sumiram da lista do álbum. Medido no
+// catálogo real: 3 entradas órfãs em 13 álbuns com tracklist — gate preciso.
+
+test("acusa entrada de tracklist que não existe mais em Musicas", () => {
+  const tracklist = JSON.stringify([
+    { titulo: "Clara Kant - Kryptonite", disco: 1, ordem: 9 },
+    { titulo: "Clara Kant - Precious Illusions", disco: 1, ordem: 10 },
+  ]);
+  const achados = I.auditarAlbuns({
+    albuns: [col({ 6: "Nome" }), col({ 6: "Clara Kant - pré-flourish", 11: "EMPALBM099", 12: tracklist }, 30)],
+    musicas: [
+      col({ 7: "Nome da música" }),
+      // Renomeada: a tracklist ficou com o nome velho.
+      col({ 7: "Clara Kant - Kryptonite (feat. Paul Carter)", 10: "Clara Kant - pré-flourish", 25: "EMP1109" }, 30),
+      col({ 7: "Clara Kant - Precious Illusions", 10: "Clara Kant - pré-flourish", 25: "EMP1111" }, 30),
+    ],
+    edicaoChartsAlbuns: [col({ 3: "NOME DO ALBUM" }), col({ 3: "Clara Kant - pré-flourish", 4: "2" })],
+    edicaoCharts: [
+      col({ 1: "MÚSICA" }),
+      col({ 1: "Clara Kant - Kryptonite (feat. Paul Carter)" }),
+      col({ 1: "Clara Kant - Precious Illusions" }),
+    ],
+  });
+  expect(achados.length).toBe(1);
+  expect(achados[0].tracklistDesatualizada).toEqual(["Clara Kant - Kryptonite"]);
+  expect(achados[0].gravidade).toBe("falha");
+  // A faixa renomeada continua contando como do álbum (vínculo por K) — a
+  // contagem não pode acusar falta junto.
+  expect(achados[0].reais).toBe(2);
+  expect(achados[0].faltando).toBe(0);
+});
+
+test("conta a UNIÃO: tracklist mais as faixas vinculadas por coluna de álbum", () => {
+  // Mesma regra nova do app (montarAlbumDoCatalogo/getAlbumFaixasController):
+  // faixa renomeada sai da tracklist mas continua no álbum por K.
+  const tracklist = JSON.stringify([{ titulo: "Clara Kant - shame", disco: 1, ordem: 1 }]);
+  const achados = I.auditarAlbuns({
+    albuns: [col({ 6: "Nome" }), col({ 6: "Clara Kant - pré-flourish", 11: "EMPALBM099", 12: tracklist }, 30)],
+    musicas: [
+      col({ 7: "Nome da música" }),
+      col({ 7: "Clara Kant - shame", 10: "Clara Kant - pré-flourish", 25: "EMP1058" }, 30),
+      col({ 7: "Clara Kant - thorns", 10: "Clara Kant - pré-flourish", 25: "EMP1061" }, 30),
+    ],
+    edicaoChartsAlbuns: [col({ 3: "NOME DO ALBUM" }), col({ 3: "Clara Kant - pré-flourish", 4: "2" })],
+    edicaoCharts: [col({ 1: "MÚSICA" }), col({ 1: "Clara Kant - shame" }), col({ 1: "Clara Kant - thorns" })],
+  });
+  expect(achados.length).toBe(0);
+});
