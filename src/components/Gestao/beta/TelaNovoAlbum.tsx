@@ -174,6 +174,7 @@ export function TelaNovoAlbum({ artistaInicial, retroativoInicial }: { artistaIn
                 pedeFoco={faixaExigeFoco(faixa, e.retroativo)}
                 catalogo={e.catalogo}
                 rotulo={`Faixa #${faixa.num}`}
+                numeroVisivel={faixa.num}
               />
             </div>
           ))}

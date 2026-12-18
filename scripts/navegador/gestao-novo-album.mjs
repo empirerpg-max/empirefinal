@@ -599,6 +599,7 @@ async function faixasHoje(tema) {
   checar(txt.includes('Nova faixa #13') && txt.includes('Nova faixa #14'), 'rótulos "Nova faixa #13" e "#14" num álbum de 12');
   await publicar(tela).click();
   await tela.getByRole('alert').waitFor({ timeout: 5000 }).catch(() => {});
+  checar((await tela.locator('#faixa-1-titulo').getAttribute('placeholder')) === 'Título da faixa #13', 'o placeholder do Título da faixa nova diz "#13", como o cabeçalho do cartão');
   const erroTxt = await tela.getByRole('alert').innerText().catch(() => '');
   checar(erroTxt.includes('título da nova faixa #13'), `o erro de título vazio chama a faixa pelo nome da tela: "#13" (${erroTxt.trim()})`);
   for (const i of [1, 2]) { await tela.locator(`#faixa-${i}-titulo`).fill(`Nova ${i}`); await tela.locator(`#faixa-${i}-link`).fill(`https://youtu.be/n${i}`); }

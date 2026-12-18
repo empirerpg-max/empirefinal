@@ -15,7 +15,7 @@ import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { AlertTriangle, CheckCircle2, ImageIcon, Minus, Plus, Trash2 } from "lucide-react";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { driveImg } from "@/lib/api";
-import { faixaExigeFoco, linhaFaixasHoje, rotuloNovaFaixa } from "@/lib/gestao/novoAlbum";
+import { faixaExigeFoco, linhaFaixasHoje, numeroNovaFaixa, rotuloNovaFaixa } from "@/lib/gestao/novoAlbum";
 import { FaixaAlbumEditor } from "./FaixaAlbumEditor";
 import { MAX_FAIXAS } from "./useNovoAlbum";
 import { useSubstituirAlbum } from "./useSubstituirAlbum";
@@ -129,6 +129,7 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
                   pedeFoco={faixaExigeFoco(faixa)}
                   catalogo={e.catalogo}
                   rotulo={rotuloNovaFaixa(faixa.num, e.faixasDoAlbum)}
+                  numeroVisivel={numeroNovaFaixa(faixa.num, e.faixasDoAlbum)}
                 />
               ))}
             </div>

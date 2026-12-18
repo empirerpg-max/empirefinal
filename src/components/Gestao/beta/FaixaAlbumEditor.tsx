@@ -66,6 +66,7 @@ export function FaixaAlbumEditor({
   pedeFoco,
   catalogo,
   rotulo,
+  numeroVisivel,
 }: {
   faixa: FaixaAlbum;
   aoMudar: (patch: Partial<FaixaAlbum>) => void;
@@ -77,6 +78,8 @@ export function FaixaAlbumEditor({
   catalogo: ReadonlyArray<{ label: string }>;
   /** "Faixa #N" ou "Nova faixa #N". */
   rotulo: string;
+  /** O número que a pessoa VÊ na faixa (placeholder do título). `faixa.num` continua o identificador e o do POST. */
+  numeroVisivel: number;
 }) {
   const [aberta, setAberta] = useState(true);
   const [folha, setFolha] = useState<Qual>(null);
@@ -144,7 +147,7 @@ export function FaixaAlbumEditor({
                   type="text"
                   value={faixa.titulo}
                   onChange={(ev) => aoMudar({ titulo: ev.target.value })}
-                  placeholder={`Título da faixa #${faixa.num}`}
+                  placeholder={`Título da faixa #${numeroVisivel}`}
                   className={CAMPO_EDITOR}
                 />
               </div>
