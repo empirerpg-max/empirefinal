@@ -36,7 +36,7 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
         <div className="mx-4 min-w-0 space-y-2">
           {e.album ? (
             <div className="flex min-w-0 items-center gap-2 rounded-xl bg-superficie-1 pl-4">
-              <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-foreground">{e.album.label}</span>
+              <span className="min-w-0 flex-1 break-words text-[14px] font-bold text-foreground">{e.album.label}</span>
               <button type="button" aria-label="Trocar o álbum escolhido" onClick={() => e.escolherAlbum(null)} className={`${BOTAO_SEC} shrink-0`}>
                 <span className="min-w-0 truncate">Trocar</span>
               </button>
@@ -63,7 +63,7 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
                       onClick={() => e.escolherAlbum(a)}
                       className="flex min-h-11 w-full min-w-0 items-center rounded-xl bg-folha-2 px-4 text-left text-[14px] text-foreground"
                     >
-                      <span className="min-w-0 truncate">{a.label}</span>
+                      <span className="min-w-0 break-words">{a.label}</span>
                     </button>
                   ))}
                   {e.achados.length === 0 && (

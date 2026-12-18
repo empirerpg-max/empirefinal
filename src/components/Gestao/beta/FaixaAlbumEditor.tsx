@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Folha } from "@/components/Beta/Folha";
 import { BOTAO_SEC, BOTAO_PRI, AREA_EDITOR, CAMPO_EDITOR, Grupo, LinhaCampo } from "@/components/Lancamento/beta/PecasEditor";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
 import { TIPOS_MUSICA, TIPOS_SINGLE } from "@/lib/gestao/novaMusica";
@@ -237,14 +237,22 @@ export function FaixaAlbumEditor({
                 />
               </div>
 
-              <label htmlFor={`${id}-topico`} className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3 text-[14px] font-bold text-foreground">
+              {/* A caixa de marcar de verdade cobre a linha inteira (invisível): o toque acerta 44 px de altura e a
+                  largura toda, não os 20 px do desenho. O desenho é o span ao lado, que reage ao `peer`. */}
+              <label htmlFor={`${id}-topico`} className="relative flex min-h-11 min-w-0 cursor-pointer items-center gap-3 text-[14px] font-bold text-foreground">
                 <input
                   id={`${id}-topico`}
                   type="checkbox"
                   checked={!!faixa.abrirTopico}
                   onChange={(ev) => aoMudar({ abrirTopico: ev.target.checked })}
-                  className="size-5 shrink-0 accent-destaque"
+                  className="peer absolute inset-0 size-full cursor-pointer opacity-0"
                 />
+                <span
+                  aria-hidden="true"
+                  className="grid size-5 shrink-0 place-items-center rounded-md border-2 border-texto-secundario bg-superficie-2 text-background peer-checked:border-destaque peer-checked:bg-destaque peer-focus-visible:ring-2 peer-focus-visible:ring-destaque [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100"
+                >
+                  <Check className="size-3.5" strokeWidth={3} />
+                </span>
                 <span className="min-w-0 break-words">Abrir tópico próprio pra essa faixa no fórum (senão ela fica só dentro do álbum)</span>
               </label>
 

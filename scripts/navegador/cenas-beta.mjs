@@ -294,6 +294,8 @@ export const TELAS_NOVAS = [
     const f = page.getByRole('dialog', { name: 'Tipo de single' });
     await f.waitFor({ timeout: 6000 });
     await f.locator('[data-opcao="LEAD SINGLE"]').click();
+    // a folha sai com animação (encolhe um pouco): mede-se a faixa só depois que ela some, não no meio da saída
+    await f.waitFor({ state: 'hidden', timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
   { nome: 'gestao-novo-album-tipo', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
@@ -301,11 +303,9 @@ export const TELAS_NOVAS = [
     await page.getByRole('dialog', { name: 'Tipo' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
-  { nome: 'gestao-substituir-album', url: '/empire-play/gestao?tab=album&acao=substituir', dados: true, abrirFolha: async (page) => {
-    // A cena não traz álbuns: serve os dele e usa o "Tentar novamente", que é a tela que se mede com um álbum escolhido.
-    await page.route('**/api/gestao/meus-albuns', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [{ topicId: 'T1', label: 'Artista Teste - Midnights', artist: 'Artista Teste', title: 'Midnights', capaUrl: '', encarte: [] }] }) }));
+  { nome: 'gestao-substituir-album', url: '/empire-play/gestao?tab=album&acao=substituir', dados: 'albuns', abrirFolha: async (page) => {
+    // Os álbuns vêm nos dados da cena (dadosDaCena 'albuns'): a auditoria mede a tela de verdade, não a de erro de leitura.
     const tela = page.locator('[data-tela="substituir-album"]');
-    await tela.getByRole('button', { name: 'Tentar novamente' }).click();
     await tela.getByRole('textbox', { name: 'Qual álbum você quer substituir?' }).fill('mid');
     await tela.locator('[data-album="T1"]').click();
     await tela.getByRole('button', { name: 'Aumentar quantidade de faixas novas' }).click();
@@ -330,4 +330,4 @@ export async function irPara(page, url, opcoes) {
 
 export const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 /** Os dados simulados de cada cena (o campo `dados` da cena escolhe o conjunto). */
-export const dadosDaCena = (t) => (t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+export const dadosDaCena = (t) => (t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados === 'albuns' ? { ...dadosDaTela([]), '/api/gestao/meus-albuns': { success: true, data: [{ topicId: 'T1', label: 'Artista Teste - Midnights', artist: 'Artista Teste', title: 'Midnights', capaUrl: '', encarte: [] }] } } : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
