@@ -636,7 +636,30 @@ async function secaoPublicar(tema) {
     await tocar(publicar(tela)).catch(() => {});
     await folhaConfirmar(page).waitFor({ timeout: 5000 }).catch(() => {});
   };
-  const confirmar = (page) => folhaConfirmar(page).getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+  /**
+   * Clica "Publicar agora" e espera o trabalho TERMINAR — a condição, não um tempo fixo.
+   *
+   * Por que: o envio tem progresso real (capa + encartes, com a porcentagem de cada um), e as
+   * esperas por tempo que havia aqui passaram com a máquina folgada e reprovaram em 18/12 com o
+   * app CERTO, pegando a tela ainda em "Enviando o encarte 2 de 2 67%" — o mesmo erro de medir a
+   * velocidade do contêiner em vez do app que o aprendizado 62 registra. Terminou quando o
+   * recado parado na tela não é mais de progresso: ou veio o sucesso (`status`), ou veio o erro
+   * (`alert`). Os `waitForTimeout` que seguem cada chamada viram só margem.
+   */
+  const confirmar = async (page) => {
+    await folhaConfirmar(page).getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+    await page
+      .waitForFunction(
+        () => {
+          const recado = document.querySelector('[role="status"]');
+          if (recado && /Enviando|Gravando|Publicando|%/.test(recado.textContent || '')) return false;
+          return Boolean(recado || document.querySelector('[role="alert"]'));
+        },
+        undefined,
+        { timeout: 20000 },
+      )
+      .catch(() => {});
+  };
   /**
    * JSON com as chaves em ordem alfabética, em qualquer profundidade.
    *
