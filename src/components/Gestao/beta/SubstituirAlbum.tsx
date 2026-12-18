@@ -5,11 +5,13 @@
 // As regras moram em `src/lib/gestao/substituirAlbum.ts` (testado) — inclusive a do encarte, onde
 // campo ausente e lista vazia dizem coisas OPOSTAS ao servidor.
 //
-// FALTA (Grupo 4): a folha de confirmação, o botão de salvar e o envio.
+// No fim: erro/sucesso, andamento do envio, botão "Salvar Alterações" e a folha de confirmação.
 //
 // A tela de hoje NÃO pode ser editada (catraca `original-intocado`).
-import { ImageIcon, Minus, Plus, Trash2, Upload } from "lucide-react";
-import { Secao, BOTAO_SEC, BOTAO_SETA, CAMPO_EDITOR } from "@/components/Lancamento/beta/PecasEditor";
+import { AlertTriangle, CheckCircle2, ImageIcon, Minus, Plus, Trash2, Upload } from "lucide-react";
+import { Folha } from "@/components/Beta/Folha";
+import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
+import { Secao, BOTAO_PRI, BOTAO_SEC, BOTAO_SETA, CAMPO_EDITOR } from "@/components/Lancamento/beta/PecasEditor";
 import { driveImg } from "@/lib/api";
 import { FAIXAS_MAX, FAIXAS_SUBST_MIN } from "@/lib/gestao/substituirAlbum";
 import { faixaExigeFoco } from "@/lib/gestao/novoAlbum";
@@ -255,6 +257,58 @@ export function SubstituirAlbum() {
           </Secao>
         </>
       )}
+
+      {/* Sem álbum escolhido não há o que salvar; mas erro/sucesso ficam visíveis (depois de salvar
+          o álbum é solto, e o sucesso precisa continuar na tela). */}
+      <div className="mx-4 mt-6 min-w-0 space-y-3">
+        <FaixaEnvio envio={e.envio} />
+        {e.erro && (
+          <div role="alert" data-bloco="erro" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-texto-perigo" aria-hidden="true" />
+            <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.erro}</p>
+          </div>
+        )}
+        {e.sucesso && (
+          <div role="status" data-bloco="sucesso" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-destaque" aria-hidden="true" />
+            <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.sucesso}</p>
+          </div>
+        )}
+        {e.album && (
+          <button type="button" disabled={e.enviando} onClick={e.pedirConfirmacao} className={`${BOTAO_PRI} w-full min-w-0 disabled:opacity-60`}>
+            <span className="min-w-0 truncate">{e.enviando ? "Salvando…" : "Salvar Alterações"}</span>
+          </button>
+        )}
+      </div>
+
+      <Folha aberto={e.resumo !== null} titulo="Confirmar alterações" aoFechar={e.fecharResumo} movimento="beta">
+        {(fechar) => (
+          <div data-folha="confirmar" className="space-y-4">
+            <dl className="space-y-3">
+              {(e.resumo?.itens ?? []).map((l, i) => (
+                <div key={`${l.label}-${i}`} className="min-w-0">
+                  <dt className="text-[12px] text-texto-secundario">{l.label}</dt>
+                  <dd className="break-words text-[14px] font-bold text-foreground">{l.valor}</dd>
+                </div>
+              ))}
+            </dl>
+            {e.resumo?.aviso && (
+              <p data-aviso="confirmar" className="flex min-w-0 items-start gap-3 rounded-2xl border border-linha bg-superficie-1 px-4 py-3 text-[12.5px] leading-relaxed text-foreground">
+                <AlertTriangle className="mt-0.5 size-5 shrink-0 text-texto-perigo" aria-hidden="true" />
+                <span className="min-w-0 flex-1 break-words">{e.resumo.aviso}</span>
+              </p>
+            )}
+            <div className="flex min-w-0 flex-col gap-2">
+              <button type="button" disabled={e.enviando} onClick={() => void e.salvar()} className={`${BOTAO_PRI} w-full min-w-0`}>
+                <span className="min-w-0 truncate">Salvar agora</span>
+              </button>
+              <button type="button" onClick={() => fechar()} className={`${BOTAO_SEC} w-full min-w-0`}>
+                <span className="min-w-0 truncate">Voltar e revisar</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </Folha>
     </>
   );
 }

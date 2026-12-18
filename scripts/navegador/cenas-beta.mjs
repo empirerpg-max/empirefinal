@@ -387,6 +387,20 @@ export const TELAS_NOVAS = [
     await tela.locator('[data-faixa="1"]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
+  { nome: 'gestao-substituir-album-confirmar', url: '/empire-play/gestao?tab=album&acao=substituir', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-album"]');
+    await tela.waitFor({ timeout: 20000 });
+    await tela.getByRole('textbox', { name: 'Buscar álbum já lançado' }).fill('Com Encarte');
+    const r = tela.locator('[data-resultado]').first();
+    await r.waitFor({ timeout: 6000 });
+    await r.click();
+    await tela.locator('[data-bloco="encarte-atual"]').waitFor({ timeout: 6000 });
+    const salvar = tela.getByRole('button', { name: 'Salvar Alterações' });
+    await salvar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await salvar.click();
+    await page.getByRole('dialog', { name: 'Confirmar alterações' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(800);
+  } },
   { nome: 'gestao-novo-album-confirmar', url: '/empire-play/gestao?tab=album', dados: true, abrirFolha: async (page) => {
     const tela = page.locator('[data-tela="novo-album"]');
     await tela.waitFor({ timeout: 20000 });

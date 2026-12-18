@@ -1,14 +1,25 @@
 // Estado do modo "Substituir nos Charts" do Beta (fase 8, entrega 3b). Guarda o formulário e lê a
 // lista de álbuns do jogador; as regras de jogo moram em `src/lib/gestao/substituirAlbum.ts`
 // (testado). Molde: `useNovoAlbum.ts`.
-//
-// FALTA (Grupo 4): `salvar`/envio — não existe aqui ainda.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// Também faz a confirmação e o envio (`salvar`), no molde do `publicar` do `useNovoAlbum`.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
 import { normalizeNome } from "@/lib/api";
-import type { MusicaChart } from "./useNovoAlbum";
-import type { FaixaAlbum } from "@/lib/gestao/novoAlbum";
-import { FAIXAS_SUBST_INICIAL, ajustarQuantidade, type AlbumLancado } from "@/lib/gestao/substituirAlbum";
+import type { MusicaChart, ResumoAlbum } from "./useNovoAlbum";
+import { casarFocosFaixas, subirArquivosAlbum, type FaixaAlbum } from "@/lib/gestao/novoAlbum";
+import { salvarFoco } from "@/lib/focoMusica";
+import { enviarParaDrive } from "@/lib/envioComProgresso";
+import {
+  FAIXAS_SUBST_INICIAL,
+  ajustarQuantidade,
+  focosDasNovasFaixas,
+  mensagemSucessoSubstituicao,
+  montarPayloadSubstituicao,
+  montarResumoSubstituicao,
+  validarSubstituicao,
+  type AlbumLancado,
+  type FormularioSubstituicao,
+} from "@/lib/gestao/substituirAlbum";
 
 export type EstadoSubstituirAlbum = {
   consulta: string;
@@ -51,6 +62,17 @@ export type EstadoSubstituirAlbum = {
   artistasConhecidos: string[];
   /** Prévia (object URL) da capa escolhida; `null` sem arquivo. Solta a URL antiga ao trocar/sair. */
   previaCapa: string | null;
+  /** Andamento do envio; `null` quando não há envio em curso. */
+  envio: { rotulo: string; pct: number; gravando: boolean } | null;
+  enviando: boolean;
+  /** UM estado de erro só (validação, envio ou POST), desenhado junto do botão Salvar. */
+  erro: string | null;
+  sucesso: string | null;
+  /** Linhas e aviso da folha de confirmação; `null` com a folha fechada. */
+  resumo: ResumoAlbum | null;
+  pedirConfirmacao: () => void;
+  fecharResumo: () => void;
+  salvar: () => Promise<void>;
 };
 
 export function useSubstituirAlbum(): EstadoSubstituirAlbum {
@@ -67,6 +89,14 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
   const [encarteAtual, setEncarteAtual] = useState<string[]>([]);
   const [encartesFiles, setEncartesFiles] = useState<File[]>([]);
   const [encarteMexido, setEncarteMexido] = useState(false);
+  const [nomePerfil, setNomePerfil] = useState("");
+  const [envio, setEnvio] = useState<{ rotulo: string; pct: number; gravando: boolean } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [sucesso, setSucesso] = useState<string | null>(null);
+  const [resumo, setResumo] = useState<ResumoAlbum | null>(null);
+  // Trava síncrona: `enviando` só vale no próximo render, e dois toques seguidos cabem antes dele.
+  const travado = useRef(false);
 
   const [previaCapa, setPreviaCapa] = useState<string | null>(null);
   const [chartTodo, setChartTodo] = useState<MusicaChart[]>([]);
@@ -131,6 +161,7 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
         if (!vivo) return;
         if (!data?.success || !data.data) throw new Error("resposta inesperada");
         setArtistasDoJogador(Array.isArray(data.data.associatedArtists) ? data.data.associatedArtists : []);
+        if (data.data.playerName) setNomePerfil(String(data.data.playerName));
         setErroPerfil(false);
       })
       .catch((err) => {
@@ -252,6 +283,93 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
     setEncarteMexido(false);
   };
 
+  const formulario = (): FormularioSubstituicao => ({
+    album, faixas, capaUrl, capaFile, encarteAtual, encartesFiles, encarteMexido,
+  });
+  const pedirConfirmacao = () => {
+    setErro(null);
+    setSucesso(null);
+    const f = formulario();
+    const msg = validarSubstituicao(f);
+    if (msg) {
+      setErro(msg);
+      return;
+    }
+    setResumo(montarResumoSubstituicao(f));
+  };
+  const fecharResumo = () => setResumo(null);
+
+  // Mesma ordem do `handleSubstituirAlbum` da tela de hoje (Gestao.tsx ~1537).
+  const salvar = async () => {
+    if (travado.current) return;
+    travado.current = true;
+    setResumo(null);
+    setEnviando(true);
+    setErro(null);
+    setSucesso(null);
+    try {
+      const f = formulario();
+      const msg = validarSubstituicao(f);
+      if (msg) {
+        setErro(msg);
+        return;
+      }
+      const arq = await subirArquivosAlbum(
+        { capaFile, capaUrl, encartes: encartesFiles, faixas, artista: album?.artist ?? "", titulo: album?.title ?? "" },
+        (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
+        setEnvio,
+      );
+      // Envio falhou: NENHUM POST.
+      if ("erro" in arq) {
+        setErro(arq.erro);
+        return;
+      }
+      // As faixas do payload são as que voltaram do upload (já com o `mediaUrl` do áudio enviado).
+      const enviado: FormularioSubstituicao = { ...f, capaUrl: arq.capaUrl, faixas: arq.faixas };
+      const res = await fetch("/api/gestao/album/substituir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          montarPayloadSubstituicao(enviado, { playerName: nomePerfil, nomeTelegram: user?.name, jogadorId: tgId }, arq.capaUrl, arq.encartesUrls),
+        ),
+      });
+      const data = await res.json();
+      // A mensagem do servidor aparece INTEIRA (409: título repetido no álbum / pre-save em andamento).
+      if (!res.ok || !data.success) throw new Error(data.error || "Erro ao substituir álbum.");
+
+      // Foco das faixas novas lançadas como single. Falha não desfaz nada, só avisa.
+      const comFoco = focosDasNovasFaixas(arq.faixas);
+      if (comFoco.length > 0) {
+        const { casadas, semCodigo } = casarFocosFaixas(comFoco, data.data?.codigosFaixasIneditas);
+        let falhas = semCodigo;
+        for (const c of casadas) {
+          const ok = await salvarFoco(c.codigoUnico, c.foco).then(() => true, () => false);
+          if (!ok) falhas++;
+        }
+        if (falhas > 0) setErro("Música registrada, mas o foco não foi salvo. Defina na edição.");
+      }
+
+      setSucesso(mensagemSucessoSubstituicao());
+      // Limpeza AMPLA, igual à de hoje (Gestao.tsx ~1653): solta o álbum escolhido, o que impede
+      // salvar duas vezes no mesmo álbum sem perceber.
+      setAlbum(null);
+      setConsulta("");
+      setFaixas(ajustarQuantidade([], FAIXAS_SUBST_INICIAL));
+      setCapaFile(null);
+      setCapaUrl("");
+      setEncartesFiles([]);
+      setEncarteAtual([]);
+      setEncarteMexido(false);
+    } catch (err: any) {
+      console.error(err);
+      setErro(err?.message || "Erro inesperado ao substituir álbum.");
+    } finally {
+      setEnviando(false);
+      setEnvio(null);
+      travado.current = false;
+    }
+  };
+
   return {
     consulta, setConsulta, albuns, erroAlbuns: erroAlbuns || erroPerfil,
     carregandoAlbuns: carregandoAlbuns || carregandoPerfil, recarregarAlbuns,
@@ -260,5 +378,6 @@ export function useSubstituirAlbum(): EstadoSubstituirAlbum {
     removerDoEncarte, mudarQuantidade, mudarFaixa, musicasChart, erroChart,
     carregandoChart,
     recarregarChart, artistasConhecidos, previaCapa,
+    envio, enviando, erro, sucesso, resumo, pedirConfirmacao, fecharResumo, salvar,
   };
 }
