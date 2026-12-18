@@ -47,6 +47,16 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+67. **`replace()` de título em JSON é bug de substring garantido — e conserto de dado
+    também precisa de conferência depois.** No conserto do `TED - end of route` troquei
+    "TED - Track 1" por "TED - speakers" com `replace()` no JSON da tracklist: como
+    "Track 1" é PREFIXO de "Track 10".."Track 16", seis entradas viraram "speakers0",
+    "speakers1"... Mesma classe do bug do TRAINWRECK (`includes` casando prefixo). Regra:
+    **em escrita de dado, nunca casar título por substring — regravar o JSON inteiro,
+    item por item**, e rodar a consulta de invariante DEPOIS de cada conserto (a de
+    entrada órfã de tracklist achou o estrago em segundos; sem ela eu teria dado o
+    conserto por feito).
+
 66. **Chave mutável (título) não pode ser a ÚNICA prova de vínculo, e intervalo de
     leitura curto demais deixa a regra cega.** No mesmo álbum "Clara Kant -
     pré-flourish", o jogador renomeou duas faixas e elas sumiram da lista do
