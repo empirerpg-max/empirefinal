@@ -301,3 +301,28 @@ export async function subirArquivosAlbum(
   }
   return { capaUrl, encartesUrls, faixas };
 }
+
+// ---- Foco das faixas (casamento com o Código único devolvido) --------------------------------
+export type CodigoFaixaInedita = { num: number; disco?: number; titulo: string; codigoUnico: string };
+
+/**
+ * A parte pura de `salvarFocosFaixas` (Gestao.tsx ~112): casa cada faixa enviada com o Código
+ * único devolvido pelo backend por `num` + `disco` (ausente = 1) + `titulo`, exatamente como
+ * foram enviados. Sem efeito de rede: quem chama grava o foco de cada `casadas` e conta como
+ * falha cada uma que não gravar MAIS as `semCodigo` (que hoje também contam como falha).
+ */
+export function casarFocosFaixas(
+  enviadas: { num: number; disco: number; titulo: string; foco: string }[],
+  codigos: CodigoFaixaInedita[] | undefined,
+): { casadas: { codigoUnico: string; foco: string }[]; semCodigo: number } {
+  const casadas: { codigoUnico: string; foco: string }[] = [];
+  let semCodigo = 0;
+  for (const f of enviadas) {
+    const achado = (codigos || []).find(
+      (c) => c.num === f.num && (c.disco || 1) === f.disco && c.titulo === f.titulo,
+    );
+    if (achado) casadas.push({ codigoUnico: achado.codigoUnico, foco: f.foco });
+    else semCodigo++;
+  }
+  return { casadas, semCodigo };
+}

@@ -125,7 +125,7 @@ async function secaoAlbum(tema) {
     checar((await tela.getByRole('heading', { name: 'Novo álbum' }).count()) === 1, 'o título da tela é "Novo álbum"');
     checar((await tela.getByRole('region', { name: 'O álbum', exact: true }).count()) === 1, 'a seção "O álbum" existe');
     const publicar = tela.getByRole('button', { name: 'Publicar', exact: true });
-    checar((await publicar.count()) === 1 && (await publicar.isDisabled()), 'o botão Publicar existe e está desabilitado (envio só na Tarefa 9)');
+    checar((await publicar.count()) === 1 && !(await publicar.isDisabled()), 'o botão Publicar existe e está habilitado');
 
     // 1. artista (dois vinculados → folha)
     checar((await linha('Artista do Álbum').innerText().catch(() => '')).includes(ARTISTA), 'a linha "Artista do Álbum" mostra o artista do perfil');
@@ -599,6 +599,313 @@ async function secao320(tema) {
   await ctx.close();
 }
 for (const tema of TEMAS) { await secaoQuantidade(tema); await secaoMultidisco(tema); await secaoArquivos(tema); await secao320(tema); }
+
+// ============================================================================================
+// Tarefa 9 — retroativo, material antigo, folha de confirmação e o Publicar de verdade.
+// ============================================================================================
+const json = (corpo, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+const novoReg = () => ({ uploads: 0, album: [], focos: [], extras: [] });
+
+/** Rotas do envio e do cadastro; tudo que o app manda fica gravado em `reg`. */
+function rotasPublicar(reg, o = {}) {
+  return async (pg) => {
+    await pg.route('**/api/gestao/upload', async (r) => {
+      reg.uploads++;
+      if (o.uploadFalha) return r.fulfill(json({ success: false, error: 'disco cheio no Drive' }, 500));
+      await r.fulfill(json({ success: true, data: { fileUrl: `https://drive/arq${reg.uploads}.jpg` } }));
+    });
+    await pg.route('**/api/gestao/album', async (r) => {
+      if (r.request().method() !== 'POST') return r.fallback();
+      reg.album.push(JSON.parse(r.request().postData() || '{}'));
+      if (o.atrasoPost) await new Promise((ok) => setTimeout(ok, o.atrasoPost));
+      await r.fulfill(o.resposta || json({ success: true, data: { codigoUnico: 'EMP010', faixasIneditasEsperadas: 3, faixasIneditasGravadas: 3, codigosFaixasIneditas: [] } }));
+    });
+    await pg.route('**/api/musica-foco', async (r) => {
+      reg.focos.push(JSON.parse(r.request().postData() || '{}'));
+      await r.fulfill(o.focoFalha ? json({ success: false, error: 'sem foco' }, 500) : json({ success: true }));
+    });
+  };
+}
+
+async function secaoPublicar(tema) {
+  const pre = `${tema.padEnd(6)} Publicar`;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const publicar = (tela) => tela.getByRole('button', { name: /^Publica(r|ndo…)$/ });
+  const folhaConfirmar = (page) => page.getByRole('dialog', { name: 'Confirmar publicação' });
+  const abrirResumo = async (page, tela) => {
+    await tocar(publicar(tela)).catch(() => {});
+    await folhaConfirmar(page).waitFor({ timeout: 5000 }).catch(() => {});
+  };
+  const confirmar = (page) => folhaConfirmar(page).getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+  /**
+   * JSON com as chaves em ordem alfabética, em qualquer profundidade.
+   *
+   * Sem isto a comparação dava falso positivo: `JSON.stringify` respeita a ordem em que as
+   * chaves foram criadas, e o payload monta a faixa numa ordem (num, disco, inedita, titulo,
+   * tipoSingle, ...) enquanto o esperado monta noutra (o `...extra` do faixaPadrao entra por
+   * último). Mesmos campos, mesmos valores, textos diferentes.
+   */
+  const estavel = (v) => {
+    if (Array.isArray(v)) return `[${v.map(estavel).join(',')}]`;
+    if (v && typeof v === 'object') {
+      return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${estavel(v[k])}`).join(',')}}`;
+    }
+    return JSON.stringify(v);
+  };
+  const diferencas = (corpo, esperado) => {
+    const chaves = [...new Set([...Object.keys(esperado), ...Object.keys(corpo)])];
+    return chaves.filter((k) => estavel(corpo[k]) !== estavel(esperado[k]));
+  };
+  const rel = (difs, corpo) => (difs.length ? ' — diferem: ' + difs.map((k) => `${k}=${JSON.stringify(corpo[k])}`).join(', ') : '');
+  const abrirT = async (extra, url = '/empire-play/gestao?tab=album') => abrirTela(tema, url, DADOS, extra);
+  /** Preenche título e as 3 faixas (inédita + link). `titulo` null deixa o título do álbum como está. */
+  const preencher = async (tela, titulo = 'Meu Álbum', n = 3) => {
+    if (titulo !== null) await tela.getByRole('textbox', { name: 'Título do Álbum' }).fill(titulo);
+    for (let i = 1; i <= n; i++) {
+      const f = tela.locator(`[data-faixa="${i}"]`);
+      await f.getByRole('textbox', { name: `Título da faixa #${i}` }).fill(`Inedita ${i}`);
+      await f.getByRole('textbox', { name: `Link do áudio da faixa #${i}` }).fill(`https://youtu.be/a${i}`);
+    }
+  };
+  const faixaPadrao = (i, extra = {}) => ({
+    num: i, disco: 1, inedita: true, titulo: `Inedita ${i}`, participantes: [], mediaUrl: `https://youtu.be/a${i}`, ...extra,
+  });
+
+  // Cena 1 — corpo campo a campo, folha, foco, aviso de faixa não gravada, limpeza parcial
+  {
+    const reg = novoReg();
+    const resposta = json({ success: true, data: {
+      codigoUnico: 'EMP010', faixasIneditasEsperadas: 3, faixasIneditasGravadas: 2,
+      codigosFaixasIneditas: [{ num: 1, disco: 1, titulo: 'Inedita 1', codigoUnico: 'EMP011' }],
+    } });
+    const { page, ctx, erros, tela } = await abrirT(rotasPublicar(reg, { resposta }));
+    checar(!(await publicar(tela).isDisabled()), 'o botão Publicar existe e está habilitado');
+    await preencher(tela);
+    const f1 = tela.locator('[data-faixa="1"]');
+    await tocar(f1.getByRole('button', { name: 'Editar tipo de single da faixa #1' }));
+    await page.getByRole('dialog', { name: 'Tipo de single' }).locator('[data-opcao="LEAD SINGLE"]').click();
+    await page.waitForTimeout(600);
+    await tocar(f1.getByRole('button', { name: 'Editar tipo de música da faixa #1' }));
+    const folhaM = page.getByRole('dialog', { name: 'Tipo de música' });
+    await folhaM.waitFor({ timeout: 5000 }).catch(() => {});
+    const tipoMusica = await folhaM.locator('[data-opcao]').nth(1).getAttribute('data-opcao');
+    await folhaM.locator('[data-opcao]').nth(1).click();
+    await page.waitForTimeout(600);
+    await tocar(f1.getByRole('button', { name: 'Adicionar participante' }));
+    await f1.getByRole('textbox', { name: 'Participante #1 da faixa #1' }).fill('Fulano');
+    await f1.getByRole('textbox', { name: 'Letra da faixa #1' }).fill('la la la');
+    await f1.getByRole('checkbox').check();
+    await page.waitForTimeout(200);
+    // O foco da faixa de álbum é o <select> do FocoSelect renderizado DIRETO na faixa
+    // (aria-label "Foco do lançamento"), não a folha com botão "Editar" que a Nova música usa.
+    await f1.getByRole('combobox', { name: 'Foco do lançamento' }).selectOption('GLOBAL');
+    await page.waitForTimeout(600);
+    await tela.locator('#novo-album-capa').setInputFiles({ name: 'capa.png', mimeType: 'image/png', buffer: PNG });
+    await tela.locator('#novo-album-encartes').setInputFiles([
+      { name: 'a.png', mimeType: 'image/png', buffer: PNG },
+      { name: 'b.png', mimeType: 'image/png', buffer: PNG },
+    ]);
+    await page.waitForTimeout(300);
+
+    await abrirResumo(page, tela);
+    const folha = folhaConfirmar(page);
+    const txt = await folha.innerText().catch(() => '');
+    for (const r of ['Artista do Álbum', 'Título do Álbum', 'Tipo', 'Quantidade de faixas', 'Faixa #1', 'Faixa #3']) checar(txt.includes(r), `o resumo mostra "${r}"`);
+    checar(txt.includes('Artista Teste') && txt.includes('Meu Álbum') && txt.includes('Inedita 1 (inédita) (sai como single)'), 'o resumo traz artista, título e a faixa 1 "(sai como single)"');
+    checar((await folha.locator('[data-aviso="confirmar"]').count()) === 0, 'sem retroativo, a folha não tem aviso');
+    checar((await folha.getByRole('button', { name: 'Publicar agora' }).count()) === 1 && (await folha.getByRole('button', { name: 'Voltar e revisar' }).count()) === 1, 'a folha tem "Publicar agora" e "Voltar e revisar"');
+    await folha.getByRole('button', { name: 'Voltar e revisar' }).click();
+    await page.waitForTimeout(500);
+    checar((await folhaConfirmar(page).count()) === 0 && reg.album.length === 0 && reg.uploads === 0, '"Voltar e revisar" fecha sem publicar nem enviar nada');
+    await abrirResumo(page, tela);
+    await confirmar(page);
+    await page.waitForTimeout(2500);
+    checar(reg.album.length === 1, `"Publicar agora" manda 1 POST em /api/gestao/album (veio ${reg.album.length})`);
+    checar(reg.uploads === 3, `sobem 3 arquivos (capa + 2 encartes), na ordem (veio ${reg.uploads})`);
+    const { nomeJogador, jogadorId, ...corpo } = reg.album[0] || {};
+    const esperado = {
+      tituloAlbum: 'Meu Álbum', artistaAlbum: ARTISTA, tipoAlbum: 'Álbum',
+      capaUrl: 'https://drive/arq1.jpg', encartesUrls: ['https://drive/arq2.jpg', 'https://drive/arq3.jpg'],
+      faixas: [
+        faixaPadrao(1, { tipoSingle: 'LEAD SINGLE', tipoMusica, participantes: ['Fulano'], letra: 'la la la', abrirTopico: true }),
+        faixaPadrao(2), faixaPadrao(3),
+      ],
+    };
+    const difs = diferencas(corpo, esperado);
+    checar(difs.length === 0, `o corpo do POST bate campo a campo${rel(difs, corpo)}`);
+    checar(typeof nomeJogador === 'string' && nomeJogador.length > 0 && typeof jogadorId === 'string', `nomeJogador (${nomeJogador}) e jogadorId vão no corpo`);
+    checar(!('dataLancamento' in corpo), 'sem retroativo, dataLancamento NÃO vai no corpo');
+    checar(reg.focos.length === 1 && reg.focos[0].codigo === 'EMP011' && reg.focos[0].pais === 'GLOBAL', `o foco da faixa 1 é gravado no código único dela (${JSON.stringify(reg.focos)})`);
+    const ok = await tela.getByRole('status').innerText().catch(() => '');
+    checar(ok.includes('Álbum e faixas publicados com sucesso!'), `mensagem de sucesso (${ok.replace(/\n/g, ' ').slice(0, 60)})`);
+    checar(ok.includes('ATENÇÃO: 1 de 3 faixa(s) inédita(s) não foram gravadas'), 'o aviso de faixa inédita não gravada aparece (esperadas 3, gravadas 2)');
+    checar((await tela.getByRole('alert').count()) === 0, 'foco gravado: nenhum erro');
+    // limpeza PARCIAL
+    checar((await tela.getByRole('textbox', { name: 'Título do Álbum' }).inputValue()) === '', 'limpa: o título');
+    checar((await tela.locator('[data-bloco="capa"] img').count()) === 0 && (await tela.getByRole('textbox', { name: 'Link da capa do álbum' }).inputValue()) === '', 'limpa: a capa (prévia e link)');
+    checar((await tela.locator('[data-contagem-encartes]').count()) === 0, 'limpa: os encartes');
+    checar((await tela.innerText()).includes(ARTISTA), 'NÃO limpa: o artista');
+    checar((await tela.locator('[data-faixa]').count()) === 3 && (await f1.getByRole('textbox', { name: 'Título da faixa #1' }).inputValue()) === 'Inedita 1', 'NÃO limpa: a lista de faixas (3 faixas, título da 1ª continua)');
+    checar(erros.length === 0, `sem erro de JavaScript${erros.length ? ' — ' + erros[0] : ''}`);
+    await ctx.close();
+  }
+
+  // Cena 2 — dois toques, um POST
+  {
+    const reg = novoReg();
+    const { page, ctx, erros, tela } = await abrirT(rotasPublicar(reg, { atrasoPost: 1500 }));
+    await preencher(tela);
+    await abrirResumo(page, tela);
+    const agora = folhaConfirmar(page).getByRole('button', { name: 'Publicar agora' });
+    await agora.click().catch(() => {});
+    await agora.click({ timeout: 800 }).catch(() => {});
+    await page.waitForTimeout(300);
+    const btn = publicar(tela);
+    checar(await btn.isDisabled().catch(() => false), 'o botão Publicar fica desligado enquanto envia');
+    checar((await btn.innerText().catch(() => '')).includes('Publicando'), 'o botão diz "Publicando…" enquanto envia');
+    await btn.click({ timeout: 800, force: true }).catch(() => {});
+    await page.waitForTimeout(2500);
+    checar(reg.album.length === 1, `dois toques seguidos mandam 1 POST só (veio ${reg.album.length})`);
+    checar(!(await btn.isDisabled().catch(() => true)), 'depois da resposta o botão Publicar volta');
+    checar(erros.length === 0, `sem erro de JavaScript (dois toques)${erros.length ? ' — ' + erros[0] : ''}`);
+    await ctx.close();
+  }
+
+  // Cena 3 — o envio da capa falha: NENHUM POST, mensagem no erro único junto do botão
+  {
+    const reg = novoReg();
+    const { page, ctx, tela } = await abrirT(rotasPublicar(reg, { uploadFalha: true }));
+    await preencher(tela);
+    await tela.locator('#novo-album-capa').setInputFiles({ name: 'capa.png', mimeType: 'image/png', buffer: PNG });
+    await abrirResumo(page, tela);
+    await confirmar(page);
+    await tela.getByRole('alert').first().waitFor({ timeout: 40000 }).catch(() => {});
+    checar(reg.album.length === 0, `envio falhou: zero POST de cadastro (veio ${reg.album.length})`);
+    const alertas = await tela.getByRole('alert').allInnerTexts();
+    checar(alertas.length === 1 && alertas[0].trim().length > 0, `a tela mostra UM erro (${alertas.join(' | ').slice(0, 90)})`);
+    checar((await tela.getByRole('textbox', { name: 'Título do Álbum' }).inputValue()) === 'Meu Álbum', 'o envio que falha não limpa o formulário');
+    checar(!(await publicar(tela).isDisabled().catch(() => true)), 'depois da falha o botão Publicar volta');
+    await ctx.close();
+  }
+
+  // Cena 4 — o POST falha: a mensagem do servidor, sem limpar
+  {
+    const reg = novoReg();
+    const resposta = json({ success: false, error: 'Planilha indisponível' }, 500);
+    const { page, ctx, tela } = await abrirT(rotasPublicar(reg, { resposta }));
+    await preencher(tela);
+    await abrirResumo(page, tela);
+    await confirmar(page);
+    await page.waitForTimeout(1500);
+    const alertas = await tela.getByRole('alert').allInnerTexts();
+    checar(reg.album.length === 1 && alertas.length === 1 && alertas[0].includes('Planilha indisponível'), `POST falhou: um erro com a mensagem do servidor (${alertas.join(' | ')})`);
+    checar((await tela.getByRole('status').count()) === 0, 'POST falhou: nenhum sucesso');
+    checar((await tela.getByRole('textbox', { name: 'Título do Álbum' }).inputValue()) === 'Meu Álbum', 'POST falhou: o formulário não é limpo (dá para tentar de novo)');
+    await ctx.close();
+  }
+
+  // Cena 5 — foco que não grava: álbum continua publicado, com o aviso de hoje
+  {
+    const reg = novoReg();
+    const resposta = json({ success: true, data: { codigoUnico: 'EMP010', faixasIneditasEsperadas: 3, faixasIneditasGravadas: 3, codigosFaixasIneditas: [{ num: 1, disco: 1, titulo: 'Inedita 1', codigoUnico: 'EMP011' }] } });
+    const { page, ctx, tela } = await abrirT(rotasPublicar(reg, { resposta, focoFalha: true }));
+    await preencher(tela);
+    const f1 = tela.locator('[data-faixa="1"]');
+    await tocar(f1.getByRole('button', { name: 'Editar tipo de single da faixa #1' }));
+    await page.getByRole('dialog', { name: 'Tipo de single' }).locator('[data-opcao="LEAD SINGLE"]').click();
+    await page.waitForTimeout(600);
+    await f1.getByRole('checkbox').check();
+    await page.waitForTimeout(200);
+    // O foco da faixa de álbum é o <select> do FocoSelect renderizado DIRETO na faixa
+    // (aria-label "Foco do lançamento"), não a folha com botão "Editar" que a Nova música usa.
+    await f1.getByRole('combobox', { name: 'Foco do lançamento' }).selectOption('GLOBAL');
+    await page.waitForTimeout(600);
+    await abrirResumo(page, tela);
+    await confirmar(page);
+    await page.waitForTimeout(1500);
+    const alertas = await tela.getByRole('alert').allInnerTexts();
+    checar(alertas.length === 1 && alertas[0].includes('Música registrada, mas o foco não foi salvo. Defina na edição.'), `foco falhou: o aviso de hoje (${alertas.join(' | ').slice(0, 80)})`);
+    checar((await tela.getByRole('status').innerText().catch(() => '')).includes('Álbum e faixas publicados com sucesso!'), 'foco falhou: o álbum continua publicado (sucesso aparece)');
+    await ctx.close();
+  }
+
+  // Cena 6 — Deluxe de 2 discos: num reinicia em 1 a cada disco
+  {
+    const reg = novoReg();
+    const { page, ctx, tela } = await abrirT(rotasPublicar(reg));
+    await tocar(tela.locator('[data-tipo="Deluxe"]'));
+    await tela.getByRole('spinbutton', { name: /Quantidade de Faixas/ }).fill('4');
+    await page.waitForTimeout(200);
+    await preencher(tela, 'Deluxe X', 4);
+    await tela.locator('#novo-album-disco-2').fill('2');
+    await tela.locator('#novo-album-disco-3').fill('2');
+    await page.waitForTimeout(200);
+    await abrirResumo(page, tela);
+    const txt = await folhaConfirmar(page).innerText().catch(() => '');
+    checar(txt.includes('Disco 2 · Faixa #1') && txt.includes('Disco 1 · Faixa #2'), 'o resumo do Deluxe traz "Disco · Faixa #" com a posição dentro do disco');
+    await confirmar(page);
+    await page.waitForTimeout(1500);
+    const corpo = reg.album[0] || {};
+    const nums = (corpo.faixas || []).map((f) => `${f.disco}:${f.num}`);
+    checar(corpo.tipoAlbum === 'Deluxe' && JSON.stringify(nums) === JSON.stringify(['1:1', '1:2', '2:1', '2:2']), `Deluxe 2 discos: disco:num = ${nums.join(' ')} (esperava 1:1 1:2 2:1 2:2)`);
+    await ctx.close();
+  }
+
+  // Cena 7 — Retroativo chega LIGADO por ?acao=retroativo; data real; aviso na folha; dataLancamento
+  {
+    const reg = novoReg();
+    const { page, ctx, erros, tela } = await abrirT(rotasPublicar(reg), '/empire-play/gestao?tab=album&acao=retroativo');
+    const chave = tela.getByRole('switch', { name: 'Álbum retroativo' });
+    checar((await chave.count()) === 1 && (await chave.getAttribute('aria-checked')) === 'true', '?acao=retroativo abre a tela com o retroativo LIGADO');
+    const data = tela.locator('input[type="date"]');
+    // O `max` é "hoje" PELO RELÓGIO DA PÁGINA, que nos roteiros é fixo (AGORA_PADRAO, 01/12).
+    // Comparar com o `new Date()` daqui dava falso positivo assim que a data real passou dele.
+    const hojeNaPagina = await page.evaluate(() => new Date().toISOString().slice(0, 10));
+    checar((await data.count()) === 1 && (await data.getAttribute('max')) === hojeNaPagina, `ligado: aparece "Data real de lançamento", com máximo = hoje (${hojeNaPagina})`);
+    await preencher(tela);
+    await abrirResumo(page, tela);
+    checar((await folhaConfirmar(page).count()) === 0, 'retroativo sem data: a folha NÃO abre');
+    const alertas = await tela.getByRole('alert').allInnerTexts();
+    checar(alertas.length === 1 && alertas[0].includes('Informe a data de lançamento do álbum retroativo.'), `retroativo sem data: o erro de hoje (${alertas.join(' | ').slice(0, 70)})`);
+    await data.fill('2020-01-02');
+    await abrirResumo(page, tela);
+    const aviso = await folhaConfirmar(page).locator('[data-aviso="confirmar"]').innerText().catch(() => '');
+    checar(aviso.includes('todas as faixas entram como pendentes'), 'retroativo: a folha traz o aviso das faixas pendentes');
+    await confirmar(page);
+    await page.waitForTimeout(1500);
+    checar(reg.album.length === 1 && reg.album[0].dataLancamento === '2020-01-02', `retroativo: dataLancamento 2020-01-02 vai no corpo (${reg.album[0]?.dataLancamento})`);
+    checar((await tela.getByRole('status').innerText().catch(() => '')).includes('Álbum retroativo publicado!'), 'retroativo: a mensagem de sucesso é a do retroativo');
+    checar((await chave.getAttribute('aria-checked')) === 'false' && (await data.count()) === 0, 'depois de publicar o retroativo desliga e a data some (limpeza parcial)');
+    checar(erros.length === 0, `sem erro de JavaScript (retroativo)${erros.length ? ' — ' + erros[0] : ''}`);
+    await ctx.close();
+  }
+
+  // Cena 8 — Material antigo liga o retroativo e usa a data dele
+  {
+    const reg = novoReg();
+    const { page, ctx, tela } = await abrirT(rotasPublicar(reg));
+    const antigo = tela.getByRole('switch', { name: 'Material antigo' });
+    checar((await antigo.count()) === 1 && (await antigo.getAttribute('aria-checked')) === 'false', 'o interruptor "Material antigo" começa desligado');
+    checar((await tela.locator('input[type="date"]').count()) === 0, 'desligado: sem data');
+    await antigo.click();
+    await page.waitForTimeout(200);
+    checar((await tela.locator('[data-aviso="material-antigo"]').count()) === 1, 'ligado: aparece o aviso do Material Antigo');
+    checar((await tela.getByRole('switch', { name: 'Álbum retroativo' }).count()) === 0, 'ligado: o interruptor do retroativo some (ele liga sozinho)');
+    const data = tela.locator('input[type="date"]');
+    checar((await data.count()) === 1, 'ligado: aparece "Data real de lançamento"');
+    await data.fill('2019-05-06');
+    await preencher(tela);
+    await abrirResumo(page, tela);
+    checar((await folhaConfirmar(page).locator('[data-aviso="confirmar"]').count()) === 1, 'material antigo: a folha traz o aviso do retroativo');
+    await confirmar(page);
+    await page.waitForTimeout(1500);
+    checar(reg.album.length === 1 && reg.album[0].dataLancamento === '2019-05-06', `material antigo: dataLancamento = a data dele (${reg.album[0]?.dataLancamento})`);
+    checar((await tela.getByRole('status').innerText().catch(() => '')).includes('Álbum retroativo publicado!'), 'material antigo: sucesso do retroativo');
+    await ctx.close();
+  }
+}
+
+for (const tema of TEMAS) { await secaoPublicar(tema); }
 
 await browser.close();
 if (falhas.length) {

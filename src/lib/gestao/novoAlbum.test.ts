@@ -9,6 +9,7 @@ import {
   TIPOS_ALBUM_MULTIDISCO,
   TIPO_INICIAL,
   ajustarQuantidade,
+  casarFocosFaixas,
   faixaExigeFoco,
   mensagemSucesso,
   montarPayload,
@@ -395,4 +396,47 @@ test("progresso: rótulos do Beta, 'encarte N de M', e a barra nunca diminui", a
   ]);
   for (let i = 1; i < vistos.length; i++) expect(vistos[i].pct).toBeGreaterThanOrEqual(vistos[i - 1].pct);
   expect(vistos.at(-1)?.pct).toBe(100);
+});
+
+test("casarFocosFaixas: casa por num + disco + título, devolve o código e o foco", () => {
+  const r = casarFocosFaixas(
+    [{ num: 2, disco: 1, titulo: "B", foco: "BR" }],
+    [
+      { num: 1, disco: 1, titulo: "A", codigoUnico: "EMP001" },
+      { num: 2, disco: 1, titulo: "B", codigoUnico: "EMP002" },
+    ],
+  );
+  expect(r).toEqual({ casadas: [{ codigoUnico: "EMP002", foco: "BR" }], semCodigo: 0 });
+});
+
+test("casarFocosFaixas: disco diferente não casa; disco ausente no código vale 1", () => {
+  const codigos = [
+    { num: 1, disco: 2, titulo: "A", codigoUnico: "D2" },
+    { num: 1, titulo: "A", codigoUnico: "D1" },
+  ];
+  const r = casarFocosFaixas(
+    [
+      { num: 1, disco: 1, titulo: "A", foco: "BR" },
+      { num: 1, disco: 2, titulo: "A", foco: "US" },
+      { num: 1, disco: 3, titulo: "A", foco: "JP" },
+    ],
+    codigos,
+  );
+  expect(r.casadas).toEqual([
+    { codigoUnico: "D1", foco: "BR" },
+    { codigoUnico: "D2", foco: "US" },
+  ]);
+  expect(r.semCodigo).toBe(1);
+});
+
+test("casarFocosFaixas: título diferente não casa", () => {
+  const r = casarFocosFaixas([{ num: 1, disco: 1, titulo: "a", foco: "BR" }], [{ num: 1, disco: 1, titulo: "A", codigoUnico: "X" }]);
+  expect(r).toEqual({ casadas: [], semCodigo: 1 });
+});
+
+test("casarFocosFaixas: lista de códigos vazia ou undefined = todas sem código", () => {
+  const env = [{ num: 1, disco: 1, titulo: "A", foco: "BR" }, { num: 2, disco: 1, titulo: "B", foco: "US" }];
+  expect(casarFocosFaixas(env, [])).toEqual({ casadas: [], semCodigo: 2 });
+  expect(casarFocosFaixas(env, undefined)).toEqual({ casadas: [], semCodigo: 2 });
+  expect(casarFocosFaixas([], undefined)).toEqual({ casadas: [], semCodigo: 0 });
 });

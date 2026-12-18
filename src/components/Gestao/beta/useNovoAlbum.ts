@@ -1,16 +1,25 @@
 // Estado da tela "Novo álbum" do Beta (fase 8, entrega 3a — modo Registrar). Cresce por tarefa:
-// hoje guarda o formulário inteiro e a seção "O álbum"; o envio (POST) chega na Tarefa 9. As
+// guarda o formulário inteiro e faz o envio (Publicar). As
 // regras de jogo moram em `src/lib/gestao/novoAlbum.ts` (testado); este hook só guarda o que a
 // pessoa digitou e lê o perfil, como a tela de hoje (`Gestao.tsx`) e as entregas 1 e 2.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
 import { normalizeNome } from "@/lib/api";
-import { emptyExtraMaterialEditorValue, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
+import { emptyExtraMaterialEditorValue, saveExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
+import { salvarFoco } from "@/lib/focoMusica";
+import { enviarParaDrive } from "@/lib/envioComProgresso";
 import {
   FAIXAS_INICIAL,
   TIPO_INICIAL,
   ajustarQuantidade,
+  casarFocosFaixas,
+  ehRetroativo,
+  faixaExigeFoco,
+  mensagemSucesso,
+  montarPayload,
   montarResumo,
+  recalcularOrdemPorDisco,
+  subirArquivosAlbum,
   validarNovoAlbum,
   type FaixaAlbum,
   type FormularioAlbum,
@@ -92,12 +101,13 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
   const [materialAntigo, setMaterialAntigo] = useState(false);
   const [dataAntiga, setDataAntiga] = useState("");
   const [extra, setExtra] = useState<ExtraMaterialEditorValue>(emptyExtraMaterialEditorValue());
-  const [envio] = useState<{ rotulo: string; pct: number; gravando: boolean } | null>(null);
-  const [enviando] = useState(false);
+  const [envio, setEnvio] = useState<{ rotulo: string; pct: number; gravando: boolean } | null>(null);
+  const [nomePerfil, setNomePerfil] = useState("");
+  const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [resumo, setResumo] = useState<ResumoAlbum | null>(null);
-  // Trava síncrona contra toque duplo (usada de verdade na Tarefa 9).
+  // Trava síncrona: `enviando` só vale no próximo render, e dois toques seguidos cabem antes dele.
   const travado = useRef(false);
 
   const [chartTodo, setChartTodo] = useState<MusicaChart[]>([]);
@@ -137,12 +147,86 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
   };
   const fecharResumo = () => setResumo(null);
 
-  // TODO (Tarefa 9): envio de verdade — trava contra toque duplo (`travado`), `subirArquivosAlbum`,
-  // POST em /api/gestao/album, material extra, focos das faixas, aviso de faixa não gravada
-  // (`mensagemSucesso`) e a limpeza parcial. Hoje só fecha a folha: nada é enviado.
+  // Mesma ordem do `handleSubmitAlbum` da tela de hoje (Gestao.tsx ~1339).
   const publicar = async () => {
     if (travado.current) return;
+    travado.current = true;
     setResumo(null);
+    setEnviando(true);
+    setErro(null);
+    setSucesso(null);
+    try {
+      const msg = validarNovoAlbum(formulario());
+      if (msg) {
+        setErro(msg);
+        return;
+      }
+      const arq = await subirArquivosAlbum(
+        { capaFile, capaUrl, encartes, faixas, artista, titulo },
+        (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
+        setEnvio,
+      );
+      // Envio falhou: NENHUM POST, e a mensagem vai para o `erro` único, junto do botão Publicar.
+      if ("erro" in arq) {
+        setErro(arq.erro);
+        return;
+      }
+      // Daqui em diante vale o formulário com os links já subidos (capa e áudios das faixas).
+      const enviado: FormularioAlbum = { ...formulario(), capaUrl: arq.capaUrl, faixas: arq.faixas };
+      const retro = ehRetroativo(enviado);
+      const res = await fetch("/api/gestao/album", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          montarPayload(enviado, { playerName: nomePerfil, nomeTelegram: user?.name, jogadorId: tgId }, arq.capaUrl, arq.encartesUrls),
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || "Erro ao registrar álbum.");
+
+      // Material extra: falha aqui NÃO desfaz o álbum (como hoje).
+      const codigoUnicoNovo: string = data.data?.codigoUnico || "";
+      if (codigoUnicoNovo && (extra.shopAtivo || extra.infoAtivo || extra.visualAtivo)) {
+        await saveExtraMaterial(codigoUnicoNovo, "album", {
+          shop: extra.shopAtivo ? extra.shop : [],
+          info: extra.infoAtivo ? extra.info : "",
+          arte: extra.visualAtivo ? extra.arte : [],
+        }).catch(() => {});
+      }
+
+      // Foco das faixas lançadas como single: só dá pra gravar agora, com o Código único de cada
+      // uma. Falha não desfaz o álbum, só avisa.
+      const comFoco = recalcularOrdemPorDisco(arq.faixas)
+        .filter((f) => faixaExigeFoco(f, retro) && f.foco)
+        .map((f) => ({ num: f.num, disco: f.disco || 1, titulo: f.titulo, foco: f.foco || "" }));
+      if (comFoco.length > 0) {
+        const { casadas, semCodigo } = casarFocosFaixas(comFoco, data.data?.codigosFaixasIneditas);
+        let falhas = semCodigo;
+        for (const c of casadas) {
+          const ok = await salvarFoco(c.codigoUnico, c.foco).then(() => true, () => false);
+          if (!ok) falhas++;
+        }
+        if (falhas > 0) setErro("Música registrada, mas o foco não foi salvo. Defina na edição.");
+      }
+
+      setSucesso(mensagemSucesso(retro, data.data?.faixasIneditasEsperadas ?? 0, data.data?.faixasIneditasGravadas ?? 0));
+      // Limpeza PARCIAL, igual à de hoje (Gestao.tsx ~1521). NÃO limpa: artista nem a lista de faixas.
+      setTitulo("");
+      setCapaFile(null);
+      setCapaUrl("");
+      setEncartes([]);
+      setExtra(emptyExtraMaterialEditorValue());
+      setRetroativo(false);
+      setDataRetroativa("");
+      setDataAntiga("");
+    } catch (err: any) {
+      console.error(err);
+      setErro(err?.message || "Erro inesperado ao publicar álbum.");
+    } finally {
+      setEnviando(false);
+      setEnvio(null);
+      travado.current = false;
+    }
   };
 
   const recarregarChart = useCallback(() => setTentativaChart((n) => n + 1), []);
@@ -221,6 +305,7 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
         if (!vivo || !data?.success || !data.data) return;
         const associados: string[] = Array.isArray(data.data.associatedArtists) ? data.data.associatedArtists : [];
         setArtistasDoJogador(associados);
+        if (data.data.playerName) setNomePerfil(String(data.data.playerName));
         // O artista vindo da URL (`artistaInicial`) vale mais que o do perfil.
         if (!artistaInicial) setArtista(data.data.artistName || associados[0] || "");
       })
@@ -238,6 +323,5 @@ export function useNovoAlbum(artistaInicial?: string, retroativoInicial = false)
     faixas, setFaixas, mudarQuantidade, mudarFaixa, musicasChart, erroChart, carregandoChart, recarregarChart, artistasConhecidos, capaFile, previaCapa, setCapaFile, capaUrl, setCapaUrl, encartes, setEncartes,
     retroativo, setRetroativo, dataRetroativa, setDataRetroativa, materialAntigo, setMaterialAntigo, dataAntiga, setDataAntiga,
     extra, setExtra, envio, enviando, erro, sucesso, resumo, pedirConfirmacao, fecharResumo, publicar,
-    // `setErro`/`setSucesso` ainda sem uso fora do hook até a Tarefa 9.
   };
 }

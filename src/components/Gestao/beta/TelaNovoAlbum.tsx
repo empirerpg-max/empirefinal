@@ -24,7 +24,7 @@ import { BOTAO_PRI, BOTAO_SEC, BOTAO_SETA, CAMPO_EDITOR, Grupo, LinhaCampo, Seca
 const CAMPO_NUMERO =
   "min-h-11 w-16 shrink-0 rounded-xl bg-folha-2 px-3 text-center text-[14px] text-foreground outline-none focus:ring-2 focus:ring-destaque/60 disabled:opacity-60";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { FAIXAS_MAX, FAIXAS_MIN, TIPOS_ALBUM, TIPOS_ALBUM_MULTIDISCO, ehRetroativo, faixaExigeFoco } from "@/lib/gestao/novoAlbum";
+import { AVISO_RETROATIVO, FAIXAS_MAX, FAIXAS_MIN, TIPOS_ALBUM, TIPOS_ALBUM_MULTIDISCO, ehRetroativo, faixaExigeFoco } from "@/lib/gestao/novoAlbum";
 import { FaixaAlbum } from "./FaixaAlbum";
 import { useNovoAlbum } from "./useNovoAlbum";
 
@@ -41,6 +41,57 @@ export function TelaNovoAlbum({ artistaInicial, retroativoInicial = false }: { a
       <TituloTela>Novo álbum</TituloTela>
 
       <Secao titulo="O álbum">
+        {/* Retroativo (Gestao.tsx ~2749): com "Material antigo" ligado o retroativo liga sozinho e a
+            data vem da data do material antigo; o interruptor do retroativo some e entra o aviso. */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={e.materialAntigo}
+          data-chave="material-antigo"
+          onClick={() => e.setMaterialAntigo(!e.materialAntigo)}
+          className="mx-4 mb-3 flex min-h-11 w-[calc(100%-2rem)] min-w-0 items-center justify-between gap-3 rounded-xl bg-superficie-1 px-3 text-left"
+        >
+          <span className="min-w-0 flex-1 break-words text-[14px] font-semibold text-foreground">Material antigo</span>
+          <span aria-hidden="true" className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 ${e.materialAntigo ? "justify-end bg-destaque" : "justify-start bg-superficie-3"}`}>
+            <span className="size-5 rounded-full bg-foreground" />
+          </span>
+        </button>
+        {e.materialAntigo ? (
+          <p data-aviso="material-antigo" className="mx-4 mb-3 min-w-0 break-words rounded-xl bg-superficie-1 px-3 py-3 text-[12px] leading-relaxed text-foreground">
+            <span className="font-bold text-destaque">Material antigo</span> — a data real de lançamento abaixo é obrigatória; o álbum entra nos charts já na semana correspondente a ela (em vez de estrear na semana 1), e todas as faixas entram como pendentes.
+          </p>
+        ) : (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={e.retroativo}
+            data-chave="retroativo"
+            onClick={() => e.setRetroativo(!e.retroativo)}
+            className="mx-4 mb-3 flex min-h-11 w-[calc(100%-2rem)] min-w-0 items-center justify-between gap-3 rounded-xl bg-superficie-1 px-3 py-2 text-left"
+          >
+            <span className="min-w-0 flex-1 break-words text-[14px] font-semibold text-foreground">Álbum retroativo</span>
+            <span aria-hidden="true" className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 ${e.retroativo ? "justify-end bg-destaque" : "justify-start bg-superficie-3"}`}>
+              <span className="size-5 rounded-full bg-foreground" />
+            </span>
+          </button>
+        )}
+        {ehRetroativo(e) && (
+          <div data-bloco="data-retroativa" className="mx-4 mb-3 min-w-0 space-y-2 rounded-2xl bg-superficie-1 px-4 py-3">
+            <label htmlFor="novo-album-data" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+              Data real de lançamento
+            </label>
+            <input
+              id="novo-album-data"
+              type="date"
+              value={e.materialAntigo ? e.dataAntiga : e.dataRetroativa}
+              onChange={(ev) => (e.materialAntigo ? e.setDataAntiga(ev.target.value) : e.setDataRetroativa(ev.target.value))}
+              max={new Date().toISOString().slice(0, 10)}
+              className={CAMPO_EDITOR}
+            />
+            {!e.materialAntigo && <p className="break-words text-[11px] leading-relaxed text-texto-secundario">{AVISO_RETROATIVO}</p>}
+          </div>
+        )}
+
         <Grupo>
           {semVinculo ? (
             <div className="min-w-0 px-4 py-2">
@@ -282,8 +333,7 @@ export function TelaNovoAlbum({ artistaInicial, retroativoInicial = false }: { a
             <p className="min-w-0 flex-1 break-words text-[12.5px] leading-relaxed text-foreground">{e.sucesso}</p>
           </div>
         )}
-        {/* Desabilitado até a Tarefa 9 (o envio ainda não existe). */}
-        <button type="button" disabled onClick={e.pedirConfirmacao} className={`${BOTAO_PRI} w-full min-w-0 disabled:opacity-60`}>
+        <button type="button" disabled={e.enviando} onClick={e.pedirConfirmacao} className={`${BOTAO_PRI} w-full min-w-0 disabled:opacity-60`}>
           <span className="min-w-0 truncate">{e.enviando ? "Publicando…" : "Publicar"}</span>
         </button>
       </div>
