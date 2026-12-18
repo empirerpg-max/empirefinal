@@ -455,3 +455,171 @@ modal. Por não ser troca de cor, está escrito em `EXCECOES` do `original-intoc
 `original-intocado` **197/197, 0 fail**; 45 testes puros; `unslop-detector` 33/33;
 `anterior-igual` **0 diferenças em 20 combinações** (com `/social`, que é onde essas pílulas
 aparecem — só o composer passa `proporcoes`).
+
+## Entrega 3, aberta em 17/12: "Novo álbum" — dividida em 3a e 3b
+
+Levantamento em `docs/superpowers/specs/2026-12-17-fase-8-novo-album-design.md`.
+A aba Álbum é quase o dobro do vídeo: **695 linhas** de interface (contra 369),
+**dois** formulários, 329 linhas de handler, mais o `FaixaEditor` (205) e 92
+linhas de ajudantes puros.
+
+### Decisões do dono (17/12)
+
+1. **Dividir:** 3a = Registrar álbum (com retroativo e material antigo),
+   3b = Substituir nos Charts.
+2. **O álbum ganha a folha de confirmação** que música e vídeo já têm. É a
+   única mudança de comportamento da entrega, e foi pedida. Não é desenho novo:
+   é a mesma peça das entregas 1 e 2 (`montarResumo` + `<Folha
+   titulo="Confirmar publicação">`).
+
+### Dois achados do levantamento
+
+**O "Substituir nos Charts" funciona.** `handleSubmitAlbum` começa com uma
+guarda que diz *'Substituir álbum nos charts ainda não está disponível — use
+"Registrar" por enquanto.'* — e essas 5 linhas **nunca rodam**: quando
+`albumObjetivo === "b"` a tela mostra **outro** formulário (linha 3128), com
+envio próprio (`handleSubstituirAlbum`), que funciona. A mensagem é resíduo de
+quando o modo não existia, e não vai para o Beta.
+
+**O desvio da rota não pode copiar o do vídeo.** O menu Criar tem **três**
+entradas para o álbum (`src/lib/casca/criar.ts` 109–112): Registrar novo
+(`?tab=album`), Substituir (`&acao=substituir`) e Retroativo
+(`&acao=retroativo`). Usar `!acao` como no vídeo mandaria o Retroativo para a
+tela antiga, e o retroativo é parte do Registrar. Na 3a fica
+`(!acao || acao === "retroativo")`.
+
+Plano: `docs/superpowers/plans/2026-12-17-fase-8-novo-album-3a.md` (10 tarefas).
+
+### Entrega 3a construída em 17–18/12 (Tarefas 1 a 9)
+
+| Tarefa | O quê | Commit |
+|---|---|---|
+| 1 e 2 | regras puras e envio dos arquivos (28 testes) | `399bc620` |
+| 3 e 4 | esqueleto, desvio da rota, seção "O álbum" | `cab397be` |
+| 5 e 6 | o editor de faixa, inédita e existente | `98609b5f` |
+| 7 e 8 | quantidade, multidisco, capa e encartes | `400f6dde` |
+| 9 | retroativo, folha de confirmação e Publicar | `dce99858` |
+
+O roteiro `scripts/navegador/gestao-novo-album.mjs` cresceu com a tela:
+78 → 186 → 282 → **400 verificações**, sempre nos dois temas.
+
+Arquivos novos: `src/lib/gestao/novoAlbum.ts` (+ testes),
+`src/components/Gestao/beta/{useNovoAlbum.ts,TelaNovoAlbum.tsx,FaixaAlbum.tsx}`,
+`scripts/navegador/gestao-novo-album.mjs`. Fora deles, só uma linha de
+desvio (mais a trava) em `src/routes/empire-play.gestao.index.tsx`:
+`Gestao.tsx` segue intocado, e a catraca `original-intocado` prova.
+
+#### O que o roteiro pegou que nenhuma catraca de código veria
+
+1. **A tela nova tomava o lugar da Gestão de hoje no Substituir.** O
+   `?acao=` sai da URL depois de aplicado, e a condição voltava a casar.
+   Medido: certo aos 0 ms, trocado aos 750 ms. Virou o aprendizado 58.
+2. **Um campo esticado empurrava um botão 44 px para fora da tela**, nos
+   dois temas e nas duas larguras — `${CAMPO_EDITOR} w-16` não estreita
+   nada. Aprendizado 60.
+3. Três falhas que eram do próprio roteiro, não da tela: seletor de folha
+   para um `select` que não usa folha, comparação de POST sensível à ordem
+   das chaves (aprendizado 61) e uma verificação que envelheceu sozinha na
+   virada do dia (aprendizado 62). Mais o `innerText` com `uppercase`
+   (aprendizado 59).
+
+#### Divergências de hoje, todas registradas no código
+
+- **Teto de 30 faixas no campo digitável** — autorizado pelo dono em
+  17/12. Hoje o teto vale só para o botão `+`; digitando dá para pedir 99
+  faixas e a tela cria as 99 linhas. A tela de hoje fica como está.
+- **Folha de confirmação no álbum** — pedida pelo dono em 17/12. Música e
+  vídeo já tinham; o álbum publicava direto.
+- **Falha ao carregar o chart vira erro visível** com "tentar de novo".
+  Hoje o `.catch` só faz `console.error` e a busca fica eternamente vazia,
+  sem avisar. É o que o catálogo das entregas 1 e 2 já faz.
+- **`revokeObjectURL` na prévia da capa** — a tela de hoje vaza a URL;
+  estava anotado como pendência desde a entrega 2.
+- **A guarda morta** do `handleSubmitAlbum` (*"Substituir álbum nos charts
+  ainda não está disponível"*) não foi levada: ela não roda na tela de hoje.
+
+#### Pendência nova, não consertada
+
+`ListaOpcoes` (a lista de escolha dentro das folhas) está duplicada em
+três telas do Beta: Nova música, Novo vídeo e agora o editor de faixa do
+álbum. Extrair mexeria nas duas primeiras, que já estão no main, e não foi
+pedido. **Decisão do dono.**
+
+#### Tarefa 10 — as cenas nas auditorias (18/12)
+
+Quatro cenas novas em `scripts/navegador/cenas-beta.mjs`:
+`gestao-novo-album`, `-multidisco`, `-faixa-single` e `-confirmar`. As três
+últimas existem porque as peças delas **só aparecem sob condição** e nenhuma
+auditoria as mediria sem isso: o campo de disco e o cabeçalho "Disco N" só em
+Deluxe/Edição Especial, o bloco do foco só com faixa inédita + tópico + tipo ≠
+TRACKLIST ALBUM, e a folha de confirmação só com o formulário válido.
+
+**A auditoria achou dois defeitos reais da tela nova, nenhum visível no código:**
+
+1. **O botão de alternar faixa, marcado, ficava com 1,42:1** — cinza com texto
+   quase preto, praticamente ilegível. Era `${BOTAO_SEC} bg-destaque`: o
+   `bg-destaque` não vence o `bg-superficie-2` da peça. **A mesma armadilha do
+   aprendizado 60, noutra peça**, encontrada no mesmo dia em que ela foi
+   escrita. Agora alterna ENTRE `BOTAO_PRI` e `BOTAO_SEC`.
+2. **A caixa de seleção do tópico tinha alvo de toque de 20×20** (mínimo 44). O
+   `<input>` nativo virou um botão com `role="checkbox"`: a caixinha continua
+   com 20 px de desenho e quem recebe o toque é o botão inteiro.
+
+Também: `/api/gestao/musicas-em-chart` entrou nos dados simulados das cenas
+(`dados-editor-2-3.mjs`). Sem ele a tela registrava "Erro ao carregar músicas
+em chart" e a auditoria acusava erro de console — a tela certa, sem o que
+carregar.
+
+**Resultado das auditorias, nas 4 cenas:**
+
+| Auditoria | Resultado |
+|---|---|
+| `tv-beta-auditoria` ESCURO | **76/81** (antes dos consertos: 65/81) |
+| `tv-beta-auditoria` CLARO | **81/81, zero falhas** |
+| `contraste-nao-texto`, dois temas | **0 falhas** (controle 0, ícones 0) |
+| `tema.mjs` | **TUDO OK — 69/69** |
+
+A única falha que sobra no escuro é o texto de ajuda do `FocoSelect`
+(*"País onde você quer focar este lançamento…"*, 3,91:1), componente da tela
+ANTIGA reaproveitado pelo Beta e usado também em `EditModal` e
+`LancarFaixaAlbumModal`. É da família que o dono decidiu em 13/12 não ser desta
+fase (contraste do app escuro, pré-existente). **Não consertado.**
+
+#### Revisão final da entrega 3a (18/12)
+
+Uma revisão, no fim da entrega, como o modo econômico pede. Achou **1
+Important** e 3 menores.
+
+**Important, consertado:** o bloco **"Botões do Tópico (Opcional)"**
+(`ExtraMaterialEditor`, loja/info/arte) tinha sumido da tela nova. A aba de
+hoje tem o bloco no modo Registrar (`Gestao.tsx` ~3101, pasta
+`materiaisAlbum`) e a Nova música do Beta também. O pior é que **nada
+quebrava**: a canalização do hook continuava inteira (`extra`,
+`saveExtraMaterial(..., "album", ...)`), só que nunca era alimentada — logo
+`extra.shopAtivo` era sempre falso e o POST do material extra nunca saía. Quem
+publica álbum com botão de loja perderia isso em silêncio, e só perceberia
+depois de publicado.
+
+Virou trava automática (`novoAlbum.test.ts`): se a aba de hoje tem o editor de
+material extra no álbum, a tela nova precisa ter, com a mesma pasta, e o hook
+precisa continuar ligando-o ao envio.
+
+**Menor, consertado junto** (uma linha, e era inconsistência interna da própria
+tela): o campo de encartes não zerava o `value`, enquanto o da capa 30 linhas
+acima zera justamente para isso. Sem zerar, escolher OS MESMOS arquivos depois
+de publicar não dispara `change` — e o álbum seguinte subia sem encarte nenhum,
+sem avisar.
+
+**Duas pendências, para o dono decidir (não consertadas):**
+
+1. **O resumo da confirmação pode discordar do que vai no POST.** O resumo só
+   renumera por disco nos tipos multidisco; o payload renumera sempre. Trocar
+   "Deluxe" de volta para "Álbum" não limpa o `disco` das faixas (igual a hoje),
+   então a folha mostra "Faixa #3" e o servidor recebe aquela faixa como
+   `disco: 2, num: 1`. Conserto seria usar `recalcularOrdemPorDisco` também no
+   resumo, deixando folha e POST sempre de acordo.
+2. **Digitar na quantidade apaga faixas preenchidas** (herdado de hoje): com 12
+   faixas cheias, selecionar o campo e digitar "15" faz o "1" cortar para 1
+   faixa — levando título, áudio e letra das outras 11 — e o "5" recriar 15
+   vazias. É o mesmo comportamento da tela de hoje; a tela nova é onde ainda dá
+   para fechar (por exemplo, só valendo ao sair do campo).
