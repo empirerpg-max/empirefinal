@@ -142,7 +142,7 @@ async function medidas(tema) {
   const alvos = await page.evaluate((marca) => {
     const out = [];
     const raiz = document.querySelector(marca);
-    const meus = [...raiz.querySelectorAll('[data-atalho], a[href="/meus-lancamentos"]')];
+    const meus = [...raiz.querySelectorAll('[data-atalho], a[href="/meus-lancamentos"], a[href^="/artistas/"]')];
     for (const el of meus) {
       el.scrollIntoView({ inline: 'center', block: 'center' });
       const r = el.getBoundingClientRect();
@@ -153,7 +153,7 @@ async function medidas(tema) {
     }
     return out;
   }, PAINEL);
-  checar(alvos.length === 4, `os 4 controles medidos (3 atalhos + Editar): ${alvos.length}`);
+  checar(alvos.length === 5, `os 5 controles medidos (3 atalhos + Editar + Completar do aviso): ${alvos.length}`);
   const ruins = alvos.filter((a) => !a.recebe || a.h < 43.5 || a.w < 43.5);
   checar(ruins.length === 0, `o elemento que recebe o toque tem ≥ 44×44 em todos${ruins.length ? ' — abaixo: ' + ruins.map((a) => `${a.nome} ${a.w}×${a.h}${a.recebe ? '' : ' (outro elemento recebe)'}`).join(' | ') : ''}`);
   await ctx.close();

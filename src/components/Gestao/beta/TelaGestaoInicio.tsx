@@ -54,7 +54,8 @@ export function TelaGestaoInicio({ nome }: { nome?: string }) {
         </Link>
       </div>
 
-      <div className="mx-4 min-w-0 space-y-4">
+      {/* O link "Completar" é do bloco preservado (alvo de 33 px); o alvo de 44 px entra aqui, sem mexer nele. */}
+      <div className="mx-4 min-w-0 space-y-4 [&_a]:min-h-11">
         <AvisoPerfilArtistas artistas={artistas} />
       </div>
 
