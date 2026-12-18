@@ -5,7 +5,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
-import { BOTAO_SEC, AREA_EDITOR, CAMPO_EDITOR, Grupo, LinhaCampo } from "@/components/Lancamento/beta/PecasEditor";
+import { BOTAO_PRI, BOTAO_SEC, AREA_EDITOR, CAMPO_EDITOR, Grupo, LinhaCampo } from "@/components/Lancamento/beta/PecasEditor";
 import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
 import { LoadErrorState } from "@/components/LoadErrorState";
@@ -91,7 +91,11 @@ export function FaixaAlbum({
           type="button"
           data-alternar
           onClick={() => aoMudar({ inedita: !faixa.inedita, titulo: "", buscaQuery: "" })}
-          className={`${BOTAO_SEC} max-w-full px-4 py-2 text-center ${faixa.inedita ? "bg-destaque text-background" : ""}`}
+          // Alterna ENTRE as peças, em vez de escrever `${BOTAO_SEC} bg-destaque` — como
+          // CAMPO_EDITOR/w-16, o `bg-destaque` escrito depois não vencia o `bg-superficie-2`
+          // da peça (no Tailwind a ordem no atributo não decide), e o estado "marcado" ficava
+          // cinza com texto quase preto: 1,42:1, medido pela auditoria. Ver aprendizado 60.
+          className={`${faixa.inedita ? BOTAO_PRI : BOTAO_SEC} max-w-full py-2 text-center`}
         >
           <span className="min-w-0 break-words">{faixa.inedita ? "Música Não Existente" : "Música Existente"}</span>
         </button>
@@ -185,17 +189,29 @@ export function FaixaAlbum({
             className={AREA_EDITOR}
           />
 
-          <label className="flex min-w-0 items-start gap-3 text-[13px] leading-snug text-foreground">
-            <input
-              type="checkbox"
-              checked={!!faixa.abrirTopico}
-              onChange={(ev) => aoMudar({ abrirTopico: ev.target.checked })}
-              className="mt-0.5 size-5 shrink-0 accent-destaque"
-            />
+          {/* Caixa de seleção com alvo de toque de 44 px: o <input> nativo mede 20×20 e a
+              auditoria acusa (alvo mínimo 44). Aqui quem recebe o toque é o botão inteiro —
+              a caixinha continua com 20 px de desenho. `role="checkbox"` + `aria-checked`
+              mantêm o papel para leitor de tela e para o roteiro. */}
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={!!faixa.abrirTopico}
+            onClick={() => aoMudar({ abrirTopico: !faixa.abrirTopico })}
+            className="flex min-h-11 w-full min-w-0 items-start gap-3 py-1.5 text-left text-[13px] leading-snug text-foreground"
+          >
+            <span
+              aria-hidden="true"
+              className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded border text-[13px] font-black ${
+                faixa.abrirTopico ? "border-destaque bg-destaque text-background" : "border-linha bg-superficie-2"
+              }`}
+            >
+              {faixa.abrirTopico ? "✓" : ""}
+            </span>
             <span className="min-w-0 flex-1 break-words">
               Abrir tópico próprio pra essa faixa no fórum (senão ela fica só dentro do álbum)
             </span>
-          </label>
+          </button>
 
           {focoObrigatorio && (
             <div data-bloco="foco" className="min-w-0 space-y-2">

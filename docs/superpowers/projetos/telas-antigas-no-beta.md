@@ -544,3 +544,43 @@ desvio (mais a trava) em `src/routes/empire-play.gestao.index.tsx`:
 três telas do Beta: Nova música, Novo vídeo e agora o editor de faixa do
 álbum. Extrair mexeria nas duas primeiras, que já estão no main, e não foi
 pedido. **Decisão do dono.**
+
+#### Tarefa 10 — as cenas nas auditorias (18/12)
+
+Quatro cenas novas em `scripts/navegador/cenas-beta.mjs`:
+`gestao-novo-album`, `-multidisco`, `-faixa-single` e `-confirmar`. As três
+últimas existem porque as peças delas **só aparecem sob condição** e nenhuma
+auditoria as mediria sem isso: o campo de disco e o cabeçalho "Disco N" só em
+Deluxe/Edição Especial, o bloco do foco só com faixa inédita + tópico + tipo ≠
+TRACKLIST ALBUM, e a folha de confirmação só com o formulário válido.
+
+**A auditoria achou dois defeitos reais da tela nova, nenhum visível no código:**
+
+1. **O botão de alternar faixa, marcado, ficava com 1,42:1** — cinza com texto
+   quase preto, praticamente ilegível. Era `${BOTAO_SEC} bg-destaque`: o
+   `bg-destaque` não vence o `bg-superficie-2` da peça. **A mesma armadilha do
+   aprendizado 60, noutra peça**, encontrada no mesmo dia em que ela foi
+   escrita. Agora alterna ENTRE `BOTAO_PRI` e `BOTAO_SEC`.
+2. **A caixa de seleção do tópico tinha alvo de toque de 20×20** (mínimo 44). O
+   `<input>` nativo virou um botão com `role="checkbox"`: a caixinha continua
+   com 20 px de desenho e quem recebe o toque é o botão inteiro.
+
+Também: `/api/gestao/musicas-em-chart` entrou nos dados simulados das cenas
+(`dados-editor-2-3.mjs`). Sem ele a tela registrava "Erro ao carregar músicas
+em chart" e a auditoria acusava erro de console — a tela certa, sem o que
+carregar.
+
+**Resultado das auditorias, nas 4 cenas:**
+
+| Auditoria | Resultado |
+|---|---|
+| `tv-beta-auditoria` ESCURO | **76/81** (antes dos consertos: 65/81) |
+| `tv-beta-auditoria` CLARO | **81/81, zero falhas** |
+| `contraste-nao-texto`, dois temas | **0 falhas** (controle 0, ícones 0) |
+| `tema.mjs` | **TUDO OK — 69/69** |
+
+A única falha que sobra no escuro é o texto de ajuda do `FocoSelect`
+(*"País onde você quer focar este lançamento…"*, 3,91:1), componente da tela
+ANTIGA reaproveitado pelo Beta e usado também em `EditModal` e
+`LancarFaixaAlbumModal`. É da família que o dono decidiu em 13/12 não ser desta
+fase (contraste do app escuro, pré-existente). **Não consertado.**

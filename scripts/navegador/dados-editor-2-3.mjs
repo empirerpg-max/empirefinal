@@ -40,6 +40,13 @@ export function dadosDaTela(capt, { falharPut = false, falharOrdem = false, foco
       }
       return { success: true, data: ITENS[new URL(req.url()).searchParams.get('tipo')] ?? [] };
     },
+    // Músicas em chart do jogador: a busca de "faixa existente" do álbum (Beta) lê daqui.
+    // Sem este endpoint a tela registra "Erro ao carregar músicas em chart" no console e a
+    // auditoria acusa — a tela está certa, só não tinha o que carregar.
+    '/api/gestao/musicas-em-chart': { success: true, data: [
+      { label: 'Artista Teste - Hit Um', artist: 'Artista Teste', title: 'Hit Um' },
+      { label: 'Artista Teste - Hit Dois', artist: 'Artista Teste', title: 'Hit Dois' },
+    ] },
     '/api/gestao/faixas-pendentes': { success: true, data: [] },
     '/api/gestao/album-faixas': (req) => ({ success: true, data: { faixas: FAIXAS.map((f) => ({ ...f })), topicId: new URL(req.url()).searchParams.get('topicId') } }),
     '/api/gestao/album-faixas/reordenar': so('POST', (req) => { const c = json(req); grava('POST reordenar', req); return !c?.topicId || !Array.isArray(c.ordens) ? { success: false, error: 'corpo recusado' } : falharOrdem ? { success: false, error: 'Erro simulado na ordem.' } : { success: true }; }),
