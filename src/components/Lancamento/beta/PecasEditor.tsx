@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 
-/** O campo SEM largura: quem precisa de largura própria (ex.: o `w-20` do stepper) usa esta base, porque `w-full` junto de `w-20` no mesmo `className` quem vence é a ordem do CSS, não a do texto. */
+/** O campo SEM largura: quem precisa de largura própria (ex.: o `w-20` do stepper) usa esta base. Com `w-full` e `w-20` na mesma string, quem decide é a ORDEM DOS UTILITÁRIOS DO TAILWIND no CSS gerado, não a ordem das classes no `className` — trocar a ordem aqui não conserta nada; por isso a largura fica fora da base. */
 export const CAMPO_EDITOR_BASE = "min-h-11 min-w-0 rounded-xl bg-folha-2 px-3 text-[14px] text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60 disabled:opacity-60";
 export const CAMPO_EDITOR = `${CAMPO_EDITOR_BASE} w-full`;
 export const AREA_EDITOR = "w-full min-w-0 rounded-xl bg-folha-2 px-3 py-2.5 text-[14px] text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60 resize-y";

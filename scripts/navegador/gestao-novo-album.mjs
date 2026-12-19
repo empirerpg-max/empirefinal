@@ -700,11 +700,16 @@ async function quantidadeCabe(tema) {
     const r = await loc.boundingBox();
     checar(!!r && r.x >= 0 && r.x + r.width <= larg, `${nome}: inteiro dentro da janela de ${larg}px${r ? ` (x=${r.x.toFixed(1)}, largura=${r.width.toFixed(1)}, fim=${(r.x + r.width).toFixed(1)})` : ' (sem caixa)'}`);
   };
+  // O defeito era o campo `w-20` ficar com a largura do contêiner (w-full vencia): sem o conserto mede 302 (390px) e 232 (320px).
+  const estreito = async (loc, nome, larg) => {
+    const r = await loc.boundingBox();
+    checar(!!r && r.width <= 80.5, `${nome}: largura fixa de 80px, não a do contêiner (${r ? r.width.toFixed(1) : 'sem caixa'}px na janela de ${larg}px)`);
+  };
   for (const larg of [390, 320]) {
     let { page, ctx, tela } = await abrir(tema, { largura: larg });
     await cabe(tela.getByRole('button', { name: 'Aumentar quantidade de faixas' }), `Novo álbum, "+" da quantidade, ${larg}px`, larg);
     await escolherTipo(page, tela, 'Deluxe');
-    await cabe(tela.locator('#faixa-1-disco'), `Novo álbum, campo "Disco desta faixa", ${larg}px`, larg);
+    await estreito(tela.locator('#faixa-1-disco'), `Novo álbum, campo "Disco desta faixa", ${larg}px`, larg);
     await ctx.close();
     ({ page, ctx, tela } = await abrir(tema, { largura: larg, url: '/empire-play/gestao?tab=album&acao=substituir', esperar: SUBST }));
     await escolherAlbum(tela, 'T1', 'mid');
