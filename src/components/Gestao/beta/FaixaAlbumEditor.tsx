@@ -11,7 +11,7 @@
 // mesma tela e id repetido faria o rótulo apontar para o campo errado.
 import { useEffect, useRef, useState } from "react";
 import { Folha } from "@/components/Beta/Folha";
-import { BOTAO_SEC, BOTAO_PRI, AREA_EDITOR, CAMPO_EDITOR, Grupo, LinhaCampo } from "@/components/Lancamento/beta/PecasEditor";
+import { BOTAO_SEC, BOTAO_PRI, AREA_EDITOR, CAMPO_EDITOR, CAMPO_EDITOR_BASE, Grupo, LinhaCampo } from "@/components/Lancamento/beta/PecasEditor";
 import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
@@ -319,7 +319,7 @@ export function FaixaAlbumEditor({
                 max={20}
                 value={discoAtual}
                 onChange={(ev) => aoMudar({ disco: Math.max(1, parseInt(ev.target.value, 10) || 1) })}
-                className={`${CAMPO_EDITOR} w-20 shrink-0 text-center`}
+                className={`${CAMPO_EDITOR_BASE} w-20 shrink-0 text-center`}
               />
             </div>
           )}

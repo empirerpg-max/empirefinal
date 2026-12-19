@@ -3,7 +3,9 @@
 import type { ReactNode } from "react";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 
-export const CAMPO_EDITOR = "min-h-11 w-full min-w-0 rounded-xl bg-folha-2 px-3 text-[14px] text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60 disabled:opacity-60";
+/** O campo SEM largura: quem precisa de largura própria (ex.: o `w-20` do stepper) usa esta base, porque `w-full` junto de `w-20` no mesmo `className` quem vence é a ordem do CSS, não a do texto. */
+export const CAMPO_EDITOR_BASE = "min-h-11 min-w-0 rounded-xl bg-folha-2 px-3 text-[14px] text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60 disabled:opacity-60";
+export const CAMPO_EDITOR = `${CAMPO_EDITOR_BASE} w-full`;
 export const AREA_EDITOR = "w-full min-w-0 rounded-xl bg-folha-2 px-3 py-2.5 text-[14px] text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60 resize-y";
 const BASE = `flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-bold disabled:opacity-50 ${CLASSE_TOQUE}`;
 export const BOTAO_SEC = `${BASE} bg-superficie-2`;

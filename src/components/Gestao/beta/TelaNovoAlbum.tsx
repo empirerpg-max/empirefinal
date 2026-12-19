@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Folha } from "@/components/Beta/Folha";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
-import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
+import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, CAMPO_EDITOR_BASE, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { AlertTriangle, CheckCircle2, ImageIcon, Minus, Plus } from "lucide-react";
 import { ExtraMaterialEditor } from "@/components/EmpirePlay/ExtraMaterial";
@@ -142,7 +142,7 @@ export function TelaNovoAlbum({ artistaInicial, retroativoInicial }: { artistaIn
               max={MAX_FAIXAS}
               value={e.quantidade}
               onChange={(ev) => e.setQuantidade(parseInt(ev.target.value, 10))}
-              className={`${CAMPO_EDITOR} w-20 shrink-0 text-center`}
+              className={`${CAMPO_EDITOR_BASE} w-20 shrink-0 text-center`}
             />
             <button
               type="button"

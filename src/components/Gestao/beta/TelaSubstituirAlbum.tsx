@@ -10,7 +10,7 @@
 // faixas hoje" aparece sob o álbum escolhido. É SÓ rótulo: o `num` do POST segue 1, 2, 3… Sem a
 // contagem (álbum sem tracklist e leitura que não chegou ou falhou) vale o rótulo de hoje e some a linha.
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
-import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Secao } from "@/components/Lancamento/beta/PecasEditor";
+import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, CAMPO_EDITOR_BASE, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { AlertTriangle, CheckCircle2, ImageIcon, Minus, Plus, Trash2 } from "lucide-react";
 import { LoadErrorState } from "@/components/LoadErrorState";
@@ -106,7 +106,7 @@ export function TelaSubstituirAlbum(_props: { artistaInicial?: string }) {
                   max={MAX_FAIXAS}
                   value={e.quantidade}
                   onChange={(ev) => e.setQuantidade(parseInt(ev.target.value, 10))}
-                  className={`${CAMPO_EDITOR} w-20 shrink-0 text-center`}
+                  className={`${CAMPO_EDITOR_BASE} w-20 shrink-0 text-center`}
                 />
                 <button
                   type="button"

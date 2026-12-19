@@ -693,9 +693,29 @@ async function layoutLargo(tema) {
   }
 }
 
+// ---- 9. o "+" da quantidade cabe na janela (campo `w-20` não pode perder para o `w-full` da peça) ----------
+async function quantidadeCabe(tema) {
+  const checar = checador(`${tema.padEnd(6)} Quantidade cabe`);
+  const cabe = async (loc, nome, larg) => {
+    const r = await loc.boundingBox();
+    checar(!!r && r.x >= 0 && r.x + r.width <= larg, `${nome}: inteiro dentro da janela de ${larg}px${r ? ` (x=${r.x.toFixed(1)}, largura=${r.width.toFixed(1)}, fim=${(r.x + r.width).toFixed(1)})` : ' (sem caixa)'}`);
+  };
+  for (const larg of [390, 320]) {
+    let { page, ctx, tela } = await abrir(tema, { largura: larg });
+    await cabe(tela.getByRole('button', { name: 'Aumentar quantidade de faixas' }), `Novo álbum, "+" da quantidade, ${larg}px`, larg);
+    await escolherTipo(page, tela, 'Deluxe');
+    await cabe(tela.locator('#faixa-1-disco'), `Novo álbum, campo "Disco desta faixa", ${larg}px`, larg);
+    await ctx.close();
+    ({ page, ctx, tela } = await abrir(tema, { largura: larg, url: '/empire-play/gestao?tab=album&acao=substituir', esperar: SUBST }));
+    await escolherAlbum(tela, 'T1', 'mid');
+    await cabe(tela.getByRole('button', { name: 'Aumentar quantidade de faixas novas' }), `Substituir, "+" da quantidade, ${larg}px`, larg);
+    await ctx.close();
+  }
+}
+
 // TEMAS=escuro e SO=publicarTudo,medidas servem para repetir só um pedaço; a esteira roda tudo, nos dois temas.
 const TEMAS = (process.env.TEMAS || 'escuro,claro').split(',');
-const CENAS = { desvio, acaoFica, buracoDaRota, quantidade, multidisco, substituirTrocar, faixasHoje, publicarTudo, leituraCai, medidas, layoutLargo };
+const CENAS = { desvio, acaoFica, buracoDaRota, quantidade, multidisco, substituirTrocar, faixasHoje, publicarTudo, leituraCai, medidas, layoutLargo, quantidadeCabe };
 const SO = (process.env.SO || '').split(',').filter(Boolean);
 for (const tema of TEMAS) {
   for (const [nome, fn] of Object.entries(CENAS)) if (!SO.length || SO.includes(nome)) await fn(tema);
