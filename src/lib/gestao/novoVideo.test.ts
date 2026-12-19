@@ -40,7 +40,11 @@ test("as 13 categorias são as mesmas da tela de hoje, na mesma ordem", () => {
     "Behind the Scenes", "Performance", "Alternative Video", "Alternative Version", "Trailer", "Outro",
   ]);
   const fonte = readFileSync("src/components/EmpirePlay/Gestao.tsx", "utf8");
-  for (const c of CATEGORIAS_VIDEO) expect(fonte).toContain(`"${c}"`);
+  // a lista da tela de hoje, lida do fonte (inteira e na ordem): `toContain` por item passaria mesmo
+  // com categoria a mais, a menos ou fora de ordem, pois cada palavra aparece em outros pontos do arquivo
+  const bloco = /const CATEGORIAS_VIDEO = \[([\s\S]*?)\];/.exec(fonte);
+  expect(bloco).not.toBeNull();
+  expect([...(bloco as RegExpExecArray)[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])).toEqual(CATEGORIAS_VIDEO);
   expect(CATEGORIAS_COM_PROGRAMA_EMPIRE_TV).toEqual(["Music Video", "Comercial", "Performance"]);
   expect(fonte).toContain(`CATEGORIAS_COM_PROGRAMA_EMPIRE_TV = ["Music Video", "Comercial", "Performance"]`);
 });
@@ -229,12 +233,14 @@ test("subirArquivosVideo: capa e vídeo, na ordem e com os nomes da tela de hoje
   expect(f.capas[0].pasta).toBe("musica");
   expect(f.capas[0].nome).toMatch(/^CAPA_VIDEO_Fulano_Clipe_\d+\.jpg$/);
   expect(f.capas[1].nome).toMatch(/^VIDEO_Fulano_Clipe_\d+$/);
-  // uma barra só, que nunca anda para trás
-  const pcts = andamentos.map((a) => a.pct);
-  expect(pcts).toEqual([...pcts].sort((x, y) => x - y));
-  expect(pcts.at(-1)).toBe(100);
-  expect(andamentos[0].rotulo).toBe("Enviando a capa");
-  expect(andamentos.at(-1)?.rotulo).toBe("Enviando o vídeo");
+  // uma barra só, com 2 etapas (capa = 0–50%, vídeo = 50–100%): os valores exatos, na ordem
+  // (capa a 50% → 25; vídeo a 0/50/100% → 50/75/100)
+  expect(andamentos).toEqual([
+    { rotulo: "Enviando a capa", pct: 25 },
+    { rotulo: "Enviando o vídeo", pct: 50 },
+    { rotulo: "Enviando o vídeo", pct: 75 },
+    { rotulo: "Enviando o vídeo", pct: 100 },
+  ]);
 });
 
 test("subirArquivosVideo: capa falha → erro e o vídeo NÃO é enviado", async () => {
@@ -250,7 +256,10 @@ test("subirArquivosVideo: vídeo falha → erro, e nada fica para trás", async 
   const f = falsos(false, "A conexão caiu");
   const r = await subirArquivosVideo({ ...arq, capa: CAPA(), media: VIDEO() }, f.enviarCapa, f.enviarVideo);
   expect(r).toEqual({ erro: "A conexão caiu" });
-  expect("videoEnviadoAgora" in r).toBe(false);
+  // estrito: nenhuma chave extra, nem com valor undefined (toEqual ignora undefined) — a capa já
+  // enviada não vaza no resultado de erro
+  expect(r).toStrictEqual({ erro: "A conexão caiu" });
+  expect(f.chamadas).toEqual(["capa", "video"]);
 });
 
 test("subirArquivosVideo: só o link colado vira mediaUrl, sem enviar nada", async () => {
