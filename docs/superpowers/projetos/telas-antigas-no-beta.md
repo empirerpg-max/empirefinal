@@ -268,10 +268,26 @@ A escolha de qual tela abrir mora em `src/lib/casca/telaGestao.ts` (testada), e 
 `empiretv`) — o menu Criar depende deles. A versão anterior nunca chega ao `if`. Regras de jogo
 copiadas: `novoVideo.ts` e `novoAlbum.ts`, com testes contra a leitura escrita da tela de hoje.
 
-**Backend:** uma única mudança, pequena e aditiva: `meus-albuns` passou a devolver
-`faixas: number | null` (o número de faixas de hoje do álbum), para a linha "N faixas hoje" e o
-rótulo "Nova faixa #N+1" da tela Substituir (álbum de 12 faixas mostra "Nova faixa #13"). O número que
-vai no POST continua 1, 2, 3 — muda só o rótulo e o texto. Nenhum endpoint e nenhuma coluna novos.
+<a id="entrega-2-backend"></a>
+**Backend — única exceção ao "backend intocado", autorizada pelo dono em 18/12.** O desenho aprovado
+(seção 7, "Leituras: nenhuma nova") e o plano ("nenhum endpoint novo, nenhuma coluna nova") previam
+backend intocado. O dono pediu, em 18/12, que a tela "Substituir nos Charts" mostrasse "12 faixas
+hoje" e numerasse a faixa nova "Nova faixa #13". Para isso:
+
+- `GET /api/gestao/meus-albuns` (`backend/src/controllers/gestaoController.ts`, função
+  `montarMeusAlbuns`, com teste em `meusAlbunsFaixas.test.ts`) passou a devolver `faixas: number | null`
+  — quantas faixas tem a tracklist própria do álbum, lida de `Albuns!M`, **coluna que o endpoint já
+  lia** (para o encarte, `J`, e o resto da linha vinha na mesma leitura). **Custo no caso normal: zero**
+  leituras novas de planilha.
+- Quando a contagem não vem (`faixas: null`), a tela busca sob demanda em `/api/gestao/album-faixas`,
+  endpoint que **já existia** (o editor de lançamento já o usa). Esse caso custa **2 leituras de
+  planilha**, só para álbum sem tracklist em `M`.
+- O número que vai no `POST` continua 1, 2, 3…; muda só o rótulo e uma linha de texto.
+
+**Limite conhecido:** álbum **sem tracklist em `Albuns!M`** (álbum antigo) pode mostrar uma contagem
+**menor que a real, ou nenhuma** — quando o campo vem `null` e a busca sob demanda também não acha, a
+linha "N faixas hoje" some em vez de mostrar 0 (zero se confundiria com "álbum vazio"). Nenhuma
+coluna nova, nenhum endpoint novo, nenhuma escrita nova.
 
 ### O que prova, e onde (medido sobre o HEAD `6af4e7b1`, 18–19/12)
 

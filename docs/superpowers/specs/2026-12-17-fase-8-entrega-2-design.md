@@ -400,6 +400,12 @@ o que impede a cópia de divergir sem ninguém ver.
 
 ### Leituras: nenhuma nova
 
+> **Emenda de 18/12 (pedido do dono; o texto abaixo fica como foi aprovado).** "Nenhuma leitura
+> nova" deixou de valer em UM ponto: `meus-albuns` passou a devolver `faixas` (de `Albuns!M`, que já
+> lia — custo zero no caso normal) e, sem tracklist em `M`, a tela "Substituir nos Charts" busca em
+> `/api/gestao/album-faixas` (2 leituras, endpoint que já existia). Motivo, custo e limite conhecido:
+> `docs/superpowers/projetos/telas-antigas-no-beta.md`, seção "Entrega 2", parágrafo "Backend".
+
 As telas novas leem exatamente o que a `Gestao.tsx` lê hoje, pelos mesmos endpoints, e nada
 mais — não há leitura nova entrando na conta do plano gratuito:
 
