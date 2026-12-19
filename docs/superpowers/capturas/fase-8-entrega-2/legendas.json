@@ -1,22 +1,35 @@
 {
   "nova-musica": {
     "confere": "a Gestão de hoje (esquerda, com a aba Músicas) e a tela nova do Beta (direita): as mesmas cinco seções — O lançamento, No chart, Quem participa, Arquivos, Extras — e o Publicar com duplo aviso. Entrega 1.",
-    "falta": ["a fonte do título cai em serifa nesta captura sem rede (a fonte do app só carrega com internet)."]
+    "falta": [
+      "a fonte do título cai em serifa nesta captura sem rede (a fonte do app só carrega com internet)."
+    ]
   },
   "novo-video": {
     "confere": "Novo vídeo: artista responsável, título com o mesmo texto de ajuda, categoria e data como linhas editáveis, música vinculada (1 a 3, obrigatória) e participantes — os mesmos campos da tela de hoje, com as mesmas regras.",
-    "falta": ["a tela de hoje mostra tudo de uma vez num cartão; no Beta categoria e data viram linhas com 'Editar' que abrem uma folha.", "fonte do título em serifa por falta de rede."]
+    "falta": [
+      "a tela de hoje mostra tudo de uma vez num cartão; no Beta categoria e data viram linhas com 'Editar' que abrem uma folha.",
+      "fonte do título em serifa por falta de rede."
+    ]
   },
   "novo-album": {
     "confere": "Novo álbum: artista, título, tipo e data real (linhas editáveis), quantidade de faixas e a Faixa #1 aberta com Inédita/Já lançada e o título.",
-    "falta": ["o campo da quantidade de faixas ocupa a linha toda e o botão '+' fica fora da tela a 390 px (medido: x = 422) — defeito aberto, ver 'Pendências que o fechamento revelou'.", "a tela de hoje mostra o seletor Registrar / Substituir nos Charts e o aviso do retroativo no alto; no Beta isso vem do menu Criar e do ?acao=."]
+    "falta": [
+      "o campo da quantidade de faixas ocupa a linha toda e o botão '+' fica fora da tela a 390 px (medido: x = 422) — defeito aberto, ver 'Pendências que o fechamento revelou'.",
+      "a tela de hoje mostra o seletor Registrar / Substituir nos Charts e o aviso do retroativo no alto; no Beta isso vem do menu Criar e do ?acao=."
+    ]
   },
   "substituir-nos-charts": {
     "confere": "Substituir nos Charts: a busca do álbum já lançado como primeira etapa; o resto (capa, encarte, faixas novas) aparece depois de escolher o álbum.",
-    "falta": ["esta captura mostra só a primeira etapa (nenhum álbum escolhido); a linha 'N faixas hoje' e o rótulo 'Nova faixa #N+1' aparecem depois da escolha e são provados no roteiro gestao-novo-album (306 verificações)."]
+    "falta": [
+      "esta captura mostra só a primeira etapa (nenhum álbum escolhido); a linha 'N faixas hoje' e o rótulo 'Nova faixa #N+1' aparecem depois da escolha e são provados no roteiro gestao-novo-album (306 verificações)."
+    ]
   },
   "painel-gestao": {
     "confere": "Painel de entrada: título Gestão, 'Editar meus lançamentos' e os atalhos Nova música / Novo vídeo / Novo álbum com o texto de apoio, no lugar da grade de blocos da tela de hoje.",
-    "falta": ["a grade de blocos da tela de hoje (Material antigo, Faixa de álbum etc.) não aparece na captura do Beta nesta altura; os blocos preservados são provados no roteiro gestao-painel (72 verificações).", "o título 'GESTÃO' quebra no meio a 390 px com a fonte de reserva; conferir com a fonte real."]
+    "falta": [
+      "a tela de hoje mostra a grade de blocos (Nova Música, Novo Vídeo, Novo Álbum, Material Antigo…); no Beta o painel são três atalhos e 'Editar meus lançamentos' — os dois blocos preservados (aviso de perfil e Spotlight Banners) só aparecem quando há o que mostrar e são provados no roteiro gestao-painel (72 verificações).",
+      "o título 'GESTÃO' quebra no meio a 390 px com a fonte de reserva; conferir com a fonte real."
+    ]
   }
 }
