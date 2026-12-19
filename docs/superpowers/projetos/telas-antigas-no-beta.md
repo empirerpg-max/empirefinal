@@ -241,3 +241,123 @@ mesma queda conhecida que já derrubou etapas na fase 2+3 e que lá repassou rod
 etapa nova fica perto do fim da esteira e não chegou a rodar por ela; rodada sozinha, passa
 (178/178, duas vezes). **Antes de juntar ao main, vale rodar a esteira por partes** — ou aceitar
 as verificações isoladas acima, que é decisão do dono.
+
+
+---
+
+## Entrega 2, fechada em 19/12: vídeo, álbum e o painel da Gestão
+
+Plano e desenho: `docs/superpowers/specs/2026-12-17-fase-8-entrega-2-design.md`. Mesmo molde da
+entrega 1 (tela + hook + regras de jogo copiadas para `src/lib/gestao/` com testes), sem tocar o
+backend além do que está dito abaixo e sem editar a `Gestao.tsx`.
+
+**O que existe e onde.** No Beta, `/empire-play/gestao` agora tem **cinco** telas novas, todas em
+`src/components/Gestao/beta/`:
+
+| Tela | Quando abre (só no Beta) |
+|---|---|
+| Nova música (`TelaNovaMusica`, entrega 1) | `?tab=musica`, sem `?acao=` |
+| Novo vídeo (`TelaNovoVideo` + `useNovoVideo`) | `?tab=video`, sem `?acao=` |
+| Novo álbum (`TelaNovoAlbum` + `useNovoAlbum` + `FaixaAlbumEditor`) | `?tab=album` e `?tab=album&acao=retroativo` |
+| Substituir nos Charts (`TelaSubstituirAlbum` + `useSubstituirAlbum`) | `?tab=album&acao=substituir` |
+| Painel de entrada (`TelaGestaoInicio`) | `/empire-play/gestao`, sem `tab` e sem `acao` |
+
+A escolha de qual tela abrir mora em `src/lib/casca/telaGestao.ts` (testada), e a rota
+(`src/routes/empire-play.gestao.index.tsx`) só tem um `if` depois de todos os hooks. **Continuam na
+`Gestao.tsx`**: todo `?acao=` de modal (`editar`, `faixa-album`, `performance`, `banners`,
+`empiretv`) — o menu Criar depende deles. A versão anterior nunca chega ao `if`. Regras de jogo
+copiadas: `novoVideo.ts` e `novoAlbum.ts`, com testes contra a leitura escrita da tela de hoje.
+
+**Backend:** uma única mudança, pequena e aditiva: `meus-albuns` passou a devolver
+`faixas: number | null` (o número de faixas de hoje do álbum), para a linha "N faixas hoje" e o
+rótulo "Nova faixa #N+1" da tela Substituir (álbum de 12 faixas mostra "Nova faixa #13"). O número que
+vai no POST continua 1, 2, 3 — muda só o rótulo e o texto. Nenhum endpoint e nenhuma coluna novos.
+
+### O que prova, e onde (medido sobre o HEAD `6af4e7b1`, 18–19/12)
+
+| Prova | Onde | Resultado |
+|---|---|---|
+| Nova música: desvio, POST, dois toques = 1 POST, upload que falha = 0 POST | `gestao-nova-musica.mjs`, dois temas | **180** verificações, 0 falha |
+| Novo vídeo: campos, Empire TV, música vinculada, duplo aviso, corpo do POST, trava de dois toques, envios que falham | `gestao-novo-video.mjs` | **237**, 0 falha |
+| Novo álbum e Substituir: desvio, `?acao=` que fica, a Gestão com atalho não vira tela nova, os 5 casos do Review Focus, POST campo a campo | `gestao-novo-album.mjs` | **306**, 0 falha |
+| Painel: só aparece no Beta sem `tab`/`acao`, blocos preservados, atalhos que navegam | `gestao-painel.mjs` | **72**, 0 falha |
+| Pintura, troca e versão anterior nos dois temas | `tema.mjs` | **TUDO OK, 69/69** |
+| A versão anterior não mudou | `anterior-igual`, 5 rotas da Gestão × 2 larguras × 2 perfis, contra o merge-base `eefefac6` | **0 diferenças em 20 combinações** |
+| `Gestao.tsx` intocada | `git diff --numstat eefefac6..HEAD` nela | **0 linhas** |
+| Testes puros | `bun test` | 2056 passam, 325 falham — **os mesmos 325** que falham no merge-base (1974 passam); são os que dependem de D1/bindings que o ambiente local não tem |
+| Catracas | `catracas.sh` | só as 2 falhas herdadas do main (`cronJobs.ts`, `server.ts`) |
+| Cor crua | `cor-sem-token --conferir` | **850** (catraca gravada 852; não regravei); `Gestao/beta` com 0 |
+| Casca do Beta | `casca-beta.mjs` | **894/912, 18 falhas** — igual à linha de base commitada (o arquivo `saida/casca-beta-resultado.md` regenerado ficou idêntico) |
+
+### Antes e depois
+
+| Medida | Antes (17/12) | Depois (19/12) |
+|---|---|---|
+| Auditoria inteira do app, **escuro** | 1.683 de 1.848 OK, 165 falhas (89 alvo de toque, 67 contraste AA, 9 texto cortado, 0 rolagem lateral), 88 cenas / 42 rotas | **1.842 de 2.008 OK, 166 falhas** (89 / 67 / **10** / 0), **96 cenas / 42 rotas** |
+| Auditoria inteira, **claro** | — (não registrada nesta forma) | **1.884 de 2.008 OK, 124 falhas** (89 alvo, 25 AA, 10 cortado, 0 rolagem) |
+| Campos sem nome / botões só-ícone sem nome (`nomes-acessiveis`, Beta inteiro) | 14 campos e 8 botões, em 11 das 88 cenas | **14 e 8, em 11 das 96 cenas** — as mesmas 11 cenas antigas; nenhuma é da Gestão |
+| Idem, só as cenas da Gestão (`SO=gestao-`) | achados nas cenas da Gestão | **0 cena com achado** |
+| Detector, regra 6 (interpolação que pode imprimir "undefined") | 21 achados em 14 arquivos | **20 em 14** (ver nota) |
+
+Leitura honesta da auditoria: a entrega acrescentou **8 cenas** (3 de vídeo, 4 de álbum, 1 do painel) e
+**160 verificações**; o total subiu de 1.848 para 2.008. As falhas foram de 165 para **166**: **uma a
+mais, e é nossa** — `gestao-novo-video-confirmar` a 320 px, o texto "Selecionar a capa" é cortado com "…"
+(113,5 px de texto para 108 de caixa), igual nos dois temas e reproduzido isolando a cena. As demais 165
+são as de 17/12 (as 5 de contraste da `gestao-nova-musica-foco` já estavam na conta, é o `FocoSelect`
+da pendência da entrega 1). Não houve rolagem lateral. As telas de álbum e o painel fecham sem falha.
+
+Nota da regra 6: o detector acha 20 em 14. Os 5 achados nas telas novas (`TelaNovoAlbum` 3,
+`TelaSubstituirAlbum` 1, `TelaNovaMusica` 1) são `quantidade`/`num` (número) e `artista`/`titulo`
+(texto de estado, nunca `undefined`) — falso positivo do detector, que não olha o tipo; os dois "Álbum
+undefined" de verdade (`MeusLancamentos` e `FolhaPublicarFaixa`) estão consertados no código.
+
+`contraste-nao-texto` (levantamento do app inteiro): nas **110** medições das cenas `gestao-*`
+(tamanhos × dois temas), 0 borda de controle e 0 ícone abaixo de 3:1. O app inteiro continua com o
+levantamento antigo (claro: 37 controles e 13 ícones; escuro: 68 e 24), que não é desta entrega.
+
+### Defeitos reais que esta entrega achou
+
+Todos consertados, e todos achados porque a verificação foi endurecida ou a cena passou a medir a tela
+certa — o melhor argumento do método:
+
+1. **Dois toques em "Publicar agora" mandavam 2 POSTs.** Achado na tela de vídeo quando a asserção
+   "dois toques → 1 POST", que **passava sem conseguir reprovar**, foi endurecida (dois cliques no
+   mesmo tick; deu `veio 2`, nos dois temas). A revisão viu que `useNovaMusica.ts` tinha o mesmo
+   padrão — ou seja, **já estava no ar** na "Nova música" da entrega 1 e gravava a música duas vezes.
+   Consertado nas duas com trava `useRef` (estado não serve: só vale no render seguinte).
+2. **Com `?tab=video&acao=editar`, fechar o editor trocava a `Gestao.tsx` pela tela nova debaixo do
+   jogador** — também já no ar (desde 17/12). Achado por leitura da rota, não por teste: o efeito
+   tirava o `?acao=` e o `if` disparava em seguida. Consertado tirando a decisão da rota para um módulo
+   testado (`src/lib/casca/telaGestao.ts`, com `travaAtalho`).
+3. **O "Retroativo" do Criar não fazia nada** para quem já estava em "Novo álbum": mesma instância da
+   tela, e o retroativo é lido só ao montar. Achado ao endurecer o roteiro ("roteiro sem asserção que
+   não falha"). Consertado com `key` que leva o `?acao=`; a `key` só com a geração não bastava.
+4. **Caixa "Abrir tópico próprio" com alvo efetivo de 20×20.** Escondida atrás de uma cena que
+   esperava 1200 ms e media a folha no meio da animação de saída (43 px "reprovando" por motivo
+   errado). Com a cena esperando por estado (`hidden`), a auditoria mediu a tela de verdade e achou o
+   `<input>` pequeno dentro de um `label` grande — a auditoria mede por `elementFromPoint`, não pelo
+   `label`. O input agora cobre a linha.
+5. **"Álbum undefined" no Meu Império** (`MeusLancamentos.tsx` e o " · ." de `FolhaPublicarFaixa.tsx`),
+   a pendência de 15/12. Consertado e preso pela regra 6 do detector.
+
+Três deles (1, 3 e 4) só apareceram quando uma verificação que passava sem medir foi endurecida —
+aprendizados 54 a 56 em `proximos-passos.md`.
+
+### Pendências que o fechamento revelou (medidas, NÃO consertadas aqui)
+
+- **"Novo álbum" a 390 px: o botão "+" de "Quantidade de faixas" fica fora da tela** (medido: x = 422
+  numa janela de 390). O campo numérico leva `CAMPO_EDITOR` (que tem `w-full`) junto com `w-20`, e o
+  `w-full` vence. O mesmo par de classes está em `TelaSubstituirAlbum.tsx:109` e
+  `FaixaAlbumEditor.tsx:322`. A auditoria não acusa (não há rolagem lateral, e mede o que está na
+  janela) e o roteiro clica por código; quem usa o dedo só consegue digitar o número. Achado olhando a
+  captura do fechamento.
+- **`gestao-novo-video-confirmar` a 320 px:** "Selecionar a capa" cortado com "…" (a falha +1 acima).
+- **`FocoSelect`** (contraste AA no escuro, 5 falhas): a pendência da entrega 1, sem mudança.
+- No Beta, o título "GESTÃO" do painel quebra no meio ("GEST / ÃO") ao lado do botão "Editar meus
+  lançamentos" na captura a 390 px; a captura usa a fonte de reserva (sem rede), então pode ser
+  efeito dela — conferir com a fonte real antes de mexer.
+
+### Capturas
+
+Lado a lado (versão anterior | Beta, 390 px, escuro) em `docs/superpowers/capturas/fase-8-entrega-2/`,
+com legendas em `legendas.json`. Geradas por `scripts/navegador/capturas-fase8-entrega2.mjs`.
