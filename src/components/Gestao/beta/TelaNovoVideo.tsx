@@ -219,7 +219,7 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
         <div className="mx-4 min-w-0 space-y-4">
           <div className="min-w-0 space-y-2">
             <span className={ROTULO}>Capa do vídeo / thumbnail</span>
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
               {e.previaCapa ? (
                 <img src={e.previaCapa} alt="Capa escolhida" className="h-16 w-28 shrink-0 rounded-xl border border-linha object-cover" />
               ) : (
