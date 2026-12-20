@@ -8,7 +8,7 @@ export const CAPA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http
 const IMG = (a, b, k) => `https://drive.google.com/file/d/RCLOOK-${a}-${b}-${String(k).padStart(6, '0')}/view`;
 export const ENCARTE = [IMG('be123c', '4c1d95', 1), IMG('0ea5e9', '1e1b4b', 2), IMG('16a34a', '064e3b', 3)];
 export const ITENS = {
-  musicas: [{ id: 'm1', rowIndex: 2, tipo: 'musicas', titulo: 'Vidro Quebrado', artista: 'Artista Teste', descricao: '', capaUrl: CAPA, dataLancamentoRaw: '14/11/2026', codigoUnico: 'EMP001', fields: { letra: 'Eu juntei os cacos\ne fiz um vitral', topicId: 'abc', audioUrl: 'https://exemplo.com/audio-antigo.mp3', letraSincronizada: '' } },
+  musicas: [{ id: 'm1', rowIndex: 2, tipo: 'musicas', titulo: 'Vidro Quebrado', artista: 'Artista Teste', descricao: '', capaUrl: CAPA, dataLancamentoRaw: '28/11/2026', codigoUnico: 'EMP001', fields: { letra: 'Eu juntei os cacos\ne fiz um vitral', topicId: 'abc', audioUrl: 'https://exemplo.com/audio-antigo.mp3', letraSincronizada: '' } },
     { id: 'm2', rowIndex: 3, tipo: 'musicas', titulo: 'Neon Catedral', artista: 'Artista Teste', descricao: '', capaUrl: '', dataLancamentoRaw: '01/11/2026', codigoUnico: '', fields: { letra: '', topicId: '', audioUrl: '', letraSincronizada: '' } }],
   videos: [{ id: 'v1', rowIndex: 2, tipo: 'videos', titulo: 'Clipe Teste', artista: 'Artista Teste', descricao: 'Descrição antiga do clipe', capaUrl: CAPA, dataLancamentoRaw: '10/11/2026', codigoUnico: '', fields: {} }],
   albuns: [{ id: 'al1', rowIndex: 2, tipo: 'albuns', titulo: 'Prisma', artista: 'Artista Teste', descricao: '', capaUrl: CAPA, dataLancamentoRaw: '20/10/2026', codigoUnico: 'EMP100', fields: { topicId: 'abc', encarte: ENCARTE.join(', ') } }],

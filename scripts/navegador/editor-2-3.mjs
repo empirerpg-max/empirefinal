@@ -179,6 +179,8 @@ try {
     const S2 = await abrirNovo({}, 'musicas', 'Neon Catedral');
     confere(await texto(S2.page, 'Pra sincronizar a letra estilo Spotify, cadastre o áudio e a letra completa primeiro.', 3000) && await ed(S2.page).getByRole('button', { name: /Sincronizar letra/ }).isDisabled(), 'sync: sem áudio/letra a linha deveria ficar desligada, com o aviso');
     confere(!(await ed(S2.page).getByRole('button', { name: /Material extra/ }).isDisabled()) && await ed(S2.page).getByRole('button', { name: /Material extra/ }).count() === 1, 'sync: a linha do material extra sumiu');
+    // Lançada em 01/11 (relógio em 01/12): passou a primeira semana, o título fica (sem Editar, com o aviso do prazo).
+    confere((await ed(S2.page).getByRole('button', { name: 'Editar título' }).count()) === 0 && await texto(S2.page, 'O título só pode ser trocado na primeira semana do lançamento (foi até 07/11).', 1500), 'prazo: música de mais de uma semana ainda mostra "Editar título" ou não mostra o aviso');
     await S2.ctx.close();
     // Música sem Código único: o aviso de EDIÇÃO CHARTS no lugar do editor de Shop/Info/Visual (ED-9) e nada de Foco
     const S3 = await abrirNovo({}, 'musicas', 'Neon Catedral');
@@ -385,7 +387,7 @@ try {
     confere(caminho(page) === '/meus-lancamentos' && await texto(page, 'Editar · Vidro Quebrado', 1500), 'abrir: o editor não abriu direto em "Editar · Vidro Quebrado"');
     confere(!(await visivel(page.getByText('Selecione o artista e a categoria para alterar mídias existentes.'), 400)) && !(await visivel(page.getByText(/Lançamentos Encontrados \(\d+\):/), 300)), 'abrir: apareceu o EditModal de hoje (pediria o 2º toque no lápis)');
     // Os campos do protótipo: título, data, foco; capa; Letra/Sincronizar/Material extra; Salvar
-    confere(await texto(page, 'Data de lançamento', 1000) && await texto(page, '14/11/2026', 1000) && await texto(page, 'Foco do lançamento', 1000), 'abrir: sem Título · Data de lançamento · Foco do lançamento');
+    confere(await texto(page, 'Data de lançamento', 1000) && await texto(page, '28/11/2026', 1000) && await texto(page, 'Foco do lançamento', 1000), 'abrir: sem Título · Data de lançamento · Foco do lançamento');
     confere(await texto(page, 'Trocar capa', 1000) && await visivel(page.getByRole('button', { name: /Trocar mídia/ }), 1000) && await visivel(page.getByRole('button', { name: /Salvar alterações/ }), 1000), 'abrir: sem Trocar capa/Trocar mídia/Salvar alterações');
     // Pedidos ao abrir: só as leituras que o EditModal já fazia (foco e material extra); nada que repita sozinho.
     const lei = r.pedidos.filter((p) => p.startsWith('GET ') && /\/api\/(musica-foco|gestao\/extra)/.test(p));

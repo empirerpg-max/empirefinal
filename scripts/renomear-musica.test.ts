@@ -170,3 +170,35 @@ describe("charts D1", () => {
     expect(hof.results.map((h: any) => h.titulo_norm)).toEqual(["ana - lua", "ana - track 10"]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Prazo: título só muda na primeira semana do lançamento (20/12/2026)
+// ---------------------------------------------------------------------------
+import { podeTrocarTitulo, textoPrazoTituloEncerrado, ultimoDiaParaTrocarTitulo } from "../src/lib/lancamento/prazoTitulo";
+
+describe("prazo do título", () => {
+  // 20/12/2026 às 01:00 em Brasília = 04:00 UTC (ainda dia 20 lá, mesmo sendo 20 em UTC também)
+  const agora = Date.UTC(2026, 11, 20, 4, 0);
+  test("dia do lançamento e os 6 seguintes podem; o 7º não", () => {
+    expect(podeTrocarTitulo("20/12/2026", agora)).toBe(true);
+    expect(podeTrocarTitulo("15/12/2026", agora)).toBe(true); // 5 dias depois
+    expect(podeTrocarTitulo("14/12/2026", agora)).toBe(true); // 6 dias depois: último dia
+    expect(podeTrocarTitulo("13/12/2026", agora)).toBe(false);
+    expect(podeTrocarTitulo("01/01/2026", agora)).toBe(false);
+  });
+  test("conta o dia em Brasília, não em UTC", () => {
+    // 21/12 às 01:00 UTC ainda é 20/12 em Brasília: 14/12 continua no prazo
+    expect(podeTrocarTitulo("14/12/2026", Date.UTC(2026, 11, 21, 1, 0))).toBe(true);
+    expect(podeTrocarTitulo("14/12/2026", Date.UTC(2026, 11, 21, 3, 0))).toBe(false);
+  });
+  test("sem data legível ou com lançamento agendado, não bloqueia", () => {
+    expect(podeTrocarTitulo("", agora)).toBe(true);
+    expect(podeTrocarTitulo(undefined, agora)).toBe(true);
+    expect(podeTrocarTitulo("31/02/2026", agora)).toBe(true);
+    expect(podeTrocarTitulo("25/12/2026", agora)).toBe(true);
+  });
+  test("aviso diz até quando foi", () => {
+    expect(ultimoDiaParaTrocarTitulo("13/12/2026")).toBe("19/12");
+    expect(textoPrazoTituloEncerrado("13/12/2026")).toBe("O título só pode ser trocado na primeira semana do lançamento (foi até 19/12).");
+  });
+});

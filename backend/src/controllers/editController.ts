@@ -20,6 +20,7 @@ import {
   tituloAntigoCompartilhado,
   titulosAntigosDistintos,
 } from "../services/renomearMusica";
+import { podeTrocarTitulo, textoPrazoTituloEncerrado } from "../../../src/lib/lancamento/prazoTitulo";
 
 export type EditCategory = "musicas" | "videos" | "music-videos" | "albuns";
 
@@ -462,6 +463,15 @@ export async function updateReleaseController(request: Request): Promise<Respons
         tituloMusicaComArtista,
       );
       const mudouTitulo = titulosAntigos.length > 0;
+      // Título só muda na primeira semana do lançamento (pedido do dono,
+      // 20/12/2026). Recusa ANTES de gravar qualquer coisa; sem troca de
+      // título (só capa, letra, áudio) a edição segue normal.
+      if (mudouTitulo && !podeTrocarTitulo(linhaAtualRow?.[0])) {
+        return new Response(
+          JSON.stringify({ success: false, error: textoPrazoTituloEncerrado(linhaAtualRow?.[0]) }),
+          { status: 403, headers: { "Content-Type": "application/json" } },
+        );
+      }
       // Outra música com o mesmo "Artista - Título" antigo (ex.: duas
       // "Track 1")? Então o que é casado só pelo nome é das duas, e fica.
       const tituloCompartilhado = mudouTitulo

@@ -64,3 +64,28 @@ for (const [rotulo, categoria] of [["música", "musicas"], ["vídeo", "videos"],
     }
   });
 }
+
+// Título só muda na primeira semana do lançamento (20/12/2026): fora do prazo o servidor recusa ANTES de gravar.
+test("música lançada há mais de uma semana: trocar o título é recusado e nada é gravado", async () => {
+  escritas.length = 0;
+  const dataAntes = musicas[1][0];
+  musicas[1][0] = "01/01/2020";
+  try {
+    const corpo = corpoSalvarEdicao({
+      categoria: "musicas",
+      item: { rowIndex: 2, titulo: "Vidro", capaUrl: "capa-antiga", codigoUnico: "EMP001" },
+      titulo: "Vidro 2", descricao: "", artista: "Ana", letra: "l", audioUrl: "",
+      capaBase64: undefined, capaMimeType: undefined,
+    } as any);
+    const res = await updateReleaseController(new Request("http://x/api/editar", { method: "PUT", body: JSON.stringify(corpo) }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("primeira semana");
+    expect(escritas).toEqual([]);
+    // Sem trocar o título (só a letra), a mesma música salva normal.
+    const soLetra = { ...corpo, titulo: "Vidro" };
+    const ok = await updateReleaseController(new Request("http://x/api/editar", { method: "PUT", body: JSON.stringify(soLetra) }));
+    expect((await ok.json()).success).toBe(true);
+  } finally {
+    musicas[1][0] = dataAntes;
+  }
+});

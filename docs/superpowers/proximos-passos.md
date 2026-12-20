@@ -58,6 +58,10 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     único antes do título**, e **título repetido (duas "Track 1" do mesmo artista) não renomeia
     nada que seja casado só pelo nome** — senão leva o histórico/clipe/capa da outra junto. Lugar
     novo que guardar título de música entra nesse serviço, não no controller.
+    **Prazo (dono, 20/12):** título de música só muda na primeira semana do lançamento (dia
+    do lançamento + 6, horário de Brasília; regra única em `src/lib/lancamento/prazoTitulo.ts`,
+    usada pelo servidor, que recusa com 403 antes de gravar, e pela tela, que tira o Editar e
+    avisa). Sem data legível não bloqueia. Capa, letra e áudio seguem editáveis depois do prazo.
 67. **`replace()` de título em JSON é bug de substring garantido — e conserto de dado
     também precisa de conferência depois.** No conserto do `TED - end of route` troquei
     "TED - Track 1" por "TED - speakers" com `replace()` no JSON da tracklist: como

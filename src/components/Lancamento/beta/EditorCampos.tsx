@@ -6,6 +6,7 @@ import { Folha } from "@/components/Beta/Folha";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { rotuloFoco } from "@/lib/focoMusica";
+import { podeTrocarTitulo, textoPrazoTituloEncerrado } from "@/lib/lancamento/prazoTitulo";
 import { AREA_EDITOR, BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Mensagem } from "./PecasEditor";
 import type { EditorEstado } from "./useEditorLancamento";
 
@@ -23,10 +24,26 @@ export function EditorCampos({ e }: { e: EditorEstado }) {
   const temFoco = musica && !!e.item.codigoUnico;
   const focoTravado = !!e.focoAtual && !ehAdmin;
   const data = e.item.dataLancamentoRaw?.trim();
+  // Música: título só muda na primeira semana do lançamento (o servidor também barra).
+  const tituloTravado = musica && !podeTrocarTitulo(data);
   return (
     <>
       <Grupo>
-        <LinhaCampo inv="ED-2" rotulo="Título" valor={e.titulo || "—"} acao={botao("titulo", "título")} />
+        <LinhaCampo
+          inv="ED-2"
+          rotulo="Título"
+          valor={
+            tituloTravado ? (
+              <>
+                {e.titulo || "—"}
+                <small data-titulo-travado="" className="mt-0.5 block text-[12px] font-normal text-texto-secundario">{textoPrazoTituloEncerrado(data)}</small>
+              </>
+            ) : (
+              e.titulo || "—"
+            )
+          }
+          acao={tituloTravado ? undefined : botao("titulo", "título")}
+        />
         {data && <LinhaCampo rotulo="Data de lançamento" valor={data} />}
         {e.categoria === "videos" && <LinhaCampo inv="ED-4" rotulo="Descrição" valor={e.descricao.trim() || "Sem descrição"} acao={botao("descricao", "descrição")} />}
         {temFoco && (
