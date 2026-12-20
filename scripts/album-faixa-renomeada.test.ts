@@ -46,9 +46,12 @@ test("renomear faixa propaga o título novo pra tracklist do álbum", () => {
   const corpo = trecho(edit, "async function propagarTituloParaTracklists(", "\n}");
   expect(corpo).toContain("renomearNaTracklist(atual, antigo, novo)");
   expect(corpo).toContain("`M${i + 1}`");
-  // A chamada tem que acontecer no caminho de música, com o título velho
-  // JÁ prefixado com o artista (é assim que ele está em Albuns!M).
-  expect(edit).toContain("propagarTituloParaTracklists(tituloAntigoComArtista, tituloMusicaComArtista)");
+  // A chamada tem que acontecer no caminho de música, com os títulos velhos
+  // JÁ prefixados com o artista (é assim que eles estão em Albuns!M) e só
+  // nos álbuns da própria faixa (20/12/2026: duas "Track 1" do mesmo
+  // artista em álbuns diferentes não podem ser renomeadas juntas).
+  expect(edit).toMatch(/propagarTituloParaTracklists\(\s*titulosAntigos,\s*tituloMusicaComArtista,\s*albunsDaFaixa\(/);
+  expect(corpo).toContain("albumEhDaFaixa(");
 });
 
 test("nenhum fluxo apaga entrada de tracklist (a união não pode ressuscitar faixa removida)", async () => {

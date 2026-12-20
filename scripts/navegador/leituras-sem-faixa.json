@@ -1,6 +1,6 @@
 {
   "nota": "Catraca da fase D: leituras sem faixa de células por arquivo de caminho de jogador. Pode cair, nunca subir. Regravar só depois de BAIXAR (bun scripts/leituras-sem-faixa.ts --gravar). `herdadas`: entradas que NAO sao da fase que gravou a catraca; cada uma com o motivo de nao ter sido consertada. Toda execucao de --conferir as imprime, para nao virarem silencio.",
-  "total": 198,
+  "total": 197,
   "porArquivo": {
     "controllers/acervoController.ts": 5,
     "controllers/artistasController.ts": 9,
@@ -10,7 +10,7 @@
     "controllers/bannerController.ts": 2,
     "controllers/catalogController.ts": 5,
     "controllers/chartsController.ts": 1,
-    "controllers/editController.ts": 3,
+    "controllers/editController.ts": 2,
     "controllers/empirePlayController.ts": 11,
     "controllers/enqueteController.ts": 3,
     "controllers/fortunaChartsController.ts": 7,

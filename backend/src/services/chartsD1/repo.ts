@@ -335,7 +335,7 @@ async function calcularChart(
 }
 
 /** Upsert/remoção em chart_artista_musica das músicas tocadas pela semana gravada. */
-function statementsArtistaMusica(
+export function statementsArtistaMusica(
   db: D1DatabaseLike,
   chart: ChartId,
   /** Todas as linhas atuais (antes + semana nova + depois) das músicas afetadas. */

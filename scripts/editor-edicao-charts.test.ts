@@ -11,7 +11,8 @@ const escritas: Escrita[] = [];
 const edicao: string[][] = [Array(60).fill(""), (() => { const l = Array(60).fill(""); l[1] = "Ana - Vidro"; l[55] = "EMP001"; return l; })()];
 const musicas: string[][] = [Array(31).fill(""), (() => { const l = Array(31).fill(""); l[7] = "Ana - Vidro"; l[13] = "Ana"; l[25] = "EMP001"; return l; })()];
 const principal = (planilha: Escrita["planilha"], dados: string[][]) => ({
-  readValues: async (_aba: string, intervalo?: string) => (intervalo && /^A2:/.test(intervalo) ? [dados[1]] : intervalo ? [[...dados[1]]] : dados),
+  // Intervalo que começa na linha 1 ("A1:BD20000", "H1:H20000") = a tabela inteira, com cabeçalho, como na API de verdade.
+  readValues: async (_aba: string, intervalo?: string) => (intervalo && /^A2:/.test(intervalo) ? [dados[1]] : intervalo && !/^[A-Z]+1:/.test(intervalo) ? [[...dados[1]]] : dados),
   updateValues: async (aba: string, intervalo: string) => { escritas.push({ planilha, metodo: "updateValues", aba, intervalo }); },
   appendValues: async (aba: string) => { escritas.push({ planilha, metodo: "appendValues", aba, intervalo: "" }); },
   clearValues: async (aba: string, intervalo: string) => { escritas.push({ planilha, metodo: "clearValues", aba, intervalo }); },
@@ -23,7 +24,8 @@ mock.module(R + "services/googleSheetsService.ts", () => ({
   googleSheetsService: { principal: principal("principal", musicas), edicaoCharts: principal("edicaoCharts", edicao), registrosCharts: principal("registrosCharts", [[], []]) },
 }));
 mock.module(R + "services/googleDriveService.ts", () => ({ DRIVE_FOLDERS: { musicas: "m", albuns: "a", musicVideos: "v" }, uploadFileToDrive: async () => "https://drive.exemplo.com/nova-capa" }));
-mock.module(R + "services/musicasDbService.ts", () => ({ getCatalogoDb: () => null, buildMusicaUpsertStatement: () => ({ run: async () => {} }) }));
+const realMusicas = await import(R + "services/musicasDbService.ts");
+mock.module(R + "services/musicasDbService.ts", () => ({ ...realMusicas, getCatalogoDb: () => null, buildMusicaUpsertStatement: () => ({ run: async () => {} }) }));
 const { updateReleaseController } = await import(R + "controllers/editController.ts");
 // O corpo vem da MESMA função que o editor novo usa para montar o que envia.
 const { corpoSalvarEdicao } = await import("../src/lib/lancamento/editorLancamento.ts");
