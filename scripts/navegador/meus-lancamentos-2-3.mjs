@@ -28,7 +28,8 @@ const browser = await chromium.launch();
 // ---------------------------------------------------------------- dados simulados (recusam o que a rota real recusaria)
 const ITEM = (id, row, tipo, titulo, artista) => ({ id, rowIndex: row, tipo, titulo, artista, capaUrl: '' });
 const EDITAR = {
-  musicas: { 'Artista Teste': [ITEM('m1', 2, 'musicas', 'Vidro Quebrado', 'Artista Teste'), ITEM('m2', 3, 'musicas', 'Neon Catedral', 'Artista Teste')], 'Íris Sol': [ITEM('m3', 4, 'musicas', 'Febre de Maio', 'Íris Sol')] },
+  // A pendente (linha 12) também vem em /api/editar, como na rota real (que lista toda linha de Musicas do artista).
+  musicas: { 'Artista Teste': [ITEM('m1', 2, 'musicas', 'Vidro Quebrado', 'Artista Teste'), ITEM('m2', 3, 'musicas', 'Neon Catedral', 'Artista Teste'), ITEM('m4', 12, 'musicas', 'Faixa Pendente', 'Artista Teste')], 'Íris Sol': [ITEM('m3', 4, 'musicas', 'Febre de Maio', 'Íris Sol')] },
   videos: { 'Artista Teste': [ITEM('v1', 2, 'videos', 'Clipe Teste', 'Artista Teste')] },
   albuns: { 'Artista Teste': [ITEM('al1', 2, 'albuns', 'Prisma', 'Artista Teste')] },
 };
@@ -160,12 +161,13 @@ try {
     confere(await aberta(page), 'lista: a tela não abriu');
     for (const rot of ['Músicas', 'Vídeos', 'Álbuns', 'Pre-save']) confere(await visivel(pilula(page, 'Categoria', rot), 2000), `lista: sem a pílula ${rot}`);
     if (confere(await visivel(pilula(page, 'Meu artista', 'Artista Teste'), 2000) && await visivel(pilula(page, 'Meu artista', 'Íris Sol'), 1000), 'lista: sem a escolha dos meus artistas')) inv('ED-lista-1');
-    // Músicas: a pendente (Publicar) e as publicadas (Editar)
+    // Músicas: a pendente (Editar e Publicar, uma vez só — sem repetir na lista comum) e as publicadas (Editar)
     confere(JSON.stringify(await titulos(page)) === JSON.stringify(['Faixa Pendente', 'Vidro Quebrado', 'Neon Catedral']), `lista: músicas fora do esperado ${await titulos(page)}`);
     confere(await texto(page, 'Lançamentos Encontrados (2)', 1500), 'lista: sem "Lançamentos Encontrados (2)"');
     confere(await texto(page, 'Artista Teste • Linha 2', 1500), 'lista: sem "artista • Linha N"');
     confere(await visivel(page.getByRole('button', { name: 'Editar Vidro Quebrado' }), 1000) && await visivel(page.getByRole('button', { name: 'Publicar Faixa Pendente' }), 1000), 'lista: sem Editar nas publicadas e Publicar na pendente');
-    if (confere((await page.getByRole('button', { name: 'Editar Faixa Pendente' }).count()) === 0 && (await page.getByRole('button', { name: 'Publicar Vidro Quebrado' }).count()) === 0, 'lista: Editar na pendente ou Publicar na publicada')) inv('ED-lista-2');
+    // 20/12/2026: a pendente também se edita (título inclusive) — um Editar só, no cartão dela.
+    if (confere((await page.getByRole('button', { name: 'Editar Faixa Pendente' }).count()) === 1 && (await page.getByRole('button', { name: 'Publicar Vidro Quebrado' }).count()) === 0, 'lista: pendente sem (ou com dois) Editar, ou Publicar na publicada')) inv('ED-lista-2');
     await fotografar(page, 'lista-musicas-390');
     // Busca por título
     await page.getByPlaceholder('Buscar por título...').fill('neon'); await page.waitForTimeout(400);
@@ -194,7 +196,8 @@ try {
     await e.ctx.close();
     // Pendentes falhando: a lista segue, só sem o Publicar
     const p2 = await abrir('/meus-lancamentos', { opcoes: { pendentesFalha: true } });
-    confere(JSON.stringify(await titulos(p2.page)) === JSON.stringify(['Vidro Quebrado', 'Neon Catedral']), `lista: com pendentes falhando deu ${await titulos(p2.page)}`);
+    // sem a lista de pendentes, a pendente continua editável na lista comum
+    confere(JSON.stringify(await titulos(p2.page)) === JSON.stringify(['Vidro Quebrado', 'Neon Catedral', 'Faixa Pendente']), `lista: com pendentes falhando deu ${await titulos(p2.page)}`);
     await p2.ctx.close();
     await r.ctx.close();
     // Nada repete sozinho
@@ -255,6 +258,14 @@ try {
       await fotografar(page, 'editar-390');
       await voltar(page);
       confere(caminho(page) === '/meus-lancamentos' && await aberta(page) && !(await visivel(page.locator('[data-tela="editor-lancamento"]'), 800)), `editar: voltar não fechou só o editor (${caminho(page)})`);
+    }
+    // A pendente abre o MESMO editor, no item dela (linha 12) — é por ele que o jogador troca o título.
+    if (await clicar(page, page.getByRole('button', { name: 'Editar Faixa Pendente' }), 'Editar a faixa pendente')) {
+      const ed = page.locator('[data-tela="editor-lancamento"]');
+      confere(await visivel(ed, 4000) && await texto(page, 'Faixa Pendente', 1500), 'editar: o Editar da pendente não abriu o editor dela');
+      await fotografar(page, 'editar-pendente-390');
+      await voltar(page);
+      confere(caminho(page) === '/meus-lancamentos' && !(await visivel(page.locator('[data-tela="editor-lancamento"]'), 800)), `editar: voltar não fechou o editor da pendente (${caminho(page)})`);
     }
     await r.ctx.close();
     const m = await abrir('/meus-lancamentos');

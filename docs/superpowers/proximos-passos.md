@@ -47,6 +47,17 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+68. **Renomear música: todo lugar que guarda o título como texto troca junto, num serviço só.**
+    Pedido do dono (20/12): o jogador troca o título de qualquer música (pendente ou não, já no
+    chart ou não; ex.: "Track 1" que ganha nome). Mapeado: Musicas!H, Albuns!M, EDIÇÃO CHARTS!B,
+    INFOS MÚSICAS!A, Music Videos!P ("Nome original nos charts"), D1 `musicas` (a chave da
+    PENDENTE é "c:código|título" — renomear sem trocar a chave deixava a música repetida) e o
+    histórico dos charts no D1 (`titulo_norm`; sem mover, a renomeada voltava como "NEW").
+    Tudo em `backend/src/services/renomearMusica.ts`, testado em `scripts/renomear-musica.test.ts`
+    (o teste de chart reprova sem a correção). Regras que ficam: **achar a linha pelo Código
+    único antes do título**, e **título repetido (duas "Track 1" do mesmo artista) não renomeia
+    nada que seja casado só pelo nome** — senão leva o histórico/clipe/capa da outra junto. Lugar
+    novo que guardar título de música entra nesse serviço, não no controller.
 67. **`replace()` de título em JSON é bug de substring garantido — e conserto de dado
     também precisa de conferência depois.** No conserto do `TED - end of route` troquei
     "TED - Track 1" por "TED - speakers" com `replace()` no JSON da tracklist: como

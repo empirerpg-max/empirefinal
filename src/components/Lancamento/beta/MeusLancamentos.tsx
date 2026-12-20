@@ -91,7 +91,12 @@ export default function MeusLancamentos() {
   const antigos = useQuery({ queryKey: ["meus-lancamentos", "antigos"], queryFn: () => api.listarAlbunsAntigos(), enabled: aba === "albuns", ...CONSULTA });
 
   const itens = lista.data ?? [];
-  const filtrados = filtrarPorTitulo(itens, busca);
+  // A faixa pendente também vem em `/api/editar` (é uma linha de Musicas como as outras): ela aparece UMA vez, no
+  // cartão "Pendente", com Editar (título, capa, letra...) e Publicar. Sem a lista de pendentes, fica na lista comum.
+  const linhasPendentes = new Set(aba === "musicas" ? (pendentes.data ?? []).map((f) => f.musicaRowIndex) : []);
+  const itemDaLinha = new Map(itens.map((r) => [r.rowIndex, r]));
+  const publicados = itens.filter((r) => !linhasPendentes.has(r.rowIndex));
+  const filtrados = filtrarPorTitulo(publicados, busca);
   const faixasPendentes = aba === "musicas" ? filtrarPorTitulo(pendentes.data ?? [], busca) : [];
   const materialAntigo = filtrarPorTitulo(albunsAntigosDoArtista(antigos.data ?? [], artista), busca);
   const erroPerfil = !artista && perfil.isError;
@@ -166,19 +171,30 @@ export default function MeusLancamentos() {
           ) : (
             <>
               <CampoBusca valor={busca} onMudar={setBusca} placeholder="Buscar por título..." rotulo="Buscar por título" inv="ED-lista-3" />
-              <p data-inv="ED-lista-2" className="mx-4 break-words text-[12px] font-bold uppercase tracking-wider text-texto-secundario">{rotuloEncontrados(filtrados.length, itens.length, busca)}</p>
+              <p data-inv="ED-lista-2" className="mx-4 break-words text-[12px] font-bold uppercase tracking-wider text-texto-secundario">{rotuloEncontrados(filtrados.length, publicados.length, busca)}</p>
               {filtrados.length + faixasPendentes.length === 0 && materialAntigo.length === 0 && (
                 <Aviso>Nenhum lançamento bate com “{busca}”.</Aviso>
               )}
               <ul className="space-y-2">
-                {faixasPendentes.map((f) => (
-                  <Linha key={`p${f.musicaRowIndex}`} capa={f.capaUrl} titulo={f.titulo} apoio={`${artista} • Álbum ${f.album}`} selo="Pendente">
-                    <button type="button" data-inv="ED-lista-5" aria-label={`Publicar ${f.titulo}`} onClick={() => { haptic.selection(); setPublicando(f); }} className={BOTAO_PRINCIPAL}>
-                      <Rocket aria-hidden="true" className="size-4 shrink-0" />
-                      <span className="truncate">Publicar</span>
-                    </button>
-                  </Linha>
-                ))}
+                {faixasPendentes.map((f) => {
+                  const paraEditar = itemDaLinha.get(f.musicaRowIndex);
+                  return (
+                    <Linha key={`p${f.musicaRowIndex}`} capa={f.capaUrl} titulo={f.titulo} apoio={`${artista} • Álbum ${f.album}`} selo="Pendente">
+                      <span className="flex min-w-0 shrink-0 flex-col gap-1.5">
+                        {paraEditar && (
+                          <button type="button" title="Editar esta mídia" aria-label={`Editar ${f.titulo}`} onClick={() => { haptic.selection(); setEditando(paraEditar); }} className={`${BOTAO_LINHA} min-w-0`}>
+                            <Pencil aria-hidden="true" className="size-4 shrink-0" />
+                            <span className="truncate">Editar</span>
+                          </button>
+                        )}
+                        <button type="button" data-inv="ED-lista-5" aria-label={`Publicar ${f.titulo}`} onClick={() => { haptic.selection(); setPublicando(f); }} className={`${BOTAO_PRINCIPAL} min-w-0`}>
+                          <Rocket aria-hidden="true" className="size-4 shrink-0" />
+                          <span className="truncate">Publicar</span>
+                        </button>
+                      </span>
+                    </Linha>
+                  );
+                })}
                 {filtrados.map((r) => (
                   <Linha key={r.id} capa={r.capaUrl} titulo={r.titulo} apoio={`${r.artista} • Linha ${r.rowIndex}`}>
                     <button type="button" title="Editar esta mídia" aria-label={`Editar ${r.titulo}`} onClick={() => { haptic.selection(); setEditando(r); }} className={BOTAO_LINHA}>
