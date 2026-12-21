@@ -452,15 +452,17 @@ async function secaoPublicar(tema) {
     await escolherFoco(page, tela);
     await abrirResumo(page, tela);
     const folha = folhaConfirmar(page);
-    await folha.getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
-    await folha.getByRole('button', { name: 'Publicar agora' }).click({ timeout: 1000 }).catch(() => {});
+    // Dois toques REAIS no "Publicar agora", no mesmo instante e com o botão ainda na tela. Antes, os dois
+    // `click()` esperados em sequência não podiam mandar um 2º POST (a folha já tinha fechado depois do 1º), e o
+    // `click()` extra no "Publicar" só reabria o resumo: a verificação passava sem conseguir falhar.
+    const tocados = await folha.getByRole('button', { name: 'Publicar agora' }).evaluate((el) => { el.click(); el.click(); return el.isConnected; });
+    checar(tocados, 'o botão "Publicar agora" ainda estava na tela para o 2º toque');
     await page.waitForTimeout(300);
     const btn = publicar(tela);
     checar(await btn.isDisabled().catch(() => false), 'o botão Publicar fica desligado enquanto envia');
     checar((await btn.innerText().catch(() => '')).includes('Publicando'), 'o botão diz "Publicando…" enquanto envia');
-    await btn.click({ timeout: 1000, force: true }).catch(() => {});
     await page.waitForTimeout(2500);
-    checar(corpos.length === 1, `dois toques seguidos mandam 1 POST só (veio ${corpos.length})`);
+    checar(corpos.length === 1, `dois toques simultâneos no "Publicar agora" mandam 1 POST só (veio ${corpos.length})`);
     checar(!(await btn.isDisabled().catch(() => true)), 'depois da resposta o botão Publicar volta');
     checar(errosDeConsole.length === 0, `cena 3 sem erro de JavaScript${errosDeConsole.length ? ' — ' + errosDeConsole[0] : ''}`);
     await ctx.close();
