@@ -295,7 +295,7 @@ coluna nova, nenhum endpoint novo, nenhuma escrita nova.
 |---|---|---|
 | Nova música: desvio, POST, dois toques = 1 POST, upload que falha = 0 POST | `gestao-nova-musica.mjs`, dois temas | **180** verificações, 0 falha |
 | Novo vídeo: campos, Empire TV, música vinculada, duplo aviso, corpo do POST, trava de dois toques, envios que falham | `gestao-novo-video.mjs` | **237**, 0 falha |
-| Novo álbum e Substituir: desvio, `?acao=` que fica, a Gestão com atalho não vira tela nova, os 5 casos do Review Focus, POST campo a campo | `gestao-novo-album.mjs` | **306**, 0 falha |
+| Novo álbum e Substituir: desvio, `?acao=` que fica, a Gestão com atalho não vira tela nova, os 5 casos do Review Focus, POST campo a campo, e o "+" da quantidade cabendo na janela a 320 e 390 px | `gestao-novo-album.mjs` | **318**, 0 falha |
 | Painel: só aparece no Beta sem `tab`/`acao`, blocos preservados, atalhos que navegam | `gestao-painel.mjs` | **72**, 0 falha |
 | Pintura, troca e versão anterior nos dois temas | `tema.mjs` | **TUDO OK, 69/69** |
 | A versão anterior não mudou | `anterior-igual`, 5 rotas da Gestão × 2 larguras × 2 perfis, contra o merge-base `eefefac6` | **0 diferenças em 20 combinações** |
@@ -309,18 +309,29 @@ coluna nova, nenhum endpoint novo, nenhuma escrita nova.
 
 | Medida | Antes (17/12) | Depois (19/12) |
 |---|---|---|
-| Auditoria inteira do app, **escuro** | 1.683 de 1.848 OK, 165 falhas (89 alvo de toque, 67 contraste AA, 9 texto cortado, 0 rolagem lateral), 88 cenas / 42 rotas | **1.842 de 2.008 OK, 166 falhas** (89 / 67 / **10** / 0), **96 cenas / 42 rotas** |
-| Auditoria inteira, **claro** | — (não registrada nesta forma) | **1.884 de 2.008 OK, 124 falhas** (89 alvo, 25 AA, 10 cortado, 0 rolagem) |
-| Campos sem nome / botões só-ícone sem nome (`nomes-acessiveis`, Beta inteiro) | 14 campos e 8 botões, em 11 das 88 cenas | **14 e 8, em 11 das 96 cenas** — as mesmas 11 cenas antigas; nenhuma é da Gestão |
+| Auditoria inteira do app, **escuro** | 1.683 de 1.848 OK, 165 falhas (89 alvo de toque, 67 contraste AA, 9 texto cortado, 0 rolagem lateral), 88 cenas / 42 rotas | **1.843 de 2.008 OK, 165 falhas** (89 / 67 / 9 / 0), **96 cenas / 42 rotas** |
+| Auditoria inteira, **claro** | — (não registrada nesta forma) | **1.880 de 2.005 OK, 125 falhas** — 123 do app (89 alvo, 25 AA, 9 cortado, 0 rolagem) e 2 do servidor de prévia (ver abaixo) |
+| Campos sem nome / botões só-ícone sem nome (`nomes-acessiveis`, Beta inteiro) | 14 campos e 8 botões, em 11 das 88 cenas | **14 e 8, em 11 das 96 cenas** — as mesmas 11 cenas antigas; nenhuma é da Gestão. Medido DEPOIS de endurecer a sonda (`<label for>` só nomeia com texto, 21/12): o número não mexeu, logo nenhuma tela dependia de label vazio |
 | Idem, só as cenas da Gestão (`SO=gestao-`) | achados nas cenas da Gestão | **0 cena com achado** |
 | Detector, regra 6 (interpolação que pode imprimir "undefined") | 21 achados em 14 arquivos | **20 em 14** (ver nota) |
 
-Leitura honesta da auditoria: a entrega acrescentou **8 cenas** (3 de vídeo, 4 de álbum, 1 do painel) e
-**160 verificações**; o total subiu de 1.848 para 2.008. As falhas foram de 165 para **166**: **uma a
-mais, e é nossa** — `gestao-novo-video-confirmar` a 320 px, o texto "Selecionar a capa" é cortado com "…"
-(113,5 px de texto para 108 de caixa), igual nos dois temas e reproduzido isolando a cena. As demais 165
-são as de 17/12 (as 5 de contraste da `gestao-nova-musica-foco` já estavam na conta, é o `FocoSelect`
-da pendência da entrega 1). Não houve rolagem lateral. As telas de álbum e o painel fecham sem falha.
+Leitura honesta da auditoria (medida em 21/12 sobre o HEAD do ramo, `cd4e251a`): a entrega acrescentou
+**8 cenas** (3 de vídeo, 4 de álbum, 1 do painel) e **160 verificações**; o total subiu de 1.848 para
+2.008. As falhas ficaram em **165**, as mesmas de 17/12 e com a mesma divisão (89 alvo, 67 AA, 9 texto
+cortado, 0 rolagem lateral): **a entrega fecha sem acrescentar nenhuma falha**, com 160 verificações a
+mais passando. As 5 de contraste da `gestao-nova-musica-foco` já estavam na conta (é o `FocoSelect`, a
+pendência da entrega 1). As telas de álbum e o painel fecham sem falha.
+
+Isso vale depois do conserto das duas telas estreitas (defeitos 6 e 7 abaixo). Na medição de 19/12, antes
+dele, o escuro dava **166** falhas: a única a mais era nossa, o "Selecionar a capa" cortado a 320 px em
+`gestao-novo-video-confirmar`. Com o `flex-wrap` o "texto cortado" voltou de 10 para 9.
+
+As 2 falhas a mais do tema claro **não são do app**: no meio da rodada o servidor de prévia respondeu 500
+e `ERR_FAILED` a quatro pedaços de JS (`rocket-*.js`, `ForumBeta-*.js`, `pecas-*.js`, `Prateleira-*.js`),
+o que derrubou a cena `folha-menu-lancamento` deitada (as 3 verificações dela nem rodaram — daí 2.005 em
+vez de 2.008) e sujou a checagem final "sem erro no console". Repetida isolada, a cena deu **21/21 OK** e
+o asset respondeu 200. É a falha fantasma do aprendizado 52: roteiro longo com o servidor engasgando se
+repete antes de investigar.
 
 Nota da regra 6: o detector acha 20 em 14. Os 5 achados nas telas novas (`TelaNovoAlbum` 3,
 `TelaSubstituirAlbum` 1, `TelaNovaMusica` 1) são `quantidade`/`num` (número) e `artista`/`titulo`
@@ -333,8 +344,9 @@ levantamento antigo (claro: 37 controles e 13 ícones; escuro: 68 e 24), que nã
 
 ### Defeitos reais que esta entrega achou
 
-Todos consertados, e todos achados porque a verificação foi endurecida ou a cena passou a medir a tela
-certa — o melhor argumento do método:
+Todos consertados. Seis foram achados porque a verificação foi endurecida ou a cena passou a medir a
+tela certa; o sétimo (o "+" fora da tela) nenhuma verificação pegava, e saiu da captura. Juntos, são o
+melhor argumento do método — e o aviso de que ele ainda tem um buraco:
 
 1. **Dois toques em "Publicar agora" mandavam 2 POSTs.** Achado na tela de vídeo quando a asserção
    "dois toques → 1 POST", que **passava sem conseguir reprovar**, foi endurecida (dois cliques no
@@ -355,19 +367,30 @@ certa — o melhor argumento do método:
    `label`. O input agora cobre a linha.
 5. **"Álbum undefined" no Meu Império** (`MeusLancamentos.tsx` e o " · ." de `FolhaPublicarFaixa.tsx`),
    a pendência de 15/12. Consertado e preso pela regra 6 do detector.
+6. **O botão "+" da "Quantidade de faixas" ficava FORA da tela** a 390 px (medido: x = 422, fim 466) e
+   a 320 px (x = 352, fim 396) — inalcançável no celular, só dava para digitar o número. O campo levava
+   `CAMPO_EDITOR` (que tem `w-full`) junto com `w-20`, e quem vence é a ordem dos utilitários do
+   Tailwind no CSS gerado, não a ordem das classes. **Nenhuma auditoria pegava** (botão fora da janela
+   não gera rolagem lateral nem entra na conta de alvo de toque, e o roteiro clicava por código):
+   **quem achou foi a captura do fechamento**, olhada por uma pessoa. Consertado separando a largura
+   (`CAMPO_EDITOR_BASE`, sem largura), nas três telas que tinham o par de classes. Agora o botão termina
+   em 212 nas duas larguras. Junto saiu um erro que ninguém tinha visto: o campo "Disco desta faixa"
+   estava com 302 px de largura em vez de 80 — o app original usa 56 (`w-14`, `Gestao.tsx:3003`).
+   Preso pela cena `quantidadeCabe` do roteiro, que afirma a largura e a posição nas duas larguras; a
+   primeira versão dessa asserção **não mordia** no campo Disco (358 e 288 já cabiam na janela) e foi
+   trocada por "largura ≤ 80,5 px", com mutação que agora reprova 12 de 12.
+7. **"Selecionar a capa" cortado com "…" a 320 px** na tela Novo vídeo (113,5 px de texto para 108 de
+   caixa), a única falha que a entrega tinha acrescentado à auditoria. Achado pela auditoria de texto.
+   Consertado com `flex-wrap` na linha da capa: em tela estreita o botão cai embaixo da miniatura e o
+   texto aparece inteiro; a 390 e 1300 px nada muda. A tela Nova música não precisou (114 de caixa para
+   114 de texto, com ~42 px de folga no contêiner).
 
-Três deles (1, 3 e 4) só apareceram quando uma verificação que passava sem medir foi endurecida —
-aprendizados 54 a 56 em `proximos-passos.md`.
+Quatro deles (1, 3, 4 e a asserção do 6) só apareceram quando uma verificação que passava sem medir foi
+endurecida — aprendizados 54 a 56 em `proximos-passos.md`. O 6 é o contrário e por isso vale o mesmo:
+nenhuma verificação automática o pegava, só o olho na captura (aprendizado 58).
 
 ### Pendências que o fechamento revelou (medidas, NÃO consertadas aqui)
 
-- **"Novo álbum" a 390 px: o botão "+" de "Quantidade de faixas" fica fora da tela** (medido: x = 422
-  numa janela de 390). O campo numérico leva `CAMPO_EDITOR` (que tem `w-full`) junto com `w-20`, e o
-  `w-full` vence. O mesmo par de classes está em `TelaSubstituirAlbum.tsx:109` e
-  `FaixaAlbumEditor.tsx:322`. A auditoria não acusa (não há rolagem lateral, e mede o que está na
-  janela) e o roteiro clica por código; quem usa o dedo só consegue digitar o número. Achado olhando a
-  captura do fechamento.
-- **`gestao-novo-video-confirmar` a 320 px:** "Selecionar a capa" cortado com "…" (a falha +1 acima).
 - **`FocoSelect`** (contraste AA no escuro, 5 falhas): a pendência da entrega 1, sem mudança.
 - No Beta, o título "GESTÃO" do painel quebra no meio ("GEST / ÃO") ao lado do botão "Editar meus
   lançamentos" na captura a 390 px; a captura usa a fonte de reserva (sem rede), então pode ser
