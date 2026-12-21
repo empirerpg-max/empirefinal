@@ -91,7 +91,7 @@ export function FolhaPublicarFaixa({ faixa, artista, aoFechar, aoPublicar }: { f
       {(fechar) => (
         <div data-folha="publicar-faixa" className="space-y-3">
           <p className="break-words text-[13px] text-texto-secundario [overflow-wrap:anywhere]">
-            <b className="text-foreground">{faixa?.titulo}</b> · {faixa?.album}. Depois de publicada ela recebe comentários no Fórum.
+            <b className="text-foreground">{faixa?.titulo ?? ""}</b>{faixa?.album ? ` · ${faixa.album}` : ""}. Depois de publicada ela recebe comentários no Fórum.
           </p>
           <label className="block space-y-1">
             <span className="text-[12px] font-bold text-texto-secundario">Tipo do lançamento</span>

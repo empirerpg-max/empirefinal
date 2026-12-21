@@ -179,7 +179,7 @@ export default function MeusLancamentos() {
                 {faixasPendentes.map((f) => {
                   const paraEditar = itemDaLinha.get(f.musicaRowIndex);
                   return (
-                    <Linha key={`p${f.musicaRowIndex}`} capa={f.capaUrl} titulo={f.titulo} apoio={`${artista} • Álbum ${f.album}`} selo="Pendente">
+                    <Linha key={`p${f.musicaRowIndex}`} capa={f.capaUrl} titulo={f.titulo} apoio={f.album ? `${artista} • Álbum ${f.album}` : artista} selo="Pendente">
                       <span className="flex min-w-0 shrink-0 flex-col gap-1.5">
                         {paraEditar && (
                           <button type="button" title="Editar esta mídia" aria-label={`Editar ${f.titulo}`} onClick={() => { haptic.selection(); setEditando(paraEditar); }} className={`${BOTAO_LINHA} min-w-0`}>
