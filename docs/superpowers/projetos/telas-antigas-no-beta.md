@@ -401,6 +401,12 @@ nenhuma verificação automática o pegava, só o olho na captura (aprendizado 5
   lançamentos" na captura a 390 px; a captura usa a fonte de reserva (sem rede), então pode ser
   efeito dela — conferir com a fonte real antes de mexer.
 
+### As decisões que eu tomei no lugar do dono
+
+As 49 decisões tomadas durante a execução (cada uma com o que custa se estiver errada), os 6 achados
+Minor que ficaram parados de propósito e os 2 defeitos reais que exigem tocar o app original estão em
+`docs/superpowers/projetos/fase-8-entrega-2-decisoes.md`. O dono lê e manda desfazer o que não quiser.
+
 ### Capturas
 
 Lado a lado (versão anterior | Beta, 390 px, escuro) em `docs/superpowers/capturas/fase-8-entrega-2/`,
