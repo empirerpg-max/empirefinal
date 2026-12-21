@@ -289,7 +289,11 @@ hoje" e numerasse a faixa nova "Nova faixa #13". Para isso:
 linha "N faixas hoje" some em vez de mostrar 0 (zero se confundiria com "álbum vazio"). Nenhuma
 coluna nova, nenhum endpoint novo, nenhuma escrita nova.
 
-### O que prova, e onde (medido sobre o HEAD `6af4e7b1`, 18–19/12)
+### O que prova, e onde
+
+Medido em 18–21/12, sobre o código final do ramo. Onde a medida é mais antiga que o último conserto, a
+própria linha diz; os roteiros e as auditorias desta tabela foram todos refeitos depois do conserto das
+telas estreitas (HEAD `cd4e251a` em diante).
 
 | Prova | Onde | Resultado |
 |---|---|---|
@@ -311,7 +315,7 @@ coluna nova, nenhum endpoint novo, nenhuma escrita nova.
 |---|---|---|
 | Auditoria inteira do app, **escuro** | 1.683 de 1.848 OK, 165 falhas (89 alvo de toque, 67 contraste AA, 9 texto cortado, 0 rolagem lateral), 88 cenas / 42 rotas | **1.843 de 2.008 OK, 165 falhas** (89 / 67 / 9 / 0), **96 cenas / 42 rotas** |
 | Auditoria inteira, **claro** | — (não registrada nesta forma) | **1.880 de 2.005 OK, 125 falhas** — 123 do app (89 alvo, 25 AA, 9 cortado, 0 rolagem) e 2 do servidor de prévia (ver abaixo) |
-| Campos sem nome / botões só-ícone sem nome (`nomes-acessiveis`, Beta inteiro) | 14 campos e 8 botões, em 11 das 88 cenas | **14 e 8, em 11 das 96 cenas** — as mesmas 11 cenas antigas; nenhuma é da Gestão. Medido DEPOIS de endurecer a sonda (`<label for>` só nomeia com texto, 21/12): o número não mexeu, logo nenhuma tela dependia de label vazio |
+| Campos sem nome / botões só-ícone sem nome (`nomes-acessiveis`, Beta inteiro) | 14 campos e 8 botões, em 11 das 88 cenas | **14 e 8, em 11 das 96 cenas** — as mesmas 11 cenas antigas; nenhuma é da Gestão. Medido DEPOIS de endurecer a sonda duas vezes em 21/12 (`<label for>` e o `<label>` em volta só nomeiam com texto): o número não mexeu nenhuma das duas vezes, logo nenhuma tela do app dependia de label vazio |
 | Idem, só as cenas da Gestão (`SO=gestao-`) | achados nas cenas da Gestão | **0 cena com achado** |
 | Detector, regra 6 (interpolação que pode imprimir "undefined") | 21 achados em 14 arquivos | **20 em 14** (ver nota) |
 
@@ -327,7 +331,8 @@ dele, o escuro dava **166** falhas: a única a mais era nossa, o "Selecionar a c
 `gestao-novo-video-confirmar`. Com o `flex-wrap` o "texto cortado" voltou de 10 para 9.
 
 As 2 falhas a mais do tema claro **não são do app**: no meio da rodada o servidor de prévia respondeu 500
-e `ERR_FAILED` a quatro pedaços de JS (`rocket-*.js`, `ForumBeta-*.js`, `pecas-*.js`, `Prateleira-*.js`),
+e `ERR_FAILED` a cinco pedaços de JS (`rocket-*.js`, `ForumBeta-*.js`, `pecas-*.js`, `Prateleira-*.js`,
+`useListasForum-*.js`),
 o que derrubou a cena `folha-menu-lancamento` deitada (as 3 verificações dela nem rodaram — daí 2.005 em
 vez de 2.008) e sujou a checagem final "sem erro no console". Repetida isolada, a cena deu **21/21 OK** e
 o asset respondeu 200. É a falha fantasma do aprendizado 52: roteiro longo com o servidor engasgando se

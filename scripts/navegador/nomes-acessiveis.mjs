@@ -41,7 +41,9 @@ const medir = (raiz) => {
     if (lb && rotuloPorId(lb)) return true;
     // <label for> só nomeia com texto (ou aria-label) de verdade: label vazio não nomeia nada
     if (el.id && [...document.querySelectorAll('label[for]')].some((l) => l.htmlFor === el.id && (texto(l) || (l.getAttribute('aria-label') || '').trim()))) return true;
-    if (el.closest('label')) return true;
+    // Mesmo molde: o `<label>` em volta também só nomeia se tiver texto (ou aria-label) de verdade.
+    const volta = el.closest('label');
+    if (volta && (texto(volta) || (volta.getAttribute('aria-label') || '').trim())) return true;
     return !!(el.getAttribute('title') || '').trim();
   };
   const botaoTemNome = (el) => {
@@ -87,6 +89,7 @@ async function prova(browser) {
     </div>
     <div id="sr-vazio"><button><span class="sr-only"></span><svg width="10" height="10"></svg></button></div>
     <div id="label-vazio"><label for="lv"></label><input id="lv"></div>
+    <div id="label-volta-vazio"><label><input></label></div>
     <div id="ruim"><p>Data do programa</p>
     <input type="date"><textarea></textarea>
     <button><svg width="10" height="10"></svg></button></div>`);
@@ -101,6 +104,8 @@ async function prova(browser) {
   confere('.sr-only vazio, sem outro nome: 1 achado', vazio.botoes.length === 1 && vazio.campos.length === 0, vazio);
   const lv = await conferirNomesAcessiveis(page, { tela: 'prova-label-vazio', raiz: '#label-vazio' });
   confere('<label for> de texto vazio não nomeia: 1 achado', lv.campos.length === 1 && lv.botoes.length === 0, lv);
+  const lvv = await conferirNomesAcessiveis(page, { tela: 'prova-label-volta-vazio', raiz: '#label-volta-vazio' });
+  confere('<label> em volta, de texto vazio, não nomeia: 1 achado', lvv.campos.length === 1 && lvv.botoes.length === 0, lvv);
   await page.close();
   console.log(ok ? 'PROVA OK' : 'PROVA FALHOU');
   return ok;
