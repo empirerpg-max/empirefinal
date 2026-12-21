@@ -8,6 +8,7 @@ import { withWriteLock } from "../services/writeLockService";
 import { codigoDaFormulaParaLinha } from "../services/codigoUnicoEdicaoCharts";
 import { DRIVE_FOLDERS, uploadFileToDrive } from "../services/googleDriveService";
 import { somarPrestigio } from "../services/prestigioService";
+import { erroVideoDoDrive, marcarVideoclipeNaPontos, resolverLinhaEdicaoCharts } from "../services/vinculoVideo";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { upsertMidiaD1 } from "../services/catalogoDbService";
@@ -940,85 +941,6 @@ export async function createSongController(request: Request): Promise<Response> 
   }
 }
 
-// Controller para Criar / Registrar Vídeo
-// Marca o lançamento de um Music Video na aba "Pontos" da planilha de
-// registrosCharts (colunas confirmadas via dump ao vivo: D = "MÚSICA" no
-// formato "Artista - Título", N = checkbox "VIDEOCLIPE", O = "DATA DE
-// LANÇAMENTO" no formato DD/MM/AAAA). Busca a linha por igualdade exata em D.
-// Devolve false quando a caixinha NÃO foi marcada (música não encontrada em
-// Pontos, ou erro na escrita) — o chamador usa isso pra avisar quem lançou o
-// vídeo em vez de deixar a falha 100% silenciosa (foi assim que WISDOM e
-// CURSED BLESSED passaram batido: o tipo selecionado não era "Music Video",
-// então essa função nem chegava a rodar, e o formulário dizia "sucesso"
-// mesmo assim).
-// Acha a linha da música vinculada em EDIÇÃO CHARTS pra pegar o Código
-// único — primeiro por título exato (caminho normal), e se não achar,
-// cai pro Código único já gravado em Musicas!Z (coluna 25) e busca por
-// ELE em EDIÇÃO CHARTS!BD (coluna 55) em vez do título. Isso cobre o caso
-// confirmado ao vivo (vídeo de "Matthew - Reckoning"): o título gravado em
-// Musicas ("Matthew - Reckoning") e o título gravado em EDIÇÃO CHARTS
-// ("Matthew - Reckoning (feat. SA5M)") divergiram depois do lançamento —
-// o Código único, uma vez gerado, nunca muda, então é a chave confiável
-// pra reconectar os dois lados mesmo quando o texto do título já não bate
-// mais. O título resolvido aqui (EDIÇÃO CHARTS!B) também é reaproveitado
-// pra achar a linha em "Pontos", que espelha o título de lá, não o de
-// Musicas.
-async function resolverLinhaEdicaoCharts(
-  musicaVinculada: string,
-): Promise<{ titulo: string; codigoUnico: string } | null> {
-  const nomeNosCharts = normalizeComparison(musicaVinculada);
-  const rows = await googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS");
-  const porTitulo = rows.slice(1).find((r) => normalizeComparison(r[1] || "") === nomeNosCharts);
-  if (porTitulo) {
-    return { titulo: (porTitulo[1] || "").trim(), codigoUnico: (porTitulo[55] || "").trim() };
-  }
-  try {
-    const musicasRows = await googleSheetsService.principal.readValues("Musicas");
-    const porTituloMusicas = musicasRows
-      .slice(1)
-      .find((r) => normalizeComparison(r[7] || "") === nomeNosCharts);
-    const codigoUnicoMusicas = porTituloMusicas ? (porTituloMusicas[25] || "").trim() : "";
-    if (!codigoUnicoMusicas) return null;
-    const porCodigo = rows.slice(1).find((r) => (r[55] || "").trim() === codigoUnicoMusicas);
-    return porCodigo
-      ? { titulo: (porCodigo[1] || "").trim(), codigoUnico: codigoUnicoMusicas }
-      : null;
-  } catch (err) {
-    console.warn("[resolverLinhaEdicaoCharts] Erro no fallback por Código único:", err);
-    return null;
-  }
-}
-
-async function marcarVideoclipeNaPontos(
-  musicaVinculada: string,
-  dataFormatada: string,
-): Promise<boolean> {
-  if (!musicaVinculada.trim()) return false;
-  try {
-    const matches = await googleSheetsService.registrosCharts.findRows(
-      "Pontos",
-      (row) => (row[3] || "").trim().toLowerCase() === musicaVinculada.trim().toLowerCase(),
-    );
-    if (matches.length === 0) {
-      console.warn(
-        `[marcarVideoclipeNaPontos] Música não encontrada na aba Pontos: ${musicaVinculada}`,
-      );
-      return false;
-    }
-    for (const { rowIndex } of matches) {
-      await googleSheetsService.registrosCharts.updateValues(
-        "Pontos",
-        `N${rowIndex}:O${rowIndex}`,
-        [["TRUE", dataFormatada]],
-      );
-    }
-    return true;
-  } catch (err) {
-    console.warn("[marcarVideoclipeNaPontos] Erro ao atualizar aba Pontos:", err);
-    return false;
-  }
-}
-
 // Núcleo de "publicar um vídeo de verdade" (gravar em Music Videos, criar o
 // tópico, copiar Código único, somar prestígio, marcar videoclipe em
 // Pontos) — extraído de createVideoController pra ser reaproveitado pela
@@ -1057,6 +979,9 @@ export async function criarVideoNoCatalogo(
     if (erroLinkPasta) {
       return { success: false, error: erroLinkPasta };
     }
+    // Link do Drive colado à mão não passa pela conferência do envio: olha o formato aqui.
+    const erroFormato = await erroVideoDoDrive(mediaUrl);
+    if (erroFormato) return { success: false, error: erroFormato };
 
     const tipo = tipoVideo || categoriaVideo || "Video";
     const isMusicVideoTipo = tipo.trim().toLowerCase() === "music video";

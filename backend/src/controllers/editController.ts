@@ -155,6 +155,16 @@ function dedupeArtistPrefix(titulo: string, artista: string): string {
   return result;
 }
 
+/** Título de vídeo a gravar: sempre com "Artista - ", sem repetir nem trocar o que a pessoa digitou completo. */
+export function tituloDeVideoComArtista(digitado: string, gravado: string, artistaDoBody: string): string {
+  const temPrefixo = /^(.+?)\s[-–—]\s(.+)$/;
+  const artista = (gravado.match(temPrefixo)?.[1] || artistaDoBody).trim();
+  const limpo = digitado.trim();
+  const base = dedupeArtistPrefix(limpo, artista);
+  if (!artista || (base === limpo && temPrefixo.test(limpo))) return limpo;
+  return `${artista} - ${base}`;
+}
+
 /**
   GET /api/editar?artist=Taylor+Swift&tipo=musicas
   Lista os lançamentos do artista fornecido na categoria especificada.
@@ -222,7 +232,11 @@ export async function getReleasesForEditController(request: Request): Promise<Re
         cover = row[19] || "";
         dataLancamentoRaw = row[9] || "";
         const dashMatch = title.match(/^(.+?)\s[-–—]\s(.+)$/);
-        if (dashMatch) artist = dashMatch[1].trim();
+        // Título sem "Artista - " (gravado sem o prefixo antes de 12/2026): o
+        // artista vem da música vinculada (P), senão o clipe sumia da lista de
+        // edição do próprio dono.
+        const donoDoClipe = dashMatch ?? (row[15] || "").match(/^(.+?)\s[-–—]\s(.+)$/);
+        if (donoDoClipe) artist = donoDoClipe[1].trim();
       } else if (tipoParam === "albuns") {
         // Coluna G = index 6 (Nome), Coluna F = index 5 (Nome do criador),
         // Coluna C = index 2 (Capa), Coluna B = index 1 (ID do tópico —
@@ -295,7 +309,12 @@ export async function getReleasesForEditController(request: Request): Promise<Re
                     audioUrl: normalizeText(row[2]),
                     letraSincronizada: normalizeText(row[30] || ""),
                   }
-                : {},
+                : {
+                    topicId: normalizeText(row[5]),
+                    videoUrl: normalizeText(row[12]),
+                    tipoVideo: normalizeText(row[7]),
+                    musicasVinculadas: normalizeText(row[15]),
+                  },
           codigoUnico:
             tipoParam === "musicas"
               ? normalizeText(row[25])
@@ -650,8 +669,15 @@ export async function updateReleaseController(request: Request): Promise<Respons
       // Link do vídeo, Likes por jogador, Média Likes, Nome original nos
       // charts, ID da mensagem reconvertido, Status da reconversão,
       // Reportado em, Thumb (Coluna T — vira a capa/fundo do vídeo).
+      // BUG REAL corrigido aqui (12/2026): gravava o título SEM o "Artista - "
+      // (o dedupe lá em cima tira) e nunca recolocava — depois de uma edição o
+      // clipe virava "sem artista" e sumia da lista de edição. Mesma correção
+      // já feita em música e álbum: o artista vem do que está gravado.
+      const atual = (
+        await googleSheetsService.principal.readValues(sheetName, `B${rowIndex}:B${rowIndex}`).catch(() => [])
+      )[0]?.[0] as string | undefined;
       await googleSheetsService.principal.updateValues(sheetName, `B${rowIndex}`, [
-        [titulo.trim()],
+        [tituloDeVideoComArtista(String(tituloRaw), atual || "", String(artista || ""))],
       ]);
       if (descricao !== undefined) {
         await googleSheetsService.principal.updateValues(sheetName, `I${rowIndex}`, [

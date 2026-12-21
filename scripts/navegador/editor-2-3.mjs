@@ -233,6 +233,29 @@ try {
     const N2 = await abrirNovo({}, 'videos', 'Clipe Teste');
     confere((await ed(N2.page).getByRole('button', { name: /Letra|Sincronizar|Material extra|Trocar mídia/ }).count()) === 0 && await texto(N2.page, 'Trocar thumb', 1500), 'vídeo: mostrou Letra/Sincronizar/Material extra/Trocar mídia, ou sem "Trocar thumb"');
     await A.ctx.close(); await N.ctx.close(); await N2.ctx.close();
+
+    // Caso Obsession: trocar o arquivo e a música do clipe já publicado. Música "Material antigo" (pendente) aparece na lista.
+    const trocas = []; const catalogo = [];
+    const T = await abrirNovo({ dados: {
+      '/api/empire-play/musicas': (req) => { catalogo.push(new URL(req.url()).search); return { success: true, data: [{ id: 'm1', title: 'Vidro Quebrado', artist: 'Artista Teste' }, { id: 'p1', title: 'Obsession', artist: 'Artista Teste', pendente: true }] }; },
+      '/api/editar/video': (req) => { trocas.push(req.postDataJSON()); return { success: true }; },
+    } }, 'videos', 'Clipe Teste');
+    await clicar(T.page, T.page.getByRole('button', { name: 'Trocar vídeo' }), 'Trocar vídeo');
+    const fv = folha(T.page, 'trocar-video');
+    await fv.locator('[data-campo="video"]').setInputFiles(ARQ('clipe.avi', 'video/avi', Buffer.from('RIFF1234AVI ')));
+    confere(await visivel(fv.getByText(/Converta para MP4/), 3000), 'vídeo: AVI não foi recusado no editor');
+    await preencher(T.page, fv.locator('input[type="text"]'), 'https://youtu.be/novo', 'link do vídeo novo');
+    await voltar(T.page);
+    confere(!(await visivel(fv, 600)) && await editorAberto(T.page), 'vídeo: voltar devia fechar só a folha Trocar vídeo');
+    await clicar(T.page, T.page.getByRole('button', { name: 'Editar música vinculada' }), 'Editar música vinculada');
+    await clicar(T.page, folha(T.page, 'musica-vinculada').locator('[data-musica="p1"]'), 'música pendente (Obsession)');
+    confere(catalogo.length > 0 && catalogo.every((c) => c.includes('pendentes=1')), `vídeo: a lista de músicas veio sem as pendentes (${catalogo})`);
+    await clicar(T.page, folha(T.page, 'musica-vinculada').getByRole('button', { name: 'Pronto' }), 'Pronto (música)');
+    confere(await texto(T.page, 'Artista Teste - Obsession', 1500), 'vídeo: a música escolhida não apareceu na linha');
+    await clicar(T.page, T.page.getByRole('button', { name: /Salvar alterações/ }), 'Salvar (troca do vídeo)', 1500);
+    confere(JSON.stringify(trocas) === JSON.stringify([{ rowIndex: 2, topicId: 'video_1', videoUrl: 'https://youtu.be/novo', musicasVinculadas: ['Artista Teste - Obsession'] }]), `vídeo: troca errada ${JSON.stringify(trocas)}`);
+    confere(put(T.capt).length === 1, 'vídeo: depois da troca devia gravar o resto da edição uma vez');
+    await T.ctx.close();
   }
 
   // ================================================================ álbum: tracklist, publicar, adicionar faixa, encarte, letra da faixa

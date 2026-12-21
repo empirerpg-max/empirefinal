@@ -26,7 +26,7 @@ async function abrirPeloMenuDoPost(page, id, rotulo, seletorNovo) {
 }
 
 async function comCatalogoDoVideo(page) {
-  await page.route('**/api/empire-play/musicas', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [
+  await page.route('**/api/empire-play/musicas*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [
     { id: 'm1', title: 'Anti Hero', artist: 'Artista Teste' },
     { id: 'm2', title: 'Lavender Haze', artist: 'Artista Teste' },
     { id: 'm3', title: 'Karma', artist: 'Artista Teste' },
@@ -173,6 +173,20 @@ export const TELAS_NOVAS = [
     await page.getByRole('button', { name: `Editar ${titulo}` }).click();
     await page.locator('[data-tela="editor-lancamento"]').waitFor({ timeout: 8000 });
     if (cat === 'albuns') await page.getByText('Faixa Um', { exact: true }).waitFor({ timeout: 8000 });
+    await page.waitForTimeout(1200);
+  } })),
+  // Caso Obsession (21/12): trocar o arquivo e a música de um clipe publicado, com o aviso de formato à vista.
+  ...['trocar-video', 'musica-vinculada'].map((f) => ({ nome: `folha-editor-${f}`, url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    await comCatalogoDoVideo(page);
+    await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Vídeos$/ }).click();
+    await page.getByRole('button', { name: 'Editar Clipe Teste' }).click();
+    await page.getByRole('button', { name: f === 'trocar-video' ? 'Trocar vídeo' : 'Editar música vinculada' }).click();
+    const folha = page.locator(`[data-folha="${f}"]`);
+    await folha.waitFor({ timeout: 6000 });
+    if (f === 'trocar-video') {
+      await folha.locator('[data-campo="video"]').setInputFiles({ name: 'clipe.avi', mimeType: 'video/avi', buffer: Buffer.from('RIFF1234AVI ') });
+      await folha.locator('[data-erro="formato-video"]').waitFor({ timeout: 4000 });
+    } else await folha.locator('[data-musica]').first().waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } })),
   { nome: 'folha-editor-titulo', url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {

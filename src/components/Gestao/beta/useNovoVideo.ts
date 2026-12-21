@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTelegramUser } from "@/lib/telegram";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import { descartarVideoEnviado, uploadVideoDireto } from "@/lib/uploadVideoDireto";
+import { conferirArquivoVideo } from "@/lib/formatoVideo";
 import { enviarParaDrive } from "@/lib/envioComProgresso";
 import type { ExistingTrack } from "@/lib/gestao/novaMusica";
 import {
@@ -73,6 +74,8 @@ export type EstadoNovoVideo = {
   recorte: ReactNode;
   media: File | null;
   porMedia: (f: File | null) => void;
+  /** Arquivo recusado na escolha (formato que o app não toca), desenhado junto do campo. */
+  erroMedia: string | null;
   /** Link colado (YouTube, Drive, MP4); o arquivo de vídeo vale mais que ele. */
   linkMedia: string;
   setLinkMedia: (v: string) => void;
@@ -112,6 +115,7 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
   const [capa, setCapa] = useState<File | null>(null);
   const [previaCapa, setPreviaCapa] = useState<string | null>(null);
   const [media, setMedia] = useState<File | null>(null);
+  const [erroMedia, setErroMedia] = useState<string | null>(null);
   const [linkMedia, setLinkMedia] = useState("");
   const [envio, setEnvio] = useState<{ rotulo: string; pct: number; gravando: boolean } | null>(null);
   const [nomePerfil, setNomePerfil] = useState("");
@@ -138,7 +142,14 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
     },
     [recortarCapa],
   );
-  const porMedia = useCallback((f: File | null) => setMedia(f), []);
+  const ultimaMedia = useRef<File | null>(null);
+  const porMedia = useCallback(async (f: File | null) => {
+    ultimaMedia.current = f;
+    const recusa = f ? await conferirArquivoVideo(f) : null;
+    if (ultimaMedia.current !== f) return; // outra escolha chegou enquanto este era lido
+    setErroMedia(recusa);
+    setMedia(recusa ? null : f);
+  }, []);
   const trocarParticipante = useCallback((i: number, v: string) => {
     setParticipantes((lista) => lista.map((p, idx) => (idx === i ? v : p)));
   }, []);
@@ -250,11 +261,12 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
   }, []);
   const recarregarCatalogo = useCallback(() => setTentativa((n) => n + 1), []);
 
-  // Catálogo inteiro (mesma leitura e mesmo mapeamento da tela de hoje, ~linha 802).
+  // Catálogo inteiro (mesmo mapeamento da tela de hoje, ~linha 802), COM as pendentes: "Material Antigo"
+  // nasce pendente e, sem elas, quem lançou a música não a achava para vincular o clipe.
   useEffect(() => {
     let vivo = true;
     setCarregandoCatalogo(true);
-    fetch("/api/empire-play/musicas")
+    fetch("/api/empire-play/musicas?pendentes=1")
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -329,7 +341,7 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
 
   return {
     participantes, trocarParticipante, adicionarParticipante, tirarParticipante, artistasConhecidos, descricao, setDescricao,
-    capa, previaCapa, porCapa, recorte, media, porMedia, linkMedia, setLinkMedia, envio, enviando, erro, sucesso, resumo,
+    capa, previaCapa, porCapa, recorte, media, porMedia, erroMedia, linkMedia, setLinkMedia, envio, enviando, erro, sucesso, resumo,
     pedirConfirmacao, fecharResumo, publicar,
     materialAntigo, setMaterialAntigo, dataAntiga, setDataAntiga, artista, setArtista, artistasDoJogador,
     carregandoPerfil, titulo, setTitulo, categoria, trocarCategoria, musicas, limite, adicionarMusica, removerMusica, catalogo,

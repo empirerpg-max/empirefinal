@@ -21,7 +21,7 @@ const DADOS = {
   '/api/artistas/meus-nomes': { success: true, data: [ARTISTA] },
   // Sem artista vinculado a Gestão só diz "Vincule um artista" e nada do formulário aparece.
   '/api/user/me': { success: true, data: { artistName: ARTISTA, associatedArtists: [ARTISTA, OUTRO] } },
-  // Função: o roteiro troca o catálogo e a falha por cena (Tarefa 6).
+  // Pede COM as pendentes (caso Obsession). Função: o roteiro troca o catálogo e a falha por cena (Tarefa 6).
   '/api/empire-play/musicas': () => CATALOGO,
   '/api/gestao/musicas-em-chart': { success: true, data: [] },
   '/api/editar': { success: true, data: [] },
@@ -371,6 +371,7 @@ const PASTA_CAPTURAS = '/tmp/claude-0/s/253496071027/scratchpad/fase8';
 const ID_DRIVE = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const LINK_DRIVE = `https://drive.google.com/file/d/${ID_DRIVE}/view?usp=drivesdk`;
 const json = (corpo, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+const AVI = { name: 'clipe.avi', mimeType: 'video/avi', buffer: Buffer.from('RIFF1234AVI ') };
 const MP4 = { name: 'clipe.mp4', mimeType: 'video/mp4', buffer: Buffer.from('video-de-mentira') };
 const CAPA = { name: 'capa.jpg', mimeType: 'image/jpeg', buffer: PNG1 };
 
@@ -503,7 +504,13 @@ async function secaoPublicar(tema) {
     await page.waitForTimeout(400);
 
     // arquivo do vídeo
+    // Caso Obsession: AVI não toca no app — recusado na escolha, dizendo o que fazer, e nada fica selecionado.
+    await tela.getByLabel('Selecionar o arquivo de vídeo').setInputFiles(AVI);
+    checar(await tela.locator('[data-erro="formato-video"]').waitFor({ timeout: 4000 }).then(() => true, () => false)
+      && /Converta para MP4/.test(await tela.locator('[data-erro="formato-video"]').innerText())
+      && (await tela.getByText('Selecionado: clipe.avi').count()) === 0, 'arquivo AVI é recusado na escolha, com o que fazer');
     await tela.getByLabel('Selecionar o arquivo de vídeo').setInputFiles(MP4);
+    checar(await tela.locator('[data-erro="formato-video"]').waitFor({ state: 'detached', timeout: 4000 }).then(() => true, () => false), 'escolher um MP4 depois tira o aviso de formato');
     checar((await tela.innerText()).includes('Selecionado: clipe.mp4'), 'o arquivo de vídeo escolhido aparece como "Selecionado: clipe.mp4"');
     const link = tela.getByRole('textbox', { name: 'Arquivo ou Link do Vídeo (YouTube / Drive)' });
     checar((await link.count()) === 1, 'o campo do link tem rótulo acessível');

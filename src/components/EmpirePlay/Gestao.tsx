@@ -518,6 +518,8 @@ export const Gestao: React.FC<{
 
   // Músicas do catálogo para seleção
   const [catalogSongs, setCatalogSongs] = useState<ExistingTrack[]>([]);
+  // Só para escolher a música de um vídeo: inclui as pendentes ("Material Antigo" nasce pendente)
+  const [songsParaVideo, setSongsParaVideo] = useState<ExistingTrack[]>([]);
   // Músicas em chart (aba Pontos) — usadas na busca de faixa existente do álbum
   const [musicasEmChart, setMusicasEmChart] = useState<MusicaEmChart[]>([]);
   // Álbuns já lançados — usados na busca de "qual álbum substituir"
@@ -544,6 +546,12 @@ export const Gestao: React.FC<{
     if (meus.size === 0) return [];
     return catalogSongs.filter((s) => s.artist && meus.has(s.artist.toLowerCase()));
   }, [catalogSongs, profile]);
+  const mySongsParaVideo = useMemo(() => {
+    const meus = new Set((profile?.associatedArtists || []).map((a) => a.toLowerCase()));
+    // Se a lista com as pendentes não carregou, fica a de sempre.
+    const lista = songsParaVideo.length > 0 ? songsParaVideo : catalogSongs;
+    return lista.filter((s) => s.artist && meus.has(s.artist.toLowerCase()));
+  }, [songsParaVideo, catalogSongs, profile]);
 
   // Músicas em chart (aba Pontos) só dos artistas que o jogador controla —
   // usado na busca de faixa existente pra compor um álbum.
@@ -815,6 +823,14 @@ export const Gestao: React.FC<{
         setCatalogSongs(formatted);
       })
       .catch((err) => console.error("Erro ao carregar catálogo:", err));
+
+    fetch("/api/empire-play/musicas?pendentes=1")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!isMounted || !Array.isArray(data?.data)) return;
+        setSongsParaVideo(data.data.map((s: any) => ({ id: s.id, title: s.title, artist: s.artist, capaUrl: s.coverUrl || "" })));
+      })
+      .catch((err) => console.error("Erro ao carregar músicas para o vídeo:", err));
 
     // Buscar músicas em chart (aba Pontos) — usado na busca de faixas do álbum
     fetch("/api/gestao/musicas-em-chart")
@@ -2557,7 +2573,7 @@ export const Gestao: React.FC<{
                     />
                     {musicaVinculadaQuery.trim().length > 0 && (
                       <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
-                        {myCatalogSongs
+                        {mySongsParaVideo
                           .filter((s) => {
                             const q = musicaVinculadaQuery.trim().toLowerCase();
                             const jaSelecionada = musicasVinculadas.some((m) => m.id === s.id);
@@ -2581,7 +2597,7 @@ export const Gestao: React.FC<{
                               <span className="font-bold">{s.artist}</span> - {s.title}
                             </button>
                           ))}
-                        {myCatalogSongs.filter((s) => {
+                        {mySongsParaVideo.filter((s) => {
                           const q = musicaVinculadaQuery.trim().toLowerCase();
                           const jaSelecionada = musicasVinculadas.some((m) => m.id === s.id);
                           return (

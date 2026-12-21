@@ -909,6 +909,15 @@ async function despacharApi(
       );
     }
     response = await restaurarTopicoExcluidoController(request);
+  } else if (url.pathname === "/api/editar/video") {
+    if (request.method !== "PUT") {
+      return new Response(JSON.stringify({ success: false, error: "Use PUT." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { trocarMidiaDoVideoController } = await import("../controllers/videoEditarController");
+    response = await trocarMidiaDoVideoController(request);
   } else if (isEditarPath) {
     if (request.method === "GET") {
       response = await getReleasesForEditController(request);

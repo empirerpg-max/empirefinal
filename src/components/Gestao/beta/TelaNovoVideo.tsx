@@ -15,6 +15,7 @@ import { AREA_EDITOR, BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Sec
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { CATEGORIAS_COM_PROGRAMA_EMPIRE_TV, CATEGORIAS_VIDEO } from "@/lib/gestao/novoVideo";
+import { TEXTO_FORMATOS_VIDEO } from "@/lib/formatoVideo";
 import { MAX_PARTICIPANTES, useNovoVideo } from "./useNovoVideo";
 
 type Qual = "artista" | "categoria" | "musicas" | null;
@@ -349,6 +350,8 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
                 <span className="min-w-0 truncate">Selecionar o arquivo de vídeo</span>
               </label>
             </div>
+            <p className="break-words text-[12px] text-texto-secundario">Formatos: {TEXTO_FORMATOS_VIDEO}.</p>
+            {e.erroMedia && <p role="alert" data-erro="formato-video" className="break-words text-[13px] font-bold text-texto-perigo">{e.erroMedia}</p>}
             {e.media && (
               <div className="flex min-w-0 items-center gap-2">
                 <p className="min-w-0 flex-1 truncate text-[13px] text-texto-secundario">Selecionado: {e.media.name}</p>

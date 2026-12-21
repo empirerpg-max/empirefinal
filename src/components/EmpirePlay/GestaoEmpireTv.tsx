@@ -71,7 +71,7 @@ export function GestaoEmpireTv() {
     }
     const timer = setTimeout(() => {
       setBuscando(true);
-      fetch(`/api/empire-play/musicas?q=${encodeURIComponent(buscaQuery.trim())}`)
+      fetch(`/api/empire-play/musicas?pendentes=1&q=${encodeURIComponent(buscaQuery.trim())}`)
         .then((r) => r.json())
         .then((data) => {
           const lista: any[] = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];

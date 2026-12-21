@@ -1432,6 +1432,12 @@ export async function getEmpirePlayHomeController(): Promise<Response> {
 /**
  * GET /api/empire-play/musicas
  * Lê a aba Musicas com suporte a busca textual e filtro por artista/mês.
+ *
+ * `?pendentes=1` inclui as músicas pendentes — só para ESCOLHER a música de um
+ * clipe. "Material Antigo" nasce sempre pendente, então sem isto o jogador não
+ * achava a própria música e vinculava o clipe numa errada (caso "Obsession",
+ * 12/2026). A pendente vai só com id, título, artista e capa: nada de áudio ou
+ * letra do que ainda não foi lançado. Sem o parâmetro, nada muda (Fórum etc.).
  */
 export async function getEmpirePlayMusicasController(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -1454,9 +1460,19 @@ export async function getEmpirePlayMusicasController(request: Request): Promise<
     // Faixa "Pendente" (Sim) nunca aparece no Fórum — só existe internamente
     // até alguém decidir lançar oficialmente nos charts (mesma regra já
     // aplicada na playlist Hot, ver getEmpirePlayHomeController).
+    const ehPendente = (rec: SheetRecord) => (getValue(rec, ["pendente"]) || "").trim().toLowerCase() === "sim";
     let items = records
-      .filter((rec) => (getValue(rec, ["pendente"]) || "").trim().toLowerCase() !== "sim")
+      .filter((rec) => !ehPendente(rec))
       .map((rec, idx) => buildCleanItem("Musicas", rec, idx));
+
+    if (url.searchParams.get("pendentes") === "1") {
+      items = items.concat(
+        records.filter(ehPendente).map((rec, idx) => {
+          const { id, title, artist, coverUrl } = buildCleanItem("Musicas", rec, idx);
+          return { id: `pendente_${id}`, title, artist, coverUrl, pendente: true } as unknown as EmpirePlayCleanItem;
+        }),
+      );
+    }
 
     if (filterArtist) {
       items = items.filter((item) => itemMatchesArtist(item, filterArtist));
