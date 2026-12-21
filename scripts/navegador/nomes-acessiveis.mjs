@@ -39,7 +39,8 @@ const medir = (raiz) => {
     if ((el.getAttribute('aria-label') || '').trim()) return true;
     const lb = el.getAttribute('aria-labelledby');
     if (lb && rotuloPorId(lb)) return true;
-    if (el.id && [...document.querySelectorAll('label[for]')].some((l) => l.htmlFor === el.id)) return true;
+    // <label for> só nomeia com texto (ou aria-label) de verdade: label vazio não nomeia nada
+    if (el.id && [...document.querySelectorAll('label[for]')].some((l) => l.htmlFor === el.id && (texto(l) || (l.getAttribute('aria-label') || '').trim()))) return true;
     if (el.closest('label')) return true;
     return !!(el.getAttribute('title') || '').trim();
   };
@@ -85,6 +86,7 @@ async function prova(browser) {
     <button><svg width="10" height="10"></svg><span class="sr-only">Enviar</span></button>
     </div>
     <div id="sr-vazio"><button><span class="sr-only"></span><svg width="10" height="10"></svg></button></div>
+    <div id="label-vazio"><label for="lv"></label><input id="lv"></div>
     <div id="ruim"><p>Data do programa</p>
     <input type="date"><textarea></textarea>
     <button><svg width="10" height="10"></svg></button></div>`);
@@ -97,6 +99,8 @@ async function prova(browser) {
   confere('botão só-ícone', ruim.botoes.length === 1 && ruim.botoes[0].startsWith('button'), ruim.botoes);
   const vazio = await conferirNomesAcessiveis(page, { tela: 'prova-sr-vazio', raiz: '#sr-vazio' });
   confere('.sr-only vazio, sem outro nome: 1 achado', vazio.botoes.length === 1 && vazio.campos.length === 0, vazio);
+  const lv = await conferirNomesAcessiveis(page, { tela: 'prova-label-vazio', raiz: '#label-vazio' });
+  confere('<label for> de texto vazio não nomeia: 1 achado', lv.campos.length === 1 && lv.botoes.length === 0, lv);
   await page.close();
   console.log(ok ? 'PROVA OK' : 'PROVA FALHOU');
   return ok;
