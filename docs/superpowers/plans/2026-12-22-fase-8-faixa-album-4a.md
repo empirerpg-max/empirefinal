@@ -66,7 +66,7 @@ seu teste na tarefa dona:
 
 ---
 
-### Tarefa 1: Linha de base e as regras puras
+### Task 1: Linha de base e as regras puras
 
 **Files:**
 - Create: `src/lib/gestao/faixaAlbum.ts`, `src/lib/gestao/faixaAlbum.test.ts`
@@ -155,7 +155,7 @@ git commit -m "fase 8 4a: regras puras da faixa de álbum e a trava de paridade 
 
 ---
 
-### Tarefa 2: O desvio e o esqueleto da tela
+### Task 2: O desvio e o esqueleto da tela
 
 **Files:**
 - Create: `src/components/Gestao/beta/TelaFaixaAlbum.tsx`,
@@ -228,7 +228,7 @@ Mutação: trocar a marca na tela → FALHA limpa, saída 1.
 
 ---
 
-### Tarefa 3: Passo 1 — escolher a faixa
+### Task 3: Passo 1 — escolher a faixa
 
 **Files:** Modify: `TelaFaixaAlbum.tsx`, `useFaixaAlbum.ts`, `gestao-faixa-album.mjs`
 
@@ -268,7 +268,7 @@ histórico própria (`useHistoryOverlay`), para o voltar levar à lista.
 
 ---
 
-### Tarefa 4: Passo 2 — tipos, foco e participantes
+### Task 4: Passo 2 — tipos, foco e participantes
 
 **Files:** Modify: `TelaFaixaAlbum.tsx`, `useFaixaAlbum.ts`, `gestao-faixa-album.mjs`
 
@@ -299,7 +299,7 @@ histórico própria (`useHistoryOverlay`), para o voltar levar à lista.
 
 ---
 
-### Tarefa 5: Arquivos — capa e áudio
+### Task 5: Arquivos — capa e áudio
 
 **Files:** Modify: `TelaFaixaAlbum.tsx`, `useFaixaAlbum.ts`, `gestao-faixa-album.mjs`
 
@@ -322,7 +322,7 @@ resposta segurada por `page.route` o navegador não emite `upload.onprogress`
 
 ---
 
-### Tarefa 6: Extras — letra e botões do tópico
+### Task 6: Extras — letra e botões do tópico
 
 **Files:** Modify: `TelaFaixaAlbum.tsx`, `useFaixaAlbum.ts`, `gestao-faixa-album.mjs`
 
@@ -341,7 +341,7 @@ Código único começa com eles vazios e a tela não quebra (Review Focus 1, pri
 
 ---
 
-### Tarefa 7: Publicar — confirmação, trava, POST e o depois
+### Task 7: Publicar — confirmação, trava, POST e o depois
 
 **Files:** Modify: `TelaFaixaAlbum.tsx`, `useFaixaAlbum.ts`, `faixaAlbum.ts`,
 `faixaAlbum.test.ts`, `gestao-faixa-album.mjs`
@@ -394,7 +394,7 @@ pendentes e mostra "Faixa lançada com sucesso!" na própria tela, com o formul�
 
 ---
 
-### Tarefa 8: As cenas nas auditorias
+### Task 8: As cenas nas auditorias
 
 **Files:** Modify: `scripts/navegador/cenas-beta.mjs`,
 `scripts/navegador/dados-editor-2-3.mjs`
@@ -430,7 +430,7 @@ herdada, com o número.
 
 ---
 
-### Tarefa 9: O menu Criar — destino do "Sincronizar letra" e as expectativas dos roteiros
+### Task 9: O menu Criar — destino do "Sincronizar letra" e as expectativas dos roteiros
 
 **Files:** Modify: `src/lib/casca/criar.ts`, `scripts/casca-criar.test.ts`,
 `scripts/navegador/casca-beta.mjs`, `scripts/navegador/casca-1c.mjs`
@@ -475,7 +475,7 @@ Mutação: devolver o destino antigo do `letra` → FALHA limpa.
 
 ---
 
-### Tarefa 10: Fechamento — esteira, catracas e os números
+### Task 10: Fechamento — esteira, catracas e os números
 
 **Files:** Modify: `scripts/conferir-tv.sh`,
 `docs/superpowers/projetos/telas-antigas-no-beta.md`,
