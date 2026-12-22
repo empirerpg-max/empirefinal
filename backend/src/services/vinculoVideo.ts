@@ -43,7 +43,7 @@ export async function resolverLinhaEdicaoCharts(
   musicaVinculada: string,
 ): Promise<{ titulo: string; codigoUnico: string } | null> {
   const nomeNosCharts = normalizeComparison(musicaVinculada);
-  const rows = await googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS");
+  const rows = await googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "A1:BD20000");
   const idxTitulo = rows.findIndex((r, i) => i > 0 && normalizeComparison(r[1] || "") === nomeNosCharts);
   if (idxTitulo > 0) {
     // BD vazio (fórmula que não calculou): o código da linha é o que a fórmula daria.
@@ -51,11 +51,11 @@ export async function resolverLinhaEdicaoCharts(
     return { titulo: (rows[idxTitulo][1] || "").trim(), codigoUnico: codigo };
   }
   try {
-    const musicasRows = await googleSheetsService.principal.readValues("Musicas");
+    const musicasRows = await googleSheetsService.principal.readValues("Musicas", "H1:Z20000");
     const porTituloMusicas = musicasRows
       .slice(1)
-      .find((r) => normalizeComparison(r[7] || "") === nomeNosCharts);
-    const codigoUnicoMusicas = porTituloMusicas ? (porTituloMusicas[25] || "").trim() : "";
+      .find((r) => normalizeComparison(r[0] || "") === nomeNosCharts);
+    const codigoUnicoMusicas = porTituloMusicas ? (porTituloMusicas[18] || "").trim() : "";
     if (!codigoUnicoMusicas) return null;
     const porCodigo = rows.slice(1).find((r) => (r[55] || "").trim() === codigoUnicoMusicas);
     return porCodigo

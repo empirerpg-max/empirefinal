@@ -41,6 +41,8 @@ const base = BASE_PADRAO;
 await conferirServidorNoDist(base);
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
+// TEMA=escuro ou TEMA=claro roda só um (o roteiro inteiro passa de 9 min; em duas metades dá para paralelizar).
+const TEMAS = process.env.TEMA ? [process.env.TEMA] : ['escuro', 'claro'];
 const falhas = [];
 let oks = 0;
 
@@ -84,7 +86,7 @@ async function olhar({ tema, versao, url, esperaNova, nota }) {
   await ctx.close();
 }
 
-for (const tema of ['escuro', 'claro']) {
+for (const tema of TEMAS) {
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=video', esperaNova: true, nota: 'a tela nova do Beta' });
   await olhar({ tema, versao: 'anterior', url: '/empire-play/gestao?tab=video', esperaNova: false, nota: 'versão anterior: a tela de hoje' });
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=musica', esperaNova: false, nota: 'música é a outra tela' });
@@ -98,7 +100,7 @@ for (const tema of ['escuro', 'claro']) {
 }
 
 // A tela de MÚSICA continua sendo a de música (a nova de vídeo não a roubou).
-for (const tema of ['escuro', 'claro']) {
+for (const tema of TEMAS) {
   const { page, ctx } = await abrir(tema, 'beta', '/empire-play/gestao?tab=musica');
   const musica = await page.locator(MARCA_MUSICA).waitFor({ timeout: 20000 }).then(() => true, () => false);
   const video = (await page.locator(MARCA).count()) > 0;
@@ -203,7 +205,7 @@ async function secaoVideo(tema) {
     await ctx.close();
   }
 }
-for (const tema of ['escuro', 'claro']) await secaoVideo(tema);
+for (const tema of TEMAS) await secaoVideo(tema);
 
 // ---- Tarefas 5 e 6: interruptor do programa e músicas vinculadas -----------------------------
 async function escolherCategoria(page, tela, nome) {
@@ -363,7 +365,7 @@ async function programaEMusicas(tema) {
     await ctx.close();
   }
 }
-for (const tema of ['escuro', 'claro']) await programaEMusicas(tema);
+for (const tema of TEMAS) await programaEMusicas(tema);
 
 // ---- Tarefas 7 e 8: participantes, descrição, capa 16:9, arquivo do vídeo e Publicar ----------
 const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -790,7 +792,7 @@ async function secaoPublicar(tema) {
     await ctx.close();
   }
 }
-for (const tema of ['escuro', 'claro']) await secaoPublicar(tema);
+for (const tema of TEMAS) await secaoPublicar(tema);
 
 await browser.close();
 if (falhas.length) {

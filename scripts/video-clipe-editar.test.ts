@@ -13,7 +13,7 @@ const linhaCom = (c: Record<string, string>, tam = 60) => { const l = Array(tam)
 const planilha = {
   readValues: async (aba: string, intervalo?: string) => {
     const m = /^([A-Z]+)(\d+):\1\2$/.exec(intervalo ?? "");
-    return m ? [[abas[aba][+m[2] - 1]?.[col(m[1])] ?? ""]] : abas[aba].map((l) => [...l]);
+    return m ? [[abas[aba][+m[2] - 1]?.[col(m[1])] ?? ""]] : abas[aba].map((l) => l.slice(/^[A-Z]+1:/.test(intervalo ?? "") ? col(intervalo!.match(/^[A-Z]+/)![0]) : 0));
   },
   updateValues: async (aba: string, intervalo: string, valores: string[][]) => {
     const m = /^([A-Z]+)(\d+)/.exec(intervalo)!;
@@ -136,4 +136,10 @@ test("título de vídeo: não repete, não perde e não troca o artista digitado
   expect(tituloDeVideoComArtista("Vidro", "Ana - Velho", "An")).toBe("Ana - Vidro");
   expect(tituloDeVideoComArtista("Ana & Bia - Vidro", "Ana - Velho", "Ana")).toBe("Ana & Bia - Vidro");
   expect(tituloDeVideoComArtista("Vidro", "Velho", "Ana")).toBe("Ana - Vidro");
+});
+test("título que mudou nos charts: acha pela música em Musicas (H) e pelo Código único (Z)", async () => {
+  abas.Musicas.push(linhaCom({ H: "Ashley Spring - Nome Antigo", Z: "EMP001" }));
+  await put({ ...base, musicasVinculadas: ["Ashley Spring - Nome Antigo"] });
+  expect(clipe()[col("U")]).toBe("EMP001");
+  expect(pontos(CERTA)).toEqual(["TRUE", "16/10/2018"]);
 });

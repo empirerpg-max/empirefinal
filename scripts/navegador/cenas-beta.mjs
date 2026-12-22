@@ -25,14 +25,25 @@ async function abrirPeloMenuDoPost(page, id, rotulo, seletorNovo) {
   await page.waitForTimeout(600);
 }
 
-async function comCatalogoDoVideo(page) {
+/**
+ * Espera a entrada da folha/modal TERMINAR antes de medir. Sem isto a auditoria media a folha ainda em opacidade 0
+ * (o relógio de animação do navegador sem tela atrasa ~600 ms) e dava "OK" para a tela de baixo (21/12).
+ */
+export async function esperarEntrada(page) {
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-folha], [role="dialog"]')].every((d) => {
+    for (let e = d; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 1) return false;
+    return true;
+  }), null, { timeout: 10000 });
+}
+
+async function comCatalogoDoVideo(page, esperar = '[data-tela="novo-video"]') {
   await page.route('**/api/empire-play/musicas*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [
     { id: 'm1', title: 'Anti Hero', artist: 'Artista Teste' },
     { id: 'm2', title: 'Lavender Haze', artist: 'Artista Teste' },
     { id: 'm3', title: 'Karma', artist: 'Artista Teste' },
   ] }) }));
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-tela="novo-video"]').waitFor({ timeout: 20000 });
+  await page.locator(esperar).first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(600);
 }
 
@@ -177,7 +188,7 @@ export const TELAS_NOVAS = [
   } })),
   // Caso Obsession (21/12): trocar o arquivo e a música de um clipe publicado, com o aviso de formato à vista.
   ...['trocar-video', 'musica-vinculada'].map((f) => ({ nome: `folha-editor-${f}`, url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
-    await comCatalogoDoVideo(page);
+    await comCatalogoDoVideo(page, '[role="group"][aria-label="Categoria"]');
     await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Vídeos$/ }).click();
     await page.getByRole('button', { name: 'Editar Clipe Teste' }).click();
     await page.getByRole('button', { name: f === 'trocar-video' ? 'Trocar vídeo' : 'Editar música vinculada' }).click();

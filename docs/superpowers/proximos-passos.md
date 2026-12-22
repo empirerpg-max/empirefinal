@@ -47,6 +47,22 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+69. **Lista para ESCOLHER não é lista para MOSTRAR, e o que o jogador publica tem de tocar e
+    ter conserto.** Caso do clipe "Obsession" (Ashley Spring, 21/12), três falhas numa queixa só:
+    (a) o seletor de música do vídeo usava a lista do Fórum, que esconde as pendentes; "Material
+    Antigo" nasce sempre pendente (665 músicas), então a certa não aparecia e o clipe foi para
+    outra. **Seletor de vínculo pede `/api/empire-play/musicas?pendentes=1`**; a lista pública
+    continua sem elas. (b) O envio aceitava qualquer `video/*`, mas o player é o `<video>` do
+    navegador e AVI nunca toca: **formato é barrado na escolha, no envio, no servidor e no link do
+    Drive** (regra única em `src/lib/formatoVideo.ts`). (c) Não havia como corrigir: **todo dado
+    que o jogador grava ao publicar precisa de um caminho de edição** ("Trocar vídeo" e "Música
+    vinculada" no editor). Trocar a música mexe em Music Videos!P e !U E na caixinha de Pontos
+    (sai da errada, entra na certa), num serviço só: `videoEditarController.ts` +
+    `vinculoVideo.ts`. De quebra: editar o título de um clipe apagava o "Artista - " e ele sumia
+    da lista. Travado em `scripts/video-clipe-editar.test.ts`, `src/lib/formatoVideo.test.ts`,
+    `scripts/catalogo-musicas-d1.test.ts` e nos roteiros `editor-2-3` e `gestao-novo-video`.
+    **Processo:** `catracas.sh` em clone raso reprova `original-intocado` sem culpa do código:
+    rodar `git fetch --unshallow` antes.
 68. **Renomear música: todo lugar que guarda o título como texto troca junto, num serviço só.**
     Pedido do dono (20/12): o jogador troca o título de qualquer música (pendente ou não, já no
     chart ou não; ex.: "Track 1" que ganha nome). Mapeado: Musicas!H, Albuns!M, EDIÇÃO CHARTS!B,

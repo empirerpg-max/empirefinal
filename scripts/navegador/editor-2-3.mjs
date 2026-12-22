@@ -246,7 +246,7 @@ try {
     confere(await visivel(fv.getByText(/Converta para MP4/), 3000), 'vídeo: AVI não foi recusado no editor');
     await preencher(T.page, fv.locator('input[type="text"]'), 'https://youtu.be/novo', 'link do vídeo novo');
     await voltar(T.page);
-    confere(!(await visivel(fv, 600)) && await editorAberto(T.page), 'vídeo: voltar devia fechar só a folha Trocar vídeo');
+    confere(await sumiu(fv) && await editorAberto(T.page), 'vídeo: voltar devia fechar só a folha Trocar vídeo');
     await clicar(T.page, T.page.getByRole('button', { name: 'Editar música vinculada' }), 'Editar música vinculada');
     await clicar(T.page, folha(T.page, 'musica-vinculada').locator('[data-musica="p1"]'), 'música pendente (Obsession)');
     confere(catalogo.length > 0 && catalogo.every((c) => c.includes('pendentes=1')), `vídeo: a lista de músicas veio sem as pendentes (${catalogo})`);
