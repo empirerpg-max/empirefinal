@@ -914,3 +914,20 @@ test("post não sorteado não recebe fato do próprio artista", async () => {
   expect((await rodar()).feitos).toBe(1);
   expect(prompts.at(-1)).not.toMatch(/desta semana|não entrou em nenhum chart/);
 });
+
+test("repetição: a frase que o NPC já disse em outro post e a repetida no lote não entram (caso da Samantha, 22/12)", async () => {
+  criarNpcs(20, 1);
+  await criarPost("a", { agoraMs: AGORA - H });
+  for (let i = 1; i <= 20; i++)
+    sqlite
+      .query("INSERT INTO social_comentario_npc (id, post_id, npc_id, texto, resp_a, libera_em_ms, curtidas_npc_total, oculto, denuncias) VALUES (?, 'p-velho', ?, ?, NULL, 1, 0, 0, 0)")
+      .run(`p-velho:npc:${i}`, `npc-${i}`, "só porque você achou ruim eu vou gravar outro igual");
+  resposta = (prompt) => {
+    const ns = [...prompt.matchAll(/^(\d+)\|[FNH]\d\|/gm)].map((m) => Number(m[1]));
+    return ["NOTA 7 POLEMICO n", ...ns.map((n) => (n === 1 ? `${n}|-|só porque você achou ruim eu vou gravar outro igual` : n <= 3 ? `${n}|-|que lindo demais esse post hoje` : `${n}|-|comentário ${"abcdefghij"[n % 10]}${"klmnopqrst"[Math.floor(n / 10) % 10]} legal`))].join("\n");
+  };
+  expect((await rodar()).feitos).toBe(1);
+  const textos = todos<{ texto: string }>("SELECT texto FROM social_comentario_npc WHERE post_id = (SELECT post_id FROM social_npc_post LIMIT 1)").map((r) => r.texto);
+  expect(textos.filter((t) => t.startsWith("só porque"))).toEqual([]);
+  expect(textos.filter((t) => t === "que lindo demais esse post hoje")).toHaveLength(1);
+});

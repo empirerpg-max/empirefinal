@@ -182,6 +182,8 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
   const sugestoes = rede ? sugestoesSigaTambem(profiles as PerfilSocialApi[], rede, nomeCanonico) : [];
   const abrirConfigurar = () => void navigate({ to: "/social/perfis", search: { artista: nomeCanonico, rede: rede ?? undefined } } as never);
   const ofereceSeguir = !!perfil && seguir.oferece(nomeCanonico, perfil.telegramId);
+  // só depois de o contexto e a escolha salva estarem lidos, para o aviso não piscar no carregamento
+  const semSeguir = perfil && !ofereceSeguir && social.contexto.isSuccess && social.salvoComo !== null ? seguir.motivoSemSeguir(nomeCanonico, perfil.telegramId) : null;
 
   return (
     <main data-tela="social-perfil" data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px] pb-32">
@@ -259,12 +261,30 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
                   {seguir.segue(nomeCanonico, rede) ? "Seguindo" : "Seguir"}
                 </button>
               )}
+              {semSeguir && (
+                <button
+                  type="button"
+                  data-seguir-indisponivel=""
+                  aria-disabled="true"
+                  aria-describedby="motivo-sem-seguir"
+                  onClick={() => (semSeguir.tentarDeNovo ? semSeguir.tentarDeNovo() : toast(semSeguir.texto))}
+                  className={`min-h-11 rounded-full border border-linha bg-superficie-1 px-6 text-[14px] font-bold text-texto-secundario ${CLASSE_TOQUE}`}
+                >
+                  Seguir
+                </button>
+              )}
               <Link to="/artistas/$nome" params={{ nome: nomeCanonico }} className={`grid min-h-11 place-items-center rounded-full bg-superficie-2 px-6 text-[14px] font-bold text-foreground ${CLASSE_TOQUE}`}>
                 Ver artista
               </Link>
             </>
           )}
         </div>
+
+        {semSeguir && !meuArtista && !midia && (
+          <p id="motivo-sem-seguir" data-motivo-sem-seguir="" className="mx-4 mt-1 break-words text-center text-[12px] text-texto-secundario">
+            {semSeguir.texto}
+          </p>
+        )}
 
         <div className="mt-4">
           {perfisDoArtista.length > 0 && (
