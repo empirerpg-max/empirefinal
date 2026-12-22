@@ -5,7 +5,7 @@
 import { getCatalogoDb } from "./catalogoDbService";
 import { garantirTabelasSocial, lerPerfilDoD1 } from "./socialDbService";
 import {
-  baseDeSeguidores,
+  taxaDeCurtidas,
   CONFIG_NPC_PADRAO,
   metaEngajamento,
   type ConfigNpc,
@@ -28,7 +28,7 @@ function curvaValida(v: unknown): [number, number][] | null {
   for (const p of v) {
     if (!Array.isArray(p) || p.length !== 2) return null;
     const [x, y] = p;
-    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || y > 100) return null;
+    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y <= 0 || y > 1) return null;
     pontos.push([x, y]);
   }
   return pontos.sort((a, b) => a[0] - b[0]);
@@ -36,7 +36,7 @@ function curvaValida(v: unknown): [number, number][] | null {
 
 /** Config viva (KV `ia-social-config`) mesclada sobre o padrão; campo inválido cai no padrão. Nunca lança. */
 export async function lerConfigNpc(): Promise<ConfigNpc> {
-  const padrao: ConfigNpc = { ...CONFIG_NPC_PADRAO, curvaSeguidores: CONFIG_NPC_PADRAO.curvaSeguidores.map((p) => [...p] as [number, number]) };
+  const padrao: ConfigNpc = { ...CONFIG_NPC_PADRAO, curvaTaxaCurtidas: CONFIG_NPC_PADRAO.curvaTaxaCurtidas.map((p) => [...p] as [number, number]) };
   try {
     const cru = await kv()?.get(CHAVE_CONFIG);
     const o = cru ? JSON.parse(cru) : null;
@@ -44,7 +44,7 @@ export async function lerConfigNpc(): Promise<ConfigNpc> {
     const c = o as Record<string, unknown>;
     return {
       ligado: typeof c.ligado === "boolean" ? c.ligado : padrao.ligado,
-      curvaSeguidores: curvaValida(c.curvaSeguidores) ?? padrao.curvaSeguidores,
+      curvaTaxaCurtidas: curvaValida(c.curvaTaxaCurtidas) ?? padrao.curvaTaxaCurtidas,
       chamadasDiaMax: numPositivo(c.chamadasDiaMax, padrao.chamadasDiaMax),
       postsPorRodada: numPositivo(c.postsPorRodada, padrao.postsPorRodada),
       probTreplica: typeof c.probTreplica === "number" && c.probTreplica >= 0 && c.probTreplica <= 1 ? c.probTreplica : padrao.probTreplica,
@@ -57,24 +57,25 @@ export async function lerConfigNpc(): Promise<ConfigNpc> {
 
 /**
  * Grava a meta de engajamento de NPC do post (uma linha, 1 escrita). Sem efeito com `modo="nenhum"` ou
- * com a config desligada. `rnd` (padrão Math.random) existe para o teste ser determinístico.
+ * com a config desligada (checada ANTES de ler o perfil). `seguidores` (se quem chama já leu o perfil)
+ * evita ler de novo. `rnd` (padrão Math.random) existe para o teste ser determinístico.
  */
 export async function registrarNpcDoPost(
-  a: { postId: string; modo: ModoNpc; artista: string; rede: string; agoraMs: number },
+  a: { postId: string; modo: ModoNpc; artista: string; rede: string; agoraMs: number; seguidores?: number },
   rnd: () => number = Math.random,
 ): Promise<void> {
   if (a.modo !== "fa" && a.modo !== "fa_hater") return;
   const cfg = await lerConfigNpc();
   if (!cfg.ligado) return;
   await garantirTabelasSocial();
-  const perfil = await lerPerfilDoD1(a.artista, a.rede);
-  const seguidores = perfil?.contagens.seguidores ?? 0;
+  const seguidores = a.seguidores ?? (await lerPerfilDoD1(a.artista, a.rede))?.contagens.seguidores ?? 0;
   const impacto = 5;
   const meta = metaEngajamento({
-    base: baseDeSeguidores(seguidores, cfg.curvaSeguidores),
+    seguidores,
+    taxa: taxaDeCurtidas(seguidores, cfg.curvaTaxaCurtidas),
     impacto,
     sorte: 0.7 + rnd() * 0.6,
-    sorteLikes: 8 + rnd() * 17,
+    razaoComentarios: 8 + rnd() * 17,
   });
   const d = getCatalogoDb();
   if (!d) throw new Error("Banco do catálogo (D1) indisponível.");

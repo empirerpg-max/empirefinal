@@ -5,8 +5,8 @@ export type ModoNpc = "nenhum" | "fa" | "fa_hater";
 
 export interface ConfigNpc {
   ligado: boolean;
-  /** Pontos [seguidores, base 0..100], em ordem crescente de seguidores. */
-  curvaSeguidores: [number, number][];
+  /** Pontos [seguidores, taxa de curtidas (fração)], em ordem crescente de seguidores. */
+  curvaTaxaCurtidas: [number, number][];
   chamadasDiaMax: number;
   postsPorRodada: number;
   probTreplica: number;
@@ -15,12 +15,12 @@ export interface ConfigNpc {
 
 export const CONFIG_NPC_PADRAO: ConfigNpc = {
   ligado: false,
-  curvaSeguidores: [
-    [0, 5],
-    [1_000, 15],
-    [10_000, 35],
-    [100_000, 60],
-    [1_000_000, 90],
+  curvaTaxaCurtidas: [
+    [100, 0.12],
+    [1_000, 0.08],
+    [10_000, 0.05],
+    [100_000, 0.03],
+    [1_000_000, 0.015],
   ],
   chamadasDiaMax: 200,
   postsPorRodada: 5,
@@ -31,14 +31,14 @@ export const CONFIG_NPC_PADRAO: ConfigNpc = {
 const HORA_MS = 3_600_000;
 const lg = (x: number) => Math.log10(Math.max(0, x) + 1);
 
-/** Interpolação linear em log10(x+1), com clamp nas pontas, resultado inteiro. */
+/** Interpolação linear em log10(x+1), presa nas pontas, sem arredondar. */
 function interpolarLog(x: number, pontos: [number, number][]): number {
   if (pontos.length === 0) return 0;
   const lx = lg(Number.isFinite(x) ? x : 0);
   const primeiro = pontos[0]!;
   const ultimo = pontos[pontos.length - 1]!;
-  if (lx <= lg(primeiro[0])) return Math.round(primeiro[1]);
-  if (lx >= lg(ultimo[0])) return Math.round(ultimo[1]);
+  if (lx <= lg(primeiro[0])) return primeiro[1];
+  if (lx >= lg(ultimo[0])) return ultimo[1];
   for (let i = 1; i < pontos.length; i++) {
     const [x0, y0] = pontos[i - 1]!;
     const [x1, y1] = pontos[i]!;
@@ -46,34 +46,39 @@ function interpolarLog(x: number, pontos: [number, number][]): number {
     const l1 = lg(x1);
     if (lx <= l1) {
       const t = l1 === l0 ? 1 : (lx - l0) / (l1 - l0);
-      return Math.round(y0 + (y1 - y0) * t);
+      return y0 + (y1 - y0) * t;
     }
   }
-  return Math.round(ultimo[1]);
+  return ultimo[1];
 }
 
-/** Base de engajamento (0 a 100) a partir dos seguidores. */
-export function baseDeSeguidores(seguidores: number, curva: [number, number][]): number {
-  return Math.max(0, Math.min(100, interpolarLog(seguidores, curva)));
+/** Taxa de curtidas (fração dos seguidores) a partir dos seguidores; curva vazia = 0. */
+export function taxaDeCurtidas(seguidores: number, curva: [number, number][]): number {
+  return Math.max(0, interpolarLog(seguidores, curva));
 }
 
-/** Meta de comentários (3..100) e curtidas de NPC de um post (spec §6). */
+const fin = (n: number) => (Number.isFinite(n) ? n : 0);
+
+/** Meta de curtidas e comentários de NPC de um post (spec §6): parte dos seguidores. */
 export function metaEngajamento(a: {
-  base: number;
+  seguidores: number;
+  taxa: number;
   impacto: number;
   sorte: number;
-  sorteLikes: number;
+  razaoComentarios: number;
 }): { comentarios: number; curtidas: number } {
-  const fator = 0.4 + a.impacto * 0.12;
-  const bruto = Math.round(a.base * fator * a.sorte);
-  const comentarios = Math.max(3, Math.min(100, bruto));
-  const curtidas = Math.round(comentarios * a.sorteLikes * (a.impacto >= 7 ? 1.5 : 1));
+  const seguidores = Math.max(0, fin(a.seguidores));
+  const fator = 0.6 + fin(a.impacto) * 0.08;
+  const bruto = Math.round(seguidores * Math.max(0, fin(a.taxa)) * fator * Math.max(0, fin(a.sorte)));
+  const curtidas = Math.max(0, Math.min(bruto, Math.floor(seguidores * 0.25)));
+  const razao = fin(a.razaoComentarios) > 0 ? a.razaoComentarios : 10;
+  const comentarios = Math.max(Math.min(3, curtidas), Math.min(100, Math.round(curtidas / razao)));
   return { comentarios, curtidas };
 }
 
-/** Quantos comentários pedir à IA (um pouco acima da base, já que parte se perde). */
-export function tetoPedido(base: number): number {
-  return Math.min(100, Math.round(base * 1.3) + 10);
+/** Quantos comentários pedir à IA: o máximo plausível (impacto 10, sorte 1,3, 1 comentário a cada 8 curtidas). */
+export function tetoPedido(seguidores: number, taxa: number): number {
+  return metaEngajamento({ seguidores, taxa, impacto: 10, sorte: 1.3, razaoComentarios: 8 }).comentarios;
 }
 
 // Marcos [horas, fração acumulada]: 40% em 2 h, 70% em 6 h, 90% em 14 h, 100% em 24 h.

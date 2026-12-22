@@ -13,6 +13,7 @@ const { issueSessionToken } = await import(R + "services/sessionService.ts");
 const C = await import(R + "controllers/socialController.ts");
 const S = await import(R + "services/socialDbService.ts");
 const N = await import(R + "services/socialNpcDb.ts");
+const E = await import("../src/lib/social/npc/engajamento");
 
 type Aba = string[][];
 let abas: Record<string, Aba>;
@@ -51,6 +52,8 @@ beforeEach(async () => {
   expect(r.conferido).toBe(true);
   await S.definirLeituraSocialNoD1(true);
   S._zerarCacheSocialParaTeste();
+  // 100 curtidas reais => 1.500 seguidores (peso C = 15) para a Nova Valente
+  sqlite.query("INSERT OR REPLACE INTO social_contador (artista, rede, posts, curtidas, comentarios, reposts) VALUES ('nova valente', 'twitter', 0, 100, 0, 0)").run();
 });
 
 const criar = async (campos: Record<string, unknown>) => {
@@ -67,8 +70,6 @@ const npcDe = (id: string) => sqlite.query("SELECT * FROM social_npc_post WHERE 
 const contadores = () => JSON.stringify(sqlite.query("SELECT * FROM social_contador ORDER BY artista, rede").all());
 
 test("post com modo fa grava social_npc_post com curtidas > 0 e nenhum contador sobe", async () => {
-  const antes = await criar({}); // sem NPC: só para o contador de posts subir uma vez
-  const cAntes = contadores();
   const r = await criar({ npc_modo: "fa" });
   expect(r.ok).toBe(true);
   const npc = npcDe(r.id)!;
@@ -76,16 +77,27 @@ test("post com modo fa grava social_npc_post com curtidas > 0 e nenhum contador 
   expect(Number(npc.curtidas_total)).toBeGreaterThan(0);
   expect(Number(npc.comentarios_total)).toBeGreaterThanOrEqual(3);
   expect(Number(npc.gerado_em_ms)).toBeGreaterThan(0);
-  // só o contador de posts do artista subiu (1 post a mais); curtidas/comentários/reposts intactos
-  const depois = sqlite.query("SELECT posts, curtidas, comentarios, reposts FROM social_contador WHERE artista = 'nova valente' AND rede = 'twitter'").get() as Record<string, number>;
-  expect(depois).toMatchObject({ curtidas: 0, comentarios: 0, reposts: 0 });
-  expect(contadores()).not.toBe(cAntes); // o post em si conta, o NPC não
+  // só o contador de posts do artista subiu (o post em si conta, o NPC não)
+  const c = sqlite.query("SELECT posts, curtidas, comentarios, reposts FROM social_contador WHERE artista = 'nova valente' AND rede = 'twitter'").get() as Record<string, number>;
+  expect(c).toEqual({ posts: 1, curtidas: 100, comentarios: 0, reposts: 0 });
   const analytics = JSON.parse((sqlite.query("SELECT analytics_json FROM social_post WHERE id = ?").get(r.id) as { analytics_json: string }).analytics_json);
   expect(analytics.likes).toBe(0);
-  expect(antes.ok).toBe(true);
   // nada de NPC na fila de cópia para a planilha além do post
   const fila = sqlite.query("SELECT aba FROM fila_backup_planilha").all() as { aba: string }[];
   expect(fila.every((f) => f.aba === "SOCIAL_POSTS")).toBe(true);
+});
+
+test("se o registro de NPC lançar, o post ainda responde ok", async () => {
+  (globalThis as Record<string, unknown>).__FLAGS_KV__ = { get: async () => { throw new Error("kv fora"); } };
+  const r = await criar({ npc_modo: "fa" });
+  expect(r.ok).toBe(true);
+  expect(typeof r.id).toBe("string");
+  expect(sqlite.query("SELECT id FROM social_post WHERE id = ?").get(r.id)).not.toBeNull();
+});
+
+test("npc_artista de imprensa é cortado em 100 caracteres", async () => {
+  const r = await criar({ autor: "Pitchfork", npc_modo: "fa", npc_artista: "  " + "x".repeat(150) });
+  expect((npcDe(r.id)!.artista as string).length).toBe(100);
 });
 
 test("modo nenhum não grava nada", async () => {
@@ -113,23 +125,32 @@ test("post de imprensa sem npc_artista vira nenhum; com npc_artista usa o artist
 
 test("registrarNpcDoPost usa seguidores do perfil e sorte injetada (determinístico)", async () => {
   await N.registrarNpcDoPost({ postId: "p-1", modo: "fa", artista: "Nova Valente", rede: "Twitter", agoraMs: 1234 }, () => 0.5);
-  // 0 seguidores => base 5; impacto 5 => fator 1; sorte 1.0 => 5 comentários; sorteLikes 16.5 => 83 curtidas
-  expect(npcDe("p-1")).toMatchObject({ comentarios_total: 5, curtidas_total: 83, gerado_em_ms: 1234 });
-  // perfil inexistente => 0 seguidores, não lança
+  // 1.500 seguidores; sorte 1,0; razão 16,5
+  const esperado = E.metaEngajamento({ seguidores: 1500, taxa: E.taxaDeCurtidas(1500, E.CONFIG_NPC_PADRAO.curvaTaxaCurtidas), impacto: 5, sorte: 1, razaoComentarios: 16.5 });
+  expect(esperado.curtidas).toBeGreaterThan(50);
+  expect(npcDe("p-1")).toMatchObject({ comentarios_total: esperado.comentarios, curtidas_total: esperado.curtidas, gerado_em_ms: 1234 });
+  // perfil inexistente => 0 seguidores => 0 curtidas, não lança
   await N.registrarNpcDoPost({ postId: "p-2", modo: "fa", artista: "Ninguém", rede: "Twitter", agoraMs: 1 }, () => 0.5);
-  expect(npcDe("p-2")).toMatchObject({ comentarios_total: 5 });
+  expect(npcDe("p-2")).toMatchObject({ comentarios_total: 0, curtidas_total: 0 });
   // gravar de novo não duplica nem sobrescreve
   await N.registrarNpcDoPost({ postId: "p-1", modo: "fa", artista: "Nova Valente", rede: "Twitter", agoraMs: 9999 }, () => 0.9);
   expect(npcDe("p-1")!.gerado_em_ms).toBe(1234);
 });
 
+test("seguidores informados evitam ler o perfil", async () => {
+  await N.registrarNpcDoPost({ postId: "p-1", modo: "fa", artista: "Ninguém", rede: "Twitter", agoraMs: 1, seguidores: 1000 }, () => 0.5);
+  expect(Number(npcDe("p-1")!.curtidas_total)).toBeGreaterThan(0);
+});
+
 test("lerConfigNpc: mescla sobre o padrão, campo inválido cai no padrão e a curva é ordenada", async () => {
-  kv.set("ia-social-config", JSON.stringify({ ligado: true, probTreplica: 7, chamadasDiaMax: 50, curvaSeguidores: [[100, 20], [0, 5]] }));
+  kv.set("ia-social-config", JSON.stringify({ ligado: true, probTreplica: 7, chamadasDiaMax: 50, curvaTaxaCurtidas: [[100, 0.05], [10, 0.1]] }));
   const c = await N.lerConfigNpc();
   expect(c.ligado).toBe(true);
   expect(c.probTreplica).toBe(0.35);
   expect(c.chamadasDiaMax).toBe(50);
-  expect(c.curvaSeguidores).toEqual([[0, 5], [100, 20]]);
+  expect(c.curvaTaxaCurtidas).toEqual([[10, 0.1], [100, 0.05]]);
+  kv.set("ia-social-config", JSON.stringify({ curvaTaxaCurtidas: [[10, 0], [100, 0.05]] }));
+  expect((await N.lerConfigNpc()).curvaTaxaCurtidas).toEqual(E.CONFIG_NPC_PADRAO.curvaTaxaCurtidas);
   kv.set("ia-social-config", "lixo{");
   expect((await N.lerConfigNpc()).ligado).toBe(false);
 });
@@ -139,7 +160,7 @@ test("lerPostsDoD1 devolve npc só para quem tem linha", async () => {
   const { itens } = await S.lerPostsDoD1({});
   const p1 = itens.find((p: { id: string }) => p.id === "p-1")!;
   const p2 = itens.find((p: { id: string }) => p.id === "p-2")!;
-  expect(p1.npc).toEqual({ modo: "fa_hater", curtidasTotal: 83, comentariosTotal: 5, geradoEmMs: 500 });
+  expect(p1.npc).toEqual({ modo: "fa_hater", curtidasTotal: expect.any(Number), comentariosTotal: expect.any(Number), geradoEmMs: 500 });
   expect(p2.npc).toBeUndefined();
   expect("npc" in p2).toBe(false);
 });

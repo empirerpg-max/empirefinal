@@ -2,36 +2,43 @@ import { test, expect } from "bun:test";
 // Lógica pura do engajamento de NPC e das curvas (Parte A, Task 1).
 import {
   CONFIG_NPC_PADRAO,
-  baseDeSeguidores,
+  taxaDeCurtidas,
   metaEngajamento,
   tetoPedido,
   fracaoCurtidas,
   curtidasNpcVisiveis,
 } from "../src/lib/social/npc/engajamento";
 
-test("curva de seguidores nos pontos do spec", () => {
-  const c = CONFIG_NPC_PADRAO.curvaSeguidores;
-  expect(baseDeSeguidores(0, c)).toBe(5);
-  expect(baseDeSeguidores(10_000, c)).toBe(35);
-  expect(baseDeSeguidores(5_000_000, c)).toBe(90);
-  expect(baseDeSeguidores(3_000, c)).toBeGreaterThan(15);
-  expect(baseDeSeguidores(3_000, c)).toBeLessThan(35);
+test("taxa de curtidas nos pontos do spec", () => {
+  const c = CONFIG_NPC_PADRAO.curvaTaxaCurtidas;
+  expect(taxaDeCurtidas(1_000, c)).toBeCloseTo(0.08, 3);
+  expect(taxaDeCurtidas(10, c)).toBeCloseTo(0.12, 3);
+  expect(taxaDeCurtidas(5_000_000, c)).toBeCloseTo(0.015, 3);
 });
-test("curva: pontos intermediários, negativos e curva vazia", () => {
-  const c = CONFIG_NPC_PADRAO.curvaSeguidores;
-  expect(baseDeSeguidores(1_000, c)).toBe(15);
-  expect(baseDeSeguidores(100_000, c)).toBe(60);
-  expect(baseDeSeguidores(-10, c)).toBe(5);
-  expect(baseDeSeguidores(100, [])).toBe(0);
+test("taxa: intermediários, inválidos e curva vazia", () => {
+  const c = CONFIG_NPC_PADRAO.curvaTaxaCurtidas;
+  expect(taxaDeCurtidas(10_000, c)).toBeCloseTo(0.05, 3);
+  expect(taxaDeCurtidas(3_000, c)).toBeLessThan(0.08);
+  expect(taxaDeCurtidas(3_000, c)).toBeGreaterThan(0.05);
+  expect(taxaDeCurtidas(-10, c)).toBeCloseTo(0.12, 3);
+  expect(taxaDeCurtidas(NaN, c)).toBeCloseTo(0.12, 3);
+  expect(taxaDeCurtidas(100, [])).toBe(0);
 });
-test("meta: teto 100, piso 3, likes com bônus de impacto", () => {
-  expect(metaEngajamento({ base: 90, impacto: 10, sorte: 1.3, sorteLikes: 10 }).comentarios).toBe(100);
-  expect(metaEngajamento({ base: 5, impacto: 1, sorte: 0.7, sorteLikes: 8 }).comentarios).toBe(3);
-  expect(metaEngajamento({ base: 50, impacto: 7, sorte: 1, sorteLikes: 10 })).toEqual({ comentarios: 62, curtidas: 930 });
+test("meta parte dos seguidores", () => {
+  expect(metaEngajamento({ seguidores: 1_000, taxa: 0.08, impacto: 5, sorte: 1, razaoComentarios: 10 })).toEqual({ curtidas: 80, comentarios: 8 });
+  expect(metaEngajamento({ seguidores: 120, taxa: 0.1168, impacto: 5, sorte: 1, razaoComentarios: 10 })).toEqual({ curtidas: 14, comentarios: 3 });
+  expect(metaEngajamento({ seguidores: 1_000_000, taxa: 0.015, impacto: 10, sorte: 1.3, razaoComentarios: 8 }).comentarios).toBe(100);
+  expect(metaEngajamento({ seguidores: 100, taxa: 0.5, impacto: 5, sorte: 1, razaoComentarios: 10 }).curtidas).toBe(25);
+  expect(metaEngajamento({ seguidores: 0, taxa: 0.12, impacto: 5, sorte: 1, razaoComentarios: 10 })).toEqual({ curtidas: 0, comentarios: 0 });
+});
+test("meta: entrada não finita vira zero", () => {
+  expect(metaEngajamento({ seguidores: NaN, taxa: 0.1, impacto: 5, sorte: 1, razaoComentarios: 10 })).toEqual({ curtidas: 0, comentarios: 0 });
+  expect(metaEngajamento({ seguidores: 1000, taxa: NaN, impacto: 5, sorte: 1, razaoComentarios: 10 })).toEqual({ curtidas: 0, comentarios: 0 });
 });
 test("teto pedido", () => {
-  expect(tetoPedido(50)).toBe(75);
-  expect(tetoPedido(90)).toBe(100);
+  expect(tetoPedido(1_000, 0.08)).toBe(metaEngajamento({ seguidores: 1_000, taxa: 0.08, impacto: 10, sorte: 1.3, razaoComentarios: 8 }).comentarios);
+  expect(tetoPedido(1_000_000, 0.015)).toBe(100);
+  expect(tetoPedido(0, 0.12)).toBe(0);
 });
 test("fração de curtidas nos marcos e nas bordas", () => {
   const h = 3_600_000;

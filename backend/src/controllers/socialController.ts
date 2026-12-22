@@ -61,7 +61,7 @@ import {
   type AnalyticsJson,
   type PostSocialApi,
 } from "../services/socialDbService";
-import { registrarNpcDoPost } from "../services/socialNpcDb";
+import { lerConfigNpc, registrarNpcDoPost } from "../services/socialNpcDb";
 
 // Os tipos e leitores das colunas JSON moraram aqui; agora vêm do serviço (um mapa por informação).
 export type { PostMaterial, PostAudio };
@@ -437,11 +437,20 @@ async function gravarPostSocial(valores: (string | number)[]): Promise<number | 
  */
 async function registrarNpcDaCriacao(a: { postId: string; tipo: string; autor: string; npcModo?: string; npcArtista?: string }): Promise<void> {
   if (a.npcModo !== "fa" && a.npcModo !== "fa_hater") return;
+  if (!(await lerConfigNpc()).ligado) return; // desligado: nenhuma leitura de perfil
   const perfil = await lerPerfilDoD1(a.autor, a.tipo);
   const midia = perfil?.perfil.telegramId === "Todos";
-  const artista = midia ? normalizeText(a.npcArtista) : a.autor;
+  const artista = midia ? normalizeText(a.npcArtista).slice(0, 100) : a.autor;
   if (!artista) return;
-  await registrarNpcDoPost({ postId: a.postId, modo: a.npcModo, artista, rede: a.tipo, agoraMs: Date.now() });
+  // Perfil de artista: já temos os seguidores; mídia: os do artista marcado (o registro lê).
+  await registrarNpcDoPost({
+    postId: a.postId,
+    modo: a.npcModo,
+    artista,
+    rede: a.tipo,
+    agoraMs: Date.now(),
+    ...(midia ? {} : { seguidores: perfil?.contagens.seguidores ?? 0 }),
+  });
 }
 
 /**
