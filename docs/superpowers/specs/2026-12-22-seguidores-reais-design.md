@@ -193,3 +193,6 @@ toda semana só as linhas da data nova.
   200 com data D, a partir da linha guardada no KV `seguidores-albuns-linha` (para ler só o fim). Se a data
   D ainda não estiver lá, espera (tenta de novo no máximo 1× por hora) e, passados 3 dias, aplica sem os
   álbuns. Leitura com erro = mesma espera. Nada de álbum vai para o D1.
+- **Ajuste achado com os álbuns:** o "ano de carreira inicial" de quem já estava nos charts em maio/2020
+  passa a usar a força média dos 12 primeiros meses, não só a do 1º mês (maio/2020 tem uma semana só; a
+  estreia de eve/lilith com 69% das vendas da semana virava um ano inteiro).
