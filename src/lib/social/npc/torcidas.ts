@@ -200,6 +200,12 @@ function cotasDeFas(seguidores: number[], vagas: number, teto: number): number[]
   return cotas;
 }
 
+/** Teto de fãs de um artista, dado quantos NPCs não são neutros. */
+const tetoDeFas = (ativos: number) => Math.max(MIN_FAS, Math.round(ativos * TETO_FAS));
+
+/** Haters crescem junto com a torcida, ou seja, com a fama. */
+const cotaDeHaters = (fas: number) => Math.max(MIN_HATERS, Math.round(fas * HATERS_POR_FA));
+
 /** Monta o mapa inteiro. A mesma entrada com a mesma semente dá sempre o mesmo resultado. */
 export function montarMapaTorcidas(a: {
   elenco: NpcElenco[];
@@ -232,7 +238,7 @@ export function montarMapaTorcidas(a: {
   const cotas = cotasDeFas(
     artistas.map((x) => x.seguidores),
     [...meta.values()].reduce((s, n) => s + n, 0),
-    Math.max(MIN_FAS, Math.round(ativos.length * TETO_FAS)),
+    tetoDeFas(ativos.length),
   );
   const qtdFas = artistas.map(() => 0);
   const saida: Relacao[] = [];
@@ -320,20 +326,44 @@ export function montarMapaTorcidas(a: {
   )) {
     puxarDosRivais(i, MIN_HATERS);
   }
-  // Depois a cota de cada um, das maiores brigas para quem não tem rival.
-  for (const i of [...indices].sort((x, y) => maiorBriga(y) - maiorBriga(x))) {
-    const cota = Math.max(MIN_HATERS, Math.round(qtdFas[i]! * HATERS_POR_FA));
-    puxarDosRivais(i, cota);
-    // Quem não é de fã-clube rival: no máximo 1 para cada 4 (artista sem rival: todos).
-    const base = principalDe(i) ? qtdDoPrincipal[i]! : qtdHaters[i]!;
-    const teto = rivaisDe(artistas[i]!.chave).length
-      ? Math.max(MIN_HATERS, base + Math.floor(base / 4))
-      : cota;
-    const faltam = Math.max(0, Math.min(cota, teto) - qtdHaters[i]!);
-    for (const t of ordemPonderada(livres(i), critico, rnd).slice(0, faltam)) marcarHater(t, i);
+  // Depois a cota de cada um, das maiores brigas para as menores, só com fã-clube rival.
+  const cotaHaters = (i: number) => cotaDeHaters(qtdFas[i]!);
+  for (const i of [...comRival].sort((x, y) => maiorBriga(y) - maiorBriga(x))) {
+    puxarDosRivais(i, cotaHaters(i));
+  }
+  // Por último, o que faltou (artista sem rival ou fã-clube rival esgotado) vem do resto do elenco,
+  // de preferência quem já torce por outro e não curte o gênero.
+  for (const i of [...indices].sort((x, y) => qtdFas[y]! - qtdFas[x]!)) {
+    const peso = (t: Torcedor) =>
+      critico(t) * (combina(t, artistas[i]!.generos) ? 1 : 3) * (t.fas.size ? 2 : 1);
+    const faltam = Math.max(0, cotaHaters(i) - qtdHaters[i]!);
+    for (const t of ordemPonderada(livres(i), peso, rnd).slice(0, faltam)) marcarHater(t, i);
   }
 
   return saida;
+}
+
+/**
+ * Fãs de quem chega depois, na mesma conta da carga: a divisão refeita com ele junto dos artistas
+ * que já estão no mapa. Sem a lista deles não há com o que comparar, e fica o mínimo.
+ */
+function cotaDeNovato(
+  relacoes: Relacao[],
+  artistas: ArtistaTorcida[],
+  seguidores: number,
+  elenco: number,
+): number {
+  const noMapa = new Set(relacoes.map((r) => norm(r.artista)));
+  const antigos = artistas.filter((x) => noMapa.has(norm(x.nome)));
+  if (!antigos.length) return MIN_FAS;
+  const nomes = new Set(antigos.map((x) => norm(x.nome)));
+  const vagas = relacoes.filter((r) => r.lado === "fa" && nomes.has(norm(r.artista))).length;
+  const cotas = cotasDeFas(
+    [...antigos.map((x) => x.seguidores), seguidores],
+    vagas,
+    tetoDeFas(elenco - Math.round(elenco * FRACAO_NEUTROS)),
+  );
+  return cotas.at(-1)!;
 }
 
 /**
@@ -345,6 +375,8 @@ export function torcidaParaNovoArtista(a: {
   elenco: NpcElenco[];
   relacoes: Relacao[];
   artista: ArtistaTorcida;
+  /** Artistas que já estão no mapa, com os seguidores: é a régua do tamanho da torcida nova. */
+  artistas?: ArtistaTorcida[];
   semente: number;
 }): Relacao[] {
   const chave = norm(a.artista.nome);
@@ -368,10 +400,8 @@ export function torcidaParaNovoArtista(a: {
   const emOrdem = (lista: Torcedor[], peso: (t: Torcedor) => number) =>
     ordemPonderada(lista, peso, rnd).sort((x, y) => preferencia(y) - preferencia(x));
 
-  // Cresce devagar com a fama: 8 fãs até 10 mil seguidores, +12 a cada 10 vezes mais.
-  const fama = Math.log10(Math.max(1, a.artista.seguidores / 10_000));
-  const cotaFas = Math.min(60, MIN_FAS + Math.round(12 * fama));
-  const cotaHaters = Math.max(MIN_HATERS, Math.round(cotaFas * HATERS_POR_FA));
+  const cotaFas = cotaDeNovato(a.relacoes, a.artistas ?? [], a.artista.seguidores, todos.length);
+  const cotaHaters = cotaDeHaters(cotaFas);
 
   const saida: Relacao[] = [];
   const marcar = (t: Torcedor, lado: "fa" | "hater") => {

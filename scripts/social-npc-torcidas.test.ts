@@ -127,7 +127,20 @@ test("briga de fã-clube: haters vêm do fã-clube rival", () => {
       );
       if (!rivais.length) continue;
       const fasRivais = new Set(rivais.flatMap((n) => [...quem(r, n, "fa")]));
-      expect(fracao(quem(r, a.nome, "hater"), fasRivais)).toBeGreaterThanOrEqual(0.6);
+      if (fracao(quem(r, a.nome, "hater"), fasRivais) >= 0.6) continue;
+      // Abaixo disso só quando o fã-clube rival acabou: ninguém de lá ficou livre para ser hater.
+      const amigos = AMIZADES.flatMap((p) =>
+        p.a === a.nome ? [p.b] : p.b === a.nome ? [p.a] : [],
+      );
+      const fora = new Set([a.nome, ...amigos].flatMap((n) => [...quem(r, n, "fa")]));
+      const jaHater = quem(r, a.nome, "hater");
+      const livres = [...fasRivais].filter(
+        (id) =>
+          !fora.has(id) &&
+          !jaHater.has(id) &&
+          r.filter((x) => x.npc_id === id && x.lado === "hater").length < 2,
+      );
+      expect(livres).toEqual([]);
     }
   }
 });
@@ -189,4 +202,37 @@ test("mesmo com o elenco lotado o artista novo ganha a torcida mínima", () => {
   });
   expect(quem(novas, "Tarde", "fa").size).toBeGreaterThanOrEqual(8);
   expect(quem(novas, "Tarde", "hater").size).toBeGreaterThanOrEqual(3);
+});
+
+test("haters crescem com a fama, mesmo com o fã-clube rival pequeno", () => {
+  // Mark só briga com EVA: com EVA pequena, o resto da oposição vem do elenco em geral.
+  const desiguais = artistas.map((x) => ({
+    ...x,
+    seguidores: x.nome === "Mark" ? 17_000_000 : x.nome === "EVA" ? 1_000 : x.seguidores,
+  }));
+  for (const semente of SEMENTES) {
+    const r = montarMapaTorcidas({ elenco, artistas: desiguais, semente });
+    const grande = quem(r, "Mark", "hater").size;
+    expect(grande).toBeGreaterThanOrEqual(3 * quem(r, "Novato 30", "hater").size);
+    expect(grande).toBeGreaterThanOrEqual(Math.round(0.35 * quem(r, "Mark", "fa").size));
+    // O que havia de fã da EVA livre continua vindo primeiro.
+    expect([...quem(r, "Mark", "hater")].some((id) => quem(r, "EVA", "fa").has(id))).toBe(true);
+  }
+});
+
+test("artista novo entra na mesma escala de quem já está no mapa", () => {
+  for (const seguidores of [200_000, 2_000_000, 40_000_000]) {
+    const igual = artistas.find((x) => x.seguidores === seguidores)!;
+    for (const [i, semente] of SEMENTES.entries()) {
+      const relacoes = mapas[i]!;
+      const artista = { nome: "Estreante", genero: igual.genero, seguidores };
+      const novas = torcidaParaNovoArtista({ elenco, relacoes, artista, artistas, semente });
+      for (const lado of ["fa", "hater"] as const) {
+        const novo = quem(novas, "Estreante", lado).size;
+        const antigo = quem(relacoes, igual.nome, lado).size;
+        expect(novo).toBeGreaterThanOrEqual(antigo * 0.5);
+        expect(novo).toBeLessThanOrEqual(antigo * 1.5);
+      }
+    }
+  }
 });
