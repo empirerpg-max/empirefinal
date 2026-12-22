@@ -124,7 +124,7 @@ function PostCardBase({
       </>
     ) : post.extra_media?.length ? (
       <div className="midia-carrossel toque-44 absolute inset-0">
-        <PostCarousel urls={[post.media_url!, ...post.extra_media]} resolveUrl={resolveImg} onImageClick={(url) => ctx.abrirFoto(resolveImg(url) || url)} />
+        <PostCarousel folgaDireita={alta} urls={[post.media_url!, ...post.extra_media]} resolveUrl={resolveImg} onImageClick={(url) => ctx.abrirFoto(resolveImg(url) || url)} />
       </div>
     ) : (
       <PostMedia
