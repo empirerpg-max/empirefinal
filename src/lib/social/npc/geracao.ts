@@ -162,7 +162,8 @@ Regras:
 - Varie muito o tamanho, de um emoji a três frases, no máximo 280 caracteres. Não comece dois comentários do mesmo jeito.
 - Nada de frase de efeito genérica nem elogio que serviria para qualquer post, e nada de emoji em fila.
 - Crítica é sobre música, estética, números ou atitude pública, nunca ataque pessoal. Hater critica com sarcasmo ou desgosto. Nada de ofensa, preconceito, ameaça, conteúdo sexual, aparência humilhada ou assunto pessoal.
-- Rivais e Amigos dizem com quem comparar. Comparação usa só os Fatos dados: não invente número, posição nem recorde.
+- Rivais e Amigos dizem com quem comparar, mas só de vez em quando: no máximo 1 em cada 4 comentários compara com outro artista; a maioria fala do próprio post.
+- Comparação só de opinião ("a fulana faz melhor", "prefiro a outra") não precisa de Fatos. Qualquer número ou posição vem só dos Fatos dados: nunca invente número, posição nem recorde. Não repita o mesmo dado em vários comentários.
 - Não use @ nem invente nomes de pessoas.
 - Se o post for de imprensa, comente o assunto da notícia sobre o artista, não o veículo.
 - Faça de 10% a 20% das linhas responderem a uma linha anterior: resp_a é a posição daquela linha na sua lista (a primeira linha de comentário é 1).

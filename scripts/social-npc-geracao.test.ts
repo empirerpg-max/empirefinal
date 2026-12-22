@@ -254,7 +254,11 @@ test("instruções: escrita 1 a 5, crítica sem ataque pessoal, nada de frase fe
   );
   expect(INSTRUCOES_FIXAS).toMatch(/frase de efeito genérica/);
   expect(INSTRUCOES_FIXAS).toMatch(/emoji em fila/);
-  expect(INSTRUCOES_FIXAS).toMatch(/só os Fatos dados.*não invente número/);
+  // comparação de opinião não precisa de fato; número e posição, sim; e só alguns comentários comparam
+  expect(INSTRUCOES_FIXAS).toMatch(/no máximo 1 em cada 4 comentários compara/);
+  expect(INSTRUCOES_FIXAS).toMatch(/só de opinião .*não precisa de Fatos/);
+  expect(INSTRUCOES_FIXAS).toMatch(/número ou posição.*só dos Fatos dados.*nunca invente/);
+  expect(INSTRUCOES_FIXAS).toMatch(/Não repita o mesmo dado/);
 });
 
 test("lerSaida descarta linha sem |, n fora do intervalo, respA >= própria posição; NOTA ausente vira 5", () => {
