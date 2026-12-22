@@ -1109,6 +1109,7 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
       autor: payload.autor,
       texto: payload.texto,
       jogadorId: tgId,
+      respA: typeof payload.respondeA === "string" && payload.respondeA.length <= 200 ? payload.respondeA : undefined,
     });
     // Resposta a um NPC: pode render uma tréplica. Falha aqui não derruba o comentário, que já foi gravado.
     if (typeof payload.respondeA === "string") {

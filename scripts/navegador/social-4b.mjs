@@ -1036,6 +1036,27 @@ try {
       await page.waitForTimeout(1100);
     };
 
+    // resposta fica dentro do comentário respondido (recuada, logo depois dele), não solta no fim da lista
+    {
+      const comFio = [
+        { id: 'c-2', autor: 'kaimoreau', texto: 'Comentário de cima', data: hAtras(50), telegram_id: 'outro', rowIndex: 2 },
+        { id: 'c-3', autor: 'Outro Artista', texto: 'Outro comentário solto', data: hAtras(40), telegram_id: 'x', rowIndex: 3 },
+        { id: 'c-4', autor: 'Artista Teste', texto: '@kaimoreau resposta aninhada', data: hAtras(5), telegram_id: 'jogador-teste', rowIndex: 4, respA: 'c-2' },
+      ];
+      const { page, ctx } = await abrir(390, { dados: { ...dadosCom, '/api/social/comentarios': () => comFio } });
+      try {
+        await abrirFolha(page, 'b2');
+        const fio = await page.evaluate(() => {
+          const d = document.querySelector('[role="dialog"]');
+          const itens = [...d.querySelectorAll('[data-comentario]')];
+          const pos = itens.map((c) => ({ txt: c.querySelector('[data-comentario-texto]')?.innerText.trim(), resp: c.hasAttribute('data-resposta'), x: c.getBoundingClientRect().x }));
+          return pos;
+        });
+        confere(fio.length === 3 && fio[1].txt === '@kaimoreau resposta aninhada' && fio[1].resp && fio[1].x > fio[0].x + 30 && !fio[2].resp,
+          'comentarios 390: a resposta aparece logo abaixo do comentário respondido, recuada', fio);
+      } finally { await ctx.close(); }
+    }
+
     for (const largura of LARGURAS) {
       const { page, ctx, erros } = await abrir(largura, { dados: dadosCom });
       const onde = `comentarios ${largura}`;

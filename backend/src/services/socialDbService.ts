@@ -85,6 +85,13 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     jogador_id TEXT NOT NULL,
     PRIMARY KEY (post_id, jogador_id)
   ) WITHOUT ROWID`,
+  // Resposta de jogador a outro comentário (de jogador ou de NPC): a lista mostra a resposta dentro do
+  // comentário respondido. Tabela à parte porque social_comentario espelha a planilha (A:E).
+  `CREATE TABLE IF NOT EXISTS social_comentario_resp (
+    comentario_id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    resp_a TEXT NOT NULL
+  ) WITHOUT ROWID`,
   // Instantes (ms) dos comentários de NPC visíveis do post, em JSON: o card conta os que já passaram sem
   // consulta a mais (vem junto de `social_npc_post` no feed). Sempre regravada por `gravarAgendaNpc`.
   `CREATE TABLE IF NOT EXISTS social_npc_agenda (
@@ -1108,8 +1115,9 @@ export interface ComentarioSocialApi {
   telegram_id: string | undefined;
   /** Linha da aba (só comentário de jogador; é por ela que se edita). */
   rowIndex?: number;
-  // Só nos comentários de NPC (perfis inventados):
+  /** Id do comentário (jogador "c-N", NPC "<post>:npc:..."); `respA` aponta para o comentário respondido. */
   id?: string;
+  // Só nos comentários de NPC (perfis inventados):
   avatar?: string;
   npc?: { id: string; handle: string; foto: string; bio: string };
   respA?: string;
@@ -1444,15 +1452,21 @@ async function lerComentariosNpc(postId: string, agoraMs: number): Promise<Comen
 export async function lerComentariosDoD1(postId: string, agoraMs?: number): Promise<ComentarioSocialApi[]> {
   await garantirTabelasSocial();
   const r = await db()
-    .prepare("SELECT autor, texto, data, telegram_id, linha FROM social_comentario WHERE post_id = ? ORDER BY linha")
+    .prepare(
+      `SELECT c.id, c.autor, c.texto, c.data, c.telegram_id, c.linha, r.resp_a
+         FROM social_comentario c LEFT JOIN social_comentario_resp r ON r.comentario_id = c.id
+        WHERE c.post_id = ? ORDER BY c.linha`,
+    )
     .bind(postId)
-    .all<{ autor: string; texto: string; data: string; telegram_id: string; linha: number }>();
+    .all<{ id: string; autor: string; texto: string; data: string; telegram_id: string; linha: number; resp_a: string | null }>();
   const reais: ComentarioSocialApi[] = (r.results ?? []).map((c) => ({
     autor: c.autor,
     texto: c.texto,
     data: c.data,
     telegram_id: c.telegram_id || undefined,
     rowIndex: c.linha,
+    ...(c.id ? { id: c.id } : {}),
+    ...(c.resp_a ? { respA: c.resp_a } : {}),
   }));
   const npc = agoraMs === undefined ? [] : await lerComentariosNpc(postId, agoraMs);
   if (!npc.length) return reais;
@@ -1855,6 +1869,7 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
     d.prepare("DELETE FROM social_npc_agenda WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_post_trava WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_impulso WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_comentario_resp WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),
@@ -1976,6 +1991,8 @@ export async function comentarNoD1(args: {
   autor: string;
   texto: string;
   jogadorId: string;
+  /** Id do comentário respondido (de jogador "c-N" ou de NPC); a resposta aparece dentro dele. */
+  respA?: string;
 }): Promise<{ id: string; linha: number; comments: number; post: PostParaAcao | null }> {
   await garantirTabelasSocial();
   await garantirTabelas();
@@ -1995,6 +2012,9 @@ export async function comentarNoD1(args: {
         d
           .prepare("INSERT INTO social_comentario (id, post_id, autor, texto, data, data_ms, telegram_id, linha) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
           .bind(id, args.postId, args.autor, args.texto, data, Date.parse(data), args.jogadorId, linha),
+        ...(args.respA
+          ? [d.prepare("INSERT INTO social_comentario_resp (comentario_id, post_id, resp_a) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(id, args.postId, args.respA)]
+          : []),
         itemFila(PLANILHA_USUARIOS, "SOCIAL_COMMENTS", "append", `A${linha}:E${linha}`, [
           [args.postId, args.autor, args.texto, data, args.jogadorId],
         ]),
