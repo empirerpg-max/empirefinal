@@ -254,7 +254,7 @@ export const TELAS_NOVAS = [
     await page.locator('[data-npc]').first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(600);
   } },
-  ...[['fila', 'Fila da IA', 'Chamadas de IA hoje'], ['denuncias', 'Denúncias', 'não gostei nada desse clipe'], ['config', 'Configuração', 'Modelo do Gemini']].map(([id, aba, espera]) => ({ nome: `admin-npcs-${id}`, url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+  ...[['fila', 'Fila da IA', 'Chamadas de IA hoje'], ['denuncias', 'Denúncias', 'não gostei nada desse clipe'], ['historico', 'Histórico', 'Baixar arquivo da semana'], ['config', 'Configuração', 'Modelo do Gemini']].map(([id, aba, espera]) => ({ nome: `admin-npcs-${id}`, url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
     await page.getByRole('button', { name: aba, exact: true }).click();
     await page.getByText(espera).first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(600);

@@ -87,6 +87,35 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   ) WITHOUT ROWID`,
   // Resposta de jogador a outro comentário (de jogador ou de NPC): a lista mostra a resposta dentro do
   // comentário respondido. Tabela à parte porque social_comentario espelha a planilha (A:E).
+  // Histórico dos comentários de NPC para a revisão semanal (aba Histórico do admin): cópia que sobrevive
+  // ao post apagado. Preenchida por \`copiarParaHistoricoNpc\` (no download e antes de apagar um post).
+  `CREATE TABLE IF NOT EXISTS npc_historico (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    data_ms INTEGER NOT NULL,
+    npc_id TEXT NOT NULL,
+    npc_nome TEXT NOT NULL DEFAULT '',
+    npc_handle TEXT NOT NULL DEFAULT '',
+    lado TEXT NOT NULL DEFAULT '',
+    intensidade INTEGER NOT NULL DEFAULT 0,
+    artista TEXT NOT NULL DEFAULT '',
+    rede TEXT NOT NULL DEFAULT '',
+    modo TEXT NOT NULL DEFAULT '',
+    legenda TEXT NOT NULL DEFAULT '',
+    texto TEXT NOT NULL DEFAULT '',
+    resp_texto TEXT NOT NULL DEFAULT '',
+    oculto INTEGER NOT NULL DEFAULT 0,
+    denuncias INTEGER NOT NULL DEFAULT 0,
+    curtidas INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_npc_historico_data ON npc_historico(data_ms)`,
+  // Lições da revisão semanal: comentário que não funcionou + por quê. As mais novas entram no prompt.
+  `CREATE TABLE IF NOT EXISTS npc_licao (
+    id TEXT PRIMARY KEY,
+    ruim TEXT NOT NULL,
+    motivo TEXT NOT NULL,
+    criado_em_ms INTEGER NOT NULL
+  ) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS social_comentario_resp (
     comentario_id TEXT PRIMARY KEY,
     post_id TEXT NOT NULL,
@@ -1412,6 +1441,33 @@ export function gravarAgendaNpc(d: D1DatabaseLike, onde: string, ...args: (strin
     .bind(...args);
 }
 
+/**
+ * Copia (ou atualiza) comentários de NPC em \`npc_historico\`, com o contexto do post e da relação do NPC
+ * com o artista. \`onde\` é uma condição sobre \`social_comentario_npc c\`. Um comando só.
+ */
+export function copiarParaHistoricoNpc(d: D1DatabaseLike, onde: string, ...args: (string | number)[]): D1PreparedStatement {
+  return d
+    .prepare(
+      `INSERT INTO npc_historico (id, post_id, data_ms, npc_id, npc_nome, npc_handle, lado, intensidade, artista, rede, modo,
+                                  legenda, texto, resp_texto, oculto, denuncias, curtidas)
+       SELECT c.id, c.post_id, c.libera_em_ms, c.npc_id, COALESCE(p.nome, ''), COALESCE(p.handle, ''), COALESCE(r.lado, ''),
+              COALESCE(r.intensidade, 0), COALESCE(n.artista, ''), COALESCE(n.rede, ''), COALESCE(n.modo, ''),
+              substr(COALESCE(sp.texto, ''), 1, 600), c.texto,
+              COALESCE((SELECT o.texto FROM social_comentario_npc o WHERE o.id = c.resp_a),
+                       (SELECT j.autor || ': ' || j.texto FROM social_comentario j WHERE j.id = c.resp_a), ''),
+              c.oculto, c.denuncias, c.curtidas_npc_total
+         FROM social_comentario_npc c
+         LEFT JOIN npc_perfil p ON p.id = c.npc_id
+         LEFT JOIN social_npc_post n ON n.post_id = c.post_id
+         LEFT JOIN social_post sp ON sp.id = c.post_id
+         LEFT JOIN npc_relacao r ON r.npc_id = c.npc_id AND r.artista = n.artista
+        WHERE ${onde}
+       ON CONFLICT(id) DO UPDATE SET texto = excluded.texto, oculto = excluded.oculto, denuncias = excluded.denuncias,
+         curtidas = excluded.curtidas, legenda = CASE WHEN excluded.legenda = '' THEN npc_historico.legenda ELSE excluded.legenda END`,
+    )
+    .bind(...args);
+}
+
 /** Comentários de NPC já liberados e não ocultos do post (uma consulta por índice; os dados do NPC vêm do cache). */
 async function lerComentariosNpc(postId: string, agoraMs: number): Promise<ComentarioSocialApi[]> {
   const r = await db()
@@ -1864,6 +1920,8 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
   const linha = linhaConhecida ?? (await lerPostCruDoD1(postId))?.linha;
   if (!linha) return;
   await executarLote(d, [
+    // o histórico da revisão semanal guarda os comentários de NPC antes de o post sumir
+    copiarParaHistoricoNpc(d, "c.post_id = ?", postId),
     d.prepare("DELETE FROM social_post WHERE id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_agenda WHERE post_id = ?").bind(postId),

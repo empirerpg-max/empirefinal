@@ -4,7 +4,8 @@
 import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
 import { chamadasDoDia, gerarTexto, reservarChamada } from "./iaTexto";
-import { executarLote, garantirTabelasSocial, gravarAgendaNpc } from "./socialDbService";
+import { copiarParaHistoricoNpc, executarLote, garantirTabelasSocial, gravarAgendaNpc } from "./socialDbService";
+import { montarRelatorioNpc, type LinhaHistoricoNpc } from "../../../src/lib/social/npc/historico";
 import {
   aplicarCurtidasRetroativas,
   CHAVE_CONFIG,
@@ -376,6 +377,29 @@ export async function reprocessarItem(id: unknown, agoraMs = Date.now()): Promis
     .bind(agoraMs, id)
     .run();
   if (!(r as { meta?: { changes?: number } }).meta?.changes) throw new ErroAdminNpc("Item não encontrado.", 404);
+}
+
+const DIA_MS = 86_400_000;
+
+/**
+ * Arquivo .md da revisão semanal: atualiza o histórico com o que já foi liberado (1 comando) e lê o período.
+ * \`de\` é "AAAA-MM-DD" (início, 00h UTC); sem ele, os últimos 7 dias. O período vai até 7 dias depois do início.
+ */
+export async function historicoNpcDaSemana(de: unknown, agoraMs = Date.now()): Promise<{ nome: string; arquivo: string; total: number }> {
+  if (de !== undefined && (typeof de !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(de) || Number.isNaN(Date.parse(de)))) {
+    throw new ErroAdminNpc("Data inválida. Use AAAA-MM-DD.", 400);
+  }
+  const deMs = typeof de === "string" ? Date.parse(de) : agoraMs - 7 * DIA_MS;
+  const ateMs = Math.min(deMs + 7 * DIA_MS, agoraMs);
+  const d = await banco();
+  await copiarParaHistoricoNpc(d, "c.libera_em_ms <= ?", agoraMs).run();
+  const r = await d
+    .prepare("SELECT * FROM npc_historico WHERE data_ms >= ? AND data_ms < ? ORDER BY data_ms")
+    .bind(deMs, ateMs)
+    .all<LinhaHistoricoNpc>();
+  const linhas = r.results ?? [];
+  const nome = `comentarios-npc-${new Date(deMs).toISOString().slice(0, 10)}.md`;
+  return { nome, arquivo: montarRelatorioNpc(linhas, { deMs, ateMs }), total: linhas.length };
 }
 
 export async function listarDenuncias() {

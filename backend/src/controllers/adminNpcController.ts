@@ -11,6 +11,7 @@ import {
   gerarLoteNpcs,
   gravarConfigNpc,
   listarDenuncias,
+  historicoNpcDaSemana,
   listarNpcs,
   reprocessarItem,
   resumoDaFila,
@@ -70,6 +71,8 @@ export const adminNpcReprocessarController = rota({
 });
 
 export const adminNpcDenunciasController = rota({ get: async () => ({ denuncias: await listarDenuncias() }) });
+
+export const adminNpcHistoricoController = rota({ post: async (c) => historicoNpcDaSemana(c.de) });
 
 export const adminNpcConfigController = rota({
   get: async () => ({ config: await lerConfigNpc() }),
