@@ -2,23 +2,28 @@
 
 Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799. Login e `/api/*` simulados, hosts de fora bloqueados.
 
-**864/912 ok** — 48 falha(s); prints em `saida/falhas/`.
+**903/912 ok** — 9 pendência(s) conhecida(s) (defeito do app, à espera de decisão).
 
-| Parte | ok | falha |
-|---|---|---|
-| Versão anterior | 70 | 0 |
-| Medidas do Beta | 111 | 0 |
-| Abas | 174 | 0 |
-| Criar | 197 | 36 |
-| Meu Império | 158 | 0 |
-| Barra lateral | 22 | 0 |
-| Topo e fileiras | 34 | 0 |
-| Links diretos | 33 | 12 |
-| Vendo como | 24 | 0 |
-| Sino | 8 | 0 |
-| Troca de versão | 12 | 0 |
-| Mini player | 14 | 0 |
-| Puxar para atualizar | 7 | 0 |
+Pendências conhecidas:
+
+- abrir pelo Criar empurra DUAS entradas no histórico e a 1ª volta não muda nada na tela (texto idêntico antes e depois, medido em 22/12); o certo é uma volta = tela anterior
+- o item "Revista" leva a /acervo sem aba e a Imprensa do Beta abre na aba News; na versão anterior /acervo abria em Revistas
+
+| Parte | ok | falha | pendência |
+|---|---|---|---|
+| Versão anterior | 70 | 0 | 0 |
+| Medidas do Beta | 111 | 0 | 0 |
+| Abas | 174 | 0 | 0 |
+| Criar | 224 | 0 | 9 |
+| Meu Império | 158 | 0 | 0 |
+| Barra lateral | 22 | 0 | 0 |
+| Topo e fileiras | 34 | 0 | 0 |
+| Links diretos | 45 | 0 | 0 |
+| Vendo como | 24 | 0 | 0 |
+| Sino | 8 | 0 | 0 |
+| Troca de versão | 12 | 0 | 0 |
+| Mini player | 14 | 0 | 0 |
+| Puxar para atualizar | 7 | 0 | 0 |
 
 | # | Parte | Passo | Resultado |
 |---|---|---|---|
@@ -377,29 +382,29 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 353 | Abas | 1300px Social fica marcada | ok |
 | 354 | Abas | 1300px tocar a aba ativa leva o #app-scroll ao topo | ok |
 | 355 | Abas | 1300px Catálogo → playlist, Início, Catálogo volta à playlist | ok |
-| 356 | Criar | 390px musica: URL /empire-play/gestao?tab=musica, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=musica","okTela":false,"semFolhaCriar":true} ([print](falhas/001-390px-musica-URL-empire-play-gestao-tab-musica-tela-certa-folha-fechad.png)) |
+| 356 | Criar | 390px musica: URL /empire-play/gestao?tab=musica, tela certa, folha fechada | ok |
 | 357 | Criar | 390px musica: 1 voltar → tela de origem sem folha | ok |
 | 358 | Criar | 390px musica: sem erro no console | ok |
-| 359 | Criar | 390px video: URL /empire-play/gestao?tab=video, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=video","okTela":false,"semFolhaCriar":true} ([print](falhas/002-390px-video-URL-empire-play-gestao-tab-video-tela-certa-folha-fechada.png)) |
+| 359 | Criar | 390px video: URL /empire-play/gestao?tab=video, tela certa, folha fechada | ok |
 | 360 | Criar | 390px video: 1 voltar → tela de origem sem folha | ok |
 | 361 | Criar | 390px video: sem erro no console | ok |
-| 362 | Criar | 390px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/003-390px-album-album-registrar-URL-empire-play-gestao-tab-album-tela-cert.png)) |
+| 362 | Criar | 390px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 363 | Criar | 390px album-registrar: 1 voltar → tela de origem sem folha | ok |
-| 364 | Criar | 390px album-registrar: sem erro no console | **FALHA** ["console: Erro ao carregar músicas em chart: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:64377 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)"] ([print](falhas/004-390px-album-registrar-sem-erro-no-console.png)) |
-| 365 | Criar | 390px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/005-390px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
+| 364 | Criar | 390px album-registrar: sem erro no console | ok |
+| 365 | Criar | 390px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
 | 366 | Criar | 390px album-substituir: 1 voltar → tela de origem sem folha | ok |
-| 367 | Criar | 390px album-substituir: sem erro no console | **FALHA** ["console: Erro ao carregar álbuns: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:82349 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)","console: Erro ao carregar perfil: Error: resposta inesperada\n    at http://localhost ([print](falhas/006-390px-album-substituir-sem-erro-no-console.png)) |
-| 368 | Criar | 390px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/007-390px-album-album-retroativo-URL-empire-play-gestao-tab-album-acao-ret.png)) |
+| 367 | Criar | 390px album-substituir: sem erro no console | ok |
+| 368 | Criar | 390px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 369 | Criar | 390px album-retroativo: 1 voltar → tela de origem sem folha | ok |
-| 370 | Criar | 390px album-retroativo: sem erro no console | **FALHA** ["console: Erro ao carregar músicas em chart: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:64377 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)"] ([print](falhas/008-390px-album-retroativo-sem-erro-no-console.png)) |
+| 370 | Criar | 390px album-retroativo: sem erro no console | ok |
 | 371 | Criar | 390px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 372 | Criar | 390px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/009-390px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
+| 372 | Criar | 390px presave-nova: 1 voltar → tela de origem sem folha | **PENDENTE** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/001-390px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 373 | Criar | 390px presave-nova: sem erro no console | ok |
 | 374 | Criar | 390px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 375 | Criar | 390px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 376 | Criar | 390px presave-minhas: sem erro no console | ok |
 | 377 | Criar | 390px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 378 | Criar | 390px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/010-390px-post-1-voltar-tela-de-origem-sem-folha.png)) |
+| 378 | Criar | 390px post: 1 voltar → tela de origem sem folha | **PENDENTE** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/002-390px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 379 | Criar | 390px post: sem erro no console | ok |
 | 380 | Criar | 390px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 381 | Criar | 390px faixa-album: 1 voltar → tela de origem sem folha | ok |
@@ -416,10 +421,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 392 | Criar | 390px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 393 | Criar | 390px performance: 1 voltar → tela de origem sem folha | ok |
 | 394 | Criar | 390px performance: sem erro no console | ok |
-| 395 | Criar | 390px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/011-390px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
+| 395 | Criar | 390px Mais › noticia: URL /acervo?aba=News, tela certa, folha fechada | ok |
 | 396 | Criar | 390px noticia: 1 voltar → tela de origem sem folha | ok |
 | 397 | Criar | 390px noticia: sem erro no console | ok |
-| 398 | Criar | 390px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/012-390px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
+| 398 | Criar | 390px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **PENDENTE** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/003-390px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 399 | Criar | 390px revista: 1 voltar → tela de origem sem folha | ok |
 | 400 | Criar | 390px revista: sem erro no console | ok |
 | 401 | Criar | 390px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -454,29 +459,29 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 430 | Criar | 390px subfolha Pre-save com 2 itens | ok |
 | 431 | Criar | 390px voltar com subfolha aberta fecha a folha e fica em / | ok |
 | 432 | Criar | 390px ✕/Esc/subfolhas sem erro no console | ok |
-| 433 | Criar | 768px musica: URL /empire-play/gestao?tab=musica, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=musica","okTela":false,"semFolhaCriar":true} ([print](falhas/013-768px-musica-URL-empire-play-gestao-tab-musica-tela-certa-folha-fechad.png)) |
+| 433 | Criar | 768px musica: URL /empire-play/gestao?tab=musica, tela certa, folha fechada | ok |
 | 434 | Criar | 768px musica: 1 voltar → tela de origem sem folha | ok |
 | 435 | Criar | 768px musica: sem erro no console | ok |
-| 436 | Criar | 768px video: URL /empire-play/gestao?tab=video, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=video","okTela":false,"semFolhaCriar":true} ([print](falhas/014-768px-video-URL-empire-play-gestao-tab-video-tela-certa-folha-fechada.png)) |
+| 436 | Criar | 768px video: URL /empire-play/gestao?tab=video, tela certa, folha fechada | ok |
 | 437 | Criar | 768px video: 1 voltar → tela de origem sem folha | ok |
 | 438 | Criar | 768px video: sem erro no console | ok |
-| 439 | Criar | 768px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/015-768px-album-album-registrar-URL-empire-play-gestao-tab-album-tela-cert.png)) |
+| 439 | Criar | 768px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 440 | Criar | 768px album-registrar: 1 voltar → tela de origem sem folha | ok |
-| 441 | Criar | 768px album-registrar: sem erro no console | **FALHA** ["console: Erro ao carregar músicas em chart: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:64377 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)"] ([print](falhas/016-768px-album-registrar-sem-erro-no-console.png)) |
-| 442 | Criar | 768px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/017-768px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-sub.png)) |
+| 441 | Criar | 768px album-registrar: sem erro no console | ok |
+| 442 | Criar | 768px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
 | 443 | Criar | 768px album-substituir: 1 voltar → tela de origem sem folha | ok |
-| 444 | Criar | 768px album-substituir: sem erro no console | **FALHA** ["console: Erro ao carregar álbuns: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:82349 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)","console: Erro ao carregar perfil: Error: resposta inesperada\n    at http://localhost ([print](falhas/018-768px-album-substituir-sem-erro-no-console.png)) |
-| 445 | Criar | 768px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/019-768px-album-album-retroativo-URL-empire-play-gestao-tab-album-acao-ret.png)) |
+| 444 | Criar | 768px album-substituir: sem erro no console | ok |
+| 445 | Criar | 768px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 446 | Criar | 768px album-retroativo: 1 voltar → tela de origem sem folha | ok |
-| 447 | Criar | 768px album-retroativo: sem erro no console | **FALHA** ["console: Erro ao carregar músicas em chart: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:64377 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)"] ([print](falhas/020-768px-album-retroativo-sem-erro-no-console.png)) |
+| 447 | Criar | 768px album-retroativo: sem erro no console | ok |
 | 448 | Criar | 768px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 449 | Criar | 768px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/021-768px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
+| 449 | Criar | 768px presave-nova: 1 voltar → tela de origem sem folha | **PENDENTE** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/004-768px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 450 | Criar | 768px presave-nova: sem erro no console | ok |
 | 451 | Criar | 768px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 452 | Criar | 768px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 453 | Criar | 768px presave-minhas: sem erro no console | ok |
 | 454 | Criar | 768px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 455 | Criar | 768px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/022-768px-post-1-voltar-tela-de-origem-sem-folha.png)) |
+| 455 | Criar | 768px post: 1 voltar → tela de origem sem folha | **PENDENTE** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/005-768px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 456 | Criar | 768px post: sem erro no console | ok |
 | 457 | Criar | 768px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 458 | Criar | 768px faixa-album: 1 voltar → tela de origem sem folha | ok |
@@ -493,10 +498,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 469 | Criar | 768px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 470 | Criar | 768px performance: 1 voltar → tela de origem sem folha | ok |
 | 471 | Criar | 768px performance: sem erro no console | ok |
-| 472 | Criar | 768px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/023-768px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
+| 472 | Criar | 768px Mais › noticia: URL /acervo?aba=News, tela certa, folha fechada | ok |
 | 473 | Criar | 768px noticia: 1 voltar → tela de origem sem folha | ok |
 | 474 | Criar | 768px noticia: sem erro no console | ok |
-| 475 | Criar | 768px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/024-768px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
+| 475 | Criar | 768px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **PENDENTE** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/006-768px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 476 | Criar | 768px revista: 1 voltar → tela de origem sem folha | ok |
 | 477 | Criar | 768px revista: sem erro no console | ok |
 | 478 | Criar | 768px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -531,29 +536,29 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 507 | Criar | 768px subfolha Pre-save com 2 itens | ok |
 | 508 | Criar | 768px voltar com subfolha aberta fecha a folha e fica em / | ok |
 | 509 | Criar | 768px ✕/Esc/subfolhas sem erro no console | ok |
-| 510 | Criar | 1300px musica: URL /empire-play/gestao?tab=musica, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=musica","okTela":false,"semFolhaCriar":true} ([print](falhas/025-1300px-musica-URL-empire-play-gestao-tab-musica-tela-certa-folha-fecha.png)) |
+| 510 | Criar | 1300px musica: URL /empire-play/gestao?tab=musica, tela certa, folha fechada | ok |
 | 511 | Criar | 1300px musica: 1 voltar → tela de origem sem folha | ok |
 | 512 | Criar | 1300px musica: sem erro no console | ok |
-| 513 | Criar | 1300px video: URL /empire-play/gestao?tab=video, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=video","okTela":false,"semFolhaCriar":true} ([print](falhas/026-1300px-video-URL-empire-play-gestao-tab-video-tela-certa-folha-fechada.png)) |
+| 513 | Criar | 1300px video: URL /empire-play/gestao?tab=video, tela certa, folha fechada | ok |
 | 514 | Criar | 1300px video: 1 voltar → tela de origem sem folha | ok |
 | 515 | Criar | 1300px video: sem erro no console | ok |
-| 516 | Criar | 1300px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/027-1300px-album-album-registrar-URL-empire-play-gestao-tab-album-tela-cer.png)) |
+| 516 | Criar | 1300px album › album-registrar: URL /empire-play/gestao?tab=album, tela certa, folha fechada | ok |
 | 517 | Criar | 1300px album-registrar: 1 voltar → tela de origem sem folha | ok |
-| 518 | Criar | 1300px album-registrar: sem erro no console | **FALHA** ["console: Erro ao carregar músicas em chart: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:64377 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)"] ([print](falhas/028-1300px-album-registrar-sem-erro-no-console.png)) |
-| 519 | Criar | 1300px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/029-1300px-album-album-substituir-URL-empire-play-gestao-tab-album-acao-su.png)) |
+| 518 | Criar | 1300px album-registrar: sem erro no console | ok |
+| 519 | Criar | 1300px album › album-substituir: URL /empire-play/gestao?tab=album&acao=substituir, tela certa, folha fechada | ok |
 | 520 | Criar | 1300px album-substituir: 1 voltar → tela de origem sem folha | ok |
-| 521 | Criar | 1300px album-substituir: sem erro no console | **FALHA** ["console: Erro ao carregar álbuns: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:82349 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)","console: Erro ao carregar perfil: Error: resposta inesperada\n    at http://localhost ([print](falhas/030-1300px-album-substituir-sem-erro-no-console.png)) |
-| 522 | Criar | 1300px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | **FALHA** {"url":"/empire-play/gestao?tab=album","okTela":false,"semFolhaCriar":true} ([print](falhas/031-1300px-album-album-retroativo-URL-empire-play-gestao-tab-album-acao-re.png)) |
+| 521 | Criar | 1300px album-substituir: sem erro no console | ok |
+| 522 | Criar | 1300px album › album-retroativo: URL /empire-play/gestao?tab=album&acao=retroativo, tela certa, folha fechada | ok |
 | 523 | Criar | 1300px album-retroativo: 1 voltar → tela de origem sem folha | ok |
-| 524 | Criar | 1300px album-retroativo: sem erro no console | **FALHA** ["console: Erro ao carregar músicas em chart: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js:1:64377 (http://localhost:8799/assets/empire-play.gestao.index-Cu4m8IPR.js)"] ([print](falhas/032-1300px-album-retroativo-sem-erro-no-console.png)) |
+| 524 | Criar | 1300px album-retroativo: sem erro no console | ok |
 | 525 | Criar | 1300px presave › presave-nova: URL /empire-play/gestao-presave?aba=nova, tela certa, folha fechada | ok |
-| 526 | Criar | 1300px presave-nova: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/033-1300px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
+| 526 | Criar | 1300px presave-nova: 1 voltar → tela de origem sem folha | **PENDENTE** {"url":"/empire-play/gestao-presave?aba=nova","over":null,"folha":false,"len":4} ([print](falhas/007-1300px-presave-nova-1-voltar-tela-de-origem-sem-folha.png)) |
 | 527 | Criar | 1300px presave-nova: sem erro no console | ok |
 | 528 | Criar | 1300px presave › presave-minhas: URL /empire-play/gestao-presave?aba=minhas, tela certa, folha fechada | ok |
 | 529 | Criar | 1300px presave-minhas: 1 voltar → tela de origem sem folha | ok |
 | 530 | Criar | 1300px presave-minhas: sem erro no console | ok |
 | 531 | Criar | 1300px post: URL /social?novo=1, tela certa, folha fechada | ok |
-| 532 | Criar | 1300px post: 1 voltar → tela de origem sem folha | **FALHA** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/034-1300px-post-1-voltar-tela-de-origem-sem-folha.png)) |
+| 532 | Criar | 1300px post: 1 voltar → tela de origem sem folha | **PENDENTE** {"url":"/social?novo=1","over":null,"folha":false,"len":4} ([print](falhas/008-1300px-post-1-voltar-tela-de-origem-sem-folha.png)) |
 | 533 | Criar | 1300px post: sem erro no console | ok |
 | 534 | Criar | 1300px faixa-album: URL /empire-play/gestao?acao=faixa-album, tela certa, folha fechada | ok |
 | 535 | Criar | 1300px faixa-album: 1 voltar → tela de origem sem folha | ok |
@@ -570,10 +575,10 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 546 | Criar | 1300px Mais › performance: URL /empire-play/gestao?acao=performance, tela certa, folha fechada | ok |
 | 547 | Criar | 1300px performance: 1 voltar → tela de origem sem folha | ok |
 | 548 | Criar | 1300px performance: sem erro no console | ok |
-| 549 | Criar | 1300px Mais › noticia: URL /social?aba=News, tela certa, folha fechada | **FALHA** {"url":"/acervo?aba=News","okTela":true,"semFolhaCriar":true} ([print](falhas/035-1300px-Mais-noticia-URL-social-aba-News-tela-certa-folha-fechada.png)) |
+| 549 | Criar | 1300px Mais › noticia: URL /acervo?aba=News, tela certa, folha fechada | ok |
 | 550 | Criar | 1300px noticia: 1 voltar → tela de origem sem folha | ok |
 | 551 | Criar | 1300px noticia: sem erro no console | ok |
-| 552 | Criar | 1300px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **FALHA** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/036-1300px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
+| 552 | Criar | 1300px Mais › revista: URL /acervo?aba=revistas, tela certa, folha fechada | **PENDENTE** {"url":"/acervo","okTela":false,"semFolhaCriar":true} ([print](falhas/009-1300px-Mais-revista-URL-acervo-aba-revistas-tela-certa-folha-fechada.png)) |
 | 553 | Criar | 1300px revista: 1 voltar → tela de origem sem folha | ok |
 | 554 | Criar | 1300px revista: sem erro no console | ok |
 | 555 | Criar | 1300px Mais › entrevista: URL /acervo?aba=entrevistas, tela certa, folha fechada | ok |
@@ -824,44 +829,44 @@ Gerado por `node scripts/navegador/casca-beta.mjs` contra http://localhost:8799.
 | 800 | Topo e fileiras | 768px Social › Imprensa → /acervo | ok |
 | 801 | Topo e fileiras | 768px Social › Perfis → /social?aba=Perfis | ok |
 | 802 | Topo e fileiras | 768px /social › Imprensa → /acervo | ok |
-| 803 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | **FALHA** "" ([print](falhas/037-390px-empire-play-forum-tab-musicas-id-abc-abre-a-tela-esperada.png)) |
+| 803 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | ok |
 | 804 | Links diretos | 390px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
-| 805 | Links diretos | 390px /social?postId=p1 abre a tela esperada | **FALHA** "" ([print](falhas/038-390px-social-postId-p1-abre-a-tela-esperada.png)) |
+| 805 | Links diretos | 390px /social?postId=p1 abre a tela esperada | ok |
 | 806 | Links diretos | 390px /social?postId=p1 → /social?postId=p1 | ok |
-| 807 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | **FALHA** "" ([print](falhas/039-390px-empire-play-gestao-tab-album-nome-Teste-abre-a-tela-esperada.png)) |
-| 808 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | **FALHA** {"url":"/empire-play/gestao?tab=album&nome=Teste","erro":false,"tam":1400,"inicio":"NOVO ÁLBUM O QUE VOCÊ QUER FAZER? Registrar Cadastra um álbum novo com suas faix","erros":["console: Erro ao carregar músicas em chart: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gest ([print](falhas/040-390px-empire-play-gestao-tab-album-nome-Teste-empire-play-gestao-tab-a.png)) |
+| 807 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | ok |
+| 808 | Links diretos | 390px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | ok |
 | 809 | Links diretos | 390px /empire-play/gestao?acao=xyz abre a tela esperada | ok |
 | 810 | Links diretos | 390px /empire-play/gestao?acao=xyz → URL esperada | ok |
 | 811 | Links diretos | 390px /empire-play/gestao?acao=editar abre a tela esperada | ok |
 | 812 | Links diretos | 390px /empire-play/gestao?acao=editar → /empire-play/gestao | ok |
-| 813 | Links diretos | 390px /empire-play/gestao?tab=musica abre a tela esperada | **FALHA** "" ([print](falhas/041-390px-empire-play-gestao-tab-musica-abre-a-tela-esperada.png)) |
+| 813 | Links diretos | 390px /empire-play/gestao?tab=musica abre a tela esperada | ok |
 | 814 | Links diretos | 390px /empire-play/gestao?tab=musica → /empire-play/gestao?tab=musica | ok |
 | 815 | Links diretos | 390px /empire-play/gestao-presave?aba=nova abre a tela esperada | ok |
 | 816 | Links diretos | 390px /empire-play/gestao-presave?aba=nova → /empire-play/gestao-presave?aba=nova | ok |
 | 817 | Links diretos | 390px /social?aba=News abre a tela esperada | ok |
-| 818 | Links diretos | 390px /social?aba=News → /social?aba=News | **FALHA** {"url":"/acervo?aba=News","erro":false,"tam":221,"inicio":"Feed Vídeos Tá na Mídia Imprensa Perfis IMPRENSA Entrevistas e edições de revist","erros":[]} ([print](falhas/042-390px-social-aba-News-social-aba-News.png)) |
+| 818 | Links diretos | 390px /social?aba=News → /acervo?aba=News | ok |
 | 819 | Links diretos | 390px /acervo?aba=entrevistas abre a tela esperada | ok |
 | 820 | Links diretos | 390px /acervo?aba=entrevistas → /acervo?aba=entrevistas | ok |
 | 821 | Links diretos | 390px /perfil?biblioteca=salvos abre a tela esperada | ok |
 | 822 | Links diretos | 390px /perfil?biblioteca=salvos → /empire-play/biblioteca | ok |
 | 823 | Links diretos | 390px /tv?sala=x abre a tela esperada | ok |
 | 824 | Links diretos | 390px /tv?sala=x → /tv | ok |
-| 825 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | **FALHA** "" ([print](falhas/043-1300px-empire-play-forum-tab-musicas-id-abc-abre-a-tela-esperada.png)) |
+| 825 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc abre a tela esperada | ok |
 | 826 | Links diretos | 1300px /empire-play/forum?tab=musicas&id=abc → /empire-play/forum?tab=musicas&id=abc | ok |
-| 827 | Links diretos | 1300px /social?postId=p1 abre a tela esperada | **FALHA** "" ([print](falhas/044-1300px-social-postId-p1-abre-a-tela-esperada.png)) |
+| 827 | Links diretos | 1300px /social?postId=p1 abre a tela esperada | ok |
 | 828 | Links diretos | 1300px /social?postId=p1 → /social?postId=p1 | ok |
-| 829 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | **FALHA** "" ([print](falhas/045-1300px-empire-play-gestao-tab-album-nome-Teste-abre-a-tela-esperada.png)) |
-| 830 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | **FALHA** {"url":"/empire-play/gestao?tab=album&nome=Teste","erro":false,"tam":1400,"inicio":"NOVO ÁLBUM O QUE VOCÊ QUER FAZER? Registrar Cadastra um álbum novo com suas faix","erros":["console: Erro ao carregar músicas em chart: Error: resposta inesperada\n    at http://localhost:8799/assets/empire-play.gest ([print](falhas/046-1300px-empire-play-gestao-tab-album-nome-Teste-empire-play-gestao-tab-.png)) |
+| 829 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste abre a tela esperada | ok |
+| 830 | Links diretos | 1300px /empire-play/gestao?tab=album&nome=Teste → /empire-play/gestao?tab=album&nome=Teste | ok |
 | 831 | Links diretos | 1300px /empire-play/gestao?acao=xyz abre a tela esperada | ok |
 | 832 | Links diretos | 1300px /empire-play/gestao?acao=xyz → URL esperada | ok |
 | 833 | Links diretos | 1300px /empire-play/gestao?acao=editar abre a tela esperada | ok |
 | 834 | Links diretos | 1300px /empire-play/gestao?acao=editar → /empire-play/gestao | ok |
-| 835 | Links diretos | 1300px /empire-play/gestao?tab=musica abre a tela esperada | **FALHA** "" ([print](falhas/047-1300px-empire-play-gestao-tab-musica-abre-a-tela-esperada.png)) |
+| 835 | Links diretos | 1300px /empire-play/gestao?tab=musica abre a tela esperada | ok |
 | 836 | Links diretos | 1300px /empire-play/gestao?tab=musica → /empire-play/gestao?tab=musica | ok |
 | 837 | Links diretos | 1300px /empire-play/gestao-presave?aba=nova abre a tela esperada | ok |
 | 838 | Links diretos | 1300px /empire-play/gestao-presave?aba=nova → /empire-play/gestao-presave?aba=nova | ok |
 | 839 | Links diretos | 1300px /social?aba=News abre a tela esperada | ok |
-| 840 | Links diretos | 1300px /social?aba=News → /social?aba=News | **FALHA** {"url":"/acervo?aba=News","erro":false,"tam":221,"inicio":"Feed Vídeos Tá na Mídia Imprensa Perfis IMPRENSA Entrevistas e edições de revist","erros":[]} ([print](falhas/048-1300px-social-aba-News-social-aba-News.png)) |
+| 840 | Links diretos | 1300px /social?aba=News → /acervo?aba=News | ok |
 | 841 | Links diretos | 1300px /acervo?aba=entrevistas abre a tela esperada | ok |
 | 842 | Links diretos | 1300px /acervo?aba=entrevistas → /acervo?aba=entrevistas | ok |
 | 843 | Links diretos | 1300px /perfil?biblioteca=salvos abre a tela esperada | ok |
