@@ -190,3 +190,16 @@ test("excluir o post apaga a trava", async () => {
   await S.excluirPostNoD1(id);
   expect(travas()).toEqual([]);
 });
+
+test("post trancado continua mostrando as curtidas de NPC (o feed devolve npc com modo trancado)", async () => {
+  const { id } = await criar({ npc_modo: "trancado" });
+  const db = (globalThis as Record<string, unknown>).__CATALOGO_DB__ as { prepare(s: string): { bind(...a: unknown[]): { run(): Promise<unknown> } } };
+  await db
+    .prepare("INSERT OR REPLACE INTO social_npc_post (post_id, modo, artista, rede, curtidas_total, gerado_em_ms) VALUES (?, 'trancado', 'X', 'Instagram', 5000, 1)")
+    .bind(id)
+    .run();
+  S._zerarCacheSocialParaTeste();
+  const { itens } = await S.lerPostsDoD1({});
+  const p = itens.find((x: { id: string }) => x.id === id) as { npc?: { modo: string; curtidasTotal: number } };
+  expect(p.npc).toMatchObject({ modo: "trancado", curtidasTotal: 5000 });
+});
