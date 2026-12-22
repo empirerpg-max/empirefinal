@@ -125,3 +125,62 @@ test("artistaDoClipe é a fonte única: título primeiro, música vinculada depo
   expect(artistaDoClipe("thorns", "Clara Kant - thorns")).toBe("Clara Kant");
   expect(artistaDoClipe("thorns", "")).toBe("");
 });
+
+// ---- Terceira fonte: o Código único (coluna U) ------------------------------------------
+
+const { codigosUnicosParaResolver } = await import(R + "controllers/videosArtistaIntegridade.ts");
+
+/** Linha com Código único (coluna U, índice 20) além de B e P. */
+function linhaComCodigo(tituloB: string, nomeNosChartsP: string, codigoU: string): string[] {
+  const linha = linhaDeVideo(tituloB, nomeNosChartsP);
+  linha[20] = codigoU;
+  return linha;
+}
+
+test("clipe com Código único e sem música vinculada ainda acha o artista", () => {
+  // Caso real: clipes antigos da Rayna, linhas 166 e 205, com P vazio e U preenchido.
+  const porCodigo = new Map([["EMP544", "Rayna"], ["EMP650", "Rayna"]]);
+  const achados = clipesSemArtista(
+    [
+      CABECALHO,
+      linhaComCodigo("Girls Night Out (Acoustic at BBC Radio 2)", "", "EMP544"),
+      linhaComCodigo("Who Would I Be Without You", "", "EMP650"),
+      linhaComCodigo("Paul Carter: Tiny Desk Concert", "", ""), // nem código tem
+    ],
+    porCodigo,
+  );
+  expect(achados.map((c) => [c.linha, c.fonteDoArtista, c.tituloReparado])).toEqual([
+    [2, "codigo-unico", "Rayna - Girls Night Out (Acoustic at BBC Radio 2)"],
+    [3, "codigo-unico", "Rayna - Who Would I Be Without You"],
+    [4, "", ""],
+  ]);
+});
+
+test("a música vinculada vence o Código único, e sem mapa só vale a coluna P", () => {
+  const linhas = [CABECALHO, linhaComCodigo("thorns", "Clara Kant - thorns", "EMP1061")];
+  // Com mapa divergente, P (da própria linha) continua mandando.
+  expect(clipesSemArtista(linhas, new Map([["EMP1061", "Outra Pessoa"]]))[0]).toMatchObject({
+    fonteDoArtista: "musica-vinculada",
+    tituloReparado: "Clara Kant - thorns",
+  });
+  // Sem catálogo resolvido (D1 fora do ar), a conferência não para de funcionar.
+  expect(clipesSemArtista(linhas)[0].tituloReparado).toBe("Clara Kant - thorns");
+});
+
+test("só pede ao catálogo os códigos que a coluna P não resolve", () => {
+  const codigos = codigosUnicosParaResolver([
+    CABECALHO,
+    linhaComCodigo("Clara Kant - hunger", "Clara Kant - hunger", "EMP1"), // título ok, nem entra
+    linhaComCodigo("thorns", "Clara Kant - thorns", "EMP2"), // P resolve, não precisa
+    linhaComCodigo("Girls Night Out (Acoustic at BBC Radio 2)", "", "EMP544"), // precisa
+    linhaComCodigo("Who Would I Be Without You", "", "EMP650"), // precisa
+    linhaComCodigo("Who Would I Be Without You", "", "EMP650"), // repetido: uma vez só
+  ]);
+  expect(codigos).toEqual(["EMP544", "EMP650"]);
+});
+
+test("artistaDoClipe encaixa o Código único como terceira fonte", () => {
+  expect(artistaDoClipe("thorns", "", "Rayna")).toBe("Rayna");
+  expect(artistaDoClipe("thorns", "Clara Kant - thorns", "Rayna")).toBe("Clara Kant");
+  expect(artistaDoClipe("thorns", "", "")).toBe("");
+});

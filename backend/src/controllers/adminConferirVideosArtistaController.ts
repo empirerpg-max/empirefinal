@@ -18,18 +18,58 @@
 // GET /api/gestao/admin/conferir-videos-artista             -> JSON com os clipes sem artista
 // GET /api/gestao/admin/conferir-videos-artista?alertar=1   -> idem + grava em LOGS
 // GET /api/gestao/admin/conferir-videos-artista?reparar=1   -> idem + devolve o "Artista - "
-//     em "Music Videos"!B de toda linha cuja coluna P sabe o artista (só a coluna B).
+//     em "Music Videos"!B de toda linha cuja música vinculada (coluna P) ou Código único
+//     (coluna U) sabe o artista. Grava só a coluna B.
 import { googleSheetsService } from "../services/googleSheetsService";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { requestProvesAdmin } from "../services/sessionService";
-import { clipesSemArtista, type ClipeSemArtista } from "./videosArtistaIntegridade";
+import { getCatalogoDb } from "../services/musicasDbService";
+import {
+  clipesSemArtista,
+  codigosUnicosParaResolver,
+  type ClipeSemArtista,
+} from "./videosArtistaIntegridade";
 
 const ABA = "Music Videos";
 
-/** Lê a aba (só até P, a última coluna que interessa pro artista) e acha os quebrados. */
+/**
+ * Código único → artista, lido do catálogo de músicas no D1. Só os códigos que a
+ * varredura realmente precisa (uma consulta, nunca a tabela inteira). Falha aqui nunca
+ * derruba a conferência: sem o mapa, continua valendo só a coluna P.
+ */
+async function artistasPorCodigoUnico(codigos: string[]): Promise<Map<string, string>> {
+  const mapa = new Map<string, string>();
+  const db = getCatalogoDb();
+  if (!db || codigos.length === 0) return mapa;
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT codigo_unico, artista FROM musicas
+          WHERE codigo_unico IN (${codigos.map(() => "?").join(", ")})
+            AND trim(coalesce(artista, '')) <> ''`,
+      )
+      .bind(...codigos)
+      .all<{ codigo_unico: string; artista: string }>();
+    for (const r of results || []) {
+      const codigo = (r.codigo_unico || "").trim();
+      const artista = (r.artista || "").trim();
+      // Código repetido com artistas diferentes (não deveria existir) não vira palpite.
+      if (!codigo || !artista) continue;
+      if (mapa.has(codigo) && mapa.get(codigo) !== artista) mapa.set(codigo, "");
+      else if (!mapa.has(codigo)) mapa.set(codigo, artista);
+    }
+  } catch (err) {
+    console.warn("[adminConferirVideosArtistaController] Não consegui resolver os códigos:", err);
+  }
+  for (const [codigo, artista] of mapa) if (!artista) mapa.delete(codigo);
+  return mapa;
+}
+
+/** Lê a aba (até U, a última coluna que interessa pro artista) e acha os quebrados. */
 export async function conferirVideosArtista(): Promise<ClipeSemArtista[]> {
-  const linhas = await googleSheetsService.principal.readValues(ABA, "A1:P20000");
-  return clipesSemArtista(linhas || []);
+  const linhas = (await googleSheetsService.principal.readValues(ABA, "A1:U20000")) || [];
+  const artistaPorCodigo = await artistasPorCodigoUnico(codigosUnicosParaResolver(linhas));
+  return clipesSemArtista(linhas, artistaPorCodigo);
 }
 
 /**
@@ -52,26 +92,34 @@ export async function alertarClipesSemArtista(clipes: ClipeSemArtista[]): Promis
       causaProvavel:
         'A aba "Music Videos" não tem coluna de artista: o nome mora no prefixo do título (coluna B). Alguma gravação salvou o título sem esse prefixo (foi o que a edição de clipe fazia até 21/12/2026), ou a linha foi digitada à mão na planilha.',
       comoResolver:
-        "Rode /api/gestao/admin/conferir-videos-artista?reparar=1 — ele devolve o prefixo usando a música vinculada (coluna P) de cada linha, sem mexer em mais nada.",
+        "Rode /api/gestao/admin/conferir-videos-artista?reparar=1 — ele devolve o prefixo usando a música vinculada (coluna P) ou o Código único (coluna U) de cada linha, sem mexer em mais nada.",
     }).catch(() => {});
   }
   if (semFonte.length) {
     await registrarLogSistema({
       categoria: "Erro do app",
-      oQueAconteceu: `${semFonte.length} clipe(s) não têm artista em lugar nenhum da linha (título sem "Artista - " e sem música vinculada): ${semFonte
+      oQueAconteceu: `${semFonte.length} clipe(s) não têm artista em lugar nenhum da linha (título sem "Artista - ", sem música vinculada e sem Código único que resolva): ${semFonte
         .slice(0, 10)
         .map((c) => `"${c.titulo}" (linha ${c.linha})`)
         .join(", ")}.`,
       onde: "adminConferirVideosArtistaController",
       causaProvavel:
-        "Clipe antigo (era do Telegram) cadastrado só com o nome do vídeo, sem vínculo com música nenhuma — nada na linha diz de quem é.",
+        "Clipe antigo (era do Telegram) cadastrado só com o nome do vídeo, sem vínculo com música nenhuma e sem Código único — nada na linha diz de quem é.",
       comoResolver:
         'Abra Gestão → Editar Lançamentos no clipe, ponha o título como "Artista - Título" e vincule a música; aí o reparo automático passa a cobrir casos parecidos.',
     }).catch(() => {});
   }
 }
 
-/** Devolve o "Artista - " em B. Só linhas reparáveis, só a coluna B, uma célula por vez. */
+/**
+ * Devolve o "Artista - " em B. Só linhas reparáveis, só a coluna B, uma célula por vez.
+ *
+ * Passa por googleSheetsService DE PROPÓSITO: "Music Videos" é D1-primeiro
+ * (catalogo_estado_aba = "on"), então `updateValues` grava na tabela `planilha_virtual`
+ * (a fonte de verdade) e a planilha do Google fica como backup. Consertar editando a
+ * planilha direto não tem efeito nenhum — o modelo derivado (`videos`) é regerado de
+ * `planilha_virtual` e desfaz a mudança sozinho (erro cometido à mão em 22/12).
+ */
 export async function repararClipesSemArtista(
   clipes: ClipeSemArtista[],
 ): Promise<{ linha: number; de: string; para: string; ok: boolean }[]> {

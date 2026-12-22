@@ -147,11 +147,25 @@ Por isso, sem o dono precisar pedir de novo:
    fonte da própria linha. Pra clipe, a resolução mora em
    `backend/src/controllers/videosArtistaIntegridade.ts` (`artistaDoClipe`) — é
    essa função que leitor, conferência e reparo usam; não reescrever a regex em
-   outro lugar.
-3. **Conserto é rota, não controller novo.** Caso novo se repara com
-   `/api/gestao/admin/conferir-videos-artista?reparar=1` (devolve o prefixo
-   usando a coluna P, só na coluna B). Nunca mais um
-   `adminFixAlgumaCoisaController` por clipe.
+   outro lugar. São TRÊS fontes na própria linha, nesta ordem: prefixo do título
+   (B), música vinculada (P) e Código único (U, resolvido no catálogo). Existe
+   clipe com U e sem P (os antigos da Rayna, EMP544/EMP650) — por isso U conta.
+3. **Conserto é rota, não controller novo — e NUNCA editando a planilha à mão.**
+   Caso novo se repara com
+   `/api/gestao/admin/conferir-videos-artista?reparar=1` (devolve o prefixo pela
+   música vinculada da coluna P ou pelo Código único da coluna U, só na coluna
+   B). Nunca mais um `adminFixAlgumaCoisaController` por clipe.
+
+   **Erro cometido em 22/12, não repetir:** "Music Videos" (e Musicas, Albuns,
+   Comentarios_*, Extra_*, Social — ver `catalogo_estado_aba`, estado `on`) é
+   **D1-primeiro**. A fonte de verdade é a tabela `planilha_virtual` no D1; a
+   planilha do Google virou **backup**. Editar a planilha direto (pela API, pelo
+   navegador, por MCP) não conserta nada: o app continua lendo o D1 e o modelo
+   derivado (`videos`) é regerado de `planilha_virtual`, desfazendo a "correção"
+   sozinho em minutos. Quem decide o destino é `googleSheetsService`
+   (`updateValues` → `gravarD1` quando o estado não é `off`), então **todo
+   conserto passa por uma rota do app**. Antes de mexer em dado de catálogo,
+   conferir o estado da aba.
 4. **A catraca roda sozinha.** O cron diário (06h de Brasília, junto da
    conferência de álbuns) grava em LOGS todo clipe sem artista resolvível —
    ninguém mais descobre isso semanas depois. Teste que trava as duas pontas:
