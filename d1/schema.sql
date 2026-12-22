@@ -248,6 +248,11 @@ CREATE TABLE IF NOT EXISTS social_npc_impulso (
   jogador_id TEXT NOT NULL,
   PRIMARY KEY (post_id, jogador_id)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS social_comentario_resp (
+  comentario_id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL,
+  resp_a TEXT NOT NULL
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS social_npc_agenda (
   post_id TEXT PRIMARY KEY,
   liberacoes TEXT NOT NULL

@@ -270,3 +270,22 @@ test("tréplica entra na agenda do card e sobe 1 quando liberada", async () => {
     expect(await lista(quando)).toBe(npcs);
   }
 });
+
+test("resposta do jogador e tréplica do NPC ficam dentro do comentário respondido", async () => {
+  const { montarFios } = await import("../src/lib/social/fios");
+  criarNpc(1);
+  await responder("p-1:npc:1");
+  await rodar();
+  const t = treplicas()[0]!;
+  const lista = await S.lerComentariosDoD1("p-1", t.libera_em_ms);
+  const minha = lista.find((c) => !c.npc)!;
+  expect(minha.respA).toBe("p-1:npc:1");
+  expect(minha.id).toMatch(/^c-\d+$/);
+  const fios = montarFios(lista);
+  expect(fios.length).toBe(1);
+  expect(fios[0]!.c.id).toBe("p-1:npc:1");
+  expect(fios[0]!.respostas.map((c) => c.id)).toEqual([minha.id, t.id]);
+  // apagar o post leva a ligação junto
+  await S.excluirPostNoD1("p-1");
+  expect(todos("SELECT * FROM social_comentario_resp")).toEqual([]);
+});
