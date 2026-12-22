@@ -47,6 +47,10 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+70. **Conteúdo escrito em volume se revisa por lote, e a revisão vira guia do lote seguinte.** Nos 500
+    NPCs (22/12), a revisão a cada 2 lotes pegou traço copiado, bio em molde e nota de escritor no texto, o
+    que o teste de formato não vê; o guia do escritor acumulou cada lição antes do lote seguinte. Bio de NPC
+    é escrita na voz da própria pessoa, no nível de escrita dela, nunca como ficha de personagem.
 69. **Lista para ESCOLHER não é lista para MOSTRAR, e o que o jogador publica tem de tocar e
     ter conserto.** Caso do clipe "Obsession" (Ashley Spring, 21/12), três falhas numa queixa só:
     (a) o seletor de música do vídeo usava a lista do Fórum, que esconde as pendentes; "Material

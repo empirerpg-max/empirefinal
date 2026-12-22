@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, EyeOff, Loader2, MoreHorizontal, Pencil, Plus, Power, RotateCcw, Sparkles } from "lucide-react";
+import { AlertTriangle, EyeOff, Loader2, MoreHorizontal, Pencil, Plus, Power, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/components/BackButton";
 import { ScrollRow } from "@/components/ScrollRow";
@@ -163,6 +163,7 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
   const [menuDe, setMenuDe] = useState<NpcPerfil | null>(null);
   const [confirmaLote, setConfirmaLote] = useState(false);
   const [confirmaAtivar, setConfirmaAtivar] = useState(false);
+  const [confirmaCarga, setConfirmaCarga] = useState(false);
   const recarregar = () => qc.invalidateQueries({ queryKey: ["admin-npc", "elenco"] });
   const erro = (e: Error) => toast.error(e.message);
 
@@ -171,6 +172,14 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
     mutationFn: () => api.npcAtivarTodos(),
     onSuccess: (r) => {
       toast.success(`${r.ativados} NPCs ativados.`);
+      void recarregar();
+    },
+    onError: erro,
+  });
+  const carregar = useMutation({
+    mutationFn: () => api.npcCarregarElenco(),
+    onSuccess: (r) => {
+      toast.success(`${r.npcs} NPCs carregados, ${r.relacoes} torcidas no mapa.`);
       void recarregar();
     },
     onError: erro,
@@ -200,6 +209,10 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
   return (
     <section className="mt-3">
       <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={carregar.isPending} onClick={() => setConfirmaCarga(true)} className={cn(BOTAO, "bg-superficie-2")}>
+          {carregar.isPending ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Upload className="size-4 shrink-0" />}
+          <span className="truncate">Carregar elenco do projeto</span>
+        </button>
         <button type="button" disabled={gerar.isPending} onClick={() => setConfirmaLote(true)} className={cn(BOTAO, "bg-destaque text-background")}>
           {gerar.isPending ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Sparkles className="size-4 shrink-0" />}
           <span className="truncate">Gerar lote de 25</span>
@@ -261,6 +274,12 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
         )}
       </Estado>
       <ActionSheet aberto={!!menuDe} titulo={menuDe?.nome} acoes={acoes} aoFechar={() => setMenuDe(null)} />
+      <ActionSheet
+        aberto={confirmaCarga}
+        titulo="Carregar os 500 NPCs do projeto e o mapa de torcidas? Só entra o que falta: quem já está no banco fica como está (edições e torcidas) e os novos chegam inativos."
+        acoes={[{ id: "carregar-elenco", rotulo: "Carregar", icone: Upload, aoEscolher: () => carregar.mutate() }]}
+        aoFechar={() => setConfirmaCarga(false)}
+      />
       <ActionSheet
         aberto={confirmaLote}
         titulo="Gerar 25 inativos? Usa 3 chamadas."
@@ -511,6 +530,10 @@ function FormConfig({ config }: { config: ConfigNpc }) {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const interruptores = [
+    ["ligado", "Comentários automáticos", "Vale para posts novos. A chave da IA é configurada fora do app."],
+    ["curtidasLigado", "Curtidas automáticas", "Vale para todo post novo de artista, qualquer que seja a opção de comentários. Ao ligar, também preenche uma vez os posts antigos que ainda não têm curtidas."],
+  ] as const;
   const numeros: [string, string, (v: string) => void][] = [
     ["Chamadas de IA por dia (máximo)", chamadas, setChamadas],
     ["Posts gerados a cada 10 minutos (o cron faz no máximo 2)", porRodada, setPorRodada],
@@ -519,20 +542,27 @@ function FormConfig({ config }: { config: ConfigNpc }) {
 
   return (
     <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={config.ligado}
-        disabled={salvar.isPending}
-        onClick={() => salvar.mutate({ ligado: !config.ligado })}
-        className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-linha-controle bg-superficie-1 px-4 py-3 text-left disabled:opacity-50"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold">{config.ligado ? "Ligado" : "Desligado"}</span>
-          <span className="block break-words text-xs text-texto-secundario">Vale para posts novos. A chave da IA é configurada fora do app.</span>
-        </span>
-        <Power className={cn("size-6 shrink-0", config.ligado ? "text-alta" : "text-texto-secundario")} aria-hidden="true" />
-      </button>
+      <div className="space-y-2">
+        {interruptores.map(([campo, titulo, ajuda]) => (
+          <button
+            key={campo}
+            type="button"
+            role="switch"
+            aria-checked={config[campo]}
+            disabled={salvar.isPending}
+            onClick={() => salvar.mutate({ [campo]: !config[campo] })}
+            className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-linha-controle bg-superficie-1 px-4 py-3 text-left disabled:opacity-50"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-bold">
+                {titulo}: {config[campo] ? "Ligado" : "Desligado"}
+              </span>
+              <span className="block break-words text-xs text-texto-secundario">{ajuda}</span>
+            </span>
+            <Power className={cn("size-6 shrink-0", config[campo] ? "text-alta" : "text-texto-secundario")} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
       <form
         className="mt-4 space-y-3"
         onSubmit={(e) => {

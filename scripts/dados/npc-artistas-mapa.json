@@ -1,0 +1,265 @@
+{
+ "fonte": "Mesmos artistas que a carga lê (perfis do Social sem mídia + nomes das rivalidades e amizades). Seguidores: D1 social_seguidores_base (instagram, base); gênero: D1 artista_info.genero. Lido em 2026-12-22; perfis de scripts/dados/seguidores-retro/perfis.json.gz.",
+ "artistas": [
+  {
+   "nome": "A-Young",
+   "genero": "POP",
+   "seguidores": 10462615
+  },
+  {
+   "nome": "Alanis",
+   "genero": "",
+   "seguidores": 146550
+  },
+  {
+   "nome": "Alexxa Hills",
+   "genero": "DANCE/ELECTRONIC",
+   "seguidores": 87400031
+  },
+  {
+   "nome": "Amanda Brokne",
+   "genero": "",
+   "seguidores": 2335221
+  },
+  {
+   "nome": "Angela",
+   "genero": "POP",
+   "seguidores": 36259700
+  },
+  {
+   "nome": "Anne Gray",
+   "genero": "POP",
+   "seguidores": 60010580
+  },
+  {
+   "nome": "Anníbal Páris",
+   "genero": "",
+   "seguidores": 75768910
+  },
+  {
+   "nome": "Ashley Spring",
+   "genero": "",
+   "seguidores": 63309
+  },
+  {
+   "nome": "Back Miller",
+   "genero": "",
+   "seguidores": 0
+  },
+  {
+   "nome": "Blair Sticker",
+   "genero": "",
+   "seguidores": 0
+  },
+  {
+   "nome": "Brandy",
+   "genero": "R&B",
+   "seguidores": 55989219
+  },
+  {
+   "nome": "Clara Kant",
+   "genero": "RAP/HIP-HOP",
+   "seguidores": 32584630
+  },
+  {
+   "nome": "Cowboy Fresh",
+   "genero": "",
+   "seguidores": 13174339
+  },
+  {
+   "nome": "Dagny",
+   "genero": "POP",
+   "seguidores": 70003091
+  },
+  {
+   "nome": "Eduarda Papper",
+   "genero": "",
+   "seguidores": 4941756
+  },
+  {
+   "nome": "El Coyotte",
+   "genero": "POP",
+   "seguidores": 34747675
+  },
+  {
+   "nome": "Elettra",
+   "genero": "ALTERNATIVE/ROCK",
+   "seguidores": 39230760
+  },
+  {
+   "nome": "Emma",
+   "genero": "POP",
+   "seguidores": 22286447
+  },
+  {
+   "nome": "EVA",
+   "genero": "LATIN",
+   "seguidores": 90796361
+  },
+  {
+   "nome": "Guilherme Bhermes",
+   "genero": "",
+   "seguidores": 0
+  },
+  {
+   "nome": "Hayley Wonderwall",
+   "genero": "",
+   "seguidores": 6132609
+  },
+  {
+   "nome": "Helenna",
+   "genero": "R&B",
+   "seguidores": 43842548
+  },
+  {
+   "nome": "Hyun",
+   "genero": "",
+   "seguidores": 7675461
+  },
+  {
+   "nome": "Jessica Johnson",
+   "genero": "POP",
+   "seguidores": 13223705
+  },
+  {
+   "nome": "Johny Slaver",
+   "genero": "",
+   "seguidores": 16629
+  },
+  {
+   "nome": "Kendall",
+   "genero": "DANCE/ELECTRONIC",
+   "seguidores": 12428826
+  },
+  {
+   "nome": "Kyeh",
+   "genero": "LATIN",
+   "seguidores": 74037976
+  },
+  {
+   "nome": "Lisa O'Keeffe",
+   "genero": "",
+   "seguidores": 496170
+  },
+  {
+   "nome": "Loreena",
+   "genero": "",
+   "seguidores": 23459992
+  },
+  {
+   "nome": "Luke",
+   "genero": "POP",
+   "seguidores": 71645987
+  },
+  {
+   "nome": "Luna",
+   "genero": "LATIN",
+   "seguidores": 2011040
+  },
+  {
+   "nome": "Marco",
+   "genero": "POP",
+   "seguidores": 97151827
+  },
+  {
+   "nome": "Mark",
+   "genero": "ALTERNATIVE/ROCK",
+   "seguidores": 55432492
+  },
+  {
+   "nome": "Matthew",
+   "genero": "POP",
+   "seguidores": 65224332
+  },
+  {
+   "nome": "Max Gorghan",
+   "genero": "",
+   "seguidores": 15279971
+  },
+  {
+   "nome": "MOON GIRLS",
+   "genero": "POP",
+   "seguidores": 28992585
+  },
+  {
+   "nome": "Nathan",
+   "genero": "RAP/HIP-HOP",
+   "seguidores": 73082661
+  },
+  {
+   "nome": "Nicholas Cook",
+   "genero": "",
+   "seguidores": 0
+  },
+  {
+   "nome": "Paolo",
+   "genero": "LATIN",
+   "seguidores": 20185084
+  },
+  {
+   "nome": "Paul Carter",
+   "genero": "ALTERNATIVE/ROCK",
+   "seguidores": 88122419
+  },
+  {
+   "nome": "Perséfone Puerto",
+   "genero": "",
+   "seguidores": 0
+  },
+  {
+   "nome": "Peter Johnson",
+   "genero": "",
+   "seguidores": 40530
+  },
+  {
+   "nome": "Raphael Sparrow",
+   "genero": "LATIN",
+   "seguidores": 21312832
+  },
+  {
+   "nome": "Raven",
+   "genero": "POP",
+   "seguidores": 94515255
+  },
+  {
+   "nome": "Rayna",
+   "genero": "POP",
+   "seguidores": 74001263
+  },
+  {
+   "nome": "Rose Thompson",
+   "genero": "POP",
+   "seguidores": 56255080
+  },
+  {
+   "nome": "SA5M",
+   "genero": "POP",
+   "seguidores": 70987118
+  },
+  {
+   "nome": "Sabine",
+   "genero": "R&B",
+   "seguidores": 46470707
+  },
+  {
+   "nome": "Samantha Cooper",
+   "genero": "POP",
+   "seguidores": 43565556
+  },
+  {
+   "nome": "Sebastian",
+   "genero": "",
+   "seguidores": 809901
+  },
+  {
+   "nome": "TED",
+   "genero": "POP",
+   "seguidores": 98953751
+  },
+  {
+   "nome": "The Dutchess",
+   "genero": "",
+   "seguidores": 8455029
+  }
+ ]
+}

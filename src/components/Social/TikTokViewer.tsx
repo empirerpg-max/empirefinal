@@ -220,7 +220,9 @@ export function TikTokViewer({
                   className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}
                 >
                   <MessageCircle className="size-7" />
-                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{beta ? comentariosExibidos(post, Date.now()) : post.analytics.comments}</span>
+                  {!post.trancado && (
+                    <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{beta ? comentariosExibidos(post, Date.now()) : post.analytics.comments}</span>
+                  )}
                 </button>
                 <button type="button" aria-label="Compartilhar" className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}>
                   <Share2 className="size-7" />

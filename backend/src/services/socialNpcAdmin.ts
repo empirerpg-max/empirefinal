@@ -5,10 +5,21 @@ import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
 import { chamadasDoDia, gerarTexto, reservarChamada } from "./iaTexto";
 import { executarLote, garantirTabelasSocial, gravarAgendaNpc } from "./socialDbService";
-import { CHAVE_CONFIG, curvaValida, generos, invalidarElenco, lerConfigNpc } from "./socialNpcDb";
+import {
+  aplicarCurtidasRetroativas,
+  CHAVE_CONFIG,
+  curvaValida,
+  generos,
+  inserirRelacoes,
+  invalidarElenco,
+  lerConfigNpc,
+} from "./socialNpcDb";
 import { lerNomesDoSocial } from "./socialNpcJob";
 import type { ConfigNpc } from "../../../src/lib/social/npc/engajamento";
 import { temPalavraProibida, type NpcPerfil } from "../../../src/lib/social/npc/geracao";
+import { ELENCO } from "../../../src/lib/social/npc/elenco";
+import { MAPA_TORCIDAS } from "../../../src/lib/social/npc/elenco/mapa";
+import { humorDoNpc } from "../../../src/lib/social/npc/torcidas";
 
 export const NPCS_POR_LOTE = 25;
 // O lote sai em pedaços que cabem no maxTokens de uma resposta; cada pedaço é uma chamada do orçamento.
@@ -163,6 +174,49 @@ export async function ativarTodosNpcs(): Promise<{ ativados: number }> {
   const [r] = await executarLote(d, [d.prepare("UPDATE npc_perfil SET ativo = 1 WHERE ativo = 0"), gravarAgendaNpc(d, "1")]);
   await invalidarElenco();
   return { ativados: (r as { meta?: { changes?: number } }).meta?.changes ?? 0 };
+}
+
+// ------------------------------------------------------------ carga do elenco do projeto (spec de 22/12)
+
+/**
+ * Grava o elenco fixo (`ELENCO`) em `npc_perfil` e o mapa de torcidas em `npc_relacao`. O mapa vem pronto de
+ * `mapa-torcidas.json` (gerado por scripts/npc-mapa-torcidas.ts): montá-lo aqui passaria do limite de CPU.
+ * Pode rodar de novo e só acrescenta o que falta: NPC que já existe fica como está (edições do admin e o
+ * `ativo`), o novo nasce inativo; par NPC-artista que já existe fica como está e nada é apagado. Artista fora
+ * do arquivo ganha torcida no job, no primeiro post. Duas consultas.
+ */
+export async function carregarElenco(agoraMs: number): Promise<{ npcs: number; relacoes: number }> {
+  const d = await banco();
+  const relacoes = MAPA_TORCIDAS;
+  const npcs = ELENCO.map((p) => [
+    p.id,
+    p.nome,
+    arroba(p.handle),
+    p.foto,
+    p.estilo,
+    p.escrita,
+    humorDoNpc(p),
+    p.verbosidade,
+    p.atividade,
+    JSON.stringify(p.gosto_generos),
+    p.bio,
+  ]);
+  await executarLote(d, [
+    // `WHERE true`: o SQLite exige um WHERE para aceitar ON CONFLICT depois de um SELECT.
+    d
+      .prepare(
+        `INSERT INTO npc_perfil (${COLUNAS})
+         SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'),
+                json_extract(value, '$[4]'), json_extract(value, '$[5]'), json_extract(value, '$[6]'), json_extract(value, '$[7]'),
+                json_extract(value, '$[8]'), json_extract(value, '$[9]'), 0, json_extract(value, '$[10]')
+           FROM json_each(?) WHERE true
+         ON CONFLICT(id) DO NOTHING`,
+      )
+      .bind(JSON.stringify(npcs)),
+    inserirRelacoes(d, relacoes, agoraMs, false),
+  ]);
+  await invalidarElenco();
+  return { npcs: ELENCO.length, relacoes: relacoes.length };
 }
 
 // ------------------------------------------------------------ lote pela IA (spec §5.1)
@@ -340,6 +394,7 @@ export async function listarDenuncias() {
 const inteiro = (min: number, max: number) => (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const VALIDOS: Record<keyof ConfigNpc, (v: unknown) => boolean> = {
   ligado: (v) => typeof v === "boolean",
+  curtidasLigado: (v) => typeof v === "boolean",
   chamadasDiaMax: inteiro(0, 10_000),
   postsPorRodada: inteiro(0, 20),
   probTreplica: (v) => typeof v === "number" && v >= 0 && v <= 1,
@@ -363,6 +418,10 @@ export async function gravarConfigNpc(patch: unknown): Promise<ConfigNpc> {
   } catch {
     // gravado ilegível: recomeça só com o que veio agora
   }
-  await kv.put(CHAVE_CONFIG, JSON.stringify({ ...atual, ...Object.fromEntries(entradas) }));
+  const novo: Record<string, unknown> = { ...atual, ...Object.fromEntries(entradas) };
+  await kv.put(CHAVE_CONFIG, JSON.stringify(novo));
+  // Curtidas automáticas acabaram de ser ligadas: os posts antigos ganham as deles. A config já está salva.
+  if (atual.curtidasLigado !== true && novo.curtidasLigado === true)
+    await aplicarCurtidasRetroativas(Date.now()).catch((err) => console.warn("[gravarConfigNpc] Curtidas retroativas falharam:", err));
   return lerConfigNpc();
 }

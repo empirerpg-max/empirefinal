@@ -73,6 +73,11 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     impacto INTEGER NOT NULL DEFAULT 5,
     gerado_em_ms INTEGER NOT NULL DEFAULT 0
   ) WITHOUT ROWID`,
+  // Post "Trancado para comentários": a linha existir é a trava (o servidor recusa o comentário).
+  `CREATE TABLE IF NOT EXISTS social_post_trava (
+    post_id TEXT PRIMARY KEY,
+    criado_em_ms INTEGER NOT NULL
+  ) WITHOUT ROWID`,
   // Instantes (ms) dos comentários de NPC visíveis do post, em JSON: o card conta os que já passaram sem
   // consulta a mais (vem junto de `social_npc_post` no feed). Sempre regravada por `gravarAgendaNpc`.
   `CREATE TABLE IF NOT EXISTS social_npc_agenda (
@@ -1153,6 +1158,7 @@ interface LinhaPostD1 {
   material_json: string; extra_media_json: string; audio_json: string; ultima_atividade_ms: number; data_ms: number; linha: number;
   reposts_json?: string | null;
   npc_json?: string | null;
+  trancado?: number | null;
 }
 
 const COLUNAS_POST =
@@ -1166,11 +1172,21 @@ const REPOSTS_DO_POST =
 const NPC_DO_POST =
   "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms, 'artista', n.artista, 'liberacoes', json((SELECT a.liberacoes FROM social_npc_agenda a WHERE a.post_id = n.post_id))) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
 
+/** 0/1: o post está trancado para comentários (chave primária, como as subconsultas acima). */
+const TRANCADO_DO_POST = "EXISTS(SELECT 1 FROM social_post_trava t WHERE t.post_id = social_post.id) AS trancado";
+
+/** Uma consulta pela chave primária, para recusar o comentário antes de gravar. */
+export async function postEstaTrancado(postId: string): Promise<boolean> {
+  await garantirTabelasSocial();
+  const r = await db().prepare("SELECT 1 AS tem FROM social_post_trava WHERE post_id = ?").bind(postId).all<{ tem: number }>();
+  return !!r.results?.length;
+}
+
 function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
   if (!raw) return undefined;
   try {
     const v = JSON.parse(raw);
-    if (!v || (v.modo !== "fa" && v.modo !== "fa_hater" && v.modo !== "nenhum")) return undefined;
+    if (!v || !["fa", "fa_hater", "nenhum", "trancado"].includes(v.modo)) return undefined;
     return {
       modo: v.modo,
       curtidasTotal: Number(v.curtidasTotal) || 0,
@@ -1293,12 +1309,12 @@ export function montarSqlPosts(opts: OpcoesLerPosts = {}): { sql: string; args: 
   const ordem = ` ORDER BY ${colunaOrdem} DESC, linha ASC` + (limite ? ` LIMIT ${limite + 1}` : "");
   if (!ramos) {
     const sql =
-      `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST} FROM social_post` +
+      `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST}, ${TRANCADO_DO_POST} FROM social_post` +
       (onde.length ? ` WHERE ${onde.join(" AND ")}` : "") +
       ordem;
     return { sql, args };
   }
-  const ramo = `SELECT * FROM (SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST} FROM social_post WHERE lower(tipo) = lower(?)${onde.map((c) => ` AND ${c}`).join("")}${ordem})`;
+  const ramo = `SELECT * FROM (SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST}, ${TRANCADO_DO_POST} FROM social_post WHERE lower(tipo) = lower(?)${onde.map((c) => ` AND ${c}`).join("")}${ordem})`;
   const argsRamos: (string | number)[] = [];
   for (const r of redes) argsRamos.push(r, ...args);
   return { sql: redes.map(() => ramo).join(" UNION ALL ") + ordem, args: argsRamos };
@@ -1358,6 +1374,7 @@ export async function lerPostsDoD1(
       audio: parseAudio(r.audio_json),
       ...(parseReposts(r.reposts_json) ? { reposts: parseReposts(r.reposts_json) } : {}),
       ...(parseNpc(r.npc_json) ? { npc: parseNpc(r.npc_json) } : {}),
+      ...(r.trancado ? { trancado: true } : {}),
     };
   });
   return { itens, proximoCursor };
@@ -1763,9 +1780,10 @@ export async function lerPostCruDoD1(postId: string): Promise<PostSocialD1 | nul
 /**
  * Publica um post novo: grava no D1 e enfileira `update A{linha}:M{linha}` no mesmo batch. `p.linha`
  * é a escolhida por quem chama (`proximaLinhaSocial`); se outra gravação tomou a linha no meio-tempo,
- * escolhe de novo e ATUALIZA `p.linha`.
+ * escolhe de novo e ATUALIZA `p.linha`. `trancado` grava a trava de comentários no MESMO batch: o post
+ * nunca fica publicado destrancado por falha numa segunda escrita.
  */
-export async function gravarPostNoD1(p: PostSocialD1): Promise<void> {
+export async function gravarPostNoD1(p: PostSocialD1, opcoes: { trancado?: boolean } = {}): Promise<void> {
   await garantirTabelasSocial();
   await garantirTabelas();
   const d = db();
@@ -1776,6 +1794,9 @@ export async function gravarPostNoD1(p: PostSocialD1): Promise<void> {
         statementGravarPost(d, p),
         itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "update", `A${p.linha}:M${p.linha}`, [celulasDoPost(p)]),
         ...subirContador(d, "posts", { autor: p.autor, tipo: p.tipo }),
+        ...(opcoes.trancado
+          ? [d.prepare("INSERT OR IGNORE INTO social_post_trava (post_id, criado_em_ms) VALUES (?, ?)").bind(p.id, Date.now())]
+          : []),
       ]);
       return;
     } catch (err) {
@@ -1825,6 +1846,7 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
     d.prepare("DELETE FROM social_post WHERE id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_agenda WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_post_trava WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),

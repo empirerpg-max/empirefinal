@@ -7,6 +7,7 @@ import {
   ErroAdminNpc,
   ativarNpc,
   ativarTodosNpcs,
+  carregarElenco,
   gerarLoteNpcs,
   gravarConfigNpc,
   listarDenuncias,
@@ -54,6 +55,7 @@ export const adminNpcElencoController = rota({
     }
     if (c.acao === "ativar-todos") return ativarTodosNpcs();
     if (c.acao === "gerar") return gerarLoteNpcs();
+    if (c.acao === "carregar-elenco") return carregarElenco(Date.now());
     throw new ErroAdminNpc("Ação desconhecida.");
   },
 });
