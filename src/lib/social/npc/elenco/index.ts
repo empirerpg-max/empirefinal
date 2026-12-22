@@ -2,6 +2,8 @@
 // Lote novo entra aqui, na ordem dos ids.
 import type { NpcElenco } from "../torcidas";
 
-const LOTES: unknown[] = [];
+import lote01 from "./lote-01.json";
+
+const LOTES: unknown[] = [lote01];
 
 export const ELENCO = LOTES.flat() as NpcElenco[];
