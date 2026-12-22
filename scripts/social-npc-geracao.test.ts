@@ -422,3 +422,12 @@ test("modo fa com o elenco real: a maioria dos comentários é de fã", async ()
     expect(ids.some((id) => relacoes.get(id)!.lado === "hater")).toBe(false);
   }
 });
+
+test("lerSaida entende 'resp_N' no campo de resposta ou colado no texto e nunca deixa o prefixo no comentário", () => {
+  const r = lerSaida(
+    ["NOTA 6 POLEMICO n", "1|-|primeiro", "2|resp_1|segundo", "3|-|resp_2|terceiro", "4|-|resp 1|quarto"].join("\n"),
+    4,
+  );
+  expect(r.linhas.map((l) => l.texto)).toEqual(["primeiro", "segundo", "terceiro", "quarto"]);
+  expect(r.linhas.map((l) => l.respA)).toEqual([null, 1, 2, 1]);
+});
