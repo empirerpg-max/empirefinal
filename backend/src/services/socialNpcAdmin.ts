@@ -381,6 +381,35 @@ export async function reprocessarItem(id: unknown, agoraMs = Date.now()): Promis
 
 const DIA_MS = 86_400_000;
 
+export type MemoriaNpc = { artista: string; lembrancas: string[]; atualizadoEmMs: number };
+
+const lerLembrancas = (cru: string): string[] => {
+  try {
+    const v: unknown = JSON.parse(cru);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/** O que o NPC guarda de cada artista (folha do NPC no admin), o mais recente primeiro. */
+export async function memoriasDoNpc(id: unknown): Promise<MemoriaNpc[]> {
+  if (typeof id !== "string" || !id) throw new ErroAdminNpc("NPC inválido.", 400);
+  const d = await banco();
+  const r = await d
+    .prepare("SELECT artista, memoria, atualizado_em_ms FROM npc_memoria WHERE npc_id = ? ORDER BY atualizado_em_ms DESC LIMIT 100")
+    .bind(id)
+    .all<{ artista: string; memoria: string; atualizado_em_ms: number }>();
+  return (r.results ?? []).map((m) => ({ artista: m.artista, lembrancas: lerLembrancas(m.memoria), atualizadoEmMs: m.atualizado_em_ms }));
+}
+
+/** Apaga a memória do NPC sobre um artista (o admin achou que não faz sentido). */
+export async function apagarMemoriaNpc(id: unknown, artista: unknown): Promise<void> {
+  if (typeof id !== "string" || !id || typeof artista !== "string" || !artista) throw new ErroAdminNpc("Pedido inválido.", 400);
+  const d = await banco();
+  await d.prepare("DELETE FROM npc_memoria WHERE npc_id = ? AND artista = ?").bind(id, artista).run();
+}
+
 /**
  * Arquivo .md da revisão semanal: atualiza o histórico com o que já foi liberado (1 comando) e lê o período.
  * \`de\` é "AAAA-MM-DD" (início, 00h UTC); sem ele, os últimos 7 dias. O período vai até 7 dias depois do início.
@@ -398,8 +427,16 @@ export async function historicoNpcDaSemana(de: unknown, agoraMs = Date.now()): P
     .bind(deMs, ateMs)
     .all<LinhaHistoricoNpc>();
   const linhas = r.results ?? [];
+  const mem = await d
+    .prepare(
+      `SELECT p.nome AS npc_nome, m.artista, m.memoria FROM npc_memoria m LEFT JOIN npc_perfil p ON p.id = m.npc_id
+        WHERE m.atualizado_em_ms >= ? AND m.atualizado_em_ms < ? ORDER BY m.artista, p.nome LIMIT 300`,
+    )
+    .bind(deMs, ateMs)
+    .all<{ npc_nome: string | null; artista: string; memoria: string }>();
+  const memorias = (mem.results ?? []).map((m) => ({ npc: m.npc_nome ?? "?", artista: m.artista, lembrancas: lerLembrancas(m.memoria) }));
   const nome = `comentarios-npc-${new Date(deMs).toISOString().slice(0, 10)}.md`;
-  return { nome, arquivo: montarRelatorioNpc(linhas, { deMs, ateMs }), total: linhas.length };
+  return { nome, arquivo: montarRelatorioNpc(linhas, { deMs, ateMs }, memorias), total: linhas.length };
 }
 
 export async function listarDenuncias() {

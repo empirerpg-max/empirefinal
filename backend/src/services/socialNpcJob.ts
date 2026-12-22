@@ -34,6 +34,8 @@ import {
   limitarHaters,
   manterLinhas,
   ehRepeticao,
+  memoriaComLembranca,
+  MAX_MEMORIA,
   copiaOEstilo,
   montarPrompt,
   montarPromptTreplicas,
@@ -102,6 +104,22 @@ interface PostNpc {
   material_json: string;
   audio_json: string;
 }
+
+const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+/** "terça-feira, 22/12" no horário de Brasília (UTC-3), para a IA não citar o dia errado. */
+export function hojeEmBrasilia(agoraMs: number): string {
+  const d = new Date(agoraMs - 3 * 3_600_000);
+  return `${DIAS[d.getUTCDay()]}, ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+const lerMemoria = (cru: string): string[] => {
+  try {
+    const v: unknown = JSON.parse(cru);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, MAX_MEMORIA) : [];
+  } catch {
+    return [];
+  }
+};
 
 /** Música atrelada ao post (áudio tocando ou música/álbum divulgado), em uma linha para o prompt. */
 function musicaDoPost(post: Pick<PostNpc, "material_json" | "audio_json">): string {
@@ -439,11 +457,20 @@ async function processarPost(
   const seguidores = (await lerPerfilDoD1(post.artista, post.rede))?.contagens.seguidores ?? 0;
   const taxa = taxaDeCurtidas(seguidores, cfg.curvaTaxaCurtidas);
 
+  // Relações e memória do artista numa consulta só (a memória vale também para quem não tem relação).
   const existentes = await d
-    .prepare("SELECT npc_id, artista, lado, intensidade, gancho FROM npc_relacao WHERE artista = ?")
-    .bind(post.artista)
-    .all<Relacao>();
-  const relacoes = new Map((existentes.results ?? []).map((r) => [r.npc_id, r]));
+    .prepare(
+      `SELECT npc_id, artista, lado, intensidade, gancho, NULL AS memoria FROM npc_relacao WHERE artista = ?
+       UNION ALL SELECT npc_id, artista, NULL, NULL, NULL, memoria FROM npc_memoria WHERE artista = ?`,
+    )
+    .bind(post.artista, post.artista)
+    .all<Relacao & { memoria: string | null }>();
+  const relacoes = new Map<string, Relacao>();
+  const memorias = new Map<string, string[]>();
+  for (const r of existentes.results ?? []) {
+    if (r.memoria === null) relacoes.set(r.npc_id, { npc_id: r.npc_id, artista: r.artista, lado: r.lado, intensidade: r.intensidade, gancho: r.gancho });
+    else memorias.set(r.npc_id, lerMemoria(r.memoria));
+  }
   if (![...relacoes.values()].some((r) => r.lado === "fa"))
     for (const r of await torcidaDoArtistaNovo(d, post.artista, elenco, agoraMs))
       relacoes.set(r.npc_id, r);
@@ -510,6 +537,7 @@ async function processarPost(
       texto: post.texto,
       midia: post.media_url ? post.media_tipo || "imagem" : "",
       musica: musicaDoPost(post),
+      hoje: hojeEmBrasilia(agoraMs),
       imprensa,
       rivais,
       amigos,
@@ -532,6 +560,7 @@ async function processarPost(
         estilo,
         gancho: r.gancho,
         jaDisse: jaDisse.get(id),
+        memoria: memorias.get(id),
       };
     }),
   });
@@ -590,6 +619,13 @@ async function processarPost(
   // Tudo condicionado à fila ainda estar com esta rodada: se o post foi apagado durante a chamada
   // (o item sai junto) ou outra rodada retomou o item, nada é gravado.
   const seAindaMeu = `WHERE EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`;
+  const aprendido = new Map<string, string[]>();
+  for (const l of linhas) {
+    if (!l.lembranca) continue;
+    const id = ids[l.n - 1]!;
+    aprendido.set(id, memoriaComLembranca(aprendido.get(id) ?? memorias.get(id) ?? [], l.lembranca));
+  }
+  const novasMemorias = [...aprendido].map(([id, m]) => ({ id, m: JSON.stringify(m) }));
 
   await executarLote(d, [
     ...linhas.map((l, i) =>
@@ -631,6 +667,19 @@ async function processarPost(
       item.id,
       agoraMs,
     ),
+    // Memória: o que cada NPC aprendeu deste post entra na frente (até 3), num comando só.
+    ...(novasMemorias.length
+      ? [
+          d
+            .prepare(
+              `INSERT INTO npc_memoria (npc_id, artista, memoria, atualizado_em_ms)
+               SELECT json_extract(j.value, '$.id'), ?, json_extract(j.value, '$.m'), ? FROM json_each(?) j
+               WHERE EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})
+               ON CONFLICT(npc_id, artista) DO UPDATE SET memoria = excluded.memoria, atualizado_em_ms = excluded.atualizado_em_ms`,
+            )
+            .bind(post.artista, agoraMs, JSON.stringify(novasMemorias), item.id, agoraMs),
+        ]
+      : []),
     d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs),
   ]);
   return "feito";

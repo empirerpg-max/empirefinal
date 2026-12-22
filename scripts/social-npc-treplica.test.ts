@@ -304,3 +304,13 @@ test("histórico da revisão semanal guarda o comentário de NPC com o contexto,
   expect((await historicoNpcDaSemana(undefined)).total).toBe(1);
   await expect(historicoNpcDaSemana("ontem")).rejects.toThrow("Data inválida");
 });
+
+test("admin vê e apaga a memória do NPC", async () => {
+  const { memoriasDoNpc, apagarMemoriaNpc } = await import(R + "services/socialNpcAdmin.ts");
+  await S.garantirTabelasSocial();
+  sqlite.query("INSERT INTO npc_memoria (npc_id, artista, memoria, atualizado_em_ms) VALUES ('npc-1', 'Lisa', '[\"ama Alma\"]', 5)").run();
+  expect(await memoriasDoNpc("npc-1")).toEqual([{ artista: "Lisa", lembrancas: ["ama Alma"], atualizadoEmMs: 5 }]);
+  await apagarMemoriaNpc("npc-1", "Lisa");
+  expect(await memoriasDoNpc("npc-1")).toEqual([]);
+  await expect(memoriasDoNpc("")).rejects.toThrow("NPC inválido");
+});

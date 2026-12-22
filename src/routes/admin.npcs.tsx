@@ -306,8 +306,63 @@ function FolhaNpc({ npc: aberto, aoFechar }: { npc: NpcParaSalvar | null; aoFech
   const npc = aberto ?? ultimo.current;
   return (
     <Folha aberto={!!aberto} titulo={npc?.id ? "Editar NPC" : "Novo NPC"} aoFechar={aoFechar} movimento="beta">
-      {(fechar) => npc && <FormNpc key={npc.id ?? "novo"} inicial={npc} aoSalvar={() => fechar()} />}
+      {(fechar) =>
+        npc && (
+          <>
+            <FormNpc key={npc.id ?? "novo"} inicial={npc} aoSalvar={() => fechar()} />
+            {npc.id && <MemoriaDoNpc id={npc.id} />}
+          </>
+        )
+      }
     </Folha>
+  );
+}
+
+// O que o NPC aprendeu de cada artista nos posts que comentou (fã: conexões; hater: argumentos). Entra no prompt
+// dos próximos comentários; o admin apaga o que não fizer sentido.
+function MemoriaDoNpc({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["admin-npc", "memoria", id], queryFn: async () => (await api.npcMemorias(id)).memorias, ...opcoesConsulta("aoVivo") });
+  const apagar = useMutation({
+    mutationFn: (artista: string) => api.npcApagarMemoria(id, artista),
+    onSuccess: () => {
+      toast.success("Memória apagada.");
+      void qc.invalidateQueries({ queryKey: ["admin-npc", "memoria", id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <section data-memoria-npc="" className="mt-5 border-t border-linha pt-4">
+      <h3 className="text-sm font-black">Memória</h3>
+      <p className="mt-1 break-words text-xs text-texto-secundario">O que este NPC guardou de cada artista. Entra nos próximos comentários.</p>
+      <Estado q={q}>
+        {q.data?.length === 0 && <p className="mt-2 text-xs text-texto-secundario">Ainda não guardou nada.</p>}
+        <ul className="mt-2 space-y-2">
+          {q.data?.map((m) => (
+            <li key={m.artista} className="min-w-0 rounded-2xl bg-superficie-1 p-3">
+              <div className="flex min-w-0 items-start gap-2">
+                <p className="min-w-0 flex-1 break-words text-sm font-bold">{m.artista}</p>
+                <button
+                  type="button"
+                  disabled={apagar.isPending}
+                  onClick={() => apagar.mutate(m.artista)}
+                  className={cn(BOTAO, "min-w-0 shrink-0 bg-superficie-2 px-3 text-xs text-foreground")}
+                >
+                  <span className="truncate">Apagar</span>
+                </button>
+              </div>
+              <ul className="mt-1 space-y-1">
+                {m.lembrancas.map((l, i) => (
+                  <li key={i} className="break-words text-xs text-texto-secundario">
+                    {l}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </Estado>
+    </section>
   );
 }
 

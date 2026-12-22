@@ -30,3 +30,9 @@ test("relatório semanal: números, marcados primeiro e comentários por post co
 test("semana vazia diz que não houve comentário", () => {
   expect(montarRelatorioNpc([], { deMs: 0, ateMs: 1 })).toContain("Nenhum comentário de NPC no período.");
 });
+
+test("relatório traz as memórias atualizadas na semana", () => {
+  const md = montarRelatorioNpc([base], { deMs: 0, ateMs: 1 }, [{ npc: "Bia", artista: "Lisa", lembrancas: ["foi pro Brasil", "ama Alma"] }]);
+  expect(md).toContain("## Memórias atualizadas na semana");
+  expect(md).toContain('- Bia sobre Lisa: "foi pro Brasil" · "ama Alma"');
+});

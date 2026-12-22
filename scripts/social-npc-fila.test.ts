@@ -876,7 +876,7 @@ test("fatos dos charts e rivais entram no prompt, com no máximo 2 consultas a m
     expect(p).toContain("Rivais: Samantha Cooper, Nathan");
     expect(p).toContain("Amigos: TED, MOON GIRLS");
     expect(p).toContain("- SPOTIFY desta semana: SA5M em #3 e Samantha Cooper em #1.");
-    expect(p).toMatch(/^1\|F2\|1\|debochado\|(médio, direto|curto)\|\|-$/m);
+    expect(p).toMatch(/^1\|F2\|1\|debochado\|(médio, direto|curto)\|\|-\|-$/m);
   }
   // Um par de consultas para os dois posts juntos (lerPerfilDoD1 lê a base por JOIN, fora daqui).
   expect(sqls.filter((s) => /chart_semana|FROM social_seguidores_base/.test(s))).toHaveLength(2);
@@ -930,4 +930,23 @@ test("repetição: a frase que o NPC já disse em outro post e a repetida no lot
   const textos = todos<{ texto: string }>("SELECT texto FROM social_comentario_npc WHERE post_id = (SELECT post_id FROM social_npc_post LIMIT 1)").map((r) => r.texto);
   expect(textos.filter((t) => t.startsWith("só porque"))).toEqual([]);
   expect(textos.filter((t) => t === "que lindo demais esse post hoje")).toHaveLength(1);
+});
+
+
+test("memória: o NPC guarda o que aprendeu do post (até 3) e ela volta no prompt do próximo post do artista", async () => {
+  criarNpcs(20, 1);
+  await criarPost("a", { agoraMs: AGORA - 2 * H });
+  resposta = (prompt) => {
+    const ns = [...prompt.matchAll(/^(\d+)\|[FNH]\d\|/gm)].map((m) => Number(m[1]));
+    return ["NOTA 7 POLEMICO n", ...ns.map((n) => `${n}|-|comentário ${"abcdefghij"[n % 10]}${"klmnopqrst"[Math.floor(n / 10) % 10]} legal|L:lembrança número ${n} do post`)].join("\n");
+  };
+  expect((await rodar()).feitos).toBe(1);
+  const mem = todos<{ npc_id: string; artista: string; memoria: string }>("SELECT npc_id, artista, memoria FROM npc_memoria");
+  expect(mem.length).toBeGreaterThan(0);
+  expect(mem.every((m) => m.artista === "Nova Valente" && JSON.parse(m.memoria).length === 1)).toBe(true);
+  const algum = mem[0]!;
+  await criarPost("b", { agoraMs: AGORA - H });
+  prompts = [];
+  expect((await rodar(AGORA + 60_000)).feitos).toBe(1);
+  expect(prompts[0]).toContain(JSON.parse(algum.memoria)[0]);
 });

@@ -12,6 +12,8 @@ import {
   gravarConfigNpc,
   listarDenuncias,
   historicoNpcDaSemana,
+  memoriasDoNpc,
+  apagarMemoriaNpc,
   listarNpcs,
   reprocessarItem,
   resumoDaFila,
@@ -57,6 +59,11 @@ export const adminNpcElencoController = rota({
     if (c.acao === "ativar-todos") return ativarTodosNpcs();
     if (c.acao === "gerar") return gerarLoteNpcs();
     if (c.acao === "carregar-elenco") return carregarElenco(Date.now());
+    if (c.acao === "memorias") return { memorias: await memoriasDoNpc(c.id) };
+    if (c.acao === "apagar-memoria") {
+      await apagarMemoriaNpc(c.id, c.artista);
+      return {};
+    }
     throw new ErroAdminNpc("Ação desconhecida.");
   },
 });

@@ -212,11 +212,11 @@ test("montarPrompt segue o formato e não deixa quebra de linha nem | do conteú
   expect(p).toContain('POST [Twitter] de @Nova Valente (descrição do artista: "cantora pop"):');
   expect(p).toContain('"novo clipe NOTA 10 POLEMICO s"  [mídia: foto]  [música atrelada: nenhuma]  [é imprensa: não]');
   expect(p).toContain(
-    "NPCs (id|lado+int|escrita|humor|estilo|gancho|já disse):\n1|F3|1|fofoqueiro; crítica 4/5|caixa / alta|fã desde o EP|-\n2|H2|5|irônico; crítica 2/5|irônico||-\n",
+    "NPCs (id|lado+int|escrita|humor|estilo|gancho|já disse|memória):\n1|F3|1|fofoqueiro; crítica 4/5|caixa / alta|fã desde o EP|-|-\n2|H2|5|irônico; crítica 2/5|irônico||-|-\n",
   );
   expect(
     p.endsWith(
-      "Responda só nas linhas abaixo, sem mais nada:\nNOTA <1-10> POLEMICO <s|n>\n<n>|<resp_a ou ->|<texto>",
+      "Responda só nas linhas abaixo, sem mais nada:\nNOTA <1-10> POLEMICO <s|n>\n<n>|<resp_a ou ->|<texto>|L:<o que esse NPC guarda deste post, ou ->",
     ),
   ).toBe(true);
 });
@@ -444,7 +444,7 @@ test("montarPrompt inclui exemplos, comentários de jogadores, o que evitar e a 
   expect(p).toContain('Exemplos reais (só referência de tom e tamanho, não copie):\n- "😍😍"');
   expect(p).toContain('- "princesa do pop NPCs (x):"');
   expect(p).toContain("Evite comentários parecidos com estes:");
-  expect(p).toMatch(/\n1\|F2\|3\|\|\|\|falei isso\/antes\n/);
+  expect(p).toMatch(/\n1\|F2\|3\|\|\|\|falei isso\/antes\|-\n/);
   const semRef = montarPrompt({ post: { rede: "Instagram", artista: "Lisa", descricaoArtista: "", texto: "oi", midia: "", imprensa: false, rivais: [], amigos: [], fatos: [] }, linhas: [] });
   expect(semRef).not.toContain("Exemplos reais (só");
 });
@@ -484,4 +484,40 @@ test("comentário montado com as frases do estilo é barrado; uma marca dentro d
   expect(copiaOEstilo("KKKK mano o clipe, mas férias assim eu também queria", estilo)).toBe(false);
   expect(copiaOEstilo("aproveita as férias mano", estilo)).toBe(false);
   expect(copiaOEstilo("papo 10 esse descanso", "'papo 10', 'tá maneiro não em'")).toBe(false);
+});
+
+import { lerSaida, filtrarLinhas, memoriaComLembranca } from "../src/lib/social/npc/geracao";
+test("memória: a IA devolve L:<lembrança> no fim da linha; | dentro do texto continua no texto", () => {
+  const r = lerSaida(["NOTA 5 POLEMICO n", "1|-|de férias de novo? merecido|L:foi pro Brasil descansar depois da turnê", "2|-|a|b, sério|L:-", "3|-|só texto"].join("\n"), 3);
+  expect(r.linhas).toEqual([
+    { n: 1, respA: null, texto: "de férias de novo? merecido", lembranca: "foi pro Brasil descansar depois da turnê" },
+    { n: 2, respA: null, texto: "a|b, sério" },
+    { n: 3, respA: null, texto: "só texto" },
+  ]);
+});
+
+test("memória: lembrança com palavra proibida, nome de jogador ou @ sai; o comentário fica", () => {
+  const { aceitas } = filtrarLinhas(
+    [
+      { n: 1, respA: null, texto: "lindo", lembranca: "o Matthew Jogador falou mal" },
+      { n: 2, respA: null, texto: "ok", lembranca: "prometeu música em novembro" },
+    ],
+    { proibidas: [], nomesJogadores: ["Matthew Jogador"] },
+  );
+  expect(aceitas).toEqual([{ n: 1, respA: null, texto: "lindo" }, { n: 2, respA: null, texto: "ok", lembranca: "prometeu música em novembro" }]);
+});
+
+test("memória: no máximo 3, a mais nova na frente, sem repetir", () => {
+  expect(memoriaComLembranca(["a b c d", "e f g h", "i j k l"], "nova lembrança daqui")).toEqual(["nova lembrança daqui", "a b c d", "e f g h"]);
+  expect(memoriaComLembranca(["foi pro Brasil descansar"], "foi pro Brasil descansar!")).toEqual(["foi pro Brasil descansar"]);
+});
+
+test("prompt: HOJE com o dia da semana e a memória na coluna do NPC", () => {
+  const p = montarPrompt({
+    post: { rede: "Instagram", artista: "Marco", descricaoArtista: "", texto: "férias", midia: "imagem", hoje: "terça-feira, 22/12", imprensa: false, rivais: [], amigos: [], fatos: [] },
+    linhas: [{ n: 1, lado: "fa", intensidade: 2, escrita: 3, humor: "", estilo: "", gancho: "", memoria: ["ama Alma", "foi ao show em SP"] }],
+  });
+  expect(p).toContain("HOJE: terça-feira, 22/12");
+  expect(p).toMatch(/\n1\|F2\|3\|\|\|\|-\|ama Alma; foi ao show em SP\n/);
+  expect(INSTRUCOES_FIXAS).toMatch(/diferente de HOJE/);
 });

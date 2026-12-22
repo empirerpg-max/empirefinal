@@ -544,6 +544,9 @@ export const api = {
   npcAtivarTodos: () => npcChamar<{ ok: true; ativados: number }>("elenco", { acao: "ativar-todos" }),
   npcGerarLote: () => npcChamar<{ ok: true; criados: number; rejeitados: number }>("elenco", { acao: "gerar" }),
   npcCarregarElenco: () => npcChamar<{ ok: true; npcs: number; relacoes: number }>("elenco", { acao: "carregar-elenco" }),
+  npcMemorias: (id: string) =>
+    npcChamar<{ ok: true; memorias: { artista: string; lembrancas: string[]; atualizadoEmMs: number }[] }>("elenco", { acao: "memorias", id }),
+  npcApagarMemoria: (id: string, artista: string) => npcChamar<{ ok: true }>("elenco", { acao: "apagar-memoria", id, artista }),
   npcFila: () => npcChamar<{ ok: true } & FilaNpc>("fila"),
   npcReprocessar: (id: string) => npcChamar<{ ok: true }>("fila/reprocessar", { id }),
   npcDenuncias: () => npcChamar<{ ok: true; denuncias: DenunciaNpc[] }>("denuncias"),

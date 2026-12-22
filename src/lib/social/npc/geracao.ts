@@ -32,7 +32,13 @@ export interface LinhaNpc {
   n: number;
   respA: number | null;
   texto: string;
+  /** O que o NPC guarda deste post sobre o artista (conexão do fã, argumento do hater); vai para a memória. */
+  lembranca?: string;
 }
+
+/** Memória por NPC e artista: no máximo 3 lembranças, a mais nova primeiro. */
+export const MAX_MEMORIA = 3;
+const MAX_CARACTERES_LEMBRANCA = 120;
 
 const MAX_COMENTARIOS = 100;
 const MAX_CARACTERES = 280;
@@ -185,6 +191,9 @@ Regras:
 - Quando os Fatos trazem a posição do próprio artista (subiu, caiu, saiu do chart, semanas sem entrar), no máximo 1 ou 2 comentários do post usam isso, nunca a maioria: o fã comemora o dado, o hater cobra com ele. Os outros comentam o post normalmente.
 - Não use @ nem invente nomes de pessoas.
 - Se o post for de imprensa, comente o assunto da notícia sobre o artista, não o veículo.
+- Não cite dia da semana, data ou horário diferente de HOJE (nada de "numa sexta" numa terça).
+- Memória: o que o NPC já guardou do artista em posts anteriores. Use só de vez em quando (no máximo 1 em cada 4 comentários) e só se combinar com este post: o fã retoma uma conexão, o hater retoma um argumento. Nunca invente memória que não está no campo.
+- No fim de cada linha, depois de L:, escreva em até 12 palavras o que esse NPC guarda deste post sobre o artista: o fã guarda uma conexão (algo que o aproxima do artista), o hater guarda um argumento (algo para cobrar depois), o neutro guarda um fato. Só o que a legenda ou os Fatos dizem, sem número inventado e sem repetir o que já está na memória. Sem nada novo, L:-.
 - Faça de 10% a 20% das linhas responderem a uma linha anterior: no segundo campo, escreva só o número da posição daquela linha na sua lista (a primeira linha de comentário é 1); nas outras, "-".
 - Cada linha da lista de NPCs vale um comentário; o mesmo número pode aparecer no máximo duas vezes.
 - NOTA é o impacto do post (1 a 10) e POLEMICO diz se ele divide opiniões.
@@ -205,6 +214,8 @@ export function montarPrompt(a: {
     midia: string;
     /** Música atrelada ao post (áudio ou divulgação); vazio = nenhuma. */
     musica?: string;
+    /** Dia de hoje por extenso (horário de Brasília), ex.: "terça-feira, 22/12". */
+    hoje?: string;
     imprensa: boolean;
     rivais: string[];
     amigos: string[];
@@ -222,6 +233,8 @@ export function montarPrompt(a: {
     gancho: string;
     /** Último comentário desse NPC (memória curta), para não repetir. */
     jaDisse?: string;
+    /** O que esse NPC guardou do artista em posts anteriores (mais nova primeiro). */
+    memoria?: string[];
   }[];
 }): string {
   const p = a.post;
@@ -234,6 +247,7 @@ export function montarPrompt(a: {
   return [
     INSTRUCOES_FIXAS,
     "",
+    ...(p.hoje ? [`HOJE: ${umaLinha(p.hoje, 40)}`] : []),
     `POST [${umaLinha(p.rede, 30)}] de @${umaLinha(p.artista, 80)}${descricao ? ` (descrição do artista: "${descricao}")` : ""}:`,
     `"${citado(p.texto, 1500)}"  [mídia: ${umaLinha(p.midia, 200) || "nenhuma"}]  [música atrelada: ${citado(p.musica ?? "", 200) || "nenhuma"}]  [é imprensa: ${p.imprensa ? "sim" : "não"}]`,
     ...(p.rivais.length ? [`Rivais: ${nomes(p.rivais)}`] : []),
@@ -243,14 +257,14 @@ export function montarPrompt(a: {
     ...bloco("Como os jogadores comentam no app (referência, não copie):", ref?.jogadores),
     ...bloco("Evite comentários parecidos com estes:", ref?.evitar),
     ...(ref?.licoes?.length ? ["Lições da revisão (o que não funcionou e por quê; não repita):", ...ref.licoes.map((t) => `- ${umaLinha(t, 220)}`)] : []),
-    "NPCs (id|lado+int|escrita|humor|estilo|gancho|já disse):",
+    "NPCs (id|lado+int|escrita|humor|estilo|gancho|já disse|memória):",
     ...a.linhas.map(
       (l) =>
-        `${l.n}|${sigla[l.lado]}${l.intensidade}|${l.escrita}|${campo(l.humor)}|${campo(l.estilo)}|${campo(l.gancho)}|${campo(umaLinha(l.jaDisse ?? "", 120)) || "-"}`,
+        `${l.n}|${sigla[l.lado]}${l.intensidade}|${l.escrita}|${campo(l.humor)}|${campo(l.estilo)}|${campo(l.gancho)}|${campo(umaLinha(l.jaDisse ?? "", 120)) || "-"}|${campo((l.memoria ?? []).map((m) => umaLinha(m, MAX_CARACTERES_LEMBRANCA)).join("; ")) || "-"}`,
     ),
     "Responda só nas linhas abaixo, sem mais nada:",
     "NOTA <1-10> POLEMICO <s|n>",
-    "<n>|<resp_a ou ->|<texto>",
+    "<n>|<resp_a ou ->|<texto>|L:<o que esse NPC guarda deste post, ou ->",
   ].join("\n");
 }
 
@@ -298,10 +312,16 @@ export function lerSaida(
       if (!/^\d+$/.test(alvo) || Number(alvo) < 1 || Number(alvo) >= posicao) continue;
       respA = indiceDaPosicao.get(Number(alvo)) ?? null;
     }
+    // Último campo "L:<lembrança>" (a memória do NPC); o marcador evita confundir com um | dentro do texto.
+    let lembranca: string | undefined;
+    if (resto.length > 1 && /^L\s*:/i.test(resto[resto.length - 1]!.trim())) {
+      const l = resto.pop()!.trim().replace(/^L\s*:/i, "").trim();
+      if (l && l !== "-") lembranca = l;
+    }
     const conteudo = resto.join("|").trim();
     if (!conteudo) continue;
     usos.set(n, (usos.get(n) ?? 0) + 1);
-    linhas.push({ n, respA, texto: conteudo });
+    linhas.push({ n, respA, texto: conteudo, ...(lembranca ? { lembranca } : {}) });
     indiceDaPosicao.set(posicao, linhas.length);
   }
   return { nota, polemico, linhas };
@@ -383,6 +403,12 @@ export function manterLinhas(linhas: LinhaNpc[], manter: (l: LinhaNpc) => boolea
     novaPosicao.set(i + 1, saida.length);
   });
   return saida;
+}
+
+/** Memória nova: a lembrança entra na frente, sem repetir uma que já está lá, e fica com no máximo 3. */
+export function memoriaComLembranca(memoria: string[], lembranca: string): string[] {
+  if (ehRepeticao(lembranca, memoria)) return memoria;
+  return [lembranca, ...memoria].slice(0, MAX_MEMORIA);
 }
 
 const palavrasDe = (t: string) =>
@@ -480,7 +506,11 @@ export function filtrarLinhas(
     if (vistas.has(chave)) return;
     vistas.add(chave);
     const respA = linha.respA === null ? null : (novaPosicao.get(linha.respA) ?? null);
-    aceitas.push({ n: linha.n, respA, texto });
+    // A lembrança passa pelos mesmos filtros; reprovada, o comentário fica e a lembrança sai.
+    const l = linha.lembranca?.trim();
+    const nl = l ? norm(l) : "";
+    const lembrancaOk = !!l && [...l].length <= MAX_CARACTERES_LEMBRANCA && !termosProibidos?.test(nl) && !termosNomes?.test(nl) && !nl.includes("@");
+    aceitas.push({ n: linha.n, respA, texto, ...(lembrancaOk ? { lembranca: l } : {}) });
     novaPosicao.set(i + 1, aceitas.length);
   });
   return { aceitas, descartadas: linhas.length - aceitas.length };
