@@ -170,3 +170,26 @@ mensal). Fator social e "sem post" usam os 7 dias antes da data do chart.
   prévia acima antes de aplicar.
 - Com a chave desligada, `lerPerfisDoD1` devolve o mesmo número de hoje
   (teste).
+
+## Adendo (22/12): charts de álbuns (Billboard 200)
+
+**Por quê:** a Sa5m reclamou com razão: o cálculo só via os charts de músicas. Nas vendas de álbuns ela tem
+~15 mi e a Samantha ~6 mi. **Decisão do dono:** os álbuns entram, mas **não vão para o D1** (não há envio
+semanal da planilha de álbuns e ele não quer carga a mais).
+
+**Abordagens consideradas:** (1) copiar o Billboard 200 para o D1 e ler como os outros charts — descartada
+pelo dono (sem automação, carga a mais); (2) script no Google enviando álbuns toda semana — exigiria
+automação nova; (3) **escolhida:** ler direto da planilha "DADOS ÁLBUNS": o passado uma vez, por uma tarefa
+do GitHub com a credencial que já existe, guardado em `scripts/dados/seguidores-retro/albuns.json.gz`; e
+toda semana só as linhas da data nova.
+
+**Regras:**
+- Peso do `BILLBOARD 200` = 0,15 (igual a vendas digitais); entra na mesma média ponderada.
+- Fatia da semana = vendas da semana do álbum ÷ total de vendas daquela semana no chart.
+- Crédito: o artista da coluna M (e o que o título trouxer antes de " - ", ex.: "SA5M & Moon Girls").
+  "Various Artists" não credita ninguém. Álbum em #1 conta no bônus de #1 do Twitter, como música.
+- Recalcular a base de todos uma vez com os álbuns (data 2026-12-16).
+- Passo semanal: depois de achar a semana nova de músicas (data D), lê da planilha as linhas do Billboard
+  200 com data D, a partir da linha guardada no KV `seguidores-albuns-linha` (para ler só o fim). Se a data
+  D ainda não estiver lá, espera (tenta de novo no máximo 1× por hora) e, passados 3 dias, aplica sem os
+  álbuns. Leitura com erro = mesma espera. Nada de álbum vai para o D1.
