@@ -56,6 +56,8 @@ const HORA_MS = 3_600_000;
 const VALIDADE_MS = 24 * HORA_MS;
 const JANELA_FOLGA_BAIXA_MS = 6 * HORA_MS;
 const MAX_TENTATIVAS = 3;
+/** Parte das linhas que leva o estilo próprio do NPC; o resto comenta curto, como a maioria real. */
+const FATIA_COM_ESTILO = 0.35;
 const MAX_DESCARTE = 0.4;
 const MAX_POR_NPC = 2;
 // O plano grátis dá 50 consultas D1 por invocação, e o cron divide essa cota com os outros jobs.
@@ -456,13 +458,17 @@ async function processarPost(
     linhas: ids.map((id, i) => {
       const r = relacoes.get(id)!;
       const p = porId.get(id)!;
-      const estilo = [tamanhoDoNpc(p), p.estilo].filter(Boolean).join(", ");
+      // Realismo: a maioria comenta como todo mundo (curto, sem o tempero do estilo); só uns 35% usam
+      // o estilo próprio. Fã não recebe a tendência de crítica (o lado manda).
+      const comEstilo = rnd() < FATIA_COM_ESTILO;
+      const estilo = comEstilo ? [tamanhoDoNpc(p), p.estilo].filter(Boolean).join(", ") : "curto";
+      const humor = r.lado === "fa" ? p.humor.replace(/;?\s*crítica \d\/5/i, "").trim() : p.humor;
       return {
         n: i + 1,
         lado: r.lado,
         intensidade: r.intensidade,
         escrita: p.escrita,
-        humor: p.humor,
+        humor,
         estilo,
         gancho: r.gancho,
         jaDisse: jaDisse.get(id),

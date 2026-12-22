@@ -1186,7 +1186,7 @@ function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
   if (!raw) return undefined;
   try {
     const v = JSON.parse(raw);
-    if (!v || (v.modo !== "fa" && v.modo !== "fa_hater" && v.modo !== "nenhum")) return undefined;
+    if (!v || !["fa", "fa_hater", "nenhum", "trancado"].includes(v.modo)) return undefined;
     return {
       modo: v.modo,
       curtidasTotal: Number(v.curtidasTotal) || 0,
