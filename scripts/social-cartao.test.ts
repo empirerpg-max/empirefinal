@@ -1,6 +1,6 @@
 // Fase 4b, Task 1: lógica pura do cartão da fusão (densidade, curtida de jogador de verdade, anexo).
 import { describe, expect, test } from "bun:test";
-import { curtidasDeJogador, densidadeDoPost, quemCurtiuDeVerdade, temAnexo } from "../src/lib/social/cartao";
+import { curtidasDeJogador, curtidasExibidas, densidadeDoPost, quemCurtiuDeVerdade, temAnexo } from "../src/lib/social/cartao";
 import type { PerfilSocialApi } from "../src/lib/social/perfil";
 
 const analytics = (likes: number, likedBy?: string[]) => ({ likes, comments: 0, shares: 0, ...(likedBy ? { likedBy } : {}) });
@@ -62,5 +62,18 @@ describe("anexo do post", () => {
     expect(temAnexo({ material: { tipo: "musica", titulo: "Coroa de Papel", artista: "Kai", topicId: "t1" } })).toBe(true);
     expect(temAnexo({ audio: { titulo: "x", artista: "y", url: "u", topicId: "t", startSec: 0, durationSec: 10 } })).toBe(true);
     expect(temAnexo({})).toBe(false);
+  });
+});
+
+describe("curtidas exibidas (real + NPC)", () => {
+  const npc = { modo: "fa" as const, curtidasTotal: 100, comentariosTotal: 0, geradoEmMs: 1_000_000 };
+  test("sem npc o número é o likes real", () => {
+    expect(curtidasExibidas({ analytics: analytics(42) }, 5_000_000)).toBe(42);
+  });
+  test("com npc soma as visíveis e o selo continua só com as reais", () => {
+    const post = { analytics: analytics(10, ["a", "b"]), npc };
+    expect(curtidasExibidas(post, npc.geradoEmMs)).toBe(10);
+    expect(curtidasExibidas(post, npc.geradoEmMs + 25 * 3_600_000)).toBe(110);
+    expect(curtidasDeJogador(post)).toBe(2);
   });
 });

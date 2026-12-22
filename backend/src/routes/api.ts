@@ -403,6 +403,7 @@ import {
   editSocialPostController,
   deleteSocialPostController,
   getSocialPerfisController,
+  getNpcConfigPublicaController,
   saveSocialPerfilController,
   getSocialNewsController,
   saveSocialNewsController,
@@ -701,6 +702,7 @@ async function despacharApi(
     "/api/social/posts/editar",
     "/api/social/posts/deletar",
     "/api/social/perfis",
+    "/api/social/npc/config",
     "/api/social/news",
     "/api/social/news/editar",
     "/api/social/news/deletar",
@@ -1628,6 +1630,14 @@ async function despacharApi(
       );
     }
     response = await responderEnqueteController(request);
+  } else if (url.pathname === "/api/social/npc/config") {
+    response =
+      request.method === "GET"
+        ? await getNpcConfigPublicaController()
+        : new Response(JSON.stringify({ success: false, error: "Use GET para /api/social/npc/config." }), {
+            status: 405,
+            headers: { "Content-Type": "application/json" },
+          });
   } else if (url.pathname === "/api/social/perfis") {
     response =
       request.method === "GET"
