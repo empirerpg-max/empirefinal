@@ -521,3 +521,13 @@ test("prompt: HOJE com o dia da semana e a memória na coluna do NPC", () => {
   expect(p).toMatch(/\n1\|F2\|3\|\|\|\|-\|ama Alma; foi ao show em SP\n/);
   expect(INSTRUCOES_FIXAS).toMatch(/diferente de HOJE/);
 });
+
+test("repetição: começo igual e molde com recheio trocado (caso Marco e Puerto, 22/12)", () => {
+  expect(ehRepeticao("Amo vc!! ✨ Muito bonito ver a família unida", ["Amo vc!! ✨"])).toBe(true);
+  expect(ehRepeticao("no meu tempo de rapaz, rádio AM não inventava essas moda viu, um forte abraço", ["no meu tempo de rapaz artista trabalhava todo santo dia viu, um forte abraço"])).toBe(true);
+  expect(ehRepeticao("to aqui desde cedo esperando novidade e me vem com 2027 ⏰", ["to aqui desde cedo, trem, cadê o descanso? ⏰"])).toBe(true);
+  expect(ehRepeticao("se for pra criar caos, que venha com barraco melhor que o da última. Fica a cobrança.", ["se for pra apagar post, que venha com pedido de desculpas melhor que o da última. Fica a cobrança."])).toBe(true);
+  // Começo comum de 3 palavras com o resto diferente não é repetição.
+  expect(ehRepeticao("meu deus que fofura essa foto", ["meu deus que preguiça de post"])).toBe(false);
+  expect(ehRepeticao("que lindo", ["que preguiça"])).toBe(false);
+});

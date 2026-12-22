@@ -422,7 +422,8 @@ const palavrasDe = (t: string) =>
 
 /**
  * O texto repete um dos anteriores? Igual depois de tirar acento, pontuação e emoji; um contido no outro (com 3+
- * palavras); ou 70%+ das palavras em comum (com 4+ palavras). Caso "só porque você achou ruim eu vou gravar outro
+ * palavras); um é o começo do outro (2+ palavras); as mesmas 4 primeiras palavras (o molde com o recheio trocado);
+ * ou 70%+ das palavras em comum (com 4+ palavras). Caso "só porque você achou ruim eu vou gravar outro
  * igual" (22/12): a mesma NPC repetiu a frase em outro post, onde ela não fazia sentido.
  */
 export function ehRepeticao(texto: string, anteriores: string[]): boolean {
@@ -435,7 +436,12 @@ export function ehRepeticao(texto: string, anteriores: string[]): boolean {
     const jb = b.join(" ");
     if (ja === jb) return true;
     const menor = a.length <= b.length ? a : b;
+    const maior = menor === a ? b : a;
     if (menor.length >= 3 && (` ${jb} `.includes(` ${ja} `) || ` ${ja} `.includes(` ${jb} `))) return true;
+    // Um é o começo do outro ("Amo vc!! ✨" e "Amo vc!! ✨ Muito bonito…"), ou o mesmo molde com o recheio trocado:
+    // as 4 primeiras palavras iguais ("no meu tempo de rapaz … viu, um forte abraço").
+    if (menor.length >= 2 && menor.every((w, i) => maior[i] === w)) return true;
+    if (menor.length >= 4 && menor.slice(0, 4).every((w, i) => maior[i] === w)) return true;
     if (menor.length >= 4) {
       const sb = new Set(b);
       const comuns = new Set(a.filter((w) => sb.has(w))).size;
