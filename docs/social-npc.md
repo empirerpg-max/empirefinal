@@ -7,8 +7,13 @@ NPC nunca conta para seguidores, prestígio, ranking ou notificação.
 
 `/admin/npcs` (só admin; há um link em `/beta-admin`). Abas:
 
-- **Elenco**: gerar lote de 25, criar, editar, ativar/desativar e "Ativar todos". A foto é um endereço https.
-  NPC desativado some dos comentários e do número no card.
+- **Elenco**: "Carregar elenco do projeto", gerar lote de 25, criar, editar, ativar/desativar e "Ativar todos".
+  A foto é um endereço https. NPC desativado some dos comentários e do número no card.
+  "Carregar elenco do projeto" grava os 500 NPCs de `src/lib/social/npc/elenco/` (novos nascem inativos; quem
+  já existe é atualizado sem mudar o ativo) e o mapa fixo de torcidas em `npc_relacao` (semente fixa: repetir
+  a carga dá o mesmo mapa). Artistas do mapa: perfis que não são de mídia + nomes das rivalidades e amizades;
+  seguidores do Instagram (`social_seguidores_base`) e gênero (`artista_info`). O job não sorteia relação:
+  NPC sem linha no mapa comenta como indiferente, e artista sem nenhum fã ganha a torcida no primeiro post.
 - **Fila da IA**: chamadas de hoje, contagem por situação e "Reprocessar" no que falhou ou expirou.
 - **Denúncias**: comentários de NPC denunciados, com "Ocultar" no menu ⋯.
 - **Configuração**: liga/desliga dos comentários e das curtidas automáticas (chaves separadas), teto de chamadas, posts por rodada, chance de tréplica e modelo.
@@ -21,8 +26,8 @@ Código: `backend/src/services/socialNpcAdmin.ts`, `src/routes/admin.npcs.tsx`.
 
 1. Guardar a chave do Gemini como *secret* do Worker: `npx wrangler secret put GEMINI_API_KEY`.
    Ela nunca vai para o cliente, o log, o KV ou o repositório, e a tela não a mostra.
-2. Gerar o elenco em `/admin/npcs` (16 lotes = 400; cada lote gasta 3 chamadas, de 10 perfis no máximo).
-   Pelo terminal: `BASE=... TOKEN=<sessão de admin> node scripts/npc-criar-elenco.mjs`.
+2. Em `/admin/npcs`, tocar em "Carregar elenco do projeto" (sem IA). Gerar lote pela IA continua possível
+   (cada lote gasta 3 chamadas); pelo terminal: `BASE=... TOKEN=<sessão de admin> node scripts/npc-criar-elenco.mjs`.
 3. Revisar: quem vem de "Gerar lote" nasce **inativo** e não comenta. Editar ou deixar de fora o que não
    servir e então tocar em "Ativar todos" (liga todos os inativos; desativar um por um é pelo ⋯).
 4. Na aba Configuração, ligar. Vale para posts novos.

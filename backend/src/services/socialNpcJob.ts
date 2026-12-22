@@ -1,13 +1,14 @@
 // Job do cron dos comentários de NPC (parte B): pega os itens da fila `ia_fila` (primeiro o lote de
 // tréplicas, depois os posts), sorteia o elenco,
 // chama a IA uma vez por post e grava tudo num único batch (comentários com hora de liberação, meta
-// recalculada, relações novas e fila "feito"). NPC nunca conta para seguidores, prestígio ou
+// recalculada e fila "feito"). Quem é fã ou hater de quem vem do mapa fixo de torcidas (`npc_relacao`,
+// gravado pela carga do elenco); artista que ainda não tem torcida ganha a dele aqui, no primeiro post. NPC nunca conta para seguidores, prestígio ou
 // notificação, e nada daqui entra em social_contador, analytics_json nem na fila de cópia.
 import { buscarArtista } from "./artistasD1";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import { gerarTexto, reservarChamada, estadoDoOrcamento } from "./iaTexto";
 import { executarLote, garantirTabelasSocial, gravarAgendaNpc, lerPerfilDoD1 } from "./socialDbService";
-import { elencoEmCache, lerConfigNpc } from "./socialNpcDb";
+import { elencoEmCache, inserirRelacoes, lerConfigNpc, reguaDosArtistas } from "./socialNpcDb";
 import { normalizeComparison } from "./googleSheetsService";
 import { metaEngajamento, taxaDeCurtidas, tetoPedido, type ConfigNpc, type ModoNpc } from "../../../src/lib/social/npc/engajamento";
 import {
@@ -25,6 +26,7 @@ import {
   type NpcPerfil,
   type Relacao,
 } from "../../../src/lib/social/npc/geracao";
+import { SEMENTE_TORCIDAS, tendenciaDoHumor, torcidaParaNovoArtista, type NpcElenco, type TomNpc } from "../../../src/lib/social/npc/torcidas";
 
 const HORA_MS = 3_600_000;
 const VALIDADE_MS = 24 * HORA_MS;
@@ -69,17 +71,43 @@ interface PostNpc {
 
 type Resultado = "feito" | "removido" | "sem-orcamento" | "outro-ciclo";
 
-/** Relação nova: mesma chance para todos e em qualquer modo (60% fã, 25% neutro, 15% hater). */
-function relacaoNova(npcId: string, artista: string, rnd: () => number): Relacao {
-  const sorte = rnd();
-  const forca = rnd();
-  return {
-    npc_id: npcId,
-    artista,
-    lado: sorte < 0.6 ? "fa" : sorte < 0.85 ? "neutro" : "hater",
-    intensidade: forca < 0.5 ? 1 : forca < 0.85 ? 2 : 3,
-    gancho: "",
+/** O NPC do D1 como o mapa de torcidas o vê: a tendência sai do `humor` ("<tom>; crítica N/5"). */
+const comoTorcedor = (p: NpcPerfil): NpcElenco => ({
+  id: p.id,
+  nome: p.nome,
+  handle: p.handle,
+  bio: p.bio,
+  estilo: p.estilo,
+  escrita: p.escrita,
+  tom: (p.humor.split(";")[0] ?? "").trim() as TomNpc, // o mapa não usa o tom
+  tendencia: tendenciaDoHumor(p.humor),
+  verbosidade: p.verbosidade,
+  atividade: p.atividade,
+  gosto_generos: p.gosto_generos,
+  foto: p.foto_url,
+});
+
+/**
+ * Torcida e oposição de um artista que ainda não tem fã no mapa (perfil criado depois da carga, ou
+ * artista marcado num post de mídia), na mesma régua dos artistas que já estão lá. Grava na hora (o
+ * mapa vale para além deste post) e devolve as linhas. Quatro consultas, só no primeiro post do artista.
+ */
+async function torcidaDoArtistaNovo(d: D1DatabaseLike, artista: string, elenco: NpcPerfil[], agoraMs: number): Promise<Relacao[]> {
+  const mapa = (await d.prepare("SELECT npc_id, artista, lado, intensidade, gancho FROM npc_relacao").all<Relacao>()).results ?? [];
+  const { seguidores, generos } = await reguaDosArtistas(d);
+  const naRegua = (nome: string) => {
+    const k = normalizeComparison(nome);
+    return { nome, genero: generos.get(k) ?? "", seguidores: seguidores.get(k) ?? 0 };
   };
+  const novas = torcidaParaNovoArtista({
+    elenco: elenco.map(comoTorcedor),
+    relacoes: mapa,
+    artista: naRegua(artista),
+    artistas: [...new Set(mapa.map((r) => r.artista))].map(naRegua),
+    semente: SEMENTE_TORCIDAS,
+  });
+  if (novas.length) await inserirRelacoes(d, novas, agoraMs, false).run();
+  return novas;
 }
 
 async function descricaoDoArtista(d: D1DatabaseLike, nome: string): Promise<string> {
@@ -197,13 +225,11 @@ async function processarPost(
     .bind(post.artista)
     .all<Relacao>();
   const relacoes = new Map((existentes.results ?? []).map((r) => [r.npc_id, r]));
-  const novas = new Map<string, Relacao>();
-  for (const p of elenco) {
-    if (!p.ativo || relacoes.has(p.id)) continue;
-    const r = relacaoNova(p.id, post.artista, rnd);
-    relacoes.set(p.id, r);
-    novas.set(p.id, r);
-  }
+  if (![...relacoes.values()].some((r) => r.lado === "fa"))
+    for (const r of await torcidaDoArtistaNovo(d, post.artista, elenco, agoraMs)) relacoes.set(r.npc_id, r);
+  // Sem linha no mapa = indiferente: entra no sorteio como neutro morno, sem gravar nada.
+  for (const p of elenco)
+    if (p.ativo && !relacoes.has(p.id)) relacoes.set(p.id, { npc_id: p.id, artista: post.artista, lado: "neutro", intensidade: 1, gancho: "" });
   // Quem comentou o post anterior do artista vai para o fim da fila do sorteio.
   const recentes = await d
     .prepare(
@@ -283,7 +309,6 @@ async function processarPost(
   // Conta da hora do post: se o cron atrasou, o que já passou aparece na hora.
   const horarios = agendarLiberacao(linhas.length, post.gerado_em_ms, rnd);
   const idDe = (posicao: number) => `${item.ref}:npc:${posicao}`;
-  const usados = new Set(linhas.map((l) => ids[l.n - 1]!));
   // Tudo condicionado à fila ainda estar com esta rodada: se o post foi apagado durante a chamada
   // (o item sai junto) ou outra rodada retomou o item, nada é gravado.
   const seAindaMeu = `WHERE EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`;
@@ -307,16 +332,6 @@ async function processarPost(
           agoraMs,
         ),
     ),
-    ...[...novas.values()]
-      .filter((r) => usados.has(r.npc_id))
-      .map((r) =>
-        d
-          .prepare(
-            `INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms)
-             SELECT ?, ?, ?, ?, ?, ? ${seAindaMeu} ON CONFLICT(npc_id, artista) DO NOTHING`,
-          )
-          .bind(r.npc_id, r.artista, r.lado, r.intensidade, r.gancho, agoraMs, item.id, agoraMs),
-      ),
     d
       .prepare(
         // Post de mídia: as curtidas gravadas ao postar são as do perfil de mídia e ficam como estão.
