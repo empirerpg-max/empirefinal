@@ -9,7 +9,9 @@
 //      ?acao=), e sem ?acao= é o painel;
 //   4. a decisão NÃO troca de tela: a URL continua com ?acao=faixa-album e a marca continua lá
 //      1,5 s depois (aprendizado 58: decisão lida de uma URL que o próprio app apaga);
-//   5. recarregar reabre a tela (D4).
+//   5. recarregar reabre a tela (D4);
+//   6. enquanto o perfil não chega, a tela se diz carregando (`aria-busy`): ainda não se sabe o
+//      artista, então "nenhuma faixa" seria espera disfarçada de "não tem nada".
 //
 // Roda nos dois temas: tela do Beta nasce nos dois.
 import { BASE_PADRAO, abrirPagina, carregarPlaywright, conferirServidorNoDist, DADOS_PADRAO } from './comum.mjs';
@@ -34,7 +36,7 @@ const browser = await chromium.launch();
 const falhas = [];
 let oks = 0;
 
-async function cena({ tema, versao, url, nome }, medir) {
+async function cena({ tema, versao, url, nome, antes }, medir) {
   const { page, ctx } = await abrirPagina(browser, {
     largura: 390, altura: 844, perfil: 'jogador',
     beta: { modo: 'todos', versao }, dados: DADOS,
@@ -51,6 +53,7 @@ async function cena({ tema, versao, url, nome }, medir) {
   const pre = `${tema.padEnd(6)} ${versao.padEnd(8)} ${url}  ${nome}:`;
   const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre} ${msg}`); } else falhas.push(`${pre} ${msg}`); };
   try {
+    await antes?.(page);
     await page.goto(base + url, { waitUntil: 'domcontentloaded' });
     await medir({ page, checar, pedidos });
   } catch (e) {
@@ -86,6 +89,21 @@ for (const tema of ['escuro', 'claro']) {
     checar(await apareceu(marca) && acaoNaUrl(page) === 'faixa-album', 'recarregar reabre a tela');
   });
 
+  // Perfil lento: segura a resposta de /api/user/me e mede a tela no intervalo.
+  let soltarPerfil;
+  const perfilPreso = new Promise((ok) => { soltarPerfil = ok; });
+  const antes = (page) => page.route('**/api/user/me*', async (rota) => { await perfilPreso; await rota.fallback(); });
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'perfil lento', antes }, async ({ page, checar, pedidos }) => {
+    const marca = page.locator(MARCA);
+    await apareceu(marca);
+    await page.waitForTimeout(1000);
+    const durante = await marca.getAttribute('aria-busy');
+    checar(pedidos.some((u) => u.includes('/api/user/me')) && durante === 'true',
+      `com o perfil ainda a caminho a tela se diz carregando (aria-busy=${durante})`);
+    soltarPerfil();
+    checar(await apareceu(page.locator(`${MARCA}[aria-busy="false"]`)), 'chegados o perfil e as faixas, termina de carregar');
+  });
+
   await cena({ tema, versao: 'anterior', url: URL_FAIXA, nome: 'versão anterior' }, async ({ page, checar }) => {
     checar(await apareceu(modalDeHoje(page)), 'abre o modal de hoje');
     checar((await page.locator(MARCA).count()) === 0, 'nenhuma marca nova');
@@ -104,10 +122,12 @@ for (const tema of ['escuro', 'claro']) {
     checar(voltou && (await modalDeHoje(page).count()) === 0, 'recarregar não reabre o modal');
   });
 
-  for (const acao of ['editar', 'performance']) {
+  // O título do modal que cada atalho abre: sem ele, uma página em branco passaria pelas ausências.
+  for (const [acao, titulo] of [['editar', 'h2:text-is("Editar Lançamentos")'], ['performance', 'h3:text-is("Performance Award")']]) {
     await cena({ tema, versao: 'beta', url: `/empire-play/gestao?acao=${acao}`, nome: 'outro atalho' }, async ({ page, checar }) => {
       checar(await esperarSemAcao(page), 'a Gestão aplica o atalho e o ?acao= sai da URL, como antes');
       await page.waitForTimeout(1000);
+      checar(await apareceu(page.locator(titulo)), 'abre o modal desse atalho, na Gestão de hoje');
       checar((await page.locator(MARCA).count()) === 0 && (await page.locator('[data-tela="gestao-inicio"]').count()) === 0,
         'continua na Gestão de hoje (nem a tela nova, nem o painel)');
     });

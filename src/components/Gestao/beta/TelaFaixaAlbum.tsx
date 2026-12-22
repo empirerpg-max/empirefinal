@@ -6,10 +6,15 @@ import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { useFaixaAlbum } from "./useFaixaAlbum";
 
 export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) {
-  useFaixaAlbum(artistaInicial);
+  const e = useFaixaAlbum(artistaInicial);
 
   return (
-    <div data-tela="faixa-album" data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px] pb-24">
+    <div
+      data-tela="faixa-album"
+      data-conteudo-beta=""
+      aria-busy={e.carregandoFaixas}
+      className="mx-auto w-full min-w-0 max-w-[1100px] pb-24"
+    >
       <TituloTela>Lançar faixa de álbum</TituloTela>
     </div>
   );

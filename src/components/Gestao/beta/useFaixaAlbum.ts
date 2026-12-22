@@ -14,20 +14,22 @@ export type EstadoFaixaAlbum = {
 };
 
 export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
-  const { user } = useTelegramUser();
+  const { user, ready } = useTelegramUser();
   const tgId = user?.id ? String(user.id) : "";
   const [artista, setArtista] = useState(artistaInicial ?? "");
   const [artistasDoJogador, setArtistasDoJogador] = useState<string[]>([]);
-  const [carregandoPerfil, setCarregandoPerfil] = useState(true);
+  // De QUEM é o perfil já lido (com sucesso ou não). Derivado, e não um booleano: no primeiro efeito
+  // ainda não há usuário, e um booleano desligado ali dava o perfil por lido durante a busca.
+  const [perfilDe, setPerfilDe] = useState<string | null>(null);
+  // `ready` sempre chega (sem identidade, o app entra como convidado); depois dele, sem `tgId` não
+  // há perfil a esperar.
+  const carregandoPerfil = !ready || (!!tgId && perfilDe !== tgId);
   // A resposta guarda de QUEM ela é: ao trocar de artista, as faixas do anterior somem na hora.
   const [lidas, setLidas] = useState<{ artista: string; faixas: FaixaPendente[] } | null>(null);
 
   useEffect(() => {
     let vivo = true;
-    if (!tgId) {
-      setCarregandoPerfil(false);
-      return;
-    }
+    if (!tgId) return;
     fetch(`/api/user/me?telegram_id=${tgId}`, { headers: { "x-telegram-id": tgId } })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -39,7 +41,7 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
       })
       .catch((err) => console.error("Erro ao carregar perfil:", err))
       .finally(() => {
-        if (vivo) setCarregandoPerfil(false);
+        if (vivo) setPerfilDe(tgId);
       });
     return () => {
       vivo = false;
