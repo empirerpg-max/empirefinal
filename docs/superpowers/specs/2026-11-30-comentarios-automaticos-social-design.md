@@ -1,6 +1,6 @@
 # Comentários automáticos no Empire Social — design
 
-Data: 2026-11-30 · Status: aguardando aprovação do documento, **implementação só no
+Data: 2026-11-30 · Status: aprovado em 22/12, **implementação só no
 app novo** (depois do feed/timeline novos). Nada aqui depende do código do app
 atual; os nomes de tabela/rota são propostas para o app novo.
 
