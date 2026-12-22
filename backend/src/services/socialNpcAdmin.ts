@@ -13,14 +13,13 @@ import {
   inserirRelacoes,
   invalidarElenco,
   lerConfigNpc,
-  reguaDosArtistas,
 } from "./socialNpcDb";
 import { lerNomesDoSocial } from "./socialNpcJob";
 import type { ConfigNpc } from "../../../src/lib/social/npc/engajamento";
 import { temPalavraProibida, type NpcPerfil } from "../../../src/lib/social/npc/geracao";
 import { ELENCO } from "../../../src/lib/social/npc/elenco";
-import { AMIZADES, RIVALIDADES } from "../../../src/lib/social/npc/rivalidades";
-import { humorDoNpc, montarMapaTorcidas, SEMENTE_TORCIDAS, type ArtistaTorcida } from "../../../src/lib/social/npc/torcidas";
+import { MAPA_TORCIDAS } from "../../../src/lib/social/npc/elenco/mapa";
+import { humorDoNpc } from "../../../src/lib/social/npc/torcidas";
 
 export const NPCS_POR_LOTE = 25;
 // O lote sai em pedaços que cabem no maxTokens de uma resposta; cada pedaço é uma chamada do orçamento.
@@ -180,37 +179,15 @@ export async function ativarTodosNpcs(): Promise<{ ativados: number }> {
 // ------------------------------------------------------------ carga do elenco do projeto (spec de 22/12)
 
 /**
- * Artistas do mapa: os perfis que não são de mídia e todos os nomes das rivalidades e amizades (quem não
- * tem perfil também é torcida e alvo de comparação), na grafia do perfil quando houver. Três consultas.
- */
-async function artistasDoMapa(d: Db): Promise<ArtistaTorcida[]> {
-  const perfis =
-    (
-      await d
-        .prepare("SELECT artista FROM social_perfil WHERE artista <> '' AND LOWER(TRIM(telegram_id)) <> 'todos' ORDER BY linha")
-        .all<{ artista: string }>()
-    ).results ?? [];
-  const nomes = new Map<string, string>();
-  for (const { a, b } of [...RIVALIDADES, ...AMIZADES]) for (const nome of [a, b]) nomes.set(normalizeComparison(nome), nome);
-  const doPerfil = new Set<string>();
-  for (const { artista } of perfis) {
-    const k = normalizeComparison(artista);
-    if (doPerfil.has(k)) continue; // a primeira linha do perfil manda na grafia
-    doPerfil.add(k);
-    nomes.set(k, artista);
-  }
-  const { seguidores, generos: generoDe } = await reguaDosArtistas(d);
-  return [...nomes].map(([k, nome]) => ({ nome, genero: generoDe.get(k) ?? "", seguidores: seguidores.get(k) ?? 0 }));
-}
-
-/**
- * Grava o elenco fixo (`ELENCO`) em `npc_perfil` e o mapa de torcidas em `npc_relacao`. Pode rodar de novo:
- * NPC que já existe é atualizado sem mexer no `ativo` (o novo nasce inativo) e o mapa sai igual (mesma
- * semente); linha antiga de um NPC do elenco que saiu do mapa é apagada. Seis consultas ao todo.
+ * Grava o elenco fixo (`ELENCO`) em `npc_perfil` e o mapa de torcidas em `npc_relacao`. O mapa vem pronto de
+ * `mapa-torcidas.json` (gerado por scripts/npc-mapa-torcidas.ts): montá-lo aqui passaria do limite de CPU.
+ * Pode rodar de novo: NPC que já existe é atualizado sem mexer no `ativo` (o novo nasce inativo); linha antiga
+ * de um NPC do elenco que saiu do mapa é apagada. Artista fora do arquivo ganha torcida no job, no primeiro
+ * post.
  */
 export async function carregarElenco(agoraMs: number): Promise<{ npcs: number; relacoes: number }> {
   const d = await banco();
-  const relacoes = montarMapaTorcidas({ elenco: ELENCO, artistas: await artistasDoMapa(d), semente: SEMENTE_TORCIDAS });
+  const relacoes = MAPA_TORCIDAS;
   const npcs = ELENCO.map((p) => [
     p.id,
     p.nome,

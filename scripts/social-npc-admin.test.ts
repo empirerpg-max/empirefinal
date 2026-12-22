@@ -301,8 +301,6 @@ test("nomes dos jogadores ficam 1 h no KV", async () => {
 // ------------------------------------------------------------ carga do elenco do projeto (22/12)
 
 const { ELENCO } = await import("../src/lib/social/npc/elenco/index.ts");
-const T = await import("../src/lib/social/npc/torcidas.ts");
-const { RIVALIDADES, AMIZADES } = await import("../src/lib/social/npc/rivalidades.ts");
 
 /** Conta cada consulta que chega ao D1 (dentro de batch também). */
 function contarConsultas() {
@@ -362,24 +360,14 @@ test("carregar elenco: 500 NPCs inativos, campos do arquivo e o mapa inteiro, em
   expect(JSON.parse(linhas[0].gosto_generos)).toEqual(p.gosto_generos);
   expect(linhas.every((l, i) => l.foto_url === ELENCO[i]!.foto)).toBe(true);
 
-  // o mapa: perfis que não são de mídia + nomes das rivalidades e amizades, seguidores do Instagram e gênero
-  const nomes = [...RIVALIDADES, ...AMIZADES].flatMap((x) => [x.a, x.b]);
-  const esperado = T.montarMapaTorcidas({
-    elenco: ELENCO,
-    artistas: [...new Set([...nomes, "Nova Valente", "TED"])].map((nome) => ({
-      nome,
-      genero: nome === "TED" ? "POP" : "",
-      seguidores: nome === "TED" ? 9_000_000 : nome === "Nova Valente" ? 20_000 : 0,
-    })),
-    semente: T.SEMENTE_TORCIDAS,
-  });
+  // o mapa vem pronto do arquivo gerado fora do Worker (scripts/npc-mapa-torcidas.ts)
+  const { MAPA_TORCIDAS: esperado } = await import("../src/lib/social/npc/elenco/mapa.ts");
   expect(r.relacoes).toBe(esperado.length);
   const chave = (x: any) => `${x.npc_id}|${x.artista}|${x.lado}|${x.intensidade}`;
   expect(relacoes().map(chave).sort()).toEqual(esperado.map(chave).sort());
   const artistas = new Set((relacoes() as any[]).map((x) => x.artista));
-  expect(artistas.has("Nova Valente")).toBe(true);
   expect(artistas.has("Raven")).toBe(true); // sem perfil, mas na lista de rivalidades
-  expect(artistas.has("Pitchfork")).toBe(false);
+  expect(artistas.has("Nova Valente")).toBe(false); // perfil novo: ganha torcida no job
   // o job lê o elenco novo
   expect(kv.has(N.CHAVE_ELENCO)).toBe(false);
   expect(await N.elencoEmCache()).toHaveLength(500);

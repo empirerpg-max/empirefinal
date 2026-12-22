@@ -76,10 +76,29 @@ Código: `backend/src/services/socialNpcAdmin.ts`, `src/routes/admin.npcs.tsx`.
   mapa). Cada NPC é fã de até 3 e hater de até 2, cerca de 15% são neutros, a torcida cresce com os
   seguidores, o hater de um tende a ser fã do rival, e ninguém é fã e hater do mesmo artista. NPC sem linha
   com o artista comenta como neutro morno.
-- Artistas do mapa: perfis que não são de mídia mais os nomes das rivalidades e amizades (mesmo sem perfil),
-  com os seguidores do Instagram (`social_seguidores_base`) e o gênero (`artista_info`).
-- **Artista novo** ganha torcida sozinho no primeiro post que for para os comentários, sem passo manual.
-  Repetir a carga refaz o mapa dos NPCs do projeto com os artistas e seguidores daquele momento.
+- **O mapa inicial é calculado fora do Worker** (montá-lo numa requisição passa do limite de CPU):
+  `scripts/npc-mapa-torcidas.ts` lê o elenco, as rivalidades e `scripts/dados/npc-artistas-mapa.json` e grava
+  `src/lib/social/npc/elenco/mapa-torcidas.json`. A carga só insere esse arquivo. O teste
+  `scripts/social-npc-torcidas.test.ts` falha se o arquivo não bater com as entradas.
+- Artistas do mapa (`npc-artistas-mapa.json`): perfis que não são de mídia mais os nomes das rivalidades e
+  amizades (mesmo sem perfil), com os seguidores do Instagram (`social_seguidores_base`, rede `instagram`,
+  coluna `base`) e o gênero (`artista_info.genero`, vazio quando não houver). Para refazer, depois de mudar
+  elenco, rivalidades ou seguidores:
+
+  ```bash
+  # 1. atualizar scripts/dados/npc-artistas-mapa.json com o D1 (consultas abaixo)
+  bunx wrangler d1 execute CATALOGO_DB --remote --json --command \
+    "SELECT DISTINCT artista FROM social_perfil WHERE artista <> '' AND LOWER(TRIM(telegram_id)) <> 'todos'"
+  bunx wrangler d1 execute CATALOGO_DB --remote --json --command \
+    "SELECT artista_norm, base FROM social_seguidores_base WHERE rede_norm = 'instagram'"
+  bunx wrangler d1 execute CATALOGO_DB --remote --json --command "SELECT nome_upper, nome, genero FROM artista_info"
+  # 2. regravar e conferir o mapa
+  bun scripts/npc-mapa-torcidas.ts
+  bun scripts/npc-mapa-torcidas.ts --conferir
+  ```
+
+- **Artista novo** (perfil criado depois do arquivo) ganha torcida sozinho no primeiro post que for para os
+  comentários, sem passo manual.
 
 ## O que vai no pedido de comentários
 

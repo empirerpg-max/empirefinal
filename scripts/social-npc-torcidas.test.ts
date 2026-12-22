@@ -236,3 +236,17 @@ test("artista novo entra na mesma escala de quem já está no mapa", () => {
     }
   }
 });
+
+// Revisão final (22/12): o mapa inicial sai de um arquivo gerado fora do Worker. Ele precisa bater com
+// a conta feita sobre o elenco, as rivalidades e a lista de artistas (senão: bun scripts/npc-mapa-torcidas.ts).
+test("mapa-torcidas.json gravado é o montarMapaTorcidas das entradas do projeto", async () => {
+  const { mapaDoArquivo } = await import("./npc-mapa-torcidas");
+  const { MAPA_TORCIDAS } = await import("../src/lib/social/npc/elenco/mapa");
+  const entrada = (await import("./dados/npc-artistas-mapa.json")).default;
+  const gravado = await Bun.file(
+    new URL("../src/lib/social/npc/elenco/mapa-torcidas.json", import.meta.url).pathname,
+  ).text();
+  expect(gravado).toBe(mapaDoArquivo(entrada.artistas));
+  expect(MAPA_TORCIDAS.length).toBeGreaterThan(500);
+  expect(MAPA_TORCIDAS[0]).toMatchObject({ gancho: "" });
+});
