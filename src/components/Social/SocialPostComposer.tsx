@@ -313,12 +313,11 @@ export function SocialPostComposer({
     },
     [profiles, selectedType],
   );
-  // Só no Beta, com a funcionalidade ligada no servidor, fora de blackout e de Story.
+  // Nas duas versões, fora de blackout e de Story. A chave do servidor só decide se os fãs vão no post.
   const npcLigado = useNpcLigado();
   const npcStory = selectedType === "Instagram" && igMode === "Story";
   const npcCampos = camposNpcDoPost({
     ligado: npcLigado,
-    beta,
     blackout: blackoutMode,
     story: npcStory,
     perfilDeMidia,
@@ -326,8 +325,7 @@ export function SocialPostComposer({
     artistaMarcado: npcArtista,
     artistasValidos: artistasParaMarcar,
   });
-  const npcModoEfetivo: ModoNpc = npcCampos.npc_modo;
-  const npcMostrar = npcLigado && beta && !npcStory;
+  const npcMostrar = !npcStory;
 
   // Fase 4b (R9): SÓ no Beta o jogador escolhe o enquadramento (1:1, 4:5, 9:16). Na versão anterior as duas
   // chamadas seguem sem o campo, então o modal continua com um enquadramento só — ela não muda um pixel.
@@ -856,7 +854,7 @@ export function SocialPostComposer({
 
                 {!editingPost && !blackoutMode && npcMostrar && (
                   <OpcaoComentariosNpc
-                    modo={npcModoEfetivo}
+                    modo={npcModo}
                     onModo={(m) => {
                       setNpcModo(m);
                       salvarNpcModo(m);

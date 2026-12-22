@@ -6,15 +6,16 @@ import { artistaValido, opcaoNpcPermitida, type ModoNpc } from "@/lib/social/npc
 export const CHAVE_NPC_MODO = "social-npc-modo";
 
 const OPCOES: { valor: ModoNpc; rotulo: string }[] = [
-  { valor: "nenhum", rotulo: "Sem comentários automáticos" },
-  { valor: "fa", rotulo: "Fãs" },
-  { valor: "fa_hater", rotulo: "Fãs e haters" },
+  { valor: "fa_hater", rotulo: "Fãs, haters e jogadores" },
+  { valor: "fa", rotulo: "Fãs e jogadores" },
+  { valor: "nenhum", rotulo: "Apenas jogadores" },
+  { valor: "trancado", rotulo: "Trancado para comentários" },
 ];
 
 export function npcModoSalvo(): ModoNpc {
   try {
     const v = typeof localStorage === "undefined" ? null : localStorage.getItem(CHAVE_NPC_MODO);
-    return v === "fa" || v === "fa_hater" ? v : "nenhum";
+    return v === "fa" || v === "fa_hater" || v === "trancado" ? v : "nenhum";
   } catch {
     return "nenhum";
   }
@@ -28,6 +29,8 @@ export function salvarNpcModo(m: ModoNpc) {
   }
 }
 
+const pedeNpc = (m: ModoNpc) => m === "fa" || m === "fa_hater";
+
 interface Props {
   modo: ModoNpc;
   onModo: (m: ModoNpc) => void;
@@ -38,15 +41,29 @@ interface Props {
   artistas: string[];
 }
 
-export function OpcaoComentariosNpc({ modo, onModo, perfilDeMidia, artistaMarcado, onArtistaMarcado, artistas }: Props) {
+export function OpcaoComentariosNpc({
+  modo,
+  onModo,
+  perfilDeMidia,
+  artistaMarcado,
+  onArtistaMarcado,
+  artistas,
+}: Props) {
   const id = useId();
-  const permitido = opcaoNpcPermitida({ perfilDeMidia, artistaMarcado }) && (!perfilDeMidia || artistaValido(artistaMarcado, artistas) !== null);
+  const permitido =
+    opcaoNpcPermitida({ perfilDeMidia, artistaMarcado }) &&
+    (!perfilDeMidia || artistaValido(artistaMarcado, artistas) !== null);
   return (
     <div className="space-y-2 min-w-0">
-      <p className="text-[10px] font-black uppercase text-muted-foreground">Comentários automáticos</p>
-      {perfilDeMidia && (
+      <p className="text-[10px] font-black uppercase text-muted-foreground">
+        Comentários automáticos
+      </p>
+      {perfilDeMidia && modo !== "trancado" && (
         <div className="min-w-0">
-          <label htmlFor={`${id}-artista`} className="block text-[10px] font-bold text-muted-foreground mb-1">
+          <label
+            htmlFor={`${id}-artista`}
+            className="block text-[10px] font-bold text-muted-foreground mb-1"
+          >
             Artista marcado
           </label>
           <input
@@ -64,10 +81,15 @@ export function OpcaoComentariosNpc({ modo, onModo, perfilDeMidia, artistaMarcad
           </datalist>
         </div>
       )}
-      <div className="flex flex-wrap gap-2 min-w-0" role="radiogroup" aria-label="Comentários automáticos">
+      <div
+        className="flex flex-wrap gap-2 min-w-0"
+        role="radiogroup"
+        aria-label="Comentários automáticos"
+      >
         {OPCOES.map((o) => {
-          const desabilitada = o.valor !== "nenhum" && !permitido;
-          const ativa = modo === o.valor && !desabilitada;
+          const desabilitada = pedeNpc(o.valor) && !permitido;
+          // Fãs sem artista marcado não vale: o post sai como "Apenas jogadores".
+          const ativa = o.valor === (pedeNpc(modo) && !permitido ? "nenhum" : modo);
           return (
             <button
               key={o.valor}
@@ -88,8 +110,10 @@ export function OpcaoComentariosNpc({ modo, onModo, perfilDeMidia, artistaMarcad
           );
         })}
       </div>
-      {perfilDeMidia && !permitido && (
-        <p className="text-[10px] text-muted-foreground">Escolha um artista da lista para ativar fãs e haters.</p>
+      {perfilDeMidia && modo !== "trancado" && !permitido && (
+        <p className="text-[10px] text-muted-foreground">
+          Escolha um artista da lista para ativar fãs e haters.
+        </p>
       )}
     </div>
   );

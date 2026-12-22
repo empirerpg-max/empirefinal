@@ -1,7 +1,7 @@
 // Lógica pura do engajamento de NPC (perfis inventados) e das curvas de tempo.
 // Sem banco, sem UI. NPC nunca conta para seguidores/prestígio (ver plano).
 
-export type ModoNpc = "nenhum" | "fa" | "fa_hater";
+export type ModoNpc = "nenhum" | "fa" | "fa_hater" | "trancado";
 
 export interface ConfigNpc {
   ligado: boolean;
@@ -69,7 +69,9 @@ export function metaEngajamento(a: {
 }): { comentarios: number; curtidas: number } {
   const seguidores = Math.max(0, fin(a.seguidores));
   const fator = 0.6 + fin(a.impacto) * 0.08;
-  const bruto = Math.round(seguidores * Math.max(0, fin(a.taxa)) * fator * Math.max(0, fin(a.sorte)));
+  const bruto = Math.round(
+    seguidores * Math.max(0, fin(a.taxa)) * fator * Math.max(0, fin(a.sorte)),
+  );
   const curtidas = Math.max(0, Math.min(bruto, Math.floor(seguidores * 0.25)));
   const razao = fin(a.razaoComentarios) > 0 ? a.razaoComentarios : 10;
   const comentarios = Math.max(Math.min(3, curtidas), Math.min(100, Math.round(curtidas / razao)));
@@ -78,7 +80,8 @@ export function metaEngajamento(a: {
 
 /** Quantos comentários pedir à IA: o máximo plausível (impacto 10, sorte 1,3, 1 comentário a cada 8 curtidas). */
 export function tetoPedido(seguidores: number, taxa: number): number {
-  return metaEngajamento({ seguidores, taxa, impacto: 10, sorte: 1.3, razaoComentarios: 8 }).comentarios;
+  return metaEngajamento({ seguidores, taxa, impacto: 10, sorte: 1.3, razaoComentarios: 8 })
+    .comentarios;
 }
 
 // Marcos [horas, fração acumulada]: 40% em 2 h, 70% em 6 h, 90% em 14 h, 100% em 24 h.
@@ -127,10 +130,13 @@ export function artistaValido(digitado: string, validos: string[]): string | nul
   return validos.find((a) => norm(a) === n) ?? null;
 }
 
-/** Campos NPC do payload do post. Qualquer condição que não permite => `nenhum` (sem `npc_artista`). */
+/**
+ * Campos NPC do payload do post. `trancado` vale mesmo com a chave de comentários desligada; fãs e haters
+ * dependem dela e, no perfil de mídia, de um artista válido. O artista marcado segue em qualquer modo
+ * (as curtidas dependem dele). Blackout e Story não têm NPC nem trava.
+ */
 export function camposNpcDoPost(a: {
   ligado: boolean;
-  beta: boolean;
   blackout: boolean;
   story: boolean;
   perfilDeMidia: boolean;
@@ -138,9 +144,11 @@ export function camposNpcDoPost(a: {
   artistaMarcado: string;
   artistasValidos: string[];
 }): { npc_modo: ModoNpc; npc_artista?: string } {
-  const nenhum = { npc_modo: "nenhum" as ModoNpc };
-  if (!a.ligado || !a.beta || a.blackout || a.story || a.modo === "nenhum") return nenhum;
-  if (!a.perfilDeMidia) return { npc_modo: a.modo };
+  if (a.blackout || a.story) return { npc_modo: "nenhum" };
+  const pedeNpc = a.modo === "fa" || a.modo === "fa_hater";
+  const modo: ModoNpc = pedeNpc && !a.ligado ? "nenhum" : a.modo;
+  if (!a.perfilDeMidia) return { npc_modo: modo };
   const artista = artistaValido(a.artistaMarcado, a.artistasValidos);
-  return artista ? { npc_modo: a.modo, npc_artista: artista } : nenhum;
+  if (artista) return { npc_modo: modo, npc_artista: artista };
+  return { npc_modo: pedeNpc ? "nenhum" : modo };
 }
