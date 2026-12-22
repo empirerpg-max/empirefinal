@@ -191,6 +191,14 @@ test("config grava e lerConfigNpc devolve mesclado", async () => {
   expect(JSON.stringify(await json(await C.adminNpcConfigController(req("/api/admin/npc/config"))))).not.toContain("GEMINI");
 });
 
+test("config grava o interruptor de curtidas; padrão desligado", async () => {
+  expect((await N.lerConfigNpc()).curtidasLigado).toBe(false);
+  const mudar = (corpo: unknown) => C.adminNpcConfigController(req("/api/admin/npc/config", corpo));
+  expect((await json(await mudar({ curtidasLigado: true }))).config).toMatchObject({ curtidasLigado: true, ligado: false });
+  expect((await N.lerConfigNpc()).curtidasLigado).toBe(true);
+  expect((await mudar({ curtidasLigado: "sim" })).status).toBe(400);
+});
+
 test("fila mostra pendentes, falhas e o contador do dia; reprocessar devolve à fila", async () => {
   const hoje = new Date().toISOString().slice(0, 10);
   kv.set(`ia-social-chamadas:${hoje}`, "7");

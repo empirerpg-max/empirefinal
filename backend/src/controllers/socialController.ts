@@ -1,3 +1,4 @@
+import type { ModoNpc } from "../../../src/lib/social/npc/engajamento";
 import { postTemConteudo } from "../services/socialValidacao";
 import {
   googleSheetsService,
@@ -440,25 +441,25 @@ export async function getNpcConfigPublicaController(): Promise<Response> {
 
 /**
  * Decide o artista do NPC e grava a meta. Perfil de mídia (telegram_id "Todos") só participa com `npc_artista`
- * (o artista de quem a imprensa fala); sem ele vira "nenhum".
+ * (o artista de quem a imprensa fala), e as curtidas saem dos seguidores do próprio perfil de mídia.
  */
 async function registrarNpcDaCriacao(a: { postId: string; tipo: string; autor: string; npcModo?: string; npcArtista?: string }): Promise<void> {
-  if (a.npcModo !== "fa" && a.npcModo !== "fa_hater") return;
+  const modo: ModoNpc = a.npcModo === "fa" || a.npcModo === "fa_hater" || a.npcModo === "trancado" ? a.npcModo : "nenhum";
   const cfg = await lerConfigNpc(); // lida uma vez por post e repassada
-  if (!cfg.ligado) return; // desligado: nenhuma leitura de perfil
+  const querComentarios = cfg.ligado && (modo === "fa" || modo === "fa_hater");
+  if (!querComentarios && !cfg.curtidasLigado) return; // nada a gravar: nenhuma leitura de perfil
   const perfil = await lerPerfilDoD1(a.autor, a.tipo);
   const midia = (perfil?.perfil.telegramId || "").trim().toLowerCase() === "todos";
   const artista = midia ? normalizeText(a.npcArtista).slice(0, 100) : a.autor;
   if (!artista) return;
-  // Perfil de artista: já temos os seguidores; mídia: os do artista marcado (o registro lê).
   await registrarNpcDoPost({
     postId: a.postId,
-    modo: a.npcModo,
+    modo,
     artista,
     rede: a.tipo,
     agoraMs: Date.now(),
     cfg,
-    ...(midia ? {} : { seguidores: perfil?.contagens.seguidores ?? 0 }),
+    seguidores: perfil?.contagens.seguidores ?? 0,
   });
 }
 

@@ -552,3 +552,26 @@ test("card ignora o total gravado: sem agenda, só os reais", () => {
   expect(comentariosExibidos({ ...base, npc: npcDoPost }, 1_000 + 30 * H)).toBe(3);
   expect(comentariosExibidos({ ...base, npc: { ...npcDoPost, liberacoes: [10, 20, 30] } }, 20)).toBe(5);
 });
+
+test("post de mídia: a geração dos comentários não troca as curtidas (seguidores do perfil de mídia)", async () => {
+  criarNpcs(40);
+  await criarPost("p-m", { autor: "Pitchfork", modo: "fa" });
+  sqlite.query("UPDATE social_npc_post SET curtidas_total = 7 WHERE post_id = 'p-m'").run();
+  await rodar();
+  expect(comentarios("p-m").length).toBeGreaterThan(0);
+  expect(npcPost("p-m")).toMatchObject({ curtidas_total: 7, impacto: 9 });
+});
+
+test("post só de curtidas não conta como post anterior no rodízio de quem comenta", async () => {
+  criarNpcs(40);
+  await criarPost("p-1", { agoraMs: AGORA - 3 * H });
+  await rodar();
+  const antes = new Set(comentarios("p-1").map((c) => c.npc_id));
+  kv.set("ia-social-config", JSON.stringify({ ligado: true, curtidasLigado: true }));
+  await N.registrarNpcDoPost({ postId: "p-likes", modo: "nenhum", artista: "Nova Valente", rede: "Twitter", agoraMs: AGORA - 2 * H }, () => 0.5);
+  await criarPost("p-2");
+  await rodar();
+  const depois = comentarios("p-2").map((c) => c.npc_id);
+  expect(depois.length).toBeGreaterThan(0);
+  expect(depois.filter((id) => antes.has(id))).toEqual([]);
+});

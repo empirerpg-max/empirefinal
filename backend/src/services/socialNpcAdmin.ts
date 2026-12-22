@@ -340,6 +340,7 @@ export async function listarDenuncias() {
 const inteiro = (min: number, max: number) => (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const VALIDOS: Record<keyof ConfigNpc, (v: unknown) => boolean> = {
   ligado: (v) => typeof v === "boolean",
+  curtidasLigado: (v) => typeof v === "boolean",
   chamadasDiaMax: inteiro(0, 10_000),
   postsPorRodada: inteiro(0, 20),
   probTreplica: (v) => typeof v === "number" && v >= 0 && v <= 1,

@@ -4,7 +4,10 @@
 export type ModoNpc = "nenhum" | "fa" | "fa_hater" | "trancado";
 
 export interface ConfigNpc {
+  /** Comentários automáticos (IA). */
   ligado: boolean;
+  /** Curtidas automáticas em todo post de artista, qualquer que seja a opção de comentários. */
+  curtidasLigado: boolean;
   /** Pontos [seguidores, taxa de curtidas (fração)], em ordem crescente de seguidores. */
   curvaTaxaCurtidas: [number, number][];
   chamadasDiaMax: number;
@@ -15,6 +18,7 @@ export interface ConfigNpc {
 
 export const CONFIG_NPC_PADRAO: ConfigNpc = {
   ligado: false,
+  curtidasLigado: false,
   curvaTaxaCurtidas: [
     [100, 0.12],
     [1_000, 0.08],

@@ -11,7 +11,7 @@ NPC nunca conta para seguidores, prestígio, ranking ou notificação.
   NPC desativado some dos comentários e do número no card.
 - **Fila da IA**: chamadas de hoje, contagem por situação e "Reprocessar" no que falhou ou expirou.
 - **Denúncias**: comentários de NPC denunciados, com "Ocultar" no menu ⋯.
-- **Configuração**: liga/desliga, teto de chamadas, posts por rodada, chance de tréplica e modelo.
+- **Configuração**: liga/desliga dos comentários e das curtidas automáticas (chaves separadas), teto de chamadas, posts por rodada, chance de tréplica e modelo.
 
 Rotas (403 para quem não é admin): `GET/POST /api/admin/npc/elenco`, `GET /api/admin/npc/fila`,
 `POST /api/admin/npc/fila/reprocessar`, `GET /api/admin/npc/denuncias`, `GET/POST /api/admin/npc/config`.
@@ -42,7 +42,8 @@ Campos de `ia-social-config`:
 
 | Campo | Padrão | O que é |
 |---|---|---|
-| `ligado` | `false` | liga a geração |
+| `ligado` | `false` | liga a geração de comentários |
+| `curtidasLigado` | `false` | curtidas automáticas em todo post novo de artista (não usa IA nem elenco) |
 | `chamadasDiaMax` | 200 | teto de chamadas de IA por dia |
 | `postsPorRodada` | 5 | itens por rodada do cron (o código limita a 2) |
 | `probTreplica` | 0.35 | chance de o NPC responder a resposta de um jogador |

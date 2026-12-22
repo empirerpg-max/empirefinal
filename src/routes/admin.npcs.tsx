@@ -511,6 +511,10 @@ function FormConfig({ config }: { config: ConfigNpc }) {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const interruptores = [
+    ["ligado", "Comentários automáticos", "Vale para posts novos. A chave da IA é configurada fora do app."],
+    ["curtidasLigado", "Curtidas automáticas", "Vale para todo post novo de artista, qualquer que seja a opção de comentários."],
+  ] as const;
   const numeros: [string, string, (v: string) => void][] = [
     ["Chamadas de IA por dia (máximo)", chamadas, setChamadas],
     ["Posts gerados a cada 10 minutos (o cron faz no máximo 2)", porRodada, setPorRodada],
@@ -519,20 +523,27 @@ function FormConfig({ config }: { config: ConfigNpc }) {
 
   return (
     <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={config.ligado}
-        disabled={salvar.isPending}
-        onClick={() => salvar.mutate({ ligado: !config.ligado })}
-        className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-linha-controle bg-superficie-1 px-4 py-3 text-left disabled:opacity-50"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold">{config.ligado ? "Ligado" : "Desligado"}</span>
-          <span className="block break-words text-xs text-texto-secundario">Vale para posts novos. A chave da IA é configurada fora do app.</span>
-        </span>
-        <Power className={cn("size-6 shrink-0", config.ligado ? "text-alta" : "text-texto-secundario")} aria-hidden="true" />
-      </button>
+      <div className="space-y-2">
+        {interruptores.map(([campo, titulo, ajuda]) => (
+          <button
+            key={campo}
+            type="button"
+            role="switch"
+            aria-checked={config[campo]}
+            disabled={salvar.isPending}
+            onClick={() => salvar.mutate({ [campo]: !config[campo] })}
+            className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-linha-controle bg-superficie-1 px-4 py-3 text-left disabled:opacity-50"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-bold">
+                {titulo}: {config[campo] ? "Ligado" : "Desligado"}
+              </span>
+              <span className="block break-words text-xs text-texto-secundario">{ajuda}</span>
+            </span>
+            <Power className={cn("size-6 shrink-0", config[campo] ? "text-alta" : "text-texto-secundario")} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
       <form
         className="mt-4 space-y-3"
         onSubmit={(e) => {

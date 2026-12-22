@@ -208,7 +208,7 @@ async function processarPost(
   const recentes = await d
     .prepare(
       `SELECT npc_id FROM social_comentario_npc WHERE post_id =
-         (SELECT post_id FROM social_npc_post WHERE artista = ? AND post_id <> ? ORDER BY gerado_em_ms DESC LIMIT 1)`,
+         (SELECT post_id FROM social_npc_post WHERE artista = ? AND post_id <> ? AND modo IN ('fa', 'fa_hater') ORDER BY gerado_em_ms DESC LIMIT 1)`,
     )
     .bind(post.artista, item.ref)
     .all<{ npc_id: string }>();
@@ -232,6 +232,7 @@ async function processarPost(
   }
 
   const porId = new Map(elenco.map((p) => [p.id, p]));
+  const imprensa = normalizeComparison(post.autor) !== normalizeComparison(post.artista);
   const prompt = montarPrompt({
     post: {
       rede: post.rede,
@@ -239,7 +240,7 @@ async function processarPost(
       descricaoArtista: await descricaoDoArtista(d, post.artista),
       texto: post.texto,
       midia: post.media_url ? post.media_tipo || "imagem" : "",
-      imprensa: normalizeComparison(post.autor) !== normalizeComparison(post.artista),
+      imprensa,
     },
     linhas: ids.map((id, i) => {
       const r = relacoes.get(id)!;
@@ -318,10 +319,11 @@ async function processarPost(
       ),
     d
       .prepare(
-        `UPDATE social_npc_post SET curtidas_total = ?, comentarios_total = ?, impacto = ?
+        // Post de mídia: as curtidas gravadas ao postar são as do perfil de mídia e ficam como estão.
+        `UPDATE social_npc_post SET curtidas_total = COALESCE(?, curtidas_total), comentarios_total = ?, impacto = ?
          WHERE post_id = ? AND EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`,
       )
-      .bind(meta.curtidas, linhas.length, melhor.nota, item.ref, item.id, agoraMs),
+      .bind(imprensa ? null : meta.curtidas, linhas.length, melhor.nota, item.ref, item.id, agoraMs),
     gravarAgendaNpc(d, `n.post_id = ? AND EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`, item.ref, item.id, agoraMs),
     d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs),
   ]);

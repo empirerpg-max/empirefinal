@@ -213,3 +213,48 @@ test("criar post lê a config do KV uma única vez", async () => {
   expect(npcDe(r.id)).not.toBeNull();
   expect(leituras).toBe(1);
 });
+
+// Curtidas automáticas (interruptor próprio, `curtidasLigado`), independentes dos comentários.
+const soCurtidas = () => kv.set("ia-social-config", JSON.stringify({ ligado: false, curtidasLigado: true }));
+const filaIa = () => sqlite.query("SELECT id FROM ia_fila").all();
+
+test("curtidas ligadas e comentários desligados: qualquer modo ganha curtidas, sem fila da IA", async () => {
+  soCurtidas();
+  for (const npc_modo of ["nenhum", "trancado", "fa", "fa_hater", undefined]) {
+    const r = await criar({ npc_modo });
+    const npc = npcDe(r.id)!;
+    expect(npc).toMatchObject({ modo: npc_modo ?? "nenhum", artista: "Nova Valente" });
+    expect(Number(npc.curtidas_total)).toBeGreaterThan(0);
+  }
+  expect(filaIa()).toEqual([]);
+});
+
+test("as duas chaves ligadas: modo nenhum só ganha curtidas; modo fa ganha curtidas e fila", async () => {
+  kv.set("ia-social-config", JSON.stringify({ ligado: true, curtidasLigado: true }));
+  const nenhum = await criar({ npc_modo: "nenhum" });
+  expect(npcDe(nenhum.id)).not.toBeNull();
+  expect(filaIa()).toEqual([]);
+  const fa = await criar({ npc_modo: "fa" });
+  expect(npcDe(fa.id)).not.toBeNull();
+  expect(filaIa()).toEqual([{ id: `post:${fa.id}` }]);
+});
+
+test("as duas chaves desligadas não gravam nada", async () => {
+  kv.set("ia-social-config", JSON.stringify({ ligado: false, curtidasLigado: false }));
+  const r = await criar({ npc_modo: "fa" });
+  expect(npcDe(r.id)).toBeNull();
+  expect(filaIa()).toEqual([]);
+});
+
+test("curtidas em perfil de mídia: só com artista marcado, pelos seguidores do perfil de mídia", async () => {
+  soCurtidas();
+  const sem = await criar({ autor: "Pitchfork", npc_modo: "nenhum" });
+  expect(npcDe(sem.id)).toBeNull();
+  const com = await criar({ autor: "Pitchfork", npc_modo: "trancado", npc_artista: "Nova Valente" });
+  expect(npcDe(com.id)).toMatchObject({ modo: "trancado", artista: "Nova Valente" });
+  const seguidores = (await S.lerPerfilDoD1("Pitchfork", "Twitter"))!.contagens.seguidores;
+  const faixa = (sorte: number) =>
+    E.metaEngajamento({ seguidores, taxa: E.taxaDeCurtidas(seguidores, E.CONFIG_NPC_PADRAO.curvaTaxaCurtidas), impacto: 5, sorte, razaoComentarios: 10 }).curtidas;
+  expect(Number(npcDe(com.id)!.curtidas_total)).toBeGreaterThanOrEqual(faixa(0.7));
+  expect(Number(npcDe(com.id)!.curtidas_total)).toBeLessThanOrEqual(faixa(1.3));
+});

@@ -46,6 +46,7 @@ export async function lerConfigNpc(): Promise<ConfigNpc> {
     const c = o as Record<string, unknown>;
     return {
       ligado: typeof c.ligado === "boolean" ? c.ligado : padrao.ligado,
+      curtidasLigado: typeof c.curtidasLigado === "boolean" ? c.curtidasLigado : padrao.curtidasLigado,
       curvaTaxaCurtidas: curvaValida(c.curvaTaxaCurtidas) ?? padrao.curvaTaxaCurtidas,
       chamadasDiaMax: numPositivo(c.chamadasDiaMax, padrao.chamadasDiaMax),
       postsPorRodada: numPositivo(c.postsPorRodada, padrao.postsPorRodada),
@@ -58,17 +59,18 @@ export async function lerConfigNpc(): Promise<ConfigNpc> {
 }
 
 /**
- * Grava a meta de engajamento de NPC do post (uma linha, 1 escrita). Sem efeito com `modo="nenhum"` ou
- * com a config desligada (checada ANTES de ler o perfil). `seguidores` (se quem chama já leu o perfil)
- * evita ler de novo; `cfg` (config já lida) evita reler o KV. `rnd` (padrão Math.random) existe para o teste ser determinístico.
+ * Grava a meta de engajamento de NPC do post (uma linha). A linha nasce com as curtidas automáticas ligadas
+ * (qualquer modo) ou com comentários ligados num modo de fãs; o pedido à fila da IA, só no segundo caso.
+ * Tudo desligado não lê o perfil. `seguidores` (se quem chama já leu o perfil) evita ler de novo; `cfg`
+ * (config já lida) evita reler o KV. `rnd` (padrão Math.random) existe para o teste ser determinístico.
  */
 export async function registrarNpcDoPost(
   a: { postId: string; modo: ModoNpc; artista: string; rede: string; agoraMs: number; seguidores?: number; cfg?: ConfigNpc },
   rnd: () => number = Math.random,
 ): Promise<void> {
-  if (a.modo !== "fa" && a.modo !== "fa_hater") return;
   const cfg = a.cfg ?? (await lerConfigNpc());
-  if (!cfg.ligado) return;
+  const comentarios = cfg.ligado && (a.modo === "fa" || a.modo === "fa_hater");
+  if (!comentarios && !cfg.curtidasLigado) return;
   await garantirTabelasSocial();
   const seguidores = a.seguidores ?? (await lerPerfilDoD1(a.artista, a.rede))?.contagens.seguidores ?? 0;
   const impacto = 5;
@@ -81,7 +83,7 @@ export async function registrarNpcDoPost(
   });
   const d = getCatalogoDb();
   if (!d) throw new Error("Banco do catálogo (D1) indisponível.");
-  // A meta de curtidas e o pedido de comentários (fila da IA) entram juntos. comentarios_total nasce 0:
+  // A meta de curtidas e o pedido de comentários (fila da IA), quando há, entram juntos. comentarios_total nasce 0:
   // ele conta só comentários já gravados pelo cron, para o card nunca mostrar mais do que a lista.
   await d.batch([
     d
@@ -91,9 +93,13 @@ export async function registrarNpcDoPost(
          ON CONFLICT(post_id) DO NOTHING`,
       )
       .bind(a.postId, a.modo, a.artista, a.rede, meta.curtidas, 0, impacto, a.agoraMs),
-    d
-      .prepare("INSERT INTO ia_fila (id, tipo, ref, criado_em_ms) VALUES (?, 'post', ?, ?) ON CONFLICT(id) DO NOTHING")
-      .bind(`post:${a.postId}`, a.postId, a.agoraMs),
+    ...(comentarios
+      ? [
+          d
+            .prepare("INSERT INTO ia_fila (id, tipo, ref, criado_em_ms) VALUES (?, 'post', ?, ?) ON CONFLICT(id) DO NOTHING")
+            .bind(`post:${a.postId}`, a.postId, a.agoraMs),
+        ]
+      : []),
   ]);
 }
 
