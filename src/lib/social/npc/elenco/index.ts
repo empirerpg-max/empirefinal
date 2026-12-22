@@ -10,6 +10,7 @@ import lote06 from "./lote-06.json";
 import lote07 from "./lote-07.json";
 import lote08 from "./lote-08.json";
 import lote09 from "./lote-09.json";
+import lote10 from "./lote-10.json";
 
 const LOTES: unknown[] = [
   lote01,
