@@ -99,6 +99,7 @@ const EXCECOES: Record<string, string> = {
   // Clipe "Obsession" (21/12), pedido do dono: "preciso que isso não ocorra mais". A falha era das duas versões.
   "src/components/EmpirePlay/Gestao.tsx": "caso Obsession (21/12): SÓ o seletor de música do Novo Vídeo passou a ler `?pendentes=1` (lista própria, `mySongsParaVideo`), porque Material Antigo nasce pendente e não aparecia para vincular. Nenhuma classe, texto ou outro seletor mudou",
   "src/components/EmpirePlay/GestaoEmpireTv.tsx": "caso Obsession (21/12): a busca de música do Admin da Empire TV ganhou `pendentes=1`, pelo mesmo motivo. Só o endereço da busca mudou",
+  "src/lib/uploadVideoDireto.ts": "caso Obsession (21/12): formato que o player não toca (AVI, WMV...) é recusado antes de subir, com a mensagem do que fazer. MP4, WebM e MOV seguem o caminho de sempre",
   "src/components/Inicio/ListaPraFazer.tsx": "Modo claro (17/12): o anel do ícone é a cor do item a 13% (`${cor}22`), então tinta e fundo andam juntos — no claro o anel fica quase tão claro quanto a cor e o ícone some (medido: 1,73:1 a 2,66:1, contra 3:1 de mínimo). Nasceram o mapa TINTA_PRA_FAZER e o `tintaDe`, que trocam a cor crua do ícone por um token: no ESCURO o token resolve para o mesmo hex de hoje, então aquele pixel não muda, e no claro vai para o 800 da mesma família. Cor sem token cai na própria cor, como era antes, e `scripts/tinta-pra-fazer.test.ts` reprova se nascer item com cor fora do mapa",
 };
 
