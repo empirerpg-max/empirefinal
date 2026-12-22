@@ -315,7 +315,7 @@ export function MeuImperio({
               icone={ListChecks}
               cor="bg-fundo-ambar-500"
               rotulo="Registro de álbuns pendente"
-              apoio="Reenviar linhas de 1º mês que falharam"
+              apoio="Linhas que falharam e comentários sem avaliação"
               to="/registro-album-pendente"
             />
             <LinhaImperio icone={Image} rotulo="Banners" to={GESTAO} search={{ acao: "banners" }} />
