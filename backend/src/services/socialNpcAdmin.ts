@@ -5,7 +5,7 @@ import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
 import { chamadasDoDia, gerarTexto, reservarChamada } from "./iaTexto";
 import { executarLote, garantirTabelasSocial, gravarAgendaNpc } from "./socialDbService";
-import { CHAVE_CONFIG, curvaValida, generos, invalidarElenco, lerConfigNpc } from "./socialNpcDb";
+import { aplicarCurtidasRetroativas, CHAVE_CONFIG, curvaValida, generos, invalidarElenco, lerConfigNpc } from "./socialNpcDb";
 import { lerNomesDoSocial } from "./socialNpcJob";
 import type { ConfigNpc } from "../../../src/lib/social/npc/engajamento";
 import { temPalavraProibida, type NpcPerfil } from "../../../src/lib/social/npc/geracao";
@@ -364,6 +364,10 @@ export async function gravarConfigNpc(patch: unknown): Promise<ConfigNpc> {
   } catch {
     // gravado ilegível: recomeça só com o que veio agora
   }
-  await kv.put(CHAVE_CONFIG, JSON.stringify({ ...atual, ...Object.fromEntries(entradas) }));
+  const novo: Record<string, unknown> = { ...atual, ...Object.fromEntries(entradas) };
+  await kv.put(CHAVE_CONFIG, JSON.stringify(novo));
+  // Curtidas automáticas acabaram de ser ligadas: os posts antigos ganham as deles. A config já está salva.
+  if (atual.curtidasLigado !== true && novo.curtidasLigado === true)
+    await aplicarCurtidasRetroativas(Date.now()).catch((err) => console.warn("[gravarConfigNpc] Curtidas retroativas falharam:", err));
   return lerConfigNpc();
 }

@@ -4,7 +4,7 @@
 // analytics_json nem na fila de cópia para a planilha.
 import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
-import { executarLote, garantirTabelasSocial, gravarAgendaNpc, lerPerfilDoD1 } from "./socialDbService";
+import { executarLote, garantirTabelasSocial, gravarAgendaNpc, lerPerfilDoD1, lerPerfisDoD1 } from "./socialDbService";
 import {
   taxaDeCurtidas,
   CONFIG_NPC_PADRAO,
@@ -101,6 +101,59 @@ export async function registrarNpcDoPost(
         ]
       : []),
   ]);
+}
+
+/** Idade das metas retroativas: passada a curva de 24 h, as curtidas aparecem inteiras na hora. */
+const IDADE_RETROATIVA_MS = 2 * 86_400_000;
+
+/**
+ * Curtidas nos posts antigos (chamada quando as curtidas automáticas são ligadas): todo post de artista ainda sem
+ * meta ganha uma, só de curtidas (`modo` "nenhum", nada vai para a fila da IA). Fica de fora Story, mídia e autor
+ * sem perfil na rede (inclui o Blackout antigo, que usa pseudônimo). Poucas consultas e um INSERT só; quem já tem
+ * meta não muda, então repetir não dobra curtidas.
+ */
+export async function aplicarCurtidasRetroativas(agoraMs: number, rnd: () => number = Math.random): Promise<{ posts: number }> {
+  const cfg = await lerConfigNpc();
+  await garantirTabelasSocial();
+  const d = getCatalogoDb();
+  if (!d) throw new Error("Banco do catálogo (D1) indisponível.");
+  const chave = (artista: string, rede: string) => `${normalizeComparison(artista)}|${normalizeComparison(rede)}`;
+  const seguidoresDe = new Map<string, number | null>(); // null = perfil de mídia
+  for (const p of await lerPerfisDoD1()) {
+    const k = chave(p.artista, p.rede);
+    if (!seguidoresDe.has(k)) seguidoresDe.set(k, p.telegramId.trim().toLowerCase() === "todos" ? null : p.seguidores);
+  }
+  const semMeta = await d
+    .prepare(
+      `SELECT p.id, p.tipo, p.autor FROM social_post p LEFT JOIN social_npc_post n ON n.post_id = p.id
+        WHERE n.post_id IS NULL AND p.subtipo <> 'Story'`,
+    )
+    .all<{ id: string; tipo: string; autor: string }>();
+  const linhas = (semMeta.results ?? []).flatMap((p) => {
+    const seguidores = seguidoresDe.get(chave(p.autor, p.tipo));
+    if (seguidores == null) return [];
+    const { curtidas } = metaEngajamento({
+      seguidores,
+      taxa: taxaDeCurtidas(seguidores, cfg.curvaTaxaCurtidas),
+      impacto: 5,
+      sorte: 0.7 + rnd() * 0.6,
+      razaoComentarios: 0, // comentários não entram no retroativo
+    });
+    return [[p.id, p.autor, p.tipo, curtidas]];
+  });
+  if (!linhas.length) return { posts: 0 };
+  // `WHERE true`: o SQLite exige um WHERE para aceitar ON CONFLICT depois de um SELECT.
+  await d
+    .prepare(
+      `INSERT INTO social_npc_post (post_id, modo, artista, rede, curtidas_total, comentarios_total, impacto, gerado_em_ms)
+       SELECT json_extract(value, '$[0]'), 'nenhum', json_extract(value, '$[1]'), json_extract(value, '$[2]'),
+              json_extract(value, '$[3]'), 0, 5, ?
+         FROM json_each(?) WHERE true
+       ON CONFLICT(post_id) DO NOTHING`,
+    )
+    .bind(agoraMs - IDADE_RETROATIVA_MS, JSON.stringify(linhas))
+    .run();
+  return { posts: linhas.length };
 }
 
 /** Chave KV do elenco inteiro (muda raramente); quem editar um NPC apaga a chave. */
