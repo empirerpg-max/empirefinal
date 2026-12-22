@@ -401,9 +401,11 @@ export default {
     // Seguidores pelos charts: passo semanal, só quando há semana nova (chave desligada = só o KV). Nunca lança.
     ctx.waitUntil(
       (async () => {
-        const { rodarPassoSeguidoresCharts } = await import("../backend/src/services/seguidoresChartsJob");
+        const { rodarPassoSeguidoresCharts } =
+          await import("../backend/src/services/seguidoresChartsJob");
         const r = await rodarPassoSeguidoresCharts(Date.now());
-        if (r.feito === "aplicado") console.log(`[scheduled] Seguidores dos charts: semana ${r.data} aplicada.`);
+        if (r.feito === "aplicado")
+          console.log(`[scheduled] Seguidores dos charts: semana ${r.data} aplicada.`);
       })().catch((err) => console.error("[scheduled] Erro no passo dos seguidores:", err)),
     );
     const { processarParticipacaoTV, limparPresencaTVDiaria } = await import("../backend/src/controllers/tvController");
