@@ -15,7 +15,9 @@
 // Qualquer ajuste no formulário real de post (novo campo, nova rede, nova
 // trava de Stories etc.) deve ser feito aqui — nunca duplicado de volta num
 // mini-form à parte.
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { OpcaoComentariosNpc, npcModoSalvo, salvarNpcModo } from "@/components/Social/OpcaoComentariosNpc";
+import { opcaoNpcPermitida, type ModoNpc } from "@/lib/social/npc/engajamento";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -211,7 +213,7 @@ export interface SocialPostComposerProps {
   initialBlackoutAutor?: string;
   // Imagem já enviada para abrir o composer com ela anexada (Compartilhar do Beta). Sem ela, nada muda.
   initialImageUrl?: string;
-  profiles: { artista: string; rede: string; handle?: string; avatar_url?: string; avatar?: string; foto?: string }[];
+  profiles: { artista: string; rede: string; telegramId?: string; handle?: string; avatar_url?: string; avatar?: string; foto?: string }[];
   // Post existente (edição) — só suportado no uso original do Social.
   editingPost?: {
     id: string;
@@ -283,6 +285,21 @@ export function SocialPostComposer({
   const [blackoutUsername, setBlackoutUsername] = useState(initialBlackoutAutor || "");
 
   const postTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Comentários automáticos (NPC): perfil de mídia = telegram_id "Todos"; aí o artista alvo é marcado à mão.
+  const [npcModo, setNpcModo] = useState<ModoNpc>(() => npcModoSalvo());
+  const [npcArtista, setNpcArtista] = useState("");
+  const ehTodos = (p: { telegramId?: string }) => (p.telegramId || "").trim().toLowerCase() === "todos";
+  const perfilDeMidia = useMemo(() => {
+    const nome = (activeArtist?.nome || "").trim().toLowerCase();
+    return !!nome && profiles.some((p) => ehTodos(p) && p.artista.trim().toLowerCase() === nome);
+  }, [profiles, activeArtist?.nome]);
+  const artistasParaMarcar = useMemo(
+    () => Array.from(new Set(profiles.filter((p) => !ehTodos(p) && p.artista.trim()).map((p) => p.artista.trim()))).sort(),
+    [profiles],
+  );
+  const npcPermitido = opcaoNpcPermitida({ perfilDeMidia, artistaMarcado: npcArtista });
+  const npcModoEfetivo: ModoNpc = npcPermitido ? npcModo : "nenhum";
 
   // Fase 4b (R9): SÓ no Beta o jogador escolhe o enquadramento (1:1, 4:5, 9:16). Na versão anterior as duas
   // chamadas seguem sem o campo, então o modal continua com um enquadramento só — ela não muda um pixel.
@@ -527,6 +544,8 @@ export function SocialPostComposer({
             : {}
           : {}),
         ...(isStoryMusicDraft && storyComSom && attachedAudio ? { audio: attachedAudio } : {}),
+        npc_modo: npcModoEfetivo,
+        ...(perfilDeMidia && npcModoEfetivo !== "nenhum" ? { npc_artista: npcArtista.trim() } : {}),
       };
 
       const res = await (api as any).salvarPostSocial(payload, telegramId);
@@ -807,6 +826,20 @@ export function SocialPostComposer({
                   }
                   className={inputCls + " h-24 resize-none"}
                 />
+
+                {!editingPost && (
+                  <OpcaoComentariosNpc
+                    modo={npcModoEfetivo}
+                    onModo={(m) => {
+                      setNpcModo(m);
+                      salvarNpcModo(m);
+                    }}
+                    perfilDeMidia={perfilDeMidia}
+                    artistaMarcado={npcArtista}
+                    onArtistaMarcado={setNpcArtista}
+                    artistas={artistasParaMarcar}
+                  />
+                )}
 
                 {selectedType === "Twitter" && (
                   <div className="space-y-1.5">

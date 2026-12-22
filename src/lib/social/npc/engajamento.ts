@@ -109,3 +109,11 @@ export function curtidasNpcVisiveis(total: number, geradoEmMs: number, agoraMs: 
   const v = Math.round(t * fracaoCurtidas(agoraMs - geradoEmMs));
   return Math.max(0, Math.min(t, v));
 }
+
+/**
+ * As opções "Fãs" e "Fãs e haters" só valem quando há um artista alvo: o autor, se o perfil
+ * é de artista; o artista marcado, se o perfil é de mídia (o servidor ignora NPC sem ele).
+ */
+export function opcaoNpcPermitida(a: { perfilDeMidia: boolean; artistaMarcado: string }): boolean {
+  return !a.perfilDeMidia || (a.artistaMarcado ?? "").trim().length > 0;
+}
