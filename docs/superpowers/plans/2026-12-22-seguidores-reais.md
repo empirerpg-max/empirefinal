@@ -4,7 +4,7 @@
 
 **Goal:** Cada perfil de artista do Empire Social passa a mostrar uma base de seguidores calculada pela história nos charts (desde mai/2020, feats incluídos) e pela atividade nas redes do app, somada à conta de postagens que já existe, crescendo sozinha todo mês.
 
-**Architecture:** Uma função pura (`src/lib/social/seguidoresCharts.ts`) faz toda a conta: créditos do título, força do mês, passo mensal, fator social. Um script bun local roda o retroativo uma vez e gera SQL para `social_seguidores_base`; o cron (10 min) avança um mês por vez em passos pequenos. A leitura do perfil soma a base quando a chave `seguidores-charts-config {ligado}` do KV está ligada.
+**Architecture:** Uma função pura (`src/lib/social/seguidoresCharts.ts`) faz toda a conta: créditos do título, força, passo mensal/semanal, fator social. O retroativo roda uma vez, localmente, sobre os dados de chart **já extraídos** nesta análise (sem reler o D1) e gera SQL para `social_seguidores_base`; daqui pra frente o cron (10 min) lê só cada semana nova de chart, uma vez, e aplica um passo semanal. A leitura do perfil soma a base quando a chave `seguidores-charts-config {ligado}` do KV está ligada.
 
 **Tech Stack:** TypeScript, Cloudflare Workers + D1 + KV (`globalThis.__FLAGS_KV__`), bun test, wrangler.
 
@@ -21,6 +21,8 @@
 - Perfil de mídia (`telegram_id === "Todos"`) segue com `seguidores_fixo`, intocado.
 - Chave desligada (padrão) → número exibido idêntico ao de hoje.
 - Plano gratuito: no máximo 50 consultas D1 por execução do cron; nenhuma leitura de chart inteiro dentro do Worker.
+- Decisão do dono: o passado não é relido do D1. Retroativo usa os arquivos já extraídos; o cron lê só semanas novas (data > marca no KV `seguidores-charts-semana`).
+- Passo semanal: perda `1 − (1 − perda_mês)^(12/52)` (inclui a perda extra sem post), ganho `K · força · 12/52`. Fator social e "sem post" = 7 dias antes da data do chart.
 - Tela nova/alterada só com tokens de tema (regra "nasce nos DOIS temas"); `bun scripts/cor-sem-token.ts --conferir` não pode subir.
 - Commits pequenos, um por task; trailer de co-autoria da sessão.
 
@@ -28,8 +30,8 @@
 
 1. Título com "–"/"—" no lugar de " - ", "with" fora de parênteses ("Fight With Me") — não pode virar artista. Teste na Task 1.
 2. Artista com base mas sem perfil naquela rede (TED só tem Instagram) — não pode criar número em rede que não existe; base fica guardada. Teste na Task 2.
-3. Cron rodando duas vezes no mesmo mês / meio do passo derrubado — não pode aplicar o mês duas vezes. Teste na Task 4.
-4. Mês sem nenhum chart (buraco de 2024) no cron — não pode zerar nem derrubar a base além da perda. Teste na Task 4.
+3. Cron rodando duas vezes / semana reenviada (`ingerirSemana` regrava a mesma data) — não pode aplicar a semana duas vezes. Teste na Task 4.
+4. Semana antiga fora de ordem (data ≤ marca) — ignorada. Teste na Task 4.
 5. Número total acima do teto por causa da conta de posts — a base é presa no teto; a parte de posts soma por cima (aceito pelo dono). Teste na Task 2.
 
 ---
@@ -85,7 +87,7 @@
 **Interfaces:**
 - Consumes: `baseExibida`, `Rede` (Task 1)
 - Produces:
-  - `garantirTabelasSeguidoresBase(d: D1DatabaseLike): Promise<void>` — cria `social_seguidores_base(artista_norm TEXT, rede_norm TEXT, base INTEGER NOT NULL, fator REAL NOT NULL DEFAULT 1, atualizado_mes TEXT NOT NULL DEFAULT '', PRIMARY KEY(artista_norm, rede_norm))` e `social_fama_mes(mes TEXT, chart TEXT, artista_norm TEXT, fatia REAL NOT NULL, fatia_yt REAL NOT NULL DEFAULT 0, semanas_n1 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(mes, chart, artista_norm))`
+  - `garantirTabelasSeguidoresBase(d: D1DatabaseLike): Promise<void>` — cria `social_seguidores_base(artista_norm TEXT, rede_norm TEXT, base INTEGER NOT NULL, fator REAL NOT NULL DEFAULT 1, atualizado_em TEXT NOT NULL DEFAULT '', PRIMARY KEY(artista_norm, rede_norm))`
   - `lerConfigSeguidoresCharts(): Promise<{ ligado: boolean }>` — KV `seguidores-charts-config`, padrão `{ ligado: false }`, cache curto como os outros do Social
   - `definirConfigSeguidoresCharts(c: { ligado: boolean }): Promise<void>`
   - `redeCurta(redeNorm: string): Rede | null` (`instagram`→ig, `tiktok`→tt, `twitter`→tw)
@@ -108,41 +110,41 @@
 
 - [ ] **Step 5: Commit** `feat(social): base de seguidores dos charts na leitura do perfil (chave desligada)`
 
-### Task 3: Script do retroativo (prévia e SQL)
+### Task 3: Retroativo a partir dos dados já extraídos (prévia e SQL)
 
 **Files:**
 - Modify: `src/lib/social/seguidoresCharts.ts` (simulação)
 - Create: `scripts/seguidores-retroativo.ts`
 - Test: `scripts/social-seguidores-charts.test.ts` (novos casos)
 
+**Entradas (já existem, não reler o D1)** — o controlador passa os caminhos:
+- charts por chart×mês×música: JSON `[{"results":[{c, m, t, r, sh, pp, w, p}]}]` — `c` chart, `m` `AAAA-MM`, `t` título, `r` JSON de artistas, `sh` soma da fatia semanal (`valor/total da semana`), `pp` soma de `101−pos`, `w` semanas, `p` melhor posição
+- semanas por chart×mês: JSON `[{"results":[{c, m, sem}]}]`
+- perfis: JSON `{ "<nome do perfil>": ["ig","tt","tw"...] }` (só perfis de artista)
+- social: texto `artista|rede|MM|posts|curtidas|comentarios;...` (meses de 2026, só gente)
+
 **Interfaces:**
 - Consumes: tudo da Task 1
 - Produces:
-  - `interface LinhaChartMes { chart: string; mes: string; titulo: string; artistas: string[]; fatia: number; pontos: number; semanas: number; semanasEm1: number }` — `fatia` = soma no mês de `valor/total da semana`; `pontos` = soma de `101 − pos`
-  - `interface SocialArtista { posts: number; curtidas: number; comentarios: number }`
-  - `simularHistorico(a: { linhas: LinhaChartMes[]; semanasPorChartMes: Record<string, number>; mesInicio: string; mesFim: string; canonizar: (n: string) => string }): Map<string, Record<Rede, number>>` — por artista canônico; Billboard usa `pontos/5050`; fatia dividida pelas semanas do chart no mês; meses sem chart nenhum interpolados entre vizinhos conhecidos (0 nas pontas); estado inicial `K·f0·12` (ig), `K·f0·6` (tt), `K·f0·12` (tw); depois `passoMensal` com `ganhoDaRede` a cada mês
-  - CLI: `bun scripts/seguidores-retroativo.ts --previa` imprime tabela (artista, IG, TT, TW, fator) ordenada; `--sql saida.sql` grava `DELETE FROM social_seguidores_base;` + `INSERT` por artista/rede com `base = round(valor·fator)`, `fator`, `atualizado_mes = mesFim` e, no fim, um comentário com o comando `wrangler kv key put seguidores-charts-mes <mesFim>`
+  - `interface LinhaChartMes { chart: string; mes: string; titulo: string; artistas: string[]; fatia: number; pontos: number; semanas: number; semanasEm1: number }` (do arquivo: `semanasEm1 = p === 1 ? 1 : 0`)
+  - `simularHistorico(a: { linhas: LinhaChartMes[]; semanasPorChartMes: Record<string, number>; mesInicio: string; mesFim: string; canonizar: (n: string) => string }): Map<string, Record<Rede, number>>` — Billboard usa `pontos/5050`; fatia dividida pelas semanas do chart no mês; meses sem chart nenhum interpolados entre vizinhos conhecidos (0 nas pontas); estado inicial `K·f0·12` (ig), `K·f0·6` (tt), `K·f0·12` (tw); depois `passoMensal` com `ganhoDaRede` a cada mês
+  - CLI: `bun scripts/seguidores-retroativo.ts --charts A --semanas B --perfis C --social D --previa` imprime tabela (artista, IG, TT, TW, fator); `--sql saida.sql` grava `DELETE FROM social_seguidores_base;` + `INSERT`s (lotes de até 50 linhas) por artista canônico × 3 redes (inclusive sem perfil) com `base = round(valor·fatorSocial)`, `fator`, `atualizado_em = '2026-12-16'`. Chaves via `normalizeComparison` (de `backend/src/services/googleSheetsService.ts`) do nome canônico e de `"Instagram"`/`"TikTok"`/`"Twitter"`.
 
 - [ ] **Step 1: Write the failing tests**
-  - artista só em mai/2020 com fatia 0.1 em SPOTIFY: base ig em `mesFim` é menor que no mês seguinte ao início (perda) e > 0
-  - buraco: linhas em 2023-11 e 2024-04 para o mesmo artista; mês 2024-01 recebe força entre as duas (verificado por base ig de 2024-04 maior que com o buraco zerado — expor `simularHistorico(...)` com `mesFim` em cada mês)
-  - Billboard sozinho com pos 1 numa semana: força = `100/5050` × 0.10/0.10
-  - feat: música `"X - Y (feat. Z)"` só com Z como feat → Z recebe 30%
+  - artista só em 2020-05 com fatia 0.1 em SPOTIFY: base ig em 2026-12 > 0 e menor que em 2020-06
+  - buraco: linhas em 2023-11 e 2024-04; base ig em 2024-04 maior que a mesma simulação com 2024-01..03 zerados à força
+  - Billboard sozinho, pos 1 numa semana do mês com 1 semana: força = `100/5050`
+  - `"X - Y (feat. Z)"` → Z recebe 30% da fatia
 
 - [ ] **Step 2: Run** `bun test scripts/social-seguidores-charts.test.ts` — Expected: FAIL nos novos
 
-- [ ] **Step 3: Implement** `simularHistorico`; o script consulta via `bunx wrangler d1 execute CATALOGO_DB --remote --json --command "<sql>"` (sem segredo no código):
-  - chart: `WITH t AS (SELECT chart, data, SUM(valor) tot FROM chart_semana GROUP BY chart, data) SELECT s.chart, substr(s.data,1,7) mes, s.titulo, s.artistas, SUM(s.valor*1.0/t.tot) fatia, SUM(101-s.pos) pontos, COUNT(*) semanas, SUM(s.pos=1) semanas_em_1 FROM chart_semana s JOIN t USING(chart, data) GROUP BY s.chart, mes, s.titulo_norm`
-  - semanas por chart-mês: `SELECT chart, substr(data,1,7) mes, COUNT(*) FROM chart_datas GROUP BY 1,2`
-  - perfis: `SELECT artista, artista_norm, rede_norm, telegram_id FROM social_perfil`
-  - social (só gente): posts + `json_extract(analytics_json,'$.likes')` de `social_post` e contagem de `social_comentario` por autor, desde 2026-05-01
-  - `mesFim` = último mês completo; chave da tabela = `normalizeComparison(nomeCanônico)` (importar de `backend/src/services/googleSheetsService.ts`), rede via `normalizeComparison("Instagram"|"TikTok"|"Twitter")`. Grava linha para todo artista canônico × 3 redes (inclusive sem perfil).
+- [ ] **Step 3: Implement** `simularHistorico` e o CLI (sem rede, sem wrangler, sem segredo).
 
-- [ ] **Step 4: Run** tests — PASS. Rodar `bun scripts/seguidores-retroativo.ts --previa` e conferir com a prévia do spec (TED ≈ 100 mi IG, Marco ≈ 99 mi, Nicholas Cook sem linha → piso). Diferença acima de 5% em algum desses: parar e investigar.
+- [ ] **Step 4: Run** tests — PASS. Rodar `--previa` com os arquivos do controlador e conferir com a prévia do spec (TED ≈ 100 mi IG, Marco ≈ 99 mi, Samantha Cooper ≈ 71 mi). Diferença acima de 5%: parar e relatar.
 
-- [ ] **Step 5: Commit** `feat(social): script do retroativo de seguidores pelos charts`
+- [ ] **Step 5: Commit** `feat(social): retroativo de seguidores a partir dos charts já extraídos`
 
-### Task 4: Passo mensal no cron
+### Task 4: Passo semanal no cron (só a semana nova)
 
 **Files:**
 - Create: `backend/src/services/seguidoresChartsJob.ts`
@@ -150,39 +152,43 @@
 - Test: `scripts/social-seguidores-job.test.ts`
 
 **Interfaces:**
-- Consumes: Task 1 (`creditosDoTitulo`, `criarCanonizador`, `fatiasDaMusica`, `forcaDoMes`, `ganhoDaRede`, `passoMensal`, `fatorSocial`), Task 2 (`garantirTabelasSeguidoresBase`, `lerConfigSeguidoresCharts`)
-- Produces: `rodarPassoSeguidoresCharts(agoraMs: number): Promise<{ feito: "nada" | "chart" | "aplicado"; mes?: string; chart?: string }>`
+- Consumes: Task 1 (`creditosDoTitulo`, `criarCanonizador`, `fatiasDaMusica`, `forcaDoMes`, `ganhoDaRede`, `fatorSocial`, `K`, `PERDA`, `PERDA_SEM_POST`, `TETOS`), Task 2 (`garantirTabelasSeguidoresBase`, `lerConfigSeguidoresCharts`)
+- Produces:
+  - em `seguidoresCharts.ts`: `passoSemanal(base: number, rede: Rede, ganho: number, extraPerdaMensal: number): number` — perda `1 − (1 − PERDA[rede] − extra)^(12/52)`, ganho `K·ganho·12/52·max(0, 1 − base/TETO)`
+  - `rodarPassoSeguidoresCharts(agoraMs: number): Promise<{ feito: "nada" | "aplicado"; data?: string }>`
 
 Comportamento:
-- KV `seguidores-charts-mes` = último mês aplicado (`AAAA-MM`). Próximo mês `alvo` só é trabalhado se já terminou (`alvo < mês de agoraMs`). Sem marca no KV → `nada` (o retroativo ainda não rodou).
-- Chave desligada → `nada` (nenhuma consulta além do KV).
-- Para cada chart de `PESOS_CHART` ainda sem linhas em `social_fama_mes` para `alvo`: uma consulta do mês daquele chart (agrupada por `titulo_norm`), créditos, grava fatias (batch) e devolve `chart`. Marca de "chart sem dado no mês" = linha com `artista_norm = ''`.
-- Todos os charts feitos: lê `social_fama_mes` do mês, `social_seguidores_base`, e posts/curtidas/comentários de gente por autor no mês; para cada artista × rede: `extra = posts do artista no mês == 0 && tem perfil naquela rede ? PERDA_SEM_POST : 0`; `ganho = ganhoDaRede(...)·fatorSocial(do mês)`; `passoMensal`; batch de upsert; apaga `social_fama_mes` do mês; grava KV = `alvo` **depois** do batch. Retorna `aplicado`.
-- Mês com nenhum chart presente: força `null` → só perda (sem ganho), não zera.
-- Máximo 10 consultas por chamada; nunca lança (erro vai para `console.error`).
+- Chave desligada ou KV `seguidores-charts-semana` vazio → `nada` (só a leitura do KV).
+- `SELECT MIN(data) FROM chart_datas WHERE data > ?marca` → nenhuma → `nada`.
+- Lê só aquela semana: `SELECT chart, pos, titulo, artistas, valor FROM chart_semana WHERE data = ?`. Fatia = `valor / soma do chart na semana`; Billboard `(101 − pos)/5050`; créditos e 70/30; `forcaDoMes` com os charts presentes; força só do YouTube; `semanasEm1` = 1 se pos 1 em algum chart.
+- Lê `social_seguidores_base`, perfis de artista e, por autor, posts/curtidas (`analytics_json.likes`)/comentários de `social_comentario` nos 7 dias antes da data (só gente).
+- Para cada artista com base ou força > 0, × rede: `extra = tem perfil na rede && 0 posts nos 7 dias ? PERDA_SEM_POST : 0`; `ganho = ganhoDaRede(...) · fatorSocial(7 dias)`; `passoSemanal`; upsert em lote; **depois** grava KV = data. Um passo por chamada (semanas atrasadas vão uma por rodada).
+- No máximo 8 consultas por chamada; nunca lança (`console.error`).
 
 - [ ] **Step 1: Write the failing tests** (fakeD1 + KV falso)
   - chave desligada → `nada`, nenhuma consulta D1
-  - KV `2026-11`, agora em 2026-12-15 → `nada` (dezembro não terminou)
-  - KV `2026-11`, agora 2027-01-01 → cinco chamadas devolvem `chart`, a sexta `aplicado`; base de TED sobe se ele teve fatia; KV vira `2026-12`
-  - sétima chamada → `nada` (não aplica duas vezes)
-  - mês sem nenhum chart → base = `base·(1−PERDA)` (e perda extra se sem post)
-  - perfil que postou no mês com engajamento alto ganha mais que o mesmo artista sem post
+  - marca `2026-12-16`, `chart_datas` só até `2026-12-16` → `nada`
+  - semana `2026-12-23` nova com TED em 1º no Spotify → `aplicado`, base ig de TED sobe, KV vira `2026-12-23`; chamada seguinte → `nada`
+  - mesma data regravada (`ingerirSemana` de novo) → `nada`
+  - semana antiga `2026-11-01` inserida depois → nunca aplicada
+  - artista com base e sem música na semana: base cai só pela perda (com extra se sem post)
+  - mesmo artista com posts de engajamento alto nos 7 dias ganha mais que sem posts
+  - `passoSemanal` aplicado 52 vezes com ganho fixo ≈ `passoMensal` 12 vezes (diferença < 2%)
 
 - [ ] **Step 2: Run** `bash scripts/rodar-testes-isolados.sh scripts/social-seguidores-job.test.ts` — Expected: FAIL
 
-- [ ] **Step 3: Implement** e ligar em `src/server.ts` com `ctx.waitUntil(...)`, log só quando `feito !== "nada"`.
+- [ ] **Step 3: Implement** e ligar em `src/server.ts` com `ctx.waitUntil(...)`, log só quando `aplicado`.
 
-- [ ] **Step 4: Run** the test — PASS; `bash scripts/conferir-tv.sh` e `bunx tsc --noEmit -p .` sem erro novo.
+- [ ] **Step 4: Run** the test — PASS; `bunx tsc --noEmit -p .` sem erro novo.
 
-- [ ] **Step 5: Commit** `feat(social): seguidores dos charts crescem todo mês pelo cron`
+- [ ] **Step 5: Commit** `feat(social): seguidores crescem a cada semana nova de chart`
 
 ### Task 5: Admin — prévia, liga/desliga e documentação
 
 **Files:**
 - Modify: `backend/src/controllers/adminSocialPesosController.ts` (GET devolve `base`, `fator` por perfil e `chartsLigado`; novo POST `{ chartsLigado: boolean }` grava a config)
 - Modify: `src/components/Beta/BlocoPesosSeguidores.tsx` (colunas "Base dos charts" e "Fator"; interruptor "Seguidores pelos charts"; prévia "antes → depois" usa `baseExibida` quando ligado)
-- Create: `docs/social-seguidores.md` (o que é, fórmula, como rodar o retroativo, chave, KV `seguidores-charts-mes`, apelidos)
+- Create: `docs/social-seguidores.md` (o que é, fórmula, retroativo feito uma vez, passo semanal, chave, KV `seguidores-charts-semana`, apelidos)
 - Test: `scripts/social-seguidores.test.ts` (casos novos do controller)
 
 **Interfaces:**
@@ -203,6 +209,6 @@ Comportamento:
 
 ### Depois das tasks (com o dono)
 
-1. `bun scripts/seguidores-retroativo.ts --previa` → mostrar ao dono.
-2. Aprovado: `--sql /tmp/base.sql`, `bunx wrangler d1 execute CATALOGO_DB --remote --file /tmp/base.sql`, gravar `seguidores-charts-mes`.
+1. `bun scripts/seguidores-retroativo.ts ... --previa` → mostrar ao dono.
+2. Aprovado: gerar o `.sql`, aplicar no D1 (lotes), gravar KV `seguidores-charts-semana = 2026-12-16`.
 3. Dono liga o interruptor no admin. Revisão final do branch antes de pedir para juntar ao main.

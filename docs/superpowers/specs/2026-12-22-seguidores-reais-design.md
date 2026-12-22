@@ -102,9 +102,9 @@ carreira naquele nível.
   `fator = min(1,15; 0,92 + 0,035·√posts) × limite(0,9…1,12; (engajamento/9)^0,35)`,
   com `engajamento = (curtidas + 2·comentários) / posts` (só curtidas e
   comentários de gente; NPC não entra). Perfil que nunca postou: 0,90.
-- **Daqui pra frente (todo mês):** o ganho de charts do mês é multiplicado
-  pelo fator calculado só com os posts daquele mês; perfil sem post nenhum no
-  mês perde 0,3% a mais. Isso some com o "artista sumido" e premia quem gera
+- **Daqui pra frente (toda semana de chart):** o ganho da semana é multiplicado
+  pelo fator calculado só com os posts dos 7 dias anteriores; perfil sem post
+  nenhum nesses 7 dias perde 0,3%/mês a mais (convertido para semana). Isso some com o "artista sumido" e premia quem gera
   conversa — além da conta `P·C·M·R` que já soma por post.
 
 Prévia (com os dados de hoje): TED 100,8 mi, Marco 98,7 mi, EVA 88,3 mi,
@@ -113,18 +113,23 @@ Samantha Cooper 70,8 mi, Rayna 70,8 mi, Max Gorghan 14,1 mi, Eduarda Papper
 
 ## Onde roda
 
-O plano gratuito do Workers não aguenta ler 100 mil linhas de chart numa
-execução, então o trabalho fica dividido:
+Decisão do dono (22/12): o passado já foi lido uma vez — não ler de novo.
+Daqui pra frente, só o que entra de novo, semana a semana.
 
-1. **Retroativo — script local, uma vez:** `scripts/seguidores-retroativo.ts`
-   (bun) lê os charts agregados por mês via `wrangler d1 execute --remote`,
-   roda a conta pura e gera um `.sql` com a base de cada artista/rede. O dono
-   (ou a IA) aplica com `wrangler d1 execute --file`. Pode ser rodado de novo
-   a qualquer hora para refazer do zero (ex.: depois de corrigir um apelido).
-2. **Mensal — cron:** no começo de cada mês, o cron (a cada 10 min) avança um
-   mês, em passos pequenos: um chart por rodada grava a fatia de cada artista
-   numa tabela de passagem; a última rodada aplica o passo do item 3/4 e
-   marca o mês como feito no KV. Poucas leituras por rodada (dentro de 50).
+1. **Retroativo — uma vez, com a leitura que já foi feita:** os dados de
+   charts agregados por mês já extraídos do D1 nesta análise (e as postagens
+   do app) alimentam a conta pura localmente; o resultado vira um `.sql` com a
+   base de cada artista/rede até a última semana de chart lida (16/12/2026),
+   aplicado uma vez no D1. Nenhuma releitura dos charts antigos.
+2. **Semanal — junto com cada leva nova de charts:** toda semana, quando a
+   semana nova entra (`ingerirSemana`), a próxima rodada do cron (até 10 min
+   depois) lê só aquela semana (~500 linhas) e aplica um passo semanal. A
+   marca da última semana aplicada fica no KV; semana reenviada ou semana
+   antiga fora de ordem não é aplicada de novo.
+
+Passo semanal = passo mensal convertido: perda `1 − (1 − perda_mês)^(12/52)`,
+ganho `K · força_da_semana · 12/52` (soma das semanas de um mês ≈ o passo
+mensal). Fator social e "sem post" usam os 7 dias antes da data do chart.
 
 ## Peças
 
@@ -133,8 +138,6 @@ execução, então o trabalho fica dividido:
   O script e o cron usam a mesma função.
 - Tabela `social_seguidores_base(artista_norm, rede_norm, base, fator,
   atualizado_mes)` — PK `(artista_norm, rede_norm)`; inclui artistas sem perfil.
-- Tabela `social_fama_mes(mes, chart, artista_norm, fatia)` — passagem do mês
-  corrente, limpa depois de aplicada.
 - `SELECT_PERFIL_COM_CONTADOR` ganha `LEFT JOIN social_seguidores_base`;
   `perfilDaLinha` soma a base (ou o piso de 50 mil) ao número atual.
 - Admin (tela de pesos do Social): coluna "Base dos charts" e "Fator" na
