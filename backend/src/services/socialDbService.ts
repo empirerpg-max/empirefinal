@@ -17,6 +17,8 @@ import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./
 import { SPREADSHEETS, normalizeComparison, normalizeText } from "./googleSheetsService";
 import { ehConflitoDeLinha, itemFila } from "./planilhaVirtualD1";
 import { lerPesos } from "./socialSeguidores";
+import { garantirTabelasSeguidoresBase, lerConfigSeguidoresCharts, redeCurta } from "./socialSeguidoresBase";
+import { baseExibida } from "../../../src/lib/social/seguidoresCharts";
 import { curtidasNpcVisiveis, type ModoNpc } from "../../../src/lib/social/npc/engajamento";
 import { elencoEmCache } from "./socialNpcDb";
 import { seguidoresDoPerfil, seguindoDoPerfil, type Pesos } from "../../../src/lib/social/seguidores";
@@ -266,7 +268,7 @@ export function garantirTabelasSocial(): Promise<void> {
   if (!p) {
     p = d
       .batch(SOCIAL_CREATE_STATEMENTS.map((s) => d.prepare(s)))
-      .then(() => undefined)
+      .then(() => garantirTabelasSeguidoresBase(d))
       .catch((err) => {
         tabelasProntas.delete(d);
         throw err;
@@ -1438,16 +1440,22 @@ export async function lerComentariosDoD1(postId: string, agoraMs?: number): Prom
 const SELECT_PERFIL_COM_CONTADOR = `SELECT p.artista, p.rede, p.handle, p.bio, p.avatar_url, p.telegram_id, p.seguidores_fixo, p.seguindo_digitado,
                 COALESCE(c.posts, 0) AS c_posts, COALESCE(c.curtidas, 0) AS c_curtidas,
                 COALESCE(c.comentarios, 0) AS c_comentarios, COALESCE(c.reposts, 0) AS c_reposts,
-                (SELECT COUNT(*) FROM social_segue s WHERE s.artista = p.artista_norm AND s.rede = p.rede_norm) AS segue_real
-           FROM social_perfil p LEFT JOIN social_contador c ON c.artista = p.artista_norm AND c.rede = p.rede_norm`;
+                (SELECT COUNT(*) FROM social_segue s WHERE s.artista = p.artista_norm AND s.rede = p.rede_norm) AS segue_real,
+                p.rede_norm, b.base AS base_charts
+           FROM social_perfil p LEFT JOIN social_contador c ON c.artista = p.artista_norm AND c.rede = p.rede_norm
+           LEFT JOIN social_seguidores_base b ON b.artista_norm = p.artista_norm AND b.rede_norm = p.rede_norm`;
 
 interface LinhaPerfilComContador {
   artista: string; rede: string; handle: string; bio: string; avatar_url: string; telegram_id: string;
   seguidores_fixo: number; seguindo_digitado: number;
   c_posts: number; c_curtidas: number; c_comentarios: number; c_reposts: number; segue_real: number;
+  rede_norm: string; base_charts: number | null;
 }
 
-function perfilDaLinha(p: LinhaPerfilComContador, pesos: Pesos): PerfilSocialApi {
+function perfilDaLinha(p: LinhaPerfilComContador, pesos: Pesos, ligado: boolean): PerfilSocialApi {
+  // Base dos charts (chave ligada): presa entre o piso e o teto; a conta das postagens soma por cima.
+  const rede = ligado ? redeCurta(p.rede_norm) : null;
+  const base = rede ? baseExibida(p.base_charts, rede) : 0;
   return {
     artista: p.artista,
     rede: p.rede,
@@ -1457,11 +1465,11 @@ function perfilDaLinha(p: LinhaPerfilComContador, pesos: Pesos): PerfilSocialApi
     avatar: p.avatar_url,
     foto: p.avatar_url,
     telegramId: p.telegram_id,
-    // Perfil de mídia mantém o número da planilha; artista vem do uso real (spec 5.6.6).
+    // Perfil de mídia mantém o número da planilha; artista vem do uso real (spec 5.6.6) mais a base dos charts.
     seguidores:
       p.telegram_id === "Todos"
         ? p.seguidores_fixo
-        : seguidoresDoPerfil(
+        : base + seguidoresDoPerfil(
             { posts: p.c_posts, curtidas: p.c_curtidas, comentarios: p.c_comentarios, reposts: p.c_reposts },
             pesos,
           ),
@@ -1472,11 +1480,12 @@ function perfilDaLinha(p: LinhaPerfilComContador, pesos: Pesos): PerfilSocialApi
 export async function lerPerfisDoD1(): Promise<PerfilSocialApi[]> {
   await garantirTabelasSocial();
   // Uma leitura só: o perfil, o contador dele e quantos ele segue de verdade (Task 6).
-  const [r, pesos] = await Promise.all([
+  const [r, pesos, { ligado }] = await Promise.all([
     db().prepare(`${SELECT_PERFIL_COM_CONTADOR}\n          ORDER BY p.linha`).all<LinhaPerfilComContador>(),
     lerPesos(),
+    lerConfigSeguidoresCharts(),
   ]);
-  return (r.results ?? []).map((p) => perfilDaLinha(p, pesos));
+  return (r.results ?? []).map((p) => perfilDaLinha(p, pesos, ligado));
 }
 
 /**
@@ -1491,17 +1500,18 @@ export async function lerPerfilDoD1(
   await garantirTabelasSocial();
   const a = normalizeComparison(artista);
   const rd = normalizeComparison(rede);
-  const [r, n, pesos] = await Promise.all([
+  const [r, n, pesos, { ligado }] = await Promise.all([
     db().prepare(`${SELECT_PERFIL_COM_CONTADOR}\n          WHERE p.artista_norm = ? AND p.rede_norm = ? LIMIT 1`).bind(a, rd).all<LinhaPerfilComContador>(),
     db()
       .prepare("SELECT COUNT(*) AS n FROM social_post WHERE autor_norm = ? AND tipo = ? COLLATE NOCASE AND subtipo <> 'Story'")
       .bind(a, normalizeText(rede))
       .all<{ n: number }>(),
     lerPesos(),
+    lerConfigSeguidoresCharts(),
   ]);
   const linha = r.results?.[0];
   if (!linha) return null;
-  const perfil = perfilDaLinha(linha, pesos);
+  const perfil = perfilDaLinha(linha, pesos, ligado);
   return {
     perfil,
     seguindoDigitado: linha.seguindo_digitado,
