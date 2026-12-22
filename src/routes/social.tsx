@@ -1937,7 +1937,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 );
                 const handle = perfil?.handle || "@" + selectedIndustryArtist.nome.toLowerCase().replace(/\s+/g, "");
                 const cleanHandle = handle.replace(/^@/, "");
-                const bio = perfil?.bio || selectedIndustryArtist.descricao || "";
+                const bio = perfil?.bio || ""; // só a bio do perfil na rede (a biografia do artista é da página do artista)
                 const followers = perfil?.seguidores || 0;
                 const following = perfil?.seguindo || 0;
                 const totalLikes = artistPosts.reduce((s, p) => s + (p.analytics?.likes || 0), 0);

@@ -20,7 +20,7 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 import { paginasEmLista } from "@/lib/social/feed";
 import { gradienteDoArtista } from "@/lib/social/artistaCor";
 import { formatarSeguidores } from "@/lib/social/seguidores";
-import { abasDaRede, bioDoPerfil, precisaDescricaoDoCatalogo, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
+import { abasDaRede, bioDoPerfil, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { AbasDoPerfil, type RespostaPerfil } from "./AbasDoPerfil";
@@ -52,15 +52,8 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
   const meuArtista = meusNomes.has(nomeCanonico);
   const midia = !!perfil && ehPerfilDeMidia(perfil);
 
-  // Sem bio no perfil, cai na descrição do artista no catálogo (como a tela antiga). Mesma consulta da aba Perfis: um pedido só.
-  const catalogo = useQuery({
-    queryKey: ["social", "artistas-todos"],
-    enabled: precisaDescricaoDoCatalogo(perfil),
-    queryFn: () => api.listarTodos() as Promise<{ nome: string; descricao?: string }[]>,
-    ...opcoesConsulta("social"),
-  });
-  const descricaoDoArtista = (catalogo.data ?? []).find((a) => norm(a.nome) === norm(nomeCanonico))?.descricao;
-  const bio = bioDoPerfil(perfil?.bio, descricaoDoArtista);
+  // A bio é a que o jogador configurou no perfil da rede; a biografia do artista é só da página do artista (pedido do dono 22/12).
+  const bio = bioDoPerfil(perfil?.bio);
 
   const [comentarios, setComentarios] = useState<Post | null>(null);
   const [telaPost, setTelaPost] = useState<Post | null>(null);
