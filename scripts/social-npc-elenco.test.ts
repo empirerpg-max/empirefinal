@@ -116,8 +116,8 @@ describe.each(LOTES)("$arquivo", ({ numero, npcs }) => {
   });
 });
 
-// Só vale com o elenco inteiro: enquanto faltam lotes, as cotas por lote acima seguram a mistura.
-describe.skipIf(ELENCO.length < 480)("elenco completo", () => {
+// Cotas do elenco inteiro (os 10 lotes).
+describe("elenco completo", () => {
   const fracao = (cond: (p: NpcElenco) => boolean) => contar(ELENCO, cond) / ELENCO.length;
 
   test("entre 480 e 520 NPCs", () => {
