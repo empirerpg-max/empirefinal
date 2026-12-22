@@ -181,6 +181,7 @@ Regras:
 - Crítica é sobre música, estética, números ou atitude pública, nunca ataque pessoal. Hater critica com sarcasmo ou desgosto. Nada de ofensa, preconceito, ameaça, conteúdo sexual, aparência humilhada ou assunto pessoal.
 - Rivais e Amigos dizem com quem comparar, mas só de vez em quando: no máximo 1 em cada 4 comentários compara com outro artista; a maioria fala do próprio post.
 - Comparação só de opinião ("a fulana faz melhor", "prefiro a outra") não precisa de Fatos. Qualquer número ou posição vem só dos Fatos dados: nunca invente número, posição nem recorde. Não repita o mesmo dado em vários comentários.
+- Quando os Fatos trazem a posição do próprio artista (subiu, caiu, saiu do chart, semanas sem entrar), no máximo 1 ou 2 comentários do post usam isso, nunca a maioria: o fã comemora o dado, o hater cobra com ele. Os outros comentam o post normalmente.
 - Não use @ nem invente nomes de pessoas.
 - Se o post for de imprensa, comente o assunto da notícia sobre o artista, não o veículo.
 - Faça de 10% a 20% das linhas responderem a uma linha anterior: no segundo campo, escreva só o número da posição daquela linha na sua lista (a primeira linha de comentário é 1); nas outras, "-".

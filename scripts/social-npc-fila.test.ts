@@ -882,3 +882,35 @@ test("fatos dos charts e rivais entram no prompt, com no máximo 2 consultas a m
   expect(sqls.filter((s) => /chart_semana|FROM social_seguidores_base/.test(s))).toHaveLength(2);
   expect(sqls.length).toBeLessThanOrEqual(50);
 });
+
+test("fato de chart do próprio artista: só nos posts sorteados, na mesma leitura dos charts e dentro das 50 consultas", async () => {
+  criarNpcs(60, 1, null);
+  await garantirSchemaCharts(g.__CATALOGO_DB__ as never);
+  sqlite.query("INSERT INTO chart_datas (chart, data) VALUES ('SPOTIFY', '2026-12-09'), ('SPOTIFY', '2026-12-16')").run();
+  const semana = sqlite.query("INSERT INTO chart_semana (chart, data, pos, titulo, artistas) VALUES ('SPOTIFY', ?, ?, ?, ?)");
+  semana.run("2026-12-09", 30, "Nova Valente - Mar", '["Nova Valente"]');
+  semana.run("2026-12-16", 74, "Nova Valente - Mar", '["Nova Valente"]');
+  await criarPost("a", { agoraMs: AGORA - 2 * H });
+  await criarPost("b", { agoraMs: AGORA - H, artista: "Rival Zed" });
+  const db = g.__CATALOGO_DB__ as { prepare(s: string): any };
+  const original = db.prepare.bind(db);
+  const sqls: string[] = [];
+  const embrulhar = (st: any, sql: string): any => ({
+    bind: (...v: unknown[]) => embrulhar(st.bind(...v), sql),
+    run: () => (sqls.push(sql), st.run()),
+    all: () => (sqls.push(sql), st.all()),
+    first: () => (sqls.push(sql), st.first()),
+  });
+  db.prepare = (sql: string) => embrulhar(original(sql), sql);
+  expect((await rodar(AGORA, { rnd: () => 0.1 })).feitos).toBe(2);
+  expect(prompts.some((p) => p.includes('- SPOTIFY desta semana: Nova Valente em #74 com "Mar" (caiu de #30).'))).toBe(true);
+  expect(sqls.filter((s) => /chart_semana/.test(s))).toHaveLength(1);
+  expect(sqls.length).toBeLessThanOrEqual(50);
+});
+
+test("post não sorteado não recebe fato do próprio artista", async () => {
+  criarNpcs(20, 1, null);
+  await criarPost("a", { agoraMs: AGORA - H });
+  expect((await rodar()).feitos).toBe(1);
+  expect(prompts.at(-1)).not.toMatch(/desta semana|não entrou em nenhum chart/);
+});

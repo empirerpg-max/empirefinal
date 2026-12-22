@@ -10,6 +10,10 @@ export interface LinhaDoChart {
   artistas: string[];
 }
 
+export interface LinhaDoChartNaSemana extends LinhaDoChart {
+  data: string; // AAAA-MM-DD
+}
+
 const MAX_FATOS = 3;
 // Um fato de chart por comparação: vale o primeiro em que os dois aparecem.
 const ORDEM_DOS_CHARTS = [
@@ -85,4 +89,59 @@ export function fatosDeComparacao(a: {
       );
   }
   return [...dosCharts, ...dosSeguidores].slice(0, MAX_FATOS);
+}
+
+const nomeDaMusica = (titulo: string) => {
+  const t = titulo.replace(/ [–—] /g, " - ");
+  const i = t.indexOf(" - ");
+  return (i < 0 ? t : t.slice(i + 3)).trim();
+};
+const diaMes = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
+
+/**
+ * Até 2 fatos de chart do PRÓPRIO artista nas últimas semanas (posição e movimento desta semana, pico recente,
+ * saída do chart ou semanas sem entrar). Munição para o fã comemorar e o hater cobrar com número real.
+ * \`datas\` vem da mais nova para a mais velha. Nunca inventa: sem semanas lidas, sem fatos.
+ */
+export function fatosDoArtista(a: { artista: string; historico: LinhaDoChartNaSemana[]; datas: string[] }): string[] {
+  if (!a.datas.length) return [];
+  const eu = chaveNome(a.artista);
+  // "chart|data" -> melhor posição do artista naquela semana
+  const melhor = new Map<string, { pos: number; musica: string }>();
+  const daMusica = new Map<string, number>(); // "chart|data|música" -> posição (movimento e pico são da MESMA música)
+  for (const l of a.historico) {
+    const { principais, feats } = creditosDoTitulo(l.titulo, l.artistas);
+    if (![...principais, ...feats].some((n) => chaveNome(n) === eu)) continue;
+    const k = `${l.chart}|${l.data}`;
+    const musica = nomeDaMusica(l.titulo);
+    daMusica.set(`${k}|${musica}`, l.pos);
+    if (!melhor.has(k) || l.pos < melhor.get(k)!.pos) melhor.set(k, { pos: l.pos, musica });
+  }
+  const chart = ORDEM_DOS_CHARTS.find((c) => a.datas.some((d) => melhor.has(`${c}|${d}`)));
+  const semanas = a.datas.length;
+  if (!chart) return [`Nas últimas ${semanas} semanas, ${a.artista} não entrou em nenhum chart.`];
+  const [estaSemana, passada] = a.datas;
+  const agora = melhor.get(`${chart}|${estaSemana}`);
+  if (!agora) {
+    const ultima = a.datas.find((d) => melhor.has(`${chart}|${d}`))!;
+    const m = melhor.get(`${chart}|${ultima}`)!;
+    return [`${a.artista} está fora do ${chart} desta semana; a última vez foi #${m.pos} com "${m.musica}", na semana de ${diaMes(ultima)}.`];
+  }
+  const antes = passada ? daMusica.get(`${chart}|${passada}|${agora.musica}`) : undefined;
+  const movimento =
+    antes === undefined
+      ? "entrou nesta semana"
+      : antes > agora.pos
+        ? `subiu de #${antes}`
+        : antes < agora.pos
+          ? `caiu de #${antes}`
+          : "mesma posição da semana passada";
+  const fatos = [`${chart} desta semana: ${a.artista} em #${agora.pos} com "${agora.musica}" (${movimento}).`];
+  const pico = a.datas
+    .slice(1)
+    .map((d) => ({ d, pos: daMusica.get(`${chart}|${d}|${agora.musica}`) }))
+    .filter((x): x is { d: string; pos: number } => x.pos !== undefined && x.pos < agora.pos && x.pos !== antes)
+    .sort((x, y) => x.pos - y.pos)[0];
+  if (pico) fatos.push(`"${agora.musica}" já esteve em #${pico.pos} no ${chart}, em ${diaMes(pico.d)}.`);
+  return fatos;
 }
