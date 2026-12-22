@@ -203,3 +203,26 @@ test("post trancado continua mostrando as curtidas de NPC (o feed devolve npc co
   const p = itens.find((x: { id: string }) => x.id === id) as { npc?: { modo: string; curtidasTotal: number } };
   expect(p.npc).toMatchObject({ modo: "trancado", curtidasTotal: 5000 });
 });
+
+test("curtida de jogador dá impulso nas curtidas de NPC: 2%, depois menos, uma vez por jogador", async () => {
+  const { id } = await criar({ npc_modo: "nenhum" });
+  const db = (globalThis as Record<string, unknown>).__CATALOGO_DB__ as { prepare(s: string): { bind(...a: unknown[]): { run(): Promise<unknown> } } };
+  await db
+    .prepare("INSERT OR REPLACE INTO social_npc_post (post_id, modo, artista, rede, curtidas_total, gerado_em_ms) VALUES (?, 'nenhum', 'X', 'Instagram', 1000000, 1)")
+    .bind(id)
+    .run();
+  const total = () => um("SELECT curtidas_total AS n FROM social_npc_post WHERE post_id = ?", id)!.n as number;
+  await S.curtirNoD1({ postId: id, jogadorId: "501", autor: "" });
+  expect(total()).toBe(1020000); // +2%
+  await S.curtirNoD1({ postId: id, jogadorId: "502", autor: "" });
+  expect(total()).toBe(1020000 + Math.floor((1020000 * 2) / 140)); // +~1,4%
+  const depois = total();
+  await S.curtirNoD1({ postId: id, jogadorId: "501", autor: "" }); // repetir não dá outro impulso
+  expect(total()).toBe(depois);
+});
+
+test("post sem NPC: curtida de jogador não cria linha de NPC", async () => {
+  const { id } = await criar({ npc_modo: "nenhum" });
+  await S.curtirNoD1({ postId: id, jogadorId: "601", autor: "" });
+  expect(um("SELECT COUNT(*) AS n FROM social_npc_post WHERE post_id = ?", id)!.n).toBe(0);
+});
