@@ -3,16 +3,16 @@
 // continua abrindo o modal de hoje (`LancarFaixaAlbumModal.tsx`, que não pode ser editado).
 // Ver `docs/superpowers/specs/2026-12-22-fase-8-faixa-album-4a-design.md`.
 //
-// As regras de jogo moram em `src/lib/gestao/faixaAlbum.ts`; esta tela não decide nada sozinha.
+// Listas, padrões, validação e corpo do POST moram em `src/lib/gestao/faixaAlbum.ts`. O que aparece
+// na tela (foco fora do TRACKLIST ALBUM, participantes fora do SOLO) é decidido aqui, como no modal.
 //
 // Dois passos: escolher a faixa pendente e preencher o lançamento dela. O segundo é uma camada de
 // histórico própria, para o "voltar" do celular levar à lista.
-import { useEffect, useRef, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Folha } from "@/components/Beta/Folha";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
+import { CamposParticipantes } from "@/components/Lancamento/beta/CamposParticipantes";
 import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, ListaOpcoes, Mensagem, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { rotuloFoco } from "@/lib/focoMusica";
@@ -75,23 +75,6 @@ function ListaDeFaixas({ e }: { e: EstadoFaixaAlbum }) {
   );
 }
 
-/**
- * Um campo de participante. `ArtistaParticipanteInput` (da tela de hoje, importado sem
- * alteração) não aceita `aria-label`; o nome acessível entra direto no <input> dele.
- */
-function CampoParticipante({ numero, valor, extras, aoMudar }: { numero: number; valor: string; extras: string[]; aoMudar: (v: string) => void }) {
-  const raiz = useRef<HTMLDivElement>(null);
-  const nome = `Artista participante #${numero}`;
-  useEffect(() => {
-    raiz.current?.querySelector("input")?.setAttribute("aria-label", nome);
-  });
-  return (
-    <div ref={raiz} className="min-w-0 flex-1">
-      <ArtistaParticipanteInput value={valor} onChange={aoMudar} placeholder={nome} extras={extras} className={CAMPO_EDITOR} />
-    </div>
-  );
-}
-
 type Qual = "single" | "musica" | "foco" | null;
 
 /** Passo 2: os tipos, o foco e quem participa da faixa escolhida. */
@@ -132,29 +115,14 @@ function Lancamento({ e }: { e: EstadoFaixaAlbum }) {
 
       {e.tipoMusica !== "SOLO" && (
         <Secao titulo="Participantes (feat)">
-          <div className="mx-4 min-w-0 space-y-3">
-            {e.participantes.map((p, i) => (
-              <div key={i} className="flex min-w-0 items-center gap-2">
-                <CampoParticipante numero={i + 2} valor={p} extras={e.artistasDoJogador} aoMudar={(v) => e.trocarParticipante(i, v)} />
-                {e.participantes.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label={`Remover artista participante #${i + 2}`}
-                    onClick={() => e.tirarParticipante(i)}
-                    className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
-                  >
-                    <Trash2 className="size-4 shrink-0" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            ))}
-            {e.participantes.length < MAX_PARTICIPANTES && (
-              <button type="button" onClick={e.adicionarParticipante} className={`${BOTAO_SEC} max-w-full`}>
-                <Plus className="size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 truncate">Adicionar participante</span>
-              </button>
-            )}
-          </div>
+          <CamposParticipantes
+            valores={e.participantes}
+            extras={e.artistasDoJogador}
+            maximo={MAX_PARTICIPANTES}
+            trocar={e.trocarParticipante}
+            adicionar={e.adicionarParticipante}
+            tirar={e.tirarParticipante}
+          />
         </Secao>
       )}
 

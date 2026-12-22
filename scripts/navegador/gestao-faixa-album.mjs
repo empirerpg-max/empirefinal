@@ -398,7 +398,8 @@ for (const tema of ['escuro', 'claro']) {
         await outraFaixa(page);
         await escolher(page, 'Vazia');
         soltar();
-        await resposta;
+        // Sem a resposta, o "não trava" de baixo passaria sem provar nada.
+        checar((await resposta) !== null, 'a leitura atrasada do foco chegou a responder');
         await page.waitForTimeout(800);
         checar((await page.getByText(TRAVADO).count()) === 0 && (await valorDe(page, 'Foco do lançamento')) === 'escolher',
           'o foco da faixa anterior não trava a de agora');
