@@ -43,7 +43,7 @@ Campos de `ia-social-config`:
 | Campo | Padrão | O que é |
 |---|---|---|
 | `ligado` | `false` | liga a geração de comentários |
-| `curtidasLigado` | `false` | curtidas automáticas em todo post novo de artista (não usa IA nem elenco) |
+| `curtidasLigado` | `false` | curtidas automáticas em todo post novo de artista, menos Story e Blackout (não usa IA nem elenco) |
 | `chamadasDiaMax` | 200 | teto de chamadas de IA por dia |
 | `postsPorRodada` | 5 | itens por rodada do cron (o código limita a 2) |
 | `probTreplica` | 0.35 | chance de o NPC responder a resposta de um jogador |

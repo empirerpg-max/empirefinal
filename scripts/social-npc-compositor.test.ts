@@ -72,7 +72,7 @@ test("camposNpcDoPost: mídia sem artista válido não pede fãs, mas pode tranc
 });
 test("camposNpcDoPost: blackout e story => nenhum, sem artista", () => {
   for (const modo of ["fa", "trancado"] as const) {
-    expect(camposNpcDoPost({ ...midia, modo, blackout: true })).toEqual({ npc_modo: "nenhum" });
+    expect(camposNpcDoPost({ ...midia, modo, blackout: true })).toEqual({ npc_modo: "nenhum", npc_blackout: true });
     expect(camposNpcDoPost({ ...midia, modo, story: true })).toEqual({ npc_modo: "nenhum" });
   }
 });

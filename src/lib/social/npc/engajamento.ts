@@ -147,8 +147,10 @@ export function camposNpcDoPost(a: {
   modo: ModoNpc;
   artistaMarcado: string;
   artistasValidos: string[];
-}): { npc_modo: ModoNpc; npc_artista?: string } {
-  if (a.blackout || a.story) return { npc_modo: "nenhum" };
+}): { npc_modo: ModoNpc; npc_artista?: string; npc_blackout?: true } {
+  // O servidor não sabe o que é Blackout (só vê o pseudônimo): a marca vai no post.
+  if (a.blackout) return { npc_modo: "nenhum", npc_blackout: true };
+  if (a.story) return { npc_modo: "nenhum" };
   const pedeNpc = a.modo === "fa" || a.modo === "fa_hater";
   const modo: ModoNpc = pedeNpc && !a.ligado ? "nenhum" : a.modo;
   if (!a.perfilDeMidia) return { npc_modo: modo };

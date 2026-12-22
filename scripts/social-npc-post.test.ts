@@ -258,3 +258,23 @@ test("curtidas em perfil de mídia: só com artista marcado, pelos seguidores do
   expect(Number(npcDe(com.id)!.curtidas_total)).toBeGreaterThanOrEqual(faixa(0.7));
   expect(Number(npcDe(com.id)!.curtidas_total)).toBeLessThanOrEqual(faixa(1.3));
 });
+
+test("story não ganha curtidas nem linha de NPC", async () => {
+  soCurtidas();
+  const r = await criar({ tipo: "Twitter", subtipo: "Story", npc_modo: "nenhum" });
+  expect(r.ok).toBe(true);
+  expect(npcDe(r.id)).toBeNull();
+  kv.set("ia-social-config", JSON.stringify({ ligado: true, curtidasLigado: true }));
+  const s = await criar({ subtipo: "Story", npc_modo: "fa" });
+  expect(npcDe(s.id)).toBeNull();
+  expect(filaIa()).toEqual([]);
+});
+
+test("blackout não ganha curtidas nem linha de NPC, mesmo com pseudônimo igual a um perfil", async () => {
+  soCurtidas();
+  for (const autor of ["coruja_123", "Nova Valente"]) {
+    const r = await criar({ autor, npc_modo: "nenhum", npc_blackout: true });
+    expect(r.ok).toBe(true);
+    expect(npcDe(r.id)).toBeNull();
+  }
+});

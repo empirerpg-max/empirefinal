@@ -494,6 +494,7 @@ export async function createSocialPostController(
     audio?: PostAudio;
     npc_modo?: string;
     npc_artista?: string;
+    npc_blackout?: boolean;
   };
 
   // Post de Twitter compartilhando material do catálogo não precisa de
@@ -556,9 +557,11 @@ export async function createSocialPostController(
       return jsonResponse({ ok: false, error: "Não foi possível salvar o post. Tenta de novo." }, 500);
     }
     // Curtidas/comentários de NPC (perfis inventados): falha aqui nunca derruba o post.
-    await registrarNpcDaCriacao({ postId: id, tipo: payload.tipo, autor: payload.autor, npcModo: payload.npc_modo, npcArtista: payload.npc_artista }).catch((err) =>
-      console.error("[createSocialPostController] NPC não registrado:", err),
-    );
+    // Story e Blackout ficam de fora: nenhuma curtida, comentário ou linha de NPC.
+    if (payload.subtipo !== "Story" && !payload.npc_blackout)
+      await registrarNpcDaCriacao({ postId: id, tipo: payload.tipo, autor: payload.autor, npcModo: payload.npc_modo, npcArtista: payload.npc_artista }).catch((err) =>
+        console.error("[createSocialPostController] NPC não registrado:", err),
+      );
     await somarPrestigio({ telegramId: tgId, usuario: payload.autor }, "post_social").catch(() => {});
     return jsonResponse({ ok: true, id });
   }
