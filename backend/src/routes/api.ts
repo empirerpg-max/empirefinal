@@ -602,6 +602,7 @@ async function despacharApi(
     "/api/uso",
     "/api/uso/resumo",
     "/api/admin/registro-album-faixas",
+    "/api/admin/comentario-sem-avaliacao",
     "/api/beta/estado",
     "/api/beta/escolha",
     "/api/beta/boas-vindas",
@@ -1976,6 +1977,11 @@ async function despacharApi(
     response = await registrarUsoController(request);
   } else if (url.pathname === "/api/admin/registro-album-faixas") {
     response = await registroAlbumFaixasAdminController(request);
+  } else if (url.pathname === "/api/admin/comentario-sem-avaliacao") {
+    const { comentarioSemAvaliacaoAdminController } = await import(
+      "../controllers/comentarioSemAvaliacaoAdminController"
+    );
+    response = await comentarioSemAvaliacaoAdminController(request);
   } else if (url.pathname === "/api/uso/resumo") {
     if (request.method !== "GET") {
       return new Response(JSON.stringify({ ok: false, erro: "Use GET para /api/uso/resumo." }), {
