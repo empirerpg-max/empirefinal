@@ -1,0 +1,313 @@
+// Auditoria UX da Empire TV no BETA (roteiro fixo; nasceu da sonda da Task 16 da fase 1d).
+//
+// Mede, em 320, 390 e 1300 px (aba Início › Empire TV, sala, sala com a folha Participantes, menu
+// da mensagem e Notificações) e DEITADO (844×390 e 667×375, sala):
+//   1. alvos de toque < 44 px (o tamanho EFETIVO: a área que o dedo acerta, medida por elementFromPoint
+//      a partir do centro; as áreas invisíveis de 44 px dos botões do vídeo e dos chips contam);
+//   2. texto abaixo do contraste AA (4,5:1; 3:1 para texto grande);
+//   3. rolagem lateral da página;
+//   4. texto cortado com "…" (text-overflow: ellipsis com conteúdo maior que a caixa), o que inclui abas.
+//
+// PENDÊNCIAS JÁ ACEITAS (docs/beta-fundacoes.md, "Auditoria UX/UI da 1d") entram como EXCEÇÕES NOMEADAS
+// abaixo: o roteiro passa hoje e reprova qualquer item NOVO. Uma exceção que deixou de acontecer só gera
+// AVISO (apague-a da lista quando resolver de vez). Acrescentar exceção = decisão do dono, não do construtor.
+//
+// Dados simulados (comum.mjs): admin, grade com a sala fixa, chat do Supabase simulado, notificações.
+// Uso: bun run build && (servidor em BASE, padrão http://localhost:8799)
+//      node scripts/navegador/tv-beta-auditoria.mjs   (opcional BASE=..., FOTOS=<pasta>)
+
+import { join } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { DADOS_MEDIR } from './medir-pedidos.mjs';
+import { comAjudasDeCor } from './sonda-cor.mjs';
+import { TELAS_NOVAS, VISTAS, dadosDaCena, irPara, esperarEntrada } from './cenas-beta.mjs';
+import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
+
+const BASE = BASE_PADRAO;
+const FOTOS = process.env.FOTOS || '';
+// TELAS=folha-filtros,genero roda só essas telas novas (para investigar); sem ela roda tudo.
+const TELAS = (process.env.TELAS || '').split(',').filter(Boolean);
+// TEMA=claro mede as mesmas cenas com o Modo claro ligado (fase 5). O padrão é o escuro.
+// A semeadura é a mesma de scripts/navegador/tema.mjs e de contraste-nao-texto.mjs: uma vez
+// por aba, para um reload não desfazer o que o app gravou.
+const CLARO = (process.env.TEMA || '') === 'claro';
+if (FOTOS) mkdirSync(FOTOS, { recursive: true });
+
+// ---- exceções aceitas (cada uma com o motivo e onde está documentada)
+/** @type {{ id: string, motivo: string, vale: (a: {tipo:'alvo'|'corte', tela:string, w:number, n:string, largura:number, alto?:number, larg?:number}) => boolean }[]} */
+const EXCECOES = [
+  { id: 'calendario-320', motivo: 'dias do calendário 40×44 em 320 px (7×44 não cabe em 280 úteis; aceito)',
+    vale: (a) => a.tipo === 'alvo' && a.tela === 'aba' && a.w === 320 && /^(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado), \d+ de /.test(a.n) && a.larg >= 40 && a.alto >= 44 },
+  { id: 'campo-mensagem-40', motivo: 'campo "Mensagem" com 40 px de altura (campo de texto)',
+    vale: (a) => a.tipo === 'alvo' && a.n === 'Mensagem do chat' && a.alto >= 40 },
+  { id: 'responder-so-mouse', motivo: '"Responder" por botão de 24 px só no computador com mouse (≥ 1024 px); no celular responde-se arrastando',
+    vale: (a) => a.tipo === 'alvo' && a.n === 'Responder' && a.w >= 1024 && a.larg >= 24 && a.alto >= 24 },
+  { id: 'apoio-cartao-320', motivo: 'linha de apoio do cartão da aba ("Próximo: … · 01/12 21:30") corta em "…" a 320 px',
+    vale: (a) => a.tipo === 'corte' && a.tela === 'aba' && a.w === 320 && /Próximo:/.test(a.n) },
+];
+
+// ---- dados simulados
+const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const TIPO = 'EVENTOS OFICIAIS, PREMIAÇÕES, SUPERBOWL';
+const GA = DADOS_TV_ABA['/api/tv/programas'];
+const SEM = { ...GA, data: GA.data.map((p) => ({ ...p, ao_vivo: false })), sala: { programaId: 'row_11', grupoChave: null, aoVivo: false, proximo: { programaId: 'row_11', titulo: 'VMA 2026 · Cerimônia', data: '01/12/2026', horario: '21:30' } } };
+const GS = [{ id: 'row_10', titulo: 'Red Carpet do VMA', categoria: 'Premiações', tipo_evento: TIPO, ao_vivo: true, finalizado: false, espectadores: 1214, data: '01/12/2026', horario: '20:00', stream_url: '' }];
+const SALA = { programaId: 'row_10', grupoChave: 'x', aoVivo: true, proximo: null };
+const N = (id, evento, e = {}) => ({ id, autorNome: 'Bia Kalli', tipoMedia: 'musica', tituloMedia: 'Ruído Branco', topicId: 'T' + id, comentario: 'Que faixa!', data: 'há 5 min', lida: false, evento, ...e });
+const NOT = [N('n1', 'comentario_forum'), N('n2', 'curtida_social', { autorNome: 'Oruã', tipoMedia: 'social', tituloMedia: 'Foto do show', comentario: '' }), N('n3', 'comentario_social', { comentario: 'Linda!' }), N('n4', 'reporte_beta', { tituloMedia: '/', comentario: 'quebrou' }), N('n5', 'denuncia_tv', { lida: true, tituloMedia: 'Mensagem ofensiva' }), N('n6', 'lembrete_tv', { lida: true, tituloMedia: 'VMA 2026 · Cerimônia', comentario: 'começa às 21:30' })];
+const eu = USUARIOS.jogador;
+const mensagens = () => {
+  const t0 = Date.now() - 60000;
+  const l = (n, a, i, t) => ({ id: uid(n), programa_id: 'sala-empire-tv', user_name: a, user_id: i, user_photo: null, text: t, reply_to: null, created_at: new Date(t0 + n * 5000).toISOString() });
+  return [l(1, 'Oruã', 'u1', 'o vestido da Nova tá surreal'), l(2, 'Bia Kalli', 'u2', 'KAI CHEGOU 😱'), l(3, 'Lumi Ray', 'u3', 'alguém sabe a ordem das apresentações?'), l(4, eu.nome, eu.id, 'minha mensagem aqui')];
+};
+
+// ---- a sonda (roda dentro da página)
+// lum/pc/fundo vêm de ./sonda-cor.mjs (a mesma cópia que contraste-nao-texto.mjs usa); comAjudasDeCor as injeta na página.
+const SONDA = comAjudasDeCor((opts = {}, { lum, pc, fundo, cobertoPorOpaco, fundoNaoMedivel }) => {
+  const out = { alvos: [], contraste: [], cortes: [], incertos: [], lateral: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const nome = (el) => (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40) || el.tagName;
+  // Tamanho EFETIVO do alvo: até onde, a partir do centro, o dedo ainda acerta o próprio elemento.
+  const efetivo = (el) => {
+    const r = el.getBoundingClientRect();
+    const cx = Math.min(Math.max(r.left + r.width / 2, 0.5), innerWidth - 0.5), cy = Math.min(Math.max(r.top + r.height / 2, 0.5), innerHeight - 0.5);
+    // Chips de reação vizinhos dividem a emenda entre si (revisão T1-2): o chip vale com a fileira
+    // inteira (o roteiro tv-beta-chat F confere a largura de cada chip separadamente).
+    const fileiraChips = el.closest('[data-reacoes]');
+    const acerta = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h) || (!!fileiraChips && fileiraChips.contains(h) && !!h.closest('[data-reacao]'))); };
+    if (!acerta(cx, cy)) return null; // coberto por outra camada (menu, folha): não é alvo agora
+    const varre = (dx, dy) => { let d = 0; while (d < 80 && acerta(cx + dx * (d + 0.5), cy + dy * (d + 0.5))) d += 0.5; return d; };
+    return { larg: varre(-1, 0) + varre(1, 0), alto: varre(0, -1) + varre(0, 1) };
+  };
+  for (const el of document.querySelectorAll('button,a[href],[role=button],input,textarea,[role=menuitem]')) {
+    if (!vis(el)) continue;
+    let e = efetivo(el);
+    // Telas novas: um alvo cortado pela barra fixa na dobra da tela (rolagem 0) não é alvo pequeno: rola até o meio e mede de novo.
+    if (e && opts.centralizar && (e.larg < 43.5 || e.alto < 43.5)) { el.scrollIntoView({ block: 'center', inline: 'nearest' }); e = efetivo(el) || e; }
+    if (!e) continue;
+    if (e.larg < 43.5 || e.alto < 43.5) out.alvos.push({ n: nome(el), larg: Math.round(e.larg), alto: Math.round(e.alto) });
+  }
+  for (const el of document.querySelectorAll('body *')) {
+    if (!vis(el)) continue;
+    const cs = getComputedStyle(el);
+    // Corte com "…": vale também para caixa cujo texto está em filhos (<span>), por isso usa innerText.
+    // (scrollWidth/clientWidth são inteiros e não pegam a sobra de ~0,5 px, que já basta para o navegador pôr o "…"; o Range mede o texto inteiro, fracionário.)
+    if (cs.textOverflow === 'ellipsis') {
+      const rg = document.createRange(); rg.selectNodeContents(el);
+      const inteiro = rg.getBoundingClientRect().width; // fracionário (scrollWidth é inteiro e arredonda para cima)
+      // clientWidth é inteiro (arredonda): a caixa de verdade é o getBoundingClientRect (fracionário).
+      if (inteiro > el.getBoundingClientRect().width + 0.3) out.cortes.push({ n: (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40), sw: inteiro, cw: el.getBoundingClientRect().width });
+    }
+    const txt = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
+    if (!txt) continue;
+    const fg = pc(cs.color); if (!fg) continue;
+    // Escondido atrás de uma camada opaca (visualizador, folha de tela cheia): não se mede o que
+    // não se vê. Sem isto, o texto da página por baixo do encarte e da revista virava "falha".
+    if (cobertoPorOpaco(el)) continue;
+    const bg = fundo(el, fg); const a = fg[3];
+    const f = [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a));
+    const L1 = lum(...f), L2 = lum(...bg); const cr = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    const px = parseFloat(cs.fontSize), negrito = +cs.fontWeight >= 700; const grande = px >= 24 || (px >= 18.66 && negrito);
+    // Fundo que a sonda não sabe medir (foto, vídeo, degradê): a razão é contra a superfície por
+    // baixo da imagem, não contra a imagem. Texto branco sobre capa dá 1,00:1 e está certo na tela.
+    if (cr < (grande ? 3 : 4.5) && cs.opacity !== '0') {
+      // 14/12: a falha diz TAMBÉM qual elemento é e que cores saíram. Sem isso, cada falha
+      // ("Entrar cr: 3.62") virava uma investigação à mão para descobrir de qual classe
+      // ela tinha nascido — era o que mais custava tempo na varredura do Modo claro.
+      const hex = (c) => '#' + [0, 1, 2].map((i) => Math.round(c[i]).toString(16).padStart(2, '0')).join('');
+      const cls = (el.getAttribute('class') || '').split(/\s+/).filter((c) => /^(text|bg|from|to|via|border|fill|stroke)-/.test(c)).join(' ').slice(0, 90);
+      (fundoNaoMedivel(el) ? out.incertos : out.contraste).push({ t: txt.slice(0, 30), cr: +cr.toFixed(2), px, tag: el.tagName.toLowerCase(), cls, fg: hex(f), bg: hex(bg) });
+    }
+  }
+  return out;
+});
+
+const resultados = [];
+// Texto que a sonda não sabe medir (fundo de foto/vídeo/degradê). NÃO é falha — é relatório: vale
+// para saber o tamanho do ponto cego e para conferir caso a caso quando uma cena muda.
+const INCERTOS = [];
+function rec(nome, ok, extra) {
+  resultados.push({ nome, ok: !!ok, extra });
+  console.log(`${ok ? 'OK  ' : 'FALHA'} ${nome}${ok ? '' : '  ' + JSON.stringify(extra)}`);
+}
+
+const { chromium } = await carregarPlaywright();
+const browser = await chromium.launch();
+const erros = [];
+async function abrir(w, h, tipo) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: true });
+  await loginFalso(ctx, { perfil: 'admin' });
+  // TEMA=claro vale para as cenas da SALA também. Isto faltava: as cenas da sala abriam por aqui,
+  // sem a semente do tema, e a rodada do claro media a sala no ESCURO sem avisar — foi assim que o
+  // "25min" apareceu com a razão do escuro (3,96:1) numa rodada que dizia estar no claro.
+  if (CLARO) await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('__tema_semeado')) { sessionStorage.setItem('__tema_semeado', '1'); localStorage.setItem('empire_tema', 'claro'); localStorage.setItem('empire_tema_ativo', 'claro'); } } catch {} });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime('2026-12-01T15:00:00Z');
+  page.estado = estadoBeta({ modo: 'todos', versao: 'beta' });
+  coletarErros(page, BASE, erros);
+  await instalarRotas(page, BASE, {
+    ...DADOS_PADRAO, ...DADOS_INICIO, ...DADOS_TV_ABA,
+    '/api/tv/programas': () => (tipo === 'aba' ? SEM : { success: true, kick: {}, data: GS, sala: SALA }),
+    '/api/tv/presenca': (r) => (r.method() === 'POST' ? { ok: true } : { success: true, data: [{ telegram_id: 'x', nome: 'João', watched_seconds: 1500, percentual: 62 }] }),
+    '/api/tv/enquetes': { ok: true, enquetes: [] },
+    '/api/tv/lembretes': { ok: true, lembretes: [] },
+    '/api/tv/red-carpet': { success: true, data: [{ ...DADOS_TV_ABA['/api/tv/red-carpet/galeria'].grupos[0].posts[0], programaId: 'row_10' }] },
+    '/api/notificacoes': { success: true, data: { items: NOT, unreadCount: 4 } },
+  });
+  await simularChatSupabase(page, { mensagens: mensagens(), reacoes: [{ mensagem_id: uid(2), user_id: 'u9', emoji: '❤️' }, { mensagem_id: uid(2), user_id: 'u8', emoji: '🔥' }], usuarioId: eu.id });
+  await simularFotosLook(page);
+  return { page, ctx };
+}
+const entrarNaSala = async (page) => {
+  await page.goto(BASE + '/tv');
+  const b = page.getByRole('button', { name: /Assistir agora|Entrar na sala/ }).first();
+  await b.waitFor({ timeout: 30000 });
+  await b.click();
+  await page.locator('[id^="tvmsg-"]').first().waitFor({ timeout: 15000 });
+};
+
+const usadas = new Map(EXCECOES.map((e) => [e.id, 0]));
+function julgar(tela, w, v) {
+  const novos = [];
+  const aceitas = [];
+  for (const a of v.alvos.map((x) => ({ ...x, tipo: 'alvo' })).concat(v.cortes.map((x) => ({ ...x, tipo: 'corte' })))) {
+    const ex = EXCECOES.find((e) => e.vale({ ...a, tela, w }));
+    if (ex) { usadas.set(ex.id, usadas.get(ex.id) + 1); aceitas.push(ex.id); } else novos.push(a);
+  }
+  const alvosNovos = novos.filter((a) => a.tipo === 'alvo'), cortesNovos = novos.filter((a) => a.tipo === 'corte');
+  const nome = `${tela} ${w}px`;
+  rec(`${nome}: alvos de toque ≥ 44 px (fora das exceções aceitas)`, alvosNovos.length === 0, alvosNovos);
+  rec(`${nome}: nenhum texto cortado com "…" (abas incluídas; fora das exceções)`, cortesNovos.length === 0, cortesNovos);
+  rec(`${nome}: texto com contraste AA`, v.contraste.length === 0, v.contraste.slice(0, 8));
+  for (const x of v.incertos || []) INCERTOS.push({ tela, w, ...x });
+  rec(`${nome}: sem rolagem lateral`, v.lateral <= 0, v.lateral);
+}
+
+for (const w of (TELAS.length ? [] : [320, 390, 1300])) {
+  const h = w >= 1000 ? 800 : 760;
+  for (const tela of ['aba', 'sala', 'notificacoes', 'menu']) {
+    const { page, ctx } = await abrir(w, h, tela === 'aba' ? 'aba' : 'sala');
+    try {
+      if (tela === 'aba') {
+        await page.goto(BASE + '/tv');
+        await page.locator('[data-cartao-sala]').first().waitFor({ timeout: 30000 });
+      } else if (tela === 'notificacoes') {
+        await page.goto(BASE + '/');
+        await page.waitForTimeout(2000);
+        await page.goto(BASE + '/');
+        const s = page.locator('header button[aria-label$="notificações não lidas"]').first();
+        await s.waitFor({ timeout: 30000 });
+        await s.click();
+        await page.locator('[data-notificacoes-beta]').waitFor();
+      } else {
+        await entrarNaSala(page);
+      }
+      await page.waitForTimeout(1200);
+      if (tela === 'menu') {
+        // segurar a mensagem 650 ms abre o menu (ActionSheet)
+        await page.evaluate(async (id) => {
+          const el = document.getElementById(id);
+          const a = el.querySelector('span.min-w-0') || el;
+          const r = a.getBoundingClientRect();
+          const ev = (t) => a.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 11, pointerType: 'touch', isPrimary: true, clientX: r.left + 30, clientY: r.top + 8 }));
+          ev('pointerdown');
+          await new Promise((x) => setTimeout(x, 650));
+          ev('pointerup');
+        }, `tvmsg-${uid(3)}`);
+        await page.waitForTimeout(800);
+        rec(`menu ${w}px: o menu da mensagem abriu`, (await page.getByRole('dialog').count()) >= 1, null);
+      }
+      if (FOTOS) await page.screenshot({ path: join(FOTOS, `auditoria-${tela}-${w}.png`) });
+      const temaDaSala = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
+      rec(`${tela} ${w}px: tema aplicado`, temaDaSala === CLARO, { temaClaro: temaDaSala, esperado: CLARO });
+      julgar(tela, w, await page.evaluate(SONDA));
+      if (tela === 'sala') {
+        // folha Participantes (em 1300 é a coluna)
+        await page.locator('[data-fileira-sala] button', { hasText: 'Participantes' }).first().click({ timeout: 4000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        if (FOTOS) await page.screenshot({ path: join(FOTOS, `auditoria-participantes-${w}.png`) });
+        julgar('participantes', w, await page.evaluate(SONDA));
+      }
+    } catch (e) {
+      rec(`${tela} ${w}px: abriu a tela`, false, String(e).slice(0, 200));
+    }
+    await ctx.close();
+  }
+}
+// Deitado (celular): só a sala.
+for (const [w, h] of (TELAS.length ? [] : [[844, 390], [667, 375]])) {
+  const { page, ctx } = await abrir(w, h, 'sala');
+  try {
+    await entrarNaSala(page);
+    await page.waitForTimeout(1200);
+    rec(`deitado ${w}×${h}: a sala está deitada`, (await page.locator('[data-sala-beta]').getAttribute('data-layout')) === 'deitado', null);
+    if (FOTOS) await page.screenshot({ path: join(FOTOS, `auditoria-deitado-${w}.png`) });
+    const temaDeitado = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
+    rec(`deitado ${w}×${h}: tema aplicado`, temaDeitado === CLARO, { temaClaro: temaDeitado, esperado: CLARO });
+    julgar('deitado', w, await page.evaluate(SONDA));
+  } catch (e) {
+    rec(`deitado ${w}×${h}: abriu a sala`, false, String(e).slice(0, 200));
+  }
+  await ctx.close();
+}
+
+async function abrirNova(w, h, dados = DADOS_MEDIR) {
+  const r = await abrirPagina(browser, { largura: w, altura: h, perfil: 'admin', toque: true, beta: { modo: 'todos', versao: 'beta' }, dados, base: BASE });
+  if (dados !== DADOS_MEDIR) await simularFotosLook(r.page);
+  if (CLARO) await r.ctx.addInitScript(() => { try { if (!sessionStorage.getItem('__tema_semeado')) { sessionStorage.setItem('__tema_semeado', '1'); localStorage.setItem('empire_tema', 'claro'); localStorage.setItem('empire_tema_ativo', 'claro'); } } catch {} });
+  coletarErros(r.page, BASE, erros);
+  // uma visita rápida grava o estado do Beta no aparelho (sem ele o 1º desenho seria o da versão anterior)
+  await irPara(r.page, BASE + '/notificacoes'); await r.page.waitForTimeout(1200);
+  return r;
+}
+for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome))) {
+  for (const [w, h] of VISTAS) {
+    const { page, ctx } = await abrirNova(w, h, dadosDaCena(t));
+    const rot = w >= 600 && h < 500 ? `deitado ${w}×${h}` : `${w}px`;
+    try {
+      await irPara(page, BASE + t.url);
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.waitForTimeout(1500);
+      if (t.abrirFolha) { await t.abrirFolha(page); await esperarEntrada(page); }
+      // Trava: medir "no claro" uma cena que ficou escura dá um relatório limpo e mentiroso.
+      const temaAtivo = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
+      if (temaAtivo !== CLARO) { rec(`${t.nome} ${rot}: tema aplicado`, false, { temaClaro: temaAtivo, esperado: CLARO }); await ctx.close(); continue; }
+      if (FOTOS) await page.screenshot({ path: join(FOTOS, `auditoria-${t.nome}-${w}x${h}.png`) });
+      const v = await page.evaluate(SONDA, { centralizar: true });
+      const novos = [];
+      for (const a of v.alvos.map((x) => ({ ...x, tipo: 'alvo' })).concat(v.cortes.map((x) => ({ ...x, tipo: 'corte' })))) {
+        const ex = EXCECOES.find((e) => e.vale({ ...a, tela: t.nome, w }));
+        if (ex) usadas.set(ex.id, usadas.get(ex.id) + 1); else novos.push(a);
+      }
+      const nome = `${t.nome} ${rot}`;
+      rec(`${nome}: alvos de toque ≥ 44 px`, !novos.some((a) => a.tipo === 'alvo'), novos.filter((a) => a.tipo === 'alvo'));
+      rec(`${nome}: nenhum texto cortado com "…"`, !novos.some((a) => a.tipo === 'corte'), novos.filter((a) => a.tipo === 'corte'));
+      rec(`${nome}: texto com contraste AA`, v.contraste.length === 0, v.contraste.slice(0, 8));
+      for (const x of v.incertos || []) INCERTOS.push({ tela: t.nome, w, ...x });
+      rec(`${nome}: sem rolagem lateral`, v.lateral <= 0, v.lateral);
+    } catch (e) {
+      rec(`${t.nome} ${rot}: abriu a tela`, false, String(e).slice(0, 200));
+    }
+    await ctx.close();
+  }
+}
+
+// Exceção que deixou de acontecer: só aviso (resolvida? tire da lista).
+for (const [id, n] of usadas) if (n === 0) console.log(`AVISO exceção "${id}" não ocorreu nesta rodada (resolvida? remova-a de EXCECOES e da lista de pendências)`);
+if (INCERTOS.length) {
+  const u = new Map();
+  for (const x of INCERTOS) { const k = `${x.tela}|${x.t}`; if (!u.has(k) || x.cr < u.get(k).cr) u.set(k, x); }
+  console.log(`\nNÃO MEDIDOS (fundo de foto/vídeo/degradê; a sonda só enxerga cor de CSS): ${u.size} textos distintos em ${INCERTOS.length} ocorrências`);
+  for (const x of [...u.values()].sort((a, b) => a.cr - b.cr)) console.log(`  ${String(x.cr).replace('.', ',')}:1  ${Math.round(x.px)}px  ${x.tela}  «${x.t}»`);
+}
+console.log(`\nExceções aceitas usadas: ${[...usadas].map(([id, n]) => `${id}=${n}`).join(', ')}`);
+
+// A foto propositalmente quebrada dos dados da 4b (post b7, caso "mídia que não carrega") devolve 404: é o caso
+// de teste, não defeito do app. Só esse caminho exato é perdoado.
+const errosReais = erros.filter((e) => !/\/imagem-que-nao-existe\.png/.test(e));
+rec('sem erro no console', errosReais.length === 0, errosReais.slice(0, 5));
+await browser.close();
+const falhas = resultados.filter((r) => !r.ok);
+console.log(`\n${resultados.length - falhas.length}/${resultados.length} OK`);
+process.exit(falhas.length ? 1 : 0);

@@ -1,12 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useBeta } from "@/hooks/useBeta";
 import { createPortal } from "react-dom";
 import { PlaylistsInicio } from "@/components/EmpirePlay/PlaylistsInicio";
 import { TelaPlaylist } from "@/components/EmpirePlay/TelaPlaylist";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
+
+const CatalogoBeta = lazy(() => import("@/components/Catalogo/beta/CatalogoBeta"));
 
 export const Route = createFileRoute("/empire-play/")({
-  component: EmpirePlayInicio,
+  component: EmpirePlayRaiz,
 });
+
+// Beta: Catálogo › Início com conteúdo próprio; a versão anterior segue com o painel de hoje, sem mudança no DOM.
+function EmpirePlayRaiz() {
+  const beta = useBeta().estado.versao === "beta";
+  if (!beta) return <EmpirePlayInicio />;
+  return (
+    <Suspense fallback={<EsqueletoTela forma="grade" />}>
+      <CatalogoBeta tela="inicio" />
+    </Suspense>
+  );
+}
 
 function EmpirePlayInicio() {
   // Tela cheia de playlist: abre por id ("ao-vivo:spotify",

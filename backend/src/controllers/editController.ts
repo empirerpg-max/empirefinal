@@ -8,6 +8,19 @@ import {
   uploadFileToDrive,
 } from "../services/googleDriveService";
 import { getCatalogoDb, buildMusicaUpsertStatement } from "../services/musicasDbService";
+import { parsearTracklist, renomearNaTracklist } from "./albumTracklist";
+import {
+  albumEhDaFaixa,
+  albunsDaFaixa,
+  linhaEdicaoChartsDaMusica,
+  renomearEmInfosMusicas,
+  renomearMusicaNosChartsD1,
+  renomearNosClipes,
+  statementsRenomearMusicaD1,
+  tituloAntigoCompartilhado,
+  titulosAntigosDistintos,
+} from "../services/renomearMusica";
+import { podeTrocarTitulo, textoPrazoTituloEncerrado } from "../../../src/lib/lancamento/prazoTitulo";
 
 export type EditCategory = "musicas" | "videos" | "music-videos" | "albuns";
 
@@ -29,6 +42,60 @@ export interface ReleaseToEdit {
 }
 
 const INFOS_MUSICAS_SHEET = "INFOS MÚSICAS";
+
+// Propaga a troca de título de uma faixa pras tracklists de álbum
+// (Albuns!M), que guardam o título como TEXTO puro.
+//
+// BUG REAL (2026-12-18, álbum "Clara Kant - pré-flourish"): renomear uma
+// faixa atualizava Musicas!H, EDIÇÃO CHARTS!B e INFOS MÚSICAS, mas nunca a
+// tracklist do álbum — a entrada ficava com o nome velho e a faixa sumia da
+// lista do álbum ("Kryptonite" -> "Kryptonite (feat. Paul Carter)" e "Last
+// Days of Our Lives" -> "Last Day of Our Lives (feat. Sophie Williams)").
+// A pertinência da faixa ao álbum já não depende mais só da tracklist (virou
+// união com as colunas ALBUM/ALBUM 2-5 da faixa, ver montarAlbumDoCatalogo),
+// então uma falha aqui não some com a faixa de novo — mas sem isto a ORDEM
+// dela no álbum se perderia. Só grava álbum que realmente tem a faixa.
+async function propagarTituloParaTracklists(
+  antigos: string[],
+  tituloNovoComArtista: string,
+  // Álbuns da própria faixa (Musicas!K + ALBUM 2-5). Com "Track 1" em dois
+  // álbuns do mesmo artista, renomear a de um álbum não pode renomear a do
+  // outro — então, quando a faixa diz em que álbuns está, só esses mudam.
+  albunsDaPropriaFaixa: Set<string>,
+  // Outra linha de Musicas tem o mesmo título antigo: sem álbum pra
+  // restringir, não dá pra saber qual entrada é desta faixa — não mexe.
+  tituloCompartilhado: boolean,
+): Promise<void> {
+  const novo = (tituloNovoComArtista || "").trim();
+  if (antigos.length === 0 || !novo) return;
+  if (albunsDaPropriaFaixa.size === 0 && tituloCompartilhado) return;
+  try {
+    // G (nome do álbum) e M (tracklist) — índices 0 e 6 da faixa G:M. Ler a
+    // aba inteira sem faixa de células é dívida que a catraca
+    // scripts/leituras-sem-faixa.ts cobra.
+    const colunas = await googleSheetsService.principal.readValues("Albuns", "G1:M20000");
+    for (let i = 1; i < colunas.length; i++) {
+      if (albunsDaPropriaFaixa.size > 0 && !albumEhDaFaixa(colunas[i]?.[0] ?? "", albunsDaPropriaFaixa)) continue;
+      let atual = parsearTracklist(colunas[i]?.[6]);
+      if (atual.length === 0) continue;
+      let mudou = false;
+      for (const antigo of antigos) {
+        const nova = renomearNaTracklist(atual, antigo, novo);
+        if (!nova) continue;
+        atual = nova;
+        mudou = true;
+      }
+      if (!mudou) continue;
+      await googleSheetsService.principal.updateValues("Albuns", `M${i + 1}`, [
+        [JSON.stringify(atual)],
+      ]);
+    }
+  } catch (err) {
+    // Nunca derruba a edição do jogador por causa disso: a faixa continua
+    // no álbum pelas colunas de álbum dela; só a ordem pode sair do lugar.
+    console.warn("[propagarTituloParaTracklists] Erro ao atualizar Albuns!M:", err);
+  }
+}
 
 // Propaga a troca de capa de uma música pra INFOS MÚSICAS (planilha
 // registrosCharts) — de onde os charts puxam a capa via fórmula própria da
@@ -86,6 +153,16 @@ function dedupeArtistPrefix(titulo: string, artista: string): string {
     result = result.slice(prefixLen);
   }
   return result;
+}
+
+/** Título de vídeo a gravar: sempre com "Artista - ", sem repetir nem trocar o que a pessoa digitou completo. */
+export function tituloDeVideoComArtista(digitado: string, gravado: string, artistaDoBody: string): string {
+  const temPrefixo = /^(.+?)\s[-–—]\s(.+)$/;
+  const artista = (gravado.match(temPrefixo)?.[1] || artistaDoBody).trim();
+  const limpo = digitado.trim();
+  const base = dedupeArtistPrefix(limpo, artista);
+  if (!artista || (base === limpo && temPrefixo.test(limpo))) return limpo;
+  return `${artista} - ${base}`;
 }
 
 /**
@@ -155,7 +232,11 @@ export async function getReleasesForEditController(request: Request): Promise<Re
         cover = row[19] || "";
         dataLancamentoRaw = row[9] || "";
         const dashMatch = title.match(/^(.+?)\s[-–—]\s(.+)$/);
-        if (dashMatch) artist = dashMatch[1].trim();
+        // Título sem "Artista - " (gravado sem o prefixo antes de 12/2026): o
+        // artista vem da música vinculada (P), senão o clipe sumia da lista de
+        // edição do próprio dono.
+        const donoDoClipe = dashMatch ?? (row[15] || "").match(/^(.+?)\s[-–—]\s(.+)$/);
+        if (donoDoClipe) artist = donoDoClipe[1].trim();
       } else if (tipoParam === "albuns") {
         // Coluna G = index 6 (Nome), Coluna F = index 5 (Nome do criador),
         // Coluna C = index 2 (Capa), Coluna B = index 1 (ID do tópico —
@@ -228,7 +309,12 @@ export async function getReleasesForEditController(request: Request): Promise<Re
                     audioUrl: normalizeText(row[2]),
                     letraSincronizada: normalizeText(row[30] || ""),
                   }
-                : {},
+                : {
+                    topicId: normalizeText(row[5]),
+                    videoUrl: normalizeText(row[12]),
+                    tipoVideo: normalizeText(row[7]),
+                    musicasVinculadas: normalizeText(row[15]),
+                  },
           codigoUnico:
             tipoParam === "musicas"
               ? normalizeText(row[25])
@@ -357,15 +443,87 @@ export async function updateReleaseController(request: Request): Promise<Respons
       // Mesmo padrão já usado em publicarFaixaPendenteController: a coluna
       // N é a fonte de verdade do artista principal — só cai pro `artista`
       // do body se N estiver vazia (linha nova ainda sem esse campo).
+      // Linha inteira até AE (uma leitura só): N = artista, H = título
+      // gravado, B = tópico, Z = código, K/AA-AD = álbuns da faixa.
       const linhaAtualRow = (
-        await googleSheetsService.principal.readValues("Musicas", `A${rowIndex}:N${rowIndex}`).catch(() => [])
-      )[0];
+        await googleSheetsService.principal.readValues("Musicas", `A${rowIndex}:AE${rowIndex}`).catch(() => [])
+      )[0] as string[] | undefined;
       const artistaReal = (linhaAtualRow?.[13] || "").trim() || String(artista || "").trim();
       const tituloMusicaComArtista = artistaReal ? `${artistaReal} - ${titulo.trim()}` : titulo.trim();
+      const codigoDaFaixa = String(codigoUnico || "").trim() || normalizeText(linhaAtualRow?.[25]);
+
+      // Trava de linha errada: a tela manda o título que ela mostrou
+      // (`oldTitulo`); se a linha `rowIndex` hoje tem outro título, a lista
+      // do jogador está velha — renomear aqui trocaria o nome de OUTRA música.
+      const tituloGravado = normalizeText(linhaAtualRow?.[7]);
+      if (
+        oldTitulo &&
+        tituloGravado &&
+        normalizeComparison(dedupeArtistPrefix(tituloGravado, artistaReal)) !==
+          normalizeComparison(dedupeArtistPrefix(String(oldTitulo), artistaReal))
+      ) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: "Essa música mudou desde que a lista foi aberta. Feche e abra de novo para editar.",
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } },
+        );
+      }
+
+      // Títulos antigos COM prefixo de artista, como estão gravados por trás
+      // (tracklist, EDIÇÃO CHARTS, INFOS MÚSICAS, clipes, charts): o que está
+      // em H agora e o que a tela mostrou. Vazio = o título não mudou.
+      const titulosAntigos = titulosAntigosDistintos(
+        [
+          tituloGravado,
+          oldTitulo ? (artistaReal ? `${artistaReal} - ${String(oldTitulo).trim()}` : String(oldTitulo).trim()) : "",
+        ],
+        tituloMusicaComArtista,
+      );
+      const mudouTitulo = titulosAntigos.length > 0;
+      // Título só muda na primeira semana do lançamento (pedido do dono,
+      // 20/12/2026). Recusa ANTES de gravar qualquer coisa; sem troca de
+      // título (só capa, letra, áudio) a edição segue normal.
+      if (mudouTitulo && !podeTrocarTitulo(linhaAtualRow?.[0])) {
+        return new Response(
+          JSON.stringify({ success: false, error: textoPrazoTituloEncerrado(linhaAtualRow?.[0]) }),
+          { status: 403, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      // Outra música com o mesmo "Artista - Título" antigo (ex.: duas
+      // "Track 1")? Então o que é casado só pelo nome é das duas, e fica.
+      const tituloCompartilhado = mudouTitulo
+        ? tituloAntigoCompartilhado(
+            await googleSheetsService.principal.readValues("Musicas", "H1:H20000").catch(() => []),
+            Number(rowIndex),
+            titulosAntigos,
+          )
+        : false;
+      const renomearPorNome = mudouTitulo && !tituloCompartilhado;
+
       // Alterar Título na Coluna H (Col 8) da aba Musicas na planilha principal (1XYa6Pzd-lou3fzqaZgjhBYNb3Je2PB9Slu7ozzOghUo)
       await googleSheetsService.principal.updateValues(sheetName, `H${rowIndex}`, [
         [tituloMusicaComArtista],
       ]);
+
+      if (mudouTitulo) {
+        await propagarTituloParaTracklists(
+          titulosAntigos,
+          tituloMusicaComArtista,
+          albunsDaFaixa(linhaAtualRow ?? []),
+          tituloCompartilhado,
+        );
+      }
+
+      // INFOS MÚSICAS (capa dos charts) é casada pelo título: renomeia a
+      // linha ANTES de gravar capa nova, senão a capa cairia numa linha nova
+      // e a velha ficaria órfã.
+      if (renomearPorNome) {
+        await renomearEmInfosMusicas(titulosAntigos, tituloMusicaComArtista).catch((err) =>
+          console.warn("[updateReleaseController] Aviso ao renomear em INFOS MÚSICAS:", err),
+        );
+      }
 
       // Capa nova — Coluna D ("Capa da música"), NUNCA a I (essa é "TIPO DE
       // SINGLE"; escrever a capa ali corrompia esse campo silenciosamente).
@@ -394,69 +552,61 @@ export async function updateReleaseController(request: Request): Promise<Respons
         ]);
       }
 
-      // Atualizar o novo título na planilha Edição Charts (1GPajSCp1TkJDEDOGZIrXxgZuNuRs7545buFntyDlpL8), aba EDIÇÃO CHARTS.
-      //
-      // BUG CORRIGIDO: isso escrevia na coluna A — que na real é "Data de
-      // lançamento" (confirmado em registrarNaEdicaoCharts, gestaoController.ts),
-      // não o título. Editar o título de uma música sobrescrevia a data de
-      // lançamento real com o texto do título, corrompendo a coluna que
-      // "Lançamentos Recentes" usa pra saber o que é realmente recente. A
-      // coluna certa do título é a B. Também trocado o match de "a linha
-      // inteira contém esse texto" (podia acertar a linha errada por coincidência
-      // em qualquer coluna) por comparação exata só contra a coluna B.
-      try {
-        const edicaoRows = await googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS");
-        if (edicaoRows.length > 1) {
-          // BUG REAL corrigido aqui: EDIÇÃO CHARTS!B sempre guarda o título
-          // PREFIXADO ("Artista - Título"), mas a busca comparava contra
-          // oldTitulo/titulo SEM o prefixo (já passaram por
-          // dedupeArtistPrefix lá em cima) — nunca batia com nada de
-          // verdade, então essa atualização nunca rodava (a linha B jamais
-          // era encontrada). Reconstrói o mesmo valor prefixado pra buscar.
-          const oldTituloComArtista = artistaReal
-            ? `${artistaReal} - ${String(oldTitulo || titulo).trim()}`
-            : String(oldTitulo || titulo).trim();
-          const normTarget = normalizeComparison(oldTituloComArtista);
-          // Código único (coluna BD) é a chave de verdade, nunca muda —
-          // preferida sobre o título quando disponível. Título ainda fica
-          // como fallback (lançamentos antigos sem código, ou se o front
-          // não mandou) e nunca é a única defesa de novo: ver bug acima.
-          const codigoUnicoNorm = codigoUnico ? normalizeComparison(String(codigoUnico)) : "";
-          for (let eIdx = 1; eIdx < edicaoRows.length; eIdx++) {
-            const bateCodigo = codigoUnicoNorm && normalizeComparison(edicaoRows[eIdx][55] || "") === codigoUnicoNorm;
-            const bateTitulo = normalizeComparison(edicaoRows[eIdx][1] || "") === normTarget;
-            if (bateCodigo || bateTitulo) {
-              const eRowNumber = eIdx + 1;
-              // Mantém o formato "Artista - Título" já usado na coluna B —
-              // sem o artista aqui, o valor gravado ficaria inconsistente
-              // com o resto da aba e quebraria o cruzamento por título feito
-              // em getEmpirePlayLancamentosRecentesController.
-              const novoValor = tituloMusicaComArtista;
-              await googleSheetsService.edicaoCharts.updateValues(
-                "EDIÇÃO CHARTS",
-                `B${eRowNumber}`,
-                [[novoValor]],
-              );
-              break;
-            }
+      // Título novo em EDIÇÃO CHARTS!B (coluna A é a data de lançamento —
+      // BUG antigo escrevia o título lá). Só B: o app só escreve de A a Q
+      // nessa aba (ver CLAUDE.md). A linha é achada pelo Código único
+      // (BD, ou o da fórmula com BD vazio); o título antigo só serve de
+      // reserva quando é de uma música só (linhaEdicaoChartsDaMusica).
+      if (mudouTitulo) {
+        try {
+          const edicaoRows = await googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "A1:BD20000");
+          const eRowNumber = linhaEdicaoChartsDaMusica(
+            edicaoRows,
+            codigoDaFaixa,
+            tituloCompartilhado ? [] : titulosAntigos,
+          );
+          if (eRowNumber && normalizeText(edicaoRows[eRowNumber - 1]?.[1]) !== tituloMusicaComArtista) {
+            // Mantém o formato "Artista - Título" já usado na coluna B —
+            // sem o artista aqui, o valor gravado ficaria inconsistente
+            // com o resto da aba e quebraria o cruzamento por título feito
+            // em getEmpirePlayLancamentosRecentesController.
+            await googleSheetsService.edicaoCharts.updateValues("EDIÇÃO CHARTS", `B${eRowNumber}`, [
+              [tituloMusicaComArtista],
+            ]);
           }
+        } catch (errChart) {
+          console.warn("[updateReleaseController] Aviso ao atualizar EDIÇÃO CHARTS:", errChart);
         }
-      } catch (errChart) {
-        console.warn("[updateReleaseController] Aviso ao atualizar EDIÇÃO CHARTS:", errChart);
+      }
+
+      // Clipes vinculados pelo nome ("Nome original nos charts"): sem isso
+      // o clipe perde a música (e as semanas dela) ao renomear.
+      if (renomearPorNome) {
+        await renomearNosClipes(titulosAntigos, tituloMusicaComArtista).catch((err) =>
+          console.warn("[updateReleaseController] Aviso ao renomear nos clipes:", err),
+        );
       }
 
       // Espelha pro D1 — Fórum > Músicas lê exclusivamente de lá (ver
       // empirePlayController.ts/readMusicasFromD1), não da planilha. SEM
       // isso, editar uma música (título, letra, áudio, capa) nunca
-      // aparecia no Fórum até a próxima publicação de verdade — a edição
-      // "funcionava" (Sheets atualizado), mas ficava invisível pra sempre
-      // pro jogador, porque nada mais reescreve essa linha no D1 depois da
-      // criação (achado junto do bug "I Am Hollywood" da Rayna). Só roda
-      // se o front mandou codigoUnico (chave do D1); sem ele não dá pra
-      // saber com segurança qual linha atualizar lá.
-      const catalogoDb = codigoUnico ? getCatalogoDb() : null;
+      // aparecia no Fórum até a próxima publicação de verdade. A chave do
+      // D1 vem do Código único (do body ou, sem ele, da própria linha).
+      const catalogoDb = codigoDaFaixa ? getCatalogoDb() : null;
       if (catalogoDb) {
         try {
+          // Faixa sem tópico: o título faz parte da chave ("c:código|título")
+          // — troca a chave da linha existente ANTES do upsert, senão o
+          // upsert cria outra linha e a música aparece duas vezes.
+          if (mudouTitulo) {
+            const renomear = statementsRenomearMusicaD1(catalogoDb, {
+              idTopico: normalizeText(linhaAtualRow?.[1]) || null,
+              codigoUnico: codigoDaFaixa,
+              antigos: titulosAntigos,
+              novo: tituloMusicaComArtista,
+            });
+            if (renomear.length) await catalogoDb.batch(renomear);
+          }
           const linhaAtual = (
             await googleSheetsService.principal.readValues(sheetName, `A${rowIndex}:AE${rowIndex}`)
           )[0];
@@ -467,7 +617,7 @@ export async function updateReleaseController(request: Request): Promise<Respons
             };
             const dataLancamento = normalizeText(linhaAtual[0]);
             await buildMusicaUpsertStatement(catalogoDb, {
-              codigoUnico: String(codigoUnico).trim(),
+              codigoUnico: codigoDaFaixa,
               idTopico: normalizeText(linhaAtual[1]) || null,
               titulo: tituloMusicaComArtista,
               artista: normalizeText(linhaAtual[13]) || "",
@@ -495,6 +645,21 @@ export async function updateReleaseController(request: Request): Promise<Respons
           console.warn("[updateReleaseController] Falha ao espelhar edição pro D1 (ignorado):", errD1);
         }
       }
+
+      // Histórico dos charts no D1 (semanas, pico, posição anterior, Hall
+      // of Fame) segue a música pro nome novo — senão ela voltaria como
+      // estreia na semana seguinte.
+      const db = renomearPorNome ? getCatalogoDb() : null;
+      if (db) {
+        try {
+          if ((await renomearMusicaNosChartsD1(db, titulosAntigos, tituloMusicaComArtista)) > 0) {
+            const { limparCacheCharts } = await import("./chartsController");
+            limparCacheCharts();
+          }
+        } catch (errCharts) {
+          console.warn("[updateReleaseController] Aviso ao renomear no histórico dos charts:", errCharts);
+        }
+      }
     } else if (tipoClean === "videos" || tipoClean === "music-videos") {
       // Aba real é "Music Videos" — cabeçalho confirmado: ID do usuário,
       // Título do tópico, ID da mensagem [ORIGINAL do Telegram — nunca
@@ -504,8 +669,15 @@ export async function updateReleaseController(request: Request): Promise<Respons
       // Link do vídeo, Likes por jogador, Média Likes, Nome original nos
       // charts, ID da mensagem reconvertido, Status da reconversão,
       // Reportado em, Thumb (Coluna T — vira a capa/fundo do vídeo).
+      // BUG REAL corrigido aqui (12/2026): gravava o título SEM o "Artista - "
+      // (o dedupe lá em cima tira) e nunca recolocava — depois de uma edição o
+      // clipe virava "sem artista" e sumia da lista de edição. Mesma correção
+      // já feita em música e álbum: o artista vem do que está gravado.
+      const atual = (
+        await googleSheetsService.principal.readValues(sheetName, `B${rowIndex}:B${rowIndex}`).catch(() => [])
+      )[0]?.[0] as string | undefined;
       await googleSheetsService.principal.updateValues(sheetName, `B${rowIndex}`, [
-        [titulo.trim()],
+        [tituloDeVideoComArtista(String(tituloRaw), atual || "", String(artista || ""))],
       ]);
       if (descricao !== undefined) {
         await googleSheetsService.principal.updateValues(sheetName, `I${rowIndex}`, [

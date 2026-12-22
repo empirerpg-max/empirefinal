@@ -5,7 +5,8 @@
 // 1. cria a lista de passos das campanhas "ativa" que chegaram ao dia D;
 // 2. para cada lançamento incompleto, sob trava por campanha, executa os
 //    passos pendentes em ordem até o orçamento de chamadas acabar ou um
-//    passo falhar (a próxima execução continua de onde parou);
+//    passo falhar (a próxima execução continua de onde parou) — menos o
+//    REGISTRO DE MÚSICA, que vai por último e não segura os outros;
 // 3. a campanha vira "lancada" assim que o passo "album" fica feito.
 import {
   calcularAcumulado,
@@ -96,9 +97,20 @@ async function processarCampanha(c: PreSaveCampanha, deps: DepsMotor): Promise<R
 
   if (mapa.get("album")?.estado === "feito" && c.status === "ativa") await promoverParaLancada(c, deps);
 
-  for (const p of passos) {
+  // REGISTRO DE MÚSICA vai por último e nunca segura o resto: nenhum outro
+  // passo depende dele. No "TED - end of route" (15/12) o registro da faixa 1
+  // travou e deixou o álbum com 1 de 16 faixas, sem tracklist e sem bônus.
+  const ehRegistro = (passo: string) => passo.endsWith(":registro");
+  const emOrdem = [...passos.filter((p) => !ehRegistro(p.passo)), ...passos.filter((p) => ehRegistro(p.passo))];
+  let registroATentar = false;
+  let registrosTravados = passos.filter((p) => ehRegistro(p.passo) && p.estado === "travado").length;
+
+  for (const p of emOrdem) {
     if (p.estado === "feito") continue;
-    if (p.estado === "travado") return r;
+    if (p.estado === "travado") {
+      if (ehRegistro(p.passo)) continue;
+      return r;
+    }
     if (chamadasRestantes() < FOLGA_MINIMA) {
       r.orcamentoEsgotado = true;
       return r;
@@ -106,7 +118,7 @@ async function processarCampanha(c: PreSaveCampanha, deps: DepsMotor): Promise<R
     // C1: anota "procurar antes" ANTES de gravar. Se nem isso der, não grava.
     try {
       await DB.anotarInicio(c.id, p.passo);
-      registrarChamadaExterna(D1_POR_PASSO);
+      registrarChamadaExterna(D1_POR_PASSO, "d1");
     } catch (err) {
       deps.log(`Pre-save "${c.albumTituloFull}": D1 indisponível, passo "${p.passo}" adiado: ${err instanceof Error ? err.message : err}`, "Falha de escrita");
       return r;
@@ -129,12 +141,24 @@ async function processarCampanha(c: PreSaveCampanha, deps: DepsMotor): Promise<R
       } else {
         deps.log(`Pre-save "${c.albumTituloFull}": passo "${p.passo}" falhou (tento de novo no próximo ciclo): ${msg}`, "Falha de escrita");
       }
-      return r;
+      if (!ehRegistro(p.passo)) return r;
+      if (estado === "travado") registrosTravados++;
+      else registroATentar = true;
     }
   }
 
+  if (registroATentar) return r; // a próxima execução tenta de novo
+  // Só registro travado sobrando: o álbum está pronto, então libera a Gestão.
+  // O admin já foi avisado e reabre esses passos pela rota de relançamento.
   await DB.marcarCompleto(c.id);
-  deps.log(`Pre-save "${c.albumTituloFull}" completo: todos os passos do lançamento foram gravados.`, "Ação concluída");
+  if (registrosTravados > 0) {
+    deps.log(
+      `Pre-save "${c.albumTituloFull}": álbum completo, mas ${registrosTravados} faixa(s) ficaram fora do REGISTRO DE MÚSICA.`,
+      "Falha de escrita",
+    );
+  } else {
+    deps.log(`Pre-save "${c.albumTituloFull}" completo: todos os passos do lançamento foram gravados.`, "Ação concluída");
+  }
   return r;
 }
 

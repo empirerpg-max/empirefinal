@@ -1,3 +1,5 @@
+import { SalvarSoNoBeta } from "@/components/Catalogo/beta/BotaoSalvar";
+import { useVoltarSeguro } from "@/hooks/useVoltarSeguro";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   useEffect,
@@ -110,6 +112,7 @@ function paraDataIso(value: string | undefined | null): string | undefined {
 }
 
 function ArtistDashboard() {
+  const voltar = useVoltarSeguro("/empire-play");
   const { nome } = Route.useParams();
   const { aba } = Route.useSearch();
   const { user, ready } = useTelegramUser();
@@ -331,7 +334,7 @@ function ArtistDashboard() {
     return (
       <main className="flex-1 mx-auto w-full max-w-2xl px-4 pt-6">
         <button
-          onClick={() => window.history.back()}
+          onClick={voltar}
           className="inline-flex items-center gap-1 text-muted-foreground mb-4"
         >
           <ChevronLeft className="size-4" /> Voltar
@@ -391,25 +394,25 @@ function ArtistDashboard() {
         {isOwner && (
           <button
             onClick={() => setModal("capa")}
-            className="absolute top-6 right-6 z-30 size-12 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10 flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
+            className="absolute top-6 right-6 z-30 size-12 rounded-2xl bg-veu-40 backdrop-blur-xl border border-linha flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
             title="Trocar capa do perfil"
           >
-            <ImageIcon className="size-5 text-white" />
+            <ImageIcon className="size-5 text-texto-sobre-midia" />
           </button>
         )}
 
         <button
-          onClick={() => window.history.back()}
-          className="absolute top-6 left-6 z-30 size-12 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10 flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
+          onClick={voltar}
+          className="absolute top-6 left-6 z-30 size-12 rounded-2xl bg-veu-40 backdrop-blur-xl border border-linha flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
         >
-          <ChevronLeft className="size-6 text-white" />
+          <ChevronLeft className="size-6 text-texto-sobre-midia" />
         </button>
 
         {/* Badge: artista de outro jogador */}
         {!isOwner && (
-          <div className="absolute top-6 right-6 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-xl border border-white/10">
-            <Lock className="size-3 text-white/50" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/50">Visualização</span>
+          <div className="absolute top-6 right-6 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-veu-50 backdrop-blur-xl border border-linha">
+            <Lock className="size-3 text-texto-sobre-midia-50" />
+            <span className="text-[10px] font-black uppercase tracking-widest text-texto-sobre-midia-50">Visualização</span>
           </div>
         )}
 
@@ -442,7 +445,7 @@ function ArtistDashboard() {
                 </span>
                 {artist.genero &&
                   !/GMT|\d{4}.*\d{2}:\d{2}|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i.test(String(artist.genero)) && (
-                    <span className="text-[11px] font-black text-white/50 uppercase tracking-widest italic">
+                    <span className="text-[11px] font-black text-texto-principal-50 uppercase tracking-widest italic">
                       {artist.genero}
                     </span>
                   )}
@@ -454,11 +457,12 @@ function ArtistDashboard() {
               <div className="flex items-center gap-2">
                 <div
                   className={`size-1.5 rounded-full ${
-                    artist.status === "Livre" ? "bg-primary animate-pulse" : "bg-yellow-500"
+                    artist.status === "Livre" ? "bg-primary animate-pulse" : "bg-fundo-amarelo-500"
                   }`}
                 />
-                <span className="text-[10px] font-black text-white/70 uppercase tracking-widest">{artist.status}</span>
+                <span className="text-[10px] font-black text-texto-sobre-midia-70 uppercase tracking-widest">{artist.status}</span>
               </div>
+              <SalvarSoNoBeta item={{ tipo: "artista", ref: artist.nome, titulo: artist.nome, capa: artist.foto || null }} />
             </div>
           </div>
         </div>
@@ -493,8 +497,8 @@ function ArtistDashboard() {
 
         {/* ── Responsável: prestígio/nível do JOGADOR dono, não do artista ── */}
         {responsavelNivel?.nivelAtual && (
-          <div className="p-4 rounded-[1.8rem] bg-white/5 backdrop-blur-md border border-white/10 flex items-center gap-4">
-            <div className="size-11 rounded-xl bg-amber-500/15 text-amber-400 grid place-items-center shrink-0">
+          <div className="p-4 rounded-[1.8rem] bg-superficie-1 backdrop-blur-md border border-linha flex items-center gap-4">
+            <div className="size-11 rounded-xl bg-fundo-ambar-500-15 text-texto-ambar-400 grid place-items-center shrink-0">
               <Trophy className="size-5" />
             </div>
             <div className="flex-1 min-w-0">
@@ -503,16 +507,16 @@ function ArtistDashboard() {
               </div>
               <div className="text-sm font-black truncate">{responsavelNivel.nivelAtual.nome}</div>
             </div>
-            <div className="text-xs font-black text-amber-400 shrink-0">{responsavelNivel.prestigioAtual} pts</div>
+            <div className="text-xs font-black text-texto-ambar-400 shrink-0">{responsavelNivel.prestigioAtual} pts</div>
           </div>
         )}
 
         {/* ── Ações rápidas — apenas para o dono do artista ── */}
         {isOwner && (
           <div className="grid grid-cols-3 gap-3">
-            <QuickAction icon={<Disc3 className="size-6 text-purple-400" />} label="Álbum" id="btn-album" to="/empire-play/gestao" params={{ tab: "album", nome: artist.nome }} />
-            <QuickAction icon={<Mic2 className="size-6 text-emerald-400" />} label="Turnê" id="btn-tour" to="/tours" />
-            <QuickAction icon={<Film className="size-6 text-blue-400" />} label="Cinema" id="btn-cinema" to="/acoes/cinema" params={{ nome: artist.nome }} />
+            <QuickAction icon={<Disc3 className="size-6 text-texto-roxo-400" />} label="Álbum" id="btn-album" to="/empire-play/gestao" params={{ tab: "album", nome: artist.nome }} />
+            <QuickAction icon={<Mic2 className="size-6 text-texto-esmeralda-400" />} label="Turnê" id="btn-tour" to="/tours" />
+            <QuickAction icon={<Film className="size-6 text-texto-azul-400" />} label="Cinema" id="btn-cinema" to="/acoes/cinema" params={{ nome: artist.nome }} />
           </div>
         )}
 
@@ -522,7 +526,7 @@ function ArtistDashboard() {
             <div
               ref={abasScroll.ref}
               data-abas
-              className="flex gap-1 p-1 bg-card rounded-[1.5rem] border border-white/5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden cursor-grab active:cursor-grabbing select-none"
+              className="flex gap-1 p-1 bg-card rounded-[1.5rem] border border-linha-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden cursor-grab active:cursor-grabbing select-none"
             >
               <StickyScrollArrowLeft show={abasScroll.canScrollLeft} onClick={() => abasScroll.scrollByAmount(-1)} />
               <StickyScrollArrowRight show={abasScroll.canScrollRight} onClick={() => abasScroll.scrollByAmount(1)} />
@@ -604,7 +608,7 @@ function GeralTab({ artist, discografia, tourData }: { artist: Artist; discograf
   return (
     <div className="space-y-4">
       {biografia && (
-        <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+        <div className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2">
           <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">
             {renderRichText(biografia)}
           </p>
@@ -619,8 +623,8 @@ function GeralTab({ artist, discografia, tourData }: { artist: Artist; discograf
       {hof === undefined ? (
         <div className="h-16 rounded-2xl bg-card animate-pulse" />
       ) : hof && n1Total > 0 ? (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-3">
-          <Trophy className="size-6 text-amber-400 shrink-0" />
+        <div className="p-4 rounded-2xl bg-fundo-ambar-500-10 border border-linha-ambar-500-20 flex items-center gap-3">
+          <Trophy className="size-6 text-texto-ambar-400 shrink-0" />
           <div>
             <div className="text-sm font-black">{n1Total} #1{n1Total > 1 ? "s" : ""} no Hall of Fame</div>
             <div className="text-xs text-muted-foreground">Veja o detalhe na aba Charts</div>
@@ -629,7 +633,7 @@ function GeralTab({ artist, discografia, tourData }: { artist: Artist; discograf
       ) : null}
 
       {tourData ? (
-        <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+        <div className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2">
           <div className="flex items-center gap-2 mb-1">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
@@ -647,8 +651,8 @@ function GeralTab({ artist, discografia, tourData }: { artist: Artist; discograf
 
 function MiniStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center gap-2.5">
-      <div className="size-8 rounded-lg bg-white/5 text-muted-foreground grid place-items-center shrink-0">{icon}</div>
+    <div className="p-3 rounded-2xl bg-white/[0.02] border border-linha-2 flex items-center gap-2.5">
+      <div className="size-8 rounded-lg bg-superficie-1 text-muted-foreground grid place-items-center shrink-0">{icon}</div>
       <div className="min-w-0">
         <div className="text-sm font-black truncate">{value}</div>
         <div className="text-[9px] uppercase tracking-widest text-muted-foreground/60 truncate">{label}</div>
@@ -678,7 +682,7 @@ function DiscografiaTab({
         )}
       </div>
       {discografia.length === 0 ? (
-        <div className="p-8 rounded-[2.5rem] border border-dashed border-white/5 text-center">
+        <div className="p-8 rounded-[2.5rem] border border-dashed border-linha-2 text-center">
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest italic opacity-40">Nenhum álbum registrado ainda</p>
         </div>
       ) : (
@@ -686,7 +690,7 @@ function DiscografiaTab({
           {discografia.map((a) => {
             const inner = (
               <>
-                <div className="aspect-square rounded-[2rem] overflow-hidden bg-secondary shadow-lg border border-white/5 grid place-items-center">
+                <div className="aspect-square rounded-[2rem] overflow-hidden bg-secondary shadow-lg border border-linha-2 grid place-items-center">
                   {a.capa_url ? (
                     <SmartImg src={a.capa_url} size={300} alt={a.titulo} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" fallback={<Disc3 className="size-8 text-muted-foreground" />} />
                   ) : (
@@ -746,7 +750,7 @@ function MusicasTab({ nome }: { nome: string }) {
               <button
                 key={i}
                 onClick={() => playSong(toPlayableTrack(m), musicas.map(toPlayableTrack))}
-                className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.05] transition-colors text-left"
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.05] transition-colors text-left"
               >
                 <div className="size-9 rounded-lg overflow-hidden bg-secondary shrink-0 grid place-items-center">
                   {m.coverUrl ? <SmartImg src={m.coverUrl} alt="" className="w-full h-full object-cover" fallback={<Music className="size-4 text-muted-foreground" />} /> : <Music className="size-4 text-muted-foreground" />}
@@ -855,8 +859,8 @@ function VideosTab({ nome }: { nome: string }) {
                   ) : (
                     <div className="w-full h-full grid place-items-center"><Video className="size-6 text-muted-foreground" /></div>
                   )}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors grid place-items-center">
-                    <Play className="size-8 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
+                  <div className="absolute inset-0 bg-veu-0 group-hover:bg-veu-20 transition-colors grid place-items-center">
+                    <Play className="size-8 text-texto-sobre-midia opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
                   </div>
                 </div>
                 <div className="mt-2 flex items-start gap-2">
@@ -898,7 +902,7 @@ function ChartsTab({ nome }: { nome: string }) {
   }
   if (!hof) {
     return (
-      <div className="p-8 rounded-[2.5rem] border border-dashed border-white/5 text-center">
+      <div className="p-8 rounded-[2.5rem] border border-dashed border-linha-2 text-center">
         <Trophy className="size-8 text-muted-foreground/20 mx-auto mb-3" />
         <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest italic opacity-40">
           Sem posições registradas nos charts ainda
@@ -908,10 +912,10 @@ function ChartsTab({ nome }: { nome: string }) {
   }
 
   const n1s = [
-    { label: "Global 100", val: hof.n1_hot100, color: "text-red-400" },
-    { label: "Spotify", val: hof.n1_spotify, color: "text-emerald-400" },
-    { label: "YouTube", val: hof.n1_youtube, color: "text-red-500" },
-    { label: "BB 200", val: hof.n1_bb200, color: "text-amber-400" },
+    { label: "Global 100", val: hof.n1_hot100, color: "text-texto-vermelho-400" },
+    { label: "Spotify", val: hof.n1_spotify, color: "text-texto-esmeralda-400" },
+    { label: "YouTube", val: hof.n1_youtube, color: "text-texto-vermelho-500" },
+    { label: "BB 200", val: hof.n1_bb200, color: "text-texto-ambar-400" },
   ].filter((x) => x.val && Number(x.val) !== 0);
 
   const runs = (hof.runs || [])
@@ -951,7 +955,7 @@ function ChartsTab({ nome }: { nome: string }) {
       {n1s.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
           {n1s.map((x, i) => (
-            <div key={i} className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+            <div key={i} className="p-3 rounded-2xl bg-white/[0.02] border border-linha-2 text-center">
               <div className={`text-xl font-black ${x.color}`}>{x.val}</div>
               <div className="text-[9px] uppercase tracking-widest text-muted-foreground/60 mt-0.5">{x.label} #1s</div>
             </div>
@@ -964,8 +968,8 @@ function ChartsTab({ nome }: { nome: string }) {
           <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 px-1">Chart Runs</h3>
           <div className="space-y-1.5">
             {runs.slice(0, 10).map((r, i) => (
-              <div key={i} className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className={`text-sm font-black shrink-0 w-8 text-center ${r.peak === 1 ? "text-amber-400" : "text-muted-foreground"}`}>
+              <div key={i} className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] border border-linha-2">
+                <span className={`text-sm font-black shrink-0 w-8 text-center ${r.peak === 1 ? "text-texto-ambar-400" : "text-muted-foreground"}`}>
                   #{r.peak}
                 </span>
                 <span className="text-sm flex-1 truncate">{r.title}</span>
@@ -977,10 +981,10 @@ function ChartsTab({ nome }: { nome: string }) {
       )}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        {platformSection("Spotify", "text-emerald-400", hof.sp)}
-        {platformSection("Apple Music", "text-rose-400", hof.am)}
-        {platformSection("YouTube", "text-red-500", hof.yt)}
-        {platformSection("Álbuns", "text-amber-400", hof.alb)}
+        {platformSection("Spotify", "text-texto-esmeralda-400", hof.sp)}
+        {platformSection("Apple Music", "text-texto-rosado-400", hof.am)}
+        {platformSection("YouTube", "text-texto-vermelho-500", hof.yt)}
+        {platformSection("Álbuns", "text-texto-ambar-400", hof.alb)}
       </div>
     </div>
   );
@@ -1004,12 +1008,12 @@ function ToursProjetosTab({ nome, tourData, isOwner }: { nome: string; tourData:
           <Link to="/tours" className="text-[10px] font-black text-primary uppercase">Todas Turnês</Link>
         </div>
         {tourData ? (
-          <Link to="/tours/$nome" params={{ nome }} className="block p-5 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] transition-all">
+          <Link to="/tours/$nome" params={{ nome }} className="block p-5 rounded-[2rem] bg-white/[0.03] border border-linha-2 hover:bg-white/[0.06] transition-all">
             <p className="text-sm font-black uppercase tracking-tight mb-1">{tourData.titulo}</p>
             <p className="text-xs text-muted-foreground">{tourData.realizados}/{tourData.total} shows — {tourData.status}</p>
           </Link>
         ) : (
-          <div className="p-8 rounded-[2rem] bg-card/40 border border-dashed border-white/10 text-center">
+          <div className="p-8 rounded-[2rem] bg-card/40 border border-dashed border-linha text-center">
             <Mic2 className="size-7 text-muted-foreground/10 mx-auto mb-2" />
             <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Sem turnês ativas</p>
           </div>
@@ -1028,7 +1032,7 @@ function ToursProjetosTab({ nome, tourData, isOwner }: { nome: string; tourData:
             {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-14 rounded-xl bg-card animate-pulse" />)}
           </div>
         ) : projetos.length === 0 ? (
-          <div className="p-8 rounded-[2rem] bg-card/40 border border-dashed border-white/10 text-center">
+          <div className="p-8 rounded-[2rem] bg-card/40 border border-dashed border-linha text-center">
             <Briefcase className="size-7 text-muted-foreground/10 mx-auto mb-2" />
             <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Nenhum projeto ainda</p>
           </div>
@@ -1075,7 +1079,7 @@ function AwardsTab({ nome }: { nome: string }) {
   }
   if (!dados || dados.totalIndicacoes === 0) {
     return (
-      <div className="p-8 rounded-[2.5rem] border border-dashed border-white/5 text-center">
+      <div className="p-8 rounded-[2.5rem] border border-dashed border-linha-2 text-center">
         <Trophy className="size-8 text-muted-foreground/20 mx-auto mb-3" />
         <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest italic opacity-40">
           Sem indicações registradas ainda
@@ -1087,11 +1091,11 @@ function AwardsTab({ nome }: { nome: string }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-2">
-        <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
-          <div className="text-2xl font-black text-amber-400">{dados.totalVencedor}</div>
+        <div className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2 text-center">
+          <div className="text-2xl font-black text-texto-ambar-400">{dados.totalVencedor}</div>
           <div className="text-[9px] uppercase tracking-widest text-muted-foreground/60 mt-0.5">Vitórias</div>
         </div>
-        <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+        <div className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2 text-center">
           <div className="text-2xl font-black text-foreground">{dados.totalIndicacoes}</div>
           <div className="text-[9px] uppercase tracking-widest text-muted-foreground/60 mt-0.5">Indicações</div>
         </div>
@@ -1110,8 +1114,8 @@ function AwardsTab({ nome }: { nome: string }) {
           return (
             <div key={a.award}>
               <div className="flex items-center gap-2.5 mb-2.5 px-1">
-                <div className="size-8 shrink-0 rounded-lg bg-amber-500/10 grid place-items-center">
-                  <Trophy className="size-3.5 text-amber-400" />
+                <div className="size-8 shrink-0 rounded-lg bg-fundo-ambar-500-10 grid place-items-center">
+                  <Trophy className="size-3.5 text-texto-ambar-400" />
                 </div>
                 <p className="text-sm font-black">{a.award}</p>
               </div>
@@ -1150,9 +1154,11 @@ function SocialTab({ nome }: { nome: string }) {
     }).catch(() => alive && setPerfis([]));
     // Prévia real dos posts do artista — antes a aba só levava pra outra
     // tela pra ver isso; agora já mostra a grade de posts aqui mesmo.
-    api.listarPostsSocial().then((list) => {
+    // O servidor já filtra pelo autor (índice autor+data); o filtro de Story e a ordem seguem aqui, como antes.
+    api.listarPostsSocial({ autor: nome }).then((resp) => {
+      const itens = (resp as { itens: any[] }).itens;
       if (!alive) return;
-      const mine = (list || [])
+      const mine = (itens || [])
         .filter((p: any) => (p.autor || "").trim().toLowerCase() === nome.trim().toLowerCase())
         // Stories não são post permanente — não devem aparecer na grade do
         // feed do artista, só na fileira de destaques da Social.
@@ -1168,7 +1174,7 @@ function SocialTab({ nome }: { nome: string }) {
   }
   if (perfis.length === 0) {
     return (
-      <div className="p-8 rounded-[2.5rem] border border-dashed border-white/5 text-center">
+      <div className="p-8 rounded-[2.5rem] border border-dashed border-linha-2 text-center">
         <Instagram className="size-8 text-muted-foreground/20 mx-auto mb-3" />
         <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest italic opacity-40">
           Nenhum perfil social vinculado ainda
@@ -1183,7 +1189,7 @@ function SocialTab({ nome }: { nome: string }) {
         const handle = String(p.handle || "").replace(/^@+/, "");
         const postsDaRede = posts.filter((post) => (post.tipo || "").trim().toLowerCase() === (p.rede || "").trim().toLowerCase());
         return (
-          <div key={i} className="rounded-2xl bg-white/[0.02] border border-white/5 overflow-hidden">
+          <div key={i} className="rounded-2xl bg-white/[0.02] border border-linha-2 overflow-hidden">
             <Link
               to="/social"
               search={{ artist: nome }}
@@ -1254,9 +1260,9 @@ function GestaoTab({
       <PerfilArtistaGestao nome={nome} isAdmin={isAdmin} />
       {isOwner && (
         <div className="grid grid-cols-2 gap-3">
-          <MiniAction label="Trocar Foto" icon={<User />} onClick={() => onAction("foto")} color="text-sky-400" />
-          <MiniAction label="Editar Biografia" icon={<FileText />} onClick={() => onAction("biografia")} color="text-emerald-400" />
-          <MiniAction label="Capa do Perfil" icon={<ImageIcon />} onClick={() => onAction("capa")} color="text-fuchsia-400" />
+          <MiniAction label="Trocar Foto" icon={<User />} onClick={() => onAction("foto")} color="text-texto-ceu-400" />
+          <MiniAction label="Editar Biografia" icon={<FileText />} onClick={() => onAction("biografia")} color="text-texto-esmeralda-400" />
+          <MiniAction label="Capa do Perfil" icon={<ImageIcon />} onClick={() => onAction("capa")} color="text-texto-fucsia-400" />
           <div className="col-span-2 mt-4 space-y-3">
             <h4 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/30 px-1">Administrativo</h4>
             <div className="grid grid-cols-2 gap-3">
@@ -1272,11 +1278,11 @@ function GestaoTab({
 type Aviso = { tipo: "ok" | "erro"; texto: string } | null;
 
 const SELECT_PERFIL =
-  "w-full min-w-0 bg-black/25 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-primary focus:outline-none disabled:opacity-50";
+  "w-full min-w-0 bg-veu-25 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal focus:border-primary focus:outline-none disabled:opacity-50";
 const BOTAO_PRIMARIO =
   "inline-flex items-center justify-center gap-1.5 min-w-0 px-3 py-2.5 rounded-xl bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-wider active:scale-[0.98] transition disabled:opacity-40 disabled:active:scale-100";
 const BOTAO_SECUNDARIO =
-  "inline-flex items-center justify-center gap-1.5 min-w-0 px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] font-black uppercase tracking-wider text-muted-foreground hover:text-foreground active:scale-[0.98] transition disabled:opacity-40";
+  "inline-flex items-center justify-center gap-1.5 min-w-0 px-3 py-2.5 rounded-xl bg-superficie-1 border border-linha text-[11px] font-black uppercase tracking-wider text-muted-foreground hover:text-foreground active:scale-[0.98] transition disabled:opacity-40";
 
 function AvisoLinha({ aviso }: { aviso: Aviso }) {
   if (!aviso) return null;
@@ -1284,7 +1290,7 @@ function AvisoLinha({ aviso }: { aviso: Aviso }) {
     <p
       role={aviso.tipo === "erro" ? "alert" : "status"}
       className={`text-[11px] font-bold rounded-lg px-3 py-2 break-words ${
-        aviso.tipo === "erro" ? "bg-destructive/10 text-red-400" : "bg-emerald-500/10 text-emerald-400"
+        aviso.tipo === "erro" ? "bg-destructive/10 text-texto-vermelho-400" : "bg-fundo-esmeralda-500-10 text-texto-esmeralda-400"
       }`}
     >
       {aviso.texto}
@@ -1349,7 +1355,7 @@ function PerfilArtistaGestao({ nome, isAdmin }: { nome: string; isAdmin: boolean
   }
   if (!perfil) {
     return (
-      <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-[11px] text-muted-foreground">
+      <div className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2 text-[11px] text-muted-foreground">
         {erroCarga || "O perfil deste artista ainda não está disponível. Tente de novo em alguns minutos."}
       </div>
     );
@@ -1424,14 +1430,14 @@ function PerfilArtistaGestao({ nome, isAdmin }: { nome: string; isAdmin: boolean
       <h4 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 px-1">Perfil do artista</h4>
 
       {/* Nacionalidade */}
-      <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3 min-w-0">
+      <div className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2 space-y-3 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Globe className="size-4 text-sky-400 shrink-0" />
+          <Globe className="size-4 text-texto-ceu-400 shrink-0" />
           <span className="text-[11px] font-black uppercase tracking-widest truncate">Nacionalidade</span>
         </div>
         {paisTravado ? (
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-black/25 border border-white/10 min-w-0">
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-veu-25 border border-linha min-w-0">
               <Lock className="size-3.5 text-muted-foreground shrink-0" />
               <span className="text-sm font-bold truncate">{perfil.pais}</span>
             </div>
@@ -1457,15 +1463,15 @@ function PerfilArtistaGestao({ nome, isAdmin }: { nome: string; isAdmin: boolean
                 </option>
               ))}
             </select>
-            {erroPaises && <p className="text-[11px] text-red-400">Não foi possível carregar a lista de países.</p>}
+            {erroPaises && <p className="text-[11px] text-texto-vermelho-400">Não foi possível carregar a lista de países.</p>}
             <p className="text-[11px] text-muted-foreground">
               {isAdmin
                 ? "Como admin, você pode trocar a nacionalidade a qualquer momento."
                 : "Depois de salva, só a administração pode alterar."}
             </p>
             {confirmandoPais ? (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-2">
-                <p className="text-[11px] font-bold text-amber-300 break-words">
+              <div className="p-3 rounded-xl bg-fundo-ambar-500-10 border border-linha-ambar-500-25 space-y-2">
+                <p className="text-[11px] font-bold text-texto-ambar-300 break-words">
                   Salvar {paisSel} como nacionalidade de {nome}? Depois de salva, só a administração pode alterar.
                 </p>
                 <div className="flex gap-2">
@@ -1501,9 +1507,9 @@ function PerfilArtistaGestao({ nome, isAdmin }: { nome: string; isAdmin: boolean
       </div>
 
       {/* Estilo principal */}
-      <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3 min-w-0">
+      <div className="p-4 rounded-2xl bg-white/[0.02] border border-linha-2 space-y-3 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Music className="size-4 text-fuchsia-400 shrink-0" />
+          <Music className="size-4 text-texto-fucsia-400 shrink-0" />
           <span className="text-[11px] font-black uppercase tracking-widest truncate">Estilo principal</span>
         </div>
         <select
@@ -1523,7 +1529,7 @@ function PerfilArtistaGestao({ nome, isAdmin }: { nome: string; isAdmin: boolean
             </option>
           ))}
         </select>
-        {erroGeneros && <p className="text-[11px] text-red-400">Não foi possível carregar a lista de estilos.</p>}
+        {erroGeneros && <p className="text-[11px] text-texto-vermelho-400">Não foi possível carregar a lista de estilos.</p>}
         <button
           type="button"
           disabled={!generoSel || generoSel === (perfil.generoPrincipal || "") || salvando === "genero"}
@@ -1538,14 +1544,14 @@ function PerfilArtistaGestao({ nome, isAdmin }: { nome: string; isAdmin: boolean
 
       {/* Admin: sobrescrever com a aba ARTISTAS */}
       {isAdmin && (
-        <div className="p-4 rounded-2xl bg-amber-500/[0.04] border border-amber-500/15 space-y-3 min-w-0">
+        <div className="p-4 rounded-2xl bg-amber-500/[0.04] border border-linha-ambar-500-15 space-y-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <RefreshCw className="size-4 text-amber-400 shrink-0" />
+            <RefreshCw className="size-4 text-texto-ambar-400 shrink-0" />
             <span className="text-[11px] font-black uppercase tracking-widest truncate">Admin · Planilha</span>
           </div>
           {confirmandoPlanilha ? (
             <div className="space-y-2">
-              <p className="text-[11px] font-bold text-amber-300 break-words">
+              <p className="text-[11px] font-bold text-texto-ambar-300 break-words">
                 Sobrescrever todos os dados de {nome} (foto, capa, biografia, estilo e país) com o que está na aba ARTISTAS?
               </p>
               <div className="flex gap-2">
@@ -1591,9 +1597,9 @@ function PerfilArtistaGestao({ nome, isAdmin }: { nome: string; isAdmin: boolean
 
 function StatCardV2({ label, value, icon, accent }: any) {
   return (
-    <div className={`p-4 rounded-[1.5rem] border transition-all duration-300 shadow-lg ${accent ? "bg-primary/10 border-primary/30 shadow-primary/5" : "bg-white/5 backdrop-blur-xl border-white/10"}`}>
+    <div className={`p-4 rounded-[1.5rem] border transition-all duration-300 shadow-lg ${accent ? "bg-primary/10 border-primary/30 shadow-primary/5" : "bg-superficie-1 backdrop-blur-xl border-linha"}`}>
       <div className="flex items-center gap-2 mb-2 text-muted-foreground/70">
-        <div className={`size-7 rounded-lg grid place-items-center ${accent ? "bg-primary/20 text-primary" : "bg-white/10 text-white/50"}`}>{icon}</div>
+        <div className={`size-7 rounded-lg grid place-items-center ${accent ? "bg-primary/20 text-primary" : "bg-superficie-2 text-texto-principal-50"}`}>{icon}</div>
         <span className="text-[9px] font-black uppercase tracking-[0.15em] truncate">{label}</span>
       </div>
       <p className={`text-base font-black italic tracking-tighter truncate ${accent ? "text-primary" : "text-foreground"}`}>{value}</p>
@@ -1604,15 +1610,15 @@ function StatCardV2({ label, value, icon, accent }: any) {
 function StatCompact({ label, value, max, icon, color, reverse }: any) {
   const percent = Math.min(100, (value / max) * 100);
   return (
-    <div className="col-span-2 p-4 rounded-[1.8rem] bg-white/5 backdrop-blur-md border border-white/10 flex items-center gap-4">
-      <div className={`size-10 rounded-xl bg-white/5 grid place-items-center shadow-inner shrink-0 ${color}`}>{icon}</div>
+    <div className="col-span-2 p-4 rounded-[1.8rem] bg-superficie-1 backdrop-blur-md border border-linha flex items-center gap-4">
+      <div className={`size-10 rounded-xl bg-superficie-1 grid place-items-center shadow-inner shrink-0 ${color}`}>{icon}</div>
       <div className="flex-1 min-w-0">
         <div className="flex justify-between items-end mb-2">
           <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 truncate mr-1">{label}</span>
           <span className="text-xs font-black tracking-tighter shrink-0">{value} <span className="opacity-30">/ {max}</span></span>
         </div>
-        <div className="h-2 bg-white/10 rounded-full overflow-hidden p-[1px]">
-          <div className={`h-full rounded-full transition-all duration-1000 ${reverse ? (percent > 80 ? "bg-rose-500" : "bg-primary") : "bg-primary"}`} style={{ width: `${percent}%` }} />
+        <div className="h-2 bg-superficie-2 rounded-full overflow-hidden p-[1px]">
+          <div className={`h-full rounded-full transition-all duration-1000 ${reverse ? (percent > 80 ? "bg-fundo-rosado-500" : "bg-primary") : "bg-primary"}`} style={{ width: `${percent}%` }} />
         </div>
       </div>
     </div>
@@ -1621,8 +1627,8 @@ function StatCompact({ label, value, max, icon, color, reverse }: any) {
 
 function QuickAction({ icon, label, to, params, id }: any) {
   return (
-    <Link id={id} to={to} search={params} className="flex flex-col items-center justify-center gap-3 p-5 rounded-[2rem] bg-white/5 backdrop-blur-xl border border-white/10 transition-all hover:bg-primary/10 hover:border-primary/30 active:scale-95 group shadow-lg">
-      <div className="size-14 rounded-[1.5rem] bg-white/5 grid place-items-center group-hover:bg-primary/20 transition-all shadow-inner text-muted-foreground group-hover:text-primary group-hover:rotate-12">{icon}</div>
+    <Link id={id} to={to} search={params} className="flex flex-col items-center justify-center gap-3 p-5 rounded-[2rem] bg-superficie-1 backdrop-blur-xl border border-linha transition-all hover:bg-primary/10 hover:border-primary/30 active:scale-95 group shadow-lg">
+      <div className="size-14 rounded-[1.5rem] bg-superficie-1 grid place-items-center group-hover:bg-primary/20 transition-all shadow-inner text-muted-foreground group-hover:text-primary group-hover:rotate-12">{icon}</div>
       <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover:text-foreground text-center leading-none">{label}</span>
     </Link>
   );
@@ -1635,10 +1641,10 @@ function TabButton({ active, onClick, children }: any) {
       className={`relative shrink-0 px-4 py-3 rounded-[1.3rem] text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 active:scale-95 ${
         active
           ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)] scale-[1.03]"
-          : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-white/60"
+          : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-texto-principal-60"
       }`}
     >
-      {active && <span className="absolute inset-0 rounded-[1.3rem] bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+      {active && <span className="absolute inset-0 rounded-[1.3rem] bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
       <span className="relative z-10">{children}</span>
     </button>
   );
@@ -1647,18 +1653,18 @@ function TabButton({ active, onClick, children }: any) {
 function MiniAction({ label, icon, onClick, to, color }: any) {
   const Content = (
     <>
-      <div className={`size-10 rounded-xl bg-white/5 grid place-items-center ${color}`}>{icon}</div>
+      <div className={`size-10 rounded-xl bg-superficie-1 grid place-items-center ${color}`}>{icon}</div>
       <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex-1 text-center">{label}</span>
     </>
   );
-  const cls = "flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.05] transition-all active:scale-[0.98]";
+  const cls = "flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] border border-linha-2 hover:bg-white/[0.05] transition-all active:scale-[0.98]";
   if (to) return <Link to={to} className={cls}>{Content}</Link>;
   return <button onClick={onClick} className={cls}>{Content}</button>;
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div onClick={onClose} className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm grid place-items-end sm:place-items-center p-0 sm:p-4">
+    <div onClick={onClose} className="fixed inset-0 z-50 bg-veu-70 backdrop-blur-sm grid place-items-end sm:place-items-center p-0 sm:p-4">
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-card rounded-t-2xl sm:rounded-2xl p-5 border border-border">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-extrabold">{title}</h3>
@@ -1743,7 +1749,7 @@ function FotoModal({ nome, onClose, onDone }: { nome: string; onClose: () => voi
         A foto nova já substitui a atual na hora, pra todo mundo ver.
       </p>
       <label className="block mb-3">
-        <div className="aspect-square w-32 mx-auto rounded-2xl overflow-hidden bg-secondary border border-white/10 grid place-items-center">
+        <div className="aspect-square w-32 mx-auto rounded-2xl overflow-hidden bg-secondary border border-linha grid place-items-center">
           {preview ? (
             <img src={preview} alt="" className="w-full h-full object-cover" />
           ) : (
@@ -1948,7 +1954,7 @@ const CapaCropField = forwardRef<
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-secondary border border-white/10 cursor-grab active:cursor-grabbing touch-none select-none`}
+            className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-secondary border border-linha cursor-grab active:cursor-grabbing touch-none select-none`}
           >
             {previewGeo && (
               <img
@@ -1984,7 +1990,7 @@ const CapaCropField = forwardRef<
         </>
       ) : (
         <label className="block">
-          <div className={`w-full ${aspectClass} rounded-2xl overflow-hidden bg-secondary border border-white/10 grid place-items-center`}>
+          <div className={`w-full ${aspectClass} rounded-2xl overflow-hidden bg-secondary border border-linha grid place-items-center`}>
             <ImageIcon className="size-6 text-muted-foreground" />
           </div>
           <input type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />

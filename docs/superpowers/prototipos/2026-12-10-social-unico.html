@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empire Hub — Social único</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800;1,900&display=swap">
+<style>
+/* ─────────────────────────────────────────────────────────────────────────────
+   Protótipo: Social único (fusão) — 10/12/2026
+   Os tokens, a fonte, os gradientes de artista e as classes de base são os do
+   protótipo 2026-11-25-nova-navegacao.html. Nada de paleta nova: a graça da
+   fusão é que o roxo da referência (#7D50F0) e o roxo do Empire (#957AF8) são
+   quase o mesmo roxo, e o verde de ação também bate. Ver as notas à direita.
+   ──────────────────────────────────────────────────────────────────────────── */
+:root{
+  --bg:#05070f; --fg:#eef1f8; --muted:#8b93a7; --line:rgba(255,255,255,.09); --card:#0c1222; --brand:#957AF8;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.45;padding:24px 16px 56px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:start}
+@media (max-width:980px){.wrap{grid-template-columns:minmax(0,1fr);gap:28px}}
+.intro{grid-column:1/-1;margin-bottom:8px}
+.intro h1{margin:0;font-size:clamp(24px,4vw,36px);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em}
+.intro h1 span{color:var(--brand)}
+.intro p{margin:6px 0 0;color:var(--muted);max-width:68ch}
+
+/* ───────── o celular ───────── */
+.phoneShell{position:sticky;top:16px}
+@media (max-width:980px){.phoneShell{position:static;display:flex;flex-direction:column;align-items:center}}
+/* consulta de container: quem manda no responsivo e a moldura, nao a janela */
+.phone{container-type:inline-size;
+  --p-bg:#020617; --p-bar:rgba(2,6,23,.82); --p-surface:#0f172a; --p-surface2:#1e293b;
+  --p-fg:#f8fafc; --p-muted:#94a3b8; --p-line:rgba(255,255,255,.08);
+  --p-accent:#957AF8; --p-accent-fg:#0b0620; --p-pill:#f8fafc; --p-pill-fg:#020617;
+  --p-green:#34d399; --p-live:#ef4444; --p-radius:18px;
+  width:390px;height:812px;max-width:100%;border-radius:46px;padding:10px;background:#000;
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08);position:relative
+}
+@media (max-width:980px){.phone{width:100%;max-width:420px}}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--p-bg);color:var(--p-fg);font-size:14px}
+.deviceRow{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.deviceRow button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700}
+.deviceRow button[aria-pressed="true"]{background:var(--brand);border-color:transparent;color:#120a2e}
+
+/* ───────── casca do app (topo e tabbar) ───────── */
+.topo{position:absolute;inset:0 0 auto;z-index:30;height:56px;display:flex;align-items:center;gap:6px;
+  padding:6px 10px 0 12px;background:var(--p-bar);backdrop-filter:blur(20px) saturate(170%);border-bottom:1px solid var(--p-line)}
+.logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(140deg,#957AF8,#22d3ee);flex-shrink:0}
+.beta{height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--p-line);color:var(--p-muted);
+  font-size:9.5px;font-weight:800;letter-spacing:.09em;display:grid;place-items:center}
+.topoIc{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;color:var(--p-fg)}
+.topoIc svg{width:20px;height:20px}
+.sino{position:relative}
+.sino i{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--p-live)}
+
+/* a PÍLULA DE IDENTIDADE — o enxerto mais importante da referência */
+.euPill{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:0;flex-shrink:0;
+  height:40px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--p-surface);
+  border:1px solid var(--p-line);font-size:12.5px;font-weight:800}
+.euPill .av{width:30px;height:30px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 2px var(--eu-cor,var(--p-accent))}
+.euPill b{min-width:0;white-space:nowrap;font-weight:800}
+.euPill .av{position:relative}
+.euPill .redeSelo{width:15px;height:15px;right:-2px;bottom:-2px;border-color:var(--p-bar)}
+.euPill .redeSelo svg{width:9px;height:9px}
+.euPill .selo{width:14px;height:14px;flex-shrink:0;color:var(--eu-cor,var(--p-accent))}
+.euPill .chev{width:14px;height:14px;flex-shrink:0;color:var(--p-muted)}
+
+.corpo{position:absolute;inset:56px 0 78px;overflow-y:auto;overscroll-behavior:contain}
+.tabbar{position:absolute;inset:auto 0 0;z-index:30;height:78px;display:grid;grid-template-columns:repeat(5,1fr);
+  align-items:center;padding-bottom:14px;background:var(--p-bar);backdrop-filter:blur(20px) saturate(170%);border-top:1px solid var(--p-line)}
+.tabbar button{display:grid;justify-items:center;gap:3px;min-height:44px;color:var(--p-muted);font-size:10px;font-weight:800;padding:0 2px}
+.tabbar button svg{width:21px;height:21px}
+.tabbar button[aria-pressed="true"]{color:var(--p-fg)}
+.tabbar button[aria-pressed="true"] svg{color:var(--p-accent)}
+
+/* o "+" EM ABA RECORTADA — a silhueta da referência, sem a segunda barra dela */
+/* Publicar vive na barra de cima: nenhum botao flutuante por cima do conteudo. */
+.topoIc.publicar{background:var(--p-fg);color:#020617}
+.campoLegenda{width:100%;min-height:120px;margin-top:8px;padding:12px;border-radius:14px;resize:vertical;
+  background:var(--p-surface2);border:1px solid var(--p-line);color:var(--p-fg);font:inherit;font-size:14px;line-height:1.55}
+.campoLegenda::placeholder{color:var(--p-muted)}
+.contaLegenda{margin:8px 2px 0;color:var(--p-muted);font-size:12px;font-weight:700}
+.contaLegenda.passou{color:var(--p-accent)}
+.avisoLegenda{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;
+  background:rgba(149,122,248,.1);border:1px solid rgba(149,122,248,.35)}
+.avisoLegenda.on{display:block}
+.avisoLegenda b{color:var(--p-accent);font-size:13px}
+.avisoLegenda p{margin:6px 0 0;color:var(--p-fg);font-size:12.5px;line-height:1.5}
+@container (max-width: 345px){ .beta{display:none} }
+.topoIc.publicar svg{width:19px;height:19px}
+
+/* ───────── cabeça da tela ───────── */
+.ttl{margin:12px 16px 2px;font-size:30px;line-height:1.05;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em}
+.sub{margin:0 16px 12px;color:var(--p-muted);font-size:12.5px}
+.fileiraWrap{position:relative}
+.fileiraWrap::after{content:"";position:absolute;inset:0 0 8px auto;width:34px;pointer-events:none;
+  background:linear-gradient(270deg,var(--p-bg) 30%,transparent)}
+.fileira{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.fileira::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;min-width:0;padding:9px 14px;border-radius:999px;background:var(--p-surface);border:1px solid transparent;
+  font-weight:700;font-size:13px;white-space:nowrap;scroll-snap-align:start;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--p-pill);color:var(--p-pill-fg)}
+.chip.rede{display:flex;align-items:center;gap:6px}
+.chip.rede i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+/* Quatro chips de rede viraram um só: a escolha mora na folha Redes, como no app de hoje. */
+.chip.rede .icRede{width:17px;height:17px;border-radius:0;display:grid;place-items:center}
+.chip.rede .icRede svg{width:15px;height:15px}
+.chip.rede .chev{width:14px;height:14px;flex-shrink:0;color:var(--p-muted)}
+
+/* ───────── O CARTÃO DO FEED (a fusão) ─────────
+   Um só esqueleto, duas densidades: .alta quando o post tem imagem/vídeo,
+   .rente quando é texto. O trilho de ações é IGUAL nos dois — é isso que a
+   referência não podia ter (lá todo post é foto) e o Social de hoje não tem. */
+.po{position:relative;margin:0 16px 18px;border-radius:24px;overflow:hidden;isolation:isolate}
+.po.alta{color:#fff;background:var(--p-surface)}
+/* A midia tem altura fixa e contexto de empilhamento proprio: a foto fica atras do
+   que esta sobre ela, mas nunca atras do fundo do cartao. Fora da midia, o cartao
+   cresce o quanto a legenda precisar — e e la que a legenda longa vai parar. */
+.po.alta .midia{position:relative;height:420px;overflow:hidden;isolation:isolate}
+.po.alta .foto{position:absolute;inset:0;z-index:-2}
+.po.alta .veu{position:absolute;inset:auto 0 0;height:66%;z-index:-1;
+  background:linear-gradient(to top,rgba(2,6,23,.92),rgba(2,6,23,.55) 45%,transparent)}
+.po.rente{background:var(--p-surface);border:1px solid var(--p-line);padding:14px}
+
+/* o trilho em vidro, recortado, encostado na borda direita */
+.trilho{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:3;width:56px;padding:8px 0;
+  display:grid;gap:10px;justify-items:center;
+  background:rgba(2,6,23,.42);backdrop-filter:blur(16px) saturate(150%);
+  border:1px solid rgba(255,255,255,.14);border-right:0;border-radius:28px 0 0 28px;
+  -webkit-mask-image:radial-gradient(circle 15px at 100% 0,transparent 15px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,transparent 15px,#000 15.5px);
+  -webkit-mask-composite:source-in;mask-image:radial-gradient(circle 15px at 100% 0,transparent 15px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,transparent 15px,#000 15.5px);mask-composite:intersect}
+.po.rente .trilho{position:static;transform:none;width:auto;margin-top:10px;padding:0;
+  grid-auto-flow:column;justify-content:start;justify-items:start;gap:2px;
+  background:none;backdrop-filter:none;border:0;border-radius:0;
+  -webkit-mask-image:none;mask-image:none}
+.po.rente .aco{grid-auto-flow:column;align-items:center;justify-items:start;gap:7px;
+  min-width:44px;padding:0 12px 0 6px;color:var(--p-muted)}
+.po.rente .aco[aria-pressed="true"]{color:var(--p-live)}
+.po.rente .aco[data-ac="repostar"][aria-pressed="true"]{color:var(--p-green)}
+.po.rente .maisPost{margin-left:auto}
+/* O ⋯ saiu do trilho — e isso que deixa o trilho com TRES toques. Ele vai pro fim da
+   linha do autor, junto de quem publicou, em vez de flutuar num canto do cartao. */
+.linhaAutor{display:flex;align-items:center;gap:4px}
+.linhaAutor .autor{flex:1;min-width:0}
+.maisPost{flex-shrink:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--p-muted)}
+.po.alta .maisPost{color:rgba(255,255,255,.9)}
+.maisPost svg{width:18px;height:18px}
+.aco{display:grid;justify-items:center;gap:2px;min-width:44px;min-height:44px;align-content:center;
+  font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;color:inherit}
+.aco svg{width:21px;height:21px}
+.aco[aria-pressed="true"]{color:var(--p-live)}
+.aco[data-ac="repostar"][aria-pressed="true"]{color:var(--p-green)}
+.aco .zero{color:var(--p-muted);font-weight:700}
+/* o selo das curtidas de jogador de verdade: mesma família do trilho, um degrau menor */
+.aco .reais{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:10px;font-weight:800;
+  color:var(--p-accent);font-variant-numeric:tabular-nums}
+.aco .reais svg{width:12px;height:12px;stroke-width:2.2}
+.po.alta .aco .reais{color:#c7b6ff}
+.po.rente .aco .reais,.acoesPost .aco .reais{margin:0 0 0 3px}
+
+/* quem publicou + legenda */
+.pe{position:relative;z-index:2}
+.po.alta .pe{position:absolute;inset:auto 0 0 0;padding:0 16px 16px}
+.autor{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;min-height:44px;text-align:left}
+/* O simbolo ORIGINAL da rede mora aqui: uma vez por cartao, em simbolo e nao em palavra.
+   A pilula de texto "Instagram" que ficava no canto de cima saiu — e o canto passou a
+   ser so do "X repostou", que era quem disputava o lugar com ela. */
+.autor .av{position:relative;width:34px;height:34px;border-radius:50%;flex-shrink:0}
+.redeSelo{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;
+  display:grid;place-items:center;background:var(--p-surface);border:1.5px solid var(--p-bg);color:var(--rede-cor)}
+.redeSelo svg{width:11px;height:11px}
+.po.alta .redeSelo{background:rgba(2,6,23,.84);border-color:rgba(255,255,255,.3)}
+.pc .av,.gtAv{position:relative}
+.autor .nm{min-width:0}
+.autor b{display:block;font-size:14.5px;font-weight:800;min-width:0}
+.autor b span{white-space:normal;overflow-wrap:break-word}
+/* o selo de verificado gruda na ultima palavra do nome: some do fluxo de flex */
+svg.selo{display:inline-block;vertical-align:-2px;margin-left:4px;width:14px;height:14px;flex-shrink:0;color:var(--p-accent)}
+.cm b svg.selo,.pc b svg.selo{color:var(--p-accent)}
+.po.alta .autor svg.selo{color:#fff}
+.autor small{display:block;color:var(--p-muted);font-size:11.5px;white-space:normal;overflow-wrap:break-word}
+.po.alta .autor small{color:rgba(255,255,255,.8)}
+.legenda{margin:8px 0 0;font-size:13px;line-height:1.5}
+/* Quatro linhas cheias e CORTE LIMPO: nenhuma reticencia em lugar nenhum. Quando o
+   texto nao cabe, aparece "mais", que abre o post — onde a legenda inteira fica em
+   chao solido, nunca por cima da foto. O "mais" so aparece se o texto realmente
+   transbordou: quem mede isso e o navegador depois de pintar, nao um palpite. */
+.po.alta .legenda{max-height:calc(4 * 1.5 * 13px);overflow:hidden}
+.verMais{display:none;margin-top:4px;min-height:36px;padding:0;font-size:12.5px;font-weight:800;
+  color:#fff;text-align:left;text-shadow:0 1px 3px rgba(2,6,23,.9)}
+.pe.temMais .verMais{display:block}
+/* a aba que o "mais" abre: chao solido embaixo da midia, com a legenda inteira */
+.po.alta .aba{padding:14px 16px 16px;color:var(--p-fg)}
+.po.alta .aba .legendaCheia{margin:0;font-size:13.5px}
+.po.alta .aba .tags{margin-top:8px}
+.po.alta .aba .verMais{display:block;margin-top:12px;color:var(--p-accent);text-shadow:none}
+.tags{margin:4px 0 0;font-size:12px;font-weight:700;color:var(--p-green)}
+.po.alta .tags{color:#6ee7b7}
+
+
+/* música anexada (post de Twitter), carrossel, vídeo */
+.anexo{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px;border-radius:14px;
+  background:var(--p-surface2);border:1px solid var(--p-line);width:100%;text-align:left;min-height:44px}
+.anexo .cv{width:42px;height:42px;border-radius:8px;flex-shrink:0}
+.anexo .mt{min-width:0}
+.anexo svg{width:17px;height:17px;flex-shrink:0;color:var(--p-muted)}
+.anexo b{display:block;font-size:12.5px;white-space:normal;overflow-wrap:break-word}
+.anexo small{display:block;color:var(--p-muted);font-size:11px}
+.conta{position:absolute;top:14px;right:14px;z-index:3;height:22px;padding:0 8px;border-radius:999px;
+  background:rgba(2,6,23,.55);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);
+  font-size:10.5px;font-weight:800;display:grid;place-items:center}
+.playFull{position:absolute;inset:0;z-index:2;display:grid;place-items:center;border:0;background:none}
+.playFull span{width:58px;height:58px;border-radius:50%;background:rgba(2,6,23,.45);backdrop-filter:blur(8px);
+  display:grid;place-items:center;border:1px solid rgba(255,255,255,.2)}
+.playFull svg{width:22px;height:22px;color:#fff}
+.repostou{display:flex;align-items:center;gap:6px;margin:0 0 8px;color:var(--p-green);font-size:11.5px;font-weight:800}
+.repostou svg{width:14px;height:14px}
+.po.alta .repostou{position:absolute;top:14px;left:14px;z-index:3;margin:0;color:#6ee7b7}
+
+/* ───────── fileira de Stories ───────── */
+.stories{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 14px;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.st{flex-shrink:0;width:62px;display:grid;justify-items:center;gap:5px;min-height:44px}
+.st .ring{width:58px;height:58px;border-radius:50%;padding:2.5px;background:linear-gradient(140deg,var(--p-accent),#22d3ee)}
+.st .ring span{display:block;width:100%;height:100%;border-radius:50%;border:2.5px solid var(--p-bg)}
+.st.visto .ring{background:var(--p-surface2)}
+.st.novo .ring span{border-color:var(--p-bg)}
+.st small{width:62px;font-size:10.5px;font-weight:700;line-height:1.2;color:var(--p-muted);white-space:normal;overflow-wrap:break-word}
+.st.meu .ring{background:var(--p-surface2);display:grid;place-items:center}
+.st.meu .ring b{font-size:22px;font-weight:300;color:var(--p-fg)}
+
+/* ───────── grade alta (Tá na Mídia, galeria do perfil) ───────── */
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 16px 16px}
+.gt{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;display:block;width:100%}
+.gt .sel{position:absolute;inset:auto 6px 6px;height:22px;border-radius:999px;background:rgba(2,6,23,.72);
+  backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;
+  gap:4px;font-size:10px;font-weight:800;color:#fff;padding:0 6px}
+.gt .sel svg{width:11px;height:11px;flex-shrink:0}
+.gt .sel span{white-space:nowrap}
+
+/* ───────── perfis ───────── */
+.perfilCards{display:grid;gap:10px;padding:0 16px 16px}
+.pc{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--p-surface);
+  border:1px solid var(--p-line);text-align:left;min-height:44px}
+.pc .av{width:48px;height:48px;border-radius:50%;flex-shrink:0}
+.pc .mt{flex:1;min-width:0}
+.pc b{display:block;font-size:14px}
+.pc b span{white-space:normal;overflow-wrap:break-word}
+.pc small{display:block;color:var(--p-muted);font-size:11.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;
+  border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap}
+.btn svg{width:17px;height:17px;flex-shrink:0}
+.btn.pri{background:var(--p-accent);color:var(--p-accent-fg)}
+.btn.sec{background:var(--p-surface2);color:var(--p-fg)}
+.btn.ok{background:transparent;border:1px solid var(--p-line);color:var(--p-muted)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+/* ───────── camadas por cima (folhas) ───────── */
+.scrim{position:absolute;inset:0;z-index:40;background:rgba(2,6,23,.6);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .22s}
+.scrim.on{opacity:1;pointer-events:auto}
+.folha{position:absolute;inset:auto 0 0;z-index:41;max-height:78%;display:flex;flex-direction:column;
+  background:var(--p-surface);border-radius:28px 28px 0 0;border-top:1px solid var(--p-line);
+  transform:translateY(102%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.folha.on{transform:none}
+.pegaFolha{width:44px;height:5px;border-radius:999px;background:var(--p-surface2);margin:10px auto 2px;flex-shrink:0}
+.folhaTopo{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;flex-shrink:0}
+.folhaTopo h2{margin:0;font-size:16px;font-weight:800;flex:1;min-width:0}
+.folhaTopo .x{width:40px;height:40px;border-radius:50%;background:var(--p-surface2);display:grid;place-items:center;flex-shrink:0}
+.folhaTopo .x svg{width:17px;height:17px}
+.folhaBody{overflow-y:auto;padding:0 0 26px;overscroll-behavior:contain}
+.cm{display:flex;gap:12px;padding:12px 16px;border-top:1px solid var(--p-line)}
+.cm:first-child{border-top:0}
+.cm .av{width:42px;height:42px;border-radius:12px;flex-shrink:0}
+.cm .mt{min-width:0;flex:1}
+.cm b{font-size:13px;display:flex;align-items:center;gap:4px}
+.cm p{margin:3px 0 7px;font-size:12.5px;color:var(--p-fg);line-height:1.5}
+.cm .pe2{display:flex;align-items:center;gap:8px}
+.cm .resp{height:32px;padding:0 10px;border-radius:10px;background:var(--p-surface2);font-size:11.5px;font-weight:800;
+  display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.cm .resp svg{width:13px;height:13px}
+.cm .qd{margin-left:auto;color:var(--p-muted);font-size:11px;font-weight:700}
+.campo{display:flex;gap:8px;align-items:center;padding:10px 16px 14px;border-top:1px solid var(--p-line);flex-shrink:0}
+.campo .av{width:34px;height:34px;border-radius:50%;flex-shrink:0}
+.campo input{flex:1;min-width:0;height:40px;border-radius:999px;border:1px solid var(--p-line);background:var(--p-bg);
+  color:var(--p-fg);padding:0 14px;font:inherit;font-size:13px}
+.campo .env{width:40px;height:40px;border-radius:50%;background:var(--p-accent);color:var(--p-accent-fg);display:grid;place-items:center;flex-shrink:0}
+.campo .env svg{width:17px;height:17px}
+.opcao{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 16px;min-height:52px}
+.opcao:hover{background:var(--p-surface2)}
+.opcao .av{width:40px;height:40px;border-radius:50%;flex-shrink:0}
+.opcao .av svg{width:18px;height:18px}
+.opcao .mt{flex:1;min-width:0}
+.opcao b{display:block;font-size:13.5px;white-space:normal;overflow-wrap:break-word}
+.opcao small{display:block;color:var(--p-muted);font-size:11.5px}
+.opcao .marca{width:20px;height:20px;flex-shrink:0;color:var(--p-accent)}
+.secLabel{padding:14px 16px 4px;color:var(--p-muted);font-size:11.5px;font-weight:800}
+.selinhoFolha{width:14px;height:14px;vertical-align:-2px;margin-right:4px;color:var(--p-accent)}
+.folhaBody .sub b{color:var(--p-accent)}
+
+/* ───────── a tela do post ───────── */
+/* Onde sobra espaço, o selo vira frase: o número pequeno dito com todas as letras. */
+.linhaReais{display:flex;align-items:center;gap:6px;width:100%;margin-top:14px;padding:10px 12px;
+  min-height:44px;border-radius:14px;background:rgba(149,122,248,.1);border:1px solid rgba(149,122,248,.3);
+  color:var(--p-fg);font-size:12.5px;font-weight:700;text-align:left}
+.linhaReais svg{width:16px;height:16px;flex-shrink:0;color:var(--p-accent)}
+.linhaReais b{color:var(--p-accent);font-weight:900}
+.linhaReais .de{margin-left:auto;color:var(--p-muted);font-weight:700}
+.linhaReais .chev{width:14px;height:14px;color:var(--p-muted)}
+.molduraPost{position:relative;aspect-ratio:1/1;background:var(--p-surface2);overflow:hidden}
+.molduraPost .foto{position:absolute;inset:0}
+.postCorpo{padding:12px 16px 24px}
+.legendaCheia{margin:10px 0 0;font-size:14px;line-height:1.6;white-space:pre-wrap}
+.postCorpo .tags{margin-top:8px}
+.acoesPost{position:static;transform:none;width:auto;margin-top:14px;padding:0;
+  grid-auto-flow:column;justify-content:start;justify-items:start;gap:2px;
+  background:none;backdrop-filter:none;border:0;border-radius:0;
+  -webkit-mask-image:none;mask-image:none}
+.acoesPost .aco{grid-auto-flow:column;align-items:center;justify-items:start;gap:7px;
+  min-width:44px;padding:0 14px 0 6px;color:var(--p-muted)}
+.acoesPost .aco[aria-pressed="true"]{color:var(--p-live)}
+.acoesPost .aco[data-ac="repostar"][aria-pressed="true"]{color:var(--p-green)}
+
+/* ───────── perfil único ───────── */
+.tela{position:absolute;inset:0;z-index:35;background:var(--p-bg);display:flex;flex-direction:column;
+  transform:translateX(102%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.tela.on{transform:none}
+.telaTopo{display:flex;align-items:center;gap:8px;height:56px;padding:0 8px;flex-shrink:0;border-bottom:1px solid var(--p-line)}
+.telaTopo .volta{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.telaTopo .volta svg{width:19px;height:19px}
+.telaTopo h2{margin:0;flex:1;min-width:0;font-size:15.5px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:break-word}
+.telaBody{flex:1;overflow-y:auto;padding-bottom:20px}
+.capa{position:relative;height:120px}
+.capa .fade{position:absolute;inset:auto 0 0;height:70%;background:linear-gradient(to top,var(--p-bg),transparent)}
+.cabPerfil{position:relative;z-index:1;display:grid;justify-items:center;gap:4px;margin-top:-46px;padding:0 16px}
+.cabPerfil .avG{width:96px;height:96px;border-radius:50%;padding:4px;background:var(--p-bg)}
+.cabPerfil .avG span{display:block;width:100%;height:100%;border-radius:50%}
+.cabPerfil h3{margin:8px 0 0;font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em;text-align:center}
+.cabPerfil .hd{color:var(--p-muted);font-size:12.5px;font-weight:700}
+.numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:16px 16px 0;padding:12px 0;
+  border-radius:18px;background:var(--p-surface);border:1px solid var(--p-line)}
+.numeros div{display:grid;justify-items:center;gap:2px;min-width:0;padding:0 4px}
+.numeros b{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+.numeros small{color:var(--p-muted);font-size:10.5px;font-weight:700;text-align:center}
+.numeros div + div{border-left:1px solid var(--p-line)}
+.acoesPerfil{display:flex;gap:8px;justify-content:center;padding:14px 16px 4px}
+.bio{margin:4px 16px 0;color:var(--p-muted);font-size:12.5px;line-height:1.55;text-align:center}
+.avisoLinha{display:flex;align-items:center;gap:8px;margin:12px 16px 0;padding:10px 12px;border-radius:14px;
+  background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28);color:#fca5a5;font-size:12px;font-weight:700}
+.avisoLinha svg{width:16px;height:16px;flex-shrink:0}
+
+/* vazio / erro — escritos sem mentir */
+.estado{display:grid;justify-items:center;gap:8px;padding:48px 28px;text-align:center}
+.estado .ic{width:52px;height:52px;border-radius:16px;background:var(--p-surface);display:grid;place-items:center}
+.estado .ic svg{width:24px;height:24px;color:var(--p-muted)}
+.estado b{font-size:14.5px}
+.estado p{margin:0;color:var(--p-muted);font-size:12.5px;max-width:30ch}
+
+.toast{position:absolute;left:16px;right:16px;bottom:92px;z-index:50;padding:11px 14px;border-radius:14px;
+  background:var(--p-fg);color:var(--p-bg);font-size:12.5px;font-weight:800;text-align:center;
+  opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+
+/* ───────── as notas ───────── */
+.notas{min-width:0}
+.segm{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--card);margin-bottom:18px}
+.segm button{padding:9px 16px;border-radius:999px;font-size:13px;font-weight:800;color:var(--muted)}
+.segm button[aria-pressed="true"]{background:var(--brand);color:#120a2e}
+.notas h2{font-size:13px;font-weight:900;letter-spacing:.02em;margin:26px 0 10px;color:var(--brand)}
+.notas h2:first-of-type{margin-top:0}
+.notas h3{font-size:14.5px;margin:18px 0 6px}
+.notas p{margin:0 0 10px;color:#c6cbda;max-width:72ch}
+.notas ul{margin:0 0 12px;padding-left:20px;color:#c6cbda;max-width:72ch}
+.notas li{margin-bottom:7px}
+.notas code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12.5px}
+.notas b.sim{color:#6ee7b7}
+.notas b.nao{color:#fca5a5}
+.tabela{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:13px;max-width:72ch}
+.tabela th,.tabela td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.tabela th{background:var(--card);font-weight:800;font-size:12px}
+.tabela td:first-child{width:30%;color:#fff;font-weight:700}
+.alerta{border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.08);border-radius:14px;padding:12px 14px;margin:0 0 14px;max-width:72ch}
+.alerta b{color:#fca5a5}
+.okbox{border:1px solid rgba(52,211,153,.3);background:rgba(52,211,153,.07);border-radius:14px;padding:12px 14px;margin:0 0 14px;max-width:72ch}
+.okbox b{color:#6ee7b7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <h1>Social <span>único</span></h1>
+    <p>Protótipo da fusão: a estrutura do app de referência (cartão de foto inteira, trilho de ações em vidro, pílula de identidade, grade alta, comentários em folha) desenhada com a identidade do Empire Hub — fundo azul-marinho, roxo do logo, Inter, títulos em itálico. Troque entre <b>hoje</b> e <b>fusão</b> para comparar.</p>
+  </header>
+
+  <div class="phoneShell">
+    <div class="phone">
+      <div class="screen" id="tela"></div>
+    </div>
+    <div class="deviceRow">
+      <button data-ver="antes" aria-pressed="false">Social de hoje</button>
+      <button data-ver="depois" aria-pressed="true">Social único (fusão)</button>
+    </div>
+  </div>
+
+  <div class="notas" id="notas"></div>
+</div>
+
+<script>
+/* ═══════════════ dados (vocabulário do Empire, não do app de referência) ═══════════════ */
+const G = [['#7c3aed','#22d3ee'],['#f43f5e','#7c2d12'],['#0ea5e9','#1e1b4b'],['#f59e0b','#be123c'],['#10b981','#064e3b'],['#ec4899','#4c1d95'],['#64748b','#0f172a'],['#eab308','#166534'],['#a855f7','#f97316'],['#14b8a6','#1e3a8a']];
+const grad = (k,ang) => `linear-gradient(${ang||150}deg,${G[k%10][0]},${G[k%10][1]})`;
+const REDES = { Instagram:'#e1306c', Twitter:'#1d9bf0', TikTok:'#25f4ee' };
+const ICONE_REDE = { Instagram:'instagram', Twitter:'twitter', TikTok:'tiktok' };
+
+/* quem o jogador pode ser: 2 artistas dele + 1 perfil de mídia que ele administra */
+const EUS = [
+  { nome:'Nova Valente', handle:'novavalente', rede:'Instagram', g:0, tipo:'artista' },
+  { nome:'Nova Valente', handle:'novavalente', rede:'Twitter',   g:0, tipo:'artista' },
+  { nome:'Lumi Ray',     handle:'lumiray',     rede:'Instagram', g:4, tipo:'artista' },
+  { nome:'Empire News',  handle:'empirenews',  rede:'Instagram', g:7, tipo:'midia' }
+];
+
+const POSTS = [
+  { a:'Nova Valente', h:'novavalente', g:0, rede:'Instagram', qd:'há 2 h', midia:'foto', foto:0,
+    t:'Três semanas de Vidro Quebrado no topo do Global 100. Isso é de vocês.',
+    tags:'#VidroQuebrado #Global100', l:4182, c:312, r:58, lj:9, curti:true },
+  { a:'Nova Valente', h:'novavalente', g:0, rede:'Instagram', qd:'há 3 h', midia:'foto', foto:6,
+    t:'Vou escrever porque hoje é o dia. Há um ano gravava Vidro Quebrado num quarto emprestado, com um microfone que falhava sempre no mesmo verso, e eu repetia aquele verso até a vizinha bater na parede. Ninguém queria a música. Três gravadoras disseram que não tinha refrão, que não ia tocar, que o público não ia entender. Eu também não entendia direito, mas entendia que era verdade, e verdade é a única coisa que eu sei fazer caber numa música. Hoje são três semanas no topo do Global 100. Não vou fingir que foi sorte e não vou fingir que foi só trabalho, porque foram as duas coisas e mais vocês, que ouviram quando não havia motivo nenhum pra ouvir. Obrigada a quem botou a música em playlist de madrugada, a quem mandou pro amigo, a quem cantou errado no ônibus e gravou mesmo assim. O próximo disco já está sendo escrito e ele é mais barulhento, mais bruto e menos educado, porque é isso que esse ano me ensinou a ser. Se você está aí no começo, sem refrão e sem ninguém, continua. A parede que a vizinha bate é plateia.',
+    tags:'#VidroQuebrado #UmAnoDepois', l:9120, c:1403, r:412, lj:23, curti:false },
+  { a:'Kai Moreau', h:'kaimoreau', g:1, rede:'Twitter', qd:'há 4 h', midia:'nenhuma',
+    t:'Coroa de Papel sai sexta às 21h. Sem clipe, sem teaser, sem nada. Só a música.',
+    mus:'Coroa de Papel', l:921, c:144, r:12, lj:6, curti:false },
+  { a:'Íris Sol', h:'irissol', g:2, rede:'TikTok', qd:'há 6 h', midia:'video', foto:5,
+    t:'Coreografia de Maré Alta. Marca quem vai errar.', tags:'#MaréAlta', l:12400, c:588, r:203, lj:14, curti:false },
+  { a:'Empire News', h:'empirenews', g:7, rede:'Instagram', qd:'há 8 h', midia:'foto', foto:3, selo:'Mídia',
+    t:'Capa do mês: quem domina o Global 100 em dezembro.', tags:'#EmpireNews', l:734, c:96, r:41, lj:0, curti:false },
+  { a:'Lumi Ray', h:'lumiray', g:4, rede:'Instagram', qd:'ontem', midia:'carrossel', foto:8, fotos:7,
+    t:'Bastidores de Ruído Branco, do primeiro take ao último.', tags:'#RuídoBranco', l:2056, c:187, r:33, lj:4, curti:false,
+    repostou:'Nova Valente' }
+];
+
+const COMENTARIOS = [
+  { n:'Dante Cruz', g:3, t:'Três semanas. Ninguém segurou isso esse mês, nem com playlist comprada.', qd:'há 15 min', artista:true },
+  { n:'Bia Kalli', g:6, t:'A ponte dessa música não sai da minha cabeça desde a estreia.', qd:'há 25 min', artista:true },
+  { n:'Oruã', g:9, t:'Parabéns! Quando sai o clipe?', qd:'há 1 h', artista:true }
+];
+
+const MIDIA = [
+  { v:'Billboard Empire', g:2 }, { v:'Rolling Stone BR', g:5 }, { v:'Empire News', g:7 },
+  { v:'Charts Diários', g:0 }, { v:'Pop Nacional', g:3 }, { v:'Som & Rua', g:4 }
+];
+
+const PERFIS = [
+  { n:'Nova Valente', h:'novavalente', g:0, s:'128,4 mil', seg:false, meu:true },
+  { n:'Kai Moreau', h:'kaimoreau', g:1, s:'96,2 mil', seg:true },
+  { n:'Íris Sol', h:'irissol', g:2, s:'74,8 mil', seg:false },
+  { n:'Empire News', h:'empirenews', g:7, s:'212,9 mil', seg:true, midia:true }
+];
+
+// Jogadores de verdade que curtiram — gente de carne e osso jogando, não o público
+// simulado que compõe o número grande.
+const QUEM_CURTIU = [
+  { n:'Dante Vilar', h:'dantevilar', g:3 },
+  { n:'Bia Antunes', h:'biaantunes', g:6 },
+  { n:'Rê Castanho', h:'recastanho', g:9 },
+  { n:'Kai Moreau', h:'kaimoreau', g:1 },
+  { n:'Íris Sol', h:'irissol', g:2 }
+];
+
+const NEWS = [
+  { t:'Vidro Quebrado completa três semanas no nº 1', s:'Charts · há 2 h', g:0 },
+  { t:'Kai Moreau anuncia Coroa de Papel para sexta', s:'Lançamentos · há 5 h', g:1 }
+];
+
+/* ═══════════════ ícones ═══════════════ */
+const I = {
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+  // Curtida de jogador de verdade: o mesmo coração, menor, com um ponto cheio de selo.
+  curtidaReal:'<path d="M18.4 6.4a4.7 4.7 0 0 0-6.6 0l-.9.9-.9-.9a4.7 4.7 0 0 0-6.6 6.6L10.9 21l7.5-7.9a4.7 4.7 0 0 0 0-6.7z"/><circle cx="19.6" cy="4.6" r="2.9" fill="currentColor" stroke="none"/>',
+  comment:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.9 9.9 0 0 1-2.8-.4L3 21l1.5-4.2A8.4 8.4 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>',
+  repost:'<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  share:'<path d="M4 12v8h16v-8"/><path d="M12 16V3"/><path d="M8 7l4-4 4 4"/>',
+  more:'<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',
+  /* os simbolos ORIGINAIS das ferramentas que o app ja usa (lucide Instagram, Twitter, Video) */
+  instagram:'<rect x="2" y="2" width="20" height="20" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.15" fill="currentColor" stroke="none"/>',
+  twitter:'<path d="M22 4.2c-.8.5-1.7.9-2.6 1.1a4 4 0 0 0-6.9 2.7v1A10.6 10.6 0 0 1 4 4.7s-4 9 5 13a11.6 11.6 0 0 1-7 1.9c9 5 20 0 20-11.5 0-.3 0-.6-.1-.8A7.8 7.8 0 0 0 22 4.2z"/>',
+  tiktok:'<rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="M16 11.3l5-3.3v8l-5-3.3z"/>',
+  check:'<path d="M20 6L9 17l-5-5"/>',
+  selo:'<path d="M12 2l2.4 2.1 3.2-.4 1 3 2.8 1.6-1.2 3 1.2 3-2.8 1.6-1 3-3.2-.4L12 22l-2.4-2.1-3.2.4-1-3L2.6 15.7l1.2-3-1.2-3 2.8-1.6 1-3 3.2.4z"/><path d="M8.6 12.2l2.3 2.3 4.5-4.6" stroke="#0b0620" stroke-width="2.4"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  chevD:'<path d="M6 9l6 6 6-6"/>',
+  volta:'<path d="M15 6l-6 6 6 6"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  mais:'<path d="M12 5v14M5 12h14"/>',
+  play:'<path d="M7 4l13 8-13 8z" fill="currentColor" stroke="none"/>',
+  sino:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  busca:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/>',
+  casa:'<path d="M3 10.5 12 3l9 7.5V21H3z"/>',
+  disco:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/>',
+  chat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.9 9.9 0 0 1-2.8-.4L3 21l1.5-4.2A8.4 8.4 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>',
+  tv:'<rect x="2.5" y="5" width="19" height="13" rx="2.5"/><path d="M8 21h8"/>',
+  pessoa:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+  env:'<path d="M4 12l16-8-6 16-3.2-6.4z"/>',
+  resp:'<path d="M10 4L3 11l7 7"/><path d="M3 11h11a7 7 0 0 1 7 7v2"/>',
+  foto:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5.5-5.5L21 19"/>',
+  alerta:'<path d="M12 3l9 16H3z"/><path d="M12 9v5M12 17h.01"/>',
+  jornal:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9h10M7 13h10M7 17h6"/>',
+  copias:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>'
+};
+const svg = (k,cls,w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.9}" stroke-linecap="round" stroke-linejoin="round" class="${cls||''}" aria-hidden="true">${I[k]}</svg>`;
+const seloSvg = cls => `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" class="${cls||'selo'}" aria-hidden="true">${I.selo}</svg>`;
+const num = n => n >= 1000 ? (n/1000).toFixed(1).replace('.',',').replace(',0','') + ' mil' : String(n);
+
+/* ═══════════════ estado ═══════════════ */
+const S = { versao:'depois', aba:'Feed', rede:'Todas', eu:0, tabbar:'social',
+            curtidas:{}, reposts:{}, segue:{}, expandido:{}, folha:null, telaAberta:null, offline:false };
+POSTS.forEach((p,i) => { S.curtidas[i] = p.curti; S.reposts[i] = false; });
+PERFIS.forEach(p => { S.segue[p.h] = !!p.seg; });
+
+const el = id => document.getElementById(id);
+const euAtual = () => EUS[S.eu];
+
+/* ═══════════════ voltar = tela anterior (a regra permanente do app) ═══════════════
+   Cada camada por cima empurra a PRÓPRIA entrada. O popstate fecha só a camada
+   cuja entrada saiu. Fechar pelo X chama history.back() se a entrada ainda é a
+   atual — nunca deixa entrada órfã. É o padrão do useHistoryOverlay. */
+const PILHA = [];
+function abrir(tipo, dado){
+  PILHA.push({ tipo, dado });
+  history.pushState({ ehSocial:true, n:PILHA.length }, '');
+  if (tipo === 'perfil' || tipo === 'post') S.telaAberta = { tipo, dado }; else S.folha = { tipo, dado };
+  render();
+}
+/** Trocar a camada de cima por outra, na MESMA entrada do histórico.
+ *  Fechar com `history.back()` e abrir em seguida não funciona: o `back` é assíncrono,
+ *  então o `pushState` do abrir acontece antes do popstate chegar — e o popstate derruba
+ *  o que acabou de abrir. Aqui a entrada é reaproveitada: um voltar fecha a camada nova
+ *  e devolve o feed, sem passar de novo pelo menu de onde ela veio. */
+function trocar(tipo, dado){
+  if (!PILHA.length) return abrir(tipo, dado);
+  PILHA[PILHA.length - 1] = { tipo, dado };
+  history.replaceState({ ehSocial:true, n:PILHA.length }, '');
+  if (tipo === 'perfil' || tipo === 'post') { S.folha = null; S.telaAberta = { tipo, dado }; }
+  else { S.telaAberta = null; S.folha = { tipo, dado }; }
+  render();
+}
+function fechar(){
+  if (!PILHA.length) return;
+  const st = history.state;
+  if (st && st.ehSocial && st.n === PILHA.length) { history.back(); return; }
+  popLocal();
+}
+function popLocal(){
+  const top = PILHA.pop();
+  if (!top) return;
+  if (top.tipo === 'perfil' || top.tipo === 'post') S.telaAberta = null; else S.folha = null;
+  render();
+}
+window.addEventListener('popstate', () => { if (PILHA.length) popLocal(); });
+
+function toast(t){
+  const d = document.createElement('div');
+  d.className = 'toast'; d.textContent = t; d.setAttribute('role','status');
+  el('tela').appendChild(d);
+  requestAnimationFrame(() => d.classList.add('on'));
+  setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 220); }, 2100);
+}
+
+/* ═══════════════ TELA: Social de hoje (como está no app) ═══════════════ */
+function hoje(){
+  const abas = ['Feed','Vídeos','Tá na Mídia','Perfis','News'];
+  const eu = euAtual();
+  const post = (p,i) => {
+    const acts = `<div style="display:flex;justify-content:space-between;gap:2px;max-width:300px;color:var(--p-muted);font-size:12.5px;margin-top:8px">
+      <button class="hojeAc" data-curtir="${i}" style="display:flex;align-items:center;gap:5px;min-height:40px;min-width:40px;padding:4px 6px;${S.curtidas[i]?'color:var(--p-live)':''}">${svg('heart')}<span>${num(p.l)}</span></button>
+      <button style="display:flex;align-items:center;gap:5px;min-height:40px;min-width:40px;padding:4px 6px" data-folha="comentarios" data-i="${i}">${svg('comment')}${num(p.c)}</button>
+      <button style="display:flex;align-items:center;gap:5px;min-height:40px;min-width:40px;padding:4px 6px">${svg('repost')}<span>${num(p.r)}</span></button>
+      <button style="display:flex;align-items:center;gap:5px;min-height:40px;min-width:40px;padding:4px 6px">${svg('share')}</button>
+      <button style="display:flex;align-items:center;gap:5px;min-height:40px;min-width:40px;padding:4px 6px" aria-label="Opções do post">${svg('more')}</button>
+    </div>`;
+    let media = '';
+    if (p.midia === 'foto' || p.midia === 'carrossel') media = `<div style="height:190px;border-radius:14px;margin-top:6px;background:${grad(p.foto)}"></div>`;
+    if (p.midia === 'video') media = `<div style="height:300px;width:200px;border-radius:14px;margin-top:6px;background:${grad(p.foto,170)};display:grid;place-items:center"><span style="width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.4);display:grid;place-items:center">${svg('play')}</span></div>`;
+    const mus = p.mus ? `<button style="display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin:6px 0 0;padding:8px;border-radius:12px;background:var(--p-surface)"><span style="width:40px;height:40px;border-radius:6px;background:${grad(2)}"></span><span style="font-size:12.5px"><b>${p.mus}</b><span style="display:block;color:var(--p-muted)">Ouvir no Catálogo</span></span></button>` : '';
+    return `<article style="padding:14px 16px;border-bottom:1px solid var(--p-line);display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px">
+      <span style="width:40px;height:40px;border-radius:50%;background:${grad(p.g)}"></span>
+      <div style="min-width:0">
+        <div style="display:flex;gap:6px;align-items:baseline;min-width:0"><b style="white-space:nowrap">${p.a}</b><small style="color:var(--p-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@${p.h} · ${p.rede} · ${p.qd}</small></div>
+        <p style="margin:3px 0 8px">${p.t}</p>${mus}${media}${acts}
+      </div></article>`;
+  };
+  return `<h1 class="ttl">Social</h1>
+    <button class="euPill" style="margin:0 16px 10px;max-width:calc(100% - 32px)" data-folha="eu">
+      <span class="av" style="background:${grad(eu.g)}"></span><span style="color:var(--p-muted);font-weight:700">Interagindo como</span><b>${eu.nome}</b>${svg('chevD','chev')}
+    </button>
+    <div class="fileiraWrap"><div class="fileira">${abas.map(a => `<button class="chip" aria-pressed="${S.aba===a}" data-aba="${a}">${a}</button>`).join('')}</div></div>
+    <div class="fileira" style="padding-top:0">${['Todas','Instagram','Twitter','TikTok'].map(r => `<button class="chip rede" aria-pressed="${S.rede===r}" data-rede="${r}">${r==='Todas'?'':`<i style="background:${REDES[r]}"></i>`}${r}</button>`).join('')}</div>
+    ${S.aba==='Feed' ? POSTS.map(post).join('') : `<div class="estado"><span class="ic">${svg('foto')}</span><b>${S.aba}</b><p>No app de hoje esta aba existe com o mesmo desenho de lista. A fusão muda o desenho, não a função.</p></div>`}
+    <div style="height:24px"></div>`;
+}
+
+/* ═══════════════ TELA: Social único (a fusão) ═══════════════ */
+function trilho(p,i,extra){
+  const curti = S.curtidas[i], rep = S.reposts[i];
+  const b = (ac,ic,txt,press,lab,extra) => `<button class="aco" data-ac="${ac}" data-i="${i}" ${press!==null?`aria-pressed="${press}"`:''} aria-label="${lab}">${svg(ic)}<span${txt==='0'?' class="zero"':''}>${txt}</span>${extra||''}</button>`;
+  return `<aside class="trilho">
+    ${b('curtir','heart',num(p.l + (curti?1:0) - (p.curti?1:0)),curti,
+        (curti?'Descurtir':'Curtir') + '. ' + num(p.l) + ' curtidas no total' + (p.lj?', ' + p.lj + ' de jogadores':''),
+        selinhoReal(p))}
+    ${b('comentar','comment',num(p.c),null,'Abrir comentários')}
+    ${b('repostar','repost',num(p.r + (rep?1:0)),rep,rep?'Desfazer repost':'Repostar')}
+    ${extra||''}
+  </aside>`;
+}
+/** Quantas daquelas curtidas vieram de jogador de verdade. Fica DENTRO do botão de
+ *  curtir, não como um quarto item do trilho: é a mesma informação, destrinchada, e o
+ *  trilho continua com três toques. Some quando o post não tem curtida de jogador —
+ *  um zero ali não diferencia nada, só ocupa espaço. */
+function selinhoReal(p){
+  if (!p.lj) return '';
+  return `<span class="reais">${svg('curtidaReal')}${num(p.lj)}</span>`;
+}
+
+/** O ⋯ do post. Compartilhar, que era o quarto botão do trilho, vive dentro dele. */
+function botaoMais(i){
+  return `<button class="maisPost" data-ac="mais" data-i="${i}" aria-label="Opções do post">${svg('more')}</button>`;
+}
+/** O selo com o símbolo original da rede, por cima do avatar. */
+function seloRede(rede){
+  return `<i class="redeSelo" style="--rede-cor:${REDES[rede]}" aria-hidden="true">${svg(ICONE_REDE[rede])}</i>`;
+}
+function cartao(p,i){
+  const alta = p.midia !== 'nenhuma';
+  const autor = `<button class="autor" data-perfil="${p.h}">
+      <span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span>
+      <span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span>
+    </button>`;
+  // No cartão de foto a legenda vem sozinha (duas linhas, sem reticência); as hashtags
+  // aparecem no post aberto. No cartão de texto, onde o texto É o post, sai tudo.
+  const legenda = `<p class="legenda">${p.t}</p>`;
+  const legendaCheia = `${legenda}${p.tags?`<p class="tags">${p.tags}</p>`:''}`;
+  const repostou = p.repostou ? `<p class="repostou">${svg('repost')}${p.repostou} repostou</p>` : '';
+
+  if (!alta){
+    const mus = p.mus ? `<button class="anexo" data-toast="Abre a música no Catálogo"><span class="cv" style="background:${grad(2)}"></span><span class="mt"><b>${p.mus}</b><small>Ouvir no Catálogo</small></span>${svg('chev','chev')}</button>` : '';
+    return `<article class="po rente">
+      ${repostou}${autor}${legendaCheia}${mus}${trilho(p,i,botaoMais(i))}</article>`;
+  }
+  const conta = p.midia === 'carrossel' ? `<span class="conta">1/${p.fotos}</span>` : '';
+  const play = p.midia === 'video' ? `<button class="playFull" data-toast="Abre o vídeo em tela cheia; um voltar fecha só ele" aria-label="Abrir vídeo em tela cheia"><span>${svg('play')}</span></button>` : '';
+  // Aberto, a legenda sai de cima da foto e vai inteira para a aba de baixo, em chão
+  // sólido. Fechado, ela volta às quatro linhas. A foto nunca fica debaixo de texto longo.
+  const aberto = !!S.expandido[i];
+  return `<article class="po alta${aberto?' aberto':''}">
+    <div class="midia">
+      <span class="foto" style="background:${grad(p.foto,165)}"></span><span class="veu"></span>
+      ${repostou}${conta}${play}${trilho(p,i)}
+      <div class="pe"><div class="linhaAutor">${autor}${botaoMais(i)}</div>
+        ${aberto ? '' : `${legenda}<button class="verMais" data-expandir="${i}" aria-expanded="false">mais</button>`}</div>
+    </div>
+    ${aberto ? `<div class="aba"><p class="legendaCheia">${p.t}</p>${p.tags?`<p class="tags">${p.tags}</p>`:''}
+      <button class="verMais" data-expandir="${i}" aria-expanded="true">menos</button></div>` : ''}</article>`;
+}
+function stories(){
+  const eu = euAtual();
+  const vistos = new Set();
+  const its = [{ meu:true }].concat(POSTS.filter(p => !vistos.has(p.a) && vistos.add(p.a)).slice(0,4)
+      .map(p => ({ n:p.a.split(' ')[0], g:p.g, novo:true })))
+    .concat([{ n:'Dante', g:3 },{ n:'Bia', g:6 }]);
+  return `<div class="stories" role="list">${its.map(s => s.meu
+    ? `<button class="st meu" role="listitem" aria-label="Publicar um story"><span class="ring"><b>+</b></span><small>Seu story</small></button>`
+    : `<button class="st ${s.novo?'novo':'visto'}" role="listitem" data-toast="Abre o story; um voltar fecha só ele"><span class="ring"><span style="background:${grad(s.g)}"></span></span><small>${s.n}</small></button>`).join('')}</div>`;
+}
+function fusao(){
+  const abas = ['Feed','Vídeos','Tá na Mídia','Perfis','News'];
+  const eu = euAtual();
+  let corpo = '';
+
+  if (S.offline){
+    corpo = `<div class="estado"><span class="ic">${svg('alerta')}</span><b>Não deu para carregar o feed</b>
+      <p>A conexão caiu no meio. Nada foi perdido: o que você escreveu continua aqui.</p>
+      <button class="btn pri" data-religar>Tentar de novo</button></div>`;
+  } else if (S.aba === 'Feed'){
+    const lista = S.rede === 'Todas' ? POSTS : POSTS.filter(p => p.rede === S.rede);
+    corpo = stories() + (lista.length
+      ? lista.map((p) => cartao(p, POSTS.indexOf(p))).join('')
+      : `<div class="estado"><span class="ic">${svg('foto')}</span><b>Nada em ${S.rede} ainda</b><p>Quando alguém que você segue postar nessa rede, aparece aqui.</p></div>`);
+  } else if (S.aba === 'Vídeos'){
+    corpo = POSTS.filter(p => p.midia === 'video').concat([{ a:'Lumi Ray', h:'lumiray', g:4, rede:'TikTok', qd:'há 1 d', midia:'video', foto:8, t:'Ensaio de Ruído Branco.', l:3900, c:88, r:14 }])
+      .map((p,k) => `<article class="po alta"><div class="midia" style="height:470px">
+        <span class="foto" style="background:${grad(p.foto,172)}"></span><span class="veu"></span>
+        ${trilho(p, POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}
+        <div class="pe"><div class="linhaAutor"><button class="autor" data-perfil="${p.h}"><span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span><span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button>${botaoMais(POSTS.indexOf(p) >= 0 ? POSTS.indexOf(p) : 2)}</div><p class="legenda">${p.t}</p></div></div></article>`).join('');
+  } else if (S.aba === 'Tá na Mídia'){
+    corpo = `<p class="sub">Tudo o que a imprensa do jogo publicou sobre os seus artistas. O selo embaixo diz o veículo.</p>
+      <div class="grade">${MIDIA.concat(MIDIA.slice(0,3)).map((m,k) => `<button class="gt" data-toast="Abre a matéria de ${m.v}" style="background:${grad(m.g,160)}"><span class="sel">${svg('jornal')}<span>${m.v}</span></span></button>`).join('')}</div>`;
+  } else if (S.aba === 'Perfis'){
+    corpo = `<p class="sub">Os perfis do jogo, com o número de seguidores que a tabela de pesos calcula.</p>
+      <div class="perfilCards">${PERFIS.map(p => `<div class="pc">
+        <button class="autor" data-perfil="${p.h}" style="flex:1;min-width:0;min-height:0"><span class="av" style="width:48px;height:48px;background:${grad(p.g)}"></span>
+          <span class="nm"><b><span>${p.n}</span>${seloSvg()}</b><small>@${p.h} · ${p.s} seguidores</small></span></button>
+        ${p.meu ? `<span class="btn ok">É você</span>`
+          : p.midia ? `<span class="btn ok" title="Perfil de mídia não segue nem é seguido como artista">Mídia</span>`
+          : `<button class="btn ${S.segue[p.h]?'sec':'pri'}" data-seguir="${p.h}">${S.segue[p.h]?'Seguindo':'Seguir'}</button>`}
+      </div>`).join('')}</div>`;
+  } else {
+    corpo = `<div style="padding:0 16px 16px;display:grid;gap:12px">${NEWS.map((n,k) => `<button class="po alta" style="height:200px;margin:0;display:block;text-align:left" data-toast="Abre a notícia">
+      <span class="foto" style="background:${grad(n.g,160)}"></span><span class="veu"></span>
+      <span class="pe" style="inset:auto 16px 0 0"><b style="display:block;font-size:16px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em;line-height:1.15">${n.t}</b><small style="display:block;margin-top:6px;color:rgba(255,255,255,.82);font-size:11.5px;font-weight:700">${n.s}</small></span></button>`).join('')}</div>`;
+  }
+
+  return `<h1 class="ttl">Social</h1>
+    <div class="fileiraWrap"><div class="fileira">${abas.map(a => `<button class="chip" aria-pressed="${S.aba===a}" data-aba="${a}">${a}</button>`).join('')}</div></div>
+    ${S.aba==='Feed' || S.aba==='Vídeos' ? `<div class="fileira" style="padding-top:0"><button class="chip rede" data-folha="redes" aria-label="Filtrar por rede. Agora: ${S.rede==='Todas'?'todas as redes':S.rede}">${S.rede==='Todas'?'':`<i class="icRede" style="color:${REDES[S.rede]}">${svg(ICONE_REDE[S.rede])}</i>`}${S.rede==='Todas'?'Todas as redes':S.rede}${svg('chevD','chev')}</button></div>` : ''}
+    ${corpo}<div style="height:16px"></div>`;
+}
+
+/* ═══════════════ folhas ═══════════════ */
+function folhaComentarios(i){
+  const p = POSTS[i], eu = euAtual();
+  return `<div class="folha on">
+    <span class="pegaFolha" aria-hidden="true"></span>
+    <div class="folhaTopo"><h2>Comentários · ${num(p.c)}</h2><button class="x" data-fechar aria-label="Fechar comentários">${svg('x')}</button></div>
+    <div class="folhaBody">${COMENTARIOS.map(c => `<div class="cm">
+      <span class="av" style="background:${grad(c.g)}"></span>
+      <div class="mt"><b>${c.n}${c.artista?seloSvg():''}</b><p>${c.t}</p>
+        <div class="pe2"><button class="resp" data-toast="Responder a ${c.n}">${svg('resp')}Responder</button><span class="qd">${c.qd}</span></div></div>
+    </div>`).join('')}</div>
+    <div class="campo"><span class="av" style="background:${grad(eu.g)}"></span>
+      <input placeholder="Comentar como ${eu.nome}…" aria-label="Escrever comentário">
+      <button class="env" data-toast="Comentário publicado" aria-label="Publicar comentário">${svg('env')}</button></div>
+  </div>`;
+}
+function folhaEu(){
+  const porTipo = { artista:EUS.filter(e => e.tipo==='artista'), midia:EUS.filter(e => e.tipo==='midia') };
+  const linha = (e) => { const idx = EUS.indexOf(e); return `<button class="opcao" data-eu="${idx}">
+      <span class="av" style="background:${grad(e.g)}"></span>
+      <span class="mt"><b>${e.nome}</b><small>@${e.handle} · ${e.rede}</small></span>
+      ${S.eu===idx?svg('check','marca'):''}</button>`; };
+  return `<div class="folha on">
+    <span class="pegaFolha" aria-hidden="true"></span>
+    <div class="folhaTopo"><h2>Interagindo como</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
+    <div class="folhaBody">
+      <p class="sub" style="margin:0 16px 4px">Tudo o que você curtir, comentar, repostar ou publicar sai em nome de quem estiver marcado aqui.</p>
+      <p class="secLabel">Seus artistas</p>${porTipo.artista.map(linha).join('')}
+      <p class="secLabel">Perfis de mídia que você administra</p>${porTipo.midia.map(linha).join('')}
+      <p class="sub" style="margin:12px 16px 0">Perfil de mídia publica e comenta, mas não segue ninguém.</p>
+    </div></div>`;
+}
+/** O formulário de publicar. O aviso do limite aparece enquanto a pessoa escreve, não
+ *  depois de publicar: ela decide se corta ou se aceita que o feed mostre quatro linhas. */
+// Medido, não chutado: em tela de 320 px cabem 132 caracteres nas quatro linhas da
+// legenda; em 390 px cabem 178; em 430 px, 203. O aviso usa o piso (a tela mais
+// estreita), pra nunca prometer o que a tela pequena não entrega.
+const LIMITE_LEGENDA = 130;
+function folhaNovo(){
+  const eu = euAtual();
+  return `<div class="folha on">
+    <span class="pegaFolha" aria-hidden="true"></span>
+    <div class="folhaTopo"><h2>Novo post</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
+    <div class="folhaBody">
+      <button class="opcao" data-folha="eu" style="margin-bottom:6px">
+        <span class="av" style="background:${grad(eu.g)}">${seloRede(eu.rede)}</span>
+        <span class="mt"><b>${eu.nome}</b><small>Publicando como este perfil · trocar</small></span>${svg('chev','marca')}</button>
+      <textarea class="campoLegenda" data-legenda placeholder="Escreva a legenda do post."></textarea>
+      <p class="contaLegenda" data-conta>0 caracteres</p>
+      <div class="avisoLegenda" data-aviso>
+        <b>Passou das 130 que cabem no feed.</b>
+        <p>Quem passar o olho vê as quatro primeiras linhas e um <b>mais</b>. Tocando nele, o cartão cresce e mostra a legenda inteira em chão sólido, embaixo da foto — por mais longa que ela seja. Nada se perde, nem leva a lugar nenhum: abre e fecha ali mesmo.</p>
+      </div>
+      <button class="btn pri" style="width:100%;margin-top:14px" data-toast="Publicaria o post">Publicar</button>
+    </div></div>`;
+}
+
+/** Quem curtiu de verdade: os jogadores, com nome e @. O número grande do post é o
+ *  público do jogo; esta lista é gente. */
+function folhaCurtidas(i){
+  const p = POSTS[i], quem = QUEM_CURTIU.slice(0, Math.min(p.lj, QUEM_CURTIU.length));
+  const resto = p.lj - quem.length;
+  return `<div class="folha on">
+    <span class="pegaFolha" aria-hidden="true"></span>
+    <div class="folhaTopo"><h2>Quem curtiu de verdade</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
+    <div class="folhaBody">
+      <p class="sub" style="margin:0 0 10px">${svg('curtidaReal','selinhoFolha')}<b>${p.lj}</b> de ${num(p.l)} curtidas vieram de jogadores. O resto é o público do jogo.</p>
+      ${quem.map(q => `<button class="opcao" data-perfil="${q.h}" data-navega="1">
+        <span class="av" style="background:${grad(q.g)}"></span>
+        <span class="mt"><b>${q.n}</b><small>@${q.h}</small></span>${svg('chev','marca')}</button>`).join('')}
+      ${resto > 0 ? `<p class="sub" style="margin:10px 0 0">e mais ${resto} ${resto === 1 ? 'jogador' : 'jogadores'}.</p>` : ''}
+    </div></div>`;
+}
+
+/** Folha Redes: a mesma que o app de hoje já tem, com o símbolo original de cada rede. */
+function folhaRedes(){
+  const it = (r) => `<button class="opcao" data-rede="${r}">
+    <span class="av" style="background:var(--p-surface2);display:grid;place-items:center;color:${r==='Todas'?'var(--p-fg)':REDES[r]}">${r==='Todas'?svg('busca'):svg(ICONE_REDE[r])}</span>
+    <span class="mt"><b>${r==='Todas'?'Todas as redes':r}</b></span>${S.rede===r?svg('check','marca'):''}</button>`;
+  return `<div class="folha on">
+    <span class="pegaFolha" aria-hidden="true"></span>
+    <div class="folhaTopo"><h2>Redes</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
+    <div class="folhaBody">${['Todas','Instagram','Twitter','TikTok'].map(it).join('')}</div></div>`;
+}
+
+function folhaMais(i){
+  const p = POSTS[i], meu = p.h === euAtual().handle;
+  const it = (ic,t,extra) => `<button class="opcao" ${extra||''}><span class="av" style="background:var(--p-surface2);display:grid;place-items:center">${svg(ic)}</span><span class="mt"><b>${t}</b></span></button>`;
+  return `<div class="folha on">
+    <span class="pegaFolha" aria-hidden="true"></span>
+    <div class="folhaTopo"><h2>Post de ${p.a}</h2><button class="x" data-fechar aria-label="Fechar">${svg('x')}</button></div>
+    <div class="folhaBody">
+      ${p.lj ? it('curtidaReal','Quem curtiu de verdade · '+p.lj,`data-folha="curtidas" data-i="${i}" data-navega="1"`) : ''}
+      ${it('foto','Abrir o post','data-post="'+i+'" data-navega="1"')}
+      ${it('share','Compartilhar','data-toast="Abre o compartilhar do sistema"')}
+      ${it('copias','Copiar link do post','data-toast="Link copiado"')}
+      ${it('pessoa','Ver perfil de @'+p.h,`data-perfil="${p.h}" data-navega="1"`)}
+      ${meu ? it('alerta','Excluir post','data-toast="Excluir pede confirmação"') : it('alerta','Denunciar post','data-toast="Denúncia enviada à moderação"')}
+    </div></div>`;
+}
+
+/** A tela do post: a foto no recorte padrão que o jogador envia (quadrado, 1080×1080,
+ *  o mesmo de `useImageCrop` no composer de hoje) e a legenda inteira embaixo, em chão
+ *  sólido. É aqui que a legenda longa vive — nunca por cima da imagem. */
+function telaPost(i){
+  const p = POSTS[i], curti = S.curtidas[i], rep = S.reposts[i];
+  const b = (ac,ic,txt,press,lab,extra) => `<button class="aco" data-ac="${ac}" data-i="${i}" ${press!==null?`aria-pressed="${press}"`:''} aria-label="${lab}">${svg(ic)}<span>${txt}</span>${extra||''}</button>`;
+  return `<section class="tela on">
+    <div class="telaTopo"><button class="volta" data-fechar aria-label="Voltar">${svg('volta')}</button>
+      <h2>Post de ${p.a}</h2><button class="volta" data-ac="mais" data-i="${i}" aria-label="Opções do post">${svg('more')}</button></div>
+    <div class="telaBody">
+      <div class="molduraPost"><span class="foto" style="background:${grad(p.foto,165)}"></span>
+        ${p.midia === 'carrossel' ? `<span class="conta">1/${p.fotos}</span>` : ''}</div>
+      <div class="postCorpo">
+        <div class="linhaAutor">${`<button class="autor" data-perfil="${p.h}">
+          <span class="av" style="background:${grad(p.g)}">${seloRede(p.rede)}</span>
+          <span class="nm"><b><span>${p.a}</span>${seloSvg()}</b><small>@${p.h} · ${p.qd}</small></span></button>`}</div>
+        <p class="legendaCheia">${p.t}</p>
+        ${p.tags?`<p class="tags">${p.tags}</p>`:''}
+        ${p.lj ? `<button class="linhaReais" data-folha="curtidas" data-i="${i}">
+          ${svg('curtidaReal')}<b>${p.lj}</b> ${p.lj === 1 ? 'jogador curtiu de verdade' : 'jogadores curtiram de verdade'}
+          <span class="de">de ${num(p.l)} no total</span>${svg('chev','chev')}</button>` : ''}
+        <div class="trilho acoesPost">
+          ${b('curtir','heart',num(p.l + (curti?1:0) - (p.curti?1:0)),curti,curti?'Descurtir':'Curtir',selinhoReal(p))}
+          ${b('comentar','comment',num(p.c),null,'Abrir comentários')}
+          ${b('repostar','repost',num(p.r + (rep?1:0)),rep,rep?'Desfazer repost':'Repostar')}
+        </div>
+      </div>
+    </div></section>`;
+}
+
+/* ═══════════════ perfil único ═══════════════ */
+function telaPerfil(h){
+  const p = PERFIS.find(x => x.h === h) || { n:h, h, g:0, s:'—' };
+  const meu = !!p.meu, midia = !!p.midia, segue = S.segue[h];
+  return `<section class="tela on">
+    <div class="telaTopo"><button class="volta" data-fechar aria-label="Voltar">${svg('volta')}</button>
+      <h2>${p.n}</h2><button class="volta" data-toast="Opções do perfil" aria-label="Opções">${svg('more')}</button></div>
+    <div class="telaBody">
+      <div class="capa" style="background:${grad(p.g,150)}"><span class="fade"></span></div>
+      <div class="cabPerfil">
+        <span class="avG" style="background:var(--p-bg)"><span style="background:${grad(p.g)}"></span></span>
+        <h3>${p.n}</h3><span class="hd">@${p.h} · Instagram</span>
+      </div>
+      <div class="numeros">
+        <div><b>${p.s}</b><small>Seguidores</small></div>
+        <div><b>${midia?'—':'312'}</b><small>Seguindo</small></div>
+        <div><b>${midia?'184':'48'}</b><small>Publicações</small></div>
+      </div>
+      ${midia ? `<p class="bio">Perfil de mídia. Publica matérias e comenta, mas não segue artistas.</p>`
+        : `<p class="bio">Cantora da King &amp; Queen. Três semanas no topo do Global 100 com Vidro Quebrado.</p>`}
+      <div class="acoesPerfil">
+        ${meu ? `<button class="btn sec" data-toast="Abre Configurar meus perfis">Editar perfil</button>`
+          : midia ? `<button class="btn sec" disabled title="Perfil de mídia não é seguido como artista">Seguir</button>`
+          : `<button class="btn ${segue?'sec':'pri'}" data-seguir="${h}">${segue?'Seguindo':'Seguir'}</button>`}
+        <button class="btn sec" data-toast="Abre a mensagem direta" aria-label="Mandar mensagem">${svg('env')}</button>
+      </div>
+      <div class="fileira" style="margin-top:16px">${['Publicações','Vídeos','Marcações'].map((t,k) => `<button class="chip" aria-pressed="${k===0}" data-toast="Aba ${t}">${t}</button>`).join('')}</div>
+      <div class="grade">${[0,1,2,3,4,5].map(k => `<button class="gt" data-toast="Abre a publicação" style="background:${grad(p.g+k+1,160)}"><span class="sel">${svg('heart')}<span>${num([4182,2056,921,734,588,312][k])}</span></span></button>`).join('')}</div>
+    </div></section>`;
+}
+
+/* ═══════════════ render ═══════════════ */
+function render(){
+  const eu = euAtual();
+  const abaAtiva = S.tabbar;
+  const topo = `<header class="topo">
+    <span class="logo" aria-hidden="true"></span><span class="beta">BETA</span>
+    <button class="topoIc sino" data-toast="Abre as notificações" aria-label="Notificações">${svg('sino')}<i></i></button>
+    <button class="topoIc" data-toast="Abre a busca" aria-label="Buscar">${svg('busca')}</button>
+    ${S.versao === 'depois' ? `<button class="topoIc publicar" data-folha="novo" aria-label="Publicar como ${eu.nome}">${svg('mais',null,2.2)}</button>` : ''}
+    ${S.versao === 'depois' ? `<button class="euPill" data-folha="eu" style="--eu-cor:${G[eu.g][0]}" aria-label="Interagindo como ${eu.nome}, trocar">
+        <span class="av" style="background:${grad(eu.g)}">${seloRede(eu.rede)}</span><b>${eu.nome.split(' ')[0]}</b>${svg('chevD','chev')}</button>` : ''}
+  </header>`;
+  const tabs = [['casa','Início','inicio'],['disco','Catálogo','catalogo'],['chat','Social','social'],['tv','TV','tv'],['pessoa','Império','imperio']];
+  const tabbar = `<nav class="tabbar">${tabs.map(([ic,l,k]) => `<button aria-pressed="${abaAtiva===k}" data-toast="${k==='social'?'Você já está no Social':'Abre '+l}">${svg(ic)}<span>${l}</span></button>`).join('')}</nav>`;
+  const mais = '';
+
+  el('tela').innerHTML = topo
+    + `<main class="corpo">${S.versao === 'antes' ? hoje() : fusao()}</main>`
+    + mais + tabbar
+    + `<div class="scrim ${S.folha?'on':''}" data-fechar></div>`
+    + (S.folha ? (S.folha.tipo === 'comentarios' ? folhaComentarios(S.folha.dado)
+               : S.folha.tipo === 'eu' ? folhaEu()
+               : S.folha.tipo === 'redes' ? folhaRedes()
+               : S.folha.tipo === 'novo' ? folhaNovo()
+               : S.folha.tipo === 'curtidas' ? folhaCurtidas(S.folha.dado) : folhaMais(S.folha.dado)) : '')
+    + (S.telaAberta ? (S.telaAberta.tipo === 'post' ? telaPost(S.telaAberta.dado) : telaPerfil(S.telaAberta.dado)) : '');
+  notas();
+  medirLegendas();
+}
+
+/** Quem decide se aparece o "mais" é o navegador depois de pintar, não uma contagem
+ *  de caracteres: a mesma legenda cabe em telas largas e não cabe em telas estreitas. */
+function medirLegendas(){
+  document.querySelectorAll('.po.alta .legenda').forEach(l => {
+    const pe = l.closest('.pe');
+    if (pe) pe.classList.toggle('temMais', l.scrollHeight > l.clientHeight + 1);
+  });
+}
+
+/* ═══════════════ eventos ═══════════════ */
+el('tela').addEventListener('input', e => {
+  const t = e.target.closest('[data-legenda]');
+  if (!t) return;
+  const n = t.value.length, folha = t.closest('.folhaBody');
+  const conta = folha.querySelector('[data-conta]'), aviso = folha.querySelector('[data-aviso]');
+  conta.textContent = (n === 1 ? '1 caractere' : n + ' caracteres') + ' · ' + LIMITE_LEGENDA + ' cabem no feed';
+  conta.classList.toggle('passou', n > LIMITE_LEGENDA);
+  aviso.classList.toggle('on', n > LIMITE_LEGENDA);
+});
+
+el('tela').addEventListener('click', e => {
+  const b = e.target.closest('button,[data-fechar]');
+  if (!b) return;
+  if (b.hasAttribute('data-fechar')) { fechar(); return; }
+  if (b.dataset.aba) { S.aba = b.dataset.aba; render(); return; }
+  if (b.dataset.rede) { S.rede = b.dataset.rede; if (S.folha && S.folha.tipo === 'redes') fechar(); else render(); return; }
+  if (b.dataset.eu !== undefined) { S.eu = +b.dataset.eu; fechar(); toast('Agora você interage como ' + euAtual().nome); return; }
+  if (b.dataset.folha) {
+    const dado = b.dataset.i !== undefined ? +b.dataset.i : null;
+    (b.dataset.navega ? trocar : abrir)(b.dataset.folha, dado); return;
+  }
+  if (b.dataset.perfil) { (b.dataset.navega ? trocar : abrir)('perfil', b.dataset.perfil); return; }
+  if (b.dataset.post !== undefined) { (b.dataset.navega ? trocar : abrir)('post', +b.dataset.post); return; }
+  if (b.dataset.expandir !== undefined){
+    // Abrir e fechar não pode fazer o feed pular: a gente prende o topo do cartão
+    // onde ele estava e corrige a rolagem pela diferença.
+    const i = +b.dataset.expandir;
+    const antes = b.closest('.po')?.getBoundingClientRect().top ?? 0;
+    S.expandido[i] = !S.expandido[i];
+    render();
+    // `render` troca o innerHTML inteiro, então a rolagem volta a zero e o `.corpo`
+    // de antes vira um nó solto: tem de pegar o novo DEPOIS de renderizar.
+    const corpo = el('tela').querySelector('.corpo');
+    const depois = el('tela').querySelector(`[data-expandir="${i}"]`)?.closest('.po');
+    if (corpo && depois) corpo.scrollTop += depois.getBoundingClientRect().top - antes;
+    return;
+  }
+  if (b.dataset.seguir){
+    const h = b.dataset.seguir;
+    if (euAtual().tipo === 'midia') { toast('Perfil de mídia não segue artistas. Troque quem está interagindo.'); return; }
+    S.segue[h] = !S.segue[h]; render(); toast(S.segue[h] ? 'Seguindo @' + h : 'Deixou de seguir @' + h); return;
+  }
+  if (b.dataset.curtir !== undefined) { const i = +b.dataset.curtir; S.curtidas[i] = !S.curtidas[i]; render(); return; }
+  if (b.dataset.ac){
+    const i = +b.dataset.i, ac = b.dataset.ac;
+    if (ac === 'curtir') { S.curtidas[i] = !S.curtidas[i]; render(); return; }
+    if (ac === 'comentar') { abrir('comentarios', i); return; }
+    if (ac === 'repostar'){
+      if (euAtual().tipo === 'midia') { toast('Perfil de mídia não reposta. Troque quem está interagindo.'); return; }
+      S.reposts[i] = !S.reposts[i]; render();
+      toast(S.reposts[i] ? 'Repostado como ' + euAtual().nome + ' · sobe no feed' : 'Repost desfeito · volta para a posição antiga'); return;
+    }
+    if (ac === 'compartilhar') { toast('Link do post copiado'); return; }
+    if (ac === 'mais') { abrir('mais', i); return; }
+  }
+  if (b.hasAttribute('data-religar')) { S.offline = false; render(); toast('Feed carregado'); return; }
+  if (b.dataset.toast) { toast(b.dataset.toast); return; }
+});
+document.querySelectorAll('[data-ver]').forEach(btn => btn.addEventListener('click', () => {
+  S.versao = btn.dataset.ver; S.aba = 'Feed';
+  document.querySelectorAll('[data-ver]').forEach(o => o.setAttribute('aria-pressed', String(o === btn)));
+  while (PILHA.length) popLocal();
+  render();
+}));
+
+/* ═══════════════ as notas ═══════════════ */
+function notas(){
+  const n = el('notas');
+  if (n.dataset.v === S.versao) return;
+  n.dataset.v = S.versao;
+  n.innerHTML = `
+  <h2>O que é esta tela</h2>
+  <p>Uma proposta de <b>Social único</b>: uma tela só, em que a identidade de quem age fica no topo, as abas rolam, e o feed usa um cartão de duas densidades com o mesmo trilho de ações. Não é um tema novo: é a estrutura do app de referência vestida com os tokens que o Empire Hub já usa.</p>
+
+  <h2>Segunda rodada: o que o dono pediu em 10/12</h2>
+  <p>Quatro pedidos — menos botão, menos informação; texto sem reticência e mostrando o máximo possível; o Repostar que caía em cima do símbolo do Instagram; e não perder os símbolos originais das ferramentas que o app já usa.</p>
+  <table class="tabela">
+    <tr><th>Pedido</th><th>O que mudou</th></tr>
+    <tr><td>O Repostar em cima do Instagram</td><td>Era colisão de verdade: a pílula de rede e o aviso "X repostou" tinham a mesma coordenada (<code>top:14px;left:14px</code>). A pílula de texto saiu; o canto virou só do "X repostou".</td></tr>
+    <tr><td>Os símbolos originais</td><td>Eram bolinhas coloridas sem nome. Agora são os mesmos ícones do app de hoje (<code>Instagram</code>, <code>Twitter</code>, <code>Video</code> do lucide), na cor da marca, como selo no avatar — a rede aparece <b>uma vez</b> por cartão, em símbolo e não em palavra.</td></tr>
+    <tr><td>Botão demais</td><td>O trilho caiu de 5 toques para 3 (curtir, comentar, repostar). Compartilhar foi para dentro do ⋯, e o ⋯ saiu do trilho. Os quatro chips de rede viraram um só, que abre a folha Redes — a mesma que o app já tem. O botão flutuante de publicar subiu para a barra de cima: nada mais flutua por cima do conteúdo.</td></tr>
+    <tr><td>Informação demais</td><td>Saíram: a palavra "Instagram" em cada cartão, a decoração do trilho, as hashtags do cartão de foto (seguem no post aberto) e o selo de verificado da pílula de identidade, que agora mostra só o primeiro nome.</td></tr>
+    <tr><td>Texto sem reticência</td><td><b class="sim">Nenhuma reticência em lugar nenhum da fusão.</b> As onze que existiam saíram. Onde o texto não cabe numa linha, ele quebra e aparece inteiro; só a legenda do cartão de foto para em duas linhas, com corte limpo, sem "…" — e o post aberto mostra o resto.</td></tr>
+  </table>
+  <p>O que destravou o texto foi estrutural, não tipográfico: <b>o trilho de vidro custa 66&nbsp;px de largura</b>. Sobre uma foto isso é de graça. Num post de texto é largura que falta — era o que fazia o nome e o @ quebrarem em tela de 320&nbsp;px. Então o trilho fica em pé só onde é de graça (foto e vídeo) e deita embaixo do texto no post de texto, como no app de hoje. O cartão de texto ficou mais leve de quebra.</p>
+  <div class="okbox"><p><b>Uma escolha que vale revisar.</b> O "+" de publicar deixou de ser botão flutuante e virou ícone na barra de cima. Ganhou-se: nada cobre a legenda, e é um botão flutuante a menos. Perdeu-se: o alcance do polegar — no alto da tela é mais longe do que no canto de baixo. Se preferir o botão flutuante de volta, é uma linha.</p></div>
+
+  <h2>Terceira rodada: a legenda longa</h2>
+  <p>O pedido foi manter o desenho e avisar no formulário quando a legenda passar do limite. O desenho ficou. O número é que não fecha, e é melhor saber agora:</p>
+  <div class="alerta"><p><b>1024 caracteres não cabem por cima de uma foto. Em nenhuma tela.</b> Medido no próprio protótipo, nas quatro linhas que a legenda tem hoje: <b>132</b> caracteres cabem numa tela de 320&nbsp;px, <b>178</b> em 390&nbsp;px e <b>203</b> em 430&nbsp;px. Para 1024 caracteres caberem a 320&nbsp;px seriam <b>31 linhas</b> — cerca de 600&nbsp;px de texto, mais alto do que o cartão inteiro. O texto cobriria a foto por completo.</p></div>
+  <p>Então o aviso do formulário vale, só que o número dele é <b>130</b>, não 1024 — o piso da tela mais estreita, pra nunca prometer o que o celular pequeno não entrega. O contador aparece enquanto a pessoa escreve, e o aviso sobe no caractere 131.</p>
+  <h3>O que acontece com a legenda que passa</h3>
+  <ul>
+    <li>No feed, ela para em <b>quatro linhas cheias, com corte limpo</b> — sem reticência, como combinado — e ganha um <b>mais</b> embaixo.</li>
+    <li>O <b>mais</b> <b>estende o cartão ali mesmo</b>, o quanto for preciso: a foto continua inteira no lugar dela e a legenda sai de cima dela, indo completa para uma aba de chão sólido logo abaixo. Não leva a lugar nenhum, não tem limite de tamanho, e <b>menos</b> devolve o cartão ao que era.</li>
+    <li>Abrir e fechar <b>não faz o feed pular</b>: o topo do cartão fica preso onde estava e a rolagem é corrigida pela diferença.</li>
+    <li>Quem decide se o <b>mais</b> aparece é o navegador depois de pintar, não uma contagem: a mesma legenda cabe numa tela larga e não cabe numa estreita. Cartão de legenda curta não mostra <b>mais</b> nenhum.</li>
+    <li>A tela cheia do post continua existindo, agora pelo menu ⋯ (<b>Abrir o post</b>), com a foto no recorte padrão que o jogador envia — quadrado 1080&nbsp;×&nbsp;1080, o mesmo do composer de hoje. Um voltar fecha só ela.</li>
+  </ul>
+  <div class="okbox"><p><b>Conferido nas três larguras</b> (320, 390 e 1300&nbsp;px), com script: zero reticências no lado da fusão; dos cinco cartões de mídia, só o de legenda longa mostra <b>mais</b>; nenhum texto estourando a própria caixa; abre com os 1024 caracteres inteiros e <b>sem legenda nenhuma por cima da foto</b>; fecha e o <b>mais</b> volta; nenhum erro no console.</p></div>
+  <div class="okbox"><p><b>Quando eu trocaria de desenho.</b> Se a maior parte dos posts do jogo for de texto longo — anúncio, carta aberta, história — então o cartão certo é o outro: a foto numa moldura dentro do cartão e a legenda embaixo, completa, sem precisar tocar em nada. Esse formato não tem limite de caracteres e não precisa de aviso nenhum; em troca, o cartão fica mais alto e perde o efeito de foto sangrando até a borda. O que decide é o conteúdo real do seu jogo, não o desenho: se a legenda típica tiver menos de 130 caracteres, o que está aqui serve; se passar disso toda hora, o aviso vira barulho e é sinal de trocar.</p></div>
+
+  <h2>Quarta rodada: a curtida de jogador de verdade</h2>
+  <p>O número grande de um post é o público do jogo. Dentro dele há um número pequeno que é gente de carne e osso jogando — e esse vale mais. Ele ganhou <b>ícone próprio</b> e três níveis de detalhe, conforme o espaço.</p>
+  <table class="tabela">
+    <tr><th>Onde</th><th>Como aparece</th></tr>
+    <tr><td>No trilho, dentro do botão de curtir</td><td>O ícone e o número, um degrau menor, embaixo do total. <b>Não é um quarto botão</b>: é a mesma informação destrinchada, e o trilho continua com três toques.</td></tr>
+    <tr><td>Na tela do post</td><td>Vira frase: "<b>9</b> jogadores curtiram de verdade — de 4,2 mil no total". Toca e abre a lista.</td></tr>
+    <tr><td>No menu ⋯ e na folha</td><td>"Quem curtiu de verdade", com os nomes e os @ dos jogadores. De lá dá pra ir ao perfil de cada um.</td></tr>
+  </table>
+  <h3>Por que o ícone é esse</h3>
+  <p>Desenhei quatro e renderizei cada um a 48, 21 e 13&nbsp;px, porque o tamanho que importa é o menor. Um coração com uma pessoa desenhada dentro vira borrão a 13&nbsp;px; dois pontos dentro do coração viram um rosto; coração com cabeça e ombros ao lado some. O que sobreviveu foi o mais simples: <b>o mesmo coração do trilho, um pouco menor, com um ponto cheio de selo no canto de cima</b>. A 13&nbsp;px o coração continua coração e o ponto continua ponto. Ele usa o roxo da marca, que é a única cor do trilho ainda não ocupada — vermelho já é "eu curti" e verde já é "eu repostei".</p>
+  <div class="okbox"><p><b>O selo some quando o post não tem curtida de jogador</b> (o post da Empire News, por exemplo). Um zero ali não diferencia nada, só ocupa espaço.</p></div>
+  <h3>Um defeito que isso revelou</h3>
+  <p>Abrir a folha pelo menu ⋯ não funcionava: a camada abria e sumia no mesmo instante. O motivo é que fechar com <code>history.back()</code> é assíncrono — o <code>pushState</code> de abrir acontece antes do popstate chegar, e o popstate derruba o que acabou de abrir. A correção foi <b>trocar a camada de cima na mesma entrada do histórico</b> (<code>trocar()</code>, com <code>replaceState</code>) em vez de fechar e abrir. Vale para as três travessias do tipo: menu → perfil, menu → post, menu → quem curtiu. Um voltar fecha a camada nova e devolve o feed, sem passar de novo pelo menu.</p>
+  <div class="okbox"><p><b>Conferido por script:</b> cinco dos seis cartões mostram o selo (o sexto não tem curtida de jogador); todos os selos estão dentro do botão de curtir; todo trilho continua com exatamente três toques; a folha abre pelo menu e um voltar devolve o feed; nenhum erro no console. E tudo o que já passava continua passando nas três larguras — zero reticências, nada estourando a caixa, o <b>mais</b> abrindo com os 1024 caracteres sem legenda sobre a foto.</p></div>
+
+  <h2>A descoberta que torna a fusão legítima</h2>
+  <div class="okbox"><p><b>As duas paletas já são quase a mesma paleta, uma invertida.</b> A referência usa roxo <code>#7D50F0</code> e verde <code>#57CA8C</code>; o Empire Hub usa roxo <code>#957AF8</code> e verde <code>#34d399</code>. Dois graus de diferença no matiz. O que separa os dois não é a cor — é que a referência é clara e o app é escuro. Então a fusão não precisa de paleta nova: precisa de <b>tradução de claro para escuro</b>, e o vidro fosco fica melhor no escuro do que no claro.</p></div>
+  <p>A segunda descoberta: <b>o trilho vertical de ações já existe no app</b>, só que em um lugar só — a aba Vídeos, nos clipes de TikTok (<code>.reel .side</code>). A fusão não importa um padrão estrangeiro; ela promove um padrão que já é do app para o feed inteiro.</p>
+
+  <h2>O que veio de cada lado</h2>
+  <table class="tabela">
+    <tr><th>Peça</th><th>De onde veio e por quê</th></tr>
+    <tr><td>Cartão de foto inteira</td><td>Da referência. Mas <b>só quando o post tem imagem ou vídeo</b>: o Empire tem post de texto, post de Twitter com música anexada, carrossel de 10 fotos, Blackout. Um cartão que exige foto não carregaria isso.</td></tr>
+    <tr><td>Trilho em vidro, recortado</td><td>Da referência (o recorte côncavo é feito com <code>mask-composite</code>, não com imagem). Resolve um problema real de hoje: a fileira horizontal de ações aperta ícone e número lado a lado e estoura em tela estreita. Em pé, o número fica <b>embaixo</b> do ícone e não há pressão horizontal nenhuma.</td></tr>
+    <tr><td>Pílula de identidade no topo</td><td>Da referência (lá é só decoração: avatar, nome, selo). Aqui ela vira a <b>espinha da tela</b> — ver a seção abaixo.</td></tr>
+    <tr><td>Grade alta 3 colunas com selo embaixo</td><td>Da referência (lá o selo é o número de curtidas). Aqui o selo diz <b>o veículo</b> em Tá na Mídia e as curtidas na galeria do perfil, porque é essa a informação que importa em cada lugar.</td></tr>
+    <tr><td>Comentários em folha</td><td>Da referência: folha de 78%, pega, título com contagem, avatar de canto arredondado, chip Responder, horário à direita. Com a regra do app: <b>um voltar fecha só a folha</b>.</td></tr>
+    <tr><td>Aba recortada do "+"</td><td>Da referência, a silhueta. <b>Não</b> a barra flutuante dela — ver "o que eu não copiei".</td></tr>
+    <tr><td>Fundo, roxo, Inter, título em itálico</td><td>Do Empire Hub, sem mudar nada. A fonte Poppins da referência ficou de fora: a voz tipográfica do app é a dele.</td></tr>
+    <tr><td>Fotos como gradiente</td><td>Do protótipo que já existe. Nenhuma imagem da referência foi usada.</td></tr>
+  </table>
+
+  <h2>A ideia que nenhum app social tem</h2>
+  <p>No Instagram você é uma pessoa. Aqui <b>você é uma gravadora</b>: vários artistas, cada um em várias redes, mais os perfis de mídia que você administra. A pergunta mais perigosa da tela não é "o que postar" — é <b>"em nome de quem eu estou agindo agora"</b>. Errar isso faz a Nova Valente curtir o que a Empire News deveria ter curtido.</p>
+  <p>Então a pílula não é enfeite: ela <b>pinta o anel do avatar com a cor do artista</b>, o campo de comentário diz "Comentar como Nova Valente…", o "+" diz "Publicar como Nova Valente", e o trilho recusa repostar quando quem age é um perfil de mídia, explicando o motivo em vez de falhar calado. Toque na pílula para ver a folha, e repare que a cor do anel muda no topo quando você troca.</p>
+
+  <h2>O que eu não copiei, de propósito</h2>
+  <ul>
+    <li><b class="nao">A barra de navegação flutuante.</b> O Empire Hub já tem a barra de 5 abas da casca. Duas barras flutuantes na mesma tela seria absurdo. Ficou a silhueta do "+" recortado, ancorada acima da barra que já existe.</li>
+    <li><b class="nao">Os círculos de ação com branco a 50%.</b> Sobre foto arbitrária, branco translúcido não garante contraste — a regra do app é AA medido. Aqui o trilho tem fundo escuro com desfoque, então o contraste é o mesmo em qualquer foto.</li>
+    <li><b class="nao">Os botões de 40 px.</b> A referência usa 40; a regra do app é 44 efetivo. Todos os botões do trilho têm 44.</li>
+    <li><b class="nao">A fileira de abas de largura fixa.</b> A referência alinha "Photos / Video / Tagged" num texto só. "Tá na Mídia" ao lado de "Feed" e "News" cortaria em tela estreita, e a regra do CLAUDE.md proíbe texto cortado em barra de abas. Virou fileira rolável.</li>
+    <li><b class="nao">A legenda cortada com "…" no cartão alto.</b> Ficou corte por linha (2 linhas), que é o que a referência faz, mas o texto completo abre no post. Em cartão de texto, nada é cortado.</li>
+    <li><b class="nao">Poppins, e as fotos do Unsplash.</b> A primeira briga com a voz do app; as segundas não são nossas.</li>
+  </ul>
+
+  <h2>Vazio, carregando e erro</h2>
+  <p>A referência não tem nenhum desses estados — ela tem um <code>CircularProgressIndicator</code> no meio da tela e nada mais. Aqui eles estão escritos, e escritos sem mentir: filtre o feed por <b>Twitter</b> para ver o vazio de uma rede. É a mesma lição do fórum desta semana: falha nunca pode virar uma afirmação sobre o conteúdo.</p>
+
+  <h2>O que é preciso decidir antes de construir</h2>
+  <div class="alerta"><p><b>1. Direito de uso do desenho.</b> O código do repositório é MIT, então reusar o código é livre com crédito. Mas o desenho é creditado no README a um autor do Dribbble, e licença de código não é licença de desenho. Por isso este protótipo pega a <b>estrutura</b> (onde cada coisa fica, como a mão alcança) e não a <b>pele</b> (cor, fonte, foto, ícone) — que é o que o Empire Hub já tem. Copiar a tela dele 1:1 seria usar o trabalho de alguém; isto aqui não é.</p></div>
+  <div class="alerta"><p><b>2. Isto muda a versão anterior?</b> A regra em vigor é que a versão anterior do app não muda um pixel — ela é a rede de segurança para voltar atrás. Esta fusão é um desenho novo, então ela entra <b>só no Beta</b>, pelo mesmo caminho das outras telas da fase 4. O botão "Social de hoje" aqui ao lado existe justamente para você comparar o que ficaria igual.</p></div>
+  <p><b>3. Quanto disso entra na fase 4, que está em andamento.</b> A fase 4 já entregou a casca e o Feed do Beta com o desenho de lista. Trocar para este cartão é trabalho novo: refazer o cartão, o trilho, a grade alta e o perfil único, mais os roteiros de conferência. Não é refazer o backend — o D1, a paginação, o repostar e o seguir ficam como estão.</p>
+
+  <h2>Conferir aqui mesmo</h2>
+  <ul>
+    <li><b>Voltar fecha uma camada por vez:</b> abra os comentários, depois o perfil pelo autor, e use o voltar do navegador. Fecha o perfil, depois a folha, nunca os dois.</li>
+    <li><b>Trocar quem age:</b> pílula do topo → <b>Empire News</b> → tente repostar ou seguir. A recusa explica o motivo.</li>
+    <li><b>Duas densidades:</b> o post do Kai Moreau é texto e tem o mesmo trilho do post com foto.</li>
+    <li><b>Vazio honesto:</b> filtro de rede → Twitter → TikTok.</li>
+  </ul>`;
+}
+
+render();
+</script>
+</body>
+</html>

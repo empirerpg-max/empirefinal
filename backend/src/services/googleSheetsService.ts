@@ -1,5 +1,7 @@
 import { getGoogleAccessToken } from "../google/service-account";
 import { registrarChamadaExterna } from "./orcamentoChamadas";
+import { invalidarDerivadosDaAba } from "./cacheKv";
+import { aguardarCompartilhada } from "./promessaCompartilhada";
 import {
   MENSAGEM_MANUTENCAO,
   type EstadoAba,
@@ -327,6 +329,18 @@ const READ_CACHE_TTL_MS = 15_000;
 const readCache = new Map<string, { data: string[][]; expiresAt: number }>();
 const readInFlight = new Map<string, Promise<string[][]>>();
 
+/**
+ * Só para teste e medição: esvazia o cache de leitura de 15 s. O medidor de
+ * custo da fase D (`scripts/medir-custo-servidor.ts`) chama isto entre rotas,
+ * senão a rota medida depois herdaria as leituras da anterior e o número sairia
+ * mais barato do que o jogador paga de verdade (o isolate do Worker é trocado
+ * o tempo todo, então na prática quase toda leitura é fria).
+ */
+export function __zerarCacheDeLeituraParaTeste(): void {
+  readCache.clear();
+  readInFlight.clear();
+}
+
 function readCacheKeyPrefix(spreadsheetId: string, sheetName: string): string {
   return `${spreadsheetId}::${sheetName}::`;
 }
@@ -336,6 +350,17 @@ function invalidateReadCache(spreadsheetId: string, sheetName: string): void {
   for (const key of readCache.keys()) {
     if (key.startsWith(prefix)) readCache.delete(key);
   }
+  // Fase D, D-II: além do cache de 15 s desta função, esquece também o cache
+  // de VALOR PRONTO no KV que deriva desta aba (índice em cacheKv.ts). Fica
+  // aqui porque esta é a função por onde TODA escrita passa (updateValues,
+  // updateValuesBatch, appendRow, appendRows, clearValues) — nenhum caminho de
+  // gravação precisa lembrar de invalidar nada.
+  //
+  // Sem `await` de propósito: invalidar é melhoria, não pode atrasar nem
+  // derrubar a gravação. Se o Worker encerrar antes do delete, a chave ainda
+  // vence pelo TTL (30 min), então o pior caso é dado derivado velho por isso,
+  // nunca gravação perdida.
+  void invalidarDerivadosDaAba(sheetName).catch(() => {});
 }
 
 // valueRenderOption: a API do Sheets, quando não especificado, usa
@@ -376,7 +401,11 @@ async function readValuesGoogle(
   if (cached && cached.expiresAt > Date.now()) return cached.data;
 
   const emAndamento = readInFlight.get(cacheKey);
-  if (emAndamento) return emAndamento;
+  if (emAndamento) {
+    return aguardarCompartilhada(emAndamento, () =>
+      readValuesUncached(spreadsheetKeyOrId, sheetName, range, valueRenderOption),
+    );
+  }
 
   const promise = readValuesUncached(spreadsheetKeyOrId, sheetName, range, valueRenderOption)
     .then((data) => {
@@ -635,14 +664,14 @@ async function espelharNoD1SeAplicavel(
   params: { tipo: "update" | "append" | "delete"; range?: string; linhas?: number[] },
 ): Promise<void> {
   if (spreadsheetId !== SPREADSHEETS.principal) return;
-  if (sheetName === "Albuns" || sheetName === "Extra_Albuns" || sheetName === "Comentarios_Albuns") {
-    try {
-      const { aposEscritaEmAbaEspelhada } = await import("./espelhoAbasD1");
-      await aposEscritaEmAbaEspelhada(sheetName);
-    } catch (err) {
-      console.warn(`[googleSheetsService] Espelho D1 de "${sheetName}" falhou (ignorado):`, err);
-    }
-    return;
+  // QUALQUER aba espelhada, não só as de álbum: desde 10/12 o tópico do Fórum LÊ os comentários do espelho
+  // (abas_espelho), então uma aba de comentário que só ressincronizasse na virada da hora deixaria o comentário
+  // recém-escrito invisível por até uma hora — exatamente o defeito relatado em 02/12.
+  try {
+    const { aposEscritaEmAbaEspelhada } = await import("./espelhoAbasD1");
+    await aposEscritaEmAbaEspelhada(sheetName);
+  } catch (err) {
+    console.warn(`[googleSheetsService] Espelho D1 de "${sheetName}" falhou (ignorado):`, err);
   }
   if (sheetName !== "Music Videos" && sheetName !== "Comentarios_MV") return;
   try {
@@ -1203,6 +1232,8 @@ export const googleSheetsService = {
       readValues("registrosCharts", sheetName, range),
     readValuesFresh: (sheetName: string, range?: string) =>
       readValuesFresh("registrosCharts", sheetName, range),
+    ensureRowCapacity: (sheetName: string, minRows: number) =>
+      ensureRowCapacity("registrosCharts", sheetName, minRows),
     readSheetObjects: (sheetName: string, range?: string) =>
       readSheetObjects("registrosCharts", sheetName, range),
     findRows: (

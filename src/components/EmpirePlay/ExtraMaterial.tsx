@@ -141,7 +141,7 @@ export function VisualBlocosView({ arte }: { arte: VisualBloco[] }) {
           );
         }
         return (
-          <p key={i} className="text-sm text-white/90 leading-relaxed whitespace-pre-wrap p-4 sm:p-6">
+          <p key={i} className="text-sm text-texto-principal-90 leading-relaxed whitespace-pre-wrap p-4 sm:p-6">
             {bloco.conteudo}
           </p>
         );
@@ -190,7 +190,7 @@ export function ExtraMaterialButtons({
         {temShop && (
           <button
             onClick={() => setAberto("shop")}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-neutral-950/80 border border-white/10 text-neutral-300 hover:text-emerald-400 hover:border-emerald-500/30 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-fundo-neutro-950-80 border border-linha-controle text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30 transition-colors"
           >
             <ShoppingBag className="size-3.5" /> Shop
           </button>
@@ -198,7 +198,7 @@ export function ExtraMaterialButtons({
         {temInfo && (
           <button
             onClick={() => setAberto("info")}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-neutral-950/80 border border-white/10 text-neutral-300 hover:text-emerald-400 hover:border-emerald-500/30 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-fundo-neutro-950-80 border border-linha-controle text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30 transition-colors"
           >
             <Info className="size-3.5" /> Info
           </button>
@@ -208,8 +208,8 @@ export function ExtraMaterialButtons({
             onClick={onToggleVisual}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-colors ${
               visualAtivo
-                ? "bg-emerald-500 text-black border-emerald-500"
-                : "bg-neutral-950/80 border-white/10 text-neutral-300 hover:text-emerald-400 hover:border-emerald-500/30"
+                ? "bg-fundo-esmeralda-500 text-black border-linha-esmeralda-500"
+                : "bg-fundo-neutro-950-80 border-linha-controle text-texto-secundario-3 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-30"
             }`}
           >
             <Sparkles className="size-3.5" /> {visualAtivo ? "Voltar ao normal" : "Visual"}
@@ -222,19 +222,19 @@ export function ExtraMaterialButtons({
         // app) em vez de cobrir 100% da tela — no celular, um `inset-0` liso
         // parecia ter trocado de tela inteira; assim fica um popup em cima
         // do tópico tanto no desktop quanto no celular.
-        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/80 backdrop-blur-sm">
-          <div className="bg-neutral-950 border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[85dvh] flex flex-col shadow-2xl">
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-white/10 shrink-0">
+        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-80 backdrop-blur-sm">
+          <div className="bg-fundo-neutro-950 border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[85dvh] flex flex-col shadow-2xl">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-linha shrink-0">
             <div className="min-w-0">
               {/* Título/artista fixos — sem isso, a tela cheia do Shop/Info
                   não deixava claro de qual música/álbum era. */}
               {titulo && (
-                <p className="text-sm font-black text-white truncate leading-tight">
+                <p className="text-sm font-black text-texto-principal truncate leading-tight">
                   {titulo}
-                  {artista ? <span className="text-neutral-400 font-bold"> · {artista}</span> : null}
+                  {artista ? <span className="text-texto-secundario-4 font-bold"> · {artista}</span> : null}
                 </p>
               )}
-              <h2 className="text-[11px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 mt-0.5">
+              <h2 className="text-[11px] font-black uppercase tracking-wider text-texto-esmeralda-400 flex items-center gap-1.5 mt-0.5">
                 {aberto === "shop" && (
                   <>
                     <ShoppingBag className="size-3.5" /> Shop
@@ -249,7 +249,7 @@ export function ExtraMaterialButtons({
             </div>
             <button
               onClick={() => setAberto(null)}
-              className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+              className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
             >
               <X className="size-4" />
             </button>
@@ -259,8 +259,8 @@ export function ExtraMaterialButtons({
             {aberto === "shop" && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 sm:p-6 max-w-3xl mx-auto">
                 {data.shop.map((item, i) => (
-                  <div key={i} className="bg-neutral-800/40 border border-white/10 rounded-2xl overflow-hidden">
-                    <div className="aspect-square bg-neutral-900">
+                  <div key={i} className="bg-fundo-neutro-800-40 border border-linha rounded-2xl overflow-hidden">
+                    <div className="aspect-square bg-fundo-neutro-900">
                       {item.foto && (
                         <SmartImg src={item.foto} size={600} alt={item.titulo} className="w-full h-full object-cover" />
                       )}
@@ -269,7 +269,7 @@ export function ExtraMaterialButtons({
                       <h3 className="text-xs font-black uppercase leading-tight">{item.titulo}</h3>
                       <button
                         onClick={(e) => e.preventDefault()}
-                        className="w-full py-2 rounded-full bg-emerald-500 text-black text-[10px] font-black uppercase tracking-wider active:scale-95 transition-transform"
+                        className="w-full py-2 rounded-full bg-fundo-esmeralda-500 text-black text-[10px] font-black uppercase tracking-wider active:scale-95 transition-transform"
                       >
                         Comprar
                       </button>
@@ -281,7 +281,7 @@ export function ExtraMaterialButtons({
 
             {aberto === "info" && (
               <div className="max-w-2xl mx-auto p-4 sm:p-6">
-                <p className="text-sm text-white/90 leading-relaxed whitespace-pre-wrap">{data.info}</p>
+                <p className="text-sm text-texto-principal-90 leading-relaxed whitespace-pre-wrap">{data.info}</p>
               </div>
             )}
           </div>
@@ -303,10 +303,10 @@ function Toggle({ ativo, onToggle, label }: { ativo: boolean; onToggle: () => vo
     <button
       type="button"
       onClick={onToggle}
-      className="flex items-center gap-2.5 w-full py-1"
+      className="flex items-center gap-2.5 w-full min-h-11 py-1"
     >
       <span
-        className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${ativo ? "bg-emerald-500" : "bg-white/10"}`}
+        className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${ativo ? "bg-fundo-esmeralda-500" : "bg-superficie-2"}`}
       >
         <span
           className={`absolute top-0.5 size-5 rounded-full bg-white transition-transform ${ativo ? "translate-x-4" : "translate-x-0.5"}`}
@@ -360,7 +360,7 @@ function ImageUploadSlot({
     <button
       type="button"
       onClick={() => inputRef.current?.click()}
-      className={`relative bg-neutral-900 border border-white/10 rounded-xl overflow-hidden grid place-items-center ${className || "aspect-square"}`}
+      className={`relative bg-fundo-neutro-900 border border-linha rounded-xl overflow-hidden grid place-items-center ${className || "aspect-square"}`}
     >
       <input
         ref={inputRef}
@@ -374,11 +374,11 @@ function ImageUploadSlot({
         }}
       />
       {enviando ? (
-        <Loader2 className="size-5 animate-spin text-emerald-400" />
+        <Loader2 className="size-5 animate-spin text-texto-esmeralda-400" />
       ) : url ? (
-        <SmartImg src={url} size={400} alt="" className="w-full h-full object-cover" fallback={<ImagePlus className="size-6 text-neutral-500" />} />
+        <SmartImg src={url} size={400} alt="" className="w-full h-full object-cover" fallback={<ImagePlus className="size-6 text-texto-secundario-2" />} />
       ) : (
-        <ImagePlus className="size-6 text-neutral-500" />
+        <ImagePlus className="size-6 text-texto-secundario-2" />
       )}
     </button>
   );
@@ -401,15 +401,15 @@ export function ExtraMaterialEditor({
 
   return (
     <div className="space-y-4">
-      <div className="bg-neutral-800/40 border border-white/10 rounded-2xl p-4 space-y-3">
+      <div className="bg-fundo-neutro-800-40 border border-linha rounded-2xl p-4 space-y-3">
         <Toggle ativo={value.shopAtivo} onToggle={() => set({ shopAtivo: !value.shopAtivo })} label="Shop" />
         {value.shopAtivo && (
           <div className="space-y-3 pt-1">
-            <p className="text-[11px] text-neutral-400">
+            <p className="text-[11px] text-texto-secundario-4">
               Produtos exibidos como uma lojinha do material — foto, título e um botão "Comprar" ilustrativo (não leva a lugar nenhum).
             </p>
             {value.shop.map((item, i) => (
-              <div key={i} className="flex gap-3 items-start bg-neutral-900/60 rounded-xl p-2.5">
+              <div key={i} className="flex gap-3 items-start bg-fundo-neutro-900-60 rounded-xl p-2.5">
                 <ImageUploadSlot
                   url={item.foto}
                   folderType={folderType}
@@ -429,12 +429,13 @@ export function ExtraMaterialEditor({
                     set({ shop });
                   }}
                   placeholder="Título do produto"
-                  className="flex-1 bg-transparent border-b border-white/10 text-sm py-2 focus:outline-none focus:border-emerald-500/50"
+                  className="flex-1 min-w-0 min-h-11 bg-transparent border-b border-linha text-sm py-2 focus:outline-none focus:border-linha-esmeralda-500-50"
                 />
                 <button
                   type="button"
                   onClick={() => set({ shop: value.shop.filter((_, idx) => idx !== i) })}
-                  className="p-2 text-neutral-500 hover:text-red-400 transition-colors"
+                  aria-label="Remover produto"
+                  className="size-11 shrink-0 grid place-items-center text-texto-secundario-2 hover:text-texto-vermelho-400 transition-colors"
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -443,7 +444,7 @@ export function ExtraMaterialEditor({
             <button
               type="button"
               onClick={() => set({ shop: [...value.shop, { foto: "", titulo: "" }] })}
-              className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"
+              className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-texto-esmeralda-400"
             >
               <Plus className="size-3.5" /> Adicionar produto
             </button>
@@ -451,32 +452,32 @@ export function ExtraMaterialEditor({
         )}
       </div>
 
-      <div className="bg-neutral-800/40 border border-white/10 rounded-2xl p-4 space-y-3">
+      <div className="bg-fundo-neutro-800-40 border border-linha rounded-2xl p-4 space-y-3">
         <Toggle ativo={value.infoAtivo} onToggle={() => set({ infoAtivo: !value.infoAtivo })} label="Info" />
         {value.infoAtivo && (
           <textarea
             value={value.info}
             onChange={(e) => set({ info: e.target.value })}
             placeholder="Descreva o material — informações, contexto, o que quiser detalhar..."
-            className="w-full h-28 bg-neutral-900/60 border border-white/10 rounded-xl p-3 text-sm resize-none focus:outline-none focus:border-emerald-500/50"
+            className="w-full h-28 bg-fundo-neutro-900-60 border border-linha rounded-xl p-3 text-sm resize-none focus:outline-none focus:border-linha-esmeralda-500-50"
           />
         )}
       </div>
 
-      <div className="bg-neutral-800/40 border border-white/10 rounded-2xl p-4 space-y-3">
+      <div className="bg-fundo-neutro-800-40 border border-linha rounded-2xl p-4 space-y-3">
         <Toggle ativo={value.visualAtivo} onToggle={() => set({ visualAtivo: !value.visualAtivo })} label="Visual" />
         {value.visualAtivo && (
           <div className="space-y-3 pt-1">
-            <p className="text-[11px] text-neutral-400">
+            <p className="text-[11px] text-texto-secundario-4">
               Monte uma página livre pro material — encartes, arte, o que quiser — empilhando blocos de imagem, texto ou HTML na ordem que quiser. Imagens são exibidas em alta resolução sem cortar/distorcer a proporção original. Se usar só blocos de imagem e texto (sem HTML), o conteúdo fica centralizado automaticamente pra não esticar feio na tela. Ao adicionar um bloco de HTML, o material passa a ocupar a largura toda disponível no modo Visual — hoje até ~900px em telas grandes (menos em celular) — então prefira medidas relativas (%, max-width) a pixels fixos pro seu HTML se ajustar em qualquer tamanho de tela. O bloco de HTML é renderizado como veio, sem edição visual — use pra embeds ou layout customizado.
             </p>
             {value.arte.map((bloco, i) => (
-              <div key={i} className="bg-neutral-900/60 rounded-xl p-2.5 space-y-2">
+              <div key={i} className="bg-fundo-neutro-900-60 rounded-xl p-2.5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-neutral-500">
+                  <span className="text-[10px] font-black uppercase text-texto-secundario-2">
                     Bloco {i + 1} · {bloco.tipo === "imagem" ? "Imagem" : bloco.tipo === "html" ? "HTML" : "Texto"}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center">
                     <button
                       type="button"
                       disabled={i === 0}
@@ -485,7 +486,7 @@ export function ExtraMaterialEditor({
                         [arte[i - 1], arte[i]] = [arte[i], arte[i - 1]];
                         set({ arte });
                       }}
-                      className="p-1.5 text-neutral-500 hover:text-white disabled:opacity-20 transition-colors"
+                      className="size-11 grid place-items-center text-texto-secundario-2 hover:text-texto-principal disabled:opacity-20 transition-colors"
                     >
                       <ArrowUp className="size-3.5" />
                     </button>
@@ -497,14 +498,15 @@ export function ExtraMaterialEditor({
                         [arte[i], arte[i + 1]] = [arte[i + 1], arte[i]];
                         set({ arte });
                       }}
-                      className="p-1.5 text-neutral-500 hover:text-white disabled:opacity-20 transition-colors"
+                      className="size-11 grid place-items-center text-texto-secundario-2 hover:text-texto-principal disabled:opacity-20 transition-colors"
                     >
                       <ArrowDown className="size-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => set({ arte: value.arte.filter((_, idx) => idx !== i) })}
-                      className="p-1.5 text-neutral-500 hover:text-red-400 transition-colors"
+                      aria-label="Remover bloco"
+                      className="size-11 grid place-items-center text-texto-secundario-2 hover:text-texto-vermelho-400 transition-colors"
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -532,7 +534,7 @@ export function ExtraMaterialEditor({
                     }}
                     placeholder="<div>Cole ou escreva seu HTML aqui...</div>"
                     spellCheck={false}
-                    className="w-full h-32 bg-neutral-950/60 border border-white/10 rounded-lg p-2.5 text-xs font-mono resize-none focus:outline-none focus:border-emerald-500/50"
+                    className="w-full h-32 bg-fundo-neutro-950-60 border border-linha rounded-lg p-2.5 text-xs font-mono resize-none focus:outline-none focus:border-linha-esmeralda-500-50"
                   />
                 ) : (
                   <textarea
@@ -543,7 +545,7 @@ export function ExtraMaterialEditor({
                       set({ arte });
                     }}
                     placeholder="Texto desse bloco..."
-                    className="w-full h-20 bg-neutral-950/60 border border-white/10 rounded-lg p-2.5 text-sm resize-none focus:outline-none focus:border-emerald-500/50"
+                    className="w-full h-20 bg-fundo-neutro-950-60 border border-linha rounded-lg p-2.5 text-sm resize-none focus:outline-none focus:border-linha-esmeralda-500-50"
                   />
                 )}
               </div>
@@ -552,21 +554,21 @@ export function ExtraMaterialEditor({
               <button
                 type="button"
                 onClick={() => set({ arte: [...value.arte, { tipo: "imagem", url: "" }] })}
-                className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"
+                className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-texto-esmeralda-400"
               >
                 <Plus className="size-3.5" /> Bloco de imagem
               </button>
               <button
                 type="button"
                 onClick={() => set({ arte: [...value.arte, { tipo: "texto", conteudo: "" }] })}
-                className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"
+                className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-texto-esmeralda-400"
               >
                 <Plus className="size-3.5" /> Bloco de texto
               </button>
               <button
                 type="button"
                 onClick={() => set({ arte: [...value.arte, { tipo: "html", conteudo: "" }] })}
-                className="flex items-center gap-1.5 text-xs font-bold text-emerald-400"
+                className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-texto-esmeralda-400"
               >
                 <Plus className="size-3.5" /> Bloco de HTML
               </button>

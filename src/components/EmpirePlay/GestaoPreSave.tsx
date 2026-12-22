@@ -33,7 +33,9 @@ import {
   type ExtraMaterialEditorValue,
 } from "./ExtraMaterial";
 import { EncarteViewer } from "./EncarteViewer";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
+import { MISSOES_PRESAVE as MISSOES, type MissaoTipo } from "@/lib/presave/missoes";
 
 // Gestão Pre save — menu próprio do Catálogo (separado de "Gestão"), pra
 // criar/gerenciar campanhas de pre-save de álbum. Ver preSaveController.ts
@@ -41,49 +43,6 @@ import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
 // fallback em missão perdida, dia travado igual Tour etc.).
 
 type Modo = "missao" | "contagem";
-
-type MissaoTipo =
-  | "post_anuncio"
-  | "bastidores"
-  | "entrevista"
-  | "tracklist_reveal"
-  | "capa_alternativa"
-  | "trecho_letra"
-  | "making_of_video"
-  | "enquete_fas"
-  | "countdown_marco"
-  | "desafio_som";
-
-// Catálogo de missões (espelha MISSOES_CATALOGO do backend — só pra
-// exibir label/descrição aqui; o peso real/validação vivem no servidor).
-const MISSOES: { tipo: MissaoTipo; label: string; descricao: string }[] = [
-  { tipo: "post_anuncio", label: "Post de anúncio", descricao: "Post social, qualquer rede." },
-  {
-    tipo: "bastidores",
-    label: "Bastidores",
-    descricao: 'Post via um perfil de "Tá na Mídia" disponível.',
-  },
-  {
-    tipo: "entrevista",
-    label: "Entrevista",
-    descricao: "Cadastro direto em Acervo > Entrevistas.",
-  },
-  {
-    tipo: "tracklist_reveal",
-    label: "Revelar faixa",
-    descricao: "Post social + revela o nome real de uma faixa oculta.",
-  },
-  { tipo: "capa_alternativa", label: "Capa alternativa", descricao: "Post social, qualquer rede." },
-  { tipo: "trecho_letra", label: "Trecho de letra", descricao: "Post social, qualquer rede." },
-  {
-    tipo: "making_of_video",
-    label: "Making of",
-    descricao: "TikTok exclusivo OU vídeo real em Fórum > Vídeos.",
-  },
-  { tipo: "enquete_fas", label: "Enquete pros fãs", descricao: "Post social, qualquer rede." },
-  { tipo: "countdown_marco", label: "Marco da contagem", descricao: "Post social, qualquer rede." },
-  { tipo: "desafio_som", label: "Desafio de som", descricao: "Post social EXCLUSIVO de TikTok." },
-];
 
 // Mesmo formato de TrackConfig (Gestao.tsx) persistido pela campanha, já
 // resolvido pelo backend (ver preSaveController.ts) — 2 campos extras de
@@ -184,7 +143,17 @@ async function uploadToDrive(
   throw new Error("Falha ao enviar o arquivo — tenta de novo.");
 }
 
-export function GestaoPreSave() {
+export function GestaoPreSave({
+  aba,
+  pedido = 0,
+  voltouAntes = false,
+}: {
+  aba?: "minhas" | "nova";
+  // Carimbo do "Criar": muda quando o mesmo atalho é tocado de novo com a URL igual.
+  pedido?: number;
+  // Estamos numa entrada do histórico mais antiga que o último atalho (voltar).
+  voltouAntes?: boolean;
+} = {}) {
   const { user } = useTelegramUser();
   // Mesma lógica de Gestao.tsx: fora do Telegram (ex: testando no navegador
   // comum), user?.id vem "guest" ou vazio — sem o fallback pro login
@@ -206,6 +175,29 @@ export function GestaoPreSave() {
   const [formKey, setFormKey] = useState(0);
   const [selecionada, setSelecionada] = useState<Campanha | null>(null);
   const [perfisMidia, setPerfisMidia] = useState<PerfilMidia[]>([]);
+  // Voltar = tela anterior: o formulário de nova campanha e o detalhe de uma campanha são camadas por cima da
+  // lista; cada uma empurra a própria entrada no histórico e o voltar do celular fecha só ela (não sai da tela).
+  const { fechar: fecharForm } = useHistoryOverlay(mostrarForm, () => setMostrarForm(false));
+  const { fechar: fecharDetalhe } = useHistoryOverlay(!mostrarForm && !!selecionada, () => setSelecionada(null));
+  // Atalhos do "Criar › Pre-save": ?aba=nova abre o formulário (como o botão
+  // "Nova campanha"); ?aba=minhas garante a lista (fecha formulário/calendário).
+  // Reaplica quando o mesmo atalho é tocado de novo (`pedido`).
+  useEffect(() => {
+    if (voltouAntes) {
+      // Voltar para uma entrada mais antiga da mesma URL: sai do formulário
+      // que este atalho abriu (a tela anterior era a lista).
+      if (aba === "nova") setMostrarForm(false);
+      return;
+    }
+    if (aba === "nova") {
+      setFormKey((k) => k + 1);
+      setMostrarForm(true);
+      setSelecionada(null);
+    } else if (aba === "minhas") {
+      setMostrarForm(false);
+      setSelecionada(null);
+    }
+  }, [aba, pedido, voltouAntes]);
 
   const carregar = () => {
     if (!telegramId) {
@@ -258,11 +250,11 @@ export function GestaoPreSave() {
     <div className="space-y-6 min-w-0">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-            <Rocket className="size-5 text-fuchsia-400 shrink-0" />
+          <h1 className="text-xl sm:text-2xl font-black text-texto-principal flex items-center gap-2">
+            <Rocket className="size-5 text-texto-fucsia-400 shrink-0" />
             Gestão Pre save
           </h1>
-          <p className="text-sm text-neutral-400 mt-1">
+          <p className="text-sm text-texto-secundario-4 mt-1">
             Crie uma campanha de pre-save pro seu próximo álbum: contagem regressiva, com ou sem
             missões diárias.
           </p>
@@ -274,7 +266,7 @@ export function GestaoPreSave() {
             setMostrarForm(true);
             setSelecionada(null);
           }}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fuchsia-500 hover:bg-fuchsia-400 text-black transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-4 min-h-11 rounded-xl text-xs font-black uppercase tracking-wider bg-[#e12afb] hover:bg-[#ed6aff] text-black transition-colors shrink-0"
         >
           <Plus className="size-4 shrink-0" />
           <span className="truncate">Nova campanha</span>
@@ -286,9 +278,9 @@ export function GestaoPreSave() {
           key={formKey}
           telegramId={telegramId}
           jogadorNome={user?.name || "Jogador"}
-          onCancelar={() => setMostrarForm(false)}
+          onCancelar={() => fecharForm()}
           onCriada={() => {
-            setMostrarForm(false);
+            fecharForm();
             carregar();
           }}
         />
@@ -299,7 +291,7 @@ export function GestaoPreSave() {
           campanha={selecionada}
           telegramId={telegramId}
           perfisMidia={perfisMidia}
-          onVoltar={() => setSelecionada(null)}
+          onVoltar={() => fecharDetalhe()}
           onAtualizada={(c) => {
             setSelecionada(c);
             setCampanhas((prev) => prev.map((x) => (x.id === c.id ? c : x)));
@@ -308,10 +300,10 @@ export function GestaoPreSave() {
       )}
 
       {!mostrarForm && !selecionada && (
-        <div className="space-y-3">
-          {loading && <p className="text-sm text-neutral-500">Carregando campanhas...</p>}
+        <div id="minhas-campanhas" className="space-y-3">
+          {loading && <p className="text-sm text-texto-secundario-2">Carregando campanhas...</p>}
           {!loading && campanhas.length === 0 && (
-            <div className="text-center py-12 text-neutral-500 text-sm">
+            <div className="text-center py-12 text-texto-secundario-2 text-sm">
               Nenhuma campanha de pre-save ainda. Clique em "Nova campanha" pra começar.
             </div>
           )}
@@ -319,16 +311,16 @@ export function GestaoPreSave() {
             <button
               key={c.id}
               onClick={() => setSelecionada(c)}
-              className="w-full flex items-center gap-3 p-3 sm:p-4 rounded-2xl bg-neutral-800/40 border border-white/10 hover:border-fuchsia-400/40 transition-colors text-left min-w-0"
+              className="w-full flex items-center gap-3 p-3 sm:p-4 rounded-2xl bg-fundo-neutro-800-40 border border-linha-controle hover:border-linha-fucsia-400-40 transition-colors text-left min-w-0"
             >
               {c.capaUrl ? (
                 <img src={driveImg(c.capaUrl, 100)} alt="" className="size-14 rounded-xl object-cover shrink-0" />
               ) : (
-                <div className="size-14 rounded-xl bg-neutral-700 shrink-0" />
+                <div className="size-14 rounded-xl bg-fundo-neutro-700 shrink-0" />
               )}
               <div className="flex-1 min-w-0">
-                <div className="font-bold text-white truncate">{c.albumTituloFull}</div>
-                <div className="text-xs text-neutral-400 truncate">
+                <div className="font-bold text-texto-principal truncate">{c.albumTituloFull}</div>
+                <div className="text-xs text-texto-secundario-4 break-words">
                   Lançamento em {formatarDataBR(c.dataLancamento)} ·{" "}
                   {c.modo === "missao" ? "Com missões" : "Só contagem"}
                 </div>
@@ -369,9 +361,9 @@ function LeaderboardPreSave() {
   }, [limite]);
 
   return (
-    <div className="mt-8 rounded-2xl bg-neutral-800/40 border border-white/10 p-4 sm:p-5">
+    <div className="mt-8 rounded-2xl bg-fundo-neutro-800-40 border border-linha p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-        <h2 className="text-sm font-black uppercase tracking-wider text-fuchsia-300">
+        <h2 className="text-sm font-black uppercase tracking-wider text-texto-fucsia-300">
           Top artistas em pre-save (histórico)
         </h2>
         <div className="flex gap-1.5">
@@ -379,8 +371,8 @@ function LeaderboardPreSave() {
             <button
               key={n}
               onClick={() => setLimite(n)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
-                limite === n ? "bg-fuchsia-500 text-black" : "bg-white/5 text-neutral-300"
+              className={`px-3 min-h-11 min-w-11 rounded-lg text-[11px] font-bold shrink-0 ${
+                limite === n ? "bg-[#e12afb] text-black" : "bg-superficie-1 text-texto-secundario-3"
               }`}
             >
               Top {n}
@@ -388,18 +380,18 @@ function LeaderboardPreSave() {
           ))}
         </div>
       </div>
-      {loading && <p className="text-xs text-neutral-500">Carregando...</p>}
+      {loading && <p className="text-xs text-texto-secundario-2">Carregando...</p>}
       {!loading && ranking.length === 0 && (
-        <p className="text-xs text-neutral-500">Nenhuma campanha de pre-save registrada ainda.</p>
+        <p className="text-xs text-texto-secundario-2">Nenhuma campanha de pre-save registrada ainda.</p>
       )}
       <div className="space-y-1.5">
         {ranking.map((r) => (
           <div key={r.artista} className="flex items-center gap-3 px-2 py-1.5 rounded-xl min-w-0">
-            <span className="text-xs font-black text-neutral-500 w-6 shrink-0">#{r.posicao}</span>
-            <span className="text-sm text-white font-bold truncate flex-1 min-w-0">
+            <span className="text-xs font-black text-texto-secundario-2 w-6 shrink-0">#{r.posicao}</span>
+            <span className="text-sm text-texto-principal font-bold truncate flex-1 min-w-0">
               {r.artista}
             </span>
-            <span className="text-xs font-bold text-fuchsia-300 shrink-0">
+            <span className="text-xs font-bold text-texto-fucsia-300 shrink-0">
               {r.totalPreSaves.toLocaleString("pt-BR")}
             </span>
           </div>
@@ -462,26 +454,26 @@ function RecalcularTetoButton({
   };
 
   return (
-    <div className="mt-2.5 pt-2.5 border-t border-fuchsia-400/20">
+    <div className="mt-2.5 pt-2.5 border-t border-linha-fucsia-400-20">
       <button
         onClick={verificarECorrigir}
         disabled={estado === "verificando"}
-        className="text-[11px] font-bold text-fuchsia-300 hover:text-fuchsia-200 disabled:opacity-50"
+        className="text-[11px] font-bold text-texto-fucsia-300 hover:text-texto-fucsia-200 disabled:opacity-50"
       >
         {estado === "verificando" ? "Verificando..." : "Contador em 0? Verificar/corrigir"}
       </button>
-      {mensagem && <p className="text-[11px] text-neutral-400 mt-1">{mensagem}</p>}
+      {mensagem && <p className="text-[11px] text-texto-secundario-4 mt-1">{mensagem}</p>}
     </div>
   );
 }
 
 function StatusPill({ status }: { status: Campanha["status"] }) {
   const map = {
-    ativa: { label: "Ativa", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30" },
-    lancada: { label: "Lançado", cls: "bg-sky-500/15 text-sky-300 border-sky-400/30" },
+    ativa: { label: "Ativa", cls: "bg-fundo-esmeralda-500-15 text-texto-esmeralda-300 border-linha-esmeralda-400-30" },
+    lancada: { label: "Lançado", cls: "bg-fundo-ceu-500-15 text-texto-ceu-300 border-linha-ceu-400-30" },
     cancelada: {
       label: "Cancelada",
-      cls: "bg-neutral-500/15 text-neutral-400 border-neutral-500/30",
+      cls: "bg-fundo-neutro-500-15 text-texto-secundario-4 border-linha-neutro-500-30",
     },
   } as const;
   const cfg = map[status];
@@ -721,7 +713,7 @@ function NovaCampanhaForm({
   };
 
   return (
-    <div className="rounded-2xl bg-neutral-800/40 border border-white/10 p-4 sm:p-5 space-y-5 min-w-0">
+    <div className="rounded-2xl bg-fundo-neutro-800-40 border border-linha p-4 sm:p-5 space-y-5 min-w-0">
       {/* Mesma lista de sugestões de "Feat" que Gestao.tsx usa — o
           FaixaEditor reaproveitado aqui referencia esse mesmo id de
           datalist; sem ele, o campo de participante continua funcionando
@@ -732,19 +724,19 @@ function NovaCampanhaForm({
         ))}
       </datalist>
       <div className="flex items-center justify-between">
-        <h2 className="font-black text-white">Nova campanha de pre-save</h2>
-        <button onClick={onCancelar} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0">
+        <h2 className="font-black text-texto-principal">Nova campanha de pre-save</h2>
+        <button onClick={onCancelar} aria-label="Fechar" className="size-11 grid place-items-center rounded-lg hover:bg-superficie-2 shrink-0">
           <X className="size-4" />
         </button>
       </div>
 
       <div>
-        <label className="text-xs font-bold text-neutral-400">Artista do Álbum</label>
+        <label className="text-xs font-bold text-texto-secundario-4">Artista do Álbum</label>
         {profile?.associatedArtists && profile.associatedArtists.length > 0 ? (
           <select
             value={artista}
             onChange={(e) => setArtista(e.target.value)}
-            className="w-full mt-1 bg-neutral-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
           >
             {profile.associatedArtists.map((art) => (
               <option key={art} value={art}>
@@ -757,27 +749,27 @@ function NovaCampanhaForm({
             value={artista}
             onChange={(e) => setArtista(e.target.value)}
             placeholder="Ex: Taylor Swift"
-            className="w-full mt-1 bg-neutral-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
           />
         )}
       </div>
 
       <div>
-        <label className="text-xs font-bold text-neutral-400">Título do Álbum</label>
+        <label className="text-xs font-bold text-texto-secundario-4">Título do Álbum</label>
         <input
           value={tituloAlbum}
           onChange={(e) => setTituloAlbum(e.target.value)}
           placeholder="Ex: Midnights"
-          className="w-full mt-1 bg-neutral-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+          className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
         />
       </div>
 
       <div>
-        <label className="text-xs font-bold text-neutral-400">Tipo</label>
+        <label className="text-xs font-bold text-texto-secundario-4">Tipo</label>
         <select
           value={tipoAlbum}
           onChange={(e) => setTipoAlbum(e.target.value)}
-          className="w-full mt-1 bg-neutral-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+          className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
         >
           {TIPOS_ALBUM.map((tipo) => (
             <option key={tipo} value={tipo}>
@@ -788,7 +780,7 @@ function NovaCampanhaForm({
       </div>
 
       <div>
-        <label className="text-xs font-bold text-neutral-400">
+        <label className="text-xs font-bold text-texto-secundario-4">
           Quantidade de Faixas ({totalFaixasCount})
         </label>
         <div className="flex items-center gap-2 mt-1">
@@ -796,7 +788,7 @@ function NovaCampanhaForm({
             type="button"
             onClick={() => setTotalFaixasCount((n) => Math.max(1, n - 1))}
             disabled={totalFaixasCount <= 1}
-            className="size-10 shrink-0 rounded-xl bg-neutral-900 border border-white/10 text-white flex items-center justify-center disabled:opacity-30"
+            className="size-10 shrink-0 rounded-xl bg-fundo-neutro-900 border border-linha text-texto-principal flex items-center justify-center disabled:opacity-30"
           >
             <Minus className="size-4" />
           </button>
@@ -806,21 +798,21 @@ function NovaCampanhaForm({
             max={30}
             value={totalFaixasCount}
             onChange={(e) => setTotalFaixasCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-            className="w-16 text-center bg-neutral-900 border border-white/10 rounded-xl px-2 py-2 text-sm text-white"
+            className="w-16 text-center bg-fundo-neutro-900 border border-linha rounded-xl px-2 py-2 text-sm text-texto-principal"
           />
           <button
             type="button"
             onClick={() => setTotalFaixasCount((n) => Math.min(30, n + 1))}
             disabled={totalFaixasCount >= 30}
-            className="size-10 shrink-0 rounded-xl bg-neutral-900 border border-white/10 text-white flex items-center justify-center disabled:opacity-30"
+            className="size-10 shrink-0 rounded-xl bg-fundo-neutro-900 border border-linha text-texto-principal flex items-center justify-center disabled:opacity-30"
           >
             <Plus className="size-4" />
           </button>
         </div>
       </div>
 
-      <div className="space-y-3 bg-neutral-950/60 p-4 rounded-2xl border border-white/5 max-h-[28rem] overflow-y-auto">
-        <label className="text-xs font-bold uppercase tracking-wider text-neutral-300 block">
+      <div className="space-y-3 bg-fundo-neutro-950-60 p-4 rounded-2xl border border-linha-2 max-h-[28rem] overflow-y-auto">
+        <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-3 block">
           Lista de Faixas do Álbum
         </label>
         {faixasConfig.map((faixa, idx) => {
@@ -846,8 +838,8 @@ function NovaCampanhaForm({
           return (
             <div key={idx} className="space-y-1.5">
               {sugestaoExistente && (
-                <div className="flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2">
-                  <span className="text-[11px] text-amber-200 min-w-0">
+                <div className="flex items-center justify-between gap-2 bg-fundo-ambar-500-10 border border-linha-ambar-400-30 rounded-xl px-3 py-2">
+                  <span className="text-[11px] text-texto-ambar-200 min-w-0">
                     "{sugestaoExistente.label}" já existe nos charts — vincular como Música
                     Existente em vez de criar uma faixa inédita vazia?
                   </span>
@@ -864,7 +856,7 @@ function NovaCampanhaForm({
                       };
                       setFaixasConfig(updated);
                     }}
-                    className="text-[11px] font-black text-amber-300 hover:text-amber-200 shrink-0 whitespace-nowrap"
+                    className="text-[11px] font-black text-texto-ambar-300 hover:text-texto-ambar-200 shrink-0 whitespace-nowrap"
                   >
                     Vincular
                   </button>
@@ -884,21 +876,21 @@ function NovaCampanhaForm({
         })}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-linha">
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-neutral-300 block">
+          <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-3 block">
             Capa do Álbum (obrigatória)
           </label>
-          <div className="flex items-center gap-3 bg-neutral-950 p-3 rounded-2xl border border-white/10">
+          <div className="flex items-center gap-3 bg-fundo-neutro-950 p-3 rounded-2xl border border-linha">
             {capaPreview ? (
               <img src={capaPreview} alt="" className="size-14 rounded-xl object-cover shrink-0" />
             ) : (
-              <div className="size-14 rounded-xl bg-neutral-900 border border-white/10 flex items-center justify-center text-neutral-500 shrink-0">
+              <div className="size-14 rounded-xl bg-fundo-neutro-900 border border-linha flex items-center justify-center text-texto-secundario-2 shrink-0">
                 <ImageIcon className="size-5" />
               </div>
             )}
-            <label className="cursor-pointer px-3 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-[11px] uppercase tracking-wider border border-white/10 inline-flex items-center gap-1.5 min-w-0">
-              <UploadIcon className="size-3.5 text-fuchsia-400 shrink-0" />
+            <label className="cursor-pointer px-3 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-[11px] uppercase tracking-wider border border-linha inline-flex items-center gap-1.5 min-w-0">
+              <UploadIcon className="size-3.5 text-texto-fucsia-400 shrink-0" />
               <span className="truncate">Selecione a Capa</span>
               <input
                 type="file"
@@ -911,15 +903,15 @@ function NovaCampanhaForm({
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-neutral-300 block">
+          <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-3 block">
             Encartes / Imagens Adicionais
           </label>
-          <div className="flex items-center gap-3 bg-neutral-950 p-3 rounded-2xl border border-white/10">
-            <div className="size-14 rounded-xl bg-neutral-900 border border-white/10 flex items-center justify-center text-neutral-500 shrink-0">
+          <div className="flex items-center gap-3 bg-fundo-neutro-950 p-3 rounded-2xl border border-linha">
+            <div className="size-14 rounded-xl bg-fundo-neutro-900 border border-linha flex items-center justify-center text-texto-secundario-2 shrink-0">
               <ImageIcon className="size-5" />
             </div>
-            <label className="cursor-pointer px-3 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-[11px] uppercase tracking-wider border border-white/10 inline-flex items-center gap-1.5 min-w-0">
-              <UploadIcon className="size-3.5 text-fuchsia-400 shrink-0" />
+            <label className="cursor-pointer px-3 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-[11px] uppercase tracking-wider border border-linha inline-flex items-center gap-1.5 min-w-0">
+              <UploadIcon className="size-3.5 text-texto-fucsia-400 shrink-0" />
               <span className="truncate">Selecione os Encartes</span>
               <input
                 type="file"
@@ -931,7 +923,7 @@ function NovaCampanhaForm({
             </label>
           </div>
           {encartesFiles.length > 0 && (
-            <p className="text-[11px] text-fuchsia-300">
+            <p className="text-[11px] text-texto-fucsia-300">
               {encartesFiles.length} encarte(s) selecionado(s)
             </p>
           )}
@@ -939,8 +931,8 @@ function NovaCampanhaForm({
       </div>
 
       <div>
-        <label className="text-xs font-black uppercase tracking-wider text-fuchsia-400 mb-3 flex items-center gap-2">
-          <Sparkles className="size-4 text-fuchsia-400" />
+        <label className="text-xs font-black uppercase tracking-wider text-texto-fucsia-400 mb-3 flex items-center gap-2">
+          <Sparkles className="size-4 text-texto-fucsia-400" />
           Botões do Tópico (Opcional)
         </label>
         <ExtraMaterialEditor
@@ -951,23 +943,23 @@ function NovaCampanhaForm({
         />
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-white/10">
+      <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-linha">
         <div>
-          <label className="text-xs font-bold text-neutral-400">Data de lançamento</label>
+          <label className="text-xs font-bold text-texto-secundario-4">Data de lançamento</label>
           <input
             type="date"
             value={dataLancamento}
             onChange={(e) => setDataLancamento(e.target.value)}
-            className="w-full mt-1 bg-neutral-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+            className="w-full mt-1 bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
           />
         </div>
         <div>
-          <label className="text-xs font-bold text-neutral-400">Modo da campanha</label>
+          <label className="text-xs font-bold text-texto-secundario-4">Modo da campanha</label>
           <div className="flex gap-2 mt-1">
             <button
               onClick={() => setModo("contagem")}
               className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold truncate ${
-                modo === "contagem" ? "bg-fuchsia-500 text-black" : "bg-white/5 text-neutral-300"
+                modo === "contagem" ? "bg-fundo-fucsia-500 text-black" : "bg-superficie-1 text-texto-secundario-3"
               }`}
             >
               Só contagem
@@ -975,7 +967,7 @@ function NovaCampanhaForm({
             <button
               onClick={() => setModo("missao")}
               className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold truncate ${
-                modo === "missao" ? "bg-fuchsia-500 text-black" : "bg-white/5 text-neutral-300"
+                modo === "missao" ? "bg-fundo-fucsia-500 text-black" : "bg-superficie-1 text-texto-secundario-3"
               }`}
             >
               Contagem + missões
@@ -987,14 +979,14 @@ function NovaCampanhaForm({
       {modo === "missao" && (
         <div>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <label className="text-xs font-bold text-neutral-400">
+            <label className="text-xs font-bold text-texto-secundario-4">
               Calendário de missões ({duracaoDias} dias) — escolha qual missão vai em qual dia (fixo
               depois de salvo)
             </label>
             <button
               type="button"
               onClick={sortearMissoesAleatorias}
-              className="shrink-0 px-3 py-1.5 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/30 text-fuchsia-300 text-[11px] font-black uppercase tracking-wider hover:bg-fuchsia-500/25 transition"
+              className="shrink-0 px-3 py-1.5 rounded-full bg-fundo-fucsia-500-15 border border-linha-fucsia-400-30 text-texto-fucsia-300 text-[11px] font-black uppercase tracking-wider hover:bg-fundo-fucsia-500-25 transition"
             >
               Aleatório
             </button>
@@ -1009,22 +1001,22 @@ function NovaCampanhaForm({
                   <button
                     type="button"
                     onClick={() => setMissaoDropdownAberto(aberto ? null : dia)}
-                    className="w-full flex items-center gap-2 bg-neutral-900 border border-white/10 rounded-xl px-2.5 py-2 min-w-0 hover:border-white/20 transition"
+                    className="w-full flex items-center gap-2 bg-fundo-neutro-900 border border-linha rounded-xl px-2.5 py-2 min-w-0 hover:border-linha-4 transition"
                   >
-                    <span className="text-[11px] font-black text-neutral-500 shrink-0">D{dia}</span>
-                    <span className="flex-1 min-w-0 text-left text-[11px] text-white truncate">{label}</span>
+                    <span className="text-[11px] font-black text-texto-secundario-2 shrink-0">D{dia}</span>
+                    <span className="flex-1 min-w-0 text-left text-[11px] text-texto-principal truncate">{label}</span>
                   </button>
                   {aberto && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setMissaoDropdownAberto(null)} />
-                      <div className="absolute z-20 mt-1 w-full min-w-[180px] max-h-56 overflow-y-auto bg-neutral-900 border border-white/10 rounded-xl shadow-2xl">
+                      <div className="absolute z-20 mt-1 w-full min-w-[180px] max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
                         <button
                           type="button"
                           onClick={() => {
                             setMissoesPorDia((prev) => ({ ...prev, [dia]: "" }));
                             setMissaoDropdownAberto(null);
                           }}
-                          className="w-full text-left px-4 py-2.5 text-xs text-neutral-400 hover:bg-emerald-500/10 border-b border-white/5"
+                          className="w-full text-left px-4 py-2.5 text-xs text-texto-secundario-4 hover:bg-fundo-esmeralda-500-10 border-b border-linha-2"
                         >
                           Sem missão
                         </button>
@@ -1036,7 +1028,7 @@ function NovaCampanhaForm({
                               setMissoesPorDia((prev) => ({ ...prev, [dia]: m.tipo }));
                               setMissaoDropdownAberto(null);
                             }}
-                            className="w-full text-left px-4 py-2.5 text-xs text-white hover:bg-emerald-500/10 border-b border-white/5 last:border-b-0"
+                            className="w-full text-left px-4 py-2.5 text-xs text-texto-principal hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
                           >
                             <span className="font-bold">{m.label}</span>
                           </button>
@@ -1051,20 +1043,20 @@ function NovaCampanhaForm({
         </div>
       )}
 
-      {uploadProgress && <p className="text-xs text-fuchsia-300">{uploadProgress}</p>}
-      {erro && <p className="text-xs text-red-400">{erro}</p>}
+      {uploadProgress && <p className="text-xs text-texto-fucsia-300">{uploadProgress}</p>}
+      {erro && <p className="text-xs text-texto-vermelho-400">{erro}</p>}
 
       <div className="flex justify-end gap-2">
         <button
           onClick={onCancelar}
-          className="px-4 py-2.5 rounded-xl text-xs font-bold text-neutral-400 hover:bg-white/5"
+          className="px-4 py-2.5 rounded-xl text-xs font-bold text-texto-secundario-4 hover:bg-superficie-1"
         >
           Cancelar
         </button>
         <button
           onClick={salvar}
           disabled={salvando}
-          className="px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fuchsia-500 hover:bg-fuchsia-400 text-black disabled:opacity-50"
+          className="px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fundo-fucsia-500 hover:bg-fundo-fucsia-400 text-black disabled:opacity-50"
         >
           {salvando ? "Criando..." : "Criar campanha"}
         </button>
@@ -1089,7 +1081,9 @@ function CalendarioCampanha({
   onAtualizada: (c: Campanha) => void;
 }) {
   const [diaAberto, setDiaAberto] = useState<MissaoDia | null>(null);
+  const { fechar: fecharMissao } = useHistoryOverlay(!!diaAberto, () => setDiaAberto(null));
   const [capaExpandida, setCapaExpandida] = useState(false);
+  const { fechar: fecharCapa } = useHistoryOverlay(capaExpandida, () => setCapaExpandida(false));
   const diasFaltando = Math.max(
     0,
     Math.ceil((new Date(`${campanha.dataLancamento}T00:00:00`).getTime() - Date.now()) / 86400000),
@@ -1114,7 +1108,7 @@ function CalendarioCampanha({
 
   return (
     <div className="space-y-5 min-w-0">
-      <button onClick={onVoltar} className="text-xs font-bold text-neutral-400 hover:text-white">
+      <button onClick={onVoltar} className="min-h-11 pr-4 text-xs font-bold text-texto-secundario-4 hover:text-texto-principal">
         ← Voltar
       </button>
 
@@ -1131,14 +1125,14 @@ function CalendarioCampanha({
               alt=""
               className="w-full h-full object-cover group-hover:scale-105 transition"
             />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition flex items-center justify-center">
-              <Maximize2 className="size-3.5 text-white opacity-0 group-hover:opacity-100 transition" />
+            <div className="absolute inset-0 bg-veu-0 group-hover:bg-veu-30 transition flex items-center justify-center">
+              <Maximize2 className="size-3.5 text-texto-sobre-midia opacity-0 group-hover:opacity-100 transition" />
             </div>
           </button>
         )}
         <div className="flex-1 min-w-0">
-          <h2 className="font-black text-white text-lg truncate">{campanha.albumTituloFull}</h2>
-          <p className="text-xs text-neutral-400 truncate">
+          <h2 className="font-black text-texto-principal text-lg truncate">{campanha.albumTituloFull}</h2>
+          <p className="text-xs text-texto-secundario-4 truncate">
             Lançamento em {formatarDataBR(campanha.dataLancamento)} · faltam {diasFaltando} dia
             {diasFaltando === 1 ? "" : "s"}
           </p>
@@ -1146,11 +1140,11 @@ function CalendarioCampanha({
         <StatusPill status={campanha.status} />
       </div>
 
-      <div className="rounded-2xl bg-fuchsia-500/10 border border-fuchsia-400/30 px-4 py-3">
-        <div className="text-[10px] font-black uppercase tracking-wider text-fuchsia-300">
+      <div className="rounded-2xl bg-fundo-fucsia-500-10 border border-linha-fucsia-400-30 px-4 py-3">
+        <div className="text-[10px] font-black uppercase tracking-wider text-texto-fucsia-300">
           Contador de pre-save
         </div>
-        <div className="text-2xl font-black text-white mt-0.5">
+        <div className="text-2xl font-black text-texto-principal mt-0.5">
           {campanha.acumuladoAtual.toLocaleString("pt-BR")}
         </div>
         {campanha.acumuladoAtual === 0 && campanha.status === "ativa" && (
@@ -1160,7 +1154,7 @@ function CalendarioCampanha({
 
       {campanha.modo === "missao" ? (
         <div>
-          <h3 className="text-xs font-black uppercase tracking-wider text-neutral-400 mb-2">
+          <h3 className="text-xs font-black uppercase tracking-wider text-texto-secundario-4 mb-2">
             Calendário de missões ({campanha.duracaoDias} dias)
           </h3>
           <div className="grid grid-cols-3 sm:grid-cols-7 gap-2">
@@ -1173,23 +1167,23 @@ function CalendarioCampanha({
                   disabled={!m.tipo || m.status !== "pendente"}
                   className={`flex flex-col items-center gap-1 px-1.5 py-2.5 rounded-xl border text-center min-w-0 ${
                     m.status === "completa"
-                      ? "bg-emerald-500/15 border-emerald-400/30"
+                      ? "bg-fundo-esmeralda-500-15 border-linha-esmeralda-400-30"
                       : m.status === "perdida"
-                        ? "bg-red-500/10 border-red-400/20"
+                        ? "bg-fundo-vermelho-500-10 border-linha-vermelho-400-20"
                         : m.tipo
-                          ? "bg-white/5 border-white/10 hover:border-fuchsia-400/40"
-                          : "bg-neutral-900/40 border-white/5"
+                          ? "bg-superficie-1 border-linha hover:border-linha-fucsia-400-40"
+                          : "bg-fundo-neutro-900-40 border-linha-2"
                   }`}
                 >
-                  <span className="text-[10px] font-black text-neutral-400">Dia {m.dia}</span>
+                  <span className="text-[10px] font-black text-texto-secundario-4">Dia {m.dia}</span>
                   {m.status === "completa" && (
-                    <Check className="size-3.5 text-emerald-400 shrink-0" />
+                    <Check className="size-3.5 text-texto-esmeralda-400 shrink-0" />
                   )}
-                  {m.status === "perdida" && <Ban className="size-3.5 text-red-400 shrink-0" />}
+                  {m.status === "perdida" && <Ban className="size-3.5 text-texto-vermelho-400 shrink-0" />}
                   {m.status === "pendente" && m.tipo && (
-                    <Clock className="size-3.5 text-neutral-400 shrink-0" />
+                    <Clock className="size-3.5 text-texto-secundario-4 shrink-0" />
                   )}
-                  <span className="text-[9px] text-neutral-400 truncate w-full">
+                  <span className="text-[9px] text-texto-secundario-4 truncate w-full">
                     {m.tipo ? MISSOES.find((x) => x.tipo === m.tipo)?.label : "Sem missão"}
                   </span>
                   {/* Quanto esse dia já contribuiu pro contador — pedido
@@ -1198,7 +1192,7 @@ function CalendarioCampanha({
                       aqui (valoresPorDia nunca inclui o dia corrente). */}
                   {valorDoDia !== undefined && (
                     <span
-                      className={`text-[10px] font-black ${valorDoDia > 0 ? "text-fuchsia-300" : "text-neutral-600"}`}
+                      className={`text-[10px] font-black ${valorDoDia > 0 ? "text-texto-fucsia-300" : "text-texto-neutro-600"}`}
                     >
                       {valorDoDia > 0 ? `+${Math.round(valorDoDia).toLocaleString("pt-BR")}` : "0"}
                     </span>
@@ -1210,7 +1204,7 @@ function CalendarioCampanha({
         </div>
       ) : (
         <div>
-          <div className="flex items-center gap-2 text-sm text-neutral-400 mb-2">
+          <div className="flex items-center gap-2 text-sm text-texto-secundario-4 mb-2">
             <Calendar className="size-4 shrink-0" />
             Modo só contagem — o contador sobe automaticamente todo dia, sem depender de missão.
           </div>
@@ -1219,10 +1213,10 @@ function CalendarioCampanha({
               {campanha.valoresPorDia.map((d) => (
                 <div
                   key={d.dia}
-                  className="flex flex-col items-center gap-1 px-1.5 py-2.5 rounded-xl border border-white/10 bg-white/5 text-center min-w-0"
+                  className="flex flex-col items-center gap-1 px-1.5 py-2.5 rounded-xl border border-linha bg-superficie-1 text-center min-w-0"
                 >
-                  <span className="text-[10px] font-black text-neutral-400">Dia {d.dia}</span>
-                  <span className="text-[11px] font-black text-fuchsia-300">
+                  <span className="text-[10px] font-black text-texto-secundario-4">Dia {d.dia}</span>
+                  <span className="text-[11px] font-black text-texto-fucsia-300">
                     +{Math.round(d.valor).toLocaleString("pt-BR")}
                   </span>
                 </div>
@@ -1240,7 +1234,7 @@ function CalendarioCampanha({
       />
 
       {campanha.status === "ativa" && (
-        <button onClick={cancelar} className="text-xs font-bold text-red-400 hover:text-red-300">
+        <button onClick={cancelar} className="text-xs font-bold text-texto-vermelho-400 hover:text-texto-vermelho-300">
           Cancelar campanha
         </button>
       )}
@@ -1253,7 +1247,7 @@ function CalendarioCampanha({
           missao={diaAberto}
           faixas={campanha.faixas}
           perfisMidia={perfisMidia}
-          onFechar={() => setDiaAberto(null)}
+          onFechar={() => fecharMissao()}
           onCompletada={() => {
             setDiaAberto(null);
             recarregar();
@@ -1265,7 +1259,7 @@ function CalendarioCampanha({
         <EncarteViewer
           paginas={[campanha.capaUrl]}
           indiceInicial={0}
-          onClose={() => setCapaExpandida(false)}
+          onClose={() => fecharCapa()}
         />
       )}
     </div>
@@ -1290,12 +1284,13 @@ function TracklistEditor({
   onAtualizada: (c: Campanha) => void;
 }) {
   const [editando, setEditando] = useState<Faixa | null>(null);
+  const { fechar: fecharEdicao } = useHistoryOverlay(!!editando, () => setEditando(null));
   const editaveis = faixas.filter((f) => f.inedita);
   if (editaveis.length === 0) return null;
 
   return (
     <div>
-      <h3 className="text-xs font-black uppercase tracking-wider text-neutral-400 mb-2">
+      <h3 className="text-xs font-black uppercase tracking-wider text-texto-secundario-4 mb-2">
         Tracklist
       </h3>
       <div className="space-y-1.5">
@@ -1306,20 +1301,20 @@ function TracklistEditor({
               haptic.selection?.();
               setEditando(f);
             }}
-            className="w-full flex items-center gap-2.5 p-2.5 rounded-xl bg-neutral-800/40 border border-white/10 hover:border-fuchsia-400/40 transition-colors text-left min-w-0"
+            className="w-full flex items-center gap-2.5 p-2.5 rounded-xl bg-fundo-neutro-800-40 border border-linha hover:border-linha-fucsia-400-40 transition-colors text-left min-w-0"
           >
-            <span className="size-6 rounded-lg bg-white/5 flex items-center justify-center text-[10px] font-black text-neutral-400 shrink-0">
+            <span className="size-6 rounded-lg bg-superficie-1 flex items-center justify-center text-[10px] font-black text-texto-secundario-4 shrink-0">
               {f.num}
             </span>
-            <span className="flex-1 min-w-0 truncate text-sm font-bold text-white">
+            <span className="flex-1 min-w-0 truncate text-sm font-bold text-texto-principal">
               {f.revelada ? f.titulo : `Track ${f.num}`}
             </span>
             {f.instrumental && (
-              <span className="shrink-0 text-[9px] font-black uppercase tracking-wider text-neutral-400 bg-white/5 px-1.5 py-0.5 rounded-full">
+              <span className="shrink-0 text-[9px] font-black uppercase tracking-wider text-texto-secundario-4 bg-superficie-1 px-1.5 py-0.5 rounded-full">
                 Instrumental
               </span>
             )}
-            <Pencil className="size-3.5 text-neutral-500 shrink-0" />
+            <Pencil className="size-3.5 text-texto-secundario-2 shrink-0" />
           </button>
         ))}
       </div>
@@ -1329,7 +1324,7 @@ function TracklistEditor({
           campanhaId={campanhaId}
           telegramId={telegramId}
           faixa={editando}
-          onFechar={() => setEditando(null)}
+          onFechar={() => fecharEdicao()}
           onSalva={(c) => {
             setEditando(null);
             onAtualizada(c);
@@ -1387,27 +1382,27 @@ function EditarFaixaModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4">
-      <div className="w-full sm:max-w-md bg-neutral-900 border border-white/10 rounded-t-2xl sm:rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+    <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-veu-70 p-0 sm:p-4">
+      <div className="w-full sm:max-w-md bg-fundo-neutro-900 border border-linha rounded-t-2xl sm:rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h3 className="font-black text-white text-sm">Editar faixa {faixa.num}</h3>
-          <button onClick={onFechar} className="text-neutral-400 hover:text-white">
+          <h3 className="font-black text-texto-principal text-sm">Editar faixa {faixa.num}</h3>
+          <button onClick={onFechar} className="text-texto-secundario-4 hover:text-texto-principal">
             <X className="size-5" />
           </button>
         </div>
 
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1.5">
+          <label className="text-[10px] font-black uppercase tracking-wider text-texto-secundario-4 block mb-1.5">
             Nome da faixa
           </label>
           <input
             value={titulo}
             onChange={(e) => setTitulo(e.target.value)}
-            className="w-full bg-neutral-800 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+            className="w-full bg-fundo-neutro-800 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
             placeholder="Nome da faixa"
           />
           {!faixa.revelada && (
-            <p className="text-[11px] text-neutral-500 mt-1">
+            <p className="text-[11px] text-texto-secundario-2 mt-1">
               Essa faixa ainda está oculta pro público — vai continuar aparecendo como "Track{" "}
               {faixa.num}" até a missão de revelação.
             </p>
@@ -1421,30 +1416,30 @@ function EditarFaixaModal({
             onChange={(e) => setInstrumental(e.target.checked)}
             className="size-4 accent-fuchsia-500"
           />
-          <span className="text-sm text-white font-bold">Faixa instrumental (sem letra)</span>
+          <span className="text-sm text-texto-principal font-bold">Faixa instrumental (sem letra)</span>
         </label>
 
         {!instrumental && (
           <div>
-            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1.5">
+            <label className="text-[10px] font-black uppercase tracking-wider text-texto-secundario-4 block mb-1.5">
               Letra
             </label>
             <textarea
               value={letra}
               onChange={(e) => setLetra(e.target.value)}
               rows={8}
-              className="w-full bg-neutral-800 border border-white/10 rounded-xl px-3 py-2 text-sm text-white resize-none"
+              className="w-full bg-fundo-neutro-800 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal resize-none"
               placeholder="Cole a letra da faixa aqui..."
             />
           </div>
         )}
 
-        {erro && <p className="text-xs text-red-400">{erro}</p>}
+        {erro && <p className="text-xs text-texto-vermelho-400">{erro}</p>}
 
         <button
           onClick={salvar}
           disabled={salvando}
-          className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fuchsia-500 hover:bg-fuchsia-400 text-black disabled:opacity-50"
+          className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fundo-fucsia-500 hover:bg-fundo-fucsia-400 text-black disabled:opacity-50"
         >
           {salvando ? "Salvando..." : "Salvar faixa"}
         </button>
@@ -1488,6 +1483,7 @@ function MissaoModal({
   // (ver confirmarMissaoComPost abaixo). No final das contas o post cai no
   // mesmo Social de sempre.
   const [composerOpen, setComposerOpen] = useState(false);
+  const { fechar: fecharComposer } = useHistoryOverlay(composerOpen, () => setComposerOpen(false));
   const [confirmando, setConfirmando] = useState(false);
   const [perfilArtista, setPerfilArtista] = useState("");
   const [faixaOrdemRevelada, setFaixaOrdemRevelada] = useState<number | "">("");
@@ -1691,49 +1687,49 @@ function MissaoModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-veu-70 p-3"
       onClick={onFechar}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-neutral-900 border border-white/10 rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto min-w-0"
+        className="w-full max-w-md bg-fundo-neutro-900 border border-linha rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto min-w-0"
       >
         <div className="flex items-center justify-between">
-          <h3 className="font-black text-white truncate pr-2">
+          <h3 className="font-black text-texto-sobre-midia truncate pr-2">
             Dia {missao.dia} · {info.label}
           </h3>
-          <button onClick={onFechar} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0">
+          <button onClick={onFechar} className="p-1.5 rounded-lg hover:bg-superficie-2 shrink-0">
             <X className="size-4" />
           </button>
         </div>
 
         {missaoConcluida ? (
           <div className="py-6 flex flex-col items-center text-center gap-3">
-            <div className="size-14 rounded-full bg-emerald-500/15 flex items-center justify-center">
-              <Check className="size-7 text-emerald-400" />
+            <div className="size-14 rounded-full bg-fundo-esmeralda-500-15 flex items-center justify-center">
+              <Check className="size-7 text-texto-esmeralda-400" />
             </div>
             <div>
-              <p className="font-black text-white">Missão concluída!</p>
+              <p className="font-black text-texto-principal">Missão concluída!</p>
               {faixaRevelConfirmada ? (
-                <p className="text-sm text-fuchsia-300 font-bold mt-1">
+                <p className="text-sm text-texto-fucsia-300 font-bold mt-1">
                   🎉 Faixa revelada: {faixaRevelConfirmada}
                 </p>
               ) : (
-                <p className="text-xs text-neutral-400 mt-1">
+                <p className="text-xs text-texto-secundario-4 mt-1">
                   O post já está no Social e o contador de pre-save foi atualizado.
                 </p>
               )}
             </div>
             <button
               onClick={onCompletada}
-              className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fuchsia-500 hover:bg-fuchsia-400 text-black"
+              className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fundo-fucsia-500 hover:bg-fundo-fucsia-400 text-black"
             >
               Fechar
             </button>
           </div>
         ) : (
           <>
-            <p className="text-xs text-neutral-400">{info.descricao}</p>
+            <p className="text-xs text-texto-secundario-4">{info.descricao}</p>
 
             {tipo === "entrevista" ? (
           <div className="space-y-3">
@@ -1741,11 +1737,11 @@ function MissaoModal({
               value={entrevistaTitulo}
               onChange={(e) => setEntrevistaTitulo(e.target.value)}
               placeholder="Título da entrevista"
-              className="w-full bg-neutral-800 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+              className="w-full bg-fundo-neutro-800 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
             />
 
             <div>
-              <label className="text-[11px] font-bold text-neutral-400">Capa (opcional)</label>
+              <label className="text-[11px] font-bold text-texto-secundario-4">Capa (opcional)</label>
               <div className="flex items-center gap-3 mt-1">
                 {entrevistaCapaPreview && (
                   <img
@@ -1754,7 +1750,7 @@ function MissaoModal({
                     className="size-12 rounded-xl object-cover shrink-0"
                   />
                 )}
-                <label className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold cursor-pointer shrink-0">
+                <label className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-xs font-bold cursor-pointer shrink-0">
                   <UploadIcon className="size-3.5 shrink-0" />
                   <span className="truncate">
                     {enviandoCapaEntrevista
@@ -1779,9 +1775,9 @@ function MissaoModal({
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-neutral-400">Músicas vinculadas</label>
+              <label className="text-[11px] font-bold text-texto-secundario-4">Músicas vinculadas</label>
               {musicasDoArtista.length === 0 ? (
-                <p className="text-[11px] text-neutral-500 mt-1">
+                <p className="text-[11px] text-texto-secundario-2 mt-1">
                   Nenhuma música do artista encontrada no chart.
                 </p>
               ) : (
@@ -1800,8 +1796,8 @@ function MissaoModal({
                       }
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold truncate max-w-full ${
                         musicasSelecionadas.has(m.label)
-                          ? "bg-fuchsia-500 text-black"
-                          : "bg-white/5 text-neutral-300"
+                          ? "bg-fundo-fucsia-500 text-black"
+                          : "bg-superficie-1 text-texto-secundario-3"
                       }`}
                     >
                       {m.label}
@@ -1813,13 +1809,13 @@ function MissaoModal({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold text-neutral-400">
+                <label className="text-[11px] font-bold text-texto-secundario-4">
                   Perguntas e respostas
                 </label>
                 <button
                   type="button"
                   onClick={() => setPerguntas((prev) => [...prev, { pergunta: "", resposta: "" }])}
-                  className="text-[11px] font-bold text-fuchsia-300 hover:text-fuchsia-200"
+                  className="text-[11px] font-bold text-texto-fucsia-300 hover:text-texto-fucsia-200"
                 >
                   + adicionar pergunta
                 </button>
@@ -1827,17 +1823,17 @@ function MissaoModal({
               {perguntas.map((p, i) => (
                 <div
                   key={i}
-                  className="space-y-1.5 p-2.5 rounded-xl bg-neutral-800 border border-white/10"
+                  className="space-y-1.5 p-2.5 rounded-xl bg-fundo-neutro-800 border border-linha"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black text-neutral-500">#{i + 1}</span>
+                    <span className="text-[10px] font-black text-texto-secundario-2">#{i + 1}</span>
                     {perguntas.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setPerguntas((prev) => prev.filter((_, idx) => idx !== i))}
-                        className="p-1 rounded-lg hover:bg-white/10"
+                        className="p-1 rounded-lg hover:bg-superficie-2"
                       >
-                        <Trash2 className="size-3.5 text-neutral-500" />
+                        <Trash2 className="size-3.5 text-texto-secundario-2" />
                       </button>
                     )}
                   </div>
@@ -1849,7 +1845,7 @@ function MissaoModal({
                       )
                     }
                     placeholder="Pergunta"
-                    className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white"
+                    className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-sm text-texto-principal"
                   />
                   <textarea
                     value={p.resposta}
@@ -1859,7 +1855,7 @@ function MissaoModal({
                       )
                     }
                     placeholder="Resposta"
-                    className="w-full bg-neutral-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white"
+                    className="w-full bg-fundo-neutro-900 border border-linha rounded-lg px-3 py-2 text-sm text-texto-principal"
                   />
                 </div>
               ))}
@@ -1872,8 +1868,8 @@ function MissaoModal({
                 onClick={() => setCaminhoMakingOf("tiktok")}
                 className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold truncate ${
                   caminhoMakingOf === "tiktok"
-                    ? "bg-fuchsia-500 text-black"
-                    : "bg-white/5 text-neutral-300"
+                    ? "bg-fundo-fucsia-500 text-black"
+                    : "bg-superficie-1 text-texto-secundario-3"
                 }`}
               >
                 Post TikTok
@@ -1882,8 +1878,8 @@ function MissaoModal({
                 onClick={() => setCaminhoMakingOf("video_real")}
                 className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold truncate ${
                   caminhoMakingOf === "video_real"
-                    ? "bg-fuchsia-500 text-black"
-                    : "bg-white/5 text-neutral-300"
+                    ? "bg-fundo-fucsia-500 text-black"
+                    : "bg-superficie-1 text-texto-secundario-3"
                 }`}
               >
                 Vídeo real (Fórum)
@@ -1896,7 +1892,7 @@ function MissaoModal({
                   haptic.selection?.();
                   setComposerOpen(true);
                 }}
-                className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fuchsia-500 hover:bg-fuchsia-400 text-black"
+                className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fundo-fucsia-500 hover:bg-fundo-fucsia-400 text-black"
               >
                 Abrir compositor do Social (TikTok)
               </button>
@@ -1905,24 +1901,24 @@ function MissaoModal({
                 value={videoRealId}
                 onChange={(e) => setVideoRealId(e.target.value)}
                 placeholder="ID do vídeo já cadastrado em Fórum > Vídeos"
-                className="w-full bg-neutral-800 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+                className="w-full bg-fundo-neutro-800 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
               />
             )}
           </div>
         ) : (
           <div className="space-y-3">
             {tipo === "desafio_som" && (
-              <div className="text-[11px] text-fuchsia-300 font-bold">
+              <div className="text-[11px] text-texto-fucsia-300 font-bold">
                 Rede travada em TikTok (exclusivo).
               </div>
             )}
             {tipo === "bastidores" && (
               <div>
-                <label className="text-[11px] font-bold text-neutral-400">
+                <label className="text-[11px] font-bold text-texto-secundario-4">
                   Publicar através de qual perfil de &quot;Tá na Mídia&quot;?
                 </label>
                 {perfisMidia.length === 0 ? (
-                  <p className="text-[11px] text-neutral-500 mt-1">
+                  <p className="text-[11px] text-texto-secundario-2 mt-1">
                     Nenhum perfil de &quot;Tá na Mídia&quot; disponível no momento.
                   </p>
                 ) : (
@@ -1934,11 +1930,11 @@ function MissaoModal({
                         onClick={() => setPerfilArtista(perfil.nome)}
                         className={`flex flex-col items-center gap-1 p-2 rounded-xl border min-w-0 ${
                           perfilArtista === perfil.nome
-                            ? "bg-fuchsia-500/20 border-fuchsia-400/50"
-                            : "bg-white/5 border-white/10 hover:border-fuchsia-400/30"
+                            ? "bg-fundo-fucsia-500-20 border-linha-fucsia-400-50"
+                            : "bg-superficie-1 border-linha hover:border-linha-fucsia-400-30"
                         }`}
                       >
-                        <div className="size-9 rounded-full overflow-hidden bg-neutral-700 flex items-center justify-center shrink-0">
+                        <div className="size-9 rounded-full overflow-hidden bg-fundo-neutro-700 flex items-center justify-center shrink-0">
                           {perfil.foto ? (
                             <img
                               src={
@@ -1957,10 +1953,10 @@ function MissaoModal({
                               }}
                             />
                           ) : (
-                            <UserCircle className="size-5 text-neutral-500" />
+                            <UserCircle className="size-5 text-texto-secundario-2" />
                           )}
                         </div>
-                        <span className="text-[9px] font-bold text-neutral-300 truncate w-full text-center">
+                        <span className="text-[9px] font-bold text-texto-secundario-3 truncate w-full text-center">
                           {perfil.nome}
                         </span>
                       </button>
@@ -1974,7 +1970,7 @@ function MissaoModal({
                 <select
                   value={faixaOrdemRevelada}
                   onChange={(e) => setFaixaOrdemRevelada(Number(e.target.value))}
-                  className="w-full bg-neutral-800 border border-white/10 rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-fundo-neutro-800 border border-linha rounded-xl px-3 py-2 text-sm text-texto-principal"
                 >
                   {/* Nome real só aparece DEPOIS da missão confirmada (ver
                       faixaRevelConfirmada) — mostrar f.titulo aqui vazaria o
@@ -1987,7 +1983,7 @@ function MissaoModal({
                   ))}
                 </select>
                 {faixaRevelConfirmada && (
-                  <p className="text-xs font-bold text-fuchsia-300">
+                  <p className="text-xs font-bold text-texto-fucsia-300">
                     🎉 Faixa revelada: {faixaRevelConfirmada}
                   </p>
                 )}
@@ -2003,20 +1999,20 @@ function MissaoModal({
                 haptic.selection?.();
                 setComposerOpen(true);
               }}
-              className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fuchsia-500 hover:bg-fuchsia-400 text-black disabled:opacity-50"
+              className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fundo-fucsia-500 hover:bg-fundo-fucsia-400 text-black disabled:opacity-50"
             >
               Abrir compositor do Social
             </button>
           </div>
         )}
 
-        {erro && <p className="text-xs text-red-400">{erro}</p>}
+        {erro && <p className="text-xs text-texto-vermelho-400">{erro}</p>}
 
         {(tipo === "entrevista" || (tipo === "making_of_video" && caminhoMakingOf === "video_real")) && (
           <button
             onClick={completar}
             disabled={enviando}
-            className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fuchsia-500 hover:bg-fuchsia-400 text-black disabled:opacity-50"
+            className="w-full px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-fundo-fucsia-500 hover:bg-fundo-fucsia-400 text-black disabled:opacity-50"
           >
             {enviando ? "Enviando..." : "Completar missão"}
           </button>
@@ -2032,13 +2028,13 @@ function MissaoModal({
           allowedTypes={composerAllowedTypes}
           initialType={composerAllowedTypes?.length === 1 ? composerAllowedTypes[0] : null}
           profiles={[]}
-          onClose={() => setComposerOpen(false)}
+          onClose={() => fecharComposer()}
           onPosted={confirmarMissaoComPost}
         />
       )}
       {confirmando && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70">
-          <p className="text-xs font-bold text-white">Confirmando a missão...</p>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-veu-70">
+          <p className="text-xs font-bold text-texto-sobre-midia">Confirmando a missão...</p>
         </div>
       )}
     </div>

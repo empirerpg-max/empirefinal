@@ -8,10 +8,17 @@ import { withWriteLock } from "../services/writeLockService";
 import { codigoDaFormulaParaLinha } from "../services/codigoUnicoEdicaoCharts";
 import { DRIVE_FOLDERS, uploadFileToDrive } from "../services/googleDriveService";
 import { somarPrestigio } from "../services/prestigioService";
+import { erroVideoDoDrive, marcarVideoclipeNaPontos, resolverLinhaEdicaoCharts } from "../services/vinculoVideo";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { upsertMidiaD1 } from "../services/catalogoDbService";
-import { mesclarTracklist, planejarReordenacao } from "./albumTracklist";
+import { mesclarTracklist, parsearTracklist, planejarReordenacao } from "./albumTracklist";
+import {
+  resumoDasFaixas,
+  motivoIncompleta,
+  faixaEstaCompleta,
+  type FaixaGravada,
+} from "./faixasDoAlbumIntegridade";
 import {
   getCatalogoDb,
   buildMusicaUpsertStatement,
@@ -506,21 +513,7 @@ export function construirTracklistEntries(
 // (álbum antigo lançado antes desta mudança), pra quem chamar cair de
 // volta no fallback (Musicas!U global, disco sempre 1).
 export function lerTracklistAlbum(albumRow: GoogleSheetRow | undefined | null): TracklistEntry[] {
-  const raw = String(albumRow?.[12] || "").trim();
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((e: any) => ({
-        titulo: String(e?.titulo || "").trim(),
-        disco: Number(e?.disco) > 0 ? Number(e?.disco) : 1,
-        ordem: Number(e?.ordem) || 999,
-      }))
-      .filter((e) => e.titulo);
-  } catch {
-    return [];
-  }
+  return parsearTracklist(albumRow?.[12]);
 }
 
 // Semanas já "passadas" no chart pra um álbum lançado retroativamente —
@@ -871,7 +864,11 @@ export async function createSongController(request: Request): Promise<Response> 
       // Single, Tipo de Música, ÁLBUM, "", "", ACT PRINCIPAL, ARTISTA 2..6,
       // SUBSTITUIR NOS CHARTS?, Por qual música?, ENVIAR.
       // B, C, D, E, F, G, H, I, J, K, L, M, N, O, P
-      await googleSheetsService.registrosCharts.updateValues(
+      // Aba cheia: cria linhas antes (ver registrarNoRegistroDeMusica).
+      if (targetRow > (registroRows?.length || 0)) {
+        await googleSheetsService.registrosCharts.ensureRowCapacity("REGISTRO DE MÚSICA", targetRow);
+      }
+      const registrou = await googleSheetsService.registrosCharts.updateValues(
         "REGISTRO DE MÚSICA",
         `B${targetRow}:P${targetRow}`,
         [
@@ -894,6 +891,10 @@ export async function createSongController(request: Request): Promise<Response> 
           ],
         ],
       );
+      // updateValues devolve false em vez de lançar — antes a falha sumia calada.
+      if (!registrou) {
+        throw new Error(`Falha ao gravar "${fullTitle}" em REGISTRO DE MÚSICA (linha ${targetRow}).`);
+      }
     } catch (err) {
       console.warn("[createSongController] Erro ao gravar em REGISTRO DE MÚSICA:", err);
     }
@@ -940,85 +941,6 @@ export async function createSongController(request: Request): Promise<Response> 
   }
 }
 
-// Controller para Criar / Registrar Vídeo
-// Marca o lançamento de um Music Video na aba "Pontos" da planilha de
-// registrosCharts (colunas confirmadas via dump ao vivo: D = "MÚSICA" no
-// formato "Artista - Título", N = checkbox "VIDEOCLIPE", O = "DATA DE
-// LANÇAMENTO" no formato DD/MM/AAAA). Busca a linha por igualdade exata em D.
-// Devolve false quando a caixinha NÃO foi marcada (música não encontrada em
-// Pontos, ou erro na escrita) — o chamador usa isso pra avisar quem lançou o
-// vídeo em vez de deixar a falha 100% silenciosa (foi assim que WISDOM e
-// CURSED BLESSED passaram batido: o tipo selecionado não era "Music Video",
-// então essa função nem chegava a rodar, e o formulário dizia "sucesso"
-// mesmo assim).
-// Acha a linha da música vinculada em EDIÇÃO CHARTS pra pegar o Código
-// único — primeiro por título exato (caminho normal), e se não achar,
-// cai pro Código único já gravado em Musicas!Z (coluna 25) e busca por
-// ELE em EDIÇÃO CHARTS!BD (coluna 55) em vez do título. Isso cobre o caso
-// confirmado ao vivo (vídeo de "Matthew - Reckoning"): o título gravado em
-// Musicas ("Matthew - Reckoning") e o título gravado em EDIÇÃO CHARTS
-// ("Matthew - Reckoning (feat. SA5M)") divergiram depois do lançamento —
-// o Código único, uma vez gerado, nunca muda, então é a chave confiável
-// pra reconectar os dois lados mesmo quando o texto do título já não bate
-// mais. O título resolvido aqui (EDIÇÃO CHARTS!B) também é reaproveitado
-// pra achar a linha em "Pontos", que espelha o título de lá, não o de
-// Musicas.
-async function resolverLinhaEdicaoCharts(
-  musicaVinculada: string,
-): Promise<{ titulo: string; codigoUnico: string } | null> {
-  const nomeNosCharts = normalizeComparison(musicaVinculada);
-  const rows = await googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS");
-  const porTitulo = rows.slice(1).find((r) => normalizeComparison(r[1] || "") === nomeNosCharts);
-  if (porTitulo) {
-    return { titulo: (porTitulo[1] || "").trim(), codigoUnico: (porTitulo[55] || "").trim() };
-  }
-  try {
-    const musicasRows = await googleSheetsService.principal.readValues("Musicas");
-    const porTituloMusicas = musicasRows
-      .slice(1)
-      .find((r) => normalizeComparison(r[7] || "") === nomeNosCharts);
-    const codigoUnicoMusicas = porTituloMusicas ? (porTituloMusicas[25] || "").trim() : "";
-    if (!codigoUnicoMusicas) return null;
-    const porCodigo = rows.slice(1).find((r) => (r[55] || "").trim() === codigoUnicoMusicas);
-    return porCodigo
-      ? { titulo: (porCodigo[1] || "").trim(), codigoUnico: codigoUnicoMusicas }
-      : null;
-  } catch (err) {
-    console.warn("[resolverLinhaEdicaoCharts] Erro no fallback por Código único:", err);
-    return null;
-  }
-}
-
-async function marcarVideoclipeNaPontos(
-  musicaVinculada: string,
-  dataFormatada: string,
-): Promise<boolean> {
-  if (!musicaVinculada.trim()) return false;
-  try {
-    const matches = await googleSheetsService.registrosCharts.findRows(
-      "Pontos",
-      (row) => (row[3] || "").trim().toLowerCase() === musicaVinculada.trim().toLowerCase(),
-    );
-    if (matches.length === 0) {
-      console.warn(
-        `[marcarVideoclipeNaPontos] Música não encontrada na aba Pontos: ${musicaVinculada}`,
-      );
-      return false;
-    }
-    for (const { rowIndex } of matches) {
-      await googleSheetsService.registrosCharts.updateValues(
-        "Pontos",
-        `N${rowIndex}:O${rowIndex}`,
-        [["TRUE", dataFormatada]],
-      );
-    }
-    return true;
-  } catch (err) {
-    console.warn("[marcarVideoclipeNaPontos] Erro ao atualizar aba Pontos:", err);
-    return false;
-  }
-}
-
 // Núcleo de "publicar um vídeo de verdade" (gravar em Music Videos, criar o
 // tópico, copiar Código único, somar prestígio, marcar videoclipe em
 // Pontos) — extraído de createVideoController pra ser reaproveitado pela
@@ -1057,6 +979,9 @@ export async function criarVideoNoCatalogo(
     if (erroLinkPasta) {
       return { success: false, error: erroLinkPasta };
     }
+    // Link do Drive colado à mão não passa pela conferência do envio: olha o formato aqui.
+    const erroFormato = await erroVideoDoDrive(mediaUrl);
+    if (erroFormato) return { success: false, error: erroFormato };
 
     const tipo = tipoVideo || categoriaVideo || "Video";
     const isMusicVideoTipo = tipo.trim().toLowerCase() === "music video";
@@ -1684,6 +1609,12 @@ export async function registrarNoRegistroDeMusica(p: {
       targetRow = 2;
     }
 
+    // Aba cheia: sem linha sobrando na grade, gravar depois da última linha
+    // falha sempre ("TED - end of route", 15/12: 39 linhas, todas ocupadas).
+    if (targetRow > (registroRows?.length || 0)) {
+      await googleSheetsService.registrosCharts.ensureRowCapacity("REGISTRO DE MÚSICA", targetRow);
+    }
+
     const ok = await googleSheetsService.registrosCharts.updateValues(
       "REGISTRO DE MÚSICA",
       `B${targetRow}:P${targetRow}`,
@@ -2044,6 +1975,9 @@ export async function processarFaixasDoAlbum(
   const resultadosFaixasExistentes: { titulo: string; ok: boolean; criada: boolean }[] = [];
   let faixasIneditasEsperadas = 0;
   let faixasIneditasGravadas = 0;
+  // Uma entrada por faixa inédita, com as três gravações que a tornam real.
+  // Quem chama usa isso pra NUNCA mais dizer "sucesso" com faixa fantasma.
+  const estadoFaixas: FaixaGravada[] = [];
   // Código único de cada faixa inédita (com num/disco/título como vieram do
   // front) — devolvido pro front salvar o foco das faixas lançadas como single.
   const codigosFaixasIneditas: {
@@ -2112,9 +2046,35 @@ export async function processarFaixasDoAlbum(
           ok: resultado.musicasOk,
           criada: resultado.criada,
         });
+        // Segunda saída MUDA do mesmo bug: vincularFaixaExistenteAoAlbum
+        // devolve musicasOk:false SEM lançar (faixa já em 5 álbuns, ou a
+        // linha nova de fallback também falhou) e publicarAlbum nem olhava
+        // esse resultado — o álbum dizia "sucesso" e ainda logava o total
+        // PEDIDO de faixas. É o caminho das faixas de repertório antigo, que
+        // é como o "Clara Kant - pré-flourish" juntava 9 das 13 faixas.
+        if (!resultado.musicasOk) {
+          registrarLogSistema({
+            categoria: "Falha de escrita",
+            oQueAconteceu: `Faixa existente #${faixa.num} ("${faixa.titulo}") não foi vinculada ao álbum "${albumFullTitle}" — ela não aparece na tracklist nem conta pro álbum.`,
+            onde: "processarFaixasDoAlbum",
+            causaProvavel:
+              "Título não bateu com nenhuma linha de Musicas, a faixa já pertence a 5 álbuns (K + ALBUM 2-5 cheios) ou a gravação falhou por quota/timeout do Google Sheets.",
+            comoResolver:
+              "Confira o título exato em Musicas!H e vincule de novo por Gestão → Editar Lançamentos (ou escreva o álbum num slot livre de ALBUM 2-5 na linha da faixa).",
+          }).catch(() => {});
+        }
       } catch (faixaErr) {
         console.warn("[processarFaixasDoAlbum] Erro ao vincular faixa existente:", faixaErr);
         resultadosFaixasExistentes.push({ titulo: faixa.titulo, ok: false, criada: false });
+        registrarLogSistema({
+          categoria: "Falha de escrita",
+          oQueAconteceu: `Faixa existente #${faixa.num} ("${faixa.titulo}") deu erro ao ser vinculada ao álbum "${albumFullTitle}" — ela não entrou na tracklist.`,
+          onde: "processarFaixasDoAlbum",
+          causaProvavel: "Erro transiente do Google Sheets (quota/timeout) durante o lançamento.",
+          comoResolver:
+            "Vincule a faixa de novo por Gestão → Editar Lançamentos depois que a planilha voltar ao normal.",
+          detalheTecnico: faixaErr instanceof Error ? faixaErr.message : String(faixaErr),
+        }).catch(() => {});
       }
       continue;
     }
@@ -2138,9 +2098,20 @@ export async function processarFaixasDoAlbum(
     const pendente = faixaPendente ? "Sim" : "Não";
 
     faixasIneditasEsperadas++;
+    // Estado desta faixa nas TRÊS gravações que a tornam real (Musicas +
+    // EDIÇÃO CHARTS + Código único) — ver faixasDoAlbumIntegridade.ts.
+    const estadoFaixa: FaixaGravada = {
+      num: faixa.num,
+      titulo: songTitle,
+      musicasOk: false,
+      edicaoChartsOk: false,
+      codigoUnico: "",
+    };
+    estadoFaixas.push(estadoFaixa);
     let faixaRowIndex: number | null = null;
     try {
       faixaRowIndex = await appendRowMusicasComCursor(linhaMusicas);
+      estadoFaixa.musicasOk = true;
       faixasIneditasGravadas++;
       if (trackTopicId) {
         upsertMidiaD1({
@@ -2222,8 +2193,21 @@ export async function processarFaixasDoAlbum(
       // Mesma cópia de Código único feita em createSongController — sem
       // isso, faixa inédita de álbum nunca tinha o código pra cruzar com
       // comentários/REGISTRO/Shop-Info-Visual.
+      //
+      // registrarFaixaNosCharts devolve null em falha SEM lançar (ver
+      // registrarNaEdicaoCharts), então este `if` era uma saída MUDA: a
+      // faixa ficava só em Musicas, sem linha de chart e sem código, e
+      // ainda era contada como gravada. Foi o que aconteceu com a faixa 4
+      // ("Clara Kant - Huntress") do álbum "Clara Kant - pré-flourish"
+      // (25/11/2026) — três semanas sem ninguém ver. Agora toda saída
+      // anota o estado da faixa (ver faixasDoAlbumIntegridade.ts) e o
+      // caminho sem código usa garantirCodigoUnicoNaEdicaoCharts, que cai
+      // pro código que a fórmula dá pra linha quando BD vem vazio (caso
+      // Sparks) em vez de desistir calado.
       if (faixaRowIndex && edicaoChartsRowIndex) {
-        const codigoGerado = await lerCodigoUnicoGerado(edicaoChartsRowIndex);
+        const codigoGerado = await garantirCodigoUnicoNaEdicaoCharts(edicaoChartsRowIndex);
+        estadoFaixa.edicaoChartsOk = true;
+        estadoFaixa.codigoUnico = codigoGerado;
         if (codigoGerado) {
           codigosFaixasIneditas.push({
             num: faixa.num,
@@ -2283,12 +2267,34 @@ export async function processarFaixasDoAlbum(
         detalheTecnico: chartsErr instanceof Error ? chartsErr.message : String(chartsErr),
       }).catch(() => {});
     }
+
+    // Saída MUDA que deixou a faixa "Clara Kant - Huntress" fantasma por
+    // três semanas: registrarFaixaNosCharts pode devolver null sem lançar
+    // (então o catch acima nem roda) e lerCodigoUnicoGerado podia voltar
+    // vazio. Nos dois casos a faixa já estava em Musicas e nada era dito.
+    // Agora qualquer faixa incompleta vira log explícito, sempre.
+    if (estadoFaixa.musicasOk && !faixaEstaCompleta(estadoFaixa)) {
+      registrarLogSistema({
+        categoria: "Falha de escrita",
+        oQueAconteceu: `Faixa #${faixa.num} ("${songTitle}") do álbum "${albumFullTitle}" ${motivoIncompleta(estadoFaixa)} — ela existe em Musicas mas NÃO está publicada de verdade (fora dos charts e sem cruzar comentários).`,
+        onde: "processarFaixasDoAlbum",
+        causaProvavel:
+          "Gravação em EDIÇÃO CHARTS devolveu falha sem exceção (quota/timeout do Google Sheets) ou a fórmula de BD não calculou a linha.",
+        comoResolver:
+          "Rode /api/gestao/admin/conferir-albuns pra ver o estado e repare a faixa (linha em EDIÇÃO CHARTS + Código único em Musicas!Z) antes de publicá-la.",
+      }).catch(() => {});
+    }
   }
 
+  // Faixa incompleta NUNCA conta como gravada — era isso que fazia o álbum
+  // responder "sucesso" com uma faixa a menos do que ele diz ter.
+  const resumo = resumoDasFaixas(estadoFaixas);
   return {
     resultadosFaixasExistentes,
     faixasIneditasEsperadas,
-    faixasIneditasGravadas,
+    faixasIneditasGravadas: resumo.completas,
+    faixasIncompletas: resumo.incompletas,
+    avisoFaixas: resumo.mensagem,
     codigosFaixasIneditas,
   };
 }
@@ -2369,37 +2375,46 @@ export async function getAlbumFaixasController(request: Request): Promise<Respon
       });
     }
     const albumFullTitle = (albumRow[6] || "").trim();
-    const albumNorm = albumFullTitle.toLowerCase();
+    const albumNorm = normalizeComparison(albumFullTitle);
 
-    // Tracklist própria do álbum (Albuns!M) — se existir, ELA decide
-    // sozinha quais faixas pertencem a este álbum (por título), não mais
-    // só Musicas!K ("ALBUM", único por FAIXA — nunca permitiria a mesma
-    // faixa pertencer a dois álbuns ao mesmo tempo, ex: uma faixa do
-    // TRAINWRECK original que também entra na Edição de Aniversário como
-    // Disco 1). K ainda é o fallback pra álbum antigo sem tracklist.
+    // Tracklist própria do álbum (Albuns!M) — guarda a ORDEM (disco +
+    // posição) de cada faixa, inclusive de faixa que pertence a mais de
+    // um álbum ao mesmo tempo (ex: faixa do TRAINWRECK original que
+    // também entra na Edição de Aniversário como Disco 1), o que a
+    // coluna Musicas!K sozinha ("ALBUM", uma por faixa) não permitiria.
+    //
+    // A tracklist NÃO é mais a lista exclusiva de faixas: a pertinência
+    // é a UNIÃO (tracklist OU colunas de álbum da faixa). Bug real de
+    // 2026-12-18, álbum "Clara Kant - pré-flourish": o jogador renomeou
+    // duas faixas e elas sumiram da lista do álbum, porque o título
+    // guardado aqui é só texto e ninguém o sincronizava com o novo nome
+    // (ver o mesmo comentário em montarAlbumDoCatalogo). Faixa fora da
+    // tracklist entra pela coluna de álbum e é ordenada pela coluna
+    // Ordem global de Musicas (U).
     const tracklist = lerTracklistAlbum(albumRow);
     const tracklistPorTitulo = new Map<string, { disco: number; ordem: number }>();
     for (const entry of tracklist) {
-      tracklistPorTitulo.set(entry.titulo.trim().toLowerCase(), {
+      tracklistPorTitulo.set(normalizeComparison(entry.titulo), {
         disco: entry.disco,
         ordem: entry.ordem,
       });
     }
 
-    const musicasMatches =
-      tracklist.length > 0
-        ? await googleSheetsService.principal.findRows("Musicas", (row) =>
-            tracklistPorTitulo.has((row[7] || "").trim().toLowerCase()),
-          )
-        : await googleSheetsService.principal.findRows(
-            "Musicas",
-            (row) => (row[10] || "").trim().toLowerCase() === albumNorm,
-          );
+    const musicasMatches = await googleSheetsService.principal.findRows("Musicas", (row) => {
+      const tituloNorm = normalizeComparison(row[7]);
+      if (tituloNorm && tracklistPorTitulo.has(tituloNorm)) return true;
+      // Colunas de álbum da própria faixa: K (ALBUM) e AA-AD (ALBUM 2-5),
+      // que é onde fica o vínculo quando a faixa já pertence a outro
+      // álbum por K (ex: "Clara Kant - Huntress", de um Greatest Hits).
+      return [row[10], row[26], row[27], row[28], row[29]].some(
+        (celula) => normalizeComparison(celula) === albumNorm,
+      );
+    });
 
     const faixas = musicasMatches
       .map(({ rowIndex, row }) => {
         const tituloFaixa = row[7] || "";
-        const daTracklist = tracklistPorTitulo.get(tituloFaixa.trim().toLowerCase());
+        const daTracklist = tracklistPorTitulo.get(normalizeComparison(tituloFaixa));
         return {
           musicaRowIndex: rowIndex,
           titulo: tituloFaixa,
@@ -2824,7 +2839,7 @@ export async function publicarFaixaPendenteController(request: Request): Promise
     // avisa explicitamente no retorno pro front mostrar, sem bloquear o
     // tópico que já foi criado de verdade (não dá pra desfazer isso, e o
     // tópico publicado é mais importante que travar a resposta).
-    const avisoCharts = !edicaoChartsRowIndex
+    let avisoCharts = !edicaoChartsRowIndex
       ? "Tópico publicado, mas não achei a linha dessa faixa em EDIÇÃO CHARTS — fala com o suporte pra conferir os charts dela."
       : undefined;
     await registrarInfosMusicas({ fullTitle, capaUrl: capaFinal });
@@ -2833,7 +2848,10 @@ export async function publicarFaixaPendenteController(request: Request): Promise
     // cruzar com comentários/REGISTRO/Shop-Info-Visual depois de publicada.
     let codigoUnicoFinal = (row[25] || "").trim();
     if (edicaoChartsRowIndex) {
-      const codigoGerado = await lerCodigoUnicoGerado(edicaoChartsRowIndex);
+      // garantirCodigoUnicoNaEdicaoCharts (e não lerCodigoUnicoGerado): quando
+      // a ARRAYFORMULA de BD não calculou aquela linha (caso Sparks), cai pro
+      // código que a fórmula daria em vez de voltar vazio.
+      const codigoGerado = await garantirCodigoUnicoNaEdicaoCharts(edicaoChartsRowIndex);
       if (codigoGerado) {
         codigoUnicoFinal = codigoGerado;
         await googleSheetsService.principal
@@ -2842,6 +2860,24 @@ export async function publicarFaixaPendenteController(request: Request): Promise
             console.warn("[publicarFaixaPendenteController] Erro ao copiar Código único:", err),
           );
       }
+    }
+    // Último `if` mudo desta família: sem Código único a faixa publicada não
+    // entra nos charts, não cruza comentários/REGISTRO e nem sequer é
+    // espelhada no D1 (o upsert abaixo é condicionado a ele). Antes isso
+    // passava batido com "success: true".
+    if (!codigoUnicoFinal) {
+      registrarLogSistema({
+        categoria: "Falha de escrita",
+        oQueAconteceu: `Faixa "${fullTitle}" foi publicada (tópico criado) mas ficou SEM Código único — EDIÇÃO CHARTS linha ${edicaoChartsRowIndex ?? "não encontrada"}.`,
+        onde: "publicarFaixaPendenteController",
+        causaProvavel:
+          "A linha da faixa em EDIÇÃO CHARTS não foi encontrada, ou a fórmula de BD não calculou naquela linha.",
+        comoResolver:
+          "Rode /api/gestao/admin/conferir-albuns e /api/gestao/admin/reparar-musicas-sem-codigo; confira a linha da faixa em EDIÇÃO CHARTS.",
+      }).catch(() => {});
+      avisoCharts =
+        avisoCharts ||
+        "Tópico publicado, mas essa faixa ficou sem Código único — fala com o suporte pra conferir os charts dela.";
     }
 
     // Espelho best-effort pra `musicas` D1 — essa faixa já existia lá desde
@@ -3146,17 +3182,28 @@ export async function completarAlbumExistente(body: SubstituirAlbumPayload) {
   let resultadosFaixasExistentes: { titulo: string; ok: boolean; criada: boolean }[] = [];
   let codigosFaixasIneditas: { num: number; disco: number; titulo: string; codigoUnico: string }[] =
     [];
+  // Mesma porta do bug do pré-flourish, pelo outro lado: "adicionar faixa a
+  // álbum já lançado" também joga fora o estado das faixas inéditas. Sem
+  // isso, uma faixa que não entrou em EDIÇÃO CHARTS some calada DE NOVO e a
+  // coluna E ainda é somada pelo número PEDIDO de faixas (não pelo gravado),
+  // deixando o álbum dizendo ter mais faixas do que tem.
+  let avisoFaixas: string | null = null;
+  let faixasIneditasGravadas = 0;
   if (novasFaixas.length > 0) {
-    ({ resultadosFaixasExistentes, codigosFaixasIneditas } = await processarFaixasDoAlbum(
-      novasFaixas,
-      albumFullTitle,
-      artistaAlbum,
-      novaCapaUrl,
-      jogadorId,
-      dataFormatada,
-      weeksOverride,
-      albumTopicId,
-    ));
+    ({ resultadosFaixasExistentes, codigosFaixasIneditas, avisoFaixas, faixasIneditasGravadas } =
+      await processarFaixasDoAlbum(
+        novasFaixas,
+        albumFullTitle,
+        artistaAlbum,
+        novaCapaUrl,
+        jogadorId,
+        dataFormatada,
+        weeksOverride,
+        albumTopicId,
+      ));
+    // Só conta o que FICOU gravado de verdade.
+    const existentesOk = resultadosFaixasExistentes.filter((f) => f.ok).length;
+    const faixasGravadas = faixasIneditasGravadas + existentesOk;
 
     // Soma a quantidade de faixas novas ao total já registrado em
     // "EDIÇÃO CHARTS ÁLBUMS" (coluna E), em vez de sobrescrever.
@@ -3170,7 +3217,7 @@ export async function completarAlbumExistente(body: SubstituirAlbumPayload) {
         await googleSheetsService.edicaoCharts.updateValues(
           "EDIÇÃO CHARTS ÁLBUMS",
           `E${edicaoRowIndex}`,
-          [[String(totalAtual + novasFaixas.length)]],
+          [[String(totalAtual + faixasGravadas)]],
         );
       }
     } catch (err) {
@@ -3215,6 +3262,9 @@ export async function completarAlbumExistente(body: SubstituirAlbumPayload) {
   }
   if (faixasFalhas.length > 0) {
     mensagem += ` Falha ao vincular: "${faixasFalhas.join('", "')}".`;
+  }
+  if (avisoFaixas) {
+    mensagem += ` ${avisoFaixas}`;
   }
 
   return { titulo: albumFullTitle, mensagem, faixasCriadas, faixasFalhas, codigosFaixasIneditas };
@@ -3531,8 +3581,19 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
     retroativo ? String(numeroSemanas) : undefined,
     albumTopicId,
   );
-  const { faixasIneditasEsperadas, faixasIneditasGravadas, codigosFaixasIneditas } =
-    resultadoFaixas;
+  const {
+    faixasIneditasEsperadas,
+    faixasIneditasGravadas,
+    codigosFaixasIneditas,
+    avisoFaixas,
+    resultadosFaixasExistentes: resultadosExistentes,
+  } = resultadoFaixas;
+  // publicarAlbum IGNORAVA resultadosFaixasExistentes por completo: faixa de
+  // repertório antigo que não vinculava sumia sem aviso nenhum, e o log de
+  // "Ação concluída" ainda anunciava o total PEDIDO de faixas. Era por isso
+  // que os LOGS de 25/11 (pré-flourish, 13 pedidas x 4 reais) pareciam
+  // tranquilos.
+  const existentesFalharam = resultadosExistentes.filter((f) => !f.ok).map((f) => f.titulo);
 
   // Grava a tracklist (disco+ordem por faixa, dentro DESTE álbum) em
   // Albuns!M — ver TracklistEntry. Não bloqueia o lançamento se falhar
@@ -3561,11 +3622,30 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
   // faixa que sumiu silenciosamente.
   const faixasIneditasFalharam = faixasIneditasEsperadas - faixasIneditasGravadas;
 
+  // Conta o que de fato ficou gravado, não o que foi pedido.
+  const faixasGravadas =
+    faixasIneditasGravadas + (resultadosExistentes.length - existentesFalharam.length);
   registrarLogSistema({
     categoria: "Ação concluída",
-    oQueAconteceu: `Álbum "${albumFullTitle}" lançado por ${artistaAlbum} (${faixasFinal.length} faixa(s)${retroativo ? ", retroativo" : ""}).`,
+    oQueAconteceu: `Álbum "${albumFullTitle}" lançado por ${artistaAlbum} (${faixasGravadas} de ${faixasFinal.length} faixa(s) gravada(s)${retroativo ? ", retroativo" : ""}).`,
     onde: "createAlbumController",
   }).catch(() => {});
+  if (faixasGravadas < faixasFinal.length) {
+    registrarLogSistema({
+      categoria: "Falha de escrita",
+      oQueAconteceu: `Álbum "${albumFullTitle}" ficou com ${faixasGravadas} de ${faixasFinal.length} faixa(s): ${[
+        faixasIneditasFalharam > 0 ? `${faixasIneditasFalharam} inédita(s)` : "",
+        existentesFalharam.length ? `existentes "${existentesFalharam.join('", "')}"` : "",
+      ]
+        .filter(Boolean)
+        .join(" e ")} não entraram.`,
+      onde: "publicarAlbum",
+      causaProvavel:
+        "Falha transiente do Google Sheets (quota/timeout) durante o lançamento, ou título de faixa existente que não bate com Musicas!H.",
+      comoResolver:
+        "Rode /api/gestao/admin/conferir-albuns e recadastre as faixas que faltam por Gestão → Editar Lançamentos.",
+    }).catch(() => {});
+  }
 
   return {
     titulo: albumFullTitle,
@@ -3575,9 +3655,15 @@ export async function publicarAlbum(body: CreateAlbumPayload) {
     faixasIneditasEsperadas,
     codigoUnico: codigoUnicoAlbum,
     codigosFaixasIneditas,
+    faixasGravadas,
+    faixasExistentesFalharam: existentesFalharam,
     mensagem:
-      faixasIneditasFalharam > 0
-        ? `Álbum registrado, mas ${faixasIneditasFalharam} faixa(s) inédita(s) falharam ao gravar — confira e adicione de novo se precisar.`
+      faixasGravadas < faixasFinal.length
+        ? `Álbum registrado com ${faixasGravadas} de ${faixasFinal.length} faixa(s) — confira e adicione de novo as que faltam.${
+            existentesFalharam.length
+              ? ` Não vinculou: "${existentesFalharam.join('", "')}".`
+              : ""
+          }${avisoFaixas ? ` ${avisoFaixas}` : ""}`
         : "Álbum e faixas registrados com sucesso!",
   };
 }

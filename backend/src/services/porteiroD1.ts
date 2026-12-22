@@ -16,7 +16,12 @@
 // pausado -> on (o D1 continua sendo a verdade).
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import {
+  PLANILHA_VIRTUAL_ALTERS,
   PLANILHA_VIRTUAL_CREATE_STATEMENTS,
+  PLANILHA_VIRTUAL_INDICES_APOS_ALTER,
+  chaveDaLinha,
+  ehColunaInexistente,
+  ehColunaJaExiste,
   ehConflitoDeLinha,
   gravarIntervalo,
   indiceParaColuna,
@@ -31,7 +36,27 @@ import {
 export const PLANILHA_PRINCIPAL_ID = "1XYa6Pzd-lou3fzqaZgjhBYNb3Je2PB9Slu7ozzOghUo";
 
 export const ABAS_D1_PRIMEIRO_FASE1 = ["Music Videos", "Comentarios_MV", "VIDEOS_PENDENTES_EMPIRE_TV"] as const;
-const ABAS_DO_PORTEIRO: ReadonlySet<string> = new Set<string>(ABAS_D1_PRIMEIRO_FASE1);
+
+/**
+ * Fases 2 e 3 da spec (2026-11-18): o resto do Fórum. Com a aba ligada, TUDO
+ * que o app lê e grava nela acontece no D1 e a planilha só recebe a cópia de
+ * backup pela fila — inclusive comentar, editar, reagir e editar o lançamento.
+ *
+ * EDIÇÃO CHARTS / EDIÇÃO CHARTS ÁLBUMS continuam de fora (colunas calculadas
+ * por fórmula lá dentro — ver a spec e o CLAUDE.md).
+ */
+export const ABAS_D1_PRIMEIRO_FORUM = [
+  "Musicas",
+  "Comentarios_Musicas",
+  "Albuns",
+  "Comentarios_Albuns",
+  "Extra_Musicas",
+  "Extra_Albuns",
+] as const;
+
+/** Toda aba que o porteiro conhece (ligada ou não). */
+export const ABAS_D1_PRIMEIRO = [...ABAS_D1_PRIMEIRO_FASE1, ...ABAS_D1_PRIMEIRO_FORUM] as const;
+const ABAS_DO_PORTEIRO: ReadonlySet<string> = new Set<string>(ABAS_D1_PRIMEIRO);
 
 export type EstadoAba = "off" | "carregando" | "on" | "pausado";
 
@@ -63,13 +88,39 @@ function db(): D1DatabaseLike {
 const tabelasProntas = new WeakMap<object, Promise<void>>();
 const cachesEstado = new WeakMap<object, Map<string, { estado: EstadoAba; ate: number }>>();
 
-/** Cria (se faltar) as tabelas do catálogo "D1 primeiro". Idempotente. */
+/**
+ * Cria (se faltar) as tabelas do catálogo "D1 primeiro". Idempotente.
+ *
+ * UMA ida ao D1 no caso normal. Cada ida da borda até o D1 (que mora nos EUA)
+ * custa ~150 ms, em série, antes do primeiro pixel — então o caminho comum
+ * (banco já em dia) tem que ser um batch só. O conserto do banco antigo, que
+ * precisa de ALTER antes dos índices, só acontece se o batch reclamar da
+ * coluna que falta: uma vez na vida daquele banco, não em todo isolate novo.
+ */
 export function garantirTabelas(): Promise<void> {
   const d = db();
+  const tudo = [...PORTEIRO_CREATE_STATEMENTS, ...PLANILHA_VIRTUAL_INDICES_APOS_ALTER];
   let p = tabelasProntas.get(d);
   if (!p) {
     p = d
-      .batch(PORTEIRO_CREATE_STATEMENTS.map((s) => d.prepare(s)))
+      .batch(tudo.map((s) => d.prepare(s)))
+      .then(() => undefined)
+      .catch(async (err: unknown) => {
+        // Banco que já tinha `planilha_virtual` antes da coluna `chave`: o
+        // CREATE TABLE IF NOT EXISTS não acrescenta coluna, e o índice que a
+        // usa derruba o lote inteiro. Acrescenta a coluna (cada ALTER sozinho:
+        // num batch o erro derrubaria o lote) e repete o lote.
+        if (!ehColunaInexistente(err)) throw err;
+        for (const sql of PLANILHA_VIRTUAL_ALTERS) {
+          await d
+            .prepare(sql)
+            .run()
+            .catch((e: unknown) => {
+              if (!ehColunaJaExiste(e)) throw e;
+            });
+        }
+        await d.batch(tudo.map((s) => d.prepare(s)));
+      })
       .then(() => undefined)
       .catch((err) => {
         tabelasProntas.delete(d);
@@ -110,15 +161,41 @@ function aplicarExpiracao(estado: string, atualizadoEmMs: number): EstadoAba {
 /** Estado lido direto do D1, sem cache (para decisões de admin). */
 export async function estadoAbaSemCache(aba: string): Promise<EstadoAba> {
   await garantirTabelas();
+  // A tabela inteira, não a linha pedida: ela tem UMA linha por aba do
+  // porteiro (9 hoje), então ler tudo custa o mesmo que ler uma e já deixa o
+  // cache das outras pronto. Abrir um tópico toca várias abas (a mídia, os
+  // comentários, o material extra) e cada uma custava a sua própria ida de
+  // ~150 ms, EM SÉRIE, antes do primeiro pixel — some quase um segundo numa
+  // tela só. Era barato quando o porteiro tinha 3 abas de vídeo; com as 6 do
+  // Fórum (11/12) deixou de ser.
   const r = await db()
-    .prepare("SELECT estado, atualizado_em_ms FROM catalogo_estado_aba WHERE aba = ?")
-    .bind(aba)
-    .all<{ estado: string; atualizado_em_ms: number }>();
-  const row = r.results?.[0];
-  const estado = row ? aplicarExpiracao(row.estado, row.atualizado_em_ms) : "off";
-  cacheDoBanco()?.set(aba, { estado, ate: Date.now() + CACHE_MS });
-  ultimoEstadoVisto.set(aba, estado);
-  return estado;
+    .prepare("SELECT aba, estado, atualizado_em_ms FROM catalogo_estado_aba")
+    .all<{ aba: string; estado: string; atualizado_em_ms: number }>();
+  const porAba = new Map((r.results || []).map((l) => [l.aba, l]));
+  const cache = cacheDoBanco();
+  const ate = Date.now() + CACHE_MS;
+  let pedido: EstadoAba = "off";
+  // Aba sem linha na tabela é "off": também vale guardar, senão ela continua
+  // pagando uma ida por consulta.
+  for (const nome of ABAS_DO_PORTEIRO) {
+    const linha = porAba.get(nome);
+    const estado = linha ? aplicarExpiracao(linha.estado, linha.atualizado_em_ms) : "off";
+    cache?.set(nome, { estado, ate });
+    ultimoEstadoVisto.set(nome, estado);
+    if (nome === aba) pedido = estado;
+  }
+  // A tabela guarda TAMBÉM chaves que não são abas do porteiro: o estado do Social e a
+  // marca da migração dele (`Social`, `Social#migracao`), gravadas pelo serviço do
+  // Social. Para essas, a volta acima nunca casa — sem este trecho a função devolveria
+  // "off" para elas sempre, o Social nunca poderia ser ligado e a leitura no D1 ficaria
+  // morta em silêncio (achado no merge da fase 4, 12/12).
+  if (!ABAS_DO_PORTEIRO.has(aba)) {
+    const linha = porAba.get(aba);
+    pedido = linha ? aplicarExpiracao(linha.estado, linha.atualizado_em_ms) : "off";
+    cache?.set(aba, { estado: pedido, ate });
+    ultimoEstadoVisto.set(aba, pedido);
+  }
+  return pedido;
 }
 
 /**
@@ -202,11 +279,11 @@ export async function appendD1(spreadsheetId: string, aba: string, valores: unkn
   const res = await d.batch([
     d
       .prepare(
-        `INSERT INTO planilha_virtual (planilha, aba, linha, celulas_json, atualizado_em)
-         SELECT ?, ?, coalesce(max(linha), 0) + 1, ?, datetime('now')
+        `INSERT INTO planilha_virtual (planilha, aba, linha, celulas_json, chave, atualizado_em)
+         SELECT ?, ?, coalesce(max(linha), 0) + 1, ?, ?, datetime('now')
          FROM planilha_virtual WHERE planilha = ? AND aba = ?`,
       )
-      .bind(spreadsheetId, aba, JSON.stringify(celulas), spreadsheetId, aba),
+      .bind(spreadsheetId, aba, JSON.stringify(celulas), chaveDaLinha(aba, celulas), spreadsheetId, aba),
     d
       .prepare(
         `INSERT INTO fila_backup_planilha (planilha, aba, operacao, intervalo, valores_json)

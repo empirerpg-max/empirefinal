@@ -23,7 +23,7 @@ function ehEstiloCartaz(premiacao: string): boolean {
   return n.includes("vma") || n.includes("mtv") || n.includes("video music award");
 }
 
-const CORES_NEON = ["text-pink-400", "text-yellow-300", "text-emerald-400"];
+const CORES_NEON = ["text-texto-rosa-400", "text-texto-amarelo-300", "text-texto-esmeralda-400"];
 
 function PremiacoesIndicarPage() {
   const navigate = useNavigate();
@@ -110,7 +110,7 @@ function PremiacoesIndicarPage() {
         <header className="flex items-center gap-3 mb-2">
           <button
             onClick={() => setCategoriaAtiva(null)}
-            className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+            className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -122,17 +122,17 @@ function PremiacoesIndicarPage() {
 
         {minhasNaCategoria.length > 0 && (
           <div className="mb-4 space-y-1.5">
-            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Suas indicações</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-texto-esmeralda-400">Suas indicações</p>
             {minhasNaCategoria.map((m) => (
               <div
                 key={m.linha}
-                className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30"
+                className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30"
               >
-                <Check className="size-4 text-emerald-400 shrink-0" />
+                <Check className="size-4 text-texto-esmeralda-400 shrink-0" />
                 <span className="flex-1 text-xs font-bold truncate">
                   {m.artista} — {m.titulo}
                 </span>
-                <button onClick={() => removerIndicacao(m)} className="shrink-0 size-6 rounded-full bg-black/30 grid place-items-center">
+                <button onClick={() => removerIndicacao(m)} className="shrink-0 size-6 rounded-full bg-veu-30 grid place-items-center">
                   <X className="size-3.5" />
                 </button>
               </div>
@@ -145,7 +145,7 @@ function PremiacoesIndicarPage() {
             <Loader2 className="size-6 animate-spin text-primary" />
           </div>
         ) : candidatos.length === 0 ? (
-          <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-center text-xs text-muted-foreground backdrop-blur-md">
+          <div className="p-6 rounded-2xl bg-white/[0.03] border border-linha text-center text-xs text-muted-foreground backdrop-blur-md">
             Nenhum material seu elegível pra essa categoria no momento.
           </div>
         ) : (
@@ -159,13 +159,13 @@ function PremiacoesIndicarPage() {
                   disabled={marcado || enviando === c.titulo}
                   className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all backdrop-blur-md ${
                     marcado
-                      ? "bg-emerald-500/10 border-emerald-500/30"
-                      : "bg-white/[0.03] border-white/10 hover:bg-white/[0.06] active:scale-[0.98]"
+                      ? "bg-fundo-esmeralda-500-10 border-linha-esmeralda-500-30"
+                      : "bg-white/[0.03] border-linha hover:bg-white/[0.06] active:scale-[0.98]"
                   }`}
                 >
                   <div
                     className={`size-5 rounded-md border shrink-0 grid place-items-center ${
-                      marcado ? "bg-emerald-500 border-emerald-500" : "border-white/20"
+                      marcado ? "bg-fundo-esmeralda-500 border-linha-esmeralda-500" : "border-linha-4"
                     }`}
                   >
                     {marcado && <Check className="size-3.5 text-black" />}
@@ -187,7 +187,7 @@ function PremiacoesIndicarPage() {
   // === VIEW 2: categorias do award ===
   if (awardId) {
     return (
-      <div className={`pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen ${cartaz ? "bg-black" : ""}`}>
+      <div className={`pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen ${cartaz ? "bg-veu-100" : ""}`}>
         <header className="flex items-center gap-3 mb-6">
           <button
             onClick={() => {
@@ -195,14 +195,14 @@ function PremiacoesIndicarPage() {
               setDetalhes(null);
               setCategorias(null);
             }}
-            className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+            className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center"
           >
             <ChevronLeft className="size-5" />
           </button>
           <h1
             className={
               cartaz
-                ? "text-xl font-black uppercase italic tracking-tight text-white"
+                ? "text-xl font-black uppercase italic tracking-tight text-texto-principal"
                 : "text-lg font-black uppercase tracking-tight"
             }
           >
@@ -211,7 +211,7 @@ function PremiacoesIndicarPage() {
         </header>
 
         {detalhes?.status !== "aberto" && (
-          <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300">
+          <div className="mb-4 p-3 rounded-xl bg-fundo-ambar-500-10 border border-linha-ambar-500-20 text-[11px] text-texto-ambar-300">
             {detalhes?.status === "agendado"
               ? `Indicações abrem em ${detalhes.abertura}.`
               : "Período de indicações encerrado."}
@@ -232,8 +232,8 @@ function PremiacoesIndicarPage() {
                   onClick={() => abrirCategoria(c)}
                   className={
                     cartaz
-                      ? "w-full text-left p-4 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-md active:scale-[0.98] transition-all"
-                      : "w-full text-left p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md hover:bg-white/[0.06] active:scale-[0.98] transition-all"
+                      ? "w-full text-left p-4 rounded-2xl bg-white/[0.04] border border-linha backdrop-blur-md active:scale-[0.98] transition-all"
+                      : "w-full text-left p-4 rounded-2xl bg-white/[0.03] border border-linha backdrop-blur-md hover:bg-white/[0.06] active:scale-[0.98] transition-all"
                   }
                 >
                   <p
@@ -247,7 +247,7 @@ function PremiacoesIndicarPage() {
                   </p>
                   <p className="text-[11px] text-muted-foreground mt-0.5">{c.descritivo}</p>
                   {minhasNaCategoria > 0 && (
-                    <p className="text-[10px] font-bold text-emerald-400 mt-1">
+                    <p className="text-[10px] font-bold text-texto-esmeralda-400 mt-1">
                       {minhasNaCategoria} indicação(ões) sua(s)
                     </p>
                   )}
@@ -266,7 +266,7 @@ function PremiacoesIndicarPage() {
       <header className="flex items-center gap-3 mb-6">
         <button
           onClick={() => navigate({ to: "/perfil" })}
-          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+          className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -283,7 +283,7 @@ function PremiacoesIndicarPage() {
           <Loader2 className="size-6 animate-spin text-primary" />
         </div>
       ) : awards.length === 0 ? (
-        <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-center text-xs text-muted-foreground backdrop-blur-md">
+        <div className="p-6 rounded-2xl bg-white/[0.03] border border-linha text-center text-xs text-muted-foreground backdrop-blur-md">
           Nenhuma premiação disponível no momento.
         </div>
       ) : (
@@ -292,21 +292,21 @@ function PremiacoesIndicarPage() {
             <button
               key={a.id}
               onClick={() => abrirAward(a)}
-              className="w-full relative rounded-2xl overflow-hidden border border-white/10 backdrop-blur-md active:scale-[0.98] transition-all text-left"
+              className="w-full relative rounded-2xl overflow-hidden border border-linha backdrop-blur-md active:scale-[0.98] transition-all text-left"
             >
               {a.capaUrl && (
                 <img src={resolveImg(a.capaUrl)} className="absolute inset-0 w-full h-full object-cover" referrerPolicy="no-referrer" />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/20" />
+              <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-60 to-veu-20" />
               <div className="relative p-5 min-h-28 flex flex-col justify-end">
-                <p className="text-lg font-black uppercase tracking-tight text-white">{a.premiacao}</p>
+                <p className="text-lg font-black uppercase tracking-tight text-texto-sobre-midia">{a.premiacao}</p>
                 <span
                   className={`self-start mt-1.5 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
                     a.status === "aberto"
-                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                      ? "bg-fundo-esmeralda-500-20 text-texto-esmeralda-300 border border-linha-esmeralda-500-40"
                       : a.status === "agendado"
-                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                        : "bg-white/10 text-neutral-400 border border-white/20"
+                        ? "bg-fundo-ambar-500-20 text-texto-ambar-300 border border-linha-ambar-500-40"
+                        : "bg-superficie-2 text-texto-secundario-4 border border-linha-4"
                   }`}
                 >
                   {a.status === "aberto" ? "Aberto" : a.status === "agendado" ? "Em breve" : "Encerrado"}

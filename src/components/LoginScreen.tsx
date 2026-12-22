@@ -29,7 +29,7 @@ export function getStoredLogin(): LoginResult | null {
 }
 
 // Id histórico do admin (bypass usado em vários pontos do app).
-const ADMIN_LOGIN_ID = "810141686";
+export const ADMIN_LOGIN_ID = "810141686";
 
 /**
  * Quem conta como admin na interface: o id histórico ou quem tem
@@ -59,6 +59,10 @@ export function ehAdminPorIdLegado(id?: string | null): boolean {
 export function clearStoredLogin() {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(TOKEN_STORAGE_KEY);
+  // Sair no meio de um "Vendo como" não pode deixar a marca de simulação
+  // para trás: quem entrar depois neste aparelho seria tratado como admin
+  // simulando (faixa "Vendo como", boas-vindas do Beta sem marcar).
+  localStorage.removeItem(IMPERSONATE_BACKUP_KEY);
 }
 
 export function setStoredLogin(user: LoginResult) {
@@ -190,7 +194,7 @@ function TrocarSenhaInicialScreen({
 
         <form
           onSubmit={handleSubmit}
-          className="bg-card border border-white/10 rounded-[2rem] p-6 sm:p-7 space-y-5 shadow-2xl"
+          className="bg-card border border-linha rounded-[2rem] p-6 sm:p-7 space-y-5 shadow-2xl"
         >
           <div>
             <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
@@ -201,7 +205,7 @@ function TrocarSenhaInicialScreen({
               value={novaSenha}
               onChange={(e) => setNovaSenha(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition placeholder:text-muted-foreground/40"
+              className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition placeholder:text-muted-foreground/40"
               autoFocus
               required
             />
@@ -215,13 +219,13 @@ function TrocarSenhaInicialScreen({
               value={confirmar}
               onChange={(e) => setConfirmar(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition placeholder:text-muted-foreground/40"
+              className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition placeholder:text-muted-foreground/40"
               required
             />
           </div>
 
           {errorMsg && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-2xl text-red-400 text-xs font-medium">
+            <div className="p-3 bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 rounded-2xl text-texto-vermelho-400 text-xs font-medium">
               {errorMsg}
             </div>
           )}
@@ -319,7 +323,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (user: LoginResult) => v
 
         <form
           onSubmit={handleSubmit}
-          className="bg-card border border-white/10 rounded-[2rem] p-6 sm:p-7 space-y-5 shadow-2xl"
+          className="bg-card border border-linha rounded-[2rem] p-6 sm:p-7 space-y-5 shadow-2xl"
         >
           <div>
             <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -333,7 +337,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (user: LoginResult) => v
               placeholder="Ex: hugo_empire"
               autoCapitalize="none"
               autoCorrect="off"
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition placeholder:text-muted-foreground/40"
+              className="w-full px-4 py-3 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition placeholder:text-muted-foreground/40"
               required
             />
           </div>
@@ -349,7 +353,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (user: LoginResult) => v
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 pr-11 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition placeholder:text-muted-foreground/40"
+                className="w-full px-4 py-3 pr-11 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition placeholder:text-muted-foreground/40"
                 required
               />
               <button
@@ -367,7 +371,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (user: LoginResult) => v
           </div>
 
           {errorMsg && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-2xl text-red-400 text-xs font-medium">
+            <div className="p-3 bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 rounded-2xl text-texto-vermelho-400 text-xs font-medium">
               {errorMsg}
             </div>
           )}

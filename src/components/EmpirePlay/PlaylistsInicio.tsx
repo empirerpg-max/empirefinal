@@ -89,7 +89,7 @@ export function PlaylistsInicio({
   if (carregando && !indice) return <Esqueleto />;
   if (indiceVazio(indice)) {
     return (
-      <div className="rounded-3xl border border-white/10 bg-white/[0.03] px-4 py-16 text-center text-sm font-bold text-neutral-400">
+      <div className="rounded-3xl border border-linha bg-white/[0.03] px-4 py-16 text-center text-sm font-bold text-texto-secundario-4">
         Sem dados agora.
       </div>
     );
@@ -153,30 +153,30 @@ function Destaque({
     <button
       type="button"
       onClick={() => onAbrir(d.id)}
-      className="group relative block w-full overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 text-left active:scale-[0.99] transition-transform"
+      className="group relative block w-full overflow-hidden rounded-3xl border border-linha-controle bg-fundo-neutro-900 text-left active:scale-[0.99] transition-transform"
     >
       {/* Fundo: a capa da #1, escurecida para leitura. */}
       <div className="absolute inset-0 sm:scale-110 sm:blur-2xl sm:opacity-80">
         <CapaPlaylist id={d.id} capaUrl={d.capa_url} tamanho={900} />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/15" />
-      <div className="absolute inset-0 hidden sm:block bg-gradient-to-r from-black/70 via-black/30 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-veu-95 via-veu-55 to-veu-15" />
+      <div className="absolute inset-0 hidden sm:block bg-gradient-to-r from-veu-70 via-veu-30 to-transparent" />
 
       <div className="relative flex min-h-[250px] items-end gap-6 p-5 sm:min-h-[280px] sm:p-8">
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-white">
-            <span className="size-2 shrink-0 rounded-full bg-red-500 animate-pulse motion-reduce:animate-none" />
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-texto-sobre-midia">
+            <span className="size-2 shrink-0 rounded-full bg-fundo-vermelho-500 animate-pulse motion-reduce:animate-none" />
             Mais quente agora
           </span>
           <span
             role="heading"
             aria-level={2}
-            className="mt-1.5 block uppercase text-white leading-[0.95] break-words [overflow-wrap:anywhere]"
+            className="mt-1.5 block uppercase text-texto-sobre-midia leading-[0.95] break-words [overflow-wrap:anywhere]"
             style={{ fontFamily: FONTE_TITULO, fontSize: "clamp(30px, 8.5vw, 60px)" }}
           >
             {d.titulo}
           </span>
-          <p className="mt-2.5 max-w-2xl text-[13px] sm:text-sm font-semibold leading-snug text-white/85 break-words [overflow-wrap:anywhere]">
+          <p className="mt-2.5 max-w-2xl text-[13px] sm:text-sm font-semibold leading-snug text-texto-sobre-midia-85 break-words [overflow-wrap:anywhere]">
             {linha}
           </p>
           <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wide text-black">
@@ -185,7 +185,7 @@ function Destaque({
           </span>
         </div>
         {/* No desktop, a capa nítida ao lado (o fundo largo fica desfocado). */}
-        <div className="relative hidden sm:block size-44 lg:size-56 shrink-0 overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/15">
+        <div className="relative hidden sm:block size-44 lg:size-56 shrink-0 overflow-hidden rounded-2xl shadow-2xl ring-1 ring-linha-3">
           <CapaPlaylist id={d.id} capaUrl={d.capa_url} tamanho={600} />
         </div>
       </div>
@@ -212,12 +212,12 @@ function Prateleira({
   return (
     <section>
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="text-base sm:text-lg font-black tracking-tight text-white">{titulo}</h2>
-        {legenda && <span className="text-[11px] font-semibold text-neutral-400">{legenda}</span>}
+        <h2 className="text-base sm:text-lg font-black tracking-tight text-texto-principal">{titulo}</h2>
+        {legenda && <span className="text-[11px] font-semibold text-texto-secundario-4">{legenda}</span>}
         {acoes}
       </div>
       {cartoes.length === 0 ? (
-        <p className="py-6 text-center text-xs font-bold text-neutral-500">Sem dados agora.</p>
+        <p className="py-6 text-center text-xs font-bold text-texto-secundario-2">Sem dados agora.</p>
       ) : (
         <div
           ref={fileira.ref}
@@ -270,23 +270,23 @@ function CartaoCapa({
           fluxo (não absoluto) e o recorte arredondado mora numa camada de
           fundo — com overflow visível, aspect-ratio vira altura mínima. */}
       <div
-        className="relative flex aspect-square w-full flex-col rounded-2xl border border-white/10 bg-neutral-900 p-2.5 transition group-hover:border-white/30 group-active:scale-[0.98]"
+        className="relative flex aspect-square w-full flex-col rounded-2xl border border-linha bg-fundo-neutro-900 p-2.5 transition group-hover:border-linha-6 group-active:scale-[0.98]"
         style={{ containerType: "inline-size" }}
       >
         <div className="absolute inset-0 overflow-hidden rounded-2xl">
           <CapaPlaylist id={cartao.id} capaUrl={cartao.capa_url} tamanho={400} />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/5" />
+          <div className="absolute inset-0 bg-gradient-to-t from-veu-90 via-veu-25 to-veu-5" />
         </div>
         {cartao.aoVivo && (
-          <span className="relative -ml-0.5 -mt-0.5 inline-flex self-start items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white backdrop-blur-sm">
-            <span className="size-1.5 shrink-0 rounded-full bg-red-500 animate-pulse motion-reduce:animate-none" />
+          <span className="relative -ml-0.5 -mt-0.5 inline-flex self-start items-center gap-1 rounded-full bg-veu-60 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-texto-sobre-midia backdrop-blur-sm">
+            <span className="size-1.5 shrink-0 rounded-full bg-fundo-vermelho-500 animate-pulse motion-reduce:animate-none" />
             Ao vivo
           </span>
         )}
         <span
           role="heading"
           aria-level={3}
-          className="relative mt-auto block pt-2 uppercase text-white leading-[1.02] break-words [overflow-wrap:anywhere]"
+          className="relative mt-auto block pt-2 uppercase text-texto-sobre-midia leading-[1.02] break-words [overflow-wrap:anywhere]"
           style={{
             fontFamily: FONTE_TITULO,
             fontSize: fonteDoTitulo(cartao.titulo),
@@ -297,7 +297,7 @@ function CartaoCapa({
         </span>
       </div>
       {cartao.subtitulo && (
-        <p className="px-0.5 text-[11px] leading-snug text-neutral-400 break-words">
+        <p className="px-0.5 text-[11px] leading-snug text-texto-secundario-4 break-words">
           {cartao.subtitulo}
         </p>
       )}
@@ -308,9 +308,9 @@ function CartaoCapa({
 // ---- Capa: material (#1 da playlist), senão capa dinâmica da plataforma ----
 
 const GRADIENTE_SEMANA: Record<string, string> = {
-  global100: "from-amber-400 to-amber-900",
-  parada: "from-blue-600 to-red-800",
-  genero: "from-fuchsia-500 to-violet-900",
+  global100: "from-fundo-ambar-400 to-fundo-ambar-900",
+  parada: "from-fundo-azul-600 to-fundo-vermelho-800",
+  genero: "from-fundo-fucsia-500 to-fundo-violeta-900",
 };
 
 function plataformaDaCapa(id: string): CoverPlatform | null {
@@ -324,7 +324,7 @@ function CapaReserva({ id }: { id: string }) {
   const tipo = id.split(":")[1] ?? "";
   return (
     <div
-      className={`absolute inset-0 bg-gradient-to-br ${GRADIENTE_SEMANA[tipo] ?? "from-neutral-600 to-neutral-900"}`}
+      className={`absolute inset-0 bg-gradient-to-br ${GRADIENTE_SEMANA[tipo] ?? "from-fundo-neutro-600 to-fundo-neutro-900"}`}
     />
   );
 }
@@ -353,9 +353,9 @@ function CapaPlaylist({
 // ---- Pills de plataforma (Top 50 por país) ----
 
 const PLATAFORMAS: { id: PlataformaPlaylist; label: string; ativo: string }[] = [
-  { id: "spotify", label: "Spotify", ativo: "bg-emerald-500 text-black border-emerald-500" },
-  { id: "apple", label: "Apple Music", ativo: "bg-rose-500 text-white border-rose-500" },
-  { id: "youtube", label: "YouTube", ativo: "bg-red-600 text-white border-red-600" },
+  { id: "spotify", label: "Spotify", ativo: "bg-fundo-esmeralda-500 text-black border-linha-esmeralda-500" },
+  { id: "apple", label: "Apple Music", ativo: "bg-fundo-rosado-500 text-texto-sobre-midia border-linha-rosado-500" },
+  { id: "youtube", label: "YouTube", ativo: "bg-fundo-vermelho-600 text-texto-sobre-midia border-linha-vermelho-600" },
 ];
 
 function PillsPlataforma({
@@ -392,7 +392,7 @@ function PillsPlataforma({
             className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-black transition active:scale-95 ${
               ativo
                 ? p.ativo
-                : "border-white/10 bg-white/[0.04] text-neutral-300 hover:bg-white/[0.08] hover:text-white"
+                : "border-linha bg-white/[0.04] text-texto-secundario-3 hover:bg-white/[0.08] hover:text-texto-principal"
             }`}
           >
             {p.label}

@@ -246,15 +246,15 @@ export function LancarFaixaAlbumModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[200] bg-neutral-950 flex flex-col overflow-hidden text-white">
-      <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-3 border-b border-white/10">
+    <div className="fixed inset-0 z-[200] bg-fundo-neutro-950 flex flex-col overflow-hidden text-texto-principal">
+      <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-3 border-b border-linha">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-400">Gestão</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-texto-esmeralda-400">Gestão</p>
           <h2 className="text-lg font-black italic uppercase tracking-tight">Lançar Faixa de Álbum</h2>
         </div>
         <button
           onClick={onClose}
-          className="size-9 shrink-0 rounded-full bg-white/10 grid place-items-center hover:bg-white/20"
+          className="size-9 shrink-0 rounded-full bg-superficie-2 grid place-items-center hover:bg-superficie-4"
           aria-label="Fechar"
         >
           <X className="size-4" />
@@ -264,11 +264,11 @@ export function LancarFaixaAlbumModal({
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
         {associatedArtists.length > 1 && (
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-neutral-400">Artista</label>
+            <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">Artista</label>
             <select
               value={artista}
               onChange={(e) => setArtista(e.target.value)}
-              className="w-full px-4 py-3 bg-neutral-900 border border-white/10 rounded-2xl text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-full px-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-texto-principal focus:outline-none focus:border-linha-esmeralda-500"
             >
               {associatedArtists.map((a) => (
                 <option key={a} value={a}>
@@ -282,13 +282,13 @@ export function LancarFaixaAlbumModal({
         {!selecionada ? (
           <>
             <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-500" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-texto-secundario-2" />
               <input
                 type="text"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar faixa ou álbum..."
-                className="w-full pl-10 pr-4 py-3 bg-neutral-900 border border-white/10 rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500"
+                className="w-full pl-10 pr-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
               />
             </div>
 
@@ -297,9 +297,9 @@ export function LancarFaixaAlbumModal({
                 <Loader2 className="size-6 animate-spin" />
               </div>
             ) : faixasFiltradas.length === 0 ? (
-              <div className="rounded-3xl bg-white/[0.03] border border-dashed border-white/10 p-10 text-center">
-                <Disc className="size-8 mx-auto mb-3 text-neutral-600" />
-                <p className="text-sm text-neutral-400">
+              <div className="rounded-3xl bg-white/[0.03] border border-dashed border-linha p-10 text-center">
+                <Disc className="size-8 mx-auto mb-3 text-texto-neutro-600" />
+                <p className="text-sm text-texto-secundario-4">
                   {faixas.length === 0
                     ? "Nenhuma faixa de álbum pendente pra esse artista."
                     : "Nada encontrado com esse termo."}
@@ -311,13 +311,13 @@ export function LancarFaixaAlbumModal({
                   <button
                     key={f.musicaRowIndex}
                     onClick={() => selecionar(f)}
-                    className="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-neutral-900 border border-white/10 hover:border-emerald-500/40 transition"
+                    className="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-fundo-neutro-900 border border-linha hover:border-linha-esmeralda-500-40 transition"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-bold truncate">{f.titulo}</p>
-                      <p className="text-[11px] text-neutral-500 truncate">{f.album}</p>
+                      <p className="text-[11px] text-texto-secundario-2 truncate">{f.album}</p>
                     </div>
-                    <span className="shrink-0 px-2 py-1 rounded-full bg-yellow-500/15 text-yellow-400 text-[9.5px] font-black uppercase tracking-wide">
+                    <span className="shrink-0 px-2 py-1 rounded-full bg-fundo-amarelo-500-15 text-texto-amarelo-400 text-[9.5px] font-black uppercase tracking-wide">
                       Pendente
                     </span>
                   </button>
@@ -329,30 +329,30 @@ export function LancarFaixaAlbumModal({
           <div className="space-y-5">
             <button
               onClick={() => setSelecionada(null)}
-              className="text-xs font-bold text-neutral-400 hover:text-white"
+              className="text-xs font-bold text-texto-secundario-4 hover:text-texto-sobre-midia"
             >
               ← Escolher outra faixa
             </button>
 
-            <div className="rounded-2xl bg-neutral-900 border border-white/10 p-4">
-              <p className="text-[10px] font-black uppercase tracking-wide text-emerald-400 mb-1">
+            <div className="rounded-2xl bg-fundo-neutro-900 border border-linha p-4">
+              <p className="text-[10px] font-black uppercase tracking-wide text-texto-esmeralda-400 mb-1">
                 Faixa selecionada
               </p>
               <p className="text-base font-bold">{selecionada.titulo}</p>
-              <p className="text-xs text-neutral-500">{selecionada.album}</p>
+              <p className="text-xs text-texto-secundario-2">{selecionada.album}</p>
             </div>
 
             {/* Mesmas opções que "Nova Música" permite — pedido explícito pra
                 paridade entre os dois fluxos de lançamento. */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+                <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">
                   Tipo de Single
                 </label>
                 <select
                   value={tipoSingle}
                   onChange={(e) => setTipoSingle(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-neutral-900 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500"
                 >
                   {TIPOS_SINGLE_FAIXA.map((t) => (
                     <option key={t} value={t}>
@@ -362,13 +362,13 @@ export function LancarFaixaAlbumModal({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+                <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">
                   Tipo de Música
                 </label>
                 <select
                   value={tipoMusica}
                   onChange={(e) => setTipoMusica(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-neutral-900 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500"
                 >
                   {TIPOS_MUSICA_FAIXA.map((t) => (
                     <option key={t} value={t}>
@@ -381,13 +381,13 @@ export function LancarFaixaAlbumModal({
 
             {tipoSingle !== "TRACKLIST ALBUM" && (
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+                <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">
                   Foco do lançamento
                 </label>
                 {focoTravado ? (
-                  <div className="rounded-xl bg-neutral-900 border border-white/10 px-3 py-2.5">
-                    <p className="text-xs font-bold text-white">{rotuloFoco(focoTravado)}</p>
-                    <p className="text-[11px] text-neutral-500">
+                  <div className="rounded-xl bg-fundo-neutro-900 border border-linha px-3 py-2.5">
+                    <p className="text-xs font-bold text-texto-principal">{rotuloFoco(focoTravado)}</p>
+                    <p className="text-[11px] text-texto-secundario-2">
                       Para alterar, fale com a administração.
                     </p>
                   </div>
@@ -397,7 +397,7 @@ export function LancarFaixaAlbumModal({
                     onChange={setFoco}
                     obrigatorio
                     disabled={publicando}
-                    className="w-full min-w-0 px-3 py-2.5 bg-neutral-900 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                    className="w-full min-w-0 px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500 disabled:opacity-50"
                   />
                 )}
               </div>
@@ -405,7 +405,7 @@ export function LancarFaixaAlbumModal({
 
             {tipoMusica !== "SOLO" && (
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+                <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">
                   Participantes (feat)
                 </label>
                 {participantes.map((part, idx) => (
@@ -419,13 +419,13 @@ export function LancarFaixaAlbumModal({
                         setParticipantes(next);
                       }}
                       placeholder="Nome do artista"
-                      className="flex-1 px-3 py-2.5 bg-neutral-900 border border-white/10 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500"
+                      className="flex-1 px-3 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
                     />
                     {participantes.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setParticipantes(participantes.filter((_, i) => i !== idx))}
-                        className="size-8 shrink-0 rounded-lg bg-neutral-900 border border-white/10 text-neutral-400 hover:text-red-400 grid place-items-center"
+                        className="size-8 shrink-0 rounded-lg bg-fundo-neutro-900 border border-linha text-texto-secundario-4 hover:text-texto-vermelho-400 grid place-items-center"
                       >
                         <Minus className="size-3.5" />
                       </button>
@@ -436,7 +436,7 @@ export function LancarFaixaAlbumModal({
                   <button
                     type="button"
                     onClick={() => setParticipantes([...participantes, ""])}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold text-texto-esmeralda-400 hover:text-texto-esmeralda-300"
                   >
                     <Plus className="size-3.5" /> Adicionar participante
                   </button>
@@ -445,21 +445,21 @@ export function LancarFaixaAlbumModal({
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-neutral-400">Capa</label>
-              <div className="flex items-center gap-3 bg-neutral-900 p-3 rounded-2xl border border-white/10">
+              <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">Capa</label>
+              <div className="flex items-center gap-3 bg-fundo-neutro-900 p-3 rounded-2xl border border-linha">
                 {capaPreview ? (
                   <img
                     src={capaFile ? capaPreview : driveImg(capaPreview, 100)}
                     alt="Capa"
-                    className="size-14 object-cover rounded-lg border border-white/10"
+                    className="size-14 object-cover rounded-lg border border-linha"
                   />
                 ) : (
-                  <div className="size-14 rounded-lg bg-neutral-800 border border-white/10 grid place-items-center text-neutral-500">
+                  <div className="size-14 rounded-lg bg-fundo-neutro-800 border border-linha grid place-items-center text-texto-secundario-2">
                     <ImageIcon className="size-5" />
                   </div>
                 )}
-                <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-[11px] uppercase tracking-wide border border-white/10 transition inline-flex items-center gap-1.5">
-                  <Upload className="size-3.5 text-emerald-400" />
+                <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-principal font-bold text-[11px] uppercase tracking-wide border border-linha transition inline-flex items-center gap-1.5">
+                  <Upload className="size-3.5 text-texto-esmeralda-400" />
                   <span>{capaPreview ? "Trocar" : "Selecionar"}</span>
                   <input
                     type="file"
@@ -472,16 +472,16 @@ export function LancarFaixaAlbumModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-neutral-400">Áudio</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">Áudio</label>
               <input
                 type="text"
                 value={audioUrlInput}
                 onChange={(e) => setAudioUrlInput(e.target.value)}
                 placeholder="Link do Drive ou YouTube"
-                className="w-full px-4 py-2.5 bg-neutral-900 border border-white/10 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500"
+                className="w-full px-4 py-2.5 bg-fundo-neutro-900 border border-linha rounded-xl text-xs text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500"
               />
-              <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold text-neutral-400 hover:text-white">
-                <Upload className="size-3.5 text-emerald-400" />
+              <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold text-texto-secundario-4 hover:text-texto-principal">
+                <Upload className="size-3.5 text-texto-esmeralda-400" />
                 <span>{audioFile ? audioFile.name : "ou envie um arquivo"}</span>
                 <input
                   type="file"
@@ -493,19 +493,19 @@ export function LancarFaixaAlbumModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-neutral-400">Letra</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">Letra</label>
               <textarea
                 value={letra}
                 onChange={(e) => setLetra(e.target.value)}
                 rows={6}
                 placeholder="Cole ou digite a letra completa..."
-                className="w-full px-4 py-3 bg-neutral-900 border border-white/10 rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500 resize-y"
+                className="w-full px-4 py-3 bg-fundo-neutro-900 border border-linha rounded-2xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 resize-y"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
-                <Sparkles className="size-3.5 text-emerald-400" />
+              <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4 flex items-center gap-1.5">
+                <Sparkles className="size-3.5 text-texto-esmeralda-400" />
                 Botões do Tópico (Opcional)
               </label>
               <ExtraMaterialEditor
@@ -517,14 +517,14 @@ export function LancarFaixaAlbumModal({
             </div>
 
             {exigeFoco && !foco && (
-              <p className="text-[11px] font-bold text-amber-400 text-center">
+              <p className="text-[11px] font-bold text-texto-ambar-400 text-center">
                 Escolha o foco do lançamento.
               </p>
             )}
             <button
               onClick={handlePublicar}
               disabled={publicando || (exigeFoco && !foco)}
-              className="w-full min-w-0 h-12 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase text-sm tracking-wide disabled:opacity-50 flex items-center justify-center gap-2 transition"
+              className="w-full min-w-0 h-12 px-3 rounded-2xl bg-fundo-esmeralda-500 hover:bg-fundo-esmeralda-400 text-black font-black uppercase text-sm tracking-wide disabled:opacity-50 flex items-center justify-center gap-2 transition"
             >
               {publicando ? (
                 <Loader2 className="size-4 shrink-0 animate-spin" />

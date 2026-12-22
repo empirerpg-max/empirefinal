@@ -2,6 +2,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/geist/wght.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -18,6 +19,61 @@
 }
 .animate-marquee {
   animation: marquee-scroll 30s linear infinite;
+}
+
+/* Equalizador do player do Beta (protótipo `.eq`): 3 barras que sobem e
+   descem; paradas em 8 px pausado ou com "reduzir movimento". */
+@keyframes eq-beta {
+  0%,
+  100% {
+    height: 3px;
+  }
+  50% {
+    height: 12px;
+  }
+}
+
+/* Tela empilhada do Beta (EntradaEmpilhada): entra da direita, ou só aparece
+   com "reduzir movimento". Duração e curva vêm dos tokens (src/lib/movimento.ts)
+   no `style`; `backwards` = sem transform no fim (não prende `position: fixed`). */
+@keyframes casca-entrar-direita {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes casca-aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Geist só no Beta: a classe vai no contêiner raiz e no <html> (portais).
+   A versão anterior segue com Inter/Fjalla/Poppins (body não muda). */
+.casca-beta,
+.casca-beta body {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  font-family: "Geist Variable", system-ui, sans-serif;
+}
+/* Portais (fora do contêiner raiz) no Beta: topo de 3.5rem. */
+html.casca-beta {
+  --casca-tela-topo: calc(3.5rem + env(safe-area-inset-top));
+}
+html.casca-beta.casca-vendo-como {
+  --casca-tela-topo: calc(3.5rem + env(safe-area-inset-top) + 32px);
+}
+.casca-beta .num {
+  font-variant-numeric: tabular-nums;
+}
+/* Casca do Beta (topo, barras, folhas): botão mostra a mãozinha no computador
+   (o preflight do Tailwind 4 deixa `cursor: default`). Telas ficam como estão. */
+html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="button"]):not(:disabled) {
+  cursor: pointer;
 }
 
 /*
@@ -80,11 +136,347 @@
   --color-superficie-2: var(--superficie-2);
   --color-texto-secundario: var(--texto-secundario);
   --color-linha: var(--linha);
+  --color-linha-controle: var(--linha-controle);
+  --color-sobre-destaque: var(--sobre-destaque);
+  --color-texto-destaque: var(--texto-destaque);
+  --color-sobre-destaque-2: var(--sobre-destaque-2);
+  --color-texto-secundario-70: var(--texto-secundario-70);
+  --color-texto-secundario-30: var(--texto-secundario-30);
   --color-destaque: var(--destaque);
+  --color-folha: var(--folha);
+  --color-folha-2: var(--folha-2);
   --color-ao-vivo: var(--ao-vivo);
   --color-alta: var(--alta);
   --color-queda: var(--queda);
   --color-ouro: var(--ouro);
+  --color-admin-iniciar: var(--admin-iniciar);
+  --color-admin-encerrar: var(--admin-encerrar);
+  --color-admin-selo: var(--admin-selo);
+  --color-admin-selo-texto: var(--admin-selo-texto);
+  --color-aviso-chat: var(--aviso-chat);
+  --color-aviso-chat-texto: var(--aviso-chat-texto);
+  --color-vidro-acoes: var(--vidro-acoes);
+  --color-vidro-acoes-linha: var(--vidro-acoes-linha);
+  --color-veu-midia: var(--veu-midia);
+  --color-vidro-selo: var(--vidro-selo);
+  --color-texto-sobre-midia: var(--texto-sobre-midia);
+  --color-sobre-ambar: var(--sobre-ambar);
+  --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
+  --color-texto-sobre-midia-70: var(--texto-sobre-midia-70);
+  --color-texto-sobre-midia-50: var(--texto-sobre-midia-50);
+  --color-nome-cor-0: var(--nome-cor-0);
+  --color-nome-cor-1: var(--nome-cor-1);
+  --color-nome-cor-2: var(--nome-cor-2);
+  --color-nome-cor-3: var(--nome-cor-3);
+  --color-nome-cor-4: var(--nome-cor-4);
+  --color-nome-cor-5: var(--nome-cor-5);
+  --color-nome-cor-6: var(--nome-cor-6);
+  --color-nome-cor-7: var(--nome-cor-7);
+  --color-nome-cor-8: var(--nome-cor-8);
+  --color-nome-cor-9: var(--nome-cor-9);
+  --color-nome-cor-10: var(--nome-cor-10);
+  --color-nome-cor-11: var(--nome-cor-11);
+  --color-lista-cor-minhas: var(--lista-cor-minhas);
+  --color-lista-cor-comunidade: var(--lista-cor-comunidade);
+  --color-lista-cor-salvos: var(--lista-cor-salvos);
+  --color-lista-cor-artistas: var(--lista-cor-artistas);
+  --color-lista-cor-albuns: var(--lista-cor-albuns);
+  --color-lista-cor-videos: var(--lista-cor-videos);
+  --color-texto-perigo: var(--texto-perigo);
+  --color-superficie-sobre-midia-2: var(--superficie-sobre-midia-2);
+  --color-superficie-sobre-midia-4: var(--superficie-sobre-midia-4);
+  --color-superficie-sobre-midia-6: var(--superficie-sobre-midia-6);
+  --color-destaque-sobre-midia: var(--destaque-sobre-midia);
+  --color-alta-sobre-midia: var(--alta-sobre-midia);
+  --color-selo-sobre-midia: var(--selo-sobre-midia);
+  --color-selo-sobre-midia-fg: var(--selo-sobre-midia-fg);
+  --color-linha-destaque-controle: var(--linha-destaque-controle);
+  --color-artista-0-a: var(--artista-0-a);
+  --color-artista-0-b: var(--artista-0-b);
+  --color-artista-1-a: var(--artista-1-a);
+  --color-artista-1-b: var(--artista-1-b);
+  --color-artista-2-a: var(--artista-2-a);
+  --color-artista-2-b: var(--artista-2-b);
+  --color-artista-3-a: var(--artista-3-a);
+  --color-artista-3-b: var(--artista-3-b);
+  --color-artista-4-a: var(--artista-4-a);
+  --color-artista-4-b: var(--artista-4-b);
+  --color-artista-5-a: var(--artista-5-a);
+  --color-artista-5-b: var(--artista-5-b);
+  --color-artista-6-a: var(--artista-6-a);
+  --color-artista-6-b: var(--artista-6-b);
+  --color-artista-7-a: var(--artista-7-a);
+  --color-artista-7-b: var(--artista-7-b);
+  --color-artista-8-a: var(--artista-8-a);
+  --color-artista-8-b: var(--artista-8-b);
+  --color-artista-9-a: var(--artista-9-a);
+  --color-artista-9-b: var(--artista-9-b);
+  --color-fundo-amarelo-500: var(--fundo-amarelo-500);
+  --color-fundo-amarelo-500-15: var(--fundo-amarelo-500-15);
+  --color-fundo-ambar-400: var(--fundo-ambar-400);
+  --color-fundo-ambar-400-10: var(--fundo-ambar-400-10);
+  --color-fundo-ambar-400-20: var(--fundo-ambar-400-20);
+  --color-fundo-ambar-400-30: var(--fundo-ambar-400-30);
+  --color-fundo-ambar-500: var(--fundo-ambar-500);
+  --color-fundo-ambar-500-5: var(--fundo-ambar-500-5);
+  --color-fundo-ambar-500-10: var(--fundo-ambar-500-10);
+  --color-fundo-ambar-500-15: var(--fundo-ambar-500-15);
+  --color-fundo-ambar-500-20: var(--fundo-ambar-500-20);
+  --color-fundo-ambar-500-25: var(--fundo-ambar-500-25);
+  --color-fundo-ambar-500-30: var(--fundo-ambar-500-30);
+  --color-fundo-ambar-600: var(--fundo-ambar-600);
+  --color-fundo-ambar-900: var(--fundo-ambar-900);
+  --color-fundo-ardosia-500: var(--fundo-ardosia-500);
+  --color-fundo-ardosia-600: var(--fundo-ardosia-600);
+  --color-fundo-ardosia-900: var(--fundo-ardosia-900);
+  --color-fundo-azul-600: var(--fundo-azul-600);
+  --color-fundo-ceu-400: var(--fundo-ceu-400);
+  --color-fundo-ceu-500: var(--fundo-ceu-500);
+  --color-fundo-ceu-500-15: var(--fundo-ceu-500-15);
+  --color-fundo-ceu-500-25: var(--fundo-ceu-500-25);
+  --color-fundo-ciano-400: var(--fundo-ciano-400);
+  --color-fundo-esmeralda-300: var(--fundo-esmeralda-300);
+  --color-fundo-esmeralda-400: var(--fundo-esmeralda-400);
+  --color-fundo-esmeralda-400-80: var(--fundo-esmeralda-400-80);
+  --color-fundo-esmeralda-400-85: var(--fundo-esmeralda-400-85);
+  --color-fundo-esmeralda-400-90: var(--fundo-esmeralda-400-90);
+  --color-fundo-esmeralda-500: var(--fundo-esmeralda-500);
+  --color-fundo-esmeralda-500-10: var(--fundo-esmeralda-500-10);
+  --color-fundo-esmeralda-500-15: var(--fundo-esmeralda-500-15);
+  --color-fundo-esmeralda-500-20: var(--fundo-esmeralda-500-20);
+  --color-fundo-esmeralda-500-25: var(--fundo-esmeralda-500-25);
+  --color-fundo-esmeralda-500-30: var(--fundo-esmeralda-500-30);
+  --color-fundo-esmeralda-500-70: var(--fundo-esmeralda-500-70);
+  --color-fundo-esmeralda-500-90: var(--fundo-esmeralda-500-90);
+  --color-fundo-esmeralda-800-60: var(--fundo-esmeralda-800-60);
+  --color-fundo-fucsia-400: var(--fundo-fucsia-400);
+  --color-fundo-fucsia-500: var(--fundo-fucsia-500);
+  --color-fundo-fucsia-500-10: var(--fundo-fucsia-500-10);
+  --color-fundo-fucsia-500-15: var(--fundo-fucsia-500-15);
+  --color-fundo-fucsia-500-20: var(--fundo-fucsia-500-20);
+  --color-fundo-fucsia-500-25: var(--fundo-fucsia-500-25);
+  --color-fundo-fucsia-500-80: var(--fundo-fucsia-500-80);
+  --color-fundo-fucsia-600: var(--fundo-fucsia-600);
+  --color-fundo-fucsia-600-15: var(--fundo-fucsia-600-15);
+  --color-fundo-fucsia-600-20: var(--fundo-fucsia-600-20);
+  --color-fundo-laranja-200: var(--fundo-laranja-200);
+  --color-fundo-neutro-500-15: var(--fundo-neutro-500-15);
+  --color-fundo-neutro-600: var(--fundo-neutro-600);
+  --color-fundo-neutro-700: var(--fundo-neutro-700);
+  --color-fundo-neutro-700-60: var(--fundo-neutro-700-60);
+  --color-fundo-neutro-800: var(--fundo-neutro-800);
+  --color-fundo-neutro-800-30: var(--fundo-neutro-800-30);
+  --color-fundo-neutro-800-40: var(--fundo-neutro-800-40);
+  --color-fundo-neutro-800-50: var(--fundo-neutro-800-50);
+  --color-fundo-neutro-800-60: var(--fundo-neutro-800-60);
+  --color-fundo-neutro-800-70: var(--fundo-neutro-800-70);
+  --color-fundo-neutro-800-80: var(--fundo-neutro-800-80);
+  --color-fundo-neutro-900: var(--fundo-neutro-900);
+  --color-fundo-neutro-900-40: var(--fundo-neutro-900-40);
+  --color-fundo-neutro-900-50: var(--fundo-neutro-900-50);
+  --color-fundo-neutro-900-60: var(--fundo-neutro-900-60);
+  --color-fundo-neutro-900-70: var(--fundo-neutro-900-70);
+  --color-fundo-neutro-900-80: var(--fundo-neutro-900-80);
+  --color-fundo-neutro-900-90: var(--fundo-neutro-900-90);
+  --color-fundo-neutro-900-95: var(--fundo-neutro-900-95);
+  --color-fundo-neutro-950: var(--fundo-neutro-950);
+  --color-fundo-neutro-950-60: var(--fundo-neutro-950-60);
+  --color-fundo-neutro-950-70: var(--fundo-neutro-950-70);
+  --color-fundo-neutro-950-80: var(--fundo-neutro-950-80);
+  --color-fundo-neutro-950-85: var(--fundo-neutro-950-85);
+  --color-fundo-neutro-950-90: var(--fundo-neutro-950-90);
+  --color-fundo-neutro-950-98: var(--fundo-neutro-950-98);
+  --color-fundo-rosa-200: var(--fundo-rosa-200);
+  --color-fundo-rosa-500: var(--fundo-rosa-500);
+  --color-fundo-rosado-400: var(--fundo-rosado-400);
+  --color-fundo-rosado-500: var(--fundo-rosado-500);
+  --color-fundo-rosado-600: var(--fundo-rosado-600);
+  --color-fundo-rosado-800-60: var(--fundo-rosado-800-60);
+  --color-fundo-roxo-200: var(--fundo-roxo-200);
+  --color-fundo-roxo-500: var(--fundo-roxo-500);
+  --color-fundo-roxo-800-60: var(--fundo-roxo-800-60);
+  --color-fundo-vermelho-300: var(--fundo-vermelho-300);
+  --color-fundo-vermelho-500: var(--fundo-vermelho-500);
+  --color-fundo-vermelho-500-5: var(--fundo-vermelho-500-5);
+  --color-fundo-vermelho-500-10: var(--fundo-vermelho-500-10);
+  --color-fundo-vermelho-500-15: var(--fundo-vermelho-500-15);
+  --color-fundo-vermelho-500-20: var(--fundo-vermelho-500-20);
+  --color-fundo-vermelho-500-25: var(--fundo-vermelho-500-25);
+  --color-fundo-vermelho-500-30: var(--fundo-vermelho-500-30);
+  --color-fundo-vermelho-500-85: var(--fundo-vermelho-500-85);
+  --color-fundo-vermelho-500-90: var(--fundo-vermelho-500-90);
+  --color-fundo-vermelho-600: var(--fundo-vermelho-600);
+  --color-fundo-vermelho-600-0: var(--fundo-vermelho-600-0);
+  --color-fundo-vermelho-600-20: var(--fundo-vermelho-600-20);
+  --color-fundo-vermelho-600-40: var(--fundo-vermelho-600-40);
+  --color-fundo-vermelho-600-70: var(--fundo-vermelho-600-70);
+  --color-fundo-vermelho-600-80: var(--fundo-vermelho-600-80);
+  --color-fundo-vermelho-600-90: var(--fundo-vermelho-600-90);
+  --color-fundo-vermelho-700: var(--fundo-vermelho-700);
+  --color-fundo-vermelho-800: var(--fundo-vermelho-800);
+  --color-fundo-vermelho-900-20: var(--fundo-vermelho-900-20);
+  --color-fundo-vermelho-900-60: var(--fundo-vermelho-900-60);
+  --color-fundo-vermelho-950-40: var(--fundo-vermelho-950-40);
+  --color-fundo-violeta-600: var(--fundo-violeta-600);
+  --color-fundo-violeta-900: var(--fundo-violeta-900);
+  --color-fundo-zinco-50: var(--fundo-zinco-50);
+  --color-fundo-zinco-100: var(--fundo-zinco-100);
+  --color-fundo-zinco-200: var(--fundo-zinco-200);
+  --color-fundo-zinco-500-20: var(--fundo-zinco-500-20);
+  --color-fundo-zinco-700: var(--fundo-zinco-700);
+  --color-fundo-zinco-800: var(--fundo-zinco-800);
+  --color-fundo-zinco-900: var(--fundo-zinco-900);
+  --color-fundo-zinco-950: var(--fundo-zinco-950);
+  --color-superficie-3: var(--superficie-3);
+  --color-superficie-4: var(--superficie-4);
+  --color-superficie-5: var(--superficie-5);
+  --color-superficie-6: var(--superficie-6);
+  --color-veu-0: var(--veu-0);
+  --color-veu-5: var(--veu-5);
+  --color-veu-10: var(--veu-10);
+  --color-veu-15: var(--veu-15);
+  --color-veu-20: var(--veu-20);
+  --color-veu-25: var(--veu-25);
+  --color-veu-30: var(--veu-30);
+  --color-veu-35: var(--veu-35);
+  --color-veu-40: var(--veu-40);
+  --color-veu-45: var(--veu-45);
+  --color-veu-50: var(--veu-50);
+  --color-veu-55: var(--veu-55);
+  --color-veu-60: var(--veu-60);
+  --color-veu-70: var(--veu-70);
+  --color-veu-80: var(--veu-80);
+  --color-veu-85: var(--veu-85);
+  --color-veu-90: var(--veu-90);
+  --color-veu-95: var(--veu-95);
+  --color-veu-100: var(--veu-100);
+  --color-linha-2: var(--linha-2);
+  --color-linha-3: var(--linha-3);
+  --color-linha-4: var(--linha-4);
+  --color-linha-5: var(--linha-5);
+  --color-linha-6: var(--linha-6);
+  --color-linha-7: var(--linha-7);
+  --color-linha-8: var(--linha-8);
+  --color-linha-ambar-400: var(--linha-ambar-400);
+  --color-linha-ambar-400-25: var(--linha-ambar-400-25);
+  --color-linha-ambar-400-30: var(--linha-ambar-400-30);
+  --color-linha-ambar-400-40: var(--linha-ambar-400-40);
+  --color-linha-ambar-500: var(--linha-ambar-500);
+  --color-linha-ambar-500-15: var(--linha-ambar-500-15);
+  --color-linha-ambar-500-20: var(--linha-ambar-500-20);
+  --color-linha-ambar-500-25: var(--linha-ambar-500-25);
+  --color-linha-ambar-500-30: var(--linha-ambar-500-30);
+  --color-linha-ambar-500-40: var(--linha-ambar-500-40);
+  --color-linha-ceu-400-30: var(--linha-ceu-400-30);
+  --color-linha-ceu-500-30: var(--linha-ceu-500-30);
+  --color-linha-esmeralda-300-50: var(--linha-esmeralda-300-50);
+  --color-linha-esmeralda-400: var(--linha-esmeralda-400);
+  --color-linha-esmeralda-400-30: var(--linha-esmeralda-400-30);
+  --color-linha-esmeralda-500: var(--linha-esmeralda-500);
+  --color-linha-esmeralda-500-20: var(--linha-esmeralda-500-20);
+  --color-linha-esmeralda-500-25: var(--linha-esmeralda-500-25);
+  --color-linha-esmeralda-500-30: var(--linha-esmeralda-500-30);
+  --color-linha-esmeralda-500-40: var(--linha-esmeralda-500-40);
+  --color-linha-esmeralda-500-50: var(--linha-esmeralda-500-50);
+  --color-linha-fucsia-400-20: var(--linha-fucsia-400-20);
+  --color-linha-fucsia-400-30: var(--linha-fucsia-400-30);
+  --color-linha-fucsia-400-40: var(--linha-fucsia-400-40);
+  --color-linha-fucsia-400-50: var(--linha-fucsia-400-50);
+  --color-linha-fucsia-500: var(--linha-fucsia-500);
+  --color-linha-fucsia-500-25: var(--linha-fucsia-500-25);
+  --color-linha-fucsia-500-30: var(--linha-fucsia-500-30);
+  --color-linha-neutro-500-30: var(--linha-neutro-500-30);
+  --color-linha-preto: var(--linha-preto);
+  --color-linha-preto-10: var(--linha-preto-10);
+  --color-linha-rosado-500: var(--linha-rosado-500);
+  --color-linha-vermelho-400: var(--linha-vermelho-400);
+  --color-linha-vermelho-400-20: var(--linha-vermelho-400-20);
+  --color-linha-vermelho-400-30: var(--linha-vermelho-400-30);
+  --color-linha-vermelho-500: var(--linha-vermelho-500);
+  --color-linha-vermelho-500-20: var(--linha-vermelho-500-20);
+  --color-linha-vermelho-500-30: var(--linha-vermelho-500-30);
+  --color-linha-vermelho-500-40: var(--linha-vermelho-500-40);
+  --color-linha-vermelho-500-50: var(--linha-vermelho-500-50);
+  --color-linha-vermelho-600: var(--linha-vermelho-600);
+  --color-linha-zinco-200: var(--linha-zinco-200);
+  --color-linha-zinco-600: var(--linha-zinco-600);
+  --color-linha-zinco-800: var(--linha-zinco-800);
+  --color-texto-amarelo-300: var(--texto-amarelo-300);
+  --color-texto-amarelo-400: var(--texto-amarelo-400);
+  --color-texto-ambar-100: var(--texto-ambar-100);
+  --color-texto-ambar-200: var(--texto-ambar-200);
+  --color-texto-ambar-200-90: var(--texto-ambar-200-90);
+  --color-texto-ambar-300: var(--texto-ambar-300);
+  --color-texto-ambar-400: var(--texto-ambar-400);
+  --color-texto-ambar-500: var(--texto-ambar-500);
+  --color-texto-ambar-700: var(--texto-ambar-700);
+  --color-texto-ardosia-300: var(--texto-ardosia-300);
+  --color-texto-azul-400: var(--texto-azul-400);
+  --color-texto-azul-500: var(--texto-azul-500);
+  --color-texto-ceu-300: var(--texto-ceu-300);
+  --color-texto-ceu-400: var(--texto-ceu-400);
+  --color-texto-esmeralda-300: var(--texto-esmeralda-300);
+  --color-texto-esmeralda-400: var(--texto-esmeralda-400);
+  --color-texto-esmeralda-400-80: var(--texto-esmeralda-400-80);
+  --color-texto-esmeralda-500: var(--texto-esmeralda-500);
+  --color-texto-esmeralda-500-30: var(--texto-esmeralda-500-30);
+  --color-texto-esmeralda-500-60: var(--texto-esmeralda-500-60);
+  --color-texto-fucsia-200: var(--texto-fucsia-200);
+  --color-texto-fucsia-300: var(--texto-fucsia-300);
+  --color-texto-fucsia-400: var(--texto-fucsia-400);
+  --color-texto-fucsia-500: var(--texto-fucsia-500);
+  --color-texto-laranja-400: var(--texto-laranja-400);
+  --color-texto-neutro-100: var(--texto-neutro-100);
+  --color-texto-neutro-200: var(--texto-neutro-200);
+  --color-texto-neutro-600: var(--texto-neutro-600);
+  --color-texto-neutro-700: var(--texto-neutro-700);
+  --color-texto-rosa-400: var(--texto-rosa-400);
+  --color-texto-rosado-400: var(--texto-rosado-400);
+  --color-texto-rosado-500: var(--texto-rosado-500);
+  --color-texto-roxo-400: var(--texto-roxo-400);
+  --color-texto-secundario-2: var(--texto-secundario-2);
+  --color-texto-secundario-3: var(--texto-secundario-3);
+  --color-texto-secundario-4: var(--texto-secundario-4);
+  --color-texto-verde-agua-400: var(--texto-verde-agua-400);
+  --color-texto-vermelho-300: var(--texto-vermelho-300);
+  --color-texto-vermelho-300-70: var(--texto-vermelho-300-70);
+  --color-texto-vermelho-400: var(--texto-vermelho-400);
+  --color-texto-vermelho-400-80: var(--texto-vermelho-400-80);
+  --color-texto-vermelho-500: var(--texto-vermelho-500);
+  --color-texto-violeta-400: var(--texto-violeta-400);
+  --color-texto-zinco-300: var(--texto-zinco-300);
+  --color-texto-zinco-400: var(--texto-zinco-400);
+  --color-texto-zinco-500: var(--texto-zinco-500);
+  --color-texto-zinco-600: var(--texto-zinco-600);
+  --color-icone-amarelo-400: var(--icone-amarelo-400);
+  --color-icone-esmeralda-400: var(--icone-esmeralda-400);
+  --color-icone-esmeralda-500: var(--icone-esmeralda-500);
+  --color-icone-fucsia-400: var(--icone-fucsia-400);
+  --color-icone-fucsia-500: var(--icone-fucsia-500);
+  --color-icone-rosado-500: var(--icone-rosado-500);
+  --color-icone-vermelho-500: var(--icone-vermelho-500);
+  --color-texto-principal: var(--texto-principal);
+  --color-letra-fundo-topo: var(--letra-fundo-topo);
+  --color-letra-fundo-base: var(--letra-fundo-base);
+  --color-texto-principal-70: var(--texto-principal-70);
+  --color-texto-principal-90: var(--texto-principal-90);
+  --color-texto-principal-80: var(--texto-principal-80);
+  --color-texto-principal-50: var(--texto-principal-50);
+  --color-texto-principal-55: var(--texto-principal-55);
+  --color-texto-principal-35: var(--texto-principal-35);
+  --color-texto-principal-25: var(--texto-principal-25);
+  --color-texto-sobre-midia-90: var(--texto-sobre-midia-90);
+  --color-texto-sobre-midia-80: var(--texto-sobre-midia-80);
+  --color-texto-principal-60: var(--texto-principal-60);
+  --color-texto-principal-40: var(--texto-principal-40);
+  --color-texto-sobre-midia-85: var(--texto-sobre-midia-85);
+  --color-texto-sobre-midia-70: var(--texto-sobre-midia-70);
+  --color-texto-sobre-midia-60: var(--texto-sobre-midia-60);
+  --color-texto-sobre-midia-40: var(--texto-sobre-midia-40);
+  --color-linha-sobre-midia: var(--linha-sobre-midia);
+  --color-linha-controle-4: var(--linha-controle-4);
+  --color-cartao-edicao: var(--cartao-edicao);
+  --color-icone-vazio: var(--icone-vazio);
 }
 
 :root {
@@ -144,15 +536,422 @@
    *   --queda             = red-400 (#f87171, desce)
    *   --ouro              = amber-400 (#fbbf24, coroa / destaque dourado)
    */
-  --superficie-1: color-mix(in oklab, white 5%, transparent);
-  --superficie-2: color-mix(in oklab, white 10%, transparent);
+  --superficie-1: color-mix(in oklab, var(--color-white) 5%, transparent);
+  --superficie-2: color-mix(in oklab, var(--color-white) 10%, transparent);
   --texto-secundario: oklch(0.704 0.04 256.788);
-  --linha: color-mix(in oklab, white 10%, transparent);
+  --linha: color-mix(in oklab, var(--color-white) 10%, transparent);
+  /* Borda de CONTROLE (botão, campo, aba, item de folha, cartão clicável): no claro a
+     hairline decorativa (--linha, 1,3:1) não chega aos 3:1 que a WCAG 1.4.11 pede do
+     contorno que mostra onde tocar. No escuro vale exatamente o mesmo valor de --linha
+     (o pixel do escuro não muda); no claro é mais forte. Borda de contêiner/divisor
+     continua usando --linha. */
+  --linha-controle: color-mix(in oklab, var(--color-white) 10%, transparent);
+  /* Texto/ícone EM CIMA do preenchimento de acento (bg-destaque). No escuro o acento é claro
+     (#957af8) e o texto é preto; no claro o acento é #6c4ce8 e o preto mede 3,84:1 — abaixo de AA —
+     então vira branco (5,47:1). Um token, os dois temas. */
+  --sobre-destaque: var(--color-black);
+  /* TEXTO em cor de acento. No claro o --destaque (#6c4ce8) serve de preenchimento e de ícone
+     (3:1), mas como texto pequeno em cima do próprio tom (bg-destaque/10) fica em 4,4:1 — abaixo
+     de AA. Este é o mesmo roxo mais fundo; no escuro vale exatamente o --destaque de hoje. */
+  --texto-destaque: #957af8;
+  /* Texto quase-preto EM CIMA do acento (botão "Entrar na sala"). É o #0b0620 do protótipo, que no
+     claro mede 3,62:1 sobre o roxo #6c4ce8 — abaixo de AA. No claro vira branco (5,47:1). */
+  --sobre-destaque-2: #0b0620;
+  /* `text-muted-foreground/70` em texto de 10 px: no claro o cinza a 70% sobre branco fica em
+     3,96:1. No escuro vale exatamente a mesma mistura de hoje; no claro fica opaco (7,66:1). */
+  --texto-secundario-70: color-mix(in oklab, var(--texto-secundario) 70%, transparent);
+  /* `text-muted-foreground/30` no contador de artistas: no claro o cinza a 30% sobre fundo
+     claro fica em 1,59:1 (ilegível). No ESCURO vale exatamente a mesma mistura de hoje. */
+  --texto-secundario-30: color-mix(in oklab, var(--texto-secundario) 30%, transparent);
   --destaque: #957af8;
+  /* Fundo opaco das folhas do Beta e dos blocos dentro delas (protótipo:
+     --p-surface #0f172a e --p-surface2 #1e293b). */
+  --folha: #0f172a;
+  --folha-2: #1e293b;
   --ao-vivo: #dc2626;
   --alta: #10b981;
   --queda: #f87171;
   --ouro: #fbbf24;
+  /* Lote C (modo claro): cor fixa por nome nos comentários (corDoNome). Escuro = hex de sempre; claro = mesmo matiz escurecido p/ 4,5:1 sobre branco e sobre --superficie-2. */
+  --nome-cor-0: #FF6B6B;
+  --nome-cor-1: #4ECDC4;
+  --nome-cor-2: #FFD93D;
+  --nome-cor-3: #A78BFA;
+  --nome-cor-4: #F59E0B;
+  --nome-cor-5: #38BDF8;
+  --nome-cor-6: #FB7185;
+  --nome-cor-7: #34D399;
+  --nome-cor-8: #F472B6;
+  --nome-cor-9: #60A5FA;
+  --nome-cor-10: #FF8FB1;
+  --nome-cor-11: #6FCF97;
+  /* Lote C: tile de cor de cada lista da Biblioteca (ícone branco em cima). Escuro = hex de sempre; claro escurecido p/ o ícone branco chegar a 3:1. */
+  --lista-cor-minhas: #7c3aed;
+  --lista-cor-comunidade: #14b8a6;
+  --lista-cor-salvos: #e11d48;
+  --lista-cor-artistas: #0ea5e9;
+  --lista-cor-albuns: #f59e0b;
+  --lista-cor-videos: #10b981;
+  /* Lote C: texto de ação destrutiva sobre --superficie-2 (era text-queda). Escuro = --queda; claro escurecido p/ 4,5:1 sobre #e7e3f3. */
+  --texto-perigo: #f87171;
+  /* Lote C: botões em vidro sobre foto/preto (visualizador de encarte): iguais nos dois temas, de propósito. */
+  --texto-sobre-midia-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-sobre-midia-50: color-mix(in oklab, var(--color-white) 50%, transparent);
+  --superficie-sobre-midia-2: color-mix(in oklab, var(--color-white) 10%, transparent);
+  --superficie-sobre-midia-4: color-mix(in oklab, var(--color-white) 20%, transparent);
+  --superficie-sobre-midia-6: color-mix(in oklab, var(--color-white) 30%, transparent);
+  /* Barra só-admin da sala da TV (protótipo .tvAdminBtn.ini #047857, .fim #ef4444, .tvAdminTag #f59e0b/#111); iguais no claro. */
+  --admin-iniciar: #047857;
+  --admin-encerrar: #ef4444;
+  --admin-selo: #f59e0b;
+  --admin-selo-texto: #111111;
+  /* Avisos no chat da sala do Beta (protótipo .tvArr: chegada ao Red Carpet,
+     enquete, "Ver mensagens anteriores"): fúcsia #d946ef, texto #f0abfc (claro #a21caf). */
+  --aviso-chat: #d946ef;
+  --aviso-chat-texto: #f0abfc;
+  /* Fase 4b — o trilho de ações em vidro e o véu da mídia do cartão (protótipo .trilho e .veu). Estes ficam
+     SOBRE foto do jogador, então o fundo deles é escuro no claro também (é o que garante o contraste AA em
+     qualquer imagem): os mesmos valores em .tema-claro, de propósito. */
+  --vidro-acoes: rgba(2, 6, 23, 0.42);
+  --vidro-acoes-linha: rgba(255, 255, 255, 0.14);
+  --veu-midia: rgba(2, 6, 23, 0.92);
+  /* Selo do tile da grade alta (nome do veículo, curtidas): fica sobre foto/gradiente, então é mais escuro que o vidro
+     do trilho para o texto branco passar AA em qualquer imagem (conferido com foto branca no roteiro). */
+  --vidro-selo: rgba(2, 6, 23, 0.72);
+  --texto-sobre-midia: #ffffff;
+  --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
+  /* Texto/ícone em cima do âmbar da marca (selo BETA, ícone de reportar). O âmbar é o MESMO nos dois
+     temas, então este também é — como toda peça em cima de cor de marca. 11,9:1 sobre --fundo-ambar-500. */
+  --sobre-ambar: #1a1200;
+  /* Fase 4b — a cor do artista (anel da pílula de identidade, gradiente dos tiles da grade alta): as 10 duplas do
+     protótipo, escolhidas pelo nome em `src/lib/social/artistaCor.ts`. Iguais no claro, de propósito (ficam sob foto/anel). */
+  --artista-0-a: #7c3aed;
+  --artista-0-b: #22d3ee;
+  --artista-1-a: #f43f5e;
+  --artista-1-b: #7c2d12;
+  --artista-2-a: #0ea5e9;
+  --artista-2-b: #1e1b4b;
+  --artista-3-a: #f59e0b;
+  --artista-3-b: #be123c;
+  --artista-4-a: #10b981;
+  --artista-4-b: #064e3b;
+  --artista-5-a: #ec4899;
+  --artista-5-b: #4c1d95;
+  --artista-6-a: #64748b;
+  --artista-6-b: #0f172a;
+  --artista-7-a: #eab308;
+  --artista-7-b: #166534;
+  --artista-8-a: #a855f7;
+  --artista-8-b: #f97316;
+  --artista-9-a: #14b8a6;
+  --artista-9-b: #1e3a8a;
+  /* Task 6 do modo claro: um token por valor escuro. O valor aqui é EXATAMENTE a cor que a classe crua do Tailwind pinta hoje (catraca em scripts/tokenizar-cores.test.ts); o claro está em .tema-claro. Nomes: <papel>-<família>-<tom>[-<opacidade>]. */
+  --fundo-amarelo-500: oklch(79.5% 0.184 86.047);
+  --fundo-amarelo-500-15: color-mix(in oklab, oklch(79.5% 0.184 86.047) 15%, transparent);
+  --fundo-ambar-400: oklch(82.8% 0.189 84.429);
+  --fundo-ambar-400-10: color-mix(in oklab, oklch(82.8% 0.189 84.429) 10%, transparent);
+  --fundo-ambar-400-20: color-mix(in oklab, oklch(82.8% 0.189 84.429) 20%, transparent);
+  --fundo-ambar-400-30: color-mix(in oklab, oklch(82.8% 0.189 84.429) 30%, transparent);
+  --fundo-ambar-500: oklch(76.9% 0.188 70.08);
+  --fundo-ambar-500-5: color-mix(in oklab, oklch(76.9% 0.188 70.08) 5%, transparent);
+  --fundo-ambar-500-10: color-mix(in oklab, oklch(76.9% 0.188 70.08) 10%, transparent);
+  --fundo-ambar-500-15: color-mix(in oklab, oklch(76.9% 0.188 70.08) 15%, transparent);
+  --fundo-ambar-500-20: color-mix(in oklab, oklch(76.9% 0.188 70.08) 20%, transparent);
+  --fundo-ambar-500-25: color-mix(in oklab, oklch(76.9% 0.188 70.08) 25%, transparent);
+  --fundo-ambar-500-30: color-mix(in oklab, oklch(76.9% 0.188 70.08) 30%, transparent);
+  --fundo-ambar-600: oklch(66.6% 0.179 58.318);
+  --fundo-ambar-900: oklch(41.4% 0.112 45.904);
+  --fundo-ardosia-500: oklch(55.4% 0.046 257.417);
+  --fundo-ardosia-600: oklch(44.6% 0.043 257.281);
+  --fundo-ardosia-900: oklch(20.8% 0.042 265.755);
+  --fundo-azul-600: oklch(54.6% 0.245 262.881);
+  --fundo-ceu-400: oklch(74.6% 0.16 232.661);
+  --fundo-ceu-500: oklch(68.5% 0.169 237.323);
+  --fundo-ceu-500-15: color-mix(in oklab, oklch(68.5% 0.169 237.323) 15%, transparent);
+  --fundo-ceu-500-25: color-mix(in oklab, oklch(68.5% 0.169 237.323) 25%, transparent);
+  --fundo-ciano-400: oklch(78.9% 0.154 211.53);
+  --fundo-esmeralda-300: oklch(84.5% 0.143 164.978);
+  --fundo-esmeralda-400: oklch(76.5% 0.177 163.223);
+  --fundo-esmeralda-400-80: color-mix(in oklab, oklch(76.5% 0.177 163.223) 80%, transparent);
+  --fundo-esmeralda-400-85: color-mix(in oklab, oklch(76.5% 0.177 163.223) 85%, transparent);
+  --fundo-esmeralda-400-90: color-mix(in oklab, oklch(76.5% 0.177 163.223) 90%, transparent);
+  --fundo-esmeralda-500: oklch(69.6% 0.17 162.48);
+  --fundo-esmeralda-500-10: color-mix(in oklab, oklch(69.6% 0.17 162.48) 10%, transparent);
+  --fundo-esmeralda-500-15: color-mix(in oklab, oklch(69.6% 0.17 162.48) 15%, transparent);
+  --fundo-esmeralda-500-20: color-mix(in oklab, oklch(69.6% 0.17 162.48) 20%, transparent);
+  --fundo-esmeralda-500-25: color-mix(in oklab, oklch(69.6% 0.17 162.48) 25%, transparent);
+  --fundo-esmeralda-500-30: color-mix(in oklab, oklch(69.6% 0.17 162.48) 30%, transparent);
+  --fundo-esmeralda-500-70: color-mix(in oklab, oklch(69.6% 0.17 162.48) 70%, transparent);
+  --fundo-esmeralda-500-90: color-mix(in oklab, oklch(69.6% 0.17 162.48) 90%, transparent);
+  --fundo-esmeralda-800-60: color-mix(in oklab, oklch(43.2% 0.095 166.913) 60%, transparent);
+  --fundo-fucsia-400: oklch(74% 0.238 322.16);
+  --fundo-fucsia-500: oklch(66.7% 0.295 322.15);
+  --fundo-fucsia-500-10: color-mix(in oklab, oklch(66.7% 0.295 322.15) 10%, transparent);
+  --fundo-fucsia-500-15: color-mix(in oklab, oklch(66.7% 0.295 322.15) 15%, transparent);
+  --fundo-fucsia-500-20: color-mix(in oklab, oklch(66.7% 0.295 322.15) 20%, transparent);
+  --fundo-fucsia-500-25: color-mix(in oklab, oklch(66.7% 0.295 322.15) 25%, transparent);
+  --fundo-fucsia-500-80: color-mix(in oklab, oklch(66.7% 0.295 322.15) 80%, transparent);
+  --fundo-fucsia-600: oklch(59.1% 0.293 322.896);
+  --fundo-fucsia-600-15: color-mix(in oklab, oklch(59.1% 0.293 322.896) 15%, transparent);
+  --fundo-fucsia-600-20: color-mix(in oklab, oklch(59.1% 0.293 322.896) 20%, transparent);
+  --fundo-laranja-200: oklch(90.1% 0.076 70.697);
+  --fundo-neutro-500-15: color-mix(in oklab, oklch(55.6% 0 0) 15%, transparent);
+  --fundo-neutro-600: oklch(43.9% 0 0);
+  --fundo-neutro-700: oklch(37.1% 0 0);
+  --fundo-neutro-700-60: color-mix(in oklab, oklch(37.1% 0 0) 60%, transparent);
+  --fundo-neutro-800: oklch(26.9% 0 0);
+  --fundo-neutro-800-30: color-mix(in oklab, oklch(26.9% 0 0) 30%, transparent);
+  --fundo-neutro-800-40: color-mix(in oklab, oklch(26.9% 0 0) 40%, transparent);
+  --fundo-neutro-800-50: color-mix(in oklab, oklch(26.9% 0 0) 50%, transparent);
+  --fundo-neutro-800-60: color-mix(in oklab, oklch(26.9% 0 0) 60%, transparent);
+  --fundo-neutro-800-70: color-mix(in oklab, oklch(26.9% 0 0) 70%, transparent);
+  --fundo-neutro-800-80: color-mix(in oklab, oklch(26.9% 0 0) 80%, transparent);
+  --fundo-neutro-900: oklch(20.5% 0 0);
+  --fundo-neutro-900-40: color-mix(in oklab, oklch(20.5% 0 0) 40%, transparent);
+  --fundo-neutro-900-50: color-mix(in oklab, oklch(20.5% 0 0) 50%, transparent);
+  --fundo-neutro-900-60: color-mix(in oklab, oklch(20.5% 0 0) 60%, transparent);
+  --fundo-neutro-900-70: color-mix(in oklab, oklch(20.5% 0 0) 70%, transparent);
+  --fundo-neutro-900-80: color-mix(in oklab, oklch(20.5% 0 0) 80%, transparent);
+  --fundo-neutro-900-90: color-mix(in oklab, oklch(20.5% 0 0) 90%, transparent);
+  --fundo-neutro-900-95: color-mix(in oklab, oklch(20.5% 0 0) 95%, transparent);
+  --fundo-neutro-950: oklch(14.5% 0 0);
+  --fundo-neutro-950-60: color-mix(in oklab, oklch(14.5% 0 0) 60%, transparent);
+  --fundo-neutro-950-70: color-mix(in oklab, oklch(14.5% 0 0) 70%, transparent);
+  --fundo-neutro-950-80: color-mix(in oklab, oklch(14.5% 0 0) 80%, transparent);
+  --fundo-neutro-950-85: color-mix(in oklab, oklch(14.5% 0 0) 85%, transparent);
+  --fundo-neutro-950-90: color-mix(in oklab, oklch(14.5% 0 0) 90%, transparent);
+  --fundo-neutro-950-98: color-mix(in oklab, oklch(14.5% 0 0) 98%, transparent);
+  --fundo-rosa-200: oklch(89.9% 0.061 343.231);
+  --fundo-rosa-500: oklch(65.6% 0.241 354.308);
+  --fundo-rosado-400: oklch(71.2% 0.194 13.428);
+  --fundo-rosado-500: oklch(64.5% 0.246 16.439);
+  --fundo-rosado-600: oklch(58.6% 0.253 17.585);
+  --fundo-rosado-800-60: color-mix(in oklab, oklch(45.5% 0.188 13.697) 60%, transparent);
+  --fundo-roxo-200: oklch(90.2% 0.063 306.703);
+  --fundo-roxo-500: oklch(62.7% 0.265 303.9);
+  --fundo-roxo-800-60: color-mix(in oklab, oklch(43.8% 0.218 303.724) 60%, transparent);
+  --fundo-vermelho-300: oklch(80.8% 0.114 19.571);
+  --fundo-vermelho-500: oklch(63.7% 0.237 25.331);
+  --fundo-vermelho-500-5: color-mix(in oklab, oklch(63.7% 0.237 25.331) 5%, transparent);
+  --fundo-vermelho-500-10: color-mix(in oklab, oklch(63.7% 0.237 25.331) 10%, transparent);
+  --fundo-vermelho-500-15: color-mix(in oklab, oklch(63.7% 0.237 25.331) 15%, transparent);
+  --fundo-vermelho-500-20: color-mix(in oklab, oklch(63.7% 0.237 25.331) 20%, transparent);
+  --fundo-vermelho-500-25: color-mix(in oklab, oklch(63.7% 0.237 25.331) 25%, transparent);
+  --fundo-vermelho-500-30: color-mix(in oklab, oklch(63.7% 0.237 25.331) 30%, transparent);
+  --fundo-vermelho-500-85: color-mix(in oklab, oklch(63.7% 0.237 25.331) 85%, transparent);
+  --fundo-vermelho-500-90: color-mix(in oklab, oklch(63.7% 0.237 25.331) 90%, transparent);
+  --fundo-vermelho-600: oklch(57.7% 0.245 27.325);
+  --fundo-vermelho-600-0: color-mix(in oklab, oklch(57.7% 0.245 27.325) 0%, transparent);
+  --fundo-vermelho-600-20: color-mix(in oklab, oklch(57.7% 0.245 27.325) 20%, transparent);
+  --fundo-vermelho-600-40: color-mix(in oklab, oklch(57.7% 0.245 27.325) 40%, transparent);
+  --fundo-vermelho-600-70: color-mix(in oklab, oklch(57.7% 0.245 27.325) 70%, transparent);
+  --fundo-vermelho-600-80: color-mix(in oklab, oklch(57.7% 0.245 27.325) 80%, transparent);
+  --fundo-vermelho-600-90: color-mix(in oklab, oklch(57.7% 0.245 27.325) 90%, transparent);
+  --fundo-vermelho-700: oklch(50.5% 0.213 27.518);
+  --fundo-vermelho-800: oklch(44.4% 0.177 26.899);
+  --fundo-vermelho-900-20: color-mix(in oklab, oklch(39.6% 0.141 25.723) 20%, transparent);
+  --fundo-vermelho-900-60: color-mix(in oklab, oklch(39.6% 0.141 25.723) 60%, transparent);
+  --fundo-vermelho-950-40: color-mix(in oklab, oklch(25.8% 0.092 26.042) 40%, transparent);
+  --fundo-violeta-600: oklch(54.1% 0.281 293.009);
+  --fundo-violeta-900: oklch(38% 0.189 293.745);
+  --fundo-zinco-50: oklch(98.5% 0 0);
+  --fundo-zinco-100: oklch(96.7% 0.001 286.375);
+  --fundo-zinco-200: oklch(92% 0.004 286.32);
+  --fundo-zinco-500-20: color-mix(in oklab, oklch(55.2% 0.016 285.938) 20%, transparent);
+  --fundo-zinco-700: oklch(37% 0.013 285.805);
+  --fundo-zinco-800: oklch(27.4% 0.006 286.033);
+  --fundo-zinco-900: oklch(21% 0.006 285.885);
+  --fundo-zinco-950: oklch(14.1% 0.005 285.823);
+  --superficie-3: color-mix(in oklab, var(--color-white) 15%, transparent);
+  --superficie-4: color-mix(in oklab, var(--color-white) 20%, transparent);
+  --superficie-5: color-mix(in oklab, var(--color-white) 25%, transparent);
+  --superficie-6: color-mix(in oklab, var(--color-white) 30%, transparent);
+  --veu-0: color-mix(in oklab, var(--color-black) 0%, transparent);
+  --veu-5: color-mix(in oklab, var(--color-black) 5%, transparent);
+  --veu-10: color-mix(in oklab, var(--color-black) 10%, transparent);
+  --veu-15: color-mix(in oklab, var(--color-black) 15%, transparent);
+  --veu-20: color-mix(in oklab, var(--color-black) 20%, transparent);
+  --veu-25: color-mix(in oklab, var(--color-black) 25%, transparent);
+  --veu-30: color-mix(in oklab, var(--color-black) 30%, transparent);
+  --veu-35: color-mix(in oklab, var(--color-black) 35%, transparent);
+  --veu-40: color-mix(in oklab, var(--color-black) 40%, transparent);
+  --veu-45: color-mix(in oklab, var(--color-black) 45%, transparent);
+  --veu-50: color-mix(in oklab, var(--color-black) 50%, transparent);
+  --veu-55: color-mix(in oklab, var(--color-black) 55%, transparent);
+  --veu-60: color-mix(in oklab, var(--color-black) 60%, transparent);
+  --veu-70: color-mix(in oklab, var(--color-black) 70%, transparent);
+  --veu-80: color-mix(in oklab, var(--color-black) 80%, transparent);
+  --veu-85: color-mix(in oklab, var(--color-black) 85%, transparent);
+  --veu-90: color-mix(in oklab, var(--color-black) 90%, transparent);
+  --veu-95: color-mix(in oklab, var(--color-black) 95%, transparent);
+  --veu-100: black;
+  --linha-2: color-mix(in oklab, var(--color-white) 5%, transparent);
+  --linha-3: color-mix(in oklab, var(--color-white) 15%, transparent);
+  --linha-4: color-mix(in oklab, var(--color-white) 20%, transparent);
+  --linha-5: color-mix(in oklab, var(--color-white) 25%, transparent);
+  --linha-6: color-mix(in oklab, var(--color-white) 30%, transparent);
+  --linha-7: color-mix(in oklab, var(--color-white) 8%, transparent);
+  --linha-8: color-mix(in oklab, var(--color-white) 40%, transparent);
+  --linha-ambar-400: oklch(82.8% 0.189 84.429);
+  --linha-ambar-400-25: color-mix(in oklab, oklch(82.8% 0.189 84.429) 25%, transparent);
+  --linha-ambar-400-30: color-mix(in oklab, oklch(82.8% 0.189 84.429) 30%, transparent);
+  --linha-ambar-400-40: color-mix(in oklab, oklch(82.8% 0.189 84.429) 40%, transparent);
+  --linha-ambar-500: oklch(76.9% 0.188 70.08);
+  --linha-ambar-500-15: color-mix(in oklab, oklch(76.9% 0.188 70.08) 15%, transparent);
+  --linha-ambar-500-20: color-mix(in oklab, oklch(76.9% 0.188 70.08) 20%, transparent);
+  --linha-ambar-500-25: color-mix(in oklab, oklch(76.9% 0.188 70.08) 25%, transparent);
+  --linha-ambar-500-30: color-mix(in oklab, oklch(76.9% 0.188 70.08) 30%, transparent);
+  --linha-ambar-500-40: color-mix(in oklab, oklch(76.9% 0.188 70.08) 40%, transparent);
+  --linha-ceu-400-30: color-mix(in oklab, oklch(74.6% 0.16 232.661) 30%, transparent);
+  --linha-ceu-500-30: color-mix(in oklab, oklch(68.5% 0.169 237.323) 30%, transparent);
+  --linha-esmeralda-300-50: color-mix(in oklab, oklch(84.5% 0.143 164.978) 50%, transparent);
+  --linha-esmeralda-400: oklch(76.5% 0.177 163.223);
+  --linha-esmeralda-400-30: color-mix(in oklab, oklch(76.5% 0.177 163.223) 30%, transparent);
+  --linha-esmeralda-500: oklch(69.6% 0.17 162.48);
+  --linha-esmeralda-500-20: color-mix(in oklab, oklch(69.6% 0.17 162.48) 20%, transparent);
+  --linha-esmeralda-500-25: color-mix(in oklab, oklch(69.6% 0.17 162.48) 25%, transparent);
+  --linha-esmeralda-500-30: color-mix(in oklab, oklch(69.6% 0.17 162.48) 30%, transparent);
+  --linha-esmeralda-500-40: color-mix(in oklab, oklch(69.6% 0.17 162.48) 40%, transparent);
+  --linha-esmeralda-500-50: color-mix(in oklab, oklch(69.6% 0.17 162.48) 50%, transparent);
+  --linha-fucsia-400-20: color-mix(in oklab, oklch(74% 0.238 322.16) 20%, transparent);
+  --linha-fucsia-400-30: color-mix(in oklab, oklch(74% 0.238 322.16) 30%, transparent);
+  --linha-fucsia-400-40: color-mix(in oklab, oklch(74% 0.238 322.16) 40%, transparent);
+  --linha-fucsia-400-50: color-mix(in oklab, oklch(74% 0.238 322.16) 50%, transparent);
+  --linha-fucsia-500: oklch(66.7% 0.295 322.15);
+  --linha-fucsia-500-25: color-mix(in oklab, oklch(66.7% 0.295 322.15) 25%, transparent);
+  --linha-fucsia-500-30: color-mix(in oklab, oklch(66.7% 0.295 322.15) 30%, transparent);
+  --linha-neutro-500-30: color-mix(in oklab, oklch(55.6% 0 0) 30%, transparent);
+  --linha-preto: black;
+  --linha-preto-10: color-mix(in oklab, var(--color-black) 10%, transparent);
+  --linha-rosado-500: oklch(64.5% 0.246 16.439);
+  --linha-vermelho-400: oklch(70.4% 0.191 22.216);
+  --linha-vermelho-400-20: color-mix(in oklab, oklch(70.4% 0.191 22.216) 20%, transparent);
+  --linha-vermelho-400-30: color-mix(in oklab, oklch(70.4% 0.191 22.216) 30%, transparent);
+  --linha-vermelho-500: oklch(63.7% 0.237 25.331);
+  --linha-vermelho-500-20: color-mix(in oklab, oklch(63.7% 0.237 25.331) 20%, transparent);
+  --linha-vermelho-500-30: color-mix(in oklab, oklch(63.7% 0.237 25.331) 30%, transparent);
+  --linha-vermelho-500-40: color-mix(in oklab, oklch(63.7% 0.237 25.331) 40%, transparent);
+  --linha-vermelho-500-50: color-mix(in oklab, oklch(63.7% 0.237 25.331) 50%, transparent);
+  --linha-vermelho-600: oklch(57.7% 0.245 27.325);
+  --linha-zinco-200: oklch(92% 0.004 286.32);
+  --linha-zinco-600: oklch(44.2% 0.017 285.786);
+  --linha-zinco-800: oklch(27.4% 0.006 286.033);
+  --texto-amarelo-300: oklch(90.5% 0.182 98.111);
+  --texto-amarelo-400: oklch(85.2% 0.199 91.936);
+  --texto-ambar-100: oklch(96.2% 0.059 95.617);
+  --texto-ambar-200: oklch(92.4% 0.12 95.746);
+  --texto-ambar-200-90: color-mix(in oklab, oklch(92.4% 0.12 95.746) 90%, transparent);
+  --texto-ambar-300: oklch(87.9% 0.169 91.605);
+  --texto-ambar-400: oklch(82.8% 0.189 84.429);
+  --texto-ambar-500: oklch(76.9% 0.188 70.08);
+  --texto-ambar-700: oklch(55.5% 0.163 48.998);
+  --texto-ardosia-300: oklch(86.9% 0.022 252.894);
+  --texto-azul-400: oklch(70.7% 0.165 254.624);
+  --texto-azul-500: oklch(62.3% 0.214 259.815);
+  --texto-ceu-300: oklch(82.8% 0.111 230.318);
+  --texto-ceu-400: oklch(74.6% 0.16 232.661);
+  /* Tinta do ícone do "Pra fazer hoje" (`ListaPraFazer`, só no Beta). O anel é a MESMA cor a 13%
+     (`${cor}22` no style), então a tinta e o fundo dela andam juntos: sobre superfície escura o
+     tingido fica escuro e a cor viva contrasta; sobre superfície clara o tingido fica quase tão
+     claro quanto a cor, e o ícone some (medido em 17/12: 1,73:1 no âmbar). No ESCURO estes valores
+     são os hex de hoje, letra por letra — o escuro não muda. */
+  --tinta-pf-ambar: #f59e0b;
+  --tinta-pf-esmeralda: #10b981;
+  --tinta-pf-ceu: #0ea5e9;
+  --tinta-pf-violeta: #957AF8;
+  --tinta-pf-rosa: #ec4899;
+  --tinta-pf-rubi: #e11d48;
+  --texto-esmeralda-300: oklch(84.5% 0.143 164.978);
+  --texto-esmeralda-400: oklch(76.5% 0.177 163.223);
+  --texto-esmeralda-400-80: color-mix(in oklab, oklch(76.5% 0.177 163.223) 80%, transparent);
+  --texto-esmeralda-500: oklch(69.6% 0.17 162.48);
+  --texto-esmeralda-500-30: color-mix(in oklab, oklch(69.6% 0.17 162.48) 30%, transparent);
+  --texto-esmeralda-500-60: color-mix(in oklab, oklch(69.6% 0.17 162.48) 60%, transparent);
+  --texto-fucsia-200: oklch(90.3% 0.076 319.62);
+  --texto-fucsia-300: oklch(83.3% 0.145 321.434);
+  --texto-fucsia-400: oklch(74% 0.238 322.16);
+  --texto-fucsia-500: oklch(66.7% 0.295 322.15);
+  --texto-laranja-400: oklch(75% 0.183 55.934);
+  --texto-neutro-100: oklch(97% 0 0);
+  --texto-neutro-200: oklch(92.2% 0 0);
+  --texto-neutro-600: oklch(43.9% 0 0);
+  --texto-neutro-700: oklch(37.1% 0 0);
+  --texto-rosa-400: oklch(71.8% 0.202 349.761);
+  --texto-rosado-400: oklch(71.2% 0.194 13.428);
+  --texto-rosado-500: oklch(64.5% 0.246 16.439);
+  --texto-roxo-400: oklch(71.4% 0.203 305.504);
+  --texto-secundario-2: oklch(55.6% 0 0);
+  --texto-secundario-3: oklch(87% 0 0);
+  --texto-secundario-4: oklch(70.8% 0 0);
+  --texto-verde-agua-400: oklch(77.7% 0.152 181.912);
+  --texto-vermelho-300: oklch(80.8% 0.114 19.571);
+  --texto-vermelho-300-70: color-mix(in oklab, oklch(80.8% 0.114 19.571) 70%, transparent);
+  --texto-vermelho-400: oklch(70.4% 0.191 22.216);
+  --texto-vermelho-400-80: color-mix(in oklab, oklch(70.4% 0.191 22.216) 80%, transparent);
+  --texto-vermelho-500: oklch(63.7% 0.237 25.331);
+  --texto-violeta-400: oklch(70.2% 0.183 293.541);
+  --texto-zinco-300: oklch(87.1% 0.006 286.286);
+  --texto-zinco-400: oklch(70.5% 0.015 286.067);
+  --texto-zinco-500: oklch(55.2% 0.016 285.938);
+  --texto-zinco-600: oklch(44.2% 0.017 285.786);
+  --icone-amarelo-400: oklch(85.2% 0.199 91.936);
+  --icone-esmeralda-400: oklch(76.5% 0.177 163.223);
+  --icone-esmeralda-500: oklch(69.6% 0.17 162.48);
+  --icone-fucsia-400: oklch(74% 0.238 322.16);
+  --icone-fucsia-500: oklch(66.7% 0.295 322.15);
+  --icone-rosado-500: oklch(64.5% 0.246 16.439);
+  --icone-vermelho-500: oklch(63.7% 0.237 25.331);
+
+  /*
+   * Medidas da casca (topo, base dos players, trilho lateral). Padrão = versão
+   * anterior; a casca ativa sobrescreve no seu contêiner raiz (varsDaCasca em
+   * src/lib/casca/abas.ts). Ficam aqui para o que estiver fora do contêiner.
+   */
+  --casca-topo: calc(4rem + env(safe-area-inset-top));
+  --casca-baixo: 5rem;
+  --casca-esquerda: 0px;
+  /* Telas fixas de tela cheia (Charts, TV) e painéis do topo (busca, sino). */
+  --casca-tela-topo: calc(4rem + env(safe-area-inset-top));
+  --casca-tela-baixo: calc(4rem + env(safe-area-inset-bottom));
+  /* Social: acento e selo SOBRE foto (trilho de vidro): iguais nos dois temas, a foto não muda. */
+  --destaque-sobre-midia: #957af8;
+  --alta-sobre-midia: #10b981;
+  --selo-sobre-midia: oklch(0.929 0.013 255.508);
+  --selo-sobre-midia-fg: oklch(0.208 0.042 265.755);
+  --linha-destaque-controle: color-mix(in oklab, var(--color-destaque) 30%, transparent);
+
+  /* Lote B (Task 8): tokens de Charts/Imprensa/Gênero (valores = a cor crua que substituem). */
+  --texto-principal: var(--color-white);
+  /* Branco translúcido sobre SUPERFÍCIE (não sobre foto): no escuro vale exatamente o
+     `text-white/N` que substitui — pixel idêntico; no claro vira o cinza de texto de apoio. */
+  /* Caixa da letra na página do lançamento: era `from-[#1e1b4b] to-[#0f172a]` cru, gradiente
+     que NÃO mudava de tema — no claro o texto escurecia e o fundo seguia azul-escuro, e a letra
+     ficava ilegível (achado do dono, 14/12). Aqui valem exatamente os dois hex de sempre. */
+  --letra-fundo-topo: #1e1b4b;
+  --letra-fundo-base: #0f172a;
+  --texto-principal-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-principal-90: color-mix(in oklab, var(--color-white) 90%, transparent);
+  --texto-principal-80: color-mix(in oklab, var(--color-white) 80%, transparent);
+  --texto-principal-50: color-mix(in oklab, var(--color-white) 50%, transparent);
+  --texto-principal-55: color-mix(in oklab, var(--color-white) 55%, transparent);
+  --texto-principal-35: color-mix(in oklab, var(--color-white) 35%, transparent);
+  --texto-principal-25: color-mix(in oklab, var(--color-white) 25%, transparent);
+  --texto-sobre-midia-90: color-mix(in oklab, var(--color-white) 90%, transparent);
+  --texto-sobre-midia-80: color-mix(in oklab, var(--color-white) 80%, transparent);
+  --texto-principal-60: color-mix(in oklab, var(--color-white) 60%, transparent);
+  --texto-principal-40: color-mix(in oklab, var(--color-white) 40%, transparent);
+  /* Mesmo valor nos dois temas: texto/borda em cima de foto, vídeo ou leitor de tela preta. */
+  --texto-sobre-midia-85: color-mix(in oklab, var(--color-white) 85%, transparent);
+  --texto-sobre-midia-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-sobre-midia-60: color-mix(in oklab, var(--color-white) 60%, transparent);
+  --texto-sobre-midia-40: color-mix(in oklab, var(--color-white) 40%, transparent);
+  --linha-sobre-midia: color-mix(in oklab, var(--color-white) 10%, transparent);
+  /* Borda de controle do botão de vidro (era border-linha-4). */
+  --linha-controle-4: color-mix(in oklab, var(--color-white) 20%, transparent);
+  /* Fundo do cartão "Best New Track" (era bg-veu-100 = preto): no claro vira branco com texto de tema. */
+  --cartao-edicao: black;
+  /* Ícone decorativo de capa vazia (era text-texto-secundario/40). */
+  --icone-vazio: color-mix(in oklab, var(--texto-secundario) 40%, transparent);
 }
 
 .dark {
@@ -196,15 +995,430 @@
  * vencer na cascata quando for aplicado.
  */
 .tema-claro {
-  --superficie-1: #f2f2f7;
-  --superficie-2: #e5e5ea;
-  --texto-secundario: #55555c;
-  --linha: rgba(0, 0, 0, 0.1);
+  /* Barra de rolagem e campos nativos claros. O escuro não declara nada (fica como hoje, pixel a pixel). */
+  color-scheme: light;
+  /* Paleta "violeta frio" (decisão do dono, 14/12). Contraste AA travado em scripts/tema-claro-contraste.test.ts. */
+  --background: #f6f5fc;
+  --foreground: #16131f;
+  --card: #ffffff;
+  --card-foreground: #16131f;
+  --popover: #ffffff;
+  --popover-foreground: #16131f;
+  --muted: #e7e3f3;
+  --muted-foreground: #565068;
+  --secondary: #e7e3f3;
+  --secondary-foreground: #16131f;
+  --border: rgba(36, 22, 78, 0.13);
+  --input: rgba(36, 22, 78, 0.13);
+  --ring: #6c4ce8;
+  --surface: #f1eff9;
+  --surface-2: #e7e3f3;
+  --superficie-1: #f1eff9;
+  --superficie-2: #e7e3f3;
+  --texto-secundario: #565068;
+  --linha: rgba(36, 22, 78, 0.13);
+  --linha-controle: rgba(36, 22, 78, 0.5); /* 3,24:1 sobre #fff, 3,05:1 sobre --superficie-2 */
+  --sobre-destaque: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
+  --texto-destaque: #5b3cc4; /* 5,09:1 ou mais sobre destaque/10 em qualquer superfície clara */
+  --sobre-destaque-2: #ffffff; /* 5,47:1 sobre --destaque #6c4ce8 */
+  --texto-secundario-70: #565068; /* opaco de propósito: a 70% não chega a AA no claro */
+  --texto-secundario-30: #565068; /* opaco de propósito: a 30% não chega nem perto de AA */
   --destaque: #6c4ce8;
+  --folha: #ffffff;
+  --folha-2: #f1eff9;
   --ao-vivo: #d61f35;
   --alta: #087a54;
   --queda: #d1323a;
   --ouro: #92400e;
+  /* Lote C: cor por nome nos comentários, escurecida para AA no claro (mesmo matiz). */
+  --nome-cor-0: #ce0000;
+  --nome-cor-1: #1f6f6a;
+  --nome-cor-2: #7a6200;
+  --nome-cor-3: #6a3af7;
+  --nome-cor-4: #8d5a06;
+  --nome-cor-5: #056c99;
+  --nome-cor-6: #cb0622;
+  --nome-cor-7: #197151;
+  --nome-cor-8: #c30f6d;
+  --nome-cor-9: #0760cf;
+  --nome-cor-10: #ca003d;
+  --nome-cor-11: #267246;
+  /* Lote C: tiles da Biblioteca, tom que dá 3:1 ao ícone branco. */
+  --lista-cor-minhas: #7c3aed;
+  --lista-cor-comunidade: #12a191;
+  --lista-cor-salvos: #e11d48;
+  --lista-cor-artistas: #0d97d6;
+  --lista-cor-albuns: #c78008;
+  --lista-cor-videos: #0ea271;
+  --texto-perigo: #bc242d;
+  --texto-sobre-midia-70: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --texto-sobre-midia-50: color-mix(in oklab, var(--color-white) 50%, transparent);
+  --superficie-sobre-midia-2: color-mix(in oklab, var(--color-white) 10%, transparent);
+  --superficie-sobre-midia-4: color-mix(in oklab, var(--color-white) 20%, transparent);
+  --superficie-sobre-midia-6: color-mix(in oklab, var(--color-white) 30%, transparent);
+  --aviso-chat-texto: #a21caf;
+  /* Iguais ao escuro de propósito: trilho e véu ficam sobre foto (ver o comentário em :root). */
+  --vidro-acoes: rgba(2, 6, 23, 0.42);
+  --vidro-acoes-linha: rgba(255, 255, 255, 0.14);
+  --veu-midia: rgba(2, 6, 23, 0.92);
+  --vidro-selo: rgba(2, 6, 23, 0.72);
+  --texto-sobre-midia: #ffffff;
+  --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
+  /* Texto/ícone em cima do âmbar da marca (selo BETA, ícone de reportar). O âmbar é o MESMO nos dois
+     temas, então este também é — como toda peça em cima de cor de marca. 11,9:1 sobre --fundo-ambar-500. */
+  --sobre-ambar: #1a1200;
+  --artista-0-a: #7c3aed;
+  --artista-0-b: #22d3ee;
+  --artista-1-a: #f43f5e;
+  --artista-1-b: #7c2d12;
+  --artista-2-a: #0ea5e9;
+  --artista-2-b: #1e1b4b;
+  --artista-3-a: #f59e0b;
+  --artista-3-b: #be123c;
+  --artista-4-a: #10b981;
+  --artista-4-b: #064e3b;
+  --artista-5-a: #ec4899;
+  --artista-5-b: #4c1d95;
+  --artista-6-a: #64748b;
+  --artista-6-b: #0f172a;
+  --artista-7-a: #eab308;
+  --artista-7-b: #166534;
+  --artista-8-a: #a855f7;
+  --artista-8-b: #f97316;
+  --artista-9-a: #14b8a6;
+  --artista-9-b: #1e3a8a;
+  /* Task 6: claro dos tokens acima. Papel igual compartilha valor (texto neutro, superfícies, filetes); texto passa AA e borda/ícone opaco passa 3:1 (scripts/tema-claro-contraste.test.ts). Preenchimento colorido e véu preto ficam como no escuro. */
+  --fundo-amarelo-500: oklch(79.5% 0.184 86.047);
+  --fundo-amarelo-500-15: color-mix(in oklab, oklch(79.5% 0.184 86.047) 15%, transparent);
+  --fundo-ambar-400: oklch(82.8% 0.189 84.429);
+  --fundo-ambar-400-10: color-mix(in oklab, oklch(82.8% 0.189 84.429) 10%, transparent);
+  --fundo-ambar-400-20: color-mix(in oklab, oklch(82.8% 0.189 84.429) 20%, transparent);
+  --fundo-ambar-400-30: color-mix(in oklab, oklch(82.8% 0.189 84.429) 30%, transparent);
+  --fundo-ambar-500: oklch(76.9% 0.188 70.08);
+  --fundo-ambar-500-5: color-mix(in oklab, oklch(76.9% 0.188 70.08) 5%, transparent);
+  --fundo-ambar-500-10: color-mix(in oklab, oklch(76.9% 0.188 70.08) 10%, transparent);
+  --fundo-ambar-500-15: color-mix(in oklab, oklch(76.9% 0.188 70.08) 15%, transparent);
+  --fundo-ambar-500-20: color-mix(in oklab, oklch(76.9% 0.188 70.08) 20%, transparent);
+  --fundo-ambar-500-25: color-mix(in oklab, oklch(76.9% 0.188 70.08) 25%, transparent);
+  --fundo-ambar-500-30: color-mix(in oklab, oklch(76.9% 0.188 70.08) 30%, transparent);
+  --fundo-ambar-600: oklch(66.6% 0.179 58.318);
+  --fundo-ambar-900: oklch(41.4% 0.112 45.904);
+  --fundo-ardosia-500: #cbc4e2;
+  --fundo-ardosia-600: #d9d3ec;
+  --fundo-ardosia-900: #ffffff;
+  --fundo-azul-600: oklch(54.6% 0.245 262.881);
+  --fundo-ceu-400: oklch(74.6% 0.16 232.661);
+  --fundo-ceu-500: oklch(68.5% 0.169 237.323);
+  --fundo-ceu-500-15: color-mix(in oklab, oklch(68.5% 0.169 237.323) 15%, transparent);
+  --fundo-ceu-500-25: color-mix(in oklab, oklch(68.5% 0.169 237.323) 25%, transparent);
+  --fundo-ciano-400: oklch(78.9% 0.154 211.53);
+  --fundo-esmeralda-300: oklch(84.5% 0.143 164.978);
+  --fundo-esmeralda-400: oklch(76.5% 0.177 163.223);
+  --fundo-esmeralda-400-80: color-mix(in oklab, oklch(76.5% 0.177 163.223) 80%, transparent);
+  --fundo-esmeralda-400-85: color-mix(in oklab, oklch(76.5% 0.177 163.223) 85%, transparent);
+  --fundo-esmeralda-400-90: color-mix(in oklab, oklch(76.5% 0.177 163.223) 90%, transparent);
+  --fundo-esmeralda-500: oklch(69.6% 0.17 162.48);
+  --fundo-esmeralda-500-10: color-mix(in oklab, oklch(69.6% 0.17 162.48) 10%, transparent);
+  --fundo-esmeralda-500-15: color-mix(in oklab, oklch(69.6% 0.17 162.48) 15%, transparent);
+  --fundo-esmeralda-500-20: color-mix(in oklab, oklch(69.6% 0.17 162.48) 20%, transparent);
+  --fundo-esmeralda-500-25: color-mix(in oklab, oklch(69.6% 0.17 162.48) 25%, transparent);
+  --fundo-esmeralda-500-30: color-mix(in oklab, oklch(69.6% 0.17 162.48) 30%, transparent);
+  --fundo-esmeralda-500-70: color-mix(in oklab, oklch(69.6% 0.17 162.48) 70%, transparent);
+  --fundo-esmeralda-500-90: color-mix(in oklab, oklch(69.6% 0.17 162.48) 90%, transparent);
+  --fundo-esmeralda-800-60: color-mix(in oklab, oklch(43.2% 0.095 166.913) 60%, transparent);
+  --fundo-fucsia-400: oklch(74% 0.238 322.16);
+  --fundo-fucsia-500: oklch(66.7% 0.295 322.15);
+  --fundo-fucsia-500-10: color-mix(in oklab, oklch(66.7% 0.295 322.15) 10%, transparent);
+  --fundo-fucsia-500-15: color-mix(in oklab, oklch(66.7% 0.295 322.15) 15%, transparent);
+  --fundo-fucsia-500-20: color-mix(in oklab, oklch(66.7% 0.295 322.15) 20%, transparent);
+  --fundo-fucsia-500-25: color-mix(in oklab, oklch(66.7% 0.295 322.15) 25%, transparent);
+  --fundo-fucsia-500-80: color-mix(in oklab, oklch(66.7% 0.295 322.15) 80%, transparent);
+  --fundo-fucsia-600: oklch(59.1% 0.293 322.896);
+  --fundo-fucsia-600-15: color-mix(in oklab, oklch(59.1% 0.293 322.896) 15%, transparent);
+  --fundo-fucsia-600-20: color-mix(in oklab, oklch(59.1% 0.293 322.896) 20%, transparent);
+  --fundo-laranja-200: oklch(90.1% 0.076 70.697);
+  --fundo-neutro-500-15: rgba(203, 196, 226, 0.15);
+  --fundo-neutro-600: #d9d3ec;
+  --fundo-neutro-700: #e7e3f3;
+  --fundo-neutro-700-60: rgba(231, 227, 243, 0.6);
+  --fundo-neutro-800: #f1eff9;
+  --fundo-neutro-800-30: rgba(241, 239, 249, 0.3);
+  --fundo-neutro-800-40: rgba(241, 239, 249, 0.4);
+  --fundo-neutro-800-50: rgba(241, 239, 249, 0.5);
+  --fundo-neutro-800-60: rgba(241, 239, 249, 0.6);
+  --fundo-neutro-800-70: rgba(241, 239, 249, 0.7);
+  --fundo-neutro-800-80: rgba(241, 239, 249, 0.8);
+  --fundo-neutro-900: #ffffff;
+  --fundo-neutro-900-40: rgba(255, 255, 255, 0.4);
+  --fundo-neutro-900-50: rgba(255, 255, 255, 0.5);
+  --fundo-neutro-900-60: rgba(255, 255, 255, 0.6);
+  --fundo-neutro-900-70: rgba(255, 255, 255, 0.7);
+  --fundo-neutro-900-80: rgba(255, 255, 255, 0.8);
+  --fundo-neutro-900-90: rgba(255, 255, 255, 0.9);
+  --fundo-neutro-900-95: rgba(255, 255, 255, 0.95);
+  --fundo-neutro-950: #f6f5fc;
+  --fundo-neutro-950-60: rgba(246, 245, 252, 0.6);
+  --fundo-neutro-950-70: rgba(246, 245, 252, 0.7);
+  --fundo-neutro-950-80: rgba(246, 245, 252, 0.8);
+  --fundo-neutro-950-85: rgba(246, 245, 252, 0.85);
+  --fundo-neutro-950-90: rgba(246, 245, 252, 0.9);
+  --fundo-neutro-950-98: rgba(246, 245, 252, 0.98);
+  --fundo-rosa-200: oklch(89.9% 0.061 343.231);
+  --fundo-rosa-500: oklch(65.6% 0.241 354.308);
+  --fundo-rosado-400: oklch(71.2% 0.194 13.428);
+  --fundo-rosado-500: oklch(64.5% 0.246 16.439);
+  --fundo-rosado-600: oklch(58.6% 0.253 17.585);
+  --fundo-rosado-800-60: color-mix(in oklab, oklch(45.5% 0.188 13.697) 60%, transparent);
+  --fundo-roxo-200: oklch(90.2% 0.063 306.703);
+  --fundo-roxo-500: oklch(62.7% 0.265 303.9);
+  --fundo-roxo-800-60: color-mix(in oklab, oklch(43.8% 0.218 303.724) 60%, transparent);
+  --fundo-vermelho-300: oklch(80.8% 0.114 19.571);
+  --fundo-vermelho-500: oklch(63.7% 0.237 25.331);
+  --fundo-vermelho-500-5: color-mix(in oklab, oklch(63.7% 0.237 25.331) 5%, transparent);
+  --fundo-vermelho-500-10: color-mix(in oklab, oklch(63.7% 0.237 25.331) 10%, transparent);
+  --fundo-vermelho-500-15: color-mix(in oklab, oklch(63.7% 0.237 25.331) 15%, transparent);
+  --fundo-vermelho-500-20: color-mix(in oklab, oklch(63.7% 0.237 25.331) 20%, transparent);
+  --fundo-vermelho-500-25: color-mix(in oklab, oklch(63.7% 0.237 25.331) 25%, transparent);
+  --fundo-vermelho-500-30: color-mix(in oklab, oklch(63.7% 0.237 25.331) 30%, transparent);
+  --fundo-vermelho-500-85: color-mix(in oklab, oklch(63.7% 0.237 25.331) 85%, transparent);
+  /* Pílula "Ao vivo" (os 3 usos deste token). O vermelho a 90% composto sobre fundo CLARO
+     fica mais claro do que sobre fundo escuro, e o branco em cima cai para 3,55:1 (no
+     ORIGINAL passa). Opaco e um tom mais fundo de propósito: 4,77:1, sem mexer no escuro. */
+  --fundo-vermelho-500-90: #e7000b;
+  --fundo-vermelho-600: oklch(57.7% 0.245 27.325);
+  --fundo-vermelho-600-0: color-mix(in oklab, oklch(57.7% 0.245 27.325) 0%, transparent);
+  --fundo-vermelho-600-20: color-mix(in oklab, oklch(57.7% 0.245 27.325) 20%, transparent);
+  --fundo-vermelho-600-40: color-mix(in oklab, oklch(57.7% 0.245 27.325) 40%, transparent);
+  --fundo-vermelho-600-70: color-mix(in oklab, oklch(57.7% 0.245 27.325) 70%, transparent);
+  --fundo-vermelho-600-80: color-mix(in oklab, oklch(57.7% 0.245 27.325) 80%, transparent);
+  --fundo-vermelho-600-90: color-mix(in oklab, oklch(57.7% 0.245 27.325) 90%, transparent);
+  --fundo-vermelho-700: oklch(50.5% 0.213 27.518);
+  --fundo-vermelho-800: oklch(44.4% 0.177 26.899);
+  --fundo-vermelho-900-20: color-mix(in oklab, oklch(39.6% 0.141 25.723) 20%, transparent);
+  --fundo-vermelho-900-60: color-mix(in oklab, oklch(39.6% 0.141 25.723) 60%, transparent);
+  --fundo-vermelho-950-40: color-mix(in oklab, oklch(25.8% 0.092 26.042) 40%, transparent);
+  --fundo-violeta-600: oklch(54.1% 0.281 293.009);
+  --fundo-violeta-900: oklch(38% 0.189 293.745);
+  --fundo-zinco-50: oklch(98.5% 0 0);
+  --fundo-zinco-100: oklch(96.7% 0.001 286.375);
+  --fundo-zinco-200: oklch(92% 0.004 286.32);
+  --fundo-zinco-500-20: rgba(203, 196, 226, 0.2);
+  --fundo-zinco-700: #e7e3f3;
+  --fundo-zinco-800: #f1eff9;
+  --fundo-zinco-900: #ffffff;
+  --fundo-zinco-950: #f6f5fc;
+  --superficie-3: #dfdaef;
+  --superficie-4: #d9d3ec;
+  --superficie-5: #d3cce8;
+  --superficie-6: #cdc6e4;
+  --veu-0: color-mix(in oklab, var(--color-black) 0%, transparent);
+  --veu-5: color-mix(in oklab, var(--color-black) 5%, transparent);
+  --veu-10: color-mix(in oklab, var(--color-black) 10%, transparent);
+  --veu-15: color-mix(in oklab, var(--color-black) 15%, transparent);
+  --veu-20: color-mix(in oklab, var(--color-black) 20%, transparent);
+  --veu-25: color-mix(in oklab, var(--color-black) 25%, transparent);
+  --veu-30: color-mix(in oklab, var(--color-black) 30%, transparent);
+  --veu-35: color-mix(in oklab, var(--color-black) 35%, transparent);
+  --veu-40: color-mix(in oklab, var(--color-black) 40%, transparent);
+  --veu-45: color-mix(in oklab, var(--color-black) 45%, transparent);
+  --veu-50: color-mix(in oklab, var(--color-black) 50%, transparent);
+  --veu-55: color-mix(in oklab, var(--color-black) 55%, transparent);
+  --veu-60: color-mix(in oklab, var(--color-black) 60%, transparent);
+  --veu-70: color-mix(in oklab, var(--color-black) 70%, transparent);
+  --veu-80: color-mix(in oklab, var(--color-black) 80%, transparent);
+  --veu-85: color-mix(in oklab, var(--color-black) 85%, transparent);
+  --veu-90: color-mix(in oklab, var(--color-black) 90%, transparent);
+  --veu-95: color-mix(in oklab, var(--color-black) 95%, transparent);
+  --veu-100: black;
+  --linha-2: rgba(36, 22, 78, 0.07);
+  --linha-3: rgba(36, 22, 78, 0.2);
+  --linha-4: rgba(36, 22, 78, 0.26);
+  --linha-5: rgba(36, 22, 78, 0.33);
+  --linha-6: rgba(36, 22, 78, 0.39);
+  --linha-7: rgba(36, 22, 78, 0.1);
+  --linha-8: rgba(36, 22, 78, 0.45);
+  --linha-ambar-400: #b57508;
+  --linha-ambar-400-25: rgba(166, 76, 8, 0.25);
+  --linha-ambar-400-30: rgba(166, 76, 8, 0.3);
+  --linha-ambar-400-40: rgba(166, 76, 8, 0.4);
+  --linha-ambar-500: #b57508;
+  --linha-ambar-500-15: rgba(166, 76, 8, 0.15);
+  --linha-ambar-500-20: rgba(166, 76, 8, 0.2);
+  --linha-ambar-500-25: rgba(166, 76, 8, 0.25);
+  --linha-ambar-500-30: rgba(166, 76, 8, 0.3);
+  --linha-ambar-500-40: rgba(166, 76, 8, 0.4);
+  --linha-ceu-400-30: rgba(3, 105, 161, 0.3);
+  --linha-ceu-500-30: rgba(3, 105, 161, 0.3);
+  --linha-esmeralda-300-50: rgba(4, 115, 84, 0.5);
+  --linha-esmeralda-400: #0d9467;
+  --linha-esmeralda-400-30: rgba(4, 115, 84, 0.3);
+  --linha-esmeralda-500: #0d9467;
+  --linha-esmeralda-500-20: rgba(4, 115, 84, 0.2);
+  --linha-esmeralda-500-25: rgba(4, 115, 84, 0.25);
+  --linha-esmeralda-500-30: rgba(4, 115, 84, 0.3);
+  --linha-esmeralda-500-40: rgba(4, 115, 84, 0.4);
+  --linha-esmeralda-500-50: rgba(4, 115, 84, 0.5);
+  --linha-fucsia-400-20: rgba(162, 28, 175, 0.2);
+  --linha-fucsia-400-30: rgba(162, 28, 175, 0.3);
+  --linha-fucsia-400-40: rgba(162, 28, 175, 0.4);
+  --linha-fucsia-400-50: rgba(162, 28, 175, 0.5);
+  --linha-fucsia-500: #cc42e1;
+  --linha-fucsia-500-25: rgba(162, 28, 175, 0.25);
+  --linha-fucsia-500-30: rgba(162, 28, 175, 0.3);
+  --linha-neutro-500-30: rgba(36, 22, 78, 0.075);
+  --linha-preto: black;
+  --linha-preto-10: color-mix(in oklab, var(--color-black) 10%, transparent);
+  --linha-rosado-500: #ef3e5c;
+  --linha-vermelho-400: #ea4343;
+  --linha-vermelho-400-20: rgba(185, 28, 28, 0.2);
+  --linha-vermelho-400-30: rgba(185, 28, 28, 0.3);
+  --linha-vermelho-500: #ea4343;
+  --linha-vermelho-500-20: rgba(185, 28, 28, 0.2);
+  --linha-vermelho-500-30: rgba(185, 28, 28, 0.3);
+  --linha-vermelho-500-40: rgba(185, 28, 28, 0.4);
+  --linha-vermelho-500-50: rgba(185, 28, 28, 0.5);
+  --linha-vermelho-600: #ea4343;
+  --linha-zinco-200: #7a7390;
+  --linha-zinco-600: rgba(36, 22, 78, 0.25);
+  --linha-zinco-800: rgba(36, 22, 78, 0.13);
+  --texto-amarelo-300: #915806;
+  --texto-amarelo-400: #915806;
+  --texto-ambar-100: #a64c08;
+  --texto-ambar-200: #a64c08;
+  --texto-ambar-200-90: #a64c08;
+  --texto-ambar-300: #a64c08;
+  --texto-ambar-400: #a64c08;
+  --texto-ambar-500: #a64c08;
+  --texto-ambar-700: #a64c08;
+  --texto-ardosia-300: #565068;
+  --texto-azul-400: #1d4ed8;
+  --texto-azul-500: #1d4ed8;
+  --texto-ceu-300: #0369a1;
+  --texto-ceu-400: #0369a1;
+  --texto-esmeralda-300: #047354;
+  /* 14/12: era #047354 (5,41:1 na página). O selo de likes pinta esta tinta sobre o PRÓPRIO
+     tingido esmeralda (`bg-fundo-esmeralda-500-20`), que compõe para ~#b9dbdb — ali dava
+     3,97:1. Um tom mais fundo resolve o selo (5,15:1) e melhora todo o resto (6 a 7,6:1). */
+  /* Tinta do ícone do "Pra fazer hoje": o 800 da MESMA família da cor do item. Uma regra só, fácil
+     de estender quando nascer item novo. O anel continua sendo a cor viva a 13% (não muda), então
+     o resultado é tinta funda sobre tingido pálido. Medido contra o anel composto: âmbar 5,70:1,
+     esmeralda 6,03:1, céu 5,88:1, violeta 6,95:1, rosa 5,95:1 — todos acima dos 3:1 que borda e
+     ícone pedem, com folga, porque o ícone tem 17 px. */
+  --tinta-pf-ambar: #92400e;
+  --tinta-pf-esmeralda: #065f46;
+  --tinta-pf-ceu: #075985;
+  --tinta-pf-violeta: #5b21b6;
+  --tinta-pf-rosa: #9d174d;
+  --tinta-pf-rubi: #9f1239;
+  --texto-esmeralda-400: #036045;
+  --texto-esmeralda-400-80: #047354;
+  --texto-esmeralda-500: #047354;
+  --texto-esmeralda-500-30: #047354;
+  --texto-esmeralda-500-60: #047354;
+  --texto-fucsia-200: #a21caf;
+  --texto-fucsia-300: #a21caf;
+  --texto-fucsia-400: #a21caf;
+  --texto-fucsia-500: #a21caf;
+  --texto-laranja-400: #b63d0b;
+  --texto-neutro-100: #2a2540;
+  --texto-neutro-200: #2a2540;
+  --texto-neutro-600: #565068;
+  --texto-neutro-700: #565068;
+  --texto-rosa-400: #be185d;
+  --texto-rosado-400: #be123c;
+  --texto-rosado-500: #be123c;
+  --texto-roxo-400: #7e22ce;
+  --texto-secundario-2: #565068;
+  --texto-secundario-3: #565068;
+  --texto-secundario-4: #565068;
+  --texto-verde-agua-400: #0e716a;
+  --texto-vermelho-300: #b91c1c;
+  --texto-vermelho-300-70: #b91c1c;
+  --texto-vermelho-400: #b91c1c;
+  --texto-vermelho-400-80: #b91c1c;
+  --texto-vermelho-500: #b91c1c;
+  --texto-violeta-400: #6d28d9;
+  --texto-zinco-300: #565068;
+  --texto-zinco-400: #565068;
+  --texto-zinco-500: #565068;
+  --texto-zinco-600: #565068;
+  --icone-amarelo-400: #a47d06;
+  --icone-esmeralda-400: #0d9467;
+  --icone-esmeralda-500: #0d9467;
+  --icone-fucsia-400: #cc42e1;
+  --icone-fucsia-500: #cc42e1;
+  --icone-rosado-500: #ef3e5c;
+  --icone-vermelho-500: #ea4343;
+  /* Tokens do shadcn que o .dark sobrescreve e o .tema-claro não sobrescrevia: no claro
+     eles caíam no valor LEGADO do :root, que ninguém desenhou para fundo claro. Foi assim
+     que --primary (393 usos de text-primary) ficava no verde oklch(0.78 0.22 145) do :root,
+     a 1,71:1 sobre o fundo claro — some da tela. Catracas em scripts/tema.test.ts.
+     O valor aqui espelha o PAPEL que o token tem no escuro de hoje (o do .dark, não o do
+     :root): --primary é um neutro quase-branco no escuro, então no claro é um neutro
+     quase-preto; --accent é superfície apagada nos dois. */
+  --primary: #16131f;
+  --primary-foreground: #ffffff;
+  --primary-glow: #2a2540;
+  --accent: #e7e3f3;
+  --accent-foreground: #16131f;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --shadow-glow: 0 8px 30px -8px rgba(36, 22, 78, 0.18);
+  --gradient-card: linear-gradient(135deg, #ffffff, #f1eff9);
+  --gradient-hero: linear-gradient(180deg, rgba(36, 22, 78, 0.08), #f6f5fc 70%);
+
+  /* Social: acento e selo SOBRE foto (trilho de vidro): iguais nos dois temas, a foto não muda. */
+  --destaque-sobre-midia: #957af8;
+  --alta-sobre-midia: #10b981;
+  --selo-sobre-midia: oklch(0.929 0.013 255.508);
+  --selo-sobre-midia-fg: oklch(0.208 0.042 265.755);
+  --linha-destaque-controle: rgba(108, 76, 232, 0.8); /* 3:1+ sobre o tom destaque/10 */
+
+  /* Lote B (Task 8): tokens de Charts/Imprensa/Gênero. */
+  --texto-principal: #16131f;
+  /* Mesmo papel dos --texto-secundario-*: no claro compartilham o valor (catraca). */
+  --letra-fundo-topo: #e9e7f8;
+  --letra-fundo-base: #f3f2fb;
+  --texto-principal-70: #565068;
+  --texto-principal-90: #565068;
+  --texto-principal-80: #565068;
+  --texto-principal-50: #565068;
+  --texto-principal-55: #565068;
+  --texto-principal-35: #565068;
+  /* ícone decorativo (seta de "entrar"): no claro precisa de 3:1 contra a
+     folha, então não pode ser tão fraco quanto o 25% do escuro. */
+  --texto-principal-25: #6f6980;
+  --texto-principal-60: #565068;
+  --texto-principal-40: #565068;
+  --texto-sobre-midia-85: rgba(255, 255, 255, 0.85);
+  --texto-sobre-midia-90: rgba(255, 255, 255, 0.9);
+  --texto-sobre-midia-80: rgba(255, 255, 255, 0.8);
+  --texto-sobre-midia-70: rgba(255, 255, 255, 0.7);
+  --texto-sobre-midia-60: rgba(255, 255, 255, 0.6);
+  --texto-sobre-midia-40: rgba(255, 255, 255, 0.4);
+  --linha-sobre-midia: rgba(255, 255, 255, 0.1);
+  --linha-controle-4: rgba(36, 22, 78, 0.5);
+  --cartao-edicao: #ffffff;
+  --icone-vazio: color-mix(in oklab, #565068 70%, transparent);
+}
+
+/*
+ * Sala da TV no celular DEITADO: o chat é um painel PRETO por cima do vídeo, igual nos dois temas
+ * (`bg-veu-100` em SalaBeta.tsx). Então o que está DENTRO dele tem de seguir o escuro também —
+ * senão, no claro, a caixa de mensagem (`bg-background`) vira uma faixa clara com o texto branco
+ * que o painel manda (medido: 1,05:1 em «❤️1» e «🔥1», 1,09:1 em «GIF» e «📊»).
+ * A chave é o próprio `data-layout` do painel: nenhuma classe nova no HTML, e a regra vive só
+ * dentro de `.tema-claro`, então o escuro não muda nem por construção.
+ */
+.tema-claro [data-sala-beta][data-layout="deitado"] {
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --folha: #0f172a;
+  --folha-2: #1e293b;
+  --linha: color-mix(in oklab, var(--color-white) 10%, transparent);
+  --texto-secundario: oklch(0.704 0.04 256.788);
+  --superficie-1: color-mix(in oklab, var(--color-white) 5%, transparent);
+  --superficie-2: color-mix(in oklab, var(--color-white) 10%, transparent);
 }
 
 @layer base {
@@ -290,4 +1504,215 @@ img {
   .hscroll-arrow {
     display: grid;
   }
+}
+
+/* Peças antigas do Social reaproveitadas (Task 8 da fase 4, R14).
+   .toque-44: área de toque efetiva de 44 px por ::after centrado no botão. Não muda o tamanho
+   desenhado (invisível), vale nas DUAS versões. Botão sem posição própria ganha `relative`;
+   botão já `absolute`/`fixed`/`sticky` só ganha o ::after. */
+.toque-44 button:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+.toque-44 button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+/* Botão pequeno no canto de uma miniatura que corta o que passa da borda (overflow-hidden): a área de 44 px vai
+   para DENTRO da miniatura, encostada no canto, em vez de centrada no botão (onde seria cortada). */
+.toque-44 button.toque-44-canto::after {
+  left: auto;
+  right: -4px;
+  top: -4px;
+  transform: none;
+}
+/* Links (<a>) da Imprensa antiga (Metacritic e Empirefork): a mesma área de 44 px dos botões. */
+[data-peca-social="imprensa-antiga"] a:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+[data-peca-social="imprensa-antiga"] a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+/* Só no Beta: botões e links da Imprensa antiga com 44 px de altura de verdade (a área extra do ::after some quando a linha
+   de baixo encosta nela), e o botão ativo com fundo sólido em vez do degradê (o texto fica medível). */
+.peca-visual-beta[data-peca-social="imprensa-antiga"] button,
+.peca-visual-beta[data-peca-social="imprensa-antiga"] a {
+  min-height: 44px;
+}
+.peca-visual-beta[data-peca-social="imprensa-antiga"] button:has(> .bg-gradient-to-br) {
+  background-color: var(--primary);
+}
+.peca-visual-beta[data-peca-social="imprensa-antiga"] .bg-gradient-to-br.from-primary {
+  display: none;
+}
+/* .peca-visual-beta: só o caminho Beta (prop `visual="beta"`). Troca as cores em oklch por hex
+   (a auditoria de contraste só mede rgb/hex) e levanta o cinza do texto secundário. */
+.peca-visual-beta {
+  color: var(--peca-beta-texto);
+  --peca-beta-texto: #f8fafc;
+  --peca-beta-texto-suave: #dbe3ee;
+  --peca-beta-vidro: rgba(255, 255, 255, 0.08);
+  --peca-beta-escuro-60: rgba(0, 0, 0, 0.6);
+  --peca-beta-escuro-70: rgba(0, 0, 0, 0.7);
+  --peca-beta-escuro-90: rgba(0, 0, 0, 0.9);
+  --peca-beta-selo-verde: #34d399;
+  --peca-beta-selo-ambar: #fbbf24;
+  --peca-beta-selo-rosa: #f43f5e;
+  --peca-beta-preto: #000000;
+  --background: #020617;
+  --foreground: #f8fafc;
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --popover: #0f172a;
+  --popover-foreground: #f8fafc;
+  --primary: #e2e8f0;
+  --primary-foreground: #0f172a;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #a8b5c9;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --destructive: #f87171;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.15);
+}
+/*
+ * Modo claro nas peças do Beta. O bloco acima fixa uma paleta escura em hex (o R14 pediu cor
+ * que a auditoria consiga medir, em vez de oklch) e NÃO é por tema: sem este bloco, no claro
+ * cada peça do Beta ficaria escura dentro de um app claro. Espelha o .tema-claro.
+ * O que NÃO vira claro, de propósito: --peca-beta-escuro-60/70/90 e --peca-beta-preto (véu
+ * por cima de foto e de vídeo, onde a cor não muda com o tema porque a foto não muda) e os
+ * --peca-beta-selo-* (cor de estado em selo de fundo sólido). Catraca em scripts/tema.test.ts.
+ */
+.tema-claro .peca-visual-beta,
+.tema-claro.peca-visual-beta {
+  --peca-beta-texto: #16131f;
+  --peca-beta-texto-suave: #565068;
+  --peca-beta-vidro: rgba(36, 22, 78, 0.06);
+  --background: #f6f5fc;
+  --foreground: #16131f;
+  --card: #ffffff;
+  --card-foreground: #16131f;
+  --popover: #ffffff;
+  --popover-foreground: #16131f;
+  --primary: #16131f;
+  --primary-foreground: #ffffff;
+  --secondary: #e7e3f3;
+  --secondary-foreground: #16131f;
+  --muted: #e7e3f3;
+  --muted-foreground: #565068;
+  --accent: #e7e3f3;
+  --accent-foreground: #16131f;
+  --destructive: #b91c1c;
+  --border: rgba(36, 22, 78, 0.13);
+  --input: rgba(36, 22, 78, 0.13);
+}
+/* Beta (R14): texto quebra em vez de cortar com "…", tipografia mínima de 12 px, cores que a auditoria mede (rgba/hex). */
+.peca-visual-beta .truncate {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.peca-visual-beta .text-\[10px\],
+.peca-visual-beta .text-\[11px\] {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.peca-visual-beta [class*="text-white/"] {
+  color: var(--peca-beta-texto-suave);
+}
+/* Selo de nota do Metacritic: cores em hex (a auditoria de contraste não mede oklch). */
+.peca-visual-beta .bg-emerald-400 {
+  background-color: var(--peca-beta-selo-verde);
+}
+.peca-visual-beta .bg-amber-400 {
+  background-color: var(--peca-beta-selo-ambar);
+}
+.peca-visual-beta .bg-rose-500 {
+  background-color: var(--peca-beta-selo-rosa);
+}
+.peca-visual-beta .text-black {
+  color: var(--peca-beta-preto);
+}
+.peca-visual-beta [class*="bg-white/"] {
+  background-color: var(--peca-beta-vidro);
+}
+.peca-visual-beta .bg-black\/40,
+.peca-visual-beta .bg-black\/50,
+.peca-visual-beta .bg-black\/55,
+.peca-visual-beta .bg-black\/60 {
+  background-color: var(--peca-beta-escuro-60);
+}
+.peca-visual-beta .bg-black\/70 {
+  background-color: var(--peca-beta-escuro-70);
+}
+.peca-visual-beta .bg-black\/90 {
+  background-color: var(--peca-beta-escuro-90);
+}
+/* Tokens do Social Beta (cores de marca das redes e textos sobre mídia). */
+:root {
+  --social-texto-suave: #d8d8dc;
+  --social-texto-midia: #f2f2f2;
+  --social-instagram: #f472b6;
+  --social-twitter: #1d9bf0;
+  --social-tiktok: #25f4ee;
+  --social-anel-a: #957af8;
+  --social-anel-b: #38bdf8;
+}
+
+/* Fase 4b — cartão do Social no Beta (protótipo .trilho, .veu). Tailwind não compõe máscara, por isso a classe. */
+/* Recorte côncavo nos cantos do trilho em vidro, encostado na borda direita da mídia. */
+.trilho-recorte {
+  -webkit-mask-image: radial-gradient(circle 15px at 100% 0, transparent 15px, black 15.5px), radial-gradient(circle 15px at 100% 100%, transparent 15px, black 15.5px);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(circle 15px at 100% 0, transparent 15px, black 15.5px), radial-gradient(circle 15px at 100% 100%, transparent 15px, black 15.5px);
+  mask-composite: intersect;
+}
+/* Véu escuro de baixo para cima sobre a mídia do cartão `alta` (o texto branco por cima depende dele). */
+.veu-midia-gradiente {
+  background-image: linear-gradient(to top, var(--veu-midia) 0%, color-mix(in srgb, var(--veu-midia) 60%, transparent) 55%, transparent 100%);
+}
+/* Véu que existe SÓ no Modo claro: no ORIGINAL (escuro) não pinta nada, então o original fica
+   exatamente como sempre foi. Serve por baixo de foto cuja legenda é branca: enquanto a imagem
+   não chega — ou quando o link dela quebra — no claro a legenda ficaria sobre o fundo claro da
+   página (2,6:1, ilegível). No escuro o fundo da página já é escuro e nada precisava mudar. */
+.veu-so-claro {
+  background-color: transparent;
+}
+.tema-claro .veu-so-claro {
+  background-color: var(--veu-midia);
+}
+/* Hashtag dentro do texto sobre a foto: cor do token (hex), medível pela sonda. */
+[data-sobre-midia] .text-primary {
+  color: var(--texto-sobre-midia);
+  text-decoration: underline;
+}
+/* Carrossel (peça compartilhada) preenchendo a caixa de altura fixa do cartão `alta`. */
+.midia-carrossel > div {
+  height: 100%;
+  margin: 0;
+}
+.midia-carrossel > div > div:first-child {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.midia-carrossel > div > div:first-child > div {
+  aspect-ratio: auto;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-legenda-cheia] { transition: none; }
 }

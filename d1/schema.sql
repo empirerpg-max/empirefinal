@@ -139,10 +139,33 @@ CREATE INDEX IF NOT EXISTS idx_fila_backup_aba ON fila_backup_planilha(planilha,
 CREATE TABLE IF NOT EXISTS planilha_virtual_guarda (falhou INTEGER NOT NULL CHECK (falhou = 0));
 CREATE TABLE IF NOT EXISTS catalogo_estado_aba (aba TEXT PRIMARY KEY, estado TEXT NOT NULL, atualizado_em_ms INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS despachante_lock (id INTEGER PRIMARY KEY CHECK (id = 1), ate_ms INTEGER NOT NULL);
+-- Sino (fase D, Task 2): notificações lidas do D1 em vez da aba `Notificacoes`
+-- INTEIRA a cada tela que o jogador abre. `linha` é a linha da aba, usada para
+-- a cópia da célula "Lida" (J) pela fila de backup. Criada sob demanda pelo app
+-- (notificacoesDbService.garantirTabelaNotificacao).
+CREATE TABLE IF NOT EXISTS notificacao (
+  id TEXT PRIMARY KEY,
+  dono_id TEXT NOT NULL,
+  dono_norm TEXT NOT NULL,
+  autor_id TEXT NOT NULL DEFAULT '',
+  autor_nome TEXT NOT NULL DEFAULT '',
+  tipo_media TEXT NOT NULL DEFAULT '',
+  titulo_media TEXT NOT NULL DEFAULT '',
+  topico_id TEXT NOT NULL DEFAULT '',
+  comentario TEXT NOT NULL DEFAULT '',
+  data_br TEXT NOT NULL DEFAULT '',
+  data_ms INTEGER NOT NULL DEFAULT 0,
+  lida INTEGER NOT NULL DEFAULT 0,
+  evento TEXT NOT NULL DEFAULT '',
+  linha INTEGER NOT NULL
+);
+-- Cobre o WHERE e as DUAS colunas da ordem do sino (data, e empate pela posição
+-- na aba de baixo para cima): a consulta nunca varre a tabela.
+CREATE INDEX IF NOT EXISTS idx_notificacao_dono ON notificacao(dono_norm, data_ms DESC, linha DESC);
 -- Empire TV: presença por minuto, uma linha por pessoa por segmento da transmissão.
 CREATE TABLE IF NOT EXISTS tv_presenca (programa_id TEXT NOT NULL, jogador_id TEXT NOT NULL, nome TEXT, minutos TEXT NOT NULL, atualizado_em INTEGER NOT NULL, PRIMARY KEY (programa_id, jogador_id)) WITHOUT ROWID;
 -- Empire TV: enquetes do chat e votos (só chave primária).
-CREATE TABLE IF NOT EXISTS tv_enquete (programa_id TEXT NOT NULL, id TEXT NOT NULL, pergunta TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('unica','multipla')), opcoes TEXT NOT NULL, secreto INTEGER NOT NULL, so_fim INTEGER NOT NULL, encerra_em INTEGER, aberta INTEGER NOT NULL, criada_em INTEGER NOT NULL, encerrada_em INTEGER, criada_por TEXT, contagem TEXT NOT NULL DEFAULT '', total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (programa_id, id)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS tv_enquete (programa_id TEXT NOT NULL, id TEXT NOT NULL, pergunta TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('unica','multipla','nota')), opcoes TEXT NOT NULL, secreto INTEGER NOT NULL, so_fim INTEGER NOT NULL, encerra_em INTEGER, aberta INTEGER NOT NULL, criada_em INTEGER NOT NULL, encerrada_em INTEGER, criada_por TEXT, contagem TEXT NOT NULL DEFAULT '', total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (programa_id, id)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS tv_enquete_voto (enquete_id TEXT NOT NULL, jogador_id TEXT NOT NULL, nome TEXT, opcoes TEXT NOT NULL, votado_em INTEGER NOT NULL, PRIMARY KEY (enquete_id, jogador_id)) WITHOUT ROWID;
 -- Medição de uso: contadores por dia (soma em lote) e jogadores distintos por dia / por tela por dia.
 CREATE TABLE IF NOT EXISTS uso_diario (dia TEXT NOT NULL, versao TEXT NOT NULL, aparelho TEXT NOT NULL, evento TEXT NOT NULL, alvo TEXT NOT NULL, contagem INTEGER NOT NULL, PRIMARY KEY (dia, versao, aparelho, evento, alvo)) WITHOUT ROWID;
@@ -171,3 +194,139 @@ CREATE TABLE IF NOT EXISTS beta_reporte (
 );
 CREATE INDEX IF NOT EXISTS beta_reporte_status_data ON beta_reporte (status, criado_em DESC);
 CREATE INDEX IF NOT EXISTS beta_reporte_jogador_data ON beta_reporte (jogador_id, criado_em);
+-- Resumo do Fórum (fase 2-3): uma linha JSON com total/último comentário por tópico, reconstruída no máximo a cada 10 min. Também criada sob demanda (services/forumResumo.ts).
+CREATE TABLE IF NOT EXISTS forum_resumo (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL, gerado_em INTEGER NOT NULL, gerando_ate INTEGER NOT NULL DEFAULT 0);
+-- Biblioteca do Catálogo no Beta (fase 2-3, P2): o que o jogador guardou com o ♡ (álbum, vídeo, playlist da comunidade, artista). Jogador pela sessão; no máximo 500 itens por jogador. Também criada sob demanda (services/bibliotecaService.ts).
+CREATE TABLE IF NOT EXISTS biblioteca_item (jogador_id TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('album','video','playlist','artista')), ref TEXT NOT NULL, titulo TEXT NOT NULL, capa TEXT, em INTEGER NOT NULL, PRIMARY KEY (jogador_id, tipo, ref)) WITHOUT ROWID;
+-- Teto de gravações da Biblioteca por jogador por dia (UTC): uma linha por jogador. Também criada sob demanda (services/bibliotecaService.ts).
+CREATE TABLE IF NOT EXISTS biblioteca_gravacao_dia (jogador_id TEXT PRIMARY KEY, dia INTEGER NOT NULL, n INTEGER NOT NULL) WITHOUT ROWID;
+-- Social no D1 (fase 4, E1): posts, perfis, comentários, curtidas, reposts, seguidas, contadores e matérias
+-- lidos do D1 em vez de 5 abas INTEIRAS da planilha `usuarios`. `linha` é a linha da aba (cópia de
+-- segurança e rowIndex da versão anterior). Criadas sob demanda pelo app (socialDbService.garantirTabelasSocial).
+CREATE TABLE IF NOT EXISTS social_post (
+  id TEXT PRIMARY KEY,
+  tipo TEXT NOT NULL DEFAULT '',
+  subtipo TEXT NOT NULL DEFAULT '',
+  autor TEXT NOT NULL DEFAULT '',
+  autor_norm TEXT NOT NULL DEFAULT '',
+  texto TEXT NOT NULL DEFAULT '',
+  media_url TEXT NOT NULL DEFAULT '',
+  analytics_json TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL DEFAULT '',
+  telegram_id TEXT NOT NULL DEFAULT '',
+  media_tipo TEXT NOT NULL DEFAULT '',
+  material_json TEXT NOT NULL DEFAULT '',
+  extra_media_json TEXT NOT NULL DEFAULT '',
+  audio_json TEXT NOT NULL DEFAULT '',
+  ultima_atividade_ms INTEGER NOT NULL DEFAULT 0,
+  data_ms INTEGER NOT NULL DEFAULT 0,
+  linha INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_social_post_atividade ON social_post(ultima_atividade_ms DESC, linha ASC);
+CREATE INDEX IF NOT EXISTS idx_social_post_data ON social_post(data_ms DESC, linha ASC);
+CREATE INDEX IF NOT EXISTS idx_social_post_rede_data ON social_post(lower(tipo), data_ms DESC, linha ASC);
+CREATE INDEX IF NOT EXISTS idx_social_post_rede_atividade ON social_post(lower(tipo), ultima_atividade_ms DESC, linha ASC);
+CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha);
+CREATE INDEX IF NOT EXISTS idx_social_post_story ON social_post(data_ms) WHERE tipo = 'Instagram' AND subtipo = 'Story';
+CREATE TABLE IF NOT EXISTS social_perfil (
+  artista TEXT NOT NULL,
+  rede TEXT NOT NULL,
+  artista_norm TEXT NOT NULL DEFAULT '',
+  rede_norm TEXT NOT NULL DEFAULT '',
+  handle TEXT NOT NULL DEFAULT '',
+  bio TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT NOT NULL DEFAULT '',
+  telegram_id TEXT NOT NULL DEFAULT '',
+  seguidores_fixo INTEGER NOT NULL DEFAULT 0,
+  seguindo_digitado INTEGER NOT NULL DEFAULT 0,
+  linha INTEGER NOT NULL,
+  PRIMARY KEY (artista, rede)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_social_perfil_linha ON social_perfil(linha);
+CREATE INDEX IF NOT EXISTS idx_social_perfil_norm ON social_perfil(artista_norm, rede_norm);
+CREATE INDEX IF NOT EXISTS idx_social_perfil_jogador ON social_perfil(telegram_id, rede_norm, linha);
+CREATE TABLE IF NOT EXISTS social_comentario (
+  id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL,
+  autor TEXT NOT NULL DEFAULT '',
+  texto TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL DEFAULT '',
+  data_ms INTEGER NOT NULL DEFAULT 0,
+  telegram_id TEXT NOT NULL DEFAULT '',
+  linha INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_social_comentario_post ON social_comentario(post_id, data_ms, linha);
+CREATE INDEX IF NOT EXISTS idx_social_comentario_linha ON social_comentario(linha);
+CREATE INDEX IF NOT EXISTS idx_social_comentario_autor ON social_comentario(autor, data_ms DESC);
+CREATE TABLE IF NOT EXISTS social_curtida (
+  post_id TEXT NOT NULL,
+  jogador_id TEXT NOT NULL,
+  artista TEXT NOT NULL DEFAULT '',
+  rede TEXT NOT NULL DEFAULT '',
+  data_ms INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (post_id, jogador_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_social_curtida_artista ON social_curtida(artista, rede, data_ms DESC);
+CREATE TABLE IF NOT EXISTS social_repost (
+  post_id TEXT NOT NULL,
+  artista TEXT NOT NULL,
+  rede TEXT NOT NULL,
+  data_ms INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (post_id, artista, rede)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_social_repost_post ON social_repost(post_id, data_ms DESC);
+CREATE TABLE IF NOT EXISTS social_repost_marca (
+  post_id TEXT NOT NULL,
+  artista TEXT NOT NULL,
+  rede TEXT NOT NULL,
+  jogador_id TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (post_id, artista, rede)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_social_repost_marca_jogador ON social_repost_marca(post_id, jogador_id);
+CREATE TABLE IF NOT EXISTS social_segue (
+  artista TEXT NOT NULL,
+  rede TEXT NOT NULL,
+  artista_seguido TEXT NOT NULL,
+  data_ms INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (artista, rede, artista_seguido)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_social_segue_seguido ON social_segue(artista_seguido, rede);
+CREATE TABLE IF NOT EXISTS social_contador (
+  artista TEXT NOT NULL,
+  rede TEXT NOT NULL,
+  posts INTEGER NOT NULL DEFAULT 0,
+  curtidas INTEGER NOT NULL DEFAULT 0,
+  comentarios INTEGER NOT NULL DEFAULT 0,
+  reposts INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (artista, rede)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS social_news (
+  id TEXT PRIMARY KEY,
+  titulo TEXT NOT NULL DEFAULT '',
+  conteudo TEXT NOT NULL DEFAULT '',
+  autor TEXT NOT NULL DEFAULT '',
+  imagem TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL DEFAULT '',
+  data_ms INTEGER NOT NULL DEFAULT 0,
+  telegram_id TEXT NOT NULL DEFAULT '',
+  origem_tipo TEXT NOT NULL DEFAULT '',
+  origem_id TEXT NOT NULL DEFAULT '',
+  origem_show TEXT NOT NULL DEFAULT '',
+  linha INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_social_news_data ON social_news(data_ms DESC, linha);
+CREATE INDEX IF NOT EXISTS idx_social_news_linha ON social_news(linha);
+CREATE TABLE IF NOT EXISTS social_banner (
+  id TEXT PRIMARY KEY,
+  imagem_url TEXT NOT NULL DEFAULT '',
+  link_destino TEXT NOT NULL DEFAULT '',
+  ativo INTEGER NOT NULL DEFAULT 0,
+  ordem REAL NOT NULL DEFAULT 0,
+  data TEXT NOT NULL DEFAULT '',
+  telegram_id TEXT NOT NULL DEFAULT '',
+  legenda TEXT NOT NULL DEFAULT '',
+  linha INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_social_banner_ordem ON social_banner(ativo, ordem, linha);
+CREATE INDEX IF NOT EXISTS idx_social_banner_linha ON social_banner(linha);

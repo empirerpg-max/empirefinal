@@ -10,6 +10,7 @@
 import { getDriveOAuthAccessToken } from "../google/service-account";
 import { DRIVE_FOLDERS, trashDriveFileIfInFolders } from "../services/googleDriveService";
 import { readValues } from "../services/googleSheetsService";
+import { erroFormatoVideo } from "../../../src/lib/formatoVideo";
 import { extractBearerToken, verifySessionToken } from "../services/sessionService";
 
 const MAX_BYTES = 5 * 1024 ** 3; // 5 GB
@@ -38,6 +39,8 @@ export async function criarSessaoUploadVideoController(request: Request): Promis
     };
     if (!fileName?.trim()) return json({ success: false, error: "Nome do arquivo ausente." }, 400);
     if (!mimeType?.startsWith("video/")) return json({ success: false, error: "Só arquivos de vídeo podem ser enviados aqui." }, 400);
+    const erroFormato = erroFormatoVideo({ name: fileName, type: mimeType });
+    if (erroFormato) return json({ success: false, error: erroFormato }, 400);
     if (!size || size <= 0 || size > MAX_BYTES) return json({ success: false, error: "O vídeo precisa ter até 5 GB." }, 400);
 
     // A sessão só aceita o PUT do navegador se for aberta com o mesmo Origin

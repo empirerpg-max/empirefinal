@@ -78,6 +78,13 @@ test("sessão recusa arquivo que não é vídeo e arquivo acima de 5 GB", async 
   expect(chamadas).toEqual([]);
 });
 
+test("sessão recusa formato que o app não toca (AVI, caso Obsession), sem abrir envio no Drive", async () => {
+  const res = await C.criarSessaoUploadVideoController(req({ fileName: "clipe", mimeType: "video/avi", size: 10 }));
+  expect(res.status).toBe(400);
+  expect(((await res.json()) as any).error).toContain("Converta para MP4");
+  expect(chamadas).toEqual([]);
+});
+
 const reqDescartar = (fileId: string, token = "valido") =>
   new Request("https://worker.exemplo/api/gestao/video-upload-descartar", {
     method: "POST",

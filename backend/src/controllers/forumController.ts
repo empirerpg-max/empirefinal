@@ -1,3 +1,4 @@
+import { registrarLinhaCategoriaAlbum } from "../services/registroAlbumFaixas";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -9,9 +10,16 @@ import { registrarAuditLog } from "./registroLogController";
 import { somarPrestigio } from "../services/prestigioService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { registrarNotificacaoComentario } from "./notificacoesController";
+import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
+import { esquecerRespostaDoTopico } from "../services/cacheRespostaTopico";
+import { abaEhD1Primeiro, ehAbaEspelhada, linhasPorChaveD1, linhasPorChaveD1Cru, type AbaEspelhada } from "../services/espelhoAbasD1";
+import { titulosMusicasPorTopico } from "../services/musicasDbService";
 import { processarComentarioParaBanner } from "./bannerController";
 import { getPreSaveLockParaTopico } from "./preSaveController";
 import { insertComentarioD1 } from "../services/catalogoDbService";
+import { marcarTopicoD1Incompleto } from "../services/forumD1Incompleto";
+import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
+import { obterResumoForum } from "../services/forumResumo";
 import { titulosVideosPorTopico } from "../services/videosD1Leitura";
 import {
   getCatalogoDb,
@@ -34,10 +42,99 @@ const USUARIOS_SHEET = "Usuários";
 // escrita (novo comentário, edição, reação) pra quem acabou de agir ver
 // o resultado na mesma hora.
 const COMENTARIOS_CACHE_TTL_MS = 15_000;
-let comentariosProcessadosCache: { data: ComentarioProcessado[]; expiresAt: number } | null = null;
+// Um cache POR ABA (09/12): a reserva do Fórum só quer os comentários de UM tópico, que é de um tipo só — ler as três
+// abas pra jogar duas fora era o grosso do custo dessa rota.
+const comentariosProcessadosCache = new Map<TipoComentarioAba, { data: ComentarioProcessado[]; expiresAt: number }>();
 
 export function invalidarCacheComentariosForum(): void {
-  comentariosProcessadosCache = null;
+  comentariosProcessadosCache.clear();
+}
+
+/**
+ * A listagem do Fórum dá a cada item um id SINTÉTICO = nome da aba + id
+ * real do tópico (buildCleanItem: "musicas_musica_123_abc",
+ * "music_videos_1638"). Esse id não existe em planilha nenhuma; se chegar
+ * aqui (tópico ainda carregando no app), devolve o id real que está dentro.
+ * Não mexe em ids reais ("musica_…", "video_…", "album_…", numéricos).
+ */
+export function tirarPrefixoSintetico(topicId: string): string {
+  const m = topicId.match(/^(?:musicas|music_videos|videos)_(.+)$/i);
+  return m ? m[1] : topicId;
+}
+
+/**
+ * Ids (normalizados) que podem estar na coluna de ID da linha da mídia pra
+ * esse topicId. Álbum: a listagem usa "album_<id>" mesmo quando a linha
+ * guarda só "<id>" (ids antigos) — aceita as duas formas.
+ */
+export function idsCandidatosDoTopico(topicId: string, tipoMedia: string): string[] {
+  const base = tirarPrefixoSintetico((topicId || "").trim());
+  if (!base) return [];
+  const ids = new Set([normalizeComparison(base)]);
+  if (tipoMedia === "album" && /^album_/i.test(base)) ids.add(normalizeComparison(base.slice(6)));
+  return [...ids].filter(Boolean);
+}
+
+/**
+ * Resposta a um comentário que veio do caminho rápido (D1): o app manda o
+ * pai como "d1_comment_<id>". Devolve esse id pra gravar em reply_to — sem
+ * isso a resposta entrava no D1 sem pai e aparecia solta no tópico, como
+ * comentário novo, longe do comentário que ela responde.
+ */
+export function idRespostaD1(replyTo: string | undefined | null): number | null {
+  const m = (replyTo || "").trim().match(/^d1_comment_(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
+/** "Artista - Título" → "Título" (só o primeiro prefixo). */
+function semPrefixoArtista(titulo: string): string {
+  const m = titulo.match(/^(.+?)\s[-–—]\s(.+)$/);
+  return m ? m[2] : titulo;
+}
+
+/**
+ * Reserva quando o id do tópico não bate com nenhuma linha: acha a linha
+ * pelo título EXATO da coluna de título (com ou sem "Artista - " dos dois
+ * lados), nunca por pedaço de texto. Com mais de uma linha candidata, fica
+ * com as que já têm tópico e, em Musicas, com as publicadas (pendente ≠
+ * "Sim"); se ainda sobrar mais de uma, devolve -1 (ambíguo — melhor recusar
+ * do que gravar o comentário no tópico errado). Devolve o nº da linha (A1).
+ */
+export function acharLinhaPorTituloExato(
+  rows: string[][],
+  titulo: string,
+  colTitulo: number,
+  colTopicId: number,
+  sheetName: string,
+): number {
+  const alvoCheio = normalizeComparison(titulo);
+  const alvoCurto = normalizeComparison(semPrefixoArtista(titulo));
+  if (!alvoCheio) return -1;
+  let candidatas: number[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const t = rows[i]?.[colTitulo] || "";
+    if (!t.trim()) continue;
+    const cheio = normalizeComparison(t);
+    const curto = normalizeComparison(semPrefixoArtista(t));
+    if (cheio === alvoCheio || curto === alvoCheio || cheio === alvoCurto || curto === alvoCurto) {
+      candidatas.push(i);
+    }
+  }
+  if (candidatas.length > 1) {
+    const comTopico = candidatas.filter((i) => (rows[i]?.[colTopicId] || "").trim());
+    if (comTopico.length > 0) candidatas = comTopico;
+  }
+  if (candidatas.length > 1 && sheetName === "Musicas") {
+    const publicadas = candidatas.filter((i) => normalizeComparison(rows[i]?.[23] || "") !== "sim"); // X = Pendente?
+    if (publicadas.length > 0) candidatas = publicadas;
+  }
+  if (candidatas.length > 1) {
+    const exatas = candidatas.filter(
+      (i) => normalizeComparison(rows[i]?.[colTitulo] || "") === alvoCheio,
+    );
+    if (exatas.length > 0) candidatas = exatas;
+  }
+  return candidatas.length === 1 ? candidatas[0] + 1 : -1;
 }
 
 interface ComentarioProcessado {
@@ -50,6 +147,13 @@ interface ComentarioProcessado {
   data: string;
   replyTo: string;
   foto: string;
+  /** Linha REAL do comentário na aba (1-based) — é por ela que reagir e editar acham a linha. Só o espelho sabe. */
+  rowIndex?: number;
+  /** Aba onde o comentário mora, par do rowIndex. */
+  sheetComments?: string;
+  /** Mapa emoji -> ids de quem reagiu, como está na coluna "Reações" da aba. */
+  reactions?: Record<string, string[]>;
+  reactedBy?: Record<string, string[]>;
 }
 
 /**
@@ -126,6 +230,25 @@ export interface CreateCommentBody {
   // presente só quando essa é uma RESPOSTA a outro comentário, não um
   // comentário raiz novo no tópico.
   replyTo?: string;
+  // Comentário SEM avaliação (pedido do dono, 06/12): fica no tópico, mas não
+  // sorteia nota, não mexe na média, não grava em REGISTRO, não soma
+  // prestígio e não marca o tópico como "comentado". Avisa o dono do artista.
+  // Marca "Sim" na coluna H da aba de comentários (ver COLUNA_SEM_AVALIACAO).
+  semAvaliacao?: boolean;
+}
+
+/** Coluna H das 3 abas de comentário: "Sim" = comentário sem avaliação. */
+const COLUNA_SEM_AVALIACAO = 7;
+export const MARCA_SEM_AVALIACAO = "Sim";
+
+/**
+ * Conta como "comentei" (lista do Fórum: "Não comentei")? Só comentário raiz
+ * COM avaliação — o que vai para o REGISTRO. Resposta (coluna G) e comentário
+ * sem avaliação (coluna H) não contam (decisão do dono, 06/12).
+ */
+export function contaComoComentado(linha: readonly string[]): boolean {
+  if ((linha[6] || "").trim()) return false;
+  return (linha[COLUNA_SEM_AVALIACAO] || "").trim() !== MARCA_SEM_AVALIACAO;
 }
 
 /**
@@ -153,9 +276,12 @@ function buildCommentRow(
     comentario: string;
     nowStr: string;
     replyTo: string;
+    semAvaliacao?: boolean;
   },
 ): string[] {
-  const { topicId, jogadorId, playerClean, comentario, nowStr, replyTo } = params;
+  const { topicId, jogadorId, playerClean, comentario, nowStr, replyTo, semAvaliacao } = params;
+  // Sem avaliação: a coluna H ganha a marca; os outros comentários continuam com 7 colunas, como sempre.
+  if (semAvaliacao) return [...buildCommentRow(tipoMedia, { ...params, semAvaliacao: false }), MARCA_SEM_AVALIACAO];
 
   if (tipoMedia === "musica") {
     // Comentarios_Musicas: A ID do tópico, B ID do jogador, C Nome do
@@ -349,6 +475,7 @@ export async function createCommentController(
       intervalo,
       replyTo,
     } = body;
+    const semAvaliacaoPedido = body.semAvaliacao === true;
 
     if (!tipoMedia || !tituloMedia || !nomeJogador || !comentario) {
       return new Response(
@@ -365,6 +492,8 @@ export async function createCommentController(
     // prestígio); é só uma interação normal, salva na aba de comentários
     // igual qualquer uma, com o replyTo apontando pro comentário-pai.
     const isReply = !!(replyTo || "").trim();
+    // Resposta já não tem avaliação; "sem avaliação" só muda o comentário raiz.
+    const semAvaliacao = !isReply && semAvaliacaoPedido;
     const score = rollRandomScore(intervalo);
     const titleClean = tituloMedia.trim();
     // Precisa poder ser reatribuído: quando a linha ainda não tem "ID do
@@ -372,7 +501,10 @@ export async function createCommentController(
     // estável é gerado e gravado na hora — o comentário passa a ser salvo
     // com ESSE id, não com o que o cliente mandou (que era só um fallback
     // baseado na posição da linha, instável).
-    let topicIdClean = (topicId || "").trim();
+    // ID sintético da listagem ("musicas_<id real>", "music_videos_<id
+    // real>") nunca é gravado em lugar nenhum — tira o prefixo já aqui pra
+    // que até uma resposta (que não relê a planilha) grave no tópico real.
+    let topicIdClean = tirarPrefixoSintetico((topicId || "").trim());
     const jogadorIdClean = (jogadorId || "").trim();
     // Comentário/audit log sempre gravam o nome "oficial" (coluna A da aba
     // Usuários), nunca o nome de login (coluna C) — mesmo que o cliente
@@ -451,6 +583,8 @@ export async function createCommentController(
     // certo? E o ID novo (linha sem F) já foi gravado e confirmado?
     let leituraVideoOk = false;
     let idVideoNovoGravado = false;
+    // A leitura da aba da mídia deu certo (vale pra qualquer tipo)?
+    let leituraLinhasOk = false;
 
     // 1. Achar a linha e resolver o topicId estável — único trecho que
     // PRECISA terminar antes de salvar o comentário (passo 2), porque o
@@ -469,30 +603,39 @@ export async function createCommentController(
 
         if (rows && rows.length > 0) {
           leituraVideoOk = true;
+          leituraLinhasOk = true;
           // Busca pela coluna de ID do tópico certa pra essa aba (ver acima —
           // Music Videos usa uma posição diferente de Musicas/Albuns). Só cai
           // pra busca por título (substring, menos confiável) se o topicId não
           // vier.
-          if (topicIdClean) {
-            const topicNorm = normalizeComparison(topicIdClean);
+          const candidatosId = idsCandidatosDoTopico(topicIdClean, tipoMedia);
+          if (candidatosId.length > 0) {
             for (let i = 1; i < rows.length; i++) {
-              if (normalizeComparison(rows[i][colTopicIdIndex] || "") === topicNorm) {
+              if (candidatosId.includes(normalizeComparison(rows[i][colTopicIdIndex] || ""))) {
                 foundRowIndex = i + 1; // A1 row number (1-based)
                 break;
               }
             }
           }
 
+          // CORRIGIDO (2026-12-02, "recebi notificação de comentário mas não
+          // vejo no fórum" — Rayna, "Dancing with a Stranger"): o fallback
+          // antigo procurava o título como SUBSTRING da linha inteira e
+          // ficava com a PRIMEIRA linha que batesse. O título que o app
+          // manda vem sem o "Artista - " ("Dancing with a Stranger"), então
+          // a faixa de álbum de mesmo nome (pendente, mais acima na planilha)
+          // ganhava do single — o comentário e a notificação iam pro tópico
+          // da faixa, que nem aparece na lista do Fórum. Agora só aceita
+          // título EXATO na coluna de título e só quando sobra UMA linha
+          // (preferindo a publicada, com tópico); senão não adivinha.
           if (foundRowIndex === -1) {
-            const titleNorm = normalizeComparison(titleClean);
-            for (let i = 1; i < rows.length; i++) {
-              const row = rows[i];
-              const rowText = row.join(" ");
-              if (normalizeComparison(rowText).includes(titleNorm)) {
-                foundRowIndex = i + 1; // A1 row number (1-based)
-                break;
-              }
-            }
+            foundRowIndex = acharLinhaPorTituloExato(
+              rows,
+              titleClean,
+              colTituloIndex,
+              colTopicIdIndex,
+              targetSheet,
+            );
           }
 
           if (foundRowIndex > 0) {
@@ -559,7 +702,7 @@ export async function createCommentController(
     // (b)/(c) grava o ID na hora, relê a célula pra confirmar e, se outro
     // comentário chegou primeiro, usa o ID que ficou lá.
     if ((tipoMedia === "video" || tipoMedia === "music-video") && !isReply) {
-      const idSintetico = !topicIdClean || /_idx\d+$/i.test(topicIdClean);
+      const idSintetico = !topicIdClean || /(^|_)idx\d+$/i.test(topicIdClean);
       if (foundRowIndex === -1 && (leituraVideoOk || idSintetico)) {
         return new Response(
           JSON.stringify({
@@ -643,6 +786,28 @@ export async function createCommentController(
       }
     }
 
+    // 1c. Música: nunca gravar comentário num tópico que não existe (nem na
+    // planilha, nem no D1). Antes ele era salvo assim mesmo — e o jogador
+    // dono recebia a notificação de um comentário que ninguém consegue ver
+    // em tópico nenhum. Mesmo critério já usado pra vídeo (1a): recusa com
+    // erro claro, nada é salvo, o jogador recarrega e reenvia.
+    if (
+      !isReply &&
+      tipoMedia === "musica" &&
+      foundRowIndex === -1 &&
+      !usouApenasD1 &&
+      leituraLinhasOk
+    ) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error:
+            "Não consegui identificar essa música no catálogo (a página pode estar desatualizada). Recarregue a página e envie o comentário de novo — ele NÃO foi salvo.",
+        }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      );
+    }
+
     // 2. Salvar comentário na aba de comentários correspondente — É O
     // CAMINHO CRÍTICO da resposta: só depende da leitura+resolução do
     // topicId acima, nunca da nota/média, notificação ou Audit Log (passo
@@ -665,12 +830,16 @@ export async function createCommentController(
         comentario: comentario.trim(),
         nowStr,
         replyTo: (replyTo || "").trim(),
+        semAvaliacao,
       }),
     ).catch((err) => {
       console.warn(`[ForumController] Não foi possível salvar em ${commentSheet}:`, err);
       return null;
     });
     invalidarCacheComentariosForum();
+    // A resposta pronta do tópico fica 20 s na borda: quem comenta não pode esperar esses 20 s pra ver o comentário
+    // em outro aparelho (ver cacheRespostaTopico).
+    void esquecerRespostaDoTopico(topicIdClean);
 
     // EXIGÊNCIA do usuário (regra permanente desta sessão): uma ação nunca
     // pode reportar sucesso quando a escrita real na planilha falhou — era
@@ -729,8 +898,14 @@ export async function createCommentController(
             .bind(topicIdClean)
             .all<{ codigo_unico: string }>()
             .catch(() => null);
-          const musicaId = result?.results?.[0]?.codigo_unico;
-          if (musicaId) {
+          // Primeiro comentário de uma música sem tópico: o id acabou de ser
+          // gerado (passo 1) e o D1 só fica sabendo dele no passo 3 — sem o
+          // Código único da própria linha aqui, esse comentário nunca
+          // entrava no D1 e sumia do caminho rápido assim que o 2º chegava.
+          const musicaId = result?.results?.[0]?.codigo_unico || codigoUnico;
+          if (!musicaId) {
+            await marcarTopicoD1Incompleto("musica", topicIdClean);
+          } else {
             await buildComentarioMusicaInsertStatement(db, {
               musicaId,
               jogadorId: jogadorIdClean || null,
@@ -738,13 +913,14 @@ export async function createCommentController(
               comentario: comentario.trim(),
               reacoesJson: null,
               dataHora: nowStr,
-              replyTo: null,
+              replyTo: idRespostaD1(replyTo),
               idTopico: topicIdClean,
             }).run();
           }
         }
       } catch (err) {
         console.warn("[ForumController] Falha ao espelhar comentário em comentarios_musicas (D1):", err);
+        await marcarTopicoD1Incompleto("musica", topicIdClean);
       }
     }
 
@@ -767,11 +943,12 @@ export async function createCommentController(
             comentario: comentario.trim(),
             reacoesJson: null,
             dataHora: nowStr,
-            replyTo: null,
+            replyTo: idRespostaD1(replyTo),
           }).run();
         }
       } catch (err) {
         console.warn("[ForumController] Falha ao espelhar comentário em comentarios_albuns (D1):", err);
+        await marcarTopicoD1Incompleto("album", topicIdClean);
       }
     }
 
@@ -803,12 +980,13 @@ export async function createCommentController(
       // certo pra achar a linha certa em EDIÇÃO CHARTS) — só existe linha de
       // planilha pra resolver isso quando `rowData` existe; no fallback D1
       // (usouApenasD1), tituloOficial já veio certo direto do D1 acima.
-      if (rowData && tipoMedia !== "album" && codigoUnico) {
+      if (!semAvaliacao && rowData && tipoMedia !== "album" && codigoUnico) {
         const tituloReal = await resolverTituloPorCodigoUnico(codigoUnico);
         if (tituloReal) tituloOficial = tituloReal;
       }
 
-      const registrouComSucesso = await registrarAuditLog({
+      // Sem avaliação: nada vai para o REGISTRO (decisão do dono, 06/12).
+      const registrouComSucesso = semAvaliacao || await registrarAuditLog({
         nomeJogador: playerClean,
         titulo: tituloOficial,
         tipo:
@@ -830,13 +1008,30 @@ export async function createCommentController(
         );
       }
 
+      // Álbum no primeiro mês (28 dias do lançamento, Albuns!A): linha extra
+      // em REGISTRO com a categoria pelo nº de faixas (ver
+      // registroAlbumFaixas.ts). Bônus em background: se falhar, nunca
+      // desfaz o comentário — vira pendência reenviável pelo admin.
+      if (!semAvaliacao && tipoMedia === "album" && rowData && codigoUnico) {
+        const dataLancamento = normalizeText(rowData[0]);
+        runInBackground(ctx, () =>
+          registrarLinhaCategoriaAlbum({
+            jogador: playerClean,
+            album: tituloOficial,
+            codigoUnico,
+            dataLancamento,
+          }),
+        );
+      }
+
       // Prestígio é bônus, não é "o registro" que travou o caso original —
       // continua best-effort em background, nunca bloqueia nem desfaz o
       // comentário (ele já está confirmado: REGISTRO, a parte que importava
       // de verdade, já aconteceu de verdade acima).
-      runInBackground(ctx, () =>
-        somarPrestigio({ telegramId: jogadorIdClean, usuario: playerClean }, "comentario"),
-      );
+      if (!semAvaliacao)
+        runInBackground(ctx, () =>
+          somarPrestigio({ telegramId: jogadorIdClean, usuario: playerClean }, "comentario"),
+        );
 
       // Resto (topicId novo, sincronização D1, nota/média, notificação do
       // dono do artista) continua em background — nunca foi a causa do
@@ -908,6 +1103,8 @@ export async function createCommentController(
             }
           }
 
+          // Sem avaliação: não entra nas notas nem na média (o id do tópico acima é gravado igual).
+          if (semAvaliacao) return;
           const currentRatings = rowData[colRatingsIndex] || "";
           const updatedRatings = currentRatings.trim()
             ? `${currentRatings.trim()}, ${playerClean}: ${score}`
@@ -961,10 +1158,11 @@ export async function createCommentController(
           tipoMedia,
           tituloMedia: titleClean,
           nomeJogador: playerClean,
-          notaCalculada: score,
+          notaCalculada: semAvaliacao ? null : score,
+          semAvaliacao,
           rowIndex: newRowIndex,
           sheetComments: newRowIndex ? commentSheet : null,
-          mensagem: "Comentário e avaliação processados com sucesso!",
+          mensagem: semAvaliacao ? "Comentário publicado (sem avaliação)." : "Comentário e avaliação processados com sucesso!",
         },
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
@@ -981,79 +1179,195 @@ export async function createCommentController(
   }
 }
 
-async function carregarTodosComentariosProcessados(): Promise<ComentarioProcessado[]> {
-  if (comentariosProcessadosCache && comentariosProcessadosCache.expiresAt > Date.now()) {
-    return comentariosProcessadosCache.data;
-  }
+/** Aba de comentários de cada tipo, com a coluna da data (as abas não usam o mesmo esquema). */
+const ABA_DE_COMENTARIO = {
+  musica: { aba: "Comentarios_Musicas", colunaData: 5 },  // F
+  video: { aba: "Comentarios_MV", colunaData: 4 },        // E
+  album: { aba: "Comentarios_Albuns", colunaData: 4 },    // E
+} as const;
+export type TipoComentarioAba = keyof typeof ABA_DE_COMENTARIO;
+const TODAS_AS_ABAS = Object.keys(ABA_DE_COMENTARIO) as TipoComentarioAba[];
 
-  // "Comentarios_Videos" não existe mais — Vídeos e Music Videos foram
-  // consolidados em "Comentarios_MV".
-  const [musicaComments, mvComments, albumComments, usuariosRows] = await Promise.all([
-    googleSheetsService.principal.readValues("Comentarios_Musicas").catch(() => []),
-    googleSheetsService.principal.readValues("Comentarios_MV").catch(() => []),
-    googleSheetsService.principal.readValues("Comentarios_Albuns").catch(() => []),
-    // Foto de perfil de quem comentou — mesma coluna usada no login
-    // (getArtistInfoController usa outra fonte; essa é a config de conta
-    // de verdade, aba "Usuários", colunas A id / ... / foto_do_perfil).
-    googleSheetsService.usuarios.readValues("Usuários").catch(() => []),
-  ]);
-  const usuariosHeaders = usuariosRows[0] || [];
-  const idColIdx = usuariosHeaders.findIndex((h) => normalizeHeader(h) === "id");
-  const fotoColIdx = usuariosHeaders.findIndex((h) => normalizeHeader(h) === "foto_do_perfil");
-  const fotoPorJogadorId = new Map<string, string>();
-  if (idColIdx !== -1 && fotoColIdx !== -1) {
-    for (const r of usuariosRows.slice(1)) {
-      const id = normalizeText(r[idColIdx]);
-      const foto = normalizeText(r[fotoColIdx]);
-      if (id && foto) fotoPorJogadorId.set(id, foto);
+/**
+ * Comentários de UMA aba, já no formato da resposta.
+ *
+ * Fase D, Task 3 (achado A2): a aba é lida em `A:G` (a resposta só usa A..G) e a aba `Usuários` não é lida aqui — a
+ * foto de quem comentou vem do mapa em cache de 10 min (`fotoPerfilPorId.ts`), que quem troca a própria foto
+ * invalida na hora.
+ *
+ * replyTo SEMPRE em G (índice 6, dedicada) nas 3 abas — antes colidia com a coluna de Reações (bug confirmado em
+ * 2026-10-06, ver buildCommentRow).
+ */
+/** Linhas (sem o cabeçalho) viram comentários. `numeroDaLinha` dá o id, que precisa ser o MESMO da aba. */
+function linhasViramComentarios(
+  tipo: TipoComentarioAba,
+  colunaData: number,
+  linhas: string[][],
+  fotoPorJogadorId: Map<string, string>,
+  numeroDaLinha: (indice: number, linha: string[]) => number,
+): ComentarioProcessado[] {
+  return linhas.map((r, idx) => {
+    const jogadorId = r[1] || "";
+    return {
+      id: `${tipo}_${numeroDaLinha(idx, r)}`,
+      tipo,
+      topicId: r[0] || "",
+      jogadorId,
+      jogador: r[2] || "",
+      comentario: r[3] || "",
+      data: r[colunaData] || "",
+      replyTo: r[6] || "",
+      foto: fotoPorJogadorId.get(jogadorId) || "",
+    };
+  });
+}
+
+/**
+ * Os comentários de UM tópico lidos do espelho da aba (abas_espelho) — zero Google, consulta indexada.
+ *
+ * `null` = não dá pra usar o espelho agora (aba não espelhada, ou a marca de confiança não está de pé): quem chama
+ * lê da planilha. Lista VAZIA é resposta de verdade ("este tópico não tem comentário"), e é justamente o caso que
+ * antes custava mais caro de responder.
+ *
+ * Usado pelo caminho rápido do tópico (empirePlayController) e pela reserva aqui — os dois têm de respeitar a
+ * mesma marca, senão a reserva serviria uma lista velha quando o espelho estivesse atrasado.
+ */
+export async function comentariosDoTopicoPeloEspelho(
+  tipo: TipoComentarioAba,
+  topicId: string,
+  fotoPorJogadorId: Map<string, string>,
+): Promise<ComentarioProcessado[] | null> {
+  const { aba } = ABA_DE_COMENTARIO[tipo];
+  if (!ehAbaEspelhada(aba)) return null;
+  if (!(await espelhoDeComentariosCompleto(tipo))) return null;
+  const linhas = await linhasCruasDoTopicoNoEspelho(aba, topicId).catch(() => null);
+  return linhas ? comentariosDasLinhasDoEspelho(tipo, linhas, fotoPorJogadorId) : null;
+}
+
+/** As linhas cruas do espelho (cabeçalho + as do tópico), como o D1 as guarda. */
+export async function linhasCruasDoTopicoNoEspelho(
+  aba: AbaEspelhada,
+  topicId: string,
+): Promise<LinhaEspelho[] | null> {
+  const linhas = await linhasPorChaveD1Cru(aba, [topicId]);
+  return linhas && linhas.length ? linhas : null;
+}
+
+export type LinhaEspelho = { linha: number; celulas_json: string };
+
+/**
+ * Linhas cruas do espelho viram os comentários da resposta. Separado da consulta de propósito: assim o caminho
+ * rápido do tópico busca estas linhas na MESMA ida ao D1 que busca a música (db.batch), em vez de numa segunda
+ * viagem. Cada ida ao D1 custa ~150 ms daqui do Brasil — o banco mora numa região só.
+ */
+export function comentariosDasLinhasDoEspelho(
+  tipo: TipoComentarioAba,
+  linhasCruas: LinhaEspelho[],
+  fotoPorJogadorId: Map<string, string>,
+): ComentarioProcessado[] {
+  const { aba, colunaData } = ABA_DE_COMENTARIO[tipo];
+  const lidas = linhasCruas
+    .map((l) => {
+      try {
+        const celulas = JSON.parse(l.celulas_json) as string[];
+        return Array.isArray(celulas) ? { linha: l.linha, celulas } : null;
+      } catch {
+        return null;
+      }
+    })
+    .filter((x): x is { linha: number; celulas: string[] } => !!x && x.celulas.length > 0);
+  const cabecalho = lidas.find((l) => l.linha === 1)?.celulas || [];
+  const doTopico = lidas.filter((l) => l.linha !== 1).sort((a, b) => a.linha - b.linha);
+  const base = linhasViramComentarios(
+    tipo,
+    colunaData,
+    doTopico.map((d) => d.celulas),
+    fotoPorJogadorId,
+    (idx) => doTopico[idx].linha - 1,
+  );
+  // A coluna "Reações" é achada pelo CABEÇALHO (linha 1, que o espelho também guarda), nunca por posição fixa: ela
+  // é criada sob demanda (ver ensureReactionsColumn) e fica em letras diferentes conforme a aba.
+  const colReacoes = cabecalho.findIndex((c) => normalizeComparison(String(c ?? "")) === "reacoes");
+  return base.map((c, idx) => {
+    let reacoes: Record<string, string[]> = {};
+    if (colReacoes >= 0) {
+      try {
+        const cru = doTopico[idx].celulas[colReacoes];
+        const parsed = cru ? JSON.parse(cru) : null;
+        if (parsed && typeof parsed === "object") reacoes = parsed as Record<string, string[]>;
+      } catch {
+        reacoes = {};
+      }
     }
-  }
+    return {
+      ...c,
+      // O número REAL da linha na aba: é o que reagir e editar usam pra achar o comentário.
+      rowIndex: doTopico[idx].linha,
+      sheetComments: aba,
+      reactions: reacoes,
+      reactedBy: reacoes,
+    };
+  });
+}
 
-  // Cada aba tem seu próprio schema de colunas (ver buildCommentRow acima) —
-  // o parse precisa respeitar isso, não dá pra usar posições genéricas.
-  // replyTo agora SEMPRE em G (índice 6, dedicada) nas 3 abas — antes
-  // colidia com a coluna de Reações (bug confirmado em 2026-10-06, ver
-  // buildCommentRow). Data fica em F pra Comentarios_Musicas, E pras
-  // outras duas.
-  const formatMusicaOrAlbumStyle = (rows: string[][], tipo: string, dataIndex: number) => {
-    if (!rows || rows.length <= 1) return [];
-    const replyToIndex = 6; // G
-    return rows.slice(1).map((r, idx) => {
-      const jogadorId = r[1] || "";
-      return {
-        id: `${tipo}_${idx + 1}`,
-        tipo,
-        topicId: r[0] || "",
-        jogadorId,
-        jogador: r[2] || "",
-        comentario: r[3] || "",
-        data: r[dataIndex] || "",
-        replyTo: r[replyToIndex] || "",
-        foto: fotoPorJogadorId.get(jogadorId) || "",
-      };
-    });
-  };
+async function comentariosDaAba(tipo: TipoComentarioAba, fotos: () => Promise<Map<string, string>>): Promise<ComentarioProcessado[]> {
+  const guardado = comentariosProcessadosCache.get(tipo);
+  if (guardado && guardado.expiresAt > Date.now()) return guardado.data;
 
-  const allComments = [
-    ...formatMusicaOrAlbumStyle(musicaComments, "musica", 5), // F
-    ...formatMusicaOrAlbumStyle(mvComments, "video", 4), // E
-    ...formatMusicaOrAlbumStyle(albumComments, "album", 4), // E
-  ];
+  const { aba, colunaData } = ABA_DE_COMENTARIO[tipo];
+  const [linhas, fotoPorJogadorId] = await Promise.all([
+    googleSheetsService.principal.readValues(aba, "A:G").catch(() => [] as string[][]),
+    fotos(),
+  ]);
+  const data: ComentarioProcessado[] =
+    !linhas || linhas.length <= 1
+      ? []
+      : linhasViramComentarios(tipo, colunaData, linhas.slice(1), fotoPorJogadorId, (idx) => idx + 1);
 
-  comentariosProcessadosCache = {
-    data: allComments,
-    expiresAt: Date.now() + COMENTARIOS_CACHE_TTL_MS,
-  };
-  return allComments;
+  comentariosProcessadosCache.set(tipo, { data, expiresAt: Date.now() + COMENTARIOS_CACHE_TTL_MS });
+  return data;
+}
+
+/** Sem `tipos`, lê as três abas (o resumo do Fórum precisa de todas). Com um tipo só, lê UMA aba. */
+async function carregarTodosComentariosProcessados(tipos: TipoComentarioAba[] = TODAS_AS_ABAS): Promise<ComentarioProcessado[]> {
+  // O mapa de fotos é pedido UMA vez por pedido, não uma por aba (ele tem cache próprio de 10 min, mas duas chamadas
+  // no mesmo instante ainda leriam a aba `Usuários` duas vezes).
+  let pedido: Promise<Map<string, string>> | null = null;
+  const fotos = () => (pedido ??= fotosPorJogadorId());
+  const partes = await Promise.all(tipos.map((t) => comentariosDaAba(t, fotos)));
+  return partes.flat();
 }
 
 export async function getCommentsController(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const tituloParam = url.searchParams.get("titulo") || "";
-  const topicIdParam = url.searchParams.get("topicId") || "";
+  // O Fórum manda "idTopico" (reserva de fetchTopicComments) — antes só
+  // "topicId" era lido, e a reserva caía no filtro por título, que compara
+  // o título com o ID e nunca acha nada.
+  const topicIdParam = tirarPrefixoSintetico(
+    url.searchParams.get("topicId") || url.searchParams.get("idTopico") || "",
+  );
 
   try {
-    let allComments = await carregarTodosComentariosProcessados();
+    // IDs antigos numéricos ("201") se repetem entre música e vídeo — com o
+    // tipo informado, só devolve comentários da aba certa. E, sabendo o tipo, lê SÓ a aba dele: ler as três pra
+    // descartar duas era o grosso do custo desta rota (09/12).
+    const tipoParam = (url.searchParams.get("tipoMedia") || "").trim().toLowerCase();
+    const tipoAba = tipoParam === "music-video" ? "video" : tipoParam;
+    const umTipo = tipoAba === "musica" || tipoAba === "video" || tipoAba === "album" ? (tipoAba as TipoComentarioAba) : null;
+
+    // Caminho curto: tipo + tópico conhecidos e aba espelhada = só as linhas daquele tópico, direto do D1.
+    if (umTipo && topicIdParam) {
+      const doEspelho = await comentariosDoTopicoPeloEspelho(umTipo, topicIdParam, await fotosPorJogadorId()).catch(() => null);
+      if (doEspelho) {
+        return new Response(JSON.stringify({ success: true, data: doEspelho }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    let allComments = await carregarTodosComentariosProcessados(umTipo ? [umTipo] : undefined);
 
     if (topicIdParam) {
       const norm = normalizeComparison(topicIdParam);
@@ -1097,10 +1411,14 @@ export async function getMeusComentariosController(request: Request): Promise<Re
       });
     }
 
+    // Fase D, Task 3: `A:H` em vez da aba inteira. Esta rota só olha A (tópico),
+    // B (jogador) e, dentro de `contaComoComentado`, G (resposta) e H (marca de
+    // "sem avaliação") — nada depois de H. Mesmo número de chamadas, uma fração
+    // dos dados nas três abas mais compridas do app.
     const [musicaComments, mvComments, albumComments] = await Promise.all([
-      googleSheetsService.principal.readValues("Comentarios_Musicas").catch(() => []),
-      googleSheetsService.principal.readValues("Comentarios_MV").catch(() => []),
-      googleSheetsService.principal.readValues("Comentarios_Albuns").catch(() => []),
+      googleSheetsService.principal.readValues("Comentarios_Musicas", "A:H").catch(() => []),
+      googleSheetsService.principal.readValues("Comentarios_MV", "A:H").catch(() => []),
+      googleSheetsService.principal.readValues("Comentarios_Albuns", "A:H").catch(() => []),
     ]);
 
     const normTg = normalizeComparison(tgId);
@@ -1110,7 +1428,7 @@ export async function getMeusComentariosController(request: Request): Promise<Re
       for (const r of rows.slice(1)) {
         const topicId = (r[0] || "").trim();
         const jogadorId = (r[1] || "").trim();
-        if (topicId && normalizeComparison(jogadorId) === normTg) topicIds.add(topicId);
+        if (topicId && normalizeComparison(jogadorId) === normTg && contaComoComentado(r)) topicIds.add(topicId);
       }
     }
 
@@ -1311,14 +1629,16 @@ export async function getAtividadeRecenteController(): Promise<Response> {
     // comentários e resolve o título só desses vídeos pela PK de `videos`,
     // em vez de ler as duas abas inteiras a cada 60 s por tela aberta
     // (~1.170 linhas por chamada — spec 2026-11-26-d1-rows-read-reducao).
-    const [musicaComments, mvUltimos, albumComments, musicasRows, albunsRows] =
-      await Promise.all([
-        googleSheetsService.principal.readValues("Comentarios_Musicas").catch(() => []),
-        googleSheetsService.principal.readUltimasLinhas("Comentarios_MV", POR_TIPO).catch(() => [] as string[][]),
-        googleSheetsService.principal.readValues("Comentarios_Albuns").catch(() => []),
-        googleSheetsService.principal.readValues("Musicas").catch(() => []),
-        googleSheetsService.principal.readValues("Albuns").catch(() => []),
-      ]);
+    // 11/12: música e álbum seguem a mesma receita do vídeo. Antes estas quatro
+    // abas vinham INTEIRAS (~2.500 linhas, ~1,9 MB, um JSON.parse por linha) a
+    // cada 60 s POR TELA ABERTA — de graça enquanto moravam no Google, caro
+    // desde que viraram "D1 primeiro": gasta CPU do Worker (a requisição morre
+    // ao passar do limite) e queima a cota diária de linhas lidas do D1.
+    const [musicaUltimos, mvUltimos, albumUltimos] = await Promise.all([
+      googleSheetsService.principal.readUltimasLinhas("Comentarios_Musicas", POR_TIPO).catch(() => [] as string[][]),
+      googleSheetsService.principal.readUltimasLinhas("Comentarios_MV", POR_TIPO).catch(() => [] as string[][]),
+      googleSheetsService.principal.readUltimasLinhas("Comentarios_Albuns", POR_TIPO).catch(() => [] as string[][]),
+    ]);
 
     // topicId → título, uma vez por catálogo (evita varrer a aba de novo
     // pra cada comentário).
@@ -1331,7 +1651,15 @@ export async function getAtividadeRecenteController(): Promise<Response> {
       }
       return mapa;
     };
-    const titulosMusicas = mapaTitulos(musicasRows, 1, 7); // B ID do tópico, H Nome
+    // Título só dos tópicos que aparecem no ticker. Cada um cai pra leitura
+    // antiga da aba inteira se o D1 não souber responder (sem banco, erro, ou
+    // tabela/espelho ainda sem aquelas linhas) — nunca mostra item sem título.
+    const idsMusicas = musicaUltimos.map((r) => r?.[0] ?? "").filter((id) => String(id).trim());
+    const porTopicoMusicas = await titulosMusicasPorTopico(idsMusicas);
+    const titulosMusicas =
+      porTopicoMusicas && (porTopicoMusicas.size > 0 || idsMusicas.length === 0)
+        ? porTopicoMusicas
+        : mapaTitulos(await googleSheetsService.principal.readValues("Musicas").catch(() => []), 1, 7); // B ID do tópico, H Nome
     // Sem D1, falha ou espelho `videos` sem nenhum dos vídeos pedidos (ex.:
     // tabela vazia): volta à leitura antiga da aba inteira.
     const idsVideos = mvUltimos.map((r) => r?.[0] ?? "").filter((id) => String(id).trim());
@@ -1340,7 +1668,14 @@ export async function getAtividadeRecenteController(): Promise<Response> {
       doEspelho && (doEspelho.size > 0 || idsVideos.length === 0)
         ? doEspelho
         : mapaTitulos(await googleSheetsService.principal.readValues("Music Videos").catch(() => []), 5, 1); // F message_thread_id, B Título
-    const titulosAlbuns = mapaTitulos(albunsRows, 1, 6); // B ID do tópico, G Novo Nome
+    const idsAlbuns = albumUltimos.map((r) => r?.[0] ?? "").filter((id) => String(id).trim());
+    // "Albuns" não tem tabela própria: vai pela coluna-chave indexada (B, o ID
+    // do tópico), que lê só as linhas desses tópicos em vez da aba inteira.
+    const linhasAlbuns = await linhasPorChaveD1("Albuns", idsAlbuns.map(String)).catch(() => null);
+    const titulosAlbuns =
+      linhasAlbuns && (linhasAlbuns.length > 1 || idsAlbuns.length === 0)
+        ? mapaTitulos(linhasAlbuns, 1, 6)
+        : mapaTitulos(await googleSheetsService.principal.readValues("Albuns").catch(() => []), 1, 6); // B ID do tópico, G Novo Nome
 
     // `dados` = só linhas de dados (sem cabeçalho).
     const ultimos = (
@@ -1362,9 +1697,9 @@ export async function getAtividadeRecenteController(): Promise<Response> {
     };
 
     const atividades = [
-      ...ultimos(musicaComments.slice(1), "musica", titulosMusicas, POR_TIPO),
+      ...ultimos(musicaUltimos, "musica", titulosMusicas, POR_TIPO),
       ...ultimos(mvUltimos, "video", titulosVideos, POR_TIPO),
-      ...ultimos(albumComments.slice(1), "album", titulosAlbuns, POR_TIPO),
+      ...ultimos(albumUltimos, "album", titulosAlbuns, POR_TIPO),
     ].slice(0, 20);
 
     return new Response(JSON.stringify({ success: true, data: atividades }), {
@@ -1427,4 +1762,36 @@ export async function rechavearComentarios(
   }
 
   return { modo: confirmar ? "aplicado" : "simulacao", sheet, linhasEncontradas };
+}
+
+/**
+ * GET /api/forum/resumo — total, total dos últimos 7 dias e último comentário
+ * de cada tópico, guardado no D1 e reconstruído no máximo a cada 10 min para
+ * todos (ver services/forumResumo.ts). D1 fora → 503 sem quebrar a lista.
+ */
+export async function getForumResumoController(): Promise<Response> {
+  try {
+    // Quais abas de comentário já são "D1 primeiro": é delas que a reconstrução
+    // lê linha do D1, e é isso que decide de quanto em quanto tempo ela pode
+    // rodar sem passar do teto diário (ver forumResumo.intervaloPara).
+    const tiposNoD1: TipoComentarioAba[] = [];
+    for (const tipo of TODAS_AS_ABAS) {
+      if (await abaEhD1Primeiro(ABA_DE_COMENTARIO[tipo].aba).catch(() => false)) tiposNoD1.push(tipo);
+    }
+    const { dados, geradoEm } = await obterResumoForum(
+      carregarTodosComentariosProcessados,
+      Date.now(),
+      tiposNoD1.length ? tiposNoD1 : ["video"],
+    );
+    return new Response(JSON.stringify({ success: true, data: dados, geradoEm }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" },
+    });
+  } catch (error: any) {
+    console.error("[getForumResumoController] Erro:", error);
+    return new Response(JSON.stringify({ success: false, error: "Resumo do Fórum indisponível." }), {
+      status: 503,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
 }

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { api } from "@/lib/api";
-import { getStoredLogin } from "@/components/LoginScreen";
+import { getStoredLogin, isImpersonating } from "@/components/LoginScreen";
 import { jogadorAtual } from "@/lib/jogador";
 import { useJogador } from "@/hooks/useJogador";
 import { opcoesConsulta } from "@/lib/consultas";
@@ -12,10 +12,15 @@ import {
   chaveConsultaEstado,
   dadosTecnicos,
   estadoFinal,
+  estadoComVistasNaSessao,
   estadoValido,
   guardarEstado,
+  guardarVistasVendoComo,
   estadoInicial,
   lerEstadoGuardado,
+  lerVistasVendoComo,
+  marcacaoBoasVindas,
+  versaoConhecida as calcularVersaoConhecida,
   type EstadoBeta,
 } from "@/lib/beta/cliente";
 import { instalarErrosRecentes } from "@/lib/beta/errosRecentes";
@@ -27,16 +32,31 @@ type Reporte = { texto: string; printUrl?: string; incluirTecnico: boolean };
 export type BetaContexto = {
   estado: EstadoBeta;
   carregado: boolean;
+  /**
+   * `estado.versao` já é confiável: o servidor respondeu OU o aparelho já tinha o estado guardado deste jogador
+   * (o 1º desenho usa esse). Rotas que não podem desenhar a versão errada esperam por isto, não por `carregado`.
+   */
+  versaoConhecida: boolean;
+  /** Há jogador e o estado do servidor ainda não chegou (o da tela é o guardado/seguro). */
+  confirmando: boolean;
   trocarVersao(v: Versao, extra?: { motivo?: MotivoVolta; texto?: string }): Promise<boolean>;
   reportar(r: Reporte): Promise<{ ok: true } | { ok: false; erro: string }>;
+  /**
+   * Popup de boas-vindas visto: vale na hora (cache e aparelho); o POST vai em seguida.
+   * No "Vendo como" só vale na sessão da aba e não manda POST (marcacaoBoasVindas).
+   */
+  marcarBoasVindas(): Promise<void>;
 };
 
 // Fora do provider: estado seguro e funções que não fazem nada.
 const FORA: BetaContexto = {
   estado: ESTADO_SEGURO,
   carregado: false,
+  versaoConhecida: false,
+  confirmando: false,
   trocarVersao: async () => false,
   reportar: async () => ({ ok: false, erro: "Indisponível agora." }),
+  marcarBoasVindas: async () => {},
 };
 
 const Ctx = createContext<BetaContexto>(FORA);
@@ -73,6 +93,8 @@ export function BetaProvider({ children }: { children: ReactNode }) {
     definirVersaoUso(e.versao);
     return e;
   });
+  // O aparelho tinha o estado deste jogador guardado ao abrir? (então `guardado` é o dele, não o estado seguro)
+  const [temGuardado] = useState(() => !!lerEstadoGuardado(idInicial));
   // Sem jogador: não consulta e fica no estado seguro.
   const lido = !!jogadorId;
 
@@ -99,8 +121,18 @@ export function BetaProvider({ children }: { children: ReactNode }) {
     definirVersaoUso(doServidor.versao);
   }, [doServidor, jogadorId]);
 
-  const estado = jogadorId ? estadoFinal(doServidor, jogadorId === idInicial ? guardado : null) : ESTADO_SEGURO;
+  // Boas-vindas marcadas nesta sessão (por jogador): uma releitura do estado
+  // com o POST ainda em voo, ou que falhou, não reabre o popup. No "Vendo como"
+  // a marca também vem da sessão da aba (sobrevive a recarregar).
+  const [vistasNaSessao, setVistasNaSessao] = useState<string | null>(() => (isImpersonating() ? lerVistasVendoComo() : null));
+  const final = jogadorId ? estadoFinal(doServidor, jogadorId === idInicial ? guardado : null) : ESTADO_SEGURO;
+  const estado = useMemo(
+    () => estadoComVistasNaSessao(final, vistasNaSessao, jogadorId),
+    [final, vistasNaSessao, jogadorId],
+  );
   const carregado = lido && !consulta.isPending;
+  const confirmando = lido && consulta.isPending;
+  const jaConhecida = calcularVersaoConhecida({ carregado, guardado: temGuardado, mesmoJogador: jogadorId === idInicial });
 
   const trocarVersao = useCallback<BetaContexto["trocarVersao"]>(
     async (v, extra) => {
@@ -144,9 +176,31 @@ export function BetaProvider({ children }: { children: ReactNode }) {
     [estado.versao, telaAtual],
   );
 
+  const marcarBoasVindas = useCallback<BetaContexto["marcarBoasVindas"]>(async () => {
+    if (!jogadorId) return;
+    setVistasNaSessao(jogadorId);
+    // Admin "vendo como": não marca o jogador visto (nem no servidor nem no aparelho).
+    if (marcacaoBoasVindas(isImpersonating()) === "sessao") {
+      guardarVistasVendoComo(jogadorId);
+      return;
+    }
+    const chaveJ = chaveConsultaEstado(jogadorId);
+    const atual = qc.getQueryData<EstadoBeta>(chaveJ) ?? lerEstadoGuardado(jogadorId);
+    if (atual) {
+      const novo: EstadoBeta = { ...atual, boasVindasVistas: true };
+      qc.setQueryData(chaveJ, novo);
+      guardarEstado(novo, jogadorId);
+    }
+    try {
+      await api.betaBoasVindas();
+    } catch {
+      // Falhou: nesta sessão o popup não volta (vistasNaSessao); na próxima abertura o servidor decide.
+    }
+  }, [qc, jogadorId]);
+
   const valor = useMemo<BetaContexto>(
-    () => ({ estado, carregado, trocarVersao, reportar }),
-    [estado, carregado, trocarVersao, reportar],
+    () => ({ estado, carregado, versaoConhecida: jaConhecida, confirmando, trocarVersao, reportar, marcarBoasVindas }),
+    [estado, carregado, jaConhecida, confirmando, trocarVersao, reportar, marcarBoasVindas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

@@ -22,7 +22,7 @@ const kv = new Map<string, string>();
 let sqliteAtual: any;
 
 const { PLANILHA_VIRTUAL_CREATE_STATEMENTS } = await import(R + "services/planilhaVirtualD1.ts");
-const { definirEstadoAba, estadoAba, limparCacheEstado } = await import(R + "services/porteiroD1.ts");
+const { definirEstadoAba, estadoAba, limparCacheEstado, garantirTabelas, PLANILHA_PRINCIPAL_ID } = await import(R + "services/porteiroD1.ts");
 const G = await import(R + "services/googleSheetsService.ts");
 
 async function contarFila(aba: string): Promise<number> {
@@ -199,4 +199,128 @@ test("readUltimasLinhas: aba com menos linhas que n e aba só com cabeçalho", a
   expect(await G.readUltimasLinhas("principal", "Comentarios_MV", 8)).toEqual([]);
   await G.appendRow("principal", "Comentarios_MV", ["t1", "", "j1"]);
   expect(await G.readUltimasLinhas("principal", "Comentarios_MV", 8)).toEqual([["t1", "", "j1"]]);
+});
+
+// Regressão 11/12: em produção a tabela `planilha_virtual` já existia sem a
+// coluna `chave`. O CREATE INDEX dessa coluna rodava no mesmo lote dos CREATE
+// TABLE, antes do ALTER que a acrescenta, e derrubava o lote inteiro
+// ("D1_ERROR: no such column: chave"), quebrando o painel de admin.
+const TABELA_ANTIGA = `CREATE TABLE planilha_virtual (
+    planilha TEXT NOT NULL,
+    aba TEXT NOT NULL,
+    linha INTEGER NOT NULL,
+    celulas_json TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (planilha, aba, linha)
+  )`;
+
+test("banco antigo (sem a coluna chave) migra sozinho ao garantir as tabelas", async () => {
+  const sqlite = instalarFakeD1();
+  sqlite.exec(TABELA_ANTIGA);
+  sqlite.exec("INSERT INTO planilha_virtual (planilha, aba, linha, celulas_json, atualizado_em) VALUES ('p','Musicas',2,'[\"a\"]','x')");
+
+  await garantirTabelas();
+
+  const colunas = sqlite.query("PRAGMA table_info(planilha_virtual)").all().map((c: any) => c.name);
+  expect(colunas).toContain("chave");
+  const indices = sqlite
+    .query("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='planilha_virtual'")
+    .all()
+    .map((i: any) => i.name);
+  expect(indices).toContain("idx_planilha_virtual_chave");
+  // a linha que já estava lá continua lá, com a chave vazia
+  const r = sqlite.query("SELECT linha, chave FROM planilha_virtual").all();
+  expect(r).toEqual([{ linha: 2, chave: null }]);
+});
+
+test("banco novo: garantir as tabelas duas vezes não reclama da coluna chave", async () => {
+  const sqlite = instalarFakeD1();
+  for (const s of PLANILHA_VIRTUAL_CREATE_STATEMENTS) sqlite.exec(s);
+  await garantirTabelas();
+  const colunas = sqlite.query("PRAGMA table_info(planilha_virtual)").all().map((c: any) => c.name);
+  expect(colunas).toContain("chave");
+});
+
+// ---------------------------------------------------------------------------
+// Idas ao D1 (cada uma custa ~150 ms da borda até os EUA, em série).
+// Conta as execuções de verdade: batch() e run/all/first de um statement.
+function espiarIdas(): string[] {
+  const real = (globalThis as any).__CATALOGO_DB__;
+  const idas: string[] = [];
+  // Um batch é UMA ida, por mais statements que leve: os de dentro não contam.
+  let dentroDeBatch = false;
+  const marcar = (sql: string) => {
+    if (!dentroDeBatch) idas.push(sql);
+  };
+  const envolver = (st: any, sql: string): any => ({
+    bind: (...v: unknown[]) => envolver(st.bind(...v), sql),
+    run: async () => (marcar(sql), st.run()),
+    all: async () => (marcar(sql), st.all()),
+    first: async () => (marcar(sql), st.first()),
+  });
+  (globalThis as any).__CATALOGO_DB__ = {
+    prepare: (s: string) => envolver(real.prepare(s), s),
+    batch: async (st: any[]) => {
+      idas.push("BATCH");
+      dentroDeBatch = true;
+      try {
+        return await real.batch(st);
+      } finally {
+        dentroDeBatch = false;
+      }
+    },
+  };
+  return idas;
+}
+
+test("banco já migrado: garantir as tabelas custa UMA ida ao D1", async () => {
+  const sqlite = instalarFakeD1();
+  for (const s of PLANILHA_VIRTUAL_CREATE_STATEMENTS) sqlite.exec(s);
+  const idas = espiarIdas();
+  await garantirTabelas();
+  expect(idas).toEqual(["BATCH"]);
+});
+
+test("estado de várias abas: UMA ida ao D1 serve todas", async () => {
+  const sqlite = instalarFakeD1();
+  for (const s of PLANILHA_VIRTUAL_CREATE_STATEMENTS) sqlite.exec(s);
+  await definirEstadoAba("Comentarios_Musicas", "on");
+  await definirEstadoAba("Musicas", "on");
+  limparCacheEstado();
+
+  const idas = espiarIdas();
+  expect(await estadoAba(PLANILHA_PRINCIPAL_ID, "Comentarios_Musicas")).toBe("on");
+  expect(await estadoAba(PLANILHA_PRINCIPAL_ID, "Musicas")).toBe("on");
+  expect(await estadoAba(PLANILHA_PRINCIPAL_ID, "Albuns")).toBe("off");
+  expect(await estadoAba(PLANILHA_PRINCIPAL_ID, "Extra_Musicas")).toBe("off");
+  // garantirTabelas (1 BATCH) + UMA leitura de catalogo_estado_aba para todas
+  const leiturasDeEstado = idas.filter((s) => s.includes("catalogo_estado_aba"));
+  expect(leiturasDeEstado.length).toBe(1);
+});
+
+// 12/12, no merge da fase 4: `estadoAbaSemCache` passou a ler a tabela INTEIRA e a
+// devolver o estado pela volta em `ABAS_DO_PORTEIRO` (otimização do Fórum, 11/12). A
+// tabela `catalogo_estado_aba` também guarda chaves que NÃO são abas do porteiro — o
+// estado do Social e a marca da migração dele. Para essas, a volta nunca casa e a
+// função devolvia "off" sempre: o dono não conseguiria ligar o Social, e a leitura no
+// D1 ficaria morta sem ninguém ver.
+test("estado de chave que não é aba do porteiro (Social) vem do que está gravado", async () => {
+  const { estadoAbaSemCache } = await import(R + "services/porteiroD1.ts");
+  await garantirTabelas();
+
+  // Chave do Social, gravada pelo próprio serviço do Social nesta mesma tabela.
+  await definirEstadoAba("Social#migracao", "on");
+  await definirEstadoAba("Social", "on");
+  limparCacheEstado();
+
+  expect(await estadoAbaSemCache("Social#migracao")).toBe("on");
+  expect(await estadoAbaSemCache("Social")).toBe("on");
+
+  // E continua devolvendo "off" para chave que ninguém gravou.
+  expect(await estadoAbaSemCache("Social#nao-existe")).toBe("off");
+
+  // Aba do porteiro de verdade segue funcionando (a otimização não se perde).
+  await definirEstadoAba("Musicas", "on");
+  limparCacheEstado();
+  expect(await estadoAbaSemCache("Musicas")).toBe("on");
 });

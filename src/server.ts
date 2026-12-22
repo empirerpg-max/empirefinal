@@ -365,7 +365,7 @@ export default {
     injectRuntimeEnv(env);
     // Cron próprio do pre-save (ver src/cronJobs.ts): roda SÓ o lançamento
     // em passos, com o limite de chamadas da execução inteiro para ele.
-    const { ehCronPresave, ehCicloDaHora } = await import("./cronJobs");
+    const { ehCronPresave, ehCicloDaHora, ehCicloDiario } = await import("./cronJobs");
     if (ehCronPresave(event?.cron)) {
       ctx.waitUntil(
         (async () => {
@@ -410,6 +410,73 @@ export default {
           ),
         )
         .catch((err) => console.error("[scheduled] Erro ao processar participação TV:", err)),
+    );
+    // Fila semanal da linha extra de álbum em REGISTRO (sexta 12h de
+    // Brasília, ver registroAlbumFaixas.ts). Só no ciclo da hora; sem nada
+    // vencido não lê nada. Nunca lança.
+    if (ehCicloDaHora(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { liberarFilaSemanal } = await import("../backend/src/services/registroAlbumFaixas");
+          const n = await liberarFilaSemanal();
+          if (n) console.log(`[scheduled] Fila semanal de álbuns: ${n} linha(s) em REGISTRO.`);
+        })().catch((err) => console.error("[scheduled] Erro na fila semanal de álbuns:", err)),
+      );
+    // Conferência de integridade dos álbuns, 1x por dia (06h de Brasília):
+    // álbum que diz ter N faixas e tem menos, faixa sem Código único, faixa
+    // fora de EDIÇÃO CHARTS. Nasceu do caso "Clara Kant - pré-flourish",
+    // que ficou 3 semanas assim sem nada reclamar. Só grava em LOGS quando
+    // acha problema. Nunca lança.
+    if (ehCicloDiario(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { conferirAlbuns, alertarProblemasDeAlbum } = await import(
+            "../backend/src/controllers/adminConferirAlbunsController"
+          );
+          const { problemasGraves } = await import(
+            "../backend/src/controllers/faixasDoAlbumIntegridade"
+          );
+          const conferencia = await conferirAlbuns();
+          const graves = problemasGraves(conferencia.problemas);
+          if (graves.length || conferencia.avulsasSemCodigo.length) {
+            await alertarProblemasDeAlbum(conferencia);
+            console.log(
+              `[scheduled] Conferência de álbuns: ${graves.length} álbum(ns) com faixa quebrada, ${conferencia.avulsasSemCodigo.length} música(s) avulsa(s) sem código.`,
+            );
+          }
+        })().catch((err) => console.error("[scheduled] Erro na conferência de álbuns:", err)),
+      );
+    // Chat da sala (Supabase): apaga o que tem mais de 7 dias, 1x por dia
+    // (03:00–03:09 de Brasília). Nunca lança.
+    ctx.waitUntil(
+      (async () => {
+        const { deveLimparAgora, limparChatAntigo } = await import("../backend/src/services/tvLimpezaChat");
+        const agora = Date.now();
+        if (!deveLimparAgora(event?.cron, agora)) return;
+        const r = await limparChatAntigo(agora);
+        console.log(`[scheduled] Chat da TV antigo apagado (HTTP ${r.status}, ok=${r.ok}).`);
+      })().catch((err) => console.error("[scheduled] Erro ao limpar chat da TV:", err)),
+    );
+    // Lembretes do sininho "Lembrar" da Empire TV (D1 tv_lembrete), lidos só pelo
+    // índice: o sino de até 200 vencidos vai numa chamada só à planilha (o resto, na
+    // rodada seguinte; nenhum é descartado) e o push sai de uma fila própria, 8 por
+    // execução, até 1 h depois do início (ver tvLembretes.ts). Nunca lança.
+    ctx.waitUntil(
+      (async () => {
+        const { getCatalogoDb } = await import("../backend/src/services/catalogoDbService");
+        const db = getCatalogoDb();
+        if (!db) return;
+        const { enviarLembretesVencidos, conciliarPendentes } = await import("../backend/src/services/tvLembretes");
+        const { avisosLembreteTV, gradeParaLembretes } = await import("../backend/src/controllers/tvSalaController");
+        const agora = Date.now();
+        // A grade só é lida se houver lembrete vencido (ou, 1x por hora, para pegar programa adiantado/cancelado).
+        const r = await enviarLembretesVencidos(db, agora, avisosLembreteTV(agora), gradeParaLembretes);
+        if (r.sino || r.push) console.log(`[scheduled] Lembretes da TV: ${r.sino} no sino, ${r.push} push.`);
+        if (ehCicloDaHora(new Date(agora))) {
+          const m = await conciliarPendentes(db, agora, gradeParaLembretes);
+          if (m) console.log(`[scheduled] Lembretes da TV ajustados à grade: ${m}.`);
+        }
+      })().catch((err) => console.error("[scheduled] Erro ao enviar lembretes da TV:", err)),
     );
     // Presença por minuto da TV (D1 tv_presenca): apaga o que tem mais de 30
     // dias, no máximo 1x por dia UTC (marca no KV FLAGS). Nunca lança.
@@ -521,14 +588,63 @@ export default {
         );
       }
     }
-    // Mesma rede de segurança pro espelho D1 dos álbuns (espelhoAbasD1.ts).
-    ctx.waitUntil(
+    // Mesma rede de segurança pro espelho D1 das abas espelhadas (espelhoAbasD1.ts): álbuns e, desde 09/12, as abas
+    // de comentário de música e vídeo — é o espelho delas que tira o Google do caminho de abrir um tópico.
+    //
+    // 1x POR HORA, não a cada 10 min: a rodada lê cada aba inteira do Google. A escrita pelo app já ressincroniza a
+    // aba na hora (aposEscritaEmAbaEspelhada); isto aqui é só rede de segurança pra mudança feita direto na planilha.
+    if (ehCicloDaHora(new Date())) {
+      ctx.waitUntil(
+        (async () => {
+          const { reconciliarAbasEspelho } = await import("../backend/src/services/espelhoAbasD1");
+          const r = await reconciliarAbasEspelho();
+          if (r.some((x) => !x.ok)) console.log("[scheduled] Reconciliação D1 das abas espelhadas corrigiu divergência:", JSON.stringify(r));
+          // "Dá pra confiar só no D1 pros comentários desta aba?" — a contagem (coluna A da aba x count no D1) é
+          // feita AQUI, nunca no caminho de abrir um tópico: uma leitura do Google sem prazo lá dentro foi o que
+          // deixou um lançamento do dia sem áudio, sem letra e sem comentário (dono, 09/12 19:31).
+          const { conferirEspelhoDeComentarios } = await import("../backend/src/services/espelhoComentariosCompleto");
+          for (const tipo of ["musica", "video", "album"] as const) {
+            await conferirEspelhoDeComentarios(tipo).catch((err) =>
+              console.warn("[scheduled] Não deu pra anotar o espelho de comentários de", tipo, err),
+            );
+          }
+        })().catch((err) => console.error("[scheduled] Erro na reconciliação D1 das abas espelhadas:", err)),
+      );
+    }
+    // Mesma rede de segurança pra aba Musicas (musicasReconciliacaoD1.ts): o app lê `musicas`
+    // do D1 primeiro, e mudança feita direto na planilha (ou perdida num pico do Google) não
+    // chegava sozinha ao espelho. Falha só é logada; exclusão em massa é bloqueada lá dentro.
+    //
+    // 1x POR HORA, não a cada 10 min: a rodada lê a aba inteira do Google e as ~900 linhas do
+    // D1. Uma hora de atraso é folgada pra uma rede de segurança (a gravação pelo app já
+    // atualiza o espelho na hora) e divide por 6 o custo do que é só conferência.
+    if (ehCicloDaHora(new Date())) {
+      ctx.waitUntil(
       (async () => {
-        const { reconciliarAbasEspelho } = await import("../backend/src/services/espelhoAbasD1");
-        const r = await reconciliarAbasEspelho();
-        if (r.some((x) => !x.ok)) console.log("[scheduled] Reconciliação D1 de álbuns corrigiu divergência:", JSON.stringify(r));
-      })().catch((err) => console.error("[scheduled] Erro na reconciliação D1 de álbuns:", err)),
-    );
+        const { getCatalogoDb } = await import("../backend/src/services/catalogoDbService");
+        const db = getCatalogoDb();
+        if (!db) return;
+        const { reconciliarMusicasD1 } = await import("../backend/src/services/musicasReconciliacaoD1");
+        const r = await reconciliarMusicasD1(db, { confirmar: true });
+        // Rodada silenciosa (o normal) não loga: só quando houve gravação, exclusão ou erro.
+        if (r.gravadas || r.apagar.length || r.bloqueado || r.erro) {
+          console.log("[scheduled] Reconciliação D1 de músicas:", JSON.stringify({ ...r, apagar: r.apagar.slice(0, 20) }));
+        }
+        // Tripwire de custo: rodada automática que grava muito é sintoma de comparação
+        // quebrada (foi o que estourou o limite diário do D1 em 09/12). Vai pro LOGS do
+        // admin pra aparecer sem ninguém precisar olhar o painel da Cloudflare.
+        if (r.alerta) {
+          const { registrarLogSistema } = await import("../backend/src/services/logSistemaService");
+          await registrarLogSistema({
+            categoria: "Falha de escrita",
+            oQueAconteceu: r.alerta,
+            onde: "musicasReconciliacaoD1 (cron)",
+            detalheTecnico: JSON.stringify({ ...r, apagar: r.apagar.slice(0, 20) }).slice(0, 45000),
+          }).catch(() => {});
+        }
+      })().catch((err) => console.error("[scheduled] Erro na reconciliação D1 de músicas:", err)),
+      );
+    }
     // Espelho D1 da aba ARTISTAS: sem a marca, roda a importação única (com a
     // cópia das células completadas para a planilha); depois dela, a
     // reconciliação planilha -> D1 no máximo 1x/hora. Falha só é logada.

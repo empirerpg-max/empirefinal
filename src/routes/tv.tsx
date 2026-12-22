@@ -1,18 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Send, Radio, Users, Play, ArrowLeft, Calendar, MessageSquare, Info, Archive, ListVideo, Clock, X, Reply, Menu, ChevronLeft, ChevronRight, ImagePlus, Upload, Loader2, VolumeX, Volume2, Minimize2, RefreshCw, Sparkles, Heart, Camera, Plus, Trash2, Star, Square, ShieldCheck, Copy, BarChart3, Repeat } from "lucide-react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Radio, Users, Play, ArrowLeft, Calendar, MessageSquare, Info, Archive, ListVideo, Clock, X, Reply, Menu, ChevronLeft, ChevronRight, Loader2, VolumeX, Volume2, Minimize2, RefreshCw, Sparkles, Heart, Camera, Plus, Trash2, Star, Square, ShieldCheck, Copy, BarChart3, Repeat } from "lucide-react";
 import logoIcon from "@/assets/logo-icon.png";
-import { api, driveImg, driveRawImg, resolveImg, type ProgramaTV, type Artist, type RedCarpetPost, type EnquetePayload } from "@/lib/api";
+import { api, driveImg, driveRawImg, resolveImg, type ProgramaTV, type Artist, type RedCarpetPost, type EnquetePayload, type EnqueteTV } from "@/lib/api";
 import { SmartImg } from "@/components/SmartImg";
 import { getStoredLogin, isAdminLogin } from "@/components/LoginScreen";
 import { useTelegramUser } from "@/lib/telegram";
+import { CLASSE_TOQUE } from "@/lib/movimento";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import { useTvPlayer } from "@/components/EmpireTV/TvPlayerContext";
 import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, hasUnmutedThisSession } from "@/lib/tvEmbed";
 import { estaNoFim, pertoDoTopo, decidirAoChegar } from "@/lib/tvChatRolagem";
 import { useArrastarParaResponder } from "@/hooks/useArrastarParaResponder";
+import { useBeta } from "@/hooks/useBeta";
+import { ALTURA_FILEIRA_PX, ATRIBUTO_TELA_FIXA, fileiraDaRota } from "@/lib/casca/abas";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { useEnquetesTV, ENQ_PREFIX, ENQRES_PREFIX, type EnquetesTV } from "@/components/EmpireTV/useEnquetesTV";
@@ -22,6 +25,15 @@ import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
 import { NovaEnqueteSheet, MARCA_NOVA_ENQUETE } from "@/components/EmpireTV/NovaEnqueteSheet";
 import { marcarSalaAtiva, salaDaUrl, recargaPendente, aoMudarRecargaPendente, atualizarAgora, DURACAO_AVISO_MS } from "@/lib/salaAtiva";
+import { SalaBeta, type PecasSala } from "@/components/EmpireTV/beta/SalaBeta";
+import { AbaEmpireTV } from "@/components/EmpireTV/beta/AbaEmpireTV";
+import { RedCarpetCarousel } from "@/components/EmpireTV/RedCarpetCarousel";
+import { RedCarpetCarouselBeta } from "@/components/EmpireTV/beta/RedCarpetCarouselBeta";
+import { useMediaQuery, useVisualViewport } from "@/hooks/useViewport";
+import { GIF_PREFIX, VIDEO_GIF_PREFIX, RC_ARRIVAL_PREFIX, colorFor } from "@/lib/tv/chatTexto";
+import { enviarMensagemChat } from "@/lib/tv/enviarChat";
+import { renderFormattedText, LazyGifVideo, ComposerChat } from "@/components/EmpireTV/ChatPecas";
+import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
 
 
 export const Route = createFileRoute("/tv")({
@@ -31,10 +43,12 @@ export const Route = createFileRoute("/tv")({
       { name: "description", content: "Empire TV — transmissões ao vivo do Empire." },
     ],
   }),
-  // `?sala={id}`: a sala aberta fica no endereço, então qualquer recarga
-  // (atualização ou o navegador esvaziando a aba por memória) volta direto
-  // pra mesma sala em vez de cair no menu. O roteador lê `?sala=123` como
-  // número (JSON), por isso aceita os dois.
+  // `?sala=ao-vivo`: a sala (fixa, fase 1d) aberta fica no endereço, então
+  // qualquer recarga (atualização ou o navegador esvaziando a aba por
+  // memória) volta direto pra sala em vez de cair no menu. Links antigos
+  // `?sala={id}` também abrem a sala fixa (o endereço é trocado para
+  // `?sala=ao-vivo`). O roteador lê `?sala=123` como número (JSON), por isso
+  // aceita os dois.
   validateSearch: (search: Record<string, unknown>): { sala?: string } => {
     const v = search.sala;
     if (typeof v === "number" && Number.isFinite(v)) return { sala: String(v) };
@@ -44,7 +58,7 @@ export const Route = createFileRoute("/tv")({
   component: TvPage,
 });
 
-// Entrada da sala no histórico: `?sala={id}` + a marca `tvSala` no state.
+// Entrada da sala no histórico: `?sala=ao-vivo` + a marca `tvSala` no state.
 // Entrar pelo menu EMPURRA essa entrada (voltar fecha a sala e mostra o
 // menu); vindo do mini player de outra tela, ela SUBSTITUI a entrada /tv
 // recém-aberta. As marcas do modo deitado (B4) e do menu da mensagem (B3)
@@ -145,27 +159,6 @@ interface ChatMessage {
   pending?: boolean;
 }
 
-// *negrito* e _itálico_ (estilo Telegram) — renderiza em partes, sem HTML cru.
-function renderFormattedText(text: string) {
-  const parts = text.split(/(\*[^*\n]+\*|_[^_\n]+_)/g);
-  return parts.map((part, i) => {
-    if (part.length > 2 && part.startsWith("*") && part.endsWith("*")) {
-      return <strong key={i}>{part.slice(1, -1)}</strong>;
-    }
-    if (part.length > 2 && part.startsWith("_") && part.endsWith("_")) {
-      return <em key={i}>{part.slice(1, -1)}</em>;
-    }
-    return <span key={i}>{part}</span>;
-  });
-}
-
-// Mensagens de GIF/sticker guardam só um marcador + a URL do Drive no
-// campo de texto (sem mudar o schema da tabela de novo). Celulares muitas
-// vezes salvam "GIFs" na galeria como vídeo de verdade (mp4/mov) em vez de
-// .gif — por isso existe também o prefixo de vídeo (renderiza <video> em
-// loop mudo em vez de <img>).
-const GIF_PREFIX = "GIF::";
-const VIDEO_GIF_PREFIX = "VIDGIF::";
 
 type HomeTab = "home" | "arquivo" | "grade";
 type WatchTab = "chat" | "redcarpet" | "enquetes" | "participantes" | "sobre";
@@ -184,98 +177,15 @@ function temRedCarpet(programa: Programa) {
   return norm === RED_CARPET_TIPO_EVENTO;
 }
 
-// Prefixo usado na mensagem de sistema do Chat quando um look é publicado no
-// Red Carpet — carrega o postId (pra navegar direto até ele) e o nome exato
-// da sala (coluna "Programa" da Agenda_TV, ex: "Testes RC"), não um texto
-// genérico. Formato: RC_ARRIVAL::postId::Nome do artista::Nome do programa
-const RC_ARRIVAL_PREFIX = "RC_ARRIVAL::";
-
-// Insere direto na mesma tabela Supabase que o ChatPanel já escuta em tempo
-// real (tv_chat_messages) — não precisa de nenhuma referência ao ChatPanel
-// montado, então funciona mesmo publicando a partir da aba Red Carpet.
-async function sendRedCarpetArrivalMessage(programaId: string, postId: string, artistaNome: string, programaTitulo: string, artistaFoto?: string) {
-  try {
-    const { supabase } = await import("@/integrations/supabase/client");
-    await supabase.from("tv_chat_messages").insert({
-      programa_id: programaId,
-      user_name: artistaNome.slice(0, 60),
-      user_id: null,
-      user_photo: artistaFoto || null,
-      text: `${RC_ARRIVAL_PREFIX}${postId}::${artistaNome}::${programaTitulo}`.slice(0, 500),
-      reply_to: null,
-    });
-  } catch (err) {
-    console.warn("[sendRedCarpetArrivalMessage] Falha ao avisar no chat:", err);
-  }
-}
-
-const NAME_COLORS = [
-  "text-rose-400", "text-amber-400", "text-emerald-400", "text-sky-400",
-  "text-violet-400", "text-pink-400", "text-orange-400", "text-teal-400",
-];
-
-function colorFor(name: string) {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return NAME_COLORS[h % NAME_COLORS.length];
-}
 
 // Teto de mensagens buscadas no histórico inicial e mantidas na lista ao
 // vivo do Chat — sem isso, uma sala com muito fluxo (principalmente com
 // GIFs em vídeo, que cada um vira um <video> decodificando e tocando em
 // loop) acumulava centenas de nós no DOM até travar o app/esquentar o
-// aparelho. Ver LazyGifVideo abaixo pra mitigação complementar.
+// aparelho. Ver LazyGifVideo (components/EmpireTV/ChatPecas.tsx) pra mitigação complementar.
 const CHAT_HISTORY_LIMIT = 150;
 const MAX_LIVE_MESSAGES = 150;
 
-// Vídeo-GIF que só decodifica/toca quando está perto/dentro da tela —
-// antes, TODO vídeo da lista tinha autoPlay+loop incondicional, então uma
-// sala com vários GIFs em vídeo mantinha dezenas deles tocando ao mesmo
-// tempo, sobrecarregando o aparelho. Fora da tela, além de pausar, SOLTA o
-// `src` (removeAttribute + load) pra liberar o vídeo decodificado da
-// memória — no iPhone a aba da transmissão era descartada pelo navegador
-// (tela cinza/preta) com o iframe da Kick + chat cheio de GIFs. A altura
-// atual fica travada enquanto está solto, pra lista não pular.
-function LazyGifVideo({ src }: { src: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      el.src = src;
-      el.play().catch(() => {});
-      return;
-    }
-    const aoCarregar = () => {
-      el.style.height = "";
-    };
-    el.addEventListener("loadeddata", aoCarregar);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          if (el.getAttribute("src") !== src) el.src = src;
-          el.play().catch(() => {});
-        } else if (el.getAttribute("src")) {
-          el.pause();
-          const h = el.offsetHeight;
-          if (h > 0) el.style.height = `${h}px`;
-          el.removeAttribute("src");
-          el.load();
-        }
-      },
-      { rootMargin: "200px 0px" },
-    );
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      el.removeEventListener("loadeddata", aoCarregar);
-      el.pause();
-      el.removeAttribute("src");
-      el.load();
-    };
-  }, [src]);
-  return <video ref={ref} muted loop playsInline preload="metadata" className="w-full h-auto block min-h-[96px]" />;
-}
 
 // Recarga adiada pela sala (salaAtiva.ts): depois que o aviso some, fica um
 // botão pequeno "Atualizar" na sala até a recarga acontecer.
@@ -297,7 +207,7 @@ function BotaoAtualizarPendente({ sobreVideo = false }: { sobreVideo?: boolean }
       type="button"
       onClick={atualizarAgora}
       className={`min-h-[40px] px-3 min-w-0 shrink-0 max-w-[45%] rounded-full border text-[12px] font-semibold flex items-center gap-1.5 active:scale-95 transition ${
-        sobreVideo ? "bg-black/60 backdrop-blur text-white border-white/20" : "bg-primary/15 border-primary/40 text-primary"
+        sobreVideo ? "bg-veu-60 backdrop-blur text-texto-sobre-midia border-linha-4" : "bg-primary/15 border-primary/40 text-primary"
       }`}
       aria-label="Nova versão disponível — atualizar agora"
       title="Nova versão disponível — atualizar agora"
@@ -317,14 +227,20 @@ function parseProgramDate(p: Programa): Date | null {
 }
 
 function TvPage() {
-  const { watching, floating, open: setWatching, minimize, restore, close: stopWatching, updateWatching } = useTvPlayer();
+  const { watching, floating, open: setWatching, minimize, restore, close: stopWatching, updateWatching, setSalaAoVivo } = useTvPlayer();
   const { sala } = Route.useSearch();
   const [programasRaw, setProgramasRaw] = useState<Programa[]>([]);
+  // Sala fixa (fase 1d): programa no ar (ou o próximo), decidido pelo servidor.
+  const [salaAtual, setSalaAtual] = useState<SalaAtual | null>(null);
   const [loading, setLoading] = useState(true);
   // true depois da primeira resposta OK da grade (falha de rede não conta:
   // a sala pedida no endereço espera a próxima tentativa).
   const [gradeCarregada, setGradeCarregada] = useState(false);
-  const [liveChannels, setLiveChannels] = useState<Record<string, { viewers?: number; title?: string; playbackUrl?: string }>>({});
+  const [liveChannels, setLiveChannels] = useState<CanaisKick>({});
+  // Beta (aba Empire TV): a grade falhou na última tentativa (erro só aparece
+  // sem nada carregado) e "Tentar de novo" reinicia a leitura.
+  const [gradeFalhou, setGradeFalhou] = useState(false);
+  const [tentativaGrade, setTentativaGrade] = useState(0);
 
   // Recarrega a grade periodicamente — antes buscava só uma vez ao abrir a
   // tela, então marcar uma transmissão como "ao vivo" na planilha (pra
@@ -342,14 +258,13 @@ function TvPage() {
     const load = () => {
       api.listarProgramasTVComKick()
         .then((r) => {
+          if (alive) setGradeFalhou(!r.ok);
           if (!alive || !r.ok) return;
           setProgramasRaw(r.programas);
+          setSalaAtual((ant) => (JSON.stringify(ant) === JSON.stringify(r.sala) ? ant : r.sala));
           setGradeCarregada(true);
           // Detecta ao vivo direto pela API do Kick (fonte da verdade).
-          const next: Record<string, { viewers?: number; title?: string; playbackUrl?: string }> = {};
-          for (const [ch, k] of Object.entries(r.kick))
-            if (k?.live) next[ch.toLowerCase()] = { viewers: k.viewers, title: k.title, playbackUrl: k.playbackUrl || undefined };
-          setLiveChannels(next);
+          setLiveChannels(canaisKickAoVivo(r.kick));
         })
         .catch(() => {})
         .finally(() => alive && setLoading(false));
@@ -357,40 +272,32 @@ function TvPage() {
     load();
     const id = setInterval(load, naSala ? 60_000 : 12_000);
     return () => { alive = false; clearInterval(id); };
-  }, [naSala]);
+  }, [naSala, tentativaGrade]);
 
   // Mescla: força ao_vivo=true (e tira finalizado) para qualquer programa cujo canal Kick esteja ao vivo agora.
-  const programas = useMemo<Programa[]>(() => {
-    return programasRaw.map((p) => {
-      const slug = kickChannelFromUrl(p.stream_url);
-      const live = slug ? liveChannels[slug.toLowerCase()] : undefined;
-      if (!live) return p;
-      return {
-        ...p,
-        ao_vivo: true,
-        finalizado: false,
-        espectadores: live.viewers ?? p.espectadores,
-        ...(live.playbackUrl ? { kick_hls: live.playbackUrl } : {}),
-      };
-    });
-  }, [programasRaw, liveChannels]);
+  const programas = useMemo<Programa[]>(() => mesclarKick(programasRaw, liveChannels), [programasRaw, liveChannels]);
 
-  // Mantém o programa em exibição sincronizado quando o status ao vivo muda.
+  // Programa que a sala fixa mostra agora (no ar ou o próximo).
+  const programaSala = useMemo(() => programaDaSala(programas, salaAtual), [programas, salaAtual]);
+  const programaSalaRef = useRef(programaSala);
+  programaSalaRef.current = programaSala;
+
+  // Presença só com programa no ar (o tracker fica no TvPlayerProvider).
+  const salaAoVivo = !!salaAtual?.aoVivo;
+  useEffect(() => {
+    if (gradeCarregada) setSalaAoVivo(salaAoVivo);
+  }, [gradeCarregada, salaAoVivo, setSalaAoVivo]);
+
+  // Mantém o programa em exibição sincronizado: troca para o programa atual
+  // da sala quando o servidor muda de programa (o chat não remonta — ele usa
+  // a chave fixa) e acompanha o status ao vivo/espectadores.
   useEffect(() => {
     if (!watching) return;
-    const updated = programas.find((p) => p.id === watching.id);
-    if (
-      updated &&
-      (updated.ao_vivo !== watching.ao_vivo ||
-        updated.espectadores !== watching.espectadores ||
-        // Vídeo do player do app: só quando chega pela 1ª vez (o link muda a
-        // cada checagem e o player não precisa de cada versão).
-        (!!updated.kick_hls && !watching.kick_hls))
-    ) {
-      updateWatching(updated);
-    }
+    const updated = programaSala ?? programas.find((p) => p.id === watching.id);
+    // Vídeo do player do app: só quando chega pela 1ª vez (ver precisaAtualizar).
+    if (updated && precisaAtualizar(watching, updated)) updateWatching(updated);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [programas]);
+  }, [programas, programaSala]);
 
   // Voltar pra /tv com o player minimizado (ex.: veio de outra aba do app
   // enquanto assistia) já restaura a tela cheia, sem precisar tocar na
@@ -400,8 +307,8 @@ function TvPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ---- Sala no endereço (?sala={id}) ----
-  const salaNaTela = watching && !floating ? String(watching.id) : null;
+  // ---- Sala no endereço (?sala=ao-vivo) ----
+  const salaNaTela = watching && !floating ? SALA_PARAM : null;
   const salaNaTelaRef = useRef(salaNaTela);
   salaNaTelaRef.current = salaNaTela;
 
@@ -419,41 +326,52 @@ function TvPage() {
   // chegou de outra tela com a sala já aberta (mini player expandido) →
   // SUBSTITUI a entrada /tv que acabou de abrir. Layout effect: roda antes
   // do WatchView empurrar a marca do modo deitado.
+  // Endereço com um `?sala=` antigo (`?sala=7`): é a entrada da sala, só
+  // troca para `?sala=ao-vivo` (substitui, sem entrada nova).
   const modoEntradaRef = useRef<"push" | "replace">(watching ? "replace" : "push");
   useLayoutEffect(() => {
     if (!salaNaTela) return;
     const modo = modoEntradaRef.current;
     modoEntradaRef.current = "push";
-    if (salaDaUrl(window.location.search) === salaNaTela) return;
-    if (modo === "push") empurrarEntradaDaSala(salaNaTela);
+    const naUrl = salaDaUrl(window.location.search);
+    if (naUrl === salaNaTela) return;
+    if (modo === "push" && !naUrl) empurrarEntradaDaSala(salaNaTela);
     else trocarSalaNaUrl(salaNaTela);
   }, [salaNaTela]);
 
-  const abrirPeloId = (id: string): boolean => {
-    if (watching && String(watching.id) === id) {
+  // Abre a sala fixa (qualquer id pedido — link antigo, cartão da grade —
+  // leva à mesma sala, que mostra o programa atual).
+  const abrirSala = (): boolean => {
+    if (watching) {
       restore();
       return true;
     }
-    const p = programas.find((x) => String(x.id) === id);
+    const p = programaSalaRef.current;
     if (!p) return false;
     setWatching(p);
     return true;
   };
-  const abrirPeloIdRef = useRef(abrirPeloId);
-  abrirPeloIdRef.current = abrirPeloId;
+  const abrirSalaRef = useRef(abrirSala);
+  abrirSalaRef.current = abrirSala;
 
   // Pedido vindo do endereço ao abrir a tela (ex.: depois de uma recarga):
   // entra direto nessa sala assim que a grade carrega, sem entrada nova; se
   // não achar, fica no menu e tira o parâmetro.
-  const salaPedidaRef = useRef<string | null>(sala ?? null);
+  const salaPedidaRef = useRef<string | null>(normalizarSalaDaUrl(sala));
+  // Link antigo (`?sala=7`, `?sala=row_12`): o endereço já vira `?sala=ao-vivo`
+  // na mesma entrada, antes de a grade chegar.
+  useLayoutEffect(() => {
+    const naUrl = salaDaUrl(window.location.search);
+    if (naUrl && naUrl !== SALA_PARAM) trocarSalaNaUrl(SALA_PARAM);
+  }, []);
   useEffect(() => {
     const pedida = salaPedidaRef.current;
     if (!pedida || !gradeCarregada) return;
     salaPedidaRef.current = null;
     if (salaNaTela === pedida) return;
-    if (!abrirPeloId(pedida) && !salaNaTela) trocarSalaNaUrl(null);
+    if (!abrirSala() && !salaNaTela) trocarSalaNaUrl(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gradeCarregada, programas]);
+  }, [gradeCarregada, programas, programaSala]);
 
   // Voltar/avançar do celular ou navegador:
   // - saiu da entrada da sala (endereço sem o id dela) → fecha a sala e o
@@ -466,16 +384,16 @@ function TvPage() {
     const onPop = () => {
       if (!naRotaTv()) return;
       if (entradaDeOverlayDaSala()) return;
-      const naUrl = salaDaUrl(window.location.search);
+      const naUrl = normalizarSalaDaUrl(salaDaUrl(window.location.search));
       const naTela = salaNaTelaRef.current;
       if (naTela && naUrl !== naTela) {
         salaNaTelaRef.current = null;
-        if (naUrl && abrirPeloIdRef.current(naUrl)) return;
+        if (naUrl && abrirSalaRef.current()) return;
         stopWatching();
         return;
       }
       if (!naTela && naUrl && !salaPedidaRef.current) {
-        if (!abrirPeloIdRef.current(naUrl)) trocarSalaNaUrl(null);
+        if (!abrirSalaRef.current()) trocarSalaNaUrl(null);
       }
     };
     window.addEventListener("popstate", onPop);
@@ -510,16 +428,64 @@ function TvPage() {
     });
   };
 
+  // No Beta a fileira do Início (ALTURA_FILEIRA_PX, no #app-scroll) fica acima
+  // da tela fixa — só quando ela aparece (com ?sala= a fileira some).
+  const buscaTv = Route.useSearch();
+  const betaTv = useBeta().estado.versao === "beta";
+  const comFileira = betaTv && fileiraDaRota("/tv", buscaTv) === "inicio";
+  const alturaFileira = comFileira ? ` + ${ALTURA_FILEIRA_PX}px` : "";
   return (
     <div
-      className={`fixed inset-0 bg-background text-foreground overflow-hidden transition-all ${
-        watching && !floating ? "z-[70]" : "top-[calc(4rem+env(safe-area-inset-top))] bottom-[calc(4rem+env(safe-area-inset-bottom))]"
+      // Beta: esta tela fixa é a própria TV (deslizar entre as abas do Início vale aqui).
+      {...(betaTv ? { [ATRIBUTO_TELA_FIXA]: "" } : {})}
+      // Sala do Beta: esta camada não pinta nem pega toques; a sala se posiciona
+      // dentro dela (no computador/tablet, ao lado do trilho da casca).
+      className={`fixed inset-0 ${watching && !floating && betaTv ? "pointer-events-none" : "bg-background"} text-foreground overflow-hidden transition-all ${
+        watching && !floating ? "z-[70]" : ""
       }`}
+      style={
+        watching && !floating
+          ? undefined
+          : { top: `calc(var(--casca-tela-topo)${alturaFileira})`, bottom: "var(--casca-tela-baixo)", left: "var(--casca-esquerda)" }
+      }
     >
-      {watching && !floating ? (
-        <WatchView programa={watching} onBack={sairDaSala} onMinimize={minimizarSala} />
+      {watching && !floating && betaTv ? (
+        // Beta (fase 1d, G4): sala nova; a versão anterior segue no WatchView.
+        <SalaBeta
+          programa={watching}
+          sala={salaAtual}
+          proximo={salaAtual && !salaAtual.aoVivo && !canalKickAoVivo(watching, liveChannels) ? salaAtual.proximo : null}
+          onMinimizar={minimizarSala}
+          onSair={sairDaSala}
+          pecas={PECAS_SALA}
+        />
+      ) : watching && !floating ? (
+        <WatchView
+          programa={watching}
+          // "Próximo: …" só sem programa no ar E sem o canal da Kick dele ao
+          // vivo; com a Kick no ar o vídeo aparece (sem presença: salaAoVivo).
+          proximo={salaAtual && !salaAtual.aoVivo && !canalKickAoVivo(watching, liveChannels) ? salaAtual.proximo : null}
+          onBack={sairDaSala}
+          onMinimize={minimizarSala}
+        />
       ) : (
-        <BrowseView programas={programas} loading={loading} onPlay={setWatching} />
+        // Toda abertura da grade (cartão, "Assistir", trilho do topo) abre a
+        // sala fixa. Sem a `sala` do servidor (não deveria acontecer), abre o
+        // programa tocado como antes.
+        betaTv ? (
+          // Beta (fase 1d, G6): aba Início › Empire TV (sala, calendário e Red Carpet).
+          <AbaEmpireTV
+            programas={programas}
+            sala={salaAtual}
+            programaSala={programaSala}
+            carregando={loading}
+            erro={gradeFalhou && !gradeCarregada}
+            onTentarDeNovo={() => { setLoading(true); setTentativaGrade((n) => n + 1); }}
+            onEntrar={() => { abrirSala(); }}
+          />
+        ) : (
+          <BrowseView programas={programas} loading={loading} onPlay={(p) => { if (!abrirSala()) setWatching(p); }} />
+        )
       )}
     </div>
   );
@@ -664,7 +630,7 @@ function TwitchRail({
           <div className="mt-3 border-t border-border/60 pt-3 flex-1 overflow-y-auto">
             {expanded && (
               <div className="px-3 mb-2 text-[10px] uppercase tracking-widest font-black text-muted-foreground flex items-center gap-1.5">
-                <Radio className="size-3 text-red-400 animate-pulse" /> No ar
+                <Radio className="size-3 text-texto-vermelho-400 animate-pulse" /> No ar
               </div>
             )}
             <div className="flex flex-col gap-0.5">
@@ -685,7 +651,7 @@ function TwitchRail({
                   {expanded && (
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold truncate">{p.titulo}</div>
-                      <div className="text-[10px] text-red-400 flex items-center gap-1"><span className="size-1.5 rounded-full bg-red-500 animate-pulse" /> ao vivo</div>
+                      <div className="text-[10px] text-texto-vermelho-400 flex items-center gap-1"><span className="size-1.5 rounded-full bg-fundo-vermelho-500 animate-pulse" /> ao vivo</div>
                     </div>
                   )}
                 </button>
@@ -724,10 +690,10 @@ function HomeTabView({
 
   const badge =
     featuredKind === "live"
-      ? { cls: "bg-red-500/20 text-red-400", icon: <Radio className="size-3 animate-pulse" />, label: "AO VIVO" }
+      ? { cls: "bg-fundo-vermelho-500-20 text-texto-vermelho-400", icon: <Radio className="size-3 animate-pulse" />, label: "AO VIVO" }
       : featuredKind === "next"
-      ? { cls: "bg-amber-500/20 text-amber-400", icon: <Clock className="size-3" />, label: "PRÓXIMA ATRAÇÃO" }
-      : { cls: "bg-zinc-500/20 text-zinc-300", icon: <Archive className="size-3" />, label: "EM CATÁLOGO" };
+      ? { cls: "bg-fundo-ambar-500-20 text-texto-ambar-400", icon: <Clock className="size-3" />, label: "PRÓXIMA ATRAÇÃO" }
+      : { cls: "bg-fundo-zinco-500-20 text-texto-zinco-300", icon: <Archive className="size-3" />, label: "EM CATÁLOGO" };
 
   return (
     <>
@@ -820,7 +786,7 @@ function ProgramRow({ title, programas, onPlay, showSchedule, emptyText }: {
             type="button"
             onClick={() => scrollBy(-1)}
             aria-label="Anterior"
-            className={`hidden sm:flex absolute left-1 top-1/2 -translate-y-1/2 z-20 size-9 rounded-full items-center justify-center border border-white/10 bg-background/60 backdrop-blur-md text-foreground shadow-lg transition-all ${canLeft ? "opacity-0 group-hover/row:opacity-100" : "opacity-0 pointer-events-none"} hover:bg-background/80 hover:scale-105`}
+            className={`hidden sm:flex absolute left-1 top-1/2 -translate-y-1/2 z-20 size-9 rounded-full items-center justify-center border border-linha bg-background/60 backdrop-blur-md text-foreground shadow-lg transition-all ${canLeft ? "opacity-0 group-hover/row:opacity-100" : "opacity-0 pointer-events-none"} hover:bg-background/80 hover:scale-105`}
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -829,7 +795,7 @@ function ProgramRow({ title, programas, onPlay, showSchedule, emptyText }: {
             type="button"
             onClick={() => scrollBy(1)}
             aria-label="Próximo"
-            className={`hidden sm:flex absolute right-1 top-1/2 -translate-y-1/2 z-20 size-9 rounded-full items-center justify-center border border-white/10 bg-background/60 backdrop-blur-md text-foreground shadow-lg transition-all ${canRight ? "opacity-0 group-hover/row:opacity-100" : "opacity-0 pointer-events-none"} hover:bg-background/80 hover:scale-105`}
+            className={`hidden sm:flex absolute right-1 top-1/2 -translate-y-1/2 z-20 size-9 rounded-full items-center justify-center border border-linha bg-background/60 backdrop-blur-md text-foreground shadow-lg transition-all ${canRight ? "opacity-0 group-hover/row:opacity-100" : "opacity-0 pointer-events-none"} hover:bg-background/80 hover:scale-105`}
           >
             <ChevronRight className="size-5" />
           </button>
@@ -847,12 +813,12 @@ function ProgramRow({ title, programas, onPlay, showSchedule, emptyText }: {
                     <div className="w-full h-full bg-gradient-to-br from-primary/20 to-muted" />
                   )}
                   {p.ao_vivo && (
-                    <span className="absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px] font-bold">
+                    <span className="absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-fundo-vermelho-500 text-texto-sobre-midia text-[10px] font-bold">
                       <Radio className="size-2.5" /> LIVE
                     </span>
                   )}
                   {showSchedule && p.data_inicio && (
-                    <span className="absolute top-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-semibold">
+                    <span className="absolute top-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-veu-60 text-texto-sobre-midia text-[10px] font-semibold">
                       <Calendar className="size-2.5" /> {p.data_inicio}
                     </span>
                   )}
@@ -893,39 +859,7 @@ function GradeFull({ programas, onPlay, loading }: { programas: Programa[]; onPl
 }
 
 function ArquivoFull({ finalizados, loading }: { finalizados: Programa[]; loading: boolean }) {
-  const [chatByPrograma, setChatByPrograma] = useState<Map<string, number>>(new Map());
-  const [loadChat, setLoadChat] = useState(true);
-  const idsKey = useMemo(() => finalizados.map((p) => p.id).join(","), [finalizados]);
-
-  // Total de mensagens por programa direto do chat real (Supabase) — a
-  // aba "Agenda_TV" antiga (listar_arquivo_tv) nunca é mais escrita desde
-  // que o chat virou realtime, então usar ela aqui mostraria sempre 0.
-  useEffect(() => {
-    let alive = true;
-    const ids = finalizados.map((p) => p.id).filter(Boolean);
-    if (ids.length === 0) {
-      setChatByPrograma(new Map());
-      setLoadChat(false);
-      return;
-    }
-    setLoadChat(true);
-    (async () => {
-      const { supabase } = await import("@/integrations/supabase/client");
-      const { data } = await supabase
-        .from("tv_chat_messages")
-        .select("programa_id")
-        .in("programa_id", ids)
-        .limit(20000);
-      if (!alive) return;
-      const m = new Map<string, number>();
-      for (const r of data || []) m.set(r.programa_id, (m.get(r.programa_id) || 0) + 1);
-      setChatByPrograma(m);
-    })()
-      .catch(() => {})
-      .finally(() => alive && setLoadChat(false));
-    return () => { alive = false; };
-  }, [idsKey]);
-
+  // Sem contagem de mensagens por programa: o chat é um só (sala fixa, fase 1d).
   if (loading && finalizados.length === 0) return <div className="p-6 text-sm text-muted-foreground">Carregando...</div>;
   if (finalizados.length === 0) return <div className="p-6 text-sm text-muted-foreground italic">Sem transmissões finalizadas.</div>;
   return (
@@ -941,14 +875,10 @@ function ArquivoFull({ finalizados, loading }: { finalizados: Programa[]; loadin
             <div className="text-xs text-muted-foreground truncate">{p.subtitulo || p.categoria}</div>
             <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
               <span className="flex items-center gap-1"><Calendar className="size-3" /> {p.data_inicio}</span>
-              {chatByPrograma.has(p.id) && (
-                <span className="flex items-center gap-1"><MessageSquare className="size-3" /> {chatByPrograma.get(p.id)} msgs</span>
-              )}
             </div>
           </div>
         </div>
       ))}
-      {loadChat && <div className="text-[11px] text-muted-foreground mt-2">Carregando chats arquivados...</div>}
     </div>
   );
 }
@@ -964,46 +894,17 @@ function ArquivoFull({ finalizados, loading }: { finalizados: Programa[]; loadin
 // é UMA árvore só nos três modos (celular em pé, celular deitado, tela larga)
 // e só as classes mudam — assim girar o celular não recria o iframe (a
 // transmissão não recarrega nem volta a ficar muda).
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    setMatches(mq.matches);
-    const onChange = () => setMatches(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [query]);
-  return matches;
-}
-
-// Acompanha window.visualViewport (altura visível de verdade + quanto a
-// página foi "panada" pra cima) — usado pra manter vídeo/cabeçalho
-// realmente visíveis quando o teclado abre no iOS Safari. position:fixed/
-// absolute sozinhos não bastam: no iOS, focar um campo às vezes PANA a
-// página (desloca tudo pra cima, inclusive elementos fixed) em vez de
-// encolher a viewport, e como visualViewport.height/offsetTop refletem
-// exatamente a área visível a qualquer momento, corrigir com base neles
-// funciona nos dois comportamentos (resize OU pan), sem adivinhar qual
-// o navegador vai escolher.
-function useVisualViewport() {
-  const [vv, setVv] = useState<{ height: number; offsetTop: number } | null>(null);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const update = () => setVv({ height: viewport.height, offsetTop: viewport.offsetTop });
-    update();
-    viewport.addEventListener("resize", update);
-    viewport.addEventListener("scroll", update);
-    return () => {
-      viewport.removeEventListener("resize", update);
-      viewport.removeEventListener("scroll", update);
-    };
-  }, []);
-  return vv;
-}
+// `useMediaQuery` e `useVisualViewport` ficam em src/hooks/useViewport.ts
+// (a sala do Beta usa os mesmos).
 
 // ---------- WatchView (chat + participantes + sobre) ----------
-function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBack: () => void; onMinimize: () => void }) {
+function WatchView({ programa, proximo, onBack, onMinimize }: {
+  programa: Programa;
+  /** Sala fixa sem nada no ar: o próximo programa (no lugar do vídeo). null = há programa no ar. */
+  proximo: SalaAtual["proximo"];
+  onBack: () => void;
+  onMinimize: () => void;
+}) {
   // Identidade vem só do login próprio (aba Usuários) — sem depender do
   // Telegram pra nada.
   const login = getStoredLogin();
@@ -1135,7 +1036,14 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
   // postId destacado quando a pessoa clica no aviso "chegou ao Programa" no
   // Chat — RedCarpetPanel usa isso pra rolar/realçar o look em questão.
   const [highlightPostId, setHighlightPostId] = useState<string | null>(null);
-  const openRedCarpetPost = (postId: string) => {
+  // Sala fixa: o programa muda sozinho; o novo sem Red Carpet volta ao Chat.
+  const comRedCarpet = temRedCarpet(programa);
+  useEffect(() => {
+    if (!comRedCarpet) setTab((t) => (t === "redcarpet" ? "chat" : t));
+  }, [comRedCarpet]);
+  // Aviso antigo (de outro programa, ou programa sem Red Carpet): não faz nada.
+  const openRedCarpetPost = (postId: string, nomePrograma?: string) => {
+    if (!comRedCarpet || (nomePrograma && nomePrograma !== programa.titulo)) return;
     setHighlightPostId(postId);
     setTab("redcarpet");
   };
@@ -1173,9 +1081,11 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
     setUnmutedOnce(true);
     iframeRef.current = forceUnmuteIframe(el);
   };
+  // Sala fixa: trocar de programa no mesmo canal não recria o player — só
+  // uma transmissão (canal) diferente volta a pedir o toque do som.
   useEffect(() => {
     setUnmutedOnce(false);
-  }, [programa.id]);
+  }, [programa.stream_url]);
 
   // Player do app (HLS da Kick, som com um toque) x player embutido da Kick.
   // O link do vídeo fica guardado depois da 1ª checagem, pra uma checagem
@@ -1185,14 +1095,17 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
   useEffect(() => setPlayerModo(lerPlayerModo()), []);
   const [hlsUrl, setHlsUrl] = useState<string | null>(null);
   const [hlsFalhou, setHlsFalhou] = useState(false);
+  // Transmissão (canal) nova: começa do vídeo dela (o efeito de kick_hls
+  // abaixo não roda de novo se o link for o mesmo).
   useEffect(() => {
-    setHlsUrl(null);
+    setHlsUrl(programa.kick_hls || null);
     setHlsFalhou(false);
-  }, [programa.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [programa.stream_url]);
   useEffect(() => {
     if (programa.kick_hls) setHlsUrl(programa.kick_hls);
   }, [programa.kick_hls]);
-  const usarPlayerApp = !!hlsUrl && !!programa.ao_vivo && playerModo === "app" && !hlsFalhou;
+  const usarPlayerApp = !proximo && !!hlsUrl && !!programa.ao_vivo && playerModo === "app" && !hlsFalhou;
   const trocarPlayer = (modo: TvPlayerModo) => {
     gravarPlayerModo(modo);
     setPlayerModo(modo);
@@ -1202,7 +1115,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
     <button
       type="button"
       onClick={() => trocarPlayer(modo)}
-      className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
+      className="size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
       aria-label={modo === "kick" ? "Usar o player da Kick" : "Usar o player do app"}
       title={modo === "kick" ? "Usar o player da Kick" : "Usar o player do app"}
     >
@@ -1230,6 +1143,14 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
   const controlesVisiveis = !usarPlayerApp || controlesTocados;
 
   const player = (() => {
+    // Sala fixa sem nada no ar: no lugar do vídeo, o próximo programa.
+    if (proximo) {
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center px-4">
+          <span className="text-sm text-foreground font-semibold">{textoProximo(proximo)}</span>
+        </div>
+      );
+    }
     if (usarPlayerApp && hlsUrl) {
       return (
         <PlayerAppHls
@@ -1271,7 +1192,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
             onClick={handleUnmute}
             className={
               unmutedOnce || hasUnmutedThisSession()
-                ? "size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
+                ? "size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
                 : "min-w-0 h-10 px-1 flex items-center active:scale-95 transition"
             }
             aria-label="Ativar som"
@@ -1281,7 +1202,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
             ) : hasUnmutedThisSession() ? (
               <VolumeX className="size-[18px] shrink-0" />
             ) : (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-black/45 backdrop-blur-sm text-white text-xs font-semibold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-texto-principal text-xs font-semibold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Toque para ativar o som</span>
               </span>
@@ -1316,7 +1237,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
           ícones sem círculos escuros por cima do vídeo). */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-black/55 to-transparent transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 h-16 z-[5] bg-gradient-to-b from-veu-55 to-transparent transition-opacity duration-300 ${
           controlesVisiveis ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -1325,15 +1246,15 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
           controlesVisiveis ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
       >
-        <button onClick={onBack} className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Voltar" title="Voltar">
+        <button onClick={onBack} className="size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Voltar" title="Voltar">
           <ArrowLeft className="size-[18px] shrink-0" />
         </button>
-        <button onClick={onMinimize} className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
+        <button onClick={onMinimize} className="size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition" aria-label="Minimizar (continua tocando)" title="Minimizar — continua tocando">
           <Minimize2 className="size-[18px] shrink-0" />
         </button>
-        {programa.ao_vivo && (
-          <span className="ml-1 flex items-center gap-1 text-white text-[10px] font-bold tracking-wide shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-            <span className="size-1.5 rounded-full bg-red-500 animate-pulse shrink-0" aria-hidden="true" /> AO VIVO
+        {programa.ao_vivo && !proximo && (
+          <span className="ml-1 flex items-center gap-1 text-texto-sobre-midia text-[10px] font-bold tracking-wide shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+            <span className="size-1.5 rounded-full bg-fundo-vermelho-500 animate-pulse shrink-0" aria-hidden="true" /> AO VIVO
           </span>
         )}
       </div>
@@ -1347,7 +1268,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
 
   // Faixa fina logo abaixo do vídeo: título (toque = Sobre), quantos estão
   // assistindo e o círculo da participação.
-  const espectadores = programa.ao_vivo && programa.espectadores > 0 ? programa.espectadores : null;
+  const espectadores = programa.ao_vivo && !proximo && programa.espectadores > 0 ? programa.espectadores : null;
   const faixa = (
     <div className="flex items-center gap-2 px-2 py-1 shrink-0 min-w-0 border-b border-border/60">
       <button
@@ -1389,10 +1310,10 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
             className={`relative shrink-0 h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 ${
               active
                 ? "text-primary-foreground shadow-[0_4px_14px_-4px_var(--primary)]"
-                : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
+                : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06]"
             }`}
           >
-            {active && <span className="absolute inset-0 rounded-md bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+            {active && <span className="absolute inset-0 rounded-md bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
             <Icon className="relative z-10 size-3.5 shrink-0" /> <span className="relative z-10 whitespace-nowrap">{t.label}</span>
           </button>
         );
@@ -1454,7 +1375,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
         modo === "largo"
           ? "relative h-full min-h-0 overflow-hidden bg-background grid grid-cols-[minmax(0,1fr)_clamp(320px,34%,400px)] grid-rows-[auto_auto_auto_auto_minmax(0,1fr)]"
           : modo === "deitado"
-            ? "relative overflow-hidden bg-black flex"
+            ? "relative overflow-hidden bg-veu-100 flex"
             : "relative overflow-hidden bg-background"
       }
       style={
@@ -1473,10 +1394,10 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
       <div
         className={
           modo === "largo"
-            ? "col-start-1 row-start-1 w-full bg-black"
+            ? "col-start-1 row-start-1 w-full bg-veu-100"
             : modo === "deitado"
-              ? "relative flex-1 min-w-0 h-full bg-black"
-              : "absolute top-0 inset-x-0 z-20 bg-black"
+              ? "relative flex-1 min-w-0 h-full bg-veu-100"
+              : "absolute top-0 inset-x-0 z-20 bg-veu-100"
         }
         style={modo === "mobile" ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
       >
@@ -1527,7 +1448,7 @@ function WatchView({ programa, onBack, onMinimize }: { programa: Programa; onBac
               modo === "largo"
                 ? "col-start-2 row-start-1 row-span-5 min-h-0 min-w-0 flex flex-col border-l border-border bg-card/30"
                 : modo === "deitado"
-                  ? "dark w-[38%] shrink-0 h-full min-h-0 flex flex-col bg-black/55 text-foreground border-l border-white/10"
+                  ? "dark w-[38%] shrink-0 h-full min-h-0 flex flex-col bg-veu-55 text-foreground border-l border-linha"
                   : "flex-1 min-h-0 flex flex-col"
             }
           >
@@ -1582,6 +1503,143 @@ function LinhaMensagem({ id, className, onResponder, onMenu, children }: {
   );
 }
 
+// Ações de uma linha do chat. O ChatPanel passa SEMPRE o mesmo objeto (ver
+// `acoesMensagem`), que chama a versão mais recente de cada função — assim a
+// linha (memo) só renderiza de novo quando a própria mensagem muda, e não a
+// cada mensagem nova que chega (antes, as ~150 linhas rodavam a cada uma).
+type AcoesMensagem = {
+  responder: (m: ChatMessage) => void;
+  menu: (m: ChatMessage, pos: { x: number; y: number }) => void;
+  irPara: (id: string) => void;
+  abrirRedCarpet: (postId: string, nomePrograma?: string) => void;
+  abrirEnquete: (id: string) => void;
+};
+
+const MensagemChat = memo(function MensagemChat({ m, own, enq, acoes }: {
+  m: ChatMessage;
+  own: boolean;
+  /** Aviso de enquete (ENQ::/ENQRES::) já validado pelo ChatPanel. */
+  enq?: EnqueteTV;
+  acoes: AcoesMensagem;
+}) {
+  // Aviso de chegada no Red Carpet — pill centralizada e clicável
+  // que leva direto ao look publicado, em vez de bolha de chat comum.
+  if (m.text.startsWith(RC_ARRIVAL_PREFIX)) {
+    const partes = m.text.slice(RC_ARRIVAL_PREFIX.length).split("::");
+    const [postId, nomeArtista, nomePrograma] = [partes[0] || "", partes[1] || m.user, partes[2] || ""];
+    return (
+      <div className="flex justify-center py-1">
+        <button
+          type="button"
+          onClick={() => acoes.abrirRedCarpet(postId, nomePrograma)}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-fundo-fucsia-500-10 border border-linha-fucsia-500-30 text-[11px] font-semibold text-texto-fucsia-300 hover:bg-fundo-fucsia-500-20 active:scale-95 transition"
+        >
+          <Sparkles className="size-3" />
+          <span className="text-foreground">{nomeArtista}</span> chegou ao{nomePrograma ? ` ${nomePrograma}` : " Programa"}
+        </button>
+      </div>
+    );
+  }
+  // Avisos de enquete: uma linha só, toque abre a aba Enquetes com
+  // ela em destaque. Enquete fora da lista (id desconhecido) some.
+  // (ChatPanel já filtrou: só do bot "empire-tv" e enquete conhecida.)
+  if (enq) {
+    const fechou = m.text.startsWith(ENQRES_PREFIX);
+    return (
+      <div className="flex justify-center py-1 min-w-0">
+        <button
+          type="button"
+          onClick={() => acoes.abrirEnquete(enq.id)}
+          className={`max-w-[calc(100%-1rem)] min-w-0 flex items-center px-3 py-1.5 rounded-full border text-[11.5px] font-semibold active:scale-95 transition ${
+            fechou
+              ? "bg-fundo-ambar-500-10 border-linha-ambar-500-30 text-texto-ambar-300 hover:bg-fundo-ambar-500-20"
+              : "bg-primary/10 border-primary/30 text-primary hover:bg-primary/20"
+          }`}
+        >
+          <span className="block min-w-0 truncate">
+            {fechou ? (
+              enq.aberta ? (
+                <>🏁 Enquete encerrada · Ver resultado</>
+              ) : (
+                <>🏁 Enquete encerrada: <b className="text-foreground">{textoVencedor(enq)}</b> · Ver resultado</>
+              )
+            ) : (
+              <>📊 Enquete aberta: <b className="text-foreground">{enq.pergunta}</b> · Votar</>
+            )}
+          </span>
+        </button>
+      </div>
+    );
+  }
+  const ehMidia = m.text.startsWith(GIF_PREFIX) || m.text.startsWith(VIDEO_GIF_PREFIX);
+  return (
+    <LinhaMensagem
+      id={`tvmsg-${m.id}`}
+      className={`${own ? "bg-primary/5" : ""} ${m.pending ? "opacity-50" : ""}`}
+      onResponder={() => acoes.responder(m)}
+      onMenu={(pos) => acoes.menu(m, pos)}
+    >
+      <div className="size-6 rounded-full overflow-hidden shrink-0 bg-muted grid place-items-center mt-0.5">
+        {m.userPhoto ? (
+          <SmartImg
+            src={m.userPhoto}
+            alt=""
+            className="w-full h-full object-cover"
+            fallback={<span className={`text-[9px] font-black ${m.color}`}>{m.user.slice(0, 1).toUpperCase()}</span>}
+          />
+        ) : (
+          <span className={`text-[9px] font-black ${m.color}`}>{m.user.slice(0, 1).toUpperCase()}</span>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0 leading-snug break-words">
+        {m.reply_to && (
+          <button
+            type="button"
+            onClick={() => acoes.irPara(m.reply_to!.id)}
+            className="block w-full min-w-0 text-left mb-0.5 pl-2 py-0.5 border-l-2 border-primary/60 text-[11px] rounded-r bg-veu-10 hover:bg-veu-20 transition-colors truncate"
+          >
+            <span className="font-semibold text-primary/80">{m.reply_to.user}</span>
+            <span className="text-muted-foreground">: {m.reply_to.text.startsWith(GIF_PREFIX) || m.reply_to.text.startsWith(VIDEO_GIF_PREFIX) ? "GIF/figurinha" : m.reply_to.text}</span>
+          </button>
+        )}
+        {ehMidia ? (
+          <>
+            <span className={`block text-[13px] font-bold ${m.color}`}>{m.user}</span>
+            <div className="rounded-2xl overflow-hidden bg-muted/40 min-h-[96px] min-w-[96px] max-w-[180px] mt-0.5">
+              {m.text.startsWith(VIDEO_GIF_PREFIX) ? (
+                <LazyGifVideo src={m.text.slice(VIDEO_GIF_PREFIX.length)} />
+              ) : (
+                <img
+                  src={m.text.slice(GIF_PREFIX.length)}
+                  alt="GIF"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-auto block"
+                />
+              )}
+            </div>
+          </>
+        ) : (
+          <span className="text-[13px]">
+            <span className={`font-bold ${m.color}`}>{m.user}</span>{" "}
+            <span className="text-foreground">{renderFormattedText(m.text)}</span>
+          </span>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => acoes.responder(m)}
+        className="hidden lg:grid size-6 place-items-center rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-primary transition shrink-0"
+        aria-label="Responder"
+      >
+        <Reply className="inline size-3.5" />
+      </button>
+    </LinhaMensagem>
+  );
+});
+
 function ChatPanel({
   programaId,
   onOpenRedCarpetPost,
@@ -1592,7 +1650,7 @@ function ChatPanel({
   onFaixaEnqueteExpandida,
 }: {
   programaId: string;
-  onOpenRedCarpetPost: (postId: string) => void;
+  onOpenRedCarpetPost: (postId: string, nomePrograma?: string) => void;
   enquetes: EnquetesTV;
   isAdmin: boolean;
   onAbrirEnquete: (id: string) => void;
@@ -1600,16 +1658,9 @@ function ChatPanel({
   onFaixaEnqueteExpandida: (expandida: boolean) => void;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
-  const [sending, setSending] = useState(false);
-  const [gifPickerOpen, setGifPickerOpen] = useState(false);
-  const [gifPickerTab, setGifPickerTab] = useState<"usados" | "recentes">("usados");
-  const [gifs, setGifs] = useState<Array<{ id: string; name: string; url: string; isVideo?: boolean; usos?: number }> | null>(null);
-  const [uploadingGif, setUploadingGif] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const gifFileRef = useRef<HTMLInputElement>(null);
   // Identidade vem só do login próprio (aba Usuários) — sem Telegram.
   const login = getStoredLogin();
   const displayName = login?.nome || "Anônimo";
@@ -1682,7 +1733,7 @@ function ChatPanel({
       const { data } = await supabase
         .from("tv_chat_messages")
         .select("id,user_name,user_id,user_photo,text,reply_to,created_at")
-        .eq("programa_id", programaId)
+        .eq("programa_id", CHAVE_CHAT_SALA)
         .order("created_at", { ascending: false })
         .limit(CHAT_HISTORY_LIMIT);
       if (!alive || !data) return;
@@ -1720,10 +1771,10 @@ function ChatPanel({
       }
       if (!alive) return;
       channel = supabase
-        .channel(`tv_chat_${programaId}_${Date.now()}`)
+        .channel(`tv_chat_${CHAVE_CHAT_SALA}_${Date.now()}`)
         .on(
           "postgres_changes",
-          { event: "INSERT", schema: "public", table: "tv_chat_messages", filter: `programa_id=eq.${programaId}` },
+          { event: "INSERT", schema: "public", table: "tv_chat_messages", filter: `programa_id=eq.${CHAVE_CHAT_SALA}` },
           (payload: any) => {
             const r = payload.new;
             if (
@@ -1796,7 +1847,9 @@ function ChatPanel({
         supabase.removeChannel(channel);
       })();
     };
-  }, [programaId]);
+    // Chave fixa do chat (sala fixa): o programa mudar não refaz a busca nem
+    // a subscrição — as mensagens continuam na tela.
+  }, []);
 
   const loadOlderMessages = async () => {
     if (loadingOlder || loadingOlderRef.current || !hasMoreHistory || messages.length === 0) return;
@@ -1809,7 +1862,7 @@ function ChatPanel({
       const { data, error } = await supabase
         .from("tv_chat_messages")
         .select("id,user_name,user_id,user_photo,text,reply_to,created_at")
-        .eq("programa_id", programaId)
+        .eq("programa_id", CHAVE_CHAT_SALA)
         .lt("created_at", oldestIso)
         .order("created_at", { ascending: false })
         .limit(OLDER_PAGE_SIZE);
@@ -1954,7 +2007,7 @@ function ChatPanel({
 
   const sendRaw = async (rawText: string) => {
     const payload = {
-      programa_id: programaId,
+      programa_id: CHAVE_CHAT_SALA,
       user_name: displayName.slice(0, 60),
       user_id: myId || null,
       user_photo: myPhoto || null,
@@ -1986,16 +2039,16 @@ function ChatPanel({
       },
     ]);
 
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { data, error } = await supabase
-      .from("tv_chat_messages")
-      .insert(payload)
-      .select("id,created_at")
-      .single();
-
-    if (error || !data) {
+    // Pelo servidor (sessão): o `user_id` gravado é o da sessão, nunca o do corpo.
+    let data: { id: string; created_at: string };
+    try {
+      data = await enviarMensagemChat(
+        { text: payload.text, user_name: payload.user_name, user_photo: payload.user_photo, reply_to: payload.reply_to },
+        { avisar: (msg) => toast.error(msg) },
+      );
+    } catch (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
-      throw error || new Error("Falha ao enviar mensagem.");
+      throw error;
     }
 
     // Troca o id temporário pelo definitivo assim que o servidor confirma —
@@ -2010,127 +2063,6 @@ function ChatPanel({
     });
   };
 
-  const send = async () => {
-    const t = text.trim();
-    if (!t || sending) return;
-    setSending(true);
-    setText("");
-    try {
-      await sendRaw(t);
-    } catch {
-      // restaura texto se falhar
-      setText(t);
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const openGifPicker = async () => {
-    setGifPickerOpen(true);
-    if (gifs !== null) return;
-    try {
-      const res = await fetch("/api/empire-tv/gifs");
-      const json = await res.json().catch(() => null);
-      setGifs(Array.isArray(json?.data) ? json.data : []);
-    } catch {
-      setGifs([]);
-    }
-  };
-
-  const sendGif = async (url: string, isVideo?: boolean, fileId?: string) => {
-    setGifPickerOpen(false);
-    setSending(true);
-    try {
-      await sendRaw(`${isVideo ? VIDEO_GIF_PREFIX : GIF_PREFIX}${url}`);
-      // Conta uso de verdade (não só quando o seletor é aberto) — base do
-      // ranking "Mais usados". Fire-and-forget: nunca atrasa nem bloqueia o
-      // envio da mensagem por causa da contagem.
-      const id = fileId || url.match(/[?&]id=([\w-]+)/)?.[1];
-      if (id) {
-        // Atualiza o contador local na hora (otimista) — sem isso, a lista
-        // já carregada na memória (gifs !== null evita reconsultar a API
-        // toda vez que o seletor reabre) nunca refletia o novo uso, e dois
-        // envios seguidos do mesmo GIF não mudavam a ordem em "Mais usados"
-        // até a aba ser fechada/reaberta de verdade (confirmado ao vivo).
-        setGifs((prev) =>
-          prev ? prev.map((g) => (g.id === id ? { ...g, usos: (g.usos || 0) + 1 } : g)) : prev,
-        );
-        fetch("/api/empire-tv/gifs/usar", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileId: id }),
-        }).catch(() => {});
-      }
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const uploadGif = async (file: File) => {
-    if (uploadingGif) return;
-    setUploadingGif(true);
-    try {
-      const isVideo = file.type.startsWith("video/");
-      const base64Data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-      const res = await fetch("/api/gestao/upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: file.name,
-          mimeType: file.type || "image/gif",
-          base64Data,
-          folderType: "tvChatGifs",
-        }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || json?.success === false) {
-        console.error("[uploadGif] Falha no upload:", json?.error || res.status);
-        return;
-      }
-      const driveUrl = json?.data?.fileUrl;
-      const match = typeof driveUrl === "string" ? driveUrl.match(/\/d\/([\w-]+)/) : null;
-      // Proxy autenticado (não o link direto do Drive, que não é hotlinkável
-      // e faz o GIF aparecer como link quebrado pra alguns jogadores).
-      const thumbUrl = match ? `/api/media/image?id=${match[1]}` : driveUrl;
-      if (thumbUrl) {
-        setGifs((prev) => [
-          { id: match?.[1] || String(Date.now()), name: file.name, url: thumbUrl, isVideo },
-          ...(prev || []),
-        ]);
-        await sendGif(thumbUrl, isVideo);
-      }
-    } catch (err) {
-      console.error("[uploadGif] Erro:", err);
-    } finally {
-      setUploadingGif(false);
-    }
-  };
-
-  // Envolve o texto selecionado no campo com o marcador de formatação
-  // (*negrito* / _itálico_) — se nada estiver selecionado, insere o par de
-  // marcadores no cursor pra o jogador digitar entre eles.
-  const wrapSelection = (marker: string) => {
-    const el = inputRef.current;
-    if (!el) return;
-    const start = el.selectionStart ?? text.length;
-    const end = el.selectionEnd ?? text.length;
-    const before = text.slice(0, start);
-    const middle = text.slice(start, end);
-    const after = text.slice(end);
-    const next = `${before}${marker}${middle}${marker}${after}`;
-    setText(next);
-    setTimeout(() => {
-      el.focus();
-      const cursor = middle ? start + marker.length + middle.length + marker.length : start + marker.length;
-      el.setSelectionRange(cursor, cursor);
-    }, 0);
-  };
-
   const scrollToMsg = (id: string) => {
     const el = document.getElementById(`tvmsg-${id}`);
     if (el) {
@@ -2139,6 +2071,25 @@ function ChatPanel({
       setTimeout(() => el.classList.remove("ring-1", "ring-primary"), 1200);
     }
   };
+
+  const acoesAtuais = useRef<AcoesMensagem | null>(null);
+  acoesAtuais.current = {
+    responder: startReply,
+    menu: abrirMenu,
+    irPara: scrollToMsg,
+    abrirRedCarpet: onOpenRedCarpetPost,
+    abrirEnquete: onAbrirEnquete,
+  };
+  const acoesMensagem = useMemo<AcoesMensagem>(
+    () => ({
+      responder: (m) => acoesAtuais.current!.responder(m),
+      menu: (m, pos) => acoesAtuais.current!.menu(m, pos),
+      irPara: (id) => acoesAtuais.current!.irPara(id),
+      abrirRedCarpet: (postId, nomePrograma) => acoesAtuais.current!.abrirRedCarpet(postId, nomePrograma),
+      abrirEnquete: (id) => acoesAtuais.current!.abrirEnquete(id),
+    }),
+    [],
+  );
 
   return (
     <>
@@ -2185,129 +2136,18 @@ function ChatPanel({
               </div>
             ) : null}
             {messages.map((m) => {
-            // Aviso de chegada no Red Carpet — pill centralizada e clicável
-            // que leva direto ao look publicado, em vez de bolha de chat comum.
-            if (m.text.startsWith(RC_ARRIVAL_PREFIX)) {
-              const partes = m.text.slice(RC_ARRIVAL_PREFIX.length).split("::");
-              const [postId, nomeArtista, nomePrograma] = [partes[0] || "", partes[1] || m.user, partes[2] || ""];
-              return (
-                <div key={m.id} className="flex justify-center py-1">
-                  <button
-                    type="button"
-                    onClick={() => onOpenRedCarpetPost(postId)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/30 text-[11px] font-semibold text-fuchsia-300 hover:bg-fuchsia-500/20 active:scale-95 transition"
-                  >
-                    <Sparkles className="size-3" />
-                    <span className="text-foreground">{nomeArtista}</span> chegou ao{nomePrograma ? ` ${nomePrograma}` : " Programa"}
-                  </button>
-                </div>
-              );
-            }
-            // Avisos de enquete: uma linha só, toque abre a aba Enquetes com
-            // ela em destaque. Enquete fora da lista (id desconhecido) some.
-            if (m.text.startsWith(ENQ_PREFIX) || m.text.startsWith(ENQRES_PREFIX)) {
-              // Só o bot "empire-tv" publica avisos; o mesmo texto vindo de
-              // qualquer outra pessoa não aparece.
-              if (m.userId !== "empire-tv") return null;
-              const fechou = m.text.startsWith(ENQRES_PREFIX);
-              const enq = enquetePorId.get(m.text.slice(fechou ? ENQRES_PREFIX.length : ENQ_PREFIX.length).trim());
-              if (!enq) return null;
-              return (
-                <div key={m.id} className="flex justify-center py-1 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onAbrirEnquete(enq.id)}
-                    className={`max-w-[calc(100%-1rem)] min-w-0 flex items-center px-3 py-1.5 rounded-full border text-[11.5px] font-semibold active:scale-95 transition ${
-                      fechou
-                        ? "bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20"
-                        : "bg-primary/10 border-primary/30 text-primary hover:bg-primary/20"
-                    }`}
-                  >
-                    <span className="block min-w-0 truncate">
-                      {fechou ? (
-                        enq.aberta ? (
-                          <>🏁 Enquete encerrada · Ver resultado</>
-                        ) : (
-                          <>🏁 Enquete encerrada: <b className="text-foreground">{textoVencedor(enq)}</b> · Ver resultado</>
-                        )
-                      ) : (
-                        <>📊 Enquete aberta: <b className="text-foreground">{enq.pergunta}</b> · Votar</>
-                      )}
-                    </span>
-                  </button>
-                </div>
-              );
-            }
-            const own = myId ? m.userId === myId : m.user === displayName;
-            const ehMidia = m.text.startsWith(GIF_PREFIX) || m.text.startsWith(VIDEO_GIF_PREFIX);
-            return (
-              <LinhaMensagem
-                key={m.id}
-                id={`tvmsg-${m.id}`}
-                className={`${own ? "bg-primary/5" : ""} ${m.pending ? "opacity-50" : ""}`}
-                onResponder={() => startReply(m)}
-                onMenu={(pos) => abrirMenu(m, pos)}
-              >
-                <div className="size-6 rounded-full overflow-hidden shrink-0 bg-muted grid place-items-center mt-0.5">
-                  {m.userPhoto ? (
-                    <SmartImg
-                      src={m.userPhoto}
-                      alt=""
-                      className="w-full h-full object-cover"
-                      fallback={<span className={`text-[9px] font-black ${m.color}`}>{m.user.slice(0, 1).toUpperCase()}</span>}
-                    />
-                  ) : (
-                    <span className={`text-[9px] font-black ${m.color}`}>{m.user.slice(0, 1).toUpperCase()}</span>
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0 leading-snug break-words">
-                  {m.reply_to && (
-                    <button
-                      type="button"
-                      onClick={() => scrollToMsg(m.reply_to!.id)}
-                      className="block w-full min-w-0 text-left mb-0.5 pl-2 py-0.5 border-l-2 border-primary/60 text-[11px] rounded-r bg-black/10 hover:bg-black/20 transition-colors truncate"
-                    >
-                      <span className="font-semibold text-primary/80">{m.reply_to.user}</span>
-                      <span className="text-muted-foreground">: {m.reply_to.text.startsWith(GIF_PREFIX) || m.reply_to.text.startsWith(VIDEO_GIF_PREFIX) ? "GIF/figurinha" : m.reply_to.text}</span>
-                    </button>
-                  )}
-                  {ehMidia ? (
-                    <>
-                      <span className={`block text-[13px] font-bold ${m.color}`}>{m.user}</span>
-                      <div className="rounded-2xl overflow-hidden bg-muted/40 min-h-[96px] min-w-[96px] max-w-[180px] mt-0.5">
-                        {m.text.startsWith(VIDEO_GIF_PREFIX) ? (
-                          <LazyGifVideo src={m.text.slice(VIDEO_GIF_PREFIX.length)} />
-                        ) : (
-                          <img
-                            src={m.text.slice(GIF_PREFIX.length)}
-                            alt="GIF"
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-auto block"
-                          />
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <span className="text-[13px]">
-                      <span className={`font-bold ${m.color}`}>{m.user}</span>{" "}
-                      <span className="text-foreground">{renderFormattedText(m.text)}</span>
-                    </span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => startReply(m)}
-                  className="hidden lg:grid size-6 place-items-center rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-primary transition shrink-0"
-                  aria-label="Responder"
-                >
-                  <Reply className="inline size-3.5" />
-                </button>
-              </LinhaMensagem>
-            );
-          })}
+              // Avisos de enquete: só os do bot "empire-tv" e de enquete
+              // conhecida aparecem (o mesmo texto de outra pessoa some).
+              if (m.text.startsWith(ENQ_PREFIX) || m.text.startsWith(ENQRES_PREFIX)) {
+                if (m.userId !== "empire-tv") return null;
+                const fechou = m.text.startsWith(ENQRES_PREFIX);
+                const enq = enquetePorId.get(m.text.slice(fechou ? ENQRES_PREFIX.length : ENQ_PREFIX.length).trim());
+                if (!enq) return null;
+                return <MensagemChat key={m.id} m={m} own={false} enq={enq} acoes={acoesMensagem} />;
+              }
+              const own = myId ? m.userId === myId : m.user === displayName;
+              return <MensagemChat key={m.id} m={m} own={own} acoes={acoesMensagem} />;
+            })}
           </>
         )}
       </div>
@@ -2372,149 +2212,12 @@ function ChatPanel({
         </div>
       )}
 
-      {gifPickerOpen && (
-        <div className="border-t border-border bg-background/95 p-2 max-h-52 overflow-y-auto">
-          <div className="flex items-center justify-between px-1 pb-2">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-              GIFs e stickers — de todo mundo
-            </span>
-            <button type="button" onClick={() => setGifPickerOpen(false)} className="text-muted-foreground hover:text-foreground" aria-label="Fechar">
-              <X className="size-3.5" />
-            </button>
-          </div>
-          <div className="flex items-center gap-1 px-1 pb-2">
-            <button
-              type="button"
-              onClick={() => setGifPickerTab("usados")}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide transition ${
-                gifPickerTab === "usados" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-              }`}
-            >
-              Mais usados
-            </button>
-            <button
-              type="button"
-              onClick={() => setGifPickerTab("recentes")}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide transition ${
-                gifPickerTab === "recentes" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-              }`}
-            >
-              Recentes
-            </button>
-          </div>
-          <div className="grid grid-cols-4 gap-1.5">
-            <button
-              type="button"
-              onClick={() => gifFileRef.current?.click()}
-              disabled={uploadingGif}
-              className="aspect-square rounded-md border border-dashed border-border flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-primary hover:border-primary/50 transition disabled:opacity-50"
-              title="Enviar novo GIF/sticker (fica disponível pra todo mundo)"
-            >
-              {uploadingGif ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-              <span className="text-[9px] font-semibold">Enviar</span>
-            </button>
-            <input
-              ref={gifFileRef}
-              type="file"
-              accept="image/gif,image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) uploadGif(file);
-                e.target.value = "";
-              }}
-            />
-            {gifs === null ? (
-              <div className="col-span-3 flex items-center justify-center text-xs text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" />
-              </div>
-            ) : gifs.length === 0 ? (
-              <div className="col-span-3 flex items-center text-[11px] text-muted-foreground px-2">
-                Nenhum GIF enviado ainda — seja o primeiro.
-              </div>
-            ) : (
-              // "Mais usados" (padrão) ordena pelo contador real de envios —
-              // "Recentes" mantém a ordem natural da API (createdTime desc),
-              // garantindo que um upload novo (ainda com 0 usos) sempre
-              // apareça pra todo mundo em vez de afundar no fim da lista.
-              (gifPickerTab === "usados"
-                ? [...gifs].sort((a, b) => (b.usos || 0) - (a.usos || 0))
-                : gifs
-              ).map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => sendGif(g.url, g.isVideo, g.id)}
-                  className="aspect-square rounded-md overflow-hidden bg-muted hover:ring-2 hover:ring-primary transition"
-                  title={g.name}
-                >
-                  {g.isVideo ? (
-                    <video src={g.url} muted loop playsInline className="w-full h-full object-cover" />
-                  ) : (
-                    <img src={g.url} alt={g.name} loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                  )}
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-
-      <form
-        onSubmit={(e) => { e.preventDefault(); send(); }}
-        className="flex items-center gap-1.5 px-3 py-2 border-t border-border bg-background"
-      >
-        <button
-          type="button"
-          onClick={() => wrapSelection("*")}
-          title="Negrito (*texto*)"
-          className="size-8 shrink-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted font-black text-sm grid place-items-center"
-        >
-          B
-        </button>
-        <button
-          type="button"
-          onClick={() => wrapSelection("_")}
-          title="Itálico (_texto_)"
-          className="size-8 shrink-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted italic font-bold text-sm grid place-items-center"
-        >
-          I
-        </button>
-        <button
-          type="button"
-          onClick={() => (gifPickerOpen ? setGifPickerOpen(false) : openGifPicker())}
-          title="GIF / sticker"
-          className={`size-8 shrink-0 rounded-md grid place-items-center transition ${gifPickerOpen ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
-        >
-          <ImagePlus className="size-4" />
-        </button>
-        {onNovaEnquete && (
-          <button
-            type="button"
-            onClick={onNovaEnquete}
-            title="Nova enquete (admin)"
-            aria-label="Nova enquete"
-            className="size-8 shrink-0 rounded-md grid place-items-center text-[15px] hover:bg-muted transition"
-          >
-            📊
-          </button>
-        )}
-        <input
-          ref={inputRef}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={replyTo ? `Responder a ${replyTo.user}...` : "Mandar mensagem"}
-          maxLength={300}
-          className="flex-1 h-9 px-3 rounded-md bg-muted text-base outline-none focus:ring-1 focus:ring-primary placeholder:text-muted-foreground min-w-0"
-        />
-        <button
-          type="submit"
-          disabled={!text.trim()}
-          className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold flex items-center gap-1 disabled:opacity-40 shrink-0"
-        >
-          <Send className="size-4" />
-        </button>
-      </form>
+      <ComposerChat
+        inputRef={inputRef}
+        placeholder={replyTo ? `Responder a ${replyTo.user}...` : "Mandar mensagem"}
+        onEnviar={sendRaw}
+        onNovaEnquete={onNovaEnquete}
+      />
       </div>
     </div>
     </>
@@ -2526,110 +2229,6 @@ function ChatPanel({
 // cada 20 s por pessoa na sala.)
 
 // ---------- Red Carpet ----------
-function RedCarpetCarousel({ fotos }: { fotos: string[] }) {
-  const [idx, setIdx] = useState(0);
-  const [expanded, setExpanded] = useState(false);
-  if (fotos.length === 0) return null;
-  const go = (delta: number) => setIdx((i) => Math.max(0, Math.min(fotos.length - 1, i + delta)));
-  return (
-    <div className="relative aspect-[4/5] bg-black">
-      {/* Foto como background-image (não <img>) — evita o selo nativo
-          "Visual Look Up" que o Safari/iOS sobrepõe automaticamente em
-          <img> com uma pessoa/objeto reconhecível na cena. */}
-      <button
-        type="button"
-        onClick={() => setExpanded(true)}
-        aria-label={`Ver foto do look ${idx + 1} de ${fotos.length} em tela cheia`}
-        className="block w-full h-full bg-center bg-cover"
-        style={{ backgroundImage: `url(${driveRawImg(fotos[idx])})` }}
-      />
-      {fotos.length > 1 && (
-        <>
-          {idx > 0 && (
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              className="absolute left-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/45 backdrop-blur grid place-items-center text-white"
-              aria-label="Foto anterior"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-          )}
-          {idx < fotos.length - 1 && (
-            <button
-              type="button"
-              onClick={() => go(1)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/45 backdrop-blur grid place-items-center text-white"
-              aria-label="Próxima foto"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          )}
-          <div className="absolute bottom-2.5 left-0 right-0 flex justify-center gap-1">
-            {fotos.map((_, i) => (
-              <span key={i} className={`h-1 rounded-full transition-all ${i === idx ? "w-3.5 bg-white" : "w-1 bg-white/40"}`} />
-            ))}
-          </div>
-        </>
-      )}
-
-      {expanded && (
-        <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center" onClick={() => setExpanded(false)}>
-          {/* Botão de fechar afastado do topo por env(safe-area-inset-top) —
-              mesma correção já aplicada no expandir de capa de álbum
-              (Forum.tsx) e na Revista (acervo.tsx): sem isso, colide com o
-              notch/status bar e só dá pra sair arrastando pra baixo. */}
-          <button
-            type="button"
-            onClick={() => setExpanded(false)}
-            className="absolute right-4 z-20 size-9 rounded-full bg-black/60 backdrop-blur grid place-items-center text-white"
-            style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
-            aria-label="Fechar"
-          >
-            <X className="size-5" />
-          </button>
-          <div
-            role="img"
-            aria-label={`Foto do look ${idx + 1} de ${fotos.length}`}
-            className="w-full h-full bg-center bg-contain bg-no-repeat"
-            style={{ backgroundImage: `url(${driveRawImg(fotos[idx])})` }}
-            onClick={(e) => e.stopPropagation()}
-          />
-          {fotos.length > 1 && (
-            <>
-              {idx > 0 && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); go(-1); }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 backdrop-blur grid place-items-center text-white"
-                  aria-label="Foto anterior"
-                >
-                  <ChevronLeft className="size-5" />
-                </button>
-              )}
-              {idx < fotos.length - 1 && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); go(1); }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 backdrop-blur grid place-items-center text-white"
-                  aria-label="Próxima foto"
-                >
-                  <ChevronRight className="size-5" />
-                </button>
-              )}
-              <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-1.5">
-                {fotos.map((_, i) => (
-                  <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-1.5 bg-white/40"}`} />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function RedCarpetComposer({
   programa,
   artists,
@@ -2721,9 +2320,10 @@ function RedCarpetComposer({
         fotos,
         legenda: legenda.trim(),
         telegramId: login?.id || "",
+        programaTitulo: programa.titulo,
       });
+      // O aviso "chegou ao Red Carpet" no chat é gravado pelo servidor (createRedCarpetPostController).
       if (res.success && res.data) {
-        sendRedCarpetArrivalMessage(programa.id, res.data.id, artista.nome, programa.titulo, artista.foto);
         onPosted(res.data);
       } else {
         alert(res.error || "Não deu pra publicar. Tente de novo.");
@@ -2743,7 +2343,7 @@ function RedCarpetComposer({
         <button
           onClick={publicar}
           disabled={!artista || fotos.length === 0 || posting}
-          className="px-3.5 h-8 rounded-full bg-gradient-to-br from-primary via-primary to-fuchsia-500/80 text-primary-foreground text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
+          className="px-3.5 h-8 rounded-full bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80 text-primary-foreground text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
         >
           {posting ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
           Publicar
@@ -2787,10 +2387,10 @@ function RedCarpetComposer({
                 <button
                   type="button"
                   onClick={() => setFotos((prev) => prev.filter((_, idx) => idx !== i))}
-                  className="absolute top-1 right-1 size-5 rounded-full bg-black/70 grid place-items-center"
+                  className="absolute top-1 right-1 size-5 rounded-full bg-veu-70 grid place-items-center"
                   aria-label="Remover foto"
                 >
-                  <X className="size-3 text-white" />
+                  <X className="size-3 text-texto-sobre-midia" />
                 </button>
               </div>
             ))}
@@ -2853,10 +2453,13 @@ function RedCarpetPanel({
   programa,
   highlightPostId,
   onHighlightConsumed,
+  variante,
 }: {
   programa: Programa;
   highlightPostId: string | null;
   onHighlightConsumed: () => void;
+  /** Sala do Beta: carrossel com tela cheia de voltar próprio e setas de 44 px. */
+  variante?: "beta";
 }) {
   const login = getStoredLogin();
   // Exibição dos artistas copiada direto do Social (ver social.tsx,
@@ -2897,8 +2500,8 @@ function RedCarpetPanel({
     const el = postRefs.current[highlightPostId];
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("ring-2", "ring-fuchsia-500");
-      setTimeout(() => el.classList.remove("ring-2", "ring-fuchsia-500"), 1600);
+      el.classList.add("ring-2", "ring-linha-fucsia-500");
+      setTimeout(() => el.classList.remove("ring-2", "ring-linha-fucsia-500"), 1600);
     }
     onHighlightConsumed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2947,7 +2550,7 @@ function RedCarpetPanel({
           type="button"
           onClick={() => setView("feed")}
           className={`h-7 px-3 rounded-full text-[11px] font-bold transition ${
-            view === "feed" ? "bg-gradient-to-br from-primary via-primary to-fuchsia-500/80 text-primary-foreground" : "text-muted-foreground border border-border"
+            view === "feed" ? "bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80 text-primary-foreground" : "text-muted-foreground border border-border"
           }`}
         >
           Feed
@@ -2956,7 +2559,7 @@ function RedCarpetPanel({
           type="button"
           onClick={() => setView("ranking")}
           className={`h-7 px-3 rounded-full text-[11px] font-bold transition flex items-center gap-1 ${
-            view === "ranking" ? "bg-gradient-to-br from-primary via-primary to-fuchsia-500/80 text-primary-foreground" : "text-muted-foreground border border-border"
+            view === "ranking" ? "bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80 text-primary-foreground" : "text-muted-foreground border border-border"
           }`}
         >
           🏆 Ranking
@@ -2965,7 +2568,7 @@ function RedCarpetPanel({
 
       {view === "ranking" ? (
         <div className="px-3 py-3">
-          <div className="mb-3 px-3 py-2.5 rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/25 text-[11px] text-fuchsia-300">
+          <div className="mb-3 px-3 py-2.5 rounded-xl bg-fundo-fucsia-500-10 border border-linha-fucsia-500-25 text-[11px] text-texto-fucsia-300">
             Ranking dos looks mais curtidos nesta sala — base do prêmio <b className="text-foreground">Gary Lake Fashion Carpet</b>.
           </div>
           {rankingLoading ? (
@@ -2993,8 +2596,8 @@ function RedCarpetPanel({
                     <div className="text-xs font-bold truncate">{post.artista}</div>
                     {post.legenda && <div className="text-[10.5px] text-muted-foreground truncate">{post.legenda}</div>}
                   </div>
-                  <div className="flex items-center gap-1 text-fuchsia-400 shrink-0">
-                    <Heart className="size-3.5 fill-fuchsia-400" />
+                  <div className="flex items-center gap-1 text-texto-fucsia-400 shrink-0">
+                    <Heart className="size-3.5 fill-icone-fucsia-400" />
                     <span className="text-xs font-mono font-bold">{post.likes}</span>
                   </div>
                 </div>
@@ -3023,7 +2626,7 @@ function RedCarpetPanel({
         </button>
         {artistasNoFeed.map(([nome, foto]) => (
           <div key={nome} className="flex flex-col items-center gap-1 w-14 shrink-0">
-            <div className="size-12 rounded-full p-0.5 bg-gradient-to-br from-primary via-primary to-fuchsia-500/80">
+            <div className="size-12 rounded-full p-0.5 bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80">
               <div className="size-full rounded-full overflow-hidden bg-muted border-2 border-background">
                 {foto && <img src={driveRawImg(foto)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />}
               </div>
@@ -3069,7 +2672,7 @@ function RedCarpetPanel({
                   <button
                     type="button"
                     onClick={() => excluir(post)}
-                    className="size-7 rounded-full grid place-items-center text-muted-foreground hover:text-red-400 active:scale-90 transition shrink-0"
+                    className="size-7 rounded-full grid place-items-center text-muted-foreground hover:text-texto-vermelho-400 active:scale-90 transition shrink-0"
                     aria-label="Excluir publicação"
                   >
                     <Trash2 className="size-3.5" />
@@ -3077,7 +2680,7 @@ function RedCarpetPanel({
                 )}
               </div>
 
-              <RedCarpetCarousel fotos={post.fotos} />
+              {variante === "beta" ? <RedCarpetCarouselBeta fotos={post.fotos} /> : <RedCarpetCarousel fotos={post.fotos} />}
 
               <div className="flex items-center gap-1.5 px-3 pt-2 text-muted-foreground">
                 {post.telegramId === login?.id ? (
@@ -3086,10 +2689,10 @@ function RedCarpetPanel({
                   <button
                     type="button"
                     onClick={() => curtir(post)}
-                    className={`flex items-center gap-1 active:scale-90 transition ${likedLocally.has(post.id) ? "text-fuchsia-500" : ""}`}
+                    className={`flex items-center gap-1 active:scale-90 transition ${likedLocally.has(post.id) ? "text-texto-fucsia-500" : ""}`}
                     aria-label="Curtir look"
                   >
-                    <Heart className={`size-[18px] ${likedLocally.has(post.id) ? "fill-fuchsia-500" : ""}`} />
+                    <Heart className={`size-[18px] ${likedLocally.has(post.id) ? "fill-icone-fucsia-500" : ""}`} />
                   </button>
                 )}
                 <span className="text-[11px] font-mono">{post.likes}</span>
@@ -3146,7 +2749,7 @@ function ParticipantesPanel({ rows, loading }: { rows: PresencaRow[]; loading: b
               <span className={`min-w-0 font-semibold truncate ${colorFor(p.nome)}`}>{p.nome}</span>
               {/* % do servidor = o que vai ser creditado (0% também); minutos só como informação. */}
               <span className="flex items-baseline gap-1.5 shrink-0 ml-2 tabular-nums">
-                <span className="text-[10px] text-muted-foreground/70">{fmtMin(p.watched_seconds)}</span>
+                <span className="text-[10px] text-texto-secundario-70">{fmtMin(p.watched_seconds)}</span>
                 <span className="text-xs font-semibold text-foreground">{`${Math.round(p.percentual)}%`}</span>
               </span>
             </li>
@@ -3157,12 +2760,38 @@ function ParticipantesPanel({ rows, loading }: { rows: PresencaRow[]; loading: b
   );
 }
 
-/** Círculo pequeno com a % de participação do próprio jogador; toque abre Participantes. */
-function ParticipacaoCirculo({ pct, onClick }: { pct: number | null; onClick: () => void }) {
+/**
+ * Círculo pequeno com a % de participação do próprio jogador; toque abre Participantes.
+ * `variante="beta"`: a pílula do protótipo (`.tvPart`: anel de 24 px + "62%"), só na sala do Beta.
+ */
+function ParticipacaoCirculo({ pct, onClick, variante }: { pct: number | null; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; variante?: "beta" }) {
+  if (variante === "beta") {
+    const v = pct ?? 0;
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`relative flex min-h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-superficie-1 py-1 pl-1 pr-2.5 text-[12.5px] font-extrabold before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${CLASSE_TOQUE}`}
+        aria-label={pct == null ? "Sua participação" : `Sua participação: ${v}%`}
+        title={pct == null ? "Sua participação" : `Sua participação: ${v}%`}
+      >
+        <span
+          aria-hidden="true"
+          className="size-6 shrink-0 rounded-full"
+          style={{
+            background: `conic-gradient(var(--alta) ${v}%, var(--linha) 0)`,
+            WebkitMask: "radial-gradient(circle, transparent 7px, #000 8px)",
+            mask: "radial-gradient(circle, transparent 7px, #000 8px)",
+          }}
+        />
+        <span className="truncate tabular-nums">{pct == null ? "–" : `${v}%`}</span>
+      </button>
+    );
+  }
   const r = 13;
   const c = 2 * Math.PI * r;
   const v = pct ?? 0;
-  const cor = v >= 90 ? "text-emerald-400" : v >= 50 ? "text-amber-400" : "text-primary";
+  const cor = v >= 90 ? "text-texto-esmeralda-400" : v >= 50 ? "text-texto-ambar-400" : "text-primary";
   return (
     <button
       type="button"
@@ -3193,8 +2822,12 @@ function ParticipacaoCirculo({ pct, onClick }: { pct: number | null; onClick: ()
   );
 }
 
-/** Faixa só para admin: marca o início e o término reais da transmissão. */
-function AdminEventoBar({ programaId }: { programaId: string }) {
+/**
+ * Faixa só para admin: marca o início e o término reais da transmissão.
+ * `variante="beta"`: o desenho do protótipo (`.tvAdmin`), só na sala do Beta —
+ * mesma lógica (confirmações, estado guardado no servidor, erros).
+ */
+function AdminEventoBar({ programaId, variante }: { programaId: string; variante?: "beta" }) {
   const [enviando, setEnviando] = useState<"inicio" | "fim" | null>(null);
   const [estado, setEstado] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   // Início/Término já gravados no servidor (carregado ao abrir, pra não
@@ -3254,18 +2887,51 @@ function AdminEventoBar({ programaId }: { programaId: string }) {
     }
   };
 
+  if (variante === "beta") {
+    // Protótipo: "Só admin" · situação (corta com "…") · ▶ Início do evento · ■ Término.
+    const situacao =
+      estado?.tipo === "erro"
+        ? estado.texto
+        : marcados.fimTs
+          ? `Encerrado ${hora(marcados.fimTs)} · crédito em alguns minutos`
+          : marcados.inicioTs
+            ? `🔴 Desde ${hora(marcados.inicioTs)}`
+            : "Não começou";
+    const btnBeta =
+      `relative shrink-0 min-w-0 min-h-9 px-2.5 rounded-full text-[11.5px] font-extrabold text-texto-sobre-midia flex items-center gap-1 whitespace-nowrap before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${CLASSE_TOQUE} disabled:opacity-60 disabled:pointer-events-none`;
+    return (
+      <div data-admin-evento="" className="flex items-center gap-2 px-3 py-1.5 shrink-0 min-w-0 border-b border-linha bg-admin-selo/[0.08] overflow-x-auto [scrollbar-width:none]">
+        <span className="shrink-0 rounded-full bg-admin-selo px-[7px] py-0.5 text-[10px] font-black text-admin-selo-texto">Só admin</span>
+        <span role="status" className={`flex-1 min-w-0 truncate text-[11.5px] ${estado?.tipo === "erro" ? "text-queda" : "text-texto-secundario"}`}>
+          {situacao}
+        </span>
+        <button type="button" onClick={() => disparar("inicio")} disabled={!!enviando} className={`${btnBeta} bg-admin-iniciar`}>
+          {enviando === "inicio" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <span aria-hidden="true" className="shrink-0">▶</span>}
+          <span className="truncate">Início do evento</span>
+        </button>
+        {/* Protótipo (.tvAdminBtn:disabled{display:none}): Término só aparece depois do Início marcado. */}
+        {marcados.inicioTs != null && (
+          <button type="button" onClick={() => disparar("fim")} disabled={!!enviando} className={`${btnBeta} bg-admin-encerrar`}>
+            {enviando === "fim" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <span aria-hidden="true" className="shrink-0">■</span>}
+            <span className="truncate">Término</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
   const btn =
     "min-w-0 shrink-0 h-7 px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition active:scale-95 disabled:opacity-50 disabled:pointer-events-none";
   return (
-    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2 py-1 border-b border-border bg-amber-500/5 shrink-0 min-w-0">
-      <span className="flex items-center gap-1 shrink-0 text-[10px] font-bold uppercase tracking-wide text-amber-400">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2 py-1 border-b border-border bg-fundo-ambar-500-5 shrink-0 min-w-0">
+      <span className="flex items-center gap-1 shrink-0 text-[10px] font-bold uppercase tracking-wide text-texto-ambar-400">
         <ShieldCheck className="size-3 shrink-0" /> Só admin
       </span>
       <button
         type="button"
         onClick={() => disparar("inicio")}
         disabled={!!enviando}
-        className={`${btn} border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10`}
+        className={`${btn} border-linha-esmeralda-500-40 text-texto-esmeralda-400 hover:bg-fundo-esmeralda-500-10`}
       >
         {enviando === "inicio" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <Play className="size-3 shrink-0" />}
         <span className="truncate">Início do evento</span>
@@ -3274,7 +2940,7 @@ function AdminEventoBar({ programaId }: { programaId: string }) {
         type="button"
         onClick={() => disparar("fim")}
         disabled={!!enviando}
-        className={`${btn} border-red-500/40 text-red-400 hover:bg-red-500/10`}
+        className={`${btn} border-linha-vermelho-500-40 text-texto-vermelho-400 hover:bg-fundo-vermelho-500-10`}
       >
         {enviando === "fim" ? <Loader2 className="size-3 shrink-0 animate-spin" /> : <Square className="size-3 shrink-0" />}
         <span className="truncate">Término</span>
@@ -3282,7 +2948,7 @@ function AdminEventoBar({ programaId }: { programaId: string }) {
       {estado && (
         <span
           role="status"
-          className={`basis-full min-w-0 text-[10px] leading-tight ${estado.tipo === "erro" ? "text-red-400" : "text-muted-foreground"}`}
+          className={`basis-full min-w-0 text-[10px] leading-tight ${estado.tipo === "erro" ? "text-texto-vermelho-400" : "text-muted-foreground"}`}
         >
           {estado.texto}
         </span>
@@ -3298,17 +2964,18 @@ function fmtMin(seconds: number) {
 }
 
 // ---------- Sobre ----------
-function SobrePanel({ programa }: { programa: Programa }) {
+// `semTitulo`: sala do Beta (o título já está na folha).
+function SobrePanel({ programa, semTitulo = false }: { programa: Programa; semTitulo?: boolean }) {
   return (
     <div className="flex-1 overflow-y-auto p-4 space-y-3 text-sm">
-      <h3 className="text-base font-bold">{programa.titulo}</h3>
+      {!semTitulo && <h3 className="text-base font-bold">{programa.titulo}</h3>}
       {programa.categoria && (
         <div className="text-xs uppercase tracking-wider text-muted-foreground">{programa.categoria}</div>
       )}
       {programa.subtitulo && <p className="text-muted-foreground">{programa.subtitulo}</p>}
       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
         {programa.ao_vivo && (
-          <span className="flex items-center gap-1 px-2 py-1 rounded bg-red-500/15 text-red-400 font-bold">
+          <span className="flex items-center gap-1 px-2 py-1 rounded bg-fundo-vermelho-500-15 text-texto-vermelho-400 font-bold">
             <Radio className="size-3 animate-pulse" /> AO VIVO
           </span>
         )}
@@ -3324,3 +2991,15 @@ function SobrePanel({ programa }: { programa: Programa }) {
     </div>
   );
 }
+
+// Peças da sala da versão anterior que a sala do Beta reaproveita sem mudar
+// o desenho (ver `PecasSala` em components/EmpireTV/beta/SalaBeta.tsx).
+const PECAS_SALA: PecasSala = {
+  RedCarpetPanel,
+  ParticipantesPanel,
+  SobrePanel,
+  AdminEventoBar,
+  ParticipacaoCirculo,
+  BotaoAtualizarPendente,
+  temRedCarpet,
+};

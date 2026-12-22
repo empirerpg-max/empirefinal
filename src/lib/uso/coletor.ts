@@ -20,6 +20,9 @@ const INTERVALO_BUSCA_MS = 10_000;
 // Além do próprio envio e de chamadas internas, ignora POSTs automáticos em
 // segundo plano (não são ações do jogador): check-in diário ao abrir o app,
 // presença da Empire TV (a cada 5 min) e reinscrição automática do push.
+// Obs.: `/api/tv/reacoes/tirar` NÃO entra aqui de propósito: é ação da pessoa
+// (tirar a própria reação), não POST automático em segundo plano.
+// Idem `/api/tv/lembretes` (sininho "Lembrar"): ação da pessoa; sem conteúdo de usuário no caminho.
 const IGNORADOS = [
   "/api/uso",
   "/api/log-error",
@@ -28,6 +31,7 @@ const IGNORADOS = [
   "/api/tv/presenca",
   "/api/notificacoes/push/inscrever",
   "/api/beta/estado", // leitura de fundo do Beta (GET já não conta; evita contar se virar POST)
+  "/api/beta/boas-vindas", // POST automático ao fechar o popup de boas-vindas do Beta
 ];
 // Lista de permissão: só segmentos que são palavras de rota (minúsculas ASCII, até 4
 // partes ligadas por hífen, até 32 caracteres) são mantidos; o resto vira `:id`.

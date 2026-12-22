@@ -150,7 +150,7 @@ function GestaoUsuarios() {
       {!souAdmin ? (
         <p className="text-sm text-muted-foreground">Acesso restrito ao admin.</p>
       ) : erro ? (
-        <p className="text-sm text-red-400">{erro}</p>
+        <p className="text-sm text-texto-vermelho-400">{erro}</p>
       ) : !usuarios ? (
         <div className="flex justify-center py-16">
           <Loader2 className="size-6 animate-spin text-primary" />
@@ -164,7 +164,7 @@ function GestaoUsuarios() {
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar por nome ou ID"
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-black/30 border border-white/10 text-xs text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-veu-30 border border-linha text-xs text-texto-principal placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
               />
             </div>
           </div>
@@ -174,7 +174,7 @@ function GestaoUsuarios() {
               className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider border ${
                 !soBloqueados
                   ? "bg-primary text-primary-foreground border-primary"
-                  : "border-white/10 text-muted-foreground"
+                  : "border-linha text-muted-foreground"
               }`}
             >
               Todos ({usuarios.length})
@@ -183,8 +183,8 @@ function GestaoUsuarios() {
               onClick={() => setSoBloqueados(true)}
               className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider border ${
                 soBloqueados
-                  ? "bg-red-500 text-white border-red-500"
-                  : "border-white/10 text-muted-foreground"
+                  ? "bg-fundo-vermelho-500 text-texto-sobre-midia border-linha-vermelho-500"
+                  : "border-linha text-muted-foreground"
               }`}
             >
               Bloqueados ({totalBloqueados})
@@ -207,8 +207,8 @@ function GestaoUsuarios() {
                     key={chave}
                     className={`p-3 rounded-2xl border ${
                       u.bloqueado
-                        ? "bg-red-500/5 border-red-500/30"
-                        : "bg-white/[0.02] border-white/5"
+                        ? "bg-fundo-vermelho-500-5 border-linha-vermelho-500-30"
+                        : "bg-white/[0.02] border-linha-2"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -216,13 +216,13 @@ function GestaoUsuarios() {
                         <img
                           src={driveRawImg(u.fotoPerfil)}
                           alt=""
-                          className="size-10 rounded-full object-cover shrink-0 bg-white/5"
+                          className="size-10 rounded-full object-cover shrink-0 bg-superficie-1"
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
                           }}
                         />
                       ) : (
-                        <div className="size-10 rounded-full bg-white/5 grid place-items-center shrink-0">
+                        <div className="size-10 rounded-full bg-superficie-1 grid place-items-center shrink-0">
                           <UserRound className="size-5 text-muted-foreground" />
                         </div>
                       )}
@@ -234,7 +234,7 @@ function GestaoUsuarios() {
                           {!u.naPlanilha ? " · fora da planilha" : ""}
                         </p>
                         {u.bloqueado ? (
-                          <p className="text-[11px] text-red-400 font-bold">
+                          <p className="text-[11px] text-texto-vermelho-400 font-bold">
                             Bloqueado {fmtData(u.bloqueadoEm)}
                           </p>
                         ) : u.deslogadoEm ? (
@@ -252,7 +252,7 @@ function GestaoUsuarios() {
                           {!u.bloqueado && (
                             <button
                               onClick={() => executar(u, "deslogar")}
-                              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 text-[11px] font-black uppercase tracking-wider hover:bg-white/5"
+                              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-linha text-[11px] font-black uppercase tracking-wider hover:bg-superficie-1"
                             >
                               <LogOut className="size-3.5 shrink-0" />
                               <span>Deslogar</span>
@@ -269,7 +269,7 @@ function GestaoUsuarios() {
                           ) : (
                             <button
                               onClick={() => executar(u, "bloquear")}
-                              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500 text-white text-[11px] font-black uppercase tracking-wider"
+                              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-fundo-vermelho-500 text-texto-sobre-midia text-[11px] font-black uppercase tracking-wider"
                             >
                               <Ban className="size-3.5 shrink-0" />
                               <span>Bloquear</span>

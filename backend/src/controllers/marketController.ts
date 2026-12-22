@@ -12,6 +12,7 @@ import { getArtistNamesForOwner } from "./artistasController";
 import { gravarLinhaRegistro } from "./registroLogController";
 import { resolveNomeOficial, resolverTituloPorCodigoUnico } from "./forumController";
 import { PLAYLIST_MINIMA } from "./playlistsInvestimentoController";
+import { semanaIso, limitesSemana } from "../../../src/lib/semana";
 
 // -------------------- CATÁLOGO (MARKET_ITENS) --------------------
 //
@@ -85,30 +86,16 @@ function jsonResponse(body: unknown, status = 200): Response {
 // chave estável pra saber a quais "Award +minutos"/Week Off/leilão uma
 // compra pertence, mesmo sem hora exata guardada em todo lugar.
 export function semanaAtual(): string {
-  const agora = new Date(Date.now() - 3 * 60 * 60 * 1000); // Brasília (UTC-3)
-  const diaSemana = agora.getUTCDay(); // 0=domingo..6=sábado
-  const diasDesdeQuarta = (diaSemana - 3 + 7) % 7; // 3 = quarta
-  const inicio = new Date(agora);
-  inicio.setUTCDate(agora.getUTCDate() - diasDesdeQuarta);
-  const y = inicio.getUTCFullYear();
-  const m = String(inicio.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(inicio.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return semanaIso(Date.now());
 }
 
 // Limites [início, fim) da semana Empire vigente, em "pseudo-UTC" — os
-// campos UTC do Date já representam o horário de Brasília (mesmo truque de
-// semanaAtual() acima: sempre soma/subtrai contra Date.now() - 3h).
+// campos UTC do Date já representam o horário de Brasília (a regra vive em
+// src/lib/semana.ts, a mesma do cronômetro do app).
 function limitesSemanaAtual(): { inicio: Date; fim: Date } {
-  const agora = new Date(Date.now() - 3 * 60 * 60 * 1000);
-  const diaSemana = agora.getUTCDay();
-  const diasDesdeQuarta = (diaSemana - 3 + 7) % 7;
-  const inicio = new Date(agora);
-  inicio.setUTCHours(0, 0, 0, 0);
-  inicio.setUTCDate(agora.getUTCDate() - diasDesdeQuarta);
-  const fim = new Date(inicio);
-  fim.setUTCDate(inicio.getUTCDate() + 7);
-  return { inicio, fim };
+  const { inicioMs, fimMs } = limitesSemana(Date.now());
+  const BRT = 3 * 60 * 60 * 1000;
+  return { inicio: new Date(inicioMs - BRT), fim: new Date(fimMs - BRT) };
 }
 
 // Usuários!Aniversário guarda "DD/MM" (sem ano, ex: "26/04", "17/9") — o

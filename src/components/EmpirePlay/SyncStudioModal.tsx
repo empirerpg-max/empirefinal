@@ -291,13 +291,13 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
   }
 
   return (
-    <div className="fixed inset-0 z-[200] bg-neutral-950 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-[200] bg-fundo-neutro-950 flex flex-col overflow-hidden">
       {/* Fundo com a própria capa borrada, em vez de preto liso — visual
           mais limpo/atmosférico, na linha da referência mandada. */}
       {track.capaUrl && (
         <div className="absolute inset-0 -z-10">
           <SmartImg src={track.capaUrl} alt="" className="size-full object-cover blur-3xl scale-125 opacity-40" />
-          <div className="absolute inset-0 bg-gradient-to-b from-neutral-950/70 via-neutral-950/85 to-neutral-950" />
+          <div className="absolute inset-0 bg-gradient-to-b from-fundo-neutro-950-70 via-fundo-neutro-950-85 to-fundo-neutro-950" />
         </div>
       )}
       {ytVideoId ? (
@@ -326,7 +326,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
             />
           )}
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-400">
+            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-texto-esmeralda-400">
               {mode === "preview" ? "Prévia" : "Sincronizando"}
             </p>
             <h2 className="text-sm font-bold truncate">{track.titulo} — {track.artista}</h2>
@@ -334,7 +334,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
         </div>
         <button
           onClick={onClose}
-          className="size-8 shrink-0 rounded-full bg-white/10 backdrop-blur grid place-items-center text-neutral-300 hover:text-white"
+          className="size-8 shrink-0 rounded-full bg-superficie-2 backdrop-blur grid place-items-center text-texto-secundario-3 hover:text-texto-principal"
         >
           <X className="size-4" />
         </button>
@@ -343,11 +343,11 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
       {mode === "edit" ? (
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
           {lines.length === 0 && (
-            <p className="text-center text-sm text-neutral-500 italic py-12">
+            <p className="text-center text-sm text-texto-secundario-2 italic py-12">
               Essa faixa não tem letra cadastrada.
             </p>
           )}
-          <p className="text-[11px] text-neutral-500 text-center pb-1">
+          <p className="text-[11px] text-texto-secundario-2 text-center pb-1">
             Toque numa linha pra escolher o alvo da próxima marcação — se ela já tem tempo marcado, a música pula pra lá.
           </p>
           <LineInsertSlot
@@ -379,19 +379,19 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                 }}
                 className={`w-full flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                   isActive
-                    ? "bg-emerald-500/15 border-emerald-500/50"
+                    ? "bg-fundo-esmeralda-500-15 border-linha-esmeralda-500-50"
                     : isPlayingHere
-                      ? "bg-white/[0.06] border-white/20"
+                      ? "bg-white/[0.06] border-linha-4"
                       : marked
-                        ? "border-white/5 bg-white/[0.02]"
+                        ? "border-linha-2 bg-white/[0.02]"
                         : "border-transparent"
                 }`}
               >
                 <span
-                  className={`text-sm flex items-center gap-2 ${isActive ? "text-white font-bold" : marked ? "text-neutral-400" : "text-neutral-600"}`}
+                  className={`text-sm flex items-center gap-2 ${isActive ? "text-texto-principal font-bold" : marked ? "text-texto-secundario-4" : "text-texto-neutro-600"}`}
                 >
                   {isPlayingHere && !isActive && (
-                    <Play className="size-3 shrink-0 text-white fill-white" />
+                    <Play className="size-3 shrink-0 text-texto-principal fill-white" />
                   )}
                   {text}
                 </span>
@@ -405,11 +405,11 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                           nudgeLine(i, -0.2);
                         }}
                         title="Atrasar 0,2s"
-                        className="text-neutral-500 hover:text-white p-0.5"
+                        className="text-texto-secundario-2 hover:text-texto-principal p-0.5"
                       >
                         <Minus className="size-3" />
                       </span>
-                      <span className="flex items-center gap-1 text-[10px] font-mono text-emerald-400 tabular-nums">
+                      <span className="flex items-center gap-1 text-[10px] font-mono text-texto-esmeralda-400 tabular-nums">
                         <Check className="size-3" />
                         {formatLrcTimestamp(times[i] as number)}
                       </span>
@@ -420,7 +420,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                           nudgeLine(i, 0.2);
                         }}
                         title="Adiantar 0,2s"
-                        className="text-neutral-500 hover:text-white p-0.5"
+                        className="text-texto-secundario-2 hover:text-texto-principal p-0.5"
                       >
                         <Plus className="size-3" />
                       </span>
@@ -431,13 +431,13 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                           clearLine(i);
                         }}
                         title="Limpar marcação"
-                        className="text-neutral-500 hover:text-red-400"
+                        className="text-texto-secundario-2 hover:text-texto-vermelho-400"
                       >
                         <XCircle className="size-3.5" />
                       </span>
                     </>
                   )}
-                  {isActive && !marked && <Pencil className="size-3.5 text-emerald-400" />}
+                  {isActive && !marked && <Pencil className="size-3.5 text-texto-esmeralda-400" />}
                   <span
                     role="button"
                     onClick={(e) => {
@@ -445,7 +445,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
                       removeLine(i);
                     }}
                     title="Remover linha"
-                    className="text-neutral-600 hover:text-red-400"
+                    className="text-texto-neutro-600 hover:text-texto-vermelho-400"
                   >
                     <Trash2 className="size-3.5" />
                   </span>
@@ -478,10 +478,10 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
               onClick={() => seekTo(Math.max(0, line.time - 0.15))}
               className={
                 i === previewCurrentIndex
-                  ? "text-white font-black text-lg transition-colors cursor-pointer"
+                  ? "text-texto-principal font-black text-lg transition-colors cursor-pointer"
                   : i < previewCurrentIndex
-                    ? "text-neutral-600 text-sm transition-colors cursor-pointer"
-                    : "text-neutral-400 text-sm transition-colors cursor-pointer"
+                    ? "text-texto-neutro-600 text-sm transition-colors cursor-pointer"
+                    : "text-texto-secundario-4 text-sm transition-colors cursor-pointer"
               }
             >
               {line.text}
@@ -490,7 +490,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
         </div>
       )}
 
-      <div className="border-t border-white/10 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+18px)] bg-neutral-950 space-y-3">
+      <div className="border-t border-linha px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+18px)] bg-fundo-neutro-950 space-y-3">
         {duration > 0 && (
           <div className="space-y-1">
             <TimelineScrubber
@@ -499,7 +499,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
               markers={times.filter((t): t is number => t != null)}
               onSeek={seekTo}
             />
-            <div className="flex justify-between text-[10px] font-mono text-neutral-500">
+            <div className="flex justify-between text-[10px] font-mono text-texto-secundario-2">
               <span>{formatLrcTimestamp(currentTime)}</span>
               <span>{formatLrcTimestamp(duration)}</span>
             </div>
@@ -509,7 +509,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
         <div className="flex items-center gap-2">
           <button
             onClick={togglePlay}
-            className="size-11 shrink-0 rounded-xl bg-white/5 border border-white/10 grid place-items-center text-white"
+            className="size-11 shrink-0 rounded-xl bg-superficie-1 border border-linha grid place-items-center text-texto-principal"
           >
             {isPlaying ? <Pause className="size-4" /> : <Play className="size-4 ml-0.5" />}
           </button>
@@ -519,17 +519,17 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
               <button
                 onClick={() => markLine(activeIndex)}
                 disabled={activeIndex < 0 || lines.length === 0}
-                className="flex-1 h-11 rounded-xl bg-emerald-500/90 hover:bg-emerald-500 text-black font-semibold text-sm disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center gap-2 transition-colors"
+                className="flex-1 h-11 rounded-xl bg-fundo-esmeralda-500-90 hover:bg-fundo-esmeralda-500 text-black font-semibold text-sm disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center gap-2 transition-colors"
               >
                 Marcar linha
-                <span className="text-[10px] font-mono text-black/60 bg-black/10 px-1.5 py-0.5 rounded-md">espaço</span>
+                <span className="text-[10px] font-mono text-black/60 bg-veu-10 px-1.5 py-0.5 rounded-md">espaço</span>
               </button>
 
               <button
                 onClick={undoLastMark}
                 disabled={times.every((t) => t == null)}
                 title="Desfazer última marcação"
-                className="size-11 shrink-0 rounded-xl bg-white/5 border border-white/10 grid place-items-center text-neutral-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none text-sm"
+                className="size-11 shrink-0 rounded-xl bg-superficie-1 border border-linha grid place-items-center text-texto-secundario-4 hover:text-texto-principal disabled:opacity-30 disabled:pointer-events-none text-sm"
               >
                 ↺
               </button>
@@ -537,7 +537,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
           ) : (
             <button
               onClick={() => setMode("edit")}
-              className="flex-1 h-11 rounded-xl bg-white/5 border border-white/10 text-neutral-200 hover:text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+              className="flex-1 h-11 rounded-xl bg-superficie-1 border border-linha text-texto-neutro-200 hover:text-texto-principal font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               <Pencil className="size-3.5" />
               Voltar e ajustar
@@ -558,7 +558,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
           <button
             onClick={handleSave}
             disabled={saving}
-            className="w-full h-11 rounded-xl bg-emerald-500/90 hover:bg-emerald-500 text-black font-semibold text-sm disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 transition-colors"
+            className="w-full h-11 rounded-xl bg-fundo-esmeralda-500-90 hover:bg-fundo-esmeralda-500 text-black font-semibold text-sm disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 transition-colors"
           >
             {saving && <Loader2 className="size-3.5 animate-spin" />}
             Confirmar e salvar
@@ -617,16 +617,16 @@ function TimelineScrubber({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className="relative h-11 rounded-xl bg-neutral-900 border border-white/10 cursor-pointer touch-none select-none overflow-hidden"
+      className="relative h-11 rounded-xl bg-fundo-neutro-900 border border-linha cursor-pointer touch-none select-none overflow-hidden"
     >
       <div
-        className="absolute inset-y-0 left-0 bg-emerald-500/15"
+        className="absolute inset-y-0 left-0 bg-fundo-esmeralda-500-15"
         style={{ width: `${progressPct}%` }}
       />
       {markers.map((t, i) => (
         <div
           key={i}
-          className="absolute top-1.5 bottom-1.5 w-[3px] rounded-full bg-emerald-400/80"
+          className="absolute top-1.5 bottom-1.5 w-[3px] rounded-full bg-fundo-esmeralda-400-80"
           style={{ left: `calc(${duration > 0 ? (t / duration) * 100 : 0}% - 1.5px)` }}
         />
       ))}
@@ -688,12 +688,12 @@ function LineInsertSlot({
             if (!value.trim()) onCancel();
           }}
           placeholder="Nova linha..."
-          className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-neutral-900 border border-emerald-500/40 text-sm text-white placeholder-neutral-600 focus:outline-none"
+          className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-fundo-neutro-900 border border-linha-esmeralda-500-40 text-sm text-texto-principal placeholder-neutral-600 focus:outline-none"
         />
         <button
           onClick={onConfirm}
           disabled={!value.trim()}
-          className="size-8 shrink-0 rounded-lg bg-emerald-500/20 text-emerald-400 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
+          className="size-8 shrink-0 rounded-lg bg-fundo-esmeralda-500-20 text-texto-esmeralda-400 grid place-items-center disabled:opacity-30 disabled:pointer-events-none"
           title="Adicionar"
         >
           <Check className="size-3.5" />
@@ -707,7 +707,7 @@ function LineInsertSlot({
       <button
         onClick={onOpen}
         title="Adicionar linha aqui"
-        className="size-4 rounded-full bg-neutral-800/80 border border-white/10 text-neutral-600 hover:text-emerald-400 hover:border-emerald-500/40 hover:bg-neutral-800 active:scale-90 grid place-items-center transition-colors"
+        className="size-4 rounded-full bg-fundo-neutro-800-80 border border-linha text-texto-neutro-600 hover:text-texto-esmeralda-400 hover:border-linha-esmeralda-500-40 hover:bg-fundo-neutro-800 active:scale-90 grid place-items-center transition-colors"
       >
         <Plus className="size-2.5" />
       </button>

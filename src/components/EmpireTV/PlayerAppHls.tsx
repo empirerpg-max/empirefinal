@@ -206,7 +206,7 @@ export function PlayerAppHls({
   };
 
   return (
-    <div ref={caixaRef} className="relative w-full h-full bg-black">
+    <div ref={caixaRef} className="relative w-full h-full bg-veu-100">
       <video
         ref={videoRef}
         className={`w-full h-full block ${compacto ? "pointer-events-none" : ""}`}
@@ -230,7 +230,7 @@ export function PlayerAppHls({
               onClick={telaCheia}
               aria-label="Tela cheia"
               title="Tela cheia"
-              className="size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
+              className="size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
             >
               <Maximize className="size-[18px] shrink-0" />
             </button>
@@ -244,13 +244,13 @@ export function PlayerAppHls({
             className={
               mudo
                 ? "min-w-0 h-10 px-1 flex items-center active:scale-95 transition disabled:opacity-60"
-                : `size-10 shrink-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition-opacity duration-300 ${
+                : `size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition-opacity duration-300 ${
                     controlesVisiveis ? "opacity-100" : "opacity-0 pointer-events-none"
                   }`
             }
           >
             {mudo ? (
-              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-black/45 backdrop-blur-sm text-white text-xs font-semibold">
+              <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-texto-sobre-midia text-xs font-semibold">
                 <VolumeX className="size-3.5 shrink-0" />
                 <span className="truncate">Ativar som</span>
               </span>

@@ -13,6 +13,13 @@ export interface ImageCropOptions {
   /** "circle" desenha a moldura como avatar; "square" cobre cantos arredondados normais. */
   shape?: "circle" | "square";
   title?: string;
+  /**
+   * Proporções que a pessoa pode escolher aqui dentro (fase 4b, R9: o jogador escolhe o enquadramento).
+   * AUSENTE mantém o comportamento de sempre — um enquadramento só, o de `targetW`/`targetH` —, que é o
+   * caminho da versão anterior do app e de todo outro uso deste modal (avatar, capa).
+   * A primeira da lista é a que começa marcada.
+   */
+  proporcoes?: { id: string; rotulo: string; w: number; h: number }[];
 }
 
 /**
@@ -38,7 +45,12 @@ export function ImageCropModal({
    * a qualquer proporção. Deixa a pessoa seguir com a imagem como está. */
   onUseOriginal: () => void;
 }) {
-  const { targetW, targetH, shape = "square", title = "Editar imagem" } = options;
+  const { targetW, targetH, shape = "square", title = "Editar imagem", proporcoes } = options;
+  // Qual proporção está escolhida (índice na lista). Sem lista, o par é o de sempre: `targetW`/`targetH`.
+  const [iProporcao, setIProporcao] = useState(0);
+  const escolhida = proporcoes?.length ? proporcoes[Math.min(iProporcao, proporcoes.length - 1)] : null;
+  const alvoW = escolhida ? escolhida.w : targetW;
+  const alvoH = escolhida ? escolhida.h : targetH;
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [frameSize, setFrameSize] = useState({ w: 0, h: 0 });
   const [rawSrc, setRawSrc] = useState<string | null>(null);
@@ -125,13 +137,13 @@ export function ImageCropModal({
 
   async function handleSave() {
     if (!natural || !rawSrc) return;
-    const geo = geometry(targetW, targetH);
+    const geo = geometry(alvoW, alvoH);
     if (!geo) return;
     setSaving(true);
     try {
       const canvas = document.createElement("canvas");
-      canvas.width = targetW;
-      canvas.height = targetH;
+      canvas.width = alvoW;
+      canvas.height = alvoH;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas indisponível nesse navegador.");
       const img = new Image();
@@ -170,15 +182,15 @@ export function ImageCropModal({
     // anexada!" aparecia), mas ninguém via isso porque o modal que devia
     // mostrar o resultado já tinha sumido.
     <div
-      className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+      className="fixed inset-0 z-[200] bg-veu-85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="w-full max-w-md bg-neutral-900 border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-          <h3 className="text-sm font-black text-white">{title}</h3>
+      <div className="w-full max-w-md bg-fundo-neutro-900 border border-linha rounded-3xl overflow-hidden shadow-2xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-linha">
+          <h3 className="text-sm font-black text-texto-principal">{title}</h3>
           <button
             onClick={onCancel}
-            className="size-8 rounded-full grid place-items-center text-neutral-400 hover:text-white hover:bg-white/10 transition"
+            className="size-8 rounded-full grid place-items-center text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-2 transition"
           >
             <X className="size-4" />
           </button>
@@ -187,14 +199,40 @@ export function ImageCropModal({
         <div className="p-5 space-y-4">
           {rawSrc && natural ? (
             <>
+              {/* Fase 4b (R9): a pessoa escolhe o enquadramento. Fileira que QUEBRA em vez de cortar texto (regra
+                  permanente de botão com texto); três chips curtos cabem em 320 px, e se um rótulo crescer a linha
+                  desce em vez de estourar. Só aparece quando `proporcoes` vem nas opções (hoje, só o composer do Beta). */}
+              {proporcoes && proporcoes.length > 1 && (
+                <div data-proporcoes="" role="group" aria-label="Formato da foto" className="flex min-w-0 flex-wrap gap-2">
+                  {proporcoes.map((pr, i) => {
+                    const marcada = i === Math.min(iProporcao, proporcoes.length - 1);
+                    return (
+                      <button
+                        key={pr.id}
+                        type="button"
+                        data-proporcao={pr.id}
+                        aria-pressed={marcada}
+                        onClick={() => setIProporcao(i)}
+                        className={`toque-44 flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-bold ${
+                          marcada ? "border-transparent bg-texto-principal text-fundo-neutro-900" : "border-linha-3 bg-superficie-2 text-texto-principal"
+                        }`}
+                      >
+                        <span className="break-words">{pr.rotulo}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {/* `data-moldura-recorte` só existe quando há proporções a escolher (Beta): sem ela o HTML da versão anterior fica idêntico. */}
               <div
                 ref={frameRef}
+                {...(proporcoes?.length ? { "data-moldura-recorte": "" } : {})}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerUp}
-                style={{ aspectRatio: `${targetW} / ${targetH}` }}
-                className={`relative w-full overflow-hidden bg-black border border-white/10 cursor-grab active:cursor-grabbing touch-none select-none ${
+                style={{ aspectRatio: `${alvoW} / ${alvoH}` }}
+                className={`relative w-full overflow-hidden bg-veu-100 border border-linha cursor-grab active:cursor-grabbing touch-none select-none ${
                   shape === "circle" ? "rounded-full" : "rounded-2xl"
                 }`}
               >
@@ -215,7 +253,7 @@ export function ImageCropModal({
               </div>
 
               <div className="flex items-center gap-3">
-                <ZoomIn className="size-4 text-neutral-400 shrink-0" />
+                <ZoomIn className="size-4 text-texto-secundario-4 shrink-0" />
                 <input
                   type="range"
                   min={1}
@@ -226,27 +264,27 @@ export function ImageCropModal({
                   className="flex-1"
                 />
               </div>
-              <p className="text-[11px] text-neutral-500 text-center">Arraste pra posicionar, use o zoom pra ajustar</p>
+              <p className="text-[11px] text-texto-secundario-2 text-center">Arraste pra posicionar, use o zoom pra ajustar</p>
             </>
           ) : (
-            <div style={{ aspectRatio: `${targetW} / ${targetH}` }} className="w-full rounded-2xl bg-secondary grid place-items-center">
+            <div style={{ aspectRatio: `${alvoW} / ${alvoH}` }} className="w-full rounded-2xl bg-secondary grid place-items-center">
               <ImageIcon className="size-8 text-muted-foreground animate-pulse" />
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-t border-linha">
           <button
             onClick={onCancel}
-            className="px-3 py-2.5 rounded-full text-xs font-bold text-neutral-400 hover:text-white hover:bg-white/5 transition shrink-0"
+            className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1 transition shrink-0"
           >
             Cancelar
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
               onClick={onUseOriginal}
               disabled={!rawSrc}
-              className="px-3 py-2.5 rounded-full text-xs font-bold text-neutral-400 hover:text-white hover:bg-white/5 transition disabled:opacity-50 whitespace-nowrap"
+              className="px-3 py-2.5 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1 transition disabled:opacity-50 whitespace-nowrap"
             >
               Usar original
             </button>

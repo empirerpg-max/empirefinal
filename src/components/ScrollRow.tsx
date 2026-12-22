@@ -36,11 +36,14 @@ export function ScrollRow({
   selecionado,
   rotulo,
   className,
+  setas = "sempre",
 }: {
   children: ReactNode;
   selecionado?: string;
   rotulo: string;
   className?: string;
+  /** "largo": setas só no tablet e no computador (≥ 700 px); no celular a fileira só rola. */
+  setas?: "sempre" | "largo";
 }) {
   const drag = useDragScroll<HTMLDivElement>();
   const [no, setNo] = useState<HTMLDivElement | null>(null);
@@ -190,8 +193,8 @@ export function ScrollRow({
       >
         {children}
       </div>
-      {drag.canScrollLeft && <FaixaSeta lado="esquerda" onClick={() => rolarPagina(-1)} />}
-      {drag.canScrollRight && <FaixaSeta lado="direita" onClick={() => rolarPagina(1)} />}
+      {drag.canScrollLeft && <FaixaSeta lado="esquerda" soLargo={setas === "largo"} onClick={() => rolarPagina(-1)} />}
+      {drag.canScrollRight && <FaixaSeta lado="direita" soLargo={setas === "largo"} onClick={() => rolarPagina(1)} />}
     </div>
   );
 }
@@ -242,13 +245,22 @@ const FOCAVEL =
  * A faixa ignora o ponteiro (os itens embaixo continuam clicáveis/arrastáveis);
  * só o botão de 44×44 (círculo visível de 32 px) recebe o toque.
  */
-function FaixaSeta({ lado, onClick }: { lado: "esquerda" | "direita"; onClick: () => void }) {
+function FaixaSeta({
+  lado,
+  onClick,
+  soLargo = false,
+}: {
+  lado: "esquerda" | "direita";
+  onClick: () => void;
+  soLargo?: boolean;
+}) {
   const esquerda = lado === "esquerda";
   const Icone = esquerda ? ChevronLeft : ChevronRight;
   return (
     <div
       className={cn(
         "pointer-events-none absolute inset-y-0 z-10 flex items-center",
+        soLargo && "max-[699px]:hidden",
         esquerda
           ? "left-0 justify-start bg-[linear-gradient(90deg,var(--background)_55%,transparent)]"
           : "right-0 justify-end bg-[linear-gradient(270deg,var(--background)_55%,transparent)]",
@@ -265,7 +277,7 @@ function FaixaSeta({ lado, onClick }: { lado: "esquerda" | "direita"; onClick: (
         // conferir na tela de peças (Task 6, /beta-pecas).
         className="pointer-events-auto grid size-11 shrink-0 place-items-center"
       >
-        <span className="grid size-8 place-items-center rounded-full border border-white/10 bg-black/60 text-white/80 shadow-[0_2px_8px_rgba(0,0,0,0.3)] backdrop-blur-md transition-colors hover:bg-black/80 hover:text-white">
+        <span className="grid size-8 place-items-center rounded-full border border-linha bg-veu-60 text-texto-principal-80 shadow-[0_2px_8px_rgba(0,0,0,0.3)] backdrop-blur-md transition-colors hover:bg-veu-80 hover:text-texto-principal">
           <Icone className="size-4 shrink-0" />
         </span>
       </button>

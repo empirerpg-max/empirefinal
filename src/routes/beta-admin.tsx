@@ -7,6 +7,7 @@ import { BackButton } from "@/components/BackButton";
 import { ScrollRow } from "@/components/ScrollRow";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { Folha } from "@/components/Beta/Folha";
+import { BlocoPesosSeguidores } from "@/components/Beta/BlocoPesosSeguidores";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
 import { api, driveImg, driveImgWide } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
@@ -41,6 +42,7 @@ const POR_PAGINA = 20;
 const ABAS = [
   { id: "reportes", rotulo: "Reportes" },
   { id: "chave", rotulo: "Chave do Beta" },
+  { id: "seguidores", rotulo: "Seguidores do Social" },
 ] as const;
 const FILTROS: { id: string; rotulo: string; status?: StatusReporte }[] = [
   { id: "novo", rotulo: "Novos", status: "novo" },
@@ -125,7 +127,7 @@ function BetaAdminPage() {
               onClick={() => setAba(a.id)}
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-full px-4 py-2 min-h-10 text-sm font-bold transition-colors",
-                a.id === aba ? "bg-destaque text-white" : "bg-superficie-2 text-foreground",
+                a.id === aba ? "bg-destaque text-texto-sobre-midia" : "bg-superficie-2 text-foreground",
               )}
             >
               {a.rotulo}
@@ -134,7 +136,7 @@ function BetaAdminPage() {
         ))}
       </ScrollRow>
 
-      {aba === "reportes" ? <AbaReportes /> : <AbaChave />}
+      {aba === "reportes" ? <AbaReportes /> : aba === "chave" ? <AbaChave /> : <BlocoPesosSeguidores />}
     </main>
   );
 }
@@ -191,7 +193,7 @@ function AbaReportes() {
               onClick={() => setFiltro(f.id)}
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-full px-4 py-2 min-h-10 text-sm font-bold transition-colors",
-                f.id === filtro ? "bg-destaque text-white" : "bg-superficie-2 text-foreground",
+                f.id === filtro ? "bg-destaque text-texto-sobre-midia" : "bg-superficie-2 text-foreground",
               )}
             >
               {f.rotulo}
@@ -214,7 +216,7 @@ function AbaReportes() {
               onClick={() => q.refetch()}
               className="mt-2 rounded-full bg-superficie-2 px-4 py-2 min-h-10 text-sm font-bold"
             >
-              Tentar de novo
+              Tentar novamente
             </button>
           </div>
         )}
@@ -324,7 +326,7 @@ function CartaoReporte({ r, aoMenu, aoPrint }: { r: Reporte; aoMenu: () => void;
             <span className="truncate">Dados técnicos</span>
           </button>
           {tecnicoAberto && (
-            <pre className="mt-1 max-h-64 overflow-auto rounded-xl bg-black/30 p-3 text-[11px] leading-snug">
+            <pre className="mt-1 max-h-64 overflow-auto rounded-xl bg-veu-30 p-3 text-[11px] leading-snug">
               {tecnicoFormatado(r.tecnico)}
             </pre>
           )}
@@ -372,7 +374,7 @@ function AbaChave() {
       <div className="mt-3 rounded-2xl bg-superficie-1 p-4 text-sm">
         <p className="text-queda">{(q.error as Error | null)?.message ?? "Não foi possível carregar."}</p>
         <button type="button" onClick={() => q.refetch()} className="mt-2 rounded-full bg-superficie-2 px-4 py-2 min-h-10 text-sm font-bold">
-          Tentar de novo
+          Tentar novamente
         </button>
       </div>
     );
@@ -490,7 +492,7 @@ function AbaChave() {
         type="button"
         disabled={!mudou || salvar.isPending}
         onClick={() => setConfirma(true)}
-        className="mt-6 flex w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
+        className="mt-6 flex w-full min-w-0 items-center justify-center gap-2 rounded-full bg-destaque px-4 py-3 text-sm font-bold text-texto-sobre-midia disabled:opacity-40"
       >
         {salvar.isPending && <Loader2 className="size-4 shrink-0 animate-spin" />}
         <span className="truncate">Salvar</span>

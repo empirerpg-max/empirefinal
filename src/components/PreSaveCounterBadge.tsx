@@ -40,7 +40,7 @@ export function PreSaveCounterBadge({ albumTopicId }: { albumTopicId: string }) 
   );
 
   return (
-    <div className="inline-flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-full border backdrop-blur-md max-w-full bg-fuchsia-500/10 border-fuchsia-400/30 text-fuchsia-200 min-w-0">
+    <div className="inline-flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-full border backdrop-blur-md max-w-full bg-fundo-fucsia-500-10 border-linha-fucsia-400-30 text-texto-fucsia-200 min-w-0">
       <Rocket className="size-3.5 shrink-0" />
       <span className="text-[11px] font-bold truncate">
         {dado.status === "ativa"

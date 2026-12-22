@@ -56,14 +56,14 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
 
   if (campanha === undefined) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-10 text-center text-neutral-500 text-sm">
+      <div className="max-w-2xl mx-auto px-4 py-10 text-center text-texto-secundario-2 text-sm">
         Carregando...
       </div>
     );
   }
   if (!campanha) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-10 text-center text-neutral-500 text-sm">
+      <div className="max-w-2xl mx-auto px-4 py-10 text-center text-texto-secundario-2 text-sm">
         Campanha de pre-save não encontrada (ou já foi cancelada).
       </div>
     );
@@ -78,7 +78,7 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
     <div className="max-w-2xl mx-auto px-4 py-6 pb-28 space-y-6 min-w-0">
       <button
         onClick={() => navigate({ to: "/empire-play" })}
-        className="flex items-center gap-1 text-xs font-bold text-neutral-400 hover:text-white"
+        className="flex items-center gap-1 text-xs font-bold text-texto-secundario-4 hover:text-texto-principal"
       >
         <ChevronLeft className="size-4 shrink-0" />
         Voltar
@@ -97,49 +97,49 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
               alt=""
               className="w-full h-full object-cover group-hover:scale-105 transition"
             />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition flex items-center justify-center">
-              <Maximize2 className="size-4 text-white opacity-0 group-hover:opacity-100 transition" />
+            <div className="absolute inset-0 bg-veu-0 group-hover:bg-veu-30 transition flex items-center justify-center">
+              <Maximize2 className="size-4 text-texto-sobre-midia opacity-0 group-hover:opacity-100 transition" />
             </div>
           </button>
         ) : (
-          <div className="size-20 sm:size-24 rounded-2xl bg-neutral-800 shrink-0 flex items-center justify-center">
-            <Disc3 className="size-8 text-neutral-600" />
+          <div className="size-20 sm:size-24 rounded-2xl bg-fundo-neutro-800 shrink-0 flex items-center justify-center">
+            <Disc3 className="size-8 text-texto-neutro-600" />
           </div>
         )}
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-400/30 px-2 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-texto-fucsia-300 bg-fundo-fucsia-500-10 border border-linha-fucsia-400-30 px-2 py-0.5 rounded-full">
             <Rocket className="size-2.5 shrink-0" />
             Pre-save
           </span>
-          <h1 className="text-xl sm:text-2xl font-black text-white leading-tight mt-1 truncate">
+          <h1 className="text-xl sm:text-2xl font-black text-texto-principal leading-tight mt-1 truncate">
             {campanha.albumTituloFull}
           </h1>
-          <p className="text-xs text-neutral-400 truncate">{campanha.tipoAlbum}</p>
+          <p className="text-xs text-texto-secundario-4 truncate">{campanha.tipoAlbum}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl bg-fuchsia-500/10 border border-fuchsia-400/30 p-4 text-center">
-        <div className="text-3xl font-black text-white">{diasFaltando}</div>
-        <div className="text-[11px] font-bold text-fuchsia-300 uppercase tracking-wider mt-0.5">
+      <div className="rounded-2xl bg-fundo-fucsia-500-10 border border-linha-fucsia-400-30 p-4 text-center">
+        <div className="text-3xl font-black text-texto-principal">{diasFaltando}</div>
+        <div className="text-[11px] font-bold text-texto-fucsia-300 uppercase tracking-wider mt-0.5">
           dia{diasFaltando === 1 ? "" : "s"} pro lançamento (
           {formatarDataBR(campanha.dataLancamento)})
         </div>
       </div>
 
-      <div className="rounded-2xl bg-neutral-800/40 border border-white/10 p-4">
-        <div className="text-[10px] font-black uppercase tracking-wider text-neutral-400">
+      <div className="rounded-2xl bg-fundo-neutro-800-40 border border-linha p-4">
+        <div className="text-[10px] font-black uppercase tracking-wider text-texto-secundario-4">
           Pre-saves acumulados
         </div>
-        <div className="text-2xl font-black text-white mt-0.5">
+        <div className="text-2xl font-black text-texto-principal mt-0.5">
           {campanha.acumuladoAtual.toLocaleString("pt-BR")}
         </div>
         {campanha.valoresPorDia.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-white/10 space-y-1">
+          <div className="mt-3 pt-3 border-t border-linha space-y-1">
             {campanha.valoresPorDia.map((d) => (
               <div key={d.dia} className="flex items-center justify-between text-xs">
-                <span className="text-neutral-400 font-bold">Dia {d.dia}</span>
+                <span className="text-texto-secundario-4 font-bold">Dia {d.dia}</span>
                 <span
-                  className={`font-black ${d.valor > 0 ? "text-fuchsia-300" : "text-neutral-500"}`}
+                  className={`font-black ${d.valor > 0 ? "text-texto-fucsia-300" : "text-texto-secundario-2"}`}
                 >
                   {d.valor > 0 ? `+${Math.round(d.valor).toLocaleString("pt-BR")}` : "0"}
                 </span>
@@ -150,7 +150,7 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
       </div>
 
       <div>
-        <h2 className="text-xs font-black uppercase tracking-wider text-neutral-400 mb-2 flex items-center gap-2">
+        <h2 className="text-xs font-black uppercase tracking-wider text-texto-secundario-4 mb-2 flex items-center gap-2">
           <ListMusic className="size-3.5 shrink-0" />
           Faixas
         </h2>
@@ -158,16 +158,16 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
           {campanha.faixas.map((f) => (
             <div
               key={f.num}
-              className="flex items-center gap-3 px-3 py-2 rounded-xl bg-neutral-800/40 border border-white/5 min-w-0"
+              className="flex items-center gap-3 px-3 py-2 rounded-xl bg-fundo-neutro-800-40 border border-linha-2 min-w-0"
             >
-              <span className="text-[11px] font-black text-neutral-500 w-5 shrink-0">{f.num}</span>
+              <span className="text-[11px] font-black text-texto-secundario-2 w-5 shrink-0">{f.num}</span>
               <span
-                className={`text-sm truncate flex-1 min-w-0 ${f.revelada ? "text-white font-bold" : "text-neutral-500 italic"}`}
+                className={`text-sm truncate flex-1 min-w-0 ${f.revelada ? "text-texto-principal font-bold" : "text-texto-secundario-2 italic"}`}
               >
                 {f.titulo}
               </span>
               {f.jaLancada && (
-                <span className="text-[9px] font-black uppercase text-emerald-400 shrink-0">
+                <span className="text-[9px] font-black uppercase text-texto-esmeralda-400 shrink-0">
                   já lançada
                 </span>
               )}
@@ -176,9 +176,9 @@ export function PreSavePublicPage({ campanhaId }: { campanhaId: string }) {
         </div>
       </div>
 
-      <div className="rounded-2xl bg-neutral-800/40 border border-white/10 p-4 flex items-center gap-3">
-        <Lock className="size-4 text-neutral-500 shrink-0" />
-        <p className="text-xs text-neutral-400">
+      <div className="rounded-2xl bg-fundo-neutro-800-40 border border-linha p-4 flex items-center gap-3">
+        <Lock className="size-4 text-texto-secundario-2 shrink-0" />
+        <p className="text-xs text-texto-secundario-4">
           Comentários desse álbum ficam travados até o lançamento (
           {formatarDataBR(campanha.dataLancamento)}) — depois disso, o tópico abre pra comentar
           normalmente no Fórum.

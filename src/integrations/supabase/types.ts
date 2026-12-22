@@ -47,6 +47,35 @@ export type Database = {
         }
         Relationships: []
       }
+      tv_chat_reacoes: {
+        Row: {
+          created_at: string
+          emoji: string
+          mensagem_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          mensagem_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          mensagem_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tv_chat_reacoes_mensagem_id_fkey"
+            columns: ["mensagem_id"]
+            isOneToOne: false
+            referencedRelation: "tv_chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

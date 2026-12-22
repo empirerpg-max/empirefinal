@@ -19,16 +19,16 @@ interface LocalTurne {
 }
 
 const CATEGORIA_STYLE: Record<string, { icon: React.ReactNode; classes: string }> = {
-  Club: { icon: <Music2 className="size-4" />, classes: "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30" },
-  Arena: { icon: <Building2 className="size-4" />, classes: "bg-sky-500/15 text-sky-300 border-sky-500/30" },
-  Estádio: { icon: <Landmark className="size-4" />, classes: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
+  Club: { icon: <Music2 className="size-4" />, classes: "bg-fundo-fucsia-500-15 text-texto-fucsia-300 border-linha-fucsia-500-30" },
+  Arena: { icon: <Building2 className="size-4" />, classes: "bg-fundo-ceu-500-15 text-texto-ceu-300 border-linha-ceu-500-30" },
+  Estádio: { icon: <Landmark className="size-4" />, classes: "bg-fundo-ambar-500-15 text-texto-ambar-300 border-linha-ambar-500-30" },
 };
 
 function categoriaStyle(categoria: string) {
   return (
     CATEGORIA_STYLE[categoria] || {
       icon: <Building2 className="size-4" />,
-      classes: "bg-white/10 text-neutral-300 border-white/20",
+      classes: "bg-superficie-2 text-texto-secundario-3 border-linha-4",
     }
   );
 }
@@ -231,17 +231,17 @@ export function CreateTourSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-[150] bg-neutral-950/98 backdrop-blur-3xl flex flex-col animate-in slide-in-from-bottom overflow-hidden">
-      <div className="p-4 sm:p-6 border-b border-white/10 flex items-center justify-between bg-neutral-900/90 shrink-0">
+    <div className="fixed inset-0 z-[150] bg-fundo-neutro-950-98 backdrop-blur-3xl flex flex-col animate-in slide-in-from-bottom overflow-hidden">
+      <div className="p-4 sm:p-6 border-b border-linha flex items-center justify-between bg-fundo-neutro-900-90 shrink-0">
         <div>
           <span className="text-[10px] font-mono font-black uppercase text-primary/80 block">
             Nova Turnê
           </span>
-          <h2 className="text-lg sm:text-xl font-black text-white">Planeje sua turnê</h2>
+          <h2 className="text-lg sm:text-xl font-black text-texto-sobre-midia">Planeje sua turnê</h2>
         </div>
         <button
           onClick={onClose}
-          className="p-2.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition"
+          className="p-2.5 rounded-full bg-fundo-neutro-800 hover:bg-fundo-neutro-700 text-texto-secundario-4 hover:text-texto-sobre-midia transition"
         >
           <X className="size-5" />
         </button>
@@ -250,11 +250,11 @@ export function CreateTourSheet({
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 pb-4">
         {artistas.length > 1 && (
           <section>
-            <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">Artista</label>
+            <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">Artista</label>
             <select
               value={artista}
               onChange={(e) => setArtista(e.target.value)}
-              className="w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white"
+              className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
             >
               {artistas.map((a) => (
                 <option key={a} value={a}>
@@ -266,7 +266,7 @@ export function CreateTourSheet({
         )}
 
         <section>
-          <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">
+          <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">
             Nome da turnê
           </label>
           <input
@@ -274,23 +274,23 @@ export function CreateTourSheet({
             value={nomeTurne}
             onChange={(e) => setNomeTurne(e.target.value)}
             placeholder="Ex: World Domination Tour"
-            className="w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-600"
+            className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal placeholder-neutral-600"
           />
         </section>
 
         <section>
-          <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">
+          <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">
             Capa da turnê
           </label>
           <div className="flex items-center gap-3">
-            <div className="size-16 rounded-xl bg-neutral-900 border border-white/10 overflow-hidden shrink-0 grid place-items-center">
+            <div className="size-16 rounded-xl bg-fundo-neutro-900 border border-linha overflow-hidden shrink-0 grid place-items-center">
               {capaUrl ? (
-                <SmartImg src={capaUrl} size={200} alt="Capa" className="size-full object-cover" fallback={<ImagePlus className="size-6 text-neutral-600" />} />
+                <SmartImg src={capaUrl} size={200} alt="Capa" className="size-full object-cover" fallback={<ImagePlus className="size-6 text-texto-neutro-600" />} />
               ) : (
-                <ImagePlus className="size-6 text-neutral-600" />
+                <ImagePlus className="size-6 text-texto-neutro-600" />
               )}
             </div>
-            <label className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-black uppercase cursor-pointer transition">
+            <label className="px-4 py-2.5 rounded-xl bg-superficie-1 hover:bg-superficie-2 text-texto-principal text-xs font-black uppercase cursor-pointer transition">
               {uploadingCapa ? "Enviando..." : "Escolher imagem"}
               <input
                 type="file"
@@ -310,11 +310,11 @@ export function CreateTourSheet({
         </section>
 
         <section>
-          <div className="flex items-center gap-2 p-1 rounded-2xl bg-neutral-900 border border-white/10 mb-3">
+          <div className="flex items-center gap-2 p-1 rounded-2xl bg-fundo-neutro-900 border border-linha mb-3">
             <button
               onClick={() => setModoData("intervalo")}
               className={`flex-1 py-2 rounded-xl text-[11px] font-black uppercase transition ${
-                modoData === "intervalo" ? "bg-primary text-primary-foreground" : "text-neutral-400"
+                modoData === "intervalo" ? "bg-primary text-primary-foreground" : "text-texto-secundario-4"
               }`}
             >
               Por espaçamento
@@ -322,7 +322,7 @@ export function CreateTourSheet({
             <button
               onClick={() => setModoData("periodo")}
               className={`flex-1 py-2 rounded-xl text-[11px] font-black uppercase transition ${
-                modoData === "periodo" ? "bg-primary text-primary-foreground" : "text-neutral-400"
+                modoData === "periodo" ? "bg-primary text-primary-foreground" : "text-texto-secundario-4"
               }`}
             >
               Por data de término
@@ -331,19 +331,19 @@ export function CreateTourSheet({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">
+              <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">
                 Data de início
               </label>
               <input
                 type="date"
                 value={dataInicio}
                 onChange={(e) => setDataInicio(e.target.value)}
-                className="w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white"
+                className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
               />
             </div>
             {modoData === "intervalo" ? (
               <div>
-                <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">
+                <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">
                   Espaçamento (dias)
                 </label>
                 <input
@@ -352,12 +352,12 @@ export function CreateTourSheet({
                   max={14}
                   value={intervaloDias}
                   onChange={(e) => setIntervaloDias(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white"
+                  className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
                 />
               </div>
             ) : (
               <div>
-                <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">
+                <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">
                   Data de término
                 </label>
                 <input
@@ -365,12 +365,12 @@ export function CreateTourSheet({
                   min={dataInicio}
                   value={dataTermino}
                   onChange={(e) => setDataTermino(e.target.value)}
-                  className="w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white"
+                  className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
                 />
               </div>
             )}
           </div>
-          <p className="text-[10px] text-neutral-500 mt-1.5 leading-snug">
+          <p className="text-[10px] text-texto-secundario-2 mt-1.5 leading-snug">
             {modoData === "intervalo"
               ? "Quantos dias de descanso entre um show e o próximo. Com 3, a agenda fica: dia 1, dia 4, dia 7..."
               : "Os shows são distribuídos em espaçamento igual entre a data de início e a de término escolhidas."}
@@ -378,11 +378,11 @@ export function CreateTourSheet({
         </section>
 
         <section>
-          <div className="flex items-center gap-2 p-1 rounded-2xl bg-neutral-900 border border-white/10 mb-4">
+          <div className="flex items-center gap-2 p-1 rounded-2xl bg-fundo-neutro-900 border border-linha mb-4">
             <button
               onClick={() => setModo("manual")}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-black uppercase transition ${
-                modo === "manual" ? "bg-primary text-primary-foreground" : "text-neutral-400"
+                modo === "manual" ? "bg-primary text-primary-foreground" : "text-texto-secundario-4"
               }`}
             >
               <ListChecks className="size-3.5" />
@@ -391,7 +391,7 @@ export function CreateTourSheet({
             <button
               onClick={() => setModo("auto")}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-black uppercase transition ${
-                modo === "auto" ? "bg-primary text-primary-foreground" : "text-neutral-400"
+                modo === "auto" ? "bg-primary text-primary-foreground" : "text-texto-secundario-4"
               }`}
             >
               <Wand2 className="size-3.5" />
@@ -400,14 +400,14 @@ export function CreateTourSheet({
           </div>
 
           {modo === "auto" ? (
-            <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-4">
-              <p className="text-[11px] text-neutral-400 leading-snug">
+            <div className="rounded-2xl bg-superficie-1 border border-linha p-4 space-y-4">
+              <p className="text-[11px] text-texto-secundario-4 leading-snug">
                 Diga quantos shows quer e um lucro máximo aproximado — o app escolhe os locais que mais
                 se aproximam disso pra você. Dá pra ajustar manualmente depois.
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">
+                  <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">
                     Quantidade de shows
                   </label>
                   <input
@@ -416,11 +416,11 @@ export function CreateTourSheet({
                     max={locais.length || 40}
                     value={autoQtd}
                     onChange={(e) => setAutoQtd(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white"
+                    className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">
+                  <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">
                     Lucro máximo desejado
                   </label>
                   <input
@@ -429,7 +429,7 @@ export function CreateTourSheet({
                     step={100000}
                     value={autoValorAlvo}
                     onChange={(e) => setAutoValorAlvo(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white"
+                    className="w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal"
                   />
                 </div>
               </div>
@@ -445,7 +445,7 @@ export function CreateTourSheet({
           ) : (
             <>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-black uppercase text-neutral-400">
+                <span className="text-[11px] font-black uppercase text-texto-secundario-4">
                   {selecionados.size} selecionados
                 </span>
               </div>
@@ -468,7 +468,7 @@ export function CreateTourSheet({
                         className={`shrink-0 px-3.5 py-2 rounded-full text-[11px] font-black uppercase whitespace-nowrap transition border ${
                           continenteAtivo === c
                             ? "bg-primary text-primary-foreground border-primary"
-                            : "bg-white/5 text-neutral-400 border-white/10"
+                            : "bg-superficie-1 text-texto-secundario-4 border-linha"
                         }`}
                       >
                         {c}
@@ -488,7 +488,7 @@ export function CreateTourSheet({
                           className={`relative text-left rounded-2xl border p-3.5 transition overflow-hidden ${
                             checked
                               ? "bg-primary/10 border-primary shadow-[0_0_0_1px_rgba(var(--primary),0.4)]"
-                              : "bg-neutral-900/60 border-white/5 hover:border-white/20"
+                              : "bg-fundo-neutro-900-60 border-linha-2 hover:border-linha-4"
                           }`}
                         >
                           {checked && (
@@ -502,13 +502,13 @@ export function CreateTourSheet({
                             {style.icon}
                             {l.categoria}
                           </div>
-                          <p className="text-xs font-bold text-white leading-tight mb-0.5 pr-6">{l.local}</p>
-                          <p className="text-[10px] text-neutral-500 mb-2">{l.cidade}</p>
+                          <p className="text-xs font-bold text-texto-principal leading-tight mb-0.5 pr-6">{l.local}</p>
+                          <p className="text-[10px] text-texto-secundario-2 mb-2">{l.cidade}</p>
                           <div className="flex items-center justify-between text-[10px]">
-                            <span className="text-neutral-400">
+                            <span className="text-texto-secundario-4">
                               {l.capacidade.toLocaleString("pt-BR")} lugares
                             </span>
-                            <span className="font-black text-emerald-400">
+                            <span className="font-black text-texto-esmeralda-400">
                               {fmtMoney(l.capacidade * l.repasseIngresso)}
                             </span>
                           </div>
@@ -523,20 +523,20 @@ export function CreateTourSheet({
         </section>
 
         {sim && (
-          <section className="rounded-2xl bg-white/5 border border-white/10 p-4">
+          <section className="rounded-2xl bg-superficie-1 border border-linha p-4">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="size-4 text-primary" />
-              <p className="text-[11px] font-black uppercase text-neutral-300">Simulação de lucro</p>
+              <p className="text-[11px] font-black uppercase text-texto-secundario-3">Simulação de lucro</p>
             </div>
-            <div className="flex justify-between text-xs text-neutral-400 mb-1">
+            <div className="flex justify-between text-xs text-texto-secundario-4 mb-1">
               <span>Mínimo (sem ações)</span>
               <span>Máximo (sold out total)</span>
             </div>
-            <div className="flex justify-between font-black text-white mb-3">
+            <div className="flex justify-between font-black text-texto-sobre-midia mb-3">
               <span>{fmtMoney(sim.lucroMinimo)}</span>
               <span>{fmtMoney(sim.lucroMaximo)}</span>
             </div>
-            <label className="text-[11px] font-black uppercase text-neutral-400 mb-2 block">
+            <label className="text-[11px] font-black uppercase text-texto-secundario-4 mb-2 block">
               Sua meta de lucro: <span className="text-primary">{fmtMoney(metaLucro)}</span>
             </label>
             <input
@@ -550,16 +550,16 @@ export function CreateTourSheet({
           </section>
         )}
 
-        {erro && <p className="text-xs text-red-400 font-bold">{erro}</p>}
+        {erro && <p className="text-xs text-texto-vermelho-400 font-bold">{erro}</p>}
       </div>
 
-      <div className="p-4 sm:p-6 border-t border-white/10 bg-neutral-900/95 shrink-0 space-y-2">
+      <div className="p-4 sm:p-6 border-t border-linha bg-fundo-neutro-900-95 shrink-0 space-y-2">
         {sim && (
-          <div className="flex items-center justify-between text-[11px] font-black uppercase text-neutral-400 px-1">
+          <div className="flex items-center justify-between text-[11px] font-black uppercase text-texto-secundario-4 px-1">
             <span>
               {selecionados.size} shows selecionados
             </span>
-            <span className="text-emerald-400">até {fmtMoney(sim.lucroMaximo)}</span>
+            <span className="text-texto-esmeralda-400">até {fmtMoney(sim.lucroMaximo)}</span>
           </div>
         )}
         <button

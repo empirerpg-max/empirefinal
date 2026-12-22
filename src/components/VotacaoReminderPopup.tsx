@@ -36,14 +36,14 @@ export function VotacaoReminderPopup({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+      <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-veu-80 backdrop-blur-md">
         <motion.div
           initial={{ y: 20, opacity: 0, scale: 0.97 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 20, opacity: 0, scale: 0.97 }}
-          className="w-full max-w-sm max-h-[92vh] bg-card border border-white/10 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden"
+          className="w-full max-w-sm max-h-[92vh] bg-card border border-linha rounded-[2rem] shadow-2xl flex flex-col overflow-hidden"
         >
-          <div className="relative w-full shrink-0 min-h-0 aspect-[1000/582] bg-black">
+          <div className="relative w-full shrink-0 min-h-0 aspect-[1000/582] bg-veu-100">
             <img src={award.capaUrl} alt={award.premiacao} className="w-full h-full object-cover" />
           </div>
 
@@ -66,7 +66,7 @@ export function VotacaoReminderPopup({
                   haptic.light();
                   onLembrarMaisTarde();
                 }}
-                className="w-full py-3 rounded-2xl border border-white/15 text-sm font-bold active:scale-95 transition-transform"
+                className="w-full py-3 rounded-2xl border border-linha-3 text-sm font-bold active:scale-95 transition-transform"
               >
                 Me lembrar mais tarde
               </button>

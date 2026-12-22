@@ -71,7 +71,7 @@ export function GestaoEmpireTv() {
     }
     const timer = setTimeout(() => {
       setBuscando(true);
-      fetch(`/api/empire-play/musicas?q=${encodeURIComponent(buscaQuery.trim())}`)
+      fetch(`/api/empire-play/musicas?pendentes=1&q=${encodeURIComponent(buscaQuery.trim())}`)
         .then((r) => r.json())
         .then((data) => {
           const lista: any[] = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
@@ -134,34 +134,34 @@ export function GestaoEmpireTv() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Tv className="size-5 text-fuchsia-400" />
-        <h3 className="text-sm font-black text-white uppercase tracking-tight">
+        <Tv className="size-5 text-texto-fucsia-400" />
+        <h3 className="text-sm font-black text-texto-principal uppercase tracking-tight">
           Fila de aprovação — Empire TV
         </h3>
       </div>
-      <p className="text-[11px] text-neutral-500 leading-relaxed">
+      <p className="text-[11px] text-texto-secundario-2 leading-relaxed">
         Vídeos enviados com "Lançar em um programa dessa semana?" marcado — ficam invisíveis pro
         resto do app até você publicar o tópico aqui. A publicação sempre sai em nome do jogador e
         do artista que enviou, nunca do seu usuário admin.
       </p>
 
       {successMsg && (
-        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-3 text-xs font-bold text-emerald-300">
+        <div className="rounded-xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 px-4 py-3 text-xs font-bold text-texto-esmeralda-300">
           {successMsg}
         </div>
       )}
       {erro && (
-        <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-xs font-bold text-red-300">
+        <div className="rounded-xl bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 px-4 py-3 text-xs font-bold text-texto-vermelho-300">
           {erro}
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-10 text-neutral-500">
+        <div className="flex items-center justify-center py-10 text-texto-secundario-2">
           <Loader2 className="size-5 animate-spin" />
         </div>
       ) : pendentes.length === 0 ? (
-        <div className="text-center py-10 text-neutral-500 text-xs italic">
+        <div className="text-center py-10 text-texto-secundario-2 text-xs italic">
           Nenhum vídeo pendente no momento.
         </div>
       ) : (
@@ -172,18 +172,18 @@ export function GestaoEmpireTv() {
             return (
               <div
                 key={p.id}
-                className="rounded-2xl bg-neutral-900/60 border border-white/10 p-4 space-y-2.5"
+                className="rounded-2xl bg-fundo-neutro-900-60 border border-linha p-4 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="inline-block px-2 py-0.5 rounded-md bg-fuchsia-500/15 text-fuchsia-300 text-[10px] font-black uppercase tracking-wider mb-1.5">
+                    <span className="inline-block px-2 py-0.5 rounded-md bg-fundo-fucsia-500-15 text-texto-fucsia-300 text-[10px] font-black uppercase tracking-wider mb-1.5">
                       {p.categoria}
                     </span>
-                    <h4 className="font-bold text-sm text-white truncate">{p.titulo}</h4>
-                    <p className="text-[11px] text-neutral-400 truncate">
+                    <h4 className="font-bold text-sm text-texto-principal truncate">{p.titulo}</h4>
+                    <p className="text-[11px] text-texto-secundario-4 truncate">
                       {p.artista} · enviado por {p.jogadorNome}
                     </p>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                    <p className="text-[11px] text-texto-secundario-2 mt-0.5">
                       Programa: {formatarDataBR(p.dataPrograma) || p.dataPrograma}
                     </p>
                     {p.mediaUrl && (
@@ -191,7 +191,7 @@ export function GestaoEmpireTv() {
                         href={p.mediaUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] text-fuchsia-300 hover:text-fuchsia-200 mt-1"
+                        className="inline-flex items-center gap-1 text-[11px] text-texto-fucsia-300 hover:text-texto-fucsia-200 mt-1"
                       >
                         <ExternalLink className="size-3" />
                         Abrir arquivo do vídeo
@@ -203,7 +203,7 @@ export function GestaoEmpireTv() {
                     onClick={() => publicar(p)}
                     disabled={publicandoId === p.id || musicas.length === 0}
                     title={musicas.length === 0 ? "Escolha pelo menos uma música vinculada antes de publicar" : undefined}
-                    className="shrink-0 px-3.5 py-2 rounded-full bg-fuchsia-500 text-black text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 hover:bg-fuchsia-400 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="shrink-0 px-3.5 py-2 rounded-full bg-fundo-fucsia-500 text-black text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 hover:bg-fundo-fucsia-400 transition disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {publicandoId === p.id ? (
                       <Loader2 className="size-3.5 animate-spin" />
@@ -214,20 +214,20 @@ export function GestaoEmpireTv() {
                   </button>
                 </div>
 
-                <div className="pt-1 border-t border-white/5 space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
-                    <Music className="size-3 text-emerald-400" />
-                    Música(s) vinculada(s) {musicas.length === 0 && <span className="text-amber-400">— faltando, escolha antes de publicar</span>}
+                <div className="pt-1 border-t border-linha-2 space-y-1.5">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-texto-secundario-4 flex items-center gap-1.5">
+                    <Music className="size-3 text-texto-esmeralda-400" />
+                    Música(s) vinculada(s) {musicas.length === 0 && <span className="text-texto-ambar-400">— faltando, escolha antes de publicar</span>}
                   </label>
                   {musicas.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {musicas.map((m) => (
                         <span
                           key={m}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 text-[11px] text-texto-esmeralda-300"
                         >
                           {m}
-                          <button type="button" onClick={() => removerMusica(p, m)} className="hover:text-white">
+                          <button type="button" onClick={() => removerMusica(p, m)} className="hover:text-texto-principal">
                             <X className="size-3" />
                           </button>
                         </span>
@@ -245,21 +245,21 @@ export function GestaoEmpireTv() {
                           setBuscaQuery(e.target.value);
                         }}
                         placeholder="Buscar música pra vincular..."
-                        className="w-full bg-black/25 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none"
+                        className="w-full bg-veu-25 border border-linha rounded-lg px-3 py-2 text-xs text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none"
                       />
                       {buscaAberta === p.id && buscaQuery.trim().length >= 2 && (
-                        <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-neutral-900 border border-white/10 rounded-xl shadow-2xl">
+                        <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
                           {buscando ? (
-                            <p className="px-3 py-2.5 text-[11px] text-neutral-500">Buscando...</p>
+                            <p className="px-3 py-2.5 text-[11px] text-texto-secundario-2">Buscando...</p>
                           ) : buscaResultados.length === 0 ? (
-                            <p className="px-3 py-2.5 text-[11px] text-neutral-500 italic">Nenhuma música encontrada.</p>
+                            <p className="px-3 py-2.5 text-[11px] text-texto-secundario-2 italic">Nenhuma música encontrada.</p>
                           ) : (
                             buscaResultados.slice(0, 15).map((m, i) => (
                               <button
                                 key={`${m.artist}-${m.title}-${i}`}
                                 type="button"
                                 onClick={() => adicionarMusica(p, m)}
-                                className="w-full text-left px-3 py-2 text-[11px] text-white hover:bg-emerald-500/10 border-b border-white/5 last:border-b-0"
+                                className="w-full text-left px-3 py-2 text-[11px] text-texto-principal hover:bg-fundo-esmeralda-500-10 border-b border-linha-2 last:border-b-0"
                               >
                                 <span className="font-bold">{m.artist}</span> - {m.title}
                               </button>

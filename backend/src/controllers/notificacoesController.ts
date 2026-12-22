@@ -1,5 +1,6 @@
 import { getOwnerIdForArtist } from "./artistasController";
 import { getCatalogoDb } from "../services/catalogoDbService";
+import { donoDaRequisicao } from "../services/donoDaRequisicao";
 import {
   appendRows,
   googleSheetsService,
@@ -30,6 +31,15 @@ import {
 // "comentario_forum", o único evento que existia antes).
 // Pra eventos do Empire Social: E="social", F=trecho da publicação,
 // G=id do post (link /social?postId=...).
+import {
+  daLinhaDaAba,
+  espelharNotificacao,
+  leituraNoD1,
+  listarDoDono,
+  marcarLida as marcarLidaD1,
+  marcarTodasLidas as marcarTodasLidasD1,
+} from "../services/notificacoesDbService";
+
 const NOTIF_SHEET = "Notificacoes";
 const NOTIF_HEADER = [
   "ID",
@@ -102,12 +112,38 @@ function montarPush(params: RegistrarNotificacaoParams): {
       tag: `curtida-${topicId}`,
     };
   }
+  if (evento === "denuncia_tv") {
+    return {
+      title: "🚩 Mensagem denunciada na Empire TV",
+      body: `${autorNome} denunciou${comentario ? `: "${truncar(comentario, 100)}"` : " uma mensagem"}`,
+      url: "/tv?sala=ao-vivo",
+      tag: `denuncia-tv-${topicId}`,
+    };
+  }
+  if (evento === "lembrete_tv") {
+    return {
+      title: `🔔 ${truncar(tituloMedia, 80) || "Empire TV"}`,
+      body: comentario ? `${comentario[0].toUpperCase()}${comentario.slice(1)} na Empire TV` : "Começa na Empire TV",
+      url: "/tv?sala=ao-vivo",
+      tag: `lembrete-tv-${topicId}`,
+    };
+  }
   if (evento === "reporte_beta") {
     return {
       title: "🐞 Novo reporte do Beta",
       body: `${autorNome}${tituloMedia ? ` em ${truncar(tituloMedia, 60)}` : ""}: "${truncar(comentario, 100)}"`,
       url: "/beta-admin",
       tag: "reporte-beta",
+    };
+  }
+  if (evento === "repost_social") {
+    return {
+      title: "🔁 Novo repost",
+      body: tituloMedia
+        ? `${autorNome} repostou sua publicação: "${truncar(tituloMedia, 80)}"`
+        : `${autorNome} repostou sua publicação`,
+      url: `/social?postId=${encodeURIComponent(topicId)}`,
+      tag: `repost-${topicId}`,
     };
   }
   if (evento === "comentario_social") {
@@ -133,16 +169,19 @@ function montarPush(params: RegistrarNotificacaoParams): {
  * lança: uma falha aqui não pode derrubar a ação que originou a notificação
  * (comentário, curtida). Nunca notifica alguém de uma ação própria.
  */
-export async function registrarNotificacao(params: RegistrarNotificacaoParams): Promise<void> {
+export async function registrarNotificacao(params: RegistrarNotificacaoParams): Promise<boolean> {
   const ownerClean = (params.ownerId || "").trim();
   const autorClean = (params.autorId || "").trim();
-  if (!ownerClean || !autorClean || ownerClean === autorClean) return;
+  if (!ownerClean || !autorClean || ownerClean === autorClean) return true;
 
+  // Devolve se a linha do sino foi gravada (quem precisa garantir o aviso, como os
+  // lembretes da TV, tenta de novo quando é false). O push sai de qualquer jeito.
+  let gravou = false;
   try {
     await ensureNotifSheet();
     const nowStr = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
     const id = `N${Date.now()}${Math.floor(Math.random() * 1000)}`;
-    await googleSheetsService.principal.appendRow(NOTIF_SHEET, [
+    const celulas = [
       id,
       ownerClean,
       autorClean,
@@ -154,12 +193,91 @@ export async function registrarNotificacao(params: RegistrarNotificacaoParams): 
       nowStr,
       "FALSE",
       params.evento,
-    ]);
+    ];
+    const linha = await googleSheetsService.principal.appendRow(NOTIF_SHEET, celulas);
+    gravou = linha != null;
+    // Espelha no D1 com a linha que a PLANILHA deu (fase D, Task 2). Quem numera
+    // a linha continua sendo a planilha, de propósito: é a linha que o "marcar
+    // como lida" vai reescrever depois (célula J), então inventar número aqui
+    // escreveria TRUE na linha errada se os dois lados saíssem de sincronia.
+    if (linha != null) {
+      await espelharNotificacao(daLinhaDaAba(celulas), linha);
+    }
   } catch (err) {
     console.warn("[notificacoesController] Falha ao registrar notificação:", err);
   }
 
   await enviarPushParaUsuario(ownerClean, params.evento, montarPush(params));
+  return gravou;
+}
+
+/**
+ * Grava VÁRIAS linhas do sino numa chamada só à planilha (append em lote), sem push.
+ * Para quem avisa muita gente de uma vez (lembretes da TV): uma linha por aviso custaria
+ * uma chamada cada e estouraria o limite de chamadas da execução do cron. Devolve se as
+ * linhas foram gravadas (falha = false, nada parcial: o append é uma requisição só). Ignora,
+ * como `registrarNotificacao`, aviso sem dono/autor ou de ação própria. O push vai à parte
+ * (`enviarPushDeNotificacao`), no ritmo de quem chama.
+ */
+export async function registrarNotificacoesEmLote(itens: RegistrarNotificacaoParams[]): Promise<boolean> {
+  const validos = itens.filter((p) => {
+    const o = (p.ownerId || "").trim();
+    const a = (p.autorId || "").trim();
+    return o && a && o !== a;
+  });
+  if (!validos.length) return true;
+  try {
+    await ensureNotifSheet();
+    const nowStr = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    const base = Date.now();
+    const linhas = validos.map((p, i) => [
+      `N${base}${String(i).padStart(4, "0")}${Math.floor(Math.random() * 1000)}`,
+      p.ownerId.trim(),
+      p.autorId.trim(),
+      p.autorNome,
+      p.tipoMedia,
+      truncar(p.tituloMedia, 140),
+      p.topicId,
+      truncar(p.comentario, 140),
+      nowStr,
+      "FALSE",
+      p.evento,
+    ]);
+    await appendRows("principal", NOTIF_SHEET, linhas);
+    // `appendRows` não devolve as linhas gravadas, então as descobre pelo id
+    // (único por construção) relendo só a coluna A. Uma leitura a mais, e ela
+    // acontece em cron/ação de admin — nunca em pedido de jogador.
+    await espelharLoteNoD1(linhas).catch((err) =>
+      console.warn("[notificacoesController] Falha ao espelhar o lote no D1 (ignorado):", err),
+    );
+    return true;
+  } catch (err) {
+    console.warn("[notificacoesController] Falha ao registrar notificações em lote:", err);
+    return false;
+  }
+}
+
+/**
+ * Descobre em que linha da aba cada linha do lote caiu (pelo id, na coluna A) e
+ * espelha todas no D1. Sem isto, um lembrete da TV gravado depois da virada não
+ * apareceria no sino de ninguém.
+ */
+async function espelharLoteNoD1(linhasGravadas: string[][]): Promise<void> {
+  const ids = new Map(linhasGravadas.map((l) => [l[0], l]));
+  const colunaA = await googleSheetsService.principal.readValues(NOTIF_SHEET, "A:A").catch(() => []);
+  await Promise.all(
+    colunaA.map((r, i) => {
+      const celulas = ids.get((r?.[0] || "").trim());
+      return celulas ? espelharNotificacao(daLinhaDaAba(celulas), i + 1) : undefined;
+    }),
+  );
+}
+
+/** Só o push de uma notificação (se a pessoa ativou e o tipo está ligado). Nunca lança. */
+export async function enviarPushDeNotificacao(params: RegistrarNotificacaoParams): Promise<void> {
+  const owner = (params.ownerId || "").trim();
+  if (!owner || owner === (params.autorId || "").trim()) return;
+  await enviarPushParaUsuario(owner, params.evento, montarPush(params));
 }
 
 export type RegistrarNotificacaoComentarioParams = Omit<RegistrarNotificacaoParams, "evento">;
@@ -171,20 +289,41 @@ export async function registrarNotificacaoComentario(
   await registrarNotificacao({ ...params, evento: "comentario_forum" });
 }
 
+/** 401/403 de `donoDaRequisicao`: nada foi lido nem gravado. */
+function negado(status: 401 | 403): Response {
+  const erro = status === 401 ? "Entre de novo para ver as notificações." : "Sem permissão para as notificações de outra pessoa.";
+  return new Response(JSON.stringify({ success: false, error: erro }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 /**
- * GET /api/notificacoes?tgId=...
+ * GET /api/notificacoes?tgId=... (o dono é o da sessão; `tgId` de outro só para admin)
  * Devolve as notificações do dono (mais recentes primeiro, até 50) + a
  * contagem de não lidas.
  */
 export async function getNotificacoesController(request: Request): Promise<Response> {
   try {
-    const url = new URL(request.url);
-    const tgId = (url.searchParams.get("tgId") || "").trim();
-    if (!tgId) {
-      return new Response(JSON.stringify({ success: false, error: "tgId é obrigatório." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
+    const dono = await donoDaRequisicao(request, new URL(request.url).searchParams.get("tgId"));
+    if (!dono.ok) return negado(dono.status);
+    const tgId = dono.tgId;
+
+    // Fase D, Task 2 (achado A1): com a leitura já virada para o D1, as 50
+    // últimas saem de um SELECT com índice, em vez de ler a aba INTEIRA a cada
+    // tela que o jogador abre. `null` = tabela vazia (ninguém migrou ainda) e
+    // aí segue pela planilha, em vez de mostrar sino vazio a todo mundo.
+    if (await leituraNoD1()) {
+      const doD1 = await listarDoDono(tgId, 50).catch((err) => {
+        console.warn("[getNotificacoesController] D1 falhou, lendo a planilha:", err);
+        return null;
       });
+      if (doD1) {
+        return new Response(
+          JSON.stringify({ success: true, data: { items: doD1.items, unreadCount: doD1.naoLidas } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
     }
 
     const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
@@ -229,6 +368,57 @@ export async function getNotificacoesController(request: Request): Promise<Respo
 }
 
 /**
+ * POST /api/notificacoes/marcar-lida { tgId, id }
+ * Marca como lida SÓ a notificação `id` — e só se for do próprio dono (`tgId`,
+ * como em marcar-lidas): a de outra pessoa e a que não existe dão 404 (sem
+ * dizer qual), nada é gravado. Uma leitura da aba e, no máximo, uma gravação
+ * (a célula J da linha); já lida = sucesso sem gravar. Usado pela tela
+ * Notificações do Beta; o painel da versão anterior continua com marcar-lidas.
+ */
+export async function marcarNotificacaoLidaController(request: Request): Promise<Response> {
+  const resp = (status: number, corpo: Record<string, unknown>) =>
+    new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
+  try {
+    const body = (await request.json().catch(() => ({}))) as { tgId?: unknown; id?: unknown };
+    const dono = await donoDaRequisicao(request, typeof body.tgId === "string" ? body.tgId : null);
+    if (!dono.ok) return negado(dono.status);
+    const tgId = dono.tgId;
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    if (!id) return resp(400, { success: false, error: "id é obrigatório." });
+
+    // Com o D1 virado: acha pelo id no SQL e a aba recebe a célula J pela fila
+    // de backup, no mesmo `db.batch` da gravação (ver notificacoesDbService).
+    if (await leituraNoD1()) {
+      const ok = await marcarLidaD1(tgId, id).catch((err) => {
+        console.warn("[marcarNotificacaoLidaController] D1 falhou, usando a planilha:", err);
+        return null;
+      });
+      if (ok === true) return resp(200, { success: true });
+      // `false` = não é do dono ou não existe: 404, igual a hoje, sem dizer qual.
+      if (ok === false) return resp(404, { success: false, error: "Notificação não encontrada." });
+    }
+
+    const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
+    const normTg = normalizeComparison(tgId);
+    let achou = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if ((rows[i][0] || "") === id && normalizeComparison(rows[i][1] || "") === normTg) {
+        achou = i;
+        break;
+      }
+    }
+    if (achou < 0) return resp(404, { success: false, error: "Notificação não encontrada." });
+
+    const lida = (rows[achou][9] || "").trim().toUpperCase() === "TRUE";
+    if (!lida) await googleSheetsService.principal.updateValues(NOTIF_SHEET, `J${achou + 1}`, [["TRUE"]]);
+    return resp(200, { success: true });
+  } catch (error: any) {
+    console.error("[marcarNotificacaoLidaController] Erro:", error);
+    return resp(500, { success: false, error: error.message || "Erro ao marcar a notificação como lida." });
+  }
+}
+
+/**
  * POST /api/notificacoes/marcar-lidas { tgId }
  * Marca todas as notificações não lidas do dono como lidas — chamado ao
  * abrir o painel do sininho.
@@ -236,12 +426,23 @@ export async function getNotificacoesController(request: Request): Promise<Respo
 export async function marcarNotificacoesLidasController(request: Request): Promise<Response> {
   try {
     const body = (await request.json().catch(() => ({}))) as { tgId?: string };
-    const tgId = (body.tgId || "").trim();
-    if (!tgId) {
-      return new Response(JSON.stringify({ success: false, error: "tgId é obrigatório." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
+    const dono = await donoDaRequisicao(request, body.tgId ?? null);
+    if (!dono.ok) return negado(dono.status);
+    const tgId = dono.tgId;
+
+    if (await leituraNoD1()) {
+      const feito = await marcarTodasLidasD1(tgId)
+        .then(() => true)
+        .catch((err) => {
+          console.warn("[marcarNotificacoesLidasController] D1 falhou, usando a planilha:", err);
+          return false;
+        });
+      if (feito) {
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
     }
 
     const rows = await googleSheetsService.principal.readValues(NOTIF_SHEET).catch(() => []);
@@ -289,8 +490,9 @@ function json(body: unknown, status = 200): Response {
  */
 export async function getPreferenciasNotificacaoController(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const tgId = (url.searchParams.get("tgId") || "").trim();
-  if (!tgId) return json({ success: false, error: "tgId é obrigatório." }, 400);
+  const dono = await donoDaRequisicao(request, url.searchParams.get("tgId"));
+  if (!dono.ok) return negado(dono.status);
+  const tgId = dono.tgId;
   const endpoint = (url.searchParams.get("endpoint") || "").trim();
   const [prefs, inscrito, pushDisponivel, vapidPublicKey] = await Promise.all([
     lerPreferencias(tgId),
@@ -312,8 +514,9 @@ export async function getPreferenciasNotificacaoController(request: Request): Pr
 /** POST /api/notificacoes/preferencias { tgId, prefs } */
 export async function salvarPreferenciasNotificacaoController(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { tgId?: string; prefs?: Partial<NotifPrefs> };
-  const tgId = (body.tgId || "").trim();
-  if (!tgId) return json({ success: false, error: "tgId é obrigatório." }, 400);
+  const dono = await donoDaRequisicao(request, body.tgId ?? null);
+  if (!dono.ok) return negado(dono.status);
+  const tgId = dono.tgId;
   const prefs = await gravarPreferencias(tgId, body.prefs || {});
   return json({ success: true, data: { prefs } });
 }
@@ -324,9 +527,11 @@ export async function inscreverPushController(request: Request): Promise<Respons
     tgId?: string;
     subscription?: PushSubscriptionJson;
   };
-  const tgId = (body.tgId || "").trim();
+  const dono = await donoDaRequisicao(request, body.tgId ?? null);
+  if (!dono.ok) return negado(dono.status);
+  const tgId = dono.tgId;
   const sub = body.subscription;
-  if (!tgId || !sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
+  if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
     return json({ success: false, error: "Inscrição inválida." }, 400);
   }
   if (!/^https:\/\//.test(sub.endpoint)) return json({ success: false, error: "Endpoint inválido." }, 400);
@@ -340,9 +545,11 @@ export async function inscreverPushController(request: Request): Promise<Respons
 /** POST /api/notificacoes/push/desinscrever { tgId, endpoint } */
 export async function desinscreverPushController(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { tgId?: string; endpoint?: string };
-  const tgId = (body.tgId || "").trim();
+  const dono = await donoDaRequisicao(request, body.tgId ?? null);
+  if (!dono.ok) return negado(dono.status);
+  const tgId = dono.tgId;
   const endpoint = (body.endpoint || "").trim();
-  if (!tgId || !endpoint) return json({ success: false, error: "tgId e endpoint são obrigatórios." }, 400);
+  if (!endpoint) return json({ success: false, error: "endpoint é obrigatório." }, 400);
   await removerInscricao(tgId, endpoint);
   return json({ success: true });
 }

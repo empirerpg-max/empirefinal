@@ -33,9 +33,9 @@ function EditPlaylistPage() {
   if (unauthorized) {
     return (
       <div className="flex items-center justify-center p-6 text-center flex-col gap-4">
-        <h1 className="text-xl font-bold text-white">Acesso Negado</h1>
-        <p className="text-neutral-400 text-sm">Você não tem permissão para editar esta playlist.</p>
-        <Link to="/empire-play/playlists/$id" params={{ id }} className="text-emerald-500 font-bold">
+        <h1 className="text-xl font-bold text-texto-principal">Acesso Negado</h1>
+        <p className="text-texto-secundario-4 text-sm">Você não tem permissão para editar esta playlist.</p>
+        <Link to="/empire-play/playlists/$id" params={{ id }} className="text-texto-esmeralda-500 font-bold">
           Voltar
         </Link>
       </div>
@@ -45,7 +45,7 @@ function EditPlaylistPage() {
   if (playlist === undefined) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="size-8 animate-spin text-emerald-500" />
+        <Loader2 className="size-8 animate-spin text-texto-esmeralda-500" />
       </div>
     );
   }
@@ -53,7 +53,7 @@ function EditPlaylistPage() {
   if (playlist === null) {
     return (
       <div className="flex items-center justify-center p-6 text-center">
-        <p className="text-neutral-400">Playlist não encontrada.</p>
+        <p className="text-texto-secundario-4">Playlist não encontrada.</p>
       </div>
     );
   }

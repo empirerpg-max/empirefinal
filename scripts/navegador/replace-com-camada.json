@@ -1,0 +1,9 @@
+{
+  "nota": "Catraca da fase D: `replace: true` em arquivo que abre camada por cima, por arquivo. Pode cair, nunca subir. Camada aberta + replace = o voltar do celular pula tela (CLAUDE.md, 'Voltar = tela anterior').",
+  "total": 3,
+  "porArquivo": {
+    "components/Catalogo/beta/BibliotecaCatalogo.tsx": 1,
+    "components/EmpirePlay/Forum.tsx": 1,
+    "routes/empire-play.gestao.index.tsx": 1
+  }
+}

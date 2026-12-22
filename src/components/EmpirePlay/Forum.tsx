@@ -120,6 +120,10 @@ interface ForumTopicItem {
   // letra/karaoke exibido no tópico da música.
   lyrics?: string | null;
   letraSincronizada?: string | null;
+  // Aberto direto pelo ID (link de notificação etc.) porque não está na
+  // lista da aba (ex.: faixa de álbum ainda pendente) — os dados da mídia
+  // chegam junto com os comentários e substituem esse esqueleto.
+  abertoPorLink?: boolean;
 }
 
 const FORUM_SUBMENUS: ForumSubmenu[] = ["musicas", "videos", "albuns"];
@@ -181,8 +185,8 @@ function TopicThumbImg({ cover, alt, className }: { cover?: string | null; alt: 
 
   if (!src || failed) {
     return (
-      <div className={`${className || ""} grid place-items-center bg-neutral-900`}>
-        <Music className="size-8 text-neutral-700" />
+      <div className={`${className || ""} grid place-items-center bg-fundo-neutro-900`}>
+        <Music className="size-8 text-texto-neutro-700" />
       </div>
     );
   }
@@ -253,6 +257,68 @@ function KaraokeLines({
   );
 }
 
+// Item cru da API (listagem ou `media` do tópico aberto) → item do Fórum.
+function normalizarItemDoForum(item: any, aba: ForumSubmenu): ForumTopicItem {
+  return {
+    id: item.id || item.title || item.titulo,
+    sheetName: item.sheetName || aba,
+    title:
+      item.title || item.titulo || item.nome_da_musica || item.nome_do_video || "Sem título",
+    artist: item.artist || item.artista || item.act_principal || "Artista não informado",
+    displayArtists: item.displayArtists || undefined,
+    album: item.album || item.nome_do_album || null,
+    cover:
+      item.coverUrl ||
+      item.cover ||
+      item.capa_url ||
+      item.capa_da_musica ||
+      item.capa_do_album ||
+      item.capa ||
+      item.thumb ||
+      null,
+    link:
+      item.audioUrl ||
+      item.videoUrl ||
+      item.link ||
+      item.audio_url ||
+      item.drive_url ||
+      item.youtube_url ||
+      item.id_do_arquivo ||
+      // Álbum não tem link próprio — usa o áudio da primeira faixa,
+      // igual "Tocar Álbum" no catálogo.
+      (Array.isArray(item.tracks) && item.tracks[0]?.audioUrl) ||
+      null,
+    videoSource: item.videoSource || null,
+    releaseDate: item.releaseDate || item.data_lancamento || item.data || null,
+    releaseDateIso: item.releaseDateIso || null,
+    telegramTopicId: item.telegramTopicId || null,
+    tipoVideo: item.category || item.tipo_video || null,
+    lyrics: item.lyrics || item.letra || item.fields?.letra || null,
+    letraSincronizada: item.syncedLyrics || item.letra_sincronizada || null,
+    fields: item.fields || {
+      letra: item.lyrics || item.letra,
+      metacritic: item.metacriticAvg || item.metacritic || item.nota,
+      descricao: item.description || item.descricao,
+    },
+    tracks: Array.isArray(item.tracks)
+      ? item.tracks.map((t: any) => ({
+          id: t.id,
+          title: t.title,
+          artist: t.artist,
+          trackOrder: t.trackOrder,
+          disco: t.disco,
+          coverUrl: t.coverUrl,
+          audioUrl: t.audioUrl,
+          lyrics: t.lyrics,
+          letraSincronizada: t.syncedLyrics || t.letra_sincronizada || null,
+          telegramTopicId: t.telegramTopicId || t.id_do_topico || null,
+        }))
+      : undefined,
+    encarte: Array.isArray(item.encarte) ? item.encarte : undefined,
+    codigoUnico: item.codigoUnico || null,
+  };
+}
+
 export const Forum: React.FC<ForumProps> = ({
   onPlayTrack,
   onPlayVideo,
@@ -285,6 +351,9 @@ export const Forum: React.FC<ForumProps> = ({
   const tagsScroll = useDragScroll<HTMLDivElement>();
   const [items, setItems] = useState<ForumTopicItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  // De qual aba são os `items` atuais (null = ainda não carregou nenhuma) —
+  // o link direto só desiste da lista depois que a lista CERTA chegou.
+  const [itemsDaAba, setItemsDaAba] = useState<ForumSubmenu | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   // Filtros avançados do Fórum (data/artista/não comentado) — separados da
   // busca livre de título acima, que já existia.
@@ -467,69 +536,16 @@ export const Forum: React.FC<ForumProps> = ({
           list = data;
         }
         // Mapeia estrutura amigável para ForumTopicItem
-        const normalized = list.map((item: any) => ({
-          id: item.id || item.title || item.titulo,
-          sheetName: item.sheetName || activeSubmenu,
-          title:
-            item.title || item.titulo || item.nome_da_musica || item.nome_do_video || "Sem título",
-          artist: item.artist || item.artista || item.act_principal || "Artista não informado",
-          displayArtists: item.displayArtists || undefined,
-          album: item.album || item.nome_do_album || null,
-          cover:
-            item.coverUrl ||
-            item.cover ||
-            item.capa_url ||
-            item.capa_da_musica ||
-            item.capa_do_album ||
-            item.capa ||
-            item.thumb ||
-            null,
-          link:
-            item.audioUrl ||
-            item.videoUrl ||
-            item.link ||
-            item.audio_url ||
-            item.drive_url ||
-            item.youtube_url ||
-            item.id_do_arquivo ||
-            // Álbum não tem link próprio — usa o áudio da primeira faixa,
-            // igual "Tocar Álbum" no catálogo.
-            (Array.isArray(item.tracks) && item.tracks[0]?.audioUrl) ||
-            null,
-          videoSource: item.videoSource || null,
-          releaseDate: item.releaseDate || item.data_lancamento || item.data || null,
-          releaseDateIso: item.releaseDateIso || null,
-          telegramTopicId: item.telegramTopicId || null,
-          tipoVideo: item.category || item.tipo_video || null,
-          lyrics: item.lyrics || item.letra || item.fields?.letra || null,
-          letraSincronizada: item.syncedLyrics || item.letra_sincronizada || null,
-          fields: item.fields || {
-            letra: item.lyrics || item.letra,
-            metacritic: item.metacriticAvg || item.metacritic || item.nota,
-            descricao: item.description || item.descricao,
-          },
-          tracks: Array.isArray(item.tracks)
-            ? item.tracks.map((t: any) => ({
-                id: t.id,
-                title: t.title,
-                artist: t.artist,
-                trackOrder: t.trackOrder,
-                disco: t.disco,
-                coverUrl: t.coverUrl,
-                audioUrl: t.audioUrl,
-                lyrics: t.lyrics,
-                letraSincronizada: t.syncedLyrics || t.letra_sincronizada || null,
-                telegramTopicId: t.telegramTopicId || t.id_do_topico || null,
-              }))
-            : undefined,
-          encarte: Array.isArray(item.encarte) ? item.encarte : undefined,
-          codigoUnico: item.codigoUnico || null,
-        }));
+        const normalized = list.map((item: any) => normalizarItemDoForum(item, activeSubmenu));
         setItems(normalized);
+        setItemsDaAba(activeSubmenu);
       })
       .catch((err) => {
         console.error("Erro ao carregar itens do fórum:", err);
-        if (isMounted) setItems([]);
+        if (isMounted) {
+          setItems([]);
+          setItemsDaAba(activeSubmenu);
+        }
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -609,8 +625,24 @@ export const Forum: React.FC<ForumProps> = ({
     if (match) {
       setSelectedTopic(match);
       setPendingDeepLinkId(undefined);
+      return;
     }
-  }, [pendingDeepLinkId, loading, items]);
+    // CORRIGIDO (2026-12-02, "recebi notificação de comentário mas não vejo
+    // no fórum"): quando o tópico não estava na lista da aba — faixa de
+    // álbum ainda pendente, que só aparece dentro do álbum —, o link não
+    // abria nada e o jogador ficava olhando a lista. Agora abre o tópico
+    // direto pelo ID: o servidor acha a mídia (pendente ou não) e devolve
+    // os dados dela junto com os comentários (ver fetchTopicComments).
+    if (itemsDaAba !== activeSubmenu) return;
+    setSelectedTopic({
+      ...normalizarItemDoForum(
+        { id: pendingDeepLinkId, telegramTopicId: pendingDeepLinkId, title: "Carregando tópico…", artist: " " },
+        activeSubmenu,
+      ),
+      abertoPorLink: true,
+    });
+    setPendingDeepLinkId(undefined);
+  }, [pendingDeepLinkId, loading, items, itemsDaAba, activeSubmenu]);
 
   // 2. Carregar comentários quando um tópico é selecionado
   // Troca rápida de tópico (ex: clicar em "Ver tópico" dentro de outro
@@ -619,6 +651,8 @@ export const Forum: React.FC<ForumProps> = ({
   // certos com os do tópico errado. O token abaixo garante que só a busca
   // mais recente é aplicada.
   const commentsFetchToken = React.useRef(0);
+  // Ver "abertoPorLink" em fetchTopicComments.
+  const pularBuscaDoTopico = React.useRef<string | null>(null);
   // BUG REAL confirmado em produção (2026-10-26, recorrente): sem limite de
   // tempo nenhum aqui, qualquer coisa que trave essa chamada (rede, Service
   // Worker antigo ainda ativo, API do Sheets lenta) deixava "Carregando
@@ -717,6 +751,28 @@ export const Forum: React.FC<ForumProps> = ({
         setResolvedTopicId(resForum.data.media.topicId);
       }
 
+      // Tópico aberto direto pelo link (não estava na lista): troca o
+      // esqueleto pelos dados reais da mídia. Marca o id pra o efeito que
+      // busca comentários não buscar de novo só por causa dessa troca.
+      const media = resForum?.data?.media;
+      if (topic.abertoPorLink && (media || !falhaDeRede)) {
+        const hidratado: ForumTopicItem = media
+          ? {
+              ...normalizarItemDoForum(media, activeSubmenu),
+              telegramTopicId: media.topicId || media.telegramTopicId || topic.telegramTopicId,
+            }
+          : {
+              ...topic,
+              title: "Tópico não encontrado",
+              artist: "Esse link aponta para um tópico que não existe mais.",
+              abertoPorLink: false,
+            };
+        if (typeof media?.semanasNoChart === "number") hidratado.semanasNoChart = media.semanasNoChart;
+        pularBuscaDoTopico.current = hidratado.id;
+        resolvedTopicFor.current = hidratado.id;
+        setSelectedTopic((prev) => (prev && prev.id === topic.id ? hidratado : prev));
+      }
+
       // Semanas no chart: a listagem só traz isso de graça pra música
       // (mesma linha). Vídeo/álbum exigem cruzar com outra aba — feito só
       // aqui, pro item aberto, dentro de getEmpirePlayForumTopicController.
@@ -812,6 +868,11 @@ export const Forum: React.FC<ForumProps> = ({
   };
 
   useEffect(() => {
+    if (selectedTopic && pularBuscaDoTopico.current === selectedTopic.id) {
+      pularBuscaDoTopico.current = null;
+      return;
+    }
+    pularBuscaDoTopico.current = null;
     if (selectedTopic) {
       fetchTopicComments(selectedTopic);
     } else {
@@ -924,7 +985,7 @@ export const Forum: React.FC<ForumProps> = ({
         body: JSON.stringify({
           tipoMedia: getMediaTypeForModal(),
           tituloMedia: selectedTopic.title,
-          topicId: resolvedTopicId || selectedTopic.id,
+          topicId: resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id,
           jogadorId: myId,
           nomeJogador: nomeLogin,
           comentario: replyText.trim(),
@@ -935,8 +996,7 @@ export const Forum: React.FC<ForumProps> = ({
       if (json?.success) {
         setExpandedReplies((prev) => new Set(prev).add(replyBoxFor.rootId));
         fetchTopicComments(selectedTopic);
-        const topicKey = resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id;
-        if (topicKey) setCommentedTopicIds((prev) => new Set(prev).add(topicKey));
+        // Resposta não conta como "comentado" (só comentário com avaliação conta; decisão do dono, 06/12).
         setReplyBoxFor(null);
         setReplyText("");
       } else {
@@ -1110,16 +1170,16 @@ export const Forum: React.FC<ForumProps> = ({
   const { currentTrack: playingTrack, currentTime: playingTime } = useEmpirePlayer();
 
   return (
-    <div className={`space-y-6 text-white ${playingTrack ? "pb-24" : ""}`}>
+    <div className={`space-y-6 text-texto-principal ${playingTrack ? "pb-24" : ""}`}>
       {/* HEADER DO FÓRUM */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-neutral-900/80 border border-white/10 p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-md">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-fundo-neutro-900-80 border border-linha p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-md">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1 sm:mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full bg-fundo-esmeralda-500-10 text-texto-esmeralda-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1 sm:mb-2">
             <MessageSquare className="size-3 sm:size-3.5" />
             Comunidade Empire Hub
           </div>
-          <h2 className="text-xl sm:text-3xl font-black text-white">Fórum</h2>
-          <p className="text-[11px] sm:text-xs text-neutral-400 mt-0.5">
+          <h2 className="text-xl sm:text-3xl font-black text-texto-principal">Fórum</h2>
+          <p className="text-[11px] sm:text-xs text-texto-secundario-4 mt-0.5">
             Comente o catálogo dos artistas
           </p>
         </div>
@@ -1127,7 +1187,7 @@ export const Forum: React.FC<ForumProps> = ({
         {/* SUBMENUS / TABS */}
         <div
           ref={submenuScroll.ref}
-          className="flex items-center gap-1.5 sm:gap-2 bg-neutral-950/80 p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-white/10 w-full sm:w-auto overflow-x-auto no-scrollbar cursor-grab active:cursor-grabbing select-none"
+          className="flex items-center gap-1.5 sm:gap-2 bg-fundo-neutro-950-80 p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-linha w-full sm:w-auto overflow-x-auto no-scrollbar cursor-grab active:cursor-grabbing select-none"
         >
           <StickyScrollArrowLeft show={submenuScroll.canScrollLeft} onClick={() => submenuScroll.scrollByAmount(-1)} />
           <StickyScrollArrowRight show={submenuScroll.canScrollRight} onClick={() => submenuScroll.scrollByAmount(1)} />
@@ -1135,8 +1195,8 @@ export const Forum: React.FC<ForumProps> = ({
             onClick={() => setActiveSubmenu("musicas")}
             className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition shrink-0 ${
               activeSubmenu === "musicas"
-                ? "bg-emerald-500 text-black shadow-md shadow-emerald-500/20"
-                : "text-neutral-400 hover:text-white"
+                ? "bg-fundo-esmeralda-500 text-black shadow-md shadow-fundo-esmeralda-500-20"
+                : "text-texto-secundario-4 hover:text-texto-principal"
             }`}
           >
             <Music className="size-3.5" />
@@ -1147,8 +1207,8 @@ export const Forum: React.FC<ForumProps> = ({
             onClick={() => setActiveSubmenu("videos")}
             className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition shrink-0 ${
               activeSubmenu === "videos"
-                ? "bg-emerald-500 text-black shadow-md shadow-emerald-500/20"
-                : "text-neutral-400 hover:text-white"
+                ? "bg-fundo-esmeralda-500 text-black shadow-md shadow-fundo-esmeralda-500-20"
+                : "text-texto-secundario-4 hover:text-texto-principal"
             }`}
           >
             <Film className="size-3.5" />
@@ -1159,8 +1219,8 @@ export const Forum: React.FC<ForumProps> = ({
             onClick={() => setActiveSubmenu("albuns")}
             className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition shrink-0 ${
               activeSubmenu === "albuns"
-                ? "bg-emerald-500 text-black shadow-md shadow-emerald-500/20"
-                : "text-neutral-400 hover:text-white"
+                ? "bg-fundo-esmeralda-500 text-black shadow-md shadow-fundo-esmeralda-500-20"
+                : "text-texto-secundario-4 hover:text-texto-principal"
             }`}
           >
             <Disc className="size-3.5" />
@@ -1173,7 +1233,7 @@ export const Forum: React.FC<ForumProps> = ({
       {selectedTopic ? (
         /* VISÃO DE TÓPICO INDIVIDUAL — hero com fundo desfocado a partir da
            própria capa, estilo Spotify/Apple Music. */
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 animate-fade-in">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-linha animate-fade-in">
           {/* Fundo desfocado (capa ampliada + blur + degradê escuro por cima) */}
           {selectedTopic.cover && (
             <div className="absolute inset-0 -z-10">
@@ -1183,14 +1243,14 @@ export const Forum: React.FC<ForumProps> = ({
                 alt=""
                 className="w-full h-full object-cover scale-125 blur-3xl opacity-40 saturate-150"
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-neutral-950/60 via-neutral-950/85 to-neutral-950" />
+              <div className="absolute inset-0 bg-gradient-to-b from-fundo-neutro-950-60 via-fundo-neutro-950-85 to-fundo-neutro-950" />
             </div>
           )}
-          <div className="bg-neutral-900/70 backdrop-blur-md p-4 sm:p-8 space-y-6 sm:space-y-8">
+          <div className="bg-fundo-neutro-900-70 backdrop-blur-md p-4 sm:p-8 space-y-6 sm:space-y-8">
             {/* Botão de Voltar */}
             <button
               onClick={() => setSelectedTopic(null)}
-              className="inline-flex items-center gap-2 text-xs font-bold text-neutral-400 hover:text-white transition uppercase tracking-wider"
+              className="inline-flex items-center gap-2 text-xs font-bold text-texto-secundario-4 hover:text-texto-sobre-midia transition uppercase tracking-wider"
             >
               <ChevronLeft className="size-4" />
               Voltar para lista de {activeSubmenu}
@@ -1201,15 +1261,15 @@ export const Forum: React.FC<ForumProps> = ({
                 (o backend acha a linha certa, ver chamarAcaoAdmin); "Excluir
                 tópico" é irreversível e exige confirmação por digitação. */}
             {isAdminUser && (
-              <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 min-w-0">
-                <span className="inline-flex items-center gap-1.5 px-2 text-[10px] font-black uppercase tracking-wider text-amber-400 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-linha-ambar-500-30 bg-fundo-ambar-500-5 min-w-0">
+                <span className="inline-flex items-center gap-1.5 px-2 text-[10px] font-black uppercase tracking-wider text-texto-ambar-400 shrink-0">
                   <ShieldAlert className="size-3.5 shrink-0" />
                   Admin
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowAdminEditModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition min-w-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-superficie-2 hover:bg-superficie-4 text-texto-principal text-xs font-bold transition min-w-0"
                 >
                   <Pencil className="size-3.5 shrink-0" />
                   <span className="truncate">Editar</span>
@@ -1222,7 +1282,7 @@ export const Forum: React.FC<ForumProps> = ({
                         chamarAcaoAdmin("marcar-pendente");
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold transition disabled:opacity-50 min-w-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-fundo-ambar-500-20 hover:bg-fundo-ambar-500-30 text-texto-ambar-300 text-xs font-bold transition disabled:opacity-50 min-w-0"
                   >
                     {adminActionLoading === "pendente" ? (
                       <Loader2 className="size-3.5 shrink-0 animate-spin" />
@@ -1239,13 +1299,13 @@ export const Forum: React.FC<ForumProps> = ({
                     setAdminActionMsg(null);
                     setShowExcluirConfirm(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 text-xs font-bold transition disabled:opacity-50 min-w-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-fundo-vermelho-500-20 hover:bg-fundo-vermelho-500-30 text-texto-vermelho-300 text-xs font-bold transition disabled:opacity-50 min-w-0"
                 >
                   <Trash2 className="size-3.5 shrink-0" />
                   <span className="truncate">Excluir tópico</span>
                 </button>
                 {adminActionMsg && (
-                  <span className="w-full text-[11px] font-medium text-neutral-300 mt-1">{adminActionMsg}</span>
+                  <span className="w-full text-[11px] font-medium text-texto-secundario-3 mt-1">{adminActionMsg}</span>
                 )}
               </div>
             )}
@@ -1274,13 +1334,13 @@ export const Forum: React.FC<ForumProps> = ({
                   <VideoMediaBox
                     key={selectedTopic.id}
                     video={topicToPlayableVideo(selectedTopic)}
-                    wrapperClassName="rounded-2xl sm:rounded-3xl max-w-md sm:max-w-none mx-auto ring-1 ring-white/10"
+                    wrapperClassName="rounded-2xl sm:rounded-3xl max-w-md sm:max-w-none mx-auto ring-1 ring-linha"
                   />
               ) : (
                 /* CAPA DE MÚSICA / ÁLBUM — em destaque, estilo capa de disco.
                    Menor no modo Visual (só pra situar, sem tomar espaço). */
                 <div
-                  className={`relative aspect-square w-full mx-auto rounded-2xl sm:rounded-3xl overflow-hidden border border-white/15 shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-white/10 bg-neutral-950 group ${
+                  className={`relative aspect-square w-full mx-auto rounded-2xl sm:rounded-3xl overflow-hidden border border-linha-3 shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-linha bg-fundo-neutro-950 group ${
                     visualAberto ? "max-w-[120px] sm:max-w-[150px]" : "max-w-[280px] sm:max-w-[340px] md:max-w-[400px]"
                   }`}
                 >
@@ -1297,17 +1357,17 @@ export const Forum: React.FC<ForumProps> = ({
                       alt={selectedTopic.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                       fallback={
-                        <div className="w-full h-full grid place-items-center bg-neutral-900">
-                          <Music className="size-16 text-neutral-700" />
+                        <div className="w-full h-full grid place-items-center bg-fundo-neutro-900">
+                          <Music className="size-16 text-texto-neutro-700" />
                         </div>
                       }
                     />
                   ) : (
-                    <div className="w-full h-full grid place-items-center bg-neutral-900">
-                      <Music className="size-16 text-neutral-700" />
+                    <div className="w-full h-full grid place-items-center bg-fundo-neutro-900">
+                      <Music className="size-16 text-texto-neutro-700" />
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-veu-50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                   <button
                     type="button"
                     onClick={(e) => {
@@ -1315,7 +1375,7 @@ export const Forum: React.FC<ForumProps> = ({
                       setCoverExpanded(true);
                     }}
                     title="Ver capa em tela cheia"
-                    className="absolute top-2 right-2 sm:top-3 sm:right-3 size-8 sm:size-9 rounded-full bg-black/50 backdrop-blur text-white grid place-items-center opacity-100 sm:opacity-0 group-hover:opacity-100 transition hover:bg-black/70 z-10"
+                    className="absolute top-2 right-2 sm:top-3 sm:right-3 size-8 sm:size-9 rounded-full bg-veu-50 backdrop-blur text-texto-sobre-midia grid place-items-center opacity-100 sm:opacity-0 group-hover:opacity-100 transition hover:bg-veu-70 z-10"
                   >
                     <Maximize2 className="size-3.5 sm:size-4" />
                   </button>
@@ -1355,7 +1415,7 @@ export const Forum: React.FC<ForumProps> = ({
                           [],
                         );
                       }}
-                      className="absolute inset-0 m-auto size-16 sm:size-20 rounded-full bg-emerald-500/70 hover:bg-emerald-400/85 backdrop-blur-sm text-black flex items-center justify-center shadow-2xl shadow-emerald-500/20 opacity-70 sm:opacity-0 group-hover:opacity-100 transition scale-90 group-hover:scale-100"
+                      className="absolute inset-0 m-auto size-16 sm:size-20 rounded-full bg-fundo-esmeralda-500-70 hover:bg-fundo-esmeralda-400-85 backdrop-blur-sm text-black flex items-center justify-center shadow-2xl shadow-fundo-esmeralda-500-20 opacity-70 sm:opacity-0 group-hover:opacity-100 transition scale-90 group-hover:scale-100"
                     >
                       <Play className="size-7 sm:size-9 ml-0.5 sm:ml-1 fill-black" />
                     </button>
@@ -1368,25 +1428,25 @@ export const Forum: React.FC<ForumProps> = ({
                   da capa, no bloco de informações mais abaixo. */}
               {activeSubmenu === "videos" && !visualAberto && (
                 <div>
-                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-emerald-400/80">
+                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-texto-esmeralda-400-80">
                     {selectedTopic.tipoVideo || "Vídeo"}
                   </span>
-                  <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-[1.05] mt-1">
+                  <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-texto-principal tracking-tight leading-[1.05] mt-1">
                     {selectedTopic.title}
                   </h1>
-                  <p className="text-sm sm:text-lg font-bold text-emerald-400 mt-2">
+                  <p className="text-sm sm:text-lg font-bold text-texto-esmeralda-400 mt-2">
                     {selectedTopic.displayArtists || selectedTopic.artist}
                   </p>
                   {(selectedTopic.releaseDate || !!selectedTopic.semanasNoChart || getItemScore(selectedTopic)) && (
                     <div className="flex flex-wrap items-center gap-2 mt-3">
                       {selectedTopic.releaseDate && (
-                        <div className="inline-flex items-center gap-1.5 text-xs text-neutral-400">
+                        <div className="inline-flex items-center gap-1.5 text-xs text-texto-secundario-4">
                           <Calendar className="size-3.5" />
                           <span>Lançamento: {selectedTopic.releaseDate}</span>
                         </div>
                       )}
                       {!!selectedTopic.semanasNoChart && (
-                        <span className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border backdrop-blur-md max-w-full bg-emerald-500/10 border-emerald-400/30 text-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border backdrop-blur-md max-w-full bg-fundo-esmeralda-500-10 border-linha-esmeralda-400-30 text-texto-esmeralda-300">
                           <TrendingUp className="size-3.5 shrink-0" />
                           <span className="text-[10px] font-bold truncate">
                             {selectedTopic.semanasNoChart} semana{selectedTopic.semanasNoChart === 1 ? "" : "s"} no chart
@@ -1421,32 +1481,32 @@ export const Forum: React.FC<ForumProps> = ({
               }
             >
               <div>
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-emerald-400/80">
+                <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-texto-esmeralda-400-80">
                   {activeSubmenu === "musicas" && "Música"}
                   {activeSubmenu === "albuns" && "Álbum"}
                 </span>
                 <h1
                   className={
                     visualAberto
-                      ? "text-lg sm:text-2xl font-black text-white tracking-tight leading-[1.05] mt-1"
-                      : "text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight leading-[1.05] mt-1"
+                      ? "text-lg sm:text-2xl font-black text-texto-principal tracking-tight leading-[1.05] mt-1"
+                      : "text-2xl sm:text-4xl md:text-5xl font-black text-texto-principal tracking-tight leading-[1.05] mt-1"
                   }
                 >
                   {selectedTopic.title}
                 </h1>
-                <p className={visualAberto ? "text-sm font-bold text-emerald-400 mt-1" : "text-base sm:text-xl font-bold text-emerald-400 mt-2"}>
+                <p className={visualAberto ? "text-sm font-bold text-texto-esmeralda-400 mt-1" : "text-base sm:text-xl font-bold text-texto-esmeralda-400 mt-2"}>
                   {selectedTopic.displayArtists || selectedTopic.artist}
                 </p>
                 {!visualAberto && (selectedTopic.releaseDate || !!selectedTopic.semanasNoChart) && (
                   <div className="flex flex-wrap items-center gap-2 mt-3">
                     {selectedTopic.releaseDate && (
-                      <div className="inline-flex items-center gap-1.5 text-xs text-neutral-400">
+                      <div className="inline-flex items-center gap-1.5 text-xs text-texto-secundario-4">
                         <Calendar className="size-3.5" />
                         <span>Lançamento: {selectedTopic.releaseDate}</span>
                       </div>
                     )}
                     {!!selectedTopic.semanasNoChart && (
-                      <span className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border backdrop-blur-md max-w-full bg-emerald-500/10 border-emerald-400/30 text-emerald-300">
+                      <span className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border backdrop-blur-md max-w-full bg-fundo-esmeralda-500-10 border-linha-esmeralda-400-30 text-texto-esmeralda-300">
                         <TrendingUp className="size-3.5 shrink-0" />
                         <span className="text-[10px] font-bold truncate">
                           {selectedTopic.semanasNoChart} semana{selectedTopic.semanasNoChart === 1 ? "" : "s"} no chart
@@ -1484,8 +1544,8 @@ export const Forum: React.FC<ForumProps> = ({
               {/* CASO ÁLBUM: EXIBIR LISTA DE FAIXAS DE VERDADE (com áudio
                   próprio por faixa, ordenadas — igual uma playlist) */}
               {activeSubmenu === "albuns" && (
-                <div className="bg-neutral-800/40 border border-white/10 rounded-2xl p-4 sm:p-5 space-y-3">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                <div className="bg-fundo-neutro-800-40 border border-linha rounded-2xl p-4 sm:p-5 space-y-3">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-texto-esmeralda-400 flex items-center gap-2">
                     <ListMusic className="size-4" />
                     Faixas do Álbum
                   </h3>
@@ -1508,11 +1568,11 @@ export const Forum: React.FC<ForumProps> = ({
                         return (
                           <React.Fragment key={trackKey}>
                           {mostraCabecalhoDisco && (
-                            <p className="text-[11px] font-black uppercase tracking-wider text-emerald-400 mt-3 mb-1 first:mt-0 px-1">
+                            <p className="text-[11px] font-black uppercase tracking-wider text-texto-esmeralda-400 mt-3 mb-1 first:mt-0 px-1">
                               Disco {discoAtual}
                             </p>
                           )}
-                          <div className="bg-neutral-900/60 rounded-xl border border-white/5 overflow-hidden">
+                          <div className="bg-fundo-neutro-900-60 rounded-xl border border-linha-2 overflow-hidden">
                             <div className="w-full flex items-center gap-1 p-2.5 sm:p-3 group">
                               <button
                                 type="button"
@@ -1543,15 +1603,15 @@ export const Forum: React.FC<ForumProps> = ({
                                 }
                                 className="flex-1 min-w-0 flex items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
                               >
-                                <span className="w-5 shrink-0 text-center font-mono text-[11px] text-neutral-500 hidden sm:inline sm:group-hover:hidden">
+                                <span className="w-5 shrink-0 text-center font-mono text-[11px] text-texto-secundario-2 hidden sm:inline sm:group-hover:hidden">
                                   {faixa.trackOrder || i + 1}
                                 </span>
-                                <Play className="size-3.5 shrink-0 sm:hidden sm:group-hover:block text-emerald-400" />
-                                <span className="flex-1 min-w-0 text-xs font-semibold text-neutral-200 break-words">
+                                <Play className="size-3.5 shrink-0 sm:hidden sm:group-hover:block text-texto-esmeralda-400" />
+                                <span className="flex-1 min-w-0 text-xs font-semibold text-texto-neutro-200 break-words">
                                   {faixa.title}
                                 </span>
                                 {!faixa.audioUrl && (
-                                  <span className="text-[10px] text-neutral-500 italic shrink-0">
+                                  <span className="text-[10px] text-texto-secundario-2 italic shrink-0">
                                     sem áudio
                                   </span>
                                 )}
@@ -1560,7 +1620,7 @@ export const Forum: React.FC<ForumProps> = ({
                                 type="button"
                                 onClick={() => setExpandedTrackId(isExpanded ? null : trackKey)}
                                 title="Ver letra"
-                                className={`size-7 shrink-0 rounded-lg grid place-items-center transition ${isExpanded ? "bg-emerald-500/20 text-emerald-400" : "text-neutral-500 hover:text-neutral-300 hover:bg-white/5"}`}
+                                className={`size-7 shrink-0 rounded-lg grid place-items-center transition ${isExpanded ? "bg-fundo-esmeralda-500-20 text-texto-esmeralda-400" : "text-texto-secundario-2 hover:text-texto-secundario-3 hover:bg-superficie-1"}`}
                               >
                                 <ChevronDown className={`size-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
                               </button>
@@ -1578,7 +1638,7 @@ export const Forum: React.FC<ForumProps> = ({
                               return (
                                 <div className="px-3 sm:px-4 pb-3 sm:pb-4 space-y-2">
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400/80">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-texto-esmeralda-400-80">
                                       {isThisTrackPlaying && syncedLines.length > 0 ? "Letra (acompanhando)" : "Letra"}
                                     </span>
                                     {faixa.id && (
@@ -1588,28 +1648,28 @@ export const Forum: React.FC<ForumProps> = ({
                                           setActiveSubmenu("musicas");
                                           setPendingDeepLinkId(faixa.id);
                                         }}
-                                        className="flex items-center gap-1 text-[10px] font-bold text-neutral-400 hover:text-emerald-400 transition"
+                                        className="flex items-center gap-1 text-[10px] font-bold text-texto-secundario-4 hover:text-texto-esmeralda-400 transition"
                                       >
                                         Ver tópico <ExternalLink className="size-3" />
                                       </button>
                                     )}
                                   </div>
                                   {isThisTrackPlaying && syncedLines.length > 0 ? (
-                                    <div className="max-h-60 overflow-y-auto bg-neutral-950/60 p-3 rounded-xl border border-emerald-500/20 space-y-1.5">
+                                    <div className="max-h-60 overflow-y-auto bg-fundo-neutro-950-60 p-3 rounded-xl border border-linha-esmeralda-500-20 space-y-1.5">
                                       <KaraokeLines
                                         lines={syncedLines}
                                         activeIndex={activeIdx}
                                         lineClassName={(li) =>
                                           li === activeIdx
-                                            ? "text-emerald-400 font-black text-xs transition-colors"
+                                            ? "text-texto-esmeralda-400 font-black text-xs transition-colors"
                                             : li < activeIdx
-                                              ? "text-neutral-600 text-[11px] transition-colors"
-                                              : "text-neutral-400 text-[11px] transition-colors"
+                                              ? "text-texto-neutro-600 text-[11px] transition-colors"
+                                              : "text-texto-secundario-4 text-[11px] transition-colors"
                                         }
                                       />
                                     </div>
                                   ) : (
-                                    <div className="text-xs text-neutral-300 font-mono leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto bg-neutral-950/60 p-3 rounded-xl border border-white/5">
+                                    <div className="text-xs text-texto-secundario-3 font-mono leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto bg-fundo-neutro-950-60 p-3 rounded-xl border border-linha-2">
                                       {letra || "Letra oficial em processamento no acervo do Empire Hub."}
                                     </div>
                                   )}
@@ -1621,7 +1681,7 @@ export const Forum: React.FC<ForumProps> = ({
                         );
                       })
                     ) : (
-                      <p className="text-xs text-neutral-500 italic">
+                      <p className="text-xs text-texto-secundario-2 italic">
                         Nenhuma faixa vinculada a este álbum ainda.
                       </p>
                     )}
@@ -1633,8 +1693,8 @@ export const Forum: React.FC<ForumProps> = ({
               {activeSubmenu === "albuns" &&
                 selectedTopic.encarte &&
                 selectedTopic.encarte.length > 0 && (
-                  <div className="bg-neutral-800/40 border border-white/10 rounded-2xl p-4 sm:p-5 space-y-3">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                  <div className="bg-fundo-neutro-800-40 border border-linha rounded-2xl p-4 sm:p-5 space-y-3">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-texto-esmeralda-400 flex items-center gap-2">
                       <FileText className="size-4" />
                       Encarte
                     </h3>
@@ -1651,7 +1711,7 @@ export const Forum: React.FC<ForumProps> = ({
                             haptic.selection();
                             setEncarteAberto(i);
                           }}
-                          className="aspect-square rounded-lg overflow-hidden bg-neutral-900 border border-white/5"
+                          className="aspect-square rounded-lg overflow-hidden bg-fundo-neutro-900 border border-linha-2"
                         >
                           <SmartImg
                             src={url}
@@ -1687,21 +1747,21 @@ export const Forum: React.FC<ForumProps> = ({
                 if (isThisTrackPlaying && syncedLines.length > 0) {
                   const activeIdx = findCurrentLrcLineIndex(syncedLines, playingTime);
                   return (
-                    <div className="bg-neutral-800/40 border border-emerald-500/20 rounded-2xl p-4 sm:p-5 space-y-2">
-                      <h3 className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                    <div className="bg-fundo-neutro-800-40 border border-linha-esmeralda-500-20 rounded-2xl p-4 sm:p-5 space-y-2">
+                      <h3 className="text-xs font-black uppercase tracking-wider text-texto-esmeralda-400 flex items-center gap-2">
                         <FileText className="size-4" />
                         Letra Sincronizada
                       </h3>
-                      <div className="max-h-60 sm:max-h-72 overflow-y-auto bg-neutral-950/60 p-3 sm:p-4 rounded-xl border border-white/5 space-y-2">
+                      <div className="max-h-60 sm:max-h-72 overflow-y-auto bg-fundo-neutro-950-60 p-3 sm:p-4 rounded-xl border border-linha-2 space-y-2">
                         <KaraokeLines
                           lines={syncedLines}
                           activeIndex={activeIdx}
                           lineClassName={(i) =>
                             i === activeIdx
-                              ? "text-emerald-400 font-black text-sm transition-colors"
+                              ? "text-texto-esmeralda-400 font-black text-sm transition-colors"
                               : i < activeIdx
-                                ? "text-neutral-600 text-xs transition-colors"
-                                : "text-neutral-400 text-xs transition-colors"
+                                ? "text-texto-neutro-600 text-xs transition-colors"
+                                : "text-texto-secundario-4 text-xs transition-colors"
                           }
                         />
                       </div>
@@ -1710,12 +1770,12 @@ export const Forum: React.FC<ForumProps> = ({
                 }
 
                 return (
-                  <div className="bg-neutral-800/40 border border-white/10 rounded-2xl p-4 sm:p-5 space-y-2">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                  <div className="bg-fundo-neutro-800-40 border border-linha rounded-2xl p-4 sm:p-5 space-y-2">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-texto-esmeralda-400 flex items-center gap-2">
                       <FileText className="size-4" />
                       Letra da Música
                     </h3>
-                    <div className="text-xs text-neutral-300 font-mono leading-relaxed whitespace-pre-wrap max-h-60 sm:max-h-72 overflow-y-auto bg-neutral-950/60 p-3 sm:p-4 rounded-xl border border-white/5">
+                    <div className="text-xs text-texto-secundario-3 font-mono leading-relaxed whitespace-pre-wrap max-h-60 sm:max-h-72 overflow-y-auto bg-fundo-neutro-950-60 p-3 sm:p-4 rounded-xl border border-linha-2">
                       {selectedTopic.fields?.letra ||
                         selectedTopic.fields?.letra_da_musica ||
                         selectedTopic.fields?.lyrics ||
@@ -1761,7 +1821,7 @@ export const Forum: React.FC<ForumProps> = ({
 
                   return (
                     <>
-                      <h3 className="px-0.5 text-[11px] font-black uppercase tracking-wider text-neutral-400">
+                      <h3 className="px-0.5 text-[11px] font-black uppercase tracking-wider text-texto-secundario-4">
                         {titulo}
                       </h3>
                       <div className="space-y-1">
@@ -1770,31 +1830,31 @@ export const Forum: React.FC<ForumProps> = ({
                             key={t.id}
                             type="button"
                             onClick={() => setSelectedTopic(t)}
-                            className="w-full flex gap-2.5 p-2 rounded-xl hover:bg-white/5 transition-colors text-left group"
+                            className="w-full flex gap-2.5 p-2 rounded-xl hover:bg-superficie-1 transition-colors text-left group"
                           >
-                            <div className="w-[120px] aspect-video rounded-lg overflow-hidden bg-neutral-950 shrink-0 relative">
+                            <div className="w-[120px] aspect-video rounded-lg overflow-hidden bg-fundo-neutro-950 shrink-0 relative">
                               <SmartImg
                                 src={t.cover}
                                 size={300}
                                 alt={t.title}
                                 className="size-full object-cover group-hover:scale-105 transition-transform"
                                 fallback={
-                                  <div className="size-full grid place-items-center text-neutral-600">
+                                  <div className="size-full grid place-items-center text-texto-neutro-600">
                                     <Tv className="size-5" />
                                   </div>
                                 }
                               />
-                              <span className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors grid place-items-center">
-                                <span className="size-7 rounded-full bg-red-600/0 group-hover:bg-red-500/85 backdrop-blur-sm text-white grid place-items-center transition-colors">
+                              <span className="absolute inset-0 bg-veu-0 group-hover:bg-veu-40 transition-colors grid place-items-center">
+                                <span className="size-7 rounded-full bg-fundo-vermelho-600-0 group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-texto-sobre-midia grid place-items-center transition-colors">
                                   <Play className="size-3 ml-0.5 fill-white opacity-0 group-hover:opacity-100 transition-opacity" />
                                 </span>
                               </span>
                             </div>
                             <div className="min-w-0 flex flex-col gap-0.5 pt-0.5">
-                              <span className="text-xs font-bold text-neutral-100 group-hover:text-red-400 leading-snug line-clamp-2 transition-colors">
+                              <span className="text-xs font-bold text-texto-neutro-100 group-hover:text-texto-vermelho-400 leading-snug line-clamp-2 transition-colors">
                                 {t.title}
                               </span>
-                              <span className="text-[11px] text-neutral-500">{t.artist}</span>
+                              <span className="text-[11px] text-texto-secundario-2">{t.artist}</span>
                             </div>
                           </button>
                         ))}
@@ -1814,21 +1874,21 @@ export const Forum: React.FC<ForumProps> = ({
           )}
 
           {/* SEÇÃO DE COMENTÁRIOS E AVALIAÇÃO */}
-          <div className="border-t border-white/10 pt-6 sm:pt-8 space-y-4 sm:space-y-6">
+          <div className="border-t border-linha pt-6 sm:pt-8 space-y-4 sm:space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                  <MessageSquare className="size-4 sm:size-5 text-emerald-400" />
+                <h3 className="text-lg sm:text-xl font-black text-texto-sobre-midia flex items-center gap-2">
+                  <MessageSquare className="size-4 sm:size-5 text-texto-esmeralda-400" />
                   Comentários da Comunidade ({topicComments.length})
                 </h3>
-                <p className="text-[11px] sm:text-xs text-neutral-400">
+                <p className="text-[11px] sm:text-xs text-texto-secundario-4">
                   Participe do debate e contribua para os dados do Empire Play.
                 </p>
               </div>
 
               <button
                 onClick={() => setIsCommentModalOpen((v) => !v)}
-                className="w-full sm:w-auto px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-fundo-esmeralda-500 hover:bg-fundo-esmeralda-400 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-fundo-esmeralda-500-20 transition flex items-center justify-center gap-2"
               >
                 <Sparkles className="size-4" />
                 {isCommentModalOpen ? "Fechar" : "Avaliar & Comentar"}
@@ -1844,12 +1904,13 @@ export const Forum: React.FC<ForumProps> = ({
                 onClose={() => setIsCommentModalOpen(false)}
                 tipoMedia={getMediaTypeForModal()}
                 tituloMedia={selectedTopic.title}
-                topicId={resolvedTopicId || selectedTopic.id}
-                onCommentSubmitted={() => {
+                topicId={resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id}
+                onCommentSubmitted={(dados) => {
                   if (selectedTopic) {
                     fetchTopicComments(selectedTopic);
                     const topicKey = resolvedTopicId || selectedTopic.telegramTopicId || selectedTopic.id;
-                    if (topicKey) {
+                    // Comentário sem avaliação não marca o tópico como comentado (decisão do dono, 06/12).
+                    if (topicKey && !dados?.semAvaliacao) {
                       setCommentedTopicIds((prev) => new Set(prev).add(topicKey));
                     }
                   }
@@ -1884,25 +1945,25 @@ export const Forum: React.FC<ForumProps> = ({
             {/* Admin: confirmação "digite o título" pra excluir — ação
                 irreversível, exige mais atrito que window.confirm. */}
             {isAdminUser && showExcluirConfirm && (
-              <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowExcluirConfirm(false)}>
+              <div className="fixed inset-0 z-[60] bg-veu-80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowExcluirConfirm(false)}>
                 <div
-                  className="bg-neutral-900 border border-red-500/30 rounded-2xl p-5 max-w-sm w-full space-y-4"
+                  className="bg-fundo-neutro-900 border border-linha-vermelho-500-30 rounded-2xl p-5 max-w-sm w-full space-y-4"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <h3 className="text-sm font-black text-red-400 flex items-center gap-2">
+                  <h3 className="text-sm font-black text-texto-vermelho-400 flex items-center gap-2">
                     <Trash2 className="size-4 shrink-0" />
                     Excluir tópico — irreversível
                   </h3>
-                  <p className="text-xs text-neutral-300">
+                  <p className="text-xs text-texto-secundario-3">
                     Isso apaga a linha de verdade da planilha, o D1, EDIÇÃO CHARTS e todos os comentários. Pra confirmar, digite o título exato:
                   </p>
-                  <p className="text-xs font-bold text-white bg-white/5 rounded-lg px-3 py-2 break-words">{selectedTopic.title}</p>
+                  <p className="text-xs font-bold text-texto-principal bg-superficie-1 rounded-lg px-3 py-2 break-words">{selectedTopic.title}</p>
                   <input
                     type="text"
                     value={excluirConfirmText}
                     onChange={(e) => setExcluirConfirmText(e.target.value)}
                     placeholder="Digite o título aqui"
-                    className="w-full px-3 py-2 rounded-lg bg-neutral-800 border border-white/10 text-white text-sm outline-none focus:border-red-500/50"
+                    className="w-full px-3 py-2 rounded-lg bg-fundo-neutro-800 border border-linha text-texto-principal text-sm outline-none focus:border-linha-vermelho-500-50"
                   />
                   {/* BUG REAL de UI (2026-10-27): adminActionMsg (erro de
                       "Excluir de verdade"/"Marcar como pendente") renderiza
@@ -1913,7 +1974,7 @@ export const Forum: React.FC<ForumProps> = ({
                       só ficava tapada. Mostra também aqui dentro, onde dá
                       pra ler de verdade. */}
                   {adminActionMsg && (
-                    <p className="text-xs font-semibold text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 break-words">
+                    <p className="text-xs font-semibold text-texto-vermelho-300 bg-fundo-vermelho-500-10 border border-linha-vermelho-500-20 rounded-lg px-3 py-2 break-words">
                       {adminActionMsg}
                     </p>
                   )}
@@ -1921,7 +1982,7 @@ export const Forum: React.FC<ForumProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowExcluirConfirm(false)}
-                      className="flex-1 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition"
+                      className="flex-1 px-3 py-2 rounded-lg bg-superficie-2 hover:bg-superficie-4 text-texto-principal text-xs font-bold transition"
                     >
                       Cancelar
                     </button>
@@ -1929,7 +1990,7 @@ export const Forum: React.FC<ForumProps> = ({
                       type="button"
                       disabled={excluirConfirmText.trim() !== selectedTopic.title.trim() || adminActionLoading === "excluir"}
                       onClick={() => chamarAcaoAdmin("excluir-topico")}
-                      className="flex-1 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
+                      className="flex-1 px-3 py-2 rounded-lg bg-fundo-vermelho-600 hover:bg-fundo-vermelho-500 disabled:opacity-40 disabled:cursor-not-allowed text-texto-sobre-midia text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
                     >
                       {adminActionLoading === "excluir" && <Loader2 className="size-3.5 animate-spin" />}
                       Excluir de verdade
@@ -1943,22 +2004,22 @@ export const Forum: React.FC<ForumProps> = ({
                 nome colorido por usuário, bolha de mensagem com "rabinho",
                 hora dentro da bolha, reações como pills logo abaixo. */}
             {loadingComments ? (
-              <div className="p-6 text-center text-xs text-neutral-400 bg-neutral-800/30 rounded-2xl border border-white/5">
+              <div className="p-6 text-center text-xs text-texto-secundario-4 bg-fundo-neutro-800-30 rounded-2xl border border-linha-2">
                 Carregando comentários...
               </div>
             ) : commentsLoadError ? (
-              <div className="p-6 text-center text-xs text-amber-400 bg-amber-500/5 rounded-2xl border border-amber-500/20 space-y-2">
+              <div className="p-6 text-center text-xs text-texto-ambar-400 bg-fundo-ambar-500-5 rounded-2xl border border-linha-ambar-500-20 space-y-2">
                 <p>Não deu pra carregar os comentários agora (pode já existir comentário real aqui).</p>
                 <button
                   type="button"
                   onClick={() => selectedTopic && fetchTopicComments(selectedTopic)}
-                  className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold transition"
+                  className="px-3 py-1.5 rounded-lg bg-fundo-ambar-500-20 hover:bg-fundo-ambar-500-30 text-texto-ambar-300 text-[11px] font-bold transition"
                 >
                   Tentar de novo
                 </button>
               </div>
             ) : topicComments.length === 0 ? (
-              <div className="p-6 text-center text-xs text-neutral-500 bg-neutral-800/30 rounded-2xl border border-white/5">
+              <div className="p-6 text-center text-xs text-texto-secundario-2 bg-fundo-neutro-800-30 rounded-2xl border border-linha-2">
                 Nenhum comentário registrado ainda. Seja o primeiro a avaliar!
               </div>
             ) : (
@@ -1996,7 +2057,7 @@ export const Forum: React.FC<ForumProps> = ({
                   return (
                     <div key={c.id} className="flex items-start gap-2 sm:gap-2.5">
                       <div
-                        className={`${isReply ? "size-6 sm:size-7" : "size-8 sm:size-9"} rounded-full grid place-items-center flex-shrink-0 text-[10px] sm:text-xs font-black text-white mt-0.5 overflow-hidden`}
+                        className={`${isReply ? "size-6 sm:size-7" : "size-8 sm:size-9"} rounded-full grid place-items-center flex-shrink-0 text-[10px] sm:text-xs font-black text-texto-principal mt-0.5 overflow-hidden`}
                         style={{ backgroundColor: color }}
                       >
                         {c.foto ? (
@@ -2014,7 +2075,7 @@ export const Forum: React.FC<ForumProps> = ({
 
                       <div className="min-w-0 flex-1">
                         {editingCommentId === c.id ? (
-                          <div className="rounded-2xl rounded-tl-sm bg-neutral-800/70 border border-emerald-500/30 px-3 py-2 sm:px-4 sm:py-2.5">
+                          <div className="rounded-2xl rounded-tl-sm bg-fundo-neutro-800-70 border border-linha-esmeralda-500-30 px-3 py-2 sm:px-4 sm:py-2.5">
                             <RichTextToolbar
                               textareaRef={editTextareaRef}
                               value={editText}
@@ -2026,27 +2087,27 @@ export const Forum: React.FC<ForumProps> = ({
                               onChange={(e) => setEditText(e.target.value)}
                               rows={2}
                               autoFocus
-                              className="w-full bg-transparent text-xs sm:text-sm text-neutral-100 outline-none resize-none placeholder-neutral-500"
+                              className="w-full bg-transparent text-xs sm:text-sm text-texto-neutro-100 outline-none resize-none placeholder-neutral-500"
                             />
                             <div className="flex justify-end gap-1.5 mt-1.5">
                               <button
                                 onClick={cancelEditComment}
                                 disabled={savingEdit}
-                                className="p-1.5 rounded-full bg-white/5 text-neutral-400 hover:bg-white/10"
+                                className="p-1.5 rounded-full bg-superficie-1 text-texto-secundario-4 hover:bg-superficie-2"
                               >
                                 <X className="size-3.5" />
                               </button>
                               <button
                                 onClick={() => saveEditComment(c)}
                                 disabled={savingEdit || !editText.trim()}
-                                className="p-1.5 rounded-full bg-emerald-500 text-black disabled:opacity-50"
+                                className="p-1.5 rounded-full bg-fundo-esmeralda-500 text-black disabled:opacity-50"
                               >
                                 <Check className="size-3.5" />
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div className="rounded-2xl rounded-tl-sm bg-neutral-800/70 border border-white/5 px-3 py-2 sm:px-4 sm:py-2.5 inline-block max-w-full">
+                          <div className="rounded-2xl rounded-tl-sm bg-fundo-neutro-800-70 border border-linha-2 px-3 py-2 sm:px-4 sm:py-2.5 inline-block max-w-full">
                             <div className="flex items-baseline gap-2 mb-0.5">
                               <span
                                 className="text-[12px] sm:text-[13px] font-bold truncate inline-flex items-center gap-1"
@@ -2056,15 +2117,15 @@ export const Forum: React.FC<ForumProps> = ({
                                 <VerifiedBadge className="size-3 shrink-0" />
                               </span>
                               {c.nota && (
-                                <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 font-bold text-[9px] sm:text-[10px] rounded border border-emerald-500/20 flex-shrink-0">
+                                <span className="px-1.5 py-0.5 bg-fundo-esmeralda-500-10 text-texto-esmeralda-400 font-bold text-[9px] sm:text-[10px] rounded border border-linha-esmeralda-500-20 flex-shrink-0">
                                   {activeSubmenu === "videos" ? `${c.nota} likes` : `nota ${c.nota}`}
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs sm:text-sm text-neutral-100 leading-relaxed whitespace-pre-wrap break-words">
+                            <p className="text-xs sm:text-sm text-texto-neutro-100 leading-relaxed whitespace-pre-wrap break-words">
                               {renderRichText(c.comentario)}
                             </p>
-                            <span className="block text-right text-[10px] text-neutral-500 mt-1 select-none">
+                            <span className="block text-right text-[10px] text-texto-secundario-2 mt-1 select-none">
                               {c.data}
                             </span>
                           </div>
@@ -2090,14 +2151,14 @@ export const Forum: React.FC<ForumProps> = ({
                                   setReplyText("");
                                 }
                               }}
-                              className="text-[10px] text-neutral-500 hover:text-neutral-300 font-semibold"
+                              className="text-[10px] text-texto-secundario-2 hover:text-texto-secundario-3 font-semibold"
                             >
                               Responder
                             </button>
                             {c.rowIndex != null && c.jogadorId && c.jogadorId === myId && (
                               <button
                                 onClick={() => startEditComment(c)}
-                                className="text-[10px] text-neutral-500 hover:text-neutral-300 inline-flex items-center gap-1"
+                                className="text-[10px] text-texto-secundario-2 hover:text-texto-secundario-3 inline-flex items-center gap-1"
                               >
                                 <Pencil className="size-3" /> Editar
                               </button>
@@ -2110,13 +2171,13 @@ export const Forum: React.FC<ForumProps> = ({
                         {replyBoxFor?.anchorId === c.id && (
                           <div className="mt-2 flex items-start gap-2">
                             <div
-                              className="size-7 rounded-full grid place-items-center flex-shrink-0 text-[10px] font-black text-white mt-0.5"
+                              className="size-7 rounded-full grid place-items-center flex-shrink-0 text-[10px] font-black text-texto-principal mt-0.5"
                               style={{ backgroundColor: nameColorFor(getStoredLogin()?.nome || "Você") }}
                             >
                               {initialsFor(getStoredLogin()?.nome || "Você")}
                             </div>
-                            <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-neutral-800/70 border border-white/10 p-2.5">
-                              <p className="text-[10px] text-emerald-400 font-semibold mb-1">
+                            <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-fundo-neutro-800-70 border border-linha p-2.5">
+                              <p className="text-[10px] text-texto-esmeralda-400 font-semibold mb-1">
                                 Respondendo a {c.jogador}
                               </p>
                               <textarea
@@ -2125,22 +2186,22 @@ export const Forum: React.FC<ForumProps> = ({
                                 rows={2}
                                 autoFocus
                                 placeholder="Deixar comentário"
-                                className="w-full bg-transparent text-xs sm:text-sm text-neutral-100 outline-none resize-none placeholder-neutral-500"
+                                className="w-full bg-transparent text-xs sm:text-sm text-texto-neutro-100 outline-none resize-none placeholder-neutral-500"
                               />
                               <div className="flex items-center justify-between mt-1.5">
-                                <span className="text-[10px] text-neutral-500">{replyText.length}/500</span>
+                                <span className="text-[10px] text-texto-secundario-2">{replyText.length}/500</span>
                                 <div className="flex items-center gap-2">
                                   <button
                                     onClick={() => setReplyBoxFor(null)}
                                     disabled={sendingReply}
-                                    className="text-[10px] text-neutral-400 hover:text-neutral-200 font-semibold px-2 py-1"
+                                    className="text-[10px] text-texto-secundario-4 hover:text-texto-neutro-200 font-semibold px-2 py-1"
                                   >
                                     Cancelar
                                   </button>
                                   <button
                                     onClick={submitReply}
                                     disabled={sendingReply || !replyText.trim()}
-                                    className="text-[10px] bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase px-3 py-1.5 rounded-full disabled:opacity-50"
+                                    className="text-[10px] bg-fundo-esmeralda-500 hover:bg-fundo-esmeralda-400 text-black font-black uppercase px-3 py-1.5 rounded-full disabled:opacity-50"
                                   >
                                     Comentário
                                   </button>
@@ -2167,9 +2228,9 @@ export const Forum: React.FC<ForumProps> = ({
                               {!expanded ? (
                                 <button
                                   onClick={() => setExpandedReplies((prev) => new Set(prev).add(root.id))}
-                                  className="text-[11px] text-neutral-400 hover:text-neutral-200 font-semibold flex items-center gap-1"
+                                  className="text-[11px] text-texto-secundario-4 hover:text-texto-neutro-200 font-semibold flex items-center gap-1"
                                 >
-                                  <span className="w-4 h-px bg-neutral-600" />
+                                  <span className="w-4 h-px bg-fundo-neutro-600" />
                                   {replies.length} resposta{replies.length > 1 ? "s" : ""}
                                 </button>
                               ) : (
@@ -2194,13 +2255,13 @@ export const Forum: React.FC<ForumProps> = ({
         <div className="space-y-4 sm:space-y-6">
           {/* BARRA DE PESQUISA */}
           <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-texto-secundario-4" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Pesquisar tópicos em ${activeSubmenu}...`}
-              className="w-full pl-10 pr-4 py-2.5 sm:py-3.5 bg-neutral-900/80 border border-white/10 rounded-xl sm:rounded-2xl text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500 transition shadow-lg"
+              className="w-full pl-10 pr-4 py-2.5 sm:py-3.5 bg-fundo-neutro-900-80 border border-linha rounded-xl sm:rounded-2xl text-xs sm:text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition shadow-lg"
             />
           </div>
 
@@ -2214,29 +2275,29 @@ export const Forum: React.FC<ForumProps> = ({
               onClick={() => setFiltrosAbertos((v) => !v)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider border transition ${
                 filtrosAtivos
-                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
-                  : "bg-white/5 border-white/10 text-neutral-400 hover:text-white hover:border-white/20"
+                  ? "bg-fundo-esmeralda-500-15 border-linha-esmeralda-500-40 text-texto-esmeralda-400"
+                  : "bg-superficie-1 border-linha text-texto-secundario-4 hover:text-texto-principal hover:border-linha-4"
               }`}
             >
               <SlidersHorizontal className="size-3.5" />
               Filtros
               {filtrosAtivos && (
-                <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span className="size-1.5 rounded-full bg-fundo-esmeralda-400" aria-hidden="true" />
               )}
               <ChevronDown className={`size-3.5 transition-transform ${filtrosAbertos ? "rotate-180" : ""}`} />
             </button>
 
             {filtrosAbertos && (
-              <div className="rounded-2xl bg-neutral-900/80 border border-white/10 p-3.5 sm:p-4 space-y-3.5">
+              <div className="rounded-2xl bg-fundo-neutro-900-80 border border-linha p-3.5 sm:p-4 space-y-3.5">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                    <label className="text-[10px] font-black uppercase tracking-wider text-texto-secundario-2">
                       Artista
                     </label>
                     <select
                       value={filtroArtista}
                       onChange={(e) => setFiltroArtista(e.target.value)}
-                      className="w-full px-3 py-2 bg-neutral-950 border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500"
                     >
                       <option value="">Todos</option>
                       {artistasDoSubmenu.map((nome) => (
@@ -2247,25 +2308,25 @@ export const Forum: React.FC<ForumProps> = ({
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                    <label className="text-[10px] font-black uppercase tracking-wider text-texto-secundario-2">
                       Lançado de
                     </label>
                     <input
                       type="date"
                       value={filtroDataDe}
                       onChange={(e) => setFiltroDataDe(e.target.value)}
-                      className="w-full px-3 py-2 bg-neutral-950 border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500 [color-scheme:dark]"
+                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500 [color-scheme:dark]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                    <label className="text-[10px] font-black uppercase tracking-wider text-texto-secundario-2">
                       Até
                     </label>
                     <input
                       type="date"
                       value={filtroDataAte}
                       onChange={(e) => setFiltroDataAte(e.target.value)}
-                      className="w-full px-3 py-2 bg-neutral-950 border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500 [color-scheme:dark]"
+                      className="w-full px-3 py-2 bg-fundo-neutro-950 border border-linha rounded-lg text-xs text-texto-principal focus:outline-none focus:border-linha-esmeralda-500 [color-scheme:dark]"
                     />
                   </div>
                 </div>
@@ -2277,7 +2338,7 @@ export const Forum: React.FC<ForumProps> = ({
                     onChange={(e) => setFiltroNaoComentado(e.target.checked)}
                     className="size-4 rounded accent-emerald-500"
                   />
-                  <span className="text-xs font-bold text-neutral-300">
+                  <span className="text-xs font-bold text-texto-secundario-3">
                     Só tópicos que eu ainda não comentei
                   </span>
                 </label>
@@ -2291,7 +2352,7 @@ export const Forum: React.FC<ForumProps> = ({
                       setFiltroDataAte("");
                       setFiltroNaoComentado(false);
                     }}
-                    className="text-[11px] font-bold text-neutral-500 hover:text-white"
+                    className="text-[11px] font-bold text-texto-secundario-2 hover:text-texto-principal"
                   >
                     Limpar filtros
                   </button>
@@ -2315,8 +2376,8 @@ export const Forum: React.FC<ForumProps> = ({
                   onClick={() => setActiveVideoTag(tag)}
                   className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-all shrink-0 border ${
                     activeVideoTag === tag
-                      ? "bg-emerald-500 text-black border-emerald-400"
-                      : "bg-white/5 text-neutral-400 border-white/10 hover:text-white hover:border-white/20"
+                      ? "bg-fundo-esmeralda-500 text-black border-linha-esmeralda-400"
+                      : "bg-superficie-1 text-texto-secundario-4 border-linha hover:text-texto-principal hover:border-linha-4"
                   }`}
                 >
                   {tag}
@@ -2327,11 +2388,11 @@ export const Forum: React.FC<ForumProps> = ({
 
           {/* GRID DE TÓPICOS COMPACTO E RESPONSIVO */}
           {loading ? (
-            <div className="p-8 sm:p-12 text-center text-xs text-neutral-400 bg-neutral-900/60 rounded-2xl sm:rounded-3xl border border-white/10">
+            <div className="p-8 sm:p-12 text-center text-xs text-texto-secundario-4 bg-fundo-neutro-900-60 rounded-2xl sm:rounded-3xl border border-linha">
               Carregando tópicos da comunidade...
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="p-8 sm:p-12 text-center text-xs text-neutral-500 bg-neutral-900/60 rounded-2xl sm:rounded-3xl border border-white/10">
+            <div className="p-8 sm:p-12 text-center text-xs text-texto-secundario-2 bg-fundo-neutro-900-60 rounded-2xl sm:rounded-3xl border border-linha">
               Nenhum tópico encontrado para esta categoria.
             </div>
           ) : (
@@ -2340,11 +2401,11 @@ export const Forum: React.FC<ForumProps> = ({
                 <div
                   key={item.id}
                   onClick={() => setSelectedTopic(item)}
-                  className="bg-neutral-900/80 border border-white/10 rounded-xl sm:rounded-2xl p-2 sm:p-3 space-y-2 hover:border-emerald-500/50 hover:bg-neutral-800/80 transition duration-300 group cursor-pointer shadow-lg flex flex-col justify-between"
+                  className="bg-fundo-neutro-900-80 border border-linha rounded-xl sm:rounded-2xl p-2 sm:p-3 space-y-2 hover:border-linha-esmeralda-500-50 hover:bg-fundo-neutro-800-80 transition duration-300 group cursor-pointer shadow-lg flex flex-col justify-between"
                 >
                   <div className="space-y-2">
                     {/* THUMBNAIL / CAPA REDUZIDA */}
-                    <div className="aspect-square w-full max-h-36 sm:max-h-44 rounded-lg sm:rounded-xl overflow-hidden bg-neutral-950 relative border border-white/5 group-hover:border-emerald-500/30 transition">
+                    <div className="aspect-square w-full max-h-36 sm:max-h-44 rounded-lg sm:rounded-xl overflow-hidden bg-fundo-neutro-950 relative border border-linha-2 group-hover:border-linha-esmeralda-500-30 transition">
                       <TopicThumbImg
                         cover={item.cover}
                         alt={item.title}
@@ -2362,7 +2423,7 @@ export const Forum: React.FC<ForumProps> = ({
                             e.stopPropagation();
                             setSelectedTopic(item);
                           }}
-                          className="absolute inset-0 m-auto size-12 rounded-full bg-red-600/90 hover:bg-red-500 text-white flex items-center justify-center shadow-xl shadow-red-600/40 opacity-90 sm:opacity-0 group-hover:opacity-100 transition duration-300 scale-90 group-hover:scale-100 border border-white/20"
+                          className="absolute inset-0 m-auto size-12 rounded-full bg-fundo-vermelho-600-90 hover:bg-fundo-vermelho-500 text-texto-sobre-midia flex items-center justify-center shadow-xl shadow-fundo-vermelho-600-40 opacity-90 sm:opacity-0 group-hover:opacity-100 transition duration-300 scale-90 group-hover:scale-100 border border-linha-4"
                         >
                           <Play className="size-6 ml-0.5 fill-white" />
                         </button>
@@ -2380,7 +2441,7 @@ export const Forum: React.FC<ForumProps> = ({
 
                       {item.telegramTopicId && commentedTopicIds.has(item.telegramTopicId) && (
                         <div
-                          className="absolute top-2 left-2 sm:top-3 sm:left-3 pointer-events-none size-5 sm:size-6 rounded-full bg-emerald-500 border border-emerald-300/50 shadow-lg grid place-items-center"
+                          className="absolute top-2 left-2 sm:top-3 sm:left-3 pointer-events-none size-5 sm:size-6 rounded-full bg-fundo-esmeralda-500 border border-linha-esmeralda-300-50 shadow-lg grid place-items-center"
                           title="Você comentou este tópico"
                         >
                           <Check className="size-3 sm:size-3.5 text-black" strokeWidth={3} aria-hidden="true" />
@@ -2391,10 +2452,10 @@ export const Forum: React.FC<ForumProps> = ({
 
                     {/* METADADOS */}
                     <div>
-                      <h3 className="font-bold text-xs sm:text-sm text-white line-clamp-1 group-hover:text-emerald-400 transition">
+                      <h3 className="font-bold text-xs sm:text-sm text-texto-principal line-clamp-1 group-hover:text-texto-esmeralda-400 transition">
                         {item.title}
                       </h3>
-                      <p className="text-[10px] sm:text-xs text-neutral-400 line-clamp-1 mt-0.5">
+                      <p className="text-[10px] sm:text-xs text-texto-secundario-4 line-clamp-1 mt-0.5">
                         {item.displayArtists || item.artist}
                       </p>
                       {premioDoTopico(item) && (
@@ -2406,8 +2467,8 @@ export const Forum: React.FC<ForumProps> = ({
                   </div>
 
                   {/* RODAPÉ DO TÓPICO */}
-                  <div className="pt-2 sm:pt-3 border-t border-white/5 flex items-center justify-between text-[10px] sm:text-[11px] text-neutral-400">
-                    <span className="flex items-center gap-1 text-emerald-400 font-bold uppercase tracking-wider">
+                  <div className="pt-2 sm:pt-3 border-t border-linha-2 flex items-center justify-between text-[10px] sm:text-[11px] text-texto-secundario-4">
+                    <span className="flex items-center gap-1 text-texto-esmeralda-400 font-bold uppercase tracking-wider">
                       <MessageSquare className="size-3" />
                       Acessar
                     </span>
@@ -2426,12 +2487,12 @@ export const Forum: React.FC<ForumProps> = ({
       {coverExpanded && selectedTopic && (
         <div
           onClick={() => setCoverExpanded(false)}
-          className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-[100] bg-veu-90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
         >
           <button
             type="button"
             onClick={() => setCoverExpanded(false)}
-            className="absolute right-4 sm:right-6 size-10 rounded-full bg-white/10 hover:bg-white/20 text-white grid place-items-center transition"
+            className="absolute right-4 sm:right-6 size-10 rounded-full bg-superficie-2 hover:bg-superficie-4 text-texto-principal grid place-items-center transition"
             style={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
             aria-label="Fechar"
           >

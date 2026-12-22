@@ -1,7 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
+import { useBeta } from "@/hooks/useBeta";
+import { EsqueletoTela } from "@/components/Casca/EsqueletoTela";
+import { ScrollRow } from "@/components/ScrollRow";
+import { classePilula, IndicadorPilula, RotuloPilula } from "@/components/Casca/FileiraSecao";
+import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import {
   Instagram,
   Twitter,
@@ -53,6 +58,12 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 import { SocialPostComposer } from "@/components/Social/SocialPostComposer";
+import { PostMedia, PostCarousel, PostAudioBadge, StoryMusicCard } from "@/components/Social/MidiaSocial";
+import { perfisPublicos as perfisPublicosDe, interagirComoOpcoes as interagirComoOpcoesDe, escolherInteragirComo, interagirComoSalvo } from "@/lib/social/interagirComo";
+import { TikTokViewer } from "@/components/Social/TikTokViewer";
+import { StoriesViewer } from "@/components/Social/StoriesViewer";
+import type { Post, PostAudio, PostMaterial } from "@/lib/social/tipos";
+import { CHAVE_RASCUNHO_COMPARTILHAR } from "@/components/Compartilhar/FolhaCompartilhar";
 
 // Alternativa ao upload: colar direto o link de uma imagem já hospedada em
 // outro lugar (.png/.jpg/.jpeg/.webp). Só aplica se o link for válido —
@@ -103,571 +114,9 @@ function PasteImageLinkInput({
         className={className}
       />
       {error && (
-        <p className="text-[10px] font-bold text-red-400">
+        <p className="text-[10px] font-bold text-texto-vermelho-400">
           O link precisa terminar em .png, .jpg ou .jpeg (e não pode ser um link do Drive).
         </p>
-      )}
-    </div>
-  );
-}
-
-// Renderiza a mídia de um post — imagem (comportamento de sempre) ou vídeo
-// (com controles nativos, tocando via /api/media/video — mesmo proxy
-// autenticado com suporte a Range request pra dar seek). `resolveUrl` é a
-// função `driveImg`/`resolveImg` já em uso no componente chamador, pra não
-// duplicar a lógica de resolução de link.
-function PostMedia({
-  url,
-  tipo,
-  className,
-  resolveUrl,
-  muted,
-  onImageClick,
-}: {
-  url?: string;
-  tipo?: string;
-  className?: string;
-  resolveUrl: (u?: string) => string | undefined;
-  muted?: boolean;
-  /** Presente só pra foto (não vídeo) — abre ela inteira em vez do card abrir comentário. */
-  onImageClick?: () => void;
-}) {
-  if (!url) return null;
-  if (tipo === "video") {
-    return (
-      <video
-        src={driveVideo(url)}
-        controls
-        playsInline
-        preload="metadata"
-        muted={muted}
-        className={className}
-      />
-    );
-  }
-  return (
-    <img
-      loading="lazy"
-      decoding="async"
-      src={resolveUrl(url)}
-      className={className}
-      referrerPolicy="no-referrer"
-      onClick={
-        onImageClick
-          ? (e) => {
-              e.stopPropagation();
-              onImageClick();
-            }
-          : undefined
-      }
-    />
-  );
-}
-
-// Carrossel de fotos do Feed (até 10) — setinhas nas laterais pra avançar,
-// além do swipe já suportado pelo scroll horizontal com snap. Sem as
-// setinhas, quem usa mouse (desktop) não tinha nenhum jeito de trocar de
-// foto, só quem usa touch.
-function PostCarousel({
-  urls,
-  resolveUrl,
-  onImageClick,
-}: {
-  urls: string[];
-  resolveUrl: (u?: string) => string | undefined;
-  onImageClick?: (url: string) => void;
-}) {
-  const [index, setIndex] = useState(0);
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
-
-  function goTo(i: number) {
-    const clamped = Math.max(0, Math.min(urls.length - 1, i));
-    setIndex(clamped);
-    const el = scrollerRef.current;
-    if (el) {
-      el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
-    }
-  }
-
-  return (
-    <div className="relative mb-3.5">
-      <div
-        ref={scrollerRef}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          if (el.clientWidth > 0) setIndex(Math.round(el.scrollLeft / el.clientWidth));
-        }}
-        className="flex gap-0 overflow-x-auto snap-x snap-mandatory rounded-[1.25rem] border border-white/10 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {urls.map((url, idx) => (
-          <div key={idx} className="aspect-square w-full shrink-0 snap-center bg-secondary overflow-hidden">
-            <PostMedia
-              url={url}
-              tipo="imagem"
-              resolveUrl={resolveUrl}
-              className="w-full h-full object-cover"
-              onImageClick={onImageClick ? () => onImageClick(url) : undefined}
-            />
-          </div>
-        ))}
-      </div>
-
-      {index > 0 && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            goTo(index - 1);
-          }}
-          className="absolute left-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-black/60 text-white grid place-items-center"
-          aria-label="Foto anterior"
-        >
-          <ChevronLeft className="size-4" />
-        </button>
-      )}
-      {index < urls.length - 1 && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            goTo(index + 1);
-          }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-black/60 text-white grid place-items-center"
-          aria-label="Próxima foto"
-        >
-          <ChevronRight className="size-4" />
-        </button>
-      )}
-
-      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-black">
-        {index + 1}/{urls.length}
-      </span>
-    </div>
-  );
-}
-
-// Player vertical 9:16 em tela cheia dos vídeos do TikTok — scroll-snap
-// vertical (um vídeo por "página", igual o app original), autoplay só do
-// vídeo que está de fato visível (IntersectionObserver, nunca mais de um
-// tocando ao mesmo tempo) e toque no vídeo pausa/retoma. `ids` é a lista
-// congelada no momento da abertura; cada post é lido ao vivo de `posts`
-// pra curtida/comentário feito aqui refletir na hora.
-function TikTokFeedViewer({
-  posts,
-  ids,
-  startIndex,
-  myTgId,
-  onClose,
-  onLike,
-  onOpenComments,
-}: {
-  posts: Post[];
-  ids: string[];
-  startIndex: number;
-  myTgId: string;
-  onClose: () => void;
-  onLike: (postId: string) => void;
-  onOpenComments: (post: Post) => void;
-}) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const videoRefs = useRef<Map<string, HTMLVideoElement>>(new Map());
-  const [activeId, setActiveId] = useState<string | null>(ids[startIndex] || null);
-  const [muted, setMuted] = useState(true);
-  const [paused, setPaused] = useState(false);
-
-  // Começa já rolado no vídeo que foi tocado no feed, sem animação.
-  useEffect(() => {
-    const el = containerRef.current;
-    const slide = el?.children[startIndex] as HTMLElement | undefined;
-    if (el && slide) el.scrollTo({ top: slide.offsetTop, behavior: "auto" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const video = entry.target as HTMLVideoElement;
-          const id = video.dataset.postId;
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-            if (id) setActiveId(id);
-            setPaused(false);
-            video.play().catch(() => {});
-          } else {
-            video.pause();
-          }
-        }
-      },
-      { root: el, threshold: [0, 0.6, 1] },
-    );
-    videoRefs.current.forEach((video) => observer.observe(video));
-    return () => observer.disconnect();
-  }, [ids]);
-
-  const togglePlay = (video: HTMLVideoElement) => {
-    if (video.paused) {
-      video.play().catch(() => {});
-      setPaused(false);
-    } else {
-      video.pause();
-      setPaused(true);
-    }
-  };
-
-  return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[130] bg-black">
-      <div
-        ref={containerRef}
-        className="h-full w-full overflow-y-scroll snap-y snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {ids.map((id) => {
-          const post = posts.find((p) => p.id === id);
-          if (!post) return null;
-          const liked = !!myTgId && !!post.analytics.likedBy?.includes(myTgId);
-          return (
-            <div key={id} className="relative h-full w-full snap-start flex items-center justify-center">
-              <video
-                ref={(el) => {
-                  if (el) videoRefs.current.set(id, el);
-                  else videoRefs.current.delete(id);
-                }}
-                data-post-id={id}
-                src={driveVideo(post.media_url)}
-                loop
-                playsInline
-                muted={muted}
-                preload="metadata"
-                className="absolute inset-0 w-full h-full object-cover"
-                onClick={(e) => togglePlay(e.currentTarget)}
-              />
-
-              {activeId === id && paused && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="size-16 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
-                    <Play className="size-7 text-white fill-white ml-1" />
-                  </div>
-                </div>
-              )}
-
-              <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70 pointer-events-none" />
-
-              <div className="absolute top-0 inset-x-0 pt-[max(1rem,env(safe-area-inset-top))] px-4 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="size-9 rounded-full bg-black/40 text-white grid place-items-center"
-                  aria-label="Fechar"
-                >
-                  <X className="size-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMuted((m) => !m)}
-                  className="size-9 rounded-full bg-black/40 text-white grid place-items-center"
-                  aria-label={muted ? "Ativar som" : "Mutar"}
-                >
-                  {muted ? <VolumeX className="size-4.5" /> : <Volume2 className="size-4.5" />}
-                </button>
-              </div>
-
-              <div className="absolute bottom-0 inset-x-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-4 pr-20 flex flex-col gap-1.5 text-white">
-                <div className="flex items-center gap-2">
-                  <div className="size-9 rounded-full overflow-hidden bg-secondary border border-white/20 flex items-center justify-center font-black shrink-0">
-                    {post.avatar ? (
-                      <img
-                        src={resolveImg(post.avatar) || post.avatar}
-                        className="w-full h-full object-cover"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <span className="text-[11px]">{post.autor[0]}</span>
-                    )}
-                  </div>
-                  <span className="font-black text-sm truncate">{post.autor}</span>
-                </div>
-                {post.texto && <p className="text-sm leading-snug line-clamp-3 break-words">{post.texto}</p>}
-              </div>
-
-              <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 text-white">
-                <button
-                  type="button"
-                  onClick={() => onLike(post.id)}
-                  className="flex flex-col items-center gap-1 active:scale-90 transition-transform"
-                >
-                  <Heart className={`size-7 ${liked ? "fill-primary text-primary" : "text-white"}`} />
-                  <span className="text-[11px] font-black">{post.analytics.likes}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenComments(post)}
-                  className="flex flex-col items-center gap-1 active:scale-90 transition-transform"
-                >
-                  <MessageCircle className="size-7" />
-                  <span className="text-[11px] font-black">{post.analytics.comments}</span>
-                </button>
-                <button type="button" className="flex flex-col items-center gap-1 active:scale-90 transition-transform">
-                  <Share2 className="size-7" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </motion.div>
-  );
-}
-
-// Fonte tocável de verdade pra tag <audio>: link do Drive precisa passar
-// pelo proxy /api/media/audio do backend (suporta Range, contorna CORS) —
-// usar o link "cru" do Drive, ou pior, a URL de /preview (feita pra
-// <iframe>, não pra <audio>), resultava em áudio que não tocava nada,
-// mesmo sem erro nenhum aparecer.
-function resolvePlayableAudioSrc(url?: string): string | undefined {
-  if (!url) return undefined;
-  const trimmed = url.trim();
-  if (!trimmed) return undefined;
-  const isDrive =
-    trimmed.includes("drive.google.com") ||
-    trimmed.includes("docs.google.com") ||
-    trimmed.includes("googleusercontent.com");
-  const driveId = extractDriveFileId(trimmed);
-  if (isDrive && driveId) return `/api/media/audio?id=${driveId}`;
-  return trimmed;
-}
-
-// Badge de "toca o trecho da música anexada" numa publicação do feed —
-// clique reproduz só o pedaço escolhido (startSec..startSec+durationSec) e
-// para sozinho no fim, sem precisar de player externo. Algumas faixas do
-// catálogo ainda não têm arquivo de áudio no Drive cadastrado — só um link
-// do YouTube (coluna "ID do arquivo" da aba Musicas) — nesse caso toca via
-// IFrame API do YouTube (oculto, só o áudio importa aqui) em vez de um
-// <audio src> que nunca ia funcionar com uma URL de página do YouTube.
-let ytBadgeSeq = 0;
-function PostAudioBadge({ audio }: { audio: { titulo: string; url: string; startSec: number; durationSec: number } }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const ytPlayerRef = useRef<any>(null);
-  const ytContainerId = useRef(`post-audio-yt-${++ytBadgeSeq}`);
-  const ytIntervalRef = useRef<number | null>(null);
-  const ytVideoId = useMemo(() => extractYouTubeId(audio.url), [audio.url]);
-
-  function stopYtWatcher() {
-    if (ytIntervalRef.current !== null) {
-      window.clearInterval(ytIntervalRef.current);
-      ytIntervalRef.current = null;
-    }
-  }
-
-  useEffect(() => stopYtWatcher, []);
-
-  async function toggleYoutube() {
-    if (playing) {
-      ytPlayerRef.current?.pauseVideo?.();
-      stopYtWatcher();
-      setPlaying(false);
-      return;
-    }
-    try {
-      await loadYouTubeIframeApi();
-      if (!ytPlayerRef.current) {
-        await new Promise<void>((resolve) => {
-          ytPlayerRef.current = new (window as any).YT.Player(ytContainerId.current, {
-            videoId: ytVideoId,
-            events: { onReady: () => resolve() },
-          });
-        });
-      }
-      const player = ytPlayerRef.current;
-      player.seekTo(audio.startSec, true);
-      player.playVideo();
-      setPlaying(true);
-      stopYtWatcher();
-      ytIntervalRef.current = window.setInterval(() => {
-        const current = player.getCurrentTime?.() ?? 0;
-        if (current >= audio.startSec + audio.durationSec) {
-          player.pauseVideo();
-          stopYtWatcher();
-          setPlaying(false);
-        }
-      }, 300);
-    } catch {
-      toast.error("Não foi possível tocar esse áudio. Tente novamente em instantes.");
-      setPlaying(false);
-    }
-  }
-
-  function toggle() {
-    if (ytVideoId) {
-      toggleYoutube();
-      return;
-    }
-    const el = audioRef.current;
-    if (!el) return;
-    if (playing) {
-      el.pause();
-      setPlaying(false);
-      return;
-    }
-    if (!el.src) {
-      // Antes falhava calado (play() nem chegava a ser chamado de verdade
-      // com src vazio) — clicar não fazia NADA visível, parecia botão
-      // quebrado. Agora avisa o motivo real em vez de ficar em silêncio.
-      toast.error("Não foi possível carregar esse áudio.");
-      return;
-    }
-    el.currentTime = audio.startSec;
-    el.play()
-      .then(() => setPlaying(true))
-      .catch(() => {
-        toast.error("Não foi possível tocar esse áudio. Tente novamente em instantes.");
-        setPlaying(false);
-      });
-  }
-
-  return (
-    <div
-      onClick={(e) => {
-        // O post inteiro tem um onClick por baixo pra abrir o modal de
-        // comentário — sem isso, clicar em QUALQUER parte do badge (não só
-        // no botão de play) abria o comentário em vez de tocar o áudio.
-        e.stopPropagation();
-        toggle();
-      }}
-      className="flex items-center gap-2 mb-3.5 px-3 py-2 rounded-full bg-white/5 border border-white/10 w-fit max-w-full cursor-pointer"
-    >
-      {ytVideoId ? (
-        <div id={ytContainerId.current} className="w-px h-px opacity-0 pointer-events-none fixed bottom-0 right-0" />
-      ) : (
-        <audio
-          ref={audioRef}
-          src={resolvePlayableAudioSrc(audio.url)}
-          preload="none"
-          onTimeUpdate={(e) => {
-            const el = e.currentTarget;
-            if (el.currentTime >= audio.startSec + audio.durationSec) {
-              el.pause();
-              setPlaying(false);
-            }
-          }}
-          onEnded={() => setPlaying(false)}
-        />
-      )}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          toggle();
-        }}
-        className="size-6 rounded-full bg-primary text-primary-foreground shrink-0 grid place-items-center active:scale-90 transition-transform"
-      >
-        {playing ? <Pause className="size-3" /> : <Play className="size-3 ml-0.5" />}
-      </button>
-      <span className="text-[11px] font-bold truncate">{audio.titulo}</span>
-    </div>
-  );
-}
-
-// Story compartilhando música — capa borrada de fundo (efeito "disco
-// tocando"), capa nítida centralizada e nome da faixa/artista, com o
-// trecho de áudio escolhido tocando (ou não, se "sem som") por baixo.
-function StoryMusicCard({
-  material,
-  audio,
-  autoplay,
-}: {
-  material: { titulo: string; artista: string; capaUrl?: string; topicId?: string; tipo?: string };
-  audio?: { url: string; startSec: number; durationSec: number } | null;
-  autoplay: boolean;
-}) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [muted, setMuted] = useState(!autoplay);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const el = audioRef.current;
-    if (!el || !audio) return;
-    if (autoplay && !muted) {
-      el.currentTime = audio.startSec;
-      el.play().catch(() => {});
-    } else {
-      el.pause();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoplay, muted, audio?.url]);
-
-  const cover = material.capaUrl ? resolveImg(material.capaUrl) : undefined;
-
-  return (
-    <div className="relative w-full h-full overflow-hidden bg-black">
-      {cover && (
-        <img
-          src={cover}
-          className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-50"
-          referrerPolicy="no-referrer"
-          aria-hidden="true"
-        />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/70" />
-      <div className="relative z-10 w-full h-full flex flex-col items-center justify-center gap-5 px-8">
-        <div className="size-48 max-w-[70%] aspect-square rounded-2xl overflow-hidden shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] border border-white/10 bg-secondary">
-          {cover ? (
-            <img src={cover} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-          ) : (
-            <div className="w-full h-full grid place-items-center">
-              <Music className="size-10 text-white/40" />
-            </div>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (!material.topicId) return;
-            navigate({
-              to: "/empire-play/forum",
-              search: { tab: material.tipo === "album" ? "albuns" : "musicas", id: material.topicId },
-            });
-          }}
-          className="text-center"
-        >
-          {material.tipo === "album" && (
-            <span className="inline-flex items-center gap-1 mb-1.5 px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[9px] font-black uppercase text-white">
-              <Disc className="size-2.5" /> Álbum
-            </span>
-          )}
-          <p className="text-white font-black text-lg leading-tight truncate max-w-[16rem]">{material.titulo}</p>
-          <p className="text-white/70 text-xs font-bold truncate max-w-[16rem]">{material.artista}</p>
-        </button>
-        {audio && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setMuted((m) => !m);
-            }}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20"
-          >
-            {muted ? <VolumeX className="size-3.5 text-white" /> : <Volume2 className="size-3.5 text-white" />}
-            <span className="text-[10px] font-black uppercase text-white">{muted ? "Sem som" : "Com som"}</span>
-          </button>
-        )}
-      </div>
-      {audio && (
-        <audio
-          ref={audioRef}
-          src={resolvePlayableAudioSrc(audio.url)}
-          preload="none"
-          loop={false}
-          onTimeUpdate={(e) => {
-            const el = e.currentTarget;
-            if (el.currentTime >= audio.startSec + audio.durationSec) {
-              el.currentTime = audio.startSec;
-              el.play().catch(() => {});
-            }
-          }}
-        />
       )}
     </div>
   );
@@ -772,53 +221,23 @@ function formatCount(n: number | undefined): string {
   return String(v);
 }
 
+// "Videos" e "Perfis" são abas só da tela nova (Beta: `?aba=` sobrevive ao voltar da página de perfil); a tela antiga as ignora.
+const ABAS_SOCIAL = ["Feed", "Midia", "Industry", "News", "Settings", "Videos", "Perfis"] as const;
+type AbaSocial = (typeof ABAS_SOCIAL)[number];
+
 export const Route = createFileRoute("/social")({
-  validateSearch: (s: Record<string, unknown>): { postId?: string; artist?: string } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { postId?: string; artist?: string; novo?: 1; aba?: AbaSocial } => ({
     postId: s.postId ? String(s.postId) : undefined,
     artist: s.artist ? String(s.artist) : undefined,
+    // Atalhos do "Criar" da casca: novo=1 abre o composer; aba escolhe a aba inicial.
+    // Número (não "1"): o router grava string numérica como "%221%22" na URL.
+    novo: s.novo === "1" || s.novo === 1 ? 1 : undefined,
+    aba: (ABAS_SOCIAL as readonly unknown[]).includes(s.aba) ? (s.aba as AbaSocial) : undefined,
   }),
-  component: SocialPage,
+  component: SocialRoute,
 });
-
-type Post = {
-  id: string;
-  tipo: "Instagram" | "Twitter" | "TikTok";
-  subtipo?: string;
-  autor: string;
-  handle: string;
-  avatar?: string;
-  texto: string;
-  media_url?: string;
-  media_tipo?: "imagem" | "video" | string;
-  analytics: { likes: number; comments: number; shares: number; likedBy?: string[] };
-  data: string;
-  telegram_id?: string;
-  material?: PostMaterial;
-  extra_media?: string[];
-  audio?: PostAudio;
-};
-
-// Trecho de música tocando por cima de uma publicação do Instagram (feed) —
-// até 10s, a pessoa escolhe o início.
-type PostAudio = {
-  titulo: string;
-  artista: string;
-  url: string;
-  topicId: string;
-  startSec: number;
-  durationSec: number;
-};
-
-// Música ou álbum do catálogo anexado a um post (compartilhar no Twitter,
-// futuramente também em Instagram/TikTok) — clicar no card leva direto pro
-// tópico correspondente no fórum/catálogo (mesmo destino das notificações).
-type PostMaterial = {
-  tipo: "musica" | "album";
-  titulo: string;
-  artista: string;
-  capaUrl?: string;
-  topicId: string;
-};
 
 type SocialProfile = {
   artista: string;
@@ -849,14 +268,50 @@ type News = {
   origemShow?: string;
 };
 
-function SocialPage() {
-  const { postId, artist: artistParam } = Route.useSearch();
+// Beta: a tela nova (SocialBeta, carregada sob demanda); a News foi para a Imprensa (/acervo).
+// Versão anterior: a tela de sempre, sem nenhuma mudança.
+const SocialBeta = lazy(() => import("@/components/Social/beta/SocialBeta").then((m) => ({ default: m.SocialBeta })));
+
+function SocialRoute() {
+  const beta = useBeta().estado.versao === "beta";
+  const search = Route.useSearch();
+  if (!beta) return <SocialPage />;
+  return (
+    <Suspense fallback={<EsqueletoTela forma="lista" />}>
+      <SocialBeta search={search} />
+    </Suspense>
+  );
+}
+
+function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "Feed" } = {}) {
+  const betaSocial = useBeta().estado.versao === "beta";
+  const { postId, artist: artistParam, novo, aba: abaDaUrlBruta } = Route.useSearch();
+  const aba = abaDaUrlBruta === "Videos" || abaDaUrlBruta === "Perfis" ? undefined : abaDaUrlBruta;
+  // postId/artist (links antigos) têm prioridade sobre os atalhos do "Criar".
+  const atalhoValido = !postId && !artistParam;
   const socialTabsScroll = useDragScroll<HTMLDivElement>();
   const interagirComoScroll = useDragScroll<HTMLDivElement>();
   const storiesScroll = useDragScroll<HTMLDivElement>();
   const sigaTambemScroll = useDragScroll<HTMLDivElement>();
   const [posts, setPosts] = useState<Post[]>([]);
+  // Posts buscados pelo que SÃO (Stories das últimas 24h, posts do artista aberto, post do
+  // link direto), fora da paginação do feed: não entram no feed, só nas telas que os pedem.
+  const [extras, setExtras] = useState<Post[]>([]);
+  const todosPosts = useMemo(() => {
+    const ids = new Set(posts.map((p) => p.id));
+    return [...posts, ...extras.filter((p) => !ids.has(p.id))];
+  }, [posts, extras]);
+  const [versaoPosts, setVersaoPosts] = useState(0); // sobe a cada recarga do feed: refaz a busca do perfil aberto
+  const idsBuscadosRef = useRef<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  // Feed de 20 em 20 (R7), na ordem por data; `proximoCursor` null = acabou. `geracaoPosts`
+  // descarta a resposta de uma página que chegou depois de um recarregamento.
+  const POSTS_POR_PAGINA = 20;
+  const [proximoCursor, setProximoCursor] = useState<string | null>(null);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+  const [fimDaLista, setFimDaLista] = useState<HTMLDivElement | null>(null);
+  const geracaoPosts = useRef(0);
+  const carregandoMaisRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   // Formulário real de post — extraído pra <SocialPostComposer> (ver
@@ -870,11 +325,46 @@ function SocialPage() {
   const [composerInitialBlackoutAutor, setComposerInitialBlackoutAutor] = useState<string | undefined>(undefined);
   const [myArtists, setMyArtists] = useState<any[]>([]);
   const [selectedArtist, setSelectedArtist] = useState("");
-  const [viewMode, setViewMode] = useState<"Feed" | "Settings" | "News" | "Industry" | "Midia">("Feed");
+  const [viewMode, setViewMode] = useState<"Feed" | "Settings" | "News" | "Industry" | "Midia">(
+    embutida || (atalhoValido && aba) || "Feed",
+  );
+  // loadContext terminou (sabemos se o jogador tem perfil para postar).
+  const [contexto, setContexto] = useState<"carregando" | "ok" | "falhou">("carregando");
+  const { carimbo: carimboCriar, voltouAntes } = useCarimboCriar();
   const [profiles, setProfiles] = useState<SocialProfile[]>([]);
   const [allArtists, setAllArtists] = useState<any[]>([]);
   const [selectedIndustryArtist, setSelectedIndustryArtist] = useState<any | null>(null);
   const [industryViewTab, setIndustryViewTab] = useState<"Instagram" | "Twitter" | "TikTok" | null>(null);
+  // Perfil do artista: os posts dele vêm por `autor=` (não dá para depender da 1ª página do feed).
+  const nomeArtistaAberto: string | undefined = selectedIndustryArtist?.nome;
+  useEffect(() => {
+    if (!nomeArtistaAberto || !industryViewTab) return;
+    let cancelado = false;
+    (async () => {
+      let cursor: string | undefined;
+      for (let pagina = 0; pagina < 5; pagina++) {
+        const data = await (api as any)
+          .listarPostsSocial({ autor: nomeArtistaAberto, rede: industryViewTab, ordem: "data", limite: 100, cursor })
+          .catch((err: unknown) => {
+            console.error("Erro ao carregar posts do artista:", err);
+            return null;
+          });
+        if (cancelado || !Array.isArray(data?.itens)) return;
+        setExtras((prev) => {
+          // 1ª página: descarta o que já tinha deste artista/rede (um post excluído some)
+          const base = pagina === 0 ? prev.filter((p) => !(p.autor === nomeArtistaAberto && p.tipo === industryViewTab && p.subtipo !== "Story")) : prev;
+          const novos = new Map(base.map((p) => [p.id, p]));
+          for (const p of data.itens as Post[]) novos.set(p.id, p);
+          return [...novos.values()];
+        });
+        if (!data.proximoCursor) return;
+        cursor = data.proximoCursor;
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [nomeArtistaAberto, industryViewTab, versaoPosts]);
   const [news, setNews] = useState<News[]>([]);
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
   const [editingNews, setEditingNews] = useState<News | null>(null);
@@ -885,26 +375,23 @@ function SocialPage() {
   // repete por rede/Instagram-Twitter-TikTok). Só entra pra QUEM PODE
   // POSTAR COMO (seletor "Interagir como") — a aba de gerenciar handle/bio
   // de rede social continua restrita aos artistas de verdade do jogador.
-  const perfisPublicos = useMemo(() => {
-    const vistos = new Set<string>();
-    const out: { nome: string; foto: string }[] = [];
-    for (const p of profiles) {
-      if ((p.telegramId || "").trim().toLowerCase() !== "todos") continue;
-      const chave = p.artista.trim().toLowerCase();
-      if (!chave || vistos.has(chave)) continue;
-      vistos.add(chave);
-      out.push({ nome: p.artista, foto: p.avatar_url || p.avatar || p.foto || "" });
-    }
-    return out;
-  }, [profiles]);
+  const perfisPublicos = useMemo(() => perfisPublicosDe(profiles), [profiles]);
 
   // myArtists (donos de verdade) + perfis públicos, sem duplicar quem já
   // aparece nos dois (ex: um perfil "Todos" com o mesmo nome de um artista
-  // que o jogador também possui).
-  const interagirComoOpcoes = useMemo(() => {
-    const nomesProprios = new Set(myArtists.map((a) => a.nome));
-    return [...myArtists, ...perfisPublicos.filter((p) => !nomesProprios.has(p.nome))];
-  }, [myArtists, perfisPublicos]);
+  // que o jogador também possui). A lista é a mesma da tela do Beta
+  // (src/lib/social/interagirComo.ts).
+  const interagirComoOpcoes = useMemo(() => interagirComoOpcoesDe(myArtists, profiles), [myArtists, profiles]);
+  // Embutida no Beta: "Interagindo como" é o escolhido na tela nova (salvo no aparelho), não o primeiro artista.
+  useEffect(() => {
+    if (!embutida) return;
+    const escolhido = escolherInteragirComo(interagirComoOpcoes as any[], interagirComoSalvo());
+    if (escolhido) {
+      setActiveArtist(escolhido);
+      setSelectedArtist(escolhido.nome);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embutida, interagirComoOpcoes]);
 
   // News form
   const [newsTitle, setNewsTitle] = useState("");
@@ -1009,7 +496,7 @@ function SocialPage() {
 
   useEffect(() => {
     if (!postId || loading) return;
-    const found = posts.find((p) => p.id === postId);
+    const found = todosPosts.find((p) => p.id === postId);
     if (found) {
       setSelectedPost(found);
       loadComments(found.id);
@@ -1019,7 +506,24 @@ function SocialPage() {
     // Não achou nos posts — pode ser uma News (deep-link vindo do card
     // unificado de "Últimas Publicações" na home, que mistura os dois).
     const foundNews = news.find((n) => n.id === postId);
-    if (foundNews) handleComentarNews(foundNews);
+    if (foundNews) {
+      handleComentarNews(foundNews);
+      return;
+    }
+    // Nem no feed carregado nem em News: o post pode estar além da 1ª página — busca por id (1 vez).
+    if (idsBuscadosRef.current.has(postId)) return;
+    idsBuscadosRef.current.add(postId);
+    (api as any)
+      .listarPostsSocial({ id: postId })
+      .then((data: any) => {
+        const achado: Post | undefined = Array.isArray(data?.itens) ? data.itens[0] : undefined;
+        if (!achado) return;
+        setExtras((prev) => (prev.some((p) => p.id === achado.id) ? prev : [...prev, achado]));
+        setSelectedPost(achado);
+        loadComments(achado.id);
+        setIsCommentModalOpen(true);
+      })
+      .catch((err: unknown) => console.error("Erro ao buscar o post do link:", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId, loading, news]);
 
@@ -1037,6 +541,61 @@ function SocialPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artistParam, allArtists]);
 
+  // "?aba=" mudando com a página já aberta (ex.: "Criar › Notícia" estando
+  // no Social) ou o mesmo item do Criar tocado de novo (carimbo novo): o
+  // valor inicial vem do useState; aqui só as trocas depois.
+  const abaAnterior = useRef({ aba, carimboCriar });
+  useEffect(() => {
+    const antes = abaAnterior.current;
+    if (antes.aba === aba && antes.carimboCriar === carimboCriar) return;
+    abaAnterior.current = { aba, carimboCriar };
+    if (atalhoValido && (aba || antes.aba !== aba)) setViewMode(aba || "Feed");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aba, carimboCriar]);
+
+  // "?novo=1" ("Criar › Post Social"): mesmo que o botão ＋ do Social, mas só
+  // com perfil para postar (artista próprio ou perfil compartilhado).
+  // Uma vez por chegada (cada toque no Criar é uma chegada: carimbo novo);
+  // sair do novo=1 ou voltar para uma entrada mais antiga fecha o composer.
+  const novoAtendido = useRef<number | null>(null);
+  const rascunhoImagem = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (novo !== 1 || !atalhoValido || voltouAntes) {
+      if (novoAtendido.current !== null) {
+        setIsModalOpen(false);
+        rascunhoImagem.current = undefined;
+      }
+      novoAtendido.current = null;
+      return;
+    }
+    if (novoAtendido.current === carimboCriar || contexto === "carregando") return;
+    novoAtendido.current = carimboCriar;
+    if (contexto === "falhou") return;
+    if (interagirComoOpcoes.length > 0) {
+      haptic.medium();
+      // Beta: o composer abre sobre o Feed, mesmo vindo de outra aba (ex.: News).
+      if (betaSocial) setViewMode("Feed");
+      // Vindo do Compartilhar (Beta): abre o composer com a imagem do cartão (lida uma vez).
+      try {
+        const bruto = sessionStorage.getItem(CHAVE_RASCUNHO_COMPARTILHAR);
+        sessionStorage.removeItem(CHAVE_RASCUNHO_COMPARTILHAR);
+        const r = bruto ? (JSON.parse(bruto) as { url?: string; formato?: string }) : null;
+        if (r?.url) {
+          rascunhoImagem.current = r.url;
+          setComposerInitialType("Instagram");
+          setComposerInitialIgMode(r.formato === "stories" ? "Story" : "Feed");
+        }
+      } catch {
+        /* sem rascunho */
+      }
+      setIsModalOpen(true);
+    } else {
+      toast("Crie ou vincule um perfil no Social para postar.");
+      setViewMode("Feed");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [novo, atalhoValido, contexto, interagirComoOpcoes.length, carimboCriar, voltouAntes]);
+
   // Fallback de seleção inicial pra quem não tem artista próprio nenhum,
   // mas tem ao menos um perfil público ("Todos") disponível — sem isso, um
   // jogador sem artista ficava sem ninguém selecionado mesmo podendo postar
@@ -1049,33 +608,109 @@ function SocialPage() {
   }, [perfisPublicos, myArtists, activeArtist]);
 
   async function loadContext() {
-    const tgId = user?.id || "";
-    const arts = await api.meusArtistas(tgId);
-    setMyArtists(arts);
+    try {
+      const tgId = user?.id || "";
+      const arts = await api.meusArtistas(tgId);
+      setMyArtists(arts);
 
-    const allArts = await api.listarTodos();
-    setAllArtists(allArts);
+      const allArts = await api.listarTodos();
+      setAllArtists(allArts);
 
-    if (arts.length > 0 && !activeArtist) {
-      setActiveArtist(arts[0]);
-      setSelectedArtist(arts[0].nome);
+      if (arts.length > 0 && !activeArtist) {
+        setActiveArtist(arts[0]);
+        setSelectedArtist(arts[0].nome);
+      }
+
+      const profs = await (api as any).listarPerfisSocial();
+      setProfiles(profs);
+      setContexto("ok");
+    } catch (err) {
+      // Sem contexto não dá pra saber se tem perfil: o atalho novo=1 não
+      // mostra o aviso de "sem perfil" (seria falso).
+      console.error("Erro ao carregar contexto do Social:", err);
+      setContexto("falhou");
     }
+  }
 
-    const profs = await (api as any).listarPerfisSocial();
-    setProfiles(profs);
+  // Stories das últimas 24h vêm à parte: com a paginação, a página 1 do feed pode não alcançá-los.
+  async function loadStories() {
+    try {
+      const data = await (api as any).listarPostsSocial({
+        rede: "Instagram",
+        subtipo: "Story",
+        desde: Date.now() - 24 * 60 * 60 * 1000,
+        ordem: "data",
+        limite: 100,
+      });
+      if (!Array.isArray(data?.itens)) return;
+      // troca os Stories (um excluído some); os demais extras ficam
+      setExtras((prev) => [...prev.filter((p) => p.subtipo !== "Story"), ...(data.itens as Post[])]);
+    } catch (err) {
+      console.error("Erro ao carregar Stories:", err);
+    }
+  }
+
+  // Aplica a mesma mudança (curtida, comentário) ao post esteja ele no feed ou nos extras.
+  function atualizarPostEmTodos(fn: (p: Post) => Post) {
+    setPosts((prev) => prev.map(fn));
+    setExtras((prev) => prev.map(fn));
   }
 
   async function loadPosts() {
+    const geracao = ++geracaoPosts.current;
     setLoading(true);
     try {
-      const data = await (api as any).listarPostsSocial();
-      if (Array.isArray(data)) setPosts(data);
+      const data = await (api as any).listarPostsSocial({ limite: POSTS_POR_PAGINA, ordem: "data" });
+      if (geracao !== geracaoPosts.current) return;
+      if (Array.isArray(data?.itens)) {
+        setPosts(data.itens);
+        setProximoCursor(data.proximoCursor ?? null);
+        setVersaoPosts((v) => v + 1);
+      }
+      loadStories();
     } catch (err) {
       console.error("Erro ao carregar posts:", err);
     } finally {
-      setLoading(false);
+      if (geracao === geracaoPosts.current) setLoading(false);
     }
   }
+
+  // Próxima página ao chegar perto do fim da lista; nunca repete post (junta por id).
+  async function loadMaisPosts() {
+    if (!proximoCursor || carregandoMaisRef.current) return;
+    carregandoMaisRef.current = true;
+    setCarregandoMais(true);
+    const geracao = geracaoPosts.current;
+    try {
+      const data = await (api as any).listarPostsSocial({ limite: POSTS_POR_PAGINA, ordem: "data", cursor: proximoCursor });
+      if (geracao !== geracaoPosts.current) return;
+      if (Array.isArray(data?.itens)) {
+        setPosts((prev) => {
+          const ids = new Set(prev.map((p) => p.id));
+          return [...prev, ...data.itens.filter((p: Post) => !ids.has(p.id))];
+        });
+        setProximoCursor(data.proximoCursor ?? null);
+      }
+    } catch (err) {
+      console.error("Erro ao carregar mais posts:", err);
+    } finally {
+      carregandoMaisRef.current = false;
+      setCarregandoMais(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!fimDaLista || !proximoCursor) return;
+    const obs = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) loadMaisPosts();
+      },
+      { rootMargin: "0px 0px 600px 0px" },
+    );
+    obs.observe(fimDaLista);
+    return () => obs.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fimDaLista, proximoCursor, posts.length]);
 
   async function loadNews() {
     try {
@@ -1124,7 +759,7 @@ function SocialPage() {
     // critério do comentário — handle do meu artista na rede do post, ou o
     // nome do artista se não houver perfil configurado nessa rede.
     const norm = (s: string) => (s || "").trim().toLowerCase();
-    const postAlvo = posts.find((p) => p.id === postId);
+    const postAlvo = todosPosts.find((p) => p.id === postId);
     const perfilNaRede = activeArtist
       ? profiles.find(
           (p) => norm(p.artista) === norm(activeArtist.nome) && norm(p.rede) === norm(postAlvo?.tipo || ""),
@@ -1133,8 +768,7 @@ function SocialPage() {
     const autorCurtida = perfilNaRede?.handle || activeArtist?.nome || user?.name || "";
     const res = await (api as any).curtirPostSocial(postId, myTgId, autorCurtida);
     if (res.ok) {
-      setPosts((prev) =>
-        prev.map((p) =>
+      atualizarPostEmTodos((p) =>
           p.id === postId
             ? {
                 ...p,
@@ -1147,7 +781,6 @@ function SocialPage() {
                 },
               }
             : p,
-        ),
       );
     }
   }
@@ -1174,10 +807,8 @@ function SocialPage() {
         haptic.success();
         setNewComment("");
         loadComments(selectedPost.id);
-        setPosts((prev) =>
-          prev.map((p) =>
-            p.id === selectedPost.id ? { ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } } : p,
-          ),
+        atualizarPostEmTodos((p) =>
+          p.id === selectedPost.id ? { ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } } : p,
         );
       }
     } finally {
@@ -1304,6 +935,7 @@ function SocialPage() {
     setComposerInitialType(null);
     setComposerInitialIgMode("Feed");
     setComposerInitialBlackoutAutor(undefined);
+    rascunhoImagem.current = undefined;
   }
 
   // Disparado pelo <SocialPostComposer> (ver src/components/Social/
@@ -1422,7 +1054,7 @@ function SocialPage() {
     return { icon: Instagram, color: "text-[#f472b6]", ring: "border-[#f472b6]/30" };
   };
 
-  const card = "rounded-[1.75rem] bg-white/5 border border-white/10 transition-all";
+  const card = "rounded-[1.75rem] bg-superficie-1 border border-linha transition-all";
 
   // Fileira "Em alta agora" no topo do feed — reaproveita os posts do tipo
   // Story do Instagram que já existem (sem precisar de nenhum dado novo),
@@ -1433,7 +1065,7 @@ function SocialPage() {
   const storyGroups = useMemo(() => {
     const cutoff = Date.now() - STORY_TTL_MS;
     const byAuthor = new Map<string, Post[]>();
-    for (const p of posts) {
+    for (const p of todosPosts) {
       if (p.tipo !== "Instagram" || p.subtipo !== "Story") continue;
       // Story vale só 24h — igual Instagram de verdade, some sozinho da
       // fileira depois disso (o post continua existindo na planilha, só
@@ -1454,7 +1086,7 @@ function SocialPage() {
         new Date(a.items[a.items.length - 1].data).getTime(),
     );
     return groups;
-  }, [posts]);
+  }, [todosPosts]);
   // IDs de story individuais já vistos — o anel da bolinha só apaga quando
   // TODOS os stories daquele autor já foram vistos. Persistido no
   // localStorage (por usuário) pra não "esquecer" que já viu ao sair e
@@ -1515,12 +1147,12 @@ function SocialPage() {
   // usuário beliscar pra voltar. Nunca usar texto menor que 16px em
   // input/textarea que o usuário vai tocar pra digitar.
   const inputCls =
-    "w-full bg-white/5 border border-white/10 rounded-2xl p-3.5 text-base font-medium focus:outline-none focus:border-primary/50 transition-colors placeholder:text-muted-foreground/60";
+    "w-full bg-superficie-1 border border-linha rounded-2xl p-3.5 text-base font-medium focus:outline-none focus:border-primary/50 transition-colors placeholder:text-muted-foreground/60";
 
   return (
     <div className="flex-1 bg-background min-h-dvh pb-32">
-      {/* Header */}
-      <div className="pt-6 px-4 sticky top-0 bg-background/90 backdrop-blur-md z-[60] border-b border-white/5">
+      {/* Header (embutida no Beta: o cabeçalho é o da tela nova) */}
+      {!embutida && <div className="pt-6 px-4 sticky top-0 bg-background/90 backdrop-blur-md z-[60] border-b border-linha-2">
         <div className="flex flex-col gap-2.5 mb-3 max-w-md mx-auto">
           <h1 className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
             Empire <span className="text-primary">Social</span>
@@ -1533,12 +1165,46 @@ function SocialPage() {
               (shrink-0 + padding real) e a fileira rola horizontalmente
               quando não cabe tudo — nunca trunca, em qualquer tamanho de
               tela. */}
+          {betaSocial ? (
+            <ScrollRow rotulo="Social" selecionado={viewMode} className="-mx-4">
+              {(
+                [
+                  { id: "Feed", label: "Feed" },
+                  { id: "Midia", label: "Tá na Mídia" },
+                  { id: "Industry", label: "Perfis" },
+                  { id: "News", label: "News" },
+                  { id: "Settings", label: "Config" },
+                ] as const
+              ).map((tab, i) => (
+                <div key={tab.id} data-scroll-item={tab.id} className={`shrink-0 pr-2 ${i === 0 ? "pl-4" : ""}`}>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === tab.id}
+                    onClick={() => {
+                      haptic.selection();
+                      setViewMode(tab.id);
+                      if (tab.id === "Industry") setSelectedIndustryArtist(null);
+                    }}
+                    className={classePilula(viewMode === tab.id)}
+                  >
+                    <IndicadorPilula ativa={viewMode === tab.id} grupo="social-abas" />
+                    <RotuloPilula>{tab.label}</RotuloPilula>
+                  </button>
+                </div>
+              ))}
+              <div data-scroll-item="imprensa" className="shrink-0 pr-4">
+                <Link to="/acervo" className={classePilula(false)}>
+                  <RotuloPilula>Imprensa</RotuloPilula>
+                </Link>
+              </div>
+            </ScrollRow>
+          ) : (
           <div className="relative">
             <StickyScrollArrowLeft show={socialTabsScroll.canScrollLeft} onClick={() => socialTabsScroll.scrollByAmount(-1)} />
             <StickyScrollArrowRight show={socialTabsScroll.canScrollRight} onClick={() => socialTabsScroll.scrollByAmount(1)} />
             <div
               ref={socialTabsScroll.ref}
-              className="flex gap-1.5 overflow-x-auto scrollbar-hide bg-white/5 border border-white/10 rounded-2xl p-1 w-full cursor-grab active:cursor-grabbing select-none"
+              className="flex gap-1.5 overflow-x-auto scrollbar-hide bg-superficie-1 border border-linha rounded-2xl p-1 w-full cursor-grab active:cursor-grabbing select-none"
             >
               {(
                 [
@@ -1562,10 +1228,10 @@ function SocialPage() {
                     className={`relative shrink-0 px-3 py-1.5 min-h-8 font-black text-[10px] uppercase rounded-xl transition-all flex flex-row items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap ${
                       active
                         ? "text-primary-foreground shadow-[0_4px_18px_-4px_var(--primary)]"
-                        : "text-muted-foreground border border-white/10 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-foreground"
+                        : "text-muted-foreground border border-linha bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.06] hover:text-foreground"
                     }`}
                   >
-                    {active && <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-primary to-fuchsia-500/80" aria-hidden="true" />}
+                    {active && <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-primary to-fundo-fucsia-500-80" aria-hidden="true" />}
                     <Icon className="relative z-10 size-3 shrink-0" />
                     <span className="relative z-10">{tab.label}</span>
                   </button>
@@ -1573,6 +1239,7 @@ function SocialPage() {
               })}
             </div>
           </div>
+          )}
         </div>
 
         {interagirComoOpcoes.length > 0 && (
@@ -1607,7 +1274,7 @@ function SocialPage() {
                     className={`flex items-center gap-1.5 shrink-0 rounded-full border transition-all active:scale-95 ${
                       isActive
                         ? "border-primary bg-primary/10 pl-1 pr-3 py-1"
-                        : "border-white/10 opacity-70 hover:opacity-100 p-1"
+                        : "border-linha opacity-70 hover:opacity-100 p-1"
                     }`}
                   >
                     <div className="size-8 rounded-full overflow-hidden bg-secondary shrink-0">
@@ -1641,7 +1308,7 @@ function SocialPage() {
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       <div className="px-4 max-w-md mx-auto mt-4">
         {viewMode === "Feed" ? (
@@ -1668,7 +1335,7 @@ function SocialPage() {
                       }}
                       className="flex-none w-14 flex flex-col items-center gap-1.5"
                     >
-                      <div className="size-14 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center text-muted-foreground">
+                      <div className="size-14 rounded-full border-2 border-dashed border-linha-4 flex items-center justify-center text-muted-foreground">
                         <Plus className="size-5" />
                       </div>
                       <span className="text-[9px] font-bold text-muted-foreground truncate w-full text-center">Seu story</span>
@@ -1692,7 +1359,7 @@ function SocialPage() {
                       >
                         <div
                           className={`size-14 rounded-full p-[2.5px] ${
-                            seen ? "bg-white/10" : "bg-gradient-to-tr from-primary via-sky-400 to-primary"
+                            seen ? "bg-superficie-2" : "bg-gradient-to-tr from-primary via-fundo-ceu-400 to-primary"
                           }`}
                         >
                           <div className="w-full h-full rounded-full overflow-hidden border-2 border-background bg-secondary flex items-center justify-center font-black text-[10px] uppercase">
@@ -1733,7 +1400,14 @@ function SocialPage() {
                       key={post.id}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className={`${card} p-4 sm:p-5 backdrop-blur-xl shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)] ${isMine ? "border-primary/30 bg-primary/[0.04]" : ""}`}
+                      // O destaque do post do próprio jogador (`border-primary/30 bg-primary/[0.04]`) NUNCA chegou à
+                      // tela: `card` já traz borda e fundo, e entre duas utilitárias da mesma propriedade quem ganha é
+                      // a que o Tailwind escreve por último na folha — e eram as do `card`. A fase 5 renomeou
+                      // `border-white/10` para `border-linha`, isso mudou a posição da regra, e a roxa passou a ganhar:
+                      // o cartão do meu post ficou com borda roxa na VERSÃO ANTERIOR, que tem de ficar idêntica.
+                      // Tirar as duas classes mortas devolve o desenho da base e tira a armadilha (ordem de folha de
+                      // estilo não é lugar de decidir cor). O destaque, se o dono quiser de volta, é decisão de design.
+                      className={`${card} p-4 sm:p-5 backdrop-blur-xl shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)]`}
                     >
                       <div
                         className="cursor-pointer"
@@ -1755,7 +1429,7 @@ function SocialPage() {
                             }}
                             className="flex items-center gap-3 min-w-0 text-left"
                           >
-                            <div className="size-10 rounded-full overflow-hidden flex-shrink-0 bg-secondary border border-white/10 flex items-center justify-center font-black ring-1 ring-primary/20">
+                            <div className="size-10 rounded-full overflow-hidden flex-shrink-0 bg-secondary border border-linha flex items-center justify-center font-black ring-1 ring-primary/20">
                               {post.avatar ? (
                                 <img
                                   loading="lazy"
@@ -1799,7 +1473,7 @@ function SocialPage() {
                         </div>
 
                         {post.tipo === "Instagram" && post.subtipo === "Story" ? (
-                          <div className="relative aspect-[9/16] max-h-[26rem] bg-secondary rounded-[1.25rem] overflow-hidden mb-3.5 border border-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
+                          <div className="relative aspect-[9/16] max-h-[26rem] bg-secondary rounded-[1.25rem] overflow-hidden mb-3.5 border border-linha shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
                             {post.material ? (
                               <StoryMusicCard material={post.material} audio={post.audio} autoplay={false} />
                             ) : post.media_url ? (
@@ -1836,7 +1510,7 @@ function SocialPage() {
                               const startIndex = Math.max(0, ids.indexOf(post.id));
                               setTiktokViewer({ ids, startIndex });
                             }}
-                            className="relative w-full aspect-[9/16] max-h-[30rem] bg-black rounded-[1.25rem] overflow-hidden mb-3.5 border border-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]"
+                            className="relative w-full aspect-[9/16] max-h-[30rem] bg-veu-100 rounded-[1.25rem] overflow-hidden mb-3.5 border border-linha shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]"
                           >
                             <video
                               src={driveVideo(post.media_url)}
@@ -1845,9 +1519,9 @@ function SocialPage() {
                               preload="metadata"
                               className="absolute inset-0 w-full h-full object-cover"
                             />
-                            <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-                              <div className="size-14 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
-                                <Play className="size-6 text-white fill-white ml-0.5" />
+                            <div className="absolute inset-0 bg-veu-10 flex items-center justify-center">
+                              <div className="size-14 rounded-full bg-veu-50 backdrop-blur-sm flex items-center justify-center">
+                                <Play className="size-6 text-texto-sobre-midia fill-white ml-0.5" />
                               </div>
                             </div>
                           </button>
@@ -1860,7 +1534,7 @@ function SocialPage() {
                               onImageClick={(url) => setZoomedImageUrl(driveImg(url) || url)}
                             />
                           ) : (
-                            <div className="aspect-square bg-secondary rounded-[1.25rem] overflow-hidden mb-3.5 border border-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
+                            <div className="aspect-square bg-secondary rounded-[1.25rem] overflow-hidden mb-3.5 border border-linha shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
                               <PostMedia
                                 url={post.media_url}
                                 tipo={post.media_tipo}
@@ -1899,7 +1573,7 @@ function SocialPage() {
                                 },
                               });
                             }}
-                            className="w-full flex items-stretch rounded-2xl border border-white/15 bg-white/[0.03] overflow-hidden mb-3.5 text-left active:scale-[0.98] transition-transform"
+                            className="w-full flex items-stretch rounded-2xl border border-linha-3 bg-white/[0.03] overflow-hidden mb-3.5 text-left active:scale-[0.98] transition-transform"
                           >
                             <div className="size-16 shrink-0 bg-secondary flex items-center justify-center overflow-hidden">
                               {post.material.capaUrl ? (
@@ -1932,10 +1606,10 @@ function SocialPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-5 pt-3 border-t border-white/5">
+                      <div className="flex items-center gap-5 pt-3 border-t border-linha-2">
                         <button
                           onClick={() => handleLike(post.id)}
-                          className="flex items-center gap-1.5 font-black text-xs min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-white/5"
+                          className="flex items-center gap-1.5 font-black text-xs min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-superficie-1"
                         >
                           <motion.span
                             animate={likedPulse === post.id ? { scale: [1, 1.4, 1] } : { scale: 1 }}
@@ -1958,11 +1632,11 @@ function SocialPage() {
                             loadComments(post.id);
                             setIsCommentModalOpen(true);
                           }}
-                          className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-white/5"
+                          className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-superficie-1"
                         >
                           <MessageCircle className="size-4" /> {post.analytics.comments}
                         </button>
-                        <button className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-white/5">
+                        <button className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-superficie-1">
                           <Share2 className="size-4" />
                         </button>
                         {post.telegram_id && String(post.telegram_id) === String(user?.id || "") && (
@@ -2001,6 +1675,12 @@ function SocialPage() {
                     </motion.div>
                   );
                 })}
+                {/* "carregando…" pequeno, só abaixo da dobra, enquanto houver próxima página (R7). */}
+                {proximoCursor && (
+                  <div ref={setFimDaLista} className="py-2 text-center text-[11px] font-bold text-muted-foreground">
+                    {carregandoMais ? "carregando…" : ""}
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -2027,7 +1707,7 @@ function SocialPage() {
                     }}
                     className={`${card} p-4 flex flex-col items-center gap-2.5 text-center`}
                   >
-                    <div className="size-16 rounded-full overflow-hidden bg-secondary border border-white/10 flex items-center justify-center shrink-0">
+                    <div className="size-16 rounded-full overflow-hidden bg-secondary border border-linha flex items-center justify-center shrink-0">
                       {perfil.foto ? (
                         <img
                           loading="lazy"
@@ -2111,7 +1791,7 @@ function SocialPage() {
                         <Newspaper className="size-12 text-muted-foreground/20" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-veu-60 via-veu-0 to-transparent" />
                     <div className="absolute top-3 left-3">
                       <span className="bg-primary text-primary-foreground text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-lg">
                         Exclusivo
@@ -2121,7 +1801,7 @@ function SocialPage() {
                   <div className="p-4 sm:p-5">
                     <div className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground mb-2 tracking-widest">
                       <span className="text-primary">{item.autor}</span>
-                      <span className="size-1 rounded-full bg-white/20" />
+                      <span className="size-1 rounded-full bg-superficie-4" />
                       <span>{new Date(item.data).toLocaleDateString("pt-BR")}</span>
                     </div>
                     <h3 className="text-lg font-black uppercase leading-tight mb-2 line-clamp-2 group-hover:text-primary transition-colors">
@@ -2130,7 +1810,7 @@ function SocialPage() {
                     <p className="text-[13px] font-medium text-muted-foreground leading-snug line-clamp-3 mb-3">
                       {item.conteudo}
                     </p>
-                    <div className="flex justify-between items-center pt-3 border-t border-white/5">
+                    <div className="flex justify-between items-center pt-3 border-t border-linha-2">
                       <span className="text-[10px] font-bold uppercase text-muted-foreground/60">Leitura 2 min</span>
                       <span className="text-xs font-black uppercase text-primary flex items-center gap-1 group-hover:gap-1.5 transition-all">
                         Ler matéria <ChevronRight className="size-3.5" />
@@ -2167,7 +1847,7 @@ function SocialPage() {
                       }}
                       className={`${card} flex items-center gap-4 p-4 group active:scale-[0.98]`}
                     >
-                      <div className="size-12 rounded-full overflow-hidden flex-shrink-0 bg-secondary border border-white/10 flex items-center justify-center">
+                      <div className="size-12 rounded-full overflow-hidden flex-shrink-0 bg-secondary border border-linha flex items-center justify-center">
                         <UserCircle className="size-7 text-muted-foreground/40" />
                       </div>
                       <div className="flex flex-col items-start text-left min-w-0">
@@ -2226,7 +1906,7 @@ function SocialPage() {
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {perfil && (
-                            <span className="text-[10px] font-black uppercase bg-white/10 px-2 py-0.5 rounded-md">
+                            <span data-seguidores="" className="text-[10px] font-black uppercase bg-superficie-2 px-2 py-0.5 rounded-md">
                               {perfil.seguidores?.toLocaleString() || 0} segs
                             </span>
                           )}
@@ -2244,7 +1924,7 @@ function SocialPage() {
                 );
                 // Stories não são post permanente — não entram na grade do
                 // feed do perfil, só na fileira de destaques do feed geral.
-                const artistPosts = posts.filter(
+                const artistPosts = todosPosts.filter(
                   (p) =>
                     p.autor === selectedIndustryArtist.nome &&
                     p.tipo === industryViewTab &&
@@ -2284,7 +1964,7 @@ function SocialPage() {
                     : profileAvatarStr;
 
                 const avatarFallback = (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-zinc-700 to-zinc-900 text-white font-black text-2xl">
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-fundo-zinco-700 to-fundo-zinco-900 text-texto-principal font-black text-2xl">
                     {selectedIndustryArtist.nome[0]}
                   </div>
                 );
@@ -2327,13 +2007,13 @@ function SocialPage() {
                 // ============ INSTAGRAM ============
                 if (industryViewTab === "Instagram") {
                   return (
-                    <div className="rounded-[1.75rem] overflow-hidden border border-white/10 bg-white text-black">
+                    <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-white text-black">
                       <BackBar bg="bg-white" fg="text-black" accent="text-[#1d9bf0]" />
                       <div className="px-5 pt-5">
                         <div className="flex items-start gap-6">
                           <div className="p-[3px] rounded-full bg-gradient-to-tr from-[#feda75] via-[#fa7e1e] via-[#d62976] via-[#962fbf] to-[#4f5bd5] shrink-0">
                             <div className="p-[2px] bg-white rounded-full">
-                              {renderAvatar("size-20 rounded-full overflow-hidden bg-zinc-100")}
+                              {renderAvatar("size-20 rounded-full overflow-hidden bg-fundo-zinco-100")}
                             </div>
                           </div>
                           <div className="flex-1 grid grid-cols-3 gap-2 text-center pt-3">
@@ -2342,7 +2022,7 @@ function SocialPage() {
                               <p className="text-[11px] text-black/60">posts</p>
                             </div>
                             <div>
-                              <p className="font-black text-base">{formatCount(followers)}</p>
+                              <p data-seguidores="" className="font-black text-base">{formatCount(followers)}</p>
                               <p className="text-[11px] text-black/60">seguidores</p>
                             </div>
                             <div>
@@ -2364,13 +2044,13 @@ function SocialPage() {
                             onClick={toggleFollow}
                             className={
                               isFollowing
-                                ? "py-2 min-h-9 rounded-lg text-[13px] font-bold text-black bg-zinc-100 border border-zinc-200 active:scale-95 transition-transform"
-                                : "py-2 min-h-9 rounded-lg text-[13px] font-bold text-white bg-gradient-to-r from-[#fa7e1e] via-[#d62976] to-[#4f5bd5] active:scale-95 transition-transform"
+                                ? "py-2 min-h-9 rounded-lg text-[13px] font-bold text-black bg-fundo-zinco-100 border border-linha-zinco-200 active:scale-95 transition-transform"
+                                : "py-2 min-h-9 rounded-lg text-[13px] font-bold text-texto-principal bg-gradient-to-r from-[#fa7e1e] via-[#d62976] to-[#4f5bd5] active:scale-95 transition-transform"
                             }
                           >
                             {isFollowing ? "Seguindo" : "Seguir"}
                           </button>
-                          <button className="py-2 min-h-9 rounded-lg text-[13px] font-bold bg-zinc-100 border border-zinc-200 active:scale-95 transition-transform">
+                          <button className="py-2 min-h-9 rounded-lg text-[13px] font-bold bg-fundo-zinco-100 border border-linha-zinco-200 active:scale-95 transition-transform">
                             Mensagem
                           </button>
                         </div>
@@ -2399,15 +2079,15 @@ function SocialPage() {
                                     setSelectedIndustryArtist(sArtist || { nome: s.artista, descricao: "" });
                                     setIndustryViewTab(s.rede as any);
                                   }}
-                                  className="flex-none w-[104px] rounded-2xl border border-zinc-200 overflow-hidden bg-white text-left"
+                                  className="flex-none w-[104px] rounded-2xl border border-linha-zinco-200 overflow-hidden bg-white text-left"
                                 >
-                                  <div className="h-12 bg-gradient-to-br from-zinc-100 to-zinc-200" />
+                                  <div className="h-12 bg-gradient-to-br from-fundo-zinco-100 to-fundo-zinco-200" />
                                   <div className="p-2">
                                     <p className="text-[10px] font-black truncate flex items-center gap-1">
                                       <span className="truncate">{s.artista}</span>
                                       <VerifiedBadge className="size-3 shrink-0" />
                                     </p>
-                                    <p className="text-[9px] text-black/50 font-bold mb-1.5">{formatCount(s.seguidores || 0)} segs</p>
+                                    <p data-seguidores="" className="text-[9px] text-black/50 font-bold mb-1.5">{formatCount(s.seguidores || 0)} segs</p>
                                     <span
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -2420,7 +2100,7 @@ function SocialPage() {
                                         });
                                       }}
                                       className={`block text-center py-1 rounded-md text-[9px] font-black uppercase ${
-                                        sFollowing ? "bg-zinc-100 text-black/60" : "bg-[#f472b6]/10 text-[#f472b6]"
+                                        sFollowing ? "bg-fundo-zinco-100 text-black/60" : "bg-[#f472b6]/10 text-[#f472b6]"
                                       }`}
                                     >
                                       {sFollowing ? "Seguindo" : "Seguir"}
@@ -2434,8 +2114,8 @@ function SocialPage() {
                       )}
 
                       {/* Tabs */}
-                      <div className="grid grid-cols-3 mt-4 border-t border-zinc-200">
-                        <button className="py-2.5 flex items-center justify-center border-t-2 border-black text-black">
+                      <div className="grid grid-cols-3 mt-4 border-t border-linha-zinco-200">
+                        <button className="py-2.5 flex items-center justify-center border-t-2 border-linha-preto text-black">
                           <Grid3x3 className="size-5" />
                         </button>
                         <button className="py-2.5 flex items-center justify-center border-t-2 border-transparent text-black/40">
@@ -2447,7 +2127,7 @@ function SocialPage() {
                       </div>
                       {/* Grid */}
                       {artistPosts.length > 0 ? (
-                        <div className="grid grid-cols-3 gap-[2px] bg-zinc-200">
+                        <div className="grid grid-cols-3 gap-[2px] bg-fundo-zinco-200">
                           {artistPosts.map((p) => (
                             <button
                               key={p.id}
@@ -2456,7 +2136,7 @@ function SocialPage() {
                                 loadComments(p.id);
                                 setIsCommentModalOpen(true);
                               }}
-                              className="aspect-square bg-zinc-50 relative overflow-hidden group"
+                              className="aspect-square bg-fundo-zinco-50 relative overflow-hidden group"
                             >
                               {p.media_url ? (
                                 p.media_tipo === "video" ? (
@@ -2467,7 +2147,7 @@ function SocialPage() {
                                     alt=""
                                     className="w-full h-full object-cover"
                                     fallback={
-                                      <div className="w-full h-full bg-gradient-to-br from-pink-200 via-purple-200 to-orange-200 flex items-center justify-center p-2">
+                                      <div className="w-full h-full bg-gradient-to-br from-fundo-rosa-200 via-fundo-roxo-200 to-fundo-laranja-200 flex items-center justify-center p-2">
                                         <p className="text-[10px] text-black/70 font-bold line-clamp-3 text-left">
                                           {p.texto}
                                         </p>
@@ -2476,14 +2156,14 @@ function SocialPage() {
                                   />
                                 )
                               ) : (
-                                <div className="w-full h-full bg-gradient-to-br from-pink-200 via-purple-200 to-orange-200 flex items-center justify-center p-2">
+                                <div className="w-full h-full bg-gradient-to-br from-fundo-rosa-200 via-fundo-roxo-200 to-fundo-laranja-200 flex items-center justify-center p-2">
                                   <p className="text-[10px] text-black/70 font-bold line-clamp-3 text-left">
                                     {p.texto}
                                   </p>
                                 </div>
                               )}
                               {p.media_tipo === "video" && (
-                                <Play className="absolute inset-0 m-auto size-6 text-white drop-shadow fill-white/30" />
+                                <Play className="absolute inset-0 m-auto size-6 text-texto-sobre-midia drop-shadow fill-white/30" />
                               )}
                             </button>
                           ))}
@@ -2501,20 +2181,20 @@ function SocialPage() {
                 // ============ TWITTER / X ============
                 if (industryViewTab === "Twitter") {
                   return (
-                    <div className="rounded-[1.75rem] overflow-hidden border border-white/10 bg-black text-white">
-                      <BackBar bg="bg-black/95 backdrop-blur" fg="text-white" accent="text-[#1d9bf0]" />
+                    <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-veu-100 text-texto-principal">
+                      <BackBar bg="bg-veu-95 backdrop-blur" fg="text-texto-sobre-midia" accent="text-[#1d9bf0]" />
                       {/* Banner */}
                       <div className="h-24 sm:h-28 bg-gradient-to-br from-[#1d9bf0] via-[#0a7bbf] to-[#15202b] relative" />
                       <div className="px-4 pb-4 -mt-12">
                         <div className="flex items-end justify-between">
-                          <div className="p-1 bg-black rounded-full">
-                            {renderAvatar("size-20 sm:size-24 rounded-full overflow-hidden bg-zinc-800")}
+                          <div className="p-1 bg-veu-100 rounded-full">
+                            {renderAvatar("size-20 sm:size-24 rounded-full overflow-hidden bg-fundo-zinco-800")}
                           </div>
                           <button
                             onClick={toggleFollow}
                             className={
                               isFollowing
-                                ? "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-transparent border border-zinc-600 text-white font-black text-sm active:scale-95 transition-transform"
+                                ? "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-transparent border border-linha-zinco-600 text-texto-principal font-black text-sm active:scale-95 transition-transform"
                                 : "mt-12 px-4 py-1.5 min-h-9 rounded-full bg-white text-black font-black text-sm active:scale-95 transition-transform"
                             }
                           >
@@ -2526,26 +2206,26 @@ function SocialPage() {
                             {selectedIndustryArtist.nome}{" "}
                             <VerifiedBadge className="size-5 shrink-0" />
                           </p>
-                          <p className="text-sm text-zinc-500 truncate">{handle}</p>
+                          <p className="text-sm text-texto-zinco-500 truncate">{handle}</p>
                           {bio && <p className="text-[14px] mt-2 leading-snug whitespace-pre-line">{bio}</p>}
                           <div className="flex gap-4 mt-3 text-sm">
                             <span>
-                              <strong className="text-white">{formatCount(following)}</strong>{" "}
-                              <span className="text-zinc-500">Seguindo</span>
+                              <strong className="text-texto-principal">{formatCount(following)}</strong>{" "}
+                              <span className="text-texto-zinco-500">Seguindo</span>
                             </span>
                             <span>
-                              <strong className="text-white">{formatCount(followers)}</strong>{" "}
-                              <span className="text-zinc-500">Seguidores</span>
+                              <strong data-seguidores="" className="text-texto-principal">{formatCount(followers)}</strong>{" "}
+                              <span className="text-texto-zinco-500">Seguidores</span>
                             </span>
                           </div>
                         </div>
                       </div>
                       {/* Tabs */}
-                      <div className="grid grid-cols-4 border-b border-zinc-800">
+                      <div className="grid grid-cols-4 border-b border-linha-zinco-800">
                         {["Posts", "Respostas", "Mídia", "Curtidas"].map((t, i) => (
                           <button
                             key={t}
-                            className={`py-3.5 text-[12px] sm:text-[13px] font-bold relative truncate px-1 ${i === 0 ? "text-white" : "text-zinc-500"}`}
+                            className={`py-3.5 text-[12px] sm:text-[13px] font-bold relative truncate px-1 ${i === 0 ? "text-texto-principal" : "text-texto-zinco-500"}`}
                           >
                             {t}
                             {i === 0 && (
@@ -2560,14 +2240,14 @@ function SocialPage() {
                           {artistPosts.map((p) => (
                             <article
                               key={p.id}
-                              className="flex gap-3 px-4 py-3 border-b border-zinc-800 hover:bg-white/[0.03] cursor-pointer text-left"
+                              className="flex gap-3 px-4 py-3 border-b border-linha-zinco-800 hover:bg-white/[0.03] cursor-pointer text-left"
                               onClick={() => {
                                 setSelectedPost(p);
                                 loadComments(p.id);
                                 setIsCommentModalOpen(true);
                               }}
                             >
-                              <div className="size-10 rounded-full overflow-hidden bg-zinc-800 shrink-0">
+                              <div className="size-10 rounded-full overflow-hidden bg-fundo-zinco-800 shrink-0">
                                 {avatarSrc ? (
                                   <img
                                     src={avatarSrc}
@@ -2584,9 +2264,9 @@ function SocialPage() {
                                 <div className="flex items-center gap-1 text-[14px] min-w-0">
                                   <span className="font-black truncate">{selectedIndustryArtist.nome}</span>
                                   <VerifiedBadge className="size-4 shrink-0" />
-                                  <span className="text-zinc-500 truncate">{handle}</span>
-                                  <span className="text-zinc-500 shrink-0">·</span>
-                                  <span className="text-zinc-500 shrink-0">
+                                  <span className="text-texto-zinco-500 truncate">{handle}</span>
+                                  <span className="text-texto-zinco-500 shrink-0">·</span>
+                                  <span className="text-texto-zinco-500 shrink-0">
                                     {new Date(p.data).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
                                   </span>
                                 </div>
@@ -2594,7 +2274,7 @@ function SocialPage() {
                                   {renderRichText(p.texto, { hashtags: true })}
                                 </p>
                                 {p.media_url && (
-                                  <div className="mt-2 rounded-2xl overflow-hidden border border-zinc-800 aspect-video bg-zinc-900">
+                                  <div className="mt-2 rounded-2xl overflow-hidden border border-linha-zinco-800 aspect-video bg-fundo-zinco-900">
                                     <PostMedia
                                       url={p.media_url}
                                       tipo={p.media_tipo}
@@ -2603,7 +2283,7 @@ function SocialPage() {
                                     />
                                   </div>
                                 )}
-                                <div className="flex justify-between mt-3 max-w-xs text-zinc-500 text-[12px]">
+                                <div className="flex justify-between mt-3 max-w-xs text-texto-zinco-500 text-[12px]">
                                   <span className="flex items-center gap-1.5 hover:text-[#1d9bf0]">
                                     <MessageCircle className="size-4" /> {p.analytics.comments}
                                   </span>
@@ -2628,7 +2308,7 @@ function SocialPage() {
                           ))}
                         </div>
                       ) : (
-                        <div className="py-20 flex flex-col items-center gap-2 text-zinc-600">
+                        <div className="py-20 flex flex-col items-center gap-2 text-texto-zinco-600">
                           <Twitter className="size-10" />
                           <p className="text-xs font-bold">Sem posts ainda</p>
                         </div>
@@ -2639,60 +2319,60 @@ function SocialPage() {
 
                 // ============ TIKTOK ============
                 return (
-                  <div className="rounded-[1.75rem] overflow-hidden border border-white/10 bg-black text-white">
-                    <BackBar bg="bg-black" fg="text-white" accent="text-[#25F4EE]" />
+                  <div className="rounded-[1.75rem] overflow-hidden border border-linha bg-veu-100 text-texto-principal">
+                    <BackBar bg="bg-veu-100" fg="text-texto-sobre-midia" accent="text-[#25F4EE]" />
                     <div className="px-5 pt-6 pb-5 flex flex-col items-center text-center">
-                      {renderAvatar("size-24 rounded-full overflow-hidden border-2 border-zinc-800 bg-zinc-900")}
+                      {renderAvatar("size-24 rounded-full overflow-hidden border-2 border-linha-zinco-800 bg-fundo-zinco-900")}
                       <p className="font-black text-lg mt-3 flex items-center gap-1">
                         {handle} <VerifiedBadge className="size-4" />
                       </p>
-                      <p className="text-[13px] text-zinc-400">{selectedIndustryArtist.nome}</p>
+                      <p className="text-[13px] text-texto-zinco-400">{selectedIndustryArtist.nome}</p>
                       <div className="flex gap-2 mt-3">
                         <button
                           onClick={toggleFollow}
                           className={
                             isFollowing
-                              ? "px-6 py-1.5 min-h-9 rounded-md bg-zinc-800 border border-zinc-600 font-bold text-sm active:scale-95 transition-transform"
+                              ? "px-6 py-1.5 min-h-9 rounded-md bg-fundo-zinco-800 border border-linha-zinco-600 font-bold text-sm active:scale-95 transition-transform"
                               : "px-6 py-1.5 min-h-9 rounded-md bg-[#FE2C55] font-bold text-sm active:scale-95 transition-transform"
                           }
                         >
                           {isFollowing ? "Seguindo" : "Seguir"}
                         </button>
-                        <button className="px-3 py-1.5 min-h-9 rounded-md bg-zinc-800 font-bold text-sm active:scale-95 transition-transform">
+                        <button className="px-3 py-1.5 min-h-9 rounded-md bg-fundo-zinco-800 font-bold text-sm active:scale-95 transition-transform">
                           Mensagem
                         </button>
-                        <button className="px-3 py-1.5 min-h-9 rounded-md bg-zinc-800 font-bold text-sm active:scale-95 transition-transform">
+                        <button className="px-3 py-1.5 min-h-9 rounded-md bg-fundo-zinco-800 font-bold text-sm active:scale-95 transition-transform">
                           <UserCircle className="size-4" />
                         </button>
                       </div>
                       <div className="flex gap-6 mt-5">
                         <div>
                           <p className="font-black text-base">{formatCount(following)}</p>
-                          <p className="text-[11px] text-zinc-400">Seguindo</p>
+                          <p className="text-[11px] text-texto-zinco-400">Seguindo</p>
                         </div>
                         <div>
-                          <p className="font-black text-base">{formatCount(followers)}</p>
-                          <p className="text-[11px] text-zinc-400">Seguidores</p>
+                          <p data-seguidores="" className="font-black text-base">{formatCount(followers)}</p>
+                          <p className="text-[11px] text-texto-zinco-400">Seguidores</p>
                         </div>
                         <div>
                           <p className="font-black text-base">{formatCount(totalLikes)}</p>
-                          <p className="text-[11px] text-zinc-400">Curtidas</p>
+                          <p className="text-[11px] text-texto-zinco-400">Curtidas</p>
                         </div>
                       </div>
                       {bio && <p className="text-[13px] mt-4 leading-snug max-w-xs whitespace-pre-line">{bio}</p>}
                     </div>
                     {/* Tabs */}
-                    <div className="grid grid-cols-2 border-b border-zinc-800">
-                      <button className="py-3 flex items-center justify-center border-b-2 border-white text-white">
+                    <div className="grid grid-cols-2 border-b border-linha-zinco-800">
+                      <button className="py-3 flex items-center justify-center border-b-2 border-white text-texto-principal">
                         <Grid3x3 className="size-5" />
                       </button>
-                      <button className="py-3 flex items-center justify-center border-b-2 border-transparent text-zinc-500">
+                      <button className="py-3 flex items-center justify-center border-b-2 border-transparent text-texto-zinco-500">
                         <Heart className="size-5" />
                       </button>
                     </div>
                     {/* Grid 9:16 */}
                     {artistPosts.length > 0 ? (
-                      <div className="grid grid-cols-3 gap-[2px] bg-zinc-900">
+                      <div className="grid grid-cols-3 gap-[2px] bg-fundo-zinco-900">
                         {artistPosts.map((p) => (
                           <button
                             key={p.id}
@@ -2701,7 +2381,7 @@ function SocialPage() {
                               loadComments(p.id);
                               setIsCommentModalOpen(true);
                             }}
-                            className="aspect-[9/16] bg-zinc-900 relative overflow-hidden"
+                            className="aspect-[9/16] bg-fundo-zinco-900 relative overflow-hidden"
                           >
                             {p.media_url ? (
                               p.media_tipo === "video" ? (
@@ -2712,18 +2392,18 @@ function SocialPage() {
                                   alt=""
                                   className="w-full h-full object-cover"
                                   fallback={
-                                    <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-black to-[#25F4EE]/30 flex items-center justify-center p-2">
-                                      <p className="text-[10px] text-white/80 font-bold line-clamp-4 text-left">{p.texto}</p>
+                                    <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-veu-100 to-[#25F4EE]/30 flex items-center justify-center p-2">
+                                      <p className="text-[10px] text-texto-principal-80 font-bold line-clamp-4 text-left">{p.texto}</p>
                                     </div>
                                   }
                                 />
                               )
                             ) : (
-                              <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-black to-[#25F4EE]/30 flex items-center justify-center p-2">
-                                <p className="text-[10px] text-white/80 font-bold line-clamp-4 text-left">{p.texto}</p>
+                              <div className="w-full h-full bg-gradient-to-br from-[#FE2C55]/40 via-veu-100 to-[#25F4EE]/30 flex items-center justify-center p-2">
+                                <p className="text-[10px] text-texto-sobre-midia-80 font-bold line-clamp-4 text-left">{p.texto}</p>
                               </div>
                             )}
-                            <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/80 to-transparent flex items-center gap-1 text-white text-[11px] font-bold">
+                            <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-veu-80 to-transparent flex items-center gap-1 text-texto-sobre-midia text-[11px] font-bold">
                               <Play className="size-3 fill-current" />
                               {formatCount(p.analytics.likes)}
                             </div>
@@ -2731,7 +2411,7 @@ function SocialPage() {
                         ))}
                       </div>
                     ) : (
-                      <div className="py-16 flex flex-col items-center gap-2 text-zinc-600">
+                      <div className="py-16 flex flex-col items-center gap-2 text-texto-zinco-600">
                         <Music2 className="size-10" />
                         <p className="text-xs font-bold">Nenhum vídeo ainda</p>
                       </div>
@@ -2754,7 +2434,7 @@ function SocialPage() {
                   {["Instagram", "Twitter", "TikTok"].map((rede) => {
                     const perfil = profiles.find((p) => p.artista === art.nome && p.rede === rede);
                     return (
-                      <div key={rede} className="flex flex-col gap-2.5 p-3.5 bg-white/[0.03] border border-white/10 rounded-2xl">
+                      <div key={rede} className="flex flex-col gap-2.5 p-3.5 bg-white/[0.03] border border-linha rounded-2xl">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             {rede === "Instagram" && <Instagram className="size-4 shrink-0 text-[#f472b6]" />}
@@ -2762,7 +2442,7 @@ function SocialPage() {
                             {rede === "TikTok" && <Video className="size-4 shrink-0 text-[#25F4EE]" />}
                             <span className="text-[11px] font-black uppercase">{rede}</span>
                           </div>
-                          <span className="text-[10px] font-black bg-white/5 px-2 py-0.5 rounded-md text-muted-foreground truncate max-w-[9rem]">
+                          <span className="text-[10px] font-black bg-superficie-1 px-2 py-0.5 rounded-md text-muted-foreground truncate max-w-[9rem]">
                             {perfil ? perfil.handle : "Sem perfil"}
                           </span>
                         </div>
@@ -2802,7 +2482,12 @@ function SocialPage() {
           haptic.medium();
           setIsModalOpen(true);
         }}
-        className="fixed bottom-24 right-6 size-14 bg-primary text-primary-foreground rounded-full shadow-2xl grid place-items-center active:scale-90 transition-transform z-50"
+        className={`fixed ${betaSocial ? "" : "bottom-24 "}right-6 size-14 bg-primary text-primary-foreground rounded-full shadow-2xl grid place-items-center active:scale-90 transition-transform z-50${betaSocial ? " min-[1000px]:hidden" : ""}`}
+        // Beta: acima da barra de abas e do player (variáveis da casca). No
+        // computador (≥ 1000 px) some, como o `.fab` do protótipo: o post sai
+        // pelo Criar da barra lateral ("Post no Social" → ?novo=1).
+        data-social-fab={betaSocial ? "" : undefined}
+        style={betaSocial ? { bottom: "calc(var(--casca-acima-player, var(--casca-baixo)) + 1rem)" } : undefined}
       >
         <Plus className="size-7 stroke-[2.5]" />
       </button>
@@ -2813,12 +2498,14 @@ function SocialPage() {
           sem duplicar o form. */}
       {isModalOpen && (
         <SocialPostComposer
+          visual={betaSocial ? "beta" : "antigo"}
           telegramId={user?.id || ""}
           activeArtist={activeArtist ? { nome: activeArtist.nome, foto: activeArtist.foto } : undefined}
           profiles={profiles}
           initialType={composerInitialType}
           initialIgMode={composerInitialIgMode}
           initialBlackoutAutor={composerInitialBlackoutAutor}
+          initialImageUrl={rascunhoImagem.current}
           editingPost={
             editingPost
               ? {
@@ -2837,18 +2524,18 @@ function SocialPage() {
       {/* News Creation Modal */}
       <AnimatePresence>
         {isNewsModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-70 backdrop-blur-sm">
             <motion.div
               initial={{ y: 200 }}
               animate={{ y: 0 }}
               exit={{ y: 200 }}
-              className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
+              className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-xl font-black uppercase">{editingNews ? "Editar Matéria" : "Nova Matéria"}</h2>
                 <button
                   onClick={closeNewsModal}
-                  className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                  className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
                 </button>
@@ -2879,7 +2566,7 @@ function SocialPage() {
                 <div className="space-y-1.5">
                   <p className="text-[10px] font-black uppercase text-muted-foreground">Imagem de capa:</p>
                   {newsImage && (
-                    <div className="w-full aspect-video rounded-xl overflow-hidden bg-secondary border border-white/10">
+                    <div className="w-full aspect-video rounded-xl overflow-hidden bg-secondary border border-linha">
                       <img src={driveImg(newsImage)} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     </div>
                   )}
@@ -2913,8 +2600,8 @@ function SocialPage() {
                 </div>
 
                 {!editingNews && (
-                  <div className="p-3 bg-white/[0.03] border border-white/10 rounded-xl flex items-center gap-2.5">
-                    <div className="size-7 rounded-full bg-white/10 overflow-hidden shrink-0">
+                  <div className="p-3 bg-white/[0.03] border border-linha rounded-xl flex items-center gap-2.5">
+                    <div className="size-7 rounded-full bg-superficie-2 overflow-hidden shrink-0">
                       <SmartImg
                         src={activeArtist?.foto}
                         alt=""
@@ -2943,12 +2630,12 @@ function SocialPage() {
 
       <AnimatePresence>
         {isProfileModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-veu-70 backdrop-blur-sm">
             <motion.div
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
-              className="bg-card border border-white/10 rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
+              className="bg-card border border-linha rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center mb-6">
                 <div className="flex flex-col min-w-0">
@@ -2959,7 +2646,7 @@ function SocialPage() {
                 </div>
                 <button
                   onClick={() => setIsProfileModalOpen(false)}
-                  className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                  className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
                 </button>
@@ -2992,17 +2679,16 @@ function SocialPage() {
                   />
                 </div>
 
-                <div className="p-3 bg-white/[0.03] border border-dashed border-white/10 rounded-xl text-[10px] font-medium text-muted-foreground leading-snug">
-                  <span className="font-black uppercase text-foreground/80">Seguidores:</span> calculados automaticamente
-                  pela coluna <span className="font-black">G</span> da aba{" "}
-                  <span className="font-black">SOCIAL_PERFIS</span>. Atual:{" "}
+                <div data-seguidores="" className="p-3 bg-white/[0.03] border border-dashed border-linha rounded-xl text-[10px] font-medium text-muted-foreground leading-snug">
+                  <span className="font-black uppercase text-foreground/80">Seguidores:</span> calculados pelo uso real do
+                  perfil (posts, curtidas, comentários e reposts). Atual:{" "}
                   <span className="font-black text-foreground">{Number(profileFollowers).toLocaleString("pt-BR")}</span>.
                 </div>
 
                 <div className="space-y-1.5">
                   <p className="text-[10px] font-black uppercase text-muted-foreground">Foto de perfil:</p>
                   <div className="flex gap-2.5 items-center">
-                    <div className="size-12 rounded-xl overflow-hidden flex-shrink-0 bg-secondary border border-white/10">
+                    <div className="size-12 rounded-xl overflow-hidden flex-shrink-0 bg-secondary border border-linha">
                       <SmartImg
                         src={profileAvatar}
                         alt=""
@@ -3065,10 +2751,10 @@ function SocialPage() {
 
       <AnimatePresence>
         {selectedNews && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-0 sm:p-4 bg-black/95 backdrop-blur-md">
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-0 sm:p-4 bg-veu-95 backdrop-blur-md">
             <motion.div
               layoutId={selectedNews.id}
-              className="bg-card border border-white/10 sm:rounded-[1.75rem] max-w-lg w-full h-full sm:h-auto sm:max-h-[85dvh] overflow-hidden flex flex-col shadow-2xl"
+              className="bg-card border border-linha sm:rounded-[1.75rem] max-w-lg w-full h-full sm:h-auto sm:max-h-[85dvh] overflow-hidden flex flex-col shadow-2xl"
             >
               <div className="relative h-56 sm:h-64 flex-shrink-0">
                 {selectedNews.imagem ? (
@@ -3087,11 +2773,11 @@ function SocialPage() {
                     <Newspaper className="size-16 text-muted-foreground/20" />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-veu-70 via-veu-10 to-transparent" />
                 <div className="absolute top-4 right-4">
                   <button
                     onClick={() => setSelectedNews(null)}
-                    className="size-9 bg-black/50 backdrop-blur-md text-white rounded-full flex items-center justify-center border border-white/20 active:scale-90 transition-transform"
+                    className="size-9 bg-veu-50 backdrop-blur-md text-texto-sobre-midia rounded-full flex items-center justify-center border border-linha-4 active:scale-90 transition-transform"
                   >
                     <X className="size-4" />
                   </button>
@@ -3109,7 +2795,7 @@ function SocialPage() {
                     Por {selectedNews.autor}
                     <VerifiedBadge className="size-3.5" />
                   </span>
-                  <span className="size-1 rounded-full bg-white/20" />
+                  <span className="size-1 rounded-full bg-superficie-4" />
                   <span>{new Date(selectedNews.data).toLocaleDateString("pt-BR")}</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black uppercase leading-tight tracking-tight mb-6">
@@ -3120,10 +2806,10 @@ function SocialPage() {
                 </div>
               </div>
 
-              <div className="p-5 border-t border-white/5 flex items-center justify-center gap-3 shrink-0">
+              <div className="p-5 border-t border-linha-2 flex items-center justify-center gap-3 shrink-0">
                 <button
                   onClick={() => handleComentarNews(selectedNews)}
-                  className="px-6 py-3 min-h-11 bg-white/5 border border-white/10 rounded-full font-black uppercase text-sm tracking-wide active:scale-95 transition-transform flex items-center gap-2"
+                  className="px-6 py-3 min-h-11 bg-superficie-1 border border-linha rounded-full font-black uppercase text-sm tracking-wide active:scale-95 transition-transform flex items-center gap-2"
                 >
                   <MessageCircle className="size-4" />
                   Comentar
@@ -3132,7 +2818,7 @@ function SocialPage() {
                   <>
                     <button
                       onClick={() => openEditNews(selectedNews)}
-                      className="flex items-center gap-1.5 px-5 py-3 min-h-11 bg-white/5 border border-white/10 rounded-full font-black uppercase text-sm tracking-wide active:scale-95 transition-transform"
+                      className="flex items-center gap-1.5 px-5 py-3 min-h-11 bg-superficie-1 border border-linha rounded-full font-black uppercase text-sm tracking-wide active:scale-95 transition-transform"
                     >
                       <Edit className="size-4" /> Editar
                     </button>
@@ -3160,8 +2846,9 @@ function SocialPage() {
           TikTokFeedViewer acima. */}
       <AnimatePresence>
         {tiktokViewer && (
-          <TikTokFeedViewer
-            posts={posts}
+          <TikTokViewer
+            visual={betaSocial ? "beta" : "antigo"}
+            posts={todosPosts}
             ids={tiktokViewer.ids}
             startIndex={tiktokViewer.startIndex}
             myTgId={myTgId}
@@ -3176,194 +2863,51 @@ function SocialPage() {
         )}
       </AnimatePresence>
 
-      {/* Visualizador de Story — tela cheia, com navegação entre os stories
-          do mesmo autor (toque na direita avança, na esquerda volta, igual
-          Instagram) quando ele tem mais de um. Busca o grupo atualizado em
+      {/* Visualizador de Story — ver StoriesViewer. Busca o grupo atualizado em
           `storyGroups` (reflete curtida/novo story na hora). */}
       <AnimatePresence>
         {viewingStoryGroup && (() => {
           const group = storyGroups.find((g) => g.autor === viewingStoryGroup.autor);
           if (!group) return null;
           const index = Math.min(viewingStoryGroup.index, group.items.length - 1);
-          const story = group.items[index];
-          const liked = !!myTgId && !!story.analytics.likedBy?.includes(myTgId);
-
-          const goTo = (i: number) => {
-            if (i < 0) return; // já é o primeiro — toque na esquerda não faz nada
-            if (i >= group.items.length) {
-              setViewingStoryGroup(null); // acabaram os stories desse autor — fecha
-              return;
-            }
-            haptic.selection();
-            setViewingStoryGroup({ autor: group.autor, index: i });
-          };
-
           return (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[130] bg-black/90 flex items-center justify-center sm:p-6"
-            >
-              {/* Sem limite de tamanho, o story (imagem vertical 9:16)
-                  esticava/cortava exageradamente em telas largas de
-                  desktop — mobile já ficava certo por já ser estreito. Cai
-                  pra um painel no formato de story de verdade a partir de
-                  sm, centralizado, em vez do full-bleed que só faz sentido
-                  em tela de celular. */}
-              <div className="relative w-full h-full sm:h-auto sm:max-h-full sm:w-auto sm:aspect-[9/16] sm:max-w-md sm:rounded-2xl sm:overflow-hidden bg-black">
-                {story.material ? (
-                  <StoryMusicCard material={story.material} audio={story.audio} autoplay />
-                ) : story.media_url ? (
-                  <PostMedia
-                    url={story.media_url}
-                    tipo={story.media_tipo}
-                    resolveUrl={driveImg}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full grid place-items-center text-muted-foreground text-xs font-black uppercase">
-                    Story
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/70 pointer-events-none" />
-
-                {/* Barrinhas de progresso — uma por story do autor, igual
-                    Instagram, pra saber quantos tem e onde você está. */}
-                {group.items.length > 1 && (
-                  <div
-                    className="absolute inset-x-3 top-0 flex gap-1 z-10"
-                    style={{ marginTop: "calc(env(safe-area-inset-top) + 8px)" }}
-                  >
-                    {group.items.map((it, i) => (
-                      <div key={it.id} className="h-[3px] flex-1 rounded-full bg-white/25 overflow-hidden">
-                        <div className={`h-full bg-white ${i <= index ? "w-full" : "w-0"}`} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Zonas de toque esquerda/direita pra navegar entre os
-                    stories do mesmo autor — com uma setinha discreta
-                    avisando que dá pra avançar/voltar. */}
-                {group.items.length > 1 && (
-                  <>
-                    {index > 0 && (
-                      <button
-                        onClick={() => goTo(index - 1)}
-                        className="absolute inset-y-0 left-0 w-[35%] z-10 flex items-center justify-start pl-2 opacity-35 active:opacity-90 transition-opacity"
-                        aria-label="Story anterior"
-                      >
-                        <ChevronLeft className="size-6 text-white" />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => goTo(index + 1)}
-                      className="absolute inset-y-0 right-0 w-[35%] z-10 flex items-center justify-end pr-2 opacity-35 active:opacity-90 transition-opacity"
-                      aria-label="Próximo story"
-                    >
-                      <ChevronRight className="size-6 text-white" />
-                    </button>
-                  </>
-                )}
-
-                {/* Cabeçalho */}
-                <div
-                  className="absolute inset-x-0 top-0 flex items-center gap-2.5 px-4 z-10"
-                  style={{ paddingTop: `calc(env(safe-area-inset-top) + ${group.items.length > 1 ? "22px" : "14px"})` }}
-                >
-                  <div className="size-9 rounded-full overflow-hidden bg-secondary border border-white/20 shrink-0 grid place-items-center">
-                    <SmartImg
-                      src={story.avatar}
-                      alt=""
-                      className="w-full h-full object-cover"
-                      fallback={<span className="text-[10px] font-black uppercase">{story.autor[0]}</span>}
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-white truncate flex items-center gap-1">
-                      {story.autor}
-                      <VerifiedBadge className="size-3.5 shrink-0" />
-                    </p>
-                    <p className="text-[11px] text-white/70 truncate">{story.handle}</p>
-                  </div>
-                  {story.telegram_id && String(story.telegram_id) === String(user?.id || "") && (
-                    <button
-                      onClick={() => handleDeleteStory(story, group)}
-                      className="size-9 rounded-full bg-black/40 border border-white/15 grid place-items-center text-white shrink-0"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setViewingStoryGroup(null)}
-                    className="size-9 rounded-full bg-black/40 border border-white/15 grid place-items-center text-white shrink-0"
-                  >
-                    <X className="size-4.5" />
-                  </button>
-                </div>
-
-                {/* Texto do story sobreposto na foto */}
-                {story.texto && (
-                  <div className="absolute inset-x-6 bottom-24 sm:bottom-28 text-center z-10 pointer-events-none">
-                    <p className="text-2xl sm:text-3xl font-black italic text-white leading-tight [text-shadow:0_2px_16px_rgba(0,0,0,0.7)] whitespace-pre-wrap">
-                      {story.texto}
-                    </p>
-                  </div>
-                )}
-
-                {/* Curtir */}
-                <div
-                  className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 px-4 pb-4 z-10"
-                  style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
-                >
-                  <button
-                    onClick={() => handleLike(story.id)}
-                    className="flex items-center gap-2 min-w-0"
-                  >
-                    <motion.div animate={likedPulse === story.id ? { scale: [1, 1.4, 1] } : { scale: 1 }}>
-                      <Heart className={`size-6 ${liked ? "fill-rose-500 text-rose-500" : "text-white"}`} />
-                    </motion.div>
-                    {story.analytics.likes > 0 && (
-                      <span className="text-xs text-white/90 font-semibold truncate">
-                        {story.analytics.likes} curtida{story.analytics.likes === 1 ? "" : "s"}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => handleLike(story.id)}
-                    className="px-5 py-2 rounded-full bg-white text-black text-xs font-black uppercase tracking-wide shrink-0"
-                  >
-                    {liked ? "Curtido" : "Curtir"}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
+            <StoriesViewer
+              visual={betaSocial ? "beta" : "antigo"}
+              group={group}
+              index={index}
+              myTgId={myTgId}
+              userId={user?.id}
+              likedPulse={likedPulse}
+              onIndexChange={(i) => setViewingStoryGroup({ autor: group.autor, index: i })}
+              onLike={handleLike}
+              onExcluir={handleDeleteStory}
+              onClose={() => setViewingStoryGroup(null)}
+            />
           );
         })()}
       </AnimatePresence>
 
       <AnimatePresence>
         {isCommentModalOpen && selectedPost && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-70 backdrop-blur-sm">
             <motion.div
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
-              className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] flex flex-col"
+              className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90dvh] flex flex-col"
             >
               <div className="flex justify-between items-center mb-5">
                 <h2 className="text-lg font-black uppercase">Comentários</h2>
                 <button
                   onClick={() => setIsCommentModalOpen(false)}
-                  className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                  className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto mb-4 space-y-4 pr-1">
-                <div className="p-3 bg-white/[0.03] rounded-xl border border-white/10">
+                <div className="p-3 bg-white/[0.03] rounded-xl border border-linha">
                   <p className="text-[10px] font-black uppercase text-muted-foreground mb-1 truncate">{selectedPost.autor}</p>
                   <p className="text-sm font-medium whitespace-pre-wrap break-words">
                     {renderRichText(selectedPost.texto, { hashtags: true })}
@@ -3373,7 +2917,7 @@ function SocialPage() {
                 <div className="space-y-4">
                   {comments.map((c, idx) => (
                     <div key={idx} className="flex gap-3">
-                      <div className="size-8 rounded-full bg-white/10 border border-white/10 flex items-center justify-center font-black text-[10px] flex-shrink-0 overflow-hidden">
+                      <div className="size-8 rounded-full bg-superficie-2 border border-linha flex items-center justify-center font-black text-[10px] flex-shrink-0 overflow-hidden">
                         <SmartImg
                           src={c.avatar}
                           alt=""
@@ -3390,13 +2934,13 @@ function SocialPage() {
                               onChange={(e) => setEditCommentText(e.target.value)}
                               rows={2}
                               autoFocus
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-base outline-none resize-none"
+                              className="w-full bg-superficie-1 border border-linha rounded-lg px-2 py-1.5 text-base outline-none resize-none"
                             />
                             <div className="flex justify-end gap-1.5 mt-1">
                               <button
                                 onClick={cancelEditComment}
                                 disabled={savingCommentEdit}
-                                className="px-2.5 py-1 rounded-full bg-white/5 text-muted-foreground text-[10px] font-bold"
+                                className="px-2.5 py-1 rounded-full bg-superficie-1 text-muted-foreground text-[10px] font-bold"
                               >
                                 Cancelar
                               </button>
@@ -3433,7 +2977,7 @@ function SocialPage() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-white/5">
+              <div className="pt-4 border-t border-linha-2">
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -3461,7 +3005,7 @@ function SocialPage() {
           aspect-square do card) — fecha clicando em qualquer lugar. */}
       {zoomedImageUrl && (
         <div
-          className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[200] bg-veu-90 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setZoomedImageUrl(null)}
         >
           {/* Antes ficava fixo a 16px do topo, sem margem de segurança —
@@ -3474,7 +3018,7 @@ function SocialPage() {
             type="button"
             onClick={() => setZoomedImageUrl(null)}
             style={{ top: "min(calc(env(safe-area-inset-top) + 14px), 10vh)" }}
-            className="absolute right-4 size-11 rounded-full bg-white/15 hover:bg-white/25 text-white grid place-items-center shadow-lg active:scale-90 transition"
+            className="absolute right-4 size-11 rounded-full bg-superficie-3 hover:bg-superficie-5 text-texto-principal grid place-items-center shadow-lg active:scale-90 transition"
             aria-label="Fechar"
           >
             <X className="size-5" />

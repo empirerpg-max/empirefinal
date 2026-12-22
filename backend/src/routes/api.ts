@@ -45,10 +45,17 @@ import {
   editCommentController,
   getAtividadeRecenteController,
   getMeusComentariosController,
+  getForumResumoController,
 } from "../controllers/forumController";
+import {
+  listarBibliotecaController,
+  salvarBibliotecaController,
+  removerBibliotecaController,
+} from "../controllers/bibliotecaController";
 import {
   getNotificacoesController,
   marcarNotificacoesLidasController,
+  marcarNotificacaoLidaController,
   getPreferenciasNotificacaoController,
   diagNotificacoesController,
   backfillNotificacoesForumController,
@@ -82,22 +89,16 @@ import {
   adminFixVernissageEdicaoChartsController,
 } from "../controllers/gestaoController";
 import { adminDumpLinhasMusicasController } from "../controllers/adminDumpLinhasMusicasController";
-import { adminDiagFaixasSamanthaController } from "../controllers/adminDiagFaixasSamanthaController";
 import { adminRelancarFaixasFaltantesPreSaveController } from "../controllers/adminRelancarFaixasFaltantesPreSaveController";
 import { adminFixDuplicataItsOverController } from "../controllers/adminFixDuplicataItsOverController";
-import { adminDiagEdicaoChartsItsOverController } from "../controllers/adminDiagEdicaoChartsItsOverController";
 import { adminFixCodigosFaltantesSamanthaController } from "../controllers/adminFixCodigosFaltantesSamanthaController";
-import { adminDiagJustinoAlbunsController } from "../controllers/adminDiagJustinoAlbunsController";
-import { adminDiagAlbumAmandaBrokneController } from "../controllers/adminDiagAlbumAmandaBrokneController";
 import { adminFixAlbumAmandaBrokneController } from "../controllers/adminFixAlbumAmandaBrokneController";
 import { adminFixPresaveBonusSamanthaController } from "../controllers/adminFixPresaveBonusSamanthaController";
 import { adminBackfillTracklistAmandaBrokneController } from "../controllers/adminBackfillTracklistAmandaBrokneController";
 import { adminMergeAlbunsAmandaBrokneController } from "../controllers/adminMergeAlbunsAmandaBrokneController";
 import { adminTestarFestivalInscricaoController } from "../controllers/adminTestarFestivalInscricaoController";
 import { adminDumpLinhasAlbunsController } from "../controllers/adminDumpLinhasAlbunsController";
-import { adminDiagMatchAlbunsController } from "../controllers/adminDiagMatchAlbunsController";
 import { adminReverterFaixasMarcoController } from "../controllers/adminReverterFaixasMarcoController";
-import { adminDiagFolliaComentarioController } from "../controllers/adminDiagFolliaComentarioController";
 import { adminTesteForumFolliaController } from "../controllers/adminTesteForumFolliaController";
 import {
   getReleasesForEditController,
@@ -168,6 +169,7 @@ import {
 import {
   betaEstadoController,
   betaEscolhaController,
+  betaBoasVindasController,
   betaReporteController,
   betaReportesController,
   betaReporteStatusController,
@@ -175,13 +177,22 @@ import {
   betaConfigPostController,
 } from "../controllers/betaController";
 import { registrarUsoController, resumoUsoController } from "../controllers/usoController";
+import { registroAlbumFaixasAdminController } from "../controllers/registroAlbumFaixasAdminController";
 import {
   getRedCarpetFeedController,
   createRedCarpetPostController,
   curtirRedCarpetPostController,
   getRedCarpetRankingController,
   deleteRedCarpetPostController,
+  listarGaleriaRedCarpetController,
 } from "../controllers/redCarpetController";
+import {
+  denunciarMensagemController,
+  gravarLembreteController,
+  listarLembretesController,
+  tirarReacaoController,
+} from "../controllers/tvSalaController";
+import { enviarMensagemChatController } from "../controllers/tvChatController";
 import { getEnqueteController, responderEnqueteController } from "../controllers/enqueteController";
 import {
   getPontosController,
@@ -251,16 +262,8 @@ import {
 import { adminFillGrammy2026Controller } from "../controllers/adminFillGrammy2026Controller";
 import { adminFixBoulangerieAudioController } from "../controllers/adminFixBoulangerieAudioController";
 import { adminFixDuplicataInvestimentoController } from "../controllers/adminFixDuplicataInvestimentoController";
-import { adminDiagMaxGorghanBannerController } from "../controllers/adminDiagMaxGorghanBannerController";
-import { adminDiagTurneArtistaController } from "../controllers/adminDiagTurneArtistaController";
-import { adminDiagInfosActsController } from "../controllers/adminDiagInfosActsController";
-import { adminDiagSemanasChartController } from "../controllers/adminDiagSemanasChartController";
-import { adminDiagComentariosController } from "../controllers/adminDiagComentariosController";
 import { adminBackfillTopicIdsController } from "../controllers/adminBackfillTopicIdsController";
-import { adminDiagComentarioPerdidoController } from "../controllers/adminDiagComentarioPerdidoController";
 import { adminFixComentarioAuditLogJulyHugoController } from "../controllers/adminFixComentarioAuditLogController";
-import { adminDiagBannerOpcoesController } from "../controllers/adminDiagBannerOpcoesController";
-import { adminDiagTamanhoDadosController } from "../controllers/adminDiagTamanhoDadosController";
 import { adminMigrarCatalogoD1Controller } from "../controllers/adminMigrarCatalogoD1Controller";
 import { adminAlterCatalogoD1AddTiposController } from "../controllers/adminAlterCatalogoD1AddTiposController";
 import { adminResetCatalogoD1Controller } from "../controllers/adminResetCatalogoD1Controller";
@@ -283,125 +286,65 @@ import {
   adminForumRapidoVideosController,
 } from "../controllers/adminMigracaoVideosD1Controller";
 import { buscaController } from "../controllers/buscaController";
-import { adminDiagMusicasVersoesD1Controller } from "../controllers/adminDiagMusicasVersoesD1Controller";
 import { adminMusicasChaveD1Controller } from "../controllers/adminMusicasChaveD1Controller";
 import { adminTopicoComentariosMusicasController } from "../controllers/adminTopicoComentariosMusicasController";
 import { adminCorrigirCodigosMusicasController } from "../controllers/adminCorrigirCodigosMusicasController";
+import { adminReconciliarMusicasD1Controller } from "../controllers/adminReconciliarMusicasD1Controller";
 import { adminEspelhoAlbunsD1Controller } from "../controllers/adminEspelhoAlbunsD1Controller";
 import {
   adminApagarTesteBotAlbumController,
   adminCompararAlbunsD1Controller,
   adminLeituraAlbunsD1Controller,
 } from "../controllers/adminAlbunsD1Controller";
-import { adminDiagComentariosVideosOrfaosController } from "../controllers/adminDiagComentariosVideosOrfaosController";
 import { adminFixComentariosVideosOrfaosController } from "../controllers/adminFixComentariosVideosOrfaosController";
-import { adminDiagOrfaosComentariosController } from "../controllers/adminDiagOrfaosComentariosController";
 import { adminBackfillCodigoUnicoMusicasController } from "../controllers/adminBackfillCodigoUnicoMusicasController";
 import { adminRecriarTabelasMusicasD1Controller } from "../controllers/adminRecriarTabelasMusicasD1Controller";
-import { adminDiagContagemMusicasD1Controller } from "../controllers/adminDiagContagemMusicasD1Controller";
-import { adminDiagFaixaPendenteController } from "../controllers/adminDiagFaixaPendenteController";
-import { adminDiagMusicaPorTopicoController } from "../controllers/adminDiagMusicaPorTopicoController";
 import { adminFixFaixaRaynaController } from "../controllers/adminFixFaixaRaynaController";
 import { adminFixFaixaTedController } from "../controllers/adminFixFaixaTedController";
 import { adminLimparComentariosTedController } from "../controllers/adminLimparComentariosTedController";
-import { adminDiagComentariosTedController } from "../controllers/adminDiagComentariosTedController";
 import { adminFixTopicIdComentariosTedController } from "../controllers/adminFixTopicIdComentariosTedController";
-import { adminDiagVideoController } from "../controllers/adminDiagVideoController";
-import { adminDiagVideoWesleyController } from "../controllers/adminDiagVideoWesleyController";
-import { adminDiagRegistroController } from "../controllers/adminDiagRegistroController";
-import { adminDiagLoreenaController } from "../controllers/adminDiagLoreenaController";
-import { adminDiagFolliaController } from "../controllers/adminDiagFolliaController";
 import { adminStopFolliaPresaveController } from "../controllers/adminStopFolliaPresaveController";
-import { adminDiagFolliaFaixasController } from "../controllers/adminDiagFolliaFaixasController";
 import { adminLimparFolliaDuplicadosController } from "../controllers/adminLimparFolliaDuplicadosController";
 import { adminFixFolliaFaixasController } from "../controllers/adminFixFolliaFaixasController";
 import { adminFixFolliaColunaLController } from "../controllers/adminFixFolliaColunaLController";
-import { adminDiagMusicasCorruptasController } from "../controllers/adminDiagMusicasCorruptasController";
 import { adminRecuperarFolliaFaixasController } from "../controllers/adminRecuperarFolliaFaixasController";
 import { adminFinalizarFolliaFaixasController } from "../controllers/adminFinalizarFolliaFaixasController";
 import { adminVincularFaixasExistentesFolliaController } from "../controllers/adminVincularFaixasExistentesFolliaController";
-import { adminDiagWeekOffController } from "../controllers/adminDiagWeekOffController";
-import { adminDiagFolliaTopicosController } from "../controllers/adminDiagFolliaTopicosController";
 import { adminFixFolliaD1SyncController } from "../controllers/adminFixFolliaD1SyncController";
-import { adminDiagFolliaAlbumRawController } from "../controllers/adminDiagFolliaAlbumRawController";
 import { adminFixFolliaAlbumTituloController } from "../controllers/adminFixFolliaAlbumTituloController";
-import { adminDiagEdicaoChartsAlbunsHeaderController } from "../controllers/adminDiagEdicaoChartsAlbunsHeaderController";
 import { adminFixFolliaPresaveColunaController } from "../controllers/adminFixFolliaPresaveColunaController";
-import { adminDiagFolliaPresaveCampanhaController } from "../controllers/adminDiagFolliaPresaveCampanhaController";
-import { adminDiagAlchimiaFaixaController } from "../controllers/adminDiagAlchimiaFaixaController";
 import { adminFixAlchimiaTituloController } from "../controllers/adminFixAlchimiaTituloController";
 import { adminVincularMvAlchimiaController } from "../controllers/adminVincularMvAlchimiaController";
-import { adminDiagMusicVideosAlchimiaController } from "../controllers/adminDiagMusicVideosAlchimiaController";
 import { adminFixDuplicataMvAlchimiaController } from "../controllers/adminFixDuplicataMvAlchimiaController";
-import { adminDiagMidiaFantasmaAlchimiaController } from "../controllers/adminDiagMidiaFantasmaAlchimiaController";
 import { adminGerarResultadosVmaController } from "../controllers/adminGerarResultadosVmaController";
-import { adminDiagFotoUsuarioController } from "../controllers/adminDiagFotoUsuarioController";
-import { adminDiagLancamentosFolliaController } from "../controllers/adminDiagLancamentosFolliaController";
-import { adminDiagLancamentosGapController } from "../controllers/adminDiagLancamentosGapController";
-import { adminDiagMatchFalhandoController } from "../controllers/adminDiagMatchFalhandoController";
-import { adminDiagAlbumRecordFolliaController } from "../controllers/adminDiagAlbumRecordFolliaController";
-import { adminDiagInfosActsHayleyController } from "../controllers/adminDiagInfosActsHayleyController";
 import { adminFixInfosActsLinhaCorrompidaController } from "../controllers/adminFixInfosActsLinhaCorrompidaController";
 import { adminMigrarFaixasPendentesController } from "../controllers/adminMigrarFaixasPendentesController";
 import { adminBackfillInfosActsController } from "../controllers/adminBackfillInfosActsController";
-import { adminDiagUltimosLogsController } from "../controllers/adminDiagUltimosLogsController";
-import { adminDiagUltimasLinhasInfosActsController } from "../controllers/adminDiagUltimasLinhasInfosActsController";
 import { adminFixColunaErradaInfosActsController } from "../controllers/adminFixColunaErradaInfosActsController";
-import { adminDiagCabecalhoInfosActsController } from "../controllers/adminDiagCabecalhoInfosActsController";
-import { adminDiagFotoArtistasAntigaController } from "../controllers/adminDiagFotoArtistasAntigaController";
-import { adminDiagBuscarUsuarioController } from "../controllers/adminDiagBuscarUsuarioController";
-import { adminDiagCompararMusicaD1Controller } from "../controllers/adminDiagCompararMusicaD1Controller";
 import { adminFixBackfillMusicaD1Controller } from "../controllers/adminFixBackfillMusicaD1Controller";
-import { adminDiagEdicaoChartsCodigoController } from "../controllers/adminDiagEdicaoChartsCodigoController";
-import { adminDiagValTotalDistribuicaoController } from "../controllers/adminDiagValTotalDistribuicaoController";
 import { adminFixHeHayleyPendenteController } from "../controllers/adminFixHeHayleyPendenteController";
 import { adminFixVarreduraPendentesD1Controller } from "../controllers/adminFixVarreduraPendentesD1Controller";
-import { adminDiagChartSheetRowController } from "../controllers/adminDiagChartSheetRowController";
-import { adminDiagUsuarioArtistaController } from "../controllers/adminDiagUsuarioArtistaController";
-import { adminDiagFormulaPaisController } from "../controllers/adminDiagFormulaPaisController";
 import { adminFixFormulaPaisLocaleController } from "../controllers/adminFixFormulaPaisLocaleController";
 import { adminRestoreFormulaPaisController } from "../controllers/adminRestoreFormulaPaisController";
-import { adminDiagTamanhoAbasFonteController } from "../controllers/adminDiagTamanhoAbasFonteController";
-import { adminDiagCodigoAlbumController } from "../controllers/adminDiagCodigoAlbumController";
-import { adminDiagPresaveDuplicadoController } from "../controllers/adminDiagPresaveDuplicadoController";
-import { adminDiagPresaveCampanhaArtistaController } from "../controllers/adminDiagPresaveCampanhaArtistaController";
 import { adminFixPresaveSamanthaJessicaController } from "../controllers/adminFixPresaveSamanthaJessicaController";
 import { adminPararPresaveDuplicadoController } from "../controllers/adminPararPresaveDuplicadoController";
 import { adminLimparDuplicadosDerbyController } from "../controllers/adminLimparDuplicadosDerbyController";
 import { adminLimparFaixasDuplicadasDerbyController } from "../controllers/adminLimparFaixasDuplicadasDerbyController";
 import { adminDumpExtraAlbunsController } from "../controllers/adminDumpExtraAlbunsController";
 import { adminLimparRestanteDerbyController } from "../controllers/adminLimparRestanteDerbyController";
-import { adminDiagFaixasPresaveDerbyController } from "../controllers/adminDiagFaixasPresaveDerbyController";
 import { adminRecriarFaixasFaltandoDerbyController } from "../controllers/adminRecriarFaixasFaltandoDerbyController";
 import { adminLimparShopErradoDerbyController } from "../controllers/adminLimparShopErradoDerbyController";
-import { adminDiagComentarioSumidoController } from "../controllers/adminDiagComentarioSumidoController";
 import { adminFixFeatsDerbyController } from "../controllers/adminFixFeatsDerbyController";
-import { adminDiagLogsNosotrosController } from "../controllers/adminDiagLogsNosotrosController";
-import { adminDiagNobodysWifeController } from "../controllers/adminDiagNobodysWifeController";
 import { adminFixNobodysWifeController } from "../controllers/adminFixNobodysWifeController";
-import { adminDiagComentarioSumidoGenericoController } from "../controllers/adminDiagComentarioSumidoGenericoController";
-import { adminDiagCodigoDuplicadoController } from "../controllers/adminDiagCodigoDuplicadoController";
-import { adminDiagTopicIdController } from "../controllers/adminDiagTopicIdController";
-import { adminDiagComentarioPorTopicoController } from "../controllers/adminDiagComentarioPorTopicoController";
 import { adminBuscarLogsController } from "../controllers/adminBuscarLogsController";
 import { adminFixStampOnItController } from "../controllers/adminFixStampOnItController";
 import { adminFixItsOverMusicasController } from "../controllers/adminFixItsOverMusicasController";
 import { adminFixPrefixoETituloChartController } from "../controllers/adminFixPrefixoETituloChartController";
 import { adminFixCapaStampOnItController } from "../controllers/adminFixCapaStampOnItController";
-import { adminDiagVarreduraChartCapasController } from "../controllers/adminDiagVarreduraChartCapasController";
 import { adminFixVarreduraChartCapasController } from "../controllers/adminFixVarreduraChartCapasController";
 import { adminFixColisaoEmp663Controller } from "../controllers/adminFixColisaoEmp663Controller";
 import { adminFixRegistroChrisController } from "../controllers/adminFixRegistroChrisController";
 import { adminFixRegistroChrisFolliaController } from "../controllers/adminFixRegistroChrisFolliaController";
-import { adminDiagComentariosChrisController } from "../controllers/adminDiagComentariosChrisController";
-import { adminDiagOrfaosHojeController } from "../controllers/adminDiagOrfaosHojeController";
-import { adminDiagMusicaD1PorCodigoController } from "../controllers/adminDiagMusicaD1PorCodigoController";
-import {
-  adminDiagReconciliacaoGapsController,
-  adminDiagAuditoriaColunasMusicasController,
-  adminDiagAuditoriaColunasVideosController,
-} from "../controllers/adminDiagReconciliacaoGapsController";
-import { adminDiagIdsDuplicadosD1Controller } from "../controllers/adminDiagIdsDuplicadosD1Controller";
 import { adminFixSocialPostsShift3Controller } from "../controllers/adminFixSocialPostsShift3Controller";
 import { adminFixFuoriRottaTopicoController } from "../controllers/adminFixFuoriRottaTopicoController";
 import {
@@ -449,6 +392,11 @@ import {
   limparLinhasOrfasSocialPosts,
   dumpTailPostsController,
   curtirSocialPostController,
+  repostarSocialPostController,
+  seguirSocialController,
+  seguindoSocialController,
+  getSocialPerfilController,
+  getSocialPerfilAtividadeController,
   getSocialComentariosController,
   comentarSocialPostController,
   editSocialCommentController,
@@ -509,6 +457,12 @@ import {
 } from "../controllers/tourController";
 import { getProjetosController } from "../controllers/projetosController";
 import { handleMediaRoutes } from "./mediaRoutes";
+import {
+  comCabecalhoCusto,
+  comMedidor,
+  medicaoCustoLigada,
+  talvezAtualizarMedicaoCusto,
+} from "../services/medidorCusto";
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -516,7 +470,30 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Range, x-telegram-id",
 };
 
+/**
+ * Porta de entrada de `/api/*`. Só embrulha o despacho no medidor de custo da
+ * fase D (plano 2026-12-08, Task 1 Step 2): com a chave `medicaoCusto.enabled`
+ * ligada no KV `home-config`, cada resposta leva `x-custo:
+ * sheets=<n>;d1=<n>;ms=<n>`, que é de onde saem os números de antes e depois
+ * de cada correção.
+ *
+ * Desligada (o padrão), este embrulho não custa nada: nenhum `await`, nenhuma
+ * leitura de KV na ida do pedido (ver `talvezAtualizarMedicaoCusto`), nenhum
+ * envelope no banco do D1 e nenhum cabeçalho a mais.
+ */
 export async function handleEmpireApiRoutes(
+  request: Request,
+  ctx?: { waitUntil: (promise: Promise<unknown>) => void },
+): Promise<Response | null> {
+  talvezAtualizarMedicaoCusto();
+  if (!medicaoCustoLigada()) return despacharApi(request, ctx);
+  return comMedidor(async (custo) => {
+    const resposta = await despacharApi(request, ctx);
+    return resposta ? comCabecalhoCusto(resposta, custo) : null;
+  });
+}
+
+async function despacharApi(
   request: Request,
   ctx?: { waitUntil: (promise: Promise<unknown>) => void },
 ): Promise<Response | null> {
@@ -600,10 +577,22 @@ export async function handleEmpireApiRoutes(
     "/api/tv/processar-participacao",
     "/api/tv/evento-transmissao",
     "/api/tv/evento-admin",
+    "/api/admin/notificacoes-d1/migrar",
+    "/api/admin/notificacoes-d1/ligar",
+    "/api/admin/notificacoes-d1/desligar",
+    "/api/admin/notificacoes-d1/status",
+    "/api/admin/social-d1/migrar",
+    "/api/admin/social-d1/ligar",
+    "/api/admin/social-d1/desligar",
+    "/api/admin/social-d1/status",
+    "/api/admin/social-d1/contadores",
+    "/api/admin/social-pesos",
     "/api/uso",
     "/api/uso/resumo",
+    "/api/admin/registro-album-faixas",
     "/api/beta/estado",
     "/api/beta/escolha",
+    "/api/beta/boas-vindas",
     "/api/beta/reporte",
     "/api/beta/reportes",
     "/api/beta/reporte/status",
@@ -611,7 +600,12 @@ export async function handleEmpireApiRoutes(
     "/api/tv/kick-hls",
     "/api/tv/red-carpet",
     "/api/tv/red-carpet/curtir",
+    "/api/tv/reacoes/tirar",
+    "/api/tv/chat/denunciar",
+    "/api/tv/chat/enviar",
+    "/api/tv/lembretes",
     "/api/tv/red-carpet/ranking",
+    "/api/tv/red-carpet/galeria",
     "/api/tv/red-carpet/deletar",
     "/api/tv/enquete",
     "/api/tv/enquetes",
@@ -640,8 +634,13 @@ export async function handleEmpireApiRoutes(
     "/api/forum/atividade-recente",
     "/api/forum/comment-edit",
     "/api/forum/meus-comentarios",
+    "/api/forum/resumo",
+    "/api/biblioteca",
+    "/api/biblioteca/salvar",
+    "/api/biblioteca/remover",
     "/api/notificacoes",
     "/api/notificacoes/marcar-lidas",
+    "/api/notificacoes/marcar-lida",
     "/api/notificacoes/preferencias",
     "/api/notificacoes/admin/diag",
     "/api/notificacoes/admin/backfill-forum",
@@ -682,6 +681,11 @@ export async function handleEmpireApiRoutes(
     "/api/empire-play/report-wrong-content",
     "/api/social/posts",
     "/api/social/curtir",
+    "/api/social/repostar",
+    "/api/social/seguir",
+    "/api/social/seguindo",
+    "/api/social/perfil",
+    "/api/social/perfil/atividade",
     "/api/social/comentarios",
     "/api/social/comentar",
     "/api/social/comentario/editar",
@@ -759,16 +763,12 @@ export async function handleEmpireApiRoutes(
     "/api/gestao/admin/diagnostico-musica",
     "/api/gestao/admin/dump-linhas-musicas",
     "/api/gestao/admin/reparar-musicas-sem-codigo",
-    "/api/gestao/admin/diag-faixas-samantha",
+    "/api/gestao/admin/conferir-albuns",
     "/api/gestao/admin/relancar-faixas-faltantes-presave",
     "/api/gestao/admin/fix-duplicata-its-over",
-    "/api/gestao/admin/diag-edicao-charts-its-over",
     "/api/gestao/admin/fix-codigos-faltantes-samantha",
-    "/api/gestao/admin/diag-justino-albuns",
     "/api/gestao/admin/testar-festival-inscricao",
     "/api/gestao/admin/dump-linhas-albuns",
-    "/api/gestao/admin/diag-match-albuns",
-    "/api/gestao/admin/diag-album-amanda-brokne",
     "/api/gestao/admin/fix-album-amanda-brokne",
     "/api/gestao/admin/fix-presave-bonus-samantha",
     "/api/gestao/admin/backfill-tracklist-amanda-brokne",
@@ -783,9 +783,6 @@ export async function handleEmpireApiRoutes(
     "/api/market/leilao",
     "/api/market/leilao/lance",
     "/api/market/admin/diagnostico-itens",
-    "/api/market/admin/diagnostico-banner-max-gorghan",
-    "/api/turnes/admin/diagnostico-artista",
-    "/api/artistas/admin/diagnostico-infos-acts",
     "/api/social/admin/fix-posts-shift3",
     "/api/market/admin/diagnostico-usuarios",
     "/api/market/admin/fix-aniversario-formato",
@@ -912,6 +909,15 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await restaurarTopicoExcluidoController(request);
+  } else if (url.pathname === "/api/editar/video") {
+    if (request.method !== "PUT") {
+      return new Response(JSON.stringify({ success: false, error: "Use PUT." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { trocarMidiaDoVideoController } = await import("../controllers/videoEditarController");
+    response = await trocarMidiaDoVideoController(request);
   } else if (isEditarPath) {
     if (request.method === "GET") {
       response = await getReleasesForEditController(request);
@@ -961,6 +967,55 @@ export async function handleEmpireApiRoutes(
   } else if (url.pathname.startsWith("/api/admin/d1primeiro/")) {
     const { adminD1PrimeiroController } = await import("../controllers/adminD1PrimeiroController");
     response = await adminD1PrimeiroController(request, url.pathname.split("/").pop() || "");
+  } else if (url.pathname.startsWith("/api/admin/notificacoes-d1/")) {
+    // Fase D, Task 2: carga da aba `Notificacoes` no D1 e virada da leitura do
+    // sino. Rota com dono — gate de admin explícito aqui, como a fila de backup.
+    if (!(await requestProvesAdmin(request))) {
+      return new Response(JSON.stringify({ success: false, error: "Acesso restrito ao admin." }), {
+        status: 403,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const acao = url.pathname.split("/").pop() || "";
+    if (acao !== "status" && request.method !== "POST") {
+      return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { adminMigrarNotificacoesD1Controller } = await import(
+      "../controllers/adminMigrarNotificacoesD1Controller"
+    );
+    response = await adminMigrarNotificacoesD1Controller(request, acao);
+  } else if (url.pathname.startsWith("/api/admin/social-d1/")) {
+    // Fase 4, Task 2: carga das abas do Social no D1 e virada da leitura. Rota com dono — gate de admin explícito aqui, como a fila de backup.
+    if (!(await requestProvesAdmin(request))) {
+      return new Response(JSON.stringify({ success: false, error: "Acesso restrito ao admin." }), {
+        status: 403,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const acao = url.pathname.split("/").pop() || "";
+    if (acao !== "status" && request.method !== "POST") {
+      return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { adminMigrarSocialD1Controller } = await import(
+      "../controllers/adminMigrarSocialD1Controller"
+    );
+    response = await adminMigrarSocialD1Controller(request, acao);
+  } else if (url.pathname === "/api/admin/social-pesos") {
+    // Fase 4, Task 6: pesos dos seguidores calculados. Só admin, com a mesma prova das rotas do social-d1.
+    if (!(await requestProvesAdmin(request))) {
+      return new Response(JSON.stringify({ success: false, error: "Acesso restrito ao admin." }), {
+        status: 403,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    const { adminSocialPesosController } = await import("../controllers/adminSocialPesosController");
+    response = await adminSocialPesosController(request);
   } else if (url.pathname === "/api/admin/fila-backup/despachar") {
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
@@ -1377,7 +1432,7 @@ export async function handleEmpireApiRoutes(
   } else if (url.pathname === "/api/social/posts") {
     response =
       request.method === "GET"
-        ? await getSocialPostsController()
+        ? await getSocialPostsController(request)
         : request.method === "POST"
           ? await createSocialPostController(request)
           : new Response(
@@ -1408,6 +1463,38 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await curtirSocialPostController(request, ctx);
+  } else if (url.pathname === "/api/social/repostar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/social/repostar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await repostarSocialPostController(request, ctx);
+  } else if (url.pathname === "/api/social/seguindo") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use GET para /api/social/seguindo." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await seguindoSocialController(request);
+  } else if (url.pathname === "/api/social/perfil" || url.pathname === "/api/social/perfil/atividade") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: `Use GET para ${url.pathname}.` }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = url.pathname === "/api/social/perfil" ? await getSocialPerfilController(request) : await getSocialPerfilAtividadeController(request);
+  } else if (url.pathname === "/api/social/seguir") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/social/seguir." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await seguirSocialController(request);
   } else if (url.pathname === "/api/social/comentarios") {
     if (request.method !== "GET") {
       return new Response(
@@ -1450,8 +1537,50 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await curtirRedCarpetPostController(request);
+  } else if (url.pathname === "/api/tv/reacoes/tirar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/tv/reacoes/tirar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await tirarReacaoController(request);
+  } else if (url.pathname === "/api/tv/chat/denunciar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/tv/chat/denunciar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await denunciarMensagemController(request, ctx);
+  } else if (url.pathname === "/api/tv/chat/enviar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/tv/chat/enviar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await enviarMensagemChatController(request);
+  } else if (url.pathname === "/api/tv/lembretes") {
+    response =
+      request.method === "GET"
+        ? await listarLembretesController(request)
+        : request.method === "POST"
+          ? await gravarLembreteController(request)
+          : new Response(
+              JSON.stringify({ success: false, error: "Use GET ou POST para /api/tv/lembretes." }),
+              { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+            );
   } else if (url.pathname === "/api/tv/red-carpet/ranking") {
     response = await getRedCarpetRankingController(request);
+  } else if (url.pathname === "/api/tv/red-carpet/galeria") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use GET para /api/tv/red-carpet/galeria." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await listarGaleriaRedCarpetController(request);
   } else if (url.pathname === "/api/tv/red-carpet/deletar") {
     if (request.method !== "POST") {
       return new Response(
@@ -1798,6 +1927,8 @@ export async function handleEmpireApiRoutes(
       });
     }
     response = await registrarUsoController(request);
+  } else if (url.pathname === "/api/admin/registro-album-faixas") {
+    response = await registroAlbumFaixasAdminController(request);
   } else if (url.pathname === "/api/uso/resumo") {
     if (request.method !== "GET") {
       return new Response(JSON.stringify({ ok: false, erro: "Use GET para /api/uso/resumo." }), {
@@ -1822,6 +1953,14 @@ export async function handleEmpireApiRoutes(
       });
     }
     response = await betaEscolhaController(request, ctx);
+  } else if (url.pathname === "/api/beta/boas-vindas") {
+    if (request.method !== "POST") {
+      return new Response(JSON.stringify({ ok: false, erro: "Use POST para /api/beta/boas-vindas." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    response = await betaBoasVindasController(request);
   } else if (url.pathname === "/api/beta/reporte") {
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ ok: false, erro: "Use POST para /api/beta/reporte." }), {
@@ -2024,6 +2163,29 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await getAtividadeRecenteController();
+  } else if (url.pathname === "/api/forum/resumo") {
+    if (request.method !== "GET") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use GET para /api/forum/resumo." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await getForumResumoController();
+  } else if (url.pathname === "/api/biblioteca" || url.pathname === "/api/biblioteca/salvar" || url.pathname === "/api/biblioteca/remover") {
+    // Biblioteca do Catálogo (Beta): jogador sempre pela sessão; leitura só das linhas dele, gravação só no toque do ♡.
+    const metodo = url.pathname === "/api/biblioteca" ? "GET" : "POST";
+    if (request.method !== metodo) {
+      return new Response(
+        JSON.stringify({ success: false, error: `Use ${metodo} para ${url.pathname}.` }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response =
+      url.pathname === "/api/biblioteca"
+        ? await listarBibliotecaController(request)
+        : url.pathname === "/api/biblioteca/salvar"
+          ? await salvarBibliotecaController(request)
+          : await removerBibliotecaController(request);
   } else if (url.pathname === "/api/forum/comment-edit") {
     if (request.method !== "POST") {
       return new Response(
@@ -2056,6 +2218,14 @@ export async function handleEmpireApiRoutes(
       );
     }
     response = await marcarNotificacoesLidasController(request);
+  } else if (url.pathname === "/api/notificacoes/marcar-lida") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/notificacoes/marcar-lida." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    response = await marcarNotificacaoLidaController(request);
   } else if (url.pathname === "/api/notificacoes/admin/backfill-forum") {
     response = await backfillNotificacoesForumController(request);
   } else if (url.pathname === "/api/notificacoes/admin/diag") {
@@ -2400,6 +2570,11 @@ export async function handleEmpireApiRoutes(
     response = await adminFixBoulangerieAudioController();
   } else if (url.pathname === "/api/gestao/admin/diagnostico-musica") {
     response = await diagnosticoMusicaController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-albuns") {
+    const { adminConferirAlbunsController } = await import(
+      "../controllers/adminConferirAlbunsController"
+    );
+    response = await adminConferirAlbunsController(request);
   } else if (url.pathname === "/api/gestao/admin/reparar-musicas-sem-codigo") {
     const { adminRepararMusicasSemCodigoController } = await import(
       "../controllers/adminRepararMusicasSemCodigoController"
@@ -2407,26 +2582,16 @@ export async function handleEmpireApiRoutes(
     response = await adminRepararMusicasSemCodigoController(request);
   } else if (url.pathname === "/api/gestao/admin/dump-linhas-musicas") {
     response = await adminDumpLinhasMusicasController(request);
-  } else if (url.pathname === "/api/gestao/admin/diag-faixas-samantha") {
-    response = await adminDiagFaixasSamanthaController();
   } else if (url.pathname === "/api/gestao/admin/relancar-faixas-faltantes-presave") {
     response = await adminRelancarFaixasFaltantesPreSaveController(request);
   } else if (url.pathname === "/api/gestao/admin/fix-duplicata-its-over") {
     response = await adminFixDuplicataItsOverController(request);
-  } else if (url.pathname === "/api/gestao/admin/diag-edicao-charts-its-over") {
-    response = await adminDiagEdicaoChartsItsOverController(request);
   } else if (url.pathname === "/api/gestao/admin/fix-codigos-faltantes-samantha") {
     response = await adminFixCodigosFaltantesSamanthaController(request);
-  } else if (url.pathname === "/api/gestao/admin/diag-justino-albuns") {
-    response = await adminDiagJustinoAlbunsController();
   } else if (url.pathname === "/api/gestao/admin/testar-festival-inscricao") {
     response = await adminTestarFestivalInscricaoController();
   } else if (url.pathname === "/api/gestao/admin/dump-linhas-albuns") {
     response = await adminDumpLinhasAlbunsController(request);
-  } else if (url.pathname === "/api/gestao/admin/diag-match-albuns") {
-    response = await adminDiagMatchAlbunsController(request);
-  } else if (url.pathname === "/api/gestao/admin/diag-album-amanda-brokne") {
-    response = await adminDiagAlbumAmandaBrokneController();
   } else if (url.pathname === "/api/gestao/admin/fix-album-amanda-brokne") {
     response = await adminFixAlbumAmandaBrokneController(request);
   } else if (url.pathname === "/api/gestao/admin/fix-presave-bonus-samantha") {
@@ -2437,8 +2602,6 @@ export async function handleEmpireApiRoutes(
     response = await adminMergeAlbunsAmandaBrokneController(request);
   } else if (url.pathname === "/api/gestao/admin/reverter-faixas-marco") {
     response = await adminReverterFaixasMarcoController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-follia-comentario") {
-    response = await adminDiagFolliaComentarioController();
   } else if (url.pathname === "/api/empire-play/admin/teste-forum-follia") {
     response = await adminTesteForumFolliaController();
   } else if (url.pathname === "/api/gestao/admin/backfill-vinculo-video") {
@@ -2449,40 +2612,10 @@ export async function handleEmpireApiRoutes(
     response = await adminFixDuplicataInvestimentoController();
   } else if (url.pathname === "/api/empire-play/admin/fix-fuori-rotta-topico") {
     response = await adminFixFuoriRottaTopicoController();
-  } else if (url.pathname === "/api/market/admin/diagnostico-banner-max-gorghan") {
-    response = await adminDiagMaxGorghanBannerController();
-  } else if (url.pathname === "/api/turnes/admin/diagnostico-artista") {
-    response = await adminDiagTurneArtistaController(request);
-  } else if (url.pathname === "/api/artistas/admin/diagnostico-infos-acts") {
-    response = await adminDiagInfosActsController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-semanas-chart") {
-    response = await adminDiagSemanasChartController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-comentarios") {
-    response = await adminDiagComentariosController();
   } else if (url.pathname === "/api/empire-play/admin/backfill-ids-musicas") {
     response = await adminBackfillTopicIdsController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-comentario-perdido") {
-    response = await adminDiagComentarioPerdidoController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-comentario-audit-log-july-hugo") {
     response = await adminFixComentarioAuditLogJulyHugoController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-banner-opcoes") {
-    response = await adminDiagBannerOpcoesController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-tamanho-dados") {
-    response = await adminDiagTamanhoDadosController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-auditoria-colunas-videos") {
-    // Auditoria coluna-por-coluna de TODA a tabela midia (tipo='video')
-    // contra o Sheets "Music Videos" de verdade — SOMENTE LEITURA.
-    response = await adminDiagAuditoriaColunasVideosController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-auditoria-colunas-musicas") {
-    // Auditoria coluna-por-coluna de TODA a tabela midia (tipo='musica')
-    // contra o Sheets "Musicas" de verdade — SOMENTE LEITURA (lê D1 e
-    // Sheets, nunca grava). Ver adminDiagReconciliacaoGapsController.ts.
-    response = await adminDiagAuditoriaColunasMusicasController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-reconciliacao-gaps") {
-    // Investigação dos 3 gaps revelados pela migração de 2026-10-13
-    // (Gap A: vínculo música-álbum; Gap B: 6 músicas da Rayna sem tópico;
-    // Gap C: 11 comentários órfãos por FK) — 100% leitura, nunca grava.
-    response = await adminDiagReconciliacaoGapsController();
   } else if (url.pathname === "/api/empire-play/admin/alter-catalogo-d1-add-tipos") {
     // Tarefa 3 (reconciliação D1 música) — ALTER TABLE em produção. NUNCA
     // rodar sem aprovação explícita do usuário (ver comentário no
@@ -2506,8 +2639,6 @@ export async function handleEmpireApiRoutes(
     response = await adminCriarTabelaComentariosAlbunsController();
   } else if (url.pathname === "/api/empire-play/admin/migrar-comentarios-albuns-d1") {
     response = await adminMigrarComentariosAlbunsD1Controller();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-orfaos-comentarios") {
-    response = await adminDiagOrfaosComentariosController();
   } else if (url.pathname === "/api/empire-play/admin/backfill-codigo-unico-musicas") {
     response = await adminBackfillCodigoUnicoMusicasController();
   } else if (url.pathname === "/api/empire-play/admin/recriar-tabelas-musicas-d1") {
@@ -2515,14 +2646,16 @@ export async function handleEmpireApiRoutes(
     // PK (pivot 2026-10-14) — destrutivo só nessas 2 tabelas, chamado
     // manualmente via admin-call.yml antes de remigrar.
     response = await adminRecriarTabelasMusicasD1Controller();
+  } else if (url.pathname === "/api/empire-play/admin/reconciliar-musicas-d1") {
+    // Planilha -> D1 da aba Musicas (musicasReconciliacaoD1.ts). Sem parâmetro = simulação.
+    // ?confirmar=1 aplica; &forcar=1 libera exclusão acima do teto de segurança.
+    response = await adminReconciliarMusicasD1Controller(request);
   } else if (url.pathname === "/api/empire-play/admin/corrigir-codigos-musicas") {
     response = await adminCorrigirCodigosMusicasController(request);
   } else if (url.pathname === "/api/empire-play/admin/topico-comentarios-musicas") {
     response = await adminTopicoComentariosMusicasController(request);
   } else if (url.pathname === "/api/empire-play/admin/musicas-chave-d1") {
     response = await adminMusicasChaveD1Controller(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-musicas-versoes-d1") {
-    response = await adminDiagMusicasVersoesD1Controller();
   } else if (url.pathname === "/api/empire-play/admin/espelho-albuns-d1") {
     // Migração dos álbuns pro D1 (2026-11-14) — ver espelhoAbasD1.ts.
     response = await adminEspelhoAlbunsD1Controller(request);
@@ -2553,144 +2686,62 @@ export async function handleEmpireApiRoutes(
     response = await adminDiagForumRapidoVideosController(request);
   } else if (url.pathname === "/api/empire-play/admin/forum-rapido-videos") {
     response = await adminForumRapidoVideosController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-comentarios-videos-orfaos") {
-    response = await adminDiagComentariosVideosOrfaosController();
   } else if (url.pathname === "/api/empire-play/admin/fix-comentarios-videos-orfaos") {
     response = await adminFixComentariosVideosOrfaosController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-contagem-musicas-d1") {
-    response = await adminDiagContagemMusicasD1Controller();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-faixa-pendente") {
-    response = await adminDiagFaixaPendenteController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-musica-por-topico") {
-    response = await adminDiagMusicaPorTopicoController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-faixa-rayna-i-am-hollywood") {
     response = await adminFixFaixaRaynaController();
   } else if (url.pathname === "/api/empire-play/admin/fix-faixa-ted-nostalgic-traveller") {
     response = await adminFixFaixaTedController();
   } else if (url.pathname === "/api/empire-play/admin/limpar-comentarios-ted") {
     response = await adminLimparComentariosTedController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-comentarios-ted") {
-    response = await adminDiagComentariosTedController();
   } else if (url.pathname === "/api/empire-play/admin/fix-topicid-comentarios-ted") {
     response = await adminFixTopicIdComentariosTedController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-video") {
-    response = await adminDiagVideoController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-video-wesley") {
-    response = await adminDiagVideoWesleyController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-registro") {
-    response = await adminDiagRegistroController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-loreena") {
-    response = await adminDiagLoreenaController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-follia") {
-    response = await adminDiagFolliaController();
   } else if (url.pathname === "/api/empire-play/admin/parar-presave-follia") {
     response = await adminStopFolliaPresaveController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-follia-faixas") {
-    response = await adminDiagFolliaFaixasController();
   } else if (url.pathname === "/api/empire-play/admin/limpar-follia-duplicados") {
     response = await adminLimparFolliaDuplicadosController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-follia-faixas") {
     response = await adminFixFolliaFaixasController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-follia-coluna-l") {
     response = await adminFixFolliaColunaLController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-musicas-corruptas") {
-    response = await adminDiagMusicasCorruptasController(request);
   } else if (url.pathname === "/api/empire-play/admin/recuperar-follia-faixas") {
     response = await adminRecuperarFolliaFaixasController(request);
   } else if (url.pathname === "/api/empire-play/admin/finalizar-follia-faixas") {
     response = await adminFinalizarFolliaFaixasController(request);
   } else if (url.pathname === "/api/empire-play/admin/vincular-faixas-existentes-follia") {
     response = await adminVincularFaixasExistentesFolliaController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-week-off") {
-    response = await adminDiagWeekOffController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-follia-topicos") {
-    response = await adminDiagFolliaTopicosController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-follia-album-raw") {
-    response = await adminDiagFolliaAlbumRawController();
   } else if (url.pathname === "/api/empire-play/admin/fix-follia-album-titulo") {
     response = await adminFixFolliaAlbumTituloController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-edicao-charts-albuns-header") {
-    response = await adminDiagEdicaoChartsAlbunsHeaderController();
   } else if (url.pathname === "/api/empire-play/admin/fix-follia-presave-coluna") {
     response = await adminFixFolliaPresaveColunaController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-follia-presave-campanha") {
-    response = await adminDiagFolliaPresaveCampanhaController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-alchimia-faixa") {
-    response = await adminDiagAlchimiaFaixaController();
   } else if (url.pathname === "/api/empire-play/admin/fix-alchimia-titulo") {
     response = await adminFixAlchimiaTituloController();
   } else if (url.pathname === "/api/empire-play/admin/vincular-mv-alchimia") {
     response = await adminVincularMvAlchimiaController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-music-videos-alchimia") {
-    response = await adminDiagMusicVideosAlchimiaController();
   } else if (url.pathname === "/api/empire-play/admin/fix-duplicata-mv-alchimia") {
     response = await adminFixDuplicataMvAlchimiaController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-midia-fantasma-alchimia") {
-    response = await adminDiagMidiaFantasmaAlchimiaController();
   } else if (url.pathname === "/api/empire-play/admin/gerar-resultados-vma") {
     response = await adminGerarResultadosVmaController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-foto-usuario") {
-    response = await adminDiagFotoUsuarioController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-lancamentos-follia") {
-    response = await adminDiagLancamentosFolliaController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-lancamentos-gap") {
-    response = await adminDiagLancamentosGapController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-match-falhando") {
-    response = await adminDiagMatchFalhandoController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-album-record-follia") {
-    response = await adminDiagAlbumRecordFolliaController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-infos-acts-hayley") {
-    response = await adminDiagInfosActsHayleyController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-infos-acts-linha-corrompida") {
     response = await adminFixInfosActsLinhaCorrompidaController(request);
   } else if (url.pathname === "/api/empire-play/admin/migrar-faixas-pendentes") {
     response = await adminMigrarFaixasPendentesController(request);
   } else if (url.pathname === "/api/empire-play/admin/backfill-infos-acts") {
     response = await adminBackfillInfosActsController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-ultimos-logs") {
-    response = await adminDiagUltimosLogsController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-ultimas-linhas-infos-acts") {
-    response = await adminDiagUltimasLinhasInfosActsController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-coluna-errada-infos-acts") {
     response = await adminFixColunaErradaInfosActsController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-cabecalho-infos-acts") {
-    response = await adminDiagCabecalhoInfosActsController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-foto-artistas-antiga") {
-    response = await adminDiagFotoArtistasAntigaController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-buscar-usuario") {
-    response = await adminDiagBuscarUsuarioController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-comparar-musica-d1") {
-    response = await adminDiagCompararMusicaD1Controller(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-backfill-musica-d1") {
     response = await adminFixBackfillMusicaD1Controller(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-edicao-charts-codigo") {
-    response = await adminDiagEdicaoChartsCodigoController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-valtotal-distribuicao") {
-    response = await adminDiagValTotalDistribuicaoController();
   } else if (url.pathname === "/api/empire-play/admin/fix-he-hayley-pendente") {
     response = await adminFixHeHayleyPendenteController();
   } else if (url.pathname === "/api/empire-play/admin/fix-varredura-pendentes-d1") {
     response = await adminFixVarreduraPendentesD1Controller(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-chart-sheet-row") {
-    response = await adminDiagChartSheetRowController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-usuario-artista") {
-    response = await adminDiagUsuarioArtistaController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-formula-pais") {
-    response = await adminDiagFormulaPaisController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-formula-pais-locale") {
     response = await adminFixFormulaPaisLocaleController(request);
   } else if (url.pathname === "/api/empire-play/admin/restore-formula-pais-africa-alemanha") {
     response = await adminRestoreFormulaPaisController();
-  } else if (url.pathname === "/api/empire-play/admin/diag-tamanho-abas-fonte") {
-    response = await adminDiagTamanhoAbasFonteController();
-  } else if (url.pathname === "/api/empire-play/admin/diag-codigo-album") {
-    response = await adminDiagCodigoAlbumController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-presave-campanha-artista") {
-    response = await adminDiagPresaveCampanhaArtistaController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-presave-samantha-jessica") {
     response = await adminFixPresaveSamanthaJessicaController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-presave-duplicado") {
-    response = await adminDiagPresaveDuplicadoController();
   } else if (url.pathname === "/api/empire-play/admin/parar-presave-duplicado") {
     response = await adminPararPresaveDuplicadoController(request);
   } else if (url.pathname === "/api/empire-play/admin/limpar-duplicados-derby") {
@@ -2701,30 +2752,14 @@ export async function handleEmpireApiRoutes(
     response = await adminDumpExtraAlbunsController();
   } else if (url.pathname === "/api/empire-play/admin/limpar-restante-derby") {
     response = await adminLimparRestanteDerbyController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-faixas-presave-derby") {
-    response = await adminDiagFaixasPresaveDerbyController();
   } else if (url.pathname === "/api/empire-play/admin/recriar-faixas-faltando-derby") {
     response = await adminRecriarFaixasFaltandoDerbyController(request);
   } else if (url.pathname === "/api/empire-play/admin/limpar-shop-errado-derby") {
     response = await adminLimparShopErradoDerbyController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-comentario-sumido") {
-    response = await adminDiagComentarioSumidoController();
   } else if (url.pathname === "/api/empire-play/admin/fix-feats-derby") {
     response = await adminFixFeatsDerbyController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-logs-nosotros") {
-    response = await adminDiagLogsNosotrosController();
-  } else if (url.pathname === "/api/empire-play/admin/diag-nobodys-wife") {
-    response = await adminDiagNobodysWifeController();
   } else if (url.pathname === "/api/empire-play/admin/fix-nobodys-wife") {
     response = await adminFixNobodysWifeController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-comentario-sumido-v2") {
-    response = await adminDiagComentarioSumidoGenericoController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-codigo-duplicado") {
-    response = await adminDiagCodigoDuplicadoController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-topicid") {
-    response = await adminDiagTopicIdController(request);
-  } else if (url.pathname === "/api/empire-play/admin/diag-comentario-por-topico") {
-    response = await adminDiagComentarioPorTopicoController(request);
   } else if (url.pathname === "/api/empire-play/admin/buscar-logs") {
     response = await adminBuscarLogsController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-stamp-on-it") {
@@ -2735,8 +2770,6 @@ export async function handleEmpireApiRoutes(
     response = await adminFixPrefixoETituloChartController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-capa-stamp-on-it") {
     response = await adminFixCapaStampOnItController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-varredura-chart-capas") {
-    response = await adminDiagVarreduraChartCapasController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-varredura-chart-capas") {
     response = await adminFixVarreduraChartCapasController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-colisao-emp663") {
@@ -2747,16 +2780,8 @@ export async function handleEmpireApiRoutes(
     response = await adminFixRegistroChrisController(request);
   } else if (url.pathname === "/api/empire-play/admin/fix-registro-chris-follia") {
     response = await adminFixRegistroChrisFolliaController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-comentarios-chris") {
-    response = await adminDiagComentariosChrisController();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-orfaos-hoje") {
-    response = await adminDiagOrfaosHojeController(request);
   } else if (url.pathname === "/api/empire-play/admin/migrar-catalogo-d1") {
     response = await adminMigrarCatalogoD1Controller();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-ids-duplicados-d1") {
-    response = await adminDiagIdsDuplicadosD1Controller();
-  } else if (url.pathname === "/api/empire-play/admin/diagnostico-musica-d1") {
-    response = await adminDiagMusicaD1PorCodigoController(request);
   } else if (url.pathname === "/api/social/admin/fix-posts-shift3") {
     response = await adminFixSocialPostsShift3Controller();
   } else if (url.pathname === "/api/market/produtos") {

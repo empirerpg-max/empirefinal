@@ -4,6 +4,10 @@ import {
   normalizeComparison,
   normalizeText,
 } from "../services/googleSheetsService";
+import { readProgramas } from "./tvController";
+import { inserirMensagemChatTv } from "../services/chatTvInsert";
+import { CHAVE_CHAT_SALA } from "../services/tvSalaFixa";
+import { RC_ARRIVAL_PREFIX } from "../../../src/lib/tv/chatTexto";
 
 // Aba "RED_CARPET_POSTS" na planilha "Empire TV Oficial" (mesma spreadsheet
 // de Agenda_TV/Presenca_TV) — criada sob demanda (self-healing, mesmo padrão
@@ -131,13 +135,136 @@ export async function getRedCarpetFeedController(request: Request): Promise<Resp
   }
 }
 
+// ---- Galeria (aba Empire TV do Beta, fase 1d G6) ----
+
+export interface GrupoGaleriaRedCarpet {
+  programaId: string;
+  titulo: string;
+  /** "DD/MM/AAAA": a data do programa na Agenda_TV (ou a do post mais novo, se o programa saiu da Agenda). */
+  data: string;
+  posts: RedCarpetPost[];
+}
+
+/** Memória do isolate: a galeria muda só quando alguém publica/apaga (e o navegador já guarda 5 min). */
+const GALERIA_TTL_MS = 60_000;
+let cacheGaleria: { corpo: string; expira: number } | null = null;
+
+/** Esvazia a memória da galeria (publicar/apagar neste isolate; testes). */
+export function limparCacheGaleriaRedCarpet(): void {
+  cacheGaleria = null;
+}
+
+function dataDoIso(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const dois = (n: number) => String(n).padStart(2, "0");
+  return `${dois(d.getUTCDate())}/${dois(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+}
+
+const tempo = (p: RedCarpetPost) => {
+  const t = Date.parse(p.data);
+  return Number.isNaN(t) ? 0 : t;
+};
+
+/**
+ * Agrupa os posts por `programaId` (posts apagados — linha limpa — e sem foto
+ * ficam de fora). Grupos e posts do mais novo ao mais antigo (pela data do
+ * post; empate, a linha de baixo da planilha primeiro). Título e data vêm do
+ * programa na Agenda_TV; sem ele, "Red Carpet" e a data do post mais novo.
+ */
+export function agruparGaleriaRedCarpet(
+  linhas: string[][],
+  programas: { id: string; titulo: string; data: string }[],
+): GrupoGaleriaRedCarpet[] {
+  const posts = (linhas.length > 1 ? linhas.slice(1) : [])
+    .map(rowToPost)
+    .filter((p): p is RedCarpetPost => !!p && !!p.programaId.trim() && p.fotos.length > 0)
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => tempo(b.p) - tempo(a.p) || b.i - a.i)
+    .map((x) => x.p);
+  const grupos = new Map<string, RedCarpetPost[]>();
+  for (const p of posts) {
+    const chave = normalizeComparison(p.programaId);
+    const lista = grupos.get(chave) ?? [];
+    lista.push(p);
+    grupos.set(chave, lista);
+  }
+  // Map guarda a ordem de inserção: o grupo do post mais novo vem primeiro.
+  return [...grupos.entries()].map(([chave, lista]) => {
+    const prog = programas.find((x) => normalizeComparison(x.id) === chave);
+    return {
+      programaId: lista[0].programaId,
+      titulo: prog?.titulo || "Red Carpet",
+      data: prog?.data || dataDoIso(lista[0].data),
+      posts: lista,
+    };
+  });
+}
+
+/**
+ * GET /api/tv/red-carpet/galeria
+ * Todos os Red Carpet guardados, por programa (aba Empire TV do Beta).
+ * `Cache-Control: max-age=300` (o relogio.ts ignora respostas com max-age) +
+ * memória do isolate de 60 s: a planilha é lida no máximo 1×/min por isolate.
+ */
+export async function listarGaleriaRedCarpetController(_request: Request): Promise<Response> {
+  const ok = (corpo: string) =>
+    new Response(corpo, {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" },
+    });
+  try {
+    if (cacheGaleria && cacheGaleria.expira > Date.now()) return ok(cacheGaleria.corpo);
+    const [linhas, programas] = await Promise.all([
+      // Aba ainda não criada (ninguém publicou) = galeria vazia; outro erro vira 500.
+      googleSheetsService.agendaTV.readValues(SHEET).catch((e: unknown) => {
+        if (/não encontrada/i.test(String((e as Error)?.message ?? e))) return [] as string[][];
+        throw e;
+      }),
+      readProgramas().catch(() => []),
+    ]);
+    const corpo = JSON.stringify({ success: true, grupos: agruparGaleriaRedCarpet(linhas, programas) });
+    cacheGaleria = { corpo, expira: Date.now() + GALERIA_TTL_MS };
+    return ok(corpo);
+  } catch (error: any) {
+    console.error("[listarGaleriaRedCarpetController] Erro:", error);
+    return new Response(
+      JSON.stringify({ success: false, error: error?.message || "Erro ao buscar a galeria do Red Carpet." }),
+      { status: 500, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } },
+    );
+  }
+}
+
+const semMarcador = (t: string) => t.replace(/::/g, ":").replace(/\s+/g, " ").trim();
+
+async function avisarChegadaNoChat(post: { id: string; programaId: string; artista: string; artistaFoto: string }, tituloDoApp: string): Promise<void> {
+  try {
+    const programas = await readProgramas().catch(() => []);
+    const alvo = normalizeComparison(post.programaId);
+    const titulo = programas.find((p) => normalizeComparison(p.id) === alvo)?.titulo || tituloDoApp || "Red Carpet";
+    const artista = semMarcador(post.artista);
+    const r = await inserirMensagemChatTv({
+      programa_id: CHAVE_CHAT_SALA,
+      user_id: null,
+      user_name: post.artista.slice(0, 60),
+      user_photo: /^https?:\/\//i.test(post.artistaFoto) ? post.artistaFoto.slice(0, 500) : null,
+      text: `${RC_ARRIVAL_PREFIX}${post.id}::${artista}::${semMarcador(titulo)}`.slice(0, 500),
+    });
+    if (!r.ok) console.warn("[redCarpet] Aviso de chegada não gravado:", post.id, r.status);
+  } catch (err) {
+    console.warn("[redCarpet] Falha ao avisar a chegada no chat:", err);
+  }
+}
+
 /**
  * POST /api/tv/red-carpet
  * body: { programaId, artista, artistaFoto, fotos: string[], legenda, telegramId }
  * Publica uma entrada no Red Carpet da sala. O aviso no Chat ("Artista
- * chegou ao Programa") é disparado pelo próprio frontend logo após o
- * sucesso desta chamada (o chat da Empire TV vive no Supabase, não nas
- * planilhas — não há cliente Supabase no backend hoje).
+ * chegou ao Programa", `RC_ARRIVAL::id::artista::programa`, `user_id` nulo)
+ * é gravado AQUI, pelo servidor, com a chave de serviço, depois de salvar o
+ * look (qualquer jogador publica; o app não envia mais o aviso). Falha ao
+ * gravar o aviso só é registrada: o look já está salvo.
+ * Corpo aceita `programaTitulo` (só usado se a grade não achar o programa).
  */
 export async function createRedCarpetPostController(request: Request): Promise<Response> {
   try {
@@ -148,6 +275,7 @@ export async function createRedCarpetPostController(request: Request): Promise<R
       fotos?: string[];
       legenda?: string;
       telegramId?: string;
+      programaTitulo?: string;
     };
 
     const programaId = (body.programaId || "").trim();
@@ -196,6 +324,7 @@ export async function createRedCarpetPostController(request: Request): Promise<R
       );
     }
 
+    limparCacheGaleriaRedCarpet();
     const post: RedCarpetPost = {
       id,
       programaId,
@@ -207,6 +336,8 @@ export async function createRedCarpetPostController(request: Request): Promise<R
       data: nowIso,
       likes: 0,
     };
+
+    await avisarChegadaNoChat(post, typeof body.programaTitulo === "string" ? body.programaTitulo : "");
 
     return new Response(JSON.stringify({ success: true, data: post }), {
       status: 200,
@@ -360,6 +491,7 @@ export async function deleteRedCarpetPostController(request: Request): Promise<R
     await googleSheetsService.agendaTV.updateValues(SHEET, `A${rowIndex + 1}:I${rowIndex + 1}`, [
       ["", "", "", "", "", "", "", "", ""],
     ]);
+    limparCacheGaleriaRedCarpet();
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

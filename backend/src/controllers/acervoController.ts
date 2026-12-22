@@ -1,4 +1,5 @@
 import { googleSheetsService, normalizeText, normalizeComparison, dedupeHeaders, normalizeHeader, ensureSheetTab } from "../services/googleSheetsService";
+import { lerOuMontar, invalidarNoKv } from "../services/cacheKv";
 import { registrarAuditLog } from "./registroLogController";
 import { registrarLogSistema } from "../services/logSistemaService";
 
@@ -76,9 +77,24 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+// Fase D, D-II: as listas do Acervo (revistas, entrevistas) eram lidas INTEIRAS
+// da planilha a cada abertura da tela, sem cache nenhum. Agora o valor pronto
+// fica no KV (10 min, vale para todos os isolates; no isolate, 1 min). Quem
+// publica ou edita invalida a chave na hora — ver `invalidarAcervo` abaixo.
+// `readRows` é só do caminho de LEITURA: quem vai gravar lê a aba direto
+// (precisa do número da linha de verdade, não de um valor em cache).
+const chaveAcervo = (sheet: string) => `acervo:${sheet}`;
+
 async function readRows(sheet: string): Promise<string[][]> {
-  const rows = await googleSheetsService.usuarios.readValues(sheet);
-  return rows.slice(1).filter((row) => row.some((cell) => normalizeText(cell)));
+  return lerOuMontar(chaveAcervo(sheet), 600, async () => {
+    const rows = await googleSheetsService.usuarios.readValues(sheet);
+    return rows.slice(1).filter((row) => row.some((cell) => normalizeText(cell)));
+  });
+}
+
+/** Chamado depois de toda gravação nas abas do Acervo. */
+async function invalidarAcervo(sheet: string): Promise<void> {
+  await invalidarNoKv(chaveAcervo(sheet)).catch(() => {});
 }
 
 function parseJsonArray<T>(raw: string): T[] {
@@ -152,6 +168,9 @@ export async function createAcervoRevistaController(request: Request): Promise<R
     body.tgId || "",
     JSON.stringify(musicas),
   ]);
+  // Depois da gravação, não antes: invalidar antes deixaria uma leitura no meio
+  // regravar a lista VELHA no cache, e ela ficaria lá até o TTL.
+  await invalidarAcervo(SHEETS.revistas);
 
   // Precisa ser aguardado (não fire-and-forget) — no Cloudflare Workers uma
   // promise não aguardada pode ser cortada assim que a Response é
@@ -211,6 +230,7 @@ export async function updateAcervoRevistaController(request: Request): Promise<R
   await googleSheetsService.usuarios.updateValues(SHEETS.revistas, `C${sheetRow}:E${sheetRow}`, [
     [titulo, body.capa || paginas[0] || "", JSON.stringify(paginas)],
   ]);
+  await invalidarAcervo(SHEETS.revistas);
 
   registrarLogSistema({
     categoria: "Ação concluída",
@@ -291,6 +311,7 @@ export async function createAcervoEntrevistaController(request: Request): Promis
     body.tgId || "",
     JSON.stringify(musicas),
   ]);
+  await invalidarAcervo(SHEETS.entrevistas);
 
   await registrarMusicasNoRegistro(musicas, body.tgId || "", artista, REGISTRO_TIPO_ENTREVISTA);
 

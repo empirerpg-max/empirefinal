@@ -1,0 +1,12 @@
+[
+  "src/components/ui/input.tsx",
+  "src/components/ui/label.tsx",
+  "src/components/ui/separator.tsx",
+  "src/components/ui/sheet.tsx",
+  "src/components/ui/skeleton.tsx",
+  "src/components/ui/toggle.tsx",
+  "src/components/ui/tooltip.tsx",
+  "src/hooks/use-mobile.tsx",
+  "src/integrations/supabase/client.server.ts",
+  "src/types/index.ts"
+]

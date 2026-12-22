@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
+import { LoadErrorState } from "@/components/LoadErrorState";
 
 interface AtividadeItem {
   jogador: string;
@@ -17,8 +18,14 @@ const TIPO_VERBO: Record<AtividadeItem["tipo"], string> = {
 // tal coisa". Lê de /api/forum/atividade-recente (últimas linhas das abas
 // de comentário reais, não de REGISTRO — essa é zerada toda semana pro
 // recálculo dos charts, não serviria de histórico).
-export function ActivityTicker() {
+// `variante="faixa"` (padrão) é a faixa rolando do Início de hoje;
+// `variante="linha"` é a linha única do Para você do Beta (protótipo:
+// "🔔 a · b · c" cortado com "…"), com esqueleto e erro próprios.
+export function ActivityTicker({ variante = "faixa" }: { variante?: "faixa" | "linha" }) {
   const [itens, setItens] = useState<AtividadeItem[]>([]);
+  // Só a linha do Beta mostra o estado; a faixa de hoje continua só com `itens`.
+  const [estado, setEstado] = useState<"carregando" | "ok" | "erro">("carregando");
+  const [vez, setVez] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -27,8 +34,12 @@ export function ActivityTicker() {
         .then((r) => r.json())
         .then((json) => {
           if (alive && json?.success) setItens(json.data || []);
+          // Uma recarga (a cada 60 s) que falha não apaga o que já apareceu.
+          if (alive) setEstado((e) => (json?.success || e === "ok" ? "ok" : "erro"));
         })
-        .catch(() => {});
+        .catch(() => {
+          if (alive) setEstado((e) => (e === "ok" ? "ok" : "erro"));
+        });
     }
     load();
     // Só recarrega com a aba visível (cada chamada lê o D1, que tem limite
@@ -46,7 +57,44 @@ export function ActivityTicker() {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", aoMudarVisibilidade);
     };
-  }, []);
+  }, [vez]);
+
+  if (variante === "linha") {
+    if (estado === "carregando" && itens.length === 0) {
+      return (
+        <div
+          data-estado="carregando"
+          aria-hidden="true"
+          className="mx-4 mt-[18px] h-[34px] rounded-[10px] bg-superficie-1 animate-pulse"
+        />
+      );
+    }
+    if (estado === "erro") {
+      return (
+        <div data-estado="erro" className="mx-4 mt-[18px]">
+          <LoadErrorState
+            compacto
+            onRetry={() => {
+              setEstado("carregando");
+              setVez((v) => v + 1);
+            }}
+          />
+        </div>
+      );
+    }
+    if (itens.length === 0) return null;
+    const texto = itens.map((i) => `${i.jogador} ${TIPO_VERBO[i.tipo]} ${i.titulo}`).join(" · ");
+    return (
+      <p
+        data-estado="ok"
+        title={texto}
+        className="mx-4 mt-[18px] truncate rounded-[10px] bg-superficie-1 px-3 py-2 text-xs text-texto-secundario"
+      >
+        <span aria-hidden="true">🔔 </span>
+        {texto}
+      </p>
+    );
+  }
 
   if (itens.length === 0) return null;
 

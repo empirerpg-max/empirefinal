@@ -1,6 +1,14 @@
 # Catálogo "D1 primeiro" (planilha vira backup) — design
 
-Data: 2026-11-18 · Status: aguardando aprovação (rev. 2)
+Data: 2026-11-18 · Status: aprovado; fase 1 no ar desde 19/11 (vídeos).
+
+**Fases 2 e 3 (11/12): código pronto no ramo `claude/wonderful-dirac-1s8vl4`** — as 6 abas do Fórum
+(`Musicas`, `Comentarios_Musicas`, `Albuns`, `Comentarios_Albuns`, `Extra_Musicas`, `Extra_Albuns`) entraram no
+porteiro, a planilha virtual ganhou chave indexada por aba e a leitura do Fórum passou a vir dela quando a aba
+está ligada. Falta a **carga de cada aba** em produção (`/api/admin/d1primeiro/carregar`) — ver
+`docs/superpowers/proximos-passos.md`, seção "Fórum 100% D1 primeiro (11/12)".
+Diferença em relação ao desenho original: o **Código único reservado pelo D1** (seção 2) NÃO foi feito — EDIÇÃO
+CHARTS continua sendo gravada ao vivo no cadastro de lançamento, que é um fluxo da Gestão, não do Fórum.
 
 ## Intenção e porquê
 

@@ -10,6 +10,8 @@ import {
   type LoginResult,
 } from "@/components/LoginScreen";
 import type { ConfigBeta, EstadoBeta, MotivoVolta, Versao } from "@/lib/beta/regras";
+import { lerSalaAtual, type SalaAtual } from "@/lib/tv/salaFixa";
+import type { TipoEnquete } from "@/lib/tv/enqueteNota";
 
 // Anexa o token de sessão (quando existe) como Authorization: Bearer — só
 // as ações admin-gated no backend (bypass do ID hardcoded) exigem que ele
@@ -58,6 +60,15 @@ export interface RedCarpetPost {
   likes: number;
 }
 
+/** Um programa da galeria do Red Carpet (`GET /api/tv/red-carpet/galeria`). */
+export interface GrupoGaleriaRedCarpet {
+  programaId: string;
+  titulo: string;
+  /** "DD/MM/AAAA" */
+  data: string;
+  posts: RedCarpetPost[];
+}
+
 // Voto secreto: o payload nunca carrega média/total de votos — só o
 // próprio app sabe se ESSE jogador já respondeu, nunca o resultado
 // agregado (isso fica só na planilha, com o dono do jogo).
@@ -71,11 +82,18 @@ export interface EnquetePayload {
   minhaNota: number | null;
 }
 
+/** Lembrete do sininho "Lembrar" (D1) — ver GET /api/tv/lembretes. */
+export interface LembreteTV {
+  programaId: string;
+  antecedenciaMin: number;
+}
+
 /** Enquete do chat da Empire TV (D1) — ver GET /api/tv/enquetes. */
 export interface EnqueteTV {
   id: string;
   pergunta: string;
-  tipo: "unica" | "multipla";
+  /** "nota" (fase 1d.2): opções = notas em texto, um voto, resultado = média. */
+  tipo: TipoEnquete;
   opcoes: string[];
   secreto: boolean;
   soFim: boolean;
@@ -144,30 +162,6 @@ export interface AlbumPayload {
   faixas: AlbumFaixa[];
   descricao?: string;
   telegram_id?: string;
-}
-
-// ---- Bolsa de Valores ----
-export interface EmpresaBolsa {
-  id: string;
-  dono: string;
-  nome: string;
-  segmento: string;
-  capital_inicial: number;
-  valor_atual: number;
-  lucro_acumulado: number;
-  dias_zerados: number;
-  criada_em: string;
-  ativa: boolean;
-}
-
-export interface BolsaLogItem {
-  data: string;
-  artista: string;
-  tipo: "EMPRESA" | "TOUR";
-  ref_id: string;
-  ref_nome: string;
-  resultado_dia: number;
-  valor_apos: number;
 }
 
 // ---- Empire TV ----
@@ -427,6 +421,18 @@ export function dicaAdminDoLogin(login: Pick<LoginResult, "id" | "tipoPerfil"> |
   return !!login && isAdminLogin(login, login.id);
 }
 
+/**
+ * JSON da resposta. Com `opts.lancarErro` (leituras estritas do Início do
+ * Beta), HTTP de erro ou `success: false` vira exceção; sem ele, como sempre
+ * (o JSON como veio).
+ */
+async function lerOuLancar(r: Response, opts: { lancarErro?: boolean }, erro: string): Promise<any> {
+  if (opts.lancarErro && !r.ok) throw new Error(erro);
+  const j = await r.json();
+  if (opts.lancarErro && j?.success === false) throw new Error(erro);
+  return j;
+}
+
 async function betaChamar<T>(caminho: string, corpo?: unknown): Promise<T> {
   const res = await fetch(`/api/beta/${caminho}`, {
     method: corpo === undefined ? "GET" : "POST",
@@ -449,10 +455,47 @@ async function betaChamar<T>(caminho: string, corpo?: unknown): Promise<T> {
   return j as T;
 }
 
+/** Pesos dos seguidores calculados do Social (só admin; o servidor confere). */
+export interface PerfilParaPrevia {
+  artista: string;
+  rede: string;
+  midia: boolean;
+  posts: number;
+  curtidas: number;
+  comentarios: number;
+  reposts: number;
+}
+export interface PesosSocialDados {
+  pesos: { P: number; C: number; M: number; R: number };
+  perfis: PerfilParaPrevia[];
+}
+async function socialPesosChamar(corpo?: unknown): Promise<PesosSocialDados> {
+  const res = await fetch("/api/admin/social-pesos", {
+    method: corpo === undefined ? "GET" : "POST",
+    headers: {
+      ...authHeaders(),
+      ...(corpo === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    cache: "no-store",
+  });
+  let json: { success?: boolean; error?: string; data?: PesosSocialDados } | null = null;
+  try {
+    json = await res.json();
+  } catch {
+    // corpo vazio ou inválido
+  }
+  if (!res.ok || !json || json.success === false || !json.data) throw new Error(json?.error || `Falha (${res.status}).`);
+  return json.data;
+}
+
 export const api = {
+  socialPesos: () => socialPesosChamar(),
+  salvarSocialPesos: (pesos: { P: number; C: number; M: number; R: number }) => socialPesosChamar(pesos),
   betaEstado: () => betaChamar<EstadoBeta & { ok: true }>("estado"),
   betaEscolher: (c: { versao: Versao; motivo?: MotivoVolta; texto?: string; tela?: string; rota?: string }) =>
     betaChamar<{ ok: true; versao: Versao }>("escolha", c),
+  betaBoasVindas: () => betaChamar<{ ok: true }>("boas-vindas", {}),
   betaReportar: (r: { texto: string; tela: string; rota: string; versao: Versao; printUrl?: string; tecnico?: string }) =>
     betaChamar<{ ok: true; id: string | number }>("reporte", r),
   betaListarReportes: (p: { status?: string; antesDe?: string | number } = {}) => {
@@ -494,7 +537,13 @@ export const api = {
   // jogador e casa contra a aba ARTISTAS; aqui só cruzamos os nomes
   // devolvidos com a lista completa de artistas (ainda vinda do Apps
   // Script) pra ter os dados econômicos de cada um.
-  async meusArtistas(telegramId: string, usuarioFallback?: string): Promise<Artist[]> {
+  // `opts.lancarErro` (Para você do Beta): falha na leitura dos nomes vira erro
+  // em vez de "nenhum artista"; quem chama sem a opção continua como hoje.
+  async meusArtistas(
+    telegramId: string,
+    usuarioFallback?: string,
+    opts: { lancarErro?: boolean } = {},
+  ): Promise<Artist[]> {
     if (!telegramId || telegramId === "guest") return [];
     // `usuarioFallback` (login.usuario, quando disponível): o backend tenta
     // de novo por nome de usuário se o telegramId não achar nenhum artista
@@ -504,9 +553,14 @@ export const api = {
     const qs = new URLSearchParams({ telegramId });
     if (usuarioFallback) qs.set("usuario", usuarioFallback);
     const [nomesRes, todos] = await Promise.all([
-      fetch(`/api/artistas/meus-nomes?${qs.toString()}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
+      opts.lancarErro
+        ? fetch(`/api/artistas/meus-nomes?${qs.toString()}`).then((r) => {
+            if (!r.ok) throw new Error("Falha ao ler os seus artistas");
+            return r.json();
+          })
+        : fetch(`/api/artistas/meus-nomes?${qs.toString()}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
       api.listarTodos(),
     ]);
     const meusNomes: string[] = Array.isArray(nomesRes?.data) ? nomesRes.data : [];
@@ -652,25 +706,6 @@ export const api = {
     const json = await res.json().catch(() => ({}));
     return { ok: !!json.ok, erro: json.erro, message: json.erro };
   },
-  // ---- Bolsa de Valores ----
-  async listarEmpresas(): Promise<EmpresaBolsa[]> {
-    const r = await call<EmpresaBolsa[]>({ acao: "listar_empresas" }, { cache: true });
-    return Array.isArray(r) ? r : [];
-  },
-  async minhasEmpresas(telegramId: string): Promise<EmpresaBolsa[]> {
-    const r = await call<EmpresaBolsa[]>(
-      { acao: "minhas_empresas", telegram_id: telegramId },
-      { cache: true },
-    );
-    return Array.isArray(r) ? r : [];
-  },
-  async historicoBolsa(p: { nome?: string; limit?: number } = {}): Promise<BolsaLogItem[]> {
-    const r = await call<BolsaLogItem[]>(
-      { acao: "historico_bolsa", nome: p.nome || "", limit: p.limit || 120 },
-      { cache: true },
-    );
-    return Array.isArray(r) ? r : [];
-  },
 
   // ---- Medição de uso (admin) ----
   /**
@@ -712,10 +747,12 @@ export const api = {
     ok: boolean;
     programas: ProgramaTV[];
     kick: Record<string, { live: boolean; viewers?: number; title?: string; playbackUrl?: string }>;
+    /** Sala fixa (fase 1d): programa no ar ou o próximo, decidido pelo servidor. null = não veio. */
+    sala: SalaAtual | null;
   }> {
     try {
       const res = await fetch(`/api/tv/programas${comKick ? "?kick=1" : ""}`);
-      if (!res.ok) return { ok: false, programas: [], kick: {} };
+      if (!res.ok) return { ok: false, programas: [], kick: {}, sala: null };
       const json = await res.json();
       const data = Array.isArray(json?.data) ? json.data : [];
       const kick = json?.kick && typeof json.kick === "object" ? json.kick : {};
@@ -738,13 +775,24 @@ export const api = {
         buff: x.buff ? String(x.buff) : undefined,
         topico_url: x.topico_url ? String(x.topico_url) : undefined,
       }));
-      return { ok: true, programas, kick };
+      return { ok: true, programas, kick, sala: lerSalaAtual(json?.sala) };
     } catch {
-      return { ok: false, programas: [], kick: {} };
+      return { ok: false, programas: [], kick: {}, sala: null };
     }
   },
 
   // ---- Red Carpet (Empire TV) ----
+  /**
+   * Galeria do Red Carpet (aba Empire TV do Beta): todos os guardados, por
+   * programa, do mais novo ao mais antigo. Lança erro se falhar (a tela mostra
+   * o estado de erro em vez de "vazio").
+   */
+  async listarGaleriaRedCarpet(): Promise<GrupoGaleriaRedCarpet[]> {
+    const res = await fetch("/api/tv/red-carpet/galeria");
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success || !Array.isArray(json.grupos)) throw new Error(json?.error || `Erro ${res.status}`);
+    return json.grupos as GrupoGaleriaRedCarpet[];
+  },
   async listarRedCarpet(programaId: string): Promise<RedCarpetPost[]> {
     try {
       const res = await fetch(`/api/tv/red-carpet?programaId=${encodeURIComponent(programaId)}`);
@@ -761,6 +809,7 @@ export const api = {
     fotos: string[];
     legenda?: string;
     telegramId: string;
+    programaTitulo?: string;
   }): Promise<{ success: boolean; data?: RedCarpetPost; error?: string }> {
     const res = await fetch("/api/tv/red-carpet", {
       method: "POST",
@@ -842,12 +891,65 @@ export const api = {
       return null;
     }
   },
-  /** Admin cria a enquete (o servidor avisa no chat). `encerraEmMin` = 2/5/10/15 ou 0 (o servidor conta pelo relógio dele). */
+  /** Lembretes da pessoa ainda por avisar. null = falhou (sem sessão, rede ou servidor). */
+  async listarLembretesTV(): Promise<LembreteTV[] | null> {
+    try {
+      const res = await fetch("/api/tv/lembretes", { headers: { ...authHeaders() } });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok || !Array.isArray(json.lembretes)) return null;
+      return json.lembretes as LembreteTV[];
+    } catch {
+      return null;
+    }
+  },
+  /** Cria/troca o lembrete do programa; `antecedenciaMin = null` apaga. O servidor busca o início na grade. */
+  async gravarLembreteTV(programaId: string, antecedenciaMin: number | null): Promise<{ ok: boolean; erro?: string }> {
+    try {
+      const res = await fetch("/api/tv/lembretes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ programa_id: programaId, antecedencia_min: antecedenciaMin }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) return { ok: false, erro: String(json?.erro || `Erro ${res.status}`) };
+      return { ok: true };
+    } catch {
+      return { ok: false, erro: "Sem conexão." };
+    }
+  },
+  /** Denuncia uma mensagem do chat da TV: só registra e avisa a equipe, nada some. */
+  async denunciarMensagemTV(d: {
+    mensagemId: string;
+    autorNome: string;
+    autorId: string;
+    texto: string;
+    programaTitulo: string;
+  }): Promise<{ ok: boolean; erro?: string }> {
+    try {
+      const res = await fetch("/api/tv/chat/denunciar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(d),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) return { ok: false, erro: String(json?.erro || `Erro ${res.status}`) };
+      return { ok: true };
+    } catch {
+      return { ok: false, erro: "Sem conexão." };
+    }
+  },
+
+  /**
+   * Admin cria a enquete (o servidor avisa no chat). `encerraEmMin` = 2/5/10/15 ou 0 (o servidor conta pelo relógio dele).
+   * Nota: `notaMin`/`notaMax` no lugar das opções (o servidor monta as notas).
+   */
   async criarEnqueteTV(e: {
     programaId: string;
     pergunta: string;
-    tipo: "unica" | "multipla";
+    tipo: TipoEnquete;
     opcoes: string[];
+    notaMin?: number;
+    notaMax?: number;
     secreto: boolean;
     soFim: boolean;
     encerraEmMin: 0 | 2 | 5 | 10 | 15;
@@ -864,6 +966,7 @@ export const api = {
           secreto: e.secreto,
           so_fim: e.soFim,
           ...(e.encerraEmMin > 0 ? { encerra_em_min: e.encerraEmMin } : {}),
+          ...(e.tipo === "nota" ? { nota_min: e.notaMin, nota_max: e.notaMax } : {}),
         }),
       });
       const json = await res.json().catch(() => null);
@@ -1298,7 +1401,8 @@ export const api = {
   },
 
   // ---- Premiações > Indicar (retroativo por votação dos jogadores) ----
-  async listarPremiacoesIndicar(): Promise<
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarPremiacoesIndicar(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       premiacao: string;
@@ -1311,7 +1415,7 @@ export const api = {
       status: "agendado" | "aberto" | "encerrado";
     }[]
   > {
-    const res = await fetch("/api/premiacoes/indicar/awards").then((r) => r.json());
+    const res = await fetch("/api/premiacoes/indicar/awards").then((r) => lerOuLancar(r, opts, "Premiações indisponíveis"));
     return res?.data || [];
   },
   async listarCategoriasIndicar(awardId: string): Promise<{
@@ -1362,8 +1466,11 @@ export const api = {
     return res?.data || [];
   },
   // ---- Perfil > Festivais > Inscrição ----
-  async getFestivalInscricao(telegramId: string): Promise<{
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de `null`.
+  async getFestivalInscricao(telegramId: string, opts: { lancarErro?: boolean } = {}): Promise<{
     status: "agendado" | "aberto" | "encerrado";
+    /** Nome do festival (FESTIVAL_NOME no servidor). */
+    nome?: string;
     deadlineLabel: string;
     artistas: string[];
     generos: readonly string[];
@@ -1371,7 +1478,7 @@ export const api = {
   } | null> {
     const res = await fetch(
       `/api/festivais/inscricao?telegramId=${encodeURIComponent(telegramId)}`,
-    ).then((r) => r.json());
+    ).then((r) => lerOuLancar(r, opts, "Festival indisponível"));
     return res?.success ? res.data : null;
   },
   async enviarFestivalInscricao(payload: {
@@ -1451,7 +1558,8 @@ export const api = {
     });
     return res.json();
   },
-  async listarPremiacoesVotacao(): Promise<
+  // `opts.lancarErro` (Início do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarPremiacoesVotacao(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       premiacao: string;
@@ -1461,7 +1569,7 @@ export const api = {
       status: "agendado" | "aberto" | "encerrado";
     }[]
   > {
-    const res = await fetch("/api/premiacoes/votacao/awards").then((r) => r.json());
+    const res = await fetch("/api/premiacoes/votacao/awards").then((r) => lerOuLancar(r, opts, "Votação indisponível"));
     return res?.data || [];
   },
   async listarCategoriasVotacao(awardId: string): Promise<{
@@ -1602,8 +1710,9 @@ export const api = {
   },
 
   // ---- Awards ----
-  async listarAwards(): Promise<{ nome: string; foto: string }[]> {
-    const res = await fetch("/api/awards").then((r) => r.json());
+  // `opts.lancarErro` (Início › Premiações do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarAwards(opts: { lancarErro?: boolean } = {}): Promise<{ nome: string; foto: string }[]> {
+    const res = await fetch("/api/awards").then((r) => lerOuLancar(r, opts, "Awards indisponíveis"));
     return res?.data || [];
   },
   async getAwardDetalhe(nome: string): Promise<{
@@ -1722,7 +1831,8 @@ export const api = {
   },
 
   // ---- Spotlight Banner (Market) ----
-  async listarBannersAtivos(): Promise<
+  // `opts.lancarErro` (Para você do Beta): resposta de erro vira exceção em vez de lista vazia.
+  async listarBannersAtivos(opts: { lancarErro?: boolean } = {}): Promise<
     {
       id: string;
       artista: string;
@@ -1732,7 +1842,10 @@ export const api = {
       tab: string;
     }[]
   > {
-    const res = await fetch("/api/market/banners/ativos").then((r) => r.json());
+    const res = await fetch("/api/market/banners/ativos").then((r) => {
+      if (opts.lancarErro && !r.ok) throw new Error("Banners indisponíveis");
+      return r.json();
+    });
     return res?.data || [];
   },
   async listarBannerOpcoes(
@@ -2029,7 +2142,9 @@ export const api = {
       return { ok: false, erro: "Erro na conexão." };
     }
   },
-  async topCharts(): Promise<Record<string, ChartData>> {
+  // `lancarErro` (Para você do Beta): falha do servidor vira erro em vez de `{}`,
+  // para a seção mostrar o erro e não "sem dados".
+  async topCharts(opts: { lancarErro?: boolean } = {}): Promise<Record<string, ChartData>> {
     // Reaproveita /api/charts?action=getBannerN1s (já migrado) — mesmo #1
     // por plataforma que o /charts usa, só remapeado pro shape que a home
     // (billboard_hot_100/spotify/apple_music/youtube/billboard_200/digital_sales) espera.
@@ -2043,11 +2158,15 @@ export const api = {
     };
     try {
       const res = await fetch("/api/charts?action=getBannerN1s");
+      if (opts.lancarErro && !res.ok) throw new Error("Charts indisponíveis");
       const json = await res.json().catch(() => null);
-      if (!json || typeof json !== "object") return {};
+      if (!json || typeof json !== "object") {
+        if (opts.lancarErro) throw new Error("Charts indisponíveis");
+        return {};
+      }
       const out: Record<string, ChartData> = {};
       for (const [key, mapped] of Object.entries(KEY_MAP)) {
-        const item = json[key] as { tit?: string; art?: string; capa?: string } | undefined;
+        const item = json[key] as { tit?: string; art?: string; capa?: string; st?: string } | undefined;
         if (!item) continue;
         out[mapped] = {
           musica: item.tit || "",
@@ -2055,25 +2174,61 @@ export const api = {
           foto: item.capa || "",
           data: "",
           url: "",
+          // Variação do #1 (só vem do D1; o Para você do Beta mostra, a versão anterior ignora).
+          ...(item.st ? { variacao: item.st } : {}),
         };
       }
       return out;
-    } catch {
+    } catch (e) {
+      if (opts.lancarErro) throw e;
       return {};
     }
   },
 
   // ---- Social (migrado do Apps Script pro Worker — muito mais rápido) ----
-  async listarPostsSocial(): Promise<any[]> {
-    const res = await fetch("/api/social/posts");
+  // Sem opções: o array de sempre (nenhum chamador antigo muda). Com `limite`, `cursor`,
+  // `ordem`, `autor` ou `rede`: `{ itens, proximoCursor }` (o cursor é opaco; `null` = acabou).
+  async listarPostsSocial(opts?: {
+    limite?: number;
+    cursor?: string | null;
+    ordem?: "atividade" | "data";
+    autor?: string;
+    rede?: string;
+    subtipo?: string;
+    id?: string;
+    desde?: number;
+    /** Explorar: várias redes de uma vez (vira `redes=A,B`). */
+    redes?: string[];
+    semSubtipo?: string;
+    comMidia?: boolean;
+    semPerfis?: boolean;
+  }): Promise<any[] | { itens: any[]; proximoCursor: string | null }> {
+    const q = new URLSearchParams();
+    if (opts?.limite) q.set("limite", String(opts.limite));
+    if (opts?.cursor) q.set("cursor", opts.cursor);
+    if (opts?.ordem) q.set("ordem", opts.ordem);
+    if (opts?.autor) q.set("autor", opts.autor);
+    if (opts?.rede) q.set("rede", opts.rede);
+    if (opts?.subtipo) q.set("subtipo", opts.subtipo);
+    if (opts?.id) q.set("id", opts.id);
+    if (opts?.desde) q.set("desde", String(opts.desde));
+    if (opts?.redes?.length) q.set("redes", opts.redes.join(","));
+    if (opts?.semSubtipo) q.set("semSubtipo", opts.semSubtipo);
+    if (opts?.comMidia) q.set("comMidia", "1");
+    if (opts?.semPerfis) q.set("semPerfis", "1");
+    const pagina = q.toString() !== "";
+    const res = await fetch(pagina ? `/api/social/posts?${q}` : "/api/social/posts");
     const data = await res.json().catch(() => null);
     // Se o corpo não for um array (ex: {error:...} de uma falha no backend),
     // não pode virar [] em silêncio — isso faria a home mostrar "nenhuma
     // publicação ainda" quando na verdade a request falhou. Deixa o erro
     // propagar pro chamador tratar como falha de verdade.
     if (!res.ok) throw new Error(`listarPostsSocial: ${res.status}`);
-    if (!Array.isArray(data)) throw new Error("listarPostsSocial: resposta inválida");
-    return data;
+    // Servidor ainda sem a paginação devolve o array puro: vale como "a lista inteira, sem próxima".
+    if (pagina && Array.isArray(data)) return { itens: data, proximoCursor: null };
+    if (pagina && Array.isArray(data?.itens)) return data;
+    if (!pagina && Array.isArray(data)) return data;
+    throw new Error("listarPostsSocial: resposta inválida");
   },
   async salvarPostSocial(payload: any, tgId: string): Promise<CommonResponse> {
     const res = await fetch("/api/social/posts", {
@@ -2089,7 +2244,8 @@ export const api = {
     try {
       const res = await fetch("/api/auth/heartbeat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        // O Bearer da sessão salva é a prova de quem é; sem ele o servidor não renova nada.
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ telegramId, usuario }),
       });
       const json = await res.json().catch(() => null);
@@ -2357,6 +2513,49 @@ export const api = {
     });
     return res.json();
   },
+  async repostarPostSocial(a: { postId: string; artista: string; rede: string; tgId: string }): Promise<{ ok: boolean; reposts?: number; repostou?: boolean; error?: string }> {
+    const res = await fetch("/api/social/repostar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(a),
+    });
+    return res.json();
+  },
+  async seguindoSocial(artista: string): Promise<{ ok: boolean; seguindo?: { rede: string; seguido: string }[] }> {
+    const res = await fetch(`/api/social/seguindo?artista=${encodeURIComponent(artista)}`);
+    return res.json();
+  },
+  /** Página de perfil (Task 13): o perfil de um artista numa rede, as contagens do cabeçalho e se `como` já o segue. */
+  async perfilSocial(a: { artista: string; rede: string; como?: string }): Promise<{
+    ok: boolean;
+    perfil?: any;
+    seguindoDigitado?: number;
+    contagens?: { posts: number; seguidores: number; seguindo: number };
+    segue?: boolean;
+  }> {
+    const q = new URLSearchParams({ artista: a.artista, rede: a.rede });
+    if (a.como) q.set("como", a.como);
+    const res = await fetch(`/api/social/perfil?${q}`);
+    return res.json().catch(() => ({ ok: false }));
+  },
+  /** Abas do perfil que dependem do servidor: curtidas do artista na rede e as respostas dele no Twitter. */
+  async atividadePerfilSocial(a: { artista: string; rede: string; aba: "Curtidas" | "Curtidos" | "Respostas" }): Promise<{
+    ok: boolean;
+    posts?: any[];
+    respostas?: { postId: string; postAutor: string; texto: string; data: string }[];
+  }> {
+    const q = new URLSearchParams({ artista: a.artista, rede: a.rede, aba: a.aba });
+    const res = await fetch(`/api/social/perfil/atividade?${q}`);
+    return res.json().catch(() => ({ ok: false }));
+  },
+  async seguirSocial(a: { artista: string; rede: string; artistaSeguido: string; tgId: string; seguir?: boolean }): Promise<{ ok: boolean; seguindo?: boolean; error?: string }> {
+    const res = await fetch("/api/social/seguir", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(a),
+    });
+    return res.json();
+  },
   async comentarPostSocial(payload: any, tgId: string): Promise<any> {
     const res = await fetch("/api/social/comentar", {
       method: "POST",
@@ -2435,6 +2634,8 @@ export interface ChartData {
   data: string;
   url: string;
   erro?: string;
+  /** Variação do #1 no chart ("↑", "↓", "=", "NEW"); só o D1 manda. */
+  variacao?: string;
 }
 
 export interface PlaylistTrack {

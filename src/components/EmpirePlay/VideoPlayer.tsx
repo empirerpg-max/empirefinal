@@ -132,18 +132,18 @@ export function VideoPlayer({
   );
 
   return (
-    <div className="fixed inset-0 z-[130] bg-black/95 backdrop-blur-2xl flex flex-col justify-between animate-in fade-in duration-300 overflow-y-auto">
+    <div className="fixed inset-0 z-[130] bg-veu-95 backdrop-blur-2xl flex flex-col justify-between animate-in fade-in duration-300 overflow-y-auto">
       {/* Top Header */}
-      <div className="p-4 sm:p-6 flex items-center justify-between border-b border-white/10 bg-neutral-950/80 sticky top-0 z-10 backdrop-blur-md">
+      <div className="p-4 sm:p-6 flex items-center justify-between border-b border-linha bg-fundo-neutro-950-80 sticky top-0 z-10 backdrop-blur-md">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="size-10 rounded-xl bg-red-600/20 border border-red-500/30 grid place-items-center flex-shrink-0 text-red-500">
+          <div className="size-10 rounded-xl bg-fundo-vermelho-600-20 border border-linha-vermelho-500-30 grid place-items-center flex-shrink-0 text-texto-vermelho-500">
             <Tv className="size-5" />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase tracking-widest text-red-500 block">
+            <span className="text-[10px] font-black uppercase tracking-widest text-texto-vermelho-500 block">
               {video.tipo_video || "Video Streaming"}
             </span>
-            <h2 className="text-sm sm:text-base font-black text-white leading-tight [overflow-wrap:anywhere]">
+            <h2 className="text-sm sm:text-base font-black text-texto-sobre-midia leading-tight [overflow-wrap:anywhere]">
               {video.titulo}
             </h2>
           </div>
@@ -162,7 +162,7 @@ export function VideoPlayer({
                 onClose();
               }}
               title="Ver no Fórum"
-              className="size-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-neutral-400 hover:text-white active:scale-90 transition-all"
+              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-texto-principal active:scale-90 transition-all"
             >
               <MessageSquare className="size-4" />
             </Link>
@@ -176,7 +176,7 @@ export function VideoPlayer({
                   ? "Já reportado — reprocessando"
                   : "Reportar problema neste vídeo (travando ou não abrindo)"
               }
-              className="size-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-neutral-400 hover:text-white active:scale-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-texto-principal active:scale-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               {reporting ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -194,7 +194,7 @@ export function VideoPlayer({
                   ? "Já reportado, obrigado!"
                   : "Esse não é o vídeo correto (arquivo errado/fora de posição)"
               }
-              className="size-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-neutral-400 hover:text-white active:scale-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+              className="size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 border border-linha grid place-items-center text-texto-secundario-4 hover:text-texto-principal active:scale-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               {reportingWrong ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -205,7 +205,7 @@ export function VideoPlayer({
           )}
           <button
             onClick={onClose}
-            className="size-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 grid place-items-center text-white active:scale-90 transition-all flex-shrink-0"
+            className="size-11 rounded-full bg-superficie-2 hover:bg-superficie-4 border border-linha-4 grid place-items-center text-texto-principal active:scale-90 transition-all flex-shrink-0"
           >
             <X className="size-5" />
           </button>
@@ -222,14 +222,14 @@ export function VideoPlayer({
             <VideoMediaBox video={video} startPlaying wrapperClassName="rounded-3xl" />
 
             {/* Detalhes do Vídeo */}
-            <div className="w-full bg-neutral-900/60 border border-white/10 rounded-3xl p-6 backdrop-blur-md">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-4 mb-4">
+            <div className="w-full bg-fundo-neutro-900-60 border border-linha rounded-3xl p-6 backdrop-blur-md">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-linha pb-4 mb-4">
                 <div className="min-w-0">
-                  <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight [overflow-wrap:anywhere]">
+                  <h1 className="text-lg sm:text-2xl font-black text-texto-principal tracking-tight [overflow-wrap:anywhere]">
                     {video.titulo}
                   </h1>
                   <div className="flex items-center gap-2 mt-1.5">
-                    <p className="text-sm font-bold text-red-400 [overflow-wrap:anywhere]">{video.artista}</p>
+                    <p className="text-sm font-bold text-texto-vermelho-400 [overflow-wrap:anywhere]">{video.artista}</p>
                     <ScoreBadge score={video.metacriticAvg} variant="likes" />
                   </div>
                 </div>
@@ -238,15 +238,15 @@ export function VideoPlayer({
                   {/* Sempre "Empire Play HD" — a fonte real (YouTube/Vimeo/Drive)
                       é um detalhe interno, o layout deve parecer o mesmo pro
                       jogador independente de onde o vídeo veio. */}
-                  <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-neutral-300 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                    <Sparkles className="size-3.5 text-red-500" />
+                  <span className="px-3 py-1 rounded-full bg-superficie-1 border border-linha text-texto-secundario-3 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles className="size-3.5 text-texto-vermelho-500" />
                     Empire Play HD
                   </span>
                 </div>
               </div>
 
               {video.descricao && (
-                <div className="text-neutral-300 text-xs sm:text-sm leading-relaxed whitespace-pre-line">
+                <div className="text-texto-secundario-3 text-xs sm:text-sm leading-relaxed whitespace-pre-line">
                   {video.descricao}
                 </div>
               )}
@@ -256,7 +256,7 @@ export function VideoPlayer({
           {/* Lateral: outros vídeos do mesmo artista */}
           {outrosDoArtista.length > 0 && (
             <div className="flex-[1_1_300px] min-w-[260px] max-w-[380px] flex flex-col gap-3">
-              <h3 className="px-0.5 text-[11px] font-black uppercase tracking-wider text-neutral-300">
+              <h3 className="px-0.5 text-[11px] font-black uppercase tracking-wider text-texto-secundario-3">
                 {relatedTitulo ?? `Mais de ${video.artista}`}
               </h3>
               {outrosDoArtista.map((v, idx) => (
@@ -266,9 +266,9 @@ export function VideoPlayer({
                     haptic.selection();
                     onSelectVideo?.(v);
                   }}
-                  className="flex gap-2.5 p-2 rounded-xl hover:bg-white/5 transition-colors text-left group"
+                  className="flex gap-2.5 p-2 rounded-xl hover:bg-superficie-1 transition-colors text-left group"
                 >
-                  <div className="w-[140px] aspect-video rounded-lg overflow-hidden bg-neutral-950 shrink-0 relative">
+                  <div className="w-[140px] aspect-video rounded-lg overflow-hidden bg-fundo-neutro-950 shrink-0 relative">
                     {v.capa_url || v.poster_url ? (
                       <SmartImg
                         src={v.capa_url || v.poster_url}
@@ -276,27 +276,27 @@ export function VideoPlayer({
                         alt={v.titulo}
                         className="size-full object-cover group-hover:scale-105 transition-transform"
                         fallback={
-                          <div className="size-full grid place-items-center text-neutral-600">
+                          <div className="size-full grid place-items-center text-texto-neutro-600">
                             <Tv className="size-6" />
                           </div>
                         }
                       />
                     ) : (
-                      <div className="size-full grid place-items-center text-neutral-600">
+                      <div className="size-full grid place-items-center text-texto-neutro-600">
                         <Tv className="size-6" />
                       </div>
                     )}
-                    <span className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors grid place-items-center">
-                      <span className="size-8 rounded-full bg-red-600/0 group-hover:bg-red-500/85 backdrop-blur-sm text-white grid place-items-center transition-colors">
+                    <span className="absolute inset-0 bg-veu-0 group-hover:bg-veu-40 transition-colors grid place-items-center">
+                      <span className="size-8 rounded-full bg-fundo-vermelho-600-0 group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-texto-sobre-midia grid place-items-center transition-colors">
                         <Play className="size-3.5 ml-0.5 fill-white opacity-0 group-hover:opacity-100 transition-opacity" />
                       </span>
                     </span>
                   </div>
                   <div className="min-w-0 flex flex-col gap-0.5 pt-0.5">
-                    <span className="text-xs font-bold text-neutral-100 group-hover:text-red-400 leading-snug [overflow-wrap:anywhere] transition-colors">
+                    <span className="text-xs font-bold text-texto-neutro-100 group-hover:text-texto-vermelho-400 leading-snug [overflow-wrap:anywhere] transition-colors">
                       {v.titulo}
                     </span>
-                    <span className="text-[11px] text-neutral-500 [overflow-wrap:anywhere]">{v.artista}</span>
+                    <span className="text-[11px] text-texto-secundario-2 [overflow-wrap:anywhere]">{v.artista}</span>
                   </div>
                 </button>
               ))}
@@ -305,7 +305,7 @@ export function VideoPlayer({
         </div>
       </div>
 
-      <div className="p-4 text-center text-[10px] font-black uppercase tracking-[0.2em] text-neutral-600">
+      <div className="p-4 text-center text-[10px] font-black uppercase tracking-[0.2em] text-texto-neutro-600">
         Empire Play • Media Streaming Engine
       </div>
     </div>
@@ -396,7 +396,7 @@ export function VideoMediaBox({ video, startPlaying = false, wrapperClassName = 
 
   return (
     <div
-      className={`w-full aspect-video overflow-hidden bg-black border border-white/10 shadow-[0_25px_60px_rgba(0,0,0,0.9)] relative group flex items-center justify-center ${wrapperClassName}`}
+      className={`w-full aspect-video overflow-hidden bg-veu-100 border border-linha shadow-[0_25px_60px_rgba(0,0,0,0.9)] relative group flex items-center justify-center ${wrapperClassName}`}
     >
       {!playing ? (
         <button
@@ -416,15 +416,15 @@ export function VideoMediaBox({ video, startPlaying = false, wrapperClassName = 
               className="absolute inset-0 size-full object-cover group-hover:scale-105 transition duration-500"
             />
           )}
-          <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition-colors" />
+          <div className="absolute inset-0 bg-veu-30 group-hover:bg-veu-40 transition-colors" />
           {rawLink ? (
-            <span className="relative size-16 sm:size-20 rounded-full bg-red-600/70 group-hover:bg-red-500/85 backdrop-blur-sm text-white flex items-center justify-center shadow-2xl shadow-red-600/20 scale-95 group-hover:scale-100 transition-all">
+            <span className="relative size-16 sm:size-20 rounded-full bg-fundo-vermelho-600-70 group-hover:bg-fundo-vermelho-500-85 backdrop-blur-sm text-texto-sobre-midia flex items-center justify-center shadow-2xl shadow-fundo-vermelho-600-20 scale-95 group-hover:scale-100 transition-all">
               <Play className="size-7 sm:size-9 ml-0.5 sm:ml-1 fill-white" />
             </span>
           ) : (
             <div className="relative flex flex-col items-center text-center p-6">
-              <Tv className="size-10 text-neutral-400 mb-2" />
-              <p className="text-xs text-neutral-300 font-medium">Player indisponível no momento.</p>
+              <Tv className="size-10 text-texto-secundario-4 mb-2" />
+              <p className="text-xs text-texto-secundario-3 font-medium">Player indisponível no momento.</p>
             </div>
           )}
         </button>
@@ -453,7 +453,7 @@ export function VideoMediaBox({ video, startPlaying = false, wrapperClassName = 
             autoPlay
             poster={poster}
             onError={() => setStreamError(true)}
-            className="size-full object-contain bg-black"
+            className="size-full object-contain bg-veu-100"
           >
             Seu navegador não suporta reprodução de vídeo nativa.
           </video>
@@ -462,18 +462,18 @@ export function VideoMediaBox({ video, startPlaying = false, wrapperClassName = 
             type="button"
             onClick={handlePictureInPicture}
             title="Abrir em mini player (popup)"
-            className="absolute top-3 right-3 size-9 rounded-full bg-black/50 hover:bg-black/70 border border-white/15 backdrop-blur text-white grid place-items-center opacity-0 group-hover:opacity-100 transition-all"
+            className="absolute top-3 right-3 size-9 rounded-full bg-veu-50 hover:bg-veu-70 border border-linha-3 backdrop-blur text-texto-principal grid place-items-center opacity-0 group-hover:opacity-100 transition-all"
           >
             <PictureInPicture2 className="size-4" />
           </button>
 
           {streamError && (
-            <div className="absolute inset-0 bg-neutral-950/90 flex flex-col items-center justify-center p-6 text-center">
-              <AlertCircle className="size-12 text-red-500 mb-3 animate-bounce" />
-              <h3 className="text-base font-black text-white uppercase tracking-tight mb-1">
+            <div className="absolute inset-0 bg-fundo-neutro-950-90 flex flex-col items-center justify-center p-6 text-center">
+              <AlertCircle className="size-12 text-texto-vermelho-500 mb-3 animate-bounce" />
+              <h3 className="text-base font-black text-texto-principal uppercase tracking-tight mb-1">
                 Não foi possível carregar o vídeo
               </h3>
-              <p className="text-xs text-neutral-400 max-w-md mb-4">
+              <p className="text-xs text-texto-secundario-4 max-w-md mb-4">
                 O vídeo pode estar indisponível no momento. Tente novamente em instantes.
               </p>
               {rawLink && (
@@ -481,7 +481,7 @@ export function VideoMediaBox({ video, startPlaying = false, wrapperClassName = 
                   href={rawLink}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20"
+                  className="px-5 py-2.5 rounded-xl bg-fundo-esmeralda-500 hover:bg-fundo-esmeralda-400 text-black font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-fundo-esmeralda-500-20"
                 >
                   Abrir link original
                 </a>

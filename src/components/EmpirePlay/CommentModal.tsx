@@ -40,6 +40,10 @@ export const CommentModal: React.FC<CommentModalProps> = ({
   const [nomeJogador, setNomeJogador] = useState("");
   const [comentario, setComentario] = useState("");
   const [intervalo, setIntervalo] = useState<string>("76 - 90");
+  // Comentário com avaliação (nota sorteada, vai para o REGISTRO e marca o tópico como comentado) ou sem avaliação
+  // (só o texto no tópico). Resposta nunca tem avaliação. Decisão do dono, 06/12.
+  const [comAvaliacao, setComAvaliacao] = useState(true);
+  const avaliando = !replyTo && comAvaliacao;
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const comentarioRef = useRef<HTMLTextAreaElement | null>(null);
@@ -134,6 +138,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
           comentario: comentario.trim(),
           intervalo,
           replyTo: replyTo || undefined,
+          semAvaliacao: replyTo ? undefined : !comAvaliacao,
         }),
         signal: controller.signal,
       }).finally(() => clearTimeout(timer));
@@ -171,30 +176,31 @@ export const CommentModal: React.FC<CommentModalProps> = ({
     <div
       className={
         variant === "inline"
-          ? "relative w-full bg-neutral-900 border border-white/10 rounded-3xl p-5 sm:p-6 shadow-xl space-y-6 text-white overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300"
-          : "relative w-full max-w-lg bg-neutral-900 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-white overflow-hidden"
+          ? "relative w-full bg-fundo-neutro-900 border border-linha rounded-3xl p-5 sm:p-6 shadow-xl space-y-6 text-texto-principal overflow-clip animate-in fade-in slide-in-from-top-2 duration-300"
+          : "relative w-full max-w-lg bg-fundo-neutro-900 border border-linha rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-texto-principal overflow-clip"
       }
     >
       {/* Glow de fundo */}
-      <div className="absolute -top-12 -right-12 size-40 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-12 -right-12 size-40 bg-fundo-esmeralda-500-10 rounded-full blur-3xl pointer-events-none" />
 
         {/* Header do Modal */}
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-linha pb-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fundo-esmeralda-500-10 text-texto-esmeralda-400 text-xs font-semibold uppercase tracking-wider mb-2">
               <Sparkles className="size-3.5" />
-              {isMetacritic ? "Metacritic & Comentário" : "Likes & Comentário"}
+              {!avaliando ? "Comentário" : isMetacritic ? "Metacritic & Comentário" : "Likes & Comentário"}
             </div>
-            <h3 className="text-lg sm:text-xl font-black text-white line-clamp-1">{tituloMedia}</h3>
+            <h3 className="text-lg sm:text-xl font-black text-texto-principal line-clamp-1">{tituloMedia}</h3>
             {replyTo && (
-              <p className="text-xs text-emerald-400 font-semibold mt-1">
+              <p className="text-xs text-texto-esmeralda-400 font-semibold mt-1">
                 Respondendo{replyingToName ? ` a ${replyingToName}` : ""}
               </p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition"
+            aria-label="Fechar"
+            className="size-11 -mt-2 -mr-2 shrink-0 grid place-items-center rounded-full hover:bg-superficie-2 text-texto-secundario-4 hover:text-texto-principal transition"
           >
             <X className="size-5" />
           </button>
@@ -203,8 +209,8 @@ export const CommentModal: React.FC<CommentModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Campo Nome do Jogador */}
           <div>
-            <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <User className="size-3.5 text-emerald-400" />
+            <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <User className="size-3.5 text-texto-esmeralda-400" />
               Nome do Jogador / OFF
             </label>
             <input
@@ -212,17 +218,51 @@ export const CommentModal: React.FC<CommentModalProps> = ({
               value={nomeJogador}
               readOnly
               placeholder="Carregando..."
-              className="w-full px-4 py-3 bg-neutral-800/40 border border-white/10 rounded-2xl text-sm text-neutral-300 placeholder-neutral-500 cursor-not-allowed"
+              className="w-full px-4 py-3 bg-fundo-neutro-800-40 border border-linha rounded-2xl text-sm text-texto-secundario-3 placeholder-neutral-500 cursor-not-allowed"
             />
           </div>
 
+          {/* Com ou sem avaliação (só no comentário novo; resposta nunca avalia). */}
+          {!replyTo && (
+            <div role="radiogroup" aria-label="Tipo de comentário" className="grid grid-cols-2 gap-2">
+              {[
+                { valor: true, rotulo: "Com avaliação" },
+                { valor: false, rotulo: "Sem avaliação" },
+              ].map((o) => {
+                const ativo = comAvaliacao === o.valor;
+                return (
+                  <button
+                    key={o.rotulo}
+                    type="button"
+                    role="radio"
+                    aria-checked={ativo}
+                    onClick={() => setComAvaliacao(o.valor)}
+                    className={`min-h-11 min-w-0 rounded-2xl border px-3 py-1 text-xs font-black uppercase tracking-wider transition ${
+                      ativo
+                        ? "bg-[#00bc7d] text-black border-[#00d492]"
+                        : "bg-fundo-neutro-800-60 border-linha text-texto-secundario-3 hover:bg-fundo-neutro-700-60 hover:text-texto-principal"
+                    }`}
+                  >
+                    <span className="block leading-tight">{o.rotulo}</span>
+                  </button>
+                );
+              })}
+              <p className="col-span-2 text-[11px] text-texto-secundario-4">
+                {comAvaliacao
+                  ? "Sua nota conta para o tópico e marca que você já comentou."
+                  : "Só o comentário aparece no tópico: sem nota, e o tópico continua como não comentado por você."}
+              </p>
+            </div>
+          )}
+
           {/* Pergunta Interativa de Intervalo (Metacritic / Likes) */}
+          {avaliando && (
           <div>
-            <label className="block text-xs sm:text-sm font-bold text-neutral-200 mb-3 flex items-center gap-2">
+            <label className="block text-xs sm:text-sm font-bold text-texto-neutro-200 mb-3 flex items-center gap-2">
               {isMetacritic ? (
-                <Star className="size-4 text-yellow-400 fill-yellow-400" />
+                <Star className="size-4 text-texto-amarelo-400 fill-icone-amarelo-400" />
               ) : (
-                <ThumbsUp className="size-4 text-emerald-400" />
+                <ThumbsUp className="size-4 text-texto-esmeralda-400" />
               )}
               {questionText}
             </label>
@@ -235,10 +275,10 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                     key={option}
                     type="button"
                     onClick={() => setIntervalo(option)}
-                    className={`px-3 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition border text-center ${
+                    className={`px-3 min-h-11 rounded-2xl text-xs font-black uppercase tracking-wider transition border text-center ${
                       active
-                        ? "bg-emerald-500 text-black border-emerald-400 shadow-lg shadow-emerald-500/20 scale-[1.02]"
-                        : "bg-neutral-800/60 border-white/10 text-neutral-300 hover:bg-neutral-700/60 hover:text-white"
+                        ? "bg-[#00bc7d] text-black border-[#00d492] shadow-lg shadow-fundo-esmeralda-500-20 scale-[1.02]"
+                        : "bg-fundo-neutro-800-60 border-linha text-texto-secundario-3 hover:bg-fundo-neutro-700-60 hover:text-texto-principal"
                     }`}
                   >
                     {option}
@@ -246,14 +286,15 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                 );
               })}
             </div>
-            <p className="text-[11px] text-neutral-400 mt-2 italic">
+            <p className="text-[11px] text-texto-secundario-4 mt-2 italic">
               * O sistema sorteará um valor aleatório dentro deste intervalo para a sua avaliação.
             </p>
           </div>
+          )}
 
           {/* Campo Comentário */}
           <div>
-            <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-bold text-texto-secundario-4 uppercase tracking-wider mb-2">
               Seu Comentário
             </label>
             <RichTextToolbar textareaRef={comentarioRef} value={comentario} onChange={setComentario} />
@@ -263,13 +304,13 @@ export const CommentModal: React.FC<CommentModalProps> = ({
               value={comentario}
               onChange={(e) => setComentario(e.target.value)}
               placeholder="Escreva sua opinião, análise ou mensagem para a comunidade..."
-              className="w-full px-4 py-3 bg-neutral-800/80 border border-white/10 rounded-2xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500 transition resize-none"
+              className="w-full px-4 py-3 bg-fundo-neutro-800-80 border border-linha rounded-2xl text-sm text-texto-principal placeholder-neutral-500 focus:outline-none focus:border-linha-esmeralda-500 transition resize-none"
               required
             />
           </div>
 
           {errorMsg && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-2xl text-red-400 text-xs font-medium">
+            <div className="p-3 bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 rounded-2xl text-texto-vermelho-400 text-xs font-medium">
               {errorMsg}
             </div>
           )}
@@ -279,14 +320,14 @@ export const CommentModal: React.FC<CommentModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-full text-xs font-bold text-neutral-400 hover:text-white hover:bg-white/5 transition"
+              className="px-5 min-h-11 rounded-full text-xs font-bold text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1 transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition disabled:opacity-50"
+              className="px-6 min-h-11 rounded-full bg-[#00bc7d] hover:bg-[#00d492] text-black font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-fundo-esmeralda-500-20 transition disabled:opacity-50"
             >
               {loading ? (
                 <>Enviando...</>
@@ -305,7 +346,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
   if (variant === "inline") return content;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-veu-80 backdrop-blur-md animate-fade-in">
       {content}
     </div>
   );

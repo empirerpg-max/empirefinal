@@ -8,6 +8,7 @@ import { ScrollRow } from "@/components/ScrollRow";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
+import { useBeta } from "@/hooks/useBeta";
 import { cn } from "@/lib/utils";
 
 // Vitrine das peças do Beta (fase 0, docs/beta-fundacoes.md). Escondida, só
@@ -40,6 +41,9 @@ function BetaPecasPage() {
   const [pilula, setPilula] = useState("Pílula 9");
   const [menuAberto, setMenuAberto] = useState(false);
   const [folhaAberta, setFolhaAberta] = useState(false);
+  const [origemMenu, setOrigemMenu] = useState<{ x: number; y: number } | null>(null);
+  // Movimento novo (6.23) só quando a vitrine está na casca do Beta.
+  const movimento = useBeta().estado.versao === "beta" ? ("beta" as const) : undefined;
 
   // Antes de ler o login não dá para saber se é admin: não pisca o "não encontrada".
   if (!carregado) return <main className="flex-1" />;
@@ -75,7 +79,11 @@ function BetaPecasPage() {
           type="button"
           aria-label="Mais opções"
           data-testid="botao-menu"
-          onClick={() => setMenuAberto(true)}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setOrigemMenu({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            setMenuAberto(true);
+          }}
           className="grid size-11 shrink-0 place-items-center rounded-full bg-superficie-2 px-1 active:scale-95 transition-transform"
         >
           <MoreHorizontal className="size-5 shrink-0" />
@@ -97,7 +105,7 @@ function BetaPecasPage() {
                 onClick={() => setPilula(nome)}
                 className={cn(
                   "shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-colors",
-                  ativo ? "bg-destaque text-white" : "bg-superficie-2 text-foreground",
+                  ativo ? "bg-destaque text-texto-sobre-midia" : "bg-superficie-2 text-foreground",
                 )}
               >
                 {nome}
@@ -114,7 +122,14 @@ function BetaPecasPage() {
         <AmostrasTokens titulo="Claro (.tema-claro)" claro />
       </div>
 
-      <ActionSheet aberto={menuAberto} titulo="Opções de teste" acoes={acoes} aoFechar={() => setMenuAberto(false)} />
+      <ActionSheet
+        aberto={menuAberto}
+        titulo="Opções de teste"
+        acoes={acoes}
+        aoFechar={() => setMenuAberto(false)}
+        movimento={movimento}
+        origem={origemMenu}
+      />
       <FolhaSimples
         aberta={folhaAberta}
         aoFechar={() => setFolhaAberta(false)}
@@ -128,7 +143,7 @@ function AmostrasTokens({ titulo, claro }: { titulo: string; claro?: boolean }) 
   return (
     <div
       data-testid={claro ? "tokens-claro" : "tokens-escuro"}
-      className={cn("min-w-0 rounded-2xl border p-3", claro ? "tema-claro bg-white text-black border-black/10" : "bg-background border-linha")}
+      className={cn("min-w-0 rounded-2xl border p-3", claro ? "tema-claro bg-white text-black border-linha-preto-10" : "bg-background border-linha")}
     >
       <b className="block min-w-0 truncate text-xs font-bold mb-2">{titulo}</b>
       <ul className="space-y-1.5">
@@ -194,7 +209,7 @@ function FolhaSimples({
   };
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center" data-testid="folha-simples">
-      <div className="absolute inset-0 bg-black/70" onClick={() => fechar()} aria-hidden="true" />
+      <div className="absolute inset-0 bg-veu-70" onClick={() => fechar()} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"

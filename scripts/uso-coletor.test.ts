@@ -97,6 +97,8 @@ describe("acaoDaRequisicao", () => {
     expect(acaoDaRequisicao("GET", "/api/charts", true)).toBeNull();
     expect(acaoDaRequisicao("POST", "/api/forum/comment", false)).toBeNull();
     expect(acaoDaRequisicao("POST", "/api/forum/comment", true)).toBe("/api/forum/comment");
+    // POST de fundo do popup de boas-vindas do Beta não conta como ação.
+    expect(acaoDaRequisicao("POST", "/api/beta/boas-vindas", true)).toBeNull();
     expect(acaoDaRequisicao("delete", "/api/x/12", true)).toBe("/api/x/:id");
     expect(acaoDaRequisicao("GET", "/api/busca?q=oi", true)).toBe("buscar");
     expect(acaoDaRequisicao("POST", "/api/uso", true)).toBeNull();

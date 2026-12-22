@@ -1,6 +1,16 @@
+import { topicoD1Incompleto } from "../services/forumD1Incompleto";
+import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
+import { comPrazo } from "../services/comPrazo";
+import { abaEhD1Primeiro, prepararLinhasPorChave } from "../services/espelhoAbasD1";
+import { candidatosDoTopico } from "../services/topicoIds";
+import { comentariosDasLinhasDoEspelho, type LinhaEspelho } from "./forumController";
+import { guardarRespostaDoTopico, respostaDeTopicoPronta, respostaGuardadaDoTopico } from "../services/cacheRespostaTopico";
 import { sheetsService } from "../services/sheetsService";
 import { findFileByName } from "../services/googleDriveService";
 import { cachedRead } from "../services/shortCache";
+import { fotosPorJogadorId, fotosSeMapaQuente } from "../services/fotoPerfilPorId";
+import { lerOuMontar, lerSeTiver, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
+import { CHAVE_CACHE_CATALOGO_MUSICAS } from "../services/musicasDbService";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -99,6 +109,31 @@ export async function readMusicasFromD1(): Promise<SheetRecord[] | null> {
   }
 }
 
+/**
+ * Músicas do espelho no D1 e, só se ele não servir, da aba `Musicas` inteira.
+ *
+ * Fase D, D-II: três rotas liam a aba inteira (`/api/empire-play/musicas`,
+ * `/albuns`, `/playlists`) mesmo com o espelho pronto. "Não servir" inclui
+ * **zero linha**: tabela vazia não prova "não tem música" (pode ser espelho
+ * ainda não migrado), e sem essa guarda o catálogo apareceria VAZIO em vez de
+ * cair na planilha — a regra que o resto do app já segue ("0 linhas no D1 não
+ * prova; cai pro caminho antigo, lento mas sempre correto").
+ */
+export async function musicasDoD1OuPlanilha(): Promise<SheetRecord[]> {
+  // Cache de 60 s por isolate. Motivo: `SELECT * FROM musicas` lê a tabela
+  // INTEIRA (~1.000 linhas) e é a consulta que mais pesa no orçamento do D1
+  // (ver `docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`).
+  // Sem o cache, trocar a planilha pelo espelho em três rotas TRIPLICARIA essas
+  // linhas lidas — trocaria lento por caro, que a fase não aceita. Com ele, um
+  // jogador que abre o Catálogo, os álbuns e as playlists paga uma vez.
+  // Quem grava música esquece a chave na hora (`buildMusicaUpsertStatement`).
+  return cachedRead(CHAVE_CACHE_CATALOGO_MUSICAS, 60_000, async () => {
+    const doD1 = await readMusicasFromD1();
+    if (doD1 && doD1.length > 0) return doD1;
+    return sheetsService.readSheetObjects("Musicas");
+  });
+}
+
 function levenshtein(a: string, b: string): number {
   const dp: number[][] = Array.from({ length: a.length + 1 }, () =>
     new Array(b.length + 1).fill(0),
@@ -151,15 +186,29 @@ function stripArtistPrefixNormalized(normalizedValue: string): string {
  * conseguir escrever de volta na célula certa (ex: reações de comentário),
  * já que readSheetObjects descarta essa informação.
  */
+/**
+ * Largura que as abas de comentário realmente usam: A tópico, B jogadorId,
+ * C jogador, D comentário/nota, E/F reações (ver REACTION_COLUMN no
+ * forumController), G reply_to (coluna_7) e H a marca "sem avaliação".
+ *
+ * Fase D (pedido do dono, 08/12 — esta rota deu 503 em produção): a leitura
+ * era sem faixa, ou seja A:ZZ, trazendo a largura inteira da aba a cada tópico
+ * aberto. `montarComentarioDoForum` não lê nada além de H, e o comparador em
+ * `scripts/forum-topico-faixa.test.ts` prova que o comentário montado sai
+ * idêntico com A:H e com a largura inteira.
+ */
+const FAIXA_ABAS_COMENTARIO = "A:H";
+
 async function readSheetObjectsWithRowIndex(
   sheetName: string,
+  faixa: string = FAIXA_ABAS_COMENTARIO,
 ): Promise<{ rec: SheetRecord; rowIndex: number }[]> {
   // Comentarios_MV pode vir do D1 (chave "videos:leitura-d1", ver
   // videosD1Leitura.ts) — mesmas linhas, nas mesmas posições.
   const rawRows =
     sheetName === "Comentarios_MV"
       ? await linhasDaAbaDeVideo(sheetName).catch(() => [])
-      : await sheetsService.readValues(sheetName).catch(() => []);
+      : await sheetsService.readValues(sheetName, faixa).catch(() => []);
   return objetosComRowIndex(sheetName, rawRows);
 }
 
@@ -272,7 +321,7 @@ export function comentarioPertenceAoTopico(
  * caminho rápido de vídeo (topicoVideoRapido) montar exatamente o mesmo
  * formato.
  */
-function montarComentarioDoForum(
+export function montarComentarioDoForum(
   rec: SheetRecord,
   idx: number,
   ctx: {
@@ -403,19 +452,6 @@ function comTempoLimite<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   });
 }
 
-/** Fotos de perfil por ID do jogador (aba Usuários) — mesma leitura/cache do caminho normal. */
-async function fotosPorJogadorId(): Promise<Map<string, string>> {
-  const usuarios = await cachedRead("forum:usuarios_fotos", 20_000, () =>
-    googleSheetsService.usuarios.readSheetObjects("Usuários"),
-  ).catch(() => [] as SheetRecord[]);
-  const mapa = new Map<string, string>();
-  for (const u of usuarios as SheetRecord[]) {
-    const id = getValue(u, ["id"]);
-    const foto = getValue(u, ["foto_do_perfil"]);
-    if (id && foto) mapa.set(id, foto);
-  }
-  return mapa;
-}
 
 /**
  * Semanas no chart de um VÍDEO — mesma regra do caminho normal (música
@@ -1213,7 +1249,7 @@ export async function getEmpirePlayHomeController(): Promise<Response> {
       cachedRead("home:Top_Videos_YT", 120_000, () =>
         sheetsService.readSheetObjects("Top_Videos_YT"),
       ).catch(() => []),
-      sheetsService.readSheetObjects("Musicas").catch(() => []),
+      musicasDoD1OuPlanilha().catch(() => []),
       lerMusicVideosComoObjetos().catch(() => []),
       // ARTISTAS vive na planilha "usuarios" (diferente da "principal" usada
       // acima) — é de lá que vem a foto de perfil de verdade do artista,
@@ -1396,6 +1432,12 @@ export async function getEmpirePlayHomeController(): Promise<Response> {
 /**
  * GET /api/empire-play/musicas
  * Lê a aba Musicas com suporte a busca textual e filtro por artista/mês.
+ *
+ * `?pendentes=1` inclui as músicas pendentes — só para ESCOLHER a música de um
+ * clipe. "Material Antigo" nasce sempre pendente, então sem isto o jogador não
+ * achava a própria música e vinculava o clipe numa errada (caso "Obsession",
+ * 12/2026). A pendente vai só com id, título, artista e capa: nada de áudio ou
+ * letra do que ainda não foi lançado. Sem o parâmetro, nada muda (Fórum etc.).
  */
 export async function getEmpirePlayMusicasController(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -1414,13 +1456,23 @@ export async function getEmpirePlayMusicasController(request: Request): Promise<
     // Catálogo de música agora lê do D1 (ver readMusicasFromD1 acima) — cai
     // pro Sheets só se o binding D1 não estiver disponível no ambiente
     // (ex: local sem CATALOGO_DB), nunca em produção.
-    const records = (await readMusicasFromD1()) ?? (await sheetsService.readSheetObjects("Musicas"));
+    const records = await musicasDoD1OuPlanilha();
     // Faixa "Pendente" (Sim) nunca aparece no Fórum — só existe internamente
     // até alguém decidir lançar oficialmente nos charts (mesma regra já
     // aplicada na playlist Hot, ver getEmpirePlayHomeController).
+    const ehPendente = (rec: SheetRecord) => (getValue(rec, ["pendente"]) || "").trim().toLowerCase() === "sim";
     let items = records
-      .filter((rec) => (getValue(rec, ["pendente"]) || "").trim().toLowerCase() !== "sim")
+      .filter((rec) => !ehPendente(rec))
       .map((rec, idx) => buildCleanItem("Musicas", rec, idx));
+
+    if (url.searchParams.get("pendentes") === "1") {
+      items = items.concat(
+        records.filter(ehPendente).map((rec, idx) => {
+          const { id, title, artist, coverUrl } = buildCleanItem("Musicas", rec, idx);
+          return { id: `pendente_${id}`, title, artist, coverUrl, pendente: true } as unknown as EmpirePlayCleanItem;
+        }),
+      );
+    }
 
     if (filterArtist) {
       items = items.filter((item) => itemMatchesArtist(item, filterArtist));
@@ -1556,7 +1608,7 @@ export async function getEmpirePlayLancamentosRecentesController(): Promise<Resp
       googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "A2:BD5000"),
       // R = coluna 18 (índice 17) — "Código único".
       googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "A2:R5000"),
-      readMusicasFromD1(),
+      musicasDoD1OuPlanilha(),
       lerAlbunsComoObjetos(),
     ]);
     // BUG REAL encontrado (reportado: "Follia" single aparecendo em
@@ -1567,7 +1619,9 @@ export async function getEmpirePlayLancamentosRecentesController(): Promise<Resp
     // Sheets é a fonte "ao vivo"), fazendo um item existir numa mas não na
     // outra. Usa a MESMA fonte do Fórum agora, com o mesmo fallback pra
     // Sheets só quando o D1 não está disponível.
-    const musicaRecords = musicaRecordsD1 ?? (await sheetsService.readSheetObjects("Musicas"));
+    // `musicasDoD1OuPlanilha` já decide a fonte (espelho, e planilha quando ele
+    // não serve — inclusive quando vem vazio, fase D).
+    const musicaRecords = musicaRecordsD1;
 
     const musicaItems = musicaRecords
       .filter((rec) => (getValue(rec, ["pendente"]) || "").trim().toLowerCase() !== "sim")
@@ -1729,6 +1783,226 @@ export async function getEmpirePlayLancamentosRecentesController(): Promise<Resp
   }
 }
 
+/** Título do álbum na linha da aba `Albuns`, normalizado — chave da tracklist (Albuns!M) e da junção. */
+export function tituloNormalizadoDoAlbum(rec: SheetRecord, idx: number): string {
+  return normalizeComparison(
+    getValue(rec, ["nome_do_album", "titulo_do_album", "titulo", "album", "nome"]) ||
+      `Álbum ${idx + 1}`,
+  );
+}
+
+/**
+ * Monta UM álbum do catálogo (faixas, encarte, artista, capa) a partir da linha da aba
+ * `Albuns`, das músicas já convertidas (`buildCleanItem("Musicas", …)`) e, quando existir,
+ * da tracklist crua do próprio álbum (Albuns!M).
+ *
+ * Mora fora de `getEmpirePlayAlbunsController` porque a ROTA DO TÓPICO
+ * (`/api/empire-play/forum/albuns/:id`) precisa do MESMO álbum: montá-lo lá com
+ * `buildCleanItem` devolvia um álbum sem faixas e sem encarte, e com o nome do JOGADOR que
+ * cadastrou no lugar do artista (bug 2026-12-09). No Fórum de hoje isso não aparecia porque a
+ * tela usa o item da LISTAGEM; a página do lançamento do Beta — e qualquer link direto — usa
+ * só o que essa rota devolve. Nada aqui chama rede: quem lê as linhas é quem chama.
+ */
+export function montarAlbumDoCatalogo(
+  rec: SheetRecord,
+  idx: number,
+  songs: EmpirePlayCleanItem[],
+  tracklistRaw?: string,
+): EmpirePlayCleanAlbum {
+  const albumTitle =
+    getValue(rec, ["nome_do_album", "titulo_do_album", "titulo", "album", "nome"]) ||
+    `Álbum ${idx + 1}`;
+  const normAlbumTitle = normalizeComparison(albumTitle);
+
+  // BUG CONFIRMADO em 2026-09-14 (álbum do Wesley pro artista "Max
+  // Gorghan" mostrando "Jogador" como artista): a aba "Albuns" NUNCA
+  // teve coluna própria de artista (act_principal/artista/
+  // nome_do_artista) — esses candidatos sempre falhavam e o código caía
+  // pro fallback "nome_do_criador", que é o nome do JOGADOR humano que
+  // cadastrou o álbum (createAlbumController grava isso em "Nome do
+  // criador"), não o nome do artista fictício. Título do álbum sempre
+  // vem como "Artista - Título" (albumFullTitle em createAlbumController)
+  // — extrai o artista de lá primeiro, que é a fonte de verdade.
+  const dashMatchAlbum = albumTitle.match(/^(.+?)\s[-–—]\s(.+)$/);
+  let artist = dashMatchAlbum
+    ? dashMatchAlbum[1].trim()
+    : getValue(rec, ["act_principal", "artista", "nome_do_artista"]) || "";
+  if (!artist) {
+    artist = getValue(rec, ["nome_do_criador"]) || "";
+  }
+  // Título em destaque só com o nome do álbum, sem repetir o artista
+  // (que já aparece embaixo) — mesmo padrão já usado em Músicas/Vídeos
+  // (buildCleanItem tira o prefixo "Artista - " de lá também).
+  const displayTitle = dashMatchAlbum ? dashMatchAlbum[2].trim() : albumTitle;
+  const coverUrl = getValue(rec, ["capa_do_album", "capa", "thumb", "imagem", "cover_url"]);
+  const releaseDate = getValue(rec, ["data_de_lancamento", "data_lancamento", "data"]);
+  const releaseDateIso = parseDateToIso(releaseDate);
+  const metacriticAvg = getValue(rec, [
+    "metacritic_avg",
+    "metacritic",
+    "media_metacritic",
+    "nota_media",
+  ]);
+  const encarteRaw = getValue(rec, ["encarte"]);
+  const encarte = encarteRaw
+    ? encarteRaw
+        .split(",")
+        .map((u) => u.trim())
+        .filter(Boolean)
+    : [];
+  const codigoUnico = getValue(rec, ["codigo_unico"]);
+  const telegramTopicId = getValue(rec, [
+    "ref_telegram_id",
+    "telegram_topic_id",
+    "id_do_topico",
+    "message_thread_id",
+  ]);
+
+  // Tracklist própria do álbum (Albuns!M) — ver nota acima sobre por
+  // que é lida via leitura bruta, não via readSheetObjects. Quando
+  // existe, ELA decide sozinha quais faixas pertencem a este álbum
+  // (por título) — não mais só Musicas!K/"album" (que só aceita UM
+  // álbum por faixa, e por isso nunca deixaria a MESMA faixa
+  // pertencer a dois álbuns ao mesmo tempo — ex: faixa do TRAINWRECK
+  // original que também entra na Edição de Aniversário como Disco 1).
+  // Sem tracklist ainda gravada (álbum antigo), cai pro fallback de
+  // sempre (K/"album" + Musicas!trackOrder).
+  // `tracklistRaw` chega pronto de quem leu as linhas (Albuns!M é lida crua — ver quem chama).
+  const tracklistPorTitulo = new Map<string, { disco: number; ordem: number }>();
+  if (tracklistRaw) {
+    try {
+      const parsed = JSON.parse(tracklistRaw);
+      if (Array.isArray(parsed)) {
+        for (const entry of parsed) {
+          const titulo = normalizeComparison(String(entry?.titulo || ""));
+          if (!titulo) continue;
+          const disco = Number(entry?.disco) > 0 ? Number(entry.disco) : 1;
+          const ordem = Number(entry?.ordem) || 999;
+          tracklistPorTitulo.set(titulo, { disco, ordem });
+        }
+      }
+    } catch {
+      // JSON corrompido/vazio — ignora e cai no fallback abaixo.
+    }
+  }
+
+  // Junção com a aba Musicas — por tracklist (título) quando o álbum
+  // já tem uma, senão pelo fallback antigo por K/"album".
+  // BUG REAL confirmado em produção (2026-11-12, álbuns da Amanda
+  // Brokne: "TRAINWRECK" padrão e "TRAINWRECK (The 13th Anniversary
+  // Edition)"): o fallback `normAlbumTitle.includes(normSongAlbum)`
+  // casava QUALQUER música cujo álbum fosse um PREFIXO de texto do
+  // álbum sendo montado — como o título da edição de aniversário
+  // literalmente começa com o título do álbum padrão ("TRAINWRECK..."),
+  // as 12 faixas antigas (álbum "...TRAINWRECK") entravam de brinde na
+  // tracklist da edição de aniversário também, intercaladas com as 6
+  // faixas novas e duplicando a numeração (1, 1, 2, 2, 3...). Removido
+  // — as duas comparações abaixo (igualdade exata, e igualdade exata
+  // SEM o prefixo do artista dos dois lados, que já cobre o caso real
+  // de "SANTISSIMA" citado abaixo) são suficientes e nunca casam por
+  // substring parcial.
+  //
+  // BUG REAL confirmado em produção (2026-12-18, álbum "Clara Kant -
+  // pré-flourish"): a tracklist era a lista EXCLUSIVA de faixas quando
+  // existia, casada por TÍTULO. O jogador renomeou duas faixas já
+  // gravadas ("Kryptonite" -> "Kryptonite (feat. Paul Carter)" e "Last
+  // Days of Our Lives" -> "Last Day of Our Lives (feat. Sophie
+  // Williams)") e elas SUMIRAM do tópico do álbum, mesmo com a coluna
+  // ALBUM (K) da própria faixa continuando a apontar pro álbum: o
+  // título guardado na tracklist (Albuns!M) é só texto e ninguém o
+  // mantinha sincronizado com o novo nome (editController atualiza
+  // Musicas!H, EDIÇÃO CHARTS!B e INFOS MÚSICAS — nunca Albuns!M).
+  // Por isso a pertinência agora é a UNIÃO: a faixa entra se estiver na
+  // tracklist OU se a coluna de álbum dela apontar pro álbum. A
+  // tracklist passou a decidir só a ORDEM (quem não está nela cai na
+  // coluna Ordem global de Musicas, logo abaixo). Nenhum fluxo do app
+  // remove faixa de álbum pela tracklist (mesclarTracklist/
+  // reordenarTracklist NUNCA apagam entrada — ver albumTracklist.ts),
+  // então a união não ressuscita faixa tirada de propósito.
+  const pertencePelasColunasDeAlbum = (s: EmpirePlayCleanItem) => {
+          if (!s.album) return false;
+          const normSongAlbum = normalizeComparison(s.album);
+          if (normSongAlbum === normAlbumTitle) return true;
+          // Falha silenciosa confirmada em 2026-09-18 (álbum SANTISSIMA
+          // da Emma some sem capa nem faixa nenhuma vinculada): a
+          // comparação acima depende de o "Nome" do álbum na aba
+          // Albuns SEMPRE vir digitado como "Artista - Título", igual a
+          // coluna "Album" de cada faixa — nessa linha especificamente
+          // faltava o prefixo do artista (só "SANTISSIMA"), e nenhuma
+          // das faixas ("Emma - SANTISSIMA") batia mais. Compara
+          // também os dois lados SEM o prefixo do artista, pra nunca
+          // mais depender dessa convenção manual de digitação.
+          return (
+            stripArtistPrefixNormalized(normSongAlbum) ===
+            stripArtistPrefixNormalized(normAlbumTitle)
+          );
+  };
+
+  const matchingSongs = songs.filter(
+    (s) =>
+      tracklistPorTitulo.has(normalizeComparison(`${s.artist} - ${s.title}`)) ||
+      pertencePelasColunasDeAlbum(s),
+  );
+
+  // Ordenar faixas pela tracklist do álbum (se houver) ou, em último
+  // caso, pela coluna Ordem global de Musicas.
+  matchingSongs.sort((a, b) => {
+    const daTracklistA = tracklistPorTitulo.get(normalizeComparison(`${a.artist} - ${a.title}`));
+    const daTracklistB = tracklistPorTitulo.get(normalizeComparison(`${b.artist} - ${b.title}`));
+    const orderA = daTracklistA ? daTracklistA.disco * 1000 + daTracklistA.ordem : (a.trackOrder ?? 999);
+    const orderB = daTracklistB ? daTracklistB.disco * 1000 + daTracklistB.ordem : (b.trackOrder ?? 999);
+    return orderA - orderB;
+  });
+
+  const tracks: EmpirePlayCleanAlbumTrack[] = matchingSongs.map((s, songIdx) => {
+    const daTracklist = tracklistPorTitulo.get(normalizeComparison(`${s.artist} - ${s.title}`));
+    return {
+    id: s.id,
+    title: s.title,
+    artist: s.artist || artist,
+    album: displayTitle,
+    trackOrder: daTracklist ? daTracklist.ordem : s.trackOrder || songIdx + 1,
+    disco: daTracklist ? daTracklist.disco : 1,
+    coverUrl: s.coverUrl || coverUrl,
+    audioUrl: s.audioUrl,
+    releaseDate: s.releaseDate,
+    lyrics: s.lyrics,
+    syncedLyrics: s.syncedLyrics,
+    telegramTopicId: s.telegramTopicId,
+    };
+  });
+
+  // Se a própria linha do álbum não tem capa cadastrada, usa a de
+  // alguma faixa vinculada em vez de deixar o álbum sem nenhuma —
+  // mesmo fallback que já existe no sentido inverso (faixa sem capa
+  // própria usa a do álbum).
+  const resolvedCoverUrl = coverUrl || matchingSongs.find((s) => s.coverUrl)?.coverUrl;
+
+  return {
+    // Mesma correção de Musicas/Music Videos: ID real do tópico (e, se
+    // faltar, o Código único — também estável) em vez da posição na
+    // leitura da planilha (que muda sozinha e misturava álbum/
+    // comentários errados quando uma linha era inserida/removida).
+    // O backfill de topicId em forumController.ts já grava o ID de
+    // álbum COM o prefixo "album_" (ex: "album_1789526186644_d1fj53")
+    // — sem essa checagem, prefixava de novo aqui ("album_album_..."),
+    // visível ao vivo na URL do tópico e quebrando qualquer lookup
+    // exato por esse id.
+    id: telegramTopicId?.startsWith("album_")
+      ? telegramTopicId
+      : `album_${telegramTopicId || codigoUnico || `idx${idx + 1}`}`,
+    title: displayTitle,
+    artist,
+    coverUrl: resolvedCoverUrl,
+    releaseDate,
+    releaseDateIso,
+    metacriticAvg,
+    encarte,
+    codigoUnico: codigoUnico || null,
+    tracks,
+  };
+}
+
 /**
  * GET /api/empire-play/albuns
  * Lê a aba Albuns e faz a junção com a aba Musicas onde a coluna ALBUM
@@ -1739,7 +2013,7 @@ export async function getEmpirePlayAlbunsController(): Promise<Response> {
     const albunsRawRowsPromise = linhasDaAbaDeAlbum("Albuns");
     const [albumRecords, songRecords, albunsRawRows] = await Promise.all([
       albunsRawRowsPromise.then((rows) => linhasParaObjetos("Albuns", rows)),
-      sheetsService.readSheetObjects("Musicas"),
+      musicasDoD1OuPlanilha(),
       albunsRawRowsPromise,
     ]);
 
@@ -1760,181 +2034,14 @@ export async function getEmpirePlayAlbunsController(): Promise<Response> {
       if (tituloAlbum && tracklistCell) tracklistRawPorAlbumTitulo.set(tituloAlbum, tracklistCell);
     }
 
-    const albuns: EmpirePlayCleanAlbum[] = albumRecords.map((rec, idx) => {
-      const albumTitle =
-        getValue(rec, ["nome_do_album", "titulo_do_album", "titulo", "album", "nome"]) ||
-        `Álbum ${idx + 1}`;
-      const normAlbumTitle = normalizeComparison(albumTitle);
-
-      // BUG CONFIRMADO em 2026-09-14 (álbum do Wesley pro artista "Max
-      // Gorghan" mostrando "Jogador" como artista): a aba "Albuns" NUNCA
-      // teve coluna própria de artista (act_principal/artista/
-      // nome_do_artista) — esses candidatos sempre falhavam e o código caía
-      // pro fallback "nome_do_criador", que é o nome do JOGADOR humano que
-      // cadastrou o álbum (createAlbumController grava isso em "Nome do
-      // criador"), não o nome do artista fictício. Título do álbum sempre
-      // vem como "Artista - Título" (albumFullTitle em createAlbumController)
-      // — extrai o artista de lá primeiro, que é a fonte de verdade.
-      const dashMatchAlbum = albumTitle.match(/^(.+?)\s[-–—]\s(.+)$/);
-      let artist = dashMatchAlbum
-        ? dashMatchAlbum[1].trim()
-        : getValue(rec, ["act_principal", "artista", "nome_do_artista"]) || "";
-      if (!artist) {
-        artist = getValue(rec, ["nome_do_criador"]) || "";
-      }
-      // Título em destaque só com o nome do álbum, sem repetir o artista
-      // (que já aparece embaixo) — mesmo padrão já usado em Músicas/Vídeos
-      // (buildCleanItem tira o prefixo "Artista - " de lá também).
-      const displayTitle = dashMatchAlbum ? dashMatchAlbum[2].trim() : albumTitle;
-      const coverUrl = getValue(rec, ["capa_do_album", "capa", "thumb", "imagem", "cover_url"]);
-      const releaseDate = getValue(rec, ["data_de_lancamento", "data_lancamento", "data"]);
-      const releaseDateIso = parseDateToIso(releaseDate);
-      const metacriticAvg = getValue(rec, [
-        "metacritic_avg",
-        "metacritic",
-        "media_metacritic",
-        "nota_media",
-      ]);
-      const encarteRaw = getValue(rec, ["encarte"]);
-      const encarte = encarteRaw
-        ? encarteRaw
-            .split(",")
-            .map((u) => u.trim())
-            .filter(Boolean)
-        : [];
-      const codigoUnico = getValue(rec, ["codigo_unico"]);
-      const telegramTopicId = getValue(rec, [
-        "ref_telegram_id",
-        "telegram_topic_id",
-        "id_do_topico",
-        "message_thread_id",
-      ]);
-
-      // Tracklist própria do álbum (Albuns!M) — ver nota acima sobre por
-      // que é lida via leitura bruta, não via readSheetObjects. Quando
-      // existe, ELA decide sozinha quais faixas pertencem a este álbum
-      // (por título) — não mais só Musicas!K/"album" (que só aceita UM
-      // álbum por faixa, e por isso nunca deixaria a MESMA faixa
-      // pertencer a dois álbuns ao mesmo tempo — ex: faixa do TRAINWRECK
-      // original que também entra na Edição de Aniversário como Disco 1).
-      // Sem tracklist ainda gravada (álbum antigo), cai pro fallback de
-      // sempre (K/"album" + Musicas!trackOrder).
-      const tracklistRaw = tracklistRawPorAlbumTitulo.get(normAlbumTitle);
-      const tracklistPorTitulo = new Map<string, { disco: number; ordem: number }>();
-      if (tracklistRaw) {
-        try {
-          const parsed = JSON.parse(tracklistRaw);
-          if (Array.isArray(parsed)) {
-            for (const entry of parsed) {
-              const titulo = normalizeComparison(String(entry?.titulo || ""));
-              if (!titulo) continue;
-              const disco = Number(entry?.disco) > 0 ? Number(entry.disco) : 1;
-              const ordem = Number(entry?.ordem) || 999;
-              tracklistPorTitulo.set(titulo, { disco, ordem });
-            }
-          }
-        } catch {
-          // JSON corrompido/vazio — ignora e cai no fallback abaixo.
-        }
-      }
-
-      // Junção com a aba Musicas — por tracklist (título) quando o álbum
-      // já tem uma, senão pelo fallback antigo por K/"album".
-      // BUG REAL confirmado em produção (2026-11-12, álbuns da Amanda
-      // Brokne: "TRAINWRECK" padrão e "TRAINWRECK (The 13th Anniversary
-      // Edition)"): o fallback `normAlbumTitle.includes(normSongAlbum)`
-      // casava QUALQUER música cujo álbum fosse um PREFIXO de texto do
-      // álbum sendo montado — como o título da edição de aniversário
-      // literalmente começa com o título do álbum padrão ("TRAINWRECK..."),
-      // as 12 faixas antigas (álbum "...TRAINWRECK") entravam de brinde na
-      // tracklist da edição de aniversário também, intercaladas com as 6
-      // faixas novas e duplicando a numeração (1, 1, 2, 2, 3...). Removido
-      // — as duas comparações abaixo (igualdade exata, e igualdade exata
-      // SEM o prefixo do artista dos dois lados, que já cobre o caso real
-      // de "SANTISSIMA" citado abaixo) são suficientes e nunca casam por
-      // substring parcial.
-      const matchingSongs =
-        tracklistPorTitulo.size > 0
-          ? songs.filter((s) =>
-              tracklistPorTitulo.has(normalizeComparison(`${s.artist} - ${s.title}`)),
-            )
-          : songs.filter((s) => {
-              if (!s.album) return false;
-              const normSongAlbum = normalizeComparison(s.album);
-              if (normSongAlbum === normAlbumTitle) return true;
-              // Falha silenciosa confirmada em 2026-09-18 (álbum SANTISSIMA
-              // da Emma some sem capa nem faixa nenhuma vinculada): a
-              // comparação acima depende de o "Nome" do álbum na aba
-              // Albuns SEMPRE vir digitado como "Artista - Título", igual a
-              // coluna "Album" de cada faixa — nessa linha especificamente
-              // faltava o prefixo do artista (só "SANTISSIMA"), e nenhuma
-              // das faixas ("Emma - SANTISSIMA") batia mais. Compara
-              // também os dois lados SEM o prefixo do artista, pra nunca
-              // mais depender dessa convenção manual de digitação.
-              return (
-                stripArtistPrefixNormalized(normSongAlbum) ===
-                stripArtistPrefixNormalized(normAlbumTitle)
-              );
-            });
-
-      // Ordenar faixas pela tracklist do álbum (se houver) ou, em último
-      // caso, pela coluna Ordem global de Musicas.
-      matchingSongs.sort((a, b) => {
-        const daTracklistA = tracklistPorTitulo.get(normalizeComparison(`${a.artist} - ${a.title}`));
-        const daTracklistB = tracklistPorTitulo.get(normalizeComparison(`${b.artist} - ${b.title}`));
-        const orderA = daTracklistA ? daTracklistA.disco * 1000 + daTracklistA.ordem : (a.trackOrder ?? 999);
-        const orderB = daTracklistB ? daTracklistB.disco * 1000 + daTracklistB.ordem : (b.trackOrder ?? 999);
-        return orderA - orderB;
-      });
-
-      const tracks: EmpirePlayCleanAlbumTrack[] = matchingSongs.map((s, songIdx) => {
-        const daTracklist = tracklistPorTitulo.get(normalizeComparison(`${s.artist} - ${s.title}`));
-        return {
-        id: s.id,
-        title: s.title,
-        artist: s.artist || artist,
-        album: displayTitle,
-        trackOrder: daTracklist ? daTracklist.ordem : s.trackOrder || songIdx + 1,
-        disco: daTracklist ? daTracklist.disco : 1,
-        coverUrl: s.coverUrl || coverUrl,
-        audioUrl: s.audioUrl,
-        releaseDate: s.releaseDate,
-        lyrics: s.lyrics,
-        syncedLyrics: s.syncedLyrics,
-        telegramTopicId: s.telegramTopicId,
-        };
-      });
-
-      // Se a própria linha do álbum não tem capa cadastrada, usa a de
-      // alguma faixa vinculada em vez de deixar o álbum sem nenhuma —
-      // mesmo fallback que já existe no sentido inverso (faixa sem capa
-      // própria usa a do álbum).
-      const resolvedCoverUrl = coverUrl || matchingSongs.find((s) => s.coverUrl)?.coverUrl;
-
-      return {
-        // Mesma correção de Musicas/Music Videos: ID real do tópico (e, se
-        // faltar, o Código único — também estável) em vez da posição na
-        // leitura da planilha (que muda sozinha e misturava álbum/
-        // comentários errados quando uma linha era inserida/removida).
-        // O backfill de topicId em forumController.ts já grava o ID de
-        // álbum COM o prefixo "album_" (ex: "album_1789526186644_d1fj53")
-        // — sem essa checagem, prefixava de novo aqui ("album_album_..."),
-        // visível ao vivo na URL do tópico e quebrando qualquer lookup
-        // exato por esse id.
-        id: telegramTopicId?.startsWith("album_")
-          ? telegramTopicId
-          : `album_${telegramTopicId || codigoUnico || `idx${idx + 1}`}`,
-        title: displayTitle,
-        artist,
-        coverUrl: resolvedCoverUrl,
-        releaseDate,
-        releaseDateIso,
-        metacriticAvg,
-        encarte,
-        codigoUnico: codigoUnico || null,
-        tracks,
-      };
-    });
+    const albuns: EmpirePlayCleanAlbum[] = albumRecords.map((rec, idx) =>
+      montarAlbumDoCatalogo(
+        rec,
+        idx,
+        songs,
+        tracklistRawPorAlbumTitulo.get(tituloNormalizadoDoAlbum(rec, idx)),
+      ),
+    );
 
     // Álbuns não tinham NENHUMA ordenação — voltavam na ordem crua da
     // planilha. Mais recente primeiro, igual Músicas/Vídeos.
@@ -1971,48 +2078,150 @@ export async function getEmpirePlayAlbunsController(): Promise<Response> {
 // importam (em paralelo) corta o payload em ~96%. Resultado cacheado por
 // linha (Map), não só o array bruto — cálculo feito uma vez por janela de
 // cache, não a cada chamada.
-let edicaoChartsWeeksMapCache: { expiresAt: number; mapa: Map<string, number> } | null = null;
-export async function getSemanasPorCodigoUnicoEdicaoCharts(codigoUnico: string): Promise<number | null> {
-  const agora = Date.now();
-  if (!edicaoChartsWeeksMapCache || edicaoChartsWeeksMapCache.expiresAt < agora) {
-    const [colF, colBD] = await Promise.all([
-      googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "F2:F5000").catch(() => []),
-      googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "BD2:BD5000").catch(() => []),
-    ]);
-    const mapa = new Map<string, number>();
-    const total = Math.max(colF.length, colBD.length);
-    for (let i = 0; i < total; i++) {
-      const codigo = normalizeComparison(colBD[i]?.[0] || "");
-      const semanas = Number(colF[i]?.[0]);
-      if (codigo && !Number.isNaN(semanas) && colF[i]?.[0]) mapa.set(codigo, semanas);
-    }
-    edicaoChartsWeeksMapCache = { expiresAt: agora + 60_000, mapa };
+/** Chave do mapa "código único -> semanas no chart" (índice em cacheKv.ts). */
+export const CHAVE_CACHE_SEMANAS_EDICAO_CHARTS = "edicaoCharts:semanas-por-codigo";
+
+/** Parte pura: as duas colunas viram o mapa. Exportada pra comparação. */
+export function semanasPorCodigoDeColunas(
+  colF: string[][],
+  colBD: string[][],
+): Record<string, number> {
+  const mapa: Record<string, number> = {};
+  const total = Math.max(colF.length, colBD.length);
+  for (let i = 0; i < total; i++) {
+    const codigo = normalizeComparison(colBD[i]?.[0] || "");
+    const semanas = Number(colF[i]?.[0]);
+    if (codigo && !Number.isNaN(semanas) && colF[i]?.[0]) mapa[codigo] = semanas;
   }
-  return edicaoChartsWeeksMapCache.mapa.get(codigoUnico) ?? null;
+  return mapa;
+}
+
+/**
+ * Semanas no chart de um código único.
+ *
+ * Fase D, D-II (pedido do dono em 08/12: esta rota deu 503 em produção): o
+ * mapa era remontado a cada 60 s por ISOLATE, e cada remontagem custava DUAS
+ * leituras de 5.000 linhas na EDIÇÃO CHARTS. Como o isolate do Worker é
+ * trocado o tempo todo, na prática quase todo tópico aberto pagava as duas.
+ * Agora o mapa PRONTO fica no KV (30 min, vale pra todos os isolates) e
+ * qualquer escrita na aba o esquece na hora (índice DERIVADOS_POR_ABA em
+ * cacheKv.ts, chamado de dentro do googleSheetsService).
+ */
+/**
+ * O selo "semanas no chart" SÓ quando o mapa já está pronto no cache. Montá-lo custa duas leituras de 5.000 linhas na
+ * EDIÇÃO CHARTS — e isso não pode acontecer no caminho de abrir um tópico (dono, 09/12: "e quando carregou,
+ * demorou"). Frio, o tópico abre sem o selo; o mapa é enchido pelas telas que vivem dele (home, lista de músicas).
+ */
+export async function semanasSeMapaQuente(codigoUnico: string): Promise<number | null> {
+  const mapa = await lerSeTiver<Record<string, number>>(CHAVE_CACHE_SEMANAS_EDICAO_CHARTS);
+  const valor = mapa?.[codigoUnico];
+  return valor === undefined ? null : valor;
+}
+
+/** Chave do mapa de semanas de ÁLBUM (EDIÇÃO CHARTS ÁLBUMS), compartilhado no KV. */
+export const CHAVE_CACHE_SEMANAS_ALBUNS = "forum:semanas-albuns";
+
+export interface MapaSemanasAlbuns {
+  /** [Código único normalizado, semanas] — EDIÇÃO CHARTS ÁLBUMS R x C. */
+  porCodigo: [string, number][];
+  /** [Nome do álbum normalizado, semanas] — coluna D, só para o cruzamento de reserva. */
+  porTitulo: [string, number][];
+}
+
+/**
+ * Semanas no chart de cada álbum, do jeito que o tópico precisa cruzar
+ * (código único primeiro, título como reserva). Listas, e não um objeto, para
+ * o cruzamento por título continuar sendo o MESMO de antes (compara com
+ * `endsWith` e sem o prefixo do artista, ver o bug do SANTISSIMA).
+ *
+ * EDIÇÃO CHARTS ÁLBUMS fica fora do "D1 primeiro" (tem coluna calculada por
+ * fórmula lá dentro — spec 2026-11-18 e CLAUDE.md), então aqui a defesa é
+ * cache compartilhado + prazo em quem chama, nunca leitura no caminho do
+ * pedido sem rede de proteção.
+ */
+export async function mapaSemanasDeAlbuns(): Promise<MapaSemanasAlbuns> {
+  return lerOuMontar<MapaSemanasAlbuns>(CHAVE_CACHE_SEMANAS_ALBUNS, TTL_CACHE_COMPARTILHADO_S, async () => {
+    // Só C (semanas), D (nome) e R (código único) importam — por isso duas
+    // leituras estreitas em vez de "A2:R5000" (mesma economia de
+    // getSemanasPorCodigoUnicoEdicaoCharts).
+    const [colAD, colR] = await Promise.all([
+      googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "A2:D5000").catch(() => [] as string[][]),
+      googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "R2:R5000").catch(() => [] as string[][]),
+    ]);
+    const porCodigo: [string, number][] = [];
+    const porTitulo: [string, number][] = [];
+    for (let i = 0; i < Math.max(colAD.length, colR.length); i++) {
+      const bruto = colAD[i]?.[2] || "";
+      const semanas = Number(bruto);
+      if (!bruto || Number.isNaN(semanas)) continue;
+      const codigo = normalizeComparison(colR[i]?.[0] || "");
+      if (codigo) porCodigo.push([codigo, semanas]);
+      const titulo = normalizeComparison(colAD[i]?.[3] || "");
+      if (titulo) porTitulo.push([titulo, semanas]);
+    }
+    return { porCodigo, porTitulo };
+  }).catch(() => ({ porCodigo: [], porTitulo: [] }));
+}
+
+export async function getSemanasPorCodigoUnicoEdicaoCharts(codigoUnico: string): Promise<number | null> {
+  const mapa = await lerOuMontar(
+    CHAVE_CACHE_SEMANAS_EDICAO_CHARTS,
+    TTL_CACHE_COMPARTILHADO_S,
+    async () => {
+      const [colF, colBD] = await Promise.all([
+        googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "F2:F5000").catch(() => []),
+        googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "BD2:BD5000").catch(() => []),
+      ]);
+      return semanasPorCodigoDeColunas(colF, colBD);
+    },
+  ).catch(() => ({}) as Record<string, number>);
+  const valor = mapa[codigoUnico];
+  return valor === undefined ? null : valor;
+}
+
+/** Qual tópico o pedido quer (rota, query ou caminho) — mesma leitura usada pelo cache de borda e pela montagem. */
+export function alvoDoPedidoDeTopico(
+  request: Request,
+  routeParams?: { tipo?: string; topicId?: string },
+): { tipo: string; topicId: string } {
+  const url = new URL(request.url);
+  let tipo = (routeParams?.tipo || url.searchParams.get("tipo") || "musicas").toLowerCase();
+  let topicId = routeParams?.topicId || url.searchParams.get("topicId") || url.searchParams.get("id") || "";
+  if (!topicId && url.pathname.includes("/api/empire-play/forum/")) {
+    const parts = url.pathname.split("/api/empire-play/forum/")[1]?.split("/").filter(Boolean);
+    if (parts && parts.length >= 2) {
+      tipo = parts[0].toLowerCase();
+      topicId = parts[1];
+    } else if (parts && parts.length === 1) {
+      topicId = parts[0];
+    }
+  }
+  return { tipo, topicId };
 }
 
 /**
  * GET /api/empire-play/forum/:tipo/:topicId
+ *
+ * A resposta é igual pra todo mundo, então ela fica 20 s no cache da BORDA (ver cacheRespostaTopico): o primeiro
+ * jogador que abre o tópico paga a montagem (D1, que responde de outra região), os seguintes recebem pronto.
  */
 export async function getEmpirePlayForumTopicController(
   request: Request,
   routeParams?: { tipo?: string; topicId?: string },
 ): Promise<Response> {
+  const alvo = alvoDoPedidoDeTopico(request, routeParams);
+  const guardada = await respostaGuardadaDoTopico(alvo.tipo, alvo.topicId);
+  if (guardada) return guardada;
+  const montada = await montarRespostaDoTopico(request, routeParams);
+  return guardarRespostaDoTopico(alvo.tipo, alvo.topicId, montada);
+}
+
+async function montarRespostaDoTopico(
+  request: Request,
+  routeParams?: { tipo?: string; topicId?: string },
+): Promise<Response> {
   const url = new URL(request.url);
-
-  let tipoParam = (routeParams?.tipo || url.searchParams.get("tipo") || "musicas").toLowerCase();
-  let topicIdParam =
-    routeParams?.topicId || url.searchParams.get("topicId") || url.searchParams.get("id") || "";
-
-  if (!topicIdParam && url.pathname.includes("/api/empire-play/forum/")) {
-    const parts = url.pathname.split("/api/empire-play/forum/")[1]?.split("/").filter(Boolean);
-    if (parts && parts.length >= 2) {
-      tipoParam = parts[0].toLowerCase();
-      topicIdParam = parts[1];
-    } else if (parts && parts.length === 1) {
-      topicIdParam = parts[0];
-    }
-  }
+  let { tipo: tipoParam, topicId: topicIdParam } = alvoDoPedidoDeTopico(request, routeParams);
 
   let sheetMedia = "Musicas";
   let sheetComments = "Comentarios_Musicas";
@@ -2082,50 +2291,114 @@ export async function getEmpirePlayForumTopicController(
     try {
       const db = getCatalogoDb();
       if (db && topicIdParam) {
-        const musicaRowResult = await db
-          .prepare("SELECT * FROM musicas WHERE id_topico = ?")
-          .bind(topicIdParam)
-          .all<MusicaD1Row>();
-        const musicaRow = musicaRowResult.results?.[0];
+        // UMA ida e volta ao D1 pra tudo que ele sabe (a música E as linhas de comentário do tópico), e as leituras
+        // de KV correndo ao lado. Antes eram SEIS idas em fila (D1, D1, KV, KV, D1, KV): o D1 mora numa região só
+        // (os EUA) e cada ida custa ~150 ms daqui, ou seja, quase um segundo de espera antes do primeiro pixel —
+        // era o que sobrava da lentidão depois das correções de 09/12.
+        // A aba de comentário já é "D1 PRIMEIRO" (fases 2 e 3 da spec 2026-11-18)? Então o comentário é GRAVADO no
+        // D1 e a planilha só recebe backup: a lista do D1 é a lista, completa por construção. Cai fora tudo que
+        // existia só porque o D1 era cópia atrasada da planilha — a marca de confiança do espelho e a marca de
+        // "tópico com comentário que não entrou no D1" (duas leituras de KV por tópico aberto, a menos).
+        const comentariosNoD1 = await abaEhD1Primeiro("Comentarios_Musicas");
+        // O app pede o tópico pelo `id` do item, que carrega o prefixo do tipo
+        // ("musicas_musica_123..."); o `id_topico` guardado não tem prefixo.
+        // Sem aceitar as duas formas a música não é achada, o tópico inteiro
+        // cai no caminho normal (5 abas INTEIRAS) e, desde que essas abas
+        // vieram para o D1, a requisição morre de CPU — 503 na tela, com a
+        // prévia sem áudio e "não deu para carregar os comentários" (11/12).
+        // topicoVideoRapido já fazia isso com "videos_".
+        const candidatosTopico = candidatosDoTopico(topicIdParam, "musicas");
+        const [doD1, confiaNoEspelho, fotos, topicoSuspeito] = await Promise.all([
+          db
+            .batch([
+              db
+                .prepare(
+                  `SELECT * FROM musicas WHERE id_topico IN (${candidatosTopico.map(() => "?").join(", ")})`,
+                )
+                .bind(...candidatosTopico),
+              prepararLinhasPorChave(db as never, "Comentarios_Musicas", candidatosTopico, comentariosNoD1),
+            ] as never)
+            .catch(() => null),
+          comentariosNoD1 ? Promise.resolve(true) : comPrazo(espelhoDeComentariosCompleto("musica"), 500, false),
+          comPrazo(fotosSeMapaQuente(), 400, new Map<string, string>()),
+          // Algum comentário desse tópico não entrou no D1 (ver forumD1Incompleto.ts) — lê da planilha, que tem todos.
+          comentariosNoD1 ? Promise.resolve(false) : comPrazo(topicoD1Incompleto("musica", topicIdParam), 500, true),
+        ]);
+        const resultados = (doD1 || []) as { results?: unknown[] }[];
+        const musicaRow = resultados[0]?.results?.[0] as MusicaD1Row | undefined;
+        const linhasDoEspelho = (resultados[1]?.results || []) as LinhaEspelho[];
         // Identidade no Fórum = o TÓPICO da música (cada versão tem o seu; o
         // código único se repete entre versões — Bad Friend x Bad Friend
         // (Live at Grammys), 2026-11-18). Só usa o atalho se TODO comentário
         // desse código já tem o tópico preenchido; senão, caminho normal.
-        const comentariosSemTopico = musicaRow?.codigo_unico
-          ? Number(
-              (
-                await db
+        // Só é perguntado quando o espelho NÃO serve (abaixo): uma ida a menos no caminho normal.
+        const contarComentariosSemTopico = async () =>
+          musicaRow?.codigo_unico
+            ? await comPrazo(
+                db
                   .prepare("SELECT count(*) AS n FROM comentarios_musicas WHERE musica_id = ? AND coalesce(id_topico, '') = ''")
                   .bind(musicaRow.codigo_unico)
                   .all<{ n: number }>()
-              ).results?.[0]?.n ?? 0,
-            )
-          : 1;
-        if (musicaRow?.codigo_unico && musicaRow.id_topico && comentariosSemTopico === 0) {
-          const comentariosResult = await db
-            .prepare(
-              "SELECT * FROM comentarios_musicas WHERE id_topico = ? ORDER BY id ASC",
-            )
-            .bind(musicaRow.id_topico)
-            .all<{
-              id: number;
-              jogador_id: string | null;
-              jogador_nome: string | null;
-              comentario: string;
-              reacoes_json: string | null;
-              data_hora: string | null;
-              reply_to: number | null;
-            }>();
-          const linhasD1 = comentariosResult.results || [];
-          if (linhasD1.length > 0) {
-            const rawMediaRapido = musicaD1RowToSheetRecord(musicaRow);
+                  .then((r) => Number(r.results?.[0]?.n ?? 0)),
+                800,
+                1,
+              )
+            : 1;
+        // A MÍDIA (título, capa, áudio, letra) sai do D1 sempre que a linha existe — ela não depende de comentário
+        // nenhum. Antes, um tópico que não passasse nas condições abaixo caía inteiro no caminho da planilha (5 abas
+        // INTEIRAS), e aí nem a música vinha: foi o que o dono viu em 09/12 ("tá faltando letra, áudio, comentários"
+        // num lançamento do dia, sem comentário nenhum) — a abertura estourava o tempo limite e a tela ficava só com
+        // a prévia da lista. Os comentários continuam com a regra conservadora de sempre: só vêm do D1 quando dá pra
+        // confiar; quando não dá, a resposta sai SEM a marca `fonte` e o app busca a lista na reserva, que lê a aba
+        // daquele tipo (uma só, com cache de 15 s) — nunca mais as abas legadas.
+        const mediaDoD1 = !!musicaRow?.id_topico;
+        if (mediaDoD1) {
+          type LinhaComentarioD1 = {
+            id: number;
+            jogador_id: string | null;
+            jogador_nome: string | null;
+            comentario: string;
+            reacoes_json: string | null;
+            data_hora: string | null;
+            reply_to: number | null;
+          };
+          // PRIMEIRO o espelho da aba (abas_espelho), que já veio na mesma ida ao D1: cópia fiel da planilha, linha
+          // a linha, ressincronizada a cada escrita. Ele responde a lista INTEIRA do tópico — com o número da linha
+          // de verdade, então reagir e editar funcionam. A tabela antiga `comentarios_musicas` (abaixo) só recebeu
+          // comentários NOVOS desde 10/2026, nunca edição nem exclusão: por isso jamais bate com a planilha e nunca
+          // podia se dizer completa, o que obrigava o app a fazer um SEGUNDO pedido em todo tópico aberto.
+          const doEspelho =
+            !topicoSuspeito && confiaNoEspelho && linhasDoEspelho.length
+              ? comentariosDasLinhasDoEspelho("musica", linhasDoEspelho, fotos)
+              : null;
+          const comentariosDoD1 =
+            !doEspelho && !!musicaRow?.codigo_unico && !topicoSuspeito && (await contarComentariosSemTopico()) === 0;
+          const linhasD1: LinhaComentarioD1[] = comentariosDoD1
+            ? (
+                await db
+                  .prepare("SELECT * FROM comentarios_musicas WHERE id_topico = ? ORDER BY id ASC")
+                  .bind(musicaRow!.id_topico)
+                  .all<LinhaComentarioD1>()
+              ).results || []
+            : [];
+          // A lista só pode ser dada como COMPLETA (`fonte: "d1"`) quando tem linha, ou quando o espelho da aba está
+          // em dia (contagem igual à da planilha, uma leitura de coluna A por 10 min — ver
+          // espelhoComentariosCompleto). Sem isso ela vai do mesmo jeito, mas sem a marca: o app pede a reserva.
+          const listaCompleta = doEspelho
+            ? true
+            : comentariosDoD1 && (linhasD1.length > 0 || confiaNoEspelho);
+          {
+            const rawMediaRapido = musicaD1RowToSheetRecord(musicaRow!);
             const mediaItemRapido = buildCleanItem("Musicas", rawMediaRapido, 0);
-            const semanasRapido = await getSemanasPorCodigoUnicoEdicaoCharts(
-              normalizeComparison(musicaRow.codigo_unico),
-            );
+            // Selo de "semanas no chart": é enfeite, não pode segurar a página. Se o mapa não estiver quente no KV,
+            // montá-lo custa duas leituras de 5.000 linhas na EDIÇÃO CHARTS — com 1,5 s de paciência, a música abre
+            // sem o selo e o selo aparece na próxima abertura.
+            const semanasRapido = musicaRow!.codigo_unico
+              ? await comPrazo(semanasSeMapaQuente(normalizeComparison(musicaRow!.codigo_unico)), 400, null)
+              : null;
             if (semanasRapido !== null) mediaItemRapido.semanasNoChart = semanasRapido;
-            mediaItemRapido.topicId = topicIdParam;
-            const commentsRapido = linhasD1.map((row) => {
+            mediaItemRapido.topicId = musicaRow!.id_topico || topicIdParam;
+            const commentsRapido: unknown[] = doEspelho ?? linhasD1.map((row) => {
               let reactions: Record<string, string[]> = {};
               try {
                 if (row.reacoes_json) reactions = JSON.parse(row.reacoes_json);
@@ -2151,13 +2424,13 @@ export async function getEmpirePlayForumTopicController(
                 replyTo: row.reply_to ? `d1_comment_${row.reply_to}` : "",
               };
             });
-            return new Response(
-              JSON.stringify({
-                success: true,
-                data: { media: mediaItemRapido, comments: commentsRapido },
-              }),
-              { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
-            );
+            // `respostaDeTopicoPronta`: veio do D1, está inteira — só por isso pode ficar guardada na borda.
+            // `fonte: "d1"` = a lista de comentários está COMPLETA, inclusive quando está vazia; o app usa isso pra
+            // não pedir a reserva (/api/forum/comments).
+            return respostaDeTopicoPronta({
+              success: true,
+              data: { media: mediaItemRapido, comments: commentsRapido, ...(listaCompleta ? { fonte: "d1" } : {}) },
+            });
           }
         }
       }
@@ -2172,10 +2445,7 @@ export async function getEmpirePlayForumTopicController(
     try {
       const rapido = await topicoVideoRapido(topicIdParam, replyToColumnKey);
       if (rapido) {
-        return new Response(JSON.stringify({ success: true, data: rapido }), {
-          status: 200,
-          headers: { "Content-Type": "application/json; charset=utf-8" },
-        });
+        return respostaDeTopicoPronta({ success: true, data: { ...rapido, fonte: "d1" } });
       }
     } catch (err) {
       console.warn("[getEmpirePlayForumTopicController] Falha no caminho rápido de vídeo (D1), caindo pro normal:", err);
@@ -2200,7 +2470,17 @@ export async function getEmpirePlayForumTopicController(
   // atalho (tabela antiga, só recebia comentário NOVO — edição, reação e
   // exclusão nunca chegavam) fica de fora: o caminho normal abaixo já lê
   // álbum e comentários do espelho completo no D1.
-  if (sheetIdLabel === "Album" && topicIdParam && !(await leituraAlbunsD1Ativa())) {
+  if (
+    sheetIdLabel === "Album" &&
+    topicIdParam &&
+    !(await leituraAlbunsD1Ativa()) &&
+    // Aba "D1 primeiro": o caminho normal abaixo já lê álbum e comentários da
+    // planilha virtual (a verdade). Este atalho usa a tabela antiga
+    // `comentarios_albuns`, que só recebia comentário NOVO — serviria lista
+    // velha.
+    !(await abaEhD1Primeiro("Comentarios_Albuns")) &&
+    !(await topicoD1Incompleto("album", topicIdParam))
+  ) {
     try {
       const db = getCatalogoDb();
       if (db) {
@@ -2218,7 +2498,12 @@ export async function getEmpirePlayForumTopicController(
           }>();
         const linhasD1 = comentariosResult.results || [];
         if (linhasD1.length > 0) {
-          const albunsRecords = await sheetsService.readSheetObjects("Albuns").catch(() => []);
+          // Fase D: era `readSheetObjects("Albuns")`, a aba INTEIRA da planilha,
+          // dentro do caminho RÁPIDO (o que já tinha os comentários no D1) —
+          // justamente o caminho que não devia tocar o Google. `lerAlbunsComoObjetos`
+          // usa o espelho do D1 quando a chave "albuns:leitura-d1" está ligada e
+          // cai na planilha quando não está, com as MESMAS linhas.
+          const albunsRecords = await lerAlbunsComoObjetos().catch(() => []);
           const targetIdx = albunsRecords.findIndex((rec, idx) => {
             const item = buildCleanItem("Album", rec, idx);
             const recTopicId =
@@ -2266,13 +2551,11 @@ export async function getEmpirePlayForumTopicController(
                 replyTo: row.reply_to ? `d1_comment_${row.reply_to}` : "",
               };
             });
-            return new Response(
-              JSON.stringify({
-                success: true,
-                data: { media: mediaItemRapido, comments: commentsRapido },
-              }),
-              { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
-            );
+            return respostaDeTopicoPronta({
+              success: true,
+              // `fonte: "d1"` = lista de comentários COMPLETA; e, vindo do D1, a resposta pode ficar guardada.
+              data: { media: mediaItemRapido, comments: commentsRapido, fonte: "d1" },
+            });
           }
         }
       }
@@ -2295,13 +2578,18 @@ export async function getEmpirePlayForumTopicController(
     // tempo todo. Ler do D1 primeiro (com fallback pra Sheets se o
     // binding não estiver disponível) fecha essa lacuna: qualquer
     // divergência Sheets-vs-D1 futura não derruba mais o tópico inteiro.
+    // Álbum: as linhas CRUAS servem pra duas coisas — virar objetos (como sempre) e achar a
+    // tracklist do álbum em Albuns!M, que não tem cabeçalho e por isso não sobrevive a
+    // `readSheetObjects` (é a mesma leitura bruta que a listagem faz). Uma leitura só.
+    const albunsRawRowsPromise: Promise<string[][]> | null =
+      sheetMedia === "Albuns" ? linhasDaAbaDeAlbum("Albuns").catch(() => [] as string[][]) : null;
     const mediaRecordsPromise =
       sheetMedia === "Musicas"
         ? readMusicasFromD1().then((d1) => d1 ?? sheetsService.readSheetObjects(sheetMedia).catch(() => []))
         : sheetMedia === "Music Videos"
           ? lerMusicVideosComoObjetos().catch(() => [])
-          : sheetMedia === "Albuns"
-            ? lerAlbunsComoObjetos().catch(() => [])
+          : albunsRawRowsPromise
+            ? albunsRawRowsPromise.then((rows) => linhasParaObjetos("Albuns", rows))
             : sheetsService.readSheetObjects(sheetMedia).catch(() => []);
 
     // Comentarios_MV pode vir só com os candidatos do tópico (ver
@@ -2312,14 +2600,16 @@ export async function getEmpirePlayForumTopicController(
     // Álbum com a leitura pelo D1 ligada: as 3 abas LEGADAS ficam de fora
     // (era o que deixava o tópico lento) — antes de ligar,
     // /admin/comparar-albuns-d1 prova que elas não têm comentário de álbum.
-    const pularLegado = sheetComments === "Comentarios_Albuns" && (await leituraAlbunsD1Ativa());
+    const pularLegado =
+      sheetComments === "Comentarios_Albuns" &&
+      ((await leituraAlbunsD1Ativa()) || (await abaEhD1Primeiro("Comentarios_Albuns")));
     const [
       mediaRecords,
       commentRecordsWithRowInicial,
       genericComments,
       empireComments,
       topicCommentsSheet,
-      usuariosRecords,
+      fotoPorJogadorId,
     ] = await Promise.all([
       mediaRecordsPromise,
       sheetComments === "Comentarios_MV"
@@ -2327,36 +2617,36 @@ export async function getEmpirePlayForumTopicController(
         : sheetComments === "Comentarios_Albuns"
           ? comentariosDeAlbumParaTopico([normalizeComparison(topicIdParam)], estadoComentariosPorTopico)
           : readSheetObjectsWithRowIndex(sheetComments),
-      // Abas de fallback LEGADAS (não é onde comentário novo de verdade
-      // entra — isso é sempre em sheetComments, lido ao vivo acima, sem
-      // cache) — cache curto só reduz o custo de CPU/tempo por request sem
-      // atrasar comentário real nenhum.
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : cachedRead("forum:comentarios-legado", 60_000, () =>
+      // Abas de fallback LEGADAS (não é onde comentário novo de verdade entra —
+      // isso é sempre em sheetComments, lido ao vivo acima, sem cache).
+      //
+      // Fase D, D-II: NADA no backend escreve nessas três abas (conferido por
+      // busca: só aparecem em leitura), então o conteúdo delas só muda se o dono
+      // editar a planilha à mão. O cache era de 60 s por ISOLATE, ou seja todo
+      // isolate novo pagava as três leituras de novo a cada tópico aberto.
+      // Agora o valor pronto fica no KV (30 min, vale para todos os isolates).
+      // Elas NÃO são puladas: um comentário antigo de verdade não pode
+      // desaparecer da tela só para a tela abrir mais rápido.
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:comentarios-legado", TTL_CACHE_COMPARTILHADO_S, () =>
         sheetsService.readSheetObjects("Comentarios"),
       ).catch(() => [])),
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : cachedRead("forum:comentarios-empireplay-legado", 60_000, () =>
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:comentarios-empireplay-legado", TTL_CACHE_COMPARTILHADO_S, () =>
         sheetsService.readSheetObjects("Comentarios_EmpirePlay"),
       ).catch(() => [])),
-      (pularLegado ? Promise.resolve([] as SheetRecord[]) : cachedRead("forum:topicos-empireplay-legado", 60_000, () =>
+      (pularLegado ? Promise.resolve([] as SheetRecord[]) : lerOuMontar("forum:topicos-empireplay-legado", TTL_CACHE_COMPARTILHADO_S, () =>
         sheetsService.readSheetObjects("Topicos_EmpirePlay"),
       ).catch(() => [])),
       // Foto de perfil de quem comentou (config padrão de imagem da conta,
-      // não a foto do artista) — cacheada porque é a aba inteira de
-      // usuários, lida de novo a cada tópico de fórum aberto senão. TTL
-      // curto (20s, não os 120s do resto deste arquivo) — essa é
-      // especificamente a leitura que decide a foto mostrada nos
-      // comentários; um TTL longo aqui fazia o upload de foto parecer
-      // "não refletir" por até 2 minutos depois de salvo.
-      cachedRead("forum:usuarios_fotos", 20_000, () =>
-        googleSheetsService.usuarios.readSheetObjects("Usuários"),
-      ).catch(() => []),
+      // não a foto do artista). Fase D, Task 3: era a aba `Usuários` INTEIRA
+      // lida a cada tópico aberto, com cache de 20 s próprio daqui — e havia
+      // outras duas cópias do mesmo mapa em outros dois arquivos, cada uma com
+      // o seu cache (ou nenhum). Agora é UM mapa só (`fotoPerfilPorId.ts`), 10
+      // min, e quem troca a própria foto invalida o mapa na hora — que era
+      // justamente o motivo do TTL curto aqui (ver histórico: TTL longo fazia
+      // o upload parecer "não refletir"). Quem troca vê na hora; para os
+      // outros jogadores a foto nova aparece em até 10 min.
+      fotosPorJogadorId(),
     ]);
-    const fotoPorJogadorId = new Map<string, string>();
-    for (const u of usuariosRecords as SheetRecord[]) {
-      const id = getValue(u, ["id"]);
-      const foto = getValue(u, ["foto_do_perfil"]);
-      if (id && foto) fotoPorJogadorId.set(id, foto);
-    }
 
     // Marca cada registro da aba de comentários principal com sua linha real
     // na planilha (__rowIndex) — é isso que permite reagir com emoji direto
@@ -2408,7 +2698,33 @@ export async function getEmpirePlayForumTopicController(
     }
 
     const rawMedia = mediaRecords[targetMediaIndex];
-    const mediaItem = rawMedia ? buildCleanItem(sheetIdLabel, rawMedia, targetMediaIndex) : null;
+    let mediaItem: (EmpirePlayCleanItem & Partial<EmpirePlayCleanAlbum>) | null = rawMedia
+      ? buildCleanItem(sheetIdLabel, rawMedia, targetMediaIndex)
+      : null;
+
+    // ÁLBUM: a página do lançamento precisa das FAIXAS, do encarte e do artista de verdade.
+    // `buildCleanItem` não cruza a aba Musicas e, pra álbum, cai no "Nome do criador" (o JOGADOR
+    // que cadastrou) — por isso o álbum abria sem faixa nenhuma e assinado pelo jogador no Beta
+    // (relato do dono, 2026-12-09). Monta aqui o MESMO álbum da listagem. Só depois de ACHAR o
+    // álbum: id que não existe já respondeu 404 acima e não paga a leitura de `musicas`.
+    if (mediaItem && rawMedia && sheetIdLabel === "Album") {
+      const [musicasRecords, albunsRawRows] = await Promise.all([
+        musicasDoD1OuPlanilha().catch(() => [] as SheetRecord[]),
+        albunsRawRowsPromise ?? Promise.resolve([] as string[][]),
+      ]);
+      const songs = musicasRecords.map((rec, i) => buildCleanItem("Musicas", rec, i));
+      const normTitulo = tituloNormalizadoDoAlbum(rawMedia, targetMediaIndex);
+      const tracklistRaw = albunsRawRows
+        .slice(1)
+        .find((row) => normalizeComparison(row[6] || "") === normTitulo)?.[12]
+        ?.trim();
+      // Espalha por cima: o que o álbum montado não tem (telegramTopicId, type…) continua
+      // vindo do item de sempre, e o resto da rota (semanas, topicId) segue igual.
+      mediaItem = {
+        ...mediaItem,
+        ...montarAlbumDoCatalogo(rawMedia, targetMediaIndex, songs, tracklistRaw || undefined),
+      };
+    }
 
     // Semanas no chart — fonte de verdade é a aba de EDIÇÃO (EDIÇÃO CHARTS/
     // EDIÇÃO CHARTS ÁLBUMS), não a cópia em Musicas!L/Albuns: é lá que a
@@ -2479,26 +2795,17 @@ export async function getEmpirePlayForumTopicController(
       // em paralelo, remontando as colunas que o resto do bloco já espera
       // nos mesmos índices (row[2], row[3], row[17]).
       const codigoUnico = normalizeComparison(getValue(rawMedia, ["codigo_unico"]) || "");
-      const [colAD, colR] = await cachedRead("forum:edicao-charts-albuns", 60_000, () =>
-        Promise.all([
-          googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "A2:D5000"),
-          googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS ÁLBUMS", "R2:R5000"),
-        ]),
-      ).catch(() => [[], []]);
-      const edicaoAlbunsRows: string[][] = [];
-      const totalAlbuns = Math.max(colAD.length, colR.length);
-      for (let i = 0; i < totalAlbuns; i++) {
-        const row: string[] = [];
-        row[2] = colAD[i]?.[2] || "";
-        row[3] = colAD[i]?.[3] || "";
-        row[17] = colR[i]?.[0] || "";
-        edicaoAlbunsRows.push(row);
-      }
-      if (codigoUnico) {
-        for (const row of edicaoAlbunsRows) {
-          if (normalizeComparison(row[17] || "") === codigoUnico) {
-            const semanas = Number(row[2]);
-            if (!Number.isNaN(semanas) && row[2]) mediaItem.semanasNoChart = semanas;
+      // O selo de semanas é ENFEITE: não pode fazer a página do álbum esperar
+      // o Google (regra do comPrazo). O mapa fica 30 min no KV, compartilhado
+      // por todos os servidores — antes era um cache de 60 s POR ISOLATE, ou
+      // seja, servidor novo lia a EDIÇÃO CHARTS ÁLBUMS de novo no meio do
+      // pedido. Sem mapa quente a tempo, o álbum abre sem o selo e o selo
+      // aparece na próxima abertura.
+      const mapaSemanas = await comPrazo(mapaSemanasDeAlbuns(), 1_500, null);
+      if (codigoUnico && mapaSemanas) {
+        for (const [cod, semanas] of mapaSemanas.porCodigo) {
+          if (cod === codigoUnico) {
+            mediaItem.semanasNoChart = semanas;
             break;
           }
         }
@@ -2512,8 +2819,7 @@ export async function getEmpirePlayForumTopicController(
         // cruzamento de faixa/álbum.
         const alvoTitulo = normalizeComparison(mediaItem.title || "");
         const alvoTituloSemArtista = stripArtistPrefixNormalized(alvoTitulo);
-        for (const row of edicaoAlbunsRows) {
-          const nomeAlbum = normalizeComparison(row[3] || "");
+        for (const [nomeAlbum, semanas] of mapaSemanas?.porTitulo || []) {
           const nomeAlbumSemArtista = stripArtistPrefixNormalized(nomeAlbum);
           if (
             nomeAlbum &&
@@ -2522,8 +2828,7 @@ export async function getEmpirePlayForumTopicController(
               nomeAlbum.endsWith(alvoTitulo) ||
               nomeAlbumSemArtista === alvoTituloSemArtista)
           ) {
-            const semanas = Number(row[2]);
-            if (!Number.isNaN(semanas) && row[2]) mediaItem.semanasNoChart = semanas;
+            mediaItem.semanasNoChart = semanas;
             break;
           }
         }

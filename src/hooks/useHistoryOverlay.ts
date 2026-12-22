@@ -22,6 +22,31 @@ function obterDesmontador() {
   return desmontador;
 }
 
+// Camadas abertas agora, na ordem em que abriram (para `fecharCamadasEDepois`).
+const abertas: { marca: string; fechar: (depois?: unknown) => void }[] = [];
+
+/** Há alguma camada `useHistoryOverlay` aberta. */
+export function haCamadaAberta(): boolean {
+  return abertas.length > 0;
+}
+
+/**
+ * Para navegação que fica visível AO LADO de uma camada (barra lateral e
+ * trilho do Beta com o "Tocando agora" aberto): fecha todas as camadas abertas
+ * no mesmo toque (um único go(-n), ver `criarDesmontador`) e só roda `depois`
+ * (a navegação) quando a entrada da primeira delas saiu do histórico — o mesmo
+ * contrato de `fechar(depois)`. Sem camada aberta, roda `depois` na hora.
+ */
+export function fecharCamadasEDepois(depois: () => void): void {
+  if (abertas.length === 0) {
+    depois();
+    return;
+  }
+  const [base, ...acima] = abertas;
+  for (const c of acima.reverse()) c.fechar();
+  base.fechar(depois);
+}
+
 /**
  * Camada por cima de outra tela: o "voltar" do celular/navegador fecha só
  * esta camada. Ao abrir empurra uma entrada própria no histórico; fecha no
@@ -58,6 +83,7 @@ export function useHistoryOverlay(
 ): { fechar: (depois?: unknown) => void } {
   const aoFecharRef = useRef(aoFechar);
   const marcaRef = useRef<string | null>(null);
+  const fecharRef = useRef<(depois?: unknown) => void>(() => {});
   useEfeitoIsomorfico(() => {
     aoFecharRef.current = aoFechar;
   });
@@ -68,6 +94,8 @@ export function useHistoryOverlay(
     marcaRef.current = marca;
     let fechadoPeloVoltar = false;
     abrirCamada(window.history, marca, obterDesmontador());
+    const registro = { marca, fechar: (d?: unknown) => fecharRef.current(d) };
+    abertas.push(registro);
 
     const onPopState = () => {
       if (!deveFecharNoPopstate(window.history.state, marca)) return;
@@ -78,6 +106,8 @@ export function useHistoryOverlay(
 
     return () => {
       window.removeEventListener("popstate", onPopState);
+      const i = abertas.indexOf(registro);
+      if (i >= 0) abertas.splice(i, 1);
       if (marcaRef.current === marca) marcaRef.current = null;
       obterDesmontador().desmontar(marca, fechadoPeloVoltar);
     };
@@ -114,5 +144,6 @@ export function useHistoryOverlay(
     }
     aoFecharRef.current();
   }, []);
+  fecharRef.current = fechar;
   return { fechar };
 }

@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { BackButton } from "@/components/BackButton";
+import { useBeta } from "@/hooks/useBeta";
+import { EntradaEmpilhada } from "@/components/Casca/EntradaEmpilhada";
 import {
   ChevronLeft,
   Info,
@@ -15,7 +18,36 @@ export const Route = createFileRoute("/tutorial")({
   component: TutorialPage,
 });
 
+// Como usar do Beta: pedaço separado (com os dois .md), baixado só por quem está nele.
+const TutorialBeta = lazy(() => import("@/components/Tutorial/TutorialBeta").then((m) => ({ default: m.TutorialBeta })));
+
+/** Enquanto o Como usar carrega: o esqueleto da tela (link, escolha de versão e temas). */
+function EsqueletoTutorial() {
+  return (
+    <div aria-hidden="true" className="w-full min-w-0 space-y-2 pt-3">
+      <div className="mx-4 h-5 w-44 rounded-md bg-superficie-1 animate-pulse" />
+      <div className="mx-4 !mt-4 h-10 rounded-[12px] bg-superficie-1 animate-pulse" />
+      <div className="mx-4 !mt-4 !mb-4 h-4 w-64 max-w-[80%] rounded-md bg-superficie-1 animate-pulse" />
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="mx-4 h-12 rounded-[18px] bg-superficie-1 animate-pulse" />
+      ))}
+    </div>
+  );
+}
+
+// A versão anterior continua com a página de hoje (P3); o Beta monta o Como usar novo.
 function TutorialPage() {
+  const { estado } = useBeta();
+  if (estado.versao === "beta") {
+    return (
+      // Tela empilhada: entra da direita (o esqueleto também).
+      <EntradaEmpilhada>
+        <Suspense fallback={<EsqueletoTutorial />}>
+          <TutorialBeta />
+        </Suspense>
+      </EntradaEmpilhada>
+    );
+  }
   return (
     <main className="flex-1 mx-auto w-full max-w-2xl px-4 pt-6 pb-20">
       <BackButton />

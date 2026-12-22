@@ -33,7 +33,7 @@ function ArtistaSelect({
       <button
         type="button"
         onClick={() => setAberto((v) => !v)}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-white/5 border border-white/10 rounded-2xl text-sm outline-none focus:border-primary/50 transition"
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-superficie-1 border border-linha rounded-2xl text-sm outline-none focus:border-primary/50 transition"
       >
         <span className="flex-1 min-w-0 text-left truncate">
           {selecionado ? `${selecionado.nome} — R$ ${formatMoeda(selecionado.saldoEcoin)}` : "Selecione o artista"}
@@ -41,7 +41,7 @@ function ArtistaSelect({
         <ChevronDown className={`size-4 text-muted-foreground shrink-0 transition-transform ${aberto ? "rotate-180" : ""}`} />
       </button>
       {aberto && (
-        <div className="absolute z-10 top-full left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-white/10 bg-[#11141c] shadow-xl shadow-black/40 py-1.5">
+        <div className="absolute z-10 top-full left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-linha bg-[#11141c] shadow-xl shadow-veu-40 py-1.5">
           {artistas.map((a) => (
             <button
               key={a.nome}
@@ -50,7 +50,7 @@ function ArtistaSelect({
                 onChange(a.nome);
                 setAberto(false);
               }}
-              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-white/5 transition ${
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-superficie-1 transition ${
                 a.nome === value ? "bg-primary/10" : ""
               }`}
             >
@@ -104,9 +104,9 @@ function LeilaoPage() {
   if (dados === "loading") {
     return (
       <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
-        <div className="h-48 rounded-3xl bg-white/5 animate-pulse mb-4" />
-        <div className="h-16 rounded-2xl bg-white/5 animate-pulse mb-2" />
-        <div className="h-16 rounded-2xl bg-white/5 animate-pulse" />
+        <div className="h-48 rounded-3xl bg-superficie-1 animate-pulse mb-4" />
+        <div className="h-16 rounded-2xl bg-superficie-1 animate-pulse mb-2" />
+        <div className="h-16 rounded-2xl bg-superficie-1 animate-pulse" />
       </div>
     );
   }
@@ -115,12 +115,12 @@ function LeilaoPage() {
     return (
       <div className="pb-24 px-4 pt-6 max-w-md mx-auto min-h-screen">
         <header className="flex items-center gap-3 mb-6">
-          <Link to="/market" className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center">
+          <Link to="/market" className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center">
             <ChevronLeft className="size-5" />
           </Link>
           <h1 className="text-lg font-black uppercase tracking-tight">Leilão</h1>
         </header>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-2xl border border-linha bg-white/[0.03] p-6 text-center text-sm text-muted-foreground">
           Nenhum leilão em andamento no momento.
         </div>
       </div>
@@ -169,14 +169,14 @@ function LeilaoPage() {
   return (
     <div className="pb-32 px-4 pt-6 max-w-md mx-auto min-h-screen">
       <header className="flex items-center gap-3 mb-5">
-        <Link to="/market" className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center">
+        <Link to="/market" className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center">
           <ChevronLeft className="size-5" />
         </Link>
         <h1 className="text-lg font-black uppercase tracking-tight">Leilão</h1>
       </header>
 
       <div
-        className="relative rounded-3xl overflow-hidden border border-white/10 min-h-[190px] flex flex-col justify-end p-5 mb-4"
+        className="relative rounded-3xl overflow-hidden border border-linha min-h-[190px] flex flex-col justify-end p-5 mb-4"
         style={{
           background: dados.imagem
             ? `linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.75)), url(${dados.imagem}) center/cover`
@@ -185,46 +185,46 @@ function LeilaoPage() {
       >
         <div
           className={`absolute top-3.5 right-3.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wide ${
-            dados.encerrado ? "bg-red-500/20 text-red-300 border border-red-400/30" : "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+            dados.encerrado ? "bg-fundo-vermelho-500-20 text-texto-vermelho-300 border border-linha-vermelho-400-30" : "bg-fundo-esmeralda-500-20 text-texto-esmeralda-300 border border-linha-esmeralda-400-30"
           }`}
         >
-          <span className={`size-1.5 rounded-full ${dados.encerrado ? "bg-red-300" : "bg-emerald-300"}`} />
+          <span className={`size-1.5 rounded-full ${dados.encerrado ? "bg-fundo-vermelho-300" : "bg-fundo-esmeralda-300"}`} />
           {dados.encerrado ? "Encerrado" : "Em andamento"}
         </div>
-        <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-amber-300 mb-1.5">
+        <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-texto-ambar-300 mb-1.5">
           <Gavel className="size-3.5" /> Performance Especial
         </div>
-        <h2 className="text-xl font-black leading-tight mb-3 text-white">{dados.nome}</h2>
+        <h2 className="text-xl font-black leading-tight mb-3 text-texto-principal">{dados.nome}</h2>
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-wide text-white/55">
+            <p className="text-[10px] font-black uppercase tracking-wide text-texto-principal-55">
               {dados.encerrado ? "Lance vencedor" : "Maior lance"}
             </p>
-            <p className="text-xl font-black text-amber-300 tabular-nums">
+            <p className="text-xl font-black text-texto-ambar-300 tabular-nums">
               {liderAtual ? `R$ ${formatMoeda(liderAtual.valor)}` : "—"}
             </p>
-            <p className="text-[11px] text-white/60">{liderAtual ? liderAtual.artista : "Nenhum lance ainda"}</p>
+            <p className="text-[11px] text-texto-principal-60">{liderAtual ? liderAtual.artista : "Nenhum lance ainda"}</p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-black uppercase tracking-wide text-white/55">Lances</p>
-            <p className="text-xl font-black text-white tabular-nums">{dados.lances.length}</p>
+            <p className="text-[10px] font-black uppercase tracking-wide text-texto-principal-55">Lances</p>
+            <p className="text-xl font-black text-texto-principal tabular-nums">{dados.lances.length}</p>
           </div>
         </div>
       </div>
 
       {dados.encerrado && liderAtual && (
         <div className="space-y-2.5 mb-4">
-          <div className="flex items-center gap-3 p-4 rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-400/10 to-transparent">
-            <div className="size-10 rounded-xl bg-amber-400 text-black grid place-items-center shrink-0">
+          <div className="flex items-center gap-3 p-4 rounded-2xl border border-linha-ambar-400-30 bg-gradient-to-br from-fundo-ambar-400-10 to-transparent">
+            <div className="size-10 rounded-xl bg-fundo-ambar-400 text-black grid place-items-center shrink-0">
               <Trophy className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-black text-sm truncate">{liderAtual.artista}</p>
               <p className="text-xs text-muted-foreground">Venceu o leilão</p>
             </div>
-            <p className="font-black text-amber-300 tabular-nums shrink-0">R$ {formatMoeda(liderAtual.valor)}</p>
+            <p className="font-black text-texto-ambar-300 tabular-nums shrink-0">R$ {formatMoeda(liderAtual.valor)}</p>
           </div>
-          <div className="text-xs leading-relaxed text-muted-foreground bg-white/[0.03] border border-dashed border-white/10 rounded-2xl p-3">
+          <div className="text-xs leading-relaxed text-muted-foreground bg-white/[0.03] border border-dashed border-linha rounded-2xl p-3">
             O valor foi descontado só do ECoin do vencedor. Os demais artistas que deram lance não tiveram nada
             debitado.
           </div>
@@ -235,7 +235,7 @@ function LeilaoPage() {
         <span>Histórico de lances</span>
         <span>{dados.lances.length === 1 ? "1 lance" : `${dados.lances.length} lances`}</span>
       </p>
-      <div className="rounded-2xl border border-white/10 bg-card p-3 space-y-1.5 mb-4">
+      <div className="rounded-2xl border border-linha bg-card p-3 space-y-1.5 mb-4">
         {dados.lances.length === 0 && (
           <p className="text-center text-xs text-muted-foreground py-4">Nenhum lance enviado ainda.</p>
         )}
@@ -243,12 +243,12 @@ function LeilaoPage() {
           <div
             key={l.artista}
             className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 border ${
-              i === 0 ? "border-amber-400/40 bg-amber-400/10" : "border-white/10 bg-white/[0.02]"
+              i === 0 ? "border-linha-ambar-400-40 bg-fundo-ambar-400-10" : "border-linha bg-white/[0.02]"
             }`}
           >
             <div
               className={`size-6 rounded-full grid place-items-center text-[11px] font-black shrink-0 tabular-nums ${
-                i === 0 ? "bg-amber-400 text-black" : "bg-white/10 text-muted-foreground"
+                i === 0 ? "bg-fundo-ambar-400 text-black" : "bg-superficie-2 text-muted-foreground"
               }`}
             >
               {i + 1}º
@@ -257,11 +257,11 @@ function LeilaoPage() {
               <p className="text-sm font-bold truncate">{l.artista}</p>
             </div>
             {l.artista === artistaSelecionado && (
-              <span className="text-[9px] font-black uppercase text-amber-300 border border-amber-400/40 rounded-full px-1.5 py-0.5 shrink-0">
+              <span className="text-[9px] font-black uppercase text-texto-ambar-300 border border-linha-ambar-400-40 rounded-full px-1.5 py-0.5 shrink-0">
                 Você
               </span>
             )}
-            <p className={`font-black text-sm tabular-nums shrink-0 ${i === 0 ? "text-amber-300" : ""}`}>
+            <p className={`font-black text-sm tabular-nums shrink-0 ${i === 0 ? "text-texto-ambar-300" : ""}`}>
               R$ {formatMoeda(l.valor)}
             </p>
           </div>
@@ -270,17 +270,17 @@ function LeilaoPage() {
 
       {!dados.encerrado && (
         <div className="fixed left-0 right-0 bottom-0 p-4 bg-gradient-to-t from-background via-background to-transparent">
-          <div className="max-w-md mx-auto bg-card border border-white/10 rounded-3xl p-4 shadow-xl shadow-black/40">
+          <div className="max-w-md mx-auto bg-card border border-linha rounded-3xl p-4 shadow-xl shadow-veu-40">
             <ArtistaSelect artistas={dados.artistas} value={artistaSelecionado} onChange={setArtistaSelecionado} />
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] text-muted-foreground">
                 Saldo disponível: <b className="text-foreground tabular-nums">R$ {formatMoeda(saldoArtista)}</b>
               </span>
               {meuLanceAtual > 0 && (
-                <span className="text-[11px] font-bold text-amber-400">Travado: R$ {formatMoeda(meuLanceAtual)}</span>
+                <span className="text-[11px] font-bold text-texto-ambar-400">Travado: R$ {formatMoeda(meuLanceAtual)}</span>
               )}
             </div>
-            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-2xl px-3 py-2.5 mb-3">
+            <div className="flex items-center gap-2 bg-superficie-1 border border-linha rounded-2xl px-3 py-2.5 mb-3">
               <span className="font-black text-muted-foreground text-sm">R$</span>
               <input
                 type="text"
@@ -294,7 +294,7 @@ function LeilaoPage() {
             <button
               onClick={enviarLance}
               disabled={botaoDesabilitado}
-              className="w-full py-3.5 rounded-full bg-amber-400 text-black font-black text-xs uppercase tracking-wider disabled:opacity-40 flex items-center justify-center gap-1.5"
+              className="w-full py-3.5 rounded-full bg-fundo-ambar-400 text-black font-black text-xs uppercase tracking-wider disabled:opacity-40 flex items-center justify-center gap-1.5"
             >
               {enviando ? (
                 <Loader2 className="size-4 animate-spin" />

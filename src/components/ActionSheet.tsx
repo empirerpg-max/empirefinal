@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ordenarAcoes, type AcaoMenu } from "@/lib/acoesMenu";
+import { useMovimento } from "@/hooks/useMovimento";
+import { origemNoGatilho } from "@/lib/movimento";
 
 export type { AcaoMenu } from "@/lib/acoesMenu";
 
@@ -55,18 +57,35 @@ const FOCAVEIS =
  *   de antes, sem entrada órfã no meio.
  *
  * SSR-safe: só renderiza (portal no document.body) depois de montar no cliente.
+ *
+ * `movimento="beta"` (opcional, só telas do Beta): entra com desfoque + escala
+ * + mola e sai ~30% mais rápido (spec 6.23), nascendo de `origem` (centro do
+ * botão ⋯ na tela) quando dada. Sem a prop anima como antes.
+ *
+ * `topo` (opcional): conteúdo entre o título e as ações (ex.: fileira de
+ * emojis do menu da mensagem do chat da TV, texto de uma confirmação). Recebe
+ * `fechar`, que fecha a folha no mesmo toque (como uma ação comum). Sem a prop
+ * nada muda.
  */
 export function ActionSheet({
   aberto,
   titulo,
   acoes,
   aoFechar,
+  movimento,
+  origem,
+  topo,
 }: {
   aberto: boolean;
   titulo?: string;
   acoes: AcaoMenu[];
   aoFechar: () => void;
+  movimento?: "beta";
+  origem?: { x: number; y: number } | null;
+  topo?: (fechar: () => void) => ReactNode;
 }) {
+  const mov = useMovimento();
+  const beta = movimento === "beta";
   const { fechar } = useHistoryOverlay(aberto, aoFechar);
   const [montado, setMontado] = useState(false);
   const folhaRef = useRef<HTMLDivElement>(null);
@@ -80,6 +99,13 @@ export function ActionSheet({
   });
 
   useEffect(() => setMontado(true), []);
+
+  // Beta: nasce do botão que abriu (transform-origin no gatilho), antes de pintar.
+  useEfeitoIsomorfico(() => {
+    const el = folhaRef.current;
+    if (!beta || !aberto || !montado || !el) return;
+    el.style.transformOrigin = origem && !mov.reduzir ? origemNoGatilho(origem, el.getBoundingClientRect()) : "";
+  }, [beta, aberto, montado, origem, mov.reduzir]);
 
   // Foco + trava de rolagem enquanto aberta. A limpeza (restaurar o foco)
   // roda antes dos efeitos de uma folha que abra no mesmo commit, então a
@@ -127,10 +153,10 @@ export function ActionSheet({
       {aberto && (
         <div key="folha" className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center">
           <motion.div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-veu-70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            animate={beta ? { opacity: 1, transition: mov.fundo.entrada } : { opacity: 1 }}
+            exit={beta ? { opacity: 0, transition: mov.fundo.saida } : { opacity: 0 }}
             onClick={() => abertoRef.current && fechar()}
             aria-hidden="true"
           />
@@ -141,15 +167,22 @@ export function ActionSheet({
             aria-label={rotulo}
             tabIndex={-1}
             onKeyDown={aoTeclar}
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "tween", duration: 0.22, ease: "easeOut" }}
+            {...(beta
+              ? { initial: mov.entrada.initial as any, animate: mov.entrada.animate as any, exit: mov.saida as any }
+              : {
+                  initial: { y: "100%" },
+                  animate: { y: 0 },
+                  exit: { y: "100%" },
+                  transition: { type: "tween", duration: 0.22, ease: "easeOut" },
+                })}
             className="relative w-full sm:max-w-sm max-h-[85dvh] overflow-y-auto rounded-t-[1.75rem] sm:rounded-[1.75rem] border-t sm:border border-border bg-background text-foreground shadow-2xl px-4 pt-2 outline-none"
             style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/40" aria-hidden="true" />
             {titulo && <b className="block min-w-0 truncate px-1 mb-2 text-base font-bold">{titulo}</b>}
+            {topo?.(() => {
+              if (abertoRef.current) fechar();
+            })}
 
             {lista.length > 0 && (
               <div className="rounded-2xl bg-muted/40 border border-border overflow-hidden divide-y divide-border">
@@ -180,7 +213,16 @@ export function ActionSheet({
                           <Icone className="size-[18px] shrink-0" />
                         </span>
                       )}
-                      <span className="min-w-0 flex-1 truncate text-sm font-bold">{acao.rotulo}</span>
+                      {acao.detalhe ? (
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold">{acao.rotulo}</span>
+                          <small className="block line-clamp-2 break-words text-[12.5px] leading-snug font-normal text-texto-secundario">
+                            {acao.detalhe}
+                          </small>
+                        </span>
+                      ) : (
+                        <span className="min-w-0 flex-1 truncate text-sm font-bold">{acao.rotulo}</span>
+                      )}
                     </button>
                   );
                 })}

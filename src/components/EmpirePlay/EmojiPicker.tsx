@@ -119,21 +119,21 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
   return (
     <div
       ref={containerRef}
-      className="absolute z-20 mt-2 w-72 max-h-80 flex flex-col bg-neutral-900 border border-white/15 rounded-2xl shadow-2xl overflow-hidden"
+      className="absolute z-20 mt-2 w-72 max-h-80 flex flex-col bg-fundo-neutro-900 border border-linha-3 rounded-2xl shadow-2xl overflow-hidden"
     >
-      <div className="flex items-center gap-2 p-2.5 border-b border-white/10 shrink-0">
-        <Search className="size-3.5 text-neutral-500 shrink-0" />
+      <div className="flex items-center gap-2 p-2.5 border-b border-linha shrink-0">
+        <Search className="size-3.5 text-texto-secundario-2 shrink-0" />
         <input
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar emoji..."
-          className="w-full bg-transparent text-xs text-white placeholder-neutral-500 focus:outline-none"
+          className="w-full bg-transparent text-xs text-texto-principal placeholder-neutral-500 focus:outline-none"
         />
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-full text-neutral-500 hover:text-white hover:bg-white/10 shrink-0"
+          className="p-1 rounded-full text-texto-secundario-2 hover:text-texto-principal hover:bg-superficie-2 shrink-0"
         >
           <X className="size-3.5" />
         </button>
@@ -142,7 +142,7 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
       <div className="overflow-y-auto p-2 space-y-3">
         {visible ? (
           visible.length === 0 ? (
-            <p className="text-center text-[11px] text-neutral-500 py-6">
+            <p className="text-center text-[11px] text-texto-secundario-2 py-6">
               Nenhum emoji encontrado pra "{query.trim()}".
             </p>
           ) : (
@@ -152,7 +152,7 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
                   key={emoji}
                   type="button"
                   onClick={() => onSelect(emoji)}
-                  className="size-8 grid place-items-center text-lg rounded-lg hover:bg-white/10 active:scale-90 transition-all"
+                  className="size-8 grid place-items-center text-lg rounded-lg hover:bg-superficie-2 active:scale-90 transition-all"
                 >
                   {emoji}
                 </button>
@@ -162,7 +162,7 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
         ) : (
           EMOJI_CATEGORIES.map((cat) => (
             <div key={cat.label}>
-              <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500 mb-1 px-1">
+              <p className="text-[10px] font-black uppercase tracking-wider text-texto-secundario-2 mb-1 px-1">
                 {cat.label}
               </p>
               <div className="grid grid-cols-8 gap-1">
@@ -171,7 +171,7 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
                     key={`${cat.label}-${emoji}`}
                     type="button"
                     onClick={() => onSelect(emoji)}
-                    className="size-8 grid place-items-center text-lg rounded-lg hover:bg-white/10 active:scale-90 transition-all"
+                    className="size-8 grid place-items-center text-lg rounded-lg hover:bg-superficie-2 active:scale-90 transition-all"
                   >
                     {emoji}
                   </button>

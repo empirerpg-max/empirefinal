@@ -1,8 +1,22 @@
 // Enquetes do chat da Empire TV: tabelas no D1 (só chave primária) + apuração.
 import type { D1DatabaseLike } from "./catalogoDbService";
+import {
+  opcoesDaNota,
+  mediaDaNota,
+  NOTA_MIN_PADRAO,
+  NOTA_MAX_PADRAO,
+  type TipoEnquete,
+} from "../../../src/lib/tv/enqueteNota";
 
-const SQL_TABELA_ENQUETE = `CREATE TABLE IF NOT EXISTS tv_enquete (programa_id TEXT NOT NULL, id TEXT NOT NULL, pergunta TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('unica','multipla')), opcoes TEXT NOT NULL, secreto INTEGER NOT NULL, so_fim INTEGER NOT NULL, encerra_em INTEGER, aberta INTEGER NOT NULL, criada_em INTEGER NOT NULL, encerrada_em INTEGER, criada_por TEXT, contagem TEXT NOT NULL DEFAULT '', total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (programa_id, id)) WITHOUT ROWID`;
+export type { TipoEnquete };
+
+/** Esquema da tv_enquete (o mesmo de sempre; o CHECK ganhou 'nota' na fase 1d.2). */
+const sqlTabelaEnquete = (nome: string, seNaoExistir: boolean) =>
+  `CREATE TABLE ${seNaoExistir ? "IF NOT EXISTS " : ""}${nome} (programa_id TEXT NOT NULL, id TEXT NOT NULL, pergunta TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('unica','multipla','nota')), opcoes TEXT NOT NULL, secreto INTEGER NOT NULL, so_fim INTEGER NOT NULL, encerra_em INTEGER, aberta INTEGER NOT NULL, criada_em INTEGER NOT NULL, encerrada_em INTEGER, criada_por TEXT, contagem TEXT NOT NULL DEFAULT '', total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (programa_id, id)) WITHOUT ROWID`;
+const SQL_TABELA_ENQUETE = sqlTabelaEnquete("tv_enquete", true);
 const SQL_TABELA_VOTO = `CREATE TABLE IF NOT EXISTS tv_enquete_voto (enquete_id TEXT NOT NULL, jogador_id TEXT NOT NULL, nome TEXT, opcoes TEXT NOT NULL, votado_em INTEGER NOT NULL, PRIMARY KEY (enquete_id, jogador_id)) WITHOUT ROWID`;
+const COLUNAS_ENQUETE =
+  "programa_id, id, pergunta, tipo, opcoes, secreto, so_fim, encerra_em, aberta, criada_em, encerrada_em, criada_por, contagem, total";
 
 // Memo por isolate, chaveado no objeto db.
 const tabelasGarantidas = new WeakMap<object, Promise<void>>();
@@ -22,6 +36,7 @@ export function garantirTabelasEnquete(db: D1DatabaseLike): Promise<void> {
     p = (async () => {
       await db.prepare(SQL_TABELA_ENQUETE).run();
       await db.prepare(SQL_TABELA_VOTO).run();
+      await aceitarNota(db);
     })();
     p.catch(() => tabelasGarantidas.delete(db)); // falhou: tenta de novo na próxima
     tabelasGarantidas.set(db, p);
@@ -29,7 +44,31 @@ export function garantirTabelasEnquete(db: D1DatabaseLike): Promise<void> {
   return p;
 }
 
-export type TipoEnquete = "unica" | "multipla";
+/**
+ * A tv_enquete de produção nasceu com `CHECK (tipo IN ('unica','multipla'))`, e
+ * o SQLite não troca um CHECK no lugar. Se o esquema guardado ainda não tem
+ * 'nota', reconstrói a tabela UMA vez, numa transação só (`db.batch`): cria a
+ * nova com o mesmo esquema e o CHECK novo, copia todas as colunas, apaga a
+ * antiga e renomeia. Idempotente: depois disso o esquema tem 'nota' e nada
+ * roda; se dois isolates reconstruírem ao mesmo tempo, o D1 executa um batch
+ * por vez e o segundo só copia a tabela (já nova) de novo, sem perder nada.
+ * Roda dentro de `garantirTabelasEnquete` (memo por isolate): 1 leitura do
+ * sqlite_master por isolate, nunca a cada pedido. tv_enquete_voto não muda.
+ */
+async function aceitarNota(db: D1DatabaseLike): Promise<void> {
+  const r = await db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'tv_enquete'")
+    .all<{ sql: string | null }>();
+  const sql = r.results[0]?.sql ?? "";
+  if (sql.includes("'nota'")) return;
+  await db.batch([
+    db.prepare("DROP TABLE IF EXISTS tv_enquete_nova"),
+    db.prepare(sqlTabelaEnquete("tv_enquete_nova", false)),
+    db.prepare(`INSERT INTO tv_enquete_nova (${COLUNAS_ENQUETE}) SELECT ${COLUNAS_ENQUETE} FROM tv_enquete`),
+    db.prepare("DROP TABLE tv_enquete"),
+    db.prepare("ALTER TABLE tv_enquete_nova RENAME TO tv_enquete"),
+  ]);
+}
 
 /** Contagem por opção, % sobre pessoas e vencedores (empate → vários; sem votos → []). */
 export function apurar(
@@ -51,7 +90,11 @@ export async function criarEnquete(
     programaId: string;
     pergunta: string;
     tipo: TipoEnquete;
+    /** Escolha única/múltipla. Na Nota é ignorado: as opções são as notas. */
     opcoes: string[];
+    /** Só na Nota (padrão 7 e 10). */
+    notaMin?: number | null;
+    notaMax?: number | null;
     secreto: boolean;
     soFim: boolean;
     encerraEmMs: number | null;
@@ -61,12 +104,18 @@ export async function criarEnquete(
 ): Promise<string> {
   const pergunta = String(e.pergunta ?? "").trim();
   if (pergunta.length < 1 || pergunta.length > 140) throw new Error("A pergunta deve ter de 1 a 140 caracteres.");
-  if (e.tipo !== "unica" && e.tipo !== "multipla") throw new Error("Tipo de enquete inválido.");
-  if (!Array.isArray(e.opcoes)) throw new Error("A enquete precisa de 2 a 10 opções.");
-  const opcoes = e.opcoes.map((o) => String(o ?? "").trim());
-  if (opcoes.length < 2 || opcoes.length > 10) throw new Error("A enquete precisa de 2 a 10 opções.");
-  if (opcoes.some((o) => o.length < 1 || o.length > 60)) throw new Error("Cada opção deve ter de 1 a 60 caracteres.");
-  if (new Set(opcoes.map((o) => o.toLowerCase())).size !== opcoes.length) throw new Error("As opções não podem se repetir.");
+  if (e.tipo !== "unica" && e.tipo !== "multipla" && e.tipo !== "nota") throw new Error("Tipo de enquete inválido.");
+  let opcoes: string[];
+  if (e.tipo === "nota") {
+    // Lança "A Nota vai de 0 a 10…" fora dos limites.
+    opcoes = opcoesDaNota(e.notaMin ?? NOTA_MIN_PADRAO, e.notaMax ?? NOTA_MAX_PADRAO);
+  } else {
+    if (!Array.isArray(e.opcoes)) throw new Error("A enquete precisa de 2 a 10 opções.");
+    opcoes = e.opcoes.map((o) => String(o ?? "").trim());
+    if (opcoes.length < 2 || opcoes.length > 10) throw new Error("A enquete precisa de 2 a 10 opções.");
+    if (opcoes.some((o) => o.length < 1 || o.length > 60)) throw new Error("Cada opção deve ter de 1 a 60 caracteres.");
+    if (new Set(opcoes.map((o) => o.toLowerCase())).size !== opcoes.length) throw new Error("As opções não podem se repetir.");
+  }
   if (e.encerraEmMs != null && !(e.encerraEmMs > agoraMs)) throw new Error("O horário de encerramento deve estar no futuro.");
   await garantirTabelasEnquete(db);
   const id = crypto.randomUUID();
@@ -105,7 +154,8 @@ export async function votar(
   if (!Array.isArray(opcoes) || opcoes.some((i) => !Number.isInteger(i) || i < 0 || i >= n)) return "invalida";
   const idx = [...new Set(opcoes)].sort((a, b) => a - b);
   if (idx.length < 1) return "invalida";
-  if (row.tipo === "unica" && idx.length !== 1) return "invalida";
+  // Só a múltipla aceita mais de uma opção (única e Nota: um voto).
+  if (row.tipo !== "multipla" && idx.length !== 1) return "invalida";
   // Nome mostrado em "Ver quem votou" (enquete pública): limitado a 60.
   nome = String(nome ?? "").trim().slice(0, 60) || "Anônimo";
   // Uma transação: o contador é ajustado pela diferença entre o voto novo e o
@@ -305,7 +355,7 @@ export async function resultadoEnquete(
   db: D1DatabaseLike,
   programaId: string,
   enqueteId: string,
-): Promise<{ pergunta: string; tipo: TipoEnquete; opcoes: string[]; contagem: number[]; pct: number[] } | null> {
+): Promise<{ pergunta: string; tipo: TipoEnquete; opcoes: string[]; contagem: number[]; pct: number[]; media: number | null } | null> {
   const r = await db
     .prepare("SELECT pergunta, tipo, opcoes, contagem, total FROM tv_enquete WHERE programa_id = ? AND id = ?")
     .bind(programaId, enqueteId)
@@ -315,5 +365,6 @@ export async function resultadoEnquete(
   const opcoes = lerLista<string>(e.opcoes);
   const contagem = opcoes.map((_, i) => lerLista<number>(e.contagem)[i] ?? 0);
   const pct = contagem.map((c) => (e.total === 0 ? 0 : Math.round((c * 100) / e.total)));
-  return { pergunta: e.pergunta, tipo: e.tipo, opcoes, contagem, pct };
+  const media = e.tipo === "nota" ? mediaDaNota(opcoes, contagem) : null;
+  return { pergunta: e.pergunta, tipo: e.tipo, opcoes, contagem, pct, media };
 }

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empire Hub — Explorar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800;1,900&display=swap">
+<style>
+/* ─────────────────────────────────────────────────────────────────────────────
+   Protótipo: Explorar (no lugar do filtro "Redes") — 13/12/2026
+   Tokens, fonte e gradientes de artista são os do protótipo da 4b
+   (2026-12-10-social-unico.html), que por sua vez saem de src/styles.css.
+   Nada de paleta nova. As fotos aqui são os gradientes de artista do próprio
+   app (`gradienteDoArtista`): este protótipo decide LAYOUT, não fotografia.
+   ──────────────────────────────────────────────────────────────────────────── */
+:root{
+  --bg:#05070f; --fg:#eef1f8; --muted:#8b93a7; --line:rgba(255,255,255,.09);
+  --folha:#0f172a; --folha2:#1e293b; --brand:#957AF8;
+  --s1:rgba(255,255,255,.05); --s2:rgba(255,255,255,.10);
+  --vidro:rgba(2,6,23,.72);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* as 10 duplas de src/styles.css */
+  --a0a:#7c3aed;--a0b:#22d3ee; --a1a:#f43f5e;--a1b:#7c2d12; --a2a:#0ea5e9;--a2b:#1e1b4b;
+  --a3a:#f59e0b;--a3b:#be123c; --a4a:#10b981;--a4b:#064e3b; --a5a:#ec4899;--a5b:#4c1d95;
+  --a6a:#64748b;--a6b:#0f172a; --a7a:#eab308;--a7b:#166534; --a8a:#a855f7;--a8b:#f97316;
+  --a9a:#14b8a6;--a9b:#1e3a8a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.45;padding:24px 16px 56px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(2,auto) minmax(0,1fr);gap:36px;align-items:start;justify-content:start}
+@media (max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.intro{grid-column:1/-1;margin-bottom:4px}
+.intro h1{margin:0;font-size:clamp(24px,4vw,34px);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em}
+.intro h1 span{color:var(--brand)}
+.intro p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+.cena{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cena figcaption{color:var(--muted);font-size:12.5px;font-weight:700;text-align:center;max-width:300px}
+.cena figcaption b{color:var(--fg)}
+
+/* ───────── celular ───────── */
+.tel{width:300px;height:640px;border-radius:38px;border:1px solid rgba(255,255,255,.14);background:var(--bg);overflow:hidden;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.tela{position:absolute;inset:0;overflow:hidden}
+
+/* topo + abas */
+.ttl{margin:14px 16px 2px;font-size:26px;line-height:1.05;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em}
+.ident{margin:10px 12px 0;display:flex;align-items:center;gap:8px;background:var(--s1);border-radius:999px;padding:7px 9px}
+.ident .av{width:26px;height:26px;border-radius:999px;background:linear-gradient(160deg,var(--a8a),var(--a8b));box-shadow:0 0 0 2px var(--a8a)}
+.ident small{color:var(--muted);font-weight:700;font-size:11px}
+.ident b{font-size:12.5px}
+.ident .mais{margin-left:auto;width:28px;height:28px;border-radius:999px;background:var(--brand);color:#0b0d16;font-weight:900;display:grid;place-items:center;font-size:16px}
+.abas{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 0;scrollbar-width:none}
+.abas::-webkit-scrollbar{display:none}
+.aba{flex:0 0 auto;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800;color:var(--muted);background:var(--s1);white-space:nowrap}
+.aba.on{color:var(--fg);background:var(--s2);position:relative}
+.aba.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-5px;height:2px;border-radius:2px;background:var(--brand)}
+
+/* a linha onde ficava "Redes ▾" */
+.linhaFiltro{margin:12px 12px 0;display:flex}
+.pilula{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 15px;border-radius:999px;background:var(--s1);font-size:13px;font-weight:800}
+.pilula.antes{color:var(--muted)}
+.pilula.depois{background:var(--s2)}
+.pilula svg{width:15px;height:15px;flex:0 0 auto}
+
+/* cartão do feed, só pra dar contexto atrás */
+.card{margin:12px;border-radius:22px;height:230px;position:relative;overflow:hidden;background:linear-gradient(160deg,var(--a2a),var(--a2b))}
+.card .chao{position:absolute;left:0;right:48px;bottom:0;padding:10px 12px;background:linear-gradient(to top,rgba(2,6,23,.92),transparent)}
+.card .chao b{font-size:12.5px;display:block}
+.card .chao small{color:rgba(255,255,255,.75);font-size:11px}
+.card .trilho{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;display:grid;justify-items:center;gap:14px;padding:12px 0;border-radius:24px 0 0 24px;background:rgba(2,6,23,.45)}
+.card .trilho i{width:18px;height:18px;border-radius:5px;background:rgba(255,255,255,.75);display:block}
+
+/* ───────── folha Explorar ───────── */
+.veu{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.folha{position:absolute;left:0;right:0;bottom:0;max-height:90%;background:var(--folha);border-radius:24px 24px 0 0;padding:10px 12px 20px;display:flex;flex-direction:column}
+.alca{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.folhaTopo{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.folhaTopo h2{margin:0;font-size:18px;font-weight:800;flex:1;min-width:0}
+.folhaTopo .x{width:40px;height:40px;border-radius:999px;background:var(--folha2);display:grid;place-items:center;flex:0 0 auto}
+.folhaTopo .x svg{width:15px;height:15px}
+.rolo{overflow:hidden;flex:1;margin:0 -12px;padding:0 12px}
+
+/* a grade: 3 colunas, blocos de 6 (uma célula 2x2 + cinco 1x1), o destaque
+   alternando de lado a cada bloco. CSS puro, auto-flow dense, sem posição
+   absoluta — é o que o app vai usar. */
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;grid-auto-flow:row dense}
+.cel{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;display:block}
+.cel.g{grid-column:span 2;grid-row:span 2}
+.cel .selo{position:absolute;top:5px;right:5px;width:17px;height:17px;display:grid;place-items:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.cel .selo svg{width:100%;height:100%;fill:#fff}
+.cel .reserva{position:absolute;inset:0;display:grid;place-items:center;padding:6px;text-align:center;font-size:9.5px;font-weight:800;line-height:1.2;color:rgba(255,255,255,.92);overflow-wrap:anywhere}
+.cel.g .reserva{font-size:12px;padding:10px}
+
+/* notas ao lado */
+.notas{max-width:430px}
+.notas h3{margin:0 0 10px;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--brand)}
+.notas ul{margin:0 0 18px;padding-left:18px}
+.notas li{margin:0 0 7px;color:#cfd6e6;font-size:13.5px}
+.notas li b{color:var(--fg)}
+.notas .num{display:inline-block;min-width:3.6em;font-variant-numeric:tabular-nums;font-weight:900;color:var(--fg)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Explorar <span>no lugar de Redes</span></h1>
+    <p>O botão <b>Redes&nbsp;▾</b> e o filtro por rede saem. No mesmo lugar entra <b>Explorar</b>, que abre uma folha (entrada própria no histórico: o voltar fecha só ela) com os posts mais recentes que têm imagem, em grade de células de tamanhos variados. Fotos aqui são os gradientes de artista do próprio app — este protótipo decide <b>layout</b>, não fotografia.</p>
+  </div>
+
+  <figure class="cena" style="margin:0">
+    <div class="tel"><div class="tela" id="telaFeed"></div></div>
+    <figcaption><b>1. O Feed</b><br>onde estava “Redes ▾” agora está “Explorar”. Mesmo lugar, mesma altura de toque (40&nbsp;px de pílula dentro de um alvo de 44).</figcaption>
+  </figure>
+
+  <figure class="cena" style="margin:0">
+    <div class="tel"><div class="tela" id="telaGrade"></div></div>
+    <figcaption><b>2. Explorar aberto</b><br>blocos de 6 posts preenchendo 3×3 células: uma grande 2×2 e cinco pequenas, a grande trocando de lado a cada bloco.</figcaption>
+  </figure>
+
+  <div class="notas">
+    <h3>O que a grade mostra</h3>
+    <ul>
+      <li><b>Entra:</b> Instagram (menos Story) e TikTok, sempre que o post tem mídia — <b>338</b> posts hoje, dos quais 48 são vídeo e 40 são carrossel.</li>
+      <li><b>Não entra:</b> Story (nunca), post sem mídia (2 hoje) e Twitter (minha decisão: é a rede de texto; as 62 imagens dela são quase todas print de notícia e sujariam a grade. Uma linha pra mudar, se você quiser).</li>
+      <li><b>Vídeo fica bonito sem custo:</b> o tile mostra o <b>quadro do próprio vídeo</b> pelo mesmo CDN das fotos (<code>lh3.googleusercontent.com</code>), que é o truque que o app já usa em produção na votação (<code>extrairFrameClipe</code>). Mais a marquinha de play. O resto do app desenha vídeo com <code>&lt;video preload="metadata"&gt;</code>, que passaria pelo <b>nosso</b> Worker: 30 tiles = 30 pedidos nossos. Assim são zero.</li>
+      <li><b>Carrossel</b> ganha a marca de fotos empilhadas e mostra a primeira foto.</li>
+      <li><b>Quadro que não carregar</b> cai no gradiente do artista com o nome dele — parece intencional, não buraco.</li>
+      <li><b>Tocar num tile</b> abre a <code>TelaPost</code> da 4b, que já é camada: voltar fecha o post, voltar fecha a grade, voltar fecha o Feed.</li>
+    </ul>
+
+    <h3>Custo medido no D1 de produção</h3>
+    <ul>
+      <li><span class="num">75</span> linhas lidas por página de 30 células — o jeito que vou construir (um <code>UNION ALL</code> por rede, cada ramo usando o índice <code>idx_social_post_rede_data</code>, e <b>sem</b> a consulta de perfis).</li>
+      <li><span class="num">798</span> linhas se eu escrevesse o óbvio (<code>tipo IN ('instagram','tiktok')</code>): o <code>IN</code> cega o índice e vira varredura da tabela inteira. <b>10× mais caro</b> — medido, não estimado.</li>
+      <li><span class="num">274</span> linhas e 2 pedidos se o filtro ficasse na tela em vez do servidor.</li>
+      <li>Com 75 linhas por página, o teto gratuito de 5 milhões de linhas/dia dá <b>~66 mil aberturas de grade por dia</b>.</li>
+      <li>As fotos não custam Worker nenhum: vão direto ao CDN do Google, com <code>loading="lazy"</code> (a primeira tela baixa ~9–12) e muitas já estão em cache do Feed.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+/* FNV-1a + mistura do murmur3: a MESMA conta de src/lib/social/artistaCor.ts,
+   pra cor do artista aqui ser a cor dele no app. */
+function idx(nome){
+  const k=(nome||'').trim().toLowerCase();
+  let h=0x811c9dc5;
+  for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}
+  h^=h>>>16;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;h=Math.imul(h,0xc2b2ae35)>>>0;h^=h>>>16;
+  return (h>>>0)%10;
+}
+const grad=(nome,ang=160)=>{const i=idx(nome);return `linear-gradient(${ang}deg,var(--a${i}a),var(--a${i}b))`};
+
+const ICONES={
+  bussola:'<path d="M12 1.8a10.2 10.2 0 1 0 0 20.4 10.2 10.2 0 0 0 0-20.4Zm0 2.1a8.1 8.1 0 1 1 0 16.2 8.1 8.1 0 0 1 0-16.2Zm4.6 3.5-6 2.4-2.4 6 6-2.4 2.4-6ZM12 10.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"/>',
+  play:'<path d="M8 5v14l11-7z"/>',
+  pilha:'<path d="M8 3h11a2 2 0 0 1 2 2v11h-2V5H8V3Zm-3 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>',
+  x:'<path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3L16.9 4.3l1.4 1.4Z"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
+};
+const svg=(n,extra='')=>`<svg viewBox="0 0 24 24" ${extra} aria-hidden="true">${ICONES[n]}</svg>`;
+
+/* Os 30 posts da grade: nomes reais de artistas do jogo (a cor sai do nome),
+   com vídeo e carrossel nas mesmas proporções do banco (48/338 vídeo, 40/338
+   carrossel ⇒ ~4 e ~4 em 30). */
+const NOMES=['Hayley Wonderwall','Max Gorghan','Brida','Ashley Spring','TED','Rayna','Clara Kant','Samantha Cooper','Sebastian','Tori Bellini','Marco','Eduarda Papper','Alexxa Hills','Lisa O\'Keeffe','MTV','Popcrave','TMZ','BCharts','Bia Kalli','Nova Valente','Íris Sol','Lumi Ray','Oruã','Kai Moreau','Matthew','Red','Sa5m','Rose Thompson','A-Young','Ekatomb'];
+const POSTS=NOMES.map((nome,i)=>({
+  nome,
+  video: [4,11,19,26].includes(i),
+  carrossel: [2,9,16,24].includes(i),
+  semQuadro: i===10,
+}));
+
+/* A grade de verdade: blocos de 6, a célula grande no 1º lugar do bloco nos
+   blocos pares e no 2º nos ímpares. `auto-flow: dense` faz o encaixe. */
+function grade(posts){
+  const cels=posts.map((p,i)=>{
+    const bloco=Math.floor(i/6), pos=i%6;
+    const grande = (bloco%2===0) ? pos===0 : pos===1;
+    const marca = p.video ? `<span class="selo">${svg('play')}</span>`
+                : p.carrossel ? `<span class="selo">${svg('pilha')}</span>` : '';
+    const reserva = p.semQuadro ? `<span class="reserva">${p.nome}</span>` : '';
+    return `<button class="cel${grande?' g':''}" style="background:${grad(p.nome,150+i*7%60)}" aria-label="Abrir o post de ${p.nome}">`
+         + `${marca}${reserva}</button>`;
+  }).join('');
+  return `<div class="grade">${cels}</div>`;
+}
+
+const topo = (filtro) => `
+  <div class="ttl">Social</div>
+  <div class="ident"><span class="av"></span><div><small>Interagindo como</small><br><b>Hayley Wonderwall</b></div><span class="mais">+</span></div>
+  <div class="abas">
+    <span class="aba on">Feed</span><span class="aba">Vídeos</span><span class="aba">Tá na Mídia</span><span class="aba">Imprensa</span><span class="aba">Perfis</span>
+  </div>
+  <div class="linhaFiltro">${filtro}</div>
+  <div class="card">
+    <div class="trilho"><i></i><i></i><i></i></div>
+    <div class="chao"><b>Hayley Wonderwall</b><small>há 2 h · Instagram</small></div>
+  </div>`;
+
+const EXPLORAR = `<button class="pilula depois">${svg('bussola')}<span>Explorar</span></button>`;
+
+document.getElementById('telaFeed').innerHTML = topo(EXPLORAR);
+document.getElementById('telaGrade').innerHTML = topo(EXPLORAR)
+  + `<div class="veu"></div>
+     <div class="folha">
+       <div class="alca"></div>
+       <div class="folhaTopo"><h2>Explorar</h2><button class="x">${svg('x')}</button></div>
+       <div class="rolo">${grade(POSTS)}</div>
+     </div>`;
+</script>
+</body>
+</html>

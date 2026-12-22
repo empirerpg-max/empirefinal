@@ -245,29 +245,29 @@ function AlbumAntigoPage() {
   }
 
   const inputCls =
-    "w-full bg-neutral-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-neutral-500 outline-none focus:border-emerald-500/50";
+    "w-full bg-fundo-neutro-900 border border-linha rounded-xl px-3 py-2.5 text-sm text-texto-principal placeholder-neutral-500 outline-none focus:border-linha-esmeralda-500-50";
   const faixasProntas = faixas.filter((f) => f.titulo.trim() && f.drive_url.trim()).length;
 
   if (loadingEdit) {
     return (
       <div className="pb-24 max-w-lg mx-auto flex items-center justify-center py-24">
-        <Loader2 className="size-6 animate-spin text-emerald-500" />
+        <Loader2 className="size-6 animate-spin text-texto-esmeralda-500" />
       </div>
     );
   }
 
   return (
     <div className="pb-24 max-w-lg mx-auto">
-      <Link to="/empire-play/gestao" className="inline-flex items-center gap-1 text-neutral-400 mb-4">
+      <Link to="/empire-play/gestao" className="inline-flex items-center gap-1 text-texto-secundario-4 mb-4">
         <ChevronLeft className="size-4" /> Voltar
       </Link>
 
       <header className="mb-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Disc3 className="size-7 text-emerald-500" />
+          <Disc3 className="size-7 text-texto-esmeralda-500" />
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-neutral-500 font-black">Catálogo</p>
-            <h1 className="text-xl font-black text-white">{editId ? "Editar álbum legado" : "Cadastrar álbum antigo"}</h1>
+            <p className="text-[10px] uppercase tracking-widest text-texto-secundario-2 font-black">Catálogo</p>
+            <h1 className="text-xl font-black text-texto-principal">{editId ? "Editar álbum legado" : "Cadastrar álbum antigo"}</h1>
           </div>
         </div>
         {editId && (
@@ -275,7 +275,7 @@ function AlbumAntigoPage() {
             type="button"
             onClick={excluirAlbum}
             disabled={deleting}
-            className="p-2.5 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 disabled:opacity-50 shrink-0"
+            className="p-2.5 rounded-xl bg-fundo-vermelho-500-10 text-texto-vermelho-400 hover:bg-fundo-vermelho-500-20 disabled:opacity-50 shrink-0"
             title="Excluir álbum"
           >
             {deleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
@@ -285,15 +285,15 @@ function AlbumAntigoPage() {
 
       <div className="space-y-3 mb-6">
         <div className="flex items-center gap-3">
-          <div className="size-20 rounded-xl bg-neutral-900 border border-white/10 overflow-hidden grid place-items-center shrink-0">
+          <div className="size-20 rounded-xl bg-fundo-neutro-900 border border-linha overflow-hidden grid place-items-center shrink-0">
             {capaUrl ? (
-              <SmartImg src={capaUrl} size={200} alt="" className="w-full h-full object-cover" fallback={<ImageIcon className="size-6 text-neutral-600" />} />
+              <SmartImg src={capaUrl} size={200} alt="" className="w-full h-full object-cover" fallback={<ImageIcon className="size-6 text-texto-neutro-600" />} />
             ) : (
-              <ImageIcon className="size-6 text-neutral-600" />
+              <ImageIcon className="size-6 text-texto-neutro-600" />
             )}
           </div>
           <label
-            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-white/15 text-xs font-bold uppercase text-neutral-400 cursor-pointer ${uploadingCapa ? "opacity-60 pointer-events-none" : "hover:border-white/30"}`}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-linha-3 text-xs font-bold uppercase text-texto-secundario-4 cursor-pointer ${uploadingCapa ? "opacity-60 pointer-events-none" : "hover:border-linha-6"}`}
           >
             {uploadingCapa ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
             {uploadingCapa ? "Enviando..." : capaUrl ? "Trocar capa" : "Enviar capa"}
@@ -312,14 +312,14 @@ function AlbumAntigoPage() {
         <div className="relative">
           {artista ? (
             <div className={inputCls + " flex items-center justify-between"}>
-              <span className="text-white font-bold">{artista}</span>
+              <span className="text-texto-sobre-midia font-bold">{artista}</span>
               <button
                 type="button"
                 onClick={() => {
                   setArtista("");
                   setArtistaQuery("");
                 }}
-                className="text-neutral-500 hover:text-white text-[11px] font-black uppercase"
+                className="text-texto-secundario-2 hover:text-texto-sobre-midia text-[11px] font-black uppercase"
               >
                 Trocar
               </button>
@@ -327,7 +327,7 @@ function AlbumAntigoPage() {
           ) : (
             <>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-neutral-500" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-texto-secundario-2" />
                 <input
                   value={artistaQuery}
                   onChange={(e) => setArtistaQuery(e.target.value)}
@@ -338,11 +338,11 @@ function AlbumAntigoPage() {
                 />
               </div>
               {artistaAberto && (
-                <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto rounded-xl bg-neutral-900 border border-white/10 shadow-2xl">
+                <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto rounded-xl bg-fundo-neutro-900 border border-linha shadow-2xl">
                   {artistas === null ? (
-                    <div className="p-3 text-xs text-neutral-500">Carregando artistas...</div>
+                    <div className="p-3 text-xs text-texto-secundario-2">Carregando artistas...</div>
                   ) : artistasFiltrados.length === 0 ? (
-                    <div className="p-3 text-xs text-neutral-500">Nenhum artista encontrado.</div>
+                    <div className="p-3 text-xs text-texto-secundario-2">Nenhum artista encontrado.</div>
                   ) : (
                     artistasFiltrados.map((a) => (
                       <button
@@ -352,14 +352,14 @@ function AlbumAntigoPage() {
                           setArtista(a.nome);
                           setArtistaQuery("");
                         }}
-                        className="w-full flex items-center gap-2 px-3 py-2 hover:bg-white/5 text-left"
+                        className="w-full flex items-center gap-2 px-3 py-2 hover:bg-superficie-1 text-left"
                       >
-                        <div className="size-6 rounded-full bg-neutral-800 overflow-hidden shrink-0">
+                        <div className="size-6 rounded-full bg-fundo-neutro-800 overflow-hidden shrink-0">
                           {a.foto && (
                             <SmartImg src={a.foto} size={50} alt="" className="w-full h-full object-cover" />
                           )}
                         </div>
-                        <span className="text-sm text-white truncate">{a.nome}</span>
+                        <span className="text-sm text-texto-principal truncate">{a.nome}</span>
                       </button>
                     ))
                   )}
@@ -383,7 +383,7 @@ function AlbumAntigoPage() {
       </div>
 
       <section className="mb-6">
-        <h2 className="text-xs uppercase tracking-widest font-black text-neutral-500 mb-2">
+        <h2 className="text-xs uppercase tracking-widest font-black text-texto-secundario-2 mb-2">
           Faixas ({faixasProntas}/{faixas.length})
         </h2>
 
@@ -400,7 +400,7 @@ function AlbumAntigoPage() {
           <button
             type="button"
             onClick={aplicarQuantidade}
-            className="px-4 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-black uppercase shrink-0"
+            className="px-4 rounded-xl bg-fundo-esmeralda-500-15 text-texto-esmeralda-400 text-xs font-black uppercase shrink-0"
           >
             Gerar
           </button>
@@ -409,22 +409,22 @@ function AlbumAntigoPage() {
         {faixas.length > 0 && (
           <ul className="space-y-2 mb-3">
             {faixas.map((f, i) => (
-              <li key={i} className="rounded-2xl bg-neutral-900 border border-white/5 p-3 space-y-2">
+              <li key={i} className="rounded-2xl bg-fundo-neutro-900 border border-linha-2 p-3 space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-neutral-500 w-5 text-center shrink-0">{i + 1}</span>
+                  <span className="text-xs text-texto-secundario-2 w-5 text-center shrink-0">{i + 1}</span>
                   <input
                     value={f.titulo}
                     onChange={(e) => updateFaixa(i, { titulo: e.target.value })}
                     placeholder="Título da faixa"
                     className={inputCls}
                   />
-                  <button type="button" onClick={() => moveFaixa(i, -1)} className="text-neutral-500 text-xs px-1 shrink-0">
+                  <button type="button" onClick={() => moveFaixa(i, -1)} className="text-texto-secundario-2 text-xs px-1 shrink-0">
                     ▲
                   </button>
-                  <button type="button" onClick={() => moveFaixa(i, 1)} className="text-neutral-500 text-xs px-1 shrink-0">
+                  <button type="button" onClick={() => moveFaixa(i, 1)} className="text-texto-secundario-2 text-xs px-1 shrink-0">
                     ▼
                   </button>
-                  <button type="button" onClick={() => removeFaixa(i)} className="text-red-400 px-1 shrink-0">
+                  <button type="button" onClick={() => removeFaixa(i)} className="text-texto-vermelho-400 px-1 shrink-0">
                     <Trash2 className="size-3.5" />
                   </button>
                 </div>
@@ -445,7 +445,7 @@ function AlbumAntigoPage() {
                       className={inputCls}
                     />
                     <label
-                      className={`px-3 rounded-xl border border-dashed border-white/15 text-neutral-400 flex items-center justify-center cursor-pointer shrink-0 ${uploadingTrack === i ? "opacity-60 pointer-events-none" : "hover:border-white/30"}`}
+                      className={`px-3 rounded-xl border border-dashed border-linha-3 text-texto-secundario-4 flex items-center justify-center cursor-pointer shrink-0 ${uploadingTrack === i ? "opacity-60 pointer-events-none" : "hover:border-linha-6"}`}
                       title="Enviar arquivo de áudio"
                     >
                       {uploadingTrack === i ? (
@@ -470,7 +470,7 @@ function AlbumAntigoPage() {
                   <button
                     type="button"
                     onClick={() => setLetraAberta((cur) => (cur === i ? null : i))}
-                    className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-neutral-400 hover:text-white"
+                    className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-texto-secundario-4 hover:text-texto-principal"
                   >
                     <FileText className="size-3.5" />
                     Letra {f.letra.trim() ? "(preenchida)" : "(opcional)"}
@@ -494,7 +494,7 @@ function AlbumAntigoPage() {
         <button
           type="button"
           onClick={addFaixaVazia}
-          className="w-full py-2.5 rounded-xl border border-dashed border-white/15 text-xs font-bold uppercase text-neutral-400 hover:border-white/30 hover:text-white transition-colors"
+          className="w-full py-2.5 rounded-xl border border-dashed border-linha-3 text-xs font-bold uppercase text-texto-secundario-4 hover:border-linha-6 hover:text-texto-principal transition-colors"
         >
           + Adicionar faixa
         </button>
@@ -506,7 +506,7 @@ function AlbumAntigoPage() {
           salvar();
         }}
         disabled={submitting || !artista.trim() || !titulo.trim() || faixasProntas === 0}
-        className="w-full py-3.5 rounded-full bg-emerald-500 text-black font-black uppercase tracking-wider text-sm disabled:opacity-40 inline-flex items-center justify-center gap-2"
+        className="w-full py-3.5 rounded-full bg-fundo-esmeralda-500 text-black font-black uppercase tracking-wider text-sm disabled:opacity-40 inline-flex items-center justify-center gap-2"
       >
         {submitting && <Loader2 className="size-4 animate-spin" />}
         {editId ? "Salvar alterações" : "Cadastrar álbum"}

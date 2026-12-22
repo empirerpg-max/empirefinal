@@ -61,7 +61,8 @@ export async function issueSessionToken(usuario: string, id: string): Promise<st
   return `${payloadB64}.${sigB64}`;
 }
 
-export async function verifySessionToken(token: string | null | undefined): Promise<SessionPayload | null> {
+// Verifica a ASSINATURA e o formato; `toleranciaMs` é quanto tempo depois do `exp` o token ainda vale.
+async function verificarToken(token: string | null | undefined, toleranciaMs: number): Promise<SessionPayload | null> {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -85,12 +86,29 @@ export async function verifySessionToken(token: string | null | undefined): Prom
 
   try {
     const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(payloadB64))) as SessionPayload;
-    if (!payload || typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
+    if (!payload || typeof payload.exp !== "number" || payload.exp + toleranciaMs < Date.now()) return null;
     if (typeof payload.usuario !== "string" || typeof payload.id !== "string") return null;
     return payload;
   } catch {
     return null;
   }
+}
+
+/** Estrita: assinatura válida e dentro da validade. É a que as rotas usam. */
+export function verifySessionToken(token: string | null | undefined): Promise<SessionPayload | null> {
+  return verificarToken(token, 0);
+}
+
+/** Quanto tempo depois de vencido um token ainda pode ser RENOVADO pelo heartbeat. */
+export const TOKEN_RENOVAVEL_ATE_MS = 60 * 24 * 60 * 60 * 1000; // 60 dias
+
+/**
+ * SÓ para renovar a sessão (POST /api/auth/heartbeat): igual a verifySessionToken, mas aceita
+ * token vencido há até 60 dias (assinatura válida). Quem ficou um mês sem abrir o app não é
+ * deslogado. NUNCA usar para autorizar outra ação: o token vencido não vale nas demais rotas.
+ */
+export function verifySessionTokenParaRenovar(token: string | null | undefined): Promise<SessionPayload | null> {
+  return verificarToken(token, TOKEN_RENOVAVEL_ATE_MS);
 }
 
 export function extractBearerToken(request: Request): string | null {

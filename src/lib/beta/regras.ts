@@ -92,3 +92,47 @@ export function mostrarFaixa(e: EstadoBeta): boolean {
 export function mostrarSelo(e: EstadoBeta): boolean {
   return e.versao === "beta";
 }
+
+/**
+ * Popup de boas-vindas abre sozinho: só no Beta, com o estado já confirmado
+ * pelo servidor (`carregado`; o guardado no aparelho pode estar velho) e
+ * enquanto o jogador não o viu.
+ */
+export function mostrarBoasVindas(e: EstadoBeta, carregado: boolean): boolean {
+  return carregado && e.versao === "beta" && !e.boasVindasVistas;
+}
+
+export type AcaoBoasVindas = "tutorial" | "comecar" | "anterior";
+
+/**
+ * Botões do popup de boas-vindas, na ordem da tela. "Prefiro a versão
+ * anterior" só para quem pode voltar (nunca no modo obrigatório) e nunca na
+ * revisão ("Ver de novo o que mudou", aberta pelo Como usar).
+ */
+export function acoesBoasVindas(e: EstadoBeta, revisao: boolean): AcaoBoasVindas[] {
+  return e.podeVoltar && !revisao ? ["tutorial", "comecar", "anterior"] : ["tutorial", "comecar"];
+}
+
+/** Teto da espera dos popups diários pelo estado do Beta (depois disso, desenham como hoje). */
+export const ESPERA_MAX_POPUPS_MS = 1500;
+
+/**
+ * Os popups diários (VMA, votação, festival) ficam sem desenhar agora? Nunca
+ * junto com as boas-vindas do Beta: seguram enquanto elas estão na tela ou vão
+ * abrir nesta montagem. Enquanto o estado do servidor não chega, seguram só se
+ * o estado guardado já diz que o jogador vê o Beta, e no máximo
+ * `ESPERA_MAX_POPUPS_MS` (`esperaEsgotada`). Quem nunca viu o Beta não espera.
+ */
+export function segurarPopupsDiarios(i: {
+  estado: EstadoBeta;
+  confirmando: boolean;
+  esperaEsgotada: boolean;
+  boasVindasNaTela: boolean;
+  boasVindasPendente: boolean;
+}): boolean {
+  if (i.estado.versao === "beta" && (i.boasVindasNaTela || i.boasVindasPendente)) return true;
+  return i.confirmando && !i.esperaEsgotada && (i.estado.podeVer || i.estado.versao === "beta");
+}
+
+/** Evento: abre a folha do selo BETA de fora do topo (ex.: "Abrir o Beta test" do tutorial). A `CascaBeta` ouve. */
+export const EVENTO_ABRIR_FOLHA_BETA = "empire:abrir-folha-beta";

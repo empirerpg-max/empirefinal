@@ -14,7 +14,7 @@ interface FocoSelectProps {
 }
 
 const CLASSE_PADRAO =
-  "w-full min-w-0 bg-black/25 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:border-emerald-500 focus:outline-none disabled:opacity-50";
+  "w-full min-w-0 bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none disabled:opacity-50";
 
 // Select do foco (país-alvo) do lançamento — opções vêm de /api/musica-foco/paises.
 export function FocoSelect({
@@ -64,12 +64,12 @@ export function FocoSelect({
         ))}
       </select>
       {erro && (
-        <p className="text-[11px] text-red-400">
+        <p className="text-[11px] text-texto-vermelho-400">
           Não foi possível carregar a lista de países. Só "Global / sem foco" está disponível agora.
         </p>
       )}
       {!semAjuda && (
-        <p className="text-[11px] text-neutral-500">
+        <p className="text-[11px] text-texto-secundario-2">
           País onde você quer focar este lançamento. Depois de salvo, só a administração pode
           alterar.
         </p>

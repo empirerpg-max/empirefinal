@@ -1,15 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   Trophy,
   TrendingUp,
   User,
   Music2,
   Music,
-  PlayCircle,
-  Disc,
-  BarChart3,
   Instagram,
   Twitter,
   Video,
@@ -33,79 +30,50 @@ import { PreSaveBannerCarousel } from "@/components/PreSaveBannerCarousel";
 import { SmartImg } from "@/components/SmartImg";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
+import { useBeta } from "@/hooks/useBeta";
+import { PLATFORM_META } from "@/lib/inicio/plataformas";
+import {
+  combinarAcervo,
+  LIMITE_POSTS_DO_INICIO,
+  lerPostagensDoInicio,
+  montarProximosEventos,
+  type AcervoItem,
+  type LancamentoRecente,
+  type ProximoEvento,
+  type SocialPostResumo,
+} from "@/lib/inicio/leituras";
+
+// Para você e Premiações do Beta: pedaços separados, baixados só por quem está no Beta.
+const ParaVoce = lazy(() => import("@/components/Inicio/ParaVoce").then((m) => ({ default: m.ParaVoce })));
+const PremiacoesInicio = lazy(() =>
+  import("@/components/Inicio/PremiacoesInicio").then((m) => ({ default: m.PremiacoesInicio })),
+);
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  // Aba do Início do Beta (`/?aba=premiacoes`); qualquer outro valor some.
+  validateSearch: (s: Record<string, unknown>): { aba?: "premiacoes" } =>
+    s.aba === "premiacoes" ? { aba: "premiacoes" } : {},
+  component: Inicio,
 });
+
+/**
+ * No Beta, o Início é o Para você (protótipo `inicio()`) sem `?aba` e a aba
+ * Premiações com `?aba=premiacoes`; na versão anterior, sempre o Início de
+ * hoje (`Index`), sem nenhuma mudança.
+ */
+function Inicio() {
+  const beta = useBeta().estado.versao === "beta";
+  const aba = Route.useSearch({ select: (s) => s.aba });
+  if (beta) {
+    return (
+      <Suspense fallback={null}>{aba === "premiacoes" ? <PremiacoesInicio /> : <ParaVoce />}</Suspense>
+    );
+  }
+  return <Index />;
+}
 
 type LoadState<T> =
   { status: "loading" } | { status: "error"; error: string } | { status: "ok"; data: T };
-
-interface LancamentoRecente {
-  id: string;
-  titulo: string;
-  artista: string;
-  coverUrl: string | null;
-  dataIso: string;
-  tipo?: "album" | "musica";
-}
-
-interface ProximoEvento {
-  id: string;
-  tipo: "show" | "tv";
-  titulo: string;
-  subtitulo: string;
-  data: string; // dd/mm/yyyy
-  horario?: string; // HH:MM, só quando existe (TV)
-  timestamp: number; // pra ordenar
-  linkTo: string;
-  linkParams?: Record<string, string>;
-  linkSearch?: Record<string, string>;
-}
-
-interface SocialPostResumo {
-  id: string;
-  tipo: string;
-  subtipo?: string;
-  autor: string;
-  handle?: string;
-  avatar?: string;
-  texto: string;
-  media_url?: string;
-  data: string;
-}
-
-interface AcervoItem {
-  id: string;
-  tipo: "revista" | "entrevista";
-  titulo: string;
-  artista: string;
-  capa?: string;
-  data: string;
-}
-
-// chartsTab = aba correspondente em /charts (CategoryId) — os cards da home
-// abrem a parada específica dentro do app, em vez de sair pro site externo.
-const PLATFORM_META: Record<
-  string,
-  {
-    label: string;
-    icon: typeof Music2;
-    color: string;
-    chartsTab: "spotify" | "apple" | "youtube" | "albums" | "sales";
-  }
-> = {
-  spotify: { label: "Spotify", icon: Music2, color: "text-[#1DB954]", chartsTab: "spotify" },
-  apple_music: { label: "Apple Music", icon: Music, color: "text-[#FC3C44]", chartsTab: "apple" },
-  youtube: { label: "YouTube", icon: PlayCircle, color: "text-[#FF0000]", chartsTab: "youtube" },
-  billboard_200: { label: "Billboard 200", icon: Disc, color: "text-primary", chartsTab: "albums" },
-  digital_sales: {
-    label: "Digital Sales",
-    icon: BarChart3,
-    color: "text-blue-500",
-    chartsTab: "sales",
-  },
-};
 
 function Index() {
   const [topCharts, setTopCharts] = useState<Record<string, ChartData>>({});
@@ -156,18 +124,6 @@ function Index() {
       .catch(() => setMeuNivel(null));
   }, [login?.usuario, user?.id]);
 
-  // dd/mm/yyyy [+ HH:MM opcional] → timestamp, pra ordenar shows (só data) e
-  // programas de TV (data+horário) juntos na mesma lista.
-  function parseDataHorarioBR(data: string, horario?: string): number {
-    const m = data.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (!m) return Number.MAX_SAFE_INTEGER;
-    const [, dd, mm, yyyy] = m;
-    const h = horario?.match(/^(\d{1,2}):(\d{2})$/);
-    const hh = h ? Number(h[1]) : 0;
-    const min = h ? Number(h[2]) : 0;
-    return new Date(Number(yyyy), Number(mm) - 1, Number(dd), hh, min).getTime();
-  }
-
   const fetchData = async (silent = false) => {
     if (!silent) setSyncing(true);
 
@@ -200,36 +156,14 @@ function Index() {
     // conteúdo mais denso (capa, múltiplas páginas, pergunta-e-resposta),
     // não cabe no mesmo card pequeno.
     tasks.push(
-      Promise.all([
-        (api as any).listarPostsSocial().catch(() => []),
+      // Só os posts mais novos bastam para o topo 8 (ver lerPostagensDoInicio): mesma resposta, sem baixar tudo.
+      lerPostagensDoInicio(
+        (cursor) =>
+          (api as any).listarPostsSocial({ limite: LIMITE_POSTS_DO_INICIO, cursor }).catch(() => []),
         (api as any).listarNewsSocial().catch(() => []),
-      ])
-        .then(([posts, news]: [SocialPostResumo[], any[]]) => {
-          // Stories não são post permanente — não entram em "Últimas
-          // Publicações" (só vivem na fileira de destaques da Social).
-          const postsArr = (Array.isArray(posts) ? posts : []).filter(
-            (p: SocialPostResumo) => !(p.tipo === "Instagram" && p.subtipo === "Story"),
-          );
-          const newsArr = Array.isArray(news) ? news : [];
-          const newsComoPost: SocialPostResumo[] = newsArr.map((n) => ({
-            id: n.id,
-            tipo: "News",
-            autor: n.autor,
-            texto: n.titulo,
-            media_url: n.imagem || undefined,
-            data: n.data,
-          }));
-          const ordenado = [...postsArr, ...newsComoPost].sort(
-            (a, b) => new Date(b.data).getTime() - new Date(a.data).getTime(),
-          );
-          // Mesmo artista aparecendo em sequência (postou várias vezes
-          // seguidas) só entra com a publicação mais recente dele — abre
-          // espaço pra outros artistas aparecerem em vez de lotar o
-          // carrossel inteiro com uma pessoa só.
-          const semRepeticaoSucessiva = ordenado.filter(
-            (item, i) => i === 0 || item.autor !== ordenado[i - 1].autor,
-          );
-          setUltimasPostagens({ status: "ok", data: semRepeticaoSucessiva.slice(0, 8) });
+      )
+        .then((data: SocialPostResumo[]) => {
+          setUltimasPostagens({ status: "ok", data });
         })
         .catch((e: any) =>
           setUltimasPostagens({ status: "error", error: String(e?.message || e) }),
@@ -242,26 +176,7 @@ function Index() {
         api.listarEntrevistasAcervo().catch(() => []),
       ])
         .then(([revistas, entrevistas]) => {
-          const revistasArr = (Array.isArray(revistas) ? revistas : []).map((r: any) => ({
-            id: r.id,
-            tipo: "revista" as const,
-            titulo: r.titulo,
-            artista: r.artista,
-            capa: r.capa,
-            data: r.data,
-          }));
-          const entrevistasArr = (Array.isArray(entrevistas) ? entrevistas : []).map((e: any) => ({
-            id: e.id,
-            tipo: "entrevista" as const,
-            titulo: e.titulo,
-            artista: e.artista,
-            capa: e.capa,
-            data: e.data,
-          }));
-          const ordenado = [...revistasArr, ...entrevistasArr].sort(
-            (a, b) => new Date(b.data).getTime() - new Date(a.data).getTime(),
-          );
-          setAcervoRecente({ status: "ok", data: ordenado.slice(0, 8) });
+          setAcervoRecente({ status: "ok", data: combinarAcervo(revistas, entrevistas) });
         })
         .catch((e: any) => setAcervoRecente({ status: "error", error: String(e?.message || e) })),
     );
@@ -280,84 +195,7 @@ function Index() {
           .catch(() => null),
       ])
         .then(([missoesRes, tvRes]) => {
-          const missoes =
-            missoesRes?.success && Array.isArray(missoesRes.data) ? missoesRes.data : [];
-          const showEventos: (ProximoEvento & { _artista: string })[] = missoes
-            .map((m: any) => ({
-              id: `show-${m.idUnico}-${m.showNumero}`,
-              tipo: "show" as const,
-              titulo: `${m.artista} — Show #${m.showNumero}`,
-              subtitulo: `${m.local}, ${m.cidade}`,
-              data: m.data,
-              timestamp: parseDataHorarioBR(m.data),
-              linkTo: "/tours/$nome",
-              linkParams: { nome: m.artista },
-              linkSearch: { id: m.idUnico },
-              _artista: m.artista as string,
-            }))
-            .sort((a: ProximoEvento, b: ProximoEvento) => a.timestamp - b.timestamp);
-
-          // Prioridade pedida: se só tem 1 artista em turnê, mostra até 3
-          // shows dele. Com mais de 1 artista, intercala 1 por artista (o
-          // mais próximo de cada), até no máximo 5 — senão fica poluído.
-          const artistasEmTurne = [...new Set(showEventos.map((e) => e._artista))];
-          let tourEventos: ProximoEvento[];
-          if (artistasEmTurne.length <= 1) {
-            tourEventos = showEventos.slice(0, 3);
-          } else {
-            const porArtista = new Map<string, ProximoEvento[]>();
-            for (const ev of showEventos) {
-              if (!porArtista.has(ev._artista)) porArtista.set(ev._artista, []);
-              porArtista.get(ev._artista)!.push(ev);
-            }
-            const intercalado: ProximoEvento[] = [];
-            let rodada = 0;
-            while (intercalado.length < 5) {
-              let adicionouAlgum = false;
-              for (const lista of porArtista.values()) {
-                if (lista[rodada]) {
-                  intercalado.push(lista[rodada]);
-                  adicionouAlgum = true;
-                  if (intercalado.length >= 5) break;
-                }
-              }
-              if (!adicionouAlgum) break;
-              rodada += 1;
-            }
-            tourEventos = intercalado.sort((a, b) => a.timestamp - b.timestamp);
-          }
-
-          const programas = tvRes?.success && Array.isArray(tvRes.data) ? tvRes.data : [];
-          const tvEventosTodos: ProximoEvento[] = programas
-            .filter((p: any) => !p.finalizado)
-            .map((p: any) => ({
-              id: `tv-${p.id}`,
-              tipo: "tv" as const,
-              titulo: p.titulo,
-              subtitulo: p.categoria || "Empire TV",
-              data: p.data,
-              horario: p.horario,
-              timestamp: parseDataHorarioBR(p.data, p.horario),
-              linkTo: "/tv",
-            }))
-            .sort((a: ProximoEvento, b: ProximoEvento) => a.timestamp - b.timestamp);
-
-          // Normalmente só 1 evento de TV quando já tem turnê ocupando o
-          // card (senão fica poluído); mas se tiver MAIS de um programa
-          // agendado de verdade na Empire TV, mostra até 3 — antes cortava
-          // pra 1 sempre que existia qualquer turnê rolando (quase sempre
-          // existe), então um segundo evento (ex: um Grammy recém-agendado)
-          // nunca aparecia, mesmo cadastrado corretamente. Sem turnê nenhuma
-          // rolando, mostra mais ainda pra não deixar o card vazio.
-          const tvEventos = tvEventosTodos.slice(
-            0,
-            tourEventos.length === 0 ? 5 : Math.min(3, tvEventosTodos.length),
-          );
-
-          const eventos = [...tourEventos, ...tvEventos]
-            .map(({ _artista, ...ev }: any) => ev as ProximoEvento)
-            .sort((a: ProximoEvento, b: ProximoEvento) => a.timestamp - b.timestamp);
-          setProximosEventos({ status: "ok", data: eventos });
+          setProximosEventos({ status: "ok", data: montarProximosEventos(missoesRes, tvRes) });
         })
         .catch((e: any) => setProximosEventos({ status: "error", error: String(e?.message || e) })),
     );
@@ -397,7 +235,7 @@ function Index() {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="min-w-[150px] h-[10rem] rounded-[1.5rem] bg-white/5 animate-pulse"
+                className="min-w-[150px] h-[10rem] rounded-[1.5rem] bg-superficie-1 animate-pulse"
               />
             ))}
           </div>
@@ -440,7 +278,7 @@ function Index() {
                   to="/social"
                   search={{ postId: p.id }}
                   onClick={() => haptic.selection()}
-                  className="min-w-[150px] snap-center rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/10 active:scale-95 transition-all flex flex-col"
+                  className="min-w-[150px] snap-center rounded-[1.5rem] overflow-hidden bg-superficie-1 border border-linha active:scale-95 transition-all flex flex-col"
                 >
                   <div className="aspect-square bg-secondary overflow-hidden relative">
                     <SmartImg
@@ -450,7 +288,7 @@ function Index() {
                       alt={p.autor}
                     />
                     {isNews && (
-                      <span className="absolute top-2 left-2 size-6 rounded-full bg-black/60 backdrop-blur-md grid place-items-center border border-white/10">
+                      <span className="absolute top-2 left-2 size-6 rounded-full bg-veu-60 backdrop-blur-md grid place-items-center border border-linha">
                         <Newspaper className="size-3 text-primary" aria-hidden="true" />
                       </span>
                     )}
@@ -470,7 +308,7 @@ function Index() {
                   to="/social"
                   search={{ postId: p.id }}
                   onClick={() => haptic.selection()}
-                  className="min-w-[220px] max-w-[220px] snap-center rounded-[1.5rem] bg-white/5 border border-white/10 active:scale-95 transition-all flex flex-col p-3.5"
+                  className="min-w-[220px] max-w-[220px] snap-center rounded-[1.5rem] bg-superficie-1 border border-linha active:scale-95 transition-all flex flex-col p-3.5"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-[11px] font-black uppercase leading-tight line-clamp-1">
@@ -511,7 +349,7 @@ function Index() {
         {acervoRecente.status === "loading" ? (
           <div className="flex gap-2 overflow-x-hidden">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="min-w-[150px] h-12 rounded-xl bg-white/5 animate-pulse" />
+              <div key={i} className="min-w-[150px] h-12 rounded-xl bg-superficie-1 animate-pulse" />
             ))}
           </div>
         ) : acervoRecente.status === "error" ? (
@@ -543,7 +381,7 @@ function Index() {
                   key={item.id}
                   to="/acervo"
                   onClick={() => haptic.selection()}
-                  className="min-w-[150px] max-w-[150px] snap-center rounded-xl bg-white/5 border border-white/10 active:scale-95 transition-all flex items-center gap-2 p-2"
+                  className="min-w-[150px] max-w-[150px] snap-center rounded-xl bg-superficie-1 border border-linha active:scale-95 transition-all flex items-center gap-2 p-2"
                 >
                   <div className="size-8 shrink-0 rounded-md bg-secondary overflow-hidden relative">
                     <SmartImg
@@ -588,7 +426,7 @@ function Index() {
             to="/charts"
             search={{ tab: "hot100" }}
             onClick={() => haptic.light()}
-            className="group relative block w-full aspect-[16/10] rounded-[2rem] overflow-hidden border border-white/10 shadow-2xl bg-white/5 text-left"
+            className="group relative block w-full aspect-[16/10] rounded-[2rem] overflow-hidden border border-linha shadow-2xl bg-superficie-1 text-left"
           >
             <SmartImg
               src={data?.foto}
@@ -604,15 +442,15 @@ function Index() {
                 </div>
               }
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-30 to-transparent" />
 
-            <div className="absolute inset-x-4 bottom-4 p-4 rounded-[1.5rem] bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl">
+            <div className="absolute inset-x-4 bottom-4 p-4 rounded-[1.5rem] bg-superficie-2 backdrop-blur-xl border border-linha-4 shadow-2xl">
               <div className="flex items-center gap-3">
                 <div className="size-12 rounded-full bg-primary grid place-items-center flex-shrink-0">
                   <TrendingUp className="size-6 text-black" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-white text-sm font-black uppercase tracking-tight leading-tight mb-0.5 line-clamp-1">
+                  <h3 className="text-texto-sobre-midia text-sm font-black uppercase tracking-tight leading-tight mb-0.5 line-clamp-1">
                     {data?.musica || "Ver Global 100"}
                   </h3>
                   <p className="text-primary text-[11px] font-bold uppercase tracking-wider truncate">
@@ -664,7 +502,7 @@ function Index() {
                 search={{ tab: meta.chartsTab }}
                 onClick={() => haptic.light()}
                 aria-label={`Abrir parada ${meta.label}`}
-                className="min-w-[104px] snap-center group relative overflow-hidden rounded-[1.25rem] border border-white/10 bg-white/5 backdrop-blur-md active:scale-95 transition-all shadow-xl text-left"
+                className="min-w-[104px] snap-center group relative overflow-hidden rounded-[1.25rem] border border-linha bg-superficie-1 backdrop-blur-md active:scale-95 transition-all shadow-xl text-left"
               >
                 <div className="aspect-square overflow-hidden relative">
                   <SmartImg
@@ -684,8 +522,8 @@ function Index() {
                       </div>
                     }
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
-                  <div className="absolute top-2 left-2 size-6 rounded-full bg-black/60 backdrop-blur-md grid place-items-center border border-white/10">
+                  <div className="absolute inset-0 bg-gradient-to-t from-veu-100 via-veu-20 to-transparent" />
+                  <div className="absolute top-2 left-2 size-6 rounded-full bg-veu-60 backdrop-blur-md grid place-items-center border border-linha">
                     <Icon className={`size-3.5 ${meta.color}`} aria-hidden="true" />
                   </div>
                 </div>
@@ -747,7 +585,7 @@ function Index() {
             recarregar, redundante com o botão fixo na barra do topo. */}
         {meuNivel?.nivelAtual && (
           <div className="flex flex-col items-end gap-1 shrink-0 max-w-[112px]">
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-400 text-[10px] font-black uppercase tracking-wide whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-fundo-ambar-500-15 border border-linha-ambar-500-25 text-texto-ambar-400 text-[10px] font-black uppercase tracking-wide whitespace-nowrap">
               <Trophy className="size-3" aria-hidden="true" />
               Nv {meuNivel.nivelAtual.nivel}
             </span>
@@ -776,7 +614,7 @@ function Index() {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="min-w-[140px] h-[10.5rem] rounded-[1.5rem] bg-white/5 animate-pulse"
+                className="min-w-[140px] h-[10.5rem] rounded-[1.5rem] bg-superficie-1 animate-pulse"
               />
             ))}
           </div>
@@ -799,7 +637,7 @@ function Index() {
                 to="/empire-play/forum"
                 search={{ tab: l.tipo === "album" ? "albuns" : "musicas", id: l.id }}
                 onClick={() => haptic.selection()}
-                className="min-w-[140px] snap-center rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/10 active:scale-95 transition-all"
+                className="min-w-[140px] snap-center rounded-[1.5rem] overflow-hidden bg-superficie-1 border border-linha active:scale-95 transition-all"
               >
                 <div className="aspect-square bg-secondary overflow-hidden">
                   <SmartImg
@@ -839,7 +677,7 @@ function Index() {
         {proximosEventos.status === "loading" ? (
           <div className="flex flex-col gap-2">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-14 rounded-xl bg-white/5 animate-pulse" />
+              <div key={i} className="h-14 rounded-xl bg-superficie-1 animate-pulse" />
             ))}
           </div>
         ) : proximosEventos.status === "ok" && proximosEventos.data.length > 0 ? (
@@ -851,9 +689,9 @@ function Index() {
                 params={ev.linkParams as any}
                 search={ev.linkSearch as any}
                 onClick={() => haptic.selection()}
-                className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 active:scale-[0.98] transition-all"
+                className="flex items-center gap-3 rounded-xl bg-superficie-1 border border-linha px-3 py-2.5 active:scale-[0.98] transition-all"
               >
-                <div className="shrink-0 size-9 rounded-lg bg-white/5 border border-white/10 grid place-items-center">
+                <div className="shrink-0 size-9 rounded-lg bg-superficie-1 border border-linha grid place-items-center">
                   {ev.tipo === "show" ? (
                     <Music2 className="size-4 text-primary" aria-hidden="true" />
                   ) : (
@@ -892,7 +730,7 @@ function Index() {
         isEnabled(key) && sections[key] ? <div key={key}>{sections[key]()}</div> : null,
       )}
 
-      <footer className="mt-12 text-center pb-6 border-t border-white/5 pt-6">
+      <footer className="mt-12 text-center pb-6 border-t border-linha-2 pt-6">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/40">
           Empire Hub • Est. 2026
         </p>

@@ -44,6 +44,19 @@ E duas condições inegociáveis:
 
 ---
 
+> **Diretriz do usuário (2026-11-30, vale para toda fase):** o protótipo
+> (`docs/superpowers/prototipos/2026-11-25-nova-navegacao.html`, link na
+> seção 11) **é o redesign**: a decisão de layout e de fluxo para reduzir a
+> repetição de passos e de cliques. Cada tela do Beta segue o protótipo com
+> o **máximo de fidelidade** (layout, hierarquia, componentes, textos,
+> fluxo), **sem perder nenhuma função** que o app já tem. Quando o protótipo
+> não desenha algo que existe no app, a função entra no lugar que o
+> protótipo daria a ela, no mesmo estilo. Onde uma regra aprovada aqui
+> (toque ≥ 44 px, contraste AA, CLAUDE.md) briga com o protótipo, o visual
+> continua o do protótipo e a regra é cumprida por baixo (ex.: área de toque
+> invisível maior). Toda tela entregue é conferida lado a lado com o
+> protótipo (capturas protótipo | app).
+
 ## 2. Regras do projeto (valem para toda fase)
 
 | # | Regra | Como conferir |
@@ -1726,7 +1739,8 @@ escapando de botão e nenhum problema de contraste. Corrigido nesta rodada:
 3. **Tipo "Nota" na Nova enquete:** existe só no protótipo; o app de hoje
    tem escolha única e múltipla. **Decidido (2026-11-27): entra no Beta**
    como função nova (votos de 1 a 10, resultado em faixas 1–3, 4–6, 7–8,
-   9–10 e a média).
+   9–10 e a média). **Atualização (revisão final da 1d, 04/12):** não entrou na 1d; a Nota da planilha
+   (`EnqueteBanner`) foi desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente.
 4. **Sala no tablet:** o app de hoje põe o chat ao lado a partir de 760 px
    de largura da janela. No tablet com a barra lateral do Beta, a área útil
    fica abaixo disso e o chat vai para baixo do vídeo, como no celular.
@@ -1772,6 +1786,65 @@ escapando de botão e nenhum problema de contraste. Corrigido nesta rodada:
   escolhida. As travas de hoje (Stories etc.) continuam valendo.
 - **Fontes:** Geist, já carregada antes de desenhar.
 
+### 6.23 Movimento: transições e botões *(NOVO, pedido do usuário, 2026-11-30)*
+
+**Pedido:** "analisa todas as transições desse vídeo e entenda que é isso
+que eu quero pro app usar em botões, transições, tudo" (post
+https://x.com/Jakubantalik/status/2127062528018485509; os dois vídeos foram
+enviados pelo usuário e analisados quadro a quadro com ffmpeg, a 30–120 qps).
+
+**O que os vídeos mostram (medido):**
+
+| Momento | O que acontece | Tempo medido |
+|---|---|---|
+| Pegar e arrastar (vídeo 1) | cursor vira "mão"; o card sobe levemente (escala ~1,05) e **inclina conforme a velocidade** (até ~8°), seguindo o dedo com um pequeno atraso de mola | contínuo |
+| Passar sobre o alvo | a borda tracejada do alvo acende; o card encolhe para caber dentro, com margem, e **desinclina** para 0° | ~150 ms |
+| Soltar | o card vira a imagem cheia do alvo num **cross-fade com desfoque** (≈8 px → 0, opacidade 0 → 1); a borda some | ~270 ms |
+| Depois de soltar | um **brilho suave da própria imagem** (cópia desfocada por baixo) aparece e fica | ~300 ms, começa logo após |
+| Remover | a imagem **desfoca e some**; a borda tracejada volta; o texto "Drag & drop" aparece **depois** (escalonado) | ~170 ms + ~200 ms de espera + ~150 ms |
+| Menu do ＋ (vídeo 2) | o menu nasce **do próprio botão** (origem no ＋): escala ~0,92 → 1, desfoque → 0, opacidade; itens já legíveis no fim | ~170–200 ms |
+| Fechar o menu | o mesmo ao contrário, mais rápido | ~120–150 ms |
+| "Decline" → "Declined" | o botão **muda de cor e de texto no lugar** (fundo vermelho claro, texto vermelho), sem pulo de largura | ~100–150 ms |
+| Clima: trocar o dia | o **número desfoca e entra o novo** (cross-fade com desfoque), o ícone troca com desfoque e escala, e o **fundo muda de cor devagar** (azul → cinza) | número/ícone ~70–120 ms; fundo ~600 ms |
+| Curtir (♥) | o coração enche de vermelho com um pequeno "pulo"; o contador troca o número com o mesmo cross-fade | ~200 ms |
+| Lista de curtidas | o card **cresce em altura** e as linhas entram em cascata | ~250 ms, ~30 ms entre linhas |
+| Pilha de fotos (Travel log) | cartas empilhadas com profundidade (escala e sombra); a de trás vem para a frente ao passar | ~300 ms |
+| Troca de cena (câmera) | o conjunto anda com **desfoque de movimento** e para suave (sem quique) | ~400 ms |
+
+**Princípios que valem para o app inteiro (Beta):**
+
+1. **Desfoque + opacidade + escala pequena** em toda entrada e saída: nada
+   "pisca" nem desliza longe. Entrar: desfoque 8 px → 0, opacidade 0 → 1,
+   escala 0,96 → 1. Sair: o inverso, ~30% mais rápido.
+2. **Rápido**: micro (botão, número, ícone) 100–150 ms; folhas, menus e
+   painéis 180–280 ms; troca de tela/aba ~300 ms; só mudanças de cor de
+   fundo grandes chegam a ~600 ms.
+3. **Mola sem quique** para movimento (curva de desaceleração suave, tipo
+   `cubic-bezier(0.22, 1, 0.36, 1)`, ou mola com amortecimento alto);
+   nunca "elástico" exagerado.
+4. **Nasce de onde foi tocado**: menus e folhas crescem a partir do botão
+   que os abriu (`transform-origin` no gatilho).
+5. **Muda no lugar**: botão que troca de estado (Seguir/Seguindo,
+   Recusar/Recusado, Curtir) troca cor e texto no próprio botão, com
+   cross-fade, sem mudar de largura de repente.
+6. **Números trocam com desfoque** (contadores, curtidas, saldo, posição de
+   chart quando a tela for migrada).
+7. **Cascata curta** em listas que aparecem: ~30 ms entre itens, no máximo
+   ~8 itens animados.
+8. **Toque**: botão pressionado encolhe para ~0,97 em ~100 ms e volta com
+   mola; arrastar (folha, carta, pilha) segue o dedo e **inclina/reage à
+   velocidade**.
+9. **Profundidade suave**: sombra/brilho difuso em vez de bordas fortes
+   para o que está "levantado" (card arrastado, capa em destaque).
+10. **Acessibilidade**: com "reduzir movimento" do sistema ligado, tudo
+    vira só opacidade (sem desfoque, escala nem inclinação), ≤150 ms.
+
+**Como aplicar:** tokens únicos (durações, curvas, molas e variantes de
+entrada/saída) num arquivo só, usados pelas peças compartilhadas
+(`Folha`, `ActionSheet`, `ScrollRow`, `FolhaCriar`, barra/trilho/barra
+lateral, botões da casca, toasts) e por toda tela nova. Vale para o Beta;
+a versão anterior não muda. Charts: só aparência, nenhuma lógica.
+
 ## 7. Itens que mudam de texto (resquícios de Telegram)
 
 | Onde | Hoje | Novo |
@@ -1804,13 +1877,15 @@ de 360px nos dois tamanhos de texto.
 | **0b. Sala da TV na versão de hoje** ✅ **feito** ([PR #956](https://github.com/empirerpg-max/empirefinal/pull/956), aguardando merge) | 6.19.1 participação pelo tempo (D1), Início/Término do admin, chat novo, enquetes no chat, player do app (6.19.2), economia de pedidos e de leituras (`2026-11-27-orcamento-d1-e-requisicoes.md`); GIFs "Mais usados/Recentes" já estavam na `main` | — |
 | **0. Fundações** (nada visível muda) ✅ **feito** (branch `claude/nice-euler-1yslj3`, aguardando PR; manual `docs/beta-fundacoes.md`, vitrine só admin `/beta-pecas`) | `ScrollRow`, `useHistoryOverlay`, `ActionSheet`, `useIsAdmin`, `useJogador`, React Query (tempos de cache prontos; o cliente de API por domínio vai junto com a migração de cada tela, fases 1+), tokens de cor com os valores atuais | — |
 | **1a. Base do Beta test** ✅ **feito** (branch `claude/nice-euler-1yslj3`; plano `docs/superpowers/plans/2026-11-28-fase-1a-beta-test-base.md`; manual `docs/beta-fundacoes.md`) | 6.11 sem a casca: chave do admin (4 modos, KV), escolha beta/anterior por jogador (D1), faixa na versão anterior, selo BETA, folhas (Beta, Reportar, Voltar), reportes com aviso ao admin, tela `/beta-admin`; chave ausente = desligado | 0, 0a |
-| **1. Navegação (Beta test)** | casca nova inteira **atrás do Beta test** (6.11): topo, barra/trilho/barra lateral (6.10), Criar, Meu Império, abas do Início, aviso de mudança, tutorial; chave do admin, reportes e faixa na versão anterior | 0 |
-| **1b. Sala da Empire TV** (Beta) | 6.19: enquetes no chat (6.19.4, + tipo **Nota**), vídeo no topo, faixa fina, folhas, chat compacto, "↓ novas", arrastar para responder, reações, celular deitado; player do app (D5) | 0b, 1 |
-| **2. Charts** | Ao vivo = painel do Catálogo; `ChartPlaylist` (só tela); **Compartilhar para o Feed/Stories** (6.22). **Nenhuma mudança de backend nem de cálculo.** | 0, 1 (o post usa o Social de hoje) |
-| **3. Catálogo e Fórum** | Catálogo Início novo, Buscar, Biblioteca, `PaginaLancamento` (tópico novo), Fórum na barra, `/meus-lancamentos` | 1, 2 (o painel sai do Catálogo na fase 2) |
-| **4. Social** | D1 do Social + migração, paginação, "Interagindo como", perfil único, configurar perfis, Repostar, Seguir, seguidores calculados, abas que não funcionavam, Compartilhar, saída do Mensagem | 0, 1 |
+| **1b. Casca nova do Beta** ✅ **feito** (branch `claude/amazing-ramanujan-ejoxxe`; plano `docs/superpowers/plans/2026-11-30-fase-1b-casca-nova-beta.md`; manual `docs/beta-fundacoes.md`, seção "Casca nova (fase 1b)"; roteiro `scripts/navegador/casca-beta.mjs`) | parte da fase 1 abaixo, só no Beta: topo, barra de 5 abas / trilho / barra lateral (6.10), folha Criar, Meu Império, fileiras do Início e do Social › Imprensa, Vendo como (6.18), Geist (6.17), movimento (6.23), moldura igual ao protótipo; versão anterior sem mudança. A **1c** completou o resto (Para você novo, Premiações, boas-vindas, tutorial novo, aviso de mudança, player de ponta a ponta) | 0, 1a |
+| **1c. Para você, Premiações, boas-vindas, tutorial e player do Beta** ✅ **feito** (branch `claude/amazing-ramanujan-ejoxxe`; plano `docs/superpowers/plans/2026-12-01-fase-1c-beta.md`; manual `docs/beta-fundacoes.md`, seção "Fase 1c"; roteiro `scripts/navegador/casca-1c.mjs`; cobertura conferida em `2026-11-25-cobertura-funcionalidades.md`, seção "Fase 1c") | só no Beta: Início › Para você (5.2, U8, 6.13, 6.14) e Premiações (`/?aba=premiacoes`, 5.8), boas-vindas e aviso "onde ficou" (6.8, 6.11, 6.12), Como usar novo (6.12), player de ponta a ponta, "Tocando agora" e equalizador (5.1, 6.6, 6.10), Ponto como tela empilhada e as pendências da 1b; versão anterior idêntica (`anterior-igual.mjs`, 0 diferença). Fora, com motivo: sininho Lembrar (6.16 → 1d), Compartilhar (6.22 → fase 2) | 0, 1a, 1b |
+| **1. Navegação (Beta test)** ✅ **completa** (1a + 1b + 1c) | casca nova inteira **atrás do Beta test** (6.11): topo, barra/trilho/barra lateral (6.10), Criar, Meu Império, abas do Início, aviso de mudança, tutorial; chave do admin, reportes e faixa na versão anterior | 0 |
+| **1d. Sala da Empire TV (Beta)** ✅ **feito** (branch `claude/happy-planck-b9cb93`, aguardando o OK do dono para o main; plano `docs/superpowers/plans/2026-12-03-fase-1d-empire-tv.md`; manual `docs/empire-tv-sala-manual.md` seção 7 e `docs/beta-fundacoes.md` seção "Fase 1d"; roteiro `scripts/navegador/casca-1d.mjs`; cobertura em `2026-11-25-cobertura-funcionalidades.md`, seção "Fase 1d") | 6.19: sala fixa e limpeza de 7 dias, vídeo no topo, faixa fina, folhas, chat compacto, "↓ novas", arrastar para responder, **reações**, **denunciar**, celular deitado e coluna, aba Empire TV com calendário e Red Carpet, **Lembrar** (6.16), tela **Notificações**. **Task 17 (player do app, D5, som) pendente de evidência ao vivo**; enquetes (as de hoje) e Red Carpet mantidos; **enquete Nota (6.19.4): desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente** | 0b, 1 |
+| **2. Charts** ✅ **Entrega 1 feita (06/12, aguardando o OK do dono para o main)** (branch `claude/fervent-lamport-i8kzeu`; plano `docs/superpowers/plans/2026-12-05-fase-2-3-charts-catalogo-forum.md`; manual `docs/beta-fundacoes.md` seção "Fase 2 + 3 — Entrega 1"; cobertura em `2026-11-25-cobertura-funcionalidades.md`) | Ao vivo = painel do Catálogo; `ChartPlaylist` (só tela); **Compartilhar para o Feed/Stories** (6.22). **Nenhuma mudança de backend nem de cálculo nos charts** (a Biblioteca e o resumo do Fórum são rotas novas, da fase 3). | 0, 1 (o post usa o Social de hoje) |
+| **3. Catálogo e Fórum** (Entrega 1 ✅ 06/12: Catálogo Início, Buscar, gênero, Biblioteca e lista do Fórum; **Entrega 2 ✅ 07/12, aguardando o OK do dono para o main**: página do lançamento, Meus lançamentos, editor, Pre save e 🚀 do Fórum; manual `docs/beta-fundacoes.md` "Fase 2 + 3 — Entrega 2"; capturas em `docs/superpowers/capturas/fase-2-3-entrega-2/`) | Catálogo Início novo, Buscar, Biblioteca, `PaginaLancamento` (tópico novo), Fórum na barra, `/meus-lancamentos` | 1, 2 (o painel sai do Catálogo na fase 2) |
+| **4. Social** ✅ **feito no ramo da fase (11/12; manual `docs/beta-fundacoes.md` "Fase 4"; roteiros `social-4.mjs`, `imprensa-4.mjs`)** | D1 do Social + migração, paginação, "Interagindo como", perfil único, configurar perfis, Repostar, Seguir, seguidores calculados, abas que não funcionavam, Compartilhar, saída do Mensagem | 0, 1 |
 | **5. Modo claro** | migração das ~2.800 cores tela a tela, Aparência | 0 (pode correr em paralelo a 2–4, tela a tela) |
-| **6. Limpeza** | `ChartsRealTime` e telas antigas substituídas, rotas legadas só como redirecionamento, `src/services/api.ts`, `PlanilhaGrid`, componentes `ui/*` sem uso, Bolsa/Empresas no `api.ts`, controllers `adminDiag*` de investigações encerradas (listar e confirmar com o usuário antes de apagar) | 1–5 |
+| **6. Limpeza** ✅ **feita no ramo em 14/12** (caminho B: a versão anterior continua no ar) | SAIU: `src/services/api.ts`, `PlanilhaGrid`, 34 componentes `ui/*` sem uso, Bolsa/Empresas no `api.ts`, os 71 controllers `adminDiag*` (110 arquivos, 9.284 linhas removidas e 0 acrescentadas — medido, lista confirmada pelo dono item a item). FICOU para o projeto A (`docs/superpowers/projetos/aposentar-versao-anterior.md`): `ChartsRealTime`, as telas antigas dentro das rotas e as rotas legadas como redirecionamento — nenhum deles pode sair enquanto a versão anterior estiver no ar | 1–5 |
 
 **Entre as fases 2 e 3**, por um tempo, o painel aparece em Charts › Ao
 vivo e o Catálogo › Início ainda é o antigo. Aceitável (nada some), mas a

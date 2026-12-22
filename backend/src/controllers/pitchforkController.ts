@@ -1,24 +1,14 @@
 import { googleSheetsService, normalizeText, normalizeHeader, ensureSheetTab } from "../services/googleSheetsService";
 import { resolveNomeOficial } from "./forumController";
+import { fotosPorJogadorId } from "../services/fotoPerfilPorId";
+import { lerOuMontar, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
 
 // Foto de perfil de quem comentou — resolvida na LEITURA, não gravada no
 // comentário (senão fica presa na foto antiga de quando comentou, mesmo
-// que a pessoa troque de foto depois). Mesma fonte que o fórum usa: aba
-// "Usuários" (planilha usuarios), colunas id / foto_do_perfil.
-async function mapaFotosPorJogadorId(): Promise<Map<string, string>> {
-  const rows = await googleSheetsService.usuarios.readValues("Usuários").catch(() => []);
-  const headers = rows[0] || [];
-  const idColIdx = headers.findIndex((h) => normalizeHeader(h) === "id");
-  const fotoColIdx = headers.findIndex((h) => normalizeHeader(h) === "foto_do_perfil");
-  const mapa = new Map<string, string>();
-  if (idColIdx === -1 || fotoColIdx === -1) return mapa;
-  for (const r of rows.slice(1)) {
-    const id = normalizeText(r[idColIdx]);
-    const foto = normalizeText(r[fotoColIdx]);
-    if (id && foto) mapa.set(id, foto);
-  }
-  return mapa;
-}
+// que a pessoa troque de foto depois). Fase D, Task 3: era uma terceira
+// cópia do mesmo mapa id -> foto, aqui SEM cache nenhum (aba `Usuários`
+// inteira a cada Empirefork aberto). Agora usa o mapa compartilhado
+// (`fotoPerfilPorId.ts`), igualzinho ao do fórum, com cache de 10 min.
 
 // "Pitchfork"/Empirefork — aba própria dentro de Acervo, no estilo de
 // revista online (referência: pitchfork.com/reviews/best/tracks). Dois
@@ -103,6 +93,17 @@ function parseInteracoesRow(r: string[]): InteracoesRow {
   return { curtidas, comentarios };
 }
 
+// Fase D, D-II: a aba da edição (gerada pelo Apps Script, uma vez por mês) era
+// lida INTEIRA a cada abertura do Empirefork. Agora o valor pronto fica no KV
+// (30 min, todos os isolates). As INTERAÇÕES (curtida, comentário) continuam
+// lidas ao vivo: elas mudam por ação de jogador, e ninguém pode deixar de ver a
+// própria curtida.
+async function lerEdicao(aba: string): Promise<string[][]> {
+  return lerOuMontar(`acervo:pitchfork:${aba}`, TTL_CACHE_COMPARTILHADO_S, () =>
+    googleSheetsService.chartsTop50.readValues(aba).catch(() => []),
+  );
+}
+
 async function lerInteracoes(): Promise<{ rows: string[][]; porChave: Map<string, InteracoesRow> }> {
   const rows = await googleSheetsService.principal.readValues(INTERACOES_SHEET).catch(() => []);
   const porChave = new Map<string, InteracoesRow>();
@@ -151,7 +152,7 @@ export async function getPitchforkController(request: Request): Promise<Response
     const jogadorId = normalizeText(url.searchParams.get("jogadorId") || "");
 
     const [rows, { porChave }] = await Promise.all([
-      googleSheetsService.chartsTop50.readValues(SHEET).catch(() => []),
+      lerEdicao(SHEET),
       lerInteracoes(),
     ]);
 
@@ -218,7 +219,7 @@ export async function getPitchforkArquivoController(request: Request): Promise<R
     }
 
     const [rows, { porChave }] = await Promise.all([
-      googleSheetsService.chartsTop50.readValues(ARQUIVO_PREFIXO + mes).catch(() => []),
+      lerEdicao(ARQUIVO_PREFIXO + mes),
       lerInteracoes(),
     ]);
 
@@ -248,7 +249,7 @@ export async function getPitchforkComentariosController(request: Request): Promi
       });
     }
 
-    const [{ porChave }, fotos] = await Promise.all([lerInteracoes(), mapaFotosPorJogadorId()]);
+    const [{ porChave }, fotos] = await Promise.all([lerInteracoes(), fotosPorJogadorId()]);
     const comentarios = (porChave.get(`${tipo}::${periodoId}`)?.comentarios || [])
       .slice()
       .reverse()

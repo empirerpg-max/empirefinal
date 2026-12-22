@@ -1553,7 +1553,7 @@ async function validarEExecutarMissao(
         }),
       }),
     });
-    const resp = await createSocialPostController(fakeRequest);
+    const resp = await createSocialPostController(fakeRequest, { confiarNoCorpo: true });
     const data = (await resp.json().catch(() => ({ ok: false }))) as {
       ok?: boolean;
       error?: string;

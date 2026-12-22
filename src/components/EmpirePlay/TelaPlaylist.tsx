@@ -163,31 +163,31 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
   const coverPlatform: CoverPlatform = plataforma ?? (id === "semana:hot" ? "hot" : "spotify");
   const gradient =
     plataforma === "spotify"
-      ? "from-emerald-800/60"
+      ? "from-fundo-esmeralda-800-60"
       : plataforma === "apple"
-        ? "from-rose-800/60"
+        ? "from-fundo-rosado-800-60"
         : plataforma === "youtube"
-          ? "from-red-900/60"
-          : "from-purple-800/60";
+          ? "from-fundo-vermelho-900-60"
+          : "from-fundo-roxo-800-60";
   const PlatformIcon =
     plataforma === "spotify" ? Flame : plataforma === "apple" ? Music : plataforma === "youtube" ? Film : Sparkles;
   const titulo = playlist?.titulo ?? (erro ? "Playlist" : "Carregando playlist");
 
   return (
-    <div className="fixed inset-0 z-[140] bg-neutral-950 flex flex-col transition-all duration-300 ease-out animate-in slide-in-from-right overflow-hidden">
+    <div className="fixed inset-0 z-[140] bg-fundo-neutro-950 flex flex-col transition-all duration-300 ease-out animate-in slide-in-from-right overflow-hidden">
       {/* Hero — capa grande + título completo */}
-      <div className={`relative shrink-0 overflow-hidden bg-gradient-to-b ${gradient} to-neutral-950`}>
+      <div className={`relative shrink-0 overflow-hidden bg-gradient-to-b ${gradient} to-fundo-neutro-950`}>
         <button
           type="button"
           onClick={onFechar}
           aria-label="Voltar"
           style={{ top: "max(1rem, calc(env(safe-area-inset-top) + 0.6rem))" }}
-          className="absolute left-4 z-10 size-10 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-sm text-white grid place-items-center shadow-lg transition"
+          className="absolute left-4 z-10 size-10 rounded-full bg-veu-60 hover:bg-veu-80 backdrop-blur-sm text-texto-sobre-midia grid place-items-center shadow-lg transition"
         >
           <ChevronLeft className="size-5 shrink-0" />
         </button>
         <div className="flex items-end gap-4 sm:gap-5 px-5 sm:px-8 pt-16 pb-5">
-          <div className="relative size-28 sm:size-40 rounded-xl shadow-2xl overflow-hidden shrink-0 bg-neutral-800">
+          <div className="relative size-28 sm:size-40 rounded-xl shadow-2xl overflow-hidden shrink-0 bg-fundo-neutro-800">
             {playlist?.capa_url ? (
               <SmartImg
                 src={playlist.capa_url}
@@ -201,26 +201,26 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
             )}
           </div>
           <div className="flex-1 min-w-0 pb-1">
-            <p className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/60">
+            <p className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-texto-principal-60">
               <span>Playlist</span>
               {playlist?.aoVivo && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/90 px-2 py-0.5 text-[9px] text-white">
+                <span className="inline-flex items-center gap-1 rounded-full bg-fundo-vermelho-500-90 px-2 py-0.5 text-[9px] text-texto-sobre-midia">
                   <Radio className="size-3 shrink-0" />
                   <span>Ao vivo</span>
                 </span>
               )}
             </p>
-            <h1 className={`text-2xl sm:text-4xl font-black text-white leading-[1.05] tracking-tight ${QUEBRA}`}>
+            <h1 className={`text-2xl sm:text-4xl font-black text-texto-principal leading-[1.05] tracking-tight ${QUEBRA}`}>
               {titulo}
             </h1>
             {playlist?.subtitulo && (
-              <p className={`text-xs text-white/70 mt-1.5 ${QUEBRA}`}>{playlist.subtitulo}</p>
+              <p className={`text-xs text-texto-principal-70 mt-1.5 ${QUEBRA}`}>{playlist.subtitulo}</p>
             )}
             {playlist && (
-              <p className="text-[11px] sm:text-xs text-white/60 mt-1.5 flex flex-wrap items-center gap-x-1.5">
+              <p className="text-[11px] sm:text-xs text-texto-principal-60 mt-1.5 flex flex-wrap items-center gap-x-1.5">
                 <PlatformIcon className="size-3.5 shrink-0" />
                 <span>{faixas.length} músicas</span>
-                {semAudio > 0 && <span className="text-white/40">· {semAudio} sem áudio</span>}
+                {semAudio > 0 && <span className="text-texto-principal-40">· {semAudio} sem áudio</span>}
               </p>
             )}
           </div>
@@ -228,7 +228,7 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
       </div>
 
       {/* Barra de ações */}
-      <div className="flex items-center gap-3 px-5 sm:px-8 py-4 bg-neutral-950 border-b border-white/5 shrink-0">
+      <div className="flex items-center gap-3 px-5 sm:px-8 py-4 bg-fundo-neutro-950 border-b border-linha-2 shrink-0">
         <button
           type="button"
           aria-label="Tocar playlist"
@@ -236,25 +236,25 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
             if (fila.length > 0) playSong(fila[0], fila);
           }}
           disabled={fila.length === 0}
-          className="size-12 sm:size-14 shrink-0 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-30 disabled:pointer-events-none text-black grid place-items-center shadow-lg shadow-emerald-500/20 active:scale-95 transition"
+          className="size-12 sm:size-14 shrink-0 rounded-full bg-fundo-esmeralda-500 hover:bg-fundo-esmeralda-400 disabled:opacity-30 disabled:pointer-events-none text-black grid place-items-center shadow-lg shadow-fundo-esmeralda-500-20 active:scale-95 transition"
         >
           <Play className="size-5 sm:size-6 fill-black ml-0.5 shrink-0" />
         </button>
-        <div className="flex items-center gap-2 flex-1 min-w-0 bg-white/5 rounded-xl px-3 py-2.5">
-          <Search className="size-4 text-neutral-500 shrink-0" />
+        <div className="flex items-center gap-2 flex-1 min-w-0 bg-superficie-1 rounded-xl px-3 py-2.5">
+          <Search className="size-4 text-texto-secundario-2 shrink-0" />
           <input
             type="text"
             placeholder="Pesquisar nesta lista..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="w-full bg-transparent text-xs text-white placeholder-neutral-500 focus:outline-none min-w-0"
+            className="w-full bg-transparent text-xs text-texto-principal placeholder-neutral-500 focus:outline-none min-w-0"
           />
         </div>
         <button
           type="button"
           aria-label="Fechar"
           onClick={onFechar}
-          className="p-2.5 rounded-full bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition shrink-0"
+          className="p-2.5 rounded-full bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4 hover:text-texto-principal transition shrink-0"
         >
           <X className="size-5 shrink-0" />
         </button>
@@ -264,20 +264,20 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
       <div className="flex-1 overflow-y-auto px-2 sm:px-6 py-3">
         {!playlist && erro ? (
           <div className="flex flex-col items-center gap-3 py-20 text-center">
-            <p className="text-neutral-400 font-bold text-xs">Não foi possível carregar a playlist.</p>
+            <p className="text-texto-secundario-4 font-bold text-xs">Não foi possível carregar a playlist.</p>
             <button
               type="button"
               onClick={onTentarDeNovo}
-              className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-black text-white hover:bg-white/10 active:scale-95 transition"
+              className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-linha bg-superficie-1 px-4 py-2 text-xs font-black text-texto-principal hover:bg-superficie-2 active:scale-95 transition"
             >
               <RotateCw className="size-3.5 shrink-0" />
               <span className="truncate">Tentar de novo</span>
             </button>
           </div>
         ) : !playlist ? (
-          <div className="text-center py-20 text-neutral-500 font-bold text-xs">Carregando playlist...</div>
+          <div className="text-center py-20 text-texto-secundario-2 font-bold text-xs">Carregando playlist...</div>
         ) : visiveis.length === 0 ? (
-          <div className="text-center py-20 text-neutral-500 font-bold text-xs">
+          <div className="text-center py-20 text-texto-secundario-2 font-bold text-xs">
             {faixas.length === 0 ? "Sem dados agora." : "Nenhum item encontrado nesta lista."}
           </div>
         ) : (
@@ -305,21 +305,21 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
                   !track
                     ? "opacity-45 grayscale cursor-default"
                     : tocando
-                      ? "bg-emerald-500/10 cursor-pointer"
-                      : "hover:bg-white/5 cursor-pointer"
+                      ? "bg-fundo-esmeralda-500-10 cursor-pointer"
+                      : "hover:bg-superficie-1 cursor-pointer"
                 }`}
               >
                 {/* Posição */}
                 <span
                   className={`font-mono font-black text-xs min-w-[26px] text-center shrink-0 ${
-                    tocando ? "text-emerald-400" : "text-neutral-500"
+                    tocando ? "text-texto-esmeralda-400" : "text-texto-secundario-2"
                   }`}
                 >
                   {faixa.pos}
                 </span>
 
                 {/* Capa */}
-                <div className="size-11 rounded-xl bg-neutral-900 border border-white/10 overflow-hidden shrink-0 relative">
+                <div className="size-11 rounded-xl bg-fundo-neutro-900 border border-linha overflow-hidden shrink-0 relative">
                   {track?.capa_url || faixa.capa_url ? (
                     <SmartImg
                       src={(track?.capa_url || faixa.capa_url) as string}
@@ -327,13 +327,13 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
                       alt=""
                       className="size-full object-cover"
                       fallback={
-                        <div className="size-full grid place-items-center text-neutral-600">
+                        <div className="size-full grid place-items-center text-texto-neutro-600">
                           <Music className="size-5" />
                         </div>
                       }
                     />
                   ) : (
-                    <div className="size-full grid place-items-center text-neutral-600">
+                    <div className="size-full grid place-items-center text-texto-neutro-600">
                       <Music className="size-5" />
                     </div>
                   )}
@@ -343,16 +343,16 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
                 <div className="flex-1 min-w-0">
                   <h4
                     className={`font-extrabold text-sm leading-tight ${QUEBRA} ${
-                      tocando ? "text-emerald-400" : track ? "text-white" : "text-neutral-400"
+                      tocando ? "text-texto-esmeralda-400" : track ? "text-texto-principal" : "text-texto-secundario-4"
                     }`}
                   >
                     {faixa.titulo}
                   </h4>
                   {faixa.artista && (
-                    <p className={`text-[11px] text-neutral-400 mt-0.5 ${QUEBRA}`}>{faixa.artista}</p>
+                    <p className={`text-[11px] text-texto-secundario-4 mt-0.5 ${QUEBRA}`}>{faixa.artista}</p>
                   )}
                   {(!track || faixa.posGlobal != null) && (
-                    <p className="text-[10px] text-neutral-500 mt-0.5 flex flex-wrap gap-x-2">
+                    <p className="text-[10px] text-texto-secundario-2 mt-0.5 flex flex-wrap gap-x-2">
                       {!track && <span className="font-bold">Sem áudio no catálogo</span>}
                       {faixa.posGlobal != null && <span>#{faixa.posGlobal} no Global 100</span>}
                     </p>
@@ -361,7 +361,7 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
 
                 {/* Valor do chart */}
                 {faixa.valor && (
-                  <span className="shrink-0 text-right font-mono text-[11px] font-bold text-neutral-300 tabular-nums">
+                  <span className="shrink-0 text-right font-mono text-[11px] font-bold text-texto-secundario-3 tabular-nums">
                     {faixa.valor}
                   </span>
                 )}
@@ -374,7 +374,7 @@ function ListaAudioPlaylist({ id, playlist, erro, onTentarDeNovo, onFechar }: Te
                       e.stopPropagation();
                       setMenuTrack(toPlaylistTrack(track, faixa.pos - 1));
                     }}
-                    className="p-2 -mr-1 text-neutral-400 hover:text-white transition-all shrink-0"
+                    className="p-2 -mr-1 text-texto-secundario-4 hover:text-texto-principal transition-all shrink-0"
                     title="Salvar / adicionar à playlist"
                     aria-label="Salvar / adicionar à playlist"
                   >

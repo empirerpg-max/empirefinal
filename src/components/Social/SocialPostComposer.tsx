@@ -38,8 +38,10 @@ import {
 } from "lucide-react";
 import { api, resolveImg, driveVideo } from "@/lib/api";
 import { useImageCrop } from "@/hooks/use-image-crop";
+import { PROPORCOES_POST } from "@/lib/social/cartao";
 import { SmartImg } from "@/components/SmartImg";
 import { haptic } from "@/lib/telegram";
+import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { RichTextToolbar } from "@/components/EmpirePlay/RichTextToolbar";
 
 const MAX_IG_PHOTOS = 10;
@@ -180,7 +182,7 @@ function normalizeComparisonLocal(s: string) {
 }
 
 const inputCls =
-  "w-full bg-white/5 border border-white/10 rounded-2xl p-3.5 text-base font-medium focus:outline-none focus:border-primary/50 transition-colors placeholder:text-muted-foreground/60";
+  "w-full bg-superficie-1 border border-linha rounded-2xl p-3.5 text-base font-medium focus:outline-none focus:border-primary/50 transition-colors placeholder:text-muted-foreground/60";
 
 export interface SocialPostComposerActiveArtist {
   nome: string;
@@ -207,6 +209,8 @@ export interface SocialPostComposerProps {
   // Blackout Mode (ver openEditPost em social.tsx) — abre o composer já no
   // modo certo em vez de voltar pro Normal sem a pessoa pedir.
   initialBlackoutAutor?: string;
+  // Imagem já enviada para abrir o composer com ela anexada (Compartilhar do Beta). Sem ela, nada muda.
+  initialImageUrl?: string;
   profiles: { artista: string; rede: string; handle?: string; avatar_url?: string; avatar?: string; foto?: string }[];
   // Post existente (edição) — só suportado no uso original do Social.
   editingPost?: {
@@ -216,6 +220,9 @@ export interface SocialPostComposerProps {
     media_tipo?: string;
   } | null;
   onClose: () => void;
+  // R14 (fase 4): "beta" troca as cores em oklch por hex (contraste medível) e quebra o texto em vez de
+  // cortar com "…"; só o caminho Beta passa "beta". Alvo de toque e voltar valem nas duas versões.
+  visual?: "antigo" | "beta";
   // Disparado depois que o post é criado/editado com sucesso pelo caminho
   // real (`salvarPostSocial`/`editarPostSocial`) — quem chama decide o que
   // fazer a seguir (recarregar feed, marcar missão como completa etc.).
@@ -230,18 +237,22 @@ export function SocialPostComposer({
   initialType = null,
   initialIgMode = "Feed",
   initialBlackoutAutor,
+  initialImageUrl,
   profiles,
   editingPost = null,
   onClose,
   onPosted,
+  visual = "antigo",
 }: SocialPostComposerProps) {
+  const beta = visual === "beta";
+  const classeBeta = beta ? " peca-visual-beta" : "";
   const driveImg = resolveImg;
   const activeArtist = fixedArtist || activeArtistProp || null;
 
   const [selectedType, setSelectedType] = useState<SocialPostType | null>(initialType);
   const [igMode, setIgMode] = useState<"Feed" | "Story">(initialIgMode);
   const [postText, setPostText] = useState(editingPost?.texto || "");
-  const [imageUrl, setImageUrl] = useState(editingPost?.media_url || "");
+  const [imageUrl, setImageUrl] = useState(editingPost?.media_url || initialImageUrl || "");
   const [mediaTipo, setMediaTipo] = useState<"imagem" | "video">(
     (editingPost?.media_tipo as "imagem" | "video") || "imagem",
   );
@@ -273,21 +284,30 @@ export function SocialPostComposer({
 
   const postTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  // Fase 4b (R9): SÓ no Beta o jogador escolhe o enquadramento (1:1, 4:5, 9:16). Na versão anterior as duas
+  // chamadas seguem sem o campo, então o modal continua com um enquadramento só — ela não muda um pixel.
+  const proporcoesDoPost = beta ? PROPORCOES_POST : undefined;
   const { cropModal: postMediaCropModal, cropImage: cropPostMedia } = useImageCrop({
     targetW: 1080,
     targetH: 1080,
     shape: "square",
     title: "Editar imagem do post",
-  });
+    proporcoes: proporcoesDoPost,
+  }, beta);
   const { cropModal: extraPhotoCropModal, cropImage: cropExtraPhoto } = useImageCrop({
     targetW: 1080,
     targetH: 1080,
     shape: "square",
     title: "Editar foto",
-  });
+    proporcoes: proporcoesDoPost,
+  }, beta);
 
+  // Camada por cima: entrada própria no histórico (o voltar fecha só o composer).
+  const { fechar: fecharComposer } = useHistoryOverlay(true, onClose);
+  const { fechar: fecharMaterial } = useHistoryOverlay(isMaterialPickerOpen, () => setIsMaterialPickerOpen(false));
+  const { fechar: fecharAudio } = useHistoryOverlay(isAudioPickerOpen, () => setIsAudioPickerOpen(false));
   function close() {
-    onClose();
+    fecharComposer();
   }
 
   async function loadMaterialOptions(tipo: "musica" | "album", query: string = "") {
@@ -535,19 +555,19 @@ export function SocialPostComposer({
   return (
     <>
       <AnimatePresence>
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm" onClick={close}>
+        <div data-peca-social="composer" className={`toque-44 fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-70 backdrop-blur-sm${classeBeta}`} onClick={close}>
           <motion.div
             initial={{ y: 200 }}
             animate={{ y: 0 }}
             exit={{ y: 200 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
+            className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-black uppercase">{editingPost ? "Editar post" : "Lançar Hype"}</h2>
               <button
                 onClick={close}
-                className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
               >
                 <X className="size-4" />
               </button>
@@ -565,7 +585,7 @@ export function SocialPostComposer({
                       haptic.selection();
                       setSelectedType(o.tipo);
                     }}
-                    className="flex items-center gap-4 p-4 min-h-14 rounded-2xl bg-white/5 border border-white/10 font-black uppercase text-sm active:scale-95 transition-transform"
+                    className="flex items-center gap-4 p-4 min-h-14 rounded-2xl bg-superficie-1 border border-linha font-black uppercase text-sm active:scale-95 transition-transform"
                   >
                     {o.icon} {o.label}
                   </button>
@@ -576,7 +596,7 @@ export function SocialPostComposer({
                 {!fixedArtist && (
                   <div className="space-y-1.5">
                     <p className="text-[10px] font-black uppercase text-muted-foreground">Modo de publicação:</p>
-                    <div className="flex bg-white/5 border border-white/10 rounded-xl overflow-hidden p-1 gap-1">
+                    <div className="flex bg-superficie-1 border border-linha rounded-xl overflow-hidden p-1 gap-1">
                       <button
                         onClick={() => {
                           haptic.selection();
@@ -616,7 +636,7 @@ export function SocialPostComposer({
                           haptic.selection();
                           gerarNomeBlackout();
                         }}
-                        className="size-11 shrink-0 rounded-xl bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                        className="size-11 shrink-0 rounded-xl bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                         title="Gerar nome aleatório"
                       >
                         <Shuffle className="size-4" />
@@ -631,7 +651,7 @@ export function SocialPostComposer({
                   <div className="space-y-1.5">
                     <p className="text-[10px] font-black uppercase text-muted-foreground">Postar como:</p>
                     <div className={inputCls + " flex items-center gap-2 text-muted-foreground"}>
-                      <div className="size-5 rounded-full bg-white/10 flex items-center justify-center font-black text-[11px] overflow-hidden shrink-0">
+                      <div className="size-5 rounded-full bg-superficie-2 flex items-center justify-center font-black text-[11px] overflow-hidden shrink-0">
                         <SmartImg
                           src={activeArtist?.foto}
                           alt=""
@@ -645,7 +665,7 @@ export function SocialPostComposer({
                 )}
 
                 {selectedType === "Instagram" && (
-                  <div className="flex bg-white/5 border border-white/10 rounded-xl overflow-hidden p-1 gap-1">
+                  <div className="flex bg-superficie-1 border border-linha rounded-xl overflow-hidden p-1 gap-1">
                     <button
                       onClick={() => setIgMode("Feed")}
                       className={`flex-1 py-2 min-h-9 rounded-lg font-black text-[11px] uppercase transition-all ${igMode === "Feed" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
@@ -662,7 +682,7 @@ export function SocialPostComposer({
                 )}
 
                 {selectedType === "Instagram" && igMode === "Story" && (
-                  <div className="flex bg-white/5 border border-white/10 rounded-xl overflow-hidden p-1 gap-1">
+                  <div className="flex bg-superficie-1 border border-linha rounded-xl overflow-hidden p-1 gap-1">
                     <button
                       onClick={() => {
                         setStoryMusicMode(false);
@@ -688,7 +708,7 @@ export function SocialPostComposer({
                 {selectedType === "Instagram" && igMode === "Story" && storyMusicMode && (
                   <div className="space-y-2">
                     {attachedMaterial ? (
-                      <div className="rounded-2xl border border-white/15 bg-white/[0.03] p-3 space-y-3">
+                      <div className="rounded-2xl border border-linha-3 bg-white/[0.03] p-3 space-y-3">
                         <div className="flex items-center gap-2.5">
                           <div className="size-11 shrink-0 rounded-lg overflow-hidden bg-secondary">
                             {attachedMaterial.capaUrl && (
@@ -709,13 +729,13 @@ export function SocialPostComposer({
                               setAttachedMaterial(null);
                               setAttachedAudio(null);
                             }}
-                            className="text-muted-foreground hover:text-white"
+                            className="text-muted-foreground hover:text-texto-principal"
                           >
                             <X className="size-4" />
                           </button>
                         </div>
 
-                        <div className="flex bg-white/5 border border-white/10 rounded-xl overflow-hidden p-1 gap-1">
+                        <div className="flex bg-superficie-1 border border-linha rounded-xl overflow-hidden p-1 gap-1">
                           <button
                             onClick={() => setStoryComSom(true)}
                             className={`flex-1 py-1.5 min-h-8 rounded-lg font-black text-[10px] uppercase transition-all ${storyComSom ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
@@ -794,7 +814,7 @@ export function SocialPostComposer({
                       Compartilhar música/álbum:
                     </p>
                     {attachedMaterial ? (
-                      <div className="flex items-stretch rounded-2xl border border-white/15 bg-white/[0.03] overflow-hidden">
+                      <div className="flex items-stretch rounded-2xl border border-linha-3 bg-white/[0.03] overflow-hidden">
                         <div className="size-14 shrink-0 bg-secondary flex items-center justify-center overflow-hidden">
                           {attachedMaterial.capaUrl ? (
                             <SmartImg
@@ -825,7 +845,7 @@ export function SocialPostComposer({
                         <button
                           type="button"
                           onClick={() => setAttachedMaterial(null)}
-                          className="w-11 shrink-0 grid place-items-center text-muted-foreground hover:text-white"
+                          className="w-11 shrink-0 grid place-items-center text-muted-foreground hover:text-texto-principal"
                         >
                           <X className="size-4" />
                         </button>
@@ -846,7 +866,7 @@ export function SocialPostComposer({
                   <div className="space-y-1.5">
                     <p className="text-[10px] font-black uppercase text-muted-foreground">Mídia (imagem ou vídeo):</p>
                     {imageUrl && (
-                      <div className="w-full aspect-video rounded-xl overflow-hidden bg-secondary border border-white/10">
+                      <div className="w-full aspect-video rounded-xl overflow-hidden bg-secondary border border-linha">
                         {mediaTipo === "video" ? (
                           <video src={driveVideo(imageUrl)} controls playsInline className="w-full h-full object-cover" />
                         ) : (
@@ -930,12 +950,12 @@ export function SocialPostComposer({
                     </p>
                     <div className="grid grid-cols-4 gap-2">
                       {extraImageUrls.map((url, idx) => (
-                        <div key={idx} className="relative aspect-square rounded-xl overflow-hidden bg-secondary border border-white/10">
+                        <div key={idx} className="relative aspect-square rounded-xl overflow-hidden bg-secondary border border-linha">
                           <img src={driveImg(url)} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                           <button
                             type="button"
                             onClick={() => setExtraImageUrls((prev) => prev.filter((_, i) => i !== idx))}
-                            className="absolute top-1 right-1 size-5 rounded-full bg-black/70 grid place-items-center"
+                            className="absolute top-1 right-1 size-5 rounded-full bg-veu-70 grid place-items-center"
                           >
                             <X className="size-3" />
                           </button>
@@ -944,7 +964,7 @@ export function SocialPostComposer({
                       {extraImageUrls.length + 1 < MAX_IG_PHOTOS && (
                         <label
                           className={
-                            "aspect-square rounded-xl border border-dashed border-white/20 flex items-center justify-center cursor-pointer text-muted-foreground " +
+                            "aspect-square rounded-xl border border-dashed border-linha-4 flex items-center justify-center cursor-pointer text-muted-foreground " +
                             (uploadingExtraImage ? "opacity-60 pointer-events-none" : "")
                           }
                         >
@@ -979,11 +999,11 @@ export function SocialPostComposer({
                         : `Música na publicação (opcional, até ${MAX_AUDIO_SEC}s):`}
                     </p>
                     {attachedAudio ? (
-                      <div className="rounded-2xl border border-white/15 bg-white/[0.03] p-3 space-y-2.5">
+                      <div className="rounded-2xl border border-linha-3 bg-white/[0.03] p-3 space-y-2.5">
                         <div className="flex items-center gap-2.5">
                           <Music2 className="size-4 text-primary shrink-0" />
                           <span className="font-black text-xs truncate flex-1">{attachedAudio.titulo}</span>
-                          <button type="button" onClick={() => setAttachedAudio(null)} className="text-muted-foreground hover:text-white">
+                          <button type="button" onClick={() => setAttachedAudio(null)} className="text-muted-foreground hover:text-texto-principal">
                             <X className="size-4" />
                           </button>
                         </div>
@@ -1064,20 +1084,20 @@ export function SocialPostComposer({
       {/* Seletor de música/álbum do catálogo (compartilhar no Twitter / Story de música) */}
       <AnimatePresence>
         {isMaterialPickerOpen && (
-          <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className={`toque-44 fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-70 backdrop-blur-sm${classeBeta}`}>
             <motion.div
               initial={{ y: 200 }}
               animate={{ y: 0 }}
               exit={{ y: 200 }}
-              className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[85dvh] overflow-y-auto"
+              className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[85dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-black uppercase">
                   {albumTrackPicker ? "Escolher faixa" : "Anexar material"}
                 </h2>
                 <button
-                  onClick={() => setIsMaterialPickerOpen(false)}
-                  className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                  onClick={() => fecharMaterial()}
+                  className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
                 </button>
@@ -1097,7 +1117,7 @@ export function SocialPostComposer({
                       <button
                         key={t.id}
                         onClick={() => pickAlbumTrack(t)}
-                        className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-white/10 text-left active:scale-[0.98] transition-transform"
+                        className="flex items-center gap-3 p-2.5 rounded-2xl bg-superficie-1 border border-linha text-left active:scale-[0.98] transition-transform"
                       >
                         <div className="size-11 shrink-0 rounded-lg overflow-hidden bg-secondary flex items-center justify-center">
                           {t.capaUrl ? (
@@ -1112,7 +1132,7 @@ export function SocialPostComposer({
                 </div>
               ) : (
                 <>
-                  <div className="flex bg-white/5 border border-white/10 rounded-xl overflow-hidden p-1 gap-1 mb-3">
+                  <div className="flex bg-superficie-1 border border-linha rounded-xl overflow-hidden p-1 gap-1 mb-3">
                     <button
                       onClick={() => {
                         setMaterialPickerTipo("musica");
@@ -1162,7 +1182,7 @@ export function SocialPostComposer({
                         <button
                           key={item.id}
                           onClick={() => pickMaterial(item, materialPickerTipo)}
-                          className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-white/10 text-left active:scale-[0.98] transition-transform"
+                          className="flex items-center gap-3 p-2.5 rounded-2xl bg-superficie-1 border border-linha text-left active:scale-[0.98] transition-transform"
                         >
                           <div className="size-11 shrink-0 rounded-lg overflow-hidden bg-secondary flex items-center justify-center">
                             {item.capaUrl ? (
@@ -1202,18 +1222,18 @@ export function SocialPostComposer({
       {/* Seletor de música pra tocar por cima da publicação do Instagram/TikTok */}
       <AnimatePresence>
         {isAudioPickerOpen && (
-          <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-sm">
+          <div className={`toque-44 fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-veu-70 backdrop-blur-sm${classeBeta}`}>
             <motion.div
               initial={{ y: 200 }}
               animate={{ y: 0 }}
               exit={{ y: 200 }}
-              className="bg-card border-t sm:border border-white/10 rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[85dvh] overflow-y-auto"
+              className="bg-card border-t sm:border border-linha rounded-t-[1.75rem] sm:rounded-[1.75rem] p-5 sm:p-6 max-w-sm w-full shadow-2xl max-h-[85dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-black uppercase">Escolher música</h2>
                 <button
-                  onClick={() => setIsAudioPickerOpen(false)}
-                  className="size-9 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center active:scale-90 transition-transform"
+                  onClick={() => fecharAudio()}
+                  className="size-9 shrink-0 rounded-full bg-superficie-1 border border-linha grid place-items-center active:scale-90 transition-transform"
                 >
                   <X className="size-4" />
                 </button>
@@ -1248,7 +1268,7 @@ export function SocialPostComposer({
                     <button
                       key={item.id}
                       onClick={() => pickAudio(item)}
-                      className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-white/10 text-left active:scale-[0.98] transition-transform"
+                      className="flex items-center gap-3 p-2.5 rounded-2xl bg-superficie-1 border border-linha text-left active:scale-[0.98] transition-transform"
                     >
                       <div className="size-11 shrink-0 rounded-lg overflow-hidden bg-secondary flex items-center justify-center">
                         {item.capaUrl ? (

@@ -144,7 +144,7 @@ test("fim sem inicio grava só o fim e processa com o início da grade", async (
   const r = await (await post({ programa_id: id, acao: "fim" })).json();
   expect(r.ok).toBe(true);
   expect(typeof r.fimTs).toBe("number");
-  // 1ª gravação (antes do processamento limpar a entrada): só o fim.
+  // 1ª gravação (antes do processamento): só o fim.
   expect(JSON.parse(kv.puts[0])[g.chave]).toEqual({ fimTs: r.fimTs });
   expect(r.processamento.transmissoesProcessadas).toBe(1);
 });
@@ -183,4 +183,60 @@ test("GET evento-admin: só admin; devolve inicioTs/fimTs do grupo", async () =>
   kv.m.set("tv-eventos-reais", JSON.stringify({ [g.chave]: { inicioTs: 10, fimTs: 20 } }));
   expect(await (await get(`?programa_id=${id}`)).json()).toEqual({ ok: true, inicioTs: 10, fimTs: 20 });
   expect(kv.puts.length).toBe(0);
+});
+
+// Fase 1d: depois de processar, a entrada do grupo FICA no KV com o Término
+// (antes era apagada e a sala fixa voltava a dar o programa como "no ar" se a
+// planilha ainda dissesse "Transmitindo").
+test("processado: entrada fica com fimTs; com 'Transmitindo' na planilha a sala não volta ao ar; paga uma vez", async () => {
+  const S = await import(R + "services/tvSalaFixa.ts");
+  agenda[1][7] = "Transmitindo";
+  const id = await idDoGrupo();
+  const g = C.agruparTransmissoes(await C.readProgramas())[0];
+  await post({ programa_id: id, acao: "inicio" });
+  const r = await (await post({ programa_id: id, acao: "fim" })).json();
+  expect(r.processamento.transmissoesProcessadas).toBe(1);
+  expect(marcas.length).toBe(1);
+  const ev = mapaKv()[g.chave];
+  expect(ev.fimTs).toBe(r.fimTs);
+  expect(typeof ev.inicioTs).toBe("number");
+  const sala = S.escolherSalaAtual(await C.readProgramas(), mapaKv(), Date.now());
+  expect(sala.aoVivo).toBe(false);
+  // Rodar o processamento de novo não paga outra vez nem apaga a entrada.
+  const de_novo = await C.processarParticipacaoTV(kv);
+  expect(de_novo.transmissoesProcessadas).toBe(0);
+  expect(marcas.length).toBe(1);
+  expect(mapaKv()[g.chave].fimTs).toBe(r.fimTs);
+});
+
+test("processado só com Início (sem Término real): grava o fim da janela usada", async () => {
+  const id = await idDoGrupo();
+  const g = C.agruparTransmissoes(await C.readProgramas())[0];
+  // Início real há 70 min; a grade (20 min) já acabou.
+  kv.m.set("tv-eventos-reais", JSON.stringify({ [g.chave]: { inicioTs: Date.now() - 70 * MIN } }));
+  void id;
+  const res = await C.processarParticipacaoTV(kv);
+  expect(res.transmissoesProcessadas).toBe(1);
+  const ev = mapaKv()[g.chave];
+  expect(typeof ev.fimTs).toBe("number");
+  expect(ev.fimTs).toBeGreaterThan(ev.inicioTs);
+});
+
+test("limpeza: entradas com último horário há mais de 48 h somem; as recentes ficam", async () => {
+  const agora = Date.now();
+  kv.m.set(
+    "tv-eventos-reais",
+    JSON.stringify({
+      velha: { inicioTs: agora - 50 * 60 * MIN, fimTs: agora - 49 * 60 * MIN },
+      soInicioVelho: { inicioTs: agora - 49 * 60 * MIN },
+      recente: { inicioTs: agora - 50 * 60 * MIN, fimTs: agora - 47 * 60 * MIN },
+      aoVivo: { inicioTs: agora - 10 * MIN },
+    }),
+  );
+  await C.processarParticipacaoTV(kv);
+  const m = mapaKv();
+  expect(m.velha).toBeUndefined();
+  expect(m.soInicioVelho).toBeUndefined();
+  expect(m.recente).toBeDefined();
+  expect(m.aoVivo).toEqual({ inicioTs: agora - 10 * MIN });
 });

@@ -38,6 +38,8 @@ export const GENEROS_FESTIVAL = [
 const ABERTURA_ISO = "2026-11-11T00:00:00-03:00";
 const ENCERRAMENTO_ISO = "2026-11-17T23:59:59-03:00";
 export const DEADLINE_LABEL = "17/11 às 23:59 (horário de Brasília)";
+// Nome do festival mostrado no Início e no Meu Império do Beta ("Inscrição: {nome}").
+export const FESTIVAL_NOME = "Festivais";
 const ERRO_SERVIDOR_OCUPADO =
   "O servidor está sobrecarregado agora (muita gente se inscrevendo ao mesmo tempo). Aguarde 1 minuto e tente de novo.";
 
@@ -131,6 +133,7 @@ export async function getFestivalInscricaoController(request: Request): Promise<
     success: true,
     data: {
       status: statusInscricaoFestival(),
+      nome: FESTIVAL_NOME,
       deadlineLabel: DEADLINE_LABEL,
       artistas,
       generos: GENEROS_FESTIVAL,

@@ -2,6 +2,7 @@
 // uma janela com resultados agrupados (Músicas, Vídeos, Álbuns, Artistas).
 // A filtragem é do servidor (GET /api/busca) — o cmdk aqui só exibe.
 // Spec: docs/superpowers/specs/2026-11-14-busca-rapida-design.md
+import { BOTAO_TOPO } from "@/components/Casca/aneis";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Search, Loader2, Music, Clapperboard, Disc3, User, ChevronDown } from "lucide-react";
@@ -9,6 +10,7 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { api, driveImg, type GrupoBusca, type GrupoResultadoBusca, type ItemResultadoBusca } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
+import { useBeta } from "@/hooks/useBeta";
 
 const ROTULO: Record<GrupoBusca, string> = {
   musicas: "Músicas",
@@ -19,8 +21,13 @@ const ROTULO: Record<GrupoBusca, string> = {
 const ICONE: Record<GrupoBusca, typeof Music> = { musicas: Music, videos: Clapperboard, albuns: Disc3, artistas: User };
 const TERMO_MINIMO = 2;
 
-export function BuscaRapida() {
+/**
+ * variante "icone" (padrão): lupa redonda. "contorno" (topo do Beta): lupa solta de 20 px, alvo
+ * de 44 px, círculo só no hover (protótipo). "campo": botão com cara de campo de busca (computador).
+ */
+export function BuscaRapida({ variante = "icone" }: { variante?: "icone" | "contorno" | "campo" } = {}) {
   const router = useRouter();
+  const beta = useBeta().estado.versao === "beta";
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState("");
   const [grupos, setGrupos] = useState<GrupoResultadoBusca[]>([]);
@@ -84,9 +91,22 @@ export function BuscaRapida() {
           setAberto(true);
         }}
         aria-label="Pesquisar"
-        className="relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-white/10 bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+        className={
+          variante === "contorno"
+            ? BOTAO_TOPO
+            : variante === "campo"
+              ? // Campo do protótipo (.topSearch): 38 px visíveis, alvo de 44 px.
+                "relative flex h-11 w-full min-w-0 items-center gap-2 px-3.5 text-left text-texto-secundario active:scale-[0.99] transition-transform before:content-[''] before:absolute before:inset-x-0 before:inset-y-[3px] before:rounded-full before:bg-superficie-1 [&>*]:relative"
+              : "relative size-9 sm:size-11 shrink-0 grid place-items-center rounded-full border border-linha bg-white/[0.04] text-foreground active:scale-95 transition-all hover:bg-white/[0.08] hover:border-primary/30"
+        }
       >
-        <Search className="size-[18px]" aria-hidden="true" />
+        <Search
+          className={variante === "campo" ? "size-[17px] shrink-0" : variante === "contorno" ? "size-[20px]" : "size-[18px]"}
+          aria-hidden="true"
+        />
+        {variante === "campo" && (
+          <span className="min-w-0 truncate text-[13.5px]">O que você quer ouvir, ler ou comentar?</span>
+        )}
       </button>
       <Dialog
         open={aberto}
@@ -95,7 +115,7 @@ export function BuscaRapida() {
           if (!v) setTermo("");
         }}
       >
-        <DialogContent className="z-[70] overflow-hidden p-0 top-[calc(4rem+env(safe-area-inset-top)+0.5rem)] translate-y-0 w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+        <DialogContent className="z-[70] overflow-hidden p-0 top-[calc(var(--casca-tela-topo)+0.5rem)] translate-y-0 w-[calc(100%-2rem)] max-w-lg rounded-2xl">
           <DialogTitle className="sr-only">Pesquisar</DialogTitle>
           <Command shouldFilter={false} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-input]]:h-12">
             <CommandInput
@@ -162,6 +182,21 @@ export function BuscaRapida() {
                 })
               )}
             </CommandList>
+            {beta && q.length >= TERMO_MINIMO && (
+              <button
+                type="button"
+                data-ver-tudo-catalogo=""
+                onClick={() => {
+                  haptic.light();
+                  setAberto(false);
+                  setTermo("");
+                  void router.navigate({ to: "/empire-play/buscar", search: { tipo: "tudo", q } as never });
+                }}
+                className="flex min-h-11 w-full min-w-0 items-center justify-center border-t border-linha px-3 text-[13px] font-bold text-destaque"
+              >
+                <span className="min-w-0 break-words">Ver tudo no Catálogo</span>
+              </button>
+            )}
           </Command>
         </DialogContent>
       </Dialog>

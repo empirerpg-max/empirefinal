@@ -302,7 +302,7 @@ function PremiacoesVotacaoPage() {
               setCatIndex(null);
               setIndicados(null);
             }}
-            className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center shrink-0"
+            className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center shrink-0"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -319,7 +319,7 @@ function PremiacoesVotacaoPage() {
           {categorias.map((_, i) => (
             <div
               key={i}
-              className={`h-1 flex-1 rounded-full ${i < catIndex ? "bg-primary" : i === catIndex ? "bg-primary/60" : "bg-white/10"}`}
+              className={`h-1 flex-1 rounded-full ${i < catIndex ? "bg-primary" : i === catIndex ? "bg-primary/60" : "bg-superficie-2"}`}
             />
           ))}
         </div>
@@ -335,7 +335,7 @@ function PremiacoesVotacaoPage() {
         {indicados === null && erroCategoria ? (
           <button
             onClick={() => carregarCategoria(catIndex)}
-            className="w-full p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-center text-xs text-muted-foreground"
+            className="w-full p-6 rounded-2xl bg-white/[0.03] border border-linha text-center text-xs text-muted-foreground"
           >
             Não consegui carregar essa categoria.
             <br />
@@ -363,7 +363,7 @@ function PremiacoesVotacaoPage() {
                   <div
                     key={ind.titulo}
                     className={`relative rounded-xl border overflow-hidden transition-all ${
-                      marcado || selecionadoNota ? "bg-primary/10 border-primary/50" : "bg-white/[0.03] border-white/10"
+                      marcado || selecionadoNota ? "bg-primary/10 border-primary/50" : "bg-white/[0.03] border-linha"
                     }`}
                   >
                     <button
@@ -378,7 +378,7 @@ function PremiacoesVotacaoPage() {
                       }}
                       className="block w-full text-left"
                     >
-                      <div className="relative w-full aspect-square bg-white/5 flex items-center justify-center">
+                      <div className="relative w-full aspect-square bg-superficie-1 flex items-center justify-center">
                         {img ? (
                           <img
                             src={img}
@@ -397,7 +397,7 @@ function PremiacoesVotacaoPage() {
                           </div>
                         )}
                         {tipoAtual === "nota" && notaValor && (
-                          <div className="absolute bottom-1 left-1 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-black/60 text-[9px] font-black text-primary">
+                          <div className="absolute bottom-1 left-1 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-veu-60 text-[9px] font-black text-primary">
                             <Star className="size-2.5 fill-primary" /> {notaValor}
                           </div>
                         )}
@@ -412,9 +412,9 @@ function PremiacoesVotacaoPage() {
                         type="button"
                         onClick={() => pedirVisitarForum(ind)}
                         aria-label="Visitar fórum"
-                        className="absolute top-1 left-1 size-4 rounded-full bg-black/55 grid place-items-center"
+                        className="absolute top-1 left-1 size-4 rounded-full bg-veu-55 grid place-items-center"
                       >
-                        <ExternalLink className="size-2.5 text-white" />
+                        <ExternalLink className="size-2.5 text-texto-sobre-midia" />
                       </button>
                     )}
                   </div>
@@ -430,7 +430,7 @@ function PremiacoesVotacaoPage() {
                 const notaValor = valores[ind.titulo] || "";
                 return (
                   <div
-                    className="sticky z-40 mt-3 p-3.5 rounded-2xl bg-card border border-primary/30 shadow-xl shadow-black/40"
+                    className="sticky z-40 mt-3 p-3.5 rounded-2xl bg-card border border-primary/30 shadow-xl shadow-veu-40"
                     style={{ bottom: "calc(9.5rem + env(safe-area-inset-bottom))" }}
                   >
                     <div className="flex items-center justify-between gap-2 mb-2">
@@ -442,7 +442,7 @@ function PremiacoesVotacaoPage() {
                         <button
                           type="button"
                           onClick={() => pedirVisitarForum(ind)}
-                          className="shrink-0 size-7 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+                          className="shrink-0 size-7 rounded-full bg-superficie-1 border border-linha grid place-items-center"
                           aria-label="Visitar fórum"
                         >
                           <ExternalLink className="size-3.5 text-muted-foreground" />
@@ -508,7 +508,7 @@ function PremiacoesVotacaoPage() {
             <button
               onClick={continuarDepois}
               disabled={salvando}
-              className="py-3.5 rounded-full bg-white/5 border border-white/10 font-black text-xs uppercase tracking-wider disabled:opacity-50 flex items-center justify-center gap-1.5"
+              className="py-3.5 rounded-full bg-superficie-1 border border-linha font-black text-xs uppercase tracking-wider disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
               <Save className="size-4" /> Salvar pra mais tarde
             </button>
@@ -525,12 +525,12 @@ function PremiacoesVotacaoPage() {
 
         {confirmSair && (
           <div
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm grid place-items-end sm:place-items-center p-0 sm:p-4"
+            className="fixed inset-0 z-50 bg-veu-70 backdrop-blur-sm grid place-items-end sm:place-items-center p-0 sm:p-4"
             onClick={() => setConfirmSair(null)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl p-6 border border-white/10"
+              className="w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl p-6 border border-linha"
             >
               <h3 className="text-base font-black uppercase tracking-tight mb-1">Salvar antes de sair?</h3>
               <p className="text-sm text-muted-foreground mb-5">
@@ -554,7 +554,7 @@ function PremiacoesVotacaoPage() {
                     setConfirmSair(null);
                     if (destino) navigate({ to: "/empire-play/forum", search: { tab: destino.tab, id: destino.topicId } });
                   }}
-                  className="w-full py-3 rounded-full bg-white/5 border border-white/10 font-black text-xs uppercase tracking-wider"
+                  className="w-full py-3 rounded-full bg-superficie-1 border border-linha font-black text-xs uppercase tracking-wider"
                 >
                   Visitar sem salvar
                 </button>
@@ -587,7 +587,7 @@ function PremiacoesVotacaoPage() {
                 setCategorias(null);
               }
             }}
-            className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center shrink-0"
+            className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center shrink-0"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -596,7 +596,7 @@ function PremiacoesVotacaoPage() {
 
         {perfGateStep === "pergunta" && (
           <div className="space-y-5">
-            <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
+            <div className="p-5 rounded-2xl bg-white/[0.03] border border-linha text-center">
               <Mic2 className="size-8 text-primary mx-auto mb-3" />
               <p className="text-sm font-bold mb-1">Algum artista seu vai performar?</p>
               <p className="text-xs text-muted-foreground">
@@ -607,7 +607,7 @@ function PremiacoesVotacaoPage() {
               <button
                 onClick={responderPerformanceNao}
                 disabled={perfEnviando}
-                className="py-3.5 rounded-full bg-white/5 border border-white/10 font-black text-xs uppercase tracking-wider disabled:opacity-50"
+                className="py-3.5 rounded-full bg-superficie-1 border border-linha font-black text-xs uppercase tracking-wider disabled:opacity-50"
               >
                 Não
               </button>
@@ -639,12 +639,12 @@ function PremiacoesVotacaoPage() {
                       setPerfArtistasSel((prev) => (marcado ? prev.filter((n) => n !== nome) : [...prev, nome]));
                     }}
                     className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all ${
-                      marcado ? "bg-primary/10 border-primary/50" : "bg-white/[0.03] border-white/10"
+                      marcado ? "bg-primary/10 border-primary/50" : "bg-white/[0.03] border-linha"
                     }`}
                   >
                     <div
                       className={`size-5 rounded-md border shrink-0 grid place-items-center ${
-                        marcado ? "bg-primary border-primary" : "border-white/20"
+                        marcado ? "bg-primary border-primary" : "border-linha-4"
                       }`}
                     >
                       {marcado && <Check className="size-3.5 text-primary-foreground" />}
@@ -672,16 +672,16 @@ function PremiacoesVotacaoPage() {
 
         {perfGateStep === "termo" && (
           <div className="space-y-5">
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+            <div className="p-4 rounded-2xl bg-white/[0.03] border border-linha">
               <p className="text-xs leading-relaxed text-muted-foreground">{perfStatus?.termoTexto}</p>
             </div>
             <button
               onClick={() => setPerfAceite((v) => !v)}
-              className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 text-left"
+              className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.03] border border-linha text-left"
             >
               <div
                 className={`size-5 rounded-md border shrink-0 grid place-items-center ${
-                  perfAceite ? "bg-primary border-primary" : "border-white/20"
+                  perfAceite ? "bg-primary border-primary" : "border-linha-4"
                 }`}
               >
                 {perfAceite && <Check className="size-3.5 text-primary-foreground" />}
@@ -713,7 +713,7 @@ function PremiacoesVotacaoPage() {
               setDetalhes(null);
               setCategorias(null);
             }}
-            className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center shrink-0"
+            className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center shrink-0"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -721,16 +721,16 @@ function PremiacoesVotacaoPage() {
         </header>
 
         <div className="space-y-5">
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+          <div className="p-4 rounded-2xl bg-white/[0.03] border border-linha">
             <p className="text-xs leading-relaxed text-muted-foreground">{termoVoto.texto}</p>
           </div>
           <button
             onClick={() => setTermoVotoCheck((v) => !v)}
-            className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 text-left"
+            className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.03] border border-linha text-left"
           >
             <div
               className={`size-5 rounded-md border shrink-0 grid place-items-center ${
-                termoVotoCheck ? "bg-primary border-primary" : "border-white/20"
+                termoVotoCheck ? "bg-primary border-primary" : "border-linha-4"
               }`}
             >
               {termoVotoCheck && <Check className="size-3.5 text-primary-foreground" />}
@@ -768,7 +768,7 @@ function PremiacoesVotacaoPage() {
               setDetalhes(null);
               setCategorias(null);
             }}
-            className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+            className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -778,14 +778,14 @@ function PremiacoesVotacaoPage() {
         {perfStatus?.resposta === "nao" && (
           <button
             onClick={meArrependiPerformance}
-            className="w-full flex items-center justify-center gap-1.5 mb-4 py-2.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-[11px] font-black uppercase tracking-wider"
+            className="w-full flex items-center justify-center gap-1.5 mb-4 py-2.5 rounded-full bg-fundo-ambar-500-10 border border-linha-ambar-500-25 text-texto-ambar-300 text-[11px] font-black uppercase tracking-wider"
           >
             <Mic2 className="size-3.5" /> Me arrependi, quero performar
           </button>
         )}
 
         {detalhes?.status !== "aberto" && (
-          <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300">
+          <div className="mb-4 p-3 rounded-xl bg-fundo-ambar-500-10 border border-linha-ambar-500-20 text-[11px] text-texto-ambar-300">
             {detalhes?.status === "agendado" ? `Votação abre em ${detalhes.abertura}.` : "Período de votação encerrado."}
           </div>
         )}
@@ -800,7 +800,7 @@ function PremiacoesVotacaoPage() {
               <button
                 key={c.categoria}
                 onClick={() => carregarCategoria(i)}
-                className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] transition-all text-left"
+                className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.03] border border-linha hover:bg-white/[0.06] transition-all text-left"
               >
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold">{c.categoria}</p>
@@ -823,7 +823,7 @@ function PremiacoesVotacaoPage() {
       <header className="flex items-center gap-3 mb-6">
         <button
           onClick={() => navigate({ to: "/perfil" })}
-          className="size-9 rounded-full bg-white/5 border border-white/10 grid place-items-center"
+          className="size-9 rounded-full bg-superficie-1 border border-linha grid place-items-center"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -835,7 +835,7 @@ function PremiacoesVotacaoPage() {
           <Loader2 className="size-6 animate-spin text-primary" />
         </div>
       ) : awards.length === 0 ? (
-        <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-center text-xs text-muted-foreground">
+        <div className="p-6 rounded-2xl bg-white/[0.03] border border-linha text-center text-xs text-muted-foreground">
           Nenhuma votação disponível no momento.
         </div>
       ) : (
@@ -844,7 +844,7 @@ function PremiacoesVotacaoPage() {
             <button
               key={a.id}
               onClick={() => abrirAward(a)}
-              className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] transition-all text-left overflow-hidden"
+              className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/[0.03] border border-linha hover:bg-white/[0.06] transition-all text-left overflow-hidden"
             >
               {resolveImg(a.capaUrl) ? (
                 <img src={resolveImg(a.capaUrl)} alt="" className="size-14 rounded-xl object-cover shrink-0" />

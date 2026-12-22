@@ -14,13 +14,17 @@ import { Route as AcervoRouteImport } from './routes/acervo'
 import { Route as AcessoRapidoRouteImport } from './routes/acesso-rapido'
 import { Route as AlbunsRouteImport } from './routes/albuns'
 import { Route as BetaAdminRouteImport } from './routes/beta-admin'
+import { Route as BetaPecaEnvioRouteImport } from './routes/beta-peca-envio'
 import { Route as BetaPecasRouteImport } from './routes/beta-pecas'
 import { Route as ChartsRouteImport } from './routes/charts'
 import { Route as EmpirePlayRouteImport } from './routes/empire-play'
 import { Route as GestaoUsuariosRouteImport } from './routes/gestao-usuarios'
 import { Route as MarketRouteImport } from './routes/market'
+import { Route as MeusLancamentosRouteImport } from './routes/meus-lancamentos'
+import { Route as NotificacoesRouteImport } from './routes/notificacoes'
 import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PremiacoesRouteImport } from './routes/premiacoes'
+import { Route as RegistroAlbumPendenteRouteImport } from './routes/registro-album-pendente'
 import { Route as SocialRouteImport } from './routes/social'
 import { Route as TutorialRouteImport } from './routes/tutorial'
 import { Route as TvRouteImport } from './routes/tv'
@@ -37,6 +41,8 @@ import { Route as AwardsNomeRouteImport } from './routes/awards.$nome'
 import { Route as EmpirePlayIndexRouteImport } from './routes/empire-play.index'
 import { Route as EmpirePlayAlbunsRouteImport } from './routes/empire-play.albuns'
 import { Route as EmpirePlayAlbunsAntigosRouteImport } from './routes/empire-play.albuns-antigos'
+import { Route as EmpirePlayBibliotecaRouteImport } from './routes/empire-play.biblioteca'
+import { Route as EmpirePlayBuscarRouteImport } from './routes/empire-play.buscar'
 import { Route as EmpirePlayForumRouteImport } from './routes/empire-play.forum'
 import { Route as EmpirePlayGestaoRouteImport } from './routes/empire-play.gestao'
 import { Route as EmpirePlayGestaoPresaveRouteImport } from './routes/empire-play.gestao-presave'
@@ -52,12 +58,15 @@ import { Route as PontoPlaylistsRouteImport } from './routes/ponto.playlists'
 import { Route as PontoValoresRouteImport } from './routes/ponto.valores'
 import { Route as PremiacoesIndicarRouteImport } from './routes/premiacoes_.indicar'
 import { Route as PremiacoesVotacaoRouteImport } from './routes/premiacoes_.votacao'
+import { Route as SocialPerfisRouteImport } from './routes/social_.perfis'
 import { Route as ToursIndexRouteImport } from './routes/tours.index'
 import { Route as ToursNomeRouteImport } from './routes/tours.$nome'
 import { Route as AlbumIdEditarRouteImport } from './routes/album.$id.editar'
 import { Route as ArtistasNomeIndexRouteImport } from './routes/artistas.$nome.index'
+import { Route as EmpirePlayAlbumIdRouteImport } from './routes/empire-play.album.$id'
 import { Route as EmpirePlayAlbunsAntigosIndexRouteImport } from './routes/empire-play.albuns-antigos.index'
 import { Route as EmpirePlayAlbunsAntigosIdRouteImport } from './routes/empire-play.albuns-antigos.$id'
+import { Route as EmpirePlayGeneroGeneroRouteImport } from './routes/empire-play.genero.$genero'
 import { Route as EmpirePlayGestaoIndexRouteImport } from './routes/empire-play.gestao.index'
 import { Route as EmpirePlayGestaoAlbumAntigoRouteImport } from './routes/empire-play.gestao.album-antigo'
 import { Route as EmpirePlayPlaylistsIndexRouteImport } from './routes/empire-play.playlists.index'
@@ -68,6 +77,7 @@ import { Route as PontoDistribuirIndexRouteImport } from './routes/ponto.distrib
 import { Route as PontoDistribuirPlanilhaRouteImport } from './routes/ponto.distribuir.planilha'
 import { Route as PontoPlaylistsIndexRouteImport } from './routes/ponto.playlists.index'
 import { Route as PontoPlaylistsPlanilhaRouteImport } from './routes/ponto.playlists.planilha'
+import { Route as SocialPerfilArtistaRouteImport } from './routes/social_.perfil.$artista'
 import { Route as EmpirePlayPlaylistsIdEditarRouteImport } from './routes/empire-play.playlists.$id.editar'
 
 const IndexRoute = IndexRouteImport.update({
@@ -95,6 +105,11 @@ const BetaAdminRoute = BetaAdminRouteImport.update({
   path: '/beta-admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BetaPecaEnvioRoute = BetaPecaEnvioRouteImport.update({
+  id: '/beta-peca-envio',
+  path: '/beta-peca-envio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BetaPecasRoute = BetaPecasRouteImport.update({
   id: '/beta-pecas',
   path: '/beta-pecas',
@@ -120,6 +135,16 @@ const MarketRoute = MarketRouteImport.update({
   path: '/market',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MeusLancamentosRoute = MeusLancamentosRouteImport.update({
+  id: '/meus-lancamentos',
+  path: '/meus-lancamentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificacoesRoute = NotificacoesRouteImport.update({
+  id: '/notificacoes',
+  path: '/notificacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PerfilRoute = PerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
@@ -128,6 +153,11 @@ const PerfilRoute = PerfilRouteImport.update({
 const PremiacoesRoute = PremiacoesRouteImport.update({
   id: '/premiacoes',
   path: '/premiacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegistroAlbumPendenteRoute = RegistroAlbumPendenteRouteImport.update({
+  id: '/registro-album-pendente',
+  path: '/registro-album-pendente',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SocialRoute = SocialRouteImport.update({
@@ -210,6 +240,16 @@ const EmpirePlayAlbunsAntigosRoute = EmpirePlayAlbunsAntigosRouteImport.update({
   path: '/albuns-antigos',
   getParentRoute: () => EmpirePlayRoute,
 } as any)
+const EmpirePlayBibliotecaRoute = EmpirePlayBibliotecaRouteImport.update({
+  id: '/biblioteca',
+  path: '/biblioteca',
+  getParentRoute: () => EmpirePlayRoute,
+} as any)
+const EmpirePlayBuscarRoute = EmpirePlayBuscarRouteImport.update({
+  id: '/buscar',
+  path: '/buscar',
+  getParentRoute: () => EmpirePlayRoute,
+} as any)
 const EmpirePlayForumRoute = EmpirePlayForumRouteImport.update({
   id: '/forum',
   path: '/forum',
@@ -285,6 +325,11 @@ const PremiacoesVotacaoRoute = PremiacoesVotacaoRouteImport.update({
   path: '/premiacoes/votacao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SocialPerfisRoute = SocialPerfisRouteImport.update({
+  id: '/social_/perfis',
+  path: '/social/perfis',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToursIndexRoute = ToursIndexRouteImport.update({
   id: '/tours/',
   path: '/tours/',
@@ -305,6 +350,11 @@ const ArtistasNomeIndexRoute = ArtistasNomeIndexRouteImport.update({
   path: '/artistas/$nome/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmpirePlayAlbumIdRoute = EmpirePlayAlbumIdRouteImport.update({
+  id: '/album/$id',
+  path: '/album/$id',
+  getParentRoute: () => EmpirePlayRoute,
+} as any)
 const EmpirePlayAlbunsAntigosIndexRoute =
   EmpirePlayAlbunsAntigosIndexRouteImport.update({
     id: '/',
@@ -317,6 +367,11 @@ const EmpirePlayAlbunsAntigosIdRoute =
     path: '/$id',
     getParentRoute: () => EmpirePlayAlbunsAntigosRoute,
   } as any)
+const EmpirePlayGeneroGeneroRoute = EmpirePlayGeneroGeneroRouteImport.update({
+  id: '/genero/$genero',
+  path: '/genero/$genero',
+  getParentRoute: () => EmpirePlayRoute,
+} as any)
 const EmpirePlayGestaoIndexRoute = EmpirePlayGestaoIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -369,6 +424,11 @@ const PontoPlaylistsPlanilhaRoute = PontoPlaylistsPlanilhaRouteImport.update({
   path: '/planilha',
   getParentRoute: () => PontoPlaylistsRoute,
 } as any)
+const SocialPerfilArtistaRoute = SocialPerfilArtistaRouteImport.update({
+  id: '/social_/perfil/$artista',
+  path: '/social/perfil/$artista',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmpirePlayPlaylistsIdEditarRoute =
   EmpirePlayPlaylistsIdEditarRouteImport.update({
     id: '/editar',
@@ -382,13 +442,17 @@ export interface FileRoutesByFullPath {
   '/acesso-rapido': typeof AcessoRapidoRoute
   '/albuns': typeof AlbunsRoute
   '/beta-admin': typeof BetaAdminRoute
+  '/beta-peca-envio': typeof BetaPecaEnvioRoute
   '/beta-pecas': typeof BetaPecasRoute
   '/charts': typeof ChartsRoute
   '/empire-play': typeof EmpirePlayRouteWithChildren
   '/gestao-usuarios': typeof GestaoUsuariosRoute
   '/market': typeof MarketRouteWithChildren
+  '/meus-lancamentos': typeof MeusLancamentosRoute
+  '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
+  '/registro-album-pendente': typeof RegistroAlbumPendenteRoute
   '/social': typeof SocialRoute
   '/tutorial': typeof TutorialRoute
   '/tv': typeof TvRoute
@@ -402,6 +466,8 @@ export interface FileRoutesByFullPath {
   '/awards/$nome': typeof AwardsNomeRoute
   '/empire-play/albuns': typeof EmpirePlayAlbunsRoute
   '/empire-play/albuns-antigos': typeof EmpirePlayAlbunsAntigosRouteWithChildren
+  '/empire-play/biblioteca': typeof EmpirePlayBibliotecaRoute
+  '/empire-play/buscar': typeof EmpirePlayBuscarRoute
   '/empire-play/forum': typeof EmpirePlayForumRoute
   '/empire-play/gestao': typeof EmpirePlayGestaoRouteWithChildren
   '/empire-play/gestao-presave': typeof EmpirePlayGestaoPresaveRoute
@@ -415,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes/votacao': typeof PremiacoesVotacaoRoute
+  '/social/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas/': typeof ArtistasIndexRoute
   '/awards/': typeof AwardsIndexRoute
@@ -423,13 +490,16 @@ export interface FileRoutesByFullPath {
   '/ponto/': typeof PontoIndexRoute
   '/tours/': typeof ToursIndexRoute
   '/album/$id/editar': typeof AlbumIdEditarRoute
+  '/empire-play/album/$id': typeof EmpirePlayAlbumIdRoute
   '/empire-play/albuns-antigos/$id': typeof EmpirePlayAlbunsAntigosIdRoute
+  '/empire-play/genero/$genero': typeof EmpirePlayGeneroGeneroRoute
   '/empire-play/gestao/album-antigo': typeof EmpirePlayGestaoAlbumAntigoRoute
   '/empire-play/playlists/$id': typeof EmpirePlayPlaylistsIdRouteWithChildren
   '/empire-play/playlists/nova': typeof EmpirePlayPlaylistsNovaRoute
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome/': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos/': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao/': typeof EmpirePlayGestaoIndexRoute
@@ -444,11 +514,15 @@ export interface FileRoutesByTo {
   '/acesso-rapido': typeof AcessoRapidoRoute
   '/albuns': typeof AlbunsRoute
   '/beta-admin': typeof BetaAdminRoute
+  '/beta-peca-envio': typeof BetaPecaEnvioRoute
   '/beta-pecas': typeof BetaPecasRoute
   '/charts': typeof ChartsRoute
   '/gestao-usuarios': typeof GestaoUsuariosRoute
+  '/meus-lancamentos': typeof MeusLancamentosRoute
+  '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
+  '/registro-album-pendente': typeof RegistroAlbumPendenteRoute
   '/social': typeof SocialRoute
   '/tutorial': typeof TutorialRoute
   '/tv': typeof TvRoute
@@ -461,6 +535,8 @@ export interface FileRoutesByTo {
   '/album/$id': typeof AlbumIdRouteWithChildren
   '/awards/$nome': typeof AwardsNomeRoute
   '/empire-play/albuns': typeof EmpirePlayAlbunsRoute
+  '/empire-play/biblioteca': typeof EmpirePlayBibliotecaRoute
+  '/empire-play/buscar': typeof EmpirePlayBuscarRoute
   '/empire-play/forum': typeof EmpirePlayForumRoute
   '/empire-play/gestao-presave': typeof EmpirePlayGestaoPresaveRoute
   '/empire-play/musicas': typeof EmpirePlayMusicasRoute
@@ -471,6 +547,7 @@ export interface FileRoutesByTo {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes/votacao': typeof PremiacoesVotacaoRoute
+  '/social/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas': typeof ArtistasIndexRoute
   '/awards': typeof AwardsIndexRoute
@@ -479,13 +556,16 @@ export interface FileRoutesByTo {
   '/ponto': typeof PontoIndexRoute
   '/tours': typeof ToursIndexRoute
   '/album/$id/editar': typeof AlbumIdEditarRoute
+  '/empire-play/album/$id': typeof EmpirePlayAlbumIdRoute
   '/empire-play/albuns-antigos/$id': typeof EmpirePlayAlbunsAntigosIdRoute
+  '/empire-play/genero/$genero': typeof EmpirePlayGeneroGeneroRoute
   '/empire-play/gestao/album-antigo': typeof EmpirePlayGestaoAlbumAntigoRoute
   '/empire-play/playlists/$id': typeof EmpirePlayPlaylistsIdRouteWithChildren
   '/empire-play/playlists/nova': typeof EmpirePlayPlaylistsNovaRoute
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao': typeof EmpirePlayGestaoIndexRoute
@@ -501,13 +581,17 @@ export interface FileRoutesById {
   '/acesso-rapido': typeof AcessoRapidoRoute
   '/albuns': typeof AlbunsRoute
   '/beta-admin': typeof BetaAdminRoute
+  '/beta-peca-envio': typeof BetaPecaEnvioRoute
   '/beta-pecas': typeof BetaPecasRoute
   '/charts': typeof ChartsRoute
   '/empire-play': typeof EmpirePlayRouteWithChildren
   '/gestao-usuarios': typeof GestaoUsuariosRoute
   '/market': typeof MarketRouteWithChildren
+  '/meus-lancamentos': typeof MeusLancamentosRoute
+  '/notificacoes': typeof NotificacoesRoute
   '/perfil': typeof PerfilRoute
   '/premiacoes': typeof PremiacoesRoute
+  '/registro-album-pendente': typeof RegistroAlbumPendenteRoute
   '/social': typeof SocialRoute
   '/tutorial': typeof TutorialRoute
   '/tv': typeof TvRoute
@@ -521,6 +605,8 @@ export interface FileRoutesById {
   '/awards/$nome': typeof AwardsNomeRoute
   '/empire-play/albuns': typeof EmpirePlayAlbunsRoute
   '/empire-play/albuns-antigos': typeof EmpirePlayAlbunsAntigosRouteWithChildren
+  '/empire-play/biblioteca': typeof EmpirePlayBibliotecaRoute
+  '/empire-play/buscar': typeof EmpirePlayBuscarRoute
   '/empire-play/forum': typeof EmpirePlayForumRoute
   '/empire-play/gestao': typeof EmpirePlayGestaoRouteWithChildren
   '/empire-play/gestao-presave': typeof EmpirePlayGestaoPresaveRoute
@@ -534,6 +620,7 @@ export interface FileRoutesById {
   '/ponto/valores': typeof PontoValoresRoute
   '/premiacoes_/indicar': typeof PremiacoesIndicarRoute
   '/premiacoes_/votacao': typeof PremiacoesVotacaoRoute
+  '/social_/perfis': typeof SocialPerfisRoute
   '/tours/$nome': typeof ToursNomeRoute
   '/artistas/': typeof ArtistasIndexRoute
   '/awards/': typeof AwardsIndexRoute
@@ -542,13 +629,16 @@ export interface FileRoutesById {
   '/ponto/': typeof PontoIndexRoute
   '/tours/': typeof ToursIndexRoute
   '/album/$id/editar': typeof AlbumIdEditarRoute
+  '/empire-play/album/$id': typeof EmpirePlayAlbumIdRoute
   '/empire-play/albuns-antigos/$id': typeof EmpirePlayAlbunsAntigosIdRoute
+  '/empire-play/genero/$genero': typeof EmpirePlayGeneroGeneroRoute
   '/empire-play/gestao/album-antigo': typeof EmpirePlayGestaoAlbumAntigoRoute
   '/empire-play/playlists/$id': typeof EmpirePlayPlaylistsIdRouteWithChildren
   '/empire-play/playlists/nova': typeof EmpirePlayPlaylistsNovaRoute
   '/empire-play/presave/$id': typeof EmpirePlayPresaveIdRoute
   '/ponto/distribuir/planilha': typeof PontoDistribuirPlanilhaRoute
   '/ponto/playlists/planilha': typeof PontoPlaylistsPlanilhaRoute
+  '/social_/perfil/$artista': typeof SocialPerfilArtistaRoute
   '/artistas/$nome/': typeof ArtistasNomeIndexRoute
   '/empire-play/albuns-antigos/': typeof EmpirePlayAlbunsAntigosIndexRoute
   '/empire-play/gestao/': typeof EmpirePlayGestaoIndexRoute
@@ -565,13 +655,17 @@ export interface FileRouteTypes {
     | '/acesso-rapido'
     | '/albuns'
     | '/beta-admin'
+    | '/beta-peca-envio'
     | '/beta-pecas'
     | '/charts'
     | '/empire-play'
     | '/gestao-usuarios'
     | '/market'
+    | '/meus-lancamentos'
+    | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
+    | '/registro-album-pendente'
     | '/social'
     | '/tutorial'
     | '/tv'
@@ -585,6 +679,8 @@ export interface FileRouteTypes {
     | '/awards/$nome'
     | '/empire-play/albuns'
     | '/empire-play/albuns-antigos'
+    | '/empire-play/biblioteca'
+    | '/empire-play/buscar'
     | '/empire-play/forum'
     | '/empire-play/gestao'
     | '/empire-play/gestao-presave'
@@ -598,6 +694,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes/indicar'
     | '/premiacoes/votacao'
+    | '/social/perfis'
     | '/tours/$nome'
     | '/artistas/'
     | '/awards/'
@@ -606,13 +703,16 @@ export interface FileRouteTypes {
     | '/ponto/'
     | '/tours/'
     | '/album/$id/editar'
+    | '/empire-play/album/$id'
     | '/empire-play/albuns-antigos/$id'
+    | '/empire-play/genero/$genero'
     | '/empire-play/gestao/album-antigo'
     | '/empire-play/playlists/$id'
     | '/empire-play/playlists/nova'
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social/perfil/$artista'
     | '/artistas/$nome/'
     | '/empire-play/albuns-antigos/'
     | '/empire-play/gestao/'
@@ -627,11 +727,15 @@ export interface FileRouteTypes {
     | '/acesso-rapido'
     | '/albuns'
     | '/beta-admin'
+    | '/beta-peca-envio'
     | '/beta-pecas'
     | '/charts'
     | '/gestao-usuarios'
+    | '/meus-lancamentos'
+    | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
+    | '/registro-album-pendente'
     | '/social'
     | '/tutorial'
     | '/tv'
@@ -644,6 +748,8 @@ export interface FileRouteTypes {
     | '/album/$id'
     | '/awards/$nome'
     | '/empire-play/albuns'
+    | '/empire-play/biblioteca'
+    | '/empire-play/buscar'
     | '/empire-play/forum'
     | '/empire-play/gestao-presave'
     | '/empire-play/musicas'
@@ -654,6 +760,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes/indicar'
     | '/premiacoes/votacao'
+    | '/social/perfis'
     | '/tours/$nome'
     | '/artistas'
     | '/awards'
@@ -662,13 +769,16 @@ export interface FileRouteTypes {
     | '/ponto'
     | '/tours'
     | '/album/$id/editar'
+    | '/empire-play/album/$id'
     | '/empire-play/albuns-antigos/$id'
+    | '/empire-play/genero/$genero'
     | '/empire-play/gestao/album-antigo'
     | '/empire-play/playlists/$id'
     | '/empire-play/playlists/nova'
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social/perfil/$artista'
     | '/artistas/$nome'
     | '/empire-play/albuns-antigos'
     | '/empire-play/gestao'
@@ -683,13 +793,17 @@ export interface FileRouteTypes {
     | '/acesso-rapido'
     | '/albuns'
     | '/beta-admin'
+    | '/beta-peca-envio'
     | '/beta-pecas'
     | '/charts'
     | '/empire-play'
     | '/gestao-usuarios'
     | '/market'
+    | '/meus-lancamentos'
+    | '/notificacoes'
     | '/perfil'
     | '/premiacoes'
+    | '/registro-album-pendente'
     | '/social'
     | '/tutorial'
     | '/tv'
@@ -703,6 +817,8 @@ export interface FileRouteTypes {
     | '/awards/$nome'
     | '/empire-play/albuns'
     | '/empire-play/albuns-antigos'
+    | '/empire-play/biblioteca'
+    | '/empire-play/buscar'
     | '/empire-play/forum'
     | '/empire-play/gestao'
     | '/empire-play/gestao-presave'
@@ -716,6 +832,7 @@ export interface FileRouteTypes {
     | '/ponto/valores'
     | '/premiacoes_/indicar'
     | '/premiacoes_/votacao'
+    | '/social_/perfis'
     | '/tours/$nome'
     | '/artistas/'
     | '/awards/'
@@ -724,13 +841,16 @@ export interface FileRouteTypes {
     | '/ponto/'
     | '/tours/'
     | '/album/$id/editar'
+    | '/empire-play/album/$id'
     | '/empire-play/albuns-antigos/$id'
+    | '/empire-play/genero/$genero'
     | '/empire-play/gestao/album-antigo'
     | '/empire-play/playlists/$id'
     | '/empire-play/playlists/nova'
     | '/empire-play/presave/$id'
     | '/ponto/distribuir/planilha'
     | '/ponto/playlists/planilha'
+    | '/social_/perfil/$artista'
     | '/artistas/$nome/'
     | '/empire-play/albuns-antigos/'
     | '/empire-play/gestao/'
@@ -746,13 +866,17 @@ export interface RootRouteChildren {
   AcessoRapidoRoute: typeof AcessoRapidoRoute
   AlbunsRoute: typeof AlbunsRoute
   BetaAdminRoute: typeof BetaAdminRoute
+  BetaPecaEnvioRoute: typeof BetaPecaEnvioRoute
   BetaPecasRoute: typeof BetaPecasRoute
   ChartsRoute: typeof ChartsRoute
   EmpirePlayRoute: typeof EmpirePlayRouteWithChildren
   GestaoUsuariosRoute: typeof GestaoUsuariosRoute
   MarketRoute: typeof MarketRouteWithChildren
+  MeusLancamentosRoute: typeof MeusLancamentosRoute
+  NotificacoesRoute: typeof NotificacoesRoute
   PerfilRoute: typeof PerfilRoute
   PremiacoesRoute: typeof PremiacoesRoute
+  RegistroAlbumPendenteRoute: typeof RegistroAlbumPendenteRoute
   SocialRoute: typeof SocialRoute
   TutorialRoute: typeof TutorialRoute
   TvRoute: typeof TvRoute
@@ -770,11 +894,13 @@ export interface RootRouteChildren {
   PontoValoresRoute: typeof PontoValoresRoute
   PremiacoesIndicarRoute: typeof PremiacoesIndicarRoute
   PremiacoesVotacaoRoute: typeof PremiacoesVotacaoRoute
+  SocialPerfisRoute: typeof SocialPerfisRoute
   ToursNomeRoute: typeof ToursNomeRoute
   ArtistasIndexRoute: typeof ArtistasIndexRoute
   AwardsIndexRoute: typeof AwardsIndexRoute
   PontoIndexRoute: typeof PontoIndexRoute
   ToursIndexRoute: typeof ToursIndexRoute
+  SocialPerfilArtistaRoute: typeof SocialPerfilArtistaRoute
   ArtistasNomeIndexRoute: typeof ArtistasNomeIndexRoute
 }
 
@@ -815,6 +941,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BetaAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/beta-peca-envio': {
+      id: '/beta-peca-envio'
+      path: '/beta-peca-envio'
+      fullPath: '/beta-peca-envio'
+      preLoaderRoute: typeof BetaPecaEnvioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/beta-pecas': {
       id: '/beta-pecas'
       path: '/beta-pecas'
@@ -850,6 +983,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/meus-lancamentos': {
+      id: '/meus-lancamentos'
+      path: '/meus-lancamentos'
+      fullPath: '/meus-lancamentos'
+      preLoaderRoute: typeof MeusLancamentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notificacoes': {
+      id: '/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/notificacoes'
+      preLoaderRoute: typeof NotificacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/perfil': {
       id: '/perfil'
       path: '/perfil'
@@ -862,6 +1009,13 @@ declare module '@tanstack/react-router' {
       path: '/premiacoes'
       fullPath: '/premiacoes'
       preLoaderRoute: typeof PremiacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/registro-album-pendente': {
+      id: '/registro-album-pendente'
+      path: '/registro-album-pendente'
+      fullPath: '/registro-album-pendente'
+      preLoaderRoute: typeof RegistroAlbumPendenteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/social': {
@@ -976,6 +1130,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmpirePlayAlbunsAntigosRouteImport
       parentRoute: typeof EmpirePlayRoute
     }
+    '/empire-play/biblioteca': {
+      id: '/empire-play/biblioteca'
+      path: '/biblioteca'
+      fullPath: '/empire-play/biblioteca'
+      preLoaderRoute: typeof EmpirePlayBibliotecaRouteImport
+      parentRoute: typeof EmpirePlayRoute
+    }
+    '/empire-play/buscar': {
+      id: '/empire-play/buscar'
+      path: '/buscar'
+      fullPath: '/empire-play/buscar'
+      preLoaderRoute: typeof EmpirePlayBuscarRouteImport
+      parentRoute: typeof EmpirePlayRoute
+    }
     '/empire-play/forum': {
       id: '/empire-play/forum'
       path: '/forum'
@@ -1081,6 +1249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PremiacoesVotacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/social_/perfis': {
+      id: '/social_/perfis'
+      path: '/social/perfis'
+      fullPath: '/social/perfis'
+      preLoaderRoute: typeof SocialPerfisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tours/': {
       id: '/tours/'
       path: '/tours'
@@ -1109,6 +1284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArtistasNomeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/empire-play/album/$id': {
+      id: '/empire-play/album/$id'
+      path: '/album/$id'
+      fullPath: '/empire-play/album/$id'
+      preLoaderRoute: typeof EmpirePlayAlbumIdRouteImport
+      parentRoute: typeof EmpirePlayRoute
+    }
     '/empire-play/albuns-antigos/': {
       id: '/empire-play/albuns-antigos/'
       path: '/'
@@ -1122,6 +1304,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/empire-play/albuns-antigos/$id'
       preLoaderRoute: typeof EmpirePlayAlbunsAntigosIdRouteImport
       parentRoute: typeof EmpirePlayAlbunsAntigosRoute
+    }
+    '/empire-play/genero/$genero': {
+      id: '/empire-play/genero/$genero'
+      path: '/genero/$genero'
+      fullPath: '/empire-play/genero/$genero'
+      preLoaderRoute: typeof EmpirePlayGeneroGeneroRouteImport
+      parentRoute: typeof EmpirePlayRoute
     }
     '/empire-play/gestao/': {
       id: '/empire-play/gestao/'
@@ -1193,6 +1382,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PontoPlaylistsPlanilhaRouteImport
       parentRoute: typeof PontoPlaylistsRoute
     }
+    '/social_/perfil/$artista': {
+      id: '/social_/perfil/$artista'
+      path: '/social/perfil/$artista'
+      fullPath: '/social/perfil/$artista'
+      preLoaderRoute: typeof SocialPerfilArtistaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/empire-play/playlists/$id/editar': {
       id: '/empire-play/playlists/$id/editar'
       path: '/editar'
@@ -1248,12 +1444,16 @@ const EmpirePlayPlaylistsIdRouteWithChildren =
 interface EmpirePlayRouteChildren {
   EmpirePlayAlbunsRoute: typeof EmpirePlayAlbunsRoute
   EmpirePlayAlbunsAntigosRoute: typeof EmpirePlayAlbunsAntigosRouteWithChildren
+  EmpirePlayBibliotecaRoute: typeof EmpirePlayBibliotecaRoute
+  EmpirePlayBuscarRoute: typeof EmpirePlayBuscarRoute
   EmpirePlayForumRoute: typeof EmpirePlayForumRoute
   EmpirePlayGestaoRoute: typeof EmpirePlayGestaoRouteWithChildren
   EmpirePlayGestaoPresaveRoute: typeof EmpirePlayGestaoPresaveRoute
   EmpirePlayMusicasRoute: typeof EmpirePlayMusicasRoute
   EmpirePlayVideosRoute: typeof EmpirePlayVideosRoute
   EmpirePlayIndexRoute: typeof EmpirePlayIndexRoute
+  EmpirePlayAlbumIdRoute: typeof EmpirePlayAlbumIdRoute
+  EmpirePlayGeneroGeneroRoute: typeof EmpirePlayGeneroGeneroRoute
   EmpirePlayPlaylistsIdRoute: typeof EmpirePlayPlaylistsIdRouteWithChildren
   EmpirePlayPlaylistsNovaRoute: typeof EmpirePlayPlaylistsNovaRoute
   EmpirePlayPresaveIdRoute: typeof EmpirePlayPresaveIdRoute
@@ -1263,12 +1463,16 @@ interface EmpirePlayRouteChildren {
 const EmpirePlayRouteChildren: EmpirePlayRouteChildren = {
   EmpirePlayAlbunsRoute: EmpirePlayAlbunsRoute,
   EmpirePlayAlbunsAntigosRoute: EmpirePlayAlbunsAntigosRouteWithChildren,
+  EmpirePlayBibliotecaRoute: EmpirePlayBibliotecaRoute,
+  EmpirePlayBuscarRoute: EmpirePlayBuscarRoute,
   EmpirePlayForumRoute: EmpirePlayForumRoute,
   EmpirePlayGestaoRoute: EmpirePlayGestaoRouteWithChildren,
   EmpirePlayGestaoPresaveRoute: EmpirePlayGestaoPresaveRoute,
   EmpirePlayMusicasRoute: EmpirePlayMusicasRoute,
   EmpirePlayVideosRoute: EmpirePlayVideosRoute,
   EmpirePlayIndexRoute: EmpirePlayIndexRoute,
+  EmpirePlayAlbumIdRoute: EmpirePlayAlbumIdRoute,
+  EmpirePlayGeneroGeneroRoute: EmpirePlayGeneroGeneroRoute,
   EmpirePlayPlaylistsIdRoute: EmpirePlayPlaylistsIdRouteWithChildren,
   EmpirePlayPlaylistsNovaRoute: EmpirePlayPlaylistsNovaRoute,
   EmpirePlayPresaveIdRoute: EmpirePlayPresaveIdRoute,
@@ -1339,13 +1543,17 @@ const rootRouteChildren: RootRouteChildren = {
   AcessoRapidoRoute: AcessoRapidoRoute,
   AlbunsRoute: AlbunsRoute,
   BetaAdminRoute: BetaAdminRoute,
+  BetaPecaEnvioRoute: BetaPecaEnvioRoute,
   BetaPecasRoute: BetaPecasRoute,
   ChartsRoute: ChartsRoute,
   EmpirePlayRoute: EmpirePlayRouteWithChildren,
   GestaoUsuariosRoute: GestaoUsuariosRoute,
   MarketRoute: MarketRouteWithChildren,
+  MeusLancamentosRoute: MeusLancamentosRoute,
+  NotificacoesRoute: NotificacoesRoute,
   PerfilRoute: PerfilRoute,
   PremiacoesRoute: PremiacoesRoute,
+  RegistroAlbumPendenteRoute: RegistroAlbumPendenteRoute,
   SocialRoute: SocialRoute,
   TutorialRoute: TutorialRoute,
   TvRoute: TvRoute,
@@ -1363,11 +1571,13 @@ const rootRouteChildren: RootRouteChildren = {
   PontoValoresRoute: PontoValoresRoute,
   PremiacoesIndicarRoute: PremiacoesIndicarRoute,
   PremiacoesVotacaoRoute: PremiacoesVotacaoRoute,
+  SocialPerfisRoute: SocialPerfisRoute,
   ToursNomeRoute: ToursNomeRoute,
   ArtistasIndexRoute: ArtistasIndexRoute,
   AwardsIndexRoute: AwardsIndexRoute,
   PontoIndexRoute: PontoIndexRoute,
   ToursIndexRoute: ToursIndexRoute,
+  SocialPerfilArtistaRoute: SocialPerfilArtistaRoute,
   ArtistasNomeIndexRoute: ArtistasNomeIndexRoute,
 }
 export const routeTree = rootRouteImport

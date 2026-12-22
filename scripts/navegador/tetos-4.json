@@ -1,0 +1,25 @@
+{
+  "_leia-me": "Teto de pedidos /api/* (fora a casca) do Empire Social (fase 4, E1) = pedidos da tela de hoje equivalente + 2 (+ `paginas` no cenário de rolagem: 1 pedido por página é o desenho). `url` = o que se abre; `pedidosBase` = medido na versão anterior (:8798, base de antes da fase 4); `desdeTask` = só confere depois dessa task (progresso-4.json). Para remedir as bases: node scripts/navegador/tetos-4.mjs --gravar",
+  "/social": {
+    "url": "/social",
+    "pedidosBase": 6,
+    "teto": 8,
+    "desdeTask": 4
+  },
+  "/social#rolar-3-paginas": {
+    "url": "/social",
+    "paginas": 3,
+    "pedidosBase": 6,
+    "teto": 11,
+    "desdeTask": 4,
+    "_nota": "Na versão anterior a lista vem inteira de uma vez (rolar não pede nada); aqui cada página é 1 pedido a mais, e só isso."
+  },
+  "/social/perfil/<artista>": {
+    "url": "/social/perfil/Artista%20Teste",
+    "urlBase": "/artistas/Artista%20Teste",
+    "pedidosBase": 9,
+    "teto": 11,
+    "desdeTask": 13,
+    "_nota": "Hoje o perfil do artista é a página do artista (lista os posts dele); a página nova (Task 13) herda este teto. `urlBase` é o que a versão anterior abre (a medição da base, --gravar)."
+  }
+}

@@ -3,6 +3,14 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
+import {
+  NOTA_LIMITE_MAX,
+  NOTA_LIMITE_MIN,
+  NOTA_MAX_PADRAO,
+  NOTA_MIN_PADRAO,
+  opcoesDaNota,
+  type TipoEnquete,
+} from "@/lib/tv/enqueteNota";
 
 const MAX_PERGUNTA = 140;
 const MAX_OPCAO = 60;
@@ -28,21 +36,30 @@ function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => voi
   );
 }
 
+const CLASSE_SELECT_NOTA =
+  "h-11 min-w-0 w-[4.5rem] px-2 rounded-lg bg-muted text-base font-bold text-center outline-none focus:ring-1 focus:ring-primary";
+
 /**
  * Folha "Nova enquete" (só admin), por cima da sala. Empurra a própria
  * entrada no histórico ao abrir; o voltar do celular fecha só ela.
+ * `permitirNota` (só a sala do Beta passa): 3º tipo, "Nota", com "De [7] a
+ * [10]" no lugar das opções. Sem ela a folha fica igual à de antes.
  */
 export function NovaEnqueteSheet({
   programaId,
   onClose,
   onPublicada,
+  permitirNota = false,
 }: {
   programaId: string;
   onClose: () => void;
   onPublicada: () => void;
+  permitirNota?: boolean;
 }) {
   const [pergunta, setPergunta] = useState("");
-  const [tipo, setTipo] = useState<"unica" | "multipla">("unica");
+  const [tipo, setTipo] = useState<TipoEnquete>("unica");
+  const [notaMin, setNotaMin] = useState(NOTA_MIN_PADRAO);
+  const [notaMax, setNotaMax] = useState(NOTA_MAX_PADRAO);
   const [opcoes, setOpcoes] = useState<string[]>(["", ""]);
   const [secreto, setSecreto] = useState(true);
   const [soFim, setSoFim] = useState(false);
@@ -66,16 +83,21 @@ export function NovaEnqueteSheet({
     else onCloseRef.current();
   };
 
+  const nota = permitirNota && tipo === "nota";
   const limpas = opcoes.map((o) => o.trim());
-  const valida = pergunta.trim().length > 0 && limpas.filter(Boolean).length >= MIN_OPCOES;
+  const valida = pergunta.trim().length > 0 && (nota ? notaMin < notaMax : limpas.filter(Boolean).length >= MIN_OPCOES);
 
   const publicar = async () => {
     if (enviando) return;
     setErro(null);
-    const ops = limpas.filter(Boolean);
+    const ops = nota ? [] : limpas.filter(Boolean);
     if (!pergunta.trim()) return setErro("Escreva a pergunta.");
-    if (ops.length < MIN_OPCOES) return setErro("Preencha pelo menos 2 opções.");
-    if (new Set(ops.map((o) => o.toLowerCase())).size !== ops.length) return setErro("As opções não podem se repetir.");
+    if (nota) {
+      if (!(notaMin < notaMax)) return setErro("A nota mínima precisa ser menor que a máxima.");
+    } else {
+      if (ops.length < MIN_OPCOES) return setErro("Preencha pelo menos 2 opções.");
+      if (new Set(ops.map((o) => o.toLowerCase())).size !== ops.length) return setErro("As opções não podem se repetir.");
+    }
     setEnviando(true);
     try {
       const r = await api.criarEnqueteTV({
@@ -83,6 +105,7 @@ export function NovaEnqueteSheet({
         pergunta: pergunta.trim(),
         tipo,
         opcoes: ops,
+        ...(nota ? { notaMin, notaMax } : {}),
         secreto,
         soFim,
         encerraEmMin: minutos,
@@ -102,7 +125,7 @@ export function NovaEnqueteSheet({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-[210] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Nova enquete">
-      <div className="absolute inset-0 bg-black/60" onClick={fechar} aria-hidden="true" />
+      <div className="absolute inset-0 bg-veu-60" onClick={fechar} aria-hidden="true" />
       <div
         className="relative w-full sm:max-w-md max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-border bg-background shadow-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -138,9 +161,50 @@ export function NovaEnqueteSheet({
             <div className="flex flex-wrap gap-2">
               <Chip ativo={tipo === "unica"} onClick={() => setTipo("unica")}>Escolha única</Chip>
               <Chip ativo={tipo === "multipla"} onClick={() => setTipo("multipla")}>Múltipla escolha</Chip>
+              {permitirNota && (
+                <Chip ativo={tipo === "nota"} onClick={() => setTipo("nota")}>Nota</Chip>
+              )}
             </div>
           </div>
 
+          {nota ? (
+            <div data-nota-faixa>
+              <span className="block text-[12px] font-bold text-muted-foreground mb-1">Notas</span>
+              <div className="flex flex-wrap items-center gap-2 min-w-0 text-[13px] font-semibold">
+                <label htmlFor="tv-nova-enq-nota-min" className="shrink-0">De</label>
+                <select
+                  id="tv-nova-enq-nota-min"
+                  value={notaMin}
+                  onChange={(ev) => {
+                    const v = Number(ev.target.value);
+                    setNotaMin(v);
+                    if (notaMax <= v) setNotaMax(v + 1);
+                  }}
+                  aria-label="Nota mínima"
+                  className={CLASSE_SELECT_NOTA}
+                >
+                  {Array.from({ length: NOTA_LIMITE_MAX - NOTA_LIMITE_MIN }, (_, i) => NOTA_LIMITE_MIN + i).map((v) => (
+                    <option key={v} value={v}>{v}</option>
+                  ))}
+                </select>
+                <label htmlFor="tv-nova-enq-nota-max" className="shrink-0">a</label>
+                <select
+                  id="tv-nova-enq-nota-max"
+                  value={notaMax}
+                  onChange={(ev) => setNotaMax(Number(ev.target.value))}
+                  aria-label="Nota máxima"
+                  className={CLASSE_SELECT_NOTA}
+                >
+                  {Array.from({ length: NOTA_LIMITE_MAX - notaMin }, (_, i) => notaMin + 1 + i).map((v) => (
+                    <option key={v} value={v}>{v}</option>
+                  ))}
+                </select>
+              </div>
+              <p className="mt-1.5 text-[11px] text-muted-foreground break-words">
+                {opcoesDaNota(notaMin, notaMax).length} notas · cada pessoa dá uma nota; o resultado é a média.
+              </p>
+            </div>
+          ) : (
           <div>
             <span className="block text-[12px] font-bold text-muted-foreground mb-1">
               Opções ({MIN_OPCOES} a {MAX_OPCOES})
@@ -163,7 +227,7 @@ export function NovaEnqueteSheet({
                     type="button"
                     onClick={() => setOpcoes((prev) => prev.filter((_, j) => j !== i))}
                     disabled={opcoes.length <= MIN_OPCOES}
-                    className="size-9 shrink-0 rounded-lg grid place-items-center text-muted-foreground hover:text-red-500 hover:bg-red-500/10 disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="size-9 shrink-0 rounded-lg grid place-items-center text-muted-foreground hover:text-texto-vermelho-500 hover:bg-fundo-vermelho-500-10 disabled:opacity-30 disabled:hover:bg-transparent"
                     aria-label={`Remover opção ${i + 1}`}
                   >
                     <Trash2 className="size-4 shrink-0" />
@@ -182,6 +246,7 @@ export function NovaEnqueteSheet({
               </button>
             )}
           </div>
+          )}
 
           <div>
             <span className="block text-[12px] font-bold text-muted-foreground mb-1">Configurações</span>
@@ -208,7 +273,7 @@ export function NovaEnqueteSheet({
           </div>
 
           {erro && (
-            <p role="alert" className="text-[12.5px] font-semibold text-red-500 break-words">
+            <p role="alert" className="text-[12.5px] font-semibold text-texto-vermelho-500 break-words">
               {erro}
             </p>
           )}

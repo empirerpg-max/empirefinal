@@ -215,42 +215,42 @@ export function BannersManager({ tgId }: { tgId: string }) {
   };
 
   return (
-    <div className="space-y-6 text-white max-w-5xl mx-auto">
+    <div className="space-y-6 text-texto-principal max-w-5xl mx-auto">
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+        <div className="p-4 rounded-2xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 text-texto-esmeralda-400 text-xs font-bold">
           {successMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold">
+        <div className="p-4 rounded-2xl bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 text-texto-vermelho-400 text-xs font-bold">
           {errorMsg}
         </div>
       )}
 
-      <div className="bg-white/[0.04] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 backdrop-blur-2xl shadow-2xl shadow-black/40">
+      <div className="bg-white/[0.04] border border-linha rounded-3xl p-6 sm:p-8 space-y-6 backdrop-blur-2xl shadow-2xl shadow-veu-40">
         {editando && (
           <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-primary/10 border border-primary/20">
             <p className="text-xs font-bold text-primary">Editando banner existente</p>
             <button
               onClick={handleCancelarEdicao}
-              className="size-6 rounded-full bg-white/10 text-white grid place-items-center shrink-0"
+              className="size-6 rounded-full bg-superficie-2 text-texto-principal grid place-items-center shrink-0"
             >
               <X className="size-3.5" />
             </button>
           </div>
         )}
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-2">
-            <ImageIcon className="size-4 text-emerald-400" />
+          <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-3 flex items-center gap-2">
+            <ImageIcon className="size-4 text-texto-esmeralda-400" />
             Imagem do banner
           </label>
-          <label className="block border-2 border-dashed border-white/15 rounded-2xl p-5 text-center cursor-pointer hover:border-white/25 transition">
+          <label className="block border-2 border-dashed border-linha-3 rounded-2xl p-5 text-center cursor-pointer hover:border-linha-5 transition">
             {imagePreview ? (
               <img src={imagePreview} alt="" className="w-full aspect-[16/6] object-cover rounded-xl" />
             ) : (
               <>
-                <p className="text-sm font-bold text-neutral-300">Toque para enviar a imagem</p>
-                <p className="text-[11px] text-neutral-500 mt-1">Recomendado 1200×450px (proporção 16:6)</p>
+                <p className="text-sm font-bold text-texto-secundario-3">Toque para enviar a imagem</p>
+                <p className="text-[11px] text-texto-secundario-2 mt-1">Recomendado 1200×450px (proporção 16:6)</p>
               </>
             )}
             <input
@@ -271,12 +271,12 @@ export function BannersManager({ tgId }: { tgId: string }) {
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-2">
-            <Link2 className="size-4 text-emerald-400" />
+          <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-3 flex items-center gap-2">
+            <Link2 className="size-4 text-texto-esmeralda-400" />
             Ao clicar, leva para...
           </label>
 
-          <div className="grid grid-cols-3 gap-1.5 bg-black/25 p-1.5 rounded-xl border border-white/10">
+          <div className="grid grid-cols-3 gap-1.5 bg-veu-25 p-1.5 rounded-xl border border-linha">
             {DESTINO_TIPOS.map((t) => (
               <button
                 key={t.value}
@@ -284,8 +284,8 @@ export function BannersManager({ tgId }: { tgId: string }) {
                 onClick={() => setDestinoTipo(t.value)}
                 className={`py-2 px-2 rounded-lg text-[10.5px] font-bold uppercase tracking-wide transition ${
                   destinoTipo === t.value
-                    ? "bg-emerald-500 text-black"
-                    : "text-neutral-400 hover:text-white hover:bg-white/5"
+                    ? "bg-fundo-esmeralda-500 text-black"
+                    : "text-texto-secundario-4 hover:text-texto-principal hover:bg-superficie-1"
                 }`}
               >
                 {t.label}
@@ -294,7 +294,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
           </div>
 
           {destinoTipo === "tv" && (
-            <p className="text-[11px] text-neutral-500 px-1">Leva direto pro menu da Empire TV.</p>
+            <p className="text-[11px] text-texto-secundario-2 px-1">Leva direto pro menu da Empire TV.</p>
           )}
 
           {destinoTipo === "manual" && (
@@ -303,24 +303,24 @@ export function BannersManager({ tgId }: { tgId: string }) {
               value={linkManual}
               onChange={(e) => setLinkManual(e.target.value)}
               placeholder="/empire-play/... ou https://..."
-              className="w-full bg-black/25 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none backdrop-blur-sm"
+              className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
             />
           )}
 
           {(destinoTipo === "musica" || destinoTipo === "video" || destinoTipo === "album" || destinoTipo === "artista") && (
             <div className="space-y-2">
               {destinoSelecionado ? (
-                <div className="flex items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-4 py-2.5">
+                <div className="flex items-center justify-between gap-2 bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-25 rounded-xl px-4 py-2.5">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">{destinoSelecionado.titulo}</p>
+                    <p className="text-xs font-bold text-texto-principal truncate">{destinoSelecionado.titulo}</p>
                     {destinoSelecionado.subtitulo && (
-                      <p className="text-[10px] text-neutral-400 truncate">{destinoSelecionado.subtitulo}</p>
+                      <p className="text-[10px] text-texto-secundario-4 truncate">{destinoSelecionado.subtitulo}</p>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => setDestinoSelecionado(null)}
-                    className="shrink-0 text-[10px] font-bold text-neutral-400 hover:text-white uppercase"
+                    className="shrink-0 text-[10px] font-bold text-texto-secundario-4 hover:text-texto-principal uppercase"
                   >
                     Trocar
                   </button>
@@ -328,21 +328,21 @@ export function BannersManager({ tgId }: { tgId: string }) {
               ) : (
                 <>
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-neutral-500" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-texto-secundario-2" />
                     <input
                       type="text"
                       value={destinoBusca}
                       onChange={(e) => setDestinoBusca(e.target.value)}
                       placeholder="Buscar pelo nome..."
-                      className="w-full bg-black/25 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none backdrop-blur-sm"
+                      className="w-full bg-veu-25 border border-linha rounded-xl pl-9 pr-4 py-2.5 text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
                     />
                   </div>
-                  <div className="max-h-40 overflow-y-auto rounded-xl border border-white/10 bg-black/20 divide-y divide-white/5">
+                  <div className="max-h-40 overflow-y-auto rounded-xl border border-linha bg-veu-20 divide-y divide-linha-2">
                     {destinoLoading && (
-                      <p className="text-[11px] text-neutral-500 p-3">Carregando...</p>
+                      <p className="text-[11px] text-texto-secundario-2 p-3">Carregando...</p>
                     )}
                     {!destinoLoading && destinoFiltrado.length === 0 && (
-                      <p className="text-[11px] text-neutral-500 p-3">Nada encontrado.</p>
+                      <p className="text-[11px] text-texto-secundario-2 p-3">Nada encontrado.</p>
                     )}
                     {!destinoLoading &&
                       destinoFiltrado.slice(0, 30).map((item) => (
@@ -350,11 +350,11 @@ export function BannersManager({ tgId }: { tgId: string }) {
                           key={item.id}
                           type="button"
                           onClick={() => setDestinoSelecionado(item)}
-                          className="w-full text-left px-3 py-2 hover:bg-white/5 transition"
+                          className="w-full text-left px-3 py-2 hover:bg-superficie-1 transition"
                         >
-                          <p className="text-xs font-bold text-white truncate">{item.titulo}</p>
+                          <p className="text-xs font-bold text-texto-principal truncate">{item.titulo}</p>
                           {item.subtitulo && (
-                            <p className="text-[10px] text-neutral-500 truncate">{item.subtitulo}</p>
+                            <p className="text-[10px] text-texto-secundario-2 truncate">{item.subtitulo}</p>
                           )}
                         </button>
                       ))}
@@ -366,7 +366,7 @@ export function BannersManager({ tgId }: { tgId: string }) {
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-neutral-300">
+          <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-3">
             Legenda curta (opcional)
           </label>
           <input
@@ -374,15 +374,15 @@ export function BannersManager({ tgId }: { tgId: string }) {
             value={legenda}
             onChange={(e) => setLegenda(e.target.value.slice(0, 60))}
             placeholder='Ex: Single "Luz Baixa" já disponível'
-            className="w-full bg-black/25 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none backdrop-blur-sm"
+            className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 text-sm text-texto-principal placeholder-neutral-500 focus:border-linha-esmeralda-500 focus:outline-none backdrop-blur-sm"
           />
-          <p className="text-[11px] text-neutral-500">Aparece como um pill discreto abaixo da imagem, não por cima.</p>
+          <p className="text-[11px] text-texto-secundario-2">Aparece como um pill discreto abaixo da imagem, não por cima.</p>
         </div>
 
         <button
           onClick={handleSalvar}
           disabled={saving}
-          className="w-full py-3.5 rounded-2xl bg-emerald-500 text-black font-black text-xs uppercase tracking-wider disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full py-3.5 rounded-2xl bg-fundo-esmeralda-500 text-black font-black text-xs uppercase tracking-wider disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {saving && <Loader2 className="size-4 animate-spin" />}
           {editando ? "Salvar alterações" : "Publicar Banner"}
@@ -390,36 +390,36 @@ export function BannersManager({ tgId }: { tgId: string }) {
       </div>
 
       <div className="space-y-3">
-        <p className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+        <p className="text-xs font-bold uppercase tracking-wider text-texto-secundario-4">
           Banners ativos ({loading ? "…" : banners.length})
         </p>
         {banners.map((b) => (
           <div
             key={b.id}
-            className="flex items-center gap-3 bg-white/[0.03] border border-white/10 rounded-2xl p-3 backdrop-blur-xl"
+            className="flex items-center gap-3 bg-white/[0.03] border border-linha rounded-2xl p-3 backdrop-blur-xl"
           >
-            <GripVertical className="size-4 text-neutral-600 shrink-0" />
+            <GripVertical className="size-4 text-texto-neutro-600 shrink-0" />
             <SmartImg src={b.imagem_url} size={200} alt="" className="w-20 aspect-[16/6] object-cover rounded-lg shrink-0" />
             <div className="min-w-0 flex-1">
-              {b.legenda && <p className="text-xs font-bold text-white truncate">{b.legenda}</p>}
-              {b.link_destino && <p className="text-[10px] text-neutral-500 truncate">{b.link_destino}</p>}
+              {b.legenda && <p className="text-xs font-bold text-texto-principal truncate">{b.legenda}</p>}
+              {b.link_destino && <p className="text-[10px] text-texto-secundario-2 truncate">{b.link_destino}</p>}
             </div>
             <button
               onClick={() => handleEditar(b)}
-              className="size-8 rounded-full bg-white/5 border border-white/10 text-neutral-300 hover:text-white grid place-items-center shrink-0"
+              className="size-8 rounded-full bg-superficie-1 border border-linha text-texto-secundario-3 hover:text-texto-principal grid place-items-center shrink-0"
             >
               <Pencil className="size-3.5" />
             </button>
             <button
               onClick={() => handleApagar(b.id)}
-              className="size-8 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 grid place-items-center shrink-0"
+              className="size-8 rounded-full bg-fundo-vermelho-500-10 border border-linha-vermelho-500-20 text-texto-vermelho-400 grid place-items-center shrink-0"
             >
               <Trash2 className="size-3.5" />
             </button>
           </div>
         ))}
         {!loading && banners.length === 0 && (
-          <p className="text-xs text-neutral-500">Nenhum banner ativo ainda.</p>
+          <p className="text-xs text-texto-secundario-2">Nenhum banner ativo ainda.</p>
         )}
       </div>
       {cropModal}

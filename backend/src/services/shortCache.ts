@@ -37,3 +37,21 @@ export async function cachedRead<T>(key: string, ttlMs: number, fetcher: () => P
     throw err;
   }
 }
+
+/**
+ * Esquece uma chave agora. Existe para a regra "ação do próprio jogador
+ * invalida o cache dela" (fase D): quem troca a foto do perfil não pode ver a
+ * antiga até o TTL vencer.
+ */
+export function invalidateCache(key: string): void {
+  CACHE.delete(key);
+}
+
+/**
+ * Esvazia o cache inteiro. Só para medição: o medidor de custo precisa medir
+ * cada rota FRIA (isolate novo), e uma rota medida antes não pode deixar o
+ * catálogo pronto para a seguinte — o número sairia bonito sem motivo.
+ */
+export function __zerarCacheCurtoParaTeste(): void {
+  CACHE.clear();
+}

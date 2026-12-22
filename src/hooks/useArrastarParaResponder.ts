@@ -79,7 +79,8 @@ export function useArrastarParaResponder(
 
   const onPointerDown = (e: React.PointerEvent) => {
     menuDoGesto.current = false;
-    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button,a,video")) return;
+    // Botão marcado com `data-arrastavel` (citação do chat do Beta) deixa o gesto começar nele.
+    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button:not([data-arrastavel]),a,video")) return;
     est.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: Date.now(), dx: 0, dy: 0, vert: false, menu: false };
     setAtivo(true);
     limpaTimer();

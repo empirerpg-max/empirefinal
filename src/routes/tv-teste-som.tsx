@@ -125,7 +125,7 @@ function TesteSomPage() {
         <code className="min-w-0 truncate text-[11px] text-muted-foreground">{v.params}</code>
       </div>
 
-      <div className="mt-4 aspect-video w-full overflow-hidden rounded-xl bg-black">
+      <div className="mt-4 aspect-video w-full overflow-hidden rounded-xl bg-veu-100">
         {src ? (
           <iframe
             key={`${variante}-${nonce}`}
@@ -136,7 +136,7 @@ function TesteSomPage() {
             title="Teste de som"
           />
         ) : (
-          <div className="grid h-full place-items-center text-sm text-white/60">Digite o canal</div>
+          <div className="grid h-full place-items-center text-sm text-texto-principal-60">Digite o canal</div>
         )}
       </div>
     </main>

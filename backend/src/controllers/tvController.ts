@@ -1,4 +1,6 @@
 import { googleSheetsService, normalizeText, normalizeComparison, appendRows } from "../services/googleSheetsService";
+import { getSupabaseCreds } from "../services/supabaseCreds";
+import { inserirMensagemChatTv } from "../services/chatTvInsert";
 import { somarPrestigio } from "../services/prestigioService";
 import { readRuntimeEnv } from "../google/service-account";
 import { verifySessionToken, extractBearerToken, requestProvesAdmin } from "../services/sessionService";
@@ -12,6 +14,7 @@ import {
   idsEnquetesAbertas,
   resultadoEnquete,
   votantesEnquete,
+  type TipoEnquete,
 } from "../services/tvEnquetes";
 import {
   minutosDeIdades,
@@ -21,6 +24,34 @@ import {
   lerPresencaGrupo,
   apagarPresencaAntiga,
 } from "../services/tvPresenca";
+import {
+  agruparTransmissoes,
+  gravarEventosReais,
+  lerEventosReais,
+  parseDataHorario,
+  type BroadcastGroup,
+  type EventoRealTV,
+  type FlagsKvLike,
+  type ProgramaRow,
+} from "../services/tvGrade";
+// Reexporta o que antes morava aqui (testes e outros módulos importam do controller).
+export {
+  agruparTransmissoes,
+  gravarEventosReais,
+  lerEventosReais,
+  parseDataHorario,
+  type BroadcastGroup,
+  type EventoRealTV,
+  type FlagsKvLike,
+  type ProgramaRow,
+};
+import {
+  CHAVE_CHAT_SALA,
+  escolherSalaAtual,
+  eventosReaisComMemoria,
+  esquecerEventosReais,
+  type SalaAtual,
+} from "../services/tvSalaFixa";
 
 // "Programacao_RPG" é uma aba antiga/duplicada que ficou sem manutenção —
 // as capas lá estão todas com o link quebrado (uc?export=view&id= sem
@@ -32,37 +63,24 @@ import {
 const PROGRAMACAO_SHEET = "Agenda_TV";
 const PRESENCA_SHEET = "Presenca_TV";
 
-export interface ProgramaRow {
-  id: string;
-  rowIndex: number;
-  titulo: string;
-  categoria: string;
-  subtitulo: string;
-  cover: string;
-  stream_url: string;
-  topico_url: string;
-  salaId: string;
-  data: string;
-  horario: string;
-  duracao_seg: number;
-  buff: string;
-  statusRaw: string;
-  tipoEvento: string;
-}
-
-// Empire TV roda em horário de Brasília (UTC-3), sem horário de verão.
-function parseDataHorario(data: string, horario: string): number | null {
-  const m = data.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  const h = horario.match(/^(\d{1,2}):(\d{2})$/);
-  if (!m || !h) return null;
-  const [, dd, mm, yyyy] = m;
-  const [, hh, min] = h;
-  // Date.UTC + 3h compensa o UTC-3 de Brasília.
-  return Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh) + 3, Number(min));
-}
-
 export async function readProgramas(): Promise<ProgramaRow[]> {
   const rows = await googleSheetsService.agendaTV.readValues(PROGRAMACAO_SHEET).catch(() => []);
+  return programasDasLinhas(rows);
+}
+
+/**
+ * Como `readProgramas`, mas SEM engolir erro: planilha fora do ar lança e grade vazia (só o
+ * cabeçalho) também. Para quem decide apagar coisas com base na grade (lembretes da TV): "a
+ * planilha falhou" não pode virar "o programa foi cancelado". `readProgramas` não muda.
+ */
+export async function readProgramasEstrito(): Promise<ProgramaRow[]> {
+  const rows = await googleSheetsService.agendaTV.readValues(PROGRAMACAO_SHEET);
+  const programas = programasDasLinhas(rows);
+  if (programas.length === 0) throw new Error("Grade da TV vazia ou indisponível.");
+  return programas;
+}
+
+function programasDasLinhas(rows: string[][] | null | undefined): ProgramaRow[] {
   if (!rows || rows.length < 2) return [];
   // Agenda_TV: Programa, Tipo, Material, Buff, Data, Horario, Capa_URL, Status, Topico_ID, Topico_URL, TIPO_EVENTO
   const headers = rows[0].map((h) => normalizeComparison(h));
@@ -130,6 +148,43 @@ export async function readProgramas(): Promise<ProgramaRow[]> {
 }
 
 /**
+ * "Ao vivo" por LINHA da grade (campo `ao_vivo` de GET /api/tv/programas,
+ * usado pela grade e por clientes antigos). Cada linha é um segmento, então
+ * vários segmentos do mesmo programa podem estar "ao vivo" juntos pela
+ * janela de 6 h — a sala fixa NÃO usa isto (ver services/tvSalaFixa.ts).
+ */
+export function aoVivoDaLinha(p: ProgramaRow, now: number): { aoVivo: boolean; finalizado: boolean } {
+  const statusLower = p.statusRaw.toLowerCase();
+  // "Transmitindo" na planilha é a fonte da verdade — o admin marca
+  // manualmente quando a live começa. O cálculo por horário (abaixo)
+  // era o único jeito antes, mas como "Agenda_TV" não tem coluna de
+  // duração (duracao_seg sempre 0), a "janela" de transmissão durava 0
+  // segundos e NUNCA batia com o horário atual — status "Transmitindo"
+  // era sempre ignorado. Por isso nada aparecia como ao vivo mesmo com
+  // o status certo na planilha.
+  const statusDizAoVivo = statusLower === "transmitindo" || statusLower === "ao vivo" || statusLower === "ao_vivo";
+  const statusDizFinalizado =
+    statusLower === "finalizado" || statusLower === "concluido" || statusLower === "concluído";
+  const start = parseDataHorario(p.data, p.horario);
+  // "duracao_seg" quase nunca vem preenchido (a aba real, Agenda_TV, não
+  // tem essa coluna) — usar só ele fazia a "janela" de transmissão durar
+  // 0 segundos, então NUNCA batia com o horário atual e a live nunca
+  // começava sozinha (só ativando manualmente o status). Com duração
+  // desconhecida, assume uma janela padrão generosa (6h) a partir do
+  // horário agendado — a transmissão entra ao vivo sozinha no horário
+  // marcado e sai sozinha depois de um tempo razoável se ninguém
+  // finalizar manualmente. "Finalizado" na planilha sempre corta a
+  // transmissão na hora, mesmo se ainda estiver dentro dessa janela.
+  const JANELA_PADRAO_MS = 6 * 60 * 60 * 1000;
+  const duracaoMs = p.duracao_seg > 0 ? p.duracao_seg * 1000 : JANELA_PADRAO_MS;
+  const end = start !== null ? start + duracaoMs : null;
+  const aoVivoPorHorario = start !== null && end !== null && now >= start && now <= end && !statusDizFinalizado;
+  const aoVivo = !statusDizFinalizado && (statusDizAoVivo || aoVivoPorHorario);
+  const finalizado = !aoVivo && statusDizFinalizado;
+  return { aoVivo, finalizado };
+}
+
+/**
  * GET /api/tv/programas
  * Substitui listar_programas_tv + a detecção de "ao vivo agora" do Apps
  * Script legado — tudo numa passada só. "Ao vivo" é calculado comparando o
@@ -156,33 +211,7 @@ export async function getProgramasTVController(request?: Request): Promise<Respo
 
     const now = Date.now();
     const data = programas.map((p) => {
-      const statusLower = p.statusRaw.toLowerCase();
-      // "Transmitindo" na planilha é a fonte da verdade — o admin marca
-      // manualmente quando a live começa. O cálculo por horário (abaixo)
-      // era o único jeito antes, mas como "Agenda_TV" não tem coluna de
-      // duração (duracao_seg sempre 0), a "janela" de transmissão durava 0
-      // segundos e NUNCA batia com o horário atual — status "Transmitindo"
-      // era sempre ignorado. Por isso nada aparecia como ao vivo mesmo com
-      // o status certo na planilha.
-      const statusDizAoVivo = statusLower === "transmitindo" || statusLower === "ao vivo" || statusLower === "ao_vivo";
-      const statusDizFinalizado =
-        statusLower === "finalizado" || statusLower === "concluido" || statusLower === "concluído";
-      const start = parseDataHorario(p.data, p.horario);
-      // "duracao_seg" quase nunca vem preenchido (a aba real, Agenda_TV, não
-      // tem essa coluna) — usar só ele fazia a "janela" de transmissão durar
-      // 0 segundos, então NUNCA batia com o horário atual e a live nunca
-      // começava sozinha (só ativando manualmente o status). Com duração
-      // desconhecida, assume uma janela padrão generosa (6h) a partir do
-      // horário agendado — a transmissão entra ao vivo sozinha no horário
-      // marcado e sai sozinha depois de um tempo razoável se ninguém
-      // finalizar manualmente. "Finalizado" na planilha sempre corta a
-      // transmissão na hora, mesmo se ainda estiver dentro dessa janela.
-      const JANELA_PADRAO_MS = 6 * 60 * 60 * 1000;
-      const duracaoMs = p.duracao_seg > 0 ? p.duracao_seg * 1000 : JANELA_PADRAO_MS;
-      const end = start !== null ? start + duracaoMs : null;
-      const aoVivoPorHorario = start !== null && end !== null && now >= start && now <= end && !statusDizFinalizado;
-      const aoVivo = !statusDizFinalizado && (statusDizAoVivo || aoVivoPorHorario);
-      const finalizado = !aoVivo && statusDizFinalizado;
+      const { aoVivo, finalizado } = aoVivoDaLinha(p, now);
       return {
         id: p.id,
         titulo: p.titulo,
@@ -210,7 +239,16 @@ export async function getProgramasTVController(request?: Request): Promise<Respo
       kick = Object.fromEntries(st.map((x) => [x.channel, x]));
     }
 
-    return new Response(JSON.stringify({ success: true, data, ...(kick ? { kick } : {}) }), {
+    // Sala fixa (fase 1d, G1): o programa atual decidido pelo servidor.
+    const flags = (globalThis as Record<string, unknown>).__FLAGS_KV__ as FlagsKvLike | undefined;
+    let sala: SalaAtual = { programaId: null, grupoChave: null, aoVivo: false, proximo: null };
+    try {
+      sala = escolherSalaAtual(programas, await eventosReaisComMemoria(flags, now), now);
+    } catch (err) {
+      console.warn("[getProgramasTVController] Falha ao escolher a sala atual:", err);
+    }
+
+    return new Response(JSON.stringify({ success: true, data, ...(kick ? { kick } : {}), sala }), {
       status: 200,
       headers: { "Content-Type": "application/json; charset=utf-8" },
     });
@@ -453,91 +491,6 @@ function escolherTier(tiers: RegraTier[] | undefined, percentual: number): Regra
   return percentual > maisAlta.max ? maisAlta : null;
 }
 
-export interface BroadcastGroup {
-  chave: string;
-  data: string;
-  programa: string;
-  tipoEvento: string;
-  rowIds: string[];
-  // Topico_ID (salaId) de cada linha do grupo, sem duplicar — é o formato
-  // de chave usado em TV_Participacao_Processada ANTES da mudança pra
-  // data|titulo. Precisa ficar aqui pro dedup de processarParticipacaoTV
-  // conseguir reconhecer transmissões já pagas sob o formato antigo.
-  salaIds: string[];
-  totalDuracaoSeg: number;
-  endTs: number | null;
-}
-
-// Margem aplicada ao último segmento quando a duração precisa ser estimada
-// (coluna Duracao_Seg ainda não existe/está zerada na planilha) — sem isso o
-// último segmento contaria 0s e o total ficaria menor que o real.
-const MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO = 5;
-
-export function agruparTransmissoes(programas: ProgramaRow[]): BroadcastGroup[] {
-  const grupos = new Map<string, BroadcastGroup>();
-  const startsPorGrupo = new Map<string, number[]>();
-
-  for (const p of programas) {
-    // ANTES: usava salaId (Topico_ID) como chave principal, caindo pra
-    // data+título só quando salaId vinha vazio. Na prática, Topico_ID não
-    // vem preenchido IGUAL em todo segmento da mesma transmissão (às vezes
-    // fica em branco num segmento e preenchido no outro, às vezes cada
-    // segmento nasce com um ID próprio) — cada variação virava um "grupo"
-    // de 1 linha só, cada um processado (e creditado no REGISTRO) como se
-    // fosse uma transmissão inteira separada. Foi isso que inundou o
-    // REGISTRO de linha repetida do Empire Hits: um programa de várias
-    // horas com vários segmentos virava várias "transmissões" de mentira.
-    // data+título é mais grosseiro mas muito mais estável (mesmo dia +
-    // mesmo nome de programa = mesma transmissão de verdade, quase sempre),
-    // então agora é a chave PRINCIPAL; salaId só entra como desempate
-    // quando data+título por si só não bastam (ambos vazios).
-    const key = (p.data && p.titulo) ? `${p.data}|${p.titulo}` : (p.salaId || `linha_${p.id}`);
-    if (!grupos.has(key)) {
-      grupos.set(key, {
-        chave: key,
-        data: p.data,
-        programa: p.titulo,
-        tipoEvento: p.tipoEvento,
-        rowIds: [],
-        salaIds: [],
-        totalDuracaoSeg: 0,
-        endTs: null,
-      });
-    }
-    const grupo = grupos.get(key)!;
-    grupo.rowIds.push(p.id);
-    if (p.salaId && !grupo.salaIds.includes(p.salaId)) grupo.salaIds.push(p.salaId);
-    grupo.totalDuracaoSeg += p.duracao_seg || 0;
-    if (!grupo.tipoEvento && p.tipoEvento) grupo.tipoEvento = p.tipoEvento;
-
-    const start = parseDataHorario(p.data, p.horario);
-    if (start !== null) {
-      if (!startsPorGrupo.has(key)) startsPorGrupo.set(key, []);
-      startsPorGrupo.get(key)!.push(start);
-      const end = start + (p.duracao_seg || 0) * 1000;
-      if (grupo.endTs === null || end > grupo.endTs) grupo.endTs = end;
-    }
-  }
-
-  // Fallback: se Duracao_Seg não existe/está zerada (totalDuracaoSeg = 0), a
-  // duração real é estimada pelo intervalo entre o primeiro e o último
-  // segmento (+ margem pro último), em vez de deixar a transmissão inteira
-  // sem duração — sem isso, % de presença nunca sai de 0% mesmo com o
-  // jogador assistindo a live inteira.
-  for (const grupo of grupos.values()) {
-    if (grupo.totalDuracaoSeg > 0) continue;
-    const starts = startsPorGrupo.get(grupo.chave);
-    if (!starts || starts.length === 0) continue;
-    const minStart = Math.min(...starts);
-    const maxStart = Math.max(...starts);
-    const estimadoSeg = Math.round((maxStart - minStart) / 1000) + MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO * 60;
-    grupo.totalDuracaoSeg = estimadoSeg;
-    grupo.endTs = maxStart + MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO * 60 * 1000;
-  }
-
-  return Array.from(grupos.values());
-}
-
 // Chaves de transmissões já processadas — evita gravar o mesmo evento duas
 // vezes a cada vez que o cron roda. Grava a mesma chave usada em
 // agruparTransmissoes (Topico_ID/sala quando existe, senão data|programa) —
@@ -593,18 +546,6 @@ async function somarPresencaPorTransmissao(
   return total;
 }
 
-function getSupabaseCreds(): { url: string; key: string } {
-  const url =
-    (typeof process !== "undefined" && process.env?.SUPABASE_URL) ||
-    (globalThis as any).__SUPABASE_URL__ ||
-    "";
-  const key =
-    (typeof process !== "undefined" && process.env?.SUPABASE_SERVICE_ROLE_KEY) ||
-    (globalThis as any).__SUPABASE_SERVICE_ROLE_KEY__ ||
-    "";
-  return { url, key };
-}
-
 // Conta mensagens de chat por jogador (user_id) numa transmissão — soma de
 // todos os segmentos (mesma chave "row_N" usada no chat, igual Presença).
 // SÓ conta mensagem mandada dentro da janela real de horário da
@@ -615,7 +556,7 @@ function getSupabaseCreds(): { url: string; key: string } {
 // sala), isso dava crédito de presença pra quem nunca assistiu a
 // transmissão em si — foi assim que um jogador que não estava presente
 // ganhou crédito de Empire Hits.
-async function contarChatPorTransmissao(
+export async function contarChatPorTransmissao(
   rowIds: string[],
   inicioTs: number,
   fimTs: number,
@@ -625,7 +566,9 @@ async function contarChatPorTransmissao(
   if (!url || !key || rowIds.length === 0) return resultado;
 
   try {
-    const idsParam = rowIds.map((id) => `"${id}"`).join(",");
+    // Inclui a chave fixa do chat (sala única, fase 1d): o filtro de janela
+    // de horário abaixo é o que impede creditar mensagem ao programa errado.
+    const idsParam = [...rowIds, CHAVE_CHAT_SALA].map((id) => `"${id}"`).join(",");
     const inicioIso = new Date(inicioTs).toISOString();
     const fimIso = new Date(fimTs).toISOString();
     const restUrl =
@@ -688,11 +631,6 @@ async function gravarRegistroParticipacaoTV(nomeJogador: string, tipoRegistro: s
  * e marca a transmissão como processada. Chamado pelo cron (ver
  * src/server.ts, handler "scheduled") a cada 10 minutos.
  */
-interface FlagsKvLike {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
-}
-
 // Motivos de "essa transmissão nunca vira registro" (TIPO_EVENTO vazio, sem
 // faixa cadastrada em Regras, chave já processada) só apareciam num
 // console.warn que ninguém vê — o admin não tinha como saber que uma
@@ -710,24 +648,6 @@ async function registrarDiagnosticoSkip(flags: FlagsKvLike | undefined, mensagem
   } catch {
     // Nunca deixar o log de diagnóstico derrubar o processamento em si.
   }
-}
-
-// GAP real identificado: o fim de uma transmissão nunca foi conhecido de
-// verdade em lugar nenhum acessível pelo backend — nem a Data/Horario+
-// margem estimada aqui (Agenda_TV não tem duração real), nem o heurístico
-// do Apps Script (fim = início do próximo item agendado, ou +3h). Quem sabe
-// o horário real de início/fim é o próprio `transmissao.py` (repo
-// empiretv), que agora avisa via POST /api/tv/evento-transmissao logo antes
-// de começar a transmitir e logo depois que o ffmpeg termina. Isso é
-// guardado aqui (chave única no KV FLAGS, um dicionário {topicoId: {...}})
-// e tratado como fonte de verdade — sobrepõe a estimativa por Data/Horario
-// sempre que existir. Removido do dicionário assim que a transmissão é
-// processada (ver fim de processarParticipacaoTV), pra não crescer sem limite.
-const TV_EVENTOS_REAIS_KV_KEY = "tv-eventos-reais";
-
-export interface EventoRealTV {
-  inicioTs?: number;
-  fimTs?: number;
 }
 
 /**
@@ -765,20 +685,6 @@ export function janelaDoGrupo(
     aoVivo = false;
   }
   return { inicioMs, fimMs: Math.max(fimMs, inicioMs + 1), aoVivo };
-}
-
-export async function lerEventosReais(flags: FlagsKvLike | undefined): Promise<Record<string, EventoRealTV>> {
-  if (!flags) return {};
-  try {
-    const raw = await flags.get(TV_EVENTOS_REAIS_KV_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-export async function gravarEventosReais(flags: FlagsKvLike, mapa: Record<string, EventoRealTV>): Promise<void> {
-  await flags.put(TV_EVENTOS_REAIS_KV_KEY, JSON.stringify(mapa));
 }
 
 /**
@@ -829,6 +735,7 @@ export async function registrarEventoTransmissaoController(
     else atual.fimTs = Date.now();
     mapa[topicoId] = atual;
     await gravarEventosReais(flags, mapa);
+    esquecerEventosReais();
 
     // No fim real, processa na hora em vez de esperar até 10 min do cron —
     // é exatamente o momento que se sabe, com certeza, que já dá pra fechar
@@ -897,6 +804,7 @@ export async function registrarEventoAdminController(
     else atual.fimTs = agora;
     mapa[grupo.chave] = atual;
     await gravarEventosReais(flags, mapa);
+    esquecerEventosReais();
 
     if (acao === "fim") {
       try {
@@ -976,22 +884,18 @@ function jsonEnquete(corpo: unknown, status: number): Response {
   });
 }
 
-// Aviso no chat (Supabase, service role). Falha só é registrada.
+// Aviso no chat (Supabase, service role). Falha só é registrada. Grava na
+// chave fixa da sala (fase 1d): o chat é um só; `programaId` (programa da
+// enquete) fica só para o log.
 async function avisarNoChat(programaId: string, texto: string): Promise<void> {
   try {
-    const { url, key } = getSupabaseCreds();
-    if (!url || !key) return;
-    const res = await fetch(`${url}/rest/v1/tv_chat_messages`, {
-      method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({ programa_id: programaId, user: "Empire TV", user_id: "empire-tv", text: texto }),
+    const r = await inserirMensagemChatTv({
+      programa_id: CHAVE_CHAT_SALA,
+      user_name: "Empire TV",
+      user_id: "empire-tv",
+      text: texto,
     });
-    if (!res.ok) console.warn("[enquetes] Supabase recusou o aviso:", res.status);
+    if (!r.ok && r.motivo === "recusado") console.warn("[enquetes] Supabase recusou o aviso:", programaId, r.status);
   } catch (err) {
     console.warn("[enquetes] Falha ao avisar no chat:", err);
   }
@@ -1022,7 +926,9 @@ async function avisarFechamento(
     const r = await resultadoEnquete(db, programaId, enqueteId);
     if (r) {
       const data = new Date(agora).toISOString();
-      const linhas = r.opcoes.map((op, i) => [data, programaId, r.pergunta, r.tipo, op, r.contagem[i], r.pct[i]]);
+      const linhas: (string | number)[][] = r.opcoes.map((op, i) => [data, programaId, r.pergunta, r.tipo, op, r.contagem[i], r.pct[i]]);
+      // Nota: uma linha a mais com a média (na coluna Votos; sem votos, vazia).
+      if (r.tipo === "nota") linhas.push([data, programaId, r.pergunta, r.tipo, "Média", r.media ?? "", ""]);
       await appendRows("agendaTV", "Enquetes_TV", linhas, "A:G");
     }
   } catch (err) {
@@ -1048,6 +954,11 @@ export async function criarEnqueteChatController(request: Request): Promise<Resp
     if (![0, 2, 5, 10, 15].includes(encerraMin)) {
       return jsonEnquete({ ok: false, erro: "Encerramento automático inválido (use 2, 5, 10 ou 15 minutos)." }, 400);
     }
+    // Nota (fase 1d.2): de nota_min a nota_max (padrão 7 a 10); o servidor
+    // monta as opções. Texto vira número; o que não for inteiro de 0 a 10 é
+    // recusado por criarEnquete (400).
+    const lerNota = (v: unknown): number | null =>
+      v == null || v === "" ? null : typeof v === "number" ? v : typeof v === "string" ? Number(v) : Number.NaN;
     const agora = Date.now();
     let id: string;
     try {
@@ -1056,8 +967,10 @@ export async function criarEnqueteChatController(request: Request): Promise<Resp
         {
           programaId,
           pergunta: String(b.pergunta ?? ""),
-          tipo: b.tipo as "unica" | "multipla",
+          tipo: b.tipo as TipoEnquete,
           opcoes: b.opcoes as string[],
+          notaMin: lerNota(b.nota_min),
+          notaMax: lerNota(b.nota_max),
           // Votos são sempre secretos (nenhuma rota mostra quem votou em quê).
           secreto: b.secreto !== false,
           soFim: b.so_fim === true,
@@ -1215,6 +1128,9 @@ export async function limparPresencaTVDiaria(
 }
 
 const isoOuVazio = (ms: number | null) => (ms === null ? "" : new Date(ms).toISOString());
+
+// Entradas de `tv-eventos-reais` vivem 48 h depois do último Início/Término.
+const EVENTOS_REAIS_VIDA_MS = 48 * 60 * 60 * 1000;
 
 export async function processarParticipacaoTV(flagsParam?: FlagsKvLike): Promise<{
   transmissoesProcessadas: number;
@@ -1522,14 +1438,31 @@ export async function processarParticipacaoTV(flagsParam?: FlagsKvLike): Promise
     }
 
     transmissoesProcessadas++;
-    if (eventosReais[grupo.chave]) {
-      delete eventosReais[grupo.chave];
+    // Antes a entrada do grupo era APAGADA aqui. Isso perdia o Término, e a
+    // sala fixa (services/tvSalaFixa.ts) voltava a mostrar o programa como
+    // "no ar" se a planilha ainda dissesse "Transmitindo" — presença indo
+    // para um programa já pago. Agora a entrada fica, com o Término (o fim da
+    // janela usada, se não havia um real); a limpeza é por idade (abaixo).
+    // A dedup do pagamento é pela aba de processados, não por esta entrada.
+    const real = eventosReais[grupo.chave];
+    if (real && !real.fimTs) {
+      eventosReais[grupo.chave] = { ...real, fimTs: janelasD1.get(key)?.fimMs ?? now };
+      eventosReaisAlterado = true;
+    }
+  }
+
+  // Mantém o mapa pequeno: some a entrada cujo último horário (Início ou
+  // Término) passou de 48 h.
+  for (const [chave, ev] of Object.entries(eventosReais)) {
+    if (Math.max(ev?.inicioTs || 0, ev?.fimTs || 0) < now - EVENTOS_REAIS_VIDA_MS) {
+      delete eventosReais[chave];
       eventosReaisAlterado = true;
     }
   }
 
   if (flags && eventosReaisAlterado) {
     await gravarEventosReais(flags, eventosReais).catch(() => {});
+    esquecerEventosReais();
   }
 
   return { transmissoesProcessadas, registrosGravados };

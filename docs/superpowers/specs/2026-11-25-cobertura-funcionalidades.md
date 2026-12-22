@@ -317,8 +317,8 @@ tutorial em Google Docs):
 ## Decisão do usuário: Acervo → Imprensa (Social) e Premiações (Início) (2026-11-25)
 | Ação hoje | Onde fica agora | |
 |---|---|---|
-| Acervo: Revistas, Entrevistas, Forbes, Metacritic, Empirefork (tudo o que já estava listado) | **Social › Imprensa** (mesmos nomes e conteúdo) | P |
-| Social › News (matérias, publicar, editar, excluir) | **Social › Imprensa › News** | P |
+| Acervo: Revistas, Entrevistas, Forbes, Metacritic, Empirefork (tudo o que já estava listado) | **Social › Imprensa** (mesmos nomes e conteúdo) | P — **conferido na fase 4 (11/12)**: na Beta, `/acervo` mostra as 6 abas (News, Revistas, Entrevistas, Forbes, Metacritic, Empirefork) + Awards; roteiro `imprensa-4.mjs` |
+| Social › News (matérias, publicar, editar, excluir) | **Social › Imprensa › News** | P — **conferido na fase 4**: News saiu da barra do Social; `/social?aba=News` e `?postId=` de News redirecionam para `/acervo?aba=News` |
 | Acervo › Awards (vitrine de pôsteres e `/awards/$nome` com capa, segmentos, anos, vencedor com moldura dourada e indicados) | **Início › Premiações › Awards**, mesma vitrine e mesma página | P |
 | Perfil › Premiações (Retroativo, Indicar, Votação) e Festivais (Inscrição) | **Início › Premiações** (Abertas agora, Seus prêmios) + atalhos em Meu Império | P |
 | Seção "Revistas & Entrevistas" da home | Início › Para você › **Da Imprensa** | P |
@@ -344,7 +344,7 @@ Conferido contra `src/routes/tv.tsx` (`WatchView`, `ChatPanel`,
 | Voltar, minimizar (continua tocando) | ⌄ no canto do vídeo; voltar do celular fecha folha → sala → tela anterior | P |
 | Ativar som | "Toque para assistir com som" (D5, teste em `/tv-teste-som`) | pendente do teste |
 | Abas Chat · Red Carpet · Participantes · Sobre | chat fixo + fileira rolável que abre folhas | P |
-| Enquete por nota da planilha (notaMin–notaMax, voto secreto, "Você votou N", atualiza a cada 20 s) | continua igual, fixada no topo do chat; também pode ser criada pelo admin na sala como tipo "Nota" | P |
+| Enquete por nota da planilha (notaMin–notaMax, voto secreto, "Você votou N", atualiza a cada 20 s) | continua igual, fixada no topo do chat; também pode ser criada pelo admin na sala como tipo "Nota" | P — atualização (revisão final da 1d): desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente |
 | Carregar mensagens mais antigas | carrega sozinho ao rolar para o topo | P (muda o gatilho) |
 | Responder, cancelar resposta, citação | arrastar para a esquerda ou segurar › Responder; barra "Respondendo a…" com ✕ | P |
 | Negrito `*texto*`, itálico `_texto_` | botão Aa | P |
@@ -510,7 +510,8 @@ Também conferido nesta rodada:
   por decisão do usuário; as enquetes do chat a substituem. **Não é perda:**
   a mesma função existe no chat, com mais opções.
 - **Compartilhar do chart** (6.22): função nova do Beta, fase 2.
-- **Enquete tipo Nota**: função nova do Beta, fase 1b.
+- **Enquete tipo Nota**: prevista como função nova do Beta na fase 1d; a Nota da planilha já tinha sido
+  desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente.
 
 **Resultado:** nada do app de hoje fica sem lugar no Beta.
 
@@ -534,3 +535,130 @@ Entregue (manual: `docs/beta-fundacoes.md`, seção "Beta test: chave, escolha e
 | Chave do admin: desligado · convidados · todos · obrigatório | feito na 1a (chave ausente = desligado) |
 | Medição da volta do Beta (`beta:voltar:*`, versão `beta`) | feito na 1a |
 | Casca nova (topo, barras, telas) atrás do Beta | **fase 1b** |
+
+## Fase 1c (2026-12-02): linhas da fase 1 conferidas no Beta (R1)
+
+Cada linha da fase 1 foi aberta e tocada no Beta pelo roteiro
+`scripts/navegador/casca-1c.mjs` (tabela em `scripts/navegador/saida/casca-1c-resultado.md`;
+parte entre parênteses) ou pelos testes de unidade citados. Manual:
+`docs/beta-fundacoes.md`, seção "Fase 1c". Nada da versão anterior mudou
+(`anterior-igual.mjs`, 0 diferença).
+
+| Linha (app de hoje) | Onde fica no Beta | Conferida |
+|---|---|---|
+| Popups diários (VMA, votação, festival — "Já indiquei/Já votei/Já me inscrevi") | iguais, encadeados; esperam as boas-vindas fecharem | ✅ (boasvindas: VMA depois das boas-vindas, nunca junto; versão anterior como hoje) |
+| Pendências do dia (turnê, pre-save, Performance Award, perfil, Ponto, indicar, votação, festival) | Início › Para você › **Pra fazer hoje** (8 linhas, sem chamar `/popup-status`) | ✅ (paravoce: 8 linhas na ordem, cada destino e 1 voltar; fonte em 500 tira só a linha dela) |
+| Carrosséis da home (Spotlight, Pre-save) | Para você › banners (mesma prateleira) | ✅ (paravoce, entradas: Spotlight abre o tópico, Pre-save a campanha) |
+| Ticker de atividade recente | Para você › linha do ticker | ✅ (paravoce: estados; erro só na linha) |
+| Meus Artistas, Top por plataforma, Global 100 #1, Próximos eventos (liga/desliga por `homeFlags`) | Para você (ordem de U8; `homeFlags` liga/desliga e reordena) | ✅ (entradas: cada cartão e "Charts"/"Gerenciar"; `scripts/inicio-ordem.test.ts`: seção desligada some, ordem salva) |
+| Seção "Revistas & Entrevistas" da home | Para você › **Da Imprensa** ("Abrir" → Social › Imprensa) | ✅ (entradas) |
+| Lançamentos recentes e posts do Social na home | Para você › Lançamentos recentes / No Social agora | ✅ (entradas: tópico no Fórum, post no Social) |
+| Ao vivo da Empire TV | Para você › faixa **Ao vivo** ("Entrar" → sala) | ✅ (paravoce, entradas) |
+| `/awards` e `/awards/$nome` | Início › **Premiações** › Awards ("Ver todos" → `/awards`, tela empilhada "Awards" com a grade de pôsteres; pôster → `/awards/$nome`, tela empilhada com o nome da premiação e o conteúdo de hoje) | ✅ (premiacoes, awards) |
+| Premiações e Festivais (indicar, votar, inscrever, retroativo) | Início › Premiações › Abertas agora / Seus prêmios; Meu Império › "Abrir Premiações", "N categorias", nome do festival | ✅ (premiacoes) |
+| Player expandido, letra, Ver no Fórum, reportar | mini/barra do player › **Tocando agora** (Letra, Ver no Fórum, ⋯: playlist, Salvos, Fórum, Reportar, Próxima, Fechar) | ✅ (player) |
+| Mini player da TV | igual, acima do mini/barra do player | ✅ (player: 12 px + 1rem acima) |
+| Turnês: missões do dia | Pra fazer hoje › "Ação do dia na turnê" → turnê | ✅ (paravoce) |
+| Pre-save: missão do dia | Pra fazer hoje › "Missão do pre-save · dia N" → Gestão Pre save | ✅ (paravoce) |
+| Performance Award pendente | Pra fazer hoje → Gestão (`?acao=performance`, que sai da URL) | ✅ (paravoce, pendencias) |
+| "Complete o perfil" | Pra fazer hoje → perfil do artista › Gestão (o aviso da Gestão continua igual) | ✅ (paravoce) |
+| Ponto (distribuir, playlists, valores) | Pra fazer hoje / Meu Império / barra lateral › **Ponto** (tela empilhada; subtelas de hoje com "Voltar" que volta uma entrada) | ✅ (ponto) |
+| "Vamos lá!" (tutorial de hoje) e Guia | Meu Império › Como usar / selo BETA › Como usar → **Como usar** do Beta (13 temas, "Abrir …" de cada um, alternância Beta/Versão anterior, "Ver de novo o que mudou") | ✅ (tutorial) |
+| Aviso de mudança de lugar | popup de **boas-vindas** ("onde ficou cada coisa"), reabrível no Como usar | ✅ (boasvindas) |
+
+Ficam para outras fases, com motivo: sininho **Lembrar** em Próximos eventos
+(6.16, fase 1d), **Compartilhar** no ⋯ da faixa (6.22, fase 2), "Playlists ao
+vivo › Charts › Ao vivo" no popup (fase 2).
+
+## Fase 1d (2026-12-04): Empire TV no Beta
+
+Roteiro `scripts/navegador/casca-1d.mjs` (toda entrada nova, Beta e versão anterior) e os de cada tela
+(`tv-beta-*.mjs`); manual `docs/empire-tv-sala-manual.md` (seção 7) e `docs/beta-fundacoes.md` (seção "Fase 1d").
+A versão anterior não mudou (`anterior-igual.mjs`, 0 diferença fora das declaradas).
+
+| Linha | Onde fica no Beta | Conferida |
+|---|---|---|
+| TV: início, grade, arquivo | Início › Empire TV: cartão da sala, **calendário** do mês (no lugar da "Grade de hoje") e Red Carpet guardado por programa (no lugar do Arquivo) | ✅ (tv-beta-aba) |
+| TV ao vivo: chat, GIFs, participantes, sobre, enquete (única e múltipla; Nota: ver "Fora") | sala nova: vídeo no topo, faixa fina, fileira de folhas (Participantes, Enquetes, Sobre, Red Carpet), chat compacto, enquete fixada | ✅ (voltar, chat, formas) |
+| Responder, copiar, negrito/itálico, GIF no chat | arrastar ou segurar a mensagem; caixa Aa · GIF · 📊 | ✅ (chat, menu) |
+| **Reações no chat** (novo) | segurar › 6 emojis; chips embaixo da mensagem | ✅ (menu; tabela `tv_chat_reacoes` por migração manual, aplicada pelo dono em 04/12) |
+| **Denunciar mensagem** (novo) | segurar › Denunciar › confirmação; vai para a aba `Denuncias_TV` e avisa o admin | ✅ (menu) |
+| Red Carpet: postar, curtir, ranking, excluir o seu | sala › folha Red Carpet; tela cheia da foto com voltar próprio | ✅ (voltar) |
+| Celular deitado; computador/tablet em coluna | sala deitada (tela cheia + chat lateral); coluna com a fileira embaixo do vídeo | ✅ (formas) |
+| Participação, prestígio, REGISTRO | iguais; círculo abre "Sua participação" (6.19.1) | ✅ (voltar) |
+| **Lembrar** (6.16) | sino no cartão "Próximo:" e nos programas da TV de Próximos eventos; folha "Me avise antes de começar"; push opcional; turnê sem sino | ✅ (lembrar) |
+| Sino e preferências (Notificações) | sino abre **tela Notificações** (`/notificacoes`): cartão Ao vivo, ícone por tipo, marca só a tocada, Configurar em folha | ✅ (notificacoes) |
+| Sala fixa, limpeza de 7 dias do chat | automático (`sala-empire-tv`; apaga > 7 dias às 3 h) | ✅ (testes de servidor) |
+
+Fora, com motivo: enquete tipo **Nota** (6.19.4): desligada antes da 1d (`cc21fbf`, 02/12, já na base `c805f06`: "as enquetes do chat a substituem"); a 6.19.4 previa a Nota como 3ª opção na criação — decisão do dono pendente (não foi perdida na 1d); **player do app e som (Task 17)** depende de evidência ao vivo; Turnês e Imprensa em Notificações (sem fonte
+no servidor); lembrete de missão (pedido do dono de 04/12, depois da 1d); Compartilhar (fase 2).
+
+## Fase 2 + 3 — Entrega 1 (2026-12-06): Charts, Catálogo e lista do Fórum no Beta
+
+Inventário campo a campo em `2026-12-05-inventario-o-que-aparece-hoje.md` (162 ids, todos conferidos por
+`scripts/navegador/inventario-2-3.mjs`, com `ENTREGA=1` sem pendente). Roteiros: `charts-2-3.mjs`, `catalogo-2-3.mjs`,
+`forum-2-3.mjs`, `links-2-3.mjs`; manual em `docs/beta-fundacoes.md` (seção "Fase 2 + 3 — Entrega 1"); capturas com legenda em
+`docs/superpowers/capturas/fase-2-3-entrega-1/`. A versão anterior não mudou (`anterior-igual.mjs`, 0 diferença).
+
+| Linha | Onde fica no Beta | Conferida |
+|---|---|---|
+| Charts: 8 abas, `?tab=`, visões Global / Por país, Paradas, Artistas do mês | `/charts` com `ChartsBeta` (pílulas em `ScrollRow`); cada chart semanal em formato de playlist | ✅ (charts-2-3, links-2-3) |
+| Charts › Ao vivo (painel de playlists, antes no Catálogo) | `AoVivoBeta` + `TelaPlaylistAoVivo` (com a barra proporcional AV-11, decisão do dono); o corte em 100 linhas do painel não perde nada (a planilha EM Alta tem 100 por plataforma) | ✅ (charts-2-3) |
+| **Compartilhar** (6.22) no ⋯ do chart e do player | folha com Feed 4:5 / Stories 9:16, Postar (abre o Social com a imagem), Baixar, Copiar link | ✅ (charts-2-3, bloco compartilhar) |
+| ▲N / NEW / ▼ nas linhas e no #1 do Para você | `movimentoDoSt`; o `st` real traz só a direção, o número só aparece quando a fonte manda "+3" | ✅ (testes + captura) |
+| Catálogo › Início (banner, Continue ouvindo, lançamentos, Mais comentados, comunidade, clipes) | `/empire-play` com `InicioCatalogo`; o painel de charts foi para Charts › Ao vivo | ✅ (catalogo-2-3) |
+| Buscar (Tudo, Músicas, Vídeos, Álbuns, Artistas) e a lupa "Ver tudo no Catálogo" | `/empire-play/buscar?tipo=&q=` | ✅ (catalogo-2-3) |
+| Página de gênero (Top, lançamentos, álbuns, artistas, clipes) | `/empire-play/genero/$genero`; artista com a capa do single mais recente (decisão do dono) | ✅ (catalogo-2-3) |
+| **Biblioteca** (novo): salvar álbum, vídeo, playlist e artista com ♡; seis listas; Tocadas recentemente | `/empire-play/biblioteca`, servidor `/api/biblioteca*` (tabela D1, 500 itens, 200 gravações por dia) | ✅ (catalogo-2-3, biblioteca.test.ts) |
+| Fórum: lista, busca, categorias, Não comentei, tipo de vídeo, Filtros, último comentário, prêmio | `/empire-play/forum` com `ForumBeta` e `/api/forum/resumo` (cache); voltar do tópico mantém busca, categoria, filtros e rolagem | ✅ (forum-2-3) |
+| Link direto do Fórum (`?id=`, notificações) | abre o tópico nas duas versões; a versão anterior não espera o servidor do Beta quando o aparelho já tem o estado | ✅ (forum-link-notificacao) |
+
+Fora da Entrega 1, com motivo: tópico novo (`PaginaLancamento`), `/meus-lancamentos`, editor e Pre save (Entrega 2, Tasks 14–20);
+🚀 de pre-save na lista do Fórum (Entrega 2: +1 pedido); "Continue ouvindo" com álbum atual (Task 17); título das telas na fonte do
+Beta, cartão do Compartilhar e rótulos como no protótipo (pendência visual, sem task marcada).
+
+## Fase 2 + 3 — Entrega 2 (2026-12-07): página do lançamento, Meus lançamentos, editor e 🚀 do Fórum no Beta
+
+Inventário campo a campo em `2026-12-05-inventario-o-que-aparece-hoje.md` (ids TP, ED, PS; todos conferidos por
+`scripts/navegador/inventario-2-3.mjs` com `ENTREGA=1`, sem pendente). Roteiros: `lancamento-2-3.mjs`, `meus-lancamentos-2-3.mjs`,
+`editor-2-3.mjs`, `forum-2-3.mjs` (bloco `presave`); manual em `docs/beta-fundacoes.md` (seção "Fase 2 + 3 — Entrega 2"); capturas
+versão anterior | Beta com legenda em `docs/superpowers/capturas/fase-2-3-entrega-2/`. A versão anterior não mudou nas telas que já existiam.
+
+| Linha | Onde fica no Beta | Conferida |
+|---|---|---|
+| Tópico do Fórum (álbum, música, vídeo): capa, selos, Tocar/Aleatório, Shop/Info/Visual, comentários, reações, respostas, editar o próprio | `PaginaLancamento` (tela inteira, seta ‹ Fórum); abre pela lista e pelo link `?id=` | ✅ (lancamento-2-3) |
+| Faixas do álbum (discos, letra por faixa, Ver tópico) e Encarte | `ConteudoAlbum`; encarte abre o visualizador de hoje; voltar fecha só ele | ✅ (lancamento-2-3) |
+| Letra da música (sincronizada "acompanhando") e "Do álbum" | `ConteudoMusica` | ✅ (lancamento-2-3) |
+| Vídeo: player parado no topo, Assistir, Mais vídeos | `ConteudoVideo` | ✅ (lancamento-2-3) |
+| Nota nunca aparece em música e álbum | regra mantida; aviso "vai para o Metacritic da Imprensa" | ✅ (lancamento-2-3) |
+| Barra do admin (Editar, Marcar como pendente, Excluir tópico) | ⋯ da página; "Editar tópico" abre o `EditModal` (`navega: true`) | ✅ (lancamento-2-3, bloco admin) |
+| ⋯ do jogador comum (Compartilhar, Reportar conteúdo errado) e Editar lançamento do dono | `itensMenuLancamento` + `ActionSheet`; reporte pelo `/api/beta/*` existente | ✅ (lancamento-2-3) |
+| Editar lançamentos (lista, busca, Publicar faixa pendente, material antigo) | `/meus-lancamentos` (Criar, Meu Império › Estúdio e ⋯ da página levam a ela) | ✅ (meus-lancamentos-2-3) |
+| Editor de música, vídeo e álbum (título, data, capa, mídia, letra, tracklist, encarte, material extra, foco, sincronizar letra) | `EditorLancamento` por cima de Meus lançamentos; mesmos pedidos e corpo do `EditModal` (EDIÇÃO CHARTS só A:Q) | ✅ (editor-2-3) |
+| Gestão Pre save (campanhas, detalhe, Nova campanha, ranking) | aba Pre-save de Meus lançamentos (componente de hoje) | ✅ (meus-lancamentos-2-3, PS-*) |
+| 🚀 pre-save na lista do Fórum | `ForumBeta` (álbum com campanha ativa); +1 pedido, teto 6 → 7 | ✅ (forum-2-3) |
+| "Continue ouvindo" com álbum atual | o Tocar do álbum registra | ✅ (catalogo-2-3) |
+
+Fora da Entrega 2, com motivo: correção de 44 px/"…"/histórico em `CommentModal`, `EncarteViewer`, `ExtraMaterialEditor` e
+`GestaoPreSave` (aprovada pelo dono, em andamento no fechamento); popup Shop/Info sem entrada de histórico; segurança do servidor
+(`PUT /api/editar`, `GET /api/editar?artist=`: em correção; `GET /api/presave/minhas-campanhas` aberto: decisão do dono).
+
+## Fase D (2026-12-08/09): desempenho e fluidez — nenhuma linha muda de lugar
+
+A fase D não acrescentou, tirou nem moveu nenhuma linha desta tabela, de propósito: ela
+mexeu em **quantas leituras** cada tela paga (D-I e D-II) e no **que a pessoa vê enquanto
+espera** (D-III, esqueleto em vez de miolo branco). Toda tela continua onde estava, com o
+mesmo conteúdo.
+
+A prova de que nada saiu do lugar é o `anterior-igual` contra o merge-base `0e56c0a7`:
+**0 diferença** de HTML e de pixel em 68 combinações (rota × largura × perfil), incluindo
+as telas em que o esqueleto entrou — ele só aparece enquanto o dado não chegou, e some
+antes da foto de comparação.
+
+| Linha | O que mudou | Conferida |
+|---|---|---|
+| (nenhuma) | — | `anterior-igual` 68/68 IGUAL |
+
+Detalhe do que a fase fez: `docs/beta-fundacoes.md`, seções "Fase D — Desempenho e
+fluidez", "Entrega D-II" e "Entrega D-III"; contas em
+`docs/superpowers/specs/2026-11-27-orcamento-d1-e-requisicoes.md`, seção 8.

@@ -1,4 +1,6 @@
 import { readValues, appendRows, normalizeText, normalizeComparison } from "../services/googleSheetsService";
+import { invalidarNoKv } from "../services/cacheKv";
+import { CHAVE_CACHE_AWARDS } from "./awardsController";
 
 // Conserto pontual (não é rota de uso recorrente): preenche as categorias do
 // Grammy Awards 2026 que o usuário mandou manualmente via print do Alan no
@@ -257,6 +259,9 @@ export async function adminFillGrammy2026Controller(): Promise<Response> {
   // meio do caminho.
   if (novasLinhas.length > 0) {
     await appendRows(SPREADSHEET_KEY, SHEET, novasLinhas, "A:F");
+    // Fase D: a lista de premiações fica em cache no KV (10 min, todos os
+    // isolates). Quem acabou de gravar não pode esperar o TTL para ver.
+    await invalidarNoKv(CHAVE_CACHE_AWARDS).catch(() => {});
   }
 
   return new Response(JSON.stringify({ success: true, totalNovasLinhas: novasLinhas.length, resultados }), {
