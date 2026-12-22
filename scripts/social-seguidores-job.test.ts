@@ -112,11 +112,23 @@ test("chave desligada: nada, sem nenhuma consulta ao D1", async () => {
   expect(consultas).toBe(0);
 });
 
-test("sem marca no KV: nada, sem consulta", async () => {
+test("sem marca no KV e base vazia: nada (o retroativo ainda não foi gravado)", async () => {
   await ligar(null);
   semana("2026-12-23", [["TED - A", 100]]);
   expect(await rodar()).toEqual({ feito: "nada" });
-  expect(consultas).toBe(0);
+  expect(consultas).toBe(1);
+  expect(kv.has(MARCA)).toBe(false);
+});
+
+test("sem marca no KV: usa a data mais nova da base, aplica a semana seguinte e grava a marca", async () => {
+  await ligar(null);
+  base("ted", 1_000_000);
+  semana("2026-12-16", [["TED - A", 100]]);
+  semana("2026-12-23", [["TED - A", 100]]);
+  expect(await rodar()).toEqual({ feito: "aplicado", data: "2026-12-23" });
+  expect(consultas).toBeLessThanOrEqual(8);
+  expect(kv.get(MARCA)).toBe("2026-12-23");
+  expect(await rodar()).toEqual({ feito: "nada" });
 });
 
 test("sem semana nova: nada", async () => {
