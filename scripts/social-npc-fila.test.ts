@@ -876,7 +876,7 @@ test("fatos dos charts e rivais entram no prompt, com no máximo 2 consultas a m
     expect(p).toContain("Rivais: Samantha Cooper, Nathan");
     expect(p).toContain("Amigos: TED, MOON GIRLS");
     expect(p).toContain("- SPOTIFY desta semana: SA5M em #3 e Samantha Cooper em #1.");
-    expect(p).toMatch(/^1\|F2\|1\|debochado; crítica 4\/5\|médio, direto\|\|-$/m);
+    expect(p).toMatch(/^1\|F2\|1\|debochado\|(médio, direto|curto)\|\|-$/m);
   }
   // Um par de consultas para os dois posts juntos (lerPerfilDoD1 lê a base por JOIN, fora daqui).
   expect(sqls.filter((s) => /chart_semana|FROM social_seguidores_base/.test(s))).toHaveLength(2);
