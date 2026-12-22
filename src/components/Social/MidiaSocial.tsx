@@ -68,10 +68,13 @@ export function PostCarousel({
   urls,
   resolveUrl,
   onImageClick,
+  folgaDireita,
 }: {
   urls: string[];
   resolveUrl: (u?: string) => string | undefined;
   onImageClick?: (url: string) => void;
+  /** Recua a seta "próxima" para a esquerda do trilho de ações (post alto do Beta: o trilho fica na borda direita, no meio da foto, e cobria a seta). */
+  folgaDireita?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -128,7 +131,8 @@ export function PostCarousel({
             e.stopPropagation();
             goTo(index + 1);
           }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 size-8 rounded-full bg-veu-60 text-texto-sobre-midia grid place-items-center"
+          data-seta-proxima=""
+          className={`absolute ${folgaDireita ? "right-[66px]" : "right-2"} top-1/2 -translate-y-1/2 size-8 rounded-full bg-veu-60 text-texto-sobre-midia grid place-items-center`}
           aria-label="Próxima foto"
         >
           <ChevronRight className="size-4" />

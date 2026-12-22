@@ -396,6 +396,15 @@ try {
       // carrossel: contagem 1/N
       const conta = await page.evaluate(() => [...document.querySelectorAll('[data-post-id="b6"] span')].map((e) => e.textContent.trim()).find((t) => /^\d+\/\d+$/.test(t)));
       confere(conta === '1/7', `${onde}: o carrossel mostra "1/7"`, conta);
+      // a seta "próxima" fica à esquerda do trilho de ações (antes ficava embaixo dele, invisível)
+      const seta = await page.evaluate(() => {
+        const c = document.querySelector('[data-post-id="b6"]');
+        const s = c.querySelector('[data-seta-proxima]'), t = c.querySelector('[data-trilho]');
+        if (!s || !t) return null;
+        const a = s.getBoundingClientRect(), b = t.getBoundingClientRect();
+        return { livre: a.right <= b.left, noTopo: document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2)?.closest('[data-seta-proxima]') === s };
+      });
+      confere(!!seta && seta.livre && seta.noTopo, `${onde}: a seta do carrossel aparece fora do trilho e responde ao toque`, seta);
 
       // 7. anexo em chão sólido, fora da mídia, e abre o destino de hoje (Fórum)
       await rolarPara('b3');
