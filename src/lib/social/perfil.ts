@@ -134,14 +134,9 @@ export function invalidarPerfis(qc: QueryClient): void {
   void qc.invalidateQueries({ queryKey: ["social", "perfil-respostas"] });
 }
 
-/** Bio mostrada no perfil, na mesma ordem da tela antiga (`social.tsx`): bio do perfil, senão a descrição do artista no catálogo, senão nada. */
-export function bioDoPerfil(bioDoPerfilNaRede: string | undefined, descricaoDoArtista: string | undefined): string {
-  return (bioDoPerfilNaRede || "").trim() ? (bioDoPerfilNaRede as string) : (descricaoDoArtista || "").trim();
-}
-
-/** A descrição do catálogo só é buscada quando falta bio: com ou sem perfil na rede (artista sem perfil também cai na descrição, como na tela antiga). */
-export function precisaDescricaoDoCatalogo(perfil: { bio?: string } | null | undefined): boolean {
-  return !perfil?.bio?.trim();
+/** Bio do perfil na rede: só a que o jogador configurou. Nunca cai na biografia do artista (essa é da página do artista). */
+export function bioDoPerfil(bioDoPerfilNaRede: string | undefined): string {
+  return (bioDoPerfilNaRede || "").trim();
 }
 
 /**

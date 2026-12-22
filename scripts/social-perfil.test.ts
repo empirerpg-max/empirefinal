@@ -96,13 +96,10 @@ test("perfil de mídia: telegramId Todos, sem caixa nem espaço", () => {
 });
 
 import { bioDoPerfil } from "../src/lib/social/perfil";
-test("bio do perfil: a do perfil, senão a descrição do artista, senão nada (como a tela antiga)", () => {
-  expect(bioDoPerfil("Cantora", "Descrição do catálogo")).toBe("Cantora");
-  expect(bioDoPerfil("", "Descrição do catálogo")).toBe("Descrição do catálogo");
-  expect(bioDoPerfil(undefined, " Descrição do catálogo ")).toBe("Descrição do catálogo");
-  expect(bioDoPerfil("   ", "Descrição do catálogo")).toBe("Descrição do catálogo");
-  expect(bioDoPerfil("", "")).toBe("");
-  expect(bioDoPerfil(undefined, undefined)).toBe("");
+test("bio do perfil: só a configurada no perfil da rede, nunca a biografia do artista", () => {
+  expect(bioDoPerfil(" Cantora ")).toBe("Cantora");
+  expect(bioDoPerfil("")).toBe("");
+  expect(bioDoPerfil(undefined)).toBe("");
 });
 
 import { precisaDescricaoDoCatalogo } from "../src/lib/social/perfil";
