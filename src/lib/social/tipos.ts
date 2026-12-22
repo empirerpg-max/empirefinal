@@ -1,5 +1,6 @@
 // Tipos do Social usados pela tela antiga e pelas peças extraídas (TikTokViewer, StoriesViewer, Beta).
 // Movidos de src/routes/social.tsx sem mudança.
+import type { ModoNpc } from "./npc/engajamento";
 
 export type Post = {
   id: string;
@@ -20,7 +21,9 @@ export type Post = {
   /** Reposts (E2, Task 11): um por artista+rede, o servidor só manda o campo quando há. */
   reposts?: { artista: string; rede: string; data_ms: number }[];
   /** Meta de curtidas/comentários de NPC (perfis inventados); o número visível sai de `curtidasNpcVisiveis`. */
-  npc?: { modo: "nenhum" | "fa" | "fa_hater"; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number; artista?: string; liberacoes?: number[] };
+  npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number; artista?: string; liberacoes?: number[] };
+  /** Post "Trancado para comentários": o servidor recusa o comentário e a tela avisa no lugar do campo. */
+  trancado?: boolean;
 };
 
 // Trecho de música tocando por cima de uma publicação do Instagram (feed) —

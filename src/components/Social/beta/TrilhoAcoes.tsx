@@ -80,7 +80,7 @@ export function TrilhoAcoes({
       </button>
       <button type="button" data-acao="comentar" aria-label="Comentários" onClick={clique(aoComentar)} className={cls(false)}>
         <MessageCircle aria-hidden="true" className="size-[21px]" />
-        <span>{comentariosExibidos(post, Date.now())}</span>
+        {!post.trancado && <span>{comentariosExibidos(post, Date.now())}</span>}
       </button>
       <button
         type="button"

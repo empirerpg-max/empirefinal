@@ -100,8 +100,9 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
         invalidarPerfis(qc); // a resposta e o contador do perfil aparecem na hora
         atualizarPostNoCache(qc, post.id, (p) => ({ ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } }));
       } else {
-        // O texto fica na caixa: nada se perde e a pessoa pode tentar de novo.
-        toast.error("Não deu para enviar o comentário. Tente de novo.");
+        // O texto fica na caixa: nada se perde e a pessoa pode tentar de novo. A mensagem do servidor
+        // (ex.: "Comentários desativados neste post.") diz o motivo quando houver.
+        toast.error(res?.error || "Não deu para enviar o comentário. Tente de novo.");
       }
     } catch {
       toast.error("Não deu para enviar o comentário. Confira a conexão e tente de novo.");
@@ -173,7 +174,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
 
   return (
     <>
-    <Folha aberto={!!postAberto} titulo={`Comentários · ${nComentarios}`} aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[78dvh]">
+    <Folha aberto={!!postAberto} titulo={post?.trancado ? "Comentários" : `Comentários · ${nComentarios}`} aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[78dvh]">
       {(fechar) =>
         post && (
           <div className="flex min-h-0 flex-col">
@@ -198,7 +199,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                 </div>
               ) : erro ? (
                 <p className="py-6 text-center text-[14px] text-texto-secundario">Não deu para carregar os comentários. Feche e abra de novo.</p>
-              ) : comentarios.length === 0 ? (
+              ) : comentarios.length === 0 && !post.trancado ? (
                 <p className="py-6 text-center text-[14px] text-texto-secundario">Ninguém comentou ainda. Seja o primeiro.</p>
               ) : (
                 comentarios.map((c, i) => {
@@ -315,29 +316,35 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                 })
               )}
             </div>
-            <div className="flex items-center gap-2 border-t border-linha pt-3">
-              {ctx.ativo && <AvatarSocial nome={ctx.ativo.nome} foto={ctx.ativo.foto} className="size-[34px]" />}
-              <input
-                ref={campoRef}
-                type="text"
-                value={novo}
-                onChange={(e) => setNovo(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void enviar()}
-                aria-label="Escrever comentário"
-                placeholder={ctx.ativo ? `Comentar como ${ctx.ativo.nome}…` : "Escolha um perfil para comentar"}
-                disabled={!ctx.ativo}
-                className="h-11 min-w-0 flex-1 rounded-full border border-linha-controle bg-background px-4 text-base text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60"
-              />
-              <button
-                type="button"
-                onClick={() => void enviar()}
-                disabled={enviando || !novo.trim() || !ctx.ativo}
-                aria-label="Enviar comentário"
-                className={`grid size-11 shrink-0 place-items-center rounded-full bg-destaque text-background disabled:opacity-40 ${CLASSE_TOQUE}`}
-              >
-                <Send aria-hidden="true" className="size-[18px]" />
-              </button>
-            </div>
+            {post.trancado ? (
+              <p data-comentarios-trancados="" className="border-t border-linha px-1 py-4 text-center text-[14px] text-texto-secundario">
+                Comentários desativados
+              </p>
+            ) : (
+              <div className="flex items-center gap-2 border-t border-linha pt-3">
+                {ctx.ativo && <AvatarSocial nome={ctx.ativo.nome} foto={ctx.ativo.foto} className="size-[34px]" />}
+                <input
+                  ref={campoRef}
+                  type="text"
+                  value={novo}
+                  onChange={(e) => setNovo(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && void enviar()}
+                  aria-label="Escrever comentário"
+                  placeholder={ctx.ativo ? `Comentar como ${ctx.ativo.nome}…` : "Escolha um perfil para comentar"}
+                  disabled={!ctx.ativo}
+                  className="h-11 min-w-0 flex-1 rounded-full border border-linha-controle bg-background px-4 text-base text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60"
+                />
+                <button
+                  type="button"
+                  onClick={() => void enviar()}
+                  disabled={enviando || !novo.trim() || !ctx.ativo}
+                  aria-label="Enviar comentário"
+                  className={`grid size-11 shrink-0 place-items-center rounded-full bg-destaque text-background disabled:opacity-40 ${CLASSE_TOQUE}`}
+                >
+                  <Send aria-hidden="true" className="size-[18px]" />
+                </button>
+              </div>
+            )}
           </div>
         )
       }
