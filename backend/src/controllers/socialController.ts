@@ -439,7 +439,7 @@ async function registrarNpcDaCriacao(a: { postId: string; tipo: string; autor: s
   if (a.npcModo !== "fa" && a.npcModo !== "fa_hater") return;
   if (!(await lerConfigNpc()).ligado) return; // desligado: nenhuma leitura de perfil
   const perfil = await lerPerfilDoD1(a.autor, a.tipo);
-  const midia = perfil?.perfil.telegramId === "Todos";
+  const midia = (perfil?.perfil.telegramId || "").trim().toLowerCase() === "todos";
   const artista = midia ? normalizeText(a.npcArtista).slice(0, 100) : a.autor;
   if (!artista) return;
   // Perfil de artista: já temos os seguidores; mídia: os do artista marcado (o registro lê).

@@ -42,7 +42,7 @@ export function OpcaoComentariosNpc({ modo, onModo, perfilDeMidia, artistaMarcad
   const id = useId();
   const permitido = opcaoNpcPermitida({ perfilDeMidia, artistaMarcado });
   return (
-    <div className="space-y-2 min-w-0" role="radiogroup" aria-label="Comentários automáticos">
+    <div className="space-y-2 min-w-0">
       <p className="text-[10px] font-black uppercase text-muted-foreground">Comentários automáticos</p>
       {perfilDeMidia && (
         <div className="min-w-0">
@@ -64,7 +64,7 @@ export function OpcaoComentariosNpc({ modo, onModo, perfilDeMidia, artistaMarcad
           </datalist>
         </div>
       )}
-      <div className="flex flex-wrap gap-2 min-w-0">
+      <div className="flex flex-wrap gap-2 min-w-0" role="radiogroup" aria-label="Comentários automáticos">
         {OPCOES.map((o) => {
           const desabilitada = o.valor !== "nenhum" && !permitido;
           const ativa = modo === o.valor && !desabilitada;

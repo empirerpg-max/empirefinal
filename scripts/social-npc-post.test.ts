@@ -180,3 +180,12 @@ test("excluir o post apaga a linha de social_npc_post", async () => {
   await S.excluirPostNoD1("p-1");
   expect(npcDe("p-1")).toBeNull();
 });
+
+test("perfil de mídia com telegram_id ' todos ' (espaços e minúsculas) usa npc_artista", async () => {
+  abas.SOCIAL_PERFIS[2]![5] = " todos ";
+  await S.migrarSocialDasAbas({ posts: abas.SOCIAL_POSTS, comentarios: abas.SOCIAL_COMMENTS, perfis: abas.SOCIAL_PERFIS, news: abas.SOCIAL_NEWS });
+  S._zerarCacheSocialParaTeste();
+  const r = await criar({ autor: "Pitchfork", npc_modo: "fa", npc_artista: "Nova Valente" });
+  expect(r.ok).toBe(true);
+  expect(npcDe(r.id)).toMatchObject({ artista: "Nova Valente" });
+});
