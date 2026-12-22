@@ -148,6 +148,19 @@ export function passoMensal(base: number, rede: Rede, ganho: number, extraPerda:
   return base * (1 - PERDA[rede] - extraPerda) + K[rede] * ganho * saturacao;
 }
 
+/** O passo mensal dividido em semanas: 52 destes ≈ 12 `passoMensal`. `extraPerdaMensal` é a taxa por mês. */
+export function passoSemanal(
+  base: number,
+  rede: Rede,
+  ganho: number,
+  extraPerdaMensal: number,
+): number {
+  const fracao = 12 / 52;
+  const saturacao = Math.max(0, 1 - base / TETOS[rede]);
+  const fica = (1 - PERDA[rede] - extraPerdaMensal) ** fracao;
+  return base * fica + K[rede] * ganho * fracao * saturacao;
+}
+
 /** `mes` no formato "AAAA-MM". */
 export function ganhoDaRede(
   rede: Rede,
