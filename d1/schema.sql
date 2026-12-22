@@ -307,6 +307,14 @@ CREATE TABLE IF NOT EXISTS npc_relacao (
   PRIMARY KEY (npc_id, artista)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idx_npc_relacao_artista ON npc_relacao(artista);
+CREATE TABLE IF NOT EXISTS npc_memoria (
+  npc_id TEXT NOT NULL,
+  artista TEXT NOT NULL,
+  memoria TEXT NOT NULL DEFAULT '[]',
+  atualizado_em_ms INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (npc_id, artista)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_npc_memoria_atualizado ON npc_memoria(atualizado_em_ms);
 CREATE TABLE IF NOT EXISTS ia_fila (
   id TEXT PRIMARY KEY,
   tipo TEXT NOT NULL CHECK(tipo IN ('post','treplica')),

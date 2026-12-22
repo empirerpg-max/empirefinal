@@ -283,6 +283,15 @@ export const TELAS_NOVAS = [
     await page.getByRole('dialog', { name: 'Editar NPC' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
+  // Memória do NPC no fim da folha de edição (o que ele guardou de cada artista e o Apagar).
+  { nome: 'admin-npcs-memoria', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: `Mais opções de ${NPC_NOME}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
+    const mem = page.locator('[data-memoria-npc]');
+    await mem.getByText('foi pro Brasil descansar').waitFor({ timeout: 6000 });
+    await mem.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'social-explorar', url: '/social', dados: 'explorar', abrirFolha: async (page) => {
     await page.locator('[data-explorar]').click();
     await page.locator('[role="dialog"][aria-label="Explorar"] [data-grade-explorar] [data-tile]').first().waitFor({ timeout: 6000 });

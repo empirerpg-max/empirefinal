@@ -32,7 +32,13 @@ const SO_EMOJI = /^[\p{Extended_Pictographic}\p{Emoji_Component}\s]+$/u;
 const palavras = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
 const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
 
-export function montarRelatorioNpc(linhas: LinhaHistoricoNpc[], periodo: { deMs: number; ateMs: number }): string {
+export type MemoriaNoRelatorio = { npc: string; artista: string; lembrancas: string[] };
+
+export function montarRelatorioNpc(
+  linhas: LinhaHistoricoNpc[],
+  periodo: { deMs: number; ateMs: number },
+  memorias: MemoriaNoRelatorio[] = [],
+): string {
   const total = linhas.length;
   const emoji = linhas.filter((l) => SO_EMOJI.test(l.texto.trim())).length;
   const curtos = linhas.filter((l) => !SO_EMOJI.test(l.texto.trim()) && palavras(l.texto) <= 3).length;
@@ -87,6 +93,11 @@ export function montarRelatorioNpc(linhas: LinhaHistoricoNpc[], periodo: { deMs:
     }
   }
   if (!total) out.push("", "Nenhum comentário de NPC no período.");
+  if (memorias.length) {
+    out.push("", "## Memórias atualizadas na semana", "");
+    out.push("O que cada NPC guardou do artista (fã: conexões; hater: argumentos). A mais nova primeiro.", "");
+    for (const m of memorias) out.push(`- ${m.npc} sobre ${m.artista}: ${m.lembrancas.map((l) => `"${umaLinha(l, 140)}"`).join(" · ")}`);
+  }
   out.push("");
   return out.join("\n");
 }
