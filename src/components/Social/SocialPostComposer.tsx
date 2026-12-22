@@ -18,7 +18,8 @@
 import { useMemo, useRef, useState } from "react";
 import { OpcaoComentariosNpc, npcModoSalvo, salvarNpcModo } from "@/components/Social/OpcaoComentariosNpc";
 import { ehPerfilDeMidia } from "@/lib/social/perfil";
-import { opcaoNpcPermitida, type ModoNpc } from "@/lib/social/npc/engajamento";
+import { camposNpcDoPost, type ModoNpc } from "@/lib/social/npc/engajamento";
+import { useNpcLigado } from "@/hooks/useNpcLigado";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -300,11 +301,33 @@ export function SocialPostComposer({
     );
   }, [profiles, activeArtist?.nome, selectedType]);
   const artistasParaMarcar = useMemo(
-    () => Array.from(new Set(profiles.filter((p) => !ehPerfilDeMidia(p) && p.artista.trim()).map((p) => p.artista.trim()))).sort(),
-    [profiles],
+    () => {
+      const rede = (selectedType || "").trim().toLowerCase();
+      return Array.from(
+        new Set(
+          profiles
+            .filter((p) => !ehPerfilDeMidia(p) && p.artista.trim() && (p.rede || "").trim().toLowerCase() === rede)
+            .map((p) => p.artista.trim()),
+        ),
+      ).sort();
+    },
+    [profiles, selectedType],
   );
-  const npcPermitido = opcaoNpcPermitida({ perfilDeMidia, artistaMarcado: npcArtista });
-  const npcModoEfetivo: ModoNpc = npcPermitido && !blackoutMode ? npcModo : "nenhum";
+  // Só no Beta, com a funcionalidade ligada no servidor, fora de blackout e de Story.
+  const npcLigado = useNpcLigado();
+  const npcStory = selectedType === "Instagram" && igMode === "Story";
+  const npcCampos = camposNpcDoPost({
+    ligado: npcLigado,
+    beta,
+    blackout: blackoutMode,
+    story: npcStory,
+    perfilDeMidia,
+    modo: npcModo,
+    artistaMarcado: npcArtista,
+    artistasValidos: artistasParaMarcar,
+  });
+  const npcModoEfetivo: ModoNpc = npcCampos.npc_modo;
+  const npcMostrar = npcLigado && beta && !npcStory;
 
   // Fase 4b (R9): SÓ no Beta o jogador escolhe o enquadramento (1:1, 4:5, 9:16). Na versão anterior as duas
   // chamadas seguem sem o campo, então o modal continua com um enquadramento só — ela não muda um pixel.
@@ -549,8 +572,7 @@ export function SocialPostComposer({
             : {}
           : {}),
         ...(isStoryMusicDraft && storyComSom && attachedAudio ? { audio: attachedAudio } : {}),
-        npc_modo: npcModoEfetivo,
-        ...(perfilDeMidia && npcModoEfetivo !== "nenhum" ? { npc_artista: npcArtista.trim() } : {}),
+        ...npcCampos,
       };
 
       const res = await (api as any).salvarPostSocial(payload, telegramId);
@@ -832,7 +854,7 @@ export function SocialPostComposer({
                   className={inputCls + " h-24 resize-none"}
                 />
 
-                {!editingPost && !blackoutMode && (
+                {!editingPost && !blackoutMode && npcMostrar && (
                   <OpcaoComentariosNpc
                     modo={npcModoEfetivo}
                     onModo={(m) => {

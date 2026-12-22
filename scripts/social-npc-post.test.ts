@@ -189,3 +189,27 @@ test("perfil de mídia com telegram_id ' todos ' (espaços e minúsculas) usa np
   expect(r.ok).toBe(true);
   expect(npcDe(r.id)).toMatchObject({ artista: "Nova Valente" });
 });
+
+test("GET /api/social/npc/config devolve só { ligado } (ligado e desligado) e falha vira desligado", async () => {
+  const { handleEmpireApiRoutes } = await import(R + "routes/api.ts");
+  const pedir = async () => {
+    const r = await handleEmpireApiRoutes(new Request("https://w.exemplo/api/social/npc/config"));
+    expect(r).not.toBeNull();
+    expect(r!.status).toBe(200);
+    return (await r!.json()) as Record<string, unknown>;
+  };
+  expect(await pedir()).toEqual({ ligado: true });
+  kv.set("ia-social-config", JSON.stringify({ ligado: false, modelo: "x", curvaTaxaCurtidas: [[1, 0.5]] }));
+  expect(await pedir()).toEqual({ ligado: false });
+  kv.set("ia-social-config", "lixo{");
+  expect(await pedir()).toEqual({ ligado: false });
+});
+
+test("criar post lê a config do KV uma única vez", async () => {
+  let leituras = 0;
+  (globalThis as Record<string, unknown>).__FLAGS_KV__ = { get: async (k: string) => (k === "ia-social-config" && leituras++, kv.get(k) ?? null) };
+  const r = await criar({ npc_modo: "fa" });
+  expect(r.ok).toBe(true);
+  expect(npcDe(r.id)).not.toBeNull();
+  expect(leituras).toBe(1);
+});

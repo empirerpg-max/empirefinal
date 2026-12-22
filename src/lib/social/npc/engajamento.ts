@@ -117,3 +117,30 @@ export function curtidasNpcVisiveis(total: number, geradoEmMs: number, agoraMs: 
 export function opcaoNpcPermitida(a: { perfilDeMidia: boolean; artistaMarcado: string }): boolean {
   return !a.perfilDeMidia || (a.artistaMarcado ?? "").trim().length > 0;
 }
+
+const norm = (t: string) => t.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Artista da lista que bate com o texto digitado (sem diferenciar maiúsculas/espaços); null se nenhum. */
+export function artistaValido(digitado: string, validos: string[]): string | null {
+  const n = norm(digitado);
+  if (!n) return null;
+  return validos.find((a) => norm(a) === n) ?? null;
+}
+
+/** Campos NPC do payload do post. Qualquer condição que não permite => `nenhum` (sem `npc_artista`). */
+export function camposNpcDoPost(a: {
+  ligado: boolean;
+  beta: boolean;
+  blackout: boolean;
+  story: boolean;
+  perfilDeMidia: boolean;
+  modo: ModoNpc;
+  artistaMarcado: string;
+  artistasValidos: string[];
+}): { npc_modo: ModoNpc; npc_artista?: string } {
+  const nenhum = { npc_modo: "nenhum" as ModoNpc };
+  if (!a.ligado || !a.beta || a.blackout || a.story || a.modo === "nenhum") return nenhum;
+  if (!a.perfilDeMidia) return { npc_modo: a.modo };
+  const artista = artistaValido(a.artistaMarcado, a.artistasValidos);
+  return artista ? { npc_modo: a.modo, npc_artista: artista } : nenhum;
+}

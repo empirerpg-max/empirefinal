@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { Heart, MessageCircle, Play, Share2, Volume2, VolumeX, X } from "lucide-react";
 import { resolveImg, driveVideo } from "@/lib/api";
 import { curtidasExibidas } from "@/lib/social/cartao";
+import { formatarSeguidores } from "@/lib/social/seguidores";
 import type { Post } from "@/lib/social/tipos";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ESTILO_TELA_FIXA } from "@/components/Lancamento/beta/telaFixa";
@@ -210,7 +211,7 @@ export function TikTokViewer({
                   className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}
                 >
                   <Heart className={`size-7 ${liked ? "fill-primary text-primary" : "text-texto-sobre-midia"}`} />
-                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{beta ? curtidasExibidas(post, Date.now()) : post.analytics.likes}</span>
+                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{beta ? formatarSeguidores(curtidasExibidas(post, Date.now())) : post.analytics.likes}</span>
                 </button>
                 <button
                   type="button"

@@ -431,13 +431,20 @@ async function gravarPostSocial(valores: (string | number)[]): Promise<number | 
   return null;
 }
 
+/** Só o que o compositor precisa saber: a funcionalidade está ligada? (curva e modelo ficam no servidor) */
+export async function getNpcConfigPublicaController(): Promise<Response> {
+  const { ligado } = await lerConfigNpc();
+  return jsonResponse({ ligado });
+}
+
 /**
  * Decide o artista do NPC e grava a meta. Perfil de mídia (telegram_id "Todos") só participa com `npc_artista`
  * (o artista de quem a imprensa fala); sem ele vira "nenhum".
  */
 async function registrarNpcDaCriacao(a: { postId: string; tipo: string; autor: string; npcModo?: string; npcArtista?: string }): Promise<void> {
   if (a.npcModo !== "fa" && a.npcModo !== "fa_hater") return;
-  if (!(await lerConfigNpc()).ligado) return; // desligado: nenhuma leitura de perfil
+  const cfg = await lerConfigNpc(); // lida uma vez por post e repassada
+  if (!cfg.ligado) return; // desligado: nenhuma leitura de perfil
   const perfil = await lerPerfilDoD1(a.autor, a.tipo);
   const midia = (perfil?.perfil.telegramId || "").trim().toLowerCase() === "todos";
   const artista = midia ? normalizeText(a.npcArtista).slice(0, 100) : a.autor;
@@ -449,6 +456,7 @@ async function registrarNpcDaCriacao(a: { postId: string; tipo: string; autor: s
     artista,
     rede: a.tipo,
     agoraMs: Date.now(),
+    cfg,
     ...(midia ? {} : { seguidores: perfil?.contagens.seguidores ?? 0 }),
   });
 }

@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { Heart, MessageCircle, Repeat2 } from "lucide-react";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { curtidasDeJogador, curtidasExibidas, type Densidade } from "@/lib/social/cartao";
+import { formatarSeguidores } from "@/lib/social/seguidores";
 import type { Post } from "@/lib/social/tipos";
 
 export function TrilhoAcoes({
@@ -59,7 +60,7 @@ export function TrilhoAcoes({
         <motion.span animate={pulso ? { scale: [1, 1.4, 1] } : { scale: 1 }} transition={{ duration: 0.35 }} className="grid">
           <Heart aria-hidden="true" className={`size-[21px] ${euCurti ? destFill : ""}`} />
         </motion.span>
-        <span>{curtidasExibidas(post, Date.now())}</span>
+        <span>{formatarSeguidores(curtidasExibidas(post, Date.now()))}</span>
         {reais > 0 && (
           // No trilho em pé o selo repete a regra dos outros ícones: ícone NO EIXO, número centrado embaixo.
           // Em linha ("♥ 9") o par ficava centrado, mas aí nem o coração nem o número caíam no eixo — o

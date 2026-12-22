@@ -58,14 +58,14 @@ export async function lerConfigNpc(): Promise<ConfigNpc> {
 /**
  * Grava a meta de engajamento de NPC do post (uma linha, 1 escrita). Sem efeito com `modo="nenhum"` ou
  * com a config desligada (checada ANTES de ler o perfil). `seguidores` (se quem chama já leu o perfil)
- * evita ler de novo. `rnd` (padrão Math.random) existe para o teste ser determinístico.
+ * evita ler de novo; `cfg` (config já lida) evita reler o KV. `rnd` (padrão Math.random) existe para o teste ser determinístico.
  */
 export async function registrarNpcDoPost(
-  a: { postId: string; modo: ModoNpc; artista: string; rede: string; agoraMs: number; seguidores?: number },
+  a: { postId: string; modo: ModoNpc; artista: string; rede: string; agoraMs: number; seguidores?: number; cfg?: ConfigNpc },
   rnd: () => number = Math.random,
 ): Promise<void> {
   if (a.modo !== "fa" && a.modo !== "fa_hater") return;
-  const cfg = await lerConfigNpc();
+  const cfg = a.cfg ?? (await lerConfigNpc());
   if (!cfg.ligado) return;
   await garantirTabelasSocial();
   const seguidores = a.seguidores ?? (await lerPerfilDoD1(a.artista, a.rede))?.contagens.seguidores ?? 0;

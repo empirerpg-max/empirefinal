@@ -1,7 +1,7 @@
 // Escolha de comentários/curtidas automáticos (NPC) no compositor do Social.
 // A lógica de "o que pode" fica em src/lib/social/npc/engajamento.ts (opcaoNpcPermitida).
 import { useId } from "react";
-import { opcaoNpcPermitida, type ModoNpc } from "@/lib/social/npc/engajamento";
+import { artistaValido, opcaoNpcPermitida, type ModoNpc } from "@/lib/social/npc/engajamento";
 
 export const CHAVE_NPC_MODO = "social-npc-modo";
 
@@ -34,13 +34,13 @@ interface Props {
   perfilDeMidia: boolean;
   artistaMarcado: string;
   onArtistaMarcado: (a: string) => void;
-  /** Nomes de artistas (perfis que não são de mídia) para marcar. */
+  /** Artistas (perfis que não são de mídia, com perfil na rede escolhida) para marcar. */
   artistas: string[];
 }
 
 export function OpcaoComentariosNpc({ modo, onModo, perfilDeMidia, artistaMarcado, onArtistaMarcado, artistas }: Props) {
   const id = useId();
-  const permitido = opcaoNpcPermitida({ perfilDeMidia, artistaMarcado });
+  const permitido = opcaoNpcPermitida({ perfilDeMidia, artistaMarcado }) && (!perfilDeMidia || artistaValido(artistaMarcado, artistas) !== null);
   return (
     <div className="space-y-2 min-w-0">
       <p className="text-[10px] font-black uppercase text-muted-foreground">Comentários automáticos</p>
@@ -89,8 +89,9 @@ export function OpcaoComentariosNpc({ modo, onModo, perfilDeMidia, artistaMarcad
         })}
       </div>
       {perfilDeMidia && !permitido && (
-        <p className="text-[10px] text-muted-foreground">Marque um artista para ativar fãs e haters.</p>
+        <p className="text-[10px] text-muted-foreground">Escolha um artista da lista para ativar fãs e haters.</p>
       )}
+      <p className="text-[10px] text-texto-secundario">Por enquanto chegam só as curtidas; os comentários vêm depois.</p>
     </div>
   );
 }
