@@ -86,6 +86,7 @@ const RUNTIME_ENV_KEYS = [
   "VAPID_PUBLIC_KEY",
   "VAPID_PRIVATE_KEY",
   "VAPID_SUBJECT",
+  "GEMINI_API_KEY",
 ] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -256,6 +257,12 @@ function injectRuntimeEnv(env: unknown): void {
   // de exposição via globalThis já usado pro FLAGS acima).
   if (runtimeEnv.CATALOGO_DB && typeof runtimeEnv.CATALOGO_DB === "object") {
     (globalThis as Record<string, unknown>).__CATALOGO_DB__ = runtimeEnv.CATALOGO_DB;
+  }
+
+  // AI é o binding do Workers AI, a reserva do Gemini nos comentários de NPC
+  // (backend/src/services/iaTexto.ts).
+  if (runtimeEnv.AI && typeof runtimeEnv.AI === "object") {
+    (globalThis as Record<string, unknown>).__AI__ = runtimeEnv.AI;
   }
 }
 
