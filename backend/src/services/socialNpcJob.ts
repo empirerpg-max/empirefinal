@@ -13,6 +13,8 @@ import {
   garantirTabelasSocial,
   gravarAgendaNpc,
   lerPerfilDoD1,
+  parseAudio,
+  parseMaterial,
 } from "./socialDbService";
 import { elencoEmCache, inserirRelacoes, lerConfigNpc, reguaDosArtistas } from "./socialNpcDb";
 import { normalizeComparison } from "./googleSheetsService";
@@ -95,6 +97,17 @@ interface PostNpc {
   gerado_em_ms: number;
   media_url: string;
   media_tipo: string;
+  material_json: string;
+  audio_json: string;
+}
+
+/** Música atrelada ao post (áudio tocando ou música/álbum divulgado), em uma linha para o prompt. */
+function musicaDoPost(post: Pick<PostNpc, "material_json" | "audio_json">): string {
+  const audio = parseAudio(post.audio_json || "");
+  if (audio) return `"${audio.titulo}"${audio.artista ? ` de ${audio.artista}` : ""} tocando no post`;
+  const material = parseMaterial(post.material_json || "");
+  if (material) return `${material.tipo === "album" ? "álbum" : "música"} "${material.titulo}"${material.artista ? ` de ${material.artista}` : ""} divulgado no post`;
+  return "";
 }
 
 type Resultado = "feito" | "removido" | "sem-orcamento" | "outro-ciclo";
@@ -390,7 +403,8 @@ async function processarPost(
   const post = (
     await d
       .prepare(
-        `SELECT n.modo, n.artista, n.rede, n.gerado_em_ms, p.texto, p.autor, p.media_url, p.media_tipo
+        `SELECT n.modo, n.artista, n.rede, n.gerado_em_ms, p.texto, p.autor, p.media_url, p.media_tipo,
+                p.material_json, p.audio_json
          FROM social_npc_post n JOIN social_post p ON p.id = n.post_id WHERE n.post_id = ?`,
       )
       .bind(item.ref)
@@ -474,6 +488,7 @@ async function processarPost(
       descricaoArtista: await descricaoDoArtista(d, post.artista),
       texto: post.texto,
       midia: post.media_url ? post.media_tipo || "imagem" : "",
+      musica: musicaDoPost(post),
       imprensa,
       rivais,
       amigos,
