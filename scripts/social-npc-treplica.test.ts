@@ -289,3 +289,18 @@ test("resposta do jogador e tréplica do NPC ficam dentro do comentário respond
   await S.excluirPostNoD1("p-1");
   expect(todos("SELECT * FROM social_comentario_resp")).toEqual([]);
 });
+
+test("histórico da revisão semanal guarda o comentário de NPC com o contexto, mesmo depois de o post ser apagado", async () => {
+  const { historicoNpcDaSemana } = await import(R + "services/socialNpcAdmin.ts");
+  criarNpc(1);
+  sqlite.query("INSERT OR REPLACE INTO social_npc_post (post_id, modo, artista, rede) VALUES ('p-1', 'fa_hater', 'Nova Valente', 'Twitter')").run();
+  const r = await historicoNpcDaSemana(undefined);
+  expect(r.total).toBe(1);
+  expect(r.arquivo).toContain("- [F2] Nome 1 (@n1): original 1");
+  expect(r.arquivo).toContain("### Nova Valente · Twitter");
+  await S.excluirPostNoD1("p-1");
+  expect(todos("SELECT id FROM social_comentario_npc")).toEqual([]);
+  expect(todos("SELECT id, legenda FROM npc_historico")).toEqual([{ id: "p-1:npc:1", legenda: "oi" }]);
+  expect((await historicoNpcDaSemana(undefined)).total).toBe(1);
+  await expect(historicoNpcDaSemana("ontem")).rejects.toThrow("Data inválida");
+});

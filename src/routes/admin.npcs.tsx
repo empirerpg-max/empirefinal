@@ -26,6 +26,7 @@ const ABAS = [
   { id: "elenco", rotulo: "Elenco" },
   { id: "fila", rotulo: "Fila da IA" },
   { id: "denuncias", rotulo: "Denúncias" },
+  { id: "historico", rotulo: "Histórico" },
   { id: "config", rotulo: "Configuração" },
 ] as const;
 const FILTROS = [
@@ -85,6 +86,8 @@ function AdminNpcsPage() {
         <AbaFila />
       ) : aba === "denuncias" ? (
         <AbaDenuncias aoEditar={setEditando} />
+      ) : aba === "historico" ? (
+        <AbaHistorico />
       ) : (
         <AbaConfig />
       )}
@@ -436,6 +439,62 @@ function AbaFila() {
           </>
         )}
       </Estado>
+    </section>
+  );
+}
+
+/** Início da semana (segunda) de uma data, em AAAA-MM-DD. */
+function segundaDe(ms: number): string {
+  const d = new Date(ms);
+  const dia = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dia)).toISOString().slice(0, 10);
+}
+
+// Arquivo da revisão semanal (pedido do dono, 22/12): baixa um .md com os comentários de NPC da semana
+// para trazer ao Claude e pedir uma revisão. O servidor guarda o histórico mesmo quando o post é apagado.
+function AbaHistorico() {
+  const [de, setDe] = useState(() => segundaDe(Date.now() - 7 * 86_400_000));
+  const baixar = useMutation({
+    mutationFn: async () => {
+      const r = await api.npcHistorico(de);
+      const url = URL.createObjectURL(new Blob([r.arquivo], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = r.nome;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return r.total;
+    },
+    onSuccess: (total) => toast.success(total === 1 ? "Arquivo baixado com 1 comentário." : `Arquivo baixado com ${total} comentários.`),
+    onError: (e: Error) => toast.error(e.message || "Não deu para gerar o arquivo. Tente de novo."),
+  });
+  return (
+    <section className="mt-3 space-y-3">
+      <p className="break-words text-sm text-texto-secundario">
+        Baixe o arquivo da semana e traga para o Claude pedir uma revisão: o que soa real, o que soa robô, o que repetiu. A semana vai de segunda a domingo.
+      </p>
+      <div className="flex min-w-0 flex-wrap items-end gap-2">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-texto-secundario">
+          Início da semana
+          <input type="date" value={de} onChange={(e) => e.target.value && setDe(e.target.value)} className="min-h-11 rounded-xl bg-superficie-1 px-3 text-base text-foreground" />
+        </label>
+        <div className="flex min-w-0 gap-2">
+          <button type="button" onClick={() => setDe(segundaDe(Date.now()))} className="min-h-11 min-w-0 shrink-0 rounded-full bg-superficie-1 px-4 text-sm font-bold text-foreground">
+            <span className="truncate">Esta semana</span>
+          </button>
+          <button type="button" onClick={() => setDe(segundaDe(Date.now() - 7 * 86_400_000))} className="min-h-11 min-w-0 shrink-0 rounded-full bg-superficie-1 px-4 text-sm font-bold text-foreground">
+            <span className="truncate">Semana passada</span>
+          </button>
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={baixar.isPending}
+        onClick={() => baixar.mutate()}
+        className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-black text-background disabled:opacity-60"
+      >
+        <span className="truncate">{baixar.isPending ? "Gerando…" : "Baixar arquivo da semana"}</span>
+      </button>
     </section>
   );
 }

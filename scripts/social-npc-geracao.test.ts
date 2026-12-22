@@ -247,7 +247,9 @@ test("montarPrompt: Rivais, Amigos e Fatos só quando há conteúdo, sem deixar 
 });
 
 test("instruções: escrita 1 a 5, crítica sem ataque pessoal, nada de frase feita, emoji em fila ou número inventado", () => {
-  expect(INSTRUCOES_FIXAS).toMatch(/1 = erra de propósito e não usa pontuação/);
+  expect(INSTRUCOES_FIXAS).toMatch(/1 = erra palavras de propósito, abrevia e não usa pontuação/);
+  // as instruções não trazem frase pronta de NPC para a IA copiar (caso "vcs nao intende nd", 22/12)
+  expect(INSTRUCOES_FIXAS).not.toMatch(/intende/);
   expect(INSTRUCOES_FIXAS).toMatch(/5 = escreve como crítico/);
   expect(INSTRUCOES_FIXAS).toMatch(
     /música, estética, números ou atitude pública, nunca ataque pessoal/,
@@ -445,4 +447,10 @@ test("montarPrompt inclui exemplos, comentários de jogadores, o que evitar e a 
   expect(p).toMatch(/\n1\|F2\|3\|\|\|\|falei isso\/antes\n/);
   const semRef = montarPrompt({ post: { rede: "Instagram", artista: "Lisa", descricaoArtista: "", texto: "oi", midia: "", imprensa: false, rivais: [], amigos: [], fatos: [] }, linhas: [] });
   expect(semRef).not.toContain("Exemplos reais (só");
+});
+
+test("lições da revisão entram no prompt com o motivo", () => {
+  const p = montarPrompt({ post: { rede: "Twitter", artista: "Nova", descricaoArtista: "", texto: "oi", midia: "", imprensa: false, rivais: [], amigos: [], fatos: [] }, linhas: [], referencias: { exemplos: [], jogadores: [], evitar: [], licoes: ['"vcs nao intende nd" → copiou exemplo das instruções e não tem nada a ver com o post'] } });
+  expect(p).toContain("Lições da revisão (o que não funcionou e por quê; não repita):");
+  expect(p).toContain('- "vcs nao intende nd" → copiou exemplo');
 });

@@ -275,7 +275,7 @@ async function referenciasDoPrompt(
   d: D1DatabaseLike,
   ids: string[],
   rnd: () => number,
-): Promise<{ referencias: { exemplos: string[]; jogadores: string[]; evitar: string[] }; jaDisse: Map<string, string> }> {
+): Promise<{ referencias: { exemplos: string[]; jogadores: string[]; evitar: string[]; licoes: string[] }; jaDisse: Map<string, string> }> {
   const exemplos = escolherExemplos(rnd, 8);
   const jaDisse = new Map<string, string>();
   try {
@@ -287,6 +287,8 @@ async function referenciasDoPrompt(
                WHERE length(trim(texto)) BETWEEN 2 AND 140 ORDER BY data_ms DESC LIMIT 40)
              UNION ALL SELECT * FROM (SELECT 'o', '', texto FROM social_comentario_npc WHERE oculto = 1
                ORDER BY libera_em_ms DESC LIMIT 5)
+             UNION ALL SELECT * FROM (SELECT 'l', '', '"' || ruim || '" → ' || motivo FROM npc_licao
+               ORDER BY criado_em_ms DESC LIMIT 15)
              UNION ALL SELECT * FROM (SELECT 'm', npc_id, texto FROM social_comentario_npc
                WHERE npc_id IN (SELECT value FROM json_each(?)) ORDER BY libera_em_ms DESC LIMIT 300)`,
           )
@@ -302,10 +304,11 @@ async function referenciasDoPrompt(
     }
     for (const r of linhas) if (r.tipo === "m" && !jaDisse.has(r.npc_id)) jaDisse.set(r.npc_id, r.texto);
     const evitar = linhas.filter((r) => r.tipo === "o").map((r) => limparReferencia(r.texto, 140)).filter(Boolean);
-    return { referencias: { exemplos, jogadores: limpos.slice(0, 8), evitar }, jaDisse };
+    const licoes = linhas.filter((r) => r.tipo === "l").map((r) => r.texto);
+    return { referencias: { exemplos, jogadores: limpos.slice(0, 8), evitar, licoes }, jaDisse };
   } catch (err) {
     console.warn("[npc] Sem referências para o prompt:", err instanceof Error ? err.message : err);
-    return { referencias: { exemplos, jogadores: [], evitar: [] }, jaDisse };
+    return { referencias: { exemplos, jogadores: [], evitar: [], licoes: [] }, jaDisse };
   }
 }
 

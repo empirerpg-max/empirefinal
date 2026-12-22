@@ -547,6 +547,7 @@ export const api = {
   npcFila: () => npcChamar<{ ok: true } & FilaNpc>("fila"),
   npcReprocessar: (id: string) => npcChamar<{ ok: true }>("fila/reprocessar", { id }),
   npcDenuncias: () => npcChamar<{ ok: true; denuncias: DenunciaNpc[] }>("denuncias"),
+  npcHistorico: (de?: string) => npcChamar<{ ok: true; nome: string; arquivo: string; total: number }>("historico", de ? { de } : {}),
   npcConfig: () => npcChamar<{ ok: true; config: ConfigNpc }>("config"),
   npcSalvarConfig: (mudanca: Partial<ConfigNpc>) => npcChamar<{ ok: true; config: ConfigNpc }>("config", mudanca),
   async buscar(

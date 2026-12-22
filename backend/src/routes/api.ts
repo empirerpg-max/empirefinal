@@ -182,6 +182,7 @@ import {
   adminNpcReprocessarController,
   adminNpcDenunciasController,
   adminNpcConfigController,
+  adminNpcHistoricoController,
 } from "../controllers/adminNpcController";
 import { registrarUsoController, resumoUsoController } from "../controllers/usoController";
 import { registroAlbumFaixasAdminController } from "../controllers/registroAlbumFaixasAdminController";
@@ -2049,6 +2050,8 @@ async function despacharApi(
     response = await adminNpcReprocessarController(request);
   } else if (url.pathname === "/api/admin/npc/denuncias") {
     response = await adminNpcDenunciasController(request);
+  } else if (url.pathname === "/api/admin/npc/historico") {
+    response = await adminNpcHistoricoController(request);
   } else if (url.pathname === "/api/admin/npc/config") {
     response = await adminNpcConfigController(request);
   } else if (url.pathname === "/api/tv/kick-hls") {
