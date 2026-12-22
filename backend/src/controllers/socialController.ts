@@ -36,6 +36,7 @@ import {
   excluirPostNoD1,
   gravarNewsNoD1,
   gravarPostNoD1,
+  postEstaTrancado,
   lerComentarioPorLinhaDoD1,
   lerNewsCruaDoD1,
   lerPostCruDoD1,
@@ -548,7 +549,7 @@ export async function createSocialPostController(
     // Com a leitura no D1: o post entra no D1 e na fila de cópia num batch só (sem ler a aba).
     try {
       const post = daLinhaDoPost(valores, await proximaLinhaSocial("SOCIAL_POSTS"));
-      await gravarPostNoD1(post);
+      await gravarPostNoD1(post, { trancado: payload.npc_modo === "trancado" });
     } catch (err) {
       console.error("[createSocialPostController] Falha ao gravar no D1:", err);
       return jsonResponse({ ok: false, error: "Não foi possível salvar o post. Tenta de novo." }, 500);
@@ -1088,6 +1089,14 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
 
   const destino = await destinoDaEscrita();
   if (destino.recusa) return destino.recusa;
+
+  // Post trancado: 1 consulta antes de qualquer gravação. No caminho antigo (planilha) a consulta é só
+  // um reforço: se o D1 não responder lá, o comentário segue como antes.
+  const trancado = await postEstaTrancado(payload.postId).catch((err) => {
+    if (destino.noD1) throw err;
+    return false;
+  });
+  if (trancado) return jsonResponse({ ok: false, error: "Comentários desativados neste post." }, 403);
 
   if (destino.noD1) {
     // Comentário + analytics.comments + as duas cópias da fila, num batch só (sem ler aba).

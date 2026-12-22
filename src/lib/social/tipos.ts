@@ -21,6 +21,8 @@ export type Post = {
   reposts?: { artista: string; rede: string; data_ms: number }[];
   /** Meta de curtidas/comentários de NPC (perfis inventados); o número visível sai de `curtidasNpcVisiveis`. */
   npc?: { modo: "nenhum" | "fa" | "fa_hater"; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number; artista?: string; liberacoes?: number[] };
+  /** Post "Trancado para comentários": o servidor recusa o comentário e a tela avisa no lugar do campo. */
+  trancado?: boolean;
 };
 
 // Trecho de música tocando por cima de uma publicação do Instagram (feed) —
