@@ -8,7 +8,11 @@ import { processarFilaNpc } from "../backend/src/services/socialNpcJob";
 import { garantirTabelas } from "../backend/src/services/porteiroD1";
 import { PALAVRAS_PROIBIDAS } from "../src/lib/social/npc/geracao";
 import { comentariosExibidos } from "../src/lib/social/cartao";
-import { metaEngajamento, taxaDeCurtidas, CONFIG_NPC_PADRAO } from "../src/lib/social/npc/engajamento";
+import {
+  metaEngajamento,
+  taxaDeCurtidas,
+  CONFIG_NPC_PADRAO,
+} from "../src/lib/social/npc/engajamento";
 import { garantirSchemaCharts } from "../backend/src/services/chartsD1/repo";
 import { SEMENTE_TORCIDAS, torcidaParaNovoArtista } from "../src/lib/social/npc/torcidas";
 
@@ -31,7 +35,13 @@ let resposta: (prompt: string, chamada: number) => string;
 /** Uma linha válida e diferente para cada NPC numerado no prompt. */
 const respostaBoa = (prompt: string, nota = 9) => {
   const ns = [...prompt.matchAll(/^(\d+)\|[FNH]\d\|/gm)].map((m) => Number(m[1]));
-  return [`NOTA ${nota} POLEMICO n`, ...ns.map((n) => `${n}|-|comentário ${"abcdefghij"[n % 10]}${"klmnopqrst"[Math.floor(n / 10) % 10]} legal`)].join("\n");
+  return [
+    `NOTA ${nota} POLEMICO n`,
+    ...ns.map(
+      (n) =>
+        `${n}|-|comentário ${"abcdefghij"[n % 10]}${"klmnopqrst"[Math.floor(n / 10) % 10]} legal`,
+    ),
+  ].join("\n");
 };
 
 const deps = {
@@ -46,16 +56,27 @@ const deps = {
   estadoDoOrcamento: async () => estado,
   rnd: () => 0.5,
 };
-const rodar = (agora = AGORA, outros: Partial<typeof deps> = {}) => processarFilaNpc(agora, { ...deps, ...outros });
+const rodar = (agora = AGORA, outros: Partial<typeof deps> = {}) =>
+  processarFilaNpc(agora, { ...deps, ...outros });
 
-const um = <T = Record<string, unknown>>(sql: string, ...v: unknown[]) => sqlite.query(sql).get(...(v as never[])) as T | null;
-const todos = <T = Record<string, unknown>>(sql: string, ...v: unknown[]) => sqlite.query(sql).all(...(v as never[])) as T[];
-const fila = (postId: string) => um<{ status: string; tentativas: number }>("SELECT status, tentativas FROM ia_fila WHERE ref = ?", postId);
-const comentarios = (postId: string) =>
-  todos<{ id: string; npc_id: string; texto: string; resp_a: string | null; libera_em_ms: number; curtidas_npc_total: number }>(
-    "SELECT * FROM social_comentario_npc WHERE post_id = ? ORDER BY libera_em_ms, id",
+const um = <T = Record<string, unknown>>(sql: string, ...v: unknown[]) =>
+  sqlite.query(sql).get(...(v as never[])) as T | null;
+const todos = <T = Record<string, unknown>>(sql: string, ...v: unknown[]) =>
+  sqlite.query(sql).all(...(v as never[])) as T[];
+const fila = (postId: string) =>
+  um<{ status: string; tentativas: number }>(
+    "SELECT status, tentativas FROM ia_fila WHERE ref = ?",
     postId,
   );
+const comentarios = (postId: string) =>
+  todos<{
+    id: string;
+    npc_id: string;
+    texto: string;
+    resp_a: string | null;
+    libera_em_ms: number;
+    curtidas_npc_total: number;
+  }>("SELECT * FROM social_comentario_npc WHERE post_id = ? ORDER BY libera_em_ms, id", postId);
 const npcPost = (postId: string) => um("SELECT * FROM social_npc_post WHERE post_id = ?", postId);
 
 /** `faDe`: o mapa de torcidas já põe todos como fãs desse artista (null = sem mapa). */
@@ -69,17 +90,45 @@ function criarNpcs(qtd: number, ativo = 1, faDe: string | null = "Nova Valente")
       .run(`npc-${i}`, `Nome ${i}`, `@n${i}`, ativo);
     if (faDe)
       sqlite
-        .query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, ?, 'fa', 2, '', 0)")
+        .query(
+          "INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, ?, 'fa', 2, '', 0)",
+        )
         .run(`npc-${i}`, faDe);
   }
 }
 
-async function criarPost(id: string, extra: { agoraMs?: number; artista?: string; autor?: string; modo?: "fa" | "fa_hater"; texto?: string } = {}) {
+async function criarPost(
+  id: string,
+  extra: {
+    agoraMs?: number;
+    artista?: string;
+    autor?: string;
+    modo?: "fa" | "fa_hater";
+    texto?: string;
+  } = {},
+) {
   const artista = extra.artista ?? "Nova Valente";
   sqlite
-    .query("INSERT INTO social_post (id, tipo, autor, autor_norm, texto, data, linha) VALUES (?, 'Twitter', ?, ?, ?, '', ?)")
-    .run(id, extra.autor ?? artista, (extra.autor ?? artista).toLowerCase(), extra.texto ?? "single novo saiu", Math.floor(Math.random() * 1e9));
-  await N.registrarNpcDoPost({ postId: id, modo: extra.modo ?? "fa_hater", artista, rede: "Twitter", agoraMs: extra.agoraMs ?? AGORA - H }, () => 0.5);
+    .query(
+      "INSERT INTO social_post (id, tipo, autor, autor_norm, texto, data, linha) VALUES (?, 'Twitter', ?, ?, ?, '', ?)",
+    )
+    .run(
+      id,
+      extra.autor ?? artista,
+      (extra.autor ?? artista).toLowerCase(),
+      extra.texto ?? "single novo saiu",
+      Math.floor(Math.random() * 1e9),
+    );
+  await N.registrarNpcDoPost(
+    {
+      postId: id,
+      modo: extra.modo ?? "fa_hater",
+      artista,
+      rede: "Twitter",
+      agoraMs: extra.agoraMs ?? AGORA - H,
+    },
+    () => 0.5,
+  );
 }
 
 beforeEach(async () => {
@@ -98,24 +147,45 @@ beforeEach(async () => {
   await S.garantirTabelasSocial();
   await garantirTabelas(g.__CATALOGO_DB__ as never); // fila_backup_planilha (usada ao excluir o post)
   // Criada sob demanda pela Empire TV; é de onde saem os nomes de jogador.
-  sqlite.exec("CREATE TABLE IF NOT EXISTS tv_presenca (programa_id TEXT NOT NULL, jogador_id TEXT NOT NULL, nome TEXT, minutos TEXT NOT NULL, atualizado_em INTEGER NOT NULL, PRIMARY KEY (programa_id, jogador_id)) WITHOUT ROWID");
+  sqlite.exec(
+    "CREATE TABLE IF NOT EXISTS tv_presenca (programa_id TEXT NOT NULL, jogador_id TEXT NOT NULL, nome TEXT, minutos TEXT NOT NULL, atualizado_em INTEGER NOT NULL, PRIMARY KEY (programa_id, jogador_id)) WITHOUT ROWID",
+  );
   sqlite
-    .query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)")
+    .query(
+      "INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)",
+    )
     .run("Nova Valente", "nova valente", "77", 2);
   sqlite
-    .query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)")
+    .query(
+      "INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)",
+    )
     .run("Pitchfork", "pitchfork", "Todos", 3);
   sqlite
-    .query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)")
+    .query(
+      "INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)",
+    )
     .run("Rival Zed", "rival zed", "88", 4);
-  sqlite.query("INSERT INTO social_contador (artista, rede, curtidas) VALUES ('nova valente', 'twitter', 100)").run();
+  sqlite
+    .query(
+      "INSERT INTO social_contador (artista, rede, curtidas) VALUES ('nova valente', 'twitter', 100)",
+    )
+    .run();
 });
 
 test("registrar o post enfileira um item e excluir leva fila, meta e comentários; cron não recria", async () => {
   criarNpcs(40);
   await criarPost("p-1");
-  expect(um("SELECT * FROM ia_fila")).toMatchObject({ tipo: "post", ref: "p-1", status: "pendente", tentativas: 0, criado_em_ms: AGORA - H });
-  await N.registrarNpcDoPost({ postId: "p-1", modo: "fa", artista: "Nova Valente", rede: "Twitter", agoraMs: AGORA }, () => 0.5);
+  expect(um("SELECT * FROM ia_fila")).toMatchObject({
+    tipo: "post",
+    ref: "p-1",
+    status: "pendente",
+    tentativas: 0,
+    criado_em_ms: AGORA - H,
+  });
+  await N.registrarNpcDoPost(
+    { postId: "p-1", modo: "fa", artista: "Nova Valente", rede: "Twitter", agoraMs: AGORA },
+    () => 0.5,
+  );
   expect(todos("SELECT * FROM ia_fila")).toHaveLength(1);
   await rodar();
   expect(comentarios("p-1").length).toBeGreaterThan(0);
@@ -158,8 +228,19 @@ test("gera um post: grava no máximo a meta, recalcula curtidas com a nota, marc
   const contadores = JSON.stringify(todos("SELECT * FROM social_contador"));
   const seguidores = (await S.lerPerfilDoD1("Nova Valente", "Twitter"))!.contagens.seguidores;
   expect(await rodar()).toEqual({ feitos: 1, falhas: 0, expirados: 0 });
-  const meta = metaEngajamento({ seguidores, taxa: taxaDeCurtidas(seguidores, CONFIG_NPC_PADRAO.curvaTaxaCurtidas), impacto: 9, sorte: 1, razaoComentarios: 16.5 });
-  expect(npcPost("p-1")).toMatchObject({ impacto: 9, curtidas_total: meta.curtidas, comentarios_total: meta.comentarios, gerado_em_ms: geradoEm });
+  const meta = metaEngajamento({
+    seguidores,
+    taxa: taxaDeCurtidas(seguidores, CONFIG_NPC_PADRAO.curvaTaxaCurtidas),
+    impacto: 9,
+    sorte: 1,
+    razaoComentarios: 16.5,
+  });
+  expect(npcPost("p-1")).toMatchObject({
+    impacto: 9,
+    curtidas_total: meta.curtidas,
+    comentarios_total: meta.comentarios,
+    gerado_em_ms: geradoEm,
+  });
   const c = comentarios("p-1");
   expect(c.length).toBeGreaterThan(0);
   expect(c.length).toBeLessThanOrEqual(meta.comentarios);
@@ -183,10 +264,15 @@ test("gera um post: grava no máximo a meta, recalcula curtidas com a nota, marc
 test("resp_a vira o id do comentário respondido e o mesmo NPC não passa de 2 comentários", async () => {
   criarNpcs(60);
   await criarPost("p-1");
-  resposta = () => "NOTA 8 POLEMICO n\n1|-|primeiro aqui\n2|1|respondendo você\n1|-|outra coisa\n1|-|terceira do mesmo";
+  resposta = () =>
+    "NOTA 8 POLEMICO n\n1|-|primeiro aqui\n2|1|respondendo você\n1|-|outra coisa\n1|-|terceira do mesmo";
   await rodar();
   const c = comentarios("p-1");
-  expect(c.map((x) => x.texto).sort()).toEqual(["outra coisa", "primeiro aqui", "respondendo você"]);
+  expect(c.map((x) => x.texto).sort()).toEqual([
+    "outra coisa",
+    "primeiro aqui",
+    "respondendo você",
+  ]);
   const primeiro = c.find((x) => x.texto === "primeiro aqui")!;
   const resp = c.find((x) => x.texto === "respondendo você")!;
   expect(resp.resp_a).toBe(primeiro.id);
@@ -197,18 +283,26 @@ test("filtra palavra proibida e nome de jogador real; nome de qualquer perfil po
   criarNpcs(60);
   await criarPost("p-1");
   // autores reais de comentário e presença na TV; quem também é perfil fica liberado
-  const comentario = sqlite.query("INSERT INTO social_comentario (id, post_id, autor, texto, linha) VALUES (?, 'x', ?, 'oi', ?)");
+  const comentario = sqlite.query(
+    "INSERT INTO social_comentario (id, post_id, autor, texto, linha) VALUES (?, 'x', ?, 'oi', ?)",
+  );
   comentario.run("c-1", "Joana Souza", 2);
   comentario.run("c-2", "Rival Zed", 3);
   comentario.run("c-3", "", 4);
-  const presenca = sqlite.query("INSERT INTO tv_presenca (programa_id, jogador_id, nome, minutos, atualizado_em) VALUES ('t', ?, ?, '', 0)");
+  const presenca = sqlite.query(
+    "INSERT INTO tv_presenca (programa_id, jogador_id, nome, minutos, atualizado_em) VALUES ('t', ?, ?, '', 0)",
+  );
   presenca.run("1", "Marcos Lima");
   presenca.run("2", null);
   presenca.run("3", "Pitchfork");
   resposta = () =>
     `NOTA 8 POLEMICO n\n1|-|Nova Valente arrasou\n2|-|melhor que Rival Zed\n3|-|que ${PALAVRAS_PROIBIDAS[0]}\n4|-|amei demais\n5|-|Pitchfork falou bem\n6|-|concordo com joana souza\n7|-|chama o Marcos Lima`;
   await rodar();
-  expect(comentarios("p-1").map((x) => x.texto).sort()).toEqual(["Nova Valente arrasou", "Pitchfork falou bem", "amei demais", "melhor que Rival Zed"]);
+  expect(
+    comentarios("p-1")
+      .map((x) => x.texto)
+      .sort(),
+  ).toEqual(["Nova Valente arrasou", "Pitchfork falou bem", "amei demais", "melhor que Rival Zed"]);
 });
 
 test("comentarios_total é o número de comentários gravados, não a meta", async () => {
@@ -222,9 +316,13 @@ test("comentarios_total é o número de comentários gravados, não a meta", asy
 /** Metade fã, metade hater, e seguidores o bastante para sobrar comentário. */
 function elencoDividido() {
   criarNpcs(200, 1, null);
-  const rel = sqlite.query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', ?, 2, '', 0)");
+  const rel = sqlite.query(
+    "INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', ?, 2, '', 0)",
+  );
   for (let i = 1; i <= 200; i++) rel.run(`npc-${i}`, i <= 100 ? "fa" : "hater");
-  sqlite.query("UPDATE social_contador SET curtidas = 10000000 WHERE artista = 'nova valente'").run();
+  sqlite
+    .query("UPDATE social_contador SET curtidas = 10000000 WHERE artista = 'nova valente'")
+    .run();
 }
 const fracaoHater = (postId: string) =>
   um<{ f: number }>(
@@ -254,7 +352,9 @@ test("fãs e haters: post não polêmico corta os haters para no máximo 20%", a
 
 const MIN = 60_000;
 const travar = (postId: string, haMs: number) =>
-  sqlite.query("UPDATE ia_fila SET status = 'processando', processando_em_ms = ? WHERE ref = ?").run(AGORA - haMs, postId);
+  sqlite
+    .query("UPDATE ia_fila SET status = 'processando', processando_em_ms = ? WHERE ref = ?")
+    .run(AGORA - haMs, postId);
 
 test("item preso em processando há mais de 30 min é retomado; antes disso, não", async () => {
   criarNpcs(40);
@@ -284,7 +384,10 @@ test("rodada velha não grava nem conta tentativa depois que outra retomou o ite
         },
       });
       await new Promise((r) => setTimeout(r, 20));
-      return { texto: "NOTA 8 POLEMICO n\n1|-|da rodada velha\n2|-|outra velha", fonte: "gemini" as const };
+      return {
+        texto: "NOTA 8 POLEMICO n\n1|-|da rodada velha\n2|-|outra velha",
+        fonte: "gemini" as const,
+      };
     },
   });
   expect(comentarios("p-1")).toEqual([]);
@@ -347,7 +450,12 @@ test("erro fora da geração (a própria trava) num item não aborta os outros",
 
 test("modo fã não sorteia hater já existente", async () => {
   criarNpcs(6, 1, null);
-  for (let i = 1; i <= 5; i++) sqlite.query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', 'hater', 2, '', 0)").run(`npc-${i}`);
+  for (let i = 1; i <= 5; i++)
+    sqlite
+      .query(
+        "INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', 'hater', 2, '', 0)",
+      )
+      .run(`npc-${i}`);
   await criarPost("p-1", { modo: "fa" });
   await rodar();
   expect(new Set(comentarios("p-1").map((x) => x.npc_id))).toEqual(new Set(["npc-6"]));
@@ -371,7 +479,11 @@ test("erro da IA: tentativas+1; na 3ª, falhou", async () => {
   const erro = console.error;
   console.error = () => {};
   try {
-    for (const [tentativas, status] of [[1, "pendente"], [2, "pendente"], [3, "falhou"]] as const) {
+    for (const [tentativas, status] of [
+      [1, "pendente"],
+      [2, "pendente"],
+      [3, "falhou"],
+    ] as const) {
       expect(await rodar(AGORA, quebrada)).toEqual({ feitos: 0, falhas: 1, expirados: 0 });
       expect(fila("p-1")).toEqual({ status, tentativas });
     }
@@ -445,11 +557,18 @@ test("mais de 40% descartado refaz uma vez e fica com o melhor", async () => {
   criarNpcs(60);
   await criarPost("p-1");
   const p = PALAVRAS_PROIBIDAS[0];
-  resposta = (_, n) => (n === 1 ? `NOTA 8 POLEMICO n\n1|-|bom demais\n2|-|${p}\n3|-|${p} mesmo` : "NOTA 8 POLEMICO n\n1|-|segunda um\n2|-|outra ideia");
+  resposta = (_, n) =>
+    n === 1
+      ? `NOTA 8 POLEMICO n\n1|-|bom demais\n2|-|${p}\n3|-|${p} mesmo`
+      : "NOTA 8 POLEMICO n\n1|-|segunda um\n2|-|outra ideia";
   await rodar();
   expect(prompts).toHaveLength(2);
   expect(reservas).toBe(2);
-  expect(comentarios("p-1").map((x) => x.texto).sort()).toEqual(["outra ideia", "segunda um"]);
+  expect(
+    comentarios("p-1")
+      .map((x) => x.texto)
+      .sort(),
+  ).toEqual(["outra ideia", "segunda um"]);
 });
 
 test("refação que falha não perde o que passou na primeira", async () => {
@@ -503,10 +622,14 @@ test("elencoEmCache guarda no KV; elenco vazio não é guardado", async () => {
 });
 
 const agenda = (postId: string) => {
-  const r = um<{ liberacoes: string }>("SELECT liberacoes FROM social_npc_agenda WHERE post_id = ?", postId);
+  const r = um<{ liberacoes: string }>(
+    "SELECT liberacoes FROM social_npc_agenda WHERE post_id = ?",
+    postId,
+  );
   return r ? (JSON.parse(r.liberacoes) as number[]).sort((a, b) => a - b) : null;
 };
-const lerPost = async (id: string) => (await S.lerPostsDoD1({ ids: [id], semPerfis: true })).itens[0]!;
+const lerPost = async (id: string) =>
+  (await S.lerPostsDoD1({ ids: [id], semPerfis: true })).itens[0]!;
 /** Card e lista no instante `t`: os dois números têm de ser o mesmo. */
 async function cardELista(id: string, t: number) {
   const card = comentariosExibidos(await lerPost(id), t);
@@ -532,7 +655,14 @@ test("card igual à lista em vários instantes; agenda nasce com os comentários
   const c = comentarios("p-1");
   expect(c.length).toBeGreaterThan(1);
   expect(agenda("p-1")).toEqual(c.map((x) => x.libera_em_ms));
-  const instantes = [AGORA - H, AGORA - 30 * 60_000, AGORA, c[0]!.libera_em_ms, c[c.length - 1]!.libera_em_ms - 1, AGORA + 30 * H];
+  const instantes = [
+    AGORA - H,
+    AGORA - 30 * 60_000,
+    AGORA,
+    c[0]!.libera_em_ms,
+    c[c.length - 1]!.libera_em_ms - 1,
+    AGORA + 30 * H,
+  ];
   for (const t of instantes) await cardELista("p-1", t);
   const fim = AGORA + 30 * H;
   expect(await cardELista("p-1", fim)).toBe(c.length);
@@ -553,9 +683,16 @@ test("excluir o post apaga a agenda junto", async () => {
 
 test("card ignora o total gravado: sem agenda, só os reais", () => {
   const base = { analytics: { likes: 0, comments: 3, shares: 0 } };
-  const npcDoPost = { modo: "fa" as const, curtidasTotal: 0, comentariosTotal: 20, geradoEmMs: 1_000 };
+  const npcDoPost = {
+    modo: "fa" as const,
+    curtidasTotal: 0,
+    comentariosTotal: 20,
+    geradoEmMs: 1_000,
+  };
   expect(comentariosExibidos({ ...base, npc: npcDoPost }, 1_000 + 30 * H)).toBe(3);
-  expect(comentariosExibidos({ ...base, npc: { ...npcDoPost, liberacoes: [10, 20, 30] } }, 20)).toBe(5);
+  expect(
+    comentariosExibidos({ ...base, npc: { ...npcDoPost, liberacoes: [10, 20, 30] } }, 20),
+  ).toBe(5);
 });
 
 test("post de mídia: a geração dos comentários não troca as curtidas (seguidores do perfil de mídia)", async () => {
@@ -573,7 +710,16 @@ test("post só de curtidas não conta como post anterior no rodízio de quem com
   await rodar();
   const antes = new Set(comentarios("p-1").map((c) => c.npc_id));
   kv.set("ia-social-config", JSON.stringify({ ligado: true, curtidasLigado: true }));
-  await N.registrarNpcDoPost({ postId: "p-likes", modo: "nenhum", artista: "Nova Valente", rede: "Twitter", agoraMs: AGORA - 2 * H }, () => 0.5);
+  await N.registrarNpcDoPost(
+    {
+      postId: "p-likes",
+      modo: "nenhum",
+      artista: "Nova Valente",
+      rede: "Twitter",
+      agoraMs: AGORA - 2 * H,
+    },
+    () => 0.5,
+  );
   await criarPost("p-2");
   await rodar();
   const depois = comentarios("p-2").map((c) => c.npc_id);
@@ -608,13 +754,23 @@ const relDe = (artista: string) =>
 test("artista sem nenhum fã no mapa ganha a torcida antes do sorteio, na régua dos outros", async () => {
   criarNpcs(60, 1, null);
   // Rival Zed já está no mapa; os seguidores (Instagram) e o gênero entram na conta do novato
-  const rel = sqlite.query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Rival Zed', ?, 2, '', 0)");
+  const rel = sqlite.query(
+    "INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Rival Zed', ?, 2, '', 0)",
+  );
   for (let i = 1; i <= 30; i++) rel.run(`npc-${i}`, i <= 25 ? "fa" : "hater");
-  const base = sqlite.query("INSERT INTO social_seguidores_base (artista_norm, rede_norm, base) VALUES (?, 'instagram', ?)");
+  const base = sqlite.query(
+    "INSERT INTO social_seguidores_base (artista_norm, rede_norm, base) VALUES (?, 'instagram', ?)",
+  );
   base.run("rival zed", 1_000_000);
   base.run("nova valente", 500_000);
-  sqlite.exec("CREATE TABLE artista_info (nome_upper TEXT PRIMARY KEY, nome TEXT, nacionalidade TEXT, foto TEXT, genero TEXT)");
-  sqlite.query("INSERT INTO artista_info (nome_upper, nome, genero) VALUES ('NOVA VALENTE', 'Nova Valente', 'POP')").run();
+  sqlite.exec(
+    "CREATE TABLE artista_info (nome_upper TEXT PRIMARY KEY, nome TEXT, nacionalidade TEXT, foto TEXT, genero TEXT)",
+  );
+  sqlite
+    .query(
+      "INSERT INTO artista_info (nome_upper, nome, genero) VALUES ('NOVA VALENTE', 'Nova Valente', 'POP')",
+    )
+    .run();
   const antes = todos<any>("SELECT npc_id, artista, lado, intensidade, gancho FROM npc_relacao");
   const esperado = torcidaParaNovoArtista({
     elenco: comoTorcedores(60),
@@ -626,7 +782,8 @@ test("artista sem nenhum fã no mapa ganha a torcida antes do sorteio, na régua
   expect(esperado.filter((r) => r.lado === "fa").length).toBeGreaterThanOrEqual(8);
   await criarPost("p-1");
   await rodar();
-  const chave = (r: { npc_id: string; lado: string; intensidade: number }) => `${r.npc_id}|${r.lado}|${r.intensidade}`;
+  const chave = (r: { npc_id: string; lado: string; intensidade: number }) =>
+    `${r.npc_id}|${r.lado}|${r.intensidade}`;
   expect(relDe("Nova Valente").map(chave).sort()).toEqual(esperado.map(chave).sort());
   expect(relDe("Rival Zed")).toHaveLength(30); // o resto do mapa fica como estava
   // o sorteio já usou a torcida: fã do mapa vira linha F no prompt
@@ -642,9 +799,13 @@ test("artista sem nenhum fã no mapa ganha a torcida antes do sorteio, na régua
 
 test("NPC sem relação com o artista comenta como indiferente (N1) e não ganha linha no mapa", async () => {
   criarNpcs(40, 1, null);
-  const rel = sqlite.query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', 'fa', 3, '', 0)");
+  const rel = sqlite.query(
+    "INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', 'fa', 3, '', 0)",
+  );
   for (let i = 1; i <= 3; i++) rel.run(`npc-${i}`);
-  sqlite.query("UPDATE social_contador SET curtidas = 10000000 WHERE artista = 'nova valente'").run();
+  sqlite
+    .query("UPDATE social_contador SET curtidas = 10000000 WHERE artista = 'nova valente'")
+    .run();
   await criarPost("p-1", { modo: "fa" });
   await rodar();
   expect(prompts[0]).toMatch(/^\d+\|N1\|/m);
@@ -676,12 +837,24 @@ test("rodada com dois artistas novos (torcida dos dois) cabe nas 50 consultas do
 
 test("fatos dos charts e rivais entram no prompt, com no máximo 2 consultas a mais por rodada", async () => {
   criarNpcs(20, 1, "SA5M");
-  sqlite.query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES ('SA5M', 'Twitter', 'sa5m', 'twitter', '99', 9)").run();
-  sqlite.query("INSERT INTO social_contador (artista, rede, curtidas) VALUES ('sa5m', 'twitter', 100)").run();
+  sqlite
+    .query(
+      "INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES ('SA5M', 'Twitter', 'sa5m', 'twitter', '99', 9)",
+    )
+    .run();
+  sqlite
+    .query("INSERT INTO social_contador (artista, rede, curtidas) VALUES ('sa5m', 'twitter', 100)")
+    .run();
   sqlite.query("UPDATE npc_perfil SET humor = 'debochado; crítica 4/5', escrita = 1").run();
   await garantirSchemaCharts(g.__CATALOGO_DB__ as never);
-  sqlite.query("INSERT INTO chart_datas (chart, data) VALUES ('SPOTIFY', '2026-12-09'), ('SPOTIFY', '2026-12-16')").run();
-  const semana = sqlite.query("INSERT INTO chart_semana (chart, data, pos, titulo, artistas) VALUES ('SPOTIFY', ?, ?, ?, ?)");
+  sqlite
+    .query(
+      "INSERT INTO chart_datas (chart, data) VALUES ('SPOTIFY', '2026-12-09'), ('SPOTIFY', '2026-12-16')",
+    )
+    .run();
+  const semana = sqlite.query(
+    "INSERT INTO chart_semana (chart, data, pos, titulo, artistas) VALUES ('SPOTIFY', ?, ?, ?, ?)",
+  );
   semana.run("2026-12-09", 9, "SA5M - Velha", '["SA5M"]');
   semana.run("2026-12-16", 1, "Samantha Cooper - Topo", '["Samantha Cooper"]');
   semana.run("2026-12-16", 3, "SA5M - Nova", '["SA5M"]');
