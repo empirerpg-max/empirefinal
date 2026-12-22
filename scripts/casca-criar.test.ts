@@ -105,6 +105,16 @@ describe("casca: Criar", () => {
       { tipo: "rota", to: "/empire-play/gestao-presave", search: { aba: "minhas" } },
     ]);
   });
+  // A Imprensa do Beta abre na aba News quando o link não diz qual é (a versão anterior abria em
+  // Revistas, então "Criar › Revista" acertava por acidente e caiu em News quando o Beta chegou).
+  // Todo item que leva ao /acervo precisa dizer a aba — senão o próximo a ser criado repete o erro.
+  test("todo item do Criar que leva ao /acervo diz qual aba", () => {
+    const todos = [...CRIAR_PRINCIPAIS, ...CRIAR_MAIS, ...CRIAR_SUB.album, ...CRIAR_SUB.presave, CRIAR_EDITAR];
+    const acervo = todos.filter((i) => i.destino.tipo === "rota" && i.destino.to === "/acervo");
+    expect(acervo.length).toBeGreaterThan(0);
+    for (const i of acervo) expect([i.id, (i.destino as { search?: Record<string, unknown> }).search?.aba]).toEqual([i.id, expect.any(String)]);
+    expect(acervo.find((i) => i.id === "revista")?.destino).toEqual({ tipo: "rota", to: "/acervo", search: { aba: "revistas" } });
+  });
   test("buscaSemAcao", () => {
     expect(buscaSemAcao({ tab: "album", acao: "retroativo" })).toEqual({ tab: "album" });
     expect(buscaSemAcao({ acao: "editar" })).toEqual({});

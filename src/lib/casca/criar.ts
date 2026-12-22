@@ -94,7 +94,7 @@ export const CRIAR_MAIS: ItemCriar[] = [
   { id: "letra", rotulo: "Sincronizar letra", icone: "lyric", destino: rota(GESTAO, { acao: "editar" }) },
   { id: "performance", rotulo: "Performance Award", icone: "mic", destino: rota(GESTAO, { acao: "performance" }) },
   { id: "noticia", rotulo: "Notícia (News)", icone: "list", destino: rota("/social", { aba: "News" }) },
-  { id: "revista", rotulo: "Revista", icone: "image", destino: rota("/acervo") },
+  { id: "revista", rotulo: "Revista", icone: "image", destino: rota("/acervo", { aba: "revistas" }) },
   { id: "entrevista", rotulo: "Entrevista", icone: "mic", destino: rota("/acervo", { aba: "entrevistas" }) },
   { id: "turne", rotulo: "Nova turnê", icone: "ticket", destino: rota("/acoes/tour") },
   { id: "playlist", rotulo: "Nova playlist", icone: "list", destino: rota("/empire-play/playlists/nova") },

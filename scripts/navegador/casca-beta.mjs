@@ -50,8 +50,9 @@ const results = [];
 // falha NOVA não se esconda no meio delas (era o que acontecia com as 48 falhas de 21/12). A lista
 // só pode encolher: quando um passo daqui volta a passar, o roteiro avisa para tirar o item.
 const PENDENCIAS = [
-  { re: /^\d+px (post|presave-nova): 1 voltar/, porque: 'abrir pelo Criar empurra DUAS entradas no histórico e a 1ª volta não muda nada na tela (texto idêntico antes e depois, medido em 22/12); o certo é uma volta = tela anterior' },
-  { re: /^\d+px Mais › revista:/, porque: 'o item "Revista" leva a /acervo sem aba e a Imprensa do Beta abre na aba News; na versão anterior /acervo abria em Revistas' },
+  // (vazia desde 22/12: as duas de 21/12 foram embora — a do "Criar › Revista" consertada no app
+  // (`src/lib/casca/criar.ts`), e a do voltar era erro de medição minha, não defeito: aquelas telas
+  // abrem uma camada, e camada fecha na 1ª volta, como o item "letra" já dizia.)
 ];
 let secao = '';
 let nFalha = 0;
@@ -362,9 +363,12 @@ const ITENS_CRIAR = [
   { id: 'album-registrar', via: 'album', url: `${G}?tab=album`, ok: async (p) => (await telaBeta('novo-album')(p)) && (await modoAlbum(p)) === 'registrar' && (await retroativoLigado(p)) === 'false' },
   { id: 'album-substituir', via: 'album', url: `${G}?tab=album&acao=substituir`, ok: async (p) => (await telaBeta('novo-album')(p)) && (await modoAlbum(p)) === 'substituir' },
   { id: 'album-retroativo', via: 'album', url: `${G}?tab=album&acao=retroativo`, ok: async (p) => (await telaBeta('novo-album')(p)) && (await modoAlbum(p)) === 'registrar' && (await retroativoLigado(p)) === 'true' },
-  { id: 'presave-nova', via: 'presave', url: '/empire-play/gestao-presave?aba=nova', ok: async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible() },
+  // `?aba=nova` e `?novo=1` abrem uma CAMADA por cima da tela (useHistoryOverlay): a 1ª volta fecha
+  // só a camada (medido em 22/12: o formulário some e fica a lista; o composer some e fica o Feed) e a
+  // 2ª sai da tela, como no item "letra". Antes o roteiro pedia uma volta só e acusava falha à toa.
+  { id: 'presave-nova', via: 'presave', url: '/empire-play/gestao-presave?aba=nova', ok: async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), voltas: 2 },
   { id: 'presave-minhas', via: 'presave', url: '/empire-play/gestao-presave?aba=minhas', ok: async (p) => (await p.locator('#minhas-campanhas').count()) === 1 },
-  { id: 'post', url: '/social?novo=1', ok: temTexto(/Lançar Hype/i), perfis: true },
+  { id: 'post', url: '/social?novo=1', ok: temTexto(/Lançar Hype/i), perfis: true, voltas: 2 },
   { id: 'faixa-album', url: `${G}?acao=faixa-album`, ok: async (p) => p.locator('h2', { hasText: 'Lançar Faixa de Álbum' }).isVisible() },
   { id: 'editar', url: '/meus-lancamentos', ok: temTexto(/MEUS LANÇAMENTOS/i), voltas: 1 },
   { id: 'antigo', mais: true, url: `${G}/album-antigo`, ok: async (p) => (await telaOk(p)).tam > 20 },
@@ -372,7 +376,9 @@ const ITENS_CRIAR = [
   { id: 'performance', mais: true, url: `${G}?acao=performance`, ok: async (p) => p.locator('h3', { hasText: 'Performance Award' }).isVisible() },
   // O item aponta para /social?aba=News e o Social manda para a Imprensa (a News mudou de casa).
   { id: 'noticia', mais: true, url: '/acervo?aba=News', ok: async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible() },
-  { id: 'revista', mais: true, url: '/acervo?aba=revistas', ok: async (p) => p.evaluate(() => [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Revistas')?.getAttribute('aria-pressed') === 'true') },
+  // A pílula escolhida da Imprensa do Beta é a de `aria-pressed=true` (ScrollRow); o item só acerta se
+  // o destino disser `?aba=revistas` — sem isso a Imprensa abre em News (era o defeito de 22/12).
+  { id: 'revista', mais: true, url: '/acervo?aba=revistas', ok: async (p) => (await p.locator('[data-tela="imprensa"]').count()) === 1 && (await p.locator('button[aria-pressed]', { hasText: /^Revistas$/ }).first().getAttribute('aria-pressed')) === 'true' },
   { id: 'entrevista', mais: true, url: '/acervo?aba=entrevistas', ok: async (p) => p.evaluate(() => [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Entrevistas')?.getAttribute('aria-pressed') === 'true') },
   { id: 'turne', mais: true, url: '/acoes/tour?nome=', ok: async (p) => (await telaOk(p)).tam > 20 },
   { id: 'playlist', mais: true, url: '/empire-play/playlists/nova', ok: async (p) => (await telaOk(p)).tam > 20 },
@@ -399,9 +405,20 @@ if (quer('criar')) {
       const semFolhaCriar = (await p.locator('[role=dialog][aria-label="Criar"]').count()) === 0;
       await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === semAcao(it.url) && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
       if (!it.semRota) {
-        for (let i = 0; i < (it.voltas || 1); i++) { await p.goBack(); await p.waitForTimeout(800); }
+        const nVoltas = it.voltas || 1;
+        for (let i = 0; i < nVoltas; i++) {
+          await p.goBack();
+          await p.waitForTimeout(800);
+          // Camada aberta pela própria URL (voltas: 2): a 1ª volta fecha SÓ a camada e fica na mesma
+          // tela. É o que prova "uma volta = um passo visível", em vez de só contar quantas voltas
+          // levam de volta ao início (duas voltas chegam lá mesmo que a 1ª não tenha feito nada).
+          if (nVoltas === 2 && i === 0) {
+            const meio = await estadoHist(p);
+            await rec(p, `${w}px ${it.id}: a 1ª volta fecha só a camada e fica em ${semAcao(it.url)}`, meio.url === semAcao(it.url) && !(await it.ok(p)), meio);
+          }
+        }
         const v = await estadoHist(p);
-        await rec(p, `${w}px ${it.id}: ${it.voltas || 1} voltar → tela de origem sem folha`, v.url === origem && !v.folha && !(v.over && v.over.length), v);
+        await rec(p, `${w}px ${it.id}: ${nVoltas} voltar → tela de origem sem folha`, v.url === origem && !v.folha && !(v.over && v.over.length), v);
       } else {
         // Novo artista: o modal é uma camada; voltar fecha só ele e fica na tela de origem.
         await p.goBack(); await p.waitForTimeout(900);
