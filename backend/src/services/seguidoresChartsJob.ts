@@ -73,7 +73,9 @@ async function passo(): Promise<Passo> {
   let marca = await kv.get(CHAVE_SEMANA);
   if (!marca) {
     const { results: r } = await d
-      .prepare("SELECT MAX(atualizado_em) AS m FROM social_seguidores_base WHERE atualizado_em <> ''")
+      .prepare(
+        "SELECT MAX(atualizado_em) AS m FROM social_seguidores_base WHERE atualizado_em <> ''",
+      )
       .all<{ m: string | null }>();
     marca = r[0]?.m ?? null;
     if (!marca) return { feito: "nada" };
