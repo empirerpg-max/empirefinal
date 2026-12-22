@@ -22,7 +22,7 @@
 //   9. duas faixas de mesmo título são duas linhas, e a escolha guarda a linha da planilha certa;
 //      trocar de artista derruba a escolha; do passo 2, um voltar leva à lista e outro sai da tela.
 //
-// E o passo 2, preencher o lançamento (menos letra e botões do tópico):
+// E o passo 2, preencher o lançamento:
 //  10. escolher a faixa preenche tipo de single, tipo de música e participantes com o que ela já tem
 //      (e LEAD SINGLE / SOLO quando não tem), sem carregar nada da faixa escolhida antes;
 //  11. as folhas de tipo listam as 12 e as 4 opções, na ordem (lidas por `textContent`);
@@ -35,6 +35,14 @@
 //      some no fim e não reenvia a capa que a faixa já tem. Ainda não há botão que publique: o
 //      roteiro chama a função pelas props do React. O número que ANDA não se prova aqui (com a
 //      resposta segurada o navegador não emite `upload.onprogress`): é do envioComProgresso.test.ts.
+//
+// E os extras, letra e botões do tópico:
+//  16. o campo da letra vem com a letra da faixa (vazio se ela não tem), a edição fica, e a faixa seguinte
+//      traz a dela; o `formulario` que o envio e o POST usam leva a letra editada;
+//  17. faixa com Código único carrega os botões já salvos (e não deixa mexer antes de eles chegarem);
+//      sem Código único começa com eles vazios, não pede nada e a tela segue funcionando; resposta
+//      atrasada de uma faixa não cai na outra, e leitura que cai não prende a tela em "carregando";
+//  18. a imagem de um botão sobe para `materiaisMusica`, com "<artista> <título>" no nome.
 //
 // Roda nos dois temas: tela do Beta nasce nos dois.
 import { BASE_PADRAO, abrirPagina, carregarPlaywright, conferirServidorNoDist, DADOS_PADRAO } from './comum.mjs';
@@ -103,6 +111,24 @@ const DADOS_ARQUIVOS = {
 const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const ARQ_CAPA = { name: 'capa nova.png', mimeType: 'image/png', buffer: PNG1 };
 const ARQ_AUDIO = { name: 'minha faixa final.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('ID3 audio de teste') };
+// Extras: faixas com letra e/ou Código único. A "Sem letra" não traz nem a propriedade.
+const LETRA = 'Verso um\nVerso dois';
+const { letra: _semLetra, ...faixaSemLetra } = faixa(73, 'Sem letra', 'Disco');
+const EXTRAS_SALVOS = {
+  EMP071: { shop: [{ foto: '', titulo: 'Camiseta' }], info: 'Sobre a faixa', arte: [{ tipo: 'texto', conteudo: 'Texto do encarte' }] },
+  EMP074: { shop: [], info: 'Info da segunda', arte: [] },
+};
+const DADOS_EXTRAS = {
+  ...DADOS,
+  '/api/gestao/faixas-pendentes': { success: true, data: [
+    { ...faixa(71, 'Com extras', 'Disco'), letra: LETRA, codigoUnico: 'EMP071' },
+    { ...faixa(72, 'Outra letra', 'Disco'), letra: 'Refrão da outra' },
+    faixaSemLetra,
+    { ...faixa(74, 'Segunda salva', 'Disco'), codigoUnico: 'EMP074' },
+  ] },
+  '/api/gestao/extra': (req) => ({ ok: true, data: EXTRAS_SALVOS[new URL(req.url()).searchParams.get('codigoUnico')] }),
+};
+const CARREGANDO_EXTRAS = 'Carregando os botões do tópico…';
 const base = BASE_PADRAO;
 await conferirServidorNoDist(base);
 const { chromium } = await carregarPlaywright();
@@ -218,6 +244,35 @@ const chamarEnvio = (page) => page.evaluate((marca) => {
 }, MARCA);
 const resultadoDoEnvio = (page) => page.waitForFunction(() => window.__envio, null, { timeout: 10000 })
   .then((h) => h.jsonValue(), () => null);
+const campoLetra = (page) => page.getByLabel('Letra', { exact: true });
+const valorDaLetra = (page) => campoLetra(page).inputValue({ timeout: 3000 }).catch(() => null);
+/** O `formulario` que o hook monta para o envio e o POST, pelas props do React (ver `chamarEnvio`). */
+const lerFormulario = (page) => page.evaluate((marca) => {
+  const no = document.querySelector(marca);
+  let f = no[Object.keys(no).find((k) => k.startsWith('__reactFiber$'))];
+  while (f.return) f = f.return;
+  const pilha = [f.stateNode.current];
+  while (pilha.length) {
+    const atual = pilha.pop();
+    const form = atual.memoizedProps?.e?.formulario;
+    if (form) return { linha: form.faixa?.musicaRowIndex, letra: form.letra, tipoMusica: form.tipoMusica };
+    if (atual.sibling) pilha.push(atual.sibling);
+    if (atual.child) pilha.push(atual.child);
+  }
+  return null;
+}, MARCA);
+const interruptor = (page, nome) => page.locator(ESCOLHIDA).getByRole('button', { name: nome, exact: true });
+const interruptores = async (page) => (await interruptor(page, 'Shop').count()) + (await interruptor(page, 'Info').count()) + (await interruptor(page, 'Visual').count());
+const produto = (page) => page.getByPlaceholder('Título do produto');
+const campoInfo = (page) => page.getByPlaceholder(/^Descreva o material/);
+const blocoTexto = (page) => page.getByPlaceholder('Texto desse bloco...');
+/** O que está aberto nos botões do tópico; `[null, null, null]` é tudo desligado. */
+async function botoesDoTopico(page) {
+  const ler = async (loc) => ((await loc.count()) ? loc.first().inputValue() : null);
+  return JSON.stringify([await ler(produto(page)), await ler(campoInfo(page)), await ler(blocoTexto(page))]);
+}
+const SALVOS_71 = JSON.stringify(['Camiseta', 'Sobre a faixa', 'Texto do encarte']);
+const NADA = JSON.stringify([null, null, null]);
 async function outraFaixa(page) {
   await page.getByRole('button', { name: 'Escolher outra faixa' }).click();
   await apareceu(linhas(page).first());
@@ -585,6 +640,140 @@ for (const tema of ['escuro', 'claro']) {
       checar(await sumiu(barra), 'a barra some no fim');
     });
   }
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'a letra', dados: DADOS_EXTRAS }, async ({ page, checar }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Com extras');
+    checar((await valorDaLetra(page)) === LETRA, `o campo vem com a letra que a faixa já tem — ${JSON.stringify(await valorDaLetra(page))}`);
+    const atributos = await campoLetra(page).evaluate((el) => [el.tagName, el.getAttribute('rows'), el.getAttribute('placeholder')], null, { timeout: 3000 }).catch(() => null);
+    checar(JSON.stringify(atributos) === JSON.stringify(['TEXTAREA', '6', 'Cole ou digite a letra completa...']),
+      `área de 6 linhas, com o texto de ajuda de hoje — ${JSON.stringify(atributos)}`);
+    const t = await alvos(campoLetra(page));
+    checar(t.ok, `campo da letra com alvo de 44 px — ${t.caixas}`);
+    await campoLetra(page).fill('Letra editada', { timeout: 3000 }).catch(() => {});
+    await escolherOpcao(page, 'tipo de música', 'musica', 'DUETO');
+    checar((await valorDaLetra(page)) === 'Letra editada', `a edição fica depois de mexer em outro campo — ${JSON.stringify(await valorDaLetra(page))}`);
+    const form = await lerFormulario(page);
+    checar(form?.letra === 'Letra editada' && form.tipoMusica === 'DUETO' && form.linha === 71,
+      `o formulário do envio e do POST leva o que está na tela — ${JSON.stringify(form)}`);
+    for (const [titulo, esperada] of [['Outra letra', 'Refrão da outra'], ['Sem letra', ''], ['Com extras', LETRA]]) {
+      await outraFaixa(page);
+      await escolher(page, titulo);
+      const lida = await valorDaLetra(page);
+      const noForm = (await lerFormulario(page))?.letra;
+      checar(lida === esperada && noForm === esperada, `"${titulo}" traz a letra dela — campo ${JSON.stringify(lida)}, formulário ${JSON.stringify(noForm)}`);
+    }
+  });
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'sem Código único', dados: DADOS_EXTRAS }, async ({ page, checar, pedidos }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Outra letra');
+    checar(await apareceu(interruptor(page, 'Shop')) && (await interruptores(page)) === 3 && (await botoesDoTopico(page)) === NADA,
+      `os três botões do tópico, desligados e vazios — ${await interruptores(page)}, ${await botoesDoTopico(page)}`);
+    checar(!pedidos.some((u) => u.includes('/api/gestao/extra')), 'sem Código único não pede material nenhum');
+    for (const nome of ['Shop', 'Info', 'Visual']) {
+      const t = await alvos(interruptor(page, nome));
+      checar(t.ok, `botão ${nome} com alvo de 44 px — ${t.caixas}`);
+    }
+    await interruptor(page, 'Info').click();
+    await campoInfo(page).fill('Escrito agora');
+    await escolherOpcao(page, 'tipo de música', 'musica', 'DUETO');
+    checar((await campoInfo(page).inputValue()) === 'Escrito agora', 'e segue funcionando: o que se escreve fica');
+    await outraFaixa(page);
+    await escolher(page, 'Sem letra');
+    checar((await interruptores(page)) === 3 && (await botoesDoTopico(page)) === NADA, `e não passa para outra faixa — ${await botoesDoTopico(page)}`);
+  });
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'com Código único', dados: DADOS_EXTRAS }, async ({ page, checar, pedidos }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Com extras');
+    await apareceu(produto(page));
+    checar((await botoesDoTopico(page)) === SALVOS_71, `carrega os botões já salvos — ${await botoesDoTopico(page)}`);
+    checar(pedidos.some((u) => u.includes('/api/gestao/extra?codigoUnico=EMP071&tipo=musica')), 'pelo Código único da faixa, como música');
+    await campoInfo(page).fill('Info editada', { timeout: 3000 }).catch(() => {});
+    await escolherOpcao(page, 'tipo de música', 'musica', 'DUETO');
+    checar((await campoInfo(page).inputValue({ timeout: 3000 }).catch(() => null)) === 'Info editada', 'e a edição fica');
+
+    // A imagem do produto sobe com a pasta e o nome que o modal de hoje usa.
+    const subida = page.waitForRequest((r) => r.url().includes('/api/gestao/upload'), { timeout: 8000 }).then((r) => r.postData() ?? '', () => '');
+    await page.locator(`${ESCOLHIDA} input[type="file"][accept="image/*"]`).last().setInputFiles(ARQ_CAPA);
+    const corpo = await subida;
+    checar(/name="folderType"\s+materiaisMusica\b/.test(corpo), 'a imagem do botão vai para a pasta materiaisMusica');
+    checar(corpo.includes('SHOP_Artista_Teste_Com_extras_'), `com artista e título no nome — ${corpo.match(/SHOP_[^\r\n]*/)?.[0]}`);
+
+    await outraFaixa(page);
+    await escolher(page, 'Outra letra');
+    checar(await apareceu(interruptor(page, 'Shop')) && (await botoesDoTopico(page)) === NADA, `a faixa seguinte, sem Código único, não herda — ${await botoesDoTopico(page)}`);
+    await outraFaixa(page);
+    await escolher(page, 'Com extras');
+    await apareceu(produto(page));
+    checar((await botoesDoTopico(page)) === SALVOS_71, `de volta, os salvos de novo, sem a edição descartada — ${await botoesDoTopico(page)}`);
+  });
+
+  // Material lento: a resposta da EMP071 fica presa até o roteiro soltar.
+  for (const caso of ['na mesma faixa', 'faixa trocada']) {
+    let soltar;
+    const preso = new Promise((ok) => { soltar = ok; });
+    const antes = (page) => page.route('**/api/gestao/extra?codigoUnico=EMP071*', async (rota) => { await preso; await rota.fallback(); });
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: `material atrasado, ${caso}`, antes, dados: DADOS_EXTRAS }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Com extras');
+      const resposta = page.waitForResponse((r) => r.url().includes('codigoUnico=EMP071'), { timeout: 10000 }).catch(() => null);
+      if (caso === 'na mesma faixa') {
+        checar(await apareceu(page.getByText(CARREGANDO_EXTRAS)) && (await interruptores(page)) === 0,
+          `enquanto não chega, diz que está carregando e não deixa mexer (o que se escrevesse seria atropelado) — ${await interruptores(page)} botões`);
+        soltar();
+        await apareceu(produto(page));
+        checar((await botoesDoTopico(page)) === SALVOS_71 && (await page.getByText(CARREGANDO_EXTRAS).count()) === 0, 'chegou: mostra os salvos');
+      } else {
+        await outraFaixa(page);
+        await escolher(page, 'Segunda salva');
+        await apareceu(campoInfo(page));
+        soltar();
+        // Sem a resposta, o "não troca" de baixo passaria sem provar nada.
+        checar((await resposta) !== null, 'a leitura atrasada do material chegou a responder');
+        await page.waitForTimeout(800);
+        const lidos = await botoesDoTopico(page);
+        checar(lidos === JSON.stringify([null, 'Info da segunda', null]), `o material da faixa anterior não cai na de agora — ${lidos}`);
+      }
+    });
+  }
+
+  // Imagem de um botão que termina de subir depois de a pessoa já estar em outra faixa.
+  {
+    let soltar;
+    const preso = new Promise((ok) => { soltar = ok; });
+    const antes = (page) => page.route('**/api/gestao/upload', async (rota) => {
+      await preso;
+      await rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { fileUrl: 'https://drive/foto-atrasada' } }) });
+    });
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'imagem atrasada', antes, dados: DADOS_EXTRAS }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Com extras');
+      await apareceu(produto(page));
+      const chegou = page.waitForRequest((r) => r.url().includes('/api/gestao/upload'), { timeout: 8000 }).then(() => true, () => false);
+      await page.locator(`${ESCOLHIDA} input[type="file"][accept="image/*"]`).last().setInputFiles(ARQ_CAPA);
+      checar(await chegou, 'o envio da imagem começou');
+      await outraFaixa(page);
+      await escolher(page, 'Segunda salva');
+      await apareceu(campoInfo(page));
+      const resposta = page.waitForResponse((r) => r.url().includes('/api/gestao/upload'), { timeout: 8000 }).catch(() => null);
+      soltar();
+      checar((await resposta) !== null, 'a imagem atrasada chegou a responder');
+      await page.waitForTimeout(800);
+      const lidos = await botoesDoTopico(page);
+      checar(lidos === JSON.stringify([null, 'Info da segunda', null]) && (await page.getByText(CARREGANDO_EXTRAS).count()) === 0,
+        `e não mexe no material da faixa de agora — ${lidos}`);
+    });
+  }
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'material que cai', dados: DADOS_EXTRAS,
+    antes: (page) => page.route('**/api/gestao/extra?*', (rota) => rota.abort()) }, async ({ page, checar }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Com extras');
+    checar(await apareceu(interruptor(page, 'Shop')) && (await page.getByText(CARREGANDO_EXTRAS).count()) === 0 && (await botoesDoTopico(page)) === NADA,
+      'leitura que cai não prende a tela em "carregando": os botões abrem vazios, como hoje');
+  });
 
   await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'vazio de verdade' }, async ({ page, checar }) => {
     checar(await apareceu(page.getByText(VAZIO)), 'sem faixa pendente, diz que não há nenhuma pra esse artista');

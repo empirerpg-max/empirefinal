@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
 import { lerFoco } from "@/lib/focoMusica";
 import { driveImg } from "@/lib/api";
+import { emptyExtraMaterialEditorValue, fetchExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
 import { enviarParaDrive } from "@/lib/envioComProgresso";
 import type { EnvioEmAndamento } from "@/components/Beta/FaixaEnvio";
-import { MAX_PARTICIPANTES, filtrarFaixas, subirArquivosFaixa, valoresDaFaixa, type FaixaPendente } from "@/lib/gestao/faixaAlbum";
+import { MAX_PARTICIPANTES, filtrarFaixas, subirArquivosFaixa, valoresDaFaixa, type FaixaPendente, type FormularioFaixa } from "@/lib/gestao/faixaAlbum";
 
 export type EstadoFaixaAlbum = {
   artista: string;
@@ -47,6 +48,15 @@ export type EstadoFaixaAlbum = {
   escolherAudio: (f: File | null) => void;
   linkAudio: string;
   setLinkAudio: (v: string) => void;
+  letra: string;
+  setLetra: (v: string) => void;
+  /** Botões do tópico (Shop/Info/Visual); quem grava é o "publicar", depois do POST. */
+  extra: ExtraMaterialEditorValue;
+  setExtra: (v: ExtraMaterialEditorValue) => void;
+  /** Os botões já salvos da faixa ainda não chegaram: não há o que editar. */
+  carregandoExtra: boolean;
+  /** O que está preenchido, do jeito que o envio, a validação e o POST leem. */
+  formulario: FormularioFaixa;
   /** Andamento do envio; `null` quando não há envio em curso. */
   envio: EnvioEmAndamento | null;
   /** Sobe os arquivos escolhidos (quem chama é o "publicar"). */
@@ -69,6 +79,10 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
   const [capaEscolhida, setCapaEscolhida] = useState<{ arquivo: File; url: string } | null>(null);
   const [audio, setAudio] = useState<File | null>(null);
   const [linkAudio, setLinkAudio] = useState("");
+  const [letra, setLetra] = useState("");
+  // O material é de UMA visita à faixa: o envio de imagem do editor pode terminar depois de a pessoa
+  // ter saído dela, e não pode escrever na de agora. `valor` nulo: os botões salvos ainda não chegaram.
+  const [material, setMaterial] = useState<{ visita: object; valor: ExtraMaterialEditorValue | null } | null>(null);
   const [envio, setEnvio] = useState<EnvioEmAndamento | null>(null);
   const escolherCapa = (f: File | null) => setCapaEscolhida(f ? { arquivo: f, url: URL.createObjectURL(f) } : null);
   // A URL da prévia segura o arquivo na memória até ser revogada: vale só enquanto é a da vez.
@@ -83,7 +97,10 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
     escolherCapa(null);
     setAudio(null);
     setLinkAudio(f?.audioUrl ?? "");
+    setMaterial(f ? { visita: {}, valor: f.codigoUnico ? null : emptyExtraMaterialEditorValue() } : null);
     if (!f) return;
+    // A letra vai sempre no POST: sem preencher aqui, publicar apagaria a que a faixa já tem.
+    setLetra(f.letra || "");
     const v = valoresDaFaixa(f);
     setTipoSingle(v.tipoSingle);
     setTipoMusica(v.tipoMusica);
@@ -166,17 +183,35 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
       .catch((err) => console.error("Erro ao ler o foco:", err));
   }, [faixa]);
 
+  useEffect(() => {
+    if (!faixa?.codigoUnico) return;
+    // Resposta de uma faixa que já saiu da tela não pode tomar o lugar da de agora.
+    let vivo = true;
+    const receber = (valor: ExtraMaterialEditorValue) => {
+      if (vivo) setMaterial((m) => m && { ...m, valor });
+    };
+    fetchExtraMaterial(faixa.codigoUnico, "musica")
+      .then((d) => receber({ shopAtivo: d.shop.length > 0, shop: d.shop, infoAtivo: !!d.info.trim(), info: d.info, visualAtivo: d.arte.length > 0, arte: d.arte }))
+      .catch((err) => {
+        console.warn("Erro ao ler os botões do tópico:", err);
+        receber(emptyExtraMaterialEditorValue());
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [faixa]);
+  const focoTravado = faixa && focoLido?.faixa === faixa ? focoLido.pais : null;
   const capa = capaEscolhida?.arquivo ?? null;
+  const formulario: FormularioFaixa = { artista, faixa, tipoSingle, tipoMusica, participantes, letra, foco, focoTravado, capa, audio, linkAudio };
   const enviarArquivos = async () => {
     const r = await subirArquivosFaixa(
-      { artista, faixa, tipoSingle, tipoMusica, participantes, foco, focoTravado, capa, audio, linkAudio, letra: faixa?.letra ?? "" },
+      formulario,
       (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
       setEnvio,
     );
     setEnvio(null);
     return r;
   };
-  const focoTravado = faixa && focoLido?.faixa === faixa ? focoLido.pais : null;
 
   // Sem artista, quem pode ter falhado é o perfil; com artista, a tela depende só da lista.
   const erroFaixas = artista ? !!daVez?.erro : !!perfilDaVez?.erro;
@@ -219,6 +254,15 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
     escolherAudio: setAudio,
     linkAudio,
     setLinkAudio,
+    letra,
+    setLetra,
+    extra: material?.valor ?? emptyExtraMaterialEditorValue(),
+    setExtra: (valor) => {
+      const visita = material?.visita;
+      setMaterial((m) => (m && m.visita === visita ? { ...m, valor } : m));
+    },
+    carregandoExtra: material?.valor === null,
+    formulario,
     envio,
     enviarArquivos,
   };

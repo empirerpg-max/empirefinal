@@ -13,9 +13,10 @@ import { ImageIcon, Trash2 } from "lucide-react";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { Folha } from "@/components/Beta/Folha";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
+import { ExtraMaterialEditor } from "@/components/EmpirePlay/ExtraMaterial";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
 import { CamposParticipantes } from "@/components/Lancamento/beta/CamposParticipantes";
-import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, ListaOpcoes, Mensagem, Secao } from "@/components/Lancamento/beta/PecasEditor";
+import { AREA_EDITOR, BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, ListaOpcoes, Mensagem, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { rotuloFoco } from "@/lib/focoMusica";
 import { MAX_PARTICIPANTES, TIPOS_MUSICA_FAIXA, TIPOS_SINGLE_FAIXA } from "@/lib/gestao/faixaAlbum";
@@ -168,9 +169,47 @@ function Arquivos({ e }: { e: EstadoFaixaAlbum }) {
   );
 }
 
+/** Letra e botões do tópico. O editor dos botões é o mesmo de hoje, com a mesma pasta e o mesmo contexto do modal. */
+function Extras({ e }: { e: EstadoFaixaAlbum }) {
+  return (
+    <Secao titulo="Extras">
+      <div className="mx-4 min-w-0 space-y-4">
+        <div className="min-w-0 space-y-2">
+          <label htmlFor="faixa-album-letra" className={ROTULO_BLOCO}>
+            Letra
+          </label>
+          <textarea
+            id="faixa-album-letra"
+            rows={6}
+            value={e.letra}
+            onChange={(ev) => e.setLetra(ev.target.value)}
+            placeholder="Cole ou digite a letra completa..."
+            className={AREA_EDITOR}
+          />
+        </div>
+        <div className="min-w-0 space-y-2">
+          <span className={ROTULO_BLOCO}>Botões do tópico (opcional)</span>
+          {e.carregandoExtra ? (
+            <p role="status" className="break-words text-[13px] text-texto-secundario">
+              Carregando os botões do tópico…
+            </p>
+          ) : (
+            <ExtraMaterialEditor
+              value={e.extra}
+              onChange={e.setExtra}
+              folderType="materiaisMusica"
+              contexto={`${e.artista} ${e.faixa?.titulo || ""}`.trim()}
+            />
+          )}
+        </div>
+      </div>
+    </Secao>
+  );
+}
+
 type Qual = "single" | "musica" | "foco" | null;
 
-/** Passo 2: os tipos, o foco, quem participa e os arquivos da faixa escolhida. */
+/** Passo 2: os tipos, o foco, quem participa, os arquivos e os extras da faixa escolhida. */
 function Lancamento({ e }: { e: EstadoFaixaAlbum }) {
   const [aberto, setAberto] = useState<Qual>(null);
   // Chegou o foco salvo com a folha de escolher aberta: não há mais o que escolher.
@@ -220,6 +259,8 @@ function Lancamento({ e }: { e: EstadoFaixaAlbum }) {
       )}
 
       <Arquivos e={e} />
+
+      <Extras e={e} />
 
       <Folha aberto={aberto === "single"} titulo="Tipo de single" aoFechar={() => setAberto(null)} movimento="beta">
         {(fechar) => (
