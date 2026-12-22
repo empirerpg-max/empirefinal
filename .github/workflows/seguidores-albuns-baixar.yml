@@ -1,0 +1,38 @@
+name: seguidores-albuns-baixar
+
+# Baixa uma vez o Billboard 200 da planilha de álbuns para o retroativo dos seguidores.
+# Só lê a planilha; o arquivo sai como artefato para ser guardado em scripts/dados/seguidores-retro/.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - run: bun install --frozen-lockfile
+
+      - name: Baixar (credencial principal)
+        id: principal
+        continue-on-error: true
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GCP_SA_KEY }}
+        run: bun scripts/albuns-planilha-baixar.ts albuns.json.gz
+
+      - name: Baixar (credencial reserva)
+        if: steps.principal.outcome != 'success'
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+        run: bun scripts/albuns-planilha-baixar.ts albuns.json.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: albuns
+          path: albuns.json.gz
+          if-no-files-found: error

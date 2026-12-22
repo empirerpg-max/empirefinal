@@ -35,6 +35,13 @@ A mesma tela mostra a base e o fator de cada perfil. A base só soma quando o So
 3. **Passo semanal.** O cron (a cada 10 minutos) procura uma semana de chart mais nova que a marca, aplica
    uma vez e avança a marca. Semana reenviada ou mais antiga que a marca não entra de novo.
 
+**Álbuns (Billboard 200, peso 0,15).** Não ficam no D1: vêm da aba "DADOS ÁLBUNS" da planilha de álbuns.
+O passado foi baixado uma vez pela tarefa do GitHub `seguidores-albuns-baixar` (só manual) para
+`scripts/dados/seguidores-retro/albuns.json.gz` e entra no retroativo com `--albuns`. Toda semana, ao achar a
+semana nova de músicas (data D), o passo lê só o fim da aba (a partir da linha guardada no KV) e usa as
+linhas do Billboard 200 com data D. Se D ainda não estiver na planilha, espera (no máximo uma leitura por
+hora) e, 3 dias depois da data, aplica sem os álbuns; uma leitura com erro conta como espera.
+
 Com o interruptor desligado o passo semanal também não roda. Ao religar, as semanas atrasadas entram uma a
 cada 10 minutos.
 
@@ -47,9 +54,9 @@ As entradas ficam no repositório, comprimidas, em `scripts/dados/seguidores-ret
    ```bash
    E=scripts/dados/seguidores-retro
    bun scripts/seguidores-retroativo.ts --charts $E/charts.json.gz --semanas $E/semanas.json.gz \
-     --perfis $E/perfis.json.gz --social $E/social.txt.gz --previa
+     --perfis $E/perfis.json.gz --social $E/social.txt.gz --albuns $E/albuns.json.gz --previa
    bun scripts/seguidores-retroativo.ts --charts $E/charts.json.gz --semanas $E/semanas.json.gz \
-     --perfis $E/perfis.json.gz --social $E/social.txt.gz --sql base.sql
+     --perfis $E/perfis.json.gz --social $E/social.txt.gz --albuns $E/albuns.json.gz --sql base.sql
    ```
 
 2. Publicar o app e abrir o Social lendo do D1: a tabela `social_seguidores_base` é criada no primeiro acesso
@@ -90,6 +97,8 @@ Nenhum ranking ou prestígio lê seguidores.
 |---|---|---|
 | `seguidores-charts-config` | `{"ligado":true}` | o interruptor do admin |
 | `seguidores-charts-semana` | `2026-12-16` (data) | última semana de chart já contada (vazio = data mais nova da base) |
+| `seguidores-albuns-linha` | `12709` (número) | linha da aba "DADOS ÁLBUNS" onde começa a última semana lida (vazio = 12600) |
+| `seguidores-albuns-tentou` | horário em ms | última vez que procurou a semana de álbuns e ela ainda não tinha chegado |
 
 ## Apelidos (artista escrito de outro jeito)
 

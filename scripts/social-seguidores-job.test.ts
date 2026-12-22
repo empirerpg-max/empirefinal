@@ -103,7 +103,31 @@ const posts = (autor: string, n: number, likes: number, data = "2026-12-20T12:00
       )
       .run(`${autor}-${data}-${i}`, autor, JSON.stringify({ likes }), Date.parse(data));
 };
-const rodar = () => J.rodarPassoSeguidoresCharts(AGORA);
+// Planilha de álbuns falsa: por padrão só tem uma semana bem no futuro (= nenhum álbum na data, aplica sem esperar).
+type Leitor = (inicio: number) => Promise<string[][]>;
+const albumLinha = (data: string, pos: number, titulo: string, vendas: string, artista: string) => [
+  "BILLBOARD 200",
+  data,
+  String(pos),
+  titulo,
+  vendas,
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  artista,
+];
+let planilha: string[][] = [albumLinha("01/01/2099", 1, "X - Y", "1", "X")];
+let leituras: number[] = [];
+const leitor: Leitor = async (inicio) => (leituras.push(inicio), planilha);
+const rodar = (agora = AGORA, ler: Leitor = leitor) => J.rodarPassoSeguidoresCharts(agora, ler);
+beforeEach(() => {
+  planilha = [albumLinha("01/01/2099", 1, "X - Y", "1", "X")];
+  leituras = [];
+});
 
 test("chave desligada: nada, sem nenhuma consulta ao D1", async () => {
   kv.set(MARCA, "2026-12-16");
@@ -315,4 +339,58 @@ test("52 passos semanais ≈ 12 mensais", () => {
   for (let i = 0; i < 52; i++) s = passoSemanal(s, "ig", 0.02, 0.003);
   for (let i = 0; i < 12; i++) m = passoMensal(m, "ig", 0.02, 0.003);
   expect(Math.abs(s - m) / m).toBeLessThan(0.02);
+});
+
+const ALBUNS_LINHA = "seguidores-albuns-linha";
+const ALBUNS_TENTOU = "seguidores-albuns-tentou";
+
+test("álbum da mesma data entra na semana (Billboard 200) e a linha lida fica guardada", async () => {
+  await ligar();
+  base("sa5m", 1_000_000);
+  base("samantha cooper", 1_000_000);
+  semana("2026-12-23", [["Outro - Som", 100]]);
+  planilha = [
+    albumLinha("16/12/2026", 1, "Velho - Disco", "9.999", "Velho"),
+    albumLinha("23/12/2026", 1, "SA5M - Geisha", "900", "SA5M"),
+    albumLinha("23/12/2026", 2, "Samantha Cooper - eve/lilith", "100", "Samantha Cooper"),
+    albumLinha("23/12/2026", 3, "Various Artists - Trilha", "500", "Various Artists"),
+  ];
+  kv.set(ALBUNS_LINHA, "500");
+  expect(await rodar()).toEqual({ feito: "aplicado", data: "2026-12-23" });
+  expect(leituras).toEqual([500]);
+  expect(lerBase("sa5m")!).toBeGreaterThan(lerBase("samantha cooper")!);
+  expect(lerBase("various artists")).toBeUndefined();
+  expect(kv.get(ALBUNS_LINHA)).toBe("501");
+  expect(consultas).toBeLessThanOrEqual(8);
+});
+
+test("álbum ainda não lançado na planilha: espera, tenta no máximo 1× por hora e aplica sem álbum após 3 dias", async () => {
+  await ligar();
+  base("ted", 1_000_000);
+  semana("2026-12-23", [["TED - A", 100]]);
+  planilha = [albumLinha("16/12/2026", 1, "Velho - Disco", "1", "Velho")];
+  expect(await rodar()).toEqual({ feito: "nada" });
+  expect(leituras.length).toBe(1);
+  expect(kv.get(ALBUNS_TENTOU)).toBe(String(AGORA));
+  expect(await rodar(AGORA + 30 * 60_000)).toEqual({ feito: "nada" });
+  expect(leituras.length).toBe(1);
+  expect(await rodar(AGORA + 61 * 60_000)).toEqual({ feito: "nada" });
+  expect(leituras.length).toBe(2);
+  expect(lerBase("ted")).toBe(1_000_000);
+  const tresDias = Date.parse("2026-12-26T03:00:00Z");
+  expect(await rodar(tresDias)).toEqual({ feito: "aplicado", data: "2026-12-23" });
+  expect(lerBase("ted")!).toBeGreaterThan(1_000_000);
+});
+
+test("planilha de álbuns com erro conta como espera, nunca quebra o passo", async () => {
+  await ligar();
+  semana("2026-12-23", [["TED - A", 100]]);
+  const quebrado: Leitor = async () => {
+    throw new Error("Sheets fora do ar");
+  };
+  expect(await rodar(AGORA, quebrado)).toEqual({ feito: "nada" });
+  expect(await rodar(Date.parse("2026-12-26T03:00:00Z"), quebrado)).toEqual({
+    feito: "aplicado",
+    data: "2026-12-23",
+  });
 });
