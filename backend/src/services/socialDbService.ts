@@ -1076,7 +1076,7 @@ export interface PostSocialApi {
   /** Só existe quando há repost (sem repost o JSON é o mesmo da E1). Mais recente primeiro. */
   reposts?: { artista: string; rede: string; data_ms: number }[];
   /** Meta de curtidas/comentários de NPC (só quando o post pediu). O visível é calculado no cliente. */
-  npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number };
+  npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number; artista?: string };
 }
 
 export interface ComentarioSocialApi {
@@ -1154,7 +1154,7 @@ const REPOSTS_DO_POST =
 
 /** A meta de NPC do post por subconsulta na chave primária (como os reposts: nenhum pedido a mais). */
 const NPC_DO_POST =
-  "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
+  "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms, 'artista', n.artista) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
 
 function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
   if (!raw) return undefined;
@@ -1166,6 +1166,7 @@ function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
       curtidasTotal: Number(v.curtidasTotal) || 0,
       comentariosTotal: Number(v.comentariosTotal) || 0,
       geradoEmMs: Number(v.geradoEmMs) || 0,
+      artista: String(v.artista ?? ""),
     };
   } catch {
     return undefined;

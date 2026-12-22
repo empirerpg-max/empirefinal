@@ -154,7 +154,8 @@ export interface ComentarioNpcComDono {
   donoDoPost: string;
 }
 
-export async function lerComentarioNpc(comentarioId: string): Promise<ComentarioNpcComDono | null> {
+/** Comentário ainda não liberado (`libera_em_ms` no futuro) conta como inexistente. */
+export async function lerComentarioNpc(comentarioId: string, agoraMs = Date.now()): Promise<ComentarioNpcComDono | null> {
   const d = await banco();
   const r = await d
     .prepare(
@@ -162,9 +163,9 @@ export async function lerComentarioNpc(comentarioId: string): Promise<Comentario
          FROM social_comentario_npc c
          JOIN social_npc_post n ON n.post_id = c.post_id
          JOIN social_post p ON p.id = c.post_id
-        WHERE c.id = ?`,
+        WHERE c.id = ? AND c.libera_em_ms <= ?`,
     )
-    .bind(comentarioId)
+    .bind(comentarioId, agoraMs)
     .all<ComentarioNpcComDono>();
   return r.results?.[0] ?? null;
 }

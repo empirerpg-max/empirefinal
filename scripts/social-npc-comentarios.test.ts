@@ -174,3 +174,20 @@ test("contador do cartão soma a fração de NPC", () => {
   expect(comentariosExibidos({ ...base, npc: npcDoPost }, 1_000 + 2 * H)).toBe(3 + 8); // 40%
   expect(comentariosExibidos({ ...base, npc: npcDoPost }, 1_000 + 30 * H)).toBe(23);
 });
+
+test("comentário ainda não liberado responde 404 em curtir, ocultar e denunciar, como inexistente", async () => {
+  const corpo = (comentarioId: string) => ({ comentarioId, tgId: "77", curtir: true });
+  const rotas = [
+    C.curtirComentarioNpcController,
+    C.ocultarComentarioNpcController,
+    C.denunciarComentarioNpcController,
+  ];
+  for (const rota of rotas) {
+    const futuro = await rota(post("/api/social/npc/x", corpo("p-1:npc:2"), dono));
+    const nada = await rota(post("/api/social/npc/x", corpo("p-1:npc:99"), dono));
+    expect(futuro.status).toBe(404);
+    expect(await futuro.json()).toEqual(await nada.json());
+  }
+  expect(sqlite.query("SELECT oculto, denuncias FROM social_comentario_npc WHERE id = 'p-1:npc:2'").get()).toEqual({ oculto: 0, denuncias: 0 });
+  expect(sqlite.query("SELECT COUNT(*) AS n FROM social_npc_curtida").get()).toEqual({ n: 0 });
+});

@@ -169,7 +169,7 @@ test("lerPostsDoD1 devolve npc só para quem tem linha", async () => {
   const { itens } = await S.lerPostsDoD1({});
   const p1 = itens.find((p: { id: string }) => p.id === "p-1")!;
   const p2 = itens.find((p: { id: string }) => p.id === "p-2")!;
-  expect(p1.npc).toEqual({ modo: "fa_hater", curtidasTotal: expect.any(Number), comentariosTotal: expect.any(Number), geradoEmMs: 500 });
+  expect(p1.npc).toEqual({ modo: "fa_hater", curtidasTotal: expect.any(Number), comentariosTotal: expect.any(Number), geradoEmMs: 500, artista: expect.any(String) });
   expect(p2.npc).toBeUndefined();
   expect("npc" in p2).toBe(false);
 });

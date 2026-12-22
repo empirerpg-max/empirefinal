@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
 import { renderRichText } from "@/lib/richText";
 import { tempoRelativo } from "@/lib/social/feed";
+import { podeCurtirNpc } from "@/lib/social/npc/dono";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
@@ -61,6 +62,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
   // Resposta a um comentário de NPC: só vale enquanto o @ dele continuar no começo do texto.
   const respondendo = useRef<{ id: string; arroba: string } | null>(null);
   const souDonoDoPost = !!post?.telegram_id && String(post.telegram_id) === ctx.userId;
+  const curtoNpc = !!post && podeCurtirNpc(post, ctx.userId, ctx.profiles);
 
   async function carregar(id: string) {
     try {
@@ -272,7 +274,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                                 <CornerDownRight aria-hidden="true" className="size-3.5 shrink-0" /> <span>Responder</span>
                               </button>
                               {npc &&
-                                (souDonoDoPost ? (
+                                (curtoNpc ? (
                                   <button
                                     type="button"
                                     aria-label={c.curtido ? "Descurtir" : "Curtir"}

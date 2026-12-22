@@ -1,7 +1,9 @@
-// Modo claro (fase 5). Blocos: pintura, troca, anterior, dois-logins, fora-da-arvore (Task 3); folha, troca-ui, camada (Task 4).
+// Modo claro (fase 5). Blocos: pintura, troca, anterior, dois-logins, fora-da-arvore (Task 3); folha, troca-ui, camada (Task 4);
+// npc (cenas dos comentários de NPC e do admin deles).
 //   node scripts/navegador/tema.mjs                       (BASE padrão :8799)
 //   BLOCOS=pintura node scripts/navegador/tema.mjs        (um bloco só)
 import { carregarPlaywright, abrirPagina, estadoBeta, BASE_PADRAO, conferirServidorNoDist } from './comum.mjs';
+import { TELAS_NOVAS, dadosDaCena, esperarEntrada } from './cenas-beta.mjs';
 
 const BASE = BASE_PADRAO;
 const BLOCOS = (process.env.BLOCOS || '').split(',').filter(Boolean);
@@ -34,9 +36,9 @@ if (motivoServidor) {
  * (semeadas uma vez por aba, para um reload não desfazer o que o app gravou). `semJs`: bloqueia o bundle
  * (só o HTML e o script do <head> rodam — prova o que vale ANTES do React).
  */
-async function abrir({ perfil = 'jogador', versao = 'beta', modo = 'todos', claro = false, semJs = false, rota = '/notificacoes', largura = LARGURA } = {}) {
+async function abrir({ perfil = 'jogador', versao = 'beta', modo = 'todos', claro = false, semJs = false, rota = '/notificacoes', largura = LARGURA, dados } = {}) {
   for (let vez = 1; ; vez++) {
-    const r = await abrirPagina(browser, { largura, altura: 820, perfil, beta: { modo, versao }, base: BASE });
+    const r = await abrirPagina(browser, { largura, altura: 820, perfil, beta: { modo, versao }, dados, base: BASE });
     if (claro) {
       await r.ctx.addInitScript(() => {
         try {
@@ -374,6 +376,31 @@ try {
       confere(erros.length === 0, 'camada: nenhum erro de console', erros);
     } finally {
       await ctx.close();
+    }
+  }
+
+  // ───────────── comentários de NPC (e o admin deles): as cenas compartilhadas abrem nos dois temas ─────────────
+  if (quer('npc')) {
+    for (const cena of TELAS_NOVAS.filter((t) => t.nome.startsWith('social-npc') || t.nome.startsWith('admin-npcs'))) {
+      for (const claro of [true, false]) {
+        const nome = `npc: ${cena.nome} no ${claro ? 'claro' : 'escuro'}`;
+        const { page, ctx, erros } = await abrir({ perfil: 'admin', claro, dados: dadosDaCena(cena) });
+        try {
+          await page.goto(BASE + cena.url);
+          await page.waitForTimeout(2000);
+          if (cena.abrirFolha) {
+            await cena.abrirFolha(page);
+            await esperarEntrada(page);
+          }
+          const f = await foto(page);
+          confere(claro ? ehClaro(f) : ehEscuro(f), `${nome}: tema aplicado`, f);
+          confere(erros.length === 0, `${nome}: nenhum erro de console`, erros);
+        } catch (e) {
+          confere(false, `${nome}: abriu a tela`, String(e).slice(0, 200));
+        } finally {
+          await ctx.close();
+        }
+      }
     }
   }
 } finally {

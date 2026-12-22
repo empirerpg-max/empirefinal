@@ -4,6 +4,7 @@ import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { dadosDaTela } from './dados-editor-2-3.mjs';
 import { DADOS_SOCIAL } from './dados-social-4.mjs';
 import { DADOS_SOCIAL_4B } from './dados-social-4b.mjs';
+import { DADOS_SOCIAL_NPC, NPC_NOME } from './dados-social-npc.mjs';
 import { DADOS_SOCIAL_EXPLORAR } from './dados-social-explorar.mjs';
 import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
 
@@ -34,6 +35,13 @@ export async function esperarEntrada(page) {
     for (let e = d; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 1) return false;
     return true;
   }), null, { timeout: 10000 });
+}
+
+/** A folha de comentários do post b1 com o comentário de NPC (dados 'npc') já na tela. */
+async function abrirComentariosComNpc(page) {
+  await page.locator('article[data-post-id="b1"]').getByRole('button', { name: 'Comentários' }).click();
+  await page.locator('[data-comentario]').filter({ hasText: NPC_NOME }).waitFor({ timeout: 8000 });
+  await page.waitForTimeout(1200);
 }
 
 async function comCatalogoDoVideo(page, esperar = '[data-tela="novo-video"]') {
@@ -226,6 +234,20 @@ export const TELAS_NOVAS = [
   { nome: 'social-comentarios', url: '/social', dados: 'social', abrirFolha: async (page) => {
     await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Comentários' }).click();
     await page.waitForTimeout(1500);
+  } },
+  // Comentários de NPC (parte B): a folha com um comentário de NPC, o ⋯ dele e o mini-perfil.
+  { nome: 'social-npc-comentarios', url: '/social', dados: 'npc', abrirFolha: abrirComentariosComNpc },
+  { nome: 'social-npc-menu', url: '/social', dados: 'npc', abrirFolha: async (page) => {
+    await abrirComentariosComNpc(page);
+    await page.getByRole('button', { name: `Opções do comentário de ${NPC_NOME}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Denunciar' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'social-npc-perfil', url: '/social', dados: 'npc', abrirFolha: async (page) => {
+    await abrirComentariosComNpc(page);
+    await page.getByRole('button', { name: `Ver quem é ${NPC_NOME}` }).click();
+    await page.locator('[data-perfil-npc]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
   } },
   { nome: 'social-explorar', url: '/social', dados: 'explorar', abrirFolha: async (page) => {
     await page.locator('[data-explorar]').click();
@@ -460,4 +482,4 @@ export async function irPara(page, url, opcoes) {
 
 export const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 /** Os dados simulados de cada cena (o campo `dados` da cena escolhe o conjunto). */
-export const dadosDaCena = (t) => (t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+export const dadosDaCena = (t) => (t.dados === 'npc' ? DADOS_SOCIAL_NPC : t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
