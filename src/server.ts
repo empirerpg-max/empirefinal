@@ -86,6 +86,7 @@ const RUNTIME_ENV_KEYS = [
   "VAPID_PUBLIC_KEY",
   "VAPID_PRIVATE_KEY",
   "VAPID_SUBJECT",
+  "GEMINI_API_KEY",
 ] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -257,6 +258,12 @@ function injectRuntimeEnv(env: unknown): void {
   if (runtimeEnv.CATALOGO_DB && typeof runtimeEnv.CATALOGO_DB === "object") {
     (globalThis as Record<string, unknown>).__CATALOGO_DB__ = runtimeEnv.CATALOGO_DB;
   }
+
+  // AI é o binding do Workers AI, a reserva do Gemini nos comentários de NPC
+  // (backend/src/services/iaTexto.ts).
+  if (runtimeEnv.AI && typeof runtimeEnv.AI === "object") {
+    (globalThis as Record<string, unknown>).__AI__ = runtimeEnv.AI;
+  }
 }
 
 const DEFAULT_HOME_CONFIG = {
@@ -381,6 +388,16 @@ export default {
       );
       return;
     }
+    // Comentários de NPC do Social (D1 ia_fila): fila vazia custa 1 consulta por índice. Nunca lança.
+    ctx.waitUntil(
+      (async () => {
+        const { processarFilaNpc } = await import("../backend/src/services/socialNpcJob");
+        const r = await processarFilaNpc(Date.now());
+        if (r.feitos || r.falhas || r.expirados) {
+          console.log(`[scheduled] Comentários de NPC: ${r.feitos} post(s), ${r.falhas} falha(s), ${r.expirados} expirado(s).`);
+        }
+      })().catch((err) => console.error("[scheduled] Erro na fila de comentários de NPC:", err)),
+    );
     const { processarParticipacaoTV, limparPresencaTVDiaria } = await import("../backend/src/controllers/tvController");
     const { limparUsoDiaria } = await import("../backend/src/controllers/usoController");
     const {

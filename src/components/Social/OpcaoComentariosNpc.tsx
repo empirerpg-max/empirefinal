@@ -91,7 +91,6 @@ export function OpcaoComentariosNpc({ modo, onModo, perfilDeMidia, artistaMarcad
       {perfilDeMidia && !permitido && (
         <p className="text-[10px] text-muted-foreground">Escolha um artista da lista para ativar fãs e haters.</p>
       )}
-      <p className="text-[10px] text-texto-secundario">Por enquanto chegam só as curtidas; os comentários vêm depois.</p>
     </div>
   );
 }

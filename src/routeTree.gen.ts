@@ -34,6 +34,7 @@ import { Route as UsoDoAppRouteImport } from './routes/uso-do-app'
 import { Route as AcoesAlbumRouteImport } from './routes/acoes.album'
 import { Route as AcoesCinemaRouteImport } from './routes/acoes.cinema'
 import { Route as AcoesTourRouteImport } from './routes/acoes.tour'
+import { Route as AdminNpcsRouteImport } from './routes/admin.npcs'
 import { Route as AlbumIdRouteImport } from './routes/album.$id'
 import { Route as ArtistasIndexRouteImport } from './routes/artistas.index'
 import { Route as AwardsIndexRouteImport } from './routes/awards.index'
@@ -203,6 +204,11 @@ const AcoesCinemaRoute = AcoesCinemaRouteImport.update({
 const AcoesTourRoute = AcoesTourRouteImport.update({
   id: '/acoes/tour',
   path: '/acoes/tour',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminNpcsRoute = AdminNpcsRouteImport.update({
+  id: '/admin/npcs',
+  path: '/admin/npcs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AlbumIdRoute = AlbumIdRouteImport.update({
@@ -462,6 +468,7 @@ export interface FileRoutesByFullPath {
   '/acoes/album': typeof AcoesAlbumRoute
   '/acoes/cinema': typeof AcoesCinemaRoute
   '/acoes/tour': typeof AcoesTourRoute
+  '/admin/npcs': typeof AdminNpcsRoute
   '/album/$id': typeof AlbumIdRouteWithChildren
   '/awards/$nome': typeof AwardsNomeRoute
   '/empire-play/albuns': typeof EmpirePlayAlbunsRoute
@@ -532,6 +539,7 @@ export interface FileRoutesByTo {
   '/acoes/album': typeof AcoesAlbumRoute
   '/acoes/cinema': typeof AcoesCinemaRoute
   '/acoes/tour': typeof AcoesTourRoute
+  '/admin/npcs': typeof AdminNpcsRoute
   '/album/$id': typeof AlbumIdRouteWithChildren
   '/awards/$nome': typeof AwardsNomeRoute
   '/empire-play/albuns': typeof EmpirePlayAlbunsRoute
@@ -601,6 +609,7 @@ export interface FileRoutesById {
   '/acoes/album': typeof AcoesAlbumRoute
   '/acoes/cinema': typeof AcoesCinemaRoute
   '/acoes/tour': typeof AcoesTourRoute
+  '/admin/npcs': typeof AdminNpcsRoute
   '/album/$id': typeof AlbumIdRouteWithChildren
   '/awards/$nome': typeof AwardsNomeRoute
   '/empire-play/albuns': typeof EmpirePlayAlbunsRoute
@@ -675,6 +684,7 @@ export interface FileRouteTypes {
     | '/acoes/album'
     | '/acoes/cinema'
     | '/acoes/tour'
+    | '/admin/npcs'
     | '/album/$id'
     | '/awards/$nome'
     | '/empire-play/albuns'
@@ -745,6 +755,7 @@ export interface FileRouteTypes {
     | '/acoes/album'
     | '/acoes/cinema'
     | '/acoes/tour'
+    | '/admin/npcs'
     | '/album/$id'
     | '/awards/$nome'
     | '/empire-play/albuns'
@@ -813,6 +824,7 @@ export interface FileRouteTypes {
     | '/acoes/album'
     | '/acoes/cinema'
     | '/acoes/tour'
+    | '/admin/npcs'
     | '/album/$id'
     | '/awards/$nome'
     | '/empire-play/albuns'
@@ -886,6 +898,7 @@ export interface RootRouteChildren {
   AcoesAlbumRoute: typeof AcoesAlbumRoute
   AcoesCinemaRoute: typeof AcoesCinemaRoute
   AcoesTourRoute: typeof AcoesTourRoute
+  AdminNpcsRoute: typeof AdminNpcsRoute
   AlbumIdRoute: typeof AlbumIdRouteWithChildren
   AwardsNomeRoute: typeof AwardsNomeRoute
   FestivaisInscricaoRoute: typeof FestivaisInscricaoRoute
@@ -1079,6 +1092,13 @@ declare module '@tanstack/react-router' {
       path: '/acoes/tour'
       fullPath: '/acoes/tour'
       preLoaderRoute: typeof AcoesTourRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/npcs': {
+      id: '/admin/npcs'
+      path: '/admin/npcs'
+      fullPath: '/admin/npcs'
+      preLoaderRoute: typeof AdminNpcsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/album/$id': {
@@ -1563,6 +1583,7 @@ const rootRouteChildren: RootRouteChildren = {
   AcoesAlbumRoute: AcoesAlbumRoute,
   AcoesCinemaRoute: AcoesCinemaRoute,
   AcoesTourRoute: AcoesTourRoute,
+  AdminNpcsRoute: AdminNpcsRoute,
   AlbumIdRoute: AlbumIdRouteWithChildren,
   AwardsNomeRoute: AwardsNomeRoute,
   FestivaisInscricaoRoute: FestivaisInscricaoRoute,

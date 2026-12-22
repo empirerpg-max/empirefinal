@@ -1,0 +1,565 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRef, useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, EyeOff, Loader2, MoreHorizontal, Pencil, Plus, Power, RotateCcw, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { BackButton } from "@/components/BackButton";
+import { ScrollRow } from "@/components/ScrollRow";
+import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
+import { Folha } from "@/components/Beta/Folha";
+import { AvatarSocial } from "@/components/Social/beta/AvatarSocial";
+import { useIsAdmin, useJogador } from "@/hooks/useJogador";
+import { api, type NpcParaSalvar } from "@/lib/api";
+import { opcoesConsulta } from "@/lib/consultas";
+import type { ConfigNpc } from "@/lib/social/npc/engajamento";
+import type { NpcPerfil } from "@/lib/social/npc/geracao";
+import { cn } from "@/lib/utils";
+
+// Tela só do admin: o elenco de NPCs dos comentários automáticos, a fila da IA, as denúncias e a configuração
+// viva. A chave do Gemini é um secret do Worker e não aparece aqui (ver docs/social-npc.md).
+export const Route = createFileRoute("/admin/npcs")({
+  head: () => ({ meta: [{ title: "Comentários automáticos (admin) — Empire Hub" }] }),
+  component: AdminNpcsPage,
+});
+
+const ABAS = [
+  { id: "elenco", rotulo: "Elenco" },
+  { id: "fila", rotulo: "Fila da IA" },
+  { id: "denuncias", rotulo: "Denúncias" },
+  { id: "config", rotulo: "Configuração" },
+] as const;
+const FILTROS = [
+  { id: "todos", rotulo: "Todos" },
+  { id: "ativos", rotulo: "Ativos" },
+  { id: "inativos", rotulo: "Inativos" },
+] as const;
+const POR_PAGINA = 40;
+const ROTULO_STATUS: Record<string, string> = { pendente: "Pendente", processando: "Gerando", falhou: "Falhou", expirado: "Expirou", feito: "Feito" };
+const NPC_VAZIO: NpcParaSalvar = {
+  nome: "",
+  handle: "",
+  foto_url: "",
+  estilo: "",
+  escrita: 3,
+  humor: "",
+  verbosidade: 2,
+  atividade: 0.6,
+  gosto_generos: [],
+  ativo: true,
+  bio: "",
+};
+
+const BOTAO = "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold disabled:opacity-50";
+const CAMPO =
+  "mt-1 min-h-11 w-full min-w-0 rounded-xl border border-linha-controle bg-superficie-1 px-3 py-2 text-base text-foreground outline-none placeholder:text-texto-secundario focus:border-destaque";
+
+function AdminNpcsPage() {
+  const { carregado } = useJogador();
+  const isAdmin = useIsAdmin();
+  const [aba, setAba] = useState<(typeof ABAS)[number]["id"]>("elenco");
+  // NPC na folha de edição: vale para o Elenco e para as Denúncias.
+  const [editando, setEditando] = useState<NpcParaSalvar | null>(null);
+
+  // Antes de ler o login não dá para saber se é admin: não pisca o aviso.
+  if (!carregado) return <main className="flex-1" />;
+  if (!isAdmin) {
+    return (
+      <main className="flex-1 mx-auto w-full max-w-2xl px-4 pt-6 pb-20">
+        <BackButton className="min-h-11 px-1" />
+        <p className="mt-6 text-texto-secundario">Só o admin pode ver esta tela.</p>
+        <Link to="/" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-superficie-2 px-4 text-sm font-bold">
+          Ir para o Início
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex-1 mx-auto w-full max-w-2xl px-4 pt-6 pb-20">
+      <BackButton className="min-h-11 px-1" />
+      <h1 className="mt-4 break-words text-2xl font-black">Comentários automáticos</h1>
+      <Fileira itens={ABAS} atual={aba} aoEscolher={setAba} rotulo="Seções dos comentários automáticos" className="mt-3" />
+      {aba === "elenco" ? (
+        <AbaElenco aoEditar={setEditando} />
+      ) : aba === "fila" ? (
+        <AbaFila />
+      ) : aba === "denuncias" ? (
+        <AbaDenuncias aoEditar={setEditando} />
+      ) : (
+        <AbaConfig />
+      )}
+      <FolhaNpc npc={editando} aoFechar={() => setEditando(null)} />
+    </main>
+  );
+}
+
+function Fileira<T extends string>({
+  itens,
+  atual,
+  aoEscolher,
+  rotulo,
+  className,
+}: {
+  itens: readonly { id: T; rotulo: string }[];
+  atual: T;
+  aoEscolher: (id: T) => void;
+  rotulo: string;
+  className?: string;
+}) {
+  return (
+    <ScrollRow rotulo={rotulo} selecionado={atual} className={cn("-mx-4", className)}>
+      {itens.map((a, i) => (
+        <div key={a.id} data-scroll-item={a.id} className={cn("shrink-0 py-1 pr-2", i === 0 && "pl-4")}>
+          <button
+            type="button"
+            aria-pressed={a.id === atual}
+            onClick={() => aoEscolher(a.id)}
+            className={cn(
+              "min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-bold transition-colors",
+              a.id === atual ? "bg-destaque text-background" : "bg-superficie-2 text-foreground",
+            )}
+          >
+            {a.rotulo}
+          </button>
+        </div>
+      ))}
+    </ScrollRow>
+  );
+}
+
+/** Carregando e erro (com "Tentar novamente") de uma consulta; com dados, o conteúdo. */
+function Estado({ q, children }: { q: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }; children: ReactNode }) {
+  if (q.isLoading) {
+    return (
+      <div className="flex justify-center py-8">
+        <Loader2 className="size-6 animate-spin text-texto-secundario" aria-label="Carregando" />
+      </div>
+    );
+  }
+  if (q.isError) {
+    return (
+      <div className="mt-3 rounded-2xl bg-superficie-1 p-4 text-sm">
+        <p className="text-foreground">{(q.error as Error).message}</p>
+        <button type="button" onClick={() => q.refetch()} className={cn(BOTAO, "mt-2 bg-superficie-2")}>
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
+const Vazio = ({ children }: { children: ReactNode }) => <p className="py-8 text-center text-sm text-texto-secundario">{children}</p>;
+
+const useElenco = () =>
+  useQuery({ queryKey: ["admin-npc", "elenco"], queryFn: async () => (await api.npcElenco()).npcs, ...opcoesConsulta("social") });
+
+function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
+  const qc = useQueryClient();
+  const q = useElenco();
+  const [filtro, setFiltro] = useState<(typeof FILTROS)[number]["id"]>("todos");
+  const [busca, setBusca] = useState("");
+  const [quantos, setQuantos] = useState(POR_PAGINA);
+  const [menuDe, setMenuDe] = useState<NpcPerfil | null>(null);
+  const [confirmaLote, setConfirmaLote] = useState(false);
+  const [confirmaAtivar, setConfirmaAtivar] = useState(false);
+  const recarregar = () => qc.invalidateQueries({ queryKey: ["admin-npc", "elenco"] });
+  const erro = (e: Error) => toast.error(e.message);
+
+  const ativar = useMutation({ mutationFn: (n: NpcPerfil) => api.npcAtivar(n.id, !n.ativo), onSuccess: recarregar, onError: erro });
+  const ativarTodos = useMutation({
+    mutationFn: () => api.npcAtivarTodos(),
+    onSuccess: (r) => {
+      toast.success(`${r.ativados} NPCs ativados.`);
+      void recarregar();
+    },
+    onError: erro,
+  });
+  const gerar = useMutation({
+    mutationFn: () => api.npcGerarLote(),
+    onSuccess: (r) => {
+      toast.success(`${r.criados} NPCs criados, ${r.rejeitados} recusados.`);
+      void recarregar();
+    },
+    onError: erro,
+  });
+
+  const todos = q.data ?? [];
+  const alvo = busca.trim().toLowerCase();
+  const inativos = todos.filter((n) => !n.ativo).length;
+  const lista = todos.filter(
+    (n) => (filtro === "todos" || n.ativo === (filtro === "ativos")) && (!alvo || `${n.nome} ${n.handle}`.toLowerCase().includes(alvo)),
+  );
+  const acoes: AcaoMenu[] = menuDe
+    ? [
+        { id: "editar", rotulo: "Editar", icone: Pencil, aoEscolher: () => aoEditar(menuDe) },
+        { id: "ativar", rotulo: menuDe.ativo ? "Desativar" : "Ativar", icone: Power, destrutiva: menuDe.ativo, aoEscolher: () => ativar.mutate(menuDe) },
+      ]
+    : [];
+
+  return (
+    <section className="mt-3">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={gerar.isPending} onClick={() => setConfirmaLote(true)} className={cn(BOTAO, "bg-destaque text-background")}>
+          {gerar.isPending ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Sparkles className="size-4 shrink-0" />}
+          <span className="truncate">Gerar lote de 25</span>
+        </button>
+        <button type="button" onClick={() => aoEditar(NPC_VAZIO)} className={cn(BOTAO, "bg-superficie-2")}>
+          <Plus className="size-4 shrink-0" />
+          <span className="truncate">Novo NPC</span>
+        </button>
+        {inativos > 0 && (
+          <button type="button" disabled={ativarTodos.isPending} onClick={() => setConfirmaAtivar(true)} className={cn(BOTAO, "bg-superficie-2")}>
+            {ativarTodos.isPending ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Power className="size-4 shrink-0" />}
+            <span className="truncate">Ativar todos</span>
+          </button>
+        )}
+      </div>
+      <Estado q={q}>
+        <p className="mt-3 text-xs text-texto-secundario">
+          {todos.filter((n) => n.ativo).length} ativos de {todos.length}
+        </p>
+        <input
+          type="search"
+          value={busca}
+          onChange={(e) => {
+            setBusca(e.target.value);
+            setQuantos(POR_PAGINA);
+          }}
+          aria-label="Buscar NPC por nome ou @"
+          placeholder="Buscar por nome ou @"
+          className={CAMPO}
+        />
+        <Fileira itens={FILTROS} atual={filtro} aoEscolher={setFiltro} rotulo="Filtrar NPCs" className="mt-2" />
+        {lista.length === 0 && <Vazio>Nenhum NPC aqui.</Vazio>}
+        <ul className="mt-2 space-y-2">
+          {lista.slice(0, quantos).map((n) => (
+            <li key={n.id} data-npc="" className="flex min-w-0 items-start gap-3 rounded-2xl bg-superficie-1 p-3">
+              <AvatarSocial nome={n.nome} foto={n.foto_url} className="size-10" />
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-bold">
+                  {n.nome} <span className="text-xs text-texto-secundario">{n.handle}</span>
+                </p>
+                <p className="line-clamp-2 break-words text-xs text-texto-secundario">{n.estilo || "Sem estilo definido."}</p>
+                {!n.ativo && <span className="mt-1 inline-block rounded-full bg-superficie-2 px-2 py-0.5 text-[11px] font-bold">Inativo</span>}
+              </div>
+              <button
+                type="button"
+                aria-label={`Mais opções de ${n.nome}`}
+                onClick={() => setMenuDe(n)}
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-superficie-2 px-1"
+              >
+                <MoreHorizontal className="size-5 shrink-0" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {lista.length > quantos && (
+          <button type="button" onClick={() => setQuantos(quantos + POR_PAGINA)} className={cn(BOTAO, "mx-auto mt-3 flex bg-superficie-2")}>
+            <span className="truncate">Carregar mais</span>
+          </button>
+        )}
+      </Estado>
+      <ActionSheet aberto={!!menuDe} titulo={menuDe?.nome} acoes={acoes} aoFechar={() => setMenuDe(null)} />
+      <ActionSheet
+        aberto={confirmaLote}
+        titulo="Gerar 25 inativos? Usa 3 chamadas."
+        acoes={[{ id: "gerar", rotulo: "Gerar", icone: Sparkles, aoEscolher: () => gerar.mutate() }]}
+        aoFechar={() => setConfirmaLote(false)}
+      />
+      <ActionSheet
+        aberto={confirmaAtivar}
+        titulo={inativos === 1 ? "Ativar o NPC inativo?" : `Ativar os ${inativos} inativos?`}
+        acoes={[{ id: "ativar-todos", rotulo: "Ativar todos", icone: Power, aoEscolher: () => ativarTodos.mutate() }]}
+        aoFechar={() => setConfirmaAtivar(false)}
+      />
+    </section>
+  );
+}
+
+function FolhaNpc({ npc: aberto, aoFechar }: { npc: NpcParaSalvar | null; aoFechar: () => void }) {
+  // Guarda o último: na saída da folha o formulário não some antes da animação acabar.
+  const ultimo = useRef<NpcParaSalvar | null>(null);
+  if (aberto) ultimo.current = aberto;
+  const npc = aberto ?? ultimo.current;
+  return (
+    <Folha aberto={!!aberto} titulo={npc?.id ? "Editar NPC" : "Novo NPC"} aoFechar={aoFechar} movimento="beta">
+      {(fechar) => npc && <FormNpc key={npc.id ?? "novo"} inicial={npc} aoSalvar={() => fechar()} />}
+    </Folha>
+  );
+}
+
+function FormNpc({ inicial, aoSalvar }: { inicial: NpcParaSalvar; aoSalvar: () => void }) {
+  const qc = useQueryClient();
+  const [n, setN] = useState(inicial);
+  const [generos, setGeneros] = useState(inicial.gosto_generos.join(", "));
+  const muda = (m: Partial<NpcParaSalvar>) => setN((v) => ({ ...v, ...m }));
+  const salvar = useMutation({
+    mutationFn: () => api.npcSalvar({ ...n, gosto_generos: generos.split(",").map((g) => g.trim()).filter(Boolean) }),
+    onSuccess: () => {
+      toast.success("NPC salvo.");
+      void qc.invalidateQueries({ queryKey: ["admin-npc", "elenco"] });
+      aoSalvar();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const textos: [keyof NpcParaSalvar & ("nome" | "handle" | "foto_url" | "humor"), string][] = [
+    ["nome", "Nome"],
+    ["handle", "@"],
+    ["foto_url", "Foto (endereço https)"],
+    ["humor", "Humor"],
+  ];
+  const escolhas: [keyof NpcParaSalvar & ("escrita" | "verbosidade"), string, number][] = [
+    ["escrita", "Escrita (1 erra muito, 5 escreve muito bem)", 5],
+    ["verbosidade", "Tamanho do comentário (1 curto, 3 longo)", 3],
+  ];
+
+  return (
+    <form
+      className="space-y-3 pb-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        salvar.mutate();
+      }}
+    >
+      {textos.map(([campo, rotulo]) => (
+        <label key={campo} className="block text-xs font-bold text-texto-secundario">
+          {rotulo}
+          <input value={n[campo]} onChange={(e) => muda({ [campo]: e.target.value })} autoCapitalize="none" className={CAMPO} />
+        </label>
+      ))}
+      <label className="block text-xs font-bold text-texto-secundario">
+        Estilo (uma linha; é o que vai para a IA)
+        <textarea value={n.estilo} onChange={(e) => muda({ estilo: e.target.value })} rows={2} maxLength={200} className={CAMPO} />
+      </label>
+      <label className="block text-xs font-bold text-texto-secundario">
+        Bio (aparece no mini-perfil)
+        <textarea value={n.bio} onChange={(e) => muda({ bio: e.target.value })} rows={2} maxLength={300} className={CAMPO} />
+      </label>
+      {escolhas.map(([campo, rotulo, max]) => (
+        <label key={campo} className="block text-xs font-bold text-texto-secundario">
+          {rotulo}
+          <select value={n[campo]} onChange={(e) => muda({ [campo]: Number(e.target.value) })} className={CAMPO}>
+            {Array.from({ length: max }, (_, i) => (
+              <option key={i + 1} value={i + 1}>
+                {i + 1}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+      <label className="block text-xs font-bold text-texto-secundario">
+        Atividade (de 0,2 a 1)
+        <input type="number" min={0.2} max={1} step={0.01} value={n.atividade} onChange={(e) => muda({ atividade: Number(e.target.value) })} className={CAMPO} />
+      </label>
+      <label className="block text-xs font-bold text-texto-secundario">
+        Gêneros que ouve (separados por vírgula)
+        <input value={generos} onChange={(e) => setGeneros(e.target.value)} className={CAMPO} />
+      </label>
+      <button type="submit" disabled={salvar.isPending} className={cn(BOTAO, "flex w-full bg-destaque text-background")}>
+        {salvar.isPending && <Loader2 className="size-4 shrink-0 animate-spin" />}
+        <span className="truncate">Salvar NPC</span>
+      </button>
+    </form>
+  );
+}
+
+function AbaFila() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["admin-npc", "fila"], queryFn: () => api.npcFila(), ...opcoesConsulta("aoVivo") });
+  const reprocessar = useMutation({
+    mutationFn: (id: string) => api.npcReprocessar(id),
+    onSuccess: () => {
+      toast.success("Voltou para a fila.");
+      void qc.invalidateQueries({ queryKey: ["admin-npc", "fila"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const d = q.data;
+
+  return (
+    <section className="mt-3">
+      <Estado q={q}>
+        {d && (
+          <>
+            <div className="rounded-2xl bg-superficie-1 p-4">
+              <p className="text-sm font-bold">
+                Chamadas de IA hoje: {d.chamadasHoje} de {d.chamadasDiaMax}
+              </p>
+              <p className="mt-1 break-words text-xs text-texto-secundario">
+                {Object.entries(d.contagem)
+                  .map(([s, n]) => `${ROTULO_STATUS[s] ?? s}: ${n}`)
+                  .join(" · ") || "A fila está vazia."}
+              </p>
+            </div>
+            {d.itens.length === 0 && <Vazio>Nada pendente nem com falha.</Vazio>}
+            <ul className="mt-2 space-y-2">
+              {d.itens.map((i) => (
+                <li key={i.id} className="min-w-0 rounded-2xl bg-superficie-1 p-3">
+                  <p className="break-words text-sm font-bold">
+                    {i.tipo === "post" ? "Comentários de um post" : "Tréplica"} ·{" "}
+                    {/* O vermelho fica no ícone: em texto pequeno sobre o cartão claro ele não passa em 4,5:1. */}
+                    {i.status === "falhou" && <AlertTriangle className="mr-1 inline size-4 shrink-0 text-queda" aria-hidden="true" />}
+                    <span className={i.status === "falhou" ? "text-foreground" : "text-texto-secundario"}>{ROTULO_STATUS[i.status] ?? i.status}</span>
+                  </p>
+                  <p className="break-all text-xs text-texto-secundario">
+                    {i.id} · {i.tentativas} tentativas
+                  </p>
+                  {(i.status === "falhou" || i.status === "expirado") && (
+                    <button type="button" disabled={reprocessar.isPending} onClick={() => reprocessar.mutate(i.id)} className={cn(BOTAO, "mt-2 bg-superficie-2")}>
+                      <RotateCcw className="size-4 shrink-0" />
+                      <span className="truncate">Reprocessar</span>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Estado>
+    </section>
+  );
+}
+
+function AbaDenuncias({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
+  const q = useQuery({ queryKey: ["admin-npc", "denuncias"], queryFn: async () => (await api.npcDenuncias()).denuncias, ...opcoesConsulta("aoVivo") });
+  const elenco = useElenco();
+  const { jogador } = useJogador();
+  const qc = useQueryClient();
+  const [menuDe, setMenuDe] = useState<{ id: string; nome: string } | null>(null);
+  const ocultar = useMutation({
+    mutationFn: async (id: string) => {
+      const r = await api.ocultarComentarioNpc(id, String(jogador?.id ?? ""));
+      if (!(r as { ok?: boolean }).ok) throw new Error("Não deu para ocultar. Tente de novo.");
+    },
+    onSuccess: () => {
+      toast.success("Comentário ocultado.");
+      void qc.invalidateQueries({ queryKey: ["admin-npc", "denuncias"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <section className="mt-3">
+      <Estado q={q}>
+        {q.data?.length === 0 && <Vazio>Nenhuma denúncia.</Vazio>}
+        <ul className="space-y-2">
+          {q.data?.map((c) => {
+            const npc = elenco.data?.find((n) => n.id === c.npcId);
+            return (
+              <li key={c.id} className="min-w-0 rounded-2xl bg-superficie-1 p-3">
+                <div className="flex min-w-0 items-start gap-2">
+                  <p className="min-w-0 flex-1 break-words text-sm font-bold">
+                    {c.nome}{" "}
+                    <span className="text-xs text-texto-secundario">
+                      {c.denuncias === 1 ? "1 denúncia" : `${c.denuncias} denúncias`}
+                      {c.oculto ? " · oculto" : ""}
+                    </span>
+                  </p>
+                  {!c.oculto && (
+                    <button
+                      type="button"
+                      aria-label={`Opções da denúncia de ${c.nome}`}
+                      onClick={() => setMenuDe(c)}
+                      className="grid size-11 shrink-0 place-items-center rounded-full bg-superficie-2 px-1"
+                    >
+                      <MoreHorizontal className="size-5 shrink-0" />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.texto}</p>
+                {npc && (
+                  <button type="button" onClick={() => aoEditar(npc)} className={cn(BOTAO, "mt-2 bg-superficie-2")}>
+                    <Pencil className="size-4 shrink-0" />
+                    <span className="truncate">Editar NPC</span>
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Estado>
+      <ActionSheet
+        aberto={!!menuDe}
+        titulo={menuDe ? `Comentário de ${menuDe.nome}` : undefined}
+        acoes={menuDe ? [{ id: "ocultar", rotulo: "Ocultar", icone: EyeOff, destrutiva: true, aoEscolher: () => ocultar.mutate(menuDe.id) }] : []}
+        aoFechar={() => setMenuDe(null)}
+      />
+    </section>
+  );
+}
+
+function AbaConfig() {
+  const q = useQuery({ queryKey: ["admin-npc", "config"], queryFn: async () => (await api.npcConfig()).config, ...opcoesConsulta("aoVivo") });
+  return (
+    <section className="mt-3">
+      <Estado q={q}>{q.data && <FormConfig config={q.data} />}</Estado>
+    </section>
+  );
+}
+
+function FormConfig({ config }: { config: ConfigNpc }) {
+  const qc = useQueryClient();
+  const [chamadas, setChamadas] = useState(String(config.chamadasDiaMax));
+  const [porRodada, setPorRodada] = useState(String(config.postsPorRodada));
+  const [prob, setProb] = useState(String(Math.round(config.probTreplica * 100)));
+  const [modelo, setModelo] = useState(config.modelo);
+  const salvar = useMutation({
+    mutationFn: (mudanca: Partial<ConfigNpc>) => api.npcSalvarConfig(mudanca),
+    onSuccess: (r) => {
+      qc.setQueryData(["admin-npc", "config"], r.config);
+      toast.success("Configuração salva.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const numeros: [string, string, (v: string) => void][] = [
+    ["Chamadas de IA por dia (máximo)", chamadas, setChamadas],
+    ["Posts gerados a cada 10 minutos (o cron faz no máximo 2)", porRodada, setPorRodada],
+    ["Chance de tréplica (%)", prob, setProb],
+  ];
+
+  return (
+    <>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={config.ligado}
+        disabled={salvar.isPending}
+        onClick={() => salvar.mutate({ ligado: !config.ligado })}
+        className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-linha-controle bg-superficie-1 px-4 py-3 text-left disabled:opacity-50"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">{config.ligado ? "Ligado" : "Desligado"}</span>
+          <span className="block break-words text-xs text-texto-secundario">Vale para posts novos. A chave da IA é configurada fora do app.</span>
+        </span>
+        <Power className={cn("size-6 shrink-0", config.ligado ? "text-alta" : "text-texto-secundario")} aria-hidden="true" />
+      </button>
+      <form
+        className="mt-4 space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          salvar.mutate({
+            chamadasDiaMax: Number(chamadas),
+            postsPorRodada: Number(porRodada),
+            probTreplica: Number(prob) / 100,
+            modelo: modelo.trim(),
+          });
+        }}
+      >
+        {numeros.map(([rotulo, valor, mudar]) => (
+          <label key={rotulo} className="block text-xs font-bold text-texto-secundario">
+            {rotulo}
+            <input type="number" inputMode="numeric" min={0} value={valor} onChange={(e) => mudar(e.target.value)} className={CAMPO} />
+          </label>
+        ))}
+        <label className="block text-xs font-bold text-texto-secundario">
+          Modelo do Gemini
+          <input value={modelo} onChange={(e) => setModelo(e.target.value)} autoCapitalize="none" autoCorrect="off" className={CAMPO} />
+        </label>
+        <button type="submit" disabled={salvar.isPending} className={cn(BOTAO, "flex w-full bg-destaque text-background")}>
+          {salvar.isPending && <Loader2 className="size-4 shrink-0 animate-spin" />}
+          <span className="truncate">Salvar configuração</span>
+        </button>
+      </form>
+    </>
+  );
+}

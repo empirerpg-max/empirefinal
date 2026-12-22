@@ -40,6 +40,11 @@ export function curtidasExibidas(p: Pick<Post, "analytics" | "npc">, agoraMs: nu
   return p.npc ? reais + curtidasNpcVisiveis(p.npc.curtidasTotal, p.npc.geradoEmMs, agoraMs) : reais;
 }
 
+/** Comentários no cartão: os reais mais os de NPC da agenda já liberados (os mesmos que a lista mostra). */
+export function comentariosExibidos(p: Pick<Post, "analytics" | "npc">, agoraMs: number): number {
+  return p.analytics.comments + (p.npc?.liberacoes ?? []).filter((t) => t <= agoraMs).length;
+}
+
 export type QuemCurtiu = {
   /** Jogadores que dá para nomear, na ordem em que curtiram; um jogador aparece uma vez só. */
   nomes: { artista: string; handle: string }[];

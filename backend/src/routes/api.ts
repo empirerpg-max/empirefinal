@@ -176,6 +176,13 @@ import {
   betaConfigGetController,
   betaConfigPostController,
 } from "../controllers/betaController";
+import {
+  adminNpcElencoController,
+  adminNpcFilaController,
+  adminNpcReprocessarController,
+  adminNpcDenunciasController,
+  adminNpcConfigController,
+} from "../controllers/adminNpcController";
 import { registrarUsoController, resumoUsoController } from "../controllers/usoController";
 import { registroAlbumFaixasAdminController } from "../controllers/registroAlbumFaixasAdminController";
 import {
@@ -400,6 +407,9 @@ import {
   getSocialComentariosController,
   comentarSocialPostController,
   editSocialCommentController,
+  ocultarComentarioNpcController,
+  denunciarComentarioNpcController,
+  curtirComentarioNpcController,
   editSocialPostController,
   deleteSocialPostController,
   getSocialPerfisController,
@@ -690,6 +700,14 @@ async function despacharApi(
     "/api/social/comentarios",
     "/api/social/comentar",
     "/api/social/comentario/editar",
+    "/api/social/npc/ocultar",
+    "/api/social/npc/denunciar",
+    "/api/social/npc/curtir",
+    "/api/admin/npc/elenco",
+    "/api/admin/npc/fila",
+    "/api/admin/npc/fila/reprocessar",
+    "/api/admin/npc/denuncias",
+    "/api/admin/npc/config",
     "/api/ponto",
     "/api/ponto/salvar",
     "/api/ponto/distribuir-aleatorio",
@@ -1521,6 +1539,23 @@ async function despacharApi(
       );
     }
     response = await editSocialCommentController(request);
+  } else if (
+    url.pathname === "/api/social/npc/ocultar" ||
+    url.pathname === "/api/social/npc/denunciar" ||
+    url.pathname === "/api/social/npc/curtir"
+  ) {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: `Use POST para ${url.pathname}.` }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    const acao = url.pathname.endsWith("/ocultar")
+      ? ocultarComentarioNpcController
+      : url.pathname.endsWith("/denunciar")
+        ? denunciarComentarioNpcController
+        : curtirComentarioNpcController;
+    response = await acao(request);
   } else if (url.pathname === "/api/tv/red-carpet") {
     response =
       request.method === "GET"
@@ -2004,6 +2039,17 @@ async function despacharApi(
         headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
       });
     }
+    // Comentários automáticos (admin): cada controller confere o método e se é admin.
+  } else if (url.pathname === "/api/admin/npc/elenco") {
+    response = await adminNpcElencoController(request);
+  } else if (url.pathname === "/api/admin/npc/fila") {
+    response = await adminNpcFilaController(request);
+  } else if (url.pathname === "/api/admin/npc/fila/reprocessar") {
+    response = await adminNpcReprocessarController(request);
+  } else if (url.pathname === "/api/admin/npc/denuncias") {
+    response = await adminNpcDenunciasController(request);
+  } else if (url.pathname === "/api/admin/npc/config") {
+    response = await adminNpcConfigController(request);
   } else if (url.pathname === "/api/tv/kick-hls") {
     response = await kickHlsTesteController(request);
   } else if (url.pathname === "/api/tv/evento-admin") {

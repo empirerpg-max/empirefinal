@@ -1,17 +1,22 @@
 // Comentários de um post (folha por cima do feed). Mesmas chamadas da tela antiga: listar, comentar como o artista do
-// "Interagindo como" (com o @ dele na rede do post) e editar o próprio comentário.
+// "Interagindo como" (com o @ dele na rede do post) e editar o próprio comentário. Os comentários de NPC (perfis
+// inventados) vêm na mesma lista: tocar no autor abre o mini-perfil; ⋯ oculta (dono do post) ou denuncia.
 import { useEffect, useRef, useState } from "react";
-import { CornerDownRight, Pencil, Send } from "lucide-react";
+import { CornerDownRight, EyeOff, Flag, Heart, MoreHorizontal, Pencil, Send } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Folha } from "@/components/Beta/Folha";
+import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
+import { comentariosExibidos } from "@/lib/social/cartao";
 import { api } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
 import { renderRichText } from "@/lib/richText";
 import { tempoRelativo } from "@/lib/social/feed";
+import { podeCurtirNpc } from "@/lib/social/npc/dono";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
+import { FolhaPerfilNpc, type PerfilNpc } from "./FolhaPerfilNpc";
 import { atualizarPostNoCache, perfilNaRede, type ContextoSocial } from "./contexto";
 import { invalidarPerfis, type PerfilSocialApi } from "@/lib/social/perfil";
 
@@ -24,7 +29,19 @@ export function arrobaDoComentario(autor: string, perfis: PerfilSocialApi[]): st
   return `@${(perfil?.handle ?? a.replace(/\s+/g, "")).replace(/^@/, "")}`;
 }
 
-type Comentario = { autor: string; texto: string; data?: string; telegram_id?: string; rowIndex?: number; avatar?: string };
+type Comentario = {
+  autor: string;
+  texto: string;
+  data?: string;
+  telegram_id?: string;
+  rowIndex?: number;
+  avatar?: string;
+  // Só nos de NPC:
+  id?: string;
+  npc?: { id: string; handle: string; foto: string; bio: string };
+  curtidasNpc?: number;
+  curtido?: boolean;
+};
 
 export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Post | null; ctx: ContextoSocial; aoFechar: () => void }) {
   // Guarda o último post: na saída da folha o conteúdo não some antes da animação acabar.
@@ -40,11 +57,17 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
   const [editando, setEditando] = useState<number | null>(null);
   const [textoEdicao, setTextoEdicao] = useState("");
   const idDoPost = postAberto?.id;
+  const [menu, setMenu] = useState<Comentario | null>(null);
+  const [perfilNpc, setPerfilNpc] = useState<PerfilNpc | null>(null);
+  // Resposta a um comentário de NPC: só vale enquanto o @ dele continuar no começo do texto.
+  const respondendo = useRef<{ id: string; arroba: string } | null>(null);
+  const souDonoDoPost = !!post?.telegram_id && String(post.telegram_id) === ctx.userId;
+  const curtoNpc = !!post && podeCurtirNpc(post, ctx.userId, ctx.profiles);
 
   async function carregar(id: string) {
     try {
       setErro(false);
-      setComentarios((await (api as any).listarComentariosSocial(id)) as Comentario[]);
+      setComentarios((await (api as any).listarComentariosSocial(id, true)) as Comentario[]);
     } catch {
       setErro(true);
       setComentarios([]);
@@ -54,6 +77,9 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
     setComentarios(null);
     setNovo("");
     setEditando(null);
+    setMenu(null);
+    setPerfilNpc(null);
+    respondendo.current = null;
     if (idDoPost) void carregar(idDoPost);
   }, [idDoPost]);
 
@@ -63,10 +89,13 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
     try {
       // O @ do meu artista NA REDE do post (ex.: o do Instagram se o post é do Instagram); sem perfil nessa rede, o nome.
       const perfil = perfilNaRede(ctx.profiles, ctx.ativo.nome, post.tipo);
-      const res = await (api as any).comentarPostSocial({ postId: post.id, autor: perfil?.handle || ctx.ativo.nome, texto: novo }, ctx.myTgId);
+      const alvo = respondendo.current;
+      const respondeA = alvo && novo.trim().startsWith(alvo.arroba) ? alvo.id : undefined;
+      const res = await (api as any).comentarPostSocial({ postId: post.id, autor: perfil?.handle || ctx.ativo.nome, texto: novo, respondeA }, ctx.myTgId);
       if (res?.ok) {
         haptic.success();
         setNovo("");
+        respondendo.current = null;
         void carregar(post.id);
         invalidarPerfis(qc); // a resposta e o contador do perfil aparecem na hora
         atualizarPostNoCache(qc, post.id, (p) => ({ ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } }));
@@ -97,9 +126,53 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
     }
   }
 
-  const nComentarios = post ? Math.max(post.analytics.comments, comentarios?.length ?? 0) : 0;
+  const mudarComentario = (id: string, muda: Partial<Comentario>) => setComentarios((l) => l?.map((c) => (c.id === id ? { ...c, ...muda } : c)) ?? l);
+
+  async function curtirNpc(c: Comentario) {
+    const curtir = !c.curtido;
+    haptic.selection();
+    mudarComentario(c.id!, { curtido: curtir });
+    try {
+      const res = await (api as any).curtirComentarioNpc(c.id, curtir, ctx.userId);
+      if (!res?.ok) throw new Error("recusado");
+    } catch {
+      mudarComentario(c.id!, { curtido: !curtir });
+      toast.error("Não deu para curtir. Tente de novo.");
+    }
+  }
+
+  async function ocultar(c: Comentario) {
+    try {
+      const res = await (api as any).ocultarComentarioNpc(c.id, ctx.userId);
+      if (!res?.ok) throw new Error("recusado");
+      setComentarios((l) => l?.filter((x) => x.id !== c.id) ?? l);
+      toast.success("Comentário ocultado deste post.");
+    } catch {
+      toast.error("Não deu para ocultar. Tente de novo.");
+    }
+  }
+
+  async function denunciar(c: Comentario) {
+    try {
+      const res = await (api as any).denunciarComentarioNpc(c.id, ctx.userId);
+      if (!res?.ok) throw new Error("recusado");
+      toast.success("Denúncia enviada. Obrigado.");
+    } catch {
+      toast.error("Não deu para denunciar. Tente de novo.");
+    }
+  }
+
+  const acoesDoMenu: AcaoMenu[] = menu
+    ? [
+        ...(souDonoDoPost ? [{ id: "ocultar", rotulo: "Ocultar", icone: EyeOff, aoEscolher: () => void ocultar(menu) }] : []),
+        { id: "denunciar", rotulo: "Denunciar", icone: Flag, destrutiva: true, aoEscolher: () => void denunciar(menu) },
+      ]
+    : [];
+
+  const nComentarios = !post ? 0 : comentarios ? Math.max(post.analytics.comments, comentarios.length) : comentariosExibidos(post, Date.now());
 
   return (
+    <>
     <Folha aberto={!!postAberto} titulo={`Comentários · ${nComentarios}`} aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[78dvh]">
       {(fechar) =>
         post && (
@@ -130,13 +203,39 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
               ) : (
                 comentarios.map((c, i) => {
                   const ms = c.data ? new Date(c.data).getTime() : NaN;
+                  const npc = c.npc;
+                  const abrirNpc = npc ? () => setPerfilNpc({ nome: c.autor, handle: npc.handle, foto: npc.foto, bio: npc.bio }) : undefined;
+                  const curtidas = (c.curtidasNpc ?? 0) + (c.curtido ? 1 : 0);
                   return (
-                    <div key={c.rowIndex ?? i} data-comentario="" className="flex min-w-0 gap-3 border-t border-linha py-3 first:border-t-0">
-                      <span data-comentario-avatar="" className="shrink-0">
-                        <AvatarSocial nome={c.autor} foto={c.avatar} canto className="size-[42px]" />
-                      </span>
+                    <div key={c.id ?? c.rowIndex ?? i} data-comentario="" className="flex min-w-0 gap-3 border-t border-linha py-3 first:border-t-0">
+                      {abrirNpc ? (
+                        <button type="button" data-comentario-avatar="" aria-label={`Ver quem é ${c.autor}`} onClick={abrirNpc} className={`-my-px -mr-0.5 grid size-11 shrink-0 place-items-center self-start ${CLASSE_TOQUE}`}>
+                          <AvatarSocial nome={c.autor} foto={c.avatar} canto className="size-[42px]" />
+                        </button>
+                      ) : (
+                        <span data-comentario-avatar="" className="shrink-0">
+                          <AvatarSocial nome={c.autor} foto={c.avatar} canto className="size-[42px]" />
+                        </span>
+                      )}
                       <div className="min-w-0 flex-1">
-                        <p data-comentario-nome="" className="break-words text-[13px] font-extrabold leading-tight text-foreground">{c.autor}</p>
+                        {npc ? (
+                          <div className="flex min-w-0 items-start gap-1">
+                            <button type="button" data-comentario-nome="" onClick={abrirNpc} className={`-mt-2 flex min-h-11 min-w-0 flex-1 flex-wrap content-center items-baseline gap-x-1 px-1 text-left ${CLASSE_TOQUE}`}>
+                              <span className="break-words text-[13px] font-extrabold leading-tight text-foreground">{c.autor}</span>
+                              <span className="break-all text-[12px] font-bold text-texto-secundario">@{npc.handle.replace(/^@/, "")}</span>
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Opções do comentário de ${c.autor}`}
+                              onClick={() => setMenu(c)}
+                              className={`-mt-2 grid size-11 shrink-0 place-items-center text-texto-secundario ${CLASSE_TOQUE}`}
+                            >
+                              <MoreHorizontal aria-hidden="true" className="size-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <p data-comentario-nome="" className="break-words text-[13px] font-extrabold leading-tight text-foreground">{c.autor}</p>
+                        )}
                         {editando !== null && editando === c.rowIndex ? (
                           <div className="mt-1.5">
                             <textarea
@@ -165,13 +264,34 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                                 data-responder=""
                                 onClick={() => {
                                   haptic.selection();
-                                  setNovo(`${arrobaDoComentario(c.autor, ctx.profiles as PerfilSocialApi[])} `);
+                                  const arroba = npc ? `@${npc.handle.replace(/^@/, "")}` : arrobaDoComentario(c.autor, ctx.profiles as PerfilSocialApi[]);
+                                  respondendo.current = npc && c.id ? { id: c.id, arroba } : null;
+                                  setNovo(`${arroba} `);
                                   campoRef.current?.focus();
                                 }}
                                 className={`relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] bg-superficie-2 px-2.5 text-[12px] font-extrabold text-foreground ${CLASSE_TOQUE} after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-full after:min-w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']`}
                               >
                                 <CornerDownRight aria-hidden="true" className="size-3.5 shrink-0" /> <span>Responder</span>
                               </button>
+                              {npc &&
+                                (curtoNpc ? (
+                                  <button
+                                    type="button"
+                                    aria-label={c.curtido ? "Descurtir" : "Curtir"}
+                                    aria-pressed={!!c.curtido}
+                                    onClick={() => void curtirNpc(c)}
+                                    className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 px-1 text-[12px] font-bold ${c.curtido ? "text-destaque" : "text-texto-secundario"}`}
+                                  >
+                                    <Heart aria-hidden="true" className={`size-3.5 shrink-0 ${c.curtido ? "fill-destaque" : ""}`} /> <span>{curtidas}</span>
+                                  </button>
+                                ) : (
+                                  curtidas > 0 && (
+                                    <span className="inline-flex shrink-0 items-center gap-1 px-1 text-[12px] font-bold text-texto-secundario">
+                                      <Heart aria-hidden="true" className="size-3.5 shrink-0" /> <span>{curtidas}</span>
+                                      <span className="sr-only">curtidas</span>
+                                    </span>
+                                  )
+                                ))}
                               {c.rowIndex && c.telegram_id && String(c.telegram_id) === ctx.userId && (
                                 <button
                                   type="button"
@@ -222,5 +342,8 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
         )
       }
     </Folha>
+    <ActionSheet aberto={!!postAberto && !!menu} titulo={menu?.autor} acoes={acoesDoMenu} aoFechar={() => setMenu(null)} movimento="beta" />
+    <FolhaPerfilNpc perfil={postAberto ? perfilNpc : null} aoFechar={() => setPerfilNpc(null)} />
+    </>
   );
 }

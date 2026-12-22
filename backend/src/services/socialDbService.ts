@@ -17,7 +17,8 @@ import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./
 import { SPREADSHEETS, normalizeComparison, normalizeText } from "./googleSheetsService";
 import { ehConflitoDeLinha, itemFila } from "./planilhaVirtualD1";
 import { lerPesos } from "./socialSeguidores";
-import type { ModoNpc } from "../../../src/lib/social/npc/engajamento";
+import { curtidasNpcVisiveis, type ModoNpc } from "../../../src/lib/social/npc/engajamento";
+import { elencoEmCache } from "./socialNpcDb";
 import { seguidoresDoPerfil, seguindoDoPerfil, type Pesos } from "../../../src/lib/social/seguidores";
 import {
   MENSAGEM_MANUTENCAO,
@@ -70,6 +71,68 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     impacto INTEGER NOT NULL DEFAULT 5,
     gerado_em_ms INTEGER NOT NULL DEFAULT 0
   ) WITHOUT ROWID`,
+  // Instantes (ms) dos comentários de NPC visíveis do post, em JSON: o card conta os que já passaram sem
+  // consulta a mais (vem junto de `social_npc_post` no feed). Sempre regravada por `gravarAgendaNpc`.
+  `CREATE TABLE IF NOT EXISTS social_npc_agenda (
+    post_id TEXT PRIMARY KEY,
+    liberacoes TEXT NOT NULL
+  ) WITHOUT ROWID`,
+  // Parte B: elenco, relações, fila da IA e comentários de NPC (nunca entram em contador/analytics/fila de cópia).
+  `CREATE TABLE IF NOT EXISTS npc_perfil (
+    id TEXT PRIMARY KEY,
+    nome TEXT NOT NULL DEFAULT '',
+    handle TEXT NOT NULL DEFAULT '',
+    foto_url TEXT NOT NULL DEFAULT '',
+    estilo TEXT NOT NULL DEFAULT '',
+    escrita INTEGER NOT NULL DEFAULT 3,
+    humor TEXT NOT NULL DEFAULT '',
+    verbosidade INTEGER NOT NULL DEFAULT 2,
+    atividade REAL NOT NULL DEFAULT 1,
+    gosto_generos TEXT NOT NULL DEFAULT '[]',
+    ativo INTEGER NOT NULL DEFAULT 1,
+    bio TEXT NOT NULL DEFAULT ''
+  ) WITHOUT ROWID`,
+  `CREATE TABLE IF NOT EXISTS npc_relacao (
+    npc_id TEXT NOT NULL,
+    artista TEXT NOT NULL,
+    lado TEXT NOT NULL,
+    intensidade INTEGER NOT NULL DEFAULT 1,
+    gancho TEXT NOT NULL DEFAULT '',
+    atualizado_em_ms INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (npc_id, artista)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS idx_npc_relacao_artista ON npc_relacao(artista)`,
+  `CREATE TABLE IF NOT EXISTS ia_fila (
+    id TEXT PRIMARY KEY,
+    tipo TEXT NOT NULL CHECK(tipo IN ('post','treplica')),
+    ref TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pendente',
+    tentativas INTEGER NOT NULL DEFAULT 0,
+    criado_em_ms INTEGER NOT NULL,
+    processando_em_ms INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_ia_fila_status ON ia_fila(status, criado_em_ms)`,
+  `CREATE INDEX IF NOT EXISTS idx_ia_fila_ref ON ia_fila(ref)`,
+  `CREATE TABLE IF NOT EXISTS social_comentario_npc (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    npc_id TEXT NOT NULL,
+    texto TEXT NOT NULL,
+    resp_a TEXT,
+    libera_em_ms INTEGER NOT NULL,
+    curtidas_npc_total INTEGER NOT NULL DEFAULT 0,
+    oculto INTEGER NOT NULL DEFAULT 0,
+    denuncias INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_post ON social_comentario_npc(post_id, libera_em_ms)`,
+  // Só as linhas denunciadas entram: a aba Denúncias do admin não varre a tabela inteira.
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_denuncias ON social_comentario_npc(denuncias) WHERE denuncias > 0`,
+  // Curtida do dono num comentário de NPC (spec §9): não conta para nada além do próprio comentário.
+  `CREATE TABLE IF NOT EXISTS social_npc_curtida (
+    comentario_id TEXT PRIMARY KEY,
+    data_ms INTEGER NOT NULL DEFAULT 0
+  ) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS idx_social_npc_post_artista ON social_npc_post(artista, gerado_em_ms DESC)`,
   // Escrita (Task 5): "próxima linha" = MAX(linha)+1 e a guarda contra duas gravações na mesma linha.
   `CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha)`,
   // Story vencido (cron): índice PARCIAL, só tem os stories; a busca não varre a tabela de posts.
@@ -1021,7 +1084,7 @@ export interface PostSocialApi {
   /** Só existe quando há repost (sem repost o JSON é o mesmo da E1). Mais recente primeiro. */
   reposts?: { artista: string; rede: string; data_ms: number }[];
   /** Meta de curtidas/comentários de NPC (só quando o post pediu). O visível é calculado no cliente. */
-  npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number };
+  npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number; artista?: string; liberacoes?: number[] };
 }
 
 export interface ComentarioSocialApi {
@@ -1029,7 +1092,17 @@ export interface ComentarioSocialApi {
   texto: string;
   data: string;
   telegram_id: string | undefined;
-  rowIndex: number;
+  /** Linha da aba (só comentário de jogador; é por ela que se edita). */
+  rowIndex?: number;
+  // Só nos comentários de NPC (perfis inventados):
+  id?: string;
+  avatar?: string;
+  npc?: { id: string; handle: string; foto: string; bio: string };
+  respA?: string;
+  /** Curtidas de NPC já visíveis (a curtida do dono vem à parte, em `curtido`). */
+  curtidasNpc?: number;
+  curtido?: boolean;
+  liberaEmMs?: number;
 }
 
 export interface PerfilSocialApi {
@@ -1089,7 +1162,7 @@ const REPOSTS_DO_POST =
 
 /** A meta de NPC do post por subconsulta na chave primária (como os reposts: nenhum pedido a mais). */
 const NPC_DO_POST =
-  "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
+  "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms, 'artista', n.artista, 'liberacoes', json((SELECT a.liberacoes FROM social_npc_agenda a WHERE a.post_id = n.post_id))) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
 
 function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
   if (!raw) return undefined;
@@ -1101,6 +1174,8 @@ function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
       curtidasTotal: Number(v.curtidasTotal) || 0,
       comentariosTotal: Number(v.comentariosTotal) || 0,
       geradoEmMs: Number(v.geradoEmMs) || 0,
+      artista: String(v.artista ?? ""),
+      ...(Array.isArray(v.liberacoes) ? { liberacoes: v.liberacoes.filter((t: unknown): t is number => typeof t === "number") } : {}),
     };
   } catch {
     return undefined;
@@ -1286,20 +1361,77 @@ export async function lerPostsDoD1(
   return { itens, proximoCursor };
 }
 
-/** Comentários de um post na ordem da aba; `rowIndex` é a linha da aba (a versão anterior edita por ela). */
-export async function lerComentariosDoD1(postId: string): Promise<ComentarioSocialApi[]> {
+/**
+ * Regrava a agenda dos posts de NPC que casam com `onde` (condição sobre `social_npc_post n`) a partir do que
+ * a lista mostra: comentários não ocultos de NPC ativo. Vai no mesmo batch de quem muda um dos dois.
+ */
+export function gravarAgendaNpc(d: D1DatabaseLike, onde: string, ...args: (string | number)[]): D1PreparedStatement {
+  return d
+    .prepare(
+      `INSERT INTO social_npc_agenda (post_id, liberacoes)
+       SELECT n.post_id, (SELECT json_group_array(c.libera_em_ms) FROM social_comentario_npc c
+                            JOIN npc_perfil p ON p.id = c.npc_id AND p.ativo = 1
+                           WHERE c.post_id = n.post_id AND c.oculto = 0)
+         FROM social_npc_post n WHERE ${onde}
+       ON CONFLICT(post_id) DO UPDATE SET liberacoes = excluded.liberacoes`,
+    )
+    .bind(...args);
+}
+
+/** Comentários de NPC já liberados e não ocultos do post (uma consulta por índice; os dados do NPC vêm do cache). */
+async function lerComentariosNpc(postId: string, agoraMs: number): Promise<ComentarioSocialApi[]> {
+  const r = await db()
+    .prepare(
+      `SELECT c.id, c.npc_id, c.texto, c.resp_a, c.libera_em_ms, c.curtidas_npc_total, k.comentario_id AS curtido
+         FROM social_comentario_npc c LEFT JOIN social_npc_curtida k ON k.comentario_id = c.id
+        WHERE c.post_id = ? AND c.libera_em_ms <= ? AND c.oculto = 0 ORDER BY c.libera_em_ms`,
+    )
+    .bind(postId, agoraMs)
+    .all<{ id: string; npc_id: string; texto: string; resp_a: string | null; libera_em_ms: number; curtidas_npc_total: number; curtido: string | null }>();
+  if (!r.results?.length) return [];
+  const elenco = new Map((await elencoEmCache()).map((p) => [p.id, p]));
+  return r.results.flatMap((c) => {
+    const p = elenco.get(c.npc_id);
+    if (!p?.ativo) return []; // NPC desativado pelo admin some da lista (e da agenda do card)
+    return [
+      {
+        id: c.id,
+        autor: p.nome,
+        avatar: p.foto_url,
+        texto: c.texto,
+        data: new Date(c.libera_em_ms).toISOString(),
+        telegram_id: undefined,
+        npc: { id: p.id, handle: p.handle, foto: p.foto_url, bio: p.bio },
+        ...(c.resp_a ? { respA: c.resp_a } : {}),
+        curtidasNpc: curtidasNpcVisiveis(c.curtidas_npc_total, c.libera_em_ms, agoraMs),
+        curtido: !!c.curtido,
+        liberaEmMs: c.libera_em_ms,
+      },
+    ];
+  });
+}
+
+/**
+ * Comentários de um post na ordem da aba; `rowIndex` é a linha da aba (a versão anterior edita por ela).
+ * Com `agoraMs` (só o Beta pede) entram também os de NPC liberados, tudo ordenado por data.
+ */
+export async function lerComentariosDoD1(postId: string, agoraMs?: number): Promise<ComentarioSocialApi[]> {
   await garantirTabelasSocial();
   const r = await db()
     .prepare("SELECT autor, texto, data, telegram_id, linha FROM social_comentario WHERE post_id = ? ORDER BY linha")
     .bind(postId)
     .all<{ autor: string; texto: string; data: string; telegram_id: string; linha: number }>();
-  return (r.results ?? []).map((c) => ({
+  const reais: ComentarioSocialApi[] = (r.results ?? []).map((c) => ({
     autor: c.autor,
     texto: c.texto,
     data: c.data,
     telegram_id: c.telegram_id || undefined,
     rowIndex: c.linha,
   }));
+  const npc = agoraMs === undefined ? [] : await lerComentariosNpc(postId, agoraMs);
+  if (!npc.length) return reais;
+  const quando = (c: ComentarioSocialApi) => Date.parse(c.data) || 0;
+  return [...reais, ...npc].sort((a, b) => quando(a) - quando(b));
 }
 
 /** Uma linha de perfil + contadores (a leitura de `social_perfil` com o `LEFT JOIN` do contador) → o perfil da API. */
@@ -1546,7 +1678,7 @@ export async function destinoDaEscrita(): Promise<{ recusa: Response } | { recus
 type ResultadoLote = Awaited<ReturnType<D1DatabaseLike["batch"]>>;
 
 /** Executa o batch e trata `success:false` sem exceção como falha (o D1 já o devolveu assim). */
-async function executarLote(d: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<ResultadoLote> {
+export async function executarLote(d: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<ResultadoLote> {
   const r = await d.batch(statements);
   const i = r.findIndex((x) => x && x.success === false);
   if (i >= 0) throw new Error(`Lote do Social falhou na declaração ${i + 1} (success:false, CHECK constraint failed).`);
@@ -1682,6 +1814,12 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
   await executarLote(d, [
     d.prepare("DELETE FROM social_post WHERE id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_npc_agenda WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
+    d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),
+    // tréplicas do post (id "treplica:<post>:<npc>"; ";" é o caractere seguinte a ":")
+    d.prepare("DELETE FROM ia_fila WHERE id >= ? AND id < ?").bind(`treplica:${postId}:`, `treplica:${postId};`),
     itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "clear", `A${linha}:M${linha}`, undefined),
   ]);
 }
