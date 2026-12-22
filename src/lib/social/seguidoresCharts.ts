@@ -142,10 +142,28 @@ export function forcaDoMes(
   return pesos > 0 ? soma / pesos : null;
 }
 
-/** Um mês de conta: perde um pouco e ganha menos quanto mais perto do teto. */
-export function passoMensal(base: number, rede: Rede, ganho: number, extraPerda: number): number {
+/** `fracao` de um mês de conta: perde um pouco e ganha menos quanto mais perto do teto. */
+function passoDeFracao(
+  base: number,
+  rede: Rede,
+  ganho: number,
+  extraPerdaMensal: number,
+  fracao: number,
+): number {
   const saturacao = Math.max(0, 1 - base / TETOS[rede]);
-  return base * (1 - PERDA[rede] - extraPerda) + K[rede] * ganho * saturacao;
+  const fica = (1 - PERDA[rede] - extraPerdaMensal) ** fracao;
+  return base * fica + K[rede] * ganho * fracao * saturacao;
+}
+
+/** Um mês inteiro, ou só a `fracao` dele já coberta por charts. */
+export function passoMensal(
+  base: number,
+  rede: Rede,
+  ganho: number,
+  extraPerda: number,
+  fracao = 1,
+): number {
+  return passoDeFracao(base, rede, ganho, extraPerda, fracao);
 }
 
 /** O passo mensal dividido em semanas: 52 destes ≈ 12 `passoMensal`. `extraPerdaMensal` é a taxa por mês. */
@@ -155,10 +173,7 @@ export function passoSemanal(
   ganho: number,
   extraPerdaMensal: number,
 ): number {
-  const fracao = 12 / 52;
-  const saturacao = Math.max(0, 1 - base / TETOS[rede]);
-  const fica = (1 - PERDA[rede] - extraPerdaMensal) ** fracao;
-  return base * fica + K[rede] * ganho * fracao * saturacao;
+  return passoDeFracao(base, rede, ganho, extraPerdaMensal, 12 / 52);
 }
 
 /** `mes` no formato "AAAA-MM". */
@@ -231,6 +246,7 @@ function interpolar(serie: (number | null)[]): number[] {
 /**
  * O retroativo: a base de cada artista (nome canônico) ao fim de `mesFim`, mês a mês desde `mesInicio`,
  * ainda sem o fator social. `semanasPorChartMes` usa a chave "CHART|AAAA-MM"; chart sem semana no mês não existe.
+ * O último mês vale só as semanas que tem (o resto dele entra pelo passo semanal).
  */
 export function simularHistorico(a: {
   linhas: LinhaChartMes[];
@@ -262,6 +278,8 @@ export function simularHistorico(a: {
 
   const meses = mesesEntre(a.mesInicio, a.mesFim);
   const presentes = meses.map((m) => Object.keys(PESOS_CHART).filter((c) => semanas(c, m) > 0));
+  const fracaoDoFim =
+    Math.max(...Object.keys(PESOS_CHART).map((c) => semanas(c, a.mesFim))) / (52 / 12);
   const saida = new Map<string, Record<Rede, number>>();
   for (const { nome, meses: dele } of artistas.values()) {
     const forca = interpolar(
@@ -276,7 +294,7 @@ export function simularHistorico(a: {
     meses.forEach((m, i) => {
       for (const rede of ["ig", "tt", "tw"] as const) {
         const ganho = ganhoDaRede(rede, forca[i], youtube[i], dele.get(m)?.semanasEm1 ?? 0, m);
-        base[rede] = passoMensal(base[rede], rede, ganho, 0);
+        base[rede] = passoMensal(base[rede], rede, ganho, 0, m === a.mesFim ? fracaoDoFim : 1);
       }
     });
     saida.set(nome, base);

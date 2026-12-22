@@ -16,6 +16,7 @@ import {
   forcaDoMes,
   ganhoDaRede,
   passoMensal,
+  passoSemanal,
   simularHistorico,
   type LinhaChartMes,
 } from "../src/lib/social/seguidoresCharts";
@@ -184,12 +185,26 @@ describe("simularHistorico", () => {
       canonizar: criarCanonizador([], []),
     });
 
+  test("o último mês vale só as semanas que tem: 3 mudam menos que o mês inteiro", () => {
+    // junho sempre com a mesma fatia média (0,1 por semana); só muda quantas semanas existem
+    const ate = (semanas: number) =>
+      simular([linha("2020-05"), linha("2020-06", { fatia: 0.1 * semanas })], "2020-06", {
+        "SPOTIFY|2020-06": semanas,
+      }).get("Ana")!;
+    // com junho no fim, maio é um mês inteiro
+    const fimDeMaio = passoMensal(K.ig * 0.1 * 12, "ig", 0.1, 0);
+    const tres = ate(3).ig - fimDeMaio;
+    const cheio = ate(52 / 12).ig - fimDeMaio;
+    expect(Math.abs(tres)).toBeLessThan(Math.abs(cheio));
+    expect(tres).toBeCloseTo(passoMensal(fimDeMaio, "ig", 0.1, 0, 3 / (52 / 12)) - fimDeMaio);
+  });
+
   test("semente de um ano e depois o passo do primeiro mês", () => {
     const x = simular([linha("2020-05")], "2020-05").get("Ana")!;
-    expect(x.ig).toBeCloseTo(passoMensal(K.ig * 0.1 * 12, "ig", 0.1, 0));
+    expect(x.ig).toBeCloseTo(passoSemanal(K.ig * 0.1 * 12, "ig", 0.1, 0));
     // sem YouTube no mês, o TikTok anda só com metade da força (×0,6 antes de 2022)
-    expect(x.tt).toBeCloseTo(passoMensal(K.tt * 0.1 * 6, "tt", 0.5 * 0.1 * 0.6, 0));
-    expect(x.tw).toBeCloseTo(passoMensal(K.tw * 0.1 * 12, "tw", 0.1, 0));
+    expect(x.tt).toBeCloseTo(passoSemanal(K.tt * 0.1 * 6, "tt", 0.5 * 0.1 * 0.6, 0));
+    expect(x.tw).toBeCloseTo(passoSemanal(K.tw * 0.1 * 12, "tw", 0.1, 0));
   });
 
   test("quem sumiu depois de mai/2020 perde base aos poucos", () => {
@@ -217,7 +232,7 @@ describe("simularHistorico", () => {
       "2020-05",
     ).get("Ana")!;
     const f = 100 / 5050;
-    expect(x.ig).toBeCloseTo(passoMensal(K.ig * f * 12, "ig", f, 0));
+    expect(x.ig).toBeCloseTo(passoSemanal(K.ig * f * 12, "ig", f, 0));
   });
 
   test("a fatia é a média das semanas do chart no mês, com 30% para o feat", () => {
@@ -225,7 +240,7 @@ describe("simularHistorico", () => {
       "SPOTIFY|2020-05": 2,
     });
     const f = (0.1 / 2) * 0.3;
-    expect(m.get("Zeca")!.ig).toBeCloseTo(passoMensal(K.ig * f * 12, "ig", f, 0));
+    expect(m.get("Zeca")!.ig).toBeCloseTo(passoMensal(K.ig * f * 12, "ig", f, 0, 2 / (52 / 12)));
   });
 
   test("grafias do mesmo nome somam numa entrada só", () => {
