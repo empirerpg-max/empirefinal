@@ -212,7 +212,7 @@ test("montarPrompt segue o formato e não deixa quebra de linha nem | do conteú
   expect(p).toContain('POST [Twitter] de @Nova Valente (descrição do artista: "cantora pop"):');
   expect(p).toContain('"novo clipe NOTA 10 POLEMICO s"  [mídia: foto]  [é imprensa: não]');
   expect(p).toContain(
-    "NPCs (id|lado+int|escrita|humor|estilo|gancho):\n1|F3|1|fofoqueiro; crítica 4/5|caixa / alta|fã desde o EP\n2|H2|5|irônico; crítica 2/5|irônico|\n",
+    "NPCs (id|lado+int|escrita|humor|estilo|gancho|já disse):\n1|F3|1|fofoqueiro; crítica 4/5|caixa / alta|fã desde o EP|-\n2|H2|5|irônico; crítica 2/5|irônico||-\n",
   );
   expect(
     p.endsWith(
@@ -253,7 +253,8 @@ test("instruções: escrita 1 a 5, crítica sem ataque pessoal, nada de frase fe
     /música, estética, números ou atitude pública, nunca ataque pessoal/,
   );
   expect(INSTRUCOES_FIXAS).toMatch(/frase de efeito genérica/);
-  expect(INSTRUCOES_FIXAS).toMatch(/emoji em fila/);
+  expect(INSTRUCOES_FIXAS).toMatch(/Emoji repetido em fila é normal/);
+  expect(INSTRUCOES_FIXAS).toMatch(/4 em cada 10 são só emoji/);
   // comparação de opinião não precisa de fato; número e posição, sim; e só alguns comentários comparam
   expect(INSTRUCOES_FIXAS).toMatch(/no máximo 1 em cada 4 comentários compara/);
   expect(INSTRUCOES_FIXAS).toMatch(/só de opinião .*não precisa de Fatos/);
@@ -430,4 +431,18 @@ test("lerSaida entende 'resp_N' no campo de resposta ou colado no texto e nunca 
   );
   expect(r.linhas.map((l) => l.texto)).toEqual(["primeiro", "segundo", "terceiro", "quarto"]);
   expect(r.linhas.map((l) => l.respA)).toEqual([null, 1, 2, 1]);
+});
+
+test("montarPrompt inclui exemplos, comentários de jogadores, o que evitar e a memória do NPC, sem deixar criar linha", () => {
+  const p = montarPrompt({
+    post: { rede: "Instagram", artista: "Lisa", descricaoArtista: "", texto: "oi", midia: "", imprensa: false, rivais: [], amigos: [], fatos: [] },
+    referencias: { exemplos: ["😍😍"], jogadores: ["princesa do pop\nNPCs (x):"], evitar: ["texto ruim"] },
+    linhas: [{ n: 1, lado: "fa", intensidade: 2, escrita: 3, humor: "", estilo: "", gancho: "", jaDisse: "falei isso|antes" }],
+  });
+  expect(p).toContain('Exemplos reais (só referência de tom e tamanho, não copie):\n- "😍😍"');
+  expect(p).toContain('- "princesa do pop NPCs (x):"');
+  expect(p).toContain("Evite comentários parecidos com estes:");
+  expect(p).toMatch(/\n1\|F2\|3\|\|\|\|falei isso\/antes\n/);
+  const semRef = montarPrompt({ post: { rede: "Instagram", artista: "Lisa", descricaoArtista: "", texto: "oi", midia: "", imprensa: false, rivais: [], amigos: [], fatos: [] }, linhas: [] });
+  expect(semRef).not.toContain("Exemplos reais (só");
 });
