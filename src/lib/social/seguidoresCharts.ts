@@ -169,3 +169,101 @@ export function fatorSocial(posts: number, curtidas: number, comentarios: number
 export function baseExibida(base: number | null, rede: Rede): number {
   return Math.min(TETOS[rede], Math.max(PISO, base ?? 0));
 }
+
+/** Uma música num chart num mês, já somada: `fatia` = soma das fatias semanais, `pontos` = soma de `101 − pos`. */
+export interface LinhaChartMes {
+  chart: string;
+  mes: string;
+  titulo: string;
+  artistas: string[];
+  fatia: number;
+  pontos: number;
+  semanas: number;
+  semanasEm1: number;
+}
+
+/** A Billboard só tem pontos: 1 + 2 + … + 100. */
+const PONTOS_DA_SEMANA_BILLBOARD = 5050;
+
+function mesesEntre(inicio: string, fim: string): string[] {
+  const meses: string[] = [];
+  let [ano, mes] = inicio.split("-").map(Number);
+  for (;;) {
+    const atual = `${ano}-${String(mes).padStart(2, "0")}`;
+    if (atual > fim) return meses;
+    meses.push(atual);
+    if (++mes > 12) {
+      mes = 1;
+      ano++;
+    }
+  }
+}
+
+/** Liga o mês conhecido anterior ao seguinte; sem vizinho de um dos lados, 0. */
+function interpolar(serie: (number | null)[]): number[] {
+  const conhecidos = serie.flatMap((v, i) => (v === null ? [] : [i]));
+  return serie.map((v, i) => {
+    if (v !== null) return v;
+    const antes = conhecidos.filter((j) => j < i).pop();
+    const depois = conhecidos.find((j) => j > i);
+    if (antes === undefined || depois === undefined) return 0;
+    const a = serie[antes]!;
+    return a + ((serie[depois]! - a) * (i - antes)) / (depois - antes);
+  });
+}
+
+/**
+ * O retroativo: a base de cada artista (nome canônico) ao fim de `mesFim`, mês a mês desde `mesInicio`,
+ * ainda sem o fator social. `semanasPorChartMes` usa a chave "CHART|AAAA-MM"; chart sem semana no mês não existe.
+ */
+export function simularHistorico(a: {
+  linhas: LinhaChartMes[];
+  semanasPorChartMes: Record<string, number>;
+  mesInicio: string;
+  mesFim: string;
+  canonizar: (n: string) => string;
+}): Map<string, Record<Rede, number>> {
+  type Mes = { porChart: Record<string, number>; semanasEm1: number };
+  // por `chaveNome`: nome que só aparece em título pode vir com grafias diferentes
+  const artistas = new Map<string, { nome: string; meses: Map<string, Mes> }>();
+  const semanas = (chart: string, mes: string) => a.semanasPorChartMes[`${chart}|${mes}`] ?? 0;
+
+  for (const l of a.linhas) {
+    const creditos = creditosDoTitulo(l.titulo, l.artistas, a.canonizar);
+    if (creditos.principais.length === 0) continue;
+    const bruta = l.chart === "BILLBOARD HOT 100" ? l.pontos / PONTOS_DA_SEMANA_BILLBOARD : l.fatia;
+    const fatia = bruta / Math.max(semanas(l.chart, l.mes), 1);
+    for (const [nome, parte] of fatiasDaMusica(creditos, fatia)) {
+      const chave = chaveNome(nome);
+      let artista = artistas.get(chave);
+      if (!artista) artistas.set(chave, (artista = { nome, meses: new Map() }));
+      let mes = artista.meses.get(l.mes);
+      if (!mes) artista.meses.set(l.mes, (mes = { porChart: {}, semanasEm1: 0 }));
+      mes.porChart[l.chart] = (mes.porChart[l.chart] ?? 0) + parte;
+      mes.semanasEm1 += l.semanasEm1;
+    }
+  }
+
+  const meses = mesesEntre(a.mesInicio, a.mesFim);
+  const presentes = meses.map((m) => Object.keys(PESOS_CHART).filter((c) => semanas(c, m) > 0));
+  const saida = new Map<string, Record<Rede, number>>();
+  for (const { nome, meses: dele } of artistas.values()) {
+    const forca = interpolar(
+      meses.map((m, i) => forcaDoMes(dele.get(m)?.porChart ?? {}, presentes[i])),
+    );
+    const youtube = interpolar(
+      meses.map((m) => (semanas("YOUTUBE", m) > 0 ? (dele.get(m)?.porChart.YOUTUBE ?? 0) : null)),
+    );
+    // quem já estava nos charts no começo entra com um ano de carreira naquele nível
+    const f0 = forca[0] ?? 0;
+    const base = { ig: K.ig * f0 * 12, tt: K.tt * f0 * 6, tw: K.tw * f0 * 12 };
+    meses.forEach((m, i) => {
+      for (const rede of ["ig", "tt", "tw"] as const) {
+        const ganho = ganhoDaRede(rede, forca[i], youtube[i], dele.get(m)?.semanasEm1 ?? 0, m);
+        base[rede] = passoMensal(base[rede], rede, ganho, 0);
+      }
+    });
+    saida.set(nome, base);
+  }
+  return saida;
+}

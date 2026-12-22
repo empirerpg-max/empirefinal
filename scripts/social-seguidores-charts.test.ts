@@ -16,6 +16,8 @@ import {
   forcaDoMes,
   ganhoDaRede,
   passoMensal,
+  simularHistorico,
+  type LinhaChartMes,
 } from "../src/lib/social/seguidoresCharts";
 
 test("constantes do plano", () => {
@@ -156,4 +158,84 @@ test("baseExibida: piso e teto", () => {
   expect(baseExibida(null, "ig")).toBe(50_000);
   expect(baseExibida(10, "tt")).toBe(50_000);
   expect(baseExibida(2e9, "tw")).toBe(50e6);
+});
+
+describe("simularHistorico", () => {
+  const linha = (mes: string, extra: Partial<LinhaChartMes> = {}): LinhaChartMes => ({
+    chart: "SPOTIFY",
+    mes,
+    titulo: "Ana - Y",
+    artistas: ["Ana"],
+    fatia: 0.1,
+    pontos: 0,
+    semanas: 1,
+    semanasEm1: 0,
+    ...extra,
+  });
+  const simular = (linhas: LinhaChartMes[], mesFim: string, extras: Record<string, number> = {}) =>
+    simularHistorico({
+      linhas,
+      semanasPorChartMes: {
+        ...Object.fromEntries(linhas.map((l) => [`${l.chart}|${l.mes}`, 1])),
+        ...extras,
+      },
+      mesInicio: "2020-05",
+      mesFim,
+      canonizar: criarCanonizador([], []),
+    });
+
+  test("semente de um ano e depois o passo do primeiro mês", () => {
+    const x = simular([linha("2020-05")], "2020-05").get("Ana")!;
+    expect(x.ig).toBeCloseTo(passoMensal(K.ig * 0.1 * 12, "ig", 0.1, 0));
+    // sem YouTube no mês, o TikTok anda só com metade da força (×0,6 antes de 2022)
+    expect(x.tt).toBeCloseTo(passoMensal(K.tt * 0.1 * 6, "tt", 0.5 * 0.1 * 0.6, 0));
+    expect(x.tw).toBeCloseTo(passoMensal(K.tw * 0.1 * 12, "tw", 0.1, 0));
+  });
+
+  test("quem sumiu depois de mai/2020 perde base aos poucos", () => {
+    const junho = simular([linha("2020-05")], "2020-06").get("Ana")!;
+    const fim = simular([linha("2020-05")], "2026-12").get("Ana")!;
+    expect(fim.ig).toBeGreaterThan(0);
+    expect(fim.ig).toBeLessThan(junho.ig);
+  });
+
+  test("meses sem chart nenhum são ligados pelos vizinhos", () => {
+    const linhas = [linha("2023-11"), linha("2024-04")];
+    const interpolado = simular(linhas, "2024-04").get("Ana")!;
+    const zerado = simular(linhas, "2024-04", {
+      "SPOTIFY|2023-12": 1,
+      "SPOTIFY|2024-01": 1,
+      "SPOTIFY|2024-02": 1,
+      "SPOTIFY|2024-03": 1,
+    }).get("Ana")!;
+    expect(interpolado.ig).toBeGreaterThan(zerado.ig);
+  });
+
+  test("Billboard usa os pontos: 1º lugar numa semana vale 100/5050", () => {
+    const x = simular(
+      [linha("2020-05", { chart: "BILLBOARD HOT 100", fatia: 0, pontos: 100 })],
+      "2020-05",
+    ).get("Ana")!;
+    const f = 100 / 5050;
+    expect(x.ig).toBeCloseTo(passoMensal(K.ig * f * 12, "ig", f, 0));
+  });
+
+  test("a fatia é a média das semanas do chart no mês, com 30% para o feat", () => {
+    const m = simular([linha("2020-05", { titulo: "Ana - Y (feat. Zeca)" })], "2020-05", {
+      "SPOTIFY|2020-05": 2,
+    });
+    const f = (0.1 / 2) * 0.3;
+    expect(m.get("Zeca")!.ig).toBeCloseTo(passoMensal(K.ig * f * 12, "ig", f, 0));
+  });
+
+  test("grafias do mesmo nome somam numa entrada só", () => {
+    const m = simular(
+      [
+        linha("2020-05", { titulo: "Ana - A (feat. Novo)" }),
+        linha("2020-05", { titulo: "Ana - B (feat. NOVO)" }),
+      ],
+      "2020-05",
+    );
+    expect([...m.keys()]).toEqual(["Ana", "Novo"]);
+  });
 });
