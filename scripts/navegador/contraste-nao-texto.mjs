@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { carregarPlaywright, abrirPagina, simularFotosLook, coletarErros, conferirServidorNoDist, BASE_PADRAO } from './comum.mjs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { comAjudasDeCor } from './sonda-cor.mjs';
-import { TELAS_NOVAS, VISTAS, dadosDaCena, irPara } from './cenas-beta.mjs';
+import { TELAS_NOVAS, VISTAS, dadosDaCena, irPara, esperarEntrada } from './cenas-beta.mjs';
 
 const BASE = BASE_PADRAO;
 // Mínimo: 3:1 (WCAG 1.4.11, componente de interface e gráfico). O 3 está escrito dentro da sonda porque ela roda na página e não enxerga variável de fora.
@@ -326,7 +326,7 @@ async function levantar(tema) {
         await irPara(page, BASE + t.url);
         await page.waitForLoadState('networkidle').catch(() => {});
         await page.waitForTimeout(1500);
-        if (t.abrirFolha) await t.abrirFolha(page);
+        if (t.abrirFolha) { await t.abrirFolha(page); await esperarEntrada(page); }
         const ativo = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
         if (ativo !== claro) { falhasDeCena.push(`${t.nome} ${rot}: tema errado (tema-claro=${ativo})`); await ctx.close(); continue; }
         if (FOTOS) await page.screenshot({ path: join(FOTOS, `nao-texto-${tema}-${t.nome}-${w}x${h}.png`) });

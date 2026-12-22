@@ -21,7 +21,7 @@ const DADOS = {
   '/api/artistas/meus-nomes': { success: true, data: [ARTISTA] },
   // Sem artista vinculado a Gestão só diz "Vincule um artista" e nada do formulário aparece.
   '/api/user/me': { success: true, data: { artistName: ARTISTA, associatedArtists: [ARTISTA, OUTRO] } },
-  // Função: o roteiro troca o catálogo e a falha por cena (Tarefa 6).
+  // Pede COM as pendentes (caso Obsession). Função: o roteiro troca o catálogo e a falha por cena (Tarefa 6).
   '/api/empire-play/musicas': () => CATALOGO,
   '/api/gestao/musicas-em-chart': { success: true, data: [] },
   '/api/editar': { success: true, data: [] },
@@ -41,6 +41,8 @@ const base = BASE_PADRAO;
 await conferirServidorNoDist(base);
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
+// TEMA=escuro ou TEMA=claro roda só um (o roteiro inteiro passa de 9 min; em duas metades dá para paralelizar).
+const TEMAS = process.env.TEMA ? [process.env.TEMA] : ['escuro', 'claro'];
 const falhas = [];
 let oks = 0;
 
@@ -84,7 +86,7 @@ async function olhar({ tema, versao, url, esperaNova, nota }) {
   await ctx.close();
 }
 
-for (const tema of ['escuro', 'claro']) {
+for (const tema of TEMAS) {
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=video', esperaNova: true, nota: 'a tela nova do Beta' });
   await olhar({ tema, versao: 'anterior', url: '/empire-play/gestao?tab=video', esperaNova: false, nota: 'versão anterior: a tela de hoje' });
   await olhar({ tema, versao: 'beta', url: '/empire-play/gestao?tab=musica', esperaNova: false, nota: 'música é a outra tela' });
@@ -98,7 +100,7 @@ for (const tema of ['escuro', 'claro']) {
 }
 
 // A tela de MÚSICA continua sendo a de música (a nova de vídeo não a roubou).
-for (const tema of ['escuro', 'claro']) {
+for (const tema of TEMAS) {
   const { page, ctx } = await abrir(tema, 'beta', '/empire-play/gestao?tab=musica');
   const musica = await page.locator(MARCA_MUSICA).waitFor({ timeout: 20000 }).then(() => true, () => false);
   const video = (await page.locator(MARCA).count()) > 0;
@@ -203,7 +205,7 @@ async function secaoVideo(tema) {
     await ctx.close();
   }
 }
-for (const tema of ['escuro', 'claro']) await secaoVideo(tema);
+for (const tema of TEMAS) await secaoVideo(tema);
 
 // ---- Tarefas 5 e 6: interruptor do programa e músicas vinculadas -----------------------------
 async function escolherCategoria(page, tela, nome) {
@@ -363,7 +365,7 @@ async function programaEMusicas(tema) {
     await ctx.close();
   }
 }
-for (const tema of ['escuro', 'claro']) await programaEMusicas(tema);
+for (const tema of TEMAS) await programaEMusicas(tema);
 
 // ---- Tarefas 7 e 8: participantes, descrição, capa 16:9, arquivo do vídeo e Publicar ----------
 const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -371,6 +373,7 @@ const PASTA_CAPTURAS = '/tmp/claude-0/s/253496071027/scratchpad/fase8';
 const ID_DRIVE = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const LINK_DRIVE = `https://drive.google.com/file/d/${ID_DRIVE}/view?usp=drivesdk`;
 const json = (corpo, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+const AVI = { name: 'clipe.avi', mimeType: 'video/avi', buffer: Buffer.from('RIFF1234AVI ') };
 const MP4 = { name: 'clipe.mp4', mimeType: 'video/mp4', buffer: Buffer.from('video-de-mentira') };
 const CAPA = { name: 'capa.jpg', mimeType: 'image/jpeg', buffer: PNG1 };
 
@@ -503,7 +506,13 @@ async function secaoPublicar(tema) {
     await page.waitForTimeout(400);
 
     // arquivo do vídeo
+    // Caso Obsession: AVI não toca no app — recusado na escolha, dizendo o que fazer, e nada fica selecionado.
+    await tela.getByLabel('Selecionar o arquivo de vídeo').setInputFiles(AVI);
+    checar(await tela.locator('[data-erro="formato-video"]').waitFor({ timeout: 4000 }).then(() => true, () => false)
+      && /Converta para MP4/.test(await tela.locator('[data-erro="formato-video"]').innerText())
+      && (await tela.getByText('Selecionado: clipe.avi').count()) === 0, 'arquivo AVI é recusado na escolha, com o que fazer');
     await tela.getByLabel('Selecionar o arquivo de vídeo').setInputFiles(MP4);
+    checar(await tela.locator('[data-erro="formato-video"]').waitFor({ state: 'detached', timeout: 4000 }).then(() => true, () => false), 'escolher um MP4 depois tira o aviso de formato');
     checar((await tela.innerText()).includes('Selecionado: clipe.mp4'), 'o arquivo de vídeo escolhido aparece como "Selecionado: clipe.mp4"');
     const link = tela.getByRole('textbox', { name: 'Arquivo ou Link do Vídeo (YouTube / Drive)' });
     checar((await link.count()) === 1, 'o campo do link tem rótulo acessível');
@@ -783,7 +792,7 @@ async function secaoPublicar(tema) {
     await ctx.close();
   }
 }
-for (const tema of ['escuro', 'claro']) await secaoPublicar(tema);
+for (const tema of TEMAS) await secaoPublicar(tema);
 
 await browser.close();
 if (falhas.length) {

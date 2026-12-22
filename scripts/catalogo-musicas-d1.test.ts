@@ -135,3 +135,14 @@ test("duas chamadas seguidas no mesmo isolate: o espelho é consultado UMA vez",
   expect(consultas).toBe(1);
   expect(lidas).toEqual([]);
 });
+
+test("música pendente (Material Antigo) só aparece com ?pendentes=1, e sem áudio nem letra", async () => {
+  const pendente = { ...UMA_DO_D1, codigo_unico: "EMP010", id_topico: "t10", titulo: "Zé - Obsession", pendente: 1, audio_url: "https://segredo", letra: "segredo" };
+  instalarD1([UMA_DO_D1, pendente]);
+  const pedir = async (q: string) => ((await (await EP.getEmpirePlayMusicasController(new Request("http://x/api/empire-play/musicas" + q))).json()) as any).data;
+  expect((await pedir("")).map((m: any) => m.title)).toEqual(["Faixa do espelho"]);
+  const todas = await pedir("?pendentes=1");
+  expect(todas.map((m: any) => m.title)).toEqual(["Faixa do espelho", "Obsession"]);
+  expect(todas[1]).toEqual({ id: "pendente_musicas_t10", title: "Obsession", artist: "Zé", pendente: true });
+  expect((await pedir("?pendentes=1&q=obses")).length).toBe(1);
+});

@@ -15,7 +15,7 @@ import { driveVideo, resolveImg } from "@/lib/api";
 import { haptic } from "@/lib/telegram";
 import { renderRichText } from "@/lib/richText";
 import { CLASSE_TOQUE } from "@/lib/movimento";
-import { curtidasDeJogador } from "@/lib/social/cartao";
+import { curtidasDeJogador, curtidasExibidas } from "@/lib/social/cartao";
 import { linkDoPost, tempoRelativo } from "@/lib/social/feed";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
@@ -183,7 +183,7 @@ export function TelaPost({
                 <span className="min-w-0 break-words">
                   <b className="font-black text-texto-destaque">{reais}</b> {reais === 1 ? "jogador curtiu de verdade" : "jogadores curtiram de verdade"}
                 </span>
-                <span className="ml-auto min-w-0 break-words font-bold text-texto-secundario">de {post.analytics.likes.toLocaleString("pt-BR")} no total</span>
+                <span className="ml-auto min-w-0 break-words font-bold text-texto-secundario">de {curtidasExibidas(post, Date.now()).toLocaleString("pt-BR")} no total</span>
                 <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-texto-secundario" />
               </button>
             )}

@@ -6,6 +6,7 @@
 // Falha de rede no meio do envio: tenta de novo do zero com uma sessão
 // nova, até 2 vezes. Progresso real (0-100) pelo callback.
 import { authHeaders } from "@/lib/api";
+import { conferirArquivoVideo } from "@/lib/formatoVideo";
 
 const TENTATIVAS = 3;
 
@@ -48,6 +49,9 @@ function enviar(uploadUrl: string, file: File, onProgresso: (pct: number) => voi
 
 /** Devolve o link do arquivo no Drive, no mesmo formato que o app já grava. */
 export async function uploadVideoDireto(file: File, nome: string, onProgresso: (pct: number) => void): Promise<string> {
+  // Formato que o player não toca (AVI, WMV...) nem começa a subir. Vale para as duas versões da tela.
+  const erroFormato = await conferirArquivoVideo(file);
+  if (erroFormato) throw new Error(erroFormato);
   let ultimoErro: Error | null = null;
   for (let tentativa = 1; tentativa <= TENTATIVAS; tentativa++) {
     try {

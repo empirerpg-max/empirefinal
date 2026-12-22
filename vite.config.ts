@@ -26,7 +26,9 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({ client: { entry: "client" }, server: { entry: "server" } }),
     viteReact(),
-    cloudflare(),
+    // Sem bindings remotos no `vite dev`: o "ai" (Workers AI) do wrangler.jsonc abriria uma sessão
+    // remota que exige CLOUDFLARE_API_TOKEN e derruba o servidor local sem ela.
+    cloudflare({ remoteBindings: false }),
   ],
   server: {
     proxy: {

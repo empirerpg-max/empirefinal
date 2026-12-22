@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Heart, MessageCircle, Play, Share2, Volume2, VolumeX, X } from "lucide-react";
 import { resolveImg, driveVideo } from "@/lib/api";
+import { comentariosExibidos, curtidasExibidas } from "@/lib/social/cartao";
+import { formatarSeguidores } from "@/lib/social/seguidores";
 import type { Post } from "@/lib/social/tipos";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { ESTILO_TELA_FIXA } from "@/components/Lancamento/beta/telaFixa";
@@ -209,7 +211,7 @@ export function TikTokViewer({
                   className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}
                 >
                   <Heart className={`size-7 ${liked ? "fill-primary text-primary" : "text-texto-sobre-midia"}`} />
-                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{post.analytics.likes}</span>
+                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{beta ? formatarSeguidores(curtidasExibidas(post, Date.now())) : post.analytics.likes}</span>
                 </button>
                 <button
                   type="button"
@@ -218,7 +220,7 @@ export function TikTokViewer({
                   className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}
                 >
                   <MessageCircle className="size-7" />
-                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{post.analytics.comments}</span>
+                  <span className={`${beta ? "text-xs" : "text-[11px]"} font-black`}>{beta ? comentariosExibidos(post, Date.now()) : post.analytics.comments}</span>
                 </button>
                 <button type="button" aria-label="Compartilhar" className={`flex flex-col items-center gap-1 active:scale-90 transition-transform${beta ? " min-h-11 min-w-11 justify-center" : ""}`}>
                   <Share2 className="size-7" />

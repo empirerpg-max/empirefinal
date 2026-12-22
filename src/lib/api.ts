@@ -1,6 +1,8 @@
 // Empire Hub — Apps Script API client
 // Mantém Apps Script + Google Sheets como backend.
 
+import type { ConfigNpc } from "@/lib/social/npc/engajamento";
+import type { NpcPerfil } from "@/lib/social/npc/geracao";
 import {
   getStoredSessionToken,
   setStoredSessionToken,
@@ -433,8 +435,13 @@ async function lerOuLancar(r: Response, opts: { lancarErro?: boolean }, erro: st
   return j;
 }
 
-async function betaChamar<T>(caminho: string, corpo?: unknown): Promise<T> {
-  const res = await fetch(`/api/beta/${caminho}`, {
+const betaChamar = <T>(caminho: string, corpo?: unknown) => chamarRota<T>(`/api/beta/${caminho}`, corpo);
+/** Painel de NPCs (só admin; o servidor confere). GET sem corpo, POST com corpo. */
+const npcChamar = <T>(caminho: string, corpo?: unknown) => chamarRota<T>(`/api/admin/npc/${caminho}`, corpo);
+
+/** GET/POST das rotas `{ ok, erro }`: recusa vira Error com a mensagem do servidor. */
+async function chamarRota<T>(url: string, corpo?: unknown): Promise<T> {
+  const res = await fetch(url, {
     method: corpo === undefined ? "GET" : "POST",
     headers: {
       ...authHeaders(),
@@ -453,6 +460,23 @@ async function betaChamar<T>(caminho: string, corpo?: unknown): Promise<T> {
   const j = (json && typeof json === "object" ? json : {}) as { ok?: boolean; erro?: string };
   if (!res.ok || j.ok === false) throw new Error(j.erro || `Falha (${res.status}).`);
   return j as T;
+}
+
+/** NPC no formulário do admin: sem `id` é um novo. */
+export type NpcParaSalvar = Omit<NpcPerfil, "id"> & { id?: string };
+export interface FilaNpc {
+  contagem: Record<string, number>;
+  itens: { id: string; tipo: string; ref: string; status: string; tentativas: number; criado_em_ms: number }[];
+  chamadasHoje: number;
+  chamadasDiaMax: number;
+}
+export interface DenunciaNpc {
+  id: string;
+  npcId: string;
+  nome: string;
+  texto: string;
+  denuncias: number;
+  oculto: boolean;
 }
 
 /** Pesos dos seguidores calculados do Social (só admin; o servidor confere). */
@@ -509,6 +533,16 @@ export const api = {
     betaChamar<{ ok: true }>("reporte/status", { id, status }),
   betaConfig: () => betaChamar<{ ok: true; config: ConfigBeta }>("config"),
   betaSalvarConfig: (config: ConfigBeta) => betaChamar<{ ok: true; config: ConfigBeta }>("config", config),
+  npcElenco: () => npcChamar<{ ok: true; npcs: NpcPerfil[] }>("elenco"),
+  npcSalvar: (npc: NpcParaSalvar) => npcChamar<{ ok: true; id: string }>("elenco", { acao: "salvar", npc }),
+  npcAtivar: (id: string, ativo: boolean) => npcChamar<{ ok: true }>("elenco", { acao: "ativar", id, ativo }),
+  npcAtivarTodos: () => npcChamar<{ ok: true; ativados: number }>("elenco", { acao: "ativar-todos" }),
+  npcGerarLote: () => npcChamar<{ ok: true; criados: number; rejeitados: number }>("elenco", { acao: "gerar" }),
+  npcFila: () => npcChamar<{ ok: true } & FilaNpc>("fila"),
+  npcReprocessar: (id: string) => npcChamar<{ ok: true }>("fila/reprocessar", { id }),
+  npcDenuncias: () => npcChamar<{ ok: true; denuncias: DenunciaNpc[] }>("denuncias"),
+  npcConfig: () => npcChamar<{ ok: true; config: ConfigNpc }>("config"),
+  npcSalvarConfig: (mudanca: Partial<ConfigNpc>) => npcChamar<{ ok: true; config: ConfigNpc }>("config", mudanca),
   async buscar(
     q: string,
     opcoes: { grupo?: GrupoBusca; limite?: number; signal?: AbortSignal } = {},
@@ -2564,10 +2598,35 @@ export const api = {
     });
     return res.json();
   },
-  async listarComentariosSocial(postId: string): Promise<any[]> {
-    const res = await fetch(`/api/social/comentarios?postId=${encodeURIComponent(postId)}`);
+  // `comNpc`: só o Beta pede os comentários de NPC (perfis inventados).
+  async listarComentariosSocial(postId: string, comNpc = false): Promise<any[]> {
+    const res = await fetch(`/api/social/comentarios?postId=${encodeURIComponent(postId)}${comNpc ? "&npc=1" : ""}`);
     const data = await res.json().catch(() => null);
     return Array.isArray(data) ? data : [];
+  },
+  async ocultarComentarioNpc(comentarioId: string, tgId: string): Promise<CommonResponse> {
+    const res = await fetch("/api/social/npc/ocultar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ comentarioId, tgId }),
+    });
+    return res.json();
+  },
+  async denunciarComentarioNpc(comentarioId: string, tgId: string): Promise<CommonResponse> {
+    const res = await fetch("/api/social/npc/denunciar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ comentarioId, tgId }),
+    });
+    return res.json();
+  },
+  async curtirComentarioNpc(comentarioId: string, curtir: boolean, tgId: string): Promise<CommonResponse> {
+    const res = await fetch("/api/social/npc/curtir", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ comentarioId, curtir, tgId }),
+    });
+    return res.json();
   },
   async editarComentarioSocial(
     rowIndex: number,

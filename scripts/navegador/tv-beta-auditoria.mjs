@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { comAjudasDeCor } from './sonda-cor.mjs';
-import { TELAS_NOVAS, VISTAS, dadosDaCena, irPara } from './cenas-beta.mjs';
+import { TELAS_NOVAS, VISTAS, dadosDaCena, irPara, esperarEntrada } from './cenas-beta.mjs';
 import { carregarPlaywright, abrirPagina, loginFalso, coletarErros, instalarRotas, estadoBeta, simularChatSupabase, simularFotosLook, DADOS_PADRAO, DADOS_INICIO, DADOS_TV_ABA, USUARIOS, BASE_PADRAO } from './comum.mjs';
 
 const BASE = BASE_PADRAO;
@@ -269,7 +269,7 @@ for (const t of TELAS_NOVAS.filter((x) => !TELAS.length || TELAS.includes(x.nome
       await irPara(page, BASE + t.url);
       await page.waitForLoadState('networkidle').catch(() => {});
       await page.waitForTimeout(1500);
-      if (t.abrirFolha) await t.abrirFolha(page);
+      if (t.abrirFolha) { await t.abrirFolha(page); await esperarEntrada(page); }
       // Trava: medir "no claro" uma cena que ficou escura dá um relatório limpo e mentiroso.
       const temaAtivo = await page.evaluate(() => document.documentElement.classList.contains('tema-claro'));
       if (temaAtivo !== CLARO) { rec(`${t.nome} ${rot}: tema aplicado`, false, { temaClaro: temaAtivo, esperado: CLARO }); await ctx.close(); continue; }

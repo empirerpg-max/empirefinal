@@ -4,6 +4,7 @@ import { DADOS_MEDIR } from './medir-pedidos.mjs';
 import { dadosDaTela } from './dados-editor-2-3.mjs';
 import { DADOS_SOCIAL } from './dados-social-4.mjs';
 import { DADOS_SOCIAL_4B } from './dados-social-4b.mjs';
+import { DADOS_SOCIAL_NPC, NPC_NOME } from './dados-social-npc.mjs';
 import { DADOS_SOCIAL_EXPLORAR } from './dados-social-explorar.mjs';
 import { DADOS as DADOS_IMPRENSA } from './dados-imprensa-4.mjs';
 
@@ -25,14 +26,32 @@ async function abrirPeloMenuDoPost(page, id, rotulo, seletorNovo) {
   await page.waitForTimeout(600);
 }
 
-async function comCatalogoDoVideo(page) {
-  await page.route('**/api/empire-play/musicas', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [
+/**
+ * Espera a entrada da folha/modal TERMINAR antes de medir. Sem isto a auditoria media a folha ainda em opacidade 0
+ * (o relógio de animação do navegador sem tela atrasa ~600 ms) e dava "OK" para a tela de baixo (21/12).
+ */
+export async function esperarEntrada(page) {
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-folha], [role="dialog"]')].every((d) => {
+    for (let e = d; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 1) return false;
+    return true;
+  }), null, { timeout: 10000 });
+}
+
+/** A folha de comentários do post b1 com o comentário de NPC (dados 'npc') já na tela. */
+async function abrirComentariosComNpc(page) {
+  await page.locator('article[data-post-id="b1"]').getByRole('button', { name: 'Comentários' }).click();
+  await page.locator('[data-comentario]').filter({ hasText: NPC_NOME }).waitFor({ timeout: 8000 });
+  await page.waitForTimeout(1200);
+}
+
+async function comCatalogoDoVideo(page, esperar = '[data-tela="novo-video"]') {
+  await page.route('**/api/empire-play/musicas*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [
     { id: 'm1', title: 'Anti Hero', artist: 'Artista Teste' },
     { id: 'm2', title: 'Lavender Haze', artist: 'Artista Teste' },
     { id: 'm3', title: 'Karma', artist: 'Artista Teste' },
   ] }) }));
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-tela="novo-video"]').waitFor({ timeout: 20000 });
+  await page.locator(esperar).first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(600);
 }
 
@@ -175,6 +194,20 @@ export const TELAS_NOVAS = [
     if (cat === 'albuns') await page.getByText('Faixa Um', { exact: true }).waitFor({ timeout: 8000 });
     await page.waitForTimeout(1200);
   } })),
+  // Caso Obsession (21/12): trocar o arquivo e a música de um clipe publicado, com o aviso de formato à vista.
+  ...['trocar-video', 'musica-vinculada'].map((f) => ({ nome: `folha-editor-${f}`, url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
+    await comCatalogoDoVideo(page, '[role="group"][aria-label="Categoria"]');
+    await page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Vídeos$/ }).click();
+    await page.getByRole('button', { name: 'Editar Clipe Teste' }).click();
+    await page.getByRole('button', { name: f === 'trocar-video' ? 'Trocar vídeo' : 'Editar música vinculada' }).click();
+    const folha = page.locator(`[data-folha="${f}"]`);
+    await folha.waitFor({ timeout: 6000 });
+    if (f === 'trocar-video') {
+      await folha.locator('[data-campo="video"]').setInputFiles({ name: 'clipe.avi', mimeType: 'video/avi', buffer: Buffer.from('RIFF1234AVI ') });
+      await folha.locator('[data-erro="formato-video"]').waitFor({ timeout: 4000 });
+    } else await folha.locator('[data-musica]').first().waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } })),
   { nome: 'folha-editor-titulo', url: '/meus-lancamentos', dados: true, abrirFolha: async (page) => {
     await page.getByRole('button', { name: 'Editar Vidro Quebrado' }).click();
     await page.getByRole('button', { name: 'Editar título' }).click();
@@ -201,6 +234,54 @@ export const TELAS_NOVAS = [
   { nome: 'social-comentarios', url: '/social', dados: 'social', abrirFolha: async (page) => {
     await page.locator('article[data-post-id]').first().getByRole('button', { name: 'Comentários' }).click();
     await page.waitForTimeout(1500);
+  } },
+  // Comentários de NPC (parte B): a folha com um comentário de NPC, o ⋯ dele e o mini-perfil.
+  { nome: 'social-npc-comentarios', url: '/social', dados: 'npc', abrirFolha: abrirComentariosComNpc },
+  { nome: 'social-npc-menu', url: '/social', dados: 'npc', abrirFolha: async (page) => {
+    await abrirComentariosComNpc(page);
+    await page.getByRole('button', { name: `Opções do comentário de ${NPC_NOME}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Denunciar' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'social-npc-perfil', url: '/social', dados: 'npc', abrirFolha: async (page) => {
+    await abrirComentariosComNpc(page);
+    await page.getByRole('button', { name: `Ver quem é ${NPC_NOME}` }).click();
+    await page.locator('[data-perfil-npc]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  // Painel de admin dos NPCs (as quatro abas, o ⋯ e a folha de edição).
+  { nome: 'admin-npcs', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.locator('[data-npc]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+  } },
+  ...[['fila', 'Fila da IA', 'Chamadas de IA hoje'], ['denuncias', 'Denúncias', 'não gostei nada desse clipe'], ['config', 'Configuração', 'Modelo do Gemini']].map(([id, aba, espera]) => ({ nome: `admin-npcs-${id}`, url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: aba, exact: true }).click();
+    await page.getByText(espera).first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+  } })),
+  { nome: 'admin-npcs-ocultar', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.locator('[data-npc]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Denúncias', exact: true }).click();
+    await page.getByRole('button', { name: `Opções da denúncia de ${NPC_NOME}` }).click();
+    await page.getByRole('button', { name: 'Ocultar', exact: true }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200); // fim da troca de cor da aba e da subida da folha
+  } },
+  { nome: 'admin-npcs-ativar-todos', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.locator('[data-npc]').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Ativar todos', exact: true }).click();
+    await page.getByRole('dialog').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'admin-npcs-menu', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: `Mais opções de ${NPC_NOME}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'admin-npcs-editar', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: `Mais opções de ${NPC_NOME}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
+    await page.getByRole('dialog', { name: 'Editar NPC' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
   } },
   { nome: 'social-explorar', url: '/social', dados: 'explorar', abrirFolha: async (page) => {
     await page.locator('[data-explorar]').click();
@@ -438,4 +519,4 @@ export async function irPara(page, url, opcoes) {
 
 export const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 /** Os dados simulados de cada cena (o campo `dados` da cena escolhe o conjunto). */
-export const dadosDaCena = (t) => (t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+export const dadosDaCena = (t) => (t.dados === 'npc' ? DADOS_SOCIAL_NPC : t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);

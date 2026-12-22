@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Music, Upload } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
 import { CapaQuadrada } from "@/components/Catalogo/beta/pecas";
+import { TrocarVideo } from "./EditorVideoMidia";
 import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR } from "./PecasEditor";
 import type { EditorEstado } from "./useEditorLancamento";
 
@@ -45,8 +46,9 @@ export function EditorCapaMidia({ e }: { e: EditorEstado }) {
             <span className="truncate">{temAudio ? "Trocar mídia" : "Inserir mídia"}</span>
           </button>
         )}
+        {video && e.topicId && <TrocarVideo e={e} />}
         <p className="break-words text-[12px] text-texto-secundario [overflow-wrap:anywhere]">
-          {e.capaArquivo ? `Nova imagem: ${e.capaArquivo.name}. ` : ""}A imagem antiga será removida do Drive e substituída pela nova.
+          {e.videoArquivo ? `Novo vídeo: ${e.videoArquivo.name}. ` : ""}{e.capaArquivo ? `Nova imagem: ${e.capaArquivo.name}. ` : ""}A imagem antiga será removida do Drive e substituída pela nova.
         </p>
       </div>
       <Folha aberto={midiaAberta} titulo={temAudio ? "Trocar áudio" : "Inserir áudio"} aoFechar={() => setMidiaAberta(false)} movimento="beta">

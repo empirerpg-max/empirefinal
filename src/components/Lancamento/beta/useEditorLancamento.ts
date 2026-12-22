@@ -23,6 +23,10 @@ import {
   type ItemParaEditar,
   type NovaFaixa,
 } from "@/lib/lancamento/editorLancamento";
+import { authHeaders } from "@/lib/api";
+import { conferirArquivoVideo } from "@/lib/formatoVideo";
+import { corpoTrocarVideo, listaDeMusicas } from "@/lib/lancamento/editorVideo";
+import { descartarVideoEnviado, uploadVideoDireto } from "@/lib/uploadVideoDireto";
 import { arquivoParaBase64, enviarAudio, enviarImagemEncarte } from "@/lib/lancamento/uploadsEditor";
 import { fatia, lerCorpo, postarComProgresso, type Andamento } from "@/lib/envioComProgresso";
 
@@ -41,6 +45,10 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
   const [capaPrevia, setCapaPrevia] = useState<string | null>(inicial.capaUrl || null);
   const [audioArquivo, setAudioArquivo] = useState<File | null>(null);
   const [audioLink, setAudioLink] = useState(inicial.fields?.audioUrl || "");
+  const [videoArquivo, setVideoArquivo] = useState<File | null>(null);
+  const [videoLink, setVideoLink] = useState(inicial.fields?.videoUrl || "");
+  const [videoMusicas, setVideoMusicas] = useState<string[]>(() => listaDeMusicas(inicial.fields?.musicasVinculadas));
+  const [erroVideo, setErroVideo] = useState<string | null>(null);
   const [encarte, setEncarte] = useState<string[]>(() => encarteDoCampo(inicial.fields?.encarte));
   const [encarteNovos, setEncarteNovos] = useState<File[]>([]);
   const [salvando, setSalvando] = useState(false);
@@ -111,6 +119,42 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
   async function escolherCapa(arquivo: File) {
     const final = categoria === "videos" ? await recortarVideo(arquivo) : arquivo;
     if (final) { setCapaArquivo(final); setCapaPrevia(URL.createObjectURL(final)); }
+  }
+
+  // ---- arquivo e música do clipe (só vídeo)
+  async function escolherVideo(arquivo: File) {
+    const recusa = await conferirArquivoVideo(arquivo);
+    if (!vivo.current) return;
+    setErroVideo(recusa);
+    setVideoArquivo(recusa ? null : arquivo);
+  }
+  /** Sobe o arquivo novo (se houver) e grava o que mudou. Devolve o aviso do servidor, se veio um. */
+  async function trocarVideo(): Promise<string> {
+    let link = videoLink;
+    let enviado: string | null = null;
+    if (videoArquivo) {
+      const andarVideo = andar("Enviando o vídeo");
+      andarVideo({ pct: 0, gravando: false });
+      enviado = link = await uploadVideoDireto(videoArquivo, `VIDEO_${artista}_${titulo.trim()}_${Date.now()}`, (pct) => andarVideo({ pct, gravando: false }));
+      setEnvio(null);
+    }
+    const corpo = corpoTrocarVideo(item, link, videoMusicas);
+    if (!corpo) return "";
+    let json: { success?: boolean; error?: string; warning?: string } | null;
+    try {
+      const res = await fetch("/api/editar/video", { method: "PUT", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+      json = await lerJson(res);
+      if (!res.ok || !json?.success) throw new Error(json?.error || "Não foi possível trocar o vídeo.");
+    } catch (e) {
+      // O servidor só descarta arquivo que não está em uso: se a troca chegou a gravar, o vídeo novo fica.
+      if (enviado) await descartarVideoEnviado(enviado);
+      throw e;
+    }
+    // Já gravado: se algo falhar daqui em diante, salvar de novo não reenvia o vídeo.
+    setItem((p) => ({ ...p, fields: { ...p.fields, videoUrl: corpo.videoUrl ?? p.fields?.videoUrl ?? "", musicasVinculadas: videoMusicas.join("; ") } }));
+    setVideoArquivo(null);
+    setVideoLink(link);
+    return json.warning ?? "";
   }
 
   // ---- tracklist
@@ -225,6 +269,7 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
         }
         encarteFinal = [...encarte, ...novas];
       }
+      const avisoVideo = categoria === "videos" ? await trocarVideo() : "";
       // A capa nova viaja dentro deste PUT, em Base64: quando há uma, o corpo é quase só ela, então
       // a porcentagem daqui é a da capa subindo. Sem capa nova o corpo é pequeno e nada é mostrado.
       const r = await postarComProgresso(
@@ -234,7 +279,7 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
       );
       const json = lerCorpo(r.texto);
       if (r.status < 200 || r.status >= 300 || !json?.success) throw new Error(json?.error || "Erro ao salvar edições.");
-      let aviso: string | null = null;
+      let aviso: string | null = avisoVideo ? ` Atenção: ${avisoVideo}` : null;
       if (item.codigoUnico && categoria !== "videos") {
         const gravou = await saveExtraMaterial(item.codigoUnico, categoria === "albuns" ? "album" : "musica", {
           shop: extra.shopAtivo ? extra.shop : [],
@@ -259,6 +304,7 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
     titulo, setTitulo, descricao, setDescricao, letra, setLetra, extra, setExtra,
     capaArquivo, capaPrevia, escolherCapa, recorteDoVideo,
     audioArquivo, setAudioArquivo, audioLink, setAudioLink,
+    videoArquivo, escolherVideo, videoLink, setVideoLink, videoMusicas, setVideoMusicas, erroVideo,
     encarte, setEncarte, encarteNovos, setEncarteNovos,
     salvando, sucesso, erro, setErro, salvar, envio,
     faixas, setFaixas, carregandoFaixas, gravandoOrdem, erroOrdem, semAlbum, enviandoAudioFaixa, carregarFaixas,

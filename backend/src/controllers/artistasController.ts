@@ -80,7 +80,7 @@ function parseNumeroBR(v: string): number {
  * Usuários — usado só quando a chamada vem com `usuario` em vez de
  * `telegramId` direto.
  */
-async function resolveIdByUsuario(usuario: string): Promise<string> {
+export async function resolveIdByUsuario(usuario: string): Promise<string> {
   const rawRows = await googleSheetsService.usuarios.readValues(USUARIOS_SHEET).catch(() => []);
   if (!rawRows || rawRows.length < 2) return "";
   const headers = dedupeHeaders(

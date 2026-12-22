@@ -117,6 +117,9 @@ function BetaAdminPage() {
     <main className="flex-1 mx-auto w-full max-w-2xl px-4 pt-6 pb-20">
       <BackButton />
       <h1 className="mt-4 truncate text-2xl font-black">Beta test (admin)</h1>
+      <Link to="/admin/npcs" className="mt-2 inline-flex min-h-11 max-w-full items-center rounded-full bg-superficie-2 px-4 text-sm font-bold">
+        <span className="truncate">Comentários automáticos (NPCs)</span>
+      </Link>
 
       <ScrollRow rotulo="Seções do Beta test" selecionado={aba} className="-mx-4 mt-3">
         {ABAS.map((a, i) => (

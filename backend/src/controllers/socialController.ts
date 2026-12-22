@@ -61,6 +61,7 @@ import {
   type AnalyticsJson,
   type PostSocialApi,
 } from "../services/socialDbService";
+import { lerConfigNpc, registrarNpcDoPost, lerComentarioNpc, ehDonoDoArtista, ocultarComentarioNpc, denunciarComentarioNpc, curtirComentarioNpc, enfileirarTreplica, type ComentarioNpcComDono } from "../services/socialNpcDb";
 
 // Os tipos e leitores das colunas JSON moraram aqui; agora vêm do serviço (um mapa por informação).
 export type { PostMaterial, PostAudio };
@@ -430,6 +431,36 @@ async function gravarPostSocial(valores: (string | number)[]): Promise<number | 
   return null;
 }
 
+/** Só o que o compositor precisa saber: a funcionalidade está ligada? (curva e modelo ficam no servidor) */
+export async function getNpcConfigPublicaController(): Promise<Response> {
+  const { ligado } = await lerConfigNpc();
+  return jsonResponse({ ligado });
+}
+
+/**
+ * Decide o artista do NPC e grava a meta. Perfil de mídia (telegram_id "Todos") só participa com `npc_artista`
+ * (o artista de quem a imprensa fala); sem ele vira "nenhum".
+ */
+async function registrarNpcDaCriacao(a: { postId: string; tipo: string; autor: string; npcModo?: string; npcArtista?: string }): Promise<void> {
+  if (a.npcModo !== "fa" && a.npcModo !== "fa_hater") return;
+  const cfg = await lerConfigNpc(); // lida uma vez por post e repassada
+  if (!cfg.ligado) return; // desligado: nenhuma leitura de perfil
+  const perfil = await lerPerfilDoD1(a.autor, a.tipo);
+  const midia = (perfil?.perfil.telegramId || "").trim().toLowerCase() === "todos";
+  const artista = midia ? normalizeText(a.npcArtista).slice(0, 100) : a.autor;
+  if (!artista) return;
+  // Perfil de artista: já temos os seguidores; mídia: os do artista marcado (o registro lê).
+  await registrarNpcDoPost({
+    postId: a.postId,
+    modo: a.npcModo,
+    artista,
+    rede: a.tipo,
+    agoraMs: Date.now(),
+    cfg,
+    ...(midia ? {} : { seguidores: perfil?.contagens.seguidores ?? 0 }),
+  });
+}
+
 /**
  * `confiarNoCorpo`: só para quem chama de DENTRO do servidor, sem sessão de jogador (a missão do
  * pre-save publica o post em nome do jogador). Pela rota HTTP é sempre falso: o dono é a sessão.
@@ -459,6 +490,8 @@ export async function createSocialPostController(
     material?: PostMaterial;
     extra_media?: string[];
     audio?: PostAudio;
+    npc_modo?: string;
+    npc_artista?: string;
   };
 
   // Post de Twitter compartilhando material do catálogo não precisa de
@@ -520,6 +553,10 @@ export async function createSocialPostController(
       console.error("[createSocialPostController] Falha ao gravar no D1:", err);
       return jsonResponse({ ok: false, error: "Não foi possível salvar o post. Tenta de novo." }, 500);
     }
+    // Curtidas/comentários de NPC (perfis inventados): falha aqui nunca derruba o post.
+    await registrarNpcDaCriacao({ postId: id, tipo: payload.tipo, autor: payload.autor, npcModo: payload.npc_modo, npcArtista: payload.npc_artista }).catch((err) =>
+      console.error("[createSocialPostController] NPC não registrado:", err),
+    );
     await somarPrestigio({ telegramId: tgId, usuario: payload.autor }, "post_social").catch(() => {});
     return jsonResponse({ ok: true, id });
   }
@@ -968,9 +1005,12 @@ export async function getSocialComentariosController(request: Request): Promise<
   const url = new URL(request.url);
   const postId = url.searchParams.get("postId") || "";
 
+  // Só o Beta pede os comentários de NPC; a tela antiga segue igual.
+  const agoraMs = url.searchParams.get("npc") === "1" ? Date.now() : undefined;
+
   if (await leituraSocialNoD1()) {
     try {
-      const doD1 = await lerComentariosDoD1(postId);
+      const doD1 = await lerComentariosDoD1(postId, agoraMs);
       if (doD1.length || !(await tabelaSocialVazia("social_comentario"))) return jsonResponse(doD1);
     } catch (err) {
       console.warn("[getSocialComentariosController] Falha ao ler do D1 (usando a planilha):", err);
@@ -1037,7 +1077,7 @@ export async function editSocialCommentController(request: Request): Promise<Res
 
 export async function comentarSocialPostController(request: Request, ctx?: WaitUntilCtx): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { payload?: string; tgId?: string };
-  const payload = JSON.parse(body.payload || "{}") as { postId?: string; autor?: string; texto?: string };
+  const payload = JSON.parse(body.payload || "{}") as { postId?: string; autor?: string; texto?: string; respondeA?: string };
   const quem = await quemAge(request, body.tgId);
   if (quem instanceof Response) return quem;
   const tgId = quem.tgId;
@@ -1057,6 +1097,12 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
       texto: payload.texto,
       jogadorId: tgId,
     });
+    // Resposta a um NPC: pode render uma tréplica. Falha aqui não derruba o comentário, que já foi gravado.
+    if (typeof payload.respondeA === "string") {
+      await enfileirarTreplica({ respondeA: payload.respondeA, postId: payload.postId, respostaId: r.id, jogadorId: tgId, agoraMs: Date.now() }).catch((err) =>
+        console.warn("[comentarSocialPostController] tréplica não enfileirada:", err instanceof Error ? err.message : err),
+      );
+    }
     await notificarDonoDoPost(ctx, {
       evento: "comentario_social",
       postRow: r.post ? linhaDoPostParaNotificar(r.post) : undefined,
@@ -1097,6 +1143,52 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
 
   await somarPrestigio({ telegramId: tgId, usuario: payload.autor }, "comentario").catch(() => {});
 
+  return jsonResponse({ ok: true });
+}
+
+// -------------------- COMENTÁRIOS DE NPC --------------------
+
+/** Sessão conferida (como no editar comentário) + o comentário de NPC pedido no corpo. */
+async function pedidoSobreNpc(
+  request: Request,
+): Promise<Response | { tgId: string; comentario: ComentarioNpcComDono; corpo: Record<string, unknown> }> {
+  const corpo = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const comentarioId = typeof corpo.comentarioId === "string" ? corpo.comentarioId : "";
+  if (!comentarioId || !corpo.tgId) return jsonResponse({ ok: false, error: "Parâmetros inválidos." }, 400);
+  const quem = await quemAge(request, corpo.tgId);
+  if (quem instanceof Response) return quem;
+  const comentario = await lerComentarioNpc(comentarioId);
+  if (!comentario) return jsonResponse({ ok: false, error: "Comentário não encontrado." }, 404);
+  return { tgId: quem.tgId.trim(), comentario, corpo };
+}
+
+/** POST /api/social/npc/ocultar — só o dono do post (ou o admin): o comentário some daquele post. */
+export async function ocultarComentarioNpcController(request: Request): Promise<Response> {
+  const p = await pedidoSobreNpc(request);
+  if (p instanceof Response) return p;
+  const isAdmin = p.tgId === ADMIN_TG_ID && (await requestProvesAdmin(request));
+  if (normalizeText(p.comentario.donoDoPost) !== p.tgId && !isAdmin) {
+    return jsonResponse({ ok: false, error: "Só o dono do post pode ocultar comentários." }, 403);
+  }
+  await ocultarComentarioNpc(p.comentario.id);
+  return jsonResponse({ ok: true });
+}
+
+/** POST /api/social/npc/denunciar — qualquer jogador: só soma na contagem que o admin vê. */
+export async function denunciarComentarioNpcController(request: Request): Promise<Response> {
+  const p = await pedidoSobreNpc(request);
+  if (p instanceof Response) return p;
+  await denunciarComentarioNpc(p.comentario.id);
+  return jsonResponse({ ok: true });
+}
+
+/** POST /api/social/npc/curtir — dono do post ou do artista. Não soma em contador, prestígio nem aviso. */
+export async function curtirComentarioNpcController(request: Request): Promise<Response> {
+  const p = await pedidoSobreNpc(request);
+  if (p instanceof Response) return p;
+  const dono = normalizeText(p.comentario.donoDoPost) === p.tgId || (await ehDonoDoArtista(p.comentario.artista, p.tgId));
+  if (!dono) return jsonResponse({ ok: false, error: "Só o dono do artista pode curtir este comentário." }, 403);
+  await curtirComentarioNpc(p.comentario.id, p.corpo.curtir !== false);
   return jsonResponse({ ok: true });
 }
 
