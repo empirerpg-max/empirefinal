@@ -15,6 +15,8 @@ import {
   fatorSocial,
   forcaDoMes,
   ganhoDaRede,
+  linhaCruaDeAlbum,
+  linhasDosAlbuns,
   passoMensal,
   passoSemanal,
   simularHistorico,
@@ -30,6 +32,7 @@ test("constantes do plano", () => {
     "APPLE MUSIC": 0.15,
     "DIGITAL SALES": 0.15,
     "BILLBOARD HOT 100": 0.1,
+    "BILLBOARD 200": 0.15,
   });
   expect(K).toEqual({ ig: 60e6, tt: 25.2e6, tw: 21e6 });
   expect(PERDA).toEqual({ ig: 0.004, tt: 0.012, tw: 0.008 });
@@ -265,4 +268,70 @@ test("grafias com barra, hífen e barras nas pontas viram o mesmo artista", () =
   const c = criarCanonizador([], ["Skale A Ton", "|808|"]);
   expect(c("Skale A Ton")).toBe("Skale-A-Ton");
   expect(c("|808|")).toBe("808");
+});
+
+describe("álbuns (Billboard 200 da planilha)", () => {
+  const linha = (data: string, pos: string, titulo: string, vendas: string, artista: string) => [
+    "BILLBOARD 200",
+    data,
+    pos,
+    titulo,
+    vendas,
+    "x",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "POP",
+    artista,
+  ];
+
+  test("linhaCruaDeAlbum: converte data e vendas com ponto; ignora outro chart e linha vazia", () => {
+    expect(
+      linhaCruaDeAlbum(linha("16/12/2026", "1", "Cowboy Fresh - DERBY", "146.636", "Cowboy Fresh")),
+    ).toEqual(["2026-12-16", 1, "Cowboy Fresh - DERBY", 146636, "Cowboy Fresh"]);
+    expect(
+      linhaCruaDeAlbum(["OUTRO", "16/12/2026", "1", "A - B", "1", "", "", "", "", "", "", "", "A"]),
+    ).toBeNull();
+    expect(linhaCruaDeAlbum([])).toBeNull();
+    expect(linhaCruaDeAlbum(linha("", "1", "A - B", "1", "A"))).toBeNull();
+  });
+
+  test("linhasDosAlbuns: fatia = vendas ÷ total da semana, somada no mês; semanas por mês", () => {
+    const { linhas, semanas } = linhasDosAlbuns([
+      ["2026-12-09", 1, "SA5M - Geisha", 300, "SA5M"],
+      ["2026-12-09", 2, "Samantha Cooper - eve/lilith", 100, "Samantha Cooper"],
+      ["2026-12-16", 1, "SA5M - Geisha", 100, "SA5M"],
+      ["2026-12-16", 2, "Various Artists - Trilha", 100, "Various Artists"],
+      ["2026-11-25", 1, "OVERDRIVE: The EP", 50, "Overdrive"],
+    ]);
+    expect(semanas).toEqual({ "BILLBOARD 200|2026-12": 2, "BILLBOARD 200|2026-11": 1 });
+    const geisha = linhas.find((l) => l.titulo === "SA5M - Geisha")!;
+    expect(geisha).toMatchObject({
+      chart: "BILLBOARD 200",
+      mes: "2026-12",
+      artistas: ["SA5M"],
+      semanas: 2,
+      semanasEm1: 1,
+    });
+    expect(geisha.fatia).toBeCloseTo(0.75 + 0.5);
+    expect(linhas.find((l) => l.titulo.startsWith("Various"))).toBeUndefined();
+    expect(linhas.find((l) => l.titulo === "OVERDRIVE: The EP")).toMatchObject({
+      artistas: ["Overdrive"],
+      fatia: 1,
+    });
+  });
+
+  test("álbum entra no histórico e pesa como vendas digitais", () => {
+    const { linhas, semanas } = linhasDosAlbuns([["2026-12-16", 1, "SA5M - Geisha", 100, "SA5M"]]);
+    const bases = simularHistorico({
+      linhas,
+      semanasPorChartMes: semanas,
+      mesInicio: "2026-12",
+      mesFim: "2026-12",
+      canonizar: (n) => n,
+    });
+    expect(bases.get("SA5M")!.ig).toBeGreaterThan(0);
+  });
 });

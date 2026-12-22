@@ -2,7 +2,7 @@
 // nem segredo. `--previa` imprime a tabela; `--sql saida.sql` grava o SQL de `social_seguidores_base`
 // (a tabela precisa existir; o SQL não é aplicado por este script).
 //
-//   bun scripts/seguidores-retroativo.ts --charts A --semanas B --perfis C --social D [--previa] [--sql saida.sql]
+//   bun scripts/seguidores-retroativo.ts --charts A --semanas B --perfis C --social D [--albuns E] [--previa] [--sql saida.sql]
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { normalizeComparison } from "../backend/src/services/googleSheetsService";
@@ -10,8 +10,10 @@ import {
   chaveNome,
   criarCanonizador,
   fatorSocial,
+  linhasDosAlbuns,
   simularHistorico,
   type LinhaChartMes,
+  type LinhaCruaAlbum,
   type Rede,
 } from "../src/lib/social/seguidoresCharts";
 
@@ -30,13 +32,16 @@ const { values } = parseArgs({
     semanas: { type: "string" },
     perfis: { type: "string" },
     social: { type: "string" },
+    albuns: { type: "string" },
     previa: { type: "boolean" },
     sql: { type: "string" },
   },
 });
-const { charts, semanas, perfis, social, previa, sql } = values;
+const { charts, semanas, perfis, social, albuns, previa, sql } = values;
 if (!charts || !semanas || !perfis || !social || (!previa && !sql)) {
-  console.error("uso: --charts A --semanas B --perfis C --social D [--previa] [--sql saida.sql]");
+  console.error(
+    "uso: --charts A --semanas B --perfis C --social D [--albuns E] [--previa] [--sql saida.sql]",
+  );
   process.exit(1);
 }
 
@@ -73,6 +78,12 @@ const semanasPorChartMes = Object.fromEntries(
     s.sem,
   ]),
 );
+// álbuns (Billboard 200) vêm da planilha, baixados por scripts/albuns-planilha-baixar.ts
+if (albuns) {
+  const doAlbum = linhasDosAlbuns(lerJson(albuns) as LinhaCruaAlbum[]);
+  linhas.push(...doAlbum.linhas);
+  Object.assign(semanasPorChartMes, doAlbum.semanas);
+}
 const nomesPerfis = Object.keys(lerJson(perfis));
 
 // a grafia da base com mais semanas vence (o canonizador fica com a primeira que vir)

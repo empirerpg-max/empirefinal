@@ -11,6 +11,8 @@ export const PESOS_CHART: Record<string, number> = {
   "APPLE MUSIC": 0.15,
   "DIGITAL SALES": 0.15,
   "BILLBOARD HOT 100": 0.1,
+  // álbuns: lidos da planilha "DADOS ÁLBUNS", nunca do D1 (adendo de 22/12 do desenho)
+  "BILLBOARD 200": 0.15,
 };
 export const K: Record<Rede, number> = { ig: 60e6, tt: 25.2e6, tw: 21e6 };
 /** Perda por mês. */
@@ -211,6 +213,68 @@ export interface LinhaChartMes {
   pontos: number;
   semanas: number;
   semanasEm1: number;
+}
+
+/** Linha do Billboard 200 lida da planilha de álbuns: [dataISO, pos, titulo, vendasDaSemana, artista]. */
+export type LinhaCruaAlbum = [string, number, string, number, string];
+
+/** Linha da aba "DADOS ÁLBUNS" (colunas A..M) → linha crua; `null` se não for do Billboard 200 ou faltar dado. */
+export function linhaCruaDeAlbum(linha: string[]): LinhaCruaAlbum | null {
+  const [chart, data, pos, titulo, vendas] = linha;
+  const artista = (linha[12] ?? "").trim();
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((data ?? "").trim());
+  const posicao = Number(pos);
+  if ((chart ?? "").trim() !== "BILLBOARD 200" || !m || !posicao || !(titulo ?? "").trim())
+    return null;
+  const vendasNum =
+    Number(
+      String(vendas ?? "")
+        .replace(/\./g, "")
+        .replace(",", "."),
+    ) || 0;
+  return [`${m[3]}-${m[2]}-${m[1]}`, posicao, titulo.trim(), vendasNum, artista];
+}
+
+const SEM_CREDITO = new Set(["various artists"]);
+
+/** Agrupa as linhas cruas por mês e álbum no formato do retroativo (fatia = vendas ÷ total da semana). */
+export function linhasDosAlbuns(crus: LinhaCruaAlbum[]): {
+  linhas: LinhaChartMes[];
+  semanas: Record<string, number>;
+} {
+  const totalDaSemana = new Map<string, number>();
+  for (const [data, , , vendas] of crus)
+    totalDaSemana.set(data, (totalDaSemana.get(data) ?? 0) + vendas);
+  const datasDoMes = new Map<string, Set<string>>();
+  const porMesTitulo = new Map<string, LinhaChartMes>();
+  for (const [data, pos, titulo, vendas, artista] of crus) {
+    const mes = data.slice(0, 7);
+    if (!datasDoMes.has(mes)) datasDoMes.set(mes, new Set());
+    datasDoMes.get(mes)!.add(data);
+    if (SEM_CREDITO.has(chaveNome(artista)) || SEM_CREDITO.has(chaveNome(titulo.split(" - ")[0])))
+      continue;
+    const chave = `${mes}|${titulo}`;
+    let l = porMesTitulo.get(chave);
+    if (!l) {
+      l = {
+        chart: "BILLBOARD 200",
+        mes,
+        titulo,
+        artistas: artista ? [artista] : [],
+        fatia: 0,
+        pontos: 0,
+        semanas: 0,
+        semanasEm1: 0,
+      };
+      porMesTitulo.set(chave, l);
+    }
+    l.fatia += vendas / (totalDaSemana.get(data) || 1);
+    l.semanas += 1;
+    if (pos === 1) l.semanasEm1 = 1;
+  }
+  const semanas: Record<string, number> = {};
+  for (const [mes, datas] of datasDoMes) semanas[`BILLBOARD 200|${mes}`] = datas.size;
+  return { linhas: [...porMesTitulo.values()], semanas };
 }
 
 /** A Billboard só tem pontos: 1 + 2 + … + 100. */
